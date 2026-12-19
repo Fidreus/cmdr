@@ -31,6 +31,7 @@ fn program(layout: Layout, pair: Pair, files: u8, seed: u16, steps: Vec<Step>) -
             zip: ZipOn::Neither,
             files,
             barriers: Barriers::EveryNote,
+            agent: false,
             seed,
         },
         steps,

@@ -257,6 +257,43 @@ async fn a_swap_moves_the_original_aside_first_and_never_renames_with_force() {
     assert!(state.in_flight_volume_temps.lock_ignore_poison().is_empty());
 }
 
+/// An operation told it's fully rollbackable (`requires_rollbackable`) never takes a swap: the
+/// swap puts the new bytes where the original's name is, and an undo can't bring the original
+/// back. The landing refuses BEFORE it touches the name, so the original is whole and nothing was
+/// renamed, aside or over it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_operation_that_must_stay_rollbackable_refuses_a_swap_before_touching_the_original() {
+    let engine = TestOperations::new();
+    let state = Arc::new(engine.new_operation_state(Duration::from_millis(50)).answering(Some(
+        crate::types::StartAnswers {
+            requires_rollbackable: true,
+            ..crate::types::StartAnswers::skipping_clashes()
+        },
+    )));
+    let (inner, log) = CallLog::over_an_original(false).await;
+    let dest: Arc<dyn Volume> = Arc::clone(&log) as Arc<dyn Volume>;
+
+    let staged = StagedWrite::begin_unannounced(&state, app_path!("/notes.txt"), WriteStaging::StageOverOriginal);
+    let temp_app = staged.target_app().to_owned();
+    inner.create_file(&temp_app, b"NEW").await.unwrap();
+    let landed = staged.commit(&dest, 3).await;
+
+    assert!(landed.is_err(), "the swap is refused");
+    let renames: Vec<_> = log
+        .calls
+        .lock_ignore_poison()
+        .iter()
+        .filter(|call| matches!(call, Call::Rename { .. }))
+        .cloned()
+        .collect();
+    assert!(
+        renames.is_empty(),
+        "nothing is renamed, aside or over the original: {renames:?}"
+    );
+    assert_eq!(size_of(&inner, "/notes.txt").await, Some(3), "the original is whole");
+    assert!(!inner.exists(&temp_app).await, "and our temp is taken away");
+}
+
 /// ❗ Where the destination's forced rename replaces a file in ONE step (a local
 /// disk's `rename(2)`, SMB's `ReplaceIfExists`), a swap takes it: the name
 /// never goes empty, so there's no moment where the temp is the only copy and

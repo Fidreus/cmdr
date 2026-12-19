@@ -229,6 +229,11 @@ enum WriteMessage {
         finalize: Box<FinalizeOperation>,
         reply: mpsc::Sender<FinalizeOutcome>,
     },
+    RetractSource {
+        op_id: String,
+        source: SourceItem,
+        reply: mpsc::Sender<Result<RetractedRows, OperationLogStoreError>>,
+    },
     SetRollbackState {
         op_id: String,
         state: RollbackState,
@@ -513,6 +518,9 @@ fn apply_message(conn: &mut Connection, msg: WriteMessage) -> std::ops::ControlF
             });
             let _ = reply.send(outcome);
         }
+        WriteMessage::RetractSource { op_id, source, reply } => {
+            let _ = reply.send(apply_retract_source(conn, &op_id, &source));
+        }
         WriteMessage::SetRollbackState {
             op_id,
             state,
@@ -764,6 +772,11 @@ fn apply_set_item_outcomes(
 /// never stops a capture burst. `retention.rs` decides when to ask.
 mod prune;
 use prune::handle_prune;
+
+/// Taking a staged write's rows back: the rows and the tree summary, one transaction.
+mod retract;
+pub(crate) use retract::SourceItem;
+use retract::{RetractedRows, apply_retract_source};
 
 /// The writes a tree-summary backfill hands the writer: own folders, then the result.
 mod backfill;

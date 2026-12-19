@@ -120,6 +120,14 @@ where
     if state.intent().is_cancelled() {
         return Err(EditError::Cancelled);
     }
+    // The edit rewrites the archive in place and no undo can reverse that
+    // (`ZipEditUnsupported`, noted below at the swap). An operation told it's fully
+    // rollbackable refuses here, before it pulls a byte, so it has done nothing beyond undo.
+    if state.requires_rollbackable() {
+        return Err(EditError::Op(WriteOperationError::DestinationExists {
+            path: archive_path.wire().into_owned(),
+        }));
+    }
 
     // Reap any stale upload temp left on the remote by a prior crash between an
     // upload and its swap. Mirrors the local mutator's start-of-edit sibling reap,

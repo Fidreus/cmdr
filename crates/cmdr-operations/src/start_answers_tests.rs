@@ -48,7 +48,7 @@ fn answered(on_clash: ClashAnswer) -> VolumeCopyConfig {
         conflict_resolution: ConflictResolution::Stop,
         answers: Some(StartAnswers {
             on_clash,
-            requires_rollbackable: false,
+            ..StartAnswers::skipping_clashes()
         }),
         ..VolumeCopyConfig::default()
     }

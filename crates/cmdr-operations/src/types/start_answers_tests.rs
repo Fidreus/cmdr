@@ -6,7 +6,7 @@ use super::{ClashAnswer, StartAnswers};
 fn answers(on_clash: ClashAnswer) -> Option<StartAnswers> {
     Some(StartAnswers {
         on_clash,
-        requires_rollbackable: false,
+        ..StartAnswers::skipping_clashes()
     })
 }
 

@@ -61,16 +61,17 @@ The enum has EIGHT variants, not seven: `TrashLocationUnknown` was added after t
   `OpKind::Copy` (`transfer/volume/copy.rs:361-369`); `ArchiveSubkind::Extract` is a label nothing constructs. So
   extract is rollbackable on exactly a copy's terms.
 - **`DirectoryMerge`**: predictable from the top-level collision shape, and NOT controlled by the conflict policy. A
-  move whose top-level source folder meets a folder of the same name ALWAYS merges, whatever the policy, then notes it
-  (same-FS `transfer/move_op/same_fs.rs:227-256`, cross-FS `cross_fs.rs:433-470`, same-volume
-  `transfer/volume/move_same.rs:791`). The conflict pre-flight already classifies dir-vs-dir collisions as silent merges
-  (`merge_source_sides_from_stats`), so it answers this exactly, modulo a race. Copies don't hit it (per-leaf rows; a
-  merged copy stays rollbackable).
-- **`StagedConflictResolved`**: predictable, surprisingly. It only arises in a LOCAL cross-FS move's phase 3, and ANY
-  top-level collision there voids rollback: Rename-aside notes it (`cross_fs.rs:495-506`), and so does Skip
-  (`cross_fs.rs:509-531`), because phase 2 already journaled the source's rows against the destination name. So for a
-  cross-FS move the preflight rule is "any top-level collision = not rollbackable", Skip included. The top-level
-  conflict check answers that; what it can't answer is a collision born after it (a race), which then lands mid-run.
+  move whose top-level source folder meets a folder of the same name merges, whatever the policy, then notes it, unless
+  the start skips folder merges (`StartAnswers::skips_folder_merges`, an agent's): then the folder is skipped as a clash
+  and nothing merges (same-FS `same_fs.rs`, cross-FS `cross_fs.rs`, same-volume `move_same.rs`). The conflict pre-flight
+  already classifies dir-vs-dir collisions as silent merges (`merge_source_sides_from_stats`), so it answers this
+  exactly, modulo a race. Copies don't hit it (per-leaf rows; a merged copy stays rollbackable).
+- **`StagedConflictResolved`**: predictable, surprisingly. It only arises in a LOCAL cross-FS move's phase 3, and a
+  top-level collision there voids rollback: Rename-aside notes it, because phase 2 already journaled the source's rows
+  against the destination name. A Skip does too, unless the op requires a rollbackable result: then those rows are taken
+  back (`OpJournal::retract_source`) and it stays eligible. So for a cross-FS move the preflight rule is "any top-level
+  collision under KeepBoth = not rollbackable". The top-level conflict check answers that; what it can't answer is a
+  collision born after it (a race), which then lands mid-run.
 - **`JournalIncomplete`**: mid-run only, discovered at finalize. A `rollback_unit` row the writer dropped (DB error)
   downgrades the op (`capture.rs:214-217`); a crash ends every interrupted move or archive edit with it
   (`crates/cmdr-operation-log/src/interrupted.rs:66-76`). Unpredictable, rare, and environmental (disk full, DB
@@ -94,9 +95,10 @@ Assumes the conflict policy is Skip (or Rename where it says so).
   not measured per backend.
 - **Extract** (archive → any): same as copy (see `ZipEditUnsupported` above).
 - **Move, same-FS local or same volume (SMB, SFTP, S3 rename-move)**: rollbackable unless a top-level folder collides
-  (merge). Preflight: the conflict check's dir-vs-dir classification. Files clashing under Skip/Rename are fine.
-- **Move, cross-FS local** (APFS → external disk): rollbackable only with ZERO top-level collisions, Skip included.
-  Preflight: the conflict check, any hit ⇒ not rollbackable.
+  and the start merges it (a person's). Preflight: the conflict check's dir-vs-dir classification. Files clashing under
+  Skip/Rename are fine.
+- **Move, cross-FS local** (APFS → external disk): rollbackable under Skip through any collision (the staged rows are
+  taken back); under KeepBoth only with ZERO top-level collisions. Preflight: the conflict check.
 - **Move, cross-volume** (local ↔ SMB, MTP, SFTP, S3): per-leaf copy-then-delete rows, no merge note on this path, so
   rollbackable under Skip like a copy. In-flight cancel can't reverse (`RollbackSupport::CrossVolumeMove`), but history
   undo can.
@@ -140,13 +142,11 @@ in a rare race and keeps the promise.
 
 ## What "skip and report" needs from the engine
 
-1. **A Skip that doesn't void a cross-FS move.** Today a phase-3 Skip notes `StagedConflictResolved`
-   (`cross_fs.rs:509-531`) because phase-2 rows for that source can't be retracted. Needs the amend/retract-a-row writer
-   message the op-log already names as the "Known limit" (`crates/cmdr-operation-log/DETAILS.md` § "A staged write
-   records where the file will LIVE"), or a top-level collision check before staging plus that retraction for races.
-2. **A move policy for folder collisions.** Merging isn't a conflict-policy decision today; a dir-vs-dir clash always
-   merges. Needs either "skip a top-level folder that already exists" as an option the grant path sets, or per-child
-   merge rows (the op-log's own preferred end state, § "Why a directory merge isn't reversible").
+1. **A Skip that doesn't void a cross-FS move.** Built: a phase-3 Skip of an op that requires a rollbackable result
+   takes back the source's phase-2 rows (`OpJournal::retract_source`, `crates/cmdr-operation-log/DETAILS.md` § "A staged
+   write records where the file will LIVE").
+2. **A move policy for folder collisions.** Built: `StartAnswers::skips_folder_merges` skips a top-level folder that
+   already exists, as the clash it is.
 3. **A per-item skip list with a reason.** `source_item_done` reports `Skipped` per TOP-LEVEL source, and its
    `skip_reason` only covers binding drift and sync rechecks (`crates/cmdr-operations/DETAILS.md` § "Per-source
    outcomes"). A file skipped inside a folder is only counted (`files_skipped`). The agent needs the skipped paths

@@ -47,6 +47,18 @@ step judged by the step oracle. What it has found so far, and the case for crash
 - **`-max_len` is `MAX_INPUT_LEN`** (56), so libFuzzer spends no mutation on bytes the decoder ignores; a Go test reads
   the Rust constant so the two can't drift.
 
+## Agent programs
+
+A program with the agent bit runs every copy and move as an agent's start: `StartAnswers` (a clash answers Skip, or
+KeepBoth for a Rename policy, whatever the step's policy bits say) with `requires_rollbackable`, so nothing parks on a
+person and each step's recorded policy reads as the answer (`Step::answers_for`). Zip steps, deletes, and attribute
+steps stay a person's. The oracle judges it as any step. What it reaches: the answered resolvers, the held config, and
+the skip list on the volume engine. What it can't: a folder meeting a folder on a move (a same-volume tree draws each
+name once, so nothing clashes there) and the staged cross-filesystem move whose rows are taken back, both of which are
+the local engines'; their fault cells are `transfer/move_op/move_agent_tests.rs` and
+`cmdr-operation-log/src/capture/retract_tests.rs`. Bit 7 of byte 5 was free: a pinned raw input that had it set was
+re-spelled with it cleared.
+
 ## Personalities
 
 A side's 16 input bits, low to high:
@@ -135,7 +147,7 @@ Header:
 - **Byte 0** low two bits: the `Layout` (Flat, Nested, Deep, Mirrored; append-only).
 - **Bytes 1–4**: side A's and side B's personality bits (§ "Personalities").
 - **Byte 5**: bit 0 same-volume pair, bits 1–2 the zip side (none, A, B; B reads as A in a same-volume pair), bits 3–5
-  files per side minus one, bit 6 barriers at the end (else after every note), bit 7 free.
+  files per side minus one, bit 6 barriers at the end (else after every note), bit 7 agent (§ "Agent programs").
 - **Bytes 6–7**: the tree seed.
 
 Each step is six bytes:

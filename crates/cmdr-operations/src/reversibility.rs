@@ -69,6 +69,10 @@ pub struct ReversibilityQuery {
     pub destination: Option<(String, String)>,
     /// What a name already taken at the destination gets.
     pub policy: ConflictResolution,
+    /// The start will carry `StartAnswers::skips_folder_merges`: a move leaves a folder that
+    /// meets a same-named folder where it is. ❌ Never read off the policy: a person's Skip
+    /// merges. `false` asks about a move as a person's dialog would start it.
+    pub skips_folder_merges: bool,
 }
 
 /// What the engine can say about a write before it starts.
@@ -252,13 +256,13 @@ impl crate::Operations {
                 .await
         };
         if !shape.reads_collisions(query.policy) {
-            return verdict_for(shape, query.policy, &[]);
+            return verdict_for(shape, query.policy, query.skips_folder_merges, &[]);
         }
         match self
             .top_level_collisions(deadline, query, dest_volume_id, dest_path)
             .await
         {
-            Ok(collisions) => verdict_for(shape, query.policy, &collisions),
+            Ok(collisions) => verdict_for(shape, query.policy, query.skips_folder_merges, &collisions),
             Err(unknown) => Reversibility::Unknown(unknown),
         }
     }
@@ -370,12 +374,13 @@ pub(crate) enum TransferShape {
     /// their own.
     Copy,
     /// A move that renames: one volume, or one local filesystem. A top-level
-    /// folder meeting a same-named folder MERGES, whatever the policy, and
-    /// that's `DirectoryMerge`.
+    /// folder meeting a same-named folder MERGES for a person (`DirectoryMerge`),
+    /// and is skipped for an agent.
     MoveRenaming,
-    /// A local move across filesystems: staged, then landed. ANY top-level
-    /// collision voids it, Skip included (`StagedConflictResolved`): its rows
-    /// were journaled against the destination name before the clash was met.
+    /// A local move across filesystems: staged, then landed. Its rows were
+    /// journaled against the destination name before a clash was met, so a clash
+    /// voids it (`StagedConflictResolved`) unless the rows are taken back: a Skip
+    /// of an op that requires a rollbackable result does that.
     MoveStaged,
     /// A move between two volumes that aren't both local disks: each file
     /// copied, then its original deleted, journaled per file like a copy.
@@ -404,6 +409,7 @@ fn may_replace(policy: ConflictResolution) -> bool {
 pub(crate) fn verdict_for(
     shape: TransferShape,
     policy: ConflictResolution,
+    skips_folder_merges: bool,
     collisions: &[ScanConflict],
 ) -> Reversibility {
     if collisions.is_empty() {
@@ -418,10 +424,24 @@ pub(crate) fn verdict_for(
             not(NotRollbackableReason::Overwrote)
         }
         TransferShape::Copy | TransferShape::MoveCrossVolume => Reversibility::FullyRollbackable,
-        TransferShape::MoveRenaming | TransferShape::MoveStaged if merges => not(NotRollbackableReason::DirectoryMerge),
-        _ if may_replace(policy) => not(NotRollbackableReason::Overwrote),
-        TransferShape::MoveRenaming => Reversibility::FullyRollbackable,
-        TransferShape::MoveStaged => not(NotRollbackableReason::StagedConflictResolved),
+        // A move whose start skips folder merges (`StartAnswers::skips_folder_merges`) leaves a
+        // folder that meets a same-named folder where it is, so nothing merges. Any other move
+        // does, whatever its policy: a person's Skip merges too.
+        TransferShape::MoveRenaming if !may_replace(policy) && (skips_folder_merges || !merges) => {
+            Reversibility::FullyRollbackable
+        }
+        // Staged, it also has to take back the rows phase 2 wrote for what it leaves out
+        // (`OpJournal::retract_source`), which an op that requires a rollbackable result does for
+        // a Skip. A kept-both clash would land beside the existing name, which phase 2's rows
+        // don't follow, so that one still voids the undo.
+        TransferShape::MoveStaged if skips_folder_merges && policy == ConflictResolution::Skip => {
+            Reversibility::FullyRollbackable
+        }
+        TransferShape::MoveStaged if !may_replace(policy) && (skips_folder_merges || !merges) => {
+            not(NotRollbackableReason::StagedConflictResolved)
+        }
+        _ if merges => not(NotRollbackableReason::DirectoryMerge),
+        _ => not(NotRollbackableReason::Overwrote),
     }
 }
 

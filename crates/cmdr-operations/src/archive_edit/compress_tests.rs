@@ -806,3 +806,54 @@ async fn a_tree_that_fails_to_build_leaves_the_compress_as_it_would_run_without_
         Some(b"bug".as_slice())
     );
 }
+
+/// An operation told it's fully rollbackable never compresses onto an archive that's already
+/// there: the fresh archive would replace it (`ArchiveOverwrite`), and the old bytes are gone.
+/// The start refuses before it writes a byte, so the archive is as it was.
+#[tokio::test]
+async fn a_compress_that_must_stay_rollbackable_refuses_an_archive_that_appeared_since_its_check() {
+    use cmdr_local::LocalVolume;
+
+    let engine = TestOperations::new();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let src_root = tmp.path().join("src");
+    std::fs::create_dir_all(&src_root).expect("mkdir src");
+    std::fs::write(src_root.join("one.txt"), b"one").expect("w1");
+    let dest = tmp.path().join("bundle.zip");
+    std::fs::write(&dest, b"PRECIOUS").expect("the archive that appeared");
+    let source_volume: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder(
+        "src",
+        src_root.clone(),
+        crate::host::testing::pane_order_host(),
+    ));
+
+    let started = engine
+        .compress_start_leaving_out(
+            Arc::new(CollectorEventSink::new()) as Arc<dyn OperationEventSink>,
+            source_volume,
+            crate::testing::app_paths_of(&[src_root.join("one.txt")]),
+            crate::testing::app_path_of(&dest),
+            unique_lane_id(),
+            ConflictResolution::Skip,
+            0,
+            crate::types::CompressSettings::default(),
+            None,
+            cmdr_operation_log::types::Initiator::Agent,
+            cmdr_fs::os_junk_files::OsJunkFiles::Include,
+            Some(crate::types::StartAnswers {
+                requires_rollbackable: true,
+                ..crate::types::StartAnswers::skipping_clashes()
+            }),
+        )
+        .await;
+
+    assert!(
+        matches!(started, Err(WriteOperationError::DestinationExists { .. })),
+        "refused at the start with the taken-name refusal"
+    );
+    assert_eq!(
+        std::fs::read(&dest).expect("read"),
+        b"PRECIOUS",
+        "the archive is untouched"
+    );
+}

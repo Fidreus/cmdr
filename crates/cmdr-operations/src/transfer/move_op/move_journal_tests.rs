@@ -22,8 +22,9 @@ use super::move_files_with_progress_inner;
 use crate::event_sinks::CollectorEventSink;
 use crate::host::testing::FakeVolumes;
 use crate::rollback::Reversal;
+use crate::state::WriteOperationState;
 use crate::testing::{TestOperationLog, TestOperations};
-use crate::types::{ConflictResolution, WriteOperationConfig};
+use crate::types::{ConflictResolution, StartAnswers, WriteOperationConfig};
 use crate::{journal, journal_search};
 use cmdr_operation_log::query::{OperationItemView, get_operation};
 use cmdr_operation_log::rollback::{RollbackRefusal, RollbackReport, execute_rollback, rollback_operation};
@@ -33,18 +34,20 @@ use cmdr_operation_log::types::{
 };
 
 /// A real move, journaled to a real DB, reversible through the real gate.
-struct MoveLoop {
+pub(super) struct MoveLoop {
     /// The engine the move runs on, journaling into `log`.
-    engine: TestOperations,
-    log: TestOperationLog,
-    vm: FakeVolumes,
+    pub(super) engine: TestOperations,
+    pub(super) log: TestOperationLog,
+    pub(super) vm: FakeVolumes,
     /// The work tree the move runs in. Held so it outlives the run.
-    work: tempfile::TempDir,
-    op_id: String,
+    pub(super) work: tempfile::TempDir,
+    pub(super) op_id: String,
+    /// What the op answers by itself, for an agent's start; `None` is a person's.
+    pub(super) answers: Option<StartAnswers>,
 }
 
 impl MoveLoop {
-    fn new(op_id: &str) -> Self {
+    pub(super) fn new(op_id: &str) -> Self {
         let log = TestOperationLog::new("move-journal");
         let engine = TestOperations::journaling_into(&log);
 
@@ -57,10 +60,30 @@ impl MoveLoop {
             vm,
             work: tempfile::tempdir().expect("work dir"),
             op_id: op_id.to_string(),
+            answers: None,
         }
     }
 
-    fn path(&self, rel: &str) -> PathBuf {
+    /// The move runs as an agent's: it skips a clash and a folder merge, and with
+    /// `requires_rollbackable` it must do nothing beyond undo.
+    pub(super) fn started_as_agent(mut self, requires_rollbackable: bool) -> Self {
+        self.answers = Some(StartAnswers {
+            requires_rollbackable,
+            ..StartAnswers::skipping_clashes()
+        });
+        self
+    }
+
+    /// The op's state, answering what its start answers.
+    pub(super) fn state(&self) -> Arc<WriteOperationState> {
+        Arc::new(
+            self.engine
+                .new_operation_state(Duration::from_millis(0))
+                .answering(self.answers),
+        )
+    }
+
+    pub(super) fn path(&self, rel: &str) -> PathBuf {
         self.work.path().join(rel)
     }
 
@@ -68,7 +91,7 @@ impl MoveLoop {
     /// mtime, so a rename-aside case can hand the operation a genuine duplicate
     /// (same size AND same mtime) — the shape where a wrong journal row is
     /// indistinguishable from a right one at reversal time.
-    fn write(&self, rel: &str, contents: &[u8]) -> PathBuf {
+    pub(super) fn write(&self, rel: &str, contents: &[u8]) -> PathBuf {
         let path = self.path(rel);
         std::fs::create_dir_all(path.parent().expect("a parent")).expect("mk parents");
         std::fs::write(&path, contents).expect("write fixture");
@@ -80,17 +103,17 @@ impl MoveLoop {
         path
     }
 
-    fn read(&self, rel: &str) -> String {
+    pub(super) fn read(&self, rel: &str) -> String {
         std::fs::read_to_string(self.path(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"))
     }
 
-    fn exists(&self, rel: &str) -> bool {
+    pub(super) fn exists(&self, rel: &str) -> bool {
         self.path(rel).exists()
     }
 
     /// The names directly inside `rel`, sorted — for asserting where a
     /// rename-aside actually landed without hard-coding the reserved name.
-    fn names_in(&self, rel: &str) -> Vec<String> {
+    pub(super) fn names_in(&self, rel: &str) -> Vec<String> {
         let mut names: Vec<String> = cmdr_fs::dir_read::read_dir(self.path(rel))
             .expect("read_dir")
             .map(|e| e.expect("entry").file_name().to_string_lossy().into_owned())
@@ -101,8 +124,18 @@ impl MoveLoop {
 
     /// Run a same-FS move, bracketed by the journal open/finalize the managed
     /// driver arranges.
-    fn move_same_fs(&self, sources: &[PathBuf], destination: &Path, config: &WriteOperationConfig) {
-        let state = Arc::new(self.engine.new_operation_state(Duration::from_millis(0)));
+    pub(super) fn move_same_fs(&self, sources: &[PathBuf], destination: &Path, config: &WriteOperationConfig) {
+        self.move_same_fs_on(&self.state(), sources, destination, config);
+    }
+
+    /// [`Self::move_same_fs`] on a state the caller holds, to read what it kept.
+    pub(super) fn move_same_fs_on(
+        &self,
+        state: &Arc<WriteOperationState>,
+        sources: &[PathBuf],
+        destination: &Path,
+        config: &WriteOperationConfig,
+    ) {
         journal::open_local_op(
             state.scope(),
             &OperationId::from_wire(self.op_id.as_str()),
@@ -112,7 +145,7 @@ impl MoveLoop {
             Some("root"),
         );
         let events = CollectorEventSink::new();
-        let result = move_files_with_progress_inner(&events, &self.op_id, &state, sources, destination, config);
+        let result = move_files_with_progress_inner(&events, &self.op_id, state, sources, destination, config);
         journal::finalize_op(
             state.scope(),
             OpKind::Move,
@@ -124,8 +157,20 @@ impl MoveLoop {
     /// Run the cross-FS (staging) move body directly. Two real filesystems aren't
     /// available in a unit test, so this calls the path the dispatcher would pick
     /// for them — the same trick `move_op_tests.rs` uses.
-    fn move_cross_fs(&self, sources: &[PathBuf], destination: &Path, config: &WriteOperationConfig) {
-        let state = Arc::new(self.engine.new_operation_state(Duration::from_millis(0)));
+    pub(super) fn move_cross_fs(&self, sources: &[PathBuf], destination: &Path, config: &WriteOperationConfig) {
+        self.move_cross_fs_reporting_to(&CollectorEventSink::new(), sources, destination, config)
+            .expect("the fixture move ran");
+    }
+
+    /// [`Self::move_cross_fs`] reporting to `events`, handing back how the move ended.
+    pub(super) fn move_cross_fs_reporting_to(
+        &self,
+        events: &dyn crate::event_sinks::OperationEventSink,
+        sources: &[PathBuf],
+        destination: &Path,
+        config: &WriteOperationConfig,
+    ) -> Result<(), crate::types::WriteOperationError> {
+        let state = self.state();
         journal::open_local_op(
             state.scope(),
             &OperationId::from_wire(self.op_id.as_str()),
@@ -134,17 +179,16 @@ impl MoveLoop {
             sources.len() as u64,
             Some("root"),
         );
-        let events = CollectorEventSink::new();
-        let result = move_with_staging(&events, &self.op_id, &state, sources, destination, config, 0);
+        let result = move_with_staging(events, &self.op_id, &state, sources, destination, config, 0);
         journal::finalize_op(
             state.scope(),
             OpKind::Move,
             journal::execution_status_from_error(result.as_ref().err()),
         );
-        result.expect("the fixture move ran");
+        result
     }
 
-    fn op_row(&self) -> OperationRow {
+    pub(super) fn op_row(&self) -> OperationRow {
         let conn = open_read_connection(self.log.db()).expect("read conn");
         read_operation(&conn, &self.op_id)
             .expect("read op")
@@ -153,7 +197,7 @@ impl MoveLoop {
 
     /// The op's item rows as the history dialog sees them: interned dirs resolved
     /// to full paths.
-    fn items(&self) -> Vec<OperationItemView> {
+    pub(super) fn items(&self) -> Vec<OperationItemView> {
         let conn = open_read_connection(self.log.db()).expect("read conn");
         get_operation(&conn, &self.op_id, 1_000, 0)
             .expect("read op detail")
@@ -164,7 +208,7 @@ impl MoveLoop {
     /// Ask for the reversal the way the app does: the eligibility gate decides,
     /// and only an accepted request reaches the engine. A refused one leaves the
     /// files alone, which is exactly what these tests check.
-    async fn attempt_rollback(&self) -> Result<RollbackReport, RollbackRefusal> {
+    pub(super) async fn attempt_rollback(&self) -> Result<RollbackReport, RollbackRefusal> {
         let writer = self.log.writer();
         let plan = rollback_operation(
             &self.vm,
