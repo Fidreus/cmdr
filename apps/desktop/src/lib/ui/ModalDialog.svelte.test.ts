@@ -274,11 +274,11 @@ describe('a ModalDialog started elsewhere', () => {
   it('says who started it, and goes quiet about the keyboard once armed', async () => {
     const { target } = await open({ startedBy: 'agent' })
     const line = target.querySelector('[role="status"]') as HTMLElement
-    expect(line.textContent).toContain('Ask Cmdr started this.')
+    expect(line.textContent).toContain('An agent started this.')
     expect(line.textContent).toContain('waits')
     vi.advanceTimersByTime(ARM_QUIET_MS)
     await tick()
-    expect(line.textContent.trim()).toBe('Ask Cmdr started this.')
+    expect(line.textContent.trim()).toBe('An agent started this.')
   })
 
   it('names an outside client as one', async () => {

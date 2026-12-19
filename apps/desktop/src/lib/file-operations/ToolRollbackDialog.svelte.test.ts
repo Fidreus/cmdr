@@ -288,7 +288,7 @@ describe("the guard on a tool's question", () => {
     raiseToolRollback({ ...LOGGED, initiator: 'agent', guard: true })
     await tick()
     expect(dialog()?.getAttribute('data-armed')).toBe('false')
-    expect(dialog()?.querySelector('[role="status"]')?.textContent).toContain('Ask Cmdr started this.')
+    expect(dialog()?.querySelector('[role="status"]')?.textContent).toContain('An agent started this.')
   })
 
   it("still lets `dialog_confirm` through while unarmed, since it isn't a key", async () => {

@@ -193,7 +193,7 @@ test.describe('Ask Cmdr from the rail', () => {
       await untilOpenAndArmed(page, dialog)
       expect(
         await page.evaluate<string>(`document.querySelector('${dialogSelector(dialog)}')?.textContent || ''`),
-      ).toContain('Ask Cmdr started this.')
+      ).toContain('An agent started this.')
       expect(await lastBubbleText(page)).not.toContain('OK:')
       await closeDialog(page, dialog)
       expect(fs.existsSync(source)).toBe(true)
