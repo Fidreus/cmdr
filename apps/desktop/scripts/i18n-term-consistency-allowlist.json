@@ -774,6 +774,10 @@
     ],
     "uk": [
       {
+        "source": "Background",
+        "reason": "Two roles: the transfer dialog's button means “send to the background” («У фоні», the `background` ruling); `settings.section.background` is a Settings section heading that names the feature, where a noun phrase («Фоновий режим») reads as a title."
+      },
+      {
         "source": "{count, plural, one {file} other {files}}",
         "reason": "Case, not drift: Ukrainian declines the counted noun by its slot. `fileExplorer.summary.fileNoun` follows «з» (genitive: «з 21 файлу»); the scan lines are nominative counts («21 файл»)."
       },
