@@ -179,8 +179,7 @@ All David, 2026-12-15, unless noted.
 
 ## Open questions
 
-The spike (#1990) answered 1, 2, and 4 on 2026-12-19; 3 is still being measured; 5 moved to its own card. The rest are
-David's.
+The spike (#1990) answered 1 to 4 on 2026-12-19; 5 moved to its own card. The rest are David's.
 
 1. **Who's on the socket? Answered: the program is provable, the agent behind it is a label.** On macOS the audit token
    plus a code-signature check reliably names the peer binary, but the peer is always our own `cmdr`, and the agent is
@@ -196,7 +195,12 @@ David's.
    grant there promises to limit what the agent does through Cmdr, not to stop other programs; organization policy
    stored where only an admin writes is the enforceable part. `docs/notes/agent-access/unforgeable-grants-macos.md`,
    `docs/notes/agent-access/unforgeable-grants-windows-linux.md`.
-3. **What does Cmdr cost with no window?** Memory, CPU, and whether to hide or destroy the webview. Being measured.
+3. **What does Cmdr cost with no window? Answered: destroy the webview.** Hiding keeps WebKit's WebContent process at
+   262–324 MB with its timers running; destroying ends it within 5 s, and the window comes back in about 1.5 s. Cmdr's
+   own process stays about 140 MB and 0.1% of one core either way (debug build; a release build confirms the numbers).
+   The menu bar item needs Tauri's `tray-icon` feature (about 270 KB). Full Disk Access belongs to the signed app, not
+   the window. #1991 must also stop pane listings and their watchers on destroy, and re-arm the startup show-fallback
+   for a recreated window. `docs/notes/agent-access/no-window-cost.md`.
 4. **Is "fully rollbackable" known before an operation starts? Answered: mostly, from four things readable up front**
    (operation kind, conflict policy, top-level name collisions, volume capabilities); only `JournalIncomplete` and
    Linux's `TrashLocationUnknown` appear mid-run. A granted operation stops before an act that can't be undone, keeps
