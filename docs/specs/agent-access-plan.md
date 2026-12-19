@@ -112,8 +112,9 @@ and the only thing deciding; the grant is data it's handed. A tool still declare
   1; the core-only binary hosts it later, and that stays cheap only if these handlers never see an `AppHandle`.
 - **The build plan** (crate, seams, places, jobs, milestones): `docs/specs/agent-access-tools-plan.md`.
 - **One typed core** ([#2103](https://github.com/getcmdr/cmdr/issues/2103)): the engines are the core every door calls;
-  the path-addressed tools become typed operations behind one JSON adapter, every check that holds for any caller lives
-  in the engine, and the window doesn't migrate: `docs/specs/typed-core-plan.md`.
+  the path-addressed tools become typed operations behind one JSON adapter, every verb gets one engine start holding its
+  checks and routing, provenance becomes the backend's, and the rest of the window doesn't migrate:
+  `docs/specs/typed-core-plan.md`.
 - **The CLI is generated from the same table**, so `cmdr <verb>`, the MCP tools, and Ask Cmdr can't drift.
 - **The license is a stated fact**: `cmdr status` and the MCP server info say `license: personal` or name the licensed
   organization. No result tells an agent what to say to its user: careful harnesses treat that as prompt injection, and
