@@ -111,7 +111,10 @@ async fn a_symlinked_folder_earns_no_total_and_a_missing_path_is_a_typed_miss() 
     let (link, gone) = (format!("{path}/current"), format!("{path}/gone"));
     let answer: Value = serde_json::from_str(&whole(call(json!({ "paths": [link, gone] })).await)).expect("an answer");
     let rows = &answer["rows"];
-    assert_eq!(rows[0]["kind"], "symlinkToFolder");
+    assert_eq!(
+        rows[0]["kind"], "symlink",
+        "a link is answered without a stat, so its target kind is unknown"
+    );
     assert_eq!(rows[0]["sizeUnknown"]["why"], "link");
     assert!(rows[0].get("size").is_none(), "{}", rows[0]);
     assert_eq!(
