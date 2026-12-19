@@ -437,9 +437,9 @@ M3a `disk_access`; M3b `index_reads`, `live_listing`, `space`; M4 `live_search`;
 - **Built** (2026-12-19, on the typed core): `search` is a typed `Tool` in `src/read/search.rs` over a `LiveSearch` seam
   (the run, the host's calendar, its home folder), with `placement` and `result` moved beside it. `ai_search` stays in
   the app and reaches the run and the shaping through `run_search` / `shape_ai_search` / `row_limit` / `wait_budget`.
-  `LiveAnswer`, `AnswerEnding`, and the two `AGENT_WAIT_*` budgets live in `cmdr-search`. Goldens landed first
-  (`tools/tests/search_golden_tests.rs`); two named wire commits changed text: the refusal commit (`badSize`, `badDate`,
-  `scopeSpansVolumes`, `queryRefused` tokens; a run that can't spawn is internal, -32603) and the move (a bad
+  `LiveAnswer` and `AnswerEnding` live in `cmdr-search`; the `AGENT_WAIT_*` budgets are the tool's own. Goldens landed
+  first (`tools/tests/search_golden_tests.rs`); two named wire commits changed text: the refusal commit (`badSize`,
+  `badDate`, `scopeSpansVolumes`, `queryRefused` tokens; a run that can't spawn is internal, -32603) and the move (a bad
   `patternType`, `type`, or `sortBy`, or a wrong-typed param, is `invalidParams`, where the hand parser defaulted or
   refused in its own words; `limit` and `maxWaitSeconds` gain `minimum: 0` in the schema).
 - **DONE**: `search` and `ai_search` answer as before in the dev app.

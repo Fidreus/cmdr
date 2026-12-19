@@ -23,8 +23,8 @@ use std::sync::Arc;
 
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{BackendKind, InMemoryVolume, sftp_app_root, sftp_volume_id};
-use cmdr_index::Index;
-use cmdr_index::testing::host::test_lock;
+use cmdr_index::testing::host::{FakeVolumeProvider, test_lock};
+use cmdr_index::{Index, NoopEventSink};
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
 
@@ -66,12 +66,35 @@ fn answer_text(result: ToolResult) -> String {
     serde_json::to_string(&value).expect("serializes")
 }
 
-/// A real folder of files on this machine, walked live by the search over a real index, and the
-/// guards that keep both in place. Nothing is faked below the search.
+/// The drive: an in-memory volume under the mount area, so no disk is touched and every OS runs
+/// the same cell. `a/one.txt` (11 bytes), `a/nested/two.txt` (22), and `b/three.txt` (33).
+fn drive(root: &str) -> Arc<InMemoryVolume> {
+    let file = |name: &str, path: String, size: u64| FileEntry {
+        size: Some(size),
+        ..FileEntry::test_row(name, path, false, false)
+    };
+    let dir = |name: &str, path: String| FileEntry::test_row(name, path, true, false);
+    Arc::new(
+        InMemoryVolume::with_entries(
+            "Search golden",
+            vec![
+                dir("a", format!("{root}/a")),
+                dir("nested", format!("{root}/a/nested")),
+                file("one.txt", format!("{root}/a/one.txt"), 11),
+                file("two.txt", format!("{root}/a/nested/two.txt"), 22),
+                dir("b", format!("{root}/b")),
+                file("three.txt", format!("{root}/b/three.txt"), 33),
+            ],
+        )
+        .with_root(root),
+    )
+}
+
+/// An index over [`drive`], which the search walks live, the drive registered as a mounted
+/// volume, and the guards that keep all of it in place.
 struct Fixture {
-    /// The folder, as the search names it.
+    /// The drive's root, as the search names it.
     root: String,
-    _folder: tempfile::TempDir,
     _data: tempfile::TempDir,
     _index: Index,
     _installed: Box<dyn std::any::Any>,
@@ -80,27 +103,28 @@ struct Fixture {
     _one_run_at_a_time: std::sync::MutexGuard<'static, ()>,
 }
 
-/// `a/one.txt` (11 bytes), `a/nested/two.txt` (22), and `b/three.txt` (33).
-fn a_walkable_folder() -> Fixture {
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        get_volume_manager().unregister(DRIVE_ID);
+    }
+}
+
+fn a_walkable_drive() -> Fixture {
     let serialized = test_lock();
     let one_run_at_a_time = live::test_registry_lock();
-    let folder = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).expect("scratch folder");
-    let native_root = std::fs::canonicalize(folder.path()).expect("it exists");
-    let root = native_root.to_string_lossy().into_owned();
-    for (path, size) in [("a/one.txt", 11), ("a/nested/two.txt", 22), ("b/three.txt", 33)] {
-        let file = native_root.join(path);
-        std::fs::create_dir_all(file.parent().expect("has a parent")).expect("makes the folder");
-        std::fs::write(file, vec![b'x'; size]).expect("writes the file");
-    }
     let data = tempfile::tempdir().expect("index data dir");
+    let root = format!("{MOUNT_PREFIX}/{DRIVE_ID}");
+    let provider = FakeVolumeProvider::shared();
+    provider.register(DRIVE_ID, drive(&root)).mark_network(&root);
+    get_volume_manager().register(DRIVE_ID, drive(&root));
     let (index, installed) = Index::builder()
         .data_dir(data.path())
-        .volumes(Arc::new(AppVolumeProvider))
+        .volumes(Arc::clone(&provider) as Arc<_>)
+        .events(NoopEventSink::shared())
         .install_for_test();
     let search_data = volumes::install_data_dir_for_test(data.path());
     Fixture {
         root,
-        _folder: folder,
         _data: data,
         _index: index,
         _installed: Box::new(installed),
@@ -109,6 +133,14 @@ fn a_walkable_folder() -> Fixture {
         _one_run_at_a_time: one_run_at_a_time,
     }
 }
+
+/// An SFTP account registered the way a connected server is. Unregistered on drop.
+const DRIVE_ID: &str = "search-golden-drive";
+
+#[cfg(target_os = "macos")]
+const MOUNT_PREFIX: &str = "/Volumes";
+#[cfg(not(target_os = "macos"))]
+const MOUNT_PREFIX: &str = "/media";
 
 /// An SFTP account registered the way a connected server is. Unregistered on drop.
 struct Server {
@@ -163,29 +195,29 @@ fn pin(name: &str, text: &str, expected: &str) {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_walked_search_answers_its_rows_its_counts_and_the_ground_it_added() {
-    let fixture = a_walkable_folder();
+    let fixture = a_walkable_drive();
     let text = call(json!({ "pattern": "*.txt", "scope": format!("{}/a", fixture.root), "excludeSystemDirs": false, "maxWaitSeconds": 10 })).await;
     pin(
         "walked",
         &fixture.masked(&text),
-        r##"{"ok":{"targetVolumeId":"root","matchCount":2,"matchCountHuman":"2 matches","returned":2,"truncated":false,"entries":[{"name":"two.txt","path":"<root>/a/nested/two.txt","parentPath":"<root>/a/nested","isDirectory":false,"sizeBytes":22,"sizeHuman":"22 B"},{"name":"one.txt","path":"<root>/a/one.txt","parentPath":"<root>/a","isDirectory":false,"sizeBytes":11,"sizeHuman":"11 B"}],"coverage":{"complete":true,"stillWalking":false,"foldersFound":2,"capped":false,"hiddenByExcludes":0,"permissionDenied":[],"offLimits":[],"declined":[],"stillCovering":[],"unresolvedScopes":[],"uncoveredScopes":[],"abandonedGround":false,"abandonedLocations":0,"failedRoots":[]},"notes":["Cmdr walked 2 folders it hadn't indexed yet, so the next search there is instant."]}}"##,
+        r##"{"ok":{"targetVolumeId":"search-golden-drive","matchCount":2,"matchCountHuman":"2 matches","returned":2,"truncated":false,"entries":[{"name":"two.txt","path":"<root>/a/nested/two.txt","parentPath":"<root>/a/nested","isDirectory":false,"sizeBytes":22,"sizeHuman":"22 B"},{"name":"one.txt","path":"<root>/a/one.txt","parentPath":"<root>/a","isDirectory":false,"sizeBytes":11,"sizeHuman":"11 B"}],"coverage":{"complete":true,"stillWalking":false,"foldersFound":2,"capped":false,"hiddenByExcludes":0,"permissionDenied":[],"offLimits":[],"declined":[],"stillCovering":[],"unresolvedScopes":[],"uncoveredScopes":[],"abandonedGround":false,"abandonedLocations":0,"failedRoots":[]},"notes":["Cmdr walked 2 folders it hadn't indexed yet, so the next search there is instant."]}}"##,
     );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_count_only_search_answers_the_counts_and_coverage_with_no_rows() {
-    let fixture = a_walkable_folder();
+    let fixture = a_walkable_drive();
     let text = call(json!({ "pattern": "*.txt", "scope": format!("{}/a", fixture.root), "countOnly": true, "excludeSystemDirs": false, "maxWaitSeconds": 10 })).await;
     pin(
         "count_only",
         &fixture.masked(&text),
-        r##"{"ok":{"targetVolumeId":"root","matchCount":2,"matchCountHuman":"2 matches","returned":0,"truncated":false,"entries":[],"coverage":{"complete":true,"stillWalking":false,"foldersFound":2,"capped":false,"hiddenByExcludes":0,"permissionDenied":[],"offLimits":[],"declined":[],"stillCovering":[],"unresolvedScopes":[],"uncoveredScopes":[],"abandonedGround":false,"abandonedLocations":0,"failedRoots":[]},"notes":["Cmdr walked 2 folders it hadn't indexed yet, so the next search there is instant."]}}"##,
+        r##"{"ok":{"targetVolumeId":"search-golden-drive","matchCount":2,"matchCountHuman":"2 matches","returned":0,"truncated":false,"entries":[],"coverage":{"complete":true,"stillWalking":false,"foldersFound":2,"capped":false,"hiddenByExcludes":0,"permissionDenied":[],"offLimits":[],"declined":[],"stillCovering":[],"unresolvedScopes":[],"uncoveredScopes":[],"abandonedGround":false,"abandonedLocations":0,"failedRoots":[]},"notes":["Cmdr walked 2 folders it hadn't indexed yet, so the next search there is instant."]}}"##,
     );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_row_cap_reports_a_floor_and_the_cap() {
-    let fixture = a_walkable_folder();
+    let fixture = a_walkable_drive();
     let text = call(json!({ "pattern": "*.txt", "scope": fixture.root.clone(), "limit": 1, "excludeSystemDirs": false, "maxWaitSeconds": 10 })).await;
     // Which row a capped run keeps is the walk's order, so the cell pins everything around the rows.
     let mut answer: Value = serde_json::from_str(&text).expect("it's JSON");
@@ -193,7 +225,7 @@ async fn a_row_cap_reports_a_floor_and_the_cap() {
     pin(
         "capped",
         &fixture.masked(&serde_json::to_string(&answer).expect("serializes")),
-        r##"{"ok":{"targetVolumeId":"root","matchCount":3,"matchCountHuman":"≥ 3 matches","returned":1,"truncated":false,"entries":["<one row>"],"coverage":{"complete":true,"stillWalking":false,"foldersFound":4,"capped":true,"hiddenByExcludes":0,"permissionDenied":[],"offLimits":[],"declined":[],"stillCovering":[],"unresolvedScopes":[],"uncoveredScopes":[],"abandonedGround":false,"abandonedLocations":0,"failedRoots":[]},"notes":["Cmdr walked 4 folders it hadn't indexed yet, so the next search there is instant."]}}"##,
+        r##"{"ok":{"targetVolumeId":"search-golden-drive","matchCount":3,"matchCountHuman":"≥ 3 matches","returned":1,"truncated":false,"entries":["<one row>"],"coverage":{"complete":true,"stillWalking":false,"foldersFound":4,"capped":true,"hiddenByExcludes":0,"permissionDenied":[],"offLimits":[],"declined":[],"stillCovering":[],"unresolvedScopes":[],"uncoveredScopes":[],"abandonedGround":false,"abandonedLocations":0,"failedRoots":[]},"notes":["Cmdr walked 4 folders it hadn't indexed yet, so the next search there is instant."]}}"##,
     );
 }
 
@@ -270,13 +302,13 @@ async fn a_volume_that_does_not_exist_is_a_typed_miss_not_a_search() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_scope_across_two_volumes_is_refused_and_so_is_a_pattern_that_is_no_regex() {
-    let fixture = a_walkable_folder();
+    let fixture = a_walkable_drive();
     let server = a_connected_sftp_server("test_user_1-search-golden-spans");
     let spanning = call(json!({ "pattern": "a", "scope": format!("{}, {}", server.root, fixture.root) })).await;
     pin(
         "spans_volumes",
         &spanning.replace(&server.volume_id, "<volume>"),
-        r##"{"code":-32602,"message":"A search covers one volume at a time. Narrow the scope to a single volume, or search them one by one.","data":{"refusal":"scopeSpansVolumes","volumeIds":["<volume>","root"]}}"##,
+        r##"{"code":-32602,"message":"A search covers one volume at a time. Narrow the scope to a single volume, or search them one by one.","data":{"refusal":"scopeSpansVolumes","volumeIds":["<volume>","search-golden-drive"]}}"##,
     );
     let regex =
         call(json!({ "pattern": "(", "patternType": "regex", "scope": fixture.root.clone(), "maxWaitSeconds": 10 }))
@@ -285,5 +317,32 @@ async fn a_scope_across_two_volumes_is_refused_and_so_is_a_pattern_that_is_no_re
         "bad_regex",
         &fixture.masked(&regex),
         r##"{"code":-32602,"message":"Invalid pattern: regex parse error:\n    (\n    ^\nerror: unclosed group","data":{"refusal":"queryRefused"}}"##,
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_second_search_of_walked_ground_is_served_from_the_index() {
+    let fixture = a_walkable_drive();
+    let params = json!({ "pattern": "*.txt", "scope": format!("{}/a", fixture.root), "maxWaitSeconds": 10 });
+    call(params.clone()).await;
+    let text = call(params).await;
+    pin(
+        "indexed",
+        &fixture.masked(&text),
+        r##"{"ok":{"targetVolumeId":"search-golden-drive","matchCount":2,"matchCountHuman":"2 matches","returned":2,"truncated":false,"entries":[{"name":"two.txt","path":"<root>/a/nested/two.txt","parentPath":"<root>/a/nested","isDirectory":false,"sizeBytes":22,"sizeHuman":"22 B"},{"name":"one.txt","path":"<root>/a/one.txt","parentPath":"<root>/a","isDirectory":false,"sizeBytes":11,"sizeHuman":"11 B"}],"coverage":{"complete":true,"stillWalking":false,"foldersFound":0,"capped":false,"hiddenByExcludes":0,"permissionDenied":[],"offLimits":[],"declined":[],"stillCovering":[],"unresolvedScopes":[],"uncoveredScopes":[],"abandonedGround":false,"abandonedLocations":0,"failedRoots":[]},"notes":[]}}"##,
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pattern_type_or_a_type_outside_its_enum_is_an_invalid_param() {
+    pin(
+        "bad_pattern_type",
+        &call(json!({ "patternType": "fuzzy" })).await,
+        r##"{"code":-32602,"message":"'patternType' takes one of 'glob' or 'regex'; got \"fuzzy\".","data":{"refusal":"invalidParams","field":"patternType","got":"fuzzy","takes":"one of 'glob' or 'regex'"}}"##,
+    );
+    pin(
+        "bad_type",
+        &call(json!({ "type": "symlink" })).await,
+        r##"{"code":-32602,"message":"'type' takes one of 'file' or 'dir'; got \"symlink\".","data":{"refusal":"invalidParams","field":"type","got":"symlink","takes":"one of 'file' or 'dir'"}}"##,
     );
 }

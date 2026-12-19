@@ -16,7 +16,6 @@
 use crate::file_system::volume::drive_release::{self, Gated, StartKind};
 use crate::index_host::index;
 use cmdr_index::CoverageDimension;
-use cmdr_search::run::AGENT_WAIT_MAX;
 
 use super::coverage::{
     AfterAnotherWalk, CoverageQuestion, arena_for_coverage, coverage_kind, coverage_of, coverage_scopes,
@@ -140,7 +139,7 @@ pub(crate) fn run_live_collected(
         )));
     }
 
-    Ok(sink.answer_within(budget.min(AGENT_WAIT_MAX), volume_id))
+    Ok(sink.answer_within(budget, volume_id))
 }
 
 /// A live search, start to terminal event. Long-lived and synchronous; call it

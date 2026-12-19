@@ -3,21 +3,8 @@
 //! The host folds a run's events into it (desktop: `search/live/collect.rs`); the tool that
 //! shapes it for a model reads it (`cmdr-agent-tools`).
 
-use std::time::Duration;
-
 use super::state::{SearchRunCoverage, SearchRunError};
 use crate::types::SearchResultEntry;
-
-/// How long an agent's search waits for its answer when it names no budget.
-///
-/// Long enough for a cold arena on a big drive (10.9 s measured on a 13.5 M-entry
-/// NAS index) plus a short walk, short enough to stay inside a typical MCP client's
-/// request timeout. Past it the walk keeps going and the reply says so.
-pub const AGENT_WAIT_DEFAULT: Duration = Duration::from_secs(20);
-
-/// The longest an agent may ask to wait. A tool call is somebody's turn: past
-/// this the honest answer is "here's what I have, ask again".
-pub const AGENT_WAIT_MAX: Duration = Duration::from_secs(120);
 
 /// How a folded run ended, from the point of view of whoever was waiting.
 #[derive(Debug, Clone)]

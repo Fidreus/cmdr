@@ -418,7 +418,7 @@ the covered half both paths share; `execute/coverage.rs` holds the coverage mode
 `UnreadableGround`, `coverage_of`, `coverage_scopes`, `coverage_kind`, `arena_for_coverage`), which is decided against
 the index alone and says nothing about reporting; `execute/live_run.rs` is the run itself (`start_live`,
 `run_live_collected`, `run_live_blocking`, `groundwork`, `wait_for_the_other_walk`, `StallWatch`). `start_live`,
-and `run_live_collected` re-export through `execute` so callers keep one path. The two `AGENT_WAIT_*` budgets and the folded `LiveAnswer` are `cmdr-search`'s (`run/answer.rs`); `apps/desktop/src-tauri/src/tools/hosted/live_search.rs` answers the agent tools' `LiveSearch` seam over `run_live_collected`.
+and `run_live_collected` re-export through `execute` so callers keep one path. The folded `LiveAnswer` is `cmdr-search`'s (`run/answer.rs`), the wait budgets `cmdr-agent-tools`'; `apps/desktop/src-tauri/src/tools/hosted/live_search.rs` answers the agent tools' `LiveSearch` seam over `run_live_collected`.
 
 ### The shape
 

@@ -829,16 +829,14 @@ var surfaceGuardedCrates = []struct {
 		// submodules stay private, so these are the whole promise; the host supplies
 		// the clock and zone, which is why the pipeline could leave the app at all.
 		//
-		// Raised 2026-12-19, `SubsystemItems` 125 -> 129 (#1993, M4), by the folded answer a
+		// Raised 2026-12-19, `SubsystemItems` 125 -> 127 (#1993, M4), by the folded answer a
 		// live run hands a caller that can't listen: `LiveAnswer` and `AnswerEnding`, which
-		// the host's fold fills and `cmdr-agent-tools`' `search` shapes for a model, plus the
-		// two budgets an agent's wait is held to (`AGENT_WAIT_DEFAULT`, `AGENT_WAIT_MAX`), which
-		// the tool's `maxWaitSeconds` and the host's run both read, so 20 and 120 live once.
+		// the host's fold fills and `cmdr-agent-tools`' `search` shapes for a model.
 		Name: "cmdr-search",
 		Ceilings: surfaceCeilings{
 			RootPromises:   38,
 			PublicModules:  12,
-			SubsystemItems: 129,
+			SubsystemItems: 127,
 		},
 	},
 	{

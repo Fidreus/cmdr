@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_search::query::{parse_scope, parse_size};
-use cmdr_search::run::{AGENT_WAIT_DEFAULT, AGENT_WAIT_MAX, AnswerEnding, LiveAnswer, SearchRunError};
+use cmdr_search::run::{AnswerEnding, LiveAnswer, SearchRunError};
 use cmdr_search::translate::iso_date_to_timestamp;
 use cmdr_search::{PatternType, SearchQuery, SearchSort};
 use schemars::JsonSchema;
@@ -35,6 +35,16 @@ mod result;
 
 use placement::{Offline, Placement, offline_note, place};
 use result::{AiSearchResult, Calendar, Shaping, shape_answer};
+
+/// How long a search waits for its answer when the caller names no budget.
+///
+/// Long enough for a cold arena on a big drive (10.9 s measured on a 13.5 M-entry NAS index) plus
+/// a short walk, short enough to stay inside a typical MCP client's request timeout. Past it the
+/// walk keeps going and the reply says so.
+const AGENT_WAIT_DEFAULT: Duration = Duration::from_secs(20);
+/// The longest a caller may ask to wait. A tool call is somebody's turn: past this the honest
+/// answer is "here's what I have, ask again".
+const AGENT_WAIT_MAX: Duration = Duration::from_secs(120);
 
 /// The row cap when the caller doesn't ask for one.
 const DEFAULT_LIMIT: u32 = 30;

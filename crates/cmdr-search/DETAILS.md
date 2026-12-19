@@ -165,8 +165,8 @@ re-exports), nine public modules, 86 items inside them. An item is `pub` only be
 - **Natural language into a query** (raised 2026-11-04 to 38 / 12 / 125): `translate::*`, flat re-exports over private
   modules (`translate/CLAUDE.md`).
 - **A folded live answer** (raised 2026-12-19 to 38 / 12 / 127): `run::{LiveAnswer, AnswerEnding}`, the rows that had
-  arrived and how the run ended, which a caller that can't listen (an agent's tool call) takes. The host's sink fills it
-  (`search/live/collect.rs`) and `cmdr-agent-tools`' `search` shapes it.
+  arrived and how the run ended, which a caller that can't listen (an agent's tool call) takes. The desktop's sink fills
+  it (`apps/desktop/src-tauri/src/search/live/collect.rs`) and `cmdr-agent-tools`' `search` shapes it.
 - **A recent search** (raised 2026-11-04 to 37 / 11 / 112): `history::*`, the entry, its cap, and the key helpers the
   desktop's Selection history shares. § "Recent searches".
 - **A source over rows in memory** (raised 2026-11-04 to 36 root promises): `MemorySource`, `MemoryRow`, and
