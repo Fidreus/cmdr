@@ -1119,9 +1119,13 @@ var surfaceGuardedCrates = []struct {
 		// host implements and names. M2 (the job reads) added the two seams a host answers
 		// (`OperationLogReads`, `SettledOps` with its `SettledOp` / `SettledEnding`) and
 		// three tools' schema and handler fns. Measured with all three, 2026-12-19.
+		//
+		// TC1 (the typed core, #2103) added `refusal_tokens()` at the root: the one list of the
+		// refusal tokens the crate's typed tools answer, which the app's token list checks itself
+		// against, so a token means one thing across every door.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
-			RootPromises:   29,
+			RootPromises:   30,
 			PublicModules:  3,
 			SubsystemItems: 29,
 		},
