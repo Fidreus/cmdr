@@ -22,12 +22,44 @@ use crate::tool::{Failure, Tool, WireRefusal};
 pub(crate) async fn run<T: Tool>(host: &Host, call: &CallCtx, params: &Value) -> ToolAnswer {
     let request = match decode::<T::Request>(params) {
         Ok(request) => request,
-        Err(failure) => return Err(failure.into_tool_failure(params, &schema_of::<T::Request>())),
+        Err(failure) => {
+            let schema = schema_of::<T::Request>();
+            let path = failure.culprit(params, &schema);
+            return Err(legacy_failure::<T>(&field_name(&path), params));
+        }
     };
     match T::run(host, call, request).await {
         Ok(answer) => Ok(T::shape(answer, host.max_result_tokens())),
-        Err(failure) => Err(failure_to_tool_failure(failure, params, &schema_of::<T::Request>())),
+        Err(Failure::Tool(refusal)) => Err(ToolFailure::invalid_params(refusal.message())),
+        Err(Failure::InvalidParam { field, .. }) => Err(legacy_failure::<T>(field, params)),
+        Err(Failure::Unavailable(seam)) => Err(ToolFailure::unavailable(seam)),
+        Err(Failure::Internal(message)) => Err(ToolFailure::internal(message)),
     }
+}
+
+/// TEMPORARY: today's sentence for a bad field, answered with `data: null`.
+fn legacy_failure<T: Tool>(field: &str, params: &Value) -> ToolFailure {
+    let top_level = field.split(['.', '[']).next().unwrap_or(field);
+    ToolFailure::invalid_params(T::legacy_sentence(top_level, params))
+}
+
+/// Every refusal token this crate's tools can answer, sorted and unique: each tool's own
+/// refusals (read off [`WireRefusal::every_variant`]) and the shared `invalidParams` and
+/// `unavailable`. The app's token list checks itself against it.
+pub fn refusal_tokens() -> Vec<String> {
+    fn tokens_of<R: WireRefusal>(into: &mut Vec<String>) {
+        for refusal in R::every_variant() {
+            if let Some(token) = wire(&refusal).get("refusal").and_then(Value::as_str) {
+                into.push(token.to_string());
+            }
+        }
+    }
+    let mut tokens = vec!["invalidParams".to_string(), "unavailable".to_string()];
+    tokens_of::<crate::jobs::QueueRefusal>(&mut tokens);
+    tokens_of::<crate::jobs::LogRefusal>(&mut tokens);
+    tokens.sort();
+    tokens.dedup();
+    tokens
 }
 
 /// A value as the wire carries it. A derived `Serialize` over plain values can't fail; a type
@@ -70,14 +102,23 @@ fn decode<R: serde::de::DeserializeOwned>(params: &Value) -> Result<R, DecodeFai
 }
 
 impl DecodeFailure {
-    fn into_tool_failure(self, params: &Value, schema: &Value) -> ToolFailure {
-        // A failure at the root names no field of its own: a required field the params lack, or
-        // one the schema doesn't declare. Both read off the schema and the params, not serde's words.
-        let path = if self.path.is_empty() {
+    /// The path of the field that failed. A failure at the root names no field of its own: a
+    /// required field the params lack, or one the schema doesn't declare. Both read off the
+    /// schema and the params, not serde's words.
+    fn culprit(self, params: &Value, schema: &Value) -> Vec<Step> {
+        if self.path.is_empty() {
             root_culprit(params, schema)
         } else {
             self.path
-        };
+        }
+    }
+
+    #[allow(
+        dead_code,
+        reason = "the refusal commit maps decode failures through this; until then the legacy sentences answer"
+    )]
+    fn into_tool_failure(self, params: &Value, schema: &Value) -> ToolFailure {
+        let path = self.culprit(params, schema);
         invalid_param_failure(&path, params, schema, None)
     }
 }
@@ -224,6 +265,10 @@ pub(crate) fn takes_in_words(schema: &Value) -> String {
 // Failures
 // ---------------------------------------------------------------------------------------------
 
+#[allow(
+    dead_code,
+    reason = "the refusal commit maps failures through this; until then the legacy sentences answer"
+)]
 fn failure_to_tool_failure<R: WireRefusal>(failure: Failure<R>, params: &Value, schema: &Value) -> ToolFailure {
     match failure {
         Failure::Tool(refusal) => ToolFailure {

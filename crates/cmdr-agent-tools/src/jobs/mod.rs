@@ -9,7 +9,9 @@ mod log;
 mod queue;
 mod status;
 
+pub(crate) use log::{LogRefusal, OperationsGetRequest, OperationsListRequest};
 pub use log::{operations_get, operations_list};
+pub(crate) use queue::{QueueMoveLockedRequest, QueueRefusal, QueueRequest};
 pub use queue::{queue, queue_move_locked};
 pub(crate) use status::OperationStatusRequest;
 pub use status::operation_status;

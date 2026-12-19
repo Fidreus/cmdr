@@ -4,7 +4,13 @@ use super::*;
 
 /// Every schema the crate derives, by tool name.
 fn derived() -> Vec<(&'static str, Value)> {
-    vec![("operation_status", operation_status())]
+    vec![
+        ("queue", queue()),
+        ("queue_move_locked", queue_move_locked()),
+        ("operations_list", operations_list()),
+        ("operations_get", operations_get()),
+        ("operation_status", operation_status()),
+    ]
 }
 
 /// The keywords every provider takes: the ones the hand schemas used.

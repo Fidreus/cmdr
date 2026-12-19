@@ -40,6 +40,11 @@ pub(crate) trait Tool {
 
     /// The adapter's half: the answer as a model reads it, fitted to the budget, numbers spoken.
     fn shape(answer: Self::Answer, budget: usize) -> Value;
+
+    /// TEMPORARY, deleted with the refusal commit: the sentence this tool's hand parser gave a
+    /// bad or missing `field` (the params' top-level key), so the conversion commit holds every
+    /// golden while the failures are still `data: null`.
+    fn legacy_sentence(field: &str, params: &Value) -> String;
 }
 
 /// A tool's own refusal, serialized internally tagged (`#[serde(tag = "refusal")]`): the

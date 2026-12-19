@@ -6,11 +6,15 @@ use super::*;
 use crate::test_support::{agent_call, host_without_engine};
 use cmdr_operation_log::types::SearchCoverage;
 
-const INVALID_PARAMS: i32 = -32602;
+/// The request as the adapter decodes it, then the query's filters and paging.
+fn parsed(params: Value) -> (OperationSearchFilters, u32, u32) {
+    let request: OperationsListRequest = serde_json::from_value(params).expect("a request that decodes");
+    list_filters(&request)
+}
 
 #[test]
 fn empty_params_parse_to_no_filters() {
-    let (filters, limit, offset) = parse_list_filters(&json!({})).expect("parse");
+    let (filters, limit, offset) = parsed(json!({}));
     assert!(filters_are_empty(&filters), "no params ⇒ bare list (recent feed)");
     assert_eq!(limit, DEFAULT_LIST_LIMIT);
     assert_eq!(offset, 0);
@@ -28,7 +32,7 @@ fn filters_parse_to_typed_enums() {
         "limit": 10,
         "offset": 5,
     });
-    let (filters, limit, offset) = parse_list_filters(&params).expect("parse");
+    let (filters, limit, offset) = parsed(params);
     assert!(!filters_are_empty(&filters));
     assert_eq!(filters.since, Some(100));
     assert_eq!(filters.until, Some(200));
@@ -44,67 +48,91 @@ fn filters_parse_to_typed_enums() {
 fn camelcase_kind_tokens_match_the_result_serialization() {
     // The input token is the same camelCase form the results serialize, so an
     // agent round-trips a value it read back verbatim (createFolder, not create_folder).
-    let (filters, _, _) = parse_list_filters(&json!({ "kind": "createFolder" })).expect("parse");
+    let (filters, _, _) = parsed(json!({ "kind": "createFolder" }));
     assert_eq!(filters.kinds, vec![OpKind::CreateFolder]);
 }
 
+/// The tool's own filter tokens are the engine enums' wire spelling, so a filter can't drift from
+/// what the rows say.
 #[test]
-fn unknown_enum_token_is_a_typed_invalid_params() {
-    let err = parse_list_filters(&json!({ "kind": "bogus" })).expect_err("should reject");
-    assert_eq!(err.code, INVALID_PARAMS);
+fn every_filter_token_is_the_engines_own_wire_spelling() {
+    fn spelled<T: Serialize>(value: T) -> Value {
+        serde_json::to_value(value).expect("a token serializes")
+    }
+    for (token, kind) in [
+        ("copy", KindFilter::Copy),
+        ("move", KindFilter::Move),
+        ("delete", KindFilter::Delete),
+        ("trash", KindFilter::Trash),
+        ("rename", KindFilter::Rename),
+        ("createFolder", KindFilter::CreateFolder),
+        ("createFile", KindFilter::CreateFile),
+        ("archiveEdit", KindFilter::ArchiveEdit),
+    ] {
+        assert_eq!(spelled(kind.engine()), json!(token));
+    }
+    for (token, initiator) in [
+        ("user", InitiatorFilter::User),
+        ("aiClient", InitiatorFilter::AiClient),
+        ("agent", InitiatorFilter::Agent),
+    ] {
+        assert_eq!(spelled(initiator.engine()), json!(token));
+    }
+    for (token, status) in [
+        ("queued", ExecutionStatusFilter::Queued),
+        ("running", ExecutionStatusFilter::Running),
+        ("done", ExecutionStatusFilter::Done),
+        ("failed", ExecutionStatusFilter::Failed),
+        ("canceled", ExecutionStatusFilter::Canceled),
+    ] {
+        assert_eq!(spelled(status.engine()), json!(token));
+    }
+    for (token, state) in [
+        ("notRollbackable", RollbackStateFilter::NotRollbackable),
+        ("rollbackable", RollbackStateFilter::Rollbackable),
+        ("rollingBack", RollbackStateFilter::RollingBack),
+        ("rolledBack", RollbackStateFilter::RolledBack),
+        ("partiallyRolledBack", RollbackStateFilter::PartiallyRolledBack),
+    ] {
+        assert_eq!(spelled(state.engine()), json!(token));
+    }
+}
+
+#[test]
+fn an_unknown_enum_token_doesnt_decode() {
+    assert!(serde_json::from_value::<OperationsListRequest>(json!({ "kind": "bogus" })).is_err());
+    assert!(serde_json::from_value::<OperationsListRequest>(json!({ "nameMatch": "contains" })).is_err());
+}
+
+fn name_filter_of(params: Value) -> Option<NameFilter> {
+    let request: OperationsListRequest = serde_json::from_value(params).expect("a request that decodes");
+    name_filter(&request)
 }
 
 #[test]
 fn name_filter_defaults_to_prefix() {
-    let filter = parse_name_filter(&json!({ "name": "dog.jpg" }))
-        .expect("parse")
-        .expect("present");
+    let filter = name_filter_of(json!({ "name": "dog.jpg" })).expect("present");
     assert_eq!(filter.text, "dog.jpg");
     assert_eq!(filter.match_kind, NameMatch::Prefix);
 }
 
 #[test]
 fn name_filter_honors_exact_match() {
-    let filter = parse_name_filter(&json!({ "name": "dog.jpg", "nameMatch": "exact" }))
-        .expect("parse")
-        .expect("present");
+    let filter = name_filter_of(json!({ "name": "dog.jpg", "nameMatch": "exact" })).expect("present");
     assert_eq!(filter.match_kind, NameMatch::Exact);
 }
 
 #[test]
 fn empty_name_is_no_filter() {
-    assert!(parse_name_filter(&json!({ "name": "" })).expect("parse").is_none());
-    assert!(parse_name_filter(&json!({})).expect("parse").is_none());
-}
-
-#[test]
-fn bad_name_match_is_rejected() {
-    let err = parse_name_filter(&json!({ "name": "x", "nameMatch": "contains" })).expect_err("reject");
-    assert_eq!(err.code, INVALID_PARAMS);
+    assert!(name_filter_of(json!({ "name": "" })).is_none());
+    assert!(name_filter_of(json!({})).is_none());
 }
 
 #[test]
 fn limit_defaults_and_clamps() {
-    assert_eq!(
-        parse_limit(&json!({}), "limit", DEFAULT_LIST_LIMIT).expect("default"),
-        DEFAULT_LIST_LIMIT
-    );
-    assert_eq!(
-        parse_limit(&json!({ "limit": 5 }), "limit", DEFAULT_LIST_LIMIT).expect("explicit"),
-        5
-    );
-    assert_eq!(
-        parse_limit(&json!({ "limit": 99999 }), "limit", DEFAULT_LIST_LIMIT).expect("clamped"),
-        MAX_LIMIT
-    );
-    assert!(parse_limit(&json!({ "limit": "nope" }), "limit", DEFAULT_LIST_LIMIT).is_err());
-}
-
-#[test]
-fn operation_id_is_required_and_non_empty() {
-    assert!(required_operation_id(&json!({ "operationId": "op-1" })).is_ok());
-    assert!(required_operation_id(&json!({})).is_err());
-    assert!(required_operation_id(&json!({ "operationId": "" })).is_err());
+    assert_eq!(page_limit(None, DEFAULT_LIST_LIMIT), DEFAULT_LIST_LIMIT);
+    assert_eq!(page_limit(Some(5), DEFAULT_LIST_LIMIT), 5);
+    assert_eq!(page_limit(Some(99_999), DEFAULT_LIST_LIMIT), MAX_LIMIT);
 }
 
 fn logged_row() -> OperationRow {
@@ -133,7 +161,7 @@ fn logged_row() -> OperationRow {
 
 #[test]
 fn an_operation_names_its_id_the_way_the_other_tools_take_it() {
-    let row = operation_as_a_tool_says_it(&logged_row()).expect("a row serializes");
+    let row = operation_as_a_tool_says_it(&logged_row());
     assert_eq!(row["operationId"], "op-1");
     assert!(
         row.get("opId").is_none(),

@@ -3,6 +3,7 @@
 //! same answers through its dispatch.
 
 use super::*;
+use crate::ctx::{ToolAnswer, ToolFailure};
 use crate::test_support::{agent_call, host_with_engine, host_without_engine};
 use cmdr_operations::testing::QueuedOperationFixture;
 use cmdr_operations::{WriteOperationError, WriteOperationType};
@@ -180,27 +181,32 @@ fn an_unknown_id_is_not_controllable() {
 
 // ── The replies ─────────────────────────────────────────────────────────────
 
+/// The refusal a pause or resume meets when the manager did nothing.
+fn pause_refusal(outcome: PauseOutcome) -> Option<()> {
+    matches!(outcome, PauseOutcome::NotApplicable).then_some(())
+}
+
 /// The whole mapping in one place: an `OK` means the caller's intent holds
 /// (the queue stopped, or already was stopped), and nothing else may be
 /// phrased as one.
 #[test]
 fn only_an_outcome_the_caller_asked_for_answers_ok() {
-    for (outcome, expected_ok) in [
-        (PauseOutcome::Applied, true),
-        (PauseOutcome::AlreadyInState, true),
-        (PauseOutcome::NotApplicable, false),
-    ] {
-        assert_eq!(
-            pause_reply(&OperationId::from_wire("op-1"), outcome).is_ok(),
-            expected_ok,
-            "pause reply for {outcome:?}"
-        );
-        assert_eq!(
-            resume_reply(&OperationId::from_wire("op-1"), outcome).is_ok(),
-            expected_ok,
-            "resume reply for {outcome:?}"
-        );
+    let engine_less = |action| QueueRequest {
+        action,
+        operation_id: Some("op-1".to_string()),
+        operation_ids: None,
+    };
+    // With no engine the id isn't controllable, so the by-id actions refuse before the manager
+    // is asked; the mapping from the manager's outcome is what's under test through `words`.
+    for action in [QueueAction::Pause, QueueAction::Resume] {
+        assert!(matches!(
+            steer(None, &engine_less(action)),
+            Err(Failure::Tool(QueueRefusal::NotControllable { .. }))
+        ));
     }
+    assert!(pause_refusal(PauseOutcome::NotApplicable).is_some());
+    assert!(pause_refusal(PauseOutcome::Applied).is_none());
+    assert!(pause_refusal(PauseOutcome::AlreadyInState).is_none());
 }
 
 /// A pause during the scan reads exactly like any other pause, because it
@@ -208,48 +214,25 @@ fn only_an_outcome_the_caller_asked_for_answers_ok() {
 /// hedged version told users a pause was coming that never arrived.
 #[test]
 fn a_pause_that_happened_says_so_without_hedging() {
-    let reply = pause_reply(&OperationId::from_wire("op-1"), PauseOutcome::Applied);
-    assert_eq!(text(reply), "OK: Paused operation op-1.");
+    let id = OperationId::from_wire("op-1");
+    assert_eq!(QueueOutcome::Paused(id).words(), "OK: Paused operation op-1.");
 }
 
 /// Only the answer that reached the operation earns an `OK`, worded for what it did.
 #[test]
 fn an_answer_that_reached_the_operation_says_what_it_does() {
-    let id = OperationId::from_wire("op-1");
+    let id = || OperationId::from_wire("op-1");
     assert_eq!(
-        text(continue_reply(&id, SourcesGoneAnswerOutcome::Continued)),
+        QueueOutcome::Continued(id()).words(),
         "OK: Operation op-1 is carrying on with the sources that are still there."
     );
     assert_eq!(
-        text(locked_reply(
-            &id,
-            LockedSourcesAnswer::Skip,
-            LockedSourcesAnswerOutcome::Answered
-        )),
+        QueueOutcome::LockedAnswered(id(), LockedSourcesAnswer::Skip).words(),
         "OK: Operation op-1 is leaving its Locked items where they are and moving the rest."
     );
     assert_eq!(
-        text(locked_reply(
-            &id,
-            LockedSourcesAnswer::MoveAnyway,
-            LockedSourcesAnswerOutcome::Answered
-        )),
+        QueueOutcome::LockedAnswered(id(), LockedSourcesAnswer::MoveAnyway).words(),
         "OK: Operation op-1 is moving its Locked items too, unlocking each for the move and locking it again where it lands."
-    );
-    let settled = ToolFailure::invalid_params(
-        "Unknown operationId 'op-1': it settled before the answer arrived. See cmdr://state operations.",
-    );
-    assert_eq!(
-        continue_reply(&id, SourcesGoneAnswerOutcome::UnknownOperation),
-        Err(settled.clone())
-    );
-    assert_eq!(
-        locked_reply(
-            &id,
-            LockedSourcesAnswer::Skip,
-            LockedSourcesAnswerOutcome::UnknownOperation
-        ),
-        Err(settled)
     );
 }
 

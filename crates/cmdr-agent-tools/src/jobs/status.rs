@@ -25,9 +25,11 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
-use super::log::{journaled_operation, required_operation_id};
-use crate::ctx::{CallCtx, ToolAnswer, ToolFailure};
+use super::log::journaled_operation;
+use crate::ctx::{CallCtx, ToolAnswer};
 use crate::host::{Host, SettledEnding, SettledOp, SettledOps};
+use crate::json;
+use crate::tool::{Failure, NoRefusal, Tool};
 
 /// The longest wait one call may ask for: under the minute an MCP client's own call timeout
 /// commonly allows, so the answer arrives before the client gives up on it.
@@ -51,58 +53,96 @@ pub(crate) struct OperationStatusRequest {
 }
 
 /// The `operation_status` tool.
-pub async fn operation_status(host: &Host, ctx: &CallCtx, params: &Value) -> ToolAnswer {
-    let op_id = required_operation_id(params)?;
-    let wait = wait_param(params)?;
-    let settled_ops = Arc::clone(
-        host.settled_ops()
-            .ok_or_else(|| ToolFailure::unavailable("settledOperations"))?,
-    );
-    // Subscribed before the first read, so a settle between the read and the wait still wakes it.
-    let mut changes = settled_ops.subscribe();
-    let deadline = rt::time::now() + wait;
+pub(crate) struct OperationStatusTool;
 
-    let mut status = read_status(host, settled_ops.as_ref(), &op_id).await?;
-    if wait.is_zero() {
-        return Ok(status.answer(None));
-    }
-    let mut signal_live = true;
-    loop {
-        if status.state.is_at_rest() || status.question.is_some() {
-            return Ok(status.answer(None));
+/// What a call read: the operation as of the last read, and why a wait ended without it coming to
+/// rest (`timedOut`, `cancelled`).
+pub(crate) struct StatusAnswer {
+    view: StatusView,
+    waited: Option<&'static str>,
+}
+
+impl Tool for OperationStatusTool {
+    type Request = OperationStatusRequest;
+    type Answer = StatusAnswer;
+    type Refusal = NoRefusal;
+
+    async fn run(
+        host: &Host,
+        ctx: &CallCtx,
+        request: OperationStatusRequest,
+    ) -> Result<StatusAnswer, Failure<NoRefusal>> {
+        if request.operation_id.is_empty() {
+            return Err(Failure::InvalidParam {
+                field: "operationId",
+                takes: Some("an operation id"),
+            });
         }
-        let woke = if signal_live {
-            tokio::select! {
-                biased;
-                () = ctx.cancel.cancelled() => Wake::Cancelled,
-                changed = rt::time::timeout_at(deadline, changes.changed()) => match changed {
-                    Ok(Ok(())) => Wake::Changed,
-                    // The host dropped its signal, so nothing will wake this again: wait out the
-                    // deadline or the Stop instead of spinning on a closed channel.
-                    Ok(Err(_)) => Wake::SignalGone,
-                    Err(_) => Wake::TimedOut,
-                },
+        let op_id = request.operation_id.as_str();
+        let wait = wait_for(request.wait_seconds)?;
+        let settled_ops = Arc::clone(host.settled_ops().ok_or(Failure::Unavailable("settledOperations"))?);
+        // Subscribed before the first read, so a settle between the read and the wait still wakes it.
+        let mut changes = settled_ops.subscribe();
+        let deadline = rt::time::now() + wait;
+
+        let mut status = read_status(host, settled_ops.as_ref(), op_id).await?;
+        if wait.is_zero() {
+            return Ok(status.at_rest_answer(None));
+        }
+        let mut signal_live = true;
+        loop {
+            if status.state.is_at_rest() || status.question.is_some() {
+                return Ok(status.at_rest_answer(None));
             }
-        } else {
-            tokio::select! {
-                biased;
-                () = ctx.cancel.cancelled() => Wake::Cancelled,
-                () = rt::time::sleep_until(deadline) => Wake::TimedOut,
-            }
-        };
-        match woke {
-            Wake::Changed => status = read_status(host, settled_ops.as_ref(), &op_id).await?,
-            Wake::SignalGone => signal_live = false,
-            Wake::Cancelled => {
-                let last = read_status(host, settled_ops.as_ref(), &op_id).await?;
-                return Ok(last.answer(Some("cancelled")));
-            }
-            Wake::TimedOut => {
-                let last = read_status(host, settled_ops.as_ref(), &op_id).await?;
-                return Ok(last.answer(Some("timedOut")));
+            let woke = if signal_live {
+                tokio::select! {
+                    biased;
+                    () = ctx.cancel.cancelled() => Wake::Cancelled,
+                    changed = rt::time::timeout_at(deadline, changes.changed()) => match changed {
+                        Ok(Ok(())) => Wake::Changed,
+                        // The host dropped its signal, so nothing will wake this again: wait out the
+                        // deadline or the Stop instead of spinning on a closed channel.
+                        Ok(Err(_)) => Wake::SignalGone,
+                        Err(_) => Wake::TimedOut,
+                    },
+                }
+            } else {
+                tokio::select! {
+                    biased;
+                    () = ctx.cancel.cancelled() => Wake::Cancelled,
+                    () = rt::time::sleep_until(deadline) => Wake::TimedOut,
+                }
+            };
+            match woke {
+                Wake::Changed => status = read_status(host, settled_ops.as_ref(), op_id).await?,
+                Wake::SignalGone => signal_live = false,
+                Wake::Cancelled => {
+                    let last = read_status(host, settled_ops.as_ref(), op_id).await?;
+                    return Ok(last.at_rest_answer(Some("cancelled")));
+                }
+                Wake::TimedOut => {
+                    let last = read_status(host, settled_ops.as_ref(), op_id).await?;
+                    return Ok(last.at_rest_answer(Some("timedOut")));
+                }
             }
         }
     }
+
+    fn shape(answer: StatusAnswer, _budget: usize) -> Value {
+        answer.view.answer(answer.waited)
+    }
+
+    fn legacy_sentence(field: &str, _params: &Value) -> String {
+        match field {
+            "waitSeconds" => format!("'waitSeconds' must be a whole number from 0 to {MAX_WAIT_SECONDS}"),
+            _ => "Missing 'operationId' parameter".to_string(),
+        }
+    }
+}
+
+/// The `operation_status` tool's handler.
+pub async fn operation_status(host: &Host, ctx: &CallCtx, params: &Value) -> ToolAnswer {
+    json::run::<OperationStatusTool>(host, ctx, params).await
 }
 
 /// What ended one stretch of waiting.
@@ -118,15 +158,14 @@ enum Wake {
 }
 
 /// `waitSeconds`: absent means no wait; 0–[`MAX_WAIT_SECONDS`], else a typed refusal.
-fn wait_param(params: &Value) -> Result<Duration, ToolFailure> {
-    match params.get("waitSeconds") {
-        None | Some(Value::Null) => Ok(Duration::ZERO),
-        Some(value) => match value.as_u64() {
-            Some(seconds) if seconds <= MAX_WAIT_SECONDS => Ok(Duration::from_secs(seconds)),
-            _ => Err(ToolFailure::invalid_params(format!(
-                "'waitSeconds' must be a whole number from 0 to {MAX_WAIT_SECONDS}"
-            ))),
-        },
+fn wait_for(wait_seconds: Option<u64>) -> Result<Duration, Failure<NoRefusal>> {
+    match wait_seconds {
+        None => Ok(Duration::ZERO),
+        Some(seconds) if seconds <= MAX_WAIT_SECONDS => Ok(Duration::from_secs(seconds)),
+        Some(_) => Err(Failure::InvalidParam {
+            field: "waitSeconds",
+            takes: None,
+        }),
     }
 }
 
@@ -234,7 +273,7 @@ struct StatusView {
     journal: Option<OperationRow>,
 }
 
-async fn read_status(host: &Host, settled_ops: &dyn SettledOps, op_id: &str) -> Result<StatusView, ToolFailure> {
+async fn read_status(host: &Host, settled_ops: &dyn SettledOps, op_id: &str) -> Result<StatusView, Failure<NoRefusal>> {
     let settled = settled_ops.settled(op_id);
     let engine = host.engine();
     let live = engine.and_then(|ops| ops.list_operations().into_iter().find(|op| op.operation_id == op_id));
@@ -308,6 +347,11 @@ fn pending_question(ops: &Operations, id: &OperationId) -> Option<Question> {
 }
 
 impl StatusView {
+    /// This read as the call's answer, with why a wait ended without the operation at rest.
+    fn at_rest_answer(self, waited: Option<&'static str>) -> StatusAnswer {
+        StatusAnswer { view: self, waited }
+    }
+
     /// The answer an agent reads; `waited` says why a wait ended without the operation coming to
     /// rest (`timedOut`, `cancelled`).
     fn answer(&self, waited: Option<&str>) -> Value {
