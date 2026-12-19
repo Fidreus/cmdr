@@ -45,7 +45,7 @@ use tauri::{AppHandle, Manager};
 use tauri_specta::Event as _;
 
 use crate::logging::warn_once;
-use crate::window_events::{ExecuteCommand, OpenFavorite, RevealPath};
+use crate::window_events::{CommandRoad, ExecuteCommand, OpenFavorite, RevealPath};
 use rows::{DockCommand, DockRow, LocationClick};
 
 const LOG_TARGET: &str = "dock::menu";
@@ -289,7 +289,7 @@ fn perform(row: &DockRow) {
             let Some(command_id) = command.command_id() else {
                 return;
             };
-            if let Err(e) = ExecuteCommand::relay(command_id).emit_to(app, "main") {
+            if let Err(e) = ExecuteCommand::new(command_id, CommandRoad::Dock).emit_to(app, "main") {
                 log::warn!(target: LOG_TARGET, "couldn't send `{command_id}` to the main window: {e}");
             }
         }

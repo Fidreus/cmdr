@@ -271,7 +271,8 @@ All under `apps/desktop/src-tauri/src/`.
   `apps/desktop/src-tauri/src/listing_index_sizes/CLAUDE.md`
 - `mcp/`: MCP transport: bind, auth, and the wire protocol. See `apps/desktop/src-tauri/src/mcp/CLAUDE.md`
 - `tools/`: every AI-callable tool, for both callers: the one table, the handlers, the sensitive-content gate, and the
-  `cmdr://` resources. See `apps/desktop/src-tauri/src/tools/CLAUDE.md`
+  `cmdr://` resources. Path-addressed handlers live in `crates/cmdr-agent-tools/`, hosted from `tools/hosted/`. See
+  `apps/desktop/src-tauri/src/tools/CLAUDE.md`
 - `ui_state/`: a mirror of what the UI knows (panes, soft dialogs, the archive password prompt, recent listing and write
   outcomes). See `apps/desktop/src-tauri/src/ui_state/CLAUDE.md`
 - `ai/`: llama-server lifecycle, model download, inference client
@@ -485,14 +486,14 @@ All under `crates/`, alongside the four apps. `cmdr-fs`, `cmdr-index`, `cmdr-arc
 `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-adb`, `cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-http`, `cmdr-listing`,
 `cmdr-collation`, `cmdr-sort`, `cmdr-image-formats`, `cmdr-brief-columns`, `cmdr-local`, `cmdr-media-meta`, `cmdr-menu`,
 `cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`, `cmdr-presets`, `cmdr-search`, `cmdr-viewer`,
-`cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`, `cmdr-update-trust`, and
-`cmdr-update-manifest` carry no `tauri` dependency and no reach into the app, and neither do `cmdr-demo` and the two dev
-CLIs; `index-crate-isolation` enforces that against the `cargo metadata` graph, and caps the public surface of
-`cmdr-index`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`, `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-mtp`, `cmdr-git`,
-`cmdr-restic`, `cmdr-listing`, `cmdr-collation`, `cmdr-sort`, `cmdr-image-formats`, `cmdr-brief-columns`, `cmdr-local`,
-`cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`, `cmdr-presets`, `cmdr-search`, `cmdr-multi-rename`,
-`cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`, and `cmdr-update-manifest` at the numbers their audits
-landed on. The vendored fork is an ordinary member.
+`cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`, `cmdr-agent-tools`,
+`cmdr-update-trust`, and `cmdr-update-manifest` carry no `tauri` dependency and no reach into the app, and neither do
+`cmdr-demo` and the two dev CLIs; `index-crate-isolation` enforces that against the `cargo metadata` graph, and caps the
+public surface of `cmdr-index`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`, `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`,
+`cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-listing`, `cmdr-collation`, `cmdr-sort`, `cmdr-image-formats`,
+`cmdr-brief-columns`, `cmdr-local`, `cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`, `cmdr-presets`,
+`cmdr-search`, `cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`, `cmdr-agent-tools`,
+and `cmdr-update-manifest` at the numbers their audits landed on. The vendored fork is an ordinary member.
 
 - `crates/cmdr-fs/`: the filesystem vocabulary and host primitives every layer speaks in — the `Volume` trait and its
   data types, `FileEntry`, typed error classification (`ListingError` / `ListingErrorReason` / `ErrorCategory`, errno →
@@ -567,6 +568,10 @@ landed on. The vendored fork is an ordinary member.
   pure rules (download-record decoding and its egress redaction, magic-byte type, which rows a card has, what removal
   costs, the headline, the footer's actions), the one model projection (`for_model`), and the grace-then-late gathering
   engine. Its host is the app's `about/`. See `crates/cmdr-about/CLAUDE.md`
+- `crates/cmdr-agent-tools/`: the path-addressed agent tools (explicit places in, typed results out, no pane): their
+  handlers and schemas, the `Host` a host answers them through, the call types, and the one result fitter and size
+  estimate. The app's table entries, `admit`, and the gates stay in `tools/`, whose `hosted/` builds the `Host`. See
+  `crates/cmdr-agent-tools/CLAUDE.md`
 - `crates/cmdr-menu/`: the menu bar as data: both platforms' rows, the item ids and their commands, the enabled-state
   fold, and what a click asks for. The desktop's `menu/` builds native menus from it; the browser demo draws the macOS
   bar from it through `cmdr-demo`. See `crates/cmdr-menu/CLAUDE.md`

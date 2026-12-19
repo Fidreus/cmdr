@@ -11,8 +11,8 @@ the same handlers later.
 ([#1990](https://github.com/getcmdr/cmdr/issues/1990)) is answered in
 `docs/notes/agent-access/rollbackable-before-start.md`; § Rollbackability folds it in.
 
-**Status**: planned 2026-12-19; review rounds 1–4 folded in; nothing built. Four calls are pending David (§ Pending
-David): the plan proceeds on the provisional picks, and each names the milestone a different answer would change.
+**Status**: planned 2026-12-19; review rounds 1–4 folded in; nothing built. Four calls were decided by David on
+2026-12-19 (§ Decided by David), all as recommended.
 
 ## Loud rules (every milestone, every agent)
 
@@ -20,8 +20,8 @@ David): the plan proceeds on the provisional picks, and each names the milestone
   handler seems to need the app, use a seam that reports a fact, never a word (the `cmdr-operations` host rule).
 - ❌ **No second tool for a question an existing tool answers.** A read that already exists path-addressed (`list_dir`,
   `search`, `about_item`, `operations_list`, `operations_get`, `queue`) MOVES into the crate with its answers unchanged
-  (pending David, decision 3). Two near-identical tools make a model guess (`tools/DETAILS.md` § One tool, both
-  questions).
+  (decided, David 2026-12-19: decision 3). Two near-identical tools make a model guess (`tools/DETAILS.md` § One tool,
+  both questions).
 - **Characterize, then move.** Every move milestone's FIRST commit lands app-side golden-result tests (the handler's
   JSON over fakes, for the cases its own tests name) and proves them green before any code moves. The tools-list fixture
   pins schemas only, never results.
@@ -105,8 +105,8 @@ David): the plan proceeds on the provisional picks, and each names the milestone
 
 ### 1. The crate: `cmdr-agent-tools`
 
-- **Name**: `crates/cmdr-agent-tools/`, glossed "agent tools by path" in `AGENTS.md` § File structure (pending David,
-  decision 4 covers the tool names; the crate name follows).
+- **Name**: `crates/cmdr-agent-tools/`, glossed "agent tools by path" in `AGENTS.md` § File structure (decided, David
+  2026-12-19: decision 4 covers the tool names; the crate name follows).
 - **Owns**: the handlers and their JSON schemas for every path-addressed tool (reads, writes, jobs); the place
   vocabulary and the pure resolver (M1); the job shaping; the result-budget fitter and the shared shapers (M0); the
   `WriteIntent` every write is planned from.
@@ -245,7 +245,7 @@ Built on the engine's own ids and the existing ring, with no second registry:
 - **Reads** keep their contracts. `folder_sizes` follows `list_dir`'s.
 - **Lists** go through `fit_to_result_budget`.
 
-### 7. Conflict policy (provisional, pending David: decision 2)
+### 7. Conflict policy (decided, David 2026-12-19: decision 2)
 
 - **`onConflict: "skip" | "keepBoth"`**, default `skip`; `keepBoth` is the engine's `Rename`. ❌ No Overwrite family
   (the journal marks it `Overwrote`), ❌ never `Stop`.
@@ -265,7 +265,7 @@ Until grants ([#1994](https://github.com/getcmdr/cmdr/issues/1994)):
   `compress_items`, and the rollback tool. Direct mode (E2E, dev) runs them with nobody asked.
 - Every new tool is `Load::Deferred`.
 
-### 9. Tool names (provisional, pending David: decision 4)
+### 9. Tool names (decided, David 2026-12-19: decision 4)
 
 `copy_items`, `move_items`, `extract_archive`, `trash_items`, `rename_items`, `compress_items`, `create_folder`,
 `create_file`, `tag_items`, `folder_sizes`, `operation_status`. Distinct from the pane tools (`copy` opens a dialog).
@@ -475,9 +475,9 @@ M3a `disk_access`; M3b `index_reads`, `live_listing`, `space`; M4 `live_search`;
     `Conflict` reason naming the destination's kind and size, carried on the settled outcome.
   - **`plan_reversibility`** (§ Rollbackability).
   - **The leave-out hook** beside `os_junk_files`: a host-supplied check, per folder and per landed file, whose hits are
-    left out and counted with reason `protected` (pending David, decision 1). It runs in the transfer walk AND in fresh
-    compression's plan walk (`archive_edit/fresh_plan.rs`), or `compress_items ~` makes an archive holding `.ssh` that
-    the gate can't see inside.
+    left out and counted with reason `protected` (decided, David 2026-12-19: decision 1). It runs in the transfer walk
+    AND in fresh compression's plan walk (`archive_edit/fresh_plan.rs`), or `compress_items ~` makes an archive holding
+    `.ssh` that the gate can't see inside.
   - **Declare `requires_rollbackable`** on the start config, with no effect yet (M10a gives it one), so M8b1 compiles.
 - **Files**: `crates/cmdr-operations/` (`src/types.rs`, `src/conflict*.rs`, `src/conflict_preflight.rs`,
   `src/locked_sources.rs`, `src/queued_sources.rs`, `src/free_space.rs`, the per-source outcome path,
@@ -581,9 +581,9 @@ M3a `disk_access`; M3b `index_reads`, `live_listing`, `space`; M4 `live_search`;
 
 ### M10b: rollback
 
-- **Scope**: one rollback tool (pending David's review of decision 3's spirit: one tool per question):
-  `operations_rollback` moved into the crate and turned `Sensitive`, asking with `AskFacts::Rollback` (the op and the
-  planner's counts), then `undo_operations` with the caller's initiator. The full rollback dialog stays the window's.
+- **Scope**: one rollback tool (decision 3's spirit: one tool per question): `operations_rollback` moved into the crate
+  and turned `Sensitive`, asking with `AskFacts::Rollback` (the op and the planner's counts), then `undo_operations`
+  with the caller's initiator. The full rollback dialog stays the window's.
 - **Files**: crate `src/jobs/rollback.rs`, `tools/actions/operation_log.rs` (removed), `tools/ask.rs`,
   `tools/ask_plans.rs`, `tools/tests/tool_registry_tests/access.rs` (moves from `EXPECTED_INITIATE_*` to
   `EXPECTED_SENSITIVE_*`, having read the handler), tool-ask copy, hotspots.
@@ -620,9 +620,9 @@ M3a `disk_access`; M3b `index_reads`, `live_listing`, `space`; M4 `live_search`;
 11. Waits subscribe; no handler polls.
 12. One resolver, one formatter, one result fitter, one settled-ops ring, one tool per question.
 
-## Pending David
+## Decided by David
 
-The plan proceeds on these provisional picks.
+All four went as recommended (David, 2026-12-19).
 
 1. **A protected entry inside a copied folder**: left out and counted (`protected` in the skip list), or the whole call
    refused. Pick: left out and counted. Changes M8a's hook and M8b1 if refused instead.

@@ -402,6 +402,33 @@ async fn check_sibling_conflict_via_volume(
     (true, is_case_only_rename, Some(conflict))
 }
 
+/// Whether renaming `from` to `to` in one folder lands on `from`'s own entry, a
+/// case-only respell the volume folds onto one entry ([`found_the_source_itself`]):
+/// what a confirmed replace asks before it treats the target as another entry.
+pub(super) async fn lands_on_itself(
+    host: &EngineHost,
+    volume: &dyn Volume,
+    volume_id: &str,
+    from: &AppPath,
+    to: &AppPath,
+) -> bool {
+    let Some(dir) = to.parent() else { return false };
+    if from.parent() != Some(dir) {
+        return false;
+    }
+    found_the_source_itself(
+        host,
+        volume,
+        volume_id,
+        &RenameEnds {
+            old: from,
+            new: to,
+            dir,
+        },
+    )
+    .await
+}
+
 /// Whether a lookup of `new_path` that just answered found the entry being
 /// renamed, `old_path`, under its other spelling: a case-only rename on a
 /// case-insensitive volume (an SMB share, an exFAT stick). No inode to compare

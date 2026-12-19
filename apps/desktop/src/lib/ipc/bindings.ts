@@ -3626,6 +3626,21 @@ export const commands = {
    */
   trackEvent: (name: string, propsJson: string) => __TAURI_INVOKE<void>('track_event', { name, propsJson }),
   /**
+   *  Counts one run of a command, by how it was triggered (`analytics/command_tally.rs`). The main
+   *  window's dispatch core calls it for every command that ran; it only bumps a counter in memory,
+   *  and the heartbeat decides whether the counts are ever kept or sent.
+   */
+  recordCommandUse: (
+    commandId: string,
+    trigger: CommandTrigger,
+    caller:
+      // An outside MCP client.
+      | 'ai_client'
+      // Ask Cmdr.
+      | 'agent'
+      | null,
+  ) => __TAURI_INVOKE<void>('record_command_use', { commandId, trigger, caller }),
+  /**
    *  Milliseconds until the next background update check is due, for an interval of `interval_ms`.
    *  Zero means "check now". Manual checks don't ask; they just run and report through
    *  [`record_update_check`].
@@ -10450,13 +10465,36 @@ export type CmdrThemeChanged = {
 }
 
 /**
+ *  Who asked through MCP, where the tool's event said (`tools/DETAILS.md` § Who's calling): the
+ *  same split as the operation log's `initiator`.
+ */
+export type CommandCaller =
+  // An outside MCP client.
+  | 'ai_client'
+  // Ask Cmdr.
+  | 'agent'
+
+/**
  *  Which road an `execute-command` came in by. The main window maps it onto its own
- *  `DispatchSource` (`menu`, `contextMenu`, or `barClick`).
+ *  `DispatchSource` (`listener-setup.ts`'s `dispatcherForRoad`), which its gates read and its
+ *  usage tally reports as the command's trigger (`analytics/DETAILS.md` § `command_used`).
  */
 export type CommandRoad =
-  // The menu bar, the Dock menu, an MCP tool, or another window.
-  | 'relay'
-  // A right-click menu's own row.
+  /**
+   *  The menu bar: a native click or its accelerator (the menu event can't say which), or a key
+   *  that picked a page-drawn bar's row (`page_bar.rs`). The main window's `menu` road.
+   */
+  | 'menuBar'
+  /**
+   *  The Dock menu (macOS) or the taskbar's jump list (Windows): a click with Cmdr in the
+   *  background.
+   */
+  | 'dock'
+  // An MCP tool: an outside client or Ask Cmdr, which the event can't tell apart.
+  | 'mcp'
+  // Another Cmdr window asking the main one (the settings window's License section).
+  | 'otherWindow'
+  // A right-click menu's command row (its id carries `cmdr_menu::ids::CONTEXT_ROW_PREFIX`).
   | 'contextMenu'
   /**
    *  A pointer click on a row of a bar the page draws (or of its main-menu button). Never a key:
@@ -10471,6 +10509,33 @@ export type CommandRoad =
    *  the meantime can't hand the command to the file list (#1464).
    */
   | 'barKeyInTextField'
+
+/**
+ *  How a command was triggered: the main window's dispatch road, in the analytics vocabulary.
+ *  The frontend maps its `DispatchSource` onto it (`routes/(main)/command-usage.ts`).
+ */
+export type CommandTrigger =
+  // The command's key, caught by the main window's keydown resolver.
+  | 'keyboard'
+  /**
+   *  The menu bar. On macOS usually its shortcut too: the bar's accelerator fires before the
+   *  webview sees the key, and the menu event can't say whether a key or a click sent it.
+   */
+  | 'menu_bar'
+  // A right-click menu's row.
+  | 'context_menu'
+  // A command palette row.
+  | 'palette'
+  // The Dock menu (macOS) or the taskbar's jump list (Windows).
+  | 'dock'
+  // An MCP tool: an outside client or Ask Cmdr ([`CommandCaller`] says which, where the tool did).
+  | 'mcp'
+  // Another Cmdr window (the settings window's License section).
+  | 'other_window'
+  // The mouse's back and forward side buttons.
+  | 'mouse'
+  // The explorer's own controls: the function key bar, a pane's selection keys.
+  | 'explorer'
 
 // What [`count_all`] decided for a listing.
 export type CommitCountPass =
@@ -12909,10 +12974,10 @@ export type ExecutableCheck =
 
 /**
  *  `execute-command`: the single unified menu/cross-window command relay. The
- *  native menu (`menu/menu_handlers.rs`), the MCP dialog/app tools
+ *  native menu (`menu/menu_handlers.rs`), the Dock menu, the MCP dialog/app tools
  *  (`tools/actions/`), and the settings window's License section all emit this to
  *  the main window, which narrows `command_id` to a registry `CommandId` and
- *  dispatches it. Wire key stays `commandId` via `rename_all`.
+ *  dispatches it down the road `road` names. Wire key stays `commandId` via `rename_all`.
  */
 export type ExecuteCommand = {
   commandId: string

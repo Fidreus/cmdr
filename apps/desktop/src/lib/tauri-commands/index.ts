@@ -537,7 +537,7 @@ export type {
 } from './write-operations'
 
 // Analytics (feature events through the single backend path)
-export { trackEvent, itemCountBucket } from './analytics'
+export { trackEvent, recordCommandUse, itemCountBucket } from './analytics'
 // Launch-day ledger (on-device only; the gate for usage-gated hints)
 export { getLaunchDayCount } from './usage'
 // macOS Dock (whether Cmdr may be offered a tile, and putting it there)
