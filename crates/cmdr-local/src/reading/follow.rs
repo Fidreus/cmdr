@@ -23,10 +23,11 @@ use cmdr_fs::physical_walk::{Step, resolve_physical};
 use cmdr_fs::tcc_paths::is_potentially_tcc_restricted;
 use cmdr_fs::volume::host::listings::ListingHost;
 
-use super::platform;
-
+/// Plain `stat` on every platform. Spelled here rather than through `platform::stat`: `platform`
+/// reaches `row`, which holds a `LinkFollow`, so naming it closed a `bulk, follow, platform, row`
+/// module cycle.
 fn stat_is_dir(path: &Path) -> bool {
-    platform::stat(path).is_ok_and(|m| m.is_dir())
+    std::fs::metadata(path).is_ok_and(|m| m.is_dir())
 }
 
 /// A listing's way of following links.

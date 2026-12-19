@@ -45,6 +45,32 @@ pub fn root_of(path: &Path) -> PathBuf {
         .map_or_else(|| PathBuf::from("/"), Path::to_path_buf)
 }
 
+/// `root` spelled the way `like` is: on Windows `read_link` hands back a plain `D:\x` even for a
+/// link made from `\\?\D:\x`, while a walk that started from `std::fs::canonicalize` is verbatim.
+/// Left mixed, the same place has two spellings and a `starts_with` check on it misses (a link
+/// into a protected place was followed). Off Windows no component is a prefix, so `root` comes back as it was.
+fn in_spelling_of(root: PathBuf, like: &Path) -> PathBuf {
+    use std::path::Prefix::{Disk, UNC, VerbatimDisk, VerbatimUNC};
+    let (Some(Component::Prefix(have)), Some(Component::Prefix(want))) =
+        (root.components().next(), like.components().next())
+    else {
+        return root;
+    };
+    match (have.kind(), want.kind()) {
+        (Disk(d), VerbatimDisk(_)) => PathBuf::from(format!(r"\\?\{}:\", char::from(d))),
+        (VerbatimDisk(d), Disk(_)) => PathBuf::from(format!(r"{}:\", char::from(d))),
+        (UNC(server, share), VerbatimUNC(..)) => PathBuf::from(format!(
+            r"\\?\UNC\{}\{}\",
+            server.to_string_lossy(),
+            share.to_string_lossy()
+        )),
+        (VerbatimUNC(server, share), UNC(..)) => {
+            PathBuf::from(format!(r"\\{}\{}\", server.to_string_lossy(), share.to_string_lossy()))
+        }
+        _ => root,
+    }
+}
+
 /// What stopped a walk.
 pub enum WalkStop<E> {
     /// `check` refused a place.
@@ -91,7 +117,7 @@ pub fn resolve_physical<E>(
         }
         let link = std::fs::read_link(&place).map_err(|e| WalkStop::Io(e, place.clone()))?;
         if link.is_absolute() {
-            resolved = root_of(&link);
+            resolved = in_spelling_of(root_of(&link), &resolved);
         }
         for step in steps_of(&link).collect::<Vec<_>>().into_iter().rev() {
             pending.push_front(step);
