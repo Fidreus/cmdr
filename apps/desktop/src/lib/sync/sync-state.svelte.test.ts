@@ -704,6 +704,6 @@ describe('the last settings', () => {
     await tool.open()
     await tool.loadPresets()
     await tool.loadPreset('p1')
-    expect(ipc.syncOpen.mock.calls.map((call) => call[4])).toEqual(['prop-1', 'prop-1'])
+    expect(ipc.syncOpen.mock.calls.map((call: unknown[]) => call[4])).toEqual(['prop-1', 'prop-1'])
   })
 })
