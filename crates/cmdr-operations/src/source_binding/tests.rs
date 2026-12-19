@@ -460,8 +460,12 @@ fn a_journaled_mtime_equals_the_live_reading_undo_rechecks_it_against() {
     let fingerprint = SourceFingerprint::capture_local(&source).expect("capture");
 
     let (size, mtime) = fingerprint.journal_snapshot();
-    let live = cmdr_local::reading::get_single_entry(&source, cmdr_fs::volume::host::VolumeHost::detached().listings())
-        .expect("read the live entry");
+    let live = cmdr_local::reading::get_single_entries(
+        std::slice::from_ref(&source),
+        cmdr_fs::volume::host::VolumeHost::detached().listings(),
+    )
+    .remove(0)
+    .expect("read the live entry");
 
     assert_eq!(mtime, live.modified_at.map(|secs| secs as i64));
     assert_eq!(size, live.size.map(|size| size as i64));

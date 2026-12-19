@@ -125,6 +125,12 @@ export interface EntryActivationDeps {
   probeSfxArchive: (args: { path: string; probeId: string }) => Promise<SfxProbeAnswer>
   /** Stops the probe `probeId` names (Esc). */
   cancelSfxProbe: (probeId: string) => void
+  /**
+   * Whether each local path is a folder (`statPathsKinds`: `true` folder, `false` file, `null`
+   * unknown). The look a listing leaves open for a link it didn't follow, so Enter can still step
+   * into a link to a folder.
+   */
+  statPathsKinds: (paths: string[]) => Promise<(boolean | null)[]>
 }
 
 /**
@@ -274,12 +280,29 @@ export function createEntryActivation(deps: EntryActivationDeps): EntryActivatio
     return 'browsed'
   }
 
+  /** Whether `entry` is a link whose target is a folder, which the listing didn't say. */
+  async function linkPointsAtFolder(entry: FileEntry): Promise<boolean> {
+    if (!entry.isSymlink || entry.isDirectory || pathInsideArchive(entry.path)) return false
+    try {
+      return (await deps.statPathsKinds([entry.path]))[0] === true
+    } catch {
+      return false
+    }
+  }
+
   async function handleNavigate(entry: FileEntry): Promise<void> {
     switch (activationOf(entry)) {
       case 'choose':
         deps.openEnterMenu(entry)
         return
       case 'launch': {
+        // A link the listing left unfollowed (a target it wasn't allowed to touch yet, or one that
+        // stalled) may point at a folder: look now, since a person asked, and step in like any link
+        // to a folder. Anything else goes on to launch, as it always did.
+        if (await linkPointsAtFolder(entry)) {
+          await browse(entry)
+          return
+        }
         // A dimmed later part opens its set from the first part, under the first part's own Enter
         // policy. The first part is no continuation, so this recurses at most once.
         const firstPart = await archiveSetFirstPartOf(entry)

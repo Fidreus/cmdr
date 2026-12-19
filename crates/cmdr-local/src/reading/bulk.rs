@@ -273,7 +273,7 @@ fn entry_from_record(
         // today's minimal row needs to know whether it's a link, which only an
         // unerrored record's valid type can say.
         let hint = if record.error == 0 { record.obj_type } else { None };
-        return match entry_from_lstat(&path, row, dot_hidden, added, dir.follow()) {
+        return match entry_from_lstat(&path, row, dot_hidden, added) {
             Ok(entry) => Ok(Some(entry)),
             Err(row) => hint
                 .map(|obj_type| Some(minimal_row(row, obj_type == VLNK, dot_hidden)))
@@ -288,7 +288,7 @@ fn entry_from_record(
             name: row.name.clone(),
             path: row.path.clone(),
         };
-        return Ok(Some(match single_entry(&path, row, dir.follow()) {
+        return Ok(Some(match single_entry(&path, row) {
             Ok(entry) => FileEntry {
                 is_hidden: entry.is_hidden || dot_hidden.contains(&*entry.name.wire()),
                 ..entry
@@ -298,11 +298,11 @@ fn entry_from_record(
     }
     let Row { name, path: row_path } = row;
 
-    // `getattrlistbulk` never follows a link: a link's folderness is its
-    // target's, one `stat` away, while everything else stays the link's own.
+    // `getattrlistbulk` never follows a link, and neither does this lister: a link lists as the
+    // link it is, and the listing resolves every link's kind in one batch afterwards
+    // (`reading/follow.rs`).
     let is_symlink = attrs.obj_type == VLNK;
-    let target_is_dir = is_symlink && dir.follow().target_is_dir(&path);
-    let is_dir = attrs.obj_type == VDIR || target_is_dir;
+    let is_dir = attrs.obj_type == VDIR;
     // `Metadata::is_file()`: a regular file, never a link, device, or socket.
     let regular = attrs.file.filter(|_| attrs.obj_type == VREG);
 

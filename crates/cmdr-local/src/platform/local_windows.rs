@@ -41,7 +41,8 @@ use tokio::task::spawn_blocking;
 
 use super::anchor::anchor_under;
 use crate::reading::{
-    LinkFollow, ListingDir, ListingTally, Named, Pick, Row, list_reporting_progress, single_entry, supported_dates_of,
+    LinkFollow, ListingDir, ListingTally, Named, Pick, Row, list_reporting_progress, single_entry_following,
+    supported_dates_of,
 };
 use crate::space::{get_space_info_for_path, live_space_info_for_path, space_info_at_nearest_folder};
 pub use links::{LocalLink, remove_leaf};
@@ -296,7 +297,7 @@ impl Volume for LocalWindowsVolume {
         Box::pin(blocking("metadata", move || {
             let at = at?;
             let row = Row::of(&at.os, Some(&at.app)).map_err(cmdr_fs::entry::NotARow::into_volume_error)?;
-            single_entry(&at.os, row, &follow).map_err(|e| at.error(&e))
+            single_entry_following(&at.os, row, follow).map_err(|e| at.error(&e))
         }))
     }
 

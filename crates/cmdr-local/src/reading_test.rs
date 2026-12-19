@@ -161,7 +161,6 @@ fn entry_at(dir: &std::path::Path, name: &str) -> Option<FileEntry> {
         crate::reading::Row::of(&path, None).expect("a plain row"),
         &std::collections::HashSet::new(),
         AddedAt::Skip,
-        &crate::reading::LinkFollow::ungated(),
     )
     .ok()
 }

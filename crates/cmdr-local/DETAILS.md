@@ -167,22 +167,33 @@ carries `S_IFMT`, HFS+'s may not); `physical_size` from `ALLOCSIZE`, which match
 
 **Following a link (`crates/cmdr-local/src/reading/follow.rs`, #2116).** A link's folderness is its target's, one `stat`
 away, and that `stat` is where a link into `~/Library/Messages` raised a macOS prompt over the Full Disk Access question
-and a link onto a dead mount stalled the listing. Every builder asks the folder's `LinkFollow` (`ListingDir::follow()`,
-built once per listing, per `get_single_entry`, and per mutation patch from `ListingHost::full_disk_access_pending`),
-never `stat`s itself. Non-links never reach it.
+and a link onto a dead mount stalled the listing. So NO lister follows: every builder (`entry_from_metadata`, bulk's
+trusted record) lists a link as the link it is, `is_directory` false. `list_directory_core_impl` then asks
+`LinkFollow::kinds` ONCE for every link of the folder (after the read, before the sort), and `get_single_entry`,
+`get_single_entries` (the watcher's batch), a mutation's patch, and both volumes' `get_metadata` ask for theirs. A link
+that turns out to be a folder is rebuilt through `FileEntry::learn_link_is_folder` (icon and flags as if built so) and
+the tally relabels it. ❌ No `stat` of a link's target anywhere else.
 
-- **The gate.** While the question is on screen, the link is resolved component by component, each checked against
-  `cmdr_fs::tcc_paths` BEFORE it's looked at (so a link to a link, or through a folder link, into a protected place
-  never touches it). A refused target lists as a link with `is_directory` false: nothing was followed. Same predicate as
-  the agent tools' `DiskAccess::before_touch`; the reader can't depend on that crate, so the seam is one `ListingHost`
-  method the app answers from `fda_gate`.
-- **The bound.** The follow runs on one helper thread per listing (spawned at its first link, gone with the listing),
-  waited on for 2 s (`FOLLOW_BUDGET`). An overrun (a dead mount) trips the listing: that link and every later one list
-  unfollowed, and the stuck thread finishes alone. Both sides spin tens of microseconds before sleeping, because a
-  thread wake costs more than the `stat` (measured 2026-12-19, macOS release build, `listing_bench`: 10,620 entries with
-  300 links 26.1 → 28.9 ms wall (about 9 µs per sparse link, the helper's first wake), CPU 26 → 35 ms; a 10,000-entry
-  folder with 5,000 links 36.2 → 37.6 ms, CPU 36 → 57 ms from the spin; entries that aren't links pay nothing).
-- ❌ Don't `stat` a link's target anywhere in a lister outside `LinkFollow`.
+- **The gate** (only while `ListingHost::full_disk_access_pending`, asked once per listing or batch). Each link is
+  resolved with `cmdr_fs::physical_walk` (the walk the agent tools' live gate shares) from its folder's CANONICAL path,
+  so a `..` after a symlinked ancestor pops the physical parent. Every component is checked against `cmdr_fs::tcc_paths`
+  (folds case, Unicode form, and the `/System/Volumes/Data` prefix) BEFORE it's looked at, so a link to a link, or
+  through a folder link, into a protected place never touches it. A refused target stays a link of unknown kind. Same
+  rule as the agent tools' `DiskAccess::before_touch`; the reader can't depend on that crate, so the seam is one
+  `ListingHost` method the app answers from `fda_gate`. Not pending: the plain `stat`, nothing else.
+- **The bound.** The whole decision (walk and `stat`) runs on ONE process-wide helper thread, answers streamed back to a
+  blocking `recv_timeout`: one wake per listing, ❌ no spinning (a spin loop cost +58% CPU on 5,000 links and ages with
+  the machine). A link that overruns `FOLLOW_BUDGET` (1 s) stays unfollowed; the rest of the batch goes to a fresh
+  helper, at most `MAX_STALLS` (2) times. The stuck helper is DETACHED (exits when its call returns), its link is kept
+  in `STUCK_LINKS` so the next listing skips it without waiting, and at most `MAX_DETACHED` (4) detached helpers live,
+  so a hard-hung mount can't leak threads however often it's listed. A link that stalled stays unknown until the mount
+  answers; nothing patches it in late (the next listing or refresh does).
+- **Opening an unfollowed link** asks then (`entry-activation.ts`, `statPathsKinds`): a link to a folder still browses.
+- **Residual**: a component swapped for a link between the walk's check and the `stat` (the agent gate refuses links
+  outright for this). Rare; the gate's job is the consent prompt, not a security boundary.
+- Cost (measured 2026-12-19, macOS release build, `listing_bench` on a machine at load 35, so ±10%, 10,000-entry
+  folders): no links 62 → 62 ms; 300 links 72 → 72 ms; 5,000 links 57 → 63 ms (CPU 57 → 69), about 1 µs a link for the
+  batch; question open, 5,000 links 57 → 130 ms (the walk's `lstat` and `readlink` per link).
 
 **❗ Never drop, invent, or reshape an entry.** Write paths act on this listing's fields: delete stops descending at
 `is_symlink` (a link reported as a plain folder deletes its TARGET's children), hardlink dedup and rollback's

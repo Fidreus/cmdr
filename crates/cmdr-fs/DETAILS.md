@@ -1040,6 +1040,11 @@ through a local helper, a fully-qualified call inline in an expression, a `use` 
 - **`tcc_paths`.** `friendly_error/volume_error.rs` asks it whether a permission denial is really macOS TCC (it answers
   by probing the gate that covers the path, not by matching the path alone). Its app-side parent
   `restricted_paths/mod.rs` imports `tauri::AppHandle`, so only the child is here.
+- **`physical_walk`.** The one resolver that walks a path to the place it physically is, one component at a time, asking
+  a check about each place BEFORE `lstat` touches it. The agent tools' live-listing gate and the local reader's link
+  following (`crates/cmdr-local/DETAILS.md` § "Following a link") share it, so a link to a link, through a folder link,
+  or after a `..` is refused by the same walk everywhere. `..` pops the RESOLVED place, so a caller starts from a
+  canonical path.
 - **`FileEntry`.** 11 of the ~70 `crate::file_system` references from the index are this type; it isn't skippable. Its
   constructor brings three more predicates with it (below).
 - **`InMemoryVolume`.** The one `Volume` impl that needs no host. It rides with the trait so a test in any crate can

@@ -31,7 +31,7 @@ use cmdr_fs::volume::WatchCoverage;
 use cmdr_listing::ListingId;
 use cmdr_listing::host::{ListingObserver, OpenedListing};
 use cmdr_listing::{Listings, RefreshOutcome};
-use cmdr_local::reading::{get_single_entry, list_directory_core};
+use cmdr_local::reading::{get_single_entries, list_directory_core};
 
 #[cfg(target_os = "macos")]
 mod fsevents;
@@ -636,13 +636,10 @@ pub(super) fn handle_directory_change_incremental(listing_id: &str, changes: Vec
     // after, and a stat on a slow disk must not sit inside one. On Windows the stat
     // reads a case-only rename's old spelling as gone rather than answering for the
     // new name (`get_single_entry`'s doc).
-    let children: Vec<(PathBuf, Option<FileEntry>)> = unique_paths
-        .into_iter()
-        .map(|path| {
-            let entry = get_single_entry(&path, &crate::listing_host::backends::AppListings).ok();
-            (path, entry)
-        })
-        .collect();
+    // One batch for the links' kinds, not one hand-off per path (`get_single_entries`).
+    let unique_paths: Vec<PathBuf> = unique_paths.into_iter().collect();
+    let entries = get_single_entries(&unique_paths, &crate::listing_host::backends::AppListings);
+    let children: Vec<(PathBuf, Option<FileEntry>)> = unique_paths.into_iter().zip(entries).collect();
 
     crate::listing_host::listings().observe_children(&ListingId::new(listing_id), children);
 }

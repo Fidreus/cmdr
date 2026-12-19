@@ -152,7 +152,7 @@ pub trait ListingHost: Send + Sync {
     ///
     /// For the local reader, which follows each child link to learn whether it points at a
     /// folder, and must not follow one into a protected place meanwhile (#2116). One call per
-    /// listing, ❌ never per entry. The default is `false`, the right answer off macOS and for a
+    /// listing or per watcher batch, ❌ never per entry. The default is `false`, the right answer off macOS and for a
     /// host with no such question; Cmdr answers with its Full Disk Access gate.
     fn full_disk_access_pending(&self) -> bool {
         false
@@ -214,12 +214,20 @@ mod recording {
         archive_refreshes: Mutex<Vec<(String, AppPathBuf)>>,
         retagged: Mutex<Vec<AppPathBuf>>,
         local_coverage: Mutex<Vec<(AppPathBuf, WatchCoverage)>>,
+        full_disk_access_pending: bool,
     }
 
     impl RecordingListings {
         /// A recorder with no canned listings: every oracle lookup misses.
         pub fn new() -> Self {
             Self::default()
+        }
+
+        /// A recorder whose Full Disk Access question is on screen
+        /// ([`full_disk_access_pending`](super::ListingHost::full_disk_access_pending)).
+        pub fn with_full_disk_access_pending(mut self) -> Self {
+            self.full_disk_access_pending = true;
+            self
         }
 
         /// Makes `entries` the answer for one
@@ -306,6 +314,10 @@ mod recording {
     }
 
     impl ListingHost for RecordingListings {
+        fn full_disk_access_pending(&self) -> bool {
+            self.full_disk_access_pending
+        }
+
         fn row_xattrs_may_have_changed(&self, _volume_id: &str, _parent_path: &AppPath, paths: Vec<AppPathBuf>) {
             self.retagged.lock_ignore_poison().extend(paths);
         }

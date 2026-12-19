@@ -54,6 +54,8 @@ mod label;
 #[cfg(test)]
 mod label_test;
 #[cfg(test)]
+mod learn_link_test;
+#[cfg(test)]
 mod listed_or_skipped_test;
 mod native;
 mod shown_size;
@@ -412,6 +414,17 @@ pub(super) fn name_flags(is_dir: bool, is_symlink: bool, name: &str, path: &str)
 }
 
 impl FileEntry {
+    /// This link, learned to point at a folder: the folder flag and what derives from it (icon,
+    /// archive and package flags) as a listing would have built it. A listing learns its links' kinds in one batch.
+    pub fn learn_link_is_folder(&mut self) {
+        let (icon_id, is_archive, is_package, _) =
+            name_flags(true, self.is_symlink, &self.name.wire(), &self.path.wire());
+        self.is_directory = true;
+        self.icon_id = icon_id;
+        self.is_archive = is_archive;
+        self.is_package = is_package;
+    }
+
     /// Creates a `FileEntry` with the four essential fields set and everything else defaulted.
     pub fn new(name: AppNameBuf, path: AppPathBuf, is_dir: bool, is_symlink: bool) -> Self {
         let (icon_id, is_archive, is_package, is_hidden) = name_flags(is_dir, is_symlink, &name.wire(), &path.wire());
