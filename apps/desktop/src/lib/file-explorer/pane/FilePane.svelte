@@ -857,7 +857,7 @@
         return listingId
     }
 
-    /** "Auto set column widths": `true` back to auto, `false` manual from the widths on screen. Full view only. */
+    /** "Automatic column widths": `true` back to auto, `false` manual from the widths on screen. Full view only. */
     export function setAutoColumnWidths(auto: boolean): void {
         if (viewMode !== 'full') return
         fullListRef?.setAutoColumnWidths?.(auto)

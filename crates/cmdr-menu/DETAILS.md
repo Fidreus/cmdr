@@ -190,7 +190,7 @@ rows in the desktop would drift from the demo's on the first new row, and a TS o
   draws the same answer, arranged by the frontend's `primaryMenuRows`
   (`apps/desktop/src/lib/ui/command-menu/menu-layout.ts`), which adds no row: GNOME's standard group is copies of the
   bar's own Settings, Keyboard shortcuts, and About rows.
-- **View > Auto set column widths** (`AUTO_COLUMN_WIDTHS_ID`, `CheckRole::AutoColumnWidths`): a tracked check whose
+- **View > Automatic column widths** (`AUTO_COLUMN_WIDTHS_ID`, `CheckRole::AutoColumnWidths`): a tracked check whose
   click is the plain command `view.toggleAutoColumnWidths` on every lane; its state is `BarInputs::auto_column_widths`,
   the focused tab's (pushed by the frontend). The header's date-sort popup carries the same checkbox
   (`date_sort_menu(.., auto_column_widths)`, a `ContextClick::AutoColumnWidths { pane }` pick), only where the pane's

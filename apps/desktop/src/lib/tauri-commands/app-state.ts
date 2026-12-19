@@ -226,7 +226,7 @@ export async function syncMenuShowMenuBar(checked: boolean): Promise<void> {
 }
 
 /**
- * One-way push of the focused pane's "Auto set column widths" state onto View > Auto set column
+ * One-way push of the focused pane's "Automatic column widths" state onto View > Automatic column
  * widths' check. Its only writer is `pane/column-widths-menu-sync.svelte.ts`; whether the row is
  * enabled is the focused-pane gate's (`pane/volume/focused-pane-availability.svelte.ts`).
  */

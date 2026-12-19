@@ -566,7 +566,7 @@
     /** The rows' horizontal scroll offset (manual widths wider than the pane), mirrored by the header. */
     let scrollLeft = $state(0)
 
-    /** "Auto set column widths": `true` back to auto, `false` manual from the widths on screen. */
+    /** "Automatic column widths": `true` back to auto, `false` manual from the widths on screen. */
     export function setAutoColumnWidths(auto: boolean): void {
         columns.setAuto(auto)
     }

@@ -210,7 +210,7 @@
   },
   "commands.viewToggleAutoColumnWidths.label": "Перемкнути автоматичну ширину стовпців",
   "@commands.viewToggleAutoColumnWidths.label": {
-    "sourceHash": "77d040d"
+    "sourceHash": "560988a"
   },
   "commands.viewToggleAutoColumnWidths.description": "Підганяє стовпці докладного вигляду під файли або зберігає ширину, задану перетягуванням.",
   "@commands.viewToggleAutoColumnWidths.description": {

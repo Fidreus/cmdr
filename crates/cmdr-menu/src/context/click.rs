@@ -77,7 +77,7 @@ pub enum ContextClick {
     QueueRow(QueueRowMenuAction),
     /// `date-sort-menu-pick`, with the pane the popup was opened over.
     DateSort { pane: PaneSide, column: SortColumn },
-    /// `auto-column-widths-pick`: the header popup's "Auto set column widths" check, with the pane
+    /// `auto-column-widths-pick`: the header popup's "Automatic column widths" check, with the pane
     /// it was opened over. The frontend flips that pane's tab.
     AutoColumnWidths { pane: PaneSide },
 }

@@ -210,7 +210,7 @@
   },
   "commands.viewToggleAutoColumnWidths.label": "Переключить автоматическую ширину колонок",
   "@commands.viewToggleAutoColumnWidths.label": {
-    "sourceHash": "77d040d"
+    "sourceHash": "560988a"
   },
   "commands.viewToggleAutoColumnWidths.description": "Подогнать колонки подробного режима под файлы или сохранить ширину, заданную перетягиванием.",
   "@commands.viewToggleAutoColumnWidths.description": {

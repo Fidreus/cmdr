@@ -206,7 +206,7 @@ Exceptions that do NOT use `"execute-command"`. Every context-menu lane among th
 `dispatch_context_click`; a slot's rows (Open with, Share, tags, the provider) keep their prefix lanes here.
 
 - **CheckMenuItems** (show hidden files, view modes): toggling checked state + emitting would
-  double-toggle, so these emit `"settings-changed"` / `"view-mode-changed"` directly. View > Auto set column widths is
+  double-toggle, so these emit `"settings-changed"` / `"view-mode-changed"` directly. View > Automatic column widths is
   the other shape: its state is the focused TAB's, which only the frontend knows, so the click puts muda's toggle back
   (`sync_auto_column_widths_check`) and runs `view.toggleAutoColumnWidths` as a plain command; the frontend then pushes
   the tab's new state (`update_auto_column_widths_menu`, `column-widths-menu-sync.svelte.ts`). A click refused behind a

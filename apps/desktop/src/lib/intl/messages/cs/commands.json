@@ -210,7 +210,7 @@
   },
   "commands.viewToggleAutoColumnWidths.label": "Zapnout nebo vypnout automatickou šířku sloupců",
   "@commands.viewToggleAutoColumnWidths.label": {
-    "sourceHash": "77d040d"
+    "sourceHash": "560988a"
   },
   "commands.viewToggleAutoColumnWidths.description": "Přizpůsobí šířku sloupců v zobrazení Podrobnosti souborům, nebo ponechá šířky nastavené přetažením.",
   "@commands.viewToggleAutoColumnWidths.description": {

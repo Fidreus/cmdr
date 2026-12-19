@@ -50,7 +50,7 @@ pub const VIEW_SET_MODE_COMMAND_ID: &str = "view.setMode";
 
 /// Menu item IDs for file actions.
 pub const SHOW_HIDDEN_FILES_ID: &str = "show_hidden_files";
-/// View > Auto set column widths: checked while the focused pane's tab lets Full view size its
+/// View > Automatic column widths: checked while the focused pane's tab lets Full view size its
 /// columns. Its pick runs `view.toggleAutoColumnWidths`; the frontend's push moves the check
 /// (`update_auto_column_widths_menu`), and the focused-pane gate greys it outside Full view.
 pub const AUTO_COLUMN_WIDTHS_ID: &str = "auto_column_widths";

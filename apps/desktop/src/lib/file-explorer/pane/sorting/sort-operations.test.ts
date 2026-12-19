@@ -470,7 +470,7 @@ describe('createSortOperations', () => {
     expect(showDateSortMenuSpy).toHaveBeenCalledWith('right', 'added', null, { x: 10, y: 20 })
   })
 
-  it('hands the popup the pane’s "Auto set column widths" state for its checkbox', async () => {
+  it('hands the popup the pane’s "Automatic column widths" state for its checkbox', async () => {
     showDateSortMenuSpy.mockResolvedValue(undefined)
     const { deps } = makeDeps(makePaneRef(), { sortBy: 'name', sortOrder: 'ascending' })
     const getAutoColumnWidths = vi.fn((pane: 'left' | 'right') => pane === 'right')

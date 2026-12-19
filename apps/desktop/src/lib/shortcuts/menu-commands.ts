@@ -23,7 +23,7 @@ export const menuCommands = [
   'view.toggleFullScreen',
   // View > Show menu bar (Windows and Linux, where a page draws the bar; a binding the user adds shows on it)
   'view.toggleMenuBar',
-  // View > Auto set column widths (a check item; registered so a custom binding syncs its accelerator)
+  // View > Automatic column widths (a check item; registered so a custom binding syncs its accelerator)
   'view.toggleAutoColumnWidths',
   // File > Quit / Exit Cmdr (Windows and Linux; macOS quits from AppKit's app menu)
   'app.quit',

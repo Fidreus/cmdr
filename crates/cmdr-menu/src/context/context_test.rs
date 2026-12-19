@@ -701,7 +701,7 @@ fn every_date_id_reads_back_as_its_pane_and_never_a_bar_id() {
     assert_eq!(date_sort_pick("date_sort_menu_left_name"), None);
 }
 
-/// A Full file pane's popup adds "Auto set column widths" below the dates, checked by the pane's
+/// A Full file pane's popup adds "Automatic column widths" below the dates, checked by the pane's
 /// state; Brief and search results (`None`) leave it out. Its pick names the popup's pane.
 #[test]
 fn the_header_popup_carries_the_auto_column_widths_check_where_asked() {

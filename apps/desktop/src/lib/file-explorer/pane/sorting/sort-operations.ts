@@ -34,7 +34,7 @@ export interface SortOperationsDeps {
   getShowHiddenFiles: () => boolean
   getFocusedPane: () => 'left' | 'right'
   /**
-   * The pane's "Auto set column widths" state where its widths are the user's to set (a file
+   * The pane's "Automatic column widths" state where its widths are the user's to set (a file
    * pane's Full view), else `null`: the header popup shows the check only then.
    */
   getAutoColumnWidths?: (pane: 'left' | 'right') => boolean | null
