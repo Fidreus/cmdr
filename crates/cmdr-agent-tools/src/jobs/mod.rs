@@ -11,4 +11,5 @@ mod status;
 
 pub use log::{operations_get, operations_list};
 pub use queue::{queue, queue_move_locked};
+pub(crate) use status::OperationStatusRequest;
 pub use status::operation_status;

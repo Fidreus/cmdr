@@ -12,6 +12,8 @@ plan is `docs/specs/agent-access-tools-plan.md` (#1993).
   re-exports it under `crate::location::*` and answers the `VolumeFacts` seam.
 - **ctx.rs**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. **jobs/**: operations by id (`queue`,
   `operations_list` / `operations_get`, `operation_status`). **schemas.rs**: one fn per tool.
+- **tool.rs** + **json.rs**: the typed unit (`Tool`, `WireRefusal`, `Failure`) and its one JSON adapter (decode, run,
+  shape, failure mapping, the schema derive).
 - **budget.rs**: the one size estimate and result fitter. **shown.rs**, **params.rs**, **index_status.rs**: shapers the
   app's tools share.
 

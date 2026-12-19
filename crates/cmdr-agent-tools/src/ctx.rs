@@ -10,9 +10,9 @@ use serde_json::Value;
 use tokio_util::sync::CancellationToken;
 
 /// JSON-RPC 2.0's "invalid params": the caller asked for something this call can't do.
-const INVALID_PARAMS: i32 = -32602;
+pub(crate) const INVALID_PARAMS: i32 = -32602;
 /// JSON-RPC 2.0's "internal error": the call was fine, and something on this side wasn't.
-const INTERNAL_ERROR: i32 = -32603;
+pub(crate) const INTERNAL_ERROR: i32 = -32603;
 
 /// Who asked for this call, and how to stop it.
 #[derive(Debug, Clone)]

@@ -21,6 +21,8 @@ use cmdr_fs::rt;
 use cmdr_operation_log::store::OperationRow;
 use cmdr_operation_log::types::{ExecutionStatus, OperationId};
 use cmdr_operations::{LifecycleStatus, OperationStatus, Operations, WriteOperationType};
+use schemars::JsonSchema;
+use serde::Deserialize;
 use serde_json::{Map, Value, json};
 
 use super::log::{journaled_operation, required_operation_id};
@@ -30,6 +32,23 @@ use crate::host::{Host, SettledEnding, SettledOp, SettledOps};
 /// The longest wait one call may ask for: under the minute an MCP client's own call timeout
 /// commonly allows, so the answer arrives before the client gives up on it.
 const MAX_WAIT_SECONDS: u64 = 55;
+
+/// `operation_status`'s request. Its derived schema is the tool's input schema.
+#[derive(Deserialize, JsonSchema, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[allow(
+    dead_code,
+    reason = "the typed adapter runs the tool from the conversion commit on; until then it's the schema's source"
+)]
+pub(crate) struct OperationStatusRequest {
+    /// The operation's id, as a write tool, operations_list, or cmdr://state operations gives it.
+    pub(crate) operation_id: String,
+    /// Wait up to this long for the operation to settle, or to stop on a question it needs
+    /// answered, then answer. Default 0: answer at once. A wait that runs out answers
+    /// waited: timedOut with the state then.
+    #[schemars(range(max = MAX_WAIT_SECONDS))]
+    pub(crate) wait_seconds: Option<u64>,
+}
 
 /// The `operation_status` tool.
 pub async fn operation_status(host: &Host, ctx: &CallCtx, params: &Value) -> ToolAnswer {

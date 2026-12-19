@@ -8,6 +8,9 @@
 
 use serde_json::{Value, json};
 
+use crate::jobs::OperationStatusRequest;
+use crate::json;
+
 /// `queue`: pause, resume, or cancel operations, or answer what they wait on.
 pub fn queue() -> Value {
     json!({
@@ -125,21 +128,8 @@ pub fn operations_get() -> Value {
 
 /// `operation_status`: one operation's state by id, optionally waiting until it settles.
 pub fn operation_status() -> Value {
-    json!({
-        "type": "object",
-        "properties": {
-            "operationId": {
-                "type": "string",
-                "description": "The operation's id, as a write tool, operations_list, or cmdr://state operations gives it."
-            },
-            "waitSeconds": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 55,
-                "description": "Wait up to this long for the operation to settle, or to stop on a question it needs answered, then answer. Default 0: answer at once. A wait that runs out answers waited: timedOut with the state then."
-            }
-        },
-        "required": ["operationId"],
-        "additionalProperties": false
-    })
+    json::schema_of::<OperationStatusRequest>()
 }
+
+#[cfg(test)]
+mod tests;

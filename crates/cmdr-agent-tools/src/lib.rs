@@ -28,10 +28,18 @@ mod ctx;
 mod host;
 mod index_status;
 pub mod jobs;
+// The adapter and the unit are used from the conversion commit on; until then only `schema_of` is.
+#[allow(
+    dead_code,
+    reason = "the five job tools move onto the typed adapter in the next commit"
+)]
+mod json;
 mod params;
 pub mod place;
 pub mod schemas;
 mod shown;
+#[allow(dead_code, reason = "the five job tools move onto the typed unit in the next commit")]
+mod tool;
 
 pub use budget::{
     CHARS_PER_TOKEN_ESTIMATE, FittedItems, estimate_serialized_tokens, estimate_tokens_str, fit_to_result_budget,
