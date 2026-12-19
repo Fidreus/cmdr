@@ -11,9 +11,9 @@ the window, or our own test tooling, can use it.
 agent works with nobody there, every change journaled and undoable; everything outside it waits for a person. The window
 becomes the control room: where you grant, watch, and undo.
 
-**Status**: decided in shape with David on 2026-12-15; nothing built. The spike
-([#1990](https://github.com/getcmdr/cmdr/issues/1990)) answers the open questions at the end before any milestone builds
-on them. Umbrella: [#1213](https://github.com/getcmdr/cmdr/issues/1213).
+**Status**: decided in shape with David on 2026-12-15; building since 2026-12-19. The spike
+([#1990](https://github.com/getcmdr/cmdr/issues/1990)) answers the open questions at the end before the milestones that
+need them build on them. Umbrella: [#1213](https://github.com/getcmdr/cmdr/issues/1213).
 
 ## What already exists
 
@@ -137,7 +137,8 @@ first", and describe what it does.
 
 In build order. Each issue is self-contained and names its own files, tests, and done-when.
 
-1. **Spike** the five unknowns below. [#1990](https://github.com/getcmdr/cmdr/issues/1990).
+1. **Spike** the open questions below (four; the fifth moved to #2099).
+   [#1990](https://github.com/getcmdr/cmdr/issues/1990).
 2. **Background mode**: run with no window. [#1991](https://github.com/getcmdr/cmdr/issues/1991).
 3. **The socket and `cmdr mcp`**, and no HTTP door in release. [#1992](https://github.com/getcmdr/cmdr/issues/1992).
 4. **Path-addressed tools** in a Tauri-free crate. [#1993](https://github.com/getcmdr/cmdr/issues/1993).
@@ -178,17 +179,32 @@ All David, 2026-12-15, unless noted.
 
 ## Open questions
 
-The spike answers 1 to 5; the rest are David's.
+The spike (#1990) answered 1, 2, and 4 on 2026-12-19; 3 is still being measured; 5 moved to its own card. The rest are
+David's.
 
-1. **Who's on the socket?** How strongly can Cmdr tell which app is calling, per OS, and what when the caller is an
-   interpreter? If identity is weak for a client, its grant dialog has to say so.
-2. **Can a grant be stored so same-user code can't forge it?** Proposed: signed with a Keychain key only Cmdr's
-   signature can read. Windows and Linux equivalents unknown.
-3. **What does Cmdr cost with no window?** Memory, CPU, and whether to hide or destroy the webview.
-4. **Is "fully rollbackable" known before an operation starts?** `NotRollbackableReason`
-   (`crates/cmdr-operation-log/src/types.rs`) has seven reasons; two (`JournalIncomplete`, `StagedConflictResolved`)
-   look knowable only mid-run. What does a granted agent's operation do when it stops being rollbackable halfway?
-5. **Does the forwarding trick hold** for a later two-process split?
+1. **Who's on the socket? Answered: the program is provable, the agent behind it is a label.** On macOS the audit token
+   plus a code-signature check reliably names the peer binary, but the peer is always our own `cmdr`, and the agent is
+   its parent, which same-user code can fake; a token is pinned at accept and rechecked after every read. On Windows the
+   peer's path and signer are readable but several same-user attacks work; Linux has the path only. So a grant names an
+   agent at one of three identity levels (signed app, command line, unknown) and its dialog says which.
+   `docs/notes/agent-access/socket-peer-identity-macos.md`,
+   `docs/notes/agent-access/socket-peer-identity-windows-linux.md`.
+2. **Can a grant be stored so same-user code can't forge it? Answered: on macOS yes, nowhere else.** A legacy Keychain
+   ACL is forgeable; a data protection keychain access group holds, and needs the Developer ID provisioning profile
+   (created 2026-12-19, valid until 2044-12-14). Grants also need a generation counter in the keychain, or a revoked
+   grant replays from an old file. On Windows and Linux no store resisted a second program running as the user, so a
+   grant there promises to limit what the agent does through Cmdr, not to stop other programs; organization policy
+   stored where only an admin writes is the enforceable part. `docs/notes/agent-access/unforgeable-grants-macos.md`,
+   `docs/notes/agent-access/unforgeable-grants-windows-linux.md`.
+3. **What does Cmdr cost with no window?** Memory, CPU, and whether to hide or destroy the webview. Being measured.
+4. **Is "fully rollbackable" known before an operation starts? Answered: mostly, from four things readable up front**
+   (operation kind, conflict policy, top-level name collisions, volume capabilities); only `JournalIncomplete` and
+   Linux's `TrashLocationUnknown` appear mid-run. A granted operation stops before an act that can't be undone, keeps
+   what's done, and queues the rest; the engine work this needs is in `docs/specs/agent-access-tools-plan.md` (M8a,
+   M10a). The spike also found #2100 (a forced rename journaled as undoable).
+   `docs/notes/agent-access/rollbackable-before-start.md`.
+5. **Does the forwarding trick hold** for a later two-process split? Moved to
+   [#2099](https://github.com/getcmdr/cmdr/issues/2099) (David, 2026-12-19): stage 1 doesn't split.
 6. **One confirmation per agent, or one for all agents?** Planned: per agent. David's answer was a hesitant yes, so the
    grant dialog's design should make it one click.
 7. **How does a queued request reach a person who isn't at that computer?** Not in stage 1: it waits in the window.
