@@ -489,12 +489,18 @@ mod journal_row_shape_tests;
 mod landed_node_undo_tests;
 #[cfg(test)]
 mod named_leaf_entry_tests;
+// The local move engine's own entry, driven by the engine's cells only.
+#[cfg(all(test, not(target_family = "wasm")))]
+mod local_move_entry;
 #[cfg(test)]
 mod named_leaf_undo_tests;
 #[cfg(test)]
 mod named_leaves_tests;
 #[cfg(test)]
 mod named_leaves_volume_tests;
+// One move door: the local engine runs every local move, whichever start reached it (typed-core TC2a).
+#[cfg(test)]
+mod one_move_door_tests;
 #[cfg(test)]
 mod repeated_sources_tests;
 #[cfg(test)]
@@ -507,6 +513,9 @@ mod scan_bridge_tests;
 // How long a 200,000-file move takes to start and to cancel (#1952); ignored, run by hand.
 #[cfg(test)]
 mod move_start_scale_tests;
+// How long each move start takes to start, door against door (typed-core TC2a's bound); ignored, run by hand.
+#[cfg(test)]
+mod move_door_bench_tests;
 // A local move that renames in place frees the scan preview it never reads (#1949).
 #[cfg(test)]
 mod rename_preview_tests;

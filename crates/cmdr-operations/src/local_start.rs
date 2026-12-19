@@ -353,8 +353,8 @@ impl Operations {
     }
 
     /// Starts a local move in the background, its leaves already validated by
-    /// the start that reached it ([`Self::move_files_start`], or the routed
-    /// start through the both-local facade).
+    /// the start that reached it (`start_volume_move`'s both-local branch in
+    /// `move_between_volumes`, or the engine's cells through the test-only entry).
     ///
     /// Uses instant rename() for same-filesystem moves.
     /// Uses atomic staging pattern for cross-filesystem moves.
@@ -675,12 +675,9 @@ fn local_rollback_support(operation_type: WriteOperationType) -> RollbackSupport
 }
 
 /// Lane keys for a local-FS op when the caller didn't supply explicit ones.
-/// A pure same-`root` op gets the single `root` lane; a local→removable copy
-/// (which carries the ejectable volume's id in `volume_ids`) gets a lane per
-/// distinct id, so two transfers to the same local disk serialize. This is a
-/// proxy for `Volume::lane_key()` on the local-only path where no `Volume`
-/// handle is threaded through; it uses each id as an opaque whole (no
-/// substring parsing).
+/// A pure same-`root` op gets the single `root` lane (where a delete or trash reserves
+/// too); a local→removable copy (which carries the ejectable volume's id in `volume_ids`)
+/// gets a lane per distinct id. Each id is an opaque whole (no substring parsing).
 fn local_lanes(volume_ids: &[String]) -> Vec<LaneKey> {
     if volume_ids.is_empty() {
         vec![LaneKey::new(cmdr_fs::volume::DEFAULT_VOLUME_ID)]

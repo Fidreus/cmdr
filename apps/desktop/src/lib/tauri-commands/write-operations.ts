@@ -128,18 +128,6 @@ export const onScanPreviewCancelled = listenEvent(() => events.scanPreviewCancel
 // Write operations (copy, move, delete)
 // ============================================================================
 
-/** Uses instant rename for same-filesystem, copy+delete for cross-filesystem. Same events as copyBetweenVolumes. */
-export async function moveFiles(
-  sources: string[],
-  destination: string,
-  config: WriteOperationConfig | undefined,
-  initiator: Initiator,
-): Promise<WriteOperationStartResult> {
-  const res = await commands.moveFiles(sources, destination, config ?? null, initiator)
-  if (res.status === 'error') throwIpcError(res.error)
-  return res.data
-}
-
 /** Recursively deletes files and directories. Same events as copyBetweenVolumes. */
 export async function deleteFiles(
   sources: string[],

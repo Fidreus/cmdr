@@ -412,7 +412,6 @@ export {
   onScanPreviewComplete,
   onScanPreviewError,
   onScanPreviewCancelled,
-  moveFiles,
   deleteFiles,
   trashFiles,
   trashRoutingForPaths,

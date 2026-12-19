@@ -139,7 +139,7 @@ impl WritableDestination {
 /// the shape that verb takes.
 ///
 /// One enum rather than a verb plus loose optional fields, because the pairing is exact:
-/// `trash_files_start` takes raw paths and no target, `move_files_start` takes one shared
+/// `trash_files_start` takes raw paths and no target, `start_volume_move` takes one shared
 /// destination directory (and a name per source, so move and copy ops may carry one), and
 /// `start_bulk_rename`'s rows always carry their own destinations (it refuses a row whose
 /// source and destination parents differ, so its group binds the shared PARENT rather than a

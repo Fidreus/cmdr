@@ -74,7 +74,7 @@ impl TransferSide {
 
 /// Both volumes of one transfer.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TransferSides {
+pub(crate) struct TransferSides {
     pub(crate) source: TransferSide,
     pub(crate) destination: TransferSide,
 }

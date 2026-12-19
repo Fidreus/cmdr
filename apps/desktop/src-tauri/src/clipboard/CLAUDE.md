@@ -24,7 +24,7 @@ move-vs-copy decision happens at paste time: a cut is Cmdr's own flag on macOS (
   whose plain form names another file (long path, trailing dot, `CON`) refuses the whole set as `NoPlainPath`.
 - **Paths come back as app paths** (`C:\x` → `C:/x`) in `read_clipboard_files`, so the move the paste starts names
   what `cut_paste.rs` noted. ❌ Don't hand the frontend native text.
-- **A paste-as-move of a marked cut owes its source a word**: `move_files` / `move_between_volumes` claim it,
+- **A paste-as-move of a marked cut owes its source a word**: `move_between_volumes` claims it,
   `operations_host::terminal_effects` settles it. Windows then sends `Performed DropEffect` = NONE and `Paste
   Succeeded` = MOVE (❌ never `Performed DropEffect` = MOVE: that asks Explorer to delete) and empties a cut nobody else
   ended. `DETAILS.md` § Windows.

@@ -643,11 +643,13 @@ only in Rust). The destination argument remains its parent directory. On the wir
   `a_local_copy_named_by_the_escaped_spelling_lands_the_raw_bytes`.
 - **Validated once, at the start, before the operation is admitted**: `leaf_validation::validate_transfer_leaves`. The
   routed starts run it in `route_volume_copy` / `route_volume_move` (so `start_volume_*` and a retry, whose
-  `RetryRecipe` keeps the config whole), through `validate_leaves_for_route`: a both-local transfer is checked in the
-  frame the native engines will walk (sources re-rooted by `transfer::volume::on_local_root`, the map re-keyed the same
-  way, `dev+ino` available), anything else in its typed app paths as given, by name (`validate_transfer_leaves_at`). The
-  same-`root` `move_files_start` runs the native one before `local_move_start`, which is what the both-local facade
-  calls. ❌ No engine re-validates: a test that drives an engine directly hands it leaves it already trusts.
+  `RetryRecipe` keeps the config whole), through `validate_leaves_for_route` (which returns at once when no source is
+  renamed, so a plain 10,000-file move converts its paths once, in `move_between_volumes`): a both-local transfer is
+  checked in the frame the native engines will walk (sources re-rooted by `transfer::volume::on_local_root`, the map
+  re-keyed the same way, `dev+ino` available), anything else in its typed app paths as given, by name
+  (`validate_transfer_leaves_at`). The native one runs before `local_move_start`, which is what the both-local facade
+  calls (the engine's own cells reach it through the test-only `move_files_start`, `local_move_entry.rs`). ❌ No engine
+  re-validates: a test that drives an engine directly hands it leaves it already trusts.
 - **A single leaf** must name exactly one source and be one component without NUL, within the path limits.
 - **A per-source map** refuses, typed as `WriteOperationError::NamedLeavesRefused { path, reason }` unless a leaf itself
   is bad (`InvalidName`):

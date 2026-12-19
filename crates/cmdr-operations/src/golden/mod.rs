@@ -24,6 +24,7 @@ use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_operation_log::store::{open_read_connection, read_operation, read_operation_items, recent_operations};
+use cmdr_operation_log::types::EntryType;
 use serde::Serialize;
 use serde_json::{Value, json};
 use tokio::sync::Notify;
@@ -184,7 +185,8 @@ fn journal(db: &Path) -> Value {
                     "rowRole": format!("{:?}", item.row_role),
                     "source": item.source_name,
                     "dest": item.dest_name,
-                    "size": item.size,
+                    // A folder's own size is the filesystem's (96 on APFS, 4096 on ext4), not behavior.
+                    "size": (item.entry_type != EntryType::Dir).then_some(item.size).flatten(),
                     "outcome": format!("{:?}", item.outcome),
                 })
             })

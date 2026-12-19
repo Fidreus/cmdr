@@ -99,7 +99,7 @@ outran its deadline), `resolve` answers an UNDECIDED passthrough and those write
 (`file_system/volume/DETAILS.md` § "Resolving a path: the three routes"). Two seams bypass `resolve` and ask here, each CONFIRMED (❌ never the
 permissive path predicate, which would refuse a copy into a real folder named `Browse snapshots`):
 
-- **The local write fast path** (`commands/file_system/write_ops.rs` `reject_if_routed_over_a_parent`) has paths with
+- **The local trash's route guard** (`commands/file_system/write_ops.rs` `reject_if_routed_over_a_parent`) has paths with
   no volume id, so `local_path_is_in_a_restic_view` asks the memo for the boot volume and otherwise reads the candidate
   folder with `std::fs`, giving up past 32 entries. It's the write path, not the listing hot path, and an unconfirmed
   miss that wrote would put a real `Browse snapshots` folder inside someone's repo.

@@ -74,27 +74,3 @@ fn a_path_with_no_native_spelling_is_refused_never_skipped() {
     assert!(reject_if_routed_over_a_parent([&scheme, &plain], ReadOnlySide::Source).is_err());
     assert!(reject_if_routed_over_a_parent([&plain], ReadOnlySide::Source).is_ok());
 }
-
-/// The Windows shape that slipped through: the boot volume rooted at `C:/` anchors a box's
-/// native `C:\…` text as a RELATIVE name under its root, and that name has no native
-/// spelling. Run on every host on a stand-in rooted at `C:/` (on macOS and Linux no drive
-/// path has one either), through the same-root move's two steps.
-#[test]
-fn a_native_backslash_destination_on_a_drive_root_is_refused() {
-    let drive: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("C").with_root("C:/"));
-    let sent = r"C:\Users\test_user_1\photos.zip/inner";
-    let refused = same_root_destination_on(Some(drive), sent)
-        .and_then(|destination| reject_if_routed_over_a_parent([&destination], ReadOnlySide::Destination));
-    assert!(refused.is_err(), "{refused:?}");
-}
-
-/// Sources too: a same-root move of a scheme path refuses before any engine call.
-#[test]
-fn a_local_transfer_of_a_scheme_path_is_refused() {
-    let refused = local_transfer_request(&["smb://testnas.local/share/a.txt".to_string()], "/tmp/dst", None);
-    assert!(
-        matches!(refused, Err(WriteOperationError::IoError { .. })),
-        "{:?}",
-        refused.err()
-    );
-}

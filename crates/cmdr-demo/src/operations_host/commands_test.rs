@@ -237,8 +237,8 @@ async fn move_delete_rename_and_new_folder_reach_the_pane() {
     // The desktop's same-`root` move: with no local disk it's a volume move.
     let moved = call(
         &demo,
-        "move_files",
-        json!({ "sources": ["/Users/you/c.txt"], "destination": "/Users/you/New", "config": config("stop"), "initiator": "user" }),
+        "move_between_volumes",
+        json!({ "sourceVolumeId": "root", "sourcePaths": ["/Users/you/c.txt"], "destVolumeId": "root", "destPath": "/Users/you/New", "config": config("stop"), "initiator": "user" }),
     )
     .await;
     let moved = moved["operationId"].as_str().expect("id").to_string();
@@ -676,8 +676,8 @@ async fn the_home_folder_and_its_holders_refuse_delete() {
     }
     let moved = demo
         .invoke(
-            "move_files",
-            json!({ "sources": ["/Users/you"], "destination": "/Users/guest", "initiator": "user" }),
+            "move_between_volumes",
+            json!({ "sourceVolumeId": "root", "sourcePaths": ["/Users/you"], "destVolumeId": "root", "destPath": "/Users/guest", "initiator": "user" }),
         )
         .await
         .expect_err("a move of the home folder refuses");

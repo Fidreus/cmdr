@@ -184,7 +184,6 @@ macro_rules! ipc_command_manifest {
                     crate::commands::file_system::forget_saved_container_password,
                     crate::commands::file_system::cancel_container_unlock,
                     crate::commands::file_system::benchmark_log,
-                    crate::commands::file_system::move_files,
                     crate::commands::file_system::local_move_is_rename,
                     crate::commands::file_system::delete_files,
                     crate::commands::file_system::trash_files,

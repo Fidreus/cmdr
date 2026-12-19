@@ -283,8 +283,8 @@ fn a_copied_renamed_and_moved_file_views_with_its_content() {
     assert_eq!(f.first_rows("/out/renamed.txt"), expected);
 
     let moved = f.write(
-        "move_files",
-        json!({ "sources": ["/out/renamed.txt"], "destination": "/docs/sub", "config": config, "initiator": "user" }),
+        "move_between_volumes",
+        json!({ "sourceVolumeId": "root", "sourcePaths": ["/out/renamed.txt"], "destVolumeId": "root", "destPath": "/docs/sub", "config": config, "initiator": "user" }),
     );
     assert_eq!(moved, "write-complete");
     assert_eq!(f.first_rows("/docs/sub/renamed.txt"), expected);
