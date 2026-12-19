@@ -3,8 +3,10 @@
 
 use super::source::coverage;
 use super::*;
-use crate::file_system::volume::SpaceInfo;
-use crate::search::format_size;
+use crate::test_support::{DAYS, shaping};
+use cmdr_fs::byte_size::format_size;
+use cmdr_fs::volume::SpaceInfo;
+use cmdr_search::translate::LocalDays;
 
 fn dir_stats(size: u64, complete: bool, stale: bool, pending: bool) -> DirStats {
     DirStats {
@@ -44,12 +46,13 @@ fn child(index: usize) -> ChildEntry {
         RowKind::File,
         SizeClaim::exact(Some(1_234_567)),
         Some(1_700_000_000),
+        &DAYS,
     )
 }
 
 /// A named row with an exact, settled size, for the ordering tests.
 fn row(name: &str, kind: RowKind, size: Option<u64>) -> ChildEntry {
-    ChildEntry::new(name.to_string(), kind, SizeClaim::exact(size), size)
+    ChildEntry::new(name.to_string(), kind, SizeClaim::exact(size), size, &DAYS)
 }
 
 /// A named folder row whose size is a SETTLED lower bound: incomplete coverage,
@@ -60,7 +63,7 @@ fn lower_bound_row(name: &str, size: u64) -> ChildEntry {
         is_lower_bound: true,
         is_updating: false,
     };
-    ChildEntry::new(name.to_string(), RowKind::Folder, claim, None)
+    ChildEntry::new(name.to_string(), RowKind::Folder, claim, None, &DAYS)
 }
 
 /// A fresh, indexed volume with no space known and nothing walking: the base for
@@ -113,12 +116,19 @@ fn an_escaped_child_reads_shown_and_unaddressable() {
 fn an_escaped_location_reads_shown_and_unaddressable() {
     let escaped = cmdr_fs::app_path::escape_bytes(b"caf\xE9").into_owned();
     let opts = ListOptions::default();
-    let shown = build_list_dir(&at(&format!("/data/{escaped}")), None, None, &fresh_volume(), &opts);
+    let shown = build_list_dir(
+        &at(&format!("/data/{escaped}")),
+        None,
+        None,
+        &fresh_volume(),
+        &opts,
+        &shaping(),
+    );
     assert_eq!(
         serde_json::to_value(&shown).expect("serializes")["location"],
         serde_json::json!({ "volumeId": "root", "path": "/data/caf\u{FFFD}", "unaddressable": true })
     );
-    let plain = build_list_dir(&at("/data/plain"), None, None, &fresh_volume(), &opts);
+    let plain = build_list_dir(&at("/data/plain"), None, None, &fresh_volume(), &opts, &shaping());
     assert_eq!(
         serde_json::to_value(&plain).expect("serializes")["location"],
         serde_json::json!({ "volumeId": "root", "path": "/data/plain" })
@@ -127,7 +137,8 @@ fn an_escaped_location_reads_shown_and_unaddressable() {
 
 #[test]
 fn a_huge_folder_listing_is_paged_not_shipped_whole() {
-    use crate::agent::chat::budget::{MAX_TOOL_RESULT_TOKENS, estimate_serialized_tokens};
+    use crate::budget::estimate_serialized_tokens;
+    use crate::test_support::TEST_RESULT_TOKENS as MAX_TOOL_RESULT_TOKENS;
 
     // A Downloads folder with 20k entries would serialize to hundreds of thousands of
     // tokens. The answer must carry what fits plus honest counts, so the model can say
@@ -139,7 +150,7 @@ fn a_huge_folder_listing_is_paged_not_shipped_whole() {
     };
     let children: Vec<ChildEntry> = (0..20_000).map(child).collect();
     let page = sort_and_page(children, &opts);
-    let result = build_list_dir(&at("/downloads"), Some(page), None, &fresh_volume(), &opts);
+    let result = build_list_dir(&at("/downloads"), Some(page), None, &fresh_volume(), &opts, &shaping());
 
     let rows = result.children.as_ref().expect("an indexed listing");
     assert_eq!(result.total, Some(20_000), "the honest denominator survives");
@@ -157,7 +168,7 @@ fn a_huge_folder_listing_is_paged_not_shipped_whole() {
 fn a_normal_folder_listing_is_returned_whole() {
     let opts = ListOptions::default();
     let page = sort_and_page((0..30).map(child).collect(), &opts);
-    let result = build_list_dir(&at("/photos"), Some(page), None, &fresh_volume(), &opts);
+    let result = build_list_dir(&at("/photos"), Some(page), None, &fresh_volume(), &opts, &shaping());
     assert_eq!(result.total, Some(30));
     assert_eq!(result.returned, Some(30));
     assert!(!result.truncated);
@@ -177,6 +188,7 @@ fn unindexed_volume_returns_typed_no_index_not_a_wrong_zero() {
             ..fresh_volume()
         },
         &ListOptions::default(),
+        &shaping(),
     );
     assert_eq!(result.coverage.index_status, "off");
     assert!(!result.coverage.authoritative);
@@ -194,6 +206,7 @@ fn indexed_but_missing_path_is_a_distinct_not_in_index_note() {
         None,
         &fresh_volume(),
         &ListOptions::default(),
+        &shaping(),
     );
     assert_eq!(result.coverage.index_status, "fresh");
     assert!(
@@ -217,6 +230,7 @@ fn a_folder_the_index_doesnt_list_is_never_authoritative() {
         None,
         &fresh_volume(),
         &ListOptions::default(),
+        &shaping(),
     );
     assert!(!result.coverage.authoritative, "the index read no ground here");
 }
@@ -230,6 +244,7 @@ fn list_dir_surfaces_lower_bound_and_updating_flags() {
         Some(&stats),
         &fresh_volume(),
         &ListOptions::default(),
+        &shaping(),
     );
     let size = result.size.unwrap();
     assert!(size.size_is_lower_bound);
@@ -253,6 +268,7 @@ fn a_listing_names_its_volume_and_how_full_it_is() {
             ..fresh_volume()
         },
         &ListOptions::default(),
+        &shaping(),
     );
     assert_eq!(result.volume.id, "root");
     assert_eq!(result.volume.available_bytes, Some(214_300_000_000));
@@ -278,6 +294,7 @@ fn an_unwatched_volume_has_no_human_space_either() {
         None,
         &fresh_volume(),
         &ListOptions::default(),
+        &shaping(),
     );
     assert_eq!(result.volume.total_human, None);
     assert_eq!(result.volume.available_human, None);
@@ -297,6 +314,7 @@ fn a_lower_bound_size_carries_the_symbol_inside_the_string() {
         Some(&stats),
         &fresh_volume(),
         &ListOptions::default(),
+        &shaping(),
     );
     let rows = result.children.as_ref().expect("an indexed listing");
     let human = rows[0].size_human.as_deref().expect("a known size");
@@ -326,6 +344,7 @@ fn folder_size(path: &str, stats: &DirStats, walking: &[&str]) -> SizeStats {
             ..fresh_volume()
         },
         &ListOptions::default(),
+        &shaping(),
     )
     .size
     .expect("an indexed folder")
@@ -380,7 +399,7 @@ fn a_folder_on_an_unwalked_branch_keeps_its_settled_floor() {
 fn a_child_rows_qualifier_follows_the_same_rule() {
     // `ChildEntry` derives its spoken form from the claim's two flags, so the child
     // rows and the folder's own total can't disagree about the same uncertainty.
-    let folder = |name: &str, claim: SizeClaim| ChildEntry::new(name.to_string(), RowKind::Folder, claim, None);
+    let folder = |name: &str, claim: SizeClaim| ChildEntry::new(name.to_string(), RowKind::Folder, claim, None, &DAYS);
 
     let moving = folder(
         "a",
@@ -420,14 +439,20 @@ fn a_rows_kind_survives_the_round_trip_through_its_two_wire_flags() {
         RowKind::SymlinkToFile,
         RowKind::SymlinkToFolder,
     ] {
-        let entry = ChildEntry::new("x".to_string(), kind, SizeClaim::unknown(), None);
+        let entry = ChildEntry::new("x".to_string(), kind, SizeClaim::unknown(), None, &DAYS);
         assert_eq!(entry.kind(), kind, "{kind:?} must survive the two flags");
     }
 
     // The two states the filter has to tell apart, pinned on the wire shape itself.
-    let folder = ChildEntry::new("f".to_string(), RowKind::Folder, SizeClaim::unknown(), None);
+    let folder = ChildEntry::new("f".to_string(), RowKind::Folder, SizeClaim::unknown(), None, &DAYS);
     assert!(folder.is_directory && !folder.is_symlink);
-    let link = ChildEntry::new("l".to_string(), RowKind::SymlinkToFolder, SizeClaim::unknown(), None);
+    let link = ChildEntry::new(
+        "l".to_string(),
+        RowKind::SymlinkToFolder,
+        SizeClaim::unknown(),
+        None,
+        &DAYS,
+    );
     assert!(link.is_directory && link.is_symlink, "a link to a folder is both");
 }
 
@@ -436,7 +461,13 @@ fn an_unknown_size_says_nothing_rather_than_zero() {
     // `SizeClaim::unknown()` is what a folder the index knows without a total gets.
     // A `0` here would read as an empty folder, and a `"0 B"` string would say it
     // out loud.
-    let entry = ChildEntry::new("mystery".to_string(), RowKind::Folder, SizeClaim::unknown(), None);
+    let entry = ChildEntry::new(
+        "mystery".to_string(),
+        RowKind::Folder,
+        SizeClaim::unknown(),
+        None,
+        &DAYS,
+    );
     assert_eq!(entry.size, None);
     assert_eq!(entry.size_human, None);
     assert!(!entry.size_is_lower_bound, "no size is not a floor of zero");
@@ -452,6 +483,7 @@ fn an_exact_size_carries_no_symbol() {
         Some(&stats),
         &fresh_volume(),
         &ListOptions::default(),
+        &shaping(),
     );
     let rows = result.children.as_ref().expect("an indexed listing");
     assert_eq!(rows[0].size_human.as_deref(), Some("1 KiB"));
@@ -468,6 +500,7 @@ fn an_unknown_size_has_no_human_form_rather_than_zero_bytes() {
         None,
         &fresh_volume(),
         &ListOptions::default(),
+        &shaping(),
     );
     let rows = result.children.as_ref().expect("an indexed listing");
     assert_eq!(rows[0].size, None);
@@ -482,13 +515,14 @@ fn a_modified_epoch_comes_with_the_date_it_means() {
         None,
         &fresh_volume(),
         &ListOptions::default(),
+        &shaping(),
     );
     let rows = result.children.as_ref().expect("an indexed listing");
     assert_eq!(rows[0].modified, Some(1_700_000_000));
     // The date on the user's calendar: 2023-11-14 in UTC, the 15th east of +01:47.
     assert_eq!(
         rows[0].modified_human.as_deref(),
-        Some(crate::search::format_local_date(1_700_000_000).as_str())
+        Some(DAYS.format_date(1_700_000_000).as_str())
     );
     // No timestamp, no date: nothing invented for a row the index has no mtime for.
     let no_mtime = row("x", RowKind::File, None);
@@ -514,7 +548,14 @@ fn five_child_page(limit: usize, folder_stats: &DirStats) -> ListDirResult {
         ],
         &opts,
     );
-    build_list_dir(&at("/p"), Some(page), Some(folder_stats), &fresh_volume(), &opts)
+    build_list_dir(
+        &at("/p"),
+        Some(page),
+        Some(folder_stats),
+        &fresh_volume(),
+        &opts,
+        &shaping(),
+    )
 }
 
 #[test]
@@ -557,7 +598,7 @@ fn the_remainder_is_omitted_when_a_returned_child_size_is_unknown() {
         ],
         &opts,
     );
-    let result = build_list_dir(&at("/p"), Some(page), Some(&stats), &fresh_volume(), &opts);
+    let result = build_list_dir(&at("/p"), Some(page), Some(&stats), &fresh_volume(), &opts, &shaping());
     assert_eq!(result.returned, Some(2));
     assert!(result.remainder.is_none(), "an unknown size silences the remainder");
 }
@@ -576,7 +617,7 @@ fn the_remainder_is_omitted_without_a_folder_total_to_subtract_from() {
         ],
         &opts,
     );
-    let result = build_list_dir(&at("/p"), Some(page), None, &fresh_volume(), &opts);
+    let result = build_list_dir(&at("/p"), Some(page), None, &fresh_volume(), &opts, &shaping());
     assert!(result.remainder.is_none());
 }
 
@@ -608,7 +649,7 @@ fn the_remainder_is_approximate_when_a_returned_child_is_a_lower_bound() {
         vec![lower_bound_row("a-archive", 100), row("b", RowKind::File, Some(200))],
         &opts,
     );
-    let result = build_list_dir(&at("/p"), Some(page), Some(&stats), &fresh_volume(), &opts);
+    let result = build_list_dir(&at("/p"), Some(page), Some(&stats), &fresh_volume(), &opts, &shaping());
     let rem = result.remainder.expect("one child wasn't shown");
     assert_eq!(rem.count, 1);
     assert!(rem.is_approximate);
@@ -643,7 +684,7 @@ fn a_filtered_listing_has_no_remainder_at_all() {
         ],
         &opts,
     );
-    let result = build_list_dir(&at("/p"), Some(page), Some(&stats), &fresh_volume(), &opts);
+    let result = build_list_dir(&at("/p"), Some(page), Some(&stats), &fresh_volume(), &opts, &shaping());
     assert_eq!(result.total, Some(2));
     assert!(result.remainder.is_none());
 }
@@ -679,6 +720,7 @@ fn the_wire_shape_carries_every_spoken_field_in_camel_case() {
             ..fresh_volume()
         },
         &opts,
+        &shaping(),
     );
     let json = serde_json::to_value(&result).unwrap();
     assert_eq!(json["size"]["recursiveSizeHuman"], "≥ 1.8 TiB");
@@ -704,6 +746,7 @@ fn an_unindexed_folder_has_no_remainder() {
             ..fresh_volume()
         },
         &ListOptions::default(),
+        &shaping(),
     );
     assert!(result.remainder.is_none());
 }
@@ -818,7 +861,7 @@ fn a_last_page_is_not_flagged_truncated() {
         ..Default::default()
     };
     let page = sort_and_page((0..10).map(child).collect(), &opts);
-    let result = build_list_dir(&at("/p"), Some(page), None, &fresh_volume(), &opts);
+    let result = build_list_dir(&at("/p"), Some(page), None, &fresh_volume(), &opts, &shaping());
     assert_eq!(result.returned, Some(2));
     assert_eq!(result.offset, 8);
     assert!(!result.truncated);
@@ -862,9 +905,7 @@ fn limit_is_clamped_to_something_a_result_can_carry() {
 /// from, `list_dir` says so with somewhere else to look: ❌ never an empty listing.
 #[test]
 fn a_not_connected_volume_answers_volume_not_connected_with_nearby_and_same_share_as() {
-    use crate::location::miss::volume_not_connected;
-    use crate::location::resolve::{IndexSources, VolumeFact, VolumeFacts};
-    use crate::tools::resources::volumes::VolumeKind;
+    use crate::place::{IndexSources, VolumeFact, VolumeFacts, VolumeKind, volume_not_connected};
     use cmdr_fs::volume::ConnectionState;
     use serde_json::json;
 
@@ -923,7 +964,14 @@ fn a_not_connected_volume_answers_volume_not_connected_with_nearby_and_same_shar
 fn every_index_answer_names_its_source_and_location() {
     use serde_json::json;
 
-    let result = build_list_dir(&at("/Users/x"), None, None, &fresh_volume(), &ListOptions::default());
+    let result = build_list_dir(
+        &at("/Users/x"),
+        None,
+        None,
+        &fresh_volume(),
+        &ListOptions::default(),
+        &shaping(),
+    );
     let wire = serde_json::to_value(&result).expect("serializes");
     assert_eq!(wire["coverage"]["source"], "index");
     assert_eq!(wire["location"], json!({ "volumeId": "root", "path": "/Users/x" }));
@@ -952,16 +1000,14 @@ fn an_offline_answer_is_dated_stale_and_never_authoritative() {
         Some(&stats),
         &offline,
         &ListOptions::default(),
+        &shaping(),
     );
     let wire = serde_json::to_value(&result).expect("serializes");
 
     assert_eq!(wire["coverage"]["source"], "offlineIndex");
     assert_eq!(wire["coverage"]["indexStatus"], "stale");
     assert_eq!(wire["coverage"]["authoritative"], false);
-    assert_eq!(
-        wire["coverage"]["asOf"],
-        crate::search::format_local_date(1_761_000_000)
-    );
+    assert_eq!(wire["coverage"]["asOf"], DAYS.format_date(1_761_000_000));
     let note = wire["coverage"]["note"].as_str().expect("a note");
     assert!(
         note.contains("testshare on 100.64.0.10") && note.contains("Connect it"),
@@ -981,6 +1027,7 @@ fn a_connected_answer_carries_no_as_of() {
         None,
         &fresh_volume(),
         &ListOptions::default(),
+        &shaping(),
     );
     let wire = serde_json::to_value(&result).expect("serializes");
     assert!(wire["coverage"].get("asOf").is_none());

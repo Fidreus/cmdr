@@ -16,8 +16,13 @@ use super::{Caller, ToolCtx, ToolError, ToolResult};
 use crate::agent::chat::budget::MAX_TOOL_RESULT_TOKENS;
 
 mod disk_access;
+pub(crate) mod index_reads;
+mod live_listing;
 pub(crate) mod log_reads;
 mod settled_ops;
+mod space;
+#[cfg(test)]
+pub(crate) mod test_host;
 mod volume_facts;
 
 /// The app's one [`Host`], managed on the app so a later seam can hold its handle.
@@ -56,6 +61,10 @@ fn build_host<R: Runtime>(app: &AppHandle<R>) -> Host {
     builder = builder.disk_access(Arc::new(disk_access::AppDiskAccess::now()));
     builder = builder.log_reads(Arc::new(log_reads::AppLogReads { app: app.clone() }));
     builder = builder.settled_ops(Arc::new(settled_ops::AppSettledOps));
+    builder = builder.days(Arc::new(crate::search::zone::SystemZone));
+    builder = builder.index_reads(Arc::new(index_reads::AppIndexReads));
+    builder = builder.live_listing(Arc::new(live_listing::AppLiveListing));
+    builder = builder.space(Arc::new(space::AppSpace));
     builder.build()
 }
 

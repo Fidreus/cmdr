@@ -52,6 +52,18 @@ none, which the caller answers as "unavailable"):
   must never stat, and the post-refusal one has to (an anchor that opens means the refusal wasn't privacy's), so one
   call couldn't be both prompt-free and right.
 
+- **`IndexReads`** (`index_reads.rs`): the drive index by volume id: a folder's children, its recursive stats, a
+  volume's status (`IndexVolumeFact`: enabled and freshness), the ground a walker holds, and whether the scanner skips a
+  path. Plain blocking reads, each a fact the index holds. The app answers it over `index_host::index()`.
+- **`LiveListing`** (`live_listing.rs`): the registered volume behind an id, and the pane's archive-aware resolve of a
+  path (`ResolvedVolume`). The crate gates and bounds the read; the host owns the registry. The app answers it over
+  `VolumeManager`.
+- **`Space`** (`space.rs`): a volume's capacity and free space as last polled, none when nothing watches it. A listing
+  names its volume with the numbers absent, never a zero.
+- **The calendar** is a value, not a seam: `HostBuilder::days` takes a `cmdr_search::translate::LocalDays`, and
+  `Host::days()` speaks it (UTC when a host supplies none). Every date a tool speaks (`modifiedHuman`, `asOf`) is in the
+  user's days; the app hands in `SystemZone`.
+
 **In the app** (`apps/desktop/src-tauri/src/tools/hosted/mod.rs`): `host(app)` manages a `HostSlot` on the app on first
 use (so a test's bare `tauri::test::mock_app()` gets one the same way), builds it in `build_host`, and caches it only
 once the write engine is installed. Freezing a host built before `install` would keep its "nothing running" answer
@@ -151,6 +163,30 @@ the host's seams (`docs/specs/typed-core-plan.md` § 1). Only `shape` and the ad
   the goldens' order (`operations_list` rows lead with `devSummary`), and a refusal's tag comes first. The crate's own
   build has no `preserve_order`, so its cells compare values, ❌ never text.
 
+## `list_dir` (`read/listing/`)
+
+Moved from the app (#1993 M3b) with its tests and its words unchanged.
+
+- **The pipeline**: `mod.rs` (the handler, the paging and sorting, the result types, the index answer), `readers.rs`
+  (which source answers across a proven share's members: live index, then one live readdir, then the freshest stored
+  index), `live.rs` (the bounded read), `gate.rs` (the privacy and scanner gate), `live_miss.rs` (the misses a read
+  answers instead of rows), `source.rs` (the `coverage` block), and `rows.rs` (a child row and the claim its size
+  carries). The rules: the app's `tools/DETAILS.md` § The location contract.
+- **The privacy gate asks the host's `DiskAccess`**: `before_touch` for every place the link walk visits, BEFORE `lstat`
+  touches it; `after_denial` once the OS refuses one. ❌ Never `canonicalize` first.
+- **One read per volume, abandoned at the deadline**: `live::run_bounded` claims a slot per volume (`IN_FLIGHT`), runs
+  the read on the host's runtime (`Host::runtime`: a turn's runtime ends with the turn, and an abandoned read must still
+  finish to free its slot), asks it to stop at the cooperative deadline, and abandons it after the grace. The gate's
+  blocking steps run on the same runtime's blocking pool.
+- **`Shaping`** carries what the rows are spoken in (the result budget and the calendar), read once per call from the
+  host, so `build_list_dir` and `build_live_list_dir` stay pure over their inputs.
+- **Cells**: the shapers, the gate, and the bounded run are crate cells (`tests.rs`, `live_shape_tests.rs`,
+  `live_tests.rs`); the reads of real folders and archives, and the index tiers over the app's real index, are the app's
+  (`apps/desktop/src-tauri/src/tools/tests/list_dir_host_tests.rs` and
+  `apps/desktop/src-tauri/src/tools/transcript_179_tests.rs`, over
+  `apps/desktop/src-tauri/src/tools/hosted/test_host.rs`), and the whole answers are pinned through the dispatch by
+  `apps/desktop/src-tauri/src/tools/tests/list_dir_golden_tests.rs`.
+
 ## The shared helpers
 
 - **One fitter, one estimate.** `fit_to_result_budget` takes the budget as a value; the app's
@@ -166,25 +202,30 @@ the host's seams (`docs/specs/typed-core-plan.md` § 1). Only `shape` and the ad
 
 ## The public surface
 
-Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19, at M1 + M2 + M3a + TC1): 30 root
-promises (27 names plus the three `pub mod` lines), three public modules, 29 items in them. Item by item:
+Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19, at M1 + M2 + M3a + TC1 + M3b): 35 root
+promises (31 names plus the four `pub mod` lines), four public modules, 32 items in them. Item by item:
 
 - **Call types (4)**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. Every handler's signature.
 - **The host (2)**: `Host`, `HostBuilder`. No `HandleType`: `Host` is a struct of values and seams, not a handle with
   behavior.
-- **Seams (7)**: `VolumeFactsSource` (M1); `DiskAccess` and its `DiskAccessFact` (M3a); `OperationLogReads`,
-  `SettledOps`, and the two types a `SettledOps` host fills, `SettledOp` and `SettledEnding` (M2). A host implements or
-  builds each, so each is a promise by nature; each later seam adds its trait (and its answer type, if it has one).
+- **Seams (11)**: `VolumeFactsSource` (M1); `DiskAccess` and its `DiskAccessFact` (M3a); `OperationLogReads`,
+  `SettledOps`, and the two types a `SettledOps` host fills, `SettledOp` and `SettledEnding` (M2); `IndexReads` and its
+  `IndexVolumeFact`, `LiveListing`, and `Space` (M3b). A host implements or builds each, so each is a promise by nature;
+  each later seam adds its trait (and its answer type, if it has one).
 - **The fitter and estimate (5)**: `fit_to_result_budget`, `FittedItems`, `estimate_serialized_tokens`,
   `estimate_tokens_str`, `CHARS_PER_TOKEN_ESTIMATE`. Single-sourced here for the app's agent and tools alike.
 - **The typed tools' token list (1)**: `refusal_tokens()`, the refusal tokens the crate's typed tools can answer, which
   the app's `tools/refusal_tokens.rs` checks itself against (one token, one meaning, across every door). The unit and
   the adapter (`Tool`, `json::run`) stay crate-private: the surface is still one handler fn and one schema fn per tool.
-- **Shared shapers (8)**: `is_false`, `is_zero`, `holds_escape`, `shown`, `shown_opt`, `string_list_param`,
-  `status_token`, `freshness_token`. The app's tools and the crate's both read them, so one copy.
-- **`pub mod schemas` (5 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
-  `operation_status`. One fn per tool, named after it, so the app's table names `cmdr_agent_tools::schemas::<tool>()`.
-- **`pub mod jobs` (5 items)**: the same five tools' handlers.
+- **Shared shapers (8)**: `is_false`, `holds_escape`, `shown`, `shown_opt`, `shown_location` (M3b: the `location`
+  serializer the app's pane tools share), `string_list_param`, `status_token`, `freshness_token`. The app's tools and
+  the crate's both read them, so one copy. (`is_zero` is crate-private: no app tool reads it.)
+- **`pub mod schemas` (6 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
+  `operation_status`, `list_dir`. One fn per tool, named after it, so the app's table names
+  `cmdr_agent_tools::schemas::<tool>()`.
+- **`pub mod jobs` (5 items)**: the job tools' handlers.
+- **`pub mod read` (2 items, M3b)**: `list_dir`, the reads' handler, and `human_size`, the one spoken-size formatter
+  (`≥` and `~` inside the string) the app's about card shares with `list_dir`.
 - **`pub mod place` (19 items, M1)**: `Location`, `LocationInput`, `ResolvedLocation`, `LocationMiss`, `NearbyVolume`,
   `resolve`, `volume_root`, `RootSources`, `VolumeFact`, `VolumeFacts`, `IndexSources`, `LocationMissResult`,
   `MissToken`, `volume_not_connected`, `ShareIdentity`, `ServerGuidFact`, `Via`, `VolumeKind`, `connection_state_token`.

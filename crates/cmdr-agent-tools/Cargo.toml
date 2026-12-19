@@ -17,6 +17,12 @@ workspace = true
 cmdr-fs = { path = "../cmdr-fs" }
 # `Freshness`, which `status_token` and `freshness_token` turn into an agent's word.
 cmdr-index = { path = "../cmdr-index" }
+# The file listing a live read goes through (`entries_as_stored`, the pane's own open).
+cmdr-listing = { path = "../cmdr-listing" }
+# `LocalDays`, the calendar a host hands in, so every date a tool speaks is on the user's days.
+cmdr-search = { path = "../cmdr-search" }
+# A live read that panicked leaves a warning behind.
+log = "0.4"
 # `OperationId` and `Initiator`: whose operation, and who started it.
 cmdr-operation-log = { path = "../cmdr-operation-log" }
 # The write engine the job tools steer (`Operations`, a cheap handle).
@@ -44,14 +50,21 @@ tokio = { version = "1", features = ["macros", "sync"] }
 # `CancellationToken`, the one cancellation primitive every layer speaks: a call's
 # Stop. `default-features = false` keeps it to `tokio_util::sync`.
 tokio-util = { version = "0.7.18", default-features = false }
+# The calendar's dates (`LocalDays` speaks `time::Date`).
+time = "0.3"
 # NFC-folding a share's name, so `testshare` and `TESTSHARE` are one share.
 unicode-normalization = "0.1"
 
 [dev-dependencies]
+# `TestDir`, `unique_test_id`, and `wait_until_async` for the live read's cells.
+cmdr-fs = { path = "../cmdr-fs", features = ["testing"] }
 # A scratch folder for the journal a job cell seeds.
 tempfile = "3"
 # An engine of the test's own (`testing::TestOperations`) and the queued-operation
 # fixture the job cells park.
 cmdr-operations = { path = "../cmdr-operations", features = ["testing"] }
+# A fixed-zone calendar for the shaping cells, and `date!` to name its day.
+cmdr-search = { path = "../cmdr-search", features = ["testing"] }
+time = { version = "0.3", features = ["macros"] }
 # Async test cells, and the current runtime a test host hands in.
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }

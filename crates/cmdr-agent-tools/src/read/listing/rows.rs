@@ -8,7 +8,8 @@
 
 use serde::Serialize;
 
-use crate::search::{format_local_date, format_size};
+use cmdr_fs::byte_size::format_size;
+use cmdr_search::translate::LocalDays;
 
 /// A size string the model can quote verbatim, with any uncertainty INSIDE the
 /// string: `≥` when the number can only be higher (a lower bound), `~` when the
@@ -30,7 +31,7 @@ pub(super) fn qualified_size(bytes: u64, qualifier: Option<&str>) -> String {
 /// honesty flags earn. Single-sourced on the `search` table's formatter, so a size
 /// reads the same wherever it surfaces (and, like that table, it doesn't consult
 /// the user's SI-vs-binary setting — MCP output stays internally consistent).
-pub(crate) fn human_size(bytes: u64, is_lower_bound: bool, is_updating: bool) -> String {
+pub fn human_size(bytes: u64, is_lower_bound: bool, is_updating: bool) -> String {
     qualified_size(bytes, size_qualifier(is_lower_bound, is_updating))
 }
 
@@ -142,18 +143,18 @@ impl SizeClaim {
 /// drift apart.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ChildEntry {
+pub(crate) struct ChildEntry {
     /// The row's own name; an agent reads it shown (every escape as U+FFFD), so `unaddressable`
     /// marks one holding an escape.
-    #[serde(serialize_with = "crate::tools::read::shown")]
+    #[serde(serialize_with = "crate::shown::shown")]
     pub name: String,
     /// `true` when `name` holds an escape, so its shown spelling names no file: act on it in
     /// the app. Absent otherwise.
-    #[serde(skip_serializing_if = "crate::tools::read::is_false")]
+    #[serde(skip_serializing_if = "crate::shown::is_false")]
     pub unaddressable: bool,
-    #[serde(skip_serializing_if = "crate::tools::read::is_false")]
+    #[serde(skip_serializing_if = "crate::shown::is_false")]
     pub is_directory: bool,
-    #[serde(skip_serializing_if = "crate::tools::read::is_false")]
+    #[serde(skip_serializing_if = "crate::shown::is_false")]
     pub is_symlink: bool,
     /// How much space this child accounts for: a file's own size, a folder's
     /// RECURSIVE total (from `dir_stats`). One field, because the question a
@@ -170,13 +171,13 @@ pub struct ChildEntry {
     pub size_human: Option<String>,
     /// `true` when a folder's `size` is a lower bound (some subtree was never
     /// fully listed), so the model says "at least" rather than stating a total.
-    #[serde(skip_serializing_if = "crate::tools::read::is_false")]
+    #[serde(skip_serializing_if = "crate::shown::is_false")]
     pub size_is_lower_bound: bool,
     /// `true` while the indexer can still move this folder's total: a walk is on
     /// it, above it, or below it (the roll-up repairs ancestors), or its own index
     /// writes are still draining. The number can go DOWN as well as up, which is
     /// why `size_human` reads `~` here rather than claiming a floor.
-    #[serde(skip_serializing_if = "crate::tools::read::is_false")]
+    #[serde(skip_serializing_if = "crate::shown::is_false")]
     pub size_is_updating: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub modified: Option<u64>,
@@ -189,9 +190,15 @@ pub struct ChildEntry {
 impl ChildEntry {
     /// Build a row, deriving both spoken forms from the raw values so the two can
     /// never disagree.
-    pub(crate) fn new(name: String, kind: RowKind, size: SizeClaim, modified: Option<u64>) -> Self {
+    pub(crate) fn new(
+        name: String,
+        kind: RowKind,
+        size: SizeClaim,
+        modified: Option<u64>,
+        days: &dyn LocalDays,
+    ) -> Self {
         Self {
-            unaddressable: crate::tools::read::holds_escape(&name),
+            unaddressable: crate::shown::holds_escape(&name),
             name,
             is_directory: kind.is_directory(),
             is_symlink: kind.is_symlink(),
@@ -200,7 +207,7 @@ impl ChildEntry {
             size_is_lower_bound: size.is_lower_bound,
             size_is_updating: size.is_updating,
             modified,
-            modified_human: modified.map(format_local_date),
+            modified_human: modified.map(|at| days.format_date(at)),
         }
     }
 

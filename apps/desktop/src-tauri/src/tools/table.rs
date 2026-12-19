@@ -721,11 +721,11 @@ mcp_tools! {
         id: ListDir,
         brief: "List a folder's children and recursive size from the drive index.",
         desc: "List a folder's children and recursive size from the drive index. An unindexed folder is read live, without folder sizes; a volume that isn't connected answers from its last index, dated. sortBy size finds where space goes inside ONE folder; search ranks a whole drive.",
-        schema: crate::tools::read::listing::list_dir_schema(),
+        schema: cmdr_agent_tools::schemas::list_dir(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
         load: Load::Core,
-        run: ctx_params crate::tools::read::listing::execute_list_dir
+        run: host_params cmdr_agent_tools::read::list_dir
     },
     "list_pane_files" => {
         id: ListPaneFiles,

@@ -51,7 +51,7 @@ impl<'a> GroupPlacer<'a> {
     /// Place a selector's root as [`Self::place`] does, plus the indexes sleeping members of
     /// its share left on disk, freshest first (stable, so the volume asked wins a tie): what
     /// answers when the placed volume has no live index. `list_dir`'s offline tier, in its
-    /// order (`read/listing/readers.rs`).
+    /// order (`crates/cmdr-agent-tools/src/read/listing/readers.rs`).
     pub(super) fn place_selector_root(
         &mut self,
         input: LocationInput,

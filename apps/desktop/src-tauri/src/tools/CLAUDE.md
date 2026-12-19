@@ -9,7 +9,7 @@ transport for outside clients; `../agent/` is the in-process runtime, with the g
   `ToolId`, and the dispatch. `params.rs`: the schema gate. `schemas/`: per-tool `json!` blocks. `error_codes.rs`: JSON-RPC codes.
 - `actions/`: the handlers shared with outside clients, with the ack contract. `actions/CLAUDE.md`.
 - `resources/`: the read-only `cmdr://` views. `resources/CLAUDE.md`.
-- `read/`: the agent's reads (`state`, `listing`, `importance`, `volumes`, `inspect/`, `about`, …).
+- `read/`: the agent's reads (`state`, `importance`, `volumes`, `inspect/`, `about`, …).
 - `propose/`, `suggestions/`: staged plans. `propose/CLAUDE.md`, `suggestions/CLAUDE.md`.
 - `hosted/`: hosts `cmdr-agent-tools` (path-addressed handlers; `host_params`).
 - `memory.rs`: the agent's notes (rules: `../agent/memory/`). `quiet.rs`: `nothing_to_suggest`, a

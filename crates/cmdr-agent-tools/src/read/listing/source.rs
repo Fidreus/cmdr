@@ -2,17 +2,18 @@
 //! `coverage` block every `list_dir` answer carries (`tools/DETAILS.md`
 //! § The honesty contract). The live read's own block is `live.rs`'s.
 
+use cmdr_index::Freshness;
+use cmdr_search::translate::LocalDays;
 use serde::Serialize;
 
 use super::VolumeView;
-use crate::tools::resources::indexing::status_token;
-use cmdr_index::Freshness;
+use crate::index_status::status_token;
 
 /// Where a listing's rows came from. Every answer names it, so a read from
 /// anywhere but the volume's live index can't pass for one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub enum ListSource {
+pub(crate) enum ListSource {
     /// The volume's live drive index.
     Index,
     /// One readdir of the connected volume, just now: its index has no row here
@@ -31,7 +32,7 @@ pub enum ListSource {
 /// when they aren't (or when the path isn't in the index).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Coverage {
+pub(crate) struct Coverage {
     pub source: ListSource,
     /// `fresh` / `scanning` / `stale` / `off`. The shared token every surface uses.
     pub index_status: String,
@@ -62,10 +63,10 @@ pub(crate) enum IndexReach {
 
 /// The coverage block for an index answer, from whichever copy of the index
 /// [`VolumeView::reach`] says answered.
-pub(super) fn index_coverage(volume: &VolumeView, indexed: bool) -> Coverage {
+pub(super) fn index_coverage(volume: &VolumeView, indexed: bool, days: &dyn LocalDays) -> Coverage {
     match &volume.reach {
         IndexReach::Connected => coverage(volume.enabled, volume.freshness, indexed),
-        IndexReach::Offline { name, as_of } => offline_coverage(name, *as_of),
+        IndexReach::Offline { name, as_of } => offline_coverage(name, *as_of, days),
     }
 }
 
@@ -108,11 +109,11 @@ pub(super) fn coverage(enabled: bool, freshness: Option<Freshness>, indexed: boo
 /// on disk: `stale` plus `asOf`, the one offline vocabulary `list_volumes` speaks
 /// too (`read/volumes.rs`), and ❌ never authoritative, since nothing has looked
 /// at the volume since.
-fn offline_coverage(name: &str, as_of: Option<u64>) -> Coverage {
+fn offline_coverage(name: &str, as_of: Option<u64>, days: &dyn LocalDays) -> Coverage {
     let note = match as_of {
         Some(at) => format!(
             "{name} isn't connected, so this is its drive index as of {}, and can't see changes since. Connect it for a live answer.",
-            crate::search::format_local_date(at)
+            days.format_date(at)
         ),
         None => format!(
             "{name} isn't connected, so this is what its drive index holds, from a walk that never finished. Connect it for a live answer."
@@ -122,7 +123,7 @@ fn offline_coverage(name: &str, as_of: Option<u64>) -> Coverage {
         source: ListSource::OfflineIndex,
         index_status: "stale".to_string(),
         authoritative: false,
-        as_of: as_of.map(crate::search::format_local_date),
+        as_of: as_of.map(|at| days.format_date(at)),
         note: Some(note),
     }
 }

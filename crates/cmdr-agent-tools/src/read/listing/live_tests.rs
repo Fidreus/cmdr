@@ -3,17 +3,20 @@
 
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, modes, inodes, `libc`, or `std::os::unix` (windows-port plan, task 35).
 
+use std::future::Future;
 use std::os::unix::fs::symlink;
+use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use cmdr_fs::testing::unique_test_id;
+use cmdr_fs::rt::Runtime;
+use cmdr_fs::testing::{TestDir, unique_test_id, wait_until_async};
 use tokio::sync::Notify;
 
 use super::*;
-use crate::location::miss::MissToken;
-use crate::test_support::{TestDir, wait_until_async};
-use crate::tools::read::listing::gate::{ScanSkips, gate_local};
+use crate::host::DiskAccess;
+use crate::place::MissToken;
+use crate::read::listing::gate::{ScanSkips, gate_local};
 
 /// A place the injected privacy rule guards: any path with this component.
 const GUARDED: &str = "Guarded";
@@ -22,25 +25,38 @@ fn guarded(path: &Path) -> bool {
     path.components().any(|c| c.as_os_str() == GUARDED)
 }
 
-fn never(_: &Path) -> bool {
-    false
+/// The host's Full Disk Access facts for a test: `Guarded` folders are protected, and the
+/// question is open or answered.
+struct Guard {
+    question_open: bool,
+}
+
+impl DiskAccess for Guard {
+    fn before_touch(&self, place: &Path) -> DiskAccessFact {
+        if self.question_open && guarded(place) {
+            DiskAccessFact::Pending
+        } else {
+            DiskAccessFact::Open
+        }
+    }
+
+    fn after_denial(&self, _place: &Path) -> DiskAccessFact {
+        DiskAccessFact::Open
+    }
+
+    fn holds_full_disk_access(&self) -> bool {
+        !self.question_open
+    }
 }
 
 /// The Full Disk Access question is open and `Guarded` folders are protected.
 fn pending() -> GatePolicy {
-    GatePolicy {
-        fda_pending: true,
-        is_protected: guarded,
-        denial_is_privacy: never,
-    }
+    Arc::new(Guard { question_open: true })
 }
 
 /// The question is answered: the same folders are readable.
 fn answered() -> GatePolicy {
-    GatePolicy {
-        fda_pending: false,
-        ..pending()
-    }
+    Arc::new(Guard { question_open: false })
 }
 
 /// A temp dir spelled the way the kernel resolves it (`/var` is a link on macOS),
@@ -52,10 +68,10 @@ fn physical(dir: &TestDir) -> String {
         .into_owned()
 }
 
-/// The real scanner policy, for a volume the index has never heard of: the junk
-/// basenames and root pseudo-filesystems every volume skips.
+/// A scanner policy that skips what the real one does for any volume: a junk basename
+/// (`.Spotlight-V100`). The app's own cells run the real one.
 fn scanner_policy() -> ScanSkips {
-    Arc::new(|path: &str| index().scan_skips("live-gate-test", path))
+    Arc::new(|path: &str| path.rsplit('/').next() == Some(".Spotlight-V100"))
 }
 
 fn target(root: &str, path: &str) -> LiveTarget {
@@ -79,7 +95,7 @@ fn a_folder_the_index_skips_is_refused_and_so_is_anything_inside_it() {
         format!("{root}/.Spotlight-V100/Store-V2"),
     ] {
         assert_eq!(
-            gate_local(&target(&root, &path), &answered()),
+            gate_local(&target(&root, &path), answered().as_ref()),
             Err(LiveMiss::Excluded {
                 name: ".Spotlight-V100".to_string()
             }),
@@ -96,7 +112,7 @@ fn a_folder_the_index_lists_is_listed_live_too_even_one_searches_hide() {
     std::fs::create_dir_all(dir.join("app/node_modules/react")).expect("dirs");
     let root = physical(&dir);
     let path = format!("{root}/app/node_modules");
-    assert_eq!(gate_local(&target(&root, &path), &answered()), Ok(path));
+    assert_eq!(gate_local(&target(&root, &path), answered().as_ref()), Ok(path));
 }
 
 #[test]
@@ -106,11 +122,14 @@ fn a_protected_folder_is_refused_while_the_disk_access_question_is_open() {
     // It doesn't exist, so the refusal can only have come before a stat.
     let path = format!("{root}/{GUARDED}/taxes");
     assert_eq!(
-        gate_local(&target(&root, &path), &pending()),
+        gate_local(&target(&root, &path), pending().as_ref()),
         Err(LiveMiss::NeedsDiskAccess(PrivacyGate::Pending))
     );
     // Answered, the same place is just missing.
-    assert_eq!(gate_local(&target(&root, &path), &answered()), Err(LiveMiss::NotFound));
+    assert_eq!(
+        gate_local(&target(&root, &path), answered().as_ref()),
+        Err(LiveMiss::NotFound)
+    );
 }
 
 #[test]
@@ -121,7 +140,7 @@ fn a_link_into_a_protected_folder_is_refused_before_its_target_is_touched() {
     // The link's target doesn't exist: reaching it at all would answer `NotFound`.
     symlink(elsewhere.join(GUARDED).join("secret"), volume.join("inbox")).expect("link");
     assert_eq!(
-        gate_local(&target(&root, &format!("{root}/inbox")), &pending()),
+        gate_local(&target(&root, &format!("{root}/inbox")), pending().as_ref()),
         Err(LiveMiss::NeedsDiskAccess(PrivacyGate::Pending))
     );
 }
@@ -143,7 +162,7 @@ fn a_link_onto_another_volume_is_refused_and_names_where_it_lands() {
         ..target(&root, &format!("{root}/photos"))
     };
     assert_eq!(
-        gate_local(&ask, &answered()),
+        gate_local(&ask, answered().as_ref()),
         Err(LiveMiss::LeadsOffVolume {
             to: Some(other),
             path: format!("{their_root}/photos"),
@@ -151,7 +170,7 @@ fn a_link_onto_another_volume_is_refused_and_names_where_it_lands() {
     );
     // With no known volume there, it's refused all the same.
     assert!(matches!(
-        gate_local(&target(&root, &format!("{root}/photos")), &answered()),
+        gate_local(&target(&root, &format!("{root}/photos")), answered().as_ref()),
         Err(LiveMiss::LeadsOffVolume { to: None, .. })
     ));
 }
@@ -173,7 +192,7 @@ fn a_link_on_the_boot_disk_onto_a_deeper_volume_is_refused() {
         ..target("/", &format!("{}/nas", physical(&disk)))
     };
     assert!(matches!(
-        gate_local(&ask, &answered()),
+        gate_local(&ask, answered().as_ref()),
         Err(LiveMiss::LeadsOffVolume { to: Some(OtherVolume { ref volume_id, .. }), .. }) if volume_id == "nas"
     ));
 }
@@ -186,7 +205,7 @@ fn a_link_inside_the_volume_lists_the_folder_it_points_to_under_the_volumes_own_
     // The root as the volume spells it, NOT resolved: the answer keeps that spelling.
     let root = dir.to_string_lossy().into_owned();
     assert_eq!(
-        gate_local(&target(&root, &format!("{root}/invoices")), &answered()),
+        gate_local(&target(&root, &format!("{root}/invoices")), answered().as_ref()),
         Ok(format!("{root}/documents/invoices"))
     );
 }
@@ -196,13 +215,13 @@ fn a_missing_folder_and_a_link_loop_are_not_found() {
     let dir = TestDir::new("live-missing");
     let root = physical(&dir);
     assert_eq!(
-        gate_local(&target(&root, &format!("{root}/nope")), &answered()),
+        gate_local(&target(&root, &format!("{root}/nope")), answered().as_ref()),
         Err(LiveMiss::NotFound)
     );
     symlink(dir.join("b"), dir.join("a")).expect("link");
     symlink(dir.join("a"), dir.join("b")).expect("link");
     assert_eq!(
-        gate_local(&target(&root, &format!("{root}/a")), &answered()),
+        gate_local(&target(&root, &format!("{root}/a")), answered().as_ref()),
         Err(LiveMiss::NotFound)
     );
 }
@@ -248,7 +267,14 @@ type BoxedRead = Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, LiveMiss>> +
 async fn a_read_past_its_deadline_is_abandoned_and_holds_its_slot_until_it_returns() {
     let volume_id = unique_test_id("live-deadline");
     let stuck = Stuck::new();
-    let answer = run_bounded(&volume_id, FAST, &CancellationToken::new(), stuck.read()).await;
+    let answer = run_bounded(
+        &Runtime::current(),
+        &volume_id,
+        FAST,
+        &CancellationToken::new(),
+        stuck.read(),
+    )
+    .await;
     assert_eq!(answer.err(), Some(LiveMiss::Unreachable(Stall::Deadline)));
     assert!(!stuck.returned.load(Ordering::SeqCst), "abandoned, not stopped");
 
@@ -265,12 +291,26 @@ async fn a_read_past_its_deadline_is_abandoned_and_holds_its_slot_until_it_retur
 async fn a_second_read_while_the_first_is_stuck_answers_at_once() {
     let volume_id = unique_test_id("live-busy");
     let stuck = Stuck::new();
-    let first = run_bounded(&volume_id, FAST, &CancellationToken::new(), stuck.read()).await;
+    let first = run_bounded(
+        &Runtime::current(),
+        &volume_id,
+        FAST,
+        &CancellationToken::new(),
+        stuck.read(),
+    )
+    .await;
     assert_eq!(first.err(), Some(LiveMiss::Unreachable(Stall::Deadline)));
 
     let started = Instant::now();
     let never_runs = |_stop| -> BoxedRead { panic!("a second read must not start behind a stuck one") };
-    let second = run_bounded(&volume_id, FAST, &CancellationToken::new(), never_runs).await;
+    let second = run_bounded(
+        &Runtime::current(),
+        &volume_id,
+        FAST,
+        &CancellationToken::new(),
+        never_runs,
+    )
+    .await;
     assert_eq!(second.err(), Some(LiveMiss::Unreachable(Stall::Busy)));
     assert!(started.elapsed() < FAST.timeout, "busy answers without waiting");
     stuck.release.notify_one();
@@ -285,7 +325,14 @@ async fn a_read_that_stops_when_asked_still_reads_as_the_deadline() {
             Err(LiveMiss::Cancelled)
         })
     };
-    let answer = run_bounded(&volume_id, FAST, &CancellationToken::new(), stoppable).await;
+    let answer = run_bounded(
+        &Runtime::current(),
+        &volume_id,
+        FAST,
+        &CancellationToken::new(),
+        stoppable,
+    )
+    .await;
     assert_eq!(answer.err(), Some(LiveMiss::Unreachable(Stall::Deadline)));
     wait_until_async(Duration::from_secs(5), "the stopped read to free its slot", || {
         !IN_FLIGHT.lock_ignore_poison().contains(&volume_id)
@@ -305,7 +352,7 @@ async fn stop_answers_cancelled_mid_read_and_the_slot_frees_when_the_read_return
     let stopper = turn.clone();
     tokio::spawn(async move { stopper.cancel() });
     let started = Instant::now();
-    let answer = run_bounded(&volume_id, budget, &turn, stuck.read()).await;
+    let answer = run_bounded(&Runtime::current(), &volume_id, budget, &turn, stuck.read()).await;
     assert_eq!(answer.err(), Some(LiveMiss::Cancelled));
     assert!(started.elapsed() < budget.timeout, "Stop doesn't wait out the read");
     assert!(
@@ -338,7 +385,8 @@ async fn dropping_the_call_tells_the_read_to_stop() {
         ..FAST
     };
     // An AI client hanging up drops the call mid-read.
-    let call = run_bounded(&volume_id, budget, &turn, read);
+    let runtime = Runtime::current();
+    let call = run_bounded(&runtime, &volume_id, budget, &turn, read);
     assert!(tokio::time::timeout(Duration::from_millis(20), call).await.is_err());
     wait_until_async(
         Duration::from_secs(5),
@@ -352,7 +400,7 @@ async fn dropping_the_call_tells_the_read_to_stop() {
 async fn a_read_that_answers_in_time_is_the_answer() {
     let volume_id = unique_test_id("live-ok");
     let quick = |_stop| -> BoxedRead { Box::pin(async { Err(LiveMiss::NotFound) }) };
-    let answer = run_bounded(&volume_id, FAST, &CancellationToken::new(), quick).await;
+    let answer = run_bounded(&Runtime::current(), &volume_id, FAST, &CancellationToken::new(), quick).await;
     assert_eq!(answer.err(), Some(LiveMiss::NotFound));
 }
 
@@ -371,7 +419,7 @@ fn a_trailing_slash_and_a_dot_dot_through_a_link_land_where_the_os_does_today() 
     std::fs::create_dir_all(dir.join("x/y")).expect("dirs");
     symlink("../real/inner", dir.join("x/link")).expect("link");
     let root = dir.to_string_lossy().into_owned();
-    let gate = |rel: &str| gate_local(&target(&root, &format!("{root}/{rel}")), &answered());
+    let gate = |rel: &str| gate_local(&target(&root, &format!("{root}/{rel}")), answered().as_ref());
 
     assert_eq!(gate("x/link"), Ok(format!("{root}/real/inner")));
     assert_eq!(gate("x/link/"), Ok(format!("{root}/real/inner")));
@@ -385,7 +433,7 @@ fn a_trailing_slash_and_a_dot_dot_through_a_link_land_where_the_os_does_today() 
 #[test]
 fn a_missing_archive_part_names_the_part_and_is_not_an_unreachable_volume() {
     let error = VolumeError::MissingArchivePart("test_set.part2.rar".to_string());
-    let miss = volume_miss(&error, None, &answered(), true, false);
+    let miss = volume_miss(&error, None, answered().as_ref(), true, false);
     assert_eq!(
         miss,
         LiveMiss::MissingArchivePart {
@@ -409,16 +457,16 @@ fn a_missing_archive_part_names_the_part_and_is_not_an_unreachable_volume() {
 fn an_unreadable_archive_is_not_a_folder_and_not_an_unreachable_volume() {
     let damaged = VolumeError::ArchiveDamaged("bad local header".into());
     assert_eq!(
-        volume_miss(&damaged, None, &answered(), true, false),
+        volume_miss(&damaged, None, answered().as_ref(), true, false),
         LiveMiss::ArchiveUnreadable
     );
     let rejected = VolumeError::NotSupported;
     assert_eq!(
-        volume_miss(&rejected, None, &answered(), true, true),
+        volume_miss(&rejected, None, answered().as_ref(), true, true),
         LiveMiss::ArchiveUnreadable
     );
     assert_eq!(
-        volume_miss(&rejected, None, &answered(), true, false),
+        volume_miss(&rejected, None, answered().as_ref(), true, false),
         LiveMiss::Unreachable(Stall::Failed)
     );
     let location = Location {

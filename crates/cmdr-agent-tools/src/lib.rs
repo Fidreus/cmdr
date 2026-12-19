@@ -31,6 +31,7 @@ pub mod jobs;
 mod json;
 mod params;
 pub mod place;
+pub mod read;
 pub mod schemas;
 mod shown;
 mod tool;
@@ -40,13 +41,13 @@ pub use budget::{
 };
 pub use ctx::{CallCtx, ToolAnswer, ToolFailure, WriteIntent};
 pub use host::{
-    DiskAccess, DiskAccessFact, Host, HostBuilder, OperationLogReads, SettledEnding, SettledOp, SettledOps,
-    VolumeFactsSource,
+    DiskAccess, DiskAccessFact, Host, HostBuilder, IndexReads, IndexVolumeFact, LiveListing, OperationLogReads,
+    SettledEnding, SettledOp, SettledOps, Space, VolumeFactsSource,
 };
 pub use index_status::{freshness_token, status_token};
 pub use json::refusal_tokens;
 pub use params::string_list_param;
-pub use shown::{holds_escape, is_false, is_zero, shown, shown_opt};
+pub use shown::{holds_escape, is_false, shown, shown_location, shown_opt};
 
 #[cfg(test)]
 mod test_support;

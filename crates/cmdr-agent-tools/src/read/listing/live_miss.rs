@@ -4,8 +4,7 @@
 
 use std::time::Duration;
 
-use crate::location::Location;
-use crate::location::miss::{LocationMissResult, MissToken};
+use crate::place::{Location, LocationMissResult, MissToken};
 
 /// The timeout policy, as values so the tests can shrink them. The shape of
 /// `inspect_file`'s `RunnerConfig`, for one read instead of many.

@@ -12,15 +12,22 @@ use std::sync::Arc;
 
 use cmdr_fs::rt::Runtime;
 use cmdr_operations::Operations;
+use cmdr_search::translate::LocalDays;
 
 mod disk_access;
+mod index_reads;
+mod live_listing;
 mod log_reads;
 mod settled_ops;
+mod space;
 mod volume_facts;
 
 pub use disk_access::{DiskAccess, DiskAccessFact};
+pub use index_reads::{IndexReads, IndexVolumeFact};
+pub use live_listing::LiveListing;
 pub use log_reads::OperationLogReads;
 pub use settled_ops::{SettledEnding, SettledOp, SettledOps};
+pub use space::Space;
 pub use volume_facts::VolumeFactsSource;
 
 /// The values and seams a host answers for the tools.
@@ -28,11 +35,15 @@ pub struct Host {
     engine: Option<Operations>,
     runtime: Runtime,
     max_result_tokens: usize,
+    days: Arc<dyn LocalDays + Send + Sync>,
     // ── Seams (append new ones at the end) ──
     volume_facts: Option<Arc<dyn VolumeFactsSource>>,
     disk_access: Option<Arc<dyn DiskAccess>>,
     log_reads: Option<Arc<dyn OperationLogReads>>,
     settled_ops: Option<Arc<dyn SettledOps>>,
+    index_reads: Option<Arc<dyn IndexReads>>,
+    live_listing: Option<Arc<dyn LiveListing>>,
+    space: Option<Arc<dyn Space>>,
 }
 
 impl Host {
@@ -44,10 +55,14 @@ impl Host {
                 engine: None,
                 runtime,
                 max_result_tokens,
+                days: Arc::new(UtcDays),
                 volume_facts: None,
                 disk_access: None,
                 log_reads: None,
                 settled_ops: None,
+                index_reads: None,
+                live_listing: None,
+                space: None,
             },
         }
     }
@@ -69,6 +84,12 @@ impl Host {
         self.max_result_tokens
     }
 
+    /// The calendar every date a person or the model reads is spoken in (`format_date`), the
+    /// user's own zone on the app's host and UTC on one that supplied none.
+    pub fn days(&self) -> &dyn LocalDays {
+        self.days.as_ref()
+    }
+
     /// Every volume the host knows right now, for [`resolve`](crate::place::resolve), or
     /// `None` when this host supplies no volume facts: nothing can be placed then.
     pub async fn volume_facts(&self) -> Option<crate::place::VolumeFacts> {
@@ -80,8 +101,8 @@ impl Host {
 
     /// The Full Disk Access facts, or `None` when the host supplied none: the caller answers
     /// "unavailable" rather than touch a place it can't vouch for.
-    pub fn disk_access(&self) -> Option<&dyn DiskAccess> {
-        self.disk_access.as_deref()
+    pub fn disk_access(&self) -> Option<&Arc<dyn DiskAccess>> {
+        self.disk_access.as_ref()
     }
 
     /// The operation log's journal, or `None` when this host didn't supply one.
@@ -93,6 +114,40 @@ impl Host {
     /// supply one.
     pub fn settled_ops(&self) -> Option<&Arc<dyn SettledOps>> {
         self.settled_ops.as_ref()
+    }
+
+    /// The drive index's reads, or `None` when this host didn't supply one.
+    pub fn index_reads(&self) -> Option<&Arc<dyn IndexReads>> {
+        self.index_reads.as_ref()
+    }
+
+    /// The volumes a live read goes through, or `None` when this host didn't supply them.
+    pub fn live_listing(&self) -> Option<&Arc<dyn LiveListing>> {
+        self.live_listing.as_ref()
+    }
+
+    /// The space readings, or `None` when this host didn't supply any: a listing then names its
+    /// volume with no capacity, never a zero.
+    pub fn space(&self) -> Option<&Arc<dyn Space>> {
+        self.space.as_ref()
+    }
+}
+
+/// The calendar of a host that supplied none: UTC. It has no "today" to give (nothing a tool
+/// speaks reads it), only the zone `format_date` and `format_datetime` render in.
+struct UtcDays;
+
+impl LocalDays for UtcDays {
+    fn today(&self) -> time::Date {
+        time::Date::MIN
+    }
+
+    fn midnight(&self, date: time::Date) -> u64 {
+        date.midnight().assume_utc().unix_timestamp().max(0) as u64
+    }
+
+    fn offset_at(&self, _at: u64) -> i64 {
+        0
     }
 }
 
@@ -106,6 +161,12 @@ impl HostBuilder {
     /// window's queue like a person's, through the engine's own sink factory.
     pub fn engine(mut self, engine: Operations) -> Self {
         self.host.engine = Some(engine);
+        self
+    }
+
+    /// The calendar dates are spoken in. A host that supplies none speaks UTC.
+    pub fn days(mut self, days: Arc<dyn LocalDays + Send + Sync>) -> Self {
+        self.host.days = days;
         self
     }
 
@@ -137,6 +198,24 @@ impl HostBuilder {
     /// The record of settled operations `operation_status` reads, and waits on.
     pub fn settled_ops(mut self, settled_ops: Arc<dyn SettledOps>) -> Self {
         self.host.settled_ops = Some(settled_ops);
+        self
+    }
+
+    /// The drive index the listing reads.
+    pub fn index_reads(mut self, index_reads: Arc<dyn IndexReads>) -> Self {
+        self.host.index_reads = Some(index_reads);
+        self
+    }
+
+    /// The volumes a live read goes through.
+    pub fn live_listing(mut self, live_listing: Arc<dyn LiveListing>) -> Self {
+        self.host.live_listing = Some(live_listing);
+        self
+    }
+
+    /// The space readings a listing names its volume with.
+    pub fn space(mut self, space: Arc<dyn Space>) -> Self {
+        self.host.space = Some(space);
         self
     }
 }

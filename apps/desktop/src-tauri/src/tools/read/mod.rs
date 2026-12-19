@@ -1,7 +1,7 @@
 //! The read-only tool handlers, one file per family:
 //!
 //! - [`state`]: `app_state` — the live pane + volume snapshot.
-//! - [`listing`]: `list_dir` — drive-index listing, sortable by size (the disk-usage question).
+//! - `list_dir` (drive-index listing, sortable by size) lives in `cmdr-agent-tools`: `crates/cmdr-agent-tools/src/read/listing/`.
 //! - [`importance`]: `important_folders` + `folder_importance` — the offline importance signal.
 //! - [`volumes`]: `list_volumes` — every volume with its root, freshness, and
 //!   connectivity, plus the favorites.
@@ -21,7 +21,6 @@
 pub mod about;
 pub mod importance;
 pub mod inspect;
-pub mod listing;
 pub mod pane_listing;
 pub mod state;
 pub mod volumes;
@@ -35,33 +34,10 @@ pub(crate) fn expand_tilde(path: &str) -> String {
 
 // The model-facing JSON's serde helpers, shared with `cmdr-agent-tools`' handlers, which own
 // them: the terse-field predicates and the shown form of an app path's text.
-pub(crate) use cmdr_agent_tools::{holds_escape, is_false, is_zero, shown, shown_opt};
+pub(crate) use cmdr_agent_tools::{holds_escape, is_false, shown, shown_opt};
 
-/// `serde(serialize_with)` for a result's `location`: `{ volumeId, path }` with `path` [`shown`]
-/// and `unaddressable: true` beside it when the path holds an escape, so a folder the agent can't
-/// name back says so. Byte for byte `Location`'s own shape for every path holding none.
-pub(crate) fn shown_location<S: serde::Serializer>(
-    location: &crate::location::Location,
-    serializer: S,
-) -> Result<S::Ok, S::Error> {
-    #[derive(serde::Serialize)]
-    #[serde(rename_all = "camelCase")]
-    struct ShownLocation<'a> {
-        volume_id: &'a str,
-        #[serde(serialize_with = "shown")]
-        path: &'a str,
-        #[serde(skip_serializing_if = "is_false")]
-        unaddressable: bool,
-    }
-    serde::Serialize::serialize(
-        &ShownLocation {
-            volume_id: &location.volume_id,
-            path: &location.path,
-            unaddressable: holds_escape(&location.path),
-        },
-        serializer,
-    )
-}
+// `serde(serialize_with)` for a result's `location`: the crate's, shared with the pane tools here.
+pub(crate) use cmdr_agent_tools::shown_location;
 
 /// Join a child name onto a parent directory path, avoiding a doubled slash at the
 /// filesystem root. The parent is already tilde-expanded and index-normalized.

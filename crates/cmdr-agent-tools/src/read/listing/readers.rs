@@ -13,73 +13,66 @@
 //! 220-folder offline index over the live share, and never has to know there
 //! were two. With nothing able to answer: `volumeNotConnected`.
 
-use std::sync::Arc;
-
-use cmdr_fs::volume::Volume;
 use tokio_util::sync::CancellationToken;
 
-use super::live::{LiveReadConfig, LiveRoute};
+use super::live::LiveReadConfig;
 use super::{
-    GatePolicy, IndexReach, ListOptions, LiveAsk, VolumeBlock, VolumeView, answer_from_index, answer_live, to_value,
+    IndexReach, ListOptions, LiveAsk, Shaping, VolumeBlock, VolumeView, answer_from_index, answer_live, to_value,
 };
-use crate::index_host::index;
-use crate::location::miss::volume_not_connected;
-use crate::location::resolve::{ResolvedLocation, VolumeFacts};
-use crate::location::same_share::Via;
-use crate::tools::resources::volumes::space_summary;
-use crate::tools::{ToolError, ToolResult};
+use crate::ctx::{ToolAnswer, ToolFailure};
+use crate::host::{Host, IndexReads};
+use crate::place::{ResolvedLocation, Via, VolumeFacts, volume_not_connected};
 
-/// What a live read needs from the app, injected so the tests can stand a temp
-/// dir in for a mount.
+/// What a live read needs besides the host's seams: the call's Stop and the read's budgets,
+/// injected so the tests can shrink the deadline.
 pub(crate) struct LiveDeps<'a> {
     pub cancel: &'a CancellationToken,
     pub cfg: LiveReadConfig,
-    pub policy: GatePolicy,
-    /// The registered volume by id, `None` when it left since the facts were read.
-    pub volume_for: &'a (dyn Fn(&str) -> Option<Arc<dyn Volume>> + Sync),
-    /// The pane's archive-aware resolve, for a path that crosses into an archive.
-    pub route: LiveRoute,
 }
 
 /// Answer a `list_dir` on `resolved` from the best source any member of its share
 /// has. See the module doc for the order.
 pub(crate) async fn answer_read(
+    host: &Host,
     facts: &VolumeFacts,
     resolved: &ResolvedLocation,
     opts: &ListOptions,
     deps: LiveDeps<'_>,
-) -> ToolResult {
+) -> ToolAnswer {
+    let Some(index) = host.index_reads() else {
+        return Err(ToolFailure::unavailable("drive index"));
+    };
+    let index = index.as_ref();
+    let shaping = Shaping::of(host);
     let readers = facts.readers(resolved);
 
     for reader in readers.iter().filter(|r| r.live) {
         let index_id = reader.index.volume_id.as_str();
-        let rows = index()
+        let rows = index
             .list_children(index_id, &reader.location.path)
-            .map_err(|e| ToolError::internal(e.to_string()))?;
+            .map_err(ToolFailure::internal)?;
         if let Some(rows) = rows {
             // Resolved ONCE, then asked per row: without the walked ground, a folder
             // mid-walk reads as a settled floor.
-            let mut view = connected_view(reader);
-            view.walked_roots = index().status(index_id).map(|s| s.walked_roots).unwrap_or_default();
+            let mut view = connected_view(host, index, reader);
+            view.walked_roots = index.walked_roots(index_id);
             return stamped(
-                answer_from_index(&reader.location, index_id, &rows, &view, opts),
+                answer_from_index(index, &shaping, &reader.location, index_id, &rows, &view, opts),
                 reader,
             );
         }
     }
 
     if let Some(reader) = readers.iter().find(|r| r.live) {
-        let view = connected_view(reader);
+        let view = connected_view(host, index, reader);
         let answer = answer_live(LiveAsk {
+            host,
             resolved: reader,
             facts,
             opts,
             view: &view,
-            volume: (deps.volume_for)(&reader.location.volume_id),
-            route: deps.route,
             cancel: deps.cancel,
             cfg: deps.cfg,
-            policy: deps.policy,
         })
         .await;
         return stamped(answer, reader);
@@ -90,18 +83,15 @@ pub(crate) async fn answer_read(
     offline.sort_by_key(|r| std::cmp::Reverse(r.index.stored_as_of));
     for reader in offline {
         let index_id = reader.index.volume_id.as_str();
-        let rows = index()
+        let rows = index
             .list_children(index_id, &reader.location.path)
-            .map_err(|e| ToolError::internal(e.to_string()))?;
+            .map_err(ToolFailure::internal)?;
         if let Some(rows) = rows {
             // No walk runs on a volume with no instance, so nothing on the page moves.
             let view = VolumeView {
                 enabled: false,
                 freshness: None,
-                block: VolumeBlock::new(
-                    reader.location.volume_id.clone(),
-                    space_summary(&reader.location.volume_id),
-                ),
+                block: volume_block(host, &reader.location.volume_id),
                 walked_roots: Vec::new(),
                 reach: IndexReach::Offline {
                     name: reader.name.clone(),
@@ -109,7 +99,7 @@ pub(crate) async fn answer_read(
                 },
             };
             return stamped(
-                answer_from_index(&reader.location, index_id, &rows, &view, opts),
+                answer_from_index(index, &shaping, &reader.location, index_id, &rows, &view, opts),
                 reader,
             );
         }
@@ -118,16 +108,21 @@ pub(crate) async fn answer_read(
     to_value(&volume_not_connected(facts, resolved))
 }
 
+/// The volume's name, capacity, and free space, as the host last measured them.
+fn volume_block(host: &Host, volume_id: &str) -> VolumeBlock {
+    VolumeBlock::new(
+        volume_id.to_string(),
+        host.space().and_then(|space| space.space(volume_id)),
+    )
+}
+
 /// A connected member's view: its index's own status, and its space as polled.
-fn connected_view(reader: &ResolvedLocation) -> VolumeView {
-    let status = index().volume_status(&reader.index.volume_id);
+fn connected_view(host: &Host, index: &dyn IndexReads, reader: &ResolvedLocation) -> VolumeView {
+    let status = index.volume_status(&reader.index.volume_id);
     VolumeView {
         enabled: status.enabled,
         freshness: status.freshness,
-        block: VolumeBlock::new(
-            reader.location.volume_id.clone(),
-            space_summary(&reader.location.volume_id),
-        ),
+        block: volume_block(host, &reader.location.volume_id),
         walked_roots: Vec::new(),
         reach: IndexReach::Connected,
     }
@@ -135,7 +130,7 @@ fn connected_view(reader: &ResolvedLocation) -> VolumeView {
 
 /// Marks an answer a sibling gave with `via`, the volume asked: its misses too,
 /// so a live read that stalled on the sibling doesn't read as the asked one's.
-fn stamped(answer: ToolResult, reader: &ResolvedLocation) -> ToolResult {
+fn stamped(answer: ToolAnswer, reader: &ResolvedLocation) -> ToolAnswer {
     let mut value = answer?;
     if let (Some(asked), Some(object)) = (&reader.via, value.as_object_mut()) {
         let via = Via {
@@ -143,7 +138,7 @@ fn stamped(answer: ToolResult, reader: &ResolvedLocation) -> ToolResult {
         };
         object.insert(
             "via".to_string(),
-            serde_json::to_value(via).map_err(|e| ToolError::internal(e.to_string()))?,
+            serde_json::to_value(via).map_err(|e| ToolFailure::internal(e.to_string()))?,
         );
     }
     Ok(value)

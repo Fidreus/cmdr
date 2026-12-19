@@ -10,9 +10,11 @@ use std::ffi::OsString;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
+use cmdr_fs::rt::Runtime;
 use cmdr_fs::volume::app_paths::{path_is_under, path_under, rebase};
 
 use super::live_miss::{LiveMiss, OtherVolume, PrivacyGate, Stall};
+use crate::host::{DiskAccess, DiskAccessFact};
 
 /// Links followed before a target counts as a loop (the kernel's `MAXSYMLINKS`).
 const MAX_LINK_HOPS: usize = 32;
@@ -21,6 +23,7 @@ const MAX_LINK_HOPS: usize = 32;
 /// path to read, on a blocking thread. `local_fs`: the volume's paths are
 /// `std::fs` paths, so links resolve here and the Full Disk Access gate applies.
 pub(super) async fn gate(
+    runtime: &Runtime,
     target: &LiveTarget,
     path: &str,
     local_fs: bool,
@@ -31,42 +34,24 @@ pub(super) async fn gate(
         ..target.clone()
     };
     if local_fs {
-        tauri::async_runtime::spawn_blocking(move || gate_local(&target, &policy))
+        runtime
+            .spawn_blocking(move || gate_local(&target, policy.as_ref()))
             .await
             .map_err(|_| LiveMiss::Unreachable(Stall::Failed))?
     } else {
         // A provider-addressed volume (direct SMB, MTP) reaches no local folder,
         // so only the scanner's policy applies: links are the server's to resolve.
-        tauri::async_runtime::spawn_blocking(move || {
-            skipped_by_the_index(&target, &target.path).map(|()| target.path.clone())
-        })
-        .await
-        .map_err(|_| LiveMiss::Unreachable(Stall::Failed))?
+        runtime
+            .spawn_blocking(move || skipped_by_the_index(&target, &target.path).map(|()| target.path.clone()))
+            .await
+            .map_err(|_| LiveMiss::Unreachable(Stall::Failed))?
     }
 }
 
-/// The privacy rules a gate applies, injected so tests need no guarded folder.
-#[derive(Clone, Copy)]
-pub(crate) struct GatePolicy {
-    /// The Full Disk Access question is still open.
-    pub fda_pending: bool,
-    /// Whether a macOS privacy gate covers this place.
-    pub is_protected: fn(&Path) -> bool,
-    /// Whether an observed permission denial here plausibly came from macOS
-    /// privacy rather than the folder's own permissions.
-    pub denial_is_privacy: fn(&Path) -> bool,
-}
-
-impl GatePolicy {
-    /// The app's rules as they stand right now.
-    pub(crate) fn now() -> Self {
-        Self {
-            fda_pending: crate::fda_gate::is_fda_pending_runtime(),
-            is_protected: cmdr_fs::tcc_paths::is_potentially_tcc_restricted,
-            denial_is_privacy: cmdr_fs::tcc_paths::tcc_denial_is_plausible,
-        }
-    }
-}
+/// The privacy rules a gate applies: the host's Full Disk Access facts (`DiskAccess`), asked
+/// before a place is touched and after the OS refuses one. A test hands a fake, so it needs no
+/// guarded folder.
+pub(crate) type GatePolicy = Arc<dyn DiskAccess>;
 
 /// Whether the index's scanner skips a path on this volume on purpose
 /// (`Index::scan_skips`), injected so the tests need no registered volume.
@@ -94,13 +79,10 @@ pub(crate) struct LiveTarget {
 /// place is stat'ed. `std::fs::canonicalize` would stat a link's target to
 /// resolve it, which for a link into `~/Documents` is the very prompt the gate
 /// exists to prevent.
-pub(crate) fn gate_local(target: &LiveTarget, policy: &GatePolicy) -> Result<String, LiveMiss> {
-    let check = |place: &Path| {
-        if policy.fda_pending && (policy.is_protected)(place) {
-            Err(LiveMiss::NeedsDiskAccess(PrivacyGate::Pending))
-        } else {
-            Ok(())
-        }
+pub(crate) fn gate_local(target: &LiveTarget, policy: &dyn DiskAccess) -> Result<String, LiveMiss> {
+    let check = |place: &Path| match policy.before_touch(place) {
+        DiskAccessFact::Pending => Err(LiveMiss::NeedsDiskAccess(PrivacyGate::Pending)),
+        DiskAccessFact::Open | DiskAccessFact::Refused => Ok(()),
     };
     // The resolver walks the text's components itself, a `..` included, the way the OS would
     // (`app_text::native` refuses a `..`), so the text crosses name by name ([`native_walk`]).
@@ -159,14 +141,14 @@ fn skipped_by_the_index(target: &LiveTarget, path: &str) -> Result<(), LiveMiss>
 fn physical_string(
     text: &str,
     check: &dyn Fn(&Path) -> Result<(), LiveMiss>,
-    policy: &GatePolicy,
+    policy: &dyn DiskAccess,
 ) -> Result<String, LiveMiss> {
     let (start, steps) = native_walk(text).ok_or(LiveMiss::NotFound)?;
     let physical = resolve_physical(start, steps, check, policy)?;
     // Back as app text, the spelling the volume root and the others' roots compare in:
     // `C:/Users/x` on Windows, ❌ never the walk's native `C:\Users\x` (#1411). A
     // resolution that leaves Unicode left through a link nothing else could name either.
-    crate::app_text::of_native(&physical).ok_or(LiveMiss::NotFound)
+    cmdr_fs::app_path::app_text::of_native(&physical).ok_or(LiveMiss::NotFound)
 }
 
 /// One step of a path still to resolve.
@@ -198,7 +180,7 @@ fn native_walk(text: &str) -> Option<(PathBuf, VecDeque<Step>)> {
         head if head.is_empty() && text.starts_with('/') => "/".to_owned(),
         head => head,
     };
-    let head = crate::app_text::parse(&head).ok()?.to_native().ok()?;
+    let head = cmdr_fs::app_path::app_text::parse(&head).ok()?.to_native().ok()?;
     if !head.is_absolute() {
         return None;
     }
@@ -219,7 +201,7 @@ fn resolve_physical(
     start: PathBuf,
     steps: VecDeque<Step>,
     check: &dyn Fn(&Path) -> Result<(), LiveMiss>,
-    policy: &GatePolicy,
+    policy: &dyn DiskAccess,
 ) -> Result<PathBuf, LiveMiss> {
     let mut pending = steps;
     let mut resolved = start;
@@ -264,11 +246,11 @@ fn root_of(path: &Path) -> PathBuf {
         .map_or_else(|| PathBuf::from("/"), Path::to_path_buf)
 }
 
-fn io_miss(error: &std::io::Error, place: &Path, policy: &GatePolicy) -> LiveMiss {
+fn io_miss(error: &std::io::Error, place: &Path, policy: &dyn DiskAccess) -> LiveMiss {
     use std::io::ErrorKind;
     match error.kind() {
         ErrorKind::NotFound | ErrorKind::NotADirectory => LiveMiss::NotFound,
-        ErrorKind::PermissionDenied if (policy.denial_is_privacy)(place) => {
+        ErrorKind::PermissionDenied if policy.after_denial(place) == DiskAccessFact::Refused => {
             LiveMiss::NeedsDiskAccess(PrivacyGate::Refused)
         }
         ErrorKind::PermissionDenied => LiveMiss::PermissionDenied,

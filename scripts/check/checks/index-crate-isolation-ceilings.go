@@ -1123,11 +1123,17 @@ var surfaceGuardedCrates = []struct {
 		// TC1 (the typed core, #2103) added `refusal_tokens()` at the root: the one list of the
 		// refusal tokens the crate's typed tools answer, which the app's token list checks itself
 		// against, so a token means one thing across every door.
+		//
+		// M3b (#1993) moved `list_dir` in: `pub mod read` (the family's module: `list_dir`
+		// and `human_size`, the one spoken-size formatter the app's about card shares),
+		// `schemas::list_dir`, the three seams a host answers (`IndexReads` with its
+		// `IndexVolumeFact`, `LiveListing`, `Space`), and `shown_location`, the `location`
+		// serializer the app's pane tools share. `is_zero` went crate-private (no app caller).
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
-			RootPromises:   30,
-			PublicModules:  3,
-			SubsystemItems: 29,
+			RootPromises:   35,
+			PublicModules:  4,
+			SubsystemItems: 32,
 		},
 	},
 }
