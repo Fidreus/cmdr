@@ -75,7 +75,12 @@ export function createColumnResize(deps: ColumnResizeDeps): ColumnResize {
     event.preventDefault()
     event.stopPropagation()
     const target = event.currentTarget instanceof Element ? event.currentTarget : null
-    target?.setPointerCapture(event.pointerId)
+    try {
+      target?.setPointerCapture(event.pointerId)
+    } catch {
+      // A pointer the browser doesn't track (a synthetic event) can't be captured. The window
+      // listeners below follow the drag either way; capture only keeps it past the webview's edge.
+    }
     const base = currentWidths()
     const startWidth = renderedWidth(column)
     const startX = event.clientX

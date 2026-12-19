@@ -1374,8 +1374,18 @@
         min-height: 0;
         width: 100%;
         /* Manual column widths can make the header wider than the pane; it slides with the
-           rows' `scrollLeft` (a `transform`), and this clips it at the pane edge. */
+           rows' `scrollLeft` (a `transform`), and this clips it at the pane edge. Safari 15
+           (Catalina) drops `clip`: see the `@supports not` block below. */
         overflow-x: clip;
+    }
+
+    /* Old WebKit gets `hidden`: the same clipping, but the container becomes a scroll container,
+       which nothing scrolls. A block, not a second declaration: the minifier keeps only the last of
+       two `overflow-x` lines. */
+    @supports not (overflow-x: clip) {
+        .full-list-container {
+            overflow-x: hidden;
+        }
     }
 
     .row-area {
