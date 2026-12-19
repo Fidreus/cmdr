@@ -37,6 +37,7 @@ import { noteToolNavigation } from '#lib/ui/tool-raised.js'
 import type { OpKind } from '#lib/ipc/bindings.js'
 import { raiseToolRollback, type ToolRollbackFacts } from '#lib/file-operations/tool-rollback.svelte.js'
 import { resolveLocation } from '#lib/file-explorer/navigation/resolve-location.js'
+import { TypedRefusal } from '#lib/file-explorer/pane/file-operations/typed-refusal.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { parseSyncAsk } from '#lib/sync/sync-ask.js'
 import { parseChangeRequest } from '#lib/file-operations/attributes/attributes-form.js'
@@ -255,7 +256,9 @@ async function createDirectlyThenReply(
     await emit('mcp-response', { requestId, ok: true })
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e)
-    await emit('mcp-response', { requestId, ok: false, error })
+    // A typed refusal (`paneMoved`) rides beside its words, so the backend answers a token.
+    const refusal = e instanceof TypedRefusal ? e.refusal : undefined
+    await emit('mcp-response', { requestId, ok: false, error, ...(refusal === undefined ? {} : { refusal }) })
   }
 }
 
@@ -710,6 +713,7 @@ export async function setupMcpListeners(ctx: McpListenerContext): Promise<void> 
       name: string,
       pane: 'left' | 'right' | undefined,
       initiator: ToolInitiator,
+      checkedFolder: string | undefined,
     ) => Promise<void> | undefined,
     openDialog: (args: { pane: 'left' | 'right' | undefined; mcpRequestId: string | undefined } & StartedBy) => void,
   ): void => {
@@ -719,7 +723,8 @@ export async function setupMcpListeners(ctx: McpListenerContext): Promise<void> 
     const requestId = typeof raw.requestId === 'string' ? raw.requestId : undefined
     if (name !== undefined) {
       const { initiator } = parseStartedBy(raw)
-      void createDirectlyThenReply(() => createDirect(name, pane, initiator), requestId)
+      const checkedFolder = typeof raw.folder === 'string' ? raw.folder : undefined
+      void createDirectlyThenReply(() => createDirect(name, pane, initiator, checkedFolder), requestId)
     } else {
       openDialog({ pane, mcpRequestId: requestId, ...parseStartedBy(raw) })
     }
@@ -728,7 +733,7 @@ export async function setupMcpListeners(ctx: McpListenerContext): Promise<void> 
   await listenTauri('mcp-mkdir', (event) => {
     createOrOpenDialog(
       event.payload,
-      (name, pane, initiator) => getExplorer()?.createFolderDirect(name, pane, initiator),
+      (name, pane, initiator, folder) => getExplorer()?.createFolderDirect(name, pane, initiator, folder),
       (args) => void dispatch(fileNewFolderCommand, args),
     )
   })
@@ -736,7 +741,7 @@ export async function setupMcpListeners(ctx: McpListenerContext): Promise<void> 
   await listenTauri('mcp-mkfile', (event) => {
     createOrOpenDialog(
       event.payload,
-      (name, pane, initiator) => getExplorer()?.createFileDirect(name, pane, initiator),
+      (name, pane, initiator, folder) => getExplorer()?.createFileDirect(name, pane, initiator, folder),
       (args) => void dispatch(fileNewFileCommand, args),
     )
   })

@@ -47,7 +47,7 @@ builds the crate's `Host` and `CallCtx` in `hosted/` (`hosted::host`, `call_ctx`
 `location/`, and `ui_state`, and a module outside would cycle with the dispatch. The `Host` is managed on the app on
 first use, and cached only once the write engine is installed. Each seam the app answers is its own file in `hosted/`
 (`volume_facts.rs`: the place facts; `about.rs`: the card lookup `about_item` reads, over `about::lookup`; `disk_access.rs`: the Full Disk Access facts, over `fda_gate`, `tcc_paths`, and the
-quiet grant check; `log_reads.rs`: the journal; `settled_ops.rs`: the terminal ring and its signal). The crate's rules:
+quiet grant check; `log_reads.rs`: the journal; `settled_ops.rs`: the terminal ring and its signal; `tags.rs`, macOS only: the Finder tag write, over `actions::tags::apply_tag_action`, which the pane `tag` tool shares). The crate's rules:
 `crates/cmdr-agent-tools/DETAILS.md`.
 
 **What's left of the cycle.** `tools` still imports `agent::{store, suggested_ops, memory, chat::budget, types,
@@ -344,11 +344,11 @@ or a handler reads it. Handlers keep reading strings; the strings are the resolv
   past the host's 2 s deadline (a hung mount) is `Landing::Unchecked`, which the card shows as `destinationState:
   unknown` ("couldn't check"), ❌ never as landing where its text says. The walk takes a slot of the list's
   destination-check gate (`held`), freed when the walk's thread ends (`agent/suggested_ops/DETAILS.md`).
-- **Which fields** is `fields(tool)`: JSON pointers with `*` over arrays, plus a scope string (split and re-spelled by the search parser's own rules,
+- **Which fields** is `fields(tool)`: for the crate's own tools (`create_folder`, `create_file`, `tag_items`) the crate's request types declare them (`cmdr_agent_tools::path_fields`, a `parent` a write target and the tag `paths` write sources), so a path field the door misses can't exist for those; for the app's tools, JSON pointers with `*` over arrays, plus a scope string (split and re-spelled by the search parser's own rules,
   `cmdr_search::query::split_scope_segments` and `escape_scope_value`, so a quoted or `\,`-escaped part can't hide a
   `..`; `!` excludes; only absolute parts resolved, a `~name` staying a pattern) and `await`'s `value` under `condition: "path"`.
   `every_path_shaped_schema_property_is_a_declared_field` walks every schema for `path`, `paths`, `sourcePath`,
-  `under`, `scope`, and `parent`, so a new one is declared or listed as no app path with why (the memory tools' jailed
+  `under`, `scope`, `parent`, and `destination`, so a new one is declared or listed as no app path with why (the memory tools' jailed
   relative path, `eject`'s enum, `propose_server`'s remote root). Cells: `agent_path_tests.rs`, real links over
   `AppTestDir` on every OS.
 - **A resource query passes it too**: `cmdr://importance`'s `path` and `under` go through `read_path` (the
@@ -767,6 +767,19 @@ tool-result JSON the model reads.
   (`tools/tests/operation_log_golden_tests.rs`).
 - **`operation_status`** — one operation's state by id from the engine, the terminal ring, or the journal, and a
   `waitSeconds` wait that subscribes to the ring's settle-or-park signal (`crates/cmdr-agent-tools/src/jobs/status.rs`).
+- **`create_folder` / `create_file` / `tag_items`** (`cmdr-agent-tools`' `write/`, `Access::LightWrite`, `Load::Deferred`, run
+  through `host_params`) — the path-addressed twins of `mkdir`, `mkfile`, and `tag`: no pane and no dialog, a `parent` (or
+  tag `paths`) plus optional `volumeId`, `dryRun` on all three, and the journal credits the caller (`agent` or `aiClient`).
+  They're their own tools beside the pane ones because the pane ones are a round trip through a window (the pane's live
+  path, the person's dialog), which a headless host has none of; their rail labels reuse the pane twins' words. The
+  creates map the engine's typed `MutationError` (`crates/cmdr-agent-tools/DETAILS.md` § The write tools). **Decision:
+  the pane `mkdir` / `mkfile` keep their hand name checks** (`actions/file_ops.rs::execute_create`, and
+  `dialog_confirm.rs::commit_name`): those guard a window flow whose failure words come back through the frontend as free
+  text, so dropping them would change a shipped tool's wording with no golden to pin it. The new tools have none.
+  **A direct create asks the write-target gate** (`sensitive::write_target_gate`: the read rules' credentials and Cmdr's
+  data, plus the autostart places, links followed), through the crate's `ContentGate` seam (`hosted/content_gate.rs`) for
+  the new tools and `actions/file_ops.rs::protected_target_refusal` for the pane `mkdir` / `mkfile` with a name (after a
+  `flush_pane_state`); refusals `writeProtected` (`kind`) and `writeTargetUnchecked`. A person naming the entry in the dialog isn't gated.
 - **`search_photos`** (`tools/actions/photos.rs`) — photo search by description (CLIP),
   in-image text (OCR), or Vision tag. Shapes the `media_index` read API into a TEXT-ONLY DTO (path + volume + typed
   `matchKind` + optional score + optional OCR snippet / no image bytes), reuses `media_index`'s own `volume_state` for

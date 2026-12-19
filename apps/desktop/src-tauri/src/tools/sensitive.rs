@@ -275,6 +275,73 @@ pub(crate) fn path_gate_within(path: &str, budget: Duration) -> Result<(), GateS
     }
 }
 
+/// Why [`write_target_gate`] refuses a place for a NEW entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum WriteStop {
+    /// A place the read rules protect (credentials, a browser profile, a message store, Cmdr's own
+    /// data): an entry there can block a key, or jam Cmdr.
+    Protected(Protected),
+    /// A place a program starts from by itself, or a repository's hooks: an entry there is code
+    /// that runs later, outside Cmdr.
+    Autostart,
+    /// Nothing proves where the place is (a hung mount, no native spelling): fails closed.
+    Unchecked,
+}
+
+/// Whether a NEW entry may be made at `path` (app text: the parent joined with the entry's name).
+/// The read rules ([`Protected`]: credentials and Cmdr's data, links followed) plus the autostart
+/// places ([`rules::autostart`]). Blocking, because it follows links: [`write_target_gate_within`]
+/// brings a deadline.
+pub(crate) fn write_target_gate(path: &str) -> Result<(), WriteStop> {
+    write_gate_on(path, crate::config::standalone_app_data_dir().as_deref(), &MOVED_DIRS)
+}
+
+fn write_gate_on(path: &str, data_dir: Option<&Path>, moved: &[(Dir, PathBuf)]) -> Result<(), WriteStop> {
+    let folded = folded_dirs(moved);
+    check_rules(path, data_dir, &folded).map_err(WriteStop::Protected)?;
+    check_autostart(path, &folded)?;
+    match reach(path) {
+        Reach::ComponentsOnly => Ok(()),
+        Reach::Native(native) => {
+            let real = resolve_existing(&native).ok_or(WriteStop::Unchecked)?;
+            check_resolved(&real, data_dir, moved).map_err(WriteStop::Protected)?;
+            let real = real.to_string_lossy();
+            let real_moved: Vec<(Dir, PathBuf)> = moved
+                .iter()
+                .filter_map(|(dir, path)| Some((*dir, resolve_existing(path)?)))
+                .collect();
+            check_autostart(&real, &[folded.clone(), folded_dirs(&real_moved)].concat())
+        }
+        Reach::Unresolved => Err(WriteStop::Unchecked),
+    }
+}
+
+fn check_autostart(path: &str, moved: &[Moved]) -> Result<(), WriteStop> {
+    match rules::autostart(&folded_components(path), moved) {
+        true => Err(WriteStop::Autostart),
+        false => Ok(()),
+    }
+}
+
+/// [`write_target_gate`] for a caller with no deadline of its own: the resolve runs on a thread
+/// that's abandoned at `budget` if a hung mount holds it, which fails closed.
+pub(crate) fn write_target_gate_within(path: &str, budget: Duration) -> Result<(), WriteStop> {
+    let (send, answer) = channel();
+    let owned = path.to_string();
+    let spawned = std::thread::Builder::new()
+        .name("sensitive-write-gate".into())
+        .spawn(move || {
+            let _ = send.send(write_target_gate(&owned));
+        });
+    if spawned.is_err() {
+        return Err(WriteStop::Unchecked);
+    }
+    match answer.recv_timeout(budget) {
+        Ok(result) => result,
+        Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => Err(WriteStop::Unchecked),
+    }
+}
+
 /// A PEM or PGP private key's armor line, either end. Case-sensitive, as the armor is: prose
 /// about "a private key" doesn't trip it. Also fed to the viewer's matcher by `inspect/find.rs`.
 pub(crate) const PRIVATE_KEY_PATTERN: &str = r"(?:BEGIN|END)[A-Z0-9 ]*PRIVATE KEY";
@@ -296,3 +363,5 @@ mod locations_tests;
 #[cfg(test)]
 #[path = "sensitive_tests.rs"]
 mod tests;
+#[cfg(test)]
+mod write_target_tests;

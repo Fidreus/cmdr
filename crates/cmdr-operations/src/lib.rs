@@ -248,6 +248,7 @@ pub use tree_view::TransferTreeViewError;
 
 // Instant mutations: the typed refusal, the reply-within-a-deadline contract
 // (`mutation_reply.rs`), and rename's batch and validity vocabulary.
+pub use create::CreateOutcome;
 pub use mutation_error::MutationError;
 pub use mutation_reply::{MUTATION_REPLY_DEADLINE, Replied, reply_or_hand_off, reply_within};
 pub use mutation_reply::{MutationReply, MutationSettled};

@@ -15,6 +15,7 @@ use crate::jobs::{
 use crate::json;
 use crate::read::AboutItemRequest;
 use crate::read::SearchRequest;
+use crate::write::{CreateFileRequest, CreateFolderRequest, TagItemsRequest};
 
 /// `queue`: pause, resume, or cancel operations, or answer what they wait on.
 pub fn queue() -> Value {
@@ -55,6 +56,21 @@ pub fn operation_status() -> Value {
 /// costs.
 pub fn about_item() -> Value {
     json::schema_of::<AboutItemRequest>()
+}
+
+/// `create_folder`: a new, empty folder in a folder, by path.
+pub fn create_folder() -> Value {
+    json::schema_of::<CreateFolderRequest>()
+}
+
+/// `create_file`: a new, empty file in a folder, by path.
+pub fn create_file() -> Value {
+    json::schema_of::<CreateFileRequest>()
+}
+
+/// `tag_items`: Finder color tags on files, by path.
+pub fn tag_items() -> Value {
+    json::schema_of::<TagItemsRequest>()
 }
 
 #[cfg(test)]

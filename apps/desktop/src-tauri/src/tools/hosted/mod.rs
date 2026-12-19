@@ -20,6 +20,7 @@ use crate::agent::chat::budget::MAX_TOOL_RESULT_TOKENS;
 const _: () = assert!(MAX_TOOL_RESULT_TOKENS >= 8_000);
 
 mod about;
+pub(crate) mod content_gate;
 mod directory_sort_mode;
 mod disk_access;
 pub(crate) mod index_reads;
@@ -28,6 +29,7 @@ mod live_search;
 pub(crate) mod log_reads;
 mod settled_ops;
 mod space;
+mod tags;
 #[cfg(test)]
 pub(crate) mod test_host;
 mod volume_facts;
@@ -75,6 +77,10 @@ fn build_host<R: Runtime>(app: &AppHandle<R>) -> Host {
     builder = builder.live_listing(Arc::new(live_listing::AppLiveListing));
     builder = builder.space(Arc::new(space::AppSpace));
     builder = builder.about(Arc::new(about::AppAbout));
+    builder = builder.content_gate(Arc::new(content_gate::AppContentGate));
+    if let Some(tag_writer) = tags::tag_writer() {
+        builder = builder.tags(tag_writer);
+    }
     builder = builder.live_search(Arc::new(live_search::AppLiveSearch));
     builder.build()
 }

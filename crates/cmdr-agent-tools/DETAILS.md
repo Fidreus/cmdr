@@ -79,6 +79,14 @@ none, which the caller answers as "unavailable"):
   `Host::days()` speaks it (UTC when a host supplies none). Every date a tool speaks (`modifiedHuman`, `asOf`) is in the
   user's days; the app hands in `SystemZone`.
 
+- **`Tags`** (`tags.rs`): a tag write over files on one volume (`TagChange`: action, colors, paths, initiator), answered
+  as `TagsWritten` (files changed, files already as asked, skips with a typed reason, the journaled operation, and where
+  a write stopped partway). The host owns the I/O and the journal, so the window's menu and an agent write tags through
+  one path; a host with no Finder tags supplies no seam, and `tag_items` answers "unavailable". The app answers it in
+  `apps/desktop/src-tauri/src/tools/hosted/tags/platform/macos.rs` over `actions::tags::apply_tag_action`, the write the
+  pane `tag` tool makes too. **Decision: the seam's `TagAction` / `TagColor` are plain facts, and the request has its
+  own enums** (`crates/cmdr-agent-tools/src/write/tag.rs`), since a request's enums are the tool's own types.
+
 **In the app** (`apps/desktop/src-tauri/src/tools/hosted/mod.rs`): `host(app)` manages a `HostSlot` on the app on first
 use (so a test's bare `tauri::test::mock_app()` gets one the same way), builds it in `build_host`, and caches it only
 once the write engine is installed. Freezing a host built before `install` would keep its "nothing running" answer
@@ -87,9 +95,11 @@ forever; the app can't reach that, since `setup()` installs the engine first. `c
 `tool_result` / `tool_error` map `ToolFailure` back onto `ToolError` field for field, as plain functions (a `From` would
 read as a reach back into `tools`: `scripts/check/checks/DETAILS.md` § "The six traps").
 
-**Decision: `WriteIntent` is declared empty now.** `CallCtx.agreed` holds what a person agreed to, so the field exists
-before the write tools fill the type, and `CallCtx` doesn't change shape later. It's `#[non_exhaustive]`, so a host
-can't build one by hand.
+**Decision: `WriteIntent` is a fact a host reads, never builds.** `CallCtx.agreed` holds what a person agreed to; the
+type is `#[non_exhaustive]`, so only the tools plan one, from a call's params
+(`crates/cmdr-agent-tools/src/write/intent.rs`). Its verdict is the engine's `Reversibility`, its kind the engine's
+`PlannedWrite`, its policy the engine's `ConflictResolution` (never `Stop`), so a rule the engine learns reaches every
+write; a transfer's expected sources join it with the transfer tools.
 
 ## The place vocabulary
 
@@ -177,6 +187,49 @@ the host's seams (`docs/specs/typed-core-plan.md` § 1). Only `shape` and the ad
 - **Key order**: under the app's `preserve_order`, a typed answer serializes in field order, so fields are declared in
   the goldens' order (`operations_list` rows lead with `devSummary`), and a refusal's tag comes first. The crate's own
   build has no `preserve_order`, so its cells compare values, ❌ never text.
+
+## The write tools (`write/`)
+
+`create_folder`, `create_file`, and `tag_items`: path-addressed writes with no pane and no dialog. Each plans a
+`WriteIntent` first (`crates/cmdr-agent-tools/src/write/intent.rs`: kind, volume, placed sources, destination, policy,
+and the engine's `plan_reversibility` verdict), so a `dryRun` answers the plan and the real call runs from the same one.
+
+- **Placing** (`crates/cmdr-agent-tools/src/write/place.rs`): a path goes through `place::resolve` and must land on a
+  LIVE volume; a miss is an `Ok` answer with `side: source | destination` beside the location contract's fields, and a
+  saved volume that isn't connected is `volumeNotConnected`, ❌ never a try. `tag_items` takes one volume per call (one
+  call is one operation and one undo): paths on two volumes refuse `sourcesSpanVolumes`, naming the groups.
+- **The create is the engine's** (`create_directory_managed_as`, `create_file_managed_as`): the check, the write, the
+  journal row, and the listing patch all happen there, credited to `CallCtx.initiator`. ❌ No name check here: the
+  engine's typed `MutationError` maps onto `CreateRefusal` (`nameEmpty`, `nameNotAllowed` with the validation `reason`,
+  `alreadyExists`, `parentNotFound`, `parentNotWritable`, `fileLocked`, `sipProtected`, `readOnly`, `storageFull`,
+  `volumeUnreachable`), and what nothing above names (a timeout that may still have landed, a panicked task) is the
+  host's `Internal`, with no token. **A dry run can't vouch for a name**: it doesn't touch the volume, so its answer
+  says `nameChecked: false`.
+- **A parent inside a zip is the engine's archive edit**, an operation of its own: the engine answers that operation's
+  id where an instant create answers the new path. The tool tells them apart by the plan's verdict,
+  `Not(ZipEditUnsupported)` read before anything starts, and answers `started` with `operationId` (follow it with
+  `operation_status`) instead of `created`. Both predicates read the engine's own routing. A cell pins the verdict,
+  another the `started` shape; the zip edit itself is pinned by the engine's cells.
+- **`tag_items` never reports an `OK` on nothing done**: every file left alone (an unreadable or undecodable value, a
+  volume that stores no tags) is the refusal `nothingTagged`; a partial write answers what changed, the skips (ten
+  named, the rest counted), and `stoppedAt`; files already as asked count as `alreadyAsAsked` and journal nothing.
+  `clear` takes no colors, `set` and `toggle` need at least one.
+- **Path fields come from the types** (`path_fields.rs`): `WriteTargetText` (a create's `parent`) and `WriteSourceText`
+  (a tag's `paths`) are strings on the wire, marked in the derived schema with `x-cmdr-path`, which the tidy pass
+  strips; `path_fields(tool)` walks the raw schema (arrays as `*`, options and branches included) and the app's path
+  door answers its `fields(tool)` from it for these tools.
+
+- **A create asks the host's write-target rules first** (`ContentGate::write_target`, the real place: the parent joined
+  with the name, in a dry run too): credentials, browser and message stores, Cmdr's own data (a folder named `MEMORY.md`
+  would jam the agent's memory), and the autostart places (launch agents and daemons, Login Items,
+  `~/.config/autostart`, systemd user units, the shells' startup files, Startup folders, `.git/hooks`: an entry there
+  runs later, as the person). Refusals `writeProtected` with `kind`, or `writeTargetUnchecked` when nothing proved where
+  the place is; a host with no gate answers "unavailable". The app's rules:
+  `apps/desktop/src-tauri/src/tools/sensitive.rs` `write_target_gate` (`AUTOSTART` in `sensitive/rules.rs`), also asked
+  by the pane `mkdir` / `mkfile` with a name. `tag_items` needs no gate: it only writes tag attributes, and the path
+  door keeps it on its volume.
+- **The engine says which create it did**: `CreateOutcome::{Created(path), ArchiveEditStarted(operation id)}`, so the
+  answer never guesses from a string or from the undo verdict (the verdict is still the dry run's `reversibility`).
 
 ## The card read (`about_item`)
 
@@ -316,34 +369,55 @@ Moved from the app (#1993 M3b), then typed (a `Tool`, `ListDir`): its words are 
 
 ## The public surface
 
-Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19, at M1 + M2 + M3a + TC1 + M3b + M4 +
-M6): 39 root promises (35 names plus the four `pub mod` lines), four public modules, 40 items in them. Item by item:
+Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19, at M1 + M2 + M3a + TC1 + M3b + M4 + M6
 
-- **Call types (4)**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. Every handler's signature.
-- **The host (2)**: `Host`, `HostBuilder`. No `HandleType`: `Host` is a struct of values and seams, not a handle with
+- M7): 52 root promises, five public modules, 46 items in them. Item by item:
+
+* **Shared shapers (8)**: `is_false`, `holds_escape`, `shown`, `shown_opt`, `shown_location` (M3b: the `location`
+  serializer the app's pane tools share), `string_list_param`, `status_token`, `freshness_token`. The app's tools and
+  the crate's both read them, so one copy (`is_zero` is crate-private: no app tool reads it).
+* **`pub mod schemas` (11 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
+  `operation_status`, `about_item`, `search`, `list_dir`, `create_folder`, `create_file`, `tag_items`. One fn per tool,
+  named after it, so the app's table names `cmdr_agent_tools::schemas::<tool>()`.
+* **`pub mod jobs` (5 items)**: the job tools' handlers.
+* **`pub mod read` (8 items)**: the handlers `about_item`, `search`, and `list_dir`; `human_size`, the one spoken-size
+  formatter (`≥` and `~` inside the string) the app's about card shares with `list_dir`; and the four fns `ai_search`
+  (which stays in the app because it calls the model) reaches the run and the shaping through: `run_search`,
+  `shape_ai_search`, `row_limit`, and `wait_budget`.
+* **`pub mod write` (3 items, M7)**: the three write tools' handlers.
+
+* **Call types (4)**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. Every handler's signature.
+* **The host (2)**: `Host`, `HostBuilder`. No `HandleType`: `Host` is a struct of values and seams, not a handle with
   behavior.
-- **Seams (15)**: `VolumeFactsSource` (M1); `DiskAccess` and its `DiskAccessFact` (M3a); `OperationLogReads`,
+* **Seams (15)**: `VolumeFactsSource` (M1); `DiskAccess` and its `DiskAccessFact` (M3a); `OperationLogReads`,
   `SettledOps`, and the two types a `SettledOps` host fills, `SettledOp` and `SettledEnding` (M2); `IndexReads` and its
   `IndexVolumeFact`, `LiveListing`, and `Space` (M3b); `LiveSearch` and its `LiveSearchError` (M4); `About` and the
   `AboutLookup` it answers (M6). A host implements or builds each, so each is a promise by nature; each later seam adds
   its trait (and its answer type, if it has one).
-- **The fitter and estimate (5)**: `fit_to_result_budget`, `FittedItems`, `estimate_serialized_tokens`,
+* **The fitter and estimate (5)**: `fit_to_result_budget`, `FittedItems`, `estimate_serialized_tokens`,
   `estimate_tokens_str`, `CHARS_PER_TOKEN_ESTIMATE`. Single-sourced here for the app's agent and tools alike.
-- **The typed tools' token list (1)**: `refusal_tokens()`, the refusal tokens the crate's typed tools can answer, which
+* **The `Tags` seam (7, M7)**: the trait and the six types it speaks (`TagChange`, `TagAction`, `TagColor`,
+  `TagsWritten`, `TagSkip`, `TagSkipReason`); a host with Finder tags implements it.
+* **The `ContentGate` seam (2, M7)**: the trait and its `WriteTargetRefusal` fact. M8b1 adds the transfer checks beside
+  `write_target`.
+* **The path door's list (3, M7)**: `path_fields`, `PathField`, `PathUse`: the app's path door can't name a crate tool's
+  path fields itself, and a list kept beside the tool would be the second definition the types replace.
+* **The typed tools' token list (1)**: `refusal_tokens()`, the refusal tokens the crate's typed tools can answer, which
   the app's `tools/refusal_tokens.rs` checks itself against (one token, one meaning, across every door). The unit and
   the adapter (`Tool`, `json::run`) stay crate-private: the surface is still one handler fn and one schema fn per tool.
-- **Shared shapers (8)**: `is_false`, `holds_escape`, `shown`, `shown_opt`, `shown_location` (M3b: the `location`
+* **Shared shapers (8)**: `is_false`, `holds_escape`, `shown`, `shown_opt`, `shown_location` (M3b: the `location`
   serializer the app's pane tools share), `string_list_param`, `status_token`, `freshness_token`. The app's tools and
   the crate's both read them, so one copy (`is_zero` is crate-private: no app tool reads it).
-- **`pub mod schemas` (8 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
-  `operation_status`, `about_item`, `search`, `list_dir`. One fn per tool, named after it, so the app's table names
-  `cmdr_agent_tools::schemas::<tool>()`.
-- **`pub mod jobs` (5 items)**: the job tools' handlers.
-- **`pub mod read` (8 items)**: the handlers `about_item`, `search`, and `list_dir`; `human_size`, the one spoken-size
+* **`pub mod schemas` (11 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
+  `operation_status`, `about_item`, `search`, `list_dir`, `create_folder`, `create_file`, `tag_items`. One fn per tool,
+  named after it, so the app's table names `cmdr_agent_tools::schemas::<tool>()`.
+* **`pub mod jobs` (5 items)**: the job tools' handlers.
+* **`pub mod read` (8 items)**: the handlers `about_item`, `search`, and `list_dir`; `human_size`, the one spoken-size
   formatter (`≥` and `~` inside the string) the app's about card shares with `list_dir`; and the four fns `ai_search`
   (which stays in the app because it calls the model) reaches the run and the shaping through: `run_search`,
   `shape_ai_search`, `row_limit`, and `wait_budget`.
-- **`pub mod place` (19 items, M1)**: `Location`, `LocationInput`, `ResolvedLocation`, `LocationMiss`, `NearbyVolume`,
+* **`pub mod write` (3 items, M7)**: the three write tools' handlers.
+* **`pub mod place` (19 items, M1)**: `Location`, `LocationInput`, `ResolvedLocation`, `LocationMiss`, `NearbyVolume`,
   `resolve`, `volume_root`, `RootSources`, `VolumeFact`, `VolumeFacts`, `IndexSources`, `LocationMissResult`,
   `MissToken`, `volume_not_connected`, `ShareIdentity`, `ServerGuidFact`, `Via`, `VolumeKind`, `connection_state_token`.
   The resolver's whole contract: dozens of app callers and every later path tool speak it, so it's one module rather

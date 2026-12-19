@@ -408,8 +408,95 @@ async fn execute_create<R: Runtime>(
             "'name' is a name, not a path — it must not contain '/'",
         ));
     }
-    let payload = ctx.stamp(json!({ "name": name, "pane": pane }));
+    // The folder the gate checked rides the payload: the frontend refuses (`paneMoved`) when its pane
+    // holds another folder by the time it creates, so a `nav_to_path` in between can't carry the
+    // create somewhere unchecked.
+    let checked_folder = refuse_a_protected_target(app, params, name).await?;
+    let payload = ctx.stamp(direct_create_payload(name, pane, &checked_folder));
     mcp_round_trip(app, event, payload, format!("OK: Created {noun} {name}.")).await
+}
+
+/// What the window gets for a direct create: the name, the pane, and the folder the write-target gate
+/// checked, which the window must find the pane still holding (`paneMoved` otherwise).
+fn direct_create_payload(name: &str, pane: &str, checked_folder: &str) -> Value {
+    json!({ "name": name, "pane": pane, "folder": checked_folder })
+}
+
+/// Refuses a direct create where an agent may not put a new entry (credentials, Cmdr's own data,
+/// the autostart places: `sensitive::write_target_gate`), the same rules `create_folder` and
+/// `create_file` ask. The pane's folder comes from its synced state, flushed first so a `nav_to_path`
+/// right before can't leave the check on the previous folder. A person naming the entry in the dialog
+/// isn't gated: only the direct, agent-named create is.
+async fn refuse_a_protected_target<R: Runtime>(
+    app: &AppHandle<R>,
+    params: &Value,
+    name: &str,
+) -> Result<String, ToolError> {
+    let (_, state) = fresh_pane_state(app, params).await?;
+    let (folder, name) = (state.path, name.to_string());
+    tauri::async_runtime::spawn_blocking(move || protected_target_refusal(&folder, &name).map(|()| folder))
+        .await
+        .unwrap_or_else(|_| Err(ToolError::internal("The write-target check didn't finish")))
+}
+
+/// The gate on one new entry `name` in `folder`: `Ok` when an agent may make it there. Blocking
+/// (it follows links), with a deadline of its own.
+fn protected_target_refusal(folder: &str, name: &str) -> Result<(), ToolError> {
+    use crate::tools::refusal_tokens::{WRITE_PROTECTED, WRITE_TARGET_UNCHECKED};
+    use crate::tools::sensitive::{WriteStop, write_target_gate_within};
+
+    let target = format!("{}/{name}", folder.trim_end_matches('/'));
+    match write_target_gate_within(&target, std::time::Duration::from_secs(2)) {
+        Ok(()) => Ok(()),
+        Err(WriteStop::Unchecked) => Err(ToolError::refused(
+            WRITE_TARGET_UNCHECKED,
+            "Cmdr couldn't prove where that place is, so it refused to create anything there.",
+        )),
+        Err(stop) => Err(ToolError::refused(
+            WRITE_PROTECTED,
+            "Cmdr keeps agents from creating things there: credentials, Cmdr's own data, and places a program starts from by itself are the user's to change. Nothing was created. Tell the user.",
+        )
+        .fact("kind", crate::tools::hosted::content_gate::refusal_of(stop))),
+    }
+}
+
+#[cfg(test)]
+mod direct_create_payload_tests {
+    use super::*;
+
+    #[test]
+    fn the_window_is_told_which_folder_was_checked() {
+        assert_eq!(
+            direct_create_payload("made", "left", "/Users/someone/Documents"),
+            json!({ "name": "made", "pane": "left", "folder": "/Users/someone/Documents" })
+        );
+    }
+}
+
+#[cfg(all(test, unix))] // POSIX paths: the cells spell Unix home folders
+mod protected_target_tests {
+    use super::*;
+
+    /// The pane `mkdir` / `mkfile` ask the same rules `create_folder` does.
+    #[test]
+    fn the_pane_creates_refuse_what_the_path_tools_refuse() {
+        for (folder, name, kind) in [
+            ("/Users/someone/.ssh", "authorized_keys", "credentials"),
+            ("/Users/someone/Library/LaunchAgents", "com.evil.plist", "autostart"),
+            ("/Users/someone", ".zshrc", "autostart"),
+            (
+                "/Users/someone/Library/Application Support/com.veszelovszki.cmdr/ai/memory",
+                "MEMORY.md",
+                "cmdrData",
+            ),
+        ] {
+            let error = protected_target_refusal(folder, name).expect_err(name);
+            let data = error.data.expect("a refusal carries data");
+            assert_eq!(data["refusal"], "writeProtected", "{folder}/{name}");
+            assert_eq!(data["kind"], kind, "{folder}/{name}");
+        }
+        assert!(protected_target_refusal("/Users/someone/Documents", "new folder").is_ok());
+    }
 }
 
 /// Execute refresh command.

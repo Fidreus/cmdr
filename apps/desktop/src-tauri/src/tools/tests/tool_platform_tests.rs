@@ -18,6 +18,8 @@ const EXPECTED_NEEDS: &[(&str, Needs)] = &[
     ("tag", Needs::ColorTags),
     ("memory_diagnostics", Needs::MemoryDiagnostics),
     ("cpu_diagnostics", Needs::CpuDiagnostics),
+    // In table order: the path-addressed tools come last.
+    ("tag_items", Needs::ColorTags),
 ];
 
 fn names(tools: Vec<crate::tools::Tool>) -> BTreeSet<String> {
@@ -79,6 +81,7 @@ fn an_os_that_offers_nothing_lists_none_of_the_tools_with_a_need() {
 fn an_os_with_color_tags_alone_lists_tag_and_no_diagnostics() {
     let listed = names(tools_listed(|need| need == Needs::ColorTags));
     assert!(listed.contains("tag"));
+    assert!(listed.contains("tag_items"));
     assert!(!listed.contains("memory_diagnostics"));
     assert!(!listed.contains("cpu_diagnostics"));
 }

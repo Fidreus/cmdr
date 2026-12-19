@@ -151,8 +151,44 @@ fn fields(tool: &str) -> &'static [Field] {
             const F: &[Field] = &[source("/renames/*/sourcePath")];
             F
         }
-        _ => &[],
+        // The crate's own tools declare their path fields by request type, so one it types can't
+        // be missed here.
+        _ => crate_fields(tool),
     }
+}
+
+/// The path fields `cmdr-agent-tools` declares for `tool` (`cmdr_agent_tools::path_fields`), as
+/// this door's [`Field`]s. Built once per tool: the crate's lists are tiny and fixed, so the
+/// strings they hold live for the process.
+fn crate_fields(tool: &str) -> &'static [Field] {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
+
+    use cmdr_agent_tools::PathUse;
+
+    static CACHE: OnceLock<Mutex<HashMap<String, &'static [Field]>>> = OnceLock::new();
+    let declared = cmdr_agent_tools::path_fields(tool);
+    if declared.is_empty() {
+        return &[];
+    }
+    let mut cache = CACHE
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    cache.entry(tool.to_string()).or_insert_with(|| {
+        let fields: Vec<Field> = declared
+            .iter()
+            .map(|field| Field {
+                pointer: Box::leak(field.pointer.clone().into_boxed_str()),
+                slot: Slot::Path(match field.usage {
+                    PathUse::Read => Use::Read,
+                    PathUse::WriteTarget => Use::WriteTarget,
+                    PathUse::WriteSource => Use::WriteSource,
+                }),
+            })
+            .collect();
+        Box::leak(fields.into_boxed_slice())
+    })
 }
 
 /// Why an agent's path names no place a tool acts on. Typed: a tool error carries

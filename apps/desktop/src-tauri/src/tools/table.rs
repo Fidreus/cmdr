@@ -891,4 +891,37 @@ mcp_tools! {
         load: Load::Deferred,
         run: host_params cmdr_agent_tools::jobs::operation_status
     },
+
+    // ── Path-addressed writes (`cmdr-agent-tools`) ──────────────────────────
+    "create_folder" => {
+        id: CreateFolder,
+        brief: "Create a folder by path, with no pane or dialog.",
+        desc: "Create one new, empty folder in a folder, by path: parent (plus volumeId off the default volume) and a name: one name, not a path. No pane, no dialog. A taken or unacceptable name is refused with a token (alreadyExists, nameNotAllowed, nameEmpty) and nothing is created. Answers the new location and an operationId; operations_rollback undoes it. Inside a zip it runs as an operation of its own (operation_status) with no undo. dryRun true answers the plan and creates nothing.",
+        schema: cmdr_agent_tools::schemas::create_folder(),
+        subject: SubjectSpec::None,
+        access: Access::LightWrite,
+        load: Load::Deferred,
+        run: host_params cmdr_agent_tools::write::create_folder
+    },
+    "create_file" => {
+        id: CreateFile,
+        brief: "Create an empty file by path, with no pane or dialog.",
+        desc: "Create one new, empty file in a folder, by path: parent (plus volumeId off the default volume) and a name: one name, not a path. No pane, no dialog. A taken or unacceptable name is refused with a token (alreadyExists, nameNotAllowed, nameEmpty) and nothing is created. Answers the new location and an operationId; operations_rollback undoes it. Inside a zip it runs as an operation of its own (operation_status) with no undo. dryRun true answers the plan and creates nothing.",
+        schema: cmdr_agent_tools::schemas::create_file(),
+        subject: SubjectSpec::None,
+        access: Access::LightWrite,
+        load: Load::Deferred,
+        run: host_params cmdr_agent_tools::write::create_file
+    },
+    "tag_items" => {
+        id: TagItems,
+        brief: "Set, flip, or clear macOS Finder color tags on files by path. operations_rollback undoes it.",
+        desc: "Change macOS Finder color tags on up to 200 files by path, on one volume. set makes the colors exactly those given (colorless tags stay); toggle flips each color; clear removes every tag. Answers how many changed and an operationId; operations_rollback puts every file's prior tags back. A file whose tags can't be read whole is left alone and named; if all are, the call is refused (nothingTagged). dryRun true answers which files it would tag and changes nothing.",
+        schema: cmdr_agent_tools::schemas::tag_items(),
+        subject: SubjectSpec::None,
+        access: Access::LightWrite,
+        load: Load::Deferred,
+        needs: Needs::ColorTags,
+        run: host_params cmdr_agent_tools::write::tag_items
+    },
 }

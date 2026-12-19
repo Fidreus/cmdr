@@ -62,6 +62,15 @@ impl TagWrites {
         });
     }
 
+    /// How many files hold a value other than the one they started with: what [`Self::journal`]
+    /// would record, and what an undo would put back.
+    pub(crate) fn changed_count(&self) -> usize {
+        self.files
+            .iter()
+            .filter(|file| file.change.before != file.change.after)
+            .count()
+    }
+
     /// The item rows, one per file whose value actually changed.
     fn rows(self) -> Vec<JournalItem> {
         self.files

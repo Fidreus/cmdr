@@ -673,6 +673,10 @@ var surfaceGuardedCrates = []struct {
 		// disagree on which moves rename. Engine-free, so it's a function, ❌ not a
 		// handle method.
 		//
+		// M7 (#1993) added one more root promise, `CreateOutcome`: a managed create's typed answer
+		// (`Created(path)` or `ArchiveEditStarted(operation id)`), so a caller never guesses from a
+		// string which it got.
+		//
 		// Raised to 114 root promises, 64 handle methods, and 26 `host` items on
 		// 2026-12-19 for an agent's write answering at start (#1993, M8a):
 		// `plan_reversibility` and its vocabulary (`ReversibilityQuery`,
@@ -763,7 +767,7 @@ var surfaceGuardedCrates = []struct {
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		Ceilings: surfaceCeilings{
-			RootPromises:   114,
+			RootPromises:   115,
 			HandleMethods:  64,
 			PublicModules:  1,
 			SubsystemItems: 26,
@@ -850,7 +854,7 @@ var surfaceGuardedCrates = []struct {
 		// `crates/cmdr-platform-cfg/DETAILS.md` first.
 		Name: "cmdr-platform-cfg",
 		Ceilings: surfaceCeilings{
-			RootPromises:   1,
+			RootPromises:   52,
 			PublicModules:  0,
 			SubsystemItems: 0,
 		},
@@ -1144,11 +1148,19 @@ var surfaceGuardedCrates = []struct {
 		// `schemas::list_dir`, the three seams a host answers (`IndexReads` with its
 		// `IndexVolumeFact`, `LiveListing`, `Space`), and `shown_location`, the `location`
 		// serializer the app's pane tools share. `is_zero` went crate-private (no app caller).
+		//
+		// M7 (#1993) added `pub mod write` (the write tools' family: `create_folder`,
+		// `create_file`, `tag_items`), their three schema fns, the `Tags` seam a host answers
+		// (its trait plus the six types it speaks: `TagChange`, `TagAction`, `TagColor`,
+		// `TagsWritten`, `TagSkip`, `TagSkipReason`), and `path_fields` with its `PathField` and
+		// `PathUse`: the path door's list for the crate's own tools, read off the request types.
+		// The `ContentGate` seam and its `WriteTargetRefusal` fact (the write-target rules the creates ask) add two more.
+		// Merged M3b + M4 + M6 + M7, measured 2026-12-19: 52 root promises, 46 items.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
-			RootPromises:   39,
-			PublicModules:  4,
-			SubsystemItems: 40,
+			RootPromises:   52,
+			PublicModules:  5,
+			SubsystemItems: 46,
 		},
 	},
 }

@@ -11,8 +11,8 @@ the same handlers later.
 ([#1990](https://github.com/getcmdr/cmdr/issues/1990)) is answered in
 `docs/notes/agent-access/rollbackable-before-start.md`; § Rollbackability folds it in.
 
-**Status**: planned 2026-12-19; review rounds 1–4 folded in; nothing built. Four calls were decided by David on
-2026-12-19 (§ Decided by David), all as recommended.
+**Status**: planned 2026-12-19; review rounds 1–4 folded in. M7 built (corrections below). Four calls were decided by
+David on 2026-12-19 (§ Decided by David), all as recommended.
 
 ## Loud rules (every milestone, every agent)
 
@@ -486,6 +486,19 @@ M3a `disk_access`; M3b `index_reads`, `live_listing`, `space`; M4 `live_search`;
   a create onto a taken name refuses `AlreadyExists`, typed; tag over a fake `Tags`; journal rows credit `agent` /
   `aiClient`; a `dryRun` starts nothing (no op, no journal row, no change on disk).
 - **DONE**: an outside client creates and tags by path in the dev app, and `operations_list` credits `aiClient`.
+
+**Built (2026-12-19), and where the code corrected the plan**: `create_folder`, `create_file`, and `tag_items` run from
+`src/write/`, typed, with the `Tags` seam answered in `tools/hosted/tags/` (macOS only, behind a platform seam).
+
+- `WriteIntent` is filled with the engine's own `PlannedWrite`, `Reversibility`, and `ConflictResolution` (a create or a
+  tag carries `Skip`), so no crate table exists. A transfer's expected sources join it with the transfer tools.
+- Path fields come from the request types (`path_fields.rs`), as the typed-core plan's § 5 says; `PATH_SHAPED` gained
+  `destination`, which `propose_suggestions`' place object needed listing for.
+- A dry run of a create can't vouch for a name (the volume checks it at write time): it says `nameChecked: false`.
+- A create into a zip is the engine's archive edit: the answer is `started` with that operation's id, told from an
+  instant create by the plan's verdict.
+- The pane `mkdir` / `mkfile` keep their hand name checks (§ the tools' `DETAILS.md` says why). M8b1 wires
+  `ContentGate`'s `write_target` into the creates; M7 alone gates them no further than the engine's own refusals.
 
 ### M8a: the engine answers at start (engine-only)
 

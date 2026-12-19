@@ -7,12 +7,14 @@ plan is `docs/specs/agent-access-tools-plan.md` (#1993).
 ## Module map
 
 - **host/**: `Host` (plain values as fields; one seam trait per file: `volume_facts.rs`, `disk_access.rs`,
-  `log_reads.rs`, `settled_ops.rs`, `about.rs`, `live_search.rs`, `index_reads.rs`, `live_listing.rs`, `space.rs`) and
-  `HostBuilder`.
+  `log_reads.rs`, `settled_ops.rs`, `about.rs`, `live_search.rs`, `index_reads.rs`, `live_listing.rs`, `space.rs`,
+  `tags.rs`, `content_gate.rs`) and `HostBuilder`.
 - **place/**: `Location`, the one pure resolver over `VolumeFacts`, the miss shape, and the same-share proof. The app
   re-exports it under `crate::location::*` and answers the `VolumeFacts` seam.
 - **read/**: the path-addressed reads: `about_item`, `search`, and `listing/` (`list_dir`: the index, one bounded live
   read, or an offline index, with honest coverage).
+- **write/**: the write tools (`create_folder`, `create_file`, `tag_items`) and their plan. **path_fields.rs**: path
+  fields read off request types.
 - **ctx.rs**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. **jobs/**: operations by id (`queue`,
   `operations_list` / `operations_get`, `operation_status`). **schemas.rs**: one fn per tool.
 - **tool.rs** + **json.rs**: the typed unit (`Tool`, `WireRefusal`, `Failure`) and its one JSON adapter (decode, run,
@@ -25,19 +27,22 @@ plan is `docs/specs/agent-access-tools-plan.md` (#1993).
 - ❌ **No `tauri`, no app type, no `AppHandle`.** Held by `index-crate-isolation`. A handler that seems to need the app
   gets a seam that reports a FACT, ❌ never a word.
 - **Every tool is a typed `Tool`** (`tool.rs`): a request type (its derived schema is the input schema), an answer, and
-  refusals as types, behind one handler fn `async fn(&Host, &CallCtx, &Value) -> ToolAnswer` that calls
-  `json::run::<T>`. The app's table entry (with its `access`) stays in `tools/table.rs` and runs it with `host_params`;
-  ❌ the crate owns no entry, no `admit`, no gate. ❌ No `serde_json::Value` in a request, answer, or refusal: JSON
-  lives in `shape` and `json.rs`. A refusal's token rides `data.refusal`, listed in the app's `tools/refusal_tokens.rs`.
-- **Characterize, then move.** A tool moving in lands golden results through the app's dispatch FIRST, and they pass
-  unchanged after (`queue`'s: `tools/tests/queue_golden_tests.rs`). ❌ A moved tool's texts don't move a byte, outside a
-  named, reviewed commit.
+  refusals as types, behind one handler fn that calls `json::run::<T>`. The app's table entry (with its `access`) stays
+  in `tools/table.rs`; ❌ the crate owns no entry, no `admit`, no gate. ❌ No `serde_json::Value` in a request, answer,
+  or refusal. A refusal's token rides `data.refusal`, listed in the app's `tools/refusal_tokens.rs`.
+- **Characterize, then move.** Golden results through the app's dispatch land FIRST and pass unchanged after
+  (`tools/tests/queue_golden_tests.rs`). ❌ A moved tool's texts don't move a byte outside a named, reviewed commit.
 - **Adding a seam is append-only**: one field at the end of `Host`'s seam block, one builder method at the end of
   `impl HostBuilder`, one `mod` line, the trait in its own file, one call at the end of the app's `build_host`. A
   missing seam answers a typed "unavailable", ❌ never a panic.
 - **Spawn, wait, and read the clock through the host** (`Host::runtime`, `cmdr_fs::rt`); `clippy.toml` refuses ambient
   ones. ❌ **A wait never polls**: subscribe to a seam's signal before the first read (`operation_status` over
   `SettledOps`), and a test counts the reads.
+- **A path field is declared by its TYPE** (`WriteTargetText`, `WriteSourceText`): the host's path door reads
+  `path_fields(tool)` off the request types. ❌ No bare `String` for a path in a request.
+- **A write plans first** (the verdict on undo is the engine's `plan_reversibility`, ❌ never a table here); `dryRun`
+  starts nothing; every engine call passes `CallCtx.initiator`; ❌ no name check here, the engine's `MutationError` maps
+  onto typed refusals.
 - **Place a path only through `place::resolve`** over the host's `volume_facts()`; a miss is an `Ok`
   (`LocationMissResult`), ❌ never a `ToolFailure`.
 - **A list fits one result**: `fit_to_result_budget(items, host.max_result_tokens())`, voicing `total` / `returned` /

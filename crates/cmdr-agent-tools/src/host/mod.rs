@@ -18,6 +18,7 @@ use cmdr_search::translate::LocalDays;
 use cmdr_sort::DirectorySortMode;
 
 mod about;
+mod content_gate;
 mod disk_access;
 mod index_reads;
 mod live_listing;
@@ -25,9 +26,11 @@ mod live_search;
 mod log_reads;
 mod settled_ops;
 mod space;
+mod tags;
 mod volume_facts;
 
 pub use about::{About, AboutLookup};
+pub use content_gate::{ContentGate, WriteTargetRefusal};
 pub use disk_access::{DiskAccess, DiskAccessFact};
 pub use index_reads::{IndexReads, IndexVolumeFact};
 pub use live_listing::LiveListing;
@@ -35,6 +38,7 @@ pub use live_search::{LiveSearch, LiveSearchError};
 pub use log_reads::OperationLogReads;
 pub use settled_ops::{SettledEnding, SettledOp, SettledOps};
 pub use space::Space;
+pub use tags::{TagAction, TagChange, TagColor, TagSkip, TagSkipReason, Tags, TagsWritten};
 pub use volume_facts::VolumeFactsSource;
 
 /// The values and seams a host answers for the tools.
@@ -52,10 +56,12 @@ pub struct Host {
     log_reads: Option<Arc<dyn OperationLogReads>>,
     settled_ops: Option<Arc<dyn SettledOps>>,
     about: Option<Arc<dyn About>>,
+    tags: Option<Arc<dyn Tags>>,
     live_search: Option<Arc<dyn LiveSearch>>,
     index_reads: Option<Arc<dyn IndexReads>>,
     live_listing: Option<Arc<dyn LiveListing>>,
     space: Option<Arc<dyn Space>>,
+    content_gate: Option<Arc<dyn ContentGate>>,
 }
 
 impl Host {
@@ -76,10 +82,12 @@ impl Host {
                 log_reads: None,
                 settled_ops: None,
                 about: None,
+                tags: None,
                 live_search: None,
                 index_reads: None,
                 live_listing: None,
                 space: None,
+                content_gate: None,
             },
         }
     }
@@ -163,6 +171,11 @@ impl Host {
         self.about.as_ref()
     }
 
+    /// The tag writer `tag_items` calls, or `None` when this host has no Finder tags.
+    pub fn tags(&self) -> Option<&Arc<dyn Tags>> {
+        self.tags.as_ref()
+    }
+
     /// The live search `search` runs, or `None` when this host didn't supply one.
     pub fn live_search(&self) -> Option<&Arc<dyn LiveSearch>> {
         self.live_search.as_ref()
@@ -182,6 +195,12 @@ impl Host {
     /// volume with no capacity, never a zero.
     pub fn space(&self) -> Option<&Arc<dyn Space>> {
         self.space.as_ref()
+    }
+
+    /// The host's write-target rules, or `None` when this host supplied none: a write answers
+    /// "unavailable" rather than land somewhere nobody vouched for.
+    pub fn content_gate(&self) -> Option<&Arc<dyn ContentGate>> {
+        self.content_gate.as_ref()
     }
 }
 
@@ -272,6 +291,12 @@ impl HostBuilder {
         self
     }
 
+    /// The tag writer `tag_items` calls ([`Tags`]).
+    pub fn tags(mut self, tags: Arc<dyn Tags>) -> Self {
+        self.host.tags = Some(tags);
+        self
+    }
+
     /// The live search the `search` tool runs.
     pub fn live_search(mut self, live_search: Arc<dyn LiveSearch>) -> Self {
         self.host.live_search = Some(live_search);
@@ -293,6 +318,12 @@ impl HostBuilder {
     /// The space readings a listing names its volume with.
     pub fn space(mut self, space: Arc<dyn Space>) -> Self {
         self.host.space = Some(space);
+        self
+    }
+
+    /// The host's write-target rules ([`ContentGate`]).
+    pub fn content_gate(mut self, content_gate: Arc<dyn ContentGate>) -> Self {
+        self.host.content_gate = Some(content_gate);
         self
     }
 }

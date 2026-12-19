@@ -79,7 +79,8 @@ const EXPECTED_INITIATE_TOOL_NAMES: &[&str] = &[
 /// The ONE written exception to "nothing writes without a person". David accepted it (`tag` is
 /// undone through `operations_rollback`, which a person confirms), so a new name here is a new
 /// decision of his.
-const EXPECTED_LIGHT_WRITE_TOOL_NAMES: &[&str] = &["tag", "mkdir", "mkfile"];
+const EXPECTED_LIGHT_WRITE_TOOL_NAMES: &[&str] =
+    &["tag", "mkdir", "mkfile", "create_folder", "create_file", "tag_items"];
 
 /// Tools that run only after a person confirms an Ask.
 const EXPECTED_SENSITIVE_TOOL_NAMES: &[&str] = &[

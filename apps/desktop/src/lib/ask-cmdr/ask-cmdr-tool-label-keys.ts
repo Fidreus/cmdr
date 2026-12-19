@@ -323,6 +323,22 @@ export const TOOL_LABEL_KEYS: Partial<Record<string, PhaseKeys>> = {
     doing: 'askCmdr.tool.operationStatus.doing',
     done: 'askCmdr.tool.operationStatus.done',
   },
+  // The path-addressed writes say what their pane twins say: the same act, with no dialog to wait on.
+  create_folder: {
+    doing: 'askCmdr.tool.mkdir.doing',
+    done: 'askCmdr.tool.mkdir.done',
+    tried: 'askCmdr.tool.mkdir.tried',
+  },
+  create_file: {
+    doing: 'askCmdr.tool.mkfile.doing',
+    done: 'askCmdr.tool.mkfile.done',
+    tried: 'askCmdr.tool.mkfile.tried',
+  },
+  tag_items: {
+    doing: 'askCmdr.tool.tag.doing',
+    done: 'askCmdr.tool.tag.done',
+    tried: 'askCmdr.tool.tag.tried',
+  },
 }
 
 export const UNKNOWN_TOOL_KEYS: PhaseKeys = { doing: 'askCmdr.tool.unknown.doing', done: 'askCmdr.tool.unknown.done' }

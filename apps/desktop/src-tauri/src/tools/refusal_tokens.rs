@@ -72,7 +72,10 @@ pub(crate) const NOTHING_OPENED: RefusalToken = RefusalToken("nothingOpened");
 /// `queryRefused`: A `search` can't run the query as asked: an invalid pattern, or one that narrows nothing while ground still needs walking. The message says what to change.
 pub(crate) const QUERY_REFUSED: RefusalToken = RefusalToken("queryRefused");
 
-/// `readOnly`: A dialog won't open because the place it would write to is read-only (the window's start gate).
+/// `paneMoved`: A direct create was checked against one folder, and the pane held another when the window made it, so nothing was created.
+pub(crate) const PANE_MOVED: RefusalToken = RefusalToken("paneMoved");
+
+/// `readOnly`: The place a write would land in is read-only: a dialog won't open (the window's start gate), or a create refuses (a read-only volume, a repository's `.git` view, an archive that can't be edited).
 pub(crate) const READ_ONLY: RefusalToken = RefusalToken("readOnly");
 
 /// `source`: A dialog won't open because a source can't be acted on (the window's start gate); the message says why.
@@ -333,10 +336,50 @@ pub(crate) const VOLUME_UNAVAILABLE: RefusalToken = RefusalToken("volumeUnavaila
 /// `windowSilent`: The window didn't answer in time.
 pub(crate) const WINDOW_SILENT: RefusalToken = RefusalToken("windowSilent");
 
+/// `alreadyExists` (from `create_folder` and `create_file`): Something already holds that name there (under another Unicode spelling too); nothing was created.
+pub(crate) const ALREADY_EXISTS: RefusalToken = RefusalToken("alreadyExists");
+
+/// `fileLocked` (from `create_folder` and `create_file`): macOS's user-immutable flag ("Locked" in Get Info) is set on the folder.
+pub(crate) const FILE_LOCKED: RefusalToken = RefusalToken("fileLocked");
+
+/// `nameEmpty` (from `create_folder` and `create_file`): The name is blank, or only whitespace.
+pub(crate) const NAME_EMPTY: RefusalToken = RefusalToken("nameEmpty");
+
+/// `nameNotAllowed` (from `create_folder` and `create_file`): The volume doesn't take the name (a `/`, a null byte, or a rule of its own); `reason` says which.
+pub(crate) const NAME_NOT_ALLOWED: RefusalToken = RefusalToken("nameNotAllowed");
+
+/// `nothingTagged` (from `tag_items`): Every file was left alone, since none had existing tags Cmdr could read whole (`skipped` names them).
+pub(crate) const NOTHING_TAGGED: RefusalToken = RefusalToken("nothingTagged");
+
+/// `parentNotFound` (from `create_folder` and `create_file`): The folder to create in isn't there any more.
+pub(crate) const PARENT_NOT_FOUND: RefusalToken = RefusalToken("parentNotFound");
+
+/// `parentNotWritable` (from `create_folder` and `create_file`): The folder to create in refuses writes.
+pub(crate) const PARENT_NOT_WRITABLE: RefusalToken = RefusalToken("parentNotWritable");
+
+/// `sipProtected` (from `create_folder` and `create_file`): System Integrity Protection owns the path; no permission grant unlocks it.
+pub(crate) const SIP_PROTECTED: RefusalToken = RefusalToken("sipProtected");
+
+/// `sourcesSpanVolumes` (from `tag_items`): The paths are on more than one volume; `groups` names each group. One call is one operation and one undo, so send a call per volume.
+pub(crate) const SOURCES_SPAN_VOLUMES: RefusalToken = RefusalToken("sourcesSpanVolumes");
+
+/// `storageFull` (from `create_folder` and `create_file`): The volume is full.
+pub(crate) const STORAGE_FULL: RefusalToken = RefusalToken("storageFull");
+
+/// `volumeUnreachable` (from `create_folder` and `create_file`): The volume went away or didn't answer (a share that dropped, a phone unplugged).
+pub(crate) const VOLUME_UNREACHABLE: RefusalToken = RefusalToken("volumeUnreachable");
+
+/// `writeProtected` (from `create_folder`, `create_file`, and the pane `mkdir` / `mkfile`): The place takes no new entry from an agent: credentials, a browser profile, a message store, Cmdr's own data, or an autostart place (a launch agent, a shell's startup file, a repository's hooks); `kind` names which.
+pub(crate) const WRITE_PROTECTED: RefusalToken = RefusalToken("writeProtected");
+
+/// `writeTargetUnchecked` (from `create_folder`, `create_file`, and the pane `mkdir` / `mkfile`): Nothing proved where the place is (a hung mount, no native spelling), so the write failed closed.
+pub(crate) const WRITE_TARGET_UNCHECKED: RefusalToken = RefusalToken("writeTargetUnchecked");
+
 /// Every token, sorted by spelling.
 pub(crate) const ALL: &[RefusalToken] = &[
     AI_OFF,
     ALREADY_EDITING,
+    ALREADY_EXISTS,
     ALREADY_ROLLED_BACK,
     ALREADY_ROLLING_BACK,
     AMBIGUOUS_NAME,
@@ -357,6 +400,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     DIFFERENT_CONTAINER,
     DIRECT_MODE_OFF,
     EXPIRED,
+    FILE_LOCKED,
     FOLDER_STALLED,
     HELD_BEFORE_EJECT,
     HOME_FOLDER,
@@ -366,6 +410,8 @@ pub(crate) const ALL: &[RefusalToken] = &[
     INVALID_VALUE,
     IS_A_ROLLBACK,
     MANAGED_BY_ORGANIZATION,
+    NAME_EMPTY,
+    NAME_NOT_ALLOWED,
     NAME_NOT_JOINABLE,
     NAME_REFUSED,
     NEEDS_ADMINISTRATOR,
@@ -388,11 +434,15 @@ pub(crate) const ALL: &[RefusalToken] = &[
     NOT_LOCKED,
     NOTHING_OPENED,
     NOTHING_READY,
+    NOTHING_TAGGED,
     OFFSET_PAST_LIVE_CAP,
     ONBOARDING_NEEDS_PERSON,
     ONLY_OFF_OVER_MCP,
     ONLY_TAB,
     OS_DECLINED,
+    PANE_MOVED,
+    PARENT_NOT_FOUND,
+    PARENT_NOT_WRITABLE,
     PATH_EMPTY,
     PATH_LEADS_OFF_VOLUME,
     PATH_NOT_A_PATH,
@@ -409,9 +459,12 @@ pub(crate) const ALL: &[RefusalToken] = &[
     SELECTION,
     SET_BY_THEME,
     SETTLED_MEANWHILE,
+    SIP_PROTECTED,
     SOMETHING_ELSE,
     SOURCE,
+    SOURCES_SPAN_VOLUMES,
     STALE_ANSWER,
+    STORAGE_FULL,
     TAB_LIMIT_REACHED,
     TAB_NOT_FOUND,
     TAB_PINNED,
@@ -428,7 +481,10 @@ pub(crate) const ALL: &[RefusalToken] = &[
     UNREACHABLE,
     VOLUME_NOT_FOUND,
     VOLUME_UNAVAILABLE,
+    VOLUME_UNREACHABLE,
     WINDOW_SILENT,
+    WRITE_PROTECTED,
+    WRITE_TARGET_UNCHECKED,
 ];
 
 #[cfg(test)]

@@ -12,6 +12,9 @@ fn derived() -> Vec<(&'static str, Value)> {
         ("operation_status", operation_status()),
         ("about_item", about_item()),
         ("list_dir", list_dir()),
+        ("create_folder", create_folder()),
+        ("create_file", create_file()),
+        ("tag_items", tag_items()),
     ]
 }
 
