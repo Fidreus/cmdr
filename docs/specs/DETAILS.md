@@ -49,6 +49,11 @@ Read this before adding, wiping, or reorganizing a spec.
   verb one engine start holding its checks and routing (move loses its second entry and the frontend's pick), makes
   provenance the backend's, and cuts the rest of the window's migration behind #1998's trigger. Reshapes #1993's plan.
   Issue: [#2103](https://github.com/getcmdr/cmdr/issues/2103).
+- `network-flow-control-plan.md`: **Uploads to a network server run at fixed limits, so a NAS with a slow disk gets
+  flooded until it stops answering** (a 155 GB copy died that way). One latency-driven controller per destination lane
+  in `cmdr-operations`, for SMB, SFTP, and WebDAV: a live-resizable file window plus SMB's byte cap, an adaptive
+  checkpoint rule, a pure core tested against simulated servers, and a shadow mode first. Issue:
+  [#2118](https://github.com/getcmdr/cmdr/issues/2118), part of [#2122](https://github.com/getcmdr/cmdr/issues/2122).
 - `dropbox-sync-status-linux.md`: **Cloud badges on Linux, which today are simply absent.** Holds the Dropbox socket
   protocol research and what a Linux arm needs. Issue: [#288](https://github.com/getcmdr/cmdr/issues/288).
 
