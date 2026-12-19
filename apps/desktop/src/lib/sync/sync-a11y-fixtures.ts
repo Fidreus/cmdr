@@ -122,6 +122,7 @@ export const REQUEST: SyncDialogRequest = {
   left: { volumeId: 'root', path: '/tmp/test_left' },
   right: { volumeId: 'root', path: '/tmp/test_right' },
   mode: 'mirrorRight',
+  proposal: null,
   initiator: 'user',
   guard: false,
 }

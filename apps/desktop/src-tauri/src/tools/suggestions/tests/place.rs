@@ -2,6 +2,7 @@
 //! signed-in sibling of the one named, or the whole call refuses in the read tools' miss shape.
 
 use cmdr_fs::volume::ConnectionState;
+use cmdr_operation_log::types::Initiator;
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
@@ -413,7 +414,7 @@ fn a_selector_root_re_addresses_and_reads_the_siblings_index() {
     assert_eq!(selector.root.volume_id, "lan");
     assert_eq!(selector.root.path, "/Volumes/testshare-1/Downloads");
 
-    let refusal = super::super::propose::apply_planned_sweep(&conn, &index, planned, None, NOW)
+    let refusal = super::super::propose::apply_planned_sweep(&conn, &index, planned, None, Initiator::Agent, NOW)
         .expect_err("no index on the sibling");
     assert!(matches!(
         refusal,

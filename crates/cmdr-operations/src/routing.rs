@@ -546,6 +546,7 @@ impl crate::Operations {
                     dest_volume,
                     dest_app,
                     config,
+                    initiator,
                 )
                 .await;
         }

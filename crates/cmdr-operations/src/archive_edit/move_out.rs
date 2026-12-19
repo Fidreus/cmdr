@@ -13,6 +13,7 @@ use std::time::Duration;
 
 use super::super::OperationEventSink;
 use super::super::event_sinks::SinkDecorator;
+use super::super::journal::{PackedTotals, finalize_archive_op, open_archive_op_between};
 use super::super::manager::{ManagedTaskGuard, OperationDescriptor, OperationSummaryText};
 use super::super::state::WriteSettledGuard;
 use super::super::summary::volume_items_at;
@@ -29,6 +30,7 @@ use cmdr_archive::mutator::{self, Changeset, MutationError};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::Volume;
+use cmdr_operation_log::types::{ArchiveSubkind, ExecutionStatus, Initiator};
 
 impl crate::Operations {
     /// Routes a MOVE whose SOURCE is inside a zip (extract-out + delete-inside) to a
@@ -62,6 +64,9 @@ impl crate::Operations {
     /// parent drive's id (the FE tab volume) used for the lane + busy set. All
     /// `source_paths` must live in ONE archive (a multi-select can't straddle zips in
     /// one pane).
+    ///
+    /// `initiator` is whoever started the move, and the one journal row the op opens (an
+    /// `archive_edit`, `not_rollbackable`) credits them.
     #[allow(
         clippy::too_many_arguments,
         reason = "the archive-source→dest move threads both volumes with their ids plus the resolved dest path and config; a struct would just shuffle the same fields"
@@ -76,6 +81,7 @@ impl crate::Operations {
         dest_volume: Arc<dyn Volume>,
         dest_path: AppPathBuf,
         config: VolumeCopyConfig,
+        initiator: Initiator,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         // Resolve the one archive every source belongs to, and the inner path of each
         // (the `{ delete }` changeset needs archive-root-relative names).
@@ -115,6 +121,9 @@ impl crate::Operations {
         // so it serializes against other work on either device. The archive delete
         // runs on the parent drive's lane, which this op already owns.
         let lanes = vec![source_volume.lane_key(), dest_volume.lane_key()];
+        let journal_source_volume_id = source_volume_id.clone();
+        let journal_dest_volume_id = dest_volume_id.clone();
+        let journal_item_count = source_paths.len() as u64;
         let summary = OperationSummaryText {
             source: Some(source_volume.name().to_string()),
             destination: Some(dest_volume.name().to_string()),
@@ -168,64 +177,82 @@ impl crate::Operations {
                     return;
                 }
 
-                // Phase 1 — extract. The suppressing sink forwards progress/conflict
-                // to the FE but withholds the copy's terminal events (the compound op
-                // owns the single Move terminal); it captures the completion so we can
-                // read `files_skipped`.
-                let suppress = Arc::new(SuppressTerminalsSink::over(Arc::clone(&events)));
-                let extract = crate::copy_volumes_with_progress(
-                    Arc::clone(&suppress) as Arc<dyn OperationEventSink>,
-                    op_id.as_str(),
-                    &state,
-                    Arc::clone(&source_volume),
-                    &source_paths,
-                    Arc::clone(&dest_volume),
-                    &dest_path,
-                    &config,
-                )
-                .await;
+                // The row that credits whoever started the move. A move out rewrites the
+                // archive, which can't be reversed, so it finalizes `not_rollbackable`
+                // like every zip-inner edit.
+                open_archive_op_between(
+                    state.scope(),
+                    &op_id,
+                    initiator,
+                    &journal_source_volume_id,
+                    &journal_dest_volume_id,
+                    journal_item_count,
+                );
 
-                let captured = suppress.captured_complete.lock_ignore_poison().take();
-                let files_extracted = captured.as_ref().map(|c| c.files_processed).unwrap_or(0);
-                let bytes_extracted = captured.as_ref().map(|c| c.bytes_processed).unwrap_or(0);
-                let files_skipped = captured.as_ref().map(|c| c.files_skipped).unwrap_or(0);
+                // What the extract moved, for the row's header: set once the extract is read back.
+                let moved: PackedTotals;
+                let status: ExecutionStatus = 'run: {
+                    // Phase 1 — extract. The suppressing sink forwards progress/conflict
+                    // to the FE but withholds the copy's terminal events (the compound op
+                    // owns the single Move terminal); it captures the completion so we can
+                    // read `files_skipped`.
+                    let suppress = Arc::new(SuppressTerminalsSink::over(Arc::clone(&events)));
+                    let extract = crate::copy_volumes_with_progress(
+                        Arc::clone(&suppress) as Arc<dyn OperationEventSink>,
+                        op_id.as_str(),
+                        &state,
+                        Arc::clone(&source_volume),
+                        &source_paths,
+                        Arc::clone(&dest_volume),
+                        &dest_path,
+                        &config,
+                    )
+                    .await;
 
-                // Cancel / rollback: leave the archive byte-for-byte intact. This
-                // matches the plain cross-volume move, whose source-delete phase never
-                // runs on cancel — the least-surprising outcome is "nothing was removed
-                // from my archive". The extract already kept (cancel) or rolled back
-                // (rollback) its own destination copies. A cancel can land mid-extract
-                // (the extract returns `Cancelled`) or in the window after a clean
-                // extract (`is_cancelled` true, extract `Ok`); both route here.
-                let cancelled = state.intent().is_cancelled()
-                    || matches!(&extract, Err(f) if matches!(f.error, WriteOperationError::Cancelled { .. }));
-                if cancelled {
-                    events.emit_cancelled(WriteCancelledEvent {
-                        operation_id: op_id.to_string(),
-                        operation_type: WriteOperationType::Move,
-                        files_processed: files_extracted,
-                        rollback: CancelRollback::none(),
-                    });
-                    task_guard.disarm();
-                    ops.manager().on_settled(&op_id);
-                    return;
-                }
+                    let captured = suppress.captured_complete.lock_ignore_poison().take();
+                    let files_extracted = captured.as_ref().map(|c| c.files_processed).unwrap_or(0);
+                    let bytes_extracted = captured.as_ref().map(|c| c.bytes_processed).unwrap_or(0);
+                    let files_skipped = captured.as_ref().map(|c| c.files_skipped).unwrap_or(0);
+                    moved = PackedTotals {
+                        entries: files_extracted as u64,
+                        entries_done: files_extracted.saturating_sub(files_skipped) as u64,
+                        source_bytes: bytes_extracted,
+                    };
 
-                // Build the delete batch: the inner paths of exactly the sources that
-                // extracted in full. On `Ok` that's every non-skipped source; on a hard
-                // error it's the durable prefix that completed before the failure. A
-                // source with a deep skip, one that errored, or one never reached stays
-                // in the archive — deleting it would drop an un-landed child (data
-                // loss). This is the per-source refinement of the old all-or-nothing
-                // batch: still ONE O(archive) rewrite, but over the converged subset.
-                // `suppress` collected the top-level sources that extracted in FULL
-                // (every file durably written, zero deep skips) via its
-                // `note_source_landed_clean` override.
-                // "Durably" is the destination's closing barrier, which a copy
-                // that stopped on an error never ran. So it runs here, for the
-                // success and the prefix alike, and a refusal deletes nothing
-                // (`Volume::flush_writes`).
-                let unconfirmed = dest_volume.flush_writes().await.err().map(|e| {
+                    // Cancel / rollback: leave the archive byte-for-byte intact. This
+                    // matches the plain cross-volume move, whose source-delete phase never
+                    // runs on cancel — the least-surprising outcome is "nothing was removed
+                    // from my archive". The extract already kept (cancel) or rolled back
+                    // (rollback) its own destination copies. A cancel can land mid-extract
+                    // (the extract returns `Cancelled`) or in the window after a clean
+                    // extract (`is_cancelled` true, extract `Ok`); both route here.
+                    let cancelled = state.intent().is_cancelled()
+                        || matches!(&extract, Err(f) if matches!(f.error, WriteOperationError::Cancelled { .. }));
+                    if cancelled {
+                        events.emit_cancelled(WriteCancelledEvent {
+                            operation_id: op_id.to_string(),
+                            operation_type: WriteOperationType::Move,
+                            files_processed: files_extracted,
+                            rollback: CancelRollback::none(),
+                        });
+                        break 'run ExecutionStatus::Canceled;
+                    }
+
+                    // Build the delete batch: the inner paths of exactly the sources that
+                    // extracted in full. On `Ok` that's every non-skipped source; on a hard
+                    // error it's the durable prefix that completed before the failure. A
+                    // source with a deep skip, one that errored, or one never reached stays
+                    // in the archive — deleting it would drop an un-landed child (data
+                    // loss). This is the per-source refinement of the old all-or-nothing
+                    // batch: still ONE O(archive) rewrite, but over the converged subset.
+                    // `suppress` collected the top-level sources that extracted in FULL
+                    // (every file durably written, zero deep skips) via its
+                    // `note_source_landed_clean` override.
+                    // "Durably" is the destination's closing barrier, which a copy
+                    // that stopped on an error never ran. So it runs here, for the
+                    // success and the prefix alike, and a refusal deletes nothing
+                    // (`Volume::flush_writes`).
+                    let unconfirmed = dest_volume.flush_writes().await.err().map(|e| {
                     log::warn!(
                         target: "write_durability",
                         "archive move-out: every source stays in the archive of op={op_id}, the extract isn't proven durable: {}",
@@ -235,147 +262,163 @@ impl crate::Operations {
                         volume_name: state.sides.as_ref().map(|sides| sides.destination.volume_name.clone()),
                     }
                 });
-                let landed = if unconfirmed.is_none() {
-                    suppress.landed_clean.lock_ignore_poison().clone()
-                } else {
-                    Vec::new()
-                };
-                let moving: Vec<&(AppPathBuf, String)> =
-                    inner_by_source.iter().filter(|(src, _)| landed.contains(src)).collect();
-                // The first source the rewrite would drop: what a refused rewrite
-                // names as the original that stayed.
-                let first_moving = moving.first().map(|(src, _)| src.clone());
-                let inner_deletes: Vec<String> = moving.into_iter().map(|(_, inner)| inner.clone()).collect();
-                let extract_error = match &extract {
-                    Ok(()) => None,
-                    Err(f) => Some(f.error.clone()),
-                };
+                    let landed = if unconfirmed.is_none() {
+                        suppress.landed_clean.lock_ignore_poison().clone()
+                    } else {
+                        Vec::new()
+                    };
+                    let moving: Vec<&(AppPathBuf, String)> =
+                        inner_by_source.iter().filter(|(src, _)| landed.contains(src)).collect();
+                    // The first source the rewrite would drop: what a refused rewrite
+                    // names as the original that stayed.
+                    let first_moving = moving.first().map(|(src, _)| src.clone());
+                    let inner_deletes: Vec<String> = moving.into_iter().map(|(_, inner)| inner.clone()).collect();
+                    let extract_error = match &extract {
+                        Ok(()) => None,
+                        Err(f) => Some(f.error.clone()),
+                    };
 
-                // Nothing extracted cleanly (every source skipped, or the first source
-                // errored): leave the archive intact and surface the outcome.
-                if inner_deletes.is_empty() {
-                    match extract_error {
-                        None => events.emit_complete(WriteCompleteEvent {
-                            operation_id: op_id.to_string(),
-                            operation_type: WriteOperationType::Move,
-                            files_processed: files_extracted,
-                            files_skipped,
-                            bytes_processed: bytes_extracted,
-                            appeared_during_move: None,
-                            top_level_skipped: None,
-                            refused: None,
-                            metadata_left_behind: state.metadata_losses.left_behind(op_id.as_str()),
-                            durability_unconfirmed: unconfirmed,
-                            locked_kept: None,
-                            already_gone: None,
-                            attribute_skips: None,
-                        }),
-                        Some(err) => {
-                            events.emit_error(WriteErrorEvent::new(op_id.to_string(), WriteOperationType::Move, err))
+                    // Nothing extracted cleanly (every source skipped, or the first source
+                    // errored): leave the archive intact and surface the outcome.
+                    if inner_deletes.is_empty() {
+                        break 'run match extract_error {
+                            None => {
+                                events.emit_complete(WriteCompleteEvent {
+                                    operation_id: op_id.to_string(),
+                                    operation_type: WriteOperationType::Move,
+                                    files_processed: files_extracted,
+                                    files_skipped,
+                                    bytes_processed: bytes_extracted,
+                                    appeared_during_move: None,
+                                    top_level_skipped: None,
+                                    refused: None,
+                                    metadata_left_behind: state.metadata_losses.left_behind(op_id.as_str()),
+                                    durability_unconfirmed: unconfirmed,
+                                    locked_kept: None,
+                                    already_gone: None,
+                                    attribute_skips: None,
+                                });
+                                ExecutionStatus::Done
+                            }
+                            Some(err) => {
+                                events.emit_error(WriteErrorEvent::new(
+                                    op_id.to_string(),
+                                    WriteOperationType::Move,
+                                    err,
+                                ));
+                                ExecutionStatus::Failed
+                            }
+                        };
+                    }
+
+                    // Phase 2 — rewrite the archive to drop the fully-extracted sources.
+                    // The MOVE INVARIANT holds: the copy engine synced every destination
+                    // file, the closing barrier above confirmed them, and cancel/rollback
+                    // was handled above, so no entry is deleted
+                    // whose bytes aren't durably on disk and staying there.
+                    // Only what the reader showed, so what it hid under a moved
+                    // folder, which never extracted, stays in the archive.
+                    let changeset = Changeset {
+                        deletes: inner_deletes,
+                        deletes_spare_hidden: true,
+                        ..Default::default()
+                    };
+                    let hooks = Arc::new(MutatorHooks::new(
+                        Arc::clone(&state),
+                        Arc::clone(&events),
+                        op_id.to_string(),
+                        WriteOperationType::Move,
+                        progress_interval,
+                    ));
+                    let hooks_for_blocking = Arc::clone(&hooks);
+                    let delete_result = run_managed_edit(
+                        &source_volume_id,
+                        archive_path.clone(),
+                        Arc::clone(&state),
+                        hooks.remote_commit(),
+                        move |working: &Path| {
+                            mutator::apply(working, &changeset, &*hooks_for_blocking).map_err(|e| match e {
+                                MutationError::Cancelled => EditError::Cancelled,
+                                other => EditError::Op(to_write_error(working, other)),
+                            })
+                        },
+                    )
+                    .await;
+                    // What the rewrite left behind, as every archive edit's terminal
+                    // takes it: its temps go to the background cleanup on the
+                    // parent's drive, and a stop names them and the new archives it
+                    // kept. The extract's own were its copy's cleanup's.
+                    let left = EditLeftovers::of(&state, &source_volume_id, None);
+                    match delete_result {
+                        Ok(()) => match extract_error {
+                            // Fully clean, or a partial converge (some sources skipped):
+                            // the moved entries are gone from the archive.
+                            None => {
+                                events.emit_complete(WriteCompleteEvent {
+                                    operation_id: op_id.to_string(),
+                                    operation_type: WriteOperationType::Move,
+                                    files_processed: files_extracted,
+                                    files_skipped,
+                                    bytes_processed: bytes_extracted,
+                                    appeared_during_move: None,
+                                    top_level_skipped: None,
+                                    refused: None,
+                                    metadata_left_behind: state.metadata_losses.left_behind(op_id.as_str()),
+                                    durability_unconfirmed: None,
+                                    locked_kept: None,
+                                    already_gone: None,
+                                    attribute_skips: None,
+                                });
+                                ExecutionStatus::Done
+                            }
+                            // The durable prefix moved out, but a later source failed to
+                            // extract — surface the failure. A retry moves the rest (it
+                            // CONVERGES: the prefix is already gone from the archive).
+                            Some(err) => {
+                                events.emit_error(WriteErrorEvent::new(
+                                    op_id.to_string(),
+                                    WriteOperationType::Move,
+                                    left.beside(err),
+                                ));
+                                ExecutionStatus::Failed
+                            }
+                        },
+                        Err(EditError::Cancelled) => {
+                            // Cancelled during the archive rewrite: the extract already
+                            // landed and the archive is intact (temp abandoned) —
+                            // effectively a completed copy.
+                            events.emit_cancelled(WriteCancelledEvent {
+                                operation_id: op_id.to_string(),
+                                operation_type: WriteOperationType::Move,
+                                files_processed: files_extracted,
+                                rollback: left.on_cancel(),
+                            });
+                            ExecutionStatus::Canceled
+                        }
+                        Err(EditError::Op(err)) => {
+                            // The extract landed but the archive couldn't be rewritten: the
+                            // entries are intact and the copies are at the destination (no
+                            // data loss), a move whose sources couldn't be removed. Reported
+                            // as a plain cross-volume move reports one (`SourceNotRemoved`,
+                            // #1695), unless the extract failed too: as there, the
+                            // transfer's own failure stays the one reported.
+                            let err = match (extract_error, first_moving) {
+                                (Some(extract_error), _) => left.beside(extract_error),
+                                (None, Some(first)) => WriteOperationError::SourceNotRemoved {
+                                    path: failed_path_text(&first),
+                                    landed_at: failed_path_text(&dest_path),
+                                    cause: Box::new(left.beside(err)),
+                                },
+                                (None, None) => left.beside(err),
+                            };
+                            events.emit_error(WriteErrorEvent::new(op_id.to_string(), WriteOperationType::Move, err));
+                            ExecutionStatus::Failed
                         }
                     }
-                    task_guard.disarm();
-                    ops.manager().on_settled(&op_id);
-                    return;
-                }
-
-                // Phase 2 — rewrite the archive to drop the fully-extracted sources.
-                // The MOVE INVARIANT holds: the copy engine synced every destination
-                // file, the closing barrier above confirmed them, and cancel/rollback
-                // was handled above, so no entry is deleted
-                // whose bytes aren't durably on disk and staying there.
-                // Only what the reader showed, so what it hid under a moved
-                // folder, which never extracted, stays in the archive.
-                let changeset = Changeset {
-                    deletes: inner_deletes,
-                    deletes_spare_hidden: true,
-                    ..Default::default()
                 };
-                let hooks = Arc::new(MutatorHooks::new(
-                    Arc::clone(&state),
-                    Arc::clone(&events),
-                    op_id.to_string(),
-                    WriteOperationType::Move,
-                    progress_interval,
-                ));
-                let hooks_for_blocking = Arc::clone(&hooks);
-                let delete_result = run_managed_edit(
-                    &source_volume_id,
-                    archive_path.clone(),
-                    Arc::clone(&state),
-                    hooks.remote_commit(),
-                    move |working: &Path| {
-                        mutator::apply(working, &changeset, &*hooks_for_blocking).map_err(|e| match e {
-                            MutationError::Cancelled => EditError::Cancelled,
-                            other => EditError::Op(to_write_error(working, other)),
-                        })
-                    },
-                )
-                .await;
-                // What the rewrite left behind, as every archive edit's terminal
-                // takes it: its temps go to the background cleanup on the
-                // parent's drive, and a stop names them and the new archives it
-                // kept. The extract's own were its copy's cleanup's.
-                let left = EditLeftovers::of(&state, &source_volume_id, None);
-                match delete_result {
-                    Ok(()) => match extract_error {
-                        // Fully clean, or a partial converge (some sources skipped):
-                        // the moved entries are gone from the archive.
-                        None => events.emit_complete(WriteCompleteEvent {
-                            operation_id: op_id.to_string(),
-                            operation_type: WriteOperationType::Move,
-                            files_processed: files_extracted,
-                            files_skipped,
-                            bytes_processed: bytes_extracted,
-                            appeared_during_move: None,
-                            top_level_skipped: None,
-                            refused: None,
-                            metadata_left_behind: state.metadata_losses.left_behind(op_id.as_str()),
-                            durability_unconfirmed: None,
-                            locked_kept: None,
-                            already_gone: None,
-                            attribute_skips: None,
-                        }),
-                        // The durable prefix moved out, but a later source failed to
-                        // extract — surface the failure. A retry moves the rest (it
-                        // CONVERGES: the prefix is already gone from the archive).
-                        Some(err) => events.emit_error(WriteErrorEvent::new(
-                            op_id.to_string(),
-                            WriteOperationType::Move,
-                            left.beside(err),
-                        )),
-                    },
-                    Err(EditError::Cancelled) => {
-                        // Cancelled during the archive rewrite: the extract already
-                        // landed and the archive is intact (temp abandoned) —
-                        // effectively a completed copy.
-                        events.emit_cancelled(WriteCancelledEvent {
-                            operation_id: op_id.to_string(),
-                            operation_type: WriteOperationType::Move,
-                            files_processed: files_extracted,
-                            rollback: left.on_cancel(),
-                        });
-                    }
-                    Err(EditError::Op(err)) => {
-                        // The extract landed but the archive couldn't be rewritten: the
-                        // entries are intact and the copies are at the destination (no
-                        // data loss), a move whose sources couldn't be removed. Reported
-                        // as a plain cross-volume move reports one (`SourceNotRemoved`,
-                        // #1695), unless the extract failed too: as there, the
-                        // transfer's own failure stays the one reported.
-                        let err = match (extract_error, first_moving) {
-                            (Some(extract_error), _) => left.beside(extract_error),
-                            (None, Some(first)) => WriteOperationError::SourceNotRemoved {
-                                path: failed_path_text(&first),
-                                landed_at: failed_path_text(&dest_path),
-                                cause: Box::new(left.beside(err)),
-                            },
-                            (None, None) => left.beside(err),
-                        };
-                        events.emit_error(WriteErrorEvent::new(op_id.to_string(), WriteOperationType::Move, err));
-                    }
-                }
 
+                // Closes the row the move opened, before the terminal's cleanup.
+                finalize_archive_op(state.scope(), ArchiveSubkind::Edit, false, status, Some(moved));
                 task_guard.disarm();
                 ops.manager().on_settled(&op_id);
             })

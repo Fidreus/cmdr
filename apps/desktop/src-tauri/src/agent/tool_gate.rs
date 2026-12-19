@@ -99,11 +99,20 @@ fn wrong_params_content(call: &AgentToolCall, error: &ToolError) -> Value {
     content
 }
 
-/// Whether a handler's refusal is about what the call asked for. Its typed `data` marks one that's about
-/// something else: a dialog in the way, a person's no, a setting. Reading only the code and that shape,
-/// and at worst it hands over a schema nobody needed.
+/// Whether a handler's refusal is about what the call asked for: no `data` (an untyped handler's "your
+/// params"), or a typed `refusal: "invalidParams"` (a typed tool's request that wouldn't decode). Any
+/// other typed `data` marks a refusal about something else: a dialog in the way, a person's no, a
+/// setting, an operation that isn't running. Reading only the code and that shape, and at worst it
+/// hands over a schema nobody needed.
 fn is_about_the_params(error: &ToolError) -> bool {
-    error.code == INVALID_PARAMS && error.data.is_none()
+    error.code == INVALID_PARAMS
+        && match &error.data {
+            None => true,
+            Some(data) => {
+                data.get("refusal").and_then(Value::as_str)
+                    == Some(crate::tools::refusal_tokens::INVALID_PARAMS.as_str())
+            }
+        }
 }
 
 /// A `ToolError` as the model reads it. `data` rides along, since it's the contract and the message
@@ -286,8 +295,15 @@ async fn route_call<R: Runtime>(
                 };
             }
         };
-        let RenameDispatchOutcome { result, proposal } =
-            crate::tools::propose::rename::dispatch(app, scope, &call.call_id, &arguments).await;
+        let RenameDispatchOutcome { result, proposal } = crate::tools::propose::rename::dispatch(
+            app,
+            scope,
+            // The turn's own caller, as every other tool's context carries it.
+            Caller::Agent { origin: turn.origin }.initiator(),
+            &call.call_id,
+            &arguments,
+        )
+        .await;
         return DispatchOutcome { result, proposal };
     }
     // What a handler may want to know about this turn: which thread a proposal records, the origin
@@ -434,6 +450,49 @@ mod tests {
             error_content(&ToolError::internal("Nope.")),
             json!({ "problem": "Nope." })
         );
+    }
+
+    /// A typed tool's request that wouldn't decode hands the schema back, as a data-less refusal does;
+    /// a tool's own refusal (an operation that isn't running, say) doesn't, since the params were fine.
+    #[test]
+    fn only_a_decode_failure_or_an_untyped_params_refusal_hands_the_schema_back() {
+        let decode = ToolError::invalid_params("'limit' takes a whole number; got \"x\".").with_data(json!({
+            "refusal": "invalidParams", "field": "limit", "got": "x", "takes": "a whole number",
+        }));
+        assert!(is_about_the_params(&decode));
+        assert!(
+            is_about_the_params(&ToolError::invalid_params("Missing 'x'")),
+            "an untyped handler's refusal"
+        );
+        let own = ToolError::invalid_params("Not running.")
+            .with_data(json!({ "refusal": "notRunning", "operationId": "op-1" }));
+        assert!(!is_about_the_params(&own));
+        let unavailable =
+            ToolError::internal("No journal.").with_data(json!({ "refusal": "unavailable", "seam": "x" }));
+        assert!(!is_about_the_params(&unavailable), "-32603 is never about the params");
+    }
+
+    /// The same split on real failures from a typed tool, through the dispatch and the hosted map.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn real_failures_from_a_typed_tool_split_the_same_way() {
+        let app = tauri::test::mock_app();
+        let ctx = ToolCtx {
+            caller: Caller::External { direct: true },
+            cancel: CancellationToken::new(),
+            conversation_id: None,
+            asked: None,
+        };
+        let run = |params: Value| {
+            let app = app.handle().clone();
+            let ctx = ctx.clone();
+            async move { execute_tool(&app, &ctx, "queue", &params).await }
+        };
+        let decode = run(json!({ "action": "pause" })).await.expect_err("no id");
+        assert!(is_about_the_params(&decode), "{decode:?}");
+        let own = run(json!({ "action": "pause", "operationId": "no-such-op" }))
+            .await
+            .expect_err("unknown");
+        assert!(!is_about_the_params(&own), "{own:?}");
     }
 
     /// A question Stop took down ends in the words of any call Stop ended.

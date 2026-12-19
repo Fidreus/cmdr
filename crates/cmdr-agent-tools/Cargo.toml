@@ -24,10 +24,16 @@ cmdr-operations = { path = "../cmdr-operations" }
 # The journal's read connection (`OperationLogReads` hands one out), the type its
 # query functions take. Features match `cmdr-operation-log`'s, so nothing unifies new.
 rusqlite = { version = "0.43", features = ["bundled", "collation", "fallible_uint"] }
+# The tools' input schemas derive from their request types (`json::schema_of`), so a field
+# the operation never reads is a compiler warning and the schema can't drift from it.
+schemars = "1"
 # The shown-text serializers are `serialize_with` functions over a `Serializer`.
 serde = "1"
 # Params arrive and answers leave as JSON values, the wire shape of every tool.
 serde_json = "1"
+# The path to the field a request failed to decode at, so a refusal names its field from the
+# deserializer's path and never from its message.
+serde_path_to_error = "0.1"
 # `Location` and `MissToken` cross into the app's `bindings.ts`. Pinned to the exact
 # pre-release `cmdr-fs` and the app use: two `specta` crates in one graph would make
 # these `Type` impls stop satisfying `tauri-specta`.

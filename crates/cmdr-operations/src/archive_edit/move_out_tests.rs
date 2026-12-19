@@ -137,6 +137,7 @@ async fn move_out_lands_files_at_dest_deletes_entries_and_keeps_the_remainder() 
             dest_volume,
             crate::testing::app_path_of(&dest_dir),
             move_out_config(),
+            cmdr_operation_log::types::Initiator::User,
         )
         .await
         .expect("start move-out");
@@ -202,6 +203,7 @@ async fn move_out_dest_failure_deletes_nothing_and_leaves_the_archive_readable()
             dest_volume,
             crate::testing::app_path_buf("/out"),
             move_out_config(),
+            cmdr_operation_log::types::Initiator::User,
         )
         .await
         .expect("start move-out");
@@ -262,6 +264,7 @@ async fn move_out_a_lone_skipped_source_stays_in_the_archive() {
             dest_volume,
             crate::testing::app_path_of(&dest_dir),
             config,
+            cmdr_operation_log::types::Initiator::User,
         )
         .await
         .expect("start move-out");
@@ -315,6 +318,7 @@ async fn move_out_cancel_leaves_the_archive_untouched() {
             dest_volume,
             crate::testing::app_path_of(&dest_dir),
             move_out_config(),
+            cmdr_operation_log::types::Initiator::User,
         )
         .await
         .expect("start move-out");
@@ -385,6 +389,7 @@ async fn move_out_dir_with_a_deep_skipped_child_keeps_that_child_in_the_archive(
             dest_volume,
             crate::testing::app_path_of(&dest_dir),
             config,
+            cmdr_operation_log::types::Initiator::User,
         )
         .await
         .expect("start move-out");
@@ -535,6 +540,7 @@ async fn move_out_partial_skip_converges_deletes_landed_keeps_skipped() {
             dest_volume,
             crate::testing::app_path_of(&dest_dir),
             config,
+            cmdr_operation_log::types::Initiator::User,
         )
         .await
         .expect("start move-out");
@@ -598,6 +604,7 @@ async fn move_out_error_mid_tree_deletes_only_the_durable_prefix() {
             dest_volume,
             crate::testing::app_path_buf("/out"),
             move_out_config(),
+            cmdr_operation_log::types::Initiator::User,
         )
         .await
         .expect("start move-out");
@@ -653,6 +660,7 @@ async fn move_out_rollback_deletes_nothing_from_the_archive() {
             dest_volume,
             crate::testing::app_path_of(&dest_dir),
             move_out_config(),
+            cmdr_operation_log::types::Initiator::User,
         )
         .await
         .expect("start move-out");
@@ -707,6 +715,7 @@ async fn move_out_lands_tags_and_leaves_no_orphan_sidecar() {
             dest_volume,
             crate::testing::app_path_of(&dest_dir),
             move_out_config(),
+            cmdr_operation_log::types::Initiator::User,
         )
         .await
         .expect("start move-out");
@@ -771,6 +780,7 @@ async fn move_out_of_a_folder_keeps_the_entries_the_reader_hid_under_it() {
             dest_volume,
             crate::testing::app_path_of(&dest_dir),
             move_out_config(),
+            cmdr_operation_log::types::Initiator::User,
         )
         .await
         .expect("start move-out");
@@ -890,6 +900,7 @@ async fn move_out_whose_rewrite_is_refused_reports_the_sources_not_removed() {
             dest_volume,
             crate::testing::app_path_of(&dest_dir),
             move_out_config(),
+            cmdr_operation_log::types::Initiator::User,
         )
         .await
         .expect("start move-out");
@@ -972,6 +983,7 @@ async fn move_out_whose_rewrite_stops_names_the_temp_it_left() {
             dest,
             crate::testing::app_path_buf("/out"),
             move_out_config(),
+            cmdr_operation_log::types::Initiator::User,
         )
         .await
         .expect("start move-out");
@@ -1009,4 +1021,80 @@ async fn move_out_whose_rewrite_stops_names_the_temp_it_left() {
         inner.exists(app_path!("/share/a.zip")).await,
         "the archive stays at its name"
     );
+}
+
+/// Reads the move-out's journal row once its extract and rewrite settled.
+async fn journaled_move_out_row(
+    log: &TestOperationLog,
+    op_id: &str,
+) -> Option<cmdr_operation_log::store::OperationRow> {
+    use cmdr_operation_log::store::{open_read_connection, read_operation};
+    let jdb = log.db().to_path_buf();
+    let id = op_id.to_string();
+    wait_until_async(Duration::from_secs(5), "the move-out's journal row to finish", || {
+        open_read_connection(&jdb)
+            .ok()
+            .and_then(|c| read_operation(&c, &id).ok().flatten())
+            .is_some_and(|r| r.execution_status != cmdr_operation_log::types::ExecutionStatus::Running)
+    })
+    .await;
+    let conn = open_read_connection(log.db()).expect("read conn");
+    read_operation(&conn, op_id).expect("read")
+}
+
+/// A move out of a zip journals one archive-edit row under the initiator of whoever
+/// started it (TC4a). Before, the move-out opened no row at all, so an agent's move
+/// out of a zip left no credit anywhere.
+#[tokio::test]
+async fn move_out_journals_its_row_under_the_initiator_of_whoever_started_it() {
+    use cmdr_local::LocalPosixVolume;
+    use cmdr_operation_log::types::{ArchiveSubkind, Initiator, OpKind, RollbackState};
+
+    for initiator in [Initiator::User, Initiator::AiClient, Initiator::Agent] {
+        let log = TestOperationLog::new("move_out_journals_initiator");
+        let engine = TestOperations::journaling_into(&log);
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let archive = tmp.path().join("a.zip");
+        write_multi_zip(&archive, &[("keep.txt", b"keep"), ("move_me.txt", b"payload")]);
+        let dest_dir = tmp.path().join("out");
+        std::fs::create_dir_all(&dest_dir).expect("mkdir dest");
+        let dest_volume: Arc<dyn Volume> = Arc::new(LocalPosixVolume::local_folder(
+            "dest",
+            dest_dir.clone(),
+            crate::host::testing::pane_order_host(),
+        ));
+
+        let events = Arc::new(CollectorEventSink::new());
+        let start = engine
+            .route_archive_move_out(
+                Arc::clone(&events) as Arc<dyn OperationEventSink>,
+                "root".to_string(),
+                archive_source_volume(&archive),
+                crate::testing::app_paths_of([archive.join("move_me.txt")]),
+                "dest".to_string(),
+                dest_volume,
+                crate::testing::app_path_of(&dest_dir),
+                move_out_config(),
+                initiator,
+            )
+            .await
+            .expect("start move-out");
+
+        let row = journaled_move_out_row(&log, &start.operation_id)
+            .await
+            .expect("a move out of a zip journals a row");
+        assert_eq!(row.initiator, initiator, "the row credits whoever started the move");
+        assert_eq!(row.kind, OpKind::ArchiveEdit);
+        assert_eq!(row.archive_subkind, Some(ArchiveSubkind::Edit));
+        assert_eq!(
+            (row.items_done, row.bytes_total),
+            (1, 7),
+            "the header says what the extract moved, ❌ not zero done"
+        );
+        assert_eq!(
+            row.rollback_state,
+            RollbackState::NotRollbackable,
+            "an archive rewrite can't be reversed"
+        );
+    }
 }

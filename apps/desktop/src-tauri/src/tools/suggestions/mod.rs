@@ -57,7 +57,14 @@ pub(crate) fn stage_for_test(
     facts: &crate::location::resolve::VolumeFacts,
 ) -> i64 {
     let planned = input::plan_sweep(call, 0, facts).expect("the call is valid");
-    let report =
-        propose::apply_planned_sweep(conn, &crate::agent::suggested_ops::DriveIndex, planned, None, 0).expect("staged");
+    let report = propose::apply_planned_sweep(
+        conn,
+        &crate::agent::suggested_ops::DriveIndex,
+        planned,
+        None,
+        cmdr_operation_log::types::Initiator::Agent,
+        0,
+    )
+    .expect("staged");
     report.groups[0].group_id
 }

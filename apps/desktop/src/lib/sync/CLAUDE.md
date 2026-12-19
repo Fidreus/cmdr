@@ -31,7 +31,7 @@ in `routes/(main)/+page.svelte`.
 - **Selection is visible indexes**; any new view (filters, a folder opened, a re-compare) clears it.
 - **The knobs are remembered** (mode, options, Filter, show filters; never the folders) in `sync-last.json`, saved on
   close only once the person changed one: a tool's `propose_sync` merges its mode and options over them and, untouched,
-  saves nothing. Start names `agentEdited` when the person changed an agent's proposal. DETAILS § "Last settings".
+  saves nothing. Who a run credits is the backend session's call, never the dialog's (DETAILS § "Who a run credits").
 - **Start hands over and closes**: the operation id goes to `foregroundOperation` after the dialog is gone.
 
 Layout, key table, data flow, and decisions: `DETAILS.md`.

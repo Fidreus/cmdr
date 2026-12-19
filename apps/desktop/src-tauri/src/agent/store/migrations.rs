@@ -127,6 +127,11 @@ pub const MIGRATIONS: &[Migration] = &[
         description: "agent_activity: reads, memory writes, and quiet wakes, the activity view's own rows",
         up: migrate_v17_agent_activity,
     },
+    Migration {
+        version: 18,
+        description: "proposals.proposer: who proposed a group, so its approval credits them",
+        up: migrate_v18_proposal_proposer,
+    },
 ];
 
 /// The meta key holding the integer schema version (as text). Absent ⇒ 0 (a fresh DB
@@ -655,6 +660,14 @@ fn migrate_v15_about_this_thread(tx: &Transaction<'_>) -> rusqlite::Result<()> {
 /// rows (`decision_of`), and the reason is what keeps it from asking the user why all over again.
 fn migrate_v16_proposal_reject_reason(tx: &Transaction<'_>) -> rusqlite::Result<()> {
     tx.execute_batch("ALTER TABLE proposals ADD COLUMN reject_reason TEXT;")
+}
+
+/// Version 18: `proposals.proposer`, the operation-log initiator token of whoever proposed the
+/// group (`agent` for Ask Cmdr, `ai_client` for an outside MCP client). The approval bridge
+/// credits it, so an outside client's approved proposal isn't Ask Cmdr's. A group stored
+/// before this step reads as `agent`, which is what every stored group was credited as.
+fn migrate_v18_proposal_proposer(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch("ALTER TABLE proposals ADD COLUMN proposer TEXT NOT NULL DEFAULT 'agent';")
 }
 
 /// Version 17: `agent_activity`, the activity view's own rows (#198): only what no other store

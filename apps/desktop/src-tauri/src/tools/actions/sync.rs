@@ -52,6 +52,45 @@ fn options_payload(params: &Value) -> Result<Value, ToolError> {
     Ok(options)
 }
 
+/// Records what this call proposed in the backend and answers the id the dialog carries to `sync_open`:
+/// who asked (the caller, never a webview's word) and the plan it asked for. The session credits its run
+/// from this, so the person's changes show as a difference from it (`sync/session_provenance.rs`).
+fn record_proposal(
+    ctx: &ToolCtx,
+    params: &Value,
+    left: &crate::location::Location,
+    right: &crate::location::Location,
+    mode: &str,
+) -> Result<String, ToolError> {
+    use crate::sync::session::{NamedKeys, Proposal};
+    let root = |place: &crate::location::Location| {
+        crate::commands::wire_path::read_on_volume(&place.path)
+            .map(|root| (place.volume_id.clone(), root))
+            .map_err(|_| ToolError::invalid_params("A folder of the proposal isn't a path Cmdr can open."))
+    };
+    let sync_mode = match mode {
+        "bothWays" => cmdr_sync::model::SyncMode::BothWays,
+        "updateRight" => cmdr_sync::model::SyncMode::UpdateRight,
+        "mirrorRight" => cmdr_sync::model::SyncMode::MirrorRight,
+        _ => cmdr_sync::model::SyncMode::CompareOnly,
+    };
+    let named = NamedKeys {
+        by: params.get("compareBy").is_some(),
+        subfolders: params.get("subfolders").is_some(),
+        include_hidden: params.get("includeHidden").is_some(),
+        filter: params.get("filter").is_some(),
+    };
+    let proposal = Proposal::new(
+        ctx.caller.initiator(),
+        root(left)?,
+        root(right)?,
+        sync_mode,
+        super::compare::parse_compare_options(params)?,
+        named,
+    );
+    Ok(crate::sync::app::app_sync().propose(proposal))
+}
+
 /// Opens the sync dialog on two folders, in `mode`, for a person to review and start.
 ///
 /// Ack contract: as `copy`, a round trip the frontend answers once the dialog is up, then the
@@ -64,11 +103,13 @@ pub async fn execute_propose_sync<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
         Ok(places) => places,
         Err(miss) => return Ok(miss),
     };
+    let proposal = record_proposal(ctx, params, &left, &right, mode)?;
     let payload = json!({
         "left": { "volumeId": left.volume_id, "path": left.path },
         "right": { "volumeId": right.volume_id, "path": right.path },
         "mode": mode,
         "options": options,
+        "proposal": proposal,
     });
     open_dialog(app, "sync", "mcp-sync", ctx.stamp(payload), SYNC_DIALOG).await
 }

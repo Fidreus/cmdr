@@ -62,7 +62,9 @@ independent bounds, each answering a different question:
 
 Evidence rides `RenameProposalRowSnapshot` to the frontend. Preflight and apply don't read it (the tool boundary already
 checked it), with one exception: apply reads the SOURCE to pick the operation log's initiator, because a batch carrying a
-user-edited row is `Initiator::AgentEdited` rather than `Agent`.
+user-edited row is `Initiator::AgentEdited` rather than the group's proposer (`bulk_rename_initiator`: `Initiator::after_review`
+over `ProposalGroup::proposer`, the propose call's `Caller::initiator()` stored on the group row). Every propose tool
+(`propose_suggestions`, `propose_server`, `propose_rename_plan`, `multi_rename`'s proposal) stamps it on `NewGroup::proposer`.
 
 **`EvidenceSource::UserEdited` is the review dialog's word, never the model's.** It means the user typed the name
 themselves, so the row carries an empty detail and no coverage. Only [the revise path](#revising-one-row) sets it; a plan

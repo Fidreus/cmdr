@@ -20,6 +20,7 @@ describe('resolveSyncRequest', () => {
         right: panes.right,
         mode: undefined,
         options: undefined,
+        proposal: null,
         initiator: 'user',
         guard: false,
       },
@@ -52,7 +53,14 @@ describe('resolveSyncRequest', () => {
   it('keeps a tool’s folders, mode, options, and who asked; a side it left out is the pane’s', () => {
     const named = { volumeId: 'root', path: '/tmp/test_dir_a' }
     const answer = resolveSyncRequest(
-      { left: named, mode: 'mirrorRight', options: { by: 'sizeOnly' }, initiator: 'agent', guard: true },
+      {
+        left: named,
+        mode: 'mirrorRight',
+        options: { by: 'sizeOnly' },
+        proposal: 'prop-1',
+        initiator: 'agent',
+        guard: true,
+      },
       (side) => panes[side],
       () => 'local',
     )
@@ -63,6 +71,7 @@ describe('resolveSyncRequest', () => {
         right: panes.right,
         mode: 'mirrorRight',
         options: { by: 'sizeOnly' },
+        proposal: 'prop-1',
         initiator: 'agent',
         guard: true,
       },

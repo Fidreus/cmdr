@@ -899,7 +899,8 @@ wrong name gets corrected in place.
   rename, not a kept name.
 - A `userEdited` row renders the label alone ("You typed this name"): its detail is empty by construction, because the
   user's name claims nothing and must never inherit the model's quote. Provenance in the operation log follows: a batch
-  carrying one user-edited row is logged as `agentEdited`, not `agent`.
+  carrying one user-edited row is logged as `agentEdited`, not the proposer's `agent` (an outside client's batch stays
+  `aiClient`).
 
 ## The "Why this name" column
 

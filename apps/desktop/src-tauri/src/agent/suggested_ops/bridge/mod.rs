@@ -353,6 +353,9 @@ fn approved_runs_as(shown: Option<RunsAs>, now: Option<RunsAs>) -> Option<RunsAs
 /// Turn a claimed group into the executor call its verb describes, or into the fallback the
 /// user approved instead (`runs`).
 ///
+/// Every start credits the group's own proposer (`group.proposer`: Ask Cmdr's `agent`, or an
+/// outside client's `aiClient`), ❌ never a hard-coded one.
+///
 /// Every cross-volume verb goes through the ROUTED entry points, the same ones the transfer
 /// commands use, so an approved transfer resolves its volumes and its destination path the
 /// way a clicked one does. Extract needs no arm of its own: its sources resolve to an
@@ -376,7 +379,7 @@ async fn start_for(
                 sources,
                 WriteOperationConfig::default(),
                 Some(group.source_volume_id.clone()),
-                Initiator::Agent,
+                group.proposer,
                 Some(expected),
             )
             .await
@@ -394,7 +397,7 @@ async fn start_for(
                     volume,
                     path,
                     config,
-                    Initiator::Agent,
+                    group.proposer,
                     Some(expected),
                 )
                 .await
@@ -413,7 +416,7 @@ async fn start_for(
                     volume,
                     path,
                     config,
-                    Initiator::Agent,
+                    group.proposer,
                     Some(expected),
                 )
                 .await
@@ -431,7 +434,7 @@ async fn start_for(
                     VolumeCopyConfig::default(),
                     // An agent's suggestion never encrypts: a password is the person's to type.
                     None,
-                    Initiator::Agent,
+                    group.proposer,
                 )
                 .await
                 .map_err(ApprovalRefusal::Engine)
@@ -442,7 +445,7 @@ async fn start_for(
                 sources,
                 None,
                 WriteOperationConfig::default(),
-                Initiator::Agent,
+                group.proposer,
                 Some(expected),
             )
             .await
@@ -453,7 +456,7 @@ async fn start_for(
                 sources,
                 WriteOperationConfig::default(),
                 Some(group.source_volume_id.clone()),
-                Initiator::Agent,
+                group.proposer,
                 Some(expected),
             )
             .await
@@ -471,7 +474,7 @@ async fn start_for(
             let rows = rename_rows(&parent, ops, &sources, &expected)?;
             // Routed: where a rename copies (an S3 folder), the batch runs as one move.
             engine
-                .start_renames(events, group.source_volume_id.clone(), rows, Initiator::Agent)
+                .start_renames(events, group.source_volume_id.clone(), rows, group.proposer)
                 .await
                 .map(|started| started.operation)
                 .map_err(ApprovalRefusal::Rename)

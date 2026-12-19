@@ -60,6 +60,7 @@ fn fixture(dir: &TestDir) -> (Connection, Connection, i64, Vec<ProposalOp>) {
         &conn,
         set_id,
         &NewGroup {
+            proposer: cmdr_operation_log::types::Initiator::Agent,
             intent: GroupIntent::Trash {
                 sources: ["/Users/someone/Downloads/one.dmg", "/Users/someone/Downloads/two.dmg"]
                     .into_iter()
@@ -274,6 +275,7 @@ fn a_settled_run_retires_other_suggestions_ops_on_the_files_it_changed() {
             &conn,
             set_id,
             &NewGroup {
+                proposer: cmdr_operation_log::types::Initiator::Agent,
                 intent: GroupIntent::Trash {
                     sources: paths
                         .iter()
@@ -529,6 +531,7 @@ fn vanished_rename_group(dir: &TestDir) -> (Connection, Connection, i64) {
         &conn,
         set_id,
         &NewGroup {
+            proposer: cmdr_operation_log::types::Initiator::Agent,
             intent: GroupIntent::Rename {
                 parent: parent.clone(),
                 renames: vec![crate::agent::store::proposals::NewRename {
@@ -650,6 +653,7 @@ fn trash_group_on(dir: &TestDir, volume_id: &str) -> (Connection, Connection, i6
         &conn,
         set_id,
         &NewGroup {
+            proposer: cmdr_operation_log::types::Initiator::Agent,
             intent: GroupIntent::Trash {
                 sources: vec![NewOp {
                     source_path: "/public/old.iso".to_string(),
@@ -752,6 +756,7 @@ async fn an_approved_delete_group_on_the_local_disk_records_its_op_done() {
         &conn,
         set_id,
         &NewGroup {
+            proposer: cmdr_operation_log::types::Initiator::Agent,
             intent: GroupIntent::Delete {
                 sources: vec![NewOp {
                     source_path: stored_text(&file),
@@ -889,6 +894,7 @@ async fn a_rename_the_review_started_settles_its_group_and_its_thread_line() {
         &conn,
         set_id,
         &NewGroup {
+            proposer: cmdr_operation_log::types::Initiator::Agent,
             intent: GroupIntent::Rename {
                 parent: parent.clone(),
                 renames: vec![NewRename {
@@ -1033,6 +1039,7 @@ async fn an_approved_named_move_lands_each_file_under_its_name() {
         &conn,
         set_id,
         &NewGroup {
+            proposer: cmdr_operation_log::types::Initiator::Agent,
             intent: GroupIntent::Move {
                 destination: crate::agent::store::proposals::WritableDestination::new(crate::location::Location {
                     volume_id: "root".to_string(),
@@ -1068,4 +1075,86 @@ async fn an_approved_named_move_lands_each_file_under_its_name() {
     .await;
     assert!(!inbox.join("Invoice-X.pdf").exists(), "moved, not copied");
     assert!(!paid.join("Invoice-X.pdf").exists(), "landed under its new name only");
+}
+
+/// ❗ **An approved group credits whoever proposed it.** The bridge hard-coded `Initiator::Agent`,
+/// so an outside MCP client's approved proposal was journaled as Ask Cmdr's.
+#[tokio::test]
+async fn an_approved_group_is_journaled_under_its_proposer() {
+    use crate::agent::store::proposals::{ClaimOutcome, OpSelection, record_acceptance};
+    use cmdr_operation_log::store::{open_read_connection, read_operation};
+    use cmdr_operation_log::types::{ExecutionStatus, Initiator};
+    use cmdr_operations::testing::TestOperationLog;
+
+    ensure_root_volume();
+    for proposer in [Initiator::Agent, Initiator::AiClient] {
+        let dir = TestDir::new("bridge_credits_the_proposer");
+        let file = dir.join("old.dmg");
+        std::fs::write(&file, b"installer").expect("seed");
+        let conn = open_write_connection(&dir.join("main.db")).expect("open");
+        let set_id = create_sweep(&conn, &NewSweep::default(), 100).expect("sweep");
+        let group_id = create_group(
+            &conn,
+            set_id,
+            &NewGroup {
+                proposer,
+                intent: GroupIntent::Delete {
+                    sources: vec![NewOp {
+                        source_path: stored_text(&file),
+                        snapshot: None,
+                    }],
+                },
+                source_volume_id: "root".to_string(),
+                display_name: "one installer".to_string(),
+                rationale: None,
+                selector: None,
+            },
+            100,
+        )
+        .expect("group");
+        record_acceptance(&conn, group_id, 0, &OpSelection::all_except(&[]), 150).expect("preflight");
+        let ops = page_ops(&conn, group_id, 10, 0).expect("ops");
+        let sources = vec![typed(&file)];
+        let volume = crate::file_system::volume::manager::get_volume_manager()
+            .get("root")
+            .expect("root volume");
+        let expected = super::capture_expected_sources(volume.as_ref(), &sources)
+            .await
+            .expected;
+        let ClaimOutcome::Claimed(claimed) =
+            crate::agent::suggested_ops::approve(&conn, group_id, 200).expect("approve")
+        else {
+            panic!("the claim is refused");
+        };
+        let log = TestOperationLog::new("bridge_credits_the_proposer");
+        let engine = crate::operations_host::test_engine_journaling_into(&log);
+
+        let started = super::start_for(
+            &engine,
+            &claimed.group,
+            None,
+            sources,
+            super::BoundOps { ops: &ops, expected },
+            Arc::new(CollectorEventSink::new()),
+        )
+        .await
+        .expect("the delete starts");
+
+        let db = log.db().to_path_buf();
+        let op_id = started.operation_id.clone();
+        crate::test_support::wait_until_async(std::time::Duration::from_secs(5), "the delete's row finishes", || {
+            open_read_connection(&db)
+                .ok()
+                .and_then(|c| read_operation(&c, &op_id).ok().flatten())
+                .is_some_and(|row| row.execution_status != ExecutionStatus::Running)
+        })
+        .await;
+        let row = read_operation(&open_read_connection(log.db()).expect("read"), &started.operation_id)
+            .expect("read")
+            .expect("the delete journaled a row");
+        assert_eq!(
+            row.initiator, proposer,
+            "the approval credits whoever proposed the group"
+        );
+    }
 }

@@ -112,11 +112,15 @@ A source that cannot be read at preflight simply gets no entry, and the binding 
 
 **One typed path per op**: the preflight stat, the binding's keys, the rename rows (their parent too), and the transfer names all read the op's start path, read from the stored text through the door the review's live facts read it through (`wire_path::read_on_volume`), so they can't disagree. The engine's binding (`ExpectedSources`) and per-source names (`TransferLeaves::per_source`) key by that app path (`cmdr-operations`' `source_keys.rs`), and the fingerprint read crosses to the OS only for a local volume (`SourceFingerprint::read_on`: `to_native` there, the typed path to any other volume): ❌ never the stored text as a `PathBuf`, which keeps a trailing `/` the app path drops (a file's stat refuses it) and holds escapes only the crossing decodes. So approval stats the file the review showed (`bridge/tests.rs::preflight_stats_the_path_the_live_facts_stat`).
 
-**Decision: the operation log records `Initiator::Agent`, even though behaviour is identical either way.**
+**Decision: the operation log records whoever proposed the group (`ProposalGroup::proposer`), even though behaviour is identical either way.**
 **Why**: the guiding principle is about BEHAVIOUR, not about erasing provenance. An approved op runs exactly as a
 clicked one does, and the audit trail is the one place the difference is worth keeping: recording plain `User` would
-make "what did the agent talk me into?" permanently unanswerable, at no benefit. `AgentEdited` marks the mixed case,
-where the user typed the name themselves (invariant 10) and the row would otherwise credit the model for it.
+make "what did the agent talk me into?" permanently unanswerable, at no benefit. The proposer is the propose call's
+`Caller::initiator()`, stored on the group row (`agent` for Ask Cmdr, `aiClient` for an outside MCP client; an amend by
+another caller makes the group that caller's), and `start_for` passes it to every start, so an outside client's approved
+proposal credits the client (`bridge/tests.rs::an_approved_group_is_journaled_under_its_proposer`). `Initiator::after_review`
+marks the mixed case (`AgentEdited`), where the user typed the name themselves (invariant 10) and the row would
+otherwise credit the model for it: only Ask Cmdr's proposals turn mixed, since the log has no mixed variant for a client.
 
 **A move or copy with names is still one executor call.** `named_config` is the default config a click gets plus `TransferLeaves::per_source`, built by `transfer_names` from each op's stored NAME (`proposal_ops.destination`; `NULL` keeps the source's own). Its keys are EXACTLY the sources the binding keeps: a source preflight couldn't fingerprint, which the binding drops, takes its name with it. The engine validates the map once at the routed start (`crates/cmdr-operations/src/transfer/DETAILS.md` § Named destinations), the same rules the proposal already checked (`../../tools/suggestions/DETAILS.md` § Moving or copying under a new name), so an approved group refusing there means something changed since. ❌ Never split a named group into several operations: one group is one call, one queue row, and one undo.
 

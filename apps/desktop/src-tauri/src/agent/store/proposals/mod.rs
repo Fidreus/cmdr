@@ -60,6 +60,7 @@ pub use write::{
 };
 
 use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
+use cmdr_operation_log::types::Initiator;
 
 use crate::agent::types::{ProposalStatus, ProposalVerb, Reversibility};
 use crate::location::Location;
@@ -337,6 +338,9 @@ pub struct ProposalGroup {
     /// The folder every op sits directly in, written with the op list ([`shared_parent`]); `None`
     /// when the ops span folders.
     pub source_folder: Option<String>,
+    /// Who proposed the group, as the operation log names them: the initiator its approval
+    /// credits. A group stored before v18 reads as `Agent`.
+    pub proposer: Initiator,
 }
 
 /// Decode a stored token, or report which column held what.

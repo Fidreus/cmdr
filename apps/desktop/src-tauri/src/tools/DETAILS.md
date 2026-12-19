@@ -124,7 +124,9 @@ agent's one line in the prompt, and `tool_details` and `use_tool` reaching it; a
 
 **What every new tool also needs, each failing a test when it's missing:**
 
-1. **The handler and the schema**: `actions/compare.rs` and `actions/sync.rs`, schemas in `schemas/sync.rs`. Each place is
+1. **The handler and the schema**: `actions/compare.rs` and `actions/sync.rs`, schemas in `schemas/sync.rs`. (A
+   path-addressed tool in `cmdr-agent-tools` is a typed `Tool` instead: a request type whose derived schema is the
+   input schema, an answer, and refusals as types. `crates/cmdr-agent-tools/DETAILS.md` § The typed tool.) Each place is
    `path` + optional `volumeId` (§ The location contract, and its two fields in `agent_path.rs`'s `fields`), rows go through
    `fit_to_result_budget`, and the schema closes itself with a `type` on every property.
 2. **A rail label**: `doing` and `done` in `ask-cmdr-tool-label-keys.ts` and `messages/en/askCmdr.json`, plus `tried` on a
@@ -211,7 +213,9 @@ generated line per other tool it can reach (`deferred_tool_lines`). An outside c
   - the schema gate's refusal, by whichever road the call came (`use_tool`, flattened beside `name`, `params` that isn't an
     object, the wrapper skipped);
   - a handler's `INVALID_PARAMS` with no typed `data`, like `Unknown tab action: open`, since the gate reads keys and never
-    a value. Typed `data` means something else stopped it (a person's no, a dialog in the way), so nothing's added.
+    a value, and a typed tool's `refusal: "invalidParams"` (its request wouldn't decode: `agent/tool_gate.rs`'s
+    `is_about_the_params`). Any other typed `data` means something else stopped it (a person's no, a dialog in the way, an
+    operation that isn't running), so nothing's added.
 - **A guessed name is pointed at the tool it wanted.** `meta::closest_tools` compares a guess's words to each tool's name
   and brief: `new_tab` lands on `tab`, `read_logs` on `read_resource`. `unknown_tool` answers `closest` plus the best one's
   schema, and `dialog`'s `type: tab` refusal names `tab`, since "open" reads as a dialog to Ministral 3B.
@@ -233,6 +237,21 @@ generated line per other tool it can reach (`deferred_tool_lines`). An outside c
 - **What a sentence can't fix:** a model that answers in words without a tool call. The prompt's "never say you read
   something unless a tool result shows it" lowers it and doesn't end it; Ministral 3B also invents details around a real
   result.
+
+## Refusal tokens (`refusal_tokens.rs`)
+
+One list of every refusal token the agent door speaks: a documented `RefusalToken` constant per token (its doc is the
+token's one meaning and names the key it rides) plus a sorted `ALL`. A token means one thing across every door and tool.
+
+- **The key is `data.refusal`** (`docs/specs/typed-core-plan.md` § 1). The five job tools of `cmdr-agent-tools` use it
+  alone; the app's older refusals still ride `data.reason` or `data.outcome` too, which each constant's doc says until
+  they move.
+- **The cell** (`refusal_tokens/tests.rs`) checks `ALL` is sorted and unique, and that every token `policy::Refusal`, the
+  path door, the ask gate, and `cmdr_agent_tools::refusal_tokens()` can produce is listed. Adding a token means adding its
+  constant here; the cell fails until you do.
+- **What isn't a refusal token**: `outcome: "unknown"` (`ToolError::outcome_unknown`'s marker, read by
+  `outcome_is_unknown`), the answer rows' sentence `reason`, memory's `refused` (stored rail rows read it back), and
+  `dialog_confirm`'s frontend `reason` (internal IPC).
 
 ## The schema gate (`params.rs`)
 
@@ -378,7 +397,7 @@ HTTP. Depth: `../agent/memory/DETAILS.md`.
 conversation_id }` for each call: `agent/tool_gate.rs` from the turn, `mcp/handler.rs` from `ToolCtx::external` with the
 client's disconnect as its cancel. A handler that needs it takes the table's `ctx_params` shape.
 
-- `Caller::initiator` is who the operation log credits: `Agent` → `agent`, `External` → `aiClient`, whoever confirms it.
+- `Caller::initiator` is who the operation log credits: `Agent` → `agent`, `External` → `aiClient`, whoever confirms it. A propose tool stores it on the group (`NewGroup::proposer`), and the approval credits it, so an outside client's approved proposal is never Ask Cmdr's.
 - `Caller::guarded` is everything but `External { direct: true }`. What a guarded caller opens must arm before a keystroke
   can touch it (`apps/desktop/src/lib/ui/DETAILS.md` § The started-elsewhere guard), since someone may be typing elsewhere
   as it appears. Direct mode is the way out: a test run or a developer's environment said this client may go past a

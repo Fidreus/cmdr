@@ -696,7 +696,7 @@ pub(super) fn finalize_op_reporting(
 /// bytes. The status cache can't answer this at finalize, because both finishing
 /// phases clear their totals.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct PackedTotals {
+pub(crate) struct PackedTotals {
     pub entries: u64,
     pub entries_done: u64,
     pub source_bytes: u64,
@@ -780,7 +780,7 @@ pub(super) fn open_compress_op(
     open_archive_op_between(scope, op_id, initiator, source_volume_id, parent_volume_id, item_count);
 }
 
-fn open_archive_op_between(
+pub(super) fn open_archive_op_between(
     scope: &OpScope,
     op_id: &OperationId,
     initiator: Initiator,

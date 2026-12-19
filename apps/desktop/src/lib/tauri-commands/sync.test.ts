@@ -79,7 +79,7 @@ const mocked = (fn: unknown): Mocked => fn as Mocked
 
 /** Every session call: the wrapper, the command it reaches, and the arguments it forwards. */
 const resultCalls: [string, (...args: never[]) => Promise<unknown>, unknown, unknown[]][] = [
-  ['syncOpen', syncOpen, commands.syncOpen, [left, right, 'mirrorRight', options]],
+  ['syncOpen', syncOpen, commands.syncOpen, [left, right, 'mirrorRight', options, 'P']],
   ['syncWaitReady', syncWaitReady, commands.syncWaitReady, ['S']],
   ['syncCancel', syncCancel, commands.syncCancel, ['S']],
   ['syncGetRows', syncGetRows, commands.syncGetRows, ['S', 10, 50]],
@@ -90,7 +90,7 @@ const resultCalls: [string, (...args: never[]) => Promise<unknown>, unknown, unk
   ['syncSetOptions', syncSetOptions, commands.syncSetOptions, ['S', 'bothWays', options]],
   ['syncCompareContents', syncCompareContents, commands.syncCompareContents, ['S']],
   ['syncSummary', syncSummary, commands.syncSummary, ['S']],
-  ['syncStart', syncStart, commands.syncStart, ['S', 'user', 200]],
+  ['syncStart', syncStart, commands.syncStart, ['S', 200]],
   ['saveSyncPreset', saveSyncPreset, commands.saveSyncPreset, [presets[0]]],
 ]
 

@@ -120,9 +120,21 @@ pub(crate) async fn opened(
     mode: SyncMode,
     options: CompareOptions,
 ) -> (String, Result<SyncReady, SyncError>) {
+    opened_as(sessions, left, right, mode, options, None).await
+}
+
+/// [`opened`], under the proposal a dialog carries (`None` for a person's own).
+pub(crate) async fn opened_as(
+    sessions: &SyncSessions,
+    left: SyncLocation,
+    right: SyncLocation,
+    mode: SyncMode,
+    options: CompareOptions,
+    proposal: Option<&str>,
+) -> (String, Result<SyncReady, SyncError>) {
     let heard = Arc::new(Heard::default());
     let (left, right) = resolve_sides(&left, &right).await.expect("both sides resolve");
-    let id = sessions.open(left, right, mode, options, heard.emit());
+    let id = sessions.open(left, right, mode, options, proposal, heard.emit());
     let ready = sessions.wait_ready(&id, SyncSettings::default()).await;
     (id, ready)
 }

@@ -5,6 +5,7 @@
 //! later. Re-propose is the one way an op list changes afterwards, it belongs to the group's
 //! author, and it works only while the group is `pending`.
 
+use cmdr_operation_log::types::Initiator;
 use rusqlite::{Connection, Transaction, TransactionBehavior, params};
 
 use super::super::AgentStoreError;
@@ -93,6 +94,9 @@ pub struct NewGroup {
     pub rationale: Option<String>,
     /// The selector this group froze, as JSON, for display and provenance.
     pub selector: Option<String>,
+    /// Who proposed it: the propose call's `Caller::initiator()`. Approving the group credits
+    /// them, and an amend by another caller makes the group that caller's.
+    pub proposer: Initiator,
 }
 
 /// Insert a sweep and return its id.
@@ -128,8 +132,8 @@ pub fn create_group(conn: &Connection, set_id: i64, group: &NewGroup, now: i64) 
     tx.prepare_cached(
         "INSERT INTO proposals (
             set_id, seq, verb, status, source_volume_id, destination, destination_volume_id,
-            reversible, display_name, rationale, selector, created_at, source_folder
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)",
+            reversible, display_name, rationale, selector, created_at, source_folder, proposer
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
     )?
     .execute(params![
         set_id,
@@ -145,6 +149,7 @@ pub fn create_group(conn: &Connection, set_id: i64, group: &NewGroup, now: i64) 
         group.selector,
         now,
         source_folder_of(&group.intent),
+        group.proposer.as_token(),
     ])?;
     let group_id = tx.last_insert_rowid();
     insert_ops(&tx, group_id, &group.intent, now)?;
@@ -226,7 +231,7 @@ pub fn repropose_group(
             "UPDATE proposals SET
                 verb = ?2, source_volume_id = ?3, destination = ?4, destination_volume_id = ?5,
                 reversible = ?6, display_name = ?7, rationale = ?8, selector = ?9, created_at = ?10,
-                revision = revision + 1, source_folder = ?12
+                revision = revision + 1, source_folder = ?12, proposer = ?13
              WHERE id = ?1 AND status = ?11",
         )?
         .execute(params![
@@ -242,6 +247,7 @@ pub fn repropose_group(
             now,
             ProposalStatus::Pending.as_token(),
             source_folder_of(&group.intent),
+            group.proposer.as_token(),
         ])?;
 
     if updated == 0 {

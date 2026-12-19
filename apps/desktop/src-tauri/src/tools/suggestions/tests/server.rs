@@ -5,6 +5,7 @@
 //! export, an S3 account with one bucket, and an SMB host (Testnas) with two saved shares.
 
 use cmdr_fs::validation::PlainLeafRefusal;
+use cmdr_operation_log::types::Initiator;
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
@@ -464,7 +465,7 @@ fn proposal_rows(conn: &Connection) -> i64 {
 }
 
 fn stage(conn: &Connection, call: Value) -> Result<crate::tools::suggestions::propose::ProposeReport, ServerRefusal> {
-    apply_server(conn, &saved(), &call, TurnOrigin::Text, None, 100)
+    apply_server(conn, &saved(), &call, TurnOrigin::Text, None, Initiator::Agent, 100)
 }
 
 #[test]
@@ -472,7 +473,7 @@ fn a_turn_the_user_didnt_start_stages_nothing() {
     let conn = migrated_conn();
     for origin in [TurnOrigin::Wake, TurnOrigin::Outcomes] {
         let call = json!({ "protocol": "sftp", "host": "new.lan", "username": "test_user_13" });
-        let refusal = apply_server(&conn, &saved(), &call, origin, None, 100).expect_err("refused");
+        let refusal = apply_server(&conn, &saved(), &call, origin, None, Initiator::Agent, 100).expect_err("refused");
         assert!(
             matches!(refusal, ServerRefusal::Problem(ServerProblem::RefusedInBackground)),
             "{origin:?}"

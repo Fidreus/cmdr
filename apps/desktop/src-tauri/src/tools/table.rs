@@ -715,7 +715,7 @@ mcp_tools! {
         subject: SubjectSpec::Custom,
         access: Access::Propose,
         load: Load::Core,
-        run: app_params crate::tools::propose::rename::execute_propose_rename_plan
+        run: ctx_params crate::tools::propose::rename::execute_propose_rename_plan
     },
     "list_dir" => {
         id: ListDir,

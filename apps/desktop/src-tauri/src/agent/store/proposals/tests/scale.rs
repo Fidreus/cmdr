@@ -113,6 +113,7 @@ fn the_source_folder_is_shared_by_every_op_or_none() {
     let conn = migrated_conn();
     let group_id = group_with_ops(&conn, 3);
     let mut amended = NewGroup {
+        proposer: Initiator::Agent,
         intent: GroupIntent::Trash {
             sources: vec![
                 NewOp {

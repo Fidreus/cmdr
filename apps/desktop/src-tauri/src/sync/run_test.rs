@@ -5,7 +5,6 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::volume::Volume as _;
-use cmdr_operation_log::types::Initiator;
 use cmdr_operations::testing::CollectorEventSink;
 use cmdr_sync::model::{PlanAction, SyncMode};
 
@@ -32,7 +31,6 @@ async fn run(
             settings,
             crate::operations_host::app_engine(),
             Arc::clone(&events) as Arc<dyn cmdr_operations::OperationEventSink>,
-            Initiator::User,
             100,
         )
         .await;

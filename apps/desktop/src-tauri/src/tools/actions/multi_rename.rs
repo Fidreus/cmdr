@@ -41,6 +41,7 @@ use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::validation::NameRules;
 use cmdr_media_meta::{MediaFacts, ReadError};
+use cmdr_operation_log::types::Initiator;
 
 /// Rows a dry run returns when the caller doesn't say.
 const DEFAULT_LIMIT: usize = 50;
@@ -296,6 +297,7 @@ fn rename_group(
     rows: &[PreviewRow],
     siblings: &[FileEntry],
     rationale: Option<String>,
+    proposer: Initiator,
 ) -> Result<NewGroup, ProposalRefusal> {
     let by_name: HashMap<std::borrow::Cow<'_, str>, &FileEntry> = siblings.iter().map(|e| (e.name.wire(), e)).collect();
     let renames: Vec<NewRename> = rows
@@ -324,6 +326,7 @@ fn rename_group(
     let parent = folder.wire().into_owned();
     let display_name = crate::tools::propose::rename::rename_display_name(&parent, renames.len());
     Ok(NewGroup {
+        proposer,
         intent: GroupIntent::Rename { parent, renames },
         source_volume_id: volume_id.to_string(),
         display_name,
@@ -606,7 +609,14 @@ pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
     }
 
     let counts = Counts::of(&rows);
-    let group = match rename_group(&volume_id, &folder, &rows, &siblings, request.rationale.clone()) {
+    let group = match rename_group(
+        &volume_id,
+        &folder,
+        &rows,
+        &siblings,
+        request.rationale.clone(),
+        ctx.caller.initiator(),
+    ) {
         Ok(group) => group,
         Err(ProposalRefusal::NothingReady) => {
             return Err(ToolError::invalid_params(

@@ -2826,9 +2826,19 @@ export const commands = {
    *  Answers its id at once; `SyncWalkProgress` reports each side's totals, and
    *  `sync_wait_ready` hears how the walk ended. `volumeNotFound` / `invalidPath`
    *  when a side can't be resolved, `rootsOverlap` when one root is or holds the other.
+   *
+   *  `proposal` is the id `propose_sync` made and the dialog carries (`None` for a person's own).
+   *  The backend holds what was proposed and who proposed it, so the webview can only point at a
+   *  proposal, and the session credits the run itself (`State::credited`): `sync_start` takes no
+   *  initiator.
    */
-  syncOpen: (left: SyncLocation, right: SyncLocation, mode: SyncMode, options: CompareOptions) =>
-    typedError<SyncOpened, SyncError>(__TAURI_INVOKE('sync_open', { left, right, mode, options })),
+  syncOpen: (
+    left: SyncLocation,
+    right: SyncLocation,
+    mode: SyncMode,
+    options: CompareOptions,
+    proposal: string | null,
+  ) => typedError<SyncOpened, SyncError>(__TAURI_INVOKE('sync_open', { left, right, mode, options, proposal })),
   /**
    *  Waits for the session's running walk or pass, then answers the grid's size and
    *  counts and the plan's review. Without a comparison, why: `rootUnreadable`,
@@ -2898,15 +2908,14 @@ export const commands = {
   syncSummary: (sessionId: string) => typedError<SyncReview, SyncError>(__TAURI_INVOKE('sync_summary', { sessionId })),
   /**
    *  Runs the reviewed plan as one Sync operation (queue row, progress, pause,
-   *  cancel), reporting progress every `progressIntervalMs` (the transfer dialogs'
+   *  cancel), credited to who the session says (a person's own dialog, or its proposer, mixed
+   *  when the plan changed since), reporting progress every `progressIntervalMs` (the transfer dialogs'
    *  setting). `reviewChanged` (with the new review) when anything it depends on
    *  changed since the last `sync_summary`; `guardRefused` while the guards refuse it.
    *  Copies whose source changed since the comparison are left out, and counted.
    */
-  syncStart: (sessionId: string, initiator: Initiator, progressIntervalMs: number) =>
-    typedError<SyncStartedAnswer, SyncError>(
-      __TAURI_INVOKE('sync_start', { sessionId, initiator, progressIntervalMs }),
-    ),
+  syncStart: (sessionId: string, progressIntervalMs: number) =>
+    typedError<SyncStartedAnswer, SyncError>(__TAURI_INVOKE('sync_start', { sessionId, progressIntervalMs })),
   // The saved presets, top to bottom.
   getSyncPresets: () => __TAURI_INVOKE<SyncPreset[]>('get_sync_presets'),
   /**

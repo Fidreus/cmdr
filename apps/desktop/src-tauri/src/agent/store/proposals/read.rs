@@ -12,6 +12,7 @@
 //! that.
 
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_operation_log::types::Initiator;
 use rusqlite::{Connection, OptionalExtension, params};
 
 use super::super::AgentStoreError;
@@ -69,7 +70,7 @@ pub struct GroupSummary {
 }
 
 const GROUP_COLUMNS: &str = "id, set_id, seq, verb, status, source_volume_id, destination, destination_volume_id,
-     reversible, display_name, rationale, selector, created_at, decided_at, revision, source_folder";
+     reversible, display_name, rationale, selector, created_at, decided_at, revision, source_folder, proposer";
 
 /// Read one group header. `None` when there's no such group.
 pub fn get_group(conn: &Connection, group_id: i64) -> Result<Option<ProposalGroup>, AgentStoreError> {
@@ -152,9 +153,9 @@ pub fn list_groups(conn: &Connection, status: Option<ProposalStatus>) -> Result<
     while let Some(row) = rows.next()? {
         out.push(GroupSummary {
             group: map_group_row(row)?,
-            live_op_count: row.get(16)?,
-            total_op_count: row.get(17)?,
-            retired_op_count: row.get(18)?,
+            live_op_count: row.get(17)?,
+            total_op_count: row.get(18)?,
+            retired_op_count: row.get(19)?,
             server: None,
         });
     }
@@ -309,6 +310,7 @@ fn map_group_row(row: &rusqlite::Row<'_>) -> Result<ProposalGroup, AgentStoreErr
         decided_at: row.get(13)?,
         revision: row.get(14)?,
         source_folder: row.get(15)?,
+        proposer: decode_token("proposals.proposer", row.get(16)?, Initiator::from_token)?,
     })
 }
 
