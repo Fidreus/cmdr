@@ -780,7 +780,7 @@ pub(super) fn open_compress_op(
     open_archive_op_between(scope, op_id, initiator, source_volume_id, parent_volume_id, item_count);
 }
 
-fn open_archive_op_between(
+pub(super) fn open_archive_op_between(
     scope: &OpScope,
     op_id: &OperationId,
     initiator: Initiator,

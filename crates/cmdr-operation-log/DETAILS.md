@@ -496,11 +496,12 @@ frontend pushes every change through `set_operation_log_enabled` (`OperationLog:
   below.
 - **Native drag-out** is explicitly OUT of scope — the destination is another app, outside Cmdr; there's nothing to roll
   back to.
-- **Archive move-OUT** (`route_archive_move_out`, a compound extract-then-archive-rewrite) does NOT open an
-  operation-log op; its extract phase runs `copy_volumes_with_progress` with no journal target set, so it doesn't
-  journal. A copy/move INTO an archive DOES journal (via the compress/edit `ArchiveProvenance` path), but the plain
-  into-archive-edit convenience wrapper (`route_archive_copy_into`) defaults its `initiator` to `user` — an
-  MCP-initiated into-archive edit records `user`, a minor provenance gap on a rare, already-`not_rollbackable` path.
+- **Archive move-OUT** (`route_archive_move_out`, a compound extract-then-archive-rewrite) opens one `archive_edit` row
+  (subkind `Edit`, `not_rollbackable`: the rewrite can't be reversed) under the initiator its caller passes, and
+  finalizes it at the op's terminal. Its extract phase runs `copy_volumes_with_progress` with no journal target set, so
+  it writes no per-item rows. A copy/move INTO an archive journals the same way (via the compress/edit
+  `ArchiveProvenance` path), but the plain into-archive-edit convenience wrapper (`route_archive_copy_into`) defaults
+  its `initiator` to `user` — a minor provenance gap on a rare, already-`not_rollbackable` path.
 
 ### Volume capture — carrying the real volume id + honest overwrite
 
