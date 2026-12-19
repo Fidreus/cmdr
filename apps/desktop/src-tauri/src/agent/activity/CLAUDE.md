@@ -9,7 +9,9 @@ v17) for the three gaps: content reads, memory writes, quiet wakes. Depth: `DETA
 - `record.rs`: the write sites' logic (`note_agent_call` from the turn loop, `note_quiet_wake` from the wake).
 - `page.rs`: the merged keyset-paged read over all four stores, pure over connections and the security log's lines.
 - `wire.rs`: the IPC shapes and the `activity-changed` event. `mod.rs`: `announce`, `start` (event wiring, the prune).
-- The table's SQL: `../store/activity.rs`. The window reads it through the command in the next layer up.
+- The table's SQL: `../store/activity.rs`. The window's one read: `get_activity_page`
+  (`commands/agent/activity.rs`), which opens the stores and names one that won't open. The window itself:
+  `apps/desktop/src/lib/activity/CLAUDE.md`.
 
 ## Must-knows
 

@@ -1,7 +1,7 @@
 //! The activity view's IPC shapes: one entry type over every store the view merges, the keyset
 //! cursor that pages them, and the filter.
 
-use cmdr_operation_log::types::{ExecutionStatus, OpKind, RollbackState};
+use cmdr_operation_log::types::{ArchiveSubkind, ExecutionStatus, OpKind, RollbackState};
 use serde::{Deserialize, Serialize};
 
 use crate::agent::types::{ActivityTrigger, ProposalStatus, ProposalVerb, TextReach};
@@ -165,13 +165,16 @@ pub enum ActivityDetail {
         rationale: Option<String>,
         decided_at_ms: Option<i64>,
     },
-    /// A file change in the operation log.
+    /// A file change in the operation log. Carries what the operation log's own one-line summary
+    /// is made of (`archive_subkind`, `items_done`), so the view words it the way that dialog does.
     FileChange {
         op_id: String,
         op_kind: OpKind,
+        archive_subkind: Option<ArchiveSubkind>,
         execution_status: ExecutionStatus,
         rollback_state: RollbackState,
         item_count: u64,
+        items_done: u64,
     },
     Security {
         event: SecurityActivity,

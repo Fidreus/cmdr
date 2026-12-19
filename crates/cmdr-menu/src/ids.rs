@@ -376,6 +376,10 @@ pub const OPERATION_LOG_ID: &str = "operation_log";
 /// suggested, under the View menu, next to "Operation log").
 pub const SUGGESTED_OPS_ID: &str = "suggested_ops";
 
+/// Menu item ID for "AI activity" (opens the AI activity window, under the View menu, next to
+/// "AI suggestions").
+pub const AI_ACTIVITY_ID: &str = "ai_activity";
+
 /// Menu item ID for "Ask Cmdr" (toggles the alpha chat rail, under the View menu).
 pub const ASK_CMDR_ID: &str = "ask_cmdr";
 
@@ -424,6 +428,7 @@ pub fn menu_id_to_command(menu_id: &str) -> Option<(&'static str, CommandScope)>
         CHANGELOG_ID => Some(("help.whatsNew", CommandScope::App)),
         OPERATION_LOG_ID => Some(("log.operationLog", CommandScope::App)),
         SUGGESTED_OPS_ID => Some(("suggestedOps.show", CommandScope::App)),
+        AI_ACTIVITY_ID => Some(("activity.show", CommandScope::App)),
         ASK_CMDR_ID => Some(("askCmdr.toggle", CommandScope::App)),
         HELP_SEND_ERROR_REPORT_ID => Some(("help.sendErrorReport", CommandScope::App)),
         HELP_SEND_FEEDBACK_ID => Some(("feedback.send", CommandScope::App)),
@@ -568,6 +573,7 @@ pub fn command_id_to_menu_id(command_id: &str) -> Option<&'static str> {
         "help.whatsNew" => Some(HELP_WHATS_NEW_ID),
         "log.operationLog" => Some(OPERATION_LOG_ID),
         "suggestedOps.show" => Some(SUGGESTED_OPS_ID),
+        "activity.show" => Some(AI_ACTIVITY_ID),
         "askCmdr.toggle" => Some(ASK_CMDR_ID),
         "help.sendErrorReport" => Some(HELP_SEND_ERROR_REPORT_ID),
         "feedback.send" => Some(HELP_SEND_FEEDBACK_ID),

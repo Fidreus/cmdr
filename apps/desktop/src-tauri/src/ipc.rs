@@ -554,6 +554,8 @@ macro_rules! ipc_command_manifest {
                     crate::commands::operation_log::rollback_operation,
                     crate::commands::operation_log::undo_operations,
                     crate::commands::agent::ask_cmdr_send_message,
+                    // The activity window's merged page (agent/activity/).
+                    crate::commands::agent::get_activity_page,
                     crate::commands::agent::ask_cmdr_cancel,
                     crate::commands::agent::ask_cmdr_keep_going,
                     crate::commands::agent::preflight_bulk_rename,
