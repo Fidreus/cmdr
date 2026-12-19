@@ -162,6 +162,7 @@ async function mountDialog(): Promise<{ target: HTMLElement; close: () => void }
     left: { volumeId: 'root', path: '/Users/test_user_1/Documents' },
     right: { volumeId: 'smb-testnas.local', path: '/backup/Documents' },
     mode: 'mirrorRight',
+    proposal: null,
     initiator: 'user',
     guard: false,
   })
