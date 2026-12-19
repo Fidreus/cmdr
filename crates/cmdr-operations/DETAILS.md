@@ -1535,12 +1535,12 @@ the optional seams), what each seam's contract is, and where Cmdr answers it: `s
 
 ## The public surface is capped
 
-`index-crate-isolation` holds this crate to 114 root promises, 64 `Operations` methods, one public module (`host`), and
+`index-crate-isolation` holds this crate to 117 root promises, 64 `Operations` methods, one public module (`host`), and
 26 public items inside it (`scripts/check/checks/index-crate-isolation-ceilings.go`). The numbers are exactly what the
 crate exposes, measured with no headroom, so an addition has to be argued for. Everything counted exists for a named
 caller.
 
-Root promises (114), by who needs them:
+Root promises (117), by who needs them:
 
 - **The handle** (3): `Operations`, `OperationsBuilder` (from `Operations::builder`), and `AlreadyClaimed` (a second
   `claim_ledger`'s refusal).
@@ -1597,11 +1597,13 @@ Root promises (114), by who needs them:
   is `Debug` and rides retry recipes, and this carries a password (its `ArchivePassword` has a redacting `Debug` and no
   `Serialize`, and is reachable only through the field, so it costs no promise). `ipc.rs` registers them; `bindings.ts`
   is generated from them, so none can go private without the frontend losing a type.
-- **An agent's write, answered at start** (10): `plan_reversibility`'s vocabulary (`ReversibilityQuery`, `PlannedWrite`,
+- **An agent's write, answered at start** (12): `plan_reversibility`'s vocabulary (`ReversibilityQuery`, `PlannedWrite`,
   `Reversibility`, `ReversibilityUnknown`), the start config that never parks on a person (`StartAnswers`,
-  `ClashAnswer`, whose two answers make `Stop` and the Overwrite family unrepresentable), and the skip list
-  `write-settled` carries (`SkippedItems`, `SkippedItem`, `SkipCause`, `DestinationEntry`), which the path-addressed
-  tools read typed (#1993, § "An agent's write: answers at start").
+  `ClashAnswer`, whose two answers make `Stop` and the Overwrite family unrepresentable), the skip list `write-settled`
+  carries (`SkippedItems`, `SkippedItem`, `SkipCause`, `DestinationEntry`), which the path-addressed tools read typed,
+  and `protected_a_move_carries`' answer (`CarriedProtected`, `CarryUnchecked`): the engine owns which moves rename and
+  the walk it repeats after admission, so the tools' question names what the engine would refuse (#1993, § "An agent's
+  write: answers at start").
 - **`host`** (1): the public module below.
 
 `Operations` methods (64), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and
@@ -1628,7 +1630,8 @@ verbs read one-to-one:
   the one resolver behind the engine's own create and rename refusals, which the rename editor's and New folder's
   keystroke hints (`get_name_rules`), Multi-Rename's preview, and the MCP `multi_rename` tool ask too, so a share's
   `CON` can't read fine in the field and then be refused on Enter. And `plan_reversibility`: whether a write would be
-  fully rollbackable, asked before it starts (§ "An agent's write: answers at start").
+  fully rollbackable, asked before it starts, with `protected_a_move_carries`: what an agent's renaming move would carry
+  whole (§ "An agent's write: answers at start").
 - **The queue and one operation's controls**: `list_operations`, `latest_operation_progress`, `get_operation_status`,
   `operations_need_volume`, `cancel_operation`, `cancel_operations`, `cancel_write_operation`, `pause_operation`,
   `resume_operation`, `pause_all`, `resume_all`, `move_queued_operation`, `place_queued_operation`,
@@ -1690,16 +1693,36 @@ M8a.
   other operation's `skipped` is `None` (it keeps no list), ❌ never a wrong zero. A person's copy records too: the
   field is additive (`null` on the wire when `None`; specta's unified mode can't express `skip_serializing_if`).
 - **The leave-out hook**: `host::ProtectedEntries`, the app's sensitive rules (`operations_host::install` takes it from
-  `lib.rs`, answered by `tools::hosted::content_gate`). `leaving_out_protected` sets `WriteOperationState::protected`
-  only for an operation with answers; a copy's, a compress's, and a move's start chain it. A same-filesystem move
-  renames the folder whole and never walks it; a move across volumes copies and sweeps a ledger, so a left-out child
-  stays in its source folder. The same walk leaves out a LINK it would have to follow (a move, or a destination that
-  can't hold links), counted `SkipCause::Link`: an agent's transfer never dereferences a link inside a tree. It's asked
-  per LISTED child (a folder before it's entered, a file before it lands; a link judged as the link), ❌ never of a
-  selected source (the tools' `ContentGate` refuses those) and ❌ never per chunk: the local scan walk
-  (`scan_walker.rs::is_left_out`), the volume merge walk (`transfer/volume/merge.rs`), and fresh compression's plan walk
-  (`archive_edit/fresh_plan.rs`). Gap: on the volume engine the backend's scan ran without the check, so a left-out
-  entry's bytes stay in the transfer's totals.
+  `lib.rs`, answered by `tools::hosted::content_gate`), two questions per entry: `is_protected` (where it sits) and
+  `lands_protected` (where it would land: autostart places, a repo's hooks, credentials, Cmdr's data). It's asked per
+  LISTED child (a folder before it's entered, a file before it lands; a link judged as the link, by name), ❌ never of a
+  selected source (the tools' `ContentGate` refuses those) and ❌ never per chunk: the local scan walk (`scan.rs`, which
+  maps each entry to its landing under the destination), the volume merge walk (`transfer/volume/merge.rs`, which judges
+  `name.under(join_dir)`), and fresh compression's plan walk (`archive_edit/fresh_plan.rs`, source side only).
+  `leaving_out_protected` sets `WriteOperationState::protected` only for an operation with answers; every copy's,
+  compress's, and move's start chains it. A move that copies (across volumes or filesystems, or a volume whose renames
+  copy) sweeps a ledger, so a left-out child stays in its source folder (`created.record_skip`, so nothing reads as
+  "appeared"). The landing question is skipped once a person agreed the transfer lands in protected ground
+  (`StartAnswers::lands_protected`, `WriteOperationState::landing_check`). Gap: on the volume engine the backend's scan
+  ran without the check, so a left-out entry's bytes stay in the transfer's totals.
+- **A move that renames walks first** (`carried_protected.rs`): a same-filesystem rename (`move_op/same_fs.rs`) and a
+  same-volume rename (`transfer/volume/move_same.rs`) carry folders whole and can't leave a child behind, so after
+  admission and before anything moves they walk every folder source with both questions and refuse
+  `WriteOperationError::HoldsProtected { path }` on the first hit, ❌ never acting partially. A link is a leaf and never
+  entered (a rename carries it as the link); a folder it can't list fails closed. `StartAnswers::carries_protected` /
+  `lands_protected` (a person's yes to a question that named that kind of ground) drop the matching question
+  (`WriteOperationState::rename_must_not_carry`). `Operations::protected_a_move_carries` runs the same walk for the
+  agent tools' plan (only when `move_shape` says the move renames), so the question can name it.
+- **No link inside an agent's tree is dereferenced, on any backend** (`merge.rs`, per entry): once the entry's
+  `link_target` is known, a link with none (a source that can't read targets: SMB, NFS, ADB, git, archives; a
+  destination whose proof fails or that holds none; a copy inside one volume; every move, which carries no links) stays
+  at the source, counted `SkipCause::Link`. It's decided from the ENTRY's own type, ❌ never from a volume capability.
+  Where listings hide links (`BackendKind::listings_mark_links` false: Samba lists a link as what it points to), each
+  level's entries, files included, are asked by their own stat first (`hidden_links::mark_every_hidden_link`, one
+  `entry_kind` per entry there, none elsewhere). Samba before 4.23 answers the stat through the link too, so nothing
+  marks its links: an accepted limit (`docs/threat-model.md` § "8. Cloud AI providers and prompt injection"). The native
+  engines never follow one: the scan treats a link as a leaf, the copy lands it as a link or refuses `LinksNotSupported`
+  typed on a drive that holds none.
 - **`requires_rollbackable`** is declared on `StartAnswers` with no effect yet; the refuse-before-act checks at each
   `note_not_rollbackable` site are M10a's.
 - **`plan_reversibility`** (`reversibility.rs`): `FullyRollbackable`, `Not(reason)`, or `Unknown(why)`, from routing (an

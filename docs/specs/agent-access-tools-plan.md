@@ -562,16 +562,16 @@ M3a `disk_access`; M3b `index_reads`, `live_listing`, `space`; M4 `live_search`;
 answers are `tools/hosted/content_gate.rs` and `ask_plans::path_write_plan`, and no tool sits on it
 (`tools/path_write_tests.rs` drives the pieces a table entry would).
 
-- `ContentGate` has four questions, and `place_identity` takes app text and answers a `PlaceIdentity`
-  (`Disk { real, node }` or `Named`), not an `&AppPath` with a device and inode: the node is `cmdr_fs`'s `FileId`, which
-  already holds both. `leaves_out` is the engine's protected-entries hook, installed through `leave_out_hook`;
-  `operations_host::install` takes it as a parameter, because the module can't import the tools that answer it without
-  closing a cycle.
+- `ContentGate` has six questions (`holds_under` and `lands_in` joined in review), and `place_identity` takes app text
+  and answers a `PlaceIdentity` (`Disk { real, node }` or `Named`), not an `&AppPath` with a device and inode: the node
+  is `cmdr_fs`'s `FileId`, which already holds both. `leaves_out` and `lands_in` are the engine's protected-entries
+  hook, installed through `leave_out_hook`; `operations_host::install` takes it as a parameter, because the module can't
+  import the tools that answer it without closing a cycle.
 - `write_source` follows links AND judges the item's own name, where the path door leaves a source's last name alone: a
   link into `.ssh` is a way to it. It never answers `autostart`: taking an entry out of such a place disables it.
 - **Every top-level name a write would land is gated, not only the destination folder** (a folder named `LaunchAgents`
   copied into `~/Library` lands in an autostart place), and a rename's new path is `gate::check_new_path` for M9b.
-  Deeper landings are the `Caution` check below.
+  Deeper landings are the engine's, per entry (review round (3) below).
 - **The gate runs again at the start**, for every source and landing, beside the destination's identity: a folder on a
   source's path may have become a link while the question was up (a cell pins it).
 - `WriteIntent` carries `expected_sources` as well as `destination_identity`, so a source touched during the ask refuses
@@ -582,19 +582,25 @@ answers are `tools/hosted/content_gate.rs` and `ask_plans::path_write_plan`, and
 - Refusals: a source is `protected` (`side`, `path`, `kind`) or `sourceUnchecked`; a destination is `writeProtected` or
   `writeTargetUnchecked`, the creates' tokens. `destinationChanged`, `sourceUnavailable`, `sourcesSpanVolumes`, and
   `engineRefused` complete the family. A source that can't be read refuses instead of dropping out.
-- **Review round (David's calls, 2026-12-19)**: (1) a source that holds protected ground under it (anchored rules lose
-  their protection when the parent moves: `Library/Containers`, `.config`, `.git`) is a `Caution` for a move (and, in
-  M9, a trash or rename): the question says why, and with nobody asked (direct mode) the start refuses `needsPerson`;
-  one that holds Cmdr's own data refuses outright (`holdsCmdrData`). `ContentGate::holds_under` answers it. (2) A move
-  across volumes (and a staged cross-filesystem move) leaves protected entries at the source like a copy, counted
-  `protected`; a same-filesystem rename carries a non-ancestor whole, and its entries keep their names. (3) An agent's
-  transfer never dereferences a link inside a tree: where a move or a link-less destination would have to follow one,
-  the engine leaves it out, counted `link`. A person's own transfer is unchanged (scoped by `StartAnswers`). Gap: the
-  local engine's staged cross-filesystem move and its links aren't pinned by a cell. (4) A folder landing where it
-  merges into protected or autostart ground (`Library` into `~`, `.git` into a repo) is a `Caution` too, judged by the
-  same ancestor check on each landing path; ground nested deeper under a name that isn't above an anchor isn't a landing
-  in that place. (5) The question lists the first three items with their folders and the count of the rest, says folders
-  merge, and shows where the destination really is.
+- **Review rounds (David's calls, 2026-12-19), for an AGENT's transfer only** (a person's is unchanged, pinned by the
+  `a_persons_*` cells): (1) **Nothing protected leaves its place silently.** A copy, and a move that copies (across
+  volumes or filesystems), leave protected entries at the source, counted `protected`. A move that RENAMES (one
+  filesystem, one volume) can't leave a child behind, so the engine walks the tree after admission with the same hook
+  and refuses `HoldsProtected` before anything moves (`cmdr-operations/src/carried_protected.rs`); the plan asks the
+  same walk (`Operations::protected_a_move_carries`), so the question names it as a caution, direct mode refuses
+  `needsPerson`, and only a person's yes carries it (`StartAnswers::carries_protected`). A source above an anchored rule
+  (`Library/Containers`) is a caution too (`holds_under`), and anything holding Cmdr's own data refuses `holdsCmdrData`
+  outright. (2) **No link inside a tree is dereferenced, on any backend**: the volume merge walk decides per entry from
+  the entry's own type (a link it can't land as a link stays at the source, counted `link`), and where listings hide
+  links (Samba) each entry's stat names it first. The native engines treat a link as a leaf and refuse a drive that
+  holds none typed. Accepted limits, in `docs/threat-model.md` § "8. Cloud AI providers and prompt injection": Samba
+  before 4.23 (its stat follows the link too) and a SELECTED remote link (judged by name, materialized like a person's).
+  (3) **Every entry is judged at its landing path** (`ProtectedEntries::lands_protected`, the write-target rules by
+  name): `app` merging into `~/code` never lands `app/.git/hooks`, left out and counted in a copy, refused in a rename.
+  A landing caution the person agreed to (`Library` into `~`) lets them land (`StartAnswers::lands_protected`). (4) The
+  TOCTOU leftovers (the milliseconds before the engine opens the destination, the local copy opening by path, a server's
+  `Named` identity) are one line each in the threat model. (5) The question lists the first three items with their
+  folders and the count of the rest, says folders merge, and shows where the destination really is.
 - The start covers copy and move; trash, compress, and rename starts are M9's, over the gate fns built here.
 
 ### M8b2: `copy_items`

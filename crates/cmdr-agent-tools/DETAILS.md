@@ -244,24 +244,32 @@ call's handler `start_transfer`, over the same request (`TransferRequest`: `path
   each source, ask the engine for undo's verdict. All of it is the `WriteIntent` (`destination_identity`,
   `expected_sources`). A source that can't be read refuses `sourceUnavailable`, ❌ never silently dropped: a transfer of
   nothing must not answer "started".
-- **The gate is the host's `ContentGate`, four questions** (`host/content_gate.rs`): `write_target` (may a NEW entry
+- **The gate is the host's `ContentGate`, six questions** (`host/content_gate.rs`): `write_target` (may a NEW entry
   appear here), `write_source` (may this item be acted on: links followed, its own name included; ❌ never answers
   `autostart`, since taking an entry OUT of such a place disables it), `place_identity` (the destination's real path and
-  node), and `leaves_out` (a folder's protected contents, by name, once per folder and file). A copy, move, compress, or
-  rename out of protected ground is a read by another name, so every source passes `write_source`, the destination
-  folder and every name that would land in it pass `write_target` (a folder named `LaunchAgents` copied into `~/Library`
-  lands IN an autostart place), and a rename's new path passes `write_target` (`gate::check_new_path`). `leave_out_hook`
-  turns the same gate into the engine's `ProtectedEntries`, so a folder's `.ssh` and `.env` stay out and are counted
-  `protected` in a copy, a compress, AND a move across volumes (the left-out child stays in its source folder; the sweep
-  deletes a ledger, never the tree). A same-filesystem move renames the folder whole and never walks it: its `Anywhere`
-  entries (`.ssh`) keep their names and stay protected, and an entry under an ANCHORED rule (`Library/Containers`) loses
-  its protection when the anchor's parent moves, which is the next point.
+  node), `holds_under` (the next point), `leaves_out` (an entry protected where it sits, by name), and `lands_in` (an
+  entry protected or autostart where it would land, by name). A copy, move, compress, or rename out of protected ground
+  is a read by another name, so every source passes `write_source`, the destination folder and every top-level name that
+  would land in it pass `write_target` (a folder named `LaunchAgents` copied into `~/Library` lands IN an autostart
+  place), and a rename's new path passes `write_target` (`gate::check_new_path`). `leave_out_hook` turns `leaves_out`
+  and `lands_in` into the engine's `ProtectedEntries`, asked of every entry an agent's transfer walks: a copy, a
+  compress, and a move that copies leave a hit out, counted `protected` (a left-out child stays in its source folder;
+  the sweep deletes a ledger, never the tree), so `app` merging into `~/code` never lands `app/.git/hooks`.
+- **A move that renames carries folders whole, so it's walked** (`Operations::protected_a_move_carries`): it can't leave
+  a child behind, so the plan asks the engine's own walk (the same hook, both questions) and each kind it finds (one
+  protected where it sits, one landing in protected ground) becomes a caution, kept on `WriteIntent::carried`. A start
+  with nobody asked refuses `needsPerson`. With a yes, `answers_for` passes `carries_protected` (a `Holds` was named)
+  and `lands_protected` (a landing caution was shown); the engine walks again after admission and refuses
+  `HoldsProtected` (an operation error) for any kind the yes didn't cover, such as a `.env` dropped in while the
+  question was up. The start doesn't walk a third time.
 - **Ground under a place is a caution, not a name** (`holds_under`, `gate::cautions_under`): a source that MOVES holds
   protected ground when it sits above an anchored rule; a folder LANDING (the destination plus each top-level name)
   merges into protected or autostart ground when its path sits above one. Both become `WriteIntent::cautions`: the
   question says so, and a start with nobody asked refuses `needsPerson`. A source holding Cmdr's own data refuses
   `holdsCmdrData` whoever agrees. The start recomputes them and refuses `needsPerson` when they differ from what was
-  agreed. A copy's sources are no caution: the leave-out takes the protected entries out.
+  agreed. A copy's sources are no caution: the leave-out takes the protected entries out. The start refuses
+  `needsPerson` for ground that wasn't on the question (a caution not among the agreed ones); one that went away since
+  is no new risk.
 - **What a person agreed to is what runs** (`start`): with `CallCtx::agreed` the start reads sources, destination,
   policy, and verdict from it and never from the request (`agreed` for another kind of write is the host's break). With
   nobody asked (direct mode) it plans from the request, then holds itself to that plan the same way.
@@ -272,14 +280,17 @@ call's handler `start_transfer`, over the same request (`TransferRequest`: `path
   question is `changedWhileAsking`. The window left open is the few milliseconds between the start's own re-read and the
   engine opening the destination: no check outside the engine can hold a place open.
 - **The engine's answers, never a question** (`answers_for`): the clash answer from the policy (`skip`, `keepBoth`: ❌
-  no overwrite), and `requires_rollbackable` exactly when the plan said `FullyRollbackable` (its effect is M10a's).
+  no overwrite), `requires_rollbackable` exactly when the plan said `FullyRollbackable` (its effect is M10a's), and the
+  two consents above, only when a person was asked.
 - **Refusals** (`TransferRefusal`, one enum every transfer-family tool shares): `protected` (`side`, `path`, `kind`),
   `sourceUnchecked`, `writeProtected` and `writeTargetUnchecked` (the creates' tokens, one meaning),
   `destinationChanged`, `sourceUnavailable`, `sourcesSpanVolumes`, `holdsCmdrData`, `needsPerson`, `engineRefused` (the
   engine's own typed error).
-- **Links**: an agent's transfer never dereferences a link inside a tree. The engine leaves out a link it would have to
-  follow (a move across volumes, or a destination that can't hold links), counted `link`; a person's transfer follows as
-  before. A hard link to a protected file passes every name rule (residual, `docs/threat-model.md`).
+- **Links**: an agent's transfer never dereferences a link inside a tree. The engine decides per entry from the entry's
+  own type: a link it can't land as a link stays at the source, counted `link`, and a share whose listings hide links is
+  asked per entry (`crates/cmdr-operations/DETAILS.md` § "An agent's write: answers at start"). A person's transfer
+  follows as before. What stays open (pre-4.23 Samba, a selected remote link, hard links) is in `docs/threat-model.md` §
+  "8. Cloud AI providers and prompt injection".
 - **Not covered here**: trash, compress, and rename starts (M9). The gate fns they need (`check_sources`,
   `check_new_path`) and their cells are built; compress takes no `ExpectedSources` in the engine today.
 
@@ -493,11 +504,11 @@ Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19
   `estimate_tokens_str`, `CHARS_PER_TOKEN_ESTIMATE`. Single-sourced here for the app's agent and tools alike.
 * **The `Tags` seam (7, M7)**: the trait and the six types it speaks (`TagChange`, `TagAction`, `TagColor`,
   `TagsWritten`, `TagSkip`, `TagSkipReason`); a host with Finder tags implements it.
-* **The `ContentGate` seam (4, M7 + M8b1)**: the trait (four questions: `write_target`, `write_source`,
-  `place_identity`, `leaves_out`), its `WriteTargetRefusal` fact, the `PlaceIdentity` it reads, and `leave_out_hook`,
-  the one fn that turns the gate into the engine's protected-entries hook so a single rule feeds both. The transfer
-  layer adds `TransferKind`, `plan_transfer`, and `start_transfer` to `pub mod write`: the ask plans the intent a person
-  is shown, and the start runs from what they agreed to.
+* **The `ContentGate` seam (4, M7 + M8b1)**: the trait (six questions: `write_target`, `write_source`, `place_identity`,
+  `holds_under`, `leaves_out`, `lands_in`), its `WriteTargetRefusal` fact, the `PlaceIdentity` it reads, and
+  `leave_out_hook`, the one fn that turns the gate into the engine's protected-entries hook so a single rule feeds both.
+  The transfer layer adds `TransferKind`, `plan_transfer`, and `start_transfer` to `pub mod write`: the ask plans the
+  intent a person is shown, and the start runs from what they agreed to.
 * **The path door's list (3, M7)**: `path_fields`, `PathField`, `PathUse`: the app's path door can't name a crate tool's
   path fields itself, and a list kept beside the tool would be the second definition the types replace.
 * **The typed tools' token list (1)**: `refusal_tokens()`, the refusal tokens the crate's typed tools can answer, which

@@ -1196,13 +1196,17 @@ crate's transfer layer): `write_source_gate_within` (the read rules plus Cmdr's 
 name included: a copy of `~/.ssh/id_rsa` is a read by another name, and a link into it is a way to it; ❌ never
 `autostart`, since taking an entry out of such a place disables it), `write_target_gate_within` (above, for the
 destination folder and every name landing in it), `physical_place_within` (the destination's real path and node, so a
-swapped link reads as a different place), and `leaves_out` (a folder's protected contents by NAME, once per folder and
-file, judged by name; a folder protected only when what's UNDER it is: a `.env` FOLDER is walked; the engine leaves out
-a link it would have to follow). The same `leaves_out` is the engine's protected-entries hook (`protected_entries()`,
-installed by `lib.rs` through `operations_host::install`, so this module never imports the host back), for a copy, a
-compress, and a move across volumes. `holds_within` answers what protected ground sits UNDER a path (`rules::*_under`):
-the rules are anchored, so a source above an anchor loses the name that protected its children when it moves, and a
-folder landing above one merges into it. Both are cautions on the intent, and Cmdr's own data is refused outright.
+swapped link reads as a different place), `leaves_out` (a folder's protected contents where they sit, by NAME, once per
+folder and file; a folder protected only when what's UNDER it is: a `.env` FOLDER is walked), and `lands_protected`
+(each entry where it would LAND, by `write_target_gate`'s rules by name and unresolved, autostart included: `app` merging
+into a repo lands `app/.git/hooks`, which stays out while `.git` itself is walked). Both are the engine's
+protected-entries hook (`protected_entries()`, installed by `lib.rs` through `operations_host::install`, so this module
+never imports the host back), for every agent copy, compress, and move: a move that copies leaves hits out, and a move
+that renames walks first and refuses (`crates/cmdr-operations/DETAILS.md` § "An agent's write: answers at start"). The
+engine, never these rules, keeps links: it never dereferences one inside an agent's tree. `holds_within` answers what
+protected ground sits UNDER a path (`rules::*_under`): the rules are anchored, so a source above an anchor loses the
+name that protected its children when it moves, and a folder landing above one merges into it. Both are cautions on the
+intent, and Cmdr's own data is refused outright.
 
 **Where each tool checks:**
 
