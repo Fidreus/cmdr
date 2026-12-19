@@ -22,25 +22,12 @@ use crate::tool::{Failure, Tool, WireRefusal};
 pub(crate) async fn run<T: Tool>(host: &Host, call: &CallCtx, params: &Value) -> ToolAnswer {
     let request = match decode::<T::Request>(params) {
         Ok(request) => request,
-        Err(failure) => {
-            let schema = schema_of::<T::Request>();
-            let path = failure.culprit(params, &schema);
-            return Err(legacy_failure::<T>(&field_name(&path), params));
-        }
+        Err(failure) => return Err(failure.into_tool_failure(params, &schema_of::<T::Request>())),
     };
     match T::run(host, call, request).await {
         Ok(answer) => Ok(T::shape(answer, host.max_result_tokens())),
-        Err(Failure::Tool(refusal)) => Err(ToolFailure::invalid_params(refusal.message())),
-        Err(Failure::InvalidParam { field, .. }) => Err(legacy_failure::<T>(field, params)),
-        Err(Failure::Unavailable(seam)) => Err(ToolFailure::unavailable(seam)),
-        Err(Failure::Internal(message)) => Err(ToolFailure::internal(message)),
+        Err(failure) => Err(failure_to_tool_failure(failure, params, &schema_of::<T::Request>())),
     }
-}
-
-/// TEMPORARY: today's sentence for a bad field, answered with `data: null`.
-fn legacy_failure<T: Tool>(field: &str, params: &Value) -> ToolFailure {
-    let top_level = field.split(['.', '[']).next().unwrap_or(field);
-    ToolFailure::invalid_params(T::legacy_sentence(top_level, params))
 }
 
 /// Every refusal token this crate's tools can answer, sorted and unique: each tool's own
@@ -113,10 +100,6 @@ impl DecodeFailure {
         }
     }
 
-    #[allow(
-        dead_code,
-        reason = "the refusal commit maps decode failures through this; until then the legacy sentences answer"
-    )]
     fn into_tool_failure(self, params: &Value, schema: &Value) -> ToolFailure {
         let path = self.culprit(params, schema);
         invalid_param_failure(&path, params, schema, None)

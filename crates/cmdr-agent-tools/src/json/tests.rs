@@ -179,3 +179,24 @@ fn the_shared_failures_map_once() {
         (INTERNAL_ERROR, "boom", None)
     );
 }
+
+#[test]
+fn the_crates_refusal_tokens_are_listed_sorted_and_unique() {
+    let tokens = refusal_tokens();
+    for token in [
+        "invalidParams",
+        "notAsking",
+        "notControllable",
+        "notPaused",
+        "notRunning",
+        "settledMeanwhile",
+        "unavailable",
+        "unknownOperation",
+    ] {
+        assert!(tokens.iter().any(|listed| listed == token), "`{token}` isn't listed");
+    }
+    let mut sorted = tokens.clone();
+    sorted.sort();
+    sorted.dedup();
+    assert_eq!(tokens, sorted);
+}

@@ -74,6 +74,9 @@ pub(crate) const FOLDER_STALLED: RefusalToken = RefusalToken("folderStalled");
 /// `heldBeforeEject` (rides `data.outcome` today): An eject: something holds the volume open.
 pub(crate) const HELD_BEFORE_EJECT: RefusalToken = RefusalToken("heldBeforeEject");
 
+/// `invalidParams` (rides `data.refusal`, from the typed job tools): A typed tool's request didn't decode, or a check past decoding failed. `field`, `got` (absent when the field was), and `takes` say which and what it takes; the model gets the tool's schema back.
+pub(crate) const INVALID_PARAMS: RefusalToken = RefusalToken("invalidParams");
+
 /// `invalidValue` (rides `data.refusal` today): A setting's value isn't one the setting takes.
 pub(crate) const INVALID_VALUE: RefusalToken = RefusalToken("invalidValue");
 
@@ -113,14 +116,26 @@ pub(crate) const NO_QUIT_PENDING: RefusalToken = RefusalToken("no_quit_pending")
 /// `notAnSmbVolume` (rides `data.outcome` today): An eject: the volume isn't an SMB share.
 pub(crate) const NOT_AN_SMB_VOLUME: RefusalToken = RefusalToken("notAnSmbVolume");
 
+/// `notAsking` (rides `data.refusal`, from `queue` and `queue_move_locked`): An answer to a question the operation isn't asking; `question` is `sourcesGone` or `lockedSources`.
+pub(crate) const NOT_ASKING: RefusalToken = RefusalToken("notAsking");
+
+/// `notControllable` (rides `data.refusal`, from `queue` and `queue_move_locked`): The id isn't a queued, running, or paused operation (it may be journaled or a retained failure).
+pub(crate) const NOT_CONTROLLABLE: RefusalToken = RefusalToken("notControllable");
+
 /// `notEjectable` (rides `data.outcome` today): An eject: the volume can't be ejected.
 pub(crate) const NOT_EJECTABLE: RefusalToken = RefusalToken("notEjectable");
+
+/// `notPaused` (rides `data.refusal`, from `queue`): `resume` found an operation that isn't paused (queued, or already over).
+pub(crate) const NOT_PAUSED: RefusalToken = RefusalToken("notPaused");
 
 /// `notResponding` (rides `data.outcome` today): An eject: the volume stopped responding.
 pub(crate) const NOT_RESPONDING: RefusalToken = RefusalToken("notResponding");
 
 /// `notRollbackable` (rides `data.refusal` today): The operation can't be rolled back (its detail says why).
 pub(crate) const NOT_ROLLBACKABLE: RefusalToken = RefusalToken("notRollbackable");
+
+/// `notRunning` (rides `data.refusal`, from `queue`): `pause` found an operation that isn't running (queued, or already over).
+pub(crate) const NOT_RUNNING: RefusalToken = RefusalToken("notRunning");
 
 /// `notSettableOverMcp` (rides `data.refusal` today): The setting can't be changed through the agent door.
 pub(crate) const NOT_SETTABLE_OVER_MCP: RefusalToken = RefusalToken("notSettableOverMcp");
@@ -182,6 +197,9 @@ pub(crate) const SELECTION: RefusalToken = RefusalToken("selection");
 /// `setByTheme` (rides `data.refusal` today): The theme sets this setting.
 pub(crate) const SET_BY_THEME: RefusalToken = RefusalToken("setByTheme");
 
+/// `settledMeanwhile` (rides `data.refusal`, from `queue` and `queue_move_locked`): The operation settled before the answer arrived.
+pub(crate) const SETTLED_MEANWHILE: RefusalToken = RefusalToken("settledMeanwhile");
+
 /// `stale_answer` (rides `data.outcome` today): `resolve_conflict`: the operation moved past that clash.
 pub(crate) const STALE_ANSWER: RefusalToken = RefusalToken("stale_answer");
 
@@ -203,10 +221,13 @@ pub(crate) const TIMED_OUT: RefusalToken = RefusalToken("timed_out");
 /// `tooMany` (rides `data.reason` today): A proposal has more renames than the cap.
 pub(crate) const TOO_MANY: RefusalToken = RefusalToken("tooMany");
 
+/// `unavailable` (rides `data.refusal`, from the typed job tools): This host didn't supply what the tool reads; `seam` names it.
+pub(crate) const UNAVAILABLE: RefusalToken = RefusalToken("unavailable");
+
 /// `unexpected` (rides `data.outcome` today): An eject: something the OS didn't explain.
 pub(crate) const UNEXPECTED: RefusalToken = RefusalToken("unexpected");
 
-/// `unknownOperation` (rides `data.refusal` today): No operation with this id in the journal (rollback's engine spelling, which `operations_get` shares). `resolve_conflict`'s snake_case twin means "not live".
+/// `unknownOperation` (rides `data.refusal` today): No operation with this id in the journal (rollback's engine spelling, which `operations_get` shares, riding `data.refusal` from both). `resolve_conflict`'s snake_case twin means "not live".
 pub(crate) const UNKNOWN_OPERATION: RefusalToken = RefusalToken("unknownOperation");
 
 /// `unknownResource` (rides `data.reason` today): `read_resource` got a `cmdr://` URI it doesn't know.
@@ -252,6 +273,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     EXPIRED,
     FOLDER_STALLED,
     HELD_BEFORE_EJECT,
+    INVALID_PARAMS,
     INVALID_VALUE,
     IS_A_ROLLBACK,
     MANAGED_BY_ORGANIZATION,
@@ -265,9 +287,13 @@ pub(crate) const ALL: &[RefusalToken] = &[
     NO_PENDING_CONFLICT,
     NO_QUIT_PENDING,
     NOT_AN_SMB_VOLUME,
+    NOT_ASKING,
+    NOT_CONTROLLABLE,
     NOT_EJECTABLE,
+    NOT_PAUSED,
     NOT_RESPONDING,
     NOT_ROLLBACKABLE,
+    NOT_RUNNING,
     NOT_SETTABLE_OVER_MCP,
     NOT_STARTED,
     NOT_LOCKED,
@@ -288,6 +314,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     REMOTE_NOT_CONNECTED,
     SELECTION,
     SET_BY_THEME,
+    SETTLED_MEANWHILE,
     STALE_ANSWER,
     TAB_LIMIT_REACHED,
     TAB_NOT_FOUND,
@@ -295,6 +322,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     TIMED_OUT_EJECT,
     TIMED_OUT,
     TOO_MANY,
+    UNAVAILABLE,
     UNEXPECTED,
     UNKNOWN_OPERATION,
     UNKNOWN_RESOURCE,

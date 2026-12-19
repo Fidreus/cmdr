@@ -21,10 +21,14 @@ plan is `docs/specs/agent-access-tools-plan.md` (#1993).
 
 - ❌ **No `tauri`, no app type, no `AppHandle`.** Held by `index-crate-isolation`. A handler that seems to need the app
   gets a seam that reports a FACT, ❌ never a word.
-- **Every handler is `async fn(&Host, &CallCtx, &Value) -> ToolAnswer`.** The app's table entry (with its `access`)
-  stays in `tools/table.rs` and runs it with `host_params`; ❌ the crate owns no entry, no `admit`, no gate.
+- **Every tool is a typed `Tool`** (`tool.rs`): a request type (its derived schema is the input schema), an answer, and
+  refusals as types, behind one handler fn `async fn(&Host, &CallCtx, &Value) -> ToolAnswer` that calls
+  `json::run::<T>`. The app's table entry (with its `access`) stays in `tools/table.rs` and runs it with `host_params`;
+  ❌ the crate owns no entry, no `admit`, no gate. ❌ No `serde_json::Value` in a request, answer, or refusal: JSON
+  lives in `shape` and `json.rs`. A refusal's token rides `data.refusal`, listed in the app's `tools/refusal_tokens.rs`.
 - **Characterize, then move.** A tool moving in lands golden results through the app's dispatch FIRST, and they pass
-  unchanged after (`queue`'s: `tools/tests/queue_golden_tests.rs`). ❌ A moved tool's texts don't move a byte.
+  unchanged after (`queue`'s: `tools/tests/queue_golden_tests.rs`). ❌ A moved tool's texts don't move a byte, outside a
+  named, reviewed commit.
 - **Adding a seam is append-only**: one field at the end of `Host`'s seam block, one builder method at the end of
   `impl HostBuilder`, one `mod` line, the trait in its own file, one call at the end of the app's `build_host`. A
   missing seam answers a typed "unavailable", ❌ never a panic.

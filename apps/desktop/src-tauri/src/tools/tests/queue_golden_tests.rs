@@ -45,8 +45,9 @@ fn ok(text: String) -> Value {
     json!({ "ok": text })
 }
 
-fn refused(message: String) -> Value {
-    json!({ "code": INVALID_PARAMS, "message": message, "data": null })
+/// A refusal: the sentence, and the typed `data` (`refusal` first) an agent branches on.
+fn refused(message: String, data: Value) -> Value {
+    json!({ "code": INVALID_PARAMS, "message": message, "data": data })
 }
 
 fn queue(action: &str, id: &OperationId) -> Value {
@@ -83,15 +84,21 @@ async fn pause_and_resume_refuse_a_queued_operation() {
 
     assert_eq!(
         call("queue", queue("pause", id)).await,
-        refused(format!(
-            "Operation {id} isn't running, so there's nothing to pause: it's queued or already over. See cmdr://state operations for its current status."
-        ))
+        refused(
+            format!(
+                "Operation {id} isn't running, so there's nothing to pause: it's queued or already over. See cmdr://state operations for its current status."
+            ),
+            json!({ "refusal": "notRunning", "operationId": id.as_str() })
+        )
     );
     assert_eq!(
         call("queue", queue("resume", id)).await,
-        refused(format!(
-            "Operation {id} isn't paused, so there's nothing to resume: it's queued or already over. See cmdr://state operations for its current status."
-        ))
+        refused(
+            format!(
+                "Operation {id} isn't paused, so there's nothing to resume: it's queued or already over. See cmdr://state operations for its current status."
+            ),
+            json!({ "refusal": "notPaused", "operationId": id.as_str() })
+        )
     );
 }
 
@@ -119,11 +126,22 @@ async fn cancel_answers_for_one_and_for_several() {
 async fn cancel_refuses_an_empty_or_misshapen_list() {
     assert_eq!(
         call("queue", json!({ "action": "cancel", "operationIds": [] })).await,
-        refused("'operationIds' must be a non-empty array of operation id strings".to_string())
+        refused(
+            "'operationIds' takes a non-empty array of strings; got [].".to_string(),
+            json!({
+                "refusal": "invalidParams",
+                "field": "operationIds",
+                "got": [],
+                "takes": "a non-empty array of strings",
+            })
+        )
     );
     assert_eq!(
         call("queue", json!({ "action": "cancel", "operationIds": [7] })).await,
-        refused("'operationIds' must be an array of strings".to_string())
+        refused(
+            "'operationIds[0]' takes a string; got 7.".to_string(),
+            json!({ "refusal": "invalidParams", "field": "operationIds[0]", "got": 7, "takes": "a string" })
+        )
     );
 }
 
@@ -136,17 +154,24 @@ async fn the_answers_refuse_an_operation_that_is_not_asking() {
 
     assert_eq!(
         call("queue", queue("continue_without_gone", id)).await,
-        refused(format!(
-            "Operation {id} isn't asking about sources that left, so there's nothing to carry on: someone answered first, or it never asked. See pendingSourcesGone in cmdr://state operations."
-        ))
+        refused(
+            format!(
+                "Operation {id} isn't asking about sources that left, so there's nothing to carry on: someone answered first, or it never asked. See pendingSourcesGone in cmdr://state operations."
+            ),
+            json!({ "refusal": "notAsking", "operationId": id.as_str(), "question": "sourcesGone" })
+        )
     );
     let locked = format!(
         "Operation {id} isn't asking about Locked items, so there's nothing to answer: someone answered first, or it never asked. See pendingLockedSources in cmdr://state operations."
     );
-    assert_eq!(call("queue", queue("skip_locked", id)).await, refused(locked.clone()));
+    let locked_data = json!({ "refusal": "notAsking", "operationId": id.as_str(), "question": "lockedSources" });
+    assert_eq!(
+        call("queue", queue("skip_locked", id)).await,
+        refused(locked.clone(), locked_data.clone())
+    );
     assert_eq!(
         call("queue_move_locked", json!({ "operationId": id.as_str() })).await,
-        refused(locked)
+        refused(locked, locked_data)
     );
 }
 
@@ -156,16 +181,17 @@ async fn every_by_id_action_refuses_an_unknown_id() {
     let unknown = format!(
         "Unknown operationId '{id}': it isn't a currently queued, running, or paused operation. See cmdr://state operations."
     );
+    let unknown_data = json!({ "refusal": "notControllable", "operationId": id.as_str() });
     for action in ["pause", "resume", "cancel", "continue_without_gone", "skip_locked"] {
         assert_eq!(
             call("queue", queue(action, &id)).await,
-            refused(unknown.clone()),
+            refused(unknown.clone(), unknown_data.clone()),
             "{action}"
         );
     }
     assert_eq!(
         call("queue_move_locked", json!({ "operationId": id.as_str() })).await,
-        refused(unknown)
+        refused(unknown, unknown_data)
     );
 }
 
@@ -174,7 +200,14 @@ async fn a_by_id_action_without_an_id_is_refused() {
     for action in ["pause", "resume", "cancel", "continue_without_gone", "skip_locked"] {
         assert_eq!(
             call("queue", json!({ "action": action })).await,
-            refused("This action requires an 'operationId' parameter".to_string()),
+            refused(
+                "'operationId' takes an operation id for that action; got nothing.".to_string(),
+                json!({
+                    "refusal": "invalidParams",
+                    "field": "operationId",
+                    "takes": "an operation id for that action",
+                })
+            ),
             "{action}"
         );
     }
@@ -197,10 +230,11 @@ async fn a_retained_failure_is_refused_as_unknown() {
     let unknown = format!(
         "Unknown operationId '{id}': it isn't a currently queued, running, or paused operation. See cmdr://state operations."
     );
+    let unknown_data = json!({ "refusal": "notControllable", "operationId": id.as_str() });
     for action in ["pause", "cancel"] {
         assert_eq!(
             call("queue", queue(action, &id)).await,
-            refused(unknown.clone()),
+            refused(unknown.clone(), unknown_data.clone()),
             "{action}"
         );
     }

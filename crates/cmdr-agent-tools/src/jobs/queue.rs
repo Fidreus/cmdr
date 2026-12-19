@@ -218,24 +218,6 @@ impl Tool for QueueTool {
     fn shape(answer: QueueOutcome, _budget: usize) -> Value {
         json!(answer.words())
     }
-
-    fn legacy_sentence(field: &str, params: &Value) -> String {
-        match field {
-            "action" => match params.get("action").and_then(Value::as_str) {
-                Some(other) => format!(
-                    "action must be 'pause', 'resume', 'cancel', 'continue_without_gone', 'skip_locked', 'pause_all', or 'resume_all' (got '{other}')"
-                ),
-                None => "Missing 'action' parameter".to_string(),
-            },
-            "operationIds" => match params.get("operationIds").and_then(Value::as_array) {
-                Some(ids) if ids.is_empty() => {
-                    "'operationIds' must be a non-empty array of operation id strings".to_string()
-                }
-                _ => "'operationIds' must be an array of strings".to_string(),
-            },
-            _ => "This action requires an 'operationId' parameter".to_string(),
-        }
-    }
 }
 
 /// The `queue_move_locked` tool: unlock a move's Locked items for it. `DevOnly` in the host's
@@ -259,10 +241,6 @@ impl Tool for QueueMoveLockedTool {
 
     fn shape(answer: QueueOutcome, _budget: usize) -> Value {
         json!(answer.words())
-    }
-
-    fn legacy_sentence(_field: &str, _params: &Value) -> String {
-        "This action requires an 'operationId' parameter".to_string()
     }
 }
 

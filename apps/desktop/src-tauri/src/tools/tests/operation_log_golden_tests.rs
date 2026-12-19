@@ -169,8 +169,9 @@ fn shape(result: ToolResult) -> Value {
     }
 }
 
-fn refused(message: &str) -> String {
-    json!({ "code": crate::tools::error_codes::INVALID_PARAMS, "message": message, "data": null }).to_string()
+/// A refusal as the whole answer's text, so key order counts: `refusal` first, then its fields.
+fn refused(message: &str, data: Value) -> String {
+    json!({ "code": crate::tools::error_codes::INVALID_PARAMS, "message": message, "data": data }).to_string()
 }
 
 /// A journaled operation's row as both tools answer it, for an op in [`OPS`].
@@ -220,7 +221,10 @@ async fn with_no_journal_the_list_is_empty_and_an_id_is_unknown() {
     assert_eq!(call("operations_list", json!({})).await, list(&[]));
     assert_eq!(
         call("operations_get", json!({ "operationId": "op-golden-copy" })).await,
-        refused("No operation found with id op-golden-copy")
+        refused(
+            "No operation found with id op-golden-copy",
+            json!({ "refusal": "unknownOperation", "operationId": "op-golden-copy" })
+        )
     );
 }
 
@@ -288,19 +292,41 @@ async fn a_malformed_list_param_is_refused_by_name() {
     let _data = isolated_data_dir();
     assert_eq!(
         call("operations_list", json!({ "kind": "bogus" })).await,
-        refused("Invalid value for 'kind'")
+        refused(
+            "'kind' takes one of 'copy', 'move', 'delete', 'trash', 'rename', 'createFolder', 'createFile', or 'archiveEdit'; got \"bogus\".",
+            json!({
+                "refusal": "invalidParams",
+                "field": "kind",
+                "got": "bogus",
+                "takes": "one of 'copy', 'move', 'delete', 'trash', 'rename', 'createFolder', 'createFile', or 'archiveEdit'",
+            })
+        )
     );
     assert_eq!(
         call("operations_list", json!({ "name": "a", "nameMatch": "contains" })).await,
-        refused("nameMatch must be 'exact' or 'prefix'")
+        refused(
+            "'nameMatch' takes one of 'exact' or 'prefix'; got \"contains\".",
+            json!({
+                "refusal": "invalidParams",
+                "field": "nameMatch",
+                "got": "contains",
+                "takes": "one of 'exact' or 'prefix'",
+            })
+        )
     );
     assert_eq!(
         call("operations_list", json!({ "limit": "ten" })).await,
-        refused("'limit' must be a non-negative integer")
+        refused(
+            "'limit' takes a non-negative whole number; got \"ten\".",
+            json!({ "refusal": "invalidParams", "field": "limit", "got": "ten", "takes": "a non-negative whole number" })
+        )
     );
     assert_eq!(
         call("operations_list", json!({ "offset": -1 })).await,
-        refused("'offset' must be a non-negative integer")
+        refused(
+            "'offset' takes a non-negative whole number; got -1.",
+            json!({ "refusal": "invalidParams", "field": "offset", "got": -1, "takes": "a non-negative whole number" })
+        )
     );
 }
 
@@ -337,11 +363,17 @@ async fn get_refuses_an_unknown_or_missing_id() {
     seed(&data);
     assert_eq!(
         call("operations_get", json!({ "operationId": "op-golden-nope" })).await,
-        refused("No operation found with id op-golden-nope")
+        refused(
+            "No operation found with id op-golden-nope",
+            json!({ "refusal": "unknownOperation", "operationId": "op-golden-nope" })
+        )
     );
     assert_eq!(
         call("operations_get", json!({ "operationId": "" })).await,
-        refused("Missing 'operationId' parameter")
+        refused(
+            "'operationId' takes an operation id; got \"\".",
+            json!({ "refusal": "invalidParams", "field": "operationId", "got": "", "takes": "an operation id" })
+        )
     );
 }
 

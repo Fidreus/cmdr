@@ -177,6 +177,49 @@ async fn a_host_without_a_journal_says_so_in_a_typed_field() {
         operations_get(&host, &agent_call(), &json!({ "operationId": "op-1" })).await,
     ] {
         let failure = answer.expect_err("no journal to read");
-        assert_eq!(failure.data, Some(json!({ "unavailable": "operationLog" })));
+        assert_eq!(
+            failure.data,
+            Some(json!({ "refusal": "unavailable", "seam": "operationLog" }))
+        );
+    }
+}
+
+#[test]
+fn the_log_refusal_has_its_token_its_fields_and_its_sentence() {
+    let every = LogRefusal::every_variant();
+    assert_eq!(every.len(), 1, "a cell per variant");
+    assert_eq!(
+        json::wire(&every[0]),
+        json!({ "refusal": "unknownOperation", "operationId": "op-1" })
+    );
+    assert_eq!(every[0].message(), "No operation found with id op-1");
+}
+
+#[tokio::test]
+async fn a_bad_value_names_its_field_and_what_it_takes() {
+    let host = host_without_engine();
+    let call = agent_call();
+    let cases = [
+        (
+            json!({ "kind": "bogus" }),
+            "'kind' takes one of 'copy', 'move', 'delete', 'trash', 'rename', 'createFolder', 'createFile', or 'archiveEdit'; got \"bogus\".",
+        ),
+        (
+            json!({ "name": "a", "nameMatch": "contains" }),
+            "'nameMatch' takes one of 'exact' or 'prefix'; got \"contains\".",
+        ),
+        (
+            json!({ "limit": "ten" }),
+            "'limit' takes a non-negative whole number; got \"ten\".",
+        ),
+        (
+            json!({ "offset": -1 }),
+            "'offset' takes a non-negative whole number; got -1.",
+        ),
+    ];
+    for (params, sentence) in cases {
+        let failure = operations_list(&host, &call, &params).await.expect_err("a bad value");
+        assert_eq!(failure.message, sentence);
+        assert_eq!(failure.data.expect("typed")["refusal"], "invalidParams");
     }
 }

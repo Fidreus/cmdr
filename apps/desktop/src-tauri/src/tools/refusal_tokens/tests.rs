@@ -76,3 +76,11 @@ fn the_ask_gates_refusals_are_listed() {
         assert!(listed(token), "`{token}` isn't in the token list");
     }
 }
+
+/// The crate's typed job tools list their own tokens; every one of them is in the one list.
+#[test]
+fn the_typed_tools_refusals_are_listed() {
+    for token in cmdr_agent_tools::refusal_tokens() {
+        assert!(listed(&token), "`{token}` isn't in the token list");
+    }
+}

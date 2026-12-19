@@ -70,13 +70,14 @@ impl ToolFailure {
         }
     }
 
-    /// This host didn't supply what the tool reads, named by `seam` in `data.unavailable` (a
-    /// host without a journal, say). Typed, so a caller branches on it, ❌ never on the words.
+    /// This host didn't supply what the tool reads, named by `seam` in `data` beside
+    /// `refusal: "unavailable"` (a host without a journal, say). Typed, so a caller branches on
+    /// it, ❌ never on the words.
     pub fn unavailable(seam: &str) -> Self {
         Self {
             code: INTERNAL_ERROR,
             message: format!("This Cmdr can't answer that here: it has no {seam} to read."),
-            data: Some(serde_json::json!({ "unavailable": seam })),
+            data: Some(serde_json::json!({ "refusal": "unavailable", "seam": seam })),
         }
     }
 }

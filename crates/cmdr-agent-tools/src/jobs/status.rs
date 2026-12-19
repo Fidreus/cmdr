@@ -131,13 +131,6 @@ impl Tool for OperationStatusTool {
     fn shape(answer: StatusAnswer, _budget: usize) -> Value {
         answer.view.answer(answer.waited)
     }
-
-    fn legacy_sentence(field: &str, _params: &Value) -> String {
-        match field {
-            "waitSeconds" => format!("'waitSeconds' must be a whole number from 0 to {MAX_WAIT_SECONDS}"),
-            _ => "Missing 'operationId' parameter".to_string(),
-        }
-    }
 }
 
 /// The `operation_status` tool's handler.

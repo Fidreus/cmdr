@@ -241,16 +241,6 @@ impl Tool for OperationsListTool {
             "truncated": truncated,
         })
     }
-
-    fn legacy_sentence(field: &str, _params: &Value) -> String {
-        match field {
-            "nameMatch" => "nameMatch must be 'exact' or 'prefix'".to_string(),
-            "limit" | "offset" => format!("'{field}' must be a non-negative integer"),
-            "since" | "until" => format!("'{field}' must be an integer"),
-            "name" => "'name' must be a string".to_string(),
-            _ => format!("Invalid value for '{field}'"),
-        }
-    }
 }
 
 /// The `operations_get` tool: one operation's header plus a page of its item rows (full paths,
@@ -299,13 +289,6 @@ impl Tool for OperationsGetTool {
         value["returned"] = returned.into();
         value["truncated"] = (returned < total).into();
         value
-    }
-
-    fn legacy_sentence(field: &str, _params: &Value) -> String {
-        match field {
-            "limit" | "offset" => format!("'{field}' must be a non-negative integer"),
-            _ => "Missing 'operationId' parameter".to_string(),
-        }
     }
 }
 

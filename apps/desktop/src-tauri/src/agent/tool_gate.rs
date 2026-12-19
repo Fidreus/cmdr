@@ -99,11 +99,17 @@ fn wrong_params_content(call: &AgentToolCall, error: &ToolError) -> Value {
     content
 }
 
-/// Whether a handler's refusal is about what the call asked for. Its typed `data` marks one that's about
-/// something else: a dialog in the way, a person's no, a setting. Reading only the code and that shape,
-/// and at worst it hands over a schema nobody needed.
+/// Whether a handler's refusal is about what the call asked for: no `data` (an untyped handler's "your
+/// params"), or a typed `refusal: "invalidParams"` (a typed tool's request that wouldn't decode). Any
+/// other typed `data` marks a refusal about something else: a dialog in the way, a person's no, a
+/// setting, an operation that isn't running. Reading only the code and that shape, and at worst it
+/// hands over a schema nobody needed.
 fn is_about_the_params(error: &ToolError) -> bool {
-    error.code == INVALID_PARAMS && error.data.is_none()
+    error.code == INVALID_PARAMS
+        && match &error.data {
+            None => true,
+            Some(data) => data.get("refusal").and_then(Value::as_str) == Some("invalidParams"),
+        }
 }
 
 /// A `ToolError` as the model reads it. `data` rides along, since it's the contract and the message
@@ -434,6 +440,26 @@ mod tests {
             error_content(&ToolError::internal("Nope.")),
             json!({ "problem": "Nope." })
         );
+    }
+
+    /// A typed tool's request that wouldn't decode hands the schema back, as a data-less refusal does;
+    /// a tool's own refusal (an operation that isn't running, say) doesn't, since the params were fine.
+    #[test]
+    fn only_a_decode_failure_or_an_untyped_params_refusal_hands_the_schema_back() {
+        let decode = ToolError::invalid_params("'limit' takes a whole number; got \"x\".").with_data(json!({
+            "refusal": "invalidParams", "field": "limit", "got": "x", "takes": "a whole number",
+        }));
+        assert!(is_about_the_params(&decode));
+        assert!(
+            is_about_the_params(&ToolError::invalid_params("Missing 'x'")),
+            "an untyped handler's refusal"
+        );
+        let own = ToolError::invalid_params("Not running.")
+            .with_data(json!({ "refusal": "notRunning", "operationId": "op-1" }));
+        assert!(!is_about_the_params(&own));
+        let unavailable =
+            ToolError::internal("No journal.").with_data(json!({ "refusal": "unavailable", "seam": "x" }));
+        assert!(!is_about_the_params(&unavailable), "-32603 is never about the params");
     }
 
     /// A question Stop took down ends in the words of any call Stop ended.
