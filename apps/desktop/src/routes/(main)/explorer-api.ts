@@ -34,11 +34,11 @@ import type {
   CopyPathBetweenPanesArgs,
   OpenDeleteDialogArgs,
   OpenChangeAttributesDialogArgs,
+  CreateDirectArgs,
   OpenNamingDialogArgs,
   OpenTransferDialogArgs,
   StartRenameOptions,
 } from '#lib/file-explorer/pane/types.js'
-import type { Initiator } from '#lib/tauri-commands/index.js'
 import type { ServerRow } from '#lib/file-explorer/network/server-row-of-entry.js'
 import type { SmbHandOff } from '#lib/servers/open-sign-in.js'
 
@@ -313,18 +313,8 @@ export interface ExplorerAPI {
   pasteFromClipboard: (forceMove: boolean) => Promise<void>
   openNewFolderDialog: (args: OpenNamingDialogArgs) => Promise<void>
   openNewFileDialog: (args: OpenNamingDialogArgs) => Promise<void>
-  createFolderDirect: (
-    name: string,
-    pane: 'left' | 'right' | undefined,
-    initiator: Initiator,
-    checkedFolder?: string,
-  ) => Promise<void>
-  createFileDirect: (
-    name: string,
-    pane: 'left' | 'right' | undefined,
-    initiator: Initiator,
-    checkedFolder?: string,
-  ) => Promise<void>
+  createFolderDirect: (args: CreateDirectArgs) => Promise<void>
+  createFileDirect: (args: CreateDirectArgs) => Promise<void>
   openDeleteDialog: (args: OpenDeleteDialogArgs) => Promise<void>
   /** Opens the Change attributes dialog for a pane's selection or cursor item (the focused pane's unless named). */
   openChangeAttributesDialog: (args: OpenChangeAttributesDialogArgs) => Promise<void>

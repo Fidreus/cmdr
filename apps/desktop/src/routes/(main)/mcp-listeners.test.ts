@@ -502,7 +502,12 @@ describe('MCP write dispatches tag initiator: aiClient', () => {
     )({ payload: { name: 'made', pane: 'right', requestId: 'r-1', folder: '/checked' } })
     await vi.waitFor(() => {
       // The folder the backend's write-target gate looked at rides along, so the pane can refuse a move.
-      expect(createFolderDirect).toHaveBeenCalledExactlyOnceWith('made', 'right', 'aiClient', '/checked')
+      expect(createFolderDirect).toHaveBeenCalledExactlyOnceWith({
+        name: 'made',
+        pane: 'right',
+        initiator: 'aiClient',
+        checkedFolder: '/checked',
+      })
     })
 
     expect(dispatch).not.toHaveBeenCalled()
@@ -518,7 +523,12 @@ describe('MCP write dispatches tag initiator: aiClient', () => {
       'mcp-mkfile',
     )({ payload: { name: 'made.txt', pane: 'left', requestId: 'r-1', folder: '/checked' } })
     await vi.waitFor(() => {
-      expect(createFileDirect).toHaveBeenCalledExactlyOnceWith('made.txt', 'left', 'aiClient', '/checked')
+      expect(createFileDirect).toHaveBeenCalledExactlyOnceWith({
+        name: 'made.txt',
+        pane: 'left',
+        initiator: 'aiClient',
+        checkedFolder: '/checked',
+      })
     })
 
     expect(dispatch).not.toHaveBeenCalled()

@@ -15,6 +15,7 @@
         FilePaneAPI,
         OpenDeleteDialogArgs,
         OpenChangeAttributesDialogArgs,
+        CreateDirectArgs,
         OpenNamingDialogArgs,
         OpenTransferDialogArgs,
         StartRenameOptions,
@@ -85,7 +86,7 @@
     import { initSystemStrings } from '#lib/system-strings.svelte.js'
     import { smbReconnectManager } from '../network/smb-reconnect-manager.svelte'
     import type { TransferOperationType } from '../types'
-    import type { Initiator, ProgressAtStop } from '#lib/tauri-commands/index.js'
+    import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
     import { createDialogState } from './dialogs/dialog-state.svelte'
     import type {
         AdoptedOperationData,
@@ -785,23 +786,13 @@
     }
 
     /** Creates a folder directly on the target pane's live path (the MCP `mkdir` tool). `pane` defaults to focused. */
-    export async function createFolderDirect(
-        name: string,
-        pane: 'left' | 'right' | undefined,
-        initiator: Initiator,
-        checkedFolder?: string,
-    ) {
-        await fileOps.createFolderDirect(name, pane, initiator, checkedFolder)
+    export async function createFolderDirect(args: CreateDirectArgs) {
+        await fileOps.createFolderDirect(args)
     }
 
     /** Creates an empty file directly on the target pane's live path (the MCP `mkfile` tool). `pane` defaults to focused. */
-    export async function createFileDirect(
-        name: string,
-        pane: 'left' | 'right' | undefined,
-        initiator: Initiator,
-        checkedFolder?: string,
-    ) {
-        await fileOps.createFileDirect(name, pane, initiator, checkedFolder)
+    export async function createFileDirect(args: CreateDirectArgs) {
+        await fileOps.createFileDirect(args)
     }
 
     /** Closes any confirmation dialog (new folder, new file, or transfer) if open (for MCP). */

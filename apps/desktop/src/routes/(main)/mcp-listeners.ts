@@ -709,12 +709,12 @@ export async function setupMcpListeners(ctx: McpListenerContext): Promise<void> 
   // opener answers the round trip.
   const createOrOpenDialog = (
     payload: unknown,
-    createDirect: (
-      name: string,
-      pane: 'left' | 'right' | undefined,
-      initiator: ToolInitiator,
-      checkedFolder: string | undefined,
-    ) => Promise<void> | undefined,
+    createDirect: (args: {
+      name: string
+      pane: 'left' | 'right' | undefined
+      initiator: ToolInitiator
+      checkedFolder: string | undefined
+    }) => Promise<void> | undefined,
     openDialog: (args: { pane: 'left' | 'right' | undefined; mcpRequestId: string | undefined } & StartedBy) => void,
   ): void => {
     const raw = asRecord(payload)
@@ -724,7 +724,7 @@ export async function setupMcpListeners(ctx: McpListenerContext): Promise<void> 
     if (name !== undefined) {
       const { initiator } = parseStartedBy(raw)
       const checkedFolder = typeof raw.folder === 'string' ? raw.folder : undefined
-      void createDirectlyThenReply(() => createDirect(name, pane, initiator, checkedFolder), requestId)
+      void createDirectlyThenReply(() => createDirect({ name, pane, initiator, checkedFolder }), requestId)
     } else {
       openDialog({ pane, mcpRequestId: requestId, ...parseStartedBy(raw) })
     }
@@ -733,7 +733,8 @@ export async function setupMcpListeners(ctx: McpListenerContext): Promise<void> 
   await listenTauri('mcp-mkdir', (event) => {
     createOrOpenDialog(
       event.payload,
-      (name, pane, initiator, folder) => getExplorer()?.createFolderDirect(name, pane, initiator, folder),
+      ({ name, pane, initiator, checkedFolder }) =>
+        getExplorer()?.createFolderDirect({ name, pane, initiator, checkedFolder }),
       (args) => void dispatch(fileNewFolderCommand, args),
     )
   })
@@ -741,7 +742,8 @@ export async function setupMcpListeners(ctx: McpListenerContext): Promise<void> 
   await listenTauri('mcp-mkfile', (event) => {
     createOrOpenDialog(
       event.payload,
-      (name, pane, initiator, folder) => getExplorer()?.createFileDirect(name, pane, initiator, folder),
+      ({ name, pane, initiator, checkedFolder }) =>
+        getExplorer()?.createFileDirect({ name, pane, initiator, checkedFolder }),
       (args) => void dispatch(fileNewFileCommand, args),
     )
   })
