@@ -3885,6 +3885,10 @@
   "@settings.mcp.runningOnPort": {
     "sourceHash": "a9dd980"
   },
+  "settings.mcp.listeningForAgents": "Agents connect with the `cmdr mcp` command",
+  "@settings.mcp.listeningForAgents": {
+    "sourceHash": "058b9d7"
+  },
   "settings.mcp.ephemeral": "(tijdelijk)",
   "@settings.mcp.ephemeral": {
     "sourceHash": "42fb229"
