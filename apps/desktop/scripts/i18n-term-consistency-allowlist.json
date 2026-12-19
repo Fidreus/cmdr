@@ -420,6 +420,14 @@
     ],
     "sv": [
       {
+        "source": "Done",
+        "reason": "Agreement, not drift: the AI activity window's suggestion status tag `activity.proposal.completed` agrees with the neuter `förslag` (`Klart`, like its siblings `Godkänt`, `Avböjt`, `Avbrutet`, `Ersatt`); the transfer and indexing steps keep the common-gender `Klar`."
+      },
+      {
+        "source": "Interrupted",
+        "reason": "Agreement, not drift: `activity.proposal.interrupted` is a status tag on a suggestion (neuter `förslag`, so `Avbrutet`, like its siblings `Godkänt`, `Avböjt`); `errors.listing.interrupted.title` describes a listing and keeps `Avbruten`."
+      },
+      {
         "source": "Checking",
         "reason": "`Kontrollerar` verifies something you already have (an API key, a license); `Söker` looks for something that may exist (`updates.status.checking`), matching the update family's `Sök efter uppdateringar`. See `docs/i18n/sv/terms.json` `check`."
       },
