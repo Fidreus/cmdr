@@ -547,7 +547,10 @@ async fn a_tool_refusal_on_the_latest_revision_stays_in_band_with_its_typed_data
     assert_eq!(refused.status(), 200);
     let refused: Value = refused.json().await.expect("the reply is JSON");
     assert_eq!(refused["error"]["code"], json!(INVALID_PARAMS));
-    assert_eq!(refused["error"]["data"], json!({"blockingDialog":"transfer-progress"}));
+    assert_eq!(
+        refused["error"]["data"],
+        json!({"refusal":"dialogOpen","blockingDialog":"transfer-progress"})
+    );
 }
 
 #[tokio::test(flavor = "current_thread")]

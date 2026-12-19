@@ -210,8 +210,9 @@ generated line per other tool it can reach (`deferred_tool_lines`). An outside c
   refusal says is what they read about the tool, and for a deferred tool (`meta::schema_for_a_refusal`, never a core one,
   whose schema went out with the call) it adds `tool: { name, description, inputSchema }`, the entry `tool_details`
   answers, capped at `MAX_REFUSAL_SCHEMA_TOKENS`:
-  - the schema gate's refusal, by whichever road the call came (`use_tool`, flattened beside `name`, `params` that isn't an
-    object, the wrapper skipped);
+  - the schema gate's refusal (`refusal: "invalidParams"` with `unknownProperties`, `misplacedProperties`,
+    `missingProperties`, and `accepted`), by whichever road the call came (`use_tool`, flattened beside `name`, `params`
+    that isn't an object, the wrapper skipped);
   - a handler's `INVALID_PARAMS` with no typed `data`, like `Unknown tab action: open`, since the gate reads keys and never
     a value, and a typed tool's `refusal: "invalidParams"` (its request wouldn't decode: `agent/tool_gate.rs`'s
     `is_about_the_params`). Any other typed `data` means something else stopped it (a person's no, a dialog in the way, an
@@ -408,7 +409,7 @@ client's disconnect as its cancel. A handler that needs it takes the table's `ct
   `user`, and only a plain `false` turns the guard off.
 - `dialog open about|onboarding|settings` reaches the main window as `execute-command` down the `mcp` road, which its
   dialog gate lets by, so the About card and the wizard refuse here while another soft dialog is up, naming it in
-  `data.blockingDialog` (`refuse_behind_open_dialog`). The command's usage count says `mcp` with no `caller`: the event
+  `data.blockingDialog` beside `refusal: "dialogOpen"` (`refuse_behind_open_dialog`). The command's usage count says `mcp` with no `caller`: the event
   carries no initiator (`analytics/DETAILS.md` § How each command was triggered).
 - A guarded `dialog open onboarding` refuses (`onboardingNeedsPerson`): the wizard isn't a `ModalDialog`, so nothing arms
   it, and it holds the AI setup. A guarded `open_search_dialog` always opens in `filename` mode and says so: its default
@@ -438,7 +439,7 @@ gate and before the handler, only when `admit` answers Ask, so direct mode never
   on Windows, whose snapshot listed `root` alone.
   `OpenFile.path` is the one exact string, kept for comparing; `shownPath` is what a person reads.
 - **Answers**: `declined`, `expired` (five minutes), `cancelled` (the turn's Stop, or the client going away), and
-  `noWindow`, each in `data.refusal`; another dialog in the way is `data.blockingDialog`. One question at a time, in
+  `noWindow`, each in `data.refusal`; another dialog in the way is `refusal: "dialogOpen"` with `data.blockingDialog`. One question at a time, in
   `ToolAskRegistry`: a second is `blockingDialog: "tool-ask"`. A reload wakes the wait (`register_known_dialogs`), and
   the drop guard takes the question down however the wait ends, a dropped future included.
 - **Before the main window's frontend first registers its dialogs, the answer is `noWindow` at once**

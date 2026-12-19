@@ -35,6 +35,7 @@
 use serde_json::Value;
 
 use super::ToolError;
+use super::refusal_tokens;
 
 /// One way a params object contradicted the schema it was checked against. Ordered so a
 /// caller collecting violations across many objects (the rename boundary, row by row) reports
@@ -222,7 +223,13 @@ pub fn gate(tool: &str, schema: &Value, params: &Value) -> Result<(), ToolError>
     if problems.is_empty() {
         return Ok(());
     }
-    Err(ToolError::invalid_params(problems.message(tool)).with_data(problems.detail()))
+    let mut refusal = ToolError::refused(refusal_tokens::INVALID_PARAMS, problems.message(tool));
+    if let Value::Object(facts) = problems.detail() {
+        for (key, value) in facts {
+            refusal = refusal.fact(&key, value);
+        }
+    }
+    Err(refusal)
 }
 
 /// An optional list of strings, absent when `key` is missing or null, refusing a present value

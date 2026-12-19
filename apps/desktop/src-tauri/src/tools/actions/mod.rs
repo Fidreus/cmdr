@@ -122,10 +122,13 @@ pub(super) fn refuse_while_dialog_blocks<R: Runtime>(app: &AppHandle<R>, verb: &
 /// ❌ Don't spell the recovery out in the sentence too (which tool, which id). Two
 /// copies of one fact drift, and the typed field is the copy callers branch on.
 pub(super) fn dialog_block_error(verb: &str, blocking: &str) -> ToolError {
-    ToolError::invalid_params(format!(
-        "Can't {verb}: the {blocking} dialog is open, so nothing new can start. Close it first, then try again."
-    ))
-    .with_data(json!({ "blockingDialog": blocking }))
+    ToolError::refused(
+        refusal_tokens::DIALOG_OPEN,
+        format!(
+            "Can't {verb}: the {blocking} dialog is open, so nothing new can start. Close it first, then try again."
+        ),
+    )
+    .fact("blockingDialog", blocking)
 }
 
 /// Resolve the target pane from an optional `pane` param, defaulting to the

@@ -321,7 +321,7 @@ async fn each_other_answer_is_a_typed_refusal() {
     );
     assert_eq!(
         refusal_for(AskAnswer::Blocked("about".into())).data,
-        Some(json!({ "blockingDialog": "about" }))
+        Some(json!({ "refusal": "dialogOpen", "blockingDialog": "about" }))
     );
 }
 

@@ -35,6 +35,7 @@ fn a_call_carrying_a_property_the_schema_never_declared_is_refused() {
         );
     }
     let data = error.data.expect("the refusal carries typed detail");
+    assert_eq!(data["refusal"], "invalidParams");
     assert_eq!(data["unknownProperties"], json!(["name", "nameMatch"]));
 }
 

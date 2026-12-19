@@ -336,7 +336,10 @@ test.describe('MCP rollback through the dialog', () => {
     await expect.poll(() => rollbackStateOf(operationId), { timeout: waitBudget(15000) }).toBe('rollbackable')
 
     await mcpCall('dialog', { action: 'open', type: 'about' })
-    expect(await refusalOf('operations_rollback', { operationId })).toEqual({ blockingDialog: 'about' })
+    expect(await refusalOf('operations_rollback', { operationId })).toEqual({
+      refusal: 'dialogOpen',
+      blockingDialog: 'about',
+    })
     expect(await rollbackDialogs(main)).toBe(0)
     await mcpCall('dialog', { action: 'close', type: 'about' })
 

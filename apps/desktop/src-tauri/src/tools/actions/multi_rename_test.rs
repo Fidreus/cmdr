@@ -103,7 +103,9 @@ fn a_mask_with_media_fields_compiles_and_a_bad_mask_is_a_typed_spec_error() {
     }
     let request = parse_request(&json!({ "nameMask": "[N" })).expect("valid params");
     let err = compile(&request.spec).err().expect("a bad mask");
-    assert_eq!(err.data.expect("typed")["specError"]["type"], "nameMask");
+    let data = err.data.expect("typed");
+    assert_eq!(data["refusal"], "invalidSpec");
+    assert_eq!(data["specError"]["type"], "nameMask");
 }
 
 /// Paging a proposal would silently propose a slice, so it's refused.
@@ -516,7 +518,9 @@ mod media {
 
         assert_eq!(
             err.data,
-            Some(json!({ "specError": { "type": "tooManyMediaFiles", "files": 4, "max": 3 } }))
+            Some(
+                json!({ "refusal": "invalidSpec", "specError": { "type": "tooManyMediaFiles", "files": 4, "max": 3 } })
+            )
         );
         assert!(calls.is_empty(), "read nothing");
     }

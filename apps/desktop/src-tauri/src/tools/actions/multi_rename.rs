@@ -344,8 +344,11 @@ fn joined(folder: &AppPath, name: &str) -> Option<AppPathBuf> {
 
 fn spec_error(error: crate::multi_rename::plan::SpecError) -> ToolError {
     let data = serde_json::to_value(&error).unwrap_or(Value::Null);
-    ToolError::invalid_params("The rename settings don't run: see data.specError.")
-        .with_data(json!({ "specError": data }))
+    ToolError::refused(
+        refusal_tokens::INVALID_SPEC,
+        "The rename settings don't run: see data.specError.",
+    )
+    .fact("specError", data)
 }
 
 /// Why the tool refuses a spec the sheet would take, in `data.specError` beside the
@@ -504,14 +507,17 @@ async fn read_media(
             max: max_reads,
         };
         let data = serde_json::to_value(refusal).unwrap_or(Value::Null);
-        return Err(ToolError::invalid_params(format!(
-            "The mask's media fields need {} read for their EXIF and tags, and one call reads at most {}. Select \
-             fewer files, or ask the user to open the Multi-rename sheet (⌃M), which reads them in the background. \
-             See data.specError.",
-            crate::pluralize::pluralize(to_read as u64, "file"),
-            crate::pluralize::pluralize(max_reads as u64, "file"),
-        ))
-        .with_data(json!({ "specError": data })));
+        return Err(ToolError::refused(
+            refusal_tokens::INVALID_SPEC,
+            format!(
+                "The mask's media fields need {} read for their EXIF and tags, and one call reads at most {}. Select \
+                 fewer files, or ask the user to open the Multi-rename sheet (⌃M), which reads them in the background. \
+                 See data.specError.",
+                crate::pluralize::pluralize(to_read as u64, "file"),
+                crate::pluralize::pluralize(max_reads as u64, "file"),
+            ),
+        )
+        .fact("specError", data));
     }
     // Dropped at the end too, which is harmless: nothing reads after `read_all`.
     let _stop = CancelOnDrop(Arc::clone(&media));

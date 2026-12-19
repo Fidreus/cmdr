@@ -247,5 +247,8 @@ async fn a_modal_in_the_way_refuses_with_its_id() {
     let error = open_rollback_question(&handle, &agent_ctx(), "op-9", RollbackQuestion::Live)
         .await
         .expect_err("a dialog is in the way");
-    assert_eq!(error.data, Some(json!({ "blockingDialog": "operation-log" })));
+    assert_eq!(
+        error.data,
+        Some(json!({ "refusal": "dialogOpen", "blockingDialog": "operation-log" }))
+    );
 }

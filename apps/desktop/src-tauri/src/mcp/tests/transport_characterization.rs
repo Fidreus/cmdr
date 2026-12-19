@@ -891,7 +891,10 @@ async fn a_tool_errors_typed_data_reaches_the_client() {
     app.state::<SoftDialogTracker>().open("transfer-progress".to_string());
     let blocked = server.tool("copy", json!({"pane":"left"})).await;
     assert_eq!(blocked["error"]["code"], json!(INVALID_PARAMS));
-    assert_eq!(blocked["error"]["data"], json!({"blockingDialog":"transfer-progress"}));
+    assert_eq!(
+        blocked["error"]["data"],
+        json!({"refusal":"dialogOpen","blockingDialog":"transfer-progress"})
+    );
 }
 
 #[tokio::test(flavor = "current_thread")]

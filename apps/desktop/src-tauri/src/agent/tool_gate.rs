@@ -100,7 +100,8 @@ fn wrong_params_content(call: &AgentToolCall, error: &ToolError) -> Value {
 }
 
 /// Whether a handler's refusal is about what the call asked for: no `data` (an untyped handler's "your
-/// params"), or a typed `refusal: "invalidParams"` (a typed tool's request that wouldn't decode). Any
+/// params"), or a typed `refusal: "invalidParams"` (the schema gate's, or a typed tool's request that
+/// wouldn't decode). Any
 /// other typed `data` marks a refusal about something else: a dialog in the way, a person's no, a
 /// setting, an operation that isn't running. Reading only the code and that shape, and at worst it
 /// hands over a schema nobody needed.
@@ -450,6 +451,15 @@ mod tests {
             error_content(&ToolError::internal("Nope.")),
             json!({ "problem": "Nope." })
         );
+    }
+
+    /// The schema gate's refusal is about the params by its token, so Ask Cmdr gets the tool's schema
+    /// back with it (before it carried no token, and its `data` read as "something else").
+    #[test]
+    fn the_schema_gates_refusal_hands_the_schema_back() {
+        let error =
+            validate_params("list_dir", &json!({ "path": "/x", "nope": 1 })).expect_err("an undeclared property");
+        assert!(is_about_the_params(&error), "{error:?}");
     }
 
     /// A typed tool's request that wouldn't decode hands the schema back, as a data-less refusal does;

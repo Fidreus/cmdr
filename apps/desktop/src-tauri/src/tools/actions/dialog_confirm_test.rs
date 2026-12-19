@@ -119,7 +119,10 @@ async fn a_foreground_confirm_the_start_gate_refused_names_the_blocking_dialog()
     let outcome = execute_dialog_confirm(&handle, &json!({ "type": "transfer-confirmation" })).await;
 
     let error = outcome.expect_err("the progress slot is taken");
-    assert_eq!(error.data, Some(json!({ "blockingDialog": "transfer-progress" })));
+    assert_eq!(
+        error.data,
+        Some(json!({ "refusal": "dialogOpen", "blockingDialog": "transfer-progress" }))
+    );
 }
 
 #[tokio::test]

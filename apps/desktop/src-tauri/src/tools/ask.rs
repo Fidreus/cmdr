@@ -11,7 +11,6 @@ use std::time::Duration;
 
 use cmdr_operation_log::types::Initiator;
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_specta::Event;
 use tokio::sync::oneshot;
@@ -382,10 +381,11 @@ pub(super) fn refusal_for(answer: AskAnswer) -> ToolError {
             "Cmdr has no window to ask in right now, so nothing happened.",
         ),
         AskAnswer::Blocked(dialog) => {
-            return ToolError::invalid_params(format!(
-                "The {dialog} dialog is open, so nothing can ask a question over it. Nothing happened."
-            ))
-            .with_data(json!({ "blockingDialog": dialog }));
+            return ToolError::refused(
+                refusal_tokens::DIALOG_OPEN,
+                format!("The {dialog} dialog is open, so nothing can ask a question over it. Nothing happened."),
+            )
+            .fact("blockingDialog", dialog);
         }
     };
     ToolError::refused(refusal, message)
