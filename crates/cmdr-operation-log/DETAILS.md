@@ -571,9 +571,22 @@ journaled. So **any phase-3 conflict resolution marks the operation not-rollback
 destination (phase 2 can't see that overwrite at all, since nothing collides inside a fresh staging directory),
 `DirectoryMerge` for a merge, `StagedConflictResolved` for a rename-aside or a Skip. Without that, a row would name a
 path holding a STRANGER's file, and since a move's inverse is a restore-move, a size-and-mtime match (plausible for a
-duplicate) would carry that stranger's file off to the source. **Known limit**: those rows still name the naive final
-path, so history and name search for such an operation point at a location the file isn't at. Correcting them needs an
-amend-a-row writer message; the not-rollbackable flag keeps it from doing harm meanwhile.
+duplicate) would carry that stranger's file off to the source.
+
+**A retracted source is rollbackable.** A Skip (or, for an op that requires a rollbackable result, any clash met in
+phase 3) discards the staged copy of a source, and the engine then calls `OpJournal::retract_source` for it: the journal
+takes back every row recorded for that source and everything under it, so nothing names a destination the move never
+reached, and the op stays eligible. The retraction is the writer message `RetractSource` (`src/writer/retract.rs`),
+queued behind the rows already sent, plus a sweep of the journal's own unsent buffer. It runs in ONE transaction with
+its summary change: the rows go, the folders they left empty lose their `operation_tree_dirs` rows (and their parents'
+`child_dirs`), so the summary still equals a from-scratch aggregate. A retracted DIR row can't do that (its folder's
+`self_seq` can't be unset by a delta), so the op's summary goes unbuilt and the next open rebuilds it. The issued counts
+drop by what was taken back, so completeness never reads a retraction as a dropped row. `retract_source` answers `false`
+when the writer couldn't say the rows are gone, and the caller then notes `StagedConflictResolved` as it always did. ❌
+Call it from the thread that records the op's rows: a batch another thread took out for the writer but hasn't sent is
+missed. Without a retraction (an op that doesn't require a rollbackable result) those rows still name the naive final
+path, so history and name search for such an operation point at a location the file isn't at, and the not-rollbackable
+flag keeps that from doing harm.
 
 ### Provenance — initiator threads through every write-start command
 

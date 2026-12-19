@@ -223,6 +223,16 @@ impl OpJournal {
         }
     }
 
+    /// Take back the rows recorded for `source` and everything under it
+    /// ([`OperationJournal::retract_source`]). `true` when they're surely gone, which an
+    /// unjournaled operation has nothing to say against.
+    pub fn retract_source(&self, volume_id: &str, dir: &str, name: &str) -> bool {
+        match &self.journal {
+            Some(journal) => journal.retract_source(&self.op_id, volume_id, dir, name),
+            None => true,
+        }
+    }
+
     /// Finalize the operation, returning the durable per-`row_role` counts. Zero
     /// counts for an unjournaled operation.
     pub fn finalize(self, inputs: FinalizeInputs) -> FinalizeOutcome {

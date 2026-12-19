@@ -32,7 +32,7 @@ use super::types::{
     ArchiveSubkind, ExecutionStatus, NotRollbackableReason, OpKind, OperationId, RollbackState, RowRole,
     SearchCoverage, SearchCoverageReason,
 };
-use super::writer::{FinalizeOperation, FinalizeOutcome, JournalItem, OpenOperation, OperationLogWriter};
+use super::writer::{FinalizeOperation, FinalizeOutcome, JournalItem, OpenOperation, OperationLogWriter, SourceItem};
 
 /// The per-item observer that journals a managed operation. Sibling to
 /// `OperationEventSink` (UI events), which stays unextended: each operation
@@ -66,6 +66,16 @@ pub trait OperationJournal: Send + Sync {
     /// `overwrote` bit says so. First note wins (every note reaches the same
     /// verdict), and a note always beats the computed eligibility.
     fn note_not_rollbackable(&self, op_id: &OperationId, reason: NotRollbackableReason);
+
+    /// Take back every row recorded for `source` and everything under it, the buffered ones and
+    /// the durable ones, with their share of the issued counts and of the tree summary. A staged
+    /// write records where a file will live, and a Skip met when it lands says it never will.
+    /// Answers whether they are surely gone: `false` means the writer couldn't say, so the
+    /// caller must treat the op as it would have without a retraction (not rollbackable).
+    ///
+    /// Call it from the thread that records this op's rows: a batch another thread has taken
+    /// out for the writer but not yet sent isn't seen.
+    fn retract_source(&self, op_id: &OperationId, volume_id: &str, dir: &str, name: &str) -> bool;
 
     /// Finalize the operation: compute eligibility from the accumulated
     /// overwrote flags plus `inputs`, apply the per-`row_role` completeness
@@ -117,6 +127,13 @@ pub(crate) struct IssuedCounts {
 }
 
 impl IssuedCounts {
+    fn sub(&mut self, role: RowRole, n: u64) {
+        match role {
+            RowRole::RollbackUnit => self.rollback_unit = self.rollback_unit.saturating_sub(n),
+            RowRole::SearchOnly => self.search_only = self.search_only.saturating_sub(n),
+        }
+    }
+
     fn add(&mut self, role: RowRole, n: u64) {
         match role {
             RowRole::RollbackUnit => self.rollback_unit += n,
@@ -299,6 +316,21 @@ impl WriterJournal {
         &self.writer
     }
 
+    /// Test seam: hand the rows buffered for `op_id` to the writer now, as a full batch would,
+    /// so a test can have some rows durable and others still buffered.
+    #[cfg(test)]
+    pub(crate) fn send_buffered(&self, op_id: &OperationId) {
+        let batch = self
+            .ops
+            .lock_ignore_poison()
+            .get_mut(op_id)
+            .map(|accum| std::mem::take(&mut accum.buffer))
+            .unwrap_or_default();
+        if !batch.is_empty() {
+            self.writer.record_items(op_id, batch).expect("send the buffered rows");
+        }
+    }
+
     /// Test seam: drop the next `rollback_unit` row on the floor (still counted
     /// as issued), to exercise the `journal_incomplete` downgrade.
     #[cfg(test)]
@@ -385,6 +417,37 @@ impl OperationJournal for WriterJournal {
         let mut ops = self.ops.lock_ignore_poison();
         let accum = ops.entry(op_id.clone()).or_default();
         accum.noted_not_rollbackable.get_or_insert(reason);
+    }
+
+    fn retract_source(&self, op_id: &OperationId, volume_id: &str, dir: &str, name: &str) -> bool {
+        let source = SourceItem::new(volume_id, dir, name);
+        // The rows still buffered never reached the writer: drop them here, and their share
+        // of what was issued.
+        {
+            let mut ops = self.ops.lock_ignore_poison();
+            let accum = ops.entry(op_id.clone()).or_default();
+            let (gone, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut accum.buffer)
+                .into_iter()
+                .partition(|item| source.covers(item));
+            accum.buffer = kept;
+            for item in &gone {
+                accum.issued.sub(item.row_role, 1);
+            }
+        }
+        // The rest are durable by now, or queued ahead of this message.
+        match self.writer.retract_source(op_id, source) {
+            Ok(taken) => {
+                let mut ops = self.ops.lock_ignore_poison();
+                let accum = ops.entry(op_id.clone()).or_default();
+                accum.issued.sub(RowRole::RollbackUnit, taken.rollback_unit);
+                accum.issued.sub(RowRole::SearchOnly, taken.search_only);
+                true
+            }
+            Err(e) => {
+                log::warn!(target: "operation_log", "journal retract_source failed: {e}");
+                false
+            }
+        }
     }
 
     fn finalize(&self, op_id: &OperationId, inputs: FinalizeInputs) -> FinalizeOutcome {
@@ -475,6 +538,8 @@ pub struct CapturingJournal {
     pub coverage_notes: Mutex<Vec<(String, SearchCoverage, Option<SearchCoverageReason>)>>,
     /// Every not-rollbackable note, keyed by `op_id`.
     pub not_rollbackable_notes: Mutex<Vec<(String, NotRollbackableReason)>>,
+    /// Every retraction asked for, as `(op_id, volume id, "dir/name")`.
+    pub retractions: Mutex<Vec<(String, String, String)>>,
 }
 
 #[cfg(any(test, feature = "testing"))]
@@ -508,6 +573,14 @@ impl OperationJournal for CapturingJournal {
             .lock_ignore_poison()
             .push((op_id.to_string(), reason));
     }
+    fn retract_source(&self, op_id: &OperationId, volume_id: &str, dir: &str, name: &str) -> bool {
+        let source = SourceItem::new(volume_id, dir, name);
+        self.items.lock_ignore_poison().retain(|item| !source.covers(item));
+        self.retractions
+            .lock_ignore_poison()
+            .push((op_id.to_string(), volume_id.to_string(), format!("{dir}/{name}")));
+        true
+    }
     fn finalize(&self, op_id: &OperationId, inputs: FinalizeInputs) -> FinalizeOutcome {
         let counts = {
             let items = self.items.lock_ignore_poison();
@@ -525,5 +598,7 @@ impl OperationJournal for CapturingJournal {
     }
 }
 
+#[cfg(test)]
+mod retract_tests;
 #[cfg(test)]
 mod tests;
