@@ -1950,6 +1950,18 @@ and why CI gates on the native lane: `docs/tooling/ci.md` § Windows lane.
   lines stripped (`trimCargoProgress`) so the `--> file:line:col` diagnostic is what shows. It never runs `--fix`: host
   `clippy` already fixed what the two targets share.
 
+**Gotcha: OrbStack's VM serves stale bytes of host-edited files through the bind mount, so `startLinuxContainer` drops
+the VM's page cache first.** The container then sees the new size and mtime (sometimes even a stale size) with old
+content, so cargo reports impossible syntax errors ("unclosed delimiter") in a file that's fine on disk; `touch` or
+rewriting the file doesn't help. Hit five times in one day (2026-12-17); reproduced 2026-12-19 on OrbStack by appending
+to a host file and reading it in a container: the container lagged by one edit on about every other append.
+`dropVMPageCache` runs one `docker run --rm --privileged <lane image> sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches'`
+(the container shares the VM's kernel). It reuses the lanes' image, so nothing is pulled, and it's a no-op off macOS
+(Linux CI and native Linux bind-mount from the host's own kernel). Best-effort: a failed drop leaves the lane running as
+before. ❌ Don't "retry when it says X": classifying compiler output by wording is banned, and the drop makes the retry
+unnecessary. Cost of the drop and the guarding test (`TestDropVMPageCacheMakesHostEditsVisibleInTheContainer`, which
+fails with the drop removed): see the commit that added it.
+
 **Gotcha: a worktree whose `resources/ai/` only the container ever prepared rebuilds `cmdr` on every run.** `build.rs`
 watches `resources/ai/.version`, and `download-llama-server.go` on Linux writes only a 0-byte `llama-server`
 placeholder, no marker, so cargo sees a missing watched file and reruns the build script (~30 s of clippy per run). A
