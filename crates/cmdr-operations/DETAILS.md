@@ -29,7 +29,8 @@ operation queue, `operations-changed`, `src/lib/file-operations/`), it covers ev
 delete, trash, rename, create, zip edits), and it avoids a `cmdr_transfer::transfer::` stutter. The engine-wide seam is
 `EngineEvents`, so it never reads as the per-op `OperationEventSink`.
 
-Ask Cmdr bulk renames use the same managed-operation lifecycle. Every non-forced local rename is atomic-no-overwrite
+Ask Cmdr bulk renames use the same managed-operation lifecycle. Every local rename that isn't a self-rename or a
+confirmed folder replace is atomic-no-overwrite (a confirmed file replace runs as a move: § "Renames that run as moves")
 through `cmdr_local::rename_local_exclusive` (`crates/cmdr-local/DETAILS.md` § "Local renames are atomic-exclusive"),
 and root bulk-renames share that primitive directly. The dialog's target-exists preflight improves review UX, but only
 the kernel operation closes the check-to-rename race.
@@ -1302,6 +1303,16 @@ one delete per object, which needs a scan, byte progress, pause, cancel, conflic
   under it with both ends on `root` (`OpScope::local_ids_for`, as every shipped macOS row has it), and a rename back
   across filesystems can't run. Before that fallback every file of such an undo skipped as `Failed` (seen on macOS 27.0,
   2026-11-22; pinned by `transfer::real_image::undoing_a_move_onto_another_drive_puts_every_item_back`).
+- **A confirmed replace** (`rename_managed` with `force`) reads its target once (`rename.rs::forced_landing`) and goes
+  where that sends it. A FILE (or link) there: a move under Overwrite through `start_rename_by_move`, answering `Ok`
+  once started, like a copying rename. The move sets the original aside until the landing and journals `Overwrote`, so
+  the undo refuses honestly. **Why** (#2100): a plain `rename(2)` replaced the file with nothing set aside, and the
+  `Rename` row (whose eligibility ignores a row's `overwrote`) promised an undo that came back "done" with the replaced
+  file gone. A FOLDER there stays an instant rename (`Landing::MayReplace`): a move would merge into it, and the rename
+  refuses a folder holding anything (`Volume::rename`, `ENOTEMPTY`); what it does replace is gone, so it notes
+  `Overwrote` by hand, as does a target nothing could read. The entry itself (a case-only respell: same inode locally,
+  `validity::lands_on_itself` on a volume) stays an instant self-rename, and a free name an exclusive one, so a file
+  created in between is refused, ❌ never replaced. Pinned by `src/rename/replace_tests.rs`.
 
 ## Look-alike names
 
