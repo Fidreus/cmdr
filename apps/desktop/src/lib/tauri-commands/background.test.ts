@@ -62,7 +62,7 @@ describe('onBackgroundCloseAsked', () => {
 
 describe('backgroundCloseSheetShown', () => {
   it('tells the backend the sheet is up', async () => {
-    vi.mocked(commands.backgroundCloseSheetShown).mockResolvedValueOnce(null)
+    vi.mocked(commands.backgroundCloseSheetShown).mockResolvedValueOnce(undefined)
 
     await backgroundCloseSheetShown()
 
@@ -81,7 +81,7 @@ describe('backgroundCloseSheetShown', () => {
 
 describe('backgroundCloseSheetAnswered', () => {
   it.each([true, false])('sends quit=%s through', async (quit) => {
-    vi.mocked(commands.backgroundCloseSheetAnswered).mockResolvedValueOnce(null)
+    vi.mocked(commands.backgroundCloseSheetAnswered).mockResolvedValueOnce(undefined)
 
     await backgroundCloseSheetAnswered(quit)
 
@@ -99,7 +99,7 @@ describe('backgroundCloseSheetAnswered', () => {
 
 describe('backgroundMainReady', () => {
   it('tells the backend the window is ready', async () => {
-    vi.mocked(commands.backgroundMainReady).mockResolvedValueOnce(null)
+    vi.mocked(commands.backgroundMainReady).mockResolvedValueOnce(undefined)
 
     await backgroundMainReady()
 
