@@ -536,6 +536,10 @@
         "reason": "`完成` is the word a screen reader announces after a checklist step (macOS System Settings Done → `完成`); `已完成` is an operation's lifecycle status value, a perfective state like its siblings `已取消` / `已跳过`."
       },
       {
+        "source": "Interrupted",
+        "reason": "`已中断` is a status badge on an AI suggestion (`activity.proposal.interrupted`), a perfective state beside `已批准` / `已完成` / `已拒绝`; `操作被中断` is the folder-listing error pane's title (`errors.listing.interrupted.title`), which names what was cut off because it stands alone above the explanation."
+      },
+      {
         "source": "Modified",
         "reason": "`修改日期` is Finder's Date Modified column and the date filters; the keyboard-shortcuts filter means shortcuts the user changed, with no date involved, so it's `已修改`."
       },

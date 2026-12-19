@@ -283,19 +283,19 @@
   "@main.cliCommand.adminPromptUninstall": {
     "sourceHash": "df420ea"
   },
-  "main.backgroundClose.title": "{platform, select, macos {Cmdr keeps running in the menu bar} windows {Cmdr keeps running in the notification area} other {Cmdr keeps running in the system tray}}",
+  "main.backgroundClose.title": "{platform, select, macos {Cmdr 会继续在菜单栏中运行} windows {Cmdr 会继续在通知区域中运行} other {Cmdr 会继续在系统托盘中运行}}",
   "@main.backgroundClose.title": {
     "sourceHash": "392c177"
   },
-  "main.backgroundClose.body": "{platform, select, macos {Your transfers and indexing keep going. To open Cmdr again, click its icon in the menu bar. To stop it, choose Quit there or press ⌘Q.} windows {Your transfers and indexing keep going. To open Cmdr again, click its icon in the notification area. To stop it, choose Exit there or press Ctrl+Q.} other {Your transfers and indexing keep going. To open Cmdr again, click its icon in the system tray. To stop it, choose Quit there or press Ctrl+Q.}}",
+  "main.backgroundClose.body": "{platform, select, macos {你的传输和索引会继续进行。要重新打开 Cmdr，点按菜单栏里的 Cmdr 图标。要停止它，在那里选择“退出 Cmdr”，或按 ⌘Q。} windows {你的传输和索引会继续进行。要重新打开 Cmdr，点按通知区域里的 Cmdr 图标。要停止它，在那里选择“退出 Cmdr”，或按 Ctrl+Q。} other {你的传输和索引会继续进行。要重新打开 Cmdr，点按系统托盘里的 Cmdr 图标。要停止它，在那里选择“退出 Cmdr”，或按 Ctrl+Q。}}",
   "@main.backgroundClose.body": {
     "sourceHash": "7883cc6"
   },
-  "main.backgroundClose.gotIt": "Got it",
+  "main.backgroundClose.gotIt": "知道了",
   "@main.backgroundClose.gotIt": {
     "sourceHash": "5ad3dbd"
   },
-  "main.backgroundClose.quit": "{platform, select, windows {Exit Cmdr} other {Quit Cmdr}}",
+  "main.backgroundClose.quit": "{platform, select, windows {退出 Cmdr} other {退出 Cmdr}}",
   "@main.backgroundClose.quit": {
     "sourceHash": "af7cf85"
   }
