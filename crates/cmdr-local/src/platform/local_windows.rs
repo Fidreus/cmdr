@@ -41,7 +41,7 @@ use tokio::task::spawn_blocking;
 
 use super::anchor::anchor_under;
 use crate::reading::{
-    ListingDir, ListingTally, Named, Pick, Row, list_reporting_progress, single_entry, supported_dates_of,
+    LinkFollow, ListingDir, ListingTally, Named, Pick, Row, list_reporting_progress, single_entry, supported_dates_of,
 };
 use crate::space::{get_space_info_for_path, live_space_info_for_path, space_info_at_nearest_folder};
 pub use links::{LocalLink, remove_leaf};
@@ -231,7 +231,11 @@ impl LocalWindowsVolume {
         #[cfg(not(any(test, feature = "testing")))]
         let tally = Arc::new(ListingTally::default());
         let named = Named::new(at.app.wire().into_owned());
-        let dir = ListingDir::new(Cow::Owned(at.os), Some(Cow::Owned(at.app)));
+        let dir = ListingDir::new(
+            Cow::Owned(at.os),
+            Some(Cow::Owned(at.app)),
+            LinkFollow::of(self.host.listings()),
+        );
         Box::pin(list_reporting_progress(
             dir,
             named,
@@ -292,10 +296,11 @@ impl Volume for LocalWindowsVolume {
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<FileEntry, VolumeError>> + Send + 'a>> {
         let at = self.located(path);
+        let follow = LinkFollow::of(self.host.listings());
         Box::pin(blocking("metadata", move || {
             let at = at?;
             let row = Row::of(&at.os, Some(&at.app)).map_err(cmdr_fs::entry::NotARow::into_volume_error)?;
-            single_entry(&at.os, row).map_err(|e| at.error(&e))
+            single_entry(&at.os, row, &follow).map_err(|e| at.error(&e))
         }))
     }
 
@@ -386,7 +391,11 @@ impl Volume for LocalWindowsVolume {
                         self.host.listings(),
                         volume_id,
                         &at.app,
-                        &ListingDir::new(Cow::Owned(at.os), Some(Cow::Borrowed(&at.app))),
+                        &ListingDir::new(
+                            Cow::Owned(at.os),
+                            Some(Cow::Borrowed(&at.app)),
+                            LinkFollow::of(self.host.listings()),
+                        ),
                         mutation,
                     );
                 }

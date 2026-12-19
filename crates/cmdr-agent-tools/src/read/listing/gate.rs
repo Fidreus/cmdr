@@ -6,18 +6,15 @@
 //! read. The rules and why each exists: `tools/DETAILS.md` § The live source.
 
 use std::collections::VecDeque;
-use std::ffi::OsString;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use cmdr_fs::physical_walk::{Step, WalkStop, root_of, steps_of};
 use cmdr_fs::rt::Runtime;
 use cmdr_fs::volume::app_paths::{path_is_under, path_under, rebase};
 
 use super::live_miss::{LiveMiss, OtherVolume, PrivacyGate, Stall};
 use crate::host::{DiskAccess, DiskAccessFact};
-
-/// Links followed before a target counts as a loop (the kernel's `MAXSYMLINKS`).
-const MAX_LINK_HOPS: usize = 32;
 
 /// The privacy and scanner gate for `path` on `target`'s volume, answering the
 /// path to read, on a blocking thread. `local_fs`: the volume's paths are
@@ -234,20 +231,6 @@ fn physical_string(
     cmdr_fs::app_path::app_text::of_native(&physical).ok_or(LiveMiss::NotFound)
 }
 
-/// One step of a path still to resolve.
-enum Step {
-    Up,
-    Name(OsString),
-}
-
-fn steps_of(path: &Path) -> impl Iterator<Item = Step> + '_ {
-    path.components().filter_map(|component| match component {
-        Component::ParentDir => Some(Step::Up),
-        Component::Normal(name) => Some(Step::Name(name.to_os_string())),
-        Component::RootDir | Component::CurDir | Component::Prefix(_) => None,
-    })
-}
-
 /// App text `text` as the walk's native start and steps, crossed typed: the part before its
 /// first `..` name read as an app path (`app_text::parse`, a trailing `/` and `.` names
 /// dropped) and crossed at `to_native`, then each later name crossed alone
@@ -279,54 +262,19 @@ fn native_walk(text: &str) -> Option<(PathBuf, VecDeque<Step>)> {
 }
 
 /// Resolve the walk from `start` through `steps` to the folder it physically is, one
-/// component at a time, asking `check` about each place before `lstat` touches it.
+/// component at a time, asking `check` about each place before `lstat` touches it
+/// (`cmdr_fs::physical_walk`, the walk the local reader's link following shares).
 fn resolve_physical(
     start: PathBuf,
     steps: VecDeque<Step>,
     check: &dyn Fn(&Path) -> Result<(), LiveMiss>,
     policy: &dyn DiskAccess,
 ) -> Result<PathBuf, LiveMiss> {
-    let mut pending = steps;
-    let mut resolved = start;
-    let mut hops = 0;
-    while let Some(step) = pending.pop_front() {
-        let name = match step {
-            // `resolved` holds no links, so its parent is the physical one.
-            Step::Up => {
-                resolved.pop();
-                continue;
-            }
-            Step::Name(name) => name,
-        };
-        let place = resolved.join(&name);
-        check(&place)?;
-        let metadata = std::fs::symlink_metadata(&place).map_err(|e| io_miss(&e, &place, policy))?;
-        if !metadata.file_type().is_symlink() {
-            resolved = place;
-            continue;
-        }
-        hops += 1;
-        if hops > MAX_LINK_HOPS {
-            return Err(LiveMiss::NotFound);
-        }
-        let link = std::fs::read_link(&place).map_err(|e| io_miss(&e, &place, policy))?;
-        if link.is_absolute() {
-            resolved = root_of(&link);
-        }
-        for step in steps_of(&link).collect::<Vec<_>>().into_iter().rev() {
-            pending.push_front(step);
-        }
-    }
-    Ok(resolved)
-}
-
-/// Where an absolute `path` starts: `/`, or on Windows its drive or share root (`C:/`), so
-/// a `C:/…` folder and a link to `D:\…` resolve on their own drive (#1411). The same start
-/// as `about::place`'s walk.
-fn root_of(path: &Path) -> PathBuf {
-    path.ancestors()
-        .last()
-        .map_or_else(|| PathBuf::from("/"), Path::to_path_buf)
+    cmdr_fs::physical_walk::resolve_physical(start, steps, &mut |place| check(place)).map_err(|stop| match stop {
+        WalkStop::Refused(miss) => miss,
+        WalkStop::Io(error, place) => io_miss(&error, &place, policy),
+        WalkStop::TooManyLinks => LiveMiss::NotFound,
+    })
 }
 
 fn io_miss(error: &std::io::Error, place: &Path, policy: &dyn DiskAccess) -> LiveMiss {

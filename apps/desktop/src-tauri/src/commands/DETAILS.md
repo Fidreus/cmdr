@@ -36,7 +36,9 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   `crates/cmdr-operations/DETAILS.md` § "The pre-flight conflict check". `stat.rs`:
   `stat_paths_kinds(paths) -> TimedOut<Vec<Option<bool>>>`, a batched top-level "is this a directory?" probe for the
   drag-and-drop transfer path (`Some(true)` = dir, `Some(false)` = file, `None` = unknown / non-local / vanished). One
-  `spawn_blocking` under the read timeout, never a subtree walk; per-item failures map to `None` so a virtual MTP/SMB
+  `spawn_blocking` under the read timeout, never a subtree walk (a link reads as a link; `link_target_is_dir(volume_id,
+  path) -> bool` FOLLOWS one, under a 2 s bound and for local volumes only: Enter's look at a link the listing left
+  unfollowed, `crates/cmdr-local/DETAILS.md` § "Following a link"); per-item failures map to `None` so a virtual MTP/SMB
   path on the pasteboard can't poison the batch. The pure `stat_paths_kinds_blocking` helper is reused by
   `clipboard.rs::read_clipboard_files`. `drag.rs`: native drag, self-drag overlay (see "Drag session locality" below).
   `e2e_support.rs`: feature-gated E2E/debug commands. `path_checks.rs` holds the path limits and the existence probes: `path_exists` means these exact bytes; its twin `destination_exists` (the transfer and compress dialogs) also counts a name the volume holds in another Unicode spelling (`cmdr_operations::held_in_another_spelling`, one parent listing only after an exact miss of a non-ASCII name on a byte-exact volume), because the write lands on that entry. Both run detached (`deadline::timeout_detached_typed`) and are session-aware: a remote volume whose session

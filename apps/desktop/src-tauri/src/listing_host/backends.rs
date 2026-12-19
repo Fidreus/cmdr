@@ -28,6 +28,10 @@ use cmdr_listing::{DirectorySortMode, EffectiveSort, SortColumn, SortOrder, sort
 pub struct AppListings;
 
 impl ListingHost for AppListings {
+    fn full_disk_access_pending(&self) -> bool {
+        crate::fda_gate::is_fda_pending_runtime()
+    }
+
     fn directory_changed(&self, volume_id: &str, parent_path: &AppPath, change: DirectoryChange) {
         super::directory_changed(volume_id, parent_path, change);
     }

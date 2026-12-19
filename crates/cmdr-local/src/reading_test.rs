@@ -94,7 +94,7 @@ fn test_get_single_entry_file() {
     let test_file = temp_dir.join("single_file.txt");
     fs::write(&test_file, "test content").unwrap();
 
-    let entry = get_single_entry(&test_file).unwrap();
+    let entry = get_single_entry(&test_file, VolumeHost::detached().listings()).unwrap();
 
     assert_eq!(entry.name, "single_file.txt");
     assert!(!entry.is_directory);
@@ -106,7 +106,7 @@ fn test_get_single_entry_file() {
 fn test_get_single_entry_directory() {
     let temp_dir = TestDir::new("single_dir_test");
 
-    let entry = get_single_entry(&temp_dir).unwrap();
+    let entry = get_single_entry(&temp_dir, VolumeHost::detached().listings()).unwrap();
 
     assert!(entry.name.wire().contains("cmdr_single_dir_test"));
     assert!(entry.is_directory);
@@ -135,14 +135,17 @@ fn a_stat_on_macos_still_answers_for_another_spelling() {
     let temp_dir = TestDir::new("reading_case_spelling");
     fs::write(temp_dir.join("a.txt"), "x").unwrap();
     if fs::metadata(temp_dir.join("A.TXT")).is_ok() {
-        assert!(get_single_entry(&temp_dir.join("A.TXT")).is_ok());
+        assert!(get_single_entry(&temp_dir.join("A.TXT"), VolumeHost::detached().listings()).is_ok());
     }
 }
 
 #[test]
 fn test_get_single_entry_nonexistent() {
     let temp_dir = TestDir::new("single_missing_test");
-    let result = get_single_entry(&temp_dir.join("definitely_does_not_exist_12345"));
+    let result = get_single_entry(
+        &temp_dir.join("definitely_does_not_exist_12345"),
+        VolumeHost::detached().listings(),
+    );
     assert!(result.is_err());
 }
 
@@ -158,6 +161,7 @@ fn entry_at(dir: &std::path::Path, name: &str) -> Option<FileEntry> {
         crate::reading::Row::of(&path, None).expect("a plain row"),
         &std::collections::HashSet::new(),
         AddedAt::Skip,
+        &crate::reading::LinkFollow::ungated(),
     )
     .ok()
 }

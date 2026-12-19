@@ -39,6 +39,7 @@ export {
   pathExistsChecked,
   destinationExists,
   statPathsKinds,
+  linkTargetIsDir,
   storedSpellings,
   editedDestination,
   createDirectory,

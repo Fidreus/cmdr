@@ -351,7 +351,11 @@ mod win32_tests {
                 entry.path.wire()
             );
         }
-        let single = crate::reading::get_single_entry(&native.join("a.txt")).expect("stats");
+        let single = crate::reading::get_single_entry(
+            &native.join("a.txt"),
+            cmdr_fs::volume::host::VolumeHost::detached().listings(),
+        )
+        .expect("stats");
         assert_eq!(single.size, Some(1));
 
         let taken = crate::rename_local_exclusive(&native.join("a.txt"), &native.join("taken.txt"));

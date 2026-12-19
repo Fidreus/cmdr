@@ -49,6 +49,8 @@ const OS_SHELL =
   'asks the OS shell (Finder, Explorer, Quick Look, the Dock, System Settings), which a page has no door to'
 const SFX_PROBE =
   "reads a real `.exe`'s first megabyte for a self-extracting archive: the demo's `.exe` rows hold no bytes to probe, and Enter on one launches (or toasts) as it always did"
+const LINK_TARGET =
+  "follows a link on the local disk (Enter on a link the listing left unfollowed): the demo's in-memory volume has no links to follow"
 const OS_CLIPBOARD = "the OS file clipboard: a page can't put files on it or read them back"
 const CLIPBOARD_READ =
   "a page reads the clipboard only behind the browser's permission prompt, which opening Go to path mustn't raise, so it opens without the prefill"
@@ -110,6 +112,7 @@ export const notInDemo = {
   // Enter on an `.exe` probes it for a self-extracting RAR (`pane/opening/entry-activation.ts`).
   probeSfxArchive: SFX_PROBE,
   cancelSfxProbe: SFX_PROBE,
+  linkTargetIsDir: LINK_TARGET,
   openRulesSave: OS_SHELL,
   openRulesRemove: OS_SHELL,
   openRulesAppsForExtensions: OS_SHELL,

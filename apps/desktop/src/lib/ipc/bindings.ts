@@ -1109,6 +1109,15 @@ export const commands = {
    */
   statPathsKinds: (paths: string[]) => __TAURI_INVOKE<TimedOut<(boolean | null)[]>>('stat_paths_kinds', { paths }),
   /**
+   *  Whether the link at `path` on `volume_id` points at a folder: the look Enter takes at a link its
+   *  listing left unfollowed (a target it wasn't allowed to touch while the Full Disk Access question
+   *  was open). A person chose to open it, so following it now is right, and a
+   *  macOS prompt there is expected. Bounded: a dead mount reads as `false` after the timeout.
+   *  Only a volume with local files answers; any other has no local target to follow.
+   */
+  linkTargetIsDir: (volumeId: string, path: string) =>
+    __TAURI_INVOKE<boolean>('link_target_is_dir', { volumeId, path }),
+  /**
    *  `paths` (index-aligned) in the spelling `volume_id` stores them under. A path
    *  with no other stored spelling, an ambiguous one, or a volume that isn't
    *  registered comes back as given.

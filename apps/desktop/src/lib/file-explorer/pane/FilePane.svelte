@@ -16,6 +16,7 @@
         getArchiveSetFirstPart,
         probeSfxArchive,
         cancelSfxProbe,
+        linkTargetIsDir,
         getHomeFolder,
         refreshListingIndexSizes,
         type ListingIndexSizesChanged,
@@ -1686,6 +1687,7 @@
         findArchiveSetFirstPart: (name) => getArchiveSetFirstPart(listingId, name, includeHidden),
         probeSfxArchive: ({ path, probeId }) => probeSfxArchive(volumeId, path, probeId),
         cancelSfxProbe: (probeId) => { void cancelSfxProbe(probeId) },
+        linkTargetIsDir: (path) => linkTargetIsDir(volumeId, path),
     })
     // `..` out of a server's top folder goes where Go to parent does there; a share on a
     // server's share list mounts.

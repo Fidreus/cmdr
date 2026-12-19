@@ -100,7 +100,11 @@ fn scratch(label: &str) -> TestDir {
 /// The folder `dir` as the reader lists it, its rows joined under its app path.
 fn listing(dir: &Path) -> ListingDir<'_> {
     let app = AppPathBuf::from_native(dir).expect("a scratch folder is an app path");
-    ListingDir::new(Cow::Borrowed(dir), Some(Cow::Owned(app)))
+    ListingDir::new(
+        Cow::Borrowed(dir),
+        Some(Cow::Owned(app)),
+        crate::reading::LinkFollow::ungated(),
+    )
 }
 
 fn decode(rec: &Record<'_>, dir: &Path) -> Result<FileEntry, Restart> {
@@ -170,7 +174,11 @@ fn an_errored_record_takes_its_own_lstat() {
             ..file_record(name.as_bytes())
         };
         let entry = decode(&rec, &dir).expect("lstat answers");
-        let restat = get_single_entry(&dir.join(name)).expect("re-stat");
+        let restat = get_single_entry(
+            &dir.join(name),
+            cmdr_fs::volume::host::VolumeHost::detached().listings(),
+        )
+        .expect("re-stat");
         assert_same(&entry, &restat, name);
     }
 }
@@ -272,7 +280,11 @@ fn a_record_missing_a_required_attribute_takes_its_own_lstat() {
     for (what, rec) in doubtful {
         let name = std::str::from_utf8(rec.name.expect("named")).expect("UTF-8");
         let entry = decode(&rec, &dir).unwrap_or_else(|why| panic!("{what}: {why:?}"));
-        let restat = get_single_entry(&dir.join(name)).expect("re-stat");
+        let restat = get_single_entry(
+            &dir.join(name),
+            cmdr_fs::volume::host::VolumeHost::detached().listings(),
+        )
+        .expect("re-stat");
         assert_same(&entry, &restat, &format!("no {what}: the entry is the lstat"));
     }
 }
@@ -334,7 +346,11 @@ fn a_mount_point_or_firmlink_record_is_its_restat() {
         extended_security_len: None,
         ..dir_record(b"folder")
     };
-    let restat = get_single_entry(&dir.join("folder")).expect("re-stat");
+    let restat = get_single_entry(
+        &dir.join("folder"),
+        cmdr_fs::volume::host::VolumeHost::detached().listings(),
+    )
+    .expect("re-stat");
     for (what, rec) in [("mount point", mount), ("firmlink", firmlink)] {
         let entry = decode(&rec, &dir).expect("re-stat answers");
         assert_same(&entry, &restat, what);

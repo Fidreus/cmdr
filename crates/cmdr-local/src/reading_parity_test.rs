@@ -97,7 +97,8 @@ fn assert_listing_matches_restat(lister: Lister, dir: &Path, is_volume_root: boo
             .wire()
             .into_owned();
         let entry = entry_named(&listed, &name);
-        let mut restat = get_single_entry(&raw_path).unwrap_or_else(|e| panic!("re-stat {}: {e}", raw_path.display()));
+        let mut restat = get_single_entry(&raw_path, VolumeHost::detached().listings())
+            .unwrap_or_else(|e| panic!("re-stat {}: {e}", raw_path.display()));
         if dot_hidden.contains(&name) {
             assert!(entry.is_hidden, "{name} is in /.hidden, so the root listing hides it");
             assert!(
@@ -712,7 +713,9 @@ fn dot_hidden_applies_only_to_a_volume_root_listing() {
         assert_listing_matches_restat(lister, &dir, false);
     }
     assert!(
-        !get_single_entry(&hidden_path).expect("re-stat").is_hidden,
+        !get_single_entry(&hidden_path, VolumeHost::detached().listings())
+            .expect("re-stat")
+            .is_hidden,
         "the re-stat never applies /.hidden"
     );
 }
@@ -755,7 +758,9 @@ fn a_move_into_another_folder_renews_the_added_date() {
                 assert_eq!(new.modified_at, old.modified_at, "{lister:?}: a move leaves the mtime");
             }
             assert_eq!(
-                get_single_entry(&to.join(name)).expect("re-stat").added_at,
+                get_single_entry(&to.join(name), VolumeHost::detached().listings())
+                    .expect("re-stat")
+                    .added_at,
                 Some(new_added),
                 "{lister:?}: the re-stat carries the listing's added date for {name}"
             );
@@ -888,7 +893,7 @@ fn an_unsearchable_folder_lists_every_name_as_the_minimal_row() {
         );
     }
     assert!(
-        get_single_entry(&locked.join("child.txt")).is_err(),
+        get_single_entry(&locked.join("child.txt"), VolumeHost::detached().listings()).is_err(),
         "a child of an unsearchable folder can't be re-stat'ed"
     );
 }

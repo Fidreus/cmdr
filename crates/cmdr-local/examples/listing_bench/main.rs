@@ -124,7 +124,11 @@ mod macos {
     }
 
     fn bench(dir: &Path, runs: usize, methods: &str) {
-        let host = RecordingListings::new();
+        let host = if std::env::var_os("LISTING_BENCH_FDA_PENDING").is_some() {
+            RecordingListings::new().with_full_disk_access_pending()
+        } else {
+            RecordingListings::new()
+        };
         let methods: Vec<&str> = methods.split(',').collect();
         let mut wall: Vec<Vec<Duration>> = vec![Vec::new(); methods.len()];
         let mut cpu: Vec<Vec<Duration>> = vec![Vec::new(); methods.len()];

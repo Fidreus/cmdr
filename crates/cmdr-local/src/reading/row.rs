@@ -20,6 +20,8 @@ use cmdr_fs::app_path::{AppName, AppNameBuf, AppPath, AppPathBuf, PathArithmetic
 use cmdr_fs::entry::NotARow;
 use cmdr_fs::volume::{NotAChildName, VolumeError};
 
+use super::follow::LinkFollow;
+
 /// What an entry's row says it is: its name and its app path, typed. The row's wire text is
 /// their `wire()`, the app spelling.
 pub(crate) struct Row {
@@ -93,15 +95,25 @@ pub(crate) struct ListingDir<'a> {
     os: Cow<'a, Path>,
     /// `None` where rows keep the OS path's own text (see the module doc).
     app: Option<Cow<'a, AppPath>>,
+    /// How the entries built under this folder learn whether a link is a folder.
+    follow: LinkFollow,
 }
 
 impl<'a> ListingDir<'a> {
-    /// `os`, whose rows join under `app` when it can carry them ([`rows_can_carry`]).
-    pub(crate) fn new(os: Cow<'a, Path>, app: Option<Cow<'a, AppPath>>) -> Self {
+    /// `os`, whose rows join under `app` when it can carry them ([`rows_can_carry`]), and whose
+    /// links are followed through `follow` (`LinkFollow::of(listings)`): there's no folder without
+    /// one, so no lister can skip the Full Disk Access gate.
+    pub(crate) fn new(os: Cow<'a, Path>, app: Option<Cow<'a, AppPath>>, follow: LinkFollow) -> Self {
         Self {
             os,
             app: app.filter(|app| rows_can_carry(app)),
+            follow,
         }
+    }
+
+    /// How this folder's entries follow a link.
+    pub(crate) fn follow(&self) -> &LinkFollow {
+        &self.follow
     }
 
     /// The path the OS lists.

@@ -126,8 +126,8 @@ instant row for mkdir, mkfile, and paste-as-file through it too.
 
 ### Two listers, one entry
 
-- **`read_dir`** (`read_dir_entries`): every name, then one `lstat` per entry, plus one `stat` of a link's target for
-  `is_directory`. Linux, and every macOS filesystem but APFS and HFS+.
+- **`read_dir`** (`read_dir_entries`): every name, then one `lstat` per entry, plus one `stat` of a link's target
+  (through `LinkFollow`) for `is_directory`. Linux, and every macOS filesystem but APFS and HFS+.
 - **`getattrlistbulk`** (`crates/cmdr-local/src/reading/bulk.rs`, macOS): one syscall per 64 KiB batch, every attribute
   an entry needs plus the added date in each record, decoded through `cmdr_fs::attr_buf` (the one decoder of that
   layout; `crates/cmdr-fs/DETAILS.md` § "`attr_buf`: the packed attribute layout"). At 100k entries, 1.4× faster warm
@@ -164,6 +164,37 @@ else). Bulk builds its trusted entries from the record, with the same rules: `is
 `stat`), everything else from the link; `permissions = (ACCESSMASK & 0o7777) | type_bits(OBJTYPE)` (APFS's mask already
 carries `S_IFMT`, HFS+'s may not); `physical_size` from `ALLOCSIZE`, which matches `st_blocks * 512` on APFS and HFS+
 (compressed and sparse files included).
+
+**Following a link (`crates/cmdr-local/src/reading/follow.rs`, #2116).** A link's folderness is its target's, one `stat`
+away, and every builder (`entry_from_metadata`, bulk's trusted record) asks the folder's `LinkFollow`
+(`ListingDir::follow()`, built once per listing from `ListingHost::full_disk_access_pending`; `get_single_entry` and a
+mutation's patch build their own), ❌ never `stat`s a target itself.
+
+- **Question closed**: the plain inline `stat`, exactly what every lister did before #2116.
+- **Question open** (macOS first launch, the Full Disk Access question on screen): the link is resolved with
+  `cmdr_fs::physical_walk` (the walk the agent tools' live gate shares) from its folder's CANONICAL path, so a `..`
+  after a symlinked ancestor pops the physical parent. Every component is checked against `cmdr_fs::tcc_paths` (folds
+  case, Unicode form, the `/System/Volumes/Data` prefix, and share names) BEFORE it's looked at, so a link to a link, or
+  through a folder link, into a protected place never touches it. A refused target stays a link of unknown kind
+  (`is_directory` false). Same rule as the agent tools' `DiskAccess::before_touch`; the reader can't depend on that
+  crate, so the seam is one `ListingHost` method the app answers from `fda_gate`.
+- **Opening an unfollowed link** asks then (`entry-activation.ts`, the `link_target_is_dir` command, which FOLLOWS it,
+  bounded to 2 s, local volumes only; `stat_paths_kinds` reports a link as a link, drag-and-drop relies on it): a link
+  to a folder still browses, and a macOS prompt for a protected target is expected there, since a person chose to open
+  it.
+- **Decision**: following is inline on purpose, with no helper thread, deadline, or stuck-mount memory. **Why**: a link
+  onto a dead mount stalling its listing is the pre-existing behavior of every lister (a plain `stat`), and out of scope
+  for #2116, which is the consent prompt. A shared bounded helper thread was tried and dropped: its concurrency (queues,
+  stall clocks, detached threads) cost more than the problem; the closed-question path costs what it did before. If dead
+  mounts need a bound, bound the LISTING (one deadline around the whole read, as the pane's listing task already has),
+  ❌ not each link.
+- **Cost** (`listing_bench`, macOS release build, 10,000 entries, load ~10, 2026-12-19; CPU before → after): no links 33
+  → 32 ms, 300 links 35 → 35 ms, 5,000 links 36 → 37 ms (all within noise); question open, 5,000 links 83 ms.
+- **Residual**: a pane listed while the question was open keeps its unfollowed links as non-folders after it closes,
+  until the folder re-lists (Enter still browses them). Also, while the question is open every link in a listing that
+  sits inside a protected anchor is refused, since the link's own place is protected.
+- **Residual**: a component swapped for a link between the walk's check and the `stat` (the agent gate refuses links
+  outright for this). Rare; the gate's job is the consent prompt, not a security boundary.
 
 **❗ Never drop, invent, or reshape an entry.** Write paths act on this listing's fields: delete stops descending at
 `is_symlink` (a link reported as a plain folder deletes its TARGET's children), hardlink dedup and rollback's

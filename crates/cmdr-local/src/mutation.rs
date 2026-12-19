@@ -10,7 +10,7 @@
 use std::borrow::Cow;
 use std::path::Path;
 
-use super::reading::{ListingDir, located, single_entry};
+use super::reading::{LinkFollow, ListingDir, located, single_entry};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::host::listings::ListingHost;
@@ -68,7 +68,7 @@ pub fn patch_listing_after_local_mutation(
         listings,
         volume_id,
         &host_path,
-        &ListingDir::new(os, app.as_deref().map(Cow::Borrowed)),
+        &ListingDir::new(os, app.as_deref().map(Cow::Borrowed), LinkFollow::of(listings)),
         mutation,
     );
 }
@@ -82,8 +82,10 @@ pub(crate) fn patch_after_local_mutation(
     parent: &ListingDir<'_>,
     mutation: MutationEvent,
 ) {
+    // One answer per mutation, never per entry.
+    let follow = LinkFollow::of(listings);
     let restat = |name: &str| match parent.named_child(name) {
-        Some((os, row)) => single_entry(&os, row).map_err(|e| {
+        Some((os, row)) => single_entry(&os, row, &follow).map_err(|e| {
             log::warn!("notify_mutation: couldn't stat {}: {}", LogPrivate::path(&os), e);
         }),
         None => {

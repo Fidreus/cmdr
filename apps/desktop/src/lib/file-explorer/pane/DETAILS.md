@@ -2304,6 +2304,9 @@ open in the default app, or ask. The decision is a pure function; the UI is a sm
   order with a `.docx` carrying `isArchive: true`.
 - **`resolveActivation` (`entry-activation.ts`) is the decision chain, with no side effects**: `handleNavigate` acts on
   it, and `open_under_cursor`'s question reads it, so what a tool asks about can't drift from what Enter does.
+- **A link the listing left unfollowed** (the Full Disk Access question was open, `crates/cmdr-local/DETAILS.md` §
+  "Following a link") reads `launch` here; `handleNavigate` and `openForTool` look at its target first
+  (`link_target_is_dir`) and browse a folder like any link to one.
 - **`handleNavigate` consults it before the browse arm**, but only when NOT `pathInsideArchive(entry.path)` (a file
   inside an archive keeps the viewer interim). `ask` → `enterMenu.openFor`; `open` → `openEntryExternally`
   (`default-app-open.ts`, i.e. LaunchServices — a `.zip` opens in the OS archive tool, a `.app` launches); `browse` →

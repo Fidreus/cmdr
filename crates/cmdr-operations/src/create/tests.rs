@@ -859,7 +859,8 @@ fn synthetic_entry_diff_refreshes_a_row_the_listing_already_holds() {
     let tmp = create_test_dir("synthetic_diff_duplicate");
     let new_path = tmp.path().join("made.txt");
     fs::write(&new_path, b"fresh contents").expect("write the new file on disk");
-    let mut stale = get_single_entry(&new_path).expect("stat the new file");
+    let mut stale = get_single_entry(&new_path, cmdr_fs::volume::host::VolumeHost::detached().listings())
+        .expect("stat the new file");
     stale.size = Some(1);
     let listing = TestListing::new()
         .path(tmp.path())
