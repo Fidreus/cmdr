@@ -1,7 +1,7 @@
 {
   "suggestedOps.title": "AI suggestions",
   "@suggestedOps.title": {
-    "description": "Title of the dialog listing the file actions (move, trash, rename, and so on) Ask Cmdr has suggested for the user to approve or reject.",
+    "description": "Title of the dialog listing the file actions (move, trash, rename, and so on) the built-in agent has suggested for the user to approve or reject.",
     "screenshot": "suggested-ops-downloads-cleanup.png"
   },
   "suggestedOps.description": "The agent suggested the actions below. Apply them only if you agree.",
@@ -522,9 +522,9 @@
   "@suggestedOps.refusal.couldNotStart.message": {
     "description": "Reason shown under a suggestion whose approval didn't start because the stored suggestion itself was incomplete (rare, an internal inconsistency). The suggestion is back on the list, waiting for an answer. Followed by suggestedOps.refusal.couldNotStart.suggestion."
   },
-  "suggestedOps.refusal.couldNotStart.suggestion": "Reject it, and ask Cmdr to suggest it again.",
+  "suggestedOps.refusal.couldNotStart.suggestion": "Reject it, and ask the agent to suggest it again.",
   "@suggestedOps.refusal.couldNotStart.suggestion": {
-    "description": "What to do next, under suggestedOps.refusal.couldNotStart.message. \"It\" is the suggestion; Reject is the button on it. \"Ask Cmdr to\" means asking in the Ask Cmdr chat, the same phrasing as the other suggestedOps.refusal.*.suggestion keys."
+    "description": "What to do next, under suggestedOps.refusal.couldNotStart.message. \"It\" is the suggestion; Reject is the button on it. \"Ask the agent to\" means asking in the chat, the same phrasing as the other suggestedOps.refusal.*.suggestion keys."
   },
   "suggestedOps.refusal.serverLabel": "Why this wasn’t saved",
   "@suggestedOps.refusal.serverLabel": {
@@ -537,18 +537,18 @@
     "screenshot": "suggested-ops-server-refused.png",
     "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
-  "suggestedOps.refusal.serverChanged.suggestion": "Ask Cmdr to suggest it again, or edit the server in Servers.",
+  "suggestedOps.refusal.serverChanged.suggestion": "Ask the agent to suggest it again, or edit the server in Servers.",
   "@suggestedOps.refusal.serverChanged.suggestion": {
-    "description": "What to do next, under suggestedOps.refusal.serverChanged.message. \"Ask Cmdr to\" means asking in the Ask Cmdr chat, the same phrasing as the other suggestedOps.refusal.*.suggestion keys; \"Servers\" is the name of the view listing saved servers, translated the same way as there.",
+    "description": "What to do next, under suggestedOps.refusal.serverChanged.message. \"Ask the agent to\" means asking in the chat, the same phrasing as the other suggestedOps.refusal.*.suggestion keys; \"Servers\" is the name of the view listing saved servers, translated the same way as there.",
     "screenshot": "suggested-ops-server-refused.png"
   },
   "suggestedOps.refusal.alreadySaved.message": "This server is already in your servers list, so Cmdr saved nothing.",
   "@suggestedOps.refusal.alreadySaved.message": {
     "description": "Reason shown under a suggestion to add a server, when a server at the same address was saved after the AI suggested this (by the person, or by another approved suggestion). Adding it again would replace that one's settings, so nothing was saved. Followed by suggestedOps.refusal.alreadySaved.suggestion."
   },
-  "suggestedOps.refusal.alreadySaved.suggestion": "Open it from Servers, or ask Cmdr to suggest a change to it instead.",
+  "suggestedOps.refusal.alreadySaved.suggestion": "Open it from Servers, or ask the agent to suggest a change to it instead.",
   "@suggestedOps.refusal.alreadySaved.suggestion": {
-    "description": "What to do next, under suggestedOps.refusal.alreadySaved.message. \"It\" is the server already saved; \"ask Cmdr to\" means asking in the Ask Cmdr chat, the same phrasing as the other suggestedOps.refusal.*.suggestion keys; \"Servers\" is the name of the view listing saved servers, translated the same way as there."
+    "description": "What to do next, under suggestedOps.refusal.alreadySaved.message. \"It\" is the server already saved; \"ask the agent to\" means asking in the chat, the same phrasing as the other suggestedOps.refusal.*.suggestion keys; \"Servers\" is the name of the view listing saved servers, translated the same way as there."
   },
   "suggestedOps.refusal.nameTaken.message": "Another saved server is already called {name}, so Cmdr saved nothing.",
   "@suggestedOps.refusal.nameTaken.message": {
@@ -558,9 +558,9 @@
     },
     "screenshot": "suggested-ops-server-refused.png"
   },
-  "suggestedOps.refusal.nameTaken.suggestion": "Ask Cmdr to suggest another name.",
+  "suggestedOps.refusal.nameTaken.suggestion": "Ask the agent to suggest another name.",
   "@suggestedOps.refusal.nameTaken.suggestion": {
-    "description": "What to do next, under suggestedOps.refusal.nameTaken.message. \"Ask Cmdr to\" means asking in the Ask Cmdr chat, the same phrasing as the other suggestedOps.refusal.*.suggestion keys.",
+    "description": "What to do next, under suggestedOps.refusal.nameTaken.message. \"Ask the agent to\" means asking in the chat, the same phrasing as the other suggestedOps.refusal.*.suggestion keys.",
     "screenshot": "suggested-ops-server-refused.png"
   },
   "suggestedOps.server.add": "Add a server",

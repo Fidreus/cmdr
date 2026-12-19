@@ -4603,12 +4603,12 @@
   },
   "errors.write.namedLeavesRefused.title": "These new names can’t be used",
   "@errors.write.namedLeavesRefused.title": {
-    "description": "Title. Shown when Ask Cmdr's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU).",
+    "description": "Title. Shown when the agent's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU).",
     "screenshot": "transfer-error-named_leaves_refused.png"
   },
   "errors.write.namedLeavesRefused.message.notASource": "One of the new names is for {path}, which isn’t part of this suggestion, so nothing started.",
   "@errors.write.namedLeavesRefused.message.notASource": {
-    "description": "Explanation, when the name was given for an item the suggestion doesn't carry; {path} is that item. Shown when Ask Cmdr's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU), so {path} is a literal replacement target, not ICU syntax: keep it spelled exactly and move it freely to suit your grammar.",
+    "description": "Explanation, when the name was given for an item the suggestion doesn't carry; {path} is that item. Shown when the agent's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU), so {path} is a literal replacement target, not ICU syntax: keep it spelled exactly and move it freely to suit your grammar.",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is.",
     "placeholders": {
@@ -4617,7 +4617,7 @@
   },
   "errors.write.namedLeavesRefused.message.sameName": "Two items would end up as {path}. Many disks treat those as one name, so one would replace the other.",
   "@errors.write.namedLeavesRefused.message.sameName": {
-    "description": "Explanation, when two items would get the same name, ignoring upper/lower case and accents written two ways; {path} is where both would land. Shown when Ask Cmdr's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU), so {path} is a literal replacement target, not ICU syntax: keep it spelled exactly and move it freely to suit your grammar.",
+    "description": "Explanation, when two items would get the same name, ignoring upper/lower case and accents written two ways; {path} is where both would land. Shown when the agent's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU), so {path} is a literal replacement target, not ICU syntax: keep it spelled exactly and move it freely to suit your grammar.",
     "screenshot": "transfer-error-named_leaves_refused.png",
     "placeholders": {
       "path": "a full file or folder path"
@@ -4625,7 +4625,7 @@
   },
   "errors.write.namedLeavesRefused.message.ontoASource": "An item would land as {path}, which is another item in this same suggestion, and replace it.",
   "@errors.write.namedLeavesRefused.message.ontoASource": {
-    "description": "Explanation, when one item would land on top of another item that's part of the same suggestion; {path} is that spot. Shown when Ask Cmdr's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU), so {path} is a literal replacement target, not ICU syntax: keep it spelled exactly and move it freely to suit your grammar.",
+    "description": "Explanation, when one item would land on top of another item that's part of the same suggestion; {path} is that spot. Shown when the agent's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU), so {path} is a literal replacement target, not ICU syntax: keep it spelled exactly and move it freely to suit your grammar.",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is.",
     "placeholders": {
@@ -4634,7 +4634,7 @@
   },
   "errors.write.namedLeavesRefused.message.alreadyInDestination": "{path} is already in the destination folder, so giving it a new name there is a rename.",
   "@errors.write.namedLeavesRefused.message.alreadyInDestination": {
-    "description": "Explanation, when one item already sits in the folder everything goes to; {path} is that item. Shown when Ask Cmdr's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU), so {path} is a literal replacement target, not ICU syntax: keep it spelled exactly and move it freely to suit your grammar.",
+    "description": "Explanation, when one item already sits in the folder everything goes to; {path} is that item. Shown when the agent's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU), so {path} is a literal replacement target, not ICU syntax: keep it spelled exactly and move it freely to suit your grammar.",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is.",
     "placeholders": {
@@ -4643,39 +4643,39 @@
   },
   "errors.write.namedLeavesRefused.message.routeCannotName": "Cmdr can’t give each item its own name on the way into or out of a zip archive, so nothing went to {path}.",
   "@errors.write.namedLeavesRefused.message.routeCannotName": {
-    "description": "Explanation, when the items would move or copy into a zip archive, or move out of one, which can't take a new name per item; {path} is the destination folder. Shown when Ask Cmdr's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU), so {path} is a literal replacement target, not ICU syntax: keep it spelled exactly and move it freely to suit your grammar.",
+    "description": "Explanation, when the items would move or copy into a zip archive, or move out of one, which can't take a new name per item; {path} is the destination folder. Shown when the agent's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU), so {path} is a literal replacement target, not ICU syntax: keep it spelled exactly and move it freely to suit your grammar.",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is.",
     "placeholders": {
       "path": "a full file or folder path"
     }
   },
-  "errors.write.namedLeavesRefused.suggestion.notASource": "Ask Cmdr to suggest it again.",
+  "errors.write.namedLeavesRefused.suggestion.notASource": "Ask the agent to suggest it again.",
   "@errors.write.namedLeavesRefused.suggestion.notASource": {
-    "description": "Recovery suggestion for the reason this one's explanation gives (notASource). Shown when Ask Cmdr's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU).",
+    "description": "Recovery suggestion for the reason this one's explanation gives (notASource). Shown when the agent's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU).",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
-  "errors.write.namedLeavesRefused.suggestion.sameName": "Ask Cmdr for a different name for each item.",
+  "errors.write.namedLeavesRefused.suggestion.sameName": "Ask the agent for a different name for each item.",
   "@errors.write.namedLeavesRefused.suggestion.sameName": {
-    "description": "Recovery suggestion for the reason this one's explanation gives (sameName). Shown when Ask Cmdr's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU).",
+    "description": "Recovery suggestion for the reason this one's explanation gives (sameName). Shown when the agent's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU).",
     "screenshot": "transfer-error-named_leaves_refused.png"
   },
-  "errors.write.namedLeavesRefused.suggestion.ontoASource": "Ask Cmdr for names that don’t match the items being moved or copied.",
+  "errors.write.namedLeavesRefused.suggestion.ontoASource": "Ask the agent for names that don’t match the items being moved or copied.",
   "@errors.write.namedLeavesRefused.suggestion.ontoASource": {
-    "description": "Recovery suggestion for the reason this one's explanation gives (ontoASource). Shown when Ask Cmdr's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU).",
+    "description": "Recovery suggestion for the reason this one's explanation gives (ontoASource). Shown when the agent's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU).",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.namedLeavesRefused.suggestion.alreadyInDestination": "Rename the items already in that folder, then move or copy the rest.",
   "@errors.write.namedLeavesRefused.suggestion.alreadyInDestination": {
-    "description": "Recovery suggestion for the reason this one's explanation gives (alreadyInDestination). Shown when Ask Cmdr's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU).",
+    "description": "Recovery suggestion for the reason this one's explanation gives (alreadyInDestination). Shown when the agent's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU).",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.namedLeavesRefused.suggestion.routeCannotName": "Move or copy them under their own names, then rename them there.",
   "@errors.write.namedLeavesRefused.suggestion.routeCannotName": {
-    "description": "Recovery suggestion for the reason this one's explanation gives (routeCannotName). Shown when Ask Cmdr's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU).",
+    "description": "Recovery suggestion for the reason this one's explanation gives (routeCannotName). Shown when the agent's suggestion to move or copy files, each under a new name the AI chose, can't use those names. Cmdr refuses before anything is moved or copied. Plain text. This is a raw errors.* string (no ICU).",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
