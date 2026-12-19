@@ -5,7 +5,7 @@ use cmdr_fs::pluralize::grouped;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{ListDirResult, live};
+use super::ListDirResult;
 use crate::place::LocationMissResult;
 use crate::tool::WireRefusal;
 
@@ -85,6 +85,11 @@ pub(crate) struct ListDirRequest {
     pub(crate) type_filter: Option<TypeFilter>,
 }
 
+/// The most entries a live read keeps. A hostile folder (200,000 build
+/// artifacts) must not become a 200,000-row sort for a page of 50. It lives here, beside the
+/// refusal that names it, so `request` never depends on `live` (which depends on `request`).
+pub(crate) const LIVE_ENTRY_CAP: usize = 10_000;
+
 /// What `list_dir` refuses.
 #[derive(Serialize, Debug, PartialEq, Eq)]
 #[serde(tag = "refusal", rename_all = "camelCase", rename_all_fields = "camelCase")]
@@ -110,8 +115,8 @@ impl WireRefusal for ListDirRefusal {
 
     fn every_variant() -> Vec<Self> {
         vec![Self::OffsetPastLiveCap {
-            offset: live::LIVE_ENTRY_CAP,
-            cap: live::LIVE_ENTRY_CAP,
+            offset: LIVE_ENTRY_CAP,
+            cap: LIVE_ENTRY_CAP,
         }]
     }
 }

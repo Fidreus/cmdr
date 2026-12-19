@@ -1,10 +1,4 @@
-import {
-  createDirectory,
-  createFile,
-  getDeleteSelection,
-  trashRoutingForPaths,
-  type Initiator,
-} from '#lib/tauri-commands/index.js'
+import { createDirectory, createFile, getDeleteSelection, trashRoutingForPaths } from '#lib/tauri-commands/index.js'
 import { refuseIfPaneMoved } from './typed-refusal'
 import { pluralize } from '#lib/utils/pluralize.js'
 import { addToast } from '#lib/ui/toast/index.js'
@@ -44,6 +38,7 @@ import type {
   FilePaneAPI,
   OpenDeleteDialogArgs,
   OpenChangeAttributesDialogArgs,
+  CreateDirectArgs,
   OpenNamingDialogArgs,
   OpenTransferDialogArgs,
   StartRenameOptions,
@@ -360,12 +355,9 @@ export function createFileOperationCommands(
    * focus-timing race. Throws the read-only refusal or the backend conflict error,
    * which the mcp-mkdir listener relays as the tool's failure.
    */
-  async function createFolderDirect(
-    name: string,
-    pane: 'left' | 'right' = access.getFocusedPane(),
-    initiator: Initiator,
-    checkedFolder?: string,
-  ): Promise<void> {
+  async function createFolderDirect(args: CreateDirectArgs): Promise<void> {
+    const { name, initiator, checkedFolder } = args
+    const pane = args.pane ?? access.getFocusedPane()
     const refusal = readOnlyRefusal('mkdir', pane)
     if (refusal) throw new Error(refusal.message)
     const path = refuseIfPaneMoved(access.getPanePath(pane), checkedFolder)
@@ -374,12 +366,9 @@ export function createFileOperationCommands(
   }
 
   /** Creates an empty file directly on the target pane (the MCP `mkfile` tool given a name). */
-  async function createFileDirect(
-    name: string,
-    pane: 'left' | 'right' = access.getFocusedPane(),
-    initiator: Initiator,
-    checkedFolder?: string,
-  ): Promise<void> {
+  async function createFileDirect(args: CreateDirectArgs): Promise<void> {
+    const { name, initiator, checkedFolder } = args
+    const pane = args.pane ?? access.getFocusedPane()
     const refusal = readOnlyRefusal('mkfile', pane)
     if (refusal) throw new Error(refusal.message)
     const path = refuseIfPaneMoved(access.getPanePath(pane), checkedFolder)

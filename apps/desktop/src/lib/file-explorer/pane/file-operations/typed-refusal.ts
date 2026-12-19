@@ -1,10 +1,10 @@
 /** A refusal the MCP reply carries as a typed token (`refusal`) beside its words. */
 export class TypedRefusal extends Error {
-  constructor(
-    readonly refusal: string,
-    message: string,
-  ) {
+  readonly refusal: string
+
+  constructor(refusal: string, message: string) {
     super(message)
+    this.refusal = refusal
   }
 }
 

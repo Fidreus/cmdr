@@ -13,7 +13,7 @@
 //! - [`read_live`]: the production read, gate then `cmdr_listing::entries_as_stored`
 //!   (the pane's own open, which also finds a typed path's stored spelling). A
 //!   path crossing into an archive gates the archive's own path, then lists
-//!   through the pane's archive-aware resolve ([`LiveRoute`]).
+//!   through the pane's archive-aware resolve (`LiveListing::resolve_for_listing`).
 
 use std::collections::HashSet;
 use std::future::Future;
@@ -46,9 +46,7 @@ use crate::index_status::status_token;
 use crate::place::{Location, ResolvedLocation, VolumeFacts};
 use crate::tool::Failure;
 
-/// The most entries a live read keeps. A hostile folder (200,000 build
-/// artifacts) must not become a 200,000-row sort for a page of 50.
-pub(crate) const LIVE_ENTRY_CAP: usize = 10_000;
+pub(crate) use super::request::LIVE_ENTRY_CAP;
 
 /// A listing's error as a live miss. Typed on the variant, never its message.
 /// `path` is the folder's native path, `None` where it has none (a provider's

@@ -187,6 +187,16 @@ export interface OpenNamingDialogArgs {
   guard?: boolean
 }
 
+/** Args for `ExplorerAPI.createFolderDirect` and `.createFileDirect` (the MCP create tools given a name). */
+export interface CreateDirectArgs {
+  name: string
+  /** Defaults to the focused pane. */
+  pane: 'left' | 'right' | undefined
+  initiator: Initiator
+  /** The folder the backend's write-target gate checked; the pane refuses with `paneMoved` if it isn't there any more. */
+  checkedFolder?: string
+}
+
 /** State snapshot for swapping panes without backend calls. */
 export interface SwapState {
   currentPath: string
