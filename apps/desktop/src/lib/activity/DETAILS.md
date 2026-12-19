@@ -47,6 +47,11 @@ gaps, in its own window like the transfer queue, reachable from the rail, the co
 - `security`: one title per event, with the launch switch, the rejection reason, or the protected-content kind as a
   note.
 
+Each kind's glyph wears its own hue (`--color-activity-*`, `app.css` § AI activity kinds): read blue, note purple, quiet
+check teal, suggestion green, file change amber, access rose. Text-strength AA in both modes, and never the only signal:
+the glyph shape and the title say the same. Like the Finder tag colors, they aren't themeable; a custom theme keeps the
+house hues.
+
 Paths show the first three, then an "and N more" link that opens every recorded path (the backend keeps 50); the count
 always comes from the true total. Paths and notes wrap whole, never ellipsize.
 

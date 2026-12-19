@@ -83,6 +83,32 @@
         flex-shrink: 0;
     }
 
+    /* One hue per kind, so the list scans by color too; the glyph's shape and the title still
+       say what it is (`app.css` § AI activity kinds). */
+    .activity-row[data-activity-kind='fileRead'] .glyph {
+        color: var(--color-activity-read);
+    }
+
+    .activity-row[data-activity-kind='memoryWrite'] .glyph {
+        color: var(--color-activity-memory);
+    }
+
+    .activity-row[data-activity-kind='quietWake'] .glyph {
+        color: var(--color-activity-quiet);
+    }
+
+    .activity-row[data-activity-kind='proposal'] .glyph {
+        color: var(--color-activity-proposal);
+    }
+
+    .activity-row[data-activity-kind='fileChange'] .glyph {
+        color: var(--color-activity-file-change);
+    }
+
+    .activity-row[data-activity-kind='security'] .glyph {
+        color: var(--color-activity-security);
+    }
+
     .body {
         display: flex;
         flex-direction: column;
