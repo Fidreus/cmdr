@@ -246,37 +246,61 @@ async fn a_zip_lists_as_a_folder_read_from_inside_the_archive() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn bad_params_are_refused_in_words_with_no_typed_data() {
+async fn bad_params_are_refused_with_the_field_what_it_got_and_what_it_takes() {
     let (_dir, path) = scratch("list-dir-golden-params");
-    let refused = |message: &str| json!({ "code": INVALID_PARAMS, "message": message, "data": null }).to_string();
+    let refused =
+        |message: &str, data: Value| json!({ "code": INVALID_PARAMS, "message": message, "data": data }).to_string();
+    let invalid = |field: &str, got: Value, takes: &str| json!({ "refusal": "invalidParams", "field": field, "got": got, "takes": takes });
     assert_eq!(
         whole(call(json!({ "path": path, "sortBy": "color" })).await),
-        refused("Unknown sortBy 'color'. Use 'name', 'size', or 'modified'.")
+        refused(
+            "'sortBy' takes one of 'name', 'size', or 'modified'; got \"color\".",
+            invalid("sortBy", json!("color"), "one of 'name', 'size', or 'modified'")
+        )
     );
     assert_eq!(
         whole(call(json!({ "path": path, "order": "sideways" })).await),
-        refused("Unknown order 'sideways'. Use 'asc' or 'desc'.")
+        refused(
+            "'order' takes one of 'asc' or 'desc'; got \"sideways\".",
+            invalid("order", json!("sideways"), "one of 'asc' or 'desc'")
+        )
     );
     assert_eq!(
         whole(call(json!({ "path": path, "type": "socket" })).await),
-        refused("Unknown type 'socket'. Use 'file' or 'dir'.")
-    );
-    assert_eq!(
-        whole(call(json!({ "path": path, "offset": 10_000 })).await),
         refused(
-            "This folder is read live, which keeps its first 10,000 entries, so offset 10000 is past them. List a subfolder, or search it with a name pattern."
+            "'type' takes one of 'file' or 'dir'; got \"socket\".",
+            invalid("type", json!("socket"), "one of 'file' or 'dir'")
         )
     );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_limit_that_is_no_whole_number_reads_as_the_default_today() {
+async fn an_offset_past_the_live_cap_is_refused_with_its_own_token() {
+    let (_dir, path) = scratch("list-dir-golden-cap");
+    assert_eq!(
+        whole(call(json!({ "path": path, "offset": 10_000 })).await),
+        json!({
+            "code": INVALID_PARAMS,
+            "message": "This folder is read live, which keeps its first 10,000 entries, so offset 10000 is past them. List a subfolder, or search it with a name pattern.",
+            "data": { "refusal": "offsetPastLiveCap", "offset": 10_000, "cap": 10_000 },
+        })
+        .to_string()
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_limit_that_is_no_whole_number_is_refused_and_one_past_the_ceiling_clamps() {
     let (_dir, path) = scratch("list-dir-golden-limit");
-    // The hand parser ignores a limit it can't read as a whole number and lists with the default;
-    // the typed request refuses it instead (named in the commit that makes the request typed).
-    let ignored = whole(call(json!({ "path": path, "limit": "many" })).await);
-    assert_eq!(ignored, whole(call(json!({ "path": path })).await));
-    // A limit past the ceiling clamps, and 0 clamps up to one row.
+    assert_eq!(
+        whole(call(json!({ "path": path, "limit": "many" })).await),
+        json!({
+            "code": INVALID_PARAMS,
+            "message": "'limit' takes a non-negative whole number; got \"many\".",
+            "data": { "refusal": "invalidParams", "field": "limit", "got": "many", "takes": "a non-negative whole number" },
+        })
+        .to_string()
+    );
+    // 0 clamps up to one row.
     let one = whole(call(json!({ "path": path, "limit": 0 })).await);
     let value: Value = serde_json::from_str(&one).expect("an answer");
     assert_eq!(value["returned"], 1);

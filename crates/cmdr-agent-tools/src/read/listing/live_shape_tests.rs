@@ -10,6 +10,7 @@ use super::live::{LIVE_ENTRY_CAP, build_live_list_dir};
 use super::*;
 use crate::place::{IndexSources, VolumeFact, VolumeFacts, VolumeKind};
 use crate::test_support::{TEST_RESULT_TOKENS, shaping};
+use crate::tool::{Failure, WireRefusal};
 
 fn entry(name: &str, is_directory: bool, size: Option<u64>) -> FileEntry {
     FileEntry {
@@ -153,5 +154,18 @@ async fn an_offset_past_the_cap_is_refused_before_anything_is_read() {
     })
     .await
     .expect_err("refused");
-    assert!(problem.message.contains("subfolder"), "the refusal names the next move");
+    let Failure::Tool(refusal) = problem else {
+        panic!("a refusal of the tool's own, got {problem:?}");
+    };
+    assert_eq!(
+        refusal,
+        ListDirRefusal::OffsetPastLiveCap {
+            offset: LIVE_ENTRY_CAP,
+            cap: LIVE_ENTRY_CAP
+        }
+    );
+    assert!(
+        refusal.message().contains("subfolder"),
+        "the refusal names the next move"
+    );
 }

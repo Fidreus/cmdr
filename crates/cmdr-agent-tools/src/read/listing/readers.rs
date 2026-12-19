@@ -17,11 +17,12 @@ use tokio_util::sync::CancellationToken;
 
 use super::live::LiveReadConfig;
 use super::{
-    IndexReach, ListOptions, LiveAsk, Shaping, VolumeBlock, VolumeView, answer_from_index, answer_live, to_value,
+    IndexReach, ListDirAnswer, ListDirRefusal, ListOptions, LiveAsk, Reading, Shaping, VolumeBlock, VolumeView,
+    answer_from_index, answer_live,
 };
-use crate::ctx::{ToolAnswer, ToolFailure};
 use crate::host::{Host, IndexReads};
-use crate::place::{ResolvedLocation, Via, VolumeFacts, volume_not_connected};
+use crate::place::{ResolvedLocation, VolumeFacts, volume_not_connected};
+use crate::tool::Failure;
 
 /// What a live read needs besides the host's seams: the call's Stop and the read's budgets,
 /// injected so the tests can shrink the deadline.
@@ -38,9 +39,9 @@ pub(crate) async fn answer_read(
     resolved: &ResolvedLocation,
     opts: &ListOptions,
     deps: LiveDeps<'_>,
-) -> ToolAnswer {
+) -> Result<ListDirAnswer, Failure<ListDirRefusal>> {
     let Some(index) = host.index_reads() else {
-        return Err(ToolFailure::unavailable("drive index"));
+        return Err(Failure::Unavailable("drive index"));
     };
     let index = index.as_ref();
     let shaping = Shaping::of(host);
@@ -50,16 +51,16 @@ pub(crate) async fn answer_read(
         let index_id = reader.index.volume_id.as_str();
         let rows = index
             .list_children(index_id, &reader.location.path)
-            .map_err(ToolFailure::internal)?;
+            .map_err(Failure::internal)?;
         if let Some(rows) = rows {
             // Resolved ONCE, then asked per row: without the walked ground, a folder
             // mid-walk reads as a settled floor.
             let mut view = connected_view(host, index, reader);
             view.walked_roots = index.walked_roots(index_id);
-            return stamped(
-                answer_from_index(index, &shaping, &reader.location, index_id, &rows, &view, opts),
+            return Ok(stamped(
+                answer_from_index(index, &shaping, &reader.location, index_id, &rows, &view, opts)?,
                 reader,
-            );
+            ));
         }
     }
 
@@ -75,7 +76,7 @@ pub(crate) async fn answer_read(
             cfg: deps.cfg,
         })
         .await;
-        return stamped(answer, reader);
+        return answer.map(|reading| stamped(reading, reader));
     }
 
     // Freshest first; stable, so the volume asked wins a tie.
@@ -85,7 +86,7 @@ pub(crate) async fn answer_read(
         let index_id = reader.index.volume_id.as_str();
         let rows = index
             .list_children(index_id, &reader.location.path)
-            .map_err(ToolFailure::internal)?;
+            .map_err(Failure::internal)?;
         if let Some(rows) = rows {
             // No walk runs on a volume with no instance, so nothing on the page moves.
             let view = VolumeView {
@@ -98,14 +99,16 @@ pub(crate) async fn answer_read(
                     as_of: reader.index.stored_as_of,
                 },
             };
-            return stamped(
-                answer_from_index(index, &shaping, &reader.location, index_id, &rows, &view, opts),
+            return Ok(stamped(
+                answer_from_index(index, &shaping, &reader.location, index_id, &rows, &view, opts)?,
                 reader,
-            );
+            ));
         }
     }
 
-    to_value(&volume_not_connected(facts, resolved))
+    Ok(ListDirAnswer::of(Reading::Missed(volume_not_connected(
+        facts, resolved,
+    ))))
 }
 
 /// The volume's name, capacity, and free space, as the host last measured them.
@@ -130,16 +133,9 @@ fn connected_view(host: &Host, index: &dyn IndexReads, reader: &ResolvedLocation
 
 /// Marks an answer a sibling gave with `via`, the volume asked: its misses too,
 /// so a live read that stalled on the sibling doesn't read as the asked one's.
-fn stamped(answer: ToolAnswer, reader: &ResolvedLocation) -> ToolAnswer {
-    let mut value = answer?;
-    if let (Some(asked), Some(object)) = (&reader.via, value.as_object_mut()) {
-        let via = Via {
-            volume_id: asked.clone(),
-        };
-        object.insert(
-            "via".to_string(),
-            serde_json::to_value(via).map_err(|e| ToolFailure::internal(e.to_string()))?,
-        );
+fn stamped(reading: Reading, reader: &ResolvedLocation) -> ListDirAnswer {
+    ListDirAnswer {
+        reading,
+        via: reader.via.clone(),
     }
-    Ok(value)
 }

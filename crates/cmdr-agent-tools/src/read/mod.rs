@@ -2,5 +2,5 @@
 
 pub(crate) mod listing;
 
-pub(crate) use listing::list_dir_schema;
+pub(crate) use listing::{ListDirRefusal, list_dir_schema};
 pub use listing::{human_size, list_dir};

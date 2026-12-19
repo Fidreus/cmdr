@@ -165,7 +165,20 @@ the host's seams (`docs/specs/typed-core-plan.md` § 1). Only `shape` and the ad
 
 ## `list_dir` (`read/listing/`)
 
-Moved from the app (#1993 M3b) with its tests and its words unchanged.
+Moved from the app (#1993 M3b), then typed (a `Tool`, `ListDir`): its words are unchanged, bar the refusals below.
+
+- **The request** (`ListDirRequest`): `path`, `volumeId`, `sortBy`, `order`, `limit`, `offset`, `type`. Its enums
+  (`SortBy`, `Order`, `TypeFilter`) are the tool's own, and the derived schema is the old hand one plus `minimum: 0` on
+  `limit` and `offset` (a cell pins that). `limit` decodes wide and clamps to 1–1,000 in `ListOptions::of`.
+- **Refusals**: one of the tool's own, `offsetPastLiveCap` (with `offset` and `cap`; the sentence is the old one), and
+  the shared `invalidParams`. What used to be answered in words with no typed data is `invalidParams` now: an unknown
+  `sortBy`, `order`, or `type`, an empty `path`, and a `limit` or `offset` that isn't a non-negative whole number (the
+  hand parser ignored those two and listed with the default).
+- **The answer** (`ListDirAnswer`): a `Reading` (the folder's page, or the typed miss the place or the read answered
+  instead: a miss is an answer) plus `via`, the volume asked when a sibling of its share answered. The cut to the result
+  budget and the spoken numbers and dates happen in the pure builders (`build_list_dir`, `build_live_list_dir`), which
+  `run` calls: `shape` can't see the host's calendar, and the builders are what the cells pin. `shape` writes the wire
+  and appends `via` last.
 
 - **The pipeline**: `mod.rs` (the handler, the paging and sorting, the result types, the index answer), `readers.rs`
   (which source answers across a proven share's members: live index, then one live readdir, then the freshest stored

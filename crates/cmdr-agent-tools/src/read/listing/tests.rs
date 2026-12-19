@@ -869,36 +869,73 @@ fn a_last_page_is_not_flagged_truncated() {
 
 // ── Params ────────────────────────────────────────────────────────────────
 
-#[test]
-fn each_sort_key_carries_the_direction_a_caller_means_by_default() {
-    use serde_json::json;
-    let by_size = ListOptions::from_params(&json!({ "sortBy": "size" })).unwrap();
-    assert_eq!(by_size.order, Order::Desc, "biggest first");
-    let by_name = ListOptions::from_params(&json!({ "sortBy": "name" })).unwrap();
-    assert_eq!(by_name.order, Order::Asc, "A→Z");
-    let explicit = ListOptions::from_params(&json!({ "sortBy": "size", "order": "asc" })).unwrap();
-    assert_eq!(explicit.order, Order::Asc, "an explicit direction still wins");
+/// The options a call's params ask for, through the same decode the adapter runs.
+fn options(extra: Value) -> ListOptions {
+    let mut params = serde_json::json!({ "path": "/x" });
+    params
+        .as_object_mut()
+        .expect("an object")
+        .extend(extra.as_object().expect("an object").clone());
+    ListOptions::of(&serde_json::from_value::<ListDirRequest>(params).expect("decodes"))
 }
 
 #[test]
-fn an_unknown_sort_key_is_refused_rather_than_silently_reordered() {
+fn each_sort_key_carries_the_direction_a_caller_means_by_default() {
+    use serde_json::json;
+    assert_eq!(options(json!({ "sortBy": "size" })).order, Order::Desc, "biggest first");
+    assert_eq!(options(json!({ "sortBy": "name" })).order, Order::Asc, "A→Z");
+    assert_eq!(
+        options(json!({ "sortBy": "size", "order": "asc" })).order,
+        Order::Asc,
+        "an explicit direction still wins"
+    );
+}
+
+#[tokio::test]
+async fn an_unknown_sort_key_is_refused_rather_than_silently_reordered() {
+    use crate::test_support::{agent_call, host_without_engine};
     use serde_json::json;
     // Falling back to name order would hand back a page whose top row is not the
-    // biggest, with nothing saying so.
-    assert!(ListOptions::from_params(&json!({ "sortBy": "sixe" })).is_err());
-    assert!(ListOptions::from_params(&json!({ "order": "descending" })).is_err());
-    assert!(ListOptions::from_params(&json!({ "type": "folder" })).is_err());
+    // biggest, with nothing saying so: the request doesn't decode, and the refusal names the
+    // field, what it got, and what it takes.
+    let host = host_without_engine();
+    for (field, got, params) in [
+        ("sortBy", "sixe", json!({ "path": "/x", "sortBy": "sixe" })),
+        ("order", "descending", json!({ "path": "/x", "order": "descending" })),
+        ("type", "folder", json!({ "path": "/x", "type": "folder" })),
+    ] {
+        let refusal = list_dir(&host, &agent_call(), &params).await.expect_err("refused");
+        let data = refusal.data.expect("typed data");
+        assert_eq!(data["refusal"], "invalidParams", "{field}");
+        assert_eq!(data["field"], field);
+        assert_eq!(data["got"], got);
+    }
+}
+
+#[tokio::test]
+async fn a_limit_or_offset_that_is_no_whole_number_is_refused_not_ignored() {
+    use crate::test_support::{agent_call, host_without_engine};
+    use serde_json::json;
+    let host = host_without_engine();
+    for (field, params) in [
+        ("limit", json!({ "path": "/x", "limit": "many" })),
+        ("limit", json!({ "path": "/x", "limit": -1 })),
+        ("offset", json!({ "path": "/x", "offset": 1.5 })),
+        ("path", json!({ "path": "" })),
+    ] {
+        let refusal = list_dir(&host, &agent_call(), &params).await.expect_err("refused");
+        let data = refusal.data.expect("typed data");
+        assert_eq!(data["refusal"], "invalidParams", "{params}");
+        assert_eq!(data["field"], field, "{params}");
+    }
 }
 
 #[test]
 fn limit_is_clamped_to_something_a_result_can_carry() {
     use serde_json::json;
-    assert_eq!(
-        ListOptions::from_params(&json!({ "limit": 9_999 })).unwrap().limit,
-        MAX_LIMIT
-    );
-    assert_eq!(ListOptions::from_params(&json!({ "limit": 0 })).unwrap().limit, 1);
-    assert_eq!(ListOptions::from_params(&json!({})).unwrap().limit, DEFAULT_LIMIT);
+    assert_eq!(options(json!({ "limit": 9_999 })).limit, MAX_LIMIT);
+    assert_eq!(options(json!({ "limit": 0 })).limit, 1);
+    assert_eq!(options(json!({})).limit, DEFAULT_LIMIT);
 }
 
 /// A named volume that isn't connected resolves, and with no source to answer

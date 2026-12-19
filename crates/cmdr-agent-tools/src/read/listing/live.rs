@@ -37,14 +37,14 @@ pub(crate) use super::gate::GatePolicy;
 use super::gate::{LiveTarget, gate};
 pub(crate) use super::live_miss::{LIVE_READ, LiveMiss, LiveReadConfig, OtherVolume, PrivacyGate, Stall};
 use super::{
-    ChildEntry, Coverage, ListDirResult, ListOptions, ListSource, RowKind, Shaping, SizeClaim, VolumeView,
-    sort_and_page, to_value,
+    ChildEntry, Coverage, ListDirRefusal, ListDirResult, ListOptions, ListSource, Reading, RowKind, Shaping, SizeClaim,
+    VolumeView, sort_and_page,
 };
 use crate::budget::fit_to_result_budget;
-use crate::ctx::{ToolAnswer, ToolFailure};
 use crate::host::{DiskAccess, DiskAccessFact, Host, LiveListing};
 use crate::index_status::status_token;
 use crate::place::{Location, ResolvedLocation, VolumeFacts};
+use crate::tool::Failure;
 
 /// The most entries a live read keeps. A hostile folder (200,000 build
 /// artifacts) must not become a 200,000-row sort for a page of 50.
@@ -325,24 +325,27 @@ pub(crate) struct LiveAsk<'a> {
 }
 
 /// Answer from one bounded live read of the resolved folder.
-pub(crate) async fn answer_live(ask: LiveAsk<'_>) -> ToolAnswer {
+pub(crate) async fn answer_live(ask: LiveAsk<'_>) -> Result<Reading, Failure<ListDirRefusal>> {
     let location = &ask.resolved.location;
     // The cap stops what's kept, so a page past it would be a page of nothing.
     if ask.opts.offset >= LIVE_ENTRY_CAP {
-        return Err(ToolFailure::invalid_params(format!(
-            "This folder is read live, which keeps its first {} entries, so offset {} is past them. List a subfolder, or search it with a name pattern.",
-            grouped(LIVE_ENTRY_CAP as u64),
-            ask.opts.offset
-        )));
+        return Err(Failure::Tool(ListDirRefusal::OffsetPastLiveCap {
+            offset: ask.opts.offset,
+            cap: LIVE_ENTRY_CAP,
+        }));
     }
     let (Some(listing), Some(index), Some(policy)) =
         (ask.host.live_listing(), ask.host.index_reads(), ask.host.disk_access())
     else {
-        return Err(ToolFailure::unavailable("live listing"));
+        return Err(Failure::Unavailable("live listing"));
     };
     let reconnects = reconnects(ask.facts, &location.volume_id);
     let Some(volume) = listing.volume(&location.volume_id) else {
-        return to_value(&LiveMiss::Unreachable(Stall::Failed).into_result(location, &ask.resolved.name, reconnects));
+        return Ok(Reading::Missed(LiveMiss::Unreachable(Stall::Failed).into_result(
+            location,
+            &ask.resolved.name,
+            reconnects,
+        )));
     };
     let target = LiveTarget {
         root: ask.resolved.root.clone(),
@@ -370,15 +373,19 @@ pub(crate) async fn answer_live(ask: LiveAsk<'_>) -> ToolAnswer {
         move |stop| read_live(runtime, listing, volume, volume_id, target, policy, stop)
     };
     match run_bounded(&runtime, &location.volume_id, ask.cfg, ask.cancel, read).await {
-        Ok(rows) => to_value(&build_live_list_dir(
+        Ok(rows) => Ok(Reading::Listed(Box::new(build_live_list_dir(
             location,
             rows.entries,
             ask.view,
             ask.opts,
             rows.from_archive,
             &Shaping::of(ask.host),
-        )),
-        Err(miss) => to_value(&miss.into_result(location, &ask.resolved.name, reconnects)),
+        )))),
+        Err(miss) => Ok(Reading::Missed(miss.into_result(
+            location,
+            &ask.resolved.name,
+            reconnects,
+        ))),
     }
 }
 
