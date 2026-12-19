@@ -4082,6 +4082,11 @@ export const commands = {
   // Returns the port the MCP server is actually listening on, or null if not running.
   getMcpPort: () => __TAURI_INVOKE<number | null>('get_mcp_port'),
   /**
+   *  Whether this build carries the HTTP door (debug and E2E builds). Without it the server is the
+   *  agent socket alone, and the settings hide the port.
+   */
+  getMcpHttpDoor: () => __TAURI_INVOKE<boolean>('get_mcp_http_door'),
+  /**
    *  Returns the per-instance MCP bearer token, or null if the server isn't running.
    *  Used by the E2E harness (which runs outside the app) to authenticate `/mcp` requests
    *  after fetching it via the Tauri page. The in-app frontend never talks to the HTTP

@@ -71,6 +71,9 @@ cmdr-about = { path = "../../../crates/cmdr-about" }
 # core-only binary can host the same tools. The table entries, `admit`, and the
 # gates stay in `tools/`; `tools/hosted/` builds the crate's `Host`.
 cmdr-agent-tools = { path = "../../../crates/cmdr-agent-tools" }
+# What the app and the `cmdr` command agree on: the agent socket's address and the
+# no-window launch argument. The app links only its library half (`mcp/socket/`).
+cmdr-cli = { path = "../../../crates/cmdr-cli" }
 # The archive backend: a `Volume` over a zip / tar / 7z file. Its own crate, with
 # no `tauri` in its tree, so the ~10 codec crates it needs stay out of this
 # manifest and `cargo check -p cmdr-archive` verifies it without building the app.
@@ -405,6 +408,12 @@ windows-sys = { version = "0.61", features = [
     "Win32_Security",
     # SMB OS mounts' Credential Manager entries (`network/os_mount/platform/windows/`).
     "Win32_Security_Credentials",
+    # The agent socket's peer: the Authenticode signer of the agent behind `cmdr`
+    # (`mcp/socket/peer/windows.rs`).
+    "Win32_Security_Cryptography",
+    "Win32_Security_Cryptography_Catalog",
+    "Win32_Security_Cryptography_Sip",
+    "Win32_Security_WinTrust",
     "Win32_Storage_FileSystem",
     "Win32_Storage_Packaging_Appx",
     "Win32_Storage_Vhd",

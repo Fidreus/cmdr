@@ -5938,6 +5938,7 @@ export type MessageKey =
   | 'settings.mcp.checkPort'
   | 'settings.mcp.checkingPort'
   | 'settings.mcp.ephemeral'
+  | 'settings.mcp.listeningForAgents'
   | 'settings.mcp.portAvailable'
   | 'settings.mcp.portInUse'
   | 'settings.mcp.portInUseFallback'

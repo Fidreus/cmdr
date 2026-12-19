@@ -269,7 +269,8 @@ All under `apps/desktop/src-tauri/src/`.
 - `listing_index_sizes/`: delivers the drive index's folder-size updates only to the open listings they touch
   (`listing-index-sizes-changed`), through a `ListingObserver` of its own. See
   `apps/desktop/src-tauri/src/listing_index_sizes/CLAUDE.md`
-- `mcp/`: MCP transport: bind, auth, and the wire protocol. See `apps/desktop/src-tauri/src/mcp/CLAUDE.md`
+- `mcp/`: MCP transport: the agent socket `cmdr mcp` forwards to (peer identity and pin), the debug-only HTTP door
+  (bind, auth), and the wire protocol. See `apps/desktop/src-tauri/src/mcp/CLAUDE.md`
 - `tools/`: every AI-callable tool, for both callers: the one table, the handlers, the sensitive-content gate, and the
   `cmdr://` resources. Path-addressed handlers live in `crates/cmdr-agent-tools/`, hosted from `tools/hosted/`. See
   `apps/desktop/src-tauri/src/tools/CLAUDE.md`
@@ -426,7 +427,8 @@ All under `apps/desktop/src-tauri/src/`.
   service, plus an optional Finder extension in `apps/desktop/finder-extension/CLAUDE.md`) arrive through the same door,
   as do Windows' Explorer verb and jump list (`shell_open/`). See `apps/desktop/src-tauri/src/reveal/CLAUDE.md`
 - `cli/`: macOS-only. The `cmdr <path>` terminal command: the bundled script's `cmdr-cli://open` URL (parsed here,
-  delivered by `reveal/`), and the app menu's install link at `/usr/local/bin/cmdr`. The script is
+  delivered by `reveal/`), and the app menu's install link at `/usr/local/bin/cmdr` (to the `cmdr` binary,
+  `crates/cmdr-cli/`, which hands `cmdr <path>` to the script). The script is
   `apps/desktop/src-tauri/resources/bin/cmdr`. See `apps/desktop/src-tauri/src/cli/CLAUDE.md`
 - `menu/`: Native menu bar: construction, dispatch mapping, accelerator sync, context-aware enable/disable. The Help
   menu carries the "What's new" item (above "Send feedback…")
@@ -489,15 +491,19 @@ All under `crates/`, alongside the four apps. `cmdr-fs`, `cmdr-index`, `cmdr-arc
 `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`, `cmdr-adb`, `cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-http`, `cmdr-listing`,
 `cmdr-collation`, `cmdr-sort`, `cmdr-image-formats`, `cmdr-brief-columns`, `cmdr-local`, `cmdr-media-meta`, `cmdr-menu`,
 `cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`, `cmdr-presets`, `cmdr-search`, `cmdr-viewer`,
-`cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`, `cmdr-agent-tools`,
+`cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`, `cmdr-agent-tools`, `cmdr-cli`,
 `cmdr-update-trust`, and `cmdr-update-manifest` carry no `tauri` dependency and no reach into the app, and neither do
 `cmdr-demo` and the two dev CLIs; `index-crate-isolation` enforces that against the `cargo metadata` graph, and caps the
 public surface of `cmdr-index`, `cmdr-archive`, `cmdr-smb`, `cmdr-sftp`, `cmdr-webdav`, `cmdr-s3`, `cmdr-nfs`,
 `cmdr-mtp`, `cmdr-git`, `cmdr-restic`, `cmdr-listing`, `cmdr-collation`, `cmdr-sort`, `cmdr-image-formats`,
 `cmdr-brief-columns`, `cmdr-local`, `cmdr-operation-log`, `cmdr-operations`, `cmdr-recents`, `cmdr-presets`,
 `cmdr-search`, `cmdr-multi-rename`, `cmdr-sync`, `cmdr-platform-cfg`, `cmdr-about`, `cmdr-theme`, `cmdr-agent-tools`,
-and `cmdr-update-manifest` at the numbers their audits landed on. The vendored fork is an ordinary member.
+`cmdr-cli`, and `cmdr-update-manifest` at the numbers their audits landed on. The vendored fork is an ordinary member.
 
+- `crates/cmdr-cli/`: the `cmdr` command (shipped as `Cmdr.app/Contents/Helpers/cmdr`): `cmdr mcp` forwards an agent's
+  stdio to the agent socket, starting Cmdr with no window when nothing listens; everything else goes to the bundled
+  script. Its library half (the socket address, the no-window launch argument) is what the app links. See
+  `crates/cmdr-cli/CLAUDE.md`
 - `crates/cmdr-fs/`: the filesystem vocabulary and host primitives every layer speaks in — the `Volume` trait and its
   data types, `FileEntry`, typed error classification (`ListingError` / `ListingErrorReason` / `ErrorCategory`, errno →
   reason mapping, provider detection over 18 providers), `InMemoryVolume`, File Provider domain detection (the index

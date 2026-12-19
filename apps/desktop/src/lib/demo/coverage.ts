@@ -374,6 +374,7 @@ export const notInDemo = {
   // Developer tooling
   getMcpRunning: DEV,
   getMcpPort: DEV,
+  getMcpHttpDoor: DEV,
   getMcpToken: DEV,
   checkPortAvailable: DEV,
   findAvailablePort: DEV,

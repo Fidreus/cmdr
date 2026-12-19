@@ -4913,6 +4913,11 @@
     },
     "screenshot": "settings-ai-mcp-server.png"
   },
+  "settings.mcp.listeningForAgents": "Agents connect with the `cmdr mcp` command",
+  "@settings.mcp.listeningForAgents": {
+    "description": "Status line shown when the MCP server is on in a build with no network port: AI agents reach Cmdr by running the terminal command `cmdr mcp`. Keep `cmdr mcp` exactly as written, with the backticks: it's a command people type. In Settings > AI > MCP server.",
+    "screenshot": "settings-ai-mcp-server.png"
+  },
   "settings.mcp.ephemeral": "(ephemeral)",
   "@settings.mcp.ephemeral": {
     "description": "Suffix appended after the running port to mark it as an OS-picked temporary port. \"ephemeral\" is a networking term for an auto-assigned short-lived port. Keep the parentheses.",
