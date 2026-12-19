@@ -52,6 +52,14 @@ none, which the caller answers as "unavailable"):
   must never stat, and the post-refusal one has to (an anchor that opens means the refusal wasn't privacy's), so one
   call couldn't be both prompt-free and right.
 
+- **`LiveSearch`** (`live_search.rs`): the host's one live search. `run(query, on_index, budget)` is blocking (the tool
+  calls it on the runtime's blocking pool) and answers a `cmdr_search::run::LiveAnswer` or a typed `LiveSearchError`
+  (`ScopeSpansVolumes`, `CouldntStart`); `calendar()` is the host's `LocalDays` (a date argument and every spoken date
+  read through it); `home_dir()` is what `~` in a scope means. The app answers it in
+  `apps/desktop/src-tauri/src/tools/hosted/live_search.rs` over `search::run_live_collected`, so an agent's search walks
+  exactly like a person's. **Decision**: one seam holding the run AND the calendar and home folder, because the three
+  are the search host's facts and a second seam for a clock would add a name for no second implementer.
+
 **In the app** (`apps/desktop/src-tauri/src/tools/hosted/mod.rs`): `host(app)` manages a `HostSlot` on the app on first
 use (so a test's bare `tauri::test::mock_app()` gets one the same way), builds it in `build_host`, and caches it only
 once the write engine is installed. Freezing a host built before `install` would keep its "nothing running" answer
@@ -151,6 +159,69 @@ the host's seams (`docs/specs/typed-core-plan.md` § 1). Only `shape` and the ad
   the goldens' order (`operations_list` rows lead with `devSummary`), and a refusal's tag comes first. The crate's own
   build has no `preserve_order`, so its cells compare values, ❌ never text.
 
+## The `search` tool
+
+`search` is a typed `Tool` (`src/read/search.rs`: `SearchRequest` in, `SearchAnswer` out, `SearchRefusal` for what it
+refuses). It runs the same live path a person's search takes, through the host's `LiveSearch` seam (`run_live_collected`
+in the app: the index where it covers the scope, a walk for the rest). Where it covers (`volumeId`, a scope under a dead
+mount) is `src/read/search/placement.rs`, through the one place resolver (`apps/desktop/src-tauri/src/tools/DETAILS.md`
+§ The location contract); `ai_search` routes by its scope only.
+
+- **`ai_search` stays in the app**, because it calls the model. It reaches the run and the shaping through the crate's
+  `run_search` and `shape_ai_search` (and `row_limit` / `wait_budget`, so its caps are `search`'s), so the two tools
+  answer with one typed result.
+- **Refusals**, beside the decode failures every typed tool shares (an unknown `sortBy`, a non-integer `limit`, a wrong
+  type: `invalidParams`): `badSize` and `badDate` (`field`, `got`), `scopeSpansVolumes` (`volumeIds`), and
+  `queryRefused`, each with the sentence the hand handler used. A run that can't start its thread or an index that won't
+  open is internal (-32603), no token.
+- **The host facts a result is spoken with** ride the answer (`Shaping`: the host's calendar and whether Full Disk
+  Access advice would help), so `shape` stays pure over its answer. Full Disk Access is asked only when a refusal needs
+  the advice; a host that supplies no such fact offers none.
+
+`src/read/search/result.rs` folds a `LiveAnswer` into the ONE typed JSON shape both search tools answer with. It is
+pure, so every rule below is unit-tested against fabricated answers with no harness and no running search.
+
+```
+{ targetVolumeId, matchCount, matchCountHuman, returned, truncated,
+  entries: [{ name, path, parentPath, isDirectory, sizeBytes, sizeHuman, modified, modifiedHuman }],
+  coverage: { complete, stillWalking, foldersFound, capped, hiddenByExcludes,
+              permissionDenied[], offLimits[], declined[], stillCovering[], unresolvedScopes[],
+              abandonedGround, abandonedLocations, failedRoots[] },
+  notes: [ "…" ] }
+```
+
+`ai_search` returns the same object with `interpretedQuery` flattened on top, and the translator's caveat as the first
+note.
+
+A `search` whose place doesn't resolve answers the location contract's miss INSTEAD of this object
+(`{ miss, location, detail, nearby?, … }`, `noVolumeAtPath` / `unknownVolume` / `pathOutsideVolume` /
+`volumeNotConnected`), because no search ran: a caller branches on `miss` being present. `unresolvedScopes` keeps its
+meaning (a scope on a volume that resolved, but with no row for that path). `targetVolumeId` is the INDEX that answered,
+which for a cloud drive named by its own `volumeId` is `root`. An answer for a volume that isn't connected leads `notes`
+with when its index was last walked.
+
+- **`matchCount` is ❌ NOT the `total` the paged tools report.** There, `total` is what the page was cut from, so
+  `returned == total` means "you saw everything". Here the engine stops emitting rows at the row cap while the count
+  keeps rising, so `matchCount` can exceed `returned` by orders of magnitude with nothing wrong; `coverage.capped` says
+  which. `entries` goes through `fit_to_result_budget` on top of the 200-row cap, and `returned` / `truncated` ride out
+  with it.
+- **`coverage.complete` is the one field to read before saying "that's all of them"**: settled, walk finished (or
+  nothing to walk), and `permissionDenied` / `offLimits` / `declined` / `stillCovering` / `unresolvedScopes` /
+  `abandonedGround` all clear. It exists because an eight-way conjunction is one a model gets wrong once in ten. The
+  eight stay beside it, because each one is a different sentence to the user.
+- **`capped` and `hiddenByExcludes` deliberately don't clear `complete`.** Neither is ground Cmdr failed to cover: the
+  first stopped the rows and not the count, the second is the caller's own filter. Both still make the number a floor,
+  which is why `matchCountHuman` wears `≥` for the first and the second always gets a note.
+- **The uncertainty rides INSIDE `matchCountHuman`** (`≥ 1,240 matches` versus `1,240 matches`), because a flag a
+  sibling field carries is a flag the model sheds the moment it restates the number. It is `≥` whenever `complete` is
+  false or the cap was hit.
+- **`sizeHuman` / `modifiedHuman` come from `cmdr_search::query::format_size` and the host's calendar**, the dialog's
+  own pair. ❌ Never a second formatter. `iconId` is dropped: a model can't render an icon. An absent size stays absent,
+  ❌ never `0` (a NULL logical size is a hardlink-deduped row).
+- **`notes` keeps the authored prose beside the typed flags**, because one line is genuinely actionable copy no flag
+  replaces ("granting Cmdr Full Disk Access … opens them"). Same pattern as `SearchPhotosResult::ImageIndexingOff`'s
+  `note`. ❌ Not a `summary` field: it never restates what the fields already carry.
+
 ## The shared helpers
 
 - **One fitter, one estimate.** `fit_to_result_budget` takes the budget as a value; the app's
@@ -166,15 +237,16 @@ the host's seams (`docs/specs/typed-core-plan.md` § 1). Only `shape` and the ad
 
 ## The public surface
 
-Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19, at M1 + M2 + M3a + TC1): 30 root
-promises (27 names plus the three `pub mod` lines), three public modules, 29 items in them. Item by item:
+Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19, at M1 + M2 + M3a + TC1 + M4): 33 root
+promises (29 names plus the four `pub mod` lines), four public modules, 35 items in them. Item by item:
 
 - **Call types (4)**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. Every handler's signature.
 - **The host (2)**: `Host`, `HostBuilder`. No `HandleType`: `Host` is a struct of values and seams, not a handle with
   behavior.
-- **Seams (7)**: `VolumeFactsSource` (M1); `DiskAccess` and its `DiskAccessFact` (M3a); `OperationLogReads`,
-  `SettledOps`, and the two types a `SettledOps` host fills, `SettledOp` and `SettledEnding` (M2). A host implements or
-  builds each, so each is a promise by nature; each later seam adds its trait (and its answer type, if it has one).
+- **Seams (9)**: the `LiveSearch` seam and its `LiveSearchError` (M4); `VolumeFactsSource` (M1); `DiskAccess` and its
+  `DiskAccessFact` (M3a); `OperationLogReads`, `SettledOps`, and the two types a `SettledOps` host fills, `SettledOp`
+  and `SettledEnding` (M2). A host implements or builds each, so each is a promise by nature; each later seam adds its
+  trait (and its answer type, if it has one).
 - **The fitter and estimate (5)**: `fit_to_result_budget`, `FittedItems`, `estimate_serialized_tokens`,
   `estimate_tokens_str`, `CHARS_PER_TOKEN_ESTIMATE`. Single-sourced here for the app's agent and tools alike.
 - **The typed tools' token list (1)**: `refusal_tokens()`, the refusal tokens the crate's typed tools can answer, which
@@ -182,9 +254,13 @@ promises (27 names plus the three `pub mod` lines), three public modules, 29 ite
   the adapter (`Tool`, `json::run`) stay crate-private: the surface is still one handler fn and one schema fn per tool.
 - **Shared shapers (8)**: `is_false`, `is_zero`, `holds_escape`, `shown`, `shown_opt`, `string_list_param`,
   `status_token`, `freshness_token`. The app's tools and the crate's both read them, so one copy.
-- **`pub mod schemas` (5 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
-  `operation_status`. One fn per tool, named after it, so the app's table names `cmdr_agent_tools::schemas::<tool>()`.
+- **`pub mod schemas` (6 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
+  `operation_status`, `search`. One fn per tool, named after it, so the app's table names
+  `cmdr_agent_tools::schemas::<tool>()`.
 - **`pub mod jobs` (5 items)**: the same five tools' handlers.
+- **`pub mod read` (5 items, M4)**: `search` (the handler) and the four fns `ai_search`, which stays in the app because
+  it calls the model, reaches the run and the shaping through: `run_search`, `shape_ai_search`, `row_limit`, and
+  `wait_budget` (so its caps are `search`'s).
 - **`pub mod place` (19 items, M1)**: `Location`, `LocationInput`, `ResolvedLocation`, `LocationMiss`, `NearbyVolume`,
   `resolve`, `volume_root`, `RootSources`, `VolumeFact`, `VolumeFacts`, `IndexSources`, `LocationMissResult`,
   `MissToken`, `volume_not_connected`, `ShareIdentity`, `ServerGuidFact`, `Via`, `VolumeKind`, `connection_state_token`.

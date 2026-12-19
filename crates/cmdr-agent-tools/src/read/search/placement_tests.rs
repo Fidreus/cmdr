@@ -1,11 +1,11 @@
 //! Table tests for where a `search` call covers.
 
 use cmdr_fs::volume::ConnectionState;
+use cmdr_search::translate::FixedZone;
 use serde_json::Value;
 
 use super::*;
-use crate::location::resolve::{IndexSources, VolumeFact};
-use crate::tools::resources::volumes::VolumeKind;
+use crate::place::{IndexSources, VolumeFact, VolumeKind};
 
 const TAILSCALE: &str = "smb-100-64-0-10-445-testshare-test_user_3";
 const LAN: &str = "smb-192-168-50-10-445-testshare-test_user_3";
@@ -102,7 +102,14 @@ fn a_share_that_isnt_connected_answers_from_its_index_on_disk() {
     assert_eq!(placed.on_index.as_deref(), Some(TAILSCALE));
     let offline = placed.offline.expect("says it's offline");
     assert_eq!(offline.as_of, Some(1_790_000_000));
-    assert!(offline_note(&offline).contains("isn't connected"));
+    let calendar = FixedZone {
+        today: time::macros::date!(2026 - 12 - 19),
+        offset_secs: 0,
+        switch_on: None,
+    };
+    let note = offline_note(&offline, &calendar);
+    assert!(note.contains("isn't connected"));
+    assert!(note.contains("as of 2026-"), "{note}");
 }
 
 #[test]

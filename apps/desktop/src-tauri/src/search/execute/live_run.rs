@@ -16,6 +16,7 @@
 use crate::file_system::volume::drive_release::{self, Gated, StartKind};
 use crate::index_host::index;
 use cmdr_index::CoverageDimension;
+use cmdr_search::run::AGENT_WAIT_MAX;
 
 use super::coverage::{
     AfterAnotherWalk, CoverageQuestion, arena_for_coverage, coverage_kind, coverage_of, coverage_scopes,
@@ -91,17 +92,6 @@ pub(crate) enum CollectedSearchError {
     /// The run's thread wouldn't spawn. The message is the whole sentence.
     CouldntStart(String),
 }
-
-/// How long an agent's search waits for its answer when it names no budget.
-///
-/// Long enough for a cold arena on a big drive (10.9 s measured on a 13.5 M-entry
-/// NAS index) plus a short walk, short enough to stay inside a typical MCP client's
-/// request timeout. Past it the walk keeps going and the reply says so.
-pub(crate) const AGENT_WAIT_DEFAULT: std::time::Duration = std::time::Duration::from_secs(20);
-
-/// The longest an agent may ask to wait. A tool call is somebody's turn: past
-/// this the honest answer is "here's what I have, ask again".
-pub(crate) const AGENT_WAIT_MAX: std::time::Duration = std::time::Duration::from_secs(120);
 
 /// Run a live search for a caller that can't subscribe to its events, and hand
 /// back one answer.

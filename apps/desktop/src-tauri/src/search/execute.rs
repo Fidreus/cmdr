@@ -47,9 +47,7 @@ use super::volumes::{self, LoadedVolume, VolumeLoad};
 mod coverage;
 mod live_run;
 
-pub(crate) use live_run::{
-    AGENT_WAIT_DEFAULT, AGENT_WAIT_MAX, CollectedSearchError, LiveSearchStart, run_live_collected, start_live,
-};
+pub(crate) use live_run::{CollectedSearchError, LiveSearchStart, run_live_collected, start_live};
 
 /// The one volume a search targets: the volume id plus the scope include paths that
 /// belong to it (empty for a whole-volume search). `from_scope` marks a target the

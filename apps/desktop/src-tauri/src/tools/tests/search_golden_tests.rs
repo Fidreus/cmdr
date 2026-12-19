@@ -243,11 +243,11 @@ async fn a_date_that_does_not_parse_is_refused() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn an_unknown_sort_is_refused_not_defaulted() {
+async fn an_unknown_sort_is_an_invalid_param_not_defaulted() {
     pin(
         "bad_sort",
         &call(json!({ "pattern": "a", "sortBy": "alphabetical" })).await,
-        r##"{"code":-32602,"message":"Unknown sortBy 'alphabetical'. Use 'relevance', 'size', or 'modified'.","data":null}"##,
+        r##"{"code":-32602,"message":"'sortBy' takes one of 'relevance', 'size', or 'modified'; got \"alphabetical\".","data":{"refusal":"invalidParams","field":"sortBy","got":"alphabetical","takes":"one of 'relevance', 'size', or 'modified'"}}"##,
     );
 }
 

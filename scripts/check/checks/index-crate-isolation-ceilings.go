@@ -829,14 +829,16 @@ var surfaceGuardedCrates = []struct {
 		// submodules stay private, so these are the whole promise; the host supplies
 		// the clock and zone, which is why the pipeline could leave the app at all.
 		//
-		// Raised 2026-12-19, `SubsystemItems` 125 -> 127 (#1993, M4), by the folded answer a
+		// Raised 2026-12-19, `SubsystemItems` 125 -> 129 (#1993, M4), by the folded answer a
 		// live run hands a caller that can't listen: `LiveAnswer` and `AnswerEnding`, which
-		// the host's fold fills and `cmdr-agent-tools`' `search` shapes for a model.
+		// the host's fold fills and `cmdr-agent-tools`' `search` shapes for a model, plus the
+		// two budgets an agent's wait is held to (`AGENT_WAIT_DEFAULT`, `AGENT_WAIT_MAX`), which
+		// the tool's `maxWaitSeconds` and the host's run both read, so 20 and 120 live once.
 		Name: "cmdr-search",
 		Ceilings: surfaceCeilings{
 			RootPromises:   38,
 			PublicModules:  12,
-			SubsystemItems: 127,
+			SubsystemItems: 129,
 		},
 	},
 	{
@@ -1127,11 +1129,17 @@ var surfaceGuardedCrates = []struct {
 		// TC1 (the typed core, #2103) added `refusal_tokens()` at the root: the one list of the
 		// refusal tokens the crate's typed tools answer, which the app's token list checks itself
 		// against, so a token means one thing across every door.
+		//
+		// M4 (`search` moves in, #1993) added `pub mod read` with its handler and the four fns
+		// `ai_search` (which stays in the app, because it calls the model) reaches the run and
+		// the shaping through (`run_search`, `shape_ai_search`, `row_limit`, `wait_budget`),
+		// `schemas::search`, and the `LiveSearch` seam with its `LiveSearchError` at the root.
+		// Measured 2026-12-19.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
-			RootPromises:   30,
-			PublicModules:  3,
-			SubsystemItems: 29,
+			RootPromises:   33,
+			PublicModules:  4,
+			SubsystemItems: 35,
 		},
 	},
 }

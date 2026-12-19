@@ -14,11 +14,13 @@ use cmdr_fs::rt::Runtime;
 use cmdr_operations::Operations;
 
 mod disk_access;
+mod live_search;
 mod log_reads;
 mod settled_ops;
 mod volume_facts;
 
 pub use disk_access::{DiskAccess, DiskAccessFact};
+pub use live_search::{LiveSearch, LiveSearchError};
 pub use log_reads::OperationLogReads;
 pub use settled_ops::{SettledEnding, SettledOp, SettledOps};
 pub use volume_facts::VolumeFactsSource;
@@ -33,6 +35,7 @@ pub struct Host {
     disk_access: Option<Arc<dyn DiskAccess>>,
     log_reads: Option<Arc<dyn OperationLogReads>>,
     settled_ops: Option<Arc<dyn SettledOps>>,
+    live_search: Option<Arc<dyn LiveSearch>>,
 }
 
 impl Host {
@@ -48,6 +51,7 @@ impl Host {
                 disk_access: None,
                 log_reads: None,
                 settled_ops: None,
+                live_search: None,
             },
         }
     }
@@ -94,6 +98,11 @@ impl Host {
     pub fn settled_ops(&self) -> Option<&Arc<dyn SettledOps>> {
         self.settled_ops.as_ref()
     }
+
+    /// The live search `search` runs, or `None` when this host didn't supply one.
+    pub fn live_search(&self) -> Option<&Arc<dyn LiveSearch>> {
+        self.live_search.as_ref()
+    }
 }
 
 /// Builds a [`Host`]: from [`Host::builder`].
@@ -137,6 +146,12 @@ impl HostBuilder {
     /// The record of settled operations `operation_status` reads, and waits on.
     pub fn settled_ops(mut self, settled_ops: Arc<dyn SettledOps>) -> Self {
         self.host.settled_ops = Some(settled_ops);
+        self
+    }
+
+    /// The live search the `search` tool runs.
+    pub fn live_search(mut self, live_search: Arc<dyn LiveSearch>) -> Self {
+        self.host.live_search = Some(live_search);
         self
     }
 }

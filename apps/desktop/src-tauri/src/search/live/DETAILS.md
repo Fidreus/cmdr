@@ -8,7 +8,7 @@ non-trivial work here: editing, planning, reorganizing, or advising. How a run i
 
 `run_live_collected` is the live run for a caller that can't subscribe to events. Same routing, same coverage question,
 same arena, same walk, same matcher; the only difference is `CollectingSink` (`collect.rs`), which folds the event
-stream into one `LiveAnswer`. ❌ There is no walk-versus-don't parameter and no agent-specific policy — MCP takes the
+stream into one `LiveAnswer` (`cmdr_search::run`). ❌ There is no walk-versus-don't parameter and no agent-specific policy — MCP takes the
 same path a person's search does.
 
 What survives the flattening, and why each half matters:
@@ -23,7 +23,7 @@ What survives the flattening, and why each half matters:
 The wait comes from the tool's `maxWaitSeconds` (`AGENT_WAIT_DEFAULT` 20 s, `AGENT_WAIT_MAX` 120 s). It's a transport
 knob: it says how much of the walk to wait for, never whether to walk. The MCP reply carries the typed coverage signal
 as its own `coverage` block, with an authored sentence per cause beside it in `notes`
-(`tools/actions/search/result.rs`), including the two unreadable lists.
+(`crates/cmdr-agent-tools/src/read/search/result.rs`), including the two unreadable lists.
 
 
 ## What a run says it's doing

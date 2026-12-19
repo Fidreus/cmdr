@@ -36,9 +36,8 @@ Depth for the handlers shared with outside clients. `CLAUDE.md` holds the must-k
   going. `limit` clamps to the house `MAX_LIMIT` of 200. ❌ `ai_search` stays
   `DevOnly`, because Ask Cmdr is already an LLM holding the user's prose and nesting a second model call to write
   a query it can write itself buys two providers and a translation it can't see (`../DETAILS.md` § The
-  tool catalog). The result shape and every rule about it live in `search/result.rs` (§ The search result, below).
-  Where `search` covers (`volumeId`, a scope under a dead mount) is `search/placement.rs`'s, through the one location
-  resolver (`../DETAILS.md` § The location contract); `ai_search` routes by its scope only.
+  tool catalog). The result shape and every rule about it live in the crate (`crates/cmdr-agent-tools/DETAILS.md` § The `search` tool).
+  `ai_search` routes by its scope only.
 - **`queue`** and **`queue_move_locked`** live in `cmdr-agent-tools` (`crates/cmdr-agent-tools/src/jobs/queue.rs`),
   path-addressed, run with `host_params`. Their golden results through the dispatch: `../tests/queue_golden_tests.rs`.
 - **`conflicts.rs`**: `resolve_conflict` — answers ONE Stop-mode clash a running operation is parked on. Same adapter
@@ -116,52 +115,6 @@ Depth for the handlers shared with outside clients. `CLAUDE.md` holds the must-k
   20 minutes never holds an MCP call open. The mark stays put, so repeated reads are cumulative. Offered on macOS and Linux
   (`PlatformCapabilities::cpu_diagnostics`), not on Windows yet.
 - **`tests.rs`**: unit tests for the dispatcher and shared helpers; per-category tests live alongside their handlers.
-
-## The search result
-
-`search/result.rs` folds a `LiveAnswer` into the ONE typed JSON shape both search tools answer with. It is pure, so
-every rule below is unit-tested against fabricated answers with no harness and no running search.
-
-```
-{ targetVolumeId, matchCount, matchCountHuman, returned, truncated,
-  entries: [{ name, path, parentPath, isDirectory, sizeBytes, sizeHuman, modified, modifiedHuman }],
-  coverage: { complete, stillWalking, foldersFound, capped, hiddenByExcludes,
-              permissionDenied[], offLimits[], declined[], stillCovering[], unresolvedScopes[],
-              abandonedGround, abandonedLocations, failedRoots[] },
-  notes: [ "…" ] }
-```
-
-`ai_search` returns the same object with `interpretedQuery` flattened on top, and the translator's caveat as the first
-note.
-
-A `search` whose place doesn't resolve answers the location contract's miss INSTEAD of this object
-(`{ miss, location, detail, nearby?, … }`, `noVolumeAtPath` / `unknownVolume` / `pathOutsideVolume` /
-`volumeNotConnected`), because no search ran: a caller branches on `miss` being present. `unresolvedScopes` keeps its
-meaning (a scope on a volume that resolved, but with no row for that path). `targetVolumeId` is the INDEX that answered,
-which for a cloud drive named by its own `volumeId` is `root`. An answer for a volume that isn't connected leads
-`notes` with when its index was last walked.
-
-- **`matchCount` is ❌ NOT the `total` the paged tools report.** There, `total` is what the page was cut from, so
-  `returned == total` means "you saw everything". Here the engine stops emitting rows at the row cap while the count
-  keeps rising, so `matchCount` can exceed `returned` by orders of magnitude with nothing wrong; `coverage.capped` says
-  which. `entries` goes through `fit_to_result_budget` on top of the 200-row cap, and `returned` / `truncated` ride out
-  with it.
-- **`coverage.complete` is the one field to read before saying "that's all of them"**: settled, walk finished (or
-  nothing to walk), and `permissionDenied` / `offLimits` / `declined` / `stillCovering` / `unresolvedScopes` / `abandonedGround` all
-  clear. It exists because an eight-way conjunction is one a model gets wrong once in ten. The eight stay beside it,
-  because each one is a different sentence to the user.
-- **`capped` and `hiddenByExcludes` deliberately don't clear `complete`.** Neither is ground Cmdr failed to cover: the
-  first stopped the rows and not the count, the second is the caller's own filter. Both still make the number a floor,
-  which is why `matchCountHuman` wears `≥` for the first and the second always gets a note.
-- **The uncertainty rides INSIDE `matchCountHuman`** (`≥ 1,240 matches` versus `1,240 matches`), because a flag a
-  sibling field carries is a flag the model sheds the moment it restates the number. It is `≥` whenever `complete` is
-  false or the cap was hit.
-- **`sizeHuman` / `modifiedHuman` come from `search::format_size` / `format_local_date`**, the dialog's own pair.
-  ❌ Never a second formatter. `iconId` is dropped: a model can't render an icon. An absent size stays absent, ❌ never
-  `0` (a NULL logical size is a hardlink-deduped row).
-- **`notes` keeps the authored prose beside the typed flags**, because one line is genuinely actionable copy no flag
-  replaces ("granting Cmdr Full Disk Access … opens them"). Same pattern as `SearchPhotosResult::ImageIndexingOff`'s
-  `note`. ❌ Not a `summary` field: it never restates what the fields already carry.
 
 ## Ack contract
 

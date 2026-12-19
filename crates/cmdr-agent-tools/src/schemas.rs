@@ -13,6 +13,7 @@ use crate::jobs::{
     OperationStatusRequest, OperationsGetRequest, OperationsListRequest, QueueMoveLockedRequest, QueueRequest,
 };
 use crate::json;
+use crate::read::SearchRequest;
 
 /// `queue`: pause, resume, or cancel operations, or answer what they wait on.
 pub fn queue() -> Value {
@@ -32,6 +33,11 @@ pub fn operations_list() -> Value {
 /// `operations_get`: one past operation's header and a page of its items.
 pub fn operations_get() -> Value {
     json::schema_of::<OperationsGetRequest>()
+}
+
+/// `search`: find files and folders across one drive by name, size, date, or type.
+pub fn search() -> Value {
+    json::schema_of::<SearchRequest>()
 }
 
 /// `operation_status`: one operation's state by id, optionally waiting until it settles.

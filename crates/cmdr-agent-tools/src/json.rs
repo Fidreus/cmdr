@@ -44,6 +44,7 @@ pub fn refusal_tokens() -> Vec<String> {
     let mut tokens = vec!["invalidParams".to_string(), "unavailable".to_string()];
     tokens_of::<crate::jobs::QueueRefusal>(&mut tokens);
     tokens_of::<crate::jobs::LogRefusal>(&mut tokens);
+    tokens_of::<crate::read::SearchRefusal>(&mut tokens);
     tokens.sort();
     tokens.dedup();
     tokens
@@ -257,6 +258,12 @@ pub(crate) fn takes_in_words(schema: &Value) -> String {
 // ---------------------------------------------------------------------------------------------
 // Failures
 // ---------------------------------------------------------------------------------------------
+
+/// A failure of a run that has no params of its own (a helper another door shares, like
+/// `search`'s run for `ai_search`), on the wire.
+pub(crate) fn tool_failure<R: WireRefusal>(failure: Failure<R>) -> ToolFailure {
+    failure_to_tool_failure(failure, &Value::Null, &Value::Null)
+}
 
 fn failure_to_tool_failure<R: WireRefusal>(failure: Failure<R>, params: &Value, schema: &Value) -> ToolFailure {
     match failure {

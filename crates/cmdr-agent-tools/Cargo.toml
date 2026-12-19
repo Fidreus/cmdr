@@ -19,6 +19,9 @@ cmdr-fs = { path = "../cmdr-fs" }
 cmdr-index = { path = "../cmdr-index" }
 # `OperationId` and `Initiator`: whose operation, and who started it.
 cmdr-operation-log = { path = "../cmdr-operation-log" }
+# The query `search` builds and the live answer it shapes (`SearchQuery`, `LiveAnswer`), the
+# size parser and formatter, and the host's calendar (`LocalDays`).
+cmdr-search = { path = "../cmdr-search" }
 # The write engine the job tools steer (`Operations`, a cheap handle).
 cmdr-operations = { path = "../cmdr-operations" }
 # The journal's read connection (`OperationLogReads` hands one out), the type its
@@ -44,12 +47,16 @@ tokio = { version = "1", features = ["macros", "sync"] }
 # `CancellationToken`, the one cancellation primitive every layer speaks: a call's
 # Stop. `default-features = false` keeps it to `tokio_util::sync`.
 tokio-util = { version = "0.7.18", default-features = false }
+# `LocalDays`' own date type, which the host's calendar speaks.
+time = "0.3"
 # NFC-folding a share's name, so `testshare` and `TESTSHARE` are one share.
 unicode-normalization = "0.1"
 
 [dev-dependencies]
 # A scratch folder for the journal a job cell seeds.
 tempfile = "3"
+# `FixedZone`, a calendar a cell pins.
+cmdr-search = { path = "../cmdr-search", features = ["testing"] }
 # An engine of the test's own (`testing::TestOperations`) and the queued-operation
 # fixture the job cells park.
 cmdr-operations = { path = "../cmdr-operations", features = ["testing"] }

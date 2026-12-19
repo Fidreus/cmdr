@@ -1,250 +1,26 @@
-//! Search tool handlers (search, ai_search).
+//! The `ai_search` tool: a natural-language query, translated by the configured model into a
+//! structured search, then run exactly like `search` (`cmdr_agent_tools::read`).
 //!
-//! Both are a thin wrapper on the same path a person's search takes
-//! (`docs/specs/unindexed-search-plan.md` Decision 10): `search::run_live_collected`,
-//! which walks whatever the index can't answer for. There is no
-//! walk-versus-don't parameter and no agent-specific policy — an agent's search
-//! walks exactly like a person's, and the only thing the transport changes is
-//! that the answer arrives once instead of in batches (`search/live/collect.rs`).
-//!
-//! This file parses the call and runs it. Where `search` covers (`volumeId`, and a
-//! scope under a dead mount) is `search/placement.rs`'s, through the one location
-//! resolver. The typed JSON both tools answer with, and every rule about its counts
-//! and its coverage, live in `search/result.rs`.
+//! `search` itself lives in `cmdr-agent-tools` (#1993, M4); `ai_search` stays here because it
+//! calls the model. It reaches the run and the shaping through the crate's `run_search` and
+//! `shape_ai_search`, so the two tools answer with one typed result and one set of rules about its
+//! counts and its coverage.
 
 use std::time::Duration;
 
 use serde_json::Value;
 
-mod placement;
-mod result;
-
-use placement::{Placement, offline_note, place};
-use result::{AiSearchResult, shape_answer};
-
 use super::{ToolError, ToolResult};
 use crate::managed_policy::ManagedAiRefusal;
 use crate::search::PatternType;
-use crate::search::{self, AnswerEnding, CollectedSearchError, LiveAnswer, ScopeError, SearchQuery, summarize_query};
+use crate::search::{self, AnswerEnding, SearchQuery, summarize_query};
 use crate::tools::refusal_tokens::{self, RefusalToken};
+use cmdr_agent_tools::read::{row_limit, run_search, shape_ai_search, wait_budget};
 
 /// The least time worth starting `ai_search`'s widened retry with. Below it the
 /// retry would report "still walking" over ground it barely touched, which is
 /// noise on top of an answer that already said it found nothing.
 const FALLBACK_FLOOR: Duration = Duration::from_secs(2);
-
-/// The row cap when the caller doesn't ask for one, and the ceiling on any value
-/// they do ask for — the house cap `inspect_file`, `image_facts`, and
-/// `list_pane_files` all use.
-///
-/// It bounds the ROWS. `result::shape_answer` still cuts the page to what one
-/// tool result may carry, because 200 rows of long paths isn't a bounded payload
-/// either.
-const DEFAULT_LIMIT: u32 = 30;
-const MAX_LIMIT: u32 = 200;
-
-/// Parse a human-readable size string into bytes: SI `kB`/`MB`/`GB`/`TB` are base 1000, IEC
-/// `KiB`/`MiB`/`GiB`/`TiB` base 1024 (`search::parse_size`), case-insensitive, with or without space.
-pub fn parse_human_size(s: &str) -> Result<u64, ToolError> {
-    search::parse_size(s).ok_or_else(|| {
-        ToolError::refused(
-            refusal_tokens::BAD_SIZE,
-            format!(
-                "Couldn't parse size: \"{}\". Use a format like \"1 MB\" (1,000,000 bytes) or \"500 KiB\" (512,000 bytes).",
-                s.trim()
-            ),
-        )
-    })
-}
-
-/// A size param (`"1 MB"`), or a refusal naming the field and what it got.
-fn size_param(params: &Value, field: &str) -> Result<Option<u64>, ToolError> {
-    let Some(text) = params.get(field).and_then(|v| v.as_str()) else {
-        return Ok(None);
-    };
-    parse_human_size(text)
-        .map(Some)
-        .map_err(|refusal| refusal.fact("field", field).fact("got", text))
-}
-
-/// An ISO date param, as the instant its day starts on this machine's calendar, or a refusal
-/// naming the field and what it got.
-fn date_param(params: &Value, field: &str) -> Result<Option<u64>, ToolError> {
-    let Some(text) = params.get(field).and_then(|v| v.as_str()) else {
-        return Ok(None);
-    };
-    search::ai::iso_date_to_timestamp(text).map(Some).map_err(|message| {
-        ToolError::refused(refusal_tokens::BAD_DATE, message)
-            .fact("field", field)
-            .fact("got", text)
-    })
-}
-
-/// Run a search over its one target volume and wait for the answer.
-///
-/// Shared by `search` and `ai_search`, and the SAME path the dialog takes: an
-/// agent's search walks what the index can't answer for, exactly like a
-/// person's. Waits up to `budget`; past that the walk carries on and the reply
-/// says so. `on_index` is the index a placement already chose; `None` routes by
-/// the scope.
-async fn run_search(query: SearchQuery, on_index: Option<String>, budget: Duration) -> Result<LiveAnswer, ToolError> {
-    let answer = tokio::task::spawn_blocking(move || search::run_live_collected(query, on_index.as_deref(), budget))
-        .await
-        .map_err(|e| ToolError::internal(format!("Search couldn't run: {e}")))?
-        .map_err(|error| match error {
-            CollectedSearchError::ScopeSpansVolumes(error) => {
-                let ScopeError::SpansMultipleVolumes { volume_ids } = &error;
-                ToolError::refused(refusal_tokens::SCOPE_SPANS_VOLUMES, error.to_string()).fact("volumeIds", volume_ids)
-            }
-            CollectedSearchError::CouldntStart(message) => ToolError::internal(message),
-        })?;
-
-    // A run that couldn't run at all is the caller's problem to fix, so it comes
-    // back as an error rather than as an empty list with a note. Branch on the
-    // typed cause: a query the walk refuses is the caller's to narrow, an index
-    // that won't open is not.
-    if let AnswerEnding::Failed { error, message } = &answer.ending {
-        return Err(match error {
-            search::SearchRunError::Query => ToolError::refused(refusal_tokens::QUERY_REFUSED, message.clone()),
-            search::SearchRunError::IndexUnreadable => ToolError::internal(message.clone()),
-        });
-    }
-    Ok(answer)
-}
-
-/// How many rows the caller asked for, clamped to [`MAX_LIMIT`].
-///
-/// Clamped rather than refused: a caller asking for 5,000 wants "as many as you
-/// can", and 200 IS as many as one tool result can carry. `returned` and
-/// `truncated` in the reply say what they actually got.
-fn requested_limit(params: &Value) -> u32 {
-    params
-        .get("limit")
-        .and_then(|v| v.as_u64())
-        .map_or(DEFAULT_LIMIT, |n| n.clamp(1, u64::from(MAX_LIMIT)) as u32)
-}
-
-/// How long this call may wait for its answer, from the caller's `maxWaitSeconds`.
-///
-/// ❌ Not a walk-versus-don't switch: the walk happens either way, and it keeps
-/// going after the wait runs out. This only says how much of it to wait for.
-fn wait_budget(params: &Value) -> Duration {
-    params
-        .get("maxWaitSeconds")
-        .and_then(|v| v.as_u64())
-        .map(Duration::from_secs)
-        .unwrap_or(search::AGENT_WAIT_DEFAULT)
-        .clamp(Duration::from_secs(1), search::AGENT_WAIT_MAX)
-}
-
-/// Execute the `search` tool.
-pub async fn execute_search(params: &Value) -> ToolResult {
-    let pattern = params.get("pattern").and_then(|v| v.as_str()).map(|s| s.to_string());
-    let pattern_type = match params.get("patternType").and_then(|v| v.as_str()) {
-        Some("regex") => PatternType::Regex,
-        _ => PatternType::Glob,
-    };
-    let min_size = size_param(params, "sizeMin")?;
-    let max_size = size_param(params, "sizeMax")?;
-    let modified_after = date_param(params, "modifiedAfter")?;
-    let modified_before = date_param(params, "modifiedBefore")?;
-    let is_directory = match params.get("type").and_then(|v| v.as_str()) {
-        Some("file") => Some(false),
-        Some("dir") => Some(true),
-        _ => None,
-    };
-    let limit = requested_limit(params);
-
-    // Parse scope if provided (routing to the owning volume(s) happens in the runner).
-    let scope_str = params.get("scope").and_then(|v| v.as_str());
-    let (include_paths, exclude_dir_names) = if let Some(scope) = scope_str {
-        let parsed = search::parse_scope(scope);
-        let inc = if parsed.include_paths.is_empty() {
-            None
-        } else {
-            Some(parsed.include_paths)
-        };
-        let exc = if parsed.exclude_patterns.is_empty() {
-            None
-        } else {
-            Some(parsed.exclude_patterns)
-        };
-        (inc, exc)
-    } else {
-        (None, None)
-    };
-
-    // Placed only when the call names a place: the unscoped boot-disk search reads
-    // no volume facts.
-    let volume_id = params
-        .get("volumeId")
-        .and_then(|v| v.as_str())
-        .filter(|id| !id.is_empty());
-    let placement = if volume_id.is_some() || include_paths.is_some() {
-        let facts = crate::location::facts::now().await;
-        match place(&facts, volume_id, include_paths) {
-            Ok(placement) => placement,
-            Err(miss) => return shape(miss),
-        }
-    } else {
-        Placement {
-            include_paths,
-            on_index: None,
-            offline: None,
-        }
-    };
-
-    let case_sensitive = params.get("caseSensitive").and_then(|v| v.as_bool());
-    let exclude_system_dirs = params.get("excludeSystemDirs").and_then(|v| v.as_bool());
-    let sort_by = match params.get("sortBy").and_then(|v| v.as_str()) {
-        None | Some("relevance") => None,
-        Some("size") => Some(search::SearchSort::Size),
-        Some("modified") => Some(search::SearchSort::Modified),
-        // Refused, not defaulted: a caller who asked for the biggest matches and
-        // silently got the best-ranked ones would read the top row as the biggest.
-        Some(other) => {
-            return Err(ToolError::invalid_params(format!(
-                "Unknown sortBy '{other}'. Use 'relevance', 'size', or 'modified'."
-            )));
-        }
-    };
-    let count_only = params.get("countOnly").and_then(|v| v.as_bool()).unwrap_or(false);
-
-    let query = SearchQuery {
-        name_pattern: pattern,
-        pattern_type,
-        min_size,
-        max_size,
-        modified_after,
-        modified_before,
-        is_directory,
-        include_paths: placement.include_paths,
-        exclude_dir_names,
-        include_path_ids: None,
-        count_only,
-        limit,
-        case_sensitive,
-        exclude_system_dirs,
-        sort_by,
-    };
-
-    let answer = run_search(query, placement.on_index, wait_budget(params)).await?;
-
-    // Count-only needs no branch: the run returns no rows, so `entries` is empty
-    // and `matchCount` carries the answer. The coverage still rides along, so the
-    // count is never misread as complete.
-    let mut result = shape_answer(answer, exclude_system_dirs != Some(false));
-    // It leads: every other note is about ground this one says nothing walked.
-    if let Some(offline) = &placement.offline {
-        result.notes.insert(0, offline_note(offline));
-    }
-    shape(result)
-}
-
-/// Serialize a result DTO to the tool's JSON value.
-fn shape<T: serde::Serialize>(result: T) -> ToolResult {
-    serde_json::to_value(result).map_err(|e| ToolError::internal(e.to_string()))
-}
 
 /// Build a `SearchQuery` from a `TranslateResult`, merging in caller-provided scope
 /// and the LLM-suggested scope, then applying system directory exclusions.
@@ -339,7 +115,7 @@ pub async fn execute_ai_search<R: tauri::Runtime>(app: &tauri::AppHandle<R>, par
         log::warn!("MCP ai_search: missing 'query' parameter, returning error");
         ToolError::invalid_params("Missing 'query' parameter")
     })?;
-    let limit = requested_limit(params);
+    let limit = row_limit(params.get("limit").and_then(Value::as_u64));
     let scope_str = params.get("scope").and_then(|v| v.as_str());
     let total_t = std::time::Instant::now();
     log::info!(
@@ -374,15 +150,19 @@ pub async fn execute_ai_search<R: tauri::Runtime>(app: &tauri::AppHandle<R>, par
     // One budget for the whole call, however many searches it takes: the caller
     // is waiting on ONE tool call, and a fallback that got its own full budget
     // could double the wait it asked for.
-    let budget = wait_budget(params);
+    let budget = wait_budget(params.get("maxWaitSeconds").and_then(Value::as_u64));
+    let host = crate::tools::hosted::host(app);
     let deadline = std::time::Instant::now() + budget;
 
     log::debug!("MCP ai_search: running search...");
     let t = std::time::Instant::now();
-    let answer = run_search(query.clone(), None, budget).await.inspect_err(|e| {
-        // allowed-log-private: a `ToolError`'s agent-facing `String`, no typed value left to mark
-        crate::log_error!("MCP ai_search: the search couldn't run: {}", e.message);
-    })?;
+    let answer = run_search(&host, query.clone(), budget)
+        .await
+        .map_err(crate::tools::hosted::tool_error)
+        .inspect_err(|e| {
+            // allowed-log-private: a `ToolError`'s agent-facing `String`, no typed value left to mark
+            crate::log_error!("MCP ai_search: the search couldn't run: {}", e.message);
+        })?;
     log::info!(
         "MCP ai_search: search completed in {:.1}s, {} results (match_count={})",
         t.elapsed().as_secs_f64(),
@@ -413,8 +193,9 @@ pub async fn execute_ai_search<R: tauri::Runtime>(app: &tauri::AppHandle<R>, par
         fallback_query.include_paths = None;
         fallback_query.include_path_ids = None;
         let t = std::time::Instant::now();
-        let answer = run_search(fallback_query.clone(), None, remaining)
+        let answer = run_search(&host, fallback_query.clone(), remaining)
             .await
+            .map_err(crate::tools::hosted::tool_error)
             .inspect_err(|e| {
                 // allowed-log-private: a `ToolError`'s agent-facing `String`, no typed value left to mark
                 crate::log_error!("MCP ai_search: the fallback search couldn't run: {}", e.message);
@@ -430,21 +211,19 @@ pub async fn execute_ai_search<R: tauri::Runtime>(app: &tauri::AppHandle<R>, par
     };
 
     let match_count = answer.match_count;
-    let mut search = shape_answer(answer, translate_result.query.exclude_system_dirs != Some(false));
-    // The translator's caveat leads the notes: it says the query may not be the
-    // one the caller meant, which every other note is downstream of.
-    if let Some(caveat) = translate_result.caveat.as_deref() {
-        search.notes.insert(0, format!("Note: {caveat}"));
-    }
-    log::info!(
-        "MCP ai_search: completed in {:.1}s, {} returned of {match_count} matched",
-        total_t.elapsed().as_secs_f64(),
-        search.returned
+    let returned = answer.entries.len();
+    let result = shape_ai_search(
+        &host,
+        answer,
+        translate_result.query.exclude_system_dirs != Some(false),
+        translate_result.caveat.as_deref(),
+        summarize_query(&query),
     );
-    shape(AiSearchResult {
-        interpreted_query: summarize_query(&query),
-        search,
-    })
+    log::info!(
+        "MCP ai_search: completed in {:.1}s, returned={returned}, matched={match_count}",
+        total_t.elapsed().as_secs_f64(),
+    );
+    crate::tools::hosted::tool_result(result)
 }
 
 /// A translated query for the log: its shape and a scope the report redactor tokenizes, never
@@ -475,16 +254,6 @@ mod tests {
             line.contains(r#"path="/srv/data/Test""#),
             "the scope stays tokenizable: {line}"
         );
-    }
-
-    #[test]
-    fn the_wait_budget_defaults_and_clamps() {
-        // The transport knob, not a policy one: it can't turn the walk off, and
-        // it can't hold a caller's turn open indefinitely either.
-        assert_eq!(wait_budget(&json!({})), search::AGENT_WAIT_DEFAULT);
-        assert_eq!(wait_budget(&json!({ "maxWaitSeconds": 45 })), Duration::from_secs(45));
-        assert_eq!(wait_budget(&json!({ "maxWaitSeconds": 0 })), Duration::from_secs(1));
-        assert_eq!(wait_budget(&json!({ "maxWaitSeconds": 9_000 })), search::AGENT_WAIT_MAX);
     }
 
     /// An MCP client can't flip the cloud AI switch, so it gets a typed answer it can act on
@@ -529,17 +298,5 @@ mod tests {
             assert_eq!(err.code, ToolError::invalid_params("").code);
             assert_eq!(err.data, Some(json!({ "refusal": reason })));
         }
-    }
-
-    #[test]
-    fn the_row_limit_defaults_and_clamps_to_the_house_cap() {
-        // `limit: 5000` used to reach the engine untouched and serialize every
-        // row it found, which is the payload that pushed a caller's turn out of
-        // its own prompt.
-        assert_eq!(requested_limit(&json!({})), DEFAULT_LIMIT);
-        assert_eq!(requested_limit(&json!({ "limit": 5 })), 5);
-        assert_eq!(requested_limit(&json!({ "limit": 5_000 })), MAX_LIMIT);
-        assert_eq!(requested_limit(&json!({ "limit": u64::MAX })), MAX_LIMIT);
-        assert_eq!(requested_limit(&json!({ "limit": 0 })), 1);
     }
 }

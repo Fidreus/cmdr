@@ -32,7 +32,7 @@ mod report;
 mod state;
 mod stream;
 
-pub use answer::{AnswerEnding, LiveAnswer};
+pub use answer::{AGENT_WAIT_DEFAULT, AGENT_WAIT_MAX, AnswerEnding, LiveAnswer};
 pub use registry::{LiveRun, RunOrigin, SearchRuns};
 pub use report::{CoverageFacts, UnreadableGround, UnresolvedScope};
 pub use state::{CoverageKind, SearchPhase, SearchRunCoverage, SearchRunError, WalkEnding};

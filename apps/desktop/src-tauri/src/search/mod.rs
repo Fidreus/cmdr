@@ -47,19 +47,16 @@ pub(crate) use volumes::{
 
 // execute.rs (single-volume orchestration)
 pub(crate) use execute::{
-    AGENT_WAIT_DEFAULT, AGENT_WAIT_MAX, CollectedSearchError, LiveSearchStart, ScopeError, run_blocking,
-    run_blocking_on, run_if_loaded, run_live_collected, start_live,
+    CollectedSearchError, LiveSearchStart, ScopeError, run_blocking, run_blocking_on, run_if_loaded,
+    run_live_collected, start_live,
 };
 
 // live.rs (a search that walks what the index can't answer for)
-pub(crate) use live::{
-    AnswerEnding, LiveAnswer, SearchRunError, WalkEnding, cancel_all_live_runs, cancel_dialog_runs_except,
-    cancel_live_run, is_live_run,
-};
+pub(crate) use live::{AnswerEnding, cancel_all_live_runs, cancel_dialog_runs_except, cancel_live_run, is_live_run};
 
 // query.rs
 pub use query::SYSTEM_DIR_EXCLUDES;
-pub(crate) use query::{format_size, parse_size, summarize_query_for_diagnostics};
+pub(crate) use query::{format_size, summarize_query_for_diagnostics};
 pub(crate) use zone::{format_local_date, format_local_datetime, summarize_query};
 
 /// This machine's home folder, as the search core takes it: a value, so the core

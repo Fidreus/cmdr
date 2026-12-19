@@ -65,7 +65,7 @@ Depth for the search backend. `CLAUDE.md` holds the must-knows; this file holds 
   directories by itself. The passing set arrives up front (§ Directory size filters), so the scan applies it like
   any other filter and the count is exact in every case, with no rows built.
   The MCP `search` tool answers a count-only run with an empty `entries`, the number in `matchCount` and
-  `matchCountHuman`, and the same typed coverage block every other run carries (`tools/actions/search/result.rs`); the
+  `matchCountHuman`, and the same typed coverage block every other run carries (`crates/cmdr-agent-tools/src/read/search/result.rs`); the
   dialog shows it as a prominent count instead of the list (`QueryResults` count-only branch).
 - **`_schemaVersion` mismatch quarantines instead of migrating in place**: there's only schema v1, so a migrator would
   be speculative. When v2 lands, replace the quarantine branch with a `match` on the version calling a
@@ -333,7 +333,7 @@ counting past the ceiling either way, which is what lets the UI say "first N of 
 
 Two TYPED sibling fields on `SearchResult` (callers branch on emptiness, never string-match), for the two ways a scoped
 search returns nothing for a STRUCTURAL reason rather than a genuine "no matches". Both the dialog
-(`apps/desktop/src/lib/search/CoverageNote.svelte`) and MCP (`tools/actions/search/result.rs`) render them, with distinct copy per
+(`apps/desktop/src/lib/search/CoverageNote.svelte`) and MCP (`crates/cmdr-agent-tools/src/read/search/result.rs`) render them, with distinct copy per
 field. Both are built from `Target::include_paths`, which both doors (`resolve_target`, `target_on`) keep one of each
 (`one_of_each`): the dialog keys every coverage list by path, so a scope naming a folder twice closed Search with
 `each_key_duplicate` (cmdr-reports#114).
@@ -373,7 +373,7 @@ exclusion rule kept out of `total_count`: the system/build/cache tier (`SYSTEM_D
 my disk space going", where `node_modules`, `Caches`, and `.git` ARE the answer. A caller that can't see the number
 reads "27 files match" as the whole truth and states a wrong conclusion confidently; with it, MCP reports the number in
 `coverage.hiddenByExcludes` and names the flag that reveals them in a note beside it
-(`tools/actions/search/result.rs`).
+(`crates/cmdr-agent-tools/src/read/search/result.rs`).
 
 Counted across BOTH halves of a live run, or it would under-report the very case the walk exists for: the arena scan
 counts in `engine::search_ranked` (via `ScopeVerdict::Excluded`) and rides back on `engine::Ranked`; the walk counts in
@@ -418,7 +418,7 @@ the covered half both paths share; `execute/coverage.rs` holds the coverage mode
 `UnreadableGround`, `coverage_of`, `coverage_scopes`, `coverage_kind`, `arena_for_coverage`), which is decided against
 the index alone and says nothing about reporting; `execute/live_run.rs` is the run itself (`start_live`,
 `run_live_collected`, `run_live_blocking`, `groundwork`, `wait_for_the_other_walk`, `StallWatch`). `start_live`,
-`run_live_collected`, and the two `AGENT_WAIT_*` budgets re-export through `execute` so callers keep one path.
+and `run_live_collected` re-export through `execute` so callers keep one path. The two `AGENT_WAIT_*` budgets and the folded `LiveAnswer` are `cmdr-search`'s (`run/answer.rs`); `apps/desktop/src-tauri/src/tools/hosted/live_search.rs` answers the agent tools' `LiveSearch` seam over `run_live_collected`.
 
 ### The shape
 
