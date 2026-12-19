@@ -189,12 +189,45 @@ async fn a_call_without_a_path_is_stopped_by_the_schema_gate() {
     );
 }
 
-/// An empty `path` passes the schema gate (it's a string) and the handler refuses it.
+/// An empty `path` passes the schema gate (it's a string) and the tool refuses it, naming the
+/// field. Before 2026-12-19 (the move into `cmdr-agent-tools`) this answered `Missing 'path'
+/// parameter` with no `data`.
 #[tokio::test]
-async fn an_empty_path_is_refused_by_the_handler() {
+async fn an_empty_path_is_refused_naming_the_field() {
     let error = about(ON_A_USER_TURN, json!({ "path": "" })).await.expect_err("refused");
 
     assert_eq!(error.code, crate::tools::error_codes::INVALID_PARAMS);
-    assert_eq!(error.message, "Missing 'path' parameter");
-    assert_eq!(error.data, None);
+    assert_eq!(error.message, "'path' takes a path to a file or folder; got \"\".");
+    assert_eq!(
+        error.data,
+        Some(json!({ "refusal": "invalidParams", "field": "path", "got": "", "takes": "a path to a file or folder" }))
+    );
+}
+
+/// A `path` that isn't text passes the schema gate's required check and the tool refuses it,
+/// naming the field and what it got. Before the move it answered `Missing 'path' parameter`.
+#[tokio::test]
+async fn a_path_that_isnt_text_is_refused_naming_the_field() {
+    let error = about(ON_A_USER_TURN, json!({ "path": 5 })).await.expect_err("refused");
+
+    assert_eq!(error.code, crate::tools::error_codes::INVALID_PARAMS);
+    assert_eq!(error.message, "'path' takes a string; got 5.");
+    assert_eq!(
+        error.data,
+        Some(json!({ "refusal": "invalidParams", "field": "path", "got": 5, "takes": "a string" }))
+    );
+}
+
+/// A `volumeId` that isn't text is refused too; before the move it was read as absent.
+#[tokio::test]
+async fn a_volume_id_that_isnt_text_is_refused_naming_the_field() {
+    let error = about(ON_A_USER_TURN, json!({ "path": "/x", "volumeId": 5 }))
+        .await
+        .expect_err("refused");
+
+    assert_eq!(error.message, "'volumeId' takes a string; got 5.");
+    assert_eq!(
+        error.data,
+        Some(json!({ "refusal": "invalidParams", "field": "volumeId", "got": 5, "takes": "a string" }))
+    );
 }

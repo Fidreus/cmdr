@@ -246,6 +246,49 @@ async fn the_hosts_lookup_hears_the_calls_stop() {
 // ── The request ─────────────────────────────────────────────────────────────
 
 #[tokio::test]
+async fn an_empty_path_names_the_field() {
+    let (host, log) = host_with(settled);
+
+    let failure = about_item(&host, &agent_call(), &json!({ "path": "" }))
+        .await
+        .expect_err("refused");
+
+    assert_eq!(failure.code, crate::ctx::INVALID_PARAMS);
+    let data = failure.data.expect("typed data");
+    assert_eq!(data["refusal"], "invalidParams");
+    assert_eq!(data["field"], "path");
+    assert!(log.asked.lock().expect("the log").is_empty(), "nothing was looked up");
+}
+
+#[tokio::test]
+async fn a_path_that_isnt_text_is_a_decode_failure_naming_it() {
+    let (host, _) = host_with(settled);
+
+    let failure = about_item(&host, &agent_call(), &json!({ "path": 5 }))
+        .await
+        .expect_err("refused");
+
+    let data = failure.data.expect("typed data");
+    assert_eq!(data["refusal"], "invalidParams");
+    assert_eq!(data["field"], "path");
+    assert_eq!(data["got"], 5);
+}
+
+#[tokio::test]
+async fn a_volume_id_that_isnt_text_is_a_decode_failure_naming_it() {
+    let (host, log) = host_with(settled);
+
+    let failure = about_item(&host, &agent_call(), &json!({ "path": "/a", "volumeId": 5 }))
+        .await
+        .expect_err("refused");
+
+    let data = failure.data.expect("typed data");
+    assert_eq!(data["refusal"], "invalidParams");
+    assert_eq!(data["field"], "volumeId");
+    assert!(log.asked.lock().expect("the log").is_empty(), "nothing was looked up");
+}
+
+#[tokio::test]
 async fn a_host_without_the_lookup_says_so() {
     let host = Host::builder(tokio::runtime::Handle::current(), TEST_RESULT_TOKENS).build();
 

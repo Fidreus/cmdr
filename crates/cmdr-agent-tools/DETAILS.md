@@ -162,6 +162,8 @@ lookup).
   location contract's miss. A turn Cmdr started (`CallCtx.started == false`) asks no network or device volume.
 - **The answer** keeps its words in `shape`: `howCmdrKnows` (one sentence per row, exhaustive over `FactKind`), and the
   two `notes` (`stillGathering`, `refusedInBackground`). A miss is an `Ok` answer.
+- **The request refuses by field**: an empty `path`, a `path` or `volumeId` that isn't text, each `invalidParams` naming
+  the field (the schema gate's required check passes all three). An empty `volumeId` still counts as absent.
 - **Decision: the biggest-card cell runs here, over a `Speak` of the longest words**, not the app's. The result has no
   list a model could page, so its largest shape must fit whole.
 

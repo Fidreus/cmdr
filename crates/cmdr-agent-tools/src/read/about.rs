@@ -154,13 +154,7 @@ fn how_cmdr_knows(kind: FactKind) -> &'static str {
 /// `about_item`: what one file or folder is, where it came from, what owns it, what removing it
 /// costs.
 pub async fn about_item(host: &Host, ctx: &CallCtx, params: &Value) -> ToolAnswer {
-    // TEMPORARY: today's lenient reading of the two fields, so the move itself changes no byte.
-    // The next commit deletes it and names the wire change.
-    let Some(input) = LocationInput::from_params(params) else {
-        return Err(crate::ctx::ToolFailure::invalid_params("Missing 'path' parameter"));
-    };
-    let params = serde_json::json!({ "path": input.path, "volumeId": input.volume_id });
-    json::run::<AboutItemTool>(host, ctx, &params).await
+    json::run::<AboutItemTool>(host, ctx, params).await
 }
 
 #[cfg(test)]
