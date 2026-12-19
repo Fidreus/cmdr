@@ -10,6 +10,7 @@ use super::{
 };
 use crate::pluralize::pluralize;
 use crate::tools::policy::ToolCtx;
+use crate::tools::refusal_tokens;
 
 const TRANSFER_DIALOG: &str = "transfer-confirmation";
 const DELETE_DIALOG: &str = "delete-confirmation";
@@ -273,7 +274,8 @@ fn already_editing(mut refusal: ToolError) -> ToolError {
         .and_then(|data| data.get("blockingDialog"))
         .is_some_and(|blocking| blocking == RENAME_EDITOR);
     if editing {
-        refusal.data = Some(json!({ "blockingDialog": RENAME_EDITOR, "refusal": "alreadyEditing" }));
+        refusal.data =
+            Some(json!({ "blockingDialog": RENAME_EDITOR, "refusal": refusal_tokens::ALREADY_EDITING.as_str() }));
     }
     refusal
 }

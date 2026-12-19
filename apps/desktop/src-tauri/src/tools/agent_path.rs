@@ -36,6 +36,7 @@ use cmdr_fs::volume::VolumeError;
 use serde_json::{Value, json};
 
 use super::ToolError;
+use super::refusal_tokens::{self, RefusalToken};
 use crate::go_to_path::AppHost;
 
 /// How a tool uses the place a path names.
@@ -168,16 +169,16 @@ pub(crate) enum Refusal {
 }
 
 impl Refusal {
-    /// The `data.reason` token an agent branches on.
-    pub(crate) fn token(&self) -> &'static str {
+    /// The token an agent branches on.
+    pub(crate) fn token(&self) -> RefusalToken {
         match self {
-            Self::Typed(TypedPathRefusal::Empty) => "pathEmpty",
-            Self::Typed(TypedPathRefusal::NoBase) => "pathRelative",
-            Self::Typed(TypedPathRefusal::NotAPath(_) | TypedPathRefusal::NotAName) => "pathNotAPath",
-            Self::Typed(TypedPathRefusal::OffRoot) => "pathOffRoot",
-            Self::Typed(TypedPathRefusal::Unanswered(_)) => "pathUnanswered",
-            Self::LeadsOffVolume { .. } => "pathLeadsOffVolume",
-            Self::AmbiguousName => "ambiguousName",
+            Self::Typed(TypedPathRefusal::Empty) => refusal_tokens::PATH_EMPTY,
+            Self::Typed(TypedPathRefusal::NoBase) => refusal_tokens::PATH_RELATIVE,
+            Self::Typed(TypedPathRefusal::NotAPath(_) | TypedPathRefusal::NotAName) => refusal_tokens::PATH_NOT_A_PATH,
+            Self::Typed(TypedPathRefusal::OffRoot) => refusal_tokens::PATH_OFF_ROOT,
+            Self::Typed(TypedPathRefusal::Unanswered(_)) => refusal_tokens::PATH_UNANSWERED,
+            Self::LeadsOffVolume { .. } => refusal_tokens::PATH_LEADS_OFF_VOLUME,
+            Self::AmbiguousName => refusal_tokens::AMBIGUOUS_NAME,
         }
     }
 

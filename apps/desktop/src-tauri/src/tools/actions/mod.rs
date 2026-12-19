@@ -50,6 +50,7 @@ use tauri::{AppHandle, Emitter, Listener, Manager, Runtime};
 use crate::agent::chat::budget::MAX_TOOL_RESULT_TOKENS;
 
 use super::error_codes::{INTERNAL_ERROR, INVALID_PARAMS};
+use super::refusal_tokens::{self, RefusalToken};
 use crate::pluralize::pluralize;
 use crate::ui_state::pane_state::{PaneState, PaneStateStore};
 
@@ -102,6 +103,33 @@ impl ToolError {
             .and_then(|data| data.get("outcome"))
             .and_then(Value::as_str)
             == Some(OUTCOME_UNKNOWN)
+    }
+
+    /// A refusal: `data.refusal` carries `token` and nothing else does, so a model, an MCP client,
+    /// the CLI, and the app's own branches look in one place. The code is INVALID_PARAMS (the
+    /// request can't run as asked). Facts ride beside the token through [`fact`](Self::fact).
+    pub(crate) fn refused(token: RefusalToken, message: impl Into<String>) -> Self {
+        Self {
+            code: INVALID_PARAMS,
+            message: message.into(),
+            data: Some(json!({ "refusal": token.as_str() })),
+        }
+    }
+
+    /// Adds a fact beside the token (`path`, `field`, `availableVolumes`, ...). ❌ Never `refusal` or
+    /// `reason`: the first is the token's one key, and the second is prose's, which a reader
+    /// can't tell from a token.
+    pub(crate) fn fact(mut self, key: &str, value: impl serde::Serialize) -> Self {
+        debug_assert!(
+            key != "refusal" && key != "reason",
+            "`{key}` is not a fact: the token rides `refusal` only (`ToolError::refused`)"
+        );
+        let value = serde_json::to_value(value).unwrap_or(Value::Null);
+        let data = self.data.get_or_insert_with(|| json!({}));
+        if let Some(map) = data.as_object_mut() {
+            map.insert(key.to_string(), value);
+        }
+        self
     }
 
     /// Attaches structured detail to an error the caller is expected to act on.
@@ -238,10 +266,10 @@ pub(super) fn required_pane_param(params: &Value) -> Result<&str, ToolError> {
 /// `tag clear` wipes the right pane's cursor item, a file nobody asked about.
 pub(super) fn refuse_without_selection(state: &PaneState, pane: &str, verb: &str) -> Result<(), ToolError> {
     if state.selection.is_empty() {
-        return Err(ToolError::invalid_params(format!(
-            "Nothing to {verb}: nothing is selected in the {pane} pane. Use select first."
-        ))
-        .with_data(json!({ "refusal": "noSelection" })));
+        return Err(ToolError::refused(
+            refusal_tokens::NO_SELECTION,
+            format!("Nothing to {verb}: nothing is selected in the {pane} pane. Use select first."),
+        ));
     }
     Ok(())
 }
@@ -728,7 +756,7 @@ pub(super) async fn mcp_open_dialog<R: Runtime>(
         DialogOpenAck::Opened => Ok(()),
         DialogOpenAck::Blocked { blocking_dialog } => Err(dialog_block_error(verb, &blocking_dialog)),
         DialogOpenAck::Refused { refusal, message } => {
-            Err(ToolError::invalid_params(message).with_data(json!({ "refusal": refusal })))
+            Err(ToolError::refused(RefusalToken::from_wire(&refusal), message))
         }
     }
 }

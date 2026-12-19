@@ -18,6 +18,7 @@ use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 
 use super::actions::ToolError;
+use super::refusal_tokens;
 use crate::ui_state::dialog_state::SoftDialogTracker;
 
 /// The soft dialog id in `SoftDialogTracker` and the frontend's `dialog-registry.ts`.
@@ -349,29 +350,35 @@ where
 /// `crate::background`): the same typed `noWindow` refusal a question gets, since nothing
 /// reached a window either way. `cmdr://state`'s `window:` line says the same up front.
 pub(crate) fn no_window() -> ToolError {
-    ToolError::invalid_params(
+    ToolError::refused(
+        refusal_tokens::NO_WINDOW,
         "Cmdr is running with no window open, so nothing happened. Tools that act on a path still work; this one needs the window, which a person opens from Cmdr's menu bar item.",
     )
-    .with_data(json!({ "refusal": "noWindow" }))
 }
 
 /// What a tool answers when the person's yes no longer describes what's there.
 pub(crate) fn changed_while_asking() -> ToolError {
-    ToolError::invalid_params(
+    ToolError::refused(
+        refusal_tokens::CHANGED_WHILE_ASKING,
         "That changed while the person was deciding, so nothing happened. Look again, and ask again if it still makes sense.",
     )
-    .with_data(json!({ "refusal": "changedWhileAsking" }))
 }
 
 /// The typed result for every answer but a yes. A decline counts as a problem, so the repeat breaker
 /// stops a model asking again within a turn.
 pub(super) fn refusal_for(answer: AskAnswer) -> ToolError {
     let (refusal, message) = match answer {
-        AskAnswer::Declined => ("declined", "The person said no, so nothing happened."),
-        AskAnswer::Expired => ("expired", "Nobody answered the question in time, so nothing happened."),
-        AskAnswer::Cancelled => ("cancelled", "Stopped before the person answered, so nothing happened."),
+        AskAnswer::Declined => (refusal_tokens::DECLINED, "The person said no, so nothing happened."),
+        AskAnswer::Expired => (
+            refusal_tokens::EXPIRED,
+            "Nobody answered the question in time, so nothing happened.",
+        ),
+        AskAnswer::Cancelled => (
+            refusal_tokens::CANCELLED,
+            "Stopped before the person answered, so nothing happened.",
+        ),
         AskAnswer::NoWindow | AskAnswer::Allowed => (
-            "noWindow",
+            refusal_tokens::NO_WINDOW,
             "Cmdr has no window to ask in right now, so nothing happened.",
         ),
         AskAnswer::Blocked(dialog) => {
@@ -381,7 +388,7 @@ pub(super) fn refusal_for(answer: AskAnswer) -> ToolError {
             .with_data(json!({ "blockingDialog": dialog }));
         }
     };
-    ToolError::invalid_params(message).with_data(json!({ "refusal": refusal }))
+    ToolError::refused(refusal, message)
 }
 
 /// Text from outside Cmdr's own words, made safe to show: plain, bounded, and reading as what it is.

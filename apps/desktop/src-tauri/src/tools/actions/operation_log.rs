@@ -7,7 +7,7 @@
 //! (`tools/hosted/log_reads.rs`).
 
 use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 use tauri::{AppHandle, Runtime};
 
 use super::dialog_confirm::ROLLBACK_CONFIRMATION;
@@ -15,6 +15,7 @@ use super::file_ops::open_dialog;
 use super::{ToolError, ToolResult};
 use crate::operations_host::AppOperationVolumes;
 use crate::tools::policy::ToolCtx;
+use crate::tools::refusal_tokens::{self, RefusalToken};
 use cmdr_operation_log::query;
 use cmdr_operation_log::rollback::{RollbackRefusal, VolumeLookup, check_rollbackable};
 use cmdr_operation_log::store::{OperationLogStoreError, OperationRow};
@@ -110,11 +111,14 @@ fn logged_question(row: Option<OperationRow>, volumes: &dyn VolumeLookup) -> Res
 
 /// A running operation whose strategy can't reverse. `data.refusal` is what a caller branches on.
 fn live_refusal(op: &OperationSnapshot) -> ToolError {
-    ToolError::invalid_params(format!(
-        "Operation {} can't roll back while it runs ({:?}), so no dialog opened. queue cancel stops it and keeps what it wrote.",
-        op.operation_id, op.rollback_support
-    ))
-    .with_data(json!({ "refusal": "cantReverse", "detail": op.rollback_support }))
+    ToolError::refused(
+        refusal_tokens::CANT_REVERSE,
+        format!(
+            "Operation {} can't roll back while it runs ({:?}), so no dialog opened. queue cancel stops it and keeps what it wrote.",
+            op.operation_id, op.rollback_support
+        ),
+    )
+    .fact("detail", op.rollback_support)
 }
 
 /// The journal's typed refusal as a tool error: `data.refusal` is its `kind`, `data.detail` what
@@ -141,11 +145,12 @@ fn refusal_error(refusal: &RollbackRefusal) -> ToolError {
         }
     };
     let wire = serde_json::to_value(refusal).unwrap_or(Value::Null);
-    let mut data = json!({ "refusal": wire.get("kind").cloned().unwrap_or(Value::Null) });
-    if let Some(detail) = wire.get("detail") {
-        data["detail"] = detail.clone();
+    let token = RefusalToken::from_wire(wire.get("kind").and_then(Value::as_str).unwrap_or_default());
+    let error = ToolError::refused(token, message);
+    match wire.get("detail") {
+        Some(detail) => error.fact("detail", detail),
+        None => error,
     }
-    ToolError::invalid_params(message).with_data(data)
 }
 
 /// The required `operationId` param.

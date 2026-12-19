@@ -15,6 +15,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::actions::ToolError;
 use super::ask::AskFacts;
+use super::refusal_tokens::{self, RefusalToken};
 use super::registry::Access;
 use crate::agent::types::TurnOrigin;
 use crate::security_log::{ContentTool, SecurityEvent};
@@ -83,11 +84,11 @@ pub fn admit(caller: Caller, access: Access) -> Verdict {
 
 impl Refusal {
     /// The token a caller branches on.
-    pub fn token(self) -> &'static str {
+    pub(crate) fn token(self) -> RefusalToken {
         match self {
-            Refusal::InBackground => "refusedInBackground",
-            Refusal::DevOnly(_) => "devOnly",
-            Refusal::DirectModeOff => DIRECT_MODE_OFF,
+            Refusal::InBackground => refusal_tokens::REFUSED_IN_BACKGROUND,
+            Refusal::DevOnly(_) => refusal_tokens::DEV_ONLY,
+            Refusal::DirectModeOff => refusal_tokens::DIRECT_MODE_OFF,
         }
     }
 
@@ -110,11 +111,12 @@ impl Refusal {
 
     /// The refusal as a tool answer. `data` is the contract; the message is the human half.
     pub fn into_error(self, name: &str) -> ToolError {
-        let data = match self {
-            Refusal::DirectModeOff => json!({ "reason": DIRECT_MODE_OFF }),
-            Refusal::InBackground | Refusal::DevOnly(_) => json!({ "refusal": self.token() }),
-        };
-        ToolError::invalid_params(self.message(name)).with_data(data)
+        match self {
+            Refusal::DirectModeOff => {
+                ToolError::invalid_params(self.message(name)).with_data(json!({ "reason": self.token().as_str() }))
+            }
+            Refusal::InBackground | Refusal::DevOnly(_) => ToolError::refused(self.token(), self.message(name)),
+        }
     }
 }
 
@@ -203,9 +205,6 @@ impl ToolCtx {
         payload
     }
 }
-
-/// The token a refusal carries in `data.reason`.
-const DIRECT_MODE_OFF: &str = "directModeOff";
 
 /// The variable that asks for direct mode outside an automated run, so an agent can drive a
 /// `pnpm dev` app fully. `1` is the only value that asks.

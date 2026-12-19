@@ -28,6 +28,7 @@ use super::{
     operation_start_result, parse_operation_start_response, validate_conflict_policy, wait_for_ack,
 };
 use crate::tools::ask::{TOOL_ASK_DIALOG, ToolAskRegistry, ToolAskResponse};
+use crate::tools::refusal_tokens;
 use crate::ui_state::dialog_state::SoftDialogTracker;
 
 /// The inline rename editor's id in `SoftDialogTracker`, and in the frontend's `dialog-registry.ts`.
@@ -200,28 +201,28 @@ fn refusal_error(dialog_type: &str, ack: &ConfirmAck) -> ToolError {
             "The delete dialog would delete permanently, which never runs in the background. Confirm it without \
              background, switch it to trash, or close it."
                 .to_string(),
-            "permanentDelete",
+            refusal_tokens::PERMANENT_DELETE,
         ),
         ConfirmAck::NameRefused { reason } => (
             format!("That name didn't stick, and the {dialog_type} dialog is still open: {reason}"),
-            "nameRefused",
+            refusal_tokens::NAME_REFUSED,
         ),
         ConfirmAck::NeedsMoveDialog => (
             format!(
                 "This rename copies too much to start unasked, so it moved on to the Move dialog. Confirm \
                  {TRANSFER} or close it."
             ),
-            "needsMoveDialog",
+            refusal_tokens::NEEDS_MOVE_DIALOG,
         ),
         ConfirmAck::NotStarted | ConfirmAck::Started(_) | ConfirmAck::Committed { .. } | ConfirmAck::Rollback(_) => (
             format!(
                 "The {dialog_type} dialog took the confirm but started nothing, and it's still open. Read \
                  cmdr://state dialogs for what it shows, then confirm again or close it."
             ),
-            "notStarted",
+            refusal_tokens::NOT_STARTED,
         ),
     };
-    ToolError::invalid_params(message).with_data(json!({ "refusal": refusal }))
+    ToolError::refused(refusal, message)
 }
 
 /// Presses the open transfer or delete dialog's own confirm, or with `background` its Background

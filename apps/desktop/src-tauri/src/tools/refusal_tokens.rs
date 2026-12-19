@@ -7,13 +7,9 @@
 //! sorted and unique, and that every token a typed set produces is listed: [`policy::Refusal`],
 //! the path door's, the ask gate's, and the crate's own typed tools'.
 
-#![allow(
-    dead_code,
-    reason = "TC1b makes `ToolError::refused(RefusalToken)` the one way a refusal is built; until then the list is read by its cell"
-)]
-
 /// One refusal token, as it rides the wire.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(transparent)]
 pub(crate) struct RefusalToken(&'static str);
 
 impl RefusalToken {
@@ -21,7 +17,41 @@ impl RefusalToken {
     pub(crate) const fn as_str(self) -> &'static str {
         self.0
     }
+
+    /// The listed token spelled `wire`, for a token the window relayed (a round trip's answer, a
+    /// dialog's refusal), or [`SOMETHING_ELSE`] when the window sent one this list doesn't know:
+    /// an unknown spelling never reaches a model as a token that means nothing.
+    pub(crate) fn from_wire(wire: &str) -> Self {
+        ALL.iter()
+            .copied()
+            .find(|token| token.as_str() == wire)
+            .unwrap_or(SOMETHING_ELSE)
+    }
 }
+
+impl PartialEq<&str> for RefusalToken {
+    fn eq(&self, other: &&str) -> bool {
+        self.0 == *other
+    }
+}
+
+impl std::fmt::Display for RefusalToken {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0)
+    }
+}
+
+/// `dialogOpen` (rides `data.refusal`): A dialog is open, so nothing new can start; `blockingDialog` names it.
+pub(crate) const DIALOG_OPEN: RefusalToken = RefusalToken("dialogOpen");
+
+/// `invalidSpec` (rides `data.refusal`): The text of a spec (a search pattern, a rename plan) doesn't parse; its `message` says where.
+pub(crate) const INVALID_SPEC: RefusalToken = RefusalToken("invalidSpec");
+
+/// `somethingElse` (rides `data.refusal`): The window refused with a token this list doesn't know.
+pub(crate) const SOMETHING_ELSE: RefusalToken = RefusalToken("somethingElse");
+
+/// `ambiguousVolumeName` (rides `data.refusal`): A volume name matches more than one volume; `matchingVolumeIds` lists them.
+pub(crate) const AMBIGUOUS_VOLUME_NAME: RefusalToken = RefusalToken("ambiguousVolumeName");
 
 /// `alreadyEditing` (rides `data.refusal` today): A rename editor is already open on the item.
 pub(crate) const ALREADY_EDITING: RefusalToken = RefusalToken("alreadyEditing");
@@ -260,6 +290,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     ALREADY_ROLLED_BACK,
     ALREADY_ROLLING_BACK,
     AMBIGUOUS_NAME,
+    AMBIGUOUS_VOLUME_NAME,
     BUSY,
     CANCELLED,
     CANT_REVERSE,
@@ -268,12 +299,14 @@ pub(crate) const ALL: &[RefusalToken] = &[
     DECLINED,
     DEV_ONLY,
     DEVICE_DISCONNECT_REFUSED,
+    DIALOG_OPEN,
     DIFFERENT_CONTAINER,
     DIRECT_MODE_OFF,
     EXPIRED,
     FOLDER_STALLED,
     HELD_BEFORE_EJECT,
     INVALID_PARAMS,
+    INVALID_SPEC,
     INVALID_VALUE,
     IS_A_ROLLBACK,
     MANAGED_BY_ORGANIZATION,
@@ -315,6 +348,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     SELECTION,
     SET_BY_THEME,
     SETTLED_MEANWHILE,
+    SOMETHING_ELSE,
     STALE_ANSWER,
     TAB_LIMIT_REACHED,
     TAB_NOT_FOUND,

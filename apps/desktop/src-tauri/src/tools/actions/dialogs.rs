@@ -42,6 +42,7 @@ use super::{
     validate_path_exists, wait_for_ack,
 };
 use crate::tools::policy::{Caller, ToolCtx};
+use crate::tools::refusal_tokens;
 use crate::ui_state::dialog_state::SoftDialogTracker;
 
 /// Execute the `dialog` tool: open, focus, or close a dialog. Confirming one is `dialog_confirm`.
@@ -85,10 +86,10 @@ fn refuse_onboarding_for_guarded_caller(caller: Caller) -> Result<(), ToolError>
     if !caller.guarded() {
         return Ok(());
     }
-    Err(
-        ToolError::invalid_params("Onboarding holds the AI setup, so a person opens it themselves.")
-            .with_data(json!({ "refusal": "onboardingNeedsPerson" })),
-    )
+    Err(ToolError::refused(
+        refusal_tokens::ONBOARDING_NEEDS_PERSON,
+        "Onboarding holds the AI setup, so a person opens it themselves.",
+    ))
 }
 
 /// Refuses opening soft dialog `dialog_type` in the main window while another one is up, naming it.

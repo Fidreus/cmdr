@@ -28,7 +28,11 @@ fn the_admission_refusals_are_listed() {
         PolicyRefusal::DevOnly("a reason"),
         PolicyRefusal::DirectModeOff,
     ] {
-        assert!(listed(refusal.token()), "`{}` isn't in the token list", refusal.token());
+        assert!(
+            listed(refusal.token().as_str()),
+            "`{}` isn't in the token list",
+            refusal.token()
+        );
     }
 }
 
@@ -44,7 +48,11 @@ fn the_path_doors_refusals_are_listed() {
         PathRefusal::LeadsOffVolume { resolved },
         PathRefusal::AmbiguousName,
     ] {
-        assert!(listed(refusal.token()), "`{}` isn't in the token list", refusal.token());
+        assert!(
+            listed(refusal.token().as_str()),
+            "`{}` isn't in the token list",
+            refusal.token()
+        );
     }
 }
 

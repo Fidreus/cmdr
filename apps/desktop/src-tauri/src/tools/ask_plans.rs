@@ -13,6 +13,7 @@ use super::ToolCtx;
 use super::actions::async_tools::managed_write_refusal;
 use super::actions::{ROUND_TRIP_TIMEOUT_SECS, ToolError, mcp_round_trip_parsed};
 use super::ask::{AskFacts, AskPlan, IndexingAction, SettingValueFact, SettingValueName, fact_text};
+use super::refusal_tokens;
 use crate::file_system::text_editor::SYSTEM_DEFAULT_CHOICE;
 use crate::tools::resources::volumes::snapshot_volumes;
 
@@ -149,48 +150,46 @@ pub(super) fn setting_plan(
     app_name: impl Fn(&str) -> Option<String>,
 ) -> AskPlan {
     let Some(setting) = described else {
-        return AskPlan::Refuse(
-            ToolError::invalid_params(format!("Cmdr has no setting called '{id}'."))
-                .with_data(json!({ "refusal": "unknownSetting" })),
-        );
+        return AskPlan::Refuse(ToolError::refused(
+            refusal_tokens::UNKNOWN_SETTING,
+            format!("Cmdr has no setting called '{id}'."),
+        ));
     };
     if setting.mcp_settable == json!(false) {
-        return AskPlan::Refuse(
-            ToolError::invalid_params(format!(
+        return AskPlan::Refuse(ToolError::refused(
+            refusal_tokens::NOT_SETTABLE_OVER_MCP,
+            format!(
                 "'{id}' records a person's consent answer, so it can't be set over MCP. Only the person can change it, in Cmdr itself."
-            ))
-            .with_data(json!({ "refusal": "notSettableOverMcp" })),
-        );
+            ),
+        ));
     }
     if setting.mcp_settable == json!("offOnly") && new_value != &json!(false) {
-        return AskPlan::Refuse(
-            ToolError::invalid_params(format!(
+        return AskPlan::Refuse(ToolError::refused(
+            refusal_tokens::ONLY_OFF_OVER_MCP,
+            format!(
                 "'{id}' records a person's data-sharing choice, so over MCP it can only be turned off (false). Only the person can turn it on, in Cmdr itself."
-            ))
-            .with_data(json!({ "refusal": "onlyOffOverMcp" })),
-        );
+            ),
+        ));
     }
     if setting.locked {
-        return AskPlan::Refuse(
-            ToolError::invalid_params(format!(
-                "'{id}' is managed by the organization's policy on this computer, so it can't be changed here."
-            ))
-            .with_data(json!({ "refusal": "managedByOrganization" })),
-        );
+        return AskPlan::Refuse(ToolError::refused(
+            refusal_tokens::MANAGED_BY_ORGANIZATION,
+            format!("'{id}' is managed by the organization's policy on this computer, so it can't be changed here."),
+        ));
     }
     if setting.set_by_theme {
-        return AskPlan::Refuse(
-            ToolError::invalid_params(format!(
+        return AskPlan::Refuse(ToolError::refused(
+            refusal_tokens::SET_BY_THEME,
+            format!(
                 "'{id}' is set by the active color theme right now, so changing it here would have no effect. To change it, switch 'theme.active' to 'cmdr' (Cmdr's own look) or to a theme that doesn't set it."
-            ))
-            .with_data(json!({ "refusal": "setByTheme" })),
-        );
+            ),
+        ));
     }
     if let Some(reason) = setting.invalid {
-        return AskPlan::Refuse(
-            ToolError::invalid_params(format!("'{id}' can't take that value: {reason}"))
-                .with_data(json!({ "refusal": "invalidValue" })),
-        );
+        return AskPlan::Refuse(ToolError::refused(
+            refusal_tokens::INVALID_VALUE,
+            format!("'{id}' can't take that value: {reason}"),
+        ));
     }
     // Asking a person to agree to nothing would train them to click through. The handler's write is
     // a no-op, and it still answers the caller.

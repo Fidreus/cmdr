@@ -380,7 +380,7 @@ mod tests {
                         );
                         assert_eq!(refusal.content["available"], false);
                         assert_eq!(refusal.content["requested"], name);
-                        assert_eq!(refusal.content["refusal"], why.token());
+                        assert_eq!(refusal.content["refusal"], why.token().as_str());
                     }
                 }
             }
