@@ -29,10 +29,9 @@ Authoring a check: `checks/CLAUDE.md`.
   cache hit. ❌ No other `!` exclusion.
 - **Docker fixtures go in `NeedsContainers`** (one machine-wide `stacklease` lease per stack). ❌ No per-check teardown,
   ❌ never move SMB's `/tmp` lease paths or its 11480+ ports.
-- **A Docker lane failing on impossible syntax errors right after an edit is OrbStack's stale page cache**, not the
-  code: the container sees the new size and mtime but old bytes, and `touch` or rewriting the file doesn't help.
-  `docker run --rm --privileged --pid=host alpine sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches'`, then rerun (verified
-  on OrbStack, `wc -l` host vs container, 2026-12-17).
+- **The Linux Docker lanes drop the VM's page cache before every container start** (`dropVMPageCache`, macOS only):
+  OrbStack otherwise serves stale bytes of host-edited files through the bind mount (impossible "unclosed delimiter"
+  errors). ❌ Don't run the drop by hand or retry on errors; why and cost: `DETAILS.md`.
 - **The nextest fixture filter comes from `checks/fixture-lane-coverage.go`.** ❌ Never name a `package(x)` for a crate
   not yet on disk: nextest can't parse the filterset.
 - **An auto-fixer rewriting a committed file is green locally and red in CI.** The run's last line names them; commit
