@@ -375,6 +375,10 @@ client's disconnect as its cancel. A handler that needs it takes the table's `ct
 - `ToolCtx::stamp` puts both on an event's payload as `initiator` and `guard`. Every opener of a dialog or editor uses it,
   and so does a direct create. `mcp-listeners.ts` reads them failing closed: anything but `agent` is `aiClient`, ❌ never
   `user`, and only a plain `false` turns the guard off.
+- `dialog open about|onboarding|settings` reaches the main window as `execute-command` down the `mcp` road, which its
+  dialog gate lets by, so the About card and the wizard refuse here while another soft dialog is up, naming it in
+  `data.blockingDialog` (`refuse_behind_open_dialog`). The command's usage count says `mcp` with no `caller`: the event
+  carries no initiator (`analytics/DETAILS.md` § How each command was triggered).
 - A guarded `dialog open onboarding` refuses (`onboardingNeedsPerson`): the wizard isn't a `ModalDialog`, so nothing arms
   it, and it holds the AI setup. A guarded `open_search_dialog` always opens in `filename` mode and says so: its default
   is `ai` with `autoRun`, the nested LLM call `ai_search` is `DevOnly` for.
