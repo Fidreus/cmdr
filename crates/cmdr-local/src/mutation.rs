@@ -68,7 +68,7 @@ pub fn patch_listing_after_local_mutation(
         listings,
         volume_id,
         &host_path,
-        &ListingDir::new(os, app.as_deref().map(Cow::Borrowed)),
+        &ListingDir::new(os, app.as_deref().map(Cow::Borrowed), LinkFollow::of(listings)),
         mutation,
     );
 }

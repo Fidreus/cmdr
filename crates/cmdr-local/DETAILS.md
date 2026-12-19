@@ -190,6 +190,9 @@ mutation's patch build their own), ❌ never `stat`s a target itself.
   ❌ not each link.
 - **Cost** (`listing_bench`, macOS release build, 10,000 entries, load ~10, 2026-12-19; CPU before → after): no links 33
   → 32 ms, 300 links 35 → 35 ms, 5,000 links 36 → 37 ms (all within noise); question open, 5,000 links 83 ms.
+- **Residual**: a pane listed while the question was open keeps its unfollowed links as non-folders after it closes,
+  until the folder re-lists (Enter still browses them). Also, while the question is open every link in a listing that
+  sits inside a protected anchor is refused, since the link's own place is protected.
 - **Residual**: a component swapped for a link between the walk's check and the `stat` (the agent gate refuses links
   outright for this). Rare; the gate's job is the consent prompt, not a security boundary.
 

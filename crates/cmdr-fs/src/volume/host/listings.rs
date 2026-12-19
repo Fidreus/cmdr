@@ -151,8 +151,8 @@ pub trait ListingHost: Send + Sync {
     /// macOS privacy rule covers (a native prompt would stack on the question).
     ///
     /// For the local reader, which follows each child link to learn whether it points at a
-    /// folder, and must not follow one into a protected place meanwhile (#2116). One call per
-    /// listing, ❌ never per entry. The default is `false`, the right answer off macOS and for a
+    /// folder, and must not follow one into a protected place meanwhile (#2116). Cheap (an
+    /// atomic read): once per read, ❌ never per entry. The default is `false`, the right answer off macOS and for a
     /// host with no such question; Cmdr answers with its Full Disk Access gate.
     fn full_disk_access_pending(&self) -> bool {
         false

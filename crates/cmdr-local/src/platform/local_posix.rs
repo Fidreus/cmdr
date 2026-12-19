@@ -392,6 +392,7 @@ impl LocalPosixVolume {
         Ok(ListingDir::new(
             Cow::Owned(os),
             app.map(|app| Cow::Owned(app.into_owned())),
+            LinkFollow::of(self.host.listings()),
         ))
     }
 }
@@ -719,7 +720,11 @@ impl Volume for LocalPosixVolume {
                 // A folder this volume can't place holds no row a pane shows.
                 Err(_) => return,
             };
-            let parent = ListingDir::new(Cow::Borrowed(os.as_path()), Some(Cow::Borrowed(app.as_app_path())));
+            let parent = ListingDir::new(
+                Cow::Borrowed(os.as_path()),
+                Some(Cow::Borrowed(app.as_app_path())),
+                LinkFollow::of(listings),
+            );
             crate::mutation::patch_after_local_mutation(listings, volume_id, &app, &parent, mutation);
         })
     }

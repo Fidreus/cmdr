@@ -550,6 +550,7 @@ describe('what a tool has to ask about', () => {
       findArchiveSetFirstPart: vi.fn().mockResolvedValue(null),
       probeSfxArchive: vi.fn().mockResolvedValue('program'),
       cancelSfxProbe: vi.fn(),
+      linkTargetIsDir: vi.fn().mockResolvedValue(false),
     }
     return { deps, activation: createEntryActivation(deps) }
   }
@@ -603,6 +604,17 @@ describe('what a tool has to ask about', () => {
   })
 
   describe('openForTool', () => {
+    it('browses an unfollowed link to a folder as Enter does, with or without an agreed path', async () => {
+      const link = entryOf({ name: 'to-folder', path: '/dir/to-folder', isSymlink: true })
+      const { deps, activation } = activate()
+      deps.linkTargetIsDir.mockResolvedValue(true)
+      expect(await activation.openForTool(link, { mayLaunch: false })).toBe('opened')
+      expect(await activation.openForTool(link, { expectedPath: link.path })).toBe('opened')
+      expect(await activation.openForTool(link, { expectedPath: '/dir/other' })).toBe('changedWhileAsking')
+      expect(deps.loadDirectory).toHaveBeenCalledTimes(2)
+      expect(launcher.open).not.toHaveBeenCalled()
+    })
+
     it('a yes on what is still there opens it', async () => {
       const { activation } = activate()
       expect(await activation.openForTool(file, { expectedPath: file.path })).toBe('opened')

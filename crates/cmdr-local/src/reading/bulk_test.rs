@@ -100,7 +100,11 @@ fn scratch(label: &str) -> TestDir {
 /// The folder `dir` as the reader lists it, its rows joined under its app path.
 fn listing(dir: &Path) -> ListingDir<'_> {
     let app = AppPathBuf::from_native(dir).expect("a scratch folder is an app path");
-    ListingDir::new(Cow::Borrowed(dir), Some(Cow::Owned(app)))
+    ListingDir::new(
+        Cow::Borrowed(dir),
+        Some(Cow::Owned(app)),
+        crate::reading::LinkFollow::ungated(),
+    )
 }
 
 fn decode(rec: &Record<'_>, dir: &Path) -> Result<FileEntry, Restart> {

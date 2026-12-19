@@ -231,7 +231,11 @@ impl LocalWindowsVolume {
         #[cfg(not(any(test, feature = "testing")))]
         let tally = Arc::new(ListingTally::default());
         let named = Named::new(at.app.wire().into_owned());
-        let dir = ListingDir::new(Cow::Owned(at.os), Some(Cow::Owned(at.app)));
+        let dir = ListingDir::new(
+            Cow::Owned(at.os),
+            Some(Cow::Owned(at.app)),
+            LinkFollow::of(self.host.listings()),
+        );
         Box::pin(list_reporting_progress(
             dir,
             named,
@@ -387,7 +391,11 @@ impl Volume for LocalWindowsVolume {
                         self.host.listings(),
                         volume_id,
                         &at.app,
-                        &ListingDir::new(Cow::Owned(at.os), Some(Cow::Borrowed(&at.app))),
+                        &ListingDir::new(
+                            Cow::Owned(at.os),
+                            Some(Cow::Borrowed(&at.app)),
+                            LinkFollow::of(self.host.listings()),
+                        ),
                         mutation,
                     );
                 }

@@ -297,9 +297,9 @@ export function createEntryActivation(deps: EntryActivationDeps): EntryActivatio
         deps.openEnterMenu(entry)
         return
       case 'launch': {
-        // A link the listing left unfollowed (a target it wasn't allowed to touch yet, or one that
-        // stalled) may point at a folder: look now, since a person asked, and step in like any link
-        // to a folder. Anything else goes on to launch, as it always did.
+        // A link the listing left unfollowed (a target it wasn't allowed to touch while the Full Disk
+        // Access question was open) may point at a folder: look now, since a person asked, and step
+        // in like any link to a folder. Anything else goes on to launch, as it always did.
         if (await linkPointsAtFolder(entry)) {
           await browse(entry)
           return
@@ -364,6 +364,12 @@ export function createEntryActivation(deps: EntryActivationDeps): EntryActivatio
   async function openForTool(entry: FileEntry, gate: ToolOpenGate): Promise<ToolOpenAnswer> {
     const activation = activationOf(entry)
     const launches = activation === 'launch' || activation === 'choose'
+    // An unfollowed link to a folder browses, as it does for Enter, so a tool's open can't drift from it.
+    if (activation === 'launch' && (await linkPointsAtFolder(entry))) {
+      if ('expectedPath' in gate && entry.path !== gate.expectedPath) return 'changedWhileAsking'
+      await browse(entry)
+      return 'opened'
+    }
     if ('expectedPath' in gate) {
       if (entry.path !== gate.expectedPath) return 'changedWhileAsking'
       if (launches) {

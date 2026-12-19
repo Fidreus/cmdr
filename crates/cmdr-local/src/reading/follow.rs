@@ -43,8 +43,8 @@ impl LinkFollow {
         Self::new(listings.full_disk_access_pending())
     }
 
-    /// A follower with no gate: for a listing whose caller has no host to ask (a test). ❌
-    /// Production code builds [`LinkFollow::of`].
+    /// A follower with no gate, for a test with no host to ask.
+    #[cfg(test)]
     pub(crate) fn ungated() -> Self {
         Self::new(false)
     }

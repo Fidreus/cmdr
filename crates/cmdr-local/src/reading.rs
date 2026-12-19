@@ -64,7 +64,7 @@ fn read_dot_hidden_names(root_dir: &Path) -> HashSet<String> {
 /// rows carry app paths.
 pub fn list_directory_core(path: &Path, listings: &dyn ListingHost) -> Result<Vec<FileEntry>, std::io::Error> {
     list_directory_core_impl(
-        &listing_dir_of(path)?.following(LinkFollow::of(listings)),
+        &listing_dir_of(path, listings)?,
         None,
         false,
         listings,
@@ -73,9 +73,9 @@ pub fn list_directory_core(path: &Path, listings: &dyn ListingHost) -> Result<Ve
 }
 
 /// The reader's folder for a native `path` a caller outside the volumes hands in.
-fn listing_dir_of(path: &Path) -> std::io::Result<ListingDir<'_>> {
+fn listing_dir_of<'a>(path: &'a Path, listings: &dyn ListingHost) -> std::io::Result<ListingDir<'a>> {
     let (os, app) = located(path)?;
-    Ok(ListingDir::new(os, app.map(Cow::Owned)))
+    Ok(ListingDir::new(os, app.map(Cow::Owned), LinkFollow::of(listings)))
 }
 
 /// Like `list_directory_core`, but publishes a running count into `tally` as it stats.
@@ -133,7 +133,6 @@ pub(crate) async fn list_reporting_progress(
 ) -> Result<Vec<FileEntry>, VolumeError> {
     let tally_for_listing = Arc::clone(&tally);
     let listing = tokio::task::spawn_blocking(move || {
-        let dir = dir.following(LinkFollow::of(host.listings()));
         list_directory_core_with_tally(&dir, &tally_for_listing, is_volume_root, host.listings(), pick)
             .map_err(|e| named.error(&e))
     });
@@ -171,7 +170,7 @@ pub fn list_directory_with(
     lister: Lister,
 ) -> Result<Vec<FileEntry>, std::io::Error> {
     list_directory_core_impl(
-        &listing_dir_of(path)?.following(LinkFollow::of(listings)),
+        &listing_dir_of(path, listings)?,
         Some(&ListingTally::default()),
         is_volume_root,
         listings,

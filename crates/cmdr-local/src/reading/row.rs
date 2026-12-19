@@ -100,19 +100,15 @@ pub(crate) struct ListingDir<'a> {
 }
 
 impl<'a> ListingDir<'a> {
-    /// `os`, whose rows join under `app` when it can carry them ([`rows_can_carry`]).
-    pub(crate) fn new(os: Cow<'a, Path>, app: Option<Cow<'a, AppPath>>) -> Self {
+    /// `os`, whose rows join under `app` when it can carry them ([`rows_can_carry`]), and whose
+    /// links are followed through `follow` (`LinkFollow::of(listings)`): there's no folder without
+    /// one, so no lister can skip the Full Disk Access gate.
+    pub(crate) fn new(os: Cow<'a, Path>, app: Option<Cow<'a, AppPath>>, follow: LinkFollow) -> Self {
         Self {
             os,
             app: app.filter(|app| rows_can_carry(app)),
-            follow: LinkFollow::ungated(),
+            follow,
         }
-    }
-
-    /// This folder, whose links are followed through `follow` (`LinkFollow::of(listings)`).
-    #[must_use]
-    pub(crate) fn following(self, follow: LinkFollow) -> Self {
-        Self { follow, ..self }
     }
 
     /// How this folder's entries follow a link.
