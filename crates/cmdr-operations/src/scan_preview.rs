@@ -268,12 +268,12 @@ impl Operations {
                 // dialog on its spinner with no preview to give up on. A deadline here
                 // degrades to the parent volume below, which reaches a terminal outcome the
                 // ordinary way.
-                let (engine, owned_id) = (self.clone(), volume_id.to_string());
+                let (volumes, owned_id) = (self.host().volumes_arc(), volume_id.to_string());
                 let resolved = timeout_detached_typed(
                     ROUTED_PICK_LIMIT,
                     || DeadlineError::TimedOut,
                     |detail| DeadlineError::Unexpected { detail },
-                    async move { Ok::<_, DeadlineError>(engine.host().volumes().resolve(&owned_id, &path).await) },
+                    async move { Ok::<_, DeadlineError>(volumes.resolve(&owned_id, &path).await) },
                 )
                 .await;
                 // The route gates whether we actually got the routed volume: a mislabeled

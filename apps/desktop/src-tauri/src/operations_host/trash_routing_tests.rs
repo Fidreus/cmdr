@@ -106,6 +106,10 @@ async fn trashing_inside_a_restic_view_refuses_but_a_lookalike_folder_does_not()
     let in_view = trash(vec![app_path_of(&repo.join("Browse snapshots/latest/Users/me/a.txt"))]).await;
     assert!(read_only_source(&in_view), "{in_view:?}");
 
+    // The `Browse snapshots` row itself is the view's root: refused too.
+    let row = trash(vec![app_path_of(&repo.join("Browse snapshots"))]).await;
+    assert!(read_only_source(&row), "{row:?}");
+
     let lookalike: &Path = &dir.path().join("photos/Browse snapshots/absent.txt");
     let ordinary = trash(vec![app_path_of(lookalike)]).await;
     assert!(!read_only_source(&ordinary), "{ordinary:?}");

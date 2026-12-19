@@ -98,36 +98,96 @@ async fn a_source_inside_a_git_portal_scans_through_the_portal_volume() {
 }
 
 /// The first source decides, as a pane's selection lives in one folder: a plain
-/// first source takes the plain path even when a later one is routed.
+/// first source takes the local walk even when a later one is routed. Both files
+/// are real, so the local walk counts 2; a routed pick would walk the routed
+/// volume, which holds neither the plain file nor a second entry.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_routed_pick_asks_only_about_the_first_source() {
     let engine = TestOperations::new();
     engine.register_local_root();
+    let dir = cmdr_fs::testing::TestDir::new("first_source_decides");
+    let plain = dir.join("plain.txt");
+    std::fs::write(&plain, b"x").expect("a file");
+    let zip = dir.join("bundle.zip");
+    std::fs::create_dir_all(&zip).expect("a folder named like an archive");
+    std::fs::write(zip.join("a.txt"), b"x").expect("a file inside");
+    let zip_path = crate::testing::app_path_of(&zip);
+    let inner = crate::testing::app_path_of(&zip.join("a.txt"));
     engine.volumes().route(
-        app_path!("/repo/bundle.zip"),
+        &zip_path,
         RoutedKind::Archive,
-        routed_volume("/repo/bundle.zip").await,
+        Arc::new(InMemoryVolume::new("routed")) as Arc<dyn Volume>,
     );
-    let sink = Arc::new(CollectorScanPreviewSink::new());
-    let started = engine
-        .start_scan_preview(
-            Arc::clone(&sink) as Arc<dyn ScanPreviewEventSink>,
-            Uuid::new_v4().to_string(),
-            vec![
-                app_path!("/nowhere/plain.txt").to_owned(),
-                app_path!("/repo/bundle.zip/a.txt").to_owned(),
-            ],
-            "root".into(),
-            50,
-            ScanPreviewPurpose::Transfer,
-            cmdr_fs::os_junk_files::OsJunkFiles::Include,
-        )
-        .await
-        .expect("the scan starts");
-    wait_until_async(WAIT, "the local walk settles", || {
-        !sink.errors.lock().expect("collector mutex").is_empty()
-    })
-    .await;
+
+    let counted = files_counted(&engine, "root", vec![&crate::testing::app_path_of(&plain), &inner]).await;
+
+    assert_eq!(counted, 2, "both files, through the local walk the first source picked");
+}
+
+/// A routed `resolve` that never answers (a wedged share) doesn't hold the dialog:
+/// after the pick's bound the preview reads the parent volume instead.
+#[tokio::test(start_paused = true)]
+async fn a_routed_pick_that_never_answers_falls_back_to_the_parent_after_its_bound() {
+    use crate::host::testing::{FakeVolumes, RecordingEngineEvents};
+    use crate::host::{OperationVolumes, UnregisteredVolume, VolumeAnswer};
+    use cmdr_fs::volume::ResolvedVolume;
+    use cmdr_operation_log::rollback::VolumeLookup;
+
+    struct Wedged(Arc<FakeVolumes>);
+    impl VolumeLookup for Wedged {
+        fn get(&self, id: &str) -> Option<Arc<dyn Volume>> {
+            self.0.get(id)
+        }
+    }
+    impl OperationVolumes for Wedged {
+        fn resolve<'a>(&'a self, _: &'a str, _: &'a AppPath) -> VolumeAnswer<'a, ResolvedVolume> {
+            Box::pin(std::future::pending())
+        }
+        fn routes_over_its_parent(&self, _: &AppPath) -> bool {
+            true
+        }
+        fn path_is_inside_archive<'a>(&'a self, v: &'a str, p: &'a AppPath) -> VolumeAnswer<'a, bool> {
+            self.0.path_is_inside_archive(v, p)
+        }
+        fn path_crosses_archive_boundary<'a>(&'a self, v: &'a str, p: &'a AppPath) -> VolumeAnswer<'a, bool> {
+            self.0.path_crosses_archive_boundary(v, p)
+        }
+        fn find_by_root(&self, r: &AppPath) -> Option<(String, Arc<dyn Volume>)> {
+            self.0.find_by_root(r)
+        }
+        fn forget_archive_index(&self, p: &AppPath) {
+            self.0.forget_archive_index(p);
+        }
+        fn on_volume_arrival(&self, l: Box<dyn Fn(&str) + Send + Sync>) {
+            self.0.on_volume_arrival(l);
+        }
+        fn unregistered<'a>(&'a self, v: &'a str) -> VolumeAnswer<'a, UnregisteredVolume> {
+            self.0.unregistered(v)
+        }
+    }
+
+    let fake = Arc::new(FakeVolumes::default());
+    fake.register(
+        "root",
+        crate::local_disk::folder_volume("Test root", "/", crate::host::testing::pane_order_host()),
+    );
+    let engine = crate::Operations::builder(Arc::new(Wedged(fake)), Arc::new(RecordingEngineEvents::default())).build();
+    let dir = cmdr_fs::testing::TestDir::new("wedged_pick");
+    let plain = dir.join("plain.txt");
+    std::fs::write(&plain, b"x").expect("a file");
+
+    let start = engine.start_scan_preview(
+        Arc::new(CollectorScanPreviewSink::new()) as Arc<dyn ScanPreviewEventSink>,
+        Uuid::new_v4().to_string(),
+        vec![crate::testing::app_path_of(&plain)],
+        "root".into(),
+        50,
+        ScanPreviewPurpose::Transfer,
+        cmdr_fs::os_junk_files::OsJunkFiles::Include,
+    );
+    tokio::pin!(start);
+    tokio::time::advance(Duration::from_secs(16)).await;
+    let started = start.await.expect("the start returns once the bound passes");
     engine.cancel_scan_preview(&started.preview_id);
 }
 

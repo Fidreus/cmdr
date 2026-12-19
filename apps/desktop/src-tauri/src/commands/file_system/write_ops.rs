@@ -386,7 +386,6 @@ pub fn answer_locked_sources(operation_id: String, answer: LockedSourcesAnswer) 
 }
 
 #[cfg(test)]
-#[cfg(test)]
 #[path = "write_ops_wire_path_test.rs"]
 mod write_ops_wire_path_test;
 
