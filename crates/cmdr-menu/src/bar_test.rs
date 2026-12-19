@@ -127,7 +127,8 @@ menu menu.bar.view id=menu_view
   14 item queue_show menu.view.operationQueue [Cmd+Alt+Q] tracked
   15 item operation_log menu.view.operationLog [Cmd+Alt+L] tracked
   16 item suggested_ops menu.view.suggestedOps [Shift+F10] tracked
-  17 item ask_cmdr menu.view.askCmdr [F10] tracked
+  17 item ai_activity menu.view.aiActivity tracked
+  18 item ask_cmdr menu.view.askCmdr [F10] tracked
 menu menu.bar.go id=menu_go
   0 item go_back menu.go.back [Cmd+[] tracked
   1 item go_forward menu.go.forward [Cmd+]] tracked
@@ -260,7 +261,8 @@ menu menu.bar.view
   16 item queue_show menu.view.operationQueue [Ctrl+Shift+Q] tracked
   17 item operation_log menu.view.operationLog [Ctrl+Shift+L] tracked
   18 item suggested_ops menu.view.suggestedOps tracked
-  19 item ask_cmdr menu.view.askCmdr [Ctrl+Shift+K] tracked
+  19 item ai_activity menu.view.aiActivity tracked
+  20 item ask_cmdr menu.view.askCmdr [Ctrl+Shift+K] tracked
 menu menu.bar.go
   0 item go_back menu.go.back [Alt+Left] tracked
   1 item go_forward menu.go.forward [Alt+Right] tracked
@@ -395,7 +397,8 @@ menu menu.bar.view
   16 item queue_show menu.view.operationQueue [Ctrl+Shift+Q] tracked
   17 item operation_log menu.view.operationLog [Ctrl+Shift+L] tracked
   18 item suggested_ops menu.view.suggestedOps tracked
-  19 item ask_cmdr menu.view.askCmdr [Ctrl+Shift+K] tracked
+  19 item ai_activity menu.view.aiActivity tracked
+  20 item ask_cmdr menu.view.askCmdr [Ctrl+Shift+K] tracked
 menu menu.bar.go
   0 item go_back menu.go.back [Alt+Left] tracked
   1 item go_forward menu.go.forward [Alt+Right] tracked

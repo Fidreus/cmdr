@@ -274,6 +274,11 @@ launches (verified with Playwright 1.65.1 and `PLAYWRIGHT_BROWSERS_PATH=/nonexis
   On a tauri-playwright bump: if the new version has `mode`, drop the patch; if not, re-apply it, or every test fails at
   setup again. The same patch adds `mcpTcpPort` (Tauri mode over loopback TCP, for Windows:
   `../e2e-playwright/DETAILS.md` § "The Windows arm"); keep it too until upstream has an equivalent.
+- **The patch also serializes `PluginClient.send`.** The wire has no request ids (one reply line per command, in order),
+  so an un-awaited command (a fire-and-forget `evaluate`) used to leave its reply for the NEXT command's waiter,
+  shifting every later reply by one (macOS: the leak guard read `leaked.join is not a function`). Now one command is in
+  flight at a time. Regression test: `../e2e-playwright/plugin-client-replies.test.ts`. Drop it only once upstream
+  matches replies by id.
 - **Why it mattered beyond the download**: Ubuntu 26.04 is newer than Playwright's platform registry, so installing
   Chromium took a `PLAYWRIGHT_HOST_PLATFORM_OVERRIDE` arch tag plus a hand-synced list of Chromium runtime libs (since
   `--with-deps` refuses 26.04), both re-checked on every Playwright bump. A Playwright bump now touches nothing here.

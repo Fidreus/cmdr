@@ -208,6 +208,7 @@ command_palette app.commandPalette@file 1 0 1 1
 queue_show queue.show@app 1 1 1 1
 operation_log log.operationLog@app 1 1 1 1
 suggested_ops suggestedOps.show@app 1 1 1 1
+ai_activity activity.show@app 1 1 1 1
 ask_cmdr askCmdr.toggle@app 1 1 1 1
 go_back nav.back@file 1 0 1 1
 go_forward nav.forward@file 1 0 1 1
@@ -309,6 +310,7 @@ command_palette app.commandPalette@file 1 0 1 1
 queue_show queue.show@app 1 1 1 1
 operation_log log.operationLog@app 1 1 1 1
 suggested_ops suggestedOps.show@app 1 1 1 1
+ai_activity activity.show@app 1 1 1 1
 ask_cmdr askCmdr.toggle@app 1 1 1 1
 go_back nav.back@file 1 0 1 1
 go_forward nav.forward@file 1 0 1 1
@@ -414,6 +416,7 @@ command_palette app.commandPalette@file 1 0 1 1
 queue_show queue.show@app 1 1 1 1
 operation_log log.operationLog@app 1 1 1 1
 suggested_ops suggestedOps.show@app 1 1 1 1
+ai_activity activity.show@app 1 1 1 1
 ask_cmdr askCmdr.toggle@app 1 1 1 1
 go_back nav.back@file 1 0 1 1
 go_forward nav.forward@file 1 0 1 1
