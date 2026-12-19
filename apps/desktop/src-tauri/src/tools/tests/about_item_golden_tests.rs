@@ -107,7 +107,12 @@ async fn a_protected_file_leads_with_what_stays_home() {
     );
     assert_eq!(answer["about"]["contentsStayHome"], "credentials");
     assert_eq!(answer["about"]["identity"]["value"]["name"], "id_ed25519");
-    for row in ["realType", "download", "lastOpened", "defaultApp"] {
+    // `lastOpened` is a macOS-only row (Spotlight), so it's pinned there only.
+    let mut rows = vec!["realType", "download", "defaultApp"];
+    if cfg!(target_os = "macos") {
+        rows.push("lastOpened");
+    }
+    for row in rows {
         assert_eq!(
             answer["about"][row],
             json!({ "state": "unknown", "value": "protected" }),
