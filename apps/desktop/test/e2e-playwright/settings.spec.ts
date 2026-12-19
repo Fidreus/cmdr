@@ -66,6 +66,7 @@ test.describe('Settings page', () => {
       'Archives',
       'Notifications',
       'Search',
+      'Background',
       'Indexing',
       'Drive indexing',
       'Image indexing',
