@@ -152,7 +152,7 @@ pub trait ListingHost: Send + Sync {
     ///
     /// For the local reader, which follows each child link to learn whether it points at a
     /// folder, and must not follow one into a protected place meanwhile (#2116). One call per
-    /// listing or per watcher batch, ❌ never per entry. The default is `false`, the right answer off macOS and for a
+    /// listing, ❌ never per entry. The default is `false`, the right answer off macOS and for a
     /// host with no such question; Cmdr answers with its Full Disk Access gate.
     fn full_disk_access_pending(&self) -> bool {
         false

@@ -464,8 +464,8 @@ fn assert_restarts_from_scratch(label: &str, second: &dyn Fn(&mut [u64]) -> io::
     let progress = tally.snapshot();
     assert_eq!(
         (progress.files, progress.dirs),
-        (STREAM_FILES + 1, 1),
-        "{label}: the tally counts each entry once (a link counts as a file until the listing learns its kind)"
+        (STREAM_FILES, 2),
+        "{label}: the tally counts each entry once (the link to a folder counts as one)"
     );
 }
 

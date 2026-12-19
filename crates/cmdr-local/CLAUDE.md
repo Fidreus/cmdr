@@ -37,13 +37,13 @@ alias `LocalVolume`; only OS-dependent code names a sibling (`platform/mod.rs`).
 - **❗ The two listers yield the same entries, field for field** (`reading_parity_test.rs` runs every cell through
   both): delete trusts `is_symlink`, hardlink dedup `inode`. A doubtful bulk record re-stats through `entry_from_lstat`,
   a doubtful stream re-lists through `read_dir` from scratch: ❌ never drop, invent, merge, or return a partial listing.
-  `added_at` is filled on APFS/HFS+ by either lister and by `get_single_entries`. DETAILS § "The local reader".
+  `added_at` is filled on APFS/HFS+ by either lister and by `get_single_entry`. DETAILS § "The local reader".
 - **`FileEntry::is_hidden` folds in `UF_HIDDEN` and root-only `/.hidden`** on top of the dot check, with no extra
   syscall.
 - **Feed `on_progress` in `list_directory`** through the tally the async side samples. DETAILS § "The local reader".
-- **No lister follows a link**: it lists the link, and `LinkFollow` (`crates/cmdr-local/src/reading/follow.rs`) learns
-  its kind in one batch, off protected places while the Full Disk Access question is open and bounded on a dead mount
-  (#2116). ❌ No `stat` of a link's target elsewhere, ❌ no spin loops. DETAILS § "Following a link".
+- **Follow a link only through `LinkFollow`** (`crates/cmdr-local/src/reading/follow.rs`): inline, and off protected
+  places while the Full Disk Access question is open (#2116). ❌ No bare `stat` of a target in a lister. DETAILS §
+  "Following a link".
 - **A test build answers space from `statvfs`, never NSURL** (#357). Gate test scaffolding on
   `any(test, feature = "testing")`, ❌ never `cfg(test)` alone: the app's tests turn `testing` on and need the same
   behavior. A gate that changes BEHAVIOR reads `TEST_FAST_PATHS` instead, so the engine's bench measures what ships.

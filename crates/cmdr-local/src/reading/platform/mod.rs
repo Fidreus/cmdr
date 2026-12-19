@@ -58,7 +58,7 @@ const _: fn(&Path) -> bool = added_is_supported;
 #[cfg(any(test, feature = "testing"))]
 const _: fn(&Path) -> Option<u64> = added_at_by_path;
 
-/// A native path a caller outside the volumes hands the reader (`get_single_entries`,
+/// A native path a caller outside the volumes hands the reader (`get_single_entry`,
 /// `list_directory_core`): the path the OS opens, and the app path its rows carry where that
 /// differs from today's text of the OS path (`None` on macOS and Linux, where it doesn't).
 /// On Windows either spelling (`C:\x`, `C:/x`) crosses through `from_native`.
@@ -96,7 +96,7 @@ pub(crate) use imp::mode_of;
 /// Every entry of `path`, unsorted, through the lister this OS and `pick` choose.
 pub(crate) use imp::read_entries;
 
-/// `entry`, built by `get_single_entries` from its own stat, made equal to its row in its
+/// `entry`, built by `get_single_entry` from its own stat, made equal to its row in its
 /// folder's listing (the added date macOS fills, the birth time Linux withholds).
 pub(crate) use imp::finish_single_entry;
 

@@ -31,7 +31,7 @@ use cmdr_fs::volume::WatchCoverage;
 use cmdr_listing::ListingId;
 use cmdr_listing::host::{ListingObserver, OpenedListing};
 use cmdr_listing::{Listings, RefreshOutcome};
-use cmdr_local::reading::{get_single_entries, list_directory_core};
+use cmdr_local::reading::{get_single_entry, list_directory_core};
 
 #[cfg(target_os = "macos")]
 mod fsevents;
@@ -597,7 +597,7 @@ pub(super) fn handle_directory_change_incremental(listing_id: &str, changes: Vec
 
     // Resolve the watched dir's symlinks once per batch, so events FSEvents reports
     // under a symlinked root's real target (Google Drive's "My Drive" → `~/My Drive`)
-    // still match. This is a `realpath` syscall like the per-event `get_single_entries`
+    // still match. This is a `realpath` syscall like the per-event `get_single_entry`
     // stats below, so it adds no new blocking class here; falls back to `dir_path` if
     // the dir vanished mid-batch (the re-read path handles a deleted watch root).
     let canonical_dir = std::fs::canonicalize(&dir_path).unwrap_or_else(|_| dir_path.clone());
@@ -635,11 +635,14 @@ pub(super) fn handle_directory_change_incremental(listing_id: &str, changes: Vec
     // Stat every path BEFORE handing the batch over: the engine takes its locks
     // after, and a stat on a slow disk must not sit inside one. On Windows the stat
     // reads a case-only rename's old spelling as gone rather than answering for the
-    // new name (`get_single_entries`'s doc).
-    // One batch for the links' kinds, not one hand-off per path (`get_single_entries`).
-    let unique_paths: Vec<PathBuf> = unique_paths.into_iter().collect();
-    let entries = get_single_entries(&unique_paths, &crate::listing_host::backends::AppListings);
-    let children: Vec<(PathBuf, Option<FileEntry>)> = unique_paths.into_iter().zip(entries).collect();
+    // new name (`get_single_entry`'s doc).
+    let children: Vec<(PathBuf, Option<FileEntry>)> = unique_paths
+        .into_iter()
+        .map(|path| {
+            let entry = get_single_entry(&path, &crate::listing_host::backends::AppListings).ok();
+            (path, entry)
+        })
+        .collect();
 
     crate::listing_host::listings().observe_children(&ListingId::new(listing_id), children);
 }

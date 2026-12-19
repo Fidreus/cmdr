@@ -853,18 +853,14 @@ fn synthetic_entry_diff_refreshes_a_row_the_listing_already_holds() {
     use cmdr_listing::DiffChangeType;
     use cmdr_listing::testing::TestListing;
     use cmdr_listing::testing::{hold_diffs, pending_changes};
-    use cmdr_local::reading::get_single_entries;
+    use cmdr_local::reading::get_single_entry;
 
     let engine = TestOperations::seeing(&panes);
     let tmp = create_test_dir("synthetic_diff_duplicate");
     let new_path = tmp.path().join("made.txt");
     fs::write(&new_path, b"fresh contents").expect("write the new file on disk");
-    let mut stale = get_single_entries(
-        std::slice::from_ref(&new_path),
-        cmdr_fs::volume::host::VolumeHost::detached().listings(),
-    )
-    .remove(0)
-    .expect("stat the new file");
+    let mut stale = get_single_entry(&new_path, cmdr_fs::volume::host::VolumeHost::detached().listings())
+        .expect("stat the new file");
     stale.size = Some(1);
     let listing = TestListing::new()
         .path(tmp.path())

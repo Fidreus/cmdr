@@ -81,12 +81,8 @@ fn an_applied_bulk_rename_journals_the_mtime_undo_verifies_on() {
     let destination = tmp.join("after.txt");
     fs::write(&source, "reviewed").expect("write fixture");
     let row = local_row("journaled", source.clone(), destination.clone());
-    let live = cmdr_local::reading::get_single_entries(
-        std::slice::from_ref(&source),
-        cmdr_fs::volume::host::VolumeHost::detached().listings(),
-    )
-    .remove(0)
-    .expect("read the live entry");
+    let live = cmdr_local::reading::get_single_entry(&source, cmdr_fs::volume::host::VolumeHost::detached().listings())
+        .expect("read the live entry");
 
     let op_id = "op-bulk-rename-mtime";
     let scope = Arc::new(engine.op_scope());

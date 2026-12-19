@@ -273,7 +273,7 @@ fn entry_from_record(
         // today's minimal row needs to know whether it's a link, which only an
         // unerrored record's valid type can say.
         let hint = if record.error == 0 { record.obj_type } else { None };
-        return match entry_from_lstat(&path, row, dot_hidden, added) {
+        return match entry_from_lstat(&path, row, dot_hidden, added, dir.follow()) {
             Ok(entry) => Ok(Some(entry)),
             Err(row) => hint
                 .map(|obj_type| Some(minimal_row(row, obj_type == VLNK, dot_hidden)))
@@ -288,7 +288,7 @@ fn entry_from_record(
             name: row.name.clone(),
             path: row.path.clone(),
         };
-        return Ok(Some(match single_entry(&path, row) {
+        return Ok(Some(match single_entry(&path, row, dir.follow()) {
             Ok(entry) => FileEntry {
                 is_hidden: entry.is_hidden || dot_hidden.contains(&*entry.name.wire()),
                 ..entry
@@ -298,11 +298,11 @@ fn entry_from_record(
     }
     let Row { name, path: row_path } = row;
 
-    // `getattrlistbulk` never follows a link, and neither does this lister: a link lists as the
-    // link it is, and the listing resolves every link's kind in one batch afterwards
-    // (`reading/follow.rs`).
+    // `getattrlistbulk` never follows a link: a link's folderness is its
+    // target's, one `stat` away, while everything else stays the link's own.
     let is_symlink = attrs.obj_type == VLNK;
-    let is_dir = attrs.obj_type == VDIR;
+    let target_is_dir = is_symlink && dir.follow().target_is_dir(&path);
+    let is_dir = attrs.obj_type == VDIR || target_is_dir;
     // `Metadata::is_file()`: a regular file, never a link, device, or socket.
     let regular = attrs.file.filter(|_| attrs.obj_type == VREG);
 
@@ -346,7 +346,7 @@ fn fd_is_bulk_eligible(dir: &File) -> bool {
 }
 
 /// Whether the folder holding `path` lists in bulk, the question
-/// `get_single_entries` asks so a re-stat carries the added date its folder's
+/// `get_single_entry` asks so a re-stat carries the added date its folder's
 /// listing does. Asks the PARENT: `statfs` on the path itself would follow a
 /// final symlink to wherever it points.
 pub(super) fn parent_is_bulk_eligible(path: &Path) -> bool {

@@ -63,7 +63,13 @@ fn read_dot_hidden_names(root_dir: &Path) -> HashSet<String> {
 /// `path` is a native path (on Windows either spelling, `C:\x` or the app path's `C:/x`); the
 /// rows carry app paths.
 pub fn list_directory_core(path: &Path, listings: &dyn ListingHost) -> Result<Vec<FileEntry>, std::io::Error> {
-    list_directory_core_impl(&listing_dir_of(path)?, None, false, listings, Pick::ByFilesystem)
+    list_directory_core_impl(
+        &listing_dir_of(path)?.following(LinkFollow::of(listings)),
+        None,
+        false,
+        listings,
+        Pick::ByFilesystem,
+    )
 }
 
 /// The reader's folder for a native `path` a caller outside the volumes hands in.
@@ -127,6 +133,7 @@ pub(crate) async fn list_reporting_progress(
 ) -> Result<Vec<FileEntry>, VolumeError> {
     let tally_for_listing = Arc::clone(&tally);
     let listing = tokio::task::spawn_blocking(move || {
+        let dir = dir.following(LinkFollow::of(host.listings()));
         list_directory_core_with_tally(&dir, &tally_for_listing, is_volume_root, host.listings(), pick)
             .map_err(|e| named.error(&e))
     });
@@ -164,7 +171,7 @@ pub fn list_directory_with(
     lister: Lister,
 ) -> Result<Vec<FileEntry>, std::io::Error> {
     list_directory_core_impl(
-        &listing_dir_of(path)?,
+        &listing_dir_of(path)?.following(LinkFollow::of(listings)),
         Some(&ListingTally::default()),
         is_volume_root,
         listings,
@@ -172,7 +179,7 @@ pub fn list_directory_with(
     )
 }
 
-/// The added date `get_single_entries` and the `read_dir` lister fill on APFS and
+/// The added date `get_single_entry` and the `read_dir` lister fill on APFS and
 /// HFS+: one `getattrlist` without following a link. `None` elsewhere.
 #[cfg(any(test, feature = "testing"))]
 pub fn added_at_by_path(path: &Path) -> Option<u64> {
@@ -249,12 +256,6 @@ impl ListingTally {
         }
     }
 
-    /// A link counted as a file turned out to point at a folder: count it as one.
-    fn count_file_as_folder(&self) {
-        self.files.fetch_sub(1, Ordering::Relaxed);
-        self.dirs.fetch_add(1, Ordering::Relaxed);
-    }
-
     /// Back to zero, for a listing that discards what it counted and starts over
     /// (a bulk stream re-listing through `read_dir`), so the readout never
     /// counts an entry twice.
@@ -301,8 +302,6 @@ fn list_directory_core_impl(
     benchmark::log_event("read_entries START");
     let read_start = std::time::Instant::now();
     let mut entries = platform::read_entries(dir, &dot_hidden_names, tally, pick)?;
-    // One batch for every link's kind, once the whole folder is read (`follow.rs`).
-    learn_link_kinds(&mut entries, dir, LinkFollow::of(listings), tally);
     let read_time = read_start.elapsed();
     benchmark::log_event_value("read_entries END, entries", entries.len());
 
@@ -369,7 +368,7 @@ fn read_dir_entries(
         let Some((entry_path, row)) = dir.child(&entry.file_name()) else {
             continue;
         };
-        let file_entry = entry_from_lstat(&entry_path, row, dot_hidden, added).unwrap_or_else(|row| {
+        let file_entry = entry_from_lstat(&entry_path, row, dot_hidden, added, dir.follow()).unwrap_or_else(|row| {
             // `d_type` still says whether it's a link, which picks the row's icon.
             let is_symlink = entry.file_type().is_ok_and(|ft| ft.is_symlink());
             minimal_row(row, is_symlink, dot_hidden)
@@ -390,11 +389,12 @@ pub(crate) fn entry_from_lstat(
     row: Row,
     dot_hidden: &HashSet<String>,
     added: AddedAt,
+    follow: &LinkFollow,
 ) -> Result<FileEntry, Row> {
     let Ok(metadata) = platform::lstat(path) else {
         return Err(row);
     };
-    let entry = entry_from_metadata(row, &metadata, dot_hidden);
+    let entry = entry_from_metadata(path, row, &metadata, dot_hidden, follow);
     match added {
         #[cfg(target_os = "macos")]
         AddedAt::Fetch => Ok(FileEntry {
@@ -421,60 +421,32 @@ pub(crate) fn minimal_row(row: Row, is_symlink: bool, dot_hidden: &HashSet<Strin
     }
 }
 
-/// [`get_single_entries`] of one path, with its error: what the reader's own tests read.
-#[cfg(test)]
-pub(crate) fn get_single_entry(path: &Path, listings: &dyn ListingHost) -> Result<FileEntry, std::io::Error> {
-    let mut entry = unfollowed_entry(path)?;
-    if entry.is_symlink && LinkFollow::of(listings).kind(&located(path)?.0) {
-        entry.learn_link_is_folder();
-    }
-    Ok(entry)
-}
-
-/// Gets the entry of each of `paths` (single files or folders), index-aligned: `None` for one that
-/// can't be read. Used where a caller needs metadata without listing a folder, like the watcher's
-/// re-stat of the paths an event batch names.
+/// Gets metadata for a single file or directory path.
 ///
-/// A link's kind is learned for ALL of them in ONE batch (`follow.rs`), so a batch pays one hand-off.
-///
+/// Used when we need metadata for a single path rather than listing
+/// a directory. Useful for symlink target resolution and volume implementations.
 /// Builds the same entry a listing of its folder does (through
 /// `entry_from_metadata`), added date included, except that it never applies a
 /// volume root's `/.hidden`.
 ///
-/// Each path is a native path (on Windows either spelling, `C:\x` or the app path's `C:/x`); the
+/// `path` is a native path (on Windows either spelling, `C:\x` or the app path's `C:/x`); the
 /// entry carries its app path.
 ///
-/// A path whose folder holds the entry under another spelling of its last name reads as `None` (`NotFound`) when the folder holds the entry under another spelling of its last name. A
+/// `NotFound` when the folder holds the entry under another spelling of its last name. A
 /// Windows stat of `a.txt` answers for `A.txt`, so a case-only rename's old name would read as
 /// still there, and the watcher, which stats every name it hears about, would keep both rows
 /// (#1330). That costs one more call on Windows (the folder's own name for the entry); none on
 /// macOS and Linux, whose stat answers for the name as given.
-pub fn get_single_entries(paths: &[PathBuf], listings: &dyn ListingHost) -> Vec<Option<FileEntry>> {
-    let mut entries: Vec<Option<FileEntry>> = paths.iter().map(|path| unfollowed_entry(path).ok()).collect();
-    let (at, natives): (Vec<usize>, Vec<PathBuf>) = entries
-        .iter()
-        .enumerate()
-        .filter(|(_, entry)| entry.as_ref().is_some_and(|entry| entry.is_symlink))
-        .filter_map(|(i, _)| located(&paths[i]).ok().map(|(os, _)| (i, os.into_owned())))
-        .unzip();
-    if natives.is_empty() {
-        return entries;
-    }
-    for (i, is_folder) in at.into_iter().zip(LinkFollow::of(listings).kinds(natives)) {
-        if is_folder && let Some(entry) = entries[i].as_mut() {
-            entry.learn_link_is_folder();
-        }
-    }
-    entries
-}
-
-/// The entry at the native `path` as its own `lstat` says, a link not yet followed.
-fn unfollowed_entry(path: &Path) -> Result<FileEntry, std::io::Error> {
+pub fn get_single_entry(path: &Path, listings: &dyn ListingHost) -> Result<FileEntry, std::io::Error> {
     let (os, app) = located(path)?;
     if !platform::named_exactly(&os)? {
         return Err(std::io::ErrorKind::NotFound.into());
     }
-    single_entry(&os, Row::of(&os, app.as_deref()).map_err(row::refused_row)?)
+    single_entry(
+        &os,
+        Row::of(&os, app.as_deref()).map_err(row::refused_row)?,
+        &LinkFollow::of(listings),
+    )
 }
 
 /// The path an OS change watch on the folder `folder` opens: `folder` itself on macOS and
@@ -496,28 +468,17 @@ pub fn listing_spelling_of(os_path: &Path) -> PathBuf {
     platform::app_spelling_of(os_path).unwrap_or_else(|| os_path.to_path_buf())
 }
 
-/// [`get_single_entries`] of the OS path `os`, as `row`, with a link's kind learned through
-/// `follow` (one hand-off for the one link).
-pub(crate) fn single_entry_following(os: &Path, row: Row, follow: LinkFollow) -> Result<FileEntry, std::io::Error> {
-    let mut entry = single_entry(os, row)?;
-    if entry.is_symlink && follow.kind(os) {
-        entry.learn_link_is_folder();
-    }
-    Ok(entry)
-}
-
-/// The entry of the OS path `os`, as `row`, a link NOT followed: its kind is the caller's to
-/// learn (`LinkFollow`), as a listing learns every link's in one batch.
-pub(crate) fn single_entry(os: &Path, row: Row) -> Result<FileEntry, std::io::Error> {
+/// [`get_single_entry`] of the OS path `os`, as `row`.
+pub(crate) fn single_entry(os: &Path, row: Row, follow: &LinkFollow) -> Result<FileEntry, std::io::Error> {
     let metadata = platform::lstat(os)?;
-    let entry = entry_from_metadata(row, &metadata, &HashSet::new());
+    let entry = entry_from_metadata(os, row, &metadata, &HashSet::new(), follow);
     Ok(platform::finish_single_entry(os, entry))
 }
 
 /// Which dates a listing of the folder `dir` carries beyond the modification
 /// date, by construction from what the listers fill: the added date iff the
 /// folder takes the bulk lister (APFS and HFS+, whose `read_dir` fallback and
-/// `get_single_entries` fill it too), the creation date iff `dir`'s own `stat`
+/// `get_single_entry` fill it too), the creation date iff `dir`'s own `stat`
 /// carries a birth time (macOS: always, `st_birthtime`; Linux: `statx`
 /// returned `STATX_BTIME`, which is when `Metadata::created` answers).
 ///
@@ -552,16 +513,23 @@ pub(crate) fn withhold_unclaimed_dates(entry: FileEntry, dates: SupportedDates) 
     }
 }
 
-/// Builds an entry from its `lstat`: everything from the link itself, a link included
-/// (`is_directory` false until its target's kind is learned, `follow.rs`).
+/// Builds an entry from its `lstat`: everything from the link itself, except
+/// `is_directory`, which follows a link to its target (one extra `stat`, through `follow`:
+/// gated and bounded, `follow.rs`).
 ///
 /// `dot_hidden` is the listing's `/.hidden` set (empty outside a volume root;
 /// see `read_dot_hidden_names`), asked once per entry here rather than re-read
 /// per entry by the caller. The added date is the caller's to fill.
-pub(crate) fn entry_from_metadata(row: Row, metadata: &fs::Metadata, dot_hidden: &HashSet<String>) -> FileEntry {
+pub(crate) fn entry_from_metadata(
+    path: &Path,
+    row: Row,
+    metadata: &fs::Metadata,
+    dot_hidden: &HashSet<String>,
+    follow: &LinkFollow,
+) -> FileEntry {
     let is_symlink = metadata.file_type().is_symlink();
-    // A link is the link: its target's kind is learned afterwards, in one batch (`follow.rs`).
-    let is_dir = metadata.is_dir();
+    let target_is_dir = is_symlink && follow.target_is_dir(path);
+    let is_dir = metadata.is_dir() || target_is_dir;
 
     let modified = metadata
         .modified()
@@ -599,26 +567,5 @@ pub(crate) fn entry_from_metadata(row: Row, metadata: &fs::Metadata, dot_hidden:
         group: os.group,
         is_hidden: is_hidden_by_name(&row.name.wire()) || os.flag_hidden || dot_hidden.contains(&*row.name.wire()),
         ..FileEntry::new(row.name, row.path, is_dir, is_symlink)
-    }
-}
-
-/// Learns every link in `entries`' kind in one batch, `dir` being the folder they were read in.
-fn learn_link_kinds(entries: &mut [FileEntry], dir: &ListingDir<'_>, follow: LinkFollow, tally: Option<&ListingTally>) {
-    let (at, natives): (Vec<usize>, Vec<PathBuf>) = entries
-        .iter()
-        .enumerate()
-        .filter(|(_, entry)| entry.is_symlink)
-        .filter_map(|(i, entry)| dir.named_child(&entry.name.wire()).map(|(os, _)| (i, os)))
-        .unzip();
-    if natives.is_empty() {
-        return;
-    }
-    for (i, is_folder) in at.into_iter().zip(follow.kinds(natives)) {
-        if is_folder {
-            entries[i].learn_link_is_folder();
-            if let Some(tally) = tally {
-                tally.count_file_as_folder();
-            }
-        }
     }
 }
