@@ -12,6 +12,13 @@
 //! A walked search's rows arrive in the walk's order, which is nothing a caller may lean on, so
 //! `entries` compare sorted by path.
 
+// The two test locks (one index at a time, one run at a time) are held across the call on purpose:
+// the whole cell is the critical section, and a multi-thread runtime runs the search itself.
+#![allow(
+    clippy::await_holding_lock,
+    reason = "the process-wide index and run locks span the whole cell"
+)]
+
 use std::sync::Arc;
 
 use cmdr_fs::entry::FileEntry;
