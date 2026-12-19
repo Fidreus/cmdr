@@ -110,6 +110,7 @@ and the only thing deciding; the grant is data it's handed. A tool still declare
   await, pause, resume, cancel, progress, list, roll back).
 - **They live in a new Tauri-free crate with host seams**, never in the app's `tools/` module. The app hosts it in stage
   1; the core-only binary hosts it later, and that stays cheap only if these handlers never see an `AppHandle`.
+- **The build plan** (crate, seams, places, jobs, milestones): `docs/specs/agent-access-tools-plan.md`.
 - **The CLI is generated from the same table**, so `cmdr <verb>`, the MCP tools, and Ask Cmdr can't drift.
 - **The license is a stated fact**: `cmdr status` and the MCP server info say `license: personal` or name the licensed
   organization. No result tells an agent what to say to its user: careful harnesses treat that as prompt injection, and
