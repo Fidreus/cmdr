@@ -100,7 +100,7 @@ describe('FullList column widths', () => {
     expect(live.columnWidthsState.widths.size).toBe(40 + 60)
     // Name was seeded from what rendered, so nothing jumped.
     expect(live.columnWidthsState.widths.name).toBeGreaterThan(400)
-    expect(rowTemplate(list.target)).toMatch(/^16px minmax\(\d+px, 1fr\) \d+px 100px \d+px$/)
+    expect(rowTemplate(list.target)).toMatch(/^16px \d+px \d+px 100px \d+px$/)
   })
 
   it('manual never drops a column in a narrow pane; the rows get a min width to scroll by', async () => {
@@ -108,7 +108,7 @@ describe('FullList column widths', () => {
     const { list } = await mountWith(250, manual)
     expect(list.target.querySelectorAll('.col-date').length).toBe(1)
     expect(list.target.querySelectorAll('.col-ext').length).toBe(1)
-    expect(rowTemplate(list.target)).toBe('16px minmax(300px, 1fr) 40px 70px 120px')
+    expect(rowTemplate(list.target)).toBe('16px 300px 40px 70px 120px')
     const region = list.target.querySelector<HTMLElement>('.listbox-region')
     // 24 chrome + (16 + 8) + (40 + 8) + (70 + 8) + (120 + 8) + 300
     expect(region?.style.minWidth).toBe('602px')
