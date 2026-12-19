@@ -7,32 +7,37 @@ pane, in a new Tauri-free crate, so the core-only binary ([#1997](https://github
 the same handlers later.
 
 **Issue**: [#1993](https://github.com/getcmdr/cmdr/issues/1993). Umbrella and decisions:
-[#1213](https://github.com/getcmdr/cmdr/issues/1213), `docs/specs/agent-access-plan.md`. Blocked only in its conflict
-and rollback milestones, on the spike's question 4 ([#1990](https://github.com/getcmdr/cmdr/issues/1990),
-`docs/notes/agent-access/rollbackable-before-start.md`, written in parallel). Everything before M8 can start now.
+[#1213](https://github.com/getcmdr/cmdr/issues/1213), `docs/specs/agent-access-plan.md`. The spike's question 4
+([#1990](https://github.com/getcmdr/cmdr/issues/1990)) is answered in
+`docs/notes/agent-access/rollbackable-before-start.md`; § Rollbackability folds it in.
 
-**Status**: planned 2026-12-19; nothing built. Review rounds come next (`docs/guides/multi-agent-refactors.md` § The
-loop), then execution.
+**Status**: planned 2026-12-19; review round 1 folded in; nothing built. Four calls are pending David (§ Pending David):
+the plan proceeds on the provisional picks, and each names the milestone a different answer would change.
 
 ## Loud rules (every milestone, every agent)
 
 - ❌ **No `tauri` in the crate, and no `AppHandle` in any handler.** The crate sees its host as a value of seams. If a
-  handler seems to need the app, add a seam that reports a fact, never a word (the `cmdr-operations` host rule).
+  handler seems to need the app, use a seam that reports a fact, never a word (the `cmdr-operations` host rule).
 - ❌ **No second tool for a question an existing tool answers.** A read that already exists path-addressed (`list_dir`,
-  `search`, `about_item`, `operations_list`, `operations_get`, `queue`) MOVES into the crate with its wire bytes
-  unchanged. Two near-identical tools make a model guess (`tools/DETAILS.md` § One tool, both questions).
+  `search`, `about_item`, `operations_list`, `operations_get`, `queue`) MOVES into the crate with its answers unchanged
+  (pending David, decision 3). Two near-identical tools make a model guess (`tools/DETAILS.md` § One tool, both
+  questions).
+- **Characterize, then move.** Every move milestone's FIRST commit lands app-side golden-result tests (the handler's
+  JSON over fakes, for the cases its own tests name) and proves them green before any code moves. The tools-list fixture
+  pins schemas only, never results.
 - **The one table stays the one table.** Every new or moved tool is an entry in
   `apps/desktop/src-tauri/src/tools/table.rs` with its `access`; `policy::admit` alone decides. The crate owns handlers
   and schemas, never the entries.
-- **Every write passes its `initiator`** (`Caller::initiator`, mapped into the crate's `CallCtx`), and ❌ never defaults
-  to `user`.
+- **Every write passes its `initiator`**, and ❌ never defaults to `user`. **A write a person agreed to runs from what
+  they agreed to** (`CallCtx.agreed`), ❌ never a re-derived intent.
 - **Every path input passes `agent_path.rs` before the handler**, by declaring its fields in `agent_path::fields`. Every
   content read and every transfer source passes the sensitive gate.
 - **A list fits one result** (`fit_to_result_budget`, `total` / `returned` / `truncated`), and **every result voices its
   coverage** as typed fields, ❌ never a wrong zero, ❌ never "done" for an operation that's only queued.
-- **No question parks on a person for an agent's operation.** Conflicts, sources gone, Locked items, and a space
-  shortfall each get a typed unattended answer at start (M8), because with no window nobody answers.
-- ❌ **No permanent delete, anywhere in this family.** Trash only, and only where a trash exists.
+- **No question parks on a person for an agent's operation.** Every agent start carries its answers (M8a), because with
+  no window nobody answers.
+- ❌ **No permanent delete and no forced rename, anywhere in this family.** Trash only, only where
+  `Volume::has_trash()`.
 - **Wire style**: camelCase params, snake_case tool names, every schema closes itself (`additionalProperties: false`,
   nested too), every property has a `type`, numbers arrive with spoken twins.
 - **English only** for new strings (rail labels, the tool-ask copy), each with a good `@key` description. The translator
@@ -46,473 +51,474 @@ loop), then execution.
 
 - **The table** (`tools/table.rs`, mechanism in `tools/registry.rs`): `mcp_tools!` entries with `run: <shape> <path>`.
   Shapes: `app_params`, `app_only`, `params_only`, `sync_app`, `sync_app_params`, `nav`, `nav_params`, `ctx_params`.
-  `params_only` handlers already take no `AppHandle` (`search`, `queue`, `favorites`).
-- **`ToolCtx`** (`tools/policy.rs`): `{ caller, cancel, conversation_id, asked }`. `Caller::initiator()` maps `Agent` to
-  `Initiator::Agent` and `External` to `Initiator::AiClient` (`cmdr_operation_log::types::Initiator`).
+  `execute_tool` is generic over the Tauri runtime, and app tests drive it on `mock_app`.
+- **`ToolCtx`** (`tools/policy.rs`): `{ caller, cancel, conversation_id, asked }`. Dispatch puts what a person agreed to
+  in `asked` (`registry.rs`, the `confirmed` rebinding), and handlers read it there
+  (`actions/nav.rs::open_gate_payload`). `Caller::initiator()` maps `Agent` to `Initiator::Agent` and `External` to
+  `Initiator::AiClient`.
 - **The write engine** (`crates/cmdr-operations`, hosted by `apps/desktop/src-tauri/src/operations_host/`): one
-  `Operations` handle, Tauri-free. Starts that return an id at once: `start_volume_copy`, `start_volume_move`,
-  `start_rename_by_move`, `start_volume_compress` (`src/routing.rs`), `trash_files_start` (`src/write_start.rs`, local
-  OS trash only, guarded by `home_folder_guard`), `start_renames` (`src/rename/bulk/by_move.rs`). Instant ops:
-  `rename_managed_as` (`src/rename.rs`), `create_directory_managed_as` / `create_file_managed_as` (`src/create.rs`).
-  Controls: `pause_operation`, `resume_operation`, `cancel_operation(s)`, `list_operations`
-  (`src/manager/queue_api.rs`), `cancel_write_operation(id, rollback)`, `resolve_write_conflict`,
-  `pending_write_conflict` (`src/state/controls.rs`), `continue_without_gone_sources`, `answer_locked_sources`,
-  `get_operation_status`, `undo_operations` (`src/rollback.rs`). Each start takes an `Arc<dyn OperationEventSink>` (the
-  app's `TauriEventSink`), an `Initiator`, and an optional `ExpectedSources` (`src/source_binding.rs`: hold an operation
-  to what its caller was promised, checked after admission).
-- **Conflicts**: `ConflictResolution` is `Stop` (default; parks on a person), `Skip`, `Overwrite`, `Rename`,
-  `OverwriteSmaller`, `OverwriteOlder` (`src/types.rs`). `SpaceShortfall` is `Refuse` or `Proceed`.
-- **The journal** (`crates/cmdr-operation-log`): op ids are the engine's ids (UUIDv7). `NotRollbackableReason` has eight
-  tokens (`Overwrote`, `PermanentDelete`, `ArchiveOverwrite`, `ZipEditUnsupported`, `JournalIncomplete`,
-  `DirectoryMerge`, `StagedConflictResolved`, `TrashLocationUnknown`).
-- **Archives**: an archive path is an app path under its parent volume (`/x/release.zip/docs`); the engine's
-  `OperationVolumes::resolve` routes into it. Extract is a copy whose sources are inside an archive; a write INTO an
-  archive is a zip edit (`src/archive_edit/`), journaled `ZipEditUnsupported`.
-- **Places**: `crate::location` (`apps/desktop/src-tauri/src/location/`). `resolve.rs` and `miss.rs` are pure over
-  `VolumeFacts`, except that they import `VolumeKind` / `connection_state_token` from `tools/resources/volumes` and
-  `ShareIdentity`, which wraps `network::server_guid::ServerGuid`. `facts.rs` is the shell that gathers facts from app
-  stores.
-- **The path door** (`tools/agent_path.rs`): `fields(tool)` lists JSON pointers per tool name and a `Use` (`Read`,
-  `WriteTarget`, `WriteSource`); `typed_params` rewrites them before a handler. `agent_path_tests.rs`'s `PATH_SHAPED`
-  walker knows `path`, `paths`, `sourcePath`, `under`, `scope`, `parent`.
-- **The sensitive gate** (`tools/sensitive.rs`): `classify` (pure), `path_gate`, `path_gate_within`, `names_gate`,
-  `resolved_gate`. Today it guards content reads only.
-- **The human gate** (`tools/ask.rs`, `tools/ask_plans.rs`): `AskFacts` variants (`OpenFile`, `SetSetting`, `Quit`,
-  `Eject`, `RemoveServer`, `Indexing`); a plan reads twice; the frontend half is `apps/desktop/src/lib/tool-ask/`.
-- **Settled operations**: `apps/desktop/src-tauri/src/ui_state/terminal_ops.rs` keeps a ring of terminal outcomes that
-  `await operation_complete` reads (`tools/actions/async_tools.rs`, which polls).
-- **The size contract**: `fit_to_result_budget` (`tools/actions/mod.rs`) over
-  `agent::chat::budget::MAX_TOOL_RESULT_TOKENS` and `estimate_serialized_tokens` (chars / 4).
-- **Shared shapers the read handlers use**: `cmdr_fs::byte_size::format_size` (already a crate), the date formatters in
-  the app's `search` module (`zone.rs`, `format_local_date`, `format_local_datetime`), `status_token` and
-  `format_number` in `tools/resources/indexing.rs`, `pluralize::grouped`.
+  `Operations` handle, Tauri-free.
+  - Starts that return an id at once: `start_volume_copy`, `start_volume_move`, `start_rename_by_move`,
+    `start_volume_compress` (`src/routing.rs`), `trash_files_start` (`src/write_start.rs`, the local OS trash, guarded
+    by `home_folder_guard`), `start_renames` (`src/rename/bulk/by_move.rs`).
+  - Instant: `rename_managed_as` (`src/rename.rs`), `create_directory_managed_as` / `create_file_managed_as`
+    (`src/create.rs`).
+  - Controls: `pause_operation`, `resume_operation`, `cancel_operation(s)`, `list_operations`
+    (`src/manager/queue_api.rs`); `cancel_write_operation`, `resolve_write_conflict`, `pending_write_conflict`
+    (`src/state/controls.rs`); `continue_without_gone_sources` (`src/queued_sources.rs`); `answer_locked_sources`
+    (`src/locked_sources.rs`); `get_operation_status` (`src/handle.rs`); `undo_operations` (`src/rollback.rs`).
+  - Each start takes an `Arc<dyn OperationEventSink>` (the app's `TauriEventSink`), an `Initiator`, and an optional
+    `ExpectedSources` (`src/source_binding.rs`: holds an operation to what its caller was promised, after admission).
+  - `ConflictResolution` is `Stop` (default; parks on a person), `Skip`, `Overwrite`, `Rename`, `OverwriteSmaller`,
+    `OverwriteOlder`. A folder meeting a same-named folder on a move MERGES before the policy is asked
+    (`transfer/move_op/same_fs.rs`, `transfer/move_op/cross_fs.rs`, `transfer/volume/move_same.rs`).
+- **The journal** (`crates/cmdr-operation-log`): op ids are the engine's ids (UUIDv7); eight `NotRollbackableReason`
+  tokens. Read tools open a short-lived read-only connection from the data folder, and a missing DB answers "no history"
+  (`tools/actions/operation_log.rs::with_read_connection`).
+- **Archives**: an archive path is an app path under its parent volume; the engine routes into it. Extract is a plain
+  copy with an `ArchiveVolume` source, journaled as `OpKind::Copy`. A write INTO an archive is a zip edit, journaled
+  `ZipEditUnsupported`.
+- **Places**: `apps/desktop/src-tauri/src/location/`. `resolve.rs` and `miss.rs` are pure over `VolumeFacts`, except for
+  `VolumeKind` / `connection_state_token` (`tools/resources/volumes`) and `ShareIdentity`, which needs
+  `ServerGuid::parse`, `origin()`, `GuidProof`, and `known_shares::share_account`. `facts.rs` gathers the facts.
+- **The path door** (`tools/agent_path.rs`): `fields(tool)` per tool name with a `Use`; `agent_path_tests.rs`'s
+  `PATH_SHAPED` knows `path`, `paths`, `sourcePath`, `under`, `scope`, `parent`.
+- **The sensitive gate** (`tools/sensitive.rs`): guards content reads only today.
+- **The human gate** (`tools/ask.rs`, `tools/ask_plans.rs`, frontend `apps/desktop/src/lib/tool-ask/`).
+- **Settled operations**: `ui_state/terminal_ops.rs`, a ring of FINISHED ops, fed from
+  `operations_host/terminal_effects.rs`; `await operation_complete` polls it (`tools/actions/async_tools.rs`).
+- **Tags** are written and journaled by app modules (`file_system/tags_io.rs`, `file_system/tags_journal.rs`), macOS
+  only, adapted in `tools/actions/tags.rs`.
+- **Live listing runs on Tauri's runtime**: `tauri::async_runtime::spawn` / `spawn_blocking`, `tauri::Error`
+  (`tools/read/listing/live.rs`, `gate.rs`).
+- **Search**: `SearchQuery` is already in `crates/cmdr-search/src/types.rs`; `LiveAnswer` and `AnswerEnding` are
+  app-side (`search/live/collect.rs`). `ai_search` (`tools/actions/search.rs::execute_ai_search`) needs `AppHandle` and
+  calls the model. `search/zone.rs` imports `cmdr_search` (`LocalDays`, `SearchQuery`).
+- **Shared helpers the moving handlers use**: `fit_to_result_budget` (`tools/actions/mod.rs`);
+  `tools::read::{is_false, is_zero, holds_escape, shown, shown_opt, shown_location}`;
+  `pluralize::{pluralize, pluralize_grouped, grouped}`; `tools::params::string_list_param`;
+  `app_text::{parse, of_native}` (134 app uses); `status_token` / `format_number` (`tools/resources/indexing.rs`); the
+  date formatters in `search/zone.rs`; the Full Disk Access fact (`fda_gate`, in the listing gate and
+  `search/result.rs`); `cmdr_fs::byte_size::format_size` (already a crate).
 
 ## What this plan settles
 
 ### 1. The crate: `cmdr-agent-tools`
 
-- **Name**: `crates/cmdr-agent-tools/`, glossed "agent tools by path" in `AGENTS.md` § File structure. It names what it
-  is for (agents) and stays right if more of the table follows it later.
+- **Name**: `crates/cmdr-agent-tools/`, glossed "agent tools by path" in `AGENTS.md` § File structure (pending David,
+  decision 4 covers the tool names; the crate name follows).
 - **Owns**: the handlers and their JSON schemas for every path-addressed tool (reads, writes, jobs); the place
-  vocabulary and the pure resolver (moved from the app, M1); the job model's shaping; the result-budget fitter (moved,
-  M0); the `WriteIntent` every write is planned from.
-- **Doesn't own**: the table entries, `admit`, the path door, the human gate, the sensitive rules, or any engine. Those
-  stay where they are, and the crate reaches what it needs through seams or as plain crate deps.
+  vocabulary and the pure resolver (M1); the job shaping; the result-budget fitter and the shared shapers (M0); the
+  `WriteIntent` every write is planned from.
+- **Doesn't own**: the table entries, `admit`, the path door, the human gate, the sensitive rules, or any engine.
 - **Depends on** (all Tauri-free): `cmdr-fs`, `cmdr-operations`, `cmdr-operation-log`, `cmdr-index`, `cmdr-search`,
-  `cmdr-about`, `serde`, `serde_json`, `tokio`, `tokio-util`. `index-crate-isolation` guards it, with a
-  `surfaceGuardedCrates` ceiling at exactly what it exposes.
-- **Why not grow `tools/`**: `tools/DETAILS.md` § "Decision: a module, not a crate" was right for pane-driven handlers,
-  which need `AppHandle`, events, and pane stores. Path-addressed handlers need none of that, and a crate is what keeps
-  the core-only binary cheap (`agent-access-plan.md` Decision 8). M0 amends that section to say both.
+  `cmdr-about`, `serde`, `serde_json`, `tokio`, `tokio-util`. Guarded by `index-crate-isolation` with a
+  `surfaceGuardedCrates` ceiling at what it exposes.
+- **Why not grow `tools/`**: `tools/DETAILS.md` § "Decision: a module, not a crate" was right for pane-driven handlers.
+  Path-addressed handlers need no pane, and a crate keeps the core-only binary cheap (`agent-access-plan.md` Decision
+  8). M0 amends that section to say both.
 
 ### 2. The host seam
 
-The pattern is `cmdr-operations`' `EngineHost`: **the host is a value**, a `Host` struct of `Arc<dyn Seam>` fields built
-by a builder, one trait per file under `src/host/`, every seam reporting facts and degrading to a typed "unavailable"
-answer. The app answers each in `apps/desktop/src-tauri/src/tools/hosted/` (inside `tools/`, because the answers reach
+**The host is a value** (`cmdr-operations`' `EngineHost` pattern): a `Host` struct of `Arc<dyn Seam>` fields plus a
+tokio runtime `Handle`, built by a builder, one trait per file under `src/host/`. **M0 declares every seam trait with
+its full signature and every `Host` field**, each defaulting to an implementation that answers a typed "unavailable", so
+a later milestone replaces one default with the app's answer and never adds a field or a builder call another milestone
+is also adding. The app answers seams in `apps/desktop/src-tauri/src/tools/hosted/` (inside `tools/`: the answers reach
 `sensitive.rs`, `location/facts.rs`, and `ui_state`, and a module outside `tools/` importing those would cycle with the
-dispatch that calls it).
+dispatch that calls it). The app holds the `Host` as managed Tauri state (`Arc<Host>`, built lazily on first use), so
+`mock_app` tests get one the same way.
 
-The seams, each added by the milestone that first needs it:
+The seams (all declared in M0; the milestone that answers each):
 
-- **`Operations` and `OperationLog`**: plain crate handles, passed in as values (both are cheap `Arc` clones). M0.
-- **`OperationEvents`**: makes the per-op `Arc<dyn OperationEventSink>`, so an agent's operation shows in the window's
-  queue exactly like a person's. M0.
-- **`ResultBudget`**: `{ max_tokens }`, the app's `MAX_TOOL_RESULT_TOKENS`. M0.
-- **`VolumeFacts`**: an in-memory snapshot for the resolver, ❌ never a `statfs` or a mount-table read (the location
-  contract's own rule). M1.
-- **`SettledOps`**: one op's terminal outcome (over `ui_state/terminal_ops.rs`) and a subscription that fires when an op
-  settles or parks, so waits subscribe rather than poll. M2.
-- **`IndexReads`**, **`LiveListing`** (the archive route, the provider readdir, the disk-access gate), **`Space`**: M3.
-- **`LiveSearch`**: M4. **`About`**: M6.
-- **`ContentGate`**: `transfer_source(&AppPath) -> Result<(), Protected>` and the per-folder / per-leaf leave-out check
-  over `sensitive.rs`. M8.
+- **`Operations` / `OperationEvents`**: the engine handle, and the per-op sink so an agent's op shows in the window's
+  queue like a person's. M0.
+- **`OperationLogReads`**: a read-only connection on demand, `None` when the DB doesn't exist ("no history"). M2.
+- **`ResultBudget`**: `{ max_tokens }`. M0.
+- **`DiskAccess`**: the Full Disk Access fact (pending, granted, refused) for a place. M3 (the listing gate) and M4.
+- **`VolumeFacts`**: an in-memory snapshot for the resolver, ❌ never a `statfs`. M1.
+- **`SettledOps`**: a finished op's outcome (the ring) plus one subscription that fires when an op settles OR parks. M2.
+- **`IndexReads`**, **`LiveListing`** (archive route, provider readdir), **`Space`**: M3. **`LiveSearch`**: M4.
+  **`About`**: M6. **`Tags`** (read and write a file's tags, journaled): M7.
+- **`ContentGate`**: `transfer_source(&AppPath) -> Result<(), Protected>` and the leave-out check over `sensitive.rs`.
+  M8b.
 
 ### 3. Registering into the one table
 
-- **A new run shape, `host_params`**: `handler(host, &call_ctx, params).await`, mapped to a `ToolResult`. The macro arm
-  calls `tools::hosted::run(app, ctx, params, handler)`, which takes the app's one `Host` (built once at setup from
-  managed state, held in a `OnceLock`), converts `ToolCtx` to the crate's `CallCtx { initiator, cancel }`, and maps the
-  crate's `ToolFailure` (code + message + typed `data`) onto `ToolError`.
-- **Entries stay authored in `table.rs`** (name, id, brief, desc, subject, access, load, needs, ask), with
-  `schema: cmdr_agent_tools::schemas::<tool>()`. The schema lives beside the handler that parses it.
-- **The `ask:` plan stays app-side** (`ask_plans::plan_path_write`), and it reads through the crate: it calls the
-  crate's `intent(host, params)` and maps the `WriteIntent` onto one new `AskFacts::PathWrite` variant. The handler then
-  starts from the same intent, so what a person agreed to is what runs, and the plan's second read catches a change.
+- **A new run shape, `host_params`**: the macro arm calls `tools::hosted::run(app, ctx, params, handler)`, which takes
+  the managed `Host`, converts `ToolCtx` to `CallCtx`, runs `handler(&host, &call_ctx, params)`, and maps the crate's
+  `ToolFailure` (code, message, typed `data`) onto `ToolError` with a plain function (no `From`: § The six traps).
+- **`CallCtx`, complete from M0**: `{ initiator, cancel, started, agreed }`. `started` says whether the turn was
+  user-started (an outside client counts as user-started), for `about_item`'s background rule.
+  `agreed: Option<WriteIntent>` is filled in `tools/hosted/` from `ToolCtx.asked` (`AskFacts::PathWrite` carries the
+  intent), so the start and its `ExpectedSources` come from what the person said yes to.
+- **Entries stay authored in `table.rs`**, with `schema: cmdr_agent_tools::schemas::<tool>()`.
+- **The `ask:` plan stays app-side** (`ask_plans::plan_path_write`): it calls the crate's `intent(host, params)` and
+  wraps the `WriteIntent` in `AskFacts::PathWrite`. The gate's two reads compare intents, so a change between them
+  refuses `changedWhileAsking`.
 - **Why this shape**: the crate never sees `ToolCtx`, `ToolError`, `AskFacts`, or `Caller`, so a core-only binary
-  supplies its own `Host` and its own table later. Moving the table itself is #1997's job, not this one's.
+  supplies its own `Host` and table. Moving the table is #1997's job.
 
 ### 4. The place and address shape
 
 - **Input**: the location contract, unchanged. One place is `path` + optional `volumeId`. Several sources are
-  `paths: string[]` + optional `volumeId` (the `inspect_file` precedent; one volume for all). A destination is
-  `destination` + optional `destinationVolumeId`.
-- **Output**: `location` (`{ volumeId, path }`) everywhere, app paths only, ❌ never a share-relative path.
-- **Misses**: the resolver's `Ok` miss shape (`unknownVolume`, `pathOutsideVolume`, `noVolumeAtPath`,
-  `volumeNotConnected`, with `nearby` and `sameShareAs`), plus `side: source | destination` on a write.
-- **Per kind** (the scheme roots are whatever `list_volumes` reports as `root`; nothing here hardcodes one):
-  - **Local disks and OS-mounted shares**: plain app paths; trash works where the OS trash routing says it does.
-  - **Direct SMB, SFTP, WebDAV, S3, MTP, ADB**: their scheme or mount roots, through `OperationVolumes::resolve`. A
-    saved volume that isn't connected is `volumeNotConnected`, whose `detail` points at `connect_volume`. ❌ No write
-    reaches an offline index. Trash refuses typed (`noTrashHere`), ❌ never falls back to delete.
-  - **Archives**: a path through an archive component, on the parent volume. As a source, a copy is an extract. As a
-    destination (or a rename or trash inside one), it's a zip edit, which journals `ZipEditUnsupported`.
-- **One source volume per call**: sources on two volumes refuse `sourcesSpanVolumes`, naming the groups, and the agent
-  makes one call per group. Why: one operation is one journal entry and one rollback, and a silent fan-out is how a call
-  half-succeeds unseen (the same reason `search` refuses a scope spanning drives).
+  `paths: string[]` + optional `volumeId` (one volume for all). A destination is `destination` + optional
+  `destinationVolumeId`.
+- **Output**: `location` (`{ volumeId, path }`), app paths only.
+- **Misses**: the resolver's `Ok` miss shape, plus `side: source | destination` on a write.
+- **Per kind** (scheme roots are whatever `list_volumes` reports as `root`):
+  - **Local disks**: plain app paths; trash where `has_trash()`.
+  - **Network mounts, direct SMB, SFTP, WebDAV, S3, MTP, ADB**: no trash, so `trash_items` refuses `noTrashHere` before
+    start, ❌ never a delete. A saved volume that isn't connected is `volumeNotConnected`, pointing at `connect_volume`.
+  - **Archives**: as a source, a copy is an extract (rollbackable like a copy). As a destination, or a rename or trash
+    inside one, it's a zip edit: not rollbackable, known up front from routing.
+- **One source volume per call**: two volumes refuse `sourcesSpanVolumes`, naming the groups. One operation is one
+  journal entry and one rollback.
 
 ### 5. The job model
 
-Built on what the engine already has, with no second registry and no second ring:
+Built on the engine's own ids and the existing ring, with no second registry:
 
-- **An id at once**: every long write answers `{ operationId, state: "queued" | "running", sources: {...} }` as soon as
-  the engine accepts it. An instant write (create, a single rename) answers its outcome inline, with its `operationId`.
-- **Status and progress**: `operation_status` (new, M2) reads `Operations::get_operation_status` and `list_operations`
-  for a live op, the `SettledOps` ring for a recent one, and the journal header for an older one. Per id: `state`
-  (`queued`, `running`, `paused`, `settled`, `unknown`), progress (files and bytes done and total, ETA, each with a
-  spoken twin), `outcome` once settled (completed, cancelled, failed, with counts from the journal), `rollbackable` with
-  its reason once the journal knows, and `startedBy`.
-- **Await**: `operation_status`'s optional `waitSeconds` (0–55) returns when every named op has settled or the wait runs
-  out (`waited: "timedOut"`, an answer, ❌ never an error). It subscribes through `SettledOps`, ❌ never a poll loop.
-  The cap stays under common MCP client timeouts. `await operation_complete` stays as it is for pane-era callers.
-- **Pause, resume, cancel**: `queue`, moved into the crate unchanged (M0). Cancel keeps what's written; undo is
-  rollback.
-- **List**: `operations_list` and `operations_get`, moved unchanged (M2). In-flight ops stay visible through
-  `operation_status` without an id via `list_operations` (the queue's own snapshot).
-- **Rollback**: M10, after question 4 (§ Open items).
+- **An id at once**: a long write answers `{ operationId, state, sources, reversibility }` as soon as the engine accepts
+  it; an instant write answers its outcome inline with its id.
+- **`dryRun: true`** on every write answers the intent alone (placed sources, top-level clashes, `reversibility`)
+  without starting, so an agent learns up front what a call will do (and, once grants exist, whether it runs or queues).
+- **`operation_status`** (new, M2): per id, `state` (`queued`, `running`, `paused`, `settled`, `unknown`), progress with
+  spoken twins, `outcome` once settled (counts, the skip list with reasons from M8a, anything stopped before an
+  irreversible act from M10a), `rollbackable` with its reason, `startedBy`. `waitSeconds` (0–55) returns on settle or on
+  timeout (`waited: "timedOut"`, an answer), through `SettledOps`, ❌ never a poll loop.
+- **Pause, resume, cancel**: `queue`, moved (M0). **List**: `operations_list` / `operations_get`, moved (M2).
+- **Rollback**: one tool (M10b).
 
 ### 6. Result coverage
 
-- **A write's start** says what it took: `sources: { total, accepted, refused: [{ path, reason }] }`, where `reason` is
-  a typed token (`protected`, `notFound`, `pathLeadsOffVolume`, …). A refused source is never silently dropped.
-- **A settled write** says what happened per outcome kind (done, skipped as a conflict, left out as protected, failed),
-  and `rollbackable` with its `NotRollbackableReason` token.
-- **Reads** keep their existing contracts unchanged (`list_dir`'s `coverage`, `search`'s coverage block, `about_item`'s
-  `stillGathering`). `folder_sizes` follows `list_dir`'s: `source`, `authoritative`, `sizeIsLowerBound`, `≥` / `~` in
-  the spoken twin, and an unknown size with no number at all.
+- **A start** says what it took: `sources: { total, accepted, refused: [{ path, reason }] }`, typed reasons.
+- **A settled write**: done, skipped (each with a typed reason: `conflict` naming the destination's kind and size,
+  `protected`, `locked`; paths capped with a count past the cap), failed, stopped, and `rollbackable` with its token.
+- **Reads** keep their contracts. `folder_sizes` follows `list_dir`'s.
 - **Lists** go through `fit_to_result_budget`.
 
-### 7. Conflict policy (provisional; final in M10)
+### 7. Conflict policy (provisional, pending David: decision 2)
 
-- **Parameter**: `onConflict: "skip" | "keepBoth"`, default `skip`. `keepBoth` maps to the engine's `Rename` (numbered
-  names) and stays fully reversible: rollback deletes the numbered copy.
-- **Not offered**: `overwrite` and its conditional twins, because the journal marks any overwrite `Overwrote` (originals
-  gone) and nobody is there to agree to that. ❌ Never `Stop`, which parks on a person.
-- **The start reports** `conflictsSkipped` / `keptBoth` counts in the settled outcome, so "skipped and reported" holds.
-- See § Open items for what question 4 can change.
+- **`onConflict: "skip" | "keepBoth"`**, default `skip`; `keepBoth` is the engine's `Rename`. ❌ No Overwrite family
+  (the journal marks it `Overwrote`), ❌ never `Stop`.
+- **Folder meets folder on a move**: skipped as a clash, through the engine's skip-folder mode (M10a), instead of
+  today's silent merge, which voids rollback (`DirectoryMerge`).
+- **Locked sources** refuse up front with their paths (an op never asks); **sources gone** continue without and report;
+  **space shortfall** is `Refuse`.
 
 ### 8. Access classes under today's rule
 
-Until grants ([#1994](https://github.com/getcmdr/cmdr/issues/1994)) add a third caller, the new tools run under today's
-`admit`:
+Until grants ([#1994](https://github.com/getcmdr/cmdr/issues/1994)):
 
-- **`Read`**: `list_dir`, `search`, `folder_sizes`, `operation_status`, `operations_list`, `operations_get` (as today).
-- **`ReadContents`**: `about_item` (as today).
-- **`AppState`**: `queue` (as today).
-- **`LightWrite`**: `create_folder`, `create_file`, `tag_items`, following `mkdir` / `mkfile` / `tag` by name.
-- **`Sensitive`**, with the `plan_path_write` ask: `copy_items`, `move_items`, `extract_archive`, `trash_items`,
-  `rename_items`, `compress_items`, and the rollback tool. In direct mode (E2E, dev) they run with nobody asked, which
-  is how the suite and an agent on a dev build drive them.
+- **`Read`**: `list_dir`, `search`, `folder_sizes`, `operation_status`, `operations_list`, `operations_get`.
+- **`ReadContents`**: `about_item`. **`AppState`**: `queue`.
+- **`LightWrite`**: `create_folder`, `create_file`, `tag_items` (the `mkdir` / `mkfile` / `tag` precedent).
+- **`Sensitive`**, with `plan_path_write`: `copy_items`, `move_items`, `extract_archive`, `trash_items`, `rename_items`,
+  `compress_items`, and the rollback tool. Direct mode (E2E, dev) runs them with nobody asked.
 - Every new tool is `Load::Deferred`.
 
-### 9. Tool names
+### 9. Tool names (provisional, pending David: decision 4)
 
-New names are distinct from the pane tools they sit beside, so `admit` and a model never confuse `copy` (pane, opens a
-dialog) with a copy by path: `copy_items`, `move_items`, `extract_archive`, `trash_items`, `rename_items` (one row or
-many), `compress_items`, `create_folder`, `create_file`, `tag_items`, `folder_sizes`, `operation_status`. Moved tools
-keep their names. #1995 generates `cmdr <verb>` from these, so a rename later is cheap only before #1995 ships.
+`copy_items`, `move_items`, `extract_archive`, `trash_items`, `rename_items`, `compress_items`, `create_folder`,
+`create_file`, `tag_items`, `folder_sizes`, `operation_status`. Distinct from the pane tools (`copy` opens a dialog).
+Moved tools keep their names. #1995 generates `cmdr <verb>` from these.
 
-## Open items (question 4)
+## Rollbackability (question 4, settled by the note)
 
-`docs/notes/agent-access/rollbackable-before-start.md` answers whether "fully rollbackable" is known before an operation
-starts. It changes M8's and M10's details, not the read side. Provisional picks, each to be confirmed or replaced in
-M10:
-
-1. **Known up front from the intent**: `PermanentDelete` (never offered), `Overwrote` / `ArchiveOverwrite` (never
-   offered: policy and a compress onto an existing name refuse), `ZipEditUnsupported` (destination inside an archive),
-   `TrashLocationUnknown` (from the trash routing answer, before start), `DirectoryMerge` (a move whose destination
-   folder already holds a same-named folder: the conflict check sees it). Provisional pick: `intent` computes
-   `rollbackable: yes | no(reason)` from these, and the ask facts show it.
-2. **Known only mid-run**: `JournalIncomplete` and `StagedConflictResolved`. Provisional pick: the operation finishes
-   (stopping halfway leaves a worse half-state than finishing), `operation_status` reports `rollbackable: false` with
-   the reason the moment the journal knows, and the settled outcome repeats it. #1994 decides what a granted agent's
-   operation does then.
-3. **A move that would merge folders**: provisional pick is to skip the clashing folder under `skip` (as any clash)
-   rather than merge, so `DirectoryMerge` can't arise from this family.
-4. **The rollback tool's shape**: provisional pick is ONE rollback tool, `operations_rollback` moved into the crate and
-   turned `Sensitive` (a tool-ask question naming the operation and its counts from the planner's preview, then
-   `undo_operations` with the caller's initiator). The full rollback dialog stays the window's own. The alternative is
-   keeping today's `Initiate` tool beside a new `Sensitive` one, which is two tools for one question.
+- **Known before start**, from kind, policy, top-level collision shape, and volume capabilities: one engine call,
+  `plan_reversibility(kind, sources, destination, policy) -> FullyRollbackable | Not(reason) | Unknown(why)` in
+  `cmdr-operations` (M8a), over routing, the conflict pre-flight (`conflict_preflight.rs`, budgeted, top-level),
+  `has_trash()`, and the compress exists probe. ❌ Not `RollbackSupport` (cancel only) nor `GroupIntent::reversibility`
+  (misses merges and conflicts). The intent, the ask facts, `dryRun`, and the start all carry its verdict.
+- **Per tool**: copy and extract rollbackable unless into an archive; a same-volume move unless a top-level folder
+  collides (M10a removes that by skipping it); a cross-FS local move only with zero top-level collisions, Skip included,
+  until M10a's retraction lands; a cross-volume move like a copy; trash where `has_trash()`; rename when not forced;
+  compress when the archive is new; create and tag always.
+- **"Rollbackable" is eligibility, not full restoration**: undo skips drifted items and can end `partially_rolled_back`.
+  Results say "nothing it did is beyond undo", ❌ never "undo restores everything".
+- **Halfway** (a race-born merge or cross-FS clash, Linux's unreported trash location): **stop before the act, keep
+  what's done, report the rest.** An op whose preflight said `FullyRollbackable` runs with `requires_rollbackable`; each
+  `note_not_rollbackable` site becomes a check BEFORE the irreversible act that skips the item, or stops the op where it
+  can't skip cleanly. What ran stays journaled and rollbackable; the outcome lists what stopped. An op a person agreed
+  to with `Not(reason)` showing runs without the flag. Queueing the remainder on the proposal spine is #1994's. A
+  journal write failure is known only at finalize: the outcome flags it (`JournalIncomplete`), and #1994 decides the
+  grant consequence.
+- **Engine bug found by the note**: a forced rename over an existing file journals `rollbackable` (`rename.rs`, the
+  `force` branch, `overwrote: false`). This family never forces; M8a files it as its own `bug` issue for a design call.
 
 ## Milestones
 
-Waves run in order; milestones inside a wave run in parallel, one agent and one worktree each. The lead lands parallel
-branches one at a time, each rebased on the last (`docs/guides/multi-agent-refactors.md`, one land run at a time).
+Waves run in order; milestones in a wave run in parallel, one agent and one worktree each. The lead lands parallel
+branches one at a time, each rebased on the last.
 
 - **Wave 0**: M0.
-- **Wave 1** (after M0): M1 ∥ M2.
+- **Wave 1**: M1 ∥ M2 ∥ M8a (M8a is engine-only).
 - **Wave 2** (after M1; M7 also after M2): M3 ∥ M4 ∥ M6 ∥ M7.
-- **Wave 3**: M5 (after M3) ∥ M8 (after M7).
-- **Wave 4** (after M8): M9a ∥ M9b.
-- **Wave 5**: M10 (after M9 and question 4's note), then M11.
+- **Wave 3**: M5 (after M3) ∥ M8b (after M7 and M8a).
+- **Wave 4** (after M8b): M8c ∥ M9a ∥ M9b ∥ M10a (M10a is engine-only; M9a's move tests take its result when it lands).
+- **Wave 5**: M10b (after M9a, M9b, M10a), then M11.
 
-**Hotspot files** every tool milestone appends to (append-only; on a rebase conflict keep both sides and regenerate):
-`apps/desktop/src-tauri/src/tools/table.rs`, `tools/agent_path.rs` (`fields`), `tools/tests/tool_registry_tests/mod.rs`
-and `access.rs` (`EXPECTED_*`), `tools/tests/fixtures/tools_list_snapshot.json` (regenerate with `UPDATE_SNAPSHOT=1`,
-then read the diff), `apps/desktop/src/lib/ask-cmdr/ask-cmdr-tool-label-keys.ts`,
-`apps/desktop/src/lib/intl/messages/en/askCmdr.json`, and the crate's `src/lib.rs` and `src/host/mod.rs` (M0
-pre-declares every module and seam file listed below, so later milestones fill files rather than add lines there where
-possible).
+**Hotspot files** (append-only; on a rebase conflict keep both sides and regenerate): `tools/table.rs`,
+`tools/agent_path.rs` (`fields`), `tools/tests/tool_registry_tests/mod.rs` and `access.rs`,
+`tools/tests/fixtures/tools_list_snapshot.json` (`UPDATE_SNAPSHOT=1`, then read the diff),
+`apps/desktop/src/lib/ask-cmdr/ask-cmdr-tool-label-keys.ts`, `apps/desktop/src/lib/intl/messages/en/askCmdr.json`,
+`tools/hosted/mod.rs` (one line per seam answer), and `crates/cmdr-operations/src/types.rs` (M8a and M10a).
 
-### M0: the crate, the host, and the first moved tool
+### M0: the crate, the host, the shared helpers, and the first moved tool
 
-- **Scope**: create `crates/cmdr-agent-tools/` per `docs/guides/adding-a-crate.md` (all eight steps). `src/host/` with
-  `Host`, its builder, and the M0 seams; empty, documented stubs for every later seam file and module (`place/`,
-  `jobs/`, `read/`, `write/`, `schemas/`) so parallel milestones fill their own files. `CallCtx`, `ToolFailure`,
-  `ToolAnswer`. Move `fit_to_result_budget` / `FittedItems` into `src/budget.rs` (the app's becomes a wrapper passing
-  `MAX_TOOL_RESULT_TOKENS`); move the shared shapers every read handler needs into the crates both sides reach
-  (`format_local_date` / `format_local_datetime` and `zone.rs` to `cmdr-fs`, beside `byte_size`; `status_token`,
-  `format_number`, `grouped` to the crate or `cmdr-fs`, re-exported where the app uses them). Add `tools/hosted/` and
-  the `host_params` macro arm. Move `queue` and `queue_move_locked` (`tools/actions/queue.rs`) into `src/jobs/queue.rs`,
-  wire unchanged.
-- **Files**: new crate; root `Cargo.toml`; `scripts/check/checks/index-crate-isolation.go` and
-  `index-crate-isolation-ceilings.go`; `apps/desktop/src-tauri/Cargo.toml`; `tools/registry.rs`; `tools/table.rs` (two
-  `run:` lines); `tools/hosted/` (new); `tools/actions/queue.rs` (removed) and `tools/actions/mod.rs`; the app setup
-  that builds the `Host`; `search/zone.rs` and its callers' imports; `tools/resources/indexing.rs`; `crates/cmdr-fs/`;
-  docs (`AGENTS.md`, `docs/architecture.md`, the crate's `CLAUDE.md` + `DETAILS.md`, `tools/CLAUDE.md` module map,
-  `tools/DETAILS.md` § "Decision: a module, not a crate" and § The table's run shapes).
-- **Intentions**: prove the whole path (table entry → `host_params` → crate handler → typed answer) on a tool whose
-  behavior is already pinned, so any byte that moves is a bug. Land every shared move here so Wave 2 doesn't collide.
-- **Landmines**: a `From<ToolFailure> for ToolError` placed outside `tools/` prints as a module reaching back into
-  `tools` (`scripts/check/checks/DETAILS.md` § "The six traps"); keep the mapping a plain function in `tools/hosted/`.
-  `queue` uses `crate::pluralize`; a message moving must keep its exact text (the wire fixture and the rail read it).
-  The `Host` must exist before the first tool call, including on the E2E and capture paths. `module-cycles` isn't in
-  `--fast`: run it.
-- **Test plan**: the moved `queue` tests pass unchanged in the crate; `tools_list_snapshot.json` is byte-identical with
-  no `UPDATE_SNAPSHOT`; a crate test drives `queue` through a fake `Host` over `cmdr_operations::testing`; the app's
-  existing `queue` capability tests pass. `pnpm check index-crate-isolation`, `module-cycles`,
+- **Scope**:
+  - The crate per `docs/guides/adding-a-crate.md` (all eight steps), with documented module stubs (`place/`, `jobs/`,
+    `read/`, `write/`, `schemas/`).
+  - `src/host/`: every seam trait and `Host` field from § 2 with typed-unavailable defaults; `CallCtx` complete (§ 3);
+    `ToolFailure`, `ToolAnswer`.
+  - Shared helpers moved once, re-exported where the app uses them: `fit_to_result_budget` / `FittedItems` (the app's
+    becomes a wrapper over its constant); `is_false`, `is_zero`, `holds_escape`, `shown*`; `pluralize`,
+    `pluralize_grouped`, `grouped`; `string_list_param`; `status_token`, `format_number`; `app_text::{parse, of_native}`
+    into `cmdr-fs` beside `app_path` (confirm its wasm build). `format_local_date` / `format_local_datetime` into
+    `cmdr-search` beside `LocalDays`, taking the zone as a value; the system-zone impl stays in the app's
+    `search/zone.rs`. ❌ Not into `cmdr-fs`: `zone.rs` imports `cmdr-search`, which depends on `cmdr-fs`.
+  - `tools/hosted/` with `run`, the `ToolCtx` → `CallCtx` and `ToolFailure` → `ToolError` maps, the managed `Host`.
+  - The `host_params` macro arm. Move `queue` and `queue_move_locked` into `src/jobs/queue.rs`.
+- **Files**: new crate; root `Cargo.toml`; `scripts/check/checks/index-crate-isolation.go`, `-ceilings.go`;
+  `apps/desktop/src-tauri/Cargo.toml`; `tools/registry.rs`; `tools/table.rs` (two `run:` lines); `tools/hosted/` (new);
+  `tools/actions/queue.rs` (moved), `tools/actions/mod.rs`, `tools/read/mod.rs`, `tools/params.rs`, the `pluralize`
+  module, `app_text.rs`, `search/zone.rs`, `tools/resources/indexing.rs`; `crates/cmdr-fs/`, `crates/cmdr-search/`; the
+  app setup that manages the `Host`; docs (`AGENTS.md`, `docs/architecture.md`, the crate's `CLAUDE.md` + `DETAILS.md`,
+  `tools/CLAUDE.md`, `tools/DETAILS.md` § "Decision: a module, not a crate" and the run shapes).
+- **Intentions**: prove the whole path on a pinned tool, and land every shared move and every seam declaration here so
+  later waves only fill their own files.
+- **Landmines**: `queue`'s message texts must not move a byte. `queue.rs`'s tests that use `operations_host::app_engine`
+  (the `QueuedOperationFixture` cells) stay in the app as integration tests through `execute_tool`; the pure cells move.
+  `module-cycles` isn't in `--fast`: run it.
+- **Test plan**: first commit: golden results for `queue`'s actions (pause, resume, cancel, the two answers, unknown
+  ids) through `execute_tool` on `mock_app`. Then: those goldens unchanged after the move; crate cells over a fake
+  `Host` on `cmdr_operations::testing`; fixture byte-identical; `index-crate-isolation`, `module-cycles`,
   `workspace-member-coverage`.
-- **DONE**: `queue` runs from the crate in the dev app (pause and resume a real copy through MCP), every check above is
-  green, and the docs name the crate and the new run shape.
+- **DONE**: `queue` runs from the crate in the dev app (pause and resume a real copy over MCP), goldens green, docs name
+  the crate and the run shape.
 
 ### M1: the place vocabulary and resolver move into the crate
 
-- **Scope**: move the pure half of `apps/desktop/src-tauri/src/location/` into `src/place/`: `Location`,
-  `LocationInput`, `VolumeFact`, `VolumeFacts`, `IndexSources`, `RootSources`, `volume_root`, `ResolvedLocation`,
-  `LocationMiss`, `NearbyVolume`, `resolve`, `nearby`, `miss.rs`, the pure parts of `same_share.rs`, and
-  `share_identity.rs`, plus `VolumeKind` and `connection_state_token`. `ShareIdentity` takes the GUID as a small value
-  (its canonical text, whether the server minted it, and its proof), built by `facts.rs` from `ServerGuid`, so the crate
-  doesn't depend on `network`. The app's `crate::location` keeps `facts.rs`, `last_roots.rs`, `store_path.rs`, and
-  re-exports the moved items so no other app file changes. Add the `VolumeFacts` seam, answered by `facts.rs`.
-- **Files**: `location/*` (moved or slimmed), `tools/resources/volumes.rs` (re-export), crate `src/place/`,
-  `src/host/volume_facts.rs`, `tools/hosted/`, `location`'s docs (`apps/desktop/src-tauri/src/location/` has none: the
-  location contract lives in `tools/DETAILS.md` § The location contract; update its paths).
-- **Intentions**: one resolver for both hosts. A core-only binary then supplies facts and nothing else.
-- **Landmines**: `resolve_tests.rs` and `same_share_tests.rs` are the existing pins: move them, change no assertion.
-  `transcript_179_tests.rs` (in `tools/`) must still pass untouched. `VolumeKind::token` must stay one mapping, shared
-  with `cmdr://state` and `list_volumes`. A GUID proof rule (Samba `NameDerived` never groups) must survive the value
-  type.
-- **Test plan**: moved tests green unchanged; app tests using `crate::location` green; tools fixture unchanged.
-- **DONE**: no file outside `location/` and `tools/resources/volumes.rs` changed in the app, and the resolver compiles
-  with no app dependency.
-- **Parallel with**: M2 (disjoint files except the hotspots).
+- **Scope**: move into `src/place/`: `Location`, `LocationInput`, `VolumeFact`, `VolumeFacts`, `IndexSources`,
+  `RootSources`, `volume_root`, `ResolvedLocation`, `LocationMiss`, `NearbyVolume`, `resolve`, `nearby`, `miss.rs`, the
+  pure parts of `same_share.rs`, `share_identity.rs`, `VolumeKind`, `connection_state_token`. `ShareIdentity` takes a
+  value built by `facts.rs`: the GUID's canonical text, whether the server minted it, its `GuidProof` (a small enum
+  moved with it), and the already-folded account. `crate::location` keeps `facts.rs`, `last_roots.rs`, `store_path.rs`,
+  and re-exports the rest. Answer the `VolumeFacts` seam from `facts.rs`.
+- **Files**: `location/*`, `tools/resources/volumes.rs` (re-export), crate `src/place/`, `tools/hosted/` (the seam
+  answer), `tools/DETAILS.md` § The location contract (paths).
+- **Landmines**: tests that build facts through app types stay in the app as integration tests: `resolve_tests.rs` uses
+  `facts::RootHistory`, and `same_share_tests.rs`'s cells over `identity_of`, `KnownNetworkShare`, `LiveShare`, and
+  `ServerGuid` stay; pure cells move with no assertion changed. `transcript_179_tests.rs` stays untouched and green. A
+  Samba `NameDerived` GUID still never groups.
+- **Test plan**: moved cells and the app-side cells green, unchanged; fixture unchanged.
+- **DONE**: outside `location/`, `tools/resources/volumes.rs`, and `tools/hosted/`, no app file changed, and the
+  resolver compiles with no app dependency.
 
 ### M2: the job reads
 
-- **Scope**: move `operations_list` / `operations_get` (`tools/actions/operation_log.rs`) into `src/jobs/log.rs`, wire
-  unchanged. Add `operation_status` (§ 5): `operationIds` (1–50; none means every in-flight op), `waitSeconds`. Add the
-  `SettledOps` seam (the ring plus a settle and park subscription; the app tees it off the sink it already feeds the
-  ring from).
-- **Files**: `tools/actions/operation_log.rs` (removed or slimmed to `operations_rollback`, which stays until M10),
-  crate `src/jobs/`, `src/host/settled_ops.rs`, `tools/hosted/`, `ui_state/terminal_ops.rs` (the subscription),
-  hotspots.
-- **Intentions**: an agent can follow any operation, its own or a person's, by id, and wait without spinning.
-- **Landmines**: an id that aged off the ring and isn't journaled is `unknown`, ❌ never "still running" (the existing
-  `classify_operation_complete` honesty). A wait must end on Stop (`CallCtx.cancel`) and on the client going away. A
-  journal header's `rollbackable` is only final once the op settles: say `pending` before that.
-- **Test plan**: moved tests unchanged; `operation_status` cells for queued, running, paused, settled (each outcome),
-  unknown, and a wait that times out, settles mid-wait, and is cancelled, over `cmdr_operations::testing`; a wait test
-  that fails if the handler polls (a fake subscription that never fires plus a counter on status reads).
-- **DONE**: in the dev app, start a large copy from the window, then `operation_status` with `waitSeconds` reports live
-  progress and returns on settle.
-- **Parallel with**: M1.
+- **Scope**: move `operations_list` / `operations_get` into `src/jobs/log.rs` over `OperationLogReads`. Add
+  `operation_status` (§ 5). Answer `SettledOps`: the ring's outcome, plus a subscription fed where the ring is fed and
+  where an op parks.
+- **Files**: `tools/actions/operation_log.rs` (slimmed to `operations_rollback` until M10b), crate `src/jobs/`,
+  `tools/hosted/`, `ui_state/terminal_ops.rs`, `operations_host/terminal_effects.rs` (settle),
+  `operations_host/sinks.rs` (the park hook: a conflict, sources gone, or Locked items reaching the sink), hotspots.
+- **Landmines**: an id off the ring and not journaled is `unknown`, ❌ never "still running". A wait ends on
+  `CallCtx.cancel`. `rollbackable` is `pending` until the op settles.
+- **Test plan**: first commit: goldens for `operations_list` / `operations_get` (filters, paging, a missing DB). Then
+  `operation_status` cells for each state and outcome, a wait that times out, settles, and is cancelled; a test that
+  fails if the handler polls (a subscription that never fires plus a counter on status reads).
+- **DONE**: in the dev app, `operation_status` with `waitSeconds` follows a window-started copy and returns on settle.
 
 ### M3: `list_dir` moves
 
-- **Scope**: move `tools/read/listing.rs` and `tools/read/listing/` (rows, readers, source, live, live_miss, gate) into
-  `src/read/listing/`, with the `IndexReads`, `LiveListing`, and `Space` seams. Wire unchanged.
-- **Files**: those app files (removed), crate `src/read/listing/`, `src/host/{index_reads,live_listing,space}.rs`,
-  `tools/hosted/`, `table.rs` (one `run:`), `tools/DETAILS.md` paths.
-- **Intentions**: the listing's rules (unknown sorts last, total order for paging, the live source's gate-first walk,
-  the offline answer) move as they are; only their seams are new.
-- **Landmines**: the disk-access gate must run BEFORE `lstat` touches a place (`tools/DETAILS.md` § The live source);
-  the seam must keep that order, ❌ never `canonicalize` first. The live read's single-flight slot per volume and its
-  abandon-on-deadline behavior are app runtime facts: keep them behind the seam with their tests. `sizeIsUpdating` needs
-  the walked ground from the same instant as the rest of `VolumeView`.
-- **Test plan**: every moved test unchanged; fixture unchanged; `transcript_179_tests.rs` green.
+- **Scope**: move `tools/read/listing.rs` and `tools/read/listing/` into `src/read/listing/` over `IndexReads`,
+  `LiveListing`, `Space`, `DiskAccess`. Switch `tauri::async_runtime::spawn` / `spawn_blocking` to the `Host`'s tokio
+  `Handle` (the app passes its shared runtime: an abandoned read must still finish after the turn's runtime ends).
+- **Files**: those app files, crate `src/read/listing/`, `tools/hosted/`, `table.rs` (one `run:`), `tools/DETAILS.md`.
+- **Landmines**: the disk-access check runs BEFORE `lstat` touches a place, ❌ never `canonicalize` first. The
+  one-read-per-volume slot and the abandon-at-deadline behavior must survive the runtime switch: re-pin them.
+  `sizeIsUpdating` reads walked ground from the same instant as the rest of `VolumeView`. Live tests that need
+  `volume_host::host` or `test_support` (`live_shape_tests.rs`) stay in the app as integration tests.
+- **Test plan**: first commit: goldens for the index, live, archive, offline, and each miss shape. Then goldens
+  unchanged; the deadline and single-flight tests re-pinned on tokio; `transcript_179_tests.rs` green.
 - **DONE**: `list_dir` runs from the crate on a local disk, an archive, and a connected share in the dev app.
-- **Parallel with**: M4, M6, M7.
 
 ### M4: `search` moves
 
-- **Scope**: move `tools/actions/search.rs` and `tools/actions/search/` (placement, result) into `src/read/search/`,
-  with a `LiveSearch` seam over the app's `search::run_live_collected`. Prefer moving `SearchQuery`, `LiveAnswer`, and
-  `AnswerEnding` into `cmdr-search` (the search core) over mirroring them.
-- **Files**: those app files, crate `src/read/search/`, `src/host/live_search.rs`, `apps/desktop/src-tauri/src/search/`
-  (types only, if moved), `crates/cmdr-search/`, `tools/hosted/`, `table.rs`.
+- **Scope**: move `execute_search` and `tools/actions/search/` (placement, result) into `src/read/search/` over
+  `LiveSearch` and `DiskAccess`. Move `LiveAnswer` and `AnswerEnding` into `cmdr-search`. `ai_search` stays in the app
+  (it calls the model) and calls the crate's search runner for its run and shaping.
+- **Files**: `tools/actions/search.rs` (slimmed to `ai_search`), `tools/actions/search/`, crate `src/read/search/`,
+  `search/live/collect.rs`, `crates/cmdr-search/`, `tools/hosted/`, `table.rs`.
 - **Landmines**: `matchCount` isn't a `total`; no `offset`; one drive per call. `ai_search` and `open_search_dialog`
-  share the scope fields in `agent_path::fields`: leave their entries alone.
-- **Test plan**: moved tests unchanged; fixture unchanged.
-- **DONE**: `search` runs from the crate, indexed and unindexed drive.
-- **Parallel with**: M3, M6, M7.
+  keep their `agent_path::fields` entries.
+- **Test plan**: first commit: goldens (indexed, unindexed, a spanning scope, each coverage flag). Then unchanged.
+- **DONE**: `search` and `ai_search` answer as before in the dev app.
 
 ### M5: `folder_sizes` (new)
 
-- **Scope**: `paths` (1–200) + optional `volumeId`; per row its `location`, `kind`, and size with `list_dir`'s
-  `SizeClaim` and coverage (index answer, offline index dated, or `notIndexed` with no number). Files get their size
-  from the index row, else one bounded stat through the volume.
+- **Scope**: `paths` (1–200) + optional `volumeId`; per row `location`, `kind`, and size with `list_dir`'s `SizeClaim`
+  and coverage. Files from the index row, else one bounded stat.
 - **Files**: crate `src/read/sizes.rs`, `src/schemas/`, hotspots.
-- **Intentions**: "how big is this, before I copy it" in one call, across folders.
-- **Landmines**: ❌ no live recursive walk here (a walk is the operation's own preview); an unknown size is absent,
-  never `0 B`; a symlinked folder earns no recursive total (`RowKind`).
-- **Test plan**: shaper cells for each coverage case and both qualifiers; the budget cut.
-- **DONE**: sizes for a mix of indexed folders, files, and an unindexed share answer honestly in the dev app.
-- **Parallel with**: M8. **After**: M3.
+- **Landmines**: ❌ no live recursive walk; unknown is absent, never `0 B`; a symlinked folder earns no total.
+- **Test plan**: cells per coverage case and qualifier; the budget cut.
+- **DONE**: honest sizes for indexed folders, files, and an unindexed share in the dev app.
 
 ### M6: `about_item` moves
 
-- **Scope**: move `tools/read/about.rs` into `src/read/about.rs` with an `About` seam over `about::lookup::look_up`
-  (returning `cmdr_about::model::ModelCard`). `how_cmdr_knows` moves with it.
-- **Files**: `tools/read/about.rs`, crate `src/read/about.rs`, `src/host/about.rs`, `tools/hosted/`, `table.rs`.
-- **Landmines**: on a turn Cmdr started, network and device volumes are asked nothing; the seam needs the origin's "user
-  started" bit, so `CallCtx` grows `user_started: bool` here (an outside client counts as user-started).
-- **Test plan**: moved tests (`tools/tests/about_item_tests.rs`) unchanged; fixture unchanged.
+- **Scope**: move `tools/read/about.rs` into `src/read/about.rs` over `About` (returning
+  `cmdr_about::model::ModelCard`); `how_cmdr_knows` moves with it; the background rule reads `CallCtx.started`.
+- **Files**: `tools/read/about.rs`, crate `src/read/about.rs`, `tools/hosted/`, `table.rs`.
+- **Test plan**: first commit: goldens (a local file, a protected path, a background turn on a share). Then unchanged,
+  plus `tools/tests/about_item_tests.rs` green.
 - **DONE**: `about_item` runs from the crate.
-- **Parallel with**: M3, M4, M7.
 
 ### M7: instant writes and the write plumbing
 
-- **Scope**: the shared write layer in `src/write/`: parsing `paths` / `volumeId` / `destination` /
-  `destinationVolumeId`, placing both ends through the resolver (live volume required), `sourcesSpanVolumes`, the
-  `WriteIntent` type (kind, sources, destination, policy, rollbackable-as-known, expected sources), and the start and
-  settled result shapes (§ 6). Tools: `create_folder` (`parent` + `name`), `create_file`, `tag_items`
-  (`needs: Needs::ColorTags`), all `LightWrite`.
-- **Files**: crate `src/write/`, `src/schemas/`, hotspots, `agent_path_tests.rs` (`PATH_SHAPED` gains `destination`).
-- **Intentions**: every later write tool is a small file over this layer.
-- **Landmines**: `destination` isn't in `PATH_SHAPED` today, so a missing `fields` entry would pass silently: add it in
-  this milestone. A create's `parent` is `Use::WriteTarget`, sources are `Use::WriteSource` (last name not followed).
-  `create_*_managed_as` takes the initiator: pass the caller's.
-- **Test plan**: intent cells (each miss, each side, spanning volumes); create and tag over a temp dir and an
-  `InMemoryVolume`; journal rows credit `agent` / `aiClient`.
-- **DONE**: an outside client creates a folder and a file and tags them by path in the dev app, and `operations_list`
-  shows each credited to `aiClient`.
-- **Parallel with**: M3, M4, M6. **After**: M1, M2.
+- **Scope**: `src/write/`: parsing sources and destination, placing both ends (live volume required),
+  `sourcesSpanVolumes`, `WriteIntent` (kind, sources, destination, policy, reversibility, expected sources), `dryRun`,
+  the start and outcome shapes. Answer the `Tags` seam over `file_system/tags_io.rs` and `tags_journal.rs`. Tools:
+  `create_folder` (`parent` + `name`), `create_file`, `tag_items` (`needs: Needs::ColorTags`).
+- **Files**: crate `src/write/`, `src/schemas/`, `tools/hosted/` (the `Tags` answer), hotspots, `agent_path_tests.rs`
+  (`PATH_SHAPED` gains `destination`).
+- **Landmines**: `destination` isn't in `PATH_SHAPED` today, so a missing `fields` entry would pass silently. A create's
+  `parent` is `Use::WriteTarget`; sources are `Use::WriteSource`. Until M8a, `reversibility` comes from a crate-side
+  table for these three kinds only.
+- **Test plan**: intent cells (each miss, each side, spanning volumes); create over a temp dir and an `InMemoryVolume`;
+  tag over a fake `Tags`; journal rows credit `agent` / `aiClient`.
+- **DONE**: an outside client creates and tags by path in the dev app, and `operations_list` credits `aiClient`.
 
-### M8: transfer safety, then `copy_items` and `extract_archive`
+### M8a: the engine answers at start (engine-only)
 
-- **Scope**:
-  - **The `ContentGate` seam**: a source the sensitive rules name refuses as `protected` in `sources.refused`; a
-    protected entry INSIDE a source folder is left out and counted (`protectedLeftOut`), through a leave-out hook in
-    `cmdr-operations` next to `os_junk_files` (decision for David, § Decisions).
-  - **Unattended answers** in `cmdr-operations`: an op started with them never parks on a person. Conflicts by policy (§
-    7), sources gone → continue without and report, Locked items → skip and report, a space shortfall → `Refuse`.
-  - **The ask**: `AskFacts::PathWrite { kind, count, names, source, destination, rollbackable }`, its copy in
-    `apps/desktop/src/lib/tool-ask/`, and `ask_plans::plan_path_write` over the crate's `intent`.
-  - **`ExpectedSources`** from the intent, so a source that changed after the yes is refused at admission.
-  - **Tools**: `copy_items`, and `extract_archive` (`path` of an archive or a folder inside one, `destination`; a copy
-    of its entries).
-- **Files**: crate `src/write/{transfer,copy,extract}.rs`, `src/host/content_gate.rs`; `crates/cmdr-operations/` (the
-  leave-out hook and the unattended config: `src/types.rs`, the conflict and preflight paths, their docs);
-  `tools/sensitive.rs` (the transfer-source entry point), `tools/ask.rs`, `tools/ask_plans.rs`, `tools/hosted/`;
-  `apps/desktop/src/lib/tool-ask/`; hotspots.
-- **Intentions**: reversible doesn't mean private (`agent-access-plan.md` § Grants): the gate holds for transfer sources
-  for every caller. And an operation an agent started finishes or stops on its own, never waiting on a window.
-- **Landmines**: answering a question from inside a sink callback re-enters the engine; put the answers in the start's
-  config instead. A conflict `Stop` default anywhere in the path would hang with no window: assert the policy is never
-  `Stop`. The leave-out check is per folder and per landed file, ❌ never per chunk (the engine's seam rule). A symlink
-  inside a copied folder copies as a link, which carries no contents: don't follow it to judge it. Extract of an
-  encrypted entry has no password path: refuse typed.
-- **Test plan**: TDD the gate (a source under `.ssh`, a folder holding `.ssh`, a `.env` file inside, a symlink to
-  `.ssh`); unattended answers each over `cmdr_operations::testing` (no question event reaches the sink); copy
-  local→local and local→`InMemoryVolume`, both policies, journal rows and rollbackability; extract from zip and 7z; the
-  ask plan reads twice and refuses `changedWhileAsking` when a source changes between reads.
-- **DONE**: with a window open and nothing selected, an outside client copies by path across two volume kinds and
-  extracts an archive, after a tool-ask yes (or none in direct mode), and `operation_status` follows it to the end.
-- **Parallel with**: M5. **After**: M7. Provisional on question 4 (§ Open items 1 and 3).
+- **Scope** (the note's "skip and report needs from the engine", items 3–5, plus the leave-out hook):
+  - **Answers at start**: a start config that never parks on a person: `Skip` or `Rename` only (❌ `Stop` refused
+    typed), Locked sources refused up front with their paths, sources gone continue without, space shortfall `Refuse`.
+  - **A per-item skip list with a reason**: skipped paths inside folders (capped, count past the cap), with a typed
+    `Conflict` reason naming the destination's kind and size, carried on the settled outcome.
+  - **`plan_reversibility`** (§ Rollbackability).
+  - **The leave-out hook** beside `os_junk_files`: a host-supplied check, per folder and per landed file, whose hits are
+    left out and counted with reason `protected` (pending David, decision 1).
+  - File the forced-rename bug as an issue.
+- **Files**: `crates/cmdr-operations/` (`src/types.rs`, `src/conflict*.rs`, `src/conflict_preflight.rs`,
+  `src/locked_sources.rs`, `src/queued_sources.rs`, `src/free_space.rs`, the per-source outcome path, a new
+  `src/reversibility.rs`, their docs).
+- **Landmines**: answer in the config, ❌ never from inside a sink callback (re-entry). The leave-out check is ❌ never
+  per chunk. A symlink copies as a link: don't follow it to judge it. The pre-flight is top-level only by design: the
+  verdict for a cross-FS move is "any top-level collision ⇒ `Not`".
+- **Test plan**: TDD each answer (no question event reaches a recording sink); skip lists with reasons on copy and move;
+  `plan_reversibility` cells per kind and volume pair from the note's table; leave-out cells.
+- **DONE**: engine tests green; the person's window behavior unchanged when no answers are passed.
+
+### M8b: transfer safety, the ask, and `copy_items`
+
+- **Scope**: answer `ContentGate` (a protected source refuses as `protected`; the leave-out check feeds M8a's hook);
+  `AskFacts::PathWrite` carrying the `WriteIntent`, its tool-ask copy, `ask_plans::plan_path_write`; `CallCtx.agreed`
+  filled from it; `ExpectedSources` built from the agreed intent; `requires_rollbackable` set when the verdict was
+  `FullyRollbackable` (the flag's effect lands in M10a); the tool `copy_items`.
+- **Files**: crate `src/write/{transfer,copy}.rs`, `tools/sensitive.rs` (transfer-source entry point), `tools/ask.rs`,
+  `tools/ask_plans.rs`, `tools/hosted/`, `apps/desktop/src/lib/tool-ask/`, hotspots.
+- **Landmines**: the start must use `agreed`, never re-run `intent`, when a person was asked; direct mode has no
+  `agreed` and runs from the intent.
+- **Test plan**: gate cells (a source under `.ssh`, a folder holding `.ssh`, a `.env` inside, a symlink to `.ssh`); the
+  ask reads twice and refuses `changedWhileAsking`; a source changed after the yes is refused at admission; copy
+  local→local and local→`InMemoryVolume` with both policies, journal rows, reversibility.
+- **DONE**: with a window open and nothing selected, an outside client copies by path across two volume kinds after a
+  tool-ask yes (none in direct mode), and `operation_status` follows it to the end.
+
+### M8c: `extract_archive`
+
+- **Scope**: `path` (an archive or a folder inside one) + `destination`: a copy of its entries over M8b's layer.
+- **Files**: crate `src/write/extract.rs`, hotspots.
+- **Landmines**: an encrypted entry has no password path: refuse typed. Extract is a copy in the journal, so
+  rollbackable on a copy's terms.
+- **Test plan**: zip and 7z, a nested folder, an encrypted entry, rollback.
+- **DONE**: extract by path in the dev app.
 
 ### M9a: `move_items` and `trash_items`
 
-- **Scope**: both over M8's layer. Trash asks the engine's trash routing before start and refuses `noTrashHere` where
-  only a permanent delete would happen.
+- **Scope**: both over M8b's layer. Trash refuses `noTrashHere` where `has_trash()` is false, before start.
 - **Files**: crate `src/write/{move_items,trash}.rs`, hotspots.
-- **Landmines**: `trash_files_start` is the local OS trash, guarded by `home_folder_guard`; a remote volume has none. A
-  cross-volume move resolves conflicts at the final destination (`StagedConflictResolved`): its tests must show the
-  status reporting it.
-- **Test plan**: move same-volume and cross-volume, with each policy; trash on local and a refusal on a remote fake;
-  rollback of each restores.
-- **DONE**: move and trash by path work in the dev app and roll back from the window.
-- **Parallel with**: M9b.
+- **Landmines**: until M10a lands, a cross-FS move with a top-level collision and a same-volume folder collision report
+  `Not(...)` up front, and the ask shows it.
+- **Test plan**: same-volume, cross-FS, cross-volume moves with each policy; trash on local, refusal on a remote fake;
+  rollback of each.
+- **DONE**: move and trash by path in the dev app, rolled back from the window.
 
 ### M9b: `rename_items` and `compress_items`
 
-- **Scope**: `rename_items` takes `renames: [{ path, newName }]` (1–10,000, one parent volume): one row through
-  `rename_managed_as`, several through `start_renames`. `compress_items` takes `paths`, `destination` (the archive's
-  path), optional `format`, and never overwrites an existing archive (refuses `destinationExists`).
+- **Scope**: `rename_items`: `renames: [{ path, newName }]` (1–10,000, one parent volume), one row through
+  `rename_managed_as`, several through `start_renames`, ❌ never `force`. `compress_items`: `paths`, `destination`,
+  optional `format`; an existing archive refuses `destinationExists` (the note couldn't confirm what `Skip` does there).
 - **Files**: crate `src/write/{rename,compress}.rs`, hotspots, `agent_path::fields` (`/renames/*/path`).
-- **Landmines**: a new name is one name, never a path (`start_rename_by_move` refuses one; the tool refuses first with a
-  typed reason). Swaps and chains in a batch are the engine's job: don't pre-sort.
-- **Test plan**: single and batch rename, a swap, a refused name; compress to zip and 7z; rollback of each.
+- **Test plan**: single and batch rename, a swap, a taken name refused; compress to zip and 7z; rollback of each.
 - **DONE**: both work by path in the dev app.
-- **Parallel with**: M9a.
 
-### M10: conflicts and rollback, final
+### M10a: the halfway behavior and the move fixes (engine-only)
 
-- **Scope**: read question 4's note; confirm or replace each provisional pick in § Open items and § 7; build the
-  rollback tool (provisional: `operations_rollback` moved and turned `Sensitive`, `AskFacts::Rollback`); make `intent`'s
-  `rollbackable` match the note. Update this plan's picks into the crate's `DETAILS.md` as decisions.
-- **Files**: crate `src/jobs/rollback.rs`, `src/write/intent.rs`, `tools/actions/operation_log.rs` (the last of it),
-  `tools/ask.rs`, `tools/ask_plans.rs`, `tools/tests/tool_registry_tests/access.rs` (`EXPECTED_SENSITIVE_*` gains it,
-  `EXPECTED_INITIATE_*` loses it, having read the handler), tool-ask copy, hotspots.
-- **Landmines**: rollback verifies each item and skips drift (`cmdr-operation-log` must-knows); the tool reports the
-  skip tally, ❌ never "rolled back" for a partial. Double rollback is guarded by `rolling_back`; surface that as typed.
-- **Test plan**: roll back each write kind; a drifted item is skipped and reported; a running op's rollback.
+- **Scope** (the note's items 1–2 and its halfway rule):
+  - **A Skip that doesn't void a cross-FS move**: the op-log writer message that retracts a staged row (the "Known
+    limit" in `crates/cmdr-operation-log/DETAILS.md` § "A staged write records where the file will LIVE"), used by phase
+    3's Skip.
+  - **A skip-folder-collision move mode**: a top-level folder meeting a same-named folder is skipped and reported, set
+    by the agent path, ❌ never a person's default.
+  - **`requires_rollbackable`**: each `note_not_rollbackable` site checks BEFORE the act; with the flag, skip the item,
+    else stop the op there; the outcome lists what stopped.
+- **Files**: `crates/cmdr-operations/` (`transfer/move_op/same_fs.rs`, `cross_fs.rs`, `transfer/volume/move_same.rs`,
+  `src/types.rs`, `state.rs`), `crates/cmdr-operation-log/` (`writer.rs`, `capture.rs`), their docs.
+- **Landmines**: a person's move keeps merging as today. A retraction must move the tree summary in its rows' own
+  transaction (op-log must-knows).
+- **Test plan**: a race-born folder (created after the pre-flight) stops before the merge; a cross-FS Skip stays
+  rollbackable; without the flag, behavior is today's.
+- **DONE**: engine tests green; `plan_reversibility` stops answering `Not` for those collision shapes.
+
+### M10b: rollback
+
+- **Scope**: one rollback tool (pending David's review of decision 3's spirit: one tool per question):
+  `operations_rollback` moved into the crate and turned `Sensitive`, asking with `AskFacts::Rollback` (the op and the
+  planner's counts), then `undo_operations` with the caller's initiator. The full rollback dialog stays the window's.
+- **Files**: crate `src/jobs/rollback.rs`, `tools/actions/operation_log.rs` (removed), `tools/ask.rs`,
+  `tools/ask_plans.rs`, `tools/tests/tool_registry_tests/access.rs` (moves from `EXPECTED_INITIATE_*` to
+  `EXPECTED_SENSITIVE_*`, having read the handler), tool-ask copy, hotspots.
+- **Landmines**: undo verifies each item and skips drift: report the tally, ❌ never "rolled back" for a partial. Double
+  rollback is typed (`rolling_back`).
+- **Test plan**: first commit: goldens for today's refusals (not rollbackable, unknown id). Then roll back each kind, a
+  drifted item, a running op.
 - **DONE**: an agent rolls back its own copy by id.
 
 ### M11: close-out
 
-- **Scope**: the done-when as an E2E (`apps/desktop/test/e2e-playwright/CLAUDE.md` first): with a window open and
-  nothing selected, copy, move, trash, rename, compress, and extract by path across a local disk and the Docker SMB
-  fixture, watch a long transfer by id, and roll one back, in direct mode. Then the adversarial conformance review
-  against the invariants below and the docs audit (`docs/guides/multi-agent-refactors.md` § The loop, step 5). Tick
-  #1213, update its status, and review `blocked` on the cards that waited.
-- **DONE**: E2E green on Linux and macOS, the review finds nothing open, and the durable decisions live in the crate's
-  `DETAILS.md`, so this spec can be wiped.
+- **Scope**: the done-when as an E2E (`apps/desktop/test/e2e-playwright/CLAUDE.md` first): window open, nothing
+  selected, copy, move, trash, rename, compress, and extract by path across a local disk and the Docker SMB fixture,
+  watch a long transfer by id, roll one back, in direct mode. Then the conformance review against the invariants and the
+  docs audit (`docs/guides/multi-agent-refactors.md` § The loop, step 5). Tick #1213 and update its status.
+- **DONE**: E2E green on Linux and macOS, nothing open, durable decisions in the crate's `DETAILS.md`.
 
 ## Invariants (the close-out review checks each)
 
 1. No `tauri`, `AppHandle`, `ToolCtx`, `ToolError`, `AskFacts`, or `Caller` in `crates/cmdr-agent-tools/`.
-2. Every path-addressed tool has exactly one table entry and one `access`; no per-caller list exists.
-3. No pane-driven tool changed behavior; the moved tools' wire bytes match the fixture before the move.
-4. Every write starts with the caller's initiator, and its journal rows credit `agent` or `aiClient`.
-5. Every path field is declared in `agent_path::fields`; `PATH_SHAPED` knows every path-shaped property name in use.
-6. No transfer reads a protected source; a protected entry inside a source is left out and counted.
-7. No agent-started operation can park on a person: no `Stop` policy, unattended answers on every start.
-8. No permanent delete is reachable; trash refuses where a trash doesn't exist.
-9. Every list fits one result with `total` / `returned` / `truncated`; no result reports a wrong zero or a queued op as
-   done.
-10. Waits subscribe; no handler polls the engine in a loop.
-11. One resolver, one formatter, one result fitter, one settled-ops ring, one tool per question.
+2. Every path-addressed tool has one table entry and one `access`; no per-caller list.
+3. No pane-driven tool changed; every moved tool's goldens match their pre-move commit.
+4. Every write starts with the caller's initiator; a person-agreed write starts from `agreed`.
+5. Every path field is in `agent_path::fields`; `PATH_SHAPED` knows every path-shaped name in use.
+6. No transfer reads a protected source; a protected entry inside one is left out and counted.
+7. No agent-started op parks on a person; none takes an Overwrite policy, `Stop`, or `force`.
+8. No permanent delete is reachable; trash refuses where `has_trash()` is false.
+9. Every result's `reversibility` / `rollbackable` comes from `plan_reversibility` or the journal, ❌ never a guess; an
+   op that ran with `requires_rollbackable` did nothing beyond undo.
+10. Every list fits one result; no wrong zero; no queued op reported as done.
+11. Waits subscribe; no handler polls.
+12. One resolver, one formatter, one result fitter, one settled-ops ring, one tool per question.
 
-## Decisions for David
+## Pending David
 
-1. **A protected entry inside a copied folder**: (a) leave it out and count it (`protectedLeftOut`), or (b) refuse the
-   whole call. Recommendation: (a). "Copy my home folder to the NAS" stays possible, nothing private moves, and the
-   result says what stayed. Cost: a leave-out hook in the write engine beside the OS junk filter.
-2. **No `overwrite` for agents** until the engine can move an overwritten file aside so rollback restores it.
-   Recommendation: yes; `skip` and `keepBoth` cover the reversible cases, and an overwrite stays a person's act in the
-   window.
-3. **Move the existing path-addressed reads into the crate** (`list_dir`, `search`, `about_item`, `operations_*`,
-   `queue`) rather than adding second tools. Recommendation: move them; it's more work (M3, M4, M6), and it's what keeps
-   one tool per question and makes the core-only binary able to list and search.
-4. **The tool names in § 9**, which `cmdr <verb>` inherits. Recommendation: accept them now, since renaming after #1995
-   breaks scripts.
+The plan proceeds on these provisional picks.
+
+1. **A protected entry inside a copied folder**: left out and counted (`protected` in the skip list), or the whole call
+   refused. Pick: left out and counted. Changes M8a's hook and M8b if refused instead.
+2. **Conflict policies for agents**: `skip` and `keepBoth` only, no overwrite until the engine sets an overwritten file
+   aside for undo. Changes § 7 and M8a.
+3. **Move the existing path reads into the crate** (`list_dir`, `search`, `about_item`, `operations_*`, `queue`) instead
+   of second tools. Changes M0, M2, M3, M4, M6.
+4. **The tool names** in § 9, which `cmdr <verb>` inherits. Cheap to change only before #1995 ships.
