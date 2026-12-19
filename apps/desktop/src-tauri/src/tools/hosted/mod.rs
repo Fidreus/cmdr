@@ -62,6 +62,7 @@ fn build_host<R: Runtime>(app: &AppHandle<R>) -> Host {
     builder = builder.log_reads(Arc::new(log_reads::AppLogReads { app: app.clone() }));
     builder = builder.settled_ops(Arc::new(settled_ops::AppSettledOps));
     builder = builder.days(Arc::new(crate::search::zone::SystemZone));
+    builder = builder.name_order(Arc::new(crate::operations_host::name_order::AppNameOrder));
     builder = builder.index_reads(Arc::new(index_reads::AppIndexReads));
     builder = builder.live_listing(Arc::new(live_listing::AppLiveListing));
     builder = builder.space(Arc::new(space::AppSpace));
@@ -173,6 +174,17 @@ mod tests {
         let app = tauri::test::mock_app();
         let facts = host(app.handle()).volume_facts().await;
         assert!(facts.is_some(), "the app supplies the seam");
+    }
+
+    /// `list_dir` orders names with the very collator the panes sort with (#2107).
+    #[test]
+    fn the_apps_host_orders_names_with_the_panes_collator() {
+        let app = tauri::test::mock_app();
+        // Warm the listing engine's per-language cache first, so a sibling's concurrent first
+        // ask can't swap the entry between the two reads.
+        let _ = crate::listing_host::listings().collator();
+        let panes = crate::listing_host::listings().collator();
+        assert!(Arc::ptr_eq(&host(app.handle()).name_collator(), &panes));
     }
 
     #[test]

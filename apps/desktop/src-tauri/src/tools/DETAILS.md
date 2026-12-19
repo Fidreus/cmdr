@@ -625,7 +625,7 @@ tool-result JSON the model reads.
   `location`. A folder no index lists (an unindexed share, or ground the index hasn't reached) is read live once
   instead, `source: live` (`source: archive` inside an archive, § The live source); a resolved volume that isn't connected answers from the index its last
   walk left on disk, `source: offlineIndex` (§ The honesty contract), or `volumeNotConnected` when that index doesn't
-  list the folder, and an unplaceable one the resolver's miss. Ordered by `sortBy` (`name` / `size` / `modified`) and paged by `limit` / `offset`;
+  list the folder, and an unplaceable one the resolver's miss. Ordered by `sortBy` (`name` / `size` / `modified`) and paged by `limit` / `offset`; names rank the way the panes rank them (`cmdr-collation`, folders first under `name`);
   `type` narrows to files or folders. **`sortBy: "size"` is the disk-usage answer for ONE folder's children**;
   `search` with the same sort ranks a whole drive — see § One tool, both questions.
   Every number also arrives spoken (`sizeHuman`, `modifiedHuman`, `recursiveSizeHuman`, `totalHuman` /

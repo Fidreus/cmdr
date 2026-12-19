@@ -8,10 +8,12 @@
 //! its own new file. A seam the host didn't supply answers a typed "unavailable",
 //! ❌ never a panic.
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
+use cmdr_collation::NameCollator;
 use cmdr_fs::rt::Runtime;
 use cmdr_operations::Operations;
+use cmdr_operations::host::NameOrder;
 use cmdr_search::translate::LocalDays;
 
 mod disk_access;
@@ -36,6 +38,8 @@ pub struct Host {
     runtime: Runtime,
     max_result_tokens: usize,
     days: Arc<dyn LocalDays + Send + Sync>,
+    name_order: Option<Arc<dyn NameOrder>>,
+    english: OnceLock<Arc<NameCollator>>,
     // ── Seams (append new ones at the end) ──
     volume_facts: Option<Arc<dyn VolumeFactsSource>>,
     disk_access: Option<Arc<dyn DiskAccess>>,
@@ -56,6 +60,8 @@ impl Host {
                 runtime,
                 max_result_tokens,
                 days: Arc::new(UtcDays),
+                name_order: None,
+                english: OnceLock::new(),
                 volume_facts: None,
                 disk_access: None,
                 log_reads: None,
@@ -86,8 +92,19 @@ impl Host {
 
     /// The calendar every date a person or the model reads is spoken in (`format_date`), the
     /// user's own zone on the app's host and UTC on one that supplied none.
-    pub fn days(&self) -> &dyn LocalDays {
+    pub fn days(&self) -> &(dyn LocalDays + Send + Sync) {
         self.days.as_ref()
+    }
+
+    /// The collator the panes sort names with, for the language the person reads now: what a
+    /// listing orders a folder by, so "the third file" is the same file to an agent and to the
+    /// person looking at the pane. Asked once per call, ❌ never per name (building one loads ICU
+    /// data). A host that supplied none collates in English.
+    pub fn name_collator(&self) -> Arc<NameCollator> {
+        match &self.name_order {
+            Some(order) => order.collator(),
+            None => Arc::clone(self.english.get_or_init(|| Arc::new(NameCollator::new("en")))),
+        }
     }
 
     /// Every volume the host knows right now, for [`resolve`](crate::place::resolve), or
@@ -167,6 +184,13 @@ impl HostBuilder {
     /// The calendar dates are spoken in. A host that supplies none speaks UTC.
     pub fn days(mut self, days: Arc<dyn LocalDays + Send + Sync>) -> Self {
         self.host.days = days;
+        self
+    }
+
+    /// The panes' name order (the write engine's `NameOrder`). A host that supplies none
+    /// collates in English.
+    pub fn name_order(mut self, name_order: Arc<dyn NameOrder>) -> Self {
+        self.host.name_order = Some(name_order);
         self
     }
 

@@ -41,13 +41,14 @@
 //! is the pipeline that fills them.
 
 use cmdr_fs::byte_size::format_size;
-use cmdr_fs::pluralize::grouped;
+use std::sync::Arc;
+
+use cmdr_collation::{NameCollator, NameKey};
 use cmdr_fs::volume::SpaceInfo;
 use cmdr_index::store::DirStats;
 use cmdr_index::{Freshness, IndexStatusResponse};
 use cmdr_search::translate::LocalDays;
-use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use serde_json::Value;
 
 use crate::budget::fit_to_result_budget;
@@ -55,30 +56,39 @@ use crate::ctx::{CallCtx, ToolAnswer};
 use crate::host::{Host, IndexReads};
 use crate::json::{self, wire};
 use crate::place::{Location, LocationInput, LocationMissResult, Via, resolve};
-use crate::tool::{Failure, Tool, WireRefusal};
+use crate::tool::{Failure, Tool};
 
 mod gate;
 mod live;
 mod live_miss;
 mod readers;
+mod request;
 mod rows;
 mod source;
 
 pub(crate) use live::{LIVE_READ, LiveAsk, answer_live};
 pub(crate) use readers::{LiveDeps, answer_read};
+#[cfg(test)]
+use request::{DEFAULT_LIMIT, MAX_LIMIT};
+pub(crate) use request::{
+    ListDirAnswer, ListDirRefusal, ListDirRequest, ListOptions, Order, Reading, SortBy, TypeFilter,
+};
 pub use rows::human_size;
 use rows::qualified_size;
 pub(crate) use rows::{ChildEntry, RowKind, SizeClaim};
 use source::index_coverage;
 pub(crate) use source::{Coverage, IndexReach, ListSource};
 
-/// What a listing's rows are spoken in: the result budget they're fitted to, and the calendar
-/// their dates read on. Both are the host's, read once per call.
+/// What a listing's rows are spoken and ordered in: the result budget they're fitted to, the
+/// calendar their dates read on, and the collator their names rank by. All the host's, read once
+/// per call.
 pub(crate) struct Shaping<'a> {
     /// The most one tool result may cost, in estimated tokens.
     pub budget: usize,
     /// The user's days.
-    pub days: &'a dyn LocalDays,
+    pub days: &'a (dyn LocalDays + Send + Sync),
+    /// How the panes rank names, in the language the person reads now.
+    pub names: Arc<NameCollator>,
 }
 
 impl<'a> Shaping<'a> {
@@ -86,179 +96,7 @@ impl<'a> Shaping<'a> {
         Self {
             budget: host.max_result_tokens(),
             days: host.days(),
-        }
-    }
-}
-
-/// Rows per page when the caller doesn't say. Comfortably under the result budget
-/// for a normal folder, so the common call is one round trip.
-const DEFAULT_LIMIT: usize = 50;
-/// The ceiling on `limit`. `fit_to_result_budget` is the real cut; this only stops
-/// a caller from asking for a page nothing could carry.
-const MAX_LIMIT: usize = 1_000;
-
-// What a listing is ordered by. `Size` is the disk-usage question; the other two are browsing
-// orders. (Plain comments here: a doc comment on an enum would become its field's description on
-// the wire.)
-#[derive(Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub(crate) enum SortBy {
-    Name,
-    Size,
-    Modified,
-}
-
-impl SortBy {
-    /// The wire token, so the result can echo the order it actually used.
-    fn token(self) -> &'static str {
-        match self {
-            SortBy::Name => "name",
-            SortBy::Size => "size",
-            SortBy::Modified => "modified",
-        }
-    }
-
-    /// The order a caller means when they name this key but no direction:
-    /// biggest and newest first, names A→Z.
-    fn default_order(self) -> Order {
-        match self {
-            SortBy::Name => Order::Asc,
-            SortBy::Size | SortBy::Modified => Order::Desc,
-        }
-    }
-}
-
-// The direction of the order.
-#[derive(Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub(crate) enum Order {
-    Asc,
-    Desc,
-}
-
-// Which children to keep. Absent means both.
-#[derive(Deserialize, JsonSchema, Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum TypeFilter {
-    #[serde(rename = "file")]
-    Files,
-    #[serde(rename = "dir")]
-    Dirs,
-}
-
-/// `list_dir`'s request.
-#[derive(Deserialize, JsonSchema, Debug)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(crate) struct ListDirRequest {
-    /// Absolute or ~-relative folder to list. Relay the coverage block and any lower-bound size rather than a total the index can't back.
-    pub(crate) path: String,
-    /// From list_volumes or a result's location; omit for a path on a connected volume.
-    pub(crate) volume_id: Option<String>,
-    /// size ranks files and folders together by space used (a folder by its recursive total). Default name.
-    pub(crate) sort_by: Option<SortBy>,
-    /// Default desc for size and modified, asc for name.
-    pub(crate) order: Option<Order>,
-    /// Default 50, max 1000; a page may come back shorter to fit one result.
-    pub(crate) limit: Option<u64>,
-    /// Children to skip; resume with offset + returned.
-    pub(crate) offset: Option<u64>,
-    /// Only files or only folders; omit for both.
-    #[serde(rename = "type")]
-    pub(crate) type_filter: Option<TypeFilter>,
-}
-
-/// What `list_dir` refuses.
-#[derive(Serialize, Debug, PartialEq, Eq)]
-#[serde(tag = "refusal", rename_all = "camelCase", rename_all_fields = "camelCase")]
-pub(crate) enum ListDirRefusal {
-    /// A live read keeps only its first entries, so a page past them would be a page of nothing.
-    OffsetPastLiveCap {
-        /// The `offset` asked for.
-        offset: usize,
-        /// How many entries a live read keeps.
-        cap: usize,
-    },
-}
-
-impl WireRefusal for ListDirRefusal {
-    fn message(&self) -> String {
-        match self {
-            Self::OffsetPastLiveCap { offset, cap } => format!(
-                "This folder is read live, which keeps its first {} entries, so offset {offset} is past them. List a subfolder, or search it with a name pattern.",
-                grouped(*cap as u64)
-            ),
-        }
-    }
-
-    fn every_variant() -> Vec<Self> {
-        vec![Self::OffsetPastLiveCap {
-            offset: live::LIVE_ENTRY_CAP,
-            cap: live::LIVE_ENTRY_CAP,
-        }]
-    }
-}
-
-/// What a listing found: a page of one folder's children, or the typed miss the place or the read
-/// answered instead. A miss is an answer.
-#[derive(Debug)]
-pub(crate) enum Reading {
-    /// The folder's page (boxed: it dwarfs a miss).
-    Listed(Box<ListDirResult>),
-    /// Nothing to list there, and why.
-    Missed(LocationMissResult),
-}
-
-/// `list_dir`'s answer: what was read, and the volume asked when a sibling of its share answered
-/// in its place (`via`).
-#[derive(Debug)]
-pub(crate) struct ListDirAnswer {
-    reading: Reading,
-    via: Option<String>,
-}
-
-impl ListDirAnswer {
-    fn of(reading: Reading) -> Self {
-        Self { reading, via: None }
-    }
-}
-
-/// A parsed, defaulted `list_dir` request. Parsing is separate from listing so the
-/// defaults and the clamps are testable without an index.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct ListOptions {
-    pub sort_by: SortBy,
-    pub order: Order,
-    pub limit: usize,
-    pub offset: usize,
-    pub type_filter: Option<TypeFilter>,
-}
-
-impl Default for ListOptions {
-    fn default() -> Self {
-        Self {
-            sort_by: SortBy::Name,
-            order: SortBy::Name.default_order(),
-            limit: DEFAULT_LIMIT,
-            offset: 0,
-            type_filter: None,
-        }
-    }
-}
-
-impl ListOptions {
-    /// The paging and ordering a request asks for, defaulted and clamped. A `limit` clamps
-    /// (decoded wide, so a narrow type wouldn't refuse it); an unknown token never gets here: it's
-    /// a decode failure, because a caller who asked to rank by size and got name order would read
-    /// the top row as the biggest one.
-    fn of(request: &ListDirRequest) -> Self {
-        let sort_by = request.sort_by.unwrap_or(SortBy::Name);
-        Self {
-            sort_by,
-            order: request.order.unwrap_or_else(|| sort_by.default_order()),
-            limit: request.limit.map_or(DEFAULT_LIMIT, |n| {
-                usize::try_from(n).map_or(MAX_LIMIT, |n| n.clamp(1, MAX_LIMIT))
-            }),
-            offset: request.offset.map_or(0, |n| usize::try_from(n).unwrap_or(usize::MAX)),
-            type_filter: request.type_filter,
+            names: host.name_collator(),
         }
     }
 }
@@ -491,9 +329,16 @@ pub(crate) struct Page {
 ///
 /// **Unknown sizes sort last in both directions.** A folder the index has no
 /// `dir_stats` row for is unknown, not empty, so it must never lead a "biggest
-/// first" ranking — and flipping to `asc` must not promote it either. Ties break
-/// on name, so a page is stable and `offset` paging can't skip or repeat a row.
-pub(crate) fn sort_and_page(mut children: Vec<ChildEntry>, opts: &ListOptions) -> Page {
+/// first" ranking — and flipping to `asc` must not promote it either.
+///
+/// **Names rank the way the panes rank them** (`cmdr-collation`, so `img_9` precedes `img_10`
+/// and `é` sits beside `e`), and `sortBy: "name"` puts folders first in both directions, each
+/// group in the asked order, as a pane's Name column does (#2107): "the third file" is the same
+/// file to the agent and to the person looking at the folder. Ties on size or date break on the
+/// collated name, and the collator ends in a raw-bytes tie-break, so a page is stable and
+/// `offset` paging can't skip or repeat a row. `size` and `modified` rank folders and files
+/// together, which is the question they answer.
+pub(crate) fn sort_and_page(mut children: Vec<ChildEntry>, opts: &ListOptions, names: &NameCollator) -> Page {
     if let Some(filter) = opts.type_filter {
         children.retain(|c| match filter {
             TypeFilter::Files => !c.is_directory,
@@ -501,21 +346,35 @@ pub(crate) fn sort_and_page(mut children: Vec<ChildEntry>, opts: &ListOptions) -
         });
     }
     let total = children.len();
-    children.sort_by(|a, b| {
-        let ordering = match opts.sort_by {
-            SortBy::Name => a.name.cmp(&b.name),
-            SortBy::Size => compare_unknown_last(a.size, b.size, opts.order),
-            SortBy::Modified => compare_unknown_last(a.modified, b.modified, opts.order),
+    // One key per row, so a 10,000-row folder collates each name once, not once per comparison.
+    let mut keyed: Vec<(NameKey, ChildEntry)> = children
+        .into_iter()
+        .map(|child| (names.key(&child.name), child))
+        .collect();
+    keyed.sort_by(|(a_key, a), (b_key, b)| {
+        // The same tie-break `NameCollator::compare` ends with, so this reads the order the panes do.
+        let by_name = || {
+            a_key
+                .compare(b_key)
+                .then_with(|| a.name.as_bytes().cmp(b.name.as_bytes()))
         };
-        let ordering = match (opts.sort_by, opts.order) {
-            // `compare_unknown_last` has already applied the direction (it must, to
-            // keep unknowns last either way); only name flips here.
-            (SortBy::Name, Order::Desc) => ordering.reverse(),
-            _ => ordering,
-        };
-        ordering.then_with(|| a.name.cmp(&b.name))
+        match opts.sort_by {
+            SortBy::Name => b.is_directory.cmp(&a.is_directory).then_with(|| match opts.order {
+                Order::Asc => by_name(),
+                Order::Desc => by_name().reverse(),
+            }),
+            // `compare_unknown_last` applies the direction itself (it must, to keep unknowns
+            // last either way).
+            SortBy::Size => compare_unknown_last(a.size, b.size, opts.order).then_with(by_name),
+            SortBy::Modified => compare_unknown_last(a.modified, b.modified, opts.order).then_with(by_name),
+        }
     });
-    let rows = children.into_iter().skip(opts.offset).take(opts.limit).collect();
+    let rows = keyed
+        .into_iter()
+        .map(|(_, child)| child)
+        .skip(opts.offset)
+        .take(opts.limit)
+        .collect();
     Page { rows, total }
 }
 
@@ -669,7 +528,7 @@ fn answer_from_index(
         index_id,
         path: &location.path,
     };
-    let page = page_with_folder_sizes(&folder, children, opts, &volume.walked_roots)?;
+    let page = page_with_folder_sizes(&folder, children, opts, &volume.walked_roots, &shaping.names)?;
     Ok(Reading::Listed(Box::new(build_list_dir(
         location,
         Some(page),
@@ -702,12 +561,13 @@ fn page_with_folder_sizes(
     children: Vec<ChildEntry>,
     opts: &ListOptions,
     walked_roots: &[String],
+    names: &NameCollator,
 ) -> Result<Page, Failure<ListDirRefusal>> {
     if opts.sort_by == SortBy::Size {
         let children = with_folder_sizes(folder, children, walked_roots)?;
-        return Ok(sort_and_page(children, opts));
+        return Ok(sort_and_page(children, opts, names));
     }
-    let page = sort_and_page(children, opts);
+    let page = sort_and_page(children, opts, names);
     Ok(Page {
         rows: with_folder_sizes(folder, page.rows, walked_roots)?,
         total: page.total,

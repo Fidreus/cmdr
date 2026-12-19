@@ -1566,12 +1566,14 @@ dependencies = [
 name = "cmdr-agent-tools"
 version = "0.0.0"
 dependencies = [
+ "cmdr-collation",
  "cmdr-fs",
  "cmdr-index",
  "cmdr-listing",
  "cmdr-operation-log",
  "cmdr-operations",
  "cmdr-search",
+ "cmdr-sort",
  "log",
  "rusqlite",
  "schemars 1.2.1",

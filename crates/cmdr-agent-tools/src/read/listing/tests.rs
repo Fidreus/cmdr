@@ -3,7 +3,7 @@
 
 use super::source::coverage;
 use super::*;
-use crate::test_support::{DAYS, shaping};
+use crate::test_support::{DAYS, names, shaping};
 use cmdr_fs::byte_size::format_size;
 use cmdr_fs::volume::SpaceInfo;
 use cmdr_search::translate::LocalDays;
@@ -149,7 +149,7 @@ fn a_huge_folder_listing_is_paged_not_shipped_whole() {
         ..Default::default()
     };
     let children: Vec<ChildEntry> = (0..20_000).map(child).collect();
-    let page = sort_and_page(children, &opts);
+    let page = sort_and_page(children, &opts, &names());
     let result = build_list_dir(&at("/downloads"), Some(page), None, &fresh_volume(), &opts, &shaping());
 
     let rows = result.children.as_ref().expect("an indexed listing");
@@ -167,7 +167,7 @@ fn a_huge_folder_listing_is_paged_not_shipped_whole() {
 #[test]
 fn a_normal_folder_listing_is_returned_whole() {
     let opts = ListOptions::default();
-    let page = sort_and_page((0..30).map(child).collect(), &opts);
+    let page = sort_and_page((0..30).map(child).collect(), &opts, &names());
     let result = build_list_dir(&at("/photos"), Some(page), None, &fresh_volume(), &opts, &shaping());
     assert_eq!(result.total, Some(30));
     assert_eq!(result.returned, Some(30));
@@ -547,6 +547,7 @@ fn five_child_page(limit: usize, folder_stats: &DirStats) -> ListDirResult {
             row("e", RowKind::File, Some(10)),
         ],
         &opts,
+        &names(),
     );
     build_list_dir(
         &at("/p"),
@@ -597,6 +598,7 @@ fn the_remainder_is_omitted_when_a_returned_child_size_is_unknown() {
             row("c", RowKind::File, Some(300)),
         ],
         &opts,
+        &names(),
     );
     let result = build_list_dir(&at("/p"), Some(page), Some(&stats), &fresh_volume(), &opts, &shaping());
     assert_eq!(result.returned, Some(2));
@@ -616,6 +618,7 @@ fn the_remainder_is_omitted_without_a_folder_total_to_subtract_from() {
             row("c", RowKind::File, Some(3)),
         ],
         &opts,
+        &names(),
     );
     let result = build_list_dir(&at("/p"), Some(page), None, &fresh_volume(), &opts, &shaping());
     assert!(result.remainder.is_none());
@@ -648,6 +651,7 @@ fn the_remainder_is_approximate_when_a_returned_child_is_a_lower_bound() {
     let page = sort_and_page(
         vec![lower_bound_row("a-archive", 100), row("b", RowKind::File, Some(200))],
         &opts,
+        &names(),
     );
     let result = build_list_dir(&at("/p"), Some(page), Some(&stats), &fresh_volume(), &opts, &shaping());
     let rem = result.remainder.expect("one child wasn't shown");
@@ -683,6 +687,7 @@ fn a_filtered_listing_has_no_remainder_at_all() {
             row("c-file", RowKind::File, Some(700)),
         ],
         &opts,
+        &names(),
     );
     let result = build_list_dir(&at("/p"), Some(page), Some(&stats), &fresh_volume(), &opts, &shaping());
     assert_eq!(result.total, Some(2));
@@ -707,6 +712,7 @@ fn the_wire_shape_carries_every_spoken_field_in_camel_case() {
             row("notes.txt", RowKind::File, Some(2_048)),
         ],
         &opts,
+        &names(),
     );
     let result = build_list_dir(
         &at("/Users/x/Media"),
@@ -770,6 +776,7 @@ fn size_order_ranks_files_and_folders_together() {
             row("big-folder", RowKind::Folder, Some(400)),
         ],
         &opts,
+        &names(),
     );
     let names: Vec<&str> = page.rows.iter().map(|r| r.name.as_str()).collect();
     assert_eq!(names, ["huge-disk-image.raw", "big-folder", "small-folder"]);
@@ -791,7 +798,7 @@ fn an_unknown_size_never_leads_a_ranking_in_either_direction() {
             order,
             ..Default::default()
         };
-        let page = sort_and_page(rows.clone(), &opts);
+        let page = sort_and_page(rows.clone(), &opts, &names());
         assert_eq!(
             page.rows.last().map(|r| r.name.as_str()),
             Some("unknown"),
@@ -817,7 +824,7 @@ fn offset_paging_covers_every_row_exactly_once() {
             offset,
             ..Default::default()
         };
-        let page = sort_and_page(all.clone(), &opts);
+        let page = sort_and_page(all.clone(), &opts, &names());
         if page.rows.is_empty() {
             break;
         }
@@ -846,6 +853,7 @@ fn a_type_filter_narrows_the_denominator_too() {
             row("c-folder", RowKind::Folder, Some(3)),
         ],
         &opts,
+        &names(),
     );
     assert_eq!(page.total, 2);
     assert!(page.rows.iter().all(|r| r.is_directory));
@@ -860,7 +868,7 @@ fn a_last_page_is_not_flagged_truncated() {
         offset: 8,
         ..Default::default()
     };
-    let page = sort_and_page((0..10).map(child).collect(), &opts);
+    let page = sort_and_page((0..10).map(child).collect(), &opts, &names());
     let result = build_list_dir(&at("/p"), Some(page), None, &fresh_volume(), &opts, &shaping());
     assert_eq!(result.returned, Some(2));
     assert_eq!(result.offset, 8);
@@ -1068,4 +1076,161 @@ fn a_connected_answer_carries_no_as_of() {
     );
     let wire = serde_json::to_value(&result).expect("serializes");
     assert!(wire["coverage"].get("asOf").is_none());
+}
+
+// ── Name order: the panes' (#2107) ────────────────────────────────────────
+
+/// Mixed case, accents, numbers, a dotfile, a space, a hyphen, and folders among files: the
+/// shapes where a byte order and a pane's collation part ways.
+const MIXED_NAMES: [(&str, bool); 17] = [
+    ("file10.txt", false),
+    ("File2.txt", false),
+    ("file1.txt", false),
+    ("beta", true),
+    ("Alpha", true),
+    ("äpple.txt", false),
+    ("Zeta.txt", false),
+    ("zeta", false),
+    ("Ärlig", true),
+    (".hidden", false),
+    ("a b", true),
+    ("a-b", false),
+    ("résumé.pdf", false),
+    ("resume.pdf", false),
+    ("img_9.jpg", false),
+    ("img_10.jpg", false),
+    ("Ωmega", true),
+];
+
+fn mixed_rows() -> Vec<ChildEntry> {
+    MIXED_NAMES
+        .iter()
+        .map(|(name, is_dir)| {
+            let kind = if *is_dir { RowKind::Folder } else { RowKind::File };
+            row(name, kind, Some(1))
+        })
+        .collect()
+}
+
+/// What the pane would show for `MIXED_NAMES`: its own comparator over the same names, in the
+/// asked direction, folders first (the pane's default).
+fn pane_order(order: cmdr_sort::SortOrder) -> Vec<String> {
+    use cmdr_fs::entry::FileEntry;
+    use cmdr_fs::volume::SupportedDates;
+    use cmdr_listing::{EffectiveSort, sort_entries};
+    use cmdr_sort::{DirectorySortMode, SortColumn};
+
+    let mut entries: Vec<FileEntry> = MIXED_NAMES
+        .iter()
+        .map(|(name, is_dir)| FileEntry::test_row(name, format!("/x/{name}"), *is_dir, false))
+        .collect();
+    let sort = EffectiveSort::resolve(
+        SortColumn::Name,
+        order,
+        DirectorySortMode::AlwaysByName,
+        SupportedDates::default(),
+    );
+    sort_entries(&names(), &mut entries, sort);
+    entries.iter().map(|e| e.listed_name().into_owned()).collect()
+}
+
+fn listed(order: Order) -> Vec<String> {
+    let opts = ListOptions {
+        sort_by: SortBy::Name,
+        order,
+        limit: MAX_LIMIT,
+        ..ListOptions::default()
+    };
+    sort_and_page(mixed_rows(), &opts, &names())
+        .rows
+        .into_iter()
+        .map(|row| row.name)
+        .collect()
+}
+
+#[test]
+fn list_dir_orders_names_the_way_the_panes_do_in_both_directions() {
+    assert_eq!(listed(Order::Asc), pane_order(cmdr_sort::SortOrder::Ascending));
+    assert_eq!(listed(Order::Desc), pane_order(cmdr_sort::SortOrder::Descending));
+}
+
+/// The same fact, spelled out: byte order put `Alpha` and `Ärlig` after every lowercase name and
+/// `img_10` before `img_9`, and mixed folders in with the files.
+#[test]
+fn the_order_holds_folders_first_numbers_by_value_and_accents_beside_their_letters() {
+    let asc = listed(Order::Asc);
+    let at = |name: &str| {
+        asc.iter()
+            .position(|n| n == name)
+            .unwrap_or_else(|| panic!("{name} in {asc:?}"))
+    };
+    let last_folder = MIXED_NAMES
+        .iter()
+        .filter(|(_, d)| *d)
+        .map(|(n, _)| at(n))
+        .max()
+        .expect("folders");
+    let first_file = MIXED_NAMES
+        .iter()
+        .filter(|(_, d)| !*d)
+        .map(|(n, _)| at(n))
+        .min()
+        .expect("files");
+    assert!(last_folder < first_file, "folders first: {asc:?}");
+    assert!(at("img_9.jpg") < at("img_10.jpg"), "numbers by value: {asc:?}");
+    assert!(
+        at("file1.txt") < at("File2.txt") && at("File2.txt") < at("file10.txt"),
+        "{asc:?}"
+    );
+    assert!(
+        at("Alpha") < at("beta"),
+        "case doesn't push a capital to the front or back: {asc:?}"
+    );
+    assert!(
+        at("resume.pdf") < at("résumé.pdf") && at("résumé.pdf") < at("zeta"),
+        "{asc:?}"
+    );
+    // Descending keeps the folders in front and flips each group.
+    let desc = listed(Order::Desc);
+    assert_eq!(desc[0], "Ωmega", "{desc:?}");
+    assert_eq!(desc[desc.len() - 1], ".hidden", "{desc:?}");
+}
+
+/// A tie on size or date breaks on the collated name (numbers by value: `B2` before `b10`), so a
+/// page is stable and a pane's stable sort over a name-ordered folder reads the same way.
+#[test]
+fn ties_on_size_and_date_break_on_the_collated_name() {
+    let tied = || -> Vec<ChildEntry> {
+        ["b10.txt", "B2.txt", "a1.txt", "é.txt"]
+            .iter()
+            .map(|name| {
+                ChildEntry::new(
+                    (*name).to_string(),
+                    RowKind::File,
+                    SizeClaim::exact(Some(5)),
+                    Some(7),
+                    &DAYS,
+                )
+            })
+            .collect()
+    };
+    for sort_by in [SortBy::Size, SortBy::Modified] {
+        for order in [Order::Asc, Order::Desc] {
+            let opts = ListOptions {
+                sort_by,
+                order,
+                ..ListOptions::default()
+            };
+            let rows: Vec<String> = sort_and_page(tied(), &opts, &names())
+                .rows
+                .into_iter()
+                .map(|r| r.name)
+                .collect();
+            assert_eq!(
+                rows,
+                ["a1.txt", "B2.txt", "b10.txt", "é.txt"].map(str::to_string),
+                "{sort_by:?} {order:?}"
+            );
+        }
+    }
 }

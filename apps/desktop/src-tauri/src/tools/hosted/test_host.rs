@@ -155,6 +155,7 @@ impl LiveListing for Volumes {
 pub(crate) fn host(facts: VolumeFacts, volumes: Volumes, disk: Disk, index: Arc<dyn IndexReads>) -> Host {
     Host::builder(crate::volume_host::host().runtime(), MAX_TOOL_RESULT_TOKENS)
         .days(Arc::new(crate::search::zone::SystemZone))
+        .name_order(Arc::new(crate::operations_host::name_order::AppNameOrder))
         .volume_facts(Arc::new(FixedFacts(facts)))
         .disk_access(Arc::new(disk))
         .index_reads(index)

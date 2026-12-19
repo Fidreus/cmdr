@@ -49,5 +49,13 @@ pub(crate) fn shaping() -> Shaping<'static> {
     Shaping {
         budget: TEST_RESULT_TOKENS,
         days: &DAYS,
+        names: names(),
     }
+}
+
+/// The panes' English collator, built once for every cell.
+pub(crate) fn names() -> std::sync::Arc<cmdr_collation::NameCollator> {
+    static NAMES: std::sync::LazyLock<std::sync::Arc<cmdr_collation::NameCollator>> =
+        std::sync::LazyLock::new(|| std::sync::Arc::new(cmdr_collation::NameCollator::new("en")));
+    std::sync::Arc::clone(&NAMES)
 }

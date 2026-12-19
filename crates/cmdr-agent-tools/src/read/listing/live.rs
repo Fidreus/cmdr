@@ -452,7 +452,7 @@ pub(crate) fn build_live_list_dir(
         .into_iter()
         .map(|entry| child_from_entry(entry, shaping.days))
         .collect();
-    let page = sort_and_page(children, opts);
+    let page = sort_and_page(children, opts, &shaping.names);
     let total = page.total;
     let fitted = fit_to_result_budget(page.rows, shaping.budget);
     let returned = fitted.items.len();

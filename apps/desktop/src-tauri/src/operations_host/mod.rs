@@ -30,7 +30,7 @@ mod analytics;
 pub(crate) mod backend_suites;
 mod events;
 mod index;
-mod name_order;
+pub(crate) mod name_order;
 mod own_writes;
 mod pacing;
 mod sinks;

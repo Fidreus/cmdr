@@ -122,16 +122,16 @@ async fn a_live_folder_lists_its_children_by_name_with_the_coverage_it_earned() 
     let expected = listing(
         &path,
         &[
+            row("docs", None, true),
             row("a.txt", Some(3), false),
             row("b.txt", Some(1_000), false),
-            row("docs", None, true),
         ],
         3,
         0,
         false,
         "name",
     );
-    // Name order is byte order here, folders among files (#2107 aligns it with the panes').
+    // Name order is the panes': folders first, names collated (#2107).
     assert_eq!(whole(call(json!({ "path": path })).await), expected);
 }
 
@@ -154,7 +154,7 @@ async fn ordering_paging_and_the_type_filter_shape_the_page() {
     );
     assert_eq!(whole(call(json!({ "path": path, "sortBy": "size" })).await), by_size);
 
-    // A middle page of the name-descending order.
+    // A middle page of the name-descending order: the folder still leads, each group flips.
     let page = listing(&path, &[row("b.txt", Some(1_000), false)], 3, 1, true, "name");
     assert_eq!(
         whole(call(json!({ "path": path, "order": "desc", "limit": 1, "offset": 1 })).await),

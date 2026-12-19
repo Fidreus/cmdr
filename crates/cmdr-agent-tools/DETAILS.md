@@ -60,6 +60,9 @@ none, which the caller answers as "unavailable"):
   `VolumeManager`.
 - **`Space`** (`space.rs`): a volume's capacity and free space as last polled, none when nothing watches it. A listing
   names its volume with the numbers absent, never a zero.
+- **The name order** is a value too: `HostBuilder::name_order` takes the write engine's `NameOrder` (the panes' collator
+  for the language the person reads now; the app hands in its `AppNameOrder`), and `Host::name_collator()` answers it
+  per call (English when a host supplies none). Asked once per call, never per name.
 - **The calendar** is a value, not a seam: `HostBuilder::days` takes a `cmdr_search::translate::LocalDays`, and
   `Host::days()` speaks it (UTC when a host supplies none). Every date a tool speaks (`modifiedHuman`, `asOf`) is in the
   user's days; the app hands in `SystemZone`.
@@ -167,6 +170,11 @@ the host's seams (`docs/specs/typed-core-plan.md` § 1). Only `shape` and the ad
 
 Moved from the app (#1993 M3b), then typed (a `Tool`, `ListDir`): its words are unchanged, bar the refusals below.
 
+- **Name order is the panes'** (#2107): `sort_and_page` ranks names with `Host::name_collator()` (one `NameKey` per
+  row), puts folders first under `sortBy: "name"` in both directions (each group flips on `desc`), and breaks a tie on
+  size or date by the collated name, ascending in both directions, as a pane's stable sort over a name-ordered folder
+  does. `size` and `modified` still rank folders and files together. A cell holds the order to `cmdr-listing`'s own
+  `sort_entries` over mixed-case, accented, and numbered names.
 - **The request** (`ListDirRequest`): `path`, `volumeId`, `sortBy`, `order`, `limit`, `offset`, `type`. Its enums
   (`SortBy`, `Order`, `TypeFilter`) are the tool's own, and the derived schema is the old hand one plus `minimum: 0` on
   `limit` and `offset` (a cell pins that). `limit` decodes wide and clamps to 1–1,000 in `ListOptions::of`.
@@ -180,11 +188,12 @@ Moved from the app (#1993 M3b), then typed (a `Tool`, `ListDir`): its words are 
   `run` calls: `shape` can't see the host's calendar, and the builders are what the cells pin. `shape` writes the wire
   and appends `via` last.
 
-- **The pipeline**: `mod.rs` (the handler, the paging and sorting, the result types, the index answer), `readers.rs`
-  (which source answers across a proven share's members: live index, then one live readdir, then the freshest stored
-  index), `live.rs` (the bounded read), `gate.rs` (the privacy and scanner gate), `live_miss.rs` (the misses a read
-  answers instead of rows), `source.rs` (the `coverage` block), and `rows.rs` (a child row and the claim its size
-  carries). The rules: the app's `tools/DETAILS.md` § The location contract.
+- **The pipeline**: `mod.rs` (the tool, the paging and sorting, the result types, the index answer), `request.rs` (the
+  request, its options, the refusal, and the answer), `readers.rs` (which source answers across a proven share's
+  members: live index, then one live readdir, then the freshest stored index), `live.rs` (the bounded read), `gate.rs`
+  (the privacy and scanner gate), `live_miss.rs` (the misses a read answers instead of rows), `source.rs` (the
+  `coverage` block), and `rows.rs` (a child row and the claim its size carries). The rules: the app's `tools/DETAILS.md`
+  § The location contract.
 - **The privacy gate asks the host's `DiskAccess`**: `before_touch` for every place the link walk visits, BEFORE `lstat`
   touches it; `after_denial` once the OS refuses one. ❌ Never `canonicalize` first.
 - **One read per volume, abandoned at the deadline**: `live::run_bounded` claims a slot per volume (`IN_FLIGHT`), runs
