@@ -58,21 +58,16 @@ async fn a_local_file_answers_location_then_about_then_how_cmdr_knows() {
             .collect::<Vec<_>>()[..],
         ["target", "path", "removal", "identity"]
     );
-    assert_eq!(
-        keys(&answer["about"]["identity"]["value"]),
-        [
-            "name",
-            "logicalSize",
-            "logicalSizeHuman",
-            "physicalSize",
-            "physicalSizeHuman",
-            "created",
-            "createdHuman",
-            "modified",
-            "modifiedHuman",
-            "hardLinks"
-        ]
-    );
+    // Windows' `std` metadata carries no allocated size or link count, so those three keys are unix-only.
+    let mut identity_keys = vec!["name", "logicalSize", "logicalSizeHuman"];
+    if cfg!(unix) {
+        identity_keys.extend(["physicalSize", "physicalSizeHuman"]);
+    }
+    identity_keys.extend(["created", "createdHuman", "modified", "modifiedHuman"]);
+    if cfg!(unix) {
+        identity_keys.push("hardLinks");
+    }
+    assert_eq!(keys(&answer["about"]["identity"]["value"]), identity_keys, "{answer:#}");
     assert_eq!(answer["howCmdrKnows"]["identity"], "The file system's own record.");
     assert_eq!(
         answer["howCmdrKnows"]["realType"],
