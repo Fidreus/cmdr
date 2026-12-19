@@ -39,7 +39,7 @@ What goes on the clipboard (`platform/windows.rs`, the bytes in `platform/shell_
   honoring a plain-API cut is unverified on a real machine as of 2026-11-24 (issue #942, task 42a's checklist).
 
 **The handshake after Cmdr pastes an Explorer cut** (`cut_paste.rs`): the read notes a marked cut, the move that
-starts on exactly those paths claims it (`move_files`, `move_between_volumes`), and `terminal_effects` settles it. A
+starts on exactly those paths claims it (`move_between_volumes`), and `terminal_effects` settles it. A
 completion with nothing skipped (`files_skipped == 0`, no Locked item kept) runs `settle_cut` on its own thread:
 
 1. Confirm the clipboard still holds that very cut (a person who copied something since keeps their clipboard).

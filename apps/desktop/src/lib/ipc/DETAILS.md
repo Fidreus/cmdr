@@ -326,10 +326,10 @@ import { installIpcMock } from './test-helpers'
 import { commands } from './bindings'
 
 const ipc = installIpcMock()
-ipc.mock('move_files', () => null)
-await commands.moveFiles(sources, destination, config, 'user')
-const call = ipc.lastCall('move_files')
-expect(call?.payload).toMatchObject({ sources, destination /* ... */ })
+ipc.mock('delete_files', () => null)
+await commands.deleteFiles(sources, 'root', config, 'user')
+const call = ipc.lastCall('delete_files')
+expect(call?.payload).toMatchObject({ sources, volumeId: 'root' /* ... */ })
 ```
 
 What IPC tests catch:

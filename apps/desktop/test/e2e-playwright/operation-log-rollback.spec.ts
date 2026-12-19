@@ -21,12 +21,12 @@
  * drift while every mock-backed test stays green.
  *
  * **Operations are staged over IPC; only the reversal is driven through the UI.**
- * `copy_between_volumes` and `move_files` are exactly what the F5 and F6 dialogs
- * dispatch for a local transfer (`transfer-dispatch.ts`: copy always goes through
- * `copyBetweenVolumes`, while a local→local move takes the `moveFiles` fast path and
- * NOT `moveBetweenVolumes`), so the journal rows these tests reverse are the rows a
- * user's own transfer writes. Going through the dialogs too would re-test what
- * `file-operations.spec.ts` already covers, at a modal round trip per test.
+ * `copy_between_volumes` and `move_between_volumes` are exactly what the F5 and F6
+ * dialogs dispatch for every transfer (`transfer-dispatch.ts`: the backend picks the
+ * engine, so a local move runs the local engine through the same command), so the
+ * journal rows these tests reverse are the rows a user's own transfer writes. Going through
+ * the dialogs too would re-test what `file-operations.spec.ts` already covers, at a modal
+ * round trip per test.
  *
  * **Timing comes from `set_test_rollback_throttle`, never from a sleep.** Reversing
  * six 1 KB files is over in single-digit milliseconds, so a test about a reversal IN
@@ -127,9 +127,8 @@ async function stageTransfer(
   const src = JSON.stringify(path.join(fixtureRoot, 'left', name))
   const destDir = JSON.stringify(path.join(fixtureRoot, 'right'))
   // Two different commands, because that's what the transfer dialog does: a copy is
-  // always `copyBetweenVolumes`, and a local→local move takes the `moveFiles` fast
-  // path. Staging a local move through `move_between_volumes` would journal it via
-  // the volume mover instead, and reverse a code path no user reaches here.
+  // `copyBetweenVolumes` and a move is `moveBetweenVolumes`, each running the local
+  // engine for a local transfer.
   const invocation =
     kind === 'copy'
       ? `window.__TAURI_INTERNALS__.invoke('copy_between_volumes', {
@@ -137,8 +136,8 @@ async function stageTransfer(
           config: { conflictResolution: 'rename', progressIntervalMs: 100, maxConflictsToShow: 10, previewId: null, preKnownConflicts: [] },
     initiator: 'user'
         })`
-      : `window.__TAURI_INTERNALS__.invoke('move_files', {
-          sources: [${src}], destination: ${destDir},
+      : `window.__TAURI_INTERNALS__.invoke('move_between_volumes', {
+          sourceVolumeId: 'root', sourcePaths: [${src}], destVolumeId: 'root', destPath: ${destDir},
           config: { conflictResolution: 'rename', progressIntervalMs: 100, maxConflictsToShow: 10, previewId: null, preKnownConflicts: [] },
           initiator: 'user'
         })`

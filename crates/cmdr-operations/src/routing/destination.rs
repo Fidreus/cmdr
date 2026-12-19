@@ -142,6 +142,19 @@ impl crate::Operations {
         if resolved.routed.is_some_and(|kind| !kind.takes_writes()) {
             return Err(destination_takes_no_writes(&volume));
         }
+        // A restic repo the route couldn't decide on (its listing failed or outran its
+        // deadline) reads as the drive, but a write there could put a real `Browse snapshots`
+        // folder inside someone's repo: refuse it, as the old window check's fail-closed
+        // intent (and `ResolvedVolume::unconfirmed`'s contract) asks.
+        // Worded for the place the person typed, with no device name: the drive underneath
+        // is fine, so "your drive is read-only" would be wrong (the dialog says "that folder").
+        if resolved.unconfirmed == Some(RoutedKind::Restic) {
+            return Err(WriteOperationError::ReadOnlyDevice {
+                path: crate::transfer::volume::failed_path_text(&path),
+                device_name: None,
+                side: crate::types::ReadOnlySide::Destination,
+            });
+        }
         Ok(ResolvedDestination {
             volume,
             routed: resolved.routed,

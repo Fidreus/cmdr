@@ -144,18 +144,19 @@ The full top-level inventory is here:
   by `golden_trace_tests.rs` on both engines and by `cmdr-demo`'s `golden_test.rs` on the demo's host, natively and in
   wasm. Its own feature because `testing` pulls `cmdr-local`, which wasm32 can't build), `fuzzing/`
   (`feature = "fuzzing"`, which implies `testing` and tokio's paused clock: the generated write-sequences harness,
-  `src/fuzzing/CLAUDE.md`), `write_start.rs` (the same-`root` move, delete, and trash starts, routing to the local disk
-  or the volume engine), `wire_paths.rs` (where a local start's `AppPathBuf`s cross into the native `std::path` bodies
-  behind it, `start_native`, refusing typed a path with no native spelling, and the way back for a value a body made
-  itself, `engine_app` (`from_native`, else the native row door), with its text exit `engine_text`; `app_child`, a new
-  name under a folder joined typed, since `Path::join` on Windows made `/docs` + `photos` the one name `docs\photos` in
-  a POSIX volume's `/`, and which canonicalizes the folder (`/a/./b` + `x` is `/a/b/x`, the listing's spelling; on
-  Windows `C:/Users/x/new`, the row a local listing shows, pinned by
-  `create/tests.rs::a_create_under_a_drive_folder_answers_the_path_the_listing_spells`); plus the guard a trailing `/`
-  or `/.` goes through, because POSIX resolves `x/link/` through the link, so a raw IPC delete of one emptied the link's
-  target and a move or rename took the target. The public starts take app paths their caller read with `from_wire`
-  (which drops it), and `start_native` crosses a row spelling at its canonical twin; pinned per op by
-  `trailing_separator_tests.rs`), `local_start.rs` (the local copy, move, delete, and trash starters and the
+  `src/fuzzing/CLAUDE.md`), `write_start.rs` (the same-`root` delete and trash starts, routing to the local disk or the
+  volume engine; a move has one start, `start_volume_move` in `routing.rs`, whose dispatcher runs the local engine for
+  every local move; `local_move_entry.rs` is the local engine's test-only entry for the engine's cells), `wire_paths.rs`
+  (where a local start's `AppPathBuf`s cross into the native `std::path` bodies behind it, `start_native`, refusing
+  typed a path with no native spelling, and the way back for a value a body made itself, `engine_app` (`from_native`,
+  else the native row door), with its text exit `engine_text`; `app_child`, a new name under a folder joined typed,
+  since `Path::join` on Windows made `/docs` + `photos` the one name `docs\photos` in a POSIX volume's `/`, and which
+  canonicalizes the folder (`/a/./b` + `x` is `/a/b/x`, the listing's spelling; on Windows `C:/Users/x/new`, the row a
+  local listing shows, pinned by `create/tests.rs::a_create_under_a_drive_folder_answers_the_path_the_listing_spells`);
+  plus the guard a trailing `/` or `/.` goes through, because POSIX resolves `x/link/` through the link, so a raw IPC
+  delete of one emptied the link's target and a move or rename took the target. The public starts take app paths their
+  caller read with `from_wire` (which drops it), and `start_native` crosses a row spelling at its canonical twin; pinned
+  per op by `trailing_separator_tests.rs`), `local_start.rs` (the local copy, move, delete, and trash starters and the
   `start_write_operation` lifecycle they share), `local_disk/` (the host's own disk as the shared code needs it: errnos,
   a file's device and mode, the no-replace rename, mount and filesystem questions, a volume over a local folder;
   natively forwards to `cmdr_local` / `libc` / `std::os::unix`, in the browser build the answers of a host with none),
@@ -380,7 +381,7 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   repeated six of 186 messages, cr#141). Without the collapse, the preview counted each repeat as another item, the
   conflict check listed its clash twice, and `validate_landings_are_distinct` refused the whole copy as two sources
   landing on one name. It runs at the TOP of every public start that takes a source list (`start_volume_copy`,
-  `start_volume_move`, `move_files_start`, `delete_files_start`, `trash_files_start` with its positional `item_sizes`,
+  `start_volume_move`, `delete_files_start`, `trash_files_start` with its positional `item_sizes`,
   `start_volume_compress`), in `start_scan_preview`, and in `scan_volume_for_conflicts_within` (its name-only items
   collapse by name: one name meets one existing entry), so the preview, the check, the retry recipe, and the bodies all
   read one list. Keyed by `wire_paths::start_key` (the canonical twin), so `x/` and `x` are one source; ❌ never a `..`
@@ -893,6 +894,16 @@ no-ops (unless transitioning from `RollingBack → Stopped`). `cancel_all_write_
 against the value AT THE WRITE. A load-validate-`store` let a Rollback click that read `Running` overwrite quit's
 `Stopped` landing in its gap, deleting the partials quit meant to keep; the `intent_write_gap` test seam parks a writer
 there (`state_tests.rs` § "two stops racing on one intent").
+
+**Scan preview volume pick.** `start_scan_preview` takes the source volume's id and picks what reads the sources itself
+(`scan_source_volume`), so no door repeats it and the demo's host gets it too: a first source a route serves
+(`routes_over_its_parent`, then `resolve` and `is_routed`) scans through that read-only volume; the host's local disk id
+takes the `std::fs` walk; any other id scans through the volume the host holds for it, or is refused up front with
+`ScanPreviewRefusal::SourceNotConnected` (❌ never walked on the Mac). The routed `resolve` runs before the preview
+exists, so the scan watchdog can't bound it: it keeps its own 15 s bound (`ROUTED_PICK_LIMIT`) and degrades to the
+parent volume, which reaches a terminal outcome the ordinary way. The home-folder refusal for a `Delete` preview comes
+first, so the guard costs no I/O. Pinned by `scan_preview_routing_tests.rs` (fakes) and the app's
+`apps/desktop/src-tauri/src/operations_host/scan_preview_routing_tests.rs` (a real `.zip`).
 
 **Scan preview state.** `Operations::start_scan_preview` registers one entry in its engine's `ScanPreviews`
 (`scan_cache_previews.rs`, a child of `scan_cache.rs`) and spawns a walk that holds the engine until it settles. The
@@ -1600,10 +1611,10 @@ verbs read one-to-one:
 - **Building and lifecycle**: `builder`, `host` (the MCP rollback takes its sink factory), `operation_log` (the startup
   pin proves the engine journals into the app's log), `claim_ledger`, and the quit gate's `cancel_all_write_operations`,
   `abort_all_write_operations`, and `flush_in_flight_temps`.
-- **Starting an operation**: `move_files_start`, `delete_files_start`, `trash_files_start`, `start_volume_copy`,
-  `start_volume_move`, `start_volume_compress`, `start_rename_by_move`, `start_renames`, `start_sync`,
-  `start_change_attributes`, `dispatch_rollback`, `undo_operations`, and `trash_single_journaled` (the single-item trash
-  command in `commands/rename.rs`).
+- **Starting an operation**: `delete_files_start`, `trash_files_start`, `start_volume_copy`, `start_volume_move`,
+  `start_volume_compress`, `start_rename_by_move`, `start_renames`, `start_sync`, `start_change_attributes`,
+  `dispatch_rollback`, `undo_operations`, and `trash_single_journaled` (the single-item trash command in
+  `commands/rename.rs`).
 - **Instant mutations**: `create_directory_managed`, `create_file_managed`, `create_numbered_file` (macOS paste as
   file), `rename_managed`, `check_rename_validity_impl` (priced app-side into the wire answer), and
   `check_rename_permission_for_volume`.
@@ -1767,10 +1778,12 @@ so every storage on a device shares its lane); `SmbVolume` → its `volume_id` (
 defaulting to root so the ~169 existing `new(...)` sites are untouched and tests opt into same-lane vs different-lane.
 
 The both-local branches of `copy_between_volumes` / `move_between_volumes` compute the two lane keys from the live
-volume handles and pass them into `copy_files_start` / `local_move_start` as `Some(lanes)`. The plain local commands
-pass `None`, so the entry point derives a lane from `volume_ids` (`local_lanes`): empty → the `root` lane, else one lane
-per id. This is a faithful proxy for `lane_key()` on the path where no `Volume` handle is threaded through — it uses
-each id as an opaque whole, with no substring parsing.
+volume handles and pass them into `copy_files_start` / `local_move_start` as `Some(lanes)`. The test-only
+`move_files_start` (`local_move_entry.rs`) passes `None`, so the entry point derives a lane from `volume_ids`
+(`local_lanes`): empty → the `root` lane, else one lane per id; a boot-disk move (the window's, through
+`start_volume_move`) takes the volume's live lane AND `root`, so it waits for copies and for local deletes and trashes,
+which don't wait for each other. This is a faithful proxy for `lane_key()` on the path where no `Volume` handle is
+threaded through — it uses each id as an opaque whole, with no substring parsing.
 
 ### Admission — global FIFO, atomic multi-lane reservation
 
@@ -2553,8 +2566,8 @@ only by duplicating it.
   parent volume takes `copy_between_volumes`'s both-local fast path against a path `std::fs` can't stat: the scan finds
   nothing, the preview caches zero files, and the transfer dialog sits on "Verifying before copy" until it ends in
   "Couldn't finish copying". Routed, both read with `open_read_stream` and walk with `scan_for_copy` on the cross-volume
-  engine. The same generalization runs in `commands/file_system/write_ops.rs::scan_preview_source_volume`, which sizes
-  the transfer before it starts.
+  engine. The same generalization runs in `Operations::start_scan_preview` (`scan_preview.rs`, `scan_source_volume`),
+  which sizes the transfer before it starts.
 - **`RoutedKind` rather than a bool, because the two routes part ways on a MOVE.** An archive can delete its source
   entries after the extract lands (the compound move-out op), a snapshot cannot: a file in a branch snapshot has no
   inode to remove. So `start_volume_move` refuses a `GitPortal` source with the typed `ReadOnlyDevice`, named for the
@@ -3064,9 +3077,9 @@ indexing, and the panic-safe unregister paths below cover both signals. Don't ad
 - **Where `volume_ids` come from**: the `OperationDescriptor` each spawn site hands the manager. The cross-volume entry
   points (`copy_between_volumes`, `move_between_volumes`, `move_within_same_volume`) and the volume-aware delete carry
   the IDs; the both-local branch of `copy_between_volumes` (a local→USB / DMG copy) passes both IDs through
-  `copy_files_start` / `local_move_start` so the ejectable destination is still marked. The plain `move_files` / `trash`
-  commands pass an empty list — the unified transfer dialog only routes through them for same-`root` ops, where no
-  ejectable volume is involved.
+  `copy_files_start` / `local_move_start` so the ejectable destination is still marked, a move inside one volume naming
+  it once. The plain `trash` command passes an empty list — the unified transfer dialog only routes through it for
+  same-`root` ops, where no ejectable volume is involved.
 - **Consumers**: `busy_volume_ids()` backs the `get_busy_volume_ids` bootstrap command, the `eject_volume` server-side
   guard (refuses a busy volume — the real safety net, since the picker's disable is only UX), and the native
   breadcrumb-menu builder (renders the Eject item disabled with a ` (busy)` suffix). A poisoned status cache recovers
@@ -3356,9 +3369,9 @@ and tokio's `fs` are host-only dependencies (`Cargo.toml`), the shared code reac
 `local_disk/` (the browser answers there are a host with none), and clocks go through `rt.rs`. The local-disk engine's
 trees (the list in `operations-local-disk-boundary.go`) are NOT compiled there: each `mod` line carries
 `#[cfg(not(target_family = "wasm"))]`, so a browser path into them can't be written. What they shared lives outside
-them: the same-`root` move, delete, and trash starts (`write_start.rs`, which hand the local disk's case to
-`local_start.rs` behind one `cfg`), the trash routing's wire answer (`src/delete/trash_routing.rs`), the oracle subtree
-scan (`scan_oracle.rs`), an Overwrite's displaced entry and the no-replace rename (`displaced_entry.rs`), a conflict
+them: the same-`root` delete and trash starts (`write_start.rs`, which hand the local disk's case to `local_start.rs`
+behind one `cfg`), the trash routing's wire answer (`src/delete/trash_routing.rs`), the oracle subtree scan
+(`scan_oracle.rs`), an Overwrite's displaced entry and the no-replace rename (`displaced_entry.rs`), a conflict
 resolution's result (`conflict.rs`), and the mount table (`local_disk::mount_points`, so `mount_boundary.rs` is shared).
 Helpers in shared modules that only the local engine calls go unused there, which `lib.rs` allows on that target. The
 leftover sweep's `block_on` shapes have browser twins (`in_flight_sweep.rs`): no persisted records there, and the

@@ -418,7 +418,7 @@ client's disconnect as its cancel. A handler that needs it takes the table's `ct
   it, and it holds the AI setup. A guarded `open_search_dialog` always opens in `filename` mode and says so: its default
   is `ai` with `autoRun`, the nested LLM call `ai_search` is `DevOnly` for.
 - **The write commands take a required `initiator`**: `create_directory`, `create_file`, `rename_file`, `move_to_trash`,
-  `move_files`, `delete_files`, `trash_files`, `copy_between_volumes`, `move_between_volumes`, `rename_by_move`,
+  `delete_files`, `trash_files`, `copy_between_volumes`, `move_between_volumes`, `rename_by_move`,
   `compress_files`, and `rollback_operation`. A missing one was recorded as `user`, so provenance failed open.
   `cancel_write_operation` has none on purpose: `apps/desktop/src/lib/file-operations/DETAILS.md` § Rollback asks first.
 

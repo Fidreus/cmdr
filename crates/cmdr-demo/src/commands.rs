@@ -534,7 +534,6 @@ fn transfer_sources(command: &str, args: &Value) -> Option<(bool, Vec<AppPathBuf
     let (copy, key) = match command {
         "copy_between_volumes" => (true, "sourcePaths"),
         "move_between_volumes" => (false, "sourcePaths"),
-        "move_files" => (false, "sources"),
         _ => return None,
     };
     let sources = args.get(key)?.as_array()?;

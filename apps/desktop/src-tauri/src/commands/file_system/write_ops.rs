@@ -7,9 +7,9 @@ use crate::operations_host::{
 };
 use cmdr_operations::{
     ConflictId, ConflictResolution, ConflictResolutionOutcome, LockedSourcesAnswer, LockedSourcesAnswerOutcome,
-    MUTATION_REPLY_DEADLINE, MutationError, MutationReply, MutationSettled, OperationEventSink, ReadOnlySide,
-    ScanPreviewPurpose, ScanPreviewRefusal, ScanPreviewStartResult, SourcesGoneAnswerOutcome, TrashRoutingAnswer,
-    WriteOperationConfig, WriteOperationError, WriteOperationStartResult, reply_within, trash_routing_for_selection,
+    MUTATION_REPLY_DEADLINE, MutationError, MutationReply, MutationSettled, OperationEventSink, ScanPreviewPurpose,
+    ScanPreviewRefusal, ScanPreviewStartResult, SourcesGoneAnswerOutcome, TrashRoutingAnswer, WriteOperationConfig,
+    WriteOperationError, WriteOperationStartResult, reply_within, trash_routing_for_selection,
 };
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -18,111 +18,11 @@ use tokio::time::Duration;
 use crate::file_system::Volume;
 use crate::file_system::volume::manager::get_volume_manager;
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::deadline::{DeadlineError, blocking_with_timeout, timeout_detached_typed};
+use cmdr_fs::deadline::blocking_with_timeout;
 use cmdr_operation_log::types::{Initiator, OperationId};
 
 use super::expand_tilde;
 use crate::commands::wire_path;
-use crate::file_system::volume::manager::app_path_routes_over_its_parent;
-
-/// Picks the source volume for a scan preview.
-///
-/// Routes a source a ROUTE serves — inside a `.zip`, or inside a repo's virtual
-/// `.git` trees — to that read-only volume, so the preview scan reads the entries
-/// the copy will actually read. Without it, such a source (whose display volume id
-/// is the local parent drive, `"root"`) takes the local `std::fs` scan path,
-/// finds 0 files because those paths have no inode, caches a 0-file preview, and
-/// the copy reuses it: the extract-out "cancelled after 0 files" stall, and the
-/// copy-out-of-a-snapshot dialog stuck forever on "Verifying before copy".
-/// `app_path_routes_over_its_parent` is pure string work, so ordinary local/remote
-/// scans pay nothing.
-///
-/// `None` means "scan the local filesystem directly" (the `std::fs` fast path);
-/// `Some` means scan through the `Volume` trait. A non-local id no volume answers
-/// for is refused: ❌ never fall back to `std::fs` for it, which walks an
-/// `adb://…` path on the Mac and fails behind a Retry that can't help.
-async fn scan_preview_source_volume(
-    volume_id: &str,
-    first_source: Option<&AppPathBuf>,
-) -> Result<Option<Arc<dyn Volume>>, ScanPreviewRefusal> {
-    // The `.zip` file itself is scanned as a plain file (one entry), never its contents, which is why the gate
-    // asks about a path INSIDE a route.
-    let routed_path = first_source.filter(|f| app_path_routes_over_its_parent(f)).cloned();
-    let routed_source = if let Some(owned_source) = routed_path {
-        // Bounded, because confirming a REMOTE archive boundary is real network
-        // I/O and this runs BEFORE the preview exists — so the scan watchdog,
-        // which bounds everything after, cannot cover it, and a wedged share
-        // would hold the dialog on its spinner with no preview to give up on.
-        // A deadline here degrades to the parent volume below, which reaches a
-        // terminal outcome the ordinary way.
-        let owned_id = volume_id.to_string();
-        let resolved = timeout_detached_typed(
-            Duration::from_secs(15),
-            || DeadlineError::TimedOut,
-            |detail| DeadlineError::Unexpected { detail },
-            async move { Ok::<_, DeadlineError>(get_volume_manager().resolve(&owned_id, &owned_source).await) },
-        )
-        .await;
-        // The route gates whether we actually got the routed volume: a mislabeled
-        // `.zip`, a `.git` that isn't a repository, or a switched-off portal all
-        // fall through to the parent, which the branches below handle.
-        resolved.ok().and_then(|r| r.is_routed().then_some(r.volume).flatten())
-    } else {
-        None
-    };
-    if routed_source.is_some() {
-        Ok(routed_source)
-    } else if volume_id == "root" {
-        Ok(None)
-    } else {
-        get_volume_manager()
-            .get(volume_id)
-            .map(Some)
-            .ok_or_else(|| ScanPreviewRefusal::SourceNotConnected {
-                volume_id: volume_id.to_string(),
-            })
-    }
-}
-
-/// Rejects a local write op that touches a path a ROUTE serves (an archive, a
-/// repo's virtual `.git` trees, a restic repo's `Browse snapshots`), with the
-/// typed read-only refusal: there's no file for `std::fs` to act on. Every question
-/// confirms (❌ never the permissive `path_routes_over_its_parent`): a stat and magic
-/// sniff, the portal switch, a read of the repo folder. So a real `foo.zip/`,
-/// `.git/branches/`, or non-repo `Browse snapshots` takes writes.
-///
-/// `side` says which half of the transfer these paths are: a move OFF a snapshot is
-/// refused by its SOURCE, and telling that user to choose a different destination names
-/// the half that was fine. Callers that check both halves ask twice, once per side. A
-/// backend safety net behind the frontend's read-only capability gating: the transfers
-/// that legitimately cross a route (extract-out, copy out of a snapshot, writing into a
-/// zip) run through `copy_between_volumes`, ❌ never this fast path. Boot disk only: ❗ a
-/// path with NO native spelling (a scheme path, a POSIX `/x` on Windows, a name Win32
-/// can't store) is REFUSED, fail closed, as no route question can be asked of it.
-fn reject_if_routed_over_a_parent<'a>(
-    paths: impl IntoIterator<Item = &'a AppPathBuf>,
-    side: ReadOnlySide,
-) -> Result<(), WriteOperationError> {
-    for app in paths {
-        let text = || app.wire().into_owned();
-        let path = app.to_native().map_err(|why| WriteOperationError::IoError {
-            message: cmdr_fs::error_detail::ErrorDetail::path_then(text(), format!(": {why}, no local file")),
-            path: text(),
-        })?;
-        // Only a path INSIDE an archive is read-only; the `.zip` file itself is a regular file.
-        if cmdr_archive::path_is_inside_archive(&path)
-            || crate::file_system::git::wiring::portal_serves(app)
-            || crate::file_system::restic::wiring::local_path_is_in_a_restic_view(app)
-        {
-            return Err(WriteOperationError::ReadOnlyDevice {
-                path: text(), // The text the pane sent, as it always named the refusal.
-                device_name: None,
-                side,
-            });
-        }
-    }
-    Ok(())
-}
 
 /// Creates a folder. Thin pass-through to the managed create op
 /// (`Operations::create_directory_managed`): expand tilde (root only), answer within
@@ -238,34 +138,13 @@ fn expand_parent(volume_id: Option<&str>, parent_path: &str) -> String {
 // Write operations (copy, move, delete)
 // ============================================================================
 
-/// Turns a same-`root` move request into backend arguments: tilde-expanded
-/// paths read at the edge (`wire_path`: a `..` source refuses the move), the
-/// destination anchored on the boot volume, and the default config. A transfer
-/// that touches a routed namespace on either end doesn't belong on the local
-/// fast path (a copy out of a zip or a snapshot routes through
-/// `copy_between_volumes`; writing INTO either is read-only), so it is refused
-/// here.
-fn local_transfer_request(
-    sources: &[String],
-    destination: &str,
-    config: Option<WriteOperationConfig>,
-) -> Result<(Vec<AppPathBuf>, AppPathBuf, WriteOperationConfig), WriteOperationError> {
-    let sources = tilde_expanded_checked(sources)?;
-    let destination = same_root_destination(destination)?;
-    // Twice, so the refusal names the half that actually refused rather than
-    // whichever path the loop happened to reach first.
-    reject_if_routed_over_a_parent(sources.iter(), ReadOnlySide::Source)?;
-    reject_if_routed_over_a_parent(std::iter::once(&destination), ReadOnlySide::Destination)?;
-    Ok((sources, destination, config.unwrap_or_default()))
-}
-
 /// Sources a local start takes: each tilde expanded, then read at the command edge.
 fn tilde_expanded_checked(sources: &[String]) -> Result<Vec<AppPathBuf>, WriteOperationError> {
     let expanded: Vec<String> = sources.iter().map(|s| expand_tilde(s)).collect();
     Ok(wire_path::start_paths(expanded.iter().map(String::as_str))?)
 }
 
-/// A same-`root` move's destination, the Move dialog's VOLUME-RELATIVE box text, as the app
+/// A same-`root` destination, the Move dialog's VOLUME-RELATIVE box text, as the app
 /// path the start takes, anchored on the boot volume's root (`wire_path::start_destination`):
 /// on Windows that root is `C:/`, so `/Users/x` is `C:/Users/x`; on macOS and Linux it's `/`,
 /// and the path is the one sent. With no boot volume registered (a test), the text as sent,
@@ -288,61 +167,7 @@ fn same_root_destination_on(root: Option<Arc<dyn Volume>>, text: &str) -> Result
     Ok(wire_path::start_destination(root.root(), &expanded)?)
 }
 
-/// Uses rename() for same-filesystem (instant), copy+delete for cross-filesystem.
-/// Emits write-progress, write-complete, write-error, write-cancelled.
-#[tauri::command]
-#[specta::specta]
-pub async fn move_files(
-    app: tauri::AppHandle,
-    sources: Vec<String>,
-    destination: String,
-    config: Option<WriteOperationConfig>,
-    initiator: Initiator,
-) -> Result<WriteOperationStartResult, WriteOperationError> {
-    let events: Arc<dyn OperationEventSink> = Arc::new(TauriEventSink::new(app));
-    move_files_with(events, sources, destination, config, initiator).await
-}
-
-/// [`move_files`] with the sink passed in.
-async fn move_files_with(
-    events: Arc<dyn OperationEventSink>,
-    sources: Vec<String>,
-    destination: String,
-    config: Option<WriteOperationConfig>,
-    initiator: Initiator,
-) -> Result<WriteOperationStartResult, WriteOperationError> {
-    // From the frontend's "Starting move operation" line to this one is the IPC hop (#1952).
-    let (received, count) = (std::time::Instant::now(), sources.len());
-    log::debug!("move command: received, paths: {count}");
-    // Before `install` there is no engine to start on: refuse, never write.
-    let engine = operations().map_err(refuse_not_installed)?;
-    // The Move dialog's box: a typed `..` resolves where its probes resolve it.
-    let destination = wire_path::transfer_destination(cmdr_fs::volume::DEFAULT_VOLUME_ID, destination).await?;
-    let (sources, destination, config) = local_transfer_request(&sources, &destination, config)?;
-    log::debug!("move command: paths read in {:.1?}", received.elapsed());
-    // Same-`root` local move (the FE uses `move_between_volumes` whenever the
-    // source and destination volumes differ), so no ejectable volume here.
-    let started = engine
-        .move_files_start(
-            events,
-            sources.clone(),
-            destination,
-            config,
-            vec![],
-            None,
-            initiator,
-            // No source binding: the user picked these in the pane they are looking at.
-            None,
-            // No typed sides: this is the same-`root` path, where both ends are the
-            // boot volume and no drive can leave under it.
-            None,
-        )
-        .await;
-    log::debug!("move command: started {:.1?} after receipt", received.elapsed());
-    crate::clipboard::cut_paste::claimed_by_start(started, &sources)
-}
-
-/// Recursively deletes files and directories. Same events as `move_files`.
+/// Recursively deletes files and directories. Same events as `move_between_volumes`.
 /// When `volume_id` is provided and is not "root", routes through the Volume trait.
 #[tauri::command]
 #[specta::specta]
@@ -385,7 +210,7 @@ async fn delete_files_with(
         .await
 }
 
-/// Moves files to macOS Trash. Same events as `move_files` but with `operationType: trash`.
+/// Moves files to macOS Trash. Same events as `move_between_volumes` but with `operationType: trash`.
 #[tauri::command]
 #[specta::specta]
 pub async fn trash_files(
@@ -400,10 +225,8 @@ pub async fn trash_files(
     let sources = tilde_expanded_checked(&sources)?;
     let config = config.unwrap_or_default();
 
-    // Trashing an entry inside a routed namespace is a mutation of the thing that
-    // holds it, so the refusing half is the source the user selected.
-    reject_if_routed_over_a_parent(sources.iter(), ReadOnlySide::Source)?;
-
+    // A path inside a routed namespace (an archive, a repo's `.git` trees, a restic view)
+    // is refused once, by `trash_files_start`, on the source side.
     let events: Arc<dyn OperationEventSink> = Arc::new(TauriEventSink::new(app));
     engine
         .trash_files_start(
@@ -480,23 +303,23 @@ pub async fn start_scan_preview(
         .filter_map(|row| wire_path::pre_check_path(row, is_local).ok())
         .collect();
 
-    let source_volume = scan_preview_source_volume(&volume_id, sources.first()).await?;
-
     let progress_interval = progress_interval_ms.unwrap_or(500);
     let events = Arc::new(TauriScanPreviewSink::new(app));
     let Ok(engine) = operations() else {
         return Ok(refuse_scan_preview_not_installed(&*events, preview_id));
     };
-    let started = engine.start_scan_preview(
-        events,
-        preview_id,
-        sources,
-        source_volume,
-        volume_id,
-        progress_interval,
-        purpose,
-        os_junk_files.unwrap_or_default(),
-    );
+    // The engine picks the volume that reads the sources, routed ones included.
+    let started = engine
+        .start_scan_preview(
+            events,
+            preview_id,
+            sources,
+            volume_id,
+            progress_interval,
+            purpose,
+            os_junk_files.unwrap_or_default(),
+        )
+        .await;
     let took = received.elapsed();
     log::debug!("scan preview command: started {took:.1?} after receipt, paths: {count}");
     started
@@ -561,10 +384,6 @@ pub fn answer_locked_sources(operation_id: String, answer: LockedSourcesAnswer) 
         engine.answer_locked_sources(&OperationId::from_wire(operation_id), answer)
     })
 }
-
-#[cfg(test)]
-#[path = "write_ops_restic_test.rs"]
-mod write_ops_restic_test;
 
 #[cfg(test)]
 #[path = "write_ops_wire_path_test.rs"]

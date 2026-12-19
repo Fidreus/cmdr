@@ -329,8 +329,8 @@ async fn a_move_sweeps_its_drop_at_its_end_and_keeps_what_landed_counted() {
     let plan = dropped(&demo, "hello.txt", "hello").await;
     let moved = call(
         &demo,
-        "move_files",
-        json!({ "sources": plan.roots, "destination": "/Users/you/Downloads", "config": config("stop"), "initiator": "user" }),
+        "move_between_volumes",
+        json!({ "sourceVolumeId": "root", "sourcePaths": plan.roots, "destVolumeId": "root", "destPath": "/Users/you/Downloads", "config": config("stop"), "initiator": "user" }),
     )
     .await;
     assert!(moved["operationId"].is_string());
@@ -352,8 +352,8 @@ async fn a_move_that_left_a_file_behind_gives_its_room_back() {
     let first = dropped(&demo, "same.txt", "first").await;
     call(
         &demo,
-        "move_files",
-        json!({ "sources": first.roots, "destination": "/Users/you/Downloads", "config": config("stop"), "initiator": "user" }),
+        "move_between_volumes",
+        json!({ "sourceVolumeId": "root", "sourcePaths": first.roots, "destVolumeId": "root", "destPath": "/Users/you/Downloads", "config": config("stop"), "initiator": "user" }),
     )
     .await;
     swept(&demo, first.batch).await;
@@ -362,8 +362,8 @@ async fn a_move_that_left_a_file_behind_gives_its_room_back() {
     let second = dropped(&demo, "same.txt", "second").await;
     call(
         &demo,
-        "move_files",
-        json!({ "sources": second.roots, "destination": "/Users/you/Downloads", "config": config("skip"), "initiator": "user" }),
+        "move_between_volumes",
+        json!({ "sourceVolumeId": "root", "sourcePaths": second.roots, "destVolumeId": "root", "destPath": "/Users/you/Downloads", "config": config("skip"), "initiator": "user" }),
     )
     .await;
     swept(&demo, second.batch).await;

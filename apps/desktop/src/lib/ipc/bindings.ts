@@ -1187,61 +1187,9 @@ export const commands = {
    */
   benchmarkLog: (message: string) => __TAURI_INVOKE<void>('benchmark_log', { message }),
   /**
-   *  Uses rename() for same-filesystem (instant), copy+delete for cross-filesystem.
-   *  Emits write-progress, write-complete, write-error, write-cancelled.
-   */
-  moveFiles: (
-    sources: string[],
-    destination: string,
-    config: {
-      // Progress update interval in milliseconds (default: 200)
-      progressIntervalMs?: number
-      conflictResolution?: ConflictResolution
-      /**
-       *  If true, only scan and detect conflicts without executing the operation.
-       *  Returns a DryRunResult with totals and conflicts.
-       */
-      dryRun?: boolean
-      // Preview scan ID to reuse cached scan results (from start_scan_preview)
-      previewId?: string | null
-      // Maximum number of conflicts to include in DryRunResult (default: 100)
-      maxConflictsToShow?: number
-      /**
-       *  Source filenames already known to conflict at the destination. See
-       *  `VolumeCopyConfig::pre_known_conflicts` for the full rationale.
-       */
-      preKnownConflicts?: string[]
-      // Explicit leaf name for a single copy or move; the destination still names its parent.
-      destinationName?: string | null
-      // What a copy does when the destination looks too small. See [`SpaceShortfall`].
-      spaceShortfall?: SpaceShortfall
-      /**
-       *  The top-level sources split into files and folders, for the queue row.
-       *  See [`ItemKinds`].
-       */
-      sourceKinds?: ItemKinds | null
-      /**
-       *  Whether the transfer leaves OS junk files (`cmdr_fs::os_junk_files`)
-       *  out of its destination. See `cmdr_fs::os_junk_files`.
-       */
-      osJunkFiles?: OsJunkFiles
-      /**
-       *  Trash only: whether a cloud-drive item every in-process route refused may go
-       *  through Finder (`delete/trash/platform/macos/finder.rs`). On from the person's
-       *  "Ask Finder to delete" click, or their "Always do this" setting; off for
-       *  everything else, so macOS's one-time automation prompt never comes as a surprise.
-       */
-      askFinderToTrash?: boolean
-    } | null,
-    initiator: Initiator,
-  ) =>
-    typedError<WriteOperationStartResult, WriteOperationError>(
-      __TAURI_INVOKE('move_files', { sources, destination, config, initiator }),
-    ),
-  /**
    *  Whether a same-`root` move from `source_folders` (the distinct folders HOLDING the
    *  sources, so a 200,000-file selection sends one path) into `destination` (the Move
-   *  dialog's box, as `move_files` takes it) renames in place: every folder on the
+   *  dialog's box, as `move_between_volumes` takes it) renames in place: every folder on the
    *  filesystem of the destination's nearest existing folder. A hint: the move still picks
    *  its engine per source. `false` on any doubt (an unreadable path, a timeout, a spent
    *  budget), which keeps the scan.
@@ -1249,7 +1197,7 @@ export const commands = {
   localMoveIsRename: (sourceFolders: string[], destination: string) =>
     __TAURI_INVOKE<boolean>('local_move_is_rename', { sourceFolders, destination }),
   /**
-   *  Recursively deletes files and directories. Same events as `move_files`.
+   *  Recursively deletes files and directories. Same events as `move_between_volumes`.
    *  When `volume_id` is provided and is not "root", routes through the Volume trait.
    */
   deleteFiles: (
@@ -1300,7 +1248,7 @@ export const commands = {
     typedError<WriteOperationStartResult, WriteOperationError>(
       __TAURI_INVOKE('delete_files', { sources, volumeId, config, initiator }),
     ),
-  // Moves files to macOS Trash. Same events as `move_files` but with `operationType: trash`.
+  // Moves files to macOS Trash. Same events as `move_between_volumes` but with `operationType: trash`.
   trashFiles: (
     sources: string[],
     itemSizes: number[] | null,
@@ -2236,9 +2184,10 @@ export const commands = {
       }),
     ),
   /**
-   *  Unified move across volume types. Handles same-volume (native rename/move),
-   *  both-local (native move), cross-volume (copy+delete), and both directions
-   *  across a `.zip` boundary.
+   *  Unified move across volume types, and the window's ONE move door: the engine picks the
+   *  route (a local move runs the local engine, which renames within a filesystem and stages a
+   *  copy across one; the rest are same-volume, cross-volume, and both directions across a
+   *  `.zip` boundary), so the frontend sends the volumes and paths and nothing about an engine.
    */
   moveBetweenVolumes: (
     sourceVolumeId: string,

@@ -4,6 +4,7 @@
 #![cfg(unix)] // POSIX symlinks and the OS's own `..` through one.
 
 use super::*;
+use crate::commands::file_system::volume_copy::move_between_volumes_on;
 use crate::test_support::TestDir;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_local::LocalVolume;
@@ -108,9 +109,12 @@ async fn a_move_with_a_dot_dot_source_is_refused() {
     ensure_root_volume();
     let dir = link_tree("wire_move_dot_dot");
     std::fs::create_dir(dir.join("dst")).unwrap();
-    let refused = move_files_with(
+    let refused = move_between_volumes_on(
+        operations(),
         Arc::new(CollectorEventSink::new()),
+        "root".into(),
         vec![wire(&dir, "x/link/../y")],
+        "root".into(),
         wire(&dir, "dst"),
         None,
         Initiator::User,
@@ -148,9 +152,12 @@ async fn a_move_into_a_dot_dot_destination_lands_beside_the_link_target() {
     let dir = link_tree("wire_move_dot_dot_dest");
     std::fs::create_dir(dir.join("real/dst")).unwrap();
     let events = Arc::new(CollectorEventSink::new());
-    move_files_with(
+    move_between_volumes_on(
+        operations(),
         Arc::clone(&events) as Arc<dyn OperationEventSink>,
+        "root".into(),
         vec![wire(&dir, "x/y")],
+        "root".into(),
         wire(&dir, "x/link/../dst"),
         None,
         Initiator::User,
@@ -163,16 +170,20 @@ async fn a_move_into_a_dot_dot_destination_lands_beside_the_link_target() {
 }
 
 /// On macOS and Linux the boot volume's root is `/`, so anchoring a same-root move's
-/// destination on it changes nothing: the move lands where it always did.
+/// destination on it changes nothing: the move lands where it always did, through the one
+/// door every local move takes (`move_between_volumes`).
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_same_root_move_lands_in_its_destination_as_before() {
     ensure_root_volume();
     let dir = link_tree("wire_move_dest");
     std::fs::create_dir(dir.join("dst")).unwrap();
     let events = Arc::new(CollectorEventSink::new());
-    move_files_with(
+    move_between_volumes_on(
+        operations(),
         Arc::clone(&events) as Arc<dyn OperationEventSink>,
+        "root".into(),
         vec![wire(&dir, "x/y")],
+        "root".into(),
         wire(&dir, "dst/"),
         None,
         Initiator::User,
@@ -181,4 +192,31 @@ async fn a_same_root_move_lands_in_its_destination_as_before() {
     .expect("the move starts");
     settle(&events).await;
     assert_eq!(std::fs::read(dir.join("dst/y")).expect("moved"), b"x");
+}
+
+/// A source that is a scheme path (`smb://…`) names no file on the boot disk: the one door
+/// refuses it before any engine starts, and nothing is created.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_move_of_a_scheme_path_from_the_boot_volume_is_refused() {
+    ensure_root_volume();
+    let dir = link_tree("wire_move_scheme_source");
+    std::fs::create_dir(dir.join("dst")).unwrap();
+    let events = Arc::new(CollectorEventSink::new());
+    let refused = move_between_volumes_on(
+        operations(),
+        Arc::clone(&events) as Arc<dyn OperationEventSink>,
+        "root".into(),
+        vec!["smb://testnas.local/share/a.txt".to_string()],
+        "root".into(),
+        wire(&dir, "dst"),
+        None,
+        Initiator::User,
+    )
+    .await;
+    assert!(refused.is_err(), "{refused:?}");
+    assert!(events.settled.lock_ignore_poison().is_empty(), "nothing started");
+    assert!(
+        cmdr_fs::dir_read::read_dir(dir.join("dst")).unwrap().next().is_none(),
+        "nothing landed"
+    );
 }
