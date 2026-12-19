@@ -70,12 +70,15 @@ pub trait OperationJournal: Send + Sync {
     /// Take back every row recorded for `source` and everything under it, the buffered ones and
     /// the durable ones, with their share of the issued counts and of the tree summary. A staged
     /// write records where a file will live, and a Skip met when it lands says it never will.
-    /// Answers whether they are surely gone: `false` means the writer couldn't say, so the
-    /// caller must treat the op as it would have without a retraction (not rollbackable).
+    /// Answers how many rows it took back, or `None` when the writer couldn't say they're gone, so
+    /// the caller must treat the op as it would have without a retraction (not rollbackable). A
+    /// caller that knows phase 2 staged something for the source treats `Some(0)` as unconfirmed
+    /// too: a key that matched nothing leaves the rows in place.
     ///
-    /// Call it from the thread that records this op's rows: a batch another thread has taken
-    /// out for the writer but not yet sent isn't seen.
-    fn retract_source(&self, op_id: &OperationId, volume_id: &str, dir: &str, name: &str) -> bool;
+    /// Safe from any thread: it holds the op's send-order lock, which `record_items` holds across
+    /// taking a batch and sending it, so no batch can land after the retraction that should have
+    /// covered it.
+    fn retract_source(&self, op_id: &OperationId, volume_id: &str, dir: &str, name: &str) -> Option<u64>;
 
     /// Finalize the operation: compute eligibility from the accumulated
     /// overwrote flags plus `inputs`, apply the per-`row_role` completeness
@@ -254,6 +257,9 @@ const RECORD_BATCH: usize = 512;
 /// to the writer thread.
 #[derive(Debug)]
 struct OpAccum {
+    /// Held across taking a batch out of `buffer` and sending it, and across a retraction's sweep
+    /// and send, so the writer hears them in the order the journal decided.
+    send_order: std::sync::Arc<Mutex<()>>,
     issued: IssuedCounts,
     any_overwrote: bool,
     /// Set by `note_not_rollbackable`; overrides the computed eligibility.
@@ -271,6 +277,7 @@ struct OpAccum {
 impl Default for OpAccum {
     fn default() -> Self {
         Self {
+            send_order: std::sync::Arc::default(),
             issued: IssuedCounts::default(),
             any_overwrote: false,
             noted_not_rollbackable: None,
@@ -298,6 +305,18 @@ pub struct WriterJournal {
 }
 
 impl WriterJournal {
+    /// The op's send-order lock (`OpAccum::send_order`).
+    fn send_order(&self, op_id: &OperationId) -> std::sync::Arc<Mutex<()>> {
+        std::sync::Arc::clone(
+            &self
+                .ops
+                .lock_ignore_poison()
+                .entry(op_id.clone())
+                .or_default()
+                .send_order,
+        )
+    }
+
     /// A journal over `writer`, with no operation open yet.
     pub fn new(writer: OperationLogWriter) -> Self {
         Self {
@@ -354,6 +373,8 @@ impl OperationJournal for WriterJournal {
         if items.is_empty() {
             return;
         }
+        let order = self.send_order(op_id);
+        let _sending = order.lock_ignore_poison();
         // Accumulate the issued counts + overwrote signal for the finalize
         // decisions, buffer the rows, and drain a full batch out under the lock
         // (a batched writer message instead of one per leaf).
@@ -419,11 +440,13 @@ impl OperationJournal for WriterJournal {
         accum.noted_not_rollbackable.get_or_insert(reason);
     }
 
-    fn retract_source(&self, op_id: &OperationId, volume_id: &str, dir: &str, name: &str) -> bool {
+    fn retract_source(&self, op_id: &OperationId, volume_id: &str, dir: &str, name: &str) -> Option<u64> {
         let source = SourceItem::new(volume_id, dir, name);
+        let order = self.send_order(op_id);
+        let _sending = order.lock_ignore_poison();
         // The rows still buffered never reached the writer: drop them here, and their share
         // of what was issued.
-        {
+        let buffered = {
             let mut ops = self.ops.lock_ignore_poison();
             let accum = ops.entry(op_id.clone()).or_default();
             let (gone, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut accum.buffer)
@@ -433,7 +456,8 @@ impl OperationJournal for WriterJournal {
             for item in &gone {
                 accum.issued.sub(item.row_role, 1);
             }
-        }
+            gone.len() as u64
+        };
         // The rest are durable by now, or queued ahead of this message.
         match self.writer.retract_source(op_id, source) {
             Ok(taken) => {
@@ -441,11 +465,11 @@ impl OperationJournal for WriterJournal {
                 let accum = ops.entry(op_id.clone()).or_default();
                 accum.issued.sub(RowRole::RollbackUnit, taken.rollback_unit);
                 accum.issued.sub(RowRole::SearchOnly, taken.search_only);
-                true
+                Some(buffered + taken.rollback_unit + taken.search_only)
             }
             Err(e) => {
                 log::warn!(target: "operation_log", "journal retract_source failed: {e}");
-                false
+                None
             }
         }
     }
@@ -573,13 +597,15 @@ impl OperationJournal for CapturingJournal {
             .lock_ignore_poison()
             .push((op_id.to_string(), reason));
     }
-    fn retract_source(&self, op_id: &OperationId, volume_id: &str, dir: &str, name: &str) -> bool {
+    fn retract_source(&self, op_id: &OperationId, volume_id: &str, dir: &str, name: &str) -> Option<u64> {
         let source = SourceItem::new(volume_id, dir, name);
+        let before = self.items.lock_ignore_poison().len();
         self.items.lock_ignore_poison().retain(|item| !source.covers(item));
+        let taken = (before - self.items.lock_ignore_poison().len()) as u64;
         self.retractions
             .lock_ignore_poison()
             .push((op_id.to_string(), volume_id.to_string(), format!("{dir}/{name}")));
-        true
+        Some(taken)
     }
     fn finalize(&self, op_id: &OperationId, inputs: FinalizeInputs) -> FinalizeOutcome {
         let counts = {

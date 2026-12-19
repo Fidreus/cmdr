@@ -62,18 +62,37 @@ use cmdr_fs::staging::StagingTemp;
 /// (`requires_rollbackable`) takes them back and stays eligible; any other voids the undo
 /// (`StagedConflictResolved`), as does one whose log can't confirm the rows are gone.
 fn leave_staged_source(state: &WriteOperationState, source: &Path, staged_path: &Path, final_path: &Path) {
-    if staged_path.is_dir() {
-        let _ = cmdr_fs::dir_read::remove_dir_all(staged_path);
+    // Whether phase 2 wrote a file for it: only then must the journal hold rows to take back.
+    let staged_rows = holds_a_staged_file(staged_path);
+    let removed = if staged_path.is_dir() {
+        cmdr_fs::dir_read::remove_dir_all(staged_path)
     } else {
-        let _ = fs::remove_file(staged_path);
+        fs::remove_file(staged_path)
+    };
+    if let Err(e) = removed {
+        // The staging sweep takes what stays behind.
+        log::debug!(target: "copy", "move_with_staging: couldn't remove a skipped staged item: {e}");
     }
-    if state.requires_rollbackable() && journal::retract_source(state.scope(), source, final_path) {
+    if state.requires_rollbackable() && journal::retract_source(state.scope(), source, final_path, staged_rows) {
         return;
     }
     journal::note_not_rollbackable(
         state.scope(),
         cmdr_operation_log::types::NotRollbackableReason::StagedConflictResolved,
     );
+}
+
+/// Whether `path` is a staged file or link, or a folder with one somewhere below it.
+fn holds_a_staged_file(path: &Path) -> bool {
+    let Ok(meta) = fs::symlink_metadata(path) else {
+        return false;
+    };
+    if !meta.is_dir() {
+        return true;
+    }
+    cmdr_fs::dir_read::read_dir(path)
+        .map(|entries| entries.flatten().any(|entry| holds_a_staged_file(&entry.path())))
+        .unwrap_or(true)
 }
 
 /// Performs cross-filesystem move using atomic staging pattern.

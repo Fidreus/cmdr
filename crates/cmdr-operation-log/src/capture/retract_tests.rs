@@ -96,7 +96,11 @@ fn a_retracted_source_leaves_the_op_rollbackable_with_only_the_rows_that_landed(
     journal.send_buffered(&op);
     journal.record_items(&op, clash(41..60));
 
-    assert!(journal.retract_source(&op, "root", "/src", "album"));
+    assert_eq!(
+        journal.retract_source(&op, "root", "/src", "album"),
+        Some(59),
+        "every row of the source, durable and buffered"
+    );
     journal.finalize(&op, done());
     writer.flush_blocking().expect("flush");
 
@@ -137,7 +141,7 @@ fn a_retraction_stops_at_the_end_of_the_name_and_the_edge_of_the_volume() {
         ],
     );
     journal.send_buffered(&op);
-    assert!(journal.retract_source(&op, "root", "/src", "album"));
+    assert!(journal.retract_source(&op, "root", "/src", "album").is_some());
     journal.finalize(&op, done());
     writer.flush_blocking().expect("flush");
 
@@ -157,7 +161,11 @@ fn retracting_a_source_nothing_recorded_changes_nothing() {
     journal.record_items(&op, vec![staged(0, "/src", "a.txt", "/dst")]);
     journal.send_buffered(&op);
 
-    assert!(journal.retract_source(&op, "root", "/src", "nowhere"));
+    assert_eq!(
+        journal.retract_source(&op, "root", "/src", "nowhere"),
+        Some(0),
+        "nothing matched, and it says so"
+    );
     journal.finalize(&op, done());
     writer.flush_blocking().expect("flush");
 
@@ -176,7 +184,7 @@ fn a_retraction_the_writer_cant_make_is_reported_so_the_caller_voids_the_op() {
     writer.shutdown();
 
     assert!(
-        !journal.retract_source(&op, "root", "/src", "album"),
+        journal.retract_source(&op, "root", "/src", "album").is_none(),
         "a writer that's gone can't say the rows are gone"
     );
 }
@@ -194,7 +202,7 @@ fn a_retracted_folder_row_marks_the_summary_unbuilt_rather_than_leaving_it_wrong
     journal.record_items(&op, vec![folder, staged(1, "/src/album", "a.txt", "/dst/album")]);
     journal.send_buffered(&op);
     // A folder's own `self_seq` can't be unset by a delta.
-    assert!(journal.retract_source(&op, "root", "/src", "album"));
+    assert!(journal.retract_source(&op, "root", "/src", "album").is_some());
     journal.finalize(&op, done());
     writer.flush_blocking().expect("flush");
 
@@ -208,4 +216,93 @@ fn a_retracted_folder_row_marks_the_summary_unbuilt_rather_than_leaving_it_wrong
         )
         .expect("op row");
     assert_eq!(state, None, "unbuilt: the next open rebuilds it from the rows");
+}
+
+/// The same edges as the durable cell, with every row still in the journal's buffer: what
+/// `SourceItem::covers` decides.
+#[test]
+fn a_retraction_stops_at_the_end_of_the_name_and_the_edge_of_the_volume_in_the_buffer_too() {
+    let (_dir, writer, path) = temp_writer();
+    let journal = WriterJournal::new(writer.clone());
+    let op = OperationId::from_wire("op-edge-buffered");
+    open_move(&journal, "op-edge-buffered");
+    let other_volume = JournalItem {
+        source_volume_id: "other".into(),
+        ..staged(3, "/src/album", "x.txt", "/dst/album")
+    };
+    journal.record_items(
+        &op,
+        vec![
+            staged(0, "/src/album", "a.txt", "/dst/album"),
+            staged(1, "/src/album2", "b.txt", "/dst/album2"),
+            staged(2, "/src", "album.txt", "/dst"),
+            other_volume,
+        ],
+    );
+
+    assert_eq!(journal.retract_source(&op, "root", "/src", "album"), Some(1));
+    journal.finalize(&op, done());
+    writer.flush_blocking().expect("flush");
+
+    assert_eq!(
+        survivors(&path, "op-edge-buffered"),
+        vec!["album.txt", "b.txt", "x.txt"]
+    );
+}
+
+/// A retraction on one thread against batches another thread is sending: the rows of the
+/// retracted source are all gone however the two interleave, since the journal sends in the order
+/// it decided (`send_order`).
+#[test]
+fn a_retraction_on_another_thread_never_lets_a_batch_land_after_it() {
+    for round in 0..20 {
+        let (_dir, writer, path) = temp_writer();
+        let journal = std::sync::Arc::new(WriterJournal::new(writer.clone()));
+        let op = OperationId::from_wire("op-threads");
+        open_move(&journal, "op-threads");
+        // The source's rows are recorded and their record calls have returned; the other thread
+        // is still filling batches that will drain the shared buffer.
+        journal.record_items(
+            &op,
+            (0..5)
+                .map(|i| staged(i, "/src/album", &format!("a{i}"), "/dst/album"))
+                .collect(),
+        );
+        let filler = {
+            let (journal, op) = (journal.clone(), op.clone());
+            std::thread::spawn(move || {
+                for batch in 0..4 {
+                    let rows = (0..RECORD_BATCH as i64)
+                        .map(|i| {
+                            staged(
+                                100 + batch * 1000 + i,
+                                "/src/other",
+                                &format!("f{batch}-{i}"),
+                                "/dst/other",
+                            )
+                        })
+                        .collect();
+                    journal.record_items(&op, rows);
+                }
+            })
+        };
+        assert!(
+            journal.retract_source(&op, "root", "/src", "album").is_some(),
+            "round {round}"
+        );
+        filler.join().expect("the filler finished");
+        journal.finalize(&op, done());
+        writer.flush_blocking().expect("flush");
+
+        let left = survivors(&path, "op-threads");
+        assert!(
+            left.iter().all(|name| !name.starts_with('a')),
+            "round {round}: an album row survived"
+        );
+        assert_eq!(
+            left.len(),
+            4 * RECORD_BATCH,
+            "round {round}: the other source keeps every row"
+        );
+    }
 }

@@ -224,12 +224,12 @@ impl OpJournal {
     }
 
     /// Take back the rows recorded for `source` and everything under it
-    /// ([`OperationJournal::retract_source`]). `true` when they're surely gone, which an
-    /// unjournaled operation has nothing to say against.
-    pub fn retract_source(&self, volume_id: &str, dir: &str, name: &str) -> bool {
+    /// ([`OperationJournal::retract_source`]): how many rows went, `None` when the log couldn't
+    /// say. An unjournaled operation has nothing recorded, so it took zero.
+    pub fn retract_source(&self, volume_id: &str, dir: &str, name: &str) -> Option<u64> {
         match &self.journal {
             Some(journal) => journal.retract_source(&self.op_id, volume_id, dir, name),
-            None => true,
+            None => Some(0),
         }
     }
 

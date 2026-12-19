@@ -194,6 +194,45 @@ async fn a_cross_fs_agent_move_skips_a_folder_that_meets_a_folder_and_stays_roll
     assert_eq!(fixture.read("dst/album/keep.txt"), "DEST-keep");
 }
 
+/// The destination's own EMPTY folder is the shape a bogus created-folder row would hurt: undo
+/// removes an empty folder it created. No row may name `dst/album`, and it survives the undo.
+#[tokio::test]
+async fn an_undo_never_removes_the_destinations_own_empty_folder_a_skipped_folder_met() {
+    let fixture = MoveLoop::new("op-agent-empty-dest").started_as_agent(true);
+    fixture.write("src/solo.txt", b"SOLO");
+    fixture.write("src/album/deep/more.txt", b"SRC-more");
+    std::fs::create_dir_all(fixture.path("dst/album")).expect("the destination's own empty folder");
+
+    fixture.move_cross_fs(
+        &[fixture.path("src/solo.txt"), fixture.path("src/album")],
+        &fixture.path("dst"),
+        &config(ConflictResolution::Skip),
+    );
+
+    assert_eq!(
+        fixture.read("src/album/deep/more.txt"),
+        "SRC-more",
+        "the skipped folder stays whole"
+    );
+    assert_eq!(fixture.op_row().rollback_state, RollbackState::Rollbackable);
+    let album = crate::wire_paths::engine_text(&fixture.path("dst/album"));
+    assert!(
+        fixture
+            .items()
+            .iter()
+            .all(|item| item.source_path != album && item.dest_path.as_deref() != Some(album.as_str())),
+        "no row names the destination's folder: {:?}",
+        fixture.items()
+    );
+
+    fixture.attempt_rollback().await.expect("the op reverses");
+    assert!(
+        fixture.exists("dst/album"),
+        "the destination's own folder survives the undo"
+    );
+    assert_eq!(fixture.read("src/solo.txt"), "SOLO");
+}
+
 /// A kept-both name is a rename-aside at the landing, which phase 2's rows can't follow. An op that
 /// must stay rollbackable skips the item there instead, and says so.
 #[tokio::test]
@@ -230,9 +269,9 @@ async fn a_cross_fs_clash_under_keep_both_without_the_flag_is_renamed_aside_as_b
     assert_eq!(fixture.op_row().rollback_state, RollbackState::NotRollbackable);
 }
 
-/// A log that takes every row but can't say a retraction went through (a writer that fell over
-/// between the staged row and its retraction).
-struct Unconfirmed(Arc<CapturingJournal>);
+/// A log that takes every row but answers a retraction with `.1`: `None` for a writer that fell
+/// over between the staged row and its retraction, `Some(0)` for a key that matched nothing.
+struct Unconfirmed(Arc<CapturingJournal>, Option<u64>);
 
 impl OperationJournal for Unconfirmed {
     fn open(&self, open: OpenOperation) {
@@ -252,8 +291,8 @@ impl OperationJournal for Unconfirmed {
     fn note_not_rollbackable(&self, op_id: &OperationId, reason: NotRollbackableReason) {
         self.0.note_not_rollbackable(op_id, reason);
     }
-    fn retract_source(&self, _: &OperationId, _: &str, _: &str, _: &str) -> bool {
-        false
+    fn retract_source(&self, _: &OperationId, _: &str, _: &str, _: &str) -> Option<u64> {
+        self.1
     }
     fn finalize(&self, op_id: &OperationId, inputs: FinalizeInputs) -> FinalizeOutcome {
         self.0.finalize(op_id, inputs)
@@ -261,51 +300,56 @@ impl OperationJournal for Unconfirmed {
 }
 
 /// The rule behind the retraction: a journal that never claims rollbackable wrongly. When the log
-/// can't confirm the staged rows are gone, the op is voided exactly as a person's Skip always was,
-/// so an undo never reads a row that names the stranger's file.
+/// can't confirm the staged rows are gone (it couldn't say, or took none of rows phase 2 staged),
+/// the op is voided exactly as a person's Skip always was, so an undo never reads a row that names
+/// the stranger's file. A retraction that took rows leaves the op eligible.
 #[test]
 fn a_retraction_the_log_cant_confirm_voids_the_op_as_before() {
-    let captured = Arc::new(CapturingJournal::new());
-    let log = OperationLog::detached();
-    log.set_journal(Some(Arc::new(Unconfirmed(Arc::clone(&captured)))));
-    let engine = TestOperations::with(|builder| builder.operation_log(log));
-    let state = Arc::new(
-        engine
-            .new_operation_state(std::time::Duration::from_millis(0))
-            .answering(Some(StartAnswers {
-                requires_rollbackable: true,
-                ..StartAnswers::skipping_clashes()
-            })),
-    );
-    let work = tempfile::tempdir().expect("work dir");
-    let src = work.path().join("src");
-    let dst = work.path().join("dst");
-    std::fs::create_dir_all(&src).expect("mk src");
-    std::fs::create_dir_all(&dst).expect("mk dst");
-    std::fs::write(src.join("notes.txt"), b"SRC").expect("write source");
-    std::fs::write(dst.join("notes.txt"), b"DEST").expect("write the clash");
-    let op = OperationId::from_wire("op-unconfirmed");
-    journal::open_local_op(state.scope(), &op, OpKind::Move, Initiator::Agent, 1, Some("root"));
+    for (answer, voided) in [(None, true), (Some(0), true), (Some(1), false)] {
+        let captured = Arc::new(CapturingJournal::new());
+        let log = OperationLog::detached();
+        log.set_journal(Some(Arc::new(Unconfirmed(Arc::clone(&captured), answer))));
+        let engine = TestOperations::with(|builder| builder.operation_log(log));
+        let state = Arc::new(
+            engine
+                .new_operation_state(std::time::Duration::from_millis(0))
+                .answering(Some(StartAnswers {
+                    requires_rollbackable: true,
+                    ..StartAnswers::skipping_clashes()
+                })),
+        );
+        let work = tempfile::tempdir().expect("work dir");
+        let src = work.path().join("src");
+        let dst = work.path().join("dst");
+        std::fs::create_dir_all(&src).expect("mk src");
+        std::fs::create_dir_all(&dst).expect("mk dst");
+        std::fs::write(src.join("notes.txt"), b"SRC").expect("write source");
+        std::fs::write(dst.join("notes.txt"), b"DEST").expect("write the clash");
+        let op = OperationId::from_wire("op-unconfirmed");
+        journal::open_local_op(state.scope(), &op, OpKind::Move, Initiator::Agent, 1, Some("root"));
 
-    super::cross_fs::move_with_staging(
-        &CollectorEventSink::new(),
-        op.as_str(),
-        &state,
-        &[src.join("notes.txt")],
-        &dst,
-        &config(ConflictResolution::Skip),
-        0,
-    )
-    .expect("the move runs");
+        super::cross_fs::move_with_staging(
+            &CollectorEventSink::new(),
+            op.as_str(),
+            &state,
+            &[src.join("notes.txt")],
+            &dst,
+            &config(ConflictResolution::Skip),
+            0,
+        )
+        .expect("the move runs");
 
-    assert_eq!(
-        std::fs::read(dst.join("notes.txt")).expect("read"),
-        b"DEST",
-        "the clash was skipped"
-    );
-    assert_eq!(
-        *captured.not_rollbackable_notes.lock_ignore_poison(),
-        vec![(op.to_string(), NotRollbackableReason::StagedConflictResolved)],
-        "unconfirmed rows void the undo"
-    );
+        assert_eq!(
+            std::fs::read(dst.join("notes.txt")).expect("read"),
+            b"DEST",
+            "the clash was skipped"
+        );
+        let notes = captured.not_rollbackable_notes.lock_ignore_poison().clone();
+        let expected = if voided {
+            vec![(op.to_string(), NotRollbackableReason::StagedConflictResolved)]
+        } else {
+            vec![]
+        };
+        assert_eq!(notes, expected, "the log answered {answer:?}");
+    }
 }

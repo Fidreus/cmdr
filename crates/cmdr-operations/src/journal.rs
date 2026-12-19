@@ -636,13 +636,19 @@ pub(super) fn note_not_rollbackable(scope: &OpScope, reason: NotRollbackableReas
 
 /// Take back the rows this op recorded for `source` and everything under it, for a staged move
 /// whose landing found `final_dest` taken and left `source` alone: those rows name destinations
-/// the move never reached. `true` when they're surely gone (also with no journal installed),
-/// `false` when the log couldn't say, and the caller then voids the op as it always did.
-pub(super) fn retract_source(scope: &OpScope, source: &Path, final_dest: &Path) -> bool {
+/// the move never reached. `staged_rows` says phase 2 staged something for it, so rows MUST have
+/// been recorded: a retraction that took none then matched nothing, and the rows are still
+/// there. `true` only when the rows are surely gone (also with no journal installed); `false`
+/// when the log couldn't say or took none it should have, and the caller then voids the op as it
+/// always did.
+pub(super) fn retract_source(scope: &OpScope, source: &Path, final_dest: &Path, staged_rows: bool) -> bool {
     let Some(journal) = scope.journal() else { return true };
     let (dir, name) = journal_split(source);
     let (volume, _) = scope.local_ids_for(source, Some(final_dest));
-    journal.retract_source(volume, &dir, &name)
+    match journal.retract_source(volume, &dir, &name) {
+        Some(taken) => taken > 0 || !staged_rows,
+        None => false,
+    }
 }
 
 /// The op's terminal header aggregates — planned total, completed items, and
