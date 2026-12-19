@@ -2,7 +2,7 @@
 //! back to for a path the drive index holds no row for. The same discipline as the folder read
 //! beside it: each entry passes the privacy and scanner gate BEFORE it's touched
 //! (`gate::gate_entry`), the whole pass runs as ONE bounded task per volume
-//! ([`run_bounded`](super::live::run_bounded): a deadline, a cooperative stop, then abandonment),
+//! ([`run_bounded`]: a deadline, a cooperative stop, then abandonment),
 //! and nothing walks: one `get_metadata` per entry, a link reported as a link and never followed.
 
 use std::sync::Arc;
