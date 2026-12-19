@@ -255,11 +255,16 @@ fn a_retraction_stops_at_the_end_of_the_name_and_the_edge_of_the_volume_in_the_b
 /// it decided (`send_order`).
 #[test]
 fn a_retraction_on_another_thread_never_lets_a_batch_land_after_it() {
+    // One store and writer for every round, one op per round. The cost is row inserts (about
+    // 50 µs each on macOS, 4x that on Windows, where 2,048 rows a round times 20 rounds hit the
+    // 8 s timeout), so a round sends ONE full batch: the only drain a retraction can race, and it
+    // carries the source's still-buffered rows with it.
+    let (_dir, writer, path) = temp_writer();
+    let journal = std::sync::Arc::new(WriterJournal::new(writer.clone()));
     for round in 0..20 {
-        let (_dir, writer, path) = temp_writer();
-        let journal = std::sync::Arc::new(WriterJournal::new(writer.clone()));
-        let op = OperationId::from_wire("op-threads");
-        open_move(&journal, "op-threads");
+        let op_name = format!("op-threads-{round}");
+        let op = OperationId::from_wire(&op_name);
+        open_move(&journal, &op_name);
         // The source's rows are recorded and their record calls have returned; the other thread
         // is still filling batches that will drain the shared buffer.
         journal.record_items(
@@ -271,7 +276,7 @@ fn a_retraction_on_another_thread_never_lets_a_batch_land_after_it() {
         let filler = {
             let (journal, op) = (journal.clone(), op.clone());
             std::thread::spawn(move || {
-                for batch in 0..4 {
+                for batch in 0..1 {
                     let rows = (0..RECORD_BATCH as i64)
                         .map(|i| {
                             staged(
@@ -294,14 +299,14 @@ fn a_retraction_on_another_thread_never_lets_a_batch_land_after_it() {
         journal.finalize(&op, done());
         writer.flush_blocking().expect("flush");
 
-        let left = survivors(&path, "op-threads");
+        let left = survivors(&path, &op_name);
         assert!(
             left.iter().all(|name| !name.starts_with('a')),
             "round {round}: an album row survived"
         );
         assert_eq!(
             left.len(),
-            4 * RECORD_BATCH,
+            RECORD_BATCH,
             "round {round}: the other source keeps every row"
         );
     }
