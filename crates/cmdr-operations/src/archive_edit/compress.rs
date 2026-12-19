@@ -147,6 +147,13 @@ impl crate::Operations {
                 (dest_zip_full_path, existed)
             }
         };
+        // A fresh archive over one that's there ends the undo (`ArchiveOverwrite`): the old bytes
+        // are gone. An operation told it's fully rollbackable refuses before it writes a byte.
+        if existed && answers.is_some_and(|answers| answers.requires_rollbackable) {
+            return Err(WriteOperationError::DestinationExists {
+                path: failed_path_text(&dest_zip_full_path),
+            });
+        }
         super::fresh_compress::start(
             self,
             events,

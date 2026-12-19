@@ -652,10 +652,12 @@ M3a `disk_access`; M3b `index_reads`, `live_listing`, `space`; M4 `live_search`;
   `StagedConflictResolved` under KeepBoth (the kept name lands beside the existing one, which phase 2's rows don't
   follow); Stop and the Overwrite family keep `DirectoryMerge` and `Overwrote`.
 - **Fuzz**: the `write_sequences` volume-engine harness can't reach the local staged move or a same-volume folder clash
-  (each name is drawn once per tree), so the retraction's fault cells are plain tests
-  (`transfer/move_op/move_agent_tests.rs`, `cmdr-operation-log/src/capture/retract_tests.rs`, the crash cell in
-  `interrupted/tests.rs`). The target gained an agent bit (byte 5, bit 7) and two seeds that run answered moves under a
-  fault; 45 s over the 59 seeds found nothing.
+  (each name is drawn once per tree), so the retraction's faults are plain cells
+  (`transfer/move_op/move_agent_tests.rs`: an unconfirmed or zero-row retraction, and phase 3 failing after one;
+  `cmdr-operation-log/src/capture/retract_tests.rs`; a crash pin in `interrupted/tests.rs`). The step oracle can't check
+  invariant 9 there either: agent programs run unjournaled, and a journal per program would change the calls the seeds
+  pin. The target gained an agent bit (byte 5, bit 7) and two seeds that run answered moves under a fault; 45 s over the
+  59 seeds found nothing.
 
 ### M10b: rollback
 

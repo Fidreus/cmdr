@@ -582,9 +582,11 @@ its summary change: the rows go, the folders they left empty lose their `operati
 `child_dirs`), so the summary still equals a from-scratch aggregate. A retracted DIR row can't do that (its folder's
 `self_seq` can't be unset by a delta), so the op's summary goes unbuilt and the next open rebuilds it. The issued counts
 drop by what was taken back, so completeness never reads a retraction as a dropped row. `retract_source` answers `false`
-when the writer couldn't say the rows are gone, and the caller then notes `StagedConflictResolved` as it always did. ❌
-Call it from the thread that records the op's rows: a batch another thread took out for the writer but hasn't sent is
-missed. Without a retraction (an op that doesn't require a rollbackable result) those rows still name the naive final
+when the writer couldn't say the rows are gone, and the caller then notes `StagedConflictResolved` as it always did. It
+answers how many rows went, and a caller that staged something for the source treats zero as unconfirmed too (a key that
+matched nothing leaves the rows). Any thread may call it: a per-op send-order lock is held across `record_items`' taking
+a batch and sending it and across a retraction's sweep and send, so no batch lands after the retraction that should
+cover it. Without a retraction (an op that doesn't require a rollbackable result) those rows still name the naive final
 path, so history and name search for such an operation point at a location the file isn't at, and the not-rollbackable
 flag keeps that from doing harm.
 

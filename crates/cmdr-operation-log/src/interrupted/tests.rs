@@ -143,7 +143,7 @@ fn every_kind_ends_failed_at_its_start_with_only_the_rollback_its_rows_allow() {
 /// that never claims rollbackable: the move was never finalized, so it ends refused, whatever
 /// the retraction had or hadn't taken back yet.
 #[test]
-fn a_crash_between_a_staged_row_and_its_retraction_never_leaves_the_move_rollbackable() {
+fn a_move_that_crashed_around_a_staged_retraction_still_ends_not_rollbackable() {
     let crashed = Crashed::new();
     crashed.left("staged", OpKind::Move, ExecutionStatus::Running, None, false);
     let gone = crashed

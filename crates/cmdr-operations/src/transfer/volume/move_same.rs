@@ -768,13 +768,7 @@ pub async fn move_within_same_volume_with_progress(
                             // An agent's move leaves the folder where it is: the merge below
                             // would end the undo (`DirectoryMerge`), and the resolver can't have
                             // seen a folder born after its look. Skipped as the clash it is.
-                            state.skips.record(
-                                super::transfer_error::failed_path_text(&source_app),
-                                super::super::super::types::SkipCause::Conflict {
-                                    destination: super::super::super::types::DestinationEntry::Folder,
-                                    destination_size: None,
-                                },
-                            );
+                            super::conflict::note_folder_clash_skip(&state, &source_app);
                             return Ok(TransferOutcome::Skipped { bytes_accounted: 0 });
                         }
                         if source_is_dir && dest_item_is_dir {

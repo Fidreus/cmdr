@@ -185,3 +185,12 @@ in a rare race and keeps the promise.
 - **The token round-trip test skipped `TrashLocationUnknown`** (fixed in the same branch):
   `crates/cmdr-operation-log/src/types.rs`'s `tokens_round_trip_and_are_unique` lists variants by hand and missed the
   newest.
+
+## M10a changed this (2026-12-19)
+
+The table above is the engine before #1993's M10a. Since then: a move whose start skips folder merges
+(`StartAnswers::skips_folder_merges`) leaves a folder that meets a folder where it is, so `DirectoryMerge` is a person's
+shape only; a staged cross-filesystem move's Skip is rollbackable, because its phase-2 rows are taken back
+(`OpJournal::retract_source`, which replaced the "Known limit" in the op-log's `DETAILS.md`); and an operation told it's
+fully rollbackable (`requires_rollbackable`) refuses every act that would end the undo before it makes it. Current
+state: `crates/cmdr-operations/DETAILS.md` § "An agent's write: answers at start".

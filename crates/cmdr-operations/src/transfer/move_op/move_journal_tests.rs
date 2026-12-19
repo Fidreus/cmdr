@@ -158,6 +158,18 @@ impl MoveLoop {
     /// available in a unit test, so this calls the path the dispatcher would pick
     /// for them — the same trick `move_op_tests.rs` uses.
     pub(super) fn move_cross_fs(&self, sources: &[PathBuf], destination: &Path, config: &WriteOperationConfig) {
+        self.move_cross_fs_reporting_to(&CollectorEventSink::new(), sources, destination, config)
+            .expect("the fixture move ran");
+    }
+
+    /// [`Self::move_cross_fs`] reporting to `events`, handing back how the move ended.
+    pub(super) fn move_cross_fs_reporting_to(
+        &self,
+        events: &dyn crate::event_sinks::OperationEventSink,
+        sources: &[PathBuf],
+        destination: &Path,
+        config: &WriteOperationConfig,
+    ) -> Result<(), crate::types::WriteOperationError> {
         let state = self.state();
         journal::open_local_op(
             state.scope(),
@@ -167,14 +179,13 @@ impl MoveLoop {
             sources.len() as u64,
             Some("root"),
         );
-        let events = CollectorEventSink::new();
-        let result = move_with_staging(&events, &self.op_id, &state, sources, destination, config, 0);
+        let result = move_with_staging(events, &self.op_id, &state, sources, destination, config, 0);
         journal::finalize_op(
             state.scope(),
             OpKind::Move,
             journal::execution_status_from_error(result.as_ref().err()),
         );
-        result.expect("the fixture move ran");
+        result
     }
 
     pub(super) fn op_row(&self) -> OperationRow {

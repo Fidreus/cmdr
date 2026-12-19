@@ -840,3 +840,17 @@ mod conditional_tests;
 #[cfg(test)]
 #[path = "conflict_cross_type_tests.rs"]
 mod cross_type_tests;
+
+/// A folder meeting a same-named folder on a move that skips instead of merging
+/// (`StartAnswers::skips_folder_merges`): the skip list names the source with a folder at the
+/// destination, the volume-side twin of `conflict::note_clash_skip`. The caller leaves the
+/// source where it is.
+pub(super) fn note_folder_clash_skip(state: &WriteOperationState, source: &AppPath) {
+    state.skips.record(
+        failed_path_text(source),
+        SkipCause::Conflict {
+            destination: DestinationEntry::Folder,
+            destination_size: None,
+        },
+    );
+}

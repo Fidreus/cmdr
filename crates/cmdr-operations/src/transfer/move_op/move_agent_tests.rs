@@ -7,9 +7,13 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use super::journal_tests::MoveLoop;
-use crate::event_sinks::CollectorEventSink;
+use crate::event_sinks::{CollectorEventSink, OperationEventSink};
 use crate::journal;
 use crate::testing::TestOperations;
+use crate::types::{
+    ConflictInfo, DryRunResult, ScanProgressEvent, WriteCancelledEvent, WriteCompleteEvent, WriteConflictResolvedEvent,
+    WriteErrorEvent, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
+};
 use crate::types::{ConflictResolution, DestinationEntry, SkipCause, StartAnswers, WriteOperationConfig};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_operation_log::OperationLog;
@@ -370,4 +374,73 @@ fn a_retraction_the_log_cant_confirm_voids_the_op_as_before() {
         };
         assert_eq!(notes, expected, "the log answered {answer:?}");
     }
+}
+
+/// Locks the destination once phase 2 has staged its second source, so phase 3's rename of that
+/// source fails after the first one's clash was skipped and retracted.
+#[cfg(unix)]
+struct LockTheDestinationAfterTheSecondStaging {
+    destination: PathBuf,
+    staged: std::sync::atomic::AtomicUsize,
+}
+
+#[cfg(unix)]
+impl OperationEventSink for LockTheDestinationAfterTheSecondStaging {
+    fn emit_source_item_done(&self, _event: WriteSourceItemDoneEvent) {
+        use std::os::unix::fs::PermissionsExt;
+        if self.staged.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 1 {
+            std::fs::set_permissions(&self.destination, std::fs::Permissions::from_mode(0o555)).expect("lock dst");
+        }
+    }
+    fn emit_progress(&self, _event: WriteProgressEvent) {}
+    fn emit_complete(&self, _event: WriteCompleteEvent) {}
+    fn emit_cancelled(&self, _event: WriteCancelledEvent) {}
+    fn emit_error(&self, _event: WriteErrorEvent) {}
+    fn emit_settled(&self, _event: WriteSettledEvent) {}
+    fn emit_conflict(&self, _event: crate::ArmedConflict) {}
+    fn emit_conflict_resolved(&self, _event: WriteConflictResolvedEvent) {}
+    fn emit_scan_progress(&self, _event: ScanProgressEvent) {}
+    fn emit_scan_conflict(&self, _conflict: ConflictInfo) {}
+    fn emit_dry_run_complete(&self, _result: DryRunResult) {}
+}
+
+/// Phase 3 can fail after an earlier source was retracted. The retraction stands: the journal
+/// names no skipped source, and the destination's own file is never carried off by an undo.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_phase_3_failure_after_a_retraction_leaves_the_journal_naming_no_skipped_source() {
+    use std::os::unix::fs::PermissionsExt;
+    let fixture = MoveLoop::new("op-agent-phase3-fails").started_as_agent(true);
+    fixture.write("src/notes.txt", b"SRC");
+    fixture.write("src/other.txt", b"OTHER");
+    fixture.write("dst/notes.txt", b"DEST");
+    let sink = LockTheDestinationAfterTheSecondStaging {
+        destination: fixture.path("dst"),
+        staged: std::sync::atomic::AtomicUsize::new(0),
+    };
+
+    let result = fixture.move_cross_fs_reporting_to(
+        &sink,
+        &[fixture.path("src/notes.txt"), fixture.path("src/other.txt")],
+        &fixture.path("dst"),
+        &config(ConflictResolution::Skip),
+    );
+    std::fs::set_permissions(fixture.path("dst"), std::fs::Permissions::from_mode(0o755)).expect("unlock dst");
+
+    if result.is_ok() {
+        // Running as a user the lock doesn't bind (root): nothing failed, nothing to say.
+        return;
+    }
+    assert!(
+        journaled_names(&fixture).iter().all(|name| name != "notes.txt"),
+        "no row names the skipped source: {:?}",
+        fixture.items()
+    );
+    let _ = fixture.attempt_rollback().await;
+    assert_eq!(
+        fixture.read("dst/notes.txt"),
+        "DEST",
+        "the destination's own file is never carried off"
+    );
+    assert_eq!(fixture.read("src/notes.txt"), "SRC");
 }
