@@ -5458,7 +5458,7 @@
   "@settings.behavior.openAtLogin.keywords": {
     "description": "Search keywords for the \"Open Cmdr at login\" setting (settings.behavior.openAtLogin.label) in Settings > Behavior > Background. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
-  "settings.behavior.openAtLogin.needsApproval": "{platform, select, macos {To finish, allow Cmdr in System Settings > General > Login Items.} other {To finish, allow Cmdr to start at login in your system settings.}}",
+  "settings.behavior.openAtLogin.needsApproval": "{platform, select, macos {To finish, allow Cmdr in System Settings > General > Login Items & Extensions.} other {To finish, allow Cmdr to start at login in your system settings.}}",
   "@settings.behavior.openAtLogin.needsApproval": {
     "description": "In Settings > Behavior > Background, which holds what happens when someone closes Cmdr's window. Shown under the \"Open Cmdr at login\" switch when macOS registered Cmdr as a login item but waits for the person to allow it. \"System Settings > General > Login Items\" is the path in macOS's own settings app: use the names your macOS shows. Only macOS asks for this approval; the other branch is a fallback no one should see."
   },
