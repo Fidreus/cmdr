@@ -284,7 +284,7 @@
   "@menu.view.showHiddenFiles": {
     "sourceHash": "b5ede7f"
   },
-  "menu.view.autoColumnWidths": "Auto set column widths",
+  "menu.view.autoColumnWidths": "Spaltenbreiten automatisch anpassen",
   "@menu.view.autoColumnWidths": {
     "sourceHash": "2385e41"
   },

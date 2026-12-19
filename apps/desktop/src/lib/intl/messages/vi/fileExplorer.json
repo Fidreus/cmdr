@@ -1247,7 +1247,7 @@
     "sourceHash": "b949c92",
     "sameAsSourceJustification": "Tool name 'Git'; kept verbatim. Vietnamese UI keeps Git as-is."
   },
-  "fileExplorer.columns.resizeHandleLabel": "Resize the {column} column",
+  "fileExplorer.columns.resizeHandleLabel": "Đổi độ rộng cột {column}",
   "@fileExplorer.columns.resizeHandleLabel": {
     "sourceHash": "96b2140"
   },

@@ -1242,7 +1242,7 @@
     "sourceHash": "b949c92",
     "sameAsSourceJustification": "\"Git\" is the version-control tools proper name, kept verbatim. glossary.md § UI section names lists \"Git\" → \"Git\"; macOS/Microsoft zh keep the tool name in Latin form. (file-list column header.)"
   },
-  "fileExplorer.columns.resizeHandleLabel": "Resize the {column} column",
+  "fileExplorer.columns.resizeHandleLabel": "调整{column}列的宽度",
   "@fileExplorer.columns.resizeHandleLabel": {
     "sourceHash": "96b2140"
   },

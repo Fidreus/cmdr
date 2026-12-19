@@ -1245,7 +1245,7 @@
     "sourceHash": "b949c92",
     "sameAsSourceJustification": "Git is the tool's name; Ukrainian developers and git's own uk.po keep it Latin."
   },
-  "fileExplorer.columns.resizeHandleLabel": "Resize the {column} column",
+  "fileExplorer.columns.resizeHandleLabel": "Змінити ширину стовпця {column}",
   "@fileExplorer.columns.resizeHandleLabel": {
     "sourceHash": "96b2140"
   },

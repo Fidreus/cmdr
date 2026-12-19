@@ -1254,7 +1254,7 @@
     "sourceHash": "b949c92",
     "sameAsSourceJustification": "'Git' is the version-control tool name; kept verbatim (do-not-translate)."
   },
-  "fileExplorer.columns.resizeHandleLabel": "Resize the {column} column",
+  "fileExplorer.columns.resizeHandleLabel": "Wijzig de breedte van de kolom {column}",
   "@fileExplorer.columns.resizeHandleLabel": {
     "sourceHash": "96b2140"
   },
