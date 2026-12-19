@@ -38,16 +38,23 @@ pub(crate) fn agent_call() -> CallCtx {
 
 // ── The write cells' host ───────────────────────────────────────────────────
 
+#[cfg(unix)]
 use std::future::Future;
+#[cfg(unix)]
 use std::pin::Pin;
+#[cfg(unix)]
 use std::sync::Arc;
 
+#[cfg(unix)]
 use crate::host::{Tags, VolumeFactsSource};
+#[cfg(unix)]
 use crate::place::{IndexSources, VolumeFact, VolumeFacts, VolumeKind};
 
+#[cfg(unix)]
 /// Fixed volume facts, for a host that places paths without a registry.
 struct FixedFacts(VolumeFacts);
 
+#[cfg(unix)]
 impl VolumeFactsSource for FixedFacts {
     fn now(&self) -> Pin<Box<dyn Future<Output = VolumeFacts> + Send + '_>> {
         let facts = self.0.clone();
@@ -55,6 +62,7 @@ impl VolumeFactsSource for FixedFacts {
     }
 }
 
+#[cfg(unix)]
 /// A local volume's fact: connected or saved, rooted at `root`.
 pub(crate) fn local_fact(id: &str, root: &str, live: bool) -> VolumeFact {
     VolumeFact {
@@ -70,6 +78,7 @@ pub(crate) fn local_fact(id: &str, root: &str, live: bool) -> VolumeFact {
     }
 }
 
+#[cfg(unix)]
 /// A host over `engine` that places paths on `volumes` (the first holding a bare path wins,
 /// so list the boot disk first), with `tags` for a tag cell.
 pub(crate) fn write_host(engine: &TestOperations, volumes: Vec<VolumeFact>, tags: Option<Arc<dyn Tags>>) -> Host {
