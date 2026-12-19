@@ -228,9 +228,18 @@ fn call_verdict(error: &ToolError) -> (log::Level, &'static str) {
 /// since `data` holds free values beside it.
 fn error_token(data: Option<&Value>) -> &str {
     let is_token = |text: &&str| !text.is_empty() && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
-    ["refusal", "outcome"]
-        .into_iter()
-        .find_map(|field| data?.get(field)?.as_str().filter(is_token))
+    let Some(data) = data else {
+        return "none";
+    };
+    data.get("refusal")
+        .and_then(Value::as_str)
+        .filter(is_token)
+        .or_else(|| {
+            // `outcome: "unknown"` is no refusal, but it's the one marker a client branches on.
+            data.get("outcome")
+                .and_then(Value::as_str)
+                .filter(|outcome| *outcome == "unknown")
+        })
         .unwrap_or("none")
 }
 
@@ -381,6 +390,16 @@ pub(super) mod tests {
         );
         assert_eq!(error_token(Some(&json!({"refusal": "two words"}))), "none");
         assert_eq!(error_token(Some(&json!({"outcome": 5}))), "none");
+        assert_eq!(
+            error_token(Some(&json!({"outcome": "unknown"}))),
+            "unknown",
+            "the one outcome marker"
+        );
+        assert_eq!(
+            error_token(Some(&json!({"outcome": "stale_answer"}))),
+            "none",
+            "no refusal rides `outcome`"
+        );
         assert_eq!(error_token(Some(&json!({"path": "/a"}))), "none");
         assert_eq!(error_token(None), "none");
     }

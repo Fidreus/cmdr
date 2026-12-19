@@ -234,7 +234,7 @@ answer, which is what a person gets by leaving the dialog on "Ask for each". Dri
 ```
 
 The reply carries a typed `outcome`: `resolved` (yours is the answer the operation used) or `already_resolved` (somebody
-answered the same clash first). A refusal carries `data.outcome` instead: `stale_answer` (the operation has moved on,
+answered the same clash first). A refusal carries `data.refusal` instead: `stale_answer` (the operation has moved on,
 re-read `cmdr://state`), `no_pending_conflict`, or `unknown_operation`. Branch on those, never on the sentence.
 `applyToAll: true` answers the rest of the operation's clashes the same way. Both `dialog_confirm` and
 `resolve_conflict` need direct mode.
@@ -258,7 +258,7 @@ asking (`container: archive | resticRepo`) and in which of the two flows:
 ./scripts/mcp-call.sh unlock '{"path":"/Users/…/photos.zip/holiday.raw","password":"hunter2"}'
 ```
 
-Copy `path` back verbatim: the tool refuses (`data.outcome: "different_container"`) rather than answering whatever
+Copy `path` back verbatim: the tool refuses (`data.refusal: "different_container"`) rather than answering whatever
 happens to be asking, since another surface may have answered the prompt you read. `no_password_prompt` means nothing is
 asking. Route the tool through the authenticated `./scripts/mcp-call.sh`.
 
@@ -314,7 +314,7 @@ Answer it, either way:
 
 `dialog_confirm` answers `{"outcome": "quitting"}`, `close` answers `{"outcome": "kept_working"}` plus `promptClosed`
 (whether the dialog left the screen; a `false` there doesn't undo the answer), and either is a refusal carrying
-`data.outcome: "no_quit_pending"` when the gate had nothing pending: the countdown ran out, or somebody answered first.
+`data.refusal: "no_quit_pending"` when the gate had nothing pending: the countdown ran out, or somebody answered first.
 Branch on those, never on the sentence. `dialog open quit-confirmation` is refused, since only the gate raises it.
 
 **Silence is an answer, and it's the destructive one.** A held quit nobody answers within the countdown quits the app

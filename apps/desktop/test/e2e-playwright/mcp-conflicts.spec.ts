@@ -114,7 +114,7 @@ test.describe('MCP per-file conflicts', () => {
       { operationId: first.operationId, conflictId: first.conflictId },
       'overwrite',
     )
-    expect(stale.error?.data?.outcome).toBe('stale_answer')
+    expect(stale.error?.data?.refusal).toBe('stale_answer')
 
     // 6. Answer the rest in one go and let the operation finish.
     const rest = await resolveConflict(second, 'skip', true)
@@ -223,11 +223,11 @@ async function resolveConflict(
   return JSON.parse(text) as ResolveConflictResult
 }
 
-/** The same call, kept raw so the refusal's typed `data.outcome` survives. */
+/** The same call, kept raw so the refusal's typed `data.refusal` survives. */
 async function resolveConflictRaw(
   clash: Pick<PendingClash, 'operationId' | 'conflictId'>,
   resolution: string,
-): Promise<{ error?: { data?: { outcome?: string } } }> {
+): Promise<{ error?: { data?: { refusal?: string } } }> {
   return mcpCallRaw('resolve_conflict', {
     operationId: clash.operationId,
     conflictId: clash.conflictId,

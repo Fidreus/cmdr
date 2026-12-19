@@ -23,6 +23,7 @@ use crate::quit::{QuitAnswer, QuitOutcome};
 use cmdr_operations::OperationSnapshot;
 
 use super::{ToolError, ToolResult};
+use crate::tools::refusal_tokens::{self, RefusalToken};
 
 /// Execute the `quit` tool: ask to quit, and report whether the gate held it.
 ///
@@ -119,25 +120,27 @@ fn report_answer(answer: Answer, outcome: QuitAnswer) -> ToolResult {
                 "message": "The quit is off and the countdown is gone, not deferred. The operations are still running; call quit again once they're done.",
             }),
         }),
-        QuitAnswer::NoQuitPending => Err(ToolError::invalid_params(match answer {
-            Answer::Quit => {
-                "No quit is waiting to be confirmed. Either nobody asked to quit, or the answer already landed: \
-                 the countdown may have run out, or another surface may have answered first. Call quit to ask."
-            }
-            Answer::KeepWorking => {
-                "No quit is waiting to be called off. Either nobody asked to quit, or the answer already landed: \
-                 the countdown may have run out, or another surface may have answered first. \
-                 Read cmdr://state to see whether the operations are still running."
-            }
-        })
-        .with_data(json!({ "outcome": no_quit_pending_token() }))),
+        QuitAnswer::NoQuitPending => Err(ToolError::refused(
+            no_quit_pending_token(),
+            match answer {
+                Answer::Quit => {
+                    "No quit is waiting to be confirmed. Either nobody asked to quit, or the answer already landed: \
+                     the countdown may have run out, or another surface may have answered first. Call quit to ask."
+                }
+                Answer::KeepWorking => {
+                    "No quit is waiting to be called off. Either nobody asked to quit, or the answer already landed: \
+                     the countdown may have run out, or another surface may have answered first. \
+                     Read cmdr://state to see whether the operations are still running."
+                }
+            },
+        )),
     }
 }
 
 /// The gate's own wire name for [`QuitAnswer::NoQuitPending`], so the token an
 /// agent branches on can't drift from the one the frontend sees over IPC.
-fn no_quit_pending_token() -> &'static str {
-    "no_quit_pending"
+fn no_quit_pending_token() -> RefusalToken {
+    refusal_tokens::NO_QUIT_PENDING
 }
 
 #[cfg(test)]
@@ -233,7 +236,7 @@ mod tests {
             let error =
                 report_answer(answer, QuitAnswer::NoQuitPending).expect_err("nothing happened, so it can't answer OK");
             let data = error.data.expect("the refusal carries data");
-            assert_eq!(data["outcome"], "no_quit_pending", "for {answer:?}");
+            assert_eq!(data["refusal"], "no_quit_pending", "for {answer:?}");
         }
     }
 
@@ -242,6 +245,6 @@ mod tests {
         // The frontend branches on the serde name over IPC. One name per
         // outcome, or the two surfaces disagree about what happened.
         let serde_name = serde_json::to_value(QuitAnswer::NoQuitPending).expect("the outcome serializes");
-        assert_eq!(serde_name.as_str(), Some(no_quit_pending_token()));
+        assert_eq!(serde_name.as_str(), Some(no_quit_pending_token().as_str()));
     }
 }
