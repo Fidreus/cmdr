@@ -383,13 +383,17 @@ async fn an_agents_rename_inside_one_volume_refuses_to_carry_credentials() {
 
     let collector = rename_within(&engine, Some(StartAnswers::skipping_clashes())).await;
 
-    let errors = collector.errors.lock_ignore_poison();
+    let first = collector
+        .errors
+        .lock_ignore_poison()
+        .first()
+        .map(|event| event.error.clone());
     assert!(
         matches!(
-            errors.first().map(|event| &event.error),
+            &first,
             Some(crate::types::WriteOperationError::HoldsProtected { path }) if path == "/src/proj/deploy/.ssh"
         ),
-        "{errors:?}"
+        "{first:?}"
     );
     assert!(
         mem.exists(&path("/src/proj/deploy/.ssh/id_ed25519")).await,

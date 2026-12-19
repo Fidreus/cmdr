@@ -258,10 +258,13 @@ impl crate::Operations {
             return Ok(Vec::new());
         };
         let unplaced = |path: &str| CarryUnchecked { path: path.to_string() };
-        let (source_volume, _) = self
-            .one_source_volume(source_volume_id, sources)
-            .await
-            .map_err(|_| unplaced(sources.first().map_or(dest_path, |source| source.as_str())))?;
+        let (source_volume, _) = self.one_source_volume(source_volume_id, sources).await.map_err(|_| {
+            unplaced(
+                &sources
+                    .first()
+                    .map_or_else(|| dest_path.to_string(), |source| failed_path_text(source)),
+            )
+        })?;
         let destination = self
             .resolve_destination(dest_volume_id, dest_path.to_string())
             .await
