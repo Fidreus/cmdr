@@ -53,8 +53,7 @@ pub(super) async fn gate(
 pub(crate) enum Gated {
     /// The entry's path (its parent's links resolved), safe to stat.
     Entry(String),
-    /// The entry is a link whose target the full gate refuses (a protected place, another
-    /// volume, nothing there): a stat would follow it, so none is made, and it answers as a link.
+    /// The entry is a link: a stat would follow it, so none is made, and it answers as a link.
     Link,
 }
 
@@ -112,12 +111,12 @@ pub(crate) fn gate_entry_local(target: &LiveTarget, policy: &dyn DiskAccess) -> 
         return Err(LiveMiss::NeedsDiskAccess(PrivacyGate::Pending));
     }
     skipped_by_the_index(target, &entry)?;
-    // A stat follows a link, so a link is vetted all the way to its target first (a protected
-    // place would prompt, a dead mount would hang): refused, it answers as the link it is.
+    // A stat follows a link, and any chain-following has a window between check and stat (and
+    // stalls on a dead target), so a link is never statted at all: it answers as a link.
     let is_link = native_place(&entry)
         .and_then(|place| std::fs::symlink_metadata(place).ok())
         .is_some_and(|meta| meta.file_type().is_symlink());
-    if is_link && gate_local(target, policy).is_err() {
+    if is_link {
         return Ok(Gated::Link);
     }
     Ok(Gated::Entry(entry))

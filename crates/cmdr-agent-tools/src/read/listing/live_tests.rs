@@ -181,13 +181,21 @@ fn a_link_onto_a_protected_place_is_gated_as_a_link_and_never_followed() {
     symlink(elsewhere.join(GUARDED).join("secret"), volume.join("inbox")).expect("link");
     let ask = target(&root, &format!("{root}/inbox"));
     assert_eq!(gate_entry_local(&ask, pending().as_ref()), Ok(Gated::Link));
-    // A link inside the volume to a real place is statted as any entry.
+    // EVERY link answers as a link, unstatted: one onto an existing in-volume place that only the
+    // privacy check refuses, and one onto an allowed place.
+    std::fs::create_dir_all(volume.join(GUARDED)).expect("dir");
+    symlink(volume.join(GUARDED), volume.join("to-guarded")).expect("link");
     std::fs::write(volume.join("real.txt"), b"x").expect("file");
     symlink(volume.join("real.txt"), volume.join("ok")).expect("link");
-    assert_eq!(
-        gate_entry_local(&target(&root, &format!("{root}/ok")), pending().as_ref()),
-        Ok(Gated::Entry(format!("{root}/ok")))
-    );
+    for name in ["to-guarded", "ok"] {
+        for policy in [pending(), answered()] {
+            assert_eq!(
+                gate_entry_local(&target(&root, &format!("{root}/{name}")), policy.as_ref()),
+                Ok(Gated::Link),
+                "{name}"
+            );
+        }
+    }
 }
 
 #[test]
