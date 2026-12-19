@@ -1871,7 +1871,8 @@
             "enum": [
               "user",
               "aiClient",
-              "agent"
+              "agent",
+              "agentEdited"
             ]
           },
           "executionStatus": {

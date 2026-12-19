@@ -75,6 +75,7 @@ fn every_filter_token_is_the_engines_own_wire_spelling() {
         ("user", InitiatorFilter::User),
         ("aiClient", InitiatorFilter::AiClient),
         ("agent", InitiatorFilter::Agent),
+        ("agentEdited", InitiatorFilter::AgentEdited),
     ] {
         assert_eq!(spelled(initiator.engine()), json!(token));
     }
@@ -189,7 +190,7 @@ fn the_log_refusal_has_its_token_its_fields_and_its_sentence() {
     let every = LogRefusal::every_variant();
     assert_eq!(every.len(), 1, "a cell per variant");
     assert_eq!(
-        json::wire(&every[0]),
+        wire(&every[0]),
         json!({ "refusal": "unknownOperation", "operationId": "op-1" })
     );
     assert_eq!(every[0].message(), "No operation found with id op-1");
@@ -222,4 +223,12 @@ async fn a_bad_value_names_its_field_and_what_it_takes() {
         assert_eq!(failure.message, sentence);
         assert_eq!(failure.data.expect("typed")["refusal"], "invalidParams");
     }
+}
+
+/// #2106: an operation whose agent-proposed names a person edited is journaled `agentEdited`, and
+/// the filter finds it by the token the rows say.
+#[test]
+fn the_initiator_filter_takes_agent_edited() {
+    let (filters, _, _) = parsed(json!({ "initiator": "agentEdited" }));
+    assert_eq!(filters.initiator, Some(Initiator::AgentEdited));
 }

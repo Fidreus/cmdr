@@ -377,7 +377,7 @@ fn every_queue_refusal_has_its_token_its_fields_and_its_sentence() {
     let every = QueueRefusal::every_variant();
     assert_eq!(every.len(), expected.len(), "a cell per variant");
     for (refusal, (wire, sentence)) in every.iter().zip(expected) {
-        assert_eq!(crate::json::wire(refusal), wire);
+        assert_eq!(json::wire(refusal), wire);
         assert_eq!(refusal.message(), sentence);
     }
 }

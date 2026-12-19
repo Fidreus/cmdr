@@ -79,6 +79,7 @@ pub(crate) enum InitiatorFilter {
     User,
     AiClient,
     Agent,
+    AgentEdited,
 }
 
 impl InitiatorFilter {
@@ -87,6 +88,7 @@ impl InitiatorFilter {
             Self::User => Initiator::User,
             Self::AiClient => Initiator::AiClient,
             Self::Agent => Initiator::Agent,
+            Self::AgentEdited => Initiator::AgentEdited,
         }
     }
 }
