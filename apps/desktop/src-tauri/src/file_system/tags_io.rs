@@ -26,6 +26,18 @@ use cmdr_fs::volume::{Volume, VolumeError, XattrReadMode};
 use cmdr_listing::{ListingId, RowFacts};
 use std::time::Duration;
 
+/// What a tag write does to the files' color tags: the pane `tag` tool's three actions, which the
+/// agent tools' `Tags` seam (`tools/hosted/tags/`) writes through too.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum TagVerb {
+    /// Make the color tags exactly the colors given (colorless tags stay).
+    Set,
+    /// Flip each color across the files, by Finder's all-have rule.
+    Toggle,
+    /// Remove every tag.
+    Clear,
+}
+
 /// Local-disk tier of the read wait; `io_budget` lifts it on a live session.
 const READ_TIMEOUT: Duration = Duration::from_secs(2);
 /// The 5 s "write" tier per `commands/CLAUDE.md`, lifted the same way.

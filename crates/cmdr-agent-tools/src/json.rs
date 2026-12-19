@@ -44,6 +44,8 @@ pub fn refusal_tokens() -> Vec<String> {
     let mut tokens = vec!["invalidParams".to_string(), "unavailable".to_string()];
     tokens_of::<crate::jobs::QueueRefusal>(&mut tokens);
     tokens_of::<crate::jobs::LogRefusal>(&mut tokens);
+    tokens_of::<crate::write::CreateRefusal>(&mut tokens);
+    tokens_of::<crate::write::TagRefusal>(&mut tokens);
     tokens.sort();
     tokens.dedup();
     tokens
@@ -291,12 +293,7 @@ fn failure_to_tool_failure<R: WireRefusal>(failure: Failure<R>, params: &Value, 
 /// field's description, and drops `default`, `format`, `title`, and `$schema`. Keys come out in
 /// the order a model reads them, so the app's tools-list fixture is stable.
 pub(crate) fn schema_of<R: JsonSchema>() -> Value {
-    let settings = SchemaSettings::draft2020_12().with(|settings| {
-        settings.inline_subschemas = true;
-        settings.meta_schema = None;
-    });
-    let root = settings.into_generator().into_root_schema_for::<R>().to_value();
-    match root {
+    match raw_schema_of::<R>() {
         Value::Object(object) => {
             let mut tidied = tidy(object);
             // The request struct's own doc is for readers of the code; a model reads the fields.
@@ -307,8 +304,26 @@ pub(crate) fn schema_of<R: JsonSchema>() -> Value {
     }
 }
 
-/// Keys the tidy pass drops: provider-unsafe or noise.
-const DROPPED: [&str; 6] = ["$schema", "$defs", "default", "format", "title", "examples"];
+/// The request type's schema as `schemars` derives it, subschemas inlined, before the tidy pass:
+/// what the path-field walk reads (`path_fields.rs`), marks included.
+pub(crate) fn raw_schema_of<R: JsonSchema>() -> Value {
+    let settings = SchemaSettings::draft2020_12().with(|settings| {
+        settings.inline_subschemas = true;
+        settings.meta_schema = None;
+    });
+    settings.into_generator().into_root_schema_for::<R>().to_value()
+}
+
+/// Keys the tidy pass drops: provider-unsafe or noise, and the path mark (host-side only).
+const DROPPED: [&str; 7] = [
+    "$schema",
+    "$defs",
+    "default",
+    "format",
+    "title",
+    "examples",
+    crate::path_fields::MARK,
+];
 
 fn tidy(mut node: Map<String, Value>) -> Map<String, Value> {
     collapse_optional(&mut node);

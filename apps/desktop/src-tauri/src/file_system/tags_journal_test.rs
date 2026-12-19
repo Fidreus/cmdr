@@ -38,6 +38,21 @@ fn a_file_back_where_it_started_journals_nothing() {
     assert!(writes.rows().is_empty());
 }
 
+/// `changed_count` is what the journal would record and an undo would put back: the agent tools
+/// answer it as "tagged", so a file back where it started never counts.
+#[test]
+fn the_changed_count_is_the_files_a_journal_would_record() {
+    let mut writes = TagWrites::default();
+    assert_eq!(writes.changed_count(), 0);
+    writes.record("v", "/moved", Some(b"one"), b"two".to_vec());
+    writes.record("v", "/moved", Some(b"two"), b"three".to_vec());
+    writes.record("v", "/back", Some(b"one"), b"two".to_vec());
+    writes.record("v", "/back", Some(b"two"), b"one".to_vec());
+    writes.record("v", "/fresh", None, b"red".to_vec());
+    assert_eq!(writes.changed_count(), 2, "/moved and /fresh");
+    assert_eq!(writes.rows().len(), 2, "the same two the journal records");
+}
+
 #[test]
 fn an_untagged_file_journals_the_empty_array_as_its_before() {
     let mut writes = TagWrites::default();

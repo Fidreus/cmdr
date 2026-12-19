@@ -30,11 +30,13 @@ mod index_status;
 pub mod jobs;
 mod json;
 mod params;
+mod path_fields;
 pub mod place;
 pub mod read;
 pub mod schemas;
 mod shown;
 mod tool;
+pub mod write;
 
 pub use budget::{
     CHARS_PER_TOKEN_ESTIMATE, FittedItems, estimate_serialized_tokens, estimate_tokens_str, fit_to_result_budget,
@@ -42,11 +44,12 @@ pub use budget::{
 pub use ctx::{CallCtx, ToolAnswer, ToolFailure, WriteIntent};
 pub use host::{
     About, AboutLookup, DiskAccess, DiskAccessFact, Host, HostBuilder, OperationLogReads, SettledEnding, SettledOp,
-    SettledOps, VolumeFactsSource,
+    SettledOps, TagAction, TagChange, TagColor, TagSkip, TagSkipReason, Tags, TagsWritten, VolumeFactsSource,
 };
 pub use index_status::{freshness_token, status_token};
 pub use json::refusal_tokens;
 pub use params::string_list_param;
+pub use path_fields::{PathField, PathUse, path_fields};
 pub use shown::{holds_escape, is_false, is_zero, shown, shown_opt};
 
 #[cfg(test)]

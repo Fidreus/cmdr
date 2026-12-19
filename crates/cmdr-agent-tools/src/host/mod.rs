@@ -17,12 +17,14 @@ mod about;
 mod disk_access;
 mod log_reads;
 mod settled_ops;
+mod tags;
 mod volume_facts;
 
 pub use about::{About, AboutLookup};
 pub use disk_access::{DiskAccess, DiskAccessFact};
 pub use log_reads::OperationLogReads;
 pub use settled_ops::{SettledEnding, SettledOp, SettledOps};
+pub use tags::{TagAction, TagChange, TagColor, TagSkip, TagSkipReason, Tags, TagsWritten};
 pub use volume_facts::VolumeFactsSource;
 
 /// The values and seams a host answers for the tools.
@@ -36,6 +38,7 @@ pub struct Host {
     log_reads: Option<Arc<dyn OperationLogReads>>,
     settled_ops: Option<Arc<dyn SettledOps>>,
     about: Option<Arc<dyn About>>,
+    tags: Option<Arc<dyn Tags>>,
 }
 
 impl Host {
@@ -52,6 +55,7 @@ impl Host {
                 log_reads: None,
                 settled_ops: None,
                 about: None,
+                tags: None,
             },
         }
     }
@@ -103,6 +107,11 @@ impl Host {
     pub fn about(&self) -> Option<&Arc<dyn About>> {
         self.about.as_ref()
     }
+
+    /// The tag writer `tag_items` calls, or `None` when this host has no Finder tags.
+    pub fn tags(&self) -> Option<&Arc<dyn Tags>> {
+        self.tags.as_ref()
+    }
 }
 
 /// Builds a [`Host`]: from [`Host::builder`].
@@ -152,6 +161,12 @@ impl HostBuilder {
     /// The card lookup `about_item` reads ([`About`]).
     pub fn about(mut self, about: Arc<dyn About>) -> Self {
         self.host.about = Some(about);
+        self
+    }
+
+    /// The tag writer `tag_items` calls ([`Tags`]).
+    pub fn tags(mut self, tags: Arc<dyn Tags>) -> Self {
+        self.host.tags = Some(tags);
         self
     }
 }

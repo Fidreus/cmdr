@@ -35,3 +35,52 @@ pub(crate) fn agent_call() -> CallCtx {
         agreed: None,
     }
 }
+
+// ── The write cells' host ───────────────────────────────────────────────────
+
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::Arc;
+
+use crate::host::{Tags, VolumeFactsSource};
+use crate::place::{IndexSources, VolumeFact, VolumeFacts, VolumeKind};
+
+/// Fixed volume facts, for a host that places paths without a registry.
+struct FixedFacts(VolumeFacts);
+
+impl VolumeFactsSource for FixedFacts {
+    fn now(&self) -> Pin<Box<dyn Future<Output = VolumeFacts> + Send + '_>> {
+        let facts = self.0.clone();
+        Box::pin(async move { facts })
+    }
+}
+
+/// A local volume's fact: connected or saved, rooted at `root`.
+pub(crate) fn local_fact(id: &str, root: &str, live: bool) -> VolumeFact {
+    VolumeFact {
+        id: id.to_string(),
+        name: id.to_string(),
+        kind: VolumeKind::Local,
+        root: root.to_string(),
+        live,
+        connection_state: None,
+        earlier_roots: Vec::new(),
+        index: IndexSources::none(id),
+        share: None,
+    }
+}
+
+/// A host over `engine` that places paths on `volumes` (the first holding a bare path wins,
+/// so list the boot disk first), with `tags` for a tag cell.
+pub(crate) fn write_host(engine: &TestOperations, volumes: Vec<VolumeFact>, tags: Option<Arc<dyn Tags>>) -> Host {
+    let mut builder = Host::builder(tokio::runtime::Handle::current(), TEST_RESULT_TOKENS)
+        .engine((**engine).clone())
+        .volume_facts(Arc::new(FixedFacts(VolumeFacts {
+            volumes,
+            mount_areas: vec!["/Volumes".to_string()],
+        })));
+    if let Some(tags) = tags {
+        builder = builder.tags(tags);
+    }
+    builder.build()
+}

@@ -6,8 +6,11 @@
 //! core-only binary builds them its own way.
 
 use cmdr_operation_log::types::Initiator;
+use cmdr_operations::{ConflictResolution, PlannedWrite, Reversibility};
 use serde_json::Value;
 use tokio_util::sync::CancellationToken;
+
+use crate::place::Location;
 
 /// JSON-RPC 2.0's "invalid params": the caller asked for something this call can't do.
 pub(crate) const INVALID_PARAMS: i32 = -32602;
@@ -29,15 +32,30 @@ pub struct CallCtx {
     pub agreed: Option<WriteIntent>,
 }
 
-/// What a write is planned from: its placed sources, destination, policy, and
-/// reversibility. The ask gate compares two of these (before and after a person's yes)
-/// and the start runs from the one the person agreed to.
+/// What a write is planned from: its placed sources, destination, policy, and reversibility.
+/// The ask gate compares two of these (before and after a person's yes) and the start runs
+/// from the one the person agreed to.
 ///
-/// Empty for now: the write tools fill it in (`docs/specs/agent-access-tools-plan.md`
-/// § M7). Declared up front so [`CallCtx`] keeps its shape.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+/// A host reads one and can't build one (`#[non_exhaustive]`): the tools plan it from a call's
+/// params. Every verdict in it comes from the engine's `plan_reversibility`, ❌ never a table here.
+#[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
-pub struct WriteIntent {}
+pub struct WriteIntent {
+    /// What the write does.
+    pub kind: PlannedWrite,
+    /// The volume every source is on. For a write with no source (a create), the destination's.
+    pub volume_id: String,
+    /// The items it acts on, placed (none for a create).
+    pub sources: Vec<Location>,
+    /// The folder it lands in (a create's parent), or the archive file a compress writes. `None`
+    /// for a write that lands nowhere (a tag, a trash, a rename).
+    pub destination: Option<Location>,
+    /// What a name already taken at the destination gets. Never `Stop`: nothing an agent starts
+    /// parks on a person. A create or a tag has no clash to answer, so it carries `Skip`.
+    pub policy: ConflictResolution,
+    /// Whether the engine says up front that undo can reverse all of it.
+    pub reversibility: Reversibility,
+}
 
 /// A refusal, in the JSON-RPC error's shape: `code`, the human-readable `message`, and
 /// the typed `data` an agent acts on. ❌ An agent never parses the message.

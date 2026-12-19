@@ -23,6 +23,7 @@ mod about;
 mod disk_access;
 pub(crate) mod log_reads;
 mod settled_ops;
+mod tags;
 mod volume_facts;
 
 /// The app's one [`Host`], managed on the app so a later seam can hold its handle.
@@ -62,6 +63,9 @@ fn build_host<R: Runtime>(app: &AppHandle<R>) -> Host {
     builder = builder.log_reads(Arc::new(log_reads::AppLogReads { app: app.clone() }));
     builder = builder.settled_ops(Arc::new(settled_ops::AppSettledOps));
     builder = builder.about(Arc::new(about::AppAbout));
+    if let Some(tag_writer) = tags::tag_writer() {
+        builder = builder.tags(tag_writer);
+    }
     builder.build()
 }
 

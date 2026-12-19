@@ -7,12 +7,13 @@ plan is `docs/specs/agent-access-tools-plan.md` (#1993).
 ## Module map
 
 - **host/**: `Host` (plain values as fields; one seam trait per file: `volume_facts.rs`, `disk_access.rs`,
-  `log_reads.rs`, `settled_ops.rs`, `about.rs`) and `HostBuilder`.
+  `log_reads.rs`, `settled_ops.rs`, `about.rs`, `tags.rs`) and `HostBuilder`.
 - **place/**: `Location`, the one pure resolver over `VolumeFacts`, the miss shape, and the same-share proof. The app
   re-exports it under `crate::location::*` and answers the `VolumeFacts` seam.
 - **read/**: path-addressed reads (`about_item`; `list_dir` and `search` join). **ctx.rs**: `CallCtx`, `WriteIntent`,
   `ToolFailure`, `ToolAnswer`. **jobs/**: operations by id (`queue`, `operations_list` / `operations_get`,
-  `operation_status`). **schemas.rs**: one fn per tool.
+  `operation_status`). **write/**: the write tools and their plan. **path_fields.rs**: path fields read off request
+  types. **schemas.rs**: one fn per tool.
 - **tool.rs** + **json.rs**: the typed unit (`Tool`, `WireRefusal`, `Failure`) and its one JSON adapter (decode, run,
   shape, failure mapping, the schema derive).
 - **budget.rs**: the one size estimate and result fitter. **shown.rs**, **params.rs**, **index_status.rs**: shapers the
@@ -36,6 +37,11 @@ plan is `docs/specs/agent-access-tools-plan.md` (#1993).
 - **Spawn, wait, and read the clock through the host** (`Host::runtime`, `cmdr_fs::rt`); `clippy.toml` refuses ambient
   ones. ❌ **A wait never polls**: subscribe to a seam's signal before the first read (`operation_status` over
   `SettledOps`), and a test counts the reads.
+- **A path field is declared by its TYPE** (`WriteTargetText`, `WriteSourceText`): the host's path door reads
+  `path_fields(tool)` off the request types. ❌ No bare `String` for a path in a request.
+- **A write plans first** (the verdict on undo is the engine's `plan_reversibility`, ❌ never a table here); `dryRun`
+  starts nothing; every engine call passes `CallCtx.initiator`; ❌ no name check here, the engine's `MutationError` maps
+  onto typed refusals.
 - **Place a path only through `place::resolve`** over the host's `volume_facts()`; a miss is an `Ok`
   (`LocationMissResult`), ❌ never a `ToolFailure`.
 - **A list fits one result**: `fit_to_result_budget(items, host.max_result_tokens())`, voicing `total` / `returned` /

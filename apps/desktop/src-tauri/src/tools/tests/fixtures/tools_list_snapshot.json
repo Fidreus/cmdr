@@ -2851,6 +2851,131 @@
       "annotations": {
         "readOnlyHint": true
       }
+    },
+    {
+      "name": "create_folder",
+      "description": "Create one new, empty folder in a folder, by path: parent (plus volumeId off the default volume) and a name: one name, not a path. No pane, no dialog. A taken or unacceptable name is refused with a token (alreadyExists, nameNotAllowed, nameEmpty) and nothing is created. Answers the new location and an operationId; operations_rollback undoes it. Inside a zip it runs as an operation of its own (operation_status) with no undo. dryRun true answers the plan and creates nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "parent": {
+            "type": "string",
+            "description": "The folder to create the new folder in: an absolute or ~-relative path."
+          },
+          "volumeId": {
+            "type": "string",
+            "description": "From list_volumes or a result's location; omit for a path on a connected volume."
+          },
+          "name": {
+            "type": "string",
+            "description": "The new folder's name: one name, not a path."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true answers where the folder would land and whether undo could reverse it, and creates nothing."
+          }
+        },
+        "required": [
+          "parent",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false
+      }
+    },
+    {
+      "name": "create_file",
+      "description": "Create one new, empty file in a folder, by path: parent (plus volumeId off the default volume) and a name: one name, not a path. No pane, no dialog. A taken or unacceptable name is refused with a token (alreadyExists, nameNotAllowed, nameEmpty) and nothing is created. Answers the new location and an operationId; operations_rollback undoes it. Inside a zip it runs as an operation of its own (operation_status) with no undo. dryRun true answers the plan and creates nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "parent": {
+            "type": "string",
+            "description": "The folder to create the new file in: an absolute or ~-relative path."
+          },
+          "volumeId": {
+            "type": "string",
+            "description": "From list_volumes or a result's location; omit for a path on a connected volume."
+          },
+          "name": {
+            "type": "string",
+            "description": "The new file's name: one name, not a path. The file starts empty."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true answers where the file would land and whether undo could reverse it, and creates nothing."
+          }
+        },
+        "required": [
+          "parent",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false
+      }
+    },
+    {
+      "name": "tag_items",
+      "description": "Change macOS Finder color tags on up to 200 files by path, on one volume. set makes the colors exactly those given (colorless tags stay); toggle flips each color; clear removes every tag. Answers how many changed and an operationId; operations_rollback puts every file's prior tags back. A file whose tags can't be read whole is left alone and named; if all are, the call is refused (nothingTagged). dryRun true answers which files it would tag and changes nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "description": "The files to tag: absolute or ~-relative paths, all on one volume."
+          },
+          "volumeId": {
+            "type": "string",
+            "description": "From list_volumes or a result's location; omit for paths on a connected volume."
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "set",
+              "toggle",
+              "clear"
+            ],
+            "description": "What to do to the tags. set: make the colors exactly these (keeps colorless tags). toggle: flip each color: on every file if any lacks it, else off every file. clear: remove every tag, colorless ones too."
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "red",
+                "orange",
+                "yellow",
+                "green",
+                "blue",
+                "purple",
+                "gray"
+              ]
+            },
+            "description": "The Finder colors to set or flip (at least one). Leave out for clear."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true answers which files it would tag and whether undo could reverse it, and changes nothing."
+          }
+        },
+        "required": [
+          "paths",
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false
+      }
     }
   ]
 }

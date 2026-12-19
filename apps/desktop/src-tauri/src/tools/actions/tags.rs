@@ -38,11 +38,17 @@ async fn execute_tag_macos<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params
         .get("action")
         .and_then(|v| v.as_str())
         .ok_or_else(|| ToolError::invalid_params("Missing 'action' parameter"))?;
-    if !["set", "toggle", "clear"].contains(&action) {
-        return Err(ToolError::invalid_params(format!(
-            "action must be 'set', 'toggle', or 'clear' (got '{action}')"
-        )));
-    }
+    use crate::file_system::tags_io::TagVerb;
+    let verb = match action {
+        "set" => TagVerb::Set,
+        "toggle" => TagVerb::Toggle,
+        "clear" => TagVerb::Clear,
+        _ => {
+            return Err(ToolError::invalid_params(format!(
+                "action must be 'set', 'toggle', or 'clear' (got '{action}')"
+            )));
+        }
+    };
 
     let colors = parse_colors(params)?;
     if action != "clear" && colors.is_empty() {
@@ -67,7 +73,16 @@ async fn execute_tag_macos<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params
 
     let volume_id = state.volume_id.as_deref();
     let mut written = crate::file_system::tags_io::TagWrites::default();
-    let applied = apply_tag_action(volume_id, action, &paths, &colors, &mut written).await;
+    let applied = apply_tag_action(volume_id, verb, &paths, &colors, &mut written)
+        .await
+        .map_err(|e| {
+            let what = match verb {
+                TagVerb::Set => "Couldn't set tags",
+                TagVerb::Toggle => "Couldn't toggle tag",
+                TagVerb::Clear => "Couldn't clear tags",
+            };
+            ToolError::internal(format!("{what}: {e}"))
+        });
     // Journal what landed, even when a later file refused: those files changed.
     let operation_id = written
         .journal_off_thread(ctx.caller.initiator(), applied.is_ok())
@@ -172,7 +187,7 @@ fn parse_colors(params: &Value) -> Result<Vec<u8>, ToolError> {
 /// The seven Finder color names → the system color index (1..=7). `grey` is an
 /// accepted alias for `gray`. Case-insensitive.
 #[cfg(target_os = "macos")]
-fn color_index(name: &str) -> Option<u8> {
+pub(crate) fn color_index(name: &str) -> Option<u8> {
     Some(match name.to_ascii_lowercase().as_str() {
         "gray" | "grey" => 1,
         "green" => 2,
@@ -194,26 +209,25 @@ fn color_index(name: &str) -> Option<u8> {
 /// `set` and `toggle` both MERGE with what's on disk, so a file whose existing tags
 /// can't be read or fully decoded is skipped and reported, never treated as
 /// untagged (that would drop its custom tags). `clear` keeps nothing, so a value it
-/// can't decode is cleared all the same, but a file it can't READ is skipped too: with
-/// no before to journal, the clear couldn't be undone.
+/// can't decode is cleared all the same, but a file it can't READ is skipped too: with no
+/// before to journal, the clear couldn't be undone.
 ///
-/// Every file it changes lands in `written`, the record the caller journals for undo.
+/// Every file it changes lands in `written`, the record the caller journals for undo. The
+/// pane tool and the agent tools' `Tags` seam (`tools/hosted/tags.rs`) both write through this.
 #[cfg(target_os = "macos")]
-async fn apply_tag_action(
+pub(crate) async fn apply_tag_action(
     volume_id: Option<&str>,
-    action: &str,
+    verb: crate::file_system::tags_io::TagVerb,
     paths: &[String],
     colors: &[u8],
     written: &mut crate::file_system::tags_io::TagWrites,
-) -> Result<crate::file_system::tags::TagToggleOutcome, ToolError> {
+) -> Result<crate::file_system::tags::TagToggleOutcome, crate::file_system::tags_io::TagWriteError> {
     use crate::file_system::tags::{TagSkip, TagToggleOutcome};
-    use crate::file_system::tags_io::{apply_merge, clear_tags, read_for_merge, toggle_color};
+    use crate::file_system::tags_io::{TagVerb, apply_merge, clear_tags, read_for_merge, toggle_color};
 
-    match action {
-        "clear" => clear_tags(volume_id, paths.to_vec(), written)
-            .await
-            .map_err(|e| ToolError::internal(format!("Couldn't clear tags: {e}"))),
-        "toggle" => {
+    match verb {
+        TagVerb::Clear => clear_tags(volume_id, paths.to_vec(), written).await,
+        TagVerb::Toggle => {
             // Toggle each requested color across all paths. Each `toggle_color`
             // reads current on-disk state, so the last color's result reflects
             // every prior toggle — it's the refresh snapshot. `colors` is
@@ -223,22 +237,17 @@ async fn apply_tag_action(
             let mut last = TagToggleOutcome::default();
             let mut skipped: Option<Vec<TagSkip>> = None;
             for &color in colors {
-                last = toggle_color(volume_id, paths.to_vec(), color, written)
-                    .await
-                    .map_err(|e| ToolError::internal(format!("Couldn't toggle tag: {e}")))?;
+                last = toggle_color(volume_id, paths.to_vec(), color, written).await?;
                 skipped.get_or_insert(std::mem::take(&mut last.skipped));
             }
             last.skipped = skipped.unwrap_or_default();
             Ok(last)
         }
-        "set" => {
+        TagVerb::Set => {
             let (current, skipped) = read_for_merge(volume_id, paths.to_vec()).await;
-            let updates = apply_merge(current, |tags| desired_tags_for_set(tags, colors), written)
-                .await
-                .map_err(|e| ToolError::internal(format!("Couldn't set tags: {e}")))?;
+            let updates = apply_merge(current, |tags| desired_tags_for_set(tags, colors), written).await?;
             Ok(TagToggleOutcome { updates, skipped })
         }
-        _ => Err(ToolError::internal("unreachable: action validated by caller")),
     }
 }
 
@@ -308,6 +317,7 @@ fn action_verb(action: &str) -> &'static str {
 #[cfg(all(test, target_os = "macos"))] // Finder tags: the tool and every helper here are macOS-only.
 mod tests {
     use super::*;
+    use crate::file_system::tags_io::TagVerb;
     use cmdr_fs::entry::TagRef;
 
     fn tag(name: &str, color: u8) -> TagRef {
@@ -367,7 +377,7 @@ mod tests {
         xattr::set(&bad, TAGS_XATTR, b"garbage").unwrap();
         let paths = vec![bad.to_string_lossy().into_owned(), good.to_string_lossy().into_owned()];
 
-        for action in ["set", "toggle"] {
+        for action in [TagVerb::Set, TagVerb::Toggle] {
             let mut written = crate::file_system::tags_io::TagWrites::default();
             let outcome = apply_tag_action(Some(DISK), action, &paths, &[6, 4], &mut written)
                 .await
@@ -375,11 +385,11 @@ mod tests {
             assert_eq!(
                 xattr::get(&bad, TAGS_XATTR).unwrap().as_deref(),
                 Some(&b"garbage"[..]),
-                "{action} must leave the undecodable value alone"
+                "{action:?} must leave the undecodable value alone"
             );
-            assert_eq!(outcome.skipped.len(), 1, "one skip reported by {action}");
+            assert_eq!(outcome.skipped.len(), 1, "one skip reported by {action:?}");
             assert_eq!(outcome.skipped[0].path, paths[0]);
-            assert_eq!(outcome.updates.len(), 1, "{action} still writes the readable file");
+            assert_eq!(outcome.updates.len(), 1, "{action:?} still writes the readable file");
             let note = skipped_note(&outcome.skipped);
             assert!(note.contains(&paths[0]), "the result names the skipped file: {note}");
         }

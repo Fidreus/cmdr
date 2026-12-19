@@ -1128,11 +1128,18 @@ var surfaceGuardedCrates = []struct {
 		// where M3b's and M4's tools join it): its schema fn and handler fn, plus the `About`
 		// seam a host answers with its `AboutLookup` answer, both re-exported at the root like
 		// the other seams. Measured 2026-12-19.
+		//
+		// M7 (#1993) added `pub mod write` (the write tools' family: `create_folder`,
+		// `create_file`, `tag_items`), their three schema fns, the `Tags` seam a host answers
+		// (its trait plus the six types it speaks: `TagChange`, `TagAction`, `TagColor`,
+		// `TagsWritten`, `TagSkip`, `TagSkipReason`), and `path_fields` with its `PathField` and
+		// `PathUse`: the path door's list for the crate's own tools, read off the request types.
+		// Measured 2026-12-19.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
-			RootPromises:   33,
-			PublicModules:  4,
-			SubsystemItems: 31,
+			RootPromises:   44,
+			PublicModules:  5,
+			SubsystemItems: 37,
 		},
 	},
 }
