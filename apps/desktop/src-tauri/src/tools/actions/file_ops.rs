@@ -408,7 +408,7 @@ async fn execute_create<R: Runtime>(
             "'name' is a name, not a path — it must not contain '/'",
         ));
     }
-    refuse_a_protected_target(app, params, pane, name).await?;
+    refuse_a_protected_target(app, params, name).await?;
     let payload = ctx.stamp(json!({ "name": name, "pane": pane }));
     mcp_round_trip(app, event, payload, format!("OK: Created {noun} {name}.")).await
 }
@@ -421,11 +421,9 @@ async fn execute_create<R: Runtime>(
 async fn refuse_a_protected_target<R: Runtime>(
     app: &AppHandle<R>,
     params: &Value,
-    pane: &str,
     name: &str,
 ) -> Result<(), ToolError> {
-    super::flush_pane_state(app, pane).await?;
-    let (_, state) = super::target_pane_state(app, params)?;
+    let (_, state) = fresh_pane_state(app, params).await?;
     let (folder, name) = (state.path, name.to_string());
     tauri::async_runtime::spawn_blocking(move || protected_target_refusal(&folder, &name))
         .await
