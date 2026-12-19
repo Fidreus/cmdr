@@ -85,14 +85,14 @@ describe('createColumnResize', () => {
     expect(resize.dragging).toBeNull()
   })
 
-  it('starts a Name drag from its RENDERED width, which can exceed the stored one', () => {
+  it('a manual Name drag moves the border with the pointer, even with spare room on the right', () => {
     const manual = { name: 100, ext: 40, size: 70, date: 95 }
     const { resize, commit, handle } = setup(manual)
     press(resize, handle, 'name', 300)
     move(320)
     release()
-    // rendered Name = 223 (it absorbs the spare room), + 20
-    expect(commit).toHaveBeenCalledWith({ ...manual, name: 243 })
+    // Name renders at its stored 100 (spare room sits after the date), so + 20 is 120.
+    expect(commit).toHaveBeenCalledWith({ ...manual, name: 120 })
   })
 
   it('holds the column at its floor', () => {

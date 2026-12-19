@@ -11,7 +11,7 @@ import (
 
 // `pnpm check pre-land`: before `pnpm land`, run locally what CI catches that
 // `--fast` doesn't. It's `--fast` plus `preLandChecks`, each of which went red in
-// CI after a green `--fast` (one night of real failures, up to 2026-12-09), narrowed to
+// CI after a green `--fast` (real failures up to 2026-12-19), narrowed to
 // the lanes the branch can affect (`scopePreLand`). It's a lane selection, never a
 // named run, so every lane stays cache-aware: a second pre-land on the same tree
 // is all `OK (cached)`. DETAILS.md § "The pre-land preset".
@@ -25,6 +25,7 @@ var preLandChecks = []string{
 	"desktop-svelte-eslint-typecheck-typescript",
 	"desktop-svelte-eslint-typecheck-svelte",
 	"desktop-svelte-check",
+	"desktop-svelte-check-ts6",
 	"desktop-svelte-tests-related",
 	"desktop-rust-clippy",
 	"desktop-rust-clippy-linux",
@@ -40,6 +41,8 @@ var preLandChecks = []string{
 	"desktop-rust-demo-wasm",
 	"scripts-go-tests",
 	"desktop-bindings-fresh",
+	"desktop-shipped-locales-fresh",
+	"desktop-native-strings-fresh",
 }
 
 // preLandFixtureChecks join with `--with-fixtures`: the Docker fixture lane,

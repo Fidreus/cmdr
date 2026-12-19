@@ -1,6 +1,8 @@
 /**
  * E2E for Full view's resizable columns (#804), against the real app:
  * - dragging a header border resizes the column on its left and turns the tab manual,
+ * - in manual mode Name is a fixed track: narrowing it in a wide pane moves every later border
+ *   left and leaves the spare room empty after the last column (the row still spans the pane),
  * - double-clicking a border fits that column to the rows on screen (the tab stays manual),
  * - the "Toggle auto column widths" command returns the tab to auto,
  * - tracks wider than the pane scroll horizontally, the header following the rows,
@@ -84,6 +86,20 @@ async function dragBorder(tauriPage: Page, column: string, dx: number): Promise<
     })()`)
 }
 
+/** Each handle's centre x, by column, plus the first row's width. */
+async function readGeometry(tauriPage: Page): Promise<{ handleX: Record<string, number>; rowWidth: number }> {
+  return tauriPage.evaluate(`(function () {
+        var handleX = {};
+        var handles = document.querySelectorAll(${JSON.stringify(`${HEADER} .column-resize-handle`)});
+        for (var i = 0; i < handles.length; i++) {
+            var r = handles[i].getBoundingClientRect();
+            handleX[handles[i].getAttribute('data-column')] = r.left + r.width / 2;
+        }
+        var row = document.querySelector(${JSON.stringify(`${PANE} .file-entry`)});
+        return { handleX: handleX, rowWidth: row ? row.getBoundingClientRect().width : 0 };
+    })()`)
+}
+
 async function doubleClickBorder(tauriPage: Page, column: string): Promise<void> {
   await tauriPage.evaluate(`(function () {
         var handle = document.querySelector(${JSON.stringify(`${HEADER} .column-resize-handle[data-column="${column}"]`)});
@@ -155,6 +171,41 @@ test.describe('Full view resizable columns', () => {
     // Nothing else moved: the seed is the widths that were on screen.
     expect(Math.abs(after.widths.ext - before.widths.ext)).toBeLessThanOrEqual(1)
     expect(await sortedBy(tauriPage)).toBe(sortBefore)
+  })
+
+  test('a manual Name is a fixed track: narrowing it in a wide pane moves the later borders and leaves room on the right', async ({
+    tauriPage,
+  }) => {
+    // Unticking Auto seeds manual from the layout on screen: no border moves.
+    const geoAuto = await readGeometry(tauriPage)
+    await executeViaCommandPalette(tauriPage, 'Toggle auto column widths')
+    await expect.poll(async () => (await readColumns(tauriPage)).manual, { timeout: waitBudget(5000) }).toBe(true)
+    const before = await readColumns(tauriPage)
+    const geoBefore = await readGeometry(tauriPage)
+    for (const column of Object.keys(geoAuto.handleX)) {
+      expect(Math.abs(geoBefore.handleX[column] - geoAuto.handleX[column])).toBeLessThanOrEqual(1)
+    }
+    expect(Math.abs(geoBefore.rowWidth - geoAuto.rowWidth)).toBeLessThanOrEqual(1)
+
+    await dragBorder(tauriPage, 'name', -80)
+
+    await expect
+      .poll(async () => (await readColumns(tauriPage)).widths.name, { timeout: waitBudget(5000) })
+      .toBeLessThanOrEqual(before.widths.name - 79)
+    // Every later border moved left by the same 80 px (wait out the 300 ms track transition).
+    await expect
+      .poll(async () => Math.round(geoBefore.handleX.date - (await readGeometry(tauriPage)).handleX.date), {
+        timeout: waitBudget(5000),
+      })
+      .toBe(80)
+    const after = await readGeometry(tauriPage)
+    for (const column of Object.keys(geoBefore.handleX).filter((c) => c !== 'name')) {
+      expect(Math.abs(geoBefore.handleX[column] - after.handleX[column] - 80)).toBeLessThanOrEqual(1)
+    }
+    // The row still spans the pane as wide as before (hover, cursor, and selection tints fill it), and nothing scrolls.
+    expect(Math.abs(after.rowWidth - geoBefore.rowWidth)).toBeLessThanOrEqual(1)
+    const s = await readColumns(tauriPage)
+    expect(s.scrollWidth).toBeLessThanOrEqual(s.clientWidth)
   })
 
   test('double-clicking a border fits the column to the rows on screen and keeps the tab manual', async ({

@@ -3,7 +3,8 @@
  * layout (Name `1fr`, Ext / Size / date fitted to the rows on screen, the
  * narrow-pane fit dropping the date then Ext), or `manual`, Total Commander
  * style: every track a fixed width the user drags, the list scrolling sideways
- * when they sum wider than the pane, and Name taking any spare room.
+ * when they sum wider than the pane, and any spare room left empty after the
+ * last column, so every drag shows.
  *
  * Pure, so the tab state, the view, and the tests share one answer. Widths are
  * STORED at text scale 1 and rendered at the effective scale, so a text-size
@@ -106,7 +107,7 @@ export interface AutoColumnWidths {
 
 export interface ColumnTrack {
   column: ResizableColumn
-  /** The px the track renders at (Name's resolved `1fr` included). */
+  /** The px the track renders at (in auto, Name's resolved `1fr`). */
   width: number
 }
 
@@ -126,11 +127,12 @@ const px = (width: number): string => `${String(width)}px`
 
 /**
  * The grid for one Full-view row. Auto keeps today's template (Name `1fr`); manual
- * gives every track its own width and Name `minmax(<name>px, 1fr)`, so Name takes
- * the spare room in a wide pane and the row overflows (scrolls) in a narrow one.
+ * gives every track its own fixed width, Name included (Total Commander's model), so
+ * a wide pane leaves empty room after the last column and a narrow one overflows
+ * (scrolls) sideways.
  */
 export function layoutColumns(args: {
-  /** The scroller's `clientWidth` (scrollbar excluded); 0 while unmeasured. */
+  /** The scroller's `clientWidth` (scrollbar excluded); 0 while unmeasured. Auto's Name fills it; manual ignores it. */
   rowAreaWidth: number
   iconWidth: number
   present: PresentColumns
@@ -149,9 +151,8 @@ export function layoutColumns(args: {
   )
   // Every non-Name track costs its width plus one gap, the icon included.
   const fixed = iconWidth + TRACK_GAP + others.reduce((sum, t) => sum + t.width + TRACK_GAP, 0)
-  const available = Math.max(0, rowAreaWidth - ROW_INLINE_CHROME - fixed)
-  const nameWidth = manual === undefined ? available : Math.max(manual.name, available)
-  const nameTrack = manual === undefined ? '1fr' : `minmax(${px(manual.name)}, 1fr)`
+  const nameWidth = manual === undefined ? Math.max(0, rowAreaWidth - ROW_INLINE_CHROME - fixed) : manual.name
+  const nameTrack = manual === undefined ? '1fr' : px(manual.name)
   return {
     gridTemplate: [px(iconWidth), nameTrack, ...others.map((t) => px(t.width))].join(' '),
     tracks: [{ column: 'name', width: nameWidth }, ...others],
@@ -181,11 +182,13 @@ export function columnBorders(layout: ColumnLayout, iconWidth: number): ColumnBo
  * A manual layout seeded from what's on screen, so leaving auto moves nothing:
  * each rendered track's width, and the auto width for a track not drawn right
  * now (Ext under `showExtensionInName`, a date the narrow-pane fit dropped).
+ * Name is at least 1 px: manual renders it at exactly that width, and a stored 0
+ * reads back as auto.
  */
 export function seedManualWidths(layout: ColumnLayout, auto: AutoColumnWidths): ManualColumnWidths {
   const rendered = new Map(layout.tracks.map((t) => [t.column, t.width]))
   const widths: ManualColumnWidths = {
-    name: Math.round(rendered.get('name') ?? 0),
+    name: Math.max(1, Math.round(rendered.get('name') ?? 0)),
     ext: Math.round(rendered.get('ext') ?? auto.ext),
     size: Math.round(rendered.get('size') ?? auto.size),
     date: Math.round(rendered.get('date') ?? auto.date),

@@ -113,12 +113,12 @@ describe('layoutColumns', () => {
     expect(layout.tracks.map((t) => t.column)).toEqual(['name', 'git', 'size'])
   })
 
-  it('manual gives every track its width and Name a minmax that absorbs spare room', () => {
+  it('manual gives every track its fixed width, Name included, leaving spare room after the last column', () => {
     const manual = { name: 150, ext: 50, size: 80, date: 100 }
     const layout = layoutColumns({ rowAreaWidth: 600, iconWidth: 16, present: allPresent, auto, manual })
-    expect(layout.gridTemplate).toBe('16px minmax(150px, 1fr) 50px 80px 100px')
-    // available = 600 - 24 - 24 - 58 - 88 - 108 = 298, wider than 150
-    expect(layout.tracks[0]).toEqual({ column: 'name', width: 298 })
+    expect(layout.gridTemplate).toBe('16px 150px 50px 80px 100px')
+    // The pane has 298 px for Name; Name stays at 150 and the rest sits empty on the right.
+    expect(layout.tracks[0]).toEqual({ column: 'name', width: 150 })
     // 24 + 24 + 58 + 88 + 108 + 150
     expect(layout.contentWidth).toBe(452)
   })
@@ -134,11 +134,11 @@ describe('layoutColumns', () => {
     const present = { ...allPresent, git: true }
     const manual = { name: 150, ext: 50, size: 80, date: 100 }
     expect(layoutColumns({ rowAreaWidth: 600, iconWidth: 16, present, auto, manual }).gridTemplate).toBe(
-      '16px minmax(150px, 1fr) 28px 50px 80px 100px',
+      '16px 150px 28px 50px 80px 100px',
     )
     expect(
       layoutColumns({ rowAreaWidth: 600, iconWidth: 16, present, auto, manual: { ...manual, git: 40 } }).gridTemplate,
-    ).toBe('16px minmax(150px, 1fr) 40px 50px 80px 100px')
+    ).toBe('16px 150px 40px 50px 80px 100px')
   })
 
   it('unmeasured auto gives Name 0', () => {
@@ -147,6 +147,18 @@ describe('layoutColumns', () => {
 })
 
 describe('columnBorders', () => {
+  it('follows a fixed manual Name in a wide pane, the last handle at the date’s right edge', () => {
+    const manual = { name: 150, ext: 50, size: 80, date: 100 }
+    const layout = layoutColumns({ rowAreaWidth: 600, iconWidth: 16, present: allPresent, auto, manual })
+    // 36 + 150 = 186, gap centre 190; the date ends at 36 + 150 + 8 + 50 + 8 + 80 + 8 + 100 = 440
+    expect(columnBorders(layout, 16)).toEqual([
+      { column: 'name', x: 190 },
+      { column: 'ext', x: 248 },
+      { column: 'size', x: 336 },
+      { column: 'date', x: 444 },
+    ])
+  })
+
   it('centres each handle in the gap after its column', () => {
     const layout = layoutColumns({ rowAreaWidth: 500, iconWidth: 16, present: allPresent, auto })
     // left chrome 12 + icon 16 + gap 8 = 36; name ends at 259, gap centre 263
@@ -163,6 +175,23 @@ describe('seedManualWidths', () => {
   it('copies what’s rendered, Name included, so nothing jumps', () => {
     const layout = layoutColumns({ rowAreaWidth: 500, iconWidth: 16, present: allPresent, auto })
     expect(seedManualWidths(layout, auto)).toEqual({ name: 223, ext: 40, size: 70, date: 95 })
+  })
+
+  it('lays out exactly as auto did, so unticking Auto or a first drag moves no border', () => {
+    const autoLayout = layoutColumns({ rowAreaWidth: 500, iconWidth: 16, present: allPresent, auto })
+    const manual = seedManualWidths(autoLayout, auto)
+    const manualLayout = layoutColumns({ rowAreaWidth: 500, iconWidth: 16, present: allPresent, auto, manual })
+    expect(manualLayout.gridTemplate).toBe('16px 223px 40px 70px 95px')
+    expect(columnBorders(manualLayout, 16)).toEqual(columnBorders(autoLayout, 16))
+    // The row fills the pane exactly: no sideways scroll, no empty strip.
+    expect(manualLayout.contentWidth).toBe(500)
+  })
+
+  it('never seeds a zero-width Name, which would vanish and not survive a reload', () => {
+    const layout = layoutColumns({ rowAreaWidth: 0, iconWidth: 16, present: allPresent, auto })
+    const seeded = seedManualWidths(layout, auto)
+    expect(seeded.name).toBe(1)
+    expect(parseColumnWidthsState({ mode: 'manual', widths: seeded })).toEqual({ mode: 'manual', widths: seeded })
   })
 
   it('uses the auto width for a track not drawn right now', () => {

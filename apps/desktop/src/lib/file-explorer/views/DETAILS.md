@@ -674,21 +674,21 @@ differ.
 - **Who owns it**: the tab (`tabs/DETAILS.md`). `FullList` takes `columnWidthsState` + `onColumnWidthsStateChange`; no
   callback means the widths aren't the user's (the search-results snapshot pane, query results) and no handle renders.
   Every new tab copies the active tab's state (`tabs/DETAILS.md`).
-- **Manual layout**: `layoutColumns` gives Name `minmax(<name>px, 1fr)` so spare room goes to Name, and returns
-  `contentWidth` (row chrome + every track + gaps). Wider than the scroller, the list scrolls horizontally:
-  `.full-list.has-manual-widths` turns on `overflow-x: auto`, `.listbox-region` takes `min-width: contentWidth`, and the
-  header (still the sibling above the scroller, see § Key decisions) gets the same `min-width` plus
-  `transform: translateX(-scrollLeft)` under the container's `overflow-x: clip`. `handleScroll` returns early when only
-  `scrollLeft` moved, so a horizontal scroll never refetches rows. The narrow-pane fit is off in manual mode
-  (`columnFit` keeps date and Ext); `showExtensionInName` still drops the Ext track.
-- A consequence worth knowing: in manual mode, dragging Name's border narrower in a pane wider than the tracks changes
-  nothing visible, because Name absorbs the spare room. Its stored width is the floor that matters once the pane
-  shrinks.
+- **Manual layout**: every track is a fixed px width, Name included (Total Commander's model), so every border drag
+  shows. In a pane wider than the tracks, the spare room sits empty after the last column; the rows and the header still
+  span the full width, so the stripe, selection, and cursor fills and the marked-file bar run edge to edge as in auto.
+  `layoutColumns` returns `contentWidth` (row chrome + every track + gaps). Wider than the scroller, the list scrolls
+  horizontally: `.full-list.has-manual-widths` turns on `overflow-x: auto`, `.listbox-region` takes
+  `min-width: contentWidth`, and the header (still the sibling above the scroller, see § Key decisions) gets the same
+  `min-width` plus `transform: translateX(-scrollLeft)` under the container's `overflow-x: clip`. `handleScroll` returns
+  early when only `scrollLeft` moved, so a horizontal scroll never refetches rows. The narrow-pane fit is off in manual
+  mode (`columnFit` keeps date and Ext); `showExtensionInName` still drops the Ext track.
 - **The drag** (`createColumnResize`): the border's handle resizes the column on its LEFT, the last one included.
   Primary button only; pointer capture; the move is rAF-throttled into an `override` the layout renders; one commit on
   pointer-up (Escape cancels). Under `RESIZE_DRAG_THRESHOLD_PX` (3 px) it's a click and commits nothing. The first
-  committed drag in auto seeds manual from the widths on screen, Name included, so nothing jumps. While dragging, the
-  header and rows drop the 300 ms `grid-template-columns` transition (`no-transition`).
+  committed drag in auto seeds manual from the widths on screen, Name included (its rendered `1fr`, floored at 1 px so a
+  stored 0 never reads back as auto), so nothing jumps. While dragging, the header and rows drop the 300 ms
+  `grid-template-columns` transition (`no-transition`).
 - **Double-click a border** fits that column to the visible rows: Ext/Size/date take auto's measurement
   (`computeFullListColumnWidths`), Name `measureFullListNameWidth` (the widest visible name with its icon chrome). The
   tab stays manual.

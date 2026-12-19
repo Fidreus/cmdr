@@ -899,9 +899,16 @@ Use `CommandExists()` to check if a tool is installed, and auto-install if possi
 
 `pnpm check pre-land` (`preland.go`) is the run before `pnpm land` / a push: the `--fast` set plus `preLandChecks`, each
 a lane that went red in CI after a green `--fast` (one night, up to 2026-12-09): both `eslint-typecheck-*`,
-`svelte-check`, `svelte-tests-related`, clippy on macOS, Linux, and Windows, `clippy-e2e-features`, `module-cycles`,
-`fuzz-compile`, `mutant-records`, both `app-path-*` scanners, `index-isolation`, `demo-wasm`, `go-tests`, and
-`bindings-fresh`.
+`svelte-check`, `svelte-check-ts6`, `svelte-tests-related`, clippy on macOS, Linux, and Windows, `clippy-e2e-features`,
+`module-cycles`, `fuzz-compile`, `mutant-records`, both `app-path-*` scanners, `index-isolation`, `demo-wasm`,
+`go-tests`, `bindings-fresh`, `shipped-locales-fresh`, and `native-strings-fresh`.
+
+- **Why `svelte-check-ts6`** (added 2026-12-19): CI's gate is the TS 6 run, and the `--tsgo` lane locally drops errors
+  the TS 6 one reports (sveltejs/language-tools#3142, #3187); a new test file got past pre-land with type errors. It's
+  `CIOnly`, which the preset's lane filter lets through like a named check.
+- **Why the two `*-fresh` generators** (added 2026-12-19): they aren't in `--fast` (they run node generators), and a
+  translation wave that touches `messages/**` left `native_strings.gen.rs` stale in CI. They scope by catalog inputs, so
+  a branch without catalog edits skips them.
 
 - **A lane selection, never a named run.** Its lanes pass the named-only, slow, and CI-only filters the way named checks
   do (`laneFilterNames`), but `checkNames` stays empty, so every lane reads the cache: a second pre-land on the same
