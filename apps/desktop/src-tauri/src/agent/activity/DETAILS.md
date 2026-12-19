@@ -16,7 +16,7 @@ text from it, never the content; its own window, like the transfer queue.
   - `quiet_wake`: a wake that called `nothing_to_suggest`, its digest folders, and its reason.
 - **The proposal spine** (`main.db`): one entry per group at its `created_at`, carrying its current status. Who: the
   sweep's thread origin (`notification` is a wake, anything else the chat); no thread (deleted, or an outside client's
-  proposal) is `Unattributed`, since the spine doesn't record the proposer.
+  proposal) is `Unattributed`: the view reads the thread's origin, ❌ not the group's `proposer` (which an approval credits).
 - **The operation log** (`operation-log.db`): ops whose initiator is `agent` / `agent_edited` (Ask Cmdr) or
   `ai_client` (an outside client), through `cmdr_operation_log::query::operations_started_by` (keyset).
 - **The security log** (`security-events.jsonl` plus its `.1`): consent given and withdrawn, the MCP server switch,

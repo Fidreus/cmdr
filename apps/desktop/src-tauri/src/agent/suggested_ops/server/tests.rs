@@ -91,6 +91,7 @@ fn stage(conn: &Connection, draft: ServerDraft, edit: Option<ServerEdit>) -> (i6
     };
     let set_id = create_sweep(conn, &sweep, 100).expect("sweep");
     let group = NewGroup {
+        proposer: cmdr_operation_log::types::Initiator::Agent,
         intent: GroupIntent::SaveServer { draft, edit },
         source_volume_id: String::new(),
         display_name: "a server".into(),
@@ -238,6 +239,7 @@ async fn a_card_amended_since_it_was_read_answers_list_changed_and_saves_nothing
     let conn = migrated_conn();
     let (group_id, _) = stage(&conn, new_sftp(), None);
     let amended = NewGroup {
+        proposer: cmdr_operation_log::types::Initiator::Agent,
         intent: GroupIntent::SaveServer {
             draft: ServerDraft {
                 host: Some("elsewhere.lan".into()),

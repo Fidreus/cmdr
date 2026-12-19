@@ -26,6 +26,7 @@ fn sftp_draft(host: &str) -> ServerDraft {
 
 fn server_group(edit: Option<ServerEdit>, draft: ServerDraft) -> NewGroup {
     NewGroup {
+        proposer: Initiator::Agent,
         intent: GroupIntent::SaveServer { draft, edit },
         // A server group has no sources; the spine decides what this column holds.
         source_volume_id: "ignored".to_string(),
@@ -141,6 +142,7 @@ fn an_amend_that_changes_the_kind_moves_the_draft_with_it() {
     let conn = migrated_conn();
     let group_id = add_group(&conn);
     let to_trash = NewGroup {
+        proposer: Initiator::Agent,
         intent: GroupIntent::Trash {
             sources: vec![NewOp {
                 source_path: "/Users/test_user_13/old.dmg".to_string(),

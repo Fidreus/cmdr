@@ -47,6 +47,7 @@ pub(super) fn group_with_ops(conn: &Connection, count: usize) -> i64 {
         conn,
         set_id,
         &NewGroup {
+            proposer: Initiator::Agent,
             intent: GroupIntent::Trash { sources },
             source_volume_id: "root".to_string(),
             display_name: format!(

@@ -13,6 +13,7 @@ use crate::tools::suggestions::list::{shape_list, to_group_summary};
 fn summary(group_id: i64, set_id: i64, live: u64, total: u64, selector: Option<&str>) -> GroupSummary {
     GroupSummary {
         group: crate::agent::store::proposals::ProposalGroup {
+            proposer: cmdr_operation_log::types::Initiator::Agent,
             id: group_id,
             set_id,
             seq: 0,
@@ -173,6 +174,7 @@ fn the_stores_sweep_reader_answers_for_a_sweep_and_for_no_sweep() {
         &conn,
         set_id,
         &NewGroup {
+            proposer: cmdr_operation_log::types::Initiator::Agent,
             intent: GroupIntent::Trash {
                 sources: vec![NewOp {
                     source_path: "/Users/someone/a.dmg".to_string(),

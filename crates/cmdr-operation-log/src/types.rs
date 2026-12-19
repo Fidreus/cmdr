@@ -99,6 +99,21 @@ token_enum! {
     }
 }
 
+impl Initiator {
+    /// Who a proposal's operation credits once a person reviewed it: `self` is who proposed,
+    /// `edited` whether the plan the person started differs from the plan proposed. The in-app
+    /// agent's proposal that the person changed is [`Self::AgentEdited`]. An outside client's
+    /// stays [`Self::AiClient`] (the log has no mixed variant for a client, and crediting
+    /// Ask Cmdr for a client's proposal would misname who proposed it), and a person's own plan
+    /// is theirs however it changed.
+    pub fn after_review(self, edited: bool) -> Self {
+        match self {
+            Self::Agent if edited => Self::AgentEdited,
+            other => other,
+        }
+    }
+}
+
 token_enum! {
     /// The operation's lifecycle axis, mirrored from the manager's
     /// `LifecycleStatus`. Independent of [`RollbackState`].

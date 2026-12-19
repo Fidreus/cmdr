@@ -35,6 +35,7 @@ mod tests;
 pub use changed::{SuggestionChange, SuggestionsChanged, init_suggestions_event_emitter};
 pub use selector::{DriveIndex, IndexedFile, OpSelector, SelectorIndex, SelectorRefusal, SleepingIndex};
 
+use cmdr_operation_log::types::Initiator;
 use rusqlite::Connection;
 
 use super::memory::MemoryStore;
@@ -248,8 +249,10 @@ pub fn selector_group(
     selector: &OpSelector,
     intent: GroupIntent,
     rationale: Option<String>,
+    proposer: Initiator,
 ) -> Result<NewGroup, serde_json::Error> {
     Ok(NewGroup {
+        proposer,
         intent,
         source_volume_id: selector.root.volume_id.clone(),
         display_name: selector.pattern_text(),

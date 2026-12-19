@@ -286,8 +286,14 @@ async fn route_call<R: Runtime>(
                 };
             }
         };
-        let RenameDispatchOutcome { result, proposal } =
-            crate::tools::propose::rename::dispatch(app, scope, &call.call_id, &arguments).await;
+        let RenameDispatchOutcome { result, proposal } = crate::tools::propose::rename::dispatch(
+            app,
+            scope,
+            cmdr_operation_log::types::Initiator::Agent,
+            &call.call_id,
+            &arguments,
+        )
+        .await;
         return DispatchOutcome { result, proposal };
     }
     // What a handler may want to know about this turn: which thread a proposal records, the origin

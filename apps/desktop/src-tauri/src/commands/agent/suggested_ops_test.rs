@@ -111,6 +111,7 @@ fn a_refusal_to_start_carries_a_reason_the_dialog_can_word() {
 fn group(id: i64, set_id: i64, verb: ProposalVerb) -> GroupSummary {
     GroupSummary {
         group: ProposalGroup {
+            proposer: cmdr_operation_log::types::Initiator::Agent,
             id,
             set_id,
             seq: 0,

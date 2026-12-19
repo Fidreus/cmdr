@@ -378,7 +378,7 @@ HTTP. Depth: `../agent/memory/DETAILS.md`.
 conversation_id }` for each call: `agent/tool_gate.rs` from the turn, `mcp/handler.rs` from `ToolCtx::external` with the
 client's disconnect as its cancel. A handler that needs it takes the table's `ctx_params` shape.
 
-- `Caller::initiator` is who the operation log credits: `Agent` → `agent`, `External` → `aiClient`, whoever confirms it.
+- `Caller::initiator` is who the operation log credits: `Agent` → `agent`, `External` → `aiClient`, whoever confirms it. A propose tool stores it on the group (`NewGroup::proposer`), and the approval credits it, so an outside client's approved proposal is never Ask Cmdr's.
 - `Caller::guarded` is everything but `External { direct: true }`. What a guarded caller opens must arm before a keystroke
   can touch it (`apps/desktop/src/lib/ui/DETAILS.md` § The started-elsewhere guard), since someone may be typing elsewhere
   as it appears. Direct mode is the way out: a test run or a developer's environment said this client may go past a

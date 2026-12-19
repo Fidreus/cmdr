@@ -25,6 +25,7 @@ use crate::agent::suggested_ops::server::SavedServers;
 use crate::agent::types::TurnOrigin;
 use crate::tools::policy::{Caller, ToolCtx};
 use crate::tools::{ToolError, ToolResult};
+use cmdr_operation_log::types::Initiator;
 
 /// The schema, TERSE: it rides every turn's prefix. Which fields each protocol takes, on an add
 /// and on an edit, the refusals teach (`unboundField`, `missingField`), and `DETAILS.md` §
@@ -68,13 +69,14 @@ pub async fn execute_propose_server<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCt
         Caller::Agent { origin } => origin,
         Caller::External { .. } => TurnOrigin::Text,
     };
-    propose_server_in_thread(app, ctx.conversation_id, params, origin).await
+    propose_server_in_thread(app, ctx.conversation_id, ctx.caller.initiator(), params, origin).await
 }
 
 /// Stage a server suggestion in the chat thread that asked for it.
 pub(crate) async fn propose_server_in_thread<R: Runtime>(
     app: &AppHandle<R>,
     conversation_id: Option<i64>,
+    proposer: Initiator,
     params: &Value,
     origin: TurnOrigin,
 ) -> ToolResult {
@@ -92,7 +94,7 @@ pub(crate) async fn propose_server_in_thread<R: Runtime>(
     let outcome = tokio::task::spawn_blocking(move || {
         let conn = crate::agent::store::open_write_connection(&db_path)
             .map_err(|e| ServerRefusal::Apply(ApplyRefusal::Store(e)))?;
-        apply_server(&conn, &saved, &params, origin, conversation_id, now_secs())
+        apply_server(&conn, &saved, &params, origin, conversation_id, proposer, now_secs())
     })
     .await
     .map_err(|e| ToolError::internal(e.to_string()))?;
@@ -119,6 +121,7 @@ pub(super) fn apply_server(
     params: &Value,
     origin: TurnOrigin,
     conversation_id: Option<i64>,
+    proposer: Initiator,
     now: i64,
 ) -> Result<ProposeReport, ServerRefusal> {
     if !origin.user_started() {
@@ -130,6 +133,7 @@ pub(super) fn apply_server(
     }
     let sweep_id = sweep_for(conn, planned.sweep_id, conversation_id, None, now).map_err(ServerRefusal::Apply)?;
     let group = NewGroup {
+        proposer,
         intent: GroupIntent::SaveServer {
             draft: planned.draft,
             edit: planned.edit,
