@@ -56,17 +56,15 @@ pub(super) async fn forced_landing(
         if from_native == to_native {
             return ForcedLanding::Instant(Landing::OntoItself);
         }
-        return match std::fs::symlink_metadata(to_native) {
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => ForcedLanding::Instant(Landing::Exclusive),
-            Err(_) => ForcedLanding::Instant(Landing::MayReplace),
-            Ok(target)
-                if std::fs::symlink_metadata(from_native).is_ok_and(|source| same_local_file(&source, &target)) =>
-            {
-                ForcedLanding::Instant(Landing::OntoItself)
-            }
-            Ok(target) if target.is_dir() => ForcedLanding::Instant(Landing::MayReplace),
-            Ok(_) => ForcedLanding::ReplaceByMove,
-        };
+        // On the blocking pool: a "local" path can be a network mount (smbfs, NFS), where a
+        // stat can block for minutes and would stall a runtime worker. A probe task that didn't
+        // finish answers as an unreadable target does (`MayReplace`).
+        let (from_native, to_native) = (from_native.clone(), to_native.clone());
+        return host
+            .runtime()
+            .spawn_blocking(move || local_forced_landing(&from_native, &to_native))
+            .await
+            .unwrap_or(ForcedLanding::Instant(Landing::MayReplace));
     }
     if from == to {
         return ForcedLanding::Instant(Landing::OntoItself);
@@ -82,6 +80,19 @@ pub(super) async fn forced_landing(
             ForcedLanding::Instant(Landing::OntoItself)
         }
         Ok(target) if target.is_directory => ForcedLanding::Instant(Landing::MayReplace),
+        Ok(_) => ForcedLanding::ReplaceByMove,
+    }
+}
+
+/// [`forced_landing`]'s local probe: two `lstat`s, run on the blocking pool.
+fn local_forced_landing(from: &std::path::Path, to: &std::path::Path) -> ForcedLanding {
+    match std::fs::symlink_metadata(to) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => ForcedLanding::Instant(Landing::Exclusive),
+        Err(_) => ForcedLanding::Instant(Landing::MayReplace),
+        Ok(target) if std::fs::symlink_metadata(from).is_ok_and(|source| same_local_file(&source, &target)) => {
+            ForcedLanding::Instant(Landing::OntoItself)
+        }
+        Ok(target) if target.is_dir() => ForcedLanding::Instant(Landing::MayReplace),
         Ok(_) => ForcedLanding::ReplaceByMove,
     }
 }
