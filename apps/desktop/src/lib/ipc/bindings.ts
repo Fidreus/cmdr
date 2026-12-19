@@ -7419,6 +7419,7 @@ export const commands = {
 /** Events */
 export const events = {
   accentColorChanged: makeEvent<AccentColorChanged>('accent-color-changed'),
+  activityChanged: makeEvent<ActivityChanged>('activity-changed'),
   agentWakeStaged: makeEvent<AgentWakeStaged>('agent-wake-staged'),
   agentWakeStatus: makeEvent<AgentWakeStatus>('agent-wake-status'),
   aiDownloadProgress: makeEvent<DownloadProgress>('ai-download-progress'),
@@ -8047,6 +8048,11 @@ export type ActiveTheme = {
   appearanceOverridden: boolean
 }
 
+// The activity history moved in `store`. Carries no path or content: it crosses to every window.
+export type ActivityChanged = {
+  store: ActivityStore
+}
+
 /**
  *  What the indexer is currently doing. More granular than `IndexPhase`
  *  (which tracks lifecycle: Disabled/Initializing/Running/ShuttingDown).
@@ -8070,6 +8076,20 @@ export type ActivityPhase =
    *  phase until the user rebuilds it. The terminal, unhappy sibling of `Idle`.
    */
   | 'failed'
+
+/**
+ *  Which store an entry came from. The ORDER is the tie-break rank inside one millisecond, so
+ *  reordering the variants changes how a page splits ties (`page.rs`).
+ */
+export type ActivityStore =
+  // `main.db`'s `agent_activity`: reads, memory writes, quiet wakes.
+  | 'agent'
+  // `main.db`'s proposal spine: what the agent offered, and what the user answered.
+  | 'proposals'
+  // `operation-log.db`: file changes an agent or an outside client started.
+  | 'operations'
+  // `security-events.jsonl`: consent, the MCP server, refused clients, content reads and refusals.
+  | 'security'
 
 /**
  *  Why a connect didn't produce a volume, as the frontend branches on it.

@@ -48,6 +48,8 @@ impl EngineEvents for TauriEngineEvents {
             return;
         };
         crate::shell_progress::note_operations(app, &snapshot.operations);
+        // The activity view lists the agents' file changes from the operation log.
+        crate::agent::activity::announce(crate::agent::activity::wire::ActivityStore::Operations);
         if let Err(e) = wire::OperationsChanged(snapshot).emit(app) {
             log::warn!(target: "op_manager", "failed to emit operations-changed: {e}");
         }
