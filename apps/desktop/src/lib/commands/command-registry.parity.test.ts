@@ -318,7 +318,7 @@ const EXPECTED_DESCRIPTIONS: Record<string, string | undefined> = {
   'nav.openInDefaultApp':
     'Opens the item under the cursor in the app your rules pick for it, else in its default app, whatever Enter is set to do.',
   'view.reloadTheme': 'Reads your theme file again and applies it',
-  'view.toggleAutoColumnWidths': "Fits the Full view's columns to the files, or keeps the widths you dragged.",
+  'view.toggleAutoColumnWidths': 'Fits the Full view’s columns to the files, or keeps the widths you dragged.',
   'view.calculateFolderSizes':
     'Shows the size of every folder in this pane that doesn’t have one yet. Esc stops the calculation.',
   'file.multiRename':
