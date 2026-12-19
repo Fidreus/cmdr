@@ -396,11 +396,11 @@ All under `apps/desktop/src-tauri/src/`.
 - `volume_listing.rs`: the one volume-list pipeline. Runs the platform's discovery, bounds it with a timeout, appends
   every device provider's storages (`device_volumes.rs`), and enriches from the registry; `commands/volumes.rs` and
   `volume_broadcast.rs` both publish what it returns. See `apps/desktop/src-tauri/src/volumes/CLAUDE.md`
-- `location/`: the `Location` pair, plus the tools' location resolver: a pure core that places a `path` + optional
-  `volumeId` on one volume or answers a typed miss with `nearby` candidates, the one volume-root function, and the
-  in-memory volume facts and earlier-roots record it reads, plus the same-share proof (server GUID + share name) that
-  lets one NAS's two ids answer for each other, and the app-path ↔ importance-store-path seam (`store_path.rs`).
-  Contract: `tools/DETAILS.md` § The location contract
+- `location/`: the app side of the tools' location resolver: the in-memory volume facts and earlier-roots record it
+  reads (`facts.rs`), each volume's saved last root, and the app-path ↔ importance-store-path seam (`store_path.rs`).
+  The `Location` pair, the pure resolver (a `path` + optional `volumeId` placed on one volume, or a typed miss with
+  `nearby` candidates), the one volume-root function, and the same-share proof live in `cmdr-agent-tools`' `place/`,
+  re-exported here. Contract: `tools/DETAILS.md` § The location contract
 - `space_poller/`: Live disk-space polling (per-volume-type intervals, emitting only what the readout would draw
   differently, paused while the main window is hidden) plus the low-disk-space hysteresis warning
 - `main_window_visibility.rs`: whether the main window can be seen, as its webview reports it; the idle redraw work
@@ -569,9 +569,9 @@ and `cmdr-update-manifest` at the numbers their audits landed on. The vendored f
   costs, the headline, the footer's actions), the one model projection (`for_model`), and the grace-then-late gathering
   engine. Its host is the app's `about/`. See `crates/cmdr-about/CLAUDE.md`
 - `crates/cmdr-agent-tools/`: the path-addressed agent tools (explicit places in, typed results out, no pane): their
-  handlers and schemas, the `Host` a host answers them through, the call types, and the one result fitter and size
-  estimate. The app's table entries, `admit`, and the gates stay in `tools/`, whose `hosted/` builds the `Host`. See
-  `crates/cmdr-agent-tools/CLAUDE.md`
+  handlers and schemas, the `Host` a host answers them through, the call types, the place vocabulary and location
+  resolver (`place/`), and the one result fitter and size estimate. The app's table entries, `admit`, and the gates stay
+  in `tools/`, whose `hosted/` builds the `Host`. See `crates/cmdr-agent-tools/CLAUDE.md`
 - `crates/cmdr-menu/`: the menu bar as data: both platforms' rows, the item ids and their commands, the enabled-state
   fold, and what a click asks for. The desktop's `menu/` builds native menus from it; the browser demo draws the macOS
   bar from it through `cmdr-demo`. See `crates/cmdr-menu/CLAUDE.md`
