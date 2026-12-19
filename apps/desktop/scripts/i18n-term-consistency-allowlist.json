@@ -124,6 +124,14 @@
         "reason": "`Opération annulée` titles a panel and names the implied subject, like `Opération interrompue`; `Annulé` is an operation-log status pill."
       },
       {
+        "source": "Done",
+        "reason": "The participle agrees with what finished: `Terminé` for an operation or step (`fileOperations.transferTree.state.done`, `indexing.step.statusDone`), `Terminée` for an AI suggestion's status pill (`activity.proposal.completed`), beside `Approuvée`, `Refusée`, and `Remplacée`."
+      },
+      {
+        "source": "Interrupted",
+        "reason": "`Opération interrompue` titles a panel and names the implied subject; `Interrompue` is an AI suggestion's status pill (`activity.proposal.interrupted`), agreeing with la suggestion like its siblings `Approuvée` and `Terminée`."
+      },
+      {
         "source": "Edit",
         "reason": "`Édition` is Finder's Edit MENU title; `Modifier` is the verb on the F4 button and the context menu."
       },
