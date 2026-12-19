@@ -1104,11 +1104,14 @@ var surfaceGuardedCrates = []struct {
 		// family's module): raise with it. Argued item by item in
 		// `crates/cmdr-agent-tools/DETAILS.md` § "The public surface"; `Host` is a plain
 		// struct of values and seams, so no `HandleType`.
+		//
+		// M1 (#1993) added `pub mod place` (19 items: the place vocabulary and resolver the
+		// app re-exports) and the `VolumeFactsSource` seam trait at the root.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
-			RootPromises:   21,
-			PublicModules:  2,
-			SubsystemItems: 4,
+			RootPromises:   23,
+			PublicModules:  3,
+			SubsystemItems: 23,
 		},
 	},
 }

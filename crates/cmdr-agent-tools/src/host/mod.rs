@@ -8,6 +8,8 @@
 //! its own new file. A seam the host didn't supply answers a typed "unavailable",
 //! ❌ never a panic.
 
+use std::sync::Arc;
+
 use cmdr_fs::rt::Runtime;
 use cmdr_operations::Operations;
 
@@ -17,6 +19,7 @@ pub struct Host {
     runtime: Runtime,
     max_result_tokens: usize,
     // ── Seams (append new ones at the end) ──
+    volume_facts: Option<Arc<dyn VolumeFactsSource>>,
 }
 
 impl Host {
@@ -28,6 +31,7 @@ impl Host {
                 engine: None,
                 runtime,
                 max_result_tokens,
+                volume_facts: None,
             },
         }
     }
@@ -48,6 +52,15 @@ impl Host {
     pub fn max_result_tokens(&self) -> usize {
         self.max_result_tokens
     }
+
+    /// Every volume the host knows right now, for [`resolve`](crate::place::resolve), or
+    /// `None` when this host supplies no volume facts: nothing can be placed then.
+    pub async fn volume_facts(&self) -> Option<crate::place::VolumeFacts> {
+        match &self.volume_facts {
+            Some(source) => Some(source.now().await),
+            None => None,
+        }
+    }
 }
 
 /// Builds a [`Host`]: from [`Host::builder`].
@@ -67,4 +80,15 @@ impl HostBuilder {
     pub fn build(self) -> Host {
         self.host
     }
+
+    // ── Seams (append new ones at the end) ──
+
+    /// The volume facts the resolver reads ([`VolumeFactsSource`]).
+    pub fn volume_facts(mut self, source: Arc<dyn VolumeFactsSource>) -> Self {
+        self.host.volume_facts = Some(source);
+        self
+    }
 }
+
+mod volume_facts;
+pub use volume_facts::VolumeFactsSource;

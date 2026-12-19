@@ -13,7 +13,8 @@ pane-driven handlers, a crate for path-addressed ones".
 
 - **Owns**: each path-addressed tool's handler and schema; the `Host` and the call types; the one result fitter and size
   estimate; the shapers more than one tool shares (`shown*`, `is_false` / `is_zero`, `string_list_param`, `status_token`
-  / `freshness_token`). The plan adds the place vocabulary and resolver, the job shaping, and `WriteIntent`'s fields.
+  / `freshness_token`); the place vocabulary and the pure resolver (`place/`). The plan adds the job shaping and
+  `WriteIntent`'s fields.
 - **Doesn't own**: the table entries, `admit`, the path door (`agent_path.rs`), the human gate, the sensitive rules, or
   any engine. The crate can't name `ToolCtx`, `ToolError`, `AskFacts`, or `Caller`, so those stay out by construction.
 
@@ -40,14 +41,42 @@ read as a reach back into `tools`: `scripts/check/checks/DETAILS.md` § "The six
 before the write tools fill the type, and `CallCtx` doesn't change shape later. It's `#[non_exhaustive]`, so a host
 can't build one by hand.
 
+## The place vocabulary
+
+`place/` is where a tool's place lives: `Location`, `LocationInput`, the resolver (`resolve`, `volume_root`), the facts
+it reads (`VolumeFact`, `VolumeFacts`, `IndexSources`, `RootSources`), the miss shape (`LocationMissResult`,
+`MissToken`, `volume_not_connected`), the same-share proof (`ShareIdentity`, `ServerGuidFact`, `Via`, and the
+`VolumeFacts` methods `same_share_as`, `readers`, `preferred_member`, `redirect_group_ids`, `connect_target`), and the
+wire words (`VolumeKind`, `connection_state_token`). The rules: `apps/desktop/src-tauri/src/tools/DETAILS.md` § The
+location contract.
+
+- **The app keeps what reads its state**: `location/facts.rs` gathers the facts (`facts::now`, the registry, the saved
+  stores, the index), `last_roots.rs` and `store_path.rs` stay, and `resolve.rs`, `miss.rs`, `same_share.rs`, and
+  `share_identity.rs` there are re-export shims, so the app's callers kept their paths.
+- **The `VolumeFacts` seam** (`src/host/volume_facts.rs`, `VolumeFactsSource`): `Host::volume_facts()` answers the
+  host's snapshot, `None` when a host supplies none. The app answers it in
+  `apps/desktop/src-tauri/src/tools/hosted/volume_facts.rs` over `facts::now`.
+
+**Decision: a `ShareIdentity` is built from proven facts, ❌ not stored text.** The crate compares a `ServerGuidFact`
+(the GUID's canonical text, whether the server minted it, whether a signed-in session recorded it) and an account the
+host already folded. Parsing a stored GUID, telling a Samba (name-derived) one by its bytes, and the guest rule stay in
+the app (`apps/desktop/src-tauri/src/location/share_identity.rs` `from_stored`, over `network::server_guid`), so the
+crate needn't own SMB's persisted `GuidProof` (a serde- and specta-exported store field) or a second GUID parser. The
+cells that start from stored text (a GUID's spelling, the all-zero GUID, a Samba GUID, a guest sign-in, `identity_of`)
+stay in `apps/desktop/src-tauri/src/location/same_share_tests.rs`; the rules over facts are tested here.
+
+**Decision: `VolumeFacts::now` became `location::facts::now`.** An inherent method can't live in the app once the type
+is the crate's, so the app's callers read `crate::location::facts::now()` until each tool moves onto
+`Host::volume_facts()`.
+
 ## The shared helpers
 
 - **One fitter, one estimate.** `fit_to_result_budget` takes the budget as a value; the app's
   `tools::fit_to_result_budget` wraps it at `MAX_TOOL_RESULT_TOKENS`. The estimate (`CHARS_PER_TOKEN_ESTIMATE`,
   `estimate_tokens_str`, `estimate_serialized_tokens`) lives here and `agent::chat::budget` re-exports it, so the
   agent's elision and every tool's self-cap still share ONE divisor.
-- **The shown-text helpers** are re-exported from the app's `tools/read/mod.rs`; `shown_location` stays there, since
-  `Location` is the app's until the place vocabulary moves in.
+- **The shown-text helpers** are re-exported from the app's `tools/read/mod.rs`; `shown_location` stays there with its
+  only users, the app's pane-driven tools, until a path-addressed tool needs it.
 - **Counts group through `cmdr_fs::pluralize::grouped`.** The app's `format_number` was a second copy of it, so it's
   gone rather than moved.
 - **Dates**: the formatters already live in `cmdr-search`, as `LocalDays::format_date` / `format_datetime` over a zone
@@ -55,8 +84,8 @@ can't build one by hand.
 
 ## The public surface
 
-Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19, at creation): 21 root promises, two
-public modules, four items in them. Item by item:
+Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19, at M1): 23 root promises, three public
+modules, 23 items in them. Item by item:
 
 - **Call types (4)**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. Every handler's signature.
 - **The host (2)**: `Host`, `HostBuilder`. No `HandleType`: `Host` is a struct of values and seams, not a handle with
@@ -68,6 +97,12 @@ public modules, four items in them. Item by item:
 - **`pub mod schemas` (2 items)**: `queue`, `queue_move_locked`. One fn per tool, named after it, so the app's table
   names `cmdr_agent_tools::schemas::<tool>()`.
 - **`pub mod jobs` (2 items)**: `queue`, `queue_move_locked`, the handlers.
+- **`pub mod place` (19 items, M1)**: `Location`, `LocationInput`, `ResolvedLocation`, `LocationMiss`, `NearbyVolume`,
+  `resolve`, `volume_root`, `RootSources`, `VolumeFact`, `VolumeFacts`, `IndexSources`, `LocationMissResult`,
+  `MissToken`, `volume_not_connected`, `ShareIdentity`, `ServerGuidFact`, `Via`, `VolumeKind`, `connection_state_token`.
+  The resolver's whole contract: dozens of app callers and every later path tool speak it, so it's one module rather
+  than a facade. `nearby` stays crate-private (only the miss builder calls it).
+- **Seams at the root (1, M1)**: `VolumeFactsSource`. Each later seam adds its trait here.
 
 Each later tool adds one fn to `schemas` and one to its family's module (and a family's first tool one public module):
 raise the ceiling in the same commit, adding the item here.
