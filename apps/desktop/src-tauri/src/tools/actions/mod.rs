@@ -577,6 +577,10 @@ where
     T: Send + 'static,
     F: Fn(&str, &str) -> Option<Result<T, String>> + Send + 'static,
 {
+    // With no window there's no frontend to answer, and an emit would go nowhere.
+    if crate::background::is_windowless() {
+        return Err(crate::tools::ask::no_window());
+    }
     let request_id = uuid::Uuid::new_v4().to_string();
     payload["requestId"] = json!(request_id);
 

@@ -413,6 +413,9 @@ All under `apps/desktop/src-tauri/src/`.
   non-instant operations in flight it holds the exit, raises the countdown dialog, and runs the teardown on its own
   deadline. See `apps/desktop/src-tauri/src/quit/CLAUDE.md`, the frontend `apps/desktop/src/lib/quit/CLAUDE.md`, and the
   agent-facing surface in `apps/desktop/src-tauri/src/tools/actions/quit.rs`
+- `background/`: Background mode: closing the main window keeps Cmdr running with a menu bar item (a tray icon off
+  macOS), the window destroyed and rebuilt on demand, and start at login. See
+  `apps/desktop/src-tauri/src/background/CLAUDE.md` and the frontend `apps/desktop/src/lib/background/CLAUDE.md`
 - `app_lifecycle.rs`: The two Tauri builder handlers `lib.rs` names: `on_window_event` (main-window focus, close, and
   destroy; every child window's close routed to `child_window_lifecycle/`; viewer-window teardown) and `on_run_event`
   (ready, an OS reveal arriving, exit requested, exit), plus the shared stop-background-services path all three shutdown

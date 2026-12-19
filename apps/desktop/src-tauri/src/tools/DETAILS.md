@@ -422,8 +422,12 @@ gate and before the handler, only when `admit` answers Ask, so direct mode never
   `ToolAskRegistry`: a second is `blockingDialog: "tool-ask"`. A reload wakes the wait (`register_known_dialogs`), and
   the drop guard takes the question down however the wait ends, a dropped future included.
 - **Before the main window's frontend first registers its dialogs, the answer is `noWindow` at once**
-  (`SoftDialogTracker::frontend_registered`, a one-way latch). The window exists about 30–40 s before a cold dev
+  (`SoftDialogTracker::frontend_registered`, a latch only a background close resets: `forget_frontend`). The window exists about 30–40 s before a cold dev
   frontend mounts, so a call there used to put up a question nothing listened for, and wait until the mount woke it.
+- **With no window (background mode, `../background/`), every tool that needs the frontend refuses with `noWindow`**,
+  the same `data.refusal` a question gets: `wait_for_ack` and the round trips (`mcp_round_trip_parsed`,
+  `resource_round_trip`) check `background::is_windowless()` first, so a pane or dialog tool answers at once instead of
+  timing out as `outcome_unknown`. `cmdr://state`'s `window:` line says so up front.
 - **Decision: raw `emit_to` for the two events**, with the specta structs naming the wire and the types. The specta
   helper panics when events aren't mounted, and one of these sends runs in a destructor.
 - **Decision: `open_under_cursor`'s last check is in the frontend**, in `entry-activation.ts::openForTool`, at the moment

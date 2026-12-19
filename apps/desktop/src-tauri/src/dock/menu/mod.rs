@@ -41,7 +41,7 @@ use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
 use objc2::{MainThreadMarker, msg_send, sel};
 use objc2_app_kit::{NSMenu, NSMenuItem};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use tauri_specta::Event as _;
 
 use crate::logging::warn_once;
@@ -308,19 +308,10 @@ fn perform(row: &DockRow) {
     }
 }
 
-/// Brings the main window forward, unminimizing and showing it on the way.
-///
-/// Missing entirely is logged rather than repaired: closing the main window quits the
-/// whole app (`app_lifecycle::on_window_event`), so a running process without one is a
-/// state nothing produces, and a builder here would be untested code for it.
+/// Brings the main window forward, unminimizing and showing it on the way, and rebuilding it
+/// when background mode sent it away (`crate::background`).
 fn raise_main_window(app: &AppHandle) {
-    let Some(window) = app.get_webview_window("main") else {
-        log::warn!(target: LOG_TARGET, "no main window to bring forward");
-        return;
-    };
-    let _ = window.unminimize();
-    let _ = window.show();
-    if let Err(e) = window.set_focus() {
+    if let Err(e) = crate::background::open_main_window(app) {
         log::warn!(target: LOG_TARGET, "couldn't bring the main window forward: {e}");
     }
 }

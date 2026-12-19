@@ -74,6 +74,7 @@ impl OperationEventSink for TauriEventSink {
     fn emit_progress(&self, event: WriteProgressEvent) {
         self.flush_items();
         crate::shell_progress::note_progress(&self.app, &event);
+        crate::background::tray::note_progress(&self.app, &event);
         let _ = wire::WriteProgress(event).emit(&self.app);
     }
     fn emit_complete(&self, event: WriteCompleteEvent) {

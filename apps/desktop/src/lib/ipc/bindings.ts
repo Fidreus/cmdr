@@ -5079,6 +5079,28 @@ export const commands = {
    *  doubles the Dock icon. See [`super::relaunch`].
    */
   relaunchApp: () => __TAURI_INVOKE<void>('relaunch_app'),
+  // The main window put the first-close sheet up, so the close waits for its answer.
+  backgroundCloseSheetShown: () => __TAURI_INVOKE<void>('background_close_sheet_shown'),
+  // The person answered the first-close sheet: `quit` for "Quit Cmdr", else "Got it".
+  backgroundCloseSheetAnswered: (quit: boolean) => __TAURI_INVOKE<void>('background_close_sheet_answered', { quit }),
+  /**
+   *  The main window's frontend is up and listening (`window-services.ts`, after its listeners).
+   *  After a rebuild, tools may act again and what the menu bar item asked for meanwhile runs. A
+   *  no-op on a window that was never sent away.
+   */
+  backgroundMainReady: () => __TAURI_INVOKE<void>('background_main_ready'),
+  /**
+   *  Whether Cmdr starts at login, read from the OS every time (someone can change it in System
+   *  Settings without Cmdr hearing).
+   */
+  getOpenAtLogin: () => __TAURI_INVOKE<LoginItemState>('get_open_at_login'),
+  /**
+   *  Turns start at login on or off, and answers the state the OS reports afterward. Refused
+   *  while background mode is off: a login launch starts with no window, which only background
+   *  mode can keep.
+   */
+  setOpenAtLogin: (enabled: boolean) =>
+    typedError<LoginItemState, string>(__TAURI_INVOKE('set_open_at_login', { enabled })),
   /**
    *  Why the picker this window just opened answered nothing. The webview calls it right
    *  after a `null` from `@tauri-apps/plugin-dialog`'s `open` / `save`, or from a Cmdr command
@@ -7458,6 +7480,7 @@ export const events = {
   aiStarting: makeEvent<AiStarting>('ai-starting'),
   aiVerifying: makeEvent<AiVerifying>('ai-verifying'),
   askCmdrTurn: makeEvent<AskCmdrTurn>('ask-cmdr-turn'),
+  backgroundCloseAsked: makeEvent<BackgroundCloseAsked>('background-close-asked'),
   bulkRenameCheckProgress: makeEvent<BulkRenameCheckProgress>('bulk-rename-check-progress'),
   clipboardPasteSettled: makeEvent<ClipboardPasteSettled>('clipboard-paste-settled'),
   closeAbout: makeEvent<CloseAbout>('close-about'),
@@ -9515,6 +9538,13 @@ export type BackfillProgress = {
   // Rows the op holds.
   total: number
 }
+
+/**
+ *  `background-close-asked`: the main window's first close in background mode. The window puts
+ *  up the one-time sheet and answers through `background_close_sheet_shown` and
+ *  `background_close_sheet_answered`.
+ */
+export type BackgroundCloseAsked = null
 
 // One top-level menu of a drawn bar.
 export type BarMenuView = {
@@ -16984,6 +17014,21 @@ export type LockedSourcesAnswerOutcome =
 export type LockedValue = boolean | string
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'warning' | 'error'
+
+// Whether Cmdr starts at login, as the OS says.
+export type LoginItemState =
+  | 'on'
+  | 'off'
+  /**
+   *  Registered, and waiting for the person to allow it in System Settings > General > Login
+   *  Items (macOS).
+   */
+  | 'needsApproval'
+  /**
+   *  This copy of Cmdr can't start at login: a dev build that isn't an app bundle, or no way
+   *  to name the program to start.
+   */
+  | 'unavailable'
 
 // How many items lost one class of metadata.
 export type LostMetadata = {

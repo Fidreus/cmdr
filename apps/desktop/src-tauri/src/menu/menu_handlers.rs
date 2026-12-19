@@ -304,6 +304,10 @@ fn viewer_history_direction_for(menu_id: &str) -> Option<ViewerHistoryDirection>
 /// the main window; the blocks above it are the exceptions that need direct emits, per-pane
 /// state syncing, focus-routed clipboard handling, or native macOS panels.
 pub fn handle_menu_event(app: &AppHandle<tauri::Wry>, event: tauri::menu::MenuEvent) {
+    // The menu bar item's rows reach every menu handler; its own answers them (`background/tray.rs`).
+    if event.id().as_ref().starts_with(crate::background::tray::ID_PREFIX) {
+        return;
+    }
     handle_menu_pick(app, event.id().as_ref(), PickSource::NATIVE);
 }
 

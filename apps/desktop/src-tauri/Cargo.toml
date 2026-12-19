@@ -177,7 +177,7 @@ cmdr-menu = { path = "../../../crates/cmdr-menu" }
 # `latest.json`'s reader, shared with the release gate (`cmdr-check-update-manifest`) so a
 # manifest the app can't read never ships. `updater/manifest.rs` re-exports it.
 cmdr-update-manifest = { path = "../../../crates/cmdr-update-manifest" }
-tauri = { version = "2.13.1", features = ["macos-private-api"] }
+tauri = { version = "2.13.1", features = ["macos-private-api", "tray-icon"] }
 tauri-plugin-opener = "2"
 tauri-plugin-mcp-bridge = "0.13"
 tauri-plugin-store = "2"
@@ -511,6 +511,8 @@ objc2-foundation = { version = "0.3", features = [
     # `NSSetUncaughtExceptionHandler`: the crash report's uncaught Objective-C exception reason
     # (`crash_reporter/objc_exception.rs`).
     "NSException",
+    # Telling a login-item launch apart by its open-application Apple event (`background/launch.rs`).
+    "NSAppleEventManager", "NSAppleEventDescriptor",
 ] }
 objc2-app-kit = { version = "0.3", features = [
     "NSDragging", "NSDraggingItem", "NSImage", "NSColor", "NSColorSpace",

@@ -118,6 +118,7 @@ export const notInDemo = {
   sendToList: OS_SHELL,
   sendToRemove: OS_SHELL,
   addCmdrToDock: OS_SHELL,
+  setOpenAtLogin: OS_SHELL,
   setStandardFunctionKeys: OS_SHELL,
   openPrivacySettings: OS_SHELL,
   openAppearanceSettings: OS_SHELL,

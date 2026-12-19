@@ -544,6 +544,13 @@ macro_rules! ipc_command_manifest {
                     crate::quit::commands::quit_cancel,
                     crate::quit::commands::quit_app,
                     crate::quit::commands::relaunch_app,
+                    // Background mode: the first-close sheet, a rebuilt window's ready, and start
+                    // at login (background/).
+                    crate::background::commands::background_close_sheet_shown,
+                    crate::background::commands::background_close_sheet_answered,
+                    crate::background::commands::background_main_ready,
+                    crate::background::commands::get_open_at_login,
+                    crate::background::commands::set_open_at_login,
                     // Whether a picker that answered nothing was refused by macOS (native_picker.rs).
                     crate::native_picker::take_empty_pick_reason,
                     crate::commands::operation_log::get_recent_operation_log_entries,
@@ -1254,6 +1261,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             // being called off from a surface that isn't holding the prompt (quit/).
             QuitRequested,
             QuitCalledOff,
+            // The main window's first close in background mode (background/).
+            crate::background::BackgroundCloseAsked,
             // Listing sink (crates/cmdr-listing/src/streaming.rs `TauriListingEventSink`).
             ListingOpeningEvent,
             ListingStalledEvent,

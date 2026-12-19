@@ -488,6 +488,15 @@ export type {
 // The quit gate: the backend holding an exit while operations run, and the
 // dialog's two answers.
 export { quitConfirm, quitCancel, quitApp, relaunchApp, onQuitRequested, onQuitCalledOff } from './quit'
+export {
+  onBackgroundCloseAsked,
+  backgroundCloseSheetShown,
+  backgroundCloseSheetAnswered,
+  backgroundMainReady,
+  getOpenAtLogin,
+  setOpenAtLogin,
+} from './background'
+export type { LoginItemState } from './background'
 export type { QuitAnswer, QuitRequested } from './quit'
 
 // Network types
