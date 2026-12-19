@@ -313,8 +313,18 @@ export interface ExplorerAPI {
   pasteFromClipboard: (forceMove: boolean) => Promise<void>
   openNewFolderDialog: (args: OpenNamingDialogArgs) => Promise<void>
   openNewFileDialog: (args: OpenNamingDialogArgs) => Promise<void>
-  createFolderDirect: (name: string, pane: 'left' | 'right' | undefined, initiator: Initiator) => Promise<void>
-  createFileDirect: (name: string, pane: 'left' | 'right' | undefined, initiator: Initiator) => Promise<void>
+  createFolderDirect: (
+    name: string,
+    pane: 'left' | 'right' | undefined,
+    initiator: Initiator,
+    checkedFolder?: string,
+  ) => Promise<void>
+  createFileDirect: (
+    name: string,
+    pane: 'left' | 'right' | undefined,
+    initiator: Initiator,
+    checkedFolder?: string,
+  ) => Promise<void>
   openDeleteDialog: (args: OpenDeleteDialogArgs) => Promise<void>
   /** Opens the Change attributes dialog for a pane's selection or cursor item (the focused pane's unless named). */
   openChangeAttributesDialog: (args: OpenChangeAttributesDialogArgs) => Promise<void>

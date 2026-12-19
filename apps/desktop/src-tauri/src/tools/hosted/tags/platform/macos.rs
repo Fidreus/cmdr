@@ -84,9 +84,16 @@ async fn write(change: TagChange) -> TagsWritten {
             }
         }
         // The colors above are the seven real ones (`each_color_is_the_finder_index_its_name_has`),
-        // so a color the store refuses can't happen; if it ever did, nothing was written, and the
-        // answer says so (`tagged: 0`), never that a file refused.
-        Err(TagWriteError::NotAColor(_)) => TagsWritten::default(),
+        // so a color the store refuses can't happen. If it ever did, files before it may have
+        // changed: the answer keeps what landed and the operation, like a refused write, and names
+        // no file (`stopped_at` is for a file a write refused at).
+        Err(TagWriteError::NotAColor(_)) => TagsWritten {
+            changed,
+            unchanged: 0,
+            skipped: Vec::new(),
+            operation_id,
+            stopped_at: None,
+        },
         Err(TagWriteError::Refused { path, .. }) => TagsWritten {
             changed,
             unchanged: 0,

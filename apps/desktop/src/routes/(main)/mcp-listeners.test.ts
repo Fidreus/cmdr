@@ -12,6 +12,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { emit } from '@tauri-apps/api/event'
+import { TypedRefusal } from '#lib/file-explorer/pane/file-operations/typed-refusal.js'
 import {
   parsePane,
   parseSortColumn,
@@ -278,6 +279,22 @@ describe('mcp-refresh listener (round-trip)', () => {
     expect(emit).toHaveBeenCalledExactlyOnceWith('mcp-response', { requestId: 'req-7', ok: true })
   })
 
+  it('a create refused as the pane moved replies with the typed token beside its words', async () => {
+    const dispatch = vi.fn(() => Promise.resolve()) as unknown as CommandDispatch
+    const createFolderDirect = vi.fn(() => Promise.reject(new TypedRefusal('paneMoved', 'The pane moved.')))
+    const handlers = await setupWithHandlers(dispatch, { createFolderDirect })
+
+    getHandler(handlers, 'mcp-mkdir')({ payload: { name: 'x', pane: 'left', requestId: 'req-9', folder: '/a' } })
+    await flushAsyncWork()
+
+    expect(emit).toHaveBeenCalledExactlyOnceWith('mcp-response', {
+      requestId: 'req-9',
+      ok: false,
+      error: 'The pane moved.',
+      refusal: 'paneMoved',
+    })
+  })
+
   it('forwards a dispatch failure as the mcp-response error', async () => {
     const dispatch = vi.fn(() =>
       Promise.reject(new Error('Refresh timed out — the volume may be unresponsive')),
@@ -479,9 +496,13 @@ describe('MCP write dispatches tag initiator: aiClient', () => {
     const createFolderDirect = vi.fn(() => Promise.resolve())
     const handlers = await setupWithHandlers(dispatch, { createFolderDirect })
 
-    getHandler(handlers, 'mcp-mkdir')({ payload: { name: 'made', pane: 'right', requestId: 'r-1' } })
+    getHandler(
+      handlers,
+      'mcp-mkdir',
+    )({ payload: { name: 'made', pane: 'right', requestId: 'r-1', folder: '/checked' } })
     await vi.waitFor(() => {
-      expect(createFolderDirect).toHaveBeenCalledExactlyOnceWith('made', 'right', 'aiClient')
+      // The folder the backend's write-target gate looked at rides along, so the pane can refuse a move.
+      expect(createFolderDirect).toHaveBeenCalledExactlyOnceWith('made', 'right', 'aiClient', '/checked')
     })
 
     expect(dispatch).not.toHaveBeenCalled()
@@ -492,9 +513,12 @@ describe('MCP write dispatches tag initiator: aiClient', () => {
     const createFileDirect = vi.fn(() => Promise.resolve())
     const handlers = await setupWithHandlers(dispatch, { createFileDirect })
 
-    getHandler(handlers, 'mcp-mkfile')({ payload: { name: 'made.txt', pane: 'left', requestId: 'r-1' } })
+    getHandler(
+      handlers,
+      'mcp-mkfile',
+    )({ payload: { name: 'made.txt', pane: 'left', requestId: 'r-1', folder: '/checked' } })
     await vi.waitFor(() => {
-      expect(createFileDirect).toHaveBeenCalledExactlyOnceWith('made.txt', 'left', 'aiClient')
+      expect(createFileDirect).toHaveBeenCalledExactlyOnceWith('made.txt', 'left', 'aiClient', '/checked')
     })
 
     expect(dispatch).not.toHaveBeenCalled()

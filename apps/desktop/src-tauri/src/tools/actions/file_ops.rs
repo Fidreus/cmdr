@@ -408,9 +408,18 @@ async fn execute_create<R: Runtime>(
             "'name' is a name, not a path — it must not contain '/'",
         ));
     }
-    refuse_a_protected_target(app, params, name).await?;
-    let payload = ctx.stamp(json!({ "name": name, "pane": pane }));
+    // The folder the gate checked rides the payload: the frontend refuses (`paneMoved`) when its pane
+    // holds another folder by the time it creates, so a `nav_to_path` in between can't carry the
+    // create somewhere unchecked.
+    let checked_folder = refuse_a_protected_target(app, params, name).await?;
+    let payload = ctx.stamp(direct_create_payload(name, pane, &checked_folder));
     mcp_round_trip(app, event, payload, format!("OK: Created {noun} {name}.")).await
+}
+
+/// What the window gets for a direct create: the name, the pane, and the folder the write-target gate
+/// checked, which the window must find the pane still holding (`paneMoved` otherwise).
+fn direct_create_payload(name: &str, pane: &str, checked_folder: &str) -> Value {
+    json!({ "name": name, "pane": pane, "folder": checked_folder })
 }
 
 /// Refuses a direct create where an agent may not put a new entry (credentials, Cmdr's own data,
@@ -422,10 +431,10 @@ async fn refuse_a_protected_target<R: Runtime>(
     app: &AppHandle<R>,
     params: &Value,
     name: &str,
-) -> Result<(), ToolError> {
+) -> Result<String, ToolError> {
     let (_, state) = fresh_pane_state(app, params).await?;
     let (folder, name) = (state.path, name.to_string());
-    tauri::async_runtime::spawn_blocking(move || protected_target_refusal(&folder, &name))
+    tauri::async_runtime::spawn_blocking(move || protected_target_refusal(&folder, &name).map(|()| folder))
         .await
         .unwrap_or_else(|_| Err(ToolError::internal("The write-target check didn't finish")))
 }
@@ -448,6 +457,19 @@ fn protected_target_refusal(folder: &str, name: &str) -> Result<(), ToolError> {
             "Cmdr keeps agents from creating things there: credentials, Cmdr's own data, and places a program starts from by itself are the user's to change. Nothing was created. Tell the user.",
         )
         .fact("kind", crate::tools::hosted::content_gate::refusal_of(stop))),
+    }
+}
+
+#[cfg(test)]
+mod direct_create_payload_tests {
+    use super::*;
+
+    #[test]
+    fn the_window_is_told_which_folder_was_checked() {
+        assert_eq!(
+            direct_create_payload("made", "left", "/Users/someone/Documents"),
+            json!({ "name": "made", "pane": "left", "folder": "/Users/someone/Documents" })
+        );
     }
 }
 

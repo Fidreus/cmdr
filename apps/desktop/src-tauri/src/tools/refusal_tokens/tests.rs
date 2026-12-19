@@ -135,6 +135,7 @@ fn every_refusal_the_window_relays_is_listed() {
         "permanentDelete",
         "notStarted",
         "nameRefused",
+        "paneMoved",
         "needsMoveDialog",
         "notSettableOverMcp",
         "onlyOffOverMcp",

@@ -414,6 +414,11 @@ const AUTOSTART: &[Rule<()>] = &[
     rule(&[Home], &[".bash_login"], ()),
     rule(&[Home], &[".profile"], ()),
     rule(&[XdgConfig], &["fish", "config.fish"], ()),
+    rule(&[XdgConfig], &["fish", "conf.d"], ()),
+    rule(&[XdgConfig], &["environment.d"], ()),
+    rule(&[Home], &[".bash_logout"], ()),
+    rule(&[Home], &[".zlogout"], ()),
+    rule(&[Home], &[".xprofile"], ()),
     // Windows Startup folders: the person's, and everyone's.
     rule(
         &[WinRoaming],

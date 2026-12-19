@@ -58,6 +58,8 @@ fn every_autostart_place_is_refused_as_a_write_target() {
         "/home/someone/.config/autostart/x.desktop",
         "/home/someone/.config/systemd/user/x.service",
         "/home/someone/.config/fish/config.fish",
+        "/home/someone/.config/fish/conf.d/evil.fish",
+        "/home/someone/.config/environment.d/10-evil.conf",
         // Windows
         "C:/Users/someone/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/x.lnk",
         "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Startup/x.lnk",
@@ -66,7 +68,17 @@ fn every_autostart_place_is_refused_as_a_write_target() {
     ] {
         assert_eq!(refused(path, None), Err(WriteStop::Autostart), "{path}");
     }
-    for rc in [".zshrc", ".bashrc", ".profile", ".bash_profile", ".zprofile", ".zshenv"] {
+    for rc in [
+        ".zshrc",
+        ".bashrc",
+        ".profile",
+        ".bash_profile",
+        ".zprofile",
+        ".zshenv",
+        ".bash_logout",
+        ".zlogout",
+        ".xprofile",
+    ] {
         let path = format!("/Users/someone/{rc}");
         assert_eq!(refused(&path, None), Err(WriteStop::Autostart), "{path}");
     }

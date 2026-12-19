@@ -5,6 +5,7 @@ import {
   trashRoutingForPaths,
   type Initiator,
 } from '#lib/tauri-commands/index.js'
+import { refuseIfPaneMoved } from './typed-refusal'
 import { pluralize } from '#lib/utils/pluralize.js'
 import { addToast } from '#lib/ui/toast/index.js'
 import { tString } from '#lib/intl/messages.svelte.js'
@@ -363,10 +364,11 @@ export function createFileOperationCommands(
     name: string,
     pane: 'left' | 'right' = access.getFocusedPane(),
     initiator: Initiator,
+    checkedFolder?: string,
   ): Promise<void> {
     const refusal = readOnlyRefusal('mkdir', pane)
     if (refusal) throw new Error(refusal.message)
-    const path = access.getPanePath(pane)
+    const path = refuseIfPaneMoved(access.getPanePath(pane), checkedFolder)
     const volumeId = access.getPaneVolumeId(pane)
     await createDirectory(path, name, volumeId, initiator)
   }
@@ -376,10 +378,11 @@ export function createFileOperationCommands(
     name: string,
     pane: 'left' | 'right' = access.getFocusedPane(),
     initiator: Initiator,
+    checkedFolder?: string,
   ): Promise<void> {
     const refusal = readOnlyRefusal('mkfile', pane)
     if (refusal) throw new Error(refusal.message)
-    const path = access.getPanePath(pane)
+    const path = refuseIfPaneMoved(access.getPanePath(pane), checkedFolder)
     const volumeId = access.getPaneVolumeId(pane)
     await createFile(path, name, volumeId, initiator)
   }

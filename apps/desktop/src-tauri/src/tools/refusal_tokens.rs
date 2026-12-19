@@ -72,6 +72,9 @@ pub(crate) const NOTHING_OPENED: RefusalToken = RefusalToken("nothingOpened");
 /// `queryRefused`: A `search` can't run the query as asked: an invalid pattern, or one that narrows nothing while ground still needs walking. The message says what to change.
 pub(crate) const QUERY_REFUSED: RefusalToken = RefusalToken("queryRefused");
 
+/// `paneMoved`: A direct create was checked against one folder, and the pane held another when the window made it, so nothing was created.
+pub(crate) const PANE_MOVED: RefusalToken = RefusalToken("paneMoved");
+
 /// `readOnly`: The place a write would land in is read-only: a dialog won't open (the window's start gate), or a create refuses (a read-only volume, a repository's `.git` view, an archive that can't be edited).
 pub(crate) const READ_ONLY: RefusalToken = RefusalToken("readOnly");
 
@@ -433,6 +436,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     ONLY_OFF_OVER_MCP,
     ONLY_TAB,
     OS_DECLINED,
+    PANE_MOVED,
     PARENT_NOT_FOUND,
     PARENT_NOT_WRITABLE,
     PATH_EMPTY,
