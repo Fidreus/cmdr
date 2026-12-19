@@ -388,9 +388,11 @@ fn read_operations(
                 detail: ActivityDetail::FileChange {
                     op_id: op.op_id,
                     op_kind: op.kind,
+                    archive_subkind: op.archive_subkind,
                     execution_status: op.execution_status,
                     rollback_state: op.rollback_state,
                     item_count: op.item_count,
+                    items_done: op.items_done,
                 },
             }
         })

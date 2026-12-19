@@ -598,6 +598,7 @@ export {
   onAgentWakeStatus,
   onAgentWakeStaged,
 } from './ask-cmdr'
+export { getActivityPage, onActivityChanged } from './activity'
 export { onSecurityNoticeRaised } from './security-notices'
 export {
   onStateRecoveryQueued,

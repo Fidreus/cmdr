@@ -326,6 +326,7 @@ export const notInDemo = {
   askCmdrSlotStatus: AI,
   askCmdrMemoryFolder: AI,
   askCmdrForgetMemory: AI,
+  getActivityPage: AI,
   preflightBulkRename: AI,
   applyBulkRename: AI,
   reviseBulkRenameRow: AI,

@@ -646,6 +646,7 @@ pub(crate) const NATIVE_STRINGS: &[LocaleStrings] = &[
             ("menu.tag.removeNamed", All("Remove “{color}”")),
             ("menu.tag.rowLabel", All("Tags")),
             ("menu.tag.yellow", All("Yellow")),
+            ("menu.view.aiActivity", All("AI activity")),
             ("menu.view.askCmdr", All("Ask Cmdr")),
             ("menu.view.briefView", All("Brief view")),
             ("menu.view.calculateFolderSizes", All("Calculate folder sizes")),

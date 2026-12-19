@@ -380,6 +380,10 @@
   "@menu.view.suggestedOps": {
     "description": "NOUN phrase. Opens the dialog where Cmdr's assistant parks the file actions it suggests (move, trash, rename, and so on), waiting for the user to approve or reject them. Matches the dialog's own title (suggestedOps.title)."
   },
+  "menu.view.aiActivity": "AI activity",
+  "@menu.view.aiActivity": {
+    "description": "NOUN phrase. Opens the AI activity window, which lists what Cmdr’s assistant and outside AI apps read, suggested, and changed, newest first. Matches the window’s own title (activity.windowTitle)."
+  },
   "menu.view.askCmdr": "Ask Cmdr",
   "@menu.view.askCmdr": {
     "description": "VERB phrase (imperative). Opens the built-in AI assistant panel, where the user types a request in their own words (F10, or ⌥⌘A). ❗ \"Cmdr\" is the product name and must stay verbatim with its capital C. \"Ask\" is the verb, addressed to the app."

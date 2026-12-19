@@ -5220,6 +5220,17 @@ export const commands = {
     typedError<AskCmdrSendAccepted, AskCmdrSendRefusal>(
       __TAURI_INVOKE('ask_cmdr_send_message', { conversationId, text, attachments, deniedNames }),
     ),
+  // One page of the activity view, newest first, strictly after `before` (`None` = from the newest).
+  getActivityPage: (
+    before: {
+      atMs: number
+      store: ActivityStore
+      // The entry's id inside its store, padded so ids of one store sort as text.
+      id: string
+    } | null,
+    limit: number,
+    filter: ActivityFilter,
+  ) => typedError<ActivityPage, string>(__TAURI_INVOKE('get_activity_page', { before, limit, filter })),
   /**
    *  Stop the in-flight turn for a thread. Idempotent: an unknown id (already finished) trips
    *  nothing. A clean stop at the next tool boundary or stream chunk, not a hard abort.
@@ -8053,6 +8064,101 @@ export type ActivityChanged = {
   store: ActivityStore
 }
 
+// The content-reading tools the security log names.
+export type ActivityContentTool =
+  | 'inspectFile'
+  | 'imageFacts'
+  | 'searchPhotos'
+  | 'multiRename'
+  | 'cmdrLogs'
+  | 'aboutItem'
+  | 'findCopies'
+  | 'aboutVerdict'
+
+/**
+ *  Where a page starts: the key of the last entry the previous page returned. Opaque to the
+ *  frontend, which only hands it back.
+ */
+export type ActivityCursor = {
+  atMs: number
+  store: ActivityStore
+  // The entry's id inside its store, padded so ids of one store sort as text.
+  id: string
+}
+
+// What happened.
+export type ActivityDetail =
+  /**
+   *  A tool read file contents. ❌ Never the contents: the paths (up to 50), how many there were,
+   *  and where the text went.
+   */
+  | { kind: 'fileRead'; tool: string; paths: string[]; pathCount: number; textReach: TextReach }
+  // The agent wrote or edited a note in its memory folder. ❌ Never what it wrote.
+  | { kind: 'memoryWrite'; tool: string; path: string | null }
+  // A wake looked and chose to say nothing. `reason` is the model's own short sentence.
+  | { kind: 'quietWake'; reason: string | null; folders: string[]; folderCount: number }
+  // A proposal group, with where it stands now.
+  | {
+      kind: 'proposal'
+      groupId: number
+      verb: ProposalVerb
+      status: ProposalStatus
+      displayName: string
+      rationale: string | null
+      decidedAtMs: number | null
+    }
+  /**
+   *  A file change in the operation log. Carries what the operation log's own one-line summary
+   *  is made of (`archive_subkind`, `items_done`), so the view words it the way that dialog does.
+   */
+  | {
+      kind: 'fileChange'
+      opId: string
+      opKind: OpKind
+      archiveSubkind: ArchiveSubkind | null
+      executionStatus: ExecutionStatus
+      rollbackState: RollbackState
+      itemCount: number
+      itemsDone: number
+    }
+  | { kind: 'security'; event: SecurityActivity }
+
+// One row of the activity view.
+export type ActivityEntry = {
+  // This entry's place in the order; hand the last one back as `before` for the next page.
+  key: ActivityCursor
+  atMs: number
+  source: ActivitySource
+  detail: ActivityDetail
+}
+
+// Empty lists mean everything.
+export type ActivityFilter = {
+  kinds: ActivityKindFilter[]
+  sources: ActivitySourceFilter[]
+}
+
+// The view's filter chips.
+export type ActivityKindFilter = 'reads' | 'memoryWrites' | 'quietWakes' | 'proposals' | 'fileChanges' | 'security'
+
+// Why the MCP server turned a request away.
+export type ActivityMcpRejection = 'missingToken' | 'wrongToken' | 'noTokenConfigured' | 'foreignOrigin'
+
+// Who switched the MCP server: the person in Settings, or Cmdr at launch from the saved setting.
+export type ActivityMcpSwitchedBy = 'person' | 'launch'
+
+// One page.
+export type ActivityPage = {
+  entries: ActivityEntry[]
+  // Where the next page starts, `None` when this one reached the end.
+  next: ActivityCursor | null
+  /**
+   *  Stores this page couldn't read, so the view can say what it's missing instead of showing a
+   *  shorter history as the whole one.
+   */
+  unavailable: ActivityStore[]
+}
+
 /**
  *  What the indexer is currently doing. More granular than `IndexPhase`
  *  (which tracks lifecycle: Disabled/Initializing/Running/ShuttingDown).
@@ -8077,6 +8183,26 @@ export type ActivityPhase =
    */
   | 'failed'
 
+// Why a read of protected contents was refused.
+export type ActivityProtectedContent = 'credentials' | 'browserData' | 'messageStore' | 'cmdrData' | 'privateKey'
+
+// Who did it.
+export type ActivitySource =
+  // Ask Cmdr. `trigger` is `None` where the store doesn't say which kind of turn (a file change).
+  | { type: 'askCmdr'; trigger: ActivityTrigger | null }
+  // An outside MCP client, by its own name once it can give one (#1213).
+  | { type: 'outsideClient'; clientName: string | null }
+  // The person, in Settings (consent, the MCP server switch).
+  | { type: 'person' }
+  /**
+   *  The store doesn't say who: a proposal whose thread is gone, or a content refusal (the
+   *  security log keys those by tool only).
+   */
+  | { type: 'unattributed' }
+
+// Who to show. Person and unattributed entries show only when this is empty.
+export type ActivitySourceFilter = 'askCmdr' | 'outsideClients'
+
 /**
  *  Which store an entry came from. The ORDER is the tie-break rank inside one millisecond, so
  *  reordering the variants changes how a page splits ties (`page.rs`).
@@ -8090,6 +8216,15 @@ export type ActivityStore =
   | 'operations'
   // `security-events.jsonl`: consent, the MCP server, refused clients, content reads and refusals.
   | 'security'
+
+// Which kind of Ask Cmdr turn did it: the activity view's word for a [`TurnOrigin`].
+export type ActivityTrigger =
+  // The user asked in the rail.
+  | 'chat'
+  // The proactive loop started it on its own.
+  | 'wake'
+  // The follow-up turn after the user turned a sweep down.
+  | 'followUp'
 
 /**
  *  Why a connect didn't produce a volume, as the frontend branches on it.
@@ -23845,6 +23980,19 @@ export type Section =
    */
   | 'removal'
 
+// The security log events the activity view shows: the ones about AI and outside clients.
+export type SecurityActivity =
+  | { event: 'cloudAiConsentGiven' }
+  | { event: 'cloudAiConsentWithdrawn' }
+  | { event: 'mcpServerTurnedOn'; by: ActivityMcpSwitchedBy }
+  | { event: 'mcpServerTurnedOff'; by: ActivityMcpSwitchedBy }
+  // An outside client read file contents (direct mode only). The log never names the path.
+  | { event: 'mcpContentRead'; tool: ActivityContentTool }
+  | { event: 'mcpRejectionsStarted'; reason: ActivityMcpRejection }
+  | { event: 'mcpRejectionsEnded'; reason: ActivityMcpRejection; count: number }
+  | { event: 'contentRefusalsStarted'; tool: ActivityContentTool; reason: ActivityProtectedContent }
+  | { event: 'contentRefusalsEnded'; tool: ActivityContentTool; reason: ActivityProtectedContent; count: number }
+
 // One advisory as the What's new popup shows it.
 export type SecurityAdvisory = {
   id: string
@@ -27052,6 +27200,20 @@ export type TextPosition = {
   // 1-based column, in characters.
   column: number
 }
+
+/**
+ *  Where the text a read produced went. The activity view's answer to "did the provider see
+ *  it?", never the text itself.
+ */
+export type TextReach =
+  // To a cloud AI provider, which is what the cloud AI consent covers.
+  | 'cloudProvider'
+  // To a model on this Mac (a local server): it never left.
+  | 'localModel'
+  // To the outside client that asked.
+  | 'outsideClient'
+  // The tool answered no file text at all (`find_copies` answers places and counts).
+  | 'noText'
 
 // Whether a theme reads and parses clean.
 export type ThemeFileStatus =
