@@ -1106,10 +1106,12 @@ var surfaceGuardedCrates = []struct {
 		// struct of values and seams, so no `HandleType`.
 		//
 		// M1 (#1993) added `pub mod place` (19 items: the place vocabulary and resolver the
-		// app re-exports) and the `VolumeFactsSource` seam trait at the root.
+		// app re-exports) and the `VolumeFactsSource` seam trait at the root. M3a (#1993)
+		// added the `DiskAccess` seam: its trait and its `DiskAccessFact` answer, which a
+		// host implements and names. Measured 25 root promises with both, 2026-12-19.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
-			RootPromises:   23,
+			RootPromises:   25,
 			PublicModules:  3,
 			SubsystemItems: 23,
 		},

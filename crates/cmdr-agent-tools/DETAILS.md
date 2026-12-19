@@ -29,6 +29,20 @@ what the app must answer as a trait (`Arc<dyn Seam>`, one per file under `src/ho
 - **The runtime**: `cmdr_fs::rt::Runtime`, the volume host's in the app.
 - **The result budget**: `max_result_tokens`, the app's `MAX_TOOL_RESULT_TOKENS`.
 
+The seams, one trait per file under `src/host/`, each `Option<Arc<dyn …>>` on the `Host` (`None` when a host supplied
+none, which the caller answers as "unavailable"):
+
+- **`DiskAccess`** (`disk_access.rs`): the Full Disk Access facts a read asks of a native place, as a `DiskAccessFact`
+  (`Open`, `Pending`, `Refused`). `before_touch` is asked BEFORE anything stats the place and does no I/O itself
+  (`Pending` while the in-app question is on screen and a macOS privacy rule covers it); `after_denial` is asked after
+  the OS refused it and may probe the privacy anchor (`Refused` when privacy shut it, `Open` when the folder's own
+  permissions did); `holds_full_disk_access` is the quiet grant check, so advice to grant it is offered only when it'd
+  help. The app answers it in `apps/desktop/src-tauri/src/tools/hosted/disk_access.rs` over `fda_gate`,
+  `cmdr_fs::tcc_paths`, and `permissions::check_full_disk_access_quiet`, the sources `list_dir`'s live gate and search's
+  refusal note read today. **Decision**: two moment-shaped questions, not one "fact for a place": the pre-touch answer
+  must never stat, and the post-refusal one has to (an anchor that opens means the refusal wasn't privacy's), so one
+  call couldn't be both prompt-free and right.
+
 **In the app** (`apps/desktop/src-tauri/src/tools/hosted/mod.rs`): `host(app)` manages a `HostSlot` on the app on first
 use (so a test's bare `tauri::test::mock_app()` gets one the same way), builds it in `build_host`, and caches it only
 once the write engine is installed. Freezing a host built before `install` would keep its "nothing running" answer
@@ -84,12 +98,14 @@ is the crate's, so the app's callers read `crate::location::facts::now()` until 
 
 ## The public surface
 
-Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19, at M1): 23 root promises, three public
-modules, 23 items in them. Item by item:
+Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19, at M1 + M3a): 25 root promises (22
+names plus the three `pub mod` lines), three public modules, 23 items in them. Item by item:
 
 - **Call types (4)**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. Every handler's signature.
 - **The host (2)**: `Host`, `HostBuilder`. No `HandleType`: `Host` is a struct of values and seams, not a handle with
   behavior.
+- **Seams (3)**: `VolumeFactsSource` (M1); `DiskAccess` and its `DiskAccessFact` (M3a). A host implements each trait, so
+  it's public with its answer type; each later seam adds its trait (and its answer type, if it has one).
 - **The fitter and estimate (5)**: `fit_to_result_budget`, `FittedItems`, `estimate_serialized_tokens`,
   `estimate_tokens_str`, `CHARS_PER_TOKEN_ESTIMATE`. Single-sourced here for the app's agent and tools alike.
 - **Shared shapers (8)**: `is_false`, `is_zero`, `holds_escape`, `shown`, `shown_opt`, `string_list_param`,
@@ -101,11 +117,9 @@ modules, 23 items in them. Item by item:
   `resolve`, `volume_root`, `RootSources`, `VolumeFact`, `VolumeFacts`, `IndexSources`, `LocationMissResult`,
   `MissToken`, `volume_not_connected`, `ShareIdentity`, `ServerGuidFact`, `Via`, `VolumeKind`, `connection_state_token`.
   The resolver's whole contract: dozens of app callers and every later path tool speak it, so it's one module rather
-  than a facade. `nearby` stays crate-private (only the miss builder calls it).
-- **Seams at the root (1, M1)**: `VolumeFactsSource`. Each later seam adds its trait here.
-
-Each later tool adds one fn to `schemas` and one to its family's module (and a family's first tool one public module):
-raise the ceiling in the same commit, adding the item here.
+  than a facade. `nearby` stays crate-private (only the miss builder calls it). Each later tool adds one fn to `schemas`
+  and one to its family's module (and a family's first tool one public module): raise the ceiling in the same commit,
+  adding the item here.
 
 ## Testing
 

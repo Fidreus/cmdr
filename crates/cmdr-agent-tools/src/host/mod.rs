@@ -20,6 +20,7 @@ pub struct Host {
     max_result_tokens: usize,
     // ── Seams (append new ones at the end) ──
     volume_facts: Option<Arc<dyn VolumeFactsSource>>,
+    disk_access: Option<Arc<dyn DiskAccess>>,
 }
 
 impl Host {
@@ -32,6 +33,7 @@ impl Host {
                 runtime,
                 max_result_tokens,
                 volume_facts: None,
+                disk_access: None,
             },
         }
     }
@@ -61,6 +63,12 @@ impl Host {
             None => None,
         }
     }
+
+    /// The Full Disk Access facts, or `None` when the host supplied none: the caller answers
+    /// "unavailable" rather than touch a place it can't vouch for.
+    pub fn disk_access(&self) -> Option<&dyn DiskAccess> {
+        self.disk_access.as_deref()
+    }
 }
 
 /// Builds a [`Host`]: from [`Host::builder`].
@@ -88,7 +96,15 @@ impl HostBuilder {
         self.host.volume_facts = Some(source);
         self
     }
+
+    /// The Full Disk Access facts a read asks before and after it touches a place.
+    pub fn disk_access(mut self, disk_access: Arc<dyn DiskAccess>) -> Self {
+        self.host.disk_access = Some(disk_access);
+        self
+    }
 }
 
 mod volume_facts;
 pub use volume_facts::VolumeFactsSource;
+mod disk_access;
+pub use disk_access::{DiskAccess, DiskAccessFact};

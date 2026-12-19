@@ -15,6 +15,7 @@ use tauri::{AppHandle, Manager, Runtime};
 use super::{Caller, ToolCtx, ToolError, ToolResult};
 use crate::agent::chat::budget::MAX_TOOL_RESULT_TOKENS;
 
+mod disk_access;
 mod volume_facts;
 
 /// The app's one [`Host`], managed on the app so a later seam can hold its handle.
@@ -50,6 +51,7 @@ fn build_host() -> Host {
         builder = builder.engine(engine.clone());
     }
     builder = builder.volume_facts(Arc::new(volume_facts::AppVolumeFacts));
+    builder = builder.disk_access(Arc::new(disk_access::AppDiskAccess::now()));
     builder.build()
 }
 
@@ -158,5 +160,11 @@ mod tests {
         let app = tauri::test::mock_app();
         let facts = host(app.handle()).volume_facts().await;
         assert!(facts.is_some(), "the app supplies the seam");
+    }
+
+    #[test]
+    fn the_apps_host_answers_full_disk_access() {
+        let app = tauri::test::mock_app();
+        assert!(host(app.handle()).disk_access().is_some());
     }
 }

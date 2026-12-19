@@ -6,7 +6,8 @@ plan is `docs/specs/agent-access-tools-plan.md` (#1993).
 
 ## Module map
 
-- **host/**: `Host` (plain values as fields; one seam trait per file as tools need them) and `HostBuilder`.
+- **host/**: `Host` (plain values as fields; one seam trait per file: `volume_facts.rs`, `disk_access.rs`) and
+  `HostBuilder`.
 - **place/**: `Location`, the one pure resolver over `VolumeFacts`, the miss shape, and the same-share proof. The app
   re-exports it under `crate::location::*` and answers the `VolumeFacts` seam.
 - **ctx.rs**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. **jobs/**: steering running operations (`queue`).

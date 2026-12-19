@@ -277,6 +277,9 @@ impl crate::Operations {
         if Arc::ptr_eq(source, destination) {
             return TransferShape::MoveRenaming;
         }
+        // The browser has no native disks to probe, so only the native arm reads the places.
+        #[cfg(target_family = "wasm")]
+        let _ = (sources, dest_path);
         #[cfg(not(target_family = "wasm"))]
         if let Some((src_root, _)) = crate::transfer::volume::native_roots(source.as_ref(), destination.as_ref()) {
             let (Ok(natives), Ok(dest)) = (
