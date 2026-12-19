@@ -52,8 +52,9 @@
         oninput={handleInput}
         onblur={handleBlur}
     />
-    <!-- Always mounted, empty while there's nothing to say: an alert inserted with its text may go unannounced. -->
-    <p class="problem type-caption" id={problemId} role="alert">{message}</p>
+    <!-- Always mounted and in the accessibility tree, empty and visually hidden while there's nothing to say:
+         an alert inserted with its text, or shown from `display: none`, may go unannounced. -->
+    <p class="problem type-caption" class:sr-only={message === ''} id={problemId} role="alert">{message}</p>
 </div>
 
 <style>
@@ -67,9 +68,5 @@
     .problem {
         margin: 0;
         color: var(--color-error-text);
-    }
-
-    .problem:empty {
-        display: none;
     }
 </style>

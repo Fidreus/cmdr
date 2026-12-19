@@ -9,11 +9,10 @@ use std::sync::Arc;
 use cmdr_archive::ArchiveFormat;
 use cmdr_archive::test_fixtures::{build_solid_7z, build_stored_rar, build_zip, stored};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, RelativeAppPath};
-use cmdr_fs::archive_format::{ArchiveExtensionOverrides, set_archive_extensions};
+use cmdr_fs::archive_format::{ArchiveExtensionOverrides, ArchiveExtensions};
 use cmdr_fs::testing::AppTestDir;
-use cmdr_fs::testing::archive_extensions::ScopedArchiveExtensions;
 
-use super::{ArchiveWritability, VolumeManager};
+use super::{ArchiveFile, ArchiveWritability, VolumeManager};
 use crate::file_system::volume::{InMemoryVolume, RoutedKind, Volume};
 use crate::ignore_poison::IgnorePoison;
 
@@ -22,12 +21,36 @@ fn at(root: &AppPath, inner: &str) -> AppPathBuf {
         .expect("joins under the root")
 }
 
-/// A local test folder holding `name` with `bytes`, and a manager whose `root` is it.
-fn on_disk(name: &str, bytes: &[u8]) -> (AppTestDir, AppPathBuf, VolumeManager) {
+/// The person's edits, by row: what the Settings fields fold into.
+struct Edits<'a> {
+    archives: &'a [&'a str],
+    documents: &'a [&'a str],
+    removed: &'a [&'a str],
+}
+
+/// `.ktmod` added to the Archives row.
+const KTMOD: Edits<'static> = Edits {
+    archives: &["ktmod"],
+    documents: &[],
+    removed: &[],
+};
+
+fn table(edits: &Edits<'_>) -> ArchiveExtensions {
+    let strings = |list: &[&str]| list.iter().map(|x| (*x).to_owned()).collect();
+    ArchiveExtensions::from_overrides(&ArchiveExtensionOverrides {
+        added_archives: strings(edits.archives),
+        added_documents: strings(edits.documents),
+        removed: strings(edits.removed),
+    })
+}
+
+/// A local test folder holding `name` with `bytes`, and a manager whose `root` is it,
+/// routing by `edits` (its own table: no test edits the process-wide one).
+fn on_disk(edits: Edits<'_>, name: &str, bytes: &[u8]) -> (AppTestDir, AppPathBuf, VolumeManager) {
     let dir = AppTestDir::new("added-extension-routing");
     std::fs::write(dir.native().join(name), bytes).expect("write the file");
     let path = at(dir.app_path(), name);
-    let manager = VolumeManager::new();
+    let manager = VolumeManager::with_archive_extensions(table(&edits));
     manager.register("root", Arc::new(InMemoryVolume::new("Root").with_local_fs_access()));
     (dir, path, manager)
 }
@@ -54,8 +77,7 @@ fn format_of(volume: &Arc<dyn Volume>) -> ArchiveFormat {
 
 #[tokio::test]
 async fn an_added_name_whose_bytes_are_a_zip_browses_and_is_writable() {
-    let _edits = ScopedArchiveExtensions::new(&["ktmod"], &[]);
-    let (_dir, ktmod, manager) = on_disk("mod.ktmod", &build_zip(&[stored("textures/a.png", "fake")]));
+    let (_dir, ktmod, manager) = on_disk(KTMOD, "mod.ktmod", &build_zip(&[stored("textures/a.png", "fake")]));
 
     let resolved = manager.resolve_to_list("root", &ktmod).await;
     assert_eq!(resolved.routed, Some(RoutedKind::Archive));
@@ -84,8 +106,11 @@ async fn an_added_name_whose_bytes_are_a_zip_browses_and_is_writable() {
 
 #[tokio::test]
 async fn an_added_name_whose_bytes_are_a_7z_browses_read_only() {
-    let _edits = ScopedArchiveExtensions::new(&["ktmod"], &[]);
-    let (_dir, ktmod, manager) = on_disk("packed.ktmod", &build_solid_7z(&[("readme.txt", b"fake readme")]));
+    let (_dir, ktmod, manager) = on_disk(
+        KTMOD,
+        "packed.ktmod",
+        &build_solid_7z(&[("readme.txt", b"fake readme")]),
+    );
 
     let resolved = manager.resolve_to_list("root", &ktmod).await;
     assert_eq!(resolved.routed, Some(RoutedKind::Archive));
@@ -100,8 +125,7 @@ async fn an_added_name_whose_bytes_are_a_7z_browses_read_only() {
 
 #[tokio::test]
 async fn an_added_name_whose_bytes_are_text_stays_a_plain_file() {
-    let _edits = ScopedArchiveExtensions::new(&["ktmod"], &[]);
-    let (_dir, ktmod, manager) = on_disk("notes.ktmod", b"plain fake notes, no archive here");
+    let (_dir, ktmod, manager) = on_disk(KTMOD, "notes.ktmod", b"plain fake notes, no archive here");
 
     assert!(!manager.resolve_to_list("root", &ktmod).await.is_routed());
     assert!(!manager.resolve("root", &at(&ktmod, "inner")).await.is_routed());
@@ -114,8 +138,15 @@ async fn an_added_name_whose_bytes_are_text_stays_a_plain_file() {
 
 #[tokio::test]
 async fn a_removed_built_in_is_a_plain_file() {
-    let _edits = ScopedArchiveExtensions::new(&[], &["cbr"]);
-    let (_dir, comic, manager) = on_disk("issue_1.cbr", &build_stored_rar(&[("page1.jpg", b"fake page")]));
+    let (_dir, comic, manager) = on_disk(
+        Edits {
+            archives: &[],
+            documents: &[],
+            removed: &["cbr"],
+        },
+        "issue_1.cbr",
+        &build_stored_rar(&[("page1.jpg", b"fake page")]),
+    );
 
     assert!(!manager.resolve_to_list("root", &comic).await.is_routed());
     assert_eq!(
@@ -126,9 +157,9 @@ async fn a_removed_built_in_is_a_plain_file() {
 
 #[tokio::test]
 async fn an_added_name_inside_an_archive_routes_by_its_bytes_too() {
-    let _edits = ScopedArchiveExtensions::new(&["ktmod"], &[]);
     let inner = build_zip(&[stored("a.txt", "fake")]);
     let (_dir, outer, manager) = on_disk(
+        KTMOD,
         "outer.zip",
         &build_zip(&[stored("mod.ktmod", inner), stored("notes.ktmod", "plain fake notes")]),
     );
@@ -149,8 +180,7 @@ async fn an_added_name_inside_an_archive_routes_by_its_bytes_too() {
 
 #[tokio::test]
 async fn removing_an_added_extension_drops_the_route_it_registered() {
-    let edits = ScopedArchiveExtensions::new(&["ktmod"], &[]);
-    let (_dir, ktmod, manager) = on_disk("mod.ktmod", &build_zip(&[stored("a.txt", "fake")]));
+    let (_dir, ktmod, manager) = on_disk(KTMOD, "mod.ktmod", &build_zip(&[stored("a.txt", "fake")]));
     let routed = manager.resolve_to_list("root", &ktmod).await;
     let archive = routed.volume.expect("the archive volume");
     let registered = |manager: &VolumeManager| {
@@ -163,11 +193,124 @@ async fn removing_an_added_extension_drops_the_route_it_registered() {
     };
     assert_eq!(registered(&manager), 1);
 
-    // The person takes `.ktmod` off the list (still inside the scoped edit, so no
-    // other test sees the table in between).
-    set_archive_extensions(&ArchiveExtensionOverrides::default());
-    manager.unregister_archives_no_longer_named();
+    // The person takes `.ktmod` off the list.
+    manager.set_archive_extensions_for_test(ArchiveExtensions::BUILT_IN);
+    assert_eq!(
+        manager.unregister_archives_no_longer_named(),
+        std::slice::from_ref(&ktmod)
+    );
     assert_eq!(registered(&manager), 0, "no route keeps serving it as a folder");
     assert!(!manager.resolve_to_list("root", &ktmod).await.is_routed());
-    drop(edits);
+}
+
+#[tokio::test]
+async fn a_zip_added_to_the_docs_row_registers_as_a_writable_document() {
+    let (_dir, odt, manager) = on_disk(
+        Edits {
+            archives: &[],
+            documents: &["odt"],
+            removed: &[],
+        },
+        "letter.odt",
+        &build_zip(&[stored("content.xml", "fake")]),
+    );
+    let resolved = manager.resolve_to_list("root", &odt).await;
+    assert_eq!(
+        format_of(&resolved.volume.expect("the archive volume")),
+        ArchiveFormat::Ooxml
+    );
+    assert_eq!(
+        manager.archive_writability("root", &odt).await,
+        ArchiveWritability::WritableDocument
+    );
+
+    // Moved to the Archives row: the route is swept and comes back as a plain zip.
+    manager.set_archive_extensions_for_test(table(&Edits {
+        archives: &["odt"],
+        documents: &[],
+        removed: &[],
+    }));
+    assert_eq!(
+        manager.unregister_archives_no_longer_named(),
+        std::slice::from_ref(&odt)
+    );
+    let resolved = manager.resolve_to_list("root", &odt).await;
+    assert_eq!(
+        format_of(&resolved.volume.expect("the archive volume")),
+        ArchiveFormat::Zip
+    );
+}
+
+#[tokio::test]
+async fn a_file_replaced_under_its_added_name_reregisters_as_its_new_format() {
+    let (dir, ktmod, manager) = on_disk(KTMOD, "mod.ktmod", &build_zip(&[stored("a.txt", "fake")]));
+    assert_eq!(
+        manager.archive_writability("root", &ktmod).await,
+        ArchiveWritability::Writable
+    );
+
+    // The same name, now a 7z: a new identity, so the bytes are read again, and the
+    // route registered as a zip is replaced.
+    std::fs::write(
+        dir.native().join("mod.ktmod"),
+        build_solid_7z(&[("readme.txt", b"a fake readme, longer than the zip was")]),
+    )
+    .expect("replace the file");
+    let resolved = manager.resolve_to_list("root", &ktmod).await;
+    assert_eq!(
+        format_of(&resolved.volume.expect("the archive volume")),
+        ArchiveFormat::SevenZ
+    );
+    assert_eq!(
+        manager.archive_writability("root", &ktmod).await,
+        ArchiveWritability::ReadOnly
+    );
+}
+
+#[tokio::test]
+async fn a_route_confirmed_on_the_old_table_does_not_land_after_the_table_changed() {
+    let (_dir, ktmod, manager) = on_disk(KTMOD, "mod.ktmod", &build_zip(&[stored("a.txt", "fake")]));
+    let (zip_path, _inner, format) = manager
+        .archive_confirmer()
+        .confirm_on_disk(&ktmod)
+        .expect("confirmed on the old table");
+
+    // The person removes `.ktmod` while that confirm was in flight; it lands only now.
+    manager.set_archive_extensions_for_test(ArchiveExtensions::BUILT_IN);
+    let parent = manager.get("root").expect("the parent");
+    let landed = manager.register_archive(
+        "archive-late".to_owned(),
+        "root",
+        parent,
+        ArchiveFile::plain(zip_path, format),
+        &ktmod,
+        RoutedKind::Archive,
+    );
+    assert!(landed.is_none(), "a stale confirm registers nothing");
+    assert!(manager.get("archive-late").is_none());
+}
+
+#[tokio::test]
+async fn a_folder_named_like_an_added_extension_hands_over_to_the_archive_inside_it() {
+    let dir = AppTestDir::new("added-extension-routing");
+    std::fs::create_dir(dir.native().join("mods.ktmod")).expect("a folder named like an archive");
+    std::fs::write(
+        dir.native().join("mods.ktmod").join("pack.ktmod"),
+        build_zip(&[stored("a.txt", "fake")]),
+    )
+    .expect("the archive");
+    let manager = VolumeManager::with_archive_extensions(table(&KTMOD));
+    manager.register("root", Arc::new(InMemoryVolume::new("Root").with_local_fs_access()));
+    let pack = at(dir.app_path(), "mods.ktmod/pack.ktmod");
+
+    let resolved = manager.resolve_to_list("root", &pack).await;
+    assert_eq!(resolved.routed, Some(RoutedKind::Archive));
+    assert_eq!(*resolved.volume.expect("the archive volume").root(), *pack);
+    assert_eq!(
+        manager
+            .archive_writability("root", &at(dir.app_path(), "mods.ktmod"))
+            .await,
+        ArchiveWritability::NotAnArchive,
+        "the folder itself is no archive"
+    );
 }

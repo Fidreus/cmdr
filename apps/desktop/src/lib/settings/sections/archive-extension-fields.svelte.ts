@@ -5,8 +5,13 @@
  * Each field holds a draft. Typing changes only the draft; leaving the field (`commit`) applies
  * the quiet fixes, checks all three rows, and saves every row that can be saved, as its delta from
  * the built-ins (`archive-extension-lists.ts`). A row with a problem saves nothing and keeps its
- * last saved list. Once a problem shows, typing re-checks, so the message goes as soon as it's
- * fixed. A stored change from elsewhere (↺, another window) replaces that row's draft.
+ * last saved list. Once a problem shows, typing re-checks, but only to CLEAR it the moment it's
+ * fixed: the message under a field is an alert, and one that changed on every keystroke would be
+ * read out on every keystroke. A new or different problem waits for the next commit. A stored
+ * change from elsewhere (↺, another window) replaces that row's draft.
+ *
+ * The App bundles row is checked only where the OS has app bundles (`appBundles`): elsewhere it
+ * isn't shown, so a clash with it (`.bundle` added to Archives) would be an error nobody can fix.
  */
 
 import {
@@ -24,6 +29,7 @@ import {
   type RowProblem,
 } from '#lib/file-explorer/pane/opening/archive-extension-lists.js'
 import { tString } from '#lib/intl/messages.svelte.js'
+import { hasCapability } from '#lib/platform/index.js'
 import {
   getSetting,
   getSettingDefinition,
@@ -75,8 +81,17 @@ export function createArchiveExtensionFields(): ArchiveExtensionFields {
     return validateRows({
       zip: parseExtensions(drafts.zip),
       ooxml: parseExtensions(drafts.ooxml),
-      bundle: parseExtensions(drafts.bundle),
+      bundle: hasCapability('appBundles') ? parseExtensions(drafts.bundle) : [],
     })
+  }
+
+  /** The problems after typing: each shown one stays as it is until it's fixed, then goes. */
+  function onlyCleared(next: ProblemsByRow): ProblemsByRow {
+    return {
+      zip: next.zip === null ? null : problems.zip,
+      ooxml: next.ooxml === null ? null : problems.ooxml,
+      bundle: next.bundle === null ? null : problems.bundle,
+    }
   }
 
   function save(row: ArchiveFormatKey): void {
@@ -103,7 +118,7 @@ export function createArchiveExtensionFields(): ArchiveExtensionFields {
     input(row, text) {
       typedSinceCommit.add(row)
       drafts[row] = text
-      if (showsProblems()) problems = check()
+      if (showsProblems()) problems = onlyCleared(check())
     },
     commit,
     flush() {
@@ -114,7 +129,7 @@ export function createArchiveExtensionFields(): ArchiveExtensionFields {
         onSpecificSettingChange(ARCHIVE_EXTENSIONS_SETTING_IDS[row], (delta) => {
           drafts[row] = storedText(row, delta)
           typedSinceCommit.delete(row)
-          if (showsProblems()) problems = check()
+          if (showsProblems()) problems = onlyCleared(check())
         }),
       )
       return () => {

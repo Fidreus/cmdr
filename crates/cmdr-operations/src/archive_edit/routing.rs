@@ -93,24 +93,22 @@ pub(super) fn read_only_error(path: &AppPath, side: ReadOnlySide) -> WriteOperat
 /// routing predicates stay format-agnostic (they also gate reads and navigation);
 /// this is the single write-side chokepoint.
 ///
-/// A built-in name answers by its suffix ([`ensure_zip_writable`]). A name the
-/// person ADDED has no format by name, so the answer is the format the host
-/// REGISTERED it with, the one its bytes were confirmed as
-/// ([`registered_archive_format`]): writable when that's `Zip`, and read-only when
-/// it's anything else or nothing is routed there. `parent_volume_id` is the drive
-/// holding the archive, as the routing site resolved it.
+/// The answer is the format the host REGISTERED the archive with
+/// ([`registered_archive_format`]): for a built-in name its suffix's, and for a name
+/// the person ADDED the one its bytes were confirmed as. With nothing routed there
+/// (a host with no route for it), the built-in name answers by its suffix
+/// ([`ensure_zip_writable`]), and an added name, which says no format, is refused.
+/// `parent_volume_id` is the drive holding the archive, as the routing site resolved it.
 pub(crate) async fn ensure_archive_writable(
     host: &EngineHost,
     parent_volume_id: &str,
     archive_path: &AppPath,
     side: ReadOnlySide,
 ) -> Result<(), WriteOperationError> {
-    if !matches!(verdict_of(archive_path), Some(NameVerdict::Added)) {
-        return ensure_zip_writable(archive_path, side);
-    }
     match registered_archive_format(host, parent_volume_id, archive_path).await {
-        Some(ArchiveFormat::Zip) => Ok(()),
-        _ => Err(read_only_error(archive_path, side)),
+        Some(ArchiveFormat::Zip | ArchiveFormat::Ooxml) => Ok(()),
+        Some(_) => Err(read_only_error(archive_path, side)),
+        None => ensure_zip_writable(archive_path, side),
     }
 }
 
@@ -133,12 +131,16 @@ pub(crate) fn ensure_zip_writable(archive_path: &AppPath, side: ReadOnlySide) ->
 }
 
 /// Whether the archive at `archive_path` is a document or app package
-/// (`ArchiveFormat::Ooxml`: `.docx`, `.epub`, `.jar`, …), which an edit fills with
-/// nothing but the person's own entries (`Changeset::document`). By the built-in
-/// name alone, which is exact: a suffix the person added registers by its bytes,
-/// and bytes only ever say `Zip`.
-pub(crate) fn is_document_container(archive_path: &AppPath) -> bool {
-    matches!(verdict_of(archive_path), Some(NameVerdict::Known(ArchiveFormat::Ooxml)))
+/// (`ArchiveFormat::Ooxml`: `.docx`, `.epub`, `.jar`, …, and a zip whose extension
+/// the person added to the Docs & packs row), which an edit fills with nothing but
+/// the person's own entries (`Changeset::document`). By the format the host
+/// registered it with, the same answer [`ensure_archive_writable`] reads; with
+/// nothing routed there, by the built-in name.
+pub(crate) async fn is_document_container(host: &EngineHost, parent_volume_id: &str, archive_path: &AppPath) -> bool {
+    match registered_archive_format(host, parent_volume_id, archive_path).await {
+        Some(format) => format == ArchiveFormat::Ooxml,
+        None => matches!(verdict_of(archive_path), Some(NameVerdict::Known(ArchiveFormat::Ooxml))),
+    }
 }
 
 /// The format of the archive volume the host routes `archive_path` on

@@ -10,7 +10,7 @@ the lean append, an add that rewrites only the tail.
 
 - **Edits go through `mutator.rs` + the write-ops `ArchiveEditOperation` driver, NOT `ArchiveVolume`'s mutation
   methods** — routing is path-based and backend-side, so those stay `NotSupported` and nothing calls them.
-- **Only zip is WRITABLE** (`.docx`/`.epub`/`.jar` too), gated by the host's `ensure_zip_writable` (non-zip → typed
+- **Only zip is WRITABLE** (`.docx`/`.epub`/`.jar` too), gated by the host's `ensure_archive_writable` (non-zip → typed
   `ReadOnlyDevice`). **A document stays one**: a root `mimetype` stays entry 0, STORED, bare, and `Changeset::document`
   writes no sidecar. DETAILS § "Documents".
 - **Temp+rename is the ONLY strategy; never `ZipWriter::new_append`** (it corrupts the archive on cancel). The original

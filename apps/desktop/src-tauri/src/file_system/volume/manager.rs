@@ -87,6 +87,16 @@ pub struct VolumeManager {
     /// file), by `(path, size, mtime)`. Routing reads it without any I/O. See
     /// `archive_routing.rs` § `resolve_sfx`.
     sfx_verdicts: Arc<sfx_routing::SfxVerdicts>,
+    /// What the bytes of files with an added archive extension were found to be, per
+    /// file identity, so a route reads them once. See `archive_routing.rs`.
+    added_formats: Arc<cmdr_archive::AddedFormatMemo>,
+    /// The archive-name table this manager's routes read: the process-wide one
+    /// (`None`), or one a test owns, so no test edits the global.
+    archive_extensions: RwLock<Option<Arc<cmdr_fs::archive_format::ArchiveExtensions>>>,
+    /// Held while an archive route registers and while a table change sweeps the
+    /// routes it no longer names, so a route confirmed on the old table can't land
+    /// after the sweep. See `archive_routing.rs`.
+    archive_registration: Mutex<()>,
 }
 
 /// Notified with the ID of a volume the registry has just taken on.
@@ -179,6 +189,9 @@ impl VolumeManager {
             conflict_listeners: RwLock::new(Vec::new()),
             routing_disk: routing_disk::RoutingDiskAccess::default(),
             sfx_verdicts: Arc::new(sfx_routing::SfxVerdicts::default()),
+            added_formats: Arc::default(),
+            archive_extensions: RwLock::new(None),
+            archive_registration: Mutex::new(()),
         }
     }
 

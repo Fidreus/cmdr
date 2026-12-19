@@ -167,6 +167,38 @@ describe('ArchiveExtensionsField', () => {
     expect(field(target, OOXML).value).toContain('.ktmod')
   })
 
+  it('checks no hidden bundle row where the OS has no app bundles, so `.bundle` in Archives saves', async () => {
+    withCapabilities()
+    const target = await mountSection()
+    const zip = field(target, ZIP)
+    typeAndLeave(zip, `${zip.value}, .bundle`)
+    expect(problemOf(target, ZIP)).toBe('')
+    expect(store.values.get(ZIP)).toEqual(['+bundle'])
+  })
+
+  it('keeps the alert in the accessibility tree while empty, and doesn’t change it on every keystroke', async () => {
+    const target = await mountSection()
+    const alert = target.querySelector<HTMLElement>(`[id="${BUNDLE}-problem"]`)
+    expect(alert?.getAttribute('role')).toBe('alert')
+    // Hidden visually, never with `display: none`, which would drop it from the accessibility tree.
+    expect(alert?.classList.contains('sr-only')).toBe(true)
+    const bundle = field(target, BUNDLE)
+    typeAndLeave(bundle, '.app, .my app')
+    const shown = problemOf(target, BUNDLE)
+    expect(shown).toContain('.my app')
+    expect(alert?.classList.contains('sr-only')).toBe(false)
+    // Still wrong while typing: the message stays as it was, so it isn't read out again.
+    bundle.value = '.app, .my appx'
+    bundle.dispatchEvent(new Event('input', { bubbles: true }))
+    flushSync()
+    expect(problemOf(target, BUNDLE)).toBe(shown)
+    // Fixed: it goes at once.
+    bundle.value = '.app, .myapp'
+    bundle.dispatchEvent(new Event('input', { bubbles: true }))
+    flushSync()
+    expect(problemOf(target, BUNDLE)).toBe('')
+  })
+
   it('has no bundle field where the OS has no app bundles', async () => {
     withCapabilities()
     const target = await mountSection()

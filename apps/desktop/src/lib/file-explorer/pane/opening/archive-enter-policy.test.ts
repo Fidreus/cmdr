@@ -39,8 +39,14 @@ describe('resolveEnterPolicy classification', () => {
 
   it('classifies OOXML and app packages as documents (default open)', () => {
     for (const name of ['report.docx', 'sheet.xlsx', 'deck.pptx', 'lib.jar', 'app.apk']) {
-      expect(resolveEnterPolicy(file(name), {})).toBe('open')
+      expect(resolveEnterPolicy(file(name, true), {})).toBe('open')
     }
+  })
+
+  it('treats a Documents-row name the backend doesn’t browse as a plain file, never a document', () => {
+    // A folder named like a document, or a file the backend doesn't flag `isArchive`.
+    expect(enterFormatOf(file('report.docx'))).toBeNull()
+    expect(enterFormatOf(dir('Templates.docx'))).toBeNull()
   })
 
   it('classifies comic books as documents (default open), though the backend flags them as archives', () => {

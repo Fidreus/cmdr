@@ -792,11 +792,12 @@ export const commands = {
     >(__TAURI_INVOKE('get_archive_set_first_part', { listingId, name, includeHidden })),
   /**
    *  How writes into the archive at `path` (the archive file, or any path inside it) on
-   *  `volume_id` go: `writable` for a zip on the archive route, `readOnly` for any other
-   *  confirmed archive, `notAnArchive` when nothing routes there (a plain file, its bytes
-   *  no archive format). Resolves the archive as a listing entering it would, so it costs
-   *  the same confirm (a stat and a few hundred bytes read, at most a bounded prefix for
-   *  a compressed stream).
+   *  `volume_id` go: `writable` for a zip on the archive route, `writableDocument` for a
+   *  document there, `readOnly` for any other confirmed archive, `notAnArchive` when
+   *  nothing routes there (a plain file, its bytes no archive format, or bytes that
+   *  couldn't be read), `undecided` when the drive outran the routing deadline. Resolves
+   *  the archive as a listing entering it would, so it costs the same confirm (a stat,
+   *  and for an added name its bytes once per file identity).
    */
   archiveWritability: (volumeId: string, path: string) =>
     __TAURI_INVOKE<ArchiveWritability>('archive_writability', { volumeId, path }),
@@ -9022,10 +9023,16 @@ export type ApprovalResultView =
 // The person's edits to which names Cmdr browses as archives (Settings › Opening files).
 export type ArchiveExtensionOverrides = {
   /**
-   *  Extensions NOT in the built-in table that the person added to the Archives or Docs & packs row:
-   *  listed as archives (`is_archive`), boundary candidates, format decided by bytes at confirm.
+   *  Extensions NOT in the built-in table that the person added to the Archives row: listed
+   *  as archives (`is_archive`), boundary candidates, format decided by bytes at confirm.
    */
-  added: string[]
+  addedArchives: string[]
+  /**
+   *  Extensions NOT in the built-in table that the person added to the Docs & packs row: the
+   *  same, and a zip among them is a DOCUMENT (`ArchiveFormat::Ooxml`), with a document's
+   *  guards when it's edited.
+   */
+  addedDocuments: string[]
   // Built-in archive/document extensions that are in NEITHER row any more: plain files everywhere.
   removed: string[]
 }
@@ -9106,12 +9113,26 @@ export type ArchiveWritability =
   // A zip on the archive route: copy in, delete, rename, and new folders work.
   | 'writable'
   /**
+   *  A document or app package on the archive route (`.docx`, or a zip whose
+   *  extension the person added to the Docs & packs row): writable, with a
+   *  document's guards (no `__MACOSX` sidecars, an EPUB's `mimetype` first).
+   */
+  | 'writableDocument'
+  /**
    *  An archive Cmdr browses read-only (tar, 7z, RAR, or one inside another
    *  archive or a snapshot).
    */
   | 'readOnly'
-  // No archive is routed there: a plain file, a folder, or nothing at all.
+  /**
+   *  No archive is routed there: a plain file, a folder, or a file whose bytes
+   *  couldn't be read to tell (a cloud-only file, a read that failed). Enter opens it.
+   */
   | 'notAnArchive'
+  /**
+   *  The drive didn't answer inside the routing deadline (a hung OS mount): neither
+   *  confirmed nor ruled out. A listing there shows the drive's own wait, with Try again.
+   */
+  | 'undecided'
 
 /**
  *  What a send the backend took answers: the thread it runs in, and the turn's run, which every

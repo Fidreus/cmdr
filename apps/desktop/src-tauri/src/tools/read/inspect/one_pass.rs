@@ -112,7 +112,7 @@ fn names_sequential(archive_path: &AppPath) -> bool {
         .and_then(|name| archive_name_verdict(&name));
     match verdict {
         Some(NameVerdict::Known(f)) => f.is_sequential() && !matches!(f, ArchiveFormat::Compressed(_)),
-        Some(NameVerdict::Added) => true,
+        Some(NameVerdict::Added(_)) => true,
         None => false,
     }
 }

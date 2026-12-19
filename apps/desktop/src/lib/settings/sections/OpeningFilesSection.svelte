@@ -38,6 +38,8 @@
     import { tString } from '#lib/intl/messages.svelte.js'
     import { getSettingDefinition } from '#lib/settings/index.js'
     import { createShouldShow, anyVisible } from '#lib/settings/settings-search.js'
+    import { ARCHIVE_FORMAT_KEYS } from '#lib/file-explorer/pane/opening/archive-extension-lists.js'
+    import { rowExtensions } from '#lib/file-explorer/pane/opening/archive-extension-state.svelte.js'
     import { ARCHIVE_EXTENSIONS_SETTING_IDS } from '#lib/settings/archive-extensions-sync.js'
     import { onDestroy, onMount } from 'svelte'
 
@@ -47,7 +49,11 @@
 
     const { searchQuery }: Props = $props()
 
-    const shouldShow = $derived(createShouldShow(searchQuery))
+    // The extension lists are search terms too, so an edit to one re-filters a search in progress.
+    const shouldShow = $derived.by(() => {
+        for (const row of ARCHIVE_FORMAT_KEYS) rowExtensions(row)
+        return createShouldShow(searchQuery)
+    })
 
     const ZIP_ID: ArchiveEnterSettingId = 'behavior.archiveEnter.zip'
     const OOXML_ID: ArchiveEnterSettingId = 'behavior.archiveEnter.ooxml'

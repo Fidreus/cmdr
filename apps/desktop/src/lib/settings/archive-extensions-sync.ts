@@ -57,20 +57,37 @@ export function followArchiveExtensionSettings(): void {
   }
 }
 
+/** The push running now (or the last one), which the next waits behind. */
+let lastPush: Promise<void> = Promise.resolve()
+/** A push waiting for `lastPush`, which every call made meanwhile joins. */
+let waitingPush: Promise<void> | null = null
+
 /**
- * Tells the backend the archive rows' edits, read fresh (the bundle row never reaches it). The
- * main window's settings applier calls it at startup and on each change. Never throws: a push the
+ * Tells the backend the archive rows' edits, read fresh when the push STARTS (the bundle row never
+ * reaches it). The main window's settings applier calls it at startup and on each change. Pushes
+ * run one at a time, in order, and the calls that pile up behind a running one share ONE push that
+ * carries the final fold: one blur saving two rows makes two calls, and two overlapping IPC calls
+ * could land in either order, leaving the backend on the older fold. Never throws: a push the
  * backend refuses is logged, and the startup pushes after this one still run.
  */
-export async function pushArchiveExtensionsToBackend(): Promise<void> {
-  try {
-    await setArchiveExtensions(toOverrides(readArchiveExtensionDeltas()))
-  } catch (error) {
-    log.warn('Couldn’t push the archive extension lists to the backend: {error}', { error })
-  }
+export function pushArchiveExtensionsToBackend(): Promise<void> {
+  if (waitingPush !== null) return waitingPush
+  const push = lastPush.then(async () => {
+    waitingPush = null
+    try {
+      await setArchiveExtensions(toOverrides(readArchiveExtensionDeltas()))
+    } catch (error) {
+      log.warn('Couldn’t push the archive extension lists to the backend: {error}', { error })
+    }
+  })
+  waitingPush = push
+  lastPush = push
+  return push
 }
 
 /** Lets the next `followArchiveExtensionSettings` subscribe again. For tests. */
 export function resetArchiveExtensionSyncForTests(): void {
   following = false
+  lastPush = Promise.resolve()
+  waitingPush = null
 }

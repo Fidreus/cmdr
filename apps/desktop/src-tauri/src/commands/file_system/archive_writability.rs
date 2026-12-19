@@ -7,11 +7,12 @@
 use crate::file_system::volume::manager::{ArchiveWritability, get_volume_manager};
 
 /// How writes into the archive at `path` (the archive file, or any path inside it) on
-/// `volume_id` go: `writable` for a zip on the archive route, `readOnly` for any other
-/// confirmed archive, `notAnArchive` when nothing routes there (a plain file, its bytes
-/// no archive format). Resolves the archive as a listing entering it would, so it costs
-/// the same confirm (a stat and a few hundred bytes read, at most a bounded prefix for
-/// a compressed stream).
+/// `volume_id` go: `writable` for a zip on the archive route, `writableDocument` for a
+/// document there, `readOnly` for any other confirmed archive, `notAnArchive` when
+/// nothing routes there (a plain file, its bytes no archive format, or bytes that
+/// couldn't be read), `undecided` when the drive outran the routing deadline. Resolves
+/// the archive as a listing entering it would, so it costs the same confirm (a stat,
+/// and for an added name its bytes once per file identity).
 #[tauri::command]
 #[specta::specta]
 pub async fn archive_writability(volume_id: String, path: String) -> ArchiveWritability {

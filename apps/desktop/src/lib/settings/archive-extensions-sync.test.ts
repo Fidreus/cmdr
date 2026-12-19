@@ -76,7 +76,39 @@ describe('pushArchiveExtensionsToBackend', () => {
     store.values.set('behavior.archiveExtensions.ooxml', ['-cbr'])
     store.values.set('behavior.archiveExtensions.bundle', ['+plugin'])
     await pushArchiveExtensionsToBackend()
-    expect(setArchiveExtensionsMock).toHaveBeenCalledExactlyOnceWith({ added: ['war'], removed: ['cbr'] })
+    expect(setArchiveExtensionsMock).toHaveBeenCalledExactlyOnceWith({
+      addedArchives: ['war'],
+      addedDocuments: [],
+      removed: ['cbr'],
+    })
+  })
+
+  it('runs pushes one at a time and sends the final fold, so a blur that saves two rows can’t end on the first', async () => {
+    let releaseFirst = (): void => {}
+    setArchiveExtensionsMock.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          releaseFirst = resolve
+        }),
+    )
+    store.values.set('behavior.archiveExtensions.zip', ['+war'])
+    const first = pushArchiveExtensionsToBackend()
+    await Promise.resolve()
+    // While the first is in flight, the blur saves both rows: two calls, one push.
+    store.values.set('behavior.archiveExtensions.zip', ['+war', '+ktmod'])
+    const second = pushArchiveExtensionsToBackend()
+    store.values.set('behavior.archiveExtensions.ooxml', ['+odt'])
+    const third = pushArchiveExtensionsToBackend()
+    expect(third).toBe(second)
+    expect(setArchiveExtensionsMock).toHaveBeenCalledTimes(1)
+    releaseFirst()
+    await Promise.all([first, second, third])
+    expect(setArchiveExtensionsMock).toHaveBeenCalledTimes(2)
+    expect(setArchiveExtensionsMock).toHaveBeenLastCalledWith({
+      addedArchives: ['ktmod', 'war'],
+      addedDocuments: ['odt'],
+      removed: [],
+    })
   })
 
   it('never throws when the backend refuses, so the startup pushes after it still run', async () => {

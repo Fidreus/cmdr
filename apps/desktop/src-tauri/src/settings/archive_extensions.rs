@@ -8,8 +8,9 @@
 //! is what the backend uses before the frontend exists. ❗ The two must agree, entry
 //! reading included: both tests read `archive_extension_fold_cases.json`.
 //!
-//! - `added`: the `+x` across the Archives and Docs & packs rows whose `x` isn't a
-//!   built-in archive suffix.
+//! - `added_archives` / `added_documents`: the `+x` in the Archives / Docs & packs row whose
+//!   `x` isn't a built-in archive suffix. The row matters: a zip with a Docs & packs name is
+//!   a document, with a document's guards. One in both rows (a hand edit) is a document.
 //! - `removed`: the built-ins with a `-x` in their OWN row (one of that row's defaults)
 //!   and no `+x` in either of those two rows. The App bundles row never counts: a `.cbz`
 //!   moved there is a folder's Enter policy, and doesn't make a file browsable.
@@ -80,12 +81,14 @@ fn is_ooxml_row_default(extension: &str) -> bool {
 
 /// The backend's view of the three rows (the module doc's fold). Sorted, each once.
 pub(super) fn fold_archive_extension_rows(rows: &ArchiveExtensionRows<'_>) -> ArchiveExtensionOverrides {
-    let mut plus = Vec::new();
+    let mut plus_archives = Vec::new();
+    let mut plus_documents = Vec::new();
     let mut minus = Vec::new();
     for (row, in_ooxml_row) in [(rows.zip, false), (rows.ooxml, true)] {
         for entry in row.iter().filter_map(|entry| edit(entry)) {
             match entry {
-                Edit::Add(x) => plus.push(x),
+                Edit::Add(x) if in_ooxml_row => plus_documents.push(x),
+                Edit::Add(x) => plus_archives.push(x),
                 Edit::Remove(x) if is_built_in_archive_extension(&x) && is_ooxml_row_default(&x) == in_ooxml_row => {
                     minus.push(x);
                 }
@@ -93,17 +96,29 @@ pub(super) fn fold_archive_extension_rows(rows: &ArchiveExtensionRows<'_>) -> Ar
             }
         }
     }
-    let mut added: Vec<String> = plus
-        .iter()
-        .filter(|x| !is_built_in_archive_extension(x))
-        .cloned()
+    let added = |plus: &[String], also_not_in: &[String]| -> Vec<String> {
+        plus.iter()
+            .filter(|x| !is_built_in_archive_extension(x) && !also_not_in.contains(x))
+            .cloned()
+            .collect()
+    };
+    // An extension in both rows (a hand edit; the frontend refuses it) is a document,
+    // the kind with the guards, as `cmdr_fs`'s table reads it.
+    let mut added_archives = added(&plus_archives, &plus_documents);
+    let mut added_documents = added(&plus_documents, &[]);
+    let mut removed: Vec<String> = minus
+        .into_iter()
+        .filter(|x| !plus_archives.contains(x) && !plus_documents.contains(x))
         .collect();
-    let mut removed: Vec<String> = minus.into_iter().filter(|x| !plus.contains(x)).collect();
-    for list in [&mut added, &mut removed] {
+    for list in [&mut added_archives, &mut added_documents, &mut removed] {
         list.sort();
         list.dedup();
     }
-    ArchiveExtensionOverrides { added, removed }
+    ArchiveExtensionOverrides {
+        added_archives,
+        added_documents,
+        removed,
+    }
 }
 
 #[cfg(test)]
@@ -111,12 +126,14 @@ mod tests {
     use super::*;
 
     #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
     struct FoldCase {
         name: String,
         zip: Vec<String>,
         ooxml: Vec<String>,
         // `bundle` too, which this fold never reads (module doc).
-        added: Vec<String>,
+        added_archives: Vec<String>,
+        added_documents: Vec<String>,
         removed: Vec<String>,
     }
 
@@ -139,7 +156,8 @@ mod tests {
             assert_eq!(
                 folded,
                 ArchiveExtensionOverrides {
-                    added: case.added,
+                    added_archives: case.added_archives,
+                    added_documents: case.added_documents,
                     removed: case.removed,
                 },
                 "{}",

@@ -471,7 +471,12 @@ fn the_archive_extension_rows_fold_into_the_backend_seed() {
         "behavior.archiveExtensions.bundle": ["+plugin", "+cbr"]
     }"#;
     let seeded = parse_settings(json).unwrap().archive_extensions;
-    assert_eq!(seeded.added, ["ktmod", "war"]);
+    assert_eq!(seeded.added_archives, ["ktmod"]);
+    assert_eq!(
+        seeded.added_documents,
+        ["war"],
+        "the Docs & packs row's additions are documents"
+    );
     // `.cbz` moved between the archive rows stays; `.cbr` taken out of its row goes.
     assert_eq!(seeded.removed, ["cbr"]);
     assert_eq!(

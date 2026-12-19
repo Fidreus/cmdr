@@ -19,26 +19,29 @@ predicates confirm a `.zip` via `std::fs::metadata` + a local magic read, which 
 `../delete/mod.rs`, rename `../rename.rs`, copy-out / move-out source
 `commands/file_system/volume_copy.rs::resolve_source` and the scan-preview source) and `path_crosses_archive_boundary`
 (create `../create.rs`), which confirm through the parent's OWN `get_metadata` + 512-byte `read_range` for a remote
-parent (`cmdr-archive`'s `confirm_archive_boundary_on_parent`, the same one the registry's `resolve` asks) and keep the
+parent (`cmdr-archive`'s `ArchiveConfirmer::confirm_on_parent`, the same one the registry's `resolve` asks) and keep the
 zero-network `std::fs` fast path for a local one. Copy/move INTO already routed correctly (the dest goes through the
 async `resolve` → `dest_resolved.is_archive`). The `route_*` functions then re-split the confirmed app path with the
 pure-text `routing::archive_and_inner` (`archive_boundary_candidate_at`; NOT `confirm_archive_boundary`, whose `std::fs`
 confirm would wrongly fail for a remote zip): confirmation already happened at the seam. Pinned by
-`crates/cmdr-archive/src/boundary_on_parent_test.rs` (the confirm: local, remote, a sniff fault, mislabeled) and the
+`crates/cmdr-archive/src/confirmer_test.rs` (the confirm: local, remote, a sniff fault, mislabeled) and the
 `path_is_inside_archive_*` tests in `apps/desktop/src-tauri/src/file_system/volume/manager/archive_routing.rs` (the
 registry's routing).
 
 ## The write guard (`routing.rs`)
 
 Every existing-archive route (create, rename, delete, copy-in, move-out) calls `ensure_archive_writable` before the
-mutator, typed `ReadOnlyDevice` on a refusal. A built-in name answers by its suffix (`ensure_zip_writable`: `Zip` or
-`Ooxml`, so `.zip`, `.cbz`, and the document containers, `crates/cmdr-archive/DETAILS.md` § "Document containers are
-zips you can edit"). A name the person ADDED in Settings (`.ktmod`) says no format, so the guard asks the host which
-format the archive routed there was REGISTERED with, the one its bytes were confirmed as (`registered_archive_format`:
-`resolve` on the parent drive, `RoutedKind::Archive`, `ArchiveVolume::format`), and admits only `Zip`. Nothing routed
-there, or any other format, is refused. Why bytes and never a default: `crates/cmdr-archive/DETAILS.md` § "Archive
-extensions the person added". `ensure_zip_writable` alone refuses an added name, so a site that skips the host can only
-err read-only. Pinned by `routing_tests.rs`.
+mutator, typed `ReadOnlyDevice` on a refusal. It answers by the format the host REGISTERED the archive routed there with
+(`registered_archive_format`: `resolve` on the parent drive, `RoutedKind::Archive`, `ArchiveVolume::format`): `Zip` and
+`Ooxml` are writable (`crates/cmdr-archive/DETAILS.md` § "Document containers are zips you can edit"), every other
+format is refused. That one answer covers a built-in name (registered as its suffix's format) and a name the person
+ADDED in Settings (`.ktmod`, registered as what its bytes were confirmed as). With nothing routed there, a built-in name
+answers by its suffix (`ensure_zip_writable`), and an added name, which says no format, is refused, so a site that skips
+the host can only err read-only. Why bytes and never a default: `crates/cmdr-archive/DETAILS.md` § "Archive extensions
+the person added".
+
+`is_document_container` (whether copy-in leaves out `__MACOSX` sidecars, `Changeset::document`) reads the same
+registered format, so a zip added to the Docs & packs row keeps a document's guards. Pinned by `routing_tests.rs`.
 
 ## Local vs remote: one closure, one dispatcher (`run_managed_edit`)
 

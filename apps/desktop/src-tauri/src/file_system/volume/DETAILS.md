@@ -121,7 +121,7 @@ and each is capped by an LRU of its own; `ResolvedVolume.routed` says which one 
 - **`RoutedKind::Archive`** (`manager/archive_routing.rs`), when the path crosses a `.zip` boundary. Confirming a
   boundary on a remote parent (direct SMB / MTP) costs a `get_metadata` plus a 512-byte `read_range` over the
   network, where a local parent confirms with a `std::fs` stat and magic sniff. The detectors are `cmdr-archive`'s
-  (`confirm_archive_boundary_at`, `confirm_remote_archive_boundary`); the manager forks local vs remote, and keeps the
+  (`ArchiveConfirmer::confirm_on_disk`, `confirm_remote`, one table snapshot per route); the manager forks local vs remote, and keeps the
   registration, the LRU, and the watch (its `statfs` and arming run on the blocking pool, fire and forget). A remote
   parent's archive id hashes the path as written, a local one's the canonical file; `forget_archive_index` tries both.
 - **❌ `resolve` never asks the disk on the executor** (`manager/routing_disk.rs`, #1182). A "local" parent includes an

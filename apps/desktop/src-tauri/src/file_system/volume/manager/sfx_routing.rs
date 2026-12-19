@@ -11,7 +11,7 @@ use crate::file_system::volume::Volume;
 use crate::ignore_poison::IgnorePoison;
 use cmdr_archive::{ArchiveFormat, ArchiveVolume};
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, RelativeAppPathBuf};
-use cmdr_fs::archive_format::{sfx_boundary_candidate_at, sniffed_format_for_name};
+use cmdr_fs::archive_format::{sfx_boundary_candidate_at_in, sniffed_format_for_name};
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
@@ -131,7 +131,7 @@ impl VolumeManager {
         parent: &Arc<dyn Volume>,
         path: &AppPath,
     ) -> Option<(AppPathBuf, RelativeAppPathBuf, u64)> {
-        let (exe, inner) = sfx_boundary_candidate_at(path)?;
+        let (exe, inner) = sfx_boundary_candidate_at_in(&self.archive_extensions_now(), path)?;
         let name = exe.file_name().and_then(AppName::native_text)?;
         // A direct archive name (`x.zip`) is the other route's; only the sniffed tier is here.
         sniffed_format_for_name(&name)?;

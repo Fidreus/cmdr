@@ -48,7 +48,7 @@
 //!
 //! Around them: [`boundary`] (the routing detector a host uses to decide when to
 //! mint an `ArchiveVolume`, with its parent-aware confirm,
-//! [`confirm_archive_boundary_on_parent`]) and [`watch`] (the live
+//! [`ArchiveConfirmer`]) and [`watch`] (the live
 //! content watch on the backing file).
 //!
 //! See `CLAUDE.md` for the must-knows and `DETAILS.md` for the `ArchiveVolume`
@@ -77,7 +77,7 @@ pub mod watch;
 pub mod fuzzing;
 
 mod apple_double;
-mod boundary_on_parent;
+mod confirmer;
 mod detect;
 mod mutation;
 mod sfx;
@@ -97,10 +97,9 @@ pub mod test_fixtures;
 pub use mutation::mutator;
 
 pub use boundary::{
-    confirm_archive_boundary_at, has_supported_archive_extension, path_crosses_archive_boundary,
-    path_is_inside_archive, path_targets_archive_file,
+    has_supported_archive_extension, path_crosses_archive_boundary, path_is_inside_archive, path_targets_archive_file,
 };
-pub use boundary_on_parent::{confirm_archive_boundary_on_parent, confirm_remote_archive_boundary};
+pub use confirmer::{AddedFormatMemo, ArchiveConfirmer};
 pub use read::{
     ArchiveByteSource, ArchiveEntryReader, ArchiveError, ArchiveFormat, ArchiveIndex, ArchiveIndexCache, ArchiveNode,
     BytesSource, DEFAULT_TAIL_CACHE_LEN, LocalFileSource, QuarantineReason, SanitizedName, SubtreeExtractReader,
