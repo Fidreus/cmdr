@@ -606,24 +606,11 @@ fn listed_children_on(
 mod tests {
     use std::sync::Arc;
 
-    use rusqlite::Connection;
-
     use super::*;
     use crate::indexing::host::volumes::{self, FakeVolumeProvider};
+    use crate::indexing::read::test_support::index_with_sub_and_file;
     use crate::indexing::store::ROOT_ID;
     use cmdr_fs::volume::InMemoryVolume;
-
-    /// A temp index with one directory holding one file, and nothing listed yet.
-    fn index_with_an_unlisted_dir() -> (Connection, i64, tempfile::TempDir) {
-        let dir = tempfile::tempdir().expect("temp dir");
-        let store = IndexStore::open(&dir.path().join("queries-test-index.db")).expect("open store");
-        let conn = IndexStore::open_write_connection(store.db_path()).expect("write connection");
-        let sub = IndexStore::insert_entry_v2(&conn, ROOT_ID, "sub", true, false, None, None, None, None)
-            .expect("insert dir");
-        IndexStore::insert_entry_v2(&conn, sub, "seen.txt", false, false, Some(1), Some(1), None, None)
-            .expect("insert file");
-        (conn, sub, dir)
-    }
 
     /// A directory with rows under it but no listing answers "not indexed", not a
     /// partial listing.
@@ -636,7 +623,7 @@ mod tests {
     /// can't say so about rows handed over as if they were the whole story.
     #[test]
     fn an_unlisted_directorys_rows_are_not_its_contents() {
-        let (conn, sub, _dir) = index_with_an_unlisted_dir();
+        let (conn, sub, _dir) = index_with_sub_and_file("queries-test-index.db");
 
         assert!(
             listed_children_on(&conn, sub).expect("list").is_none(),

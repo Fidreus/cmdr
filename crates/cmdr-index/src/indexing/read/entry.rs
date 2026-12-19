@@ -34,25 +34,13 @@ fn entry_at(conn: &rusqlite::Connection, index_path: &str) -> Result<Option<Entr
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::indexing::store::ROOT_ID;
-
-    /// A temp index holding `/sub/seen.txt` (one byte).
-    fn index_with_a_file() -> (rusqlite::Connection, tempfile::TempDir) {
-        let dir = tempfile::tempdir().expect("temp dir");
-        let store = IndexStore::open(&dir.path().join("entry-test-index.db")).expect("open store");
-        let conn = IndexStore::open_write_connection(store.db_path()).expect("write connection");
-        let sub = IndexStore::insert_entry_v2(&conn, ROOT_ID, "sub", true, false, None, None, None, None)
-            .expect("insert dir");
-        IndexStore::insert_entry_v2(&conn, sub, "seen.txt", false, false, Some(1), Some(1), None, None)
-            .expect("insert file");
-        (conn, dir)
-    }
+    use crate::indexing::read::test_support::index_with_sub_and_file;
 
     /// An entry is read by its path: a file's size, a folder's kind, and nothing for a path with
     /// no row. The folder was never listed, and still answers.
     #[test]
     fn an_entry_is_read_by_its_path() {
-        let (conn, _dir) = index_with_a_file();
+        let (conn, _sub, _dir) = index_with_sub_and_file("entry-test-index.db");
 
         let file = entry_at(&conn, "/sub/seen.txt").expect("read").expect("a row");
         assert_eq!((file.is_directory, file.logical_size), (false, Some(1)));
