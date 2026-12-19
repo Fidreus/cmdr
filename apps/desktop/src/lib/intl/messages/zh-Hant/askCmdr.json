@@ -84,6 +84,14 @@
   "@askCmdr.tool.listDir.done": {
     "sourceHash": "5746fef"
   },
+  "askCmdr.tool.folderSizes.doing": "Measuring sizes",
+  "@askCmdr.tool.folderSizes.doing": {
+    "sourceHash": "be764bc"
+  },
+  "askCmdr.tool.folderSizes.done": "Measured sizes",
+  "@askCmdr.tool.folderSizes.done": {
+    "sourceHash": "6463a7b"
+  },
   "askCmdr.tool.importantFolders.doing": "正在找你的重要資料夾",
   "@askCmdr.tool.importantFolders.doing": {
     "sourceHash": "866aa38"
