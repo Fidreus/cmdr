@@ -29,4 +29,4 @@ transfers, the index, MCP, and agents carry on, and a menu bar item (a tray icon
 - **Row labels are raw `menu.tray.*` keys** through `menu_t_with`: no plurals, so a row names its destination, not a
   count.
 
-Idle cost with no window, decisions, platform notes, and what's unverified: `DETAILS.md`.
+Idle cost with no window (debug build: ~0.1% of a core, Cmdr 136 MB plus a 9 MB WebKit helper), decisions, platform notes, and what's unverified: `DETAILS.md`.

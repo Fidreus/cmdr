@@ -76,6 +76,22 @@ recommendation comment on #1991 (David, 2026-12-19). Measured basis: `docs/notes
 - `--background` on any OS asks for a windowless launch, honored only while the mode is on (the future `cmdr` wake
   uses it too). Turning the mode off unregisters the login item.
 
+## Idle cost with no window
+
+Measured on this build (debug dev build, system allocator, indexing off, macOS 27.2.1, M3 Max, other agents building in
+parallel; `cpu_diagnostics` mark/sinceMark and `footprint`, 2026-12-19). Debug numbers, as in the spike: a release build
+reads lower on the Rust side, and its WebContent is what the destroy frees.
+
+- **CPU: 0.095% of one core** over 180 s after the first close, nearly all `tokio-rt-worker` (0.092%), the main thread
+  0.001%. Over 120 s right after a 200,000-file copy finished windowless: 0.27% (live threads 0.08%, the rest threads
+  that exited during the copy's cleanup).
+- **Memory: Cmdr 136 MB, plus WebKit's Networking helper at 8.7 MB**; WebContent and the GPU helper exit with the
+  window. After the 200,000-file copy: 226–232 MB, the copy's own slack.
+- **No leak across cycles**: `cmdr://state` showed `listings: []` after each destroy and two listings (the two panes)
+  after each rebuild, over two destroy-and-rebuild cycles. A rebuild took about 2 s from the click to
+  `background_main_ready`.
+- The menu bar item's own cost: no timer, no polling; its worker sleeps on a channel until the transfer rows change.
+
 ## What isn't verified
 
 - The login-item launch detection and `SMAppService` itself need a signed bundle and a real login; a dev build reports
@@ -83,5 +99,7 @@ recommendation comment on #1991 (David, 2026-12-19). Measured basis: `docs/notes
 - Windows and Linux: the tray, the Run key, and the autostart entry compile (`clippy-windows`) but weren't run. Linux
   shows the menu on any click and reports no click events (libayatana-appindicator); packaging must ship the
   appindicator library. The Store's packaged Windows build may need a manifest `StartupTask` instead of the Run key.
+- The MCP `quit` tool asks a person, so with no window it refuses with `noWindow`; the menu bar item's Quit (or ⌘Q
+  once the window is back) is the way out. An agent-side quit with no window is open.
 - Full Disk Access with no window follows the process's code identity (`no-window-cost.md` § Full Disk Access); only a
   signed build can confirm it end to end.
