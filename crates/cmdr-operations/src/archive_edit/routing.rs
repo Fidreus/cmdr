@@ -11,7 +11,8 @@ use std::sync::Arc;
 
 use super::super::host::EngineHost;
 use super::super::types::{CompressFormat, ReadOnlySide, WriteOperationError};
-use cmdr_archive::{ArchiveFormat, ArchiveIndex, LocalFileSource};
+use cmdr_archive::{ArchiveFormat, ArchiveIndex, ArchiveVolume, LocalFileSource};
+use cmdr_fs::archive_format::{NameVerdict, archive_name_verdict};
 use cmdr_fs::volume::RoutedKind;
 
 /// The text a written entry takes for a native name: the name's own Unicode text, or
@@ -90,30 +91,78 @@ pub(super) fn read_only_error(path: &AppPath, side: ReadOnlySide) -> WriteOperat
 /// target returns the typed read-only refusal, leaving the archive untouched. The
 /// routing predicates stay format-agnostic (they also gate reads and navigation);
 /// this is the single write-side chokepoint.
-pub(crate) fn ensure_zip_writable(archive_path: &AppPath, side: ReadOnlySide) -> Result<(), WriteOperationError> {
-    match format_of(archive_path) {
+///
+/// A built-in name answers by its suffix ([`ensure_zip_writable`]). A name the
+/// person ADDED has no format by name, so the answer is the format the host
+/// REGISTERED it with, the one its bytes were confirmed as
+/// ([`registered_archive_format`]): writable when that's `Zip`, and read-only when
+/// it's anything else or nothing is routed there. `parent_volume_id` is the drive
+/// holding the archive, as the routing site resolved it.
+pub(crate) async fn ensure_archive_writable(
+    host: &EngineHost,
+    parent_volume_id: &str,
+    archive_path: &AppPath,
+    side: ReadOnlySide,
+) -> Result<(), WriteOperationError> {
+    if !matches!(verdict_of(archive_path), Some(NameVerdict::Added)) {
+        return ensure_zip_writable(archive_path, side);
+    }
+    match registered_archive_format(host, parent_volume_id, archive_path).await {
         Some(ArchiveFormat::Zip) => Ok(()),
         _ => Err(read_only_error(archive_path, side)),
     }
 }
 
-/// Which format a FRESH compress writes at `archive_path`, by its name suffix:
-/// zip, or 7z (written whole, never edited in place). Every other suffix, a
-/// document container included, gets the typed read-only refusal before anything
-/// is registered or written.
+/// [`ensure_archive_writable`] by the NAME alone: writable for a built-in zip
+/// suffix (`.zip`, `.cbz`), refused for every other one. A name the person added
+/// says no format, so it's refused here; ❌ never reach for this one where such a
+/// name can arrive.
+pub(crate) fn ensure_zip_writable(archive_path: &AppPath, side: ReadOnlySide) -> Result<(), WriteOperationError> {
+    match verdict_of(archive_path) {
+        Some(NameVerdict::Known(ArchiveFormat::Zip)) => Ok(()),
+        _ => Err(read_only_error(archive_path, side)),
+    }
+}
+
+/// The format of the archive volume the host routes `archive_path` on
+/// `parent_volume_id` to (the format it was registered with), or `None` when no
+/// archive is routed there.
+pub(crate) async fn registered_archive_format(
+    host: &EngineHost,
+    parent_volume_id: &str,
+    archive_path: &AppPath,
+) -> Option<ArchiveFormat> {
+    let resolved = host.volumes().resolve(parent_volume_id, archive_path).await;
+    if resolved.routed != Some(RoutedKind::Archive) {
+        return None;
+    }
+    resolved
+        .volume?
+        .as_any()
+        .downcast_ref::<ArchiveVolume>()
+        .map(ArchiveVolume::format)
+}
+
+/// Which format a FRESH compress writes at `archive_path`, by its name suffix in
+/// the BUILT-IN table, whatever the person edited in Settings: zip, or 7z (written
+/// whole, never edited in place). Every other suffix, a document container
+/// included, gets the typed read-only refusal before anything is registered or
+/// written.
 pub(crate) fn creatable_format(archive_path: &AppPath) -> Result<CompressFormat, WriteOperationError> {
-    match format_of(archive_path) {
+    let format = archive_path
+        .file_name()
+        .and_then(AppName::native_text)
+        .and_then(|name| cmdr_fs::archive_format::builtin_format_for_name(&name));
+    match format {
         Some(ArchiveFormat::Zip) => Ok(CompressFormat::Zip),
         Some(ArchiveFormat::SevenZ) => Ok(CompressFormat::SevenZ),
         _ => Err(read_only_error(archive_path, ReadOnlySide::Destination)),
     }
 }
 
-/// The archive format `path`'s last name denotes, read as its native text, as
-/// `cmdr_archive::format_for_path` reads a `std::path` name.
-fn format_of(path: &AppPath) -> Option<ArchiveFormat> {
-    let name = path.file_name()?.native_text()?;
-    cmdr_fs::archive_format::format_for_name(&name)
+/// What `path`'s last name says about being an archive, read as its native text.
+fn verdict_of(path: &AppPath) -> Option<NameVerdict> {
+    archive_name_verdict(&path.file_name()?.native_text()?)
 }
 
 /// Whether `inner_path` already exists in the archive at `archive_path` (on its

@@ -563,7 +563,8 @@ async fn route_archive_rename(
         return Err(MutationError::RenameAcrossArchives);
     }
     // Only zip archives are writable; tar and 7z are browse + extract only.
-    archive_edit::ensure_zip_writable(&from_archive, ReadOnlySide::Destination)
+    archive_edit::ensure_archive_writable(engine.host(), volume_id, &from_archive, ReadOnlySide::Destination)
+        .await
         .map_err(|_| MutationError::ArchiveReadOnly)?;
 
     // An entry name is text: a `from` whose name isn't names no entry, and a typed new name

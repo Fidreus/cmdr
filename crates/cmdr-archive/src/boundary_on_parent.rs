@@ -10,14 +10,15 @@
 //! `<format>`" means. One detector, never forked.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, RelativeAppPathBuf};
-use cmdr_fs::archive_format::archive_boundary_candidate_at;
+use cmdr_fs::archive_format::{NameVerdict, archive_boundary_candidate_at};
 use cmdr_fs::volume::Volume;
 
-use super::boundary::{ARCHIVE_MAGIC_PREFIX_LEN, bytes_match_archive_magic, confirms_on_disk, format_at};
+use super::boundary::{ARCHIVE_MAGIC_PREFIX_LEN, bytes_match_archive_magic, confirmed_format_on_disk, verdict_at};
+use super::read::ArchiveFormat;
 
 /// The boundary confirm for a path on `parent`: the `(archive_path, inner_path)`
 /// split when `path` crosses into a CONFIRMED archive (the archive file itself
-/// has an empty inner path), else `None`.
+/// has an empty inner path), with the format it was confirmed as, else `None`.
 ///
 /// Forks on `parent.supports_local_fs_access()`, ❌ never on whether the path
 /// happens to open locally: a local parent takes a `std::fs` stat and sniff of
@@ -28,20 +29,20 @@ use super::boundary::{ARCHIVE_MAGIC_PREFIX_LEN, bytes_match_archive_magic, confi
 pub async fn confirm_archive_boundary_on_parent(
     parent: &dyn Volume,
     path: &AppPath,
-) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
+) -> Option<(AppPathBuf, RelativeAppPathBuf, ArchiveFormat)> {
     let (archive_path, inner_path) = archive_boundary_candidate_at(path)?;
-    let confirmed = if parent.supports_local_fs_access() {
-        confirms_on_disk(&archive_path)
+    let format = if parent.supports_local_fs_access() {
+        confirmed_format_on_disk(&archive_path)
     } else {
         confirm_remote_archive_boundary(parent, &archive_path).await
-    };
-    confirmed.then_some((archive_path, inner_path))
+    }?;
+    Some((archive_path, inner_path, format))
 }
 
-/// Whether `archive_path` on a REMOTE `parent` is a real, browsable archive,
-/// confirmed through the parent's own I/O: the component must be a FILE (a
-/// directory named `foo.zip` loses to normal navigation) whose first
-/// [`ARCHIVE_MAGIC_PREFIX_LEN`] bytes (one tar block, covering a plain tar's
+/// The format `archive_path` on a REMOTE `parent` is confirmed as, when it's a
+/// real, browsable archive, confirmed through the parent's own I/O: the component
+/// must be a FILE (a directory named `foo.zip` loses to normal navigation) whose
+/// first [`ARCHIVE_MAGIC_PREFIX_LEN`] bytes (one tar block, covering a plain tar's
 /// ustar magic at offset 257) carry the format's magic.
 ///
 /// **Refuse typed on an unavailable primitive.** When the parent can't do a
@@ -51,20 +52,25 @@ pub async fn confirm_archive_boundary_on_parent(
 /// mis-listing the file as a plain one, and it starts browsing for real, with no
 /// code change, once the read works. Only a SUCCESSFUL read whose bytes don't
 /// match (a genuinely mislabeled file) declines.
-pub async fn confirm_remote_archive_boundary(parent: &dyn Volume, archive_path: &AppPath) -> bool {
+///
+/// **A name the person ADDED has no format to fall back on**, so its bytes decide
+/// alone (`crate::detect`): read by position, or from the start of a read stream on
+/// a parent with no positioned reads (an entry of another archive). A read that
+/// fails, or bytes no format reads, leave it a plain file.
+pub async fn confirm_remote_archive_boundary(parent: &dyn Volume, archive_path: &AppPath) -> Option<ArchiveFormat> {
     match parent.get_metadata(archive_path).await {
         Ok(meta) if !meta.is_directory => {}
         // A real remote folder named `foo.zip`, a missing file, or a metadata
         // fault: don't route.
-        _ => return false,
+        _ => return None,
     }
-    let Some(format) = format_at(archive_path) else {
-        return false;
-    };
-    match parent.read_range(archive_path, 0, ARCHIVE_MAGIC_PREFIX_LEN).await {
-        Ok(bytes) => bytes_match_archive_magic(format, &bytes),
-        // Can't sniff: route, and let the archive layer refuse typed.
-        Err(_) => true,
+    match verdict_at(archive_path)? {
+        NameVerdict::Known(format) => match parent.read_range(archive_path, 0, ARCHIVE_MAGIC_PREFIX_LEN).await {
+            Ok(bytes) => bytes_match_archive_magic(format, &bytes).then_some(format),
+            // Can't sniff: route, and let the archive layer refuse typed.
+            Err(_) => Some(format),
+        },
+        NameVerdict::Added => crate::detect::detect_format_on(parent, archive_path).await,
     }
 }
 

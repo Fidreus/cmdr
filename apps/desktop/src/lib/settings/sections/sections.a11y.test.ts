@@ -338,6 +338,7 @@ describe('OpeningFilesSection a11y', () => {
     if (key === 'behavior.archiveEnter.zip') return 'ask'
     if (key === 'behavior.archiveEnter.ooxml') return 'open'
     if (key === 'behavior.archiveEnter.bundle') return 'ask'
+    if (key.startsWith('behavior.archiveExtensions.')) return []
     return undefined
   })
 

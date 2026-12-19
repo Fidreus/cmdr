@@ -267,24 +267,16 @@ fn listings_matching(wanted: impl Fn(&AppPath) -> bool) -> Vec<(String, AppPathB
 /// mutation may touch. That distinction is exactly what the deleted
 /// `local_posix` guards got wrong.
 pub fn refresh_all_virtual_listings_after_toggle() {
-    use cmdr_fs::volume::DirectoryChange;
+    crate::listing_host::refresh_listings_where(is_inside_a_dot_git);
+}
 
-    for (volume_id, path) in listings_inside_a_dot_git() {
-        crate::listing_host::directory_changed(&volume_id, &path, DirectoryChange::FullRefresh);
-    }
+/// Whether `path` IS a `.git` directory or sits inside one.
+fn is_inside_a_dot_git(path: &AppPath) -> bool {
+    path.names().any(|name| name == ".git")
 }
 
 /// Every cached listing whose path IS a `.git` directory or sits inside one.
+#[cfg(test)]
 pub(crate) fn listings_inside_a_dot_git() -> Vec<(String, AppPathBuf)> {
-    let listings = crate::listing_host::listings();
-    listings
-        .summaries()
-        .into_iter()
-        .filter_map(|entry| {
-            listings
-                .location(&entry.listing_id)
-                .map(|(_, path)| (entry.volume_id, path))
-        })
-        .filter(|(_, path)| path.names().any(|name| name == ".git"))
-        .collect()
+    crate::listing_host::listings_where(is_inside_a_dot_git)
 }

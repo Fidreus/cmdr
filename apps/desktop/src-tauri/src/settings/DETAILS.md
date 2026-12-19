@@ -47,6 +47,11 @@ key noted where it differs from the field name.
 - `max_log_storage_mb: Option<u64>` (from `advanced.maxLogStorageMb`).
 - `error_reports_enabled: Option<bool>` (from `updates.errorReports`; Flow B opt-in, default off).
 - `show_virtual_git_portal: Option<bool>` (from `fileExplorer.git.showVirtualGitPortal`).
+- `archive_extensions: ArchiveExtensionOverrides` (from the `behavior.archiveExtensions.zip` and `.ooxml` delta rows,
+  folded by `archive_extensions.rs`; App bundles' row never reaches the backend): seeded into
+  `cmdr_fs::archive_format::set_archive_extensions` before anything lists; later changes arrive through the applier's
+  push (`set_archive_extensions`). The fold must match the frontend's `toOverrides`: both tests read
+  `archive_extension_fold_cases.json`.
 - `network_enabled: Option<bool>` (from `network.enabled`; default on, off renders the picker as "Network (disabled)").
 - `network_first_trigger_done: Option<bool>` (from `network.firstTriggerDone`; hidden internal flag, true once the macOS
   Local Network prompt has fired).

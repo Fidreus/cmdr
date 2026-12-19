@@ -50,6 +50,11 @@ import {
 } from './volume-capabilities'
 import { rowCanShareLink } from './row-capabilities'
 import { rememberSfxArchive, resetSfxArchivesForTests } from './confirmed-sfx-archives.svelte'
+import {
+  resetArchiveExtensionOverridesForTests,
+  setArchiveExtensionOverrides,
+} from './archive-extension-overrides.svelte'
+import { rememberWritableArchive, resetWritableArchivesForTests } from './confirmed-writable-archives.svelte'
 
 function vol(partial: Partial<VolumeInfo> & { id: string }): VolumeInfo {
   return {
@@ -808,6 +813,25 @@ describe('capabilitiesForPane — kind-from-path resolution', () => {
     }
     for (const path of ['/x/foo.zip/inner', '/x/outer.zip', '/x/plain/folder']) {
       expect(archiveReadOnlyReason(path), path).toBeNull()
+    }
+  })
+
+  it('keeps an archive with an added extension read-only until the backend confirms its bytes as zip', () => {
+    volumes.list = [vol({ id: 'root', fsType: 'apfs', category: 'main_volume' })]
+    setArchiveExtensionOverrides({ added: ['ktmod'], removed: [] })
+    try {
+      expect(capabilitiesForPane('root', '/x/pack.ktmod/d').kind).toBe('archive')
+      expect(archiveReadOnlyReason('/x/pack.ktmod/d')).toBe('format')
+      rememberWritableArchive('/x/pack.ktmod')
+      expect(archiveReadOnlyReason('/x/pack.ktmod/d')).toBeNull()
+      expect(capabilitiesForPane('root', '/x/pack.ktmod/d').canWrite).toBe(true)
+      // A confirmation is per archive, and a built-in name still follows its suffix alone.
+      expect(archiveReadOnlyReason('/x/other.ktmod')).toBe('format')
+      rememberWritableArchive('/x/foo.tar')
+      expect(archiveReadOnlyReason('/x/foo.tar/d')).toBe('format')
+    } finally {
+      resetArchiveExtensionOverridesForTests()
+      resetWritableArchivesForTests()
     }
   })
 

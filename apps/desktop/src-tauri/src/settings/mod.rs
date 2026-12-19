@@ -1,6 +1,7 @@
 //! Settings module: loads settings from tauri-plugin-store's JSON file at startup.
 
 mod ai_gates;
+mod archive_extensions;
 mod ask_cmdr;
 pub mod loader;
 mod restricted_shortcuts;

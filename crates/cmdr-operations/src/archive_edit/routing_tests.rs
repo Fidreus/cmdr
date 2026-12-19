@@ -2,8 +2,10 @@
 //! duplicate-existence oracle (including the REMOTE-parent path, which must read
 //! through the parent volume, not attempt a local file open).
 
+use super::routing::{creatable_format, ensure_zip_writable};
 use super::test_support::*;
 use super::*;
+use crate::types::CompressFormat;
 use crate::types::ReadOnlySide;
 
 /// The guard carries the caller's side through, because a tar has the same two
@@ -177,4 +179,69 @@ fn an_inner_path_with_no_text_names_no_entry() {
     );
     let empty = RelativeAppPath::new("").expect("the archive's root");
     assert_eq!(join_inner_path(empty, "new.txt").as_deref(), Some("new.txt"));
+}
+
+/// A name the person added in Settings (`.ktmod`) has no format by name: the guard
+/// answers from the format the host REGISTERED it with, the one its bytes were
+/// confirmed as. A zip is writable, a 7z read-only, and a name nothing routes is
+/// refused, ❌ never defaulted to a zip. The name-only guard refuses it outright.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_added_name_is_writable_only_when_its_registered_format_is_zip() {
+    use cmdr_archive::{ArchiveFormat, ArchiveVolume};
+    use cmdr_fs::testing::archive_extensions::ScopedArchiveExtensions;
+    use cmdr_fs::volume::RoutedKind;
+    use cmdr_fs::volume::host::VolumeHost;
+
+    let _edits = ScopedArchiveExtensions::new(&["ktmod"], &[]);
+    let engine = TestOperations::new();
+    let (id, parent) = register_remote_zip(&engine, Path::new("/share/zipped.ktmod"), &[("a.txt", b"x")]).await;
+    let zipped = cmdr_fs::app_path!("/share/zipped.ktmod");
+    let packed = cmdr_fs::app_path!("/share/packed.ktmod");
+    for (path, format) in [(zipped, ArchiveFormat::Zip), (packed, ArchiveFormat::SevenZ)] {
+        let archive = ArchiveVolume::new_at(
+            Arc::clone(&parent) as Arc<dyn Volume>,
+            path.to_owned(),
+            format,
+            VolumeHost::detached(),
+        );
+        engine
+            .volumes()
+            .route(path, RoutedKind::Archive, Arc::new(archive) as Arc<dyn Volume>);
+    }
+
+    let side = ReadOnlySide::Destination;
+    assert!(ensure_archive_writable(engine.host(), &id, zipped, side).await.is_ok());
+    for path in [packed, cmdr_fs::app_path!("/share/unrouted.ktmod")] {
+        let err = ensure_archive_writable(engine.host(), &id, path, side)
+            .await
+            .expect_err("read-only");
+        assert!(matches!(err, WriteOperationError::ReadOnlyDevice { .. }), "{err:?}");
+    }
+    assert!(
+        ensure_zip_writable(zipped, side).is_err(),
+        "the name alone says no format, so it never says writable"
+    );
+    // A built-in name still answers by its suffix, whatever is routed.
+    assert!(
+        ensure_archive_writable(engine.host(), &id, cmdr_fs::app_path!("/share/real.zip"), side)
+            .await
+            .is_ok()
+    );
+}
+
+/// Compress writes the format the BUILT-IN table names, whatever the person removed:
+/// taking `.zip` off the browsable list doesn't stop a compress to `x.zip`.
+#[test]
+fn a_fresh_compress_names_its_format_by_the_built_in_table() {
+    use cmdr_fs::testing::archive_extensions::ScopedArchiveExtensions;
+    let _edits = ScopedArchiveExtensions::new(&["ktmod"], &["zip", "7z"]);
+    assert!(matches!(
+        creatable_format(cmdr_fs::app_path!("/x/new.zip")),
+        Ok(CompressFormat::Zip)
+    ));
+    assert!(matches!(
+        creatable_format(cmdr_fs::app_path!("/x/new.7z")),
+        Ok(CompressFormat::SevenZ)
+    ));
+    assert!(creatable_format(cmdr_fs::app_path!("/x/new.ktmod")).is_err());
 }

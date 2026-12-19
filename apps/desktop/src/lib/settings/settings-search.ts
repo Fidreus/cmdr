@@ -114,7 +114,14 @@ function buildSearchIndex(): SearchIndex {
 function indexEntry(entry: SearchableEntry, locale: string): SearchIndexEntry {
   const sectionPath = entry.section.map(sectionTitle).join(' › ')
   const label = entry.label
-  const parts = [sectionPath, label, entry.description, ...keywordsIn(locale, entry), ...(entry.terms ?? [])]
+  const parts = [
+    sectionPath,
+    label,
+    entry.description,
+    ...keywordsIn(locale, entry),
+    ...(entry.terms ?? []),
+    ...(entry.liveTerms?.() ?? []),
+  ]
   // A tip's summary line shows under the label, so it's findable like the description it heads.
   if (entry.summary) parts.push(entry.summary)
   if (entry.card !== undefined) parts.push(entry.card)
@@ -321,8 +328,9 @@ export function anyVisible(shouldShow: (id: string) => boolean, ...ids: string[]
 }
 
 /**
- * Clear the search index. A language change needs no call (the index is keyed by catalog); this
- * is for tests that flip the platform.
+ * Clear the search index, so the next search rebuilds it. A language change needs no call (the
+ * index is keyed by catalog); a change to a setting's `liveTerms` does, and so do tests that flip
+ * the platform.
  */
 export function clearSearchIndex(): void {
   searchIndex = null

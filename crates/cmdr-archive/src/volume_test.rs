@@ -972,7 +972,7 @@ async fn entry_paths_keep_a_url_rooted_archive_path_spelled_exactly() {
         )
         .await
         .expect("load remote zip into parent store");
-    let (archive_path, inner) =
+    let (archive_path, inner, _format) =
         crate::boundary_on_parent::confirm_archive_boundary_on_parent(parent.as_ref(), pane_path)
             .await
             .expect("boundary");

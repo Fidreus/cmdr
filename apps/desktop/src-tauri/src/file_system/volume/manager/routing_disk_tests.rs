@@ -38,7 +38,7 @@ impl ShareThatNeverAnswers {
 }
 
 impl RoutingDisk for ShareThatNeverAnswers {
-    fn confirm_archive(&self, _path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
+    fn confirm_archive(&self, _path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf, ArchiveFormat)> {
         self.hang();
         None
     }

@@ -119,7 +119,8 @@ the next section.
   leaves OS junk FILES out, one merged set on every OS, the person's per-operation choice; every copy-scan walk asks it
   of each listed child through `ScanBoundary::leaves_out`; the sets: § "OS junk files"; what a transfer does with them:
   `crates/cmdr-operations/src/transfer/DETAILS.md` § "OS junk files a transfer leaves out"), `archive_format.rs` (sole
-  source of truth for archive detection, and the extension-only split of a path at its archive component),
+  source of truth for archive detection, and the extension-only split of a path at its archive component) with
+  `archive_extensions.rs` (the person's added and removed extensions it reads: § "Archive extensions the person edits"),
   `file_extension.rs` (what counts as a name's extension, product-wide: § "What counts as an extension"),
   `file_identity/` (which node, which device, how many links: § "File identity"), `os_error/` (`OsErrorClass`: what an
   OS error code means, per OS, so nothing above it compares an errno: § "OS error classes"), `restic_view.rs` (the
@@ -869,6 +870,31 @@ rather than renaming across volumes.
 **Decision**: `FileId::node_u64` for the stores that keep a 64-bit inode (the index, the operation log's `NodeIdentity`,
 the viewer's pull record). **Why**: a wide id that doesn't fit reads as `None` (unknown), never as a truncated number
 that could collide with another node's.
+
+## Archive extensions the person edits (`archive_extensions`)
+
+Settings › Opening files lets a person add archive extensions (`.ktmod`) and remove built-ins (`.cbr`)
+(getcmdr/cmdr#1736). The built-in `SUFFIXES` table in `archive_format.rs` stays fixed (two parity tests parse its text:
+the frontend's `archive-paths.test.ts` and `cmdr-about`'s `sniff.rs`); the edits arrive as an
+`ArchiveExtensionOverrides { added, removed }` (the frontend's fold of its three rows, or the app's loader seed) and
+compile into one `ArchiveExtensions` table.
+
+- **One global, read by thin wrappers; a pure core that takes the table.** `format_for_name`,
+  `has_supported_archive_extension` (so `is_archive` per listing row), `archive_name_verdict`, `decompressed_name`, and
+  every boundary split read the process-wide table (`set_archive_extensions` swaps it; a read lock per name). The core,
+  `matching_suffix_in(table, name)` and `ArchiveExtensions`' methods, takes it as a parameter, so a table test never
+  touches the global; a route or guard test that must uses `testing::archive_extensions::ScopedArchiveExtensions`. A
+  host that never sets it (the browser demo, tools) keeps the built-in table.
+- **The longest matching suffix decides**, built-in and added alike; when it's a removed built-in the name is a plain
+  file, so removing `.tar.gz` doesn't turn `x.tar.gz` into a `.gz`. The frontend's `archive-paths.ts` (`nameVerdict`)
+  decides the same way.
+- **An added suffix has no format by name** (`NameVerdict::Added`; `format_for_name` is `None`): `cmdr-archive`'s
+  confirm finds it in the bytes (`crates/cmdr-archive/DETAILS.md` § "Archive extensions the person added").
+- **Compress names its format by the built-in table** (`builtin_format_for_name`): what a fresh `x.zip` is doesn't
+  depend on whether Cmdr browses `.zip` names.
+- **What can't be added:** an `.exe` or anything ending in one (the sniffed self-extracting tier owns it), and an entry
+  that can't be a suffix (empty, a slash, whitespace, an empty part). Matching is case-insensitive (Unicode lowercase
+  for added suffixes, as the frontend compares).
 
 ## What counts as an extension (`file_extension`)
 

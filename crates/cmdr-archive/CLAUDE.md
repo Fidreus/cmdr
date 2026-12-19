@@ -11,7 +11,7 @@ browses, extracts, **writes**; every other format (tar, 7z, LZH, cab, RAR, OOXML
 
 - `src/volume.rs` (+ `src/volume_{load,streams,remote_source,scan,paths,password,errors}.rs`): the only `Volume`-trait
   code.
-- `src/boundary.rs` (+ `src/boundary_on_parent.rs`): the SHARED boundary detector, magic, and local-or-remote confirm.
+- `src/boundary.rs` (+ `src/boundary_on_parent.rs`, `src/detect.rs`): the SHARED boundary detector and confirm.
 - `src/apple_double.rs`: the AppleDouble sidecar codec (`__MACOSX/._x`), read on extract and written on compress.
 - `src/read/CLAUDE.md` (the reading engine: Zip Slip, DoS caps, sans-IO fsm, codecs), `src/mutation/CLAUDE.md` (the
   zip-only temp+rename write side), `src/watch/CLAUDE.md` (the live content watch).
@@ -29,9 +29,9 @@ browses, extracts, **writes**; every other format (tar, 7z, LZH, cab, RAR, OOXML
 
 ## Routing must-knows
 
-- **Format is decided by NAME SUFFIX (`format_for_name`, the single source of truth), then confirmed by per-format magic
-  (`boundary.rs`).** Longest-suffix wins: `.tar.gz` is a gzip tar, a bare `.gz` a one-file folder. ❌ Don't fork a
-  second detector; the host shares this one.
+- **Format is decided by NAME SUFFIX (`format_for_name`), then confirmed by magic (`boundary.rs`).** ❌ No second
+  detector. A suffix the person ADDED has no format: its bytes decide, and the host registers the FOUND one, ❌ never a
+  default. DETAILS § "Archive extensions the person added".
 - **This backend is headless: it never registers itself.** The host mints an `ArchiveVolume` on demand and LRU-caps it;
   every read site re-resolves, so eviction is safe.
 - **An `.exe` is NOT an archive by name** (`is_archive` false). Enter probes it once (`src/sfx.rs`: one read of at most

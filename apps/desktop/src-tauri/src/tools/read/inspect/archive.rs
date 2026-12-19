@@ -15,7 +15,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
-use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 
 use serde::Serialize;
 
@@ -28,7 +28,7 @@ use crate::file_viewer::ViewerError;
 use crate::file_viewer::materialize::MaterializedFile;
 use crate::search::format_size;
 use cmdr_archive::ArchiveNode;
-use cmdr_archive::{ArchiveVolume, format_for_name};
+use cmdr_archive::ArchiveVolume;
 use cmdr_fs::archive_format::archive_boundary_candidate_at;
 
 /// Immediate children one archive row lists. Past it the row says `truncated` and the
@@ -231,11 +231,9 @@ fn inspect_archive_path(
         } else {
             (None, unix_secs(node.modified))
         };
-        let format = archive_path
-            .file_name()
-            .and_then(AppName::native_text)
-            .and_then(|name| format_for_name(&name))
-            .map_or("archive", |f| f.label());
+        // The format the archive was registered with: its name's, or for a name the
+        // person added, the one its bytes were confirmed as.
+        let format = archive.format().label();
         let children = index.list(inner).unwrap_or_default();
         let mut content = listing(
             format,

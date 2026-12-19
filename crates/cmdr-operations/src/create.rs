@@ -382,8 +382,15 @@ async fn route_archive_create(
     let (archive_path, inner_parent) =
         archive_edit::archive_and_inner(parent).ok_or(MutationError::ArchiveNotEditable)?;
     // Only zip archives are writable; tar and 7z are browse + extract only.
-    archive_edit::ensure_zip_writable(&archive_path, ReadOnlySide::Destination)
-        .map_err(|_| MutationError::ArchiveReadOnly)?;
+    let parent_volume_id = volume_id.as_deref().unwrap_or("root");
+    archive_edit::ensure_archive_writable(
+        engine.host(),
+        parent_volume_id,
+        &archive_path,
+        ReadOnlySide::Destination,
+    )
+    .await
+    .map_err(|_| MutationError::ArchiveReadOnly)?;
     // An entry name is text, so a parent folder whose name isn't names no folder of the zip.
     let inner_path = archive_edit::join_inner_path(&inner_parent, name).ok_or_else(|| MutationError::NotFound {
         path: parent.wire().into_owned(),
@@ -393,7 +400,6 @@ async fn route_archive_create(
     // mkdir/mkfile paths use, so the FE shows the standard "already exists" copy
     // instead of the raw `zip` "Duplicate filename" the mutator would hit at
     // write time — and no temp is built for a doomed edit.
-    let parent_volume_id = volume_id.as_deref().unwrap_or("root");
     if archive_edit::archive_inner_exists(engine.host(), parent_volume_id, &archive_path, &inner_path).await {
         return Err(MutationError::AlreadyExists { name: name.to_string() });
     }

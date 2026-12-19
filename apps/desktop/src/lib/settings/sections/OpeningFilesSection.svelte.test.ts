@@ -35,6 +35,7 @@ function setDefaultSettings(_level = 6, enter: Partial<Record<'zip' | 'ooxml' | 
     if (key === 'behavior.archiveEnter.zip') return enter.zip ?? 'ask'
     if (key === 'behavior.archiveEnter.ooxml') return enter.ooxml ?? 'open'
     if (key === 'behavior.archiveEnter.bundle') return enter.bundle ?? 'ask'
+    if (key.startsWith('behavior.archiveExtensions.')) return []
     return undefined
   })
 }
@@ -123,16 +124,30 @@ describe('OpeningFilesSection Enter behavior rows', () => {
   it('gives each format its own row, in the "What Enter does" card', async () => {
     const target = await mountSection()
 
-    expect(rowLabelsInCard(target, 'What Enter does')).toEqual(['Archives', 'Documents and packages', 'App bundles'])
+    // Each Enter row is followed by its extension list.
+    expect(rowLabelsInCard(target, 'What Enter does')).toEqual([
+      'Archives',
+      'Archive extensions',
+      'Documents and packages',
+      'Document and package extensions',
+      'App bundles',
+      'App bundle extensions',
+    ])
 
     target.remove()
   })
 
-  it('leaves out the bundle row where the OS has no app bundles', async () => {
+  it('leaves out the bundle rows where the OS has no app bundles', async () => {
     withCapabilities()
     const target = await mountSection()
 
-    expect(rowLabelsInCard(target, 'What Enter does')).toEqual(['Archives', 'Documents and packages'])
+    expect(rowLabelsInCard(target, 'What Enter does')).toEqual([
+      'Archives',
+      'Archive extensions',
+      'Documents and packages',
+      'Document and package extensions',
+    ])
+    expect(target.querySelector('#behavior\\.archiveExtensions\\.bundle')).toBeNull()
 
     target.remove()
   })
@@ -162,7 +177,10 @@ describe('OpeningFilesSection Enter behavior rows', () => {
     // the blob it replaced had one label for all three formats.
     const target = await mountSection('docx')
 
-    expect(rowLabelsInCard(target, 'What Enter does')).toEqual(['Documents and packages'])
+    expect(rowLabelsInCard(target, 'What Enter does')).toEqual([
+      'Documents and packages',
+      'Document and package extensions',
+    ])
     // The rules card (absent here: no `openWithRules`) never stands empty beside it.
     expect(Array.from(target.querySelectorAll('.section-card-label')).map((el) => el.textContent.trim())).toEqual([
       'What Enter does',

@@ -165,6 +165,8 @@ export interface SearchableEntry {
   /** See `SettingDefinition.keywordsKey` / `.terms`. */
   keywordsKey?: SearchKeywordsKey
   terms?: string[]
+  /** See `SettingDefinition.liveTerms`. */
+  liveTerms?: () => readonly string[]
   /** See `SettingDefinition.searchAllLocales`. */
   searchAllLocales?: true
 }
@@ -238,6 +240,12 @@ export interface SettingDefinition {
    * belongs in `keywordsKey`, or no other language can ever find it by its own word.
    */
   terms?: string[]
+  /**
+   * Language-neutral terms that follow live state, read each time the search index builds: the
+   * archive rows' extensions, which the person edits. Whatever changes them clears the index
+   * (`clearSearchIndex`), so the next search sees the new ones.
+   */
+  liveTerms?: () => readonly string[]
   /**
    * Index this setting's label under EVERY catalog, plus every locale's own name ("Svenska",
    * "Magyar", "Русский") and English name ("Swedish"), so it's findable whatever the UI speaks. For the Language
@@ -575,6 +583,10 @@ export interface SettingsValues {
   'behavior.archiveEnter.zip': EnterAction
   'behavior.archiveEnter.ooxml': EnterAction
   'behavior.archiveEnter.bundle': EnterAction
+  /** A row's edits to its extensions, `+ext` added and `-ext` removed (`archive-extension-lists.ts`). */
+  'behavior.archiveExtensions.zip': string[]
+  'behavior.archiveExtensions.ooxml': string[]
+  'behavior.archiveExtensions.bundle': string[]
   // Deflate level (1..=9, default 6) for user-driven zip writes; read at dispatch and passed in the operation config
   'behavior.archiveCompressionLevel': number
   // The format the Compress dialog starts on; its zip / 7z toggle writes it

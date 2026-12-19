@@ -66,7 +66,13 @@ import { virtualGitBoundaryIndex } from '../../git/path-detection'
 import { resticViewComponentIndex } from '../../restic/path-detection'
 import { getShowVirtualGitPortal } from '#lib/settings/reactive-settings.svelte.js'
 import { isPlainFilesystemPath } from '#lib/path/canonical.js'
-import { archiveBoundaryIndex, hasSupportedArchiveExtension, isWritableArchiveName } from './archive-paths'
+import {
+  archiveBoundaryIndex,
+  hasSupportedArchiveExtension,
+  isUserAddedArchiveName,
+  isWritableArchiveName,
+} from './archive-paths'
+import { isConfirmedWritableArchive } from './confirmed-writable-archives.svelte'
 import { isShareListLocation } from '#lib/servers/share-list-path.js'
 
 /**
@@ -725,7 +731,8 @@ function routedCapabilities(components: readonly string[]): VolumeCapabilities |
  * Why a pane inside an archive takes no writes, so a refusal can say so:
  * - `nested`: an archive inside an archive, whatever its format. An edit would have to rewrite
  *   every archive around it (the backend's `RoutedKind::NestedArchive`). Wins over `format`.
- * - `format`: the archive's format is browse + extract only (tar, 7z, RAR, a document container).
+ * - `format`: the archive's format is browse + extract only (tar, 7z, RAR, a document container),
+ *   or its extension is one the person added and the backend hasn't confirmed its bytes as zip.
  */
 export type ArchiveReadOnlyReason = 'nested' | 'format'
 
@@ -744,7 +751,12 @@ export function archiveReadOnlyReason(path: string): ArchiveReadOnlyReason | nul
 
 function archiveReadOnlyReasonAt(components: readonly string[], archiveAt: number): ArchiveReadOnlyReason | null {
   if (components.slice(archiveAt + 1).some(hasSupportedArchiveExtension)) return 'nested'
-  return isWritableArchiveName(components[archiveAt]) ? null : 'format'
+  const name = components[archiveAt]
+  if (isWritableArchiveName(name)) return null
+  // An extension the person added names no format: only the bytes the backend read do.
+  const confirmedZip =
+    isUserAddedArchiveName(name) && isConfirmedWritableArchive(components.slice(0, archiveAt + 1).join('/'))
+  return confirmedZip ? null : 'format'
 }
 
 /**
