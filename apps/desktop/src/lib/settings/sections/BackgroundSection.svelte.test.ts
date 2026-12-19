@@ -11,11 +11,10 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, tick } from 'svelte'
-import type { LoginItemState } from '#lib/ipc/bindings.js'
 
 const state = vi.hoisted(() => ({
   keepRunning: false,
-  loginState: 'off' as LoginItemState,
+  loginState: 'off',
 }))
 const setOpenAtLogin = vi.hoisted(() => vi.fn<(enabled: boolean) => Promise<unknown>>())
 

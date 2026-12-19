@@ -7,7 +7,7 @@ import { mount, tick } from 'svelte'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
 import type { LoginItemState } from '#lib/ipc/bindings.js'
 
-const state = vi.hoisted(() => ({ keepRunning: true, loginState: 'off' as LoginItemState }))
+const state = vi.hoisted(() => ({ keepRunning: true, loginState: 'off' }))
 
 vi.mock('#lib/settings/settings-store.js', () => ({
   getSetting: vi.fn((key: string) => (key === 'behavior.keepRunningInBackground' ? state.keepRunning : undefined)),
