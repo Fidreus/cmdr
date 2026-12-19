@@ -13,6 +13,16 @@ use std::sync::Arc;
 use cmdr_fs::rt::Runtime;
 use cmdr_operations::Operations;
 
+mod disk_access;
+mod log_reads;
+mod settled_ops;
+mod volume_facts;
+
+pub use disk_access::{DiskAccess, DiskAccessFact};
+pub use log_reads::OperationLogReads;
+pub use settled_ops::{SettledEnding, SettledOp, SettledOps};
+pub use volume_facts::VolumeFactsSource;
+
 /// The values and seams a host answers for the tools.
 pub struct Host {
     engine: Option<Operations>,
@@ -21,6 +31,8 @@ pub struct Host {
     // ── Seams (append new ones at the end) ──
     volume_facts: Option<Arc<dyn VolumeFactsSource>>,
     disk_access: Option<Arc<dyn DiskAccess>>,
+    log_reads: Option<Arc<dyn OperationLogReads>>,
+    settled_ops: Option<Arc<dyn SettledOps>>,
 }
 
 impl Host {
@@ -34,6 +46,8 @@ impl Host {
                 max_result_tokens,
                 volume_facts: None,
                 disk_access: None,
+                log_reads: None,
+                settled_ops: None,
             },
         }
     }
@@ -69,6 +83,17 @@ impl Host {
     pub fn disk_access(&self) -> Option<&dyn DiskAccess> {
         self.disk_access.as_deref()
     }
+
+    /// The operation log's journal, or `None` when this host didn't supply one.
+    pub fn log_reads(&self) -> Option<&Arc<dyn OperationLogReads>> {
+        self.log_reads.as_ref()
+    }
+
+    /// The record of settled operations and its change signal, or `None` when this host didn't
+    /// supply one.
+    pub fn settled_ops(&self) -> Option<&Arc<dyn SettledOps>> {
+        self.settled_ops.as_ref()
+    }
 }
 
 /// Builds a [`Host`]: from [`Host::builder`].
@@ -102,9 +127,16 @@ impl HostBuilder {
         self.host.disk_access = Some(disk_access);
         self
     }
-}
 
-mod volume_facts;
-pub use volume_facts::VolumeFactsSource;
-mod disk_access;
-pub use disk_access::{DiskAccess, DiskAccessFact};
+    /// The journal the job tools read history from.
+    pub fn log_reads(mut self, log_reads: Arc<dyn OperationLogReads>) -> Self {
+        self.host.log_reads = Some(log_reads);
+        self
+    }
+
+    /// The record of settled operations `operation_status` reads, and waits on.
+    pub fn settled_ops(mut self, settled_ops: Arc<dyn SettledOps>) -> Self {
+        self.host.settled_ops = Some(settled_ops);
+        self
+    }
+}

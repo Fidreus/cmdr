@@ -37,7 +37,10 @@ pub use budget::{
     CHARS_PER_TOKEN_ESTIMATE, FittedItems, estimate_serialized_tokens, estimate_tokens_str, fit_to_result_budget,
 };
 pub use ctx::{CallCtx, ToolAnswer, ToolFailure, WriteIntent};
-pub use host::{DiskAccess, DiskAccessFact, Host, HostBuilder, VolumeFactsSource};
+pub use host::{
+    DiskAccess, DiskAccessFact, Host, HostBuilder, OperationLogReads, SettledEnding, SettledOp, SettledOps,
+    VolumeFactsSource,
+};
 pub use index_status::{freshness_token, status_token};
 pub use params::string_list_param;
 pub use shown::{holds_escape, is_false, is_zero, shown, shown_opt};

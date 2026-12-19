@@ -61,9 +61,10 @@ Depth for the handlers shared with outside clients. `CLAUDE.md` holds the must-k
   § "Answering the password prompt".
 - **`downloads.rs`**: `go_to_latest_download` (resolves via `downloads::commands::go_to_latest_download`, then
   `mcp-nav-to-path` + `mcp-move-cursor`).
-- **`operation_log.rs`**: `operations_list`, `operations_get` (short-lived read-only connection over the query API,
-  the `commands/operation_log.rs` pattern), `operations_rollback` (opens the rollback question for a person; § `operations_rollback`).
-  The pure filter/param parsers and the typed-refusal shape are unit-tested in `operation_log/tests.rs`. Both read
+- **`operation_log.rs`**: `operations_rollback` (opens the rollback question for a person; § `operations_rollback`),
+  reading the journal through `apps/desktop/src-tauri/src/tools/hosted/log_reads.rs`. `operations_list` / `operations_get` live in
+  `cmdr-agent-tools` (`crates/cmdr-agent-tools/src/jobs/log.rs`).
+  The typed-refusal shape is unit-tested in `operation_log/tests.rs`, the reads' parsers in the crate. Both read
   responses go through `fit_to_result_budget` and carry `returned` / `total` / `truncated` (`operations_list` keeps its
   original `count`, equal to `returned`), so a page cut for size is visible and resumable with `offset`. Both name an operation `operationId`, what `operations_get`
   and `operations_rollback` take, though the journal row they come from says `opId`.

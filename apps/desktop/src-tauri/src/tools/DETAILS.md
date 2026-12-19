@@ -45,7 +45,10 @@ and the human gate don't change; it names the crate's schema and handler with th
 builds the crate's `Host` and `CallCtx` in `hosted/` (`hosted::host`, `call_ctx`) and maps its `ToolFailure` back onto
 `ToolError` with a plain function. `hosted/` sits inside `tools/` because the seams it answers reach `sensitive.rs`,
 `location/`, and `ui_state`, and a module outside would cycle with the dispatch. The `Host` is managed on the app on
-first use, and cached only once the write engine is installed. Each seam the app answers is its own file in `hosted/` (`disk_access.rs`: the Full Disk Access facts, over `fda_gate`, `tcc_paths`, and the quiet grant check). The crate's rules: `crates/cmdr-agent-tools/DETAILS.md`.
+first use, and cached only once the write engine is installed. Each seam the app answers is its own file in `hosted/`
+(`volume_facts.rs`: the place facts; `disk_access.rs`: the Full Disk Access facts, over `fda_gate`, `tcc_paths`, and the
+quiet grant check; `log_reads.rs`: the journal; `settled_ops.rs`: the terminal ring and its signal). The crate's rules:
+`crates/cmdr-agent-tools/DETAILS.md`.
 
 **What's left of the cycle.** `tools` still imports `agent::{store, suggested_ops, memory, chat::budget, types,
 llm::types, AgentDb}`, because proposal and memory handlers write the agent's stores and the size contract shares the one
@@ -730,8 +733,11 @@ tool-result JSON the model reads.
   - **Two sources, one per kind of fact.** `VolumeSummary` is shared with `cmdr://state` and the envelope; `root`,
     `asOf`, and the favorites' locations come from `VolumeFacts` in the pure `to_volume_map`, so a field added for this
     tool can't reach the YAML by accident. `app_state` embeds the same map's `volumes`.
-- **`operations_list` / `operations_get`** — the shipped handlers (`tools/actions/operation_log.rs`), whose schemas and
-  coverage flags fit either caller.
+- **`operations_list` / `operations_get`** — the handlers live in `cmdr-agent-tools` (`crates/cmdr-agent-tools/src/jobs/log.rs`, run through
+  `host_params`), whose schemas and coverage flags fit either caller; golden results pin their answers byte for byte
+  (`tools/tests/operation_log_golden_tests.rs`).
+- **`operation_status`** — one operation's state by id from the engine, the terminal ring, or the journal, and a
+  `waitSeconds` wait that subscribes to the ring's settle-or-park signal (`crates/cmdr-agent-tools/src/jobs/status.rs`).
 - **`search_photos`** (`tools/actions/photos.rs`) — photo search by description (CLIP),
   in-image text (OCR), or Vision tag. Shapes the `media_index` read API into a TEXT-ONLY DTO (path + volume + typed
   `matchKind` + optional score + optional OCR snippet / no image bytes), reuses `media_index`'s own `volume_state` for

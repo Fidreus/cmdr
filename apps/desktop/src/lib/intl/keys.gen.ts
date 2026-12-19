@@ -955,6 +955,8 @@ export type MessageKey =
   | 'askCmdr.tool.openUnderCursor.doing'
   | 'askCmdr.tool.openUnderCursor.done'
   | 'askCmdr.tool.openUnderCursor.tried'
+  | 'askCmdr.tool.operationStatus.doing'
+  | 'askCmdr.tool.operationStatus.done'
   | 'askCmdr.tool.operationsGet.doing'
   | 'askCmdr.tool.operationsGet.done'
   | 'askCmdr.tool.operationsList.doing'

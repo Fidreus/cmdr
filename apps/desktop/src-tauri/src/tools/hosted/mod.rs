@@ -16,6 +16,8 @@ use super::{Caller, ToolCtx, ToolError, ToolResult};
 use crate::agent::chat::budget::MAX_TOOL_RESULT_TOKENS;
 
 mod disk_access;
+pub(crate) mod log_reads;
+mod settled_ops;
 mod volume_facts;
 
 /// The app's one [`Host`], managed on the app so a later seam can hold its handle.
@@ -37,7 +39,7 @@ pub(crate) fn host<R: Runtime>(app: &AppHandle<R>) -> Arc<Host> {
     if let Some(host) = slot.0.get() {
         return Arc::clone(host);
     }
-    let host = build_host();
+    let host = build_host(app);
     if host.engine().is_none() {
         return Arc::new(host);
     }
@@ -45,13 +47,15 @@ pub(crate) fn host<R: Runtime>(app: &AppHandle<R>) -> Arc<Host> {
 }
 
 /// The app's answers, one builder call per value or seam (append new seams at the end).
-fn build_host() -> Host {
+fn build_host<R: Runtime>(app: &AppHandle<R>) -> Host {
     let mut builder = Host::builder(crate::volume_host::host().runtime(), MAX_TOOL_RESULT_TOKENS);
     if let Ok(engine) = crate::operations_host::operations() {
         builder = builder.engine(engine.clone());
     }
     builder = builder.volume_facts(Arc::new(volume_facts::AppVolumeFacts));
     builder = builder.disk_access(Arc::new(disk_access::AppDiskAccess::now()));
+    builder = builder.log_reads(Arc::new(log_reads::AppLogReads { app: app.clone() }));
+    builder = builder.settled_ops(Arc::new(settled_ops::AppSettledOps));
     builder.build()
 }
 

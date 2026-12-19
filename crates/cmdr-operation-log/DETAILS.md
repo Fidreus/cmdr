@@ -1310,8 +1310,8 @@ panel / alpha dialog / MCP tools. Two kinds of caller open their own short-lived
 `query.rs` (business logic — filtering, paging, dir-path resolution — lives there, never in the callers): the FE IPC
 surface is three thin pass-throughs (`commands/operation_log.rs`): `get_recent_operation_log_entries(limit, offset)`,
 `get_operation_log_detail(operation_id, item_limit, item_offset)`, and `get_operation_log_tree(operation_id, request)`
-(§ "The tree view"); the MCP `operations_list` / `operations_get` handlers (`tools/actions/operation_log.rs`) do the
-same off the MCP task.
+(§ "The tree view"); the MCP `operations_list` / `operations_get` handlers (`crates/cmdr-agent-tools/src/jobs/log.rs`)
+do the same off the MCP task, on a connection the host's `OperationLogReads` seam opens.
 
 - **A rollback is never listed as its own operation**: the feed and search take `rolls_back_op_id IS NULL`, and the
   original carries the state and the running reversal's id (§ "No rollback of a rollback").

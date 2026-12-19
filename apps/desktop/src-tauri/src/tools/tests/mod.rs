@@ -1,6 +1,7 @@
 mod about_item_tests;
 mod ack_system_tests;
 mod agent_view_tests;
+mod operation_log_golden_tests;
 mod queue_golden_tests;
 mod resource_indexing_tests;
 mod resource_log_tests;
