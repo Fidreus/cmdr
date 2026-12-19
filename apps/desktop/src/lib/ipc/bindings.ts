@@ -3315,7 +3315,8 @@ export const commands = {
   /**
    *  Shows a file list header's Sort by popup over `pane` (fire-and-forget): the three dates, the
    *  `requested` column's checked. At the pointer for a right-click, under the Full date header's
-   *  chevron (`anchor`) for its click or key. The pick comes back as `DateSortMenuPick`, carrying
+   *  chevron (`anchor`) for its click or key. `auto_column_widths` is a Full file pane's "Auto set
+   *  column widths" state, which adds that check below the dates (`None` leaves it out). The pick comes back as `DateSortMenuPick`, carrying
    *  `pane`, from `on_menu_event`, same shape as [`show_tab_context_menu`].
    */
   showDateSortMenu: (
@@ -3334,11 +3335,12 @@ export const commands = {
       // By when the item was added to its folder (macOS APFS and HFS+ only).
       | 'added'
       | null,
+    autoColumnWidths: boolean | null,
     anchor: {
       x: number
       y: number
     } | null,
-  ) => typedError<null, string>(__TAURI_INVOKE('show_date_sort_menu', { pane, requested, anchor })),
+  ) => typedError<null, string>(__TAURI_INVOKE('show_date_sort_menu', { pane, requested, autoColumnWidths, anchor })),
   /**
    *  Shows the function key bar's context menu (fire-and-forget): a single "Hide
    *  function key bar" item. The click is delivered asynchronously via the
@@ -7434,6 +7436,7 @@ export const events = {
   aiStarting: makeEvent<AiStarting>('ai-starting'),
   aiVerifying: makeEvent<AiVerifying>('ai-verifying'),
   askCmdrTurn: makeEvent<AskCmdrTurn>('ask-cmdr-turn'),
+  autoColumnWidthsPick: makeEvent<AutoColumnWidthsPick>('auto-column-widths-pick'),
   backgroundCloseAsked: makeEvent<BackgroundCloseAsked>('background-close-asked'),
   bulkRenameCheckProgress: makeEvent<BulkRenameCheckProgress>('bulk-rename-check-progress'),
   clipboardPasteSettled: makeEvent<ClipboardPasteSettled>('clipboard-paste-settled'),
@@ -9458,6 +9461,14 @@ export type AuthMode =
 
 // Authentication options available for a share.
 export type AuthOptions = 'guest_only' | 'credentials_only' | 'guest_or_credentials'
+
+/**
+ *  `auto-column-widths-pick`: the header popup's "Auto set column widths" check was picked.
+ *  Emitted to the main window, which flips that pane's active tab between auto and manual.
+ */
+export type AutoColumnWidthsPick = {
+  pane: PaneSide
+}
 
 /**
  *  Which automated run launched this process, if any. The frontend turns it into the run's
@@ -14686,7 +14697,13 @@ export type InPageContextMenuRequest =
   // `show_tab_context_menu`'s.
   | { menu: 'tab'; isPinned: boolean; canClose: boolean; hasOtherUnpinnedTabs: boolean }
   // `show_date_sort_menu`'s.
-  | { menu: 'dateSort'; pane: PaneSide; requested: SortColumn | null; anchor: MenuAnchor | null }
+  | {
+      menu: 'dateSort'
+      pane: PaneSide
+      requested: SortColumn | null
+      autoColumnWidths: boolean | null
+      anchor: MenuAnchor | null
+    }
   // `show_function_key_bar_context_menu`'s (none).
   | { menu: 'functionKeyBar' }
   // `show_viewer_context_menu`'s.
@@ -27211,6 +27228,11 @@ export type TabInfo = {
   path: string
   pinned: boolean
   active: boolean
+  /**
+   *  The tab's Full-view columns keep the widths the user dragged ("Auto set column widths" is
+   *  off). Absent from an older frontend's push, which reads as auto.
+   */
+  manualColumnWidths?: boolean
 }
 
 /**

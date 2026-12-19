@@ -1527,6 +1527,7 @@
             "items": {
               "type": "string"
             },
+            "minItems": 1,
             "description": "For cancel only: several operations to cancel at once."
           }
         },
@@ -1862,7 +1863,9 @@
               "rename",
               "createFolder",
               "createFile",
-              "archiveEdit"
+              "archiveEdit",
+              "tag",
+              "attributes"
             ]
           },
           "initiator": {
@@ -1870,7 +1873,8 @@
             "enum": [
               "user",
               "aiClient",
-              "agent"
+              "agent",
+              "agentEdited"
             ]
           },
           "executionStatus": {
@@ -1895,10 +1899,12 @@
           },
           "limit": {
             "type": "integer",
+            "minimum": 0,
             "description": "Default 50, max 1000; a page may come back shorter, with returned, total, and truncated; use offset for the rest."
           },
           "offset": {
             "type": "integer",
+            "minimum": 0,
             "description": "Operations to skip."
           }
         },
@@ -1921,10 +1927,12 @@
           },
           "limit": {
             "type": "integer",
+            "minimum": 0,
             "description": "Default 200, max 1000; a page may come back shorter, with returned, total, and truncated; use offset for the rest."
           },
           "offset": {
             "type": "integer",
+            "minimum": 0,
             "description": "Item rows to skip."
           }
         },

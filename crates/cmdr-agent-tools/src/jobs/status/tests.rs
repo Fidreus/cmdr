@@ -308,11 +308,27 @@ async fn a_wait_past_the_ceiling_or_no_id_is_refused() {
     )
     .await
     .expect_err("past the ceiling");
-    assert_eq!(failure.message, "'waitSeconds' must be a whole number from 0 to 55");
+    assert_eq!(
+        failure.message,
+        "'waitSeconds' takes a whole number from 0 to 55; got 56."
+    );
+    assert_eq!(
+        failure.data,
+        Some(json!({
+            "refusal": "invalidParams",
+            "field": "waitSeconds",
+            "got": 56,
+            "takes": "a whole number from 0 to 55",
+        }))
+    );
     let failure = operation_status(&host, &agent_call(), &json!({}))
         .await
         .expect_err("no id");
-    assert_eq!(failure.message, "Missing 'operationId' parameter");
+    assert_eq!(failure.message, "'operationId' takes a string; got nothing.");
+    let failure = operation_status(&host, &agent_call(), &json!({ "operationId": "" }))
+        .await
+        .expect_err("an empty id");
+    assert_eq!(failure.message, "'operationId' takes an operation id; got \"\".");
 }
 
 #[tokio::test]
@@ -321,7 +337,10 @@ async fn a_host_without_a_settled_record_says_so_in_a_typed_field() {
     let failure = operation_status(&host, &agent_call(), &json!({ "operationId": "op-1" }))
         .await
         .expect_err("nothing to read");
-    assert_eq!(failure.data, Some(json!({ "unavailable": "settledOperations" })));
+    assert_eq!(
+        failure.data,
+        Some(json!({ "refusal": "unavailable", "seam": "settledOperations" }))
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

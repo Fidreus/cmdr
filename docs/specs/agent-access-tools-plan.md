@@ -24,7 +24,8 @@ the same handlers later.
   both questions).
 - **Characterize, then move.** Every move milestone's FIRST commit lands app-side golden-result tests (the handler's
   JSON over fakes, for the cases its own tests name) and proves them green before any code moves. The tools-list fixture
-  pins schemas only, never results.
+  pins schemas only, never results. A moved tool's texts don't move a byte, outside a named, reviewed commit
+  (`docs/specs/typed-core-plan.md` TC1's refusal commit moved the five job tools' bad-value sentences, named).
 - **The one table stays the one table.** Every new or moved tool is an entry in
   `apps/desktop/src-tauri/src/tools/table.rs` with its `access`; `policy::admit` alone decides. The crate owns handlers
   and schemas, never the entries.
@@ -177,8 +178,11 @@ pub struct ToolFailure { pub code: i32, pub message: String, pub data: Option<se
 /// What `ToolResult` carries today: a JSON value. A text answer is `Value::String`, as `queue`'s are.
 pub type ToolAnswer = Result<serde_json::Value, ToolFailure>;
 
-// Every crate handler:
-pub async fn handler(host: &Host, ctx: &CallCtx, params: &serde_json::Value) -> ToolAnswer;
+// Every crate handler is one fn over the typed unit (`docs/specs/typed-core-plan.md` § 1): a `Tool` with a
+// request type (its derived schema is the input schema), an answer, and refusals as types, run by the adapter.
+pub async fn handler(host: &Host, ctx: &CallCtx, params: &serde_json::Value) -> ToolAnswer {
+    json::run::<MyTool>(host, ctx, params).await
+}
 ```
 
 - **`WriteIntent` is declared in M0** as an empty struct with its doc (M7 fills it), so `CallCtx` doesn't change shape
