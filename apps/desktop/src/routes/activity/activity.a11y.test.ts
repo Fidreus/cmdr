@@ -74,7 +74,7 @@ afterEach(() => {
 
 describe('AI activity window a11y', () => {
   it('empty state has no a11y violations', async () => {
-    await renderPage(null, '.empty-state')
+    await renderPage(null, '.window-empty-state')
     await expectNoA11yViolations(target)
   })
 
@@ -87,8 +87,8 @@ describe('AI activity window a11y', () => {
   })
 
   it('a refused read says so, with a retry, and has no a11y violations', async () => {
-    await renderPage(new Error('test refusal'), '.empty-state')
-    expect(target.querySelector('.empty-state button')).not.toBeNull()
+    await renderPage(new Error('test refusal'), '.window-empty-state')
+    expect(target.querySelector('.window-empty-state button')).not.toBeNull()
     await expectNoA11yViolations(target)
   })
 })

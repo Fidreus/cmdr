@@ -21,6 +21,7 @@
     import Chip from '#lib/ui/Chip.svelte'
     import Icon from '#lib/ui/Icon.svelte'
     import LinkButton from '#lib/ui/LinkButton.svelte'
+    import WindowEmptyState from '#lib/ui/WindowEmptyState.svelte'
     import ActivityRow from '#lib/activity/ActivityRow.svelte'
     import { createActivityFeed } from '#lib/activity/activity-feed.svelte.js'
     import {
@@ -131,21 +132,25 @@
 
     {#if initialized && !feed.loading}
         {#if feed.loadProblem && feed.entries.length === 0}
-            <div class="empty-state" role="status">
-                <p class="empty-body">{tString('activity.loadProblem')}</p>
+            <WindowEmptyState role="status" body={tString('activity.loadProblem')} bodyMaxWidth={360}>
                 <Button size="mini" onclick={() => void feed.refresh()}>{tString('activity.retry')}</Button>
-            </div>
+            </WindowEmptyState>
         {:else if isEmpty}
-            <div class="empty-state">
-                <span class="empty-icon" aria-hidden="true"><Icon name="history" size={28} /></span>
-                {#if feed.filtered}
-                    <p class="empty-title type-panel-title">{tString('activity.emptyFiltered.title')}</p>
-                    <p class="empty-body">{tString('activity.emptyFiltered.body')}</p>
-                {:else}
-                    <p class="empty-title type-panel-title">{tString('activity.empty.title')}</p>
-                    <p class="empty-body">{tString('activity.empty.body')}</p>
-                {/if}
-            </div>
+            {#if feed.filtered}
+                <WindowEmptyState
+                    icon="history"
+                    title={tString('activity.emptyFiltered.title')}
+                    body={tString('activity.emptyFiltered.body')}
+                    bodyMaxWidth={360}
+                />
+            {:else}
+                <WindowEmptyState
+                    icon="history"
+                    title={tString('activity.empty.title')}
+                    body={tString('activity.empty.body')}
+                    bodyMaxWidth={360}
+                />
+            {/if}
         {:else}
             <div class="scroller">
                 {#if feed.loadProblem}
@@ -260,29 +265,4 @@
         padding: var(--spacing-md);
     }
 
-    .empty-state {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: var(--spacing-xs);
-        padding: var(--spacing-xl);
-        text-align: center;
-    }
-
-    .empty-icon {
-        color: var(--color-text-tertiary);
-        margin-bottom: var(--spacing-xs);
-    }
-
-    .empty-title {
-        margin: 0;
-    }
-
-    .empty-body {
-        color: var(--color-text-secondary);
-        max-width: 360px;
-        margin: 0;
-    }
 </style>
