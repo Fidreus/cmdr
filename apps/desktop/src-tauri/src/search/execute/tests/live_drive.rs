@@ -25,7 +25,8 @@ use super::super::live_run::run_live_blocking;
 use super::*;
 use crate::ignore_poison::IgnorePoison;
 use crate::search::live::events::CollectorSearchEventSink;
-use crate::search::live::{self, AnswerEnding, CoverageKind, RunOrigin, SearchPhase, SearchRunCoverage, WalkEnding};
+use crate::search::live::{self, AnswerEnding, CoverageKind, RunOrigin, SearchPhase, WalkEnding};
+use cmdr_search::run::SearchRunCoverage;
 
 /// A platform-appropriate mount root: read routing only sends a path to a
 /// per-mount index under an external-mount prefix, and those differ per OS.

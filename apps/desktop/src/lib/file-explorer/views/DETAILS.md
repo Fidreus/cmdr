@@ -699,10 +699,10 @@ differ.
 - **Handles**: `div.column-resize-handle`, a 6 px strip straddling the border, `role="separator"`,
   `aria-orientation="vertical"`, `aria-valuenow/min/max`, labelled "Resize the {column} column". Siblings of the sort
   buttons, never inside one, and the pointerdown stops propagation, so no drag or double-click can sort. Not focusable:
-  the "Auto set column widths" command (`view.toggleAutoColumnWidths`, the View menu, the header's right-click popup) is
-  the keyboard route.
+  the "Automatic column widths" command (`view.toggleAutoColumnWidths`, the View menu, the header's right-click popup)
+  is the keyboard route.
 - **The toggle**: ticking returns the tab to auto; unticking seeds manual from the widths on screen
-  (`FullList.setAutoColumnWidths`). The menu check and availability: `../pane/DETAILS.md` § "Auto set column widths".
+  (`FullList.setAutoColumnWidths`). The menu check and availability: `../pane/DETAILS.md` § "Automatic column widths".
 - Pinned by `full-list-column-widths.test.ts`, `full-list-column-resize.svelte.test.ts`,
   `FullList.column-widths.svelte.test.ts`, `measure-column-widths.resize.test.ts`, and the E2E spec
   `test/e2e-playwright/column-widths.spec.ts`.

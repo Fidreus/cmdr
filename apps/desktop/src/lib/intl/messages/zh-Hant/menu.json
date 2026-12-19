@@ -283,9 +283,9 @@
   "@menu.view.showHiddenFiles": {
     "sourceHash": "b5ede7f"
   },
-  "menu.view.autoColumnWidths": "自動設定欄寬",
+  "menu.view.autoColumnWidths": "自動欄寬",
   "@menu.view.autoColumnWidths": {
-    "sourceHash": "2385e41"
+    "sourceHash": "7529b8e"
   },
   "menu.view.sortBy": "排序方式",
   "@menu.view.sortBy": {

@@ -239,7 +239,7 @@
     <!-- The column borders: drag one to resize the column on its LEFT, double-click it to fit
          that column to the rows on screen. Siblings of the sort buttons, never inside one, so
          neither a drag nor a double-click on a border can sort. Not focusable: the
-         "Auto set column widths" command and its menu items are the keyboard route, so the
+         "Automatic column widths" command and its menu items are the keyboard route, so the
          grip takes pointer events only and carries no key handler. -->
     {#each resizeHandles ?? [] as handle (handle.column)}
         <div

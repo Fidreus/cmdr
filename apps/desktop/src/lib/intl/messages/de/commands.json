@@ -210,7 +210,7 @@
   },
   "commands.viewToggleAutoColumnWidths.label": "Automatische Spaltenbreiten ein-/ausschalten",
   "@commands.viewToggleAutoColumnWidths.label": {
-    "sourceHash": "77d040d"
+    "sourceHash": "560988a"
   },
   "commands.viewToggleAutoColumnWidths.description": "Passt die Spalten der Vollansicht an die Dateien an oder behält die per Ziehen eingestellten Breiten bei.",
   "@commands.viewToggleAutoColumnWidths.description": {

@@ -2,7 +2,33 @@
 //! harness, no running search, no index.
 
 use super::*;
-use crate::search::live::{CoverageKind, SearchRunCoverage};
+use cmdr_search::run::CoverageKind;
+use cmdr_search::translate::FixedZone;
+
+use crate::test_support::TEST_RESULT_TOKENS;
+
+/// A calendar a cell pins: UTC, so a date reads the same on every machine.
+fn calendar() -> Calendar {
+    Calendar(Arc::new(FixedZone {
+        today: time::macros::date!(2026 - 12 - 19),
+        offset_secs: 0,
+        switch_on: None,
+    }))
+}
+
+/// [`shape_answer`] on the pinned calendar and the test budget, with Full Disk Access offered
+/// only when a cell says so.
+fn shape_answer(answer: LiveAnswer, system_dirs_excluded: bool) -> SearchResult {
+    super::shape_answer(
+        answer,
+        system_dirs_excluded,
+        &Shaping {
+            calendar: calendar(),
+            offer_full_disk_access: false,
+        },
+        TEST_RESULT_TOKENS,
+    )
+}
 
 /// A run that covered everything, over `volume`.
 fn covered(volume: &str) -> SearchRunCoverage {
@@ -162,7 +188,7 @@ fn a_hit_carries_both_the_raw_number_and_the_spoken_one() {
     assert_eq!(hit.modified, Some(1_735_689_600));
     assert_eq!(
         hit.modified_human.as_deref(),
-        Some(format_local_date(1_735_689_600).as_str())
+        Some(calendar().format_date(1_735_689_600).as_str())
     );
     assert_eq!(result.match_count_human, "1 match", "and never \"1 matches\"");
 

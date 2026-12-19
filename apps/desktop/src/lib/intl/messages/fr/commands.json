@@ -210,7 +210,7 @@
   },
   "commands.viewToggleAutoColumnWidths.label": "Activer ou désactiver la largeur automatique des colonnes",
   "@commands.viewToggleAutoColumnWidths.label": {
-    "sourceHash": "77d040d"
+    "sourceHash": "560988a"
   },
   "commands.viewToggleAutoColumnWidths.description": "Ajuste les colonnes de la présentation complète aux fichiers ou conserve les largeurs définies en faisant glisser.",
   "@commands.viewToggleAutoColumnWidths.description": {

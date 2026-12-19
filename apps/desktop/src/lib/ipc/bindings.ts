@@ -3324,7 +3324,7 @@ export const commands = {
   /**
    *  Shows a file list header's Sort by popup over `pane` (fire-and-forget): the three dates, the
    *  `requested` column's checked. At the pointer for a right-click, under the Full date header's
-   *  chevron (`anchor`) for its click or key. `auto_column_widths` is a Full file pane's "Auto set
+   *  chevron (`anchor`) for its click or key. `auto_column_widths` is a Full file pane's "Automatic
    *  column widths" state, which adds that check below the dates (`None` leaves it out). The pick comes back as `DateSortMenuPick`, carrying
    *  `pane`, from `on_menu_event`, same shape as [`show_tab_context_menu`].
    */
@@ -9472,7 +9472,7 @@ export type AuthMode =
 export type AuthOptions = 'guest_only' | 'credentials_only' | 'guest_or_credentials'
 
 /**
- *  `auto-column-widths-pick`: the header popup's "Auto set column widths" check was picked.
+ *  `auto-column-widths-pick`: the header popup's "Automatic column widths" check was picked.
  *  Emitted to the main window, which flips that pane's active tab between auto and manual.
  */
 export type AutoColumnWidthsPick = {
@@ -27238,7 +27238,7 @@ export type TabInfo = {
   pinned: boolean
   active: boolean
   /**
-   *  The tab's Full-view columns keep the widths the user dragged ("Auto set column widths" is
+   *  The tab's Full-view columns keep the widths the user dragged ("Automatic column widths" is
    *  off). Absent from an older frontend's push, which reads as auto.
    */
   manualColumnWidths?: boolean

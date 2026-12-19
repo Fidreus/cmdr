@@ -210,7 +210,7 @@
   },
   "commands.viewToggleAutoColumnWidths.label": "切換自動欄寬",
   "@commands.viewToggleAutoColumnWidths.label": {
-    "sourceHash": "77d040d"
+    "sourceHash": "560988a"
   },
   "commands.viewToggleAutoColumnWidths.description": "讓完整顯示方式的欄寬配合檔案，或保留你拖移設定的欄寬。",
   "@commands.viewToggleAutoColumnWidths.description": {

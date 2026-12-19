@@ -17,7 +17,7 @@ pub struct TabInfo {
     pub path: String,
     pub pinned: bool,
     pub active: bool,
-    /// The tab's Full-view columns keep the widths the user dragged ("Auto set column widths" is
+    /// The tab's Full-view columns keep the widths the user dragged ("Automatic column widths" is
     /// off). Absent from an older frontend's push, which reads as auto.
     #[serde(default)]
     pub manual_column_widths: bool,

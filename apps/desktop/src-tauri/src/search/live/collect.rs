@@ -29,44 +29,7 @@ use std::time::Duration;
 use crate::ignore_poison::IgnorePoison;
 use crate::search::types::SearchResultEntry;
 
-use cmdr_search::run::{RunEnded, RunFailed, RunProgress, RunSink, SearchRunCoverage, SearchRunError};
-
-/// How a folded run ended, from the point of view of whoever was waiting.
-#[derive(Debug, Clone)]
-pub(crate) enum AnswerEnding {
-    /// The run reached its terminal state in time, and said what it couldn't
-    /// cover. `SearchRunCoverage::walk` still decides whether the list is
-    /// complete.
-    Settled(Box<SearchRunCoverage>),
-    /// The wait ran out first. The rows are real and the count is honest for
-    /// what had been searched; the walk is still going, so both are a lower
-    /// bound and the same search again continues from here.
-    StillWalking,
-    /// The run couldn't run at all: an unusable query, or an index that won't
-    /// open.
-    Failed {
-        /// Typed, word-free classification. Branch on this.
-        error: SearchRunError,
-        /// The sentence to show, rendered backend-side like the engine's.
-        message: String,
-    },
-}
-
-/// One live search, as a single answer.
-#[derive(Debug, Clone)]
-pub(crate) struct LiveAnswer {
-    /// The ONE volume routing picked.
-    pub(crate) target_volume_id: String,
-    /// The rows, in arrival order: the index's half, then the walk's. Empty for
-    /// a count-only run.
-    pub(crate) entries: Vec<SearchResultEntry>,
-    /// Every match, including the ones past the row cap.
-    pub(crate) match_count: u32,
-    /// Directories the walk turned up. Zero when nothing had to be walked, which
-    /// is how a caller tells an index-served answer from a walked one.
-    pub(crate) dirs_found: u64,
-    pub(crate) ending: AnswerEnding,
-}
+use cmdr_search::run::{AnswerEnding, LiveAnswer, RunEnded, RunFailed, RunProgress, RunSink};
 
 /// What the sink has heard so far.
 #[derive(Default)]

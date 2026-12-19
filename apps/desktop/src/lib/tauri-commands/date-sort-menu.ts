@@ -7,7 +7,7 @@ import { popContextMenu } from './in-page-menus'
 /**
  * Shows a file list header's native Sort by popup over `pane`: Date modified, Date created,
  * and Date added, `requested` checked, then, where `autoColumnWidths` isn't `null` (a file
- * pane's Full view), the "Auto set column widths" check in that state. `anchor` is where the chevron opens it (viewport CSS
+ * pane's Full view), the "Automatic column widths" check in that state. `anchor` is where the chevron opens it (viewport CSS
  * px); `null` opens it at the pointer, for a right-click. Native or in-page by the platform
  * (`popContextMenu`). Resolves once the menu closes (`popup()` blocks in Rust until then); the
  * pick arrives later as `onDateSortMenuPick`.
@@ -30,5 +30,5 @@ export async function showDateSortMenu(
  */
 export const onDateSortMenuPick = listenEvent(() => events.dateSortMenuPick)
 
-/** The header popup's "Auto set column widths" check was picked, with the pane the menu opened over. */
+/** The header popup's "Automatic column widths" check was picked, with the pane the menu opened over. */
 export const onAutoColumnWidthsPick = listenEvent(() => events.autoColumnWidthsPick)

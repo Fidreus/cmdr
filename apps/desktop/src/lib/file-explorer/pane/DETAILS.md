@@ -2640,7 +2640,7 @@ This push is the MENU BAR's answer. The right-click menu's `Services` submenu ov
 for as long as that menu is up, out of the `paths` argument `handleContextMenu` already computes; nothing extra is
 pushed for it (`src-tauri/src/services_menu/DETAILS.md` § "The right-click menu's Services submenu").
 
-## Auto set column widths
+## Automatic column widths
 
 The per-tab Full-view column widths themselves (auto or manual, the drag, the layout) are `../views/DETAILS.md` §
 "Resizable columns (#804)". This directory wires the tab state to the pane and to the three places the toggle lives.

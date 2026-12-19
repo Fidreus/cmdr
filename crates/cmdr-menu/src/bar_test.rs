@@ -463,7 +463,7 @@ fn every_handle_menu_state_keeps_is_built_exactly_once() {
                 EntryKind::Item(item) if item.tracking == Tracking::PinTab => Some("pin-tab".to_string()),
                 // Sort by's checks are kept in no field: `sort_checks.rs` finds them by id.
                 // Show menu bar has no native item: only a page draws it.
-                // Auto set column widths is a tracked row: `MenuState.items` keeps it.
+                // Automatic column widths is a tracked row: `MenuState.items` keeps it.
                 EntryKind::Check(check)
                     if !matches!(
                         check.role,

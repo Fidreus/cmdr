@@ -2,7 +2,7 @@
  * Full view's manual column widths, mounted (#804): auto renders today's grid with a
  * draggable border per column, a drag turns the tab manual from the rendered widths,
  * manual tracks never drop in a narrow pane (the rows scroll sideways and the header
- * follows), "Auto set column widths" switches both ways, and a list whose widths
+ * follows), "Automatic column widths" switches both ways, and a list whose widths
  * aren't the user's (no `onColumnWidthsStateChange`) has no handles at all.
  *
  * Widths come from the 7 px-per-character fake measurer: Ext 28, Size 40, date 107.
@@ -127,7 +127,7 @@ describe('FullList column widths', () => {
     expect(list.target.querySelector<HTMLElement>('.header-row')?.style.transform).toBe('translateX(-90px)')
   })
 
-  it('"Auto set column widths" goes back to auto, and leaves it from what’s on screen', async () => {
+  it('"Automatic column widths" goes back to auto, and leaves it from what’s on screen', async () => {
     const manual: ColumnWidthsState = { mode: 'manual', widths: { name: 300, ext: 40, size: 70, date: 120 } }
     const { list, live } = await mountWith(800, manual)
     const component = list.component as unknown as { setAutoColumnWidths: (auto: boolean) => void }

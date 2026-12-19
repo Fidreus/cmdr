@@ -41,7 +41,7 @@ pub struct BarInputs {
     /// Whether the page draws the bar now (View > Show menu bar, the `appearance.menuBar`
     /// setting the frontend pushes).
     pub show_menu_bar: bool,
-    /// Whether the focused pane's tab sizes its Full-view columns itself (View > Auto set column
+    /// Whether the focused pane's tab sizes its Full-view columns itself (View > Automatic column
     /// widths, which the frontend pushes).
     pub auto_column_widths: bool,
     pub active_pane: Pane,

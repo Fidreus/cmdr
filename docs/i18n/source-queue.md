@@ -251,8 +251,6 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   suggestions dialog uses": its title or the word inside? (vi)
 - `settings.behavior.backgroundCloseSheetShown.label` quotes "keeps running" loosely from `main.backgroundClose.title`;
   zh-Hant reshaped its title so the quote is a substring. (zh-Hant)
-- `menu.view.autoColumnWidths` "Auto set column widths" reads as an unhyphenated verb phrase; "Automatic column widths"
-  would read better (the palette label already says "auto column widths"). David reviews the copy. (all, #804)
 
 ## For the next translator pass
 

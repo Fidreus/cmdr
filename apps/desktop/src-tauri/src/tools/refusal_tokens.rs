@@ -69,6 +69,9 @@ pub(crate) const HOME_FOLDER: RefusalToken = RefusalToken("homeFolder");
 /// `nothingOpened`: A dialog never opened: the pane has nothing to act on right now.
 pub(crate) const NOTHING_OPENED: RefusalToken = RefusalToken("nothingOpened");
 
+/// `queryRefused`: A `search` can't run the query as asked: an invalid pattern, or one that narrows nothing while ground still needs walking. The message says what to change.
+pub(crate) const QUERY_REFUSED: RefusalToken = RefusalToken("queryRefused");
+
 /// `readOnly`: The place a write would land in is read-only: a dialog won't open (the window's start gate), or a create refuses (a read-only volume, a repository's `.git` view, an archive that can't be edited).
 pub(crate) const READ_ONLY: RefusalToken = RefusalToken("readOnly");
 
@@ -101,6 +104,12 @@ pub(crate) const AMBIGUOUS_NAME: RefusalToken = RefusalToken("ambiguousName");
 
 /// `busy`: An eject was refused because the volume is in use.
 pub(crate) const BUSY: RefusalToken = RefusalToken("busy");
+
+/// `badDate`: A `search` date param isn't an ISO date (`YYYY-MM-DD`) on or after 1970-01-01 (`field` and `got` say which); the message says why.
+pub(crate) const BAD_DATE: RefusalToken = RefusalToken("badDate");
+
+/// `badSize`: A `search` size param isn't a size like `1 MB` or `500 KiB` (`field` and `got` say which).
+pub(crate) const BAD_SIZE: RefusalToken = RefusalToken("badSize");
 
 /// `cancelled`: Stop took the question or the call down before a person answered.
 pub(crate) const CANCELLED: RefusalToken = RefusalToken("cancelled");
@@ -255,6 +264,9 @@ pub(crate) const REFUSED_IN_BACKGROUND: RefusalToken = RefusalToken("refusedInBa
 /// `remoteNotConnected`: An eject: the remote isn't connected.
 pub(crate) const REMOTE_NOT_CONNECTED: RefusalToken = RefusalToken("remoteNotConnected");
 
+/// `scopeSpansVolumes`: A `search` scope names paths on more than one volume (`volumeIds`); a search covers one drive at a time.
+pub(crate) const SCOPE_SPANS_VOLUMES: RefusalToken = RefusalToken("scopeSpansVolumes");
+
 /// `selection`: A rollback's item selection can't run (its detail says why).
 pub(crate) const SELECTION: RefusalToken = RefusalToken("selection");
 
@@ -360,6 +372,8 @@ pub(crate) const ALL: &[RefusalToken] = &[
     ALREADY_ROLLING_BACK,
     AMBIGUOUS_NAME,
     AMBIGUOUS_VOLUME_NAME,
+    BAD_DATE,
+    BAD_SIZE,
     BUSY,
     CANCELLED,
     CANT_REVERSE,
@@ -423,9 +437,11 @@ pub(crate) const ALL: &[RefusalToken] = &[
     PATH_UNANSWERED,
     PERMANENT_DELETE,
     PROTECTED,
+    QUERY_REFUSED,
     READ_ONLY,
     REFUSED_IN_BACKGROUND,
     REMOTE_NOT_CONNECTED,
+    SCOPE_SPANS_VOLUMES,
     SELECTION,
     SET_BY_THEME,
     SETTLED_MEANWHILE,

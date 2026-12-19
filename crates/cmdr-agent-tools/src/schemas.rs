@@ -14,6 +14,7 @@ use crate::jobs::{
 };
 use crate::json;
 use crate::read::AboutItemRequest;
+use crate::read::SearchRequest;
 use crate::write::{CreateFileRequest, CreateFolderRequest, TagItemsRequest};
 
 /// `queue`: pause, resume, or cancel operations, or answer what they wait on.
@@ -34,6 +35,11 @@ pub fn operations_list() -> Value {
 /// `operations_get`: one past operation's header and a page of its items.
 pub fn operations_get() -> Value {
     json::schema_of::<OperationsGetRequest>()
+}
+
+/// `search`: find files and folders across one drive by name, size, date, or type.
+pub fn search() -> Value {
+    json::schema_of::<SearchRequest>()
 }
 
 /// `operation_status`: one operation's state by id, optionally waiting until it settles.

@@ -21,7 +21,7 @@ use super::coverage::{
     AfterAnotherWalk, CoverageQuestion, arena_for_coverage, coverage_kind, coverage_of, coverage_scopes,
     every_frontier_root_is_another_walks,
 };
-use super::{CoveredHalf, Target, host_context, resolve_target, search_covered_half, target_on};
+use super::{CoveredHalf, ScopeError, Target, host_context, resolve_target, search_covered_half, target_on};
 use crate::search::NameRules;
 use crate::search::context::SearchContext;
 use crate::search::excludes::ExcludeRules;
@@ -82,16 +82,15 @@ pub(crate) fn start_live(
     Ok(started)
 }
 
-/// How long an agent's search waits for its answer when it names no budget.
-///
-/// Long enough for a cold arena on a big drive (10.9 s measured on a 13.5 M-entry
-/// NAS index) plus a short walk, short enough to stay inside a typical MCP client's
-/// request timeout. Past it the walk keeps going and the reply says so.
-pub(crate) const AGENT_WAIT_DEFAULT: std::time::Duration = std::time::Duration::from_secs(20);
-
-/// The longest an agent may ask to wait. A tool call is somebody's turn: past
-/// this the honest answer is "here's what I have, ask again".
-pub(crate) const AGENT_WAIT_MAX: std::time::Duration = std::time::Duration::from_secs(120);
+/// Why an agent's search couldn't start, typed so a caller branches on the variant, never on the
+/// words.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum CollectedSearchError {
+    /// The scope's include paths live on more than one volume.
+    ScopeSpansVolumes(ScopeError),
+    /// The run's thread wouldn't spawn. The message is the whole sentence.
+    CouldntStart(String),
+}
 
 /// Run a live search for a caller that can't subscribe to its events, and hand
 /// back one answer.
@@ -112,7 +111,7 @@ pub(crate) fn run_live_collected(
     query: SearchQuery,
     on_volume: Option<&str>,
     budget: std::time::Duration,
-) -> Result<LiveAnswer, String> {
+) -> Result<LiveAnswer, CollectedSearchError> {
     // An agent has no dialog to close, so the call itself stands in for one: the
     // arena drops 30 s after its answer (the 10-minute backstop stays underneath), and
     // not while this call or another agent's still waits on one.
@@ -121,7 +120,7 @@ pub(crate) fn run_live_collected(
 
     let target = match on_volume {
         Some(volume_id) => target_on(&query, volume_id),
-        None => resolve_target(&query).map_err(|e| e.to_string())?,
+        None => resolve_target(&query).map_err(CollectedSearchError::ScopeSpansVolumes)?,
     };
     let volume_id = target.volume_id.clone();
     let run_id = format!("agent-{}", uuid::Uuid::new_v4());
@@ -135,10 +134,12 @@ pub(crate) fn run_live_collected(
     });
     if let Err(e) = spawned {
         live::deregister(&run_id);
-        return Err(format!("Search couldn't start: {e}"));
+        return Err(CollectedSearchError::CouldntStart(format!(
+            "Search couldn't start: {e}"
+        )));
     }
 
-    Ok(sink.answer_within(budget.min(AGENT_WAIT_MAX), volume_id))
+    Ok(sink.answer_within(budget, volume_id))
 }
 
 /// A live search, start to terminal event. Long-lived and synchronous; call it

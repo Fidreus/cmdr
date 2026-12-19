@@ -15,6 +15,7 @@ use cmdr_operations::Operations;
 
 mod about;
 mod disk_access;
+mod live_search;
 mod log_reads;
 mod settled_ops;
 mod tags;
@@ -22,6 +23,7 @@ mod volume_facts;
 
 pub use about::{About, AboutLookup};
 pub use disk_access::{DiskAccess, DiskAccessFact};
+pub use live_search::{LiveSearch, LiveSearchError};
 pub use log_reads::OperationLogReads;
 pub use settled_ops::{SettledEnding, SettledOp, SettledOps};
 pub use tags::{TagAction, TagChange, TagColor, TagSkip, TagSkipReason, Tags, TagsWritten};
@@ -39,6 +41,7 @@ pub struct Host {
     settled_ops: Option<Arc<dyn SettledOps>>,
     about: Option<Arc<dyn About>>,
     tags: Option<Arc<dyn Tags>>,
+    live_search: Option<Arc<dyn LiveSearch>>,
 }
 
 impl Host {
@@ -56,6 +59,7 @@ impl Host {
                 settled_ops: None,
                 about: None,
                 tags: None,
+                live_search: None,
             },
         }
     }
@@ -112,6 +116,11 @@ impl Host {
     pub fn tags(&self) -> Option<&Arc<dyn Tags>> {
         self.tags.as_ref()
     }
+
+    /// The live search `search` runs, or `None` when this host didn't supply one.
+    pub fn live_search(&self) -> Option<&Arc<dyn LiveSearch>> {
+        self.live_search.as_ref()
+    }
 }
 
 /// Builds a [`Host`]: from [`Host::builder`].
@@ -167,6 +176,12 @@ impl HostBuilder {
     /// The tag writer `tag_items` calls ([`Tags`]).
     pub fn tags(mut self, tags: Arc<dyn Tags>) -> Self {
         self.host.tags = Some(tags);
+        self
+    }
+
+    /// The live search the `search` tool runs.
+    pub fn live_search(mut self, live_search: Arc<dyn LiveSearch>) -> Self {
+        self.host.live_search = Some(live_search);
         self
     }
 }

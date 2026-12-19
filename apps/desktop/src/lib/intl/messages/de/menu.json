@@ -284,9 +284,9 @@
   "@menu.view.showHiddenFiles": {
     "sourceHash": "b5ede7f"
   },
-  "menu.view.autoColumnWidths": "Spaltenbreiten automatisch anpassen",
+  "menu.view.autoColumnWidths": "Automatische Spaltenbreiten",
   "@menu.view.autoColumnWidths": {
-    "sourceHash": "2385e41"
+    "sourceHash": "7529b8e"
   },
   "menu.view.sortBy": "Sortieren nach",
   "@menu.view.sortBy": {

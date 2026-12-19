@@ -1,7 +1,7 @@
 /**
  * Full view's column grid for one mounted list (#804): which widths render (the
  * tab's manual tracks, a drag's in-flight ones, or auto's shrink-wrap), the grid
- * template, the header's resize handles, and the "Auto set column widths"
+ * template, the header's resize handles, and the "Automatic column widths"
  * switch. `FullList` hands in its live inputs as getters and renders what comes
  * back; the math is `full-list-column-widths.ts`, the drag
  * `full-list-column-resize.svelte.ts`.
@@ -52,7 +52,7 @@ export interface FullListColumns {
   /** The header's handles, or `undefined` where the widths aren't the user's. */
   readonly resizeHandles: ColumnResizeHandle[] | undefined
   readonly resize: ColumnResize
-  /** "Auto set column widths": `true` back to auto, `false` manual from what's on screen. */
+  /** "Automatic column widths": `true` back to auto, `false` manual from what's on screen. */
   setAuto: (auto: boolean) => void
 }
 

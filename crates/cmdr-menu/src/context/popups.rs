@@ -190,7 +190,7 @@ fn date_sort_id(pane: PaneSide, column: SortColumn) -> String {
     format!("date_sort_menu_{}_{column}", pane.word())
 }
 
-/// The header popup's "Auto set column widths" item id, naming the pane it toggles. Its own, like
+/// The header popup's "Automatic column widths" item id, naming the pane it toggles. Its own, like
 /// the dates', so a pick reaches the pane the popup was opened over.
 fn auto_column_widths_id(pane: PaneSide) -> String {
     format!("auto_column_widths_{}", pane.word())
@@ -198,7 +198,7 @@ fn auto_column_widths_id(pane: PaneSide) -> String {
 
 /// A file list header's Sort by popup over `pane`: the three dates as check items, the date the
 /// pane ASKED for checked (none while it's in another column's order, or a search pane's ranked
-/// order). `auto_column_widths` is the pane's "Auto set column widths" state where its widths are
+/// order). `auto_column_widths` is the pane's "Automatic column widths" state where its widths are
 /// the user's to set (a file pane's Full view), which adds the check below a separator; `None`
 /// leaves it out (Brief view, search results).
 pub fn date_sort_menu(
@@ -233,7 +233,7 @@ pub fn date_sort_menu(
     rows
 }
 
-/// The pane an "Auto set column widths" popup item id names, or `None` for any other id.
+/// The pane an "Automatic column widths" popup item id names, or `None` for any other id.
 pub fn auto_column_widths_pick(menu_id: &str) -> Option<PaneSide> {
     PaneSide::ALL
         .into_iter()

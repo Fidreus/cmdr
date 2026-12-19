@@ -15,12 +15,45 @@
 //! the model would otherwise have to get right every time, and the seven fields
 //! stay beside it because each one is a different sentence to the user.
 
+use std::sync::Arc;
+
+use cmdr_fs::pluralize::{grouped, pluralize, pluralize_grouped};
+use cmdr_search::SearchResultEntry;
+use cmdr_search::query::format_size;
+use cmdr_search::run::{AnswerEnding, LiveAnswer, SearchRunCoverage, WalkEnding};
+use cmdr_search::translate::LocalDays;
 use serde::Serialize;
 
-use crate::pluralize::grouped;
-use crate::search::{
-    AnswerEnding, LiveAnswer, SearchResultEntry, WalkEnding, format_local_date, format_size, live::SearchRunCoverage,
-};
+use crate::budget::fit_to_result_budget;
+
+/// The host's calendar, as a value a pure shaper reads dates through.
+#[derive(Clone)]
+pub(crate) struct Calendar(pub(crate) Arc<dyn LocalDays + Send + Sync>);
+
+impl LocalDays for Calendar {
+    fn today(&self) -> time::Date {
+        self.0.today()
+    }
+
+    fn midnight(&self, date: time::Date) -> u64 {
+        self.0.midnight(date)
+    }
+
+    fn offset_at(&self, at: u64) -> i64 {
+        self.0.offset_at(at)
+    }
+}
+
+/// The host facts a result is spoken with: the calendar its dates read on, and whether pointing at
+/// Full Disk Access would open a folder the OS refused (only while Cmdr doesn't already hold it,
+/// which off macOS it always does: no such grant exists there, so a refusal is ordinary file
+/// permissions). The dialog gates its offer on the same conditions
+/// (`coverage-note.ts::offersFullDiskAccess`).
+#[derive(Clone)]
+pub(crate) struct Shaping {
+    pub(crate) calendar: Calendar,
+    pub(crate) offer_full_disk_access: bool,
+}
 
 /// One match, with the raw number beside the spoken one: the raw for filtering
 /// and arithmetic, the spoken for the reply. Both come off the ONE formatter pair
@@ -31,18 +64,18 @@ use crate::search::{
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SearchHit {
     /// Shown to the caller (every escape as U+FFFD), as are both paths.
-    #[serde(serialize_with = "crate::tools::read::shown")]
+    #[serde(serialize_with = "crate::shown::shown")]
     pub name: String,
     /// The absolute path, ready to hand to another tool unless `unaddressable`.
-    #[serde(serialize_with = "crate::tools::read::shown")]
+    #[serde(serialize_with = "crate::shown::shown")]
     pub path: String,
     /// The folder it sits in, as the index stores it (`~/Documents`, not the
     /// expanded home).
-    #[serde(serialize_with = "crate::tools::read::shown")]
+    #[serde(serialize_with = "crate::shown::shown")]
     pub parent_path: String,
     /// `true` when `path` holds an escape (a byte or unit no text spells), so its shown
     /// spelling names no file: act on it in the app. Absent otherwise.
-    #[serde(skip_serializing_if = "crate::tools::read::is_false")]
+    #[serde(skip_serializing_if = "crate::shown::is_false")]
     pub unaddressable: bool,
     pub is_directory: bool,
     /// Absent when the index has no size for the row — a NULL logical size is a
@@ -169,14 +202,28 @@ pub(crate) struct AiSearchResult {
 /// `system_dirs_excluded` is the query's effective setting, which only the notes
 /// need: with the default tier already off, advising the caller to turn it off is
 /// noise.
-pub(crate) fn shape_answer(answer: LiveAnswer, system_dirs_excluded: bool) -> SearchResult {
-    let notes = coverage_notes(&answer, system_dirs_excluded);
+///
+/// `budget` is what one tool result may cost the model, in estimated tokens.
+pub(crate) fn shape_answer(
+    answer: LiveAnswer,
+    system_dirs_excluded: bool,
+    shaping: &Shaping,
+    budget: usize,
+) -> SearchResult {
+    let notes = coverage_notes(&answer, system_dirs_excluded, shaping.offer_full_disk_access);
     let coverage = shape_coverage(&answer);
     let match_count_human = match_count_human(answer.match_count, !coverage.complete || coverage.capped);
     // The row cap can't bound a payload: 200 rows of long paths still outgrow
     // what one tool result may carry, and an oversized result pushes the rest of
     // the caller's turn out of the prompt. ❌ Never a silent cut.
-    let fitted = crate::tools::fit_to_result_budget(answer.entries.into_iter().map(to_hit).collect::<Vec<_>>());
+    let fitted = fit_to_result_budget(
+        answer
+            .entries
+            .into_iter()
+            .map(|entry| to_hit(entry, &shaping.calendar))
+            .collect::<Vec<_>>(),
+        budget,
+    );
     SearchResult {
         target_volume_id: answer.target_volume_id,
         match_count: answer.match_count,
@@ -196,9 +243,9 @@ fn match_count_human(count: u32, lower_bound: bool) -> String {
     format!("{floor}{} {noun}", grouped(u64::from(count)))
 }
 
-fn to_hit(entry: SearchResultEntry) -> SearchHit {
+fn to_hit(entry: SearchResultEntry, calendar: &Calendar) -> SearchHit {
     SearchHit {
-        unaddressable: crate::tools::read::holds_escape(&entry.path),
+        unaddressable: crate::shown::holds_escape(&entry.path),
         name: entry.name,
         path: entry.path,
         parent_path: entry.parent_path,
@@ -206,7 +253,7 @@ fn to_hit(entry: SearchResultEntry) -> SearchHit {
         size_bytes: entry.size,
         size_human: entry.size.map(format_size),
         modified: entry.modified_at,
-        modified_human: entry.modified_at.map(format_local_date),
+        modified_human: entry.modified_at.map(|at| calendar.format_date(at)),
     }
 }
 
@@ -258,7 +305,7 @@ fn shape_coverage(answer: &LiveAnswer) -> SearchCoverage {
 /// Every one of these comes off a TYPED field, never a message match. They're the
 /// reason an agent can't read an empty list as "there's nothing there": each line
 /// says which ground the answer doesn't speak for, and what would open it.
-fn coverage_notes(answer: &LiveAnswer, system_dirs_excluded: bool) -> Vec<String> {
+fn coverage_notes(answer: &LiveAnswer, system_dirs_excluded: bool, offer_full_disk_access: bool) -> Vec<String> {
     let mut notes = Vec::new();
 
     if let AnswerEnding::Settled(coverage) = &answer.ending {
@@ -283,7 +330,7 @@ fn coverage_notes(answer: &LiveAnswer, system_dirs_excluded: bool) -> Vec<String
             ));
         }
         if !coverage.permission_denied.is_empty() {
-            notes.push(refusal_note(&coverage.permission_denied, full_disk_access_would_help()));
+            notes.push(refusal_note(&coverage.permission_denied, offer_full_disk_access));
         }
         if !coverage.off_limits.is_empty() {
             notes.push(off_limits_note(&coverage.off_limits, std::env::consts::OS));
@@ -331,7 +378,7 @@ fn coverage_notes(answer: &LiveAnswer, system_dirs_excluded: bool) -> Vec<String
             notes.push(if coverage.abandoned_locations > 0 {
                 format!(
                     "Note: the walk gave up on {} that stopped responding, so this list is a lower bound. Cmdr retries them on its own.",
-                    crate::pluralize::pluralize(u64::from(coverage.abandoned_locations), "place"),
+                    pluralize(u64::from(coverage.abandoned_locations), "place"),
                 )
             } else {
                 "Note: the walk gave up on folders that stopped responding, so this list is a lower bound. Cmdr retries them on its own.".to_string()
@@ -355,7 +402,7 @@ fn coverage_notes(answer: &LiveAnswer, system_dirs_excluded: bool) -> Vec<String
             // is copy a model relays nearly verbatim into the rail.
             notes.push(format!(
                 "Cmdr walked {} it hadn't indexed yet, so the next search there is instant.",
-                crate::pluralize::pluralize_grouped(answer.dirs_found, "folder")
+                pluralize_grouped(answer.dirs_found, "folder")
             ));
         }
     }
@@ -369,15 +416,6 @@ fn coverage_notes(answer: &LiveAnswer, system_dirs_excluded: bool) -> Vec<String
     }
 
     notes
-}
-
-/// Whether pointing at Full Disk Access would actually open a refused folder: only while Cmdr
-/// doesn't already hold it, which off macOS it always does (no such grant exists there, so a
-/// refusal is ordinary file permissions). With FDA granted the refusal is something else (a
-/// locked folder), and the advice would do nothing. The dialog gates its offer on the same
-/// conditions (`coverage-note.ts::offersFullDiskAccess`).
-fn full_disk_access_would_help() -> bool {
-    !crate::permissions::check_full_disk_access_quiet()
 }
 
 /// The line for folders the OS refused a walk: the only half of the unreadable

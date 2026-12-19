@@ -1,5 +1,5 @@
 //! Where a `search` call covers, placed by the one location resolver
-//! (`crate::location`), so a wrong or unreachable place answers the same typed
+//! (`crate::place`), so a wrong or unreachable place answers the same typed
 //! miss `list_dir` does. Pure over [`VolumeFacts`]; `placement_tests.rs` pins it.
 //!
 //! - **No `volumeId`**: the scope routes the run exactly as before. The resolver
@@ -13,8 +13,9 @@
 //!   volume that isn't connected answers from its index on disk, and a
 //!   not-connected one without an index is `volumeNotConnected`.
 
-use crate::location::miss::{LocationMissResult, volume_not_connected};
-use crate::location::resolve::{LocationInput, LocationMiss, VolumeFacts, resolve};
+use cmdr_search::translate::LocalDays;
+
+use crate::place::{LocationInput, LocationMiss, LocationMissResult, VolumeFacts, resolve, volume_not_connected};
 
 /// What the run takes from the placement.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -100,12 +101,12 @@ fn place_bare(facts: &VolumeFacts, include_paths: Option<Vec<String>>) -> Result
 }
 
 /// The note an offline answer leads with: where it came from, and how old.
-pub(crate) fn offline_note(offline: &Offline) -> String {
+pub(crate) fn offline_note(offline: &Offline, calendar: &impl LocalDays) -> String {
     match offline.as_of {
         Some(at) => format!(
             "Note: {} isn't connected, so this answers from its index as of {}, and can't see changes since. Tell the user it needs connecting for a live answer.",
             offline.name,
-            crate::search::format_local_date(at)
+            calendar.format_date(at)
         ),
         None => format!(
             "Note: {} isn't connected, so this answers from what its index holds, which never finished a full walk. Tell the user it needs connecting for a live answer.",

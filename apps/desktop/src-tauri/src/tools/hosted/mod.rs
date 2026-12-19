@@ -21,6 +21,7 @@ const _: () = assert!(MAX_TOOL_RESULT_TOKENS >= 8_000);
 
 mod about;
 mod disk_access;
+mod live_search;
 pub(crate) mod log_reads;
 mod settled_ops;
 mod tags;
@@ -66,6 +67,7 @@ fn build_host<R: Runtime>(app: &AppHandle<R>) -> Host {
     if let Some(tag_writer) = tags::tag_writer() {
         builder = builder.tags(tag_writer);
     }
+    builder = builder.live_search(Arc::new(live_search::AppLiveSearch));
     builder.build()
 }
 
@@ -167,6 +169,20 @@ mod tests {
             "cached once the engine is there"
         );
         assert_eq!(first.max_result_tokens(), MAX_TOOL_RESULT_TOKENS);
+    }
+
+    #[test]
+    fn the_apps_host_answers_a_live_search_on_this_machines_calendar() {
+        let app = tauri::test::mock_app();
+        let host = host(app.handle());
+        let search = host.live_search().expect("the app supplies a live search");
+        assert_eq!(search.home_dir(), crate::search::host_home_dir());
+        let at = 1_735_689_600;
+        assert_eq!(
+            search.calendar().format_date(at),
+            crate::search::format_local_date(at),
+            "one calendar for every date a model reads"
+        );
     }
 
     #[tokio::test]

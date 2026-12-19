@@ -97,7 +97,7 @@ Per-tool success shapes:
   `list_dir` read sets `totalIsLowerBound`, which makes the count a `lowerBound`.
 - `search` → `Matches { returned, matchCount, lowerBound }`, or `NothingFound { lowerBound }` at zero. `lowerBound` is
   `!coverage.complete || coverage.capped`, the same rule that puts the `≥` on `matchCountHuman`
-  (`../../tools/actions/DETAILS.md` § The search result). `countOnly` gives `returned: 0` with a real count.
+  (`crates/cmdr-agent-tools/DETAILS.md` § The `search` tool). `countOnly` gives `returned: 0` with a real count.
 - `search_photos` → the same pair over its `total`, a lower bound when any volume is `incomplete` or `indexing`.
 - `imageIndexingOff` / `semanticModelNotInstalled` (both photo tools) → `IndexUnavailable { reason }`, which is ok:
   the tool answered honestly that the index can't.

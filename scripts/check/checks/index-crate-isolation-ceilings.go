@@ -828,11 +828,15 @@ var surfaceGuardedCrates = []struct {
 		// MCP tool uses, the two DTOs, and `LocalDays` (the host's calendar). Its
 		// submodules stay private, so these are the whole promise; the host supplies
 		// the clock and zone, which is why the pipeline could leave the app at all.
+		//
+		// Raised 2026-12-19, `SubsystemItems` 125 -> 127 (#1993, M4), by the folded answer a
+		// live run hands a caller that can't listen: `LiveAnswer` and `AnswerEnding`, which
+		// the host's fold fills and `cmdr-agent-tools`' `search` shapes for a model.
 		Name: "cmdr-search",
 		Ceilings: surfaceCeilings{
 			RootPromises:   38,
 			PublicModules:  12,
-			SubsystemItems: 125,
+			SubsystemItems: 127,
 		},
 	},
 	{
@@ -1129,6 +1133,11 @@ var surfaceGuardedCrates = []struct {
 		// seam a host answers with its `AboutLookup` answer, both re-exported at the root like
 		// the other seams. Measured 2026-12-19.
 		//
+		// M4 (`search` moves in, #1993) added `pub mod read` with its handler and the four fns
+		// `ai_search` (which stays in the app, because it calls the model) reaches the run and
+		// the shaping through (`run_search`, `shape_ai_search`, `row_limit`, `wait_budget`),
+		// `schemas::search`, and the `LiveSearch` seam with its `LiveSearchError` at the root.
+		// Merged M4 + M6, measured 2026-12-19: 35 root promises, 37 items.
 		// M7 (#1993) added `pub mod write` (the write tools' family: `create_folder`,
 		// `create_file`, `tag_items`), their three schema fns, the `Tags` seam a host answers
 		// (its trait plus the six types it speaks: `TagChange`, `TagAction`, `TagColor`,
@@ -1137,9 +1146,9 @@ var surfaceGuardedCrates = []struct {
 		// Measured 2026-12-19.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
-			RootPromises:   44,
+			RootPromises:   46,
 			PublicModules:  5,
-			SubsystemItems: 37,
+			SubsystemItems: 43,
 		},
 	},
 }

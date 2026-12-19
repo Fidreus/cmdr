@@ -210,7 +210,7 @@
   },
   "commands.viewToggleAutoColumnWidths.label": "Automatikus oszlopszélesség ki-be",
   "@commands.viewToggleAutoColumnWidths.label": {
-    "sourceHash": "77d040d"
+    "sourceHash": "560988a"
   },
   "commands.viewToggleAutoColumnWidths.description": "A Teljes nézet oszlopait a fájlokhoz igazítja, vagy megtartja a húzással beállított szélességeket.",
   "@commands.viewToggleAutoColumnWidths.description": {

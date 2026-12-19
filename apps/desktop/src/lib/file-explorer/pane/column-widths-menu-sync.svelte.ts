@@ -1,5 +1,5 @@
 /**
- * Keeps View > Auto set column widths' check on the focused pane's active tab (#804).
+ * Keeps View > Automatic column widths' check on the focused pane's active tab (#804).
  *
  * ONE `$effect` reads the focused tab's column-widths mode and pushes it on change,
  * deduped, so focus, tab switch, pane swap, and every path that flips it (a border
@@ -21,7 +21,7 @@ import { explorerState } from './explorer-state.svelte'
 const log = getAppLogger('fileExplorer')
 
 /**
- * A tab's "Auto set column widths" state where its widths are the user's to set (Full
+ * A tab's "Automatic column widths" state where its widths are the user's to set (Full
  * view of a file pane), else `null` (Brief view, a search-results pane). The header
  * popup, the View menu, and the command all read this one answer.
  */
@@ -38,7 +38,7 @@ export function focusedPaneAutoColumnWidths(): boolean | null {
 let stopSync: (() => void) | null = null
 
 /**
- * Starts pushing the focused tab's state to View > Auto set column widths, and returns
+ * Starts pushing the focused tab's state to View > Automatic column widths, and returns
  * the stop function. Idempotent (HMR re-runs main-window startup). Outside Full view the
  * row greys and keeps showing the tab's last state.
  */
@@ -54,7 +54,7 @@ export function startColumnWidthsMenuSync(): () => void {
       lastSent = checked
       void updateAutoColumnWidthsMenu(checked).catch((err: unknown) => {
         // The check stays where it was; the toggle itself still works.
-        log.warn("Couldn't update View > Auto set column widths' check: {error}", { error: err })
+        log.warn("Couldn't update View > Automatic column widths' check: {error}", { error: err })
       })
     })
   })

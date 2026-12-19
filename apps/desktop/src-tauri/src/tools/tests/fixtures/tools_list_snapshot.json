@@ -1125,10 +1125,12 @@
           },
           "limit": {
             "type": "integer",
+            "minimum": 0,
             "description": "Max entries. Default 30, max 200; a page may come back shorter to fit one result."
           },
           "maxWaitSeconds": {
             "type": "integer",
+            "minimum": 0,
             "description": "Seconds to wait for the walk, 1-120. Default: 20."
           }
         },

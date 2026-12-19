@@ -630,12 +630,12 @@ tool-result JSON the model reads.
   `search` with the same sort ranks a whole drive — see § One tool, both questions.
   Every number also arrives spoken (`sizeHuman`, `modifiedHuman`, `recursiveSizeHuman`, `totalHuman` /
   `availableHuman`) and a paged answer carries a `remainder` — see § Numbers arrive already spoken.
-- **`search`** (`tools/actions/search.rs`) — find files across ONE whole drive by name
+- **`search`** (`crates/cmdr-agent-tools/src/read/search.rs`, a typed `Tool` run with `host_params`) — find files across ONE whole drive by name
   pattern (glob or regex), size range, modified range, or type, over the same live path a person's search takes
   (`search::run_live_collected`: the index where it covers the scope, a walk for the rest, so an unindexed drive still
   answers). `sortBy` is relevance / size / modified, `limit` defaults to 30 and clamps to 200, and `countOnly` answers
-  with the counts and coverage alone. The typed result shape and every rule about its counts: `tools/actions/DETAILS.md`
-  § The search result.
+  with the counts and coverage alone. The typed result shape and every rule about its counts: `crates/cmdr-agent-tools/DETAILS.md`
+  § The `search` tool.
   - **Names and metadata only, ❌ never contents.** The chain for a contents question is `search` (or `search_photos`)
     to narrow, then `inspect_file` with `find` over the hits. A `modified` is when a file last CHANGED, never when it
     was saved or opened, which the model has to voice rather than round off. Names, paths, sizes, and dates are
@@ -1469,7 +1469,7 @@ only a name, so it never groups either (`apps/desktop/src-tauri/src/network/serv
 
 **The two tools that can't take the pair as is.**
 
-- **`search`** (`apps/desktop/src-tauri/src/tools/actions/search/placement.rs`) takes `volumeId` beside its `scope` string, shared with AI clients,
+- **`search`** (`crates/cmdr-agent-tools/src/read/search/placement.rs`) takes `volumeId` beside its `scope` string, shared with AI clients,
   so it adds rather than reinterprets: with no `volumeId` the scope routes the run as it always did, and the resolver
   only catches an include path under a mount area with nothing mounted there (`noVolumeAtPath`, which would otherwise
   route to the boot disk and walk a folder that isn't the user's drive). ❌ No miss for any other bare scope: a phone's
@@ -1642,7 +1642,7 @@ raw numbers and `resources/panes.rs` formats them, so `cmdr://state` can't drift
 the user's SI-vs-binary units setting; MCP/agent output stays internally consistent instead of tracking a UI preference.
 It's base 1024, so it writes IEC symbols (`KiB`, `MiB`, `GiB`, `TiB`). Its inverse, `search::parse_size`, lets the
 symbol pick the base (`MiB` = 1,048,576, `MB` = 1,000,000, a bare `KB` = 1,000), and every typed or model-written
-size goes through it: MCP's `parse_human_size` and the search AI's `>50mb` / `>2gib` bounds. The selection AI writes
+size goes through it: `search`'s `sizeMin` / `sizeMax` and the search AI's `>50mb` / `>2gib` bounds. The selection AI writes
 raw bytes, so its prompt teaches the same split.
 
 ### The remainder: what the page didn't show
