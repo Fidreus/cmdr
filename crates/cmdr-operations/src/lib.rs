@@ -489,12 +489,15 @@ mod journal_row_shape_tests;
 mod landed_node_undo_tests;
 #[cfg(test)]
 mod named_leaf_entry_tests;
+// One move door: the local engine runs every local move, whichever start reached it (typed-core TC2a).
 #[cfg(test)]
 mod named_leaf_undo_tests;
 #[cfg(test)]
 mod named_leaves_tests;
 #[cfg(test)]
 mod named_leaves_volume_tests;
+#[cfg(test)]
+mod one_move_door_tests;
 #[cfg(test)]
 mod repeated_sources_tests;
 #[cfg(test)]
