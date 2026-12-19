@@ -44,9 +44,10 @@ preset). The file is `sync-last.json`, the Multi-rename sheet's last-settings sh
 
 ## The session (`sync-state.svelte.ts`)
 
-- `open()` sends `sync_open` and waits (`sync_wait_ready`); walk progress events fill the status line. A side the
-  backend can't read ends in `failed`, shown in the list's place (Refresh, Swap, and a preset with other folders all
-  open a fresh session, so their failures land here too).
+- `open()` sends `sync_open` with the request's stamp (`initiator`) and the session it replaces (`continues`), and waits
+  (`sync_wait_ready`); walk progress events fill the status line. A side the backend can't read ends in `failed`, shown
+  in the list's place (Refresh, Swap, and a preset with other folders all open a fresh session, so their failures land
+  here too).
 - **Lasting problems are the `notice`, one-off answers are a refusal on the row.** Decision/Why: text in the Show row's
   status slot stays until something clears it, so only a state that stays wrong belongs there. The writers:
   - The `notice` (status slot, warning-toned, and the Review step's line): a re-compare that came back with an error
@@ -231,3 +232,12 @@ steps under axe), and `routes/(main)/mcp-listeners.test.ts` (`mcp-sync`). End to
 files: `test/e2e-playwright/sync-*.spec.ts` over `sync-helpers.ts` (a Mirror → run and its undo from History, a pick
 past the mode, a refused key, the last settings and presets, and, on the Linux Docker lane only, a target with no Trash
 on the SMB fixture).
+
+## Who a run credits
+
+The dialog never says. `sync_open` relays the request's `initiator` stamp (`user` for a person's own ⌥⇧F5, else who
+proposed it) and `continues`, the session a preset replaced: `open()` passes the old session's id and closes it only
+after the new one answers, so the backend can still read its proposal. `sync_start` takes no initiator. The session
+decides at start: the proposer's credit, or `agentEdited` for Ask Cmdr's proposal when the plan differs from what was
+proposed (`apps/desktop/src-tauri/src/sync/DETAILS.md` § Who a run credits). There's no "edited" flag on the state, so a
+preset that lands back on the proposal is no edit.

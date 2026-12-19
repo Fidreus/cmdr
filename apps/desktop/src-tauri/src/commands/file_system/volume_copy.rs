@@ -383,4 +383,61 @@ mod tests {
             "no operation started, so nothing was emitted"
         );
     }
+
+    /// A copy credits exactly the initiator the window stamped on it, and a person's own is
+    /// `user`: the command decides nothing about provenance, the engine's row carries what it
+    /// was handed.
+    #[tokio::test]
+    async fn a_copy_is_journaled_under_the_initiator_it_was_started_with() {
+        use cmdr_operation_log::store::{open_read_connection, read_operation};
+        use cmdr_operation_log::types::{ExecutionStatus, Initiator};
+        use cmdr_operations::testing::TestOperationLog;
+
+        let scratch = cmdr_fs::testing::scratch_root();
+        crate::file_system::volume::manager::get_volume_manager().register_if_absent(
+            "root",
+            Arc::new(cmdr_local::LocalVolume::local_folder(
+                "Test root",
+                scratch.ancestors().last().expect("an absolute path has a root"),
+                crate::volume_host::host(),
+            )),
+        );
+        for initiator in [Initiator::User, Initiator::Agent, Initiator::AiClient] {
+            let log = TestOperationLog::new("copy-credits-initiator");
+            let engine: &'static Operations =
+                Box::leak(Box::new(crate::operations_host::test_engine_journaling_into(&log)));
+            let dir = TestDir::new("copy-credits-initiator");
+            let source = dir.join("a.txt");
+            std::fs::write(&source, b"a").expect("write the source");
+            let destination = dir.join("dest");
+            std::fs::create_dir(&destination).expect("make the destination");
+
+            let started = super::copy_between_volumes_on(
+                Ok(engine),
+                Arc::new(CollectorEventSink::new()),
+                "root".to_string(),
+                vec![source.display().to_string()],
+                "root".to_string(),
+                destination.display().to_string(),
+                None,
+                initiator,
+            )
+            .await
+            .expect("the copy starts");
+
+            let db = log.db().to_path_buf();
+            let op_id = started.operation_id.clone();
+            crate::test_support::wait_until_async(std::time::Duration::from_secs(5), "the copy's row finishes", || {
+                open_read_connection(&db)
+                    .ok()
+                    .and_then(|c| read_operation(&c, &op_id).ok().flatten())
+                    .is_some_and(|row| row.execution_status != ExecutionStatus::Running)
+            })
+            .await;
+            let row = read_operation(&open_read_connection(log.db()).expect("read"), &started.operation_id)
+                .expect("read")
+                .expect("the copy journaled a row");
+            assert_eq!(row.initiator, initiator);
+        }
+    }
 }

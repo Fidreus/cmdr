@@ -25,7 +25,7 @@ use crate::sync::app::{app_sync, tauri_emit};
 use crate::sync::error::SyncError;
 use crate::sync::last_settings::{LAST_SETTINGS, LastSync, SyncLastSettings};
 use crate::sync::preset_store::PRESETS;
-use crate::sync::session::resolve_sides;
+use crate::sync::session::{Opened, resolve_sides};
 use crate::sync::wire::{
     SyncActionChanged, SyncOpened, SyncReady, SyncReview, SyncRowsPage, SyncStartedAnswer, SyncViewChanged,
 };
@@ -34,6 +34,11 @@ use crate::sync::wire::{
 /// Answers its id at once; `SyncWalkProgress` reports each side's totals, and
 /// `sync_wait_ready` hears how the walk ended. `volumeNotFound` / `invalidPath`
 /// when a side can't be resolved, `rootsOverlap` when one root is or holds the other.
+///
+/// `initiator` is the stamp the dialog opened with (`user` for a person's own, else who
+/// proposed it), and `continues` the session a preset replaced when it re-opened the dialog on
+/// other folders. The session remembers the proposal and credits the run itself
+/// (`crate::sync::session`'s `State::credited`): `sync_start` takes no initiator.
 #[tauri::command]
 #[specta::specta]
 pub async fn sync_open(
@@ -42,9 +47,15 @@ pub async fn sync_open(
     right: SyncLocation,
     mode: SyncMode,
     options: CompareOptions,
+    initiator: Initiator,
+    continues: Option<String>,
 ) -> Result<SyncOpened, SyncError> {
     let (left, right) = resolve_sides(&left, &right).await?;
-    let session_id = app_sync().open(left, right, mode, options, tauri_emit(app));
+    let opened = Opened {
+        by: initiator,
+        continues,
+    };
+    let session_id = app_sync().open(left, right, mode, options, &opened, tauri_emit(app));
     Ok(SyncOpened { session_id })
 }
 
@@ -162,7 +173,8 @@ pub async fn sync_summary(app: tauri::AppHandle, session_id: String) -> Result<S
 }
 
 /// Runs the reviewed plan as one Sync operation (queue row, progress, pause,
-/// cancel), reporting progress every `progressIntervalMs` (the transfer dialogs'
+/// cancel), credited to who the session says (a person's own dialog, or its proposer, mixed
+/// when the plan changed since), reporting progress every `progressIntervalMs` (the transfer dialogs'
 /// setting). `reviewChanged` (with the new review) when anything it depends on
 /// changed since the last `sync_summary`; `guardRefused` while the guards refuse it.
 /// Copies whose source changed since the comparison are left out, and counted.
@@ -171,7 +183,6 @@ pub async fn sync_summary(app: tauri::AppHandle, session_id: String) -> Result<S
 pub async fn sync_start(
     app: tauri::AppHandle,
     session_id: String,
-    initiator: Initiator,
     progress_interval_ms: u64,
 ) -> Result<SyncStartedAnswer, SyncError> {
     let engine = operations().map_err(|e| SyncError::CouldntStart {
@@ -184,7 +195,6 @@ pub async fn sync_start(
             load_sync_settings(&app),
             engine,
             events,
-            initiator,
             progress_interval_ms,
         )
         .await

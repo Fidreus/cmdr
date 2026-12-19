@@ -39,6 +39,7 @@ use super::wire::{
 };
 use crate::ignore_poison::IgnorePoison;
 use crate::settings::SyncSettings;
+pub(crate) use provenance::Opened;
 
 const LOG_TARGET: &str = "sync::session";
 
@@ -124,6 +125,9 @@ struct State {
     shown_review: Option<SyncReview>,
     /// The running job's Cancel; `None` when idle.
     job: Option<CancellationToken>,
+    /// What the agent or client that opened this dialog proposed, `None` for a person's own.
+    /// A run credits it (`State::credited`).
+    proposal: Option<provenance::Proposal>,
 }
 
 /// One dialog's comparison.
@@ -242,17 +246,27 @@ impl SyncSessions {
 
     /// Opens a session over `left` and `right` and starts its walk. Answers its id
     /// at once; [`Self::wait_ready`] hears how the walk ended.
-    pub(crate) fn open(&self, left: Side, right: Side, mode: SyncMode, options: CompareOptions, emit: Emit) -> String {
+    pub(crate) fn open(
+        &self,
+        left: Side,
+        right: Side,
+        mode: SyncMode,
+        options: CompareOptions,
+        opened: &Opened,
+        emit: Emit,
+    ) -> String {
         let id = uuid::Uuid::new_v4().to_string();
         let (ready, _) = watch::channel(Readiness {
             seq: 0,
             working: false,
             outcome: Err(SyncError::NotReady),
         });
+        let proposal = self.proposal_for(opened, &left, &right, mode, &options);
         let session = Arc::new(Session {
             id: id.clone(),
             emit,
             state: Mutex::new(State {
+                proposal,
                 left,
                 right,
                 mode,
@@ -553,6 +567,8 @@ impl SyncSessions {
 
 #[path = "session_action.rs"]
 mod action;
+#[path = "session_provenance.rs"]
+mod provenance;
 #[path = "session_start.rs"]
 mod start;
 

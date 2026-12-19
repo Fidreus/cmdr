@@ -4,7 +4,6 @@
 
 use std::sync::Arc;
 
-use cmdr_operation_log::types::Initiator;
 use cmdr_operations::{OperationEventSink, Operations, SyncRun};
 use cmdr_sync::guards::{GuardLimits, check};
 use cmdr_sync::plan::summarize;
@@ -37,7 +36,6 @@ impl SyncSessions {
         settings: SyncSettings,
         engine: &Operations,
         events: Arc<dyn OperationEventSink>,
-        initiator: Initiator,
         progress_interval_ms: u64,
     ) -> Result<SyncStartedAnswer, SyncError> {
         let session = self.get(id)?;
@@ -59,13 +57,14 @@ impl SyncSessions {
                 refusals: review.guards.refusals,
             });
         }
-        let (drafts, left, right) = {
+        let (drafts, left, right, initiator) = {
             let state = session.state.lock_ignore_poison();
             let c = state.compared.as_ref().ok_or(SyncError::NotReady)?;
             (
                 draft(&c.pairs, &c.left, &c.right, state.mode),
                 state.left.clone(),
                 state.right.clone(),
+                state.credited(),
             )
         };
         if drafts.outside_mode > 0 {

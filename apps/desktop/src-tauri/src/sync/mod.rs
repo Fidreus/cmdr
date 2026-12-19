@@ -22,6 +22,8 @@ mod last_settings_test;
 #[cfg(test)]
 mod preset_store_test;
 #[cfg(test)]
+mod provenance_test;
+#[cfg(test)]
 mod run_test;
 #[cfg(test)]
 mod session_test;

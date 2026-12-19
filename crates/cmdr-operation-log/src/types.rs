@@ -354,6 +354,16 @@ impl std::fmt::Display for OperationId {
 mod tests {
     use super::*;
 
+    /// Only Ask Cmdr's own proposal turns mixed when a person changed it.
+    #[test]
+    fn a_review_edit_turns_only_the_agents_proposal_into_mixed_provenance() {
+        assert_eq!(Initiator::Agent.after_review(false), Initiator::Agent);
+        assert_eq!(Initiator::Agent.after_review(true), Initiator::AgentEdited);
+        assert_eq!(Initiator::AiClient.after_review(true), Initiator::AiClient);
+        assert_eq!(Initiator::User.after_review(true), Initiator::User);
+        assert_eq!(Initiator::AgentEdited.after_review(true), Initiator::AgentEdited);
+    }
+
     /// Every variant round-trips through its token, and tokens are unique within
     /// an enum. This guards the stable-token serialization contract: a fumbled
     /// token would silently corrupt reads of stored rows.

@@ -100,14 +100,20 @@ function result<T, E>(res: { status: 'ok'; data: T } | { status: 'error'; error:
 /**
  * Opens a session comparing two folders and starts walking both trees. Answers its id at once;
  * `onSyncWalkProgress` reports each side, and {@link syncWaitReady} hears how the walk ended.
+ *
+ * `initiator` is the stamp the dialog opened with (`user` for a person's own, else who proposed it),
+ * and `continues` the session a preset replaced when it re-opened the dialog on other folders. The
+ * backend session remembers the proposal and credits the run itself.
  */
 export async function syncOpen(
   left: SyncLocation,
   right: SyncLocation,
   mode: SyncMode,
   options: CompareOptions,
+  initiator: Initiator,
+  continues: string | null,
 ): Promise<SyncResult<SyncOpened>> {
-  return result(await commands.syncOpen(left, right, mode, options))
+  return result(await commands.syncOpen(left, right, mode, options, initiator, continues))
 }
 
 /** Waits for the session's walk or pass, then answers the grid's size, the counts, and the review. */
@@ -199,15 +205,12 @@ export async function syncSummary(sessionId: string): Promise<SyncResult<SyncRev
 }
 
 /**
- * Runs the reviewed plan as one Sync operation (queue row, progress, pause, cancel). `guardRefused`
+ * Runs the reviewed plan as one Sync operation (queue row, progress, pause, cancel), credited to who
+ * the session says: the person, or the proposer (mixed when the plan changed since). `guardRefused`
  * while the guards refuse it; copies whose source changed since the comparison are left out and counted.
  */
-export async function syncStart(
-  sessionId: string,
-  initiator: Initiator,
-  progressIntervalMs: number,
-): Promise<SyncResult<SyncStartedAnswer>> {
-  return result(await commands.syncStart(sessionId, initiator, progressIntervalMs))
+export async function syncStart(sessionId: string, progressIntervalMs: number): Promise<SyncResult<SyncStartedAnswer>> {
+  return result(await commands.syncStart(sessionId, progressIntervalMs))
 }
 
 /** A session's walk moved on: one side's totals, at most every 100 ms per side. */

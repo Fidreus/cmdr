@@ -8,8 +8,8 @@ adds between them.
 
 1. `sync_open` resolves each side through the volume manager (`session::resolve_sides`: the volume that lists the
    folder, an archive's when one serves it, and the route), refuses roots where one is or holds the other
-   (`RootsOverlap`, `facts::roots_overlap`), and opens a session. It answers the id at once; the walk
-   runs on and sends `SyncWalkProgress`.
+   (`RootsOverlap`, `facts::roots_overlap`), and opens a session, recording its proposal when an agent or client opened
+   the dialog (§ Who a run credits). It answers the id at once; the walk runs on and sends `SyncWalkProgress`.
 2. `sync_wait_ready` waits for the job and answers `SyncReady`: the grid's size and counts and the review.
 3. The grid (`sync_get_rows`, `sync_set_expanded`, `sync_set_filters`) and actions (`sync_set_action`,
    `sync_reset_action`) work on the comparison in memory. A pick may go past the mode's promise (below).
@@ -156,3 +156,7 @@ both tools is `apps/desktop/src-tauri/src/tools/DETAILS.md` § "Adding a tool".
 - `steps_test`: drafting and the set-aside reserve. `preset_store_test`: the file, its envelope, and recovery.
   `last_settings_test`: one entry across a restart, and an older file's missing fields.
 - `apps/desktop/src-tauri/src/settings/sync.rs`'s own tests pin the parse defaults.
+
+## Who a run credits
+
+`session_provenance.rs`. `sync_open` takes the dialog's `initiator` stamp and `continues` (the session a preset replaced); a stamp other than `user` makes the session remember a `Proposal`: the proposer and the plan it opened on (both sides' volume and folder, mode, options). A session that `continues` another inherits that session's proposal, so a preset that re-opens the dialog on other folders keeps the original proposer and plan; if the old session is gone, the plan it opened on becomes the proposal. `State::credited` answers at `sync_start`: a person's own dialog is `user`, a proposal its proposer's, and `Initiator::after_review` turns Ask Cmdr's into `agentEdited` when the plan now differs from the proposal: folders, mode, options, or any row whose action isn't its plan default. It's a diff, ❌ never a touch: a pick put back, or a preset that lands on the proposed plan, is no edit (`provenance_test.rs`). An outside client's proposal stays `aiClient` whatever changed. Show filters aren't part of the plan. The stamp is the webview's relay until TC4b seals it (`docs/specs/typed-core-plan.md`).
