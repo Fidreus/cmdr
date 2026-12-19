@@ -432,6 +432,7 @@ macro_rules! ipc_command_manifest {
                     // set_mcp_enabled, set_mcp_port are generic (<R: Runtime>): excluded from specta
                     crate::commands::mcp::get_mcp_running,
                     crate::commands::mcp::get_mcp_port,
+                    crate::commands::mcp::get_mcp_http_door,
                     crate::commands::mcp::get_mcp_token,
                     crate::commands::settings::check_port_available,
                     crate::commands::settings::find_available_port,

@@ -942,6 +942,7 @@ export {
   setMcpPort,
   getMcpRunning,
   getMcpPort,
+  getMcpHttpDoor,
   updateFileWatcherDebounce,
   updateServiceResolveTimeout,
   setDirectSmbConnection,
