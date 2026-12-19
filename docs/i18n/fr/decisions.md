@@ -332,3 +332,12 @@ pointers match them by prefix); values write the catalog's `’`. Voice and the 
 - `thème` names the color theme; the light/dark row → `Mode clair ou sombre` over `Mode de thème` (now reads as a
   setting of the theme) and `Apparence` (the section it sits in). Problem lines say `<code>{key}</code> attend …` for
   "takes"; last good theme → `votre dernier thème valide`.
+
+## Arrière-plan et activité de l’IA (`main.backgroundClose.*`, `menu.tray.*`, `settings.behavior.keepRunningInBackground.*`, `settings.behavior.openAtLogin.*`, `activity.*`)
+
+- Icon home per OS: `barre des menus` (macOS), `zone de notification` (MS TBX), `barre d’état système` (KDE
+  kcm_keyboard; GNOME has none). keeps running → `reste actif`; open at login → `Lancer … à l’ouverture de session`
+  (avoids « ouvrir à l’ouverture »).
+- Suggestion status pills agree with la suggestion (`Approuvée`, `Interrompue`, `Terminée`); entry titles with no
+  subject use `A <participe>` like the Ask Cmdr tool lines, and the person-or-Cmdr ones a noun + participle
+  (`Serveur MCP activé`).

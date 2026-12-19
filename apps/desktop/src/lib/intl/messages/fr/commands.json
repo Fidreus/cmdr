@@ -1532,11 +1532,11 @@
   "@commands.suggestedOpsShow.description": {
     "sourceHash": "5468fcf"
   },
-  "commands.activityShow.label": "AI activity",
+  "commands.activityShow.label": "Activité de l’IA",
   "@commands.activityShow.label": {
     "sourceHash": "004ebca"
   },
-  "commands.activityShow.description": "Shows what Ask Cmdr and other AI apps read, suggested, and changed",
+  "commands.activityShow.description": "Affiche ce qu’Ask Cmdr et d’autres apps d’IA ont lu, suggéré et modifié",
   "@commands.activityShow.description": {
     "sourceHash": "fbdcb67"
   },
