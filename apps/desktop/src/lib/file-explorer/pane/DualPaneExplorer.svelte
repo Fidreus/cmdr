@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { ColumnWidthsState } from '../views/full-list-column-widths'
     import { compareDirectories as runCompareDirectories } from '../selection/compare-directories'
     import { compareByContent as runCompareByContent } from '../selection/compare-by-content'
     import type { CompareDirectoriesMode, MenuAnchor } from '#lib/tauri-commands/index.js'
@@ -999,6 +1000,31 @@
      * Focus-preserving — the target pane changes even when the other pane is
      * focused (an inactive-pane menu click).
      */
+    /**
+     * Makes `next` the active tab's column widths on `pane` and saves the pane's tabs. The
+     * FullList's border drags, double-clicks, and the "Auto set column widths" toggle land here.
+     */
+    function setPaneColumnWidths(pane: 'left' | 'right', next: ColumnWidthsState) {
+        getActiveTab(getTabMgr(pane)).columnWidths = next
+        saveTabsForPaneSide(pane)
+    }
+
+    /**
+     * Flips "Auto set column widths" for a pane's active tab (the focused pane by default):
+     * auto turns manual from the widths on screen, manual returns to auto. Full view only; the
+     * command palette and the View menu reach it.
+     */
+    export function toggleAutoColumnWidths(pane?: 'left' | 'right') {
+        const targetPane = pane ?? focusedPane
+        const isAuto = getActiveTab(getTabMgr(targetPane)).columnWidths.mode === 'auto'
+        paneRefs[targetPane]?.setAutoColumnWidths(!isAuto)
+    }
+
+    /** Sets "Auto set column widths" for a pane's active tab: the header popup's checkbox. */
+    export function setAutoColumnWidths(pane: 'left' | 'right', auto: boolean) {
+        paneRefs[pane]?.setAutoColumnWidths(auto)
+    }
+
     export function setViewModeFromMenu(pane: 'left' | 'right', mode: ViewMode) {
         setPaneViewMode(pane, mode)
         // viewMode persistence fires from the subscriber's per-pane effect.
@@ -1534,6 +1560,10 @@
                     isFocused={focusedPane === paneId}
                     {showHiddenFiles}
                     viewMode={getPaneViewMode(paneId)}
+                    columnWidths={getActiveTab(tabMgr).columnWidths}
+                    onColumnWidthsChange={(next: ColumnWidthsState) => {
+                        setPaneColumnWidths(paneId, next)
+                    }}
                     sortBy={getPaneSort(paneId).sortBy}
                     sortOrder={getPaneSort(paneId).sortOrder}
                     directorySortMode={getDirectorySortMode()}

@@ -2532,6 +2532,7 @@ export type MessageKey =
   | 'fileExplorer.columns.lastUsed'
   | 'fileExplorer.columns.modified'
   | 'fileExplorer.columns.name'
+  | 'fileExplorer.columns.resizeHandleLabel'
   | 'fileExplorer.columns.size'
   | 'fileExplorer.columns.sortByRelevance'
   | 'fileExplorer.columns.sortState'
