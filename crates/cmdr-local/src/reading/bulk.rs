@@ -346,7 +346,7 @@ fn fd_is_bulk_eligible(dir: &File) -> bool {
 }
 
 /// Whether the folder holding `path` lists in bulk, the question
-/// `get_single_entry` asks so a re-stat carries the added date its folder's
+/// `get_single_entries` asks so a re-stat carries the added date its folder's
 /// listing does. Asks the PARENT: `statfs` on the path itself would follow a
 /// final symlink to wherever it points.
 pub(super) fn parent_is_bulk_eligible(path: &Path) -> bool {

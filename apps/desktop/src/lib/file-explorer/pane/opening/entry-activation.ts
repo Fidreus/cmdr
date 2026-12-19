@@ -126,11 +126,12 @@ export interface EntryActivationDeps {
   /** Stops the probe `probeId` names (Esc). */
   cancelSfxProbe: (probeId: string) => void
   /**
-   * Whether each local path is a folder (`statPathsKinds`: `true` folder, `false` file, `null`
-   * unknown). The look a listing leaves open for a link it didn't follow, so Enter can still step
-   * into a link to a folder.
+   * Whether the link at `path` points at a folder, FOLLOWING it (`linkTargetIsDir`; `statPathsKinds`
+   * would report the link itself). The look a listing leaves open for a link it didn't follow, so
+   * Enter can still step into a link to a folder. A person chose to open it, so a macOS prompt for
+   * a protected target is expected here; the backend bounds it for dead mounts.
    */
-  statPathsKinds: (paths: string[]) => Promise<(boolean | null)[]>
+  linkTargetIsDir: (path: string) => Promise<boolean>
 }
 
 /**
@@ -284,7 +285,7 @@ export function createEntryActivation(deps: EntryActivationDeps): EntryActivatio
   async function linkPointsAtFolder(entry: FileEntry): Promise<boolean> {
     if (!entry.isSymlink || entry.isDirectory || pathInsideArchive(entry.path)) return false
     try {
-      return (await deps.statPathsKinds([entry.path]))[0] === true
+      return await deps.linkTargetIsDir(entry.path)
     } catch {
       return false
     }

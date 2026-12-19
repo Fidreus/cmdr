@@ -172,7 +172,7 @@ pub fn list_directory_with(
     )
 }
 
-/// The added date `get_single_entry` and the `read_dir` lister fill on APFS and
+/// The added date `get_single_entries` and the `read_dir` lister fill on APFS and
 /// HFS+: one `getattrlist` without following a link. `None` elsewhere.
 #[cfg(any(test, feature = "testing"))]
 pub fn added_at_by_path(path: &Path) -> Option<u64> {
@@ -421,22 +421,7 @@ pub(crate) fn minimal_row(row: Row, is_symlink: bool, dot_hidden: &HashSet<Strin
     }
 }
 
-/// Gets metadata for a single file or directory path.
-///
-/// Used when we need metadata for a single path rather than listing
-/// a directory. Useful for symlink target resolution and volume implementations.
-/// Builds the same entry a listing of its folder does (through
-/// `entry_from_metadata`), added date included, except that it never applies a
-/// volume root's `/.hidden`.
-///
-/// `path` is a native path (on Windows either spelling, `C:\x` or the app path's `C:/x`); the
-/// entry carries its app path.
-///
-/// `NotFound` when the folder holds the entry under another spelling of its last name. A
-/// Windows stat of `a.txt` answers for `A.txt`, so a case-only rename's old name would read as
-/// still there, and the watcher, which stats every name it hears about, would keep both rows
-/// (#1330). That costs one more call on Windows (the folder's own name for the entry); none on
-/// macOS and Linux, whose stat answers for the name as given.
+/// [`get_single_entries`] of one path, with its error: what the reader's own tests read.
 #[cfg(test)]
 pub(crate) fn get_single_entry(path: &Path, listings: &dyn ListingHost) -> Result<FileEntry, std::io::Error> {
     let mut entry = unfollowed_entry(path)?;
@@ -446,23 +431,36 @@ pub(crate) fn get_single_entry(path: &Path, listings: &dyn ListingHost) -> Resul
     Ok(entry)
 }
 
-/// [`get_single_entry`] of every path in `paths`, index-aligned, with ONE batch for all their
-/// links' kinds: the watcher's whole event batch pays one hand-off, not one per path.
+/// Gets the entry of each of `paths` (single files or folders), index-aligned: `None` for one that
+/// can't be read. Used where a caller needs metadata without listing a folder, like the watcher's
+/// re-stat of the paths an event batch names.
+///
+/// A link's kind is learned for ALL of them in ONE batch (`follow.rs`), so a batch pays one hand-off.
+///
+/// Builds the same entry a listing of its folder does (through
+/// `entry_from_metadata`), added date included, except that it never applies a
+/// volume root's `/.hidden`.
+///
+/// Each path is a native path (on Windows either spelling, `C:\x` or the app path's `C:/x`); the
+/// entry carries its app path.
+///
+/// A path whose folder holds the entry under another spelling of its last name reads as `None` (`NotFound`) when the folder holds the entry under another spelling of its last name. A
+/// Windows stat of `a.txt` answers for `A.txt`, so a case-only rename's old name would read as
+/// still there, and the watcher, which stats every name it hears about, would keep both rows
+/// (#1330). That costs one more call on Windows (the folder's own name for the entry); none on
+/// macOS and Linux, whose stat answers for the name as given.
 pub fn get_single_entries(paths: &[PathBuf], listings: &dyn ListingHost) -> Vec<Option<FileEntry>> {
     let mut entries: Vec<Option<FileEntry>> = paths.iter().map(|path| unfollowed_entry(path).ok()).collect();
-    let (links, at): (Vec<&FileEntry>, Vec<usize>) = entries
+    let (at, natives): (Vec<usize>, Vec<PathBuf>) = entries
         .iter()
         .enumerate()
-        .filter_map(|(i, e)| e.as_ref().filter(|e| e.is_symlink).map(|e| (e, i)))
+        .filter(|(_, entry)| entry.as_ref().is_some_and(|entry| entry.is_symlink))
+        .filter_map(|(i, _)| located(&paths[i]).ok().map(|(os, _)| (i, os.into_owned())))
         .unzip();
-    let natives: Vec<PathBuf> = at
-        .iter()
-        .filter_map(|&i| located(&paths[i]).ok().map(|(os, _)| os.into_owned()))
-        .collect();
-    if links.len() != natives.len() {
+    if natives.is_empty() {
         return entries;
     }
-    for (&i, is_folder) in at.iter().zip(LinkFollow::of(listings).kinds(&natives)) {
+    for (i, is_folder) in at.into_iter().zip(LinkFollow::of(listings).kinds(natives)) {
         if is_folder && let Some(entry) = entries[i].as_mut() {
             entry.learn_link_is_folder();
         }
@@ -498,7 +496,7 @@ pub fn listing_spelling_of(os_path: &Path) -> PathBuf {
     platform::app_spelling_of(os_path).unwrap_or_else(|| os_path.to_path_buf())
 }
 
-/// [`get_single_entry`] of the OS path `os`, as `row`, with a link's kind learned through
+/// [`get_single_entries`] of the OS path `os`, as `row`, with a link's kind learned through
 /// `follow` (one hand-off for the one link).
 pub(crate) fn single_entry_following(os: &Path, row: Row, follow: LinkFollow) -> Result<FileEntry, std::io::Error> {
     let mut entry = single_entry(os, row)?;
@@ -508,9 +506,8 @@ pub(crate) fn single_entry_following(os: &Path, row: Row, follow: LinkFollow) ->
     Ok(entry)
 }
 
-/// [`get_single_entry`] of the OS path `os`, as `row`, a link NOT followed: its kind is the
-/// caller's to learn (`LinkFollow`), as a listing learns every link's in one batch.
-/// [`get_single_entry`] of the OS path `os`, as `row`.
+/// The entry of the OS path `os`, as `row`, a link NOT followed: its kind is the caller's to
+/// learn (`LinkFollow`), as a listing learns every link's in one batch.
 pub(crate) fn single_entry(os: &Path, row: Row) -> Result<FileEntry, std::io::Error> {
     let metadata = platform::lstat(os)?;
     let entry = entry_from_metadata(row, &metadata, &HashSet::new());
@@ -520,7 +517,7 @@ pub(crate) fn single_entry(os: &Path, row: Row) -> Result<FileEntry, std::io::Er
 /// Which dates a listing of the folder `dir` carries beyond the modification
 /// date, by construction from what the listers fill: the added date iff the
 /// folder takes the bulk lister (APFS and HFS+, whose `read_dir` fallback and
-/// `get_single_entry` fill it too), the creation date iff `dir`'s own `stat`
+/// `get_single_entries` fill it too), the creation date iff `dir`'s own `stat`
 /// carries a birth time (macOS: always, `st_birthtime`; Linux: `statx`
 /// returned `STATX_BTIME`, which is when `Metadata::created` answers).
 ///
@@ -616,7 +613,7 @@ fn learn_link_kinds(entries: &mut [FileEntry], dir: &ListingDir<'_>, follow: Lin
     if natives.is_empty() {
         return;
     }
-    for (i, is_folder) in at.into_iter().zip(follow.kinds(&natives)) {
+    for (i, is_folder) in at.into_iter().zip(follow.kinds(natives)) {
         if is_folder {
             entries[i].learn_link_is_folder();
             if let Some(tally) = tally {

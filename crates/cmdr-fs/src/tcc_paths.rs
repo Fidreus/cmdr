@@ -267,8 +267,8 @@ pub fn network_share_of(path: &Path) -> Option<NetworkShare> {
         let _ = comps.next();
         // `<share>`
         let share = comps.next()?.as_os_str();
-        let root = PathBuf::from("/Volumes").join(share);
-        let (fs_type, mounted_from) = mount_at(&root)?;
+        let spelled = PathBuf::from("/Volumes").join(share);
+        let (root, fs_type, mounted_from) = mount_at(&spelled)?;
         let filesystem = NetworkFilesystem::from_fs_type(&fs_type)?;
         Some(NetworkShare {
             root,
@@ -294,7 +294,7 @@ fn network_volume_root(path: &Path) -> Option<PathBuf> {
 /// filesystem, so a refusing or wedged server can't change or stall the answer.
 /// `None` when nothing is mounted there or the table won't read.
 #[cfg(target_os = "macos")]
-fn mount_at(mount_point: &Path) -> Option<(String, String)> {
+fn mount_at(mount_point: &Path) -> Option<(PathBuf, String, String)> {
     use std::os::unix::ffi::OsStrExt;
 
     // SAFETY: the documented count query: a null buffer and zero size write nothing.
@@ -313,17 +313,20 @@ fn mount_at(mount_point: &Path) -> Option<(String, String)> {
     }
     // SAFETY: the kernel initialized `filled` records, clamped to the capacity.
     unsafe { table.set_len((filled as usize).min(capacity)) };
-    let wanted = mount_point.as_os_str().as_bytes();
+    // The kernel reads `/Volumes/share` and `/Volumes/Share` as one place on case-insensitive
+    // APFS, so the mount point is matched folded, and answered as the table spells it.
+    let wanted = crate::name_fold::fold_name(&mount_point.to_string_lossy()).into_owned();
     table.iter().find_map(|stat| {
         // SAFETY: both names are NUL-terminated inside their fixed arrays, and `stat`
         // outlives the borrows.
         let on = unsafe { std::ffi::CStr::from_ptr(stat.f_mntonname.as_ptr()) };
-        (on.to_bytes() == wanted).then(|| {
+        (crate::name_fold::fold_name(&on.to_string_lossy()) == wanted.as_str()).then(|| {
             // SAFETY: as above.
             let fs_type = unsafe { std::ffi::CStr::from_ptr(stat.f_fstypename.as_ptr()) };
             // SAFETY: as above.
             let mounted_from = unsafe { std::ffi::CStr::from_ptr(stat.f_mntfromname.as_ptr()) };
             (
+                PathBuf::from(std::ffi::OsStr::from_bytes(on.to_bytes())),
                 fs_type.to_string_lossy().into_owned(),
                 mounted_from.to_string_lossy().into_owned(),
             )
@@ -614,10 +617,19 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn the_mount_table_names_the_root_filesystem_and_nothing_below_it() {
-        let (fs_type, mounted_from) = mount_at(Path::new("/")).expect("`/` is mounted");
+        let (_, fs_type, mounted_from) = mount_at(Path::new("/")).expect("`/` is mounted");
         assert_eq!(fs_type, "apfs");
         assert!(mounted_from.starts_with("/dev/disk"), "{mounted_from}");
         assert!(mount_at(Path::new("/usr")).is_none());
+    }
+
+    /// A mount point spelled in another case is the same mount, answered as the table spells it
+    /// (a share named `Share` is `/Volumes/share` to the kernel too).
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_mount_point_in_another_case_is_the_same_mount() {
+        let (root, _, _) = mount_at(Path::new("/system/VOLUMES/data")).expect("the Data volume is mounted");
+        assert_eq!(root, PathBuf::from("/System/Volumes/Data"));
     }
 }
 

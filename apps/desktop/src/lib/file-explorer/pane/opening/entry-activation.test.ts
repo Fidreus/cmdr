@@ -115,7 +115,7 @@ describe('createEntryActivation', () => {
     findArchiveSetFirstPart: Mock<(name: string) => Promise<FileEntry | null>>
     probeSfxArchive: Mock<(args: { path: string; probeId: string }) => Promise<SfxProbeAnswer>>
     cancelSfxProbe: Mock<(probeId: string) => void>
-    statPathsKinds: Mock<(paths: string[]) => Promise<(boolean | null)[]>>
+    linkTargetIsDir: Mock<(path: string) => Promise<boolean>>
   }
   let paneState: { currentPath: string; isSearchResultsView: boolean }
 
@@ -138,7 +138,7 @@ describe('createEntryActivation', () => {
       findArchiveSetFirstPart: vi.fn().mockResolvedValue(null),
       probeSfxArchive: vi.fn().mockResolvedValue('program'),
       cancelSfxProbe: vi.fn(),
-      statPathsKinds: vi.fn().mockResolvedValue([false]),
+      linkTargetIsDir: vi.fn().mockResolvedValue(false),
     }
     deps = {
       getCurrentPath: () => paneState.currentPath,
@@ -152,7 +152,7 @@ describe('createEntryActivation', () => {
       findArchiveSetFirstPart: calls.findArchiveSetFirstPart,
       probeSfxArchive: calls.probeSfxArchive,
       cancelSfxProbe: calls.cancelSfxProbe,
-      statPathsKinds: calls.statPathsKinds,
+      linkTargetIsDir: calls.linkTargetIsDir,
     }
   })
 
@@ -160,27 +160,25 @@ describe('createEntryActivation', () => {
     const link = entryOf({ name: 'to-folder', path: '/dir/to-folder', isSymlink: true })
 
     it('browses into it when its target turns out to be a folder', async () => {
-      calls.statPathsKinds.mockResolvedValue([true])
+      calls.linkTargetIsDir.mockResolvedValue(true)
       await createEntryActivation(deps).handleNavigate(link)
-      expect(calls.statPathsKinds).toHaveBeenCalledWith(['/dir/to-folder'])
+      expect(calls.linkTargetIsDir).toHaveBeenCalledWith('/dir/to-folder')
       expect(calls.loadDirectory).toHaveBeenCalledWith(expect.objectContaining({ path: '/dir/to-folder' }))
       expect(launcher.openOnVolume).not.toHaveBeenCalled()
     })
 
     it('opens it as a file when the target is a file, unknown, or the look fails', async () => {
-      for (const answer of [[false], [null]]) {
-        calls.statPathsKinds.mockResolvedValue(answer)
-        await createEntryActivation(deps).handleNavigate(link)
-      }
-      calls.statPathsKinds.mockRejectedValue(new Error('x'))
+      calls.linkTargetIsDir.mockResolvedValue(false)
+      await createEntryActivation(deps).handleNavigate(link)
+      calls.linkTargetIsDir.mockRejectedValue(new Error('x'))
       await createEntryActivation(deps).handleNavigate(link)
       expect(calls.loadDirectory).not.toHaveBeenCalled()
-      expect(launcher.openOnVolume).toHaveBeenCalledTimes(3)
+      expect(launcher.openOnVolume).toHaveBeenCalledTimes(2)
     })
 
     it('never looks at a plain file', async () => {
       await createEntryActivation(deps).handleNavigate(entryOf({ name: 'a.txt', path: '/dir/a.txt' }))
-      expect(calls.statPathsKinds).not.toHaveBeenCalled()
+      expect(calls.linkTargetIsDir).not.toHaveBeenCalled()
     })
   })
 

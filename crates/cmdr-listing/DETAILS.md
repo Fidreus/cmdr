@@ -1051,8 +1051,8 @@ Unlike tags, a package has an extension, so it can move a row under the Ext sort
 `name_kind`): each changed row goes through `update_entry_sorted`. Only rows the list can't answer are touched, so a
 failed lookup never unmarks a listed `.app`, and a `false` revokes an earlier detection.
 
-**Carry-forward.** A watcher re-stat builds entries via `get_single_entry`, which reads no xattr (empty tags) and knows
-only the package list. Every modify path (`notify_modified`, `observe_children`) calls `mutate.rs`'s
+**Carry-forward.** A watcher re-stat builds entries via `get_single_entries`, which reads no xattr (empty tags) and
+knows only the package list. Every modify path (`notify_modified`, `observe_children`) calls `mutate.rs`'s
 `carry_forward_deferred` BEFORE storing and emitting, copying the cached entry's tags, and a package macOS reported,
 onto the re-stat'd one; otherwise any unrelated Modify event (content edit, mtime touch, chmod) would blank a file's
 dots, or turn a detected package back into a folder, until the next enrich. It only ever restores (no-op when the

@@ -15,25 +15,28 @@
 //!    component checked against `cmdr_fs::tcc_paths` BEFORE it's looked at. A refused target
 //!    stays a link with an unknown kind: nothing was followed. When the question isn't open,
 //!    this step is skipped and the follow is the plain `stat` it always was.
-//! 2. **Bounds.** The whole walk and `stat` run on ONE process-wide helper thread, answers
-//!    streamed back and waited on with a plain blocking `recv_timeout` (no spinning): one
-//!    wake per listing. An answer that overruns [`FOLLOW_BUDGET`] (a dead mount, in any
-//!    component or in the `stat`) leaves that link unfollowed and the rest of the batch goes on
-//!    to a fresh helper, at most [`MAX_STALLS`] times a listing. The stuck helper is detached
-//!    (it exits the moment its call returns), the link it hung on is remembered
-//!    (`STUCK_LINKS`) so the next listing skips it without waiting, and no more than
-//!    [`MAX_DETACHED`] detached helpers ever live at once, so a hard-hung mount can't leak
+//! 2. **Bounds.** The whole walk and `stat` run on ONE process-wide helper thread. The helper
+//!    writes its answers into the job and the listing wakes once, when the job ends (no per-link
+//!    hand-off, no spinning). The listing's clock is SILENCE: a job that keeps finishing links is
+//!    slow, not stalled, so only [`FOLLOW_BUDGET`] with no progress, while the helper's current
+//!    call belongs to this job, is a stall. A stall detaches the helper (it exits when its call
+//!    returns), gives up the one link it hung on, and re-queues the rest on a fresh helper, at
+//!    most [`MAX_STALLS`] times a listing. What it hung on is remembered by MOUNT (`STUCK`: the
+//!    longest mount point prefixing the link's target, else the link), so one dead mount costs
+//!    one thread and no later listing asks about anything under it; links elsewhere keep
+//!    resolving. A listing queued behind a helper another listing detached is re-queued, never
+//!    dropped. At most [`MAX_DETACHED`] detached helpers live, so a hard-hung mount can't leak
 //!    threads however often it's listed.
 //!
 //! A link that stays unfollowed is a link of unknown kind: the pane lists it as a link, and
 //! opening it asks the target then (`entry-activation.ts`).
 
 use std::collections::{BTreeSet, VecDeque};
-use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use cmdr_fs::physical_walk::{Step, resolve_physical};
 use cmdr_fs::tcc_paths::is_potentially_tcc_restricted;
@@ -77,13 +80,13 @@ impl LinkFollow {
     /// For each of `links` (native paths of links), whether it points at a folder: one
     /// hand-off to the helper for the whole batch. `false` for a link to a file, a broken
     /// link, and every link this follower won't or can't follow.
-    pub(crate) fn kinds(&self, links: &[PathBuf]) -> Vec<bool> {
+    pub(crate) fn kinds(&self, links: Vec<PathBuf>) -> Vec<bool> {
         run(links, Decide::Real(self.fda_pending), FOLLOW_BUDGET)
     }
 
     /// [`kinds`](Self::kinds) of one link.
     pub(crate) fn kind(&self, link: &Path) -> bool {
-        self.kinds(&[link.to_path_buf()]).first().copied().unwrap_or(false)
+        self.kinds(vec![link.to_path_buf()]).first().copied().unwrap_or(false)
     }
 }
 
@@ -147,22 +150,41 @@ fn gated_is_dir_with(
 }
 
 /// What a helper tells the rest of the process about itself.
+/// What a helper tells the rest of the process about itself.
 struct HelperState {
-    /// The link it's working on right now.
-    current: Mutex<Option<PathBuf>>,
+    /// The job it's working a link of right now (`0`: none).
+    current_job: AtomicU64,
+    /// Which position of that job's order it's on.
+    current_pos: AtomicUsize,
     /// A listing gave up on it: it exits as soon as its call returns.
     detached: AtomicBool,
-    /// The link it was stuck on, remembered in `STUCK_LINKS` until it returns.
-    culprit: Mutex<Option<PathBuf>>,
+    /// What it hung on (a mount, or a link), kept in `STUCK` until it returns.
+    stuck_key: Mutex<Option<PathBuf>>,
+}
+
+/// A job's progress, shared by the helper that works it and the listing that waits on it. The
+/// helper writes answers and counters here, so the listing wakes ONCE, at the end.
+struct Shared {
+    id: u64,
+    paths: Arc<Vec<PathBuf>>,
+    /// `answers[i]` is `paths[i]`'s kind; `false` until learned.
+    answers: Arc<Vec<AtomicBool>>,
+    /// Positions of the job's order that are finished: the listing's silence clock.
+    done: AtomicUsize,
+    /// Every position was worked.
+    finished: AtomicBool,
+    /// The listing moved on: a helper that reaches this job skips it.
+    abandoned: AtomicBool,
 }
 
 struct Job {
-    paths: Arc<Vec<PathBuf>>,
-    /// Which of `paths` to follow, in order.
-    indices: Vec<usize>,
+    shared: Arc<Shared>,
+    /// Which `paths` to follow, in order.
+    order: Vec<usize>,
     decide: Decide,
-    /// `(position in indices, answer)`, streamed as each completes.
-    reply: Sender<(usize, bool)>,
+    /// Dropped with the job (finished, or lost with a detached helper's queue): wakes the
+    /// listing.
+    _complete: Sender<()>,
 }
 
 #[derive(Clone)]
@@ -175,8 +197,11 @@ struct Helper {
 static HELPER: Mutex<Option<Helper>> = Mutex::new(None);
 /// Helper threads a listing gave up on that haven't returned yet.
 static DETACHED_LIVE: AtomicUsize = AtomicUsize::new(0);
-/// Links a detached helper hung on, skipped by every listing until it returns.
-static STUCK_LINKS: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+/// What detached helpers hung on: a dead mount's mount point, or the link itself when no
+/// mount names it. Every link under one is skipped without a look until its helper returns.
+static STUCK: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+static NEXT_JOB: AtomicU64 = AtomicU64::new(1);
+static CAP_LOGGED: AtomicBool = AtomicBool::new(false);
 
 fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -188,8 +213,8 @@ struct ExitGuard(Arc<HelperState>);
 impl Drop for ExitGuard {
     fn drop(&mut self) {
         if self.0.detached.load(Ordering::Acquire) {
-            if let Some(culprit) = locked(&self.0.culprit).take() {
-                locked(&STUCK_LINKS).remove(&culprit);
+            if let Some(key) = locked(&self.0.stuck_key).take() {
+                locked(&STUCK).remove(&key);
             }
             DETACHED_LIVE.fetch_sub(1, Ordering::AcqRel);
         }
@@ -198,19 +223,29 @@ impl Drop for ExitGuard {
 
 fn helper_main(inbox: &Receiver<Job>, state: &Arc<HelperState>) {
     let _guard = ExitGuard(Arc::clone(state));
-    let mut cache: ParentCache = None;
     for job in inbox {
-        for (position, &index) in job.indices.iter().enumerate() {
+        // The folder's canonical path is remembered for ONE job: a retargeted ancestor link
+        // must not outlive the listing that saw it.
+        let mut cache: ParentCache = None;
+        let shared = &job.shared;
+        let mut worked_all = true;
+        for (position, &index) in job.order.iter().enumerate() {
+            if state.detached.load(Ordering::Acquire) || shared.abandoned.load(Ordering::Acquire) {
+                worked_all = false;
+                break;
+            }
+            state.current_pos.store(position, Ordering::Release);
+            state.current_job.store(shared.id, Ordering::Release);
+            let answer = job.decide.decide(&shared.paths[index], &mut cache);
+            state.current_job.store(0, Ordering::Release);
+            shared.answers[index].store(answer, Ordering::Release);
+            shared.done.fetch_add(1, Ordering::AcqRel);
             if state.detached.load(Ordering::Acquire) {
                 return;
             }
-            let path = &job.paths[index];
-            *locked(&state.current) = Some(path.clone());
-            let answer = job.decide.decide(path, &mut cache);
-            *locked(&state.current) = None;
-            if state.detached.load(Ordering::Acquire) || job.reply.send((position, answer)).is_err() {
-                return;
-            }
+        }
+        if worked_all {
+            shared.finished.store(true, Ordering::Release);
         }
     }
 }
@@ -223,13 +258,19 @@ fn acquire_helper() -> Option<Helper> {
         return Some(helper.clone());
     }
     if DETACHED_LIVE.load(Ordering::Acquire) >= MAX_DETACHED {
+        if !CAP_LOGGED.swap(true, Ordering::Relaxed) {
+            log::warn!(
+                "{MAX_DETACHED} link-follow helpers are stuck on dead mounts; links list unfollowed until one returns"
+            );
+        }
         return None;
     }
     let (jobs, inbox) = mpsc::channel::<Job>();
     let state = Arc::new(HelperState {
-        current: Mutex::new(None),
+        current_job: AtomicU64::new(0),
+        current_pos: AtomicUsize::new(0),
         detached: AtomicBool::new(false),
-        culprit: Mutex::new(None),
+        stuck_key: Mutex::new(None),
     });
     let thread_state = Arc::clone(&state);
     std::thread::Builder::new()
@@ -241,79 +282,178 @@ fn acquire_helper() -> Option<Helper> {
     Some(helper)
 }
 
-/// Gives `helper` up: no more jobs, and it exits once its call returns. The link it hung on
-/// (`None` when it was between links) is remembered until then. Idempotent across listings
-/// that waited on the same helper.
-fn detach(helper: &Helper) -> Option<PathBuf> {
+/// Forgets `helper` if it's still the shared one (it died, or a listing gave up on it).
+fn forget(helper: &Helper) -> bool {
     let mut slot = locked(&HELPER);
     let is_current = slot.as_ref().is_some_and(|h| Arc::ptr_eq(&h.state, &helper.state));
-    let stuck_on = locked(&helper.state.current).clone();
     if is_current {
         *slot = None;
-        helper.state.detached.store(true, Ordering::Release);
-        DETACHED_LIVE.fetch_add(1, Ordering::AcqRel);
-        if let Some(link) = &stuck_on {
-            *locked(&helper.state.culprit) = Some(link.clone());
-            locked(&STUCK_LINKS).insert(link.clone());
-        }
     }
-    stuck_on
+    is_current
 }
 
-/// Each of `paths`' kind, by `decide`: one batch, one blocking wait per stall.
-fn run(paths: &[PathBuf], decide: Decide, budget: Duration) -> Vec<bool> {
-    let mut answers = vec![false; paths.len()];
-    let mut todo: Vec<usize> = {
-        let stuck = locked(&STUCK_LINKS);
-        (0..paths.len()).filter(|&i| !stuck.contains(&paths[i])).collect()
+/// Gives `helper` up: no more jobs, and it exits once its call returns. `key` (what it hung
+/// on) stays in `STUCK` until then. Only the first listing to give up on it counts.
+fn detach(helper: &Helper, key: PathBuf) {
+    if forget(helper) {
+        helper.state.detached.store(true, Ordering::Release);
+        DETACHED_LIVE.fetch_add(1, Ordering::AcqRel);
+        *locked(&helper.state.stuck_key) = Some(key.clone());
+        locked(&STUCK).insert(key);
+    }
+}
+
+/// The mount points a stall can be keyed by (`mounts::list`, a non-blocking table read).
+fn mount_points() -> Vec<PathBuf> {
+    #[allow(unused_mut, reason = "tests add their own mounts")]
+    let mut mounts = crate::mounts::list().unwrap_or_default();
+    #[cfg(test)]
+    mounts.extend(locked(test_mounts()).iter().cloned());
+    mounts
+}
+
+#[cfg(test)]
+fn test_mounts() -> &'static Mutex<Vec<PathBuf>> {
+    static MOUNTS: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+    &MOUNTS
+}
+
+/// What `link`'s target hangs with: the mount it sits on (the longest mount point that prefixes
+/// its lexical target, never `/`), else the link itself. Reads the link only, never the target.
+fn stuck_key(link: &Path, mounts: &[PathBuf]) -> PathBuf {
+    let Ok(target) = std::fs::read_link(link) else {
+        return link.to_path_buf();
     };
-    let shared = Arc::new(paths.to_vec());
-    let (mut stalls, mut attempts) = (0, 0);
-    while !todo.is_empty() && attempts < 4 {
-        attempts += 1;
-        let Some(helper) = acquire_helper() else { break };
-        let (reply, replies) = mpsc::channel();
-        let job = Job {
-            paths: Arc::clone(&shared),
-            indices: todo.clone(),
-            decide: decide.clone(),
-            reply,
-        };
-        if helper.jobs.send(job).is_err() {
-            // The helper is gone (it panicked): forget it and take a fresh one.
-            let mut slot = locked(&HELPER);
-            if slot.as_ref().is_some_and(|h| Arc::ptr_eq(&h.state, &helper.state)) {
-                log::warn!("the link-follow helper died; starting another");
-                *slot = None;
+    let joined = if target.is_absolute() {
+        target
+    } else {
+        link.parent().unwrap_or(Path::new("/")).join(target)
+    };
+    let mut lexical = PathBuf::new();
+    for component in joined.components() {
+        match component {
+            Component::ParentDir => {
+                lexical.pop();
             }
-            continue;
-        }
-        let deadline = Instant::now() + budget;
-        let mut got = 0;
-        while got < todo.len() {
-            match replies.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
-                Ok((position, answer)) => {
-                    answers[todo[position]] = answer;
-                    got = position + 1;
-                }
-                Err(RecvTimeoutError::Timeout) => break,
-                Err(RecvTimeoutError::Disconnected) => return answers,
-            }
-        }
-        if got == todo.len() {
-            break;
-        }
-        // A stall: the link the helper hung on stays unfollowed, the rest goes to a fresh helper.
-        let stuck_on = detach(&helper);
-        stalls += 1;
-        log::warn!("a link's target took over {budget:?} to answer; the link stays unfollowed");
-        let skipped = usize::from(stuck_on.as_ref().is_some_and(|link| *link == paths[todo[got]]));
-        todo = todo.split_off((got + skipped).min(todo.len()));
-        if stalls >= MAX_STALLS {
-            break;
+            Component::CurDir => {}
+            other => lexical.push(other),
         }
     }
-    answers
+    mounts
+        .iter()
+        .filter(|mount| mount.as_path() != Path::new("/") && lexical.starts_with(mount))
+        .max_by_key(|mount| mount.as_os_str().len())
+        .cloned()
+        .unwrap_or_else(|| link.to_path_buf())
+}
+
+/// `todo` without the links a stuck helper still holds (their mount, or themselves).
+fn without_stuck(todo: Vec<usize>, paths: &[PathBuf]) -> Vec<usize> {
+    let stuck = locked(&STUCK).clone();
+    if stuck.is_empty() {
+        return todo;
+    }
+    let mounts = mount_points();
+    todo.into_iter()
+        .filter(|&i| !stuck.contains(&stuck_key(&paths[i], &mounts)))
+        .collect()
+}
+
+/// How a wait on one job ended.
+enum Wait {
+    /// Every position was worked.
+    Finished,
+    /// The job never finished and its helper is gone or given up on (queued behind a stall
+    /// another listing gave up on, or a helper that died): re-queue the rest.
+    Lost,
+    /// The helper sat on one of this job's links for a whole budget.
+    Stalled,
+}
+
+/// Waits for `shared`'s job. The clock is SILENCE: a job that keeps finishing links is slow,
+/// not stalled, so only a whole budget with no progress counts, and only when the helper's
+/// current call belongs to this job.
+fn wait(shared: &Shared, helper: &Helper, complete: &Receiver<()>, budget: Duration) -> Wait {
+    let mut last_done = 0;
+    loop {
+        match complete.recv_timeout(budget) {
+            Ok(()) | Err(RecvTimeoutError::Disconnected) => {
+                return if shared.finished.load(Ordering::Acquire) {
+                    Wait::Finished
+                } else {
+                    Wait::Lost
+                };
+            }
+            Err(RecvTimeoutError::Timeout) => {
+                let done = shared.done.load(Ordering::Acquire);
+                if done != last_done {
+                    last_done = done;
+                } else if helper.state.current_job.load(Ordering::Acquire) == shared.id {
+                    return Wait::Stalled;
+                } else if helper.state.detached.load(Ordering::Acquire) {
+                    return Wait::Lost;
+                }
+            }
+        }
+    }
+}
+
+/// Each of `paths`' kind, by `decide`: one job on the shared helper, one wake when it ends.
+fn run(paths: Vec<PathBuf>, decide: Decide, budget: Duration) -> Vec<bool> {
+    let count = paths.len();
+    let paths = Arc::new(paths);
+    let answers: Arc<Vec<AtomicBool>> = Arc::new((0..count).map(|_| AtomicBool::new(false)).collect());
+    let mut todo = without_stuck((0..count).collect(), &paths);
+    let (mut stalls, mut attempts) = (0, 0);
+    while !todo.is_empty() && attempts < 6 {
+        attempts += 1;
+        let Some(helper) = acquire_helper() else { break };
+        let (complete, wake) = mpsc::channel();
+        let shared = Arc::new(Shared {
+            id: NEXT_JOB.fetch_add(1, Ordering::Relaxed),
+            paths: Arc::clone(&paths),
+            answers: Arc::clone(&answers),
+            done: AtomicUsize::new(0),
+            finished: AtomicBool::new(false),
+            abandoned: AtomicBool::new(false),
+        });
+        let job = Job {
+            shared: Arc::clone(&shared),
+            order: todo.clone(),
+            decide: decide.clone(),
+            _complete: complete,
+        };
+        if helper.jobs.send(job).is_err() {
+            log::warn!("the link-follow helper died; starting another");
+            forget(&helper);
+            continue;
+        }
+        match wait(&shared, &helper, &wake, budget) {
+            Wait::Finished => break,
+            Wait::Lost => {
+                shared.abandoned.store(true, Ordering::Release);
+                let from = shared.done.load(Ordering::Acquire).min(todo.len());
+                todo = without_stuck(todo.split_off(from), &paths);
+            }
+            Wait::Stalled => {
+                shared.abandoned.store(true, Ordering::Release);
+                let position = helper
+                    .state
+                    .current_pos
+                    .load(Ordering::Acquire)
+                    .min(todo.len().saturating_sub(1));
+                let culprit = &paths[todo[position]];
+                log::warn!("a link's target took over {budget:?} to answer; its mount stays unfollowed until it does");
+                detach(&helper, stuck_key(culprit, &mount_points()));
+                stalls += 1;
+                todo = without_stuck(todo.split_off((position + 1).min(todo.len())), &paths);
+                if stalls >= MAX_STALLS {
+                    break;
+                }
+            }
+        }
+    }
+    answers.iter().map(|answer| answer.load(Ordering::Acquire)).collect()
 }
 
 #[cfg(test)]

@@ -115,7 +115,7 @@ compile, and they change no behavior. (verified with a temporary
 ## The local reader
 
 `reading.rs` is the local reader: `list_directory_core` (every entry of a folder, built into `FileEntry`s and sorted by
-the host's `sort_listing`), `get_single_entry` (one path), and `supported_dates_of` (which dates a folder's listing
+the host's `sort_listing`), `get_single_entries` (one path), and `supported_dates_of` (which dates a folder's listing
 carries, `LocalPosixVolume::supported_dates`'s answer). `LocalPosixVolume` lists and stats through it, and so do the
 paths that read a local directory with no volume in hand: the app's watcher (its unregistered-volume fallback and its
 per-entry re-stat) and `tags.rs`. It's the local backend's reader, not the listing engine's, which is why it sits here
@@ -158,7 +158,7 @@ conformance rule are `crates/cmdr-fs/DETAILS.md` § "Which dates each volume lis
   (`docs/notes/getattrlistbulk-listing-benchmarks-2026-10.md`). `FilesystemKind` is a test oracle, ❌ not the decider.
 
 **One entry builder.** `entry_from_metadata` builds an entry from an `lstat`; `entry_from_lstat` (the `read_dir` path,
-and a doubtful bulk record) and `get_single_entry` both go through it, so the listing and the watcher's re-stat can't
+and a doubtful bulk record) and `get_single_entries` both go through it, so the listing and the watcher's re-stat can't
 drift. `minimal_row` is the one shape for an entry nothing could be read about (name, link bit for the icon, nothing
 else). Bulk builds its trusted entries from the record, with the same rules: `is_directory` from a link's target (one
 `stat`), everything else from the link; `permissions = (ACCESSMASK & 0o7777) | type_bits(OBJTYPE)` (APFS's mask already
@@ -169,7 +169,7 @@ carries `S_IFMT`, HFS+'s may not); `physical_size` from `ALLOCSIZE`, which match
 away, and that `stat` is where a link into `~/Library/Messages` raised a macOS prompt over the Full Disk Access question
 and a link onto a dead mount stalled the listing. So NO lister follows: every builder (`entry_from_metadata`, bulk's
 trusted record) lists a link as the link it is, `is_directory` false. `list_directory_core_impl` then asks
-`LinkFollow::kinds` ONCE for every link of the folder (after the read, before the sort), and `get_single_entry`,
+`LinkFollow::kinds` ONCE for every link of the folder (after the read, before the sort), and `get_single_entries`,
 `get_single_entries` (the watcher's batch), a mutation's patch, and both volumes' `get_metadata` ask for theirs. A link
 that turns out to be a folder is rebuilt through `FileEntry::learn_link_is_folder` (icon and flags as if built so) and
 the tally relabels it. ❌ No `stat` of a link's target anywhere else.
@@ -181,19 +181,27 @@ the tally relabels it. ❌ No `stat` of a link's target anywhere else.
   through a folder link, into a protected place never touches it. A refused target stays a link of unknown kind. Same
   rule as the agent tools' `DiskAccess::before_touch`; the reader can't depend on that crate, so the seam is one
   `ListingHost` method the app answers from `fda_gate`. Not pending: the plain `stat`, nothing else.
-- **The bound.** The whole decision (walk and `stat`) runs on ONE process-wide helper thread, answers streamed back to a
-  blocking `recv_timeout`: one wake per listing, ❌ no spinning (a spin loop cost +58% CPU on 5,000 links and ages with
-  the machine). A link that overruns `FOLLOW_BUDGET` (1 s) stays unfollowed; the rest of the batch goes to a fresh
-  helper, at most `MAX_STALLS` (2) times. The stuck helper is DETACHED (exits when its call returns), its link is kept
-  in `STUCK_LINKS` so the next listing skips it without waiting, and at most `MAX_DETACHED` (4) detached helpers live,
-  so a hard-hung mount can't leak threads however often it's listed. A link that stalled stays unknown until the mount
-  answers; nothing patches it in late (the next listing or refresh does).
-- **Opening an unfollowed link** asks then (`entry-activation.ts`, `statPathsKinds`): a link to a folder still browses.
+- **The bound.** The whole decision (walk and `stat`) runs on ONE process-wide helper thread. It writes answers into the
+  job and the listing wakes once, at the end: ❌ no spinning (it cost +58% CPU on 5,000 links) and no per-link hand-off.
+  The listing's clock is SILENCE, not total time: a job that keeps finishing links is slow, not stalled, and only
+  `FOLLOW_BUDGET` (1 s) without progress while the helper's current call is this job's counts. A stall gives up that one
+  link, detaches the helper (exits when its call returns), and re-queues the rest on a fresh one, at most `MAX_STALLS`
+  (2) times. A job queued behind a helper another listing detached is re-queued too, ❌ never dropped to unfollowed.
+  `STUCK` remembers what a detached helper hung on BY MOUNT (longest `mounts::list` prefix of the link's lexical target,
+  else the link): one dead mount costs one thread and nothing under it is asked again until it answers, while links
+  elsewhere resolve. At most `MAX_DETACHED` (4) detached helpers live (logged once at the cap), so a hard-hung mount
+  can't leak threads. A stalled link stays unknown until the mount answers; nothing patches it in late (the next listing
+  or refresh does).
+- **Opening an unfollowed link** asks then (`entry-activation.ts`, the `link_target_is_dir` command, which FOLLOWS it,
+  bounded, local volumes only; `stat_paths_kinds` reports a link as a link, drag-and-drop relies on it): a link to a
+  folder still browses, and a macOS prompt for a protected target is expected there, since a person chose to open it.
 - **Residual**: a component swapped for a link between the walk's check and the `stat` (the agent gate refuses links
   outright for this). Rare; the gate's job is the consent prompt, not a security boundary.
-- Cost (measured 2026-12-19, macOS release build, `listing_bench` on a machine at load 35, so ±10%, 10,000-entry
-  folders): no links 62 → 62 ms; 300 links 72 → 72 ms; 5,000 links 57 → 63 ms (CPU 57 → 69), about 1 µs a link for the
-  batch; question open, 5,000 links 57 → 130 ms (the walk's `lstat` and `readlink` per link).
+- Cost (`listing_bench`, macOS release build, 10,000-entry folders, 2026-12-19). The machine never dropped below load 25
+  (it hit 185 during the last run), so wall times are ±15%; CPU time is steadier. Question closed: no links 54–58 ms CPU
+  both before and after; 300 links 60–65 both; 5,000 links 62–70 CPU before, 64–70 after (the +12 ms of the
+  per-link-reply design is gone). Question open: 5,000 links 149 ms CPU against 65 (the walk's `lstat` and `readlink`
+  per link).
 
 **❗ Never drop, invent, or reshape an entry.** Write paths act on this listing's fields: delete stops descending at
 `is_symlink` (a link reported as a plain folder deletes its TARGET's children), hardlink dedup and rollback's
@@ -214,16 +222,17 @@ self-collision check trust `inode`. So the bulk path ends one of three ways:
 
 **Mount points and firmlinks** come back describing the folder they COVER (the stub's owner, mode, and times). Detected
 by `ATTR_DIR_MOUNTSTATUS & DIR_MNTSTATUS_MNTPOINT` or `SF_FIRMLINK` in the flags, they're built wholly from
-`get_single_entry` (added date included), the minimal row if that fails, ❌ never the stub. At `/`, 9 of 22 entries take
-this path.
+`get_single_entries` (added date included), the minimal row if that fails, ❌ never the stub. At `/`, 9 of 22 entries
+take this path.
 
 **The added date never depends on which lister ran.** On a bulk-eligible folder, the `read_dir` lister (forced, or the
 re-list after a doubtful stream) and a doubtful record fill `added_at` with one `getattrlist(ATTR_CMN_ADDEDTIME)` each
-(`bulk::added_at_by_path`, ~3.5 µs, paid only on those rare paths), and `get_single_entry` does the same when its PARENT
-is bulk-eligible (`statfs` of the path itself would follow a final symlink). Elsewhere, no `added_at`. HFS+ records none
-for a symlink (verified on macOS 27.0.1, `reading_parity_test` on a `testing::disk_images` HFS+ image, 2026-10-22).
+(`bulk::added_at_by_path`, ~3.5 µs, paid only on those rare paths), and `get_single_entries` does the same when its
+PARENT is bulk-eligible (`statfs` of the path itself would follow a final symlink). Elsewhere, no `added_at`. HFS+
+records none for a symlink (verified on macOS 27.0.1, `reading_parity_test` on a `testing::disk_images` HFS+ image,
+2026-10-22).
 
-- **Decision**: that parent `statfs` runs on every `get_single_entry`, ❌ no per-device eligibility cache. **Why**: a
+- **Decision**: that parent `statfs` runs on every `get_single_entries`, ❌ no per-device eligibility cache. **Why**: a
   cache keyed on `st_dev` and cleared by a kqueue `EVFILT_FS` thread was built, measured, and reverted: it saved ~1 µs
   per call (APFS 4.5 → 3.3 µs; smbfs answers the warm `statfs` from its client cache, so no round trip either), which
   doesn't pay for a resident thread and device-number-reuse races. Numbers and the revisit condition:
@@ -463,7 +472,7 @@ nearly every method and hide which answers are real.
   asks: ⌘R, the MCP `refresh`, a watcher rescan, a write op's top-up). **Decision**: the listing keeps the find data; a
   refresh (`Pick::Refresh`, `refresh_entries`) re-reads by handle every entry of a folder up to `REFRESH_RESTAT_CAP`
   (1,000) entries, through the `read_dir` lister, and in a bigger folder the 1,000 files with the newest find-data
-  modified time. A single-entry stat (`get_single_entry`, the watcher's) is by handle already. **Why**: "re-read what
+  modified time. A single-entry stat (`get_single_entries`, the watcher's) is by handle already. **Why**: "re-read what
   changed since the last listing" can't work, because the lagging record doesn't change and no event names the file. A
   file being written was last recorded when its writer opened it or first grew it, so it ranks among the newest; the cap
   holds a refresh to about 50–70 ms over its listing in any folder (a debug build on the hosted runner). Gap: in a
@@ -603,7 +612,7 @@ cross to the OS once per call.
   probe) takes the name in its app spelling and joins it typed, its escape decoded by `to_native` to the file the OS
   holds, so `get_metadata`, a mutation patch, and the listing give the file ONE row (pinned by `local_names_test.rs`'s
   `posix_tests`, which uses a literal plane-16 name on macOS, where APFS refuses non-UTF-8).
-- **The `&Path` entry points** (`list_directory_core`, `get_single_entry`, `rename_local_exclusive`,
+- **The `&Path` entry points** (`list_directory_core`, `get_single_entries`, `rename_local_exclusive`,
   `patch_listing_after_local_mutation`, space, the old constructors) take a NATIVE path. On Windows either spelling
   crosses up through `from_native` (`C:\x`, `C:/x`, `\\?\C:\x`), and the old constructors expand 8.3 short names first
   (`cmdr_fs::app_path::expand_short_names`), since a listing never shows a short name, but only for a root holding a `~`
@@ -716,7 +725,7 @@ Both siblings answer "Change attributes" through `attributes.rs`: three `Volume`
   a non-canonical spelling builds it at `AppPath::from_listed_row` (the row door; a `..` refused there).
 - `reading_test.rs` (every OS): the reader on its own; the inline `tests` modules in `space.rs` (every OS, plus macOS's
   `nsurl_tests`), `live_space.rs`, `mount_table.rs`, and `linux_mounts.rs` pin the probes.
-- `reading_parity_test.rs`: what the listers yield, field for field, each listed entry equal to its `get_single_entry`
+- `reading_parity_test.rs`: what the listers yield, field for field, each listed entry equal to its `get_single_entries`
   re-stat (every field, `added_at` included, through `Debug`). Each field a write path acts on also gets a cell against
   `lstat` itself, since parity alone can't see both readers going wrong together. Every cell runs once per entry of
   `LISTERS` (bulk and `read_dir` on macOS, `read_dir` on Linux) through `reading::list_directory_with`. The one known
@@ -740,12 +749,12 @@ app read of a local disk that doesn't go through a volume:
 - **The root**: `LocalPosixVolume`, `rename_local_exclusive` (the engine's landings and the in-flight sweep) and its
   typed twin `rename_local_exclusive_at` (both reach the root through `platform`'s one glob), and `rename_volume_error`
   (the app's single rename, which names the right path in its error).
-- **`reading`** (`list_directory_core`, `get_single_entry`; `list_directory_with`, `Lister`, and `added_at_by_path` are
-  `testing`-gated, for the parity cells and `examples/listing_bench`) and **`mutation`**
+- **`reading`** (`list_directory_core`, `get_single_entries`; `list_directory_with`, `Lister`, and `added_at_by_path`
+  are `testing`-gated, for the parity cells and `examples/listing_bench`) and **`mutation`**
   (`patch_listing_after_local_mutation`): the watcher, `tags.rs`, and `create.rs`'s instant row. `watch_os_path` and
   `listing_spelling_of` are the listing watch's path crossing, down and back up (the verbatim `\\?\` folder it opens on
   Windows, the app spelling its events come back in; the identity elsewhere), added for the Windows watch (#1330).
-  `get_single_entry` answers `NotFound` for a Windows name the folder holds under another spelling
+  `get_single_entries` answers `NotFound` for a Windows name the folder holds under another spelling
   (`platform::named_exactly`), so a case-only rename's old name reads as gone to the watcher.
 - **`space`** (`get_space_info_for_path`, `get_volume_space`) and **`live_space`** (`live_volume_space`,
   `expect_space_change`): the index's tier-2 progress, the copy pre-flight, the IPC command, and the space poller.

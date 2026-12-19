@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 use cmdr_fs::testing::{TestDir, can_create_symlinks, symlink};
 
 use super::{
-    DETACHED_LIVE, Decide, MAX_DETACHED, ParentCache, STUCK_LINKS, gated_is_dir_with, locked, run, stat_is_dir,
+    DETACHED_LIVE, Decide, MAX_DETACHED, ParentCache, STUCK, gated_is_dir_with, locked, run, stat_is_dir, test_mounts,
 };
 
 /// The stall cells share the process-wide helper, so they take turns (nextest gives each its own
@@ -35,7 +35,7 @@ fn scratch_with_links() -> Option<TestDir> {
 }
 
 fn kinds(fda_pending: bool, links: &[PathBuf]) -> Vec<bool> {
-    run(links, Decide::Real(fda_pending), Duration::from_secs(5))
+    run(links.to_vec(), Decide::Real(fda_pending), Duration::from_secs(5))
 }
 
 fn counting(follows: &Arc<AtomicUsize>) -> impl Fn(&Path) -> bool {
@@ -70,7 +70,10 @@ fn a_batch_is_answered_by_one_helper_thread() {
         stat_is_dir(path)
     }));
     let links = [dir.join("to-folder"), dir.join("to-file"), dir.join("broken")];
-    assert_eq!(run(&links, decide, Duration::from_secs(5)), [true, false, false]);
+    assert_eq!(
+        run(links.to_vec(), decide, Duration::from_secs(5)),
+        [true, false, false]
+    );
     let seen = locked(&seen);
     assert_eq!(seen.len(), 3);
     assert!(
@@ -109,7 +112,9 @@ impl Gate {
         let dir = scratch_with_links()?;
         let root = std::fs::canonicalize(&*dir).unwrap();
         std::fs::create_dir_all(root.join("protected/deep")).unwrap();
-        std::fs::create_dir_all(root.join("protected/secret_dir")).unwrap();
+        std::fs::create_dir_all(root.join("protected/secret_dir/inner")).unwrap();
+        // The same name OUTSIDE the protected place: where a lexical `..` would wrongly land.
+        std::fs::create_dir_all(root.join("secret_dir")).unwrap();
         Some(Self {
             dir,
             root,
@@ -119,7 +124,7 @@ impl Gate {
 
     /// Whether the gate follows `link`, a link inside the folder it's spelled in.
     fn follows(&self, link: &Path) -> bool {
-        let protected = self.root.join("protected");
+        let protected = self.root.join("protected/secret_dir");
         let stat = counting(&self.follows);
         gated_is_dir_with(
             link,
@@ -138,13 +143,16 @@ impl Gate {
 fn a_target_in_a_protected_place_is_never_looked_at_however_it_is_reached() {
     let Some(gate) = Gate::new() else { return };
     let (dir, root) = (&gate.dir, &gate.root);
-    let protected = root.join("protected");
-    symlink(protected.join("deep"), dir.join("direct")).unwrap();
+    let protected = root.join("protected/secret_dir");
+    symlink(protected.join("inner"), dir.join("direct")).unwrap();
     symlink(dir.join("direct"), dir.join("via-link")).unwrap();
     symlink(&protected, dir.join("folder-link")).unwrap();
-    symlink("folder-link/deep", dir.join("via-folder-link")).unwrap();
+    symlink("folder-link/inner", dir.join("via-folder-link")).unwrap();
     symlink(
-        format!("../{}/protected/deep", root.file_name().unwrap().to_string_lossy()),
+        format!(
+            "../{}/protected/secret_dir/inner",
+            root.file_name().unwrap().to_string_lossy()
+        ),
         dir.join("relative"),
     )
     .unwrap();
@@ -157,17 +165,22 @@ fn a_target_in_a_protected_place_is_never_looked_at_however_it_is_reached() {
     assert_eq!(gate.stats(), 1);
 }
 
-/// A folder spelled through a symlinked ancestor: `..` must pop the PHYSICAL parent, or a
-/// link's `../secret_dir` reads as a place beside the alias while the OS opens one beside the
-/// real folder, inside the protected place.
+/// A folder spelled through a symlinked ancestor: `..` must pop the PHYSICAL parent. `alias`
+/// is the real folder `protected/deep`, so a link's `../secret_dir` is the protected
+/// `protected/secret_dir` to the OS, while read lexically it's the harmless `secret_dir` beside
+/// the alias (which exists, so a lexical walk would follow it).
 #[test]
 fn a_dot_dot_after_a_symlinked_ancestor_lands_where_the_os_lands() {
     let Some(gate) = Gate::new() else { return };
     let alias = gate.root.join("alias");
     symlink(gate.root.join("protected/deep"), &alias).unwrap();
     symlink("../secret_dir", alias.join("x")).unwrap();
-    assert!(!gate.follows(&alias.join("x")));
+    assert!(!gate.follows(&alias.join("x")), "the protected place the OS opens");
     assert_eq!(gate.stats(), 0);
+    // And a `..` that lands somewhere allowed is followed: `../deep` is `protected/deep` itself.
+    symlink("../deep", alias.join("y")).unwrap();
+    assert!(gate.follows(&alias.join("y")));
+    assert_eq!(gate.stats(), 1);
 }
 
 /// The kernel reads these as the same places as the protected ones, so a link naming one of them
@@ -288,6 +301,23 @@ mod protected {
         assert_eq!(by_name(bulk), by_name(read_dir));
     }
 
+    /// What a mutation's patch and both volumes' `metadata()` read through.
+    #[test]
+    fn the_mutation_patch_and_metadata_read_follow_the_same_rule() {
+        use crate::reading::{LinkFollow, Row, single_entry_following};
+        let Some(dir) = fixture() else { return };
+        let follow = LinkFollow::of(pending_host().listings());
+        for name in REFUSED {
+            let os = dir.join(name);
+            let row = Row::of(&os, None).unwrap();
+            let entry = single_entry_following(&os, row, follow).unwrap();
+            assert!(entry.is_symlink && !entry.is_directory, "{name}");
+        }
+        let os = dir.join("to-folder");
+        let entry = single_entry_following(&os, Row::of(&os, None).unwrap(), follow).unwrap();
+        assert!(entry.is_directory);
+    }
+
     #[test]
     fn the_single_entry_reads_follow_the_same_rule() {
         let Some(dir) = fixture() else { return };
@@ -307,17 +337,19 @@ mod protected {
     }
 }
 
-/// A `decide` that parks on `hung` for links named `stuck*` until the test lets it go, and
-/// counts what it was asked.
+/// A `decide` that parks on `release` for links named `stuck*`, sleeps `lag` on every other one,
+/// and remembers what it was asked.
 struct Parks {
     follows: Arc<Mutex<Vec<PathBuf>>>,
     release: Arc<Mutex<Receiver<()>>>,
+    lag: Duration,
 }
 
 impl Parks {
     fn decide(&self) -> Decide {
         let follows = Arc::clone(&self.follows);
         let release = Arc::clone(&self.release);
+        let lag = self.lag;
         Decide::Custom(Arc::new(move |path| {
             locked(&follows).push(path.to_path_buf());
             if path
@@ -327,18 +359,39 @@ impl Parks {
                 let _ = locked(&release).recv_timeout(Duration::from_secs(30));
                 return true;
             }
+            // allowed-test-sleep: a slow but alive disk, the subject of the cell that sets a lag
+            std::thread::sleep(lag);
             stat_is_dir(path)
         }))
     }
+
+    fn asked(&self, name: &str) -> usize {
+        locked(&self.follows).iter().filter(|p| p.ends_with(name)).count()
+    }
 }
 
-fn parks() -> (Parks, mpsc::Sender<()>) {
+fn parks(lag: Duration) -> (Parks, mpsc::Sender<()>) {
     let (release, gate) = mpsc::channel();
     let parks = Parks {
         follows: Arc::new(Mutex::new(Vec::new())),
         release: Arc::new(Mutex::new(gate)),
+        lag,
     };
     (parks, release)
+}
+
+fn until(what: &str, condition: impl Fn() -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !condition() {
+        assert!(Instant::now() < deadline, "never: {what}");
+        std::thread::yield_now();
+    }
+}
+
+fn nothing_detached() {
+    until("the detached helpers exit", || {
+        DETACHED_LIVE.load(Ordering::SeqCst) == 0 && locked(&STUCK).is_empty()
+    });
 }
 
 /// A stalled link costs the listing one budget, stays unfollowed, and the links AFTER it still
@@ -348,71 +401,109 @@ fn a_stalled_link_stays_unfollowed_and_the_rest_still_resolve() {
     let _turn = locked(&TAKE_TURNS);
     let Some(dir) = scratch_with_links() else { return };
     symlink(dir.join("folder"), dir.join("stuck-nas")).unwrap();
-    let (parks, release) = parks();
-    let links = [dir.join("to-file"), dir.join("stuck-nas"), dir.join("to-folder")];
+    let (parks, release) = parks(Duration::ZERO);
+    let links = vec![dir.join("to-file"), dir.join("stuck-nas"), dir.join("to-folder")];
     let started = Instant::now();
-    assert_eq!(run(&links, parks.decide(), BUDGET), [false, false, true]);
+    assert_eq!(run(links.clone(), parks.decide(), BUDGET), [false, false, true]);
     assert!(started.elapsed() < BUDGET * 4, "bounded: {:?}", started.elapsed());
     assert_eq!(DETACHED_LIVE.load(Ordering::SeqCst), 1);
-    // The next listing skips the link the helper is still stuck on, without waiting.
+    // The next listing doesn't ask about the link the helper is still stuck on, or wait.
     let again = Instant::now();
-    assert_eq!(run(&links, parks.decide(), BUDGET), [false, false, true]);
+    assert_eq!(run(links.clone(), parks.decide(), BUDGET), [false, false, true]);
     assert!(again.elapsed() < BUDGET, "no wait: {:?}", again.elapsed());
-    let stuck_asked = locked(&parks.follows)
-        .iter()
-        .filter(|p| p.ends_with("stuck-nas"))
-        .count();
-    assert_eq!(stuck_asked, 1, "the stuck link was asked about once, ever");
+    assert_eq!(parks.asked("stuck-nas"), 1, "the stuck link was asked about once, ever");
     // When the mount answers, the helper exits and the link is followed again.
     release.send(()).unwrap();
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while DETACHED_LIVE.load(Ordering::SeqCst) != 0 || !locked(&STUCK_LINKS).is_empty() {
-        assert!(Instant::now() < deadline, "the detached helper never cleared");
-        std::thread::yield_now();
-    }
-    assert_eq!(run(&links[1..2], Decide::Real(false), BUDGET), [true]);
+    nothing_detached();
+    assert_eq!(run(vec![links[1].clone()], Decide::Real(false), BUDGET), [true]);
 }
 
-/// However often a hard-hung mount is listed, detached helpers never pass the cap, and past it
-/// nothing is spawned or waited on.
+/// A slow but alive disk is not a stall: the clock is silence, not the whole batch.
 #[test]
-fn a_hard_hung_mount_cannot_leak_more_than_the_cap_of_threads() {
+fn a_batch_slower_than_the_budget_that_keeps_answering_is_not_a_stall() {
     let _turn = locked(&TAKE_TURNS);
     let Some(dir) = scratch_with_links() else { return };
-    let (parks, release) = parks();
+    let (parks, _release) = parks(BUDGET / 3);
+    let links = vec![dir.join("to-folder"); 8];
+    let started = Instant::now();
+    assert_eq!(run(links, parks.decide(), BUDGET), [true; 8]);
+    assert!(started.elapsed() > BUDGET, "the batch outlasted a budget");
+    assert_eq!(DETACHED_LIVE.load(Ordering::SeqCst), 0, "and nobody was detached");
+}
+
+/// Two listings share the helper. The first hangs; the second, queued behind it, must still
+/// get its kinds: re-queued on a fresh helper, never dropped to unfollowed.
+#[test]
+fn a_listing_queued_behind_a_stall_still_gets_its_kinds() {
+    let _turn = locked(&TAKE_TURNS);
+    let Some(dir) = scratch_with_links() else { return };
+    symlink(dir.join("folder"), dir.join("stuck-first")).unwrap();
+    let (parks, release) = parks(Duration::ZERO);
+    let first = {
+        let (decide, link) = (parks.decide(), vec![dir.join("stuck-first")]);
+        std::thread::spawn(move || run(link, decide, BUDGET))
+    };
+    until("the helper is on the first listing's link", || {
+        parks.asked("stuck-first") == 1
+    });
+    let second = run(vec![dir.join("to-folder"), dir.join("to-file")], parks.decide(), BUDGET);
+    assert_eq!(second, [true, false], "the queued listing was served");
+    assert_eq!(first.join().unwrap(), [false]);
+    release.send(()).unwrap();
+    nothing_detached();
+}
+
+/// One dead mount costs one detached thread, however many links point into it, and links into
+/// healthy places keep resolving.
+#[test]
+fn one_dead_mount_costs_one_thread_and_leaves_healthy_links_alone() {
+    let _turn = locked(&TAKE_TURNS);
+    let Some(dir) = scratch_with_links() else { return };
+    locked(test_mounts()).push(PathBuf::from("/fake_dead_mount"));
+    for name in ["stuck-a", "stuck-b", "stuck-c", "stuck-d", "stuck-e"] {
+        symlink(format!("/fake_dead_mount/{name}"), dir.join(name)).unwrap();
+    }
+    let (parks, release) = parks(Duration::ZERO);
+    let dead: Vec<PathBuf> = ["stuck-a", "stuck-b", "stuck-c", "stuck-d", "stuck-e"]
+        .map(|n| dir.join(n))
+        .to_vec();
+    assert_eq!(run(dead.clone(), parks.decide(), BUDGET), [false; 5]);
+    assert_eq!(DETACHED_LIVE.load(Ordering::SeqCst), 1, "one thread for the mount");
+    assert_eq!(locked(&STUCK).len(), 1);
+    assert_eq!(parks.asked("stuck-a"), 1);
+    assert_eq!(
+        parks.asked("stuck-b") + parks.asked("stuck-c") + parks.asked("stuck-d") + parks.asked("stuck-e"),
+        0
+    );
+    // A second refresh still asks nothing of the dead mount, and healthy links resolve.
+    let mixed = vec![dead[1].clone(), dir.join("to-folder")];
+    assert_eq!(run(mixed, parks.decide(), BUDGET), [false, true]);
+    assert_eq!(DETACHED_LIVE.load(Ordering::SeqCst), 1);
+    release.send(()).unwrap();
+    nothing_detached();
+    locked(test_mounts()).clear();
+}
+
+/// However often distinct hard-hung places are listed, detached helpers never pass the cap, and
+/// past it nothing is spawned or waited on.
+#[test]
+fn hard_hung_places_cannot_leak_more_than_the_cap_of_threads() {
+    let _turn = locked(&TAKE_TURNS);
+    let Some(dir) = scratch_with_links() else { return };
+    let (parks, release) = parks(Duration::ZERO);
     for i in 0..MAX_DETACHED + 2 {
         let link = dir.join(format!("stuck-{i}"));
         symlink(dir.join("folder"), &link).unwrap();
-        run(&[link], parks.decide(), Duration::from_millis(60));
+        run(vec![link], parks.decide(), Duration::from_millis(60));
         assert!(DETACHED_LIVE.load(Ordering::SeqCst) <= MAX_DETACHED, "round {i}");
     }
     let before = locked(&parks.follows).len();
     let started = Instant::now();
-    assert_eq!(run(&[dir.join("to-folder")], parks.decide(), BUDGET), [false]);
+    assert_eq!(run(vec![dir.join("to-folder")], parks.decide(), BUDGET), [false]);
     assert!(started.elapsed() < BUDGET, "at the cap nothing waits");
     assert_eq!(locked(&parks.follows).len(), before, "and nothing was asked");
     for _ in 0..MAX_DETACHED + 2 {
         let _ = release.send(());
     }
-    let deadline = Instant::now() + Duration::from_secs(5);
-    while DETACHED_LIVE.load(Ordering::SeqCst) != 0 {
-        assert!(Instant::now() < deadline, "the detached helpers never exited");
-        std::thread::yield_now();
-    }
-}
-
-/// A hang in the WALK (any component's `lstat` or `read_link`), not only in the last `stat`, is
-/// bounded too: the whole decision runs on the helper.
-#[test]
-fn a_hang_inside_the_resolution_is_bounded_too() {
-    let _turn = locked(&TAKE_TURNS);
-    let Some(dir) = scratch_with_links() else { return };
-    symlink(dir.join("folder"), dir.join("stuck-walk")).unwrap();
-    let (parks, release) = parks();
-    // `Custom` stands for the whole decision, walk included: it's what the helper runs.
-    let links = [dir.join("stuck-walk"), dir.join("to-folder")];
-    let started = Instant::now();
-    assert_eq!(run(&links, parks.decide(), BUDGET), [false, true]);
-    assert!(started.elapsed() < BUDGET * 4, "{:?}", started.elapsed());
-    let _ = release.send(());
+    nothing_detached();
 }

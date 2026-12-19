@@ -597,7 +597,7 @@ pub(super) fn handle_directory_change_incremental(listing_id: &str, changes: Vec
 
     // Resolve the watched dir's symlinks once per batch, so events FSEvents reports
     // under a symlinked root's real target (Google Drive's "My Drive" → `~/My Drive`)
-    // still match. This is a `realpath` syscall like the per-event `get_single_entry`
+    // still match. This is a `realpath` syscall like the per-event `get_single_entries`
     // stats below, so it adds no new blocking class here; falls back to `dir_path` if
     // the dir vanished mid-batch (the re-read path handles a deleted watch root).
     let canonical_dir = std::fs::canonicalize(&dir_path).unwrap_or_else(|_| dir_path.clone());
@@ -635,7 +635,7 @@ pub(super) fn handle_directory_change_incremental(listing_id: &str, changes: Vec
     // Stat every path BEFORE handing the batch over: the engine takes its locks
     // after, and a stat on a slow disk must not sit inside one. On Windows the stat
     // reads a case-only rename's old spelling as gone rather than answering for the
-    // new name (`get_single_entry`'s doc).
+    // new name (`get_single_entries`'s doc).
     // One batch for the links' kinds, not one hand-off per path (`get_single_entries`).
     let unique_paths: Vec<PathBuf> = unique_paths.into_iter().collect();
     let entries = get_single_entries(&unique_paths, &crate::listing_host::backends::AppListings);

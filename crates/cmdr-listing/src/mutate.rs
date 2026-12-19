@@ -323,7 +323,7 @@ impl Inner {
     /// Restores what the deferred, visible-row passes learned about `entry`'s path
     /// and a re-stat can't see: its Finder tags (`enrich_tags`) and a package
     /// macOS reported (`enrich_packages`). A watcher re-stat builds entries via
-    /// `get_single_entry`, which reads no xattr and only knows the package list;
+    /// `get_single_entries`, which reads no xattr and only knows the package list;
     /// without this, any unrelated Modify event (a content edit, an mtime touch)
     /// would blank a file's tag dots, or turn a detected package back into a
     /// folder, until the next pass. Call this on a re-stat'd entry BEFORE it's

@@ -12,7 +12,7 @@
 //! batch. The caller treats `None` as "fall back to today's approximate
 //! behavior" rather than blocking the drop.
 
-use cmdr_fs::deadline::{TimedOut, blocking_with_timeout_flag};
+use cmdr_fs::deadline::{TimedOut, blocking_with_timeout, blocking_with_timeout_flag};
 use std::path::Path;
 use tokio::time::Duration;
 
@@ -35,16 +35,24 @@ pub fn stat_paths_kinds_blocking(paths: &[String]) -> Vec<Option<bool>> {
     paths
         .iter()
         .map(|p| {
-            // Read at the command edge (`wire_path`): `x/link/` stats the link, and a
-            // `..` is refused (logged as the sender bug it is), so its kind is unknown.
-            // Text that's no app path (an MTP-shaped pasteboard string) stats as sent.
-            let meta = match crate::commands::wire_path::app_path(p).ok()? {
-                Some(path) => std::fs::symlink_metadata(path.to_native().ok()?),
-                None => std::fs::symlink_metadata(Path::new(p)),
-            };
-            meta.ok().map(|meta| meta.is_dir())
+            stat_text(p, |p| std::fs::symlink_metadata(p))?
+                .ok()
+                .map(|meta| meta.is_dir())
         })
         .collect()
+}
+
+/// `stat` of path text read at the command edge (`wire_path`): `x/link/` stats the link, and a `..`
+/// is refused (logged as the sender bug it is), so `None`: nothing to stat. Text that's no app path
+/// (an MTP-shaped pasteboard string) stats as sent.
+fn stat_text(
+    text: &str,
+    stat: fn(&Path) -> std::io::Result<std::fs::Metadata>,
+) -> Option<std::io::Result<std::fs::Metadata>> {
+    match crate::commands::wire_path::app_path(text).ok()? {
+        Some(path) => Some(stat(&path.to_native().ok()?)),
+        None => Some(stat(Path::new(text))),
+    }
 }
 
 /// Batched per-path directory probe for the drag-and-drop transfer path.
@@ -99,6 +107,31 @@ pub async fn stat_paths_kinds(paths: Vec<String>) -> TimedOut<Vec<Option<bool>>>
     result
 }
 
+/// How long Enter on an unfollowed link waits for its target's kind.
+const LINK_TARGET_TIMEOUT: Duration = Duration::from_secs(2);
+
+/// Whether the link at `path` points at a folder, FOLLOWING it (`stat`, where
+/// `stat_paths_kinds_blocking` deliberately doesn't). Path text is read at the command edge as
+/// `stat_paths_kinds_blocking` reads it. `false` for a file, a broken link, or text that names no
+/// local place.
+pub fn link_target_is_dir_blocking(path: &str) -> bool {
+    stat_text(path, |p| std::fs::metadata(p)).is_some_and(|meta| meta.is_ok_and(|meta| meta.is_dir()))
+}
+
+/// Whether the link at `path` on `volume_id` points at a folder: the look Enter takes at a link its
+/// listing left unfollowed (a target it wasn't allowed to touch while the Full Disk Access question
+/// was open, or one that stalled). A person chose to open it, so following it now is right, and a
+/// macOS prompt there is expected. Bounded: a dead mount reads as `false` after the timeout.
+/// Only a volume with local files answers; any other has no local target to follow.
+#[tauri::command]
+#[specta::specta]
+pub async fn link_target_is_dir(volume_id: String, path: String) -> bool {
+    let local = crate::file_system::volume::manager::get_volume_manager()
+        .get(&volume_id)
+        .is_some_and(|volume| volume.local_path().is_some());
+    local && blocking_with_timeout(LINK_TARGET_TIMEOUT, false, move || link_target_is_dir_blocking(&path)).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -107,6 +140,35 @@ mod tests {
 
     fn test_dir(name: &str) -> TestDir {
         TestDir::new(&format!("stat_kinds_test_{name}"))
+    }
+
+    /// `stat_paths_kinds_blocking` reports a link as a link; this follows it, which is what Enter on
+    /// a link the listing left unfollowed needs.
+    #[test]
+    fn a_link_to_a_folder_is_a_folder_when_followed() {
+        if !cmdr_fs::testing::can_create_symlinks() {
+            return;
+        }
+        let tmp = test_dir("link_target");
+        let folder = tmp.join("folder");
+        fs::create_dir(&folder).unwrap();
+        let file = tmp.join("a.txt");
+        fs::write(&file, b"hi").unwrap();
+        let to_folder = tmp.join("to-folder");
+        let to_file = tmp.join("to-file");
+        let broken = tmp.join("broken");
+        cmdr_fs::testing::symlink(&folder, &to_folder).unwrap();
+        cmdr_fs::testing::symlink(&file, &to_file).unwrap();
+        cmdr_fs::testing::symlink(tmp.join("gone"), &broken).unwrap();
+        let text = |p: &Path| p.to_string_lossy().into_owned();
+
+        assert!(link_target_is_dir_blocking(&text(&to_folder)));
+        assert!(!link_target_is_dir_blocking(&text(&to_file)));
+        assert!(!link_target_is_dir_blocking(&text(&broken)));
+        // The batch probe still reports each link as the link it is, which drag-and-drop relies on.
+        assert_eq!(stat_paths_kinds_blocking(&[text(&to_folder)]), vec![Some(false)]);
+
+        let _ = cmdr_fs::dir_read::remove_dir_all(&tmp);
     }
 
     #[test]
@@ -239,7 +301,7 @@ mod tests {
         fs::create_dir_all(tmp.join("real/inner")).unwrap();
         fs::write(tmp.join("real/y"), b"real").unwrap();
         fs::create_dir_all(tmp.join("x/y")).unwrap();
-        std::os::unix::fs::symlink("../real/inner", tmp.join("x/link")).unwrap();
+        cmdr_fs::testing::symlink("../real/inner", tmp.join("x/link")).unwrap();
         let wire = |rel: &str| format!("{}/{rel}", tmp.to_string_lossy());
 
         let kinds = stat_paths_kinds_blocking(&[wire("x/link"), wire("x/link/"), wire("x/link/../y"), wire("x/y")]);

@@ -1063,7 +1063,7 @@ Pinned by `watcher_fsevents_test.rs` (synthetic events, including a drop at `/` 
 - **A rename is two halves** (`FILE_ACTION_RENAMED_OLD_NAME`, `…_NEW_NAME`): both are `Structural`, and the stat sorts
   them, as on Linux.
 - **A case-only rename** (`a.txt` → `A.txt`): a Windows stat of the old spelling answers for the new one, so the plain
-  stat kept both rows. The handler stats through `get_single_entry` (`FindFirstFileExW` reads the folder's own
+  stat kept both rows. The handler stats through `get_single_entries` (`FindFirstFileExW` reads the folder's own
   name for it), so the old spelling reads as gone. On macOS and Linux it's the plain stat, no extra syscall.
 - **Lost events re-read.** notify 8.2.2 dropped a `ReadDirectoryChangesW` overflow and a deleted watch root silently;
   `vendor/notify` (its `CMDR-PATCH.md`) backports notify 9.0's fix: an overflow emits a `Flag::Rescan` event
