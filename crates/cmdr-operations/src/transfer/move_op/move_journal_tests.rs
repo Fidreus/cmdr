@@ -66,7 +66,7 @@ impl MoveLoop {
 
     /// The move runs as an agent's: it skips a clash and a folder merge, and with
     /// `requires_rollbackable` it must do nothing beyond undo.
-    pub(super) fn as_agent(mut self, requires_rollbackable: bool) -> Self {
+    pub(super) fn started_as_agent(mut self, requires_rollbackable: bool) -> Self {
         self.answers = Some(StartAnswers {
             requires_rollbackable,
             ..StartAnswers::skipping_clashes()

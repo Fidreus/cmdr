@@ -49,7 +49,7 @@ fn a_move_where_a_folder_meets_a_folder(fixture: &MoveLoop) -> Vec<PathBuf> {
 
 #[tokio::test]
 async fn a_same_fs_agent_move_skips_a_folder_that_meets_a_folder_and_stays_rollbackable() {
-    let fixture = MoveLoop::new("op-agent-folder").as_agent(true);
+    let fixture = MoveLoop::new("op-agent-folder").started_as_agent(true);
     let sources = a_move_where_a_folder_meets_a_folder(&fixture);
 
     fixture.move_same_fs(&sources, &fixture.path("dst"), &config(ConflictResolution::Skip));
@@ -82,7 +82,7 @@ async fn a_same_fs_agent_move_skips_a_folder_that_meets_a_folder_and_stays_rollb
 
 #[tokio::test]
 async fn a_skipped_folder_is_named_in_the_skip_list_with_the_folder_that_stayed() {
-    let fixture = MoveLoop::new("op-agent-skip-list").as_agent(true);
+    let fixture = MoveLoop::new("op-agent-skip-list").started_as_agent(true);
     let sources = a_move_where_a_folder_meets_a_folder(&fixture);
     let state = fixture.state();
 
@@ -95,7 +95,10 @@ async fn a_skipped_folder_is_named_in_the_skip_list_with_the_folder_that_stayed(
 
     let skipped = state.skips.snapshot();
     assert_eq!(skipped.total, 1);
-    assert_eq!(skipped.items[0].path, fixture.path("src/album").to_string_lossy());
+    assert_eq!(
+        skipped.items[0].path,
+        crate::wire_paths::engine_text(&fixture.path("src/album"))
+    );
     assert!(
         matches!(
             skipped.items[0].reason,
@@ -113,7 +116,7 @@ async fn a_skipped_folder_is_named_in_the_skip_list_with_the_folder_that_stayed(
 /// always did, because phase 2 journaled the source's rows against the clashing name.
 #[tokio::test]
 async fn a_cross_fs_skip_without_the_flag_still_voids_the_undo() {
-    let fixture = MoveLoop::new("op-agent-no-flag").as_agent(false);
+    let fixture = MoveLoop::new("op-agent-no-flag").started_as_agent(false);
     fixture.write("src/notes.txt", b"SRC");
     fixture.write("src/other.txt", b"OTHER");
     fixture.write("dst/notes.txt", b"DEST");
@@ -134,7 +137,7 @@ async fn a_cross_fs_skip_without_the_flag_still_voids_the_undo() {
 
 #[tokio::test]
 async fn a_cross_fs_skip_with_the_flag_retracts_the_staged_rows_and_stays_rollbackable() {
-    let fixture = MoveLoop::new("op-agent-retract").as_agent(true);
+    let fixture = MoveLoop::new("op-agent-retract").started_as_agent(true);
     fixture.write("src/notes.txt", b"SRC");
     fixture.write("src/other.txt", b"OTHER");
     fixture.write("dst/notes.txt", b"DEST");
@@ -168,7 +171,7 @@ async fn a_cross_fs_skip_with_the_flag_retracts_the_staged_rows_and_stays_rollba
 
 #[tokio::test]
 async fn a_cross_fs_agent_move_skips_a_folder_that_meets_a_folder_and_stays_rollbackable() {
-    let fixture = MoveLoop::new("op-agent-cross-folder").as_agent(true);
+    let fixture = MoveLoop::new("op-agent-cross-folder").started_as_agent(true);
     let sources = a_move_where_a_folder_meets_a_folder(&fixture);
     fixture.write("src/album/deep/more.txt", b"SRC-more");
 
@@ -195,7 +198,7 @@ async fn a_cross_fs_agent_move_skips_a_folder_that_meets_a_folder_and_stays_roll
 /// must stay rollbackable skips the item there instead, and says so.
 #[tokio::test]
 async fn a_cross_fs_clash_under_keep_both_with_the_flag_is_skipped_not_renamed_aside() {
-    let fixture = MoveLoop::new("op-agent-keep-both").as_agent(true);
+    let fixture = MoveLoop::new("op-agent-keep-both").started_as_agent(true);
     fixture.write("src/notes.txt", b"SRC");
     fixture.write("dst/notes.txt", b"DEST");
 
@@ -213,7 +216,7 @@ async fn a_cross_fs_clash_under_keep_both_with_the_flag_is_skipped_not_renamed_a
 /// Without the flag, a kept-both clash is today's: renamed aside, and the undo refused.
 #[tokio::test]
 async fn a_cross_fs_clash_under_keep_both_without_the_flag_is_renamed_aside_as_before() {
-    let fixture = MoveLoop::new("op-agent-keep-both-plain").as_agent(false);
+    let fixture = MoveLoop::new("op-agent-keep-both-plain").started_as_agent(false);
     fixture.write("src/notes.txt", b"SRC");
     fixture.write("dst/notes.txt", b"DEST");
 

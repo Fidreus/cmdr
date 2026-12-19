@@ -628,6 +628,35 @@ M3a `disk_access`; M3b `index_reads`, `live_listing`, `space`; M4 `live_search`;
   retraction leaves a journal that never claims rollbackable wrongly.
 - **DONE**: engine tests green; `plan_reversibility` stops answering `Not` for those collision shapes.
 
+**Built (2026-12-19), and where the code corrected the plan** (engine only; no tool or app file touched):
+
+- **Folder skip** is keyed off `WriteOperationState::skips_folder_merges` (`answers.is_some()`), not a new
+  `StartAnswers` field, so M8b1's `StartAnswers` literals compile unchanged. It lives where each engine used to merge:
+  `same_fs.rs`, `volume/move_same.rs` (the transfer closure, so a folder born after the resolver's look skips too), and
+  `cross_fs.rs`' phase 3. The skip list names the source with a `conflict` / `folder` cause. The per-leaf cross-volume
+  move still merges its folders' files: that is a copy's rows, rollbackable, and the plan's file list never touched it.
+- **Retraction** is `OpJournal::retract_source` (writer message `RetractSource`, journal buffer sweep, rows plus issued
+  counts plus tree summary in one transaction; a retracted DIR row marks the summary unbuilt instead, since a delta
+  can't unset a folder's `self_seq`). It's keyed by source (the item and everything under it), not by a row id, because
+  the journal assigns `seq`. Its API stays inside the op-log's public-item ceiling.
+- **`requires_rollbackable`** acts at: phase 3 of a staged move (a Skip retracts and stays rollbackable; any other clash
+  is skipped instead of renamed aside or overwritten), `staged_write_landing::land` (a swap refuses), and
+  `archive_edit/remote.rs` (refuses before the pull). Left alone on purpose: `journal.rs`' `TrashLocationUnknown`
+  (Linux, known only after the act; the preflight answers `Unknown`) and `rename.rs`' forced rename (an instant op with
+  no answers; the tools never force; #2100). Without the flag a staged Skip still voids, as today: the retraction is the
+  flag's, not every answered op's. A person's Skip is unchanged.
+- **Correction, staged journal**: `cross_fs.rs` journaled created-folder rows through `remap` for every staged folder,
+  skipped ones included, naming the stranger's folder; it now journals `landed_at`'s, which drops them.
+- **`plan_reversibility`**: Skip or KeepBoth reads as an agent's move, so a same-volume or same-filesystem folder
+  collision is `FullyRollbackable`; a staged move is `FullyRollbackable` under Skip for any collision and
+  `StagedConflictResolved` under KeepBoth (the kept name lands beside the existing one, which phase 2's rows don't
+  follow); Stop and the Overwrite family keep `DirectoryMerge` and `Overwrote`.
+- **Fuzz**: the `write_sequences` volume-engine harness can't reach the local staged move or a same-volume folder clash
+  (each name is drawn once per tree), so the retraction's fault cells are plain tests
+  (`transfer/move_op/move_agent_tests.rs`, `cmdr-operation-log/src/capture/retract_tests.rs`, the crash cell in
+  `interrupted/tests.rs`). The target gained an agent bit (byte 5, bit 7) and two seeds that run answered moves under a
+  fault; 45 s over the 59 seeds found nothing.
+
 ### M10b: rollback
 
 - **Scope**: one rollback tool (decision 3's spirit: one tool per question): `operations_rollback` moved into the crate
