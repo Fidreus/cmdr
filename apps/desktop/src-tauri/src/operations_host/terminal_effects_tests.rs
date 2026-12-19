@@ -209,6 +209,7 @@ fn settle_fires_the_space_hint_then_the_emit() {
         operation_id: "op-settle".to_string(),
         operation_type: WriteOperationType::Delete,
         volume_id: None,
+        skipped: None,
     };
     terminal_effects::settled(&fx, event, |_| fx.push(Fired::Emitted));
     assert_eq!(fx.fired(), vec![Fired::SpaceHint, Fired::Emitted]);
