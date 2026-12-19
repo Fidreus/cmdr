@@ -9,7 +9,7 @@
 //!
 //! `CMDR_BENCH_RUNS`, `CMDR_BENCH_SAME_FS_FILES`, and `CMDR_BENCH_CROSS_FS_FILES` set the sizes
 //! (20, 10,000, and 1,000). `CMDR_BENCH_DOORS` picks `local`, `router`, or both.
-#![cfg(unix)] // The local POSIX disk the starts run on.
+#![cfg(target_os = "macos")] // The cross-filesystem leg attaches an HFS+ image, which only macOS can.
 #![expect(
     clippy::print_stderr,
     reason = "a by-hand harness: its numbers are what it's run for, on the terminal it's run in"

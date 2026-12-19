@@ -808,6 +808,7 @@ async fn a_move_into_an_undecided_restic_view_refuses() {
 /// filesystem, so it attaches an HFS+ image: `#[ignore]`d like the other disk-image
 /// cells (`transfer/real_image.rs`), run by hand with
 /// `cargo nextest run -p cmdr-operations --run-ignored only -E 'test(one_move_door_tests::across_a_real_filesystem)'`.
+#[cfg(target_os = "macos")]
 mod across_a_real_filesystem {
     use super::*;
     use cmdr_fs::testing::disk_images::{DiskImage, DiskImageSession, ImageSpec};
