@@ -486,6 +486,6 @@ describe('a guarded editor, one a tool opened', () => {
 
   it('says who started it', async () => {
     const { target } = await open()
-    expect(target.querySelector('[role="status"]')?.textContent).toContain('Ask Cmdr started this.')
+    expect(target.querySelector('[role="status"]')?.textContent).toContain('An agent started this.')
   })
 })

@@ -169,9 +169,9 @@
   "@suggestedOps.rejectWithReason": {
     "description": "Button beside suggestedOps.reject that turns one suggestion down and first opens a small box to type why. Nothing happens to the files. The ellipsis (U+2026) says more input follows before anything happens. Sentence case."
   },
-  "suggestedOps.rejectWithReason.info": "Say why, and Ask Cmdr remembers it. Its next suggestions follow your reason, so it won’t suggest the same thing again.",
+  "suggestedOps.rejectWithReason.info": "Say why, and the agent remembers it. Its next suggestions follow your reason, so it won’t suggest the same thing again.",
   "@suggestedOps.rejectWithReason.info": {
-    "description": "Tooltip on the small info glyph beside suggestedOps.rejectWithReason. Explains why typing a reason helps: the AI assistant (Ask Cmdr, a product name, keep it as is) keeps the reason and steers its future suggestions by it. Friendly and short.",
+    "description": "Tooltip on the small info glyph beside suggestedOps.rejectWithReason. Explains why typing a reason helps: the built-in AI agent keeps the reason and steers its future suggestions by it. Friendly and short.",
     "visibility": "tooltip"
   },
   "suggestedOps.rejectWithReason.infoLabel": "Why give a reason",

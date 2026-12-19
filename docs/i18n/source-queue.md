@@ -178,9 +178,6 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - `suggestedOps.rowGone`: the description says `{name}` is "the file's name", but it's `fileName(op.sourcePath)`, which
   may name a folder an op moves or deletes; if so, say "the file's or folder's name". Translators named it the neutral
   item noun meanwhile. (all)
-- Reject-with-reason batch: `suggestedOps.rejectWithReason.info` says "Ask Cmdr remembers it", but the `ask-cmdr` ruling
-  keeps the brand for the panel only and `suggestedOps.*` prose says Cmdr or AI. Kept the brand per the `@key`; pick
-  one. (all)
 - Change attributes (#2055), per-OS splits under plain values: `fileOperations.attributes.readOnly` (plus
   `readOnlyNoFiles`, `readOnlyFilesOnly`, which quote it) is File Explorer's checkbox, whose word differs from macOS (hu
   `Írásvédett` vs `Csak olvasható`, cs `Jen pro čtení` vs `Jen ke čtení`); `.hidden` (de Windows `Versteckt`, macOS
@@ -226,10 +223,11 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - `update` concept hits `menu.tray.transfer.archiveEdit` ("Updating an archive"), which the queue row calls an archive
   edit; "Editing an archive" or a `notMatch`. (de)
 - `activity.gap` / `activity.store.*`: `{stores}` is the object of "open", so case languages need accusative names, and
-  the Latin-led `Ask Cmdr’s own record` breaks CJK spacing; cs, zh, zh-Hant moved it behind a colon. "…couldn't open
-  these records just now: {stores}." would do it everywhere. Descriptions should name the list joiner, say the plural
-  only steers "there/those" (es, pt dropped it), that article-less languages drop "the", and that a record (a store)
-  isn't an entry (one word in cs). (cs, de, es, fr, hu, pt, ru, uk, vi, zh, zh-Hant)
+  the Latin-led `Ask Cmdr’s own record` (now "the built-in agent’s own record") breaks CJK spacing; cs, zh, zh-Hant
+  moved it behind a colon. "…couldn't open these records just now: {stores}." would do it everywhere. Descriptions
+  should name the list joiner, say the plural only steers "there/those" (es, pt dropped it), that article-less languages
+  drop "the", and that a record (a store) isn't an entry (one word in cs). (cs, de, es, fr, hu, pt, ru, uk, vi, zh,
+  zh-Hant)
 - `activity.morePaths` shares English with `fileOperations.lockedSources.moreItems`, so `term-consistency` forces the
   sibling's "items" noun onto paths; "and {countText} more paths" if they should differ. (de, pt, sv, uk, zh)
 - `activity.filter.*`: "Quiet checks" (`quietWakes`) is opaque ("Checks with no suggestion"?), "Reads" has no natural

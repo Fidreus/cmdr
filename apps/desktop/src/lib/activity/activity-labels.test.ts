@@ -32,7 +32,7 @@ describe('activityRowView', () => {
     const view = activityRowView(entry(1, QUIET, { type: 'askCmdr', trigger: 'wake' }))
     expect(view.title).toBe('Looked around and had nothing to suggest')
     expect(view.notes).toEqual(['Its reason: Only a few new downloads, nothing worth tidying yet.'])
-    expect(view.source).toBe('Ask Cmdr, on its own')
+    expect(view.source).toBe('Built-in agent, on its own')
   })
 
   it('shows a proposal’s answer as a tag and its rationale as a note', () => {
@@ -84,8 +84,8 @@ describe('sourceLabel', () => {
     expect(sourceLabel({ type: 'unattributed' })).toBeNull()
   })
 
-  it('reads a file change with no known trigger as plain Ask Cmdr', () => {
-    expect(sourceLabel({ type: 'askCmdr', trigger: null })).toBe('Ask Cmdr')
+  it('reads a file change with no known trigger as plain built-in agent', () => {
+    expect(sourceLabel({ type: 'askCmdr', trigger: null })).toBe('Built-in agent')
   })
 })
 
