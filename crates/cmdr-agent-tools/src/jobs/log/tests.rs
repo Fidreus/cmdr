@@ -68,6 +68,8 @@ fn every_filter_token_is_the_engines_own_wire_spelling() {
         ("createFolder", KindFilter::CreateFolder),
         ("createFile", KindFilter::CreateFile),
         ("archiveEdit", KindFilter::ArchiveEdit),
+        ("tag", KindFilter::Tag),
+        ("attributes", KindFilter::Attributes),
     ] {
         assert_eq!(spelled(kind.engine()), json!(token));
     }
@@ -188,6 +190,11 @@ async fn a_host_without_a_journal_says_so_in_a_typed_field() {
 #[test]
 fn the_log_refusal_has_its_token_its_fields_and_its_sentence() {
     let every = LogRefusal::every_variant();
+    for refusal in &every {
+        match refusal {
+            LogRefusal::UnknownOperation { .. } => {}
+        }
+    }
     assert_eq!(every.len(), 1, "a cell per variant");
     assert_eq!(
         wire(&every[0]),
@@ -203,7 +210,7 @@ async fn a_bad_value_names_its_field_and_what_it_takes() {
     let cases = [
         (
             json!({ "kind": "bogus" }),
-            "'kind' takes one of 'copy', 'move', 'delete', 'trash', 'rename', 'createFolder', 'createFile', or 'archiveEdit'; got \"bogus\".",
+            "'kind' takes one of 'copy', 'move', 'delete', 'trash', 'rename', 'createFolder', 'createFile', 'archiveEdit', 'tag', or 'attributes'; got \"bogus\".",
         ),
         (
             json!({ "name": "a", "nameMatch": "contains" }),
@@ -231,4 +238,36 @@ async fn a_bad_value_names_its_field_and_what_it_takes() {
 fn the_initiator_filter_takes_agent_edited() {
     let (filters, _, _) = parsed(json!({ "initiator": "agentEdited" }));
     assert_eq!(filters.initiator, Some(Initiator::AgentEdited));
+}
+
+/// The other direction: every engine kind has a filter (a new `OpKind` fails the build here), and
+/// the filter maps back to it, so a kind the journal holds is never unfilterable.
+#[test]
+fn every_engine_kind_has_a_filter() {
+    for kind in [
+        OpKind::Copy,
+        OpKind::Move,
+        OpKind::Delete,
+        OpKind::Trash,
+        OpKind::Rename,
+        OpKind::CreateFolder,
+        OpKind::CreateFile,
+        OpKind::ArchiveEdit,
+        OpKind::Tag,
+        OpKind::Attributes,
+    ] {
+        let filter = match kind {
+            OpKind::Copy => KindFilter::Copy,
+            OpKind::Move => KindFilter::Move,
+            OpKind::Delete => KindFilter::Delete,
+            OpKind::Trash => KindFilter::Trash,
+            OpKind::Rename => KindFilter::Rename,
+            OpKind::CreateFolder => KindFilter::CreateFolder,
+            OpKind::CreateFile => KindFilter::CreateFile,
+            OpKind::ArchiveEdit => KindFilter::ArchiveEdit,
+            OpKind::Tag => KindFilter::Tag,
+            OpKind::Attributes => KindFilter::Attributes,
+        };
+        assert_eq!(filter.engine(), kind);
+    }
 }

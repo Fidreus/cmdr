@@ -175,7 +175,7 @@ fn invalid_param_failure(path: &[Step], params: &Value, schema: &Value, takes: O
     let takes = takes.map(str::to_string).unwrap_or_else(|| {
         schema_at(schema, path).map_or_else(|| "a value the tool declares".to_string(), takes_in_words)
     });
-    let got_words = got.map_or_else(|| "nothing".to_string(), Value::to_string);
+    let got_words = got.map_or_else(|| "nothing".to_string(), |value| cap_chars(&value.to_string()));
     let mut data = Map::new();
     data.insert("refusal".into(), json!("invalidParams"));
     data.insert("field".into(), json!(field));
@@ -188,6 +188,16 @@ fn invalid_param_failure(path: &[Step], params: &Value, schema: &Value, takes: O
         message: format!("'{field}' takes {takes}; got {got_words}."),
         data: Some(Value::Object(data)),
     }
+}
+
+/// A value as a sentence quotes it: long text is cut, so a pasted blob doesn't ride back in a refusal.
+fn cap_chars(text: &str) -> String {
+    const MAX: usize = 80;
+    if text.chars().count() <= MAX {
+        return text.to_string();
+    }
+    let head: String = text.chars().take(MAX).collect();
+    format!("{head}…")
 }
 
 /// What a field's schema takes, in words a model reads: "a whole number from 0 to 55", "one of
@@ -248,10 +258,6 @@ pub(crate) fn takes_in_words(schema: &Value) -> String {
 // Failures
 // ---------------------------------------------------------------------------------------------
 
-#[allow(
-    dead_code,
-    reason = "the refusal commit maps failures through this; until then the legacy sentences answer"
-)]
 fn failure_to_tool_failure<R: WireRefusal>(failure: Failure<R>, params: &Value, schema: &Value) -> ToolFailure {
     match failure {
         Failure::Tool(refusal) => ToolFailure {

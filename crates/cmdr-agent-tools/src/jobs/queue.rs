@@ -267,25 +267,13 @@ fn steer(engine: Option<&Operations>, request: &QueueRequest) -> Result<QueueOut
             let id = by_id()?;
             require_controllable(engine, &id)?;
             let outcome = engine.map_or(PauseOutcome::NotApplicable, |ops| ops.pause_operation(&id));
-            match outcome {
-                PauseOutcome::Applied => Ok(QueueOutcome::Paused(id)),
-                PauseOutcome::AlreadyInState => Ok(QueueOutcome::AlreadyPaused(id)),
-                PauseOutcome::NotApplicable => Err(Failure::Tool(QueueRefusal::NotRunning {
-                    operation_id: id.to_string(),
-                })),
-            }
+            pause_answer(id, outcome)
         }
         QueueAction::Resume => {
             let id = by_id()?;
             require_controllable(engine, &id)?;
             let outcome = engine.map_or(PauseOutcome::NotApplicable, |ops| ops.resume_operation(&id));
-            match outcome {
-                PauseOutcome::Applied => Ok(QueueOutcome::Resumed(id)),
-                PauseOutcome::AlreadyInState => Ok(QueueOutcome::AlreadyRunning(id)),
-                PauseOutcome::NotApplicable => Err(Failure::Tool(QueueRefusal::NotPaused {
-                    operation_id: id.to_string(),
-                })),
-            }
+            resume_answer(id, outcome)
         }
         QueueAction::Cancel => cancel(engine, request),
         QueueAction::ContinueWithoutGone => {
@@ -306,6 +294,30 @@ fn steer(engine: Option<&Operations>, request: &QueueRequest) -> Result<QueueOut
             }
         }
         QueueAction::SkipLocked => answer_locked(engine, by_id()?, LockedSourcesAnswer::Skip),
+    }
+}
+
+/// What a pause request earned, from what the manager did with it. `NotApplicable` is a refusal:
+/// nothing changed, and an agent told "OK: Paused …" for a queued operation would act on a queue
+/// that never stopped.
+fn pause_answer(id: OperationId, outcome: PauseOutcome) -> Result<QueueOutcome, Failure<QueueRefusal>> {
+    match outcome {
+        PauseOutcome::Applied => Ok(QueueOutcome::Paused(id)),
+        PauseOutcome::AlreadyInState => Ok(QueueOutcome::AlreadyPaused(id)),
+        PauseOutcome::NotApplicable => Err(Failure::Tool(QueueRefusal::NotRunning {
+            operation_id: id.to_string(),
+        })),
+    }
+}
+
+/// The mirror of [`pause_answer`] for resume.
+fn resume_answer(id: OperationId, outcome: PauseOutcome) -> Result<QueueOutcome, Failure<QueueRefusal>> {
+    match outcome {
+        PauseOutcome::Applied => Ok(QueueOutcome::Resumed(id)),
+        PauseOutcome::AlreadyInState => Ok(QueueOutcome::AlreadyRunning(id)),
+        PauseOutcome::NotApplicable => Err(Failure::Tool(QueueRefusal::NotPaused {
+            operation_id: id.to_string(),
+        })),
     }
 }
 

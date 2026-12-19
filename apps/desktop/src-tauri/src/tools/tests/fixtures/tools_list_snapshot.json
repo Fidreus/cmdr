@@ -1863,7 +1863,9 @@
               "rename",
               "createFolder",
               "createFile",
-              "archiveEdit"
+              "archiveEdit",
+              "tag",
+              "attributes"
             ]
           },
           "initiator": {

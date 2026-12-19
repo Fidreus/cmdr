@@ -23,6 +23,7 @@ enum Plain {
 
 #[derive(Deserialize, JsonSchema, Debug)]
 #[serde(rename_all = "camelCase")]
+#[allow(dead_code, reason = "a schema fixture: the field is read by the derive alone")]
 struct Inner {
     /// A count.
     count: u32,
@@ -199,4 +200,19 @@ fn the_crates_refusal_tokens_are_listed_sorted_and_unique() {
     sorted.sort();
     sorted.dedup();
     assert_eq!(tokens, sorted);
+}
+
+#[test]
+fn a_stray_key_is_named_when_nothing_required_is_missing() {
+    let failure = refusal_of(json!({ "id": "a", "bogus": 1 }));
+    assert_eq!(
+        failure.data.as_ref().and_then(|d| d.get("field")),
+        Some(&json!("bogus"))
+    );
+}
+
+#[test]
+fn a_long_value_is_cut_in_the_sentence() {
+    let failure = refusal_of(json!({ "id": "a", "limit": "x".repeat(500) }));
+    assert!(failure.message.chars().count() < 200, "{}", failure.message);
 }

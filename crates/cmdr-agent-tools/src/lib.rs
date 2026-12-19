@@ -28,11 +28,6 @@ mod ctx;
 mod host;
 mod index_status;
 pub mod jobs;
-// The adapter and the unit are used from the conversion commit on; until then only `schema_of` is.
-#[allow(
-    dead_code,
-    reason = "the five job tools move onto the typed adapter in the next commit"
-)]
 mod json;
 mod params;
 pub mod place;

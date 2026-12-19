@@ -293,12 +293,12 @@ async fn a_malformed_list_param_is_refused_by_name() {
     assert_eq!(
         call("operations_list", json!({ "kind": "bogus" })).await,
         refused(
-            "'kind' takes one of 'copy', 'move', 'delete', 'trash', 'rename', 'createFolder', 'createFile', or 'archiveEdit'; got \"bogus\".",
+            "'kind' takes one of 'copy', 'move', 'delete', 'trash', 'rename', 'createFolder', 'createFile', 'archiveEdit', 'tag', or 'attributes'; got \"bogus\".",
             json!({
                 "refusal": "invalidParams",
                 "field": "kind",
                 "got": "bogus",
-                "takes": "one of 'copy', 'move', 'delete', 'trash', 'rename', 'createFolder', 'createFile', or 'archiveEdit'",
+                "takes": "one of 'copy', 'move', 'delete', 'trash', 'rename', 'createFolder', 'createFile', 'archiveEdit', 'tag', or 'attributes'",
             })
         )
     );

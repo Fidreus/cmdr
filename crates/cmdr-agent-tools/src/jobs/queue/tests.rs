@@ -187,32 +187,36 @@ fn an_unknown_id_is_not_controllable() {
 
 // ── The replies ─────────────────────────────────────────────────────────────
 
-/// The refusal a pause or resume meets when the manager did nothing.
-fn pause_refusal(outcome: PauseOutcome) -> Option<()> {
-    matches!(outcome, PauseOutcome::NotApplicable).then_some(())
-}
-
-/// The whole mapping in one place: an `OK` means the caller's intent holds
-/// (the queue stopped, or already was stopped), and nothing else may be
-/// phrased as one.
+/// The whole mapping in one place: an `OK` means the caller's intent holds (the queue stopped,
+/// or already was stopped), and nothing else may be phrased as one.
 #[test]
 fn only_an_outcome_the_caller_asked_for_answers_ok() {
-    let engine_less = |action| QueueRequest {
-        action,
-        operation_id: Some("op-1".to_string()),
-        operation_ids: None,
-    };
-    // With no engine the id isn't controllable, so the by-id actions refuse before the manager
-    // is asked; the mapping from the manager's outcome is what's under test through `words`.
-    for action in [QueueAction::Pause, QueueAction::Resume] {
-        assert!(matches!(
-            steer(None, &engine_less(action)),
-            Err(Failure::Tool(QueueRefusal::NotControllable { .. }))
-        ));
-    }
-    assert!(pause_refusal(PauseOutcome::NotApplicable).is_some());
-    assert!(pause_refusal(PauseOutcome::Applied).is_none());
-    assert!(pause_refusal(PauseOutcome::AlreadyInState).is_none());
+    let id = || OperationId::from_wire("op-1");
+    let words = |answer: Result<QueueOutcome, Failure<QueueRefusal>>| answer.ok().map(|outcome| outcome.words());
+    assert_eq!(
+        words(pause_answer(id(), PauseOutcome::Applied)).as_deref(),
+        Some("OK: Paused operation op-1.")
+    );
+    assert_eq!(
+        words(pause_answer(id(), PauseOutcome::AlreadyInState)).as_deref(),
+        Some("OK: Operation op-1 was already paused.")
+    );
+    assert!(matches!(
+        pause_answer(id(), PauseOutcome::NotApplicable),
+        Err(Failure::Tool(QueueRefusal::NotRunning { .. }))
+    ));
+    assert_eq!(
+        words(resume_answer(id(), PauseOutcome::Applied)).as_deref(),
+        Some("OK: Resumed operation op-1.")
+    );
+    assert_eq!(
+        words(resume_answer(id(), PauseOutcome::AlreadyInState)).as_deref(),
+        Some("OK: Operation op-1 was already running.")
+    );
+    assert!(matches!(
+        resume_answer(id(), PauseOutcome::NotApplicable),
+        Err(Failure::Tool(QueueRefusal::NotPaused { .. }))
+    ));
 }
 
 /// A pause during the scan reads exactly like any other pause, because it
@@ -375,6 +379,16 @@ fn every_queue_refusal_has_its_token_its_fields_and_its_sentence() {
         ),
     ];
     let every = QueueRefusal::every_variant();
+    // A variant added without a row above fails the build here, not silently.
+    for refusal in &every {
+        match refusal {
+            QueueRefusal::NotRunning { .. }
+            | QueueRefusal::NotPaused { .. }
+            | QueueRefusal::NotAsking { .. }
+            | QueueRefusal::NotControllable { .. }
+            | QueueRefusal::SettledMeanwhile { .. } => {}
+        }
+    }
     assert_eq!(every.len(), expected.len(), "a cell per variant");
     for (refusal, (wire, sentence)) in every.iter().zip(expected) {
         assert_eq!(json::wire(refusal), wire);

@@ -5,10 +5,11 @@
 //! write connection, and reads never contend with it under WAL. No journal yet answers "no
 //! history", ❌ never a refusal.
 //!
-//! Every classification param (`kind`, `initiator`, `executionStatus`, `rollbackState`) and every
-//! field of the results crosses the wire as the typed `cmdr_operation_log::types` enums in their
-//! camelCase serde form, never a hand-parsed string: input tokens match the output the results
-//! already serialize.
+//! Every classification param (`kind`, `initiator`, `executionStatus`, `rollbackState`) is one of
+//! the tool's own `*Filter` enums, whose camelCase tokens a cell pins to the engine enums' wire
+//! spelling (and one way, every engine variant to a filter), so input tokens match the output the
+//! results already serialize. A `since`, `until`, or `name` of the wrong type, and a `nameMatch`
+//! without a `name`, refuse as `invalidParams`; the old parser ignored them.
 //!
 //! ❗ The answers are pinned byte for byte by the app's golden cells
 //! (`tools/tests/operation_log_golden_tests.rs`), key order included.
@@ -55,6 +56,8 @@ pub(crate) enum KindFilter {
     CreateFolder,
     CreateFile,
     ArchiveEdit,
+    Tag,
+    Attributes,
 }
 
 impl KindFilter {
@@ -68,6 +71,8 @@ impl KindFilter {
             Self::CreateFolder => OpKind::CreateFolder,
             Self::CreateFile => OpKind::CreateFile,
             Self::ArchiveEdit => OpKind::ArchiveEdit,
+            Self::Tag => OpKind::Tag,
+            Self::Attributes => OpKind::Attributes,
         }
     }
 }

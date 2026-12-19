@@ -38,10 +38,6 @@ const MAX_WAIT_SECONDS: u64 = 55;
 /// `operation_status`'s request. Its derived schema is the tool's input schema.
 #[derive(Deserialize, JsonSchema, Debug)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-#[allow(
-    dead_code,
-    reason = "the typed adapter runs the tool from the conversion commit on; until then it's the schema's source"
-)]
 pub(crate) struct OperationStatusRequest {
     /// The operation's id, as a write tool, operations_list, or cmdr://state operations gives it.
     pub(crate) operation_id: String,
@@ -87,12 +83,12 @@ impl Tool for OperationStatusTool {
 
         let mut status = read_status(host, settled_ops.as_ref(), op_id).await?;
         if wait.is_zero() {
-            return Ok(status.at_rest_answer(None));
+            return Ok(status.into_answer(None));
         }
         let mut signal_live = true;
         loop {
             if status.state.is_at_rest() || status.question.is_some() {
-                return Ok(status.at_rest_answer(None));
+                return Ok(status.into_answer(None));
             }
             let woke = if signal_live {
                 tokio::select! {
@@ -118,11 +114,11 @@ impl Tool for OperationStatusTool {
                 Wake::SignalGone => signal_live = false,
                 Wake::Cancelled => {
                     let last = read_status(host, settled_ops.as_ref(), op_id).await?;
-                    return Ok(last.at_rest_answer(Some("cancelled")));
+                    return Ok(last.into_answer(Some("cancelled")));
                 }
                 Wake::TimedOut => {
                     let last = read_status(host, settled_ops.as_ref(), op_id).await?;
-                    return Ok(last.at_rest_answer(Some("timedOut")));
+                    return Ok(last.into_answer(Some("timedOut")));
                 }
             }
         }
@@ -341,7 +337,7 @@ fn pending_question(ops: &Operations, id: &OperationId) -> Option<Question> {
 
 impl StatusView {
     /// This read as the call's answer, with why a wait ended without the operation at rest.
-    fn at_rest_answer(self, waited: Option<&'static str>) -> StatusAnswer {
+    fn into_answer(self, waited: Option<&'static str>) -> StatusAnswer {
         StatusAnswer { view: self, waited }
     }
 

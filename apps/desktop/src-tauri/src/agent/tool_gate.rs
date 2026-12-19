@@ -108,7 +108,10 @@ fn is_about_the_params(error: &ToolError) -> bool {
     error.code == INVALID_PARAMS
         && match &error.data {
             None => true,
-            Some(data) => data.get("refusal").and_then(Value::as_str) == Some("invalidParams"),
+            Some(data) => {
+                data.get("refusal").and_then(Value::as_str)
+                    == Some(crate::tools::refusal_tokens::INVALID_PARAMS.as_str())
+            }
         }
 }
 
@@ -460,6 +463,29 @@ mod tests {
         let unavailable =
             ToolError::internal("No journal.").with_data(json!({ "refusal": "unavailable", "seam": "x" }));
         assert!(!is_about_the_params(&unavailable), "-32603 is never about the params");
+    }
+
+    /// The same split on real failures from a typed tool, through the dispatch and the hosted map.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn real_failures_from_a_typed_tool_split_the_same_way() {
+        let app = tauri::test::mock_app();
+        let ctx = ToolCtx {
+            caller: Caller::External { direct: true },
+            cancel: CancellationToken::new(),
+            conversation_id: None,
+            asked: None,
+        };
+        let run = |params: Value| {
+            let app = app.handle().clone();
+            let ctx = ctx.clone();
+            async move { execute_tool(&app, &ctx, "queue", &params).await }
+        };
+        let decode = run(json!({ "action": "pause" })).await.expect_err("no id");
+        assert!(is_about_the_params(&decode), "{decode:?}");
+        let own = run(json!({ "action": "pause", "operationId": "no-such-op" }))
+            .await
+            .expect_err("unknown");
+        assert!(!is_about_the_params(&own), "{own:?}");
     }
 
     /// A question Stop took down ends in the words of any call Stop ended.
