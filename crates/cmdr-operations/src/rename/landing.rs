@@ -89,7 +89,9 @@ fn local_forced_landing(from: &std::path::Path, to: &std::path::Path) -> ForcedL
     match std::fs::symlink_metadata(to) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => ForcedLanding::Instant(Landing::Exclusive),
         Err(_) => ForcedLanding::Instant(Landing::MayReplace),
-        Ok(target) if std::fs::symlink_metadata(from).is_ok_and(|source| same_local_file(&source, &target)) => {
+        Ok(target)
+            if std::fs::symlink_metadata(from).is_ok_and(|source| same_local_file((from, &source), (to, &target))) =>
+        {
             ForcedLanding::Instant(Landing::OntoItself)
         }
         Ok(target) if target.is_dir() => ForcedLanding::Instant(Landing::MayReplace),
