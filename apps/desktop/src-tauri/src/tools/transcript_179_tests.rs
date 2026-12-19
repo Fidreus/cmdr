@@ -16,15 +16,15 @@ use cmdr_fs::volume::{ConnectionState, Volume};
 use cmdr_index::importance::PathClass;
 use cmdr_local::LocalVolume;
 use serde_json::{Value, json};
-use tokio_util::sync::CancellationToken;
 
 use crate::location::miss::LocationMissResult;
 use crate::location::resolve::{IndexSources, LocationInput, VolumeFact, VolumeFacts, resolve};
 use crate::location::share_identity;
 use crate::network::server_guid::GuidProof;
 use crate::test_support::TestDir;
+use crate::tools::hosted::index_reads::AppIndexReads;
+use crate::tools::hosted::test_host::{Disk, Route, Volumes, call, host};
 use crate::tools::read::importance::important_folders_on;
-use crate::tools::read::listing::{GatePolicy, LIVE_READ, ListOptions, LiveDeps, answer_read, pane_route};
 use crate::tools::resources::importance::tests::{scored_signals, write_db};
 use crate::tools::resources::volumes::VolumeKind;
 
@@ -134,37 +134,22 @@ fn lan_mount() -> TestDir {
 }
 
 /// One `list_dir`, the way the handler answers it, with the LAN mount standing in
-/// for the registered volume.
+/// for the registered volume and the app's own index answering.
 fn list_dir(facts: &VolumeFacts, mount: &Path, volume_id: &str, path: &str) -> Value {
-    let input = LocationInput {
-        volume_id: Some(volume_id.to_string()),
-        path: path.to_string(),
-    };
-    let resolved = resolve(facts, &input).expect("a named volume resolves");
     let volume: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder(
         "testshare",
         mount,
         crate::volume_host::host(),
     ));
-    let volume_for = |id: &str| (id == LAN).then(|| Arc::clone(&volume));
-    let cancel = CancellationToken::new();
-    let opts = ListOptions::default();
-    let read = answer_read(
-        facts,
-        &resolved,
-        &opts,
-        LiveDeps {
-            cancel: &cancel,
-            cfg: LIVE_READ,
-            policy: GatePolicy {
-                fda_pending: false,
-                is_protected: |_| false,
-                denial_is_privacy: |_| false,
-            },
-            volume_for: &volume_for,
-            route: pane_route(),
-        },
+    let host = host(
+        facts.clone(),
+        Volumes::of(LAN, volume, Route::Registry),
+        Disk { question_open: false },
+        Arc::new(AppIndexReads),
     );
+    let params = json!({ "path": path, "volumeId": volume_id });
+    let ctx = call();
+    let read = cmdr_agent_tools::read::list_dir(&host, &ctx, &params);
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -315,6 +300,12 @@ fn asked_on_the_disconnected_lan_share_the_tailscale_index_answers_via() {
     assert_eq!(wire["location"]["volumeId"], TAILSCALE);
     assert_eq!(wire["via"], json!({ "volumeId": LAN }));
     assert_eq!(child_names(&wire), ["2025", "invoice-2026-09.pdf"]);
+    // The stamp is the last key of the answer, as the wire has always carried it.
+    assert!(
+        wire.to_string()
+            .ends_with(&format!(r#","via":{{"volumeId":"{LAN}"}}}}"#)),
+        "{wire}"
+    );
 }
 
 /// Had the Tailscale row's GUID only come from the background probe (whatever

@@ -11,6 +11,7 @@ fn derived() -> Vec<(&'static str, Value)> {
         ("operations_get", operations_get()),
         ("operation_status", operation_status()),
         ("about_item", about_item()),
+        ("list_dir", list_dir()),
     ]
 }
 
@@ -105,4 +106,30 @@ fn about_item_derives_to_the_schema_its_hand_twin_had() {
         "additionalProperties": false
     });
     assert_eq!(about_item(), hand);
+}
+
+/// `list_dir`'s derived schema is the hand one it replaced, word for word, with one change: an
+/// unsigned `limit` and `offset` carry `minimum: 0` (a negative one was ignored before; it's a
+/// decode refusal now).
+#[test]
+fn list_dir_derives_to_the_schema_its_hand_twin_had_plus_a_floor_on_its_counts() {
+    let hand = json!({
+        "type": "object",
+        "properties": {
+            "path": { "type": "string", "description": "Absolute or ~-relative folder to list. Relay the coverage block and any lower-bound size rather than a total the index can't back." },
+            "volumeId": { "type": "string", "description": "From list_volumes or a result's location; omit for a path on a connected volume." },
+            "sortBy": {
+                "type": "string",
+                "enum": ["name", "size", "modified"],
+                "description": "size ranks files and folders together by space used (a folder by its recursive total). Default name."
+            },
+            "order": { "type": "string", "enum": ["asc", "desc"], "description": "Default desc for size and modified, asc for name." },
+            "limit": { "type": "integer", "minimum": 0, "description": "Default 50, max 1000; a page may come back shorter to fit one result." },
+            "offset": { "type": "integer", "minimum": 0, "description": "Children to skip; resume with offset + returned." },
+            "type": { "type": "string", "enum": ["file", "dir"], "description": "Only files or only folders; omit for both." }
+        },
+        "required": ["path"],
+        "additionalProperties": false
+    });
+    assert_eq!(list_dir(), hand);
 }

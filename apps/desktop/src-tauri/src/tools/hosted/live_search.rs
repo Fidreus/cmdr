@@ -1,14 +1,12 @@
 //! The app's answer to the agent tools' `LiveSearch` seam: the search host's one live run
-//! (`search::run_live_collected`: the index half, then the walk, folded into one answer), this
-//! machine's calendar, and its home folder.
+//! (`search::run_live_collected`: the index half, then the walk, folded into one answer), and this
+//! machine's home folder (the calendar is the host's `days`).
 
-use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_agent_tools::{LiveSearch, LiveSearchError};
 use cmdr_search::SearchQuery;
 use cmdr_search::run::LiveAnswer;
-use cmdr_search::translate::LocalDays;
 
 use crate::search::{self, CollectedSearchError, ScopeError};
 
@@ -23,10 +21,6 @@ impl LiveSearch for AppLiveSearch {
             }
             CollectedSearchError::CouldntStart(message) => LiveSearchError::CouldntStart(message),
         })
-    }
-
-    fn calendar(&self) -> Arc<dyn LocalDays + Send + Sync> {
-        Arc::new(search::zone::SystemZone)
     }
 
     fn home_dir(&self) -> Option<String> {

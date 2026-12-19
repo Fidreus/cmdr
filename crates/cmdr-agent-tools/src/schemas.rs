@@ -41,6 +41,11 @@ pub fn search() -> Value {
     json::schema_of::<SearchRequest>()
 }
 
+/// `list_dir`: a folder's children, from the drive index or one live read, sortable by size.
+pub fn list_dir() -> Value {
+    crate::read::list_dir_schema()
+}
+
 /// `operation_status`: one operation's state by id, optionally waiting until it settles.
 pub fn operation_status() -> Value {
     json::schema_of::<OperationStatusRequest>()

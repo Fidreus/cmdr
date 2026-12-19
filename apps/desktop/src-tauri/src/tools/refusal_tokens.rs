@@ -186,6 +186,9 @@ pub(crate) const NO_PENDING_CONFLICT: RefusalToken = RefusalToken("no_pending_co
 /// `no_quit_pending`: `quit`: no quit is waiting to be confirmed.
 pub(crate) const NO_QUIT_PENDING: RefusalToken = RefusalToken("no_quit_pending");
 
+/// `offsetPastLiveCap` (from `list_dir`): A live read keeps only its first entries (`cap`), so a page starting at `offset` is past them; list a subfolder or search.
+pub(crate) const OFFSET_PAST_LIVE_CAP: RefusalToken = RefusalToken("offsetPastLiveCap");
+
 /// `notAnSmbVolume`: An eject: the volume isn't an SMB share.
 pub(crate) const NOT_AN_SMB_VOLUME: RefusalToken = RefusalToken("notAnSmbVolume");
 
@@ -385,6 +388,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     NOT_LOCKED,
     NOTHING_OPENED,
     NOTHING_READY,
+    OFFSET_PAST_LIVE_CAP,
     ONBOARDING_NEEDS_PERSON,
     ONLY_OFF_OVER_MCP,
     ONLY_TAB,

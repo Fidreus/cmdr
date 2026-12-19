@@ -43,14 +43,6 @@ impl LiveSearch for FakeSearch {
         self.next.lock().expect("the answer").take().expect("one run per cell")
     }
 
-    fn calendar(&self) -> Arc<dyn LocalDays + Send + Sync> {
-        Arc::new(FixedZone {
-            today: time::macros::date!(2026 - 12 - 19),
-            offset_secs: 0,
-            switch_on: None,
-        })
-    }
-
     fn home_dir(&self) -> Option<String> {
         Some("/test_home".to_string())
     }
@@ -90,8 +82,18 @@ fn settled() -> LiveAnswer {
     live(AnswerEnding::Settled(Box::new(coverage())))
 }
 
+/// The host's one calendar for a cell: UTC, so a date reads the same on every machine.
+fn pinned_days() -> Arc<dyn LocalDays + Send + Sync> {
+    Arc::new(FixedZone {
+        today: time::macros::date!(2026 - 12 - 19),
+        offset_secs: 0,
+        switch_on: None,
+    })
+}
+
 fn host_over(search: &Arc<FakeSearch>) -> Host {
     Host::builder(tokio::runtime::Handle::current(), TEST_RESULT_TOKENS)
+        .days(pinned_days())
         .live_search(Arc::clone(search) as Arc<dyn LiveSearch>)
         .build()
 }
@@ -357,6 +359,7 @@ async fn full_disk_access_is_offered_only_while_the_host_lacks_it() {
     for (held, offered) in [(false, true), (true, false)] {
         let fake = FakeSearch::answering(Ok(refused_by_privacy()));
         let host = Host::builder(tokio::runtime::Handle::current(), TEST_RESULT_TOKENS)
+            .days(pinned_days())
             .live_search(fake as Arc<dyn LiveSearch>)
             .disk_access(Arc::new(Grant(held)))
             .build();

@@ -20,10 +20,19 @@ cmdr-about = { path = "../cmdr-about" }
 cmdr-fs = { path = "../cmdr-fs" }
 # `Freshness`, which `status_token` and `freshness_token` turn into an agent's word.
 cmdr-index = { path = "../cmdr-index" }
+# The collator the panes sort names with, so `list_dir` orders a folder the way a pane shows it.
+cmdr-collation = { path = "../cmdr-collation" }
+# The pane's folder-placement setting (`DirectorySortMode`), which `list_dir`'s name order follows.
+cmdr-sort = { path = "../cmdr-sort" }
+# The file listing a live read goes through (`entries_as_stored`, the pane's own open).
+cmdr-listing = { path = "../cmdr-listing" }
+# A live read that panicked leaves a warning behind.
+log = "0.4"
 # `OperationId` and `Initiator`: whose operation, and who started it.
 cmdr-operation-log = { path = "../cmdr-operation-log" }
 # The query `search` builds and the live answer it shapes (`SearchQuery`, `LiveAnswer`), the
-# size parser and formatter, and the host's calendar (`LocalDays`).
+# size parser and formatter, and the host's calendar (`LocalDays`), so every date a tool speaks
+# is on the user's days.
 cmdr-search = { path = "../cmdr-search" }
 # The write engine the job tools steer (`Operations`, a cheap handle).
 cmdr-operations = { path = "../cmdr-operations" }
@@ -56,6 +65,8 @@ time = "0.3"
 unicode-normalization = "0.1"
 
 [dev-dependencies]
+# `TestDir`, `unique_test_id`, and `wait_until_async` for the live read's cells.
+cmdr-fs = { path = "../cmdr-fs", features = ["testing"] }
 # A scratch folder for the journal a job cell seeds.
 tempfile = "3"
 # `FixedZone`, a calendar a cell pins.
@@ -63,5 +74,7 @@ cmdr-search = { path = "../cmdr-search", features = ["testing"] }
 # An engine of the test's own (`testing::TestOperations`) and the queued-operation
 # fixture the job cells park.
 cmdr-operations = { path = "../cmdr-operations", features = ["testing"] }
+# `date!`, to name a pinned calendar's day.
+time = { version = "0.3", features = ["macros"] }
 # Async test cells, and the current runtime a test host hands in.
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }

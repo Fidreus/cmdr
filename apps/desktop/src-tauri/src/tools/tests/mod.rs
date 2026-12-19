@@ -2,6 +2,8 @@ mod about_item_golden_tests;
 mod about_item_tests;
 mod ack_system_tests;
 mod agent_view_tests;
+mod list_dir_golden_tests;
+mod list_dir_host_tests;
 mod operation_log_golden_tests;
 mod queue_golden_tests;
 mod resource_indexing_tests;

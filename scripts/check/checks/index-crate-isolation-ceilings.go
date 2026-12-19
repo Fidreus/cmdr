@@ -1137,12 +1137,18 @@ var surfaceGuardedCrates = []struct {
 		// `ai_search` (which stays in the app, because it calls the model) reaches the run and
 		// the shaping through (`run_search`, `shape_ai_search`, `row_limit`, `wait_budget`),
 		// `schemas::search`, and the `LiveSearch` seam with its `LiveSearchError` at the root.
-		// Merged M4 + M6, measured 2026-12-19: 35 root promises, 37 items.
+		// Merged M3b + M4 + M6, measured 2026-12-19: 39 root promises, 40 items.
+		//
+		// M3b (#1993) moved `list_dir` in: `pub mod read` (the family's module: `list_dir`
+		// and `human_size`, the one spoken-size formatter the app's about card shares),
+		// `schemas::list_dir`, the three seams a host answers (`IndexReads` with its
+		// `IndexVolumeFact`, `LiveListing`, `Space`), and `shown_location`, the `location`
+		// serializer the app's pane tools share. `is_zero` went crate-private (no app caller).
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
-			RootPromises:   35,
+			RootPromises:   39,
 			PublicModules:  4,
-			SubsystemItems: 37,
+			SubsystemItems: 40,
 		},
 	},
 }

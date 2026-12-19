@@ -423,6 +423,15 @@ M3a `disk_access`; M3b `index_reads`, `live_listing`, `space`; M4 `live_search`;
 - **Test plan**: first commit: goldens for the index, live, archive, offline, and each miss shape. Then goldens
   unchanged; the deadline and single-flight tests re-pinned on the host's runtime; `transcript_179_tests.rs` green.
 - **DONE**: `list_dir` runs from the crate on a local disk, an archive, and a connected share in the dev app.
+- **Built (2026-12-19)**: typed (`ListDir`, request `ListDirRequest`, its own refusal `offsetPastLiveCap`), with the
+  corrections the code asked for. The plan's three seams (`IndexReads`, `LiveListing`, `Space`) gained two host values:
+  the calendar (`HostBuilder::days`, a `LocalDays`; dates in rows and `asOf` read on the user's days) and the panes'
+  name order (`HostBuilder::name_order`, the engine's `NameOrder`; #2107). `Host::disk_access()` now returns the `Arc`,
+  since a spawned read keeps it. `shape` can't see the host's calendar, so the budget cut and the spoken dates happen in
+  `run`, in the pure builders the cells pin (invariant 5, loosely held). The index and offline tiers have no golden
+  through the dispatch (they need a running or a saved index); `transcript_179_tests.rs` pins them over the app's real
+  index. Named wire changes: the bad-param refusals (`invalidParams`; `limit` and `offset` that aren't whole numbers
+  refuse where they were ignored), `offsetPastLiveCap`, `minimum: 0` in the schema, and name order (#2107).
 
 ### M4: `search` moves
 

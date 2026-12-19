@@ -2309,10 +2309,12 @@
           },
           "limit": {
             "type": "integer",
+            "minimum": 0,
             "description": "Default 50, max 1000; a page may come back shorter to fit one result."
           },
           "offset": {
             "type": "integer",
+            "minimum": 0,
             "description": "Children to skip; resume with offset + returned."
           },
           "type": {

@@ -619,13 +619,13 @@ tool-result JSON the model reads.
   listing cache. It uses the current selection when present, otherwise the whole folder, and returns the folder as a
   `location` (the exact volume ID plus the one shared parent path `propose_rename_plan` needs). It never queries the
   index or starts a filesystem listing.
-- **`list_dir`** (`read/listing.rs`) — takes `path` + optional `volumeId`, resolved
+- **`list_dir`** (`crates/cmdr-agent-tools/src/read/listing/`, hosted through `hosted/{index_reads,live_listing,space}.rs`) — takes `path` + optional `volumeId`, resolved
   once (§ The location contract), then reads THAT volume's index: its immediate children (`Index::list_children`) plus
   its own recursive size stats (`Index::dir_stats`) and a `Coverage` block naming `source: index`. The result echoes
   `location`. A folder no index lists (an unindexed share, or ground the index hasn't reached) is read live once
   instead, `source: live` (`source: archive` inside an archive, § The live source); a resolved volume that isn't connected answers from the index its last
   walk left on disk, `source: offlineIndex` (§ The honesty contract), or `volumeNotConnected` when that index doesn't
-  list the folder, and an unplaceable one the resolver's miss. Ordered by `sortBy` (`name` / `size` / `modified`) and paged by `limit` / `offset`;
+  list the folder, and an unplaceable one the resolver's miss. Ordered by `sortBy` (`name` / `size` / `modified`) and paged by `limit` / `offset`; names rank the way the panes rank them (`cmdr-collation`, folders first under `name`);
   `type` narrows to files or folders. **`sortBy: "size"` is the disk-usage answer for ONE folder's children**;
   `search` with the same sort ranks a whole drive — see § One tool, both questions.
   Every number also arrives spoken (`sizeHuman`, `modifiedHuman`, `recursiveSizeHuman`, `totalHuman` /
@@ -1449,7 +1449,7 @@ only a name, so it never groups either (`apps/desktop/src-tauri/src/network/serv
   what answered a saved address (a hotel network can hand out the NAS's LAN IP), so either sibling stays a
   `sameShareAs` hint and never answers in its place, for reads (`readers`, `preferred_member`, `redirect_group_ids`)
   and for anything that re-addresses a write.
-- **Preference is per read** (`list_dir`, `read/listing/readers.rs`): across the volume asked and its redirectable
+- **Preference is per read** (`list_dir`, `crates/cmdr-agent-tools/src/read/listing/readers.rs`): across the volume asked and its redirectable
   siblings, the first member and source in order live index → live readdir → freshest index on disk answers, the
   volume asked first within each tier. A sibling's answer carries its own `location` plus `via: { volumeId }` naming the
   volume ASKED, misses included.
@@ -1480,14 +1480,14 @@ only a name, so it never groups either (`apps/desktop/src-tauri/src/network/serv
 `list_dir` on a CONNECTED volume whose index doesn't list the folder (no index at all, like the LAN share in
 transcript 179, or ground the index hasn't reached), and whose share has no live sibling index listing it either
 (§ One share, many ids), answers from one readdir through the volume's provider
-(`read/listing/live.rs`), so the share the user has connected is always listable. `coverage.source: live`, the
+(`crates/cmdr-agent-tools/src/read/listing/live.rs`), so the share the user has connected is always listable. `coverage.source: live`, the
 volume's own `indexStatus` beside it, `authoritative: true` unless the cap cut it, and a note that folder sizes need an
 index: folder rows and the folder's own `size` are ABSENT, never the inode's 4 KB or a `0 B`.
 
-- **Gate first, on the target links resolve to.** For a volume whose paths are `std::fs` paths, `gate_local` (`read/listing/gate.rs`) resolves
+- **Gate first, on the target links resolve to.** For a volume whose paths are `std::fs` paths, `gate_local` (`crates/cmdr-agent-tools/src/read/listing/gate.rs`) resolves
   the target one component at a time from the path's own root (`/`, or a drive's or a share's on Windows, #1411),
   answering app text the roots compare in, and checks each place against the Full Disk Access gate BEFORE `lstat` touches it
-  (`fda_gate::is_fda_pending_runtime` + `tcc_paths::is_potentially_tcc_restricted`). ❌ Never `std::fs::canonicalize`
+  (the host's `DiskAccess::before_touch`, which the app answers over `fda_gate::is_fda_pending_runtime` + `tcc_paths::is_potentially_tcc_restricted`). ❌ Never `std::fs::canonicalize`
   first: it stats a link's target to resolve it, which for a link into `~/Documents` (or the first touch of a network
   mount) is the very TCC prompt the gate exists to prevent. Then the resolved target must sit under the volume's
   resolved root with no deeper live root holding it (a link off the volume is refused, naming where it lands, ❌ never
@@ -1548,7 +1548,7 @@ miss carries no `problem` key, so the repeat breaker never refuses the retry.
 
 ## The honesty (coverage) contract
 
-`read/listing/source.rs::coverage` is the single builder for index freshness honesty: it reuses `status_token` +
+`crates/cmdr-agent-tools/src/read/listing/source.rs::coverage` is the single builder for index freshness honesty: it reuses `status_token` +
 `Freshness::is_authoritative` (never re-derives the tokens) and attaches a plain-language note when a read isn't
 authoritative or the path isn't indexed. `authoritative` needs both a `fresh` index AND a row for the folder: a fresh
 volume vouches for nothing it doesn't list (a model once read `authoritative: true` beside "isn't in the drive index"
@@ -1603,7 +1603,7 @@ instead of the other, since the raw value is what anything downstream computes w
 - `ListDirResult.remainder` (below).
 
 **Uncertainty is inside the string.** `≥ 1.8 TB` when the number can only be higher (a settled lower bound), `~ 40 GB`
-when the error runs in both directions. `human_size` / `size_qualifier` / `qualified_size` (`read/listing.rs`) are the
+when the error runs in both directions. `human_size` / `size_qualifier` / `qualified_size` (`crates/cmdr-agent-tools/src/read/listing/`) are the
 one place that decides; `ChildEntry::new` / `set_size` are the only ways to set a size, so the number and its string
 can't drift apart.
 

@@ -40,167 +40,75 @@
 //! A child row and the vocabulary for its size live in `listing/rows.rs`; this file
 //! is the pipeline that fills them.
 
-use serde::Serialize;
-use serde_json::Value;
-use tauri::{AppHandle, Runtime};
-use tokio_util::sync::CancellationToken;
+use cmdr_fs::byte_size::format_size;
+use cmdr_sort::DirectorySortMode;
+use std::sync::Arc;
 
-use super::join_child_path;
-use crate::file_system::volume::SpaceInfo;
-use crate::file_system::volume::manager::get_volume_manager;
-use crate::index_host::index;
-use crate::location::Location;
-use crate::location::miss::LocationMissResult;
-use crate::location::resolve::{LocationInput, resolve};
-use crate::search::format_size;
-use crate::tools::policy::ToolCtx;
-use crate::tools::{ToolError, ToolResult};
+use cmdr_collation::{NameCollator, NameKey};
+use cmdr_fs::volume::SpaceInfo;
 use cmdr_index::store::DirStats;
 use cmdr_index::{Freshness, IndexStatusResponse};
+use cmdr_search::translate::LocalDays;
+use serde::Serialize;
+use serde_json::Value;
+
+use crate::budget::fit_to_result_budget;
+use crate::ctx::{CallCtx, ToolAnswer};
+use crate::host::{Host, IndexReads};
+use crate::json::{self, wire};
+use crate::place::{Location, LocationInput, LocationMissResult, Via, resolve};
+use crate::tool::{Failure, Tool};
 
 mod gate;
 mod live;
 mod live_miss;
 mod readers;
+mod request;
 mod rows;
 mod source;
 
-pub(crate) use live::{GatePolicy, LIVE_READ, LiveAsk, answer_live, pane_route};
+pub(crate) use live::{LIVE_READ, LiveAsk, answer_live};
 pub(crate) use readers::{LiveDeps, answer_read};
+#[cfg(test)]
+use request::{DEFAULT_LIMIT, MAX_LIMIT};
+pub(crate) use request::{
+    ListDirAnswer, ListDirRefusal, ListDirRequest, ListOptions, Order, Reading, SortBy, TypeFilter,
+};
+pub use rows::human_size;
 use rows::qualified_size;
-pub(crate) use rows::{ChildEntry, RowKind, SizeClaim, human_size};
+pub(crate) use rows::{ChildEntry, RowKind, SizeClaim};
 use source::index_coverage;
 pub(crate) use source::{Coverage, IndexReach, ListSource};
 
-/// Rows per page when the caller doesn't say. Comfortably under the result budget
-/// for a normal folder, so the common call is one round trip.
-const DEFAULT_LIMIT: usize = 50;
-/// The ceiling on `limit`. `fit_to_result_budget` is the real cut; this only stops
-/// a caller from asking for a page nothing could carry.
-const MAX_LIMIT: usize = 1_000;
-
-/// What a listing is ordered by. `Size` is the disk-usage question; the other two
-/// are browsing orders.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum SortBy {
-    Name,
-    Size,
-    Modified,
+/// What a listing's rows are spoken and ordered in: the result budget they're fitted to, the
+/// calendar their dates read on, and the collator their names rank by. All the host's, read once
+/// per call.
+pub(crate) struct Shaping<'a> {
+    /// The most one tool result may cost, in estimated tokens.
+    pub budget: usize,
+    /// The user's days.
+    pub days: &'a (dyn LocalDays + Send + Sync),
+    /// How the panes rank names, in the language the person reads now.
+    pub names: Arc<NameCollator>,
+    /// Folders lead under `sortBy: "name"`, unless the person turned "folders first" off.
+    pub folders_first: bool,
 }
 
-impl SortBy {
-    /// The wire token, so the result can echo the order it actually used.
-    fn token(self) -> &'static str {
-        match self {
-            SortBy::Name => "name",
-            SortBy::Size => "size",
-            SortBy::Modified => "modified",
-        }
-    }
-
-    /// The order a caller means when they name this key but no direction:
-    /// biggest and newest first, names A→Z.
-    fn default_order(self) -> Order {
-        match self {
-            SortBy::Name => Order::Asc,
-            SortBy::Size | SortBy::Modified => Order::Desc,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Order {
-    Asc,
-    Desc,
-}
-
-/// Which children to keep. Absent means both.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TypeFilter {
-    Files,
-    Dirs,
-}
-
-/// A parsed, defaulted `list_dir` request. Parsing is separate from listing so the
-/// defaults and the clamps are testable without an index.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct ListOptions {
-    pub sort_by: SortBy,
-    pub order: Order,
-    pub limit: usize,
-    pub offset: usize,
-    pub type_filter: Option<TypeFilter>,
-}
-
-impl Default for ListOptions {
-    fn default() -> Self {
+impl<'a> Shaping<'a> {
+    pub(crate) fn of(host: &'a Host) -> Self {
         Self {
-            sort_by: SortBy::Name,
-            order: SortBy::Name.default_order(),
-            limit: DEFAULT_LIMIT,
-            offset: 0,
-            type_filter: None,
+            budget: host.max_result_tokens(),
+            days: host.days(),
+            names: host.name_collator(),
+            folders_first: host.directory_sort_mode() != DirectorySortMode::MixedWithFiles,
         }
-    }
-}
-
-impl ListOptions {
-    /// Parse the paging and ordering params. An unknown token is an error rather
-    /// than a silent fallback: a caller who asked to rank by size and got name
-    /// order would read the top row as the biggest one.
-    pub(crate) fn from_params(params: &Value) -> Result<Self, ToolError> {
-        let sort_by = match params.get("sortBy").and_then(|v| v.as_str()) {
-            None => SortBy::Name,
-            Some("name") => SortBy::Name,
-            Some("size") => SortBy::Size,
-            Some("modified") => SortBy::Modified,
-            Some(other) => {
-                return Err(ToolError::invalid_params(format!(
-                    "Unknown sortBy '{other}'. Use 'name', 'size', or 'modified'."
-                )));
-            }
-        };
-        let order = match params.get("order").and_then(|v| v.as_str()) {
-            None => sort_by.default_order(),
-            Some("asc") => Order::Asc,
-            Some("desc") => Order::Desc,
-            Some(other) => {
-                return Err(ToolError::invalid_params(format!(
-                    "Unknown order '{other}'. Use 'asc' or 'desc'."
-                )));
-            }
-        };
-        let type_filter = match params.get("type").and_then(|v| v.as_str()) {
-            None => None,
-            Some("file") => Some(TypeFilter::Files),
-            Some("dir") => Some(TypeFilter::Dirs),
-            Some(other) => {
-                return Err(ToolError::invalid_params(format!(
-                    "Unknown type '{other}'. Use 'file' or 'dir'."
-                )));
-            }
-        };
-        let limit = params
-            .get("limit")
-            .and_then(|v| v.as_u64())
-            .map(|n| (n as usize).clamp(1, MAX_LIMIT))
-            .unwrap_or(DEFAULT_LIMIT);
-        let offset = params.get("offset").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
-        Ok(Self {
-            sort_by,
-            order,
-            limit,
-            offset,
-            type_filter,
-        })
     }
 }
 
 /// A directory's recursive size totals plus the honest-size flags from `DirStats`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct SizeStats {
+pub(crate) struct SizeStats {
     pub recursive_size: u64,
     /// `recursive_size`, spelled out — with `≥` (settled lower bound) or `~` (still
     /// moving) inside the string, so a quoted total can't shed its caveat.
@@ -250,7 +158,7 @@ impl SizeStats {
 /// reported as absent, never as zero.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct VolumeBlock {
+pub(crate) struct VolumeBlock {
     pub id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub total_bytes: Option<u64>,
@@ -311,7 +219,7 @@ pub(crate) struct VolumeView {
 /// cases that omit it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Remainder {
+pub(crate) struct Remainder {
     /// Children beyond this page: `total - returned`.
     pub count: usize,
     /// The folder's own recursive total minus the sizes on this page.
@@ -372,10 +280,10 @@ fn remainder(stats: &DirStats, rows: &[ChildEntry], total: usize, opts: &ListOpt
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ListDirResult {
+pub(crate) struct ListDirResult {
     /// The folder this answers for, as a `{ volumeId, path }` a next call can take, unless it
-    /// says `unaddressable` (`super::shown_location`).
-    #[serde(serialize_with = "super::shown_location")]
+    /// says `unaddressable` (`crate::shown::shown_location`).
+    #[serde(serialize_with = "crate::shown::shown_location")]
     pub location: Location,
     pub coverage: Coverage,
     /// Which volume this folder is on, with its capacity and free space.
@@ -391,17 +299,17 @@ pub struct ListDirResult {
     pub total: Option<usize>,
     /// `true` when `total` counts only what a capped live read kept, so the folder
     /// holds at least that many.
-    #[serde(skip_serializing_if = "crate::tools::read::is_false")]
+    #[serde(skip_serializing_if = "crate::shown::is_false")]
     pub total_is_lower_bound: bool,
     /// How many children `children` actually carries.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub returned: Option<usize>,
     /// Where this page started, so a caller can resume with `offset: offset + returned`.
-    #[serde(skip_serializing_if = "crate::tools::read::is_zero")]
+    #[serde(skip_serializing_if = "crate::shown::is_zero")]
     pub offset: usize,
     /// `true` when children beyond this page exist — the caller's `limit`, the result
     /// budget, or both cut it.
-    #[serde(skip_serializing_if = "crate::tools::read::is_false")]
+    #[serde(skip_serializing_if = "crate::shown::is_false")]
     pub truncated: bool,
     /// What the children this page didn't return add up to. Absent whenever it
     /// can't be stated honestly (see [`remainder`]).
@@ -425,9 +333,23 @@ pub(crate) struct Page {
 ///
 /// **Unknown sizes sort last in both directions.** A folder the index has no
 /// `dir_stats` row for is unknown, not empty, so it must never lead a "biggest
-/// first" ranking — and flipping to `asc` must not promote it either. Ties break
-/// on name, so a page is stable and `offset` paging can't skip or repeat a row.
-pub(crate) fn sort_and_page(mut children: Vec<ChildEntry>, opts: &ListOptions) -> Page {
+/// first" ranking — and flipping to `asc` must not promote it either.
+///
+/// **Names rank the way the panes rank them** (`cmdr-collation`, so `img_9` precedes `img_10`
+/// and `é` sits beside `e`), and `sortBy: "name"` puts folders first in both directions, each
+/// group in the asked order, as a pane's Name column does (#2107): "the third file" is the same
+/// file to the agent and to the person looking at the folder. A person who turned "folders first"
+/// off (`MixedWithFiles`) gets names ranked across folders and files alike, as their pane shows.
+/// Ties on size or date break on the collated name, ascending in BOTH directions (a pane keeps a
+/// tied row where its name-ordered listing put it, so it reads the same); the collator ends in a
+/// raw-bytes tie-break, so a page is stable and `offset` paging can't skip or repeat a row. `size` and `modified` rank folders and files
+/// together, which is the question they answer.
+pub(crate) fn sort_and_page(
+    mut children: Vec<ChildEntry>,
+    opts: &ListOptions,
+    names: &NameCollator,
+    folders_first: bool,
+) -> Page {
     if let Some(filter) = opts.type_filter {
         children.retain(|c| match filter {
             TypeFilter::Files => !c.is_directory,
@@ -435,21 +357,42 @@ pub(crate) fn sort_and_page(mut children: Vec<ChildEntry>, opts: &ListOptions) -
         });
     }
     let total = children.len();
-    children.sort_by(|a, b| {
-        let ordering = match opts.sort_by {
-            SortBy::Name => a.name.cmp(&b.name),
-            SortBy::Size => compare_unknown_last(a.size, b.size, opts.order),
-            SortBy::Modified => compare_unknown_last(a.modified, b.modified, opts.order),
+    // One key per row, so a 10,000-row folder collates each name once, not once per comparison.
+    let mut keyed: Vec<(NameKey, ChildEntry)> = children
+        .into_iter()
+        .map(|child| (names.key(&child.name), child))
+        .collect();
+    keyed.sort_by(|(a_key, a), (b_key, b)| {
+        // The same tie-break `NameCollator::compare` ends with, so this reads the order the panes do.
+        let by_name = || {
+            a_key
+                .compare(b_key)
+                .then_with(|| a.name.as_bytes().cmp(b.name.as_bytes()))
         };
-        let ordering = match (opts.sort_by, opts.order) {
-            // `compare_unknown_last` has already applied the direction (it must, to
-            // keep unknowns last either way); only name flips here.
-            (SortBy::Name, Order::Desc) => ordering.reverse(),
-            _ => ordering,
-        };
-        ordering.then_with(|| a.name.cmp(&b.name))
+        match opts.sort_by {
+            SortBy::Name => {
+                if folders_first {
+                    b.is_directory.cmp(&a.is_directory)
+                } else {
+                    std::cmp::Ordering::Equal
+                }
+            }
+            .then_with(|| match opts.order {
+                Order::Asc => by_name(),
+                Order::Desc => by_name().reverse(),
+            }),
+            // `compare_unknown_last` applies the direction itself (it must, to keep unknowns
+            // last either way).
+            SortBy::Size => compare_unknown_last(a.size, b.size, opts.order).then_with(by_name),
+            SortBy::Modified => compare_unknown_last(a.modified, b.modified, opts.order).then_with(by_name),
+        }
     });
-    let rows = children.into_iter().skip(opts.offset).take(opts.limit).collect();
+    let rows = keyed
+        .into_iter()
+        .map(|(_, child)| child)
+        .skip(opts.offset)
+        .take(opts.limit)
+        .collect();
     Page { rows, total }
 }
 
@@ -480,10 +423,11 @@ pub(crate) fn build_list_dir(
     stats: Option<&DirStats>,
     volume: &VolumeView,
     opts: &ListOptions,
+    shaping: &Shaping<'_>,
 ) -> ListDirResult {
     let indexed = page.is_some();
     let total = page.as_ref().map(|p| p.total);
-    let fitted = page.map(|p| crate::tools::fit_to_result_budget(p.rows));
+    let fitted = page.map(|p| fit_to_result_budget(p.rows, shaping.budget));
     let returned = fitted.as_ref().map(|f| f.items.len());
     // More exists beyond this page when the rows we're returning don't reach the end
     // of what matched — whether `limit` or the budget did the cutting.
@@ -498,7 +442,7 @@ pub(crate) fn build_list_dir(
     let path = location.path.as_str();
     ListDirResult {
         location: location.clone(),
-        coverage: index_coverage(volume, indexed),
+        coverage: index_coverage(volume, indexed, shaping.days),
         volume: volume.block.clone(),
         size: stats
             .map(|s| SizeStats::from_dir_stats(s, IndexStatusResponse::walk_affects(&volume.walked_roots, path))),
@@ -513,94 +457,120 @@ pub(crate) fn build_list_dir(
     }
 }
 
-pub fn list_dir_schema() -> Value {
-    serde_json::json!({
-        "type": "object",
-        "properties": {
-            "path": { "type": "string", "description": "Absolute or ~-relative folder to list. Relay the coverage block and any lower-bound size rather than a total the index can't back." },
-            "volumeId": { "type": "string", "description": "From list_volumes or a result's location; omit for a path on a connected volume." },
-            "sortBy": {
-                "type": "string",
-                "enum": ["name", "size", "modified"],
-                "description": "size ranks files and folders together by space used (a folder by its recursive total). Default name."
+/// The `list_dir` tool.
+struct ListDir;
+
+impl Tool for ListDir {
+    type Request = ListDirRequest;
+    type Answer = ListDirAnswer;
+    type Refusal = ListDirRefusal;
+
+    /// An AI client's call has no turn to stop it, but dropping the request still stops a live
+    /// read (`live::run_bounded`). The rows are cut to the result budget and their numbers and
+    /// dates spoken here, in the pure builders (`build_list_dir`, `build_live_list_dir`), which
+    /// the cells pin directly; `shape` only writes the wire.
+    async fn run(
+        host: &Host,
+        call: &CallCtx,
+        request: ListDirRequest,
+    ) -> Result<ListDirAnswer, Failure<ListDirRefusal>> {
+        if request.path.is_empty() {
+            return Err(Failure::InvalidParam {
+                field: "path",
+                takes: Some("a folder path"),
+            });
+        }
+        let opts = ListOptions::of(&request);
+        // An empty `volumeId` counts as absent.
+        let input = LocationInput {
+            volume_id: request.volume_id.filter(|id| !id.is_empty()),
+            path: request.path,
+        };
+        let Some(facts) = host.volume_facts().await else {
+            return Err(Failure::Unavailable("volume facts"));
+        };
+        let resolved = match resolve(&facts, &input) {
+            Ok(resolved) => resolved,
+            Err(miss) => return Ok(ListDirAnswer::of(Reading::Missed(LocationMissResult::from(miss)))),
+        };
+        answer_read(
+            host,
+            &facts,
+            &resolved,
+            &opts,
+            LiveDeps {
+                cancel: &call.cancel,
+                cfg: LIVE_READ,
             },
-            "order": { "type": "string", "enum": ["asc", "desc"], "description": "Default desc for size and modified, asc for name." },
-            "limit": { "type": "integer", "description": "Default 50, max 1000; a page may come back shorter to fit one result." },
-            "offset": { "type": "integer", "description": "Children to skip; resume with offset + returned." },
-            "type": { "type": "string", "enum": ["file", "dir"], "description": "Only files or only folders; omit for both." }
-        },
-        "required": ["path"],
-        "additionalProperties": false
-    })
+        )
+        .await
+    }
+
+    fn shape(answer: ListDirAnswer, _budget: usize) -> Value {
+        let mut value = match &answer.reading {
+            Reading::Listed(listing) => wire(listing.as_ref()),
+            Reading::Missed(miss) => wire(miss),
+        };
+        if let (Some(asked), Some(object)) = (answer.via, value.as_object_mut()) {
+            object.insert("via".to_string(), wire(&Via { volume_id: asked }));
+        }
+        value
+    }
 }
 
-/// The registry's handler. An AI client's call has no turn to stop it, but
-/// dropping the request still stops a live read (`live::run_bounded`).
-pub async fn execute_list_dir<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params: &Value) -> ToolResult {
-    execute_list_dir_cancellable(app, params, &ctx.cancel).await
+/// The handler fn: decode, run, shape.
+pub async fn list_dir(host: &Host, call: &CallCtx, params: &Value) -> ToolAnswer {
+    json::run::<ListDir>(host, call, params).await
 }
 
-/// `list_dir` with the caller's cancel, so a Stop ends a live read that's waiting on a slow volume.
-pub(crate) async fn execute_list_dir_cancellable<R: Runtime>(
-    _app: &AppHandle<R>,
-    params: &Value,
-    cancel: &CancellationToken,
-) -> ToolResult {
-    let input =
-        LocationInput::from_params(params).ok_or_else(|| ToolError::invalid_params("Missing 'path' parameter"))?;
-    let opts = ListOptions::from_params(params)?;
-    let facts = crate::location::facts::now().await;
-    let resolved = match resolve(&facts, &input) {
-        Ok(resolved) => resolved,
-        Err(miss) => return to_value(&LocationMissResult::from(miss)),
-    };
-    let volume_for = |id: &str| get_volume_manager().get(id);
-    answer_read(
-        &facts,
-        &resolved,
-        &opts,
-        LiveDeps {
-            cancel,
-            cfg: LIVE_READ,
-            policy: GatePolicy::now(),
-            volume_for: &volume_for,
-            route: pane_route(),
-        },
-    )
-    .await
+/// `list_dir`'s derived input schema.
+pub(crate) fn list_dir_schema() -> Value {
+    json::schema_of::<ListDirRequest>()
 }
 
 /// Shape a folder the index lists: its rows, its own totals, and each child
 /// folder's recursive size, all from `index_id`.
 fn answer_from_index(
+    index: &dyn IndexReads,
+    shaping: &Shaping<'_>,
     location: &Location,
     index_id: &str,
     rows: &[cmdr_index::store::EntryRow],
     volume: &VolumeView,
     opts: &ListOptions,
-) -> ToolResult {
-    let stats = index()
-        .dir_stats(index_id, &location.path)
-        .map_err(|e| ToolError::internal(e.to_string()))?;
-    let children: Vec<ChildEntry> = rows.iter().map(child_from_row).collect();
+) -> Result<Reading, Failure<ListDirRefusal>> {
+    let stats = index.dir_stats(index_id, &location.path).map_err(Failure::internal)?;
+    let children: Vec<ChildEntry> = rows.iter().map(|row| child_from_row(row, shaping.days)).collect();
     let folder = IndexedFolder {
+        index,
         index_id,
         path: &location.path,
     };
-    let page = page_with_folder_sizes(&folder, children, opts, &volume.walked_roots)?;
-    to_value(&build_list_dir(location, Some(page), stats.as_ref(), volume, opts))
+    let page = page_with_folder_sizes(
+        &folder,
+        children,
+        opts,
+        &volume.walked_roots,
+        &shaping.names,
+        shaping.folders_first,
+    )?;
+    Ok(Reading::Listed(Box::new(build_list_dir(
+        location,
+        Some(page),
+        stats.as_ref(),
+        volume,
+        opts,
+        shaping,
+    ))))
 }
 
 /// The listed folder as the index knows it: which index holds its rows, and its
 /// app path. One value, so a child's size can't be asked of a different index
 /// than the one that listed it.
 struct IndexedFolder<'a> {
+    index: &'a dyn IndexReads,
     index_id: &'a str,
     path: &'a str,
-}
-
-fn to_value(result: &impl Serialize) -> ToolResult {
-    serde_json::to_value(result).map_err(|e| ToolError::internal(e.to_string()))
 }
 
 /// Page the children, giving every folder row the recursive size that makes it
@@ -616,12 +586,14 @@ fn page_with_folder_sizes(
     children: Vec<ChildEntry>,
     opts: &ListOptions,
     walked_roots: &[String],
-) -> Result<Page, ToolError> {
+    names: &NameCollator,
+    folders_first: bool,
+) -> Result<Page, Failure<ListDirRefusal>> {
     if opts.sort_by == SortBy::Size {
         let children = with_folder_sizes(folder, children, walked_roots)?;
-        return Ok(sort_and_page(children, opts));
+        return Ok(sort_and_page(children, opts, names, folders_first));
     }
-    let page = sort_and_page(children, opts);
+    let page = sort_and_page(children, opts, names, folders_first);
     Ok(Page {
         rows: with_folder_sizes(folder, page.rows, walked_roots)?,
         total: page.total,
@@ -640,7 +612,7 @@ fn with_folder_sizes(
     folder: &IndexedFolder<'_>,
     mut children: Vec<ChildEntry>,
     walked_roots: &[String],
-) -> Result<Vec<ChildEntry>, ToolError> {
+) -> Result<Vec<ChildEntry>, Failure<ListDirRefusal>> {
     let dir_indices: Vec<usize> = children
         .iter()
         .enumerate()
@@ -654,9 +626,10 @@ fn with_folder_sizes(
         .iter()
         .map(|&i| join_child_path(folder.path, &children[i].name))
         .collect();
-    let stats = index()
+    let stats = folder
+        .index
         .dir_stats_batch(folder.index_id, &paths)
-        .map_err(|e| ToolError::internal(e.to_string()))?;
+        .map_err(Failure::internal)?;
     for ((&i, stats), child_path) in dir_indices.iter().zip(stats).zip(&paths) {
         match stats {
             Some(stats) => children[i].set_size(SizeClaim {
@@ -673,12 +646,22 @@ fn with_folder_sizes(
     Ok(children)
 }
 
+/// Join a child name onto a parent directory path, avoiding a doubled slash at the filesystem
+/// root. The parent is already tilde-expanded and index-normalized.
+fn join_child_path(parent: &str, name: &str) -> String {
+    if parent.ends_with('/') {
+        format!("{parent}{name}")
+    } else {
+        format!("{parent}/{name}")
+    }
+}
+
 // ── Shared helpers ────────────────────────────────────────────────────────────
 
 /// Map an index `EntryRow` into the model-facing child shape. Typed against the
 /// row's fields. A folder's `size` starts as its own logical size and is replaced
 /// by the recursive total in [`with_folder_sizes`]; a file's is already final.
-fn child_from_row(row: &cmdr_index::store::EntryRow) -> ChildEntry {
+fn child_from_row(row: &cmdr_index::store::EntryRow, days: &dyn LocalDays) -> ChildEntry {
     // The claim starts EXACT: this is the row's own inode size, which is settled and
     // complete. A folder's recursive total, and the caveats that come with it,
     // arrives in `with_folder_sizes`.
@@ -687,14 +670,13 @@ fn child_from_row(row: &cmdr_index::store::EntryRow) -> ChildEntry {
         RowKind::of(row.is_directory, row.is_symlink),
         SizeClaim::exact(row.logical_size),
         row.modified_at,
+        days,
     )
 }
 
 #[cfg(test)]
-mod tests;
-
-#[cfg(test)]
 mod live_shape_tests;
-
 #[cfg(test)]
-mod live_archive_tests;
+mod order_tests;
+#[cfg(test)]
+mod tests;

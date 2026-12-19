@@ -204,7 +204,7 @@ impl Tool for SearchTool {
 
     async fn run(host: &Host, _call: &CallCtx, request: SearchRequest) -> Result<SearchAnswer, Failure<SearchRefusal>> {
         let seam = Arc::clone(host.live_search().ok_or(Failure::Unavailable("liveSearch"))?);
-        let calendar = Calendar(seam.calendar());
+        let calendar = Calendar(host.days_arc());
 
         let min_size = size_param(request.size_min.as_deref(), "sizeMin")?;
         let max_size = size_param(request.size_max.as_deref(), "sizeMax")?;
@@ -273,7 +273,7 @@ impl Tool for SearchTool {
             wait_budget(request.max_wait_seconds),
         )
         .await?;
-        let shaping = shaping_of(host, &seam, &live);
+        let shaping = shaping_of(host, &live);
         Ok(SearchAnswer::Found(Box::new(Found {
             live,
             system_dirs_excluded: request.exclude_system_dirs != Some(false),
@@ -353,10 +353,10 @@ pub fn shape_ai_search(
     caveat: Option<&str>,
     interpreted_query: String,
 ) -> ToolAnswer {
-    let seam = host
-        .live_search()
+    // The answer is already in hand, but a host with no live search answers "unavailable" like `search`.
+    host.live_search()
         .ok_or_else(|| ToolFailure::unavailable("liveSearch"))?;
-    let shaping = shaping_of(host, seam, &answer);
+    let shaping = shaping_of(host, &answer);
     let mut search = shape_answer(answer, system_dirs_excluded, &shaping, host.max_result_tokens());
     // It says the query may not be the one the caller meant, which every other note is
     // downstream of.
@@ -437,11 +437,11 @@ async fn run_live(
 /// The host facts an answer is spoken with. Full Disk Access is asked only when a refusal needs
 /// the advice, and a host that supplies no such fact can't promise a grant would help, so it
 /// offers none.
-fn shaping_of(host: &Host, seam: &Arc<dyn LiveSearch>, live: &LiveAnswer) -> Shaping {
+fn shaping_of(host: &Host, live: &LiveAnswer) -> Shaping {
     let refused_by_privacy =
         matches!(&live.ending, AnswerEnding::Settled(coverage) if !coverage.permission_denied.is_empty());
     Shaping {
-        calendar: Calendar(seam.calendar()),
+        calendar: Calendar(host.days_arc()),
         offer_full_disk_access: refused_by_privacy
             && host
                 .disk_access()

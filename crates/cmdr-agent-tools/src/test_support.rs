@@ -5,6 +5,7 @@ use cmdr_operation_log::types::Initiator;
 use cmdr_operations::testing::TestOperations;
 use tokio_util::sync::CancellationToken;
 
+use crate::read::listing::Shaping;
 use crate::{CallCtx, Host};
 
 /// The budget a test host cuts results to: the app's ceiling at the time of writing, so a cell
@@ -34,4 +35,28 @@ pub(crate) fn agent_call() -> CallCtx {
         started: true,
         agreed: None,
     }
+}
+
+/// The calendar a shaping cell speaks in: UTC, so a date reads the same on every machine.
+pub(crate) static DAYS: cmdr_search::translate::FixedZone = cmdr_search::translate::FixedZone {
+    today: time::macros::date!(2026 - 12 - 19),
+    offset_secs: 0,
+    switch_on: None,
+};
+
+/// A shaping over [`DAYS`] and the test budget.
+pub(crate) fn shaping() -> Shaping<'static> {
+    Shaping {
+        budget: TEST_RESULT_TOKENS,
+        days: &DAYS,
+        names: names(),
+        folders_first: true,
+    }
+}
+
+/// The panes' English collator, built once for every cell.
+pub(crate) fn names() -> std::sync::Arc<cmdr_collation::NameCollator> {
+    static NAMES: std::sync::LazyLock<std::sync::Arc<cmdr_collation::NameCollator>> =
+        std::sync::LazyLock::new(|| std::sync::Arc::new(cmdr_collation::NameCollator::new("en")));
+    std::sync::Arc::clone(&NAMES)
 }

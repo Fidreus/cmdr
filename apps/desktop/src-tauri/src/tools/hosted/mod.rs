@@ -20,10 +20,16 @@ use crate::agent::chat::budget::MAX_TOOL_RESULT_TOKENS;
 const _: () = assert!(MAX_TOOL_RESULT_TOKENS >= 8_000);
 
 mod about;
+mod directory_sort_mode;
 mod disk_access;
+pub(crate) mod index_reads;
+mod live_listing;
 mod live_search;
 pub(crate) mod log_reads;
 mod settled_ops;
+mod space;
+#[cfg(test)]
+pub(crate) mod test_host;
 mod volume_facts;
 
 /// The app's one [`Host`], managed on the app so a later seam can hold its handle.
@@ -62,6 +68,12 @@ fn build_host<R: Runtime>(app: &AppHandle<R>) -> Host {
     builder = builder.disk_access(Arc::new(disk_access::AppDiskAccess::now()));
     builder = builder.log_reads(Arc::new(log_reads::AppLogReads { app: app.clone() }));
     builder = builder.settled_ops(Arc::new(settled_ops::AppSettledOps));
+    builder = builder.days(Arc::new(crate::search::zone::SystemZone));
+    builder = builder.name_order(Arc::new(crate::operations_host::name_order::AppNameOrder));
+    builder = builder.directory_sort_mode(Arc::new(directory_sort_mode::read));
+    builder = builder.index_reads(Arc::new(index_reads::AppIndexReads));
+    builder = builder.live_listing(Arc::new(live_listing::AppLiveListing));
+    builder = builder.space(Arc::new(space::AppSpace));
     builder = builder.about(Arc::new(about::AppAbout));
     builder = builder.live_search(Arc::new(live_search::AppLiveSearch));
     builder.build()
@@ -175,7 +187,7 @@ mod tests {
         assert_eq!(search.home_dir(), crate::search::host_home_dir());
         let at = 1_735_689_600;
         assert_eq!(
-            search.calendar().format_date(at),
+            host.days().format_date(at),
             crate::search::format_local_date(at),
             "one calendar for every date a model reads"
         );
@@ -186,6 +198,17 @@ mod tests {
         let app = tauri::test::mock_app();
         let facts = host(app.handle()).volume_facts().await;
         assert!(facts.is_some(), "the app supplies the seam");
+    }
+
+    /// `list_dir` orders names with the very collator the panes sort with (#2107).
+    #[test]
+    fn the_apps_host_orders_names_with_the_panes_collator() {
+        let app = tauri::test::mock_app();
+        // Warm the listing engine's per-language cache first, so a sibling's concurrent first
+        // ask can't swap the entry between the two reads.
+        let _ = crate::listing_host::listings().collator();
+        let panes = crate::listing_host::listings().collator();
+        assert!(Arc::ptr_eq(&host(app.handle()).name_collator(), &panes));
     }
 
     #[test]
