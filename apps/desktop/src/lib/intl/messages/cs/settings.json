@@ -3869,7 +3869,7 @@
   "@settings.mcp.runningOnPort": {
     "sourceHash": "a9dd980"
   },
-  "settings.mcp.listeningForAgents": "Agents connect with the `cmdr mcp` command",
+  "settings.mcp.listeningForAgents": "Agenti se připojují příkazem `cmdr mcp`",
   "@settings.mcp.listeningForAgents": {
     "sourceHash": "058b9d7"
   },
@@ -4323,7 +4323,7 @@
   },
   "settings.behavior.openAtLogin.needsApproval": "{platform, select, macos {Nakonec povolte Cmdr v Nastavení systému > Obecné > Aktivace položek a rozšíření při přihlášení.} other {Nakonec povolte Cmdru spouštění při přihlášení v nastavení systému.}}",
   "@settings.behavior.openAtLogin.needsApproval": {
-    "sourceHash": "ca79325"
+    "sourceHash": "0b94d83"
   },
   "settings.behavior.openAtLogin.unavailable": "Při přihlášení se může otevírat jen nainstalovaná aplikace.",
   "@settings.behavior.openAtLogin.unavailable": {

@@ -3884,7 +3884,7 @@
   "@settings.mcp.runningOnPort": {
     "sourceHash": "a9dd980"
   },
-  "settings.mcp.listeningForAgents": "Agents connect with the `cmdr mcp` command",
+  "settings.mcp.listeningForAgents": "Les agents se connectent avec la commande `cmdr mcp`",
   "@settings.mcp.listeningForAgents": {
     "sourceHash": "058b9d7"
   },

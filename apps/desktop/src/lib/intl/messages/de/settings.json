@@ -3881,7 +3881,7 @@
   "@settings.mcp.runningOnPort": {
     "sourceHash": "a9dd980"
   },
-  "settings.mcp.listeningForAgents": "Agents connect with the `cmdr mcp` command",
+  "settings.mcp.listeningForAgents": "Agenten verbinden sich mit dem Befehl `cmdr mcp`",
   "@settings.mcp.listeningForAgents": {
     "sourceHash": "058b9d7"
   },
@@ -4336,7 +4336,7 @@
   },
   "settings.behavior.openAtLogin.needsApproval": "{platform, select, macos {Erlaube Cmdr zum Abschluss unter Systemeinstellungen > Allgemein > Anmeldeobjekte & Erweiterungen.} other {Erlaube Cmdr zum Abschluss in deinen Systemeinstellungen, bei der Anmeldung zu starten.}}",
   "@settings.behavior.openAtLogin.needsApproval": {
-    "sourceHash": "ca79325"
+    "sourceHash": "0b94d83"
   },
   "settings.behavior.openAtLogin.unavailable": "Nur die installierte App lässt sich bei der Anmeldung öffnen.",
   "@settings.behavior.openAtLogin.unavailable": {

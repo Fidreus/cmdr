@@ -3869,7 +3869,7 @@
   "@settings.mcp.runningOnPort": {
     "sourceHash": "a9dd980"
   },
-  "settings.mcp.listeningForAgents": "Agents connect with the `cmdr mcp` command",
+  "settings.mcp.listeningForAgents": "代理程式透過 `cmdr mcp` 指令連線",
   "@settings.mcp.listeningForAgents": {
     "sourceHash": "058b9d7"
   },
