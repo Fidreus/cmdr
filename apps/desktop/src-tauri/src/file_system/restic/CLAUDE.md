@@ -22,8 +22,8 @@ unlock.
   `.git/config` guard half-deleted repos).
 - **The route confirms; the path predicate doesn't.** `path_routes_over_its_parent` is lexical and permissive (a cheap
   gate). ❌ Never refuse a write on it alone: a real folder named `Browse snapshots` outside a repo takes ordinary
-  writes. The write guards use `local_path_is_in_a_restic_view` (memo, then a bounded `std::fs` read) or
-  `memo_says_in_a_restic_view` (memo only, for a validator that must not probe).
+  writes. Every write refuses through `resolve` (which confirms); `memo_says_in_a_restic_view` (memo only) is for a
+  validator that must not probe.
 - **❌ No confirm listing on a sync path.** `resolve_local_only` routes restic from the hub's memo alone, and the
   fresh-listing oracle declines an unrouted path under the row. A `read_dir` on a wedged OS mount blocks for minutes.
 - **The hub is parked once, ❌ never rebuilt**: it holds every password and index. Memo keys are `(volume id, repo

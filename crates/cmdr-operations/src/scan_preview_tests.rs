@@ -93,12 +93,12 @@ async fn a_transfer_scan_counts_the_names_windows_cant_use() {
             Arc::clone(&sink) as Arc<dyn super::event_sinks::ScanPreviewEventSink>,
             Uuid::new_v4().to_string(),
             vec![crate::testing::app_path_of(&source)],
-            None,
             "root".into(),
             50,
             ScanPreviewPurpose::Transfer,
             cmdr_fs::os_junk_files::OsJunkFiles::Include,
         )
+        .await
         .expect("the scan starts");
     wait_until_async(Duration::from_secs(10), "the scan's complete event", || {
         !sink.complete.lock().expect("collector mutex").is_empty()
@@ -149,12 +149,12 @@ async fn a_cancel_that_beats_its_start_means_the_start_walks_nothing() {
             Arc::clone(&sink) as Arc<dyn super::event_sinks::ScanPreviewEventSink>,
             preview_id.clone(),
             vec![crate::testing::app_path_of(&dir.join("a.txt"))],
-            None,
             "root".into(),
             50,
             ScanPreviewPurpose::Transfer,
             cmdr_fs::os_junk_files::OsJunkFiles::Include,
         )
+        .await
         .expect("the start answers");
 
     assert_eq!(started.preview_id, preview_id, "the start echoes the caller's id");
@@ -198,12 +198,12 @@ async fn a_start_walks_under_the_callers_id() {
             Arc::clone(&sink) as Arc<dyn super::event_sinks::ScanPreviewEventSink>,
             preview_id.clone(),
             vec![crate::testing::app_path_of(&dir.join("a.txt"))],
-            None,
             "root".into(),
             50,
             ScanPreviewPurpose::Transfer,
             cmdr_fs::os_junk_files::OsJunkFiles::Include,
         )
+        .await
         .expect("the scan starts");
     wait_until_async(Duration::from_secs(10), "the scan's complete event", || {
         !sink.complete.lock().expect("collector mutex").is_empty()

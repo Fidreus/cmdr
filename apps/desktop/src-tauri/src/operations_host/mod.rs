@@ -53,7 +53,11 @@ mod restic_copy_out_tests;
 #[cfg(test)]
 mod restic_guard_tests;
 #[cfg(test)]
+mod scan_preview_routing_tests;
+#[cfg(test)]
 mod terminal_effects_tests;
+#[cfg(test)]
+mod trash_routing_tests;
 pub(crate) mod wire;
 
 use std::sync::{Arc, OnceLock};

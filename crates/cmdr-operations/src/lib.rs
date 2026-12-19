@@ -529,6 +529,8 @@ mod scan_preview_listing_progress_tests;
 #[cfg(test)]
 mod scan_preview_oracle_tests;
 #[cfg(test)]
+mod scan_preview_routing_tests;
+#[cfg(test)]
 mod scan_preview_tests;
 // A transfer's preview builds the operation's live tree, and only a transfer's.
 #[cfg(test)]

@@ -142,20 +142,21 @@ impl DemoOperations {
             "start_scan_preview" => {
                 let a: ScanPreviewArgs = parse(command, args)?;
                 let volume_id = a.source_volume_id.unwrap_or_else(|| self.volume_id.clone());
-                // `None` asks the engine for the volume its id names.
-                answer(e.start_scan_preview(
-                    Arc::new(DemoScanPreviewSink {
-                        sink: Arc::clone(&self.sink),
-                    }),
-                    a.preview_id,
-                    // A row the page can't have sent has nothing to preview; the start refuses it.
-                    a.sources.iter().filter_map(|text| self.wire_path(text).ok()).collect(),
-                    None,
-                    volume_id,
-                    a.progress_interval_ms.unwrap_or(500),
-                    a.purpose,
-                    a.os_junk_files,
-                ))
+                answer(
+                    e.start_scan_preview(
+                        Arc::new(DemoScanPreviewSink {
+                            sink: Arc::clone(&self.sink),
+                        }),
+                        a.preview_id,
+                        // A row the page can't have sent has nothing to preview; the start refuses it.
+                        a.sources.iter().filter_map(|text| self.wire_path(text).ok()).collect(),
+                        volume_id,
+                        a.progress_interval_ms.unwrap_or(500),
+                        a.purpose,
+                        a.os_junk_files,
+                    )
+                    .await,
+                )
             }
             "cancel_scan_preview" => {
                 let a: PreviewIdArgs = parse(command, args)?;

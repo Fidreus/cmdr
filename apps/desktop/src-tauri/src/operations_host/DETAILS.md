@@ -206,7 +206,9 @@ its journal back.
 
 The engine's tests never name the app, so the few cells that need the app's answers live here:
 `registry_routing_tests.rs` (an archive or the git portal inside a parent drive, an id nothing knows, a pane open
-inside a zip the edit rewrote), `copy_snapshot_out_tests.rs` (copying out of the git portal end to end), and
+inside a zip the edit rewrote), `copy_snapshot_out_tests.rs` (copying out of the git portal end to end),
+`trash_routing_tests.rs` (trash refuses a zip, portal, or restic-view path once, in the engine, through the app's registry),
+`scan_preview_routing_tests.rs` (the preview's volume pick over a real `.zip`, and the unplugged-volume refusal), and
 `log_redaction_tests.rs` (an engine log label through the report redactor). Each reaches the engine through its public
 list plus `cmdr_operations::testing`.
 

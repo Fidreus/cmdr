@@ -608,9 +608,9 @@ device its provider lists but nobody dialed, or a saved SFTP / WebDAV server nob
 with no Retry. Any other id is a volume that left the registry: as a SOURCE it becomes
 `SourceNoLongerConnected { path }` ("Not connected anymore", plug the phone back in or reopen the server; a phone
 unplugged under a search-results pane is how a person gets there), and as a destination it stays the `IoError` naming
-the volume, as an unmount race is. The scan preview (`commands/file_system/write_ops.rs::scan_preview_source_volume`)
-refuses any unregistered non-local id up front with `ScanPreviewRefusal::SourceNotConnected`, ❌ never walking it on the
-Mac (frontend side: `apps/desktop/src/lib/file-operations/transfer/DETAILS.md` § "When the dialog can't find out").
+the volume, as an unmount race is. The scan preview (`Operations::start_scan_preview`, `scan_source_volume`) refuses any
+unregistered non-local id up front with `ScanPreviewRefusal::SourceNotConnected`, ❌ never walking it on the Mac
+(frontend side: `apps/desktop/src/lib/file-operations/transfer/DETAILS.md` § "When the dialog can't find out").
 `map_volume_error` maps a backend's `VolumeError::NotConnected` to the same pair by `PathRole`. ❌ Never
 `DeviceDisconnected`: no session existed to drop. ❌ Never "volume not found" for a listed one either: the user reads a
 place that's gone, when opening it is the way through. A refusal never dials; only a pane's connect does. Pinned by

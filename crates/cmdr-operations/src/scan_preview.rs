@@ -52,7 +52,11 @@ use super::types::{
     ScanPreviewErrorEvent, ScanPreviewPurpose, ScanPreviewRefusal, ScanPreviewStartResult, WriteOperationError,
 };
 use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::deadline::{DeadlineError, timeout_detached_typed};
 use cmdr_fs::volume::Volume;
+
+/// How long the routed pick may take before the preview reads the parent volume instead.
+const ROUTED_PICK_LIMIT: Duration = Duration::from_secs(15);
 
 #[cfg(not(target_family = "wasm"))]
 mod local;
@@ -77,12 +81,13 @@ impl Operations {
     /// (`cancel_scan_preview`). A cancel that lands first leaves a tombstone, and
     /// this start then walks nothing (`ScanPreviews::register_preview`).
     ///
-    /// When `source_volume` is provided, uses `Volume::scan_for_copy()` instead of `std::fs`,
-    /// enabling MTP and other non-local volumes to produce scan previews.
-    ///
-    /// `source_volume_id` identifies the volume the sources live on. It's used by the
-    /// fresh-listing oracle (`Listings::authoritative_listing`) to short-circuit re-reading
-    /// directories that an open pane is already keeping in sync. Pass `"root"` for
+    /// `source_volume_id` identifies the volume the sources live on, and the engine picks
+    /// what reads them (`scan_source_volume`): a source a route serves (inside a `.zip`, or
+    /// inside a repo's `.git` trees) scans through that read-only volume; the local disk's id
+    /// takes the `std::fs` walk; any other id scans through the `Volume` the host holds for
+    /// it, enabling MTP and other non-local volumes to produce scan previews. The id is also
+    /// what the fresh-listing oracle (`Listings::authoritative_listing`) uses to short-circuit
+    /// re-reading directories that an open pane is already keeping in sync. Pass `"root"` for
     /// local-FS scans.
     /// `purpose` says which dialog the walk serves. A transfer's walk also builds
     /// the operation's live tree (`super::transfer_tree`), carried to the
@@ -97,12 +102,11 @@ impl Operations {
         clippy::too_many_arguments,
         reason = "the IPC command's arguments, one each: which preview, what to walk, where, how often to report, and what for"
     )]
-    pub fn start_scan_preview(
+    pub async fn start_scan_preview(
         &self,
         events: Arc<dyn ScanPreviewEventSink>,
         preview_id: String,
         sources: Vec<AppPathBuf>,
-        source_volume: Option<Arc<dyn Volume>>,
         source_volume_id: String,
         progress_interval_ms: u64,
         purpose: ScanPreviewPurpose,
@@ -123,16 +127,9 @@ impl Operations {
             });
         }
         let preview_id_clone = preview_id.clone();
-        // `None` means "walk the local disk". A host with no local disk (the browser
+        // `None` means "walk the local disk"; a host with no local disk (the browser
         // demo) walks the volume its id names instead.
-        let source_volume = source_volume.or_else(|| {
-            let volumes = self.host().volumes();
-            volumes
-                .local_disk(&source_volume_id)
-                .is_none()
-                .then(|| volumes.get(&source_volume_id))
-                .flatten()
-        });
+        let source_volume = self.scan_source_volume(&source_volume_id, sources.first()).await?;
 
         let state = Arc::new(ScanPreviewState {
             cancelled: AtomicBool::new(false),
@@ -235,6 +232,69 @@ impl Operations {
         }
 
         Ok(ScanPreviewStartResult { preview_id })
+    }
+
+    /// The volume a scan preview reads, ahead of the walk. `None` means "scan the local
+    /// disk directly" (the `std::fs` fast path); `Some` means scan through the `Volume`
+    /// trait.
+    ///
+    /// Routes a source a ROUTE serves, inside a `.zip` or inside a repo's virtual `.git`
+    /// trees, to that read-only volume, so the preview reads the entries the copy will
+    /// actually read. Without it such a source (whose display volume id is the local parent
+    /// drive) takes the local walk, finds 0 files because those paths have no inode, caches a
+    /// 0-file preview, and the copy reuses it: the extract-out "cancelled after 0 files"
+    /// stall, and the copy-out-of-a-snapshot dialog stuck forever on "Verifying before
+    /// copy". The first source decides, as a selection lives in one folder. The `.zip` file
+    /// itself is scanned as a plain file (one entry), never its contents, which is why the
+    /// gate asks about a path INSIDE a route. `routes_over_its_parent` is pure string work,
+    /// so ordinary local and remote scans pay nothing.
+    ///
+    /// A non-local id no volume answers for is refused: ❌ never fall back to `std::fs` for
+    /// it, which walks an `adb://…` path on the Mac and fails behind a Retry that can't help.
+    async fn scan_source_volume(
+        &self,
+        volume_id: &str,
+        first_source: Option<&AppPathBuf>,
+    ) -> Result<Option<Arc<dyn Volume>>, ScanPreviewRefusal> {
+        let volumes = self.host().volumes();
+        let routed_path = first_source
+            .filter(|first| volumes.routes_over_its_parent(first))
+            .cloned();
+        let routed = match routed_path {
+            Some(path) => {
+                // Bounded, because confirming a REMOTE archive boundary is real network I/O
+                // and this runs BEFORE the preview exists, so the scan watchdog, which
+                // bounds everything after, can't cover it: a wedged share would hold the
+                // dialog on its spinner with no preview to give up on. A deadline here
+                // degrades to the parent volume below, which reaches a terminal outcome the
+                // ordinary way.
+                let (engine, owned_id) = (self.clone(), volume_id.to_string());
+                let resolved = timeout_detached_typed(
+                    ROUTED_PICK_LIMIT,
+                    || DeadlineError::TimedOut,
+                    |detail| DeadlineError::Unexpected { detail },
+                    async move { Ok::<_, DeadlineError>(engine.host().volumes().resolve(&owned_id, &path).await) },
+                )
+                .await;
+                // The route gates whether we actually got the routed volume: a mislabeled
+                // `.zip`, a `.git` that isn't a repository, or a switched-off portal all
+                // fall through to the parent, which the branches below handle.
+                resolved.ok().and_then(|r| r.is_routed().then_some(r.volume).flatten())
+            }
+            None => None,
+        };
+        if routed.is_some() {
+            return Ok(routed);
+        }
+        if volumes.local_disk(volume_id).is_some() {
+            return Ok(None);
+        }
+        volumes
+            .get(volume_id)
+            .map(Some)
+            .ok_or_else(|| ScanPreviewRefusal::SourceNotConnected {
+                volume_id: volume_id.to_string(),
+            })
     }
 
     /// Returns the cached totals from a completed scan preview, or `None` if the
