@@ -241,6 +241,12 @@ export const DIALOG_GALLERY_ENTRIES: DialogGalleryEntry[] = [
       { id: 'indexingDisable', label: 'Turn indexing off' },
       { id: 'indexingRescan', label: 'Rescan' },
       { id: 'indexingForget', label: 'Forget an index' },
+      { id: 'pathWriteCopy', label: 'Copy items' },
+      { id: 'pathWriteMoveKeepBoth', label: 'Move an item, keeping both on a clash' },
+      { id: 'pathWriteMoveHoldsPrivateData', label: 'Move items that hold private data' },
+      { id: 'pathWriteTrash', label: 'Trash many items, not undoable' },
+      { id: 'pathWriteCompress', label: 'Compress into a long path' },
+      { id: 'pathWriteRename', label: 'Rename items' },
     ],
   },
   {

@@ -40,6 +40,16 @@
         {#if sentence.detail}
             <p class="tool-ask-detail type-hint">{sentence.detail}</p>
         {/if}
+        {#if sentence.list}
+            <ul class="tool-ask-list">
+                {#each sentence.list as row, index (index)}
+                    <li>{row}</li>
+                {/each}
+            </ul>
+        {/if}
+        {#each sentence.notes ?? [] as note (note)}
+            <p class="tool-ask-detail type-hint">{note}</p>
+        {/each}
         {#if sentence.values}
             <dl class="tool-ask-values">
                 {#each sentence.values as row (row.caption)}
@@ -81,6 +91,12 @@
 
     .tool-ask-detail {
         margin-top: var(--spacing-sm);
+    }
+
+    .tool-ask-list {
+        margin: var(--spacing-sm) 0 0;
+        padding-left: var(--spacing-lg);
+        overflow-wrap: anywhere;
     }
 
     .setting-name {
