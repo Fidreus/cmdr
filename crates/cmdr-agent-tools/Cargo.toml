@@ -12,6 +12,9 @@ publish = false
 workspace = true
 
 [dependencies]
+# The card an `about_item` lookup hands back (`ModelCard`) and the rows it names (`FactKind`):
+# the one projection "Tell me about this" and the agent share.
+cmdr-about = { path = "../cmdr-about" }
 # The runtime a host hands in (`rt::Runtime`), `pluralize` for the answers' counts,
 # and `app_path::{is_escape, shown_name}` for the shown-text serializers.
 cmdr-fs = { path = "../cmdr-fs" }

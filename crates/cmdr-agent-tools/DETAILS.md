@@ -151,6 +151,20 @@ the host's seams (`docs/specs/typed-core-plan.md` § 1). Only `shape` and the ad
   the goldens' order (`operations_list` rows lead with `devSummary`), and a refusal's tag comes first. The crate's own
   build has no `preserve_order`, so its cells compare values, ❌ never text.
 
+## The card read (`about_item`)
+
+`read/about.rs`. The tool shapes what the host's card lookup found; the gathering is the app's (`About` seam,
+`host/about.rs`), so the card and the tool read one path (`apps/desktop/src-tauri/src/about/DETAILS.md` § The agent's
+lookup).
+
+- **The seam reports facts**: `About::look_up(place, user_started, cancel)` answers an `AboutLookup` (the item's
+  `Location`, the model's `ModelCard`, the rows the card has, the rows still out, whether the drive wasn't asked) or the
+  location contract's miss. A turn Cmdr started (`CallCtx.started == false`) asks no network or device volume.
+- **The answer** keeps its words in `shape`: `howCmdrKnows` (one sentence per row, exhaustive over `FactKind`), and the
+  two `notes` (`stillGathering`, `refusedInBackground`). A miss is an `Ok` answer.
+- **Decision: the biggest-card cell runs here, over a `Speak` of the longest words**, not the app's. The result has no
+  list a model could page, so its largest shape must fit whole.
+
 ## The shared helpers
 
 - **One fitter, one estimate.** `fit_to_result_budget` takes the budget as a value; the app's
@@ -166,15 +180,16 @@ the host's seams (`docs/specs/typed-core-plan.md` § 1). Only `shape` and the ad
 
 ## The public surface
 
-Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19, at M1 + M2 + M3a + TC1): 30 root
-promises (27 names plus the three `pub mod` lines), three public modules, 29 items in them. Item by item:
+Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19, at M1 + M2 + M3a + TC1 + M6): 33 root
+promises (29 names plus the four `pub mod` lines), four public modules, 31 items in them. Item by item:
 
 - **Call types (4)**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. Every handler's signature.
 - **The host (2)**: `Host`, `HostBuilder`. No `HandleType`: `Host` is a struct of values and seams, not a handle with
   behavior.
-- **Seams (7)**: `VolumeFactsSource` (M1); `DiskAccess` and its `DiskAccessFact` (M3a); `OperationLogReads`,
-  `SettledOps`, and the two types a `SettledOps` host fills, `SettledOp` and `SettledEnding` (M2). A host implements or
-  builds each, so each is a promise by nature; each later seam adds its trait (and its answer type, if it has one).
+- **Seams (9)**: `VolumeFactsSource` (M1); `DiskAccess` and its `DiskAccessFact` (M3a); `OperationLogReads`,
+  `SettledOps`, and the two types a `SettledOps` host fills, `SettledOp` and `SettledEnding` (M2); `About` and the
+  `AboutLookup` it answers (M6). A host implements or builds each, so each is a promise by nature; each later seam adds
+  its trait (and its answer type, if it has one).
 - **The fitter and estimate (5)**: `fit_to_result_budget`, `FittedItems`, `estimate_serialized_tokens`,
   `estimate_tokens_str`, `CHARS_PER_TOKEN_ESTIMATE`. Single-sourced here for the app's agent and tools alike.
 - **The typed tools' token list (1)**: `refusal_tokens()`, the refusal tokens the crate's typed tools can answer, which
@@ -182,9 +197,11 @@ promises (27 names plus the three `pub mod` lines), three public modules, 29 ite
   the adapter (`Tool`, `json::run`) stay crate-private: the surface is still one handler fn and one schema fn per tool.
 - **Shared shapers (8)**: `is_false`, `is_zero`, `holds_escape`, `shown`, `shown_opt`, `string_list_param`,
   `status_token`, `freshness_token`. The app's tools and the crate's both read them, so one copy.
-- **`pub mod schemas` (5 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
-  `operation_status`. One fn per tool, named after it, so the app's table names `cmdr_agent_tools::schemas::<tool>()`.
+- **`pub mod schemas` (6 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
+  `operation_status`, `about_item`. One fn per tool, named after it, so the app's table names
+  `cmdr_agent_tools::schemas::<tool>()`.
 - **`pub mod jobs` (5 items)**: the same five tools' handlers.
+- **`pub mod read` (1 item, M6)**: `about_item`'s handler. The reads' family, so `list_dir` and `search` join it.
 - **`pub mod place` (19 items, M1)**: `Location`, `LocationInput`, `ResolvedLocation`, `LocationMiss`, `NearbyVolume`,
   `resolve`, `volume_root`, `RootSources`, `VolumeFact`, `VolumeFacts`, `IndexSources`, `LocationMissResult`,
   `MissToken`, `volume_not_connected`, `ShareIdentity`, `ServerGuidFact`, `Via`, `VolumeKind`, `connection_state_token`.

@@ -10,6 +10,7 @@ fn derived() -> Vec<(&'static str, Value)> {
         ("operations_list", operations_list()),
         ("operations_get", operations_get()),
         ("operation_status", operation_status()),
+        ("about_item", about_item()),
     ]
 }
 
@@ -88,4 +89,20 @@ fn operation_status_derives_to_the_schema_its_hand_twin_had() {
         "additionalProperties": false
     });
     assert_eq!(operation_status(), hand);
+}
+
+/// The hand schema `about_item` had before it derived, as the wire carried it. Derived, it's
+/// identical.
+#[test]
+fn about_item_derives_to_the_schema_its_hand_twin_had() {
+    let hand = json!({
+        "type": "object",
+        "properties": {
+            "path": { "type": "string", "description": "Absolute or ~-relative file or folder." },
+            "volumeId": { "type": "string", "description": "From list_volumes or a result's location; omit for a path on a connected volume." }
+        },
+        "required": ["path"],
+        "additionalProperties": false
+    });
+    assert_eq!(about_item(), hand);
 }

@@ -1123,11 +1123,16 @@ var surfaceGuardedCrates = []struct {
 		// TC1 (the typed core, #2103) added `refusal_tokens()` at the root: the one list of the
 		// refusal tokens the crate's typed tools answer, which the app's token list checks itself
 		// against, so a token means one thing across every door.
+		//
+		// M6 (#1993) moved `about_item` in and added `pub mod read` (the read tools' family,
+		// where M3b's and M4's tools join it): its schema fn and handler fn, plus the `About`
+		// seam a host answers with its `AboutLookup` answer, both re-exported at the root like
+		// the other seams. Measured 2026-12-19.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
-			RootPromises:   30,
-			PublicModules:  3,
-			SubsystemItems: 29,
+			RootPromises:   33,
+			PublicModules:  4,
+			SubsystemItems: 31,
 		},
 	},
 }

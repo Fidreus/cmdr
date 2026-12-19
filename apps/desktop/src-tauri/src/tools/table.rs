@@ -761,11 +761,11 @@ mcp_tools! {
         id: AboutItem,
         brief: "What a file or folder is, where it came from, what owns it, what removing it costs.",
         desc: "Call when the user asks what an item is, where it came from, what owns it, or what removing it costs. Cmdr's own facts about ONE file or folder: real type, recorded download site, signer, Cmdr's copy history, last opened, owner, git status, a folder's biggest contents, a picture's index tags and text. Each row says if Cmdr knows it; howCmdrKnows says from where: repeat an item's own claims as claims. Pass on about.removal whenever you say what an item is. Never reads inside a file (inspect_file does).",
-        schema: crate::tools::read::about::about_item_schema(),
+        schema: cmdr_agent_tools::schemas::about_item(),
         subject: SubjectSpec::Path("path"),
         access: Access::ReadContents,
         load: Load::Deferred,
-        run: ctx_params crate::tools::read::about::execute_about_item
+        run: host_params cmdr_agent_tools::read::about_item
     },
     "list_suggestions" => {
         id: ListSuggestions,

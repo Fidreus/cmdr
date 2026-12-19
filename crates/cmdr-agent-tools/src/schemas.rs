@@ -13,6 +13,7 @@ use crate::jobs::{
     OperationStatusRequest, OperationsGetRequest, OperationsListRequest, QueueMoveLockedRequest, QueueRequest,
 };
 use crate::json;
+use crate::read::AboutItemRequest;
 
 /// `queue`: pause, resume, or cancel operations, or answer what they wait on.
 pub fn queue() -> Value {
@@ -41,3 +42,9 @@ pub fn operation_status() -> Value {
 
 #[cfg(test)]
 mod tests;
+
+/// `about_item`: what one file or folder is, where it came from, what owns it, what removing it
+/// costs.
+pub fn about_item() -> Value {
+    json::schema_of::<AboutItemRequest>()
+}

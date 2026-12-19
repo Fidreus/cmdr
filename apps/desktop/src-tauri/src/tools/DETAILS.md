@@ -46,7 +46,7 @@ builds the crate's `Host` and `CallCtx` in `hosted/` (`hosted::host`, `call_ctx`
 `ToolError` with a plain function. `hosted/` sits inside `tools/` because the seams it answers reach `sensitive.rs`,
 `location/`, and `ui_state`, and a module outside would cycle with the dispatch. The `Host` is managed on the app on
 first use, and cached only once the write engine is installed. Each seam the app answers is its own file in `hosted/`
-(`volume_facts.rs`: the place facts; `disk_access.rs`: the Full Disk Access facts, over `fda_gate`, `tcc_paths`, and the
+(`volume_facts.rs`: the place facts; `about.rs`: the card lookup `about_item` reads, over `about::lookup`; `disk_access.rs`: the Full Disk Access facts, over `fda_gate`, `tcc_paths`, and the
 quiet grant check; `log_reads.rs`: the journal; `settled_ops.rs`: the terminal ring and its signal). The crate's rules:
 `crates/cmdr-agent-tools/DETAILS.md`.
 
@@ -731,7 +731,7 @@ tool-result JSON the model reads.
   `volumeId` it's on (§ The location contract). The call reports
   `total` / `returned` / `truncated` and names every path with no row in `unanswered`. One of three disk readers among the handlers (beside `list_dir`'s live source and `about_item`'s metadata reads); how it reads and how it times out: § Reading a
   file the way the viewer does.
-- **`about_item`** (`read/about.rs`, `Access::ReadContents`, `Load::Deferred`) — one file or folder's "Tell me about
+- **`about_item`** (`cmdr-agent-tools`' `read/about.rs`, `Access::ReadContents`, `Load::Deferred`) — one file or folder's "Tell me about
   this" facts: `{ location, about, howCmdrKnows, stillGathering?, notes? }`. § What an item is (`about_item`).
 - **`list_volumes`** (`read/volumes.rs`) — the map a model plans from: `{ volumes, favorites }`. Every volume with
   `root`, `indexStatus` (`fresh`/`scanning`/`stale`/`off`) and, for a remote one, `connectionState`
@@ -805,14 +805,14 @@ tool-result JSON the model reads.
 ## What an item is (`about_item`)
 
 The agent's door to the card (`apps/desktop/src-tauri/src/about/DETAILS.md` § The agent's lookup holds the mechanism).
-The handler only shapes: `crate::about::lookup::look_up` gathers with the card's own plan, jobs, pool, and budgets, and
+The handler is the crate's (`crates/cmdr-agent-tools/src/read/about.rs`, a typed `Tool` run with `host_params`) and only shapes: the app answers the crate's `About` seam (`tools/hosted/about.rs`) with `crate::about::lookup::look_up`, which gathers with the card's own plan, jobs, pool, and budgets, and
 hands back the one projection (`about::model::for_model`), so the card and the tool can't disagree, and nothing here
 serializes a fact.
 
 - **`about` is the projection**: each row `{ state, value }`, a pending one `{ state: "pending" }`, a protected path's
   rows `unknown: protected` beside `contentsStayHome`. Sizes and dates arrive spoken; the removal row comes along.
 - **`howCmdrKnows`** maps each planned row to one sentence on where its answer comes from (`how_cmdr_knows`, exhaustive
-  over `FactKind`), so a model says "recorded as downloaded from apple.com" and "carries a signature from", never that
+  over `FactKind`, in the crate), so a model says "recorded as downloaded from apple.com" and "carries a signature from", never that
   it checked an item's own claim.
 - **`stillGathering`** names the rows still out at `LOOKUP_DEADLINE` (5 s, past every card budget), ❌ never dropped.
 - **On a turn Cmdr started**, a network or device volume, or a backup view, is asked nothing: those rows read
