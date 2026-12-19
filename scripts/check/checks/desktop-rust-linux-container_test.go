@@ -1,10 +1,12 @@
 package checks
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -232,5 +234,45 @@ func TestLinuxContainerMountsAWorktreesGitDir(t *testing.T) {
 	runArgs := strings.Join(linuxContainer{TargetVolume: "v"}.runArgs(worktree), " ")
 	if !strings.Contains(runArgs, common+":"+common+":ro") {
 		t.Errorf("the lanes' container must carry the git dir mount, got %s", runArgs)
+	}
+}
+
+// A host edit must be what the container reads right after `dropVMPageCache`. Without the
+// drop, OrbStack's VM serves the OLD bytes about every other edit (reproduced 2026-12-19:
+// host 29,719 bytes, container 29,707, five appends in a row). Needs macOS, a running
+// Docker, and the lanes' image already built (`pnpm check clippy-linux` builds it); skips
+// otherwise rather than pulling or building one.
+func TestDropVMPageCacheMakesHostEditsVisibleInTheContainer(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("the stale bind-mount cache only exists on macOS Docker VMs")
+	}
+	if _, down := DockerDownReason(); down || len(LinuxImageTags()) == 0 {
+		t.Skip("needs Docker running and the Linux lanes' image built")
+	}
+	image := LinuxImageTags()[0]
+	dir := t.TempDir()
+	file := filepath.Join(dir, "probe.txt")
+	name := fmt.Sprintf("cmdr-drop-cache-test-%d", os.Getpid())
+	start := exec.Command("docker", "run", "-d", "--rm", "--name", name, "-v", dir+":/probe", image, "sleep", "120")
+	if out, err := RunCommand(start, true); err != nil {
+		t.Fatalf("starting the probe container: %v\n%s", err, out)
+	}
+	defer removeLinuxContainer(name)
+
+	content := ""
+	for i := 0; i < 8; i++ {
+		_, _ = dockerExec(name, "cat /probe/probe.txt >/dev/null 2>&1") // warm the VM's cache
+		content += fmt.Sprintf("line %d\n", i)
+		if err := os.WriteFile(file, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		dropVMPageCache(image)
+		got, err := dockerExec(name, "cat /probe/probe.txt")
+		if err != nil {
+			t.Fatalf("reading in the container: %v", err)
+		}
+		if got != content {
+			t.Fatalf("edit %d: container read %q, host wrote %q", i, got, content)
+		}
 	}
 }

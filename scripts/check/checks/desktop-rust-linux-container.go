@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -452,6 +453,7 @@ const containerKeepAlive = 4 * time.Hour
 // for the contention re-run to reuse it. `--rm` plus the deferred removal is the normal
 // path; the sleep is the backstop for a check runner that never gets to run its defers.
 func startLinuxContainer(name, rootDir string, c linuxContainer) error {
+	dropVMPageCache(c.Image)
 	args := append([]string{"run", "-d", "--rm", "--name", name}, c.runArgs(rootDir)...)
 	args = append(args, c.Image, "sleep", strconv.Itoa(int(containerKeepAlive.Seconds())))
 	cmd := exec.Command("docker", args...)
@@ -539,4 +541,28 @@ func linuxSelectionArgs(rootDir string) ([]string, error) {
 		return nil, err
 	}
 	return CargoSelectionArgs(members, "linux"), nil
+}
+
+// dropVMPageCache empties the Docker VM's page cache, so the container reads the bytes the
+// host has now. On macOS, OrbStack and Docker Desktop serve the `/repo` bind mount from a VM
+// whose kernel caches pages of files the host edited since: the container then sees the new
+// size and mtime with the OLD bytes (impossible "unclosed delimiter" errors in a file that's
+// fine on disk), and `touch` or rewriting the file doesn't help (verified on OrbStack, `wc -l`
+// host vs container, 2026-12-17; five hits in one day). Dropping the cache is the one
+// reliable fix. Every file the lane then reads comes cold from the host once: that's the
+// price, measured in the commit that added this.
+//
+// The drop reuses the lanes' own image, so nothing is pulled. It's `--privileged` because
+// `/proc/sys` is read-only otherwise; the container shares the VM's kernel, so it drops the
+// VM's cache. A no-op off macOS: Linux CI and native Linux bind-mount straight from the
+// host's kernel, with no second cache to go stale. Best-effort: when the drop fails, the
+// lane runs as before.
+func dropVMPageCache(image string) {
+	if runtime.GOOS != "darwin" {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), dockerControlTimeout)
+	defer cancel()
+	_, _ = RunCommand(exec.CommandContext(ctx, "docker", "run", "--rm", "--privileged", image,
+		"sh", "-c", "sync; echo 3 > /proc/sys/vm/drop_caches"), true)
 }
