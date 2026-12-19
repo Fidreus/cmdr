@@ -665,6 +665,19 @@ var surfaceGuardedCrates = []struct {
 		// disagree on which moves rename. Engine-free, so it's a function, ❌ not a
 		// handle method.
 		//
+		// Raised to 114 root promises, 64 handle methods, and 26 `host` items on
+		// 2026-12-19 for an agent's write answering at start (#1993, M8a):
+		// `plan_reversibility` and its vocabulary (`ReversibilityQuery`,
+		// `PlannedWrite`, `Reversibility`, `ReversibilityUnknown`), the one
+		// before-start verdict a grant and the path-addressed tools read, built from
+		// routing, the conflict pre-flight, `has_trash`, and the compress exists
+		// probe, all engine-side (an app-side copy would answer differently from
+		// what the journal then records); `StartAnswers` and `ClashAnswer`, the start
+		// config that never parks on a person (an unrepresentable `Stop`); the skip
+		// list `write-settled` carries (`SkippedItems`, `SkippedItem`, `SkipCause`,
+		// `DestinationEntry`), which the tools read typed; and the `ProtectedEntries`
+		// seam, the host's leave-out check for an agent's copy or compress.
+		//
 		// Raised to 104 root promises and 63 handle methods on 2026-12-17 for the
 		// Change attributes dialog's read (#2055): `attributes_summary` and its answer
 		// (`AttributesSummary`, with `BitSummary` per attribute), which the app's
@@ -742,10 +755,10 @@ var surfaceGuardedCrates = []struct {
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		Ceilings: surfaceCeilings{
-			RootPromises:   104,
-			HandleMethods:  63,
+			RootPromises:   114,
+			HandleMethods:  64,
 			PublicModules:  1,
-			SubsystemItems: 25,
+			SubsystemItems: 26,
 		},
 	},
 	{

@@ -11791,6 +11791,17 @@ export type Derived = {
   actions: Actions
 }
 
+// What kind of entry stands at a clash's destination name.
+export type DestinationEntry =
+  // A file.
+  | 'file'
+  // A folder.
+  | 'folder'
+  // A symlink, whatever it points at.
+  | 'link'
+  // The destination wouldn't say.
+  | 'unknown'
+
 /**
  *  The transfer dialog's destination when it starts with the place's own root
  *  folder: both readings, for the warning under the path box. Paths are
@@ -25456,6 +25467,40 @@ export type SkipBreakdown = {
 }
 
 /**
+ *  Why an operation left an item out. Typed, ❌ never a sentence: whoever reads
+ *  it words it.
+ */
+export type SkipCause =
+  /**
+   *  Something already had its name at the destination, and the clash
+   *  resolved to Skip.
+   */
+  | {
+      kind: 'conflict'
+      // What's at the destination under that name.
+      destination: DestinationEntry
+      /**
+       *  Its size: a file's exact length, a folder's from the drive index
+       *  (maybe only a floor). `None` when nothing can vouch for one.
+       */
+      destinationSize: KnownSize | null
+    }
+  /**
+   *  The host's protected-entries check named it (credentials, Cmdr's own
+   *  data), so a copy or compress left it out.
+   */
+  | { kind: 'protected' }
+  // A move found it Locked and left it in place.
+  | { kind: 'locked' }
+  // It left its folder while the operation waited in the queue.
+  | { kind: 'sourceGone' }
+  /**
+   *  The destination can't store its name (too long, reserved, a character
+   *  it can't hold).
+   */
+  | { kind: 'nameRefused' }
+
+/**
  *  Why a rollback left one item alone rather than reversing it — the rollback
  *  engine's per-item verdict, and the vocabulary of the nullable
  *  `operation_items.rollback_skip_reason` column.
@@ -25537,6 +25582,37 @@ export type SkipReason =
    *  `source_item_done` carries it; no rollback stores it.
    */
   | 'targetChanged'
+
+// One item an operation left out, and why.
+export type SkippedItem = {
+  /**
+   *  The SOURCE item that stayed where it was, as the engine spells a path
+   *  (`wire_paths::engine_text` for a native one, `failed_path_text` for a
+   *  volume's).
+   */
+  path: string
+  // Why it stayed.
+  reason: SkipCause
+}
+
+/**
+ *  What an operation left out, item by item: the first [`SKIP_LIST_CAP`] with
+ *  their paths and why, and the count of every one.
+ *
+ *  Carried on `write-settled` for the transfers that keep one (copy, move,
+ *  compress), so an agent learns WHICH files stayed behind inside a folder, not
+ *  only how many (`files_skipped`). `None` there is an operation that keeps no
+ *  list, ❌ never "nothing skipped": that's `Some` with `total: 0`.
+ */
+export type SkippedItems = {
+  // At most [`SKIP_LIST_CAP`] items, in the order the operation skipped them.
+  items: SkippedItem[]
+  /**
+   *  Every item skipped, named above or not: `total - items.len()` were
+   *  skipped past the cap.
+   */
+  total: number
+}
 
 // The slot as the rail sees it before a send.
 export type SlotStatus = {
@@ -31941,6 +32017,13 @@ export type WriteSettledEvent = {
    *  operations.
    */
   volumeId?: string | null
+  /**
+   *  Which items the operation left out, and why, for a transfer that keeps a
+   *  skip list (copy, move, compress). `None` for one that keeps none, ❌ never
+   *  "nothing skipped" (that's `Some` with `total: 0`). See
+   *  [`SkippedItems`](super::SkippedItems).
+   */
+  skipped?: SkippedItems | null
 }
 
 /**
