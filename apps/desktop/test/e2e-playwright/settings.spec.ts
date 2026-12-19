@@ -507,17 +507,16 @@ test.describe('Settings keyboard binding', () => {
     // The Tauri/webkit2gtk OS → webview event pipeline isn't cmdr's
     // responsibility to test; this binding is.
     //
-    // Fire-and-forget: the dispatched Escape triggers
-    // `getCurrentWindow().close()` (after a 2-rAF defer) inside the handler,
-    // so the window may die before the evaluate promise's `pw_result` fires
-    // back. The poll on `listWindows()` below is the assertion that matters.
-    settings
-      .evaluate(
-        `document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`,
-      )
-      .catch(() => {
-        /* window died mid-script before pw_result; expected */
-      })
+    // Await the evaluate, and defer the dispatch past its reply. The socket client matches
+    // responses to requests by ORDER, not by id: a fire-and-forget evaluate leaves its reply
+    // in flight, so the next command's waiter (here `listWindows()`) swallows it and every
+    // later command reads the PREVIOUS command's response. The leak guard's overlay probe
+    // then got a stale non-list value (`leaked.join is not a function`), on macOS only,
+    // where the reply lands after the next command is written. The timeout lets
+    // `pw_result` go out before the handler closes the window.
+    await settings.evaluate(
+      `(function () { setTimeout(function () { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) }, 50); return null })()`,
+    )
 
     const gone = await pollUntil(
       main,
