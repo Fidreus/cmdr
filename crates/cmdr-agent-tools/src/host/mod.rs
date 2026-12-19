@@ -8,6 +8,8 @@
 //! its own new file. A seam the host didn't supply answers a typed "unavailable",
 //! ❌ never a panic.
 
+use std::sync::Arc;
+
 use cmdr_fs::rt::Runtime;
 use cmdr_operations::Operations;
 
@@ -17,6 +19,7 @@ pub struct Host {
     runtime: Runtime,
     max_result_tokens: usize,
     // ── Seams (append new ones at the end) ──
+    disk_access: Option<Arc<dyn DiskAccess>>,
 }
 
 impl Host {
@@ -28,6 +31,7 @@ impl Host {
                 engine: None,
                 runtime,
                 max_result_tokens,
+                disk_access: None,
             },
         }
     }
@@ -48,6 +52,12 @@ impl Host {
     pub fn max_result_tokens(&self) -> usize {
         self.max_result_tokens
     }
+
+    /// The Full Disk Access facts, or `None` when the host supplied none: the caller answers
+    /// "unavailable" rather than touch a place it can't vouch for.
+    pub fn disk_access(&self) -> Option<&dyn DiskAccess> {
+        self.disk_access.as_deref()
+    }
 }
 
 /// Builds a [`Host`]: from [`Host::builder`].
@@ -63,8 +73,17 @@ impl HostBuilder {
         self
     }
 
+    /// The Full Disk Access facts a read asks before and after it touches a place.
+    pub fn disk_access(mut self, disk_access: Arc<dyn DiskAccess>) -> Self {
+        self.host.disk_access = Some(disk_access);
+        self
+    }
+
     /// The finished host.
     pub fn build(self) -> Host {
         self.host
     }
 }
+
+mod disk_access;
+pub use disk_access::{DiskAccess, DiskAccessFact};

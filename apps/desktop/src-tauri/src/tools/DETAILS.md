@@ -45,7 +45,7 @@ and the human gate don't change; it names the crate's schema and handler with th
 builds the crate's `Host` and `CallCtx` in `hosted/` (`hosted::host`, `call_ctx`) and maps its `ToolFailure` back onto
 `ToolError` with a plain function. `hosted/` sits inside `tools/` because the seams it answers reach `sensitive.rs`,
 `location/`, and `ui_state`, and a module outside would cycle with the dispatch. The `Host` is managed on the app on
-first use, and cached only once the write engine is installed. The crate's rules: `crates/cmdr-agent-tools/DETAILS.md`.
+first use, and cached only once the write engine is installed. Each seam the app answers is its own file in `hosted/` (`disk_access.rs`: the Full Disk Access facts, over `fda_gate`, `tcc_paths`, and the quiet grant check). The crate's rules: `crates/cmdr-agent-tools/DETAILS.md`.
 
 **What's left of the cycle.** `tools` still imports `agent::{store, suggested_ops, memory, chat::budget, types,
 llm::types, AgentDb}`, because proposal and memory handlers write the agent's stores and the size contract shares the one

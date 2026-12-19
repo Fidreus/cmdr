@@ -361,7 +361,6 @@ export type MessageKey =
   | 'activity.empty.title'
   | 'activity.emptyFiltered.body'
   | 'activity.emptyFiltered.title'
-  | 'activity.fileChange.title'
   | 'activity.filter.askCmdr'
   | 'activity.filter.clear'
   | 'activity.filter.fileChanges'

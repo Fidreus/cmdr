@@ -6,7 +6,8 @@ plan is `docs/specs/agent-access-tools-plan.md` (#1993).
 
 ## Module map
 
-- **host/**: `Host` (plain values as fields; one seam trait per file as tools need them) and `HostBuilder`.
+- **host/**: `Host` (plain values as fields; one seam trait per file: `disk_access.rs`, the Full Disk Access facts) and
+  `HostBuilder`.
 - **ctx.rs**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. **jobs/**: steering running operations (`queue`).
   **schemas.rs**: one fn per tool.
 - **budget.rs**: the one size estimate and result fitter. **shown.rs**, **params.rs**, **index_status.rs**: shapers the

@@ -1101,12 +1101,14 @@ var surfaceGuardedCrates = []struct {
 	{
 		// Measured 2026-12-19 at the crate's creation (#1993, M0), exactly what it
 		// exposes. Every later tool adds one fn to `schemas` and one to `jobs` (or its
-		// family's module): raise with it. Argued item by item in
+		// family's module): raise with it. Raised to 23 root promises on 2026-12-19 for the
+		// `DiskAccess` seam (M3a): its trait and its `DiskAccessFact` answer, which a host
+		// implements and names. Argued item by item in
 		// `crates/cmdr-agent-tools/DETAILS.md` § "The public surface"; `Host` is a plain
 		// struct of values and seams, so no `HandleType`.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
-			RootPromises:   21,
+			RootPromises:   23,
 			PublicModules:  2,
 			SubsystemItems: 4,
 		},

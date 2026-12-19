@@ -15,6 +15,8 @@ use tauri::{AppHandle, Manager, Runtime};
 use super::{Caller, ToolCtx, ToolError, ToolResult};
 use crate::agent::chat::budget::MAX_TOOL_RESULT_TOKENS;
 
+mod disk_access;
+
 /// The app's one [`Host`], managed on the app so a later seam can hold its handle.
 #[derive(Default)]
 struct HostSlot(OnceLock<Arc<Host>>);
@@ -47,6 +49,7 @@ fn build_host() -> Host {
     if let Ok(engine) = crate::operations_host::operations() {
         builder = builder.engine(engine.clone());
     }
+    builder = builder.disk_access(Arc::new(disk_access::AppDiskAccess::now()));
     builder.build()
 }
 
@@ -148,5 +151,11 @@ mod tests {
             "cached once the engine is there"
         );
         assert_eq!(first.max_result_tokens(), MAX_TOOL_RESULT_TOKENS);
+    }
+
+    #[test]
+    fn the_apps_host_answers_full_disk_access() {
+        let app = tauri::test::mock_app();
+        assert!(host(app.handle()).disk_access().is_some());
     }
 }
