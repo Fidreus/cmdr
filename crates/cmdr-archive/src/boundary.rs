@@ -58,7 +58,7 @@ pub(crate) const RAR4_SIGNATURE: &[u8] = &[0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0
 pub(crate) fn bytes_match_archive_magic(format: ArchiveFormat, header: &[u8]) -> bool {
     match format {
         // A document container carries the same `PK\x03\x04` header, so the
-        // magic confirm is the zip one; only writability differs.
+        // magic confirm is the zip one.
         ArchiveFormat::Zip | ArchiveFormat::Ooxml => bytes_start_with_zip_signature(header),
         // A plain tar has no signature at offset 0; the ustar magic sits at 257.
         // (A pre-POSIX v7 tar has none at all — those are accepted by extension +

@@ -1,6 +1,6 @@
 //! Shared detection and path primitives every archive-edit route builds on: the
 //! archive-boundary inner-path helpers, the zip-only write guard (the single
-//! write-side chokepoint that refuses tar/7z), and the duplicate-existence
+//! write-side chokepoint that refuses tar/7z), the document-container test, and the duplicate-existence
 //! oracle the create/rename pre-check consults. The per-flow routes (`copy_into`,
 //! `move_out`, `driver`) layer their planning and drivers on top of these.
 
@@ -86,7 +86,8 @@ pub(super) fn read_only_error(path: &AppPath, side: ReadOnlySide) -> WriteOperat
 }
 
 /// Refuses a mutation on a NON-ZIP archive. tar / 7z (and every other format) are
-/// browse + extract only — only zip is writable — so every archive-edit route
+/// browse + extract only — only zip is writable, a document container that IS a
+/// zip (`.docx`, `.epub`, `.jar`, …) included — so every archive-edit route
 /// funnels through this guard before touching the (zip-only) mutator. A tar/7z
 /// target returns the typed read-only refusal, leaving the archive untouched. The
 /// routing predicates stay format-agnostic (they also gate reads and navigation);
@@ -114,14 +115,30 @@ pub(crate) async fn ensure_archive_writable(
 }
 
 /// [`ensure_archive_writable`] by the NAME alone: writable for a built-in zip
-/// suffix (`.zip`, `.cbz`), refused for every other one. A name the person added
-/// says no format, so it's refused here; ❌ never reach for this one where such a
-/// name can arrive.
+/// suffix (`.zip`, `.cbz`) or document container (`.docx`, `.epub`, `.jar`, …:
+/// `ArchiveFormat::Ooxml`, a zip too), refused for every other one. A name the
+/// person added says no format, so it's refused here; ❌ never reach for this one
+/// where such a name can arrive.
+///
+/// A document is writable because David decided so (#1736): Cmdr edits what it
+/// can technically edit. What keeps one intact is the mutator's, not this guard's:
+/// no `__MACOSX` sidecar goes in ([`is_document_container`]), and an EPUB's
+/// `mimetype` stays first and stored. `crates/cmdr-archive/DETAILS.md` §
+/// "Document containers are zips you can edit".
 pub(crate) fn ensure_zip_writable(archive_path: &AppPath, side: ReadOnlySide) -> Result<(), WriteOperationError> {
     match verdict_of(archive_path) {
-        Some(NameVerdict::Known(ArchiveFormat::Zip)) => Ok(()),
+        Some(NameVerdict::Known(ArchiveFormat::Zip | ArchiveFormat::Ooxml)) => Ok(()),
         _ => Err(read_only_error(archive_path, side)),
     }
+}
+
+/// Whether the archive at `archive_path` is a document or app package
+/// (`ArchiveFormat::Ooxml`: `.docx`, `.epub`, `.jar`, …), which an edit fills with
+/// nothing but the person's own entries (`Changeset::document`). By the built-in
+/// name alone, which is exact: a suffix the person added registers by its bytes,
+/// and bytes only ever say `Zip`.
+pub(crate) fn is_document_container(archive_path: &AppPath) -> bool {
+    matches!(verdict_of(archive_path), Some(NameVerdict::Known(ArchiveFormat::Ooxml)))
 }
 
 /// The format of the archive volume the host routes `archive_path` on
@@ -145,9 +162,11 @@ pub(crate) async fn registered_archive_format(
 
 /// Which format a FRESH compress writes at `archive_path`, by its name suffix in
 /// the BUILT-IN table, whatever the person edited in Settings: zip, or 7z (written
-/// whole, never edited in place). Every other suffix, a document container
-/// included, gets the typed read-only refusal before anything is registered or
-/// written.
+/// whole, never edited in place). Every other suffix gets the typed read-only
+/// refusal before anything is registered or written, a document container
+/// included: Compress makes archives, and a fresh `.docx` of the person's files
+/// is no document any app opens. Editing an existing one is fine
+/// ([`ensure_zip_writable`]).
 pub(crate) fn creatable_format(archive_path: &AppPath) -> Result<CompressFormat, WriteOperationError> {
     let format = archive_path
         .file_name()

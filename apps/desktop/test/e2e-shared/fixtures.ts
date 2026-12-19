@@ -52,10 +52,9 @@ const archiveFixtures = [
   { rel: 'left/sample.zip', source: 'sample.zip' },
   { rel: 'left/sample.tar.gz', source: 'sample.tar.gz' },
   // A REAL OOXML document (`[Content_Types].xml` + `_rels/` + `word/` +
-  // `docProps/`, a genuine `PK\x03\x04` zip). Browsable, and read-only however
-  // the write is reached: `ArchiveFormat::Ooxml` never satisfies the write
-  // guard. Committed, like the others, so the bytes the backend magic-sniffs
-  // stay deterministic.
+  // `docProps/`, a genuine `PK\x03\x04` zip). Browsable, and editable like any
+  // zip (#1736). Committed, like the others, so the bytes the backend
+  // magic-sniffs stay deterministic.
   { rel: 'left/sample.docx', source: 'sample.docx' },
 ] as const
 

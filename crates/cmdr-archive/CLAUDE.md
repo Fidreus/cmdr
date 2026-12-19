@@ -5,7 +5,8 @@ example**: writing `cmdr-ftp`? Read `DETAILS.md` § "The pattern, for the next b
 
 Two layers: a `Volume`-free **reading core** (`src/read/CLAUDE.md`) that parses an archive into a synthetic tree, and
 **`ArchiveVolume`** (`src/volume.rs`), the only place its archive-native types map onto `FileEntry` / `VolumeError`. Zip
-browses, extracts, **writes**; every other format (tar, 7z, LZH, cab, RAR, OOXML, a single `.gz`) is **read-only**.
+(`.docx`, `.epub`, `.jar` too) browses, extracts, **writes**; every other format (tar, 7z, LZH, cab, RAR, a single
+`.gz`) is **read-only**.
 
 ## Module map
 
@@ -39,9 +40,8 @@ browses, extracts, **writes**; every other format (tar, 7z, LZH, cab, RAR, OOXML
 - **`archive_boundary_candidate` (`cmdr_fs::archive_format`) SLICES the archive path out of its input, ❌ never rebuilds
   it from components**: a rebuild collapses a remote path's `sftp://` to `sftp:/`, which breaks parent navigation in the
   pane. `Path`'s `Eq` is a component compare, so assert on `to_str()`. DETAILS § Routing.
-- **Only `ArchiveFormat::Zip` is WRITABLE**: the host refuses every other format, typed, before the
-  [mutator](src/mutation/CLAUDE.md). `Ooxml` (`.docx`/`.jar`/…) exists to ride that refusal: those ARE zips, and sharing
-  `Zip` would let the mutator rewrite a user's document. ❌ Never fold it in. DETAILS § "document container".
+- **Only zips are WRITABLE: `Zip` and `Ooxml`** (documents, #1736). The host refuses every other format, typed, before
+  the [mutator](src/mutation/CLAUDE.md). DETAILS § "Document containers are zips you can edit".
 
 ## `ArchiveVolume` must-knows (`src/volume.rs`)
 

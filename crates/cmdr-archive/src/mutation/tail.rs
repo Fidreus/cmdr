@@ -78,7 +78,8 @@ pub(super) struct ZipEnd {
 /// planned as `plan`: it only adds (files or folders), keeps every original
 /// entry under its own name, and writes no name already in the archive. Any
 /// other edit removes or renames bytes, so it takes the full rewrite, which
-/// physically drops them.
+/// physically drops them. So does an add of the archive-root `mimetype`, which
+/// an EPUB or OpenDocument reader wants FIRST, where only a rewrite can put it.
 pub(super) fn only_adds(changeset: &Changeset, plan: &RetainedPlan, src: &ZipArchive<File>) -> bool {
     let adds_something = !changeset.adds.is_empty() || !changeset.mkdirs.is_empty();
     let keeps_everything = plan.deleted_count == 0
@@ -86,6 +87,7 @@ pub(super) fn only_adds(changeset: &Changeset, plan: &RetainedPlan, src: &ZipArc
         && plan.entries.iter().all(|entry| entry.new_name.is_none());
     adds_something
         && keeps_everything
+        && !changeset.adds.iter().any(super::mutator::is_root_mimetype)
         && new_names(changeset).all(|name| src.index_for_name_raw(name.as_bytes()).is_none())
 }
 

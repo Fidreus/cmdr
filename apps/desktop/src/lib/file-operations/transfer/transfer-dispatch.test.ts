@@ -232,11 +232,10 @@ describe('dispatchTransferOperation: routing', () => {
     expect(moveFiles).not.toHaveBeenCalled()
   })
 
-  it('routes a move into a DOCUMENT container root cross-volume, where the backend refuses it', async () => {
-    // Read-only is the backend's call, not the dispatcher's. Routing it correctly
-    // is what gets the user a typed `ReadOnlyDevice` refusal from
-    // `ensure_zip_writable` instead of a confusing "Destination must be a
-    // directory" from a fast path that should never have run.
+  it('routes a move into a DOCUMENT container root cross-volume, where the archive edit runs', async () => {
+    // A `.docx` is a zip, and editable like one (#1736). Routing it cross-volume is
+    // what reaches the managed archive edit instead of a confusing "Destination
+    // must be a directory" from a fast path that should never have run.
     await dispatchTransferOperation(
       makeConfig({
         operationType: 'move',
@@ -250,10 +249,10 @@ describe('dispatchTransferOperation: routing', () => {
     expect(moveFiles).not.toHaveBeenCalled()
   })
 
-  it('routes a move out of a DOCUMENT container cross-volume, where the backend refuses it', async () => {
-    // Read-only is the backend's to enforce, not the dispatcher's: this reaches
-    // `moveBetweenVolumes`, where `ensure_zip_writable` returns `ReadOnlyDevice`
-    // because a `.docx` is `ArchiveFormat::Ooxml`, never `Zip`.
+  it('routes a move out of a DOCUMENT container cross-volume, where the archive edit runs', async () => {
+    // Writability is the backend's call, not the dispatcher's: this reaches
+    // `moveBetweenVolumes`, whose move out of the zip (`ensure_zip_writable`
+    // admits a `.docx`, `ArchiveFormat::Ooxml`) extracts, then deletes the part.
     await dispatchTransferOperation(
       makeConfig({
         operationType: 'move',

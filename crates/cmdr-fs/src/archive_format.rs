@@ -29,13 +29,13 @@ pub use crate::archive_extensions::{
 pub enum ArchiveFormat {
     /// A zip archive (the first-class, read+write format).
     Zip,
-    /// A zip-container DOCUMENT or app package: `.docx` / `.xlsx` / `.pptx` /
-    /// `.jar` / `.apk`. Byte-identical to [`Zip`](Self::Zip) on the read side, and
-    /// deliberately its own variant on the WRITE side: `ensure_zip_writable`
-    /// admits `Zip` alone, so a document can't be mutated through the
-    /// archive-edit flow no matter which route reaches it. That's the whole point
-    /// of the variant — a user must never corrupt a Word file by wandering into
-    /// it — so ❌ never fold this back into `Zip` or add it to that guard.
+    /// A zip-container DOCUMENT or app package: `.docx`, `.xlsx`, `.pptx`, `.jar`,
+    /// `.apk`, `.epub`, `.ipa`, `.xpi`, `.vsix`, `.whl`. A zip in every byte, read
+    /// and edited like one (#1736), and its own variant because what's around the
+    /// bytes differs: an edit adds no `__MACOSX` sidecar to it, Compress never
+    /// creates one, and its Enter default is Open, not Browse. Why, and what keeps a
+    /// document intact: `crates/cmdr-archive/DETAILS.md` § "Document containers are
+    /// zips you can edit".
     Ooxml,
     /// A tar archive, possibly wrapped in one whole-file compression stream.
     Tar(TarCodec),
@@ -136,7 +136,7 @@ impl ArchiveFormat {
     /// so it round-trips through [`format_for_name`].
     ///
     /// [`Ooxml`](Self::Ooxml) is the one exception, and can't be otherwise: it
-    /// covers five suffixes, so no single label round-trips to it. It answers
+    /// covers ten suffixes, so no single label round-trips to it. It answers
     /// `zip` — the container it genuinely is, and the honest word for a reader
     /// asking what a `.docx` is made of.
     pub fn label(self) -> &'static str {

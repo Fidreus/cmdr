@@ -1474,10 +1474,10 @@ Every one is a pure name and path predicate with no I/O, a hard requirement sinc
   two I/O-cheap macOS mechanisms (`UF_HIDDEN`, root `/.hidden`) app-side, in `reading.rs`, where the `stat` and the
   volume-root context already are. See `FileEntry::is_hidden`'s doc for the full split.
 
-  One consequence is worth following: because the format a name maps to decides WRITABILITY, the enum carries a variant
-  whose whole reason for existing lives in the consumer crate. `ArchiveFormat::Ooxml` is a zip in every respect the
-  reader cares about, and separate only so the app's write guard refuses it. The rationale is in
-  `crates/cmdr-archive/DETAILS.md` § "Why a document container is its own format"; don't restate it here, and read it
+  One consequence is worth following: the enum carries a variant whose whole reason for existing lives in the consumer
+  crates. `ArchiveFormat::Ooxml` is a zip in every respect the reader and the write guard care about, and separate so an
+  edit writes no sidecar into a document and Compress never creates one. The rationale is in
+  `crates/cmdr-archive/DETAILS.md` § "Document containers are zips you can edit"; don't restate it here, and read it
   before touching the variant or the suffix table.
 
 ### 3. `filesystem_kind` is split: classification here, detection app-side

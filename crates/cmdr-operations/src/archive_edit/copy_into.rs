@@ -496,6 +496,7 @@ impl crate::Operations {
                 // archive. One `Result<skipped_count, EditError>` funnels into a single
                 // terminal emit below. A cancel/fault in the PULL returns before
                 // `run_managed_edit` ever opens the zip, so the archive stays untouched.
+                let document = super::routing::is_document_container(&archive_path);
                 let outcome: Result<(usize, LeftInSource), EditError> = async {
                     let materialized =
                         materialize_sources(&source_volume, &source_paths, src_local_root, is_move, &state).await?;
@@ -541,6 +542,8 @@ impl crate::Operations {
                                 // The user's compression level governs every newly added
                                 // entry in this edit (the mutator clamps it to 1..=9).
                                 plan.changeset.compression_level = compression_level;
+                                // A document or app package takes no `__MACOSX` sidecar.
+                                plan.changeset.document = document;
                                 // A source the pull refused is a skip: a move deletes no original.
                                 plan.skipped_count += refused;
                                 let should_delete = is_move && plan.skipped_count == 0;

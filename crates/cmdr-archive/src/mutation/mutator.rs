@@ -303,6 +303,10 @@ fn rewrite_whole(
         .set_raw_comment(Box::from(src.comment()))
         .map_err(MutationError::Zip)?;
 
+    // An archive-root `mimetype` the edit writes goes ahead of every kept entry:
+    // an EPUB or OpenDocument reader wants it first.
+    write_leading_mimetype(&mut writer, changeset, hooks, progress)?;
+
     // Retained entries, copied verbatim (no decompress/recompress). One the edit
     // doesn't rename keeps its name bytes and UTF-8 flag as stored; a renamed one
     // takes its new name as flagged UTF-8. Cancel/pause between entries.
@@ -332,7 +336,8 @@ fn write_new_entries(
     progress: &mut MutationProgress,
 ) -> Result<(), MutationError> {
     // Explicit directory entries, each made from a local folder followed by
-    // that folder's sidecar when it carries xattrs worth keeping.
+    // that folder's sidecar when it carries xattrs worth keeping (never into a
+    // document, `Changeset::document`).
     for dir in &changeset.mkdirs {
         checkpoint(hooks)?;
         writer
@@ -344,6 +349,7 @@ fn write_new_entries(
         if let Some(sidecar) = changeset
             .mkdir_sources
             .get(dir)
+            .filter(|_| !changeset.document)
             .and_then(|source| local_folder_sidecar(source))
         {
             write_sidecar(writer, dir, &sidecar, cmdr_fs::rt::wall_now())?;
@@ -352,8 +358,9 @@ fn write_new_entries(
         hooks.on_progress(*progress);
     }
 
-    // Added files, stream-compressed chunk-by-chunk (never whole-buffered).
-    for add in &changeset.adds {
+    // Added files, stream-compressed chunk-by-chunk (never whole-buffered). An
+    // archive-root `mimetype` went first (`write_leading_mimetype`).
+    for add in changeset.adds.iter().filter(|add| !is_root_mimetype(add)) {
         checkpoint(hooks)?;
         writer
             .start_file(
@@ -361,10 +368,48 @@ fn write_new_entries(
                 add_entry_options(add, changeset.compression_level),
             )
             .map_err(MutationError::Zip)?;
-        if let Some(sidecar) = stream_added_entry(writer, add, hooks, progress)? {
+        let sidecar = stream_added_entry(writer, add, hooks, progress)?;
+        if let Some(sidecar) = sidecar.filter(|_| !changeset.document) {
             let modified = add_source_mtime(add).unwrap_or_else(cmdr_fs::rt::wall_now);
             write_sidecar(writer, &add.inner_path, &sidecar, modified)?;
         }
+        progress.entries_done += 1;
+        hooks.on_progress(*progress);
+    }
+    Ok(())
+}
+
+/// The entry an EPUB (OCF) or OpenDocument reader reads FIRST to learn what the
+/// document is: at the archive root, the zip's first entry, STORED, with no
+/// extra field. A zip that isn't such a document doesn't care where it sits.
+const MIMETYPE_ENTRY: &str = "mimetype";
+
+/// Whether `add` writes the archive-root [`MIMETYPE_ENTRY`].
+pub(super) fn is_root_mimetype(add: &AddEntry) -> bool {
+    add.inner_path.trim_matches('/') == MIMETYPE_ENTRY
+}
+
+/// Writes the edit's archive-root `mimetype`, when it has one, at the writer's
+/// position, which the full rewrite calls ahead of every kept entry. The shape
+/// OCF and ODF ask for: STORED, dated by the DOS field alone, no extra field (so
+/// not [`with_entry_mtime`]'s `UT` one), and no sidecar. A kept `mimetype` needs
+/// none of this: the raw copy keeps every entry in place, as stored. The lean
+/// append never writes one ([`tail::only_adds`]), since it can only add at the end.
+fn write_leading_mimetype(
+    writer: &mut ZipWriter<File>,
+    changeset: &Changeset,
+    hooks: &dyn MutationHooks,
+    progress: &mut MutationProgress,
+) -> Result<(), MutationError> {
+    for add in changeset.adds.iter().filter(|add| is_root_mimetype(add)) {
+        checkpoint(hooks)?;
+        let modified = add_source_mtime(add).unwrap_or_else(cmdr_fs::rt::wall_now);
+        let mut options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
+        if let Some(dos_time) = local_dos_date_time(modified, &TimeZone::system()) {
+            options = options.last_modified_time(dos_time);
+        }
+        writer.start_file(MIMETYPE_ENTRY, options).map_err(MutationError::Zip)?;
+        stream_added_entry(writer, add, hooks, progress)?;
         progress.entries_done += 1;
         hooks.on_progress(*progress);
     }
@@ -575,6 +620,12 @@ fn with_entry_mtime_in(
     options
 }
 
+/// `modified` as an MS-DOS date and time in `local_zone`, or `None` outside its
+/// range (or past year 9999).
+fn local_dos_date_time(modified: std::time::SystemTime, local_zone: &TimeZone) -> Option<zip::DateTime> {
+    dos_date_time(local_zone.to_datetime(Timestamp::try_from(modified).ok()?))
+}
+
 /// `local` as an MS-DOS date and time, or `None` outside its 1980–2107 range.
 fn dos_date_time(local: DateTime) -> Option<zip::DateTime> {
     zip::DateTime::from_date_and_time(
@@ -732,3 +783,7 @@ mod mutator_encrypted_test;
 #[cfg(test)]
 #[path = "mutator_tail_test.rs"]
 mod mutator_tail_test;
+
+#[cfg(test)]
+#[path = "mutator_document_test.rs"]
+mod mutator_document_test;

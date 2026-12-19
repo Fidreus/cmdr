@@ -731,7 +731,7 @@ function routedCapabilities(components: readonly string[]): VolumeCapabilities |
  * Why a pane inside an archive takes no writes, so a refusal can say so:
  * - `nested`: an archive inside an archive, whatever its format. An edit would have to rewrite
  *   every archive around it (the backend's `RoutedKind::NestedArchive`). Wins over `format`.
- * - `format`: the archive's format is browse + extract only (tar, 7z, RAR, a document container),
+ * - `format`: the archive's format is browse + extract only (tar, 7z, RAR, a single `.gz`),
  *   or its extension is one the person added and the backend hasn't confirmed its bytes as zip.
  */
 export type ArchiveReadOnlyReason = 'nested' | 'format'

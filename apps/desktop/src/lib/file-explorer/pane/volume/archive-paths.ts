@@ -52,7 +52,7 @@ export const SUPPORTED_ARCHIVE_SUFFIXES: readonly string[] = [
   '.cbt',
   '.cbz',
   // Zip containers that are a DOCUMENT or an app package rather than an archive
-  // the user assembled. Browsable, never writable — see below.
+  // the user assembled. Browsable and writable, like any zip: see below.
   '.docx',
   '.xlsx',
   '.pptx',
@@ -76,19 +76,29 @@ export const SUPPORTED_ARCHIVE_SUFFIXES: readonly string[] = [
 ]
 
 /**
- * The WRITABLE archive suffixes: zip, and `.cbz` (a zip its owner assembled from
- * images, which the backend routes to `ArchiveFormat::Zip`). tar, 7z, LZH, cabinets,
- * and RAR are browse + extract only, so a pane inside one gets the read-only archive
- * capability. Mirrors the backend write chokepoint (`archive_edit::ensure_zip_writable`).
- *
- * A DOCUMENT container (`.docx`, `.jar`, …) is absent for a stronger reason than
- * tar and 7z are: those simply have no mutator, while a `.docx` IS a zip and the
- * mutator would happily rewrite one. Letting a user rename or delete parts while
- * wandering inside a Word file hands them a corrupt document, so the backend
- * refuses it by TYPE (`ArchiveFormat::Ooxml` never satisfies `ensure_zip_writable`)
- * and this list keeps the UI honest about it. ❌ Never add one here.
+ * The WRITABLE archive suffixes: every zip. That's `.zip`, `.cbz` (a zip its owner
+ * assembled from images), and the document containers and app packages (`.docx`,
+ * `.epub`, `.jar`, …, the backend's `ArchiveFormat::Ooxml`), which are zips too and
+ * editable since #1736. tar, 7z, LZH, cabinets, RAR, and a single `.gz` are browse +
+ * extract only, so a pane inside one gets the read-only archive capability. Mirrors
+ * the backend write chokepoint (`archive_edit::ensure_zip_writable`); what keeps an
+ * edited document intact is the backend's: `crates/cmdr-archive/DETAILS.md` §
+ * "Document containers are zips you can edit".
  */
-export const WRITABLE_ARCHIVE_SUFFIXES: readonly string[] = ['.zip', '.cbz']
+export const WRITABLE_ARCHIVE_SUFFIXES: readonly string[] = [
+  '.zip',
+  '.cbz',
+  '.docx',
+  '.xlsx',
+  '.pptx',
+  '.jar',
+  '.apk',
+  '.epub',
+  '.ipa',
+  '.xpi',
+  '.vsix',
+  '.whl',
+]
 
 /**
  * The SNIFF-CONFIRMED suffixes, MIRRORING the backend's `sniffed_format_for_name`

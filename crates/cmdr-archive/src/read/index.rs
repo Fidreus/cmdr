@@ -330,7 +330,8 @@ impl ArchiveIndex {
         };
         match format {
             // A document container IS a zip, so it reads through the identical
-            // path. The two part company only at the write guard.
+            // path. The two part company only on the write side (no sidecars
+            // go into a document, and Compress never creates one).
             ArchiveFormat::Zip | ArchiveFormat::Ooxml => {
                 let entries = super::zip::parse(source.as_ref())?;
                 Ok(build_index(entries, SidecarLayout::MacosxFolder)?.into_index(EntryStore::Zip))

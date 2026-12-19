@@ -62,8 +62,8 @@ impl ArchiveFile {
 pub enum ArchiveWritability {
     /// A zip on the archive route: copy in, delete, rename, and new folders work.
     Writable,
-    /// An archive Cmdr browses read-only (tar, 7z, RAR, a document container, or
-    /// one inside another archive or a snapshot).
+    /// An archive Cmdr browses read-only (tar, 7z, RAR, or one inside another
+    /// archive or a snapshot).
     ReadOnly,
     /// No archive is routed there: a plain file, a folder, or nothing at all.
     NotAnArchive,
@@ -482,7 +482,9 @@ impl VolumeManager {
                 .map(ArchiveVolume::format)
         });
         match (resolved.routed, format) {
-            (Some(RoutedKind::Archive), Some(ArchiveFormat::Zip)) => ArchiveWritability::Writable,
+            (Some(RoutedKind::Archive), Some(ArchiveFormat::Zip | ArchiveFormat::Ooxml)) => {
+                ArchiveWritability::Writable
+            }
             (Some(kind), Some(_)) if kind.is_archive() => ArchiveWritability::ReadOnly,
             _ => ArchiveWritability::NotAnArchive,
         }
