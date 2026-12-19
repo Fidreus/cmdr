@@ -17,6 +17,11 @@ use super::KnownSize;
 /// - **A clash**: [`ClashAnswer`]. ❌ No `Stop` and no Overwrite family: neither
 ///   is representable here, and the start holds the config's policy to this one
 ///   (`WriteOperationConfig::held_to_its_answers`).
+/// - **A folder meeting a folder** (a move): skipped as the clash it is, in the skip list as
+///   `conflict` with a `folder` destination, instead of merged (a merge ends the undo,
+///   `DirectoryMerge`), when `skips_folder_merges` says so (the default). Holds on one
+///   filesystem, one volume, or a staged cross-filesystem move; a person's move merges as it
+///   always did.
 /// - **Locked items** (a move): left where they are, each in the skip list as
 ///   `locked`. ❌ Never unlocked: that's a person's consent.
 /// - **Sources that left while queued**: carried on without, each in the skip
@@ -43,9 +48,14 @@ pub struct StartAnswers {
     pub on_clash: ClashAnswer,
     /// The caller was told this operation is fully rollbackable
     /// (`Operations::plan_reversibility` said `FullyRollbackable`), so it must
-    /// do nothing beyond undo. Declared here so the grant path can set it; ❌ it
-    /// has no effect yet: the refuse-before-act checks at each
-    /// `note_not_rollbackable` site are #1993's M10a.
+    /// do nothing beyond undo: each act that would end the undo is refused BEFORE
+    /// it's made. A clash a staged cross-filesystem move meets while landing is
+    /// left alone (its source stays, and the rows already journaled for it are
+    /// taken back); a swap over an original and an in-place archive edit stop the
+    /// operation with a taken-name refusal. What already ran stays journaled and
+    /// rollbackable. Without it, an operation does what a person's would (bar
+    /// a clash, which it skips or keeps both, and a folder merge, per `skips_folder_merges`) and
+    /// says in its journal what it couldn't undo.
     pub requires_rollbackable: bool,
     /// A person agreed to a move that carries protected entries along whole (the
     /// question named them). Without it, a move that RENAMES walks its tree after
@@ -59,6 +69,11 @@ pub struct StartAnswers {
     /// or a move that copies leaves a hit out, counted `protected`, and a move that
     /// renames refuses `HoldsProtected` before anything moved.
     pub lands_protected: bool,
+    /// A folder meeting a same-named folder on a move is skipped as the clash it is, instead of
+    /// merged (a merge ends the undo, `DirectoryMerge`). Explicit, ❌ never inferred from the
+    /// answers existing: a windowless operation that isn't an agent's (a CLI, a scheduled job)
+    /// merges as a person's move does, and says `false` here.
+    pub skips_folder_merges: bool,
 }
 
 impl StartAnswers {
@@ -71,6 +86,7 @@ impl StartAnswers {
             requires_rollbackable: false,
             carries_protected: false,
             lands_protected: false,
+            skips_folder_merges: true,
         }
     }
 }

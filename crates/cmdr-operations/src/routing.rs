@@ -426,6 +426,7 @@ impl crate::Operations {
         .await?;
 
         if into_zip {
+            refuse_zip_edit_when_rollbackable(config.answers, &dest_app)?;
             return self
                 .route_archive_copy_into_with_provenance(
                     events,
@@ -534,6 +535,9 @@ impl crate::Operations {
 
         #[cfg(not(target_family = "wasm"))]
         clock.lap("the home-folder guard, the volumes, and the leaves");
+        if out_of_zip || into_zip {
+            refuse_zip_edit_when_rollbackable(config.answers, &dest_app)?;
+        }
         if out_of_zip {
             refuse_landing_on_its_own_archive(
                 &source_volume,
@@ -857,6 +861,22 @@ impl crate::Operations {
         )
         .await
     }
+}
+
+/// A copy or move into or out of an archive rewrites it in place, which no undo reverses
+/// (`ZipEditUnsupported`). An operation told it's fully rollbackable (`requires_rollbackable`) is
+/// refused here, before any archive code runs: invariant 9 of the agent-access plan. `at` names
+/// the place it was headed for.
+fn refuse_zip_edit_when_rollbackable(
+    answers: Option<super::types::StartAnswers>,
+    at: &AppPath,
+) -> Result<(), WriteOperationError> {
+    if answers.is_some_and(|answers| answers.requires_rollbackable) {
+        return Err(WriteOperationError::DestinationExists {
+            path: at.wire().into_owned(),
+        });
+    }
+    Ok(())
 }
 
 mod destination;

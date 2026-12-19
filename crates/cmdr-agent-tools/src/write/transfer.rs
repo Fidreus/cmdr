@@ -388,6 +388,9 @@ fn answers_for(on_clash: ClashAnswer, intent: &WriteIntent, agreed: bool) -> Sta
         requires_rollbackable: matches!(intent.reversibility, Reversibility::FullyRollbackable),
         carries_protected: agreed && holds,
         lands_protected: agreed && lands,
+        // An agent's move skips a folder meeting a folder, as the plan's verdict assumed
+        // (`intent::plan` asks `plan_reversibility` with the same bit).
+        skips_folder_merges: true,
     }
 }
 

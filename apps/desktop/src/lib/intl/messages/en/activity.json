@@ -1,7 +1,7 @@
 {
   "activity.windowTitle": "AI activity",
   "@activity.windowTitle": {
-    "description": "Title of the standalone window that lists, newest first, what Cmdr’s built-in AI assistant (Ask Cmdr) and outside AI apps connected over MCP did: which files they read, what notes they saved, what they suggested, which file changes they made, and the AI consent switches. It’s the operating-system window title (window list, app switcher) and the screen-reader heading for the page. Keep it identical to the View menu item (menu.view.aiActivity) and the command palette entry (commands.activityShow.label)."
+    "description": "Title of the standalone window that lists, newest first, what Cmdr’s built-in agent (its own AI assistant) and outside AI apps connected over MCP did: which files they read, what notes they saved, what they suggested, which file changes they made, and the AI consent switches. It’s the operating-system window title (window list, app switcher) and the screen-reader heading for the page. Keep it identical to the View menu item (menu.view.aiActivity) and the command palette entry (commands.activityShow.label)."
   },
   "activity.heading": "AI activity",
   "@activity.heading": {
@@ -35,9 +35,9 @@
   "@activity.filter.security": {
     "description": "Toggle chip in the AI activity window. When on, the list shows the access events: cloud AI consent given or taken back, the MCP server switched on or off, outside apps turned away, and protected files the AI wasn’t allowed to read. Short noun."
   },
-  "activity.filter.askCmdr": "Ask Cmdr",
+  "activity.filter.askCmdr": "Built-in agent",
   "@activity.filter.askCmdr": {
-    "description": "Toggle chip in the AI activity window. When on, the list shows only what Cmdr’s built-in assistant did. ❗ \"Ask Cmdr\" is the assistant’s product name: keep it verbatim, with the capital C."
+    "description": "Toggle chip in the AI activity window. When on, the list shows only what Cmdr’s built-in assistant did. The label is \"Built-in agent\" to tell it apart from the \"Other AI apps\" chip next to it."
   },
   "activity.filter.outsideClients": "Other AI apps",
   "@activity.filter.outsideClients": {
@@ -55,9 +55,9 @@
   "@activity.empty.title": {
     "description": "Main line of the AI activity window’s empty state, shown when no AI has read, suggested, or changed anything yet."
   },
-  "activity.empty.body": "When Ask Cmdr or another AI app reads your files, saves a note, suggests something, or changes files, it shows up here.",
+  "activity.empty.body": "When the built-in agent or another AI app reads your files, saves a note, suggests something, or changes files, it shows up here.",
   "@activity.empty.body": {
-    "description": "Supporting line under activity.empty.title. Explains what will appear in the AI activity window. ❗ \"Ask Cmdr\" is the assistant’s product name: keep it verbatim."
+    "description": "Supporting line under activity.empty.title. Explains what will appear in the AI activity window. \"The built-in agent\" is Cmdr’s own AI assistant, named to tell it apart from outside AI apps."
   },
   "activity.emptyFiltered.title": "Nothing matches",
   "@activity.emptyFiltered.title": {
@@ -75,9 +75,9 @@
       "stores": "the records’ names already joined into a list, like \"the operation log and the security log\" (activity.store.*)"
     }
   },
-  "activity.store.agent": "Ask Cmdr’s own record",
+  "activity.store.agent": "the built-in agent’s own record",
   "@activity.store.agent": {
-    "description": "Name of one of the records the AI activity window merges, used inside activity.gap: the assistant’s own log of its reads, notes, and quiet checks. ❗ Keep \"Ask Cmdr\" verbatim."
+    "description": "Name of one of the records the AI activity window merges, used inside activity.gap: the assistant’s own log of its reads, notes, and quiet checks. It says \"the built-in agent\" to tell it apart from outside AI apps."
   },
   "activity.store.proposals": "the suggestions",
   "@activity.store.proposals": {
@@ -107,9 +107,9 @@
   "@activity.loading": {
     "description": "Shown on the Show older button while the next batch of entries loads."
   },
-  "activity.source.askCmdr": "{trigger, select, chat {Ask Cmdr, in a chat} wake {Ask Cmdr, on its own} followUp {Ask Cmdr, after you turned a suggestion down} other {Ask Cmdr}}",
+  "activity.source.askCmdr": "{trigger, select, chat {Built-in agent, in a chat} wake {Built-in agent, on its own} followUp {Built-in agent, after you turned a suggestion down} other {Built-in agent}}",
   "@activity.source.askCmdr": {
-    "description": "Who did an entry in the AI activity window, shown on the entry’s first line after its title. Says the assistant did it and what started it: the user asked in the chat, the assistant woke up by itself, or it was the follow-up after the user declined a suggestion. ❗ Keep \"Ask Cmdr\" verbatim.",
+    "description": "Who did an entry in the AI activity window, shown on the entry’s first line after its title. Says the assistant did it and what started it: the user asked in the chat, the assistant woke up by itself, or it was the follow-up after the user declined a suggestion. The actor is the built-in agent (Cmdr’s own AI assistant), named so it can be told apart from outside AI apps; translate \"built-in agent\" naturally.",
     "placeholders": {
       "trigger": "what started the assistant’s turn: chat, wake (on its own), followUp (after a declined suggestion), or other (unknown)"
     }

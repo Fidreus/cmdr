@@ -185,11 +185,17 @@ fn staged(
 }
 
 #[test]
-fn an_agents_staged_move_leaves_a_hook_at_the_source_where_it_would_merge_into_a_repo() {
+fn a_windowless_staged_move_that_merges_leaves_a_hook_at_the_source() {
+    // An agent's move skips a folder meeting a folder (`skips_folder_merges`), so only an answered
+    // move that merges reaches the landing check here; it judges every entry where it lands.
     let engine = engine();
     let dir = repo_tree();
     let root = dir.path();
-    let state = state(&engine, agent());
+    let merging = StartAnswers {
+        skips_folder_merges: false,
+        ..StartAnswers::skipping_clashes()
+    };
+    let state = state(&engine, Some(merging));
 
     staged(&state, &[root.join("downloads/app")], &root.join("code")).expect("it moves");
 

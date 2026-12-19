@@ -65,6 +65,7 @@ pub(crate) fn world(layout: Layout, pair: Pair, files: u8, seed: u16) -> World {
         zip: ZipOn::Neither,
         files,
         barriers: Barriers::EveryNote,
+        agent: false,
         seed,
     }
 }
@@ -109,6 +110,22 @@ fn copy_within(backend: Backend) -> Program {
     Program {
         world: world(Layout::Nested, same(backend), 4, 11),
         steps: vec![step(StepKind::Copy, Side::A, 0b1, 2, ConflictResolution::Rename)],
+    }
+}
+
+/// An agent's move of three picks from an SMB share to an SFTP server, in a mirrored world where
+/// every name meets one at the destination (`StartAnswers`: every clash is skipped, nothing parks
+/// on a person), with `interrupt` at call `k`. The harness drives the volume engine, and a move
+/// between two volumes copies and sweeps each file; a folder meeting a folder on a move that
+/// renames, and the local staged move's retraction, are the local engines' (`DETAILS.md` § "Scope").
+pub(crate) fn agent_move_onto_clashes(interrupt: Interrupt) -> Program {
+    let mut moved = step(StepKind::Move, Side::A, 0b0111, 0, ConflictResolution::Skip);
+    moved.interrupt = interrupt;
+    let mut world = world(Layout::Nested, two(Backend::Smb, Backend::Sftp), 5, 31);
+    world.agent = true;
+    Program {
+        world,
+        steps: vec![moved],
     }
 }
 
@@ -642,6 +659,28 @@ pub(crate) const SEEDS: &[Seed] = &[
             ])
         },
         routes: &[Route::ArchiveExtract, Route::SwapThroughAside],
+        refused_at: None,
+    },
+    Seed {
+        name: "an agents move onto names that all clash skips them and leaves every source in place",
+        program: || {
+            agent_move_onto_clashes(Interrupt {
+                kind: InterruptKind::None,
+                k: 0,
+            })
+        },
+        routes: &[Route::CrossVolumeSweep],
+        refused_at: None,
+    },
+    Seed {
+        name: "a fault partway through an agents move leaves every source where it was or landed whole",
+        program: || {
+            agent_move_onto_clashes(Interrupt {
+                kind: InterruptKind::Fail(Fault::Io),
+                k: 9,
+            })
+        },
+        routes: &[Route::MergeIntoFolder],
         refused_at: None,
     },
     Seed {

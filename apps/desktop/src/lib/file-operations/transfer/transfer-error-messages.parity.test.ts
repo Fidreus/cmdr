@@ -183,17 +183,17 @@ const cases: Case[] = [
       [
         'notASource',
         'One of the new names is for /d/ghost.pdf, which isn’t part of this suggestion, so nothing started.',
-        'Ask Cmdr to suggest it again.',
+        'Ask the agent to suggest it again.',
       ],
       [
         'sameName',
         'Two items would end up as /d/ghost.pdf. Many disks treat those as one name, so one would replace the other.',
-        'Ask Cmdr for a different name for each item.',
+        'Ask the agent for a different name for each item.',
       ],
       [
         'ontoASource',
         'An item would land as /d/ghost.pdf, which is another item in this same suggestion, and replace it.',
-        'Ask Cmdr for names that don’t match the items being moved or copied.',
+        'Ask the agent for names that don’t match the items being moved or copied.',
       ],
       [
         'alreadyInDestination',

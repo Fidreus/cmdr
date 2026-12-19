@@ -705,6 +705,10 @@ mod journal_tests;
 #[cfg(test)]
 mod agent_move_tests;
 #[cfg(test)]
+#[path = "move_agent_tests.rs"]
+mod agent_tests;
+
+#[cfg(test)]
 mod named_move_tests;
 
 /// The merge on the deepest tree macOS can name, on its thread's real stack.

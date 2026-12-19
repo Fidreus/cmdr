@@ -139,6 +139,47 @@ fn every_kind_ends_failed_at_its_start_with_only_the_rollback_its_rows_allow() {
     assert_eq!(queued.rollback_state, RollbackState::Rollbackable);
 }
 
+/// A crash between a staged move's rows and the retraction of one of its sources leaves a journal
+/// that never claims rollbackable: the move was never finalized, so it ends refused, whatever
+/// the retraction had or hadn't taken back yet.
+#[test]
+fn a_move_that_crashed_around_a_staged_retraction_still_ends_not_rollbackable() {
+    let crashed = Crashed::new();
+    crashed.left("staged", OpKind::Move, ExecutionStatus::Running, None, false);
+    let gone = crashed
+        .writer
+        .retract_source(
+            &OperationId::from_wire("staged"),
+            crate::writer::SourceItem::new("v", "/src", "a.txt"),
+        )
+        .expect("the retraction ran");
+    assert_eq!(
+        gone.rollback_unit, 1,
+        "it took the staged row back, and the crash came after"
+    );
+    crashed.left(
+        "staged-unretracted",
+        OpKind::Move,
+        ExecutionStatus::Running,
+        None,
+        false,
+    );
+
+    let (_log, path, _dir) = crashed.relaunch();
+
+    for op_id in ["staged", "staged-unretracted"] {
+        let op = read(&path, op_id);
+        assert_eq!(
+            (op.rollback_state, op.not_rollbackable_reason),
+            (
+                RollbackState::NotRollbackable,
+                Some(NotRollbackableReason::JournalIncomplete)
+            ),
+            "{op_id}"
+        );
+    }
+}
+
 #[test]
 fn an_interrupted_rollback_ends_but_never_becomes_rollbackable_and_its_original_is_the_reconciles_call() {
     let crashed = Crashed::new();

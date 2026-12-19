@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use super::personality::Pair;
 use super::scripted_volume::Side;
-use crate::types::ConflictResolution;
+use crate::types::{ClashAnswer, ConflictResolution, StartAnswers};
 
 /// The world's header bytes: layout, two personalities, world flags, tree seed.
 pub(crate) const HEADER_LEN: usize = 8;
@@ -97,6 +97,10 @@ pub(crate) struct World {
     /// How many files each side's tree draws: one to eight.
     pub(crate) files: u8,
     pub(crate) barriers: Barriers,
+    /// Every copy and move runs as an agent's (`StartAnswers`): nothing parks on a person, a clash
+    /// gets Skip (or KeepBoth for a Rename policy), a folder meeting a folder is skipped, and the
+    /// operation must stay rollbackable. A step's own policy reads as that answer.
+    pub(crate) agent: bool,
     /// Seeds the trees' picks, sizes, and dates.
     pub(crate) seed: u16,
 }
@@ -347,6 +351,21 @@ pub(crate) struct Step {
 }
 
 impl Step {
+    /// What an agent's start answers for this step (`World::agent`), or `None` for a person's.
+    /// It answers every clash by itself and holds the policy to that answer, so the step's
+    /// policy reads as it: Skip, or KeepBoth for a Rename.
+    pub(crate) fn answers_for(&self, agent: bool) -> Option<StartAnswers> {
+        agent.then(|| StartAnswers {
+            on_clash: if self.policy == ConflictResolution::Rename {
+                ClashAnswer::KeepBoth
+            } else {
+                ClashAnswer::Skip
+            },
+            requires_rollbackable: true,
+            ..StartAnswers::skipping_clashes()
+        })
+    }
+
     fn decode(bytes: &[u8; STEP_LEN], same_volume: bool) -> Self {
         let [b0, b1, b2, b3, b4, b5] = *bytes;
         let kind = InterruptKind::decode(b4);
@@ -425,6 +444,7 @@ impl Program {
             } else {
                 Barriers::AtTheEnd
             },
+            agent: flags & 0x80 != 0,
             seed: u16::from_le_bytes([s0, s1]),
         };
         let steps = data
@@ -448,7 +468,11 @@ impl Program {
             Barriers::EveryNote => 0,
             Barriers::AtTheEnd => 0x40,
         };
-        let flags = u8::from(same_volume) | index_of(&ZipOn::ALL, &world.zip) << 1 | (world.files - 1) << 3 | barriers;
+        let flags = u8::from(same_volume)
+            | index_of(&ZipOn::ALL, &world.zip) << 1
+            | (world.files - 1) << 3
+            | barriers
+            | u8::from(world.agent) << 7;
         let [s0, s1] = world.seed.to_le_bytes();
         let mut bytes = vec![index_of(&Layout::ALL, &world.layout), a0, a1, b0, b1, flags, s0, s1];
         for step in self.steps.iter().take(MAX_STEPS) {
@@ -466,8 +490,8 @@ impl fmt::Debug for Program {
         let w = &self.world;
         writeln!(
             f,
-            "world: {:?}, {:?} layout, {} files a side, seed {}, zip on {:?}, barriers {:?}",
-            w.pair, w.layout, w.files, w.seed, w.zip, w.barriers
+            "world: {:?}, {:?} layout, {} files a side, seed {}, zip on {:?}, barriers {:?}, agent {}",
+            w.pair, w.layout, w.files, w.seed, w.zip, w.barriers, w.agent
         )?;
         for (at, step) in self.steps.iter().enumerate() {
             write!(f, "  {at}: {:?} from {:?}", step.kind, step.side)?;
