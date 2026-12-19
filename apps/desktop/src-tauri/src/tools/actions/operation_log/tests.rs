@@ -252,3 +252,25 @@ async fn a_modal_in_the_way_refuses_with_its_id() {
         Some(json!({ "refusal": "dialogOpen", "blockingDialog": "operation-log" }))
     );
 }
+
+/// Every kind the journal's `RollbackRefusal` serializes is a listed token, so `refusal_error` never
+/// answers `somethingElse` for a real refusal.
+#[test]
+fn every_rollback_refusal_kind_is_a_listed_token() {
+    use cmdr_operation_log::rollback::SelectionRefusal;
+
+    for refusal in [
+        RollbackRefusal::UnknownOperation,
+        RollbackRefusal::AlreadyRollingBack,
+        RollbackRefusal::AlreadyRolledBack,
+        RollbackRefusal::IsARollback,
+        RollbackRefusal::NotRollbackable(NotRollbackableReason::PermanentDelete),
+        RollbackRefusal::VolumeUnavailable {
+            volume_id: "backup".to_string(),
+        },
+        RollbackRefusal::Selection(SelectionRefusal::NothingSelected),
+    ] {
+        let data = refusal_error(&refusal).data.expect("a refusal carries data");
+        assert_ne!(data["refusal"], "somethingElse", "{refusal:?} isn't in the token list");
+    }
+}

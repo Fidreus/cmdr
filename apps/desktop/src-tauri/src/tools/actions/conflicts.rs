@@ -177,6 +177,22 @@ mod tests {
     }
 
     #[test]
+    fn every_refusal_token_is_the_outcomes_own_serde_name() {
+        // The constants in `report` are hand-written; the serde name is the wire type's.
+        for outcome in [
+            ConflictResolutionOutcome::StaleAnswer,
+            ConflictResolutionOutcome::NoPendingConflict,
+            ConflictResolutionOutcome::UnknownOperation,
+        ] {
+            let data = report("op-1", ConflictId(2), outcome)
+                .expect_err("a refusal")
+                .data
+                .expect("the refusal carries data");
+            assert_eq!(data["refusal"], outcome_token(outcome), "for {outcome:?}");
+        }
+    }
+
+    #[test]
     fn only_a_settled_clash_answers_ok() {
         // An agent that reads OK goes on believing the transfer is moving. Only
         // the two outcomes where the clash IS decided may say so.

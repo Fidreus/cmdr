@@ -247,7 +247,7 @@ token's one meaning and names the key it rides) plus a sorted `ALL`. A token mea
 - **The key is `data.refusal`** (`docs/specs/typed-core-plan.md` § 1), for every door. The app builds a refusal only
   through `ToolError::refused(RefusalToken)`, adding facts with `.fact(key, value)` (never under `refusal` or `reason`;
   `with_internal_code()` re-codes the few that report a fault on Cmdr's side). A token the window relays (a round trip's
-  answer, a dialog's refusal) comes in through `RefusalToken::from_wire`, an unknown one as `somethingElse`.
+  answer, a dialog's refusal) comes in through `RefusalToken::from_wire`, an unknown one as `somethingElse`. `from_wire` logs a warning for an unknown spelling (a window refusal without a constant here), and a cell (`refusal_tokens/tests.rs`) runs every refusal the window relays and every `RollbackRefusal` kind through it. A plain round trip's `refusal` (`parse_mcp_ack`) rides through too, so `set_setting`'s direct-mode refusals keep their token.
 - **`with_data` refuses a token key** (debug assertion: `refusal` or `reason` in its data panics), so `refused` is the
   only door; a cell trips it. `outcome` stays only for answers and `ToolError::outcome_unknown`'s `unknown`.
 - **The cell** (`refusal_tokens/tests.rs`) checks `ALL` is sorted and unique, and that every token `policy::Refusal`, the

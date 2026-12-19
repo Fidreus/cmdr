@@ -486,6 +486,23 @@ mod tests {
     /// The organization's policy reaches an MCP client as the refusal's own name, so a client can
     /// tell the user why, and that nobody in the app can change it.
     #[test]
+    fn a_managed_rules_token_is_its_serde_name() {
+        use crate::managed_policy::ManagedAiRefusal;
+        for rule in [
+            ManagedAiRefusal::AiOff,
+            ManagedAiRefusal::CloudAiOff,
+            ManagedAiRefusal::HostNotAllowed,
+        ] {
+            let serde_name = serde_json::to_value(rule).expect("the rule serializes");
+            assert_eq!(
+                serde_name.as_str(),
+                Some(managed_ai_token(Some(rule)).as_str()),
+                "for {rule:?}"
+            );
+        }
+    }
+
+    #[test]
     fn a_managed_refusal_is_typed_by_its_rule() {
         use crate::ai::AiTranslateError;
         use crate::managed_policy::ManagedAiRefusal;

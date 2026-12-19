@@ -105,6 +105,12 @@ impl ToolError {
 /// The `data.outcome` token of [`ToolError::outcome_unknown`].
 const OUTCOME_UNKNOWN: &str = "unknown";
 
+impl From<String> for ToolError {
+    fn from(message: String) -> Self {
+        Self::internal(message)
+    }
+}
+
 impl From<tauri::Error> for ToolError {
     fn from(e: tauri::Error) -> Self {
         Self::internal(e.to_string())

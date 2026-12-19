@@ -120,3 +120,34 @@ fn with_data_refuses_a_token_on_reason() {
 fn a_fact_never_takes_the_token_keys() {
     let _ = ToolError::refused(DECLINED, "No.").fact("reason", "because");
 }
+
+/// Every refusal the window relays on a round trip (`operation-start-gate.ts`'s `refuseOpening` kinds and
+/// `nothingOpened`, `programmatic-confirm.ts`'s, `set_setting`'s, `changedWhileAsking`) is a listed
+/// token: an unlisted one would reach a client as `somethingElse`.
+#[test]
+fn every_refusal_the_window_relays_is_listed() {
+    for wire in [
+        "readOnly",
+        "destination",
+        "source",
+        "homeFolder",
+        "nothingOpened",
+        "permanentDelete",
+        "notStarted",
+        "nameRefused",
+        "needsMoveDialog",
+        "notSettableOverMcp",
+        "onlyOffOverMcp",
+        "invalidValue",
+        "managedByOrganization",
+        "setByTheme",
+        "changedWhileAsking",
+    ] {
+        assert_ne!(
+            RefusalToken::from_wire(wire),
+            SOMETHING_ELSE,
+            "`{wire}` isn't in the token list"
+        );
+    }
+    assert_eq!(RefusalToken::from_wire("a spelling nobody listed"), SOMETHING_ELSE);
+}

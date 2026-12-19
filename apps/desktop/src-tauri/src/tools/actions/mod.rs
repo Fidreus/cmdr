@@ -44,6 +44,8 @@ pub use tool_error::{ToolError, ToolResult};
 #[cfg(test)]
 mod action_row_tests;
 #[cfg(test)]
+mod round_trip_tests;
+#[cfg(test)]
 mod tests;
 
 use serde_json::{Value, json};
@@ -372,7 +374,7 @@ pub(crate) async fn mcp_round_trip_ack<R: Runtime>(
     event: &str,
     payload: Value,
 ) -> Result<(), ToolError> {
-    mcp_round_trip_parsed(app, event, payload, ROUND_TRIP_TIMEOUT_SECS, parse_mcp_response).await
+    mcp_round_trip_parsed(app, event, payload, ROUND_TRIP_TIMEOUT_SECS, parse_mcp_ack).await
 }
 
 /// Parse an `mcp-response` event payload against the request ID we're waiting for.
@@ -399,6 +401,33 @@ fn parse_mcp_response(payload: &str, expected_id: &str) -> Option<Result<(), Str
             .to_string();
         Err(err)
     })
+}
+
+/// A round trip's plain refusal: the frontend's sentence, and the typed token it sent beside it
+/// (`refusal`, as `set_setting`'s direct-mode checks do), so the client gets the token and not
+/// only the sentence.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct AckRefusal {
+    message: String,
+    token: Option<RefusalToken>,
+}
+
+impl From<AckRefusal> for ToolError {
+    fn from(refusal: AckRefusal) -> Self {
+        match refusal.token {
+            Some(token) => ToolError::refused(token, refusal.message).with_internal_code(),
+            None => ToolError::internal(refusal.message),
+        }
+    }
+}
+
+/// [`parse_mcp_response`] that keeps the frontend's `refusal` token (through `from_wire`).
+fn parse_mcp_ack(payload: &str, expected_id: &str) -> Option<Result<(), AckRefusal>> {
+    let resp = serde_json::from_str::<Value>(payload).ok()?;
+    Some(parse_mcp_response(payload, expected_id)?.map_err(|message| AckRefusal {
+        message,
+        token: resp.get("refusal").and_then(Value::as_str).map(RefusalToken::from_wire),
+    }))
 }
 
 /// What the frontend says an operation's start did, answering a `dialog_confirm`.
@@ -506,7 +535,7 @@ fn parse_nav_response(payload: &str, expected_id: &str) -> Option<Result<NavAck,
 /// before it knows whether it may trash at all), so the deadline moves to that long from
 /// now plus the usual budget, capped at [`MAX_ROUND_TRIP_HOLD`]. A silent frontend still
 /// times out on the short budget, and a held one still answers the moment it can.
-pub(in crate::tools) async fn mcp_round_trip_parsed<R: Runtime, T, F>(
+pub(in crate::tools) async fn mcp_round_trip_parsed<R: Runtime, T, E, F>(
     app: &AppHandle<R>,
     event: &str,
     mut payload: Value,
@@ -515,7 +544,8 @@ pub(in crate::tools) async fn mcp_round_trip_parsed<R: Runtime, T, F>(
 ) -> Result<T, ToolError>
 where
     T: Send + 'static,
-    F: Fn(&str, &str) -> Option<Result<T, String>> + Send + 'static,
+    E: Into<ToolError> + Send + 'static,
+    F: Fn(&str, &str) -> Option<Result<T, E>> + Send + 'static,
 {
     // With no window there's no frontend to answer, and an emit would go nowhere.
     if crate::background::is_windowless() {
@@ -524,7 +554,7 @@ where
     let request_id = uuid::Uuid::new_v4().to_string();
     payload["requestId"] = json!(request_id);
 
-    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<RoundTripReply<T>>();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<RoundTripReply<T, E>>();
     let expected_id = request_id.clone();
 
     let listener_id = app.listen("mcp-response", move |event| {
@@ -559,17 +589,17 @@ where
 
     match result {
         Ok(Ok(value)) => Ok(value),
-        Ok(Err(err)) => Err(ToolError::internal(err)),
+        Ok(Err(err)) => Err(err.into()),
         Err(err) => Err(err),
     }
 }
 
 /// What one `mcp-response` meant for a round-trip in flight.
-enum RoundTripReply<T> {
+enum RoundTripReply<T, E> {
     /// Wait this much longer: the answer is coming, and slowly on purpose.
     Hold(std::time::Duration),
     /// The answer, as the caller's parser read it.
-    Answer(Result<T, String>),
+    Answer(Result<T, E>),
 }
 
 /// A HOLD for `expected_id`: `{ requestId, holdMs }`, capped at [`MAX_ROUND_TRIP_HOLD`].
@@ -704,6 +734,6 @@ async fn mcp_round_trip_with_timeout<R: Runtime>(
     success_msg: String,
     timeout_secs: u64,
 ) -> ToolResult {
-    mcp_round_trip_parsed(app, event, payload, timeout_secs, parse_mcp_response).await?;
+    mcp_round_trip_parsed(app, event, payload, timeout_secs, parse_mcp_ack).await?;
     Ok(json!(success_msg))
 }

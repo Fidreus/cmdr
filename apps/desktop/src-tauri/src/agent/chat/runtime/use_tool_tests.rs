@@ -85,6 +85,11 @@ async fn the_schema_gate_reads_the_inner_call_and_a_stray_key_refuses_by_name() 
         json!(["notAParameter"]),
         "{answer}"
     );
+    assert_eq!(answer["data"]["refusal"], "invalidParams", "{answer}");
+    assert!(
+        answer["tool"]["inputSchema"].is_object(),
+        "the schema comes back with it: {answer}"
+    );
 
     let flattened = (ToolId::UseTool, json!({ "name": "tag", "pane": "left" }));
     let answer = through_the_gate(flattened, TurnOrigin::Text).await;

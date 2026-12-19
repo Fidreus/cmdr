@@ -26,7 +26,16 @@ impl RefusalToken {
         ALL.iter()
             .copied()
             .find(|token| token.as_str() == wire)
-            .unwrap_or(SOMETHING_ELSE)
+            .unwrap_or_else(|| {
+                // The spelling is the window's own, so a new one is a missing constant here: say so,
+                // and keep the log to identifier-shaped text.
+                let shaped = !wire.is_empty() && wire.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+                log::warn!(
+                    "The window sent a refusal token the list doesn't know: {}",
+                    if shaped { wire } else { "(not a token)" }
+                );
+                SOMETHING_ELSE
+            })
     }
 }
 
@@ -51,10 +60,25 @@ pub(crate) const CLOUD_AI_OFF: RefusalToken = RefusalToken("cloudAiOff");
 /// `hostNotAllowed`: The organization's policy doesn't allow this AI provider's host.
 pub(crate) const HOST_NOT_ALLOWED: RefusalToken = RefusalToken("hostNotAllowed");
 
+/// `destination`: A dialog won't open because its destination can't take the write (the window's start gate); the message says why.
+pub(crate) const DESTINATION: RefusalToken = RefusalToken("destination");
+
+/// `homeFolder`: A dialog won't open because the home folder is in the way (the window's home-folder guard).
+pub(crate) const HOME_FOLDER: RefusalToken = RefusalToken("homeFolder");
+
+/// `nothingOpened`: A dialog never opened: the pane has nothing to act on right now.
+pub(crate) const NOTHING_OPENED: RefusalToken = RefusalToken("nothingOpened");
+
+/// `readOnly`: A dialog won't open because the place it would write to is read-only (the window's start gate).
+pub(crate) const READ_ONLY: RefusalToken = RefusalToken("readOnly");
+
+/// `source`: A dialog won't open because a source can't be acted on (the window's start gate); the message says why.
+pub(crate) const SOURCE: RefusalToken = RefusalToken("source");
+
 /// `dialogOpen`: A dialog is open, so nothing new can start; `blockingDialog` names it.
 pub(crate) const DIALOG_OPEN: RefusalToken = RefusalToken("dialogOpen");
 
-/// `invalidSpec`: The text of a spec (a search pattern, a rename plan) doesn't parse; its `message` says where.
+/// `invalidSpec`: `multi_rename`'s rename settings don't run: the mask doesn't compile, or its media fields need more files read than one call may; `specError` holds the typed detail.
 pub(crate) const INVALID_SPEC: RefusalToken = RefusalToken("invalidSpec");
 
 /// `somethingElse`: The window refused with a token this list doesn't know.
@@ -114,7 +138,7 @@ pub(crate) const FOLDER_STALLED: RefusalToken = RefusalToken("folderStalled");
 /// `heldBeforeEject`: An eject: something holds the volume open.
 pub(crate) const HELD_BEFORE_EJECT: RefusalToken = RefusalToken("heldBeforeEject");
 
-/// `invalidParams` (from the typed job tools): A typed tool's request didn't decode, or a check past decoding failed. `field`, `got` (absent when the field was), and `takes` say which and what it takes; the model gets the tool's schema back.
+/// `invalidParams`: A call's params don't fit the tool: the schema gate refused them (`unknownProperties`, `misplacedProperties`, `missingProperties`, `accepted`), or a typed tool's request didn't decode or failed a check past decoding (`field`, `got` (absent when the field was), and `takes` say which and what it takes). The model gets the tool's schema back.
 pub(crate) const INVALID_PARAMS: RefusalToken = RefusalToken("invalidParams");
 
 /// `invalidValue`: A setting's value isn't one the setting takes.
@@ -123,7 +147,7 @@ pub(crate) const INVALID_VALUE: RefusalToken = RefusalToken("invalidValue");
 /// `isARollback`: The operation is itself a rollback, and a rollback is never rolled back.
 pub(crate) const IS_A_ROLLBACK: RefusalToken = RefusalToken("isARollback");
 
-/// `managedByOrganization`: The organization's policy sets this setting, so nobody can change it here.
+/// `managedByOrganization`: The organization's policy sets this setting (or refuses an AI request with no finer rule), so nobody can change it here.
 pub(crate) const MANAGED_BY_ORGANIZATION: RefusalToken = RefusalToken("managedByOrganization");
 
 /// `nameNotJoinable`: A proposed rename's name can't be joined to its folder.
@@ -261,7 +285,7 @@ pub(crate) const TIMED_OUT: RefusalToken = RefusalToken("timed_out");
 /// `tooMany`: A proposal has more renames than the cap.
 pub(crate) const TOO_MANY: RefusalToken = RefusalToken("tooMany");
 
-/// `unavailable` (from the typed job tools): This host didn't supply what the tool reads; `seam` names it.
+/// `unavailable` (from the typed tools in `cmdr-agent-tools`): This host didn't supply what the tool reads; `seam` names it.
 pub(crate) const UNAVAILABLE: RefusalToken = RefusalToken("unavailable");
 
 /// `unexpected`: An eject: something the OS didn't explain.
@@ -285,7 +309,7 @@ pub(crate) const UNMOUNT_REFUSED: RefusalToken = RefusalToken("unmountRefused");
 /// `unreachable`: `unlock`: the archive couldn't be reached.
 pub(crate) const UNREACHABLE: RefusalToken = RefusalToken("unreachable");
 
-/// `volumeNotFound`: An eject: no such volume.
+/// `volumeNotFound`: No volume has this id or name (`select_volume`, with `availableVolumes`; an eject of one that's gone).
 pub(crate) const VOLUME_NOT_FOUND: RefusalToken = RefusalToken("volumeNotFound");
 
 /// `volumeUnavailable`: A volume the rollback needs isn't connected.
@@ -309,6 +333,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     CLOUD_AI_NOT_ALLOWED,
     CLOUD_AI_OFF,
     DECLINED,
+    DESTINATION,
     DEV_ONLY,
     DEVICE_DISCONNECT_REFUSED,
     DIALOG_OPEN,
@@ -317,6 +342,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     EXPIRED,
     FOLDER_STALLED,
     HELD_BEFORE_EJECT,
+    HOME_FOLDER,
     HOST_NOT_ALLOWED,
     INVALID_PARAMS,
     INVALID_SPEC,
@@ -343,6 +369,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     NOT_SETTABLE_OVER_MCP,
     NOT_STARTED,
     NOT_LOCKED,
+    NOTHING_OPENED,
     NOTHING_READY,
     ONBOARDING_NEEDS_PERSON,
     ONLY_OFF_OVER_MCP,
@@ -356,12 +383,14 @@ pub(crate) const ALL: &[RefusalToken] = &[
     PATH_UNANSWERED,
     PERMANENT_DELETE,
     PROTECTED,
+    READ_ONLY,
     REFUSED_IN_BACKGROUND,
     REMOTE_NOT_CONNECTED,
     SELECTION,
     SET_BY_THEME,
     SETTLED_MEANWHILE,
     SOMETHING_ELSE,
+    SOURCE,
     STALE_ANSWER,
     TAB_LIMIT_REACHED,
     TAB_NOT_FOUND,
