@@ -7,7 +7,7 @@
 use cmdr_sort::SortColumn;
 use serde::{Deserialize, Serialize};
 
-use super::popups::{PaneSide, QueueRowMenuAction, date_sort_pick};
+use super::popups::{PaneSide, QueueRowMenuAction, auto_column_widths_pick, date_sort_pick};
 use crate::ids::{
     CommandScope, EJECT_ALL_VOLUMES_ID, EJECT_VOLUME_ID, FAVORITES_ADD_CONTEXT_ID, FUNCTION_KEY_BAR_HIDE_ID,
     MEDIA_INDEX_ADD_FOLDER_ID, MEDIA_INDEX_EXCLUDE_FOLDER_ID, MEDIA_INDEX_INCLUDE_FOLDER_ID,
@@ -77,6 +77,9 @@ pub enum ContextClick {
     QueueRow(QueueRowMenuAction),
     /// `date-sort-menu-pick`, with the pane the popup was opened over.
     DateSort { pane: PaneSide, column: SortColumn },
+    /// `auto-column-widths-pick`: the header popup's "Auto set column widths" check, with the pane
+    /// it was opened over. The frontend flips that pane's tab.
+    AutoColumnWidths { pane: PaneSide },
 }
 
 /// What a pick of `menu_id` from a context menu asks for. `None` for an id no crate-built context
@@ -115,7 +118,8 @@ pub(crate) fn own_lane(menu_id: &str) -> Option<ContextClick> {
             } else if let Some((pane, column)) = date_sort_pick(menu_id) {
                 ContextClick::DateSort { pane, column }
             } else {
-                return None;
+                let pane = auto_column_widths_pick(menu_id)?;
+                ContextClick::AutoColumnWidths { pane }
             }
         }
     })

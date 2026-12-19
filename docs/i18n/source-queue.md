@@ -251,6 +251,8 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   suggestions dialog uses": its title or the word inside? (vi)
 - `settings.behavior.backgroundCloseSheetShown.label` quotes "keeps running" loosely from `main.backgroundClose.title`;
   zh-Hant reshaped its title so the quote is a substring. (zh-Hant)
+- `menu.view.autoColumnWidths` "Auto set column widths" reads as an unhyphenated verb phrase; "Automatic column widths"
+  would read better (the palette label already says "auto column widths"). David reviews the copy. (all, #804)
 
 ## For the next translator pass
 
@@ -367,7 +369,7 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
 - Plural values: a per-OS plural key repeats three platforms × every CLDR branch, with `many` often a copy of `other`; a
   values shorthand (or `i18n:apply` filling an omitted category from `other` on request) would save the typing and the
   copy-paste risk. (es, fr, pt; 2026-12-04 raw-plural batch)
-- `pnpm i18n:values --help` fails with "Unknown option". (ru)
+- `pnpm i18n:values --help` fails with "Unknown option". (ru, again in the #804 batch)
 - Overlays in batches: `--lang all` briefs and `i18n:values` leave out `es-419`, which gets no run directory (its
   2026-12-04 forks went to the `es` run's `values-es-419.json`). The brief could pre-list the Spain-only forms a batch's
   `es` values would need a fork for (including tense: `es-419` forks the compound perfect to the preterite), and flag a

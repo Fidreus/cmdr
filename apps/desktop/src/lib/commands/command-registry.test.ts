@@ -52,6 +52,7 @@ const EXPECTED_PALETTE_IDS: readonly CommandId[] = [
   'favorites.open',
   'downloads.goToLatest',
   'view.showHidden',
+  'view.toggleAutoColumnWidths',
   'view.calculateFolderSizes',
   'view.briefMode',
   'view.fullMode',
