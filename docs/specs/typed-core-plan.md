@@ -10,11 +10,11 @@ call, holding path checks, the initiator, and admission once.
 `Operations` start per verb, except move, which has two and lets the frontend pick. What differs between the doors
 differs because the callers do, apart from a few decisions the window's door makes that belong to the engine or the
 backend: which move engine runs, which volume a preview reads, and who started a write. So this plan makes the agent
-door typed, gives every verb one door with its checks and routing in the engine, makes provenance the backend's, and
-cuts the rest of the window's migration. Verdict and criteria: § 6.
+door typed, gives every verb one door with its checks and routing in the engine, gets every write's credit right in the
+backend, and cuts the rest of the window's migration. Verdict and criteria: § 6. Live bugs found on the way: § 7.
 
-**Status**: designed 2026-12-19 against `36f978107a`; review round 1 folded in; more rounds next; nothing built. Builds
-on `docs/specs/agent-access-plan.md` (umbrella [#1213](https://github.com/getcmdr/cmdr/issues/1213)) and reshapes
+**Status**: designed 2026-12-19 against `36f978107a`; review rounds 1 and 2 folded in; more rounds next; nothing built.
+Builds on `docs/specs/agent-access-plan.md` (umbrella [#1213](https://github.com/getcmdr/cmdr/issues/1213)) and reshapes
 `docs/specs/agent-access-tools-plan.md` ([#1993](https://github.com/getcmdr/cmdr/issues/1993): M0, M1, M2, M3a, and M8a
 built) before its Wave 2 goes on.
 
@@ -28,14 +28,15 @@ built) before its Wave 2 goes on.
   what its caller needs. ❌ No new layer between a window command and the engine it calls.
 - ❌ **A person is never a `Caller`.** `admit` changes only with [#1994](https://github.com/getcmdr/cmdr/issues/1994),
   which hands it a grant as data.
-- **Provenance is the backend's** (from TC4): ❌ no write command takes an `Initiator` from the webview.
+- **Provenance is decided in the backend** (from TC4a): who proposed, who opened a dialog, and whether a person edited a
+  proposal are facts the backend holds; ❌ the frontend relays at most what the backend stamped.
 - **One table, one `admit`, one path door, one ask gate, one result fitter**, as #1993's loud rules have it. The crate
   owns handlers and schemas, never the table's entries.
 - **Characterize, then convert.** A converted tool's goldens pass unchanged; a text that has to move moves in its own
   reviewed commit that names it.
 - **Provider-safe schemas**: a derived schema uses only the keywords today's hand schemas use (`type`, `properties`,
-  `required`, `additionalProperties`, `items`, `enum`, `minimum`, `maximum`, `description`), every object closed (nested
-  too), a `type` on every property, and a flat object at the top.
+  `required`, `additionalProperties`, `items`, `enum`, `minimum`, `maximum`, `minItems`, `maxItems`, `description`),
+  every object closed (nested too), a `type` on every property, and a flat object at the top.
 - **Waits subscribe** to a host signal. ❌ No poll, ❌ no second sink seam.
 - **The window's hot paths** (listing range reads, search streaming, progress events) get no new hop and no copy.
 - Foreground commands only. Before each commit: `pnpm check --fast && pnpm check svelte-tests-related`,
@@ -53,8 +54,11 @@ built) before its Wave 2 goes on.
   `move_files` command calls `move_files_start` (the same-root local engine,
   `crates/cmdr-operations/src/write_start.rs`), `move_between_volumes` calls `start_volume_move`, and the frontend picks
   with `isVolumeMove` (`apps/desktop/src/lib/file-operations/transfer/transfer-dispatch.ts`), restating the engine's
-  archive predicates in TS. `start_volume_move` already hands a both-local move to the same local engine, with real
-  lanes and both sides (`crates/cmdr-operations/src/transfer/volume/move.rs`), and the approval bridge moves through it.
+  archive predicates in TS. The two aren't equivalent: `start_volume_move`'s dispatcher
+  (`crates/cmdr-operations/src/transfer/volume/move.rs`) asks "same volume?" before "both local?", so a root→root move
+  takes the per-entry `Volume::rename` path (`transfer/volume/move_same.rs`, `LocalPosixVolume::rename`), which has no
+  cross-device fallback, where the local engine splits same-filesystem renames from staged copies
+  (`transfer/move_op/dispatch.rs`). The approval bridge moves through `start_volume_move` (§ 7, bug 1).
 - **The engines take the caller as data.** Every start takes an `Initiator`, most an optional `ExpectedSources`
   (`crates/cmdr-operations/src/source_binding.rs`), and the start configs (`WriteOperationConfig`, `VolumeCopyConfig`)
   an optional `StartAnswers` (`crates/cmdr-operations/src/types/start_answers.rs`: the clash answer,
@@ -62,16 +66,21 @@ built) before its Wave 2 goes on.
   agent's start passes them and never parks. One engine path, switched by data, and
   `crates/cmdr-operations/src/approved_op_parity_tests.rs` pins it: "Nothing in the engine knows who called it".
 - **Checks and routing mostly live in the engine**: the routed-write refusal ("holds the line for every other caller
-  (Ask Cmdr, MCP)", `routed_writes.rs`), the home-folder guard, and repeated-source collapsing. **The gaps are all in
-  the window's door**: `move_files_start` has no routed refusal, so the `move_files` command makes it (`write_ops.rs`,
+  (Ask Cmdr, MCP)", `routed_writes.rs`), the home-folder guard, and repeated-source collapsing. **The gaps are in the
+  window's door**: `move_files_start` has no routed refusal, so the `move_files` command makes it (`write_ops.rs`,
   `local_transfer_request` → `reject_if_routed_over_a_parent`); `trash_files` makes that check twice, in the command and
   in `trash_files_start`; and the scan preview's routing (an archive or `.git` source read through its routed volume,
   the fix for a 0-file preview) is the command's `scan_preview_source_volume`, which the demo lacks (it passes `None`).
-- **Provenance comes off the wire.** The window's write commands take an `initiator` the webview supplies
-  (`write_ops.rs`, `commands/rename.rs`); an agent-started dialog or round trip relays what `ToolCtx::stamp` put on its
-  payload (`tools/actions/file_ops.rs`). Mixed provenance (`agentEdited`) is decided in TS for a sync
-  (`apps/desktop/src/lib/sync/sync-state.svelte.ts`) but in Rust for a bulk rename
-  (`apps/desktop/src-tauri/src/commands/agent/bulk_rename.rs`).
+- **Provenance is part relayed, part guessed.** The window's write commands take an `initiator` the webview supplies
+  (`write_ops.rs`, `volume_copy.rs`, `commands/rename.rs`, `commands/file_system/attributes.rs`,
+  `commands/operation_log.rs`, `commands/sync.rs`); an agent-started dialog or round trip relays what `ToolCtx::stamp`
+  put on its payload (`tools/actions/file_ops.rs`), and the guarded dialog's line words itself from it
+  (`apps/desktop/src/lib/ui/started-elsewhere-guard.ts`). The approval bridge credits `Initiator::Agent` whoever
+  proposed (`bridge/mod.rs`; `bulk_rename_initiator` in `commands/agent/bulk_rename.rs` knows only `Agent` and
+  `AgentEdited`), though outside clients may propose (`Propose` is allowed for them in `tools/policy.rs`).
+  `route_archive_move_out` takes no initiator at all (`crates/cmdr-operations/src/archive_edit/move_out.rs`). A sync's
+  `agentEdited` is a touched flag in TS (`apps/desktop/src/lib/sync/sync-state.svelte.ts`), set by a preset load even
+  when nothing ends up changed, and a preset that moves a folder opens a new session.
 - **Path reading is one resolver, the caller as data**: `cmdr_fs::typed_path::TypedBy` (`Person` for the transfer box
   and Go to, `PersonViaCommandLine` for a deep link, `Agent` for tools). The window reads pane paths at
   `apps/desktop/src-tauri/src/commands/wire_path.rs`, where a pane's `..` is a sender bug; agents at
@@ -96,7 +105,9 @@ built) before its Wave 2 goes on.
   both through the app's `search/` host.
 - **Dependencies**: `schemars` 1.2.1 (pulled in by `rmcp`) and `serde_path_to_error` 0.1.20 are already in `Cargo.lock`.
   Both are alive: schemars' latest stable is 1.2.3 (2026-10-12), and 0.1.20 is serde_path_to_error's latest (2025-09-15)
-  (crates.io, read 2026-12-19).
+  (crates.io, read 2026-12-19). Strict tool schemas stay off for every provider
+  (`apps/desktop/src-tauri/src/agent/llm/types.rs`), and the per-provider live smokes live in
+  `apps/desktop/src-tauri/src/ai/smoke_providers.rs`.
 
 ## The decisions
 
@@ -133,17 +144,20 @@ A trait or a macro is the implementer's call; the parts aren't.
 
 - **Decoding** is the adapter's, after the app's schema gate. A failure names its field from the deserializer's path
   (`serde_path_to_error`), the value it got from the params at that path, and what the field takes from its schema; ❌
-  never a reading of serde's message.
-- **The schema is derived** through a transform that keeps today's keywords only: subschemas inlined, an `Option` as its
-  inner type (and not required), a documented enum's `oneOf` of `const`s folded into one `enum`, and `format`, `title`,
-  and `$schema` dropped. A request's enums are the tool's own types, ❌ never an engine type, so a contract changes only
-  on purpose (adding `agentEdited` to `operations_list`'s filter is a decision, and a derive from `Initiator` would make
-  it silently). Fallback, if TC1 shows the derive can't do this: the hand schema stays and a cell pins it to the type
-  (properties, types, enums, required).
+  never a reading of serde's message. A clamp stays a clamp: a field the hand parser clamped (`jobs/log.rs`,
+  `parse_limit`) decodes wide and clamps in `run`, where a narrow type would start refusing.
+- **The schema is derived** through a transform that keeps only the allowed keywords: subschemas inlined, every object
+  closed down to the leaves (schemars closes only a `deny_unknown_fields` struct), an `Option` as its inner type (and
+  not required), a documented enum's `oneOf` of `const`s folded into one `enum` with the variants' docs moved into the
+  field's description, and `default`, `format`, `title`, and `$schema` dropped. A request's enums are the tool's own
+  types, ❌ never an engine type, so a contract changes only on purpose (adding `agentEdited` to `operations_list`'s
+  filter is a decision, and a derive from `Initiator` would make it silently); their wire tokens keep today's spelling,
+  `queue`'s snake_case ones included, by per-variant renames. Fallback, if TC1 shows the derive can't do this: the hand
+  schema stays and a cell pins it to the type (properties, types, enums, required).
 - **Failures map once**: a tool's own refusals and the shared `Failure` each map their token to `data.reason`, their
-  fields to `data`, and their sentence to `message`, onto `ToolFailure`. One cell lists every token across tools, so a
-  token means one thing to every door; the CLI ([#1995](https://github.com/getcmdr/cmdr/issues/1995)) maps that set to
-  exit codes.
+  fields to `data`, and their sentence to `message`, onto `ToolFailure`. One cell in the app lists every token across
+  every door's refusals, the app's included (`directModeOff`, the schema gate's, the path door's), so a token means one
+  thing everywhere; the CLI ([#1995](https://github.com/getcmdr/cmdr/issues/1995)) maps that set to exit codes.
 - **The app's pane tools keep their shape**: they drive the window (acks, round trips), and nothing here needs them
   typed.
 - **Why this is the unit**: the input contract gets one definition, so a declared but ignored param becomes a compiler
@@ -185,11 +199,11 @@ A trait or a macro is the implementer's call; the parts aren't.
   operation calls `admit` or asks who's calling.
 - **A person's interactive pieces** (the scan preview, the conflict scan, a live "replace?") are the window's flows over
   engine calls. An agent's preview is `dryRun`, and its answer to a clash is `onConflict` at start.
-- **Provenance is set where the call starts** (TC4). For an agent's own call the backend credits `Caller::initiator()`,
-  as today. For a dialog or round trip an agent started, the backend puts a handle on the payload and reads it back at
-  the confirm; a window command with no handle credits the person. Mixed provenance (`agentEdited`) comes from the
-  backend, which sees every edit: the sync session for a sync, as `commands/agent/bulk_rename.rs` does for a bulk
-  rename. The webview never names an initiator.
+- **Provenance is decided where the facts are.** For an agent's own call the backend credits `Caller::initiator()`, as
+  today. A proposal records who proposed it, and its approval credits that (TC4a). Whether a person changed an agent's
+  proposal is the backend session's call, from the plan against the proposal (TC4a). For a dialog or round trip an agent
+  opened, the frontend relays the backend's stamp until #1994 seals it (TC4b); a window command given no stamp credits
+  the person.
 - **Why a person isn't a caller**: every person cell of `admit` would say Allow. The window's guard is the person
   (dialogs, the started-elsewhere guard), and an approved proposal runs with the person's authority
   (`docs/design-principles.md`, "An approved action is the user's own") while the journal still credits who proposed it.
@@ -202,10 +216,9 @@ A trait or a macro is the implementer's call; the parts aren't.
 - **The window's**: today's Tauri commands, carrying the engines' specta types, so `bindings.ts` and
   `src/lib/tauri-commands/` keep their shape. The contract is `apps/desktop/src-tauri/src/commands/CLAUDE.md`'s: read
   the window's wire, add what only the window needs (the webview sink, the drop and cut claims, foreground notes, IPC
-  reply deadlines), and call the verb's one engine start. Two things leave the window's door: choosing an engine or a
-  volume (move's second entry and `isVolumeMove`, the preview's routing: TC2) and naming who started a write (TC4). A
-  crate type that ever crosses to the window derives `specta::Type` in the crate, as `Location` does; ❌ never a mirror
-  type in the app.
+  reply deadlines), and call the verb's one engine start. Choosing an engine or a volume leaves the window's door (TC2a,
+  TC2b), and so do provenance decisions (TC4a). A crate type that ever crosses to the window derives `specta::Type` in
+  the crate, as `Location` does; ❌ never a mirror type in the app.
 - **The JSON adapter** (MCP, Ask Cmdr, `cmdr <verb>`): the table, `admit`, the schema gate, the path door, and the ask
   gate stay in the app; then the crate's per-tool adapter decodes, runs, shapes, and maps failures. Paging belongs to
   the request (`offset`, `limit`, and `total` in the answer); the token budget belongs to the edge.
@@ -228,8 +241,9 @@ A trait or a macro is the implementer's call; the parts aren't.
   path field the door misses can't exist (#1993's `destination` landmine); `PATH_SHAPED` stays the net for the app's
   tools. M7's creates map the engine's typed refusal (`create_directory_managed_as`'s `MutationError`), ❌ never a hand
   name check like the pane `mkdir`'s (`tools/actions/file_ops.rs`), which words the same rule differently. M8b1: the
-  gate's refusals (`protected`, `changedWhileAsking`, `destinationChanged`) are variants. M9a runs after TC2, when
-  `start_volume_move` is the one move start.
+  gate's refusals (`protected`, `changedWhileAsking`, `destinationChanged`) are variants.
+- **Order**: M9a and M10a run after TC2a (M9a needs the one move start; M10a edits the same move engines TC2a reorders);
+  M10b runs after TC4a (rollback's credit); #1994 after TC4a, designing TC4b with its grant record.
 - **The tools plan's text** (its handler-shape loud rule and § 3's code block) names the typed unit; TC1 amends it.
 
 ### 6. Verdict: split, with the window's share in
@@ -240,12 +254,16 @@ win on its own.
 
 **In, from the window's side, and why**:
 
-- **One door per verb (TC2).** Move's second entry, the frontend's `isVolumeMove`, and the command's duplicate routed
-  checks go, and the preview's routing moves into the engine. The frontend stops making a decision the engine already
-  makes, the routed-write gap leaves with the entry that had it, the demo gets the preview fix, and the code shrinks.
-- **Provenance from the backend (TC4).** The webview stops naming who started a write. "The initiator, once" is the
-  card's own goal, the frontend stops making the one provenance call it makes (a sync's `agentEdited`), and #1994
-  records which agent in the backend's record with no new wire field.
+- **One door per verb (TC2a, TC2b).** Move's second entry, the frontend's `isVolumeMove`, and the command's duplicate
+  routed checks go, after the engine's dispatcher sends every both-local move to the local engine; the preview's routing
+  moves into the engine. The frontend stops making a decision the engine already makes, the bridge's cross-device bug
+  and the routed-write gap leave with the paths that had them, the demo gets the preview fix, and the code shrinks.
+- **Credit decided in the backend (TC4a).** Proposals remember who proposed them, a move out of an archive carries its
+  caller, and a sync's `agentEdited` comes from its session. "The initiator, once" is the card's own goal, and three of
+  the four fixes are live bugs (§ 7).
+
+**Designed with #1994 (TC4b)**: a sealed stamp the webview can carry and not change, so who opened a dialog, and later
+which agent, never rides it as plain data. It earns its keep when the relayed fact becomes an identity.
 
 **Still cut, behind the #1998 trigger**: a core layer between commands and engines, `admit` for a person, and moving job
 control, the remaining writes, search, and listing behind a typed core API.
@@ -253,34 +271,36 @@ control, the remaining writes, search, and listing behind a typed core API.
 Judged by:
 
 - **Fewer concepts**: the full migration adds two (a core facade over the engines' own calls, and a person caller that
-  always gets Allow). TC2 and TC4 take two decisions out of the frontend (move routing, provenance), and the agent half
-  removes one (the hand schema as a second definition).
+  always gets Allow). TC2 and TC4a take two kinds of decision out of the window's door (engine routing, provenance), and
+  the agent half removes one (the hand schema as a second definition).
 - **One admission rule**: already true; nothing here changes it, since a person has nothing to admit.
 - **Testability**: the full migration adds nothing (commands already test without Tauri). The agent half gives typed
-  values and a failure vocabulary tests can enumerate; TC2 replaces two move starts with one.
+  values and a failure vocabulary tests can enumerate; TC2a replaces two move starts with one.
 - **A narrower window contract for [#1998](https://github.com/getcmdr/cmdr/issues/1998)**: its cheaper route is
   [#2099](https://github.com/getcmdr/cmdr/issues/2099)'s forwarding, which runs the same commands in the core's process;
-  what that route needs is each command marked native or core, a list that costs no migration. TC2 and TC4 narrow the
+  what that route needs is each command marked native or core, a list that costs no migration. TC2 and TC4a narrow the
   contract anyway: the window sends what a person picked, and the backend decides the rest.
-- **Performance**: neutral. TC2's routed move runs the same local engine for a plain local move; the full migration's
-  one risk, the listing hot path, goes with the cut.
+- **Performance**: neutral. After TC2a a plain local move runs the local engine through either entry; the full
+  migration's one risk, the listing hot path, goes with the cut.
 - **Line count**: the card guessed a 1,000–3,000 cut for the full migration. Sampled across copy, move, trash, create,
   and pause, the edge around each engine call is window-only on one side (wire reading, IPC reply deadlines, the webview
   sink, claims) and agent-only on the other, so a shared layer would cut close to nothing and add a request type per
   operation. TC2 is net negative; the agent half comes out about even, its win being correctness.
-- **Bugs removed**: schema-against-parse drift and a path field the door misses become unrepresentable (TC1, M7); TC2
-  deletes the move entry with the routed-write gap before M9a reaches it.
+- **Bugs removed**: schema-against-parse drift and a path field the door misses become unrepresentable (TC1, M7); TC2a
+  fixes the bridge's cross-device move and deletes the entry with the routed-write gap before M9a reaches either; TC4a
+  fixes three credit bugs.
 
-**Costs and risks**: four agents (TC1, TC2, TC4, and TC3 with #1995) plus review rounds, against the card's 19–25; the
-derive's output (a reviewed content diff, the fallback ready); goldens' key order; TC2's routed move must refuse what
-`move_files` refuses and keep what it keeps (pinned per kind and side); TC4 must never credit `user` for an agent's
-dialog (pinned per flow).
+**Costs and risks**: five agents (TC1, TC2a, TC2b, TC4a, and TC3 with #1995) plus review rounds, against the card's
+19–25; the derive's output (a reviewed content diff, the fallback ready); goldens' key order; TC2a's reordered
+dispatcher, which every local move through `start_volume_move` takes (characterized first, per kind and side); TC4a's
+per-flow credit, pinned per command.
 
 **What would make it a no**: TC1 can't keep the five tools' answers byte-identical (beyond its one named refusal
 commit), or a provider refuses a derived schema and the fallback cell costs more than it catches: stop after TC1's first
-commit and keep JSON handlers. TC2: the routed path can't match the fast path's results or speed for a plain local move.
-TC4: a flow turns up whose provenance only the frontend can know (none found: every edit to a sync's review reaches its
-backend session through `sync_set_action` and its siblings, so the session can tell an edited plan itself).
+commit and keep JSON handlers. TC2a: the reordered path can't match the local engine's results or speed for a plain
+local move. TC4a: a flow turns up whose credit only the frontend can know (none found: every edit to a sync's review
+reaches its backend session through `sync_set_action` and its siblings, and a preset re-open can hand the session's
+record on).
 
 **The rest of the window comes back only on a trigger**: #1998 picks the engine-by-engine split (its option c) because
 #2099's forwarding fails on a hot path. A later plan then expands this order, smallest surface first: W1 job control and
@@ -289,18 +309,41 @@ W2 the remaining writes with their previews and probes, W3 search, and W4 listin
 scroll benchmark doesn't move. A window feature that wants an agent-shaped answer (the transfer dialog showing
 `plan_reversibility`'s verdict, say) calls the engine from its command, with no migration. Apart from this card: a
 host-neutral command layer would let the browser demo stop mirroring 174 commands, a parity card if that mirror's drift
-starts to bite. It has drifted already: the demo's copy hands the transfer box's text to the engine as typed, where the
-desktop resolves a typed `..` first (`crates/cmdr-demo/src/operations_host/commands/transfers.rs` against
-`commands/file_system/volume_copy.rs`).
+starts to bite (it has drifted already: § 7, bug 5).
 
 **The card's open questions**: 1, a person's admission: nothing to decide (§ 3). 2, where the core lives: it's the
 engines, and the typed agent operations live in `cmdr-agent-tools` (§ 1). 3, reshape #1993 now: yes, before Wave 2, so
 no tool moves twice (§ 5). 4, measure the cut: sampled above. The explainer's extras: a drop claim stays in the window's
 command (§ 4), listing stays put (§ 2), and one stream type isn't needed (§ 2).
 
+### 7. Live bugs found while planning (the shipped macOS app, read 2026-12-19)
+
+Each was verified by reading the code; the fixing milestone's first cell proves it before the fix.
+
+1. **An approved agent move between two filesystems under the boot volume fails instead of copying.** The bridge's
+   `start_volume_move` takes the same-volume rename path, which has no cross-device fallback (§ What's there today).
+   Rare on macOS (a mount inside the boot volume that Cmdr doesn't list as its own volume, such as a FUSE mount in the
+   home folder); common on Linux, which isn't shipped. Fixed by TC2a.
+2. **An outside client's approved proposal is credited to Ask Cmdr** (`agent` where it should be `aiClient`): the bridge
+   hard-codes `Initiator::Agent`. Reachable only with the MCP server on (a developer setting, off by default in release
+   builds). Fixed by TC4a.
+3. **A move out of an archive can't credit an agent**: no initiator reaches `route_archive_move_out`, so an agent-opened
+   move out of a zip can't journal as the agent's. Fixed by TC4a, whose first cell pins what it journals today.
+4. **A sync loaded from a preset journals `agentEdited` even when the plan ends up as proposed**: the flag records a
+   touch, not a change. Fixed by TC4a.
+5. **The browser demo doesn't resolve a typed `..` in the transfer box**: its copy hands the box's text to the engine as
+   typed, where the desktop resolves it first (`crates/cmdr-demo/src/operations_host/commands/transfers.rs` against
+   `commands/file_system/volume_copy.rs`). Not fixed here: a card of its own.
+6. **`operations_list` can't filter for `agentEdited` operations**: its schema offers three of the journal's four
+   initiators. A decision for TC1's reviewed content diff.
+
+Not bugs, but they change in TC2a: a read-only refusal names the route's root and device on the routed path and the item
+with no device on `move_files`, so a person's words depend on the entry the frontend picked.
+
 ## Milestones
 
-TC1 before #1993's Wave 2 goes on; TC2 before M9a; TC4 before #1994 records which agent; TC3 with #1995.
+TC1 before #1993's Wave 2 goes on; TC2a before M9a and M10a; TC2b before M9a; TC4a before M10b and #1994; TC4b inside
+#1994's design; TC3 with #1995.
 
 ### TC1: the typed tool, proven on the five built job tools
 
@@ -308,19 +351,20 @@ TC1 before #1993's Wave 2 goes on; TC2 before M9a; TC4 before #1994 records whic
   `serde_path_to_error` in the crate. The unit, the shared `Failure`, and the adapter (`src/json.rs`: decode, run,
   shape, failure mapping, the derive and its transform). Convert `queue` and `queue_move_locked` (`jobs/queue.rs`),
   `operations_list` and `operations_get` (`jobs/log.rs`), and `operation_status` (`jobs/status.rs`); their five
-  `schemas.rs` functions become derived. Docs: the crate's C+D.md (the unit, the adapter, the transform, the fallback),
-  `apps/desktop/src-tauri/src/tools/DETAILS.md` § Adding a tool, and the tools plan per § 5.
+  `schemas.rs` functions become derived. The token cell, in the app. Docs: the crate's C+D.md (the unit, the adapter,
+  the transform, the fallback), `apps/desktop/src-tauri/src/tools/DETAILS.md` § Adding a tool, and the tools plan per
+  § 5.
 - **Intentions**: prove the unit where goldens show every byte. The app's table, `host_params`, `hosted/`, and the
   crate's public surface don't change, so neither does the `index-crate-isolation` ceiling.
 - **Landmines**:
-  - `queue` stays one flat object (an `action` enum and optional ids, checked in `run`): a serde-tagged enum derives a
-    top-level `oneOf`, which some providers refuse.
+  - `queue` stays one flat object (an `action` enum with per-variant snake_case renames, and optional ids checked in
+    `run`): a serde-tagged enum derives a top-level `oneOf`, which Anthropic refuses.
   - Under the app's `preserve_order`, a typed answer serializes in field order, so declare fields in the goldens' order,
     quirks included (`operations_list` rows lead with `devSummary`: `crates/cmdr-agent-tools/DETAILS.md` § The job
     reads). The crate's own build has no `preserve_order`, so its cells compare values, ❌ never text.
   - A golden that pins a bad-value refusal changes once, in its own reviewed commit, to the decode failure (field,
     value, what it takes); ❌ never keep the old words by decoding the field as a string, which drops its `enum` from
-    the schema.
+    the schema. `limit` keeps clamping past 1,000.
   - The derived schemas differ from the hand ones in content (an added `minimum: 0` on an unsigned field, say), so the
     fixture diff is reviewed line by line, each change named in the commit; ❌ none may loosen a contract. A request
     field's doc comment is text a model reads.
@@ -333,46 +377,60 @@ TC1 before #1993's Wave 2 goes on; TC2 before M9a; TC4 before #1994 records whic
   (`UPDATE_SNAPSHOT=1`) with its diff reviewed; a cell per failure variant; the token cell; `operation_status`'s no-poll
   cell unchanged.
 - **DONE**: in the dev app, `queue` pauses and resumes a real copy over MCP and `operation_status` waits it out, both
-  typed; the tools plan amended.
+  typed; one live smoke per provider (`ai/smoke_providers.rs`) sends a derived schema and gets a tool call back; the
+  tools plan amended.
 
-### TC2: one door per verb, with checks and routing in the engine
+### TC2a: one move door, the local engine first
 
-- **Scope**:
-  - **Move**: the window moves through `move_between_volumes` alone. `move_files`, its `moveFiles` wrapper,
-    `isVolumeMove`, and `reject_if_routed_over_a_parent` go; `move_files_start` becomes crate-private (its engine cells
-    stay) or goes; the demo drops its `move_files` mirror.
-  - **Trash**: the command's duplicate routed check goes; `trash_files_start` refuses routed sources already.
-  - **Preview**: `Operations::start_scan_preview` takes the volume id alone and picks a routed volume itself through its
-    `OperationVolumes` seam, as `scan_preview_source_volume` does today; the command passes the id.
-  - **Audit**: the window's write and job commands (`commands/file_system/{write_ops,volume_copy,attributes}.rs`,
-    `commands/rename.rs`, `commands/operation_log.rs`), plus `rename_file`'s volume guess (`local_volume_id_for_path`),
-    `prepare_search_index`'s warm-up (`commands/search.rs`), and the pane `mkdir`'s hand name checks. Each moves into
-    its engine start with a cell, or `apps/desktop/src-tauri/src/commands/DETAILS.md` lists it with why it's the
-    caller's.
-- **Intentions**: the frontend sends what a person picked and the engine decides the rest, so no door can miss a check
-  or pick the wrong engine, by construction.
+- **Scope**: characterize, then fix the dispatcher, then delete. (1) Cells through today's two entries: a plain local
+  move, a root→root move across a filesystem boundary, archive moves both ways, each routed refusal by kind and side;
+  the cross-device cell fails through `start_volume_move` today. (2) `start_volume_move`'s dispatcher sends a both-local
+  move with no new names to the local engine (`local_move_start`, which splits same-filesystem renames from staged
+  copies) before it asks "same volume?"; a rename that runs as a move keeps the same-volume path. (3) The window moves
+  through `move_between_volumes` alone: `move_files`, its `moveFiles` wrapper, `isVolumeMove`, and
+  `reject_if_routed_over_a_parent` go; `move_files_start` becomes crate-private (its engine cells stay) or goes; the
+  demo drops its `move_files` mirror.
+- **Intentions**: one move start every door calls, running the local engine for every local move, so the frontend picks
+  nothing and the bridge's agent moves behave as the person's.
 - **Landmines**:
-  - The routed path must keep what the fast path gives a plain local move: the home-folder guard, leaf validation
+  - Keep what `move_files` gave a plain local move, each with a cell: the home-folder guard, leaf validation
     (`validate_leaves_for_route`), lanes and sides (real ones now, where `move_files` passed none), a `~` in the box
-    (the engine's `resolve_dest_path` expands it), the Explorer-cut claim (`clipboard::cut_paste`), and its start time
-    (`StartClock`'s laps, #1952). `move_files` also expanded a `~` in sources: confirm no caller sends one (pane rows
-    are absolute).
-  - A destination inside a read-only view (the `.git` portal, a restic view) must refuse through the routed path as
-    `move_files` refuses it today, reaching the frontend as the same `WriteOperationError` variant.
-  - The window's restic check confirms with I/O (`file_system/restic/wiring.rs`, `local_path_is_in_a_restic_view`) where
-    `route_serving` fails closed on a folder it can't decide: keep a person's answer where it was (the app's seam answer
-    may confirm with I/O too), or pin the new refusal.
-  - The preview's routed pick runs before the scan watchdog exists, so it keeps its own bound (15 s today) and falls
-    back to the parent volume.
+    (the engine's `resolve_dest_path` expands it), the Explorer-cut claim (`clipboard::cut_paste`), and `StartClock`'s
+    laps (#1952 reads them). `move_files` also expanded a `~` in sources: confirm no caller sends one (pane rows are
+    absolute).
+  - A move through `start_volume_move` gains the queue's Retry (`routing.rs` attaches a recipe): keep it, with a cell
+    that a retried local move moves only what's left.
+  - The conflict defaults agree today (`'stop'` on one entry, unset on the other, which the engine reads as `Stop`): a
+    cell keeps them agreeing.
+  - A destination inside a read-only view (the `.git` portal, a restic view) refuses through the routed path, now naming
+    the route's root and device: check `transfer-error-messages.ts` words it, and pin the new words. The window's restic
+    check confirmed with I/O (`file_system/restic/wiring.rs`) where `route_serving` fails closed on a folder it can't
+    decide: keep a person's answer where it was (the app's seam answer may confirm with I/O too), or pin the new
+    refusal.
   - `desktop-ipc-unused` and the demo's coverage (`coverage.test.ts`, `engine_command_names_test.rs`) fail until every
     trace of `move_files` goes, the `apps/desktop/src/lib/ipc/` examples included.
-- **Test plan**: characterize first, through today's commands: a plain local move, archive moves both ways, and each
-  routed refusal by kind and side. Then the same cells pass through `move_between_volumes` alone. Preview cells: an
-  archive and a `.git` source scan through their routed volumes from the engine, the demo's host included.
-  `operations_host/backend_suites/` and `operations_host/portal_rename_tests.rs` green; a local move's start time
-  unchanged.
-- **DONE**: one public move start; the frontend picks no engine; no window command checks or routes anything its engine
-  start doesn't; the audit's list is in `commands/DETAILS.md`.
+- **Test plan**: step 1's cells, green through `move_between_volumes` alone after step 3, the cross-device one included;
+  the approval bridge's move cells; `operations_host/backend_suites/` and `operations_host/portal_rename_tests.rs`
+  green; a local move's start time unchanged.
+- **DONE**: one public move start; the frontend picks no engine; an approved agent move across a filesystem boundary
+  copies.
+
+### TC2b: the preview's routing in the engine, and the audit
+
+- **Scope**: `Operations::start_scan_preview` takes the volume id alone and picks a routed volume itself through its
+  `OperationVolumes` seam, as `scan_preview_source_volume` does today; the command passes the id. `trash_files`'
+  duplicate routed check goes (`trash_files_start` refuses routed sources already). Then the audit: the window's write
+  and job commands (`commands/file_system/{write_ops,volume_copy,attributes}.rs`, `commands/rename.rs`,
+  `commands/operation_log.rs`), plus `rename_file`'s volume guess (`local_volume_id_for_path`), `prepare_search_index`'s
+  warm-up (`commands/search.rs`), and the pane `mkdir`'s hand name checks. Each moves into its engine start with a cell,
+  or `apps/desktop/src-tauri/src/commands/DETAILS.md` lists it with why it's the caller's.
+- **Intentions**: no door picks a volume or repeats a check the engine owns.
+- **Landmines**: the preview's routed pick runs before the scan watchdog exists, so it keeps its own bound (15 s today)
+  and falls back to the parent volume. Trash's refusal keeps its variant and side.
+- **Test plan**: an archive and a `.git` source scan through their routed volumes from the engine, the demo's host
+  included; trash's routed refusals unchanged in kind.
+- **DONE**: no window command checks or routes anything its engine start doesn't, and the audit's list is in
+  `commands/DETAILS.md`.
 
 ### TC3: progress for agents, from the same projection (with #1995)
 
@@ -387,24 +445,41 @@ TC1 before #1993's Wave 2 goes on; TC2 before M9a; TC4 before #1994 records whic
   throttle cell.
 - **DONE**: a `cmdr` copy with `--wait` shows live progress in the dev app, with no poll.
 
-### TC4: provenance is the backend's (before #1994 records which agent)
+### TC4a: every write credits who started it (before M10b and #1994)
 
-- **Scope**: `ToolCtx::stamp` puts a start handle on the payload where it puts `initiator` today: minted by the backend
-  and checkable by it (a registry entry or a sealed value, the implementer's call). The window's write commands take
-  that handle, optional, in place of an `Initiator`, and resolve it, crediting the person when there's none. A sync's
-  `agentEdited` is decided by its backend session, which every review edit reaches (`sync_set_action` and its siblings
-  in `commands/sync.rs`), so `sync_start` stops taking an initiator, as `commands/agent/bulk_rename.rs` already decides
-  a bulk rename's. The frontend keeps `Initiator` for display only
-  (`apps/desktop/src/lib/operation-log/operation-log-labels.ts`).
-- **Intentions**: "who started this" has one author, and #1994 adds which agent to the backend's record with no new wire
-  field.
-- **Landmines**: an unknown or expired handle never resolves to `user`, today's rule in `mcp-listeners.ts` (anything but
-  `agent` is `aiClient`). A handle outlives a five-minute ask and a dialog left open. `guard` stays on the payload:
-  arming is the frontend's call. The write commands' bindings regenerate, and the demo's mirror follows.
-- **Test plan**: per flow: an agent-opened dialog a person confirms credits the agent; the same dialog opened by the
-  person credits `user`; a named `mkdir` round trip credits the agent; a forged or expired handle credits `aiClient`; a
-  sync with an edited row journals `agentEdited`.
-- **DONE**: no write command takes an `Initiator` from the webview.
+- **Scope**:
+  - **Proposals** record their proposer's `Initiator` (the propose call's `Caller::initiator()`; #1994 adds which agent)
+    on the proposal row, through a store migration, and the approval bridge and `bulk_rename_initiator` read it: an
+    outside client's approved proposal credits `aiClient`, and a reviewed edit still makes it mixed provenance.
+  - **The archive move-out** takes its caller's initiator (`route_archive_move_out`).
+  - **Sync**: the session records its proposal's provenance at `sync_open` and hands it on when a preset re-opens the
+    dialog on new folders; `sync_start` stops taking an initiator, and the session decides `agentEdited` from the plan
+    against the proposal, as `commands/agent/bulk_rename.rs` decides a bulk rename's.
+- **Intentions**: every provenance decision is the backend's; the frontend relays only the stamp on an agent-opened
+  dialog or round trip (sealed in TC4b).
+- **Landmines**: the proposal row's new column is an appended `Migration` in the agent store's ladder
+  (`apps/desktop/src-tauri/src/agent/store/CLAUDE.md`), and a row stored before it reads as `agent`, today's credit for
+  every stored proposal. "Edited" is a diff against the proposal, ❌ never a touch: a preset that lands back on the
+  proposed plan isn't an edit. The guard's line keeps its initiator (`started-elsewhere-guard.ts`).
+- **Test plan**: per command that takes an initiator today (`write_ops.rs`: create, delete, trash; `volume_copy.rs`:
+  copy, move, rename by move, compress; `rename.rs`: rename, move to trash; `attributes.rs`; `operation_log.rs`:
+  rollback; `sync.rs`; `agent/bulk_rename.rs`), a cell that an agent-opened flow credits the agent and a person's own
+  credits `user`. Plus: an outside client's approved proposal credits `aiClient`; an agent-opened move out of a zip
+  credits the agent (first pinning what it journals today); a preset that changes nothing journals `agent`, and one that
+  changes a row journals `agentEdited`.
+- **DONE**: § 7's bugs 2, 3, and 4 are fixed and pinned, and no command decides provenance from a frontend flag.
+
+### TC4b: a sealed stamp (inside #1994's design)
+
+- **Scope**: `ToolCtx::stamp` adds a sealed value beside the display `initiator`: the backend's own MAC over the
+  initiator and, with #1994, which agent, keyed per process, so nothing is stored and nothing expires. Write commands
+  unseal it and never read the display field; a missing stamp credits the person, and one that fails to unseal credits
+  `aiClient`, ❌ never `user` (today's rule in `mcp-listeners.ts`).
+- **Intentions**: when the relayed fact becomes an identity, the webview can carry it and can't change it.
+- **Landmines**: the guard keeps reading the display field; a stamp from before a restart fails to unseal, so it credits
+  `aiClient`.
+- **Test plan**: a forged, altered, and pre-restart stamp each credit `aiClient`; an intact one credits its agent.
+- **DONE**: decided and built with #1994's grant record; no write command reads provenance from plain wire data.
 
 ## Invariants (the close-out review checks each)
 
@@ -413,13 +488,15 @@ TC1 before #1993's Wave 2 goes on; TC2 before M9a; TC4 before #1994 records whic
 3. Every crate tool's input schema derives from its request type (or a cell pins it there, under the fallback), uses
    only the allowed keywords, and is pinned by the tools-list fixture; a request's enums are the tool's own.
 4. A miss is an answer; a failure is a typed variant, a tool's own or the shared `Failure`, whose `data.reason` token
-   means one thing across tools; ❌ never classified by its words.
+   means one thing across every door; ❌ never classified by its words.
 5. The budget cut, the paging remainder, and spoken twins happen in `shape`; `run` returns raw values, the caller's
    page, and totals.
 6. One table, one `admit`, one path door, one ask gate; no `Caller` for a person; no operation calls `admit`.
 7. One door per verb: each verb has one public engine start that every door calls, holding the checks and routing that
-   apply to every caller; no door repeats them, and the frontend picks no engine.
-8. Provenance is decided in the backend (from TC4): no write command takes an `Initiator` from the webview.
+   apply to every caller; no door repeats them, and the frontend picks no engine. Every local move runs the local
+   engine.
+8. Provenance is decided in the backend: who proposed, who opened, and whether a person edited; the frontend relays only
+   a backend stamp (sealed from TC4b).
 9. Agents' waits subscribe to a host signal fed beside the window's events: no poll, no second sink seam.
 10. Window commands call their engine directly; no hot path gained a hop or a copy.
 11. Converted and moved tools' goldens match their earlier commit, or a reviewed commit names each text that moved.
@@ -427,10 +504,12 @@ TC1 before #1993's Wave 2 goes on; TC2 before M9a; TC4 before #1994 records whic
 
 ## For David
 
-1. **The window's share**: TC2 (one door per verb) lands; the core layer and the rest of the migration stay cut behind
-   the #1998 trigger. Recommended: yes.
-2. **TC4**: write commands stop taking an `Initiator` from the webview, and a sync's `agentEdited` moves to Rust.
-   Recommended: yes, before #1994 records which agent.
-3. **Derive tool schemas from the typed requests** (schemars, already in the lockfile), with one reviewed content diff
+1. **The window's share**: TC2a and TC2b (one door per verb, the local engine first) land; the core layer and the rest
+   of the migration stay cut behind the #1998 trigger. Recommended: yes.
+2. **TC4a**: credit decided in the backend (proposals remember their proposer, sync decides `agentEdited` from a real
+   diff, the archive move-out carries its caller). Recommended: yes, before M10b and #1994.
+3. **TC4b**: a sealed stamp so the webview never carries an agent's identity as plain data. Recommended: decide inside
+   #1994's design, leaning yes.
+4. **Derive tool schemas from the typed requests** (schemars, already in the lockfile), with one reviewed content diff
    of the tools-list fixture. Recommended: yes, with the hand-schema fallback.
-4. **Keep the crate's name** (`cmdr-agent-tools`, no `cmdr-core`). Recommended: keep.
+5. **Keep the crate's name** (`cmdr-agent-tools`, no `cmdr-core`). Recommended: keep.
