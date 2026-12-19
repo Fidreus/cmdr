@@ -39,7 +39,6 @@ use sqlite_wasm_rs as _;
 
 pub mod app_path;
 pub mod apple_double;
-pub mod archive_extensions;
 pub mod archive_format;
 #[cfg(target_os = "macos")]
 pub mod attr_buf;

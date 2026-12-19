@@ -987,7 +987,7 @@
   },
   "settings.archiveExtensions.zip.label": "Archive extensions",
   "@settings.archiveExtensions.zip.label": {
-    "description": "Row label in Settings > Behavior > Opening files, right under the “Archives” row (settings.archives.zip.label). The row holds an editable, comma-separated list of the file extensions Cmdr browses as archives (.zip, .7z, .rar, …), which people can add to or remove from. “Extensions” are file name endings like .zip.",
+    "description": "Row label in Settings > Behavior > Opening files, right under the “Archives” row (settings.archives.zip.label). The row holds an editable, comma-separated list of the file extensions Cmdr browses as archives (.zip, .7z, .rar, …), which people can add to or remove from. “Extensions” are filename endings like .zip.",
     "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archiveExtensions.zip.description": "Files ending in these are archives you can browse. Separate them with commas.",
@@ -1001,7 +1001,7 @@
   },
   "settings.archiveExtensions.ooxml.label": "Document and package extensions",
   "@settings.archiveExtensions.ooxml.label": {
-    "description": "Row label in Settings > Behavior > Opening files, right under the “Documents and packages” row (settings.archives.ooxml.label). The row holds an editable, comma-separated list of the extensions of archive-based documents and app packages (.docx, .epub, .jar, .cbz, …). “Extensions” are file name endings like .docx.",
+    "description": "Row label in Settings > Behavior > Opening files, right under the “Documents and packages” row (settings.archives.ooxml.label). The row holds an editable, comma-separated list of the extensions of archive-based documents and app packages (.docx, .epub, .jar, .cbz, …). “Extensions” are filename endings like .docx.",
     "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archiveExtensions.ooxml.description": "Files ending in these count as documents and packages. Separate them with commas.",
@@ -1046,7 +1046,7 @@
   },
   "settings.archiveExtensions.problem.invalid": "“{text}” can’t be an extension. Take out any spaces, slashes, and extra dots.",
   "@settings.archiveExtensions.problem.invalid": {
-    "description": "Message under an extension list in Settings > Behavior > Opening files when one comma-separated item can't be a file name ending (it has a space inside, a slash, or two dots in a row). Nothing is saved until it's fixed. Never use the words “error” or “failed”.",
+    "description": "Message under an extension list in Settings > Behavior > Opening files when one comma-separated item can't be a filename ending (it has a space inside, a slash, or two dots in a row). Nothing is saved until it's fixed. Never use the words “error” or “failed”.",
     "placeholders": {
       "text": "the item as the person typed it (for example “.tar gz”), never translated"
     },
