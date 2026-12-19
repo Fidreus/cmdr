@@ -313,9 +313,20 @@ async fn rename_managed_inner(
     let op_id = descriptor.operation_id.clone();
     // Cloned: the closure takes `volume_id`, and the record after the op needs it.
     let journal_volume_id = volume_id.clone();
-    let local_meta = natives
-        .as_ref()
-        .and_then(|(from, _)| std::fs::symlink_metadata(from).ok());
+    // On the blocking pool: a "local" path can be a network mount (smbfs, NFS), where a stat
+    // can block for minutes and would stall a runtime worker. A probe that didn't finish
+    // journals no kind, size, or mtime, the same fail-safe as a failed one.
+    let local_meta = match natives.as_ref() {
+        Some((from, _)) => {
+            let from = from.clone();
+            host.runtime()
+                .spawn_blocking(move || std::fs::symlink_metadata(&from).ok())
+                .await
+                .ok()
+                .flatten()
+        }
+        None => None,
+    };
     let volume_snapshot = if on_local_disk {
         None
     } else {
