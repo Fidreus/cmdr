@@ -365,7 +365,7 @@ pub(crate) fn changed_while_asking() -> ToolError {
 
 /// The typed result for every answer but a yes. A decline counts as a problem, so the repeat breaker
 /// stops a model asking again within a turn.
-fn refusal_for(answer: AskAnswer) -> ToolError {
+pub(super) fn refusal_for(answer: AskAnswer) -> ToolError {
     let (refusal, message) = match answer {
         AskAnswer::Declined => ("declined", "The person said no, so nothing happened."),
         AskAnswer::Expired => ("expired", "Nobody answered the question in time, so nothing happened."),

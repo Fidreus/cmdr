@@ -3,6 +3,7 @@
 //! same answers through its dispatch.
 
 use super::*;
+use crate::ctx::{ToolAnswer, ToolFailure};
 use crate::test_support::{agent_call, host_with_engine, host_without_engine};
 use cmdr_operations::testing::QueuedOperationFixture;
 use cmdr_operations::{WriteOperationError, WriteOperationType};
@@ -108,9 +109,12 @@ async fn a_retained_failure_is_refused_as_unknown() {
     .await;
     assert_eq!(
         answer,
-        Err(ToolFailure::invalid_params(format!(
-            "Unknown operationId '{id}': it isn't a currently queued, running, or paused operation. See cmdr://state operations."
-        )))
+        Err(ToolFailure {
+            data: Some(json!({ "refusal": "notControllable", "operationId": id.as_str() })),
+            ..ToolFailure::invalid_params(format!(
+                "Unknown operationId '{id}': it isn't a currently queued, running, or paused operation. See cmdr://state operations."
+            ))
+        })
     );
 }
 
@@ -133,9 +137,12 @@ async fn with_no_engine_the_queue_answers_as_empty() {
         "OK: Nothing to resume: no operation is paused. See cmdr://state operations."
     );
 
-    let unknown = ToolFailure::invalid_params(
-        "Unknown operationId 'op-1': it isn't a currently queued, running, or paused operation. See cmdr://state operations.",
-    );
+    let unknown = ToolFailure {
+        data: Some(json!({ "refusal": "notControllable", "operationId": "op-1" })),
+        ..ToolFailure::invalid_params(
+            "Unknown operationId 'op-1': it isn't a currently queued, running, or paused operation. See cmdr://state operations.",
+        )
+    };
     for action in ["pause", "resume", "cancel", "continue_without_gone", "skip_locked"] {
         let answer = queue(&host, &call, &json!({ "action": action, "operationId": "op-1" })).await;
         assert_eq!(answer, Err(unknown.clone()), "{action}");
@@ -180,27 +187,36 @@ fn an_unknown_id_is_not_controllable() {
 
 // ── The replies ─────────────────────────────────────────────────────────────
 
-/// The whole mapping in one place: an `OK` means the caller's intent holds
-/// (the queue stopped, or already was stopped), and nothing else may be
-/// phrased as one.
+/// The whole mapping in one place: an `OK` means the caller's intent holds (the queue stopped,
+/// or already was stopped), and nothing else may be phrased as one.
 #[test]
 fn only_an_outcome_the_caller_asked_for_answers_ok() {
-    for (outcome, expected_ok) in [
-        (PauseOutcome::Applied, true),
-        (PauseOutcome::AlreadyInState, true),
-        (PauseOutcome::NotApplicable, false),
-    ] {
-        assert_eq!(
-            pause_reply(&OperationId::from_wire("op-1"), outcome).is_ok(),
-            expected_ok,
-            "pause reply for {outcome:?}"
-        );
-        assert_eq!(
-            resume_reply(&OperationId::from_wire("op-1"), outcome).is_ok(),
-            expected_ok,
-            "resume reply for {outcome:?}"
-        );
-    }
+    let id = || OperationId::from_wire("op-1");
+    let words = |answer: Result<QueueOutcome, Failure<QueueRefusal>>| answer.ok().map(|outcome| outcome.words());
+    assert_eq!(
+        words(pause_answer(id(), PauseOutcome::Applied)).as_deref(),
+        Some("OK: Paused operation op-1.")
+    );
+    assert_eq!(
+        words(pause_answer(id(), PauseOutcome::AlreadyInState)).as_deref(),
+        Some("OK: Operation op-1 was already paused.")
+    );
+    assert!(matches!(
+        pause_answer(id(), PauseOutcome::NotApplicable),
+        Err(Failure::Tool(QueueRefusal::NotRunning { .. }))
+    ));
+    assert_eq!(
+        words(resume_answer(id(), PauseOutcome::Applied)).as_deref(),
+        Some("OK: Resumed operation op-1.")
+    );
+    assert_eq!(
+        words(resume_answer(id(), PauseOutcome::AlreadyInState)).as_deref(),
+        Some("OK: Operation op-1 was already running.")
+    );
+    assert!(matches!(
+        resume_answer(id(), PauseOutcome::NotApplicable),
+        Err(Failure::Tool(QueueRefusal::NotPaused { .. }))
+    ));
 }
 
 /// A pause during the scan reads exactly like any other pause, because it
@@ -208,48 +224,25 @@ fn only_an_outcome_the_caller_asked_for_answers_ok() {
 /// hedged version told users a pause was coming that never arrived.
 #[test]
 fn a_pause_that_happened_says_so_without_hedging() {
-    let reply = pause_reply(&OperationId::from_wire("op-1"), PauseOutcome::Applied);
-    assert_eq!(text(reply), "OK: Paused operation op-1.");
+    let id = OperationId::from_wire("op-1");
+    assert_eq!(QueueOutcome::Paused(id).words(), "OK: Paused operation op-1.");
 }
 
 /// Only the answer that reached the operation earns an `OK`, worded for what it did.
 #[test]
 fn an_answer_that_reached_the_operation_says_what_it_does() {
-    let id = OperationId::from_wire("op-1");
+    let id = || OperationId::from_wire("op-1");
     assert_eq!(
-        text(continue_reply(&id, SourcesGoneAnswerOutcome::Continued)),
+        QueueOutcome::Continued(id()).words(),
         "OK: Operation op-1 is carrying on with the sources that are still there."
     );
     assert_eq!(
-        text(locked_reply(
-            &id,
-            LockedSourcesAnswer::Skip,
-            LockedSourcesAnswerOutcome::Answered
-        )),
+        QueueOutcome::LockedAnswered(id(), LockedSourcesAnswer::Skip).words(),
         "OK: Operation op-1 is leaving its Locked items where they are and moving the rest."
     );
     assert_eq!(
-        text(locked_reply(
-            &id,
-            LockedSourcesAnswer::MoveAnyway,
-            LockedSourcesAnswerOutcome::Answered
-        )),
+        QueueOutcome::LockedAnswered(id(), LockedSourcesAnswer::MoveAnyway).words(),
         "OK: Operation op-1 is moving its Locked items too, unlocking each for the move and locking it again where it lands."
-    );
-    let settled = ToolFailure::invalid_params(
-        "Unknown operationId 'op-1': it settled before the answer arrived. See cmdr://state operations.",
-    );
-    assert_eq!(
-        continue_reply(&id, SourcesGoneAnswerOutcome::UnknownOperation),
-        Err(settled.clone())
-    );
-    assert_eq!(
-        locked_reply(
-            &id,
-            LockedSourcesAnswer::Skip,
-            LockedSourcesAnswerOutcome::UnknownOperation
-        ),
-        Err(settled)
     );
 }
 
@@ -350,4 +343,97 @@ fn no_sweep_reply_uses_the_words_this_app_refuses() {
             assert!(text.starts_with("OK: "), "got {text}");
         }
     }
+}
+
+// ── The refusals ────────────────────────────────────────────────────────────
+
+/// One cell per variant: its token rides `refusal`, its fields beside it (camelCase), and its
+/// sentence is the one a model reads. A refusal's tag comes first.
+#[test]
+fn every_queue_refusal_has_its_token_its_fields_and_its_sentence() {
+    use crate::tool::WireRefusal;
+    let expected = [
+        (
+            json!({ "refusal": "notRunning", "operationId": "op-1" }),
+            "Operation op-1 isn't running, so there's nothing to pause: it's queued or already over. See cmdr://state operations for its current status.",
+        ),
+        (
+            json!({ "refusal": "notPaused", "operationId": "op-1" }),
+            "Operation op-1 isn't paused, so there's nothing to resume: it's queued or already over. See cmdr://state operations for its current status.",
+        ),
+        (
+            json!({ "refusal": "notAsking", "operationId": "op-1", "question": "sourcesGone" }),
+            "Operation op-1 isn't asking about sources that left, so there's nothing to carry on: someone answered first, or it never asked. See pendingSourcesGone in cmdr://state operations.",
+        ),
+        (
+            json!({ "refusal": "notAsking", "operationId": "op-1", "question": "lockedSources" }),
+            "Operation op-1 isn't asking about Locked items, so there's nothing to answer: someone answered first, or it never asked. See pendingLockedSources in cmdr://state operations.",
+        ),
+        (
+            json!({ "refusal": "notControllable", "operationId": "op-1" }),
+            "Unknown operationId 'op-1': it isn't a currently queued, running, or paused operation. See cmdr://state operations.",
+        ),
+        (
+            json!({ "refusal": "settledMeanwhile", "operationId": "op-1" }),
+            "Unknown operationId 'op-1': it settled before the answer arrived. See cmdr://state operations.",
+        ),
+    ];
+    let every = QueueRefusal::every_variant();
+    // A variant added without a row above fails the build here, not silently.
+    for refusal in &every {
+        match refusal {
+            QueueRefusal::NotRunning { .. }
+            | QueueRefusal::NotPaused { .. }
+            | QueueRefusal::NotAsking { .. }
+            | QueueRefusal::NotControllable { .. }
+            | QueueRefusal::SettledMeanwhile { .. } => {}
+        }
+    }
+    assert_eq!(every.len(), expected.len(), "a cell per variant");
+    for (refusal, (wire, sentence)) in every.iter().zip(expected) {
+        assert_eq!(json::wire(refusal), wire);
+        assert_eq!(refusal.message(), sentence);
+    }
+}
+
+/// A by-id action that names no id, or an empty one, is the decode-level refusal, and an empty
+/// `operationIds` is `invalidParams` too.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_missing_or_empty_id_is_an_invalid_param() {
+    let host = host_without_engine();
+    let call = agent_call();
+    for params in [
+        json!({ "action": "pause" }),
+        json!({ "action": "pause", "operationId": "" }),
+    ] {
+        let failure = queue(&host, &call, &params).await.expect_err("no id");
+        let data = failure.data.expect("typed");
+        assert_eq!(data["refusal"], "invalidParams");
+        assert_eq!(data["field"], "operationId");
+        assert_eq!(data["takes"], "an operation id for that action");
+    }
+    let failure = queue(&host, &call, &json!({ "action": "cancel", "operationIds": [] }))
+        .await
+        .expect_err("empty list");
+    let data = failure.data.expect("typed");
+    assert_eq!(data["field"], "operationIds");
+    assert_eq!(data["takes"], "a non-empty array of strings");
+    assert_eq!(
+        failure.message,
+        "'operationIds' takes a non-empty array of strings; got []."
+    );
+
+    let failure = queue(&host, &call, &json!({ "action": "cancel", "operationIds": [7] }))
+        .await
+        .expect_err("a misshapen list");
+    assert_eq!(failure.data.expect("typed")["field"], "operationIds[0]");
+
+    let failure = queue(&host, &call, &json!({ "action": "move_locked", "operationId": "op-1" }))
+        .await
+        .expect_err("no such action");
+    let data = failure.data.expect("typed");
+    assert_eq!(
+        (data["refusal"].as_str(), data["field"].as_str()),
+        (Some("invalidParams"), Some("action"))
+    );
 }

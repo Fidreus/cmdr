@@ -112,6 +112,45 @@ is the crate's, so the app's callers read `crate::location::facts::now()` until 
   - **No wrong zero**: a total the scan hasn't counted is `null`, and a count the source doesn't keep (the journal has
     no skip count) is left out. Sizes carry `…Human` twins and progress a `spoken` line.
 
+## The typed tool (`tool.rs`, `json.rs`)
+
+A tool is one caller-facing verb over explicit places: a typed request, a typed answer, typed refusals, and a `run` over
+the host's seams (`docs/specs/typed-core-plan.md` § 1). Only `shape` and the adapter know the wire.
+
+- **A trait, not a macro**: `Tool`'s associated types give the adapter one generic `json::run::<T>` that reads every
+  part typed, the signature stays visible to readers and codegraph, and a compile error points at the tool's own code.
+  Static dispatch only (`async fn` in the impl, `+ Send` in the trait), so no `async_trait` and no `dyn`.
+- **The request** derives only `Deserialize`, `JsonSchema`, and `Debug`, with `pub(crate)` fields, so a field `run`
+  never reads is a compiler warning (a derived `Serialize` or `PartialEq` would read every field and silence it). A cell
+  checks a request through its fields, ❌ never `==`. Its filter enums are the tool's own types, never an engine's, so a
+  contract changes only on purpose; a cell pins each token to the engine enum's wire spelling. A doc comment on an enum
+  becomes its field's description, so those use plain `//`.
+- **Decoding** is the adapter's. A bad field is named from the deserializer's path (`serde_path_to_error`), the value it
+  got from the params at that path, and what its schema takes, as `refusal: "invalidParams"` with `field`, `got` (absent
+  when the field was), and `takes`. A failure at the root names the first required field the params lack, read off the
+  schema and the params, ❌ never off serde's message. A clamp stays a clamp: `limit` decodes wide and clamps in `run`,
+  where a narrow type would start refusing.
+- **The schema is derived** (`json::schema_of`) from the request through `schemars`, then tidied to the keywords every
+  provider takes (`type`, `properties`, `required`, `additionalProperties`, `items`, `enum`, `minimum`, `maximum`,
+  `minItems`, `maxItems`, `description`): subschemas inlined, every object closed down to the leaves, an `Option` as its
+  inner type (and not required), a documented enum's `oneOf` folded into one `enum` with the variants' docs moved into
+  the field's description, `default`, `format`, `title`, and `$schema` dropped, and the keys put in the order a model
+  reads them. Anything the pass doesn't know stays, so the allowed-keyword cell (`schemas/tests.rs`) fails loudly.
+  **Fallback** if a future request can't derive cleanly: the hand `json!` schema stays and a cell pins it to the type
+  (properties, types, enums, required).
+- **`queue` stays one flat object** (an `action` enum with snake_case renames, and optional ids checked in `run`): a
+  serde-tagged enum derives a top-level `oneOf`, which Anthropic refuses.
+- **Failures map once**, in the adapter, onto `ToolFailure`: a tool's refusal (`WireRefusal`, internally tagged) puts
+  its token in `data.refusal`, its fields beside it, and its sentence in `message`, as -32602; `Failure::InvalidParam`
+  is `invalidParams`; `Failure::Unavailable(seam)` is -32603 with `refusal: "unavailable"` and `seam`;
+  `Failure::Internal` keeps `data: null`.
+- **One refusal key, `data.refusal`.** The token list is the app's `tools/refusal_tokens.rs`; the crate's
+  `refusal_tokens()` is the typed tools' share of it, and the app's cell checks the two agree. `unknownOperation` means
+  "no journal row with this id" (as rollback's does); `notControllable` is `queue`'s "not queued, running, or paused".
+- **Key order**: under the app's `preserve_order`, a typed answer serializes in field order, so fields are declared in
+  the goldens' order (`operations_list` rows lead with `devSummary`), and a refusal's tag comes first. The crate's own
+  build has no `preserve_order`, so its cells compare values, ❌ never text.
+
 ## The shared helpers
 
 - **One fitter, one estimate.** `fit_to_result_budget` takes the budget as a value; the app's
@@ -127,8 +166,8 @@ is the crate's, so the app's callers read `crate::location::facts::now()` until 
 
 ## The public surface
 
-Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19, at M1 + M2 + M3a): 29 root promises
-(26 names plus the three `pub mod` lines), three public modules, 29 items in them. Item by item:
+Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19, at M1 + M2 + M3a + TC1): 30 root
+promises (27 names plus the three `pub mod` lines), three public modules, 29 items in them. Item by item:
 
 - **Call types (4)**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. Every handler's signature.
 - **The host (2)**: `Host`, `HostBuilder`. No `HandleType`: `Host` is a struct of values and seams, not a handle with
@@ -138,6 +177,9 @@ Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19
   builds each, so each is a promise by nature; each later seam adds its trait (and its answer type, if it has one).
 - **The fitter and estimate (5)**: `fit_to_result_budget`, `FittedItems`, `estimate_serialized_tokens`,
   `estimate_tokens_str`, `CHARS_PER_TOKEN_ESTIMATE`. Single-sourced here for the app's agent and tools alike.
+- **The typed tools' token list (1)**: `refusal_tokens()`, the refusal tokens the crate's typed tools can answer, which
+  the app's `tools/refusal_tokens.rs` checks itself against (one token, one meaning, across every door). The unit and
+  the adapter (`Tool`, `json::run`) stay crate-private: the surface is still one handler fn and one schema fn per tool.
 - **Shared shapers (8)**: `is_false`, `is_zero`, `holds_escape`, `shown`, `shown_opt`, `string_list_param`,
   `status_token`, `freshness_token`. The app's tools and the crate's both read them, so one copy.
 - **`pub mod schemas` (5 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
@@ -149,8 +191,8 @@ Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19
   The resolver's whole contract: dozens of app callers and every later path tool speak it, so it's one module rather
   than a facade. `nearby` stays crate-private (only the miss builder calls it).
 
-Each later tool adds one fn to `schemas` and one to its family's module (and a family's first tool one public module):
-raise the ceiling in the same commit, adding the item here.
+Each later tool adds one fn to `schemas` and one to its family's module (and a family's first tool one public module);
+its request type, refusal, and `Tool` impl stay private: raise the ceiling in the same commit, adding the item here.
 
 ## Testing
 

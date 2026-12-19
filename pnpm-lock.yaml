@@ -203,7 +203,7 @@ overrides:
   svgo@4>css-what: ^8.1.0
 
 patchedDependencies:
-  '@srsholmes/tauri-playwright@0.4.1': 12f4233515bc35cb00cd3b85a96aa895cde5a519c271a67dcce87e11dffd3c28
+  '@srsholmes/tauri-playwright@0.4.1': 7cc814a3fc559a48e646ab835cc85477081a16b837e3f301b89bc28d55b6fc8e
 
 importers:
 
@@ -421,7 +421,7 @@ importers:
         version: 1.66.0
       '@srsholmes/tauri-playwright':
         specifier: ^0.4.1
-        version: 0.4.1(patch_hash=12f4233515bc35cb00cd3b85a96aa895cde5a519c271a67dcce87e11dffd3c28)(@playwright/test@1.66.0)
+        version: 0.4.1(patch_hash=7cc814a3fc559a48e646ab835cc85477081a16b837e3f301b89bc28d55b6fc8e)(@playwright/test@1.66.0)
       '@sveltejs/adapter-static':
         specifier: ^4.0.1
         version: 4.0.1(@sveltejs/kit@3.5.2(@opentelemetry/api@1.10.0)(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2(@typescript-eslint/types@8.75.0))(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))(svelte@5.60.2(@typescript-eslint/types@8.75.0))(typescript@6.0.3)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))
@@ -8987,7 +8987,7 @@ snapshots:
 
   '@speed-highlight/core@1.2.17': {}
 
-  '@srsholmes/tauri-playwright@0.4.1(patch_hash=12f4233515bc35cb00cd3b85a96aa895cde5a519c271a67dcce87e11dffd3c28)(@playwright/test@1.66.0)':
+  '@srsholmes/tauri-playwright@0.4.1(patch_hash=7cc814a3fc559a48e646ab835cc85477081a16b837e3f301b89bc28d55b6fc8e)(@playwright/test@1.66.0)':
     dependencies:
       '@playwright/test': 1.66.0
 

@@ -20,99 +20,363 @@ use cmdr_operations::{
     LifecycleStatus, LockedSourcesAnswer, LockedSourcesAnswerOutcome, OperationSnapshot, Operations, PauseAllOutcome,
     PauseOutcome, SourcesGoneAnswerOutcome,
 };
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::ctx::{CallCtx, ToolAnswer, ToolFailure};
+use crate::ctx::{CallCtx, ToolAnswer};
 use crate::host::Host;
-use crate::params::string_list_param;
+use crate::json;
+use crate::tool::{Failure, Tool, WireRefusal};
+
+// What `queue` does. Tokens keep today's snake_case spelling. (A plain comment: a doc comment on an
+// enum would become its field's description on the wire.)
+#[derive(Deserialize, JsonSchema, Debug, Clone, Copy)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum QueueAction {
+    Pause,
+    Resume,
+    Cancel,
+    ContinueWithoutGone,
+    SkipLocked,
+    PauseAll,
+    ResumeAll,
+}
+
+/// `queue`'s request: one flat object (a serde-tagged enum would derive a top-level `oneOf`,
+/// which Anthropic refuses), with the ids checked in `run`.
+#[derive(Deserialize, JsonSchema, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct QueueRequest {
+    /// pause | resume | cancel | continue_without_gone | skip_locked | pause_all | resume_all.
+    /// pause acts on a running operation; a queued one isn't touching a device yet, so pausing
+    /// it is refused rather than silently ignored. cancel keeps what's already written.
+    /// continue_without_gone answers an operation's pendingSourcesGone question by carrying on
+    /// with the sources still there (cancel is the other answer). skip_locked answers a move's
+    /// pendingLockedSources question by leaving the Locked items where they are and moving the
+    /// rest (cancel is another answer).
+    pub(crate) action: QueueAction,
+    /// Operation to act on (required for pause / resume / cancel / continue_without_gone /
+    /// skip_locked unless operationIds is given). See cmdr://state operations.
+    pub(crate) operation_id: Option<String>,
+    /// For cancel only: several operations to cancel at once.
+    #[schemars(length(min = 1))]
+    pub(crate) operation_ids: Option<Vec<String>>,
+}
+
+/// `queue_move_locked`'s request.
+#[derive(Deserialize, JsonSchema, Debug)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct QueueMoveLockedRequest {
+    /// The move parked on a pendingLockedSources question. See cmdr://state operations.
+    pub(crate) operation_id: String,
+}
+
+/// The question an operation parked on, which an answer found nobody asking.
+#[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum AskedQuestion {
+    /// Some sources left while it waited.
+    SourcesGone,
+    /// A move met Locked items.
+    LockedSources,
+}
+
+/// What `queue` and `queue_move_locked` refuse.
+#[derive(Serialize, Debug, PartialEq, Eq)]
+#[serde(tag = "refusal", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub(crate) enum QueueRefusal {
+    /// `pause`, and the engine said `NotApplicable`: the operation isn't running.
+    NotRunning { operation_id: String },
+    /// `resume`, and the engine said `NotApplicable`: the operation isn't paused.
+    NotPaused { operation_id: String },
+    /// An answer to a question the operation isn't asking.
+    NotAsking {
+        operation_id: String,
+        question: AskedQuestion,
+    },
+    /// The id isn't a queued, running, or paused operation (it may be journaled).
+    NotControllable { operation_id: String },
+    /// The operation settled before the answer arrived.
+    SettledMeanwhile { operation_id: String },
+}
+
+impl WireRefusal for QueueRefusal {
+    fn message(&self) -> String {
+        match self {
+            Self::NotRunning { operation_id } => format!(
+                "Operation {operation_id} isn't running, so there's nothing to pause: it's queued or already over. See cmdr://state operations for its current status."
+            ),
+            Self::NotPaused { operation_id } => format!(
+                "Operation {operation_id} isn't paused, so there's nothing to resume: it's queued or already over. See cmdr://state operations for its current status."
+            ),
+            Self::NotAsking {
+                operation_id,
+                question: AskedQuestion::SourcesGone,
+            } => format!(
+                "Operation {operation_id} isn't asking about sources that left, so there's nothing to carry on: someone answered first, or it never asked. See pendingSourcesGone in cmdr://state operations."
+            ),
+            Self::NotAsking {
+                operation_id,
+                question: AskedQuestion::LockedSources,
+            } => format!(
+                "Operation {operation_id} isn't asking about Locked items, so there's nothing to answer: someone answered first, or it never asked. See pendingLockedSources in cmdr://state operations."
+            ),
+            Self::NotControllable { operation_id } => format!(
+                "Unknown operationId '{operation_id}': it isn't a currently queued, running, or paused operation. See cmdr://state operations."
+            ),
+            Self::SettledMeanwhile { operation_id } => format!(
+                "Unknown operationId '{operation_id}': it settled before the answer arrived. See cmdr://state operations."
+            ),
+        }
+    }
+
+    fn every_variant() -> Vec<Self> {
+        let operation_id = || "op-1".to_string();
+        vec![
+            Self::NotRunning {
+                operation_id: operation_id(),
+            },
+            Self::NotPaused {
+                operation_id: operation_id(),
+            },
+            Self::NotAsking {
+                operation_id: operation_id(),
+                question: AskedQuestion::SourcesGone,
+            },
+            Self::NotAsking {
+                operation_id: operation_id(),
+                question: AskedQuestion::LockedSources,
+            },
+            Self::NotControllable {
+                operation_id: operation_id(),
+            },
+            Self::SettledMeanwhile {
+                operation_id: operation_id(),
+            },
+        ]
+    }
+}
+
+/// What a `queue` action did, as the manager's typed outcome says. `shape` words it.
+#[derive(Debug)]
+pub(crate) enum QueueOutcome {
+    Paused(OperationId),
+    AlreadyPaused(OperationId),
+    Resumed(OperationId),
+    AlreadyRunning(OperationId),
+    Cancelled(OperationId),
+    CancelledSeveral(usize),
+    Continued(OperationId),
+    LockedAnswered(OperationId, LockedSourcesAnswer),
+    PausedAll(PauseAllOutcome),
+    ResumedAll(PauseAllOutcome),
+}
+
+impl QueueOutcome {
+    /// The agent-facing "OK: …" sentence. An `OK` means the caller's intent holds; every other
+    /// outcome is a refusal, because nothing changed.
+    fn words(&self) -> String {
+        match self {
+            Self::Paused(id) => format!("OK: Paused operation {id}."),
+            Self::AlreadyPaused(id) => format!("OK: Operation {id} was already paused."),
+            Self::Resumed(id) => format!("OK: Resumed operation {id}."),
+            Self::AlreadyRunning(id) => format!("OK: Operation {id} was already running."),
+            Self::Cancelled(id) => format!("OK: Cancelled operation {id} (kept already-copied files)."),
+            Self::CancelledSeveral(count) => format!(
+                "OK: Cancelled {} (kept already-copied files).",
+                pluralize(*count as u64, "operation")
+            ),
+            Self::Continued(id) => {
+                format!("OK: Operation {id} is carrying on with the sources that are still there.")
+            }
+            Self::LockedAnswered(id, LockedSourcesAnswer::MoveAnyway) => format!(
+                "OK: Operation {id} is moving its Locked items too, unlocking each for the move and locking it again where it lands."
+            ),
+            Self::LockedAnswered(id, LockedSourcesAnswer::Skip) => {
+                format!("OK: Operation {id} is leaving its Locked items where they are and moving the rest.")
+            }
+            Self::PausedAll(outcome) => pause_all_reply(*outcome),
+            Self::ResumedAll(outcome) => resume_all_reply(*outcome),
+        }
+    }
+}
 
 /// The `queue` tool. With no engine installed, every answer is what an engine with
 /// nothing running gives.
-pub async fn queue(host: &Host, _ctx: &CallCtx, params: &Value) -> ToolAnswer {
-    let engine = host.engine();
-    let action = params
-        .get("action")
-        .and_then(|v| v.as_str())
-        .ok_or_else(|| ToolFailure::invalid_params("Missing 'action' parameter"))?;
+pub(crate) struct QueueTool;
 
-    match action {
-        "pause_all" => Ok(json!(pause_all_reply(
-            engine.map(Operations::pause_all).unwrap_or_default()
-        ))),
-        "resume_all" => Ok(json!(resume_all_reply(
-            engine.map(Operations::resume_all).unwrap_or_default()
-        ))),
-        "pause" => {
-            let id = require_operation_id(params)?;
-            require_operation_exists(engine, &id)?;
-            pause_reply(
-                &id,
-                engine.map_or(PauseOutcome::NotApplicable, |ops| ops.pause_operation(&id)),
-            )
-        }
-        "resume" => {
-            let id = require_operation_id(params)?;
-            require_operation_exists(engine, &id)?;
-            resume_reply(
-                &id,
-                engine.map_or(PauseOutcome::NotApplicable, |ops| ops.resume_operation(&id)),
-            )
-        }
-        "cancel" => cancel(engine, params),
-        "continue_without_gone" => {
-            let id = require_operation_id(params)?;
-            require_operation_exists(engine, &id)?;
-            continue_reply(
-                &id,
-                engine.map_or(SourcesGoneAnswerOutcome::UnknownOperation, |ops| {
-                    ops.continue_without_gone_sources(&id)
-                }),
-            )
-        }
-        "skip_locked" => answer_locked(engine, params, LockedSourcesAnswer::Skip),
-        other => Err(ToolFailure::invalid_params(format!(
-            "action must be 'pause', 'resume', 'cancel', 'continue_without_gone', 'skip_locked', 'pause_all', or 'resume_all' (got '{other}')"
-        ))),
+impl Tool for QueueTool {
+    type Request = QueueRequest;
+    type Answer = QueueOutcome;
+    type Refusal = QueueRefusal;
+
+    async fn run(host: &Host, _call: &CallCtx, request: QueueRequest) -> Result<QueueOutcome, Failure<QueueRefusal>> {
+        steer(host.engine(), &request)
+    }
+
+    fn shape(answer: QueueOutcome, _budget: usize) -> Value {
+        json!(answer.words())
     }
 }
 
 /// The `queue_move_locked` tool: unlock a move's Locked items for it. `DevOnly` in the host's
 /// table, because it clears the user's Finder Locked flag or deny ACL:
 /// `crates/cmdr-operations/DETAILS.md` § Moving Locked items.
-pub async fn queue_move_locked(host: &Host, _ctx: &CallCtx, params: &Value) -> ToolAnswer {
-    answer_locked(host.engine(), params, LockedSourcesAnswer::MoveAnyway)
-}
+pub(crate) struct QueueMoveLockedTool;
 
-fn answer_locked(engine: Option<&Operations>, params: &Value, answer: LockedSourcesAnswer) -> ToolAnswer {
-    let id = require_operation_id(params)?;
-    require_operation_exists(engine, &id)?;
-    locked_reply(
-        &id,
-        answer,
-        engine.map_or(LockedSourcesAnswerOutcome::UnknownOperation, |ops| {
-            ops.answer_locked_sources(&id, answer)
-        }),
-    )
-}
+impl Tool for QueueMoveLockedTool {
+    type Request = QueueMoveLockedRequest;
+    type Answer = QueueOutcome;
+    type Refusal = QueueRefusal;
 
-/// The agent-facing answer to a pause request, from what the manager actually
-/// did with it.
-///
-/// An `OK` means the caller's intent holds. `Applied` earns one because the
-/// operation has parked (mid-scan as much as mid-write, since the walk honors
-/// the same gate); `AlreadyInState` earns one because the operation is sitting
-/// exactly where the caller wants it. `NotApplicable` is a refusal, because
-/// nothing changed and nothing is remembered: a `Queued` operation is the
-/// everyday case (pause is documented to leave one alone), and an agent told
-/// "OK: Paused …" for one goes on to act on a queue that never stopped.
-fn pause_reply(operation_id: &OperationId, outcome: PauseOutcome) -> ToolAnswer {
-    match outcome {
-        PauseOutcome::Applied => Ok(json!(format!("OK: Paused operation {operation_id}."))),
-        PauseOutcome::AlreadyInState => Ok(json!(format!("OK: Operation {operation_id} was already paused."))),
-        PauseOutcome::NotApplicable => Err(ToolFailure::invalid_params(format!(
-            "Operation {operation_id} isn't running, so there's nothing to pause: it's queued or already over. See cmdr://state operations for its current status."
-        ))),
+    async fn run(
+        host: &Host,
+        _call: &CallCtx,
+        request: QueueMoveLockedRequest,
+    ) -> Result<QueueOutcome, Failure<QueueRefusal>> {
+        let id = operation_id_from(Some(&request.operation_id), "an operation id")?;
+        answer_locked(host.engine(), id, LockedSourcesAnswer::MoveAnyway)
     }
+
+    fn shape(answer: QueueOutcome, _budget: usize) -> Value {
+        json!(answer.words())
+    }
+}
+
+/// The `queue` tool's handler.
+pub async fn queue(host: &Host, ctx: &CallCtx, params: &Value) -> ToolAnswer {
+    json::run::<QueueTool>(host, ctx, params).await
+}
+
+/// The `queue_move_locked` tool's handler.
+pub async fn queue_move_locked(host: &Host, ctx: &CallCtx, params: &Value) -> ToolAnswer {
+    json::run::<QueueMoveLockedTool>(host, ctx, params).await
+}
+
+fn steer(engine: Option<&Operations>, request: &QueueRequest) -> Result<QueueOutcome, Failure<QueueRefusal>> {
+    let by_id = || operation_id_from(request.operation_id.as_deref(), "an operation id for that action");
+    match request.action {
+        QueueAction::PauseAll => Ok(QueueOutcome::PausedAll(
+            engine.map(Operations::pause_all).unwrap_or_default(),
+        )),
+        QueueAction::ResumeAll => Ok(QueueOutcome::ResumedAll(
+            engine.map(Operations::resume_all).unwrap_or_default(),
+        )),
+        QueueAction::Pause => {
+            let id = by_id()?;
+            require_controllable(engine, &id)?;
+            let outcome = engine.map_or(PauseOutcome::NotApplicable, |ops| ops.pause_operation(&id));
+            pause_answer(id, outcome)
+        }
+        QueueAction::Resume => {
+            let id = by_id()?;
+            require_controllable(engine, &id)?;
+            let outcome = engine.map_or(PauseOutcome::NotApplicable, |ops| ops.resume_operation(&id));
+            resume_answer(id, outcome)
+        }
+        QueueAction::Cancel => cancel(engine, request),
+        QueueAction::ContinueWithoutGone => {
+            let id = by_id()?;
+            require_controllable(engine, &id)?;
+            let outcome = engine.map_or(SourcesGoneAnswerOutcome::UnknownOperation, |ops| {
+                ops.continue_without_gone_sources(&id)
+            });
+            match outcome {
+                SourcesGoneAnswerOutcome::Continued => Ok(QueueOutcome::Continued(id)),
+                SourcesGoneAnswerOutcome::NotAsking => Err(Failure::Tool(QueueRefusal::NotAsking {
+                    operation_id: id.to_string(),
+                    question: AskedQuestion::SourcesGone,
+                })),
+                SourcesGoneAnswerOutcome::UnknownOperation => Err(Failure::Tool(QueueRefusal::SettledMeanwhile {
+                    operation_id: id.to_string(),
+                })),
+            }
+        }
+        QueueAction::SkipLocked => answer_locked(engine, by_id()?, LockedSourcesAnswer::Skip),
+    }
+}
+
+/// What a pause request earned, from what the manager did with it. `NotApplicable` is a refusal:
+/// nothing changed, and an agent told "OK: Paused …" for a queued operation would act on a queue
+/// that never stopped.
+fn pause_answer(id: OperationId, outcome: PauseOutcome) -> Result<QueueOutcome, Failure<QueueRefusal>> {
+    match outcome {
+        PauseOutcome::Applied => Ok(QueueOutcome::Paused(id)),
+        PauseOutcome::AlreadyInState => Ok(QueueOutcome::AlreadyPaused(id)),
+        PauseOutcome::NotApplicable => Err(Failure::Tool(QueueRefusal::NotRunning {
+            operation_id: id.to_string(),
+        })),
+    }
+}
+
+/// The mirror of [`pause_answer`] for resume.
+fn resume_answer(id: OperationId, outcome: PauseOutcome) -> Result<QueueOutcome, Failure<QueueRefusal>> {
+    match outcome {
+        PauseOutcome::Applied => Ok(QueueOutcome::Resumed(id)),
+        PauseOutcome::AlreadyInState => Ok(QueueOutcome::AlreadyRunning(id)),
+        PauseOutcome::NotApplicable => Err(Failure::Tool(QueueRefusal::NotPaused {
+            operation_id: id.to_string(),
+        })),
+    }
+}
+
+fn answer_locked(
+    engine: Option<&Operations>,
+    id: OperationId,
+    answer: LockedSourcesAnswer,
+) -> Result<QueueOutcome, Failure<QueueRefusal>> {
+    require_controllable(engine, &id)?;
+    let outcome = engine.map_or(LockedSourcesAnswerOutcome::UnknownOperation, |ops| {
+        ops.answer_locked_sources(&id, answer)
+    });
+    match outcome {
+        LockedSourcesAnswerOutcome::Answered => Ok(QueueOutcome::LockedAnswered(id, answer)),
+        LockedSourcesAnswerOutcome::NotAsking => Err(Failure::Tool(QueueRefusal::NotAsking {
+            operation_id: id.to_string(),
+            question: AskedQuestion::LockedSources,
+        })),
+        LockedSourcesAnswerOutcome::UnknownOperation => Err(Failure::Tool(QueueRefusal::SettledMeanwhile {
+            operation_id: id.to_string(),
+        })),
+    }
+}
+
+/// Cancel one or several operations, keeping what they wrote. Rolling back asks a person first:
+/// `operations_rollback`.
+fn cancel(engine: Option<&Operations>, request: &QueueRequest) -> Result<QueueOutcome, Failure<QueueRefusal>> {
+    if let Some(names) = &request.operation_ids {
+        let ids: Vec<OperationId> = names.iter().map(|id| OperationId::from_wire(id.as_str())).collect();
+        if ids.is_empty() {
+            return Err(Failure::InvalidParam {
+                field: "operationIds",
+                takes: None,
+            });
+        }
+        if let Some(ops) = engine {
+            ops.cancel_operations(&ids);
+        }
+        return Ok(QueueOutcome::CancelledSeveral(ids.len()));
+    }
+
+    let id = operation_id_from(request.operation_id.as_deref(), "an operation id for that action")?;
+    require_controllable(engine, &id)?;
+    if let Some(ops) = engine {
+        ops.cancel_operation(&id);
+    }
+    Ok(QueueOutcome::Cancelled(id))
+}
+
+/// The `operationId` an action needs: present and not empty (an empty string decodes fine as a
+/// `String`, and `minLength` isn't a keyword every provider takes).
+fn operation_id_from(given: Option<&str>, takes: &'static str) -> Result<OperationId, Failure<QueueRefusal>> {
+    given
+        .filter(|id| !id.is_empty())
+        .map(OperationId::from_wire)
+        .ok_or(Failure::InvalidParam {
+            field: "operationId",
+            takes: Some(takes),
+        })
 }
 
 /// The words that differ between the two sweeps. Everything else about the
@@ -210,106 +474,18 @@ fn it_them(count: usize) -> &'static str {
     if count == 1 { "it" } else { "them" }
 }
 
-/// The mirror of [`pause_reply`] for resume. An operation parked mid-scan
-/// resumes exactly like one parked mid-write; anything that isn't parked has
-/// nothing to resume.
-fn resume_reply(operation_id: &OperationId, outcome: PauseOutcome) -> ToolAnswer {
-    match outcome {
-        PauseOutcome::Applied => Ok(json!(format!("OK: Resumed operation {operation_id}."))),
-        PauseOutcome::AlreadyInState => Ok(json!(format!("OK: Operation {operation_id} was already running."))),
-        PauseOutcome::NotApplicable => Err(ToolFailure::invalid_params(format!(
-            "Operation {operation_id} isn't paused, so there's nothing to resume: it's queued or already over. See cmdr://state operations for its current status."
-        ))),
-    }
-}
-
-/// The agent-facing answer to "carry on without the sources that left". Only the
-/// answer that reached the operation earns an `OK`.
-fn continue_reply(operation_id: &OperationId, outcome: SourcesGoneAnswerOutcome) -> ToolAnswer {
-    match outcome {
-        SourcesGoneAnswerOutcome::Continued => Ok(json!(format!(
-            "OK: Operation {operation_id} is carrying on with the sources that are still there."
-        ))),
-        SourcesGoneAnswerOutcome::NotAsking => Err(ToolFailure::invalid_params(format!(
-            "Operation {operation_id} isn't asking about sources that left, so there's nothing to carry on: someone answered first, or it never asked. See pendingSourcesGone in cmdr://state operations."
-        ))),
-        SourcesGoneAnswerOutcome::UnknownOperation => Err(ToolFailure::invalid_params(format!(
-            "Unknown operationId '{operation_id}': it settled before the answer arrived. See cmdr://state operations."
-        ))),
-    }
-}
-
-/// The agent-facing answer to "these items are Locked: move them anyway, or skip
-/// them?". Only the answer that reached the operation earns an `OK`.
-fn locked_reply(
-    operation_id: &OperationId,
-    answer: LockedSourcesAnswer,
-    outcome: LockedSourcesAnswerOutcome,
-) -> ToolAnswer {
-    match outcome {
-        LockedSourcesAnswerOutcome::Answered => Ok(json!(match answer {
-            LockedSourcesAnswer::MoveAnyway => format!(
-                "OK: Operation {operation_id} is moving its Locked items too, unlocking each for the move and locking it again where it lands."
-            ),
-            LockedSourcesAnswer::Skip =>
-                format!("OK: Operation {operation_id} is leaving its Locked items where they are and moving the rest."),
-        })),
-        LockedSourcesAnswerOutcome::NotAsking => Err(ToolFailure::invalid_params(format!(
-            "Operation {operation_id} isn't asking about Locked items, so there's nothing to answer: someone answered first, or it never asked. See pendingLockedSources in cmdr://state operations."
-        ))),
-        LockedSourcesAnswerOutcome::UnknownOperation => Err(ToolFailure::invalid_params(format!(
-            "Unknown operationId '{operation_id}': it settled before the answer arrived. See cmdr://state operations."
-        ))),
-    }
-}
-
-/// Cancel one or several operations, keeping what they wrote. Rolling back asks a person first:
-/// `operations_rollback`.
-fn cancel(engine: Option<&Operations>, params: &Value) -> ToolAnswer {
-    if let Some(names) = string_list_param(params, "operationIds")? {
-        let ids: Vec<OperationId> = names.iter().map(|id| OperationId::from_wire(id.as_str())).collect();
-        if ids.is_empty() {
-            return Err(ToolFailure::invalid_params(
-                "'operationIds' must be a non-empty array of operation id strings",
-            ));
-        }
-        if let Some(ops) = engine {
-            ops.cancel_operations(&ids);
-        }
-        let summary = pluralize(ids.len() as u64, "operation");
-        return Ok(json!(format!("OK: Cancelled {summary} (kept already-copied files).")));
-    }
-
-    let id = require_operation_id(params)?;
-    require_operation_exists(engine, &id)?;
-    if let Some(ops) = engine {
-        ops.cancel_operation(&id);
-    }
-    Ok(json!(format!(
-        "OK: Cancelled operation {id} (kept already-copied files)."
-    )))
-}
-
-fn require_operation_id(params: &Value) -> Result<OperationId, ToolFailure> {
-    params
-        .get("operationId")
-        .and_then(|v| v.as_str())
-        .map(OperationId::from_wire)
-        .ok_or_else(|| ToolFailure::invalid_params("This action requires an 'operationId' parameter"))
-}
-
 /// Reject an id the queue can't act on, so an agent gets an honest refusal
 /// instead of a silent no-op (the engine treats an unknown id as a no-op).
 /// Benign race: an op that settles between this check and the call would have
 /// been a no-op anyway.
-fn require_operation_exists(engine: Option<&Operations>, operation_id: &OperationId) -> Result<(), ToolFailure> {
+fn require_controllable(engine: Option<&Operations>, operation_id: &OperationId) -> Result<(), Failure<QueueRefusal>> {
     let operations = engine.map(Operations::list_operations).unwrap_or_default();
     if is_controllable(&operations, operation_id.as_str()) {
         Ok(())
     } else {
-        Err(ToolFailure::invalid_params(format!(
-            "Unknown operationId '{operation_id}': it isn't a currently queued, running, or paused operation. See cmdr://state operations."
-        )))
+        Err(Failure::Tool(QueueRefusal::NotControllable {
+            operation_id: operation_id.to_string(),
+        }))
     }
 }
 
