@@ -803,6 +803,110 @@ async fn ground_that_appears_after_the_yes_is_a_new_question() {
 }
 
 // ============================================================================
+// A move that renames carries a folder whole, so what's inside is a question
+// ============================================================================
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_move_that_renames_a_folder_holding_a_secret_needs_a_yes_and_a_copy_does_not() {
+    let rig = rig();
+    rig.make("proj/a.txt", "a");
+    rig.make("proj/deploy/.env", "SECRET=1");
+    rig.dir("out");
+    let params = rig.params(&["proj"], "out");
+
+    // A copy leaves the secret out by name, so there's nothing to ask.
+    assert!(planned(&rig, TransferKind::Copy, &params).await.cautions.is_empty());
+
+    // A move on one disk renames the folder whole: the engine's walk finds the secret.
+    let moving = planned(&rig, TransferKind::Move, &params).await;
+    assert_eq!(
+        moving.cautions,
+        [Caution::HoldsProtected {
+            kind: WriteTargetRefusal::Credentials
+        }]
+    );
+    assert_eq!(moving.carried, [CarriedProtected::Holds(rig.path("proj/deploy/.env"))]);
+
+    // Nobody asked: refused, nothing moved.
+    let (_, token, _) = refused(start_transfer(&rig.host, &agent_call(), TransferKind::Move, &params).await);
+    assert_eq!(token, "needsPerson");
+    assert!(rig.root.join("proj/deploy/.env").exists());
+    assert!(!rig.started());
+
+    // The person saw it and said yes: it moves whole.
+    start_transfer(&rig.host, &agreed_call(moving), TransferKind::Move, &params)
+        .await
+        .expect("a yes covers it");
+    rig.settled().await;
+    assert!(rig.root.join("out/proj/deploy/.env").exists());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_secret_that_appears_after_the_yes_stops_the_rename_before_anything_moves() {
+    let rig = rig();
+    rig.make("proj/a.txt", "a");
+    rig.dir("out");
+    let params = rig.params(&["proj"], "out");
+    let agreed = planned(&rig, TransferKind::Move, &params).await;
+    assert!(agreed.cautions.is_empty() && agreed.carried.is_empty());
+
+    // Something drops a secret in while the question was up: the yes never covered it.
+    rig.make("proj/.env", "SECRET=1");
+    start_transfer(&rig.host, &agreed_call(agreed), TransferKind::Move, &params)
+        .await
+        .expect("it starts; the engine walks after admission");
+    rig.settled().await;
+
+    let errors = rig.sink.errors.lock().expect("no poison");
+    assert!(
+        matches!(
+            errors.first().map(|event| &event.error),
+            Some(cmdr_operations::WriteOperationError::HoldsProtected { path }) if *path == rig.path("proj/.env")
+        ),
+        "{errors:?}"
+    );
+    assert!(rig.root.join("proj/.env").exists(), "nothing moved");
+    assert!(names_in(&rig.root.join("out")).is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_folder_merging_into_a_repo_never_lands_its_hooks() {
+    let rig = rig();
+    rig.make("dl/app/main.rs", "fn main() {}");
+    rig.make("dl/app/.git/hooks/post-checkout", "#!/bin/sh");
+    rig.make("code/app/.git/HEAD", "ref: refs/heads/main");
+    let params = rig.params(&["dl/app"], "code");
+
+    // A copy: the top-level landing `code/app` holds nothing, so nothing to ask; the engine
+    // judges each entry where it lands and leaves the hooks out.
+    assert!(planned(&rig, TransferKind::Copy, &params).await.cautions.is_empty());
+    start_transfer(&rig.host, &agent_call(), TransferKind::Copy, &params)
+        .await
+        .expect("it runs");
+    let skipped = rig.settled().await.expect("a skip list");
+    assert!(rig.root.join("code/app/main.rs").exists(), "the rest merged in");
+    assert!(!rig.root.join("code/app/.git/hooks").exists(), "❌ no hook landed");
+    assert!(
+        skipped
+            .items
+            .iter()
+            .any(|item| item.reason == SkipCause::Protected && item.path == rig.path("dl/app/.git/hooks")),
+        "{skipped:?}"
+    );
+
+    // A move renames, so the walk finds the landing and it's a question.
+    let moving = planned(&rig, TransferKind::Move, &params).await;
+    assert_eq!(
+        moving.cautions,
+        [Caution::LandsInProtected {
+            kind: WriteTargetRefusal::Autostart
+        }]
+    );
+    let (_, token, _) = refused(start_transfer(&rig.host, &agent_call(), TransferKind::Move, &params).await);
+    assert_eq!(token, "needsPerson");
+}
+
+// ============================================================================
 // The pieces
 // ============================================================================
 
@@ -819,7 +923,19 @@ fn an_intent_that_undo_can_reverse_runs_requiring_it_and_a_policy_maps_to_its_an
     for forbidden in [ConflictResolution::Stop, ConflictResolution::Overwrite] {
         assert!(clash_answer::<TransferRefusal>(forbidden).is_err(), "{forbidden:?}");
     }
-    let answers = |verdict| answers_for(ClashAnswer::Skip, verdict);
+    let intent = |reversibility, carried: Vec<CarriedProtected>| WriteIntent {
+        kind: PlannedWrite::Move,
+        volume_id: "root".into(),
+        sources: Vec::new(),
+        destination: None,
+        policy: ConflictResolution::Skip,
+        reversibility,
+        destination_identity: None,
+        expected_sources: None,
+        cautions: Vec::new(),
+        carried,
+    };
+    let answers = |verdict| answers_for(ClashAnswer::Skip, &intent(verdict, Vec::new()), true);
     assert!(answers(Reversibility::FullyRollbackable).requires_rollbackable);
     assert!(
         !answers(Reversibility::Unknown(
@@ -834,6 +950,24 @@ fn an_intent_that_undo_can_reverse_runs_requiring_it_and_a_policy_maps_to_its_an
         .requires_rollbackable,
         "an op a person agreed to with a `not` verdict showing runs without the flag"
     );
+    // Only a person's yes to a question that named a carried entry lets the engine carry it.
+    let carrying = intent(
+        Reversibility::FullyRollbackable,
+        vec![CarriedProtected::Holds("/a/.env".into())],
+    );
+    assert!(answers_for(ClashAnswer::Skip, &carrying, true).carries_protected);
+    assert!(!answers_for(ClashAnswer::Skip, &carrying, false).carries_protected);
+    assert!(
+        !answers_for(ClashAnswer::Skip, &carrying, true).lands_protected,
+        "the yes named no landing"
+    );
+    assert!(!answers(Reversibility::FullyRollbackable).carries_protected);
+    let mut landing = intent(Reversibility::FullyRollbackable, Vec::new());
+    landing.cautions = vec![Caution::LandsInProtected {
+        kind: WriteTargetRefusal::Autostart,
+    }];
+    assert!(answers_for(ClashAnswer::Skip, &landing, true).lands_protected);
+    assert!(!answers_for(ClashAnswer::Skip, &landing, true).carries_protected);
 }
 
 #[test]

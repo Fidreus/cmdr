@@ -96,9 +96,9 @@ impl Operations {
             .with_sides(sides)
             .leaving_out(os_junk)
             .answering(answers);
-        // A copy and a move leave a protected child behind. A same-filesystem move renames the
-        // whole folder and never walks it (the agent tools refuse or ask about a folder that
-        // holds protected ground), so this reaches the staged copy a cross-filesystem move makes.
+        // An agent's copy and staged move leave a protected child behind; a same-filesystem move
+        // renames folders whole, so it walks them first and refuses on one instead
+        // (`WriteOperationState::rename_must_not_carry`).
         if matches!(operation_type, WriteOperationType::Copy | WriteOperationType::Move) {
             state = state.leaving_out_protected();
         }

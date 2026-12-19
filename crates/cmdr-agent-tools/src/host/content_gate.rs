@@ -2,15 +2,19 @@
 //! reach. The rules are the host's (`sensitive.rs` in the app: credentials, Cmdr's own data,
 //! autostart places, links followed), so the crate asks and never decides.
 //!
-//! Four questions, one per way a write can reach protected ground:
+//! Six questions, one per way a write can reach protected ground:
 //!
 //! - [`ContentGate::write_target`]: may a NEW entry appear at this place?
 //! - [`ContentGate::write_source`]: may this item be acted on? A copy, move, compress, or rename
 //!   out of a protected place is a read by another name.
 //! - [`ContentGate::place_identity`]: where is this place PHYSICALLY? A destination is held to it
 //!   from the plan to the start, so a link swapped in meanwhile can't redirect the write.
-//! - [`ContentGate::leaves_out`]: which entries inside a copied or compressed folder stay out?
-//!   The engine asks it through [`leave_out_hook`].
+//! - [`ContentGate::holds_under`]: what protected ground could sit under a place, by the rules'
+//!   anchors? A source that moves takes it along; a folder landing there merges into it.
+//! - [`ContentGate::leaves_out`]: which entries inside a transferred or compressed folder stay
+//!   out, where they sit? The engine asks it through [`leave_out_hook`].
+//! - [`ContentGate::lands_in`]: which entries stay out where they'd LAND (a folder merging into a
+//!   repo lands its `.git/hooks`)? Through the same hook.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -93,14 +97,22 @@ pub trait ContentGate: Send + Sync {
 
     /// Whether the entry at `path` (on the SOURCE volume, as it spells it) must stay out of a
     /// copy, a move, or a compress. Pure and quick: it runs once per folder and per file the walk
-    /// meets, by name. A link is judged as the link here; the engine leaves out a link it would
-    /// have to follow (a destination that can't hold links, or any move across volumes).
+    /// meets, by name. A link is judged as the link here; the engine never follows one inside an
+    /// agent's tree (one it can't land as a link stays at the source, counted `link`), and a move
+    /// that renames walks with this first and refuses instead of carrying a hit.
     fn leaves_out(&self, path: &AppPath, is_directory: bool) -> bool;
+
+    /// Whether an entry LANDING at `path` (on the DESTINATION volume, as it spells it) must stay
+    /// out of a copy or a move: [`Self::write_target`]'s rules by name, unresolved (autostart
+    /// places and a repository's hooks, the read rules, Cmdr's data). Pure and quick, like
+    /// [`Self::leaves_out`]: a folder merging into an existing tree lands each child here.
+    fn lands_in(&self, path: &AppPath, is_directory: bool) -> bool;
 }
 
 /// The engine's protected-entries hook, answered by `gate`: install it when the host builds its
-/// engine (`OperationsBuilder::protected_entries`), so a copied or compressed folder leaves out
-/// what the gate names, and counts it as `protected`.
+/// engine (`OperationsBuilder::protected_entries`), so an agent's transferred or compressed folder
+/// leaves out what the gate names where it sits ([`ContentGate::leaves_out`]) or where it would
+/// land ([`ContentGate::lands_in`]), and counts it as `protected`.
 pub fn leave_out_hook(gate: Arc<dyn ContentGate>) -> Arc<dyn ProtectedEntries> {
     Arc::new(LeaveOut(gate))
 }
@@ -110,5 +122,9 @@ struct LeaveOut(Arc<dyn ContentGate>);
 impl ProtectedEntries for LeaveOut {
     fn is_protected(&self, path: &AppPath, is_directory: bool) -> bool {
         self.0.leaves_out(path, is_directory)
+    }
+
+    fn lands_protected(&self, path: &AppPath, is_directory: bool) -> bool {
+        self.0.lands_in(path, is_directory)
     }
 }

@@ -25,11 +25,14 @@ use super::KnownSize;
 ///   `nameRefused`.
 /// - **A space shortfall**: refused (`SpaceShortfall::Refuse`), before anything
 ///   is written.
-/// - **A link** the walk would have to follow (a move across volumes, or a destination that
-///   can't hold links) is left out and counted as `link`: an agent's transfer never dereferences
-///   one inside a tree.
-/// - **Protected entries** inside a copied, moved, or compressed folder: left out and
-///   counted as `protected`, where the host answers the `ProtectedEntries` seam.
+/// - **A link** the walk can't land as a link (any move that copies, a source that can't read its
+///   target, a destination that can't hold or proves it can't, a copy inside one volume) is left
+///   out and counted as `link`, decided per entry from its own type: an agent's transfer never
+///   dereferences one inside a tree.
+/// - **Protected entries** inside a copied, moved, or compressed folder, where they sit or where
+///   they'd land: left out and counted as `protected`, where the host answers the
+///   `ProtectedEntries` seam. A move that renames can't leave one out, so it refuses
+///   (`WriteOperationError::HoldsProtected`) unless [`StartAnswers::carries_protected`].
 ///
 /// Rides the config beside it, ❌ never the wire: `#[serde(skip)]` on both
 /// configs, so no dialog can send it. `None` there is a person's operation,
@@ -44,15 +47,30 @@ pub struct StartAnswers {
     /// has no effect yet: the refuse-before-act checks at each
     /// `note_not_rollbackable` site are #1993's M10a.
     pub requires_rollbackable: bool,
+    /// A person agreed to a move that carries protected entries along whole (the
+    /// question named them). Without it, a move that RENAMES walks its tree after
+    /// admission and refuses `HoldsProtected` on the first protected entry, since a
+    /// rename can't leave one out (`crate::carried_protected`). A copy, and a move
+    /// that copies, leave protected entries out either way.
+    pub carries_protected: bool,
+    /// A person agreed to a transfer that lands entries in protected or autostart
+    /// ground (the question said a folder merges into it). Without it, every entry
+    /// is judged at its landing path (`ProtectedEntries::lands_protected`): a copy
+    /// or a move that copies leaves a hit out, counted `protected`, and a move that
+    /// renames refuses `HoldsProtected` before anything moved.
+    pub lands_protected: bool,
 }
 
 impl StartAnswers {
-    /// Answers that skip every clash and promise nothing about undo.
+    /// Answers that skip every clash, promise nothing about undo, and carry
+    /// nothing protected.
     #[must_use]
     pub const fn skipping_clashes() -> Self {
         Self {
             on_clash: ClashAnswer::Skip,
             requires_rollbackable: false,
+            carries_protected: false,
+            lands_protected: false,
         }
     }
 }

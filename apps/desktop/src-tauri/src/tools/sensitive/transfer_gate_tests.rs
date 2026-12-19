@@ -62,6 +62,36 @@ fn a_source_nothing_can_place_fails_closed() {
     assert_eq!(as_source("relative/thing"), Err(WriteStop::Unchecked));
 }
 
+fn lands_text(path: &str, is_directory: bool) -> bool {
+    lands_protected_on(path, is_directory, None, &[])
+}
+
+#[test]
+fn an_entry_landing_in_autostart_or_protected_ground_is_left_out_by_its_landing_path() {
+    // A folder merging into a person's repo or home lands each child at its own path: judged there.
+    for (path, is_directory) in [
+        ("/Users/someone/code/app/.git/hooks", true),
+        ("/Users/someone/code/app/.git/hooks/post-checkout", false),
+        ("/Users/someone/Library/LaunchAgents", true),
+        ("/Users/someone/Library/LaunchAgents/com.example.plist", false),
+        ("/home/someone/.config/autostart/x.desktop", false),
+        ("/Users/someone/.ssh/authorized_keys", false),
+        ("/Users/someone/code/app/.env", false),
+        ("/Users/someone/Library/Application Support/com.veszelovszki.cmdr", true),
+    ] {
+        assert!(lands_text(path, is_directory), "{path}");
+    }
+    for (path, is_directory) in [
+        // A repo's `.git` itself is walked: only what lands under its hooks is the risk.
+        ("/Users/someone/code/app/.git", true),
+        ("/Users/someone/code/app/.git/HEAD", false),
+        ("/Users/someone/code/app/main.rs", false),
+        ("/Users/someone/Library", true),
+    ] {
+        assert!(!lands_text(path, is_directory), "{path}");
+    }
+}
+
 fn leaves_out_text(path: &str, is_directory: bool) -> bool {
     leaves_out_on(path, is_directory, None, &[])
 }

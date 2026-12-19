@@ -29,8 +29,14 @@ use super::types::{
 ///
 /// Uses polling-based cancellation to remain responsive even when filesystem
 /// operations block (for example, on stuck network drives).
+///
+/// `landing` is the folder a transfer lands its sources in: an agent's copy or
+/// move judges each entry there too (`ProtectedEntries::lands_protected`), so a
+/// folder merging into an existing tree can't land its children in autostart or
+/// protected ground. `None` for a delete.
 pub(super) fn scan_sources(
     sources: &[PathBuf],
+    landing: Option<&Path>,
     state: &Arc<WriteOperationState>,
     events: &dyn OperationEventSink,
     operation_id: &str,
@@ -39,7 +45,17 @@ pub(super) fn scan_sources(
     let progress_interval = state.progress_interval;
 
     run_cancellable_scoped(
-        || scan_sources_internal(sources, state, events, operation_id, operation_type, progress_interval),
+        || {
+            scan_sources_internal(
+                sources,
+                landing,
+                state,
+                events,
+                operation_id,
+                operation_type,
+                progress_interval,
+            )
+        },
         state,
         "scan",
         operation_id,
@@ -58,6 +74,7 @@ pub(super) fn scan_sources(
 /// starts crossing the cache, it has to collect `per_path` first.
 fn scan_sources_internal(
     sources: &[PathBuf],
+    landing: Option<&Path>,
     state: &Arc<WriteOperationState>,
     events: &dyn OperationEventSink,
     operation_id: &str,
@@ -94,16 +111,30 @@ fn scan_sources_internal(
     let pause = super::scan_bridge::ScanPause::for_operation(Arc::clone(state));
     let sidecars = cmdr_fs::apple_double::SidecarRule::new();
     let refuse_mounted_volume = |path: &Path| refused_at(path, MountedVolumeAction::Delete);
-    // An agent's copy leaves out what the host protects, each named in its skip
-    // list (`WriteOperationState::protected`).
+    // An agent's copy or move leaves out what the host protects, where it sits and
+    // where it would land, each named in its skip list
+    // (`WriteOperationState::protected`). The source being walked sets where its
+    // entries land: `landing` joined with the path under the source's parent.
+    let walking_from: std::cell::Cell<Option<&Path>> = std::cell::Cell::new(None);
     let leave_out_protected = |path: &Path, is_directory: bool| {
         let Some(protected) = state.protected.as_deref() else {
             return false;
         };
-        let Ok(app) = crate::wire_paths::engine_app(path) else {
-            return false;
+        // A path with no app spelling can't be judged, so it stays out: fail closed.
+        let landed_at = |path: &Path| crate::wire_paths::engine_app(path).ok();
+        let lands = landing.zip(walking_from.get()).and_then(|(landing, from)| {
+            // allowed-std-join: the local walk's native destination and a path under its source
+            path.strip_prefix(from).ok().map(|under| landing.join(under))
+        });
+        let lands_protected = |lands: PathBuf| {
+            state.landing_check().is_some_and(|landings| {
+                landed_at(&lands).is_none_or(|landing| landings.lands_protected(&landing, is_directory))
+            })
         };
-        let left_out = protected.is_protected(&app, is_directory);
+        let left_out = match crate::wire_paths::engine_app(path) {
+            Ok(app) => protected.is_protected(&app, is_directory) || lands.is_some_and(lands_protected),
+            Err(_) => true,
+        };
         if left_out {
             state
                 .skips
@@ -180,6 +211,7 @@ fn scan_sources_internal(
 
     for source in sources {
         let source_root = source.parent().unwrap_or(source);
+        walking_from.set(Some(source_root));
         walk_dir_recursive(
             source,
             source_root,

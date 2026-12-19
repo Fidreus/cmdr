@@ -6,7 +6,7 @@
 //! core-only binary builds them its own way.
 
 use cmdr_operation_log::types::Initiator;
-use cmdr_operations::{ConflictResolution, ExpectedSources, PlannedWrite, Reversibility};
+use cmdr_operations::{CarriedProtected, ConflictResolution, ExpectedSources, PlannedWrite, Reversibility};
 use serde_json::Value;
 use tokio_util::sync::CancellationToken;
 
@@ -69,6 +69,14 @@ pub struct WriteIntent {
     /// under a place a folder lands. Empty for a plain write. With any, a start nobody was asked
     /// about (direct mode) refuses `needsPerson`.
     pub cautions: Vec<Caution>,
+    /// The protected entries a move that RENAMES would carry along whole, as the engine's walk
+    /// found them at plan time (`Operations::protected_a_move_carries`: the first protected where
+    /// it sits, the first that would land in protected ground); each one's caution is among
+    /// [`Self::cautions`], so the question says so. A person's yes to that question is the only
+    /// thing that lets the engine carry them (`StartAnswers::carries_protected` and
+    /// `lands_protected`); without one the engine walks again after admission and refuses. Empty
+    /// for anything else.
+    pub carried: Vec<CarriedProtected>,
 }
 
 /// Something about a write a person must agree to knowingly, because it can't be undone by name

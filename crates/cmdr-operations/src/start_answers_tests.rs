@@ -34,6 +34,9 @@ impl ProtectedEntries for ProtectsCredentials {
         path.file_name()
             .is_some_and(|name| matches!(&*name.wire(), ".ssh" | "secret.key"))
     }
+    fn lands_protected(&self, _path: &AppPath, _is_directory: bool) -> bool {
+        false
+    }
 }
 
 fn engine() -> TestOperations {
@@ -49,6 +52,8 @@ fn answered(on_clash: ClashAnswer) -> VolumeCopyConfig {
         answers: Some(StartAnswers {
             on_clash,
             requires_rollbackable: false,
+            carries_protected: false,
+            lands_protected: false,
         }),
         ..VolumeCopyConfig::default()
     }

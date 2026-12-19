@@ -288,6 +288,9 @@ mod extract_mark_of_the_web_tests;
 #[cfg(test)]
 mod metadata_loss_tests;
 
+/// An agent's copy never dereferences a link inside a tree, on any route (#1993 M8b1).
+#[cfg(test)]
+mod agent_link_tests;
 #[cfg(test)]
 mod copy_hold_tests;
 /// A selected local link copied to another volume lands as what it points at.

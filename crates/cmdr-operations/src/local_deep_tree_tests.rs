@@ -75,6 +75,7 @@ fn the_local_scan_walks_the_deepest_tree_macos_can_name_on_its_threads_stack() {
         let state = Arc::new(TestOperations::new().new_operation_state(Duration::from_millis(50)));
         crate::scan::scan_sources(
             &[top],
+            None,
             &state,
             &CollectorEventSink::new(),
             "op-deep-scan",

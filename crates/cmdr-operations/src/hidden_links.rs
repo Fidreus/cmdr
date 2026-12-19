@@ -42,3 +42,20 @@ pub(crate) async fn list_marking_hidden_links(
     }
     Ok(entries)
 }
+
+/// Marks `is_symlink` on every entry of `entries` (listed by `volume`) whose own stat names a link,
+/// files included, where the volume's listings may hide one. An agent's walk asks it of each level
+/// (`transfer/volume/merge.rs`), so a Samba link to a FILE is a link too: one `entry_kind` per
+/// listed entry there, none on a backend whose listings mark links. Samba older than 4.23 answers
+/// the stat through the link, so nothing marks its links (an accepted limit, `docs/threat-model.md`).
+pub(crate) async fn mark_every_hidden_link(volume: &dyn Volume, entries: &mut [FileEntry]) -> Result<(), VolumeError> {
+    if volume.backend_kind().listings_mark_links() {
+        return Ok(());
+    }
+    for entry in entries.iter_mut().filter(|entry| !entry.is_symlink) {
+        if volume.entry_kind(&listed_path(entry)?).await? == EntryKind::Symlink {
+            entry.is_symlink = true;
+        }
+    }
+    Ok(())
+}

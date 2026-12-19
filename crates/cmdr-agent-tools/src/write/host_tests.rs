@@ -56,6 +56,10 @@ impl ContentGate for Open {
     fn leaves_out(&self, _path: &AppPath, _is_directory: bool) -> bool {
         false
     }
+
+    fn lands_in(&self, _path: &AppPath, _is_directory: bool) -> bool {
+        false
+    }
 }
 
 /// A gate with the host's rules in miniature, over the real disk: it follows links (the longest
@@ -154,6 +158,15 @@ impl ContentGate for FsGate {
     fn leaves_out(&self, path: &AppPath, _is_directory: bool) -> bool {
         path.file_name()
             .is_some_and(|name| matches!(&*name.wire(), ".ssh" | "secret.key") || name.wire().starts_with(".env"))
+    }
+
+    /// The target rules by name: a landing under `.ssh` or `LaunchAgents`, or in a `hooks` folder
+    /// under `.git`.
+    fn lands_in(&self, path: &AppPath, _is_directory: bool) -> bool {
+        let text = path.wire();
+        let parts: Vec<&str> = text.split('/').collect();
+        parts.windows(2).any(|pair| pair == [".git", "hooks"])
+            || parts.iter().any(|part| matches!(*part, ".ssh" | "LaunchAgents"))
     }
 }
 

@@ -18,6 +18,9 @@ impl ProtectedEntries for ProtectsCredentials {
         path.file_name()
             .is_some_and(|name| matches!(&*name.wire(), ".ssh" | "secret.key"))
     }
+    fn lands_protected(&self, _path: &AppPath, _is_directory: bool) -> bool {
+        false
+    }
 }
 
 async fn plan_with(answers: Option<StartAnswers>) -> (FreshPlan, Arc<WriteOperationState>) {

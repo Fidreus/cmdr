@@ -501,30 +501,14 @@ impl<'a> Walk<'a, '_> {
                 .os_junk
                 .leaves_out_str(&entry.name.wire(), merges_as_a_directory(entry))
         });
-        // A protected entry (an agent's copy only) is no part of it either: never
-        // copied, a folder with its subtree, and named in the skip list
-        // (`host::ProtectedEntries`). Its bytes are still in the scan's totals,
-        // which ran before and without the check. A link is judged as the link.
-        if let Some(protected) = state.protected.as_deref() {
-            // An agent's transfer never dereferences a link inside a tree: a link the walk would
-            // have to FOLLOW (a move across volumes, or a destination that can't hold links)
-            // stays where it is, so what it points at (a `.ssh`, a profile) never lands under a
-            // name no rule protects.
-            let follows_links = self.merge.is_some_and(|merge| merge.links.is_none()) || !dest_volume.can_hold_links();
-            entries.retain(|entry| {
-                let path = entry.path.as_app_path();
-                let cause = if entry.is_symlink && follows_links {
-                    Some(SkipCause::Link)
-                } else if protected.is_protected(path, merges_as_a_directory(entry)) {
-                    Some(SkipCause::Protected)
-                } else {
-                    None
-                };
-                if let Some(cause) = cause {
-                    state.skips.record(failed_path_text(path), cause);
-                }
-                cause.is_none()
-            });
+        // An agent's walk never takes a listing's word that an entry isn't a link: where the
+        // source's listings may hide one (a Samba share lists a link as what it points to, a
+        // folder or a file), each entry's own stat names it, so the per-entry check in `advance`
+        // leaves it out instead of walking through it (`crate::hidden_links`).
+        if state.protected.is_some() {
+            crate::hidden_links::mark_every_hidden_link(source_volume.as_ref(), &mut entries)
+                .await
+                .at_source(source_path)?;
         }
         // Tree order, whatever order the backend listed in (SMB and MTP don't
         // sort): the walker starts files, asks conflicts, and creates folders in
@@ -652,6 +636,30 @@ impl<'a> Walk<'a, '_> {
                 refuse_child(pool, merge, created, progress, source_volume, refused).await?;
                 continue;
             }
+            // What an agent's transfer must leave out, judged before anything is asked of the
+            // destination: a protected entry where it sits (credentials, a profile, Cmdr's data),
+            // and one whose LANDING is protected or autostart ground (`app/.git/hooks/x` merging
+            // into a repo, `Library/LaunchAgents` into a home), each by name (`host::ProtectedEntries`).
+            if let Some(protected) = state.protected.as_deref() {
+                let is_folder = merges_as_a_directory(entry);
+                let lands_protected = state.landing_check().is_some_and(|landings| {
+                    name.under(join_dir)
+                        .is_ok_and(|landing| landings.lands_protected(&landing, is_folder))
+                });
+                if lands_protected || protected.is_protected(&child_source, is_folder) {
+                    let child_row = tree_level.child(&name_text, is_folder, entry.size.unwrap_or(0));
+                    leave_out(
+                        state,
+                        created,
+                        progress,
+                        entry,
+                        &child_source,
+                        child_row,
+                        SkipCause::Protected,
+                    );
+                    continue;
+                }
+            }
             let (child_dest, dest_hit) = pool
                 .drive(where_it_lands(
                     dest_volume,
@@ -718,6 +726,22 @@ impl<'a> Walk<'a, '_> {
                 }
                 _ => None,
             };
+            // An agent's transfer never dereferences a link inside a tree: one this copy can't land
+            // as a link (a source that can't read its target, a destination that can't hold or
+            // proves it can't, a copy inside one volume, any move) stays where it is, decided by
+            // the entry's own type, ❌ never by what the volume says it can do.
+            if state.protected.is_some() && entry.is_symlink && link_target.is_none() {
+                leave_out(
+                    state,
+                    created,
+                    progress,
+                    entry,
+                    &child_source,
+                    child_row,
+                    SkipCause::Link,
+                );
+                continue;
+            }
             let descends = entry.is_directory && link_target.is_none();
 
             // A folder this walk is already inside makes the tree endless
@@ -1017,6 +1041,25 @@ impl Level {
             DirectoryCreation::AlreadyExisted
         }
     }
+}
+
+/// Leaves one child of an agent's walk where it is: named in the skip list with `cause`, kept by a
+/// move's sweep (`CreatedPaths::record_skip`, so its folder stays and nothing reads as "appeared"),
+/// and credited to the bars like any skip. A folder's subtree bytes stay in the scan's totals,
+/// which ran before and without the check.
+fn leave_out(
+    state: &WriteOperationState,
+    created: &CreatedPaths,
+    progress: &Arc<SourceProgress>,
+    entry: &FileEntry,
+    child: &AppPath,
+    node: Option<NodeId>,
+    cause: SkipCause,
+) {
+    state.skips.record(failed_path_text(child), cause);
+    let skipped_bytes = if entry.is_directory { 0 } else { entry.size.unwrap_or(0) };
+    created.record_skip(child.to_owned(), skipped_bytes);
+    progress.skip_leaf(skipped_bytes, node);
 }
 
 /// Whether this backend's `create_directory` reliably returns

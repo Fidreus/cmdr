@@ -297,6 +297,7 @@ impl WriteOperationError {
             | Self::LandingNotRecorded { .. }
             | Self::LinksNotSupported { .. }
             | Self::LinksNeedDeveloperMode { .. }
+            | Self::HoldsProtected { .. }
             | Self::TrashRefused { .. } => true,
         }
     }

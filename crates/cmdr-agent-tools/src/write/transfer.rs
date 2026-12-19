@@ -29,8 +29,8 @@ use std::collections::BTreeMap;
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
 use cmdr_operations::{
-    ClashAnswer, ConflictResolution, ExpectedSources, PlannedWrite, Reversibility, SourceFingerprint, SourceUnread,
-    StartAnswers, VolumeCopyConfig,
+    CarriedProtected, ClashAnswer, ConflictResolution, ExpectedSources, PlannedWrite, Reversibility, SourceFingerprint,
+    SourceUnread, StartAnswers, VolumeCopyConfig,
 };
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -42,7 +42,7 @@ use super::place::{PlacedMiss, Side, app_path, place, volume_facts, volume_id_of
 use super::tag::SourceGroup;
 use super::transfer_refusal::{SourceState, TransferRefusal};
 use crate::ctx::{CallCtx, Caution, ToolAnswer, ToolFailure, WriteIntent};
-use crate::host::Host;
+use crate::host::{Host, WriteTargetRefusal};
 use crate::json::{decode_request, failure_for, wire};
 use crate::path_fields::{WriteSourceText, WriteTargetText};
 use crate::place::{Location, LocationInput};
@@ -222,7 +222,22 @@ pub(crate) async fn plan(
         .await
         .map_err(Failure::Tool)?;
     let identity = identity_of(&**gate, &destination).await.map_err(Failure::Tool)?;
-    let cautions = cautions_of(&**gate, kind, &sources, &destination, &leaves).await?;
+    let mut cautions = cautions_of(&**gate, kind, &sources, &destination, &leaves).await?;
+    // A move that renames carries every folder whole: the engine walks it, and what it finds is
+    // a question for a person, ❌ never a silent carry.
+    let carried = match kind {
+        TransferKind::Copy => Vec::new(),
+        TransferKind::Move => engine
+            .protected_a_move_carries(&volume_id, &source_paths, &destination.volume_id, &destination.path)
+            .await
+            .map_err(|unchecked| Failure::Tool(TransferRefusal::SourceUnchecked { path: unchecked.path }))?,
+    };
+    for carried in &carried {
+        let caution = carried_caution(&**gate, carried).await.map_err(Failure::Tool)?;
+        if !cautions.contains(&caution) {
+            cautions.push(caution);
+        }
+    }
 
     let expected = fingerprint(engine, &volume_id, &source_paths, &sources).await?;
 
@@ -240,7 +255,37 @@ pub(crate) async fn plan(
     intent.destination_identity = Some(identity);
     intent.expected_sources = Some(expected);
     intent.cautions = cautions;
+    intent.carried = carried;
     Ok(Planned::Ready(Box::new(intent)))
+}
+
+/// The caution a protected entry a rename would carry becomes: what kind of ground it is, as the
+/// gate names it (the entry itself, else what sits under it). Cmdr's own data refuses outright.
+async fn carried_caution(
+    gate: &dyn crate::host::ContentGate,
+    carried: &CarriedProtected,
+) -> Result<Caution, TransferRefusal> {
+    let path = carried.path();
+    let probe = format!("{}/x", path.trim_end_matches('/'));
+    let (first, under) = match carried {
+        CarriedProtected::Holds(_) => (gate.write_source(path).await, gate.write_source(&probe).await),
+        CarriedProtected::LandsIn(_) => (gate.write_target(path).await, gate.write_target(&probe).await),
+    };
+    let named = first.err().or(under.err());
+    match (carried, named) {
+        (_, Some(WriteTargetRefusal::Unchecked)) => Err(TransferRefusal::SourceUnchecked { path: path.to_string() }),
+        (CarriedProtected::Holds(_), Some(WriteTargetRefusal::CmdrData)) => {
+            Err(TransferRefusal::HoldsCmdrData { path: path.to_string() })
+        }
+        // The engine's hook and the gate are the same rules; a name the gate doesn't word still
+        // stays protected, as the gentlest reading of each side.
+        (CarriedProtected::Holds(_), kind) => Ok(Caution::HoldsProtected {
+            kind: kind.unwrap_or(WriteTargetRefusal::Credentials),
+        }),
+        (CarriedProtected::LandsIn(_), kind) => Ok(Caution::LandsInProtected {
+            kind: kind.unwrap_or(WriteTargetRefusal::Autostart),
+        }),
+    }
 }
 
 /// What a person must agree to knowingly: a source that MOVES takes the protected ground under it
@@ -323,13 +368,26 @@ fn clash_answer<R>(policy: ConflictResolution) -> Result<ClashAnswer, Failure<R>
     }
 }
 
-/// What the engine answers by itself: the clash answer, and, when the plan said undo can reverse
-/// ALL of it, the promise to do nothing beyond undo (`requires_rollbackable`). A transfer a person
-/// agreed to with a "not rollbackable" or "unknown" verdict showing runs without the promise.
-fn answers_for(on_clash: ClashAnswer, verdict: Reversibility) -> StartAnswers {
+/// What the engine answers by itself: the clash answer; when the plan said undo can reverse ALL
+/// of it, the promise to do nothing beyond undo (`requires_rollbackable`); and the ground a
+/// person said yes to knowingly. A rename carries protected entries only where the question named
+/// one (`carries_protected`); entries land in protected ground only where it said a folder lands
+/// there (`lands_protected`). With nobody asked, neither. A transfer a person agreed to with a
+/// "not rollbackable" or "unknown" verdict showing runs without the promise.
+fn answers_for(on_clash: ClashAnswer, intent: &WriteIntent, agreed: bool) -> StartAnswers {
+    let holds = intent
+        .carried
+        .iter()
+        .any(|carried| matches!(carried, CarriedProtected::Holds(_)));
+    let lands = intent
+        .cautions
+        .iter()
+        .any(|caution| matches!(caution, Caution::LandsInProtected { .. }));
     StartAnswers {
         on_clash,
-        requires_rollbackable: matches!(verdict, Reversibility::FullyRollbackable),
+        requires_rollbackable: matches!(intent.reversibility, Reversibility::FullyRollbackable),
+        carries_protected: agreed && holds,
+        lands_protected: agreed && lands,
     }
 }
 
@@ -383,8 +441,17 @@ pub(crate) async fn start(
         .map_err(Failure::Tool)?;
     // The yes covers the cautions the question showed, no more: ground that appeared since (a
     // link swapped in above a profile) is a new question, and with nobody asked there is no yes.
+    // What a rename would carry isn't walked again here: the engine walks after admission and
+    // refuses anything the yes didn't cover (`StartAnswers::carries_protected`).
     let cautions = cautions_of(&**gate, kind, &intent.sources, &destination, &leaves).await?;
-    if cautions != intent.cautions || (!cautions.is_empty() && call.agreed.is_none()) {
+    let new_ground = cautions.iter().any(|caution| !intent.cautions.contains(caution));
+    if new_ground || (!intent.cautions.is_empty() && call.agreed.is_none()) {
+        let mut cautions = cautions;
+        for caution in &intent.cautions {
+            if !cautions.contains(caution) {
+                cautions.push(*caution);
+            }
+        }
         return Err(Failure::Tool(TransferRefusal::NeedsPerson { cautions }));
     }
 
@@ -393,7 +460,11 @@ pub(crate) async fn start(
         .operation_sink()
         .ok_or(Failure::Unavailable("operationSink"))?;
     let config = VolumeCopyConfig {
-        answers: Some(answers_for(clash_answer(intent.policy)?, intent.reversibility)),
+        answers: Some(answers_for(
+            clash_answer(intent.policy)?,
+            &intent,
+            call.agreed.is_some(),
+        )),
         ..VolumeCopyConfig::default()
     };
     let sources = source_paths.len();

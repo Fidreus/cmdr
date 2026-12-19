@@ -281,6 +281,13 @@
     {
       "level": "warn",
       "error": {
+        "type": "holds_protected",
+        "path": "/Users/test_user_1/projects/app/.env"
+      }
+    },
+    {
+      "level": "warn",
+      "error": {
         "type": "landing_not_recorded",
         "path": "/Volumes/archive/documents/reports/2026-annual-report.pdf"
       }

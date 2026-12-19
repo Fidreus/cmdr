@@ -250,6 +250,9 @@ const errorDisplayMetaMap: Record<WriteOperationError['type'], ErrorDisplayMeta>
   links_not_supported: { category: 'needs_action', retryHint: false },
   // No Retry: the same refusal until Developer Mode is on, which the suggestion says.
   links_need_developer_mode: { category: 'needs_action', retryHint: false },
+  // No Retry: the same move carries the same private item. The way out is the person's
+  // own move, or their yes to the agent's.
+  holds_protected: { category: 'needs_action', retryHint: false },
   source_not_found: { category: 'needs_action', retryHint: false },
   // No Retry: there's nothing left to move, and the identical request meets the same.
   source_already_at_destination: { category: 'needs_action', retryHint: false },
@@ -680,6 +683,9 @@ const NAMED_ITEM_FAMILY: Partial<Record<WriteOperationError['type'], string>> = 
   // Windows without Developer Mode refused a symlink the copy carries. It says the
   // drive is fine and what to turn on, since the refusal is Windows', not the drive's.
   links_need_developer_mode: 'linksNeedDeveloperMode',
+  // An agent's move would carry private data along. It says nothing moved, and how a person
+  // can move it.
+  holds_protected: 'holdsProtected',
 }
 
 /** A `NAMED_ITEM_FAMILY` variant's message, or `null` for any other variant. */

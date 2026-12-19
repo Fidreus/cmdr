@@ -1555,6 +1555,14 @@ export const commands = {
        *  [`LinksNotSupported`](Self::LinksNotSupported).
        */
       | { type: 'links_need_developer_mode'; path: string }
+      /**
+       *  An agent's move would carry this protected entry along whole: a rename moves a folder in
+       *  one call and can't leave a child behind. `path` is what's protected where it sits
+       *  (credentials, a browser profile, Cmdr's data) or where it would land (an autostart place,
+       *  a repository's hooks). Refused after admission, before anything moved; only a person's yes
+       *  to that move carries it (`StartAnswers::carries_protected`, `crate::carried_protected`).
+       */
+      | { type: 'holds_protected'; path: string }
       | { type: 'cancelled'; message: string }
       /**
        *  Device was disconnected during the operation (USB, MTP, etc.).
@@ -31539,6 +31547,14 @@ export type WriteOperationError =
    *  [`LinksNotSupported`](Self::LinksNotSupported).
    */
   | { type: 'links_need_developer_mode'; path: string }
+  /**
+   *  An agent's move would carry this protected entry along whole: a rename moves a folder in
+   *  one call and can't leave a child behind. `path` is what's protected where it sits
+   *  (credentials, a browser profile, Cmdr's data) or where it would land (an autostart place,
+   *  a repository's hooks). Refused after admission, before anything moved; only a person's yes
+   *  to that move carries it (`StartAnswers::carries_protected`, `crate::carried_protected`).
+   */
+  | { type: 'holds_protected'; path: string }
   | { type: 'cancelled'; message: string }
   /**
    *  Device was disconnected during the operation (USB, MTP, etc.).

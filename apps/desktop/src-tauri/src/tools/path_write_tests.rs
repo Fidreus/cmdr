@@ -489,6 +489,38 @@ async fn moving_the_parent_of_private_data_is_a_question_with_words_and_a_refusa
     );
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_move_on_one_disk_of_a_folder_holding_a_secret_asks_and_moves_whole_only_with_a_yes() {
+    // A rename can't leave `.env` behind (a copy would), so the engine's walk makes it a question.
+    let rig = rig("carries-secret");
+    rig.make("proj/a.txt", "a");
+    rig.make("proj/deploy/.env", "SECRET=1");
+    rig.dir("out");
+    let params = rig.params(&["proj"], "out");
+    let app = app_with_window();
+    person_saying_yes_after(&app, || {});
+
+    let facts = asked(&app, &rig, TransferKind::Move, &params)
+        .await
+        .expect("a yes")
+        .expect("it asked");
+    assert!(
+        matches!(&facts, AskFacts::PathWrite { cautions, .. } if cautions.contains(&PathWriteCaution::HoldsPrivateData)),
+        "{facts:?}"
+    );
+    let unasked = start_transfer(&rig.host, &call_agreed_to(None), TransferKind::Move, &params)
+        .await
+        .expect_err("nobody was asked");
+    assert_eq!(unasked.data.expect("data")["refusal"], "needsPerson");
+    assert!(rig.root.join("proj/deploy/.env").exists(), "nothing moved unasked");
+
+    start_transfer(&rig.host, &call_agreed_to(Some(facts)), TransferKind::Move, &params)
+        .await
+        .expect("a yes covers it");
+    rig.settled().await;
+    assert!(rig.root.join("out/proj/deploy/.env").exists(), "moved whole, as agreed");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn nothing_that_holds_cmdrs_own_data_moves_even_with_a_yes() {
     let rig = rig("holds-cmdr");

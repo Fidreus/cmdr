@@ -7,6 +7,8 @@ fn answers(on_clash: ClashAnswer) -> Option<StartAnswers> {
     Some(StartAnswers {
         on_clash,
         requires_rollbackable: false,
+        carries_protected: false,
+        lands_protected: false,
     })
 }
 

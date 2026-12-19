@@ -437,10 +437,11 @@ pub(crate) fn holds_within(path: &str, budget: Duration) -> Result<Option<Holds>
     }
 }
 
-/// Whether the entry at `path` (the source volume's own spelling) stays out of a copied or
-/// compressed folder: the read rules and Cmdr's data dir by NAME, on the path as given. Pure and
-/// quick (once per folder and file a walk meets), and a link is judged as the link: the copy
-/// carries it as one and never reads where it points. A folder is protected when what's UNDER it
+/// Whether the entry at `path` (the source volume's own spelling) stays out of an agent's
+/// transferred or compressed folder: the read rules and Cmdr's data dir by NAME, on the path as
+/// given. Pure and quick (once per folder and file a walk meets), and a link is judged as the
+/// link: the engine never follows one inside an agent's tree (one it can't land as a link stays at
+/// the source). A folder is protected when what's UNDER it
 /// is (`.ssh`, a browser profile), not when only its own name matches a file rule: a `.env` FOLDER
 /// is a Python venv, walked as any other.
 pub(crate) fn leaves_out(path: &str, is_directory: bool) -> bool {
@@ -461,6 +462,32 @@ fn leaves_out_on(path: &str, is_directory: bool, data_dir: Option<&Path>, moved:
         path
     };
     check_rules(judged, data_dir, moved).is_err()
+}
+
+/// Whether an entry LANDING at `path` (the destination volume's own spelling) stays out of an
+/// agent's copy or move: [`write_target_gate`]'s rules by NAME, on the path as given (the read
+/// rules, Cmdr's data dir, and the autostart places). Pure and quick, once per folder and file a
+/// walk lands, and unresolved: the engines treat a link already at the destination as a leaf and
+/// never merge into it. A folder is judged by what lands UNDER it, like [`leaves_out`], so
+/// `.git/hooks` stays out whole while `.git` itself is walked.
+pub(crate) fn lands_protected(path: &str, is_directory: bool) -> bool {
+    lands_protected_on(
+        path,
+        is_directory,
+        crate::config::standalone_app_data_dir().as_deref(),
+        &MOVED,
+    )
+}
+
+fn lands_protected_on(path: &str, is_directory: bool, data_dir: Option<&Path>, moved: &[Moved]) -> bool {
+    let probe;
+    let judged = if is_directory {
+        probe = format!("{}/x", path.trim_end_matches(['/', '\\']));
+        probe.as_str()
+    } else {
+        path
+    };
+    check_rules(judged, data_dir, moved).is_err() || check_autostart(judged, moved).is_err()
 }
 
 /// Where a place physically is: what a write's destination is held to from its plan to its start.

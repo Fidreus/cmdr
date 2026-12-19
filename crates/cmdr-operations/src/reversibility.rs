@@ -267,7 +267,7 @@ impl crate::Operations {
     /// one volume renames; two local disks run the native engine, which renames
     /// on one filesystem and stages across two; anything else copies each file
     /// and deletes its original.
-    async fn move_shape(
+    pub(crate) async fn move_shape(
         &self,
         source: &Arc<dyn Volume>,
         destination: &Arc<dyn Volume>,

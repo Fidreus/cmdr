@@ -235,6 +235,11 @@ const perVariant: Record<WriteOperationError['type'], TransferErrorFixture> = {
     operationType: 'copy',
     error: { type: 'links_need_developer_mode', path: 'C:/Users/test_user_11/projects/current' },
   },
+  // An agent's move of a folder that holds private data, stopped before anything moved.
+  holds_protected: {
+    operationType: 'move',
+    error: { type: 'holds_protected', path: '/Users/test_user_11/projects/app/.env' },
+  },
   cancelled: {
     operationType: 'copy',
     error: { type: 'cancelled', message: 'Cancelled after 1,284 of 12,900 files' },

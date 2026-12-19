@@ -701,6 +701,9 @@ mod move_vanished_tests;
 #[path = "move_journal_tests.rs"]
 mod journal_tests;
 
+/// An agent's local move: a rename refuses to carry protected entries, a staged move leaves them out (#1993 M8b1).
+#[cfg(test)]
+mod agent_move_tests;
 #[cfg(test)]
 mod named_move_tests;
 

@@ -470,6 +470,10 @@ impl ContentGate for Rules {
         false
     }
 
+    fn lands_in(&self, _path: &AppPath, _is_directory: bool) -> bool {
+        false
+    }
+
     fn write_target<'a>(
         &'a self,
         path: &'a str,

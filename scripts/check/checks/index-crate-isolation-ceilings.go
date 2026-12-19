@@ -682,6 +682,16 @@ var surfaceGuardedCrates = []struct {
 		// (`Created(path)` or `ArchiveEditStarted(operation id)`), so a caller never guesses from a
 		// string which it got.
 		//
+		// Raised to 117 root promises on 2026-12-19 for an agent's move that renames
+		// (#1993, M8b1 review round 3): `CarriedProtected` and `CarryUnchecked`, the
+		// typed answer of `protected_a_move_carries`, which walks a renaming move's
+		// tree with the host's protected-entries hook so the agent tools can put what
+		// it would carry in the person's question. The engine owns the route (which
+		// moves rename) and the walk (the same one it repeats after admission to
+		// refuse `HoldsProtected`), so an app-side copy would answer for a different
+		// move than the one that runs. The method fits the 64 handle methods the
+		// ceiling already allowed.
+		//
 		// Raised to 114 root promises, 64 handle methods, and 26 `host` items on
 		// 2026-12-19 for an agent's write answering at start (#1993, M8a):
 		// `plan_reversibility` and its vocabulary (`ReversibilityQuery`,
@@ -772,7 +782,7 @@ var surfaceGuardedCrates = []struct {
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		Ceilings: surfaceCeilings{
-			RootPromises:   115,
+			RootPromises:   117,
 			HandleMethods:  64,
 			PublicModules:  1,
 			SubsystemItems: 26,

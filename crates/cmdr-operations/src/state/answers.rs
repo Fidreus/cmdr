@@ -8,8 +8,10 @@
 //! question, and each clash dispatcher's Stop arm (`conflict::without_a_person`).
 //!
 //! [`protected`](WriteOperationState::protected) is the host's protected-entries
-//! check, set only for an agent's copy or compress: every walk the transfer
-//! makes asks it of each folder it enters and each file it lands.
+//! check, set only for an agent's copy, move, or compress: every walk the transfer
+//! makes asks it of each folder it enters and each file it lands, where it sits
+//! and where it would land, and a move that renames walks its tree with it first
+//! ([`rename_must_not_carry`](WriteOperationState::rename_must_not_carry)).
 
 use super::super::types::StartAnswers;
 use super::WriteOperationState;
@@ -24,13 +26,38 @@ impl WriteOperationState {
 
     /// Leaves out what the host's protected-entries check names, for an
     /// operation started with answers. A copy's and a compress's starts chain it
-    /// after [`answering`](Self::answering). A move chains it too: a same-filesystem move
-    /// renames the whole folder and never walks it, and a move across volumes copies and sweeps a
-    /// ledger, so a left-out child stays in its source folder.
+    /// after [`answering`](Self::answering). Every move's start chains it too: a move that
+    /// copies (across volumes or filesystems) sweeps a ledger, so a left-out child stays in its
+    /// source folder, and a move that renames refuses instead
+    /// ([`rename_must_not_carry`](Self::rename_must_not_carry)).
     pub(crate) fn leaving_out_protected(mut self) -> Self {
         if self.answers.is_some() {
             self.protected = self.scope().host().protected_entries().cloned();
         }
         self
+    }
+
+    /// The check an agent's RENAME walks its whole tree with before it moves anything, and which
+    /// of its two questions it still asks (`crate::carried_protected`): a rename can't leave a
+    /// protected child behind, so a hit refuses. `None` for a person's operation, and for an
+    /// agent's whose answers carry a person's yes to both kinds of ground.
+    pub(crate) fn rename_must_not_carry(
+        &self,
+    ) -> Option<(
+        &dyn super::super::host::ProtectedEntries,
+        crate::carried_protected::Judge,
+    )> {
+        let judge = crate::carried_protected::Judge::before_a_rename(self.answers)?;
+        Some((self.protected.as_deref()?, judge))
+    }
+
+    /// The check each entry's LANDING is judged by in an agent's copy or move: `None` for a
+    /// person's operation, and for an agent's whose answers carry a person's yes to landing in
+    /// protected ground (`StartAnswers::lands_protected`).
+    pub(crate) fn landing_check(&self) -> Option<&dyn super::super::host::ProtectedEntries> {
+        match self.answers {
+            Some(answers) if !answers.lands_protected => self.protected.as_deref(),
+            _ => None,
+        }
     }
 }
