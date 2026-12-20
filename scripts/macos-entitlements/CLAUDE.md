@@ -18,8 +18,8 @@ miss fails the release, never the users: AMFI kills an app at launch whose entit
 - **Stdlib only**: it runs in the `sign` job, which takes no third-party code.
 - **The three keys live in `wantAppEntitlements` AND the release plist**; `TestReleasePlistIsTheSpec` keeps them equal.
   Changing one means changing both, plus `docs/security.md` § Entitlements.
-- ❌ Never add the keys to `Entitlements.plist`: every local, dev, and E2E bundle signs with it and has no profile, so
-  AMFI would kill them at launch (exit 137).
+- ❌ Never add the keys to `Entitlements.plist`: every dev and E2E bundle signs with it and has no profile, so AMFI
+  would kill them at launch (exit 137).
 - **Run it on a local signed bundle** to check one before a release:
   `go run . -app <Cmdr.app> -profile ../../apps/desktop/src-tauri/macos/embedded.provisionprofile`.
 

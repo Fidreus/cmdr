@@ -8,7 +8,8 @@ launch boundary and the llama-server fetch.
 - **`tauri-wrapper.ts`**: what `pnpm dev` / `pnpm build` call. Resolves `CMDR_INSTANCE_ID`, reserves ephemeral ports
   (Vite + tauri-MCP bridge), writes the generated `tauri.instance.json` to `$TMPDIR`, exports env, spawns Tauri.
   Dev-only: `CMDR_VIRTUAL_MTP` appends `--features virtual-mtp` (`docs/tooling/virtual-mtp.md`)
-- **`instance-id.ts`**: the wrapper's pure helpers
+- **`instance-id.ts`**: the wrapper's pure helpers. **`local-release-signing.ts`**: how a local macOS release build
+  signs (Developer ID plus the release entitlements and profile when that identity is here, else "Cmdr Dev"; DETAILS)
 - **`download-llama-server.go`**: build-time llama-server downloader, invoked from `src-tauri/build.rs`
 - **`check-type-drift.ts`**: fast-lane check for hand-written types drifting from `bindings.ts`
 - **`gen-shipped-locales.ts`** (+ `-lib.ts`): the Rust locale resolver's tables: shipped catalogs with their CLDR

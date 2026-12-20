@@ -48,7 +48,9 @@ only with a provisioning profile from our team that allows them. What they are, 
   `apps/desktop/src-tauri/macos/embedded.provisionprofile`, public by nature since it ships inside every app; it holds
   Apple's certificates and our Developer ID Application certificate, no secret.
 - **How it gets in**: the `sign` job's bundle overlay embeds it as `Contents/embedded.provisionprofile` and swaps in
-  `Entitlements.release.plist`. Only there: every other macOS build signs with the empty `Entitlements.plist`.
+  `Entitlements.release.plist`. A local `pnpm build` does the same on a Mac holding the Developer ID identity
+  (`apps/desktop/scripts/DETAILS.md` § A local release build signs like a release when it can); every other macOS build
+  signs with the empty `Entitlements.plist`.
 - ❗ **It's load-bearing for every launch.** AMFI kills the app at launch (exit 137) if the profile has expired, doesn't
   list the certificate that signed the app, or doesn't allow its entitlements, installed copies included once it
   expires. So the `sign` job fails the release, never the users, when the app holds anything but the three keys, the
@@ -64,7 +66,8 @@ only with a provisioning profile from our team that allows them. What they are, 
   lands it with the certificate's secrets, so the next release carries both. Until then releases stop at the check;
   installed apps keep launching until the old profile's expiry.
 - **Dev builds** never carry it: they're signed "Cmdr Dev", which can never hold a restricted entitlement, so they keep
-  a dev-only grant store (`docs/specs/agent-grants-plan.md` § 7).
+  a dev-only grant store, and a local release build without the Developer ID identity has none
+  (`docs/specs/agent-grants-plan.md` § 7).
 
 ## How a release build is split
 

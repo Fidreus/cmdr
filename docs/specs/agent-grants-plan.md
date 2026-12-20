@@ -451,12 +451,13 @@ to `Unscoped` with a reason, never to a looser value):
   through Cmdr", and docs never call it tamper-proof (`docs/notes/agent-access/unforgeable-grants-windows-linux.md`).
 - **No grant store at all** (grants off: every standing `Ungranted`, no requests, so every agent call refuses
   `needsGrant` with `request: off`, `why: noStore`; one notice per launch in the window and Settings > AI > Agents; a
-  security-log line): a macOS build that is neither entitled nor `E2E_HONORED` (a local release build, a source build),
-  and a Linux session with no Secret Service (headless). Why: on macOS `crate::secrets` is the legacy login keychain
-  there (ACL prompts that hang an unattended core, cdhash partitions on self-signed builds), and on headless Linux the
-  key would have to sit beside the file it guards. "Never downgrade to the forgeable store" stays true. Since no grant
-  means nothing (§ 3), agents can't use such a build at all (new Open question 6). Notice copy, lead-approved draft:
-  "Agents can't get access in this copy of Cmdr, so their calls won't go through."
+  security-log line): a macOS build that is neither entitled nor `E2E_HONORED` (a source build, or a local release build
+  on a Mac without the Developer ID identity; one with it is entitled, G2b), and a Linux session with no Secret Service
+  (headless). Why: on macOS `crate::secrets` is the legacy login keychain there (ACL prompts that hang an unattended
+  core, cdhash partitions on self-signed builds), and on headless Linux the key would have to sit beside the file it
+  guards. "Never downgrade to the forgeable store" stays true. Since no grant means nothing (§ 3), agents can't use such
+  a build at all (Open question 6, resolved: fail closed). Notice copy, lead-approved draft: "Agents can't get access in
+  this copy of Cmdr, so their calls won't go through."
 - **The backend is chosen by the running code's own entitlements** (`SecCode` for self, its `keychain-access-groups`)
   and the build (`E2E_HONORED`), ❌ never by an error: on macOS, entitled → keychain item; else `E2E_HONORED` → file;
   else none. Why: a fallback on error would let a fault downgrade a release build to the forgeable store.
@@ -602,8 +603,9 @@ The five keys (David, 2026-12-20, Open question 3); each only narrows, per the m
   `83H6YAQMNP.com.veszelovszki.cmdr`, `com.apple.developer.team-identifier` = `83H6YAQMNP`, and
   `keychain-access-groups` = `[83H6YAQMNP.com.veszelovszki.cmdr.grants]`, in a new `Entitlements.release.plist` the
   pipeline's overlay names, with the profile embedded as `Contents/embedded.provisionprofile` through the overlay's
-  `files`. Local and E2E builds keep the empty `Entitlements.plist`: a bundle with these keys and no profile is killed
-  at launch.
+  `files`. A local `pnpm build` applies the same pair when the Developer ID identity is on the Mac (David, 2026-12-20: a
+  locally built release uses the real store), else signs "Cmdr Dev" with the empty `Entitlements.plist`; dev and E2E
+  builds keep the empty plist too: a bundle with these keys and no profile is killed at launch.
 - **`Contents/Helpers/cmdr` gets nothing**: anything that can drive `cmdr` can't read the key. The pipeline asserts it.
 - **None of the three is a hardened-runtime hole**; `docs/security.md` § Entitlements says so when it changes.
 - **What David does, and when**: § For David.
@@ -764,7 +766,10 @@ carry `reach` (the build refuses it otherwise), so tell the #1993 builders in fl
   - `keychain_group.rs` (macOS): § 7's item through `security-framework` (`PasswordOptions::new_generic_password`,
     `use_protected_keychain`, `set_access_group`; turn on the crate's `OSX_10_15` feature in
     `apps/desktop/src-tauri/Cargo.toml`). Not found is `Ok(None)`; `-34018` is `MissingEntitlement`; anything else
-    `Unreadable`.
+    `Unreadable`. G2b's probe ran exactly these calls plus `set_access_control` with
+    `AccessibleAfterFirstUnlockThisDeviceOnly` (no flags) for § 7's "after first unlock, this device only": add, read,
+    update, and delete all pass with one `PasswordOptions` shape (`unforgeable-grants-macos.md` § Closing the untested
+    half).
   - `file.rs`: § 7's file, its HMAC key through `crate::secrets` (name `agent-grants-key`, made on first save).
   - `select.rs`: a pure `select(facts) -> Backend` (`Keychain`, `File`, or `None(reason)`) over injected facts, plus the
     reader of the real facts. macOS: our group in the running code's own `keychain-access-groups` (`SecCode::for_self`,
@@ -778,12 +783,14 @@ carry `reach` (the build refuses it otherwise), so tell the #1993 builders in fl
 - **Files**: `grants/store/*`, `grants/mod.rs` (just `pub(crate) mod store` for now), `security_log/` (the event),
   `data_wipe/`, `apps/desktop/src-tauri/Cargo.toml`, docs: `grants/CLAUDE.md` + `DETAILS.md` (new), `docs/security.md` §
   Files only the user can open (the file) and § The agent socket (the promise per OS).
-- **Landmines**: the data protection keychain never prompts, but set no-interaction anyway, and ❌ never touch the
-  legacy keychain here (its ACL prompt hangs an unattended core: `unforgeable-grants-macos.md` § Gotchas). A dev build
-  must never reach the keychain item (it can't: no entitlement; `CMDR_SECRET_STORE=file` keeps `secrets` off the
-  keychain too). ❌ A macOS build that isn't entitled and isn't `E2E_HONORED` never writes `agent-grants.json` and never
-  calls `crate::secrets` for the key (that's the legacy keychain there). Windows and Linux compile the file store only.
-  A full set (64 `Allowed` plus 256 denial records) must fit the item: the signed proof round-trips one.
+- **Landmines**: the data protection keychain never prompts (G2b saw none). `PasswordOptions` can't set
+  `kSecUseAuthenticationUI` (its `push_query` is crate-private in 3.7.0), so "no interaction" means no access-control
+  flags on the item, or raw `SecItem*` calls through `security-framework-sys` if a builder wants the key too; ❌ never
+  touch the legacy keychain here (its ACL prompt hangs an unattended core: `unforgeable-grants-macos.md` § Gotchas). A
+  dev build must never reach the keychain item (it can't: no entitlement; `CMDR_SECRET_STORE=file` keeps `secrets` off
+  the keychain too). ❌ A macOS build that isn't entitled and isn't `E2E_HONORED` never writes `agent-grants.json` and
+  never calls `crate::secrets` for the key (that's the legacy keychain there). Windows and Linux compile the file store
+  only. A full set (64 `Allowed` plus 256 denial records) must fit the item: the signed proof round-trips one.
 - **Test plan** (red first): file store round trip; a flipped byte, a swapped MAC, a truncated file, and a missing key
   each load as `StoreFault` and keep a copy; a save that fails leaves the old file; the selection cells over injected
   facts (macOS with the group: keychain; macOS without it, `E2E_HONORED`: file; macOS without it, not `E2E_HONORED`:
@@ -830,6 +837,14 @@ carry `reach` (the build refuses it otherwise), so tell the #1993 builders in fl
   `(verified on <macOS>, <method>, <date>)`.
 - **DONE**: the proof run and recorded, the pipeline change landed, the docs say what ships. The first release carrying
   it is David's normal approval (§ For David).
+- **Built** (2026-12-20): the pipeline half, `scripts/macos-entitlements` (the assertions, plus repo tests holding the
+  plists and the overlay to the spec), and the proof (`unforgeable-grants-macos.md` § Closing the untested half; David's
+  Cmdr ran beside it and was never quit). Where the build differs from the scope above: the assertions run after the
+  signing material is removed (still before the upload, and stdlib-only Go); the proof's release build was aarch64 only,
+  without the Finder extension; "lists a protected folder" is the app's own Full Disk Access probe reading
+  `~/Library/Safari/History.db`, and "reads a saved password" is a probe pair across the requirement the ACL pins (the
+  person's real saved passwords weren't touched). Added by David: a local `pnpm build` signs like a release when the
+  Developer ID identity is on the Mac (Open question 6, § 12).
 - **Depends on**: nothing. NOW. (G12 repeats the proof with the real app's store.)
 
 ### G3: the socket caller
@@ -1495,7 +1510,7 @@ stored or shown as the agent's name.
 
 ## Open questions for David
 
-Questions 1–5 were decided on 2026-12-20 (the card's comments) and are folded in above:
+All six were decided on 2026-12-20 (1–5 in the card's comments, 6 by David to the lead) and are folded in above:
 
 1. **What "Don't allow" means**: replaced by a two-way answer. "Don't allow" alone declines this time, and the agent can
    ask again within its class's rate limits; with "Don't ask again for this app" ticked it's a standing denial
@@ -1505,15 +1520,11 @@ Questions 1–5 were decided on 2026-12-20 (the card's comments) and are folded 
 3. **The policy keys**: (a), all five of § 11.
 4. **Unsigned or ad hoc agents**: (a), they can hold a grant with the weak defaults.
 5. **Copy for a weak agent with no window**: (a), the drafts in § 10 as written.
-
-Open:
-
-6. **Builds with no grant store** (a local or source macOS release build, headless Linux; § 7). Since decision 2, no
-   agent can do anything there, where before it worked with a person confirming each change. (a) Recommended: keep it
-   (fail closed); the notice and `needsGrant`'s `why: noStore` say why, and anyone building from source can run a debug
-   build, which has the file store. (b) Grants for this run only, held in memory and never stored, in those builds:
-   nothing on disk to forge, but a new kind of grant to build and explain. G2a builds (a) either way; (b) would be
-   additive.
+6. **Builds with no grant store** (resolved): fail closed; local release builds signed with Developer ID use the real
+   store. A source build, or a local release build on a Mac without the Developer ID identity, has no store, and every
+   agent call there refuses `needsGrant` with `why: noStore` (§ 7). A local `pnpm build` with the identity carries the
+   release entitlements and profile (§ 12, `apps/desktop/scripts/DETAILS.md` § A local release build signs like a
+   release when it can). No in-memory grants.
 
 ## For David
 
@@ -1528,7 +1539,6 @@ Open:
   profile (Certificates, Identifiers & Profiles → Profiles → "Cmdr Developer ID" → Edit → the new certificate → Generate
   → Download) and hand it to an agent to replace the repo file. The pipeline refuses to release a build whose signing
   certificate the profile doesn't list, so users are never hit, but releases stop until then.
-- **Open question 6** (builds with no grant store): recommended (a), no answer needed to start.
 - **Later review** (no blocker): the new dialog rows, the weak-identity sentences (§ 2), the checkbox disabling "Allow"
   while ticked (§ 9), Settings > AI > Agents copy (including the delete label for a permanently denied app), the "Cmdr
   checks this when you approve" and "when you say yes" lines (§ 4, § 6), the no-store notice (§ 7), and the tray's dot

@@ -43,10 +43,12 @@ hardened runtime (`codesign` reports `flags=0x10000(runtime)`) and give it no ho
   without a profile from our team listing them, which is what keeps every other program out of the group
   (`docs/notes/agent-access/unforgeable-grants-macos.md` § Closing the untested half). Renewal duty:
   `docs/guides/releasing.md` § The provisioning profile.
-- **Only the release pipeline's bundle overlay applies them** (`.github/workflows/release-pipeline.yml`, "Write the
-  bundle overlay"). Every other macOS build (dev, E2E, a local `pnpm build`) signs with
-  `apps/desktop/src-tauri/Entitlements.plist`, a deliberately empty dict, because a bundle claiming the three without
-  the profile dies at launch. ❌ Never move them into that file.
+- **Two overlays apply them, and only with the Developer ID identity**: the release pipeline's
+  (`.github/workflows/release-pipeline.yml`, "Write the bundle overlay") and a local `pnpm build` on a Mac holding that
+  identity (`apps/desktop/scripts/DETAILS.md` § A local release build signs like a release when it can). Every other
+  macOS build (dev, E2E, a local build without the identity) signs with `apps/desktop/src-tauri/Entitlements.plist`, a
+  deliberately empty dict, because a bundle claiming the three without the profile dies at launch. ❌ Never move them
+  into that file.
 - **`Contents/Helpers/cmdr` carries none**: anything that can drive `cmdr` must never reach the grant store.
 - **The pipeline fails a release** whose app holds anything but the three, whose helper holds any, or whose profile
   isn't the committed one, doesn't list the signing certificate, or expires within 180 days

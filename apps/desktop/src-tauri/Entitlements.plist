@@ -2,11 +2,13 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <!--
-  Entitlements for every macOS build but a release's app (hardened runtime): dev, E2E, and a
-  local `pnpm build`. Used during Apple code signing (codesign -\-entitlements).
+  Entitlements for every macOS build but a Developer ID-signed release (hardened runtime): dev,
+  E2E, and a local `pnpm build` on a Mac without that identity. Used during Apple code signing
+  (codesign -\-entitlements).
 
-  A release signs with `Entitlements.release.plist` instead: three keys that name Cmdr and its
-  keychain group, which need the provisioning profile the release pipeline's overlay embeds.
+  A release, and a local release build with the Developer ID identity, sign with
+  `Entitlements.release.plist` instead: three keys that name Cmdr and its keychain group, which
+  need the provisioning profile their overlay embeds.
   ❌ Never copy them here: a bundle claiming them without that profile dies at launch.
 
   Deliberately EMPTY. Every entitlement here is a hole in the hardened runtime, and

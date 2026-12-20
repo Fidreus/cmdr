@@ -278,10 +278,21 @@ runs. Apple rejects with "The binary is not signed with a valid Developer ID cer
 include a secure timestamp", once per dylib (`libggml-*`, `libllama`, `libmtmd`, `llama-server`). ❌ That failure says
 nothing about your change; sign them and resubmit before reading anything into it.
 
-❗ **A local build signs with the empty `Entitlements.plist` and embeds no profile**, so it proves nothing about what a
-release ships. To build what the `sign` job builds, hand the bundler the release overlay by hand (step 2): the release
-entitlements, the profile, and a `cmdr` helper signed the way the pipeline signs it. ❌ Never point
-`tauri.macos.conf.json` at the release plist instead: every dev bundle would then die at launch.
+**How a local release build signs** (`pnpm build`, through `apps/desktop/scripts/tauri-wrapper.ts`, decided in
+`local-release-signing.ts` beside it):
+
+- **With "Developer ID Application: Rymdskottkarra AB (83H6YAQMNP)" in the keychain**: what a release ships, the release
+  entitlements plus the embedded "Cmdr Developer ID" profile, so the build uses the same keychain grant store users get.
+  The build prints a line saying so.
+- **Without it**: the self-signed "Cmdr Dev" identity (ad hoc when that's missing too) with the empty
+  `Entitlements.plist`, and a one-line note that this build has no agent grant store. A bundle claiming the release keys
+  without our profile is killed at launch, so the keys only go on with the Developer ID identity.
+- **Untouched**: `--no-bundle` builds (CI's compile job, every E2E build), `CMDR_E2E_BUILD`, and a caller who set
+  `APPLE_SIGNING_IDENTITY` to another identity. ❌ Never point `tauri.macos.conf.json` at the release plist instead:
+  every dev bundle would then die at launch.
+
+A local build has no `Contents/Helpers/cmdr` (only the `sign` job adds it), so to build exactly what the `sign` job
+builds, add the helper with one more overlay (step 2) before checking the bundle with `scripts/macos-entitlements`.
 
 ```sh
 # 1. Sign the AI binaries the way the release workflow does (the real files, not their symlinks).
@@ -289,19 +300,16 @@ cd apps/desktop
 APPLE_SIGNING_IDENTITY="Developer ID Application: Rymdskottkarra AB (83H6YAQMNP)" \
   go run scripts/download-llama-server.go sign
 
-# 2. The release overlay, applied by hand (skip it to build what a plain local build ships).
+# 2. Optional, to mirror the `sign` job's bundle exactly: the `cmdr` helper, signed the way it signs it.
 cd ../.. && cargo build --release --locked -p cmdr-cli
 install -m 755 target/release/cmdr-cli /tmp/cmdr
 codesign --force --options runtime --timestamp --identifier com.veszelovszki.cmdr.cli \
   --sign "Developer ID Application: Rymdskottkarra AB (83H6YAQMNP)" /tmp/cmdr
-jq -n --arg cli /tmp/cmdr --arg ents "$PWD/apps/desktop/src-tauri/Entitlements.release.plist" \
-  --arg profile "$PWD/apps/desktop/src-tauri/macos/embedded.provisionprofile" \
-  '{bundle: {macOS: {entitlements: $ents, files: {"Helpers/cmdr": $cli, "embedded.provisionprofile": $profile}}}}' \
-  > /tmp/release-overlay.json
+jq -n --arg cli /tmp/cmdr '{bundle: {macOS: {files: {"Helpers/cmdr": $cli}}}}' > /tmp/helper-overlay.json
 
-# 3. Rebuild, so the bundler copies the signed binaries in and re-signs the app around them.
-#    With the overlay: `pnpm --filter @cmdr/desktop tauri build -c /tmp/release-overlay.json`, then check the bundle
-#    the way the pipeline does: `cd scripts/macos-entitlements && go run . -app <Cmdr.app> -profile <the profile>`.
+# 3. Rebuild, so the bundler copies the signed binaries in and re-signs the app around them. With the helper:
+#    `pnpm --filter @cmdr/desktop tauri build -c /tmp/helper-overlay.json`, then check the bundle the way the
+#    pipeline does: `cd scripts/macos-entitlements && go run . -app <Cmdr.app> -profile <the profile>`.
 pnpm build
 
 # 4. Submit. The key lives in the infra sops store, so decrypt it to a temp file for the submission
