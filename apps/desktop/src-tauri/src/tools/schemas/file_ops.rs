@@ -170,8 +170,8 @@ pub fn tag_schema() -> Value {
             "pane": pane_prop("Which pane to act in."),
             "action": {
                 "type": "string",
-                "enum": ["set", "toggle", "clear"],
-                "description": "set | toggle | clear"
+                "enum": ["set", "toggle", "clear", "add", "remove", "rename"],
+                "description": "set | toggle | clear (colors) | add | remove (named tags) | rename (a tag across files)"
             },
             "names": {
                 "type": "array",
@@ -184,7 +184,25 @@ pub fn tag_schema() -> Value {
                     "type": "string",
                     "enum": ["red", "orange", "yellow", "green", "blue", "purple", "gray"]
                 },
-                "description": "Finder color names. Required for set and toggle; ignored for clear."
+                "description": "Finder color names. Required for set and toggle; ignored for clear. For add, at most one: the color a NEW tag gets (an existing tag keeps its own)."
+            },
+            "tags": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Tag names, for add and remove. Matched like Finder: case and Unicode form don't matter, so adding \"work\" where \"Work\" exists reuses it."
+            },
+            "from": {
+                "type": "string",
+                "description": "rename: the tag's current name (any case)."
+            },
+            "to": {
+                "type": "string",
+                "description": "rename: the new name. If it's a tag that already exists, the two merge into it, in its color."
+            },
+            "scope": {
+                "type": "string",
+                "enum": ["this_folder", "folder_and_inside", "spotlight"],
+                "description": "rename: where to look, from the pane's folder. spotlight: every file on that disk Spotlight finds (local disks only). Default folder_and_inside."
             }
         },
         "required": ["pane", "action"],

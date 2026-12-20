@@ -439,6 +439,7 @@ export const notInDemo = {
   countTagRename: FINDER_TAGS,
   cancelTagRenameCount: FINDER_TAGS,
   startTagRename: FINDER_TAGS,
+  getSystemTagColorNames: FINDER_TAGS,
 } satisfies Record<Unanswered, string>
 
 /**

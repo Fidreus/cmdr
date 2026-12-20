@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TagsOnSelection } from '#lib/ipc/bindings.js'
+import { setSystemTagColorNamesForTest } from '../selection/system-color-tags.svelte'
 import {
   buildRows,
   canCreate,
@@ -53,6 +54,16 @@ describe('buildRows', () => {
       ['Archive', 'none'],
       ['Invoices', 'none'],
     ])
+  })
+
+  it('lists a system color once, under the name the selection already carries', () => {
+    setSystemTagColorNamesForTest([[], [], [], [], [], ['Red', 'Piros'], []])
+    const rows = buildRows({ itemCount: 1, unreadable: 0, tags: [{ name: 'Piros', color: 6, count: 1 }] }, [
+      { name: 'Red', color: 6 },
+      { name: 'Orange', color: 7 },
+    ])
+    setSystemTagColorNamesForTest([])
+    expect(rows.map((r) => r.name)).toEqual(['Piros', 'Orange'])
   })
 
   it('leaves unreadable items out of the all-have rule, as the write does', () => {

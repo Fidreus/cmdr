@@ -177,6 +177,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::file_system::get_tags_on_selection,
                     crate::commands::file_system::edit_tags,
                     crate::commands::file_system::get_tag_suggestions,
+                    crate::commands::file_system::get_system_tag_color_names,
                     crate::commands::file_system::count_tag_rename,
                     crate::commands::file_system::cancel_tag_rename_count,
                     crate::commands::file_system::start_tag_rename,

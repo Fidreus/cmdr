@@ -6,10 +6,13 @@
  *
  * Names match by `tagKey`, the same fold the backend uses (`cmdr_fs::finder_tags::tag_key`):
  * case and Unicode form folded away, everything else exact. So "project alpha" typed is the
- * existing "Project Alpha", never a near-duplicate.
+ * existing "Project Alpha", never a near-duplicate. Which suggestion is a system color tag is the
+ * Tags cell's own predicate (`isSystemColorTag`).
  */
 
 import type { TagEditRequest, TagRef, TagsOnSelection } from '#lib/ipc/bindings.js'
+import { isSystemColorTag } from '../selection/system-color-tags.svelte'
+import { tagKey } from './tag-key'
 
 /** A tag's state across the selection: on every item, on some, or on none. */
 export type TagState = 'all' | 'some' | 'none'
@@ -31,14 +34,7 @@ export interface TagRow {
   isNew: boolean
 }
 
-/**
- * `name`'s comparison key: NFC, lowercased, with the full case folds `toLowerCase` leaves apart
- * (the long s, sharp s, final sigma). Mirrors `cmdr_fs::name_fold::fold_name`, which Finder's
- * own rule matches (`crates/cmdr-fs/DETAILS.md` § "Finder tag names").
- */
-export function tagKey(name: string): string {
-  return name.normalize('NFC').toLowerCase().replaceAll('ſ', 's').replaceAll('ß', 'ss').replaceAll('ς', 'σ')
-}
+export { tagKey }
 
 /** A name a tag can have: not blank, no line break (Finder's format reads it as the color separator). */
 export function isWritableTagName(name: string): boolean {
@@ -65,9 +61,16 @@ export function buildRows(selection: TagsOnSelection, suggestions: TagRef[]): Ta
     const initial = stateOf(tag.count, readable)
     rows.push({ key, name: tag.name, color: tag.color, count: tag.count, initial, staged: initial, isNew: false })
   }
+  // A system color the list already has under another language's name ("Piros" and "Red") is
+  // listed once: they're one tag to Finder's eye, the dot.
+  const systemColors = new Set(rows.filter((row) => isSystemColorTag(row)).map((row) => row.color))
   for (const tag of suggestions) {
     const key = tagKey(tag.name)
     if (seen.has(key) || !isWritableTagName(tag.name)) continue
+    if (isSystemColorTag(tag)) {
+      if (systemColors.has(tag.color)) continue
+      systemColors.add(tag.color)
+    }
     seen.add(key)
     rows.push({ key, name: tag.name, color: tag.color, count: 0, initial: 'none', staged: 'none', isNew: false })
   }

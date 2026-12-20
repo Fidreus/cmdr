@@ -246,11 +246,14 @@ mcp_tools! {
     },
     "tag" => {
         id: Tag,
-        brief: "Set, toggle, or clear macOS Finder color tags on files. operations_rollback undoes it.",
-        desc: "Set macOS Finder color tags on files by name (else selection, else cursor). set: \
+        brief: "Set, toggle, clear, add, remove, or rename macOS Finder tags. operations_rollback undoes it.",
+        desc: "Change macOS Finder tags on files by name (else selection, else cursor). set: \
                make the colors exactly (keeps colorless tags). toggle: flip each color. clear: \
-               remove all. Tags show in cmdr://state as [tags:red,blue]. The answer \
-               names the operationId; operations_rollback puts back every file's prior tags.",
+               remove all. add / remove: named tags (`tags`), one write per file. rename: \
+               `from` to `to` across the pane's folder (`scope`), as a background operation \
+               with progress (await it by operationId). Tags show in cmdr://state as \
+               [tags:red,blue]. The answer names the operationId; operations_rollback puts \
+               back every file's prior tags.",
         schema: schemas::tag_schema(),
         subject: SubjectSpec::Pane,
         access: Access::LightWrite,

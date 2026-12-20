@@ -53,6 +53,7 @@ import { setFolderExcluded } from '#lib/media-index/excluded-folders.js'
 import { setFolderChosen } from '#lib/media-index/always-index-folders.js'
 import { handleFunctionKeyBarHideRequested } from '#lib/file-explorer/pane/chrome/function-key-bar-hide.js'
 import { handleTagsSkipped } from '#lib/file-explorer/pane/file-operations/tags-skipped-toast.js'
+import { loadSystemTagColorNames } from '#lib/file-explorer/selection/system-color-tags.svelte.js'
 import { isCommandId, type CommandId } from '#lib/commands/index.js'
 import type { ViewMode } from '#lib/app-status-store.js'
 import { adoptedOperationFor } from '#lib/file-operations/foreground-request.js'
@@ -422,6 +423,8 @@ export async function setupMenuListeners(ctx: ListenerSetupContext): Promise<voi
   // A tag toggle (keyboard or context-menu circle) left files alone because their
   // existing tags couldn't be read: say so, or the person sees a color that didn't land.
   scope.add(await onTagsSkipped(handleTagsSkipped))
+  // The names macOS gives the system color tags, so a tag Finder wrote in another language draws as its dot.
+  void loadSystemTagColorNames()
 }
 
 /** Set up MCP dialog event listeners (close/focus). */

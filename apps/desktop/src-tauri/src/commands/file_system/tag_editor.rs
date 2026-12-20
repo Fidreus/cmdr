@@ -19,6 +19,15 @@ use crate::file_system::tag_editor::{
 use crate::ignore_poison::IgnorePoison;
 use crate::operations_host::{TauriEventSink, operations, refuse_not_installed};
 
+/// Every name macOS gives the seven system color tags, in every language it ships: per color
+/// index 1-7 (slot 0 is gray), so a tag Finder wrote as "Piros" draws as the red dot whatever the
+/// app's language. Empty lists off macOS, or where Finder's table moved.
+#[tauri::command]
+#[specta::specta]
+pub fn get_system_tag_color_names() -> Vec<Vec<String>> {
+    crate::file_system::tag_editor::system_color_names()
+}
+
 /// The rename counts in flight, by request id, for `cancel_tag_rename_count`.
 static COUNTS_IN_FLIGHT: LazyLock<Mutex<HashMap<String, CancellationToken>>> = LazyLock::new(Mutex::default);
 

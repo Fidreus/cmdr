@@ -1213,6 +1213,7 @@ export {
   getTagsOnSelection,
   editTags,
   getTagSuggestions,
+  getSystemTagColorNames,
   countTagRename,
   cancelTagRenameCount,
   startTagRename,

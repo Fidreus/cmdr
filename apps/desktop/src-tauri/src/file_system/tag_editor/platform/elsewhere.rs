@@ -40,6 +40,11 @@ pub(crate) fn spotlight_items(_volume_id: &str, _name: &str) -> Option<Vec<cmdr_
     None
 }
 
+/// No system color tags off macOS.
+pub(crate) fn system_color_names() -> Vec<Vec<String>> {
+    vec![Vec::new(); 7]
+}
+
 /// The `get_tag_suggestions` command. No tags to suggest.
 pub(crate) fn suggestions_for_command() -> Vec<TagRef> {
     Vec::new()

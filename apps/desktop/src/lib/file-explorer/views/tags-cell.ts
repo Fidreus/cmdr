@@ -11,7 +11,7 @@
 
 import type { TagRef } from '#lib/ipc/bindings.js'
 import { formatUnitList } from '#lib/intl/list-format.js'
-import { tString } from '#lib/intl/messages.svelte.js'
+import { isSystemColorTag } from '../selection/system-color-tags.svelte'
 import { dotClusterModel, dotClusterWidthPx, isColoredTag } from '../selection/tag-dots-utils'
 
 /** Gap between the dot cluster and the pills, and between two pills, in CSS px. `TagsCell.svelte` draws with it. */
@@ -23,42 +23,8 @@ export const TAG_PILL_PADDING_X = 4
 /** A pill's border width, in CSS px (the dots' ring). */
 export const TAG_PILL_BORDER = 1
 
-/** The English names Finder writes for color index 1-7 (`system_color_name` in `file_system/tags.rs`, plus en-GB's "Grey"). */
-const ENGLISH_COLOR_NAMES: Record<number, readonly string[]> = {
-  1: ['Gray', 'Grey'],
-  2: ['Green'],
-  3: ['Purple'],
-  4: ['Blue'],
-  5: ['Yellow'],
-  6: ['Red'],
-  7: ['Orange'],
-}
-
-/** Per color index, the menu catalog key of its name in the user's language (the exact name Finder shows). */
-const LOCALIZED_COLOR_KEYS = {
-  1: 'menu.tag.gray',
-  2: 'menu.tag.green',
-  3: 'menu.tag.purple',
-  4: 'menu.tag.blue',
-  5: 'menu.tag.yellow',
-  6: 'menu.tag.red',
-  7: 'menu.tag.orange',
-} as const
-
-const normalize = (name: string): string => name.trim().toLocaleLowerCase()
-
-/**
- * Whether the tag is one of Finder's seven system color tags: its color is 1-7 AND its name is that
- * color's system name, in English or in the user's language. Such a tag says nothing its color
- * doesn't. A tag named "Red" at the blue color, or "Work" at red, is a named tag.
- */
-export function isSystemColorTag(tag: TagRef): boolean {
-  if (!isColoredTag(tag)) return false
-  const key = LOCALIZED_COLOR_KEYS[tag.color as keyof typeof LOCALIZED_COLOR_KEYS]
-  const names = [...ENGLISH_COLOR_NAMES[tag.color], tString(key)]
-  const name = normalize(tag.name)
-  return names.some((candidate) => normalize(candidate) === name)
-}
+// The one dot-or-pill predicate, shared with the tag editor (`selection/system-color-tags.svelte.ts`).
+export { isSystemColorTag }
 
 export interface TagCellPart {
   /** `dot`: a system color tag, drawn as a circle. `pill`: a named tag, its name inside its color. */

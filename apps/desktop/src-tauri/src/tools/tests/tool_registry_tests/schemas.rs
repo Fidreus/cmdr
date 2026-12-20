@@ -482,11 +482,11 @@ fn test_tag_tool_schema() {
     let tools = every_listed_tool();
     let schema = &tool(&tools, "tag").input_schema;
     let props = schema.get("properties").unwrap();
-    for key in ["pane", "action", "names", "colors"] {
+    for key in ["pane", "action", "names", "colors", "tags", "from", "to", "scope"] {
         assert!(props.get(key).is_some(), "tag schema missing '{key}'");
     }
     let actions = props["action"]["enum"].as_array().unwrap();
-    for action in ["set", "toggle", "clear"] {
+    for action in ["set", "toggle", "clear", "add", "remove", "rename"] {
         assert!(actions.contains(&json!(action)), "missing action '{action}'");
     }
     let colors = props["colors"]["items"]["enum"].as_array().unwrap();

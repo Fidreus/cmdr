@@ -131,10 +131,13 @@ the words; "named tags plus a color count" would hide which colors. The row's sp
   side padding, the name inside the color in `--color-tag-ink`; a colorless tag is a neutral pill
   (`--color-bg-tertiary`, `--color-text-primary`). The name uses the pane font, so `tagPillWidthPx` is the measurer's
   width. The last pill ellipsizes first when the track is narrow.
-- **Dot vs pill** (`isSystemColorTag` in `views/tags-cell.ts`): color 1-7 AND the name is that color's system name, in
-  English ("Gray" or "Grey") or in the UI language (`menu.tag.*`, which the catalogs set to the exact Finder name).
-  Finder writes system names in the macOS language, so a UI language that differs from it shows those tags as pills:
-  harmless, just wordier. A named tag at a color ("Urgent" at red) is a pill.
+- **Dot vs pill** (`isSystemColorTag` in `system-color-tags.svelte.ts`, the one predicate the cell and the tag editor
+  share): color 1-7 AND the name is that color's system name, in English ("Gray" or "Grey"), the UI language
+  (`menu.tag.*`), or ANY language macOS ships. Finder writes the name in the macOS language at tagging time and keeps
+  it, so "Piros" from a Hungarian Mac stays the red dot after either language changes. The every-language names come
+  from Finder's own string table, read once at startup (`get_system_tag_color_names`; source and evidence:
+  `src-tauri/src/file_system/tag_editor/platform/macos_color_names.rs`). A named tag at a color ("Urgent" at red) is a
+  pill.
 - **Order**: dots first (capped to three, then two plus `+N`, like the Name cell), then pills; each group keeps Finder's
   order. The native menu's `SWATCHES` (`src-tauri/src/menu/tag_row/model.rs`) are NOT adjusted: they sit on the menu's
   surface and carry no text.

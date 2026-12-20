@@ -8,8 +8,11 @@ use cmdr_fs::finder_tags::{TagEdit, tag_key};
 use cmdr_listing::{ListingId, RowFacts};
 use cmdr_operation_log::types::Initiator;
 
+#[path = "macos_color_names.rs"]
+mod color_names;
 #[path = "macos_spotlight.rs"]
 mod spotlight;
+pub(crate) use color_names::system_color_names;
 pub(crate) use spotlight::spotlight_items;
 
 use super::super::{TagEditRefusal, TagEditReply, TagEditRequest, TagOnSelection, TagsOnSelection, writer_edits};

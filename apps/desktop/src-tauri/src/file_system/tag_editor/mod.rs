@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 
 mod platform;
 
-pub(crate) use platform::{edit_for_command, suggestions_for_command, summarize_for_command};
+pub(crate) use platform::{edit_for_command, suggestions_for_command, summarize_for_command, system_color_names};
 
 /// What a selection carries, for the tag editor's rows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]

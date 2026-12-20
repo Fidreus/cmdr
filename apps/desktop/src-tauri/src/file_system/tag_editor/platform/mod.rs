@@ -5,4 +5,6 @@
 #[cfg_attr(any(target_os = "linux", target_os = "windows"), path = "elsewhere.rs")]
 mod imp;
 
-pub(crate) use imp::{edit_for_command, spotlight_items, suggestions_for_command, summarize_for_command};
+pub(crate) use imp::{
+    edit_for_command, spotlight_items, suggestions_for_command, summarize_for_command, system_color_names,
+};

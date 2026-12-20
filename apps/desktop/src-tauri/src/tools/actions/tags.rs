@@ -1,4 +1,5 @@
-//! The `tag` tool: set macOS Finder color tags on files.
+//! The `tag` tool: set, toggle, or clear macOS Finder color tags on files; add or remove named
+//! tags; rename a tag across a folder (the managed operation the rename dialog starts).
 //!
 //! Thin adapter over `file_system::tags_io` (`toggle_color` / `apply_merge`) — the same
 //! primitives the context-menu tag toggle uses. It resolves target paths off the
@@ -33,6 +34,10 @@ pub async fn execute_tag<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params: 
 }
 
 #[cfg(target_os = "macos")]
+#[path = "tags_named.rs"]
+mod named;
+
+#[cfg(target_os = "macos")]
 async fn execute_tag_macos<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params: &Value) -> ToolResult {
     let action = params
         .get("action")
@@ -43,9 +48,11 @@ async fn execute_tag_macos<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params
         "set" => TagVerb::Set,
         "toggle" => TagVerb::Toggle,
         "clear" => TagVerb::Clear,
+        "add" | "remove" => return named::execute_named(app, ctx, params, action).await,
+        "rename" => return named::execute_rename(app, ctx, params).await,
         _ => {
             return Err(ToolError::invalid_params(format!(
-                "action must be 'set', 'toggle', or 'clear' (got '{action}')"
+                "action must be 'set', 'toggle', 'clear', 'add', 'remove', or 'rename' (got '{action}')"
             )));
         }
     };
@@ -132,15 +139,12 @@ fn tag_answer(action: &str, pane: &str, changed: usize, skipped_note: &str, oper
     )))
 }
 
-/// How many skipped paths the result names before summarizing the rest, so a big
-/// selection of unreadable files can't flood the caller's context.
-#[cfg(target_os = "macos")]
-const MAX_SKIPS_NAMED: usize = 10;
-
 /// The result's account of files left alone because their existing tags couldn't be
 /// read or decoded. Empty when nothing was skipped.
 #[cfg(target_os = "macos")]
 fn skipped_note(skipped: &[crate::file_system::tags::TagSkip]) -> String {
+    // How many it names before summarizing the rest, so a big selection can't flood the caller.
+    const MAX_SKIPS_NAMED: usize = 10;
     if skipped.is_empty() {
         return String::new();
     }
@@ -310,6 +314,8 @@ fn action_verb(action: &str) -> &'static str {
         "set" => "Set",
         "toggle" => "Toggled",
         "clear" => "Cleared",
+        "add" => "Added",
+        "remove" => "Removed",
         _ => "Updated",
     }
 }

@@ -1130,6 +1130,12 @@ export const commands = {
    */
   getTagSuggestions: () => __TAURI_INVOKE<TagRef[]>('get_tag_suggestions'),
   /**
+   *  Every name macOS gives the seven system color tags, in every language it ships: per color
+   *  index 1-7 (slot 0 is gray), so a tag Finder wrote as "Piros" draws as the red dot whatever the
+   *  app's language. Empty lists off macOS, or where Finder's table moved.
+   */
+  getSystemTagColorNames: () => __TAURI_INVOKE<string[][]>('get_system_tag_color_names'),
+  /**
    *  Counts what `request` would rename on `volume_id`, reading without writing: how many items
    *  carry the old name and how many already carry the new one (a merge). `None` when the count
    *  was stopped (`cancel_tag_rename_count`), the scope can't be searched here, or the volume
