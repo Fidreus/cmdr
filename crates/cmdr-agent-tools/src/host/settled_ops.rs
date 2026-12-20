@@ -5,7 +5,7 @@
 //! host recorded it (the app's terminal ring, `ui_state/terminal_ops.rs`). The signal is what
 //! lets `operation_status` wait without polling.
 
-use cmdr_operations::{WriteOperationError, WriteOperationType};
+use cmdr_operations::{SkippedItems, WriteOperationError, WriteOperationType};
 use tokio::sync::watch;
 
 /// The host's record of settled operations, and the change signal over it.
@@ -35,6 +35,10 @@ pub struct SettledOp {
     pub bytes_done: Option<u64>,
     /// Why it stopped, for a failed one: the engine's typed reason.
     pub error: Option<WriteOperationError>,
+    /// What it left out, and why (a protected entry, a link, a name already taken), for a transfer
+    /// that keeps a skip list. It arrives with `write-settled`, after the ending, so the host
+    /// signals a waiter only once it's in. `None` for an operation that keeps none.
+    pub skipped: Option<SkippedItems>,
 }
 
 /// How an operation ended.

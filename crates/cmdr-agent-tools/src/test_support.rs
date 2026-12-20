@@ -33,7 +33,7 @@ pub(crate) fn agent_call() -> CallCtx {
         initiator: Initiator::Agent,
         cancel: CancellationToken::new(),
         started: true,
-        agreed: None,
+        consent: crate::Consent::NobodyToAsk,
     }
 }
 

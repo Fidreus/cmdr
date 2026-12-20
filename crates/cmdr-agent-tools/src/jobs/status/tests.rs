@@ -148,6 +148,7 @@ fn completed_copy() -> SettledOp {
         files_skipped: Some(1),
         bytes_done: Some(2_048),
         error: None,
+        skipped: None,
     }
 }
 
@@ -502,4 +503,68 @@ fn progress_speaks_its_numbers_and_never_a_wrong_zero() {
         scanning["spoken"],
         format!("3 files so far, {} so far", format_size(512))
     );
+}
+
+// ── What stayed behind ─────────────────────────────────────────────────────
+
+fn left_out(items: &[(&str, cmdr_operations::SkipCause)], total: u64) -> cmdr_operations::SkippedItems {
+    cmdr_operations::SkippedItems {
+        items: items
+            .iter()
+            .map(|(path, reason)| cmdr_operations::SkippedItem {
+                path: (*path).to_string(),
+                reason: *reason,
+            })
+            .collect(),
+        total,
+    }
+}
+
+async fn outcome_of_copy_leaving_out(skipped: Option<cmdr_operations::SkippedItems>) -> Value {
+    let engine = TestOperations::new();
+    let settled = FakeSettled::new();
+    settled.settle(
+        "op-left-out",
+        SettledOp {
+            skipped,
+            ..completed_copy()
+        },
+    );
+    let host = host(&engine, &settled, &FakeJournal::empty());
+    status_of(&host, json!({ "operationId": "op-left-out" })).await["outcome"].clone()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_copy_that_left_entries_out_names_each_with_its_reason() {
+    use cmdr_operations::SkipCause;
+    // One cell per kind: a protected entry (where it sat, or where it would have landed), a link
+    // the destination couldn't hold, and the count past the cap.
+    let outcome = outcome_of_copy_leaving_out(Some(left_out(
+        &[
+            ("/p/.env", SkipCause::Protected),
+            ("/p/via", SkipCause::Link),
+            ("/p/.ssh", SkipCause::Protected),
+        ],
+        7,
+    )))
+    .await;
+    assert_eq!(
+        outcome["leftOut"],
+        json!({
+            "total": 7,
+            "items": [
+                { "path": "/p/.env", "reason": { "kind": "protected" } },
+                { "path": "/p/via", "reason": { "kind": "link" } },
+                { "path": "/p/.ssh", "reason": { "kind": "protected" } },
+            ],
+        })
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_copy_that_left_nothing_out_says_nothing_of_it() {
+    for skipped in [None, Some(left_out(&[], 0))] {
+        let outcome = outcome_of_copy_leaving_out(skipped).await;
+        assert!(outcome.get("leftOut").is_none(), "{outcome}");
+    }
 }

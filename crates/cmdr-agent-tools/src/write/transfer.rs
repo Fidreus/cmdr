@@ -44,7 +44,7 @@ use super::intent::{ReversibilityView, plan as plan_reversibility};
 use super::place::{PlacedMiss, Side, app_path, place, volume_facts, volume_id_of};
 use super::tag::SourceGroup;
 use super::transfer_refusal::{SourceState, TransferRefusal};
-use crate::ctx::{CallCtx, Caution, ToolAnswer, ToolFailure, WriteIntent};
+use crate::ctx::{CallCtx, Caution, Consent, ToolAnswer, ToolFailure, WriteIntent};
 use crate::host::{Host, WriteTargetRefusal};
 use crate::json::{decode_request, failure_for, wire};
 use crate::path_fields::{WriteSourceText, WriteTargetText};
@@ -615,15 +615,20 @@ pub(super) async fn start(
     let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
     let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
 
-    let intent = match &call.agreed {
+    let intent = match &call.consent {
         // What the person said yes to. ❌ Never re-derived from the request.
-        Some(agreed) if agreed.kind == kind.planned() => agreed.clone(),
-        Some(_) => {
+        Consent::Agreed(agreed) if agreed.kind == kind.planned() => agreed.clone(),
+        Consent::Agreed(_) => {
             return Err(Failure::internal(
                 "the question the person answered was about another kind of write",
             ));
         }
-        None => match plan(host, kind, request).await? {
+        Consent::NobodyToAsk | Consent::NotAsked => match plan(host, kind, request).await? {
+            // The ask found nothing to ask about (an end it couldn't place), and now every end
+            // places: a person was never shown this, so it doesn't run.
+            Planned::Ready(_) if matches!(call.consent, Consent::NotAsked) => {
+                return Err(Failure::Tool(TransferRefusal::ChangedWhileAsking));
+            }
             Planned::Ready(intent) => *intent,
             Planned::Miss(miss) => return Ok(TransferAnswer::Miss(miss)),
         },
@@ -668,7 +673,7 @@ pub(super) async fn start(
     )
     .await?;
     let new_ground = cautions.iter().any(|caution| !intent.cautions.contains(caution));
-    if new_ground || (!intent.cautions.is_empty() && call.agreed.is_none()) {
+    if new_ground || (!intent.cautions.is_empty() && call.agreed().is_none()) {
         let mut cautions = cautions;
         for caution in &intent.cautions {
             if !cautions.contains(caution) {
@@ -686,7 +691,7 @@ pub(super) async fn start(
         answers: Some(answers_for(
             clash_answer(intent.policy)?,
             &intent,
-            call.agreed.is_some(),
+            call.agreed().is_some(),
         )),
         ..VolumeCopyConfig::default()
     };

@@ -16,7 +16,7 @@ use cmdr_operations::{SkipCause, SkippedItems};
 use serde_json::{Value, json};
 
 use super::*;
-use crate::ctx::Caution;
+use crate::ctx::{Caution, Consent};
 use crate::host::{ContentGate, WriteTargetRefusal, leave_out_hook};
 use crate::test_support::agent_call;
 use crate::tool::WireRefusal;
@@ -120,7 +120,7 @@ pub(in crate::write) fn names_in(dir: &Path) -> Vec<String> {
 
 pub(in crate::write) fn agreed_call(intent: WriteIntent) -> CallCtx {
     CallCtx {
-        agreed: Some(intent),
+        consent: Consent::Agreed(intent),
         ..agent_call()
     }
 }

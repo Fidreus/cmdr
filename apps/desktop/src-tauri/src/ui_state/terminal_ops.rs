@@ -39,6 +39,7 @@ use std::sync::{LazyLock, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use cmdr_agent_tools::SettledOp;
+use cmdr_operations::SkippedItems;
 use tokio::sync::watch;
 
 /// One settled operation: how it ended, as its terminal event said.
@@ -63,7 +64,16 @@ static CHANGES: LazyLock<watch::Sender<u64>> = LazyLock::new(|| watch::channel(0
 /// sites right where the `write-complete` / `write-cancelled` / `write-error`
 /// event fires, so MCP-visible state matches what the FE saw. The change signal
 /// fires after the entry is in, so a woken waiter finds it.
+#[cfg(test)]
 pub fn record(operation_id: &str, outcome: SettledOp) {
+    record_quietly(operation_id, outcome);
+    bump();
+}
+
+/// [`record`] without waking waiters, for an ending whose `write-settled` follows (always: the
+/// engine's settled guard fires once per operation). [`settle`] wakes them, so none reads an
+/// ending before its skip list is in.
+pub fn record_quietly(operation_id: &str, outcome: SettledOp) {
     let settled_at_unix_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
@@ -82,6 +92,20 @@ pub fn record(operation_id: &str, outcome: SettledOp) {
             buf.pop_front();
         }
         buf.push_back(entry);
+    }
+}
+
+/// `write-settled` reached the ring: attach what the operation left out to its entry (when the
+/// ring still holds it), and wake waiters.
+pub fn settle(operation_id: &str, skipped: Option<SkippedItems>) {
+    {
+        let mut buf = match BUFFER.lock() {
+            Ok(b) => b,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        if let Some(entry) = buf.iter_mut().rev().find(|op| op.operation_id == operation_id) {
+            entry.outcome.skipped = skipped;
+        }
     }
     bump();
 }
@@ -140,6 +164,7 @@ mod tests {
                 files_skipped: None,
                 bytes_done: None,
                 error: None,
+                skipped: None,
             },
         );
     }

@@ -9,7 +9,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use cmdr_agent_tools::{CallCtx, Host, ToolAnswer, ToolFailure};
+use cmdr_agent_tools::{CallCtx, Consent, Host, ToolAnswer, ToolFailure};
 use tauri::{AppHandle, Manager, Runtime};
 
 use super::ask::AskFacts;
@@ -28,7 +28,7 @@ pub(crate) mod index_reads;
 mod live_listing;
 mod live_search;
 pub(crate) mod log_reads;
-mod settled_ops;
+pub(super) mod settled_ops;
 mod space;
 mod tags;
 #[cfg(test)]
@@ -97,11 +97,16 @@ pub(crate) fn call_ctx(ctx: &ToolCtx) -> CallCtx {
             Caller::External { .. } => true,
         },
         // What a person agreed to: the intent their question showed, which the write runs from.
-        agreed: match &ctx.asked {
-            Some(AskFacts::PathWrite {
-                intent: Some(agreed), ..
-            }) => Some((**agreed).clone()),
-            _ => None,
+        // Only true direct mode has nobody to ask; any other call without a yes was never asked.
+        consent: match (&ctx.asked, ctx.caller) {
+            (
+                Some(AskFacts::PathWrite {
+                    intent: Some(agreed), ..
+                }),
+                _,
+            ) => Consent::Agreed((**agreed).clone()),
+            (_, Caller::External { direct: true }) => Consent::NobodyToAsk,
+            _ => Consent::NotAsked,
         },
     }
 }
@@ -154,7 +159,7 @@ mod tests {
         let outside = call_ctx(&ctx(Caller::External { direct: false }));
         assert_eq!(outside.initiator, Initiator::AiClient);
         assert!(outside.started);
-        assert!(outside.agreed.is_none());
+        assert!(matches!(outside.consent, Consent::NotAsked));
     }
 
     #[test]

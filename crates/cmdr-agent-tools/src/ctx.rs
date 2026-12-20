@@ -28,9 +28,33 @@ pub struct CallCtx {
     pub cancel: CancellationToken,
     /// The turn was one a person started. An outside client counts as person-started.
     pub started: bool,
-    /// What a person agreed to, when the tool's ask plan put a question to them. A write
-    /// a person agreed to runs from this, ❌ never from a re-derived intent.
-    pub agreed: Option<WriteIntent>,
+    /// Whether a person was asked, and what they agreed to. A write a person agreed to runs
+    /// from [`Consent::Agreed`], ❌ never from a re-derived intent.
+    pub consent: Consent,
+}
+
+impl CallCtx {
+    /// What a person agreed to, if they were asked and said yes.
+    pub fn agreed(&self) -> Option<&WriteIntent> {
+        match &self.consent {
+            Consent::Agreed(intent) => Some(intent),
+            Consent::NobodyToAsk | Consent::NotAsked => None,
+        }
+    }
+}
+
+/// Where a call stands on a person's yes. Three states, so "nobody was asked" never blurs with
+/// "somebody should have been": a write that needs a yes runs only on the first two.
+#[derive(Debug, Clone)]
+pub enum Consent {
+    /// A person was asked and said yes to this intent.
+    Agreed(WriteIntent),
+    /// Direct mode: the host runs with nobody at the keyboard, by design (a write that needs a
+    /// person's yes refuses `needsPerson` instead).
+    NobodyToAsk,
+    /// A person would have been asked, but the ask plan found nothing to ask about (an end it
+    /// couldn't place). A start that finds something to do now must not run: it refuses.
+    NotAsked,
 }
 
 /// What a write is planned from: its placed sources, destination, policy, and reversibility.

@@ -20,7 +20,7 @@ use cmdr_fs::pluralize::{grouped, pluralize_grouped};
 use cmdr_fs::rt;
 use cmdr_operation_log::store::OperationRow;
 use cmdr_operation_log::types::{ExecutionStatus, OperationId};
-use cmdr_operations::{LifecycleStatus, OperationStatus, Operations, WriteOperationType};
+use cmdr_operations::{LifecycleStatus, OperationStatus, Operations, SkippedItems, WriteOperationType};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -200,6 +200,7 @@ struct Outcome {
     files_skipped: Option<u64>,
     bytes_done: Option<u64>,
     error: Option<Value>,
+    skipped: Option<SkippedItems>,
 }
 
 impl Outcome {
@@ -209,6 +210,7 @@ impl Outcome {
             files_done: op.files_done,
             files_skipped: op.files_skipped,
             bytes_done: op.bytes_done,
+            skipped: op.skipped,
             error: op.error.and_then(|error| serde_json::to_value(error).ok()),
         }
     }
@@ -227,6 +229,7 @@ impl Outcome {
             files_skipped: None,
             bytes_done: None,
             error: None,
+            skipped: None,
         })
     }
 }
@@ -288,6 +291,7 @@ async fn read_status(host: &Host, settled_ops: &dyn SettledOps, op_id: &str) -> 
                 files_skipped: None,
                 bytes_done: None,
                 error: op.error.as_ref().and_then(|error| serde_json::to_value(error).ok()),
+                skipped: None,
             }),
             LifecycleStatus::Done => State::Settled(ending_only(SettledEnding::Completed)),
             LifecycleStatus::Cancelled => State::Settled(ending_only(SettledEnding::Cancelled)),
@@ -319,6 +323,7 @@ fn ending_only(ending: SettledEnding) -> Outcome {
         files_skipped: None,
         bytes_done: None,
         error: None,
+        skipped: None,
     }
 }
 
@@ -458,6 +463,18 @@ fn outcome_json(outcome: &Outcome) -> Value {
     }
     if let Some(error) = &outcome.error {
         out.insert("error".into(), error.clone());
+    }
+    // What stayed behind and why, so an agent never tells a person that a folder was copied when
+    // its credentials weren't. `total` counts past the cap `items` is cut to; a nothing-skipped
+    // run says nothing.
+    if let Some(skipped) = outcome.skipped.as_ref().filter(|skipped| skipped.total > 0) {
+        out.insert(
+            "leftOut".into(),
+            json!({
+                "total": skipped.total,
+                "items": skipped.items.iter().map(|item| json!({ "path": item.path, "reason": item.reason })).collect::<Vec<_>>(),
+            }),
+        );
     }
     Value::Object(out)
 }

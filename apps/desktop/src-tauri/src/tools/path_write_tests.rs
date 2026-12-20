@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use cmdr_agent_tools::VolumeFactsSource;
 use cmdr_agent_tools::place::{IndexSources, VolumeFact, VolumeFacts, VolumeKind};
 use cmdr_agent_tools::write::{TransferKind, copy_items, start_transfer};
 use cmdr_agent_tools::{CallCtx, Host};
@@ -44,6 +45,11 @@ struct Rig {
 }
 
 fn rig(label: &str) -> Rig {
+    rig_over(label, |facts| Arc::new(FixedFacts(facts)))
+}
+
+/// [`rig`] with the volume facts coming from a source of the cell's choosing.
+fn rig_over(label: &str, facts_source: impl FnOnce(VolumeFacts) -> Arc<dyn VolumeFactsSource>) -> Rig {
     let scratch = cmdr_fs::testing::scratch_root();
     crate::file_system::volume::manager::get_volume_manager().register_if_absent(
         "root",
@@ -71,8 +77,9 @@ fn rig(label: &str) -> Rig {
     };
     let host = Host::builder(crate::volume_host::host().runtime(), MAX_TOOL_RESULT_TOKENS)
         .engine(engine)
-        .volume_facts(Arc::new(FixedFacts(facts)))
+        .volume_facts(facts_source(facts))
         .content_gate(Arc::new(AppContentGate))
+        .settled_ops(Arc::new(super::hosted::settled_ops::AppSettledOps))
         .build();
     let dir = TestDir::new(&format!("path-write-{label}"));
     let root = dir.canonicalize().expect("a real path");
@@ -168,8 +175,11 @@ async fn asked(
 
 /// The call a handler would get once `facts` were agreed to.
 fn call_agreed_to(facts: Option<AskFacts>) -> CallCtx {
+    // No facts: direct mode, where nobody is asked by design.
     call_ctx(&ToolCtx {
-        caller: Caller::External { direct: false },
+        caller: Caller::External {
+            direct: facts.is_none(),
+        },
         cancel: CancellationToken::new(),
         conversation_id: None,
         asked: facts,
@@ -244,7 +254,7 @@ async fn a_yes_hands_the_write_the_very_intent_the_question_showed() {
 
     // The call that arrives names a file nobody agreed to; what was agreed to is what runs.
     let call = call_agreed_to(facts);
-    assert!(call.agreed.is_some(), "the yes reaches the handler as `agreed`");
+    assert!(call.agreed().is_some(), "the yes reaches the handler as `agreed`");
     let other = rig.params(&["docs/c.txt"], "out");
     start_transfer(&rig.host, &call, TransferKind::Copy, &other)
         .await
@@ -269,8 +279,8 @@ fn only_a_path_writes_yes_becomes_agreed() {
         conversation_id: None,
         asked,
     };
-    assert!(call_ctx(&ctx(None)).agreed.is_none());
-    assert!(call_ctx(&ctx(Some(AskFacts::Quit))).agreed.is_none());
+    assert!(call_ctx(&ctx(None)).agreed().is_none());
+    assert!(call_ctx(&ctx(Some(AskFacts::Quit))).agreed().is_none());
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -431,7 +441,7 @@ async fn a_copied_folder_leaves_out_what_the_apps_rules_protect_and_counts_it() 
             initiator: cmdr_operation_log::types::Initiator::AiClient,
             cancel: CancellationToken::new(),
             started: true,
-            agreed: None,
+            consent: cmdr_agent_tools::Consent::NobodyToAsk,
         },
         TransferKind::Copy,
         &rig.params(&["proj"], "out"),
@@ -842,4 +852,178 @@ async fn a_dry_run_asks_nobody() {
     .await;
     assert!(matches!(plan, AskPlan::NoAsk));
     assert_eq!(*saw.lock().expect("no poison"), 0);
+}
+
+// ============================================================================
+// Consent: a person is never skipped
+// ============================================================================
+
+/// The boot disk, plus a second local volume that's offline until `go_online`.
+struct Mirror {
+    base: VolumeFacts,
+    online: std::sync::atomic::AtomicBool,
+}
+
+impl VolumeFactsSource for Mirror {
+    fn now(&self) -> std::pin::Pin<Box<dyn std::future::Future<Output = VolumeFacts> + Send + '_>> {
+        let mut facts = self.base.clone();
+        let mut mirror = facts.volumes[0].clone();
+        mirror.id = "mirror".into();
+        mirror.name = "Mirror".into();
+        mirror.live = self.online.load(std::sync::atomic::Ordering::SeqCst);
+        mirror.index = IndexSources::none("mirror");
+        facts.volumes.push(mirror);
+        Box::pin(async move { facts })
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_miss_at_the_ask_never_lets_the_start_run_unasked() {
+    // `connect_volume` is allowed without a person, so an agent can bring a volume online between
+    // the ask plan (which saw a miss and so asked nobody) and the handler (which now places it).
+    let mirror: Arc<Mutex<Option<Arc<Mirror>>>> = Arc::default();
+    let slot = mirror.clone();
+    let rig = rig_over("miss-then-placed", move |base| {
+        let source = Arc::new(Mirror {
+            base,
+            online: std::sync::atomic::AtomicBool::new(false),
+        });
+        *slot.lock().expect("no poison") = Some(source.clone());
+        source
+    });
+    crate::file_system::volume::manager::get_volume_manager().register_if_absent(
+        "mirror",
+        Arc::new(cmdr_local::LocalVolume::local_folder(
+            "Mirror",
+            "/",
+            crate::volume_host::host(),
+        )),
+    );
+    rig.make("docs/a.txt", "a");
+    rig.dir("out");
+    let mut params = rig.params(&["docs/a.txt"], "out");
+    params["destinationVolumeId"] = json!("mirror");
+    let app = app_with_window();
+    let saw = person_saying_yes_after(&app, || {});
+
+    // The ask plan sees the destination volume offline: a miss, so nobody is asked.
+    assert!(
+        asked(&app, &rig, TransferKind::Copy, &params)
+            .await
+            .expect("no refusal")
+            .is_none()
+    );
+    assert_eq!(*saw.lock().expect("no poison"), 0);
+
+    // The volume comes online; the handler runs for a call nobody was asked about.
+    mirror
+        .lock()
+        .expect("no poison")
+        .as_ref()
+        .expect("built")
+        .online
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    let call = call_ctx(&ToolCtx {
+        caller: Caller::External { direct: false },
+        cancel: CancellationToken::new(),
+        conversation_id: None,
+        asked: None,
+    });
+    let failure = copy_items(&rig.host, &call, &params)
+        .await
+        .expect_err("it must not run");
+    assert_eq!(
+        failure.data.as_ref().and_then(|data| data["refusal"].as_str()),
+        Some("changedWhileAsking")
+    );
+    assert!(names_in(&rig.root.join("out")).is_empty(), "nothing was copied");
+    assert!(
+        rig.sink.settled.lock().expect("no poison").is_empty(),
+        "no operation ran"
+    );
+
+    // Direct mode has nobody to ask by design: the same call runs there.
+    let direct = call_agreed_to(None);
+    copy_items(&rig.host, &direct, &params).await.expect("direct mode runs");
+    rig.settled().await;
+    assert_eq!(names_in(&rig.root.join("out")), ["a.txt"]);
+}
+
+// ============================================================================
+// What an agent is told stayed behind
+// ============================================================================
+
+/// The engine's terminal events for the operation the rig's sink heard, replayed through the
+/// app's terminal effects (what `TauriEventSink` does), so `operation_status` reads the real ring.
+fn land_in_the_ring(rig: &Rig) {
+    let fx = crate::operations_host::terminal_effects::AppTerminalEffects { operations: None };
+    let complete = rig.sink.complete.lock().expect("no poison")[0].clone();
+    let settled = rig.sink.settled.lock().expect("no poison")[0].clone();
+    crate::operations_host::terminal_effects::complete(&fx, complete, |_| {});
+    crate::operations_host::terminal_effects::settled(&fx, settled, |_| {});
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn operation_status_names_what_a_copy_left_behind_and_why() {
+    let rig = rig("left-out-status");
+    rig.make("proj/a.txt", "mine");
+    rig.make("proj/.env", "TOKEN=1");
+    rig.make("proj/.ssh/id_rsa", "private");
+    rig.dir("out");
+    let started = copy_items(&rig.host, &call_agreed_to(None), &rig.params(&["proj"], "out"))
+        .await
+        .expect("it starts");
+    rig.settled().await;
+    land_in_the_ring(&rig);
+
+    let status = cmdr_agent_tools::jobs::operation_status(
+        &rig.host,
+        &call_agreed_to(None),
+        &json!({ "operationId": started["operationId"] }),
+    )
+    .await
+    .expect("an answer");
+    let outcome = &status["outcome"];
+    assert_eq!(outcome["ending"], "completed");
+    assert_eq!(outcome["leftOut"]["total"], 2, "{status}");
+    let mut left: Vec<(String, Value)> = outcome["leftOut"]["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .map(|item| {
+            (
+                item["path"].as_str().expect("a path").to_string(),
+                item["reason"].clone(),
+            )
+        })
+        .collect();
+    left.sort_by(|a, b| a.0.cmp(&b.0));
+    assert_eq!(
+        left,
+        [
+            (rig.path("proj/.env"), json!({ "kind": "protected" })),
+            (rig.path("proj/.ssh"), json!({ "kind": "protected" })),
+        ]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_waiter_wakes_only_once_the_skip_list_is_in() {
+    let rig = rig("wake-after-skips");
+    rig.make("docs/a.txt", "a");
+    rig.dir("out");
+    copy_items(&rig.host, &call_agreed_to(None), &rig.params(&["docs/a.txt"], "out"))
+        .await
+        .expect("it starts");
+    rig.settled().await;
+    let fx = crate::operations_host::terminal_effects::AppTerminalEffects { operations: None };
+    let complete = rig.sink.complete.lock().expect("no poison")[0].clone();
+    let id = complete.operation_id.clone();
+    let mut changes = crate::ui_state::terminal_ops::subscribe();
+    changes.mark_unchanged();
+
+    crate::operations_host::terminal_effects::complete(&fx, complete, |_| {});
+    assert!(!changes.has_changed().expect("open"), "the ending alone wakes nobody");
+    crate::ui_state::terminal_ops::settle(&id, None);
+    assert!(changes.has_changed().expect("open"));
 }
