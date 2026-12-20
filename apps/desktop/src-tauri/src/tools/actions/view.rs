@@ -221,6 +221,7 @@ mod tests {
             if let Some(delay) = settles_after {
                 let handle = handle.clone();
                 tokio::spawn(async move {
+                    // allowed-test-sleep: the frontend's tag-read time is the subject, on paused (virtual) time.
                     tokio::time::sleep(delay).await;
                     handle.state::<PaneStateStore>().set_right(PaneState::default());
                 });
