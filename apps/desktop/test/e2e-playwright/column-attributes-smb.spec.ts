@@ -105,8 +105,26 @@ describeSmb('Attributes column on an SMB share', () => {
       expect(await mcpReadResource('cmdr://state')).toContain('volumeId:')
     } finally {
       await restoreDefaultColumns(tauriPage).catch(() => {})
-      // Back to the default, or every later spec in the shard lists dotfiles.
+      // Back to the defaults (Brief, no dotfiles), or every later spec in the shard inherits them: in Full view each
+      // `cmdr://state` row carries its details, so `smb.spec.ts`'s `rows[0] === '..'` checks never match.
+      await mcpCall('set_view_mode', { pane: 'left', mode: 'brief' }).catch(() => {})
       await mcpCall('set_setting', { id: 'listing.showHiddenFiles', value: false }).catch(() => {})
+      // Up to the Servers list itself before leaving: Servers, a server, and a share each reopen where they were last
+      // left, and that memory outlives Forget, so `smb.spec.ts`'s by-IP test (same address) would land a level or two
+      // deep and its `..` steps would never match.
+      // Seen, so the one-time "took you to" hint doesn't pop up (and leak) on the way.
+      await mcpCall('set_setting', { id: 'behavior.shareParentRowHintSeen', value: true }).catch(() => {})
+      await mcpCall('move_cursor', { pane: 'left', index: 0 }).catch(() => {})
+      const climb = [
+        { condition: 'has_item', value: SMB_E2E_SUITE_DIR }, // the share's top folder
+        { condition: 'path_contains', value: 'smb://' }, // the server's share list (the share itself is a mount path)
+        { condition: 'not_has_item', value: '..' }, // the Servers list
+      ]
+      for (const landing of climb) {
+        await mcpCall('nav_to_parent', {}).catch(() => {})
+        await mcpCall('await', { pane: 'left', ...landing, timeoutSeconds: 15 }).catch(() => {})
+      }
+      await mcpCall('set_setting', { id: 'behavior.shareParentRowHintSeen', value: false }).catch(() => {})
       await mcpSelectVolume('left', os.platform() === 'linux' ? 'Root' : 'Macintosh HD').catch(() => {})
       await tauriPage
         .evaluate(
