@@ -784,10 +784,10 @@ async fn roll_back(journaled: &Journaled) -> cmdr_operation_log::rollback::Rollb
             .is_empty()
     })
     .await;
-    let report = journaled.engine.events().rollbacks.lock().expect("no poison")[0]
+
+    journaled.engine.events().rollbacks.lock().expect("no poison")[0]
         .2
-        .clone();
-    report
+        .clone()
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
