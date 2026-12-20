@@ -150,34 +150,35 @@ the next section.
   account, and pin as `SavedShareMeta`), `server_meta` (a Servers row's facts: protocol, address, status, account, and
   the row's own id; also home to `ServerProtocol` and `ShareListAccount`, which the app re-exports), `share_list` (why a
   share list didn't list: `ShareListError`, which `cmdr-smb` fills and re-exports, and `ShareListRefusal`, the
-  `VolumeError::ShareListRefused` payload), `name_fold.rs` (the ONE "same name, spelled another way" key: NFC +
-  lowercase, shared by share IDs, transfer conflict buckets, the SMB spelling resolve, and cursor placement; beside it
-  `normalize_for_comparison`, the local filesystem's own key, which the drive index stores and the write engine matches
-  sources under, per OS: NFD + lowercase on macOS, lowercase on Windows, the name itself on Linux), `log_rollup`,
-  `log_private` + `log_detail` (`LogPrivate`, the wrapper a log site marks a user-derived value with, over the ONE
-  marker table and lexer the app's span pass reads too; `LogDetail` for external OS/server/CLI text as one Debug-quoted,
-  1 KiB-capped field, and `LoggedText` for our own; `log_error`, the `LogError` a path-carrying error logs through,
-  `error_detail`, the message field that keeps its cause typed for it, and `log_json`, a value's JSON with its fields
-  marked; § "Marked log values"), `native_text` (the crates' named doors for a NATIVE path that arrives as text or an
-  `OsString`: an env var, a tool's output, a hardcoded OS folder, a database's or log's own sibling; ❌ never app text,
-  which crosses typed; the app keeps its own twin for launch text; `app-path-std-bridge`'s ban doesn't match them),
-  `tcc_paths`, `ignore_poison`, `pluralize`, `typed_path` (`resolve_typed_with`: text a person or an agent typed, turned
-  into an app path with each `..` answered by the volume through `TypedPathHost`; a relative input's leading `..`s go up
-  by text; § "Typed `..`: the volume answers it"), `go_to_path` (the "Go to path" dialog's classification over a
-  `GoToHost`'s stat, shared by the desktop and the browser demo's engine), `volume::dot_dot`
-  (`Volume::parent_for_dot_dot`'s lexical default and `parent_across_links`, the link-following body the local POSIX
-  disk and SFTP override it with), `tilde` (`expand_tilde`, for a path a person typed on THIS machine; on Windows it
-  answers an app path through the path grammar and takes `~\` too, `expand_tilde_with` tests each flavor everywhere),
-  `twin_path` (a same-named twin's row path: `folder_of` past its pick, and `shown`, the one rule that takes a pick out
-  of anything a person reads; `crates/cmdr-mtp/src/connection/DETAILS.md` § "Same-named siblings"), `byte_size`
-  (`format_size`, the IEC byte count log lines and model-facing answers read), `thread_qos/` (macOS's
-  `QOS_CLASS_UTILITY`, Windows' below-normal priority under EcoQoS, nothing on Linux; why each, and the rule that no
-  thread a UI-facing thread waits on is lowered (Windows has no priority inheritance for user-mode locks), in its module
-  docs), `thread_cpu/`, `process_cpu/`, `process_memory`, `open_file_limit/` (the app's first startup step raises the
-  soft `RLIMIT_NOFILE` to the lowest of the hard limit, macOS's `kern.maxfilesperproc`, and 10,240, ❌ never lowering
-  it; a Dock-launched macOS app starts at 256; the why of the target and the macOS clamp in its module docs),
-  `utility_pool.rs` (`UtilityPool`, a keep-alive pool of `Utility`-QoS threads, so background work that comes in
-  streams, like index walks, reuses threads instead of creating one per job).
+  `VolumeError::ShareListRefused` payload), `finder_tags.rs` (the Finder tag codec, name rule, and edits: § "Finder tag
+  names"), `name_fold.rs` (the ONE "same name, spelled another way" key: NFC + lowercase, shared by share IDs, transfer
+  conflict buckets, the SMB spelling resolve, and cursor placement; beside it `normalize_for_comparison`, the local
+  filesystem's own key, which the drive index stores and the write engine matches sources under, per OS: NFD + lowercase
+  on macOS, lowercase on Windows, the name itself on Linux), `log_rollup`, `log_private` + `log_detail` (`LogPrivate`,
+  the wrapper a log site marks a user-derived value with, over the ONE marker table and lexer the app's span pass reads
+  too; `LogDetail` for external OS/server/CLI text as one Debug-quoted, 1 KiB-capped field, and `LoggedText` for our
+  own; `log_error`, the `LogError` a path-carrying error logs through, `error_detail`, the message field that keeps its
+  cause typed for it, and `log_json`, a value's JSON with its fields marked; § "Marked log values"), `native_text` (the
+  crates' named doors for a NATIVE path that arrives as text or an `OsString`: an env var, a tool's output, a hardcoded
+  OS folder, a database's or log's own sibling; ❌ never app text, which crosses typed; the app keeps its own twin for
+  launch text; `app-path-std-bridge`'s ban doesn't match them), `tcc_paths`, `ignore_poison`, `pluralize`, `typed_path`
+  (`resolve_typed_with`: text a person or an agent typed, turned into an app path with each `..` answered by the volume
+  through `TypedPathHost`; a relative input's leading `..`s go up by text; § "Typed `..`: the volume answers it"),
+  `go_to_path` (the "Go to path" dialog's classification over a `GoToHost`'s stat, shared by the desktop and the browser
+  demo's engine), `volume::dot_dot` (`Volume::parent_for_dot_dot`'s lexical default and `parent_across_links`, the
+  link-following body the local POSIX disk and SFTP override it with), `tilde` (`expand_tilde`, for a path a person
+  typed on THIS machine; on Windows it answers an app path through the path grammar and takes `~\` too,
+  `expand_tilde_with` tests each flavor everywhere), `twin_path` (a same-named twin's row path: `folder_of` past its
+  pick, and `shown`, the one rule that takes a pick out of anything a person reads;
+  `crates/cmdr-mtp/src/connection/DETAILS.md` § "Same-named siblings"), `byte_size` (`format_size`, the IEC byte count
+  log lines and model-facing answers read), `thread_qos/` (macOS's `QOS_CLASS_UTILITY`, Windows' below-normal priority
+  under EcoQoS, nothing on Linux; why each, and the rule that no thread a UI-facing thread waits on is lowered (Windows
+  has no priority inheritance for user-mode locks), in its module docs), `thread_cpu/`, `process_cpu/`,
+  `process_memory`, `open_file_limit/` (the app's first startup step raises the soft `RLIMIT_NOFILE` to the lowest of
+  the hard limit, macOS's `kern.maxfilesperproc`, and 10,240, ❌ never lowering it; a Dock-launched macOS app starts at
+  256; the why of the target and the macOS clamp in its module docs), `utility_pool.rs` (`UtilityPool`, a keep-alive
+  pool of `Utility`-QoS threads, so background work that comes in streams, like index walks, reuses threads instead of
+  creating one per job).
 - `attr_buf.rs` (macOS): the packed record decoder every `getattrlist` / `getattrlistbulk` caller shares. § "`attr_buf`:
   the packed attribute layout".
 - `mapped_file_faults/`: the SIGBUS recovery that turns a read of a mapped file whose disk went away into zeros, and the
@@ -1949,6 +1950,36 @@ tags, so FinderInfo and copy-preserving can use them later. The default is unsup
   keeps the default, and an archive, the `.git` portal, and a restic view can't hold one by design.
 - `conformance::assert_xattrs_keep_their_promises` holds the contract, under a plain name a server deletes as told; a
   Finder tag on a QNAP isn't one (`Volume::remove_xattr`).
+
+## Finder tag names
+
+`finder_tags.rs` is the one tag codec (the binary-plist `_kMDItemUserTags` value) and the one answer to "is this the
+same tag?", shared by the app's writers (`apps/desktop/src-tauri/src/file_system/tags_io.rs`) and the engine's rename
+(`crates/cmdr-operations/src/tag_rename/`). The frontend mirrors the key in
+`apps/desktop/src/lib/file-explorer/tags/tag-key.ts`.
+
+- **The rule: case-insensitive and blind to Unicode form, everything else exact.** `tag_key` is `name_fold::fold_name`
+  (NFC, lowercase, the full folds ß→ss, ſ→s, ς→σ). Spaces count: "Work " is another tag.
+- **Evidence** (verified on macOS 27.2.1, a Swift probe over `NSURL` `tagNames` and `getxattr`, 2026-12-20):
+  - A file stores whatever spellings it's given: setting `["Work", "work", "WORK"]` writes all three. So a file can't be
+    trusted to dedupe, and every writer here does it.
+  - macOS resolves a tag's color from its registry case-insensitively: `GREEN` and `gReEn` come back as color 2,
+    `Green ` (trailing space) as color 0.
+  - The comparison Foundation uses for that, `caseInsensitiveCompare`, treats NFC and NFD as equal and folds `ß` to `SS`
+    (`STRASSE` = `straße`), but not Turkish dotless ı to I. `fold_name` agrees on all three.
+  - Spotlight is case-sensitive unless asked: `kMDItemUserTags == 'work'` misses `Work`, `== 'work'c` finds it.
+- **The one gap**: `fold_name` also drops the zero-width and direction code points HFS+ ignores in file names; a tag
+  holding one would match its twin without it, where Foundation wouldn't. Nobody types those into a tag.
+- **`TagEdit::Add` never makes a near-duplicate**: a file that already carries the name in any spelling keeps its own
+  spelling and color.
+- **`renamed`**: the renamed tag takes the place of the file's first old spelling, and every other spelling goes.
+- **Decision: a merge takes the target's color** (`TagRename::merge_color`). Renaming into a tag that already exists
+  says "these files belong to that tag", and that tag already shows one color on its other files and in Finder's
+  sidebar. Keeping the old tag's color would give one name two colors, which Finder settles arbitrarily. A file that
+  already carries the target keeps its own entry; the old one goes, so no file holds the name twice. A rename into a new
+  name keeps each file's own color. A respell (same tag, new case) never merges.
+- **`TagRename::new` is the only door**: a blank name, a line break (the `\n` before the color), or a color past 7 can't
+  reach a writer.
 
 ## Changing attributes
 

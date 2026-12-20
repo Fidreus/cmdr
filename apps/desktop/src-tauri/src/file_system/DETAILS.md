@@ -791,9 +791,31 @@ it. ❌ No writer writes a file whose current value it couldn't read: that file 
 
 **Other clients' tags.** The share watcher opts into the metadata bits (`smb2::WatchOptions::metadata`), and a change on a row asks `ListingHost::row_xattrs_may_have_changed`, which `tags_io::refresh_rows` answers by reading those rows again for any pane showing their folder. Apart from `directory_changed` because a re-stat can't see a tag: no new size, and on a QNAP no new date either. A pane on an OS-mounted share hears no such thing: FSEvents on `smbfs` sees only this machine.
 
+### Named tags: the tag editor (`tag_editor/`, `known_tags.rs`)
+
+The ⌃T popover (`apps/desktop/src/lib/file-explorer/tags/CLAUDE.md`) reads and writes through here. The codec and the
+"same tag" rule are `cmdr_fs::finder_tags` (`crates/cmdr-fs/DETAILS.md` § "Finder tag names"), so a name matches the
+same way in the summary, the apply, the suggestions, and the rename.
+
+- **`get_tags_on_selection`** reads like a write reads (`read_for_merge`, strict), so the tri-state rows describe
+  exactly what an apply merges into; an unreadable or undecodable file counts as `unreadable` and the apply skips it.
+- **`edit_tags`** (`tags_io::edit_tags`): the staged adds and removes, applied to each file's tags AS READ, then one
+  write per file, ONE journaled `tag` operation credited to the person. Its id comes back for the toast's Undo.
+- **Suggestions** (`tags_io::known_tags`): every tag a pane showed (`read_on_group` notes them) or a write left, kept in
+  `known-tags.json` in the data dir (private to the user, written atomically, capped at 2,000 names), plus a READ-ONLY
+  look at Finder's lists through CFPreferences (`com.apple.finder` `FavoriteTagNames`, and `FinderTagDict` where macOS
+  keeps one: absent on macOS 27.2.1, 2026-12-20), plus the seven colors. ❌ Suggestions never decide what a row shows,
+  and nothing writes Finder's preferences: a rename leaves Finder's sidebar list alone, and its dialog says so.
+- **System color names in every language** (`tag_editor/platform/macos_color_names.rs`, `get_system_tag_color_names`):
+  Finder's own string table, so the frontend's one `isSystemColorTag` knows "Piros" is red whatever the languages.
+- **Rename** (`count_tag_rename`, `start_tag_rename`): the engine's `tag_rename` (`crates/cmdr-operations/src/tag_rename/CLAUDE.md`).
+  The Spotlight scope (`macos_spotlight.rs`) runs `mdfind -onlyin <volume root> "kMDItemUserTags == '<name>'cd"` on a
+  local volume and keeps the hits that belong to that volume (another drive mounted inside it is its own volume, and
+  one operation writes through one). Shares and unindexed drives have no hits, which the dialog says.
+
 ### Finder tags MCP consumer
 
-The MCP `tag` tool wraps `tags::toggle_color` / `set_tags` (and `system_color_name` for canonical names), resolving
+The MCP `tag` tool wraps `tags::toggle_color` / `set_tags` (and `system_color_name` for canonical names), plus `add` / `remove` through `tags_io::edit_tags` and `rename` through the engine's `start_tag_rename` (the sink is the engine host's own, `operation_sink`; `tools/actions/tags_named.rs`), resolving
 target paths off the pane state and refreshing via `Listings::apply_row_facts` (`RowFacts::Tags`). `set` and `toggle` merge, so they skip
 unreadable files and name them in the tool result; `clear` keeps nothing, so it overwrites a value it can't decode, but it skips a file it can't READ the same way, since a write with no known before couldn't be undone. `cmdr://state` file entries also surface a
 `[tags:…]` marker mirrored from `PaneFileEntry.tags`. See `tools/resources/DETAILS.md`.

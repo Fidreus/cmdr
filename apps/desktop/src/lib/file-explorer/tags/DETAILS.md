@@ -1,0 +1,32 @@
+# Tag editor: details
+
+## Keys (the field has focus the whole time)
+
+- ↑ ↓ move the highlighted row (a combobox driving the listbox by `aria-activedescendant`).
+- Space (field empty) cycles the row: one item flips on and off; across a selection a mixed tag goes all → none → as it
+  was, an all-or-none tag flips. ⌫ (field empty) sets it to none.
+- Return: with text, picks the match (`exactRow`, else the highlighted one) onto every item and clears the field; empty,
+  applies and closes. ⌘Return creates the typed name; Tab reaches the color swatches (← → choose, Return creates).
+- ⌘R opens the rename dialog for the highlighted tag, only with nothing staged (it would drop the staged changes).
+- Esc and a click outside close with nothing written (the `Popover` primitive's).
+
+The rows' `aria-checked` is `true`, `mixed`, or `false`, so VoiceOver reads "Project Alpha, mixed".
+
+## Rows
+
+The selection's tags first, in the order it shows them, then the suggestions (`get_tag_suggestions`). A system color the
+list already has under one language's name isn't suggested again under another's. Unreadable items are left out of the
+all-have rule, as the write leaves them out.
+
+## Rename dialog
+
+The count re-runs on every scope or name change, the previous one cancelled; Return and the default button work only
+once a count answered, and the button repeats the count. The merge warning shows when the new name is a known tag (its
+color is what the merged tag takes, `mergeColorFor`) or the count found it in scope.
+
+## Decisions for review
+
+- The widest scope is "Everywhere on this disk": Spotlight on the pane's volume. Other local disks would each need their
+  own operation (one operation writes through one volume), so they're left out and the dialog says so.
+- The MCP `tag` tool's `rename` starts the operation without a person's confirmation, like its other actions; it's
+  undoable through the history.

@@ -179,7 +179,8 @@ The full top-level inventory is here:
   stops: `src/delete/DETAILS.md` § "A mount is a wall"; a Change attributes walk steps around one instead),
   `home_folder.rs` (the home folder no delete, trash, move, or rename touches: `src/delete/DETAILS.md` § "The home
   folder stays"), `archive_edit/` (the zip-edit driver), `attributes/` (Change attributes, the recursive mode, flags,
-  and DOS change: `src/attributes/DETAILS.md`).
+  and DOS change: `src/attributes/DETAILS.md`), `tag_rename/` (renaming a Finder tag across files, and the dialog's
+  count: `src/tag_rename/CLAUDE.md`).
 - The in-flight ledgers and what reverses them: `ledger.rs` (`CopyTransaction` and `WrittenFile`, the vocabulary of what
   an operation currently has at the destination, plus the `Drop` panic net) and `reversal.rs` (the policy over it: the
   recheck before each destructive act, and `ReversalTally`), plus `unblocked_removal.rs` (the one removal every reversal

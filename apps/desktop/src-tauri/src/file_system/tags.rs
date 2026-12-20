@@ -7,7 +7,8 @@
 //! `\nN` suffix entirely (treated as color `0`).
 //!
 //! The display source of truth is the per-file xattr: Finder keeps colors
-//! consistent across files, so we never consult the system tag registry.
+//! consistent across files. Finder's tag registry only feeds the tag editor's
+//! suggestions (`tags_io::known_tags`), read-only.
 
 use cmdr_fs::entry::TagRef;
 #[cfg(target_os = "macos")]
