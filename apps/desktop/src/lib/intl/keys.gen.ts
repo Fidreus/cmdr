@@ -3241,6 +3241,7 @@ export type MessageKey =
   | 'fileOperations.alreadyGone.many'
   | 'fileOperations.alreadyGone.neverShowAgain'
   | 'fileOperations.alreadyGone.one'
+  | 'fileOperations.archive.signedPackageWarning'
   | 'fileOperations.archivePassword.inputAria'
   | 'fileOperations.archivePassword.message'
   | 'fileOperations.archivePassword.placeholder'

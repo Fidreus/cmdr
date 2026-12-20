@@ -30,6 +30,7 @@
     import CompressSection from './CompressSection.svelte'
     import { CompressOptions } from './compress-options.svelte'
     import { COMPRESS_FORMATS, compressFormatFromPath, withArchiveExtension } from './compress-format'
+    import { isInsideSignedPackage } from '#lib/file-explorer/pane/volume/archive-paths.js'
     import TransferConflictsSection from './TransferConflictsSection.svelte'
     import S3CostLine from '../S3CostLine.svelte'
     import ScanRateLine from '../ScanRateLine.svelte'
@@ -541,6 +542,14 @@
 
     /** The scan's names Windows won't read as typed at this destination, said before anything
      *  is copied (`transfer-name-portability.ts`). Never blocks Confirm. */
+    /** The transfer changes a signed app or code package (`.jar`, `.apk`, …): it copies or moves
+     *  into one, or a move takes items out of one. Either edit leaves it unsigned. Never blocks Confirm. */
+    const changesSignedPackage = $derived(
+        (activeOperationType === 'copy' || activeOperationType === 'move') &&
+            (isInsideSignedPackage(targetPath) ||
+                (activeOperationType === 'move' && isInsideSignedPackage(sourceFolderPath))),
+    )
+
     const namePortability = $derived(
         isRenameMode ? null : namePortabilitySummary(scan.namePortability, destNameRules.current),
     )
@@ -1024,6 +1033,11 @@
                          any byte moves, and never blocking Confirm. -->
                     {#if !pathError && !targetRefusal && leafPortabilityWarning}
                         <p class="path-warning type-small" role="status" data-name-portability="leaf">{leafPortabilityWarning}</p>
+                    {/if}
+                    {#if !pathError && !targetRefusal && changesSignedPackage}
+                        <p class="path-warning type-small" role="status" data-signed-package>
+                            {tString('fileOperations.archive.signedPackageWarning')}
+                        </p>
                     {/if}
                     {#if !pathError && !targetRefusal && namePortability}
                         <p class="path-warning type-small" role="status" data-name-portability="scan">

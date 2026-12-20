@@ -668,7 +668,10 @@ from `every_label_round_trips_through_format_for_name`: one variant covers 10 su
   won't install the `.ipa`). An `.apk`'s v2+ APK Signing Block sits between the last entry and the central directory and
   signs both: the full rewrite drops it (it's no entry, so nothing copies it), and the lean append keeps it in place but
   writes new entries and a new directory behind it, which it no longer covers. A `.whl`'s `RECORD` lists every file's
-  hash, so an installer that checks it refuses a changed one. Re-signing is the owner's job, with their key.
+  hash, so an installer that checks it refuses a changed one. Re-signing is the owner's job, with their key. The
+  frontend says so before such an edit (`isInsideSignedPackage` in `pane/volume/archive-paths.ts`, by name: `.apk`,
+  `.ipa`, `.jar`, `.vsix`, `.whl`, `.xpi`): a sentence in the delete dialog's archive banner, and a note under the copy
+  and move dialog's path for a copy or move into one or a move out of one, which "Skip confirmation" never skips.
 - **A new OOXML part is unknown to `[Content_Types].xml`** unless the person edits that too, and Word may then offer to
   repair the file. Replacing an existing part (an image under `word/media/`) has no such cost.
 

@@ -322,6 +322,22 @@ export function archiveRootOf(path: string): string | null {
 }
 
 /**
+ * App and code packages that normally carry a signature (or, for a wheel, a `RECORD` of
+ * hashes) over their entries, so any edit inside one breaks it: it may not install or run
+ * until it's signed again. Cmdr still edits them (#1736); the delete and copy dialogs say
+ * so first. `crates/cmdr-archive/DETAILS.md` § "Document containers are zips you can edit".
+ */
+const SIGNED_PACKAGE_SUFFIXES: readonly string[] = ['.apk', '.ipa', '.jar', '.vsix', '.whl', '.xpi']
+
+/** Whether `path` is at or inside a signed app or code package (`.jar`, `.apk`, …). Pure, by name. */
+export function isInsideSignedPackage(path: string): boolean {
+  const root = archiveRootOf(path)
+  if (root === null) return false
+  const name = root.slice(root.lastIndexOf('/') + 1).toLowerCase()
+  return SIGNED_PACKAGE_SUFFIXES.some((suffix) => name.endsWith(suffix) && name.length > suffix.length)
+}
+
+/**
  * The real folder on disk that CONTAINS the archive a path is at or inside: the
  * directory holding the FIRST archive-extension segment, so
  * `/a/b/photos.zip/inner/x.jpg` and `/a/b/photos.zip` both return `/a/b`. The

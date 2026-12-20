@@ -19,6 +19,7 @@ import {
   mayHoldSfxArchive,
   unconfirmedSfxArchiveOf,
   archiveRootOf,
+  isInsideSignedPackage,
   isUserAddedArchiveName,
 } from './archive-paths'
 import { rememberSfxArchive, resetSfxArchivesForTests } from './confirmed-sfx-archives.svelte'
@@ -330,5 +331,19 @@ describe('the suffix table with the person’s added and removed extensions', ()
     setArchiveExtensionOverrides({ addedArchives: ['ktmod'], addedDocuments: [], removed: ['zip'] })
     expect(SUPPORTED_ARCHIVE_SUFFIXES).toContain('.zip')
     expect(SUPPORTED_ARCHIVE_SUFFIXES).not.toContain('.ktmod')
+  })
+})
+
+describe('isInsideSignedPackage', () => {
+  it('names a path at or inside a signed app or code package, by its archive root', () => {
+    expect(isInsideSignedPackage('/a/app.jar')).toBe(true)
+    expect(isInsideSignedPackage('/a/App.APK/res/icon.png')).toBe(true)
+    expect(isInsideSignedPackage('/a/tool-1.0-py3-none-any.whl/tool/__init__.py')).toBe(true)
+  })
+
+  it('leaves plain archives, documents, and paths outside any archive alone', () => {
+    expect(isInsideSignedPackage('/a/photos.zip/x.jpg')).toBe(false)
+    expect(isInsideSignedPackage('/a/report.docx/word')).toBe(false)
+    expect(isInsideSignedPackage('/a/jar/notes.txt')).toBe(false)
   })
 })

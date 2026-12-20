@@ -37,6 +37,7 @@
     import { createDeleteScanState } from './delete-scan-state.svelte'
     import { isStartInBackgroundKey, swallowHeldKeyRepeat } from '../start-in-background-key'
     import { homeFolderMessage } from '../transfer/transfer-error-messages'
+    import { isInsideSignedPackage } from '#lib/file-explorer/pane/volume/archive-paths.js'
 
     const log = getAppLogger('deleteDialog')
 
@@ -167,6 +168,8 @@
     // `delete-warning-text` only exists while a banner renders, so point
     // `aria-describedby` at the banner's condition, not at `isPermanent`.
     const hasWarningBanner = $derived(isArchive || routedForOnlineOnly || !supportsTrash)
+    /** The items sit inside a signed app or code package, which any edit leaves unsigned. */
+    const pathCrossesSignedPackage = $derived(isArchive && isInsideSignedPackage(sourceFolderPath))
     const describedBy = $derived(
         refusalText ? 'delete-refusal-text' : hasWarningBanner ? 'delete-warning-text' : undefined,
     )
@@ -405,6 +408,9 @@
                 <p id="delete-warning-text" class="type-caption">
                     <strong>{tString('fileOperations.delete.archiveWarningStrong')}</strong>
                     {tString('fileOperations.delete.archiveWarningRest')}
+                    {#if pathCrossesSignedPackage}
+                        {tString('fileOperations.archive.signedPackageWarning')}
+                    {/if}
                 </p>
             </div>
         {:else if onlineOnlyExtent !== null}
