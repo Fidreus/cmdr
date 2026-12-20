@@ -1053,3 +1053,6 @@ async fn between_the_ending_and_the_skip_list_the_operation_is_not_at_rest_and_n
         "{answer}"
     );
 }
+
+#[path = "extract_path_tests.rs"]
+mod extract_path_tests;

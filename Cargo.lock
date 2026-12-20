@@ -1567,6 +1567,7 @@ name = "cmdr-agent-tools"
 version = "0.0.0"
 dependencies = [
  "cmdr-about",
+ "cmdr-archive",
  "cmdr-collation",
  "cmdr-fs",
  "cmdr-index",

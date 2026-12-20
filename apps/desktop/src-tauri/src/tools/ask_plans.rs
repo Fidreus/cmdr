@@ -558,9 +558,29 @@ pub(super) async fn plan_copy_items<R: Runtime>(app: &AppHandle<R>, _ctx: &ToolC
     plan_path_write(app, TransferKind::Copy, params).await
 }
 
+/// `extract_archive`'s `ask:` entry: the same question as a copy's, over the archive's top-level
+/// entries as the sources. A `dryRun` asks nobody, as a copy's does.
+pub(super) async fn plan_extract_archive<R: Runtime>(app: &AppHandle<R>, _ctx: &ToolCtx, params: &Value) -> AskPlan {
+    if params.get("dryRun").and_then(Value::as_bool) == Some(true) {
+        return AskPlan::NoAsk;
+    }
+    extract_plan(&super::hosted::host(app), params).await
+}
+
+/// [`plan_extract_archive`] over a host of the caller's choosing (the tests' own).
+pub(super) async fn extract_plan(host: &cmdr_agent_tools::Host, params: &Value) -> AskPlan {
+    question_for(cmdr_agent_tools::write::plan_extract(host, params).await).await
+}
+
 /// [`plan_path_write`] over a host of the caller's choosing (the tests' own).
 pub(super) async fn path_write_plan(host: &cmdr_agent_tools::Host, kind: TransferKind, params: &Value) -> AskPlan {
-    let intent = match cmdr_agent_tools::write::plan_transfer(host, kind, params).await {
+    question_for(cmdr_agent_tools::write::plan_transfer(host, kind, params).await).await
+}
+
+/// What a planned transfer asks: the question its intent shows, nothing for an end that couldn't
+/// be placed (the call answers that itself), or the plan's own refusal.
+async fn question_for(planned: Result<Option<WriteIntent>, cmdr_agent_tools::ToolFailure>) -> AskPlan {
+    let intent = match planned {
         Ok(Some(intent)) => intent,
         Ok(None) => return AskPlan::NoAsk,
         Err(failure) => return AskPlan::Refuse(super::hosted::tool_error(failure)),

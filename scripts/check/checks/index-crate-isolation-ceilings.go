@@ -1202,11 +1202,16 @@ var surfaceGuardedCrates = []struct {
 		// The M8b2 review adds `Consent` (a call's standing on a person's yes: agreed, nobody to ask, or
 		// not asked), the type `CallCtx::consent` carries, so a host can build one, and `SkipList` (where a
 		// settled record's skip list stands: pending, known, or unrecorded), which a host's `SettledOp` carries: 57.
+		//
+		// M8c (#1993, `extract_archive`) adds exactly three items: its schema fn, its handler fn,
+		// and `plan_extract` (the host's ask plans the archive's entries as a copy's sources, as
+		// `plan_transfer` does for a copy). Its request, answer, and refusals stay crate-private.
+		// Measured 2026-12-20: 57 root promises, 56 items.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
 			RootPromises:   57,
 			PublicModules:  5,
-			SubsystemItems: 53,
+			SubsystemItems: 56,
 		},
 	},
 }

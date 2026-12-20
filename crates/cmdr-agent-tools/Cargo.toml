@@ -34,6 +34,9 @@ cmdr-operation-log = { path = "../cmdr-operation-log" }
 # size parser and formatter, and the host's calendar (`LocalDays`), so every date a tool speaks
 # is on the user's days.
 cmdr-search = { path = "../cmdr-search" }
+# `extract_archive` reads an archive's index (`ArchiveVolume::index`) for what no agent may
+# extract: an encrypted entry, a count or size past the limits.
+cmdr-archive = { path = "../cmdr-archive" }
 # The write engine the job tools steer (`Operations`, a cheap handle).
 cmdr-operations = { path = "../cmdr-operations" }
 # The journal's read connection (`OperationLogReads` hands one out), the type its
@@ -69,6 +72,8 @@ unicode-normalization = "0.1"
 cmdr-fs = { path = "../cmdr-fs", features = ["testing"] }
 # A scratch folder for the journal a job cell seeds.
 tempfile = "3"
+# Fixture archives (a hostile name, an encrypted entry) for `extract_archive`'s cells.
+cmdr-archive = { path = "../cmdr-archive", features = ["testing"] }
 # `FixedZone`, a calendar a cell pins.
 cmdr-search = { path = "../cmdr-search", features = ["testing"] }
 # An engine of the test's own (`testing::TestOperations`) and the queued-operation

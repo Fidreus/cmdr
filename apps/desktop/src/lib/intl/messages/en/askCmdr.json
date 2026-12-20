@@ -2826,6 +2826,24 @@
     "screenshot": "ask-cmdr-tools.png",
     "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
   },
+  "askCmdr.tool.extractArchive.doing": "Extracting an archive",
+  "@askCmdr.tool.extractArchive.doing": {
+    "description": "Present-tense label on a tool line in the Ask Cmdr chat rail, shown while an agent extracts an archive (or a folder inside one) it named by path into another folder. It also shows while the person is still being asked. Pairs with askCmdr.tool.extractArchive.done.",
+    "screenshot": "ask-cmdr-tools.png",
+    "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
+  },
+  "askCmdr.tool.extractArchive.done": "Handled an extract request",
+  "@askCmdr.tool.extractArchive.done": {
+    "description": "Past-tense label on the same tool line once the call finished. It says “handled an extract request” on purpose: a real call starts an extract that runs on in the background, while a dry run only plans one, and the rail can’t tell them apart. Pairs with askCmdr.tool.extractArchive.doing; askCmdr.tool.extractArchive.tried replaces it when it didn’t work.",
+    "screenshot": "ask-cmdr-tools.png",
+    "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
+  },
+  "askCmdr.tool.extractArchive.tried": "Tried to extract an archive",
+  "@askCmdr.tool.extractArchive.tried": {
+    "description": "Label on the same tool line when that did NOT work, or the person said no (a short reason follows it on the line). It must not claim anything was extracted.",
+    "screenshot": "ask-cmdr-tools.png",
+    "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
+  },
   "askCmdr.tool.move.doing": "Opening the move dialog",
   "@askCmdr.tool.move.doing": {
     "description": "Present-tense label on a tool line in the Ask Cmdr chat rail, shown while the assistant opens the move dialog for the person to confirm. It says “opened” on purpose: nothing has moved at this point, and only the person can start the move. Pairs with askCmdr.tool.move.done.",

@@ -233,6 +233,35 @@ and the engine's `plan_reversibility` verdict), so a `dryRun` answers the plan a
 - **The engine says which create it did**: `CreateOutcome::{Created(path), ArchiveEditStarted(operation id)}`, so the
   answer never guesses from a string or from the undo verdict (the verdict is still the dry run's `reversibility`).
 
+## `extract_archive` (`crates/cmdr-agent-tools/src/write/extract.rs`, M8c)
+
+An extract is a copy whose sources are an archive's top-level entries, so it runs over the transfer layer below and adds
+no safety check of its own. `path` is an archive or a folder inside one; `destination`, `destinationVolumeId`,
+`onConflict`, and `dryRun` are a copy's. The answer is a copy's with `started: "extract"` / `wouldExtract` (the engine
+and the journal call it a copy, so undo and `operation_status` read it as one).
+
+- **`list` builds the copy**: it places the archive and routes through a probe path one name below it (the archive's own
+  path reads as a file to the engine's lexical gate), requires an archive route (`notAnArchive` otherwise: a folder
+  named `x.zip` is one), opens the archive's index, and names each top-level entry as a source through the engine's own
+  source listing (`list_directory_as_source`). `plan_extract` (the host's ask) and the tool's run share it, so the
+  person's question shows the same entries the extract runs. A start after a yes runs the agreed intent, never a
+  re-listing.
+- **What an agent can't extract refuses typed, before anything starts**: an encrypted entry anywhere under the place or
+  a header-encrypted archive (`encrypted`: no agent supplies a password, and an engine that met one would park a prompt
+  for a person); a file inside an archive (`notAFolder`); a damaged or unreadable archive (`archiveUnreadable`); an
+  archive with nothing to extract (`emptyArchive`); more than 1,000 top-level entries, 200,000 entries in all, or 100
+  GiB declared (`tooManyEntries`, `tooLarge`; `Limits` in `extract.rs`, a person extracts past them in Cmdr). The byte
+  cap is by what the archive declares: free space is the engine's refusal at the start.
+- **Hostile names are the layer's and the reader's, in this order**: the reader's sanitizer drops a `..` member or an
+  over-deep one from the tree (counted in the answer's `archiveEntriesRejected`, never named: a name is untrusted text),
+  and reads an absolute name as relative, so it lands inside the destination. A top-level entry is gated as a source
+  (`.ssh` refuses `protected`, wherever it sits and in whatever case) and as a landing (`LaunchAgents` refuses
+  `writeProtected`); a deeper one is judged by the engine where it lands, left out and listed in `operation_status`'s
+  `outcome.leftOut`. A link member stays in the archive. ❌ Nothing here classifies a name.
+- **The refusal type wraps the layer's** (`ExtractRefusal`: its own `ExtractOnly`, or a `TransferRefusal`, untagged), so
+  M9's tools can add their tokens without touching this one and a token means one thing across tools.
+- **Cancel and rollback are the engine's**, as for `copy_items`: the journal row is a copy's, so undo plans it as one.
+
 ## The transfer layer (`crates/cmdr-agent-tools/src/write/transfer.rs`, `gate.rs`)
 
 What copy and move (and trash, compress, and rename after them, #1993 M9) share. `copy_items`
@@ -504,14 +533,16 @@ Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-20
   the crate's both read them, so one copy (`is_zero` is crate-private: no app tool reads it).
 * **`pub mod schemas` (13 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
   `operation_status`, `about_item`, `search`, `list_dir`, `folder_sizes`, `create_folder`, `create_file`, `tag_items`,
-  `copy_items`. One fn per tool, named after it, so the app's table names `cmdr_agent_tools::schemas::<tool>()`.
+  `copy_items`, `extract_archive`. One fn per tool, named after it, so the app's table names
+  `cmdr_agent_tools::schemas::<tool>()`.
 * **`pub mod jobs` (5 items)**: the job tools' handlers.
 * **`pub mod read` (9 items)**: the handlers `about_item`, `search`, `list_dir`, and `folder_sizes`; `human_size`, the
   one spoken-size formatter (`≥` and `~` inside the string) the app's about card shares with `list_dir`; and the four
   fns `ai_search` (which stays in the app because it calls the model) reaches the run and the shaping through:
   `run_search`, `shape_ai_search`, `row_limit`, and `wait_budget`.
-* **`pub mod write` (7 items, M7 + M8b1 + M8b2)**: the four write tools' handlers (`copy_items` joins in M8b2), and the
-  transfer layer's `TransferKind`, `plan_transfer`, and `start_transfer`.
+* **`pub mod write` (9 items, M7 + M8b1 + M8b2 + M8c)**: the five write tools' handlers (`copy_items` joins in M8b2,
+  `extract_archive` in M8c), and the transfer layer's `TransferKind`, `plan_transfer`, `start_transfer`, and
+  `plan_extract` (the host's ask for an extract).
 
 * **Call types (6)**: `CallCtx`, `Consent`, `WriteIntent`, `ToolFailure`, `ToolAnswer`, every handler's signature, and
   `Caution` (M8b1), a `WriteIntent` field the host's question words.

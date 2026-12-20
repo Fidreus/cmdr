@@ -4,6 +4,7 @@
 //!   engine's own create journals.
 //! - `tag_items`: Finder color tags on files, written and journaled through the host's `Tags`.
 //! - `copy_items`: copies of items into a folder, over the transfer layer (`transfer.rs`).
+//! - `extract_archive`: an archive's entries into a folder, as a copy over the same layer.
 //!
 //! Every write is planned as a [`WriteIntent`](crate::WriteIntent) first (`intent.rs`), so
 //! `dryRun` answers the plan and the real call runs from the same one. The verdict on whether
@@ -12,6 +13,7 @@
 
 mod copy;
 mod create;
+mod extract;
 mod gate;
 #[cfg(test)]
 mod host_tests;
@@ -25,6 +27,8 @@ mod transfer_refusal;
 pub use copy::copy_items;
 pub(crate) use create::{CreateFileRequest, CreateFolderRequest, CreateRefusal};
 pub use create::{create_file, create_folder};
+pub(crate) use extract::{ExtractRefusal, ExtractRequest};
+pub use extract::{extract_archive, plan_extract};
 pub use tag::tag_items;
 pub(crate) use tag::{TagItemsRequest, TagRefusal};
 pub(crate) use transfer::TransferRequest;

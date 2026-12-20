@@ -134,7 +134,18 @@ pub(crate) async fn plan(
     kind: TransferKind,
     request: &TransferRequest,
 ) -> Result<Planned, Failure<TransferRefusal>> {
-    if request.paths.is_empty() || request.paths.len() > MAX_SOURCES {
+    plan_up_to(host, kind, request, MAX_SOURCES).await
+}
+
+/// [`plan`] for a tool that names its sources itself (`extract_archive` lists an archive's
+/// entries), so it may hold more than the 200 items a caller can name.
+pub(super) async fn plan_up_to(
+    host: &Host,
+    kind: TransferKind,
+    request: &TransferRequest,
+    most_sources: usize,
+) -> Result<Planned, Failure<TransferRefusal>> {
+    if request.paths.is_empty() || request.paths.len() > most_sources {
         return Err(Failure::InvalidParam {
             field: "paths",
             takes: Some("1 to 200 paths"),
@@ -547,9 +558,20 @@ pub(super) async fn start(
     kind: TransferKind,
     request: &TransferRequest,
 ) -> Result<TransferAnswer, Failure<TransferRefusal>> {
+    start_up_to(host, call, kind, request, MAX_SOURCES).await
+}
+
+/// [`start`] over a request a tool built from more sources than a caller can name ([`plan_up_to`]).
+pub(super) async fn start_up_to(
+    host: &Host,
+    call: &CallCtx,
+    kind: TransferKind,
+    request: &TransferRequest,
+    most_sources: usize,
+) -> Result<TransferAnswer, Failure<TransferRefusal>> {
     // A dry run answers a fresh plan and starts nothing, whatever a person agreed to.
     if request.dry_run == Some(true) {
-        return Ok(match plan(host, kind, request).await? {
+        return Ok(match plan_up_to(host, kind, request, most_sources).await? {
             Planned::Ready(intent) => {
                 let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
                 let destination = intent
@@ -587,7 +609,7 @@ pub(super) async fn start(
                 "the question the person answered was about another kind of write",
             ));
         }
-        Consent::NobodyToAsk | Consent::NotAsked => match plan(host, kind, request).await? {
+        Consent::NobodyToAsk | Consent::NotAsked => match plan_up_to(host, kind, request, most_sources).await? {
             // The ask found nothing to ask about (an end it couldn't place), and now every end
             // places: a person was never shown this, so it doesn't run.
             Planned::Ready(_) if matches!(call.consent, Consent::NotAsked) => {
