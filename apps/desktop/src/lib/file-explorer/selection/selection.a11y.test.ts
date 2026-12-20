@@ -1,6 +1,6 @@
 /**
  * Tier 3 a11y tests for the selection-area components: the file icon, the status
- * bar below each pane, the sortable column header, and the tag dots.
+ * bar below each pane, the sortable column header, the tag dots, and the Full view's Tags cell.
  *
  * One file per component would cost about four times as much: `svelte-tests`
  * charges per test FILE, not per test (`docs/testing.md` § "What a test actually
@@ -19,6 +19,7 @@ import FileIcon from './FileIcon.svelte'
 import SelectionInfo from './SelectionInfo.svelte'
 import SortableHeader from './SortableHeader.svelte'
 import TagDots from './TagDots.svelte'
+import TagsCell from './TagsCell.svelte'
 import type { TagRef } from '#lib/ipc/bindings.js'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
 
@@ -382,6 +383,41 @@ describe('TagDots a11y', () => {
     const chip = target.querySelector('.tag-chip')
     expect(chip?.getAttribute('aria-hidden')).toBe('true')
     expect(chip?.textContent).toBe('+3')
+    await expectNoA11yViolations(target)
+  })
+})
+
+/**
+ * Tier 3 a11y tests for `TagsCell.svelte`.
+ *
+ * Unlike the dots, the cell prints every tag's name as text (the dots in it are `aria-hidden`
+ * decoration), so a screen reader reads the names themselves and a colorless tag is as audible
+ * as a colored one. Pure, no store/icon-cache stubs needed.
+ */
+describe('TagsCell a11y', () => {
+  const tag = (name: string, color: number): TagRef => ({ name, color })
+
+  function render(tags: TagRef[] | undefined): HTMLElement {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mount(TagsCell, { target, props: { tags } })
+    return target
+  }
+
+  it('prints each tag name as text, colored or not, with the dots hidden from assistive tech', async () => {
+    const target = render([tag('Urgent', 6), tag('Filed', 0)])
+    await tick()
+    expect(target.textContent.replace(/\s+/g, ' ').trim()).toBe('Urgent Filed')
+    const dots = target.querySelectorAll('.tag-dot')
+    expect(dots).toHaveLength(1)
+    expect(dots[0]?.getAttribute('aria-hidden')).toBe('true')
+    await expectNoA11yViolations(target)
+  })
+
+  it('renders nothing for an untagged row', async () => {
+    const target = render([])
+    await tick()
+    expect(target.querySelector('.tags-cell')).toBeNull()
     await expectNoA11yViolations(target)
   })
 })

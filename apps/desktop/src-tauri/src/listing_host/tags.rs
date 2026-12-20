@@ -22,6 +22,12 @@ impl TagReader for AppTags {
         volume_id: &'a str,
         paths: Vec<String>,
     ) -> Pin<Box<dyn Future<Output = Vec<(String, Vec<TagRef>)>> + Send + 'a>> {
-        Box::pin(crate::file_system::tags_io::read_chunk(volume_id, paths))
+        Box::pin(async move {
+            // QA and E2E hold: a delay per whole-folder chunk, never on the visible-range read.
+            if let Some(ms) = crate::test_mode::tag_read_delay::e2e_tag_read_delay_ms() {
+                tokio::time::sleep(std::time::Duration::from_millis(ms)).await;
+            }
+            crate::file_system::tags_io::read_chunk(volume_id, paths).await
+        })
     }
 }

@@ -18,12 +18,12 @@
 //! sites, that way the convention stays discoverable and the list of test
 //! hooks is grep-able from one place.
 //!
-//! Reading an unset env var is cheap (single syscall on Linux/macOS, cached by
-//! libc on most platforms), but for hooks called in tight loops we still
-//! recommend caching the parsed result behind an `AtomicU64` or similar. The
-//! `COPY_THROTTLE_OVERRIDE` static below is the canonical shape, set via the
-//! `set_test_throttle` IPC command from a test, read on every copy loop tick.
+//! Reading an unset env var is cheap (a single syscall, cached by libc on most platforms), but for hooks
+//! called in tight loops we still recommend caching the parsed result behind an `AtomicU64` or similar. The
+//! `COPY_THROTTLE_OVERRIDE` static below is the canonical shape, set via the `set_test_throttle` IPC command
+//! from a test, read on every copy loop tick.
 
+pub mod tag_read_delay;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicI64, AtomicU8, Ordering};
