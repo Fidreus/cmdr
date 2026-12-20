@@ -318,6 +318,7 @@ export {
   onVolumeUnmounted,
   onVolumeRootChanged,
   onServerPlaceMoved,
+  onServerForgotten,
   onVolumesBusyChanged,
   onVolumesEjectingChanged,
   onVolumeConnectionChanged,

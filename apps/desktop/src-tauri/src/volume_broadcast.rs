@@ -305,6 +305,35 @@ pub fn emit_server_place_moved(moved: ServerPlaceMoved) {
     }
 }
 
+/// Typed `server-forgotten` Tauri event: a saved SMB server was forgotten, so the
+/// places it had are gone from the panes' memory too.
+///
+/// Without it, the folder a pane last used on one of its shares outlived Forget: the
+/// server added again opened its share deep inside that folder, and Servers reopened
+/// its share list. What the panes do with it:
+/// `apps/desktop/src/lib/file-explorer/pane/navigate/server-forget-follow.ts`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type, Event)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerForgotten {
+    /// The server's own id and every saved share's place id.
+    pub volume_ids: Vec<String>,
+    /// The server's share-list paths on the `network` volume (`smb://testnas`), one per
+    /// name it lists under.
+    pub share_list_paths: Vec<String>,
+}
+
+/// Tells the panes a saved server was forgotten, so their remembered paths on its
+/// places go too. Not debounced.
+pub fn emit_server_forgotten(forgotten: ServerForgotten) {
+    let Some(app) = APP_HANDLE.get() else {
+        // No app in a unit test.
+        return;
+    };
+    if let Err(e) = forgotten.emit(app) {
+        error!("Failed to emit server-forgotten: {e}");
+    }
+}
+
 /// The action vocabulary of a volume, server, or favorite row: what the user can
 /// pick from its menu.
 ///

@@ -84,7 +84,8 @@ use crate::state_recovery::StateRecoveryQueued;
 use crate::state_recovery::unsaved::UnsavedListQueued;
 use crate::tools::propose::rename::BulkRenameCheckProgress;
 use crate::volume_broadcast::{
-    ServerPlaceMoved, VolumeContextAction, VolumeMounted, VolumeRootChanged, VolumeUnmounted, VolumesChanged,
+    ServerForgotten, ServerPlaceMoved, VolumeContextAction, VolumeMounted, VolumeRootChanged, VolumeUnmounted,
+    VolumesChanged,
 };
 // Window-management events: emit_to-targeted window lifecycle.
 use crate::window_events::{
@@ -1297,6 +1298,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             // A saved server moved to a new address, so its places have new ids
             // (server_move.rs).
             ServerPlaceMoved,
+            // A saved SMB server was forgotten, so its places leave the panes' memory (commands/servers.rs).
+            ServerForgotten,
             VolumesBusyChanged,
             // The volumes with an eject still running (file_system/volume/eject/in_flight.rs).
             VolumesEjectingChanged,

@@ -878,6 +878,14 @@ windows rewriting the one shared remembered path agree. ❗ A test that mounts `
 `#lib/tauri-commands` needs `onVolumeRootChanged` and `onServerPlaceMoved` stubs, or `onMount` throws and the run fails
 with no failing test.
 
+### A forgotten server
+
+`server-forget-follow.ts` answers `server-forgotten` (emitted by `forget_saved_smb_host`), on the same subscription:
+every place the server had loses its `lastUsedPaths` entry, and so does Servers (`network`) when its remembered path is
+one of the server's share lists, by whole components. **Why**: Forget left them, so the server added again opened its
+share inside the folder a pane last used there and Servers reopened its share list (found by the Linux SMB E2E, where
+`column-attributes-smb` broke `smb.spec.ts`'s by-IP `..` test, 2026-12-20).
+
 ### A place whose server moved to a new address
 
 `server-move-follow.ts` answers `server-place-moved`, on the same subscription: a saved server's edit changed its

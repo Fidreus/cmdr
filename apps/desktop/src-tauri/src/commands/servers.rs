@@ -676,6 +676,14 @@ pub fn forget_saved_smb_host(id: String, app: tauri::AppHandle) -> bool {
             )
             .collect();
         crate::favorites::store::forget_volume_letters(&gone);
+        // And the folders the panes remembered on its places (`server-forget-follow.ts`).
+        crate::volume_broadcast::emit_server_forgotten(smb_hosts::forgotten_server(
+            gone,
+            &id,
+            &group.host,
+            group.port,
+            &hosts,
+        ));
         crate::volume_broadcast::emit_volumes_changed();
     }
     forgotten

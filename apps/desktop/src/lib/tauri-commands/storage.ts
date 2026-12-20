@@ -232,6 +232,12 @@ export const onVolumeRootChanged = listenEvent(() => events.volumeRootChanged)
 export const onServerPlaceMoved = listenEvent(() => events.serverPlaceMoved)
 
 /**
+ * Subscribes to a saved SMB server being forgotten: its places and share lists leave the
+ * panes' remembered paths. Call the returned `UnlistenFn` on destroy.
+ */
+export const onServerForgotten = listenEvent(() => events.serverForgotten)
+
+/**
  * Subscribes to session-health changes on a connecting volume: it went `connected`,
  * `disconnected`, or `needs_credentials` (a reconnect gave up on a stale password).
  *

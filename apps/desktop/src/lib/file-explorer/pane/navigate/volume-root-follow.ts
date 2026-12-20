@@ -24,7 +24,7 @@
 
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import type { VolumeRootChanged } from '#lib/ipc/bindings.js'
-import { onServerPlaceMoved, onVolumeRootChanged, type Location } from '#lib/tauri-commands/index.js'
+import { onServerForgotten, onServerPlaceMoved, onVolumeRootChanged, type Location } from '#lib/tauri-commands/index.js'
 import {
   forgetLastUsedPathForVolume,
   getLastUsedPathForVolume,
@@ -37,6 +37,7 @@ import { getAppLogger } from '#lib/logging/logger.js'
 import { pathAfterRootChange } from '../../navigation/root-change-follow'
 import { getActiveTab, type TabManager } from '../../tabs/tab-state-manager.svelte'
 import type { NavigateIntent, NavigateResult } from './navigate'
+import { followServerForget } from './server-forget-follow'
 import { followServerMove, type ServerMoveFollowDeps } from './server-move-follow'
 import { notePlacesMoved } from './place-moves.svelte'
 
@@ -140,6 +141,14 @@ export function createVolumeRootFollow(
         onServerPlaceMoved((moved) => {
           followServerMove(moved, moveDeps).catch((e: unknown) => {
             log.warn('Following a server to its new address broke down: {error}', { error: e })
+          })
+        }),
+        onServerForgotten((forgotten) => {
+          followServerForget(forgotten, {
+            getLastUsedPath: getLastUsedPathForVolume,
+            forgetLastUsedPath: (volumeId) => forgetLastUsedPathForVolume(volumeId),
+          }).catch((e: unknown) => {
+            log.warn('Forgetting the paths remembered on a forgotten server broke down: {error}', { error: e })
           })
         }),
       ])

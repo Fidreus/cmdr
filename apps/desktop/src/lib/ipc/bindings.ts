@@ -7648,6 +7648,7 @@ export const events = {
   searchProgress: makeEvent<SearchProgressEvent>('search-progress'),
   securityNoticeRaised: makeEvent<SecurityNoticeRaised>('security-notice-raised'),
   sendToChanged: makeEvent<SendToChanged>('send-to-changed'),
+  serverForgotten: makeEvent<ServerForgotten>('server-forgotten'),
   serverPlaceMoved: makeEvent<ServerPlaceMoved>('server-place-moved'),
   settingsChanged: makeEvent<SettingsChanged>('settings-changed'),
   showSearchResultInFolder: makeEvent<ShowSearchResultInFolder>('show-search-result-in-folder'),
@@ -24858,6 +24859,25 @@ export type ServerFieldView = {
   changed: boolean
   // The saved value an edit replaces, when it changes one that had a value.
   previous: string | null
+}
+
+/**
+ *  Typed `server-forgotten` Tauri event: a saved SMB server was forgotten, so the
+ *  places it had are gone from the panes' memory too.
+ *
+ *  Without it, the folder a pane last used on one of its shares outlived Forget: the
+ *  server added again opened its share deep inside that folder, and Servers reopened
+ *  its share list. What the panes do with it:
+ *  `apps/desktop/src/lib/file-explorer/pane/navigate/server-forget-follow.ts`.
+ */
+export type ServerForgotten = {
+  // The server's own id and every saved share's place id.
+  volumeIds: string[]
+  /**
+   *  The server's share-list paths on the `network` volume (`smb://testnas`), one per
+   *  name it lists under.
+   */
+  shareListPaths: string[]
 }
 
 // The facts a Servers row carries about its server.

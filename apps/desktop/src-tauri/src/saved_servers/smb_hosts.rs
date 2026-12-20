@@ -408,3 +408,34 @@ fn share_place(row: &KnownNetworkShare, manager: &crate::file_system::volume::ma
         volume_id,
     }
 }
+
+/// What Forget tells the panes about the host `id` that dials `host:port`: the places it
+/// had (`gone`: its own id and its saved shares' place ids) and the paths of every share
+/// list it lists under, its own address's and each discovered twin's (`hosts` with its id),
+/// so a folder remembered on any of them goes with it.
+pub(crate) fn forgotten_server(
+    gone: Vec<String>,
+    id: &str,
+    host: &str,
+    port: u16,
+    hosts: &[NetworkHost],
+) -> crate::volume_broadcast::ServerForgotten {
+    use crate::network::share_list_path::share_list_path;
+
+    let own = manual_servers::create_network_host(host, port);
+    let mut share_list_paths = vec![share_list_path(&own)];
+    for twin in hosts.iter().filter(|candidate| candidate.id == id) {
+        let path = share_list_path(twin);
+        if !share_list_paths.contains(&path) {
+            share_list_paths.push(path);
+        }
+    }
+    crate::volume_broadcast::ServerForgotten {
+        volume_ids: gone,
+        share_list_paths,
+    }
+}
+
+#[cfg(test)]
+#[path = "smb_hosts_test.rs"]
+mod smb_hosts_test;

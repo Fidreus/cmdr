@@ -165,6 +165,7 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => {
       }),
     onVolumeRootChanged: vi.fn().mockResolvedValue(() => {}),
     onServerPlaceMoved: vi.fn().mockResolvedValue(() => {}),
+    onServerForgotten: vi.fn().mockResolvedValue(() => {}),
     openInEditor: vi.fn().mockResolvedValue(undefined),
   }
 })
