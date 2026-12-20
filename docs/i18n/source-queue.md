@@ -264,6 +264,11 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   matching `fileExplorer.selectionTooltip.ofTotal`). Add both so each language rules them once. (nl, vi)
 - Genitive-sort locales (Finder's `Seřadit podle` + genitive) need `menu.sort.tags` / `menu.sort.attributes` entries in
   the term-consistency allowlist like `Size`; cs is done, check pl, ru, uk when their reviews land. (cs)
+- `settings.archiveExtensions.{zip,ooxml,bundle}.description` say "Separate them with commas", where "them" can reach
+  the files or archives just before it; name the extensions. Every locale already does. (cs, de, es, fr, hu, nl)
+- `settings.archiveExtensions.problem.reserved` says Cmdr "already browses" .exe files, a capability phrased as an
+  ongoing act; "can already browse inside" would say it. de, vi, zh, and zh-Hant wrote "can"; cs, es, hu, pt, ru, uk,
+  vi, zh, and zh-Hant added "inside" or "the contents", after `fileExplorer.open.ruleSet.messageEnterBrowses`. (all 13)
 
 ## For the next translator pass
 
@@ -523,3 +528,10 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   (`transfer.metadataClass.lockedAndHidden`); the brief could list such pre-existing hits up front (pt, ru, zh).
   `i18n:apply-terms` wants `forms` as one string while `accept` is a list; the brief should say so (vi). The 65 KB brief
   overflows one read; read it in ranges (hu, pt, sv). (es, hu, pt, ru, sv, vi, zh)
+- Archive-extensions batch (#1736, two parallel translators, cloud container): `i18n:apply --lang es` could say a value
+  needs an es-419 fork (an `añadir` they keep), which cost a second apply round; and a catalog-wide "English word →
+  every language's shipped value" lookup would replace the ad hoc `grep` over `messages/<tag>/` the missing pile forced.
+- Archive-extensions re-translation (#1736, one translator, 13 locales): the termbase matcher misses a split separable
+  verb (de `sieht … durch` for `durchsehen`), so the value went to `kann … durchsehen`; writing 14 `values.json` files
+  took a one-off Python writer, where `i18n:apply` taking one multi-language values file would do;
+  `i18n:values --lang all` was the catalog-wide lookup the previous entry asks for, worth naming in the brief.

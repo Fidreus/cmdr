@@ -90,8 +90,8 @@ describe('ArchiveExtensionsField', () => {
     const zip = field(target, ZIP)
     typeAndLeave(zip, `${zip.value}, .cbz`)
 
-    expect(problemOf(target, ZIP)).toBe('.cbz is also in “Documents and packages”. Keep it in one list.')
-    expect(problemOf(target, OOXML)).toBe('.cbz is also in “Archives”. Keep it in one list.')
+    expect(problemOf(target, ZIP)).toBe('.cbz is also in “Document and package extensions”. Keep it in one list.')
+    expect(problemOf(target, OOXML)).toBe('.cbz is also in “Archive extensions”. Keep it in one list.')
     expect(zip.getAttribute('aria-invalid')).toBe('true')
     expect(field(target, OOXML).getAttribute('aria-invalid')).toBe('true')
     expect(zip.getAttribute('aria-describedby')).toBe(`${ZIP}-problem`)
@@ -124,7 +124,7 @@ describe('ArchiveExtensionsField', () => {
     const bundle = field(target, BUNDLE)
     typeAndLeave(bundle, '.app, .exe')
     expect(problemOf(target, BUNDLE)).toBe(
-      '.exe can’t be added here. Cmdr already opens the ones that hold an archive.',
+      '.exe can’t be added here. Cmdr already browses the .exe files that hold an archive.',
     )
     typeAndLeave(bundle, '.app, .my app')
     expect(problemOf(target, BUNDLE)).toBe(
@@ -132,7 +132,7 @@ describe('ArchiveExtensionsField', () => {
     )
     typeAndLeave(bundle, '.app, .')
     expect(problemOf(target, BUNDLE)).toBe(
-      'A dot on its own isn’t an extension. Add the ending after it, or remove it.',
+      'A dot on its own isn’t an extension. Add the rest of the extension after it, or remove it.',
     )
     expect(store.setSetting).not.toHaveBeenCalled()
   })
