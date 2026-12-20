@@ -8,8 +8,13 @@ use std::sync::Arc;
 use cmdr_fs::app_path::{AppNameBuf, AppPathBuf};
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 
+use cmdr_collation::NameCollator;
+
 use crate::Inner;
+use crate::cached_listing::CachedListing;
 use crate::diff::{DiffChange, PaneRows};
+use crate::diff_emitter::Publish;
+use crate::host::ScratchVisibility;
 use crate::patch_log::Observed;
 use crate::read_generation::ReadGeneration;
 use crate::sorting::{entry_comparator, sort_key_changed};
@@ -22,6 +27,16 @@ use cmdr_fs::entry::{FileEntry, TagRef};
 pub(crate) fn row_text_of(path: &Path) -> String {
     AppPathBuf::from_native_row(path)
         .map_or_else(|_| path.to_string_lossy().into_owned(), |row| row.wire().into_owned())
+}
+
+/// One listing under the cache write lock a batch patch holds, with what its row writes need
+/// (resolved before the lock: each asks the host).
+struct Locked<'l, 'p> {
+    listing: &'l mut CachedListing,
+    publish: &'l Publish<'p>,
+    listing_id: &'l str,
+    collator: &'l Arc<NameCollator>,
+    visibility: ScratchVisibility,
 }
 
 impl Inner {
@@ -267,12 +282,27 @@ impl Inner {
         }
         listing.reconcile_scratch(listing_id, visibility, &publish);
         listing.touch();
+        self.update_locked(listing, &publish, listing_id, new_entry, &collator, visibility)
+    }
+
+    /// [`Self::update_entry_sorted_since`]'s body, under a cache write lock the caller holds (and
+    /// has reconciled the scratch rows under), so a batch patches every row in ONE acquisition and
+    /// no other write can land between reading a row and writing it back.
+    fn update_locked(
+        &self,
+        listing: &mut CachedListing,
+        publish: &Publish<'_>,
+        listing_id: &str,
+        new_entry: FileEntry,
+        collator: &Arc<NameCollator>,
+        visibility: ScratchVisibility,
+    ) -> Option<PaneRows> {
         listing.note_patch(&new_entry.listed_name(), self.read_generation_now(), || {
             Observed::Present(Box::new(new_entry.clone()))
         });
 
         let sort = listing.effective();
-        let cmp = entry_comparator(Arc::clone(&collator), sort);
+        let cmp = entry_comparator(Arc::clone(collator), sort);
         // ❗ Before `entries_mut`, which drops the path map: after it, this could only
         // walk. Still true when the mutation lands, because the cache write
         // lock is held across both, and a modify that finds nothing now leaves both
@@ -313,7 +343,7 @@ impl Inner {
             entries[idx] = new_entry.clone();
         }
         listing.publish_changes(
-            &publish,
+            publish,
             listing_id,
             DiffChange::for_pane(new_entry, rows).into_iter().collect(),
         );
@@ -365,23 +395,53 @@ impl Inner {
     /// screen that macOS calls packages), so each goes through
     /// `update_entry_sorted` rather than a batch of its own.
     pub(crate) fn apply_packages_to_listing(&self, listing_id: &str, updates: Vec<(String, bool)>) {
-        for (path, is_package) in updates {
-            let updated = {
-                let cache = self.cache.read_ignore_poison();
-                let Some(listing) = cache.get(listing_id) else {
-                    return;
-                };
-                let Some(index) = listing.index_of_path(&path) else {
-                    continue;
-                };
-                let mut entry = listing.entries()[index].clone();
-                let needs_lookup = cmdr_fs::file_extension::needs_package_lookup(&entry.name.wire());
-                if !needs_lookup || !entry.set_package(is_package) {
-                    continue;
-                }
-                entry
+        // Both resolved before the lock: each asks the host.
+        let visibility = self.scratch_visibility();
+        let collator = self.collator();
+        let mut cache = self.write_cache();
+        let Some((listing, publish)) = cache.get_mut(listing_id) else {
+            return;
+        };
+        listing.reconcile_scratch(listing_id, visibility, &publish);
+        listing.touch();
+        let locked = Locked {
+            listing,
+            publish: &publish,
+            listing_id,
+            collator: &collator,
+            visibility,
+        };
+        self.patch_rows_sorted(locked, updates, |row, is_package| {
+            let mut entry = row.clone();
+            let needs_lookup = cmdr_fs::file_extension::needs_package_lookup(&entry.name.wire());
+            (needs_lookup && entry.set_package(is_package)).then_some(entry)
+        });
+    }
+
+    /// Writes `patch`'s answer for each `(path, fact)` row back at its sorted place, under the
+    /// cache write lock the caller holds for the whole batch: read and write-back are one step, so
+    /// a watcher's modify can't land between them and be overwritten by a stale copy. `patch`
+    /// answers `None` for a row it leaves alone; a path not in the listing is skipped.
+    fn patch_rows_sorted<T>(
+        &self,
+        locked: Locked<'_, '_>,
+        updates: Vec<(String, T)>,
+        patch: impl Fn(&FileEntry, T) -> Option<FileEntry>,
+    ) {
+        let Locked {
+            listing,
+            publish,
+            listing_id,
+            collator,
+            visibility,
+        } = locked;
+        for (path, fact) in updates {
+            let Some(index) = listing.index_of_path(&path) else {
+                continue;
             };
-            let _ = self.update_entry_sorted(listing_id, updated);
+            if let Some(entry) = patch(&listing.entries()[index], fact) {
+                let _ = self.update_locked(listing, publish, listing_id, entry, collator, visibility);
+            }
         }
     }
 
@@ -393,8 +453,10 @@ impl Inner {
     /// (a user clearing all tags in Finder) propagates and clears the dots — this is
     /// the deliberate counterpart to `carry_forward_deferred`, which only ever restores.
     /// Under any sort but Tags a tag moves no row, so entries are mutated in place (a cheap
-    /// bulk write, no search per row). Under a sort by Tags each changed row goes through
-    /// [`Self::update_entry_sorted`], which re-places it when its tag names changed. Paths
+    /// bulk write, no search per row). Under a sort by Tags each changed row is re-placed when
+    /// its tag names changed ([`Self::patch_rows_sorted`]). The sort is read, and every row read
+    /// and written, under ONE write lock, so neither a re-sort nor a watcher's modify can slip
+    /// between a row's read and its write-back. Paths
     /// not present in the listing are skipped (scrolled away, or already removed).
     /// Emits a diff only for rows whose tags genuinely changed, so re-enriching an
     /// unchanged visible range is silent (no diff storm on every scroll).
@@ -403,13 +465,9 @@ impl Inner {
     /// (`path_index.rs`), so a 500-path enrichment chunk holds the write lock for the
     /// length of the chunk rather than 500 walks of the listing.
     pub(crate) fn apply_tags_to_listing(&self, listing_id: &str, updates: Vec<(String, Vec<TagRef>)>) {
-        if let Some(moves) = self.rows_sorted_by_tags(listing_id, &updates) {
-            for entry in moves {
-                let _ = self.update_entry_sorted(listing_id, entry);
-            }
-            return;
-        }
+        // Both resolved before the lock: each asks the host.
         let visibility = self.scratch_visibility();
+        let collator = self.collator();
         {
             let mut cache = self.write_cache();
             let Some((listing, publish)) = cache.get_mut(listing_id) else {
@@ -417,6 +475,19 @@ impl Inner {
             };
             listing.reconcile_scratch(listing_id, visibility, &publish);
             listing.touch();
+            if listing.effective().column() == cmdr_sort::SortColumn::Tags {
+                let locked = Locked {
+                    listing,
+                    publish: &publish,
+                    listing_id,
+                    collator: &collator,
+                    visibility,
+                };
+                self.patch_rows_sorted(locked, updates, |row, tags| {
+                    (row.tags != tags).then(|| FileEntry { tags, ..row.clone() })
+                });
+                return;
+            }
             let changed = listing.set_tags_by_path(updates);
             // A tag moves no row and hides none, so a row answers both sides.
             let pane = listing.pane_rows();
@@ -430,31 +501,6 @@ impl Inner {
             drop(pane);
             listing.publish_changes(&publish, listing_id, changes);
         }
-    }
-}
-
-impl Inner {
-    /// When `listing_id` is sorted by Tags: each row `updates` would change, as the row with
-    /// its new tags, for the caller to re-place. `None` under any other sort (or for a
-    /// listing that's gone), where a tag moves nothing and the caller writes in place.
-    fn rows_sorted_by_tags(&self, listing_id: &str, updates: &[(String, Vec<TagRef>)]) -> Option<Vec<FileEntry>> {
-        let cache = self.cache.read_ignore_poison();
-        let listing = cache.get(listing_id)?;
-        if listing.effective().column() != cmdr_sort::SortColumn::Tags {
-            return None;
-        }
-        Some(
-            updates
-                .iter()
-                .filter_map(|(path, tags)| {
-                    let entry = &listing.entries()[listing.index_of_path(path)?];
-                    (entry.tags != *tags).then(|| FileEntry {
-                        tags: tags.clone(),
-                        ..entry.clone()
-                    })
-                })
-                .collect(),
-        )
     }
 }
 

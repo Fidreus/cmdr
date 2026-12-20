@@ -1046,7 +1046,7 @@ network round trip, pipelined over smb2: about 1,100 files a second (`docs/notes
 
 **Flow.** The app's `enrich_tags` command reads tags for the batch and calls `Listings::apply_row_facts` with
 `RowFacts::Tags` (`mutate.rs`'s `apply_tags_to_listing`), which mutates entries in place under any sort but Tags (a
-recolor or a tag edit moves no row there; under a Tags sort each changed row goes through `update_entry_sorted`, and
+recolor or a tag edit moves no row there; under a Tags sort each changed row goes through `patch_rows_sorted`, and
 `sort_key_changed` re-places it when its tag NAMES changed), replaces **unconditionally** (clearing to empty so an
 external removal propagates), and emits one coalesced `modify` diff for the rows that actually changed (so re-enriching
 an unchanged visible range is silent). It's timeout-guarded, and a path whose read failed stays out of the update, so
@@ -1056,8 +1056,11 @@ it does leaves both maps standing: § "Entries by path".
 **Packages macOS reports** ride the same deferred shape: the app asks macOS about the visible dotted folders the package
 list doesn't know (`enrich_packages`) and hands the answers over as `RowFacts::Packages` (`apply_packages_to_listing`).
 Unlike tags, a package has an extension, so it can move a row under the Ext sort (`sort_key_changed` compares
-`name_kind`): each changed row goes through `update_entry_sorted`. Only rows the list can't answer are touched, so a
-failed lookup never unmarks a listed `.app`, and a `false` revokes an earlier detection.
+`name_kind`): each changed row goes through `patch_rows_sorted`. ❗ Both batches read each row, check the sort, and
+write the row back under ONE cache write lock (`update_locked` is `update_entry_sorted`'s body under a held lock): a
+read under one lock and a write under another let a watcher's modify land between them and be overwritten by the stale
+copy. Only rows the list can't answer are touched, so a failed lookup never unmarks a listed `.app`, and a `false`
+revokes an earlier detection.
 
 **Carry-forward.** A watcher re-stat builds entries via `get_single_entry`, which reads no xattr (empty tags) and knows
 only the package list. Every modify path (`notify_modified`, `observe_children`) calls `mutate.rs`'s
