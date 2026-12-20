@@ -12,7 +12,7 @@
 
 use cmdr_fs::validation::ValidationError;
 use cmdr_fs::volume::VolumeError;
-use cmdr_operations::{CreateOutcome, MutationError, Operations, PlannedWrite, Reversibility};
+use cmdr_operations::{ConflictResolution, CreateOutcome, MutationError, Operations, PlannedWrite, Reversibility};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -309,6 +309,7 @@ async fn create(
         Vec::new(),
         Vec::new(),
         Some(parent_place.clone()),
+        ConflictResolution::Skip,
     )
     .await;
     if dry_run {

@@ -12,7 +12,7 @@ use crate::tool::{Failure, WireRefusal};
 /// Which end of a write a miss is about.
 #[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
-pub(super) enum Side {
+pub(crate) enum Side {
     /// An item the write acts on.
     Source,
     /// The folder the write lands in.

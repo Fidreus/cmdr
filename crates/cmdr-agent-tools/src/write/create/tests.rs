@@ -445,6 +445,35 @@ struct Rules {
 }
 
 impl ContentGate for Rules {
+    fn write_source<'a>(
+        &'a self,
+        _path: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), WriteTargetRefusal>> + Send + 'a>> {
+        Box::pin(async { Ok(()) })
+    }
+
+    fn place_identity<'a>(
+        &'a self,
+        _path: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<crate::host::PlaceIdentity, WriteTargetRefusal>> + Send + 'a>> {
+        Box::pin(async { Ok(crate::host::PlaceIdentity::Named) })
+    }
+
+    fn holds_under<'a>(
+        &'a self,
+        _path: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<WriteTargetRefusal>, WriteTargetRefusal>> + Send + 'a>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
+
+    fn sits_in(&self, _path: &AppPath, _is_directory: bool) -> cmdr_operations::host::Grounds {
+        cmdr_operations::host::Grounds::NONE
+    }
+
+    fn lands_in(&self, _path: &AppPath, _is_directory: bool) -> cmdr_operations::host::Grounds {
+        cmdr_operations::host::Grounds::NONE
+    }
+
     fn write_target<'a>(
         &'a self,
         path: &'a str,

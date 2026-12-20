@@ -330,7 +330,11 @@ pub fn run() {
             // The menu bar item's transfer rows are fed the same facts (`background/tray.rs`).
             background::tray::install(app.handle());
 
-            operations_host::install(app.handle(), operation_log.clone());
+            operations_host::install(
+                app.handle(),
+                operation_log.clone(),
+                tools::hosted::content_gate::protected_entries(),
+            );
 
             // Mount the typed `tauri-specta` events onto the app. Required before any
             // `Event::emit` / `Event::listen` resolves a name. Collection: `ipc.rs`.

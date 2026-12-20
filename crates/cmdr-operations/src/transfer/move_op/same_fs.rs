@@ -59,6 +59,18 @@ pub(super) fn move_with_rename(
     let mut top_level_skipped = TopLevelSkipped { files: 0, folders: 0 };
     let mut apply_to_all_resolution = ApplyToAll::default();
     let mut move_tx = MoveTransaction::new();
+    // An agent's rename carries every folder whole, so it walks them first and refuses on a
+    // protected entry, before anything moves (`crate::carried_protected`).
+    if let Some((protected, agreed)) = state.rename_must_not_carry() {
+        let sources: Vec<PathBuf> = moving.iter().map(|source| source.entry.path.clone()).collect();
+        let cancelled = || state.intent().is_cancelled();
+        let walking = crate::carried_protected::Walking::Against(agreed);
+        let carried = crate::carried_protected::carried_local(protected, walking, &sources, destination, &cancelled)?;
+        if let Some(carried) = carried.into_iter().next() {
+            return Err(carried.refusal());
+        }
+        clock.lap("the walk for protected entries");
+    }
     // Asked before the first rename: what `rename(2)` would refuse, and whether
     // the person wants it unlocked for the move (`locked_sources.rs`).
     let Some(locked) = plan_locked_local(

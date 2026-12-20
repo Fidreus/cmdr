@@ -349,13 +349,50 @@ risk.
   (`github.io`, never `jane.github.io`), drops every raw path, sanitizes every string the item wrote, and for a
   protected path keeps name-level facts only; the card's AI take calls with no tools, reads the projection and its look
   inside from ONE fence the content can't close, renders as plain text, and drives no action, so a hostile item can at
-  most make it say something false (`docs/security.md` § Cloud AI egress, § AI API keys).
+  most make it say something false; a write by path is a read by another name when its source is protected, so the same
+  rules gate every source (links followed), every place a write lands (each entry at its landing path, so a folder
+  merging into a repo can't land its hooks), and a folder's contents (left out and counted by a copy or a move that
+  copies; a move that renames walks the folder first and refuses, since it can't leave a child behind); the engine never
+  dereferences a link inside an agent's tree, deciding per entry from the entry's own type on every backend; protected
+  ground a move would carry, or a place a folder merges into, needs the person's yes to a question that names each item
+  and each kind of ground, and the yes covers exactly those (every other protected entry still stays out, or refuses a
+  rename); Cmdr's own data never moves and nothing lands in it, whoever agrees; and the destination is held to its
+  physical identity from the question to the start, so a link swapped in while a person decides refuses instead of
+  redirecting the write (`apps/desktop/src-tauri/src/tools/DETAILS.md` § The sensitive-content gate; `docs/security.md`
+  § Cloud AI egress, § AI API keys).
 - **Residual risk**:
   - **Prompt injection is mitigated, not solved.** Injected text can make the agent read more than the user meant (and
     so send it to the provider), start or propose a harmful operation (which a person still has to confirm), or save a
     note that rides along on every later turn. On a turn the user started it can also tag files or create a named folder
     with no question, the one written exception; a tag write is journaled, so the operation log can roll it back. Medium
     likelihood, medium impact. A person's confirmation is the hard boundary.
+  - **What an agent's write by path can't see** (accepted, each documented where it lives):
+    - **The last instant before the engine acts**: the start re-reads the destination's identity and the engine opens it
+      milliseconds later, so a local process swapping a link in between those two reads redirects the write.
+    - **The local copy opens by path**: its scan lists the tree, then the copy opens each file by that path, so a local
+      process that swaps an intermediate folder for a link after the scan has `open` follow it.
+    - **A server's place carries no identity** (`PlaceIdentity::Named`): a server-side swap on SFTP or SMB between the
+      question and the start isn't seen; the place's text is pinned, and the volume's own refusals hold.
+    - **A link a server won't name**: Samba before 4.23 answers even a stat through a Unix symlink, so nothing marks it
+      and an agent's copy off such a share reads what it points at (inside the share, by Samba's default
+      `wide links = no`). 4.23+ and every other backend mark their links (`crates/cmdr-smb/DETAILS.md` § "Junctions and
+      symlinks").
+    - **A selected remote link**: a top-level source on a server is judged by its name, and the copy materializes what
+      it points at, as for a person; only links INSIDE a tree are left out.
+    - **A hard link** to a protected file elsewhere passes every name rule, for the read gate and the write gate alike;
+      an agent can't create one, so it's a residual of what's already on disk.
+    - **A repo's own hooks**: a repo an agent copies or moves to a fresh place keeps its `.git/hooks` (they run only
+      when someone runs git in that copy, the same trust as its `Makefile`); only a repository's hooks get that
+      fresh-folder exemption, never an OS autostart place. A fresh `.git` landing inside a subfolder of a person's repo
+      becomes a nested repo whose hooks the person's git commands there would run: narrow (the agent has to merge a
+      folder carrying `.git` into an existing non-repo subfolder of a repo), accepted.
+    - **A short name**: NTFS 8.3 names (`GIT~1` for `.git`) open the same folder, and the per-entry landing check is by
+      name, unresolved, so a source that ships one could land in a repo's hooks on such a volume. The fold handles case,
+      the long s, and the code points HFS+ ignores, not short names.
+    - **Code that runs on the person's own commands outside the rules' names** (a custom `core.hooksPath` other than
+      Husky's `.husky/`, which is covered), and a place an autostart link points INTO (Mackup's `~/Library/LaunchAgents`
+      link into Dropbox), aren't recognized as autostart ground. Direnv's `.envrc` runs only after a `direnv allow` of
+      that exact content.
   - **What reaches the provider is governed by the provider's terms**, not Cmdr's. An organization can turn AI off,
     allow only on-device AI, or allow only listed cloud hosts through managed preferences, enforced in the backend at
     every request and redirect hop (`apps/desktop/src-tauri/src/managed_policy/DETAILS.md`).

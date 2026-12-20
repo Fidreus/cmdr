@@ -106,7 +106,8 @@ impl crate::Operations {
                 .with_journal_volumes(volume_id.clone(), volume_id.clone())
                 .with_target_names(target_names)
                 .with_conflict_policy(config.conflict_resolution)
-                .answering(config.answers),
+                .answering(config.answers.clone())
+                .leaving_out_protected(),
         );
         let journal_volume_id = volume_id.clone();
 
@@ -425,6 +426,21 @@ pub async fn move_within_same_volume_with_progress(
         )
         .await
         .map_err(|failure| failure.error);
+    }
+
+    // An agent's rename carries every folder whole, so it walks them first and refuses on a
+    // protected entry, before anything moves (`crate::carried_protected`). A folder it can't list
+    // fails closed, as that folder's own read failure.
+    if let Some((protected, agreed)) = state.rename_must_not_carry() {
+        let walking = crate::carried_protected::Walking::Against(agreed);
+        match crate::carried_protected::carried_on(volume.as_ref(), protected, walking, source_paths, dest_app).await {
+            Ok(carried) => {
+                if let Some(carried) = carried.into_iter().next() {
+                    return Err(carried.refusal());
+                }
+            }
+            Err((path, e)) => return Err(WriteFailure::from(PathedVolumeError::new(PathRole::Source, &path, e)).error),
+        }
     }
 
     // Top-level hints, NOT a deep pre-flight scan. A same-volume move is a

@@ -116,7 +116,7 @@ impl crate::Operations {
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         // An agent's answers decide the clash policy, ❌ never the caller's
         // (`WriteOperationConfig::held_to_its_answers`).
-        let conflict = answers.map_or(conflict, |answers| answers.on_clash.policy());
+        let conflict = answers.as_ref().map_or(conflict, |answers| answers.on_clash.policy());
         // The name decides the format: `.zip` or `.7z`. The caller's settings
         // never do, so a `.7z` can't be written as a zip or the other way round.
         let settings = CompressSettings {
@@ -149,7 +149,7 @@ impl crate::Operations {
         };
         // A fresh archive over one that's there ends the undo (`ArchiveOverwrite`): the old bytes
         // are gone. An operation told it's fully rollbackable refuses before it writes a byte.
-        if existed && answers.is_some_and(|answers| answers.requires_rollbackable) {
+        if existed && answers.as_ref().is_some_and(|answers| answers.requires_rollbackable) {
             return Err(WriteOperationError::DestinationExists {
                 path: failed_path_text(&dest_zip_full_path),
             });

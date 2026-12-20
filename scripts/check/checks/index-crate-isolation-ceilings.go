@@ -682,6 +682,27 @@ var surfaceGuardedCrates = []struct {
 		// (`Created(path)` or `ArchiveEditStarted(operation id)`), so a caller never guesses from a
 		// string which it got.
 		//
+		// Raised to 118 root promises, 65 handle methods, and 27 `host` items on 2026-12-20
+		// for a yes scoped to exactly what an agent's question showed (#1993, M8b1 review
+		// round 3): `AgreedGround` (the places and kinds of ground a person agreed to, which
+		// the engine checks every protected landing and carry against: a bool yes let one
+		// caution lift the check for the whole operation), `host::Grounds` (which kinds of
+		// ground an entry is, so a yes to private data never lifts the autostart check), and
+		// `move_merges_folders` (whether an agent's move merges a folder into a folder at
+		// all, so its question says what the move really does). Each answer is the engine's
+		// own (the route, the rules' kinds as the hook reports them), so an app-side copy
+		// would answer for a different operation than the one that runs.
+		//
+		// Raised to 117 root promises on 2026-12-19 for an agent's move that renames
+		// (#1993, M8b1 review round 3): `CarriedProtected` and `CarryUnchecked`, the
+		// typed answer of `protected_a_move_carries`, which walks a renaming move's
+		// tree with the host's protected-entries hook so the agent tools can put what
+		// it would carry in the person's question. The engine owns the route (which
+		// moves rename) and the walk (the same one it repeats after admission to
+		// refuse `HoldsProtected`), so an app-side copy would answer for a different
+		// move than the one that runs. The method fits the 64 handle methods the
+		// ceiling already allowed.
+		//
 		// Raised to 114 root promises, 64 handle methods, and 26 `host` items on
 		// 2026-12-19 for an agent's write answering at start (#1993, M8a):
 		// `plan_reversibility` and its vocabulary (`ReversibilityQuery`,
@@ -772,10 +793,10 @@ var surfaceGuardedCrates = []struct {
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		Ceilings: surfaceCeilings{
-			RootPromises:   115,
-			HandleMethods:  64,
+			RootPromises:   118,
+			HandleMethods:  65,
 			PublicModules:  1,
-			SubsystemItems: 26,
+			SubsystemItems: 27,
 		},
 	},
 	{
@@ -1162,11 +1183,22 @@ var surfaceGuardedCrates = []struct {
 		// The `ContentGate` seam and its `WriteTargetRefusal` fact (the write-target rules the creates ask) add two more.
 		// Merged M3b + M4 + M6 + M7, measured 2026-12-19: 52 root promises, 46 items.
 		// M5 (`folder_sizes`) adds its schema fn and its handler fn: 48 items.
+		//
+		// M8b1 (#1993, the transfer safety gate) adds two root promises, `PlaceIdentity` (the
+		// fact a host reads for a destination's physical place, which the plan and the start
+		// compare) and `leave_out_hook` (the one fn that turns the host's `ContentGate` into
+		// the engine's protected-entries hook, so one rule feeds both), and three items in
+		// `write`: `TransferKind`, `plan_transfer` (the intent the host's ask shows a person),
+		// and `start_transfer` (the start that runs from what they agreed to). `copy_items` and
+		// `move_items` call the same layer, so they add only their schema fn and handler fn.
+		// The review round adds `Caution` (what a person must agree to knowingly: protected ground
+		// under a source that moves or under a place a folder merges into), a field type of
+		// `WriteIntent` the host's question words. Measured 2026-12-19: 55 root promises, 51 items.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
-			RootPromises:   52,
+			RootPromises:   55,
 			PublicModules:  5,
-			SubsystemItems: 48,
+			SubsystemItems: 51,
 		},
 	},
 }

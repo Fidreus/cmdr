@@ -65,6 +65,7 @@ use std::sync::{Arc, OnceLock};
 use cmdr_operation_log::OperationLog;
 use tauri::AppHandle;
 
+use cmdr_operations::host::ProtectedEntries;
 use cmdr_operations::{OperationEventSink, Operations, OperationsBuilder};
 pub(crate) use events::VolumesBusyChanged;
 pub use sinks::{TauriEventSink, TauriScanPreviewSink};
@@ -88,9 +89,13 @@ pub(crate) struct NotInstalled;
 /// engine's runtime is the volume host's) and `operation_log_host::install`, and
 /// before the leftover sweep, `init_volume_manager`, or anything that can start
 /// an operation. A second call keeps the first engine.
-pub fn install(app: &AppHandle, operation_log: OperationLog) {
+///
+/// `protected` is what an agent's copy or compress leaves out of a folder
+/// (`tools::hosted::content_gate::protected_entries`). The caller hands it in:
+/// this module can't import the tools that answer it without closing a cycle.
+pub fn install(app: &AppHandle, operation_log: OperationLog, protected: Arc<dyn ProtectedEntries>) {
     let sink_app = app.clone();
-    let engine = app_answers(Some(app.clone()), operation_log)
+    let engine = app_answers(Some(app.clone()), operation_log, Some(protected))
         .operation_sinks(Box::new(move || {
             Arc::new(TauriEventSink::new(sink_app.clone())) as Arc<dyn OperationEventSink>
         }))
@@ -203,20 +208,40 @@ pub(crate) fn refuse_scan_preview_not_installed(
 /// of its own builds one per cell, too.
 #[cfg(test)]
 pub(crate) fn test_engine() -> Operations {
-    app_answers(None, crate::operation_log_host::operation_log().clone()).build()
+    app_answers(None, crate::operation_log_host::operation_log().clone(), None).build()
+}
+
+/// [`test_engine`] whose copies and compresses leave out what `protected` names, and whose
+/// operations report to `sink`: an app-side cell that drives an agent's start end to end.
+#[cfg(all(test, unix))]
+pub(crate) fn test_engine_protecting(
+    protected: Arc<dyn ProtectedEntries>,
+    sink: Arc<dyn OperationEventSink>,
+) -> Operations {
+    app_answers(
+        None,
+        crate::operation_log_host::operation_log().clone(),
+        Some(protected),
+    )
+    .operation_sinks(Box::new(move || Arc::clone(&sink)))
+    .build()
 }
 
 /// [`test_engine`], journaling into `log`: an app-side cell that reads back
 /// what its operations recorded runs them on an engine of its own.
 #[cfg(test)]
 pub(crate) fn test_engine_journaling_into(log: &cmdr_operations::testing::TestOperationLog) -> Operations {
-    app_answers(None, log.log().clone()).build()
+    app_answers(None, log.log().clone(), None).build()
 }
 
 /// Every seam the app answers the same with or without a frontend; `app` is
 /// where the engine-wide events go out, if anywhere, and `operation_log` the
 /// journal it records into.
-fn app_answers(app: Option<AppHandle>, operation_log: OperationLog) -> OperationsBuilder {
+fn app_answers(
+    app: Option<AppHandle>,
+    operation_log: OperationLog,
+    protected: Option<Arc<dyn ProtectedEntries>>,
+) -> OperationsBuilder {
     let builder = Operations::builder(
         Arc::new(AppOperationVolumes),
         Arc::new(events::TauriEngineEvents::new(app)),
@@ -227,6 +252,10 @@ fn app_answers(app: Option<AppHandle>, operation_log: OperationLog) -> Operation
     .index(Arc::new(index::AppOperationIndex))
     .pacing(Arc::new(pacing::AppPacing))
     .name_order(Arc::new(name_order::AppNameOrder));
+    let builder = match protected {
+        Some(protected) => builder.protected_entries(protected),
+        None => builder,
+    };
     // The person's own home folder, which no delete or trash may remove
     // (`cmdr-operations`' `home_folder.rs`). No home answer guards nothing,
     // the same as before the guard existed.
@@ -279,7 +308,7 @@ mod tests {
     #[test]
     fn the_installed_engine_journals_into_the_log_it_was_handed() {
         let log = OperationLog::detached();
-        let engine = super::app_answers(None, log.clone()).build();
+        let engine = super::app_answers(None, log.clone(), None).build();
         assert!(journals_into(&engine, &log));
     }
 

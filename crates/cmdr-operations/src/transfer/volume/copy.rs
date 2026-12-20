@@ -293,7 +293,7 @@ impl crate::Operations {
                 .with_journal_volumes(source_volume_id.clone(), dest_volume_id.clone())
                 .with_conflict_policy(config.conflict_resolution)
                 .leaving_out(config.os_junk_files)
-                .answering(config.answers)
+                .answering(config.answers.clone())
                 .leaving_out_protected(),
         );
         let journal_source_volume_id = source_volume_id.clone();

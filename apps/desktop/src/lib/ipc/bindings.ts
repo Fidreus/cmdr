@@ -1564,6 +1564,21 @@ export const commands = {
        *  [`LinksNotSupported`](Self::LinksNotSupported).
        */
       | { type: 'links_need_developer_mode'; path: string }
+      /**
+       *  An agent's move would carry this protected entry along whole: a rename moves a folder in
+       *  one call and can't leave a child behind. `path` is what's protected where it sits
+       *  (credentials, a browser profile, Cmdr's data) or where it would land (an autostart place,
+       *  a repository's hooks). Refused after admission, before anything moved; only a person's yes
+       *  to that move carries it (`StartAnswers::carries_protected`, `crate::carried_protected`).
+       */
+      | { type: 'holds_protected'; path: string }
+      /**
+       *  An agent's move would land an entry at `path`, in protected or autostart ground already
+       *  there (a repository's hooks, a launch agents folder) that the person's yes didn't cover,
+       *  or in Cmdr's own data. A rename can't leave the entry out, so it refuses after admission,
+       *  before anything moved (`crate::carried_protected`).
+       */
+      | { type: 'lands_protected'; path: string }
       | { type: 'cancelled'; message: string }
       /**
        *  Device was disconnected during the operation (USB, MTP, etc.).
@@ -9227,6 +9242,45 @@ export type AskFacts =
     }
   | { kind: 'removeServer'; hostId: string; name: string }
   | { kind: 'indexing'; action: IndexingAction; volumeId: string; name: string }
+  // A write by path that moves existing things: copy, move, trash, compress, rename.
+  | {
+      kind: 'pathWrite'
+      action: PathWriteAction
+      // How many top-level items it acts on.
+      itemCount: number
+      /**
+       *  The first few items, each with the folder it sits in: the question lists them, so an
+       *  injected second source can't hide behind "and one more".
+       */
+      items: PathWriteItem[]
+      /**
+       *  The folder (or archive) it lands in, as a person reads the path. `None` for a trash or
+       *  a rename, which land nowhere.
+       */
+      shownDestination: string | null
+      /**
+       *  Where the destination really is, when that isn't the path it was named by (a link, or
+       *  another spelling): the place the write would land.
+       */
+      resolvedDestination: string | null
+      // The destination's volume, by the name a person knows.
+      destinationVolume: string | null
+      // What a file whose name is already taken there gets.
+      onClash: PathWriteClash
+      /**
+       *  Whether a folder meeting a folder of its name merges into it: a copy, and an agent's
+       *  move between two volumes that aren't both local disks. Elsewhere an agent's move leaves
+       *  such a folder where it is.
+       */
+      foldersMerge: boolean
+      /**
+       *  What the person must know before agreeing: ground that rides along or is merged into,
+       *  each with the item it's about.
+       */
+      cautions: PathWriteCautionNote[]
+      // Whether undo can reverse all of it, as the engine says before it starts.
+      undo: PathWriteUndo
+    }
 
 // Whether an attachment references a file or a folder, on the wire.
 export type AttachmentKindView = 'file' | 'folder'
@@ -20452,6 +20506,64 @@ export type PathVolumeResolution = {
   timedOut: boolean
 }
 
+// What a path write does, as a question names it.
+export type PathWriteAction = 'copy' | 'move' | 'trash' | 'compress' | 'rename'
+
+// Something about a path write that a person has to agree to knowingly.
+export type PathWriteCaution =
+  // An item that moves holds private data under it (browser profiles, mail, keys).
+  | 'holdsPrivateData'
+  // An item that moves holds a place programs start from by themselves.
+  | 'holdsAutostart'
+  // A folder lands where it merges into private data.
+  | 'landsInPrivateData'
+  // A folder lands where it merges into a place programs start from by themselves.
+  | 'landsInAutostart'
+
+// One caution, and the item it's about, so the question can say WHICH.
+export type PathWriteCautionNote = {
+  why: PathWriteCaution
+  /**
+   *  The item, as a person reads the path: the source the person named, or the existing place
+   *  a folder lands in.
+   */
+  path: string
+  /**
+   *  The first protected entry a move found inside it (or landing there), when the engine's walk
+   *  found one: the question says which.
+   */
+  inside: string | null
+  // How many more entries the walk found there.
+  more: number
+}
+
+/**
+ *  What a file whose name is already taken at the destination gets. Folders of the same name
+ *  merge under both answers.
+ */
+export type PathWriteClash =
+  // The item stays where it is.
+  | 'skip'
+  // It lands under a free " (1)" name.
+  | 'keepBoth'
+
+// One item a path write acts on.
+export type PathWriteItem = {
+  // Its own name.
+  name: string
+  // The folder it sits in, as a person reads the path.
+  folder: string
+}
+
+// Whether undo can reverse a write, as the question tells the person.
+export type PathWriteUndo =
+  // Everything it does can be undone.
+  | 'yes'
+  // Part of what it does can't be undone.
+  | 'no'
+  // The engine can't tell before it starts.
+  | 'unknown'
+
 export type PatternType = 'glob' | 'regex'
 
 /**
@@ -25529,6 +25641,12 @@ export type SkipCause =
    *  data), so a copy or compress left it out.
    */
   | { kind: 'protected' }
+  /**
+   *  An agent's transfer meets a link it would have to follow (a move across volumes, or a
+   *  destination that can't hold links), and never dereferences one inside a tree: it stays
+   *  where it is.
+   */
+  | { kind: 'link' }
   // A move found it Locked and left it in place.
   | { kind: 'locked' }
   // It left its folder while the operation waited in the queue.
@@ -31471,6 +31589,21 @@ export type WriteOperationError =
    *  [`LinksNotSupported`](Self::LinksNotSupported).
    */
   | { type: 'links_need_developer_mode'; path: string }
+  /**
+   *  An agent's move would carry this protected entry along whole: a rename moves a folder in
+   *  one call and can't leave a child behind. `path` is what's protected where it sits
+   *  (credentials, a browser profile, Cmdr's data) or where it would land (an autostart place,
+   *  a repository's hooks). Refused after admission, before anything moved; only a person's yes
+   *  to that move carries it (`StartAnswers::carries_protected`, `crate::carried_protected`).
+   */
+  | { type: 'holds_protected'; path: string }
+  /**
+   *  An agent's move would land an entry at `path`, in protected or autostart ground already
+   *  there (a repository's hooks, a launch agents folder) that the person's yes didn't cover,
+   *  or in Cmdr's own data. A rename can't leave the entry out, so it refuses after admission,
+   *  before anything moved (`crate::carried_protected`).
+   */
+  | { type: 'lands_protected'; path: string }
   | { type: 'cancelled'; message: string }
   /**
    *  Device was disconnected during the operation (USB, MTP, etc.).

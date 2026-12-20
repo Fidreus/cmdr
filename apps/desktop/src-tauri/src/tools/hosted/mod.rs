@@ -12,6 +12,7 @@ use std::sync::{Arc, OnceLock};
 use cmdr_agent_tools::{CallCtx, Host, ToolAnswer, ToolFailure};
 use tauri::{AppHandle, Manager, Runtime};
 
+use super::ask::AskFacts;
 use super::{Caller, ToolCtx, ToolError, ToolResult};
 use crate::agent::chat::budget::MAX_TOOL_RESULT_TOKENS;
 
@@ -95,9 +96,13 @@ pub(crate) fn call_ctx(ctx: &ToolCtx) -> CallCtx {
             Caller::Agent { origin } => origin.user_started(),
             Caller::External { .. } => true,
         },
-        // What a person agreed to arrives in `ctx.asked` once the write tools' ask plan
-        // carries a `WriteIntent` (`docs/specs/agent-access-tools-plan.md` § M8b).
-        agreed: None,
+        // What a person agreed to: the intent their question showed, which the write runs from.
+        agreed: match &ctx.asked {
+            Some(AskFacts::PathWrite {
+                intent: Some(agreed), ..
+            }) => Some((**agreed).clone()),
+            _ => None,
+        },
     }
 }
 
