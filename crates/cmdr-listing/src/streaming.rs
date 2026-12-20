@@ -13,7 +13,7 @@ use cmdr_fs::log_private::LogPrivate;
 
 use crate::Inner;
 use crate::cached_listing::CachedListing;
-use crate::fact_sweep::{ChunkEnd, ListingWants, TAG_CHUNK, read_tags_in_chunks};
+use crate::fact_sweep::{ChunkEnd, ListingWants, note_unread, read_tags_in_chunks};
 use crate::foreign_path::Listed;
 use crate::host::{ForegroundHold, ForegroundLeases, ListingEnd, ListingEvents, OpenedListing, Unregistered};
 use crate::listing_id::ListingId;
@@ -500,18 +500,18 @@ impl Inner {
         cancel: &CancellationToken,
     ) -> ChunkEnd {
         let paths: Vec<String> = listing.entries().iter().map(|e| e.path.wire().into_owned()).collect();
-        let total = paths.len();
+        // Built once: a retry's chunk holds paths from anywhere in the listing.
+        let by_path: std::collections::HashMap<&str, usize> = paths
+            .iter()
+            .enumerate()
+            .map(|(index, path)| (path.as_str(), index))
+            .collect();
         let end = read_tags_in_chunks(
             self.tag_reader.as_ref(),
             volume_id,
             &paths,
             || cancel.is_cancelled(),
-            |start, updates| {
-                let by_path: std::collections::HashMap<&str, usize> = paths[start..(start + TAG_CHUNK).min(total)]
-                    .iter()
-                    .enumerate()
-                    .map(|(offset, path)| (path.as_str(), start + offset))
-                    .collect();
+            |updates| {
                 let entries = listing.entries_mut();
                 for (path, tags) in updates {
                     if let Some(&index) = by_path.get(path.as_str()) {
@@ -530,7 +530,8 @@ impl Inner {
             },
         )
         .await;
-        if end == ChunkEnd::Finished {
+        if let ChunkEnd::Finished { unread } = end {
+            note_unread(id.as_str(), unread);
             listing.mark_tags_settled();
         }
         end

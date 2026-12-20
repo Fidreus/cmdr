@@ -1088,6 +1088,13 @@ clearing flows solely through the enrich paths.
   folder, cheaper than a per-row "read" bit.
 - **One chunk loop.** `read_tags_in_chunks` serves two sinks: the sweep (the cached listing) and the first-load hold
   (the row vector, before the listing is cached). ❌ Never a second copy of the loop.
+- **A failed read gets one retry, then settles as it was.** The reader leaves a failed path out of its answer; the loop
+  collects those and, after the first pass, reads them once more (the listing stays `Sweeping` meanwhile). A path that
+  fails again stays out of every update, so its row keeps the tags it had (❌ never blanked), and the loop still
+  finishes: `Finished { unread }`, logged at warn (`note_unread`). Decision: the listing goes `Settled` anyway, because
+  a hold that waits on a file that can't be read would never end (Escape is the only way out, and the next pick would
+  wait again). Such a row ranks by its old tags under a Tags sort (as untagged when none was ever read) until a later
+  read answers (the visible-range fast path, or the watcher).
 - **The first-load hold.** `read_in_session` (streaming) reads every row's tags before sorting when the effective sort
   is Tags, reporting `ListingPhase::ReadingTags` progress, and caches the listing `Settled`. `effectiveSortBy` is Tags
   only then; on a volume that can't hold tags the sort resolves to Name and nothing is read.

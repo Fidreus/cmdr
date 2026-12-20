@@ -439,6 +439,49 @@ async fn a_tag_change_re_places_its_row_under_tags_only() {
     assert_eq!(by_name.entries()[0].tags.len(), 1);
 }
 
+/// A path whose read failed keeps the sweep from settling until one retry reads it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_failed_read_is_retried_once_before_the_sweep_settles() {
+    let tags = FakeTags::new();
+    let engine = engine_with(&tags);
+    let listing = tagged_listing(&tags, &engine);
+    tags.fail("/test/a.txt", 1);
+
+    resort(&engine, &listing, SortColumn::Tags).await.expect("sorted");
+
+    assert_eq!(tags.chunk_sizes(), [3, 1], "the failed path is read again, alone");
+    assert_eq!(
+        listing.entry_names(),
+        ["b.txt", "c.txt", "a.txt"],
+        "Zulu, read on the retry"
+    );
+}
+
+/// A path that fails again after its retry still lets the hold end, and stays out of every
+/// update: its row keeps the tags it had, never blanked to "untagged".
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_path_that_keeps_failing_settles_with_its_old_tags_after_one_retry() {
+    let tags = FakeTags::new();
+    let engine = engine_with(&tags);
+    let mut known = row("a.txt");
+    known.tags = vec![TagRef {
+        name: "Alpha".into(),
+        color: 0,
+    }];
+    tags.tag("/test/b.txt", &[("Mike", 0)]);
+    let listing = insert(&engine, vec![known, row("b.txt")], SortColumn::Name);
+    tags.fail("/test/a.txt", usize::MAX);
+
+    resort(&engine, &listing, SortColumn::Tags)
+        .await
+        .expect("the hold ends");
+
+    assert_eq!(tags.chunk_sizes(), [2, 1], "exactly one retry");
+    assert_eq!(state(&listing), TagsState::Settled);
+    assert_eq!(listing.entries()[0].tags[0].name, "Alpha", "never blanked");
+    assert_eq!(listing.entry_names(), ["a.txt", "b.txt"]);
+}
+
 /// Leaving the Tags sort with no pane wanting tags calls the tags off, so the watcher stops keeping
 /// them fresh AND a later Tags sort reads them again rather than trusting a stale `Settled`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

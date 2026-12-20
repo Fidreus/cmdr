@@ -20,6 +20,8 @@ pub struct FakeTags {
     chunks: Mutex<Vec<usize>>,
     /// `Some`: every read waits for a permit, so a test paces the sweep.
     gate: Option<Arc<tokio::sync::Semaphore>>,
+    /// Paths whose next `n` reads fail (left out of the answer, as a real failed read is).
+    failing: Mutex<HashMap<String, usize>>,
 }
 
 impl FakeTags {
@@ -30,6 +32,7 @@ impl FakeTags {
             tags: Mutex::new(HashMap::new()),
             chunks: Mutex::new(Vec::new()),
             gate: None,
+            failing: Mutex::new(HashMap::new()),
         })
     }
 
@@ -40,6 +43,7 @@ impl FakeTags {
             tags: Mutex::new(HashMap::new()),
             chunks: Mutex::new(Vec::new()),
             gate: None,
+            failing: Mutex::new(HashMap::new()),
         })
     }
 
@@ -50,7 +54,13 @@ impl FakeTags {
             tags: Mutex::new(HashMap::new()),
             chunks: Mutex::new(Vec::new()),
             gate: Some(Arc::new(tokio::sync::Semaphore::new(0))),
+            failing: Mutex::new(HashMap::new()),
         })
+    }
+
+    /// Fails `path`'s next `reads` reads (`usize::MAX`: every read).
+    pub fn fail(&self, path: &str, reads: usize) {
+        self.failing.lock_ignore_poison().insert(path.to_string(), reads);
     }
 
     /// Lets `reads` more chunk reads through a gated store.
@@ -96,8 +106,16 @@ impl TagReader for FakeTags {
             }
             self.chunks.lock_ignore_poison().push(paths.len());
             let tags = self.tags.lock_ignore_poison();
+            let mut failing = self.failing.lock_ignore_poison();
             paths
                 .into_iter()
+                .filter(|path| match failing.get_mut(path) {
+                    Some(left) if *left > 0 => {
+                        *left = left.saturating_sub(1);
+                        false
+                    }
+                    _ => true,
+                })
                 .map(|path| {
                     let found = tags.get(&path).cloned().unwrap_or_default();
                     (path, found)
