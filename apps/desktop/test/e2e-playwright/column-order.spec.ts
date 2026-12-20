@@ -16,8 +16,8 @@ import fs from 'fs'
 import path from 'path'
 import { waitBudget } from './wait-budget.js'
 import { test, expect } from './fixtures.js'
-import { ensureAppReady, ensureExplorerFocused, getFixtureRoot, pressKey } from './helpers.js'
-import { defaultKey } from './helpers/registry-keys.js'
+import { ensureAppReady, ensureExplorerFocused, getFixtureRoot } from './helpers.js'
+import { defaultKeyInit } from './helpers/registry-keys.js'
 import { ensureMcpClient, mcpCall, mcpNavToPath } from '../e2e-shared/mcp-client.js'
 
 type Page = Parameters<typeof ensureAppReady>[0]
@@ -109,20 +109,28 @@ async function releaseHeldDrag(tauriPage: Page): Promise<void> {
     })()`)
 }
 
-async function focusHeader(tauriPage: Page, column: string): Promise<void> {
-  await tauriPage.evaluate(`(function () {
+/**
+ * Focuses `column`'s header and presses `commandId`'s default key on it, in ONE evaluate, so
+ * nothing can move focus between the two (a user reaches the header through "Move focus to the
+ * pane controls"). Resolves to the column focused right after the move settles.
+ */
+async function pressMoveKeyOn(
+  tauriPage: Page,
+  column: string,
+  commandId: 'tab.moveLeft' | 'tab.moveRight',
+): Promise<string> {
+  const init = defaultKeyInit(commandId)
+  return tauriPage.evaluate<string>(`(async function () {
         var cell = document.querySelector(${JSON.stringify(HEADER)} + ' [data-column="' + ${JSON.stringify(column)} + '"]');
         var button = cell && (cell.matches('button') ? cell : cell.querySelector('.sortable-header'));
         if (!button) throw new Error('no header button for ' + ${JSON.stringify(column)});
         button.focus();
-    })()`)
-}
-
-async function focusedColumn(tauriPage: Page): Promise<string> {
-  return tauriPage.evaluate<string>(`(function () {
+        var init = Object.assign({ bubbles: true, cancelable: true }, ${JSON.stringify(init)});
+        button.dispatchEvent(new KeyboardEvent('keydown', init));
+        await new Promise(function (resolve) { setTimeout(resolve, 50); });
         var el = document.activeElement;
-        var cell = el && el.closest && el.closest('[data-column]');
-        return cell ? cell.getAttribute('data-column') || '' : '';
+        var focused = el && el.closest && el.closest('[data-column]');
+        return focused ? focused.getAttribute('data-column') || '' : '';
     })()`)
 }
 
@@ -133,8 +141,7 @@ async function restoreDefaultOrder(tauriPage: Page): Promise<void> {
     const wrong = DEFAULT_ORDER.findIndex((column, i) => header[i] !== column)
     if (wrong === -1) return
     const column = DEFAULT_ORDER[wrong]
-    await focusHeader(tauriPage, column)
-    await pressKey(tauriPage, defaultKey('tab.moveLeft'))
+    await pressMoveKeyOn(tauriPage, column, 'tab.moveLeft')
   }
 }
 
@@ -202,15 +209,14 @@ test.describe('Full view column reordering', () => {
   })
 
   test('the tab-move keys move the focused header one step, and focus stays on it', async ({ tauriPage }) => {
-    await focusHeader(tauriPage, 'size')
-    await pressKey(tauriPage, defaultKey('tab.moveLeft'))
+    const focused = await pressMoveKeyOn(tauriPage, 'size', 'tab.moveLeft')
 
     await expect
       .poll(async () => (await readOrder(tauriPage)).header, { timeout: waitBudget(5000) })
       .toEqual(['name', 'size', 'ext', 'date'])
-    expect(await focusedColumn(tauriPage)).toBe('size')
+    expect(focused).toBe('size')
 
-    await pressKey(tauriPage, defaultKey('tab.moveRight'))
+    await pressMoveKeyOn(tauriPage, 'size', 'tab.moveRight')
     await expect
       .poll(async () => (await readOrder(tauriPage)).header, { timeout: waitBudget(5000) })
       .toEqual(DEFAULT_ORDER)
