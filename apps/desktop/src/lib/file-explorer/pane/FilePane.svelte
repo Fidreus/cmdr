@@ -567,6 +567,14 @@
      */
     const sortHold = createSortHold({ subscribe: (listener) => onListingProgress(listener) })
     const showCover = $derived(showLoadingView || sortHold.visible)
+    // The hold's cover is MCP state too (`listing: readingTags`): the `sort` tool acks on it.
+    let mcpSawHoldCover = false
+    $effect(() => {
+        const visible = sortHold.visible
+        if (visible === mcpSawHoldCover) return
+        mcpSawHoldCover = visible
+        debouncedSyncMcp.call()
+    })
 
     // Volume root path from listing-complete event (accurate for MTP and all volume types)
     let volumeRootFromEvent = $state<string | undefined>(undefined)
@@ -1559,7 +1567,13 @@
         }),
         getLastJumpMatchedName: () => jump.lastMatchedName,
         getQuickFilterPattern: () => quickFilter.pattern,
-        getListing: () => paneListingOf({ hasError: Boolean(friendlyError || error), loading, stalled: stalled !== null }),
+        getListing: () =>
+            paneListingOf({
+                hasError: Boolean(friendlyError || error),
+                loading,
+                stalled: stalled !== null,
+                readingTags: sortHold.visible,
+            }),
         getMountError: () => shareList.mount.mountErrorInfo,
     })
     const syncPaneStateToMcp = mcpSync.syncPaneStateToMcp

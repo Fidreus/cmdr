@@ -40,12 +40,19 @@ function inFluxAnswerFor(volumeId: string): InFluxAnswer {
 }
 
 /**
- * Where a pane's listing stands, from the three facts the pane renders it by. An
- * error screen wins: it replaces the list whether or not a load is still flagged.
+ * Where a pane's listing stands, from the facts the pane renders it by. An error screen wins: it
+ * replaces the list whether or not a load is still flagged. A re-sort held for tags
+ * (`sorting/sort-hold.svelte.ts`) reads `readingTags` once its cover is up, so the MCP `sort` tool
+ * can tell a held sort from one that never arrived.
  */
-export function paneListingOf(pane: { hasError: boolean; loading: boolean; stalled: boolean }): PaneListing {
+export function paneListingOf(pane: {
+  hasError: boolean
+  loading: boolean
+  stalled: boolean
+  readingTags: boolean
+}): PaneListing {
   if (pane.hasError) return 'error'
-  if (!pane.loading) return 'settled'
+  if (!pane.loading) return pane.readingTags ? 'readingTags' : 'settled'
   return pane.stalled ? 'stalled' : 'loading'
 }
 

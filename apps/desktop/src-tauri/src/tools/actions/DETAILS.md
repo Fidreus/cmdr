@@ -121,7 +121,12 @@ budget on timeout.
 
 - **`GenerationAdvanced`**: fires when `PaneStateStore.generation` is strictly greater than the captured value. Used by
   pane mutators: `set_view_mode`, `sort`, `toggle_hidden`, `tab`, and `nav_*`.
-  NOT `select`/`refresh` (both round-trips), and NOT `dialog_confirm` (below).
+  NOT `select`/`refresh` (both round-trips), and NOT `dialog_confirm` (below). A `sort` by tags on a listing whose tags
+  aren't all read is held by the frontend until they are (`sort-hold.svelte.ts`), and the hold's cover pushes
+  `listing: readingTags`, so the generation ack fires on the hold. `sort` then waits up to `TAG_HOLD_BUDGET` (10 s) for
+  the pane to leave `readingTags` and answers OK, or answers `{ status: "readingTags", pane, message, next }`: the sort
+  is still on its way, so neither an OK nor an unknown outcome. Before this, a 200k folder answered "not acknowledged
+  within 1514 ms" while the sort went on to finish.
 - **`SoftDialogAppeared(id)`**: fires when a soft dialog with that id is in `SoftDialogTracker`. Used by `dialog open
   about`, and by `open_dialog` (`file_ops.rs`) for `copy`, `move`, `compress`, `delete`, `change_attributes`, `rename`, and a `mkdir` or
   `mkfile` with no name, AFTER a round trip the frontend answers once the dialog is up or with why it isn't. The round

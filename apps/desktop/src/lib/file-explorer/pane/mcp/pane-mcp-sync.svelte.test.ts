@@ -510,11 +510,13 @@ describe('where the listing stands', () => {
     expect(state.listing).toBe('stalled')
   })
 
-  it('reads the pane: an error screen wins, then a stalled or plain load, else settled', () => {
-    expect(paneListingOf({ hasError: true, loading: true, stalled: true })).toBe('error')
-    expect(paneListingOf({ hasError: false, loading: true, stalled: true })).toBe('stalled')
-    expect(paneListingOf({ hasError: false, loading: true, stalled: false })).toBe('loading')
-    expect(paneListingOf({ hasError: false, loading: false, stalled: false })).toBe('settled')
+  it('reads the pane: an error screen wins, then a stalled or plain load, then a held tag sort, else settled', () => {
+    const pane = { hasError: false, loading: false, stalled: false, readingTags: false }
+    expect(paneListingOf({ ...pane, hasError: true, loading: true, stalled: true, readingTags: true })).toBe('error')
+    expect(paneListingOf({ ...pane, loading: true, stalled: true })).toBe('stalled')
+    expect(paneListingOf({ ...pane, loading: true, readingTags: true })).toBe('loading')
+    expect(paneListingOf({ ...pane, readingTags: true })).toBe('readingTags')
+    expect(paneListingOf(pane)).toBe('settled')
   })
 })
 

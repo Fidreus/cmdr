@@ -229,6 +229,9 @@ pub enum PaneListing {
     /// The listing's volume stopped answering mid-read. The pane says so and keeps
     /// retrying in the background; it lands on its own when the volume answers.
     Stalled,
+    /// A re-sort by tags is waiting for every row's tags to be read: the pane keeps
+    /// its old rows, in their old order, under a "Reading tags…" cover until then.
+    ReadingTags,
     /// The pane shows an error screen for this folder (`recentErrors` says why).
     Error,
 }

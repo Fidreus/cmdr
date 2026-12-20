@@ -15,6 +15,7 @@ pub(crate) fn listing_marker(listing: PaneListing) -> Option<&'static str> {
         PaneListing::Settled => None,
         PaneListing::Loading => Some("loading"),
         PaneListing::Stalled => Some("stalled (the volume isn't answering; retrying in the background)"),
+        PaneListing::ReadingTags => Some("reading tags (the rows below keep their old order until it sorts by tags)"),
         PaneListing::Error => Some("error (see recentErrors)"),
     }
 }

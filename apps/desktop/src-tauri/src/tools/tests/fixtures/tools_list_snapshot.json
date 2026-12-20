@@ -769,7 +769,7 @@
     },
     {
       "name": "sort",
-      "description": "Sort a pane by a field (name, ext, size, modified, created) and order (asc / desc).",
+      "description": "Sort a pane by a field (name, ext, size, modified, created, added, tags, attributes) and order (asc / desc). A tags sort waits until every row's tags are read; past 10 s it answers status readingTags, and cmdr://state shows the pane reading tags until the sort lands.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -789,9 +789,11 @@
               "size",
               "modified",
               "created",
-              "added"
+              "added",
+              "tags",
+              "attributes"
             ],
-            "description": "Field to sort by"
+            "description": "Field to sort by. 'tags' orders by Finder tag names (untagged last); 'attributes' groups locked, hidden, and read-only items first, then by permission mode (items with no attribute data last); on a volume that can't read tags it orders by name"
           },
           "order": {
             "type": "string",
