@@ -84,9 +84,20 @@ pub async fn execute_sort<R: Runtime>(app: &AppHandle<R>, params: &Value) -> Too
     if !["left", "right"].contains(&pane) {
         return Err(ToolError::invalid_params("pane must be 'left' or 'right'"));
     }
-    if !["name", "ext", "size", "modified", "created", "added", "tags"].contains(&by) {
+    if ![
+        "name",
+        "ext",
+        "size",
+        "modified",
+        "created",
+        "added",
+        "tags",
+        "attributes",
+    ]
+    .contains(&by)
+    {
         return Err(ToolError::invalid_params(
-            "by must be 'name', 'ext', 'size', 'modified', 'created', 'added', or 'tags'",
+            "by must be 'name', 'ext', 'size', 'modified', 'created', 'added', 'tags', or 'attributes'",
         ));
     }
     if !["asc", "desc"].contains(&order) {

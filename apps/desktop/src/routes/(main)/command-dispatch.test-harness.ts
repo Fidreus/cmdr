@@ -646,6 +646,12 @@ export const DELEGATE_ROWS: DelegateRow[] = [
     },
   },
   {
+    id: 'sort.byAttributes',
+    expect: (e) => {
+      expect(e.setSortColumn).toHaveBeenCalledExactlyOnceWith('attributes')
+    },
+  },
+  {
     id: 'sort.ascending',
     expect: (e) => {
       expect(e.setSortOrder).toHaveBeenCalledExactlyOnceWith('asc')

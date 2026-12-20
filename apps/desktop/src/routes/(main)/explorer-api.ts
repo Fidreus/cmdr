@@ -199,12 +199,12 @@ export interface ExplorerAPI {
   /** Open the focused pane's cursor folder in a new tab there (`nav.openInNewTab`). */
   openFolderUnderCursorInNewTab: () => Promise<void>
   setSortColumn: (
-    column: 'name' | 'extension' | 'size' | 'modified' | 'created' | 'added' | 'tags',
+    column: 'name' | 'extension' | 'size' | 'modified' | 'created' | 'added' | 'tags' | 'attributes',
     pane?: 'left' | 'right',
   ) => void
   setSortOrder: (order: 'asc' | 'desc' | 'toggle', pane?: 'left' | 'right') => void
   setSort: (
-    column: 'name' | 'extension' | 'size' | 'modified' | 'created' | 'added' | 'tags',
+    column: 'name' | 'extension' | 'size' | 'modified' | 'created' | 'added' | 'tags' | 'attributes',
     order: 'asc' | 'desc',
     pane: 'left' | 'right',
   ) => Promise<void>
@@ -214,7 +214,7 @@ export interface ExplorerAPI {
    */
   pickSortColumn: (
     pane: 'left' | 'right',
-    column: 'name' | 'extension' | 'size' | 'modified' | 'created' | 'added' | 'tags',
+    column: 'name' | 'extension' | 'size' | 'modified' | 'created' | 'added' | 'tags' | 'attributes',
   ) => Promise<void>
   getFocusedPane: () => 'left' | 'right'
   /**

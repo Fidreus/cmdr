@@ -159,6 +159,7 @@ export const COMMAND_IDS = [
   'sort.byCreated',
   'sort.byAdded',
   'sort.byTags',
+  'sort.byAttributes',
   'sort.ascending',
   'sort.descending',
   'sort.toggleOrder',

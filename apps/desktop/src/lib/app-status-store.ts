@@ -219,7 +219,7 @@ function parseViewMode(raw: unknown): ViewMode {
 }
 
 function parseSortColumn(raw: unknown): SortColumn {
-  const validColumns: SortColumn[] = ['name', 'extension', 'size', 'modified', 'created', 'added', 'tags']
+  const validColumns: SortColumn[] = ['name', 'extension', 'size', 'modified', 'created', 'added', 'tags', 'attributes']
   if (typeof raw === 'string' && validColumns.includes(raw as SortColumn)) {
     return raw as SortColumn
   }

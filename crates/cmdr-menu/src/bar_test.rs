@@ -107,9 +107,10 @@ menu menu.bar.view id=menu_view
       4 check sort_by_created menu.sort.dateCreated sort:created
       5 check sort_by_added menu.sort.dateAdded sort:added
       6 check sort_by_tags menu.sort.tags sort:tags
-      7 separator
-      8 check sort_ascending menu.sort.ascending sort:ascending
-      9 check sort_descending menu.sort.descending sort:descending
+      7 check sort_by_attributes menu.sort.attributes sort:attributes
+      8 separator
+      9 check sort_ascending menu.sort.ascending sort:ascending
+      10 check sort_descending menu.sort.descending sort:descending
   6 submenu menu.view.zoom nested
       0 item view_zoom_75 menu.zoom.percent75 untracked
       1 item view_zoom_100 menu.zoom.percent100 [Cmd+0] untracked
@@ -240,9 +241,10 @@ menu menu.bar.view
       4 check sort_by_created menu.sort.dateCreated sort:created
       5 check sort_by_added menu.sort.dateAdded sort:added
       6 check sort_by_tags menu.sort.tags sort:tags
-      7 separator
-      8 check sort_ascending menu.sort.ascending sort:ascending
-      9 check sort_descending menu.sort.descending sort:descending
+      7 check sort_by_attributes menu.sort.attributes sort:attributes
+      8 separator
+      9 check sort_ascending menu.sort.ascending sort:ascending
+      10 check sort_descending menu.sort.descending sort:descending
   6 submenu menu.view.zoom nested
       0 item view_zoom_75 menu.zoom.percent75 untracked
       1 item view_zoom_100 menu.zoom.percent100 [Ctrl+0] untracked
@@ -377,9 +379,10 @@ menu menu.bar.view
       4 check sort_by_created menu.sort.dateCreated sort:created
       5 check sort_by_added menu.sort.dateAdded sort:added
       6 check sort_by_tags menu.sort.tags sort:tags
-      7 separator
-      8 check sort_ascending menu.sort.ascending sort:ascending
-      9 check sort_descending menu.sort.descending sort:descending
+      7 check sort_by_attributes menu.sort.attributes sort:attributes
+      8 separator
+      9 check sort_ascending menu.sort.ascending sort:ascending
+      10 check sort_descending menu.sort.descending sort:descending
   6 submenu menu.view.zoom nested
       0 item view_zoom_75 menu.zoom.percent75 untracked
       1 item view_zoom_100 menu.zoom.percent100 [Ctrl+0] untracked

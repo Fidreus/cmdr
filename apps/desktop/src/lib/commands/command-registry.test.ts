@@ -70,6 +70,7 @@ const EXPECTED_PALETTE_IDS: readonly CommandId[] = [
   'sort.byCreated',
   'sort.byAdded',
   'sort.byTags',
+  'sort.byAttributes',
   'sort.ascending',
   'sort.descending',
   'sort.toggleOrder',

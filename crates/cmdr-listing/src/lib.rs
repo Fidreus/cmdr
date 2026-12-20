@@ -349,6 +349,8 @@ mod selection_remap_test;
 #[cfg(test)]
 mod selection_test;
 #[cfg(test)]
+mod sorting_attributes_test;
+#[cfg(test)]
 mod sorting_dir_mode_test;
 #[cfg(test)]
 mod sorting_effective_test;

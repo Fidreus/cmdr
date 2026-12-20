@@ -38,6 +38,10 @@ pub enum SortColumn {
     /// By Finder tag names, in each file's own tag order. Untagged rows rank last
     /// in both directions. Falls back to Name where the volume can't read tags.
     Tags,
+    /// By attributes: rows with special flags (locked, hidden, read-only) group first in the
+    /// default order, then by permission mode. Rows with no attribute facts rank last in both
+    /// directions.
+    Attributes,
 }
 
 /// Sort order (ascending or descending).
@@ -88,6 +92,7 @@ mod tests {
             (SortColumn::Created, "created"),
             (SortColumn::Added, "added"),
             (SortColumn::Tags, "tags"),
+            (SortColumn::Attributes, "attributes"),
         ];
         for (column, word) in columns {
             assert_eq!(wire(column), format!("\"{word}\""));

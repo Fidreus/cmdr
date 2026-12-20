@@ -180,7 +180,10 @@ const DATES: [(SortColumn, &str); 3] = [
 ];
 
 /// The popup's columns below the dates, after a separator: sorts that aren't dates.
-const OTHER_SORTS: [(SortColumn, &str); 1] = [(SortColumn::Tags, "menu.sort.tags")];
+const OTHER_SORTS: [(SortColumn, &str); 2] = [
+    (SortColumn::Tags, "menu.sort.tags"),
+    (SortColumn::Attributes, "menu.sort.attributes"),
+];
 
 /// A sort item's id, naming the pane it sorts. ❗ This menu's own, ❌ never the bar's
 /// `SORT_BY_*_ID`: one handler serves both, and a bar id would sort the focused pane.
@@ -189,6 +192,7 @@ fn date_sort_id(pane: PaneSide, column: SortColumn) -> String {
         SortColumn::Created => "created",
         SortColumn::Added => "added",
         SortColumn::Tags => "tags",
+        SortColumn::Attributes => "attributes",
         _ => "modified",
     };
     format!("date_sort_menu_{}_{column}", pane.word())
@@ -201,7 +205,7 @@ fn auto_column_widths_id(pane: PaneSide) -> String {
 }
 
 /// A file list header's Sort by popup over `pane`: the three dates as check items, then a
-/// separator and Tags, the column the pane ASKED for checked (none while it's in another
+/// separator, Tags, and Attributes, the column the pane ASKED for checked (none while it's in another
 /// column's order, or a search pane's ranked order). `auto_column_widths` is the pane's "Automatic column widths" state where its widths are
 /// the user's to set (a file pane's Full view), which adds the check below a separator; `None`
 /// leaves it out (Brief view, search results).

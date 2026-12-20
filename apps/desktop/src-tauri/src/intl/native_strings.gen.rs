@@ -661,6 +661,7 @@ pub(crate) const NATIVE_STRINGS: &[LocaleStrings] = &[
             ("menu.select.sameExtension", All("Select all with extension *.{extension}")),
             ("menu.select.sameKind", All("Select all of the same kind")),
             ("menu.sort.ascending", All("Ascending")),
+            ("menu.sort.attributes", All("Attributes")),
             ("menu.sort.dateAdded", All("Date added")),
             ("menu.sort.dateCreated", All("Date created")),
             ("menu.sort.dateModified", All("Date modified")),

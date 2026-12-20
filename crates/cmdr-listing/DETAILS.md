@@ -1092,6 +1092,11 @@ clearing flows solely through the enrich paths.
   `Settled`, starting the sweep at full speed and emitting `ReadingTags` progress for the listing meanwhile. Every
   re-sort of a listing bumps its `resort_epoch`, so a newer one (Escape, another pick) makes the waiting one return
   `ListingLookupError::Superseded`, and calls the sweep off when nobody else wants the tags.
+- **Attributes sort** (`AttributesKey` in `sorting.rs`): key = (has facts, flag rank, `permissions & 0o7777`). Flag rank
+  weighs user flags Locked 8, Append-only 4, Hidden 2, No-dump 1 and DOS Read-only 8, System 4, Hidden 2, Archive 1
+  (Archive is on nearly every SMB file, so it weighs least). The default order is descending, so locked, hidden, and
+  read-only items lead and identical modes sit together. Rows with no mode and no flags (MTP, WebDAV) rank last in both
+  directions; an empty DOS set is still a fact.
 - **Untagged rows sort last in both directions** (the comparator's pre-step before `compare_by_column`; the arrow flips
   only the tagged block). Tag names collate through `cmdr-collation` (keys built once per row for a Tags sort).
 - **Tests**: `fact_sweep_test.rs` (fake `TagReader`: chunks, cancellation, wants off, hold, supersede), and

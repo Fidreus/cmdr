@@ -6,6 +6,7 @@ use std::sync::Arc;
 use cmdr_collation::{NameCollator, NameKey};
 use cmdr_fs::entry::{FileEntry, TagRef};
 use cmdr_fs::file_extension::NameKind;
+use cmdr_fs::metadata::ListedFlags;
 use cmdr_fs::volume::SupportedDates;
 use cmdr_sort::{DirectorySortMode, SortColumn, SortOrder};
 
@@ -140,6 +141,14 @@ pub trait SortableEntry {
         }
         a.len().cmp(&b.len())
     }
+    /// The POSIX mode bits, `0` when the volume has no permission concept (`FileEntry::permissions`).
+    fn permissions(&self) -> u32 {
+        0
+    }
+    /// The user flags (local macOS) or DOS attributes (SMB) the listing carried, if any.
+    fn listed_flags(&self) -> Option<ListedFlags> {
+        None
+    }
     /// Whether the row is a directory.
     fn is_directory(&self) -> bool;
     /// Logical size in bytes, `None` when unknown.
@@ -193,6 +202,60 @@ impl SortableEntry for FileEntry {
     fn tags(&self) -> &[TagRef] {
         &self.tags
     }
+    fn permissions(&self) -> u32 {
+        self.permissions
+    }
+    fn listed_flags(&self) -> Option<ListedFlags> {
+        self.listed_flags
+    }
+}
+
+/// What an Attributes sort ranks a row by: whether it has attribute facts at all, how much its
+/// flags matter, then its mode. User flags weigh Locked 8, Append-only 4, Hidden 2, No-dump 1;
+/// DOS ones Read-only 8, System 4, Hidden 2, Archive 1 (on nearly every SMB file, so it weighs
+/// least). The mode as a number groups identical `rw-r--r--` rows and orders owner bits before
+/// group and other. Why: the cells are mostly identical modes, so a text sort would be noise;
+/// the useful question is which items are special.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct AttributesKey {
+    has_facts: bool,
+    flag_rank: u8,
+    mode: u32,
+}
+
+impl AttributesKey {
+    pub(crate) fn of<E: SortableEntry + ?Sized>(row: &E) -> Self {
+        use cmdr_fs::metadata::{DosAttributes, UserFlags};
+        let flags = row.listed_flags();
+        let flag_rank = match flags {
+            None => 0,
+            Some(ListedFlags::User(flags)) => [
+                (UserFlags::LOCKED, 8),
+                (UserFlags::APPEND_ONLY, 4),
+                (UserFlags::HIDDEN, 2),
+                (UserFlags::NO_DUMP, 1),
+            ]
+            .into_iter()
+            .filter(|(flag, _)| flags.contains(*flag))
+            .map(|(_, weight)| weight)
+            .sum(),
+            Some(ListedFlags::Dos(attributes)) => [
+                (DosAttributes::READ_ONLY, 8),
+                (DosAttributes::SYSTEM, 4),
+                (DosAttributes::HIDDEN, 2),
+                (DosAttributes::ARCHIVE, 1),
+            ]
+            .into_iter()
+            .filter(|(flag, _)| attributes.contains(*flag))
+            .map(|(_, weight)| weight)
+            .sum(),
+        };
+        Self {
+            has_facts: row.permissions() != 0 || flags.is_some(),
+            flag_rank,
+            mode: row.permissions() & 0o7777,
+        }
+    }
 }
 
 /// Extracts file extension for sorting purposes.
@@ -237,6 +300,12 @@ impl<E: SortableEntry + ?Sized> SortableEntry for Keyed<'_, E> {
     }
     fn tags(&self) -> &[TagRef] {
         self.row.tags()
+    }
+    fn permissions(&self) -> u32 {
+        self.row.permissions()
+    }
+    fn listed_flags(&self) -> Option<ListedFlags> {
+        self.row.listed_flags()
     }
     /// Ranks on the prebuilt tag keys, element by element, a shorter prefix first.
     fn compare_tags(&self, other: &Self, _collator: &NameCollator) -> std::cmp::Ordering {
@@ -347,6 +416,18 @@ pub fn entry_comparator<E: SortableEntry + ?Sized>(
                 (true, false) => return std::cmp::Ordering::Greater,
                 (false, true) => return std::cmp::Ordering::Less,
                 (false, false) => {}
+            }
+        }
+
+        // Rows with no attribute facts (MTP, WebDAV) rank last in both orders, A→Z among themselves.
+        if sort_by == SortColumn::Attributes
+            && !(dir_sort_mode == DirectorySortMode::AlwaysByName && a.is_directory() && b.is_directory())
+        {
+            match (AttributesKey::of(a).has_facts, AttributesKey::of(b).has_facts) {
+                (false, false) => return a.compare_name(b, &collator),
+                (false, true) => return std::cmp::Ordering::Greater,
+                (true, false) => return std::cmp::Ordering::Less,
+                (true, true) => {}
             }
         }
 
@@ -510,6 +591,10 @@ fn compare_by_column<E: SortableEntry + ?Sized>(
         },
         // Both tagged here (the comparator ranks an untagged row last before this).
         SortColumn::Tags => a.compare_tags(b, collator).then_with(|| a.compare_name(b, collator)),
+        // Both have facts here (the comparator ranks a row without any last before this).
+        SortColumn::Attributes => AttributesKey::of(a)
+            .cmp(&AttributesKey::of(b))
+            .then_with(|| a.compare_name(b, collator)),
     }
 }
 
@@ -546,6 +631,7 @@ pub(crate) fn sort_key_changed<E: SortableEntry + ?Sized>(old: &E, new: &E, sort
             .iter()
             .map(|t| &t.name)
             .eq(new.tags().iter().map(|t| &t.name)),
+        SortColumn::Attributes => AttributesKey::of(old) != AttributesKey::of(new),
     }
 }
 

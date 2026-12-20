@@ -271,6 +271,7 @@ pub const SORT_BY_MODIFIED_ID: &str = "sort_by_modified";
 pub const SORT_BY_CREATED_ID: &str = "sort_by_created";
 pub const SORT_BY_ADDED_ID: &str = "sort_by_added";
 pub const SORT_BY_TAGS_ID: &str = "sort_by_tags";
+pub const SORT_BY_ATTRIBUTES_ID: &str = "sort_by_attributes";
 pub const SORT_ASCENDING_ID: &str = "sort_ascending";
 pub const SORT_DESCENDING_ID: &str = "sort_descending";
 

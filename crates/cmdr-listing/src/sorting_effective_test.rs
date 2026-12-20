@@ -15,7 +15,7 @@ use cmdr_sort::{DirectorySortMode, SortColumn, SortOrder};
 use super::sorting::{EffectiveSort, TagReads, sort_key_changed};
 use super::sorting_test_support::{every_date, make_dir_with_recursive_size, make_entry, sort_entries};
 
-const ALL_COLUMNS: [SortColumn; 7] = [
+const ALL_COLUMNS: [SortColumn; 8] = [
     SortColumn::Name,
     SortColumn::Extension,
     SortColumn::Size,
@@ -23,6 +23,7 @@ const ALL_COLUMNS: [SortColumn; 7] = [
     SortColumn::Created,
     SortColumn::Added,
     SortColumn::Tags,
+    SortColumn::Attributes,
 ];
 
 fn modified_only() -> SupportedDates {

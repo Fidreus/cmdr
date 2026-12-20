@@ -3407,6 +3407,12 @@ export const commands = {
        *  in both directions. Falls back to Name where the volume can't read tags.
        */
       | 'tags'
+      /**
+       *  By attributes: rows with special flags (locked, hidden, read-only) group first in the
+       *  default order, then by permission mode. Rows with no attribute facts rank last in both
+       *  directions.
+       */
+      | 'attributes'
       | null,
     autoColumnWidths: boolean | null,
     anchor: {
@@ -26143,6 +26149,12 @@ export type SortColumn =
    *  in both directions. Falls back to Name where the volume can't read tags.
    */
   | 'tags'
+  /**
+   *  By attributes: rows with special flags (locked, hidden, read-only) group first in the
+   *  default order, then by permission mode. Rows with no attribute facts rank last in both
+   *  directions.
+   */
+  | 'attributes'
 
 // Sort order (ascending or descending).
 export type SortOrder =
