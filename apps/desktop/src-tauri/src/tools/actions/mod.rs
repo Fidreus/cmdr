@@ -27,7 +27,6 @@ pub(crate) mod indexing;
 pub(crate) mod memory;
 pub(crate) mod multi_rename;
 pub(crate) mod nav;
-pub(crate) mod operation_log;
 pub(crate) mod photos;
 pub(crate) mod quit;
 pub(crate) mod search;

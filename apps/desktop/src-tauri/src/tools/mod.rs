@@ -33,6 +33,8 @@ pub mod quiet;
 pub mod read;
 pub(crate) mod refusal_tokens;
 pub mod resources;
+#[cfg(all(test, unix))] // real temp folders under `/`, as `path_write_tests`
+mod rollback_ask_tests;
 mod schemas;
 pub mod sensitive;
 mod subject;

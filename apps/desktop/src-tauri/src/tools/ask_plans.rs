@@ -584,6 +584,35 @@ pub(super) async fn plan_trash_items<R: Runtime>(app: &AppHandle<R>, ctx: &ToolC
     trash_write_plan(&super::hosted::host(app), params, &ctx.cancel).await
 }
 
+/// `operations_rollback`'s `ask:` entry: the journal's own view of the operation, which refuses
+/// before anyone is asked what can't run (an unknown id, one beyond undo, one still going). A
+/// `dryRun` starts nothing, so it asks nobody.
+pub(super) async fn plan_operations_rollback<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params: &Value) -> AskPlan {
+    if is_dry_run(params) {
+        return AskPlan::NoAsk;
+    }
+    rollback_plan(&super::hosted::host(app), params, &ctx.cancel).await
+}
+
+/// [`plan_operations_rollback`] over a host of the caller's choosing (the tests' own).
+pub(super) async fn rollback_plan(
+    host: &cmdr_agent_tools::Host,
+    params: &Value,
+    cancel: &CancellationToken,
+) -> AskPlan {
+    match cmdr_agent_tools::jobs::plan_rollback(host, params, cancel).await {
+        Ok(plan) => AskPlan::Ask(AskFacts::Rollback {
+            operation_id: plan.operation_id,
+            op_kind: plan.kind,
+            archive_subkind: plan.archive_subkind,
+            started_by: plan.started_by,
+            item_count: plan.item_count,
+            rest: plan.rest,
+        }),
+        Err(failure) => AskPlan::Refuse(super::hosted::tool_error(failure)),
+    }
+}
+
 fn is_dry_run(params: &Value) -> bool {
     params.get("dryRun").and_then(Value::as_bool) == Some(true)
 }

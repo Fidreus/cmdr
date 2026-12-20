@@ -266,4 +266,35 @@ describe('askSentence', () => {
       expect(sentence.notes?.join(' ')).not.toContain('merge')
     })
   })
+
+  describe('a rollback question', () => {
+    function rollback(facts: Partial<Extract<AskFacts, { kind: 'rollback' }>>): AskFacts {
+      return {
+        kind: 'rollback',
+        operationId: 'op-1',
+        opKind: 'copy',
+        archiveSubkind: null,
+        startedBy: 'aiClient',
+        itemCount: 3,
+        rest: false,
+        ...facts,
+      }
+    }
+
+    it('says what the operation was in the log’s words, who started it, and what undo never does', () => {
+      const sentence = askSentence(rollback({}))
+      expect(sentence.title).toBe('Roll back an operation?')
+      expect(sentence.body).toBe('An agent wants to roll back this operation: Copied 3 items')
+      expect(sentence.notes).toEqual([
+        'Started by: An outside AI client',
+        'Anything that changed since, or whose old place is taken, stays where it is. Nothing is overwritten.',
+      ])
+    })
+
+    it('says a partial one picks up the rest', () => {
+      const sentence = askSentence(rollback({ rest: true, startedBy: 'user' }))
+      expect(sentence.notes?.[0]).toBe('Started by: You')
+      expect(sentence.notes?.[1]).toBe('Part of it was already rolled back, so this picks up the rest.')
+    })
+  })
 })

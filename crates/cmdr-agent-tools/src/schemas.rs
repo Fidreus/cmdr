@@ -11,6 +11,7 @@ use serde_json::Value;
 
 use crate::jobs::{
     OperationStatusRequest, OperationsGetRequest, OperationsListRequest, QueueMoveLockedRequest, QueueRequest,
+    RollbackRequest,
 };
 use crate::json;
 use crate::read::AboutItemRequest;
@@ -39,6 +40,11 @@ pub fn operations_list() -> Value {
 /// `operations_get`: one past operation's header and a page of its items.
 pub fn operations_get() -> Value {
     json::schema_of::<OperationsGetRequest>()
+}
+
+/// `operations_rollback`: take a finished operation back.
+pub fn operations_rollback() -> Value {
+    json::schema_of::<RollbackRequest>()
 }
 
 /// `search`: find files and folders across one drive by name, size, date, or type.

@@ -28,6 +28,8 @@ mod intent;
 mod move_items;
 mod place;
 mod rename;
+#[cfg(test)]
+mod rollback_tests;
 mod start_from;
 mod tag;
 mod transfer;

@@ -283,6 +283,33 @@ and the journal call it a copy, so undo and `operation_status` read it as one).
   clamped to the destination's free space** less a 1 GiB margin (`Limits::margin`), read at the plan from
   `Volume::get_space_info_at`; a destination that reports no ceiling keeps the 100 GiB limit.
 
+## `operations_rollback` (`crates/cmdr-agent-tools/src/jobs/rollback.rs`, M10b)
+
+A rollback is a write, so it plans, asks, and runs like one, but over the journal and the engine's own undo instead of a
+`WriteIntent`: `plan_rollback` (the host's ask) and the tool's run share `plan_for`, which refuses `stillRunning` for an
+operation the engine holds (queued, running, paused), then runs `Operations::rollback_gate` (the gate a dispatch runs:
+`unknownOperation`, `alreadyRollingBack`, `alreadyRolledBack`, `isARollback`, `notRollbackable` with its reason,
+`volumeUnavailable`), so a refusal comes before anyone is asked. The answer is `undo_operations`' tally, credited to
+`CallCtx.initiator`; `dryRun` answers what would come back and whether it needs a person's yes, and starts nothing.
+
+- **Whose operation decides who may say yes.** A person's yes (`Consent::AgreedRollback`, which carries the operation id
+  the question named; a yes to another id is the host's break) covers any operation. With nobody to ask (direct mode), a
+  caller rolls back only what its OWN kind started (`Initiator` equal to the caller's; a person-started call rolls back
+  anything), and anything else, a person's operation or another agent's, refuses `needsPerson` with `startedBy`. A call
+  that would have been asked and wasn't (`NotAsked`) refuses the same. Why: undoing is as consequential as the write;
+  the agent that started an operation answers for it, nobody else's is its to take back unasked. The question names who
+  started the operation (`AskFacts::Rollback`, worded from the journal's own one-line summary).
+- **The data safety is the engine's, reported per reason.** Every item is rechecked against what the operation left and
+  skipped on drift, an occupied restore target, a non-empty folder, or a copy whose original is gone or changed (never
+  delete the only copy). The answer says `rolledBack` only when the journal's final state is `rolledBack`; otherwise
+  `partiallyRolledBack` (some came back) or `nothingRolledBack`, with `skips` (reason, count, the first item's name) and
+  a note that nothing was overwritten and a second rollback retries the rest. ❌ Never "rolled back" for a partial.
+- **A running operation refuses.** `queue` cancel stops it and keeps what it wrote; it can be rolled back once it
+  settles. The window's own rollback dialog (history, queue row, progress) stays the window's.
+- **The wait is bounded** (50 s): the undo runs on the host's runtime as the managed operation it is, and the call
+  answers `rollingBack` if it's still going or the call was stopped; `operation_status` (its `rollbackState`) says when
+  it finishes. A reversal never outlives a client's call timeout, and a stopped call never stops the reversal.
+
 ## The transfer layer (`crates/cmdr-agent-tools/src/write/transfer.rs`, `gate.rs`)
 
 What copy and move (and trash, compress, and rename after them, #1993 M9) share. `copy_items`
@@ -608,16 +635,17 @@ question (`refuse_unasked_ground`), `hold_sources` (the sources as planned, for 
 
 Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-20, at M1 + M2 + M3a + TC1 + M3b + M4 + M6
 
-- M7 + M5 + M8b1 + M8b2 + M9a): 57 root promises, five public modules, 58 items in them. Item by item:
+- M7 + M5 + M8b1 + M8b2 + M9a + M10b): 57 root promises, five public modules, 71 items in them. Item by item:
 
 * **Shared shapers (8)**: `is_false`, `holds_escape`, `shown`, `shown_opt`, `shown_location` (M3b: the `location`
   serializer the app's pane tools share), `string_list_param`, `status_token`, `freshness_token`. The app's tools and
   the crate's both read them, so one copy (`is_zero` is crate-private: no app tool reads it).
-* **`pub mod schemas` (15 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
-  `operation_status`, `about_item`, `search`, `list_dir`, `folder_sizes`, `create_folder`, `create_file`, `tag_items`,
-  `copy_items`, `move_items`, `trash_items`, `rename_items`, `compress_items`, `extract_archive`. One fn per tool, named
-  after it, so the app's table names `cmdr_agent_tools::schemas::<tool>()`.
-* **`pub mod jobs` (5 items)**: the job tools' handlers.
+* **`pub mod schemas` (19 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
+  `operations_rollback`, `operation_status`, `about_item`, `search`, `list_dir`, `folder_sizes`, `create_folder`,
+  `create_file`, `tag_items`, `copy_items`, `move_items`, `trash_items`, `rename_items`, `compress_items`,
+  `extract_archive`. One fn per tool, named after it, so the app's table names `cmdr_agent_tools::schemas::<tool>()`.
+* **`pub mod jobs` (8 items)**: the job tools' handlers, `operations_rollback`'s `plan_rollback` (the host's ask plans a
+  rollback against the journal's own gate), and the `RollbackPlan` it answers, which the host words as a question.
 * **`pub mod read` (9 items)**: the handlers `about_item`, `search`, `list_dir`, and `folder_sizes`; `human_size`, the
   one spoken-size formatter (`≥` and `~` inside the string) the app's about card shares with `list_dir`; and the four
   fns `ai_search` (which stays in the app because it calls the model) reaches the run and the shaping through:

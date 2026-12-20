@@ -790,11 +790,17 @@ var surfaceGuardedCrates = []struct {
 		// start, the queue's raw pause gate) are `testing` functions instead. The
 		// `testing`-gated module and methods count apart. Item-by-item:
 		// `crates/cmdr-operations/DETAILS.md` § "The public surface is capped".
+		//
+		// Raised to 66 methods for `rollback_gate` (#1993 M10b): the gate a rollback dispatch
+		// runs first (unknown, already rolling back, beyond undo, a volume gone), asked on its
+		// own so a caller refuses or asks a person BEFORE anything is set `rolling_back`. No
+		// existing verb answers it without starting a rollback, and a copy of the rule outside
+		// the engine would drift from what the dispatch refuses.
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		Ceilings: surfaceCeilings{
 			RootPromises:   118,
-			HandleMethods:  65,
+			HandleMethods:  66,
 			PublicModules:  1,
 			SubsystemItems: 27,
 		},
@@ -1233,11 +1239,17 @@ var surfaceGuardedCrates = []struct {
 		// and `plan_extract` (the host's ask plans the archive's entries as a copy's sources, as
 		// `plan_transfer` does for a copy). Its request, answer, and refusals stay crate-private.
 		// Merged with M9b: 57 root promises, 67 items.
+		//
+		// M10b (#1993, `operations_rollback` moves in) adds four items: its schema fn, its handler
+		// fn, `jobs::plan_rollback` (the host's ask plans a rollback against the journal's own gate,
+		// so nobody is asked about what can't run), and `RollbackPlan` (what that plan answers, which
+		// the host words as a question). Its request, answer, and refusals stay crate-private.
+		// 57 root promises, 71 items.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
 			RootPromises:   57,
 			PublicModules:  5,
-			SubsystemItems: 67,
+			SubsystemItems: 71,
 		},
 	},
 }

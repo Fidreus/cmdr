@@ -17,6 +17,7 @@ import type {
 import type { MessageKey } from '#lib/intl/keys.gen.js'
 import { pathParam, tString } from '#lib/intl/messages.svelte.js'
 import { formatInteger } from '#lib/intl/number-format.js'
+import { initiatorLabel, operationSummary } from '#lib/operation-log/operation-log-labels.js'
 
 export interface AskSentence {
   title: string
@@ -178,6 +179,25 @@ function pathWriteSentence(facts: Extract<AskFacts, { kind: 'pathWrite' }>): Ask
   }
 }
 
+/** What taking an operation back covers: its journal summary, who started it, and what undo promises. */
+function rollbackSentence(facts: Extract<AskFacts, { kind: 'rollback' }>): AskSentence {
+  const summary = operationSummary({
+    kind: facts.opKind,
+    archiveSubkind: facts.archiveSubkind,
+    itemCount: facts.itemCount,
+    itemsDone: facts.itemCount,
+    executionStatus: 'done',
+  })
+  const notes = [tString('ui.toolAsk.rollback.startedBy', { who: initiatorLabel(facts.startedBy) })]
+  if (facts.rest) notes.push(tString('ui.toolAsk.rollback.rest'))
+  notes.push(tString('ui.toolAsk.rollback.safety'))
+  return {
+    title: tString('ui.toolAsk.rollback.title'),
+    body: tString('ui.toolAsk.rollback.body', { summary }),
+    notes,
+  }
+}
+
 export function askSentence(facts: AskFacts): AskSentence {
   switch (facts.kind) {
     case 'openFile':
@@ -211,5 +231,7 @@ export function askSentence(facts: AskFacts): AskSentence {
     }
     case 'pathWrite':
       return pathWriteSentence(facts)
+    case 'rollback':
+      return rollbackSentence(facts)
   }
 }

@@ -10,8 +10,8 @@ use serde_json::Value;
 use super::actions::{ToolError, ToolResult};
 use super::actions::{
     app, async_tools, attributes, compare, conflicts, cpu, dialog_confirm, dialogs, downloads, eject, favorites,
-    file_ops, find_copies, image_facts, indexing, memory, multi_rename, nav, operation_log, photos, quit, search, sync,
-    tags, unlock, view,
+    file_ops, find_copies, image_facts, indexing, memory, multi_rename, nav, photos, quit, search, sync, tags, unlock,
+    view,
 };
 use super::ask_plans;
 use super::params;
@@ -599,13 +599,14 @@ mcp_tools! {
     },
     "operations_rollback" => {
         id: OperationsRollback,
-        brief: "Open the rollback dialog for an operation, for a person to confirm.",
-        desc: "Ask a person to reverse an operation, finished or running: opens the rollback dialog, or refuses with a typed reason and no dialog when it can't roll back. A reversal deletes the copies, moves back, or restores from trash; it rechecks each item, never overwrites, and skips a drifted or occupied item. Answers awaitingPerson, and nothing has happened yet: once the dialog leaves cmdr://state dialogs, read rollbackState with operations_get.",
-        schema: schemas::operations_rollback_schema(),
+        brief: "Take a finished operation back by id. A person confirms first.",
+        desc: "Roll back a finished operation by id (its journaled copy, move, trash, rename, compress, extract, create, or tag): copies are removed, moved or trashed items go back, renames and tags are put back. A person confirms first and sees what it was and who started it; with nobody to ask, only an operation of the caller's own kind runs, and anything else is refused (needsPerson). Every item is rechecked and never overwritten: one that changed since, whose old place is taken, or whose copy's original is gone stays as it is, so the answer says rolledBack only when every item came back, else partiallyRolledBack or nothingRolledBack with skips (reason, count, example). A running operation is refused (stillRunning): queue cancel stops it first. dryRun true answers what it would take back and whether it needs a person's yes. A long one answers rollingBack: operation_status shows it finish.",
+        schema: cmdr_agent_tools::schemas::operations_rollback(),
         subject: SubjectSpec::Operation("operationId"),
-        access: Access::Initiate,
+        access: Access::Sensitive,
         load: Load::Deferred,
-        run: ctx_params operation_log::execute_operations_rollback
+        ask: ask_plans::plan_operations_rollback,
+        run: host_params cmdr_agent_tools::jobs::operations_rollback
     },
 
     // ── Photo search ──────────────────────────────────────────────────────────

@@ -18,7 +18,7 @@ plan is `docs/specs/agent-access-tools-plan.md` (#1993).
   `extract_archive`) and the transfer layer they run on (gate over every end, held destination). **path_fields.rs**:
   path fields off request types.
 - **ctx.rs**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. **jobs/**: operations by id (`queue`,
-  `operations_list` / `operations_get`, `operation_status`). **schemas.rs**: one fn per tool.
+  `operations_list` / `operations_get`, `operations_rollback`, `operation_status`). **schemas.rs**: one fn per tool.
 - **tool.rs** + **json.rs**: the typed unit (`Tool`, `WireRefusal`, `Failure`) and its one JSON adapter (decode, run,
   shape, failure mapping, the schema derive).
 - **budget.rs**: the one size estimate and result fitter. **shown.rs**, **params.rs**, **index_status.rs**: shapers the

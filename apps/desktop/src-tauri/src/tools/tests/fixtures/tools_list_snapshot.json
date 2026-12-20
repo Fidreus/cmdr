@@ -1949,13 +1949,17 @@
     },
     {
       "name": "operations_rollback",
-      "description": "Ask a person to reverse an operation, finished or running: opens the rollback dialog, or refuses with a typed reason and no dialog when it can't roll back. A reversal deletes the copies, moves back, or restores from trash; it rechecks each item, never overwrites, and skips a drifted or occupied item. Answers awaitingPerson, and nothing has happened yet: once the dialog leaves cmdr://state dialogs, read rollbackState with operations_get.",
+      "description": "Roll back a finished operation by id (its journaled copy, move, trash, rename, compress, extract, create, or tag): copies are removed, moved or trashed items go back, renames and tags are put back. A person confirms first and sees what it was and who started it; with nobody to ask, only an operation of the caller's own kind runs, and anything else is refused (needsPerson). Every item is rechecked and never overwritten: one that changed since, whose old place is taken, or whose copy's original is gone stays as it is, so the answer says rolledBack only when every item came back, else partiallyRolledBack or nothingRolledBack with skips (reason, count, example). A running operation is refused (stillRunning): queue cancel stops it first. dryRun true answers what it would take back and whether it needs a person's yes. A long one answers rollingBack: operation_status shows it finish.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "operationId": {
             "type": "string",
-            "description": "The operation to reverse, finished or running. Same id as operations_list, a dialog_confirm response, or cmdr://state operations."
+            "description": "The operation to take back, once it's over. The same id as operations_list, operation_status, or a write's answer."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true answers what a rollback would take back, and whether it needs a person's yes, and starts nothing."
           }
         },
         "required": [

@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use cmdr_agent_tools::WriteIntent;
-use cmdr_operation_log::types::Initiator;
+use cmdr_operation_log::types::{ArchiveSubkind, Initiator, OpKind};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_specta::Event;
@@ -120,6 +120,21 @@ pub enum AskFacts {
         #[serde(skip)]
         #[specta(skip)]
         intent: Option<Box<WriteIntent>>,
+    },
+    /// Taking a finished operation back (`operations_rollback`). The words come from the journal's
+    /// own summary of the operation, so the question says what it did in the log's terms.
+    Rollback {
+        /// The operation the yes covers: the call runs only for this id.
+        operation_id: String,
+        /// What it did. Not `kind`: that is the tag.
+        op_kind: OpKind,
+        archive_subkind: Option<ArchiveSubkind>,
+        /// Who the journal credits with starting it.
+        started_by: Initiator,
+        /// How many items it planned: what its one-line summary says.
+        item_count: u64,
+        /// Part of it came back before, so this run picks up the rest.
+        rest: bool,
     },
 }
 

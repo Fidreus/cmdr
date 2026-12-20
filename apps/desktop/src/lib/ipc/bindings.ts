@@ -9278,6 +9278,24 @@ export type AskFacts =
       // Whether undo can reverse all of it, as the engine says before it starts.
       undo: PathWriteUndo
     }
+  /**
+   *  Taking a finished operation back (`operations_rollback`). The words come from the journal's
+   *  own summary of the operation, so the question says what it did in the log's terms.
+   */
+  | {
+      kind: 'rollback'
+      // The operation the yes covers: the call runs only for this id.
+      operationId: string
+      // What it did. Not `kind`: that is the tag.
+      opKind: OpKind
+      archiveSubkind: ArchiveSubkind | null
+      // Who the journal credits with starting it.
+      startedBy: Initiator
+      // How many items it planned: what its one-line summary says.
+      itemCount: number
+      // Part of it came back before, so this run picks up the rest.
+      rest: boolean
+    }
 
 // Whether an attachment references a file or a folder, on the wire.
 export type AttachmentKindView = 'file' | 'folder'

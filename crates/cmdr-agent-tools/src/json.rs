@@ -56,6 +56,7 @@ pub fn refusal_tokens() -> Vec<String> {
     let mut tokens = vec!["invalidParams".to_string(), "unavailable".to_string()];
     tokens_of::<crate::jobs::QueueRefusal>(&mut tokens);
     tokens_of::<crate::jobs::LogRefusal>(&mut tokens);
+    tokens_of::<crate::jobs::RollbackToolRefusal>(&mut tokens);
     tokens_of::<crate::write::CreateRefusal>(&mut tokens);
     tokens_of::<crate::write::TagRefusal>(&mut tokens);
     tokens_of::<crate::read::SearchRefusal>(&mut tokens);

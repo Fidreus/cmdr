@@ -422,10 +422,18 @@ async fn a_page_too_big_for_one_result_is_cut_and_says_so() {
 //
 // These pin what a rollback refuses BEFORE it asks anyone anything, so the tool's move into
 // `cmdr-agent-tools` (#1993 M10b) has to refuse the same way: the same code, token, and `data`.
-// The sentences' "so no dialog opened" tail is the one thing that moves, in the commit that
-// stops opening a dialog.
+// The sentences' tail moved from "so no dialog opened" to "so nothing happened" in the commit that
+// stopped opening a dialog (a person's yes is asked in the tool-ask question now).
 
-/// One rollback call, as an outside client (the tool is `Initiate` today).
+/// Opens the app's own journal handle (the engine's) on the seeded database, as the running app has
+/// it: the rollback plans and runs through the engine's journal, which is the data folder's one.
+fn engine_journal(data_dir: &TestDir) {
+    crate::operation_log_host::operation_log()
+        .open(&operation_log_db_path(data_dir.as_ref()), &|_| None)
+        .expect("the engine's journal opens");
+}
+
+/// One rollback call, as an outside client (`Sensitive`: a refusal comes before any question).
 async fn rollback(operation_id: &str) -> String {
     call("operations_rollback", json!({ "operationId": operation_id })).await
 }
@@ -436,7 +444,7 @@ async fn with_no_journal_a_rollback_of_any_id_is_unknown() {
     assert_eq!(
         rollback("op-golden-copy").await,
         refused(
-            "No operation has that id, so no dialog opened.",
+            "No operation has that id, so nothing happened.",
             json!({ "refusal": "unknownOperation" })
         )
     );
@@ -446,10 +454,11 @@ async fn with_no_journal_a_rollback_of_any_id_is_unknown() {
 async fn a_rollback_of_an_id_the_journal_lacks_is_unknown() {
     let data = isolated_data_dir();
     seed(&data);
+    engine_journal(&data);
     assert_eq!(
         rollback("op-golden-nope").await,
         refused(
-            "No operation has that id, so no dialog opened.",
+            "No operation has that id, so nothing happened.",
             json!({ "refusal": "unknownOperation" })
         )
     );
@@ -459,53 +468,41 @@ async fn a_rollback_of_an_id_the_journal_lacks_is_unknown() {
 async fn a_rollback_of_an_operation_that_can_not_be_undone_names_why() {
     let data = isolated_data_dir();
     seed(&data);
+    engine_journal(&data);
     assert_eq!(
         rollback("op-golden-trash").await,
         refused(
-            "This operation can't be rolled back (PermanentDelete), so no dialog opened.",
+            "This operation can't be rolled back (PermanentDelete), so nothing happened.",
             json!({ "refusal": "notRollbackable", "detail": "permanentDelete" })
         )
     );
 }
 
+/// `alreadyRollingBack` has no golden here: opening the journal ends a stale `rolling_back` row
+/// (the startup reconcile), so a seeded one can't reach the tool. The race itself is the crate's
+/// cell (`two_rollbacks_racing_run_it_once_and_refuse_the_other_typed`).
 #[tokio::test]
 async fn a_rollback_of_a_finished_rollback_says_so() {
     let data = isolated_data_dir();
-    let states = [
-        (
-            "op-golden-undone",
-            RollbackState::RolledBack,
-            "It's already rolled back, so no dialog opened.",
-            "alreadyRolledBack",
-        ),
-        (
-            "op-golden-undoing",
-            RollbackState::RollingBack,
-            "It's already rolling back, so no dialog opened.",
-            "alreadyRollingBack",
-        ),
-    ];
-    let ops: Vec<Op> = states
-        .iter()
-        .map(|(id, state, _, _)| Op {
-            id,
-            kind: OpKind::Copy,
-            initiator: Initiator::Agent,
-            started_at: 5_000,
-            items: &["a.txt"],
-            rollback: (*state, None),
-        })
-        .collect();
+    let ops = [Op {
+        id: "op-golden-undone",
+        kind: OpKind::Copy,
+        initiator: Initiator::Agent,
+        started_at: 5_000,
+        items: &["a.txt"],
+        rollback: (RollbackState::RolledBack, None),
+    }];
     seed_with(&data, &ops, |op| {
         op.items.iter().map(|name| (*name).to_string()).collect()
     });
-    for (id, _, message, token) in states {
-        assert_eq!(
-            rollback(id).await,
-            refused(message, json!({ "refusal": token })),
-            "{id}"
-        );
-    }
+    engine_journal(&data);
+    assert_eq!(
+        rollback("op-golden-undone").await,
+        refused(
+            "It's already rolled back, so nothing happened.",
+            json!({ "refusal": "alreadyRolledBack" })
+        )
+    );
 }
 
 #[tokio::test]

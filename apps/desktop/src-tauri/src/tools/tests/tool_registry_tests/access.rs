@@ -73,7 +73,6 @@ const EXPECTED_INITIATE_TOOL_NAMES: &[&str] = &[
     "change_attributes",
     "rename",
     "propose_sync",
-    "operations_rollback",
 ];
 
 /// The ONE written exception to "nothing writes without a person". David accepted it (`tag` is
@@ -96,6 +95,11 @@ const EXPECTED_SENSITIVE_TOOL_NAMES: &[&str] = &[
     "move_items",
     "trash_items",
     "extract_archive",
+    // Read the handler (`cmdr-agent-tools` `jobs/rollback.rs`): it plans against the journal's own gate
+    // (nothing is asked about what can't run), then runs `undo_operations` credited to the caller, only
+    // after a person's yes to THIS operation or, with nobody to ask, for an operation of the caller's
+    // own kind. The engine rechecks every item and never overwrites.
+    "operations_rollback",
 ];
 
 /// Tools that go past a person, or would. Each entry's reason is the one line in the table.

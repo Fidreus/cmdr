@@ -227,6 +227,19 @@ pub(crate) fn test_engine_protecting(
     .build()
 }
 
+/// [`test_engine_protecting`] journaling into `log`: an app-side cell that starts an agent's write and
+/// then rolls it back, through the journal it recorded into.
+#[cfg(all(test, unix))]
+pub(crate) fn test_engine_journaling_protecting(
+    log: &cmdr_operations::testing::TestOperationLog,
+    protected: Arc<dyn ProtectedEntries>,
+    sink: Arc<dyn OperationEventSink>,
+) -> Operations {
+    app_answers(None, log.log().clone(), Some(protected))
+        .operation_sinks(Box::new(move || Arc::clone(&sink)))
+        .build()
+}
+
 /// [`test_engine`], journaling into `log`: an app-side cell that reads back
 /// what its operations recorded runs them on an engine of its own.
 #[cfg(test)]
