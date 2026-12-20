@@ -105,6 +105,8 @@ describeSmb('Attributes column on an SMB share', () => {
       expect(await mcpReadResource('cmdr://state')).toContain('volumeId:')
     } finally {
       await restoreDefaultColumns(tauriPage).catch(() => {})
+      // Back to the default, or every later spec in the shard lists dotfiles.
+      await mcpCall('set_setting', { id: 'listing.showHiddenFiles', value: false }).catch(() => {})
       await mcpSelectVolume('left', os.platform() === 'linux' ? 'Root' : 'Macintosh HD').catch(() => {})
       await tauriPage
         .evaluate(
