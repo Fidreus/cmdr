@@ -7,6 +7,7 @@ import { createPendingPressKeys, type PendingPressKeys } from '../file-operation
 function makePaneRef(overrides: Record<string, unknown> = {}) {
   return {
     isLoading: vi.fn(() => false),
+    getSortHold: vi.fn(() => ({ active: false })),
     handleCancelLoading: vi.fn(),
     isHeaderMenuOpen: vi.fn(() => false),
     isRenaming: vi.fn(() => false),
@@ -63,6 +64,18 @@ describe('createKeyDispatch', () => {
 
   it('Escape while loading cancels the load and swallows the key (no forward)', () => {
     const left = makePaneRef({ isLoading: vi.fn(() => true) })
+    const kd = setup({ left })
+    const e = keyEvent('Escape')
+
+    kd.handleKeyDown(e)
+
+    expect(left.handleCancelLoading).toHaveBeenCalled()
+    expect(e.preventDefaultSpy).toHaveBeenCalled()
+    expect(left.handleKeyDown).not.toHaveBeenCalled()
+  })
+
+  it('Escape while a re-sort waits for tags ("Loading metadata…") cancels it, though the listing is settled', () => {
+    const left = makePaneRef({ getSortHold: vi.fn(() => ({ active: true })) })
     const kd = setup({ left })
     const e = keyEvent('Escape')
 

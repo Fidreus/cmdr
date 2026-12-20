@@ -96,31 +96,52 @@ export function createSortOperations(deps: SortOperationsDeps): SortOperations {
 
   async function sortPane(pane: 'left' | 'right', column: SortColumn, order: SortOrder, persist: boolean) {
     const ref = deps.getPaneRef(pane)
-    if (!ref?.getListingId()) return
-    const previous = deps.getPaneSort(pane).sortBy
-    await ref.getRowState().changeView({
-      isCurrent: () => deps.getPaneRef(pane) === ref,
-      request: (token) => {
-        const state = collectSortState(ref)
-        return resortListing(
-          token.listingId,
-          column,
-          order,
-          state.cursorFilename,
-          token.includeHidden,
-          state.backendSelection,
-          getDirectorySortMode(),
-          token.sequence,
-        )
-      },
-      install: (result) => {
-        // The REQUESTED column persists; the result's effective one only orders the rows.
-        if (persist) deps.setPaneSort(pane, column, order)
-        const effects = ref.applyRowResult(result)
-        if (persist) sayWhyFallback(pane, { previous, requested: column, effective: result.effectiveSortBy })
-        return effects
-      },
-    })
+    const listingId = ref?.getListingId()
+    if (!ref || !listingId) return
+    const previousSort = deps.getPaneSort(pane)
+    const previous = previousSort.sortBy
+    // The tag sort is the only one the backend can make wait (until every row's tags are read). A re-sort
+    // still waiting is replaced by this one: it goes out ahead of the queue, because the backend ends the
+    // held call only when the newer one arrives, and that call then ends quietly (`superseded`).
+    const hold = ref.getSortHold()
+    const replacesHold = hold.active
+    hold.release()
+    // A re-sort the user didn't start (a settings flip) is of a column the pane already shows settled,
+    // so only a picked column holds. Escape sorts back by what the pane showed before the pick.
+    const holdToken =
+      persist && column === 'tags'
+        ? hold.begin(listingId, () => {
+            void sortPane(pane, previousSort.sortBy, previousSort.sortOrder, false)
+          })
+        : null
+    try {
+      await ref.getRowState().changeView({
+        jumpQueue: replacesHold,
+        isCurrent: () => deps.getPaneRef(pane) === ref,
+        request: (token) => {
+          const state = collectSortState(ref)
+          return resortListing(
+            token.listingId,
+            column,
+            order,
+            state.cursorFilename,
+            token.includeHidden,
+            state.backendSelection,
+            getDirectorySortMode(),
+            token.sequence,
+          )
+        },
+        install: (result) => {
+          // The REQUESTED column persists; the result's effective one only orders the rows.
+          if (persist) deps.setPaneSort(pane, column, order)
+          const effects = ref.applyRowResult(result)
+          if (persist) sayWhyFallback(pane, { previous, requested: column, effective: result.effectiveSortBy })
+          return effects
+        },
+      })
+    } finally {
+      if (holdToken !== null) hold.end(holdToken)
+    }
   }
   /**
    * The snapshot id a pane is showing, or `null` for an ordinary pane.

@@ -23,6 +23,7 @@
         type ListingIndexSizesChanged,
         type Location,
         type MenuAnchor,
+        onListingProgress,
         type TopFolderParent,
         updateMenuContext,
         updateServicesSelection,
@@ -47,7 +48,8 @@
     import { paneWantsTags } from './tags-wanted'
     import { hasCapability } from '#lib/platform/index.js'
     import { setListingWants } from '#lib/tauri-commands/index.js'
-    import { createListingPresentation } from './listing/listing-presentation.svelte'
+    import { createListingPresentation, LISTING_LOADING_DELAY_MS } from './listing/listing-presentation.svelte'
+    import { createSortHold } from './sorting/sort-hold.svelte'
     import { createSmbViewState } from './connect/smb-view-state.svelte'
     import { createVolumeSpace } from './volume/volume-space.svelte'
     import SmbLinkConsentDialog from '../network/SmbLinkConsentDialog.svelte'
@@ -560,6 +562,12 @@
     })
     /** A load past the grace period: the list's rows give way to `LoadingIcon`, its header stays. */
     const showLoadingView = $derived(loading && listingPresentation.showLoading)
+    /**
+     * A re-sort waiting for the backend to read every row's tags ("Loading metadata…", `sorting/sort-hold.svelte.ts`).
+     * The settled rows stay under the same cover a load uses; Escape cancels it.
+     */
+    const sortHold = createSortHold({ subscribe: (listener) => onListingProgress(listener) })
+    const showCover = $derived(showLoadingView || sortHold.visible)
 
     // Volume root path from listing-complete event (accurate for MTP and all volume types)
     let volumeRootFromEvent = $state<string | undefined>(undefined)
@@ -902,6 +910,10 @@
     export function setColumnVisible(column: ToggleableColumn, on: boolean): void {
         if (viewMode !== 'full') return
         fullListRef?.setColumnVisible?.(column, on)
+    }
+
+    export function getSortHold() {
+        return sortHold
     }
 
     export function isLoading(): boolean {
@@ -1660,6 +1672,7 @@
     // Handle cancellation during loading (called from DualPaneExplorer on ESC)
     // noinspection JSUnusedGlobalSymbols -- Used dynamically
     export function handleCancelLoading() {
+        if (sortHold.cancel()) return
         if (activation.cancelProbe()) return
         loader.handleCancelLoading()
     }
@@ -2295,13 +2308,14 @@
     <NetworkOffNote kind={caps.kind} />
     <div class="content">
         {#snippet listLoadingView()}
+            {@const heldSort = !showLoadingView && sortHold.visible}
             <LoadingIcon
-                {openingFolder}
-                loadedCount={loadingCount}
-                phase={loadingPhase}
-                {finalizingCount}
+                openingFolder={!heldSort && openingFolder}
+                loadedCount={heldSort ? undefined : loadingCount}
+                phase={heldSort ? sortHold.phase : loadingPhase}
+                finalizingCount={heldSort ? undefined : finalizingCount}
                 showCancelHint={true}
-                mountedAfterMs={listingPresentation.loadingShownAfterMs}
+                mountedAfterMs={heldSort ? LISTING_LOADING_DELAY_MS : listingPresentation.loadingShownAfterMs}
             />
         {/snippet}
         <TypeToJumpIndicator
@@ -2416,7 +2430,7 @@
                  out; only its rows give way to the loading view. -->
             <BriefList
                 bind:this={briefListRef}
-                loadingOverlay={showLoadingView ? listLoadingView : undefined}
+                loadingOverlay={showCover ? listLoadingView : undefined}
                 listingId={listingPresentation.listingId}
                 getRowSequence={rowState.getSequence}
                 {volumeId}
@@ -2466,7 +2480,7 @@
                 onStartRename={startRename}
                 onDragInitiate={clearJumpState}
             />
-            {#if loading}
+            {#if loading || sortHold.visible}
                 <!-- Retained rows and the header are visual continuity only; loading still blocks every action. -->
                 <div class="loading-shield" aria-hidden="true"></div>
             {/if}
@@ -2477,7 +2491,7 @@
                 onColumnWidthsStateChange={onColumnWidthsChange}
                 {visibleColumns}
                 {onVisibleColumnsChange}
-                loadingOverlay={showLoadingView ? listLoadingView : undefined}
+                loadingOverlay={showCover ? listLoadingView : undefined}
                 listingId={listingPresentation.listingId}
                 getRowSequence={rowState.getSequence}
                 {volumeId}
@@ -2529,7 +2543,7 @@
                 onVisibleRangeChange={handleVisibleRangeChange}
                 onDragInitiate={clearJumpState}
             />
-            {#if loading}
+            {#if loading || sortHold.visible}
                 <div class="loading-shield" aria-hidden="true"></div>
             {/if}
         {/if}
