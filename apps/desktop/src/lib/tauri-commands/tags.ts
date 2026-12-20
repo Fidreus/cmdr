@@ -4,7 +4,8 @@
 
 import { type UnlistenFn } from '@tauri-apps/api/event'
 import { commands, events } from '#lib/ipc/bindings.js'
-import { forwardIpc } from './ipc-types'
+import type { Initiator, TagRenameRequest, WriteOperationStartResult } from '#lib/ipc/bindings.js'
+import { forwardIpc, throwIpcError } from './ipc-types'
 
 /**
  * Listens for `tags-skipped`: a toggle left `count` files alone because their
@@ -23,6 +24,46 @@ export function onTagsSkipped(handler: (count: number) => void): Promise<Unliste
  * Off macOS this is a no-op.
  */
 export const toggleTags = forwardIpc(() => commands.toggleTags)
+
+/**
+ * What the given rows carry, for the tag editor's tri-state rows: each tag once (case and
+ * Unicode form folded), with how many items carry it. `timedOut` answers an empty summary.
+ */
+export const getTagsOnSelection = forwardIpc(() => commands.getTagsOnSelection)
+
+/**
+ * Applies the tag editor's staged adds and removes: one write per item, every other tag kept,
+ * journaled as ONE operation (its id comes back for the toast's Undo). A bad name refuses typed
+ * (`TagEditRefusal`) before anything is read.
+ */
+export const editTags = forwardIpc(() => commands.editTags)
+
+/** The names the tag editor suggests: tags Cmdr has seen or written, Finder's own list, and the seven colors. */
+export const getTagSuggestions = forwardIpc(() => commands.getTagSuggestions)
+
+/**
+ * The rename dialog's count: how many items in the scope carry the tag, and how many already
+ * carry the new name (a merge). Reads only. `null` when it was stopped or can't run here.
+ */
+export const countTagRename = forwardIpc(() => commands.countTagRename)
+
+/** Stops a running rename count (the dialog closed, or the scope changed). */
+export const cancelTagRenameCount = forwardIpc(() => commands.cancelTagRenameCount)
+
+/**
+ * Starts renaming a tag as a managed operation (progress, Stop, Undo). A refusal throws the typed
+ * `WriteOperationError` like every start.
+ */
+export async function startTagRename(
+  volumeId: string,
+  request: TagRenameRequest,
+  progressIntervalMs: number,
+  initiator: Initiator,
+): Promise<WriteOperationStartResult> {
+  const res = await commands.startTagRename(volumeId, request, progressIntervalMs, initiator)
+  if (res.status === 'error') throwIpcError(res.error)
+  return res.data
+}
 
 /**
  * Reads macOS Finder tags for the given paths and patches them into the cached

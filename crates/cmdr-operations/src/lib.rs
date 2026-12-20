@@ -205,6 +205,8 @@ mod status_cache;
 mod summary;
 mod sync_primitives;
 mod synchronize;
+#[cfg(not(target_family = "wasm"))]
+mod tag_rename;
 mod target_binding;
 mod target_names;
 mod transfer;
@@ -278,6 +280,10 @@ pub use target_binding::TargetExpectation;
 // Changing attributes (`attributes/`): what `start_change_attributes` takes, and the
 // dialog's summary of the selection before it.
 pub use attributes::{AttributesConfig, AttributesInside, AttributesSummary, BitSummary};
+
+// Renaming a Finder tag across files (`tag_rename/`): what `start_tag_rename` takes.
+#[cfg(not(target_family = "wasm"))]
+pub use tag_rename::{TagRenameConfig, TagRenameCount, TagRenameReach};
 
 // Engine-free helpers the IPC edge asks before or beside an operation: the F8
 // routing question, where a path's trash is, the bare unjournaled trash move

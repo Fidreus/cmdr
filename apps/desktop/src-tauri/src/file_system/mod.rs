@@ -37,6 +37,8 @@ pub mod send_to;
 pub mod share;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub mod sync_status;
+/// The tag editor's reads, staged writes, and suggestions (the ⌃T popover).
+pub mod tag_editor;
 pub mod tags;
 #[cfg(target_os = "macos")]
 pub mod tags_io;

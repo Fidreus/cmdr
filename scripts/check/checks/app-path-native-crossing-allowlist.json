@@ -20,6 +20,7 @@
     "apps/desktop/src-tauri/src/file_system/git/arming.rs": 1,
     "apps/desktop/src-tauri/src/file_system/git/overlay.rs": 1,
     "apps/desktop/src-tauri/src/file_system/git/wiring.rs": 1,
+    "apps/desktop/src-tauri/src/file_system/tag_editor/platform/macos_spotlight.rs": 2,
     "apps/desktop/src-tauri/src/file_system/open_with_windows.rs": 1,
     "apps/desktop/src-tauri/src/file_system/restic/snapshot_watch.rs": 1,
     "apps/desktop/src-tauri/src/file_system/restic/test_repo.rs": 1,

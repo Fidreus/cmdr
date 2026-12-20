@@ -805,11 +805,19 @@ var surfaceGuardedCrates = []struct {
 		// own so a caller refuses or asks a person BEFORE anything is set `rolling_back`. No
 		// existing verb answers it without starting a rollback, and a copy of the rule outside
 		// the engine would drift from what the dispatch refuses.
+		//
+		// Raised to 121 root promises and 68 methods on 2026-12-21 for renaming a Finder tag
+		// across files (#2131): `start_tag_rename` (a managed op with progress, Stop, and one
+		// journal entry the history undoes, like `start_change_attributes`) and
+		// `tag_rename_count` (the rename dialog's count before anything runs, the same finding
+		// walk with no write, like `attributes_summary`), with their `TagRenameConfig`,
+		// `TagRenameReach`, and `TagRenameCount`. An app-side walk would count by a different
+		// rule than the operation writes by.
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		Ceilings: surfaceCeilings{
-			RootPromises:   118,
-			HandleMethods:  66,
+			RootPromises:   121,
+			HandleMethods:  68,
 			PublicModules:  1,
 			SubsystemItems: 27,
 		},

@@ -269,18 +269,32 @@ pub(super) fn record_volume_leaf(
     );
 }
 
-/// Record one Change attributes row: the item at `path` on `volume_id` (its REAL id), what
-/// it wore before the write, and what the write LEFT. Called right after each write, so
-/// `seq` is write order, which the undo's `seq DESC` stream relies on to restore folders in
-/// an access-safe order (`attributes/DETAILS.md` § "Access order").
-pub(super) fn record_attributes_change(
+/// What an in-place write changed on one item, for its journal row: its attributes (Change
+/// attributes) or its tags value (a tag rename).
+pub(super) enum InPlaceChange {
+    Attributes(cmdr_fs::metadata::AttributesChange),
+    #[cfg(not(target_family = "wasm"))]
+    Tags(cmdr_fs::entry::TagsChange),
+}
+
+/// Record one in-place row: the item at `path` on `volume_id` (its REAL id), what it held
+/// before the write, and what the write LEFT. Called right after each write, so `seq` is write
+/// order, which the undo's `seq DESC` stream relies on to restore folders in an access-safe
+/// order (`attributes/DETAILS.md` § "Access order"), and leaves alone an item someone changed
+/// since (it no longer reads the after).
+pub(super) fn record_in_place_change(
     scope: &OpScope,
     entry_type: EntryType,
     volume_id: &str,
     path: &AppPath,
-    change: cmdr_fs::metadata::AttributesChange,
+    change: InPlaceChange,
 ) {
     let (source_dir, source_name) = journal_split_app(path);
+    let (attributes, tags) = match change {
+        InPlaceChange::Attributes(change) => (Some(change), None),
+        #[cfg(not(target_family = "wasm"))]
+        InPlaceChange::Tags(change) => (None, Some(change)),
+    };
     journal_record_items(
         scope,
         vec![JournalItem {
@@ -298,8 +312,8 @@ pub(super) fn record_attributes_change(
             outcome: ItemOutcome::Done,
             overwrote: false,
             dest_identity: None,
-            tags: None,
-            attributes: Some(change),
+            tags,
+            attributes,
         }],
     );
 }

@@ -142,9 +142,10 @@ pub enum RollbackSupport {
     /// History undoes the parts that can be undone (its trashes, its new
     /// copies, what it set aside), each as the ordinary operation it journaled.
     Synchronize,
-    /// A change of attributes: a cancel stops before the next item and keeps what
-    /// changed so far. History undoes it, each item back to exactly what it wore,
-    /// so there's no in-flight rollback to offer.
+    /// A change of attributes, or of an extended one (a tag rename, `tag_rename/`): a
+    /// cancel stops before the next item and keeps what changed so far. History undoes
+    /// it, each item back to exactly what it wore, so there's no in-flight rollback to
+    /// offer.
     AttributeChange,
 }
 
@@ -211,7 +212,7 @@ pub enum WriteOperationPhase {
     /// come back, and that the wait is over (`instant_outage.rs`). Both totals
     /// are zero: there's nothing to count.
     InstantChange,
-    /// Changing items' attributes. `files_done` / `files_total` count ITEMS,
+    /// Changing items' attributes, or renaming a tag on them. `files_done` / `files_total` count ITEMS,
     /// folders included; both byte counts are zero.
     ChangingAttributes,
 }

@@ -9,6 +9,11 @@
 //! macOS only; `tags_io_off_macos.rs` stands in under this name elsewhere.
 
 pub use super::tags_journal::TagWrites;
+
+/// The tag names the tag editor suggests: every tag a pane showed or a write left, plus
+/// Finder's own list, read-only.
+#[path = "known_tags.rs"]
+pub(crate) mod known_tags;
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_operation_log::types::Initiator;
 
@@ -39,9 +44,9 @@ pub(crate) enum TagVerb {
 }
 
 /// Local-disk tier of the read wait; `io_budget` lifts it on a live session.
-const READ_TIMEOUT: Duration = Duration::from_secs(2);
+pub(crate) const READ_TIMEOUT: Duration = Duration::from_secs(2);
 /// The 5 s "write" tier per `commands/CLAUDE.md`, lifted the same way.
-const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
+pub(crate) const WRITE_TIMEOUT: Duration = Duration::from_secs(5);
 /// How long the right-click menu's tag read holds a worker. The menu shows its circles
 /// whenever this answers, so it bounds the worker, not the menu.
 const MENU_READ_TIMEOUT: Duration = Duration::from_secs(2);
@@ -144,7 +149,7 @@ async fn group_by_store(volume_id: Option<&str>, paths: Vec<String>) -> (Vec<Vol
 }
 
 /// The volume a listing reads through, `None` for an empty id or a listing that's gone.
-fn volume_of_listing(listing_id: &str) -> Option<String> {
+pub(crate) fn volume_of_listing(listing_id: &str) -> Option<String> {
     if listing_id.is_empty() {
         return None;
     }
@@ -153,7 +158,7 @@ fn volume_of_listing(listing_id: &str) -> Option<String> {
 }
 
 /// How long a reply waits on `volume_id`: the local tier, or the live-session floor.
-fn wait_on(volume_id: Option<&str>, local: Duration) -> Duration {
+pub(crate) fn wait_on(volume_id: Option<&str>, local: Duration) -> Duration {
     let state = volume_id
         .and_then(|id| super::volume::manager::get_volume_manager().get(id))
         .and_then(|volume| volume.connection_state());
@@ -167,7 +172,7 @@ fn wait_on(volume_id: Option<&str>, local: Duration) -> Duration {
 /// A value that doesn't decode does show as none: there's nothing to display.
 async fn read_on_group(group: &VolumeGroup, mode: XattrReadMode) -> Vec<(String, Vec<TagRef>)> {
     let answers = group.volume.read_xattr_many(&group.apps, TAGS_XATTR, mode).await;
-    group
+    let rows: Vec<(String, Vec<TagRef>)> = group
         .paths
         .iter()
         .zip(answers)
@@ -184,7 +189,10 @@ async fn read_on_group(group: &VolumeGroup, mode: XattrReadMode) -> Vec<(String,
                 None
             }
         })
-        .collect()
+        .collect();
+    // Every tag a pane shows becomes a suggestion in the tag editor.
+    known_tags::note_rows(&rows);
+    rows
 }
 
 /// Tags for rows a listing just named, so a row gone since then reads as none.
@@ -534,6 +542,27 @@ pub async fn toggle_color(
         updates: updates?,
         skipped,
     })
+}
+
+/// Adds and removes named tags across a selection, preserving every other tag on every
+/// file, and answers the resulting per-path sets: the tag editor's apply and the MCP
+/// `tag` tool's `add` and `remove`. One write per file however many edits (the edits apply
+/// to the tags as read, then the file is written once), and a file already in the target
+/// state isn't written. A name that matches a tag the file carries in another spelling
+/// (`cmdr_fs::finder_tags::tag_key`) is that tag, so an add never makes a near-duplicate.
+///
+/// A file whose tags can't be read or decoded is skipped and reported, as every merging
+/// writer does (#541). The caller checks each name first (`finder_tags::check_tag_name`).
+pub(crate) async fn edit_tags(
+    volume_id: Option<&str>,
+    paths: Vec<String>,
+    edits: &[cmdr_fs::finder_tags::TagEdit],
+    written: &mut TagWrites,
+) -> Result<TagToggleOutcome, TagWriteError> {
+    let (current, skipped) = read_for_merge(volume_id, paths).await;
+    let updates = apply_merge(current, |tags| cmdr_fs::finder_tags::edited(tags, edits), written).await?;
+    known_tags::note_rows(&updates);
+    Ok(TagToggleOutcome { updates, skipped })
 }
 
 /// Toggles `color` on the rows of `listing_id` and patches the listing. The keyboard

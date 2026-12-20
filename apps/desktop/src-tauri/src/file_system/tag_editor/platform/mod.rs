@@ -1,0 +1,8 @@
+//! Which OS edits Finder tags: macOS. The others answer "nothing to do"
+//! (`docs/guides/platform-seams.md`).
+
+#[cfg_attr(target_os = "macos", path = "macos.rs")]
+#[cfg_attr(any(target_os = "linux", target_os = "windows"), path = "elsewhere.rs")]
+mod imp;
+
+pub(crate) use imp::{edit_for_command, spotlight_items, suggestions_for_command, summarize_for_command};

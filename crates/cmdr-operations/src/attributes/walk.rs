@@ -285,15 +285,15 @@ impl<'a> Walker<'a> {
         if let Some(id) = before.identity {
             self.written.insert(id);
         }
-        crate::journal::record_attributes_change(
+        crate::journal::record_in_place_change(
             self.state.scope(),
             entry_type,
             self.volume_id,
             path,
-            AttributesChange {
+            crate::journal::InPlaceChange::Attributes(AttributesChange {
                 before: before.values(),
                 after: after.values(),
-            },
+            }),
         );
         crate::rollback::notify_modified(&**self.volume, self.volume_id, path).await;
     }

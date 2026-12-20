@@ -1112,6 +1112,52 @@ export const commands = {
   toggleTags: (listingId: string, paths: string[], color: number) =>
     __TAURI_INVOKE<TimedOut<null>>('toggle_tags', { listingId, paths, color }),
   /**
+   *  What `paths` (rows of `listing_id`) carry: each tag once, with how many items carry it,
+   *  for the popover's tri-state rows. `timed_out` answers an empty summary.
+   */
+  getTagsOnSelection: (listingId: string, paths: string[]) =>
+    __TAURI_INVOKE<TimedOut<TagsOnSelection>>('get_tags_on_selection', { listingId, paths }),
+  /**
+   *  Applies the popover's staged `edits` to `paths`: one write per item, preserving every
+   *  other tag, journaled as ONE operation the history (and the toast's Undo) puts back. Items
+   *  whose tags can't be read are left alone and reported through `tags-skipped`.
+   */
+  editTags: (listingId: string, paths: string[], edits: TagEditRequest[]) =>
+    typedError<TimedOut<TagEditReply>, TagEditRefusal>(__TAURI_INVOKE('edit_tags', { listingId, paths, edits })),
+  /**
+   *  The names the popover suggests: tags Cmdr has shown or written, Finder's own list
+   *  (read-only), and the seven colors.
+   */
+  getTagSuggestions: () => __TAURI_INVOKE<TagRef[]>('get_tag_suggestions'),
+  /**
+   *  Counts what `request` would rename on `volume_id`, reading without writing: how many items
+   *  carry the old name and how many already carry the new one (a merge). `None` when the count
+   *  was stopped (`cancel_tag_rename_count`), the scope can't be searched here, or the volume
+   *  stores no tags. `request_id` names the count.
+   */
+  countTagRename: (volumeId: string, request: TagRenameRequest, requestId: string) =>
+    __TAURI_INVOKE<{
+      // Items within the scope carrying the old name.
+      carrying: number
+      // Items within the scope already carrying the new name (a merge's other side).
+      carryingTarget: number
+    } | null>('count_tag_rename', { volumeId, request, requestId }),
+  /**
+   *  Stops the count `request_id` (the dialog closed, or the person picked another scope). An
+   *  unknown id is a no-op: the count had already ended.
+   */
+  cancelTagRenameCount: (requestId: string) => __TAURI_INVOKE<void>('cancel_tag_rename_count', { requestId }),
+  /**
+   *  Starts renaming a tag on `volume_id` (`cmdr_operations::Operations::start_tag_rename`):
+   *  queued on the volume's lane, with progress, Stop, and an Undo through the history like
+   *  any write operation. A name Finder can't hold refuses as `invalid_name`; a scope nothing
+   *  can search (Spotlight off a local disk) as `attributes_unavailable`.
+   */
+  startTagRename: (volumeId: string, request: TagRenameRequest, progressIntervalMs: number, initiator: Initiator) =>
+    typedError<WriteOperationStartResult, WriteOperationError>(
+      __TAURI_INVOKE('start_tag_rename', { volumeId, request, progressIntervalMs, initiator }),
+    ),
+  /**
    *  Returns `TimedOut<bool>` so the frontend can distinguish a real "doesn't exist"
    *  from "we couldn't tell" (timeout, an SMB volume in `Disconnected` state, or a
    *  listed device nobody has dialed, like an ADB phone before its pane connects). Without this
@@ -22863,9 +22909,10 @@ export type RollbackSupport =
    */
   | 'synchronize'
   /**
-   *  A change of attributes: a cancel stops before the next item and keeps what
-   *  changed so far. History undoes it, each item back to exactly what it wore,
-   *  so there's no in-flight rollback to offer.
+   *  A change of attributes, or of an extended one (a tag rename, `tag_rename/`): a
+   *  cancel stops before the next item and keeps what changed so far. History undoes
+   *  it, each item back to exactly what it wore, so there's no in-flight rollback to
+   *  offer.
    */
   | 'attributeChange'
 
@@ -27589,6 +27636,46 @@ export type TabInfo = {
   visibleColumns?: FullColumn[]
 }
 
+// Why the tag editor's apply refused before touching anything.
+export type TagEditRefusal =
+  // A name that's empty or only spaces.
+  | { kind: 'blankName' }
+  // A name holding a line break, which Finder's format reads as the color separator.
+  | { kind: 'nameWithLineBreak' }
+  // A color index past Finder's seven.
+  | {
+      kind: 'notAColor'
+      // The index sent.
+      color: number
+    }
+
+// What an apply did.
+export type TagEditReply = {
+  // How many items now hold tags they didn't before.
+  changed: number
+  // How many items were left alone because their tags couldn't be read.
+  skipped: number
+  // The operation the history undoes, `None` when nothing changed.
+  operationId: string | null
+}
+
+// One staged change from the tag editor, or an MCP `add` / `remove`.
+export type TagEditRequest =
+  // Add this tag to every item that lacks it (in any spelling).
+  | {
+      kind: 'add'
+      // The tag's name, as it should be written.
+      name: string
+      // Its color index, `0` none … `7` orange.
+      color: number
+    }
+  // Remove every spelling of this tag from every item.
+  | {
+      kind: 'remove'
+      // The tag's name, in any spelling.
+      name: string
+    }
+
 /**
  *  One tag-filter hit: an image path and the confidence of the matched tag. Crosses
  *  the IPC boundary (tag search is surfaced by a command), so it derives `Serialize`
@@ -27599,6 +27686,16 @@ export type TagHit = {
   path: string
   // The matched tag's confidence in `[0.0, 1.0]`.
   score: number
+}
+
+// One tag on a selection.
+export type TagOnSelection = {
+  // The first spelling the selection shows.
+  name: string
+  // That spelling's color index, `0` none … `7` orange.
+  color: number
+  // How many of the readable items carry it, in any spelling.
+  count: number
 }
 
 /**
@@ -27618,6 +27715,50 @@ export type TagRef = {
    *  `5` yellow, `6` red, `7` orange.
    */
   color: number
+}
+
+// What a rename would reach, for the dialog's count line and its merge warning.
+export type TagRenameCountReply = {
+  // Items within the scope carrying the old name.
+  carrying: number
+  // Items within the scope already carrying the new name (a merge's other side).
+  carryingTarget: number
+}
+
+// A tag rename the dialog (or the MCP `tag` tool) asks for.
+export type TagRenameRequest = {
+  // The tag's current name, in any spelling.
+  from: string
+  // The new name, written as given.
+  to: string
+  /**
+   *  The color renamed tags take when the new name is a tag that already exists (a merge),
+   *  `None` to keep each file's own color.
+   */
+  mergeColor: number | null
+  // Where it looks.
+  scope: TagRenameScope
+  // The folder the scope starts from (the pane's folder), an app path.
+  folder: string
+}
+
+// Where a tag rename looks, as the rename dialog offers it.
+export type TagRenameScope =
+  // The items directly in the folder.
+  | 'thisFolder'
+  // The folder's items and everything inside its folders.
+  | 'folderAndInside'
+  // Every item Spotlight finds with the tag on the folder's disk (local disks only).
+  | 'spotlight'
+
+// What a selection carries, for the tag editor's rows.
+export type TagsOnSelection = {
+  // How many items were asked about.
+  itemCount: number
+  // How many of them had tags Cmdr couldn't read or decode: an apply leaves those alone.
+  unreadable: number
+  // Each tag once (case and Unicode form folded), in the order the selection first shows it.
+  tags: TagOnSelection[]
 }
 
 /**
@@ -32259,7 +32400,7 @@ export type WriteOperationPhase =
    */
   | 'instant_change'
   /**
-   *  Changing items' attributes. `files_done` / `files_total` count ITEMS,
+   *  Changing items' attributes, or renaming a tag on them. `files_done` / `files_total` count ITEMS,
    *  folders included; both byte counts are zero.
    */
   | 'changing_attributes'

@@ -1,0 +1,394 @@
+//! A tag rename's two phases. **Finding** (Scanning): list the reach and read every item's
+//! tags, a folder's worth per call (`Volume::read_xattr_many`), keeping the items that carry
+//! the old name, so the total is honest before the first write and a Cancel lands before it.
+//! **Writing** (ChangingAttributes): each found item read AGAIN (`Verified`) right before its
+//! write, the new set computed from what it holds NOW, written, and journaled right away.
+//!
+//! ❌ Never write from the finding read: another app can retag a file in between, and the
+//! write would replace that. ❌ Never write a file whose tags can't be read or fully decoded:
+//! that's a counted skip, never "untagged" (#541). `DETAILS.md` here.
+
+use std::collections::VecDeque;
+use std::sync::Arc;
+
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::entry::{FileEntry, TagsChange};
+use cmdr_fs::finder_tags::{FINDER_TAGS_XATTR, TagRename, carries, decode, decode_strict, encode, renamed};
+use cmdr_fs::volume::{EntryKind, Volume, VolumeError, XattrReadMode};
+
+use super::TagRenameReach;
+use crate::event_sinks::OperationEventSink;
+use crate::rt::Instant;
+use crate::state::WriteOperationState;
+use crate::transfer::volume::{PathRole, failed_path_text, label_of, listed_path, map_volume_error};
+use tokio_util::sync::CancellationToken;
+
+use crate::types::{WriteOperationError, WriteOperationPhase, WriteOperationType, WriteProgressEvent};
+
+/// Why the walk ended early.
+#[derive(Debug)]
+pub(super) enum Stop {
+    /// The person cancelled.
+    Cancelled,
+    /// The operation fails with this error (the volume left, a hostile listing row).
+    Failed(WriteOperationError),
+}
+
+/// What a volume's refusal means here: skip the item, or stop the whole walk.
+enum Verdict {
+    Skip,
+    Stop(Stop),
+}
+
+fn verdict_for(error: VolumeError, path: &AppPath) -> Verdict {
+    if error.transport_fault().is_some() {
+        return Verdict::Stop(Stop::Failed(map_volume_error(
+            &failed_path_text(path),
+            PathRole::Source,
+            error,
+        )));
+    }
+    match error {
+        VolumeError::Cancelled(_) => Verdict::Stop(Stop::Cancelled),
+        // Gone, no access, nothing stored here, or anything else about this one item.
+        _ => Verdict::Skip,
+    }
+}
+
+/// One tag rename's walk: its context and its counts.
+pub(super) struct Walker<'a> {
+    volume: &'a Arc<dyn Volume>,
+    volume_id: &'a str,
+    /// Where progress goes; `None` for the dialog's count, which shows none.
+    events: Option<&'a dyn OperationEventSink>,
+    operation_id: &'a str,
+    state: &'a Arc<WriteOperationState>,
+    rename: &'a TagRename,
+    /// The dialog's count stops on this (the dialog closed, or the scope changed).
+    cancel: Option<CancellationToken>,
+    /// Items found carrying the tag: the progress total.
+    total: usize,
+    /// Found items handled (renamed, already right, or skipped).
+    pub(super) done: usize,
+    /// Found items whose tags changed: what the journal holds.
+    pub(super) changed: usize,
+    /// Items left as they were (unreadable, undecodable, the tag gone since, a refused write).
+    pub(super) skipped: usize,
+    /// Items found already carrying the NEW name (a merge's other side; none for a respell).
+    pub(super) carrying_target: usize,
+    /// Folders listed so far, for the scan's progress line.
+    folders_listed: usize,
+    last_emit: Instant,
+}
+
+impl<'a> Walker<'a> {
+    pub(super) fn new(
+        volume: &'a Arc<dyn Volume>,
+        volume_id: &'a str,
+        events: Option<&'a dyn OperationEventSink>,
+        operation_id: &'a str,
+        state: &'a Arc<WriteOperationState>,
+        rename: &'a TagRename,
+        cancel: Option<CancellationToken>,
+    ) -> Self {
+        Self {
+            volume,
+            volume_id,
+            events,
+            operation_id,
+            state,
+            rename,
+            cancel,
+            total: 0,
+            done: 0,
+            changed: 0,
+            skipped: 0,
+            carrying_target: 0,
+            folders_listed: 0,
+            last_emit: crate::rt::now(),
+        }
+    }
+
+    /// The items within `reach` that carry the old name, in the order they were found.
+    pub(super) async fn find(&mut self, reach: &TagRenameReach) -> Result<Vec<AppPathBuf>, Stop> {
+        let mut tagged = Vec::new();
+        match reach {
+            TagRenameReach::Items(items) => {
+                let items = crate::wire_paths::distinct_sources(items.clone());
+                for chunk in items.chunks(FIND_CHUNK) {
+                    self.stop_or_park().await?;
+                    self.keep_tagged(chunk, &mut tagged).await;
+                }
+            }
+            TagRenameReach::Folder(folder) => {
+                let (items, _) = self.list(folder).await?;
+                self.keep_tagged(&items, &mut tagged).await;
+            }
+            TagRenameReach::FolderAndInside(folder) => {
+                let mut folders = VecDeque::from([folder.clone()]);
+                while let Some(next) = folders.pop_front() {
+                    self.stop_or_park().await?;
+                    let (items, inside) = self.list(&next).await?;
+                    self.keep_tagged(&items, &mut tagged).await;
+                    folders.extend(inside);
+                }
+            }
+        }
+        self.emit_scan(None);
+        Ok(tagged)
+    }
+
+    /// Reads `items`' tags in one call and keeps the ones carrying the old name. An item whose
+    /// read fails isn't found: nothing is known about it, so nothing is written.
+    async fn keep_tagged(&mut self, items: &[AppPathBuf], tagged: &mut Vec<AppPathBuf>) {
+        if items.is_empty() {
+            return;
+        }
+        let answers = self
+            .volume
+            .read_xattr_many(items, FINDER_TAGS_XATTR, XattrReadMode::AssumePathsExist)
+            .await;
+        let merges = !self.rename.respells();
+        for (path, answer) in items.iter().zip(answers) {
+            let Ok(Some(bytes)) = answer else { continue };
+            let tags = decode(&bytes);
+            if carries(&tags, self.rename.from()) {
+                tagged.push(path.clone());
+                self.total += 1;
+            }
+            if merges && carries(&tags, self.rename.to()) {
+                self.carrying_target += 1;
+            }
+        }
+    }
+
+    /// Lists `folder`: its items (files and folders, a tag can sit on either), and the folders
+    /// a walk inside enters. A link is never followed, and a folder where another drive is
+    /// mounted (or one the volume reaches through it, an SMB DFS link) is never entered. A
+    /// folder that can't be listed is skipped.
+    async fn list(&mut self, folder: &AppPath) -> Result<(Vec<AppPathBuf>, Vec<AppPathBuf>), Stop> {
+        let entries = match self.read_folder(folder).await {
+            Ok(entries) => entries,
+            Err(error) => {
+                return match verdict_for(error, folder) {
+                    Verdict::Skip => Ok((Vec::new(), Vec::new())),
+                    Verdict::Stop(stop) => Err(stop),
+                };
+            }
+        };
+        let marks_links = self.volume.backend_kind().listings_mark_links();
+        let mut items = Vec::with_capacity(entries.len());
+        let mut inside = Vec::new();
+        for entry in &entries {
+            // A row holding a `..` name (a hostile `../x`) stops the operation: walked, it
+            // would rewrite something outside the reach.
+            let path = listed_path(entry)
+                .map_err(|e| Stop::Failed(map_volume_error(&failed_path_text(folder), PathRole::Source, e)))?
+                .into_owned();
+            let kind = match EntryKind::of(entry) {
+                EntryKind::Directory if !marks_links => match self.volume.entry_kind(&path).await {
+                    Ok(kind) => kind,
+                    Err(error) => match verdict_for(error, &path) {
+                        Verdict::Skip => continue,
+                        Verdict::Stop(stop) => return Err(stop),
+                    },
+                },
+                kind => kind,
+            };
+            if kind == EntryKind::Symlink {
+                continue;
+            }
+            if kind == EntryKind::Directory && !self.is_another_drive(&path).await? {
+                inside.push(path.clone());
+            }
+            items.push(path);
+        }
+        self.folders_listed += 1;
+        if self.throttle_passed() {
+            self.emit_scan(Some(folder));
+        }
+        Ok((items, inside))
+    }
+
+    /// Whether the folder at `path` is another drive. A refused ask answers `true`: entering
+    /// on no evidence could rewrite another drive's tags.
+    async fn is_another_drive(&self, path: &AppPath) -> Result<bool, Stop> {
+        if crate::mount_boundary::is_a_volume_mount_point(&**self.volume, path, self.state)
+            .await
+            .map_err(Stop::Failed)?
+        {
+            return Ok(true);
+        }
+        match self.volume.leads_to_another_drive(path).await {
+            Ok(leads) => Ok(leads),
+            Err(error) => match verdict_for(error, path) {
+                Verdict::Skip => Ok(true),
+                Verdict::Stop(stop) => Err(stop),
+            },
+        }
+    }
+
+    /// The folder's rows: a pane's watcher-backed listing when one is open, else the volume's.
+    async fn read_folder(&self, path: &AppPath) -> Result<Vec<FileEntry>, VolumeError> {
+        if let Some(cached) = self
+            .state
+            .scope()
+            .host()
+            .listings()
+            .authoritative_listing(self.volume_id, path)
+        {
+            return Ok(cached);
+        }
+        self.volume
+            .list_directory_with_cancel(path, None, Some(&self.state.backend_cancel))
+            .await
+    }
+
+    /// Renames the tag on every found item, each read again right before its write.
+    pub(super) async fn write(&mut self, tagged: Vec<AppPathBuf>) -> Result<(), Stop> {
+        self.emit_progress(None, true);
+        for path in &tagged {
+            self.stop_or_park().await?;
+            self.write_item(path).await?;
+            self.done += 1;
+            self.emit_progress(Some(path), false);
+        }
+        self.emit_progress(None, true);
+        Ok(())
+    }
+
+    /// One item: re-read, rename what it holds NOW, write, journal. A skip leaves it as it was.
+    async fn write_item(&mut self, path: &AppPath) -> Result<(), Stop> {
+        let answer = self
+            .volume
+            .read_xattr_many(&[path.to_owned()], FINDER_TAGS_XATTR, XattrReadMode::Verified)
+            .await
+            .pop()
+            .unwrap_or(Err(VolumeError::NotSupported));
+        let before = match answer {
+            Ok(Some(bytes)) => bytes,
+            // No tags at all now: the old name went since it was found.
+            Ok(None) => return self.skip(),
+            Err(error) => {
+                return match verdict_for(error, path) {
+                    Verdict::Skip => self.skip(),
+                    Verdict::Stop(stop) => Err(stop),
+                };
+            }
+        };
+        let Ok(tags) = decode_strict(&before) else {
+            return self.skip();
+        };
+        let Some(new_tags) = renamed(&tags, self.rename) else {
+            return self.skip();
+        };
+        if new_tags == tags {
+            return Ok(());
+        }
+        let Ok(after) = encode(&new_tags) else {
+            return self.skip();
+        };
+        if let Err(error) = self.volume.write_xattr(path, FINDER_TAGS_XATTR, &after).await {
+            return match verdict_for(error, path) {
+                Verdict::Skip => self.skip(),
+                Verdict::Stop(stop) => Err(stop),
+            };
+        }
+        crate::journal::record_in_place_change(
+            self.state.scope(),
+            cmdr_operation_log::types::EntryType::File,
+            self.volume_id,
+            path,
+            crate::journal::InPlaceChange::Tags(TagsChange { before, after }),
+        );
+        self.changed += 1;
+        // A tag lands with no new size (and on a QNAP no new date), so a re-stat can't show
+        // it: ask the panes showing the file to read its tags again.
+        if let Some(parent) = path.parent() {
+            self.state.scope().host().listings().row_xattrs_may_have_changed(
+                self.volume_id,
+                parent,
+                vec![path.to_owned()],
+            );
+        }
+        Ok(())
+    }
+
+    fn skip(&mut self) -> Result<(), Stop> {
+        self.skipped += 1;
+        Ok(())
+    }
+
+    /// The cooperative boundary, where the walk checks cancel: parks while paused.
+    async fn stop_or_park(&self) -> Result<(), Stop> {
+        if self.cancel.as_ref().is_some_and(CancellationToken::is_cancelled) || self.state.stop_or_park_async().await {
+            return Err(Stop::Cancelled);
+        }
+        Ok(())
+    }
+
+    fn emit_scan(&mut self, current: Option<&AppPath>) {
+        let Some(events) = self.events else { return };
+        let event = WriteProgressEvent::new(
+            self.operation_id.to_string(),
+            WriteOperationType::Tag,
+            WriteOperationPhase::Scanning,
+            None,
+            self.total,
+            0,
+            0,
+            0,
+        )
+        .with_scan_meta(current.map(failed_path_text), self.folders_listed, None);
+        self.state.emit_progress_via_sink(events, event);
+        self.state.scope().status().update(
+            self.operation_id,
+            WriteOperationPhase::Scanning,
+            None,
+            self.total,
+            0,
+            0,
+            0,
+        );
+        self.last_emit = crate::rt::now();
+    }
+
+    /// A ChangingAttributes frame: items done of items found, no bytes. Throttled unless `force`.
+    fn emit_progress(&mut self, current: Option<&AppPath>, force: bool) {
+        let Some(events) = self.events else { return };
+        if !force && !self.throttle_passed() {
+            return;
+        }
+        let current_file = current.and_then(label_of);
+        self.state.emit_progress_via_sink(
+            events,
+            WriteProgressEvent::new(
+                self.operation_id.to_string(),
+                WriteOperationType::Tag,
+                WriteOperationPhase::ChangingAttributes,
+                current_file.clone(),
+                self.done,
+                self.total,
+                0,
+                0,
+            ),
+        );
+        self.state.scope().status().update(
+            self.operation_id,
+            WriteOperationPhase::ChangingAttributes,
+            current_file,
+            self.done,
+            self.total,
+            0,
+            0,
+        );
+        self.last_emit = crate::rt::now();
+    }
+
+    fn throttle_passed(&self) -> bool {
+        crate::rt::since(self.last_emit) >= self.state.progress_interval
+    }
+}
+
+/// How many Spotlight hits one finding read asks about: the size of a listing sweep's chunk.
+const FIND_CHUNK: usize = 500;

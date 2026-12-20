@@ -54,6 +54,7 @@ const LINK_TARGET =
 const OS_CLIPBOARD = "the OS file clipboard: a page can't put files on it or read them back"
 const CLIPBOARD_READ =
   "a page reads the clipboard only behind the browser's permission prompt, which opening Go to path mustn't raise, so it opens without the prefill"
+const FINDER_TAGS = 'the demo volume stores no Finder tags, so the tag editor never opens there'
 const NETWORK = 'the demo has no network hosts, servers, or saved places: its one volume is in memory'
 const DEVICES = 'the demo has no USB phones or cameras'
 const ARCHIVES = "the demo doesn't browse or pack archives (`DETAILS.md` § Archives)"
@@ -432,6 +433,12 @@ export const notInDemo = {
   getAttributesSummary: ATTRIBUTES,
   cancelAttributesSummary: ATTRIBUTES,
   changeAttributes: ATTRIBUTES,
+  getTagsOnSelection: FINDER_TAGS,
+  editTags: FINDER_TAGS,
+  getTagSuggestions: FINDER_TAGS,
+  countTagRename: FINDER_TAGS,
+  cancelTagRenameCount: FINDER_TAGS,
+  startTagRename: FINDER_TAGS,
 } satisfies Record<Unanswered, string>
 
 /**

@@ -30,13 +30,13 @@ playwright-e2e = []
 # 3. Adds the recording and scripted fakes for the `volume::host` seams, so a
 #    backend crate's tests can assert on what their backend told its host.
 # 4. Pulls in `tempfile`, which `TestDir` and the disk-image harness need.
-# 5. On macOS, adds the disk-image harness (`testing::disk_images`) and `plist`,
-#    which reads `hdiutil` and `diskutil` answers.
+# 5. On macOS, adds the disk-image harness (`testing::disk_images`), which reads
+#    `hdiutil` and `diskutil` answers through `plist`.
 # 6. Adds `testing::tcp_proxy` and the `tokio` networking it runs on, so a network
 #    backend's test can cut its own connection to a shared Docker fixture.
 # 7. On Windows, adds `ctor`, which points `tempfile`'s default folder at the long
 #    spelling of `TEMP` before a test starts (`testing::scratch_root`).
-testing = ["dep:tempfile", "dep:plist", "dep:ctor", "tokio/net", "tokio/io-util"]
+testing = ["dep:tempfile", "dep:ctor", "tokio/net", "tokio/io-util"]
 # mimalloc as the process's global allocator on macOS too. Linux runs on it
 # without the feature, and macOS defaults to the system allocator; `build.rs`
 # folds that rule into the one `cmdr_mimalloc` cfg every allocator-specific line
@@ -131,6 +131,10 @@ cmdr-platform-cfg = { path = "../cmdr-platform-cfg" }
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 # The fallback runtime's worker pool (`volume::host`). A browser has no threads.
 tokio = { version = "1", features = ["rt-multi-thread"] }
+# `finder_tags`: Finder's tag value is a binary plist, one codec for the app's tag writes
+# and the engine's tag rename. The disk-image harness reads `hdiutil` and `diskutil`
+# answers through it too (`testing`). Same version the app pins; the browser has no tags.
+plist = "1.10.5"
 
 # The Unix host primitives. Narrower than the section above because none of the
 # first three builds for Windows (`xattr` imports `std::os::unix` unconditionally,
@@ -204,15 +208,6 @@ mimalloc = "0.1"
 # `process_memory/mod.rs` explains it. macOS-only and `mimalloc`-only because the
 # readers that call it are both.
 libmimalloc-sys = { version = "0.1.49", features = ["extended"], optional = true }
-# `testing` only: the disk-image harness (`testing::disk_images`) reads
-# `hdiutil ... -plist` and `diskutil info -plist` answers as typed fields rather
-# than scraping their text. Same crate and major version the app already pins.
-plist = { version = "1.10.5", optional = true }
-
-[target.'cfg(target_os = "macos")'.dev-dependencies]
-# This crate's OWN tests compile the harness with the `testing` feature off, so
-# they need `plist` the way they need the `tempfile` dev-dependency below.
-plist = "1.10.5"
 
 [dev-dependencies]
 # The app path's property tests (`src/app_path/properties_test.rs`): the escape's round

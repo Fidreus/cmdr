@@ -39,27 +39,13 @@ pub fn read_tags(_path: &std::path::Path) -> Vec<TagRef> {
     Vec::new()
 }
 
-/// Decodes a raw `_kMDItemUserTags` binary-plist buffer into tags. Pure (no I/O),
-/// so it's unit-testable against captured Finder fixtures. Returns empty on any
-/// decode failure or a non-array root — never panics on malformed input.
+/// Decodes a raw `_kMDItemUserTags` value for display (`cmdr_fs::finder_tags::decode`):
+/// empty on any decode failure or a non-array root, never a panic.
 ///
-/// macOS-only: the `plist` crate is a macOS-only dependency. The non-macOS
-/// `read_tags` returns empty without ever decoding a buffer, so this never runs
-/// off macOS.
+/// macOS-only: the non-macOS `read_tags` returns empty without ever decoding a buffer.
 #[cfg(target_os = "macos")]
 pub fn parse_tags_plist(bytes: &[u8]) -> Vec<TagRef> {
-    let value = match plist::Value::from_reader(std::io::Cursor::new(bytes)) {
-        Ok(v) => v,
-        Err(_) => return Vec::new(),
-    };
-    let Some(array) = value.as_array() else {
-        return Vec::new();
-    };
-    array
-        .iter()
-        .filter_map(|v| v.as_string())
-        .map(parse_tag_string)
-        .collect()
+    cmdr_fs::finder_tags::decode(bytes)
 }
 
 /// Why the write path couldn't learn a file's current tags. A file in either state is
@@ -93,34 +79,7 @@ impl std::fmt::Display for TagReadError {
 /// or any non-string element is `Undecodable` rather than silently skipped.
 #[cfg(target_os = "macos")]
 pub fn parse_tags_plist_strict(bytes: &[u8]) -> Result<Vec<TagRef>, TagReadError> {
-    let value = plist::Value::from_reader(std::io::Cursor::new(bytes)).map_err(|_| TagReadError::Undecodable)?;
-    let array = value.as_array().ok_or(TagReadError::Undecodable)?;
-    array
-        .iter()
-        .map(|v| v.as_string().map(parse_tag_string).ok_or(TagReadError::Undecodable))
-        .collect()
-}
-
-/// Splits one `"Name\nN"` tag string into a `TagRef`. Splits on the FINAL newline
-/// so a name may itself contain newlines; if the trailing token isn't a `0..=7`
-/// color, the whole string is the name with color `0` (a colorless named tag).
-///
-/// macOS-only: its callers are the macOS-only plist decoders.
-#[cfg(target_os = "macos")]
-fn parse_tag_string(s: &str) -> TagRef {
-    if let Some((name, color_str)) = s.rsplit_once('\n')
-        && let Ok(color) = color_str.parse::<u8>()
-        && color <= 7
-    {
-        return TagRef {
-            name: name.to_string(),
-            color,
-        };
-    }
-    TagRef {
-        name: s.to_string(),
-        color: 0,
-    }
+    cmdr_fs::finder_tags::decode_strict(bytes).map_err(|cmdr_fs::finder_tags::Undecodable| TagReadError::Undecodable)
 }
 
 // ============================================================================
@@ -161,28 +120,14 @@ pub fn applied_colors(per_file_tags: &[Vec<TagRef>]) -> [bool; 8] {
     applied
 }
 
-/// Encodes tags into a `_kMDItemUserTags` **binary** plist: an array of `"Name\nN"`
-/// strings, always carrying the `\nN` color suffix (matching what Finder writes —
-/// even a colorless tag is `"Name\n0"`). Pure (no I/O), so the encode↔decode
-/// round-trip is unit-testable. `plist` defaults to XML, so we MUST call
-/// `to_writer_binary` here — an XML body would not be Finder-compatible.
+/// Encodes tags as Finder writes them (`cmdr_fs::finder_tags::encode`): a **binary**
+/// plist of `"Name\nN"` strings. An empty set is macOS's own 42-byte empty array, which
+/// is how tags clear (`tags_io::write_tags`).
 ///
-/// An empty set encodes to macOS's own 42-byte empty array, which is how tags clear
-/// (`tags_io::write_tags`).
-///
-/// macOS-only: the `plist` crate is a macOS-only dependency, and the only caller
-/// (`tags_io`) is itself macOS-only.
+/// macOS-only: the only callers (`tags_io`, `tags_journal`) are.
 #[cfg(target_os = "macos")]
 pub fn encode_tags_plist(tags: &[TagRef]) -> std::io::Result<Vec<u8>> {
-    let array: Vec<plist::Value> = tags
-        .iter()
-        .map(|t| plist::Value::String(format!("{}\n{}", t.name, t.color)))
-        .collect();
-    let mut buf = Vec::new();
-    plist::Value::Array(array)
-        .to_writer_binary(&mut buf)
-        .map_err(std::io::Error::other)?;
-    Ok(buf)
+    cmdr_fs::finder_tags::encode(tags)
 }
 
 /// One file's tags after a toggle. Adding appends the canonical system tag only when the
@@ -271,11 +216,9 @@ pub(super) fn emit_tag_analytics(applied: bool, color: &str, item_count: usize, 
     );
 }
 
-// macOS-only: every test here exercises tag parsing/encoding/applied-colors logic
-// that depends on the macOS-only `plist` crate (`parse_tags_plist`,
-// `encode_tags_plist`, `parse_tag_string`). The applied-colors model is pure, but
-// the tags feature is macOS-only, so all coverage runs on macOS (matching
-// `write_tests` and `macos_fs_tests` below).
+// macOS-only: the tags feature is, so all coverage runs on macOS (matching `write_tests`
+// and `macos_fs_tests` below). The codec's own cases live with it
+// (`crates/cmdr-fs/src/finder_tags_test.rs`); these pin Finder's captured fixtures.
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;
@@ -377,25 +320,6 @@ mod tests {
             parse_tags_plist_strict(&good).unwrap(),
             vec![tag("Work", 0), tag("Red", 6)]
         );
-    }
-
-    // --- Pure string-parsing edge cases ---
-
-    #[test]
-    fn tag_string_without_newline_is_colorless() {
-        assert_eq!(parse_tag_string("Plain"), tag("Plain", 0));
-    }
-
-    #[test]
-    fn tag_string_with_out_of_range_color_falls_back_to_name() {
-        // "9" isn't a valid 0..=7 color, so the whole string is the name.
-        assert_eq!(parse_tag_string("Weird\n9"), tag("Weird\n9", 0));
-    }
-
-    #[test]
-    fn tag_name_may_contain_newlines() {
-        // Split on the FINAL newline only.
-        assert_eq!(parse_tag_string("two\nline\n4"), tag("two\nline", 4));
     }
 
     // --- Encode → decode SEMANTIC round-trips (not byte-equality vs a Finder

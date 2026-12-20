@@ -1,0 +1,176 @@
+//! The tag editor (the ⌃T popover): what a selection carries, its staged changes landing as
+//! one write per file and ONE undoable operation, and the names it suggests. The writes go
+//! through `tags_io` like every other tag write; renaming a tag across files is the engine's
+//! (`cmdr_operations::tag_rename`). `file_system/DETAILS.md` § "Finder tags".
+//!
+//! The wire types and the name check live here, on every platform, so the commands keep one
+//! signature; `platform/` holds the macOS work and the "nothing to do" answer elsewhere.
+
+use cmdr_fs::entry::TagRef;
+use cmdr_fs::finder_tags::{InvalidTagName, InvalidTagRename, MAX_TAG_COLOR, TagEdit, TagRename, check_tag_name};
+use cmdr_operations::TagRenameReach;
+use serde::{Deserialize, Serialize};
+
+mod platform;
+
+pub(crate) use platform::{edit_for_command, suggestions_for_command, summarize_for_command};
+
+/// What a selection carries, for the tag editor's rows.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TagsOnSelection {
+    /// How many items were asked about.
+    pub item_count: u32,
+    /// How many of them had tags Cmdr couldn't read or decode: an apply leaves those alone.
+    pub unreadable: u32,
+    /// Each tag once (case and Unicode form folded), in the order the selection first shows it.
+    pub tags: Vec<TagOnSelection>,
+}
+
+/// One tag on a selection.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TagOnSelection {
+    /// The first spelling the selection shows.
+    pub name: String,
+    /// That spelling's color index, `0` none … `7` orange.
+    pub color: u8,
+    /// How many of the readable items carry it, in any spelling.
+    pub count: u32,
+}
+
+/// One staged change from the tag editor, or an MCP `add` / `remove`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum TagEditRequest {
+    /// Add this tag to every item that lacks it (in any spelling).
+    Add {
+        /// The tag's name, as it should be written.
+        name: String,
+        /// Its color index, `0` none … `7` orange.
+        color: u8,
+    },
+    /// Remove every spelling of this tag from every item.
+    Remove {
+        /// The tag's name, in any spelling.
+        name: String,
+    },
+}
+
+/// What an apply did.
+// DEFAULT-OK: zeroes claim nothing landed, which is what a reply that gave up can honestly
+// say; the write runs on and still patches the listing.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TagEditReply {
+    /// How many items now hold tags they didn't before.
+    pub changed: u32,
+    /// How many items were left alone because their tags couldn't be read.
+    pub skipped: u32,
+    /// The operation the history undoes, `None` when nothing changed.
+    pub operation_id: Option<String>,
+}
+
+/// Why the tag editor's apply refused before touching anything.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum TagEditRefusal {
+    /// A name that's empty or only spaces.
+    BlankName,
+    /// A name holding a line break, which Finder's format reads as the color separator.
+    NameWithLineBreak,
+    /// A color index past Finder's seven.
+    NotAColor {
+        /// The index sent.
+        color: u8,
+    },
+}
+
+/// Where a tag rename looks, as the rename dialog offers it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum TagRenameScope {
+    /// The items directly in the folder.
+    ThisFolder,
+    /// The folder's items and everything inside its folders.
+    FolderAndInside,
+    /// Every item Spotlight finds with the tag on the folder's disk (local disks only).
+    Spotlight,
+}
+
+/// A tag rename the dialog (or the MCP `tag` tool) asks for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TagRenameRequest {
+    /// The tag's current name, in any spelling.
+    pub from: String,
+    /// The new name, written as given.
+    pub to: String,
+    /// The color renamed tags take when the new name is a tag that already exists (a merge),
+    /// `None` to keep each file's own color.
+    pub merge_color: Option<u8>,
+    /// Where it looks.
+    pub scope: TagRenameScope,
+    /// The folder the scope starts from (the pane's folder), an app path.
+    pub folder: String,
+}
+
+/// What a rename would reach, for the dialog's count line and its merge warning.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TagRenameCountReply {
+    /// Items within the scope carrying the old name.
+    pub carrying: u32,
+    /// Items within the scope already carrying the new name (a merge's other side).
+    pub carrying_target: u32,
+}
+
+/// The engine's rename for `request`, or why there's none: a name Finder can't hold.
+pub(crate) fn engine_rename(request: &TagRenameRequest) -> Result<TagRename, InvalidTagRename> {
+    TagRename::new(&request.from, &request.to, request.merge_color)
+}
+
+/// Where `request` looks on `volume_id`, as the engine's reach. `None` when the folder isn't
+/// an app path, or Spotlight can't answer here (not macOS, not a local disk, or its search
+/// didn't run). Spotlight's hits are kept to this volume: a hit on another drive belongs to
+/// that drive's volume, and one operation writes through one.
+pub(crate) fn engine_reach(volume_id: &str, request: &TagRenameRequest) -> Option<TagRenameReach> {
+    let folder = crate::app_text::parse_on_volume(&request.folder).ok()?;
+    Some(match request.scope {
+        TagRenameScope::ThisFolder => TagRenameReach::Folder(folder),
+        TagRenameScope::FolderAndInside => TagRenameReach::FolderAndInside(folder),
+        TagRenameScope::Spotlight => TagRenameReach::Items(platform::spotlight_items(volume_id, &request.from)?),
+    })
+}
+
+/// The wire edits as the writer's, each name checked first: the popover's apply and the MCP
+/// `tag` tool's `add` / `remove` both go through it.
+///
+/// # Errors
+///
+/// The first edit whose name can't be written, or whose color isn't one of Finder's.
+pub(crate) fn writer_edits(edits: Vec<TagEditRequest>) -> Result<Vec<TagEdit>, TagEditRefusal> {
+    edits
+        .into_iter()
+        .map(|edit| {
+            let name = match &edit {
+                TagEditRequest::Add { name, .. } | TagEditRequest::Remove { name } => name,
+            };
+            check_tag_name(name).map_err(|reason| match reason {
+                InvalidTagName::Blank => TagEditRefusal::BlankName,
+                InvalidTagName::LineBreak => TagEditRefusal::NameWithLineBreak,
+            })?;
+            Ok(match edit {
+                TagEditRequest::Add { color, .. } if color > MAX_TAG_COLOR => {
+                    return Err(TagEditRefusal::NotAColor { color });
+                }
+                TagEditRequest::Add { name, color } => TagEdit::Add(TagRef { name, color }),
+                TagEditRequest::Remove { name } => TagEdit::Remove(name),
+            })
+        })
+        .collect()
+}
+
+#[cfg(test)]
+#[path = "mod_test.rs"]
+mod tests;

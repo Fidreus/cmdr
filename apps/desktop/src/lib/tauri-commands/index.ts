@@ -1205,7 +1205,18 @@ export type {
 export { resolveGoToPath, getRecentPaths, addRecentPath, removeRecentPath } from './go-to-path'
 
 // macOS Finder color tags, and packages macOS reports
-export { toggleTags, enrichTags, enrichPackages, onTagsSkipped } from './tags'
+export {
+  toggleTags,
+  enrichTags,
+  enrichPackages,
+  onTagsSkipped,
+  getTagsOnSelection,
+  editTags,
+  getTagSuggestions,
+  countTagRename,
+  cancelTagRenameCount,
+  startTagRename,
+} from './tags'
 
 // macOS custom updater (check / download / install)
 export {
