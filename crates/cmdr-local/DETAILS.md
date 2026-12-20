@@ -450,12 +450,14 @@ nearly every method and hide which answers are real.
   (no disk I/O), so an Explorer setting counts at the next question. Its size limit, per item, is
   `DriveBin::limit_bytes`.
 - **The reader** is `reading.rs` with a Windows arm (`src/reading/platform/windows.rs`): no added date,
-  `FILE_ATTRIBUTE_HIDDEN` as `is_hidden`. `reading/platform/` is the reader's seam on every OS now (how a caller's
-  native path is located, the per-entry stat, the lister pick, the single-entry finish); the listing loop and the
-  entry's shape stay shared. **Decision**: a Windows listing builds its rows off `read_dir`'s own find data
-  (`find_data_entries`: `std`'s `read_dir` is `FindFirstFileExW` with basic info, and `DirEntry::metadata` is the record
-  it read), ❌ no `lstat` per entry, and ❌ no hand-rolled `FindFirstFileExW` loop. **Why**: the stat per entry was
-  nearly all of a listing's cost, while `FIND_FIRST_EX_LARGE_FETCH` bought nothing measurable on local NTFS
+  `FILE_ATTRIBUTE_HIDDEN` as `is_hidden` (Windows rows carry no `listed_flags`; macOS rows carry the four BSD user flags
+  from `st_flags` through `UserFlags::from_st_flags`, on both the bulk and `read_dir` paths, `None` when none are set;
+  Linux lists none). `reading/platform/` is the reader's seam on every OS now (how a caller's native path is located,
+  the per-entry stat, the lister pick, the single-entry finish); the listing loop and the entry's shape stay shared.
+  **Decision**: a Windows listing builds its rows off `read_dir`'s own find data (`find_data_entries`: `std`'s
+  `read_dir` is `FindFirstFileExW` with basic info, and `DirEntry::metadata` is the record it read), ❌ no `lstat` per
+  entry, and ❌ no hand-rolled `FindFirstFileExW` loop. **Why**: the stat per entry was nearly all of a listing's cost,
+  while `FIND_FIRST_EX_LARGE_FETCH` bought nothing measurable on local NTFS
   (`docs/notes/windows-port/windows-lister-2026-11.md`). The forced `Lister::ReadDir` keeps the stat per entry, and
   `reading_test::the_production_lister_agrees_with_an_lstat_per_entry` holds the two to the same rows. ❗ A directory
   record lags a file another program holds open for writing: its size and date catch up when that handle closes, as

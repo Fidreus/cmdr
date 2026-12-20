@@ -1454,6 +1454,15 @@ Every one is a pure name and path predicate with no I/O, a hard requirement sinc
 - `is_hidden_by_name` needs no file of its own (a one-line dot check), but it's the same shape: local POSIX later ORs in
   two I/O-cheap macOS mechanisms (`UF_HIDDEN`, root `/.hidden`) app-side, in `reading.rs`, where the `stat` and the
   volume-root context already are. See `FileEntry::is_hidden`'s doc for the full split.
+- **`FileEntry.listed_flags: Option<ListedFlags>`** (`crates/cmdr-fs/src/metadata/listed.rs`) is what a row's own
+  listing says about its attribute flags: `User(UserFlags)` (BSD `st_flags`, local macOS) or `Dos(DosAttributes)` (SMB),
+  each a raw `u8` on the wire (`{"user": n}` / `{"dos": n}`, bit layouts on the types), omitted when `None`.
+  **Decision/Why**: the enum names the scheme so the frontend tells "DOS letters" from the row itself, and a share's
+  "none" (`Dos(NONE)`) stays distinct from a backend that lists no flags (`None`; a local row wearing none is also
+  `None`). Filled from the stat or directory record the listing already read (no extra I/O); a watcher re-stat reads
+  fresh ones, so unlike `tags` there is no carry-forward. `UserFlags::from_st_flags` is the one place raw `st_flags`
+  bits are read for a listing; `SF_*` and `UF_COMPRESSED` never enter. `is_hidden` is unchanged and doesn't read this.
+  The field fits `FileEntry`'s padding (`crates/cmdr-fs/src/entry/listed_flags_test.rs` pins `size_of`).
 
   One consequence is worth following: because the format a name maps to decides WRITABILITY, the enum carries a variant
   whose whole reason for existing lives in the consumer crate. `ArchiveFormat::Ooxml` is a zip in every respect the

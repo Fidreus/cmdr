@@ -355,6 +355,14 @@ export const commands = {
          */
         inColdStorage: boolean
         /**
+         *  The attribute flags this row's own listing reported (`None` where its backend lists none, or a
+         *  local row wears none): BSD user flags on a local macOS row, DOS attributes on an SMB row.
+         *  Filled at no extra I/O, from the stat or directory record the listing already read. The
+         *  wire omits it when `None`, so a plain row pays no bytes. Backend-owned: ❌ never carried
+         *  forward, a watcher re-stat reads fresh ones.
+         */
+        listedFlags?: ListedFlags | null
+        /**
          *  What the row's Size cell shows under each "Size display" setting (a
          *  folder's from its recursive sizes), plus whether its two sizes differ
          *  enough to warn. The frontend picks the field its setting names and
@@ -554,6 +562,14 @@ export const commands = {
          *  `false` on every other backend.
          */
         inColdStorage: boolean
+        /**
+         *  The attribute flags this row's own listing reported (`None` where its backend lists none, or a
+         *  local row wears none): BSD user flags on a local macOS row, DOS attributes on an SMB row.
+         *  Filled at no extra I/O, from the stat or directory record the listing already read. The
+         *  wire omits it when `None`, so a plain row pays no bytes. Backend-owned: ❌ never carried
+         *  forward, a watcher re-stat reads fresh ones.
+         */
+        listedFlags?: ListedFlags | null
         /**
          *  What the row's Size cell shows under each "Size display" setting (a
          *  folder's from its recursive sizes), plus whether its two sizes differ
@@ -755,6 +771,14 @@ export const commands = {
          *  `false` on every other backend.
          */
         inColdStorage: boolean
+        /**
+         *  The attribute flags this row's own listing reported (`None` where its backend lists none, or a
+         *  local row wears none): BSD user flags on a local macOS row, DOS attributes on an SMB row.
+         *  Filled at no extra I/O, from the stat or directory record the listing already read. The
+         *  wire omits it when `None`, so a plain row pays no bytes. Backend-owned: ❌ never carried
+         *  forward, a watcher re-stat reads fresh ones.
+         */
+        listedFlags?: ListedFlags | null
         /**
          *  What the row's Size cell shows under each "Size display" setting (a
          *  folder's from its recursive sizes), plus whether its two sizes differ
@@ -12320,6 +12344,15 @@ export type DockPinState =
   // We're staying quiet, for `reason`.
   | { kind: 'unavailable'; reason: DockPinBlocker }
 
+/**
+ *  A set of the four DOS attributes a person sets on Windows and SMB: a small typed bit set,
+ *  so nothing outside this file handles a raw attribute word.
+ *
+ *  On the wire (a row's `listedFlags`) it's the raw `u8`: bit 0 Read-only, bit 1 Hidden, bit 2
+ *  System, bit 3 Archive (the constants below), ❌ never the Windows word.
+ */
+export type DosAttributes = number
+
 // What the OS recorded about a download.
 export type Download = {
   /**
@@ -13497,6 +13530,14 @@ export type FileEntry = {
    *  `false` on every other backend.
    */
   inColdStorage: boolean
+  /**
+   *  The attribute flags this row's own listing reported (`None` where its backend lists none, or a
+   *  local row wears none): BSD user flags on a local macOS row, DOS attributes on an SMB row.
+   *  Filled at no extra I/O, from the stat or directory record the listing already read. The
+   *  wire omits it when `None`, so a plain row pays no bytes. Backend-owned: ❌ never carried
+   *  forward, a watcher re-stat reads fresh ones.
+   */
+  listedFlags?: ListedFlags | null
   /**
    *  What the row's Size cell shows under each "Size display" setting (a
    *  folder's from its recursive sizes), plus whether its two sizes differ
@@ -16049,6 +16090,20 @@ export type LinuxDesktop =
   | 'kde'
   // Any other desktop (Xfce, Cinnamon, MATE, COSMIC, …), or none named.
   | 'other'
+
+/**
+ *  The flags a row's own listing reported, tagged by the scheme that produced them, so the
+ *  frontend knows "DOS letters" from the row itself. On the wire: `{ "user": n }` or
+ *  `{ "dos": n }`, `n` the raw bits (bit layouts on [`UserFlags`] and [`DosAttributes`]).
+ *
+ *  A row carries `None` where its backend lists no flags at all, and where a local row has none
+ *  set. A DOS row with no letters set is still `Dos(NONE)`: the share said "none".
+ */
+export type ListedFlags =
+  // BSD user flags: a local macOS row (Hidden, Locked, Append-only, No-dump).
+  | ({ user: UserFlags } & { dos?: never })
+  // DOS attributes: an SMB row (Read-only, Hidden, System, Archive).
+  | ({ dos: DosAttributes } & { user?: never })
 
 // Cancelled event payload
 export type ListingCancelledEvent = {
@@ -29405,6 +29460,15 @@ export type UsbSpeed =
   | 'super'
   // USB 3.2 Gen 2 / formerly USB 3.1 Gen 2 (10 Gbit/s).
   | 'super_plus'
+
+/**
+ *  A set of the user-settable flags Finder shows. `SF_*` system flags are never
+ *  in it: a non-root process can't set or clear them, and a copy never tries.
+ *
+ *  On the wire (a row's `listedFlags`) it's the raw `u8`: bit 0 Hidden, bit 1 Locked, bit 2
+ *  Append-only, bit 3 No-dump (the constants below).
+ */
+export type UserFlags = number
 
 // The person's own F-key mode, for the one-time prompt: what they have outside Cmdr.
 export type UsersFunctionKeyMode =

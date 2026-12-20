@@ -584,3 +584,51 @@ fn a_file_that_changed_while_its_reader_was_away_maps_to_source_changed() {
         other => panic!("expected SourceChanged, got {other:?}"),
     }
 }
+
+// ---- listed DOS attributes ----
+
+#[test]
+fn a_listed_row_carries_each_dos_bit_it_was_listed_with() {
+    for (word, want) in [
+        (FileAttributes::READONLY, DosAttributes::READ_ONLY),
+        (FileAttributes::HIDDEN, DosAttributes::HIDDEN),
+        (FileAttributes::SYSTEM, DosAttributes::SYSTEM),
+        (FileAttributes::ARCHIVE, DosAttributes::ARCHIVE),
+    ] {
+        let mut entry = smb2::client::tree::DirectoryEntry::default();
+        entry.name = "a.txt".to_string();
+        entry.attributes = FileAttributes::new(word);
+        let fe = directory_entry_to_file_entry(&entry, "/Volumes/Share").expect("a plain row");
+        assert_eq!(fe.listed_flags, Some(ListedFlags::Dos(want)), "bit {word:#x}");
+
+        let mut info = smb2::client::tree::FileInfo::default();
+        info.attributes = FileAttributes::new(word);
+        let fe = file_info_to_file_entry(&info, "a.txt", "/Volumes/Share/a.txt").expect("a plain row");
+        assert_eq!(fe.listed_flags, Some(ListedFlags::Dos(want)), "stat, bit {word:#x}");
+    }
+}
+
+#[test]
+fn a_share_row_with_no_letters_is_dos_none_not_absent() {
+    let mut entry = smb2::client::tree::DirectoryEntry::default();
+    entry.name = "a.txt".to_string();
+    entry.attributes = FileAttributes::new(FileAttributes::NORMAL);
+    let fe = directory_entry_to_file_entry(&entry, "/Volumes/Share").expect("a plain row");
+    assert_eq!(fe.listed_flags, Some(ListedFlags::Dos(DosAttributes::NONE)));
+}
+
+#[test]
+fn dos_flags_keep_only_the_four_and_leave_is_hidden_alone() {
+    let mut entry = smb2::client::tree::DirectoryEntry::default();
+    entry.name = "a.txt".to_string();
+    entry.attributes = FileAttributes::new(
+        FileAttributes::HIDDEN | FileAttributes::READONLY | FileAttributes::COMPRESSED | FileAttributes::SPARSE_FILE,
+    );
+    let fe = directory_entry_to_file_entry(&entry, "/Volumes/Share").expect("a plain row");
+    assert_eq!(
+        fe.listed_flags,
+        Some(ListedFlags::Dos(DosAttributes::HIDDEN | DosAttributes::READ_ONLY))
+    );
+    // `is_hidden` still answers to the name alone (a dot), never the DOS bit.
+    assert!(!fe.is_hidden);
+}

@@ -1146,6 +1146,12 @@ The contract: `crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "Copies
 Locked is the DOS `READONLY` attribute, its Hidden is `HIDDEN` (`mapping.rs`: `user_flags_of`, `attributes_of`).
 Append-only and no-dump have no attribute and drop.
 
+**Listed rows carry the DOS bits too** (`FileEntry.listed_flags`, `mapping.rs`: `dos_flags_of`): both
+`directory_entry_to_file_entry` and `file_info_to_file_entry` read the four bits off the attribute word every listing,
+refresh, and watcher re-stat already receives, as `Dos(...)` (always present, `Dos(NONE)` when none). `is_hidden` is
+untouched (it ignores the DOS Hidden bit). Cell: `attributes_integration_test.rs`'s
+`smb_integration_a_listed_row_carries_its_dos_attributes`.
+
 - **Reads ride the CREATE response a read already gets**: `FileInfo.attributes` on both read paths (`read_stream.rs`),
   so a file's flags cost no frame. A folder has no read, so `folder_metadata` spends one `stat` (`attributes.rs`); the
   app asks only when its destination keeps a folder's flags.
@@ -1230,9 +1236,9 @@ tags are their one caller today (`apps/desktop/src-tauri/src/file_system/DETAILS
 does, measured by smb2: `~/projects-git/vdavid/smb2/docs/notes/named-streams-and-xattrs.md`. Sweep numbers:
 `docs/notes/smb-finder-tags-2026-10-31.md`.
 
-- **The batch rides the MAIN session** with smb2's window of 16, which keeps it fair to what else is on that connection:
-  past 16 only adds latency. A sweep is 500 paths per call, and a scan-pool session for it would cost a login nearly
-  every time a folder opens.
+- **A read of up to 125 paths rides the MAIN session** with smb2's window of 16, which keeps it fair to what else is on
+  that connection: past 16 only adds latency. A longer read is a sweep and spreads over extra sessions (§ "Tag sweep
+  pool").
 - **A path behind a DFS link answers `DfsReferral` in a batch**, so each such item retries by itself through
   `or_through_link`.
 - **Every failure funnels with its lease's generation**, like every other call. A store's own refusal doesn't:
@@ -1253,6 +1259,35 @@ does, measured by smb2: `~/projects-git/vdavid/smb2/docs/notes/named-streams-and
 - Pinned by `xattrs_integration_test.rs` against `smb-consumer-fruit`: the shared contract, a batch's order, working
   with the mount gone, another client's tag reaching the listing host, and against the plain guest fixture, a server
   with no streams saying so.
+
+## Tag sweep pool
+
+`src/volume/tag_pool.rs`. A whole-folder tag read (Tags sort, filter) is the one place a share does tens of thousands of
+xattr opens, and the ceiling is the server serving one connection from one process (about 0.8 ms a file on a QNAP), not
+round trips. Extra sessions lift it. Measured on a QNAP (LAN, 20,000 files): about 1,050 files/s on one session, about
+2,000 on two, about 2,200 on four; Tailscale 1,050 to 1,800. Per-server numbers and the failed skip experiment:
+`docs/notes/smb-finder-tags-2026-12-20.md`.
+
+- **Sweep means more than `TAG_CHUNK` (125) paths in one `read_xattr_many`.** A visible range, a toggle's re-read, and a
+  rollback's batch are one chunk and never open a pool. A sweep call's paths split into chunks that run at once, one per
+  pool session (round-robin); the app's 500-path calls give four.
+- **The sessions are a `ScanPool`** (`scan_pool.rs`), so dead-member retry, reconnect, and credentials (the main
+  session's own `params`, no prompt) are the scan pool's. A chunk whose member died retries on a sibling, then on the
+  main session.
+- **One login budget.** With an index scan's pool open, a sweep draws from IT (no second pool). A scan starting under a
+  sweep's own pool closes it (`open_scan_pool`); the sweep's in-flight chunks fall back to the main session. Never eight
+  logins.
+- **Lazy open, idle close.** The first sweep opens it (`SCAN_POOL_SIZE` sessions at once, same logins as a scan); a
+  reaper closes it after 30 s without a sweep, at unmount, or when the share is retired.
+- **The wire follows the tag density** (`tag_density.rs`). The app asks `AssumePathsExist` (a gone row reads as no
+  tags); below about 20% tagged (a running average per share) `read_xattr_many_impl` lists streams first (`Verified`'s
+  wire, cheaper for an untagged file on a QNAP) and maps "not found" to no tags, from 20% up it opens by name. A share
+  starts sparse. A caller that asks `Verified` gets `Verified` unchanged.
+- **More sessions or deeper windows don't help** past four (measured to 12 sessions, eight chunks in flight).
+- **No skip filter.** `EaSize` in the listing is 0 for tagged files on a QNAP (both listing classes), so nothing in the
+  listing says a file is untagged. A per-share calibration would need smb2 to expose `ea_size`.
+- Pinned by `xattrs_integration_test.rs` (`smb_integration_a_tag_sweep_*`) and `tag_pool::tests`; the bench takes
+  `CMDR_TAG_POOL_SIZE` and `--inflight N`.
 
 ## Xattrs on copies
 

@@ -565,6 +565,7 @@ pub(crate) fn entry_from_metadata(
         owner: os.owner,
         group: os.group,
         is_hidden: is_hidden_by_name(&row.name.wire()) || os.flag_hidden || dot_hidden.contains(&*row.name.wire()),
+        listed_flags: os.listed_flags,
         ..FileEntry::new(row.name, row.path, is_dir, is_symlink)
     }
 }
