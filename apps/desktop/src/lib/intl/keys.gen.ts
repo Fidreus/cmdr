@@ -5936,6 +5936,8 @@ export type MessageKey =
   | 'settings.logging.openLogFile'
   | 'settings.managed.rowNote'
   | 'settings.managed.sectionNote'
+  | 'settings.managed.summary.agentAccess'
+  | 'settings.managed.summary.agentAccessOff'
   | 'settings.managed.summary.ai'
   | 'settings.managed.summary.aiOff'
   | 'settings.managed.summary.cloudHostsOnly'

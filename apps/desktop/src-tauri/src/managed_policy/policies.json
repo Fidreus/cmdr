@@ -78,31 +78,6 @@
       "kind": "bool",
       "displayName": "Turn off agent access",
       "explain": "Cmdr lets no agent in: the agent socket never starts, so no program can drive Cmdr through its MCP tools, and the \"Let agents use Cmdr\" setting stays off. An agent already connected is disconnected when the policy arrives.\n\nIf you disable or don't configure this policy, users choose in Cmdr's settings."
-    },
-    {
-      "name": "DisableAgentGrants",
-      "kind": "bool",
-      "displayName": "Turn off agent permissions",
-      "explain": "Agents can't ask for a standing permission, and users can't give one. Every agent works under the rule for an agent nobody allowed: it sees only what any program could. Permissions given before stay stored and wake up if you disable this policy.\n\nIf you disable or don't configure this policy, users decide in Cmdr's settings."
-    },
-    {
-      "name": "DisableAgentGrantContents",
-      "kind": "bool",
-      "displayName": "Don't let agents read file contents",
-      "explain": "No agent permission includes reading what's inside files. The \"contents\" choice shows turned off and locked, and an agent that already has a permission loses its contents part. Agents can still list names and sizes in the places they're allowed.\n\nIf you disable or don't configure this policy, users decide in Cmdr's settings."
-    },
-    {
-      "name": "AllowedAgentGrantPlaces",
-      "kind": "stringList",
-      "displayName": "Places agents may be given",
-      "label": "Places:",
-      "explain": "Users can give agents access only to the places in this list. Each entry is one of: home, desktop, documents, downloads, media, cloud, externalDrives, networkShares, savedServers, devices, pickedFolders. A place outside the list shows turned off and locked, and an agent that already has it loses it. Case doesn't matter. Cmdr skips entries it can't read, and a value it can't read as a list allows no place.\n\nAn empty list (what Group Policy writes when you enable this policy with no entries) counts as not configured, because Windows leaves the same empty list behind when you disable it. To allow no place at all, use \"Turn off agent permissions\".\n\nIf you disable or don't configure this policy, users may give any place."
-    },
-    {
-      "name": "DisableAgentGrantDefaults",
-      "kind": "bool",
-      "displayName": "Start every agent permission unticked",
-      "explain": "In the dialog where a person gives an agent access, every place starts unticked for every agent, so each one takes a deliberate tick. Users can still tick the places they want.\n\nIf you disable or don't configure this policy, the dialog starts with its usual choices."
     }
   ]
 }

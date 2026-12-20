@@ -521,33 +521,18 @@ pub async fn set_agent_socket<R: Runtime + 'static>(app: &AppHandle<R>, on: bool
         super::socket::stop_socket();
         return Ok(());
     }
-    if let Some(refusal) = access_refusal(&crate::managed_policy::current()) {
-        return Err(refusal);
-    }
-    let data_dir = crate::config::resolved_app_data_dir(app)
-        .map_err(|e| format!("The agent socket: could not resolve the data dir: {e}"))?;
-    super::socket::start_socket(app.clone(), &data_dir)
-        .await
-        .map_err(|err| format!("The agent socket didn't start: {err}"))
-}
-
-/// Why the organization's policy keeps the agent socket from starting, in words the settings
-/// window can show. `None` when nothing in the policy stands in the way. The one door every start
-/// goes through (`set_agent_socket`), so no caller needs its own check.
-fn access_refusal(policy: &crate::managed_policy::ManagedPolicy) -> Option<String> {
-    policy
-        .agents()
-        .access_off()
-        .then(|| "Your organization turned off agent access, so Cmdr can't let agents in.".to_string())
-}
-
-/// The organization's policy just changed: when it now turns agent access off, close the socket at
-/// once, so a running agent doesn't outlive the policy.
-pub fn on_policy_applied(policy: &crate::managed_policy::ManagedPolicy) {
-    if policy.agents().access_off() {
-        super::socket::stop_socket();
-        crate::background::agents_switched(false);
-    }
+    super::policy::start_unless_refused(
+        crate::managed_policy::current,
+        || async {
+            let data_dir = crate::config::resolved_app_data_dir(app)
+                .map_err(|e| format!("The agent socket: could not resolve the data dir: {e}"))?;
+            super::socket::start_socket(app.clone(), &data_dir)
+                .await
+                .map_err(|err| format!("The agent socket didn't start: {err}"))
+        },
+        super::socket::stop_socket,
+    )
+    .await
 }
 
 /// Returns the port the MCP server is actually listening on, or `None` if not running.
@@ -568,18 +553,6 @@ mod transport_characterization;
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_socket_start_refuses_while_the_policy_turns_agent_access_off() {
-        use crate::managed_policy::testing::{DISABLE_AGENT_ACCESS, DISABLE_AGENT_GRANTS, forcing};
-        assert_eq!(access_refusal(&crate::managed_policy::ManagedPolicy::default()), None);
-        assert_eq!(
-            access_refusal(&forcing(&[DISABLE_AGENT_GRANTS])),
-            None,
-            "grants off isn't access off"
-        );
-        assert!(access_refusal(&forcing(&[DISABLE_AGENT_ACCESS])).is_some());
-    }
 
     #[test]
     fn resolve_bind_strategy_zero_means_ephemeral() {

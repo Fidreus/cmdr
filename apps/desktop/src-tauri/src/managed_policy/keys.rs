@@ -39,6 +39,30 @@ pub const ALL_KEYS: [&str; 15] = [
     DISABLE_AGENT_GRANT_DEFAULTS,
 ];
 
+/// Keys Cmdr parses but the public mirrors (`policies.json` and so the Group Policy template, `/mdm`, and
+/// `/trust`) don't list yet: admins can't deploy a key that nothing enforces. Copy ahead of code is
+/// the one thing this list prevents. A key leaves it (one line here, then the mirrors, which
+/// `public_docs_test.rs` demands) when the milestone that enforces it lands:
+/// - `DisableAgentGrants`, `DisableAgentGrantContents`, `AllowedAgentGrantPlaces`: G6a (the grant
+///   book clamps live grants by `GrantLimits`, G1) and the dialog's locked rows (G6b).
+/// - `DisableAgentGrantDefaults`: G6b (the dialog's starting ticks).
+#[cfg(test)]
+pub const UNPUBLISHED_KEYS: [&str; 4] = [
+    DISABLE_AGENT_GRANTS,
+    DISABLE_AGENT_GRANT_CONTENTS,
+    ALLOWED_AGENT_GRANT_PLACES,
+    DISABLE_AGENT_GRANT_DEFAULTS,
+];
+
+/// Every key the public mirrors list, in [`ALL_KEYS`] order.
+#[cfg(test)]
+pub fn published_keys() -> Vec<&'static str> {
+    ALL_KEYS
+        .into_iter()
+        .filter(|key| !UNPUBLISHED_KEYS.contains(key))
+        .collect()
+}
+
 /// A parse result: the policy, plus one line per value we couldn't read as written. The cache logs
 /// the warnings when they change, so a bad profile warns once, not on every read.
 #[derive(Debug, Clone, PartialEq, Eq)]

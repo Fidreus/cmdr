@@ -8,7 +8,7 @@
 //!   `0` = false, anything else true, and `MaxUpdateVersion` as a major version.
 //! - `REG_SZ` / `REG_EXPAND_SZ` → a string (not expanded: no policy value names a path).
 //! - `REG_MULTI_SZ`, or a subkey of string values (what an ADMX `<list>` element writes, named
-//!   `1`, `2`, …) → an array of strings, for `AllowedCloudAIHosts`. An empty subkey is not set:
+//!   `1`, `2`, …) → an array of strings, for the list keys. An empty subkey is not set:
 //!   Group Policy leaves one behind when the list policy is disabled.
 //! - Anything else (`REG_BINARY`, `REG_NONE`, a malformed length or UTF-16) → data, the wrong type
 //!   for every key, so the key takes its most restrictive reading (rule 4).
@@ -315,15 +315,10 @@ mod tests {
                     hive(vec![entry(name, REG_DWORD, 1u32.to_le_bytes().to_vec())], Vec::new())
                 }
                 Kind::String => hive(vec![entry(name, REG_SZ, sz("0.52"))], Vec::new()),
-                Kind::StringList => {
-                    // Each list key reads its own vocabulary: hosts, or grant place tokens.
-                    let item = if name == keys::ALLOWED_AGENT_GRANT_PLACES {
-                        "documents"
-                    } else {
-                        "api.openai.com"
-                    };
-                    hive(Vec::new(), vec![(name.to_string(), vec![entry("1", REG_SZ, sz(item))])])
-                }
+                Kind::StringList => hive(
+                    Vec::new(),
+                    vec![(name.to_string(), vec![entry("1", REG_SZ, sz("api.openai.com"))])],
+                ),
             };
             assert!(on.warnings.is_empty(), "{name}: {:?}", on.warnings);
             assert_eq!(

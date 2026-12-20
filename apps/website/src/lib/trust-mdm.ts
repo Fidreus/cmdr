@@ -75,14 +75,6 @@ const policyEffects: Record<string, string> = {
     "Every connection Cmdr makes to an SMB share is encrypted, even when the server doesn't ask for it, and Cmdr doesn't connect to a server that can't encrypt. Guest connections can't be encrypted, so users sign in. \"Always require SMB encryption\" stays on, and users can't turn it off. It covers Cmdr's own connections: the macOS connection a mounted share keeps for Finder follows macOS's settings. A connection that's already open when the policy arrives keeps going until it reconnects.",
   DisableAgentAccess:
     'No agent can reach Cmdr: the agent socket never starts, so no program can drive Cmdr through its MCP tools, and "Let agents use Cmdr" stays off. An agent already connected is disconnected when the policy arrives.',
-  DisableAgentGrants:
-    "Agents can't ask for a standing permission, and users can't give one. Every agent works under the rule for an agent nobody allowed: it sees only what any program could. Permissions given before stay stored and wake up if you remove the key.",
-  DisableAgentGrantContents:
-    'No agent permission includes reading what\'s inside files. The "contents" choice shows turned off and locked, and an agent that already has a permission loses its contents part. Agents can still list names and sizes in the places they\'re allowed.',
-  AllowedAgentGrantPlaces:
-    "Users can give agents access only to the places in this list: <code>home</code>, <code>desktop</code>, <code>documents</code>, <code>downloads</code>, <code>media</code>, <code>cloud</code>, <code>externalDrives</code>, <code>networkShares</code>, <code>savedServers</code>, <code>devices</code>, and <code>pickedFolders</code>. A place outside the list shows turned off and locked, and an agent that already has it loses it. Cmdr skips entries it can't read, and a value it can't read as a list allows no place.",
-  DisableAgentGrantDefaults:
-    'In the dialog where a person gives an agent access, every place starts unticked for every agent, so each one takes a deliberate tick. Users can still tick the places they want.',
 }
 
 const policies = policyDefinition.policies as { name: string; kind: PolicyKind }[]

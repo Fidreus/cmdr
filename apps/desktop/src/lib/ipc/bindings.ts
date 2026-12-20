@@ -17144,6 +17144,8 @@ export type ManagedPolicyView = {
   securityLogRequired: boolean
   // The organization requires every SMB session to be encrypted, so that switch is pinned on.
   smbEncryptionRequired: boolean
+  // The organization turned agent access off, so the agent switch is pinned off.
+  agentAccessDisabled: boolean
   updates: UpdatePolicyView
   ai: AiPolicyView
   lockedSettings: LockedSetting[]

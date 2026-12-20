@@ -1,7 +1,8 @@
 //! What the organization says about agent access (§ 11 of `docs/specs/agent-grants-plan.md`): the five
 //! `Disable…Agent…` / `AllowedAgentGrantPlaces` keys as typed answers. Each key has its own field and
 //! its own method, so dropping one key is deleting one field, one method, one parse line, and its rows
-//! in `keys.rs`, `locked.rs`, and the public mirror.
+//! in `keys.rs`, plus `locked.rs` and the public mirror where the key has them (only
+//! `DisableAgentAccess` does so far).
 
 /// A row of the agent permission dialog an organization may allow, by the token its list value uses
 /// (`AllowedAgentGrantPlaces`). The same row tokens as the grants' places.

@@ -125,7 +125,7 @@ fn apply_change(change: &Change) {
     );
     crate::security_log::on_policy_applied(Some(&change.old), &change.new);
     crate::network::smb_encryption::on_policy_applied(&change.new);
-    crate::mcp::on_policy_applied(&change.new);
+    crate::mcp::stop_for_policy(&change.new);
     if let Some(app) = APP.get() {
         let payload = ManagedPolicyChanged {
             policy: ManagedPolicyView::from(&*change.new),
@@ -136,7 +136,18 @@ fn apply_change(change: &Change) {
         crate::ai::managed::apply_policy_change(app, &change.old, &change.new);
         // A pin on `appearance.appColor` or `theme.mode` wins over the theme's own.
         crate::themes::on_policy_applied(app);
+        crate::mcp::restore_after_policy(app, &change.old, &change.new);
     }
+}
+
+/// A policy change applied with no app handle (the part of `apply_change` that needs none), so a
+/// test can prove it stops the agent socket.
+#[cfg(test)]
+pub fn apply_change_for_test(old: ManagedPolicy, new: ManagedPolicy) {
+    apply_change(&Change {
+        old: Arc::new(old),
+        new: Arc::new(new),
+    });
 }
 
 fn summary(policy: &ManagedPolicy) -> String {
