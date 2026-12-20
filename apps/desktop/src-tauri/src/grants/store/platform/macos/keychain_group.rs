@@ -260,9 +260,13 @@ mod tests {
     /// The account is test-scoped; nothing of David's is reachable (there's no entitlement to reach it with).
     #[test]
     fn an_unentitled_binary_is_refused_with_missing_entitlement_on_every_op() {
+        // A session with a login keychain answers `-34018` (`MissingEntitlement`); a headless CI runner with no
+        // keychain at all answers before the entitlement check (`Unreadable`). Either way it's refused, never `Ok`.
+        let refused =
+            |r: Result<_, StoreFault>| matches!(r, Err(StoreFault::MissingEntitlement | StoreFault::Unreadable));
         let item = SecItem::new("grants-v1-test-only-never-real".to_owned());
-        assert_eq!(item.read(), Err(StoreFault::MissingEntitlement));
-        assert_eq!(item.write(b"x"), Err(StoreFault::MissingEntitlement));
-        assert_eq!(item.delete(), Err(StoreFault::MissingEntitlement));
+        assert!(refused(item.read().map(|_| ())), "read must be refused");
+        assert!(refused(item.write(b"x")), "write must be refused");
+        assert!(refused(item.delete()), "delete must be refused");
     }
 }
