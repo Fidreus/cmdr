@@ -96,8 +96,9 @@ forever; the app can't reach that, since `setup()` installs the engine first. `c
 `tool_result` / `tool_error` map `ToolFailure` back onto `ToolError` field for field, as plain functions (a `From` would
 read as a reach back into `tools`: `scripts/check/checks/DETAILS.md` § "The six traps").
 
-**Decision: `WriteIntent` is a fact a host reads, never builds.** `CallCtx.agreed` holds what a person agreed to; the
-type is `#[non_exhaustive]`, so only the tools plan one, from a call's params
+**Decision: `WriteIntent` is a fact a host reads, never builds.** `CallCtx.consent` says where a call stands on a
+person's yes (`Agreed(intent)`, `NobodyToAsk` for true direct mode only, `NotAsked` for a call whose ask plan found
+nothing to ask about); the type is `#[non_exhaustive]`, so only the tools plan one, from a call's params
 (`crates/cmdr-agent-tools/src/write/intent.rs`). Its verdict is the engine's `Reversibility`, its kind the engine's
 `PlannedWrite`, its policy the engine's `ConflictResolution` (never `Stop`), so a rule the engine learns reaches every
 write; a transfer's expected sources join it with the transfer tools.
@@ -241,10 +242,16 @@ refusal `TransferRefusal`, and its `run` is `transfer::start`. `move_items` (M9a
 calls `plan_transfer`, and a handler `start_transfer`, over the same request. ❌ A tool adds no check of its own:
 whatever keeps a copy safe lives in the layer, so no tool can run around it.
 
-- **`dryRun`** answers a fresh plan (`wouldCopy` with each item's path, `into`, `onConflict`, `foldersMerge`, the
-  `cautions` a person would be asked about, `reversibility`) and starts nothing: no operation, no journal row, no queue
-  entry. The same gate refuses first, so a dry run never says "fine" for what the real call refuses. It asks nobody (the
-  app's `plan_copy_items` returns `NoAsk`), and it ignores anything a person agreed to.
+- **`dryRun`** answers a fresh plan (`wouldCopy`: each item's `path`, `name`, and `result`, which is `lands`,
+  `skippedTaken`, or `landsBesideTaken`; plus `into`, `onConflict`, `foldersMerge`, the `cautions` a person would be
+  asked about, and `reversibility`) and starts nothing: no operation, no journal row, no queue entry. The same gate
+  refuses first, so a dry run never says "fine" for what the real call refuses. It asks nobody (the app's
+  `plan_copy_items` returns `NoAsk`), and it ignores anything a person agreed to. It shows an agent the `cautions` only
+  a person would otherwise see: they're rule-derived, and direct mode's `needsPerson` carries the same list.
+- **What stayed behind reaches the agent**: a copy's engine leaves protected entries, links it can't land, and taken
+  names out and records them on `write-settled`; the host attaches that skip list to the settled record, and
+  `operation_status` answers it as `outcome.leftOut` (`total`, plus each item's `path` and typed `reason`, capped). A
+  settled record rebuilt from the journal (the ring forgot it) has no skip list, so no `leftOut`.
 
 - **One plan, one intent** (`plan`): place every end on a live volume (a miss is an `Ok` answer), hold one source volume
   (`sourcesSpanVolumes`), run the gate over every source and every landing, read the destination's identity, fingerprint
@@ -281,9 +288,11 @@ whatever keeps a copy safe lives in the layer, so no tool can run around it.
   against that set; with nobody asked, it's empty. The start recomputes the text-level cautions and refuses
   `needsPerson` for ground that wasn't on the question (one that went away is no new risk); what a rename would carry
   isn't walked a third time, since the engine walks after admission.
-- **What a person agreed to is what runs** (`start`): with `CallCtx::agreed` the start reads sources, destination,
-  policy, and verdict from it and never from the request (`agreed` for another kind of write is the host's break). With
-  nobody asked (direct mode) it plans from the request, then holds itself to that plan the same way.
+- **What a person agreed to is what runs** (`start`): with `Consent::Agreed` the start reads sources, destination,
+  policy, and verdict from it and never from the request (an intent for another kind of write is the host's break). With
+  `NobodyToAsk` (direct mode) it plans from the request, then holds itself to that plan the same way. With `NotAsked`
+  (the ask plan saw a miss, so nobody was asked) it plans too, and refuses `changedWhileAsking` if every end now places,
+  since a person was never shown this: a volume connected between the ask and the start must not run unasked.
 - **Held to what was planned**: the start re-runs the gate over every end (a folder on a source's path may have become a
   link while the question was up), reads the destination's identity again and refuses `destinationChanged` on a
   mismatch, and hands the engine `ExpectedSources` (a source changed after the plan is left out at admission, skip
@@ -486,16 +495,16 @@ read.
 
 ## The public surface
 
-Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19, at M1 + M2 + M3a + TC1 + M3b + M4 + M6
+Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-20, at M1 + M2 + M3a + TC1 + M3b + M4 + M6
 
-- M7 + M5 + M8b1): 55 root promises, five public modules, 51 items in them. Item by item:
+- M7 + M5 + M8b1 + M8b2): 56 root promises, five public modules, 53 items in them. Item by item:
 
 * **Shared shapers (8)**: `is_false`, `holds_escape`, `shown`, `shown_opt`, `shown_location` (M3b: the `location`
   serializer the app's pane tools share), `string_list_param`, `status_token`, `freshness_token`. The app's tools and
   the crate's both read them, so one copy (`is_zero` is crate-private: no app tool reads it).
-* **`pub mod schemas` (12 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
-  `operation_status`, `about_item`, `search`, `list_dir`, `folder_sizes`, `create_folder`, `create_file`, `tag_items`.
-  One fn per tool, named after it, so the app's table names `cmdr_agent_tools::schemas::<tool>()`.
+* **`pub mod schemas` (13 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
+  `operation_status`, `about_item`, `search`, `list_dir`, `folder_sizes`, `create_folder`, `create_file`, `tag_items`,
+  `copy_items`. One fn per tool, named after it, so the app's table names `cmdr_agent_tools::schemas::<tool>()`.
 * **`pub mod jobs` (5 items)**: the job tools' handlers.
 * **`pub mod read` (9 items)**: the handlers `about_item`, `search`, `list_dir`, and `folder_sizes`; `human_size`, the
   one spoken-size formatter (`≥` and `~` inside the string) the app's about card shares with `list_dir`; and the four
@@ -504,8 +513,8 @@ Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19
 * **`pub mod write` (7 items, M7 + M8b1 + M8b2)**: the four write tools' handlers (`copy_items` joins in M8b2), and the
   transfer layer's `TransferKind`, `plan_transfer`, and `start_transfer`.
 
-* **Call types (5)**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`, every handler's signature, and `Caution`
-  (M8b1), a `WriteIntent` field the host's question words.
+* **Call types (6)**: `CallCtx`, `Consent`, `WriteIntent`, `ToolFailure`, `ToolAnswer`, every handler's signature, and
+  `Caution` (M8b1), a `WriteIntent` field the host's question words.
 * **The host (2)**: `Host`, `HostBuilder`. No `HandleType`: `Host` is a struct of values and seams, not a handle with
   behavior.
 * **Seams (15)**: `VolumeFactsSource` (M1); `DiskAccess` and its `DiskAccessFact` (M3a); `OperationLogReads`,

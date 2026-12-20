@@ -1,6 +1,6 @@
 //! The transfer layer: what a write that moves existing things (copy, move, and the tools after
-//! them) plans, asks about, and starts from. No user-visible tool sits on it yet; `copy_items` and
-//! `move_items` call [`plan`] and [`start`] below.
+//! them) plans, asks about, and starts from. `copy_items` (and `move_items` after it) calls [`plan`]
+//! and [`start`] below.
 //!
 //! **A transfer is planned once and runs from that plan.** [`plan`] places every end on a live
 //! volume, holds one source volume, runs the sensitive gate over every source and every place a
@@ -140,6 +140,8 @@ pub(super) enum TransferAnswer {
     DryRun {
         kind: TransferKind,
         intent: Box<WriteIntent>,
+        /// Each top-level item: whether its name is already taken at the destination.
+        taken: Vec<bool>,
     },
     /// An end couldn't be placed.
     Miss(Box<PlacedMiss>),
@@ -149,16 +151,26 @@ pub(super) enum TransferAnswer {
 pub(super) fn shape(answer: TransferAnswer) -> Value {
     match answer {
         TransferAnswer::Miss(miss) => wire(&*miss),
-        TransferAnswer::DryRun { kind, intent } => wire(&json!({
+        TransferAnswer::DryRun { kind, intent, taken } => wire(&json!({
             "dryRun": true,
+            // Each item, and what its name meets at the destination: it lands, it's skipped
+            // because the name is taken, or it lands beside the taken one under a free name.
             (match kind {
                 TransferKind::Copy => "wouldCopy",
                 TransferKind::Move => "wouldMove",
-            }): intent.sources.iter().map(|place| &place.path).collect::<Vec<_>>(),
+            }): intent.sources.iter().zip(&taken).map(|(place, taken)| json!({
+                "path": place.path,
+                "name": leaf_of(&place.path),
+                "result": match (taken, intent.policy) {
+                    (false, _) => "lands",
+                    (true, ConflictResolution::Rename) => "landsBesideTaken",
+                    (true, ConflictResolution::Skip | ConflictResolution::Stop | ConflictResolution::Overwrite | ConflictResolution::OverwriteSmaller | ConflictResolution::OverwriteOlder) => "skippedTaken",
+                },
+            })).collect::<Vec<_>>(),
             "into": intent.destination,
             "onConflict": match intent.policy {
                 ConflictResolution::Rename => "keepBoth",
-                _ => "skip",
+                ConflictResolution::Skip | ConflictResolution::Stop | ConflictResolution::Overwrite | ConflictResolution::OverwriteSmaller | ConflictResolution::OverwriteOlder => "skip",
             },
             "foldersMerge": intent.folders_merge,
             // A person's yes would be asked for these; with nobody to ask (direct mode), the real
@@ -510,6 +522,18 @@ async fn is_folder(engine: &cmdr_operations::Operations, volume_id: &str, place:
     }
 }
 
+/// Whether anything is at `place` (app text) on `volume_id` now. A place that can't be read counts
+/// as taken: the stricter answer, since it can only add a skip to what the dry run says.
+async fn is_taken(engine: &cmdr_operations::Operations, volume_id: &str, place: &str) -> bool {
+    let Ok(path) = app_path::<TransferRefusal>(place, "paths") else {
+        return true;
+    };
+    match engine.resolve_source_volume(volume_id, Some(&path)).await {
+        Some((volume, _)) => volume.exists(&path).await,
+        None => true,
+    }
+}
+
 /// Each top-level item's own name: what lands in the destination.
 fn leaf_names(sources: &[AppPathBuf]) -> Vec<String> {
     sources
@@ -590,7 +614,17 @@ pub(super) async fn start(
     // A dry run answers a fresh plan and starts nothing, whatever a person agreed to.
     if request.dry_run == Some(true) {
         return Ok(match plan(host, kind, request).await? {
-            Planned::Ready(intent) => TransferAnswer::DryRun { kind, intent },
+            Planned::Ready(intent) => {
+                let mut taken = Vec::with_capacity(intent.sources.len());
+                if let (Some(engine), Some(destination)) = (host.engine(), intent.destination.as_ref()) {
+                    let folder = destination.path.trim_end_matches('/');
+                    for source in &intent.sources {
+                        let landing = format!("{folder}/{}", leaf_of(&source.path));
+                        taken.push(is_taken(engine, &destination.volume_id, &landing).await);
+                    }
+                }
+                TransferAnswer::DryRun { kind, intent, taken }
+            }
             Planned::Miss(miss) => TransferAnswer::Miss(miss),
         });
     }

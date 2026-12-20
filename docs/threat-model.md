@@ -379,6 +379,10 @@ risk.
       symlinks").
     - **A selected remote link**: a top-level source on a server is judged by its name, and the copy materializes what
       it points at, as for a person; only links INSIDE a tree are left out.
+    - **A person's Retry of an agent's failed copy**: the queue window's Retry re-runs the operation with its original
+      start config (`crates/cmdr-operations/src/routing/retry.rs`), so it keeps the clash answer and the ground a person
+      agreed to, but runs no gate again, binds no expected sources, and credits the person. The click is a person's, and
+      the engine's leave-out rules still hold; accepted.
     - **A hard link** to a protected file elsewhere passes every name rule, for the read gate and the write gate alike;
       an agent can't create one, so it's a residual of what's already on disk.
     - **A repo's own hooks**: a repo an agent copies or moves to a fresh place keeps its `.git/hooks` (they run only

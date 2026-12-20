@@ -641,6 +641,12 @@ adds no check of its own and every copy goes through M8b1's gate and scoped yes.
   the copy dialog"); `askCmdr.tool.copyItems.*` is new, English only.
 - `dryRun` joined `TransferRequest` (so `move_items` has it too). It answers a fresh plan and starts nothing; its `ask:`
   returns `NoAsk`, since nothing runs. The gate refuses first, so a dry run never says "fine" for a refused copy.
+- **Review round (2026-12-20)**: `CallCtx::agreed` became `consent` (`Agreed`, `NobodyToAsk`, `NotAsked`), so a call
+  whose ask plan saw a miss can't start unasked once the volume connects; `operation_status` answers `outcome.leftOut`
+  (the engine's skip list, with typed reasons); `dryRun` names each item's result (`lands`, `skippedTaken`,
+  `landsBesideTaken`); the rail's `done` label is neutral ("Handled a copy request"). DONE ran in the dev app (an
+  ordinary copy, a copy with a protected entry left out, and a copy behind a person's yes; `operation_status` after
+  each), on the boot disk only: the second volume kind is covered by cells (`InMemoryVolume`), not the app.
 - Cancel mid-copy keeps what landed and journals it in the engine (`journal_capture_volume_tests`), which `copy_items`
   calls unchanged; no tool-level cell repeats it.
 

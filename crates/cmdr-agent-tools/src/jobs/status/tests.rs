@@ -9,7 +9,7 @@ use cmdr_operation_log::store::{OperationLogStore, open_read_connection, operati
 use cmdr_operation_log::types::{Initiator, NotRollbackableReason, OpKind, RollbackState, SearchCoverage};
 use cmdr_operation_log::writer::{FinalizeOperation, OpenOperation, OperationLogWriter};
 use cmdr_operations::testing::{QueuedOperationFixture, TestOperations};
-use cmdr_operations::{WriteOperationError, WriteOperationType};
+use cmdr_operations::{SkipCause, SkippedItem, SkippedItems, WriteOperationError, WriteOperationType};
 use tokio::sync::watch;
 
 use super::*;
@@ -507,11 +507,11 @@ fn progress_speaks_its_numbers_and_never_a_wrong_zero() {
 
 // ── What stayed behind ─────────────────────────────────────────────────────
 
-fn left_out(items: &[(&str, cmdr_operations::SkipCause)], total: u64) -> cmdr_operations::SkippedItems {
-    cmdr_operations::SkippedItems {
+fn left_out(items: &[(&str, SkipCause)], total: u64) -> SkippedItems {
+    SkippedItems {
         items: items
             .iter()
-            .map(|(path, reason)| cmdr_operations::SkippedItem {
+            .map(|(path, reason)| SkippedItem {
                 path: (*path).to_string(),
                 reason: *reason,
             })
@@ -520,7 +520,7 @@ fn left_out(items: &[(&str, cmdr_operations::SkipCause)], total: u64) -> cmdr_op
     }
 }
 
-async fn outcome_of_copy_leaving_out(skipped: Option<cmdr_operations::SkippedItems>) -> Value {
+async fn outcome_of_copy_leaving_out(skipped: Option<SkippedItems>) -> Value {
     let engine = TestOperations::new();
     let settled = FakeSettled::new();
     settled.settle(
@@ -536,7 +536,6 @@ async fn outcome_of_copy_leaving_out(skipped: Option<cmdr_operations::SkippedIte
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_copy_that_left_entries_out_names_each_with_its_reason() {
-    use cmdr_operations::SkipCause;
     // One cell per kind: a protected entry (where it sat, or where it would have landed), a link
     // the destination couldn't hold, and the count past the cap.
     let outcome = outcome_of_copy_leaving_out(Some(left_out(

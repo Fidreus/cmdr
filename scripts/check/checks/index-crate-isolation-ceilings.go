@@ -1198,9 +1198,12 @@ var surfaceGuardedCrates = []struct {
 		// M8b2 (#1993, `copy_items`) adds exactly the two fns the line above promised: its schema
 		// fn and its handler fn. Its request, answer, and refusal are the layer's, crate-private.
 		// Measured 2026-12-20: 55 root promises, 53 items.
+		//
+		// The M8b2 review adds `Consent` (a call's standing on a person's yes: agreed, nobody to ask, or
+		// not asked), the type `CallCtx::consent` carries, so a host can build one: 56 root promises.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
-			RootPromises:   55,
+			RootPromises:   56,
 			PublicModules:  5,
 			SubsystemItems: 53,
 		},

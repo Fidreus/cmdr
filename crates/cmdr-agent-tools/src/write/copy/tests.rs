@@ -219,7 +219,10 @@ async fn a_dry_run_answers_the_plan_and_starts_nothing() {
     let answer = copy_items(&rig.host, &agent_call(), &params).await.expect("a plan");
 
     assert_eq!(answer["dryRun"], true);
-    assert_eq!(answer["wouldCopy"], json!([rig.path("docs/a.txt")]));
+    assert_eq!(
+        answer["wouldCopy"],
+        json!([{ "path": rig.path("docs/a.txt"), "name": "a.txt", "result": "lands" }])
+    );
     assert_eq!(answer["into"]["path"], rig.path("out"));
     assert_eq!(answer["onConflict"], "skip");
     assert_eq!(answer["reversibility"], json!({ "verdict": "fullyRollbackable" }));
@@ -233,32 +236,54 @@ async fn a_dry_run_answers_the_plan_and_starts_nothing() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_dry_run_leaves_no_journal_row() {
+async fn a_dry_run_leaves_no_journal_row_and_the_real_call_does() {
     let log = TestOperationLog::new("copy-items-dry");
-    let engine = TestOperations::journaling_into(&log);
+    let sink = Arc::new(CollectorEventSink::new());
+    let gate = Arc::new(FsGate::default());
+    let (factory_sink, hook) = (sink.clone(), leave_out_hook(gate.clone() as Arc<dyn ContentGate>));
+    let log_handle = log.log().clone();
+    let engine = TestOperations::with(|builder| {
+        builder
+            .operation_log(log_handle)
+            .operation_sinks(Box::new(move || factory_sink.clone() as Arc<dyn OperationEventSink>))
+            .protected_entries(hook)
+    });
     engine.register_local_root();
     let host = write_host_gated(
         &engine,
         vec![local_fact("root", "/", true)],
         None,
-        Some(Arc::new(FsGate::default()) as Arc<dyn ContentGate>),
+        Some(gate as Arc<dyn ContentGate>),
     );
     let dir = tempfile::tempdir().expect("a scratch folder");
     let root = dir.path().canonicalize().expect("real");
     std::fs::create_dir_all(root.join("out")).expect("seed");
     std::fs::write(root.join("a.txt"), "a").expect("seed");
-    let params = json!({
+    let mut params = json!({
         "paths": [root.join("a.txt").to_string_lossy()],
         "destination": root.join("out").to_string_lossy(),
         "dryRun": true,
     });
-    copy_items(&host, &agent_call(), &params).await.expect("a plan");
-    let conn = open_read_connection(log.db()).expect("read connection");
-    assert!(
+    let journaled = || {
+        let conn = open_read_connection(log.db()).expect("read connection");
         cmdr_operation_log::store::recent_operations(&conn, 100)
             .expect("rows")
-            .is_empty(),
-        "a dry run journals nothing"
+            .len()
+    };
+
+    copy_items(&host, &agent_call(), &params).await.expect("a plan");
+    // The journal's writer runs on its own thread, so give a row the time it would need before
+    // saying there is none: the control below proves a real call's row shows up in this window.
+    wait_until_async(WAIT, "the settle", || true).await;
+    assert_eq!(journaled(), 0, "a dry run journals nothing");
+
+    params["dryRun"] = json!(false);
+    copy_items(&host, &agent_call(), &params).await.expect("it starts");
+    wait_until_async(WAIT, "the real copy's row", || journaled() == 1).await;
+    assert_eq!(
+        journaled(),
+        1,
+        "the control: the same call without `dryRun` journals one"
     );
 }
 
@@ -274,17 +299,165 @@ async fn a_dry_run_still_refuses_what_the_real_call_refuses() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_dry_run_says_what_a_person_would_be_asked_about() {
+async fn a_dry_run_refuses_a_landing_in_an_autostart_place_before_any_question() {
     let rig = rig();
     rig.make("kit/LaunchAgents/x.plist", "run me");
     rig.make("home/LaunchAgents/keep.plist", "mine");
     let mut params = rig.params(&["kit/LaunchAgents"], "home");
     params["dryRun"] = json!(true);
     let answer = copy_items(&rig.host, &agent_call(), &params).await;
-    // The folder named `LaunchAgents` lands in an autostart place: the gate refuses it before any
+    // A folder named `LaunchAgents` lands in an autostart place: the gate refuses it before any
     // question, dry run or not.
     let (_, token, _) = refused(answer);
     assert_eq!(token, "writeProtected");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_dry_run_says_what_a_person_would_be_asked_and_direct_mode_refuses_the_same() {
+    // `Library` merging into a `Library` that's there: the host's rules flag that landing, so a
+    // person would be asked, and with nobody to ask the real call refuses `needsPerson`.
+    let rig = rig();
+    rig.make("kit/Library/x.txt", "x");
+    rig.make("home/Library/keep.txt", "mine");
+    let mut params = rig.params(&["kit/Library"], "home");
+    let real = refused(copy_items(&rig.host, &agent_call(), &params).await);
+    assert_eq!(real.1, "needsPerson");
+
+    params["dryRun"] = json!(true);
+    let dry = copy_items(&rig.host, &agent_call(), &params).await.expect("a plan");
+    assert_eq!(dry["foldersMerge"], true);
+    let cautions = &dry["cautions"];
+    assert_eq!(cautions.as_array().map(Vec::len), Some(1), "{dry}");
+    assert_eq!(cautions[0]["why"], "landsInProtected");
+    assert_eq!(
+        cautions, &real.2["cautions"],
+        "the dry run says what the real refusal says"
+    );
+    assert!(!rig.started(), "nothing ran");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_dry_run_names_what_each_policy_does_with_a_taken_name() {
+    let rig = rig();
+    rig.make("docs/a.txt", "a");
+    rig.make("docs/b.txt", "b");
+    rig.make("out/a.txt", "taken");
+    for (policy, expected) in [("skip", "skippedTaken"), ("keepBoth", "landsBesideTaken")] {
+        let mut params = rig.params(&["docs/a.txt", "docs/b.txt"], "out");
+        params["dryRun"] = json!(true);
+        params["onConflict"] = json!(policy);
+        let dry = copy_items(&rig.host, &agent_call(), &params).await.expect("a plan");
+        let results: Vec<&str> = dry["wouldCopy"]
+            .as_array()
+            .expect("items")
+            .iter()
+            .map(|item| item["result"].as_str().expect("a result"))
+            .collect();
+        assert_eq!(results, [expected, "lands"], "{policy}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_dry_run_ignores_what_a_person_agreed_to_and_starts_nothing() {
+    let rig = rig();
+    rig.make("docs/a.txt", "a");
+    rig.dir("out");
+    let agreed = plan_transfer(&rig.host, TransferKind::Copy, &rig.params(&["docs/a.txt"], "out"))
+        .await
+        .expect("it plans")
+        .expect("every end places");
+    let mut params = rig.params(&["docs/a.txt"], "out");
+    params["dryRun"] = json!(true);
+    let answer = copy_items(&rig.host, &agreed_call(agreed), &params)
+        .await
+        .expect("a plan");
+    assert_eq!(answer["dryRun"], true);
+    assert!(!rig.started() && names_in(&rig.root.join("out")).is_empty());
+}
+
+// ============================================================================
+// What stayed behind, by kind
+// ============================================================================
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_entry_that_would_land_in_protected_ground_stays_behind_as_protected() {
+    // `LaunchAgents` under a copied folder is judged where it would land: left out, counted.
+    let rig = rig();
+    rig.make("kit/a.txt", "a");
+    rig.make("kit/LaunchAgents/x.plist", "run me");
+    rig.dir("home");
+    copy_items(&rig.host, &agent_call(), &rig.params(&["kit"], "home"))
+        .await
+        .expect("it starts");
+    let skipped = rig.settled().await.expect("a skip list");
+    assert_eq!(skipped.total, 1, "{skipped:?}");
+    assert_eq!(skipped.items[0].reason, SkipCause::Protected);
+    assert!(skipped.items[0].path.ends_with("kit/LaunchAgents"), "{skipped:?}");
+    assert_eq!(names_in(&rig.root.join("home/kit")), ["a.txt"]);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_link_a_destination_cant_hold_stays_behind_as_a_link() {
+    // A link an agent's copy can't land as a link is never followed: it stays at the source.
+    let sink = Arc::new(CollectorEventSink::new());
+    let factory_sink = sink.clone();
+    let gate = Arc::new(FsGate::default());
+    let hook = leave_out_hook(gate.clone() as Arc<dyn ContentGate>);
+    let engine = TestOperations::with(|builder| {
+        builder
+            .operation_sinks(Box::new(move || factory_sink.clone() as Arc<dyn OperationEventSink>))
+            .protected_entries(hook)
+    });
+    let (mem, other) = (
+        Arc::new(InMemoryVolume::new("mem")),
+        Arc::new(InMemoryVolume::new("other")),
+    );
+    for (id, volume) in [("mem", &mem), ("other", &other)] {
+        for folder in ["/src", "/src/proj", "/out"] {
+            volume
+                .create_directory(AppPath::from_normalized(folder).expect("canonical"))
+                .await
+                .expect("seed");
+        }
+        engine.volumes().register(id, Arc::clone(volume) as Arc<dyn Volume>);
+    }
+    mem.create_file(AppPath::from_normalized("/src/proj/a.txt").expect("canonical"), b"a")
+        .await
+        .expect("seed");
+    mem.plant_symlink(
+        std::path::Path::new("/src/proj/via"),
+        std::path::Path::new("/elsewhere"),
+    );
+    let host = write_host_gated(
+        &engine,
+        vec![local_fact("mem", "/", true), local_fact("other", "/", true)],
+        None,
+        Some(gate as Arc<dyn ContentGate>),
+    );
+    let params = json!({
+        "paths": ["/src/proj"],
+        "volumeId": "mem",
+        "destination": "/out",
+        "destinationVolumeId": "other",
+    });
+    copy_items(&host, &agent_call(), &params).await.expect("it starts");
+    wait_until_async(WAIT, "the copy to settle", || {
+        !sink.settled.lock().expect("no poison").is_empty()
+    })
+    .await;
+    let skipped = sink.settled.lock().expect("no poison")[0]
+        .skipped
+        .clone()
+        .expect("a skip list");
+    assert_eq!(skipped.total, 1, "{skipped:?}");
+    assert_eq!(skipped.items[0].reason, SkipCause::Link);
+    assert_eq!(skipped.items[0].path, "/src/proj/via");
+    assert!(
+        !other
+            .exists(AppPath::from_normalized("/out/proj/via").expect("canonical"))
+            .await,
+        "the link's target never lands under the link's name"
+    );
 }
 
 // ============================================================================

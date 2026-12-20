@@ -835,23 +835,30 @@ async fn copy_items_with_nobody_to_ask_refuses_what_needs_a_yes() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_dry_run_asks_nobody() {
+async fn a_dry_run_asks_nobody_and_the_same_call_without_it_asks() {
+    let rig = rig("dry-asks-nobody");
+    rig.make("docs/a.txt", "a");
+    rig.dir("out");
     let app = app_with_window();
-    let saw = person_saying_yes_after(&app, || {});
     let ctx = ToolCtx {
         caller: Caller::External { direct: false },
         cancel: CancellationToken::new(),
         conversation_id: None,
         asked: None,
     };
-    let plan = plan_copy_items(
-        app.handle(),
-        &ctx,
-        &json!({ "paths": ["/x"], "destination": "/y", "dryRun": true }),
-    )
-    .await;
-    assert!(matches!(plan, AskPlan::NoAsk));
-    assert_eq!(*saw.lock().expect("no poison"), 0);
+    let mut params = rig.params(&["docs/a.txt"], "out");
+
+    // The control: the real call's plan over this rig is a question.
+    assert!(matches!(
+        path_write_plan(&rig.host, TransferKind::Copy, &params).await,
+        AskPlan::Ask(_)
+    ));
+    // With `dryRun`, the table's ask entry asks nobody.
+    params["dryRun"] = json!(true);
+    assert!(matches!(
+        plan_copy_items(app.handle(), &ctx, &params).await,
+        AskPlan::NoAsk
+    ));
 }
 
 // ============================================================================
