@@ -8,6 +8,7 @@
 //! policy store or spells a key name. The key catalog, parse rules, and refresh triggers:
 //! `DETAILS.md`.
 
+mod agent;
 mod cache;
 mod ceiling;
 #[cfg(test)]
@@ -27,6 +28,7 @@ mod refusal;
 mod source;
 pub(crate) mod view;
 
+pub use agent::{AgentGrantPlace, AgentPolicy};
 pub use cache::{current, for_egress, init, refresh};
 pub use ceiling::UpdateCeiling;
 pub use egress::Egress;
@@ -76,6 +78,8 @@ pub struct ManagedPolicy {
     security_log_required: bool,
     /// `RequireSMBEncryption`: every SMB session Cmdr builds must be encrypted.
     smb_encryption_required: bool,
+    /// The five agent keys (`agent.rs`).
+    agents: AgentPolicy,
 }
 
 /// How updates may run.
@@ -137,6 +141,11 @@ impl ManagedPolicy {
     /// with the setting.
     pub fn smb_encryption_required(&self) -> bool {
         self.smb_encryption_required
+    }
+
+    /// What the organization says about agent access and grants (`agent.rs`).
+    pub fn agents(&self) -> &AgentPolicy {
+        &self.agents
     }
 
     /// `DisableUpdates` wins over the other two update keys, which combine with each other.

@@ -315,10 +315,15 @@ mod tests {
                     hive(vec![entry(name, REG_DWORD, 1u32.to_le_bytes().to_vec())], Vec::new())
                 }
                 Kind::String => hive(vec![entry(name, REG_SZ, sz("0.52"))], Vec::new()),
-                Kind::StringList => hive(
-                    Vec::new(),
-                    vec![(name.to_string(), vec![entry("1", REG_SZ, sz("api.openai.com"))])],
-                ),
+                Kind::StringList => {
+                    // Each list key reads its own vocabulary: hosts, or grant place tokens.
+                    let item = if name == keys::ALLOWED_AGENT_GRANT_PLACES {
+                        "documents"
+                    } else {
+                        "api.openai.com"
+                    };
+                    hive(Vec::new(), vec![(name.to_string(), vec![entry("1", REG_SZ, sz(item))])])
+                }
             };
             assert!(on.warnings.is_empty(), "{name}: {:?}", on.warnings);
             assert_eq!(

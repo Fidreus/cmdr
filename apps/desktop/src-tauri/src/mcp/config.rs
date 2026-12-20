@@ -79,19 +79,27 @@ pub(crate) fn resolve_agents_enabled(
 /// so counting either would keep every dev and E2E window alive on close. This is what keeps Cmdr
 /// running with the window closed (`background/`).
 pub(crate) fn agents_stored_on(agents: Option<bool>, legacy_http: Option<bool>) -> bool {
-    agents.or(legacy_http.filter(|on| *on)) == Some(true)
+    !access_off_by_policy() && agents.or(legacy_http.filter(|on| *on)) == Some(true)
+}
+
+/// Whether the organization's `DisableAgentAccess` is in force. It wins over the stored switch, the
+/// legacy carry-over, the build's default, and the environment: every answer below asks it last.
+fn access_off_by_policy() -> bool {
+    crate::managed_policy::current().agents().access_off()
 }
 
 /// Whether agents can reach this Cmdr (the agent socket listens): `agents.enabled`, else the
 /// legacy `developer.mcpEnabled` carried over, else on in a debug build and off in a release one.
+/// Never on while the organization's `DisableAgentAccess` holds.
 pub fn agents_enabled(agents: Option<bool>, legacy_http: Option<bool>) -> bool {
-    resolve_agents_enabled(
-        env::var(ENABLED_ENV).ok().as_deref(),
-        ENV_HONORED,
-        agents,
-        legacy_http,
-        cfg!(debug_assertions),
-    )
+    !access_off_by_policy()
+        && resolve_agents_enabled(
+            env::var(ENABLED_ENV).ok().as_deref(),
+            ENV_HONORED,
+            agents,
+            legacy_http,
+            cfg!(debug_assertions),
+        )
 }
 
 impl McpConfig {
@@ -215,6 +223,25 @@ mod tests {
             !resolve_enabled(Some(""), true, Some(false), true),
             "so the setting decides"
         );
+    }
+
+    /// `DisableAgentAccess` beats every other say: the stored switch, the legacy carry-over, and the
+    /// debug default. A policy that doesn't hold changes nothing.
+    #[test]
+    fn disable_agent_access_wins_over_every_switch() {
+        use crate::managed_policy::testing::{DISABLE_AGENT_ACCESS, forcing, override_for_test};
+        assert!(agents_enabled(Some(true), None), "no policy: the stored yes counts");
+        assert!(agents_stored_on(Some(true), None));
+        let _policy = override_for_test(forcing(&[DISABLE_AGENT_ACCESS]));
+        for (agents, legacy) in [
+            (Some(true), None),
+            (None, Some(true)),
+            (Some(true), Some(true)),
+            (None, None),
+        ] {
+            assert!(!agents_enabled(agents, legacy), "{agents:?} {legacy:?}");
+            assert!(!agents_stored_on(agents, legacy), "{agents:?} {legacy:?}");
+        }
     }
 
     #[test]

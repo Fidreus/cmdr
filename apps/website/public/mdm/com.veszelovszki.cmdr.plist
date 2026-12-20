@@ -57,5 +57,37 @@
     <!-- true: every connection Cmdr makes to an SMB share is encrypted, and Cmdr doesn't connect to a server that can't encrypt (guest connections can't). Users can't turn "Always require SMB encryption" off. -->
     <key>RequireSMBEncryption</key>
     <false/>
+
+    <!-- true: no agent can reach Cmdr: the agent socket never starts, and users can't turn "Let agents use Cmdr" on. -->
+    <key>DisableAgentAccess</key>
+    <false/>
+
+    <!-- true: agents can't ask for a standing permission and users can't give one; every agent sees only what any program could. -->
+    <key>DisableAgentGrants</key>
+    <false/>
+
+    <!-- true: no agent permission includes reading file contents; the "contents" choice shows turned off. -->
+    <key>DisableAgentGrantContents</key>
+    <false/>
+
+    <!-- Users may give agents access only to these places: home, desktop, documents, downloads, media, cloud, externalDrives, networkShares, savedServers, devices, pickedFolders. Delete entries to narrow it; an empty list allows none. Delete this key to allow every place. -->
+    <key>AllowedAgentGrantPlaces</key>
+    <array>
+        <string>home</string>
+        <string>desktop</string>
+        <string>documents</string>
+        <string>downloads</string>
+        <string>media</string>
+        <string>cloud</string>
+        <string>externalDrives</string>
+        <string>networkShares</string>
+        <string>savedServers</string>
+        <string>devices</string>
+        <string>pickedFolders</string>
+    </array>
+
+    <!-- true: every place starts unticked in the dialog where a person gives an agent access. -->
+    <key>DisableAgentGrantDefaults</key>
+    <false/>
 </dict>
 </plist>

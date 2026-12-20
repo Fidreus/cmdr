@@ -130,7 +130,29 @@ Every key only turns something off or narrows it. Absent or forced to its permis
   (`crates/cmdr-smb/DETAILS.md` § "Requiring encryption"). The macOS kernel mount Finder uses isn't covered: macOS
   negotiates it (decided 2026-11-04, #932).
 
-Not keys (stay out until an admin asks; decided 2026-10-05): `DisableMCPServer`, a Jamf JSON schema, and "force on"
+- **`DisableAgentAccess`** (bool): no agent socket at all. `mcp::config::agents_enabled` and `agents_stored_on` answer
+  `false` whatever the stored switch, the legacy carry-over, the build default, or `CMDR_MCP_ENABLED` say;
+  `mcp::set_agent_socket(true)` refuses (`access_refusal`); a policy change that turns it on stops the running socket
+  (`mcp::on_policy_applied` from `apply_change`). Locks `agents.enabled` to off, so the settings file and `set_setting`
+  can't set it. The debug HTTP door isn't covered (debug and E2E builds only).
+- **`DisableAgentGrants`** (bool): no standing grants and no requests: every agent works under the un-granted rule;
+  stored grants stay dormant. Read through `ManagedPolicy::agents().grants_off()` by the grant book (G6a).
+- **`DisableAgentGrantContents`** (bool): no grant reads contents; the dialog's contents row shows locked off
+  (`agents().contents_off()`).
+- **`AllowedAgentGrantPlaces`** (array of strings): the dialog rows an organization allows, by token (`home`,
+  `desktop`, `documents`, `downloads`, `media`, `cloud`, `externalDrives`, `networkShares`, `savedServers`, `devices`,
+  `pickedFolders`; `AgentGrantPlace` in `agent.rs`). Trimmed, case-insensitive. Unknown entries are dropped with a
+  warning; a non-array value, an empty list, and a list with no readable entry allow no row. Rows outside it show
+  locked off and live grants are clamped at use (`agents().allowed_places()`, `place_allowed`, which is also false for
+  every place under `DisableAgentGrants`). On Windows an empty list subkey reads as not set (as for
+  `AllowedCloudAIHosts`).
+- **`DisableAgentGrantDefaults`** (bool): every row starts unticked for every agent (`agents().defaults_off()`).
+- The five agent keys live in `agent.rs` (one field and one method each), so dropping one is deleting those, its parse
+  line and `restricting` row in `keys.rs`, its `policies.json` entry, and its mirror rows. Key names are settled for
+  good once a release ships them. The grant-side keys have no registry setting to lock; their readers (the grant book,
+  the dialog) ask the typed answers.
+
+Not keys (stay out until an admin asks; decided 2026-10-05): a Jamf JSON schema, and "force on"
 keys such as a pre-configured corporate AI gateway.
 
 Egress no key turns off: license validation, the S3 price list (`Egress::S3PriceList`, always allowed), the CLIP model
@@ -235,6 +257,9 @@ download, and the user-initiated feedback and beta signup.
 
 ## Testing
 
+- **Live check for the agent keys** (verified 2026-12-20, dev app): `CMDR_MANAGED_PREFS_FILE=/path/p.plist pnpm dev`
+  with `DisableAgentAccess` true. Settings › MCP server shows "Let agents use Cmdr" locked off with the managed note,
+  and the socket doesn't listen; editing the file live applies it.
 - Tests elsewhere put a policy in force with `testing::override_for_test(testing::forcing(&[KEY]))`: a guard that makes
   `current()` and `for_egress()` answer that policy on the test's own thread (a `#[tokio::test]` runs its tasks there),
   so parallel tests never see each other's policy.
