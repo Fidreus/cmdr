@@ -234,10 +234,17 @@ and the engine's `plan_reversibility` verdict), so a `dryRun` answers the plan a
 
 ## The transfer layer (`crates/cmdr-agent-tools/src/write/transfer.rs`, `gate.rs`)
 
-What copy and move (and trash, compress, and rename after them, #1993 M9) share. No tool sits on it yet: `copy_items`
-(M8b2) and `move_items` (M9a) call `transfer::plan` and `transfer::start`; the host's ask calls `plan_transfer`, and the
-call's handler `start_transfer`, over the same request (`TransferRequest`: `paths`, `volumeId`, `destination`,
-`destinationVolumeId`, `onConflict`).
+What copy and move (and trash, compress, and rename after them, #1993 M9) share. `copy_items`
+(`crates/cmdr-agent-tools/src/write/copy.rs`, M8b2) is a typed `Tool` over it: its request is `TransferRequest`
+(`paths`, `volumeId`, `destination`, `destinationVolumeId`, `onConflict`, `dryRun`), its answer `TransferAnswer`, its
+refusal `TransferRefusal`, and its `run` is `transfer::start`. `move_items` (M9a) will be the same shape. The host's ask
+calls `plan_transfer`, and a handler `start_transfer`, over the same request. ❌ A tool adds no check of its own:
+whatever keeps a copy safe lives in the layer, so no tool can run around it.
+
+- **`dryRun`** answers a fresh plan (`wouldCopy` with each item's path, `into`, `onConflict`, `foldersMerge`, the
+  `cautions` a person would be asked about, `reversibility`) and starts nothing: no operation, no journal row, no queue
+  entry. The same gate refuses first, so a dry run never says "fine" for what the real call refuses. It asks nobody (the
+  app's `plan_copy_items` returns `NoAsk`), and it ignores anything a person agreed to.
 
 - **One plan, one intent** (`plan`): place every end on a live volume (a miss is an `Ok` answer), hold one source volume
   (`sourcesSpanVolumes`), run the gate over every source and every landing, read the destination's identity, fingerprint
@@ -494,8 +501,8 @@ Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19
   one spoken-size formatter (`≥` and `~` inside the string) the app's about card shares with `list_dir`; and the four
   fns `ai_search` (which stays in the app because it calls the model) reaches the run and the shaping through:
   `run_search`, `shape_ai_search`, `row_limit`, and `wait_budget`.
-* **`pub mod write` (6 items, M7 + M8b1)**: the three write tools' handlers, and the transfer layer's `TransferKind`,
-  `plan_transfer`, and `start_transfer`.
+* **`pub mod write` (7 items, M7 + M8b1 + M8b2)**: the four write tools' handlers (`copy_items` joins in M8b2), and the
+  transfer layer's `TransferKind`, `plan_transfer`, and `start_transfer`.
 
 * **Call types (5)**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`, every handler's signature, and `Caution`
   (M8b1), a `WriteIntent` field the host's question words.

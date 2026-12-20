@@ -1,8 +1,8 @@
 //! The human gate over an agent's path write, end to end with the app's real rules: the plan a
 //! person is asked about, the second read after their yes, and the start that runs from what they
 //! agreed to. Real folders, the app's real `ContentGate` and engine hook, a fake person listening
-//! on the event the dialog listens on. No tool is registered over this yet (`copy_items` and
-//! `move_items` are #1993's M8b2 and M9a), so each cell drives the pieces a table entry would.
+//! on the event the dialog listens on. `copy_items` is registered over it; `move_items` is #1993's M9a, so
+//! the move cells drive the pieces its table entry will.
 #![cfg(unix)]
 
 use std::os::unix::fs::symlink;
@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use cmdr_agent_tools::place::{IndexSources, VolumeFact, VolumeFacts, VolumeKind};
-use cmdr_agent_tools::write::{TransferKind, start_transfer};
+use cmdr_agent_tools::write::{TransferKind, copy_items, start_transfer};
 use cmdr_agent_tools::{CallCtx, Host};
 use cmdr_operations::testing::CollectorEventSink;
 use serde_json::{Value, json};
@@ -23,7 +23,7 @@ use super::ask::{
     AskFacts, AskPlan, PathWriteAction, PathWriteCaution, PathWriteClash, PathWriteUndo, ToolAskRegistry,
     ToolAskResponse, gate,
 };
-use super::ask_plans::path_write_plan;
+use super::ask_plans::{path_write_plan, plan_copy_items};
 use super::hosted::call_ctx;
 use super::hosted::content_gate::{AppContentGate, protected_entries};
 use super::hosted::test_host::FixedFacts;
@@ -764,4 +764,82 @@ async fn a_caution_the_walk_found_names_its_item_and_entry_and_lists_the_item_fi
         Some(rig.path("proj/deploy/.env").as_str()),
         "and what's inside it"
     );
+}
+
+// ============================================================================
+// `copy_items`: the tool over the layer, with the app's real rules
+// ============================================================================
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn copy_items_runs_only_what_a_person_said_yes_to() {
+    let rig = rig("copy-items-yes");
+    rig.make("docs/a.txt", "a");
+    rig.make("docs/b.txt", "b, which nobody agreed to");
+    rig.dir("out");
+    let app = app_with_window();
+    let saw = person_saying_yes_after(&app, || {});
+    let shown = rig.params(&["docs/a.txt"], "out");
+    let facts = asked(&app, &rig, TransferKind::Copy, &shown).await.expect("a yes");
+    assert_eq!(*saw.lock().expect("no poison"), 1);
+
+    let answer = copy_items(&rig.host, &call_agreed_to(facts), &rig.params(&["docs/b.txt"], "out"))
+        .await
+        .expect("it starts");
+    assert_eq!(answer["started"], "copy");
+    rig.settled().await;
+    assert_eq!(names_in(&rig.root.join("out")), ["a.txt"], "what was shown is what ran");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn copy_items_with_nobody_to_ask_refuses_what_needs_a_yes() {
+    // Direct mode: no question, so no yes. A folder that merges into autostart ground needs one.
+    let rig = rig("copy-items-direct");
+    rig.make("kit/Library/LaunchAgents/x.plist", "run me");
+    rig.make("Users/someone/Library/LaunchAgents/keep.plist", "mine");
+    rig.dir("Users/someone");
+    let (_, token, _) = {
+        let failure = copy_items(
+            &rig.host,
+            &call_ctx(&ToolCtx {
+                caller: Caller::External { direct: true },
+                cancel: CancellationToken::new(),
+                conversation_id: None,
+                asked: None,
+            }),
+            &rig.params(&["kit/Library"], "Users/someone"),
+        )
+        .await
+        .expect_err("a refusal");
+        let data = failure.data.clone().expect("data");
+        (
+            failure.code,
+            data["refusal"].as_str().expect("a token").to_string(),
+            data,
+        )
+    };
+    assert_eq!(token, "needsPerson");
+    assert!(
+        !rig.root.join("Users/someone/Library/LaunchAgents/x.plist").exists(),
+        "nothing landed in an autostart place"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_dry_run_asks_nobody() {
+    let app = app_with_window();
+    let saw = person_saying_yes_after(&app, || {});
+    let ctx = ToolCtx {
+        caller: Caller::External { direct: false },
+        cancel: CancellationToken::new(),
+        conversation_id: None,
+        asked: None,
+    };
+    let plan = plan_copy_items(
+        app.handle(),
+        &ctx,
+        &json!({ "paths": ["/x"], "destination": "/y", "dryRun": true }),
+    )
+    .await;
+    assert!(matches!(plan, AskPlan::NoAsk));
+    assert_eq!(*saw.lock().expect("no poison"), 0);
 }

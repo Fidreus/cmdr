@@ -1194,11 +1194,15 @@ var surfaceGuardedCrates = []struct {
 		// The review round adds `Caution` (what a person must agree to knowingly: protected ground
 		// under a source that moves or under a place a folder merges into), a field type of
 		// `WriteIntent` the host's question words. Measured 2026-12-19: 55 root promises, 51 items.
+		//
+		// M8b2 (#1993, `copy_items`) adds exactly the two fns the line above promised: its schema
+		// fn and its handler fn. Its request, answer, and refusal are the layer's, crate-private.
+		// Measured 2026-12-20: 55 root promises, 53 items.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
 			RootPromises:   55,
 			PublicModules:  5,
-			SubsystemItems: 51,
+			SubsystemItems: 53,
 		},
 	},
 }

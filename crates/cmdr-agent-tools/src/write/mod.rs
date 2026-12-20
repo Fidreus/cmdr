@@ -3,12 +3,14 @@
 //! - `create_folder` / `create_file`: one new entry in a folder, an instant managed op the
 //!   engine's own create journals.
 //! - `tag_items`: Finder color tags on files, written and journaled through the host's `Tags`.
+//! - `copy_items`: copies of items into a folder, over the transfer layer (`transfer.rs`).
 //!
 //! Every write is planned as a [`WriteIntent`](crate::WriteIntent) first (`intent.rs`), so
 //! `dryRun` answers the plan and the real call runs from the same one. The verdict on whether
 //! undo can reverse a write comes from the engine's `plan_reversibility`, ❌ never a table here.
 //! Every write passes the call's initiator.
 
+mod copy;
 mod create;
 mod gate;
 #[cfg(test)]
@@ -19,9 +21,11 @@ mod tag;
 mod transfer;
 mod transfer_refusal;
 
+pub use copy::copy_items;
 pub(crate) use create::{CreateFileRequest, CreateFolderRequest, CreateRefusal};
 pub use create::{create_file, create_folder};
 pub use tag::tag_items;
 pub(crate) use tag::{TagItemsRequest, TagRefusal};
+pub(crate) use transfer::TransferRequest;
 pub use transfer::{TransferKind, plan_transfer, start_transfer};
 pub(crate) use transfer_refusal::TransferRefusal;

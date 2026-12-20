@@ -114,6 +114,9 @@ pub(crate) struct TransferRequest {
     pub(crate) destination_volume_id: Option<String>,
     /// What a name already taken in the destination gets. Default skip.
     pub(crate) on_conflict: Option<OnConflict>,
+    /// true answers what would happen (where each item lands, what undo could reverse, any
+    /// protected ground a person would be asked about) and starts nothing.
+    pub(crate) dry_run: Option<bool>,
 }
 
 /// What planning found.
@@ -125,7 +128,7 @@ pub(crate) enum Planned {
 }
 
 /// What a start did.
-pub(crate) enum TransferAnswer {
+pub(super) enum TransferAnswer {
     /// The engine accepted it (queued or running): follow `operation_id`.
     Started {
         kind: TransferKind,
@@ -133,13 +136,36 @@ pub(crate) enum TransferAnswer {
         sources: usize,
         reversibility: Reversibility,
     },
+    /// `dryRun`: the plan, and nothing else happened.
+    DryRun {
+        kind: TransferKind,
+        intent: Box<WriteIntent>,
+    },
     /// An end couldn't be placed.
     Miss(Box<PlacedMiss>),
 }
 
-fn shape(answer: TransferAnswer) -> Value {
+/// A transfer's wire answer.
+pub(super) fn shape(answer: TransferAnswer) -> Value {
     match answer {
         TransferAnswer::Miss(miss) => wire(&*miss),
+        TransferAnswer::DryRun { kind, intent } => wire(&json!({
+            "dryRun": true,
+            (match kind {
+                TransferKind::Copy => "wouldCopy",
+                TransferKind::Move => "wouldMove",
+            }): intent.sources.iter().map(|place| &place.path).collect::<Vec<_>>(),
+            "into": intent.destination,
+            "onConflict": match intent.policy {
+                ConflictResolution::Rename => "keepBoth",
+                _ => "skip",
+            },
+            "foldersMerge": intent.folders_merge,
+            // A person's yes would be asked for these; with nobody to ask (direct mode), the real
+            // call refuses `needsPerson`.
+            "cautions": intent.cautions,
+            "reversibility": ReversibilityView::from(intent.reversibility),
+        })),
         TransferAnswer::Started {
             kind,
             operation_id,
@@ -573,12 +599,19 @@ fn answers_for(on_clash: ClashAnswer, intent: &WriteIntent, agreed: bool) -> Sta
 }
 
 /// Start the transfer, from what a person agreed to when they were asked, else from a fresh plan.
-pub(crate) async fn start(
+pub(super) async fn start(
     host: &Host,
     call: &CallCtx,
     kind: TransferKind,
     request: &TransferRequest,
 ) -> Result<TransferAnswer, Failure<TransferRefusal>> {
+    // A dry run answers a fresh plan and starts nothing, whatever a person agreed to.
+    if request.dry_run == Some(true) {
+        return Ok(match plan(host, kind, request).await? {
+            Planned::Ready(intent) => TransferAnswer::DryRun { kind, intent },
+            Planned::Miss(miss) => TransferAnswer::Miss(miss),
+        });
+    }
     let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
     let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
 
@@ -723,4 +756,4 @@ pub async fn start_transfer(host: &Host, call: &CallCtx, kind: TransferKind, par
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

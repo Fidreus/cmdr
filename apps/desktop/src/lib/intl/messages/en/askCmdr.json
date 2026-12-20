@@ -2808,6 +2808,24 @@
     "screenshot": "ask-cmdr-tools.png",
     "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
   },
+  "askCmdr.tool.copyItems.doing": "Copying files",
+  "@askCmdr.tool.copyItems.doing": {
+    "description": "Present-tense label on a tool line in the Ask Cmdr chat rail, shown while the assistant copies files and folders it named by path into another folder, after the person confirmed. Pairs with askCmdr.tool.copyItems.done.",
+    "screenshot": "ask-cmdr-tools.png",
+    "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
+  },
+  "askCmdr.tool.copyItems.done": "Started a copy",
+  "@askCmdr.tool.copyItems.done": {
+    "description": "Past-tense label on the same tool line once the copy started. It says “started” on purpose: the copy runs on in the background, and the person watches it in the operations list. Pairs with askCmdr.tool.copyItems.doing; askCmdr.tool.copyItems.tried replaces it when it didn’t work.",
+    "screenshot": "ask-cmdr-tools.png",
+    "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
+  },
+  "askCmdr.tool.copyItems.tried": "Tried to copy files",
+  "@askCmdr.tool.copyItems.tried": {
+    "description": "Label on the same tool line when that did NOT work, or the person said no (a short reason follows it on the line). It must not claim anything was copied.",
+    "screenshot": "ask-cmdr-tools.png",
+    "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
+  },
   "askCmdr.tool.move.doing": "Opening the move dialog",
   "@askCmdr.tool.move.doing": {
     "description": "Present-tense label on a tool line in the Ask Cmdr chat rail, shown while the assistant opens the move dialog for the person to confirm. It says “opened” on purpose: nothing has moved at this point, and only the person can start the move. Pairs with askCmdr.tool.move.done.",

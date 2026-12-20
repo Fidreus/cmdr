@@ -68,7 +68,9 @@ pub(super) async fn check_leaving_sources(
     sources: &[Location],
 ) -> Result<Vec<Caution>, TransferRefusal> {
     check_sources(gate, sources).await?;
-    cautions_under(gate, Side::Source, sources.iter().map(|place| place.path.as_str())).await
+    // Collected first: a closure borrowed across the await would make the call's future not `Send`.
+    let places: Vec<&str> = sources.iter().map(|place| place.path.as_str()).collect();
+    cautions_under(gate, Side::Source, places).await
 }
 
 /// A new path (a rename's new name, an archive file a compress writes) passes the host's rules

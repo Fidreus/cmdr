@@ -631,6 +631,19 @@ answers are `tools/hosted/content_gate.rs` and `ask_plans::path_write_plan`, and
 - **DONE**: with a window open and nothing selected, an outside client copies by path across two volume kinds after a
   tool-ask yes (none in direct mode), and `operation_status` follows it to the end.
 
+**Built (2026-12-20), and where the code corrected the plan**: `copy_items` is `src/write/copy.rs`, a typed `Tool` whose
+request, answer, and refusal are the transfer layer's (`TransferRequest`, `TransferAnswer`, `TransferRefusal`), so it
+adds no check of its own and every copy goes through M8b1's gate and scoped yes.
+
+- The table entry is `Access::Sensitive` with `ask: plan_copy_items`, so a person confirms first (an outside client off
+  direct mode, and an agent turn), and direct mode asks nobody and refuses what needs a yes (`needsPerson`). No new
+  refusal token: the layer's were registered in M8b1. The rail reuses no pane label (`askCmdr.tool.copy.*` says "Opening
+  the copy dialog"); `askCmdr.tool.copyItems.*` is new, English only.
+- `dryRun` joined `TransferRequest` (so `move_items` has it too). It answers a fresh plan and starts nothing; its `ask:`
+  returns `NoAsk`, since nothing runs. The gate refuses first, so a dry run never says "fine" for a refused copy.
+- Cancel mid-copy keeps what landed and journals it in the engine (`journal_capture_volume_tests`), which `copy_items`
+  calls unchanged; no tool-level cell repeats it.
+
 ### M8c: `extract_archive`
 
 - **Scope**: `path` (an archive or a folder inside one) + `destination`: a copy of its entries over M8b2's layer.
