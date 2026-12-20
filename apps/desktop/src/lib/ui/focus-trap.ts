@@ -238,6 +238,28 @@ function isTabStop(el: HTMLElement): boolean {
 }
 
 /** Wraps Tab at the boundaries of the container's tabbable cycle. */
+interface ReversedRowStep {
+  node: HTMLElement
+  target: HTMLElement
+  tabbables: HTMLElement[]
+  goingForward: boolean
+  entersInDomOrder: boolean
+}
+
+/** Moves focus one stop in reading order when the container holds a reversed row. */
+function stepThroughReversedRow({ node, target, tabbables, goingForward, entersInDomOrder }: ReversedRowStep): void {
+  const stops = tabbables.filter((el) => el === target || isTabStop(el))
+  if (stops.length === 0) return
+  const at = stops.indexOf(target)
+  const firstInDom = tabbablesInDomOrder(node).find(isTabStop)
+  if (at === -1 && goingForward && entersInDomOrder && firstInDom) {
+    firstInDom.focus()
+    return
+  }
+  const next = goingForward ? (at === -1 || at === stops.length - 1 ? 0 : at + 1) : at <= 0 ? stops.length - 1 : at - 1
+  stops[next].focus()
+}
+
 function wrapTab(e: KeyboardEvent, node: HTMLElement, target: HTMLElement, entersInDomOrder: boolean): void {
   const tabbables = getTabbables(node)
   if (tabbables.length === 0) {
@@ -250,22 +272,7 @@ function wrapTab(e: KeyboardEvent, node: HTMLElement, target: HTMLElement, enter
     // A reversed row makes the reading order differ from the DOM's, so the browser's own
     // mid-list step would walk that row backwards: every Tab moves here.
     e.preventDefault()
-    const stops = tabbables.filter((el) => el === target || isTabStop(el))
-    if (stops.length === 0) return
-    const at = stops.indexOf(target)
-    const firstInDom = tabbablesInDomOrder(node).find(isTabStop)
-    if (at === -1 && goingForward && entersInDomOrder && firstInDom) {
-      firstInDom.focus()
-      return
-    }
-    const next = goingForward
-      ? at === -1 || at === stops.length - 1
-        ? 0
-        : at + 1
-      : at <= 0
-        ? stops.length - 1
-        : at - 1
-    stops[next].focus()
+    stepThroughReversedRow({ node, target, tabbables, goingForward, entersInDomOrder })
     return
   }
   if (goingForward && (index === -1 || index === tabbables.length - 1)) {

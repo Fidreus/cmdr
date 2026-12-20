@@ -42,7 +42,7 @@ use serde_json::{Value, json};
 use super::gate::{cautions_under, check_landing, check_leaving_sources, check_sources, hold_destination, identity_of};
 use super::intent::{ReversibilityView, plan as plan_reversibility};
 use super::place::{PlacedMiss, Side, app_path, place, volume_facts, volume_id_of};
-use super::tag::SourceGroup;
+use super::tag::sources_on_one_volume;
 use super::transfer_refusal::{SourceState, TransferRefusal};
 use crate::ctx::{CallCtx, Caution, ToolAnswer, ToolFailure, WriteIntent};
 use crate::host::{Host, WriteTargetRefusal};
@@ -197,26 +197,8 @@ pub(crate) async fn plan(
             Err(miss) => return Ok(Planned::Miss(miss)),
         }
     }
-    if groups.len() > 1 {
-        return Err(Failure::Tool(TransferRefusal::SourcesSpanVolumes {
-            groups: groups
-                .into_iter()
-                .map(|(volume_id, places)| SourceGroup {
-                    volume_id,
-                    count: places.len(),
-                    first: places.into_iter().take(3).map(|place| place.path).collect(),
-                })
-                .collect(),
-        }));
-    }
-    let (volume_id, sources) = groups.into_iter().next().ok_or(Failure::InvalidParam {
-        field: "paths",
-        takes: None,
-    })?;
-    let source_paths: Vec<AppPathBuf> = sources
-        .iter()
-        .map(|place| app_path(&place.path, "paths"))
-        .collect::<Result<_, _>>()?;
+    let (volume_id, sources, source_paths) =
+        sources_on_one_volume(groups, |groups| TransferRefusal::SourcesSpanVolumes { groups })?;
 
     // A volume's root has no name to land under, so no landing could be judged for it.
     if source_paths.iter().any(|path| path.file_name().is_none()) {
