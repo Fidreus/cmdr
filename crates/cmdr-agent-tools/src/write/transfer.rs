@@ -28,17 +28,19 @@
 //! opening the destination: no check outside the engine can hold a place open.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
 use cmdr_operations::host::Grounds;
 use cmdr_operations::{
-    AgreedGround, CarriedProtected, ClashAnswer, ConflictResolution, ExpectedSources, PlannedWrite, Reversibility,
-    SourceFingerprint, SourceUnread, StartAnswers, VolumeCopyConfig,
+    AgreedGround, CarriedProtected, ClashAnswer, ConflictResolution, ExpectedSources, Operations, PlannedWrite,
+    Reversibility, SourceFingerprint, SourceUnread, StartAnswers, VolumeCopyConfig,
 };
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::carried::carried_cautions;
 use super::gate::{cautions_under, check_landing, check_leaving_sources, check_sources, hold_destination, identity_of};
 use super::intent::plan as plan_reversibility;
 use super::place::{PlacedMiss, Side, app_path, place, volume_facts, volume_id_of};
@@ -46,10 +48,10 @@ use super::tag::sources_on_one_volume;
 use super::transfer_answer::{Meets, TransferAnswer, shape};
 use super::transfer_refusal::{SourceState, TransferRefusal};
 use crate::ctx::{CallCtx, Caution, Consent, ToolAnswer, ToolFailure, WriteIntent};
-use crate::host::{Host, WriteTargetRefusal};
+use crate::host::{ContentGate, Host, WriteTargetRefusal};
 use crate::json::{decode_request, failure_for};
 use crate::path_fields::{WriteSourceText, WriteTargetText};
-use crate::place::{Location, LocationInput};
+use crate::place::{Location, LocationInput, VolumeFacts};
 use crate::tool::Failure;
 
 /// How many items one transfer may name.
@@ -143,7 +145,7 @@ pub(super) fn items_inside_a_folder<R>(source_paths: &[AppPathBuf]) -> Result<()
 /// Place every source path on a live volume, grouped by volume. A path that can't be placed is
 /// the miss the call answers (an answer, not a failure).
 pub(super) fn place_source_groups(
-    facts: &crate::place::VolumeFacts,
+    facts: &VolumeFacts,
     volume_id: Option<&String>,
     paths: &[WriteSourceText],
 ) -> Result<BTreeMap<String, Vec<Location>>, Box<PlacedMiss>> {
@@ -162,21 +164,59 @@ pub(super) fn place_source_groups(
     Ok(groups)
 }
 
+/// What a transfer-family plan reads its world through: the engine, the sensitive gate, and the
+/// volumes the host knows now.
+pub(super) struct Seams<'a> {
+    pub(super) engine: &'a Operations,
+    pub(super) gate: &'a Arc<dyn ContentGate>,
+    pub(super) facts: VolumeFacts,
+}
+
+/// The seams a plan of `paths` needs, after the one check on how many paths a call may name.
+pub(super) async fn seams_for<'a>(
+    host: &'a Host,
+    paths: &[WriteSourceText],
+) -> Result<Seams<'a>, Failure<TransferRefusal>> {
+    if paths.is_empty() || paths.len() > MAX_SOURCES {
+        return Err(Failure::InvalidParam {
+            field: "paths",
+            takes: Some("1 to 200 paths"),
+        });
+    }
+    Ok(Seams {
+        engine: host.engine().ok_or(Failure::Unavailable("engine"))?,
+        gate: host.content_gate().ok_or(Failure::Unavailable("contentGate"))?,
+        facts: volume_facts(host).await?,
+    })
+}
+
+/// A call's sources: the one volume they sit on, the places, and the app paths.
+pub(super) type PlacedSources = (String, Vec<Location>, Vec<AppPathBuf>);
+
+/// Place a call's sources, hold them to one volume (one call is one operation and one undo), and
+/// refuse a volume's root. A path that can't be placed is the miss the call answers.
+pub(super) fn place_the_sources(
+    facts: &VolumeFacts,
+    volume_id: Option<&String>,
+    paths: &[WriteSourceText],
+) -> Result<Result<PlacedSources, Box<PlacedMiss>>, Failure<TransferRefusal>> {
+    let groups = match place_source_groups(facts, volume_id, paths) {
+        Ok(groups) => groups,
+        Err(miss) => return Ok(Err(miss)),
+    };
+    let placed = sources_on_one_volume(groups, |groups| TransferRefusal::SourcesSpanVolumes { groups })?;
+    // A volume's root has no name to land under, so no landing could be judged for it.
+    items_inside_a_folder(&placed.2)?;
+    Ok(Ok(placed))
+}
+
 /// Plan a transfer: place, gate, hold, fingerprint, and ask the engine about undo.
 pub(crate) async fn plan(
     host: &Host,
     kind: TransferKind,
     request: &TransferRequest,
 ) -> Result<Planned, Failure<TransferRefusal>> {
-    if request.paths.is_empty() || request.paths.len() > MAX_SOURCES {
-        return Err(Failure::InvalidParam {
-            field: "paths",
-            takes: Some("1 to 200 paths"),
-        });
-    }
-    let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
-    let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
-    let facts = volume_facts(host).await?;
+    let Seams { engine, gate, facts } = seams_for(host, &request.paths).await?;
 
     let destination = match place(
         &facts,
@@ -190,16 +230,11 @@ pub(crate) async fn plan(
         Err(miss) => return Ok(Planned::Miss(miss)),
     };
 
-    // One source volume per call: one call is one operation and one undo.
-    let groups = match place_source_groups(&facts, request.volume_id.as_ref(), &request.paths) {
-        Ok(groups) => groups,
-        Err(miss) => return Ok(Planned::Miss(miss)),
-    };
     let (volume_id, sources, source_paths) =
-        sources_on_one_volume(groups, |groups| TransferRefusal::SourcesSpanVolumes { groups })?;
-
-    // A volume's root has no name to land under, so no landing could be judged for it.
-    items_inside_a_folder(&source_paths)?;
+        match place_the_sources(&facts, request.volume_id.as_ref(), &request.paths)? {
+            Ok(placed) => placed,
+            Err(miss) => return Ok(Planned::Miss(miss)),
+        };
 
     // The sensitive gate, before anything is read or fingerprinted.
     check_sources(&**gate, &sources).await.map_err(Failure::Tool)?;
@@ -260,105 +295,6 @@ pub(crate) async fn plan(
     intent.carried = carried;
     intent.folders_merge = folders_merge;
     Ok(Planned::Ready(Box::new(intent)))
-}
-
-/// The cautions the protected entries a rename would carry become: one per source and side, about
-/// the item the person named, with the first entry found and how many more, and every kind of
-/// ground among them. The private kind is worded as the gate names the first such entry. Cmdr's
-/// own data under a source refuses outright; one landing in Cmdr's data is no question, since the
-/// engine leaves it out whoever agrees.
-pub(super) async fn carried_cautions(
-    gate: &dyn crate::host::ContentGate,
-    sources: &[Location],
-    destination: Option<&Location>,
-    carried: &[CarriedProtected],
-) -> Result<Vec<Caution>, TransferRefusal> {
-    let mut cautions = Vec::new();
-    for source in sources {
-        // A trash has no destination: only what the source holds is asked.
-        let landing = destination
-            .map(|destination| format!("{}/{}", destination.path.trim_end_matches('/'), leaf_of(&source.path)));
-        for holds in [true, false] {
-            let root = match (holds, &landing) {
-                (true, _) => source.path.as_str(),
-                (false, Some(landing)) => landing.as_str(),
-                (false, None) => continue,
-            };
-            let found: Vec<&CarriedProtected> = carried
-                .iter()
-                .filter(|hit| matches!(hit, CarriedProtected::Holds { .. }) == holds && at_or_under(hit.path(), root))
-                .collect();
-            let Some(first) = found.first() else { continue };
-            let grounds = found.iter().fold(Grounds::NONE, |all, hit| all.with(hit.grounds()));
-            if holds && grounds.cmdr_data {
-                return Err(TransferRefusal::HoldsCmdrData {
-                    path: first.path().to_string(),
-                });
-            }
-            let mut kinds = Vec::new();
-            if grounds.private {
-                let private = found
-                    .iter()
-                    .find(|hit| hit.grounds().private)
-                    .map_or(first.path(), |hit| hit.path());
-                kinds.push(private_kind(gate, private, holds).await?);
-            }
-            if grounds.autostart {
-                kinds.push(WriteTargetRefusal::Autostart);
-            }
-            if kinds.is_empty() {
-                continue;
-            }
-            let (path, inside) = (root.to_string(), Some(first.path().to_string()));
-            let more = u32::try_from(found.len() - 1).unwrap_or(u32::MAX);
-            cautions.push(match holds {
-                true => Caution::HoldsProtected {
-                    kinds,
-                    path,
-                    inside,
-                    more,
-                },
-                false => Caution::LandsInProtected {
-                    kinds,
-                    path,
-                    inside,
-                    more,
-                },
-            });
-        }
-    }
-    Ok(cautions)
-}
-
-/// Which private kind the gate names `path` (or what sits under it) as. A name the gate doesn't
-/// word stays protected as credentials, the gentlest reading; one nobody can vouch for fails
-/// closed.
-async fn private_kind(
-    gate: &dyn crate::host::ContentGate,
-    path: &str,
-    holds: bool,
-) -> Result<WriteTargetRefusal, TransferRefusal> {
-    let probe = format!("{}/x", path.trim_end_matches('/'));
-    let (first, under) = match holds {
-        true => (gate.write_source(path).await, gate.write_source(&probe).await),
-        false => (gate.write_target(path).await, gate.write_target(&probe).await),
-    };
-    match first.err().or(under.err()) {
-        Some(WriteTargetRefusal::Unchecked) => Err(TransferRefusal::SourceUnchecked { path: path.to_string() }),
-        Some(
-            kind @ (WriteTargetRefusal::Credentials
-            | WriteTargetRefusal::BrowserData
-            | WriteTargetRefusal::MessageStore),
-        ) => Ok(kind),
-        _ => Ok(WriteTargetRefusal::Credentials),
-    }
-}
-
-/// Whether `path` is `place` or sits under it, by whole components (app text, one plan's
-/// spelling).
-fn at_or_under(path: &str, place: &str) -> bool {
-    let place = place.trim_end_matches('/');
-    path == place || path.strip_prefix(place).is_some_and(|rest| rest.starts_with('/'))
 }
 
 /// An app path's last name.
@@ -434,8 +370,8 @@ fn grounds_of(kinds: &[WriteTargetRefusal]) -> Grounds {
 /// is at yet merges into nothing, so it's no caution: the engine still judges each entry where it
 /// lands, and a start that finds one there since recomputes and refuses `needsPerson`.
 async fn cautions_of(
-    engine: &cmdr_operations::Operations,
-    gate: &dyn crate::host::ContentGate,
+    engine: &Operations,
+    gate: &dyn ContentGate,
     kind: TransferKind,
     folders_merge: bool,
     sources: &[Location],
@@ -473,7 +409,7 @@ async fn cautions_of(
 
 /// Whether a folder is at `place` (app text) on `volume_id` now. A place that can't be read
 /// counts as one: the stricter answer, since it can only add a question.
-async fn is_folder(engine: &cmdr_operations::Operations, volume_id: &str, place: &str) -> bool {
+async fn is_folder(engine: &Operations, volume_id: &str, place: &str) -> bool {
     let Ok(path) = app_path::<TransferRefusal>(place, "paths") else {
         return true;
     };
@@ -488,7 +424,7 @@ async fn is_folder(engine: &cmdr_operations::Operations, volume_id: &str, place:
 
 /// Whether anything is at `place` (app text) on `volume_id` now. A place that can't be read counts
 /// as taken: the stricter answer, since it can only add a skip to what the dry run says.
-async fn is_taken(engine: &cmdr_operations::Operations, volume_id: &str, place: &str) -> bool {
+async fn is_taken(engine: &Operations, volume_id: &str, place: &str) -> bool {
     let Ok(path) = app_path::<TransferRefusal>(place, "paths") else {
         return true;
     };
@@ -509,7 +445,7 @@ fn leaf_names(sources: &[AppPathBuf]) -> Vec<String> {
 /// What each source is right now, as the engine's binding reads it. A source that can't be read
 /// refuses, ❌ never silently dropped: a transfer of nothing must not answer "started".
 pub(super) async fn fingerprint(
-    engine: &cmdr_operations::Operations,
+    engine: &Operations,
     volume_id: &str,
     paths: &[AppPathBuf],
     places: &[Location],

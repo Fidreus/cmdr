@@ -13,6 +13,7 @@
 //! undo can reverse a write comes from the engine's `plan_reversibility`, ❌ never a table here.
 //! Every write passes the call's initiator.
 
+mod carried;
 mod copy;
 mod create;
 mod gate;

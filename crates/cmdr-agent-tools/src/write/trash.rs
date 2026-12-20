@@ -16,13 +16,13 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use super::carried::carried_cautions;
 use super::gate::check_leaving_sources;
 use super::intent::{ReversibilityView, plan as plan_intent};
-use super::place::{PlacedMiss, app_path, volume_facts};
-use super::tag::sources_on_one_volume;
+use super::place::{PlacedMiss, app_path};
 use super::transfer::{
-    Planned, answers_for, carried_cautions, fingerprint, held_to_the_yes, intent_to_run, items_inside_a_folder,
-    leaf_of, place_source_groups,
+    MAX_SOURCES, Planned, Seams, answers_for, fingerprint, held_to_the_yes, intent_to_run, leaf_of, place_the_sources,
+    seams_for,
 };
 use super::transfer_refusal::TransferRefusal;
 use crate::ctx::{CallCtx, ToolAnswer, ToolFailure, WriteIntent};
@@ -30,9 +30,6 @@ use crate::host::Host;
 use crate::json::{self, decode_request, failure_for, wire};
 use crate::path_fields::WriteSourceText;
 use crate::tool::{Failure, Tool};
-
-/// How many items one trash may name.
-const MAX_SOURCES: usize = 200;
 
 /// A trash's request: items on one volume.
 #[derive(Deserialize, JsonSchema, Debug)]
@@ -64,23 +61,12 @@ pub(super) enum TrashAnswer {
 
 /// Plan a trash: place, gate, check there's a Trash, walk, fingerprint, and ask the engine about undo.
 pub(crate) async fn plan(host: &Host, request: &TrashRequest) -> Result<Planned, Failure<TransferRefusal>> {
-    if request.paths.is_empty() || request.paths.len() > MAX_SOURCES {
-        return Err(Failure::InvalidParam {
-            field: "paths",
-            takes: Some("1 to 200 paths"),
-        });
-    }
-    let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
-    let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
-    let facts = volume_facts(host).await?;
-
-    let groups = match place_source_groups(&facts, request.volume_id.as_ref(), &request.paths) {
-        Ok(groups) => groups,
-        Err(miss) => return Ok(Planned::Miss(miss)),
-    };
+    let Seams { engine, gate, facts } = seams_for(host, &request.paths).await?;
     let (volume_id, sources, source_paths) =
-        sources_on_one_volume(groups, |groups| TransferRefusal::SourcesSpanVolumes { groups })?;
-    items_inside_a_folder(&source_paths)?;
+        match place_the_sources(&facts, request.volume_id.as_ref(), &request.paths)? {
+            Ok(placed) => placed,
+            Err(miss) => return Ok(Planned::Miss(miss)),
+        };
 
     // Sources that LEAVE their place: the name rules, and the ground under each (Cmdr's own data
     // refuses outright; a source above an anchored rule is a caution).

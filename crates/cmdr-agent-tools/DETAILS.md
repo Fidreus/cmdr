@@ -244,6 +244,8 @@ answers `wouldMove`, and `started` says `move`). The host's ask calls `plan_tran
 over the same request. ❌ A tool adds no check of its own: whatever keeps a copy or a move safe lives in the layer, so
 no tool can run around it.
 
+- **`crates/cmdr-agent-tools/src/write/carried.rs`** turns the engine's walk of what a rename or a trash would take
+  whole into the cautions the question names (one per source and side, the first entry found, how many more).
 - **`trash_items`** (`crates/cmdr-agent-tools/src/write/trash.rs`, M9a) has no destination, so it has its own small
   request (`TrashRequest`: `paths`, `volumeId`, `dryRun`) and plan (`trash::plan`, which the host's ask calls as
   `plan_trash`), over the layer's own steps: the same placing and one-volume grouping, the same intent, fingerprint,
