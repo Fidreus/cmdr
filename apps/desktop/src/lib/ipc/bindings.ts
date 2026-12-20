@@ -4352,11 +4352,13 @@ export const commands = {
    *  rows folded as `settings/archive_extensions.rs` folds them). Pushed live from the
    *  frontend whenever a row changes; the startup seed comes from the loader.
    *
-   *  When the table changed: archive volumes whose name no longer says archive are
-   *  unregistered (no route keeps serving a removed `.cbr` as a folder), then every
+   *  When the table changed: archive volumes whose name no longer admits their format
+   *  are unregistered (no route keeps serving a removed `.cbr` as a folder), then every
    *  open listing is re-read, so `is_archive` and the panes inside an archive catch up
-   *  at once. `async` keeps the fan-out off the IPC main thread, as for
-   *  [`set_show_virtual_git_portal`].
+   *  at once. A pane inside an archive that's a plain file now re-reads as gone and
+   *  lands on the folder holding it (`watcher::reread_every_listing`). A listing still
+   *  streaming re-reads itself once it lands (`cmdr-listing`'s streaming read). `async`
+   *  keeps the fan-out off the IPC main thread, as for [`set_show_virtual_git_portal`].
    */
   setArchiveExtensions: (overrides: ArchiveExtensionOverrides) =>
     __TAURI_INVOKE<void>('set_archive_extensions', { overrides }),
