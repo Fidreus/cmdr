@@ -34,8 +34,6 @@
     import { getImageIndexBadge, getFolderCoverageBadge, rowBadgeFor } from './file-list-utils'
     import { fileRowAttributes, fileRowName, renderedCursorRow, rowSizeText } from './file-row-a11y'
     import { createFullListCache } from './full-list-cache.svelte'
-    import { paneWantsTags } from '../pane/tags-wanted'
-    import { hasCapability } from '#lib/platform/index.js'
     import { createListFocus } from './list-focus.svelte'
     import { markRunEdges } from './mark-run'
     import { createGitStatusColumn } from './full-list-git-column.svelte'
@@ -251,6 +249,11 @@
         visibleColumns?: VisibleColumns
         /** Makes `next` the tab's visible columns. Absent: a list that isn't a tab's (search results). */
         onVisibleColumnsChange?: (next: VisibleColumns) => void
+        /**
+         * The pane wants its rows' Finder tags (`pane/tags-wanted.ts`, derived once by the pane): visible
+         * rows then read theirs first. Absent (search results, no backend listing) reads none.
+         */
+        wantsTags?: boolean
     }
 
     const {
@@ -307,6 +310,7 @@
         onColumnWidthsStateChange,
         visibleColumns,
         onVisibleColumnsChange,
+        wantsTags = false,
     }: Props = $props()
 
     /** Every row the list draws: the entries (`..` included, `totalCount`) and the trailing row. */
@@ -345,14 +349,7 @@
         onSyncStatusRequest: () => onSyncStatusRequest,
         onIndexStatusRequest: () => onIndexStatusRequest,
         onFolderCoverageRequest: () => onFolderCoverageRequest,
-        wantsTags: () =>
-            paneWantsTags({
-                colorTags: hasCapability('colorTags'),
-                viewMode: 'full',
-                tagsColumnShown: visibleColumns?.has('tags') ?? false,
-                showTagsSetting: getShowTags(),
-                sortBy: sortBy ?? 'name',
-            }),
+        wantsTags: () => wantsTags,
     })
 
     /**

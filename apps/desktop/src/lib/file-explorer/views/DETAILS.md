@@ -646,7 +646,9 @@ branches to keep in step.
 - **Name's dots hand over to the Tags column**: `FullList` draws them only while `listing.showTags` is on AND `present`
   lacks `tags` (a column the narrow-pane fit dropped gives them back). The Name measurer (`showTags` arg) follows the
   same flag. `paneWantsTags` gets `tagsColumnShown` from the toggle (`visibleColumns`), so the sweep and fast path read
-  tags exactly while something shows them.
+  tags exactly while something shows them. `FilePane` derives it ONCE and hands it to both lists as `wantsTags` (the
+  open, `set_listing_wants`, and the visible-range fast path all read that one value); a list with no pane (search
+  results) reads no tags.
 - **Row names stay whole**: a row's accessible name keeps its size and date phrases whether those tracks are hidden or
   fitted out, so a screen reader hears the same row in every layout. The Tags and Attributes phrases join it while their
   column is toggled on ("(tagged) Red Work", "(attributes) rw-r--r-- L (Locked)": the visible words bare and in order,
