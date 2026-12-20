@@ -113,6 +113,50 @@ fn loose_key(name: &str) -> String {
     key
 }
 
+/// How a volume compares two names: what "the same place" means on it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Folding {
+    /// Case and Unicode form don't tell two names apart ([`fold_name`]'s key): APFS and NTFS by default,
+    /// and SMB shares.
+    Folded,
+    /// Names are their exact bytes: a case-sensitive volume (ext4, a case-sensitive APFS).
+    Exact,
+}
+
+impl Folding {
+    /// Whether `a` and `b` are one name on a volume that compares this way.
+    pub fn same_name(self, a: &std::ffi::OsStr, b: &std::ffi::OsStr) -> bool {
+        a == b || (self == Folding::Folded && fold_name(&a.to_string_lossy()) == fold_name(&b.to_string_lossy()))
+    }
+}
+
+/// `path` below `base`, component by component with `folding`'s idea of one name: what remains (empty when
+/// they're the same place), or `None` when `path` isn't below `base`.
+///
+/// A root `/a/b` doesn't hold `/a/bc`: the comparison is per component, ❌ never a text prefix.
+pub fn strip_folded(path: &std::path::Path, base: &std::path::Path, folding: Folding) -> Option<std::path::PathBuf> {
+    let mut rest = path.components();
+    for part in base.components() {
+        if !folding.same_name(rest.next()?.as_os_str(), part.as_os_str()) {
+            return None;
+        }
+    }
+    Some(rest.as_path().to_path_buf())
+}
+
+/// `path` with a leading `/System/Volumes/Data` (the Data volume's own spelling of `/`) removed, and a
+/// leading `volumes` in any case spelled `Volumes`. Always compares folded: those two names are macOS's.
+pub fn without_data_volume(path: &std::path::Path) -> std::path::PathBuf {
+    let root = std::path::Path::new("/");
+    if let Some(rest) = strip_folded(path, std::path::Path::new("/System/Volumes/Data"), Folding::Folded) {
+        return root.join(rest);
+    }
+    if let Some(rest) = strip_folded(path, std::path::Path::new("/Volumes"), Folding::Folded) {
+        return std::path::Path::new("/Volumes").join(rest);
+    }
+    path.to_path_buf()
+}
+
 mod platform;
 
 /// A string folded the way THIS machine's local filesystem compares names: the
@@ -138,6 +182,42 @@ pub fn compare_for_comparison(a: &str, b: &str) -> std::cmp::Ordering {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_root_holds_its_children_by_component_and_never_by_text_prefix() {
+        use std::path::{Path, PathBuf};
+        let strip = |p: &str, b: &str, f| strip_folded(Path::new(p), Path::new(b), f);
+        assert_eq!(strip("/a/b/c", "/a/b", Folding::Folded), Some(PathBuf::from("c")));
+        assert_eq!(strip("/a/b", "/a/b", Folding::Folded), Some(PathBuf::new()));
+        assert_eq!(strip("/a/bc", "/a/b", Folding::Folded), None);
+        assert_eq!(strip("/a", "/a/b", Folding::Folded), None);
+    }
+
+    #[test]
+    fn folding_decides_whether_case_and_unicode_form_tell_names_apart() {
+        use std::path::Path;
+        let composed = Path::new("/h/Caf\u{e9}/x");
+        let decomposed = Path::new("/h/cafe\u{301}");
+        assert!(strip_folded(composed, decomposed, Folding::Folded).is_some());
+        assert!(strip_folded(composed, decomposed, Folding::Exact).is_none());
+        assert!(strip_folded(Path::new("/A/b"), Path::new("/a"), Folding::Folded).is_some());
+        assert!(strip_folded(Path::new("/A/b"), Path::new("/a"), Folding::Exact).is_none());
+        assert!(strip_folded(Path::new("/a/b"), Path::new("/a"), Folding::Exact).is_some());
+    }
+
+    #[test]
+    fn the_data_volume_and_a_lowercase_volumes_read_as_the_plain_spelling() {
+        use std::path::{Path, PathBuf};
+        assert_eq!(
+            without_data_volume(Path::new("/system/volumes/DATA/Users/test_user_1")),
+            PathBuf::from("/Users/test_user_1")
+        );
+        assert_eq!(
+            without_data_volume(Path::new("/volumes/Share/a")),
+            PathBuf::from("/Volumes/Share/a")
+        );
+        assert_eq!(without_data_volume(Path::new("/tmp/a")), PathBuf::from("/tmp/a"));
+    }
 
     #[test]
     fn lowercase_ascii_is_its_own_key() {
