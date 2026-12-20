@@ -3,7 +3,8 @@
 **The problem**: with no window open there's nobody to click, so an outside agent can do nothing useful in Cmdr, and
 direct mode, which skips the person, is rightly impossible in a release build. This plan builds the standing permission
 a person makes once per agent at the window (a **grant**), the scope every outside agent works in, the dialog,
-Settings > Agents, the queue for everything outside a grant, and the signing that makes grants unforgeable on macOS.
+Settings > AI > Agents, the queue for everything outside a grant, and the signing that makes grants unforgeable on
+macOS.
 
 **Issue**: [#1994](https://github.com/getcmdr/cmdr/issues/1994). Umbrella:
 [#1213](https://github.com/getcmdr/cmdr/issues/1213), `docs/specs/agent-access-plan.md` § Grants. Builds on
@@ -11,7 +12,8 @@ Settings > Agents, the queue for everything outside a grant, and the signing tha
 (#2103). Evidence: the spike notes in `docs/notes/agent-access/`.
 
 **Status**: planned 2026-12-20 against `a02b0a6098`; two self-review passes and one independent review (against
-`43bb4563f8`) folded in (§ How this plan was reviewed). G0 is being built; nothing else is.
+`43bb4563f8`) folded in (§ How this plan was reviewed). G0, G1, G3, and G11 landed (#2126). David's decisions of
+2026-12-20 on the open questions are folded in (§ What's binding, last bullet; § Open questions).
 
 ## What's binding
 
@@ -25,11 +27,10 @@ From the card and David's comments on it (2026-12-15 and 2026-12-19). A builder 
   switch off grants and their defaults. Everything a granted agent does is recorded with which agent did it.
 - **The design recommendation, approved as written** (David, 2026-12-19, the card's first comment): the request flow
   (the dialog opens by itself, behind the started-elsewhere guard, when the window is focused, otherwise it queues and
-  is announced; one pending request per agent; "Don't allow" sticks), the dialog's layout and strings (§ 2 of that
-  comment), one confirmation per agent with "Allow" as the default button, Settings > Agents as a top-level section
-  between "AI" and "File systems" with § 3's contents, the menu bar dot plus a throttled notification, and "Personal use
-  only" in three places. Until someone answers, an agent works under today's rule (window open, a person confirms
-  anything sensitive, no contents).
+  is announced; one pending request per agent), the dialog's layout and strings (§ 2 of that comment), one confirmation
+  per agent with "Allow" as the default button, § 3's Settings contents, the menu bar dot plus a throttled notification,
+  and "Personal use only" in three places. The 2026-12-20 decisions below replace that comment's title, buttons, "Don't
+  allow sticks", Settings placement, and "until someone answers, today's rule".
 - **Identity tier (b)** (David): every agent reached through a terminal or an interpreter counts as unverified, signed
   parent app or not. Its grant starts with what Cmdr lends unticked (external drives, network shares, saved servers,
   phones and devices, Desktop, Documents, Downloads, file contents).
@@ -38,6 +39,20 @@ From the card and David's comments on it (2026-12-15 and 2026-12-19). A builder 
   per-agent secret in the agent's config (the connect button writes only `cmdr mcp`; a self-declared client name shows
   as an unverified label).
 - **Grants start on the agent's first call** (`cmdr setup` and onboarding only turn agent access on).
+- **David's decisions of 2026-12-20** (the card's comments of that day; they settle every open question):
+  - **The dialog**: title "{agent} wants access. Allow it?" for every identity class, buttons "Allow" and "Don't allow",
+    and a "Don't ask again for this app" checkbox placed under "Don't allow". "Don't allow" alone declines this time: no
+    record is stored, and the agent can ask again later within its identity class's rate limits (§ 9). With the box
+    ticked it's a standing denial (`NotAllowed`).
+  - **Settings > AI > Agents**: the agents page sits under AI (it was planned as a top-level Settings > Agents). It
+    lists allowed apps and permanently denied apps, and a person can delete each decision there.
+  - **No grant means nothing**: every call from a socket agent without a live grant refuses with the typed `needsGrant`
+    until the dialog is answered, except one handshake, `request_access`, so the agent can tell its user why it's
+    waiting. This replaces the planned "only what any program could see" baseline (§ 3).
+  - **Policy keys**: all five (§ 11). **Unsigned and ad hoc agents** (`Unknown`) may hold a grant, with the weak
+    defaults. **The unverified-agent copy** with no window: the drafts in § 10, as written.
+  - **G2b's local proof**: an agent runs it on David's Mac (Developer ID signing works there without a prompt); it may
+    quit David's Cmdr for about ten minutes.
 
 ## Loud rules (every milestone, every agent)
 
@@ -133,19 +148,21 @@ From the card and David's comments on it (2026-12-15 and 2026-12-19). A builder 
 ### 1. The caller: every socket connection is an agent with a standing
 
 - **`Caller::Socket { standing: Standing }`**, a third arm beside `Agent` and `External` (which becomes the debug HTTP
-  door's alone). `Standing` is `Copy`: `Granted { contents: bool }`, `Ungranted` (never seen, pending, expired, removed,
-  or grants off by policy), or `NotAllowed`. `Caller` stays `Copy`, so `admit` still takes it by value and stays a pure
-  function of small data (§ 4).
+  door's alone). `Standing` is `Copy`: `Granted { contents: bool }`, `Ungranted` (never seen, pending, declined this
+  time, expired, removed, or grants off), or `NotAllowed` (a standing denial). Only `Granted` reaches a tool; the other
+  two refuse every call but `request_access` (§ 4 rules 1–2). `Caller` stays `Copy`, so `admit` still takes it by value
+  and stays a pure function of small data (§ 4).
 - **`ToolCtx.agent: Option<Arc<AgentCall>>`** carries the rest for socket callers: the `AgentKey`, the `AgentId`, the
   `AgentLabel`, and the call's `ResolvedScope`. The handler builds both from ONE lookup per call (G6a's book), so a
   removed grant stops the agent at its next call. One constructor, `ToolCtx::for_socket(lookup, cancel)`, builds
   `caller` and `agent` together, so no call site can pair them wrongly; a debug assertion in it guards that one place.
-- **A call that waits on the grant dialog** (§ 9) is looked up AFTER the wait: wait, then look up, then build the
-  `ToolCtx`. Its pre-wait `Ungranted` lookup is never reused.
+- **`request_access` waits on the grant dialog** (§ 9) and answers from a lookup made AFTER the wait, never its pre-wait
+  `Ungranted` one. It's the only call that waits; every other un-granted call refuses at once.
 - **The identity is the one pinned at accept**: `serve_connection` hands its `PeerIdentity` (as a `SocketPeer`) to the
   handler, which never re-reads a pid. A connection whose agent the kernel can't name at all (no path) has no key: no
-  request, no grant, the `Ungranted` rule. Defense in depth at accept: the peer's effective uid must equal ours
-  (`getpeereid` on macOS and Linux; Windows keeps the pipe's DACL), else the connection closes.
+  request, no grant, every call refuses `needsGrant` (`request: notRaised`, `why: noIdentity`). Defense in depth at
+  accept: the peer's effective uid must equal ours (`getpeereid` on macOS and Linux; Windows keeps the pipe's DACL),
+  else the connection closes.
 - `Caller::initiator()` is `AiClient` and `guarded()` is `true` for `Socket`, so dialogs it opens arm and the journal
   credits an outside client, plus which agent (§ 8).
 
@@ -168,9 +185,9 @@ From the card and David's comments on it (2026-12-15 and 2026-12-19). A builder 
 - **Strong is `CodeIdentity` at `IdentityLevel::App`; weak is everything else** (`CommandLine`, `Unknown`, and any
   `Executable` key, a Windows Authenticode app included) (tier (b)). Defaults, caps, budgets, and copy matching all key
   on this one class. Both can hold a grant; weak starts with the lent rows unticked. `Unknown` (unsigned or ad hoc)
-  holding a grant departs from the spike's "no standing grant" (`peer.rs`'s doc, `socket-peer-identity-macos.md` § What
-  a grant can honestly promise) and David's tier (b) names terminals and interpreters, not ad hoc binaries, so it's Open
-  question 4 (recommended: allow, with the weak defaults). G3 updates `peer.rs`'s doc to whatever David decides.
+  holds a grant with the weak defaults (David, 2026-12-20, Open question 4), departing from the spike's "no standing
+  grant" (`socket-peer-identity-macos.md` § What a grant can honestly promise). `peer.rs`'s doc still says "not yet
+  confirmed by David": G6a drops that clause.
 - **The displayed name is only as strong as its source.** A bundle's `CFBundleDisplayName` / `CFBundleName` is the name
   only for `KeyBy::CodeIdentity` (the signature seals the `Info.plist`). For `KeyBy::Executable` (ad hoc, unsigned,
   Windows, Linux) anyone can write the `Info.plist` and choose the file name, so the name is the executable's file name,
@@ -210,21 +227,22 @@ From the card and David's comments on it (2026-12-15 and 2026-12-19). A builder 
   picked folder outside every lent place), or `Lent(LentPlace)` where `LentPlace` is one lent folder row (Desktop,
   Documents, Downloads, Media, Cloud), `Library` (a picked folder inside the macOS carve-out below), or one volume,
   saved server, or device by its stable id. A picked folder inside a lent place carries that place's class. Why: data
-  must not cross from a lent place to ground any same-user process reads (§ 4 rule 7, `leavesLentPlace`). The class goes
+  must not cross from a lent place to ground any same-user process reads (§ 4 rule 8, `leavesLentPlace`). The class goes
   by row and volume identity, the same on every OS.
 - **Defaults**: an App-level agent starts with every row ticked, contents on, "Until I remove it". A weak agent starts
   with Home folder ticked, every lent row unticked, contents off, "Until I remove it" (no default short grants).
-- **Carved out of the Home folder row and the baseline on macOS**: `~/Library` and `~/.Trash`, whole. Why: Full Disk
-  Access guards a long, undocumented, growing set inside them (`~/.Trash`,
+- **Carved out of the Home folder row on macOS**: `~/Library` and `~/.Trash`, whole. Why: Full Disk Access guards a
+  long, undocumented, growing set inside them (`~/.Trash`,
   `Library/{Suggestions,Cookies,HomeKit,Biome, IdentityServices,Daemon Containers}`, `Library/Metadata/CoreSpotlight`,
   `Library/Application Support/{com.apple.TCC, CallHistoryDB,Knowledge}`, and more), well beyond
   `tcc_paths::HOME_RELATIVE_PREFIXES`, and no file task an agent does through Cmdr needs `~/Library` wholesale. A person
   can still pick a folder inside `~/Library` that isn't never grantable; it then counts as lent (`Lent(Library)`), so
   nothing copies out of it unattended. G4a records a no-FDA probe of the list in `docs/notes/agent-access/` with
   `(verified on <macOS>, <method>, <date>)`.
-- **The baseline**: a socket caller with no live grant gets the home folder minus every lent folder, minus the
-  carve-outs above, no other volume, no contents. That's what any process running as the user reaches without a consent
-  prompt, so an agent nobody allowed (or a same-user process posing as a new one) borrows nothing. See Open question 2.
+- **No grant, no scope**: a socket caller with no live grant has no `ResolvedScope` at all; every call but
+  `request_access` refuses `needsGrant` before the door runs (§ 4). So an agent nobody allowed (or a same-user process
+  posing as a new one) reads, lists, and writes nothing through Cmdr (David, 2026-12-20). There's no baseline:
+  `ResolvedScope::baseline`, which G1 built, goes in G4a3.
 - **Never grantable**, carved out of every scope for listing inside, contents, and both ends of a write: whatever
   `tools/sensitive.rs` classifies (credentials, browser data, message stores including Mail, Messages, and Safari,
   Cmdr's own data dir), and other apps' containers (`~/Library/Containers`, `~/Library/Group Containers`: chat databases
@@ -249,10 +267,10 @@ From the card and David's comments on it (2026-12-15 and 2026-12-19). A builder 
   include root (a picked folder below an outside folder). At the first name that is neither, it stops with `Outside`
   without touching it, so the answer is the same whether that name exists. A link there that would have led back inside
   reads as outside: less access, never an oracle.
-- **`ResolvedScope`** (pure data, built per call from the grant or the baseline plus the host's current facts): include
-  roots and exclude roots, each `{ volume_id, physical path, folding, lent }`, plus `contents` and a host-supplied
-  never-grantable predicate. Class rows resolve to the volumes mounted right now, so a drive plugged in later counts at
-  its next call. `contains(&PlaceFacts) -> Inside(LentClass) | Outside | Never(kind)`.
+- **`ResolvedScope`** (pure data, built per call from the live grant plus the host's current facts): include roots and
+  exclude roots, each `{ volume_id, physical path, folding, lent }`, plus `contents` and a host-supplied never-grantable
+  predicate. Class rows resolve to the volumes mounted right now, so a drive plugged in later counts at its next call.
+  `contains(&PlaceFacts) -> Inside(LentClass) | Outside | Never(kind)`.
 - **Folding has one implementation**: `tcc_paths`' private `strip_folded` and `without_data_volume` move to
   `cmdr_fs::name_fold` as the public component-wise comparison (over `fold_name`, with a folding parameter for
   case-sensitive volumes); `tcc_paths` and `cmdr-grants` both call it (G1).
@@ -275,32 +293,34 @@ From the card and David's comments on it (2026-12-15 and 2026-12-19). A builder 
 
 For `Socket { standing }`, in order:
 
-1. `NotAllowed` → Refuse `agentNotAllowed` (pending Open question 1).
-2. `DevOnly` or `Memory` → Refuse `directModeOff`, as today.
-3. `reach` is `Unscoped` → Refuse `unscopedTool`.
-4. `reach` is `Pane` and `pane_inside != Some(true)` → Refuse: `paneOutsideGrant` for `Some(false)`, `paneUnknown` for
+0. `GrantRequest` (only `request_access` declares it) → Allow, for every standing: the handshake names no place and
+   reveals nothing but the agent's own standing (§ 9). For `Agent` and `External` it refuses `socketOnly`.
+1. `NotAllowed` → Refuse `agentNotAllowed`.
+2. `Ungranted` → Refuse `needsGrant`. The refusal's facts come from the call's lookup, never from `admit`: `request` is
+   `pending` (a request waits for a person), `notRaised` (with `why`: `class`, `records`, or `noIdentity`; § 9), or
+   `off` (with `why`: `policy` or `noStore`; § 7, § 11). Every rule below sees only `Granted`.
+3. `DevOnly` or `Memory` → Refuse `directModeOff`, as today.
+4. `reach` is `Unscoped` → Refuse `unscopedTool`.
+5. `reach` is `Pane` and `pane_inside != Some(true)` → Refuse: `paneOutsideGrant` for `Some(false)`, `paneUnknown` for
    `None` (no window, no `PaneStateStore` entry, a walk past its deadline). A navigating pane tool's `pane_inside` also
    covers its destination (§ 5).
-5. `ReadContents` → Allow when `Granted { contents: true }`, else Refuse `contentsNotGranted`. (The door already refused
+6. `ReadContents` → Allow when `Granted { contents: true }`, else Refuse `contentsNotGranted`. (The door already refused
    any input outside the scope.)
-6. `LightWrite` with `reach: Pane` (the pane `mkdir`, `mkfile`, `tag`) → Allow: the pane is inside (rule 4).
-7. `LightWrite` or `Sensitive` with `reach: Inputs`, no judgement yet → `PlanFirst`. With a judgement:
+7. `LightWrite` with `reach: Pane` (the pane `mkdir`, `mkfile`, `tag`) → Allow: the pane is inside (rule 5).
+8. `LightWrite` or `Sensitive` with `reach: Inputs`, no judgement yet → `PlanFirst`. With a judgement:
    - any place `Never` → Refuse `protected` (with `kind`);
-   - any place `Outside` → the plan never ran (below). `Granted`: `Queue` when the verb can queue (copy, move, extract,
-     compress, rename, trash), staged as given (§ 6), else (creates, tags) Ask, shown as given. `Ungranted`: Ask, shown
-     as given (today's rule: a person confirms each, now without a pre-dialog plan);
-   - `Granted`, every place inside, `FullyRollbackable`, no place leaves its lent class (a transfer's destination has
-     the same `LentClass` as every source, or every source is `NotLent`), no source tree holds a never-grantable item
-     (moves; copies leave it out), history on, no journal fault → Allow (unattended);
-   - `Granted`, otherwise → `Queue` when the verb can queue, else Ask (`why` names the first failed condition:
-     `leavesLentPlace`, `holdsProtected`, `notRollbackable`, `unknown`, `historyOff`, `queueOnly`);
-   - `Ungranted` and `LightWrite`, every place inside the baseline → Allow;
-   - `Ungranted` and `Sensitive`, every place inside the baseline → Ask (today's rule: a person confirms each).
-8. `Sensitive` with any other `reach` (settings, quit, eject, indexing, remove a server, open under the cursor) → Ask,
-   for every standing. Never grantable means a grant never runs these; a person still can. (`operations_rollback` is
-   `Unscoped`, so refused by rule 3, until G10.)
-9. Everything else (`Read`, `AppState`, `Initiate`, `Propose`, `Session`) → Allow; the door and the `reach` rules keep
-   it inside the scope.
+   - any place `Outside` → the plan never ran (below): `Queue` when the verb can queue (copy, move, extract, compress,
+     rename, trash), staged as given (§ 6), else (creates, tags) Ask, shown as given;
+   - every place inside, `FullyRollbackable`, no place leaves its lent class (a transfer's destination has the same
+     `LentClass` as every source, or every source is `NotLent`), no source tree holds a never-grantable item (moves;
+     copies leave it out), history on, no journal fault → Allow (unattended);
+   - otherwise → `Queue` when the verb can queue, else Ask (`why` names the first failed condition: `leavesLentPlace`,
+     `holdsProtected`, `notRollbackable`, `unknown`, `historyOff`, `queueOnly`).
+9. `Sensitive` with any other `reach` (settings, quit, eject, indexing, remove a server, open under the cursor) → Ask.
+   Never grantable means a grant never runs these; a person still can. (`operations_rollback` is `Unscoped`, so refused
+   by rule 4, until G10.)
+10. Everything else (`Read`, `AppState`, `Initiate`, `Propose`, `Session`) → Allow; the door and the `reach` rules keep
+    it inside the scope.
 
 **The door refuses any path field outside the scope** (`outsideGrant`, or `protected` for a never-grantable place),
 whatever its `Use`, unless the call goes through `PlanFirst`, where the write fields are judged instead. Why: a propose
@@ -313,9 +333,9 @@ intent), no propose-core check, and no ask-gate plan:
 
 - **Queue** stages the group from the request as given, marked unchecked (§ 6), and answers exactly
   `{ state: "queued", proposalId, why: "outsideGrant" }` whatever is there.
-- **Ask** (a granted create or tag, and every un-granted write) shows the request as given (verb, paths, names as the
-  agent wrote them, plus "Cmdr checks this when you say yes", lead-approved), and plans only after the person's yes.
-  With no window it refuses as today, before anything is read.
+- **Ask** (a create or tag with a place outside the grant) shows the request as given (verb, paths, names as the agent
+  wrote them, plus "Cmdr checks this when you say yes", lead-approved), and plans only after the person's yes. With no
+  window it refuses as today, before anything is read.
 - Why: otherwise `copy_items ~/Documents/guess.pdf → inside` answers `notFound` when the file is absent and `queued`
   when it exists, a name probe into lent folders through Cmdr's Full Disk Access. After a person's yes, the answer may
   say what's there: a person chose to act on it.
@@ -332,7 +352,7 @@ Every table entry declares `reach` (required, so a new tool can't forget):
 
 - **`Nothing`**: names and touches no place.
 - **`Inputs`**: reads and changes only under its declared path fields, which the door checks against the scope.
-- **`Pane`**: acts on or reveals a pane; refused unless that pane's folder is inside the scope (rule 4), and its answer
+- **`Pane`**: acts on or reveals a pane; refused unless that pane's folder is inside the scope (rule 5), and its answer
   never names a folder outside. A pane tool that NAVIGATES is judged at its destination too, before it acts, so it never
   moves the person's pane outside and then hides the answer: `nav_back` / `nav_forward` (the history entry it would land
   on), `nav_to_parent` (the parent), `tab` (the tab's folder for switch and new), `select_volume` (by the volume's
@@ -370,6 +390,7 @@ to `Unscoped` with a reason, never to a looser value):
 - **Unscoped**: `find_copies` and `search_photos` (matches anywhere, unfiltered), `important_folders`,
   `list_suggestions`, `get_suggestion_group` (Cmdr's own sweeps name places anywhere), `operations_rollback` (until
   G10).
+- **New in G6a**: `request_access` (`reach: Nothing`, `access: GrantRequest`; § 9).
 
 ### 6. Unattended writes and the queue
 
@@ -405,14 +426,14 @@ to `Unscoped` with a reason, never to a looser value):
 - **Creates and tags outside a grant ask**, shown as given (§ 4) (the spine carries neither verb; a lone new folder
   isn't worth a review card). Adding `GroupIntent` variants for them is a follow-up if agents hit it.
 - **History off means nothing unattended**: no journal, no undo, so every granted write queues (`historyOff`), and
-  Settings > Agents says so.
+  Settings > AI > Agents says so.
 - **A journal fault** (`JournalIncomplete` on an unattended op) switches every grant to queue-only (`queueOnly`) until
   an operation finalizes with a complete journal or Cmdr restarts, with a notice in the window and a security-log line.
   Why: the next op would likely fail the same way (`docs/notes/agent-access/rollbackable-before-start.md`).
 - **Halfway**: an unattended op that stops before an irreversible act (#1993 M10a, merged) has its remainder queued as
   one group credited to the agent; `operation_status`'s outcome names it (`queuedAs`). Built in G9a.
 - **Removing a grant doesn't stop running operations**: they're rollbackable and in the window's queue to cancel. The
-  agent's next call is un-granted.
+  agent's next call refuses `needsGrant` and raises a request that waits silently (§ 9, `Removed`).
 
 ### 7. The grant store
 
@@ -428,13 +449,14 @@ to `Unscoped` with a reason, never to a looser value):
   `cmdr_fs::private_file`, with an HMAC-SHA256 over it under a key in the OS secret store (`crate::secrets`: Windows'
   Credential Manager, Linux's Secret Service, dev's `secrets.json`). The promise is "a grant limits what this agent does
   through Cmdr", and docs never call it tamper-proof (`docs/notes/agent-access/unforgeable-grants-windows-linux.md`).
-- **No grant store at all** (grants off: every standing `Ungranted`, no requests, one notice per launch in the window
-  and Settings > Agents, a security-log line): a macOS build that is neither entitled nor `E2E_HONORED` (a local release
-  build, a source build), and a Linux session with no Secret Service (headless). Why: on macOS `crate::secrets` is the
-  legacy login keychain there (ACL prompts that hang an unattended core, cdhash partitions on self-signed builds), and
-  on headless Linux the key would have to sit beside the file it guards. "Never downgrade to the forgeable store" stays
-  true. Notice copy, lead-approved: "Agents can't get standing permission in this copy of Cmdr. They still work with a
-  person confirming each change."
+- **No grant store at all** (grants off: every standing `Ungranted`, no requests, so every agent call refuses
+  `needsGrant` with `request: off`, `why: noStore`; one notice per launch in the window and Settings > AI > Agents; a
+  security-log line): a macOS build that is neither entitled nor `E2E_HONORED` (a local release build, a source build),
+  and a Linux session with no Secret Service (headless). Why: on macOS `crate::secrets` is the legacy login keychain
+  there (ACL prompts that hang an unattended core, cdhash partitions on self-signed builds), and on headless Linux the
+  key would have to sit beside the file it guards. "Never downgrade to the forgeable store" stays true. Since no grant
+  means nothing (§ 3), agents can't use such a build at all (new Open question 6). Notice copy, lead-approved draft:
+  "Agents can't get access in this copy of Cmdr, so their calls won't go through."
 - **The backend is chosen by the running code's own entitlements** (`SecCode` for self, its `keychain-access-groups`)
   and the build (`E2E_HONORED`), ❌ never by an error: on macOS, entitled → keychain item; else `E2E_HONORED` → file;
   else none. Why: a fallback on error would let a fault downgrade a release build to the forgeable store.
@@ -477,39 +499,52 @@ evicts a record.
 
 - **Two identity classes** for every limit below: **strong** (`KeyBy::CodeIdentity` at `App` level) and **weak**
   (everything else). Weak traffic never uses strong's slots or budgets.
-- **The first `tools/call`** (or resource read) from an agent with no record raises one request, if the caps allow: one
-  pending per agent, three pending per class (so pending weak requests never block a strong one), and no request while
-  that class's record cap is full (below). Past a cap the call goes on under the un-granted rule with
-  `grantRequestsFull` (facts: `scope`: `class` or `records`) in its answer. `initialize` and `tools/list` never raise.
+- **The first `tools/call`** (or resource read) from an agent with no live grant and no standing denial raises one
+  request, if the caps allow: one pending per agent, three pending per class (so pending weak requests never block a
+  strong one), and no request while that class's record cap is full (below). The call itself refuses `needsGrant` at
+  once (§ 4 rule 2): `request: pending` when a request waits, else `request: notRaised` with `why` (`class` or
+  `records`). `initialize` and `tools/list` never raise, and `tools/list` still lists every tool.
+- **`request_access`, the one handshake** (no parameters; `reach: Nothing`, `access: GrantRequest`): raises the request
+  the same way if none is pending, then waits for the person's answer, bounded by the ask gate's five minutes and the
+  client's cancel, and answers Ok with facts only: `{ grant }`, one of `granted` (with `contents`), `declined` (this
+  time), `notAllowed`, `pending` (the wait ended unanswered), `notRaised` (with `why`), or `off` (with `why`). A
+  `NotAllowed` or `off` agent gets its answer at once and raises nothing. It takes no text from the agent: nothing an
+  agent writes reaches the dialog. Why one handshake: the agent can tell its user it's waiting for a person in Cmdr, and
+  an agent that knows to wait has one call to wait on instead of retrying refused calls.
 - **A pending request lives only while its agent is connected**: it ends 60 seconds after the last connection with that
   key closes, unanswered and unrecorded. Why: a minted key can't park requests that outlive it.
 - **Auto-open budget, per class**: the dialog opens by itself (and a notification goes out, G8) for at most one request
-  per 10 minutes and three per hour per class. After two "Don't allow"s within an hour in the weak class, weak requests
-  stop opening by themselves and stop notifying for 24 hours: they wait silently in Settings > Agents' "Waiting for your
-  OK" and the tray row. Strong requests keep the approved flow inside their own budget.
+  per 10 minutes and three per hour per class. After two "Don't allow"s within an hour in the weak class (with or
+  without the box), weak requests stop opening by themselves and stop notifying for 24 hours: they wait silently in
+  Settings > AI > Agents' "Waiting for your OK" and the tray row. Strong requests keep the approved flow inside their
+  own budget. This budget is the "identity class's rate limits" a declined agent asks again within.
 - **Window open, frontend registered, focused, nothing blocking, budget left**: the dialog opens by itself with the
-  started-elsewhere guard, and the call that raised it (and any other call from that agent meanwhile) waits for the
-  answer, bounded by the ask gate's five minutes and the client's cancel. After the wait it looks up again and builds
-  its `ToolCtx` (§ 1). Why wait: one dialog, one decision, and the agent's call goes on with no refusal to retry.
-- **Otherwise**: the request queues, the call goes on at once under the un-granted rule, and G8 announces it (inside the
-  budget). When the main window gains focus with a request pending, nothing blocking, and budget left, the dialog opens
-  then, agent-raised (guarded: a focusing click is exactly the risky moment).
-- **Answers**: "Allow" stores the grant; "Don't allow" stores `NotAllowed`, sticky until "Ask me again" in Settings;
-  closing the dialog leaves the request pending. One request shows in one place at a time (the main window, or Settings'
-  "Review…").
-- **"Don't allow" on a weak agent covers its copies**: the `NotAllowed` record also matches any later weak key whose
+  started-elsewhere guard. A waiting `request_access` answers when the person does, from a lookup made after the wait (§
+  1).
+- **Otherwise**: the request queues and G8 announces it (inside the budget). When the main window gains focus with a
+  request pending, nothing blocking, and budget left, the dialog opens then, agent-raised (guarded: a focusing click is
+  exactly the risky moment).
+- **Answers**: "Allow" stores the grant. "Don't allow" with "Don't ask again for this app" unticked ends the request and
+  stores nothing: the agent's next call raises a new request, which opens by itself only inside the class budget above
+  (the decline still counts toward the weak pause). "Don't allow" with the box ticked stores `NotAllowed`, sticky until
+  the person deletes it in Settings > AI > Agents. While the box is ticked, "Allow" is disabled, so the box can't ride
+  along with a grant. Closing the dialog leaves the request pending. One request shows in one place at a time (the main
+  window, or Settings' "Review…").
+- **A standing denial on a weak agent covers its copies**: the `NotAllowed` record also matches any later weak key whose
   executable has the same file name (folded) or sits in the same folder. Settings' "Not allowed" card says so
   (lead-approved: "Also covers other copies of {name} and programs in {folder}."). Why: a re-downloaded or re-installed
   copy at a new path is the honest re-ask case, and the copy-and-rename case is what the weak class budget stops.
 - **Remove and expiry**: both delete the grant. After a person's Remove the record becomes `Removed { since }`, so the
   agent's next request doesn't open by itself or notify: it waits in "Waiting for your OK" (the person just chose to
-  remove it; reopening at once is the wear-down "Don't allow" exists to stop). Expiry asks again normally. `Removed`
+  remove it; reopening at once is the wear-down a standing denial exists to stop). Expiry asks again normally. `Removed`
   ends when the person answers that agent's next request.
+- **Deleting a decision** in Settings > AI > Agents: deleting an allowed app is the Remove above (`Removed`); deleting a
+  permanently denied app forgets its `NotAllowed` record, so its next call raises a request normally (G1's `ask_again`).
 - **Record caps, refusing never evicting**: at most 64 `Allowed` records (past it the dialog's Allow is disabled with a
-  line, lead-approved: "You've allowed 64 agents. Remove one in Settings > Agents first."); at most 256 `NotAllowed` and
-  `Removed` records together (past it no new weak request is raised; Settings > Agents says so and offers "Clear the
-  not-allowed list", a person's action). Why separate caps: denial records a minting process can grow never crowd out a
-  real grant.
+  line, lead-approved: "You've allowed 64 agents. Remove one in Settings > AI > Agents first."); at most 256
+  `NotAllowed` and `Removed` records together, weak ones at most 192 of them (past it no new request is raised in that
+  class; Settings > AI > Agents says so and offers "Clear the not-allowed list", a person's action). Why separate caps:
+  denial records a minting process can grow never crowd out a real grant.
 - **The answer is validated in the backend**: the request must be open; the key and label come from the request, ❌
   never the frontend; picked folders are canonicalized, bound to their volume's stable id, and refused when never
   grantable; every choice is clamped to policy. Request ids are random (128 bits), never counters. The calling webview
@@ -517,37 +552,44 @@ evicts a record.
 
 ### 10. The surfaces
 
-- **The grant dialog**: the approved § 2 layout and strings, plus the phones row and the lent sub-rows; "Allow" is the
-  default button for every level (a weak agent's lent rows start unticked, so Return grants only what it could reach
-  anyway). Agent-raised: guarded, `opensOnItsOwn`. Person-opened (Settings' Review… and Change…): armed at once. With
-  history off, a line under "Changes Cmdr can undo happen on their own" says every change waits for an OK until history
-  is back on, since that sentence would otherwise promise what can't happen.
-- **Settings > Agents**: the approved § 3, with "Let agents use Cmdr" (`agents.enabled`), "Tell me when an agent waits
-  for my OK" (`agents.notifyWhenWaiting`), and a line when history is off. A card's scope summary names what's left out
-  ("Home folder without Desktop, Documents, and Downloads"), never only what's in.
+- **The grant dialog**: the approved § 2 layout and strings, plus the phones row and the lent sub-rows, with David's
+  2026-12-20 changes: the title "{agent} wants access. Allow it?" for every level (`{agent}` is the name § 2 allows: the
+  executable's file name for an `Executable` key, with its folder path and signer fact under the identity sentence), the
+  buttons "Don't allow" and "Allow", and the checkbox "Don't ask again for this app" under "Don't allow" (unticked by
+  default; while ticked, "Allow" is disabled; § 9). The footer names Settings > AI > Agents. "Allow" is the default
+  button for every level (a weak agent's lent rows start unticked, so Return grants only what it could reach anyway).
+  Agent-raised: guarded, `opensOnItsOwn`. Person-opened (Settings' Review… and Change…): armed at once. With history
+  off, a line under "Changes Cmdr can undo happen on their own" says every change waits for an OK until history is back
+  on, since that sentence would otherwise promise what can't happen.
+- **Settings > AI > Agents** (a page under AI, David 2026-12-20): the approved § 3's contents, with the allowed apps and
+  the permanently denied apps each deletable (§ 9, "Deleting a decision"), "Let agents use Cmdr" (`agents.enabled`),
+  "Tell me when an agent waits for my OK" (`agents.notifyWhenWaiting`), and a line when history is off. A card's scope
+  summary names what's left out ("Home folder without Desktop, Documents, and Downloads"), never only what's in.
 - **Onboarding's switch and `cmdr setup`** are #1996's (with the connect buttons); they set `agents.enabled` and nothing
   else.
 - **No window**: the tray's dot (a second template image), the rows, and notifications (§ 4 of the approved design). The
   approved strings assume `{agent}` is OS-proven, and the tray row and notification have no identity sentence beside
-  them, so a weak agent gets its own variant that marks the name unverified (Open question 5; G8 builds the recommended
-  drafts, and David's answer only changes copy). The history-off line isn't needed there: "waits for your OK" stays true
-  when history is off.
+  them, so a weak agent gets its own variant that marks the name unverified (David approved these drafts as written,
+  2026-12-20; G8 builds them). The history-off line isn't needed there: "waits for your OK" stays true when history is
+  off.
+  - Tray row: "An unverified agent, “{agent}”, wants to work in Cmdr…"
+  - Notification title: "An unverified agent wants to work in Cmdr"; body: "“{agent}” in {folder}. Open Cmdr to allow or
+    decline."
+  - Queued changes from a weak agent: "“{agent}” (unverified) is waiting for your OK".
 - **The contents row for a weak agent** adds a help sentence (lead-approved): "This only limits what it reads through
   Cmdr." Why: unticked, it reads as "this agent can't read my files", and in Home it can, with its own I/O.
 - **Queued changes** show in "AI suggestions", each group marked "From {agent}", the header worded for any proposer.
-- **"Personal use only"** in the dialog's footer, Settings > Agents, and the tray's first row, under the free license
-  only, never blocking.
-- **The dialog's title for a weak agent** is "Let {agent} work in Cmdr?" with `{agent}` the name § 2 allows (the
-  executable's file name for an `Executable` key), and the dialog shows its folder path and signer fact under the
-  identity sentence.
+- **"Personal use only"** in the dialog's footer, Settings > AI > Agents, and the tray's first row, under the free
+  license only, never blocking.
 
 ### 11. Managed policy
 
-Recommended keys (Open question 3); each only narrows, per the module's rule:
+The five keys (David, 2026-12-20, Open question 3); each only narrows, per the module's rule:
 
 - `DisableAgentAccess` (bool): no agent socket at all; locks `agents.enabled` off.
-- `DisableAgentGrants` (bool): no standing grants and no requests; agents work under the un-granted rule; stored grants
-  stay dormant.
+- `DisableAgentGrants` (bool): no standing grants and no requests; stored grants stay dormant. Since no grant means
+  nothing (§ 3), every agent call then refuses `needsGrant` (`request: off`, `why: policy`): the socket stays up so an
+  agent learns why, which is all that separates it from `DisableAgentAccess`.
 - `DisableAgentGrantContents` (bool): no grant reads contents; the row shows locked off.
 - `AllowedAgentGrantPlaces` (string list of row tokens: `home`, `desktop`, `documents`, `downloads`, `media`, `cloud`,
   `externalDrives`, `networkShares`, `savedServers`, `devices`, `pickedFolders`): rows outside it show locked off, and
@@ -574,9 +616,8 @@ Waves run in order; milestones in a wave run in parallel, one agent and one work
 
 "G4a" below means all of G4a1–G4a3, "G4b" all of G4b1–G4b5, and "G5a" all of G5a1–G5a3, unless a part is named.
 
-- **Wave 1, NOW**: G0 (being built) ∥ G1 ∥ G2b ∥ G11. ⚠️ **G2b needs David**: the builder does the pipeline half and
-  prepares the probe, then stops with a checklist; the local proof runs on David's Mac with his Developer ID key, on a
-  Tue–Thu.
+- **Wave 1, NOW**: G0 ∥ G1 ∥ G2b ∥ G11 (G0, G1, and G11 landed). G2b's builder runs the local proof too, on David's Mac,
+  where Developer ID signing works without a prompt.
 - **Wave 2, NOW** (after G1): G2a ∥ G3 ∥ G4a1.
 - **Wave 3, NOW** (after G3 and G4a1): G4a2 ∥ G5a1 ∥ G5a2.
 - **Wave 4, NOW** (after G4a2; G5a3 and G5b after G5a1): G4a3 ∥ G5a3 ∥ G5b.
@@ -706,13 +747,15 @@ carry `reach` (the build refuses it otherwise), so tell the #1993 builders in fl
     folder without Home" unrepresentable. `HostPlaces` has a separate `BootVolume`.
   - A never-grantable name reports `Never` wherever it is, inside or outside the scope.
   - The scope's rule is "the deepest root decides, an exclude wins a tie", which is how the Cloud anchors inside the
-    `~/Library` carve-out stay reachable. `Unknown` may hold a grant with the weak defaults (Open question 4's
-    recommended answer).
+    `~/Library` carve-out stay reachable. `Unknown` may hold a grant with the weak defaults (Open question 4, decided
+    (a)).
   - Review round (2026-12-20): scope inputs are a validated `PhysicalPath` and `HostPlaces::new` refuses host slips that
     widen a scope; defaults key on `IdentityClass` (a Windows Authenticode app is weak); `fold_name` is the one
     protected-name folding (`ſ`, `ß`, `ς`, HFS+-ignored code points) and the sensitive gate calls it; `for_agent`
     replaces a public `for_grant`.
   - Surface ceiling: 66 root promises, no module (vocabulary the grant book, `admit`, and the stores all name).
+  - Superseded by David's 2026-12-20 decisions: `ResolvedScope::baseline` and its cells go in G4a3 (no grant means
+    nothing), and `Answer::DontAllow` splits into a decline and a standing denial in G6a.
 - **Depends on**: nothing. NOW.
 
 ### G2a: the grant store
@@ -764,33 +807,30 @@ carry `reach` (the build refuses it otherwise), so tell the #1993 builders in fl
   - Assertions after the bundle step, failing the release (never the users): the app's entitlements hold exactly the
     three keys; `Contents/Helpers/cmdr` has none; the profile's `DeveloperCertificates` contain the signing certificate
     (by SHA-1); the profile expires more than 180 days out.
-  - The local proof, on David's Mac (`docs/guides/apple-signing-and-notarization.md` § "Notarizing a local build", with
-    the overlay applied by hand): a Developer ID-signed, notarized, stapled bundle launches;
-    `codesign -d --entitlements -` shows the keys; a throwaway probe bundle (scratchpad, never committed) signed with
-    our App ID and the profile adds, reads, updates, and deletes an item in the group, a full set (64 `Allowed` plus 256
-    denial records) included; the spike's `kc-evil` and ad hoc probes claiming the group are killed at launch (exit
-    137); the signed build's designated requirement is unchanged by the keys (`codesign -d -r-` against the shipped
-    app), so Full Disk Access and the legacy keychain's saved-server passwords, both pinned to it, carry over; launched
-    from a scratch folder with a scratch data dir, it lists a protected folder and reads a saved password. ❌ Never
-    replace `/Applications/Cmdr.app` for the proof.
+  - The local proof, run by the builder on David's Mac, where Developer ID signing works without a prompt
+    (`docs/guides/apple-signing-and-notarization.md` § "Notarizing a local build", with the overlay applied by hand). If
+    a release build can't run beside David's Cmdr, the builder may quit his Cmdr for about ten minutes and must start it
+    again after: a Developer ID-signed, notarized, stapled bundle launches; `codesign -d --entitlements -` shows the
+    keys; a throwaway probe bundle (scratchpad, never committed) signed with our App ID and the profile adds, reads,
+    updates, and deletes an item in the group, a full set (64 `Allowed` plus 256 denial records) included; the spike's
+    `kc-evil` and ad hoc probes claiming the group are killed at launch (exit 137); the signed build's designated
+    requirement is unchanged by the keys (`codesign -d -r-` against the shipped app), so Full Disk Access and the legacy
+    keychain's saved-server passwords, both pinned to it, carry over; launched from a scratch folder with a scratch data
+    dir, it lists a protected folder and reads a saved password. ❌ Never replace `/Applications/Cmdr.app` for the
+    proof.
 - **Files**: `.github/workflows/release-pipeline.yml`, the new plist and profile, `docs/security.md` § Entitlements
   (rewritten: three keys, none a hole), `docs/guides/releasing.md` (the profile and its renewal duty),
   `docs/guides/apple-signing-and-notarization.md` (the profile), `docs/threat-model.md` § 6 and § 11.
 - **Landmines**: ❌ never add the keys to `Entitlements.plist`: `tauri.macos.conf.json` points every macOS build at it,
   and a local or E2E bundle with them and no profile dies at launch. The AI binaries must be signed before a local
-  notarization (the guide's ❗). The probe's bundle id must match the profile's App ID. If `codesign` asks for the
-  Developer ID key, that's David's click.
+  notarization (the guide's ❗). The probe's bundle id must match the profile's App ID. Signing needs no click (David,
+  2026-12-20); if `codesign` ever prompts for the Developer ID key anyway, stop and report rather than wait.
 - **Test plan**: the pipeline assertions run on a dry tag build or the next release; the local proof's steps above, each
   result written into `docs/notes/agent-access/unforgeable-grants-macos.md` § "Closing the untested half" with
   `(verified on <macOS>, <method>, <date>)`.
-- **Split by who can do it**: the builder lands the pipeline half (plist, profile, overlay, assertions, docs) and
-  prepares the probe bundle's source and a numbered checklist of the proof's steps, then stops and reports. The proof
-  itself needs David's Developer ID key on his Mac, so the lead schedules it with David on a Tue–Thu and runs it with
-  him (or an agent on his Mac runs it while he's there to click).
-- **DONE**: the proof recorded, the pipeline change landed, the docs say what ships. The first release carrying it is
-  David's normal approval (§ For David).
-- **Depends on**: nothing for the pipeline and the probe prep. NOW, but **needs David** for the proof. (G12 repeats the
-  proof with the real app's store.)
+- **DONE**: the proof run and recorded, the pipeline change landed, the docs say what ships. The first release carrying
+  it is David's normal approval (§ For David).
+- **Depends on**: nothing. NOW. (G12 repeats the proof with the real app's store.)
 
 ### G3: the socket caller
 
@@ -868,33 +908,37 @@ carry `reach` (the build refuses it otherwise), so tell the #1993 builders in fl
     `tool_gate` never sees `PlanFirst` or `Queue`: pin it.
   - The full `Socket` table lives in a private `admit_socket(standing, &CallFacts)`, cell-tested here, but `admit` keeps
     routing `Socket` to the `External { direct: false }` arm (G3's pin stays green) until G4a3 supplies the facts and
-    flips the route in one commit. Why: with no facts yet, `pane_inside` is `None`, and rule 4 would refuse every `Pane`
+    flips the route in one commit. Why: with no facts yet, `pane_inside` is `None`, and rule 5 would refuse every `Pane`
     tool for socket callers.
-  - Refusal tokens: `outsideGrant`, `paneOutsideGrant`, `paneUnknown`, `contentsNotGranted`, `unscopedTool`,
-    `agentNotAllowed`.
+  - `Access::GrantRequest` (rule 0; no tool declares it until G6a's `request_access`): Ask Cmdr's `tool_gate` and the
+    HTTP door refuse it (`socketOnly`).
+  - Refusal tokens: `needsGrant`, `socketOnly`, `outsideGrant`, `paneOutsideGrant`, `paneUnknown`, `contentsNotGranted`,
+    `unscopedTool`, `agentNotAllowed`.
 - **Files**: `tools/{policy,registry,mod,meta,refusal_tokens}.rs`, `tools/actions/multi_rename.rs`,
   `agent/tool_gate.rs`, docs: `tools/DETAILS.md` § The rule.
 - **Landmines**: Ask Cmdr's and the HTTP door's cells stay byte-identical (they go through `access_only`).
 - **Test plan** (red first): `admit` cells for every standing × access × reach × judgement (pure, over constructed
-  facts, including `pane_inside: None` refusing `paneUnknown` and a `leavesLentPlace` judgement queuing); the existing
-  `Agent` and `External` cells unchanged; `tool_gate` never receives the new verdicts.
+  facts, including `Ungranted` refusing `needsGrant` and `NotAllowed` refusing `agentNotAllowed` for every access but
+  `GrantRequest`, `GrantRequest` allowed for every socket standing and refused for `Agent` and `External`,
+  `pane_inside: None` refusing `paneUnknown`, and a `leavesLentPlace` judgement queuing); the existing `Agent` and
+  `External` cells unchanged; `tool_gate` never receives the new verdicts.
 - **DONE**: cells green; the dev app behaves as before over `--socket` (`scripts/mcp-call.sh --socket list_volumes`).
 - **Depends on**: G3, G4a1. NOW.
 
-### G4a3: the door, the pane check, and the baseline
+### G4a3: the door and the pane check
 
 - **Scope**:
   - **The shared walk**: lift the request-path step building and the FDA gate out of
     `crates/cmdr-agent-tools/src/read/listing/gate.rs` into ONE function the listing gate and the door both call (§ 3,
     "One walk"); the listing gate's cells stay green. The walk takes the scope as its check and stops at the edge
     without touching the next name (§ 3).
-  - **The door**: for a `Socket` caller, every path field gets its physical place through the shared walk (scheme paths
-    as they are; the registry's volume), the never-grantable check (`sensitive.rs::never_grantable`, made the one
-    predicate here, with `AppContentGate::write_target` / `write_source` calling it and the corpus agreement cell), and
-    `ResolvedScope::contains`. A field outside refuses `outsideGrant` (facts `field`, `path` as given, `grantState`:
-    `none`, `pending`, `granted`) and `Never` refuses `protected` with `kind`, for every `Use`, unless the call goes
-    `PlanFirst` (§ 4): then its write fields are recorded as door facts for the judgement. The resolved place rides into
-    `CallCtx` so `list_dir` and `folder_sizes` list it without a second walk.
+  - **The door**: for a `Granted` socket caller (only `Granted` gets past `admit`'s rules 1–2), every path field gets
+    its physical place through the shared walk (scheme paths as they are; the registry's volume), the never-grantable
+    check (`sensitive.rs::never_grantable`, made the one predicate here, with `AppContentGate::write_target` /
+    `write_source` calling it and the corpus agreement cell), and `ResolvedScope::contains`. A field outside refuses
+    `outsideGrant` (facts `field`, `path` as given) and `Never` refuses `protected` with `kind`, for every `Use`, unless
+    the call goes `PlanFirst` (§ 4): then its write fields are recorded as door facts for the judgement. The resolved
+    place rides into `CallCtx` so `list_dir` and `folder_sizes` list it without a second walk.
   - **The pane check** for `reach: Pane`: the target pane (the `pane` param, else the focused one) and its folder from
     `ui_state::PaneStateStore`, judged physically; for navigating pane tools, the destination too (§ 5); `None` when any
     fact is missing. `dialog`'s file-viewer open without `path` takes the focused pane's cursor file first (§ 5).
@@ -905,35 +949,45 @@ carry `reach` (the build refuses it otherwise), so tell the #1993 builders in fl
     ask `admit` again: Allow runs the handler; Ask runs the ask gate, shown as given when a place is outside (§ 4: no
     pre-dialog plan; the ask gate in `tools/ask.rs` gains that path, with its lead-approved line).
   - The dry-run rule (§ 4).
-  - The baseline for every socket caller (no grants exist until G6a), with the macOS carve-outs and the no-FDA probe of
-    them recorded in `docs/notes/agent-access/` (§ 3).
-  - `CallCtx.scope: Option<Arc<ResolvedScope>>`.
-  - `Socket` leaves the `External` arm here: one commit flips it with these facts in place.
+  - The macOS carve-outs of the Home row, with the no-FDA probe of them recorded in `docs/notes/agent-access/` (§ 3).
+  - **No baseline** (§ 3, David 2026-12-20): in `cmdr-grants`, delete `ResolvedScope::baseline` and its cells, and make
+    `ResolvedScope::for_agent` return `Option<ResolvedScope>`, `None` for every standing but `Granted` (its doc and the
+    crate's `DETAILS.md` say so).
+  - `CallCtx.scope: Option<Arc<ResolvedScope>>` (`None` for every caller without a grant).
+  - **A test-only granted lookup**: a `#[cfg(test)]` constructor that hands `ToolCtx::for_socket` a `Granted` standing
+    and a given scope, so cells and G4b's checks run under a grant before G6a can make one. It builds a lookup, never a
+    book write, so it doesn't touch the `ByPerson` rule; ❌ never compiled outside tests.
+  - `Socket` leaves the `External` arm here, in one commit with these facts in place, for `Granted` only: `Ungranted`
+    and `NotAllowed` keep routing to the `External { direct: false }` arm until G6a's flip. Why: no grant can exist
+    before G6a's book and dialog, so refusing `needsGrant` from here on would leave every agent on `main` (release
+    builds included) unable to do anything until G6a lands.
 - **Files**: `tools/{registry,policy,agent_path,ask,sensitive}.rs`, `tools/hosted/mod.rs` (and the content gate's host),
-  `grants/scope.rs` (the host's `HostPlaces` and `NeverGrantable`),
-  `crates/cmdr-agent-tools/src/{ctx.rs,write/intent.rs,read/listing/gate.rs}` plus the lifted walk's new home in that
-  crate, docs: `tools/DETAILS.md` (§ An agent's path, a new § Scopes), `crates/cmdr-agent-tools/DETAILS.md`,
-  `docs/threat-model.md` § 2 residual risk, `docs/security.md` § The agent socket, the new note under
-  `docs/notes/agent-access/`.
+  `grants/scope.rs` (the host's `HostPlaces` and `NeverGrantable`), `crates/cmdr-grants/src/scope.rs` and its
+  `DETAILS.md` (no baseline), `crates/cmdr-agent-tools/src/{ctx.rs,write/intent.rs,read/listing/gate.rs}` plus the
+  lifted walk's new home in that crate, docs: `tools/DETAILS.md` (§ An agent's path, a new § Scopes),
+  `crates/cmdr-agent-tools/DETAILS.md`, `docs/threat-model.md` § 2 residual risk, `docs/security.md` § The agent socket,
+  the new note under `docs/notes/agent-access/`.
 - **Landmines**: ❌ never `canonicalize` a place the Full Disk Access question guards before the disk-access check: the
   walk runs under the same gate `list_dir` uses (`DiskAccess`, `fda_gate`). The walk has the door's 2 s deadline; past
   it is `pathUnanswered`, never "inside" (and inside the scope only, so the deadline reveals nothing outside).
   `typed_params` gains the scope as a parameter; Ask Cmdr and the HTTP door pass `None` and change nothing (their cells
   stay byte-identical). The `Sensitive + Inputs` routing is pinned by a cell that every such entry names
   `plan_path_write`. A search scope's `!` parts aren't judged (§ 4).
-- **Test plan** (red first): door cells over real links on `AppTestDir` (a link out of a baseline folder, `..` out, a
-  case variant, a never-grantable path, a dangling link whose target is outside, a scheme path, `~/Library/x` and
-  `~/.Trash/x` outside the baseline); **the oracle cell**: a missing and an existing path outside the scope give
-  byte-identical answers for a read field, an asked create, and a dry run (and the walk never lstat's past the edge,
-  through a counting test hook); the pane check (inside runs; outside refuses `paneOutsideGrant`; no `PaneStateStore`
-  entry refuses `paneUnknown`; `nav_back` into an outside history entry refuses without moving the pane;
-  `go_to_latest_download` refuses for an agent without Downloads); the corpus agreement cell for `never_grantable`; an
-  `an_unscoped_tool_refuses_every_socket_caller` cell; a create inside the baseline runs, outside asks shown as given;
-  `list_dir` walks once (a counting hook).
-- **DONE**: on the dev app over `--socket`: `list_dir ~/Documents` refuses `outsideGrant`; `list_dir ~/Documents/nope`
-  gives the same answer; a baseline folder lists; `create_folder` in a baseline folder creates and journals; in
-  `~/Documents` the tool-ask shows in the window with the request as given; `about_item` refuses `contentsNotGranted`;
-  `nav_to_path ~/Documents` refuses.
+- **Test plan** (red first), under the test-only granted lookup with a Home-row grant and no lent rows unless said: door
+  cells over real links on `AppTestDir` (a link out of a granted folder, `..` out, a case variant, a never-grantable
+  path, a dangling link whose target is outside, a scheme path, `~/Library/x` and `~/.Trash/x` outside the Home row);
+  **the oracle cell**: a missing and an existing path outside the scope give byte-identical answers for a read field, an
+  asked create, and a dry run (and the walk never lstat's past the edge, through a counting test hook); the pane check
+  (inside runs; outside refuses `paneOutsideGrant`; no `PaneStateStore` entry refuses `paneUnknown`; `nav_back` into an
+  outside history entry refuses without moving the pane; `go_to_latest_download` refuses for an agent without
+  Downloads); the corpus agreement cell for `never_grantable`; an `an_unscoped_tool_refuses_every_socket_caller` cell; a
+  granted create inside runs, outside asks shown as given; `list_dir` walks once (a counting hook); an `Ungranted`
+  socket caller still gets today's rule (the pin that G6a's flip replaces).
+- **DONE**: through `execute_tool` integration cells under the test-only granted lookup (Home row, no lent rows, no
+  contents): `list_dir ~/Documents` refuses `outsideGrant`; `list_dir ~/Documents/nope` gives the same answer; a Home
+  folder lists; `create_folder` in a Home folder creates and journals; in `~/Documents` it asks with the request as
+  given; `about_item` refuses `contentsNotGranted`; `nav_to_path ~/Documents` refuses. On the dev app, an un-granted
+  `scripts/mcp-call.sh --socket list_volumes` behaves as before (no grant can exist live until G6a).
 - **Depends on**: G1, G4a2. NOW.
 
 ### G4b: readers that answer for the scope (five parts)
@@ -946,6 +1000,9 @@ commit that implements the filter. Shared rules for every part:
   and the act can let one pane tool act on the new folder: a residual the threat model names (it needs the person at the
   window, moving the pane). Recursive readers prune at exclude roots and never-grantable folders as they descend (§ 3).
 - **Test plan pattern** (red first): per reader, a fixture scope and a row outside it that must not appear.
+- **Live checks**: no grant can exist on the dev app before G6a (which lands after every G4b part), so each part's DONE
+  runs as an `execute_tool` integration cell under G4a3's test-only granted lookup, and G6a's DONE repeats one per part
+  on the dev app.
 - **Depends on**: G4a3 for every part (G4b2 also G5a1). NOW. All five run in parallel; their files are disjoint.
 
 #### G4b1: search
@@ -953,7 +1010,8 @@ commit that implements the filter. Shared rules for every part:
 - **Scope**: `search`: the scope becomes the query's include and exclude roots; each hit passes `contains` as a guard; a
   hit the guard drops sets a coverage flag (`someLeftOut`), ❌ never a silently wrong `matchCount`.
 - **Files**: `crates/cmdr-agent-tools/src/read/search.rs`, its host seam, docs.
-- **DONE**: over `--socket`, `search` for a name that exists only in `~/Documents` finds nothing there.
+- **DONE**: under a test grant without Documents, `search` for a name that exists only in `~/Documents` finds nothing
+  there.
 
 #### G4b2: the job tools and `await`
 
@@ -963,7 +1021,7 @@ commit that implements the filter. Shared rules for every part:
   conditions own-ops only; the path condition is the door's.
 - **Files**: `crates/cmdr-agent-tools/src/jobs/*`, `tools/actions/async_tools.rs`, docs.
 - **Test plan**: another agent's op id reads as unknown, byte-identical to an id that never existed.
-- **DONE**: over `--socket`, `operations_list` shows only this agent's creates.
+- **DONE**: under test grants for two agents, `operations_list` shows each only its own creates.
 - **Depends on**: G4a3, G5a1.
 
 #### G4b3: app state and resources
@@ -972,9 +1030,10 @@ commit that implements the filter. Shared rules for every part:
   `admit`: thread the caller from the handler): `cmdr://state` withholds a pane outside the scope (its path line says
   `outsideGrant`, no file lines, no cursor name) and drops tabs outside; `cmdr://importance` and `cmdr://indexing`
   filter rows; `cmdr://settings` drops path values outside; `cmdr://logs` refuses socket callers;
-  `cmdr://dialogs/available` lists neither `agent-grant` nor `tool-ask` for socket callers (G6a's rule).
+  `cmdr://dialogs/available` lists neither `agent-grant` nor `tool-ask` for socket callers (G6a's rule). Once G6a flips,
+  an un-granted `resources/read` refuses `needsGrant` like any call, so thread the standing, not only the scope.
 - **Files**: `tools/read/state.rs`, `tools/resources/*`, `mcp/handler.rs`, docs.
-- **DONE**: with the left pane in `~/Documents`, `cmdr://state` over `--socket` withholds it.
+- **DONE**: under a test grant without Documents, with the left pane in `~/Documents`, `cmdr://state` withholds it.
 
 #### G4b4: volumes, connections, and favorites
 
@@ -982,12 +1041,12 @@ commit that implements the filter. Shared rules for every part:
   target's class or folder inside the scope, else `outsideGrant`), `favorites` (the list filtered; add and remove
   through the door).
 - **Files**: `tools/read/volumes.rs`, `tools/connect.rs`, `tools/actions/favorites.rs`, docs.
-- **DONE**: over `--socket` with the baseline, `list_volumes` lists the boot volume only.
+- **DONE**: under a test grant of the Home row only, `list_volumes` lists the boot volume only.
 
 #### G4b5: pane answers and content readers
 
 - **Scope**:
-  - `Pane` answers (`list_pane_files` and the rest): never name a folder outside (rule 4 already refused acting there).
+  - `Pane` answers (`list_pane_files` and the rest): never name a folder outside (rule 5 already refused acting there).
   - Content readers (`about_item`, `inspect_file`, `image_facts`): judge the scope on the file they OPENED (`F_GETPATH`
     on macOS, `GetFinalPathNameByHandle` on Windows, `/proc/self/fd` on Linux), the way `sensitive.rs::resolved_gate`
     judges the resolved place, so a link swapped in after the door's check can't redirect a read.
@@ -997,7 +1056,7 @@ commit that implements the filter. Shared rules for every part:
 - **Files**: `tools/read/{pane_listing,inspect/}`, the crate's `about_item` and `folder_sizes`, `tools/hosted/`, docs.
 - **Test plan**: a swap between the door's check and the open (a test hook) refuses; `folder_sizes ~` under a grant
   without Documents doesn't count Documents.
-- **DONE**: over `--socket`, `folder_sizes ~` with the baseline reports a total that excludes `~/Documents`.
+- **DONE**: under a test grant without Documents, `folder_sizes ~` reports a total that excludes `~/Documents`.
 
 ### G5a: which agent did it (three parts)
 
@@ -1078,18 +1137,31 @@ stored or shown as the agent's name.
 ### G6a: the book and the request flow
 
 - **Scope**: `apps/desktop/src-tauri/src/grants/`:
+  - **First, `cmdr-grants`' request rules** (G1 built them for the old one-button "Don't allow"): `Answer::DontAllow`
+    splits into `Answer::Decline` (ends the request, stores no record, still counts toward the weak pause) and
+    `Answer::DontAllowForGood` (stores `NotAllowed`, as `DontAllow` does today); `ask_again` stays the delete for a
+    `NotAllowed` or `Removed` record. Cells: a declined agent's next call raises a new request; it opens by itself only
+    inside the class budget; two declines in an hour pause the weak class whichever kind they were.
   - `book.rs`: the managed `GrantBook` over the store (loaded at setup, before the socket starts), clamped by policy at
     use, expiry checked at lookup, `last_used` kept in memory and saved at most once per 10 minutes.
   - `lookup.rs` (wired for real now): `standing(&key, now)` and `scope(&key, &HostPlaces)` for `mcp` and `tools`.
   - `requests.rs`: § 9 over G1's state machine: raise on the first call, the connection-bound lifetime (the socket's
-    connection open and close events feed it), the per-class auto-open budget, open when focused and nothing blocks,
-    wait channels for the agent's calls (each call looks up again after its wait, § 1), focus gain shows the oldest
+    connection open and close events feed it), the per-class auto-open budget, open when focused and nothing blocks, the
+    wait channel for `request_access` (it answers from a lookup made after its wait, § 1), focus gain shows the oldest
     pending as agent-raised (guarded), announce hooks for G8 (inside the budget).
+  - **The flip to "no grant means nothing"** (§ 4 rules 1–2, David 2026-12-20), in one commit with the book live: an
+    `Ungranted` or `NotAllowed` socket caller leaves the `External` arm and refuses every call but `request_access`
+    (`needsGrant` with its `request` facts from the lookup, or `agentNotAllowed`), resource reads included (G4b3 threads
+    the standing). G3's and G4a3's "un-granted keeps today's rule" pins become these cells.
+  - **`request_access`** (§ 9): a new table entry, `reach: Nothing`, `access: GrantRequest`, handled app-side in
+    `tools/actions/request_access.rs` (it needs `grants::requests`, which the crate can't reach). Its answer is § 9's
+    typed `{ grant }`, shaped in that one file.
   - `commands/mod.rs` (IPC) and its child `commands/person.rs`: `ByPerson` lives in the child with a `pub(super)`
     constructor, so only `commands` can build one (Rust can't scope a constructor to a sibling file; ❌ never
-    `pub(crate)`); every book writer takes one. Commands: `answer_agent_grant(request_id, answer)`, `list_agents()`,
-    `change_agent_grant(agent_id, choices)`, `remove_agent_grant(agent_id)`, `allow_asking_again(agent_id)`,
-    `review_agent_request(agent_id)`, `clear_not_allowed()`.
+    `pub(crate)`); every book writer takes one. Commands: `answer_agent_grant(request_id, answer)` (`answer` is `allow`
+    with the choices, `decline`, or `dontAllowForGood`), `list_agents()`, `change_agent_grant(agent_id, choices)`,
+    `remove_agent_grant(agent_id)` (deletes an allowed decision), `allow_asking_again(agent_id)` (deletes a permanent
+    denial), `review_agent_request(agent_id)`, `clear_not_allowed()`.
   - **The person's door takes the calling window into account.** Every writer command takes Tauri's `Webview` argument
     and refuses unless its label is `main` or `settings`, and `answer_agent_grant` / `change_agent_grant` also refuse
     unless the request or agent is the one currently shown in that window (the backend records where it showed it). Why:
@@ -1105,52 +1177,67 @@ stored or shown as the agent's name.
   - `dialog_confirm agent-grant` (`DevOnly`, so refused for every socket caller and absent from release): presses the
     open dialog's Allow in the window, through the frontend like the other `dialog_confirm` types, so the answer still
     arrives through `answer_agent_grant` from `main`; the tool never builds a `ByPerson`. For E2E.
-  - The socket door's `initialize` instructions state the facts of grants (an agent's first call may wait up to five
-    minutes while a person decides; a call outside the places queues or asks; a queued call answers `state: "queued"`;
-    the path tools work with no window), separate from the HTTP door's text.
-  - Security-log events: made, changed, removed, not allowed, asking again, expired.
-  - `DisableAgentGrants` (G11) means no requests and every standing `Ungranted`. So does G2a's `None` backend.
+  - The socket door's `initialize` instructions state the facts of grants (until a person allows the agent, every call
+    but `request_access` refuses `needsGrant`; `request_access` may wait up to five minutes while a person decides; a
+    call outside the places queues or asks; a queued call answers `state: "queued"`; the path tools work with no
+    window), separate from the HTTP door's text.
+  - Security-log events: made, changed, removed, declined, not allowed, asking again, expired.
+  - `DisableAgentGrants` (G11) means no requests and every standing `Ungranted`, so every call refuses `needsGrant`
+    (`request: off`, `why: policy`). G2a's `None` backend does the same with `why: noStore`.
+  - `mcp/socket/peer.rs`'s module doc: drop "not yet confirmed by David" (Open question 4 is decided).
   - The `no_scope_filter_is_pending` cell (§ 5): this milestone can't land on `main` until every G4b part has.
 - **Files**: `grants/{mod,book,lookup,requests,events}.rs`, `grants/commands/{mod,person}.rs`, `ipc.rs` (commands),
-  `lib.rs` (managed state), `mcp/handler.rs` (the first-call hook, the instructions), `mcp/socket/mod.rs` (connection
-  events), `tools/actions/{dialog,dialog_confirm}.rs`, `docs/security.md` (the exception line),
-  `ui_state/dialog_state.rs` (the focus and blocking facts), `security_log/`, `scripts/check/checks/` (extend
-  `tools-module-boundary`: `tools` and `mcp` may import `grants::lookup` only), docs: `grants/CLAUDE.md` + `DETAILS.md`,
-  `mcp/DETAILS.md`, `tools/DETAILS.md` § The rule, `docs/security.md` § The agent socket, and `docs/threat-model.md` § 2
-  with the residuals: borrowing a grant by posing as its agent (§ 2), a process holding macOS Accessibility clicking the
-  dialog like a person, a script in a compromised webview answering it (boundary 1's existing residual, now with more at
-  stake), and the store's per-OS promise.
-- **Landmines**: the waiting call holds no lock across the wait; a reload answers waiting calls the way
-  `window_reloaded` answers a question (`Gone`, the request stays pending). The answer's key comes from the request, ❌
-  never the payload. Picked folders are canonicalized in the backend. The book changes only after the store saved.
-- **Test plan** (red first): first-call wait (allowed, declined, expired, cancelled, the window reloaded), and the call
-  after an Allow runs under the new grant (looked up after the wait); unfocused queues and goes on at once; focus gain
-  opens it, guarded; one pending per agent; three per class, weak never blocking strong; a request ends 60 s after its
-  agent disconnects; the auto-open budget and the weak pause; sticky "Don't allow" and its copy matching; ask-again;
-  remove then the next request waits without opening; expiry then the next request opens; the record caps refuse and
-  never evict; a payload naming a never-grantable picked folder, a choice wider than policy, and a stale request id each
-  refuse; a writer called from a `viewer-*` webview refuses, and from `main` for a request shown in `settings` refuses;
-  `dialog close agent-grant` refuses; a removed grant stops the agent at its next call while its running op continues;
-  the boundary check fails on a `tools` import of `grants::commands`.
-- **DONE**: on the dev app started with `CMDR_MCP_DIRECT_MODE=1`, focused: a `--socket` call raises the request and
-  waits; `scripts/mcp-call.sh dialog_confirm '{"type":"agent-grant"}'` (the HTTP door) allows it with the weak defaults,
-  and the waiting call answers; `list_agents` shows the grant, and it survives a restart; removing it through the IPC
-  makes the next `--socket` call raise a request that waits in Settings without opening. (Ticking a lent row is G6b's
-  check, through the UI.)
+  `lib.rs` (managed state), `mcp/handler.rs` (the first-call hook, the instructions), `mcp/socket/{mod,peer}.rs`
+  (connection events, the doc line), `crates/cmdr-grants/src/requests.rs` (the split answer),
+  `tools/{policy,table,refusal_tokens}.rs` (the flip), `tools/actions/{request_access,dialog,dialog_confirm}.rs`,
+  `docs/security.md` (the exception line), `ui_state/dialog_state.rs` (the focus and blocking facts), `security_log/`,
+  `scripts/check/checks/` (extend `tools-module-boundary`: `tools` and `mcp` may import `grants::lookup` only), docs:
+  `grants/CLAUDE.md` + `DETAILS.md`, `mcp/DETAILS.md`, `tools/DETAILS.md` § The rule, `docs/security.md` § The agent
+  socket, and `docs/threat-model.md` § 2 with the residuals: borrowing a grant by posing as its agent (§ 2), a process
+  holding macOS Accessibility clicking the dialog like a person, a script in a compromised webview answering it
+  (boundary 1's existing residual, now with more at stake), and the store's per-OS promise.
+- **Landmines**: a waiting `request_access` holds no lock across the wait; a reload answers it the way `window_reloaded`
+  answers a question (`pending`, the request stays pending). The flip changes what every socket agent on `main` can do:
+  land it only with the dialog (G6b) and Settings (G7) ready to follow in the same release, or say in the release notes
+  that agents wait for the next one. The answer's key comes from the request, ❌ never the payload. Picked folders are
+  canonicalized in the backend. The book changes only after the store saved.
+- **Test plan** (red first): an un-granted call refuses `needsGrant` at once and raises the request
+  (`request: pending`), and a second call raises nothing new; a `NotAllowed` agent's call refuses `agentNotAllowed` and
+  raises nothing; `request_access` waits and answers each outcome (allowed, declined, expired, cancelled, the window
+  reloaded, `notAllowed` at once, `off` at once), and the call after an Allow runs under the new grant; unfocused queues
+  and the handshake keeps waiting; focus gain opens it, guarded; one pending per agent; three per class, weak never
+  blocking strong; a request ends 60 s after its agent disconnects; the auto-open budget and the weak pause (counting
+  both kinds of decline); a plain decline stores nothing and the next call raises again; "Don't allow for good" sticks
+  and its copy matching; ask-again; remove then the next request waits without opening; expiry then the next request
+  opens; the record caps refuse and never evict; a payload naming a never-grantable picked folder, a choice wider than
+  policy, and a stale request id each refuse; a writer called from a `viewer-*` webview refuses, and from `main` for a
+  request shown in `settings` refuses; `dialog close agent-grant` refuses; a removed grant stops the agent at its next
+  call while its running op continues; the boundary check fails on a `tools` import of `grants::commands`.
+- **DONE**: on the dev app started with `CMDR_MCP_DIRECT_MODE=1`, focused: a `--socket` `list_dir ~` refuses
+  `needsGrant` and raises the request; a `--socket` `request_access` waits;
+  `scripts/mcp-call.sh dialog_confirm '{"type":"agent-grant"}'` (the HTTP door) allows it with the weak defaults, and
+  the handshake answers `granted`; `list_dir ~` now lists; `list_agents` shows the grant, and it survives a restart;
+  removing it through the IPC makes the next `--socket` call refuse `needsGrant` and raise a request that waits in
+  Settings without opening. One live check per G4b part under that grant (`search`, `operations_list`, `cmdr://state`,
+  `list_volumes`, `folder_sizes ~`), each as its part's DONE says. (Ticking a lent row and the two "Don't allow" paths
+  are G6b's checks, through the UI.)
 - **Depends on**: G2a, G4a3; lands after every G4b part. NOW.
 
 ### G6b: the grant dialog
 
 - **Scope**: `apps/desktop/src/lib/agent-grants/`: `AgentGrantDialog.svelte` and its state, listening for
-  `agent-grant-requested` and `agent-grant-dismissed`; the approved § 2 layout and strings verbatim; the phones row and
-  the lent sub-rows (new copy, lead-approved); the identity sentence for each of § 2's four `AgentView` cases, and for
-  an `Executable` key its folder path and signer fact under it; the weak contents help sentence (§ 10); Allow disabled
-  with its line when 64 agents are allowed (§ 9); `RadioGroup` for the two place modes, `Checkbox` rows, `Select` for
-  until, "Add folder…" through the native picker; locked rows with the managed note; the footer's personal-use line
-  (free license only, from the licensing store); `isDefault` on "Allow". Agent-raised: `ModalDialog` with
-  `opensOnItsOwn` and `startedBy` (the guard: 800 ms of quiet, `keysWait`); person- opened (Review…, Change…): armed.
-  `SOFT_DIALOG_REGISTRY` id `agent-grant`, a gallery row. Strings in `en/agents.json` (new namespace: `"agents": true`
-  in `scripts/check/checks/desktop-message-key-naming.go`, then `pnpm intl:keys` and
+  `agent-grant-requested` and `agent-grant-dismissed`; the approved § 2 layout and strings verbatim except David's
+  2026-12-20 changes (§ 10): the title "{agent} wants access. Allow it?" for every level, and the "Don't ask again for
+  this app" `Checkbox` under "Don't allow" (unticked on open; ticked disables "Allow"; "Don't allow" sends `decline`
+  unticked and `dontAllowForGood` ticked); the footer naming Settings > AI > Agents; the phones row and the lent
+  sub-rows (new copy, lead-approved); the identity sentence for each of § 2's four `AgentView` cases, and for an
+  `Executable` key its folder path and signer fact under it; the weak contents help sentence (§ 10); Allow disabled with
+  its line when 64 agents are allowed (§ 9); `RadioGroup` for the two place modes, `Checkbox` rows, `Select` for until,
+  "Add folder…" through the native picker; locked rows with the managed note; the footer's personal-use line (free
+  license only, from the licensing store); `isDefault` on "Allow". Agent-raised: `ModalDialog` with `opensOnItsOwn` and
+  `startedBy` (the guard: 800 ms of quiet, `keysWait`); person- opened (Review…, Change…): armed. `SOFT_DIALOG_REGISTRY`
+  id `agent-grant`, a gallery row. Strings in `en/agents.json` (new namespace: `"agents": true` in
+  `scripts/check/checks/desktop-message-key-naming.go`, then `pnpm intl:keys` and
   `node apps/desktop/scripts/sync-locale-keys.ts`).
 - **Files**: `apps/desktop/src/lib/agent-grants/*`, `src/lib/ui/dialog-registry.ts`, the gallery, `+page.svelte`
   (mount), `src/lib/intl/messages/en/agents.json`, `src/lib/tauri-commands/` and `bindings.ts` (generated),
@@ -1160,35 +1247,42 @@ stored or shown as the agent's name.
   exactly the three approved choices. `{platform, select, …}` strings keep their arms. The history-off line (§ 10) reads
   `operationLog.enabled` live.
 - **Test plan** (red first): vitest cells for each level's defaults, each `AgentView` case's sentence (an `Executable`
-  key never renders a bundle name, and always renders its path), the locks, the personal-use line by license, the answer
-  payload per choice, the guard (a key in the first 800 ms does nothing), the full-list state; an a11y test
-  (`*.a11y.test.ts`); a Playwright cell in G12.
+  key never renders a bundle name, and always renders its path), the title per level, the locks, the personal-use line
+  by license, the answer payload per choice (Allow, Don't allow with the box unticked and ticked), the box disabling
+  Allow, the guard (a key in the first 800 ms does nothing), the full-list state; an a11y test (`*.a11y.test.ts`); a
+  Playwright cell in G12.
 - **DONE**: on the dev app, a `--socket` call raises the dialog; a screenshot (`mcp__tauri__webview_screenshot`) shows
-  the weak layout with lent rows unticked; Allow with Documents ticked lets `list_dir ~/Documents` through.
+  the weak layout with lent rows unticked; Allow with Documents ticked lets `list_dir ~/Documents` through. For a second
+  agent, "Don't allow" unticked: its next call raises a new request; for a third, "Don't allow" ticked: its next call
+  refuses `agentNotAllowed` and nothing opens.
 - **Depends on**: G6a's contract commit. NOW.
 
-### G7: Settings > Agents
+### G7: Settings > AI > Agents
 
-- **Scope**: the approved § 3: a top-level section between "AI" and "File systems" (`TOP_LEVEL_ORDER`,
-  `SettingsContent.svelte`, `section-i18n.ts`, `SPECIAL_SETTINGS_SECTIONS` for the non-registry parts); "Let agents use
-  Cmdr" (moved from Developer); the personal-use line; "Waiting for your OK" with Review…; "Allowed" cards (name,
-  Verified / Not verified, last used, "See what it did" opening the activity window filtered to the agent, the scope
-  summary, Change…, Remove with no confirmation); "Not allowed" with "Ask me again", the weak card's copies line (§ 9),
-  and "Clear the not-allowed list" when its cap is full; requests that wait without opening (removed agents, the weak
-  pause) under "Waiting for your OK" like any other; "Tell me when an agent waits for my OK"; the empty state; the
-  history-off line ("History is off, so every change waits for your OK.", lead-approved); the no-store notice (§ 7).
-  Live on `agents-changed`.
+- **Scope**: the approved § 3's contents as a page under AI (David, 2026-12-20), ❌ not a top-level section: a
+  subsection of the AI section in `settings-registry.ts` (its `subsections`), plus `SettingsContent.svelte`,
+  `section-i18n.ts`, and `SPECIAL_SETTINGS_SECTIONS` for the non-registry parts; `TOP_LEVEL_ORDER` doesn't change. "Let
+  agents use Cmdr" (moved from Settings > AI > MCP server, where G0 put it); the personal-use line; "Waiting for your
+  OK" with Review…; "Allowed" cards (name, Verified / Not verified, last used, "See what it did" opening the activity
+  window filtered to the agent, the scope summary, Change…, Remove with no confirmation: deletes the decision); "Not
+  allowed" (the permanently denied apps, from the dialog's ticked box) with a delete per row that replaces the approved
+  "Ask me again" (`allow_asking_again`; label lead-approved), the weak card's copies line (§ 9), and "Clear the
+  not-allowed list" when its cap is full; requests that wait without opening (removed agents, the weak pause) under
+  "Waiting for your OK" like any other; "Tell me when an agent waits for my OK"; the empty state; the history-off line
+  ("History is off, so every change waits for your OK.", lead-approved); the no-store notice (§ 7). Live on
+  `agents-changed`.
 - **Files**: `apps/desktop/src/lib/settings/` (definitions, sidebar, content, sections), `en/agents.json` and
-  `en/settings.json`, `test/e2e-playwright/settings.spec.ts` (the section list), docs: `settings/sections/CLAUDE.md`
-  where its checklist applies.
+  `en/settings.json`, `test/e2e-playwright/settings.spec.ts` (the section list, if it pins subsections), docs:
+  `settings/sections/CLAUDE.md` where its checklist applies.
 - **Landmines**: Remove and Change… call `grants::commands` (the person's door); ❌ nothing here is MCP-settable. The
   settings window is its own window: the dialog component renders there for Review… and Change…, and one request shows
   in one place at a time. The scope summary names what's left out (§ 10); its composed strings need plural and list care
   (ICU `select` per row, the house list formatting), lead-approved.
 - **Test plan** (red first): vitest per state (empty, waiting, allowed weak and strong, not allowed, history off, locked
   by policy); the section list in `settings.spec.ts`; an a11y test.
-- **DONE**: on the dev app, the section lists the dev agent after G6b's Allow; Remove makes the next `--socket` call's
-  request show under "Waiting for your OK" without opening; "See what it did" shows that agent's creates.
+- **DONE**: on the dev app, the page lists the dev agent after G6b's Allow; Remove makes the next `--socket` call's
+  request show under "Waiting for your OK" without opening; "See what it did" shows that agent's creates; a permanently
+  denied agent shows under "Not allowed", and deleting it makes its next call raise a request.
 - **Depends on**: G6a's contract commit, G5a3 (the activity filter). NOW.
 
 ### G8: with no window
@@ -1200,9 +1294,8 @@ stored or shown as the agent's name.
   use only" under the free license; notifications through a new `notifications::notify` in Rust (the platform arm made
   `pub(crate)`), throttled to one per agent per 30 minutes and three per 30 minutes overall, inside § 9's per-class
   budget (no notification during the weak pause or for a removed agent's request), gated by `agents.notifyWhenWaiting`
-  and the OS permission. A weak agent's row and notification use Open question 5's recommended drafts (the name marked
-  unverified). The throttle and budget maps are bounded (entries pruned when their window passes, at most 256 agents
-  tracked).
+  and the OS permission. A weak agent's row and notification use § 10's approved drafts (the name marked unverified).
+  The throttle and budget maps are bounded (entries pruned when their window passes, at most 256 agents tracked).
 - **Files**: `background/{tray,rows}.rs`, `icons/tray/`, `notifications/{mod,platform}*`, `grants/requests.rs` (the
   announce hooks), the command registry (the new command id), `menu.json` (tray rows), `en/agents.json` (notification
   text), docs: `background/DETAILS.md` § The menu bar item, `notifications/` docs.
@@ -1250,7 +1343,7 @@ stored or shown as the agent's name.
   facts for the write fields, and the intent's places must equal them (a cell). A granted run always sets
   `requires_rollbackable`. ❌ No queued call answers like a done one. ❌ An outside write is never planned, checked, or
   staged with anything read from disk before a person acts (the oracle rule, § 4).
-- **Test plan** (red first): each condition of § 4 rule 7 flipped one at a time (a place outside, a destination leaving
+- **Test plan** (red first): each condition of § 4 rule 8 flipped one at a time (a place outside, a destination leaving
   its lent class: Documents → `~/x` queues `leavesLentPlace` while Documents → Documents runs; a move whose source holds
   a never-grantable item queues `holdsProtected` while the same copy runs and reports the leave-out; `Not(reason)`,
   `Unknown`, history off, queue-only, a never-grantable source) gives Queue, Ask, or Refuse as the table says; **the
@@ -1297,8 +1390,8 @@ stored or shown as the agent's name.
 
 ### G11: managed policy keys
 
-- **Scope**: § 11's keys (as David settles Open question 3): `keys.rs`, the typed answers in `mod.rs` (`agents()`
-  returning G1's `GrantLimits` plus `access_off`), `locked.rs` (`agents.enabled` locked off by `DisableAgentAccess`),
+- **Scope**: § 11's keys (all five, David 2026-12-20): `keys.rs`, the typed answers in `mod.rs` (`agents()` returning
+  G1's `GrantLimits` plus `access_off`), `locked.rs` (`agents.enabled` locked off by `DisableAgentAccess`),
   `policies.json` (kinds, display names, explain texts), the catalog in `DETAILS.md`, the website's `public/mdm/` files
   and `trust-mdm.ts` effect copy, the Group Policy template regenerated
   (`apps/desktop/packaging/group-policy/CLAUDE.md`). Wiring: G0 reads `DisableAgentAccess` when this lands first, else
@@ -1317,16 +1410,18 @@ stored or shown as the agent's name.
 ### G12: close-out
 
 - **Scope**: the done-when as an E2E (`apps/desktop/test/e2e-playwright/CLAUDE.md` first), with a stdio MCP client
-  spawning `cmdr-cli mcp`: agents on, window closed; a new agent's first call queues a request; the tray command opens
-  the window at the dialog; Playwright allows Documents; the window closes; the agent copies and renames inside
-  (journaled, attributed, rolled back); a copy outside queues and shows in "AI suggestions" from that agent (unchecked);
-  approving it runs; a copy from Documents into the Home folder queues (`leavesLentPlace`); Remove in Settings makes the
-  next call's request wait in Settings without opening; a tampered file store sets grants aside. The macOS signed-build
-  check (an agent on David's Mac, as G2b's proof): a grant made in a Developer ID build lives in the keychain item, and
-  a second process can neither read nor write it. Then the conformance review against the invariants below, the docs
-  audit (`docs/guides/multi-agent-refactors.md` § The loop, step 5), and #1213's tick and status. A release-notes line
-  for the release that ships it: agents connected through `cmdr` now ask once for a standing permission, and until a
-  person allows one, it sees only what any program could.
+  spawning `cmdr-cli mcp`: agents on, window closed; a new agent's first call refuses `needsGrant` and queues a request;
+  its `request_access` waits; the tray command opens the window at the dialog; Playwright allows Documents and the
+  handshake answers `granted`; the window closes; the agent copies and renames inside (journaled, attributed, rolled
+  back); a copy outside queues and shows in "AI suggestions" from that agent (unchecked); approving it runs; a copy from
+  Documents into the Home folder queues (`leavesLentPlace`); Remove in Settings makes the next call's request wait in
+  Settings without opening; a second agent declined once asks again on its next call; a third denied with "Don't ask
+  again for this app" refuses `agentNotAllowed` until its decision is deleted in Settings > AI > Agents; a tampered file
+  store sets grants aside. The macOS signed-build check (an agent on David's Mac, as G2b's proof): a grant made in a
+  Developer ID build lives in the keychain item, and a second process can neither read nor write it. Then the
+  conformance review against the invariants below, the docs audit (`docs/guides/multi-agent-refactors.md` § The loop,
+  step 5), and #1213's tick and status. A release-notes line for the release that ships it: agents connected through
+  `cmdr` now ask once for a standing permission, and until a person allows one, it can't do anything in Cmdr.
 - **DONE**: E2E green on macOS and Linux (a part a lane can't run, such as the tray in a container, named with why); the
   signed check recorded in the macOS grants note; durable decisions in `crates/cmdr-grants/DETAILS.md` and
   `grants/DETAILS.md`; this spec ready to wipe.
@@ -1345,12 +1440,13 @@ stored or shown as the agent's name.
    Elsewhere the promise says less, and docs say so (G2a docs). A macOS build without the entitlement and outside
    `E2E_HONORED`, or Linux with no Secret Service, has no store and no grants (G2a's selection cells).
 3. **A grant store that can't be read or verified grants nothing**, says so once, and logs it. G2a's fault cells.
-4. **No environment variable turns agent access on in a release build**, and with it on, a caller nobody allowed borrows
-   nothing (invariant 5's baseline). G0's `a_release_build_ignores_cmdr_mcp_enabled` (over the pure function's release
-   arm), G4a3's baseline cells.
-5. **Every socket caller has a scope**: its live grant's places or the baseline, and the baseline holds nothing Full
-   Disk Access guards (`~/Library` and `~/.Trash` carved out on macOS). G4a2's `admit` cells, G4a3's baseline cells and
-   the recorded no-FDA probe.
+4. **No environment variable turns agent access on in a release build**, and with it on, a caller nobody allowed gets
+   nothing (invariant 5). G0's `a_release_build_ignores_cmdr_mcp_enabled` (over the pure function's release arm).
+5. **No grant, nothing**: a socket caller without a live grant reaches no tool and no resource but `request_access`
+   (`needsGrant`, or `agentNotAllowed` for a standing denial), and `request_access` reveals only the caller's own
+   standing. Only a granted caller has a scope, and the Home row holds nothing Full Disk Access guards (`~/Library` and
+   `~/.Trash` carved out on macOS). G4a2's `admit` cells, G6a's flip cells, G4a3's door cells and the recorded no-FDA
+   probe.
 6. **No path leaves a scope** through a link, `..`, a spelling, a mount present when it's judged, or a different volume
    at the same mount point; a link swapped in later can't redirect a content read (the opened file is judged) or a write
    (the destination's physical identity is held). G1's containment and volume-identity cells, G4a3's door cells over
@@ -1367,8 +1463,8 @@ stored or shown as the agent's name.
 10. **No write runs on a grant's say-so unless** every place is inside the grant, no data leaves its lent class, no
     source tree splits from a never-grantable item it holds, the engine says `FullyRollbackable`, history is on with no
     journal fault, and it starts from the judged intent with `requires_rollbackable`. G4a3's create cells, G9a's flip
-    cells (including `leavesLentPlace` and `holdsProtected`), G9b's per-tool cells. (What any outside client may do
-    without a grant, a create or a tag inside the baseline, stays today's rule.)
+    cells (including `leavesLentPlace` and `holdsProtected`), G9b's per-tool cells. (A socket caller without a grant
+    writes nothing at all: invariant 5.)
 11. **What was judged is what starts**: sources held by `ExpectedSources`, the destination by its physical identity, a
     change between refused. G9a's swap cell (on M8b1's mechanism).
 12. **Everything outside a grant waits for a person**, and a queued call never reads as done. G9a's queued-answer cells.
@@ -1382,9 +1478,10 @@ stored or shown as the agent's name.
 15. **Re-asking can't wear a person down, and minted keys can't flood the person or the store**: the key ignores
     self-declared names; one pending request per agent and three per identity class, weak never taking a strong slot; a
     request lives only while its agent is connected; auto-open and notifications have a per-class budget, and the weak
-    class pauses after two denials in an hour; "Don't allow" sticks and covers a weak agent's copies; a person's Remove
-    doesn't reopen the dialog; the record caps refuse new asks and never evict a grant; the queue has an overall cap.
-    G1's state machine and caps, G3's key cells, G6a, G8, G9a.
+    class pauses after two declines in an hour (either kind); a plain "Don't allow" asks again only within that budget;
+    "Don't ask again for this app" sticks and covers a weak agent's copies; a person's Remove doesn't reopen the dialog;
+    the record caps refuse new asks and never evict a grant; the queue has an overall cap. G1's state machine and caps,
+    G3's key cells, G6a, G8, G9a.
 16. **No surface presents an unverified name as proven.** The dialog never shows a self-declared name as the agent; an
     `Executable` key's name is its file name with its folder and signer fact, never an `Info.plist`; the tray row,
     notification, Settings card, and "From {agent}" mark it unverified. G3's label cells, G6b, G7, G8 cells.
@@ -1398,53 +1495,44 @@ stored or shown as the agent's name.
 
 ## Open questions for David
 
-1. **What "Don't allow" means.** (a) Recommended: a denied agent is refused every call (`agentNotAllowed`), so it can't
-   ask per operation either. It matches the dialog's words ("Let {agent} work in Cmdr?") and closes the last re-ask
-   channel, a stream of tool-asks. (b) It keeps today's rule (a person confirms each change). If (b): § 4's rule 1 goes
-   (G4a2), and nothing else changes.
-2. **Before a grant, an agent sees only what any program could.** Recommended: an agent with no grant (new, waiting,
-   removed) lists, searches, and creates only in the home folder outside Desktop, Documents, Downloads, the other
-   protected folders, `~/Library`, and `~/.Trash`, and on no other volume; it can still ask a person for any change (and
-   a change outside that ground shows the person the request as the agent wrote it, since Cmdr won't look first).
-   Without this, any same-user program posing as a new agent lists `~/Documents` through Cmdr's Full Disk Access, and a
-   grant's narrower places would protect nothing. It narrows "today's rule", which the approved design invoked for that
-   state and which never said reads, in two ways: reads, and new folders, files, and tags, which today run anywhere with
-   no question and would then ask outside that ground. If no: the baseline becomes "everywhere" in G1 and G4a3.
-3. **The policy keys.** Recommended: § 11's five, including `DisableAgentAccess`, which reverses 2026-10-05's "no
-   `DisableMCPServer` until an admin asks" now that agent access is a user feature an organization will want to turn
-   off. Names are settled for good once shipped.
-4. **Can an unsigned or ad hoc agent hold a grant?** The spike's notes say `Unknown` gets no standing grant
-   (`docs/notes/agent-access/socket-peer-identity-macos.md` § What a grant can honestly promise, and `peer.rs`), and
-   tier (b) names terminals and interpreters, not ad hoc binaries. (a) Recommended: allow, with the weak defaults
-   (nothing lent until ticked), the file-name-and-path label, and the weak class's limits (§ 9). Homebrew bottles, mise
-   runtimes, and anything built locally are ad hoc on Apple Silicon, so (b) would leave most terminal agents with no
-   unattended use at all. (b) No grant: they work under the un-granted rule forever and never see the dialog. If (b):
-   G1's defaults and G6a's request flow skip `Unknown`, and G3's `peer.rs` doc stays.
-5. **Copy for a weak agent with no window** (the approved tray row and notification assume `{agent}` is proven, and
-   neither has room for an identity sentence). Recommended drafts, which G8 builds unless you change them:
-   - Tray row: "An unverified agent, “{agent}”, wants to work in Cmdr…"
-   - Notification title: "An unverified agent wants to work in Cmdr"; body: "“{agent}” in {folder}. Open Cmdr to allow
-     or decline."
-   - Queued changes from a weak agent: "“{agent}” (unverified) is waiting for your OK".
+Questions 1–5 were decided on 2026-12-20 (the card's comments) and are folded in above:
+
+1. **What "Don't allow" means**: replaced by a two-way answer. "Don't allow" alone declines this time, and the agent can
+   ask again within its class's rate limits; with "Don't ask again for this app" ticked it's a standing denial
+   (`agentNotAllowed`), deletable in Settings > AI > Agents (§ 9, § 10, G6a, G6b, G7).
+2. **Before a grant**: an agent with no grant can do nothing; every call but `request_access` refuses `needsGrant`. The
+   planned baseline ("only what any program could see") is gone (§ 3, § 4, G4a3, G6a).
+3. **The policy keys**: (a), all five of § 11.
+4. **Unsigned or ad hoc agents**: (a), they can hold a grant with the weak defaults.
+5. **Copy for a weak agent with no window**: (a), the drafts in § 10 as written.
+
+Open:
+
+6. **Builds with no grant store** (a local or source macOS release build, headless Linux; § 7). Since decision 2, no
+   agent can do anything there, where before it worked with a person confirming each change. (a) Recommended: keep it
+   (fail closed); the notice and `needsGrant`'s `why: noStore` say why, and anyone building from source can run a debug
+   build, which has the file store. (b) Grants for this run only, held in memory and never stored, in those builds:
+   nothing on disk to forge, but a new kind of grant to build and explain. G2a builds (a) either way; (b) would be
+   additive.
 
 ## For David
 
 - **Apple portal: nothing now.** The "Cmdr Developer ID" profile already grants exactly what's needed (App ID
   `83H6YAQMNP.com.veszelovszki.cmdr`, team identifier, `83H6YAQMNP.*` groups).
 - **G2b, once**: the profile gets committed to the public repo (it ships inside every app; say if you'd rather it
-  didn't). The local proof signs with your Developer ID key on your Mac: if `codesign` asks for the key, click Allow; if
-  a release build can't run beside your Cmdr, quit yours for about ten minutes.
+  didn't). An agent runs the local proof on your Mac with no click from you (signing works there without a prompt); it
+  may quit your Cmdr for about ten minutes and starts it again after.
 - **The first release with G2b**: your normal approval. It's the first Cmdr that macOS refuses to launch without a valid
   profile, so read the pipeline's new entitlement checks in that run.
 - **Before you renew the Developer ID certificate (it expires 2031-03-03), and before 2044-12-14**: regenerate the
   profile (Certificates, Identifiers & Profiles → Profiles → "Cmdr Developer ID" → Edit → the new certificate → Generate
   → Download) and hand it to an agent to replace the repo file. The pipeline refuses to release a build whose signing
   certificate the profile doesn't list, so users are never hit, but releases stop until then.
-- **G2b's proof needs you on a Tue–Thu** (about an hour): an agent runs it on your Mac and you click when `codesign`
-  asks for the Developer ID key.
-- **Later review** (no blocker): the new dialog rows, the weak-identity sentences (§ 2), Settings > Agents copy, the
-  "Cmdr checks this when you approve" and "when you say yes" lines (§ 4, § 6), the no-store notice (§ 7), and the tray's
-  dot icon.
+- **Open question 6** (builds with no grant store): recommended (a), no answer needed to start.
+- **Later review** (no blocker): the new dialog rows, the weak-identity sentences (§ 2), the checkbox disabling "Allow"
+  while ticked (§ 9), Settings > AI > Agents copy (including the delete label for a permanently denied app), the "Cmdr
+  checks this when you approve" and "when you say yes" lines (§ 4, § 6), the no-store notice (§ 7), and the tray's dot
+  icon.
 
 ## Decided here (technical calls)
 
@@ -1459,11 +1547,15 @@ Each is in the section that uses it; listed so a reviewer finds them:
   3, § 4).
 - Nothing reads past the scope's edge before a person answers: outside writes queue unchecked or ask as given (§ 4, §
   6).
-- `~/Library` and `~/.Trash` are carved out of the Home folder row and the baseline on macOS, pickable folder by folder
-  (§ 3).
+- `~/Library` and `~/.Trash` are carved out of the Home folder row on macOS, pickable folder by folder (§ 3).
+- `request_access` is its own access (`GrantRequest`), so `admit` stays the only thing deciding that an un-granted agent
+  may make that one call (§ 4 rule 0); its answer is facts only and takes no text from the agent (§ 9).
+- Until G6a's book exists, un-granted socket callers keep today's rule, and G4a3/G4b test under a test-only granted
+  lookup, so `main` never has a socket nobody can use (G4a3, G6a).
 - A never-grantable item's own name shows in its parent; inside it nothing does; one predicate defines it (§ 3).
 - Identity classes (strong, weak) bound requests, auto-open, notifications, and records; caps refuse, never evict;
-  pending requests die with their connection; "Don't allow" covers a weak agent's copies by file name and folder (§ 9).
+  pending requests die with their connection; a standing denial covers a weak agent's copies by file name and folder;
+  the "Don't ask again" box disables "Allow" while ticked (§ 9).
 - An `Executable` key's name is its file name with folder and signer fact, never its `Info.plist` (§ 2).
 - The grant writers check the calling webview's label (`main`, `settings`), a narrow exception to the no-window-guard
   rule (G6a).
@@ -1475,8 +1567,8 @@ Each is in the section that uses it; listed so a reviewer finds them:
 - The judgement's places come from the door's facts; reversibility from the plan; `agreed` becomes `cleared` (§ 6).
 - Creates and tags outside a grant ask, shown as given (§ 4, § 6); history off and journal faults mean nothing
   unattended (§ 6).
-- The first call waits on a dialog it opened and looks up again after; queued otherwise; expiry asks again, a person's
-  Remove waits silently (§ 9).
+- Un-granted calls refuse at once and raise the request; only `request_access` waits on the dialog and looks up again
+  after; expiry asks again, a person's Remove waits silently (§ 9).
 - Other apps' containers are never grantable; the protected folders under Home get rows so tier (b) can leave them
   unticked (§ 3).
 - "Allow" stays the default button for every level (§ 10).
@@ -1527,9 +1619,8 @@ where the fix differs from the review's suggestion, or a part is rejected, the w
   4, § 6); rule 4 failing open (`paneUnknown`, § 4); key minting (§ 9's classes, budgets, connection-bound requests,
   copy matching, refusing caps, the overall queue cap); a weak agent's attacker-chosen name (§ 2, § 10, Open question
   5); the G4a/G4b `Filters` contradiction (one list with a `Pending` state, § 5).
-- **Rejected: an ungranted outside write queuing.** The review's oracle fix queues every outside write; for an
-  un-granted agent this plan asks, shown as given, instead. Why: the approved design keeps today's rule (a person
-  confirms each) until a grant exists, and an as-given ask closes the oracle just as well.
+- **Moot since 2026-12-20: how an un-granted outside write is handled.** David's "no grant means nothing" refuses every
+  un-granted write (`needsGrant`), so neither the review's queue nor this plan's as-given ask applies to it.
 - **Rejected: a third `PENDING_SCOPE_FILTER` allowlist** (the review's first option). One list with a per-entry
   `Pending` state keeps one source of truth, and G6a's cell gives the same guarantee as landing G4a and G4b together.
 - **Rejected: "Don't allow" covering every agent started by the same parent app.** The parent is as easy to pose as the
