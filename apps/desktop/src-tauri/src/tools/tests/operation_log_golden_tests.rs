@@ -417,3 +417,100 @@ async fn a_page_too_big_for_one_result_is_cut_and_says_so() {
     assert_eq!(answer["items"].as_array().expect("items").len() as u64, returned);
     assert_eq!(answer["items"][0], item(0, "file-0000.txt"));
 }
+
+// ── operations_rollback: today's refusals, before any dialog or any act ─────────────────────────
+//
+// These pin what a rollback refuses BEFORE it asks anyone anything, so the tool's move into
+// `cmdr-agent-tools` (#1993 M10b) has to refuse the same way: the same code, token, and `data`.
+// The sentences' "so no dialog opened" tail is the one thing that moves, in the commit that
+// stops opening a dialog.
+
+/// One rollback call, as an outside client (the tool is `Initiate` today).
+async fn rollback(operation_id: &str) -> String {
+    call("operations_rollback", json!({ "operationId": operation_id })).await
+}
+
+#[tokio::test]
+async fn with_no_journal_a_rollback_of_any_id_is_unknown() {
+    let _data = isolated_data_dir();
+    assert_eq!(
+        rollback("op-golden-copy").await,
+        refused(
+            "No operation has that id, so no dialog opened.",
+            json!({ "refusal": "unknownOperation" })
+        )
+    );
+}
+
+#[tokio::test]
+async fn a_rollback_of_an_id_the_journal_lacks_is_unknown() {
+    let data = isolated_data_dir();
+    seed(&data);
+    assert_eq!(
+        rollback("op-golden-nope").await,
+        refused(
+            "No operation has that id, so no dialog opened.",
+            json!({ "refusal": "unknownOperation" })
+        )
+    );
+}
+
+#[tokio::test]
+async fn a_rollback_of_an_operation_that_can_not_be_undone_names_why() {
+    let data = isolated_data_dir();
+    seed(&data);
+    assert_eq!(
+        rollback("op-golden-trash").await,
+        refused(
+            "This operation can't be rolled back (PermanentDelete), so no dialog opened.",
+            json!({ "refusal": "notRollbackable", "detail": "permanentDelete" })
+        )
+    );
+}
+
+#[tokio::test]
+async fn a_rollback_of_a_finished_rollback_says_so() {
+    let data = isolated_data_dir();
+    let states = [
+        (
+            "op-golden-undone",
+            RollbackState::RolledBack,
+            "It's already rolled back, so no dialog opened.",
+            "alreadyRolledBack",
+        ),
+        (
+            "op-golden-undoing",
+            RollbackState::RollingBack,
+            "It's already rolling back, so no dialog opened.",
+            "alreadyRollingBack",
+        ),
+    ];
+    let ops: Vec<Op> = states
+        .iter()
+        .map(|(id, state, _, _)| Op {
+            id,
+            kind: OpKind::Copy,
+            initiator: Initiator::Agent,
+            started_at: 5_000,
+            items: &["a.txt"],
+            rollback: (*state, None),
+        })
+        .collect();
+    seed_with(&data, &ops, |op| {
+        op.items.iter().map(|name| (*name).to_string()).collect()
+    });
+    for (id, _, message, token) in states {
+        assert_eq!(
+            rollback(id).await,
+            refused(message, json!({ "refusal": token })),
+            "{id}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_rollback_names_an_operation_id_or_is_invalid() {
+    let _data = isolated_data_dir();
+    let answer: Value = serde_json::from_str(&call("operations_rollback", json!({})).await).expect("an answer");
+    assert_eq!(answer["code"], json!(crate::tools::error_codes::INVALID_PARAMS));
+}
