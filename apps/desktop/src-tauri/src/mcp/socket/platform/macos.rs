@@ -48,8 +48,15 @@ const CMDR_REQUIREMENT: &str = concat!(
     "certificate leaf[subject.OU] = \"83H6YAQMNP\""
 );
 
-/// A signature chaining to Apple's root: Developer ID, the Mac App Store, and Apple's own.
-const TRUSTED_REQUIREMENT: &str = "anchor apple generic";
+/// Production signing only: Apple's own code, a Developer ID Application certificate, or a Mac App Store one.
+/// ❌ Never the bare `anchor apple generic`: it also matches the free "Apple Development" certificate any Apple ID
+/// gets, whose holder picks the name the certificate carries, which would read as a verified publisher.
+const TRUSTED_REQUIREMENT: &str = concat!(
+    "anchor apple or ",
+    "(anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists ",
+    "and certificate leaf[field.1.2.840.113635.100.6.1.13] exists) or ",
+    "(anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.9] exists)"
+);
 
 /// Code Apple itself signed.
 const APPLE_REQUIREMENT: &str = "anchor apple";
@@ -149,26 +156,38 @@ fn peer_for(token: &AuditToken) -> SocketPeer {
     } else {
         (peer_pid, peer)
     };
+    // Every fact below is read between two looks at the agent's process identity (unique id and pid version): an
+    // `exec` or a recycled pid in between changes it, and the agent is dropped (fail closed).
+    let Some(stamp_before) = process_stamp(agent_pid) else {
+        return SocketPeer {
+            peer_is_cmdr,
+            ..SocketPeer::unknown()
+        };
+    };
     let launched_as_an_app = parent_pid(agent_pid) == Some(1);
     let info = signing_info(&agent);
     let trusted = satisfies(&agent, TRUSTED_REQUIREMENT);
+    let apple = satisfies(&agent, APPLE_REQUIREMENT);
+    // A trusted signature with no name to show (the signing information couldn't be read) is no more than "only
+    // this Mac": ❌ never labelled Apple unless Apple's own requirement passed.
+    let signer = match (apple, &info.signer, &info.team) {
+        // Apple's own code (`bash`, `python3`) signs with a certificate named "Software Signing": say Apple.
+        (true, _, _) => Some("Apple".to_owned()),
+        (false, Some(signer), _) => Some(signer.clone()),
+        (false, None, Some(team)) => Some(team.clone()),
+        (false, None, None) => None,
+    };
+    let trusted = trusted && signer.is_some();
     let level = level_from(SigningFacts {
         trusted_signature: trusted,
         named_publisher: info.team.is_some(),
         resists_injection: info.hardened_runtime && !info.weak_entitlement,
         launched_as_an_app,
     });
-    let signature = match (trusted, &info.identifier) {
-        (true, _) => SignatureFact::Trusted {
-            // Apple's own code (`bash`, `python3`) signs with a certificate named "Software Signing": say Apple.
-            signer: match (satisfies(&agent, APPLE_REQUIREMENT), &info.signer, &info.team) {
-                (true, _, _) | (false, None, None) => "Apple".to_owned(),
-                (false, Some(signer), _) => signer.clone(),
-                (false, None, Some(team)) => team.clone(),
-            },
-        },
-        (false, Some(_)) => SignatureFact::OnlyThisMac,
-        (false, None) => SignatureFact::Unsigned,
+    let signature = match (trusted, signer, &info.identifier) {
+        (true, Some(signer), _) => SignatureFact::Trusted { signer },
+        (_, _, Some(_)) | (true, None, None) => SignatureFact::OnlyThisMac,
+        (false, _, None) => SignatureFact::Unsigned,
     };
     let code = match (trusted, &info.identifier) {
         (true, Some(identifier)) => Some(CodeFacts {
@@ -186,7 +205,20 @@ fn peer_for(token: &AuditToken) -> SocketPeer {
         sealed_name: info.bundle_name.clone(),
         parent: started_by(agent_pid),
     };
+    if process_stamp(agent_pid) != Some(stamp_before) {
+        log::warn!(target: "mcp::socket", "MCP socket: the agent's process changed while it was being identified, so it stays unnamed");
+        return SocketPeer {
+            peer_is_cmdr,
+            ..SocketPeer::unknown()
+        };
+    }
     SocketPeer::from_facts(peer_is_cmdr, &facts)
+}
+
+/// What a process is, by two numbers that never repeat: the unique id (new for a new process) and the pid
+/// version (bumped by an `exec`).
+fn process_stamp(pid: libc::pid_t) -> Option<(u64, i32)> {
+    unique_ids(pid).map(|ids| (ids.own, ids.version))
 }
 
 /// The agent's executable, from the same `SecCode` its signature was read from, so the path and the
@@ -235,7 +267,8 @@ fn process_path(pid: libc::pid_t) -> Option<PathBuf> {
 /// `exec` in the parent keeps its pid and unique id; no API closes that, which is why the level is
 /// a label (`socket-peer-identity-macos.md` § The parent can be swapped).
 fn parent_code(child: libc::pid_t) -> Option<(libc::pid_t, SecCode)> {
-    let parent = parent_pid(child)?;
+    // launchd (pid 1) adopts an orphan, and its unique id links like any parent's: it is nobody's agent.
+    let parent = parent_pid(child).filter(|parent| *parent > 1)?;
     let before = unique_ids(parent)?;
     if unique_ids(child)?.parent != before.own {
         return None;
@@ -392,6 +425,8 @@ struct ProcUniqIdentifierInfo {
 struct UniqueIds {
     own: u64,
     parent: u64,
+    /// The pid version, bumped by an `exec`.
+    version: i32,
 }
 
 fn unique_ids(pid: libc::pid_t) -> Option<UniqueIds> {
@@ -410,6 +445,7 @@ fn unique_ids(pid: libc::pid_t) -> Option<UniqueIds> {
     (got == size).then_some(UniqueIds {
         own: info.p_uniqueid,
         parent: info.p_puniqueid,
+        version: info.p_idversion,
     })
 }
 
@@ -628,6 +664,75 @@ mod tests {
         );
         let _ = peer.child.kill();
         let _ = peer.child.wait();
+    }
+
+    /// Production signing only: Developer ID, the Mac App Store, and Apple's own code. A free Apple Development
+    /// certificate also chains to `anchor apple generic`, so the bare anchor must never be the whole rule.
+    #[test]
+    fn the_strong_requirement_names_production_signing_only() {
+        let text = TRUSTED_REQUIREMENT;
+        assert!(text.parse::<SecRequirement>().is_ok());
+        assert_ne!(text, "anchor apple generic");
+        for clause in [
+            "anchor apple or",
+            "field.1.2.840.113635.100.6.2.6",  // the Developer ID certificate authority
+            "field.1.2.840.113635.100.6.1.13", // a Developer ID Application leaf
+            "field.1.2.840.113635.100.6.1.9",  // a Mac App Store leaf
+        ] {
+            assert!(text.contains(clause), "{clause} in {text}");
+        }
+        // Real code: Apple's own binary passes; an ad hoc copy doesn't.
+        // SAFETY: a plain call with no arguments.
+        let me = unsafe { libc::getpid() };
+        let apple = code_for_pid(me);
+        assert!(
+            apple.is_some_and(|me| !satisfies(&me, text)),
+            "this ad hoc test binary isn't trusted"
+        );
+    }
+
+    /// Our own `cmdr`'s parent is launchd once its real parent has exited: that's nobody, never one shared
+    /// "launchd, signed by Apple" agent.
+    #[tokio::test]
+    async fn an_orphaned_cmdr_has_no_agent_instead_of_launchd() {
+        let own = std::env::current_exe().and_then(std::fs::canonicalize).expect("exe");
+        let sibling = own.parent().expect("folder").join("cmdr-cli");
+        std::fs::copy("/usr/bin/nc", &sibling).expect("copy");
+        let signed = Command::new("/usr/bin/codesign")
+            .args(["--force", "-s", "-"])
+            .arg(&sibling)
+            .output()
+            .expect("codesign runs");
+        assert!(signed.status.success(), "{signed:?}");
+        let dir = tempfile::Builder::new()
+            .prefix("or")
+            .tempdir_in("/tmp")
+            .expect("tempdir");
+        let socket = dir.path().join("s");
+        let listener = UnixListener::bind(&socket).expect("bind");
+        // The shell backgrounds the sibling and exits at once, so launchd adopts it.
+        Command::new("/bin/sh")
+            .arg("-c")
+            .arg(format!(
+                "'{}' -U '{}' </dev/null >/dev/null 2>&1 &",
+                sibling.display(),
+                socket.display()
+            ))
+            .status()
+            .expect("sh");
+        let (server, _) = tokio::time::timeout(std::time::Duration::from_secs(10), listener.accept())
+            .await
+            .expect("connects")
+            .expect("accept");
+        // Let the shell finish exiting so the adoption has happened.
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        let (found, _pin) = identify(&server).expect("the kernel names the peer");
+        let _ = std::fs::remove_file(&sibling);
+        assert!(found.peer_is_cmdr, "the dev sibling counts as cmdr: {found:?}");
+        assert!(
+            found.agent.is_none(),
+            "an orphan's parent is launchd, which is nobody: {found:?}"
+        );
     }
 
     /// A peer that exits before we look can't be named: the token resolves to nothing, so the connection has no
