@@ -167,6 +167,13 @@ describe('layoutColumns', () => {
     ).toBe('16px 150px 40px 50px 80px 100px')
   })
 
+  it('lays the tracks after Name out in the tab’s order, Name always first', () => {
+    const order = ['date', 'size', 'git', 'ext', 'tags', 'attributes'] as const
+    const layout = layoutColumns({ rowAreaWidth: 500, iconWidth: 16, present: allPresent, auto, order })
+    expect(layout.gridTemplate).toBe('16px 1fr 95px 70px 40px')
+    expect(layout.tracks.map((t) => t.column)).toEqual(['name', 'date', 'size', 'ext'])
+  })
+
   it('unmeasured auto gives Name 0', () => {
     expect(layoutColumns({ rowAreaWidth: 0, iconWidth: 16, present: allPresent, auto }).tracks[0].width).toBe(0)
   })

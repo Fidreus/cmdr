@@ -45,6 +45,7 @@ function makeTab(overrides: Partial<TabState> = {}): TabState {
     viewMode: 'full',
     columnWidths: { mode: 'auto' },
     visibleColumns: new Set(['size', 'date'] as const),
+    columnOrder: ['git', 'ext', 'tags', 'size', 'date', 'attributes'],
     pinned: false,
     cursorFilename: null,
     unreachable: null,

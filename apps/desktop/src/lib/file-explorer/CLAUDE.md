@@ -6,6 +6,7 @@ Dual-pane file explorer with keyboard-driven navigation, file selection, sorting
 
 - `selection/`, `navigation/`, `rename/`, `operations/`, `views/`, `tabs/`, `git/`, `restic/`, `network/`,
   `quick-look/`: the feature subdirectories (each has its own colocated docs).
+- `reorder-drag/`: the one drag-to-reorder system (tabs, Full view column headers): `reorder-drag/CLAUDE.md`.
 - `pane/`: `DualPaneExplorer` + `FilePane` + dialog manager + per-pane state. Owns type-to-jump, live disk space, the
   `navigate()` transaction, volume capabilities, and the error-display pipeline (see `pane/CLAUDE.md`).
 - Sorting, the command palette, the "Open with" copy toasts (`open-with-copy-bridge.ts`), and "Show in Finder"'s refusal

@@ -41,6 +41,13 @@
          * stack. The measurer mirrors its width (`HEADER_FALLBACK_GLYPH`).
          */
         fallbackNote?: string
+        /**
+         * The Full-view track this header heads (`views/full-list-column-model.ts`'s `ColumnId`), as
+         * `data-column`: how the header row tells which column a focused button moves. Absent in Brief.
+         */
+        trackColumn?: string
+        /** Its column is being dragged to a new place: the header stays in its slot, dimmed. */
+        isDragging?: boolean
     }
 
     const {
@@ -53,6 +60,8 @@
         isFocused = true,
         clearsSortLabel,
         fallbackNote,
+        trackColumn,
+        isDragging = false,
     }: Props = $props()
 
     const commandId = $derived(SORT_BY_COMMANDS[column])
@@ -101,6 +110,8 @@
     class="sortable-header"
     class:is-active={isActive}
     class:align-right={align === 'right'}
+    class:is-dragging={isDragging}
+    data-column={trackColumn}
     onclick={handleClick}
     onkeydown={handleKeyDown}
     type="button"
@@ -144,6 +155,12 @@
     button.sortable-header:hover {
         color: var(--color-text-primary);
         background: var(--color-bg-tertiary);
+    }
+
+    /* The column in flight stays in its slot, dimmed, as a dragged tab does: the ghost is the
+       one that moves. `is-dragging` marks it as drag feedback for the contrast checker. */
+    .sortable-header.is-dragging {
+        opacity: 0.4;
     }
 
     .sortable-header.is-active {

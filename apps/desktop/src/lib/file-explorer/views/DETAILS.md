@@ -610,17 +610,17 @@ costs the pane no column width and the measurer reserves none for it. ❌ Don't 
 (palette / shortcut) is the only route left. Pinned by `FullList.ext-in-name-header.test.ts` and
 `FullListHeader.test.ts`.
 
-Brief view is unaffected (it already renders `file.name` whole). The inline rename editor's column span shrinks in this
-mode (`.col-rename.no-ext-col`) so it doesn't bleed into the Size column now that the Ext track is gone.
+Brief view is unaffected (it already renders `file.name` whole). The inline rename editor's span shrinks in this mode
+(`renameSlotCovers` finds no Ext track) so it doesn't bleed into the Size column now that the Ext track is gone.
 
 ### Column model
 
 **Decision**: one registry (`full-list-column-model.ts`) names Full's tracks (`ColumnId`: Name, Git, Ext, Tags, Size,
-date, Attributes, in `COLUMN_ORDER`), which the user toggles (`TOGGLEABLE_COLUMNS`: Tags, Size, Date, Attributes, as
-`ToggleableColumn`, generated from Rust's `cmdr_menu::columns::FullColumn`), what a narrow pane drops first
-(`FIT_DROP_ORDER`), and what each header sorts by (`sortColumnOf`). Every layout function and width record iterates it.
-**Why**: a new column (or #2132's reordering) is then a registry entry plus a cell, with no ladder of per-column
-branches to keep in step.
+date, Attributes, in their default order `COLUMN_ORDER`; a tab's own order is § Reordering columns), which the user
+toggles (`TOGGLEABLE_COLUMNS`: Tags, Size, Date, Attributes, as `ToggleableColumn`, generated from Rust's
+`cmdr_menu::columns::FullColumn`), what a narrow pane drops first (`FIT_DROP_ORDER`), and what each header sorts by
+(`sortColumnOf`). Every layout function and width record iterates it. **Why**: a new column is then a registry entry
+plus a cell, with no ladder of per-column branches to keep in step.
 
 - **What a row draws** is three narrowings, in `full-list-columns.svelte.ts`: the tab's `visibleColumns`
   (`TabState.visibleColumns`, default Size and Date, so tabs saved before this keep their look), then what the rows can
@@ -761,6 +761,52 @@ differ.
 - Pinned by `full-list-column-widths.test.ts`, `full-list-column-resize.svelte.test.ts`,
   `FullList.column-widths.svelte.test.ts`, `measure-column-widths.resize.test.ts`, and the E2E spec
   `test/e2e-playwright/column-widths.spec.ts`.
+
+### Reordering columns (#2132)
+
+**Decision**: each tab keeps its own order for the tracks after Name, `TabState.columnOrder: ColumnOrder`
+(`full-list-column-model.ts`), a permutation of all six (Git, Ext, Tags, Size, date, Attributes), hidden ones included.
+Name always comes first. **Why Name is fixed**: it's the row's identity, the `1fr` track auto widths size from (a Name
+in the middle would push the fixed columns apart), and where the rename field opens. **Why every other track moves**:
+Total Commander users put Ext after Size, or the date before Size, and Git and Ext are columns like any other once they
+have tracks. **Why hidden ones keep a place**: a column toggled back on returns where the user put it.
+
+- **Moves land among the shown columns** (`moveColumnAmong`): a drop slot or a key step gives an index among what's on
+  screen; the column lands right before the shown column it now precedes (or right after the last), and every hidden one
+  keeps its place relative to its neighbors.
+- **What follows the order**: the grid tracks (`layoutColumns`' `order`), the header cells (rendered in order, so ←/→
+  and a screen reader walk them as seen), and the row cells. A row keeps one DOM order and places each cell with an
+  inline CSS `order` (`cellOrder` in `FullList`): its spoken name is an explicit `aria-label`, so DOM order is never
+  read there, and a keyed `each` per row would cost every row. ❌ No CSS custom properties for it: stylelint refuses
+  unknown properties and `var()` fallbacks.
+- **What doesn't**: the narrow-pane fit's drop order (`FIT_DROP_ORDER`, a priority of what matters least, so a moved
+  Attributes still drops first), the "Show … column" menus (View > Columns and the header popup list
+  `TOGGLEABLE_COLUMNS`: a stable menu stays findable by habit, and it lists hidden columns, which have no on-screen
+  place), and a row's spoken name (fixed, so a screen reader hears the same row in every layout).
+- **The rename field** spans Name plus the Git and Ext tracks right after it (`renameSlotCovers`), whose cells give way;
+  moved elsewhere, they keep drawing their cells, and the field never reaches a column past them.
+- **The drag** (`full-list-column-reorder.svelte.ts`) is the tab drag's: the shared gesture, slot math, and overlay
+  (`../reorder-drag/DETAILS.md`). A press on a sort button or the Git label past Name grabs that column; a press on
+  Name, the date chevron, or between headers doesn't, and nor does a lone column. Slots and the line come from the
+  layout (`columnBorders`), so they match the rows' tracks; the line for the first slot sits in the gap after Name.
+  Vertically, the drop zone is the header plus one header height above and below (it's one short row). A resize handle
+  stops its `pointerdown`, so a press on a border always resizes; a press under the 5 px threshold is a click and sorts;
+  the click after a drop is swallowed, so a drag never sorts; Esc cancels. The grabbed header stays dimmed in its slot.
+- **The keyboard path**: on a focused header, the keys that move a tab (`tab.moveLeft` / `tab.moveRight`, ⌘⌃⇧← / → on
+  macOS, Ctrl+Shift+PageUp / PageDown elsewhere, rebindable) move that column one step, claimed so the tab stays put.
+  **Why those keys**: they already mean "move this along its row", and ⌥← / ⌥→ (the Menu primitive's ⌥↑ / ⌥↓ turned
+  sideways) are Back and Forward, a native menu accelerator on Windows and Linux that the webview never sees. On Name
+  they're claimed too and say Name stays first; past either end they're a quiet no-op, as for tabs. Focus stays on the
+  moved header. The Git label isn't focusable, so Git moves by dragging or by moving its neighbors past it.
+- **Announced**: every move (drag or key) speaks "Moved the {column} column to position {n} of {count}" through the
+  header's own `LiveAnnouncer`.
+- **Who owns it**: the tab. `FullList` takes `columnOrder` + `onColumnOrderChange`; without the callback (search
+  results) nothing reorders. Persisted as `PersistedTab.columnOrder` (`../tabs/DETAILS.md` § Persistence); a new tab
+  copies the active tab's.
+- Pinned by `full-list-column-model.test.ts` (parse, moves, rename span), `full-list-column-reorder.svelte.test.ts` (the
+  drag), `FullListHeader.test.ts` § column order (keys, announcements), `FullList.column-order.test.ts` (header, tracks,
+  rows, rename), `../tabs/tab-operations.column-widths.test.ts` § column order (inheritance, persistence), and the E2E
+  spec `test/e2e-playwright/column-order.spec.ts`.
 
 ## Gotchas
 

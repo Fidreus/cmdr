@@ -74,9 +74,9 @@ carry live here:
   `listing-row-safety.svelte.test.ts`.
 - **Two drags, two controllers, and they never meet**: `drag-drop-controller.svelte.ts` is the native FILE drag (Tauri's
   drop events), while a TAB drag is `../tabs/tab-drag-controller.svelte.ts` on plain pointer events. `DualPaneExplorer`
-  creates both, hands each `TabBar` its `forPane()` face, and mounts `TabDragOverlay`; a tab drop lands in
-  `tab-operations.ts::handleTabDrop`. ❌ Don't grow tab logic into the file controller. Detail: `../tabs/DETAILS.md` §
-  Moving a tab.
+  creates both, hands each `TabBar` its `forPane()` face, and mounts `ReorderDragOverlay` (`../reorder-drag/`, shared
+  with Full view's column-header drag); a tab drop lands in `tab-operations.ts::handleTabDrop`. ❌ Don't grow tab logic
+  into the file controller. Detail: `../tabs/DETAILS.md` § Moving a tab.
 - **A drop from another app that hands over promises, not files (a browser image), is its own small controller**:
   `promise-drop-controller.ts` (listeners, toasts, actions) over the pure `promise-drop.ts` (accept verdict, drop/event
   pairing, the dialog's source line), created by `drag-drop-controller.svelte.ts`, which hands it empty-paths drops and

@@ -1954,6 +1954,21 @@
     },
     "visibility": "screenReader"
   },
+  "fileExplorer.columns.movedAnnouncement": "Moved the {column} column to position {position} of {count}",
+  "@fileExplorer.columns.movedAnnouncement": {
+    "description": "What a screen reader says right after the user moves a Full view column (by dragging its header, or with the move-column keys while the header has focus). Never shown on screen.",
+    "placeholders": {
+      "column": "the column's header text as shown, for example “Size” or “Modified”",
+      "position": "the column's new place counted from the left, where the Name column is 1, as a number",
+      "count": "how many columns are on screen, Name included, as a number"
+    },
+    "visibility": "screenReader"
+  },
+  "fileExplorer.columns.nameStaysFirst": "The Name column always comes first",
+  "@fileExplorer.columns.nameStaysFirst": {
+    "description": "What a screen reader says when the user presses the move-column keys on the Name column header, which can't move. Never shown on screen.",
+    "visibility": "screenReader"
+  },
   "fileExplorer.columns.gitTitle": "Git status of each file",
   "@fileExplorer.columns.gitTitle": {
     "description": "Hover tooltip on the Git column header explaining it shows each file’s git status. \"Git\" is the version-control tool name; keep it.",

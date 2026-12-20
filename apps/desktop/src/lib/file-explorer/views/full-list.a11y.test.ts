@@ -23,7 +23,8 @@ import { installLayoutMock } from '#lib/test-layout.js'
 import { listFocusCases } from './test-list-focus.svelte'
 import type { SortColumn, SortOrder } from '../types'
 import type { DateColumn } from '../displayed-date'
-import type { ColumnId } from './full-list-column-model'
+import type { OptionalColumn } from './full-list-column-model'
+import type { ColumnLayout } from './full-list-column-widths'
 
 vi.mock('#lib/tauri-commands/index.js', async () =>
   (await import('./test-file-list-mocks')).tauriCommandsMock({
@@ -260,7 +261,9 @@ describe('FullListHeader a11y', () => {
     dateColumn: DateColumn
     dateFallbackNote: string | undefined
     showExtensionInName: boolean
-    present: ReadonlySet<ColumnId>
+    shownColumns: readonly OptionalColumn[]
+    layout: ColumnLayout
+    iconWidth: number
     skipTransition: boolean
     scrollbarWidth: number
     onSortChange?: (column: SortColumn) => void
@@ -279,7 +282,9 @@ describe('FullListHeader a11y', () => {
         dateColumn: 'modified',
         dateFallbackNote: undefined,
         showExtensionInName: false,
-        present: new Set<ColumnId>(['ext', 'size', 'date']),
+        shownColumns: ['ext', 'size', 'date'] as OptionalColumn[],
+        layout: { gridTemplate: '', tracks: [] },
+        iconWidth: 16,
         skipTransition: false,
         scrollbarWidth: 0,
         onSortChange: vi.fn(),
@@ -302,7 +307,9 @@ describe('FullListHeader a11y', () => {
 
   it('the optional Git column has no a11y violations', async () => {
     // The Git cell is a label, not a trigger: it carries a `title` and no role.
-    await expectNoA11yViolations(await mountHeader({ present: new Set<ColumnId>(['git', 'ext', 'size', 'date']) }))
+    await expectNoA11yViolations(
+      await mountHeader({ shownColumns: ['git', 'ext', 'size', 'date'] as OptionalColumn[] }),
+    )
   })
 
   it('an unfocused pane has no a11y violations', async () => {
@@ -359,7 +366,7 @@ describe('FullListHeader a11y', () => {
     await expectNoA11yViolations(
       await mountHeader({
         showExtensionInName: true,
-        present: new Set<ColumnId>(['git', 'size', 'date']),
+        shownColumns: ['git', 'size', 'date'] as OptionalColumn[],
         skipTransition: true,
         sortBy: 'size',
       }),

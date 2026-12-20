@@ -143,3 +143,62 @@ describe('visible columns', () => {
     expect(getActiveTab(none).visibleColumns.size).toBe(0)
   })
 })
+
+describe('column order', () => {
+  const reordered = ['date', 'size', 'git', 'ext', 'tags', 'attributes'] as const
+
+  function managerWithReorderedTab(): TabManager {
+    const tab = createInitialTabState('/Users/test', 'root')
+    tab.columnOrder = [...reordered]
+    return createTabManager(tab)
+  }
+
+  it('starts in the default order', () => {
+    expect(createInitialTabState('/Users/test', 'root').columnOrder).toEqual([
+      'git',
+      'ext',
+      'tags',
+      'size',
+      'date',
+      'attributes',
+    ])
+  })
+
+  it('is inherited by a new tab on ⌘T and by a folder opened in a new tab, each as its own copy', () => {
+    const mgr = managerWithReorderedTab()
+    const active = getActiveTab(mgr)
+    newTab('left', () => mgr, identity)
+    const clone = getAllTabs(mgr).find((t) => t.id !== active.id)
+    expect(clone?.columnOrder).toEqual(reordered)
+    expect(clone?.columnOrder).not.toBe(active.columnOrder)
+
+    openLocationInNewTab({
+      pane: 'left',
+      location: { volumeId: 'root', path: '/Users/test/photos' },
+      getTabMgr: () => mgr,
+      background: false,
+    })
+    expect(getActiveTab(mgr).columnOrder).toEqual(reordered)
+  })
+
+  it('persists with the tab and comes back', () => {
+    const persisted = buildPersistedPaneTabs(managerWithReorderedTab())
+    expect(persisted.tabs[0].columnOrder).toEqual(reordered)
+    const restored = createTabManagerFromPersisted(structuredClone(persisted))
+    expect(getActiveTab(restored).columnOrder).toEqual(reordered)
+  })
+
+  it('reads a tab saved before reordering in the default order', () => {
+    const old: PersistedTab = {
+      id: 'old-tab',
+      path: '/Users/test',
+      volumeId: 'root',
+      sortBy: 'name',
+      sortOrder: 'ascending',
+      viewMode: 'full',
+      pinned: false,
+    }
+    const restored = createTabManagerFromPersisted({ tabs: [old], activeTabId: 'old-tab' })
+    expect(getActiveTab(restored).columnOrder).toEqual(['git', 'ext', 'tags', 'size', 'date', 'attributes'])
+  })
+})

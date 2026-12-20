@@ -81,7 +81,7 @@
         type ColumnWidths,
     } from './measure-column-widths'
     import type { ColumnWidthsState } from './full-list-column-widths'
-    import type { ToggleableColumn, VisibleColumns } from './full-list-column-model'
+    import type { ColumnOrder, ToggleableColumn, VisibleColumns } from './full-list-column-model'
     import { createFullListColumns } from './full-list-columns.svelte'
     import { nameKindOf } from '#lib/utils/file-extension.js'
     import { shownName } from '#lib/path/escape.js'
@@ -249,6 +249,13 @@
         visibleColumns?: VisibleColumns
         /** Makes `next` the tab's visible columns. Absent: a list that isn't a tab's (search results). */
         onVisibleColumnsChange?: (next: VisibleColumns) => void
+        /** The tab's order for the tracks after Name (`full-list-column-model.ts`). Absent means the default. */
+        columnOrder?: ColumnOrder
+        /**
+         * Makes `next` the tab's column order. Its presence is what lets the headers be dragged
+         * and moved by key: a list that isn't a tab's (search results) leaves it out.
+         */
+        onColumnOrderChange?: (next: ColumnOrder) => void
         /**
          * The pane wants its rows' Finder tags (`pane/tags-wanted.ts`, derived once by the pane): visible
          * rows then read theirs first. Absent (search results, no backend listing) reads none.
@@ -310,6 +317,8 @@
         onColumnWidthsStateChange,
         visibleColumns,
         onVisibleColumnsChange,
+        columnOrder,
+        onColumnOrderChange,
         wantsTags = false,
     }: Props = $props()
 
@@ -525,6 +534,8 @@
         onChange: () => onColumnWidthsStateChange,
         visible: () => visibleColumns,
         onVisibleChange: () => onVisibleColumnsChange,
+        order: () => columnOrder,
+        onOrderChange: () => onColumnOrderChange,
         // The fit runs on the SETTING-driven Ext, never the fitted one, or a dropped Ext would fit again.
         data: () => ({ hasDates, hasSizes, showExtensionInName, git: gitColumnVisible }),
         scale: () => getEffectiveScale(),
@@ -558,6 +569,23 @@
     const extInName = $derived(showExtensionInName || !present.has('ext'))
 
     const gridTemplate = $derived(columns.layout.gridTemplate)
+    /**
+     * Each shown track's place after Name, as its cell's inline CSS `order` (the icon, Name,
+     * and the rename slot keep 0, so they lead). The cells keep one DOM order: a row's spoken
+     * name doesn't follow the columns anyway, and reordering DOM would cost every row a keyed
+     * `each`.
+     */
+    const cellOrder = $derived(Object.fromEntries(columns.shownOrder.map((column, i) => [column, i + 1])))
+
+    /** The row whose name the rename field is editing. */
+    function isRenamingRow(path: string): boolean {
+        return renameState?.active === true && shouldMountRenameEditor(renameState.target, { path })
+    }
+
+    /** A Git or Ext cell the rename field spans over on its row (`columns.renameCovers`). */
+    function givesWayToRename(column: 'git' | 'ext', path: string): boolean {
+        return columns.renameCovers.includes(column) && isRenamingRow(path)
+    }
     /** Each column's drag floor: its header label plus the caret's room. */
     const minWidths = $derived.by(() => {
         // The measurer rebuilds on a settled scale or a pane font change.
@@ -1010,7 +1038,10 @@
         {dateColumn}
         {dateFallbackNote}
         showExtensionInName={extInName}
-        {present}
+        shownColumns={columns.shownOrder}
+        layout={columns.layout}
+        iconWidth={iconColWidth}
+        onColumnMove={columns.reorderable ? columns.moveColumn : undefined}
         {skipTransition}
         {scrollbarWidth}
         {clearsSortLabel}
@@ -1170,12 +1201,13 @@
                             {imageIndexBadge}
                             dimmed={rowIsHiddenDimmed}
                         />
-                        {#if renameState?.active && shouldMountRenameEditor(renameState.target, { path: file.path })}
-                            <!-- The field itself is laid over this slot from beside the listbox. -->
+                        {#if isRenamingRow(file.path)}
+                            <!-- The field itself is laid over this slot from beside the listbox. It spans
+                                 Name plus the Git and Ext tracks right after it (`renameCovers`), whose
+                                 cells give way; moved elsewhere, they keep drawing theirs. -->
                             <div
                                 class="col-rename"
-                                class:has-git={present.has('git')}
-                                class:no-ext-col={extInName}
+                                style:grid-column="2 / span {1 + columns.renameCovers.length}"
                                 use:holdRenameSlot
                             ></div>
                         {:else}
@@ -1199,21 +1231,24 @@
                                     label={ARCHIVED_FILE_LABEL}
                                     tooltip={ARCHIVED_FILE_TOOLTIP}
                                 />{/if}{#if nameShowsTags}<TagDots tags={file.tags} />{/if}</span>
-                            {#if present.has('git')}
+                        {/if}
+                        {#if present.has('git') && !givesWayToRename('git', file.path)}
                                 <!-- The glyph draws from `data-glyph` (CSS `content`), not a text node: it's
                                      an icon whose word is in the row's name, and a letter sitting between the
                                      name and Ext cells would break the name's label-in-name match (WCAG 2.5.3). -->
                                 <span
                                     class="col-git"
+                                    style:order={cellOrder.git}
                                     class:has-status={gitStatus !== null}
                                     data-glyph={gitStatus ? glyphFor(gitStatus) : ''}
                                     aria-label={gitStatus ? labelFor(gitStatus) : ''}
                                     use:tooltip={gitStatus ? labelFor(gitStatus) : ''}
                                 ></span>
-                            {/if}
-                            {#if !extInName}
+                        {/if}
+                        {#if !extInName && !givesWayToRename('ext', file.path)}
                                 <span
                                     class="col-ext"
+                                    style:order={cellOrder.ext}
                                     class:is-hidden={rowIsHiddenDimmed}
                                     use:useShortenMiddle={{
                                         text: extCellText(file),
@@ -1221,14 +1256,14 @@
                                         tooltip: snapshotTooltip,
                                     }}
                                 ></span>
-                            {/if}
                         {/if}
                         {#if present.has('tags')}
-                            <span class="col-tags" data-column="tags"><TagsCell tags={file.tags} /></span>
+                            <span class="col-tags" style:order={cellOrder.tags} data-column="tags"><TagsCell tags={file.tags} /></span>
                         {/if}
                         {#if present.has('size')}
                         <span
                             class="col-size"
+                            style:order={cellOrder.size}
                             aria-label={sizeOverride.tooltip ?? sizeOverride.override}
                             use:tooltip={sizeOverride.override !== undefined
                                 ? (sizeOverride.tooltip ?? sizeOverride.override)
@@ -1321,7 +1356,7 @@
                         {/if}
                         {#if present.has('date')}
                             <!-- Every date the entry carries, built on hover only: a row renders far more often than anyone hovers it. -->
-                            <span class="col-date" use:tooltip={{ html: () => buildDateTooltip(file, formattedDate, dateColumn).html }}>
+                            <span class="col-date" style:order={cellOrder.date} use:tooltip={{ html: () => buildDateTooltip(file, formattedDate, dateColumn).html }}>
                                 {#each date.segments as seg, i (i)}{#if seg.ageClass}<span class={seg.ageClass}
                                             >{seg.text}</span
                                         >{:else}{seg.text}{/if}{/each}
@@ -1331,6 +1366,7 @@
                             {@const attributes = attributesCellText(file.permissions, file.listedFlags)}
                             <span
                                 class="col-attributes"
+                                style:order={cellOrder.attributes}
                                 data-column="attributes"
                                 use:tooltip={attributes.tooltip}
                                 >{attributes.text}</span
@@ -1684,27 +1720,12 @@
         white-space: nowrap;
     }
 
-    /* During rename, span the name + ext columns for more editing room */
+    /* During rename, the slot spans Name plus the Git and Ext tracks right after it, for more
+       editing room (its inline `grid-column`, from `renameSlotCovers`), and never a column past
+       them, so it can't bleed into Size. */
     .col-rename {
-        grid-column: 2 / span 2;
         min-width: 0;
         height: 100%;
-    }
-
-    /* When the optional Git column is on, the editor also spans it. */
-    .col-rename.has-git {
-        grid-column: 2 / span 3;
-    }
-
-    /* With the Ext column hidden (full name in the Name column), there's no
-       Ext track to borrow, so the editor stays within the Name column and
-       (when present) the Git column to avoid bleeding into the Size column. */
-    .col-rename.no-ext-col {
-        grid-column: 2 / span 1;
-    }
-
-    .col-rename.no-ext-col.has-git {
-        grid-column: 2 / span 2;
     }
 
     .col-git {

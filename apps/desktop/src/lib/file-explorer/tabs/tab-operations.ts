@@ -33,8 +33,11 @@ import type { TabState, TabId, PersistedTab, PersistedPaneTabs } from './tab-typ
 import { createHistory } from '../navigation/navigation-history'
 import { autoColumnWidths, copyColumnWidthsState, parseColumnWidthsState } from '../views/full-list-column-widths'
 import {
+  copyColumnOrder,
   copyVisibleColumns,
+  DEFAULT_COLUMN_ORDER,
   DEFAULT_VISIBLE,
+  parseColumnOrder,
   parseVisibleColumns,
   serializeVisibleColumns,
 } from '../views/full-list-column-model'
@@ -67,6 +70,7 @@ export function createInitialTabState(
     viewMode,
     columnWidths: autoColumnWidths(),
     visibleColumns: copyVisibleColumns(DEFAULT_VISIBLE),
+    columnOrder: copyColumnOrder(DEFAULT_COLUMN_ORDER),
     pinned: false,
     cursorFilename: null,
     unreachable: null,
@@ -78,6 +82,7 @@ export function createTabManagerFromPersisted(paneTabs: PersistedPaneTabs): TabM
     ...pt,
     columnWidths: parseColumnWidthsState(pt.columnWidths),
     visibleColumns: parseVisibleColumns(pt.visibleColumns),
+    columnOrder: parseColumnOrder(pt.columnOrder),
     history: createHistory(pt.volumeId, pt.path),
     cursorFilename: null,
     unreachable: null,
@@ -122,6 +127,7 @@ export function buildPersistedPaneTabs(mgr: TabManager): PersistedPaneTabs {
       viewMode: tab.viewMode,
       columnWidths: copyColumnWidthsState(tab.columnWidths),
       visibleColumns: serializeVisibleColumns(tab.visibleColumns),
+      columnOrder: copyColumnOrder(tab.columnOrder),
       pinned: tab.pinned,
     })),
     activeTabId: mgr.activeTabId,
@@ -286,6 +292,7 @@ export function newTab(
     viewMode: activeTab.viewMode,
     columnWidths: copyColumnWidthsState(activeTab.columnWidths),
     visibleColumns: copyVisibleColumns(activeTab.visibleColumns),
+    columnOrder: copyColumnOrder(activeTab.columnOrder),
     pinned: wasPinned,
     cursorFilename: null,
     unreachable: null,
