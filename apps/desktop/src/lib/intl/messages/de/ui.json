@@ -144,6 +144,18 @@
   "@ui.loadingIcon.loaded": {
     "sourceHash": "69d2b22"
   },
+  "ui.loadingIcon.loadingMetadata": "Metadaten werden geladen …",
+  "@ui.loadingIcon.loadingMetadata": {
+    "sourceHash": "233168e"
+  },
+  "ui.loadingIcon.metadataAmount": "{doneText} von {totalText}",
+  "@ui.loadingIcon.metadataAmount": {
+    "sourceHash": "edce3be"
+  },
+  "ui.loadingIcon.metadataAria": "Metadaten werden geladen",
+  "@ui.loadingIcon.metadataAria": {
+    "sourceHash": "c95189f"
+  },
   "ui.loadingIcon.loadingBackupIndex": "Backup-Index wird geladen: {amountText}",
   "@ui.loadingIcon.loadingBackupIndex": {
     "sourceHash": "965d284"

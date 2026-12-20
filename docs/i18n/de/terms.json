@@ -379,7 +379,7 @@
   "column": {
     "chosen": "Spalte",
     "confidence": "high",
-    "forms": "pl. Spalten; the Name column → die Spalte Name / Namensspalte; sort column → Sortierspalte; column width → Spaltenbreite",
+    "forms": "pl. Spalten; the Name column → die Spalte Name / Namensspalte; sort column → Sortierspalte; column width → Spaltenbreite; Show or hide the X column → Spalte „X“ ein-/ausblenden; the View > Columns submenu → Spalten (Finder FI43)",
     "sources": "macOS Finder (FI43 Spalten, SV1 die Spalte „Name“, Spaltendarstellung), AppKit Browser (Breite dieser Spalte anpassen); catalog"
   },
   "context-window": {
@@ -4952,5 +4952,24 @@
     ],
     "confidence": "high",
     "sources": "MS terminology (private key → privater Schlüssel); catalog (ai.cloudConsent.askCmdr.protectedContents)"
+  },
+  "file-flag": {
+    "chosen": "Flags",
+    "accept": ["Flag", "Markierungen", "Markierung"],
+    "confidence": "high",
+    "sources": "Catalog fileOperations.attributes.flags (Flags); Double Commander de „Flags:“; git de „Flags“. Apple and Microsoft German have no label for chflags flags.",
+    "note": "German IT keeps the loanword. In prose naming one flag, quote its label („Geschützt“, „Verborgen“); the plain list form is „die Markierungen „Geschützt“ und „Verborgen““ (transfer.metadataClass.lockedAndHidden). Letter codes in the Attributes column: macOS flags take the German initial (V Verborgen, G Geschützt, A anhängen, D Dump); the DOS attributes keep R/H/S/A like attrib and Total Commander de, since Schreibgeschützt and System would both be S."
+  },
+  "append-only": {
+    "chosen": "Nur anhängen",
+    "confidence": "tentative",
+    "sources": "No Apple, Microsoft, or file-manager label in the pile; Total Commander de uses „Anhängen“ (WCMD.LNG 1309) for appending to a file.",
+    "note": "Letter code A (anhängen), fileExplorer.attributes.letter.userAppendOnly."
+  },
+  "no-dump": {
+    "chosen": "Kein Dump",
+    "confidence": "tentative",
+    "sources": "No Apple, Microsoft, or file-manager label in the pile; chflags/dump(8) term kept as a loanword, like „Flags“.",
+    "note": "Letter code D, fileExplorer.attributes.letter.userNoDump."
   }
 }

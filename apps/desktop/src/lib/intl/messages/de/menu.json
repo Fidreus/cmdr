@@ -284,6 +284,27 @@
   "@menu.view.showHiddenFiles": {
     "sourceHash": "b5ede7f"
   },
+  "menu.view.columns": "Spalten",
+  "@menu.view.columns": {
+    "sourceHash": "53aade7"
+  },
+  "menu.view.column.tags": "Tags",
+  "@menu.view.column.tags": {
+    "sourceHash": "1331275",
+    "sameAsSourceJustification": "German macOS Finder itself says „Tags“ (Finder LocalizableMerged N160 „Tags …“, N188 „Alle Tags“), matching the catalog's menu.tag.rowLabel."
+  },
+  "menu.view.column.size": "Größe",
+  "@menu.view.column.size": {
+    "sourceHash": "1af8519"
+  },
+  "menu.view.column.date": "Datum",
+  "@menu.view.column.date": {
+    "sourceHash": "99c40ab"
+  },
+  "menu.view.column.attributes": "Attribute",
+  "@menu.view.column.attributes": {
+    "sourceHash": "4b0ed88"
+  },
   "menu.view.autoColumnWidths": "Automatische Spaltenbreiten",
   "@menu.view.autoColumnWidths": {
     "sourceHash": "7529b8e"
@@ -370,6 +391,15 @@
   "menu.sort.dateAdded": "Hinzugefügt am",
   "@menu.sort.dateAdded": {
     "sourceHash": "3321b9f"
+  },
+  "menu.sort.tags": "Tags",
+  "@menu.sort.tags": {
+    "sourceHash": "1331275",
+    "sameAsSourceJustification": "German macOS Finder itself says „Tags“ (Finder LocalizableMerged N160 „Tags …“, N188 „Alle Tags“), matching the catalog's menu.tag.rowLabel."
+  },
+  "menu.sort.attributes": "Attribute",
+  "@menu.sort.attributes": {
+    "sourceHash": "4b0ed88"
   },
   "menu.sort.ascending": "Aufsteigend",
   "@menu.sort.ascending": {

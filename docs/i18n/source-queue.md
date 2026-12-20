@@ -249,6 +249,11 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   suggestions dialog uses": its title or the word inside? (vi)
 - `settings.behavior.backgroundCloseSheetShown.label` quotes "keeps running" loosely from `main.backgroundClose.title`;
   zh-Hant reshaped its title so the quote is a substring. (zh-Hant)
+- File-list columns batch (#2129): the `fileExplorer.attributes.letter.dos*` descriptions ask for your Windows word's
+  initial, but R/H/S/A are `attrib`'s letters in every locale, and de initials collide (Schreibgeschützt and System both
+  S); say "keep R/H/S/A unless your Windows localizes them". de kept them, so macOS Hidden reads V beside DOS H. (de)
+- `ui.loadingIcon.loadingMetadata` says "Working copy, to be reviewed": settle the English before the fan-out, or every
+  locale goes stale on the edit. (de)
 
 ## For the next translator pass
 
@@ -496,3 +501,7 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   could catch `Se ha(n) <participle>` (es); `decisions.md` had 3 bytes of slack in ru and nl backed out an entry (ru,
   nl); four locales hand-edited the shared term-consistency allowlist again (fr, pt, uk, zh); the lead's prompt said
   `i18n:check-locale --lang de`, which takes a positional tag (de).
+- File-list columns pilot (#2129, de): a node one-liner diffed the `en` catalogs against `main` to build the keys file;
+  `i18n:brief --changed-since main` picks the same 36 keys with no file. The termbase drift check ignores `proseAccept`
+  (the term docs suggest it for prose synonyms), so `Markierungen` had to go in `accept`. Every `pnpm -s` call prints
+  the api-server `prepare` output first. (de)
