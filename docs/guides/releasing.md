@@ -37,6 +37,35 @@ David's approval" (`scripts/release-finish/ci.go`, `ciJob.state`). Where each va
   `TAURI_SIGNING_*` copies were deleted from the `release` environment on 2026-10-15, after v0.53.0, the first `local`
   release, shipped and an installed copy updated to it. Going back to `ci` mode puts them back (§ Switching modes).
 
+## The provisioning profile
+
+A release's app carries three entitlements that let it own the agent grant store's keychain group, and macOS launches it
+only with a provisioning profile from our team that allows them. What they are, and why none is a hole:
+`docs/security.md` § Entitlements.
+
+- **The profile**: "Cmdr Developer ID", a Developer ID profile for App ID `83H6YAQMNP.com.veszelovszki.cmdr` that allows
+  the team identifier and the `83H6YAQMNP.*` keychain groups on every Mac. It's committed at
+  `apps/desktop/src-tauri/macos/embedded.provisionprofile`, public by nature since it ships inside every app; it holds
+  Apple's certificates and our Developer ID Application certificate, no secret.
+- **How it gets in**: the `sign` job's bundle overlay embeds it as `Contents/embedded.provisionprofile` and swaps in
+  `Entitlements.release.plist`. Only there: every other macOS build signs with the empty `Entitlements.plist`.
+- ❗ **It's load-bearing for every launch.** AMFI kills the app at launch (exit 137) if the profile has expired, doesn't
+  list the certificate that signed the app, or doesn't allow its entitlements, installed copies included once it
+  expires. So the `sign` job fails the release, never the users, when the app holds anything but the three keys, the
+  profile doesn't list the signing certificate, or it expires within 180 days (`scripts/macos-entitlements/CLAUDE.md`).
+  The first release carrying it is the first Cmdr that refuses to launch without it: read that step's output in the run.
+- **Today's facts**: valid until 2044-12-14; lists the Developer ID Application certificate with SHA-1
+  `F8F226BA7F03E9CD043C424A7E63E496D26CF28F`, which expires 2031-03-03 (read from the committed file with
+  `security cms -D -i`, 2026-12-20).
+- **Renewal (David's portal clicks, an agent's commit)**: before the application certificate is renewed, and before
+  2044-06-17 (180 days before expiry), regenerate it: Certificates, Identifiers & Profiles → Profiles → "Cmdr Developer
+  ID" → Edit → the current certificate → Generate → Download. An agent reads the new file fully (`security cms -D -i`),
+  replaces the repo file, runs `go test ./...` in `scripts/macos-entitlements/` (it decodes the committed profile), and
+  lands it with the certificate's secrets, so the next release carries both. Until then releases stop at the check;
+  installed apps keep launching until the old profile's expiry.
+- **Dev builds** never carry it: they're signed "Cmdr Dev", which can never hold a restricted entitlement, so they keep
+  a dev-only grant store (`docs/specs/agent-grants-plan.md` § 7).
+
 ## How a release build is split
 
 Each arch builds in two jobs of `release-pipeline.yml`, so no third-party build code runs where the signing material is.
@@ -1395,7 +1424,8 @@ after a renewal, he moves the next reminder to two months before the new expiry.
 Bitwarden), step 4 is an agent's. The Developer ID Application certificate (expires 2031-03-03) has its own reminder and
 the same flow: pick "Developer ID Application" (G2 Sub-CA) in step 2, replace `APPLE_CERTIFICATE` and
 `APPLE_CERTIFICATE_PASSWORD` in step 4, and check that the app's designated requirement still matches `/trust` and the
-Full Disk Access profile.
+Full Disk Access profile. ❗ The application certificate also needs a regenerated provisioning profile landed with it,
+or the next release stops at its entitlements check (§ The provisioning profile).
 
 1. Keychain Access › Certificate Assistant › Request a Certificate From a Certificate Authority: his email, a common
    name, "Saved to disk".

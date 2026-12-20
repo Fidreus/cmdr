@@ -775,11 +775,17 @@ jobs:
             --keychain "$LLAMA_SIGN_KEYCHAIN" --sign "$APPLE_SIGNING_IDENTITY" "$OUT"
           codesign --verify --strict --verbose=2 "$OUT"
 
+      # The release entitlements and the provisioning profile enter a bundle here and nowhere else.
+      # `tauri.macos.conf.json` points every other macOS build at the empty `Entitlements.plist`,
+      # since AMFI kills a bundle at launch that claims the release keys without the profile
+      # (`Entitlements.release.plist` says what they're for). `files` merges with the base config's.
       - name: Write the bundle overlay
         run: |
           set -euo pipefail
           jq -n --arg appex "$RUNNER_TEMP/finder-extension/CmdrFinderExtension.appex" --arg cli "$RUNNER_TEMP/cmdr-cli/cmdr" \
-            '{bundle: {macOS: {files: {"PlugIns/CmdrFinderExtension.appex": $appex, "Helpers/cmdr": $cli}}}}' \
+            --arg ents "$GITHUB_WORKSPACE/apps/desktop/src-tauri/Entitlements.release.plist" \
+            --arg profile "$GITHUB_WORKSPACE/apps/desktop/src-tauri/macos/embedded.provisionprofile" \
+            '{bundle: {macOS: {entitlements: $ents, files: {"PlugIns/CmdrFinderExtension.appex": $appex, "Helpers/cmdr": $cli, "embedded.provisionprofile": $profile}}}}' \
             > "$RUNNER_TEMP/finder-extension/tauri.overlay.json"
 
       - name: Bundle, sign, and notarize
@@ -927,6 +933,22 @@ jobs:
           # canonical login keychain so `gh` (its OAuth token lives there via secure storage) and
           # other keychain-backed tools keep working after a release.
           security list-keychains -d user -s "$HOME/Library/Keychains/login.keychain-db"
+
+      # Fails the release, never the users: AMFI kills an app at launch whose entitlements its
+      # embedded profile doesn't cover, so a profile that expired or doesn't list the signing
+      # certificate would ship an app nobody can open. Checks the app holds exactly
+      # `Entitlements.release.plist`'s three keys, `Contents/Helpers/cmdr` none (whatever drives
+      # `cmdr` must never reach the grant store's keychain group), and the bundle embeds the
+      # committed profile, which lists the signing certificate and has 180+ days left. Stdlib-only
+      # Go, after the signing material is gone. `scripts/macos-entitlements/CLAUDE.md`.
+      - name: Check the app's entitlements and provisioning profile
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          APP="$GITHUB_WORKSPACE/target/$TARGET/release/bundle/macos/Cmdr.app"
+          cd scripts/macos-entitlements
+          go run . -app "$APP" -profile "$GITHUB_WORKSPACE/apps/desktop/src-tauri/macos/embedded.provisionprofile"
 
       # The last thing between a signed build and a Mac that can't open it. A framework
       # link is a hard `LC_LOAD_DYLIB`, so one that arrived after the floor we promise
