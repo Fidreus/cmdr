@@ -212,3 +212,38 @@ async fn rebinding_the_http_door_leaves_the_agent_socket_listening() {
     assert!(is_socket_listening(), "disabling the door leaves the socket too");
     stop_socket();
 }
+
+/// `DisableAgentAccess` against the wiring, not just the pure rule: with it in force the one start
+/// door refuses and nothing listens. Deleting the refusal from `set_agent_socket` fails this.
+#[tokio::test]
+async fn the_start_door_refuses_under_the_policy() {
+    use crate::managed_policy::testing::{DISABLE_AGENT_ACCESS, forcing, override_for_test};
+    let app = app();
+    let data = short_data_dir();
+    // SAFETY: nextest gives this test its own process; nothing else reads the environment here.
+    unsafe { std::env::set_var("CMDR_DATA_DIR", data.path()) };
+    let _policy = override_for_test(forcing(&[DISABLE_AGENT_ACCESS]));
+
+    let refused = crate::mcp::set_agent_socket(app.handle(), true).await;
+    assert!(refused.is_err());
+    assert!(!is_socket_listening());
+    assert!(!cmdr_cli::address::socket_path(data.path()).exists());
+}
+
+/// A policy that arrives while the socket listens stops it through `apply_change`, and a change that
+/// leaves access alone doesn't. Deleting the stop call from `apply_change` fails this.
+#[tokio::test]
+async fn a_policy_change_stops_a_listening_socket_and_a_quiet_one_leaves_it() {
+    use crate::managed_policy::ManagedPolicy;
+    use crate::managed_policy::testing::{DISABLE_AGENT_ACCESS, DISABLE_AGENT_GRANTS, apply_change_for_test, forcing};
+    let app = app();
+    let data = short_data_dir();
+    start_socket(app.handle().clone(), data.path()).await.expect("listens");
+
+    apply_change_for_test(ManagedPolicy::default(), forcing(&[DISABLE_AGENT_GRANTS]));
+    assert!(is_socket_listening(), "a grants key leaves the socket alone");
+
+    apply_change_for_test(ManagedPolicy::default(), forcing(&[DISABLE_AGENT_ACCESS]));
+    assert!(!is_socket_listening());
+    assert!(!cmdr_cli::address::socket_path(data.path()).exists());
+}

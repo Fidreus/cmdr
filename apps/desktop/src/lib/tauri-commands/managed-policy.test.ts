@@ -31,6 +31,7 @@ const view: ManagedPolicyView = {
   reportsDisabled: false,
   securityLogRequired: false,
   smbEncryptionRequired: false,
+  agentAccessDisabled: false,
   updates: { kind: 'disabled' },
   ai: { mode: 'off', allowedCloudHosts: null },
   lockedSettings: [{ id: 'analytics.enabled', lock: { kind: 'fixed', value: false } }],

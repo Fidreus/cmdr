@@ -2,7 +2,7 @@
 //! name is spelled in Rust. Parse rules: `DETAILS.md` § Value parsing.
 
 use super::source::ManagedPrefsSource;
-use super::{HostPattern, ManagedPolicy, UpdateCeiling};
+use super::{AgentGrantPlace, AgentPolicy, HostPattern, ManagedPolicy, UpdateCeiling};
 
 pub const DISABLE_USAGE_STATS: &str = "DisableUsageStats";
 pub const DISABLE_CRASH_AND_ERROR_REPORTS: &str = "DisableCrashAndErrorReports";
@@ -14,9 +14,14 @@ pub const DISABLE_CLOUD_AI: &str = "DisableCloudAI";
 pub const ALLOWED_CLOUD_AI_HOSTS: &str = "AllowedCloudAIHosts";
 pub const DISABLE_SECURITY_LOG_OPT_OUT: &str = "DisableSecurityLogOptOut";
 pub const REQUIRE_SMB_ENCRYPTION: &str = "RequireSMBEncryption";
+pub const DISABLE_AGENT_ACCESS: &str = "DisableAgentAccess";
+pub const DISABLE_AGENT_GRANTS: &str = "DisableAgentGrants";
+pub const DISABLE_AGENT_GRANT_CONTENTS: &str = "DisableAgentGrantContents";
+pub const ALLOWED_AGENT_GRANT_PLACES: &str = "AllowedAgentGrantPlaces";
+pub const DISABLE_AGENT_GRANT_DEFAULTS: &str = "DisableAgentGrantDefaults";
 
 /// Every key Cmdr reads. The drift guard compares the sample profile and `/trust` against it.
-pub const ALL_KEYS: [&str; 10] = [
+pub const ALL_KEYS: [&str; 15] = [
     DISABLE_USAGE_STATS,
     DISABLE_CRASH_AND_ERROR_REPORTS,
     DISABLE_AUTOMATIC_UPDATE_CHECKS,
@@ -27,7 +32,36 @@ pub const ALL_KEYS: [&str; 10] = [
     ALLOWED_CLOUD_AI_HOSTS,
     DISABLE_SECURITY_LOG_OPT_OUT,
     REQUIRE_SMB_ENCRYPTION,
+    DISABLE_AGENT_ACCESS,
+    DISABLE_AGENT_GRANTS,
+    DISABLE_AGENT_GRANT_CONTENTS,
+    ALLOWED_AGENT_GRANT_PLACES,
+    DISABLE_AGENT_GRANT_DEFAULTS,
 ];
+
+/// Keys Cmdr parses but the public mirrors (`policies.json` and so the Group Policy template, `/mdm`, and
+/// `/trust`) don't list yet: admins can't deploy a key that nothing enforces. Copy ahead of code is
+/// the one thing this list prevents. A key leaves it (one line here, then the mirrors, which
+/// `public_docs_test.rs` demands) when the milestone that enforces it lands:
+/// - `DisableAgentGrants`, `DisableAgentGrantContents`, `AllowedAgentGrantPlaces`: G6a (the grant
+///   book clamps live grants by `GrantLimits`, G1) and the dialog's locked rows (G6b).
+/// - `DisableAgentGrantDefaults`: G6b (the dialog's starting ticks).
+#[cfg(test)]
+pub const UNPUBLISHED_KEYS: [&str; 4] = [
+    DISABLE_AGENT_GRANTS,
+    DISABLE_AGENT_GRANT_CONTENTS,
+    ALLOWED_AGENT_GRANT_PLACES,
+    DISABLE_AGENT_GRANT_DEFAULTS,
+];
+
+/// Every key the public mirrors list, in [`ALL_KEYS`] order.
+#[cfg(test)]
+pub fn published_keys() -> Vec<&'static str> {
+    ALL_KEYS
+        .into_iter()
+        .filter(|key| !UNPUBLISHED_KEYS.contains(key))
+        .collect()
+}
 
 /// A parse result: the policy, plus one line per value we couldn't read as written. The cache logs
 /// the warnings when they change, so a bad profile warns once, not on every read.
@@ -55,6 +89,10 @@ pub fn parse(source: &dyn ManagedPrefsSource) -> Parsed {
     let cloud_ai_disabled = flag(DISABLE_CLOUD_AI);
     let security_log_required = flag(DISABLE_SECURITY_LOG_OPT_OUT);
     let smb_encryption_required = flag(REQUIRE_SMB_ENCRYPTION);
+    let access_disabled = flag(DISABLE_AGENT_ACCESS);
+    let grants_disabled = flag(DISABLE_AGENT_GRANTS);
+    let grant_contents_disabled = flag(DISABLE_AGENT_GRANT_CONTENTS);
+    let grant_defaults_disabled = flag(DISABLE_AGENT_GRANT_DEFAULTS);
 
     let update_ceiling = match source.forced_value(MAX_UPDATE_VERSION) {
         None => None,
@@ -73,6 +111,10 @@ pub fn parse(source: &dyn ManagedPrefsSource) -> Parsed {
     let allowed_cloud_ai_hosts = source
         .forced_value(ALLOWED_CLOUD_AI_HOSTS)
         .map(|value| read_hosts(&value, &mut warnings));
+
+    let allowed_places = source
+        .forced_value(ALLOWED_AGENT_GRANT_PLACES)
+        .map(|value| read_places(&value, &mut warnings));
 
     for key in source.listed_keys() {
         if !ALL_KEYS.contains(&key.as_str()) {
@@ -93,6 +135,13 @@ pub fn parse(source: &dyn ManagedPrefsSource) -> Parsed {
             allowed_cloud_ai_hosts,
             security_log_required,
             smb_encryption_required,
+            agents: AgentPolicy {
+                access_disabled,
+                grants_disabled,
+                grant_contents_disabled,
+                grant_defaults_disabled,
+                allowed_places,
+            },
         },
         warnings,
     }
@@ -113,6 +162,11 @@ pub fn restricting(policy: &ManagedPolicy) -> Vec<&'static str> {
         (ALLOWED_CLOUD_AI_HOSTS, policy.allowed_cloud_ai_hosts.is_some()),
         (DISABLE_SECURITY_LOG_OPT_OUT, policy.security_log_required),
         (REQUIRE_SMB_ENCRYPTION, policy.smb_encryption_required),
+        (DISABLE_AGENT_ACCESS, policy.agents.access_disabled),
+        (DISABLE_AGENT_GRANTS, policy.agents.grants_disabled),
+        (DISABLE_AGENT_GRANT_CONTENTS, policy.agents.grant_contents_disabled),
+        (ALLOWED_AGENT_GRANT_PLACES, policy.agents.allowed_places.is_some()),
+        (DISABLE_AGENT_GRANT_DEFAULTS, policy.agents.grant_defaults_disabled),
     ];
     in_force.into_iter().filter(|(_, on)| *on).map(|(key, _)| key).collect()
 }
@@ -162,11 +216,34 @@ fn read_hosts(value: &plist::Value, warnings: &mut Vec<String>) -> Vec<HostPatte
         .collect()
 }
 
+/// The place list: known tokens kept, anything else dropped with a warning. A value that isn't an
+/// array reads as an empty list, which allows no row (rule 4: an unreadable list restricts fully).
+fn read_places(value: &plist::Value, warnings: &mut Vec<String>) -> Vec<AgentGrantPlace> {
+    let Some(entries) = value.as_array() else {
+        warnings.push(format!(
+            "{ALLOWED_AGENT_GRANT_PLACES} is {value:?}, which isn't a list; allowing no place"
+        ));
+        return Vec::new();
+    };
+    entries
+        .iter()
+        .filter_map(|entry| {
+            let place = entry.as_string().and_then(AgentGrantPlace::from_token);
+            if place.is_none() {
+                warnings.push(format!(
+                    "{ALLOWED_AGENT_GRANT_PLACES} entry {entry:?} isn't a place Cmdr knows; dropping it"
+                ));
+            }
+            place
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::managed_policy::source::FakeSource;
-    use crate::managed_policy::{AiPolicy, UpdatePolicy};
+    use crate::managed_policy::{AgentGrantPlace, AiPolicy, UpdatePolicy};
     use plist::Value;
 
     fn parse_one(key: &str, value: Value) -> Parsed {
@@ -293,6 +370,118 @@ mod tests {
                 .policy
                 .smb_encryption_required(),
             "an unreadable value restricts (rule 4)"
+        );
+    }
+
+    #[test]
+    fn every_agent_bool_key_maps_to_its_own_answer() {
+        let agents = |key: &str, value: Value| parse_one(key, value).policy.agents().clone();
+        assert!(agents(DISABLE_AGENT_ACCESS, Value::Boolean(true)).access_off());
+        assert!(agents(DISABLE_AGENT_GRANTS, Value::Boolean(true)).grants_off());
+        assert!(agents(DISABLE_AGENT_GRANT_CONTENTS, Value::Boolean(true)).contents_off());
+        assert!(agents(DISABLE_AGENT_GRANT_DEFAULTS, Value::Boolean(true)).defaults_off());
+        // Each key moves only its own answer.
+        let only_contents = agents(DISABLE_AGENT_GRANT_CONTENTS, Value::Boolean(true));
+        assert!(!only_contents.access_off() && !only_contents.grants_off() && !only_contents.defaults_off());
+        // A forced false is no restriction; an unreadable value restricts and warns (rule 4).
+        let off = parse_one(DISABLE_AGENT_ACCESS, Value::Boolean(false));
+        assert!(!off.policy.agents().access_off());
+        assert!(!off.policy.is_managed());
+        for key in [
+            DISABLE_AGENT_ACCESS,
+            DISABLE_AGENT_GRANTS,
+            DISABLE_AGENT_GRANT_CONTENTS,
+            DISABLE_AGENT_GRANT_DEFAULTS,
+        ] {
+            let parsed = parse_one(key, string("maybe"));
+            assert!(parsed.policy.is_managed(), "{key}: unreadable restricts");
+            assert_eq!(parsed.warnings.len(), 1, "{key} warns"); // allowed-pluralize-noun: assertion text, not UI
+        }
+    }
+
+    #[test]
+    fn a_place_list_allows_only_its_known_tokens() {
+        let parsed = parse_one(
+            ALLOWED_AGENT_GRANT_PLACES,
+            strings(&["documents", " Downloads ", "pickedFolders"]),
+        );
+        assert!(parsed.warnings.is_empty());
+        let agents = parsed.policy.agents();
+        assert_eq!(
+            agents.allowed_places(),
+            Some(
+                &[
+                    AgentGrantPlace::Documents,
+                    AgentGrantPlace::Downloads,
+                    AgentGrantPlace::PickedFolders
+                ][..]
+            )
+        );
+        assert!(agents.place_allowed(AgentGrantPlace::Documents));
+        assert!(!agents.place_allowed(AgentGrantPlace::Home));
+        assert!(ManagedPolicy::default().agents().place_allowed(AgentGrantPlace::Home));
+    }
+
+    #[test]
+    fn an_unreadable_place_list_allows_no_row() {
+        for value in [
+            string("documents"),
+            Value::Boolean(true),
+            int(1),
+            Value::Dictionary(plist::Dictionary::new()),
+        ] {
+            let parsed = parse_one(ALLOWED_AGENT_GRANT_PLACES, value.clone());
+            assert_eq!(parsed.policy.agents().allowed_places(), Some(&[][..]), "{value:?}");
+            assert_eq!(parsed.warnings.len(), 1, "{value:?} warns");
+        }
+        // An empty list, and a list whose every entry is unknown, allow nothing.
+        for list in [strings(&[]), strings(&["homee", "*", ""])] {
+            let parsed = parse_one(ALLOWED_AGENT_GRANT_PLACES, list.clone());
+            assert_eq!(parsed.policy.agents().allowed_places(), Some(&[][..]), "{list:?}");
+        }
+        // One unknown entry is dropped with a warning; the readable ones stay.
+        let mixed = parse_one(ALLOWED_AGENT_GRANT_PLACES, strings(&["home", "homee"]));
+        assert_eq!(
+            mixed.policy.agents().allowed_places(),
+            Some(&[AgentGrantPlace::Home][..])
+        );
+        assert_eq!(mixed.warnings.len(), 1);
+        // A non-string entry is dropped too.
+        let odd = parse_one(ALLOWED_AGENT_GRANT_PLACES, Value::Array(vec![string("home"), int(7)]));
+        assert_eq!(odd.policy.agents().allowed_places(), Some(&[AgentGrantPlace::Home][..]));
+        assert_eq!(odd.warnings.len(), 1);
+    }
+
+    #[test]
+    fn disabled_grants_allow_no_place_whatever_the_list_says() {
+        let parsed = parse(&FakeSource::with(&[
+            (DISABLE_AGENT_GRANTS, Value::Boolean(true)),
+            (ALLOWED_AGENT_GRANT_PLACES, strings(&["home"])),
+        ]));
+        assert!(!parsed.policy.agents().place_allowed(AgentGrantPlace::Home));
+    }
+
+    #[test]
+    fn every_place_token_round_trips() {
+        for place in AgentGrantPlace::ALL {
+            assert_eq!(AgentGrantPlace::from_token(place.token()), Some(place));
+        }
+    }
+
+    #[test]
+    fn restricting_names_the_agent_keys_in_catalog_order() {
+        let parsed = parse(&FakeSource::with(&[
+            (DISABLE_AGENT_GRANT_DEFAULTS, Value::Boolean(true)),
+            (DISABLE_AGENT_ACCESS, Value::Boolean(true)),
+            (ALLOWED_AGENT_GRANT_PLACES, strings(&[])),
+        ]));
+        assert_eq!(
+            restricting(&parsed.policy),
+            vec![
+                DISABLE_AGENT_ACCESS,
+                ALLOWED_AGENT_GRANT_PLACES,
+                DISABLE_AGENT_GRANT_DEFAULTS
+            ]
         );
     }
 

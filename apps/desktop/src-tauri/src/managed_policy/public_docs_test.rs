@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 
 use super::definition::{self, Kind};
-use super::keys::{self, ALL_KEYS};
+use super::keys::{self, ALL_KEYS, UNPUBLISHED_KEYS};
 use super::source::FakeSource;
 
 const PREFERENCE_FILE: &str = include_str!("../../../../website/public/mdm/com.veszelovszki.cmdr.plist");
@@ -14,7 +14,27 @@ const PROFILE: &str = include_str!("../../../../website/public/mdm/cmdr-managed-
 const TRUST_TS: &str = include_str!("../../../../website/src/lib/trust-mdm.ts");
 
 fn expected_keys() -> BTreeSet<String> {
-    ALL_KEYS.iter().map(ToString::to_string).collect()
+    keys::published_keys().into_iter().map(ToString::to_string).collect()
+}
+
+/// Parsed but not public yet: the mirrors must not name them (`keys::UNPUBLISHED_KEYS`).
+#[test]
+fn an_unpublished_key_is_parsed_and_in_no_public_mirror() {
+    for key in UNPUBLISHED_KEYS {
+        assert!(ALL_KEYS.contains(&key), "{key} must be a key Cmdr parses");
+        assert!(!expected_keys().contains(key));
+        assert!(
+            !definition::load().policies.iter().any(|p| p.name == key),
+            "{key} is in policies.json"
+        );
+        for (what, text) in [
+            ("the preference file", PREFERENCE_FILE),
+            ("the sample profile", PROFILE),
+            ("trust-mdm.ts", TRUST_TS),
+        ] {
+            assert!(!text.contains(key), "{what} names the unpublished {key}"); // allowed-pluralize-noun: assertion text, not UI
+        }
+    }
 }
 
 pub(super) fn read_dictionary(text: &str, what: &str) -> plist::Dictionary {
@@ -111,7 +131,7 @@ fn the_trust_page_has_an_effect_for_every_key_and_nothing_else() {
 fn the_policy_definition_matches_what_the_app_reads() {
     let definition = definition::load();
     let names: Vec<&str> = definition.policies.iter().map(|p| p.name.as_str()).collect();
-    assert_eq!(names, ALL_KEYS);
+    assert_eq!(names, keys::published_keys());
     assert_eq!(definition.preference_domain, crate::config::BUNDLE_ID);
     assert_eq!(
         definition.windows_policy_key,

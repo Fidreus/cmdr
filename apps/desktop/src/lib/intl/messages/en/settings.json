@@ -4324,6 +4324,19 @@
     "agreesWith": "settings.managed.summary.usageStats",
     "screenshot": "settings-updates-managed.png"
   },
+  "settings.managed.summary.agentAccess": "Agent access",
+  "@settings.managed.summary.agentAccess": {
+    "description": "Row label in the 'Managed by your organization' card: whether AI agents and other programs can connect to Cmdr (the agent switch in Settings > AI > MCP server). The value beside it says what the organization set. Short, sentence case.",
+    "screenshot": "settings-updates.png",
+    "screenshotNote": "Settings > Updates & privacy, pictured here with no policy. Your string is on a card at the top of this section, or under a locked row, while an organization manages this Mac’s Cmdr."
+  },
+  "settings.managed.summary.agentAccessOff": "Off",
+  "@settings.managed.summary.agentAccessOff": {
+    "description": "Value beside the row label 'Agent access' in the 'Managed by your organization' card (Settings > Updates & privacy). The organization turned agent access off, so the person can't switch it on. One word.",
+    "agreesWith": "settings.managed.summary.agentAccess",
+    "screenshot": "settings-updates.png",
+    "screenshotNote": "Settings > Updates & privacy, pictured here with no policy. Your string is on a card at the top of this section, or under a locked row, while an organization manages this Mac’s Cmdr."
+  },
   "settings.managed.summary.reports": "Crash and error reports",
   "@settings.managed.summary.reports": {
     "description": "Row label in the 'Managed by your organization' card: the crash reports and error reports Cmdr can send to its developer. The value beside it says what the organization set (for example 'Off'). Short, sentence case.",

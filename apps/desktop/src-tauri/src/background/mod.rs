@@ -91,7 +91,7 @@ impl BackgroundSettings {
     /// Whether the person stored agents as on (`mcp::config::agents_stored_on`): what keeps Cmdr
     /// running with the window closed. Never the debug default and never `CMDR_MCP_ENABLED`.
     pub(crate) fn agents_stored_on(&self) -> bool {
-        crate::mcp::config::agents_stored_on(self.agents, self.legacy_http)
+        crate::mcp::config::agents_stored_on_now(self.agents, self.legacy_http)
     }
 }
 
@@ -130,6 +130,13 @@ fn read_settings<R: Runtime>(app: &AppHandle<R>) -> BackgroundSettings {
 /// close right after the click already keeps Cmdr running.
 pub(crate) fn agents_switched(on: bool) {
     AGENTS.store(on, Ordering::Release);
+}
+
+/// What `settings.json` says about agents now, under the policy in force: whether they can reach
+/// Cmdr, and whether the person stored them on (what keeps Cmdr running on close).
+pub(crate) fn agents_from_settings<R: Runtime>(app: &AppHandle<R>) -> (bool, bool) {
+    let settings = read_settings(app);
+    (settings.agents_on(), settings.agents_stored_on())
 }
 
 /// Whether background mode is on.

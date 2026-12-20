@@ -69,6 +69,8 @@ fn agents_read_from_their_key_with_the_old_switch_carrying_over() {
 /// keeps the process.
 #[test]
 fn only_a_stored_yes_keeps_cmdr_running_on_close() {
+    // The close path asks the policy in force; no organization restricts anything here.
+    let _no_policy = crate::managed_policy::testing::override_for_test(Default::default());
     let stored = |json: &str| parse_settings(json).agents_stored_on();
     assert!(
         !stored("{}"),

@@ -88,6 +88,11 @@
             <!-- true: every connection Cmdr makes to an SMB share is encrypted, and Cmdr doesn't connect to a server that can't encrypt (guest connections can't). Users can't turn "Always require SMB encryption" off. -->
             <key>RequireSMBEncryption</key>
             <false/>
+
+            <!-- true: no agent can reach Cmdr: the agent socket never starts, and users can't turn "Let agents use Cmdr" on. -->
+            <key>DisableAgentAccess</key>
+            <false/>
+
         </dict>
     </array>
 </dict>

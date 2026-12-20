@@ -521,11 +521,18 @@ pub async fn set_agent_socket<R: Runtime + 'static>(app: &AppHandle<R>, on: bool
         super::socket::stop_socket();
         return Ok(());
     }
-    let data_dir = crate::config::resolved_app_data_dir(app)
-        .map_err(|e| format!("The agent socket: could not resolve the data dir: {e}"))?;
-    super::socket::start_socket(app.clone(), &data_dir)
-        .await
-        .map_err(|err| format!("The agent socket didn't start: {err}"))
+    super::policy::start_unless_refused(
+        crate::managed_policy::current,
+        || async {
+            let data_dir = crate::config::resolved_app_data_dir(app)
+                .map_err(|e| format!("The agent socket: could not resolve the data dir: {e}"))?;
+            super::socket::start_socket(app.clone(), &data_dir)
+                .await
+                .map_err(|err| format!("The agent socket didn't start: {err}"))
+        },
+        super::socket::stop_socket,
+    )
+    .await
 }
 
 /// Returns the port the MCP server is actually listening on, or `None` if not running.
