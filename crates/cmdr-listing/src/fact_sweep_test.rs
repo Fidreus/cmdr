@@ -438,3 +438,20 @@ async fn a_tag_change_re_places_its_row_under_tags_only() {
     assert_eq!(by_name.entry_names(), ["a.txt", "b.txt", "c.txt"]);
     assert_eq!(by_name.entries()[0].tags.len(), 1);
 }
+
+/// Leaving the Tags sort with no pane wanting tags calls the tags off, so the watcher stops keeping
+/// them fresh AND a later Tags sort reads them again rather than trusting a stale `Settled`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn leaving_the_tags_sort_with_no_wants_calls_the_tags_off() {
+    let tags = FakeTags::new();
+    let engine = engine_with(&tags);
+    let listing = tagged_listing(&tags, &engine);
+    resort(&engine, &listing, SortColumn::Tags).await.expect("sorted");
+    assert_eq!(state(&listing), TagsState::Settled);
+
+    resort(&engine, &listing, SortColumn::Name).await.expect("sorted");
+
+    assert_eq!(state(&listing), TagsState::NotWanted, "nobody wants the tags now");
+    resort(&engine, &listing, SortColumn::Tags).await.expect("sorted");
+    assert_eq!(tags.chunk_sizes(), [3, 3], "a later Tags sort reads every row again");
+}

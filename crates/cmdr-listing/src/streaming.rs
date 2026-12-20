@@ -407,7 +407,7 @@ impl Inner {
         }
         // A pane that wants tags the hold didn't read starts its sweep now, so it runs
         // while the pane paints.
-        self.start_initial_tag_sweep(listing_id);
+        self.replan_tag_sweep(listing_id);
         let cache_write_ms = crate::rt::since(cache_write_start).as_millis();
         if !is_routed {
             self.respell_if_read_by_a_replaced_backend(volume_id, listing_id, path, &volume);

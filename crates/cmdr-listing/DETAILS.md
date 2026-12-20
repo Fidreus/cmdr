@@ -1091,7 +1091,9 @@ clearing flows solely through the enrich paths.
 - **The re-sort hold.** `resort_settled` (the IPC `resort_listing`) waits in `hold_for_tags` until the listing is
   `Settled`, starting the sweep at full speed and emitting `ReadingTags` progress for the listing meanwhile. Every
   re-sort of a listing bumps its `resort_epoch`, so a newer one (Escape, another pick) makes the waiting one return
-  `ListingLookupError::Superseded`, and calls the sweep off when nobody else wants the tags.
+  `ListingLookupError::Superseded`, and calls the sweep off when nobody else wants the tags. A finished re-sort re-plans
+  too (`replan_tag_sweep`): leaving the Tags sort with no pane wanting tags goes back to `NotWanted`, because the
+  watcher stops re-reading them then, and a later Tags sort must read them again rather than trust a stale `Settled`.
 - **Attributes sort** (`AttributesKey` in `sorting.rs`): key = (has facts, flag rank, `permissions & 0o7777`). Flag rank
   weighs user flags Locked 8, Append-only 4, Hidden 2, No-dump 1 and DOS Read-only 8, System 4, Hidden 2, Archive 1
   (Archive is on nearly every SMB file, so it weighs least). The default order is descending, so locked, hidden, and

@@ -197,9 +197,12 @@ impl Inner {
         Ok(())
     }
 
-    /// Plans and spawns the sweep for a just-cached listing whose request already carried
-    /// its wants, before the pane hears it's complete.
-    pub(crate) fn start_initial_tag_sweep(self: &Arc<Self>, listing_id: &str) {
+    /// Re-plans `listing_id`'s sweep after something other than the pane's wants changed what
+    /// it needs: a just-cached listing whose request carried its wants (before the pane hears
+    /// it's complete), or a re-sort that moved onto or off Tags. Leaving the Tags sort with no
+    /// pane wanting tags calls them off, so a later Tags sort reads them again rather than
+    /// trusting a `Settled` the watcher stopped keeping fresh.
+    pub(crate) fn replan_tag_sweep(self: &Arc<Self>, listing_id: &str) {
         let launch = {
             let mut cache = self.write_cache();
             let Some((listing, _publish)) = cache.get_mut(listing_id) else {
