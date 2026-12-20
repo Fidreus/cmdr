@@ -148,10 +148,7 @@ async fn a_top_level_entry_named_into_credentials_refuses_whatever_its_case() {
         rig.dir("out");
         let params = rig.zipped(
             "kit.zip",
-            &build_zip(&[
-                stored("ok.txt", "fine"),
-                stored(&format!("{name}/authorized_keys"), "k"),
-            ]),
+            &build_zip(&[stored("ok.txt", "fine"), stored(format!("{name}/authorized_keys"), "k")]),
             "out",
         );
         let failure = extract_archive(&rig.host, &call_agreed_to(None), &params)
