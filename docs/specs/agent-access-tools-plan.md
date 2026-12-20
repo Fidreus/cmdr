@@ -691,6 +691,9 @@ own.
   planner. Cancel mid-extract rides the engine's copy cells (no deterministic tool-level cell).
 - The tool-ask dialog reads as a copy with the archive as each item's folder; new rail labels
   `askCmdr.tool.extractArchive.*` (English only).
+- **Zip-bomb check (2026-12-20)**: a ratio, nested-archive, or overlap shape refuses `looksLikeBomb` before anything
+  starts; `force: true` skips it and the limits, never the free-space stop. Signs and numbers:
+  `crates/cmdr-agent-tools/DETAILS.md` § `extract_archive`.
 
 ### M9a: `move_items` and `trash_items`
 

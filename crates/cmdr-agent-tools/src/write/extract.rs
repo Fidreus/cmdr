@@ -13,8 +13,14 @@
 //!   absolute name reads as relative, so it lands INSIDE the destination.
 //! - **A top-level name is gated at its landing** (`.ssh` into `~` refuses `writeProtected`); a
 //!   deeper one is judged by the engine where it lands, left out and counted (`leftOut`).
+//! - **A bomb is judged from its directory before a byte lands** (`shape.rs`): an extreme ratio,
+//!   a nested archive made of repetition, or overlapping entries refuse `looksLikeBomb`. `force`
+//!   skips that and the limits, and nothing else: the gate, the scoped yes, and the stop at the
+//!   destination's free space (less the margin) all still run.
 //! - **A link member is never followed**: the engine lands a link it can't keep as a link nowhere
 //!   (`leftOut`, reason `link`).
+
+mod shape;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -28,6 +34,7 @@ use cmdr_fs::volume::{RoutedKind, VolumeError};
 use cmdr_operations::CarriedProtected;
 use cmdr_operations::host::Grounds;
 
+use self::shape::{Sign, Tally, human};
 use super::gate::{check_new_path, check_sources};
 use super::place::{PlacedMiss, Side, app_path, place, volume_facts, volume_id_of};
 use super::transfer::{OnConflict, Planned, Terms, TransferRequest, is_folder, plan_up_to, start_up_to};
@@ -54,6 +61,22 @@ pub(super) struct Limits {
     /// Room left free on the destination while it runs: the byte budget is clamped to the
     /// destination's free space minus this, so a source that declares no length can't fill the disk.
     pub(super) margin: u64,
+    /// Declared bytes a bomb's ratio must reach to count (`shape::FLOOR`).
+    pub(super) bomb_floor: u64,
+}
+
+impl Limits {
+    /// What `force` lifts: every count and size limit. The margin stays, so the byte budget is
+    /// still clamped to the destination's free space.
+    fn forced(self) -> Self {
+        Self {
+            top_level: usize::MAX,
+            entries: usize::MAX,
+            bytes: u64::MAX,
+            margin: self.margin,
+            bomb_floor: self.bomb_floor,
+        }
+    }
 }
 
 /// The limits an agent's extract runs under.
@@ -62,6 +85,7 @@ pub(super) const LIMITS: Limits = Limits {
     entries: 200_000,
     bytes: 100 * 1024 * 1024 * 1024,
     margin: 1024 * 1024 * 1024,
+    bomb_floor: shape::FLOOR,
 };
 
 /// An extract's request: an archive (or a folder inside one) and the folder its entries land in.
@@ -82,6 +106,10 @@ pub(crate) struct ExtractRequest {
     /// true answers what would happen (where each entry lands, what undo could reverse, any
     /// protected ground a person would be asked about) and starts nothing.
     pub(crate) dry_run: Option<bool>,
+    /// true skips the zip-bomb check and the size and entry limits, for an archive you know is
+    /// legit. It still stops before the destination's free space runs out, and a person still
+    /// confirms. Default false.
+    pub(crate) force: Option<bool>,
 }
 
 /// What only an extract refuses.
@@ -104,6 +132,14 @@ pub(crate) enum ExtractOnly {
     TooManyEntries { path: String, entries: usize, most: usize },
     /// More bytes than one agent extract takes, as the archive declares them.
     TooLarge { path: String, most_bytes: u64 },
+    /// The archive's directory has the shape of a decompression bomb: `sign` says which, and the
+    /// sizes are what it declares. `force: true` extracts it anyway, up to the destination's free space.
+    LooksLikeBomb {
+        path: String,
+        sign: Sign,
+        declared_bytes: u64,
+        packed_bytes: u64,
+    },
 }
 
 /// What an extract refuses: its own, or the transfer layer's (the gate, the held destination, the
@@ -135,11 +171,33 @@ impl WireRefusal for ExtractRefusal {
                 format!("There is nothing to extract in {path}, so nothing happened.")
             }
             Self::Extract(ExtractOnly::TooManyEntries { path, most, .. }) => format!(
-                "{path}: it holds more entries than the limit of {most} for one agent extract, so nothing happened. Extract a folder inside it, or tell the user to extract it in Cmdr."
+                "{path}: it holds more entries than the limit of {most} for one agent extract, so nothing happened. Extract a folder inside it, call again with force: true, or tell the user to extract it in Cmdr."
             ),
             Self::Extract(ExtractOnly::TooLarge { path, .. }) => format!(
-                "{path}: it declares more bytes than one agent extract takes, so nothing happened. Extract a folder inside it, or tell the user to extract it in Cmdr."
+                "{path}: it declares more bytes than one agent extract takes, so nothing happened. Extract a folder inside it, call again with force: true, or tell the user to extract it in Cmdr."
             ),
+            Self::Extract(ExtractOnly::LooksLikeBomb {
+                sign,
+                declared_bytes,
+                packed_bytes,
+                ..
+            }) => {
+                let why = match sign {
+                    Sign::Overlap => "its entries overlap each other's bytes".to_string(),
+                    Sign::NestedArchive => {
+                        "it holds archives made of repetition, which unpack to more archives".to_string()
+                    }
+                    Sign::Ratio | Sign::EntryRatio => format!(
+                        "it says {} unpacks to {} from {}",
+                        if *sign == Sign::Ratio { "it" } else { "one entry" },
+                        human(*declared_bytes),
+                        human(*packed_bytes)
+                    ),
+                };
+                format!(
+                    "This archive looks like a zip bomb ({why}), so nothing happened. If you're sure it's legit, call again with force: true; even then it stops before the destination's free space runs out."
+                )
+            }
         }
     }
 
@@ -159,6 +217,12 @@ impl WireRefusal for ExtractRefusal {
             Self::Extract(ExtractOnly::TooLarge {
                 path: path(),
                 most_bytes: 0,
+            }),
+            Self::Extract(ExtractOnly::LooksLikeBomb {
+                path: path(),
+                sign: Sign::Ratio,
+                declared_bytes: 0,
+                packed_bytes: 0,
             }),
         ];
         all.extend(TransferRefusal::every_variant().into_iter().map(Self::Transfer));
@@ -201,6 +265,8 @@ pub(super) async fn list(
     request: &ExtractRequest,
     limits: Limits,
 ) -> Result<Listed, Failure<ExtractRefusal>> {
+    let forced = request.force == Some(true);
+    let limits = if forced { limits.forced() } else { limits };
     let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
     let facts = volume_facts(host).await?;
     let located = match place(
@@ -281,7 +347,7 @@ pub(super) async fn list(
         Some(false) => return refuse(ExtractOnly::NotAFolder { path: shown }),
         Some(true) => {}
     }
-    survey(&index, &inner, &shown, limits)?;
+    survey(&index, &inner, &shown, limits, forced)?;
 
     let listed = volume.list_directory_as_source(&at).await.map_err(|_| {
         Failure::Tool(ExtractRefusal::Extract(ExtractOnly::ArchiveUnreadable {
@@ -376,9 +442,16 @@ fn protected_landings(
     found
 }
 
-/// Walk what an extract would take: refuse an encrypted entry, and more entries or bytes than
-/// the limits. Reads the cached index the listing reads, so the two never disagree.
-fn survey(index: &ArchiveIndex, inner: &str, shown: &str, limits: Limits) -> Result<(), Failure<ExtractRefusal>> {
+/// Walk what an extract would take: refuse an encrypted entry, a bomb's shape (unless `forced`), and
+/// more entries or bytes than the limits. Reads the cached index the listing reads, so the two
+/// never disagree.
+fn survey(
+    index: &ArchiveIndex,
+    inner: &str,
+    shown: &str,
+    limits: Limits,
+    forced: bool,
+) -> Result<(), Failure<ExtractRefusal>> {
     let top = index.list(inner).map_or(0, |nodes| nodes.len());
     if top > limits.top_level {
         return refuse(ExtractOnly::TooManyEntries {
@@ -387,9 +460,7 @@ fn survey(index: &ArchiveIndex, inner: &str, shown: &str, limits: Limits) -> Res
             most: limits.top_level,
         });
     }
-    // Nothing here is encrypted, and the walk has nothing else to find, when the archive holds no
-    // encrypted entry and no count or size can overrun: the walk still runs, for the limits.
-    let (mut entries, mut bytes) = (0usize, 0u64);
+    let (mut entries, mut tally) = (0usize, Tally::default());
     let mut folders = vec![inner.to_string()];
     while let Some(folder) = folders.pop() {
         for node in index.list(&folder).unwrap_or_default() {
@@ -406,17 +477,32 @@ fn survey(index: &ArchiveIndex, inner: &str, shown: &str, limits: Limits) -> Res
                     most: limits.entries,
                 });
             }
-            bytes = bytes.saturating_add(node.size.unwrap_or(0));
-            if bytes > limits.bytes {
-                return refuse(ExtractOnly::TooLarge {
-                    path: shown.to_string(),
-                    most_bytes: limits.bytes,
-                });
-            }
             if node.is_dir {
                 folders.push(node.path);
+            } else {
+                tally.add(
+                    &node.name,
+                    node.size.unwrap_or(0),
+                    node.compressed_size.unwrap_or(0),
+                    limits.bomb_floor,
+                );
             }
         }
+    }
+    // A bomb's shape outranks the size limit: "100 GiB declared from 100 KB" is the useful answer.
+    if !forced && let Some(verdict) = tally.judge(index, limits.bomb_floor) {
+        return refuse(ExtractOnly::LooksLikeBomb {
+            path: shown.to_string(),
+            sign: verdict.sign,
+            declared_bytes: verdict.unpacked,
+            packed_bytes: verdict.packed,
+        });
+    }
+    if tally.unpacked() > limits.bytes {
+        return refuse(ExtractOnly::TooLarge {
+            path: shown.to_string(),
+            most_bytes: limits.bytes,
+        });
     }
     Ok(())
 }

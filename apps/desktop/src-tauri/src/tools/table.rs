@@ -600,7 +600,7 @@ mcp_tools! {
     "operations_rollback" => {
         id: OperationsRollback,
         brief: "Take a finished operation back by id. A person confirms first.",
-        desc: "Roll back a finished operation by id (its journaled copy, move, trash, rename, compress, extract, create, or tag): copies are removed, moved or trashed items go back, renames and tags are put back. A person confirms first and sees what it was and who started it; with nobody to ask (test runs), only an operation of the caller's own kind runs, and anything else is refused (needsPerson). Putting a moved, trashed, or renamed item back into protected ground (credentials, a launch agent's folder) needs the person's yes to exactly that place; Cmdr's own data refuses. Every item is rechecked and never overwritten: one that changed since, whose old place is taken, or whose copy's original is gone stays as it is, so the answer says rolledBack only when every item came back, else partiallyRolledBack or nothingRolledBack with skips (reason, count, example). A running operation is refused (stillRunning): queue cancel stops it first. dryRun true answers what it would take back and whether it needs a person's yes. A long one answers rollingBack: operation_status shows it finish.",
+        desc: "Roll back a finished operation by id: copies are removed, moved or trashed items go back, renames and tags are put back. A person confirms first; with nobody to ask, only the caller's own kind runs, else needsPerson. Protected ground needs the person's yes; Cmdr's own data refuses. Items are rechecked and never overwritten, so it never deletes the only copy: one that changed stays, and the answer is rolledBack, partiallyRolledBack, or nothingRolledBack. A running operation: stillRunning. dryRun plans only.",
         schema: cmdr_agent_tools::schemas::operations_rollback(),
         subject: SubjectSpec::Operation("operationId"),
         access: Access::Sensitive,
@@ -993,7 +993,7 @@ mcp_tools! {
     "extract_archive" => {
         id: ExtractArchive,
         brief: "Extract an archive into a folder by path; a person confirms.",
-        desc: "Extract an archive's entries (zip, tar, 7z; or a folder inside one) into a folder by path. A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) or keepBoth; never overwrites. Entries aimed at protected ground (credentials, .env, autostart places) stay in the archive: operation_status outcome.leftOut lists them (null: unknown); tell the user. A password-protected archive refuses (encrypted). operations_rollback can undo it. dryRun plans only.",
+        desc: "Extract an archive (zip, tar, 7z, or a folder inside) into a folder by path. A person confirms first; with nobody to ask, it's refused (needsPerson). onConflict skip (default) or keepBoth; never overwrites. Protected entries (credentials, .env, autostart) stay in the archive: operation_status outcome.leftOut lists them; tell the user. Refuses encrypted, and a zip-bomb shape (looksLikeBomb); force: true skips that and the size limits, never the free-space stop. Undo: operations_rollback. dryRun plans only.",
         schema: cmdr_agent_tools::schemas::extract_archive(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,

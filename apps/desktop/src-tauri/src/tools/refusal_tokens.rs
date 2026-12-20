@@ -423,6 +423,9 @@ pub(crate) const EMPTY_ARCHIVE: RefusalToken = RefusalToken("emptyArchive");
 /// `encrypted` (from `extract_archive`): An entry (or the archive's own header) is password protected, and no agent supplies a password; tell the user to extract it in Cmdr.
 pub(crate) const ENCRYPTED: RefusalToken = RefusalToken("encrypted");
 
+/// `looksLikeBomb` (from `extract_archive`): The archive's directory has a zip bomb's shape (`sign`: `ratio`, `entryRatio`, `nestedArchive`, or `overlap`; `declaredBytes` from `packedBytes`); `force: true` extracts it anyway, still stopping before the destination's free space runs out.
+pub(crate) const LOOKS_LIKE_BOMB: RefusalToken = RefusalToken("looksLikeBomb");
+
 /// `notAFolder` (from `extract_archive`): The path is a file inside an archive; extract its folder, or copy the file out with `copy_items`.
 pub(crate) const NOT_A_FOLDER: RefusalToken = RefusalToken("notAFolder");
 
@@ -475,6 +478,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     INVALID_SPEC,
     INVALID_VALUE,
     IS_A_ROLLBACK,
+    LOOKS_LIKE_BOMB,
     MANAGED_BY_ORGANIZATION,
     MUTATION_REFUSED,
     NAME_EMPTY,
