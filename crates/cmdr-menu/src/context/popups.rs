@@ -1,4 +1,4 @@
-//! The small context menus: breadcrumb, `..` parent row, function key bar, tab, the viewer's text, a file list header's date Sort by, and a queue row. (A volume switcher
+//! The small context menus: breadcrumb, `..` parent row, function key bar, tab, the viewer's text, a file list header's Sort by and columns, and a queue row. (A volume switcher
 //! row's, a favorite's, and a Servers row's actions are the in-app `Menu`'s, not a popup:
 //! `apps/desktop/src/lib/file-explorer/navigation/row-menu.ts`.)
 
@@ -6,6 +6,7 @@ use cmdr_sort::SortColumn;
 use serde::{Deserialize, Serialize};
 
 use super::{ContextItem, ContextLabel, ContextRow, Shortcut, command, plain};
+use crate::columns::{FullColumn, FullColumnSet};
 use crate::ids::{
     COPY_CURRENT_DIR_PATH_ID, EJECT_ALL_VOLUMES_ID, EJECT_VOLUME_ID, FAVORITES_ADD_CONTEXT_ID,
     FUNCTION_KEY_BAR_HIDE_ID, TAB_CLOSE_ID, TAB_CLOSE_OTHERS_ID, TAB_PIN_ID, VIEWER_CONTEXT_COPY_ID,
@@ -190,54 +191,85 @@ fn date_sort_id(pane: PaneSide, column: SortColumn) -> String {
     format!("date_sort_menu_{}_{column}", pane.word())
 }
 
-/// The header popup's "Automatic column widths" item id, naming the pane it toggles. Its own, like
-/// the dates', so a pick reaches the pane the popup was opened over.
-fn auto_column_widths_id(pane: PaneSide) -> String {
-    format!("auto_column_widths_{}", pane.word())
+/// The header popup's column rows, present over a Full file pane (where the columns are the user's
+/// to set): which toggleable columns the pane's tab shows, and its "Automatic column widths" state.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct HeaderColumns {
+    pub auto_widths: bool,
+    #[specta(type = Vec<FullColumn>)]
+    pub visible: FullColumnSet,
 }
 
-/// A file list header's Sort by popup over `pane`: the three dates as check items, the date the
-/// pane ASKED for checked (none while it's in another column's order, or a search pane's ranked
-/// order). `auto_column_widths` is the pane's "Automatic column widths" state where its widths are
-/// the user's to set (a file pane's Full view), which adds the check below a separator; `None`
-/// leaves it out (Brief view, search results).
-pub fn date_sort_menu(
+/// What a header popup's column row does to the pane it was opened over.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum HeaderColumnPick {
+    /// "Automatic column widths": flip the tab between auto and manual.
+    AutoWidths,
+    /// A column's check: show or hide it in the tab.
+    Toggle { column: FullColumn },
+}
+
+/// A header popup column row's id, naming the pane it acts on. Its own, like the dates', so a pick
+/// reaches the pane the popup was opened over, ❌ never the bar's `COLUMN_*_ID`.
+fn header_column_id(pane: PaneSide, pick: HeaderColumnPick) -> String {
+    match pick {
+        HeaderColumnPick::AutoWidths => format!("auto_column_widths_{}", pane.word()),
+        HeaderColumnPick::Toggle { column } => format!("header_column_{}_{}", column.word(), pane.word()),
+    }
+}
+
+/// Every column row the header popup can carry, in its order: the four columns, then auto widths.
+fn header_column_picks() -> impl Iterator<Item = HeaderColumnPick> {
+    FullColumn::ALL
+        .into_iter()
+        .map(|column| HeaderColumnPick::Toggle { column })
+        .chain([HeaderColumnPick::AutoWidths])
+}
+
+/// A file list header's popup over `pane`: the three dates as check items, the date the pane ASKED
+/// for checked (none while it's in another column's order, or a search pane's ranked order). With
+/// `columns` (a file pane's Full view), a separator, the four column checks, a separator, and
+/// "Automatic column widths" follow; `None` leaves them out (Brief view, search results).
+pub fn header_sort_menu(
     pane: PaneSide,
     requested: Option<SortColumn>,
-    auto_column_widths: Option<bool>,
+    columns: Option<HeaderColumns>,
 ) -> Vec<ContextRow> {
+    let check = |id: String, key: &'static str, checked: bool| ContextRow::Check {
+        item: ContextItem {
+            id,
+            label: ContextLabel::key(key),
+            enabled: true,
+            shortcut: Shortcut::None,
+        },
+        checked,
+    };
     let mut rows: Vec<ContextRow> = DATES
         .iter()
-        .map(|&(column, key)| ContextRow::Check {
-            item: ContextItem {
-                id: date_sort_id(pane, column),
-                label: ContextLabel::key(key),
-                enabled: true,
-                shortcut: Shortcut::None,
-            },
-            checked: requested == Some(column),
-        })
+        .map(|&(column, key)| check(date_sort_id(pane, column), key, requested == Some(column)))
         .collect();
-    if let Some(auto) = auto_column_widths {
+    if let Some(HeaderColumns { auto_widths, visible }) = columns {
         rows.push(ContextRow::Separator);
-        rows.push(ContextRow::Check {
-            item: ContextItem {
-                id: auto_column_widths_id(pane),
-                label: ContextLabel::key("menu.view.autoColumnWidths"),
-                enabled: true,
-                shortcut: Shortcut::None,
-            },
-            checked: auto,
-        });
+        for column in FullColumn::ALL {
+            let id = header_column_id(pane, HeaderColumnPick::Toggle { column });
+            rows.push(check(id, column.label_key(), visible.contains(column)));
+        }
+        rows.push(ContextRow::Separator);
+        let id = header_column_id(pane, HeaderColumnPick::AutoWidths);
+        rows.push(check(id, "menu.view.autoColumnWidths", auto_widths));
     }
     rows
 }
 
-/// The pane an "Automatic column widths" popup item id names, or `None` for any other id.
-pub fn auto_column_widths_pick(menu_id: &str) -> Option<PaneSide> {
-    PaneSide::ALL
-        .into_iter()
-        .find(|&pane| auto_column_widths_id(pane) == menu_id)
+/// The pane and column row a header popup id names, or `None` for any other id.
+pub fn header_column_pick(menu_id: &str) -> Option<(PaneSide, HeaderColumnPick)> {
+    PaneSide::ALL.into_iter().find_map(|pane| {
+        header_column_picks()
+            .find(|&pick| header_column_id(pane, pick) == menu_id)
+            .map(|pick| (pane, pick))
+    })
 }
 
 /// The pane and date a date-sort item id names, or `None` for any other id.

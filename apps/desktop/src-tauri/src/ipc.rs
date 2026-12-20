@@ -105,8 +105,8 @@ use crate::drop_in::events::{DragPayloadKindEvent, PromiseDropFailed, PromiseDro
 use crate::error_reporter::auto_dispatcher::ErrorReportAutoSent;
 use crate::file_system::watcher::DirectoryDeletedEvent;
 use crate::menu::{
-    AutoColumnWidthsPick, DateSortMenuPick, MediaIndexFolderChoice, MediaIndexFolderExclusion, MenuSort,
-    SettingsChanged, ViewModeChanged,
+    DateSortMenuPick, FullColumnsPick, MediaIndexFolderChoice, MediaIndexFolderExclusion, MenuSort, SettingsChanged,
+    ViewModeChanged,
 };
 use crate::quick_look::{QuickLookClosed, QuickLookKeyEvent};
 use crate::quit::{QuitCalledOff, QuitRequested};
@@ -340,7 +340,7 @@ macro_rules! ipc_command_manifest {
                     // `window_ordering::{show_main_window, order_window_to_back}`, and
                     // `file_actions::copy_to_clipboard`.
                     crate::commands::menu::show_tab_context_menu,
-                    crate::commands::menu::show_date_sort_menu,
+                    crate::commands::menu::show_header_sort_menu,
                     crate::commands::menu::show_function_key_bar_context_menu,
                     crate::commands::menu::show_viewer_context_menu,
                     crate::commands::menu::show_queue_row_context_menu,
@@ -644,6 +644,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::menu_state::sync_menu_show_hidden,
                     crate::commands::menu_state::sync_menu_show_menu_bar,
                     crate::commands::menu_state::update_auto_column_widths_menu,
+                    crate::commands::menu_state::update_visible_columns_menu,
                     crate::commands::menu_state::update_view_mode_menu,
                     crate::commands::menu_state::set_ui_language,
                     crate::commands::window_ordering::show_main_window,
@@ -1457,8 +1458,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             TabContextAction,
             // emit_to("main"): a date picked from a file list header's Sort by popup, for its pane.
             DateSortMenuPick,
-            // emit_to("main"): the header popup's "Automatic column widths" check, for its pane.
-            AutoColumnWidthsPick,
+            // emit_to("main"): one of the header popup's column rows (a column, or automatic widths), for its pane.
+            FullColumnsPick,
             FunctionKeyBarHideRequested,
             // emit_to("main"): a tag toggle left unreadable files alone; the FE toasts it.
             TagsSkipped,

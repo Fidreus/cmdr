@@ -7,7 +7,7 @@
 
 use cmdr_menu::context::ContextMenuShortcuts;
 use cmdr_menu::context::file::{FileMenuFacts, TargetFacts, file_menu};
-use cmdr_menu::context::popups::{date_sort_menu, function_key_bar_menu, queue_row_menu, tab_menu, viewer_text_menu};
+use cmdr_menu::context::popups::{function_key_bar_menu, header_sort_menu, queue_row_menu, tab_menu, viewer_text_menu};
 use cmdr_menu::spec::Platform;
 use tauri::{AppHandle, Manager, Window};
 
@@ -53,11 +53,11 @@ pub enum InPageContextMenuRequest {
         can_close: bool,
         has_other_unpinned_tabs: bool,
     },
-    /// `show_date_sort_menu`'s.
-    DateSort {
+    /// `show_header_sort_menu`'s.
+    HeaderSort {
         pane: crate::menu::PaneSide,
         requested: Option<cmdr_listing::SortColumn>,
-        auto_column_widths: Option<bool>,
+        columns: Option<crate::menu::HeaderColumns>,
         anchor: Option<MenuAnchor>,
     },
     /// `show_function_key_bar_context_menu`'s (none).
@@ -165,12 +165,12 @@ pub async fn open_context_menu_in_page(
             can_close,
             has_other_unpinned_tabs,
         } => (tab_menu(is_pinned, can_close, has_other_unpinned_tabs), none(), None),
-        InPageContextMenuRequest::DateSort {
+        InPageContextMenuRequest::HeaderSort {
             pane,
             requested,
-            auto_column_widths,
+            columns,
             anchor,
-        } => (date_sort_menu(pane, requested, auto_column_widths), none(), anchor),
+        } => (header_sort_menu(pane, requested, columns), none(), anchor),
         InPageContextMenuRequest::FunctionKeyBar => (function_key_bar_menu(), none(), None),
         InPageContextMenuRequest::Viewer { has_selection } => {
             (viewer_text_menu(has_selection, Platform::current()), none(), None)

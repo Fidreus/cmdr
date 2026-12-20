@@ -451,6 +451,13 @@ pub(crate) fn handle_menu_pick(app: &AppHandle<tauri::Wry>, id: &str, source: Pi
     if id == cmdr_menu::ids::AUTO_COLUMN_WIDTHS_ID {
         super::sync_auto_column_widths_check(&app.state::<MenuState<tauri::Wry>>());
     }
+    // View > Columns' checks, the same way (`update_visible_columns_menu`).
+    if cmdr_menu::columns::FullColumn::ALL
+        .iter()
+        .any(|column| column.menu_id() == id)
+    {
+        super::sync_visible_columns_checks(&app.state::<MenuState<tauri::Wry>>());
+    }
     // What the bar's own rows ask for comes off the row (`cmdr_menu::click`), the same answer the
     // browser demo's bar gets.
     let bar = bar_click(id, Platform::current());
@@ -819,9 +826,9 @@ fn dispatch_context_click(app: &AppHandle<tauri::Wry>, click: ContextClick, sour
                 log::warn!(target: "menu", "failed to emit date-sort-menu-pick: {e}");
             }
         }
-        ContextClick::AutoColumnWidths { pane } => {
-            if let Err(e) = (super::AutoColumnWidthsPick { pane }).emit_to(app, "main") {
-                log::warn!(target: "menu", "failed to emit auto-column-widths-pick: {e}");
+        ContextClick::FullColumns { pane, pick } => {
+            if let Err(e) = (super::FullColumnsPick { pane, pick }).emit_to(app, "main") {
+                log::warn!(target: "menu", "failed to emit full-columns-pick: {e}");
             }
         }
     }

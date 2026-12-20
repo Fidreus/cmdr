@@ -35,6 +35,7 @@ function makeTab(overrides: Partial<TabState> = {}): TabState {
     sortOrder: 'ascending',
     viewMode: 'full',
     columnWidths: { mode: 'auto' },
+    visibleColumns: new Set(['size', 'date'] as const),
     pinned: false,
     cursorFilename: null,
     unreachable: null,
@@ -111,11 +112,32 @@ describe('initTabMcpSync', () => {
     vi.advanceTimersByTime(100)
 
     expect(callArgsFor('left')).toEqual([
-      { id: leftActive.id, path: '/left/active', pinned: false, active: true, manualColumnWidths: false },
-      { id: leftPinned.id, path: '/left/pinned', pinned: true, active: false, manualColumnWidths: false },
+      {
+        id: leftActive.id,
+        path: '/left/active',
+        pinned: false,
+        active: true,
+        manualColumnWidths: false,
+        visibleColumns: ['size', 'date'],
+      },
+      {
+        id: leftPinned.id,
+        path: '/left/pinned',
+        pinned: true,
+        active: false,
+        manualColumnWidths: false,
+        visibleColumns: ['size', 'date'],
+      },
     ])
     expect(callArgsFor('right')).toEqual([
-      { id: rightTab.id, path: '/right/only', pinned: false, active: true, manualColumnWidths: false },
+      {
+        id: rightTab.id,
+        path: '/right/only',
+        pinned: false,
+        active: true,
+        manualColumnWidths: false,
+        visibleColumns: ['size', 'date'],
+      },
     ])
   })
 

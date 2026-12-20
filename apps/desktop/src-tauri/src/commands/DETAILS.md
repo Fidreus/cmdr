@@ -302,7 +302,7 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
     the binding is `let _services_loan = …` and ❌ never `let _ = …`; see `menu/DETAILS.md` § Services in the
     right-click menu.
   - ❗ **An anchored popup goes through `popup_context_menu`, and its point is LOGICAL.** `show_file_context_menu`,
-    `show_parent_row_context_menu`, and `show_date_sort_menu` take an optional `MenuAnchor` (the keyboard `⌃⏎` path
+    `show_parent_row_context_menu`, and `show_header_sort_menu` take an optional `MenuAnchor` (the keyboard `⌃⏎` path
     and the date header's chevron fill it; a right-click leaves
     it `None` and macOS uses the pointer). It becomes a `tauri::LogicalPosition`, because muda runs
     `position.to_logical(backingScaleFactor)` and then positions inside the window's CONTENT view — so the frontend's

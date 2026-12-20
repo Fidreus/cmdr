@@ -13,6 +13,7 @@ import { mount, tick } from 'svelte'
 import FullListHeader from './FullListHeader.svelte'
 import type { SortColumn } from '../types'
 import type { DateColumn } from '../displayed-date'
+import type { ColumnId } from './full-list-column-model'
 import type { MenuAnchor } from '#lib/tauri-commands/index.js'
 import { movePaneChromeFocus } from '../pane/chrome/pane-chrome'
 
@@ -25,8 +26,7 @@ function mountHeader(props: Partial<Parameters<typeof mountHeaderRaw>[0]> = {}) 
     dateColumn: 'modified' as const,
     dateFallbackNote: undefined,
     showExtensionInName: false,
-    showDateColumn: true,
-    gitColumnVisible: false,
+    present: new Set<ColumnId>(['ext', 'size', 'date']),
     skipTransition: false,
     scrollbarWidth: 0,
     ...props,
@@ -41,8 +41,7 @@ function mountHeaderRaw(props: {
   dateColumn: DateColumn
   dateFallbackNote: string | undefined
   showExtensionInName: boolean
-  showDateColumn: boolean
-  gitColumnVisible: boolean
+  present: ReadonlySet<ColumnId>
   skipTransition: boolean
   scrollbarWidth: number
   clearsSortLabel?: string
@@ -67,7 +66,9 @@ describe('columns', () => {
 
   it('adds a Git cell only when the column is on', () => {
     expect(mountHeader().querySelector('.header-git')).toBeNull()
-    expect(mountHeader({ gitColumnVisible: true }).querySelector('.header-git')).toBeTruthy()
+    expect(
+      mountHeader({ present: new Set<ColumnId>(['git', 'ext', 'size', 'date']) }).querySelector('.header-git'),
+    ).toBeTruthy()
   })
 
   it('folds Ext into the Name track when the extension rides in the name', () => {
@@ -86,10 +87,22 @@ describe('columns', () => {
   })
 
   it('drops the date cell, chevron included, with its column', () => {
-    const target = mountHeader({ showDateColumn: false, gridTemplate: '16px 1fr 28px 115px' })
+    const target = mountHeader({ present: new Set<ColumnId>(['ext', 'size']), gridTemplate: '16px 1fr 28px 115px' })
 
     expect(labels(target)).toEqual(['Name', 'Ext', 'Size'])
     expect(target.querySelector('.header-date')).toBeNull()
+  })
+
+  it('labels the Tags and Attributes tracks in column order, and drops Size when it’s hidden', () => {
+    const target = mountHeader({ present: new Set<ColumnId>(['ext', 'tags', 'date', 'attributes']) })
+    const cells = [...target.querySelectorAll('.header-row > :not(.column-resize-handle):not(.header-icon)')]
+    expect(cells.map((el) => (el.querySelector('.label') ?? el).textContent?.trim())).toEqual([
+      'Name',
+      'Ext',
+      'Tags',
+      'Modified',
+      'Attributes',
+    ])
   })
 
   it('mirrors the grid template it was handed', () => {

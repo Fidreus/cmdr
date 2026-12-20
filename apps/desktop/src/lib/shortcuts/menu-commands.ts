@@ -25,6 +25,11 @@ export const menuCommands = [
   'view.toggleMenuBar',
   // View > Automatic column widths (a check item; registered so a custom binding syncs its accelerator)
   'view.toggleAutoColumnWidths',
+  // View > Columns' four checks (registered so a custom binding syncs its accelerator)
+  'view.toggleColumnTags',
+  'view.toggleColumnSize',
+  'view.toggleColumnDate',
+  'view.toggleColumnAttributes',
   // File > Quit / Exit Cmdr (Windows and Linux; macOS quits from AppKit's app menu)
   'app.quit',
   // App-level

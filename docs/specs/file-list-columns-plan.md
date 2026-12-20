@@ -174,6 +174,24 @@ Mirror "Automatic column widths" (#804) everywhere it's wired:
 - **DONE**: toggling each column from all three places hides and shows it in the focused pane's active tab, persists
   across restart, inherits to a new tab, and greys out in Brief; old `app-status.json` files load unchanged; the
   narrow-pane fit drops in the new order; Tags and Attributes tracks render (empty) when on.
+- **As built** (deviations from the shape above, each for a reason):
+  - `ToggleableColumn` is `FullColumn` from `bindings.ts` (generated from `cmdr_menu::columns::FullColumn`), so the
+    menus and the registry can't drift. `FullColumnSet` crosses IPC as the same array (`serializeVisibleColumns`'s
+    order).
+  - `full-list-columns.svelte.ts` owns the whole "what shows" answer: `present` = `wantedColumns` (visible ∩ data-has, a
+    pure helper in `full-list-column-fit.ts`) narrowed by `fitFullListColumns` in auto. `FullList` only reads
+    `columns.present`; `FullListHeader` takes `present` instead of three booleans.
+  - Tags and Attributes measure their header label (not 0), so a toggled-on track reads before lane E's cells land.
+    Their header cells are plain `.header-label` spans; lane E swaps them for `SortableHeader`s.
+  - View > Columns is a `SubmenuRole::Plain` submenu: each check is tracked, so hosts reach it by id (like Automatic
+    column widths) and no `MenuState` field holds the submenu.
+  - The popup command is `show_header_sort_menu` (in-page `menu: 'headerSort'`); `DateSortMenuPick` keeps its name for
+    lane B. Column rows pick as `HeaderColumnPick` tagged `{ kind: 'autoWidths' } | { kind: 'toggle', column }`, ids
+    `header_column_{column}_{pane}` and `auto_column_widths_{pane}`.
+  - `TabInfo.visible_columns` is a typed `FullColumnSet`, shown in `cmdr://state` as `[columns: …]` only off the default
+    (a tab line doesn't know its own view mode, and a default tab costs no tokens). The error report's pane snapshot
+    carries the active tab's set.
+  - A row's accessible name keeps its size and date phrases whether those tracks are hidden or fitted out.
 
 ## Backend: new sorts, the sweep, and the hold (lane B owns it)
 

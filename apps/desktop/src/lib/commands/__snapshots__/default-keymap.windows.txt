@@ -25,6 +25,10 @@ favorites.open	Ctrl+D
 downloads.goToLatest	Ctrl+J
 view.showHidden	Ctrl+Shift+.
 view.toggleAutoColumnWidths	
+view.toggleColumnTags	
+view.toggleColumnSize	
+view.toggleColumnDate	
+view.toggleColumnAttributes	
 view.calculateFolderSizes	Alt+Shift+Enter
 view.briefMode	Ctrl+F1, Ctrl+2
 view.fullMode	Ctrl+F2, Ctrl+1

@@ -124,6 +124,7 @@ import type { TabManager } from '../../tabs/tab-state-manager.svelte'
 import { getActiveTab, pushHistoryEntry, MAX_TABS_PER_PANE } from '../../tabs/tab-state-manager.svelte'
 import type { TabState } from '../../tabs/tab-types'
 import { copyColumnWidthsState } from '../../views/full-list-column-widths'
+import { copyVisibleColumns } from '../../views/full-list-column-model'
 import {
   back,
   forward,
@@ -214,6 +215,7 @@ function spliceNewUnpinnedTab(mgr: TabManager, activeTab: TabState, target: { vo
     sortOrder: activeTab.sortOrder,
     viewMode: activeTab.viewMode,
     columnWidths: copyColumnWidthsState(activeTab.columnWidths),
+    visibleColumns: copyVisibleColumns(activeTab.visibleColumns),
     pinned: false,
     cursorFilename: null,
     unreachable: null,

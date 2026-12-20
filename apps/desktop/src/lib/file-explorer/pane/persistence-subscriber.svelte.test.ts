@@ -82,7 +82,7 @@ function createFakeStore() {
     getPaneViewMode: (pane: 'left' | 'right') => panes[pane].viewMode,
     getPaneSortBy: (pane: 'left' | 'right') => panes[pane].sortBy,
     getPaneSortOrder: (pane: 'left' | 'right') => panes[pane].sortOrder,
-    getPaneColumnWidthsKey: (pane: 'left' | 'right') => panes[pane].columnWidths,
+    getPaneColumnsKey: (pane: 'left' | 'right') => panes[pane].columnWidths,
     saveTabsForPaneSide,
   }
 

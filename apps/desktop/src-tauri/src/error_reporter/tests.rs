@@ -96,6 +96,7 @@ fn manifest_with_diagnostic_history() -> BundleManifest {
             selected_files: 2,
             selected_folders: 3,
             tab_count: 4,
+            visible_columns: None,
         }],
         operations: vec![DiagnosticOperationSnapshot {
             operation_id: Some("0199a2e7-47d8-7c31-a897-c58f415f4f91".to_string()),

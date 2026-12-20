@@ -32,12 +32,13 @@ import {
 } from './full-list-utils'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { dateHeaderSortColumn, dateOf, headerLabelKey, type DateColumn } from '../displayed-date'
+import type { ColumnId, OptionalColumn } from './full-list-column-model'
 
-export interface ColumnWidths {
-  ext: number
-  size: number
-  date: number
-}
+/**
+ * The measured Full-view tracks: every optional column but Git, whose width is fixed.
+ * Tags and Attributes measure their header label alone until their cells exist.
+ */
+export type ColumnWidths = Record<Exclude<OptionalColumn, 'git'>, number>
 
 /**
  * Builds the CSS `font` shorthand for `.col-date`, `.col-size`, `.col-ext`
@@ -376,8 +377,10 @@ export function computeFullListColumnWidths(args: {
   if (!measure) {
     return {
       ext: showExtensionInName ? 0 : extFloor(),
+      tags: MIN_SIZE_WIDTH,
       size: MIN_SIZE_WIDTH,
       date: MIN_DATE_WIDTH,
+      attributes: MIN_SIZE_WIDTH,
     }
   }
 
@@ -445,8 +448,13 @@ export function computeFullListColumnWidths(args: {
     // The Ext column is hidden when the extension rides in the Name column, so
     // reserve no width for it (the grid template drops the track to match).
     ext: showExtensionInName ? 0 : Math.max(extFloor(), Math.ceil(extMax + MEASUREMENT_SAFETY_PAD)),
+    // No cells yet: the header label alone, so a toggled-on track still reads.
+    tags: Math.ceil(measure(tString('fileExplorer.columns.tags')) + HEADER_CHROME_INACTIVE + MEASUREMENT_SAFETY_PAD),
     size: Math.max(MIN_SIZE_WIDTH, Math.ceil(sizeMax + MEASUREMENT_SAFETY_PAD)),
     date: Math.max(MIN_DATE_WIDTH, Math.ceil(dateMax + MEASUREMENT_SAFETY_PAD)),
+    attributes: Math.ceil(
+      measure(tString('fileExplorer.columns.attributes')) + HEADER_CHROME_INACTIVE + MEASUREMENT_SAFETY_PAD,
+    ),
   }
 }
 
@@ -521,7 +529,7 @@ function foldEntries(
  * row, which on a pane sitting on `~` under ordinary background writes meant a transition every few
  * seconds for a change nobody asked for. So while the rows are the same ones (`sameRows`), Size grows at
  * once but never shrinks; any change to which rows are on screen, or to how they're measured, lets it
- * shrink-wrap again. Ext and the date don't move on index updates, so they always follow `next`.
+ * shrink-wrap again. No other track moves on index updates, so the rest always follow `next`.
  *
  * Returns `previous` itself when nothing moved, so the caller can skip the write.
  */
@@ -531,9 +539,9 @@ export function holdSizeColumnWidth(args: {
   sameRows: boolean
 }): ColumnWidths {
   const { previous, next, sameRows } = args
-  const size = sameRows ? Math.max(previous.size, next.size) : next.size
-  if (size === previous.size && next.ext === previous.ext && next.date === previous.date) return previous
-  return { ext: next.ext, size, date: next.date }
+  const held: ColumnWidths = { ...next, size: sameRows ? Math.max(previous.size, next.size) : next.size }
+  const columns = Object.keys(held) as (keyof ColumnWidths)[]
+  return columns.some((column) => held[column] !== previous[column]) ? held : previous
 }
 
 /**
@@ -548,14 +556,8 @@ const HEADER_SPLIT_GAP = 8
 /** The Git header's floor, at 100 % text size: its short label plus breathing room. */
 const MIN_GIT_WIDTH = 20
 
-/** Every resizable column's floor: its header label plus the sort caret's allowance. */
-export interface ColumnMinWidths {
-  name: number
-  git: number
-  ext: number
-  size: number
-  date: number
-}
+/** Every column's drag floor: its header label plus the sort caret's allowance. */
+export type ColumnMinWidths = Record<ColumnId, number>
 
 /**
  * The narrowest each Full-view column may be dragged (manual mode): its header label with
@@ -580,11 +582,13 @@ export function computeFullListMinWidths(args: {
     name,
     git: Math.round(MIN_GIT_WIDTH * scale),
     ext,
+    tags: label(tString('fileExplorer.columns.tags')),
     size: label(tString('fileExplorer.columns.size')),
     date:
       label(args.dateHeader ?? tString(headerLabelKey(args.dateColumn))) +
       HEADER_DATE_SORT_CHEVRON +
       (args.dateFallbackGlyph === true ? HEADER_FALLBACK_GLYPH : 0),
+    attributes: label(tString('fileExplorer.columns.attributes')),
   }
 }
 

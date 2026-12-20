@@ -18,8 +18,8 @@ import {
   type AutoColumnWidths,
   type ColumnLayout,
   type ManualColumnWidths,
-  type ResizableColumn,
 } from './full-list-column-widths'
+import type { ColumnId } from './full-list-column-model'
 import type { ColumnMinWidths } from './measure-column-widths'
 
 export interface ColumnResizeDeps {
@@ -30,7 +30,7 @@ export interface ColumnResizeDeps {
   auto: () => AutoColumnWidths
   minWidths: () => ColumnMinWidths
   /** The width a double-click fits `column` to (the visible rows' content). */
-  fitWidth: (column: ResizableColumn) => number
+  fitWidth: (column: ColumnId) => number
   /** Makes `widths` the tab's manual layout (rendered px). */
   commit: (widths: ManualColumnWidths) => void
   /** Overridable for tests. */
@@ -42,11 +42,11 @@ export interface ColumnResize {
   /** The widths a drag in progress shows, ahead of the commit; `null` otherwise. */
   readonly override: ManualColumnWidths | null
   /** The column being dragged, or `null`. */
-  readonly dragging: ResizableColumn | null
+  readonly dragging: ColumnId | null
   /** The handle's `pointerdown`. */
-  start: (column: ResizableColumn, event: PointerEvent) => void
+  start: (column: ColumnId, event: PointerEvent) => void
   /** The handle's `dblclick`: fit `column` to its content, staying manual. */
-  fit: (column: ResizableColumn) => void
+  fit: (column: ColumnId) => void
   /** The manual layout the screen shows now (auto seeds one), for the toggle to leave auto with. */
   currentWidths: () => ManualColumnWidths
 }
@@ -59,17 +59,17 @@ export function createColumnResize(deps: ColumnResizeDeps): ColumnResize {
       cancelAnimationFrame(handle)
     })
   let override = $state<ManualColumnWidths | null>(null)
-  let dragging = $state<ResizableColumn | null>(null)
+  let dragging = $state<ColumnId | null>(null)
 
   function currentWidths(): ManualColumnWidths {
     return deps.manual() ?? seedManualWidths(deps.layout(), deps.auto())
   }
 
-  function renderedWidth(column: ResizableColumn): number {
+  function renderedWidth(column: ColumnId): number {
     return deps.layout().tracks.find((t) => t.column === column)?.width ?? 0
   }
 
-  function start(column: ResizableColumn, event: PointerEvent): void {
+  function start(column: ColumnId, event: PointerEvent): void {
     if (event.button !== 0) return
     // The handle owns this press: no sort click, no text selection, no pane drag.
     event.preventDefault()
@@ -130,7 +130,7 @@ export function createColumnResize(deps: ColumnResizeDeps): ColumnResize {
     window.addEventListener('keydown', onKey, true)
   }
 
-  function fit(column: ResizableColumn): void {
+  function fit(column: ColumnId): void {
     const target = deps.fitWidth(column)
     if (target <= 0) return
     deps.commit(withColumnWidth(currentWidths(), column, target, deps.minWidths()[column]))

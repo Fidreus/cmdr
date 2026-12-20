@@ -1,35 +1,37 @@
 /**
  * Full view's per-tab column widths (issue #804): `auto`, the shrink-wrapped
- * layout (Name `1fr`, Ext / Size / date fitted to the rows on screen, the
- * narrow-pane fit dropping the date then Ext), or `manual`, Total Commander
+ * layout (Name `1fr`, every other track fitted to the rows on screen, the
+ * narrow-pane fit dropping `FIT_DROP_ORDER`), or `manual`, Total Commander
  * style: every track a fixed width the user drags, the list scrolling sideways
  * when they sum wider than the pane, and any spare room left empty after the
  * last column, so every drag shows.
  *
- * Pure, so the tab state, the view, and the tests share one answer. Widths are
- * STORED at text scale 1 and rendered at the effective scale, so a text-size
- * change keeps their proportions. `DETAILS.md` § "Resizable columns".
+ * Every function iterates the registry (`full-list-column-model.ts`), never a
+ * named field, so a new column needs no change here. Pure, so the tab state,
+ * the view, and the tests share one answer. Widths are STORED at text scale 1
+ * and rendered at the effective scale, so a text-size change keeps their
+ * proportions. `DETAILS.md` § "Resizable columns".
  */
 
 import { ROW_INLINE_CHROME, TRACK_GAP } from './full-list-column-fit'
+import { COLUMN_ORDER, type ColumnId, type OptionalColumn } from './full-list-column-model'
 
-/** A track the user can resize, by the column to the LEFT of the border they drag. */
-export type ResizableColumn = 'name' | 'git' | 'ext' | 'size' | 'date'
-
-/** The resizable tracks left to right, after the icon. */
-export const COLUMN_ORDER: readonly ResizableColumn[] = ['name', 'git', 'ext', 'size', 'date']
-
-/** A manual layout's widths in px. `git` is absent until the user sizes the Git column. */
-export interface ManualColumnWidths {
-  name: number
-  ext: number
-  size: number
-  date: number
-  git?: number
-}
+/**
+ * A manual layout's widths in px. Only Name is required: a track with no stored
+ * width renders at its auto width (a column the user never sized, or one added
+ * after the layout was saved).
+ */
+export type ManualColumnWidths = { name: number } & Partial<Record<OptionalColumn, number>>
 
 /** One tab's Full-view column widths. Persisted with the tab (`tab-types.ts`). */
 export type ColumnWidthsState = { mode: 'auto' } | { mode: 'manual'; widths: ManualColumnWidths }
+
+/**
+ * The tracks builds before toggleable columns REQUIRE in a manual layout (they read
+ * one missing any of these as auto). Every write keeps them (`withLegacyTracks`), so a
+ * downgrade keeps the user's widths. Extra keys are ignored by those builds.
+ */
+const LEGACY_REQUIRED: readonly OptionalColumn[] = ['ext', 'size', 'date']
 
 /** A fresh auto state (a new object each call, so two tabs never share one `$state` proxy). */
 export function autoColumnWidths(): ColumnWidthsState {
@@ -45,19 +47,26 @@ export const RESIZE_DRAG_THRESHOLD_PX = 3
 const isWidth = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= MAX_COLUMN_WIDTH
 
+/** The optional tracks, left to right. */
+const OPTIONAL_COLUMNS = COLUMN_ORDER.filter((c): c is OptionalColumn => c !== 'name')
+
 /**
- * A persisted value read back as a state. Anything that isn't a well-formed
- * manual layout (an older tab without the field, a hand-edited file) is auto,
- * so a bad value can never cost the user their tabs.
+ * A persisted value read back as a state. Only Name is required; every other known
+ * track is read when it's a valid width and skipped otherwise (it then renders at its
+ * auto width). Anything without a valid Name (an older tab without the field, a
+ * hand-edited file) is auto, so a bad value can never cost the user their tabs.
  */
 export function parseColumnWidthsState(raw: unknown): ColumnWidthsState {
   if (typeof raw !== 'object' || raw === null) return autoColumnWidths()
   const obj = raw as Record<string, unknown>
   if (obj.mode !== 'manual' || typeof obj.widths !== 'object' || obj.widths === null) return autoColumnWidths()
   const w = obj.widths as Record<string, unknown>
-  if (!isWidth(w.name) || !isWidth(w.ext) || !isWidth(w.size) || !isWidth(w.date)) return autoColumnWidths()
-  const widths: ManualColumnWidths = { name: w.name, ext: w.ext, size: w.size, date: w.date }
-  if (isWidth(w.git)) widths.git = w.git
+  if (!isWidth(w.name)) return autoColumnWidths()
+  const widths: ManualColumnWidths = { name: w.name }
+  for (const column of OPTIONAL_COLUMNS) {
+    const width = w[column]
+    if (isWidth(width)) widths[column] = width
+  }
   return { mode: 'manual', widths }
 }
 
@@ -66,16 +75,14 @@ export function copyColumnWidthsState(state: ColumnWidthsState): ColumnWidthsSta
   return state.mode === 'auto' ? autoColumnWidths() : { mode: 'manual', widths: { ...state.widths } }
 }
 
-/** Every width times `factor`, to a tenth of a pixel (stored values stay short in the JSON). */
+/** Every stored width times `factor`, to a tenth of a pixel (stored values stay short in the JSON). */
 function scaleWidths(widths: ManualColumnWidths, factor: number): ManualColumnWidths {
   const at = (w: number): number => Math.round(w * factor * 10) / 10
-  const scaled: ManualColumnWidths = {
-    name: at(widths.name),
-    ext: at(widths.ext),
-    size: at(widths.size),
-    date: at(widths.date),
+  const scaled: ManualColumnWidths = { name: at(widths.name) }
+  for (const column of OPTIONAL_COLUMNS) {
+    const width = widths[column]
+    if (width !== undefined) scaled[column] = at(width)
   }
-  if (widths.git !== undefined) scaled.git = at(widths.git)
   return scaled
 }
 
@@ -89,24 +96,17 @@ export function storedWidths(rendered: ManualColumnWidths, scale: number): Manua
   return scaleWidths(rendered, scale > 0 ? 1 / scale : 1)
 }
 
-/** Which optional tracks the row has. Name is always there. */
-export interface PresentColumns {
-  git: boolean
-  ext: boolean
-  size: boolean
-  date: boolean
-}
+/**
+ * The optional tracks a row draws. Name is always there, whether or not it's in the set.
+ * Built by `FullList` from the tab's visibility, what the rows carry, and the fit.
+ */
+export type PresentColumns = ReadonlySet<ColumnId>
 
-/** The auto widths in hand: the measured Ext / Size / date plus the Git track's fixed width. */
-export interface AutoColumnWidths {
-  ext: number
-  size: number
-  date: number
-  git: number
-}
+/** Every optional track's auto width: the measured ones plus the Git track's fixed width. */
+export type AutoColumnWidths = Record<OptionalColumn, number>
 
 export interface ColumnTrack {
-  column: ResizableColumn
+  column: ColumnId
   /** The px the track renders at (in auto, Name's resolved `1fr`). */
   width: number
 }
@@ -126,10 +126,10 @@ export interface ColumnLayout {
 const px = (width: number): string => `${String(width)}px`
 
 /**
- * The grid for one Full-view row. Auto keeps today's template (Name `1fr`); manual
- * gives every track its own fixed width, Name included (Total Commander's model), so
- * a wide pane leaves empty room after the last column and a narrow one overflows
- * (scrolls) sideways.
+ * The grid for one Full-view row. Auto keeps Name `1fr`; manual gives every track
+ * its own fixed width, Name included (Total Commander's model), so a wide pane
+ * leaves empty room after the last column and a narrow one overflows (scrolls)
+ * sideways. A manual layout with no stored width for a track renders it at auto's.
  */
 export function layoutColumns(args: {
   /** The scroller's `clientWidth` (scrollbar excluded); 0 while unmeasured. Auto's Name fills it; manual ignores it. */
@@ -141,14 +141,10 @@ export function layoutColumns(args: {
   manual?: ManualColumnWidths
 }): ColumnLayout {
   const { rowAreaWidth, iconWidth, present, auto, manual } = args
-  const widthOf = (column: Exclude<ResizableColumn, 'name'>): number => {
-    if (manual === undefined) return auto[column]
-    if (column === 'git') return manual.git ?? auto.git
-    return manual[column]
-  }
-  const others = COLUMN_ORDER.filter((c): c is Exclude<ResizableColumn, 'name'> => c !== 'name' && present[c]).map(
-    (column) => ({ column, width: widthOf(column) }),
-  )
+  const others = OPTIONAL_COLUMNS.filter((c) => present.has(c)).map((column) => ({
+    column,
+    width: manual?.[column] ?? auto[column],
+  }))
   // Every non-Name track costs its width plus one gap, the icon included.
   const fixed = iconWidth + TRACK_GAP + others.reduce((sum, t) => sum + t.width + TRACK_GAP, 0)
   const nameWidth = manual === undefined ? Math.max(0, rowAreaWidth - ROW_INLINE_CHROME - fixed) : manual.name
@@ -161,7 +157,7 @@ export function layoutColumns(args: {
 }
 
 export interface ColumnBorder {
-  column: ResizableColumn
+  column: ColumnId
   /** The border's centre, in px from the row's (or header's) left border edge. */
   x: number
 }
@@ -179,23 +175,31 @@ export function columnBorders(layout: ColumnLayout, iconWidth: number): ColumnBo
 }
 
 /**
- * A manual layout seeded from what's on screen, so leaving auto moves nothing:
- * each rendered track's width, and the auto width for a track not drawn right
- * now (Ext under `showExtensionInName`, a date the narrow-pane fit dropped).
- * Name is at least 1 px: manual renders it at exactly that width, and a stored 0
- * reads back as auto.
+ * `widths` with every `LEGACY_REQUIRED` track filled from `auto` where it's missing,
+ * so a build from before toggleable columns still reads the layout as manual. Every
+ * write of a manual layout goes through here (`full-list-columns.svelte.ts`'s commit).
+ */
+export function withLegacyTracks(widths: ManualColumnWidths, auto: AutoColumnWidths): ManualColumnWidths {
+  const complete: ManualColumnWidths = { ...widths }
+  for (const column of LEGACY_REQUIRED) complete[column] ??= Math.round(auto[column])
+  return complete
+}
+
+/**
+ * A manual layout seeded from what's on screen, so leaving auto moves nothing: each
+ * rendered track's width, plus the legacy tracks at their auto width when they're not
+ * drawn right now (Ext under `showExtensionInName`, a hidden or fitted-out date). Any
+ * other track not drawn stays unset and renders at its auto width when it shows. Name
+ * is at least 1 px: manual renders it at exactly that width, and a stored 0 reads back
+ * as auto.
  */
 export function seedManualWidths(layout: ColumnLayout, auto: AutoColumnWidths): ManualColumnWidths {
-  const rendered = new Map(layout.tracks.map((t) => [t.column, t.width]))
-  const widths: ManualColumnWidths = {
-    name: Math.max(1, Math.round(rendered.get('name') ?? 0)),
-    ext: Math.round(rendered.get('ext') ?? auto.ext),
-    size: Math.round(rendered.get('size') ?? auto.size),
-    date: Math.round(rendered.get('date') ?? auto.date),
+  const widths: ManualColumnWidths = { name: 1 }
+  for (const { column, width } of layout.tracks) {
+    if (column === 'name') widths.name = Math.max(1, Math.round(width))
+    else widths[column] = Math.round(width)
   }
-  const git = rendered.get('git')
-  if (git !== undefined) widths.git = Math.round(git)
-  return widths
+  return withLegacyTracks(widths, auto)
 }
 
 /** Clamps a width into `[min, MAX_COLUMN_WIDTH]`, in whole px. */
@@ -206,7 +210,7 @@ export function clampColumnWidth(width: number, min: number): number {
 /** `widths` with `column` set to `width`, clamped to its minimum. */
 export function withColumnWidth(
   widths: ManualColumnWidths,
-  column: ResizableColumn,
+  column: ColumnId,
   width: number,
   min: number,
 ): ManualColumnWidths {

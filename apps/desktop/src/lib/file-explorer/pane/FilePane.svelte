@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { ColumnWidthsState } from '../views/full-list-column-widths'
+    import type { ToggleableColumn, VisibleColumns } from '../views/full-list-column-model'
     import { onDestroy, onMount, tick, untrack } from 'svelte'
     import { dependOn } from '#lib/utils/reactivity.js'
     import type {
@@ -160,6 +161,10 @@
         columnWidths?: ColumnWidthsState
         /** Makes `next` the tab's column widths (and saves the tab). */
         onColumnWidthsChange?: (next: ColumnWidthsState) => void
+        /** The tab's toggled-on Full-view columns (`views/full-list-column-model.ts`). */
+        visibleColumns?: VisibleColumns
+        /** Makes `next` the tab's visible columns (and saves the tab). */
+        onVisibleColumnsChange?: (next: VisibleColumns) => void
         sortBy?: SortColumn
         sortOrder?: SortOrder
         directorySortMode?: ListingDirectorySortMode
@@ -245,6 +250,8 @@
         viewMode = 'full',
         columnWidths,
         onColumnWidthsChange,
+        visibleColumns,
+        onVisibleColumnsChange,
         sortBy = 'name',
         sortOrder = 'ascending',
         directorySortMode = 'likeFiles',
@@ -862,6 +869,12 @@
     export function setAutoColumnWidths(auto: boolean): void {
         if (viewMode !== 'full') return
         fullListRef?.setAutoColumnWidths?.(auto)
+    }
+
+    /** Shows or hides a Full-view column in the tab. Full view only. */
+    export function setColumnVisible(column: ToggleableColumn, on: boolean): void {
+        if (viewMode !== 'full') return
+        fullListRef?.setColumnVisible?.(column, on)
     }
 
     export function isLoading(): boolean {
@@ -2435,6 +2448,8 @@
                 bind:this={fullListRef}
                 columnWidthsState={columnWidths}
                 onColumnWidthsStateChange={onColumnWidthsChange}
+                {visibleColumns}
+                {onVisibleColumnsChange}
                 loadingOverlay={showLoadingView ? listLoadingView : undefined}
                 listingId={listingPresentation.listingId}
                 getRowSequence={rowState.getSequence}

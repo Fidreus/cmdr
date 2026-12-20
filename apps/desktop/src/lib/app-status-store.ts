@@ -13,6 +13,7 @@ import type { Location } from './tauri-commands'
 import type { RestoredTabPath } from '#lib/ipc/bindings.js'
 import { isShareListLocation } from './servers/share-list-path'
 import { parseColumnWidthsState } from './file-explorer/views/full-list-column-widths'
+import { parseVisibleColumns, serializeVisibleColumns } from './file-explorer/views/full-list-column-model'
 
 /** The Servers list's path on the `network` volume, where a restored share-list tab lands. */
 const SERVERS_LIST_PATH = 'smb://'
@@ -719,7 +720,8 @@ export async function loadPaneTabs(
         raw.tabs.map(async (tab) => {
           const { location, pending, landOnServer } = await restoreTabLocation(tab, pathExistsFn, livePathFn)
           const columnWidths = parseColumnWidthsState(tab.columnWidths)
-          return { tab: { ...tab, ...location, columnWidths }, pending, landOnServer }
+          const visibleColumns = serializeVisibleColumns(parseVisibleColumns(tab.visibleColumns))
+          return { tab: { ...tab, ...location, columnWidths, visibleColumns }, pending, landOnServer }
         }),
       )
       return {

@@ -1904,6 +1904,14 @@
   "@fileExplorer.columns.added": {
     "description": "File-list column header for the date each item was added to its folder (moved, copied, or downloaded into it), Finder's \"Date Added\". It names a date, like the Created and Modified headers beside it, not a status: it is distinct from fileExplorer.git.status.added (a file newly added to a git repo), so the two may translate differently. Brief view shows it as its own sort button, after Created; Full view shows it on the date column while the list is sorted by date added. Its rendered text is also measured to size the column. Keep it short, parallel with fileExplorer.columns.created and fileExplorer.columns.modified."
   },
+  "fileExplorer.columns.tags": "Tags",
+  "@fileExplorer.columns.tags": {
+    "description": "File-list column header in Full view over each item's Finder tags (user-chosen labels such as Red or Work, each with an optional color dot). The column is optional: the user turns it on from View > Columns or the header's right-click menu. Its rendered text is also measured to size the column; keep it short. Same word as the menu item menu.view.column.tags."
+  },
+  "fileExplorer.columns.attributes": "Attributes",
+  "@fileExplorer.columns.attributes": {
+    "description": "File-list column header in Full view over each item's permissions and flags, shown as a code like rw-r--r-- plus short letters for flags such as locked or hidden. The column is optional: the user turns it on from View > Columns or the header's right-click menu. Its rendered text is also measured to size the column; keep it short. Same word as the menu item menu.view.column.attributes."
+  },
   "fileExplorer.columns.dateSortMenu": "Choose a date to sort by",
   "@fileExplorer.columns.dateSortMenu": {
     "description": "Hover tooltip and screen-reader name of the small down-arrow button beside the date column header in the file list’s full view. Pressing it opens a menu of Date modified, Date created, and Date added, so the list can be sorted by any of them. A full sentence-case phrase; it never shows as visible text, so length isn’t tight.",

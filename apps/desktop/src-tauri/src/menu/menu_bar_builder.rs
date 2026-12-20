@@ -144,6 +144,8 @@ impl<R: Runtime> Builder<'_, R> {
                         // The frontend pushes the focused tab's state once it's up, and a rebuild
                         // re-applies the last push (`sync_auto_column_widths_check`).
                         CheckRole::AutoColumnWidths => true,
+                        // Same: the push, and a rebuild's `sync_visible_columns_checks`.
+                        CheckRole::Column(column) => cmdr_menu::columns::FullColumnSet::DEFAULT.contains(column),
                     };
                     let accelerator = check.accelerator.on(platform);
                     let built = CheckMenuItem::with_id(app, check.id, &label, true, checked, accelerator)?;
@@ -155,7 +157,7 @@ impl<R: Runtime> Builder<'_, R> {
                         CheckRole::Sort(_) => {}
                         CheckRole::ShowMenuBar => {}
                         // A tracked row: `MenuState.items` keeps it.
-                        CheckRole::AutoColumnWidths => {}
+                        CheckRole::AutoColumnWidths | CheckRole::Column(_) => {}
                     }
                     if check.tracked {
                         tracked.push((check.id, position, TrackedItem::Check(built.clone()), label));

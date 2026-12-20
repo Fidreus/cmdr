@@ -189,6 +189,7 @@ export function makeExplorerSpy(): Record<string, ReturnType<typeof vi.fn>> {
     'compareByContent',
     'calculateFolderSizes',
     'toggleAutoColumnWidths',
+    'toggleColumn',
     'toggleVolumeChooser',
     'toggleFavoritesMenu',
     'cycleQuickFilter',
@@ -382,6 +383,31 @@ export const DELEGATE_ROWS: DelegateRow[] = [
     expect: (e) => {
       // No pane: the focused one.
       expect(e.toggleAutoColumnWidths).toHaveBeenCalledExactlyOnceWith()
+    },
+  },
+  {
+    id: 'view.toggleColumnTags',
+    expect: (e) => {
+      // No pane: the focused one.
+      expect(e.toggleColumn).toHaveBeenCalledExactlyOnceWith('tags')
+    },
+  },
+  {
+    id: 'view.toggleColumnSize',
+    expect: (e) => {
+      expect(e.toggleColumn).toHaveBeenCalledExactlyOnceWith('size')
+    },
+  },
+  {
+    id: 'view.toggleColumnDate',
+    expect: (e) => {
+      expect(e.toggleColumn).toHaveBeenCalledExactlyOnceWith('date')
+    },
+  },
+  {
+    id: 'view.toggleColumnAttributes',
+    expect: (e) => {
+      expect(e.toggleColumn).toHaveBeenCalledExactlyOnceWith('attributes')
     },
   },
   {

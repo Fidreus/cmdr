@@ -2,6 +2,7 @@
 //! pane state used by ordinary MCP resources.
 
 use cmdr_fs::app_path::shown_name;
+use cmdr_menu::columns::{FullColumn, FullColumnSet};
 
 use super::StateOptions;
 use crate::search::{format_local_datetime, format_size};
@@ -342,23 +343,37 @@ pub(crate) fn build_pane_yaml_with_options(state: &PaneState, indent: &str, opts
 }
 
 /// Format a tab entry in compact format.
-/// Format: `i:INDEX id:TAB_ID [active] [pinned] [manual columns] FolderName (/full/path)`
+/// Format: `i:INDEX id:TAB_ID [active] [pinned] [manual columns] [columns: tags date] FolderName (/full/path)`.
+/// The Full-view columns show only off their default (Size and Date), so a usual tab costs no tokens.
 pub(crate) fn format_tab_compact(tab: &TabInfo, index: usize) -> String {
     let path = shown_name(&tab.path);
     let folder_name = path.rsplit('/').find(|s| !s.is_empty()).unwrap_or(&path);
 
-    let mut markers = Vec::new();
+    let mut markers: Vec<String> = Vec::new();
     if tab.active {
-        markers.push("[active]");
+        markers.push("[active]".into());
     }
     if tab.pinned {
-        markers.push("[pinned]");
+        markers.push("[pinned]".into());
     }
     if tab.manual_column_widths {
-        markers.push("[manual columns]");
+        markers.push("[manual columns]".into());
+    }
+    if tab.visible_columns != FullColumnSet::DEFAULT {
+        let shown: Vec<&str> = FullColumn::ALL
+            .into_iter()
+            .filter(|&column| tab.visible_columns.contains(column))
+            .map(FullColumn::word)
+            .collect();
+        let shown = if shown.is_empty() {
+            "none".to_string()
+        } else {
+            shown.join(" ")
+        };
+        markers.push(format!("[columns: {shown}]"));
     }
     if holds_escape(&tab.path) {
-        markers.push("[unaddressable]");
+        markers.push("[unaddressable]".into());
     }
 
     if markers.is_empty() {

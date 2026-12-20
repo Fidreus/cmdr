@@ -27,6 +27,7 @@ const makeTab = (id: string, path: string, pinned = false): TabState => ({
   sortOrder: 'ascending',
   viewMode: 'full',
   columnWidths: { mode: 'auto' },
+  visibleColumns: new Set(['size', 'date'] as const),
   pinned,
   cursorFilename: null,
   unreachable: null,

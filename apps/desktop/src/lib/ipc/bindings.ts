@@ -3346,13 +3346,14 @@ export const commands = {
   showTabContextMenu: (isPinned: boolean, canClose: boolean, hasOtherUnpinnedTabs: boolean) =>
     typedError<null, string>(__TAURI_INVOKE('show_tab_context_menu', { isPinned, canClose, hasOtherUnpinnedTabs })),
   /**
-   *  Shows a file list header's Sort by popup over `pane` (fire-and-forget): the three dates, the
+   *  Shows a file list header's popup over `pane` (fire-and-forget): the three dates, the
    *  `requested` column's checked. At the pointer for a right-click, under the Full date header's
-   *  chevron (`anchor`) for its click or key. `auto_column_widths` is a Full file pane's "Automatic
-   *  column widths" state, which adds that check below the dates (`None` leaves it out). The pick comes back as `DateSortMenuPick`, carrying
-   *  `pane`, from `on_menu_event`, same shape as [`show_tab_context_menu`].
+   *  chevron (`anchor`) for its click or key. `columns` is a Full file pane's column state, which adds
+   *  the column checks and "Automatic column widths" below the dates (`None` leaves them out). A pick
+   *  comes back as `DateSortMenuPick` or `FullColumnsPick`, carrying `pane`, from `on_menu_event`,
+   *  same shape as [`show_tab_context_menu`].
    */
-  showDateSortMenu: (
+  showHeaderSortMenu: (
     pane: PaneSide,
     requested:
       // By name, in the reading language's collation.
@@ -3368,12 +3369,15 @@ export const commands = {
       // By when the item was added to its folder (macOS APFS and HFS+ only).
       | 'added'
       | null,
-    autoColumnWidths: boolean | null,
+    columns: {
+      autoWidths: boolean
+      visible: FullColumn[]
+    } | null,
     anchor: {
       x: number
       y: number
     } | null,
-  ) => typedError<null, string>(__TAURI_INVOKE('show_date_sort_menu', { pane, requested, autoColumnWidths, anchor })),
+  ) => typedError<null, string>(__TAURI_INVOKE('show_header_sort_menu', { pane, requested, columns, anchor })),
   /**
    *  Shows the function key bar's context menu (fire-and-forget): a single "Hide
    *  function key bar" item. The click is delivered asynchronously via the
@@ -7471,7 +7475,6 @@ export const events = {
   aiStarting: makeEvent<AiStarting>('ai-starting'),
   aiVerifying: makeEvent<AiVerifying>('ai-verifying'),
   askCmdrTurn: makeEvent<AskCmdrTurn>('ask-cmdr-turn'),
-  autoColumnWidthsPick: makeEvent<AutoColumnWidthsPick>('auto-column-widths-pick'),
   backgroundCloseAsked: makeEvent<BackgroundCloseAsked>('background-close-asked'),
   bulkRenameCheckProgress: makeEvent<BulkRenameCheckProgress>('bulk-rename-check-progress'),
   clipboardPasteSettled: makeEvent<ClipboardPasteSettled>('clipboard-paste-settled'),
@@ -7500,6 +7503,7 @@ export const events = {
   focusConfirmation: makeEvent<FocusConfirmation>('focus-confirmation'),
   focusFileViewer: makeEvent<FocusFileViewer>('focus-file-viewer'),
   foregroundOperation: makeEvent<ForegroundOperation>('foreground-operation'),
+  fullColumnsPick: makeEvent<FullColumnsPick>('full-columns-pick'),
   functionKeyBarHideRequested: makeEvent<FunctionKeyBarHideRequested>('function-key-bar-hide-requested'),
   gitStateChanged: makeEvent<GitStateChangedPayload>('git-state-changed'),
   glassTintChanged: makeEvent<GlassTintChanged>('glass-tint-changed'),
@@ -9571,14 +9575,6 @@ export type AuthMode =
 
 // Authentication options available for a share.
 export type AuthOptions = 'guest_only' | 'credentials_only' | 'guest_or_credentials'
-
-/**
- *  `auto-column-widths-pick`: the header popup's "Automatic column widths" check was picked.
- *  Emitted to the main window, which flips that pane's active tab between auto and manual.
- */
-export type AutoColumnWidthsPick = {
-  pane: PaneSide
-}
 
 /**
  *  Which automated run launched this process, if any. The frontend turns it into the run's
@@ -13850,6 +13846,18 @@ export type FrontendLogEntry = {
   message: string
 }
 
+// A Full-view column the user shows or hides. Wire words are the frontend's (`"tags"`, …).
+export type FullColumn = 'tags' | 'size' | 'date' | 'attributes'
+
+/**
+ *  `full-columns-pick`: one of the header popup's column rows was picked (a column's check or
+ *  "Automatic column widths"). Emitted to the main window, which changes that pane's active tab.
+ */
+export type FullColumnsPick = {
+  pane: PaneSide
+  pick: HeaderColumnPick
+}
+
 /**
  *  `function-key-bar-hide-requested`: the function key bar's right-click context
  *  menu's "Hide function key bar" item was clicked. No payload: the frontend
@@ -14291,6 +14299,22 @@ export type GuidProof =
    *  Cmdr kept the proof can't show a sign-in recorded its GUID.
    */
   | 'unauthenticated'
+
+// What a header popup's column row does to the pane it was opened over.
+export type HeaderColumnPick =
+  // "Automatic column widths": flip the tab between auto and manual.
+  | { kind: 'autoWidths' }
+  // A column's check: show or hide it in the tab.
+  | { kind: 'toggle'; column: FullColumn }
+
+/**
+ *  The header popup's column rows, present over a Full file pane (where the columns are the user's
+ *  to set): which toggleable columns the pane's tab shows, and its "Automatic column widths" state.
+ */
+export type HeaderColumns = {
+  autoWidths: boolean
+  visible: FullColumn[]
+}
 
 // The card's headline, as parts.
 export type Headline = {
@@ -14806,12 +14830,12 @@ export type InPageContextMenuRequest =
   | { menu: 'parentRow'; parentPath: string; anchor: MenuAnchor | null }
   // `show_tab_context_menu`'s.
   | { menu: 'tab'; isPinned: boolean; canClose: boolean; hasOtherUnpinnedTabs: boolean }
-  // `show_date_sort_menu`'s.
+  // `show_header_sort_menu`'s.
   | {
-      menu: 'dateSort'
+      menu: 'headerSort'
       pane: PaneSide
       requested: SortColumn | null
-      autoColumnWidths: boolean | null
+      columns: HeaderColumns | null
       anchor: MenuAnchor | null
     }
   // `show_function_key_bar_context_menu`'s (none).
@@ -27416,6 +27440,11 @@ export type TabInfo = {
    *  off). Absent from an older frontend's push, which reads as auto.
    */
   manualColumnWidths?: boolean
+  /**
+   *  The tab's toggled-on Full-view columns. Absent from an older frontend's push, which reads as
+   *  Size and Date (`FullColumnSet::DEFAULT`).
+   */
+  visibleColumns?: FullColumn[]
 }
 
 /**

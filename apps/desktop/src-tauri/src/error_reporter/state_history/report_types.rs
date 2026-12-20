@@ -72,6 +72,9 @@ pub struct DiagnosticPaneSnapshot {
     pub selected_files: usize,
     pub selected_folders: usize,
     pub tab_count: usize,
+    /// The active tab's toggled-on Full-view columns, or `None` when the pane reported no tab.
+    #[specta(type = Option<Vec<cmdr_menu::columns::FullColumn>>)]
+    pub visible_columns: Option<cmdr_menu::columns::FullColumnSet>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]

@@ -23,6 +23,7 @@ import { installLayoutMock } from '#lib/test-layout.js'
 import { listFocusCases } from './test-list-focus.svelte'
 import type { SortColumn, SortOrder } from '../types'
 import type { DateColumn } from '../displayed-date'
+import type { ColumnId } from './full-list-column-model'
 
 vi.mock('#lib/tauri-commands/index.js', async () =>
   (await import('./test-file-list-mocks')).tauriCommandsMock({
@@ -259,8 +260,7 @@ describe('FullListHeader a11y', () => {
     dateColumn: DateColumn
     dateFallbackNote: string | undefined
     showExtensionInName: boolean
-    showDateColumn: boolean
-    gitColumnVisible: boolean
+    present: ReadonlySet<ColumnId>
     skipTransition: boolean
     scrollbarWidth: number
     onSortChange?: (column: SortColumn) => void
@@ -279,8 +279,7 @@ describe('FullListHeader a11y', () => {
         dateColumn: 'modified',
         dateFallbackNote: undefined,
         showExtensionInName: false,
-        showDateColumn: true,
-        gitColumnVisible: false,
+        present: new Set<ColumnId>(['ext', 'size', 'date']),
         skipTransition: false,
         scrollbarWidth: 0,
         onSortChange: vi.fn(),
@@ -303,7 +302,7 @@ describe('FullListHeader a11y', () => {
 
   it('the optional Git column has no a11y violations', async () => {
     // The Git cell is a label, not a trigger: it carries a `title` and no role.
-    await expectNoA11yViolations(await mountHeader({ gitColumnVisible: true }))
+    await expectNoA11yViolations(await mountHeader({ present: new Set<ColumnId>(['git', 'ext', 'size', 'date']) }))
   })
 
   it('an unfocused pane has no a11y violations', async () => {
@@ -358,7 +357,12 @@ describe('FullListHeader a11y', () => {
 
   it('every branch at once has no a11y violations', async () => {
     await expectNoA11yViolations(
-      await mountHeader({ showExtensionInName: true, gitColumnVisible: true, skipTransition: true, sortBy: 'size' }),
+      await mountHeader({
+        showExtensionInName: true,
+        present: new Set<ColumnId>(['git', 'size', 'date']),
+        skipTransition: true,
+        sortBy: 'size',
+      }),
     )
   })
 })

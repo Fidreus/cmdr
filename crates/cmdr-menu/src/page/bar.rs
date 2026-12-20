@@ -12,6 +12,7 @@ use serde::Serialize;
 
 use crate::accelerators::to_accelerator;
 use crate::bar::{menus_on, rebound_row_key, spec_accelerator};
+use crate::columns::FullColumnSet;
 use crate::enabled::{MenuItemInputs, entry_enabled};
 use crate::ids::{
     PIN_TAB_MENU_ID, SELECT_SAME_KIND_ID, UNDO_TRASH_ID, VIEW_MODE_BRIEF_LEFT_ID, VIEW_MODE_FULL_LEFT_ID,
@@ -44,6 +45,8 @@ pub struct BarInputs {
     /// Whether the focused pane's tab sizes its Full-view columns itself (View > Automatic column
     /// widths, which the frontend pushes).
     pub auto_column_widths: bool,
+    /// Which Full-view columns the focused pane's tab shows (View > Columns, which the frontend pushes).
+    pub visible_columns: FullColumnSet,
     pub active_pane: Pane,
     pub view_mode_left: ViewMode,
     pub view_mode_right: ViewMode,
@@ -76,6 +79,7 @@ impl BarInputs {
             show_hidden_files: false,
             show_menu_bar: true,
             auto_column_widths: true,
+            visible_columns: FullColumnSet::DEFAULT,
             active_pane: Pane::Left,
             view_mode_left: ViewMode::Brief,
             view_mode_right: ViewMode::Brief,
@@ -197,6 +201,11 @@ fn rows(spec: &'static SubmenuSpec, inputs: &BarInputs, platform: Platform) -> V
                         ),
                         CheckRole::AutoColumnWidths => (
                             inputs.auto_column_widths,
+                            CheckKind::Checkbox,
+                            key_hint(check.id, check.accelerator.on(platform), None, inputs, platform),
+                        ),
+                        CheckRole::Column(column) => (
+                            inputs.visible_columns.contains(column),
                             CheckKind::Checkbox,
                             key_hint(check.id, check.accelerator.on(platform), None, inputs, platform),
                         ),

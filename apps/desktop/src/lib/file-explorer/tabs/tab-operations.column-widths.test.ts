@@ -88,3 +88,58 @@ describe('persistence', () => {
     expect(getActiveTab(restored).columnWidths).toEqual({ mode: 'auto' })
   })
 })
+
+describe('visible columns', () => {
+  function managerWithTagsTab(): TabManager {
+    const tab = createInitialTabState('/Users/test', 'root')
+    tab.visibleColumns = new Set(['tags', 'date'] as const)
+    return createTabManager(tab)
+  }
+
+  it('a new tab starts with Size and Date', () => {
+    expect([...createInitialTabState('/Users/test', 'root').visibleColumns].sort()).toEqual(['date', 'size'])
+  })
+
+  it('a new tab inherits the active tab’s columns as its own set', () => {
+    const mgr = managerWithTagsTab()
+    const active = getActiveTab(mgr)
+    newTab('left', () => mgr, identity)
+    const clone = getAllTabs(mgr).find((t) => t.id !== active.id)
+    expect(clone?.visibleColumns).toEqual(active.visibleColumns)
+    expect(clone?.visibleColumns).not.toBe(active.visibleColumns)
+  })
+
+  it('a folder opened in a new tab inherits them too', () => {
+    const mgr = managerWithTagsTab()
+    openLocationInNewTab({
+      pane: 'left',
+      location: { volumeId: 'root', path: '/Users/test/photos' },
+      getTabMgr: () => mgr,
+      background: false,
+    })
+    expect([...getActiveTab(mgr).visibleColumns]).toEqual(['tags', 'date'])
+  })
+
+  it('persists as a stable array and restores as a set', () => {
+    const persisted = buildPersistedPaneTabs(managerWithTagsTab())
+    expect(persisted.tabs[0].visibleColumns).toEqual(['tags', 'date'])
+    const restored = createTabManagerFromPersisted(structuredClone(persisted))
+    expect(getActiveTab(restored).visibleColumns).toEqual(new Set(['tags', 'date']))
+  })
+
+  it('reads a tab saved before the field as Size and Date, and an empty array as all off', () => {
+    const old: PersistedTab = {
+      id: 'old-tab',
+      path: '/Users/test',
+      volumeId: 'root',
+      sortBy: 'name',
+      sortOrder: 'ascending',
+      viewMode: 'full',
+      pinned: false,
+    }
+    const restoredOld = createTabManagerFromPersisted({ tabs: [old], activeTabId: 'old-tab' })
+    expect([...getActiveTab(restoredOld).visibleColumns].sort()).toEqual(['date', 'size'])
+    const none = createTabManagerFromPersisted({ tabs: [{ ...old, visibleColumns: [] }], activeTabId: 'old-tab' })
+    expect(getActiveTab(none).visibleColumns.size).toBe(0)
+  })
+})

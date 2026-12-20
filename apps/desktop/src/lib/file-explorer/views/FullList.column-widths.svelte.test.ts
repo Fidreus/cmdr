@@ -13,6 +13,7 @@ import { flushSync, tick } from 'svelte'
 import { fileEntry, mountFullList } from './test-full-list'
 import { _setMeasureForTests } from './measure-column-widths'
 import type { ColumnWidthsState } from './full-list-column-widths'
+import { DEFAULT_VISIBLE, type ToggleableColumn, type VisibleColumns } from './full-list-column-model'
 
 vi.mock('#lib/tauri-commands/index.js', async () => (await import('./test-file-list-mocks')).tauriCommandsMock())
 vi.mock('#lib/icon-cache.js', async () => (await import('./test-file-list-mocks')).iconCacheMock())
@@ -139,5 +140,86 @@ describe('FullList column widths', () => {
     await tick()
     expect(live.columnWidthsState.mode).toBe('manual')
     if (live.columnWidthsState.mode === 'manual') expect(live.columnWidthsState.widths.size).toBe(40)
+  })
+})
+
+describe('FullList column visibility', () => {
+  async function mountVisible(clientWidth: number, initial: ColumnWidthsState = { mode: 'auto' }) {
+    const live = $state<{ columnWidthsState: ColumnWidthsState; visibleColumns: VisibleColumns }>({
+      columnWidthsState: initial,
+      visibleColumns: DEFAULT_VISIBLE,
+    })
+    const onVisible = vi.fn((next: VisibleColumns) => {
+      live.visibleColumns = next
+    })
+    const list = await mountFullList({
+      entries,
+      viewport: { clientHeight: 400, clientWidth, offsetWidth: clientWidth },
+      liveProps: live,
+      props: {
+        onColumnWidthsStateChange: (next: ColumnWidthsState) => {
+          live.columnWidthsState = next
+        },
+        onVisibleColumnsChange: onVisible,
+      },
+    })
+    const component = list.component as unknown as {
+      setColumnVisible: (column: ToggleableColumn, on: boolean) => void
+    }
+    return { list, live, onVisible, component }
+  }
+  const cellColumns = (target: HTMLElement) =>
+    [...(target.querySelector('.file-entry')?.children ?? [])].map((el) => el.className.match(/col-(\w+)/)?.[1])
+
+  it('hides and shows each column in the tab, cells, header, and grid together', async () => {
+    const { list, live, onVisible, component } = await mountVisible(800)
+    expect(cellColumns(list.target).filter(Boolean)).toEqual(['name', 'ext', 'size', 'date'])
+
+    component.setColumnVisible('size', false)
+    await tick()
+    expect([...live.visibleColumns]).toEqual(['date'])
+    expect(cellColumns(list.target).filter(Boolean)).toEqual(['name', 'ext', 'date'])
+    expect(rowTemplate(list.target)).toMatch(/^16px 1fr \d+px \d+px$/)
+    expect(handles(list.target).map((h) => h.dataset.column)).toEqual(['name', 'ext', 'date'])
+
+    component.setColumnVisible('tags', true)
+    component.setColumnVisible('attributes', true)
+    await tick()
+    expect(cellColumns(list.target).filter(Boolean)).toEqual(['name', 'ext', 'tags', 'date', 'attributes'])
+    expect(list.target.querySelector('.header-label[data-column="tags"]')?.textContent).toBe('Tags')
+    // An empty track still sizes to its header label (7 px per character).
+    expect(rowTemplate(list.target)).toMatch(/^16px 1fr \d+px \d+px \d+px \d+px$/)
+
+    // A no-op toggle writes nothing.
+    const calls = onVisible.mock.calls.length
+    component.setColumnVisible('tags', true)
+    expect(onVisible).toHaveBeenCalledTimes(calls)
+  })
+
+  it('a narrow auto pane drops Attributes before the date; manual drops nothing', async () => {
+    const { list, component } = await mountVisible(330)
+    component.setColumnVisible('attributes', true)
+    await tick()
+    expect(cellColumns(list.target)).not.toContain('attributes')
+
+    const manual: ColumnWidthsState = { mode: 'manual', widths: { name: 300, ext: 40, size: 70, date: 120 } }
+    const narrowManual = await mountVisible(250, manual)
+    narrowManual.component.setColumnVisible('attributes', true)
+    await tick()
+    expect(cellColumns(narrowManual.list.target)).toContain('attributes')
+  })
+
+  it('a drag commits Ext, Size, and the date even while they’re hidden, so an older build keeps the layout', async () => {
+    const { list, live, component } = await mountVisible(800)
+    component.setColumnVisible('size', false)
+    component.setColumnVisible('date', false)
+    await tick()
+    const nameHandle = handles(list.target).find((h) => h.dataset.column === 'name')
+    if (!nameHandle) throw new Error('no Name handle')
+    drag(nameHandle, 400, 300)
+    await tick()
+    expect(live.columnWidthsState.mode).toBe('manual')
+    if (live.columnWidthsState.mode !== 'manual') return
+    expect(Object.keys(live.columnWidthsState.widths).sort()).toEqual(['date', 'ext', 'name', 'size'])
   })
 })

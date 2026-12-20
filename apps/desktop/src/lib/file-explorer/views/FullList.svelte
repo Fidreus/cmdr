@@ -75,9 +75,10 @@
         computeFullListMinWidths,
         holdSizeColumnWidth,
         measureFullListNameWidth,
+        type ColumnWidths,
     } from './measure-column-widths'
-    import { fitFullListColumns } from './full-list-column-fit'
     import type { ColumnWidthsState } from './full-list-column-widths'
+    import type { ToggleableColumn, VisibleColumns } from './full-list-column-model'
     import { createFullListColumns } from './full-list-columns.svelte'
     import { nameKindOf } from '#lib/utils/file-extension.js'
     import { shownName } from '#lib/path/escape.js'
@@ -241,6 +242,10 @@
          * set (search results) leaves it out and stays auto.
          */
         onColumnWidthsStateChange?: (next: ColumnWidthsState) => void
+        /** The tab's toggled-on columns (`full-list-column-model.ts`). Absent means `DEFAULT_VISIBLE`. */
+        visibleColumns?: VisibleColumns
+        /** Makes `next` the tab's visible columns. Absent: a list that isn't a tab's (search results). */
+        onVisibleColumnsChange?: (next: VisibleColumns) => void
     }
 
     const {
@@ -295,6 +300,8 @@
         onActivateTrailingRow,
         columnWidthsState,
         onColumnWidthsStateChange,
+        visibleColumns,
+        onVisibleColumnsChange,
     }: Props = $props()
 
     /** Every row the list draws: the entries (`..` included, `totalCount`) and the trailing row. */
@@ -399,7 +406,7 @@
     )
 
     // Column widths are declared after the virtual window, which gates parent-row inclusion.
-    let columnWidths = $state({ ext: 60, size: 115, date: 80 })
+    let columnWidths = $state<ColumnWidths>({ ext: 60, tags: 60, size: 115, date: 80, attributes: 80 })
     /** The rows the current `columnWidths` were measured for; see `holdSizeColumnWidth`. */
     let widthsRowsKey = ''
     let skipTransition = $state(false)
@@ -485,7 +492,7 @@
      * a setting, a refresh) or a pane resize re-latches. So a scroll from short
      * extensions to long ones widens the Ext track but can't drop the date mid-scroll.
      */
-    let fitWidths = $state({ ext: 60, size: 115, date: 80 })
+    let fitWidths = $state<ColumnWidths>({ ext: 60, tags: 60, size: 115, date: 80, attributes: 80 })
     /** The measuring key and visible range `fitWidths` was latched under, and whether it froze. */
     let fitLatch = { key: '', first: -1, last: -1, frozen: false }
 
@@ -498,25 +505,23 @@
         })
     })
 
-    /**
-     * Which optional columns fit THIS pane (`full-list-column-fit.ts`): a narrow
-     * pane drops the date, then Ext, so Name never collapses to 0 px. Fed the
-     * widths measured with the `showExtensionInName` SETTING, never the fitted
-     * layout, or a dropped Ext would measure 0 and fit again.
-     */
-    /** Whether the Size column takes a track: off only for a kind whose rows carry no sizes (a share list). */
-    const showSizeColumn = $derived(listWords?.rowsHaveNoSizes !== true)
+    /** Whether the rows carry sizes / dates at all: off only for a kind like a share list (`ListWords`). */
+    const hasSizes = $derived(listWords?.rowsHaveNoSizes !== true)
     const hasDates = $derived(listWords?.rowsHaveNoDates !== true)
 
-    // ==== Column widths: auto (shrink-wrapped) or the tab's manual tracks (#804) ====
+    // ==== Columns: which show (toggles, data, fit) and their widths, auto or the tab's manual tracks ====
     const columns = createFullListColumns({
         state: () => columnWidthsState,
         onChange: () => onColumnWidthsStateChange,
+        visible: () => visibleColumns,
+        onVisibleChange: () => onVisibleColumnsChange,
+        // The fit runs on the SETTING-driven Ext, never the fitted one, or a dropped Ext would fit again.
+        data: () => ({ hasDates, hasSizes, showExtensionInName, git: gitColumnVisible }),
         scale: () => getEffectiveScale(),
         rowAreaWidth: () => listClientWidth,
         iconWidth: () => iconColWidth,
-        present: () => ({ git: gitColumnVisible, ext: !extInName, size: showSizeColumn, date: showDateColumn }),
         auto: () => ({ ...columnWidths, git: GIT_COLUMN_WIDTH }),
+        fitWidths: () => ({ ...fitWidths, git: GIT_COLUMN_WIDTH }),
         minWidths: () => minWidths,
         fitName: () =>
             measureFullListNameWidth({
@@ -528,27 +533,14 @@
             }),
     })
 
-    const columnFit = $derived(
-        columns.isManual
-            ? // Manual tracks never drop: the list scrolls sideways instead.
-              { showDate: hasDates, showExt: true }
-            : fitFullListColumns({
-            rowAreaWidth: listClientWidth,
-            iconWidth: iconColWidth,
-            gitWidth: gitColumnVisible ? GIT_COLUMN_WIDTH : 0,
-            widths: fitWidths,
-            scale: getEffectiveScale(),
-            hasDates,
-            hasSizes: showSizeColumn,
-        }),
-    )
-    const showDateColumn = $derived(columnFit.showDate)
+    /** The tracks the row draws (`full-list-columns.svelte.ts`); each cell below renders when its column is here. */
+    const present = $derived(columns.present)
     /**
      * Whether the extension rides in the Name column, so there's no Ext track: the
      * `showExtensionInName` setting, or a pane too narrow for Ext. Everything the
      * Ext track touches (cells, header, rename span, row name) reads this.
      */
-    const extInName = $derived(showExtensionInName || !columnFit.showExt)
+    const extInName = $derived(showExtensionInName || !present.has('ext'))
 
     const gridTemplate = $derived(columns.layout.gridTemplate)
     /** Each column's drag floor: its header label plus the caret's room. */
@@ -569,6 +561,11 @@
     /** "Automatic column widths": `true` back to auto, `false` manual from the widths on screen. */
     export function setAutoColumnWidths(auto: boolean): void {
         columns.setAuto(auto)
+    }
+
+    /** Shows or hides a toggleable column in this tab (View > Columns, the header menu, the palette). */
+    export function setColumnVisible(column: ToggleableColumn, on: boolean): void {
+        columns.setVisible(column, on)
     }
 
     /**
@@ -994,9 +991,7 @@
         {dateColumn}
         {dateFallbackNote}
         showExtensionInName={extInName}
-        {showDateColumn}
-        {showSizeColumn}
-        {gitColumnVisible}
+        {present}
         {skipTransition}
         {scrollbarWidth}
         {clearsSortLabel}
@@ -1094,7 +1089,7 @@
                                 details: {
                                     host: extInName ? undefined : file.resticMeta?.hostname,
                                     description: extInName ? undefined : rowDescription(file),
-                                    size: showSizeColumn
+                                    size: hasSizes
                                         ? rowSizeText({
                                               override: sizeOverride.override,
                                               triads: sizeTriads,
@@ -1156,7 +1151,7 @@
                             <!-- The field itself is laid over this slot from beside the listbox. -->
                             <div
                                 class="col-rename"
-                                class:has-git={gitColumnVisible}
+                                class:has-git={present.has('git')}
                                 class:no-ext-col={extInName}
                                 use:holdRenameSlot
                             ></div>
@@ -1181,7 +1176,7 @@
                                     label={ARCHIVED_FILE_LABEL}
                                     tooltip={ARCHIVED_FILE_TOOLTIP}
                                 />{/if}{#if showTags}<TagDots tags={file.tags} />{/if}</span>
-                            {#if gitColumnVisible}
+                            {#if present.has('git')}
                                 <!-- The glyph draws from `data-glyph` (CSS `content`), not a text node: it's
                                      an icon whose word is in the row's name, and a letter sitting between the
                                      name and Ext cells would break the name's label-in-name match (WCAG 2.5.3). -->
@@ -1205,7 +1200,10 @@
                                 ></span>
                             {/if}
                         {/if}
-                        {#if showSizeColumn}
+                        {#if present.has('tags')}
+                            <span class="col-tags" data-column="tags"></span>
+                        {/if}
+                        {#if present.has('size')}
                         <span
                             class="col-size"
                             aria-label={sizeOverride.tooltip ?? sizeOverride.override}
@@ -1298,13 +1296,16 @@
                             {/if}
                         </span>
                         {/if}
-                        {#if showDateColumn}
+                        {#if present.has('date')}
                             <!-- Every date the entry carries, built on hover only: a row renders far more often than anyone hovers it. -->
                             <span class="col-date" use:tooltip={{ html: () => buildDateTooltip(file, formattedDate, dateColumn).html }}>
                                 {#each date.segments as seg, i (i)}{#if seg.ageClass}<span class={seg.ageClass}
                                             >{seg.text}</span
                                         >{:else}{seg.text}{/if}{/each}
                             </span>
+                        {/if}
+                        {#if present.has('attributes')}
+                            <span class="col-attributes" data-column="attributes"></span>
                         {/if}
                     </div>
                 {/each}
@@ -1696,6 +1697,14 @@
 
     .file-entry.is-selected .col-git {
         color: var(--color-selection-fg);
+    }
+
+    /* The Tags and Attributes tracks: their cells clip to the track like Ext's. */
+    .col-tags,
+    .col-attributes {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
     }
 
     .col-ext {

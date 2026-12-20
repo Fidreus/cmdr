@@ -39,6 +39,7 @@ fn raw(sequence: u64) -> RawStateSnapshot {
             selected_files: 2,
             selected_folders: 3,
             tab_count: 4,
+            visible_columns: Some(cmdr_menu::columns::FullColumnSet::DEFAULT),
         }],
         operations: vec![RawOperationSnapshot {
             operation_id: Some(OPERATION_ID.to_string()),

@@ -22,7 +22,7 @@ import { canOpenTerminalIn } from '#lib/open-terminal/terminal-target.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { getFocusedPanePath, getFocusedPaneVolumeId } from '../focused-pane-reads'
 import { capabilitiesFor, capabilitiesForPane } from './volume-capabilities'
-import { focusedPaneAutoColumnWidths } from '../column-widths-menu-sync.svelte'
+import { focusedPaneAutoColumnWidths, focusedPaneVisibleColumns } from '../full-columns-menu-sync.svelte'
 
 const log = getAppLogger('fileExplorer')
 
@@ -43,6 +43,10 @@ const RULES: { readonly [Id in CommandId]?: (place: FocusedPlace) => boolean } =
   'file.changeAttributes': ({ volumeId, path }) => capabilitiesForPane(volumeId, path).canChangeAttributes,
   // Not the place but the view: Full view of a file pane, where the widths are the user's to set.
   'view.toggleAutoColumnWidths': () => focusedPaneAutoColumnWidths() !== null,
+  'view.toggleColumnTags': () => focusedPaneVisibleColumns() !== null,
+  'view.toggleColumnSize': () => focusedPaneVisibleColumns() !== null,
+  'view.toggleColumnDate': () => focusedPaneVisibleColumns() !== null,
+  'view.toggleColumnAttributes': () => focusedPaneVisibleColumns() !== null,
 }
 
 const GATED = Object.keys(RULES) as CommandId[]

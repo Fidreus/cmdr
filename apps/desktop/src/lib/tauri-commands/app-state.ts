@@ -9,6 +9,7 @@ import {
   type SelectedRows,
   type ServicesSelection,
 } from '#lib/ipc/bindings.js'
+import type { ToggleableColumn } from '#lib/file-explorer/views/full-list-column-model.js'
 import type { SameKindTarget } from '#lib/file-explorer/selection/select-same-kind.js'
 import type { TrashUndoTarget } from '#lib/file-operations/delete/trash-undo.js'
 import type { OperationGate } from '#lib/ui/dialog-registry.js'
@@ -227,12 +228,21 @@ export async function syncMenuShowMenuBar(checked: boolean): Promise<void> {
 
 /**
  * One-way push of the focused pane's "Automatic column widths" state onto View > Automatic column
- * widths' check. Its only writer is `pane/column-widths-menu-sync.svelte.ts`; whether the row is
+ * widths' check. Its only writer is `pane/full-columns-menu-sync.svelte.ts`; whether the row is
  * enabled is the focused-pane gate's (`pane/volume/focused-pane-availability.svelte.ts`).
  */
 export async function updateAutoColumnWidthsMenu(checked: boolean): Promise<void> {
   // eslint-disable-next-line cmdr/no-raw-tauri-invoke -- generic <R: Runtime> command, excluded from specta bindings (see the `ipc.rs` manifest)
   await invoke('update_auto_column_widths_menu', { checked })
+}
+
+/**
+ * One-way push of the focused tab's visible Full-view columns onto View > Columns' checks
+ * (and the header popup's). Same writer and gate as `updateAutoColumnWidthsMenu`.
+ */
+export async function updateVisibleColumnsMenu(columns: ToggleableColumn[]): Promise<void> {
+  // eslint-disable-next-line cmdr/no-raw-tauri-invoke -- generic <R: Runtime> command, excluded from specta bindings (see the `ipc.rs` manifest)
+  await invoke('update_visible_columns_menu', { columns })
 }
 
 /**

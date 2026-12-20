@@ -8,7 +8,7 @@ menus through `cmdr-demo` (`crates/cmdr-demo/CLAUDE.md`).
 
 - `bar.rs`: `MENU_BAR`, the macOS, Windows, and Linux bars, one row per item, in the words `spec.rs` defines. `ids.rs`:
   every menu id and the id ↔ command map. `enabled.rs`: the enabled-state fold. `click.rs`: what a row's click asks for.
-- `sort.rs` (Sort by checks), `labels.rs` (the live labels as key + tokens), `accelerators.rs` (frontend shortcut ↔
+- `sort.rs` (Sort by), `columns.rs` (View > Columns), `labels.rs` (live labels), `accelerators.rs` (frontend shortcut ↔
   Tauri accelerator ↔ macOS glyphs).
 - `context/`: the right-click menus. `file.rs` (the file menu), `popups.rs` (the small ones), `click.rs` (what a pick
   asks for), `image_index.rs` (the image-search group). Pinned by `context_test.rs`.

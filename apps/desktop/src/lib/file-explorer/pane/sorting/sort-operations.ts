@@ -13,7 +13,8 @@
  * the command bodies.
  */
 
-import { resortListing, showDateSortMenu, type MenuAnchor } from '#lib/tauri-commands/index.js'
+import { resortListing, showHeaderSortMenu, type MenuAnchor } from '#lib/tauri-commands/index.js'
+import type { HeaderColumns } from '#lib/ipc/bindings.js'
 import { getDirectorySortMode } from '#lib/settings/reactive-settings.svelte.js'
 import { getSnapshot, snapshotIdFromPanePath } from '#lib/search/snapshot-store.svelte.js'
 import { nextSnapshotSort, sortSnapshot } from '#lib/search/snapshot-sort.svelte.js'
@@ -34,10 +35,11 @@ export interface SortOperationsDeps {
   getShowHiddenFiles: () => boolean
   getFocusedPane: () => 'left' | 'right'
   /**
-   * The pane's "Automatic column widths" state where its widths are the user's to set (a file
-   * pane's Full view), else `null`: the header popup shows the check only then.
+   * The pane's Full-view column state (visible columns and "Automatic column widths") where its
+   * columns are the user's to set (a file pane's Full view), else `null`: the header popup shows its
+   * column rows only then.
    */
-  getAutoColumnWidths?: (pane: 'left' | 'right') => boolean | null
+  getHeaderColumns?: (pane: 'left' | 'right') => HeaderColumns | null
 }
 
 export interface SortOperations {
@@ -55,10 +57,10 @@ export interface SortOperations {
   setSortColumn: (column: SortColumn, pane?: 'left' | 'right') => void
   /** Sets the sort order for a pane (defaults to focused). Palette entry. */
   setSortOrder: (order: 'asc' | 'desc' | 'toggle', pane?: 'left' | 'right') => void
-  /** Opens the header's native Sort by popup over `pane`, its requested column checked: at
+  /** Opens the header's native popup over `pane`, its requested column checked: at
    *  `anchor` (the chevron), or at the pointer when `null` (a right-click). Resolves when the
-   *  menu closes; the pick comes back through `pickSortColumn`. */
-  openDateSortMenu: (pane: 'left' | 'right', anchor: MenuAnchor | null) => Promise<void>
+   *  menu closes; a sort pick comes back through `pickSortColumn`. */
+  openHeaderSortMenu: (pane: 'left' | 'right', anchor: MenuAnchor | null) => Promise<void>
   /** A Sort by popup pick: sorts `pane` by `column` at its default order, or does nothing
    *  when that's the column the pane already asked for (the checked item). */
   pickSortColumn: (pane: 'left' | 'right', column: SortColumn) => Promise<void>
@@ -253,8 +255,8 @@ export function createSortOperations(deps: SortOperationsDeps): SortOperations {
     return deps.getPaneSort(pane).sortBy
   }
 
-  async function openDateSortMenu(pane: 'left' | 'right', anchor: MenuAnchor | null): Promise<void> {
-    await showDateSortMenu(pane, requestedColumn(pane), deps.getAutoColumnWidths?.(pane) ?? null, anchor)
+  async function openHeaderSortMenu(pane: 'left' | 'right', anchor: MenuAnchor | null): Promise<void> {
+    await showHeaderSortMenu(pane, requestedColumn(pane), deps.getHeaderColumns?.(pane) ?? null, anchor)
   }
 
   async function pickSortColumn(pane: 'left' | 'right', column: SortColumn): Promise<void> {
@@ -269,7 +271,7 @@ export function createSortOperations(deps: SortOperationsDeps): SortOperations {
     setSort,
     setSortColumn,
     setSortOrder,
-    openDateSortMenu,
+    openHeaderSortMenu,
     pickSortColumn,
   }
 }

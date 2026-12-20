@@ -54,6 +54,14 @@ pub const SHOW_HIDDEN_FILES_ID: &str = "show_hidden_files";
 /// columns. Its pick runs `view.toggleAutoColumnWidths`; the frontend's push moves the check
 /// (`update_auto_column_widths_menu`), and the focused-pane gate greys it outside Full view.
 pub const AUTO_COLUMN_WIDTHS_ID: &str = "auto_column_widths";
+/// View > Columns' four checks (`crate::columns::FullColumn`), checked while the focused pane's tab
+/// shows that Full-view column. Each pick runs its `view.toggleColumn…` command; the frontend's push
+/// moves the checks (`update_visible_columns_menu`), and the focused-pane gate greys them outside
+/// Full view.
+pub const COLUMN_TAGS_ID: &str = "column_tags";
+pub const COLUMN_SIZE_ID: &str = "column_size";
+pub const COLUMN_DATE_ID: &str = "column_date";
+pub const COLUMN_ATTRIBUTES_ID: &str = "column_attributes";
 /// View mode CheckMenuItems, one pair per pane, nested under per-pane submenus
 /// (View > Left pane > Full view / Brief view, and the same for Right pane).
 /// The keyboard shortcut (⌘1/⌘2 by default) only attaches to the items belonging
@@ -447,6 +455,10 @@ pub fn menu_id_to_command(menu_id: &str) -> Option<(&'static str, CommandScope)>
         SWITCH_PANE_ID => Some(("pane.switch", CommandScope::FileScoped)),
         SWAP_PANES_ID => Some(("pane.swap", CommandScope::FileScoped)),
         AUTO_COLUMN_WIDTHS_ID => Some(("view.toggleAutoColumnWidths", CommandScope::FileScoped)),
+        COLUMN_TAGS_ID => Some(("view.toggleColumnTags", CommandScope::FileScoped)),
+        COLUMN_SIZE_ID => Some(("view.toggleColumnSize", CommandScope::FileScoped)),
+        COLUMN_DATE_ID => Some(("view.toggleColumnDate", CommandScope::FileScoped)),
+        COLUMN_ATTRIBUTES_ID => Some(("view.toggleColumnAttributes", CommandScope::FileScoped)),
         CLONE_PANE_ID => Some(("pane.clone", CommandScope::FileScoped)),
         VIEW_FULL_SCREEN_ID => Some(("view.toggleFullScreen", CommandScope::FileScoped)),
         SHOW_MENU_BAR_ID => Some(("view.toggleMenuBar", CommandScope::App)),
@@ -591,6 +603,10 @@ pub fn command_id_to_menu_id(command_id: &str) -> Option<&'static str> {
         "pane.switch" => Some(SWITCH_PANE_ID),
         "pane.swap" => Some(SWAP_PANES_ID),
         "view.toggleAutoColumnWidths" => Some(AUTO_COLUMN_WIDTHS_ID),
+        "view.toggleColumnTags" => Some(COLUMN_TAGS_ID),
+        "view.toggleColumnSize" => Some(COLUMN_SIZE_ID),
+        "view.toggleColumnDate" => Some(COLUMN_DATE_ID),
+        "view.toggleColumnAttributes" => Some(COLUMN_ATTRIBUTES_ID),
         "pane.clone" => Some(CLONE_PANE_ID),
         "view.calculateFolderSizes" => Some(CALCULATE_FOLDER_SIZES_ID),
         "nav.back" => Some(GO_BACK_ID),

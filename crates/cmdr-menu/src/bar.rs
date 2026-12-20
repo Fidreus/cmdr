@@ -37,6 +37,7 @@
 //! it.
 
 use crate::accelerators::{same_chord, to_accelerator, to_menu_text};
+use crate::columns::FullColumn;
 use crate::ids::{
     ABOUT_ID, ACKNOWLEDGEMENTS_ID, AI_ACTIVITY_ID, APP_MENU_ID, ASK_CMDR_ID, AUTO_COLUMN_WIDTHS_ID,
     CALCULATE_FOLDER_SIZES_ID, CHANGE_ATTRIBUTES_ID, CHANGELOG_ID, CHECK_FOR_UPDATES_ID, CLI_INSTALL_ID, CLONE_PANE_ID,
@@ -69,6 +70,12 @@ use crate::spec::{
 use cmdr_sort::{SortColumn, SortOrder};
 
 /// A View > Sort by row: a check item showing whether the focused pane asked for `role`.
+/// One View > Columns row: tracked, so the enabled fold greys it outside a Full file pane and a key
+/// the user binds reaches it.
+const fn column_check(column: FullColumn) -> Entry {
+    check(column.menu_id(), column.label_key(), NONE, CheckRole::Column(column)).tracked()
+}
+
 const fn sort_check(id: &'static str, key: &'static str, accelerator: Accelerator, role: SortCheck) -> Entry {
     check(id, key, accelerator, CheckRole::Sort(role))
 }
@@ -496,6 +503,18 @@ pub const MENU_BAR: &[BarMenu] = &[
                 "menu.view.showHiddenFiles",
                 cmd_or_ctrl!("Shift+."),
                 CheckRole::ShowHiddenFiles,
+            ),
+            // Full view's toggleable columns, checked for the focused tab (`update_visible_columns_menu`).
+            submenu(
+                None,
+                "menu.view.columns",
+                SubmenuRole::Plain,
+                &[
+                    column_check(FullColumn::Tags),
+                    column_check(FullColumn::Size),
+                    column_check(FullColumn::Date),
+                    column_check(FullColumn::Attributes),
+                ],
             ),
             // Tracked: the enabled fold greys it outside a Full file pane (the frontend's
             // focused-pane gate), and a key the user binds reaches it.

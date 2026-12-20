@@ -3,6 +3,7 @@ import type { SortColumn, SortOrder } from '../types'
 import type { ViewMode } from '#lib/app-status-store.js'
 import type { Location } from '#lib/tauri-commands/index.js'
 import type { ColumnWidthsState } from '../views/full-list-column-widths'
+import type { ToggleableColumn, VisibleColumns } from '../views/full-list-column-model'
 
 export type TabId = string // crypto.randomUUID()
 
@@ -26,6 +27,12 @@ export interface TabState extends Location {
    * A new tab inherits the active tab's (`copyColumnWidthsState`). `views/full-list-column-widths.ts`.
    */
   columnWidths: ColumnWidthsState
+  /**
+   * Full view's toggled-on columns (Tags, Size, Date, Attributes). Replaced whole on every
+   * change, never mutated, and copied for a new tab (`copyVisibleColumns`), so two tabs never
+   * share one. `views/full-list-column-model.ts`.
+   */
+  visibleColumns: VisibleColumns
   pinned: boolean
   /** Saved on switch-away, restored on switch-to */
   cursorFilename: string | null
@@ -50,6 +57,8 @@ export interface PersistedTab extends Location {
   viewMode: ViewMode
   /** Absent in tabs saved before #804, read back as auto (`parseColumnWidthsState`). */
   columnWidths?: ColumnWidthsState
+  /** Absent in tabs saved before toggleable columns, read back as Size and Date (`parseVisibleColumns`). */
+  visibleColumns?: ToggleableColumn[]
   pinned: boolean
 }
 

@@ -109,6 +109,45 @@ export const mainWindowCommands: CommandSource[] = [
     shortcuts: { macos: [], windows: [], linux: [] },
     whileDialogOpen: BLOCKED_BY_DIALOGS,
   },
+  // Show or hide one Full-view column in the focused tab (`views/full-list-column-model.ts`). No
+  // default keys; View > Columns and the header's right-click menu carry them too. Greyed where the
+  // focused pane isn't a Full-view file listing.
+  {
+    id: 'view.toggleColumnTags',
+    nameKey: 'commands.viewToggleColumnTags.label',
+    descriptionKey: 'commands.viewToggleColumnTags.description',
+    scope: 'Main window',
+    showInPalette: true,
+    shortcuts: { macos: [], windows: [], linux: [] },
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+  },
+  {
+    id: 'view.toggleColumnSize',
+    nameKey: 'commands.viewToggleColumnSize.label',
+    descriptionKey: 'commands.viewToggleColumnSize.description',
+    scope: 'Main window',
+    showInPalette: true,
+    shortcuts: { macos: [], windows: [], linux: [] },
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+  },
+  {
+    id: 'view.toggleColumnDate',
+    nameKey: 'commands.viewToggleColumnDate.label',
+    descriptionKey: 'commands.viewToggleColumnDate.description',
+    scope: 'Main window',
+    showInPalette: true,
+    shortcuts: { macos: [], windows: [], linux: [] },
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+  },
+  {
+    id: 'view.toggleColumnAttributes',
+    nameKey: 'commands.viewToggleColumnAttributes.label',
+    descriptionKey: 'commands.viewToggleColumnAttributes.description',
+    scope: 'Main window',
+    showInPalette: true,
+    shortcuts: { macos: [], windows: [], linux: [] },
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+  },
   {
     // Total Commander's Alt+Shift+Enter: the size of every folder in the pane
     // whose exact size isn't known yet. Esc stops the calculation.

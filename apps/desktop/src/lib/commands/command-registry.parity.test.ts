@@ -107,6 +107,10 @@ const EXPECTED_NAMES: Record<string, string> = {
   'view.fullMode': 'Switch to Full view',
   'view.setMode': 'Set pane view mode',
   'view.toggleAutoColumnWidths': 'Toggle automatic column widths',
+  'view.toggleColumnTags': 'Show or hide the Tags column',
+  'view.toggleColumnSize': 'Show or hide the Size column',
+  'view.toggleColumnDate': 'Show or hide the Date column',
+  'view.toggleColumnAttributes': 'Show or hide the Attributes column',
   'view.zoom.set75': 'Zoom to 75%',
   'view.zoom.set100': 'Zoom to 100%',
   'view.zoom.set125': 'Zoom to 125%',
@@ -320,6 +324,10 @@ const EXPECTED_DESCRIPTIONS: Record<string, string | undefined> = {
     'Opens the item under the cursor in the app your rules pick for it, else in its default app, whatever Enter is set to do.',
   'view.reloadTheme': 'Reads your theme file again and applies it',
   'view.toggleAutoColumnWidths': 'Fits the Full view’s columns to the files, or keeps the widths you dragged.',
+  'view.toggleColumnTags': 'Lists each item’s tags in a column of their own.',
+  'view.toggleColumnSize': 'Shows each file’s size and each folder’s total.',
+  'view.toggleColumnDate': 'Shows the date modified, or the created or added date when you sort by it.',
+  'view.toggleColumnAttributes': 'Shows each item’s permissions and flags, like locked or hidden.',
   'view.calculateFolderSizes':
     'Shows the size of every folder in this pane that doesn’t have one yet. Esc stops the calculation.',
   'file.multiRename':

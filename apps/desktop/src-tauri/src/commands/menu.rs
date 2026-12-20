@@ -18,7 +18,7 @@ use crate::menu::{
 use cmdr_menu::context::ContextRow;
 use cmdr_menu::context::file::{FileMenuFacts, PaneFacts, TargetFacts};
 use cmdr_menu::context::popups::{
-    BreadcrumbVolume, breadcrumb_menu, date_sort_menu, function_key_bar_menu, parent_row_menu, queue_row_menu,
+    BreadcrumbVolume, breadcrumb_menu, function_key_bar_menu, header_sort_menu, parent_row_menu, queue_row_menu,
     tab_menu, viewer_text_menu,
 };
 use cmdr_menu::spec::Platform;
@@ -463,22 +463,23 @@ pub fn show_tab_context_menu(
     Ok(())
 }
 
-/// Shows a file list header's Sort by popup over `pane` (fire-and-forget): the three dates, the
+/// Shows a file list header's popup over `pane` (fire-and-forget): the three dates, the
 /// `requested` column's checked. At the pointer for a right-click, under the Full date header's
-/// chevron (`anchor`) for its click or key. `auto_column_widths` is a Full file pane's "Automatic
-/// column widths" state, which adds that check below the dates (`None` leaves it out). The pick comes back as `DateSortMenuPick`, carrying
-/// `pane`, from `on_menu_event`, same shape as [`show_tab_context_menu`].
+/// chevron (`anchor`) for its click or key. `columns` is a Full file pane's column state, which adds
+/// the column checks and "Automatic column widths" below the dates (`None` leaves them out). A pick
+/// comes back as `DateSortMenuPick` or `FullColumnsPick`, carrying `pane`, from `on_menu_event`,
+/// same shape as [`show_tab_context_menu`].
 #[tauri::command]
 #[specta::specta]
-pub fn show_date_sort_menu(
+pub fn show_header_sort_menu(
     window: Window<tauri::Wry>,
     pane: crate::menu::PaneSide,
     requested: Option<cmdr_listing::SortColumn>,
-    auto_column_widths: Option<bool>,
+    columns: Option<crate::menu::HeaderColumns>,
     anchor: Option<MenuAnchor>,
 ) -> Result<(), String> {
     crate::menu::page_context::note_native_popup(&window.app_handle().state::<MenuState<tauri::Wry>>());
-    let rows = date_sort_menu(pane, requested, auto_column_widths);
+    let rows = header_sort_menu(pane, requested, columns);
     let menu = build_popup(window.app_handle(), &rows, &ContextMenuShortcuts::default()).map_err(|e| e.to_string())?;
     popup_context_menu(&menu, window, anchor)
 }

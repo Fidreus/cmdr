@@ -2643,26 +2643,29 @@ This push is the MENU BAR's answer. The right-click menu's `Services` submenu ov
 for as long as that menu is up, out of the `paths` argument `handleContextMenu` already computes; nothing extra is
 pushed for it (`src-tauri/src/services_menu/DETAILS.md` § "The right-click menu's Services submenu").
 
-## Automatic column widths
+## Full-view columns: visibility and automatic widths
 
-The per-tab Full-view column widths themselves (auto or manual, the drag, the layout) are `../views/DETAILS.md` §
-"Resizable columns (#804)". This directory wires the tab state to the pane and to the three places the toggle lives.
+The per-tab Full-view columns themselves (the registry, visibility, the fit, auto or manual widths, the drag) are
+`../views/DETAILS.md` § "Column model" and § "Resizable columns (#804)". This directory wires the tab state to the pane
+and to the three places each toggle lives (the View menu, the header's right-click popup, the palette).
 
-- `DualPaneExplorer` hands `FilePane` the active tab's `columnWidths` and a setter that only mutates the tab; the
-  persistence subscriber saves the pane's tabs (its `getPaneColumnWidthsKey`). The search-results snapshot pane gets no
-  setter, so its Full view stays auto with no handles.
-- `toggleAutoColumnWidths(pane?)` (the palette command `view.toggleAutoColumnWidths`, the View menu row, and the header
-  popup's checkbox via `onAutoColumnWidthsPick`) asks `FilePane.setAutoColumnWidths`, which reaches the mounted
-  `FullList` so an untick seeds manual from the widths on screen.
-- `column-widths-menu-sync.svelte.ts`: `autoColumnWidthsOf(tab)` is the ONE answer (`true`/`false`, or `null` in Brief
-  view or on a snapshot pane) read by the header popup's checkbox, the availability rule
-  (`volume/focused-pane-availability.svelte.ts` greys the View row and the command on `null`), and the toggle.
-  `startColumnWidthsMenuSync()` (main window, `window-services.ts`) pushes the focused tab's mode to the View menu's
-  check (`update_auto_column_widths_menu`), deduped. **Why the frontend pushes**: only it knows the focused tab; Rust
-  puts muda's self-toggle back on click (`menu_handlers.rs`) and waits for the push, so a click refused behind a dialog
-  leaves the check right.
-- The tab mirror (`mcp/tab-mcp-sync.svelte.ts`) sends `manualColumnWidths`, shown as `[manual columns]` on the tab's
-  line in `cmdr://state`.
+- `DualPaneExplorer` hands `FilePane` the active tab's `columnWidths` and `visibleColumns`, each with a setter that only
+  replaces the tab's field; the persistence subscriber saves the pane's tabs (its `getPaneColumnsKey`, both fields). The
+  search-results snapshot pane gets no setters, so its Full view stays auto with no handles, and toggles do nothing
+  there.
+- `toggleAutoColumnWidths(pane?)` and `toggleColumn(column, pane?)` (the palette commands `view.toggleAutoColumnWidths`
+  and `view.toggleColumn{Tags,Size,Date,Attributes}`, the View menu rows, and the header popup's rows via ONE
+  `onFullColumnsPick`) ask `FilePane`, which reaches the mounted `FullList` (`setAutoColumnWidths`, `setColumnVisible`),
+  so an untick of auto seeds manual from the widths on screen.
+- `full-columns-menu-sync.svelte.ts`: `autoColumnWidthsOf(tab)`, `visibleColumnsOf(tab)`, and `headerColumnsOf(tab)` are
+  the ONE answer (`null` in Brief view or on a snapshot pane) read by the header popup's rows, the availability rule
+  (`volume/focused-pane-availability.svelte.ts` greys the View rows and the commands on `null`), and the toggles.
+  `startFullColumnsMenuSync()` (main window, `window-services.ts`) pushes the focused tab's mode and visible columns to
+  the View menu's checks (`update_auto_column_widths_menu`, `update_visible_columns_menu`), each deduped. **Why the
+  frontend pushes**: only it knows the focused tab; Rust puts muda's self-toggle back on click (`menu_handlers.rs`) and
+  waits for the push, so a click refused behind a dialog leaves the check right.
+- The tab mirror (`mcp/tab-mcp-sync.svelte.ts`) sends `manualColumnWidths` and `visibleColumns`, shown as
+  `[manual columns]` and (off the default Size and Date only) `[columns: …]` on the tab's line in `cmdr://state`.
 
 ## Analytics emitted from this directory
 

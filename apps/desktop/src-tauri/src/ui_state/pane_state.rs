@@ -4,6 +4,7 @@
 
 use crate::ignore_poison::RwLockIgnorePoison;
 pub use cmdr_listing::PaneSelection;
+use cmdr_menu::columns::FullColumnSet;
 use serde::{Deserialize, Serialize};
 use std::sync::RwLock;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -21,6 +22,15 @@ pub struct TabInfo {
     /// off). Absent from an older frontend's push, which reads as auto.
     #[serde(default)]
     pub manual_column_widths: bool,
+    /// The tab's toggled-on Full-view columns. Absent from an older frontend's push, which reads as
+    /// Size and Date (`FullColumnSet::DEFAULT`).
+    #[serde(default = "default_visible_columns")]
+    #[specta(type = Vec<cmdr_menu::columns::FullColumn>)]
+    pub visible_columns: FullColumnSet,
+}
+
+fn default_visible_columns() -> FullColumnSet {
+    FullColumnSet::DEFAULT
 }
 
 /// Represents a file entry in a pane (simplified subset of the main FileEntry).

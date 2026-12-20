@@ -613,20 +613,49 @@ costs the pane no column width and the measurer reserves none for it. ❌ Don't 
 Brief view is unaffected (it already renders `file.name` whole). The inline rename editor's column span shrinks in this
 mode (`.col-rename.no-ext-col`) so it doesn't bleed into the Size column now that the Ext track is gone.
 
-### Narrow panes drop the date, then Ext
+### Column model
 
-**Decision**: a Full pane too narrow for every column drops the date first, then Ext, Finder-style; icon and Size always
-stay. `fitFullListColumns` (`full-list-column-fit.ts`) decides from the pane's own scroller `clientWidth` (so the
-splitter counts, not just the window) and the measured `columnWidths`: a column stays while Name keeps
-`FULL_NAME_MIN_WIDTH` (120 px, about 18 characters) × the text scale. **Why**: with the splitter at its 25 % limit (~240
-px pane in a 950 px window, ~175 px at the 700 px minimum), `icon 1fr ext size date` left Name 0 px wide.
+**Decision**: one registry (`full-list-column-model.ts`) names Full's tracks (`ColumnId`: Name, Git, Ext, Tags, Size,
+date, Attributes, in `COLUMN_ORDER`), which the user toggles (`TOGGLEABLE_COLUMNS`: Tags, Size, Date, Attributes, as
+`ToggleableColumn`, generated from Rust's `cmdr_menu::columns::FullColumn`), what a narrow pane drops first
+(`FIT_DROP_ORDER`), and what each header sorts by (`sortColumnOf`). Every layout function and width record iterates it.
+**Why**: a new column (or #2132's reordering) is then a registry entry plus a cell, with no ladder of per-column
+branches to keep in step.
 
-- A list whose kind says its rows carry no dates (`ListWords.rowsHaveNoDates`, a share list) passes `hasDates: false`:
-  the date never shows, and Ext fits against Name alone. One whose rows carry no sizes (`ListWords.rowsHaveNoSizes`)
-  passes `hasSizes: false` and drops Size everywhere: its track, cells, header, and the row's accessible name. A kind
-  whose Ext holds prose (`ListWords.extIsProse`) gets the measurer's `extProse`, capping Ext at `PROSE_CAP_SAMPLE`
-  instead of `EXT_CAP_SAMPLE`. All default off, so a folder's layout is untouched (pinned in
-  `measure-column-widths.test.ts` and `FullList.narrow-pane.test.ts`).
+- **What a row draws** is three narrowings, in `full-list-columns.svelte.ts`: the tab's `visibleColumns`
+  (`TabState.visibleColumns`, default Size and Date, so tabs saved before this keep their look), then what the rows can
+  fill (`wantedColumns`: no date track for a list with no dates, no Size without sizes, Ext unless
+  `listing.showExtensionInName`, Git when automatic), then, in auto widths only, what fits (`fitFullListColumns`). The
+  result, `present`, drives the grid, the header cells, the row cells, and the handles. Ext and Git get no toggle: Ext
+  follows the setting and Git follows the repo.
+- **Hiding a column keeps the sort**: visibility never touches the tab's sort, so hiding the sorted column leaves the
+  rows in its order with no caret on screen; the menus still check it.
+- **Persisted** as `PersistedTab.visibleColumns`, an array in menu order (`serializeVisibleColumns`); absent or
+  malformed reads as the default, unknown ids drop, an empty array is "all off" (`parseVisibleColumns`). The set lives
+  in tab state as a `ReadonlySet` replaced whole on every toggle, so a new tab's copy never shares it.
+- **Tags and Attributes** render their tracks with empty `data-column` cells and a plain header label, and measure their
+  header label alone (`computeFullListColumnWidths`). Their cells, measurement, and sortable headers come with their
+  cell functions (`docs/specs/file-list-columns-plan.md`, lane E).
+- **Row names stay whole**: a row's accessible name keeps its size and date phrases whether those tracks are hidden or
+  fitted out, so a screen reader hears the same row in every layout.
+- Pinned by `full-list-column-model.test.ts`, `full-list-column-fit.test.ts`, and
+  `FullList.column-widths.svelte.test.ts` § visibility.
+
+### Narrow panes drop columns
+
+**Decision**: a Full pane in auto widths too narrow for every wanted column drops `FIT_DROP_ORDER` one at a time
+(Attributes, then Tags, then the date, then Ext), Finder-style; icon, Name, Git, and Size always stay.
+`fitFullListColumns` (`full-list-column-fit.ts`) decides from the pane's own scroller `clientWidth` (so the splitter
+counts, not just the window) and the measured widths: a column stays while Name keeps `FULL_NAME_MIN_WIDTH` (120 px,
+about 18 characters) × the text scale. **Why**: with the splitter at its 25 % limit (~240 px pane in a 950 px window,
+~175 px at the 700 px minimum), `icon 1fr ext size date` left Name 0 px wide.
+
+- A list whose kind says its rows carry no dates (`ListWords.rowsHaveNoDates`, a share list) wants no date track, and
+  Ext fits against Name alone. One whose rows carry no sizes (`ListWords.rowsHaveNoSizes`) wants no Size, which drops it
+  everywhere: its track, cells, header, and the row's accessible name. A kind whose Ext holds prose
+  (`ListWords.extIsProse`) gets the measurer's `extProse`, capping Ext at `PROSE_CAP_SAMPLE` instead of
+  `EXT_CAP_SAMPLE`. All default off, so a folder's layout is untouched (pinned in `measure-column-widths.test.ts` and
+  `FullList.narrow-pane.test.ts`).
 - A kind's trailing action row (below, § "The trailing action row") is no column's business: it spans the row as one "+"
   and its words, and no measurer sees it.
 - A kind that names its date column itself (`ListWords.dateHeader`, the Servers list's "Last used") hands the words to
@@ -665,12 +694,19 @@ differ.
 
 - **Modules**: `full-list-column-widths.ts` is the pure model (the state type, `layoutColumns`, `columnBorders`,
   `dragColumnWidth`, scale conversion), `full-list-column-resize.svelte.ts` the drag gesture, and
-  `full-list-columns.svelte.ts` binds them to one mounted `FullList` (rendered widths, grid template, handles,
-  `setAuto`). `FullListHeader` draws the handles; `FullList` only wires props and the horizontal scroll.
+  `full-list-columns.svelte.ts` binds them to one mounted `FullList` (what shows, rendered widths, grid template,
+  handles, `setAuto`, `setVisible`). `FullListHeader` draws the handles; `FullList` only wires props and the horizontal
+  scroll.
 - **Stored at text scale 1**: `storedWidths` divides by the effective scale on save, `renderedWidths` multiplies on use,
   so a text-size change keeps the proportions. Persisted with the tab in `app-status.json`
-  (`PersistedTab.columnWidths`); `parseColumnWidthsState` reads anything missing or malformed as auto, so old tabs load
-  in auto.
+  (`PersistedTab.columnWidths`); `parseColumnWidthsState` requires only Name and reads every other known track when
+  valid, anything without a valid Name as auto, so old tabs load in auto. A track with no stored width renders at its
+  auto width (Git until sized, a column toggled on after the layout was saved).
+- **Downgrade-safe**: builds before toggleable columns read a manual layout missing Ext, Size, or the date as auto, so
+  every manual write goes through `withLegacyTracks` (in `full-list-columns.svelte.ts`'s commit, and in
+  `seedManualWidths`), filling those three from the auto widths while hidden. Extra keys (Tags, Attributes) are ignored
+  by those builds. ❌ Don't drop it to "clean up" a hidden track's stored width: the user's layout would read as auto
+  after a downgrade.
 - **Who owns it**: the tab (`tabs/DETAILS.md`). `FullList` takes `columnWidthsState` + `onColumnWidthsStateChange`; no
   callback means the widths aren't the user's (the search-results snapshot pane, query results) and no handle renders.
   Every new tab copies the active tab's state (`tabs/DETAILS.md`).
@@ -682,14 +718,14 @@ differ.
   `min-width: contentWidth`, and the header (still the sibling above the scroller, see § Key decisions) gets the same
   `min-width` plus `transform: translateX(-scrollLeft)` under the container's `overflow-x: clip`. `handleScroll` returns
   early when only `scrollLeft` moved, so a horizontal scroll never refetches rows. The narrow-pane fit is off in manual
-  mode (`columnFit` keeps date and Ext); `showExtensionInName` still drops the Ext track.
+  mode (`present` is everything wanted); visibility and `showExtensionInName` still drop tracks.
 - **The drag** (`createColumnResize`): the border's handle resizes the column on its LEFT, the last one included.
   Primary button only; pointer capture; the move is rAF-throttled into an `override` the layout renders; one commit on
   pointer-up (Escape cancels). Under `RESIZE_DRAG_THRESHOLD_PX` (3 px) it's a click and commits nothing. The first
   committed drag in auto seeds manual from the widths on screen, Name included (its rendered `1fr`, floored at 1 px so a
   stored 0 never reads back as auto), so nothing jumps. While dragging, the header and rows drop the 300 ms
   `grid-template-columns` transition (`no-transition`).
-- **Double-click a border** fits that column to the visible rows: Ext/Size/date take auto's measurement
+- **Double-click a border** fits that column to the visible rows: every optional track takes auto's measurement
   (`computeFullListColumnWidths`), Name `measureFullListNameWidth` (the widest visible name with its icon chrome). The
   tab stays manual.
 - **Min widths** (`computeFullListMinWidths`): each column's header label plus the active caret allowance (the date adds
@@ -702,7 +738,8 @@ differ.
   the "Automatic column widths" command (`view.toggleAutoColumnWidths`, the View menu, the header's right-click popup)
   is the keyboard route.
 - **The toggle**: ticking returns the tab to auto; unticking seeds manual from the widths on screen
-  (`FullList.setAutoColumnWidths`). The menu check and availability: `../pane/DETAILS.md` § "Automatic column widths".
+  (`FullList.setAutoColumnWidths`). The menu check and availability: `../pane/DETAILS.md` § "Full-view columns:
+  visibility and automatic widths".
 - Pinned by `full-list-column-widths.test.ts`, `full-list-column-resize.svelte.test.ts`,
   `FullList.column-widths.svelte.test.ts`, `measure-column-widths.resize.test.ts`, and the E2E spec
   `test/e2e-playwright/column-widths.spec.ts`.
@@ -792,13 +829,13 @@ by an equal negative margin, plus `.header-date`'s 8px gap) the Sort by chevron 
 
 **Decision**: The Full date header carries a Sort by chevron (`DateSortChevron.svelte`), left of the caret in a
 `.header-date` wrapper so the grid keeps its tracks. It opens the native date popup
-(`src-tauri/src/menu/date_sort_menu.rs`) anchored under itself on click, Enter, or Space; a right-click anywhere on
+(`src-tauri/src/menu/header_sort_menu.rs`) anchored under itself on click, Enter, or Space; a right-click anywhere on
 either view's `.header-row` opens the same popup at the pointer (`onSortMenu(null)`). The chevron comes BEFORE the date
 header in DOM order, so pane chrome's ←/→ walk the row left to right, and it's a plain button (❌ no `tabindex`,
 `pane/DETAILS.md` § Pane chrome). Its Enter / Space open the menu in `keydown` with `preventDefault`, ❌ never a
 synthesized click, which would bubble to the pane and pull focus back to the list. `aria-expanded` holds while the show
 command is in flight (`popup()` blocks in Rust until the menu closes). Opening and picking go through
-`pane/sorting/sort-operations.ts` (`openDateSortMenu`, `pickSortColumn`): the menu checks the pane's REQUESTED column,
+`pane/sorting/sort-operations.ts` (`openHeaderSortMenu`, `pickSortColumn`): the menu checks the pane's REQUESTED column,
 and picking it does nothing. **Why native**: like every row, tab, and breadcrumb menu, a muda popup is OS-native,
 VoiceOver-ready, and keyboard-anchored through `MenuAnchor`. **Why the chevron is Full's only**: Brief already shows a
 button per date, so it gets the right-click alone, which keeps the two views' header gestures alike.

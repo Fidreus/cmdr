@@ -9,6 +9,10 @@ macos	view.zoom.in	⌘+
 macos	view.zoom.out	⌘-
 macos	view.toggleFullScreen	
 macos	view.toggleAutoColumnWidths	
+macos	view.toggleColumnTags	
+macos	view.toggleColumnSize	
+macos	view.toggleColumnDate	
+macos	view.toggleColumnAttributes	
 macos	app.quit	⌘Q
 macos	app.commandPalette	⌘⇧P
 macos	app.settings	⌘,
@@ -103,6 +107,10 @@ windows	view.zoom.out	Ctrl+-
 windows	view.toggleFullScreen	F11
 windows	view.toggleMenuBar	
 windows	view.toggleAutoColumnWidths	
+windows	view.toggleColumnTags	
+windows	view.toggleColumnSize	
+windows	view.toggleColumnDate	
+windows	view.toggleColumnAttributes	
 windows	app.quit	
 windows	app.commandPalette	Ctrl+Shift+P
 windows	app.settings	Ctrl+,
@@ -189,6 +197,10 @@ linux	view.zoom.out	Ctrl+-
 linux	view.toggleFullScreen	F11
 linux	view.toggleMenuBar	
 linux	view.toggleAutoColumnWidths	
+linux	view.toggleColumnTags	
+linux	view.toggleColumnSize	
+linux	view.toggleColumnDate	
+linux	view.toggleColumnAttributes	
 linux	app.quit	
 linux	app.commandPalette	Ctrl+Shift+P
 linux	app.settings	Ctrl+,

@@ -1,5 +1,6 @@
 //! Cmdr's menu bar as data, with no UI toolkit: every menu, item, check group, accelerator, and
 //! label key (`bar`, in the words `spec` defines), every right-click menu (`context`), the item ids and the commands they run (`ids`),
+//! Full view's toggleable columns (`columns`),
 //! which rows are enabled (`enabled`), what a click asks for (`click`), the Sort by checks
 //! (`sort`), the live labels (`labels`), the accelerator vocabulary (`accelerators`), and all of
 //! it as rows a page draws (`page`).
@@ -10,6 +11,7 @@
 pub mod accelerators;
 pub mod bar;
 pub mod click;
+pub mod columns;
 pub mod context;
 pub mod enabled;
 pub mod ids;

@@ -5,6 +5,7 @@
 
 import type { CompareDirectoriesMode } from '#lib/tauri-commands/index.js'
 import type { ViewMode } from '#lib/app-status-store.js'
+import type { ToggleableColumn } from '#lib/file-explorer/views/full-list-column-model.js'
 import type { McpSelectMode, McpTabAction, ConfirmDialogType } from '#lib/commands/index.js'
 import type { ActiveTabMove, TabMoveRequest } from '#lib/file-explorer/tabs/tab-operations.js'
 import type { MoveTabResult } from '#lib/file-explorer/tabs/tab-state-manager.svelte.js'
@@ -222,6 +223,11 @@ export interface ExplorerAPI {
    * command, View > Automatic column widths, and the header popup's check. Full view only.
    */
   toggleAutoColumnWidths: (pane?: 'left' | 'right') => void
+  /**
+   * Shows or hides a Full-view column in a pane's active tab (the focused pane by default): the
+   * commands, View > Columns, and the header popup's checks. Full view only.
+   */
+  toggleColumn: (column: ToggleableColumn, pane?: 'left' | 'right') => void
   /**
    * Shifts keyboard focus to `pane`. Same store update the pane-switch paths use,
    * without re-anchoring DOM focus. The downloads "jump to file" flow uses it to

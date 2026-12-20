@@ -151,6 +151,7 @@ fn set_tabs_bumps_generation_and_returns_true_for_valid_pane() {
             pinned: false,
             active: true,
             manual_column_widths: false,
+            visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
         }],
     );
 
@@ -177,6 +178,7 @@ fn set_tabs_returns_false_for_unknown_pane() {
             pinned: false,
             active: true,
             manual_column_widths: false,
+            visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
         }],
     );
 

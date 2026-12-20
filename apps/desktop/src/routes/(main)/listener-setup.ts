@@ -21,7 +21,7 @@ import {
   onViewModeChanged,
   onMenuSort,
   onDateSortMenuPick,
-  onAutoColumnWidthsPick,
+  onFullColumnsPick,
   onShowSearchResultInFolder,
   onMediaIndexFolderExclusion,
   onMediaIndexFolderChoice,
@@ -376,10 +376,12 @@ export async function setupMenuListeners(ctx: ListenerSetupContext): Promise<voi
       void getExplorer()?.pickSortColumn(pick.pane, pick.column)
     }),
   )
-  // The same popup's "Automatic column widths" check, for the pane it opened over.
+  // The same popup's column rows (a column's check, or "Automatic column widths"), for the pane it opened over.
   scope.add(
-    await onAutoColumnWidthsPick((pick) => {
-      getExplorer()?.toggleAutoColumnWidths(pick.pane)
+    await onFullColumnsPick(({ pane, pick }) => {
+      const explorer = getExplorer()
+      if (pick.kind === 'autoWidths') explorer?.toggleAutoColumnWidths(pane)
+      else explorer?.toggleColumn(pick.column, pane)
     }),
   )
 

@@ -87,7 +87,7 @@ pub fn sync_menu_show_menu_bar<R: Runtime>(app: AppHandle<R>, checked: bool) {
 }
 
 /// One-way push of the focused pane's "Automatic column widths" state onto View > Automatic column
-/// widths' check (`pane/column-widths-menu-sync.svelte.ts`, on every change of focus, tab, or
+/// widths' check (`pane/full-columns-menu-sync.svelte.ts`, on every change of focus, tab, or
 /// state, deduped). Whether the row is enabled is the focused-pane gate's (`unavailable_here`).
 #[tauri::command]
 #[specta::specta]
@@ -95,6 +95,18 @@ pub fn update_auto_column_widths_menu<R: Runtime>(app: AppHandle<R>, checked: bo
     let menu_state = app.state::<MenuState<R>>();
     menu_state.auto_column_widths_checked.store(checked, Ordering::Relaxed);
     crate::menu::sync_auto_column_widths_check(&menu_state);
+    notify_bar_changed(&app);
+}
+
+/// One-way push of the focused pane's visible Full-view columns onto View > Columns' checks, from
+/// the same writer and with the same gate as [`update_auto_column_widths_menu`].
+#[tauri::command]
+#[specta::specta]
+pub fn update_visible_columns_menu<R: Runtime>(app: AppHandle<R>, columns: Vec<cmdr_menu::columns::FullColumn>) {
+    let menu_state = app.state::<MenuState<R>>();
+    let visible: cmdr_menu::columns::FullColumnSet = columns.into_iter().collect();
+    menu_state.visible_columns.store(visible.bits(), Ordering::Relaxed);
+    crate::menu::sync_visible_columns_checks(&menu_state);
     notify_bar_changed(&app);
 }
 

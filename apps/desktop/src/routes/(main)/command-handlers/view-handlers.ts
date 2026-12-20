@@ -63,6 +63,19 @@ export const viewHandlers = {
     setSetting('listing.showHiddenFiles', !getSetting('listing.showHiddenFiles'))
   },
 
+  'view.toggleColumnTags': ({ explorerRef }) => {
+    explorerRef?.toggleColumn('tags')
+  },
+  'view.toggleColumnSize': ({ explorerRef }) => {
+    explorerRef?.toggleColumn('size')
+  },
+  'view.toggleColumnDate': ({ explorerRef }) => {
+    explorerRef?.toggleColumn('date')
+  },
+  'view.toggleColumnAttributes': ({ explorerRef }) => {
+    explorerRef?.toggleColumn('attributes')
+  },
+
   'view.toggleAutoColumnWidths': ({ explorerRef }) => {
     explorerRef?.toggleAutoColumnWidths()
   },

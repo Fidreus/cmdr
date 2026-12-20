@@ -11,10 +11,12 @@ use super::file::{
 };
 use super::image_index::ImageIndexMenuState;
 use super::popups::{
-    BreadcrumbVolume, DetachWord, PaneSide, QueueRowMenuAction, QueueRowMenuEntry, breadcrumb_menu, date_sort_menu,
-    date_sort_pick, function_key_bar_menu, parent_row_menu, queue_row_menu, tab_menu, viewer_text_menu,
+    BreadcrumbVolume, DetachWord, HeaderColumnPick, HeaderColumns, PaneSide, QueueRowMenuAction, QueueRowMenuEntry,
+    breadcrumb_menu, date_sort_pick, function_key_bar_menu, header_column_pick, header_sort_menu, parent_row_menu,
+    queue_row_menu, tab_menu, viewer_text_menu,
 };
 use super::{ContextLabel, ContextMenuShortcuts, ContextRow, Shortcut, Slot, truncate_for_menu_label};
+use crate::columns::{FullColumn, FullColumnSet};
 use crate::ids::{
     CONTEXT_MENU_TARGET_ID, FAVORITES_ADD_CONTEXT_ID, FILE_COPY_ID, FILE_VIEW_ID, SORT_BY_ADDED_ID, SORT_BY_CREATED_ID,
     SORT_BY_MODIFIED_ID, TOGGLE_SELECTION_ID, menu_id_to_command,
@@ -404,7 +406,11 @@ fn every_menu() -> Vec<Vec<ContextRow>> {
     })));
     menus.push(tab_menu(false, true, true));
     for pane in [PaneSide::Left, PaneSide::Right] {
-        menus.push(date_sort_menu(pane, None, Some(true)));
+        menus.push(header_sort_menu(
+            pane,
+            None,
+            Some(full_columns(true, FullColumnSet::DEFAULT)),
+        ));
     }
     menus.push(queue_row_menu(
         &QueueRowMenuAction::ALL.map(|action| QueueRowMenuEntry::Item { action, enabled: true }),
@@ -671,7 +677,7 @@ item viewer_context_select_all menu.select.all [Ctrl+A]
 #[test]
 fn the_date_popup_checks_the_requested_date_only() {
     assert_eq!(
-        render(&date_sort_menu(PaneSide::Right, Some(SortColumn::Created), None)),
+        render(&header_sort_menu(PaneSide::Right, Some(SortColumn::Created), None)),
         "\
 check date_sort_menu_right_modified menu.sort.dateModified
 check date_sort_menu_right_created menu.sort.dateCreated checked
@@ -680,7 +686,7 @@ check date_sort_menu_right_added menu.sort.dateAdded
     );
     // A Name sort, or a search pane in its ranked order, asked for no date.
     for requested in [Some(SortColumn::Name), Some(SortColumn::Size), None] {
-        assert!(!render(&date_sort_menu(PaneSide::Left, requested, None)).contains("checked"));
+        assert!(!render(&header_sort_menu(PaneSide::Left, requested, None)).contains("checked"));
     }
 }
 
@@ -690,7 +696,7 @@ check date_sort_menu_right_added menu.sort.dateAdded
 fn every_date_id_reads_back_as_its_pane_and_never_a_bar_id() {
     for pane in [PaneSide::Left, PaneSide::Right] {
         let mut ids = Vec::new();
-        item_ids(&date_sort_menu(pane, None, None), &mut ids);
+        item_ids(&header_sort_menu(pane, None, None), &mut ids);
         for id in ids {
             assert!(![SORT_BY_MODIFIED_ID, SORT_BY_CREATED_ID, SORT_BY_ADDED_ID].contains(&id.as_str()));
             assert_eq!(menu_id_to_command(&id), None, "{id}");
@@ -701,27 +707,84 @@ fn every_date_id_reads_back_as_its_pane_and_never_a_bar_id() {
     assert_eq!(date_sort_pick("date_sort_menu_left_name"), None);
 }
 
-/// A Full file pane's popup adds "Automatic column widths" below the dates, checked by the pane's
-/// state; Brief and search results (`None`) leave it out. Its pick names the popup's pane.
+fn full_columns(auto_widths: bool, visible: FullColumnSet) -> HeaderColumns {
+    HeaderColumns { auto_widths, visible }
+}
+
+/// A Full file pane's popup adds the four column checks and "Automatic column widths" below the
+/// dates, checked by the pane's tab; Brief and search results (`None`) leave them out.
 #[test]
-fn the_header_popup_carries_the_auto_column_widths_check_where_asked() {
+fn the_header_popup_carries_the_column_rows_where_asked() {
+    let visible: FullColumnSet = [FullColumn::Tags, FullColumn::Date].into_iter().collect();
     assert_eq!(
-        render(&date_sort_menu(PaneSide::Left, None, Some(true))),
+        render(&header_sort_menu(
+            PaneSide::Left,
+            None,
+            Some(full_columns(true, visible))
+        )),
         "\
 check date_sort_menu_left_modified menu.sort.dateModified
 check date_sort_menu_left_created menu.sort.dateCreated
 check date_sort_menu_left_added menu.sort.dateAdded
 separator
+check header_column_tags_left menu.view.column.tags checked
+check header_column_size_left menu.view.column.size
+check header_column_date_left menu.view.column.date checked
+check header_column_attributes_left menu.view.column.attributes
+separator
 check auto_column_widths_left menu.view.autoColumnWidths checked
 "
     );
-    assert!(!render(&date_sort_menu(PaneSide::Left, None, Some(false))).contains("autoColumnWidths checked"));
-    assert!(!render(&date_sort_menu(PaneSide::Left, None, None)).contains("auto_column_widths"));
+    let manual = render(&header_sort_menu(
+        PaneSide::Left,
+        None,
+        Some(full_columns(false, visible)),
+    ));
+    assert!(!manual.contains("autoColumnWidths checked"));
+    let brief = render(&header_sort_menu(PaneSide::Left, None, None));
+    assert!(!brief.contains("auto_column_widths") && !brief.contains("header_column"));
+}
+
+/// Every column row's pick names the popup's pane and what it does, and none runs a bar command
+/// (which would act on the focused pane instead).
+#[test]
+fn every_header_column_row_picks_its_pane_and_action() {
+    for pane in [PaneSide::Left, PaneSide::Right] {
+        let rows = header_sort_menu(pane, None, Some(full_columns(true, FullColumnSet::DEFAULT)));
+        let mut ids = Vec::new();
+        item_ids(&rows, &mut ids);
+        let picks: Vec<_> = ids.iter().filter_map(|id| header_column_pick(id)).collect();
+        let expected: Vec<_> = FullColumn::ALL
+            .into_iter()
+            .map(|column| (pane, HeaderColumnPick::Toggle { column }))
+            .chain([(pane, HeaderColumnPick::AutoWidths)])
+            .collect();
+        assert_eq!(picks, expected);
+        for id in ids.iter().filter(|id| header_column_pick(id).is_some()) {
+            assert_eq!(menu_id_to_command(id), None, "{id}");
+            let (pane, pick) = header_column_pick(id).unwrap();
+            assert_eq!(context_click(id), Some(ContextClick::FullColumns { pane, pick }));
+        }
+    }
+    assert_eq!(header_column_pick("column_tags"), None);
+}
+
+/// The pick crosses IPC as a tagged union the frontend switches on.
+#[test]
+fn a_header_column_pick_crosses_the_wire_tagged() {
+    let toggle = HeaderColumnPick::Toggle {
+        column: FullColumn::Attributes,
+    };
     assert_eq!(
-        context_click("auto_column_widths_right"),
-        Some(ContextClick::AutoColumnWidths { pane: PaneSide::Right })
+        serde_json::to_string(&toggle).unwrap(),
+        r#"{"kind":"toggle","column":"attributes"}"#
     );
-    assert_eq!(menu_id_to_command("auto_column_widths_left"), None);
+    assert_eq!(
+        serde_json::to_string(&HeaderColumnPick::AutoWidths).unwrap(),
+        r#"{"kind":"autoWidths"}"#
+    );
+    let columns: HeaderColumns = serde_json::from_str(r#"{"autoWidths":false,"visible":["size"]}"#).unwrap();
+    assert_eq!(columns, full_columns(false, [FullColumn::Size].into_iter().collect()));
 }
 
 #[test]

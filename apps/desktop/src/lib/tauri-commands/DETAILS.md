@@ -170,8 +170,9 @@ commands, and notable non-obvious placements.
   rejection arrives as `unknown`: `#lib/ai/local-ai-error.ts` restores it.
 - **`logging.ts`**: `getDebugLogPath`, the log file this session writes (Help > View debug log).
 - **`tab.ts`**: tab context menu: `showTabContextMenu`, `onTabContextAction`.
-- **`date-sort-menu.ts`**: a file list header's date Sort by popup: `showDateSortMenu` (pane, requested column, anchor
-  or `null` for the pointer), `onDateSortMenuPick` (the pick, with the pane it opened over).
+- **`header-sort-menu.ts`**: a file list header's popup: `showHeaderSortMenu` (pane, requested column, the Full-view
+  `HeaderColumns` or `null`, anchor or `null` for the pointer), `onDateSortMenuPick` and `onFullColumnsPick` (the picks,
+  with the pane it opened over).
 - **`in-page-menus.ts`**: the menus a page draws (D5): `followMenuBar` (the main bar, live: subscribes to
   `menu-bar-changed`, then asks `get_menu_bar`, and keeps the revision contract of `src-tauri/src/menu/DETAILS.md` §
   "The bar a page draws"; applies a change through `lib/ui/command-menu/bar-change.ts`), `pickMenuBarItem`,

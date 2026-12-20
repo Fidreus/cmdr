@@ -308,6 +308,7 @@ fn test_build_pane_yaml() {
                 pinned: false,
                 active: true,
                 manual_column_widths: false,
+                visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
             },
             TabInfo {
                 id: "tab-2".to_string(),
@@ -315,6 +316,7 @@ fn test_build_pane_yaml() {
                 pinned: true,
                 active: false,
                 manual_column_widths: false,
+                visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
             },
         ],
         type_to_jump: None,
@@ -363,6 +365,7 @@ fn an_escaped_pane_reads_shown_and_marked_unaddressable() {
             pinned: false,
             active: true,
             manual_column_widths: false,
+            visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
         }],
         ..Default::default()
     };
@@ -468,6 +471,7 @@ fn test_format_tab_compact_active() {
         pinned: false,
         active: true,
         manual_column_widths: false,
+        visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
     };
     assert_eq!(
         format_tab_compact(&tab, 0),
@@ -483,6 +487,7 @@ fn test_format_tab_compact_pinned() {
         pinned: true,
         active: false,
         manual_column_widths: false,
+        visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
     };
     assert_eq!(
         format_tab_compact(&tab, 1),
@@ -498,6 +503,7 @@ fn test_format_tab_compact_active_and_pinned() {
         pinned: true,
         active: true,
         manual_column_widths: false,
+        visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
     };
     assert_eq!(
         format_tab_compact(&tab, 2),
@@ -513,10 +519,36 @@ fn test_format_tab_compact_manual_columns() {
         pinned: false,
         active: true,
         manual_column_widths: true,
+        visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
     };
     assert_eq!(
         format_tab_compact(&tab, 0),
         "i:0 id:t6 [active] [manual columns] Music (/Users/foo/Music)"
+    );
+}
+
+#[test]
+fn test_format_tab_compact_names_columns_only_off_the_default() {
+    use cmdr_menu::columns::FullColumn;
+    let tab = TabInfo {
+        id: "t7".to_string(),
+        path: "/Users/foo/Music".to_string(),
+        pinned: false,
+        active: false,
+        manual_column_widths: false,
+        visible_columns: [FullColumn::Tags, FullColumn::Date].into_iter().collect(),
+    };
+    assert_eq!(
+        format_tab_compact(&tab, 1),
+        "i:1 id:t7 [columns: tags date] Music (/Users/foo/Music)"
+    );
+    let none = TabInfo {
+        visible_columns: [].into_iter().collect(),
+        ..tab
+    };
+    assert_eq!(
+        format_tab_compact(&none, 1),
+        "i:1 id:t7 [columns: none] Music (/Users/foo/Music)"
     );
 }
 
@@ -528,6 +560,7 @@ fn test_format_tab_compact_plain() {
         pinned: false,
         active: false,
         manual_column_widths: false,
+        visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
     };
     assert_eq!(format_tab_compact(&tab, 3), "i:3 id:t4 Desktop (/Users/foo/Desktop)");
 }
@@ -540,6 +573,7 @@ fn test_format_tab_compact_root_path() {
         pinned: false,
         active: true,
         manual_column_widths: false,
+        visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
     };
     // Root path has no non-empty segment after splitting by '/', so falls back to full path
     assert_eq!(format_tab_compact(&tab, 0), "i:0 id:t5 [active] / (/)");

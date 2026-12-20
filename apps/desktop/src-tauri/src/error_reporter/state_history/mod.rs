@@ -254,6 +254,7 @@ fn capture_pane(side: PaneSide, pane: &PaneState) -> RawPaneSnapshot {
         selected_files,
         selected_folders,
         tab_count: pane.tabs.len(),
+        visible_columns: pane.tabs.iter().find(|tab| tab.active).map(|tab| tab.visible_columns),
     }
 }
 
@@ -326,6 +327,7 @@ fn redact_snapshots(snapshots: &[RawStateSnapshot], redaction: &RedactionContext
                     selected_files: pane.selected_files,
                     selected_folders: pane.selected_folders,
                     tab_count: pane.tab_count,
+                    visible_columns: pane.visible_columns,
                 })
                 .collect(),
             operations: snapshot
@@ -428,6 +430,7 @@ struct RawPaneSnapshot {
     selected_files: usize,
     selected_folders: usize,
     tab_count: usize,
+    visible_columns: Option<cmdr_menu::columns::FullColumnSet>,
 }
 
 #[derive(Debug, Clone)]
@@ -497,6 +500,7 @@ pub(super) fn privacy_fixture_for_test(redaction: &RedactionContext) -> Vec<Diag
             pinned: true,
             active: true,
             manual_column_widths: false,
+            visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
         }],
         type_to_jump: Some(TypeToJumpInfo {
             buffer: PRIVACY_TEST_EXTERNAL_PROSE.to_string(),

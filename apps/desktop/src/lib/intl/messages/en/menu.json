@@ -332,6 +332,26 @@
   "@menu.view.showHiddenFiles": {
     "description": "VERB phrase (imperative) on a checkable item: ticked, the panes also list dot-files and system-hidden files (⇧⌘.). Because it toggles, some languages read better as a state than a command; either works as long as it's clear the tick means the files ARE shown."
   },
+  "menu.view.columns": "Columns",
+  "@menu.view.columns": {
+    "description": "NOUN, title of the View submenu holding the checkable rows Tags, Size, Date, and Attributes, which show or hide those columns in Full view (the file list layout with one file per row). Applies to the current tab. Tight submenu title; keep it short."
+  },
+  "menu.view.column.tags": "Tags",
+  "@menu.view.column.tags": {
+    "description": "Checkable item in View > Columns and in the menu that opens on a right-click on Full view's column headers. Ticked, Full view shows a column listing each item's Finder tags (user-chosen labels with color dots). A NOUN naming the column, the same word as its header fileExplorer.columns.tags."
+  },
+  "menu.view.column.size": "Size",
+  "@menu.view.column.size": {
+    "description": "Checkable item in View > Columns and in the menu that opens on a right-click on Full view's column headers. Ticked, Full view shows the Size column. A NOUN naming the column, the same word as its header fileExplorer.columns.size."
+  },
+  "menu.view.column.date": "Date",
+  "@menu.view.column.date": {
+    "description": "Checkable item in View > Columns and in the menu that opens on a right-click on Full view's column headers. Ticked, Full view shows its date column. The column's own header reads Modified, Created, or Added (fileExplorer.columns.modified and so on) depending on the sort, so this item names it by the general word \"Date\". A NOUN, sentence case."
+  },
+  "menu.view.column.attributes": "Attributes",
+  "@menu.view.column.attributes": {
+    "description": "Checkable item in View > Columns and in the menu that opens on a right-click on Full view's column headers. Ticked, Full view shows a column with each item's permissions (like rw-r--r--) and flags (like locked or hidden). A NOUN naming the column, the same word as its header fileExplorer.columns.attributes."
+  },
   "menu.view.autoColumnWidths": "Automatic column widths",
   "@menu.view.autoColumnWidths": {
     "description": "Checkable item in the View menu and in the menu that opens on a right-click on Full view's column headers. Ticked, Full view sizes its columns by itself to fit what's on screen; unticked, the columns keep the widths the user dragged them to. Applies to the current tab. A STATE name (noun phrase), not a command: the tick says the widths ARE automatic. Sentence case."

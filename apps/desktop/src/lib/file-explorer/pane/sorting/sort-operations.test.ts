@@ -12,9 +12,9 @@ const {
   getSnapshotSpy,
   commitSizeSortLimitSpy,
   addToastForPaneSpy,
-  showDateSortMenuSpy,
+  showHeaderSortMenuSpy,
 } = vi.hoisted(() => ({
-  showDateSortMenuSpy: vi.fn<(...args: unknown[]) => Promise<void>>(),
+  showHeaderSortMenuSpy: vi.fn<(...args: unknown[]) => Promise<void>>(),
   commitSizeSortLimitSpy: vi.fn<(listingId: string) => number | null>(),
   addToastForPaneSpy: vi.fn(),
   resortListingSpy: vi.fn<(...args: unknown[]) => Promise<ResortResult>>(),
@@ -25,7 +25,7 @@ const {
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
   resortListing: resortListingSpy,
-  showDateSortMenu: showDateSortMenuSpy,
+  showHeaderSortMenu: showHeaderSortMenuSpy,
 }))
 vi.mock('../../git/commit-count-fill', () => ({ commitSizeSortLimit: commitSizeSortLimitSpy }))
 vi.mock('#lib/ui/toast/index.js', () => ({ addToastForPane: addToastForPaneSpy }))
@@ -461,37 +461,38 @@ describe('createSortOperations', () => {
   // opened over, and picking the date already asked for does nothing.
 
   it('opens the menu for the pane it was asked over, with that pane’s requested column and the anchor', async () => {
-    showDateSortMenuSpy.mockResolvedValue(undefined)
+    showHeaderSortMenuSpy.mockResolvedValue(undefined)
     const { deps } = makeDeps(makePaneRef(), { sortBy: 'added', sortOrder: 'descending' })
 
-    await createSortOperations(deps).openDateSortMenu('right', { x: 10, y: 20 })
+    await createSortOperations(deps).openHeaderSortMenu('right', { x: 10, y: 20 })
 
-    // No `getAutoColumnWidths`: the popup carries no column-widths checkbox.
-    expect(showDateSortMenuSpy).toHaveBeenCalledWith('right', 'added', null, { x: 10, y: 20 })
+    // No `getHeaderColumns`: the popup carries no column rows.
+    expect(showHeaderSortMenuSpy).toHaveBeenCalledWith('right', 'added', null, { x: 10, y: 20 })
   })
 
-  it('hands the popup the pane’s "Automatic column widths" state for its checkbox', async () => {
-    showDateSortMenuSpy.mockResolvedValue(undefined)
+  it('hands the popup the pane’s column state for its column rows', async () => {
+    showHeaderSortMenuSpy.mockResolvedValue(undefined)
     const { deps } = makeDeps(makePaneRef(), { sortBy: 'name', sortOrder: 'ascending' })
-    const getAutoColumnWidths = vi.fn((pane: 'left' | 'right') => pane === 'right')
+    const columns = { autoWidths: true, visible: ['size' as const, 'date' as const] }
+    const getHeaderColumns = vi.fn((pane: 'left' | 'right') => (pane === 'right' ? columns : null))
 
-    await createSortOperations({ ...deps, getAutoColumnWidths }).openDateSortMenu('right', null)
+    await createSortOperations({ ...deps, getHeaderColumns }).openHeaderSortMenu('right', null)
 
-    expect(getAutoColumnWidths).toHaveBeenCalledWith('right')
-    expect(showDateSortMenuSpy).toHaveBeenCalledWith('right', 'name', true, null)
+    expect(getHeaderColumns).toHaveBeenCalledWith('right')
+    expect(showHeaderSortMenuSpy).toHaveBeenCalledWith('right', 'name', columns, null)
   })
 
   it('opens the menu with a snapshot pane’s own column, or none in the ranked order', async () => {
-    showDateSortMenuSpy.mockResolvedValue(undefined)
+    showHeaderSortMenuSpy.mockResolvedValue(undefined)
     const { deps } = makeDeps(makeSnapshotPaneRef(), { sortBy: 'name', sortOrder: 'ascending' })
     const ops = createSortOperations(deps)
 
     getSnapshotSpy.mockReturnValue({ sort: { column: 'created', order: 'ascending' } })
-    await ops.openDateSortMenu('left', null)
+    await ops.openHeaderSortMenu('left', null)
     getSnapshotSpy.mockReturnValue({ sort: null })
-    await ops.openDateSortMenu('left', null)
+    await ops.openHeaderSortMenu('left', null)
 
-    expect(showDateSortMenuSpy.mock.calls).toEqual([
+    expect(showHeaderSortMenuSpy.mock.calls).toEqual([
       ['left', 'created', null, null],
       ['left', null, null, null],
     ])

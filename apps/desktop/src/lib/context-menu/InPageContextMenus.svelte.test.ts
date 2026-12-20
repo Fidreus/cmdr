@@ -24,7 +24,7 @@ vi.mock('#lib/ipc/bindings.js', async (importOriginal) => {
   return { ...actual, commands: { ...actual.commands, ...commands } }
 })
 
-import { showDateSortMenu, showTabContextMenu } from '#lib/tauri-commands/index.js'
+import { showHeaderSortMenu, showTabContextMenu } from '#lib/tauri-commands/index.js'
 import { installContextMenuOwnership } from '#lib/context-menu-ownership.js'
 import InPageContextMenus from './InPageContextMenus.svelte'
 import InlineRenameEditor from '#lib/file-explorer/rename/InlineRenameEditor.svelte'
@@ -172,7 +172,7 @@ describe('a show_* menu drawn in the page', () => {
     document.body.append(header)
     header.focus()
     await press('Enter')
-    void showDateSortMenu('left', null, null, { x: 200, y: 150 })
+    void showHeaderSortMenu('left', null, null, { x: 200, y: 150 })
     await settle()
     expect(surface()?.style.left).toBe('200px')
     expect(surface()?.style.top).toBe('150px')

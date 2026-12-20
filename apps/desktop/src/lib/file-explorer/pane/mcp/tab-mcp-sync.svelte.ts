@@ -22,6 +22,7 @@ import { dependOn } from '#lib/utils/reactivity.js'
 import { updatePaneTabs } from '#lib/tauri-commands/index.js'
 import { getAllTabs, type TabManager } from '../../tabs/tab-state-manager.svelte'
 import type { TabState } from '../../tabs/tab-types'
+import { serializeVisibleColumns } from '../../views/full-list-column-model'
 
 const TAB_SYNC_DEBOUNCE_MS = 100
 
@@ -48,7 +49,8 @@ export interface TabMcpSync {
 
 /** What the mirror shows of a tab, as one reactive read: a change in any of it pushes. */
 function tabKey(t: TabState): string {
-  return `${t.id}:${t.pinned ? 'p' : ''}:${t.columnWidths.mode}:${t.path}`
+  const columns = serializeVisibleColumns(t.visibleColumns).join(',')
+  return `${t.id}:${t.pinned ? 'p' : ''}:${t.columnWidths.mode}:${columns}:${t.path}`
 }
 
 export function initTabMcpSync(deps: TabMcpSyncDeps): TabMcpSync {
@@ -61,6 +63,7 @@ export function initTabMcpSync(deps: TabMcpSyncDeps): TabMcpSync {
       pinned: t.pinned,
       active: t.id === mgr.activeTabId,
       manualColumnWidths: t.columnWidths.mode === 'manual',
+      visibleColumns: serializeVisibleColumns(t.visibleColumns),
     }))
   }
 

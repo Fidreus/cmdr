@@ -1,4 +1,5 @@
 import type { TabId, TabState } from './tab-types'
+import { copyVisibleColumns } from '../views/full-list-column-model'
 import { push as navHistoryPush, type HistoryEntry, type NavigationHistory } from '../navigation/navigation-history'
 import {
   decrementRef as decrementSnapshotRef,
@@ -281,13 +282,12 @@ function clampIndex(index: number | undefined, max: number): number {
 
 /**
  * Snapshots a tab for the closed-tab stack. Drops `unreachable` (runtime-only) and
- * deep-clones reactive state via `$state.snapshot` so the entry survives even if the
+ * deep-clones reactive state via `$state.snapshot` (the visible-columns Set by hand: a
+ * snapshot doesn't type a Set) so the entry survives even if the
  * underlying tab object is later mutated or garbage collected.
  */
 function snapshotTabForClose(tab: TabState): TabState {
-  const snap = $state.snapshot(tab)
-  snap.unreachable = null
-  return snap
+  return { ...$state.snapshot(tab), unreachable: null, visibleColumns: copyVisibleColumns(tab.visibleColumns) }
 }
 
 /**

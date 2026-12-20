@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { ColumnWidthsState } from '../views/full-list-column-widths'
-    import { autoColumnWidthsOf } from './column-widths-menu-sync.svelte'
+    import { serializeVisibleColumns, type ToggleableColumn, type VisibleColumns } from '../views/full-list-column-model'
+    import { autoColumnWidthsOf, headerColumnsOf, visibleColumnsOf } from './full-columns-menu-sync.svelte'
     import { isSnapshotPath } from '../navigation/real-folder-history'
     import { compareDirectories as runCompareDirectories } from '../selection/compare-directories'
     import { compareByContent as runCompareByContent } from '../selection/compare-by-content'
@@ -316,7 +317,7 @@
         setPaneSort,
         getShowHiddenFiles: () => showHiddenFiles,
         getFocusedPane: () => focusedPane,
-        getAutoColumnWidths: (pane: 'left' | 'right') => autoColumnWidthsOf(getActiveTab(getTabMgr(pane))),
+        getHeaderColumns: (pane: 'left' | 'right') => headerColumnsOf(getActiveTab(getTabMgr(pane))),
     })
     const swapper = createSwapPanes({
         getPaneRef,
@@ -448,7 +449,10 @@
         getPaneViewMode,
         getPaneSortBy: (pane) => getPaneSort(pane).sortBy,
         getPaneSortOrder: (pane) => getPaneSort(pane).sortOrder,
-        getPaneColumnWidthsKey: (pane) => JSON.stringify(getActiveTab(getTabMgr(pane)).columnWidths),
+        getPaneColumnsKey: (pane) => {
+            const tab = getActiveTab(getTabMgr(pane))
+            return JSON.stringify([tab.columnWidths, serializeVisibleColumns(tab.visibleColumns)])
+        },
         saveTabsForPaneSide,
     })
 
@@ -1026,6 +1030,26 @@
         paneRefs[targetPane]?.setAutoColumnWidths(!isAuto)
     }
 
+    /**
+     * Makes `next` the active tab's visible columns on `pane`; the persistence subscriber saves
+     * the pane's tabs. Every column toggle (menu, header popup, palette) lands here via FullList.
+     */
+    function setPaneVisibleColumns(pane: 'left' | 'right', next: VisibleColumns) {
+        getActiveTab(getTabMgr(pane)).visibleColumns = next
+    }
+
+    /**
+     * Shows or hides `column` in a pane's active tab (the focused pane by default). Full view
+     * only; a no-op where the columns aren't the user's (`visibleColumnsOf`: Brief view, a
+     * search-results pane).
+     */
+    export function toggleColumn(column: ToggleableColumn, pane?: 'left' | 'right') {
+        const targetPane = pane ?? focusedPane
+        const visible = visibleColumnsOf(getActiveTab(getTabMgr(targetPane)))
+        if (visible === null) return
+        paneRefs[targetPane]?.setColumnVisible(column, !visible.has(column))
+    }
+
     export function setViewModeFromMenu(pane: 'left' | 'right', mode: ViewMode) {
         setPaneViewMode(pane, mode)
         // viewMode persistence fires from the subscriber's per-pane effect.
@@ -1567,6 +1591,12 @@
                         : (next: ColumnWidthsState) => {
                               setPaneColumnWidths(paneId, next)
                           }}
+                    visibleColumns={getActiveTab(tabMgr).visibleColumns}
+                    onVisibleColumnsChange={isSnapshotPath(getActiveTab(tabMgr).path)
+                        ? undefined
+                        : (next: VisibleColumns) => {
+                              setPaneVisibleColumns(paneId, next)
+                          }}
                     sortBy={getPaneSort(paneId).sortBy}
                     sortOrder={getPaneSort(paneId).sortOrder}
                     directorySortMode={getDirectorySortMode()}
@@ -1609,7 +1639,7 @@
                         switchVolumeChooserPane(paneId)
                     }}
                     onSortChange={(column: SortColumn) => sortOps.handleSortChange(paneId, column)}
-                    onSortMenu={(anchor: MenuAnchor | null) => sortOps.openDateSortMenu(paneId, anchor)}
+                    onSortMenu={(anchor: MenuAnchor | null) => sortOps.openHeaderSortMenu(paneId, anchor)}
                     onCancelLoading={(cancelled: CancelLoadingPayload) => {
                         edgeFlow.handleCancelLoading(paneId, cancelled)
                     }}

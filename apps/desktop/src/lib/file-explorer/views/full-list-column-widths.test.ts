@@ -16,10 +16,13 @@ import {
   seedManualWidths,
   storedWidths,
   withColumnWidth,
+  withLegacyTracks,
 } from './full-list-column-widths'
+import type { ColumnId } from './full-list-column-model'
 
-const auto = { ext: 40, size: 70, date: 95, git: 28 }
-const allPresent = { git: false, ext: true, size: true, date: true }
+const auto = { ext: 40, size: 70, date: 95, git: 28, tags: 60, attributes: 80 }
+const present = (...columns: ColumnId[]): ReadonlySet<ColumnId> => new Set(columns)
+const allPresent = present('ext', 'size', 'date')
 
 describe('parseColumnWidthsState', () => {
   it('reads an older tab with no field as auto', () => {
@@ -34,9 +37,31 @@ describe('parseColumnWidthsState', () => {
     expect(parseColumnWidthsState(noGit)).toEqual(noGit)
   })
 
+  it('reads a file with the newer tracks, ignoring unknown keys', () => {
+    const raw = {
+      mode: 'manual',
+      widths: { name: 300, ext: 40, size: 70, date: 95, tags: 120, attributes: 90, future: 50 },
+    }
+    expect(parseColumnWidthsState(raw)).toEqual({
+      mode: 'manual',
+      widths: { name: 300, ext: 40, size: 70, date: 95, tags: 120, attributes: 90 },
+    })
+  })
+
+  it('reads a name-only layout as manual: the other tracks render at their auto widths', () => {
+    expect(parseColumnWidthsState({ mode: 'manual', widths: { name: 300 } })).toEqual({
+      mode: 'manual',
+      widths: { name: 300 },
+    })
+    expect(parseColumnWidthsState({ mode: 'manual', widths: { name: 300, ext: 40, size: 70 } })).toEqual({
+      mode: 'manual',
+      widths: { name: 300, ext: 40, size: 70 },
+    })
+  })
+
   it('falls back to auto on anything malformed, never dropping the tab', () => {
     expect(parseColumnWidthsState({ mode: 'manual' })).toEqual({ mode: 'auto' })
-    expect(parseColumnWidthsState({ mode: 'manual', widths: { name: 300, ext: 40, size: 70 } })).toEqual({
+    expect(parseColumnWidthsState({ mode: 'manual', widths: { ext: 40, size: 70, date: 95 } })).toEqual({
       mode: 'auto',
     })
     expect(parseColumnWidthsState({ mode: 'manual', widths: { name: -1, ext: 40, size: 70, date: 95 } })).toEqual({
@@ -106,7 +131,7 @@ describe('layoutColumns', () => {
     const layout = layoutColumns({
       rowAreaWidth: 500,
       iconWidth: 16,
-      present: { git: true, ext: false, size: true, date: false },
+      present: present('git', 'size'),
       auto,
     })
     expect(layout.gridTemplate).toBe('16px 1fr 28px 70px')
@@ -131,13 +156,14 @@ describe('layoutColumns', () => {
   })
 
   it('manual falls back to the auto Git width until the user sizes it', () => {
-    const present = { ...allPresent, git: true }
+    const withGit = present('git', 'ext', 'size', 'date')
     const manual = { name: 150, ext: 50, size: 80, date: 100 }
-    expect(layoutColumns({ rowAreaWidth: 600, iconWidth: 16, present, auto, manual }).gridTemplate).toBe(
+    expect(layoutColumns({ rowAreaWidth: 600, iconWidth: 16, present: withGit, auto, manual }).gridTemplate).toBe(
       '16px 150px 28px 50px 80px 100px',
     )
     expect(
-      layoutColumns({ rowAreaWidth: 600, iconWidth: 16, present, auto, manual: { ...manual, git: 40 } }).gridTemplate,
+      layoutColumns({ rowAreaWidth: 600, iconWidth: 16, present: withGit, auto, manual: { ...manual, git: 40 } })
+        .gridTemplate,
     ).toBe('16px 150px 40px 50px 80px 100px')
   })
 
@@ -198,10 +224,68 @@ describe('seedManualWidths', () => {
     const layout = layoutColumns({
       rowAreaWidth: 500,
       iconWidth: 16,
-      present: { git: true, ext: false, size: true, date: false },
+      present: present('git', 'size'),
       auto,
     })
     expect(seedManualWidths(layout, auto)).toMatchObject({ ext: 40, date: 95, git: 28 })
+  })
+
+  it('always writes Ext, Size, and the date, so a build from before toggleable columns keeps the layout', () => {
+    const layout = layoutColumns({ rowAreaWidth: 500, iconWidth: 16, present: present('tags'), auto })
+    const seeded = seedManualWidths(layout, auto)
+    expect(seeded).toEqual({ name: seeded.name, tags: 60, ext: 40, size: 70, date: 95 })
+    // A hidden Attributes track stays unset: it renders at its auto width when it shows.
+    expect(seeded.attributes).toBeUndefined()
+  })
+})
+
+describe('withLegacyTracks', () => {
+  it('fills Ext, Size, and the date from auto, keeping what’s set', () => {
+    expect(withLegacyTracks({ name: 300, size: 55, tags: 90 }, auto)).toEqual({
+      name: 300,
+      ext: 40,
+      size: 55,
+      date: 95,
+      tags: 90,
+    })
+  })
+})
+
+describe('layoutColumns with each visibility', () => {
+  const combos: ColumnId[][] = [
+    [],
+    ['tags'],
+    ['size'],
+    ['date'],
+    ['attributes'],
+    ['tags', 'size', 'date', 'attributes'],
+    ['tags', 'attributes'],
+  ]
+  for (const columns of combos) {
+    it(`lays out ${columns.join(', ') || 'Name alone'} in column order`, () => {
+      // Insertion order mustn't matter: the registry orders the tracks.
+      const layout = layoutColumns({
+        rowAreaWidth: 900,
+        iconWidth: 16,
+        present: present(...[...columns].reverse()),
+        auto,
+      })
+      const order: ColumnId[] = ['tags', 'size', 'date', 'attributes']
+      expect(layout.tracks.map((t) => t.column)).toEqual(['name', ...order.filter((c) => columns.includes(c))])
+      expect(layout.gridTemplate.split(' ')).toHaveLength(2 + columns.length)
+    })
+  }
+
+  it('renders a track a manual layout never sized at its auto width', () => {
+    const manual = { name: 150, ext: 50, size: 80, date: 100 }
+    const layout = layoutColumns({
+      rowAreaWidth: 600,
+      iconWidth: 16,
+      present: present('ext', 'tags', 'size', 'date', 'attributes'),
+      auto,
+      manual,
+    })
+    expect(layout.gridTemplate).toBe('16px 150px 50px 60px 80px 100px 80px')
   })
 })
 

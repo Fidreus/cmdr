@@ -324,6 +324,10 @@ pub enum CheckRole {
     /// `MenuState.auto_column_widths_checked`; its pick is a plain command
     /// (`view.toggleAutoColumnWidths`), and the frontend's push moves the check.
     AutoColumnWidths,
+    /// One View > Columns row, checked while the focused pane's tab shows that column. Kept in the
+    /// bitset `MenuState.visible_columns`; like [`Self::AutoColumnWidths`], its pick is a plain
+    /// command (`view.toggleColumn…`), and the frontend's push moves the check.
+    Column(crate::columns::FullColumn),
 }
 
 /// What one View > Sort by check item stands for. Its predicate, [`SortCheck::is_on`], lives with

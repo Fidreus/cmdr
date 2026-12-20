@@ -358,6 +358,24 @@ fn show_menu_bar_is_greyed_where_the_demos_bar_ignores_it() {
     assert!(mac.iter().all(|menu| find(&menu.rows, "show_menu_bar").is_none()));
 }
 
+/// View > Columns checks what the focused tab shows, and a pick runs its toggle command.
+#[test]
+fn the_column_checks_follow_the_push_and_a_click_runs_the_toggle() {
+    let menu = DemoMenu::new();
+    assert!(checked(&menu, "column_size") && checked(&menu, "column_date"));
+    assert!(!checked(&menu, "column_tags"));
+    push(
+        &menu,
+        "update_visible_columns_menu",
+        json!({ "columns": ["tags", "attributes"] }),
+    );
+    assert!(checked(&menu, "column_tags") && checked(&menu, "column_attributes"));
+    assert!(!checked(&menu, "column_size"));
+    let (event, payload) = emitted(menu.click("column_tags"));
+    assert_eq!(event, "execute-command");
+    assert_eq!(payload["commandId"], "view.toggleColumnTags");
+}
+
 /// A click and a rebind read the visitor's own bar, not the Mac's.
 #[test]
 fn a_windows_bar_clicks_and_rebinds_its_own_rows() {

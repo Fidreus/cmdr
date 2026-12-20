@@ -33,6 +33,7 @@ pub const MENU_COMMANDS: &[&str] = &[
     "sync_menu_show_hidden",
     "sync_menu_show_menu_bar",
     "update_auto_column_widths_menu",
+    "update_visible_columns_menu",
     "update_pin_tab_menu",
     "update_select_same_kind_menu",
     "update_undo_trash_menu",
@@ -151,6 +152,9 @@ impl DemoMenu {
             }
             "sync_menu_show_hidden" => m.show_hidden_files = parse::<CheckedArgs>(command, args)?.checked,
             "sync_menu_show_menu_bar" => m.show_menu_bar = parse::<CheckedArgs>(command, args)?.checked,
+            "update_visible_columns_menu" => {
+                m.visible_columns = parse::<ColumnsArgs>(command, args)?.columns.into_iter().collect();
+            }
             "update_auto_column_widths_menu" => {
                 m.auto_column_widths = parse::<CheckedArgs>(command, args)?.checked;
             }
@@ -307,6 +311,11 @@ struct ViewModeArgs {
     active_pane: String,
     left_mode: String,
     right_mode: String,
+}
+
+#[derive(Deserialize)]
+struct ColumnsArgs {
+    columns: Vec<cmdr_menu::columns::FullColumn>,
 }
 
 #[derive(Deserialize)]

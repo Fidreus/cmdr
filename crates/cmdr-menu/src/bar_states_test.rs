@@ -183,6 +183,11 @@ submenu:menu.view.rightPane - 1 0 0 1
 view_mode_full_right - 1 0 0 1
 view_mode_brief_right - 1 0 0 1
 show_hidden_files - 1 0 0 1
+submenu:menu.view.columns - 1 1 1 1
+column_tags view.toggleColumnTags@file 1 0 1 1
+column_size view.toggleColumnSize@file 1 0 1 1
+column_date view.toggleColumnDate@file 1 0 1 1
+column_attributes view.toggleColumnAttributes@file 1 0 1 1
 auto_column_widths view.toggleAutoColumnWidths@file 1 0 1 1
 submenu:menu.view.sortBy - 1 0 1 1
 sort_by_name sort.byName@file 1 0 0 1
@@ -283,6 +288,11 @@ submenu:menu.view.rightPane - 1 0 0 1
 view_mode_full_right - 1 0 0 1
 view_mode_brief_right - 1 0 0 1
 show_hidden_files - 1 0 0 1
+submenu:menu.view.columns - 1 1 1 1
+column_tags view.toggleColumnTags@file 1 0 1 1
+column_size view.toggleColumnSize@file 1 0 1 1
+column_date view.toggleColumnDate@file 1 0 1 1
+column_attributes view.toggleColumnAttributes@file 1 0 1 1
 auto_column_widths view.toggleAutoColumnWidths@file 1 0 1 1
 submenu:menu.view.sortBy - 1 0 1 1
 sort_by_name sort.byName@file 1 0 0 1
@@ -389,6 +399,11 @@ submenu:menu.view.rightPane - 1 0 0 1
 view_mode_full_right - 1 0 0 1
 view_mode_brief_right - 1 0 0 1
 show_hidden_files - 1 0 0 1
+submenu:menu.view.columns - 1 1 1 1
+column_tags view.toggleColumnTags@file 1 0 1 1
+column_size view.toggleColumnSize@file 1 0 1 1
+column_date view.toggleColumnDate@file 1 0 1 1
+column_attributes view.toggleColumnAttributes@file 1 0 1 1
 auto_column_widths view.toggleAutoColumnWidths@file 1 0 1 1
 submenu:menu.view.sortBy - 1 0 1 1
 sort_by_name sort.byName@file 1 0 0 1

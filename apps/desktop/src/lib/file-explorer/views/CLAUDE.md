@@ -5,10 +5,9 @@ Virtual-scrolling file lists that render 100k+ entries.
 ## Module map
 
 `BriefList.svelte` / `FullList.svelte` are the two views, with `FullListHeader` (and `DateSortChevron`),
-`full-list-cache.svelte.ts`, `full-list-git-column.svelte.ts`, `full-list-mouse.ts`, `full-list-column-fit.ts` (a narrow
-pane drops the date, then Ext), and the per-tab resizable columns (`full-list-column-widths.ts`, `-resize`,
-`full-list-columns.svelte.ts`; `DETAILS.md` § Resizable columns) beside Full, `brief-column-widths.svelte.ts` beside
-Brief. `virtual-scroll.ts` is window math, `measure-column-widths.ts` measures widths (`@chenglou/pretext`), and the
+`full-list-cache.svelte.ts`, `full-list-git-column.svelte.ts`, `full-list-mouse.ts`, and Full's `full-list-column-*` and
+`full-list-columns.svelte.ts` (`DETAILS.md` § Column model), `brief-column-widths.svelte.ts` beside Brief.
+`virtual-scroll.ts` is window math, `measure-column-widths.ts` measures widths (`@chenglou/pretext`), and the
 `*-utils.ts` trio holds rendering helpers. `list-focus.svelte.ts` gives both listboxes their focus and
 `aria-activedescendant` (❌ focus never on a row), and `file-row-a11y.ts` is what every row says (id, name, marked,
 position); ❌ no per-view copy. `mark-run.ts` gives the marked-file bar its run ends by global index, ❌ never from
@@ -31,6 +30,8 @@ rendered neighbors (the virtual window's edge would fake an end). `EmptyFolderSt
 - **Full shows ONE date, `displayedDateColumn` of the sort its rows were fetched under** (`rowsSort`), in cells, header
   label, width, row names, and tooltip. ❌ Never the live `effectiveSortBy` (retained rows would show the next folder's
   date) or a view's own derivation. The header still sorts by the REQUESTED date. `DETAILS.md`.
+- **One column registry** (`full-list-column-model.ts`); ❌ no per-column `if` ladders elsewhere. Manual widths keep
+  Ext, Size, date (`withLegacyTracks`) for older builds.
 - **`FullList`'s column header is a SIBLING ABOVE the scroll container**, paying the measured scrollbar width back as
   right padding. ❌ Don't move it in, and ❌ don't reintroduce a header-height shift between `scrollTop` and the spacer
   offset: the clamp then hides row 0, the `..` cursor.
@@ -40,8 +41,8 @@ rendered neighbors (the virtual window's edge would fake an end). `EmptyFolderSt
 - **Cold-context refreshes replace the visible window atomically.** Navigation, sort, hidden files, and refresh keep the
   old rows until the forced fetch lands; an epoch drops late rows, and retained rows are paint-only (`getEntryAt` /
   `indexOfEntry` skip them, else Enter acts on the old folder).
-- **Rows open only through `row-activation.ts`** (mouse: `dblclick`; touch/pen: two quick clicks, as Chrome's device
-  mode sends no `dblclick`), exactly once. ❌ No per-view double-click logic.
+- **Rows open only through `row-activation.ts`** (mouse `dblclick`, touch/pen two quick clicks), exactly once. ❌ No
+  per-view double-click logic.
 - **A row-asserting unit test mounts through `mountFullList()` / `mountBriefList()`** (`test-full-list.ts` /
   `test-brief-list.ts`): unmeasured, a view renders zero rows, so a negative assertion passes for free.
 - **Row chrome shared by both views lives in `src/app-file-list.css`**, and every selector there keeps a

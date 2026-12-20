@@ -105,8 +105,16 @@ describe('what the menu bar is told', () => {
       expect(setCommandsUnavailableHere, volumeId).toHaveBeenLastCalledWith([
         'file.openTerminalHere',
         'file.changeAttributes',
-        // A snapshot's column widths aren't the user's to set (`autoColumnWidthsOf`).
-        ...(volumeId === 'search-results' ? ['view.toggleAutoColumnWidths'] : []),
+        // A snapshot's columns aren't the user's to set (`autoColumnWidthsOf`, `visibleColumnsOf`).
+        ...(volumeId === 'search-results'
+          ? [
+              'view.toggleAutoColumnWidths',
+              'view.toggleColumnTags',
+              'view.toggleColumnSize',
+              'view.toggleColumnDate',
+              'view.toggleColumnAttributes',
+            ]
+          : []),
       ])
       focus('root')
     }

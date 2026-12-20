@@ -10,6 +10,7 @@ import type { CreatePress } from './dialogs/dialog-props'
 import type { CursorItemDescription, ToolOpenAnswer, ToolOpenGate } from './opening/entry-activation'
 import type { ResortResult, SortColumn } from '../types'
 import type { AttributeChangeRequest, PaneSelection } from '#lib/ipc/bindings.js'
+import type { ToggleableColumn } from '../views/full-list-column-model'
 
 /** Options for `startRename`. */
 export interface StartRenameOptions {
@@ -223,6 +224,8 @@ export interface FilePaneAPI {
   getListingId(): string
   /** "Automatic column widths" for the tab's Full view: `true` back to auto, `false` manual from what's on screen. */
   setAutoColumnWidths(auto: boolean): void
+  /** Shows or hides a Full-view column in the active tab (`views/full-list-column-model.ts`). */
+  setColumnVisible(column: ToggleableColumn, on: boolean): void
   isLoading(): boolean
   /** Whether the folder stopped answering mid-read (`listing-stalled`); the load stays in flight. */
   isStalled(): boolean
@@ -469,6 +472,8 @@ export interface ListViewAPI {
   getVisibleItemsCount?(): number
   /** FullList only: "Automatic column widths" (`views/full-list-column-widths.ts`). */
   setAutoColumnWidths?(auto: boolean): void
+  /** FullList only: shows or hides a toggleable column (`views/full-list-column-model.ts`). */
+  setColumnVisible?(column: ToggleableColumn, on: boolean): void
   /** Native drag auto-scroll: scrolls one animation frame when the pointer is in this list's edge band. */
   autoScrollDuringDrag?(position: DragAutoScrollPointer, elapsedMs: number): DragAutoScrollFrameResult
 }

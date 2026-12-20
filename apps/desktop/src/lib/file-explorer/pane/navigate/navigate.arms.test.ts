@@ -119,6 +119,7 @@ describe('pinned-tab fork (L7 — unified, both arms)', () => {
         sortOrder: 'ascending',
         viewMode: 'brief',
         columnWidths: { mode: 'auto' },
+        visibleColumns: new Set(['size', 'date'] as const),
         pinned: false,
         cursorFilename: null,
         unreachable: null,

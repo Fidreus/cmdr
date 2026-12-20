@@ -6,11 +6,12 @@
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import type { MenuAnchor } from '#lib/tauri-commands/index.js'
     import DateSortChevron from './DateSortChevron.svelte'
-    import { MAX_COLUMN_WIDTH, type ResizableColumn } from './full-list-column-widths'
+    import { MAX_COLUMN_WIDTH, type PresentColumns } from './full-list-column-widths'
+    import type { ColumnId } from './full-list-column-model'
 
     /** One resize handle on a column border: the column to its LEFT, and where it sits. */
     export interface ColumnResizeHandle {
-        column: ResizableColumn
+        column: ColumnId
         /** The border's centre, in px from the header's left edge (`columnBorders`). */
         x: number
         /** The column's rendered width, `aria-valuenow`. */
@@ -35,12 +36,11 @@
          * column: the two sort triggers share the Name track instead.
          */
         showExtensionInName: boolean
-        /** Whether the date column takes a track (a narrow pane drops it; `full-list-column-fit.ts`). */
-        showDateColumn: boolean
-        /** Whether the Size column takes a track: off for a kind whose rows carry no sizes (`ListWords.rowsHaveNoSizes`). */
-        showSizeColumn?: boolean
-        /** Whether the optional Git status column takes a track. */
-        gitColumnVisible: boolean
+        /**
+         * The optional tracks the rows draw (`full-list-columns.svelte.ts`: the tab's toggles,
+         * what the rows carry, and the narrow-pane fit). Each header cell shows when its column is here.
+         */
+        present: PresentColumns
         /** Suppresses the column-width transition for one paint after a nav. */
         skipTransition: boolean
         /**
@@ -67,10 +67,10 @@
          */
         resizeHandles?: ColumnResizeHandle[]
         /** The column a drag is resizing right now, or `null`: holds its highlight, drops the transition. */
-        resizingColumn?: ResizableColumn | null
-        onResizeStart?: (column: ResizableColumn, event: PointerEvent) => void
+        resizingColumn?: ColumnId | null
+        onResizeStart?: (column: ColumnId, event: PointerEvent) => void
         /** A border double-click: fit the column to its left to the visible rows. */
-        onResizeFit?: (column: ResizableColumn) => void
+        onResizeFit?: (column: ColumnId) => void
         /**
          * Manual widths only: the rows' minimum width (`ColumnLayout.contentWidth`). When it's
          * wider than the pane the rows scroll sideways and the header follows by `scrollLeft`.
@@ -89,9 +89,7 @@
         dateFallbackNote,
         dateHeader,
         showExtensionInName,
-        showDateColumn,
-        showSizeColumn = true,
-        gitColumnVisible,
+        present,
         skipTransition,
         scrollbarWidth,
         clearsSortLabel,
@@ -107,7 +105,7 @@
     }: Props = $props()
 
     /** What a handle's screen reader name calls its column: the words its header shows. */
-    function columnLabel(column: ResizableColumn): string {
+    function columnLabel(column: ColumnId): string {
         switch (column) {
             case 'name':
                 return tString('fileExplorer.columns.name')
@@ -115,10 +113,14 @@
                 return tString('fileExplorer.columns.git')
             case 'ext':
                 return extHeader ?? tString('fileExplorer.columns.ext')
+            case 'tags':
+                return tString('fileExplorer.columns.tags')
             case 'size':
                 return tString('fileExplorer.columns.size')
             case 'date':
                 return dateHeader ?? tString(headerLabelKey(dateColumn))
+            case 'attributes':
+                return tString('fileExplorer.columns.attributes')
         }
     }
 
@@ -189,7 +191,7 @@
             onClick={sort}
         />
     {/if}
-    {#if gitColumnVisible}
+    {#if present.has('git')}
         <span class="header-git type-small-note" use:tooltip={tString('fileExplorer.columns.gitTitle')}>{tString('fileExplorer.columns.git')}</span>
     {/if}
     {#if !showExtensionInName}
@@ -203,7 +205,11 @@
             onClick={sort}
         />
     {/if}
-    {#if showSizeColumn}
+    <!-- Tags and Attributes label their tracks; they turn sortable with their sorts. -->
+    {#if present.has('tags')}
+        <span class="header-label type-caption" data-column="tags">{columnLabel('tags')}</span>
+    {/if}
+    {#if present.has('size')}
         <SortableHeader
             column="size"
             {isFocused}
@@ -220,7 +226,7 @@
          shares its track, left of the caret, and comes first in DOM order so ←/→ walk the
          row left to right. A narrow pane drops it with its column; the date sorts stay in
          the row's right-click Sort by popup. -->
-    {#if showDateColumn}
+    {#if present.has('date')}
         <span class="header-date">
             <DateSortChevron onOpen={openSortMenu} />
             <SortableHeader
@@ -235,6 +241,9 @@
                 onClick={sort}
             />
         </span>
+    {/if}
+    {#if present.has('attributes')}
+        <span class="header-label type-caption" data-column="attributes">{columnLabel('attributes')}</span>
     {/if}
     <!-- The column borders: drag one to resize the column on its LEFT, double-click it to fit
          that column to the rows on screen. Siblings of the sort buttons, never inside one, so
@@ -393,6 +402,17 @@
     .header-date > :global(.sortable-header) {
         flex: 0 1 auto;
         min-width: 0;
+    }
+
+    /* A track's label with no sort button: the header row's type, clipped to its track. */
+    .header-label {
+        align-self: center;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        cursor: default;
+        color: var(--color-pane-header-fg);
     }
 
     .header-git {

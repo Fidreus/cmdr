@@ -174,7 +174,7 @@ fn every_popup_opens_and_every_pick_matches_the_bindings() {
             "tab_close_others",
         ),
         (
-            "show_date_sort_menu",
+            "show_header_sort_menu",
             json!({ "pane": "right", "requested": "modified", "anchor": null }),
             "date_sort_menu_right_added",
         ),

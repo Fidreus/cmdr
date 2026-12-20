@@ -192,9 +192,17 @@ rows in the desktop would drift from the demo's on the first new row, and a TS o
   bar's own Settings, Keyboard shortcuts, and About rows.
 - **View > Automatic column widths** (`AUTO_COLUMN_WIDTHS_ID`, `CheckRole::AutoColumnWidths`): a tracked check whose
   click is the plain command `view.toggleAutoColumnWidths` on every lane; its state is `BarInputs::auto_column_widths`,
-  the focused tab's (pushed by the frontend). The header's date-sort popup carries the same checkbox
-  (`date_sort_menu(.., auto_column_widths)`, a `ContextClick::AutoColumnWidths { pane }` pick), only where the pane's
-  widths are the user's (`Some`).
+  the focused tab's (pushed by the frontend).
+- **View > Columns** (`src/columns.rs`): a plain submenu of four tracked checks, one per `FullColumn` (Tags, Size, Date,
+  Attributes, the frontend's `ToggleableColumn`, generated into `bindings.ts` so the two can't drift).
+  `CheckRole::Column(column)` clicks as its `view.toggleColumn…` command; its state is `BarInputs::visible_columns`, a
+  `FullColumnSet` bitset the frontend pushes. No `SubmenuRole` of its own: each check is tracked, so a host reaches it
+  by id like Automatic column widths, and the enabled fold greys each one outside a Full file pane.
+- **The header popup** (`context/popups.rs::header_sort_menu`): the three dates, then, with `Some(HeaderColumns)` (a
+  pane whose columns are the user's), a separator, the four column checks, a separator, and Automatic column widths.
+  Every column row's id names its pane (`header_column_{column}_{pane}`, `auto_column_widths_{pane}`) and picks as ONE
+  lane, `ContextClick::FullColumns { pane, pick: HeaderColumnPick }`, so a right-click on the unfocused pane acts on
+  that pane. ❌ Never the bar's `COLUMN_*_ID`, which act on the focused pane.
 - **The viewer bar** (`src/page/viewer.rs`) mirrors `menu_structure.rs` with no OS items: File > Close is its own id
   (`VIEWER_CLOSE_ID`), Cut and Paste are ours on every platform. Its inputs are the viewer page's own state, so it has
   no store and no event.

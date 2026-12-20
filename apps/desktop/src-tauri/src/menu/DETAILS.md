@@ -49,8 +49,8 @@ display-only keys, swaps) are the native bar's, so macOS's; the rows themselves 
   and `append_tag_color_group`.
 - `menu_structure.rs` (macOS): the viewer window's native menu bar (`build_viewer_menu`, `ViewerMenuItems`). Elsewhere
   the viewer page draws its bar from `get_viewer_menu_bar`.
-- `date_sort_menu.rs`: the header Sort by popup's pick event, `DateSortMenuPick` (the popup's rows are the crate's
-  `date_sort_menu`, with pane-carrying ids).
+- `header_sort_menu.rs`: the header popup's pick events, `DateSortMenuPick` and `FullColumnsPick` (the popup's rows are the crate's
+  `header_sort_menu`, with pane-carrying ids).
 - `install.rs`: `at_startup`, the single call `lib.rs` makes in `setup`: pin the UI language, build the bar,
   run the macOS AppKit passes, and place the `MenuState` everything else mutates. Order inside is load-bearing.
 - `item_states.rs`: `apply_menu_item_states` (the one writer of every menu item's enabled state, derived from stored
@@ -209,7 +209,9 @@ Exceptions that do NOT use `"execute-command"`. Every context-menu lane among th
   double-toggle, so these emit `"settings-changed"` / `"view-mode-changed"` directly. View > Automatic column widths is
   the other shape: its state is the focused TAB's, which only the frontend knows, so the click puts muda's toggle back
   (`sync_auto_column_widths_check`) and runs `view.toggleAutoColumnWidths` as a plain command; the frontend then pushes
-  the tab's new state (`update_auto_column_widths_menu`, `column-widths-menu-sync.svelte.ts`). A click refused behind a
+  the tab's new state (`update_auto_column_widths_menu`, `full-columns-menu-sync.svelte.ts`). View > Columns' four
+  checks work the same way (`sync_visible_columns_checks`, `update_visible_columns_menu`, the bitset
+  `MenuState.visible_columns`). A click refused behind a
   dialog leaves the check where it was for free
 - **Close tab** (⌘W): checks if a non-main window has focus and closes it instead of emitting
   `tab.close`
@@ -233,7 +235,9 @@ Exceptions that do NOT use `"execute-command"`. Every context-menu lane among th
   (`context_click`'s `DateSort`), emitting `DateSortMenuPick { pane, column }` to the main window. ❗ Never the
   bar's `SORT_BY_*_ID`: those reach `menu-sort`, which sorts the FOCUSED pane, and a right-click on the other pane's
   header must sort that one. The frontend ignores a pick of the requested (checked) column
-  (`src/lib/file-explorer/views/DETAILS.md`, the date header's Sort by chevron)
+  (`src/lib/file-explorer/views/DETAILS.md`, the date header's Sort by chevron). In Full view the same popup carries
+  the column checks and Automatic column widths (`header_column_*_{pane}`, `auto_column_widths_{pane}`), emitting
+  `FullColumnsPick { pane, pick }` for the pane it opened over, for the same reason
 - **Queue row right-click menu**: `queue_row_*` ids (`context_click`'s `QueueRow`), emitting
   `QueueRowContextAction` to the `queue` window (the action enum, its ids, labels, and commands are the crate's
   `context::popups::QueueRowMenuAction`, re-exported by `window_events.rs`), which runs the pick on the row it opened the menu over
@@ -436,7 +440,7 @@ platform, and calls `open_context_menu_in_page` (`apps/desktop/src-tauri/src/com
 each `show_*` wrapper forks in `popContextMenu`, and the window draws and picks (`apps/desktop/src/lib/context-menu/DETAILS.md`).
 
 - **One request, eight menus**: `InPageContextMenuRequest` is tagged by `menu` (`file`, `breadcrumb`, `parentRow`, `tab`,
-  `dateSort`, `functionKeyBar`, `viewer`, `queueRow`), each variant carrying its `show_*` command's own
+  `headerSort`, `functionKeyBar`, `viewer`, `queueRow`), each variant carrying its `show_*` command's own
   arguments. The in-page path stashes the same `MenuState` facts through the same helpers the native path uses
   (`stash_file_context`, `breadcrumb_rows`, `parent_row_rows` in `commands/menu.rs`), BEFORE the
   rows go out, so a pick finds them exactly as a native pick does. The file menu's "same kind" label is the caller's

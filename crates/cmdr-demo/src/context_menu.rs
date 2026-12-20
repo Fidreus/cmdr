@@ -22,8 +22,8 @@ use cmdr_menu::context::click::{ContextClick, context_click};
 use cmdr_menu::context::file::{FileMenuFacts, PaneFacts, TargetFacts, file_menu};
 use cmdr_menu::context::image_index::ImageIndexMenuState;
 use cmdr_menu::context::popups::{
-    BreadcrumbVolume, DetachWord, PaneSide, QueueRowMenuEntry, breadcrumb_menu, date_sort_menu, function_key_bar_menu,
-    parent_row_menu, queue_row_menu, tab_menu, viewer_text_menu,
+    BreadcrumbVolume, DetachWord, HeaderColumns, PaneSide, QueueRowMenuEntry, breadcrumb_menu, function_key_bar_menu,
+    header_sort_menu, parent_row_menu, queue_row_menu, tab_menu, viewer_text_menu,
 };
 use cmdr_menu::labels::SameKindTarget;
 use cmdr_menu::page::context::page_rows;
@@ -38,7 +38,7 @@ pub const POPUP_COMMANDS: &[&str] = &[
     "show_breadcrumb_context_menu",
     "show_parent_row_context_menu",
     "show_tab_context_menu",
-    "show_date_sort_menu",
+    "show_header_sort_menu",
     "show_function_key_bar_context_menu",
     "show_viewer_context_menu",
     "show_queue_row_context_menu",
@@ -137,10 +137,10 @@ struct TabArgs {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct DateSortArgs {
+struct HeaderSortArgs {
     pane: PaneSide,
     requested: Option<SortColumn>,
-    auto_column_widths: Option<bool>,
+    columns: Option<HeaderColumns>,
     anchor: Option<Anchor>,
 }
 
@@ -231,13 +231,9 @@ impl DemoMenu {
                     None,
                 )
             }
-            "show_date_sort_menu" => {
-                let a: DateSortArgs = parse(command, args)?;
-                (
-                    date_sort_menu(a.pane, a.requested, a.auto_column_widths),
-                    shortcutless,
-                    a.anchor,
-                )
+            "show_header_sort_menu" => {
+                let a: HeaderSortArgs = parse(command, args)?;
+                (header_sort_menu(a.pane, a.requested, a.columns), shortcutless, a.anchor)
             }
             "show_function_key_bar_context_menu" => (function_key_bar_menu(), shortcutless, None),
             "show_viewer_context_menu" => {
@@ -313,7 +309,9 @@ impl DemoMenu {
             ContextClick::DateSort { pane, column } => {
                 to_main("date-sort-menu-pick", json!({ "pane": pane, "column": column }))
             }
-            ContextClick::AutoColumnWidths { pane } => to_main("auto-column-widths-pick", json!({ "pane": pane })),
+            ContextClick::FullColumns { pane, pick } => {
+                to_main("full-columns-pick", json!({ "pane": pane, "pick": pick }))
+            }
         }
     }
 }

@@ -561,8 +561,8 @@ describe('computeFullListColumnWidths', () => {
 // A pane sitting still on `~` under index churn saw its Size column flap between two widths (a folder's
 // hourglass or unit coming and going), and each flap ran a 300 ms transition over every row.
 describe('holdSizeColumnWidth', () => {
-  const wide = { ext: 30, size: 92, date: 80 }
-  const narrow = { ext: 30, size: 66, date: 80 }
+  const wide = { ext: 30, tags: 40, size: 92, date: 80, attributes: 70 }
+  const narrow = { ...wide, size: 66 }
 
   it('keeps the wider Size column while the rows on screen stay the same', () => {
     expect(holdSizeColumnWidth({ previous: wide, next: narrow, sameRows: true })).toEqual(wide)
@@ -577,8 +577,8 @@ describe('holdSizeColumnWidth', () => {
   })
 
   it('holds only the Size column: Ext and Modified still follow the rows', () => {
-    const next = { ext: 28, size: 66, date: 70 }
-    expect(holdSizeColumnWidth({ previous: wide, next, sameRows: true })).toEqual({ ext: 28, size: 92, date: 70 })
+    const next = { ...wide, ext: 28, size: 66, date: 70, tags: 55 }
+    expect(holdSizeColumnWidth({ previous: wide, next, sameRows: true })).toEqual({ ...next, size: 92 })
   })
 
   it('answers the previous object when nothing moved, so the grid is left alone', () => {

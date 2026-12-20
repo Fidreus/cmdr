@@ -67,6 +67,7 @@ pub fn rebuild_menu_bar<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     super::rebuild_view_mode_items(app, &menu_state)?;
     // The new bar came up auto; put back the focused tab's last pushed state.
     super::sync_auto_column_widths_check(&menu_state);
+    super::sync_visible_columns_checks(&menu_state);
 
     #[cfg(target_os = "macos")]
     {

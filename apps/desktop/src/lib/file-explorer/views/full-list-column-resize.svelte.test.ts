@@ -8,9 +8,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createColumnResize, type ColumnResizeDeps } from './full-list-column-resize.svelte'
 import { layoutColumns, type ManualColumnWidths } from './full-list-column-widths'
 
-const auto = { ext: 40, size: 70, date: 95, git: 28 }
-const present = { git: false, ext: true, size: true, date: true }
-const minWidths = { name: 42, git: 20, ext: 35, size: 42, date: 90 }
+const auto = { ext: 40, size: 70, date: 95, git: 28, tags: 60, attributes: 80 }
+const present = new Set(['ext', 'size', 'date'] as const)
+const minWidths = { name: 42, git: 20, ext: 35, tags: 40, size: 42, date: 90, attributes: 60 }
 
 let frames: (() => void)[] = []
 const flushFrames = (): void => {
