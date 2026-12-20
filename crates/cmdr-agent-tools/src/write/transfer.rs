@@ -44,9 +44,11 @@ use tokio_util::sync::CancellationToken;
 use super::carried::carried_cautions;
 use super::gate::{cautions_under, check_landing, check_leaving_sources, check_sources, hold_destination, identity_of};
 use super::intent::plan as plan_reversibility;
-use super::place::{PlacedMiss, Side, app_path, place, volume_facts, volume_id_of};
+use super::place::{PlacedMiss, Side, app_path, leaf_of, place, volume_facts, volume_id_of};
+use super::start_from::refuse_known_irreversible;
 use super::tag::sources_on_one_volume;
 use super::transfer_answer::{Meets, TransferAnswer, shape};
+use super::transfer_kind::TransferKind;
 use super::transfer_refusal::{SourceState, TransferRefusal};
 use crate::ctx::{CallCtx, Caution, Consent, ToolAnswer, ToolFailure, WriteIntent};
 use crate::host::{ContentGate, Host, WriteTargetRefusal};
@@ -57,31 +59,6 @@ use crate::tool::Failure;
 
 /// How many items one transfer may name.
 pub(crate) const MAX_SOURCES: usize = 200;
-
-/// Which transfer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TransferKind {
-    /// Land copies of the sources in the destination.
-    Copy,
-    /// Land the sources themselves in the destination.
-    Move,
-}
-
-impl TransferKind {
-    fn planned(self) -> PlannedWrite {
-        match self {
-            Self::Copy => PlannedWrite::Copy,
-            Self::Move => PlannedWrite::Move,
-        }
-    }
-
-    pub(super) fn token(self) -> &'static str {
-        match self {
-            Self::Copy => "copy",
-            Self::Move => "move",
-        }
-    }
-}
 
 /// What a name already taken at the destination gets. Never an overwrite: the engine can't yet set
 /// an overwritten file aside for undo.
@@ -145,16 +122,16 @@ pub(super) fn items_inside_a_folder<R>(source_paths: &[AppPathBuf]) -> Result<()
 
 /// Place every source path on a live volume, grouped by volume. A path that can't be placed is
 /// the miss the call answers (an answer, not a failure).
-pub(super) fn place_source_groups(
+pub(super) fn place_source_groups<'a>(
     facts: &VolumeFacts,
     volume_id: Option<&String>,
-    paths: &[WriteSourceText],
+    paths: impl IntoIterator<Item = &'a str>,
 ) -> Result<BTreeMap<String, Vec<Location>>, Box<PlacedMiss>> {
     let mut groups: BTreeMap<String, Vec<Location>> = BTreeMap::new();
     for path in paths {
         let input = LocationInput {
             volume_id: volume_id_of(volume_id.cloned()),
-            path: path.0.clone(),
+            path: path.to_string(),
         };
         let placed = place(facts, &input, Side::Source)?;
         groups
@@ -186,6 +163,12 @@ pub(super) async fn seams_for<'a>(
             takes: Some("1 to 200 paths"),
         });
     }
+    seams_over(host).await
+}
+
+/// [`seams_for`] without the count check, for a tool that names more than 200 items (a rename's rows
+/// check their own limit).
+pub(super) async fn seams_over(host: &Host) -> Result<Seams<'_>, Failure<TransferRefusal>> {
     Ok(Seams {
         engine: host.engine().ok_or(Failure::Unavailable("engine"))?,
         gate: host.content_gate().ok_or(Failure::Unavailable("contentGate"))?,
@@ -198,10 +181,10 @@ pub(super) type PlacedSources = (String, Vec<Location>, Vec<AppPathBuf>);
 
 /// Place a call's sources, hold them to one volume (one call is one operation and one undo), and
 /// refuse a volume's root. A path that can't be placed is the miss the call answers.
-pub(super) fn place_the_sources(
+pub(super) fn place_the_sources<'a>(
     facts: &VolumeFacts,
     volume_id: Option<&String>,
-    paths: &[WriteSourceText],
+    paths: impl IntoIterator<Item = &'a str>,
 ) -> Result<Result<PlacedSources, Box<PlacedMiss>>, Failure<TransferRefusal>> {
     let groups = match place_source_groups(facts, volume_id, paths) {
         Ok(groups) => groups,
@@ -270,11 +253,14 @@ pub(super) async fn plan_up_to(
         Err(miss) => return Ok(Planned::Miss(miss)),
     };
 
-    let (volume_id, sources, source_paths) =
-        match place_the_sources(&facts, request.volume_id.as_ref(), &request.paths)? {
-            Ok(placed) => placed,
-            Err(miss) => return Ok(Planned::Miss(miss)),
-        };
+    let (volume_id, sources, source_paths) = match place_the_sources(
+        &facts,
+        request.volume_id.as_ref(),
+        request.paths.iter().map(|path| path.0.as_str()),
+    )? {
+        Ok(placed) => placed,
+        Err(miss) => return Ok(Planned::Miss(miss)),
+    };
 
     // The sensitive gate, before anything is read or fingerprinted.
     check_sources(&**gate, &sources).await.map_err(Failure::Tool)?;
@@ -337,11 +323,6 @@ pub(super) async fn plan_up_to(
     intent.carried = carried;
     intent.folders_merge = folders_merge;
     Ok(Planned::Ready(Box::new(intent)))
-}
-
-/// An app path's last name.
-pub(super) fn leaf_of(path: &str) -> &str {
-    path.trim_end_matches('/').rsplit('/').next().unwrap_or(path)
 }
 
 /// The ground a person agreed to, as the engine checks it: every place a caution named with its
@@ -466,7 +447,7 @@ pub(super) async fn is_folder(engine: &Operations, volume_id: &str, place: &str)
 
 /// Whether anything is at `place` (app text) on `volume_id` now. A place that can't be read counts
 /// as taken: the stricter answer, since it can only add a skip to what the dry run says.
-async fn is_taken(engine: &Operations, volume_id: &str, place: &str) -> bool {
+pub(super) async fn is_taken(engine: &Operations, volume_id: &str, place: &str) -> bool {
     let Ok(path) = app_path::<TransferRefusal>(place, "paths") else {
         return true;
     };
@@ -512,6 +493,31 @@ pub(super) async fn fingerprint(
         }
     }
     Ok(ExpectedSources::new(entries))
+}
+
+/// Every source is still what the plan read (and what a person said yes to), for a start whose
+/// engine call binds no sources of its own. A source gone or unreadable refuses
+/// `sourceUnavailable`, one that changed refuses `sourceChanged`. The first changed one, in the
+/// intent's order, is named.
+pub(super) async fn hold_sources(
+    engine: &Operations,
+    intent: &WriteIntent,
+    paths: &[AppPathBuf],
+) -> Result<(), Failure<TransferRefusal>> {
+    let Some(expected) = &intent.expected_sources else {
+        return Err(Failure::internal("the write's intent lacks its sources' fingerprints"));
+    };
+    let now = fingerprint(engine, &intent.volume_id, paths, &intent.sources).await?;
+    if now == *expected {
+        return Ok(());
+    }
+    let changed = intent
+        .sources
+        .iter()
+        .zip(paths)
+        .find(|(_, path)| now.fingerprint_of(path) != expected.fingerprint_of(path))
+        .map_or_else(|| intent.sources[0].path.clone(), |(place, _)| place.path.clone());
+    Err(Failure::Tool(TransferRefusal::SourceChanged { path: changed }))
 }
 
 /// The clash answer an intent's policy runs as. A policy no agent start may use is the host's
@@ -652,6 +658,7 @@ pub(super) async fn start_up_to(
         Ok(intent) => intent,
         Err(miss) => return Ok(TransferAnswer::Miss(miss)),
     };
+    refuse_known_irreversible(call, &intent)?;
     let (Some(destination), Some(planned_identity), Some(expected)) = (
         intent.destination.clone(),
         intent.destination_identity.clone(),

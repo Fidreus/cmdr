@@ -3061,6 +3061,105 @@
       }
     },
     {
+      "name": "rename_items",
+      "description": "Rename up to 10,000 items (one volume) by path: renames is a list of {path, newName}, each new name one plain name in the item's own folder, not a path. A person confirms first and sees every old and new name; with nobody to ask, what needs a yes is refused (needsPerson). A taken name is refused (alreadyExists); a swap or a chain in one call works; never replaces anything. A name that would land in credentials, Cmdr's own data, or a place programs start from, and an item that is one of those, are refused (protected, writeProtected). One rename answers renamed; several start an operation (operation_status). operations_rollback can undo it (dryRun's reversibility says). dryRun true plans only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "renames": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The item to rename: an absolute or ~-relative path."
+                },
+                "newName": {
+                  "type": "string",
+                  "description": "Its new name: one plain name in the same folder, not a path."
+                }
+              },
+              "required": [
+                "path",
+                "newName"
+              ],
+              "additionalProperties": false,
+              "description": "One item and the name it gets."
+            },
+            "minItems": 1,
+            "maxItems": 10000,
+            "description": "The renames: each an item's path and its new name. All items on one volume."
+          },
+          "volumeId": {
+            "type": "string",
+            "description": "From list_volumes or a result's location; omit for paths on a connected volume."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true answers what each rename would do and what undo could reverse, and renames nothing."
+          }
+        },
+        "required": [
+          "renames"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true
+      }
+    },
+    {
+      "name": "compress_items",
+      "description": "Compress up to 200 items (one volume) into a NEW archive by path: destination is the archive's own path ending in .zip or .7z (or give format to add the ending), and nothing may be there yet (destinationExists). A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). Protected entries in a folder (credentials, .env) stay out of the archive: operation_status outcome.leftOut lists them (null: unknown), so tell the user. operations_rollback removes the archive it made. dryRun true plans only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "description": "The items to compress: absolute or ~-relative paths, all on one volume."
+          },
+          "volumeId": {
+            "type": "string",
+            "description": "From list_volumes or a result's location; omit for paths on a connected volume."
+          },
+          "destination": {
+            "type": "string",
+            "description": "The new archive's own path (ending in .zip or .7z), not a folder. Nothing may be there yet."
+          },
+          "destinationVolumeId": {
+            "type": "string",
+            "description": "The archive's volume, when it isn't the sources' own."
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "zip",
+              "7z"
+            ],
+            "description": "zip or 7z. Needed only when destination has no .zip or .7z ending: it adds one. zip: A zip archive. 7z: A 7z archive."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true answers where the archive would land and what would stay out, and writes nothing."
+          }
+        },
+        "required": [
+          "paths",
+          "destination"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true
+      }
+    },
+    {
       "name": "move_items",
       "description": "Move up to 200 items (one volume) into a folder by path. A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) leaves an item whose name is taken where it is; keepBoth lands it as 'name (1)'. Never overwrites or follows a link inside a folder, and a folder meeting a same-named folder stays where it is. A folder holding protected entries (credentials, .env) moves only with the person's yes to them (between volumes they stay behind), and Cmdr's own data never moves: operation_status outcome.leftOut lists what stayed (null: unknown, check the source), so tell the user. operations_rollback can undo it (dryRun's reversibility says). dryRun true plans only.",
       "inputSchema": {

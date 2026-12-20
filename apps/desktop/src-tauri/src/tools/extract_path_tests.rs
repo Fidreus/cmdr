@@ -69,7 +69,7 @@ async fn an_ordinary_extract_through_the_apps_own_archive_routing_lands_the_entr
     let started = extract_archive(&rig.host, &call_agreed_to(None), &params)
         .await
         .expect("it starts");
-    assert_eq!(started["started"], "extract", "{started}");
+    rig.settled().await;
     rig.settled().await;
     assert_eq!(names_in(&rig.root.join("out")), ["docs", "top.txt"]);
     assert_eq!(

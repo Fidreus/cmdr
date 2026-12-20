@@ -351,7 +351,22 @@ pub(crate) const VOLUME_UNAVAILABLE: RefusalToken = RefusalToken("volumeUnavaila
 /// `windowSilent`: The window didn't answer in time.
 pub(crate) const WINDOW_SILENT: RefusalToken = RefusalToken("windowSilent");
 
-/// `alreadyExists` (from `create_folder` and `create_file`): Something already holds that name there (under another Unicode spelling too); nothing was created.
+/// `destinationExists` (from `compress_items`): Something is already at the archive's path; an archive is never replaced, so nothing was written. `path` names it.
+pub(crate) const DESTINATION_EXISTS: RefusalToken = RefusalToken("destinationExists");
+
+/// `mutationRefused` (from `rename_items`): The volume refused the rename; `error` is its typed reason.
+pub(crate) const MUTATION_REFUSED: RefusalToken = RefusalToken("mutationRefused");
+
+/// `nameNotPlain` (from `rename_items` and `compress_items`): A name an agent chose isn't one plain, visible name (a separator, `..`, a control or invisible character); `why` says which rule it breaks.
+pub(crate) const NAME_NOT_PLAIN: RefusalToken = RefusalToken("nameNotPlain");
+
+/// `notUndoable` (from `rename_items` and `compress_items`): Undo can't reverse all of it and nobody was asked (direct mode), so it doesn't run; `reversibility` says why.
+pub(crate) const NOT_UNDOABLE: RefusalToken = RefusalToken("notUndoable");
+
+/// `sourceChanged` (from `rename_items` and `compress_items`): A source isn't what it was when the write was planned (or when the person said yes), so nothing happened; `path` names it.
+pub(crate) const SOURCE_CHANGED: RefusalToken = RefusalToken("sourceChanged");
+
+/// `alreadyExists` (from `create_folder`, `create_file`, and `rename_items`): Something already holds that name there (under another Unicode spelling too), or two renames would land on it; nothing was created or renamed.
 pub(crate) const ALREADY_EXISTS: RefusalToken = RefusalToken("alreadyExists");
 
 /// `fileLocked` (from `create_folder` and `create_file`): macOS's user-immutable flag ("Locked" in Get Info) is set on the folder.
@@ -360,7 +375,7 @@ pub(crate) const FILE_LOCKED: RefusalToken = RefusalToken("fileLocked");
 /// `nameEmpty` (from `create_folder` and `create_file`): The name is blank, or only whitespace.
 pub(crate) const NAME_EMPTY: RefusalToken = RefusalToken("nameEmpty");
 
-/// `nameNotAllowed` (from `create_folder` and `create_file`): The volume doesn't take the name (a `/`, a null byte, or a rule of its own); `reason` says which.
+/// `nameNotAllowed` (from `create_folder`, `create_file`, and `rename_items`): The volume doesn't take the name (a `/`, a null byte, or a rule of its own); `reason` says which.
 pub(crate) const NAME_NOT_ALLOWED: RefusalToken = RefusalToken("nameNotAllowed");
 
 /// `nothingTagged` (from `tag_items`): Every file was left alone, since none had existing tags Cmdr could read whole (`skipped` names them).
@@ -438,6 +453,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     DECLINED,
     DESTINATION,
     DESTINATION_CHANGED,
+    DESTINATION_EXISTS,
     DEV_ONLY,
     DEVICE_DISCONNECT_REFUSED,
     DIALOG_OPEN,
@@ -458,9 +474,11 @@ pub(crate) const ALL: &[RefusalToken] = &[
     INVALID_VALUE,
     IS_A_ROLLBACK,
     MANAGED_BY_ORGANIZATION,
+    MUTATION_REFUSED,
     NAME_EMPTY,
     NAME_NOT_ALLOWED,
     NAME_NOT_JOINABLE,
+    NAME_NOT_PLAIN,
     NAME_REFUSED,
     NEEDS_ADMINISTRATOR,
     NEEDS_MOVE_DIALOG,
@@ -483,6 +501,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     NOT_RUNNING,
     NOT_SETTABLE_OVER_MCP,
     NOT_STARTED,
+    NOT_UNDOABLE,
     NOT_LOCKED,
     NOTHING_OPENED,
     NOTHING_READY,
@@ -514,6 +533,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     SIP_PROTECTED,
     SOMETHING_ELSE,
     SOURCE,
+    SOURCE_CHANGED,
     SOURCE_UNAVAILABLE,
     SOURCE_UNCHECKED,
     SOURCES_SPAN_VOLUMES,

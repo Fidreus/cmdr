@@ -91,6 +91,8 @@ const EXPECTED_SENSITIVE_TOOL_NAMES: &[&str] = &[
     "remove_manual_server",
     "indexing",
     "copy_items",
+    "rename_items",
+    "compress_items",
     "move_items",
     "trash_items",
     "extract_archive",

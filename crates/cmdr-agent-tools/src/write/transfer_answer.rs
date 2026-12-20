@@ -5,7 +5,8 @@ use serde_json::{Value, json};
 
 use super::intent::ReversibilityView;
 use super::place::PlacedMiss;
-use super::transfer::{TransferKind, leaf_of};
+use super::place::leaf_of;
+use super::transfer_kind::TransferKind;
 use crate::ctx::WriteIntent;
 use crate::json::wire;
 

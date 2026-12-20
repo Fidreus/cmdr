@@ -744,6 +744,38 @@ folder skip, and the rename walk from M8b1 and M10a); `trash_items` is `src/writ
   them, counted; cancel mid-compress; rollback of each.
 - **DONE**: both work by path in the dev app.
 
+**Built (2026-12-20), and where the code corrected the plan**: `rename_items` and `compress_items` are
+`src/write/{rename,compress}.rs`, typed `Sensitive` tools sharing the transfer layer's gate, refusal enum, and (new)
+`start_from.rs` consent rules, which `copy_items`' start now calls too. DONE ran in the dev app (direct mode, a scratch
+folder): a rename, a rename into a `.ssh` name and into a `LaunchAgents` place (both `writeProtected`), a compress of a
+folder holding `.env` and `.ssh` (the zip holds neither; `operation_status` `leftOut` lists both as `protected`).
+`operations_rollback` opens the person's dialog (M10b's), so rollback is proven by engine-level cells.
+
+- **Rename names are the agent's, so they're judged as such**: `validate_plain_leaf` plus no `\` and no byte-escape code
+  point (`nameNotPlain`), BEFORE the gate sees `folder/newName`. The new name is gated before "is it taken" is answered,
+  so a refusal never leaks what sits in a protected place. Chains, swaps, and case-only renames work; two rows onto one
+  name, or a name something holds, refuse `alreadyExists`.
+- **A folder rename asks about the ground above its new name** (the review's must-fix): the engine's carried-entries
+  walk fits a move into a folder, not a new name in the same one, so `gated` runs `cautions_under` on each folder's
+  landing (`fsh` to `fish` plants `conf.d` into an anchored autostart rule). A `LandsInProtected` caution: a scoped yes,
+  or `needsPerson` in direct mode.
+- **`compress_items` `destination` is the archive's own path** (`.zip` or `.7z`; `format` adds the ending to a bare
+  name, a disagreeing one is `invalidParams`), gated and held at the identity of its longest existing part. It can't sit
+  inside a source. An existing archive refuses `destinationExists` at plan and start (replacing one ends undo; the
+  engine overwrites by design for a person's dialog). The engine's compress binds no sources, so the start re-reads them
+  (`sourceChanged`).
+- **Nothing irreversible runs unasked** (`start_from.rs`, `notUndoable`), beyond the plan's text: strict for a rename
+  and a compress, and for a copy or move only a verdict the engine knows is `Not(..)` (an unreachable check doesn't
+  refuse a direct-mode copy).
+- **The leave-out judges the physical spelling too** (the review's must-fix, shared by copy, move, and compress):
+  `sensitive::sits_in` / `lands_in` also judge each entry on where its folder really is, so a link above an anchored
+  rule hides nothing.
+- **Corrections**: `WriteIntent::new_names` (a rename's names ride the intent so the question shows them),
+  `PathWriteItem::new_name`, six new refusal variants on the shared `TransferRefusal`, and the test rig's journal is
+  `TestOperationLog::opened` (undo needs a writer). Not done: a cancel-mid-compress cell asserting more than "whole or
+  absent" (the engine's cells cover cancel); a 10,000-row rename runs three gate calls per row at plan time (not
+  measured).
+
 ### M10a: the halfway behavior and the move fixes (engine-only)
 
 - **Scope** (the note's items 1–2 and its halfway rule):

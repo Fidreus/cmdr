@@ -568,6 +568,42 @@ read.
 - **Dates**: the formatters already live in `cmdr-search`, as `LocalDays::format_date` / `format_datetime` over a zone
   value. A tool that formats dates takes a `LocalDays` from its host; nothing moved for them.
 
+## `rename_items` and `compress_items` (`src/write/rename.rs`, `compress.rs`, `start_from.rs`)
+
+Typed tools over the transfer layer's gate and consent; they share its refusal enum (`TransferRefusal`), so a token
+means one thing across the family. `start_from.rs` holds what every start shares: which intent runs (`intent_to_run`:
+the agreed one, else a fresh plan; `changedWhileAsking` for a `NotAsked` plan that now places), new ground since the
+question (`refuse_unasked_ground`), `hold_sources` (the sources as planned, for an engine call that binds none), and
+`require_undoable_or_agreed`.
+
+- **A rename is judged at both ends.** Every source passes `check_leaving_sources` (its own name, the ground under it,
+  Cmdr's data refused outright) and every new name passes `check_new_path` on `folder/newName` BEFORE anything says
+  whether the name is taken (a refusal never leaks what sits in a protected place). The names are the agent's, so each
+  first passes `gate::check_agent_name` (`validate_plain_leaf` plus no `\` and no byte-escape code point:
+  `nameNotPlain`), which keeps the gate's path really `folder/name`. Case-only renames and chains/swaps inside one call
+  are allowed (the engine's batch executor orders them); a name something else holds is `alreadyExists`, two rows onto
+  one name too. ❌ Never `force`. One row runs `rename_managed_as` (instant, `renamed`), several `start_renames`. The
+  new names ride `WriteIntent::new_names`, so the question lists old and new (`PathWriteItem::new_name`) and the start
+  renames to exactly them. A FOLDER's new name also asks about the ground ABOVE it (`gated`: `cautions_under` on the
+  landing, the anchored rules' `lies_above`): `~/.config/fsh` renamed to `fish` plants what's in `conf.d` where the
+  shell runs it, and no rule on the new path alone sees that. It's a `LandsInProtected` caution, so a person's yes
+  covers exactly it and direct mode refuses `needsPerson`. Over-asks for any folder renamed to a name an anchor passes
+  through (`Library`).
+- **A compress reads in place and writes one new file.** Sources pass `check_sources`; entries inside a folder are the
+  engine's leave-out (`sits_in`), so the archive never carries a `.ssh` or `.env` (counted `protected` in
+  `operation_status`' `leftOut`). `destination` is the archive's own path (`.zip` or `.7z`; `format` adds the ending to
+  a bare name), gated with `check_new_path` and held to its place (`hold_destination`, the identity of the path's
+  longest existing part). It can't sit inside a source. An archive that's there refuses `destinationExists` at the plan
+  and the start (replacing one ends undo); a race-born one past that is the engine's, under `requires_rollbackable`
+  (`DestinationExists`). The engine's compress binds no sources, so the start re-reads each (`sourceChanged`).
+- **Nothing irreversible runs unasked** (`start_from.rs`). A rename and a compress refuse `notUndoable` for any verdict
+  other than `fullyRollbackable` (a rename inside a zip, an engine that couldn't say) with nobody asked; a copy and a
+  move refuse only a verdict the engine KNOWS is irreversible (`Not(..)`: a copy into an archive), since an unreachable
+  check (a flaky share timing out) says nothing about the write. A person who saw the verdict runs any of them. The
+  consent rules themselves (`intent_to_run`, `held_to_the_yes`) are `transfer.rs`'s, one copy.
+- **The leave-out judges where a folder REALLY is**, for sources and landings alike:
+  `apps/desktop/src-tauri/src/tools/DETAILS.md` § the physical spelling.
+
 ## The public surface
 
 Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-20, at M1 + M2 + M3a + TC1 + M3b + M4 + M6
@@ -579,17 +615,16 @@ Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-20
   the crate's both read them, so one copy (`is_zero` is crate-private: no app tool reads it).
 * **`pub mod schemas` (15 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
   `operation_status`, `about_item`, `search`, `list_dir`, `folder_sizes`, `create_folder`, `create_file`, `tag_items`,
-  `copy_items`, `move_items`, `trash_items`, `extract_archive`. One fn per tool, named after it, so the app's table
-  names `cmdr_agent_tools::schemas::<tool>()`.
+  `copy_items`, `move_items`, `trash_items`, `rename_items`, `compress_items`, `extract_archive`. One fn per tool, named
+  after it, so the app's table names `cmdr_agent_tools::schemas::<tool>()`.
 * **`pub mod jobs` (5 items)**: the job tools' handlers.
 * **`pub mod read` (9 items)**: the handlers `about_item`, `search`, `list_dir`, and `folder_sizes`; `human_size`, the
   one spoken-size formatter (`≥` and `~` inside the string) the app's about card shares with `list_dir`; and the four
   fns `ai_search` (which stays in the app because it calls the model) reaches the run and the shaping through:
   `run_search`, `shape_ai_search`, `row_limit`, and `wait_budget`.
-* **`pub mod write` (12 items, M7 + M8b1 + M8b2 + M8c + M9a)**: the seven write tools' handlers (`copy_items` joins in
-  M8b2, `move_items` and `trash_items` in M9a, `extract_archive` in M8c), `plan_trash` (the ask's plan for a trash,
-  which has no destination to ride `plan_transfer`'s request), `plan_extract` (the ask's plan for an extract), and the
-  transfer layer's `TransferKind`, `plan_transfer`, and `start_transfer`.
+* **`pub mod write` (17 items, M7 + M8b1 + M8b2 + M8c + M9a + M9b)**: the nine write tools' handlers, `plan_trash`,
+  `plan_rename`, `plan_compress`, and `plan_extract` (the ask's plan for a tool that doesn't ride `plan_transfer`'s
+  request), and the transfer layer's `TransferKind`, `plan_transfer`, and `start_transfer`.
 
 * **Call types (6)**: `CallCtx`, `Consent`, `WriteIntent`, `ToolFailure`, `ToolAnswer`, every handler's signature, and
   `Caution` (M8b1), a `WriteIntent` field the host's question words.

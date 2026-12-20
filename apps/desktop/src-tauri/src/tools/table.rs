@@ -945,6 +945,28 @@ mcp_tools! {
         ask: ask_plans::plan_copy_items,
         run: host_params cmdr_agent_tools::write::copy_items
     },
+    "rename_items" => {
+        id: RenameItems,
+        brief: "Rename files and folders by path, each in its own folder. A person confirms first.",
+        desc: "Rename up to 10,000 items (one volume) by path: renames is a list of {path, newName}, each new name one plain name in the item's own folder, not a path. A person confirms first and sees every old and new name; with nobody to ask, what needs a yes is refused (needsPerson). A taken name is refused (alreadyExists); a swap or a chain in one call works; never replaces anything. A name that would land in credentials, Cmdr's own data, or a place programs start from, and an item that is one of those, are refused (protected, writeProtected). One rename answers renamed; several start an operation (operation_status). operations_rollback can undo it (dryRun's reversibility says). dryRun true plans only.",
+        schema: cmdr_agent_tools::schemas::rename_items(),
+        subject: SubjectSpec::None,
+        access: Access::Sensitive,
+        load: Load::Deferred,
+        ask: ask_plans::plan_rename_items,
+        run: host_params cmdr_agent_tools::write::rename_items
+    },
+    "compress_items" => {
+        id: CompressItems,
+        brief: "Compress files and folders into a new zip or 7z by path. A person confirms first.",
+        desc: "Compress up to 200 items (one volume) into a NEW archive by path: destination is the archive's own path ending in .zip or .7z (or give format to add the ending), and nothing may be there yet (destinationExists). A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). Protected entries in a folder (credentials, .env) stay out of the archive: operation_status outcome.leftOut lists them (null: unknown), so tell the user. operations_rollback removes the archive it made. dryRun true plans only.",
+        schema: cmdr_agent_tools::schemas::compress_items(),
+        subject: SubjectSpec::None,
+        access: Access::Sensitive,
+        load: Load::Deferred,
+        ask: ask_plans::plan_compress_items,
+        run: host_params cmdr_agent_tools::write::compress_items
+    },
     "move_items" => {
         id: MoveItems,
         brief: "Move files and folders into a folder by path. A person confirms first.",

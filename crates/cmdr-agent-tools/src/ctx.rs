@@ -106,6 +106,10 @@ pub struct WriteIntent {
     /// (`Operations::move_merges_folders`). Elsewhere an agent's move leaves such a folder where
     /// it is, and the question says so.
     pub folders_merge: bool,
+    /// What each source is renamed to, in `sources` order: one plain name in the source's own
+    /// folder (a rename only; empty for every other write). The question shows them beside the
+    /// old names, and the start renames to exactly these.
+    pub new_names: Vec<String>,
 }
 
 /// Something about a write a person must agree to knowingly, because it can't be undone by name

@@ -70,3 +70,8 @@ pub(super) fn app_path<R: WireRefusal>(text: &str, field: &'static str) -> Resul
 pub(super) fn volume_id_of(given: Option<String>) -> Option<String> {
     given.filter(|id| !id.is_empty())
 }
+
+/// An app path's last name.
+pub(super) fn leaf_of(path: &str) -> &str {
+    path.trim_end_matches('/').rsplit('/').next().unwrap_or(path)
+}

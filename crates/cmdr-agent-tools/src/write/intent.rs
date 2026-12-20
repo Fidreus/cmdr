@@ -51,6 +51,7 @@ pub(super) async fn plan(
         cautions: Vec::new(),
         carried: Vec::new(),
         folders_merge: false,
+        new_names: Vec::new(),
     }
 }
 
@@ -58,7 +59,7 @@ pub(super) async fn plan(
 /// undo (barring a race). It's eligibility, never a promise that undo restores everything.
 #[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(tag = "verdict", rename_all = "camelCase", rename_all_fields = "camelCase")]
-pub(super) enum ReversibilityView {
+pub(crate) enum ReversibilityView {
     /// Undo can reverse all of it.
     FullyRollbackable,
     /// It does something undo can't reverse.

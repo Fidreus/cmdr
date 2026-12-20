@@ -24,6 +24,7 @@ use serde::Serialize;
 
 use crate::security_log::{self, ContentTool, ProtectedContent};
 
+mod physical;
 mod platform;
 mod rules;
 
@@ -455,18 +456,26 @@ pub(crate) fn holds_within(path: &str, budget: Duration) -> Result<Vec<Holds>, W
 
 /// What protected ground the entry at `path` (the source volume's own spelling) is where it sits,
 /// so an agent's transfer or compress leaves it out: the read rules and Cmdr's data dir by NAME,
-/// on the path as given. Pure and quick (once per folder and file a walk meets), and a link is
+/// on the path as given AND where its folder really is (`sensitive/physical.rs`: a link above an anchored
+/// rule hides nothing). Quick (once per folder and file a walk meets), and a link is
 /// judged as the link: the engine never follows one inside an agent's tree (one it can't land as a
 /// link stays at the source). A folder is protected when what's UNDER it is (`.ssh`, a browser
 /// profile), not when only its own name matches a file rule: a `.env` FOLDER is a Python venv,
 /// walked as any other.
 pub(crate) fn sits_in(path: &str, is_directory: bool) -> Grounds {
-    sits_in_on(
-        path,
-        is_directory,
-        crate::config::standalone_app_data_dir().as_deref(),
-        &MOVED,
-    )
+    let data_dir = crate::config::standalone_app_data_dir();
+    let by_name = sits_in_on(path, is_directory, data_dir.as_deref(), &MOVED);
+    // A link above an anchored rule hides what sits under it on the spelling the walk was handed:
+    // the entry is judged where its folder really is too (`physical.rs`).
+    match physical::of_entry(path) {
+        physical::Spelling::Same => by_name,
+        physical::Spelling::Real(real) => by_name.with(sits_in_on(&real, is_directory, data_dir.as_deref(), &MOVED)),
+        // Nothing proved where its folder goes in time: it fails closed, as an entry the rules protect.
+        physical::Spelling::Unchecked => by_name.with(Grounds {
+            private: true,
+            ..Grounds::NONE
+        }),
+    }
 }
 
 /// The path a folder is judged by: what sits under it.
@@ -496,18 +505,24 @@ fn sits_in_on(path: &str, is_directory: bool, data_dir: Option<&Path>, moved: &[
 }
 
 /// What ground an entry LANDING at `path` (the destination volume's own spelling) would be in, in
-/// an agent's copy or move: [`write_target_gate`]'s rules by NAME, on the path as given (the read
-/// rules, Cmdr's data dir, and the autostart places). Pure and quick, once per folder and file a
-/// walk lands, and unresolved: the engines treat a link already at the destination as a leaf and
-/// never merge into it. A folder is judged by what lands UNDER it, like [`sits_in`], so
+/// an agent's copy or move: [`write_target_gate`]'s rules, on the path as given AND where its folder
+/// really is (`sensitive/physical.rs`: a destination that is a link into `~/.config` lands its
+/// entries there, even in folders not created yet). The engines treat a link already at the
+/// destination as a leaf and never merge into it. A folder is judged by what lands UNDER it, like [`sits_in`], so
 /// `.git/hooks` is autostart ground while `.git` itself is walked.
 pub(crate) fn lands_in(path: &str, is_directory: bool) -> Grounds {
-    lands_in_on(
-        path,
-        is_directory,
-        crate::config::standalone_app_data_dir().as_deref(),
-        &MOVED,
-    )
+    let data_dir = crate::config::standalone_app_data_dir();
+    let by_name = lands_in_on(path, is_directory, data_dir.as_deref(), &MOVED);
+    // The same for where it lands: a destination folder that is a link into `~/.config` lands its
+    // entries in the place the link leads to (`physical.rs`).
+    match physical::of_entry(path) {
+        physical::Spelling::Same => by_name,
+        physical::Spelling::Real(real) => by_name.with(lands_in_on(&real, is_directory, data_dir.as_deref(), &MOVED)),
+        physical::Spelling::Unchecked => by_name.with(Grounds {
+            private: true,
+            ..Grounds::NONE
+        }),
+    }
 }
 
 fn lands_in_on(path: &str, is_directory: bool, data_dir: Option<&Path>, moved: &[Moved]) -> Grounds {

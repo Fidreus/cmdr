@@ -20,10 +20,9 @@ use tokio_util::sync::CancellationToken;
 use super::carried::carried_cautions;
 use super::gate::check_leaving_sources;
 use super::intent::{ReversibilityView, plan as plan_intent};
-use super::place::{PlacedMiss, app_path};
+use super::place::{PlacedMiss, app_path, leaf_of};
 use super::transfer::{
-    MAX_SOURCES, Planned, Seams, answers_for, fingerprint, held_to_the_yes, intent_to_run, leaf_of, place_the_sources,
-    seams_for,
+    MAX_SOURCES, Planned, Seams, answers_for, fingerprint, held_to_the_yes, intent_to_run, place_the_sources, seams_for,
 };
 use super::transfer_refusal::TransferRefusal;
 use crate::ctx::{CallCtx, ToolAnswer, ToolFailure, WriteIntent};
@@ -67,11 +66,14 @@ pub(crate) async fn plan(
     cancel: &CancellationToken,
 ) -> Result<Planned, Failure<TransferRefusal>> {
     let Seams { engine, gate, facts } = seams_for(host, &request.paths, MAX_SOURCES).await?;
-    let (volume_id, sources, source_paths) =
-        match place_the_sources(&facts, request.volume_id.as_ref(), &request.paths)? {
-            Ok(placed) => placed,
-            Err(miss) => return Ok(Planned::Miss(miss)),
-        };
+    let (volume_id, sources, source_paths) = match place_the_sources(
+        &facts,
+        request.volume_id.as_ref(),
+        request.paths.iter().map(|path| path.0.as_str()),
+    )? {
+        Ok(placed) => placed,
+        Err(miss) => return Ok(Planned::Miss(miss)),
+    };
 
     // Sources that LEAVE their place: the name rules, and the ground under each (Cmdr's own data
     // refuses outright; a source above an anchored rule is a caution).

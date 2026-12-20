@@ -3,9 +3,11 @@
 //! means one thing across them. Apart from `transfer.rs` so the gate's functions
 //! (`gate.rs`) can name it without a cycle.
 
-use cmdr_operations::WriteOperationError;
+use cmdr_fs::validation::{PlainLeafRefusal, ValidationError};
+use cmdr_operations::{MutationError, WriteOperationError};
 use serde::Serialize;
 
+use super::intent::ReversibilityView;
 use super::place::Side;
 use super::tag::SourceGroup;
 use crate::ctx::Caution;
@@ -20,6 +22,43 @@ pub(crate) enum SourceState {
     Gone,
     /// Something may be there, but it didn't answer.
     Unreadable,
+}
+
+/// Why a name an agent chose isn't one plain, visible name.
+#[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum NameFault {
+    /// Empty, or only whitespace.
+    Empty,
+    /// Starts or ends with whitespace, which reads exactly like the name without it.
+    EdgeWhitespace,
+    /// Holds a `/` or a `\`: it's a path, not one name.
+    Separator,
+    /// `.` or `..`.
+    DotName,
+    /// Longer than any filesystem keeps.
+    TooLong,
+    /// Holds a control character.
+    Control,
+    /// Holds a character that changes how the name reads without showing itself (a bidi
+    /// override, a zero-width character).
+    Invisible,
+    /// Holds a code point Cmdr reserves to spell bytes no text can hold, which no typed name uses.
+    Escape,
+}
+
+impl From<PlainLeafRefusal> for NameFault {
+    fn from(refusal: PlainLeafRefusal) -> Self {
+        match refusal {
+            PlainLeafRefusal::Empty => Self::Empty,
+            PlainLeafRefusal::EdgeWhitespace => Self::EdgeWhitespace,
+            PlainLeafRefusal::Separator => Self::Separator,
+            PlainLeafRefusal::DotName => Self::DotName,
+            PlainLeafRefusal::TooLong { .. } => Self::TooLong,
+            PlainLeafRefusal::Control(_) => Self::Control,
+            PlainLeafRefusal::Invisible(_) => Self::Invisible,
+        }
+    }
 }
 
 /// What a transfer refuses, as tokens a model branches on.
@@ -64,6 +103,24 @@ pub(crate) enum TransferRefusal {
     ChangedWhileAsking,
     /// The engine refused to start it. `error` is the engine's typed reason.
     EngineRefused { error: Box<WriteOperationError> },
+    /// A new name isn't one plain, visible name: `why` says which rule it breaks. Nothing happened.
+    NameNotPlain { name: String, why: NameFault },
+    /// The volume doesn't take the new name (a rule of its own: a reserved name on a share, a `:`
+    /// on an exFAT stick). `reason` says which.
+    NameNotAllowed { reason: ValidationError },
+    /// Something already holds that name (under another Unicode spelling too), or two renames
+    /// would land on the same one. `name` is the new name.
+    AlreadyExists { name: String },
+    /// Something is already at the archive's path. Nothing was written; pick another name.
+    DestinationExists { path: String },
+    /// A source isn't what it was when the write was planned (or when the person said yes), so
+    /// nothing happened. Look again.
+    SourceChanged { path: String },
+    /// The volume refused the rename. `error` is the engine's typed reason.
+    MutationRefused { error: Box<MutationError> },
+    /// Undo can't reverse all of this (`reversibility` says why), and nobody was asked (direct
+    /// mode), so it doesn't run. A person's yes, with the verdict showing, would.
+    NotUndoable { reversibility: ReversibilityView },
 }
 
 impl WireRefusal for TransferRefusal {
@@ -86,6 +143,13 @@ impl WireRefusal for TransferRefusal {
             Self::NeedsPerson { .. } => "This takes protected ground along or merges into it, so it needs the person's yes, and nobody was asked. Nothing happened. Ask the user to run it from Cmdr.".into(),
             Self::ChangedWhileAsking => "This changed since the question that should have come first (a volume came online), and nobody agreed to what it is now, so nothing happened. Try again.".into(),
             Self::EngineRefused { .. } => "Cmdr's engine refused to start it, so nothing happened. `error` says why.".into(),
+            Self::NameNotPlain { name, .. } => format!("'{name}' isn't one plain, visible name (`why` says which rule it breaks), so nothing happened. Send one name, not a path."),
+            Self::NameNotAllowed { .. } => "This volume doesn't take that name. `reason` says which rule it breaks. Nothing happened; send one name, not a path.".into(),
+            Self::AlreadyExists { name } => format!("Something named '{name}' already exists there, or two renames would land on it. Nothing happened; pick another name."),
+            Self::DestinationExists { path } => format!("Something already exists at {path}. Nothing was written; pick another archive name."),
+            Self::SourceChanged { path } => format!("{path} changed after this was planned, so nothing happened. Look again, and ask again if it still makes sense."),
+            Self::MutationRefused { .. } => "The volume refused the rename, so nothing happened. `error` says why.".into(),
+            Self::NotUndoable { .. } => "Undo can't reverse all of this (`reversibility` says why), and it only runs with a person's yes. Nothing happened. Ask the user to run it from Cmdr.".into(),
         }
     }
 
@@ -138,6 +202,22 @@ impl WireRefusal for TransferRefusal {
             Self::ChangedWhileAsking,
             Self::EngineRefused {
                 error: Box::new(WriteOperationError::SourceNotFound { path: String::new() }),
+            },
+            Self::NameNotPlain {
+                name: String::new(),
+                why: NameFault::Empty,
+            },
+            Self::NameNotAllowed {
+                reason: ValidationError::Empty,
+            },
+            Self::AlreadyExists { name: String::new() },
+            Self::DestinationExists { path: String::new() },
+            Self::SourceChanged { path: String::new() },
+            Self::MutationRefused {
+                error: Box::new(MutationError::NameEmpty),
+            },
+            Self::NotUndoable {
+                reversibility: ReversibilityView::Unknown { reason: "checkFailed" },
             },
         ]
     }

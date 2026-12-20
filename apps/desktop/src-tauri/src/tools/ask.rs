@@ -142,6 +142,8 @@ pub struct PathWriteItem {
     pub name: String,
     /// The folder it sits in, as a person reads the path.
     pub folder: String,
+    /// What a rename calls it: the new name, shown beside the old one. `None` for any other write.
+    pub new_name: Option<String>,
 }
 
 /// Something about a path write that a person has to agree to knowingly.

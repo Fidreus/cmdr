@@ -17,7 +17,8 @@ use crate::read::AboutItemRequest;
 use crate::read::FolderSizesRequest;
 use crate::read::SearchRequest;
 use crate::write::{
-    CreateFileRequest, CreateFolderRequest, ExtractRequest, TagItemsRequest, TransferRequest, TrashRequest,
+    CompressRequest, CreateFileRequest, CreateFolderRequest, ExtractRequest, RenameRequest, TagItemsRequest,
+    TransferRequest, TrashRequest,
 };
 
 /// `queue`: pause, resume, or cancel operations, or answer what they wait on.
@@ -84,6 +85,16 @@ pub fn tag_items() -> Value {
 /// `copy_items`: copies of items into a folder, by path.
 pub fn copy_items() -> Value {
     json::schema_of::<TransferRequest>()
+}
+
+/// `rename_items`: new names for items in their own folders, by path.
+pub fn rename_items() -> Value {
+    json::schema_of::<RenameRequest>()
+}
+
+/// `compress_items`: a new zip or 7z archive of items, by path.
+pub fn compress_items() -> Value {
+    json::schema_of::<CompressRequest>()
 }
 
 /// `move_items`: items into a folder, by path.

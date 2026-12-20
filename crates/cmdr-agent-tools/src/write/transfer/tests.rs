@@ -1054,6 +1054,7 @@ fn an_intent_that_undo_can_reverse_runs_requiring_it_and_a_policy_maps_to_its_an
         cautions: Vec::new(),
         carried,
         folders_merge: true,
+        new_names: Vec::new(),
     };
     let answers = |verdict| answers_for(ClashAnswer::Skip, &intent(verdict, Vec::new()), true);
     assert!(answers(Reversibility::FullyRollbackable).requires_rollbackable);

@@ -20552,6 +20552,8 @@ export type PathWriteItem = {
   name: string
   // The folder it sits in, as a person reads the path.
   folder: string
+  // What a rename calls it: the new name, shown beside the old one. `None` for any other write.
+  newName: string | null
 }
 
 // Whether undo can reverse a write, as the question tells the person.

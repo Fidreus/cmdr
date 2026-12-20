@@ -30,8 +30,9 @@ use cmdr_operations::host::Grounds;
 
 use super::gate::{check_new_path, check_sources};
 use super::place::{PlacedMiss, Side, app_path, place, volume_facts, volume_id_of};
-use super::transfer::{OnConflict, Planned, Terms, TransferKind, TransferRequest, is_folder, plan_up_to, start_up_to};
+use super::transfer::{OnConflict, Planned, Terms, TransferRequest, is_folder, plan_up_to, start_up_to};
 use super::transfer_answer::{TransferAnswer, shape as shape_transfer};
+use super::transfer_kind::TransferKind;
 use super::transfer_refusal::{SourceState, TransferRefusal};
 use crate::ctx::{CallCtx, ToolAnswer, ToolFailure, WriteIntent};
 use crate::host::Host;

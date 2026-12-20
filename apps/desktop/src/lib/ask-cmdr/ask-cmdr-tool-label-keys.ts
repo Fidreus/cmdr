@@ -345,6 +345,16 @@ export const TOOL_LABEL_KEYS: Partial<Record<string, PhaseKeys>> = {
     done: 'askCmdr.tool.copyItems.done',
     tried: 'askCmdr.tool.copyItems.tried',
   },
+  rename_items: {
+    doing: 'askCmdr.tool.renameItems.doing',
+    done: 'askCmdr.tool.renameItems.done',
+    tried: 'askCmdr.tool.renameItems.tried',
+  },
+  compress_items: {
+    doing: 'askCmdr.tool.compressItems.doing',
+    done: 'askCmdr.tool.compressItems.done',
+    tried: 'askCmdr.tool.compressItems.tried',
+  },
   move_items: {
     doing: 'askCmdr.tool.moveItems.doing',
     done: 'askCmdr.tool.moveItems.done',
