@@ -149,8 +149,8 @@ describe('McpServerSection', () => {
     expect(target.querySelector('[data-setting-id="developer.mcpPort"]')).toBeNull()
     expect(target.textContent).not.toContain('Check port')
     // One switch in a release build: the HTTP door's is hidden.
-    expect(target.querySelector('[data-setting-id="agents.enabled"]')).not.toBeNull()
-    expect(target.querySelector('[data-setting-id="developer.mcpEnabled"]')).toBeNull()
+    expect(target.textContent).toContain('Let agents use Cmdr')
+    expect(target.textContent).not.toMatch(/Enable MCP server|Turn on MCP server/)
     void unmount(component)
   })
 

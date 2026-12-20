@@ -26,7 +26,8 @@ pub struct McpConfig {
 }
 
 /// The variable that turns the doors on or off for an automated or dev run: `true` or `1` asks for
-/// on, any other value for off.
+/// on, any other value for off, and an empty one says nothing (`CMDR_MCP_ENABLED= pnpm dev` skips the
+/// dev wrapper's export and lets the stored setting decide).
 const ENABLED_ENV: &str = "CMDR_MCP_ENABLED";
 
 /// Whether this build lets the environment say whether agents reach Cmdr. Every variable is
@@ -39,7 +40,7 @@ const ENV_HONORED: bool = crate::tools::policy::E2E_HONORED;
 /// `env_honored`; then the stored setting; then the build's default. Passed `ENV_HONORED` in so a
 /// test can cover the release arm, where the environment is never read.
 pub(crate) fn resolve_enabled(env: Option<&str>, env_honored: bool, setting: Option<bool>, default: bool) -> bool {
-    env.filter(|_| env_honored)
+    env.filter(|v| env_honored && !v.is_empty())
         .map(|v| v == "true" || v == "1")
         .or(setting)
         .unwrap_or(default)
@@ -194,6 +195,14 @@ mod tests {
             "only true and 1 ask for on"
         );
         assert!(resolve_enabled(None, true, Some(true), false), "no variable, no say");
+        assert!(
+            resolve_enabled(Some(""), true, Some(true), false),
+            "an empty variable says nothing"
+        );
+        assert!(
+            !resolve_enabled(Some(""), true, Some(false), true),
+            "so the setting decides"
+        );
     }
 
     #[test]

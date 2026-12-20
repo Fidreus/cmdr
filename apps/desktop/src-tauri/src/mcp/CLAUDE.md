@@ -13,6 +13,8 @@ socket (`unix.rs`, `windows.rs`), identifies and pins each peer (`peer/`), and s
 ## Must-knows
 
 - **Transport only.** ❌ `mcp` imports no `agent`, enforced by `tools-module-boundary`.
+- **Two switches.** `agents.enabled` owns the agent socket (every build); `developer.mcpEnabled` owns the HTTP door.
+  `start_mcp_server` / `rebind_interactive` are the door's alone. `CMDR_MCP_ENABLED` counts only where `E2E_HONORED`.
 - **❌ No TCP in a release build.** `bind_listener` is the only TCP bind and refuses without `HTTP_DOOR`; agents use the
   socket. `scripts/mcp-call.sh` and the E2E harness rely on the HTTP door in debug builds.
 - **A socket caller is always off direct mode** (`Door::Socket` → `ToolCtx::over_the_socket`) until grants (#1994).

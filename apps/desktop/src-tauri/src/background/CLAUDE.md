@@ -2,6 +2,7 @@
 
 With `behavior.keepRunningInBackground` on (off by default), closing the main window keeps Cmdr running with no window:
 transfers, the index, MCP, and agents carry on, and a menu bar item (a tray icon off macOS) brings the window back.
+A stored `agents.enabled: true` does the same with the mode off (never the debug default or the environment).
 
 ## Module map
 

@@ -3673,6 +3673,7 @@
     "advanced.updateCheckInterval": 10800000,
     "advanced.virtualizationBufferColumns": 2,
     "advanced.virtualizationBufferRows": 20,
+    "agents.enabled": false,
     "ai.cloudConsentRevokePending": false,
     "ai.cloudProvider": "openai",
     "ai.localContextSize": "32768",

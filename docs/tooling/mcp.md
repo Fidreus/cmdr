@@ -66,6 +66,11 @@ Resolve `<data_dir>` for the instance you care about:
 The FE keeps using the `get_mcp_port` IPC inside the running webview (it reads the same in-process atomic). The port
 file is for **out-of-process** readers only.
 
+The HTTP door (and so the port, token, and this file) exists in debug and `playwright-e2e` builds only, behind
+`developer.mcpEnabled`. The agent socket (`cmdr mcp`) has its own switch in every build, `agents.enabled`; it defaults
+on in a debug build. `pnpm dev` exports `CMDR_MCP_ENABLED=1`, which overrides both; run `CMDR_MCP_ENABLED= pnpm dev`
+(set, empty) to let the stored switches decide.
+
 Pinning a fixed port stays supported: set `CMDR_MCP_PORT` (or set the `developer.mcpPort` setting in the UI). The server
 still writes the file in that case so external readers don't have to special-case pinned vs ephemeral.
 
