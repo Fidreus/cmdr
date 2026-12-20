@@ -96,9 +96,23 @@ fn an_entry_landing_in_autostart_or_protected_ground_is_left_out_by_its_landing_
         kinds("/Users/someone/code/app/.git/hooks", true),
         Grounds {
             autostart: true,
+            repo_hooks: true,
             ..Grounds::NONE
-        }
+        },
+        "a repo's hooks run only inside that repo"
     );
+    for os_place in [
+        ("/home/someone/.config/systemd/user", true),
+        ("/Users/someone/Library/LaunchAgents", true),
+        ("/Users/someone/code/app/.husky", true),
+    ] {
+        let found = kinds(os_place.0, os_place.1);
+        assert!(found.autostart, "{os_place:?}");
+    }
+    // An OS place is read by path, so no fresh-folder exemption: `repo_hooks` stays off.
+    assert!(!kinds("/home/someone/.config/systemd/user", true).repo_hooks);
+    assert!(!kinds("/Users/someone/Library/LaunchAgents", true).repo_hooks);
+    assert!(kinds("/Users/someone/code/app/.husky", true).repo_hooks);
     assert_eq!(
         kinds("/Users/someone/.ssh/authorized_keys", false),
         Grounds {

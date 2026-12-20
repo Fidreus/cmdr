@@ -11,8 +11,9 @@
 //! didn't cover, after admission and before anything moved (`StartAnswers::agreed`: place by place
 //! and kind by kind; Cmdr's data never). The agent tools ask the same walk at plan time
 //! ([`crate::Operations::protected_a_move_carries`]), collecting every hit, so the question names
-//! them and the yes covers exactly them. A landing counts only where it merges into a folder that
-//! was already there: a repo moved to a fresh place brings hooks that were hooks where they sat.
+//! them and the yes covers exactly them. A repository's hooks count only where they merge into a
+//! folder that was already there (a repo moved to a fresh place brings hooks that were hooks where
+//! they sat); every other landing counts wherever it lands.
 //!
 //! A link inside the tree is a leaf, judged by its name and never entered: a rename carries it as
 //! the link. A folder that can't be read fails closed (the walk's error), since a rename would
@@ -100,11 +101,15 @@ impl Walking<'_> {
     }
 }
 
-/// A landing counts only where it merges into what's already there (its folder existed before
-/// the move), or where it's Cmdr's data, which no agent reaches anywhere: a repo moved to a fresh
-/// place brings its own hooks, which were hooks where they sat too.
-fn landing_matters(grounds: Grounds, folder_existed: impl FnOnce() -> bool) -> bool {
-    grounds.cmdr_data || (grounds.any() && folder_existed())
+/// Whether a landing counts: any protected ground does, wherever it lands, with two exceptions
+/// that hold only in a folder that wasn't there before the move: a repository's hooks (a repo
+/// moved to a fresh place brings its own, which were hooks where they sat too), and a private
+/// entry landing as private ground (`sits` private: the same data relocating, already a carry the
+/// person is asked about). Into a folder that was there, both count: `.ssh` merging into a real
+/// `~/.ssh` plants keys.
+fn landing_matters(grounds: Grounds, sits: Grounds, folder_existed: impl FnOnce() -> bool) -> bool {
+    let relocates_itself = sits.private && grounds.private && !grounds.autostart && !grounds.cmdr_data;
+    grounds.any() && (!(grounds.merges_only_into_what_was_there() || relocates_itself) || folder_existed())
 }
 
 /// The protected entries under any of `sources` (native paths, each landing at
@@ -171,7 +176,7 @@ pub(crate) fn carried_local(
                 }
                 held = true;
             }
-            if landing_matters(lands_grounds, || {
+            if landing_matters(lands_grounds, sits, || {
                 *lands_existed.get_or_init(|| std::fs::symlink_metadata(&lands).is_ok())
             }) {
                 let hit = CarriedProtected::LandsIn {
@@ -250,13 +255,13 @@ pub(crate) async fn carried_on(
                 }
                 held = true;
             }
-            let existed = if lands_grounds.any() && !lands_grounds.cmdr_data && lands_existed.is_none() {
+            let existed = if lands_grounds.any() && lands_existed.is_none() {
                 Some(volume.exists(&lands).await)
             } else {
                 lands_existed
             };
             lands_existed = existed;
-            if landing_matters(lands_grounds, || existed.unwrap_or(true)) {
+            if landing_matters(lands_grounds, sits, || existed.unwrap_or(true)) {
                 let shown = landing.as_deref().unwrap_or(&child);
                 let hit = CarriedProtected::LandsIn {
                     path: shown.wire().into_owned(),

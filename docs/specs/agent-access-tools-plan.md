@@ -564,8 +564,8 @@ answers are `tools/hosted/content_gate.rs` and `ask_plans::path_write_plan`, and
 
 - `ContentGate` has six questions (`holds_under` and `lands_in` joined in review), and `place_identity` takes app text
   and answers a `PlaceIdentity` (`Disk { real, node }` or `Named`), not an `&AppPath` with a device and inode: the node
-  is `cmdr_fs`'s `FileId`, which already holds both. `leaves_out` and `lands_in` are the engine's protected-entries
-  hook, installed through `leave_out_hook`; `operations_host::install` takes it as a parameter, because the module can't
+  is `cmdr_fs`'s `FileId`, which already holds both. `sits_in` and `lands_in` are the engine's protected-entries hook,
+  installed through `leave_out_hook`; `operations_host::install` takes it as a parameter, because the module can't
   import the tools that answer it without closing a cycle.
 - `write_source` follows links AND judges the item's own name, where the path door leaves a source's last name alone: a
   link into `.ssh` is a way to it. It never answers `autostart`: taking an entry out of such a place disables it.
@@ -597,25 +597,28 @@ answers are `tools/hosted/content_gate.rs` and `ask_plans::path_write_plan`, and
   drive that holds none typed. Accepted limits, in `docs/threat-model.md` § "8. Cloud AI providers and prompt
   injection": Samba before 4.23 (its stat follows the link too) and a SELECTED remote link (judged by name, materialized
   like a person's). (3) **Every entry is judged at its landing path** (`ProtectedEntries::lands_in`, the write-target
-  rules by name, with each kind of ground), where it merges into a folder that was already there: `app` merging into
-  `~/code` never lands `app/.git/hooks` unasked, and a repo copied or moved to a fresh place keeps its own hooks. (4)
-  **A yes covers exactly what the question showed** (`StartAnswers::agreed`, an `AgreedGround`): each place a caution
-  named with its kinds, and each entry the walk found. The engine checks every protected landing and carry against it,
-  entry by entry; one outside it is left out (a copy) or refuses (a rename), as if nobody agreed. Cmdr's own data is
-  never covered: a yes to `Library` into `~` lands the launch agent it named and nothing in Cmdr's data dir. A caution
-  carries every kind of ground there (`.git` is code that runs AND a token in `config`), and the question says each,
-  code first. (5) The TOCTOU leftovers (the milliseconds before the engine opens the destination, the local copy opening
-  by path, a server's `Named` identity) and the fold's limits (NTFS 8.3 short names) are lines in the threat model. (6)
-  The question lists the first three items with their folders and the count of the rest, cautioned items first, each
-  caution naming its item and, where the walk found them, the first entry inside and how many more; says folders merge
-  for a copy and for an agent's move between two volumes that aren't both local disks, and that a taken folder stays
-  where it is for every other agent move (`WriteIntent::folders_merge`, `Operations::move_merges_folders`); shows where
-  the destination really is; asks about a landing only where a source folder meets an existing folder that would merge;
-  and, with a caution showing, says undo can't take back what a synced or shared folder sent (or code that ran). The
-  first Tab lands on Decline on every desktop for a dialog an agent started (`trapFocus`'s `entersInDomOrder`); a
-  person's own dialogs keep the reading order; the buttons look as David approved. (7) **Known strictness**: an agent's
-  move skips a folder meeting a folder (M10a), but the rename walk judges that folder's entries at their landing first,
-  so it can refuse a move whose merging folder would have been skipped. Accepted for now (David's call, 2026-12-20).
+  rules by name, with each kind of ground), wherever it lands: `kit/systemd` into `~/.config` never lands
+  `user/*.service` unasked, even where `~/.config/systemd` didn't exist. Only a repository's hooks are exempt in a
+  folder the operation made (`Grounds::repo_hooks`): a repo copied or moved to a fresh place keeps its own hooks, while
+  `app` merging into `~/code` never lands `app/.git/hooks` unasked. Accepted: every agent rename of a repo asks (its
+  `.git/config` is a credentials rule), and an agent's copy of a repo lands without `config`. (4) **A yes covers exactly
+  what the question showed** (`StartAnswers::agreed`, an `AgreedGround`): each place a caution named with its kinds, and
+  each entry the walk found. The engine checks every protected landing and carry against it, entry by entry; one outside
+  it is left out (a copy) or refuses (a rename), as if nobody agreed. Cmdr's own data is never covered: a yes to
+  `Library` into `~` lands the launch agent it named and nothing in Cmdr's data dir. A caution carries every kind of
+  ground there (`.git` is code that runs AND a token in `config`), and the question says each, code first. (5) The
+  TOCTOU leftovers (the milliseconds before the engine opens the destination, the local copy opening by path, a server's
+  `Named` identity) and the fold's limits (NTFS 8.3 short names) are lines in the threat model. (6) The question lists
+  the first three items with their folders and the count of the rest, cautioned items first, each caution naming its
+  item and, where the walk found them, the first entry inside and how many more; says folders merge for a copy and for
+  an agent's move between two volumes that aren't both local disks, and that a taken folder stays where it is for every
+  other agent move (`WriteIntent::folders_merge`, `Operations::move_merges_folders`); shows where the destination really
+  is; asks about a landing only where a source folder meets an existing folder that would merge; and, with a caution
+  showing, says undo can't take back what a synced or shared folder sent (or code that ran). The first Tab lands on
+  Decline on every desktop for a dialog an agent started (`trapFocus`'s `entersInDomOrder`); a person's own dialogs keep
+  the reading order; the buttons look as David approved. (7) **Known strictness**: an agent's move skips a folder
+  meeting a folder (M10a), but the rename walk judges that folder's entries at their landing first, so it can refuse a
+  move whose merging folder would have been skipped. Accepted for now (David's call, 2026-12-20).
 - The start covers copy and move; trash, compress, and rename starts are M9's, over the gate fns built here.
 
 ### M8b2: `copy_items`

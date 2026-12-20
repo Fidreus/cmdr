@@ -381,6 +381,11 @@ risk.
       it points at, as for a person; only links INSIDE a tree are left out.
     - **A hard link** to a protected file elsewhere passes every name rule, for the read gate and the write gate alike;
       an agent can't create one, so it's a residual of what's already on disk.
+    - **A repo's own hooks**: a repo an agent copies or moves to a fresh place keeps its `.git/hooks` (they run only
+      when someone runs git in that copy, the same trust as its `Makefile`); only a repository's hooks get that
+      fresh-folder exemption, never an OS autostart place. A fresh `.git` landing inside a subfolder of a person's repo
+      becomes a nested repo whose hooks the person's git commands there would run: narrow (the agent has to merge a
+      folder carrying `.git` into an existing non-repo subfolder of a repo), accepted.
     - **A short name**: NTFS 8.3 names (`GIT~1` for `.git`) open the same folder, and the per-entry landing check is by
       name, unresolved, so a source that ships one could land in a repo's hooks on such a volume. The fold handles case,
       the long s, and the code points HFS+ ignores, not short names.

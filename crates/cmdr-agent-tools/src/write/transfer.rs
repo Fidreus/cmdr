@@ -554,9 +554,9 @@ fn clash_answer<R>(policy: ConflictResolution) -> Result<ClashAnswer, Failure<R>
 
 /// What the engine answers by itself: the clash answer; when the plan said undo can reverse ALL
 /// of it, the promise to do nothing beyond undo (`requires_rollbackable`); and the ground a
-/// person said yes to knowingly. A rename carries protected entries only where the question named
-/// one (`carries_protected`); entries land in protected ground only where it said a folder lands
-/// there (`lands_protected`). With nobody asked, neither. A transfer a person agreed to with a
+/// person said yes to knowingly (`agreed`: each place and kind the question named, and each entry
+/// the walk found; the engine lets nothing else through). With nobody asked, nothing. A transfer a
+/// person agreed to with a
 /// "not rollbackable" or "unknown" verdict showing runs without the promise.
 fn answers_for(on_clash: ClashAnswer, intent: &WriteIntent, agreed: bool) -> StartAnswers {
     StartAnswers {
@@ -623,7 +623,7 @@ pub(crate) async fn start(
     // The yes covers the cautions the question showed, no more: ground that appeared since (a
     // link swapped in above a profile) is a new question, and with nobody asked there is no yes.
     // What a rename would carry isn't walked again here: the engine walks after admission and
-    // refuses anything the yes didn't cover (`StartAnswers::carries_protected`).
+    // refuses anything the yes didn't cover (`StartAnswers::agreed`).
     let cautions = cautions_of(
         engine,
         &**gate,

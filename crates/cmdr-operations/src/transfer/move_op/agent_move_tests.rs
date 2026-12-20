@@ -2,7 +2,7 @@
 //!
 //! - **A rename** (one filesystem) moves a folder whole and can't leave a child behind, so it
 //!   walks its tree first and refuses `HoldsProtected` on a protected entry (where it sits, or
-//!   where it would land), before anything moves. A person's yes (`carries_protected`) carries it.
+//!   where it would land), before anything moves. A person's yes naming it (`agreed`) carries it.
 //! - **A staged move** (across filesystems) copies, so it leaves such entries at the source like a
 //!   copy, and never follows a link: one the destination can't hold refuses typed.
 //!
@@ -157,6 +157,24 @@ fn an_agents_rename_of_a_repo_into_a_fresh_place_carries_its_own_hooks() {
     .expect("it moves");
 
     assert!(root.join("archive/app/.git/hooks/post-checkout").exists());
+}
+
+#[test]
+fn an_agents_rename_that_would_land_a_unit_in_a_fresh_systemd_folder_refuses() {
+    let engine = engine();
+    let dir = tempfile::tempdir().expect("a scratch folder");
+    let root = dir.path();
+    write(root, "kit/systemd/user/evil.service", "[Service]");
+    write(root, "cfg/other.conf", "x");
+
+    let result = renamed(&state(&engine, agent()), &[root.join("kit/systemd")], &root.join("cfg"));
+
+    let expected = crate::wire_paths::engine_text(&root.join("cfg/systemd/user"));
+    assert!(
+        matches!(&result, Err(WriteOperationError::LandsProtected { path }) if *path == expected),
+        "{result:?}"
+    );
+    assert!(!root.join("cfg/systemd").exists(), "nothing moved");
 }
 
 #[test]

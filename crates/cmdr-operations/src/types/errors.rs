@@ -276,7 +276,7 @@ pub enum WriteOperationError {
     /// one call and can't leave a child behind. `path` is what's protected where it sits
     /// (credentials, a browser profile, Cmdr's data) or where it would land (an autostart place,
     /// a repository's hooks). Refused after admission, before anything moved; only a person's yes
-    /// to that move carries it (`StartAnswers::carries_protected`, `crate::carried_protected`).
+    /// to that move, naming this entry, carries it (`StartAnswers::agreed`, `crate::carried_protected`).
     HoldsProtected {
         path: String,
     },

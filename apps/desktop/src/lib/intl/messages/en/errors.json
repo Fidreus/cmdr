@@ -3469,7 +3469,7 @@
   "errors.write.holdsProtected.message": "Moving this would take {path} along with it, and that’s private data. An agent can’t move it without your yes, so nothing moved.",
   "errors.write.holdsProtected.suggestion": "Move it yourself, or ask the agent again and say yes when Cmdr asks.",
   "@errors.write.holdsProtected.title": {
-    "description": "Title of the move error dialog when an AI agent's move was stopped before anything moved, because the folder holds private data (passwords, keys, a browser profile) or would put something where programs start by themselves (like a Git repository's hooks), and moving a folder on one drive carries everything inside it along. Only an agent's move can stop this way; a person's own move never does. Plain text."
+    "description": "Title of the move error dialog when an AI agent's move was stopped before anything moved, because the folder holds private data (passwords, keys, a browser profile), and moving a folder on one drive carries everything inside it along. Only an agent's move can stop this way; a person's own move never does. Plain text."
   },
   "@errors.write.holdsProtected.message": {
     "description": "Body of the move error dialog when an AI agent's move stopped before anything moved, because it would carry private data (keys, saved logins, a browser profile) along with a folder. \"An agent\" is an AI assistant acting for the person; keep it generic. \"Your yes\" means the person approving the move when Cmdr asks. \"Cmdr\" is the product name. Plain text.",

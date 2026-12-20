@@ -254,9 +254,10 @@ call's handler `start_transfer`, over the same request (`TransferRequest`: `path
   IN an autostart place), and a rename's new path passes `write_target` (`gate::check_new_path`). A volume's root is no
   item (it has no name to land under). `leave_out_hook` turns `sits_in` and `lands_in` into the engine's
   `ProtectedEntries`, asked of every entry an agent's transfer walks: a copy, a compress, and a move that copies leave a
-  hit out, counted `protected` (a left-out child stays in its source folder), and a landing counts only where it merges
-  into a folder that was already there, so a repo copied to a fresh place keeps its hooks while `app` merging into
-  `~/code` never lands `app/.git/hooks` unasked.
+  hit out, counted `protected` (a left-out child stays in its source folder), and every landing in protected or
+  autostart ground counts wherever it lands (`kit/systemd` into `~/.config` never lands `user/*.service`, even with no
+  `systemd` there yet), except a repository's hooks in a folder the operation made: a repo copied to a fresh place keeps
+  its hooks, while `app` merging into `~/code` never lands `app/.git/hooks` unasked.
 - **A move that renames carries folders whole, so it's walked** (`Operations::protected_a_move_carries`): the plan
   collects every entry the engine's walk finds (`WriteIntent::carried`, each with its kinds), and `carried_cautions`
   turns them into one caution per source and side, about the item the person named, with the first entry inside and how
@@ -480,7 +481,7 @@ read.
 
 Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19, at M1 + M2 + M3a + TC1 + M3b + M4 + M6
 
-- M7 + M5): 52 root promises, five public modules, 48 items in them. Item by item:
+- M7 + M5 + M8b1): 55 root promises, five public modules, 51 items in them. Item by item:
 
 * **Shared shapers (8)**: `is_false`, `holds_escape`, `shown`, `shown_opt`, `shown_location` (M3b: the `location`
   serializer the app's pane tools share), `string_list_param`, `status_token`, `freshness_token`. The app's tools and
@@ -496,7 +497,8 @@ Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19
 * **`pub mod write` (6 items, M7 + M8b1)**: the three write tools' handlers, and the transfer layer's `TransferKind`,
   `plan_transfer`, and `start_transfer`.
 
-* **Call types (4)**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. Every handler's signature.
+* **Call types (5)**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`, every handler's signature, and `Caution`
+  (M8b1), a `WriteIntent` field the host's question words.
 * **The host (2)**: `Host`, `HostBuilder`. No `HandleType`: `Host` is a struct of values and seams, not a handle with
   behavior.
 * **Seams (15)**: `VolumeFactsSource` (M1); `DiskAccess` and its `DiskAccessFact` (M3a); `OperationLogReads`,
@@ -509,7 +511,7 @@ Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19
 * **The `Tags` seam (7, M7)**: the trait and the six types it speaks (`TagChange`, `TagAction`, `TagColor`,
   `TagsWritten`, `TagSkip`, `TagSkipReason`); a host with Finder tags implements it.
 * **The `ContentGate` seam (4, M7 + M8b1)**: the trait (six questions: `write_target`, `write_source`, `place_identity`,
-  `holds_under`, `leaves_out`, `lands_in`), its `WriteTargetRefusal` fact, the `PlaceIdentity` it reads, and
+  `holds_under`, `sits_in`, `lands_in`), its `WriteTargetRefusal` fact, the `PlaceIdentity` it reads, and
   `leave_out_hook`, the one fn that turns the gate into the engine's protected-entries hook so a single rule feeds both.
   The transfer layer adds `TransferKind`, `plan_transfer`, and `start_transfer` to `pub mod write`: the ask plans the
   intent a person is shown, and the start runs from what they agreed to.
@@ -518,17 +520,6 @@ Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-19
 * **The typed tools' token list (1)**: `refusal_tokens()`, the refusal tokens the crate's typed tools can answer, which
   the app's `tools/refusal_tokens.rs` checks itself against (one token, one meaning, across every door). The unit and
   the adapter (`Tool`, `json::run`) stay crate-private: the surface is still one handler fn and one schema fn per tool.
-* **Shared shapers (8)**: `is_false`, `holds_escape`, `shown`, `shown_opt`, `shown_location` (M3b: the `location`
-  serializer the app's pane tools share), `string_list_param`, `status_token`, `freshness_token`. The app's tools and
-  the crate's both read them, so one copy (`is_zero` is crate-private: no app tool reads it).
-* **`pub mod schemas` (12 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
-  `operation_status`, `about_item`, `search`, `list_dir`, `folder_sizes`, `create_folder`, `create_file`, `tag_items`.
-  One fn per tool, named after it, so the app's table names `cmdr_agent_tools::schemas::<tool>()`.
-* **`pub mod jobs` (5 items)**: the job tools' handlers.
-* **`pub mod read` (9 items)**: the handlers `about_item`, `search`, `list_dir`, and `folder_sizes`; `human_size`, the
-  one spoken-size formatter (`≥` and `~` inside the string) the app's about card shares with `list_dir`; and the four
-  fns `ai_search` (which stays in the app because it calls the model) reaches the run and the shaping through:
-  `run_search`, `shape_ai_search`, `row_limit`, and `wait_budget`.
 * **`pub mod place` (19 items, M1)**: `Location`, `LocationInput`, `ResolvedLocation`, `LocationMiss`, `NearbyVolume`,
   `resolve`, `volume_root`, `RootSources`, `VolumeFact`, `VolumeFacts`, `IndexSources`, `LocationMissResult`,
   `MissToken`, `volume_not_connected`, `ShareIdentity`, `ServerGuidFact`, `Via`, `VolumeKind`, `connection_state_token`.

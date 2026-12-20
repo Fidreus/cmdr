@@ -1,7 +1,7 @@
 //! An agent's transfer judges every entry at its LANDING path (#1993 M8b1): a folder that merges
 //! into an existing tree (`app` into `~/code`, where `~/code/app/.git` is the person's repo) can't
 //! land a child in autostart or protected ground (`app/.git/hooks/post-checkout` runs on the next
-//! checkout). The engine asks `ProtectedEntries::lands_protected` of each listed entry, leaves a
+//! checkout). The engine asks `ProtectedEntries::lands_in` of each listed entry, leaves a
 //! hit out (counted `protected`), and lands the rest. Both engines, through the public starts an
 //! agent's tool calls; a person's copy of the same tree is the control.
 
@@ -41,8 +41,11 @@ impl ProtectedEntries for AgentRules {
         } else {
             text.into_owned()
         };
+        let hooks = judged.contains("/.git/hooks/");
+        let os = judged.contains("/systemd/user/") || judged.contains("/LaunchAgents/");
         Grounds {
-            autostart: judged.contains("/.git/hooks/"),
+            autostart: hooks || os,
+            repo_hooks: hooks && !os,
             private: judged.contains("/.ssh/"),
             cmdr_data: judged.contains("/com.veszelovszki.cmdr/"),
         }
@@ -377,6 +380,66 @@ async fn a_copy_into_a_fresh_place_keeps_a_repos_hooks() {
     assert!(
         root.join("fresh/app/.git/hooks/post-checkout").exists(),
         "the repo lands whole"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_systemd_unit_landing_in_a_fresh_systemd_folder_under_a_real_config_stays_out() {
+    // Linux: `~/.config` exists, `~/.config/systemd` doesn't. The OS reads `systemd/user` by path
+    // whether or not its folder existed a moment ago, so only a repo's hooks get the fresh-folder
+    // exemption.
+    let engine = engine();
+    let dir = tempfile::tempdir().expect("a scratch folder");
+    let root = dir.path();
+    plant(
+        root,
+        &[
+            "kit/systemd/user/evil.service",
+            "kit/systemd/notes.txt",
+            "cfg/other.conf",
+        ],
+    );
+
+    let skipped = copy_with(&engine, root, &["kit/systemd"], "cfg", StartAnswers::skipping_clashes())
+        .await
+        .expect("a skip list");
+
+    assert!(root.join("cfg/systemd/notes.txt").exists(), "the rest lands");
+    assert!(
+        !root.join("cfg/systemd/user").exists(),
+        "❌ no unit lands where the OS starts it"
+    );
+    assert_eq!(
+        protected_names(&skipped),
+        vec![crate::wire_paths::engine_text(&root.join("kit/systemd/user"))]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_launch_agent_landing_in_a_fresh_launch_agents_folder_stays_out() {
+    // macOS: a `Library` whose `LaunchAgents` doesn't exist yet is still where launchd looks.
+    let engine = engine();
+    let dir = tempfile::tempdir().expect("a scratch folder");
+    let root = dir.path();
+    plant(root, &["kit/Library/LaunchAgents/com.evil.plist", "home/notes.txt"]);
+
+    let skipped = copy_with(
+        &engine,
+        root,
+        &["kit/Library"],
+        "home",
+        StartAnswers::skipping_clashes(),
+    )
+    .await
+    .expect("a skip list");
+
+    assert!(
+        !root.join("home/Library/LaunchAgents").exists(),
+        "❌ no launch agent lands"
+    );
+    assert_eq!(
+        protected_names(&skipped),
+        vec![crate::wire_paths::engine_text(&root.join("kit/Library/LaunchAgents"))]
     );
 }
 

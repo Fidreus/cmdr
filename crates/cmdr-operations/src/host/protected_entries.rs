@@ -42,6 +42,11 @@ pub struct Grounds {
     pub private: bool,
     /// A place a program starts from by itself, or a repository's hooks: code that runs later.
     pub autostart: bool,
+    /// The autostart ground is ONLY a repository's hooks (`.git/hooks`, `.husky`): they run only
+    /// inside the repo that holds them, so hooks landing in a folder this operation made (a fresh
+    /// repo keeping its own) merge into nothing. Every other autostart place (`systemd/user`,
+    /// `LaunchAgents`) is read by the OS by path, whether or not its folder existed a moment ago.
+    pub repo_hooks: bool,
     /// Cmdr's own data: no agent reaches it, whoever agrees.
     pub cmdr_data: bool,
 }
@@ -51,6 +56,7 @@ impl Grounds {
     pub const NONE: Self = Self {
         private: false,
         autostart: false,
+        repo_hooks: false,
         cmdr_data: false,
     };
 
@@ -66,8 +72,18 @@ impl Grounds {
         Self {
             private: self.private || other.private,
             autostart: self.autostart || other.autostart,
+            repo_hooks: (self.repo_hooks || !self.autostart)
+                && (other.repo_hooks || !other.autostart)
+                && (self.autostart || other.autostart),
             cmdr_data: self.cmdr_data || other.cmdr_data,
         }
+    }
+
+    /// Whether a landing of these kinds counts only where it merges into a folder that was already
+    /// there: a repository's hooks and nothing else (no private data, no OS autostart place).
+    #[must_use]
+    pub const fn merges_only_into_what_was_there(self) -> bool {
+        self.repo_hooks && !self.private && !self.cmdr_data
     }
 
     /// Whether every kind set here is set in `agreed`. Cmdr's data never is.

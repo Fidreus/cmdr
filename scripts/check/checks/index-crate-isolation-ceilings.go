@@ -684,7 +684,7 @@ var surfaceGuardedCrates = []struct {
 		//
 		// Raised to 118 root promises, 65 handle methods, and 27 `host` items on 2026-12-20
 		// for a yes scoped to exactly what an agent's question showed (#1993, M8b1 review
-		// round 4): `AgreedGround` (the places and kinds of ground a person agreed to, which
+		// round 3): `AgreedGround` (the places and kinds of ground a person agreed to, which
 		// the engine checks every protected landing and carry against: a bool yes let one
 		// caution lift the check for the whole operation), `host::Grounds` (which kinds of
 		// ground an entry is, so a yes to private data never lifts the autostart check), and

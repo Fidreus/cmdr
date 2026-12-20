@@ -31,7 +31,7 @@ use super::types::{
 /// operations block (for example, on stuck network drives).
 ///
 /// `landing` is the folder a transfer lands its sources in: an agent's copy or
-/// move judges each entry there too (`ProtectedEntries::lands_protected`), so a
+/// move judges each entry there too (`ProtectedEntries::lands_in`), so a
 /// folder merging into an existing tree can't land its children in autostart or
 /// protected ground. `None` for a delete.
 pub(super) fn scan_sources(

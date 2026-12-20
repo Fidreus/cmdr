@@ -1599,14 +1599,14 @@ Root promises (118), by who needs them:
   is generated from them, so none can go private without the frontend losing a type.
 - **An agent's write, answered at start** (13): `plan_reversibility`'s vocabulary (`ReversibilityQuery`, `PlannedWrite`,
   `Reversibility`, `ReversibilityUnknown`), the start config that never parks on a person (`StartAnswers`,
-  `ClashAnswer`, whose two answers make `Stop` and the Overwrite family unrepresentable), the skip list `write-settled`
-  carries (`SkippedItems`, `SkippedItem`, `SkipCause`, `DestinationEntry`), which the path-addressed tools read typed,
-  and `protected_a_move_carries`' answer (`CarriedProtected`, `CarryUnchecked`): the engine owns which moves rename and
-  the walk it repeats after admission, so the tools' question names what the engine would refuse (#1993, § "An agent's
-  write: answers at start").
+  `ClashAnswer`, whose two answers make `Stop` and the Overwrite family unrepresentable, and `AgreedGround`, exactly
+  what a person's yes covered), the skip list `write-settled` carries (`SkippedItems`, `SkippedItem`, `SkipCause`,
+  `DestinationEntry`), which the path-addressed tools read typed, and `protected_a_move_carries`' answer
+  (`CarriedProtected`, `CarryUnchecked`): the engine owns which moves rename and the walk it repeats after admission, so
+  the tools' question names what the engine would refuse (#1993, § "An agent's write: answers at start").
 - **`host`** (1): the public module below.
 
-`Operations` methods (64), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and
+`Operations` methods (65), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and
 `route_archive_copy_into`) count apart. Each IPC command, MCP tool, and quit step is a one-line pass-through, so the
 verbs read one-to-one:
 
@@ -1706,10 +1706,11 @@ M8a.
   without the check, so a left-out entry's bytes stay in the transfer's totals.
 - **A landing is judged against what the person agreed to** (`WriteOperationState::landing_stays_out`): an entry landing
   in protected or autostart ground stays out unless `StartAnswers::agreed` (an `AgreedGround`, the places and kinds the
-  question named) covers that place and every kind there; Cmdr's data always stays out. It counts only where the
-  landing's folder was there before the operation (the merge walk's `level_made_here`, the scan's parent check, the
-  rename walk's): a landing in a folder this operation made merges into nothing, so a repo copied to a fresh place keeps
-  its hooks.
+  question named) covers that place and every kind there; Cmdr's data always stays out. Only a repository's hooks
+  (`Grounds::repo_hooks`) are exempt in a folder this operation made (the merge walk's `level_made_here`, the scan's
+  parent check, the rename walk's): a fresh repo keeps its own hooks. Every OS autostart place counts wherever it lands
+  (the OS reads `~/.config/systemd/user` by path whether or not `systemd` existed a moment ago), and so does private
+  ground, except a carried private entry relocating into a fresh folder in a rename (the same data, already a question).
 - **A move that renames walks first** (`carried_protected.rs`): a same-filesystem rename (`move_op/same_fs.rs`) and a
   same-volume rename (`transfer/volume/move_same.rs`) carry folders whole and can't leave a child behind, so after
   admission and before anything moves they walk every folder source with both questions and refuse on the first entry

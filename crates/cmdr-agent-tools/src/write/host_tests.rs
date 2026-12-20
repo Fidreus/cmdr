@@ -172,9 +172,12 @@ impl ContentGate for FsGate {
     fn lands_in(&self, path: &AppPath, _is_directory: bool) -> Grounds {
         let text = path.wire();
         let parts: Vec<&str> = text.split('/').collect();
+        let hooks = parts.windows(2).any(|pair| pair == [".git", "hooks"]);
+        let os = parts.contains(&"LaunchAgents");
         Grounds {
             private: parts.contains(&".ssh"),
-            autostart: parts.windows(2).any(|pair| pair == [".git", "hooks"]) || parts.contains(&"LaunchAgents"),
+            autostart: hooks || os,
+            repo_hooks: hooks && !os,
             cmdr_data: false,
         }
     }

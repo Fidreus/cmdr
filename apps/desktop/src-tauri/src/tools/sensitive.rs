@@ -527,8 +527,12 @@ pub(crate) fn lands_in(path: &str, is_directory: bool) -> Grounds {
 
 fn lands_in_on(path: &str, is_directory: bool, data_dir: Option<&Path>, moved: &[Moved]) -> Grounds {
     let judged = judged_as(path, is_directory);
+    let parts = folded_components(&judged);
+    let (os, hooks) = (rules::os_autostart(&parts, moved), rules::repo_hooks(&parts, moved));
     Grounds {
-        autostart: check_autostart(&judged, moved).is_err(),
+        autostart: os || hooks,
+        // Only a repository's hooks run inside what holds them alone; an OS place is read by path.
+        repo_hooks: hooks && !os,
         ..read_grounds(&judged, data_dir, moved)
     }
 }

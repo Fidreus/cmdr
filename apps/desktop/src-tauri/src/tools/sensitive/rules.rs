@@ -437,16 +437,32 @@ const AUTOSTART: &[Rule<()>] = &[
         ],
         (),
     ),
-    // A repository's hooks run on the person's own git commands, and so do Husky's, which
-    // `husky` points `core.hooksPath` at. (Direnv's `.envrc` isn't here: direnv runs one only
-    // after a person's `direnv allow` of that exact content, so a changed one waits.)
+];
+
+/// A repository's hooks: they run on the person's own git commands, and so do Husky's, which
+/// `husky` points `core.hooksPath` at. Autostart ground like [`AUTOSTART`], except that they run
+/// only inside the repo that holds them, so hooks a fresh repo brings along merge into nothing
+/// (`Grounds::repo_hooks`). (Direnv's `.envrc` isn't here: direnv runs one only after a person's
+/// `direnv allow` of that exact content, so a changed one waits.)
+const REPO_HOOKS: &[Rule<()>] = &[
     rule(&[Anywhere], &[".git", "hooks"], ()),
     rule(&[Anywhere], &[".husky"], ()),
 ];
 
-/// Whether a path of these folded components is an autostart place ([`AUTOSTART`]).
+/// Whether a path of these folded components is an autostart place ([`AUTOSTART`]) or a
+/// repository's hooks ([`REPO_HOOKS`]).
 pub(super) fn autostart(parts: &[String], moved: &[Moved]) -> bool {
+    os_autostart(parts, moved) || repo_hooks(parts, moved)
+}
+
+/// Whether a path of these folded components is a place the OS starts a program from by path.
+pub(super) fn os_autostart(parts: &[String], moved: &[Moved]) -> bool {
     AUTOSTART.iter().any(|rule| rule.covers(parts, moved))
+}
+
+/// Whether a path of these folded components is a repository's hooks.
+pub(super) fn repo_hooks(parts: &[String], moved: &[Moved]) -> bool {
+    REPO_HOOKS.iter().any(|rule| rule.covers(parts, moved))
 }
 
 /// Folded, matched against the last component only: a `.env` FOLDER is a Python venv.
@@ -553,7 +569,10 @@ pub(super) fn protected_under(parts: &[String], moved: &[Moved]) -> Option<Prote
 
 /// Whether autostart ground could sit under the path ([`AUTOSTART`]).
 pub(super) fn autostart_under(parts: &[String], moved: &[Moved]) -> bool {
-    AUTOSTART.iter().any(|rule| rule.lies_above(parts, moved))
+    AUTOSTART
+        .iter()
+        .chain(REPO_HOOKS)
+        .any(|rule| rule.lies_above(parts, moved))
 }
 
 /// Which rule protects a path of these folded components, if any. `moved` is where the host

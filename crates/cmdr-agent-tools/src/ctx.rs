@@ -73,8 +73,8 @@ pub struct WriteIntent {
     /// found them at plan time (`Operations::protected_a_move_carries`: the first protected where
     /// it sits, the first that would land in protected ground); each one's caution is among
     /// [`Self::cautions`], so the question says so. A person's yes to that question is the only
-    /// thing that lets the engine carry them (`StartAnswers::carries_protected` and
-    /// `lands_protected`); without one the engine walks again after admission and refuses. Empty
+    /// thing that lets the engine carry them (`StartAnswers::agreed`, exactly these entries);
+    /// without one the engine walks again after admission and refuses. Empty
     /// for anything else.
     pub carried: Vec<CarriedProtected>,
     /// Whether a source folder meeting a same-named folder at the destination merges into it: a
