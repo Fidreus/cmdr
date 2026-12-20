@@ -183,6 +183,7 @@ fn call_agreed_to(facts: Option<AskFacts>) -> CallCtx {
         cancel: CancellationToken::new(),
         conversation_id: None,
         asked: facts,
+        agent: None,
     })
 }
 
@@ -278,6 +279,7 @@ fn only_a_path_writes_yes_becomes_agreed() {
         cancel: CancellationToken::new(),
         conversation_id: None,
         asked,
+        agent: None,
     };
     assert!(call_ctx(&ctx(None)).agreed().is_none());
     assert!(call_ctx(&ctx(Some(AskFacts::Quit))).agreed().is_none());
@@ -448,6 +450,7 @@ async fn a_copied_folder_leaves_out_what_the_apps_rules_protect_and_counts_it() 
             cancel: CancellationToken::new(),
             started: true,
             consent: cmdr_agent_tools::Consent::NobodyToAsk,
+            agent: None,
         },
         TransferKind::Copy,
         &rig.params(&["proj"], "out"),
@@ -821,6 +824,7 @@ async fn copy_items_with_nobody_to_ask_refuses_what_needs_a_yes() {
                 cancel: CancellationToken::new(),
                 conversation_id: None,
                 asked: None,
+                agent: None,
             }),
             &rig.params(&["kit/Library"], "Users/someone"),
         )
@@ -851,6 +855,7 @@ async fn a_dry_run_asks_nobody_and_the_same_call_without_it_asks() {
         cancel: CancellationToken::new(),
         conversation_id: None,
         asked: None,
+        agent: None,
     };
     let mut params = rig.params(&["docs/a.txt"], "out");
 
@@ -960,6 +965,7 @@ async fn a_miss_at_the_ask_never_lets_the_start_run_unasked() {
         cancel: CancellationToken::new(),
         conversation_id: None,
         asked: None,
+        agent: None,
     });
     let failure = copy_items(&rig.host, &call, &params)
         .await

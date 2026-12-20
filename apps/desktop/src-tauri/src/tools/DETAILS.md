@@ -398,9 +398,14 @@ HTTP. Depth: `../agent/memory/DETAILS.md`.
 
 ## Who's calling (`Caller`, `ToolCtx`)
 
-`policy.rs`'s `Caller` is `Agent { origin }` or `External { direct }`. Dispatch builds a `ToolCtx { caller, cancel,
-conversation_id }` for each call: `agent/tool_gate.rs` from the turn, `mcp/handler.rs` from `ToolCtx::external` with the
-client's disconnect as its cancel. A handler that needs it takes the table's `ctx_params` shape.
+`policy.rs`'s `Caller` is `Agent { origin }`, `External { direct }` (the debug HTTP door), or `Socket { standing }` (an
+outside agent on the agent socket, never direct mode). Dispatch builds a `ToolCtx { caller, cancel, conversation_id,
+asked, agent }` for each call: `agent/tool_gate.rs` from the turn, `mcp/handler.rs` from `ToolCtx::external` for the
+door, or `ToolCtx::for_socket(lookup, cancel)` for the socket, with the client's disconnect as its cancel. A handler
+that needs it takes the table's `ctx_params` shape. `ToolCtx.agent` is the socket caller's `AgentCall` (key, id, label),
+`None` for everyone else and for a socket peer the kernel couldn't name; `hosted::call_ctx` hands its `AgentRef` to the
+crate's `CallCtx`. `admit` answers `Socket` as `External { direct: false }` for now. Meta tools aren't tools to either
+outside caller.
 
 - `Caller::initiator` is who the operation log credits: `Agent` → `agent`, `External` → `aiClient`, whoever confirms it. A propose tool stores it on the group (`NewGroup::proposer`), and the approval credits it, so an outside client's approved proposal is never Ask Cmdr's.
 - `Caller::guarded` is everything but `External { direct: true }`. What a guarded caller opens must arm before a keystroke

@@ -668,6 +668,7 @@ async fn answer_deferred_call(effective: &super::types::AgentToolCall) -> serde_
                 cancel: CancellationToken::new(),
                 conversation_id: None,
                 asked: None,
+                agent: None,
             };
             crate::tools::execute_tool(app.handle(), &ctx, name, &effective.arguments)
                 .await

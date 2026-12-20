@@ -133,12 +133,12 @@ pub(crate) async fn serve<R: Runtime + 'static>(app: AppHandle<R>, bound: Bound,
             log::debug!(target: "mcp::socket", "MCP socket: a client left before it connected: {err}");
             continue;
         }
-        let Some((identity, pin)) = peer::identify(&pipe) else {
+        let Some((peer, pin)) = peer::identify(&pipe) else {
             log::warn!(target: "mcp::socket", "MCP socket: couldn't tell who connected, closing the connection");
             continue;
         };
         let app = app.clone();
         let stop = stop.clone();
-        tauri::async_runtime::spawn(serve_connection(app, pipe, identity, pin, stop));
+        tauri::async_runtime::spawn(serve_connection(app, pipe, peer, pin, stop));
     }
 }

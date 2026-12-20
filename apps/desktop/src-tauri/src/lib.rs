@@ -104,6 +104,7 @@ pub mod file_viewer;
 mod fkey_mode;
 mod font_metrics;
 mod go_to_path;
+mod grants;
 pub mod icons;
 mod index_host;
 mod install_id;

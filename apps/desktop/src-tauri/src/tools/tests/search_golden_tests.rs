@@ -41,6 +41,7 @@ async fn call(params: Value) -> String {
         cancel: CancellationToken::new(),
         conversation_id: None,
         asked: None,
+        agent: None,
     };
     answer_text(crate::tools::execute_tool(app.handle(), &ctx, "search", &params).await)
 }

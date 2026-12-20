@@ -9,6 +9,9 @@
 #[cfg(test)]
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use std::sync::Arc;
+
+use cmdr_grants::Standing;
 use cmdr_operation_log::types::Initiator;
 use serde_json::Value;
 use tokio_util::sync::CancellationToken;
@@ -18,6 +21,7 @@ use super::ask::AskFacts;
 use super::refusal_tokens::{self, RefusalToken};
 use super::registry::Access;
 use crate::agent::types::TurnOrigin;
+use crate::grants::{AgentCall, Lookup};
 use crate::security_log::{ContentTool, SecurityEvent};
 use crate::test_mode::{self, AutomatedRun};
 
@@ -27,8 +31,11 @@ use crate::test_mode::{self, AutomatedRun};
 pub enum Caller {
     /// Ask Cmdr, on a turn with this origin. It never gets direct mode.
     Agent { origin: TurnOrigin },
-    /// An outside MCP client. `direct` is [`direct_mode`] as this request read it.
+    /// The debug HTTP door's outside MCP client. `direct` is [`direct_mode`] as this request read it.
     External { direct: bool },
+    /// An outside agent on the agent socket (`cmdr mcp`). Never in direct mode, whatever the environment says.
+    /// `standing` is the one lookup this call made; the agent itself rides in [`ToolCtx::agent`].
+    Socket { standing: Standing },
 }
 
 /// What [`admit`] answers: the same three answers as Claude Code's permission modes.
@@ -56,6 +63,9 @@ pub enum Refusal {
 /// direct mode, since it never gets it. Why each cell is what it is: `DETAILS.md` § The rule.
 pub fn admit(caller: Caller, access: Access) -> Verdict {
     match (caller, access) {
+        // A socket caller gets the off-direct-mode outside-client rule until the grant milestones give `Standing` a
+        // say (`docs/specs/agent-grants-plan.md` § 4); `socket_cells_equal_the_off_direct_cells` pins it.
+        (Caller::Socket { .. }, access) => admit(Caller::External { direct: false }, access),
         (Caller::Agent { .. }, Access::DevOnly(reason)) => Verdict::Refuse(Refusal::DevOnly(reason)),
         (Caller::Agent { origin }, Access::Sensitive) if origin.user_started() => Verdict::Ask,
         (Caller::Agent { origin }, Access::Session | Access::AppState | Access::Initiate | Access::LightWrite)
@@ -118,7 +128,10 @@ impl Refusal {
 /// Records that an outside client read file contents through Cmdr, by tool and never by path. The agent
 /// has the cloud AI disclosure and the operation of its own rail; an outside client has only this.
 pub(super) fn note_content_read(caller: Caller, name: &str, access: Access) {
-    if !matches!((caller, access), (Caller::External { .. }, Access::ReadContents)) {
+    if !matches!(
+        (caller, access),
+        (Caller::External { .. } | Caller::Socket { .. }, Access::ReadContents)
+    ) {
         return;
     }
     if let Some(tool) = content_tool(name) {
@@ -144,7 +157,7 @@ impl Caller {
     pub fn initiator(self) -> Initiator {
         match self {
             Caller::Agent { .. } => Initiator::Agent,
-            Caller::External { .. } => Initiator::AiClient,
+            Caller::External { .. } | Caller::Socket { .. } => Initiator::AiClient,
         }
     }
 
@@ -168,6 +181,14 @@ pub struct ToolCtx {
     /// What a person just agreed to, when the table's `ask` plan put a question to them. A handler
     /// that acts on a fact it can't re-check in one step (`open_under_cursor`'s path) reads it here.
     pub asked: Option<AskFacts>,
+    /// Which outside agent this call came from, for a socket caller the kernel could name. `None` for Ask Cmdr, the
+    /// debug HTTP door, and a socket peer with no key. Paired with [`Caller::Socket`] by [`ToolCtx::for_socket`],
+    /// the one place that builds both.
+    ///
+    /// ⚠️ Before G4a gives `Standing` a say in `admit`, `caller` and `agent` must stop being independently
+    /// settable (private fields, or a `Standing` only a `Lookup` can build): today a literal can pair a `Granted`
+    /// standing with no agent, which is harmless only while `admit` ignores `Standing`.
+    pub agent: Option<Arc<AgentCall>>,
 }
 
 impl ToolCtx {
@@ -178,17 +199,25 @@ impl ToolCtx {
             cancel,
             conversation_id: None,
             asked: None,
+            agent: None,
         }
     }
 
-    /// An outside client on the agent socket (`cmdr mcp`): today's rule off direct mode, whatever
-    /// the environment says, until grants give it a caller of its own (getcmdr/cmdr#1994).
-    pub fn over_the_socket(cancel: CancellationToken) -> Self {
+    /// An outside agent on the agent socket (`cmdr mcp`), from the ONE lookup this call made, so the caller's
+    /// standing and the agent can't be paired wrongly. Never direct mode, whatever the environment says.
+    pub(crate) fn for_socket(lookup: Lookup, cancel: CancellationToken) -> Self {
+        debug_assert!(
+            lookup.agent.is_some() || matches!(lookup.standing, Standing::Ungranted),
+            "a standing other than Ungranted needs the agent it belongs to"
+        );
         Self {
-            caller: Caller::External { direct: false },
+            caller: Caller::Socket {
+                standing: lookup.standing,
+            },
             cancel,
             conversation_id: None,
             asked: None,
+            agent: lookup.agent,
         }
     }
 
@@ -296,6 +325,7 @@ mod tests {
             cancel: CancellationToken::new(),
             conversation_id: None,
             asked: None,
+            agent: None,
         };
         assert_eq!(
             ctx(AGENT).stamp(json!({ "pane": "left" })),
@@ -410,6 +440,42 @@ mod tests {
             };
             assert_eq!(admit(OFF_DIRECT, access), want, "off direct: {access:?}");
         }
+    }
+
+    /// Until `Standing` has a say (G4a), every socket cell is the off-direct-mode outside client's, for every
+    /// standing: the grants work changes no behavior by itself.
+    #[test]
+    fn socket_cells_equal_the_off_direct_cells() {
+        for standing in [
+            Standing::Ungranted,
+            Standing::NotAllowed,
+            Standing::Granted { contents: false },
+            Standing::Granted { contents: true },
+        ] {
+            let socket = Caller::Socket { standing };
+            for access in EVERY_CLASS {
+                assert_eq!(
+                    admit(socket, access),
+                    admit(OFF_DIRECT, access),
+                    "{standing:?} {access:?}"
+                );
+            }
+            assert_eq!(socket.initiator(), Initiator::AiClient);
+            assert!(socket.guarded(), "dialogs a socket caller opens arm");
+        }
+    }
+
+    #[test]
+    fn a_socket_context_pairs_the_standing_with_the_agent_from_one_lookup() {
+        let lookup = crate::grants::lookup(None);
+        let ctx = ToolCtx::for_socket(lookup, CancellationToken::new());
+        assert_eq!(
+            ctx.caller,
+            Caller::Socket {
+                standing: Standing::Ungranted
+            }
+        );
+        assert!(ctx.agent.is_none());
     }
 
     #[test]

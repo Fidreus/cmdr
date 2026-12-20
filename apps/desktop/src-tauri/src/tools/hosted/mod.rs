@@ -94,7 +94,7 @@ pub(crate) fn call_ctx(ctx: &ToolCtx) -> CallCtx {
         cancel: ctx.cancel.clone(),
         started: match ctx.caller {
             Caller::Agent { origin } => origin.user_started(),
-            Caller::External { .. } => true,
+            Caller::External { .. } | Caller::Socket { .. } => true,
         },
         // What a person agreed to: the intent their question showed, which the write runs from.
         // Only true direct mode has nobody to ask; any other call without a yes was never asked.
@@ -108,6 +108,8 @@ pub(crate) fn call_ctx(ctx: &ToolCtx) -> CallCtx {
             (_, Caller::External { direct: true }) => Consent::NobodyToAsk,
             _ => Consent::NotAsked,
         },
+        // Which agent, from the one lookup the call made: a tool that records what it does credits it.
+        agent: ctx.agent.as_ref().map(|agent| agent.agent_ref()),
     }
 }
 
@@ -140,6 +142,7 @@ mod tests {
             cancel: CancellationToken::new(),
             conversation_id: None,
             asked: None,
+            agent: None,
         }
     }
 

@@ -71,6 +71,9 @@ cmdr-about = { path = "../../../crates/cmdr-about" }
 # core-only binary can host the same tools. The table entries, `admit`, and the
 # gates stay in `tools/`; `tools/hosted/` builds the crate's `Host`.
 cmdr-agent-tools = { path = "../../../crates/cmdr-agent-tools" }
+# Who an agent is and what a grant says (pure data and rules). The socket's peer identity builds its
+# `AgentKey` and `AgentLabel`; the book that decides standing arrives with the grant milestones.
+cmdr-grants = { path = "../../../crates/cmdr-grants" }
 # What the app and the `cmdr` command agree on: the agent socket's address and the
 # no-window launch argument. The app links only its library half (`mcp/socket/`).
 cmdr-cli = { path = "../../../crates/cmdr-cli" }

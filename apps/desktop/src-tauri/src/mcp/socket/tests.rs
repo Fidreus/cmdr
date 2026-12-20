@@ -104,6 +104,94 @@ async fn an_agent_lists_the_tools_and_calls_one_over_the_socket() {
     stop_socket();
 }
 
+struct Unchanged;
+
+impl super::peer::PeerPin for Unchanged {
+    fn still_the_same(&self) -> bool {
+        true
+    }
+}
+
+/// The identity pinned at accept reaches every call of its connection, and the client's declared name only labels:
+/// two connections of one agent with different declared names are one id; a different agent is another.
+#[tokio::test]
+async fn the_identity_from_accept_reaches_every_call_of_a_connection() {
+    use std::path::PathBuf;
+
+    use super::peer::{AgentFacts, IdentityLevel, SignatureFact, SocketPeer};
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+
+    let facts = |exe: &str| AgentFacts {
+        level: IdentityLevel::CommandLine,
+        exe: Some(PathBuf::from(exe)),
+        signature: SignatureFact::Unsigned,
+        code: None,
+        sealed_name: None,
+        parent: None,
+    };
+    let app = app();
+    let mut ids = Vec::new();
+    for (exe, declared) in [
+        ("/tmp/test_user_1/agent_a", "Name One"),
+        ("/tmp/test_user_1/agent_a", "Name Two"),
+        ("/tmp/test_user_1/agent_b", "Name One"),
+    ] {
+        let peer = SocketPeer::from_facts(true, &facts(exe));
+        ids.push(peer.agent.as_ref().expect("agent").id);
+        let (client, server) = tokio::io::duplex(64 * 1024);
+        let stop = tokio_util::sync::CancellationToken::new();
+        let serving = tokio::spawn(super::serve_connection(
+            app.handle().clone(),
+            server,
+            peer,
+            std::sync::Arc::new(Unchanged),
+            stop.clone(),
+        ));
+        let (read, mut write) = tokio::io::split(client);
+        let mut lines = BufReader::new(read).lines();
+        let mut send = async |message: Value| {
+            write.write_all(format!("{message}\n").as_bytes()).await.expect("write");
+        };
+        send(json!({
+            "jsonrpc": "2.0", "id": 0, "method": "initialize",
+            "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": declared, "version": "0"}},
+        }))
+        .await;
+        lines.next_line().await.expect("read").expect("the initialize reply");
+        send(json!({"jsonrpc": "2.0", "method": "notifications/initialized"})).await;
+        for id in 1..=3 {
+            send(json!({
+                "jsonrpc": "2.0", "id": id, "method": "tools/call",
+                "params": {"name": "inspect_file", "arguments": {"path": "/tmp"}},
+            }))
+            .await;
+            lines.next_line().await.expect("read").expect("a reply per call");
+        }
+        stop.cancel();
+        let _ = serving.await;
+    }
+    assert_eq!(ids[0], ids[1], "the declared name isn't part of the id");
+    assert_ne!(ids[0], ids[2]);
+
+    let seen = crate::mcp::handler::tests::seen();
+    assert_eq!(seen.len(), 9, "three calls on each of three connections");
+    for (index, (caller, agent)) in seen.iter().enumerate() {
+        assert_eq!(
+            *caller,
+            crate::tools::Caller::Socket {
+                standing: cmdr_grants::Standing::Ungranted
+            }
+        );
+        let agent = agent.as_ref().expect("every call carries the agent from accept");
+        assert_eq!(agent.id, ids[index / 3], "call {index}");
+        let declared = ["Name One", "Name Two", "Name One"][index / 3];
+        assert_eq!(
+            agent.label.client_name.as_ref().map(cmdr_grants::ClientName::as_str),
+            Some(declared)
+        );
+    }
+}
+
 /// Until grants exist, a socket caller gets the off-direct-mode rule even when this process is in
 /// direct mode: content reads refuse.
 #[tokio::test]

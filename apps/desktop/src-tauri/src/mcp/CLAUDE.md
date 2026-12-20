@@ -17,7 +17,9 @@ socket (`unix.rs`, `windows.rs`), identifies and pins each peer (`peer/`), and s
   `start_mcp_server` / `rebind_interactive` are the door's alone. `CMDR_MCP_ENABLED` counts only where `E2E_HONORED`.
 - **❌ No TCP in a release build.** `bind_listener` is the only TCP bind and refuses without `HTTP_DOOR`; agents use the
   socket. `scripts/mcp-call.sh` and the E2E harness rely on the HTTP door in debug builds.
-- **A socket caller is always off direct mode** (`Door::Socket` → `ToolCtx::over_the_socket`) until grants (#1994).
+- **A socket caller is `Caller::Socket { standing }`, never direct mode** (`Door::Socket(peer)` → `ToolCtx::for_socket`),
+  with today's off-direct rule until grants decide (#1994). Its identity is the one pinned at accept. ❌ Never re-read
+  by pid; ❌ never keyed by anything the peer sends (the client name only labels).
 - **Pin the peer, check after every read** (`socket/pinned.rs`): the macOS audit token re-reads the CURRENT process,
   so a check after an `exec` would credit the wrong program. ❌ Never identify a peer by pid alone.
 - **The socket address is `cmdr_cli::address`'s**, shared with the `cmdr` binary. ❌ Never build the path here.

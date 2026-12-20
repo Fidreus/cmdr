@@ -53,6 +53,7 @@ impl Webview {
             cancel: CancellationToken::new(),
             conversation_id: None,
             asked: None,
+            agent: None,
         };
         execute_propose_sync(self.app.handle(), &ctx, &params).await
     }

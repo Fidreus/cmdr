@@ -3,6 +3,11 @@
 //! can spoof the parent, steal the pipe handle, or inject code, so the level is a label
 //! (`socket-peer-identity-windows-linux.md` § Windows). Only embedded signatures are read: a
 //! catalog-signed parent (PowerShell, other Windows binaries) reads as unsigned.
+//!
+//! A Windows agent is always an `Executable` key, shown as its file name with its folder and signer
+//! (plan § 2), and always `CommandLine` level: there's no launcher signal yet. The signature is read from
+//! the file at the image path after the process started, so the signer is a label. Written without a Windows
+//! machine to run on: it compiles under `clippy-windows`, and the cells that need a real pipe client haven't run.
 
 use std::ffi::OsString;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
@@ -27,20 +32,8 @@ use windows_sys::Win32::System::Threading::{
     QueryFullProcessImageNameW, WaitForSingleObject,
 };
 
-use crate::mcp::socket::peer::{AgentLabel, PeerIdentity, PeerPin};
+use crate::mcp::socket::peer::{AgentFacts, PeerPin, SignatureFact, SocketPeer, runtime_of};
 use crate::mcp::socket::platform::signing::{SigningFacts, level_from};
-
-/// Programs whose signature says nothing about the script they run.
-const INTERPRETERS: [&str; 8] = [
-    "node",
-    "python",
-    "pythonw",
-    "powershell",
-    "pwsh",
-    "cmd",
-    "wscript",
-    "cscript",
-];
 
 /// Our own forwarder, by name: unsigned on Windows so far, so `cmdr`'s parent is taken as the agent.
 fn named_like_cmdr(path: &Path) -> bool {
@@ -48,7 +41,7 @@ fn named_like_cmdr(path: &Path) -> bool {
     stem.eq_ignore_ascii_case("cmdr") || stem.eq_ignore_ascii_case("cmdr-cli")
 }
 
-pub(super) fn identify(pipe: &NamedPipeServer) -> Option<(PeerIdentity, Arc<dyn PeerPin>)> {
+pub(super) fn identify(pipe: &NamedPipeServer) -> Option<(SocketPeer, Arc<dyn PeerPin>)> {
     let mut pid = 0u32;
     // SAFETY: `pipe` is a connected pipe handle; `pid` is a valid out pointer.
     if unsafe { GetNamedPipeClientProcessId(pipe.as_raw_handle() as HANDLE, &raw mut pid) } == 0 {
@@ -57,31 +50,40 @@ pub(super) fn identify(pipe: &NamedPipeServer) -> Option<(PeerIdentity, Arc<dyn 
     let peer = open_process(pid)?;
     let peer_path = image_path(&peer)?;
     let pin = Arc::new(ProcessPin { process: peer });
-    let agent_path = match named_like_cmdr(&peer_path) {
-        true => parent_path(pid, &pin.process),
-        false => Some(peer_path),
+    // The agent: `cmdr`'s parent when the peer is our forwarder (by name: unsigned on Windows so far), else the peer.
+    let agent = if named_like_cmdr(&peer_path) {
+        older_parent(pid, &pin.process)
+            .and_then(|(parent_pid, parent)| image_path(&parent).map(|path| (parent_pid, parent, path)))
+    } else {
+        open_process(pid).map(|handle| (pid, handle, peer_path))
     };
-    let Some(agent_path) = agent_path else {
+    let Some((agent_pid, agent_process, agent_path)) = agent else {
         // `cmdr`'s parent is gone, or a younger process now holds its pid.
-        return Some((PeerIdentity::unknown(), pin));
+        return Some((SocketPeer::unknown(), pin));
     };
     let signer = authenticode_signer(&agent_path);
-    let facts = SigningFacts {
+    let level = level_from(SigningFacts {
         trusted_signature: signer.is_some(),
         named_publisher: signer.is_some(),
-        resists_injection: !is_interpreter(&agent_path),
-        launched_as_an_app: true,
-    };
-    let identity = PeerIdentity {
-        peer_is_cmdr: false,
-        level: level_from(facts),
-        agent: AgentLabel {
-            path: Some(agent_path),
-            identifier: None,
-            signer,
+        resists_injection: runtime_of(&agent_path).is_none(),
+        // Windows has no launcher signal yet, so a signed program is a command line, never an app (decision (b)).
+        launched_as_an_app: false,
+    });
+    let parent = older_parent(agent_pid, &agent_process)
+        .and_then(|(_, parent)| image_path(&parent))
+        .and_then(|path| path.file_stem().map(|stem| stem.to_string_lossy().into_owned()));
+    let facts = AgentFacts {
+        level,
+        exe: Some(agent_path),
+        signature: match signer {
+            Some(signer) => SignatureFact::Trusted { signer },
+            None => SignatureFact::Unsigned,
         },
+        code: None,
+        sealed_name: None,
+        parent,
     };
-    Some((identity, pin))
+    Some((SocketPeer::from_facts(false, &facts), pin))
 }
 
 /// The client process, held open from accept: the pid stays its own, and the pin asks whether
@@ -123,13 +125,13 @@ fn image_path(process: &OwnedHandle) -> Option<PathBuf> {
     Some(PathBuf::from(OsString::from_wide(&buffer)))
 }
 
-/// The parent's image path, only when the parent started before the child: a pid recycled
+/// The parent's pid and handle, only when the parent started before the child: a pid recycled
 /// after the real parent exited would be younger.
-fn parent_path(child_pid: u32, child: &OwnedHandle) -> Option<PathBuf> {
+fn older_parent(child_pid: u32, child: &OwnedHandle) -> Option<(u32, OwnedHandle)> {
     let parent_pid = parent_pid(child_pid)?;
     let parent = open_process(parent_pid)?;
     let started_first = creation_time(&parent)? <= creation_time(child)?;
-    started_first.then(|| image_path(&parent)).flatten()
+    started_first.then_some((parent_pid, parent))
 }
 
 fn parent_pid(pid: u32) -> Option<u32> {
@@ -175,11 +177,6 @@ fn creation_time(process: &OwnedHandle) -> Option<u64> {
         )
     };
     (ok != 0).then(|| (u64::from(created.dwHighDateTime) << 32) | u64::from(created.dwLowDateTime))
-}
-
-fn is_interpreter(path: &Path) -> bool {
-    let stem = path.file_stem().and_then(|stem| stem.to_str()).unwrap_or_default();
-    INTERPRETERS.iter().any(|name| stem.eq_ignore_ascii_case(name))
 }
 
 /// The signer's display name when `path` carries an embedded Authenticode signature that chains

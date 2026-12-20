@@ -208,6 +208,7 @@ fn external(direct: bool) -> ToolCtx {
         cancel: CancellationToken::new(),
         conversation_id: None,
         asked: None,
+        agent: None,
     }
 }
 

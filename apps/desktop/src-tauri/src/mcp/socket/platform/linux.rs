@@ -11,7 +11,7 @@ use std::sync::Arc;
 use tauri::{AppHandle, Runtime};
 use tokio_util::sync::CancellationToken;
 
-use crate::mcp::socket::peer::{AgentLabel, IdentityLevel, PeerIdentity, PeerPin};
+use crate::mcp::socket::peer::{AgentFacts, IdentityLevel, PeerPin, SignatureFact, SocketPeer};
 
 pub(crate) use super::unix::{Bound, bind, socket_file};
 
@@ -28,7 +28,7 @@ fn named_like_cmdr(path: &std::path::Path) -> bool {
 /// `SO_PEERPIDFD` (`asm-generic/socket.h`), which `libc` doesn't export at the top level.
 const SO_PEERPIDFD: libc::c_int = 77;
 
-fn identify(stream: &tokio::net::UnixStream) -> Option<(PeerIdentity, Arc<dyn PeerPin>)> {
+fn identify(stream: &tokio::net::UnixStream) -> Option<(SocketPeer, Arc<dyn PeerPin>)> {
     let pid = stream.peer_cred().ok()?.pid()?;
     let pidfd = peer_pidfd(stream.as_raw_fd());
     let exe = exe_of(pid)?;
@@ -40,24 +40,57 @@ fn identify(stream: &tokio::net::UnixStream) -> Option<(PeerIdentity, Arc<dyn Pe
     if !pin.still_the_same() {
         return None;
     }
-    let agent_path = match named_like_cmdr(&exe) {
-        true => parent_of(pid).and_then(exe_of),
-        false => Some(exe),
+    let peer_is_cmdr = named_like_cmdr(&exe);
+    let agent = match peer_is_cmdr {
+        true => parent_of_older(pid).and_then(|parent| exe_of(parent).map(|exe| (parent, exe))),
+        false => Some((pid, exe)),
     };
-    let identity = match agent_path {
-        Some(path) => PeerIdentity {
-            peer_is_cmdr: false,
-            level: IdentityLevel::CommandLine,
-            agent: AgentLabel {
-                path: Some(path),
-                identifier: None,
-                signer: None,
+    let peer = match agent {
+        // Linux has no code signatures: every peer is a command line at best, and the executable is all there is.
+        Some((agent_pid, agent_exe)) => SocketPeer::from_facts(
+            false,
+            &AgentFacts {
+                level: IdentityLevel::CommandLine,
+                exe: Some(agent_exe),
+                signature: SignatureFact::Unsigned,
+                code: None,
+                sealed_name: None,
+                parent: started_by(agent_pid),
             },
-        },
-        // `cmdr`'s parent is gone or unreadable (re-parented to init, say).
-        None => PeerIdentity::unknown(),
+        ),
+        // `cmdr`'s parent is gone, younger than it, or unreadable (re-parented to init, say).
+        None => SocketPeer::unknown(),
     };
-    Some((identity, pin))
+    Some((peer, pin))
+}
+
+/// The name of the process that started `pid`, a label: its executable's file name.
+fn started_by(pid: libc::pid_t) -> Option<String> {
+    let parent = parent_of_older(pid)?;
+    exe_of(parent)?
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+}
+
+/// `pid`'s parent, only when it's a real process that started before `pid`: a re-parent to init
+/// reads as nobody, and so does a recycled pid younger than its child. A subreaper (`systemd --user`) can't be told
+/// from a real parent: an orphan under one reads as the subreaper's executable, a shared weak agent. No kernel
+/// signal separates them; the key is `Executable` (weak), so it borrows nothing a weak agent doesn't start with.
+fn parent_of_older(pid: libc::pid_t) -> Option<libc::pid_t> {
+    let parent = parent_of(pid).filter(|parent| *parent > 1)?;
+    let child_started = start_time_of(pid)?;
+    (start_time_of(parent)? <= child_started).then_some(parent)
+}
+
+fn start_time_of(pid: libc::pid_t) -> Option<u64> {
+    start_time_from_stat(&std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?)
+}
+
+/// Field 22 of `/proc/<pid>/stat`, in clock ticks since boot; read past the name's closing paren.
+fn start_time_from_stat(stat: &str) -> Option<u64> {
+    let after_name = &stat[stat.rfind(')')? + 1..];
+    // The first field after the name is field 3 (the state), so field 22 is the 20th.
+    after_name.split_whitespace().nth(19)?.parse().ok()
 }
 
 struct ProcessPin {
@@ -128,11 +161,35 @@ mod tests {
         assert_eq!(parent_from_stat("garbage"), None);
     }
 
+    #[test]
+    fn the_start_time_is_read_past_a_name_with_spaces_and_parens() {
+        let stat = "4242 (my (odd) name) S 17 4242 4242 0 -1 4194560 100 0 0 0 1 2 0 0 20 0 1 0 987654 1000 100";
+        assert_eq!(start_time_from_stat(stat), Some(987_654));
+        assert_eq!(start_time_from_stat("garbage"), None);
+    }
+
     #[tokio::test]
     async fn a_peer_in_this_process_is_pinned_and_labelled() {
         let (server, _client) = tokio::net::UnixStream::pair().expect("pair");
-        let (identity, pin) = identify(&server).expect("the kernel names the peer");
+        let (peer, pin) = identify(&server).expect("the kernel names the peer");
         assert!(pin.still_the_same());
-        assert_eq!(identity.level, IdentityLevel::CommandLine);
+        assert_eq!(peer.level, IdentityLevel::CommandLine);
+        assert!(peer.agent.is_some());
+    }
+
+    /// A real process the pin follows: once it's gone, the pin stops holding (no reused pid stands in).
+    #[test]
+    fn a_real_process_that_exits_fails_the_pin() {
+        let mut child = std::process::Command::new("sleep").arg("30").spawn().expect("spawn");
+        let pid = i32::try_from(child.id()).expect("pid");
+        let pin = ProcessPin {
+            pid,
+            pidfd: None,
+            exe: exe_of(pid).expect("exe"),
+        };
+        assert!(pin.still_the_same());
+        child.kill().expect("kill");
+        child.wait().expect("reaped");
+        assert!(!pin.still_the_same(), "a gone process is no longer the peer");
     }
 }

@@ -156,9 +156,10 @@ From the card and David's comments on it (2026-12-15 and 2026-12-19). A builder 
   its Authenticode signer, Linux, and any unsigned or ad hoc macOS agent). Team ID plus identifier survives app updates
   and moves, so a grant needs no re-confirm on a binary change (binding).
 - **The level is part of the key.** Claude Desktop launched by LaunchServices (App) and the same binary started by
-  another process (CommandLine) are two agents with two grants. Why: a same-user process that starts a signed app as its
-  own child gets CommandLine, so it can't inherit the App-level grant and its lent places; the exec swap and config
-  editing stay open, as the spike says, which is why the level is honest only as a label.
+  another process (CommandLine) are two agents with two grants. Why: a signed app started as a plain child of a terminal
+  or interpreter gets CommandLine, so an agent run that way doesn't inherit the App-level grant and its lent places. It
+  isn't a lock: an orphan or `launchctl submit` gets parent 1 and so reads as launched by the system, and the exec swap
+  and config editing stay open, as the spike says, which is why the level is honest only as a label.
 - **The self-declared client name is never part of the key.** Why: a key built from text the client sends would let a
   hostile process mint a new "agent" per request, and re-ask past "Don't allow" forever. It's stored in the label
   (latest seen, sanitized with `fact_text`, at most 100 characters) and shown as "It calls itself …".

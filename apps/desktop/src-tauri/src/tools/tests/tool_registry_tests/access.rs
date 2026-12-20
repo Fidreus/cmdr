@@ -327,6 +327,7 @@ async fn an_outside_client_cant_reach_the_pair_in_or_out_of_direct_mode() {
                 cancel: tokio_util::sync::CancellationToken::new(),
                 conversation_id: None,
                 asked: None,
+                agent: None,
             };
             let params = serde_json::json!({ "names": ["copy"], "name": "copy" });
             let answer = crate::tools::execute_tool(app.handle(), &ctx, &name, &params).await;
@@ -501,6 +502,7 @@ async fn propose_server_treats_an_outside_client_as_a_turn_a_person_started() {
         cancel: tokio_util::sync::CancellationToken::new(),
         conversation_id: None,
         asked: None,
+        agent: None,
     };
     let answer = crate::tools::execute_tool(
         app.handle(),

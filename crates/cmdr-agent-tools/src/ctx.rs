@@ -5,6 +5,7 @@
 //! this crate can't name: the app maps one onto the other in `tools/hosted/`, and a
 //! core-only binary builds them its own way.
 
+use cmdr_grants::AgentRef;
 use cmdr_operation_log::types::Initiator;
 use cmdr_operations::{CarriedProtected, ConflictResolution, ExpectedSources, PlannedWrite, Reversibility};
 use serde_json::Value;
@@ -31,6 +32,9 @@ pub struct CallCtx {
     /// Whether a person was asked, and what they agreed to. A write a person agreed to runs
     /// from [`Consent::Agreed`], ❌ never from a re-derived intent.
     pub consent: Consent,
+    /// Which outside agent made this call, when one did (the agent socket). `None` for Ask Cmdr and the debug HTTP
+    /// door. A tool that records what it does credits this agent.
+    pub agent: Option<AgentRef>,
 }
 
 impl CallCtx {
