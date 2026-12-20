@@ -2076,6 +2076,78 @@
     },
     "visibility": "screenReader"
   },
+  "fileExplorer.list.rowTags": "tagged {tags}",
+  "@fileExplorer.list.rowTags": {
+    "description": "Spoken in a row of the file list’s Full view when a screen reader reads it and the Tags column is on, as in “a.txt, 1 KB, tagged Red Work”. Never shown on screen. Lowercase where your language allows, because it follows other details after a comma. Finder tags are user-chosen labels such as Red or Work.",
+    "placeholders": {
+      "tags": "the item’s tag names exactly as the Tags column shows them, separated by spaces"
+    },
+    "visibility": "screenReader"
+  },
+  "fileExplorer.list.rowAttributes": "attributes {value}",
+  "@fileExplorer.list.rowAttributes": {
+    "description": "Spoken in a row of the file list’s Full view when a screen reader reads it and the Attributes column is on, as in “a.txt, 1 KB, attributes rw-r--r-- L”. Never shown on screen. Lowercase where your language allows, because it follows other details after a comma.",
+    "placeholders": {
+      "value": "the Attributes cell exactly as it shows, the permissions code (like rw-r--r--) and the short flag letters"
+    },
+    "visibility": "screenReader"
+  },
+  "fileExplorer.attributes.letter.userHidden": "H",
+  "@fileExplorer.attributes.letter.userHidden": {
+    "description": "One-character code in the Attributes column for the macOS Hidden flag (the item is hidden from Finder). Shown beside the permissions code, like “rw-r--r-- H”. Keep it ONE character, ideally the word’s first letter in your language. It may match the other letters in this group where words share an initial; hover text spells each one out."
+  },
+  "fileExplorer.attributes.letter.userLocked": "L",
+  "@fileExplorer.attributes.letter.userLocked": {
+    "description": "One-character code in the Attributes column for the macOS Locked flag (the item can’t be changed, renamed, or trashed). Keep it ONE character, ideally the first letter of the word your language’s Finder uses for Locked."
+  },
+  "fileExplorer.attributes.letter.userAppendOnly": "A",
+  "@fileExplorer.attributes.letter.userAppendOnly": {
+    "description": "One-character code in the Attributes column for the macOS Append-only flag (the file can only be added to, never rewritten). Keep it ONE character, ideally the first letter of the word you use for it in fileExplorer.attributes.appendOnly."
+  },
+  "fileExplorer.attributes.letter.userNoDump": "D",
+  "@fileExplorer.attributes.letter.userNoDump": {
+    "description": "One-character code in the Attributes column for the macOS No-dump flag (backup tools that honor it skip the item). Keep it ONE character, ideally the first letter of the word you use for it in fileExplorer.attributes.noDump."
+  },
+  "fileExplorer.attributes.letter.dosReadOnly": "R",
+  "@fileExplorer.attributes.letter.dosReadOnly": {
+    "description": "One-character code in the Attributes column for the Windows Read-only attribute, shown on network shares that have no Unix permissions. Keep it ONE character, ideally the first letter of the word your language’s Windows uses for Read-only."
+  },
+  "fileExplorer.attributes.letter.dosHidden": "H",
+  "@fileExplorer.attributes.letter.dosHidden": {
+    "description": "One-character code in the Attributes column for the Windows Hidden attribute, shown on network shares. Keep it ONE character, ideally the first letter of the word your language’s Windows uses for Hidden."
+  },
+  "fileExplorer.attributes.letter.dosSystem": "S",
+  "@fileExplorer.attributes.letter.dosSystem": {
+    "description": "One-character code in the Attributes column for the Windows System attribute (a file the system uses), shown on network shares. Keep it ONE character, ideally the first letter of the word your language’s Windows uses for System."
+  },
+  "fileExplorer.attributes.letter.dosArchive": "A",
+  "@fileExplorer.attributes.letter.dosArchive": {
+    "description": "One-character code in the Attributes column for the Windows Archive attribute (changed since the last backup), shown on network shares. Keep it ONE character, ideally the first letter of the word your language’s Windows uses for Archive."
+  },
+  "fileExplorer.attributes.appendOnly": "Append-only",
+  "@fileExplorer.attributes.appendOnly": {
+    "description": "Name of the macOS Append-only flag (the file can only be added to, never rewritten), spelled out in the Attributes column’s hover text and spoken name. Technical term from chflags (uappnd)."
+  },
+  "fileExplorer.attributes.noDump": "No-dump",
+  "@fileExplorer.attributes.noDump": {
+    "description": "Name of the macOS No-dump flag (backup tools that honor it skip the item), spelled out in the Attributes column’s hover text and spoken name. Technical term from chflags (nodump)."
+  },
+  "fileExplorer.attributes.tooltipPermissions": "Permissions: {mode}",
+  "@fileExplorer.attributes.tooltipPermissions": {
+    "description": "First line of the hover text on an Attributes cell: the item’s Unix permissions as a code. Keep the colon.",
+    "placeholders": {
+      "mode": "the permissions code, like rw-r--r--"
+    },
+    "visibility": "tooltip"
+  },
+  "fileExplorer.attributes.tooltipFlags": "Flags: {flags}",
+  "@fileExplorer.attributes.tooltipFlags": {
+    "description": "Second line of the hover text on an Attributes cell: the flags the item wears, spelled out. Keep the colon.",
+    "placeholders": {
+      "flags": "the flag names separated by commas, like Locked, Hidden"
+    },
+    "visibility": "tooltip"
+  },
   "fileExplorer.dirSize.updatingIndexTooltip": "Updating index: size may change.",
   "@fileExplorer.dirSize.updatingIndexTooltip": {
     "description": "Hover tooltip on a folder’s size while indexing is in progress, warning that the figure may still change. Note the colon.",

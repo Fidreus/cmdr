@@ -37,6 +37,10 @@ function headerLabels(target: HTMLElement): string[] {
   return headerButtons(target).map((button) => button.querySelector('.label')?.textContent ?? '')
 }
 
+function addedButton(target: HTMLElement): HTMLElement | undefined {
+  return headerButtons(target).find((button) => button.querySelector('.label')?.textContent === 'Added')
+}
+
 function glyphLabels(target: HTMLElement): string[] {
   return headerButtons(target)
     .filter((button) => button.querySelector('.status-glyph') !== null)
@@ -44,16 +48,25 @@ function glyphLabels(target: HTMLElement): string[] {
 }
 
 describe('the Brief sort header', () => {
-  it('has a button per sort column, Added last', async () => {
+  it('has a button per sort column, Tags and Attributes after Added', async () => {
     const list = await mountBriefList({ entries })
 
-    expect(headerLabels(list.target)).toEqual(['Name', 'Ext', 'Size', 'Modified', 'Created', 'Added'])
+    expect(headerLabels(list.target)).toEqual([
+      'Name',
+      'Ext',
+      'Size',
+      'Modified',
+      'Created',
+      'Added',
+      'Tags',
+      'Attributes',
+    ])
   })
 
   it('lights up Added under an Added sort, with no glyph', async () => {
     const list = await mountBriefList({ entries, props: { sortBy: 'added', effectiveSortBy: 'added' } })
 
-    const added = headerButtons(list.target).at(-1)
+    const added = addedButton(list.target)
     expect(added?.classList.contains('is-active')).toBe(true)
     expect(glyphLabels(list.target)).toEqual([])
   })
@@ -62,7 +75,7 @@ describe('the Brief sort header', () => {
     const list = await mountBriefList({ entries, props: { sortBy: 'added', effectiveSortBy: 'modified' } })
 
     expect(glyphLabels(list.target)).toEqual(['Added'])
-    expect(headerButtons(list.target).at(-1)?.classList.contains('is-active')).toBe(true)
+    expect(addedButton(list.target)?.classList.contains('is-active')).toBe(true)
   })
 
   it('puts it on Created for a fallen-back Created sort', async () => {

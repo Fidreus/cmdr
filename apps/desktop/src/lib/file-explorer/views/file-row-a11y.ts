@@ -83,6 +83,10 @@ export interface FileRowNameInput {
     size?: string
     /** `label`: the date header's own words when the kind names it (`ListWords.dateHeader`). */
     date?: { column: DateColumn; text: string; label?: string }
+    /** The Tags cell's visible names, space-separated (`tagsCellVisibleText`). */
+    tags?: string
+    /** The Attributes cell (`attributesCellText`): its visible text, and its flags spelled out. */
+    attributes?: { text: string; flagWords: string }
     gitStatus?: string
   }
   /** What `..` says in place of "Parent folder" (a server's top folder's "Back to Servers", "Back to Testnas"). */
@@ -132,8 +136,10 @@ function cellParts(details: FileRowNameInput['details'], parent: boolean): strin
   return [
     details?.host ? asideAround('fileExplorer.restic.snapshot.host', details.host) : '',
     details?.description ?? '',
+    tagsCellPart(details?.tags),
     parent && size !== '' ? asideAround('fileExplorer.list.parentRowSize', size) : size,
     dateCellPart(details?.date),
+    attributesCellPart(details?.attributes),
     details?.gitStatus ? tString('fileExplorer.list.rowGitStatus', { status: details.gitStatus }) : '',
   ]
 }
@@ -145,6 +151,21 @@ function cellParts(details: FileRowNameInput['details'], parent: boolean): strin
 function dateCellPart(date: NonNullable<FileRowNameInput['details']>['date']): string {
   if (!date?.text) return ''
   return date.label ? `(${date.label}) ${date.text}` : asideAround(rowDatePhraseKey(date.column), date.text)
+}
+
+/** The Tags cell as the name says it: "(tagged) Red Work". */
+function tagsCellPart(tags: string | undefined): string {
+  return tags ? asideAround('fileExplorer.list.rowTags', tags) : ''
+}
+
+/**
+ * The Attributes cell as the name says it: "(attributes) rw-r--r-- L", then the flags spelled out
+ * in parentheses ("(Locked)"), since a bare "L" is no word. A cell with nothing in it says nothing.
+ */
+function attributesCellPart(cell: { text: string; flagWords: string } | undefined): string {
+  if (!cell || cell.text === '') return ''
+  const said = asideAround('fileExplorer.list.rowAttributes', cell.text)
+  return cell.flagWords === '' ? said : `${said} (${cell.flagWords})`
 }
 
 /** What the row's kind and badges mean: the words its name adds that nothing on the row writes out. */
@@ -176,6 +197,8 @@ const ASIDE_SLOTS = {
   'fileExplorer.list.rowCreated': 'date',
   'fileExplorer.list.rowAdded': 'date',
   'fileExplorer.list.parentRowSize': 'size',
+  'fileExplorer.list.rowTags': 'tags',
+  'fileExplorer.list.rowAttributes': 'value',
   'fileExplorer.restic.snapshot.host': 'host',
 } as const satisfies Partial<Record<MessageKey, string>>
 

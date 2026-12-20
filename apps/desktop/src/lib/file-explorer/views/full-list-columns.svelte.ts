@@ -140,6 +140,7 @@ export function createFullListColumns(deps: FullListColumnsDeps): FullListColumn
   const resizeHandles = $derived.by((): ColumnResizeHandle[] | undefined => {
     if (!resizable) return undefined
     const min = deps.minWidths()
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a throwaway lookup inside one derivation, never read reactively
     const widths = new Map(layout.tracks.map((t) => [t.column, t.width]))
     return columnBorders(layout, deps.iconWidth()).map(({ column, x }) => ({
       column,

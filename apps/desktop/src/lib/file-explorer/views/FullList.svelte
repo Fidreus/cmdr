@@ -24,6 +24,9 @@
     import FileIcon from '../selection/FileIcon.svelte'
     import { openableBadgeFor } from '../pane/opening/openable-badge'
     import TagDots from '../selection/TagDots.svelte'
+    import TagsCell from '../selection/TagsCell.svelte'
+    import { attributesCellText } from './attributes-cell'
+    import { tagsCellParts, tagsCellVisibleText } from './tags-cell'
     import InlineRenameEditor from '../rename/InlineRenameEditor.svelte'
     import RenameOverlay from '../rename/RenameOverlay.svelte'
     import { shouldMountRenameEditor } from '../rename/rename-mount'
@@ -346,7 +349,7 @@
             paneWantsTags({
                 colorTags: hasCapability('colorTags'),
                 viewMode: 'full',
-                tagsColumnShown: false,
+                tagsColumnShown: visibleColumns?.has('tags') ?? false,
                 showTagsSetting: getShowTags(),
                 sortBy: sortBy ?? 'name',
             }),
@@ -382,7 +385,7 @@
     const showExtensionInName = $derived(getShowExtensionInName())
 
     // When on (default), colored Finder-tag dots render at the right edge of the
-    // Name cell. Gates both the render and the `enrich_tags` visible-range pass.
+    // Name cell. Gates the `enrich_tags` visible-range pass (with the Tags column and the tag sort).
     const showTags = $derived(getShowTags())
 
     // Size column rendering: user-picked unit (dynamic / bytes / kB / MB / GB) × binary/SI base.
@@ -537,7 +540,7 @@
             measureFullListNameWidth({
                 entries: cachedEntriesBetween(firstVisibleGlobalIndex, lastVisibleGlobalIndex),
                 showExtensionInName: extInName,
-                showTags,
+                showTags: nameShowsTags,
                 isRestricted,
                 includeParentRow: isParentRowVisible,
             }),
@@ -545,6 +548,11 @@
 
     /** The tracks the row draws (`full-list-columns.svelte.ts`); each cell below renders when its column is here. */
     const present = $derived(columns.present)
+    /** Name's dots: the Tags column carries them while it shows, else `listing.showTags` decides. */
+    const nameShowsTags = $derived(showTags && !present.has('tags'))
+    /** The two toggles that add a cell to a row's spoken name (named even when a narrow pane fits the track out). */
+    const tagsColumnOn = $derived(columns.visible.has('tags'))
+    const attributesColumnOn = $derived(columns.visible.has('attributes'))
     /**
      * Whether the extension rides in the Name column, so there's no Ext track: the
      * `showExtensionInName` setting, or a pane too narrow for Ext. Everything the
@@ -673,6 +681,8 @@
             extHeader: listWords?.extHeader,
             extProse: listWords?.extIsProse,
             dateHeader: listWords?.dateHeader,
+            measureTags: tagsColumnOn,
+            measureAttributes: attributesColumnOn,
         })
         // Which rows are on screen and how they're measured: while this stays put, only in-place
         // data changed (index sizes, the hourglass), and `holdSizeColumnWidth` keeps Size from
@@ -693,6 +703,8 @@
             showExtensionInName,
             listWords?.extIsProse === true,
             spacePause !== undefined,
+            tagsColumnOn,
+            attributesColumnOn,
             scale,
         ].join('|')
         const rowsKey = `${measureKey}|${String(first)}|${String(last)}`
@@ -1109,6 +1121,10 @@
                                     // Named even when a narrow pane hides the date column: a screen
                                     // reader hears the same row at any width.
                                     date: { column: dateColumn, text: date.text, label: listWords?.dateHeader },
+                                    tags: tagsColumnOn ? tagsCellVisibleText(tagsCellParts(file.tags)) : undefined,
+                                    attributes: attributesColumnOn
+                                        ? attributesCellText(file.permissions, file.listedFlags)
+                                        : undefined,
                                     gitStatus: gitStatus ? labelFor(gitStatus) : undefined,
                                 },
                                 parentRowName: listWords?.parentRowName,
@@ -1185,7 +1201,7 @@
                                     name="archive"
                                     label={ARCHIVED_FILE_LABEL}
                                     tooltip={ARCHIVED_FILE_TOOLTIP}
-                                />{/if}{#if showTags}<TagDots tags={file.tags} />{/if}</span>
+                                />{/if}{#if nameShowsTags}<TagDots tags={file.tags} />{/if}</span>
                             {#if present.has('git')}
                                 <!-- The glyph draws from `data-glyph` (CSS `content`), not a text node: it's
                                      an icon whose word is in the row's name, and a letter sitting between the
@@ -1211,7 +1227,7 @@
                             {/if}
                         {/if}
                         {#if present.has('tags')}
-                            <span class="col-tags" data-column="tags"></span>
+                            <span class="col-tags" data-column="tags"><TagsCell tags={file.tags} /></span>
                         {/if}
                         {#if present.has('size')}
                         <span
@@ -1315,7 +1331,13 @@
                             </span>
                         {/if}
                         {#if present.has('attributes')}
-                            <span class="col-attributes" data-column="attributes"></span>
+                            {@const attributes = attributesCellText(file.permissions, file.listedFlags)}
+                            <span
+                                class="col-attributes"
+                                data-column="attributes"
+                                use:tooltip={attributes.tooltip}
+                                >{attributes.text}</span
+                            >
                         {/if}
                     </div>
                 {/each}

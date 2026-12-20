@@ -186,7 +186,9 @@ describe('FullList column visibility', () => {
     component.setColumnVisible('attributes', true)
     await tick()
     expect(cellColumns(list.target).filter(Boolean)).toEqual(['name', 'ext', 'tags', 'date', 'attributes'])
-    expect(list.target.querySelector('.header-label[data-column="tags"]')?.textContent).toBe('Tags')
+    expect(
+      [...list.target.querySelectorAll('.header-row .sortable-header .label')].map((el) => el.textContent),
+    ).toContain('Tags')
     // An empty track still sizes to its header label (7 px per character).
     expect(rowTemplate(list.target)).toMatch(/^16px 1fr \d+px \d+px \d+px \d+px$/)
 

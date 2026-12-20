@@ -96,7 +96,7 @@ describe('columns', () => {
   it('labels the Tags and Attributes tracks in column order, and drops Size when it’s hidden', () => {
     const target = mountHeader({ present: new Set<ColumnId>(['ext', 'tags', 'date', 'attributes']) })
     const cells = [...target.querySelectorAll('.header-row > :not(.column-resize-handle):not(.header-icon)')]
-    expect(cells.map((el) => (el.querySelector('.label') ?? el).textContent?.trim())).toEqual([
+    expect(cells.map((el) => (el.querySelector('.label') ?? el).textContent.trim())).toEqual([
       'Name',
       'Ext',
       'Tags',

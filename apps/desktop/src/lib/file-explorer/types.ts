@@ -2,6 +2,7 @@ import type {
   DeviceReadiness,
   FavoriteTarget,
   GitEntryMeta,
+  ListedFlags,
   ListingErrorReason,
   NfsMountSource,
   ResticSnapshotMeta,
@@ -57,6 +58,12 @@ export interface FileEntry {
   /** When the entry was added to its current folder (macOS APFS and HFS+ only) */
   addedAt?: number
   permissions: number
+  /**
+   * The attribute flags the row's own listing reported (local macOS: BSD user flags; SMB: DOS
+   * attributes), tagged by scheme. Absent where the backend lists none. Decoded by
+   * `views/attributes-cell.ts`.
+   */
+  listedFlags?: ListedFlags | null
   owner: string
   group: string
   iconId: string

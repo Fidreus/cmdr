@@ -254,14 +254,16 @@ describe('BriefList header names', () => {
       'Modified, not sorted',
       'Created, not sorted',
       'Added, sorted descending',
+      'Tags, not sorted',
+      'Attributes, not sorted',
     ])
   })
 
   it('says why on the requested button in a fallback, and only there', async () => {
     const names = await headerNames({ sortBy: 'added', effectiveSortBy: 'modified' })
-    expect(names.at(-1)).toBe(
+    expect(names.at(-3)).toBe(
       'Added, sorted descending (This location doesn’t record when items were added, so Cmdr sorts by date modified here.)',
     )
-    expect(names.slice(0, -1).every((name) => name?.endsWith('not sorted'))).toBe(true)
+    expect(names.filter((_, i) => i !== names.length - 3).every((name) => name?.endsWith('not sorted'))).toBe(true)
   })
 })

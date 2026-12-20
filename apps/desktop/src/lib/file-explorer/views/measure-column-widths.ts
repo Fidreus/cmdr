@@ -20,6 +20,8 @@ import { onPaneFontChanged } from '#lib/font-metrics/pane-font.js'
 
 import type { DirStats } from './file-list-utils'
 import { coloredTagCount, tagClusterWidthPx } from '../selection/tag-dots-utils'
+import { tagsCellParts, tagsCellWidthPx } from './tags-cell'
+import { attributesCellText } from './attributes-cell'
 import { nameKindOf } from '#lib/utils/file-extension.js'
 import {
   getNameColumnText,
@@ -129,6 +131,12 @@ const EXT_CAP_SAMPLE = 'extensionxx'
  * rather than squeezing Name. Measured like `EXT_CAP_SAMPLE`, so it scales too.
  */
 const PROSE_CAP_SAMPLE = 'description'.repeat(3)
+
+/**
+ * The Tags cap: about 24 characters, so a long tag list ellipsizes rather than squeezing Name.
+ * Measured like `EXT_CAP_SAMPLE`, so it scales with the font.
+ */
+const TAGS_CAP_SAMPLE = 'tagname'.repeat(4)
 
 let measureWidthCached: ((text: string) => number) | null = null
 let measureUnavailable = false
@@ -353,6 +361,10 @@ export function computeFullListColumnWidths(args: {
   extProse?: boolean
   /** The date header's words when the pane's kind names it otherwise (`ListWords.dateHeader`). */
   dateHeader?: string
+  /** The Tags column is on, so its cells count. Off, the track measures its header alone. */
+  measureTags?: boolean
+  /** The Attributes column is on, so its cells count. Off, the track measures its header alone. */
+  measureAttributes?: boolean
 }): ColumnWidths {
   const {
     entries,
@@ -401,6 +413,8 @@ export function computeFullListColumnWidths(args: {
     chromeFor(dateHeaderSortColumn(sortBy)) +
     (dateFallbackGlyph ? HEADER_FALLBACK_GLYPH : 0) +
     HEADER_DATE_SORT_CHEVRON
+  let tagsMax = measure(tString('fileExplorer.columns.tags')) + chromeFor('tags')
+  let attributesMax = measure(tString('fileExplorer.columns.attributes')) + chromeFor('attributes')
 
   // Cap on per-row Ext text width so a single pathological extension can't
   // push the rest of the row off-screen. Compared against the row's text-only
@@ -428,11 +442,18 @@ export function computeFullListColumnWidths(args: {
     isRestricted,
     formattedDate,
     dateColumn,
+    tagsMax,
+    tagsCap: measure(TAGS_CAP_SAMPLE),
+    measureTags: args.measureTags === true,
+    attributesMax,
+    measureAttributes: args.measureAttributes === true,
   })
   extMax = rowResult.extMax
   sizeMax = rowResult.sizeMax
   sizeIconSuffixMax = rowResult.sizeIconSuffixMax
   dateMax = rowResult.dateMax
+  tagsMax = rowResult.tagsMax
+  attributesMax = rowResult.attributesMax
 
   // The ".." row borrows the current folder's recursive size, often the largest
   // number in the listing, so fold it in or the column snaps wider the moment it loads.
@@ -448,13 +469,10 @@ export function computeFullListColumnWidths(args: {
     // The Ext column is hidden when the extension rides in the Name column, so
     // reserve no width for it (the grid template drops the track to match).
     ext: showExtensionInName ? 0 : Math.max(extFloor(), Math.ceil(extMax + MEASUREMENT_SAFETY_PAD)),
-    // No cells yet: the header label alone, so a toggled-on track still reads.
-    tags: Math.ceil(measure(tString('fileExplorer.columns.tags')) + HEADER_CHROME_INACTIVE + MEASUREMENT_SAFETY_PAD),
+    tags: Math.ceil(tagsMax + MEASUREMENT_SAFETY_PAD),
     size: Math.max(MIN_SIZE_WIDTH, Math.ceil(sizeMax + MEASUREMENT_SAFETY_PAD)),
     date: Math.max(MIN_DATE_WIDTH, Math.ceil(dateMax + MEASUREMENT_SAFETY_PAD)),
-    attributes: Math.ceil(
-      measure(tString('fileExplorer.columns.attributes')) + HEADER_CHROME_INACTIVE + MEASUREMENT_SAFETY_PAD,
-    ),
+    attributes: Math.ceil(attributesMax + MEASUREMENT_SAFETY_PAD),
   }
 }
 
@@ -480,14 +498,46 @@ interface FoldEntriesContext {
   isRestricted?: (path: string) => boolean
   formattedDate: (timestamp: number) => FormattedDate
   dateColumn: DateColumn
+  tagsMax: number
+  tagsCap: number
+  measureTags: boolean
+  attributesMax: number
+  measureAttributes: boolean
+}
+
+/** The Tags and Attributes cells of one row, through the same functions the renderer calls. */
+function foldTagsAndAttributes(
+  entry: FileEntry,
+  ctx: Pick<FoldEntriesContext, 'measure' | 'tagsCap' | 'measureTags' | 'measureAttributes'>,
+  max: { tagsMax: number; attributesMax: number },
+): { tagsMax: number; attributesMax: number } {
+  let { tagsMax, attributesMax } = max
+  if (ctx.measureTags) {
+    tagsMax = Math.max(tagsMax, Math.min(tagsCellWidthPx(tagsCellParts(entry.tags), ctx.measure), ctx.tagsCap))
+  }
+  if (ctx.measureAttributes) {
+    const text = attributesCellText(entry.permissions, entry.listedFlags).text
+    if (text) attributesMax = Math.max(attributesMax, ctx.measure(text))
+  }
+  return { tagsMax, attributesMax }
 }
 
 function foldEntries(
   entries: FileEntry[],
   ctx: FoldEntriesContext,
-): { extMax: number; sizeMax: number; sizeIconSuffixMax: number; dateMax: number } {
-  let { extMax, sizeMax, sizeIconSuffixMax, dateMax } = ctx
+): {
+  extMax: number
+  sizeMax: number
+  sizeIconSuffixMax: number
+  dateMax: number
+  tagsMax: number
+  attributesMax: number
+} {
+  let { extMax, sizeMax, sizeIconSuffixMax, dateMax, tagsMax, attributesMax } = ctx
   for (const entry of entries) {
+    const cells = foldTagsAndAttributes(entry, ctx, { tagsMax, attributesMax })
+    tagsMax = cells.tagsMax
+    attributesMax = cells.attributesMax
     const ext = extCellText(entry)
     if (ext) {
       const w = Math.min(ctx.measure(ext), ctx.extCap)
@@ -518,7 +568,7 @@ function foldEntries(
       if (w > dateMax) dateMax = w
     }
   }
-  return { extMax, sizeMax, sizeIconSuffixMax, dateMax }
+  return { extMax, sizeMax, sizeIconSuffixMax, dateMax, tagsMax, attributesMax }
 }
 
 /**

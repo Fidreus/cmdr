@@ -585,3 +585,60 @@ describe('holdSizeColumnWidth', () => {
     expect(holdSizeColumnWidth({ previous: wide, next: { ...wide }, sameRows: true })).toBe(wide)
   })
 })
+
+describe('Tags and Attributes widths', () => {
+  afterEach(() => {
+    _setMeasureForTests(null)
+  })
+
+  it('measure their header label alone when their columns are off, whatever the rows carry', () => {
+    _setMeasureForTests(fakeMeasure)
+    const widths = computeFullListColumnWidths({
+      ...baseArgs,
+      entries: [entry({ tags: [{ name: 'A very long tag name', color: 0 }], listedFlags: { user: 2 } })],
+    })
+    // "Tags" is 4 chars (28), "Attributes" 10 (70), plus the 2 px safety pad.
+    expect(widths.tags).toBe(30)
+    expect(widths.attributes).toBe(72)
+  })
+
+  it('fit the widest Tags cell: dots, names, and gaps, from the cell’s own function', () => {
+    _setMeasureForTests(fakeMeasure)
+    const widths = computeFullListColumnWidths({
+      ...baseArgs,
+      measureTags: true,
+      entries: [
+        entry({ tags: [{ name: 'Red', color: 6 }] }),
+        entry({
+          tags: [
+            { name: 'Work', color: 0 },
+            { name: 'Home', color: 0 },
+          ],
+        }),
+      ],
+    })
+    // Second row: 28 + 8 gap + 28 = 64 beats the first (10 dot + 4 gap + 21 = 35); plus the 2 px pad.
+    expect(widths.tags).toBe(66)
+  })
+
+  it('caps a very long tag list, so it can’t squeeze Name', () => {
+    _setMeasureForTests(fakeMeasure)
+    const widths = computeFullListColumnWidths({
+      ...baseArgs,
+      measureTags: true,
+      entries: [entry({ tags: [{ name: 'x'.repeat(200), color: 0 }] })],
+    })
+    expect(widths.tags).toBe(28 * 7 + 2)
+  })
+
+  it('fit the widest Attributes cell, mode and letters together', () => {
+    _setMeasureForTests(fakeMeasure)
+    const widths = computeFullListColumnWidths({
+      ...baseArgs,
+      measureAttributes: true,
+      entries: [entry({ permissions: 0o644 }), entry({ permissions: 0o644, listedFlags: { user: 3 } })],
+    })
+    // "rw-r--r-- LH" is 12 chars (84), wider than the header (70); plus the pad.
+    expect(widths.attributes).toBe(86)
+  })
+})

@@ -205,9 +205,16 @@
             onClick={sort}
         />
     {/if}
-    <!-- Tags and Attributes label their tracks; they turn sortable with their sorts. -->
     {#if present.has('tags')}
-        <span class="header-label type-caption" data-column="tags">{columnLabel('tags')}</span>
+        <SortableHeader
+            column="tags"
+            {isFocused}
+            {clearsSortLabel}
+            label={tString('fileExplorer.columns.tags')}
+            currentSortColumn={sortBy}
+            currentSortOrder={sortOrder}
+            onClick={sort}
+        />
     {/if}
     {#if present.has('size')}
         <SortableHeader
@@ -243,7 +250,15 @@
         </span>
     {/if}
     {#if present.has('attributes')}
-        <span class="header-label type-caption" data-column="attributes">{columnLabel('attributes')}</span>
+        <SortableHeader
+            column="attributes"
+            {isFocused}
+            {clearsSortLabel}
+            label={tString('fileExplorer.columns.attributes')}
+            currentSortColumn={sortBy}
+            currentSortOrder={sortOrder}
+            onClick={sort}
+        />
     {/if}
     <!-- The column borders: drag one to resize the column on its LEFT, double-click it to fit
          that column to the rows on screen. Siblings of the sort buttons, never inside one, so
@@ -402,17 +417,6 @@
     .header-date > :global(.sortable-header) {
         flex: 0 1 auto;
         min-width: 0;
-    }
-
-    /* A track's label with no sort button: the header row's type, clipped to its track. */
-    .header-label {
-        align-self: center;
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        cursor: default;
-        color: var(--color-pane-header-fg);
     }
 
     .header-git {

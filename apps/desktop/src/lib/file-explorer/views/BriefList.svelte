@@ -498,6 +498,7 @@
                 wantsTags: paneWantsTags({
                     colorTags: hasCapability('colorTags'),
                     viewMode: 'brief',
+                    // Brief has no Tags column.
                     tagsColumnShown: false,
                     showTagsSetting: getShowTags(),
                     sortBy,
@@ -1138,6 +1139,22 @@
             currentSortColumn={sortBy}
             currentSortOrder={sortOrder}
             fallbackNote={fallbackNoteFor('added')}
+            onClick={(col: SortColumn) => onSortChange?.(col)}
+        />
+        <SortableHeader
+            column="tags"
+            {isFocused}
+            label={tString('fileExplorer.columns.tags')}
+            currentSortColumn={sortBy}
+            currentSortOrder={sortOrder}
+            onClick={(col: SortColumn) => onSortChange?.(col)}
+        />
+        <SortableHeader
+            column="attributes"
+            {isFocused}
+            label={tString('fileExplorer.columns.attributes')}
+            currentSortColumn={sortBy}
+            currentSortOrder={sortOrder}
             onClick={(col: SortColumn) => onSortChange?.(col)}
         />
     </div>

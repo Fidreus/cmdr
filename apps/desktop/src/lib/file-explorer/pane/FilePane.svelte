@@ -395,13 +395,12 @@
     const rename = createRenameState(() => { renameFlow.cancelRename() })
 
     // The streaming loader reads pane lifecycle state through deferred accessors.
-    // Whether this pane wants its listing's Finder tags read (the Tags column and name dots are lane E's
-    // inputs here). The backend sweeps only while this is true, and the open carries it.
+    // Whether this pane wants its listing's Finder tags read: the Tags column, Name's dots, or a tags sort. The backend sweeps only while this is true, and the open carries it.
     const wantsTags = $derived(
         paneWantsTags({
             colorTags: hasCapability('colorTags'),
             viewMode,
-            tagsColumnShown: false,
+            tagsColumnShown: visibleColumns?.has('tags') ?? false,
             showTagsSetting: getShowTags(),
             sortBy,
         }),
