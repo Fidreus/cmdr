@@ -1284,7 +1284,10 @@ round trips. Extra sessions lift it. Measured on a QNAP (LAN, 20,000 files): abo
 - **The wire follows the tag density** (`tag_density.rs`). The app asks `AssumePathsExist` (a gone row reads as no
   tags); below about 20% tagged (a running average per share) `read_xattr_many_impl` lists streams first (`Verified`'s
   wire, cheaper for an untagged file on a QNAP) and maps "not found" to no tags, from 20% up it opens by name. A share
-  starts sparse. A caller that asks `Verified` gets `Verified` unchanged.
+  starts sparse. A caller that asks `Verified` gets `Verified` unchanged. A batch where EVERY file fails on the listing
+  wire with a refusal (`Unsupported`, `InvalidData`, `Other`; never not-found, a dropped connection, or a timeout) means
+  the server can't list streams: the share switches to opening by name for good and re-reads that batch
+  (`note_listing_batch`). Without it, the density never sees an answer and such a server would read no tags at all.
 - **More sessions or deeper windows don't help** past four (measured to 12 sessions, eight chunks in flight).
 - **No skip filter.** `EaSize` in the listing is 0 for tagged files on a QNAP (both listing classes), so nothing in the
   listing says a file is untagged. A per-share calibration would need smb2 to expose `ea_size`.
