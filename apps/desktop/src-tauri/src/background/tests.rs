@@ -36,6 +36,15 @@ fn closing_the_window_keeps_cmdr_when_the_mode_or_agents_are_on() {
     assert!(closes_to_background(true, true));
 }
 
+/// A close that keeps Cmdr running with no window leaves the menu bar item up, the mode on or not:
+/// agents stored on with the mode off is the case that once left an invisible process.
+#[test]
+fn a_close_with_agents_on_and_the_mode_off_leaves_the_menu_bar_item_up() {
+    assert!(closes_to_background(false, true));
+    assert!(item_after_close(false), "agents on, mode off: the item must show");
+    assert!(item_after_close(true));
+}
+
 /// `agents.enabled` as stored decides; the older HTTP switch carries over while it's absent; with
 /// neither the build's default applies (the same rule the socket's own start follows).
 #[test]
@@ -68,8 +77,12 @@ fn only_a_stored_yes_keeps_cmdr_running_on_close() {
     assert!(stored(r#"{"agents.enabled": true}"#));
     assert!(
         stored(r#"{"developer.mcpEnabled": true}"#),
-        "a migrated user's old switch"
+        "a user migration 12 hasn't reached yet"
     );
+    assert!(stored(r#"{"_schemaVersion": 11, "developer.mcpEnabled": true}"#));
+    // After migration 12 the old key is the HTTP door's: `pnpm dev`'s door, mirrored into it by the
+    // settings window, must not keep a dev window alive, and nor may an agent's write.
+    assert!(!stored(r#"{"_schemaVersion": 12, "developer.mcpEnabled": true}"#));
     assert!(!stored(r#"{"agents.enabled": false}"#));
     assert!(!stored(r#"{"agents.enabled": "yes"}"#));
 }

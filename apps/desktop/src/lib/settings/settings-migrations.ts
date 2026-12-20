@@ -184,8 +184,8 @@ async function moveMacOnlyFilesToOsJunkFiles(store: Store): Promise<boolean> {
  * build, and `developer.mcpEnabled` keeps only the HTTP door of debug and E2E builds. Before it
  * existed, `developer.mcpEnabled` was the agent switch, so a stored `true` with no
  * `agents.enabled` turns agents on: nobody who had them on loses them. Rust reads the old key the
- * same way at launch (`mcp::config::resolve_agents_enabled`), so the launch before this runs
- * behaves the same. A stored `false` writes nothing: it was no choice about agents.
+ * same way at launch, but only below this schema version (`mcp::config::legacy_carry_over`), so the
+ * launch before this runs behaves the same and nothing written to the old key afterward counts. A stored `false` writes nothing: it was no choice about agents.
  *
  * Idempotent: it only acts while `agents.enabled` is absent.
  */

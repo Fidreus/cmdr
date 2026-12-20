@@ -184,3 +184,31 @@ async fn the_socket_follows_the_agent_switch_with_the_http_door_off() {
     assert!(is_socket_listening());
     stop_socket();
 }
+
+/// The HTTP door's rebinds (a port change, a re-apply) never touch the agent socket: they used to
+/// retire the old server through the both-doors stop, which dropped `cmdr mcp` until a relaunch.
+#[tokio::test]
+async fn rebinding_the_http_door_leaves_the_agent_socket_listening() {
+    let app = app();
+    let data = short_data_dir();
+    // SAFETY: nextest gives this test its own process; nothing else reads the environment here.
+    unsafe { std::env::set_var("CMDR_DATA_DIR", data.path()) };
+    crate::mcp::set_agent_socket(app.handle(), true).await.expect("on");
+
+    let config = || crate::mcp::McpConfig { enabled: true, port: 0 };
+    crate::mcp::rebind_interactive(app.handle().clone(), config())
+        .await
+        .expect("first bind");
+    assert!(is_socket_listening());
+    // An ephemeral rebind always replaces the running door: the retire step runs.
+    crate::mcp::rebind_interactive(app.handle().clone(), config())
+        .await
+        .expect("rebind");
+    assert!(is_socket_listening(), "a door rebind must not stop the socket");
+    let mut client = Client::connect(data.path()).await;
+    client.initialize().await;
+
+    crate::mcp::stop_http_and_wait().await;
+    assert!(is_socket_listening(), "disabling the door leaves the socket too");
+    stop_socket();
+}

@@ -1,7 +1,7 @@
 <script lang="ts">
     /**
      * "Cmdr keeps running in the menu bar": the one-time sheet the first time the main window
-     * closes while background mode is on. Agent access turns the mode on as a side effect, so
+     * closes while Cmdr stays running: background mode on, or agents switched on (`agents.enabled`), so
      * some people won't expect the window to go and the process to stay. A toast can't say it:
      * its window is closing. Later closes are silent.
      *

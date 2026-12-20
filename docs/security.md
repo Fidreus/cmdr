@@ -481,7 +481,9 @@ local socket. There's no port, no token on disk, and no web page can reach it. M
   release build, never settable by an agent). Only debug and `playwright-e2e` builds read `CMDR_MCP_ENABLED`, one rule
   over the constant direct mode uses (`E2E_HONORED`): an environment variable can be set for every process at once
   (`launchctl setenv`), so a release build ignores it. Turning the switch on or off writes the security log's MCP on/off
-  event. With it stored on, closing the window keeps Cmdr running in the menu bar.
+  event. With it stored on, closing the window keeps Cmdr running with its menu bar item up. The old
+  `developer.mcpEnabled` carries over only before settings migration 12 (`_schemaVersion` below 12), and no agent can
+  write either switch.
 - **Who can connect**: the socket sits in `<data_dir>/agent-socket/`, made `0700` (and refused when another user owns
   it), the socket itself `0600`. On Windows a named pipe with an owner-only DACL, remote clients refused, and
   `first_pipe_instance`, so a squatted name stops Cmdr listening rather than splitting traffic; `cmdr` also checks the

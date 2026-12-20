@@ -810,7 +810,7 @@ pub fn run() {
                 saved_settings.developer_mcp_enabled,
                 saved_settings.developer_mcp_port,
             );
-            let agents = mcp::config::agents_enabled(saved_settings.agents_enabled, saved_settings.developer_mcp_enabled);
+            let agents = mcp::config::agents_enabled(saved_settings.agents_enabled, saved_settings.agents_carry_over);
             mcp::start_mcp_server_background(app.handle().clone(), agents, mcp_config);
 
             // Initialize AI manager (starts llama-server if model is installed)

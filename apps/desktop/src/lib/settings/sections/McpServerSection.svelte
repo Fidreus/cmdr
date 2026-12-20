@@ -62,7 +62,7 @@
         operationQueue = operationQueue.then(fn, fn)
     }
 
-    /** Sync toggle + serverRunning from actual backend state */
+    /** Sync the running state and port from the backend (display only: the stored switch is never touched). */
     async function syncState(): Promise<void> {
         const running = await getMcpRunning()
         serverRunning = running
@@ -71,10 +71,8 @@
         } else {
             runningPort = null
         }
-        const settingEnabled = getSetting('developer.mcpEnabled')
-        if (settingEnabled !== running) {
-            setSetting('developer.mcpEnabled', running)
-        }
+        // Never mirror `running` into `developer.mcpEnabled`: an environment-forced or default-on
+        // door isn't the person's choice, and a stored value would outlive it.
     }
 
     onMount(() => {

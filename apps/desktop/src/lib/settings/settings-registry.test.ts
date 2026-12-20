@@ -416,8 +416,9 @@ describe('buildSectionTree', () => {
     expect(rendered()).toEqual(['agents.enabled', 'developer.mcpEnabled', 'developer.mcpPort'])
   })
 
-  it('never lets an agent switch itself on', () => {
+  it('never lets an agent open a door', () => {
     expect(getSettingDefinition('agents.enabled')?.mcpSettable).toBe(false)
+    expect(getSettingDefinition('developer.mcpEnabled')?.mcpSettable).toBe(false)
   })
 
   it('should build a tree from settings', () => {

@@ -76,6 +76,13 @@ recommendation comment on #1991 (David, 2026-12-19). Measured basis: `docs/notes
 - `--background` (`cmdr_cli::launch_mode::BACKGROUND_ARG`, shared with `cmdr`) on any OS asks for a windowless launch.
   Turning the mode off unregisters the login item. When it's honored: § "A launch with no window".
 
+## A close that keeps Cmdr running
+
+`go_windowless` puts the menu bar item up (`item_after_close`) in the same main-thread step that destroys the window,
+the mode on or off: a Cmdr that stays alive with no window must never run invisibly, and the item is how the person
+sees and quits it. Agents stored on with the mode off is the case this covers; the item goes again once the window is
+back and the mode is off (`main_ready`).
+
 ## A launch with no window
 
 `launch::starts_windowless` decides, from what the launch asked for, the mode, and whether the MCP server starts this

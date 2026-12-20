@@ -11,8 +11,8 @@
 //! - [`on_main_close_requested`]: the main window's close, before the quit gate ever sees it.
 //! - [`on_main_destroyed`]: what goes with a frontend that went away whole (its listings, its
 //!   dialogs, its questions). ❌ Never `stop_background_services`: that's the quit's job.
-//! - [`closes_to_background`]: the mode on, or agents able to reach Cmdr (`agents.enabled`): either
-//!   keeps Cmdr running with no window.
+//! - [`closes_to_background`]: the mode on, or agents stored on (`agents.enabled`): either keeps
+//!   Cmdr running with no window, and then the menu bar item is up ([`item_after_close`]).
 //! - [`keeps_process`]: the last window going away doesn't end the process.
 //! - [`open_main_window`] and [`when_frontend_ready`]: the one way back, and the one way to ask
 //!   a window that may not exist yet to do something.
@@ -76,7 +76,8 @@ pub(crate) struct BackgroundSettings {
     pub(crate) close_sheet_shown: bool,
     /// `agents.enabled` as stored, if it is.
     agents: Option<bool>,
-    /// `developer.mcpEnabled` as stored: it carries over to agents while `agents.enabled` is absent.
+    /// `developer.mcpEnabled` as it carries over to agents: only before migration 12 ran, and only
+    /// while `agents.enabled` is absent.
     legacy_http: Option<bool>,
 }
 
@@ -109,7 +110,10 @@ pub(crate) fn parse_settings(contents: &str) -> BackgroundSettings {
         enabled: flag(SETTING_ENABLED),
         close_sheet_shown: flag(SETTING_CLOSE_SHEET_SHOWN),
         agents: stored.get("agents.enabled").and_then(serde_json::Value::as_bool),
-        legacy_http: stored.get("developer.mcpEnabled").and_then(serde_json::Value::as_bool),
+        legacy_http: crate::mcp::config::legacy_carry_over(
+            stored.get("_schemaVersion").and_then(serde_json::Value::as_u64),
+            stored.get("developer.mcpEnabled").and_then(serde_json::Value::as_bool),
+        ),
     }
 }
 
@@ -158,6 +162,13 @@ pub(crate) fn status() -> BackgroundStatus {
 /// how a Cmdr that `cmdr` woke with the mode off gets a way back in and out.
 fn shows_item(enabled: bool, windowless: bool) -> bool {
     enabled || windowless
+}
+
+/// Whether the menu bar item shows once a close has sent the window away: always. A Cmdr that
+/// stays alive with no window (the mode on, or agents stored on with the mode off) must never run
+/// invisibly: the item is how the person sees it and quits it.
+fn item_after_close(mode_on: bool) -> bool {
+    shows_item(mode_on, true)
 }
 
 /// Setup's part: read the settings, start with no window when this launch asked for none and
@@ -269,6 +280,8 @@ fn go_windowless(app: &AppHandle<Wry>) {
     }
     let main_thread_app = app.clone();
     let dispatched = app.run_on_main_thread(move || {
+        // Before the destroy, so there's never a moment with a running Cmdr and nothing to show for it.
+        tray::follow(&main_thread_app, item_after_close(is_enabled()));
         if let Some(window) = main_thread_app.get_webview_window("main")
             && let Err(e) = window.destroy()
         {

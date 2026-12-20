@@ -380,6 +380,8 @@ export const aiSettings: SettingDefinitionSource[] = [
     default: false,
     component: 'switch',
     needsCapability: 'mcpHttpDoor',
+    // It opens a door: an agent never switches it on.
+    mcpSettable: false,
   },
   {
     id: 'developer.mcpPort',

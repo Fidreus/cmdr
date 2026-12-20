@@ -46,6 +46,18 @@ pub(crate) fn resolve_enabled(env: Option<&str>, env_honored: bool, setting: Opt
         .unwrap_or(default)
 }
 
+/// The settings schema version whose migration (`settings-migrations.ts`, migration 12) carries
+/// `developer.mcpEnabled` over to `agents.enabled`. Rust reads the old key only below it.
+const AGENTS_MIGRATION_SCHEMA: u64 = 12;
+
+/// Pure: what `developer.mcpEnabled` says about agents. It counts only before migration 12 ran
+/// (`_schemaVersion` below it, or absent): after that `agents.enabled` is the one switch. The old
+/// key stays the HTTP door's, and `syncState`, a dev default, or an environment-forced door must
+/// never turn agents on through it, nor may an agent write it.
+pub(crate) fn legacy_carry_over(schema_version: Option<u64>, developer_mcp_enabled: Option<bool>) -> Option<bool> {
+    developer_mcp_enabled.filter(|_| schema_version.unwrap_or(0) < AGENTS_MIGRATION_SCHEMA)
+}
+
 /// Pure: the agent switch. `agents` is `agents.enabled`; `legacy_http` is `developer.mcpEnabled`,
 /// the switch that was the only one before `agents.enabled` existed: stored `true` with no
 /// `agents.enabled` carries over, so nobody who had agents on loses them. The settings migration
@@ -235,6 +247,24 @@ mod tests {
         assert!(!agents_stored_on(Some(false), Some(true)));
         assert!(!agents_stored_on(None, None), "the build's default is no one's choice");
         assert!(!agents_stored_on(None, Some(false)));
+    }
+
+    /// After migration 12 the old key is the HTTP door's alone, whatever it holds.
+    #[test]
+    fn the_old_key_carries_over_only_before_migration_12() {
+        assert_eq!(
+            legacy_carry_over(None, Some(true)),
+            Some(true),
+            "no stamp yet: a launch before any save"
+        );
+        assert_eq!(legacy_carry_over(Some(11), Some(true)), Some(true));
+        assert_eq!(legacy_carry_over(Some(12), Some(true)), None);
+        assert_eq!(legacy_carry_over(Some(13), Some(true)), None);
+        assert_eq!(legacy_carry_over(Some(11), None), None);
+        // Past the migration, an old key of `true` is no agent choice: not on, not stored-on.
+        let carried = legacy_carry_over(Some(12), Some(true));
+        assert!(!resolve_agents_enabled(None, false, None, carried, false));
+        assert!(!agents_stored_on(None, carried));
     }
 
     #[test]

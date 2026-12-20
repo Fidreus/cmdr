@@ -287,8 +287,9 @@ pub async fn rebind_interactive<R: Runtime + 'static>(
     };
 
     // New listener is up; retire the old server (sync abort is enough — different port, no
-    // contention) and serve on the new listener.
-    stop_mcp_server();
+    // contention) and serve on the new listener. The HTTP door only: the agent socket has its own
+    // switch and keeps listening.
+    stop_http();
     serve_on(app, listener, port, data_dir);
     Ok(McpServerOutcome::Running { port })
 }
@@ -458,18 +459,22 @@ fn take_handle_and_reset() -> Option<JoinHandle<()>> {
     handle
 }
 
-/// Stop the MCP server if it's running, without waiting for the serve task to wind down.
-/// `abort()` only *requests* cancellation, so the listener socket may linger briefly after
-/// this returns. That's fine for the shutdown path (the process is exiting) and for the
-/// retire-the-old-server step of an interactive rebind (the new listener is already up on a
-/// different port). When a subsequent bind must reuse the same port — re-enabling after a
-/// disable — use `stop_mcp_server_and_wait` instead so the socket is released first.
-pub fn stop_mcp_server() {
-    super::socket::stop_socket();
+/// Stop the HTTP door if it's running, without waiting for the serve task to wind down, and
+/// leave the agent socket alone. `abort()` only *requests* cancellation, so the listener may
+/// linger briefly after this returns: fine for the retire-the-old-server step of an interactive
+/// rebind (the new listener is already up on a different port). A bind that must reuse the same
+/// port, like re-enabling after a disable, uses `stop_http_and_wait`.
+fn stop_http() {
     if let Some(handle) = take_handle_and_reset() {
         handle.abort();
         log::info!("MCP server stopped");
     }
+}
+
+/// Stop both doors without waiting: the shutdown path (the process is exiting) and the data wipe.
+pub fn stop_mcp_server() {
+    super::socket::stop_socket();
+    stop_http();
 }
 
 /// Stop the HTTP door and wait until the serve task is fully gone, guaranteeing the

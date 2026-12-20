@@ -95,6 +95,7 @@ vi.mock('#lib/logging/logger.js', () => ({
 import McpServerSection from './McpServerSection.svelte'
 import { getSettingDefinition } from '#lib/settings/index.js'
 import { withCapabilities } from '#lib/platform/test-platform.js'
+import { setSetting } from '#lib/settings/settings-store.js'
 
 let restoreCapabilities: () => void = () => {}
 
@@ -151,6 +152,17 @@ describe('McpServerSection', () => {
     // One switch in a release build: the HTTP door's is hidden.
     expect(target.textContent).toContain('Let agents use Cmdr')
     expect(target.textContent).not.toMatch(/Enable MCP server|Turn on MCP server/)
+    void unmount(component)
+  })
+
+  it("never stores an environment-forced or default-on door as the person's choice", async () => {
+    // The door runs (the dev wrapper forces it), but nobody set the switch.
+    tauriState.running = true
+    tauriState.actualPort = 19225
+    const { component } = await render()
+    await flushMicrotasks()
+
+    expect(setSetting).not.toHaveBeenCalledWith('developer.mcpEnabled', expect.anything())
     void unmount(component)
   })
 
