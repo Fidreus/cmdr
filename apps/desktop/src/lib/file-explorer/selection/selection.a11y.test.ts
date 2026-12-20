@@ -1,6 +1,6 @@
 /**
  * Tier 3 a11y tests for the selection-area components: the file icon, the status
- * bar below each pane, the sortable column header, the tag dots, and the Full view's Tags cell.
+ * bar below each pane, the sortable column header, the tag dots, and the Tags cell.
  *
  * One file per component would cost about four times as much: `svelte-tests`
  * charges per test FILE, not per test (`docs/testing.md` § "What a test actually
@@ -388,11 +388,10 @@ describe('TagDots a11y', () => {
 })
 
 /**
- * Tier 3 a11y tests for `TagsCell.svelte`.
+ * Tier 3 a11y tests for `TagsCell.svelte`, the Full view's Tags column cell.
  *
- * Unlike the dots, the cell prints every tag's name as text (the dots in it are `aria-hidden`
- * decoration), so a screen reader reads the names themselves and a colorless tag is as audible
- * as a colored one. Pure, no store/icon-cache stubs needed.
+ * The names are visible text, so the row's spoken name reads them as they show; the dots are
+ * decorative and stay `aria-hidden`. Pure, no stubs needed.
  */
 describe('TagsCell a11y', () => {
   const tag = (name: string, color: number): TagRef => ({ name, color })
@@ -404,10 +403,10 @@ describe('TagsCell a11y', () => {
     return target
   }
 
-  it('prints each tag name as text, colored or not, with the dots hidden from assistive tech', async () => {
+  it('shows every name as text and hides the dots from assistive tech', async () => {
     const target = render([tag('Urgent', 6), tag('Filed', 0)])
     await tick()
-    expect(target.textContent.replace(/\s+/g, ' ').trim()).toBe('Urgent Filed')
+    expect(target.textContent?.replace(/\s+/g, ' ').trim()).toBe('Urgent Filed')
     const dots = target.querySelectorAll('.tag-dot')
     expect(dots).toHaveLength(1)
     expect(dots[0]?.getAttribute('aria-hidden')).toBe('true')

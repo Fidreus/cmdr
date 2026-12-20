@@ -90,15 +90,20 @@ pub(crate) struct SweepLaunch {
 /// How a chunk loop ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ChunkEnd {
-    /// Every chunk was read and handed over.
-    Finished,
+    /// Every chunk was read and handed over; `unread` paths failed their read AND its one retry.
+    Finished { unread: usize },
     /// `cancelled` said stop.
     Cancelled,
 }
 
 /// Reads `paths`' tags `TAG_CHUNK` at a time, handing each chunk's answers to
-/// `on_chunk` (with the index of the chunk's first path) and the running count to
-/// `on_progress`. `cancelled` is asked between chunks and after each read.
+/// `on_chunk` and the running count to `on_progress`. `cancelled` is asked between
+/// chunks and after each read.
+///
+/// A path the reader left out (its read failed) is read once more after the first pass, in
+/// chunks of its own; one that fails again stays out of every answer (its row keeps the tags
+/// it had, ❌ never blanked) and counts in `Finished { unread }`. The loop still finishes, so
+/// a hold never waits on a file that can't be read: `DETAILS.md` § "Finder tags".
 ///
 /// The ONE chunk loop: the first-load hold's sink is the row vector, the sweep's is
 /// the cached listing. ❌ A second copy of this loop.
@@ -107,23 +112,62 @@ pub(crate) async fn read_tags_in_chunks(
     volume_id: &str,
     paths: &[String],
     cancelled: impl Fn() -> bool,
-    mut on_chunk: impl FnMut(usize, Vec<(String, Vec<TagRef>)>),
+    mut on_chunk: impl FnMut(Vec<(String, Vec<TagRef>)>),
     mut on_progress: impl FnMut(usize, usize),
 ) -> ChunkEnd {
     let total = paths.len();
+    let mut failed: Vec<String> = Vec::new();
     for (index, chunk) in paths.chunks(TAG_CHUNK).enumerate() {
-        if cancelled() {
+        let Some(updates) = read_chunk(reader, volume_id, chunk, &cancelled, &mut failed).await else {
             return ChunkEnd::Cancelled;
-        }
-        let updates = reader.read_tags(volume_id, chunk.to_vec()).await;
-        if cancelled() {
-            return ChunkEnd::Cancelled;
-        }
-        let start = index * TAG_CHUNK;
-        on_chunk(start, updates);
-        on_progress((start + chunk.len()).min(total), total);
+        };
+        on_chunk(updates);
+        on_progress((index * TAG_CHUNK + chunk.len()).min(total), total);
     }
-    ChunkEnd::Finished
+    let mut unread = Vec::new();
+    for chunk in failed.chunks(TAG_CHUNK) {
+        let Some(updates) = read_chunk(reader, volume_id, chunk, &cancelled, &mut unread).await else {
+            return ChunkEnd::Cancelled;
+        };
+        on_chunk(updates);
+    }
+    ChunkEnd::Finished { unread: unread.len() }
+}
+
+/// One chunk read, with the paths the reader left out appended to `failed`. `None` when
+/// `cancelled` said stop, before the read or after it (the answers then go nowhere).
+async fn read_chunk(
+    reader: &dyn TagReader,
+    volume_id: &str,
+    chunk: &[String],
+    cancelled: &impl Fn() -> bool,
+    failed: &mut Vec<String>,
+) -> Option<Vec<(String, Vec<TagRef>)>> {
+    if cancelled() {
+        return None;
+    }
+    let updates = reader.read_tags(volume_id, chunk.to_vec()).await;
+    if cancelled() {
+        return None;
+    }
+    if updates.len() < chunk.len() {
+        let answered: std::collections::HashSet<&str> = updates.iter().map(|(path, _)| path.as_str()).collect();
+        failed.extend(chunk.iter().filter(|path| !answered.contains(path.as_str())).cloned());
+    }
+    Some(updates)
+}
+
+/// Says out loud that a settled listing holds rows whose tags couldn't be read (a flaky share,
+/// a file locked away): they keep the tags they had, so under a Tags sort they rank by those
+/// (as untagged when none was ever read) until a later read (the visible range, the watcher)
+/// answers.
+pub(crate) fn note_unread(listing_id: &str, unread: usize) {
+    if unread > 0 {
+        log::warn!(
+            target: "tags",
+            "listing {listing_id}: {unread} row(s) kept their old tags; their read failed twice"
+        );
+    }
 }
 
 impl crate::cached_listing::CachedListing {
@@ -197,9 +241,12 @@ impl Inner {
         Ok(())
     }
 
-    /// Plans and spawns the sweep for a just-cached listing whose request already carried
-    /// its wants, before the pane hears it's complete.
-    pub(crate) fn start_initial_tag_sweep(self: &Arc<Self>, listing_id: &str) {
+    /// Re-plans `listing_id`'s sweep after something other than the pane's wants changed what
+    /// it needs: a just-cached listing whose request carried its wants (before the pane hears
+    /// it's complete), or a re-sort that moved onto or off Tags. Leaving the Tags sort with no
+    /// pane wanting tags calls them off, so a later Tags sort reads them again rather than
+    /// trusting a `Settled` the watcher stopped keeping fresh.
+    pub(crate) fn replan_tag_sweep(self: &Arc<Self>, listing_id: &str) {
         let launch = {
             let mut cache = self.write_cache();
             let Some((listing, _publish)) = cache.get_mut(listing_id) else {
@@ -239,7 +286,7 @@ impl Inner {
                 &volume_id,
                 &paths,
                 || !current(&weak),
-                |_start, updates| {
+                |updates| {
                     if let Some(inner) = weak.upgrade() {
                         inner.apply_tags_to_listing(&listing_id, updates);
                     }
@@ -251,9 +298,10 @@ impl Inner {
                 },
             )
             .await;
-            if end == ChunkEnd::Finished
+            if let ChunkEnd::Finished { unread } = end
                 && let Some(inner) = weak.upgrade()
             {
+                note_unread(&listing_id, unread);
                 inner.settle_tag_sweep(&listing_id, id);
             }
         });

@@ -10,6 +10,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::volume::{VolumeError, XattrAnswer, XattrReadMode};
 use log::debug;
 use smb2::SmbClient;
+use smb2::client::Connection;
 use smb2::client::tree::Tree;
 use std::sync::atomic::Ordering;
 
@@ -74,19 +75,21 @@ impl SmbVolume {
         // `AssumePathsExist` is a MEANING (a row gone since the listing reads as no tags); which wire
         // answers it cheapest depends on how many files carry a tag (`tag_density.rs`).
         let assume = mode == XattrReadMode::AssumePathsExist;
-        let open_by_name = assume && !self.inner.tag_density.prefers_listing();
-        let options = smb2::BatchOptions::new().assume_paths_exist(open_by_name);
-        // A sweep (more than one chunk) spreads over extra sessions (`tag_pool.rs`); a visible
-        // range, or a share where no pool could open, reads on the main session as one batch.
-        let swept = if super::tag_pool::is_sweep(wire.len()) {
-            self.read_xattr_sweep(&wire, name, &options, (&tree, &conn)).await
-        } else {
-            None
-        };
-        let mut answers = match swept {
-            Some(answers) => answers,
-            None => tree.get_xattr_many(&mut conn, &wire, name, options).await,
-        };
+        let mut open_by_name = assume && !self.inner.tag_density.prefers_listing();
+        let mut answers = self.read_xattr_batch(&wire, name, open_by_name, &tree, &mut conn).await;
+        // A server that can't list streams refuses every file on that wire: switch the share to
+        // opening by name (`tag_density.rs`) and read this batch again that way.
+        if assume
+            && !open_by_name
+            && self
+                .inner
+                .tag_density
+                .note_listing_batch(answers.iter().map(|a| a.as_ref().err().map(smb2::Error::kind)))
+        {
+            log::info!("smb tags: this share can't list a file's streams; reading tags by name from now on");
+            open_by_name = true;
+            answers = self.read_xattr_batch(&wire, name, true, &tree, &mut conn).await;
+        }
         if assume {
             if !open_by_name {
                 // The listing wire says a file that's gone is not found; this mode reads that as no tags.
@@ -127,6 +130,26 @@ impl SmbVolume {
             results.push(answer);
         }
         results
+    }
+
+    /// One xattr read of `wire` on one wire (`open_by_name`, else listing streams first). A sweep
+    /// (more than one chunk) spreads over extra sessions (`tag_pool.rs`); a visible range, or a
+    /// share where no pool could open, reads on the main session as one batch.
+    async fn read_xattr_batch(
+        &self,
+        wire: &[&str],
+        name: &str,
+        open_by_name: bool,
+        tree: &Tree,
+        conn: &mut Connection,
+    ) -> Vec<Result<Option<Vec<u8>>, smb2::Error>> {
+        let options = smb2::BatchOptions::new().assume_paths_exist(open_by_name);
+        if super::tag_pool::is_sweep(wire.len())
+            && let Some(answers) = self.read_xattr_sweep(wire, name, &options, (tree, conn)).await
+        {
+            return answers;
+        }
+        tree.get_xattr_many(conn, wire, name, options).await
     }
 
     pub(super) async fn write_xattr_impl(&self, path: &AppPath, name: &str, value: &[u8]) -> Result<(), VolumeError> {

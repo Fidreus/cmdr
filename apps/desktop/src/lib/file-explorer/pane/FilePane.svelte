@@ -2429,6 +2429,7 @@
                  out; only its rows give way to the loading view. -->
             <BriefList
                 bind:this={briefListRef}
+                {wantsTags}
                 loadingOverlay={showCover ? listLoadingView : undefined}
                 listingId={listingPresentation.listingId}
                 getRowSequence={rowState.getSequence}
@@ -2486,6 +2487,7 @@
         {:else}
             <FullList
                 bind:this={fullListRef}
+                {wantsTags}
                 columnWidthsState={columnWidths}
                 onColumnWidthsStateChange={onColumnWidthsChange}
                 {visibleColumns}

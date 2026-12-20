@@ -4925,5 +4925,23 @@
     "notMatch": ["the cloud ai"],
     "distinct": ["cloud-ai", "cloud-provider"],
     "sense": "Online storage a cloud service (iCloud Drive, OneDrive, Dropbox) keeps a file in, as in a file that's only in the cloud and downloads from it."
+  },
+  "file-flag": {
+    "en": "flags",
+    "match": ["flags"],
+    "sense": "A file's on/off markers the file system stores beside its permissions (macOS chflags: Locked, Hidden, Append-only, No-dump), listed in the Attributes column and the Change attributes dialog.",
+    "distinct": ["attribute", "permission"]
+  },
+  "append-only": {
+    "en": "Append-only",
+    "match": ["append-only"],
+    "sense": "The macOS chflags uappnd flag: the file can only be added to, never rewritten. Its one-letter code in the Attributes column should be the first letter of the word that carries the meaning.",
+    "distinct": ["file-flag"]
+  },
+  "no-dump": {
+    "en": "No-dump",
+    "match": ["no-dump"],
+    "sense": "The macOS chflags nodump flag: backup tools that honor it skip the item. Its one-letter code in the Attributes column should be the first letter of the word that carries the meaning.",
+    "distinct": ["file-flag"]
   }
 }

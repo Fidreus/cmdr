@@ -181,7 +181,9 @@ export function columnBorders(layout: ColumnLayout, iconWidth: number): ColumnBo
  */
 export function withLegacyTracks(widths: ManualColumnWidths, auto: AutoColumnWidths): ManualColumnWidths {
   const complete: ManualColumnWidths = { ...widths }
-  for (const column of LEGACY_REQUIRED) complete[column] ??= Math.round(auto[column])
+  // At least 1 px: auto measures Ext at 0 under "Show extension in name", and those builds read
+  // a non-positive width as no layout at all (they don't draw that Ext track anyway).
+  for (const column of LEGACY_REQUIRED) complete[column] ??= Math.max(1, Math.round(auto[column]))
   return complete
 }
 

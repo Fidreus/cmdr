@@ -1046,7 +1046,7 @@ network round trip, pipelined over smb2: about 1,100 files a second (`docs/notes
 
 **Flow.** The app's `enrich_tags` command reads tags for the batch and calls `Listings::apply_row_facts` with
 `RowFacts::Tags` (`mutate.rs`'s `apply_tags_to_listing`), which mutates entries in place under any sort but Tags (a
-recolor or a tag edit moves no row there; under a Tags sort each changed row goes through `update_entry_sorted`, and
+recolor or a tag edit moves no row there; under a Tags sort each changed row goes through `patch_rows_sorted`, and
 `sort_key_changed` re-places it when its tag NAMES changed), replaces **unconditionally** (clearing to empty so an
 external removal propagates), and emits one coalesced `modify` diff for the rows that actually changed (so re-enriching
 an unchanged visible range is silent). It's timeout-guarded, and a path whose read failed stays out of the update, so
@@ -1056,8 +1056,11 @@ it does leaves both maps standing: § "Entries by path".
 **Packages macOS reports** ride the same deferred shape: the app asks macOS about the visible dotted folders the package
 list doesn't know (`enrich_packages`) and hands the answers over as `RowFacts::Packages` (`apply_packages_to_listing`).
 Unlike tags, a package has an extension, so it can move a row under the Ext sort (`sort_key_changed` compares
-`name_kind`): each changed row goes through `update_entry_sorted`. Only rows the list can't answer are touched, so a
-failed lookup never unmarks a listed `.app`, and a `false` revokes an earlier detection.
+`name_kind`): each changed row goes through `patch_rows_sorted`. ❗ Both batches read each row, check the sort, and
+write the row back under ONE cache write lock (`update_locked` is `update_entry_sorted`'s body under a held lock): a
+read under one lock and a write under another let a watcher's modify land between them and be overwritten by the stale
+copy. Only rows the list can't answer are touched, so a failed lookup never unmarks a listed `.app`, and a `false`
+revokes an earlier detection.
 
 **Carry-forward.** A watcher re-stat builds entries via `get_single_entry`, which reads no xattr (empty tags) and knows
 only the package list. Every modify path (`notify_modified`, `observe_children`) calls `mutate.rs`'s
@@ -1085,13 +1088,22 @@ clearing flows solely through the enrich paths.
   folder, cheaper than a per-row "read" bit.
 - **One chunk loop.** `read_tags_in_chunks` serves two sinks: the sweep (the cached listing) and the first-load hold
   (the row vector, before the listing is cached). ❌ Never a second copy of the loop.
+- **A failed read gets one retry, then settles as it was.** The reader leaves a failed path out of its answer; the loop
+  collects those and, after the first pass, reads them once more (the listing stays `Sweeping` meanwhile). A path that
+  fails again stays out of every update, so its row keeps the tags it had (❌ never blanked), and the loop still
+  finishes: `Finished { unread }`, logged at warn (`note_unread`). Decision: the listing goes `Settled` anyway, because
+  a hold that waits on a file that can't be read would never end (Escape is the only way out, and the next pick would
+  wait again). Such a row ranks by its old tags under a Tags sort (as untagged when none was ever read) until a later
+  read answers (the visible-range fast path, or the watcher).
 - **The first-load hold.** `read_in_session` (streaming) reads every row's tags before sorting when the effective sort
   is Tags, reporting `ListingPhase::ReadingTags` progress, and caches the listing `Settled`. `effectiveSortBy` is Tags
   only then; on a volume that can't hold tags the sort resolves to Name and nothing is read.
 - **The re-sort hold.** `resort_settled` (the IPC `resort_listing`) waits in `hold_for_tags` until the listing is
   `Settled`, starting the sweep at full speed and emitting `ReadingTags` progress for the listing meanwhile. Every
   re-sort of a listing bumps its `resort_epoch`, so a newer one (Escape, another pick) makes the waiting one return
-  `ListingLookupError::Superseded`, and calls the sweep off when nobody else wants the tags.
+  `ListingLookupError::Superseded`, and calls the sweep off when nobody else wants the tags. A finished re-sort re-plans
+  too (`replan_tag_sweep`): leaving the Tags sort with no pane wanting tags goes back to `NotWanted`, because the
+  watcher stops re-reading them then, and a later Tags sort must read them again rather than trust a stale `Settled`.
 - **Attributes sort** (`AttributesKey` in `sorting.rs`): key = (has facts, flag rank, `permissions & 0o7777`). Flag rank
   weighs user flags Locked 8, Append-only 4, Hidden 2, No-dump 1 and DOS Read-only 8, System 4, Hidden 2, Archive 1
   (Archive is on nearly every SMB file, so it weighs least). The default order is descending, so locked, hidden, and

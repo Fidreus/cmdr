@@ -1227,6 +1227,15 @@
   "@fileExplorer.columns.added": {
     "sourceHash": "6b02e0d"
   },
+  "fileExplorer.columns.tags": "Tags",
+  "@fileExplorer.columns.tags": {
+    "sourceHash": "1331275",
+    "sameAsSourceJustification": "German macOS Finder itself says „Tags“ (Finder LocalizableMerged N160 „Tags …“, N188 „Alle Tags“), matching the catalog's menu.tag.rowLabel."
+  },
+  "fileExplorer.columns.attributes": "Attribute",
+  "@fileExplorer.columns.attributes": {
+    "sourceHash": "4b0ed88"
+  },
   "fileExplorer.columns.dateSortMenu": "Datum zum Sortieren auswählen",
   "@fileExplorer.columns.dateSortMenu": {
     "sourceHash": "bd7d8ef"
@@ -1328,6 +1337,69 @@
   "fileExplorer.list.rowGitStatus": "{status} in Git",
   "@fileExplorer.list.rowGitStatus": {
     "sourceHash": "8c3bdc9"
+  },
+  "fileExplorer.list.rowTags": "Tags: {tags}",
+  "@fileExplorer.list.rowTags": {
+    "sourceHash": "6bdb3ce"
+  },
+  "fileExplorer.list.rowAttributes": "Attribute: {value}",
+  "@fileExplorer.list.rowAttributes": {
+    "sourceHash": "935dcd9"
+  },
+  "fileExplorer.attributes.letter.userHidden": "V",
+  "@fileExplorer.attributes.letter.userHidden": {
+    "sourceHash": "44bd7ae"
+  },
+  "fileExplorer.attributes.letter.userLocked": "G",
+  "@fileExplorer.attributes.letter.userLocked": {
+    "sourceHash": "72dfcfb"
+  },
+  "fileExplorer.attributes.letter.userAppendOnly": "A",
+  "@fileExplorer.attributes.letter.userAppendOnly": {
+    "sourceHash": "559aead",
+    "sameAsSourceJustification": "First letter of „anhängen“, the word that carries the meaning in fileExplorer.attributes.appendOnly („Nur anhängen“); „N“ would read as „nicht“ beside „Kein Dump“."
+  },
+  "fileExplorer.attributes.letter.userNoDump": "D",
+  "@fileExplorer.attributes.letter.userNoDump": {
+    "sourceHash": "3f39d5c",
+    "sameAsSourceJustification": "First letter of „Dump“ in fileExplorer.attributes.noDump („Kein Dump“), the chflags term German IT keeps as a loanword."
+  },
+  "fileExplorer.attributes.letter.dosReadOnly": "R",
+  "@fileExplorer.attributes.letter.dosReadOnly": {
+    "sourceHash": "8c25748",
+    "sameAsSourceJustification": "The DOS attribute letters R/H/S/A are the same in every Windows locale (attrib) and German Total Commander keeps them („&h  Versteckt-Bit“, WCMD.LNG 5049); German initials would make Read-only and System both „S“."
+  },
+  "fileExplorer.attributes.letter.dosHidden": "H",
+  "@fileExplorer.attributes.letter.dosHidden": {
+    "sourceHash": "44bd7ae",
+    "sameAsSourceJustification": "The DOS attribute letters R/H/S/A are the same in every Windows locale (attrib) and German Total Commander keeps them („&h  Versteckt-Bit“, WCMD.LNG 5049); German initials would make Read-only and System both „S“."
+  },
+  "fileExplorer.attributes.letter.dosSystem": "S",
+  "@fileExplorer.attributes.letter.dosSystem": {
+    "sourceHash": "8de0b3c",
+    "sameAsSourceJustification": "The DOS attribute letters R/H/S/A are the same in every Windows locale (attrib), and Windows' German word „System“ starts with S anyway (fileOperations.attributes.system)."
+  },
+  "fileExplorer.attributes.letter.dosArchive": "A",
+  "@fileExplorer.attributes.letter.dosArchive": {
+    "sourceHash": "559aead",
+    "sameAsSourceJustification": "The DOS attribute letters R/H/S/A are the same in every Windows locale (attrib), and Windows' German word „Archiv“ starts with A anyway (fileOperations.attributes.archive)."
+  },
+  "fileExplorer.attributes.appendOnly": "Nur anhängen",
+  "@fileExplorer.attributes.appendOnly": {
+    "sourceHash": "4fa20a9"
+  },
+  "fileExplorer.attributes.noDump": "Kein Dump",
+  "@fileExplorer.attributes.noDump": {
+    "sourceHash": "d1fee37"
+  },
+  "fileExplorer.attributes.tooltipPermissions": "Zugriffsrechte: {mode}",
+  "@fileExplorer.attributes.tooltipPermissions": {
+    "sourceHash": "ab51bb2"
+  },
+  "fileExplorer.attributes.tooltipFlags": "Flags: {flags}",
+  "@fileExplorer.attributes.tooltipFlags": {
+    "sourceHash": "022110b",
+    "sameAsSourceJustification": "German IT uses the loanword „Flags“ for file flags (chflags), as the catalog's fileOperations.attributes.flags already does; only the placeholder follows."
   },
   "fileExplorer.dirSize.updatingIndexTooltip": "Index wird aktualisiert: Größe kann sich ändern.",
   "@fileExplorer.dirSize.updatingIndexTooltip": {

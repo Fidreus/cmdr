@@ -249,6 +249,13 @@ describe('withLegacyTracks', () => {
       tags: 90,
     })
   })
+
+  // Under "Show extension in name" auto measures Ext at 0, and a build from before toggleable
+  // columns reads a manual layout with a non-positive Ext as auto, dropping every width.
+  it('never writes a legacy track a pre-toggle build would refuse (Ext measured at 0)', () => {
+    const seeded = withLegacyTracks({ name: 300 }, { ...auto, ext: 0 })
+    expect(seeded.ext).toBeGreaterThan(0)
+  })
 })
 
 describe('layoutColumns with each visibility', () => {

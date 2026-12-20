@@ -646,7 +646,9 @@ branches to keep in step.
 - **Name's dots hand over to the Tags column**: `FullList` draws them only while `listing.showTags` is on AND `present`
   lacks `tags` (a column the narrow-pane fit dropped gives them back). The Name measurer (`showTags` arg) follows the
   same flag. `paneWantsTags` gets `tagsColumnShown` from the toggle (`visibleColumns`), so the sweep and fast path read
-  tags exactly while something shows them.
+  tags exactly while something shows them. `FilePane` derives it ONCE and hands it to both lists as `wantsTags` (the
+  open, `set_listing_wants`, and the visible-range fast path all read that one value); a list with no pane (search
+  results) reads no tags.
 - **Row names stay whole**: a row's accessible name keeps its size and date phrases whether those tracks are hidden or
   fitted out, so a screen reader hears the same row in every layout. The Tags and Attributes phrases join it while their
   column is toggled on ("(tagged) Red Work", "(attributes) rw-r--r-- L (Locked)": the visible words bare and in order,
@@ -717,9 +719,10 @@ differ.
   auto width (Git until sized, a column toggled on after the layout was saved).
 - **Downgrade-safe**: builds before toggleable columns read a manual layout missing Ext, Size, or the date as auto, so
   every manual write goes through `withLegacyTracks` (in `full-list-columns.svelte.ts`'s commit, and in
-  `seedManualWidths`), filling those three from the auto widths while hidden. Extra keys (Tags, Attributes) are ignored
-  by those builds. ❌ Don't drop it to "clean up" a hidden track's stored width: the user's layout would read as auto
-  after a downgrade.
+  `seedManualWidths`), filling those three from the auto widths while hidden, at least 1 px (auto measures Ext at 0
+  under "Show extension in name", and those builds refuse a non-positive width too). Extra keys (Tags, Attributes) are
+  ignored by those builds. ❌ Don't drop it to "clean up" a hidden track's stored width: the user's layout would read as
+  auto after a downgrade.
 - **Who owns it**: the tab (`tabs/DETAILS.md`). `FullList` takes `columnWidthsState` + `onColumnWidthsStateChange`; no
   callback means the widths aren't the user's (the search-results snapshot pane, query results) and no handle renders.
   Every new tab copies the active tab's state (`tabs/DETAILS.md`).

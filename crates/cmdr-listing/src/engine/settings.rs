@@ -50,7 +50,10 @@ impl Listings {
         expected_sequence: Option<u64>,
     ) -> Result<ResortResult, ListingLookupError> {
         self.inner.hold_for_tags(id.as_str(), order.0).await?;
-        self.resort(id, order, include_hidden, marks, expected_sequence)
+        let result = self.resort(id, order, include_hidden, marks, expected_sequence)?;
+        // Whether the listing still needs its tags follows its sort too (`fact_sweep.rs`).
+        self.inner.replan_tag_sweep(id.as_str());
+        Ok(result)
     }
 
     /// Says what the pane showing `id` wants read for its rows. Starts the tag sweep when
