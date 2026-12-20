@@ -143,7 +143,7 @@ export function createArchiveExtensionFields(): ArchiveExtensionFields {
 export function problemMessage(problem: RowProblem): string {
   switch (problem.kind) {
     case 'duplicate': {
-      const list = getSettingDefinition(`behavior.archiveEnter.${problem.otherRow}`)?.label ?? problem.otherRow
+      const list = getSettingDefinition(`behavior.archiveExtensions.${problem.otherRow}`)?.label ?? problem.otherRow
       return tString('settings.archiveExtensions.problem.duplicate', { extension: `.${problem.extension}`, list })
     }
     case 'reserved':

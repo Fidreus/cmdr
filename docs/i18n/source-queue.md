@@ -249,6 +249,11 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   suggestions dialog uses": its title or the word inside? (vi)
 - `settings.behavior.backgroundCloseSheetShown.label` quotes "keeps running" loosely from `main.backgroundClose.title`;
   zh-Hant reshaped its title so the quote is a substring. (zh-Hant)
+- `settings.archiveExtensions.{zip,ooxml,bundle}.description` say "Separate them with commas", where "them" can reach
+  the files or archives just before it; name the extensions. Every locale already does. (cs, de, es, fr, hu, nl)
+- `settings.archiveExtensions.problem.reserved` says Cmdr "already browses" .exe files, a capability phrased as an
+  ongoing act; "can already browse inside" would say it. de, vi, zh, and zh-Hant wrote "can"; cs, es, hu, pt, ru, uk,
+  vi, zh, and zh-Hant added "inside" or "the contents", after `fileExplorer.open.ruleSet.messageEnterBrowses`. (all 13)
 
 ## For the next translator pass
 
@@ -496,3 +501,10 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   could catch `Se ha(n) <participle>` (es); `decisions.md` had 3 bytes of slack in ru and nl backed out an entry (ru,
   nl); four locales hand-edited the shared term-consistency allowlist again (fr, pt, uk, zh); the lead's prompt said
   `i18n:check-locale --lang de`, which takes a positional tag (de).
+- Archive-extensions batch (#1736, two parallel translators, cloud container): `i18n:apply --lang es` could say a value
+  needs an es-419 fork (an `añadir` they keep), which cost a second apply round; and a catalog-wide "English word →
+  every language's shipped value" lookup would replace the ad hoc `grep` over `messages/<tag>/` the missing pile forced.
+- Archive-extensions re-translation (#1736, one translator, 13 locales): the termbase matcher misses a split separable
+  verb (de `sieht … durch` for `durchsehen`), so the value went to `kann … durchsehen`; writing 14 `values.json` files
+  took a one-off Python writer, where `i18n:apply` taking one multi-language values file would do;
+  `i18n:values --lang all` was the catalog-wide lookup the previous entry asks for, worth naming in the brief.

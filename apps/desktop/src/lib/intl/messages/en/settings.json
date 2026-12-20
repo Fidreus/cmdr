@@ -1032,13 +1032,13 @@
     "description": "Message under an extension list in Settings > Behavior > Opening files when the same extension is in two of the three lists (archives, documents and packages, app bundles); both lists show it. Nothing is saved until it's fixed. Conversational and actionable; never use the words “error” or “failed”.",
     "placeholders": {
       "extension": "the extension in both lists, with its dot, never translated (for example “.cbz”)",
-      "list": "the other list's row name, already translated (for example “Documents and packages”, settings.archives.ooxml.label)"
+      "list": "the other list's own row name, already translated (for example “Document and package extensions”, settings.archiveExtensions.ooxml.label)"
     },
     "screenshot": "settings-behavior-opening-files.png"
   },
-  "settings.archiveExtensions.problem.reserved": "{extension} can’t be added here. Cmdr already opens the ones that hold an archive.",
+  "settings.archiveExtensions.problem.reserved": "{extension} can’t be added here. Cmdr already browses the .exe files that hold an archive.",
   "@settings.archiveExtensions.problem.reserved": {
-    "description": "Message under an extension list in Settings > Behavior > Opening files when someone types .exe into it. Windows programs can carry an archive inside (self-extracting archives), and Cmdr already checks each .exe for one, so the extension can't be in a list. “The ones” means those .exe files. Nothing is saved until it's fixed. Never use the words “error” or “failed”.",
+    "description": "Message under an extension list in Settings > Behavior > Opening files when someone types .exe into it. Windows programs can carry an archive inside (self-extracting archives), and Cmdr already checks each .exe for one and browses it like a folder when it does, so the extension can't be in a list. “Browses” means stepping inside like a folder, not running the program. Nothing is saved until it's fixed. Never use the words “error” or “failed”.",
     "placeholders": {
       "extension": "the extension, with its dot, never translated (“.exe”)"
     },
@@ -1052,9 +1052,9 @@
     },
     "screenshot": "settings-behavior-opening-files.png"
   },
-  "settings.archiveExtensions.problem.onlyDots": "A dot on its own isn’t an extension. Add the ending after it, or remove it.",
+  "settings.archiveExtensions.problem.onlyDots": "A dot on its own isn’t an extension. Add the rest of the extension after it, or remove it.",
   "@settings.archiveExtensions.problem.onlyDots": {
-    "description": "Message under an extension list in Settings > Behavior > Opening files when one comma-separated item is only a dot (“.”). “The ending” is the extension's letters, like “zip” in .zip. Nothing is saved until it's fixed. Never use the words “error” or “failed”.",
+    "description": "Message under an extension list in Settings > Behavior > Opening files when one comma-separated item is only a dot (“.”). “The rest of the extension” is its letters, like “zip” in .zip. Nothing is saved until it's fixed. Never use the words “error” or “failed”.",
     "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.hint.openInstead": "Press <openKey></openKey> to open one in its app instead.",
