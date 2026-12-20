@@ -1834,6 +1834,25 @@ read-complete, complete, error, or cancel for that load clears it, as does the n
 - Pinned by `listing-loader.stalled.test.ts`, `ListingStalledView.svelte.test.ts`, and the `paneListingOf` cases in
   `pane-mcp-sync.svelte.test.ts`.
 
+### A re-sort held for tags
+
+Picking the Tags sort on a listing whose tags aren't all read makes the backend hold `resortListing` until they settle
+(the pane never shows rows in an unsettled tag order). `sorting/sort-operations.ts::sortPane` runs the hold:
+
+- **The hold** (`sorting/sort-hold.svelte.ts`, one per `FilePane`, `getSortHold()`): begun for a picked Tags sort only
+  (a re-sort the user didn't start is of a column the pane shows settled), fed by `listing-progress` `readingTags`
+  events for that listing id. The pane draws the first-load cover (`LoadingIcon`, "Loading metadata…" with progress and
+  ETA) over its retained rows, behind the same grace delay as a load (`LISTING_LOADING_DELAY_MS`), so a settled
+  listing's instant answer never flashes it. A token guards it: only the request that began a hold releases it.
+- **Superseding**: the backend ends a waiting re-sort only when a NEWER one reaches it (typed `superseded` for the
+  waiting call). `changeView` serializes requests through a queue, so `sortPane` passes `jumpQueue: true` when a hold is
+  active: the newer request goes out at once, later requests wait for both. The held call's `superseded` ends quietly
+  (`changeView` returns `false`, installs nothing), so the requested sort never persists and menus and header stay on
+  the tab's sort. ❌ Don't queue a replacing request behind a held one: it would wait for the tags.
+- **Escape**: `key-dispatch.ts` routes Esc to `handleCancelLoading` when `getSortHold().active` (the listing is settled,
+  so `isLoading` doesn't see it); `FilePane.handleCancelLoading` runs the hold's cancel, which re-sorts by the column
+  and order the pane showed before the pick (not persisted, a superseding request like any other).
+
 ### Escape during a load
 
 Escape while a pane's listing loads returns the pane to what it last SHOWED, like a browser's Stop.

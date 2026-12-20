@@ -18,6 +18,7 @@ import { untilSpoken } from '#lib/test-vsr.js'
 import type { ResortResult, SortColumn, SortOrder } from '../../types'
 import type { FilePaneAPI } from '../types'
 import { createPaneRowState } from '../listing/pane-row-state'
+import { createSortHold } from './sort-hold.svelte'
 
 const { resortListingSpy } = vi.hoisted(() => ({
   resortListingSpy: vi.fn<(...args: unknown[]) => Promise<ResortResult>>(),
@@ -64,6 +65,7 @@ function folderPane(): FilePaneAPI {
     getIncludeHidden: () => false,
   })
   rows.initialize()
+  const hold = createSortHold({ subscribe: () => Promise.resolve(() => {}) })
   const ref = {
     cancelRename: () => {},
     clearJumpState: () => {},
@@ -73,6 +75,7 @@ function folderPane(): FilePaneAPI {
     getMirrorSelection: () => ({ kind: 'rows', indices: [] }),
     hasParentEntry: () => false,
     getRowState: () => rows,
+    getSortHold: () => hold,
     applyRowResult: () => ({}),
   }
   return ref as unknown as FilePaneAPI

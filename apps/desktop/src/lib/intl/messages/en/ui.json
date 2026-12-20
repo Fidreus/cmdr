@@ -189,6 +189,26 @@
       "count": "the same number of files (drives the singular/plural form of the noun)"
     }
   },
+  "ui.loadingIcon.loadingMetadata": "Loading metadata…",
+  "@ui.loadingIcon.loadingMetadata": {
+    "description": "Loading message shown centered in a pane, above a progress bar, while Cmdr reads every file’s Finder tags because the pane is sorted by tags: the list appears only once all tags are read, so the order is right from the first row. Also shown over the old rows when someone switches an open folder to the tags sort. Always followed by how far along it is and the time left. Working copy, to be reviewed. “Metadata” here means the extra details about each file (its tags).",
+    "screenshot": "servers-hub.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
+  },
+  "ui.loadingIcon.metadataAmount": "{doneText} of {totalText}",
+  "@ui.loadingIcon.metadataAmount": {
+    "description": "How many files’ tags have been read so far out of all of them, for example “1,234 of 200,000”. Shown under ui.loadingIcon.loadingMetadata, beside the time left, and read by screen readers as the value of the progress bar.",
+    "placeholders": {
+      "doneText": "how many files have been read so far, already formatted for display (for example 1,234)",
+      "totalText": "how many files there are in all, already formatted for display (for example 200,000)"
+    },
+    "visibility": "screenReader"
+  },
+  "ui.loadingIcon.metadataAria": "Loading metadata",
+  "@ui.loadingIcon.metadataAria": {
+    "description": "Screen-reader name of the progress bar shown while Cmdr reads every file’s tags for a pane sorted by tags (see ui.loadingIcon.loadingMetadata). Never shown. A short phrase naming what the bar measures.",
+    "visibility": "screenReader"
+  },
   "ui.loadingIcon.loadingBackupIndex": "Loading the backup index: {amountText}",
   "@ui.loadingIcon.loadingBackupIndex": {
     "description": "Progress message shown centered in a pane, above a progress bar, while Cmdr reads a restic backup’s index before it can show the files in one of the backup’s snapshots. On a slow network drive this can take a while, so it counts up as the index loads. Use your language’s everyday word for a backup; “index” is the backup’s table of contents.",

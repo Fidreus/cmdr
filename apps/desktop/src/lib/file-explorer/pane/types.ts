@@ -4,6 +4,7 @@ import type { Initiator, ListingIndexSizesChanged, Location } from '#lib/tauri-c
 import type { FavoritesMenuOpenTrigger } from '../navigation/favorites-analytics'
 import type { HistoryCursor } from '../navigation/navigation-history'
 import type { PaneRowState } from './listing/pane-row-state'
+import type { SortHold } from './sorting/sort-hold.svelte'
 import type { ShareToMount } from './servers/share-list-arrival.svelte'
 import type { CursorReadOptions } from './listing/pressed-rows'
 import type { CreatePress } from './dialogs/dialog-props'
@@ -227,6 +228,11 @@ export interface FilePaneAPI {
   /** Shows or hides a Full-view column in the active tab (`views/full-list-column-model.ts`). */
   setColumnVisible(column: ToggleableColumn, on: boolean): void
   isLoading(): boolean
+  /**
+   * The re-sort hold ("Loading metadata…"): a re-sort the backend keeps waiting until every
+   * row's tags are read. Escape cancels it; `isLoading` doesn't cover it (the listing is settled).
+   */
+  getSortHold(): SortHold
   /** Whether the folder stopped answering mid-read (`listing-stalled`); the load stays in flight. */
   isStalled(): boolean
   /**

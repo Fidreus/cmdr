@@ -9,6 +9,8 @@
     import type { ListingPhase } from '#lib/ipc/bindings.js'
     import type { Snippet } from 'svelte'
     import { waitRevealStyle } from '#lib/ui/wait-reveal.js'
+    import { createMetadataEta } from '#lib/ui/metadata-eta.js'
+    import { formatDuration, seconds } from '#lib/units/index.js'
 
     interface Props {
         openingFolder?: boolean
@@ -41,7 +43,7 @@
      * An unpack whose outer archive records no size counts up alone ("48 MB").
      */
     function amountText(p: ListingPhase): string {
-        // Reading tags draws its own "Loading metadata…" branch (lane E); no byte readout here.
+        // Reading tags draws its own "Loading metadata…" branch (`metadataAmountText`); no byte readout here.
         if (p.kind === 'readingTags') return ''
         const doneText = sizeDisplayText(p.doneBytes, true)
         if (p.kind === 'loadingIndex') {
@@ -55,17 +57,69 @@
     // count reads as stuck. An index with nothing to read has no fraction; an empty bar beats NaN.
     const phaseFraction = $derived.by(() => {
         if (!phase) return 0
-        if (phase.kind === 'readingTags') return phase.total ? phase.done / phase.total : 0
+        if (phase.kind === 'readingTags') return phase.total ? phase.done / phase.total : null
         if (phase.kind === 'unpackingArchive' && phase.totalBytes === null) return null
         return phase.totalBytes ? phase.doneBytes / phase.totalBytes : 0
     })
+
+    // "Loading metadata…": a pane sorted by tags reads every row's tags before it shows its list. It
+    // arrives after `listing-read-complete` on a first load, so it wins over "finalizing" below.
+    const readingTags = $derived(phase?.kind === 'readingTags' ? phase : null)
+    const metadataEta = createMetadataEta()
+    let metadataEtaSeconds = $state<number | null>(null)
+    $effect(() => {
+        if (readingTags === null) {
+            metadataEta.reset()
+            metadataEtaSeconds = null
+        } else {
+            metadataEtaSeconds = metadataEta.push(readingTags.done, readingTags.total).etaSeconds
+        }
+    })
+    const metadataAmountText = $derived(
+        readingTags && readingTags.total > 0
+            ? tString('ui.loadingIcon.metadataAmount', {
+                  doneText: formatNumber(readingTags.done),
+                  totalText: formatNumber(readingTags.total),
+              })
+            : '',
+    )
+    const metadataEtaText = $derived(
+        metadataEtaSeconds === null
+            ? null
+            : tString('fileOperations.transferProgress.etaRemaining', {
+                  duration: formatDuration(seconds(metadataEtaSeconds)),
+              }),
+    )
 </script>
 
 {#snippet escKeyChip(children: Snippet)}<ShortcutChip key="Esc" />{@render children()}{/snippet}
 
 <div class="loading-container wait-reveal" style={waitRevealStyle(mountedAfterMs)}>
     <Spinner size="lg" />
-    {#if finalizingCount !== undefined}
+    {#if readingTags}
+        <!-- Polite live region holding only the label, which changes once per wait: the count and ETA
+             tick many times a second and live in the progress bar's value text, so a screen reader
+             says "Loading metadata…" once and the numbers on request. -->
+        <div class="loading-text type-description" role="status" aria-live="polite">
+            {tString('ui.loadingIcon.loadingMetadata')}
+        </div>
+        <div class="phase-bar">
+            <ProgressBar
+                value={phaseFraction}
+                ariaLabel={tString('ui.loadingIcon.metadataAria')}
+                ariaValuetext={[metadataAmountText, metadataEtaText].filter(Boolean).join(', ') || undefined}
+            />
+        </div>
+        {#if metadataAmountText !== '' || metadataEtaText !== null}
+            <div class="metadata-readout type-fine-print">
+                {#if metadataAmountText !== ''}<span>{metadataAmountText}</span>{/if}
+                {#if metadataEtaText !== null}
+                    {#if metadataAmountText !== ''}<span class="readout-sep" aria-hidden="true">·</span>{/if}
+                    <span>{metadataEtaText}</span>
+                {/if}
+            </div>
+        {/if}
+    {:else if finalizingCount !== undefined}
         <div class="loading-text type-description">
             {tString('ui.loadingIcon.finalizing', { countText: formatNumber(finalizingCount), count: finalizingCount })}
         </div>
@@ -118,6 +172,16 @@
     .phase-bar {
         display: flex;
         width: min(320px, 80%);
+    }
+
+    .metadata-readout {
+        display: flex;
+        gap: var(--spacing-xs);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .readout-sep {
+        color: var(--color-text-quiet);
     }
 
     .cancel-hint {

@@ -4,6 +4,7 @@ import type { ResortResult, SortColumn, SortOrder } from '../../types'
 import type { AppliedSnapshotSort } from '#lib/search/snapshot-store.svelte.js'
 import type { PaneSelection } from '#lib/ipc/bindings.js'
 import { createPaneRowState } from '../listing/pane-row-state'
+import { createSortHold } from './sort-hold.svelte'
 
 const {
   resortListingSpy,
@@ -57,6 +58,7 @@ function makePaneRef(overrides: Record<string, unknown> = {}) {
     getOperationActive: () => false,
     getIncludeHidden: () => false,
   })
+  const hold = createSortHold({ subscribe: () => Promise.resolve(() => {}) })
   const ref = {
     cancelRename: vi.fn(),
     clearJumpState: vi.fn(),
@@ -70,6 +72,7 @@ function makePaneRef(overrides: Record<string, unknown> = {}) {
     setSelectedIndices: vi.fn(),
     refreshView: vi.fn(),
     getRowState: () => rows,
+    getSortHold: () => hold,
     applyRowResult: vi.fn(),
     ...overrides,
   }
@@ -535,5 +538,125 @@ describe('createSortOperations', () => {
 
     await ops.pickSortColumn('left', 'created')
     expect(sortSnapshotSpy).toHaveBeenCalledWith('sr-7', { column: 'created', order: 'descending' })
+  })
+})
+
+// A re-sort by tags on a listing whose tags aren't all read is held by the backend until they settle
+// ("Loading metadata…"). The held call is replaced, not queued behind, by the next sort or Escape.
+describe('a re-sort held for tags', () => {
+  const resultFor = (column: SortColumn): ResortResult => ({
+    newCursorIndex: null,
+    newSelection: null,
+    sequence: 1,
+    totalCount: 3,
+    hiddenCount: 0,
+    effectiveSortBy: column,
+  })
+
+  /** The backend's answer to a tag sort it holds: pending until `settle`, or `supersede` ends it quietly. */
+  function holdTagSort() {
+    let settle = () => {}
+    let supersede = () => {}
+    resortListingSpy.mockImplementation((_listingId, column) => {
+      if (column !== 'tags') return Promise.resolve(resultFor(column as SortColumn))
+      return new Promise<ResortResult>((resolve, reject) => {
+        settle = () => {
+          resolve(resultFor('tags'))
+        }
+        supersede = () => {
+          // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the wire's typed refusal, as the IPC wrapper throws it
+          reject({ failure: { type: 'superseded', listingId: 'listing-1' } })
+        }
+      })
+    })
+    return {
+      settle: () => {
+        settle()
+      },
+      supersede: () => {
+        supersede()
+      },
+    }
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    getDirectorySortModeSpy.mockReturnValue('foldersFirst')
+    sortSnapshotSpy.mockResolvedValue(null)
+    getSnapshotSpy.mockReturnValue(undefined)
+    commitSizeSortLimitSpy.mockReturnValue(null)
+  })
+
+  it('shows the hold while the backend waits and lands the sort when it settles', async () => {
+    const backend = holdTagSort()
+    const paneRef = makePaneRef()
+    const { deps, setPaneSort } = makeDeps(paneRef, { sortBy: 'name', sortOrder: 'ascending' })
+
+    const done = createSortOperations(deps).handleSortChange('left', 'tags')
+    await vi.waitFor(() => {
+      expect(resortListingSpy).toHaveBeenCalled()
+    })
+    expect(paneRef.getSortHold().active).toBe(true)
+    expect(setPaneSort).not.toHaveBeenCalled()
+
+    backend.settle()
+    await done
+
+    expect(paneRef.getSortHold().active).toBe(false)
+    expect(setPaneSort).toHaveBeenCalledWith('left', 'tags', 'ascending')
+  })
+
+  it('holds for no other column', async () => {
+    holdTagSort()
+    const paneRef = makePaneRef()
+    const { deps } = makeDeps(paneRef, { sortBy: 'name', sortOrder: 'ascending' })
+    const done = createSortOperations(deps).handleSortChange('left', 'size')
+    expect(paneRef.getSortHold().active).toBe(false)
+    await done
+  })
+
+  it('Escape sorts back by the previous column straight away and the held call ends quietly', async () => {
+    const backend = holdTagSort()
+    const paneRef = makePaneRef()
+    const { deps, setPaneSort } = makeDeps(paneRef, { sortBy: 'name', sortOrder: 'descending' })
+    const held = createSortOperations(deps).handleSortChange('left', 'tags')
+    await vi.waitFor(() => {
+      expect(paneRef.getSortHold().active).toBe(true)
+    })
+
+    expect(paneRef.getSortHold().cancel()).toBe(true)
+    // The revert reaches the backend while the tag sort is still pending: it isn't queued behind it.
+    await vi.waitFor(() => {
+      expect(resortListingSpy).toHaveBeenCalledTimes(2)
+    })
+    expect(resortListingSpy.mock.calls[1].slice(1, 3)).toEqual(['name', 'descending'])
+    expect(paneRef.getSortHold().active).toBe(false)
+
+    backend.supersede()
+    await held
+
+    // The requested sort never landed, so the tab keeps its own and menus and header stay on it.
+    expect(setPaneSort).not.toHaveBeenCalled()
+  })
+
+  it('another sort pick during the hold replaces it the same way', async () => {
+    const backend = holdTagSort()
+    const paneRef = makePaneRef()
+    const { deps, setPaneSort } = makeDeps(paneRef, { sortBy: 'name', sortOrder: 'ascending' })
+    const ops = createSortOperations(deps)
+    const held = ops.handleSortChange('left', 'tags')
+    await vi.waitFor(() => {
+      expect(paneRef.getSortHold().active).toBe(true)
+    })
+
+    const next = ops.handleSortChange('left', 'size')
+    await vi.waitFor(() => {
+      expect(resortListingSpy).toHaveBeenCalledTimes(2)
+    })
+    backend.supersede()
+    await Promise.all([held, next])
+
+    expect(setPaneSort).toHaveBeenCalledTimes(1)
+    expect(setPaneSort).toHaveBeenCalledWith('left', 'size', expect.anything())
   })
 })

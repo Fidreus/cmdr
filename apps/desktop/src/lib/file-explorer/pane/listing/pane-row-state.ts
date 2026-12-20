@@ -26,6 +26,12 @@ export type RowsUnsettledBy =
   | 'diffGap'
   | 'hiddenMismatch'
 
+/** The typed refusal a view-change request threw (a `ListingLookupFailure`'s, or a bare typed one), if any. */
+function refusalTypeOf(error: unknown): string | undefined {
+  const refusal = error as { type?: string; failure?: { type?: string } }
+  return refusal.failure?.type ?? refusal.type
+}
+
 /** One owner for the pane's applied row space, reconfiguration queue, and async continuations. */
 export function createPaneRowState(deps: {
   getListingId: () => string
@@ -201,6 +207,14 @@ export function createPaneRowState(deps: {
       install: (result: Answer) => undefined | (() => void)
       isCurrent?: () => boolean
       includeHidden?: boolean
+      /**
+       * Send the request now instead of behind the queued ones. For a request that REPLACES a
+       * held one: a re-sort waits on the backend until tags settle, and the backend ends that wait
+       * only when the newer re-sort reaches it (a typed `superseded` for the waiting call), so
+       * queueing the newer one behind it would deadlock until the tags finished. Later requests
+       * still wait for both.
+       */
+      jumpQueue?: boolean
     }): Promise<boolean> {
       deps.onReconfigure?.()
       generation++
@@ -210,7 +224,8 @@ export function createPaneRowState(deps: {
       const listingId = deps.getListingId()
       const current = () =>
         !disposed && lifetime === myLifetime && deps.getListingId() === listingId && (input.isCurrent?.() ?? true)
-      const run = queue
+      const gate = input.jumpQueue ? Promise.resolve() : queue
+      const run = gate
         .then(async () => {
           if (!current() || !initialized || deps.getLoading()) return false
           for (let attempt = 0; attempt < 5; attempt++) {
@@ -225,8 +240,7 @@ export function createPaneRowState(deps: {
               return true
             } catch (error) {
               if (!current()) return false
-              const refusal = error as { type?: string; failure?: { type?: string } }
-              const refusalType = refusal.failure?.type ?? refusal.type
+              const refusalType = refusalTypeOf(error)
               // A re-sort that waited for tags and was replaced by a newer one: the newer one
               // lands the rows, so this one ends quietly.
               if (refusalType === 'superseded') return false
@@ -244,7 +258,7 @@ export function createPaneRowState(deps: {
           if (pendingViews === 0) drain()
           notifyReadiness()
         })
-      queue = run.then(
+      queue = Promise.all([queue, run]).then(
         () => {},
         () => {},
       )

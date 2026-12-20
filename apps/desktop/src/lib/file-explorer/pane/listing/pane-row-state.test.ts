@@ -172,3 +172,85 @@ describe('unsettledBy', () => {
     expect(rowState.unsettledBy()).toEqual(['notInitialized'])
   })
 })
+
+// A re-sort that waits for tags (`resortListing` held until they settle) must not make the next one wait
+// behind it: the backend only replaces a waiting re-sort when the newer one REACHES it.
+describe('changeView: a superseding request jumps the queue', () => {
+  const superseded = { type: 'superseded', listingId: 'listing-1' }
+
+  function held() {
+    let release!: (refusal: unknown) => void
+    const heldRequest = new Promise<{ sequence: number }>((_, reject) => {
+      release = reject
+    })
+    return { heldRequest, release }
+  }
+
+  it('sends the superseding request at once, and the held one ends quietly when the backend replaces it', async () => {
+    const rowState = readyRowState()
+    const { heldRequest, release } = held()
+    const installHeld = vi.fn(() => undefined)
+    const first = rowState.changeView({ request: () => heldRequest, install: installHeld })
+    await Promise.resolve()
+
+    const sent: string[] = []
+    const second = rowState.changeView({
+      jumpQueue: true,
+      request: () => {
+        sent.push('second')
+        return Promise.resolve({ sequence: 7 })
+      },
+      install: () => undefined,
+    })
+    await vi.waitFor(() => {
+      expect(sent).toEqual(['second'])
+    })
+    // The backend answers the held call with `superseded` once the newer one arrived.
+    release(superseded)
+
+    await expect(second).resolves.toBe(true)
+    await expect(first).resolves.toBe(false)
+    expect(installHeld).not.toHaveBeenCalled()
+    expect(rowState.getSequence()).toBe(7)
+    expect(rowState.isReady()).toBe(true)
+  })
+
+  it('without the flag, the next request waits behind the held one', async () => {
+    const rowState = readyRowState()
+    const { heldRequest, release } = held()
+    const first = rowState.changeView({ request: () => heldRequest, install: () => undefined })
+    const request = vi.fn(() => Promise.resolve({ sequence: 3 }))
+    const second = rowState.changeView({ request, install: () => undefined })
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(request).not.toHaveBeenCalled()
+
+    release(superseded)
+    await first
+    await second
+    expect(request).toHaveBeenCalledOnce()
+  })
+
+  it('a later request still waits for both the held and the jumping one', async () => {
+    const rowState = readyRowState()
+    const { heldRequest, release } = held()
+    void rowState.changeView({ request: () => heldRequest, install: () => undefined })
+    let finishJumper!: () => void
+    const jumper = new Promise<{ sequence: number }>((resolve) => {
+      finishJumper = () => {
+        resolve({ sequence: 5 })
+      }
+    })
+    void rowState.changeView({ jumpQueue: true, request: () => jumper, install: () => undefined })
+    const third = vi.fn(() => Promise.resolve({ sequence: 6 }))
+    const thirdRun = rowState.changeView({ request: third, install: () => undefined })
+    await Promise.resolve()
+    release(superseded)
+    await Promise.resolve()
+    expect(third).not.toHaveBeenCalled()
+
+    finishJumper()
+    await thirdRun
+    expect(third).toHaveBeenCalledOnce()
+  })
+})

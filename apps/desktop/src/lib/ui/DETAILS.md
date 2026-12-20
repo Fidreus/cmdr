@@ -1814,8 +1814,17 @@ preserves "right-click → Copy link." For SvelteKit-internal navigation, don't 
 
 Progressive status text driven by props (mutually exclusive, evaluated top-down):
 
+0. `phase.kind === 'readingTags'` → "Loading metadata…" (a pane sorted by tags shows its list only once every row's tags
+   are read), with a `ProgressBar`, "1,234 of 200,000", and the time left. ABOVE finalizing: on a first load the backend
+   sends it after `listing-read-complete`, so finalizing would otherwise win. The label alone sits in a polite
+   `role="status"` live region (said once per wait); the count and ETA tick often and live in the bar's value text, so a
+   screen reader never chatters. The bar and spinner already respect `prefers-reduced-motion`. The ETA is
+   `metadata-eta.ts`: `ScanThroughput` + `scanProgress` + `createEtaSmoother` (the operations' own estimators), worded
+   by `fileOperations.transferProgress.etaRemaining` and `formatDuration`; none in the first 2 s or under 1% done. The
+   pane also draws this over its settled rows during a held re-sort (`file-explorer/pane/DETAILS.md` § "A re-sort held
+   for tags").
 1. `finalizingCount` set → "All N file/files loaded. Sorting your files, preparing view..."
-2. `phase` set (the listing's typed `ListingPhase`, today only a restic backup's `loadingIndex`) → "Loading the backup
+2. `phase` set (the listing's typed `ListingPhase`, otherwise a restic backup's `loadingIndex`) → "Loading the backup
    index: 48 MB of 312 MB" plus a `ProgressBar` of the bytes. Above `loadedCount` because the progress events of a phase
    still carry a `loadedCount` of 0. An `unpackingArchive` phase with `totalBytes: null` shows the bytes alone over an
    indeterminate bar.
