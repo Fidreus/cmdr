@@ -216,6 +216,38 @@
   "@commands.viewToggleAutoColumnWidths.description": {
     "sourceHash": "7347328"
   },
+  "commands.viewToggleColumnTags.label": "Mostrar ou ocultar a coluna Etiquetas",
+  "@commands.viewToggleColumnTags.label": {
+    "sourceHash": "05c9061"
+  },
+  "commands.viewToggleColumnTags.description": "Lista as etiquetas de cada item em uma coluna própria.",
+  "@commands.viewToggleColumnTags.description": {
+    "sourceHash": "e3d24df"
+  },
+  "commands.viewToggleColumnSize.label": "Mostrar ou ocultar a coluna Tamanho",
+  "@commands.viewToggleColumnSize.label": {
+    "sourceHash": "6dd873a"
+  },
+  "commands.viewToggleColumnSize.description": "Mostra o tamanho de cada arquivo e o total de cada pasta.",
+  "@commands.viewToggleColumnSize.description": {
+    "sourceHash": "566e77e"
+  },
+  "commands.viewToggleColumnDate.label": "Mostrar ou ocultar a coluna Data",
+  "@commands.viewToggleColumnDate.label": {
+    "sourceHash": "270ec37"
+  },
+  "commands.viewToggleColumnDate.description": "Mostra a data de modificação, ou a data de criação ou da adição quando você ordena por uma delas.",
+  "@commands.viewToggleColumnDate.description": {
+    "sourceHash": "30a0201"
+  },
+  "commands.viewToggleColumnAttributes.label": "Mostrar ou ocultar a coluna Atributos",
+  "@commands.viewToggleColumnAttributes.label": {
+    "sourceHash": "7005a78"
+  },
+  "commands.viewToggleColumnAttributes.description": "Mostra as permissões e os sinalizadores de cada item, como bloqueado ou oculto.",
+  "@commands.viewToggleColumnAttributes.description": {
+    "sourceHash": "631d579"
+  },
   "commands.viewCalculateFolderSizes.label": "Calcular tamanhos das pastas",
   "@commands.viewCalculateFolderSizes.label": {
     "sourceHash": "d2a83da"
@@ -307,6 +339,14 @@
   "commands.sortByAdded.label": "Ordenar por data da adição",
   "@commands.sortByAdded.label": {
     "sourceHash": "d89aba6"
+  },
+  "commands.sortByTags.label": "Ordenar por etiquetas",
+  "@commands.sortByTags.label": {
+    "sourceHash": "3bfa3b5"
+  },
+  "commands.sortByAttributes.label": "Ordenar por atributos",
+  "@commands.sortByAttributes.label": {
+    "sourceHash": "a2bd3b9"
   },
   "commands.sortAscending.label": "Ordenar em ordem crescente",
   "@commands.sortAscending.label": {

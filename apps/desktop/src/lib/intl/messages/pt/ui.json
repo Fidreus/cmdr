@@ -144,6 +144,18 @@
   "@ui.loadingIcon.loaded": {
     "sourceHash": "69d2b22"
   },
+  "ui.loadingIcon.readingTags": "Lendo etiquetas…",
+  "@ui.loadingIcon.readingTags": {
+    "sourceHash": "c4a8191"
+  },
+  "ui.loadingIcon.readingTagsAmount": "{doneText} de {totalText}",
+  "@ui.loadingIcon.readingTagsAmount": {
+    "sourceHash": "edce3be"
+  },
+  "ui.loadingIcon.readingTagsAria": "Lendo etiquetas",
+  "@ui.loadingIcon.readingTagsAria": {
+    "sourceHash": "42e0dd1"
+  },
   "ui.loadingIcon.loadingBackupIndex": "Carregando índice do backup: {amountText}",
   "@ui.loadingIcon.loadingBackupIndex": {
     "sourceHash": "965d284"

@@ -216,6 +216,38 @@
   "@commands.viewToggleAutoColumnWidths.description": {
     "sourceHash": "7347328"
   },
+  "commands.viewToggleColumnTags.label": "Показать или скрыть колонку «Теги»",
+  "@commands.viewToggleColumnTags.label": {
+    "sourceHash": "05c9061"
+  },
+  "commands.viewToggleColumnTags.description": "Показать теги каждого объекта в отдельной колонке.",
+  "@commands.viewToggleColumnTags.description": {
+    "sourceHash": "e3d24df"
+  },
+  "commands.viewToggleColumnSize.label": "Показать или скрыть колонку «Размер»",
+  "@commands.viewToggleColumnSize.label": {
+    "sourceHash": "6dd873a"
+  },
+  "commands.viewToggleColumnSize.description": "Показать размер каждого файла и общий размер каждой папки.",
+  "@commands.viewToggleColumnSize.description": {
+    "sourceHash": "566e77e"
+  },
+  "commands.viewToggleColumnDate.label": "Показать или скрыть колонку «Дата»",
+  "@commands.viewToggleColumnDate.label": {
+    "sourceHash": "270ec37"
+  },
+  "commands.viewToggleColumnDate.description": "Показать дату изменения, а при сортировке по дате создания или добавления — эту дату.",
+  "@commands.viewToggleColumnDate.description": {
+    "sourceHash": "30a0201"
+  },
+  "commands.viewToggleColumnAttributes.label": "Показать или скрыть колонку «Атрибуты»",
+  "@commands.viewToggleColumnAttributes.label": {
+    "sourceHash": "7005a78"
+  },
+  "commands.viewToggleColumnAttributes.description": "Показать права доступа и флаги каждого объекта, например «Защита» или «Скрытый».",
+  "@commands.viewToggleColumnAttributes.description": {
+    "sourceHash": "631d579"
+  },
   "commands.viewCalculateFolderSizes.label": "Вычислить размеры папок",
   "@commands.viewCalculateFolderSizes.label": {
     "sourceHash": "d2a83da"
@@ -307,6 +339,14 @@
   "commands.sortByAdded.label": "Сортировать по дате добавления",
   "@commands.sortByAdded.label": {
     "sourceHash": "d89aba6"
+  },
+  "commands.sortByTags.label": "Сортировать по тегам",
+  "@commands.sortByTags.label": {
+    "sourceHash": "3bfa3b5"
+  },
+  "commands.sortByAttributes.label": "Сортировать по атрибутам",
+  "@commands.sortByAttributes.label": {
+    "sourceHash": "a2bd3b9"
   },
   "commands.sortAscending.label": "Сортировать по возрастанию",
   "@commands.sortAscending.label": {

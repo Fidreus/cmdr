@@ -216,6 +216,38 @@
   "@commands.viewToggleAutoColumnWidths.description": {
     "sourceHash": "7347328"
   },
+  "commands.viewToggleColumnTags.label": "顯示或隱藏「標籤」直欄",
+  "@commands.viewToggleColumnTags.label": {
+    "sourceHash": "05c9061"
+  },
+  "commands.viewToggleColumnTags.description": "在獨立的直欄中列出每個項目的標籤。",
+  "@commands.viewToggleColumnTags.description": {
+    "sourceHash": "e3d24df"
+  },
+  "commands.viewToggleColumnSize.label": "顯示或隱藏「大小」直欄",
+  "@commands.viewToggleColumnSize.label": {
+    "sourceHash": "6dd873a"
+  },
+  "commands.viewToggleColumnSize.description": "顯示每個檔案的大小，以及每個資料夾的總大小。",
+  "@commands.viewToggleColumnSize.description": {
+    "sourceHash": "566e77e"
+  },
+  "commands.viewToggleColumnDate.label": "顯示或隱藏「日期」直欄",
+  "@commands.viewToggleColumnDate.label": {
+    "sourceHash": "270ec37"
+  },
+  "commands.viewToggleColumnDate.description": "顯示修改日期。如果你依製作日期或加入日期排序，就改為顯示那個日期。",
+  "@commands.viewToggleColumnDate.description": {
+    "sourceHash": "30a0201"
+  },
+  "commands.viewToggleColumnAttributes.label": "顯示或隱藏「屬性」直欄",
+  "@commands.viewToggleColumnAttributes.label": {
+    "sourceHash": "7005a78"
+  },
+  "commands.viewToggleColumnAttributes.description": "顯示每個項目的權限和旗標，例如「已鎖定」或「隱藏」。",
+  "@commands.viewToggleColumnAttributes.description": {
+    "sourceHash": "631d579"
+  },
   "commands.viewCalculateFolderSizes.label": "計算資料夾大小",
   "@commands.viewCalculateFolderSizes.label": {
     "sourceHash": "d2a83da"
@@ -307,6 +339,14 @@
   "commands.sortByAdded.label": "依加入日期排序",
   "@commands.sortByAdded.label": {
     "sourceHash": "d89aba6"
+  },
+  "commands.sortByTags.label": "依標籤排序",
+  "@commands.sortByTags.label": {
+    "sourceHash": "3bfa3b5"
+  },
+  "commands.sortByAttributes.label": "依屬性排序",
+  "@commands.sortByAttributes.label": {
+    "sourceHash": "a2bd3b9"
   },
   "commands.sortAscending.label": "遞增排序",
   "@commands.sortAscending.label": {

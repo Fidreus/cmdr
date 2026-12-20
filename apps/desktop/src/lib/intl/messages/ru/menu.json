@@ -283,6 +283,26 @@
   "@menu.view.showHiddenFiles": {
     "sourceHash": "b5ede7f"
   },
+  "menu.view.columns": "Колонки",
+  "@menu.view.columns": {
+    "sourceHash": "53aade7"
+  },
+  "menu.view.column.tags": "Теги",
+  "@menu.view.column.tags": {
+    "sourceHash": "1331275"
+  },
+  "menu.view.column.size": "Размер",
+  "@menu.view.column.size": {
+    "sourceHash": "1af8519"
+  },
+  "menu.view.column.date": "Дата",
+  "@menu.view.column.date": {
+    "sourceHash": "99c40ab"
+  },
+  "menu.view.column.attributes": "Атрибуты",
+  "@menu.view.column.attributes": {
+    "sourceHash": "4b0ed88"
+  },
   "menu.view.autoColumnWidths": "Автоматическая ширина колонок",
   "@menu.view.autoColumnWidths": {
     "sourceHash": "7529b8e"
@@ -367,6 +387,14 @@
   "menu.sort.dateAdded": "Дата добавления",
   "@menu.sort.dateAdded": {
     "sourceHash": "3321b9f"
+  },
+  "menu.sort.tags": "Теги",
+  "@menu.sort.tags": {
+    "sourceHash": "1331275"
+  },
+  "menu.sort.attributes": "Атрибуты",
+  "@menu.sort.attributes": {
+    "sourceHash": "4b0ed88"
   },
   "menu.sort.ascending": "По возрастанию",
   "@menu.sort.ascending": {

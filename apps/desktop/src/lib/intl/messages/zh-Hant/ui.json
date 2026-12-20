@@ -143,6 +143,18 @@
   "@ui.loadingIcon.loaded": {
     "sourceHash": "69d2b22"
   },
+  "ui.loadingIcon.readingTags": "正在讀取標籤⋯",
+  "@ui.loadingIcon.readingTags": {
+    "sourceHash": "c4a8191"
+  },
+  "ui.loadingIcon.readingTagsAmount": "{doneText}，共 {totalText}",
+  "@ui.loadingIcon.readingTagsAmount": {
+    "sourceHash": "edce3be"
+  },
+  "ui.loadingIcon.readingTagsAria": "正在讀取標籤",
+  "@ui.loadingIcon.readingTagsAria": {
+    "sourceHash": "42e0dd1"
+  },
   "ui.loadingIcon.loadingBackupIndex": "正在載入備份索引：{amountText}",
   "@ui.loadingIcon.loadingBackupIndex": {
     "sourceHash": "965d284"

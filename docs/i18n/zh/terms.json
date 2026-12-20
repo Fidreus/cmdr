@@ -4638,5 +4638,24 @@
     "other": {
       "chosen": "系统托盘"
     }
+  },
+  "file-flag": {
+    "chosen": "标志",
+    "confidence": "high",
+    "sources": "Double Commander zh (Flags: → 标志：); catalog fileOperations.attributes.flags = 标志 (Change attributes dialog)",
+    "note": "The Attributes column tooltip (fileExplorer.attributes.tooltipFlags) copies the Change attributes dialog's 标志. transfer.metadataClass.lockedAndHidden says 标记 in prose; the label is 标志.",
+    "accept": ["标记"]
+  },
+  "append-only": {
+    "chosen": "仅追加",
+    "confidence": "tentative",
+    "sources": "No pile hit (macOS Finder has no UI for uappnd); Chinese chattr/chflags docs render the a/uappnd attribute as 仅追加 / 只能追加",
+    "note": "The column's flag letter stays the fixed English initial (A), so the Chinese name needn't carry a letter."
+  },
+  "no-dump": {
+    "chosen": "不转储",
+    "confidence": "tentative",
+    "sources": "No pile hit; Chinese chattr/chflags docs render nodump (chattr d) as 不转储, dump being 转储 in Microsoft terminology",
+    "note": "The column's flag letter stays the fixed English initial (N)."
   }
 }

@@ -55,6 +55,10 @@
   "@fileExplorer.openWith.notOnThisMac": {
     "sourceHash": "d5778f7"
   },
+  "fileExplorer.attributes.appendOnly": "Solo agregar",
+  "@fileExplorer.attributes.appendOnly": {
+    "sourceHash": "a13b066"
+  },
   "fileExplorer.fileIcon.archiveBadge": "Esto es un archivo comprimido. Presiona {shortcut} para abrirlo como una carpeta.",
   "@fileExplorer.fileIcon.archiveBadge": {
     "sourceHash": "9b0090d"

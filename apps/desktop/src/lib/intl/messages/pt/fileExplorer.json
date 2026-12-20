@@ -1226,6 +1226,14 @@
   "@fileExplorer.columns.added": {
     "sourceHash": "6b02e0d"
   },
+  "fileExplorer.columns.tags": "Etiquetas",
+  "@fileExplorer.columns.tags": {
+    "sourceHash": "1331275"
+  },
+  "fileExplorer.columns.attributes": "Atributos",
+  "@fileExplorer.columns.attributes": {
+    "sourceHash": "4b0ed88"
+  },
   "fileExplorer.columns.dateSortMenu": "Escolher a data para ordenar",
   "@fileExplorer.columns.dateSortMenu": {
     "sourceHash": "bd7d8ef"
@@ -1327,6 +1335,30 @@
   "fileExplorer.list.rowGitStatus": "{status} no git",
   "@fileExplorer.list.rowGitStatus": {
     "sourceHash": "8c3bdc9"
+  },
+  "fileExplorer.list.rowTags": "etiquetas: {tags}",
+  "@fileExplorer.list.rowTags": {
+    "sourceHash": "6bdb3ce"
+  },
+  "fileExplorer.list.rowAttributes": "atributos: {value}",
+  "@fileExplorer.list.rowAttributes": {
+    "sourceHash": "935dcd9"
+  },
+  "fileExplorer.attributes.appendOnly": "Somente acréscimo",
+  "@fileExplorer.attributes.appendOnly": {
+    "sourceHash": "4fa20a9"
+  },
+  "fileExplorer.attributes.noDump": "Sem backup",
+  "@fileExplorer.attributes.noDump": {
+    "sourceHash": "d1fee37"
+  },
+  "fileExplorer.attributes.tooltipPermissions": "Permissões: {mode}",
+  "@fileExplorer.attributes.tooltipPermissions": {
+    "sourceHash": "ab51bb2"
+  },
+  "fileExplorer.attributes.tooltipFlags": "Sinalizadores: {flags}",
+  "@fileExplorer.attributes.tooltipFlags": {
+    "sourceHash": "022110b"
   },
   "fileExplorer.dirSize.updatingIndexTooltip": "Atualizando o índice: o tamanho pode mudar.",
   "@fileExplorer.dirSize.updatingIndexTooltip": {

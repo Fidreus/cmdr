@@ -4315,5 +4315,23 @@
     "confidence": "high",
     "forms": "the Linux branch's place for a background app's icon: trong khay hệ thống; the macOS branch says thanh menu",
     "sources": "KDE kwalletd6.po and plasma-desktop (system tray → khay hệ thống); Microsoft terminology (system tray → khay hệ thống)"
+  },
+  "file-flag": {
+    "chosen": "cờ",
+    "confidence": "high",
+    "sources": "Microsoft TBX flag (a marker used by a computer) → cờ; catalog fileOperations.attributes.flags → Cờ; git.po cờ chỉ mục",
+    "forms": "Flags: {flags} → Cờ: {flags}"
+  },
+  "append-only": {
+    "chosen": "chỉ ghi thêm",
+    "confidence": "tentative",
+    "sources": "No pile hit for Append-only; built from the catalog's Ghi (write, fileOperations.attributes.write) and Chỉ đọc (read-only); MS append → gắn thêm is a table-query sense",
+    "forms": "flag name → Chỉ ghi thêm"
+  },
+  "no-dump": {
+    "chosen": "không sao lưu",
+    "confidence": "tentative",
+    "sources": "No pile hit for nodump; MS TBX dump (a duplicate for safeguarding) → bản sao lưu, so the flag reads as its effect",
+    "forms": "flag name → Không sao lưu"
   }
 }

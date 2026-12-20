@@ -142,6 +142,8 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 - `commands.tagsToggle*.label` ship `Activer/désactiver le tag …`, the slash form style.md forbids (`toggle` ruling:
   `Activer ou désactiver`). Fixing changes macOS-read text, a plain translation edit with its reason in the commit;
   until then the keys sit in the ruling's `exceptions`.
+- `fileExplorer.attributes.appendOnly` (`Ajout seul`) and `noDump` (`Exclu des sauvegardes`) are coined: no French
+  source names these chflags flags. Confirm they read naturally in the Attributes tooltip beside `Verrouillé`, `Caché`.
 
 ## Overflow (check against the `en-XA` pseudolocale)
 

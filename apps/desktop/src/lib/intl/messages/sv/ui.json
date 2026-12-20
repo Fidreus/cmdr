@@ -144,6 +144,18 @@
   "@ui.loadingIcon.loaded": {
     "sourceHash": "69d2b22"
   },
+  "ui.loadingIcon.readingTags": "Läser taggar…",
+  "@ui.loadingIcon.readingTags": {
+    "sourceHash": "c4a8191"
+  },
+  "ui.loadingIcon.readingTagsAmount": "{doneText} av {totalText}",
+  "@ui.loadingIcon.readingTagsAmount": {
+    "sourceHash": "edce3be"
+  },
+  "ui.loadingIcon.readingTagsAria": "Läser taggar",
+  "@ui.loadingIcon.readingTagsAria": {
+    "sourceHash": "42e0dd1"
+  },
   "ui.loadingIcon.loadingBackupIndex": "Läser in säkerhetskopians index: {amountText}",
   "@ui.loadingIcon.loadingBackupIndex": {
     "sourceHash": "965d284"

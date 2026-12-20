@@ -216,6 +216,38 @@
   "@commands.viewToggleAutoColumnWidths.description": {
     "sourceHash": "7347328"
   },
+  "commands.viewToggleColumnTags.label": "Visa eller göm kolumnen Taggar",
+  "@commands.viewToggleColumnTags.label": {
+    "sourceHash": "05c9061"
+  },
+  "commands.viewToggleColumnTags.description": "Listar varje objekts taggar i en egen kolumn.",
+  "@commands.viewToggleColumnTags.description": {
+    "sourceHash": "e3d24df"
+  },
+  "commands.viewToggleColumnSize.label": "Visa eller göm kolumnen Storlek",
+  "@commands.viewToggleColumnSize.label": {
+    "sourceHash": "6dd873a"
+  },
+  "commands.viewToggleColumnSize.description": "Visar storleken på varje fil och den totala storleken på varje mapp.",
+  "@commands.viewToggleColumnSize.description": {
+    "sourceHash": "566e77e"
+  },
+  "commands.viewToggleColumnDate.label": "Visa eller göm kolumnen Datum",
+  "@commands.viewToggleColumnDate.label": {
+    "sourceHash": "270ec37"
+  },
+  "commands.viewToggleColumnDate.description": "Visar ändringsdatum, eller skapelsedatum eller tilläggsdatum när du sorterar efter något av dem.",
+  "@commands.viewToggleColumnDate.description": {
+    "sourceHash": "30a0201"
+  },
+  "commands.viewToggleColumnAttributes.label": "Visa eller göm kolumnen Attribut",
+  "@commands.viewToggleColumnAttributes.label": {
+    "sourceHash": "7005a78"
+  },
+  "commands.viewToggleColumnAttributes.description": "Visar varje objekts behörigheter och flaggor, som låst eller dold.",
+  "@commands.viewToggleColumnAttributes.description": {
+    "sourceHash": "631d579"
+  },
   "commands.viewCalculateFolderSizes.label": "Beräkna mappstorlekar",
   "@commands.viewCalculateFolderSizes.label": {
     "sourceHash": "d2a83da"
@@ -307,6 +339,14 @@
   "commands.sortByAdded.label": "Sortera efter tilläggsdatum",
   "@commands.sortByAdded.label": {
     "sourceHash": "d89aba6"
+  },
+  "commands.sortByTags.label": "Sortera efter taggar",
+  "@commands.sortByTags.label": {
+    "sourceHash": "3bfa3b5"
+  },
+  "commands.sortByAttributes.label": "Sortera efter attribut",
+  "@commands.sortByAttributes.label": {
+    "sourceHash": "a2bd3b9"
   },
   "commands.sortAscending.label": "Sortera stigande",
   "@commands.sortAscending.label": {

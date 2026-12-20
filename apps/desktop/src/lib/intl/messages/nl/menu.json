@@ -286,6 +286,27 @@
   "@menu.view.showHiddenFiles": {
     "sourceHash": "b5ede7f"
   },
+  "menu.view.columns": "Kolommen",
+  "@menu.view.columns": {
+    "sourceHash": "53aade7"
+  },
+  "menu.view.column.tags": "Tags",
+  "@menu.view.column.tags": {
+    "sourceHash": "1331275",
+    "sameAsSourceJustification": "Dutch macOS Finder and this catalog (menu.tag.rowLabel) say Tags; the nl tag ruling is tag/tags."
+  },
+  "menu.view.column.size": "Grootte",
+  "@menu.view.column.size": {
+    "sourceHash": "1af8519"
+  },
+  "menu.view.column.date": "Datum",
+  "@menu.view.column.date": {
+    "sourceHash": "99c40ab"
+  },
+  "menu.view.column.attributes": "Kenmerken",
+  "@menu.view.column.attributes": {
+    "sourceHash": "4b0ed88"
+  },
   "menu.view.autoColumnWidths": "Automatische kolombreedte",
   "@menu.view.autoColumnWidths": {
     "sourceHash": "7529b8e"
@@ -371,6 +392,15 @@
   "menu.sort.dateAdded": "Toevoegingsdatum",
   "@menu.sort.dateAdded": {
     "sourceHash": "3321b9f"
+  },
+  "menu.sort.tags": "Tags",
+  "@menu.sort.tags": {
+    "sourceHash": "1331275",
+    "sameAsSourceJustification": "Dutch macOS Finder and this catalog (menu.tag.rowLabel) say Tags; the nl tag ruling is tag/tags."
+  },
+  "menu.sort.attributes": "Kenmerken",
+  "@menu.sort.attributes": {
+    "sourceHash": "4b0ed88"
   },
   "menu.sort.ascending": "Oplopend",
   "@menu.sort.ascending": {

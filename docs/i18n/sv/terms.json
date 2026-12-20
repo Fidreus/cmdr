@@ -4493,5 +4493,36 @@
     "confidence": "high",
     "sources": "macOS AppKit (Anslutningen avbröts); catalog (errors.listing.interrupted.title Avbruten)",
     "forms": "agrees with its noun: a suggestion (förslag, neuter) → Avbrutet (activity.proposal.interrupted)"
+  },
+  "file-flag": {
+    "chosen": "flagga",
+    "accept": ["flaggor", "flaggorna", "flaggan"],
+    "confidence": "high",
+    "sources": "Microsoft terminology flag → flagga (marker sense); Thunar ”den körbara flaggan”; git.po flaggor; the shipped fileOperations.attributes.flags Flaggor",
+    "note": "Flag names in prose stay lowercase adjectives (låst, dold); as labels they are capitalized like the dialog's Låst / Dold."
+  },
+  "append-only": {
+    "chosen": "får bara utökas",
+    "confidence": "tentative",
+    "sources": "No pile hit (macOS, Microsoft, Linux, git); coined from the meaning, shaped as a state like Låst / Skrivskyddad",
+    "avoid": [
+      {
+        "form": "Bara tillägg",
+        "why": "Tillägg is the file-extension column, so it reads as extensions only"
+      }
+    ],
+    "note": "The column letter stays the fixed English A; the name needn't start with it."
+  },
+  "no-dump": {
+    "chosen": "ingen säkerhetskopiering",
+    "confidence": "tentative",
+    "sources": "No pile hit (macOS, Microsoft, Linux, git); coined from the meaning (backup tools skip the item), säkerhetskopia per the catalog's backup wording",
+    "avoid": [
+      {
+        "form": "No-dump",
+        "why": "dump means nothing to a Swedish reader outside a Unix man page"
+      }
+    ],
+    "note": "The column letter stays the fixed English N; the name needn't start with it."
   }
 }

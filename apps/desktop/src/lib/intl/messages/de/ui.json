@@ -144,9 +144,17 @@
   "@ui.loadingIcon.loaded": {
     "sourceHash": "69d2b22"
   },
+  "ui.loadingIcon.readingTags": "Tags werden gelesen …",
+  "@ui.loadingIcon.readingTags": {
+    "sourceHash": "c4a8191"
+  },
   "ui.loadingIcon.readingTagsAmount": "{doneText} von {totalText}",
   "@ui.loadingIcon.readingTagsAmount": {
     "sourceHash": "edce3be"
+  },
+  "ui.loadingIcon.readingTagsAria": "Tags werden gelesen",
+  "@ui.loadingIcon.readingTagsAria": {
+    "sourceHash": "42e0dd1"
   },
   "ui.loadingIcon.loadingBackupIndex": "Backup-Index wird geladen: {amountText}",
   "@ui.loadingIcon.loadingBackupIndex": {

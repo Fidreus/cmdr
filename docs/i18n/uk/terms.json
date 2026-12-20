@@ -2468,7 +2468,8 @@
     "confidence": "high",
     "sources": "macOS AppKit Accessibility (List → Список); MS (list → список)",
     "exceptions": {
-      "fileOperations.validation.notPortable.reservedName": "Verb sense: the share may list the item under another name → показувати; not the noun список."
+      "fileOperations.validation.notPortable.reservedName": "Verb sense: the share may list the item under another name → показувати; not the noun список.",
+      "commands.viewToggleColumnTags.description": "English «Lists» is the verb (shows in a column), not a UI list; Ukrainian says «Показує»."
     }
   },
   "listing": {
@@ -5284,5 +5285,24 @@
     "confidence": "high",
     "forms": "in the cloud → у хмарі (в хмарі after a vowel); from the cloud → із хмари; adjective → хмарний (Хмарне сховище)",
     "sources": "macOS Finder (у хмарі, Хмарне сховище, хмарний сервіс); Microsoft TBX хмара; Dolphin Хмара"
+  },
+  "file-flag": {
+    "chosen": "прапорці",
+    "confidence": "tentative",
+    "sources": "Cmdr catalog: fileOperations.attributes.flags «Прапорці» (the Change attributes dialog's section) and git.po «прапорці»; Double Commander uses «Позначки:»; transfer.metadataClass.lockedAndHidden uses «позначки» in prose.",
+    "accept": ["прапор", "позначк"],
+    "note": "The tooltip «Прапорці: {flags}» copies the dialog section's name; «позначки» is an accepted prose synonym."
+  },
+  "append-only": {
+    "chosen": "Лише додавання",
+    "confidence": "tentative",
+    "sources": "No pile hit (macOS, Microsoft, Linux, orthodox); coined after the sibling «Тільки читання» frame, meaning the file can only be appended to.",
+    "accept": ["лише додаван", "тільки додаван"]
+  },
+  "no-dump": {
+    "chosen": "Без резервного копіювання",
+    "confidence": "tentative",
+    "sources": "No pile hit (macOS, Microsoft, Linux, orthodox); describes the effect (backup tools skip the item), using macOS's «резервне копіювання».",
+    "accept": ["резервн"]
   }
 }

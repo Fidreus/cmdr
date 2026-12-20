@@ -101,3 +101,6 @@ settled wording into `terms.json` (and `decisions.md` when the reason is worth k
 - **Change attributes labels** (`fileOperations.attributes.archive`, `.flags`, `.nameMixed`): `Arquivo morto` for the
   Windows Archive attribute (attrib.exe pt-BR, no Windows UI string in the pile), `Sinalizadores` (MS TBX flag) for the
   Locked and Hidden section, and `vários` for mixed owners. Confirm or give the Windows / Finder wording.
+- **Attributes column flag names** (`fileExplorer.attributes.appendOnly`, `.noDump`): `Somente acréscimo` (built on
+  `Somente leitura`) and `Sem backup` (says what nodump does), no pile source for either. Confirm or give a better-known
+  pt-BR wording.

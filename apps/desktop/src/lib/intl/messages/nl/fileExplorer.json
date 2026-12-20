@@ -1232,6 +1232,15 @@
   "@fileExplorer.columns.added": {
     "sourceHash": "6b02e0d"
   },
+  "fileExplorer.columns.tags": "Tags",
+  "@fileExplorer.columns.tags": {
+    "sourceHash": "1331275",
+    "sameAsSourceJustification": "Dutch macOS Finder and this catalog (menu.tag.rowLabel) say Tags; the nl tag ruling is tag/tags."
+  },
+  "fileExplorer.columns.attributes": "Kenmerken",
+  "@fileExplorer.columns.attributes": {
+    "sourceHash": "4b0ed88"
+  },
   "fileExplorer.columns.dateSortMenu": "Kies de datum om op te sorteren",
   "@fileExplorer.columns.dateSortMenu": {
     "sourceHash": "bd7d8ef"
@@ -1334,6 +1343,30 @@
   "@fileExplorer.list.rowGitStatus": {
     "sourceHash": "8c3bdc9",
     "sameAsSourceJustification": "Dutch says it the same way: “in” is the Dutch preposition, and git stays lowercase as in nl’s other git copy (fileExplorer.git.portalIntro.title)."
+  },
+  "fileExplorer.list.rowTags": "tags {tags}",
+  "@fileExplorer.list.rowTags": {
+    "sourceHash": "6bdb3ce"
+  },
+  "fileExplorer.list.rowAttributes": "kenmerken {value}",
+  "@fileExplorer.list.rowAttributes": {
+    "sourceHash": "935dcd9"
+  },
+  "fileExplorer.attributes.appendOnly": "Alleen toevoegen",
+  "@fileExplorer.attributes.appendOnly": {
+    "sourceHash": "4fa20a9"
+  },
+  "fileExplorer.attributes.noDump": "Geen back-up",
+  "@fileExplorer.attributes.noDump": {
+    "sourceHash": "d1fee37"
+  },
+  "fileExplorer.attributes.tooltipPermissions": "Bevoegdheden: {mode}",
+  "@fileExplorer.attributes.tooltipPermissions": {
+    "sourceHash": "ab51bb2"
+  },
+  "fileExplorer.attributes.tooltipFlags": "Vlaggen: {flags}",
+  "@fileExplorer.attributes.tooltipFlags": {
+    "sourceHash": "022110b"
   },
   "fileExplorer.dirSize.updatingIndexTooltip": "Index wordt bijgewerkt: grootte kan veranderen.",
   "@fileExplorer.dirSize.updatingIndexTooltip": {

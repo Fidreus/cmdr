@@ -66,7 +66,8 @@
       "menu.sort.dateAdded": "Finder's own Date Added label is Fecha de inclusión (LocalizableMerged N169.38 / N230, es.lproj), and the @key asks for Finder's exact wording.",
       "fileExplorer.dateTooltip.dateAdded": "Same English as menu.sort.dateAdded, so the same Finder label Fecha de inclusión.",
       "commands.sortByAdded.label": "Names the Finder date label Fecha de inclusión, parallel with Ordenar por fecha de creación.",
-      "fileExplorer.list.rowAdded": "The spoken row date names the same Finder label, parallel with modificación: {date}."
+      "fileExplorer.list.rowAdded": "The spoken row date names the same Finder label, parallel with modificación: {date}.",
+      "commands.viewToggleColumnDate.description": "“added date” is the Date added column, which the catalog names fecha de inclusión (commands.sortByAdded.label, menu.sort.dateAdded), not the verb add"
     },
     "sources": "macOS Finder (Añadir, Añadir a favoritos, Añadir al Dock, Añadir etiquetas…)",
     "decision": "Añadir a un informe ya enviado"
@@ -1960,7 +1961,10 @@
     "accept": ["listas"],
     "forms": "the switcher's Servers row → la lista Servidores (unquoted); stop listing X → quitar X de la lista",
     "confidence": "high",
-    "sources": "macOS Finder (visualización como lista); catalog la lista Servidores / la lista de servidores"
+    "sources": "macOS Finder (visualización como lista); catalog la lista Servidores / la lista de servidores",
+    "exceptions": {
+      "commands.viewToggleColumnTags.description": "English “Lists” is the verb (shows), not a UI list; Muestra matches the sibling column descriptions"
+    }
   },
   "listing": {
     "chosen": "listar",
@@ -4582,5 +4586,34 @@
     "accept": ["claves privadas"],
     "confidence": "high",
     "sources": "Microsoft TBX private key → clave privada (ESP); GNOME Seahorse and gnome-control-center Private key → Clave privada; catalog ai.cloudConsent.askCmdr.protectedContents"
+  },
+  "file-flag": {
+    "chosen": "marcas",
+    "accept": ["marca", "Marcas"],
+    "confidence": "tentative",
+    "sources": "Cmdr catalog fileOperations.attributes.flags = Marcas and transfer.metadataClass.lockedAndHidden (las marcas “Bloqueado” y “Oculto”); Microsoft TBX flag → marca; Double Commander Flags: → Opciones (rejected: reads as settings); git keeps flags in English (rejected)",
+    "note": "Hover line Flags: {flags} → Marcas: {flags}. Flag names follow the Change attributes dialog: Bloqueado, Oculto, Solo añadir, Sin volcado.",
+    "avoid": [
+      {
+        "form": "flags",
+        "why": "English loanword; only git's developer catalog uses it"
+      },
+      {
+        "form": "opciones",
+        "why": "reads as settings"
+      }
+    ]
+  },
+  "append-only": {
+    "chosen": "Solo añadir",
+    "confidence": "tentative",
+    "sources": "No pile hits (macOS, Microsoft, Linux, orthodox) for append-only or uappnd; built from the add ruling (añadir), like solo lectura for read-only",
+    "note": "es-419 forks it to Solo agregar (add → agregar). The column letter is a fixed English A, not localized."
+  },
+  "no-dump": {
+    "chosen": "Sin volcado",
+    "confidence": "tentative",
+    "sources": "No pile hits for nodump or no-dump; dump → volcado is the usual Spanish technical term (volcado de memoria); kept literal like the English chflags name",
+    "note": "The column letter is a fixed English N, not localized. Sin copia de seguridad was considered and dropped: longer, and it would need an es-419 fork (respaldo)."
   }
 }

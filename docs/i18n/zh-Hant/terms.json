@@ -5181,5 +5181,34 @@
     "forms": "a status tag → 已中斷 (activity.proposal.interrupted); an error title → 操作被中斷 (errors.listing.interrupted.title)",
     "confidence": "high",
     "sources": "AP-TW AppKit Common 連線中斷; catalog errors.listing.interrupted.*, errors.listing.connectionDropped.title"
+  },
+  "file-flag": {
+    "chosen": "旗標",
+    "accept": ["標記"],
+    "confidence": "high",
+    "sources": "Cmdr catalog fileOperations.attributes.flags (旗標); Double Commander zh-TW Flags: → 旗標:; git zh-TW index flags → 旗標. No macOS or Microsoft hit.",
+    "note": "The macOS chflags markers (Locked, Hidden, Append-only, No-dump). transfer.metadataClass.lockedAndHidden says 標記 in prose, which stays an accepted synonym."
+  },
+  "append-only": {
+    "chosen": "只能附加",
+    "confidence": "tentative",
+    "sources": "No pile hit for the compound; Microsoft TBX append → 附加 (HKG, TWN). Spoken 只能 over written 僅限, per style.md § Voice.",
+    "avoid": [
+      {
+        "form": "追加",
+        "why": "Double Commander's form; reads mainland-leaning beside Microsoft's 附加"
+      }
+    ]
+  },
+  "no-dump": {
+    "chosen": "不備份",
+    "confidence": "tentative",
+    "sources": "No pile hit; Microsoft TBX dump → 傾印 is debugger jargon. Named by its effect (backup tools skip the item).",
+    "avoid": [
+      {
+        "form": "不傾印",
+        "why": "傾印 is Microsoft's crash-dump jargon; a reader can't tell it means backups skip the item"
+      }
+    ]
   }
 }

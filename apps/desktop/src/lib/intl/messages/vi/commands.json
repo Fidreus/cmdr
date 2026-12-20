@@ -216,6 +216,38 @@
   "@commands.viewToggleAutoColumnWidths.description": {
     "sourceHash": "7347328"
   },
+  "commands.viewToggleColumnTags.label": "Hiển thị hoặc ẩn cột Thẻ",
+  "@commands.viewToggleColumnTags.label": {
+    "sourceHash": "05c9061"
+  },
+  "commands.viewToggleColumnTags.description": "Liệt kê thẻ của từng mục trong một cột riêng.",
+  "@commands.viewToggleColumnTags.description": {
+    "sourceHash": "e3d24df"
+  },
+  "commands.viewToggleColumnSize.label": "Hiển thị hoặc ẩn cột Kích cỡ",
+  "@commands.viewToggleColumnSize.label": {
+    "sourceHash": "6dd873a"
+  },
+  "commands.viewToggleColumnSize.description": "Hiển thị kích cỡ của từng tệp và tổng kích cỡ của từng thư mục.",
+  "@commands.viewToggleColumnSize.description": {
+    "sourceHash": "566e77e"
+  },
+  "commands.viewToggleColumnDate.label": "Hiển thị hoặc ẩn cột Ngày",
+  "@commands.viewToggleColumnDate.label": {
+    "sourceHash": "270ec37"
+  },
+  "commands.viewToggleColumnDate.description": "Hiển thị ngày sửa đổi, hoặc ngày tạo hay ngày thêm khi bạn sắp xếp theo ngày đó.",
+  "@commands.viewToggleColumnDate.description": {
+    "sourceHash": "30a0201"
+  },
+  "commands.viewToggleColumnAttributes.label": "Hiển thị hoặc ẩn cột Thuộc tính",
+  "@commands.viewToggleColumnAttributes.label": {
+    "sourceHash": "7005a78"
+  },
+  "commands.viewToggleColumnAttributes.description": "Hiển thị quyền và cờ của từng mục, như bị khóa hay ẩn.",
+  "@commands.viewToggleColumnAttributes.description": {
+    "sourceHash": "631d579"
+  },
   "commands.viewCalculateFolderSizes.label": "Tính toán kích cỡ thư mục",
   "@commands.viewCalculateFolderSizes.label": {
     "sourceHash": "d2a83da"
@@ -307,6 +339,14 @@
   "commands.sortByAdded.label": "Sắp xếp theo ngày thêm",
   "@commands.sortByAdded.label": {
     "sourceHash": "d89aba6"
+  },
+  "commands.sortByTags.label": "Sắp xếp theo thẻ",
+  "@commands.sortByTags.label": {
+    "sourceHash": "3bfa3b5"
+  },
+  "commands.sortByAttributes.label": "Sắp xếp theo thuộc tính",
+  "@commands.sortByAttributes.label": {
+    "sourceHash": "a2bd3b9"
   },
   "commands.sortAscending.label": "Sắp xếp tăng dần",
   "@commands.sortAscending.label": {

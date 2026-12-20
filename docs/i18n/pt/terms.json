@@ -1917,7 +1917,11 @@
         "why": "the Finder color tag's word (`tag`); tags (as in tags ID3) keeps the two from reading as one thing"
       }
     ],
-    "sources": "shipped catalog: the six multiRename media-tag keys (readingTags, renameWaitsTooltip, startingTooltip, queuedAnnounce, status.unreadable, reason.unreadable); Double Commander pt-BR says etiquetas mp3, which collides with Finder's Etiquetas (TG5, TG6)"
+    "sources": "shipped catalog: the six multiRename media-tag keys (readingTags, renameWaitsTooltip, startingTooltip, queuedAnnounce, status.unreadable, reason.unreadable); Double Commander pt-BR says etiquetas mp3, which collides with Finder's Etiquetas (TG5, TG6)",
+    "exceptions": {
+      "ui.loadingIcon.readingTags": "Finder tags (the tags sort), not media tags: the Finder tag ruling etiqueta applies",
+      "ui.loadingIcon.readingTagsAria": "Finder tags (the tags sort), not media tags: the Finder tag ruling etiqueta applies"
+    }
   },
   "memory": {
     "chosen": "memória",
@@ -4396,5 +4400,29 @@
     "confidence": "high",
     "sources": "MS pt-BR TBX private key → chave privada; Seahorse and GNOME Settings pt-BR Chave privada; catalog ai.cloudConsent.askCmdr.protectedContents.",
     "accept": ["chaves privadas", "Chaves privadas", "Chave privada"]
+  },
+  "file-flag": {
+    "chosen": "sinalizador",
+    "accept": ["sinalizadores", "marcador"],
+    "confidence": "high",
+    "sources": "Catalog: fileOperations.attributes.flags already ships Sinalizadores (Change attributes dialog), reused for one control one name; git pt-BR glosses flags as sinalizadores; Double Commander's Bandeiras is a literal calque",
+    "avoid": [
+      {
+        "form": "bandeiras",
+        "why": "literal calque (Double Commander), not a pt-BR file-system term"
+      }
+    ]
+  },
+  "append-only": {
+    "chosen": "Somente acréscimo",
+    "confidence": "tentative",
+    "sources": "No pile hit (macOS, Microsoft, Linux, orthodox); built on the catalog's Somente leitura pattern; review queue",
+    "note": "The column letter is fixed (A), so this is the spelled-out name only."
+  },
+  "no-dump": {
+    "chosen": "Sem backup",
+    "confidence": "tentative",
+    "sources": "No pile hit; dump is the backup tool, so the name says what the flag does (backup tools skip the item); review queue",
+    "note": "The column letter is fixed (N), so this is the spelled-out name only."
   }
 }

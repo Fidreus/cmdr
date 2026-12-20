@@ -4955,5 +4955,26 @@
       "accept": ["rendszertálc", "tálc"],
       "note": "KDE plasma-desktop system tray → rendszertálca, also Microsoft's system tray; the final a lengthens before a suffix (a rendszertálcán), hence the rendszertálc stem. Tentative over KDE's other form paneltálca."
     }
+  },
+  "file-flag": {
+    "chosen": "jelző",
+    "confidence": "high",
+    "accept": ["jelző"],
+    "forms": "Flags (label) → Jelzők; Flags: {flags} → Jelzők: {flags}; Locked and Hidden flags → „Zárolt” és „Rejtett” jelzők",
+    "sources": "Double Commander doublecmd.po \"Flags:\" → \"Jelzők:\"; shipped fileOperations.attributes.flags and transfer.metadataClass.lockedAndHidden"
+  },
+  "append-only": {
+    "chosen": "Csak hozzáfűzhető",
+    "confidence": "tentative",
+    "accept": ["hozzáfűzhető"],
+    "note": "No pile hit for append-only in any source; built on the pile's hozzáfűz (append) plus the csak olvasható pattern for read-only. The column letter stays the fixed English A.",
+    "sources": "no direct pile hit; hozzáfűz from the Microsoft TBX append sense (see the add ruling's avoid note), csak olvasható pattern from macOS Finder"
+  },
+  "no-dump": {
+    "chosen": "Mentésből kizárva",
+    "confidence": "tentative",
+    "accept": ["mentésből kizárva", "kizárva"],
+    "note": "No pile hit for nodump; describes the effect (backup tools skip it) as a -va state like the other flag names, with the style digest's excluded → kizárva. The column letter stays the fixed English N.",
+    "sources": "no pile hit; excluded → kizárva per docs/i18n/hu/style.md top traps"
   }
 }

@@ -284,6 +284,28 @@
   "@menu.view.showHiddenFiles": {
     "sourceHash": "b5ede7f"
   },
+  "menu.view.columns": "Colonnes",
+  "@menu.view.columns": {
+    "sourceHash": "53aade7"
+  },
+  "menu.view.column.tags": "Tags",
+  "@menu.view.column.tags": {
+    "sourceHash": "1331275",
+    "sameAsSourceJustification": "French Finder names the tags row Tags; same word as the column header fileExplorer.columns.tags and menu.tag.rowLabel."
+  },
+  "menu.view.column.size": "Taille",
+  "@menu.view.column.size": {
+    "sourceHash": "1af8519"
+  },
+  "menu.view.column.date": "Date",
+  "@menu.view.column.date": {
+    "sourceHash": "99c40ab",
+    "sameAsSourceJustification": "Date is the same word in French (Finder’s Date de modification family; shipped multiRename.mediaEditor.preset.date)."
+  },
+  "menu.view.column.attributes": "Attributs",
+  "@menu.view.column.attributes": {
+    "sourceHash": "4b0ed88"
+  },
   "menu.view.autoColumnWidths": "Largeur automatique des colonnes",
   "@menu.view.autoColumnWidths": {
     "sourceHash": "7529b8e"
@@ -370,6 +392,15 @@
   "menu.sort.dateAdded": "Date de l’ajout",
   "@menu.sort.dateAdded": {
     "sourceHash": "3321b9f"
+  },
+  "menu.sort.tags": "Tags",
+  "@menu.sort.tags": {
+    "sourceHash": "1331275",
+    "sameAsSourceJustification": "French Finder’s Trier par menu lists Tags; terms.json tag rules tag."
+  },
+  "menu.sort.attributes": "Attributs",
+  "@menu.sort.attributes": {
+    "sourceHash": "4b0ed88"
   },
   "menu.sort.ascending": "Croissant",
   "@menu.sort.ascending": {

@@ -948,7 +948,8 @@
     "sources": "macOS Finder/SystemSettings (Seznam), AppKit (Seznam…); MS (seznam)",
     "note": "Seznam is also the Brief view mode name (TC); context keeps them apart.",
     "exceptions": {
-      "fileOperations.validation.notPortable.reservedName": "Verb sense: the share may list the item under another name → vypsat; not the noun seznam."
+      "fileOperations.validation.notPortable.reservedName": "Verb sense: the share may list the item under another name → vypsat; not the noun seznam.",
+      "commands.viewToggleColumnTags.description": "English \"Lists\" is the verb here (shows in a column), not a list noun; Vypíše carries it"
     }
   },
   "load": {
@@ -4616,7 +4617,11 @@
     "forms": "m.: pl. tagy, gen. pl. tagů; reading tags → čtou se tagy (multiRename.readingTags)",
     "confidence": "high",
     "sources": "Mp3tag cs and the Czech foobar2000/Mp3tag community (tag, tagy, ID3 tag)",
-    "note": "Finder color tags stay značka (tag concept); the audio or EXIF metadata inside a file is tag, as Czech music software says it."
+    "note": "Finder color tags stay značka (tag concept); the audio or EXIF metadata inside a file is tag, as Czech music software says it.",
+    "exceptions": {
+      "ui.loadingIcon.readingTags": "these are Finder tags (the tags sort), the tag concept: značky, not media tagy",
+      "ui.loadingIcon.readingTagsAria": "these are Finder tags (the tags sort), the tag concept: značky, not media tagy"
+    }
   },
   "backup": {
     "chosen": "záloha",
@@ -5053,5 +5058,26 @@
       }
     ],
     "note": "m.: pl. privátní klíče; a file holding a private key → soubor s privátním klíčem"
+  },
+  "file-flag": {
+    "chosen": "příznak",
+    "accept": ["příznak"],
+    "forms": "m.: pl. příznaky, gen. pl. příznaků; label/header → Příznaky (fileOperations.attributes.flags)",
+    "sources": "Double Commander cs Flags: → Příznaky:; catalog fileOperations.attributes.flags → Příznaky, transfer.metadataClass.lockedAndHidden → příznaky Zamčeno a Skryté",
+    "confidence": "high"
+  },
+  "append-only": {
+    "chosen": "Jen přidávání",
+    "accept": ["přidáván"],
+    "sources": "no hit in the pile (macOS, Microsoft, Linux, orthodox); coined from přidat (add concept) to sit beside the state labels Zamčeno and Skryté",
+    "confidence": "tentative",
+    "note": "Flag name in the Attributes column hover text (fileExplorer.attributes.appendOnly). The one-letter code is a fixed English initial, so the Czech name needn't start with A."
+  },
+  "no-dump": {
+    "chosen": "Bez zálohování",
+    "accept": ["zálohován"],
+    "sources": "no hit in the pile (macOS, Microsoft, Linux, orthodox); says what the flag does (backup tools skip the item)",
+    "confidence": "tentative",
+    "note": "Flag name in the Attributes column hover text (fileExplorer.attributes.noDump). The one-letter code is a fixed English initial, so the Czech name needn't start with N."
   }
 }

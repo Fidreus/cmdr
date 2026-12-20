@@ -2824,7 +2824,8 @@
     "confidence": "high",
     "sources": "macOS AppKit (List → Список); Finder ViewOptionsWindow; MS",
     "exceptions": {
-      "fileOperations.validation.notPortable.reservedName": "Verb sense: the share may list the item under another name → показывать; not the noun список."
+      "fileOperations.validation.notPortable.reservedName": "Verb sense: the share may list the item under another name → показывать; not the noun список.",
+      "commands.viewToggleColumnTags.description": "English \"Lists\" is the verb (shows in a column), not a UI list noun; rendered «Показать»"
     }
   },
   "listing": {
@@ -6725,5 +6726,23 @@
     "confidence": "high",
     "sources": "MS TBX private key → закрытый ключ; GNOME Seahorse and gnome-control-center Private key → Закрытый ключ; catalog ai.cloudConsent.askCmdr.protectedContents (файл с закрытым ключом); macOS has no hit",
     "forms": "Private keys (a category) → Закрытые ключи"
+  },
+  "file-flag": {
+    "chosen": "флаги",
+    "confidence": "high",
+    "accept": ["флаг", "флажк"],
+    "sources": "Double Commander doublecmd.po «Flags:» → «Флаги:»; catalog fileOperations.attributes.flags «Флаги»; no macOS or Microsoft hit"
+  },
+  "append-only": {
+    "chosen": "Только добавление",
+    "confidence": "tentative",
+    "accept": ["добавлен"],
+    "sources": "no pile hit (macOS, MS, orthodox, Linux all empty); chosen to describe the effect (data can only be appended), parallel with «Только для чтения»"
+  },
+  "no-dump": {
+    "chosen": "Без резервного копирования",
+    "confidence": "tentative",
+    "accept": ["резервн"],
+    "sources": "no pile hit (macOS, MS, orthodox, Linux all empty); names the effect (backup tools skip the item) since «дамп» is jargon"
   }
 }

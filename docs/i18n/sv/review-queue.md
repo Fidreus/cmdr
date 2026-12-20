@@ -131,6 +131,8 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
   both read right; confirm it over `s` or `sekunder`.
 - **Open-rules card heading** (`settings.openRules.card.title`): `Öppning av filer`, since `Öppna filer` reads as a
   command; confirm it over `Filöppning` or `Så öppnas filer`.
+- **Coined chflags names** (`fileExplorer.attributes.appendOnly`, `.noDump`): `Får bara utökas` and
+  `Ingen säkerhetskopiering`, coined from the meaning since no pile source names them; confirm both.
 
 ## Layout (overflow-check against the pseudolocale)
 

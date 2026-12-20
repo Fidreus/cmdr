@@ -274,3 +274,6 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 - Wijzig kenmerken, judgment calls: `Vlaggen` (DC) for the macOS flags section, `verschillend` (Thunar) for a mixed
   owner, `toegangslijst` for "access list" (MS `toegangsbeheerlijst`), chmod names `Setuid`/`Setgid`/`Sticky` kept
   English. Confirm.
+- Kolommen Tags en Kenmerken, coined flag names: `fileExplorer.attributes.appendOnly` → `Alleen toevoegen` (shaped like
+  `alleen-lezen`) and `fileExplorer.attributes.noDump` → `Geen back-up` (the effect; no pile source); screen-reader
+  `fileExplorer.list.rowTags` → `tags {tags}` for "tagged". Confirm.

@@ -4793,5 +4793,24 @@
     ],
     "confidence": "tentative",
     "sources": "nl catalog ai.cloudConsent.askCmdr.item.settings (wordt afgeschermd), errors.listing.notPermitted.suggestion (houdt … afgeschermd)"
+  },
+  "file-flag": {
+    "chosen": "vlaggen",
+    "accept": ["vlag", "Vlaggen", "markering", "markeringen"],
+    "confidence": "high",
+    "sources": "catalog fileOperations.attributes.flags (Vlaggen, the Change attributes dialog section the tooltip echoes); Double Commander Flags: → Vlaggen:; transfer.metadataClass.* uses markeringen in prose",
+    "note": "The Attributes tooltip quotes the dialog's own section label, so Vlaggen; markering stays accepted for the shipped transfer prose."
+  },
+  "append-only": {
+    "chosen": "Alleen toevoegen",
+    "confidence": "tentative",
+    "sources": "no pile hit (macOS doesn't localize chflags); shaped like the settled alleen-lezen",
+    "note": "Name of the uappnd flag in the Attributes tooltip; parallel to alleen-lezen."
+  },
+  "no-dump": {
+    "chosen": "Geen back-up",
+    "confidence": "tentative",
+    "sources": "no pile hit (macOS doesn't localize chflags); describes the effect (backup tools skip the item) since dump is jargon in Dutch",
+    "note": "Name of the nodump flag in the Attributes tooltip. Queued for native review."
   }
 }

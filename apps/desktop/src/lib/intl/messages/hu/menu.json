@@ -283,6 +283,26 @@
   "@menu.view.showHiddenFiles": {
     "sourceHash": "b5ede7f"
   },
+  "menu.view.columns": "Oszlopok",
+  "@menu.view.columns": {
+    "sourceHash": "53aade7"
+  },
+  "menu.view.column.tags": "Címkék",
+  "@menu.view.column.tags": {
+    "sourceHash": "1331275"
+  },
+  "menu.view.column.size": "Méret",
+  "@menu.view.column.size": {
+    "sourceHash": "1af8519"
+  },
+  "menu.view.column.date": "Dátum",
+  "@menu.view.column.date": {
+    "sourceHash": "99c40ab"
+  },
+  "menu.view.column.attributes": "Attribútumok",
+  "@menu.view.column.attributes": {
+    "sourceHash": "4b0ed88"
+  },
   "menu.view.autoColumnWidths": "Automatikus oszlopszélesség",
   "@menu.view.autoColumnWidths": {
     "sourceHash": "7529b8e"
@@ -367,6 +387,14 @@
   "menu.sort.dateAdded": "Hozzáadás dátuma",
   "@menu.sort.dateAdded": {
     "sourceHash": "3321b9f"
+  },
+  "menu.sort.tags": "Címkék",
+  "@menu.sort.tags": {
+    "sourceHash": "1331275"
+  },
+  "menu.sort.attributes": "Attribútumok",
+  "@menu.sort.attributes": {
+    "sourceHash": "4b0ed88"
   },
   "menu.sort.ascending": "Növekvő",
   "@menu.sort.ascending": {

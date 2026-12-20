@@ -2023,7 +2023,8 @@
     "forms": "the Servers list → la liste Serveurs (row name unquoted, as shipped); stops listing it → n’affiche plus",
     "sources": "MS terminology FRA (list → liste); catalog (la liste, 33 uses)",
     "exceptions": {
-      "fileOperations.validation.notPortable.reservedName": "\"list\" is the verb here (a share lists the item under another name): afficher, as the ruling's stops listing it → n’affiche plus."
+      "fileOperations.validation.notPortable.reservedName": "\"list\" is the verb here (a share lists the item under another name): afficher, as the ruling's stops listing it → n’affiche plus.",
+      "commands.viewToggleColumnTags.description": "English Lists is the verb (shows), not a UI list; French uses Affiche like its sibling column descriptions."
     }
   },
   "listing": {
@@ -4716,5 +4717,27 @@
     "confidence": "high",
     "sources": "macOS AppKit Common.json « Interruption de la connexion »; Cmdr fr catalog errors.listing.interrupted.title « Opération interrompue », « Connexion interrompue »",
     "note": "Agrees with the thing cut off: a suggestion's status pill is « Interrompue » (activity.proposal.interrupted), a panel title names its subject (« Opération interrompue »)."
+  },
+  "file-flag": {
+    "chosen": "indicateurs",
+    "accept": ["indicateur"],
+    "confidence": "tentative",
+    "sources": "Catalog: fileOperations.attributes.flags already ships Indicateurs (Change attributes dialog), so the Attributes column tooltip reuses it. Pile: no macOS or Microsoft hit; Double Commander says Marqueurs, git says drapeaux (too literal).",
+    "note": "The Flags heading and the tooltip line Indicateurs : {flags} share one word.",
+    "exceptions": {
+      "transfer.metadataClass.lockedAndHidden": "Shipped prose calls the Locked and Hidden flags attributs, the everyday word in a sentence about what a transfer keeps; the quoted names match Finder."
+    }
+  },
+  "append-only": {
+    "chosen": "Ajout seul",
+    "confidence": "tentative",
+    "sources": "Pile: no hit in macOS, Microsoft, or the orthodox catalogs for append-only/uappnd. Coined to mirror the sense (the file only accepts additions) as a short flag name beside Verrouillé and Caché.",
+    "note": "The column letter stays the fixed English A; only the spelled-out name translates."
+  },
+  "no-dump": {
+    "chosen": "Exclu des sauvegardes",
+    "confidence": "tentative",
+    "sources": "Pile: no hit for nodump/No-dump anywhere. Describes the effect (backup tools skip the item); dump is jargon French users don't read.",
+    "note": "The column letter stays the fixed English N; only the spelled-out name translates."
   }
 }
