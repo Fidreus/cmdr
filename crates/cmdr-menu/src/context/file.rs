@@ -13,7 +13,8 @@ use crate::ids::{
     FILE_NEW_FILE_ID, FILE_NEW_FOLDER_ID, FILE_VIEW_ID, GET_INFO_ID, GO_PARENT_ID, INVERT_SELECTION_ID, OPEN_ID,
     OPEN_IN_DEFAULT_APP_ID, OPEN_IN_NEW_TAB_ID, OPEN_TERMINAL_HERE_ID, QUICK_LOOK_ID, RENAME_ID, SELECT_ALL_ID,
     SELECT_FILES_ID, SELECT_SAME_KIND_ID, SHARE_LINK_ONE_DAY_ID, SHARE_LINK_ONE_HOUR_ID, SHARE_LINK_SEVEN_DAYS_ID,
-    SHARE_LINK_SUBMENU_ID, SHOW_IN_FINDER_ID, SHOW_SEARCH_RESULT_IN_FOLDER_ID, TELL_ME_ABOUT_ID, TOGGLE_SELECTION_ID,
+    SHARE_LINK_SUBMENU_ID, SHOW_IN_FINDER_ID, SHOW_SEARCH_RESULT_IN_FOLDER_ID, TAGS_EDIT_ID, TELL_ME_ABOUT_ID,
+    TOGGLE_SELECTION_ID,
 };
 use crate::ids::{
     CLOUD_MAKE_OFFLINE_ID, CLOUD_REMOVE_DOWNLOAD_ID, DRIVE_ASK_GEMINI_ID, DRIVE_COPY_LINK_ID, DRIVE_OPEN_ID,
@@ -211,6 +212,9 @@ pub fn file_menu(facts: &FileMenuFacts<'_>, platform: Platform) -> Vec<ContextRo
     // Finder tag colors, for files and folders (Finder tags both), on rows a tag can be written to.
     if mac && pane.can_tag {
         rows.push(ContextRow::Slot(Slot::TagColors));
+        // A native menu can't hold a text field, so named tags open the tag editor.
+        rows.push(command(TAGS_EDIT_ID, "menu.file.tags"));
+        rows.push(ContextRow::Separator);
     }
 
     // Copy / Move / Duplicate / Compress / Rename, in the File menu's order. Rename and Duplicate

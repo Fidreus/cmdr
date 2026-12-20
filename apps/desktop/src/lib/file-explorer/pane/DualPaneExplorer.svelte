@@ -162,6 +162,9 @@
     import { resyncTrashUndoMenu } from '#lib/file-operations/delete/trash-undo.js'
     import { resyncMenuAccelerators } from '#lib/shortcuts/index.js'
     import DragOverlay from '../drag/DragOverlay.svelte'
+    import TagEditorHost from '../tags/TagEditorHost.svelte'
+    import { openTagEditor } from '../tags/tag-editor-opener'
+    import type { TagRenameRequest } from '#lib/ipc/bindings.js'
     import { addToastForPane } from '#lib/ui/toast/index.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { revealSearchResultInPane } from '../navigation/navigate-and-select'
@@ -887,6 +890,11 @@
     /** Opens the Change attributes dialog for a pane's selection or cursor item. */
     export async function openChangeAttributesDialog(args: OpenChangeAttributesDialogArgs) {
         await fileOps.openChangeAttributesDialog(args)
+    }
+
+    /** Opens the tag editor (⌃T) on the focused pane's selection or cursor item. */
+    export async function openTagEditorPopover(): Promise<void> {
+        await openTagEditor(paneAccess, dialogs)
     }
 
     // Focus the pane once, after initialization, so keyboard events work. Untracked: a `.focus()`
@@ -1792,6 +1800,23 @@
     }}
     onAttributesCancel={() => {
         dialogs.handleAttributesCancel()
+    }}
+/>
+
+<TagEditorHost
+    editor={dialogs.tagEditorProps}
+    rename={dialogs.tagRenameProps}
+    onEditorClose={() => {
+        dialogs.handleTagEditorClose()
+    }}
+    onRename={(tag: { name: string; color: number }) => {
+        dialogs.showTagRename(tag)
+    }}
+    onRenameConfirm={(request: TagRenameRequest, itemCount: number) => {
+        dialogs.handleTagRenameConfirm(request, itemCount)
+    }}
+    onRenameCancel={() => {
+        dialogs.handleTagRenameCancel()
     }}
 />
 

@@ -8,6 +8,7 @@
  * other's behavior.
  */
 
+import type { TagRenameRequest } from '#lib/ipc/bindings.js'
 import type { Initiator, OsJunkFiles, ProgressAtStop } from '#lib/tauri-commands/index.js'
 import type {
   AlreadyGone,
@@ -251,6 +252,8 @@ export interface TransferProgressPropsData {
   askFinderToTrash?: boolean
   /** Change attributes only: what the person touched in its dialog. */
   attributesChange?: AttributeChangeRequest
+  /** Tag rename only (`operationType: 'tag'`): the rename and where it looks. */
+  tagRename?: TagRenameRequest
 }
 
 /**

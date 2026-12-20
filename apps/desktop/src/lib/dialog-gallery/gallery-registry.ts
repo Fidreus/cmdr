@@ -664,6 +664,17 @@ export const DIALOG_GALLERY_ENTRIES: DialogGalleryEntry[] = [
     ],
   },
   {
+    dialogId: 'tag-rename',
+    label: 'Rename tag',
+    hostWindow: 'main',
+    status: 'ready',
+    note: 'Renaming nothing: the gallery closes on either button, and the live count looks in a folder that doesn’t exist, so it says no items carry the tag. Type an existing tag’s name (Red, say) to see the merge warning. In the app this opens with ⌘R on a tag in the tag editor (⌃T).',
+    states: [
+      { id: 'colorless', label: 'A colorless tag' },
+      { id: 'colored', label: 'A blue tag' },
+    ],
+  },
+  {
     dialogId: 'smb-link-consent',
     label: 'Sign in through an SMB link',
     hostWindow: 'main',

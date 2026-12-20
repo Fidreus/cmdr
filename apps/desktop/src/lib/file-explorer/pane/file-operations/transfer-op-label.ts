@@ -10,6 +10,7 @@ const LABELS: Record<TransferOperationType, string> = {
   compress: 'Compress',
   sync: 'Sync',
   attributes: 'Change attributes',
+  tag: 'Rename tag',
 }
 
 /** Human-readable label for a transfer op, used in log lines. Log-only, so it

@@ -21,6 +21,9 @@ const MIN_TIMED_MS = 1_000
  *  count (they get their own line). */
 export function doneTitle(operationType: TransferOperationType, event: WriteCompleteEvent): string {
   const count = Math.max(0, event.filesProcessed - event.filesSkipped)
+  if (operationType === 'tag') {
+    return tString('fileOperations.transferProgress.titleDoneTagRename', { count, countText: formatInteger(count) })
+  }
   return tString('fileOperations.transferProgress.titleDone', {
     type: operationType,
     count,
@@ -36,6 +39,12 @@ export function doneSkippedLine(event: WriteCompleteEvent): string | null {
     return sentences.length > 0 ? joinSentences(sentences) : null
   }
   if (event.filesSkipped <= 0) return null
+  if (event.operationType === 'tag') {
+    return tString('fileOperations.transferProgress.tagRenameSkipped', {
+      count: event.filesSkipped,
+      countText: formatInteger(event.filesSkipped),
+    })
+  }
   return tString('fileOperations.transferProgress.doneSkipped', {
     count: event.filesSkipped,
     countText: formatInteger(event.filesSkipped),

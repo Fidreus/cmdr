@@ -35,6 +35,10 @@ vi.mock('@tauri-apps/plugin-dialog', () => ({ open: vi.fn(() => Promise.resolve(
 vi.mock('#lib/tauri-commands/index.js', () => ({
   DEFAULT_VOLUME_ID: 'root',
   notifyDialogOpened: vi.fn(() => Promise.resolve()),
+  // Rename tag's live count and its suggestions.
+  countTagRename: vi.fn(() => Promise.resolve({ carrying: 0, carryingTarget: 0 })),
+  cancelTagRenameCount: vi.fn(() => Promise.resolve()),
+  getTagSuggestions: vi.fn(() => Promise.resolve([])),
   // The disk-backed dialogs: scan preview, space, conflict lookups, suggestions.
   startScanPreview: vi.fn(() => Promise.resolve({ previewId: 'gallery-scan', cached: false })),
   cancelScanPreview: vi.fn(() => Promise.resolve()),

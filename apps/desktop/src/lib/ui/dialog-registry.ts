@@ -117,6 +117,11 @@ export const SOFT_DIALOG_REGISTRY = [
     whileOpen: BLOCKS_OPERATIONS,
   },
   {
+    id: 'tag-rename',
+    description: 'Renames a Finder tag on the files that carry it, in this folder, inside it, or across the disk',
+    whileOpen: BLOCKS_OPERATIONS,
+  },
+  {
     id: 'smb-link-consent',
     description: 'Asks whether Cmdr may sign in to the other server a link in an SMB share leads to',
     whileOpen: BLOCKS_OPERATIONS,

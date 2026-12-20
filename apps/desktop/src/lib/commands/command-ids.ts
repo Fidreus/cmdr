@@ -358,6 +358,7 @@ export const COMMAND_IDS = [
   'tags.toggleYellow',
   'tags.toggleRed',
   'tags.toggleOrange',
+  'tags.edit',
 
   // Selection commands
   'selection.toggle',

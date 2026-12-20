@@ -53,7 +53,7 @@ export type WriteOperationType =
  *  `compress` packs sources into a NEW zip with distinct backend identity and
  *  phase-specific source/output byte progress. `sync` is a synchronize run: it reports
  *  progress like a copy, over both folders. `attributes` changes items in place, items counted (folders
- *  included) and no bytes. */
+ *  included) and no bytes; so does `tag`, a tag rename across the files that carry it. */
 export type TransferOperationType =
   | 'copy'
   | 'move'
@@ -63,6 +63,7 @@ export type TransferOperationType =
   | 'compress'
   | 'sync'
   | 'attributes'
+  | 'tag'
 
 /** Phase of a write operation. */
 export type WriteOperationPhase =

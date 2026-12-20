@@ -55,9 +55,10 @@ use crate::ids::{
     SHOW_IN_FINDER_ID, SHOW_MENU_BAR_ID, SORT_ASCENDING_ID, SORT_BY_ADDED_ID, SORT_BY_ATTRIBUTES_ID,
     SORT_BY_CREATED_ID, SORT_BY_EXTENSION_ID, SORT_BY_MENU_ID, SORT_BY_MODIFIED_ID, SORT_BY_NAME_ID, SORT_BY_SIZE_ID,
     SORT_BY_TAGS_ID, SORT_DESCENDING_ID, SUGGESTED_OPS_ID, SWAP_PANES_ID, SWITCH_PANE_ID, SYNCHRONIZE_FOLDERS_ID,
-    TAB_MENU_ID, TELL_ME_ABOUT_ID, UNDO_TRASH_ID, VIEW_FULL_SCREEN_ID, VIEW_MENU_ID, VIEW_MODE_BRIEF_LEFT_ID,
-    VIEW_MODE_BRIEF_RIGHT_ID, VIEW_MODE_FULL_LEFT_ID, VIEW_MODE_FULL_RIGHT_ID, VIEW_ZOOM_75_ID, VIEW_ZOOM_100_ID,
-    VIEW_ZOOM_125_ID, VIEW_ZOOM_150_ID, VIEW_ZOOM_IN_ID, VIEW_ZOOM_OUT_ID, WINDOW_MENU_ID,
+    TAB_MENU_ID, TAGS_EDIT_ID, TELL_ME_ABOUT_ID, UNDO_TRASH_ID, VIEW_FULL_SCREEN_ID, VIEW_MENU_ID,
+    VIEW_MODE_BRIEF_LEFT_ID, VIEW_MODE_BRIEF_RIGHT_ID, VIEW_MODE_FULL_LEFT_ID, VIEW_MODE_FULL_RIGHT_ID,
+    VIEW_ZOOM_75_ID, VIEW_ZOOM_100_ID, VIEW_ZOOM_125_ID, VIEW_ZOOM_150_ID, VIEW_ZOOM_IN_ID, VIEW_ZOOM_OUT_ID,
+    WINDOW_MENU_ID,
 };
 use crate::spec::SortCheck::{self, Column, Order};
 use crate::spec::ViewMode;
@@ -335,6 +336,8 @@ pub const MENU_BAR: &[BarMenu] = &[
                 "menu.file.changeAttributes",
                 split("Ctrl+A", "Alt+Shift+A", "Alt+Shift+A"),
             ),
+            // The tag editor at the cursor row. Finder tags exist only on macOS.
+            macos_only(item(TAGS_EDIT_ID, "menu.file.tags", macos("Ctrl+T"))),
             // ⌥⇧F5 everywhere, beside F5 (copy); off macOS left to keydown dispatch like the other
             // F-keys.
             item(

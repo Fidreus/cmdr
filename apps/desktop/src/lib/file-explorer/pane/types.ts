@@ -326,6 +326,8 @@ export interface FilePaneAPI {
    * cursor row and the pane's whole-listing snapshot.
    */
   selectSameKind(): Promise<void>
+  /** The cursor row's element, else the list surface, else the pane: what the tag editor hangs off. */
+  getCursorRowElement(): HTMLElement | null
   /**
    * Open the native context menu on the CURSOR row (`⌃⏎`), anchored just under it
    * rather than at the pointer. Acts on the whole selection when the cursor sits

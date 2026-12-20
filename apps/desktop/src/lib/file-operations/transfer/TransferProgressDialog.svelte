@@ -13,6 +13,7 @@
         OpKind,
         RollbackSupport,
         SpaceShortfall,
+        TagRenameRequest,
     } from '#lib/ipc/bindings.js'
     import type { CompletionView, TransferCompletePayload } from '#lib/file-explorer/pane/dialogs/dialog-props.js'
     import { getSetting } from '#lib/settings/index.js'
@@ -121,6 +122,8 @@
         newName?: string
         /** Change attributes only: what the person touched in its dialog. */
         attributesChange?: AttributeChangeRequest
+        /** Tag rename only: the rename and where it looks. */
+        tagRename?: TagRenameRequest
         /** The operation completed. `view.keptOpen`: the dialog stays up on its
          *  done state ("Keep the progress window open when a file operation
          *  finishes"), so run the pane tail now and unmount on `onDoneClosed`. */
@@ -168,6 +171,7 @@
         initiator,
         newName,
         attributesChange,
+        tagRename,
         onComplete,
         onDoneClosed,
         onCancelled,
@@ -186,6 +190,7 @@
         'trash',
         'compress',
         'attributes',
+        'tag',
     ])
 
     /** The conflict prompt and a reversal take the tree's place; this brings it back as the
@@ -217,6 +222,7 @@
         compress: 'fileOperations.transferProgress.scanTitleCompress',
         sync: 'fileOperations.transferProgress.scanTitleSync',
         attributes: 'fileOperations.transferProgress.scanTitleAttributes',
+        tag: 'fileOperations.transferProgress.scanTitleTag',
     }
     // Archive edits have no scan phase, so no scan title ever renders for them.
     const scanTitle = $derived(operationType === 'archive_edit' ? '' : tString(scanTitleMap[operationType]))
@@ -279,6 +285,7 @@
         initiator: initiator ?? 'aiClient',
         newName,
         attributesChange,
+        tagRename,
         // Asked at the moment of completion, so flipping it mid-transfer counts.
         keepOpenWhenDone: () => getSetting('fileOperations.keepProgressOpenWhenDone'),
         onComplete,
@@ -710,6 +717,8 @@
                  would be the one phase whose name says nothing about what the
                  numbers under it are counting. -->
             {tString('fileOperations.transferProgress.titleRemovingOriginals')}
+        {:else if operationType === 'tag'}
+            {tString('fileOperations.transferProgress.titleActiveTagRename')}
         {:else}
             {tString('fileOperations.transferProgress.titleActive', { gerund: gerundKind })}
         {/if}
@@ -816,7 +825,7 @@
                     paused={isPaused}
                     {waitLine}
                     fileTotal={scanFileTotal({ indexed: scan.expectedFilesTotal, fileCount, folderCount })}
-                    countsItems={operationType === 'attributes'}
+                    countsItems={operationType === 'attributes' || operationType === 'tag'}
                 />
             </div>
         {:else if isIndeterminate && archivePhaseText !== null}

@@ -1223,6 +1223,16 @@
      * Measuring the anchor AFTER that round trip is deliberate too: the row may have
      * scrolled during it, and the menu should land where the row is now.
      */
+    /** The cursor row's element, else the list surface, else the pane: what the tag editor hangs off. */
+    export function getCursorRowElement(): HTMLElement | null {
+        if (!paneEl) return null
+        return (
+            paneEl.querySelector<HTMLElement>('.file-entry.is-under-cursor') ??
+            paneEl.querySelector<HTMLElement>('[data-file-list-surface]') ??
+            paneEl
+        )
+    }
+
     export async function openContextMenuAtCursor(): Promise<void> {
         const cursorEntry = await refreshCursorEntry()
         if (!cursorEntry) return

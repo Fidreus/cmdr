@@ -54,6 +54,7 @@ import { createTransferPaneEffects } from '../file-operations/transfer-pane-effe
 import { createAdoptedOperation } from '../file-operations/adopted-operation.svelte'
 import { createUnlockFlow, containerName } from './unlock-flow.svelte'
 import { createAttributesDialog } from './attributes-dialog.svelte'
+import { createTagEditorSlots, type TagEditorOpening } from './tag-editor-slots.svelte'
 import {
   createBackgroundOperations,
   type ArchiveNeedsPasswordError,
@@ -85,7 +86,7 @@ import type {
   BrowseUnlockRequest,
 } from './dialog-props'
 import type { ProgressAtStop } from '#lib/tauri-commands/index.js'
-import type { AttributeChangeRequest, TrashRefusedItems } from '#lib/ipc/bindings.js'
+import type { AttributeChangeRequest, TagRenameRequest, TrashRefusedItems } from '#lib/ipc/bindings.js'
 import { isAnySoftDialogOpen } from '#lib/ui/open-dialogs.svelte.js'
 import { announceOperationBlocked } from '../file-operations/operation-start-gate'
 import type { SoftDialogId } from '#lib/ui/dialog-registry.js'
@@ -202,7 +203,8 @@ export function createDialogState(deps: DialogStateDeps) {
       showTransferErrorDialog ||
       unlockFlow.showDialog ||
       showDeleteDialog ||
-      attributesDialog.props !== null
+      attributesDialog.props !== null ||
+      tagEditor.isOpen
     )
   }
 
@@ -700,6 +702,7 @@ export function createDialogState(deps: DialogStateDeps) {
   }
 
   const attributesDialog = createAttributesDialog({ startBirthOperation, onRefocus: deps.onRefocus })
+  const tagEditor = createTagEditorSlots({ startBirthOperation, onRefocus: deps.onRefocus })
 
   const programmaticConfirm = createProgrammaticConfirm({
     isTransferDialogOpen: () => showTransferDialog && transferDialogProps !== null,
@@ -768,6 +771,12 @@ export function createDialogState(deps: DialogStateDeps) {
     get attributesDialogProps() {
       return attributesDialog.props
     },
+    get tagEditorProps() {
+      return tagEditor.editor
+    },
+    get tagRenameProps() {
+      return tagEditor.rename
+    },
 
     // --- Methods to open dialogs (called from DualPaneExplorer) ---
 
@@ -822,6 +831,28 @@ export function createDialogState(deps: DialogStateDeps) {
       const skipped = deps.skipsConfirmations() ? skippedDeleteConfirmation(props) : null
       if (skipped) state.handleDeleteConfirm(skipped.previewId, skipped.isPermanent)
       else showDeleteDialog = true
+    },
+
+    /** Opens the tag editor popover (`tag-editor-slots.svelte.ts`). */
+    showTagEditor(opening: TagEditorOpening) {
+      tagEditor.showEditor(opening)
+    },
+
+    handleTagEditorClose() {
+      tagEditor.closeEditor()
+    },
+
+    /** ⌘R in the tag editor: its rename dialog takes the popover's place. */
+    showTagRename(tag: { name: string; color: number }) {
+      tagEditor.showRename(tag)
+    },
+
+    handleTagRenameConfirm(request: TagRenameRequest, itemCount: number) {
+      tagEditor.confirmRename(request, itemCount)
+    },
+
+    handleTagRenameCancel() {
+      tagEditor.cancelRename()
     },
 
     /** Opens the Change attributes dialog (`attributes-dialog.svelte.ts`). */
@@ -1250,6 +1281,7 @@ export function createDialogState(deps: DialogStateDeps) {
         deps.onRefocus()
       }
       if (attributesDialog.close()) deps.onRefocus()
+      if (tagEditor.close()) deps.onRefocus()
     },
 
     /**
@@ -1281,6 +1313,7 @@ export function createDialogState(deps: DialogStateDeps) {
       showDeleteDialog = false
       deleteDialogProps = null
       attributesDialog.close()
+      tagEditor.close()
       deps.onRefocus()
     },
 
@@ -1290,7 +1323,8 @@ export function createDialogState(deps: DialogStateDeps) {
         showNewFileDialog ||
         showTransferDialog ||
         showDeleteDialog ||
-        attributesDialog.props !== null
+        attributesDialog.props !== null ||
+        tagEditor.isOpen
       )
     },
 

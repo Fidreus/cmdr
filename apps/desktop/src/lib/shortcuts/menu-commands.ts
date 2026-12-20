@@ -73,6 +73,7 @@ export const menuCommands = [
   'file.rename',
   'file.multiRename',
   'file.changeAttributes',
+  'tags.edit',
   'file.synchronizeFolders',
   'file.showInFinder',
   'file.openTerminalHere',

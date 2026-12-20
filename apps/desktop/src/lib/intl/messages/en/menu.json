@@ -947,6 +947,10 @@
   "@menu.file.multiRename": {
     "description": "File menu item (Ctrl+M): opens the tool that renames many files at once with a name mask, like Total Commander's Multi-Rename Tool. The ellipsis says it opens a sheet."
   },
+  "menu.file.tags": "Tags…",
+  "@menu.file.tags": {
+    "description": "File menu item, and a row under the color circles in a file’s right-click menu, that opens the tag editor: a popover for adding, removing, creating, and renaming Finder tags (named labels, some with a color dot) on the selected files. Keep the ellipsis (U+2026): it opens more UI."
+  },
   "menu.file.changeAttributes": "Change attributes…",
   "@menu.file.changeAttributes": {
     "description": "File menu and right-click menu item (Control+A on a Mac): opens a dialog to change the selected items’ permissions (read, write, execute), macOS Locked and Hidden, or Windows attributes, like Total Commander’s “Change attributes”. The ellipsis says it opens a dialog."

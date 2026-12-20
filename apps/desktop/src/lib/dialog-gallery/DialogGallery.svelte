@@ -66,6 +66,8 @@
     import DeleteAiModelDialog from '#lib/settings/sections/DeleteAiModelDialog.svelte'
     import ForgetMemoryDialog from '#lib/settings/sections/ForgetMemoryDialog.svelte'
     import SmbLinkConsentDialog from '#lib/file-explorer/network/SmbLinkConsentDialog.svelte'
+    import TagRenameDialog from '#lib/file-explorer/tags/TagRenameDialog.svelte'
+    import type { TagRenameFixture } from './fixtures/tag-rename'
     import DeleteAllDataDialog from '#lib/settings/sections/DeleteAllDataDialog.svelte'
     // The viewer copy dialogs live in the viewer window's route. Same relative-import
     // shape `lib/search/ImageSearchResults.svelte` uses for `routes/viewer/media-view`.
@@ -152,6 +154,7 @@
         | { kind: 'delete-ai-model'; props: DeleteAiModelFixture }
         | { kind: 'forget-memory'; props: ForgetMemoryFixture }
         | { kind: 'smb-link-consent'; props: SmbLinkConsentFixture }
+        | { kind: 'tag-rename'; props: TagRenameFixture }
         | { kind: 'delete-all-data'; props: DeleteAllDataFixture }
         | { kind: 'quit-confirmation'; props: QuitFixture }
         /** Renders nothing: the app's own mount site shows the seeded dialog. */
@@ -259,6 +262,7 @@
             withFixture(fixtureRecords['forget-memory'][id], (f) => ({ kind: 'forget-memory', props: f })),
         'smb-link-consent': (id) =>
             withFixture(fixtureRecords['smb-link-consent'][id], (f) => ({ kind: 'smb-link-consent', props: f })),
+        'tag-rename': (id) => withFixture(fixtureRecords['tag-rename'][id], (f) => ({ kind: 'tag-rename', props: f })),
         'delete-all-data': (id) =>
             withFixture(fixtureRecords['delete-all-data'][id], (f) => ({ kind: 'delete-all-data', props: f })),
 
@@ -482,6 +486,8 @@
             <ForgetMemoryDialog {...shown.props} onConfirm={closeGalleryDialog} onCancel={closeGalleryDialog} />
         {:else if shown.kind === 'smb-link-consent'}
             <SmbLinkConsentDialog {...shown.props} onAllowed={closeGalleryDialog} onCancel={closeGalleryDialog} />
+        {:else if shown.kind === 'tag-rename'}
+            <TagRenameDialog {...shown.props} onConfirm={closeGalleryDialog} onCancel={closeGalleryDialog} />
         {:else if shown.kind === 'delete-all-data'}
             <DeleteAllDataDialog
                 {...shown.props}

@@ -21,13 +21,20 @@ import {
   renameByMove,
   trashFiles,
   changeAttributes,
+  startTagRename,
   DEFAULT_VOLUME_ID,
   type Initiator,
 } from '#lib/tauri-commands/index.js'
 import { emit } from '@tauri-apps/api/event'
 import type { ConflictResolution, TransferOperationType, WriteOperationError } from '#lib/file-explorer/types.js'
 import { getSetting } from '#lib/settings/index.js'
-import type { AttributeChangeRequest, ItemKinds, OsJunkFiles, SpaceShortfall } from '#lib/ipc/bindings.js'
+import type {
+  AttributeChangeRequest,
+  ItemKinds,
+  OsJunkFiles,
+  SpaceShortfall,
+  TagRenameRequest,
+} from '#lib/ipc/bindings.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { pluralize } from '#lib/utils/pluralize.js'
 import { logLevelFor } from './transfer-error-log-level'
@@ -82,6 +89,8 @@ export interface TransferDispatchConfig {
   folderCount?: number
   /** Change attributes only: what the person touched in the dialog, applied per item in Rust. */
   attributesChange?: AttributeChangeRequest
+  /** Tag rename only: the rename and where it looks, found and applied in Rust. */
+  tagRename?: TagRenameRequest
   /** Trash only: `true` from the person's "Ask Finder to delete" click. Absent, the
    *  `fileOperations.trashThroughFinder` setting decides (`ask-finder.ts`). */
   askFinderToTrash?: boolean
@@ -174,7 +183,7 @@ function resolveOsJunkFiles(config: TransferDispatchConfig): OsJunkFiles {
   return config.osJunkFiles ?? defaultOsJunkFiles(getSetting(OS_JUNK_FILES_SETTING))
 }
 
-/** Trash, delete, and Change attributes: operations on the sources themselves, with no destination. `null` for the rest. */
+/** Trash, delete, Change attributes, and a tag rename: operations on the sources themselves, with no destination. `null` for the rest. */
 function startInPlaceOperation(
   config: TransferDispatchConfig,
   progressIntervalMs: number,
@@ -202,6 +211,10 @@ function startInPlaceOperation(
       progressIntervalMs,
       config.initiator,
     )
+  }
+  if (config.operationType === 'tag') {
+    if (!config.tagRename) return Promise.reject(new Error('a tag rename start carries no rename'))
+    return startTagRename(config.sourceVolumeId, config.tagRename, progressIntervalMs, config.initiator)
   }
   if (config.operationType === 'delete') {
     return deleteFiles(

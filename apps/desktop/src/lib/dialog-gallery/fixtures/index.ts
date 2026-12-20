@@ -26,6 +26,7 @@
  */
 
 import type { SoftDialogId } from '#lib/ui/dialog-registry.js'
+import { tagRenameFixtures } from './tag-rename'
 import { alertFixtures } from './alert'
 import { aboutThisFixtures } from './about-this'
 import { deleteAiModelFixtures, deleteAllDataFixtures, forgetMemoryFixtures, smbLinkConsentFixtures } from './ai-model'
@@ -76,6 +77,7 @@ export const fixtureRecords = {
   feedback: feedbackFixtures,
   'forget-memory': forgetMemoryFixtures,
   'smb-link-consent': smbLinkConsentFixtures,
+  'tag-rename': tagRenameFixtures,
   'go-to-path': goToPathFixtures,
   'mkdir-confirmation': mkdirFixtures,
   'move-to-applications': moveToApplicationsFixtures,

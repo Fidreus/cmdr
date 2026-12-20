@@ -231,6 +231,7 @@ export function makeExplorerSpy(): Record<string, ReturnType<typeof vi.fn>> {
     'readSelectedPathsForCopy',
     'getCursorRowForTerminal',
     'toggleTagOnFocusedSelection',
+    'openTagEditorPopover',
     'openCopyDialog',
     'duplicateInPlace',
     'openMoveDialog',

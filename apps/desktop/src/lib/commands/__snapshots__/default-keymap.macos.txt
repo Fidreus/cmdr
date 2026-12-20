@@ -152,6 +152,7 @@ tags.toggleBlue
 tags.toggleYellow	
 tags.toggleRed	
 tags.toggleOrange	
+tags.edit	⌃T
 selection.toggle	Space
 selection.toggleAndDown	Insert
 selection.selectAll	⌘A

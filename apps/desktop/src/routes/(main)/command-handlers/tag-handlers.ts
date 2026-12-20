@@ -36,4 +36,7 @@ export const tagHandlers = {
   'tags.toggleOrange': (h) => {
     toggleTag(7, h)
   },
+  'tags.edit': ({ explorerRef }) => {
+    detached(explorerRef?.openTagEditorPopover())
+  },
 } satisfies Partial<CommandHandlerRecord>

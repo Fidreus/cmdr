@@ -58,13 +58,14 @@ menu menu.bar.file id=menu_file
   14 item rename menu.file.rename [F2] tracked
   15 item multi_rename menu.file.multiRename [Ctrl+M] tracked
   16 item change_attributes menu.file.changeAttributes [Ctrl+A] tracked
-  17 item synchronize_folders menu.file.synchronizeFolders [Alt+Shift+F5] tracked
-  18 separator
-  19 item show_in_finder menu.file.showInFileManager [Alt+Cmd+O] tracked
-  20 item open_terminal_here menu.file.openTerminalHere [F9] tracked
-  21 item get_info menu.file.getInfo [Cmd+I] tracked
-  22 item tell_me_about menu.file.tellMeAbout [Cmd+Shift+I] tracked
-  23 item quick_look menu.file.quickLook [Shift+Space] tracked
+  17 item tags_edit menu.file.tags [Ctrl+T] tracked
+  18 item synchronize_folders menu.file.synchronizeFolders [Alt+Shift+F5] tracked
+  19 separator
+  20 item show_in_finder menu.file.showInFileManager [Alt+Cmd+O] tracked
+  21 item open_terminal_here menu.file.openTerminalHere [F9] tracked
+  22 item get_info menu.file.getInfo [Cmd+I] tracked
+  23 item tell_me_about menu.file.tellMeAbout [Cmd+Shift+I] tracked
+  24 item quick_look menu.file.quickLook [Shift+Space] tracked
 menu menu.bar.edit id=menu_edit
   0 item edit_undo menu.edit.undo [Cmd+Z] tracked
   1 predefined redo menu.edit.redo

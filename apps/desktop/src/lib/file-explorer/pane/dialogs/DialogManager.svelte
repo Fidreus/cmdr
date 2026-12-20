@@ -255,6 +255,7 @@
             initiator={transferProgressProps.initiator}
             newName={transferProgressProps.newName}
             attributesChange={transferProgressProps.attributesChange}
+            tagRename={transferProgressProps.tagRename}
             onComplete={onTransferComplete}
             onDoneClosed={onTransferDoneClosed}
             onCancelled={onTransferCancelled}

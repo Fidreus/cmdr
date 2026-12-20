@@ -137,6 +137,8 @@ submenu - menu.context.selection
   item ctx:deselect_files menu.select.deselectFiles [own]
 separator
 slot TagColors
+item ctx:tags_edit menu.file.tags [own]
+separator
 item ctx:file_copy menu.file.copy [own]
 item ctx:file_move menu.file.move [own]
 item ctx:file_duplicate menu.file.duplicate [own]
@@ -331,6 +333,7 @@ fn the_default_pane_offers_nothing_gated() {
     let rendered = render(&rows);
     for absent in [
         "slot TagColors",
+        "tags_edit",
         "slot Share",
         "slot Services",
         "favorites_add_context",

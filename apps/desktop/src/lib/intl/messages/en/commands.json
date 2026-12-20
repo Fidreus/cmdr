@@ -1514,6 +1514,14 @@
   "@commands.tagsToggleRed.description": {
     "description": "Longer help text for the \"Toggle red tag\" command, shown as a secondary line in the command palette."
   },
+  "commands.tagsEdit.label": "Tags…",
+  "@commands.tagsEdit.label": {
+    "description": "Command name that opens the tag editor: a small popover beside the file under the cursor for adding, removing, creating, and renaming Finder tags (named labels, some with a color dot) on the selected files. Appears in the command palette and the keyboard-shortcuts settings. Keep the ellipsis (U+2026): it opens more UI."
+  },
+  "commands.tagsEdit.description": "Adds, removes, or renames Finder tags on the selected files",
+  "@commands.tagsEdit.description": {
+    "description": "Longer help text for the “Tags…” command, shown as a secondary line in the command palette."
+  },
   "commands.tagsToggleOrange.label": "Toggle orange tag",
   "@commands.tagsToggleOrange.label": {
     "description": "Command name that adds or removes the orange macOS Finder color tag on the selected files. \"Orange\" is the macOS system color-tag name; keep it matching what Finder calls this color in the user’s language. Appears in the command palette and the keyboard-shortcuts settings.",

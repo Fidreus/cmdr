@@ -161,6 +161,8 @@ const MAC_ONLY_PLAIN_VALUES: Readonly<Record<string, string>> = {
   'askCmdr.tool.tag.': '`colorTags`: the tag tool refuses off macOS',
   'commands.tagsToggle*': '`colorTags`: the tag commands exist only on macOS',
   'fileExplorer.tags.skipped': '`colorTags`: only macOS tags files',
+  'fileExplorer.tagRename.': '`colorTags`: the rename dialog opens from the tag editor, macOS only',
+  'commands.tagsEdit.': '`colorTags`: the tag editor command exists only on macOS',
   'settings.listing.showTags.description': '`colorTags`: the setting needs the capability',
   'fileExplorer.functionKeyBar.terminalLabel':
     '`openTerminalHere` (macOS and Windows): “Terminal” is the generic kind of app here, the word Windows Terminal uses too',

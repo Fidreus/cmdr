@@ -178,6 +178,7 @@ export function createTransferProgressState(config: TransferProgressStateConfig)
     compress: 'Compress',
     sync: 'Synchronize',
     attributes: 'Change attributes',
+    tag: 'Rename tag',
   }
   const operationLabel = operationLabelMap[config.operationType]
 

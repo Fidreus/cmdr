@@ -736,6 +736,20 @@ export const fileListCommands: CommandSource[] = [
     descriptionKey: 'commands.tagsToggleOrange.description',
   },
 
+  {
+    // The tag editor popover at the cursor row (macOS). ⌃T beside ⌃A (Change attributes) and ⌃M
+    // (Multi-Rename); off macOS there are no Finder tags, so no key and no palette row.
+    id: 'tags.edit',
+    nameKey: 'commands.tagsEdit.label',
+    scope: 'Main window/File list',
+    needsCapability: 'colorTags',
+    showInPalette: true,
+    shortcuts: { macos: ['⌃T'], windows: [], linux: [] },
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+    descriptionKey: 'commands.tagsEdit.description',
+    keywords: ['tags', 'label', 'finder tag', 'add tag', 'remove tag', 'rename tag'],
+  },
+
   // ============================================================================
   // File list - Selection commands
   // ============================================================================

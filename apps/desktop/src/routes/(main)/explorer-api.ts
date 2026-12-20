@@ -171,6 +171,8 @@ export interface ExplorerAPI {
    * context-menu circles use a separate Rust-side path on the right-clicked set.
    */
   toggleTagOnFocusedSelection: (color: number) => Promise<void>
+  /** Opens the tag editor (⌃T) on the focused pane's selection, else its cursor row. */
+  openTagEditorPopover: () => Promise<void>
   sendKeyToFocusedPane: (key: string) => void
   /**
    * Routes a key event received from the native Quick Look panel back into the

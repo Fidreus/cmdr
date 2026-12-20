@@ -1,0 +1,518 @@
+<script lang="ts">
+    /**
+     * The tag editor (⌃T, or "Tags…" under the right-click menu's color circles): a popover at
+     * the cursor row listing the selection's tags as tri-state rows (Finder's all-have rule),
+     * then every other known tag. Typing filters; Return picks an existing match, ⌘Return (or
+     * the explicit row) creates one. Changes stay staged until Return on an empty field, which
+     * applies them as one write per file and ONE undoable operation (`edit_tags`).
+     *
+     * The rules live in `tag-editor-model.ts`; this file is the keyboard, the rows, and the IPC.
+     * Keys while the field has focus: ↑ ↓ move, Space toggles (with the field empty), ⌫ removes
+     * (with the field empty), Return picks or applies, ⌘Return creates, ⌘R renames, Esc cancels
+     * (the `Popover` primitive's).
+     */
+    import { onMount, tick } from 'svelte'
+    import Popover from '#lib/ui/Popover.svelte'
+    import TextInput from '#lib/ui/TextInput.svelte'
+    import { tString } from '#lib/intl/messages.svelte.js'
+    import { formatInteger } from '#lib/intl/number-format.js'
+    import { claimKey } from '#lib/shortcuts/claim-key.js'
+    import { getAppLogger } from '#lib/logging/logger.js'
+    import { editTags, getTagSuggestions, getTagsOnSelection } from '#lib/tauri-commands/index.js'
+    import { tagColorVar } from '../selection/tag-dots-utils'
+    import type { TagEditReply } from '#lib/ipc/bindings.js'
+    import {
+        buildRows,
+        canCreate,
+        cycled,
+        editsOf,
+        exactRow,
+        filterRows,
+        itemsReached,
+        pendingCounts,
+        withNewTag,
+        type TagRow,
+    } from './tag-editor-model'
+    import { tagColorNameKey } from './tag-rename-model'
+
+    const log = getAppLogger('fileExplorer')
+
+    interface Props {
+        /** The cursor row (or the list surface when it isn't rendered): where the popover hangs. */
+        anchor: HTMLElement
+        /** The listing the paths are rows of, so the apply patches the pane right away. */
+        listingId: string
+        /** What the popover edits: the selection, else the cursor row. */
+        paths: string[]
+        /** The one item's name when `paths` holds one, for the header. */
+        itemName: string | null
+        /** Closes the popover, nothing written (Esc, a click outside, or after an apply). */
+        onClose: () => void
+        /** An apply landed: the reply for the toast and its Undo. */
+        onApplied: (reply: TagEditReply) => void
+        /** ⌘R on a row: open the rename dialog for that tag. */
+        onRename: (tag: { name: string; color: number }) => void
+    }
+
+    const { anchor, listingId, paths, itemName, onClose, onApplied, onRename }: Props = $props()
+
+    const listboxId = `tag-editor-list-${Math.random().toString(36).slice(2)}`
+    /** The popover's own fixed key for creating a tag (Finder tags are macOS only, so its glyphs). */
+    const CREATE_KEY = '⌘↩'
+    /** The eight colors a new tag can take: none, then Finder's order. */
+    const NEW_TAG_COLORS = [0, 6, 7, 5, 2, 4, 3, 1] as const
+
+    let rows = $state<TagRow[]>([])
+    let itemCount = $state(0)
+    let unreadable = $state(0)
+    let loaded = $state(false)
+    let query = $state('')
+    let highlighted = $state(0)
+    let newTagColor = $state(0)
+    let applying = $state(false)
+    let inputElement: HTMLInputElement | undefined = $state()
+
+    const readable = $derived(Math.max(itemCount - unreadable, 0))
+    const visible = $derived(filterRows(rows, query))
+    const offersCreate = $derived(canCreate(rows, query))
+    const pending = $derived(pendingCounts(rows))
+    const hasPending = $derived(pending.adds + pending.removes > 0)
+    const highlightedRow = $derived<TagRow | undefined>(visible[highlighted])
+
+    onMount(() => {
+        void load()
+    })
+
+    async function load(): Promise<void> {
+        try {
+            const [summary, suggestions] = await Promise.all([getTagsOnSelection(listingId, paths), getTagSuggestions()])
+            itemCount = summary.data.itemCount
+            unreadable = summary.data.unreadable
+            rows = buildRows(summary.data, suggestions)
+        } catch (error) {
+            log.warn('Tag editor: reading the selection threw: {error}', { error })
+        }
+        loaded = true
+    }
+
+    function setStaged(row: TagRow, staged: TagRow['staged']): void {
+        rows = rows.map((r) => (r.key === row.key ? { ...r, staged } : r))
+    }
+
+    function move(by: number): void {
+        if (visible.length === 0) return
+        highlighted = (highlighted + by + visible.length) % visible.length
+        void scrollHighlightedIntoView()
+    }
+
+    async function scrollHighlightedIntoView(): Promise<void> {
+        await tick()
+        document.getElementById(optionId(highlighted))?.scrollIntoView({ block: 'nearest' })
+    }
+
+    function optionId(index: number): string {
+        return `${listboxId}-${String(index)}`
+    }
+
+    /** Return with text: the match, on every item; never a new tag. */
+    function pick(): void {
+        const row = exactRow(rows, query) ?? highlightedRow
+        if (!row) return
+        setStaged(row, 'all')
+        query = ''
+        highlighted = Math.max(
+            filterRows(rows, '').findIndex((r) => r.key === row.key),
+            0,
+        )
+    }
+
+    function create(): void {
+        if (!canCreate(rows, query)) return
+        rows = withNewTag(rows, query, newTagColor)
+        query = ''
+        newTagColor = 0
+        highlighted = 0
+        inputElement?.focus()
+    }
+
+    async function apply(): Promise<void> {
+        if (applying) return
+        if (!hasPending) {
+            onClose()
+            return
+        }
+        applying = true
+        const edits = editsOf(rows)
+        const result = await editTags(listingId, paths, edits)
+        applying = false
+        if (result.status === 'error') {
+            // The model only stages writable names, so this is a bug, not a person's typo.
+            log.warn('Tag editor: the apply was refused: {refusal}', { refusal: result.error })
+            return
+        }
+        onApplied(result.data.data)
+        onClose()
+    }
+
+    function onKeydown(e: KeyboardEvent): void {
+        const plain = !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey
+        const commandOnly = e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey
+        if (plain && e.key === 'ArrowDown') {
+            claimKey(e)
+            move(1)
+        } else if (plain && e.key === 'ArrowUp') {
+            claimKey(e)
+            move(-1)
+        } else if (plain && e.key === ' ' && query === '') {
+            claimKey(e)
+            if (highlightedRow) setStaged(highlightedRow, cycled(highlightedRow))
+        } else if (plain && e.key === 'Backspace' && query === '') {
+            claimKey(e)
+            if (highlightedRow) setStaged(highlightedRow, 'none')
+        } else if (plain && e.key === 'Enter') {
+            claimKey(e)
+            if (query.trim() === '') void apply()
+            else pick()
+        } else if (commandOnly && e.key === 'Enter') {
+            claimKey(e)
+            create()
+        } else if (commandOnly && e.code === 'KeyR') {
+            claimKey(e)
+            if (highlightedRow && !highlightedRow.isNew && !hasPending) onRename(highlightedRow)
+        }
+    }
+
+    function onColorKeydown(e: KeyboardEvent, index: number): void {
+        const plain = !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey
+        if (!plain) return
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            claimKey(e)
+            const next = (index + (e.key === 'ArrowRight' ? 1 : -1) + NEW_TAG_COLORS.length) % NEW_TAG_COLORS.length
+            newTagColor = NEW_TAG_COLORS[next]
+            document.getElementById(`${listboxId}-color-${String(next)}`)?.focus()
+        } else if (e.key === 'Enter') {
+            claimKey(e)
+            create()
+        }
+    }
+
+    function stateText(row: TagRow): string {
+        if (row.staged !== row.initial) {
+            const reached = formatInteger(itemsReached(row, readable))
+            if (row.staged === 'all') return tString('fileExplorer.tagEditor.addTo', { count: itemsReached(row, readable), countText: reached })
+            if (row.staged === 'none') return tString('fileExplorer.tagEditor.removeFrom', { count: itemsReached(row, readable), countText: reached })
+        }
+        if (readable <= 1 || row.count === 0) return ''
+        if (row.count >= readable) return tString('fileExplorer.tagEditor.onAll', { countText: formatInteger(readable) })
+        return tString('fileExplorer.tagEditor.onSome', { countText: formatInteger(row.count), totalText: formatInteger(readable) })
+    }
+
+    function ariaChecked(row: TagRow): 'true' | 'false' | 'mixed' {
+        if (row.staged === 'some') return 'mixed'
+        return row.staged === 'all' ? 'true' : 'false'
+    }
+
+    function colorName(color: number): string {
+        return tString(tagColorNameKey(color))
+    }
+
+    const subtitle = $derived(
+        itemName ?? tString('fileExplorer.tagEditor.selectedCount', { countText: formatInteger(paths.length) }),
+    )
+</script>
+
+<Popover {anchor} open={true} {onClose} surface="solid" ariaLabel={tString('fileExplorer.tagEditor.ariaLabel', { subtitle })}>
+    <div class="tag-editor type-small" data-testid="tag-editor">
+        <div class="header">
+            <span class="title">{tString('fileExplorer.tagEditor.title')}</span>
+            <span class="subtitle">{subtitle}</span>
+        </div>
+        <div class="field">
+            <TextInput
+                bind:value={query}
+                bind:inputElement
+                size="compact"
+                placeholder={tString('fileExplorer.tagEditor.placeholder')}
+                ariaLabel={tString('fileExplorer.tagEditor.fieldLabel')}
+                role="combobox"
+                aria-expanded="true"
+                aria-controls={listboxId}
+                aria-activedescendant={highlightedRow ? optionId(highlighted) : undefined}
+                aria-autocomplete="list"
+                autocomplete="off"
+                spellcheck="false"
+                onkeydown={onKeydown}
+                oninput={() => {
+                    highlighted = 0
+                }}
+            />
+        </div>
+        {#if !loaded}
+            <p class="note">{tString('fileExplorer.tagEditor.reading')}</p>
+        {:else}
+            <!-- svelte-ignore a11y_interactive_supports_focus -->
+            <!-- The keys live on the field above (a combobox driving this list by aria-activedescendant). -->
+            <div class="rows" role="listbox" id={listboxId} aria-multiselectable="true" aria-label={tString('fileExplorer.tagEditor.listLabel')}>
+                {#each visible as row, index (row.key)}
+                    <!-- svelte-ignore a11y_click_events_have_key_events -->
+                    <!-- Space and Return on the field toggle the highlighted row; a click is the mouse's way. -->
+                    <div
+                        id={optionId(index)}
+                        class="row"
+                        class:highlighted={index === highlighted}
+                        class:removing={row.staged === 'none' && row.initial !== 'none'}
+                        role="option"
+                        aria-selected={index === highlighted}
+                        aria-checked={ariaChecked(row)}
+                        onclick={() => {
+                            highlighted = index
+                            setStaged(row, cycled(row))
+                            inputElement?.focus()
+                        }}
+                        onmousemove={() => {
+                            highlighted = index
+                        }}
+                    >
+                        <span class="box" data-state={row.staged} aria-hidden="true"></span>
+                        <span
+                            class="dot"
+                            class:colorless={row.color === 0}
+                            style:background={tagColorVar(row.color)}
+                            aria-hidden="true"
+                        ></span>
+                        <span class="name">{row.name}</span>
+                        <span class="count type-small-note">{stateText(row)}</span>
+                    </div>
+                {/each}
+                {#if visible.length === 0 && !offersCreate}
+                    <p class="note">{tString('fileExplorer.tagEditor.noTags')}</p>
+                {/if}
+            </div>
+            {#if offersCreate}
+                <div class="create">
+                    <button type="button" class="create-row" onclick={create}>
+                        <span class="plus" aria-hidden="true">+</span>
+                        <span class="name">{tString('fileExplorer.tagEditor.create', { name: query.trim() })}</span>
+                        <span class="count type-small-note">{CREATE_KEY}</span>
+                    </button>
+                    <div class="colors" role="group" aria-label={tString('fileExplorer.tagEditor.newTagColor')}>
+                        {#each NEW_TAG_COLORS as color, index (color)}
+                            <button
+                                type="button"
+                                id={`${listboxId}-color-${String(index)}`}
+                                class="swatch"
+                                class:colorless={color === 0}
+                                class:chosen={color === newTagColor}
+                                style:background={tagColorVar(color)}
+
+                                aria-pressed={color === newTagColor}
+                                aria-label={colorName(color)}
+                                tabindex={color === newTagColor ? 0 : -1}
+                                onclick={() => {
+                                    newTagColor = color
+                                }}
+                                onkeydown={(e) => {
+                                    onColorKeydown(e, index)
+                                }}
+                            ></button>
+                        {/each}
+                    </div>
+                </div>
+            {/if}
+            <div class="footer type-small-note" aria-live="polite">
+                {#if hasPending}
+                    <span class="pending"
+                        >{tString('fileExplorer.tagEditor.pending', {
+                            adds: pending.adds,
+                            removes: pending.removes,
+                            addsText: formatInteger(pending.adds),
+                            removesText: formatInteger(pending.removes),
+                        })}</span
+                    >
+                {/if}
+                <span>{query.trim() === '' ? tString('fileExplorer.tagEditor.hintApply') : tString('fileExplorer.tagEditor.hintPick', { createKey: CREATE_KEY })}</span>
+                {#if unreadable > 0}
+                    <span class="warn"
+                        >{tString('fileExplorer.tagEditor.unreadable', {
+                            count: unreadable,
+                            countText: formatInteger(unreadable),
+                        })}</span
+                    >
+                {/if}
+            </div>
+        {/if}
+    </div>
+</Popover>
+
+<style>
+    .tag-editor {
+        display: flex;
+        flex-direction: column;
+        width: 320px;
+        max-height: 420px;
+    }
+
+    .header {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--spacing-sm);
+        padding: var(--spacing-sm) var(--spacing-md) var(--spacing-xs);
+    }
+
+    .title {
+        font-weight: var(--font-weight-semibold);
+        color: var(--color-text-primary);
+    }
+
+    .subtitle {
+        overflow: hidden;
+        color: var(--color-text-secondary);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .field {
+        padding: 0 var(--spacing-sm) var(--spacing-xs);
+    }
+
+    .rows {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .row,
+    .create-row {
+        display: grid;
+        grid-template-columns: 16px 10px minmax(0, 1fr) auto;
+        gap: var(--spacing-sm);
+        align-items: center;
+        padding: var(--spacing-xxs) var(--spacing-md);
+        cursor: default;
+    }
+
+    .row.highlighted {
+        background: var(--color-accent-subtle);
+    }
+
+    .row.removing .name {
+        color: var(--color-text-secondary);
+        text-decoration: line-through;
+    }
+
+    .name {
+        overflow: hidden;
+        color: var(--color-text-primary);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+
+    .box {
+        width: 14px;
+        height: 14px;
+        border: 1.5px solid var(--color-border-strong);
+        border-radius: var(--radius-sm);
+    }
+
+    .box[data-state='all'],
+    .box[data-state='some'] {
+        border-color: var(--color-accent-fill);
+        background: var(--color-accent-fill);
+    }
+
+    .box[data-state='all']::after,
+    .box[data-state='some']::after {
+        display: grid;
+        place-items: center;
+        height: 100%;
+        color: var(--color-accent-fill-fg);
+
+    }
+
+    .box[data-state='all']::after {
+        content: '✓';
+    }
+
+    .box[data-state='some']::after {
+        content: '–';
+    }
+
+    .dot,
+    .swatch {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+    }
+
+    .dot.colorless,
+    .swatch.colorless {
+        box-shadow: inset 0 0 0 1.5px var(--color-text-tertiary);
+    }
+
+    .create {
+        border-top: 1px solid var(--color-border);
+    }
+
+    .create-row {
+        grid-template-columns: 16px minmax(0, 1fr) auto;
+        width: 100%;
+        border: 0;
+        background: none;
+        font: inherit;
+        text-align: left;
+    }
+
+    .create-row:hover,
+    .create-row:focus-visible {
+        background: var(--color-accent-subtle);
+    }
+
+    .plus {
+        color: var(--color-accent-text);
+        font-weight: var(--font-weight-semibold);
+        text-align: center;
+    }
+
+    .colors {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--spacing-sm);
+        padding: var(--spacing-xxs) var(--spacing-md) var(--spacing-sm) var(--spacing-2xl);
+    }
+
+    .swatch {
+        width: 14px;
+        height: 14px;
+        padding: 0;
+        border: 0;
+    }
+
+    .swatch.chosen {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+    }
+
+    .footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--spacing-xxs) var(--spacing-md);
+        padding: var(--spacing-xs) var(--spacing-md);
+        border-top: 1px solid var(--color-border);
+    }
+
+    .pending {
+        color: var(--color-text-primary);
+        font-weight: var(--font-weight-semibold);
+    }
+
+    .warn {
+        color: var(--color-warning-text);
+    }
+
+    .note {
+        margin: 0;
+        padding: var(--spacing-sm) var(--spacing-md);
+        color: var(--color-text-secondary);
+    }
+</style>

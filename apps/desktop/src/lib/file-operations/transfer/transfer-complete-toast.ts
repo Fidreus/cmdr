@@ -288,6 +288,21 @@ function composeCompressOutcome(
 function composeOutcome(input: TransferCompleteToastInput): string {
   const { operationType, filesProcessed, filesSkipped, fileCount, folderCount, topLevelSkipped } = input
 
+  // A tag renamed in place: the items it changed, then the ones it couldn't read.
+  if (operationType === 'tag') {
+    const changed = Math.max(0, filesProcessed - filesSkipped)
+    const done = tString('fileOperations.transferProgress.titleDoneTagRename', {
+      count: changed,
+      countText: formatNumber(changed),
+    })
+    if (filesSkipped <= 0) return done
+    const skipped = tString('fileOperations.transferProgress.tagRenameSkipped', {
+      count: filesSkipped,
+      countText: formatNumber(filesSkipped),
+    })
+    return joinSentences([done, skipped])
+  }
+
   // Items changed in place, folders included, then why any stayed as they were: never the
   // copy/move verb the fall-through below would pick ("Moved 3 files").
   if (operationType === 'attributes') {
