@@ -1,0 +1,69 @@
+//! What one finding read says about an item: carries the tag, lacks it, unknown (a counted
+//! skip), or the walk stops. Pure, so a dead share's answer needs no real share.
+
+use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::entry::TagRef;
+use cmdr_fs::finder_tags::{TagRename, encode};
+use cmdr_fs::volume::VolumeError;
+
+use super::{Finding, Stop, finding};
+
+fn path() -> AppPathBuf {
+    AppPathBuf::from_wire("/share/a.txt").expect("an app path")
+}
+
+fn value(names: &[&str]) -> Vec<u8> {
+    let tags: Vec<TagRef> = names
+        .iter()
+        .map(|name| TagRef {
+            name: (*name).to_string(),
+            color: 0,
+        })
+        .collect();
+    encode(&tags).expect("encodes")
+}
+
+fn rename() -> TagRename {
+    TagRename::new("Work", "Job", None).expect("a rename")
+}
+
+#[test]
+fn a_dead_share_stops_the_walk_instead_of_reading_as_untagged() {
+    let answer = Err(VolumeError::DeviceDisconnected("gone".into()));
+    assert!(matches!(finding(answer, &path(), &rename()), Err(Stop::Failed(_))));
+}
+
+#[test]
+fn a_cancelled_read_stops_as_a_cancel() {
+    let answer = Err(VolumeError::Cancelled("stop".into()));
+    assert!(matches!(finding(answer, &path(), &rename()), Err(Stop::Cancelled)));
+}
+
+#[test]
+fn an_unreadable_or_undecodable_item_is_unknown_never_untagged() {
+    let denied = Err(VolumeError::PermissionDenied {
+        path: "/share/a.txt".to_string(),
+        raw_os_error: None,
+    });
+    assert!(matches!(finding(denied, &path(), &rename()), Ok(Finding::Unknown)));
+    assert!(matches!(
+        finding(Ok(Some(b"garbage".to_vec())), &path(), &rename()),
+        Ok(Finding::Unknown)
+    ));
+}
+
+#[test]
+fn a_readable_item_carries_or_lacks_the_tag_and_notes_the_target() {
+    assert!(matches!(
+        finding(Ok(Some(value(&["work", "Job"]))), &path(), &rename()),
+        Ok(Finding::Carries { target: true })
+    ));
+    assert!(matches!(
+        finding(Ok(Some(value(&["Job"]))), &path(), &rename()),
+        Ok(Finding::Lacks { target: true })
+    ));
+    assert!(matches!(
+        finding(Ok(None), &path(), &rename()),
+        Ok(Finding::Lacks { target: false })
+    ));
+}

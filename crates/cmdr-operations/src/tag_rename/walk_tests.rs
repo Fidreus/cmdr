@@ -118,7 +118,7 @@ async fn a_folder_and_everything_inside_renames_and_the_undo_puts_every_byte_bac
     assert_eq!(
         xattr::get(&bad, FINDER_TAGS_XATTR).unwrap().as_deref(),
         Some(&b"garbage"[..]),
-        "an undecodable value is never found, never written"
+        "an undecodable value is never written"
     );
     let counts: Vec<_> = events
         .complete
@@ -126,7 +126,11 @@ async fn a_folder_and_everything_inside_renames_and_the_undo_puts_every_byte_bac
         .iter()
         .map(|done| (done.files_processed, done.files_skipped))
         .collect();
-    assert_eq!(counts, vec![(2, 0)]);
+    assert_eq!(
+        counts,
+        vec![(2, 1)],
+        "the undecodable one is a counted skip: it may carry the tag"
+    );
 
     local.log.writer().flush_blocking().expect("the journal flushes");
     let undo = local

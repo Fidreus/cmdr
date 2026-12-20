@@ -11,9 +11,11 @@ operations list needed no new kind.
 
 - **Finding (Scanning)**: lists the reach (a pane's watcher-backed listing when one is open, else the volume) and reads
   each folder's worth of tags in one `read_xattr_many` (`AssumePathsExist`), keeping the items that carry the old name
-  in any spelling. The total is the found count, so the bar fills over the files that will change. Spotlight's hits are
-  read the same way, 500 per call: an index can lag a fresh write, and `mdfind`'s `cd` query is a superset of the name
-  rule, so the read decides.
+  in any spelling. The total is the found count, so the bar fills over the files that will change. An item whose tags
+  can't be read, or whose value doesn't fully decode without showing the old name, is a counted skip (`walk::finding`):
+  it may carry the tag, so the outcome says it was left alone. A transport fault (a share that died) stops the walk, so
+  a dead share never ends as "found nothing". Spotlight's hits are read the same way, 500 per call: an index can lag a
+  fresh write, and `mdfind`'s `cd` query is a superset of the name rule, so the read decides.
 - **Writing (ChangingAttributes)**: per found item, a `Verified` read, `finder_tags::renamed`, a write only when the
   bytes change, the journal row, and the pane nudge. A respell to the same bytes writes nothing.
 

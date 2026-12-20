@@ -14,7 +14,8 @@ count: the same finding walk, no write. The per-file rule and the name rule are 
 
 - **Write from a fresh read, never the finding read** (`Verified`, right before the write): another app can retag in
   between, and the write would replace that.
-- **A file whose tags can't be read or fully decoded is a counted skip, never "untagged"** (#541).
+- **A file whose tags can't be read or fully decoded is a counted skip, never "untagged"** (#541), in the finding read
+  too (`walk::finding`). A transport fault stops the walk: a dead share must not read as "nothing carries it".
 - **Journal each file right after its write** (`journal::record_in_place_change`), and tell the panes
   (`row_xattrs_may_have_changed`): a tag changes no size, so a re-stat can't show it.
 - **A link is never followed; another drive inside is never entered.**

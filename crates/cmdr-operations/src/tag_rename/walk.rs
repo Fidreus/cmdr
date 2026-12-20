@@ -55,6 +55,45 @@ fn verdict_for(error: VolumeError, path: &AppPath) -> Verdict {
     }
 }
 
+/// What one finding read says about an item.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) enum Finding {
+    /// It carries the old name; `target` when it carries the new one too (a merge).
+    Carries { target: bool },
+    /// It doesn't carry the old name; `target` when it carries the new one.
+    Lacks { target: bool },
+    /// Its tags couldn't be read or decoded: a counted skip, never "untagged" (#541).
+    Unknown,
+}
+
+/// Classifies one finding read. A transport fault or a cancel stops the walk.
+pub(super) fn finding(
+    answer: Result<Option<Vec<u8>>, VolumeError>,
+    path: &AppPath,
+    rename: &TagRename,
+) -> Result<Finding, Stop> {
+    let bytes = match answer {
+        Ok(Some(bytes)) => bytes,
+        Ok(None) => return Ok(Finding::Lacks { target: false }),
+        Err(error) => {
+            return match verdict_for(error, path) {
+                Verdict::Skip => Ok(Finding::Unknown),
+                Verdict::Stop(stop) => Err(stop),
+            };
+        }
+    };
+    let tags = decode(&bytes);
+    let target = !rename.respells() && carries(&tags, rename.to());
+    if carries(&tags, rename.from()) {
+        return Ok(Finding::Carries { target });
+    }
+    // Lenient decode dropped something: the old name may be in what it couldn't read.
+    if decode_strict(&bytes).is_err() {
+        return Ok(Finding::Unknown);
+    }
+    Ok(Finding::Lacks { target })
+}
+
 /// One tag rename's walk: its context and its counts.
 pub(super) struct Walker<'a> {
     volume: &'a Arc<dyn Volume>,
@@ -117,19 +156,19 @@ impl<'a> Walker<'a> {
                 let items = crate::wire_paths::distinct_sources(items.clone());
                 for chunk in items.chunks(FIND_CHUNK) {
                     self.stop_or_park().await?;
-                    self.keep_tagged(chunk, &mut tagged).await;
+                    self.keep_tagged(chunk, &mut tagged).await?;
                 }
             }
             TagRenameReach::Folder(folder) => {
                 let (items, _) = self.list(folder).await?;
-                self.keep_tagged(&items, &mut tagged).await;
+                self.keep_tagged(&items, &mut tagged).await?;
             }
             TagRenameReach::FolderAndInside(folder) => {
                 let mut folders = VecDeque::from([folder.clone()]);
                 while let Some(next) = folders.pop_front() {
                     self.stop_or_park().await?;
                     let (items, inside) = self.list(&next).await?;
-                    self.keep_tagged(&items, &mut tagged).await;
+                    self.keep_tagged(&items, &mut tagged).await?;
                     folders.extend(inside);
                 }
             }
@@ -139,27 +178,29 @@ impl<'a> Walker<'a> {
     }
 
     /// Reads `items`' tags in one call and keeps the ones carrying the old name. An item whose
-    /// read fails isn't found: nothing is known about it, so nothing is written.
-    async fn keep_tagged(&mut self, items: &[AppPathBuf], tagged: &mut Vec<AppPathBuf>) {
+    /// tags can't be read or decoded is a counted skip: it may carry the tag, so nothing is
+    /// written and the outcome says so. A dead share stops the walk, so it never ends as a
+    /// rename that found nothing.
+    async fn keep_tagged(&mut self, items: &[AppPathBuf], tagged: &mut Vec<AppPathBuf>) -> Result<(), Stop> {
         if items.is_empty() {
-            return;
+            return Ok(());
         }
         let answers = self
             .volume
             .read_xattr_many(items, FINDER_TAGS_XATTR, XattrReadMode::AssumePathsExist)
             .await;
-        let merges = !self.rename.respells();
         for (path, answer) in items.iter().zip(answers) {
-            let Ok(Some(bytes)) = answer else { continue };
-            let tags = decode(&bytes);
-            if carries(&tags, self.rename.from()) {
-                tagged.push(path.clone());
-                self.total += 1;
-            }
-            if merges && carries(&tags, self.rename.to()) {
-                self.carrying_target += 1;
+            match finding(answer, path, self.rename)? {
+                Finding::Carries { target } => {
+                    tagged.push(path.clone());
+                    self.total += 1;
+                    self.carrying_target += usize::from(target);
+                }
+                Finding::Lacks { target } => self.carrying_target += usize::from(target),
+                Finding::Unknown => self.skipped += 1,
             }
         }
+        Ok(())
     }
 
     /// Lists `folder`: its items (files and folders, a tag can sit on either), and the folders
@@ -392,3 +433,7 @@ impl<'a> Walker<'a> {
 
 /// How many Spotlight hits one finding read asks about: the size of a listing sweep's chunk.
 const FIND_CHUNK: usize = 500;
+
+#[cfg(test)]
+#[path = "walk_find_tests.rs"]
+mod find_tests;
