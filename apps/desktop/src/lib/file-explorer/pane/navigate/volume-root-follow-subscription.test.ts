@@ -10,21 +10,27 @@ import type { ServerForgotten, ServerPlaceMoved, VolumeRootChanged } from '#lib/
 
 type Handler<T> = (payload: T) => void
 
-const mocks = vi.hoisted(() => ({
-  rootHandler: undefined as unknown,
-  moveHandler: undefined as unknown,
-  forgetHandler: undefined as unknown,
-  unlisten: vi.fn(),
-  getLastUsedPathForVolume: vi.fn(),
-  forgetLastUsedPathForVolume: vi.fn(),
-  saveLastUsedPathForVolume: vi.fn(),
-  applyVolumeRootChanged: vi.fn(),
-  applyServerPlaceMoved: vi.fn(),
-  dismissSignInForPlaces: vi.fn(),
-  followVolumeMove: vi.fn(),
-  notePlacesMoved: vi.fn(),
-  warn: vi.fn(),
-}))
+const mocks = vi.hoisted(() => {
+  /** The handler each `on*` mock captured, set when the subscription starts. */
+  const handlers: { rootHandler: unknown; moveHandler: unknown; forgetHandler: unknown } = {
+    rootHandler: undefined,
+    moveHandler: undefined,
+    forgetHandler: undefined,
+  }
+  return {
+    ...handlers,
+    unlisten: vi.fn(),
+    getLastUsedPathForVolume: vi.fn(),
+    forgetLastUsedPathForVolume: vi.fn(),
+    saveLastUsedPathForVolume: vi.fn(),
+    applyVolumeRootChanged: vi.fn(),
+    applyServerPlaceMoved: vi.fn(),
+    dismissSignInForPlaces: vi.fn(),
+    followVolumeMove: vi.fn(),
+    notePlacesMoved: vi.fn(),
+    warn: vi.fn(),
+  }
+})
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
   onVolumeRootChanged: (h: unknown) => {

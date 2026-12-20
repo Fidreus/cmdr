@@ -12,7 +12,6 @@ function remembered(initial: Record<string, string>): {
     deps: {
       getLastUsedPath: (volumeId) => Promise.resolve(paths[volumeId]),
       forgetLastUsedPath: (volumeId) => {
-        // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- a test double of a keyed store
         delete paths[volumeId]
         return Promise.resolve()
       },
