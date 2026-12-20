@@ -191,9 +191,7 @@
   },
   "ui.loadingIcon.readingTags": "Reading tags…",
   "@ui.loadingIcon.readingTags": {
-    "description": "Loading message shown centered in a pane, above a progress bar, while Cmdr reads every file’s Finder tags because the pane is sorted by tags: the list appears only once all tags are read, so the order is right from the first row. Also shown over the old rows when someone switches an open folder to the tags sort. Always followed by how far along it is and the time left.",
-    "screenshot": "servers-hub.png",
-    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
+    "description": "Loading message shown centered in a pane, above a progress bar, while Cmdr reads every file’s Finder tags because the pane is sorted by tags: the list appears only once all tags are read, so the order is right from the first row. Also shown over the old rows when someone switches an open folder to the tags sort. Always followed by how far along it is and the time left."
   },
   "ui.loadingIcon.readingTagsAmount": "{doneText} of {totalText}",
   "@ui.loadingIcon.readingTagsAmount": {
