@@ -35,17 +35,24 @@ What the bundled `cmdr mcp` (`crates/cmdr-cli/DETAILS.md`) forwards to, and the 
 - **Serving** (`mod.rs`): `rmcp` over the split stream (`ServiceExt::serve` with an `AsyncRead`/`AsyncWrite` pair),
   one session per connection, under a `CancellationToken` that `stop_socket` cancels, so stopping ends every session,
   not only the accept loop. `stop_socket` removes the socket file; a crash leaves it, and the next start replaces it.
-- **Lifecycle**: `start_mcp_server` and `rebind_interactive` start it (idempotent) before anything HTTP;
-  `stop_mcp_server` / `_and_wait` stop it; `is_mcp_running` is either door. Without the HTTP door a socket that won't
-  start is the caller's error; with it, a warning, and HTTP still serves.
+- **Lifecycle**: `agents.enabled` is the socket's one switch, in every build. `set_agent_socket` starts and stops it
+  (idempotent), launch goes through `start_mcp_server_background(app, agents, config)`, and the settings window's
+  switch through `set_agents_enabled`. `start_mcp_server` and `rebind_interactive` are the HTTP door's alone
+  (`developer.mcpEnabled`), so the two switches never touch each other. `stop_mcp_server` (shutdown, data wipe) stops both;
+  `stop_http_and_wait` is the door's disable and `rebind_interactive`'s retire step stops the door alone
+  (`rebinding_the_http_door_leaves_the_agent_socket_listening`). A socket that won't start is the caller's error.
+- **The environment's say** (`CMDR_MCP_ENABLED`): `config::resolve_enabled`, a pure rule over `E2E_HONORED`
+  (`tools/policy.rs`, the one constant `HTTP_DOOR` shares). Honored only in debug and `playwright-e2e` builds, where it
+  decides both doors. A release build reads past it, since an env var can be set for every process at once
+  (`launchctl setenv`); `a_release_build_ignores_cmdr_mcp_enabled` pins the release arm from a debug test.
 
 **Decision: a socket caller is always off direct mode** (`ToolCtx::over_the_socket`), in every build, until grants give
 it a caller of its own. It's the door users' agents use, so it gets the rule users get.
 
 **Decision: release builds have no HTTP door** (David, 2026-12-15). No port, no token on disk, no DNS-rebinding
 surface. It's a compile-time constant checked at the only TCP bind (`bind_listener`) and at both start paths, so the
-code stays compiled (and tested) while a release binary can't listen on TCP. `set_mcp_enabled` answers
-`McpServerOutcome::SocketOnly` there, and the settings hide the port (`get_mcp_http_door`).
+code stays compiled (and tested) while a release binary can't listen on TCP. `rebind_interactive` answers `Stopped`
+there, and the settings hide the door's switch and port by the `mcpHttpDoor` capability.
 
 Verified end to end on macOS 27.2 (debug build, `CMDR_DATA_DIR` in `/tmp`, 2026-12-19): `cmdr-cli mcp` initialized, listed
 74 tools, called `list_volumes`, and got `directModeOff` for `inspect_file`; the log named the peer `level=unknown`
@@ -204,13 +211,13 @@ Without that header every `/mcp` request is refused (§ What's authenticated). T
 
 There are two start paths. **Startup** (`start_mcp_server` → `start_mcp_server_background`, fire-and-forget) binds with `BindMode::ProbeOnCollision` and serves. **Interactive** settings changes go through `rebind_interactive` instead, which is the race-free core and is **bind-new-before-stop**: it binds the new listener (`BindMode::Exact`) *before* retiring the old server, so (a) a busy port leaves the existing server untouched and returns `McpServerOutcome::PortInUse`, (b) a successful change never drops an in-flight request, and (c) we never collide with our own still-open socket. The pure `decide_rebind_action(strategy, actual_port)` short-circuits a re-apply of the live pinned port to `NoOp` (the guard against Exact-binding a port we already hold). Both paths funnel into `serve_on`, which stores `MCP_ACTUAL_PORT`, mints + writes the bearer token, writes `<data_dir>/mcp.port` (owner-only, atomic tempfile + fsync + rename — see `port_file.rs`), caches the data dir in `MCP_PORT_FILE_DIR`, and spawns the serve task into `MCP_HANDLE`. The token is a fresh CSPRNG value by default, or the `CMDR_MCP_TOKEN` env value when set non-empty (see Authentication § override).
 
-**Stopping has two flavors, and the difference is load-bearing.** `stop_mcp_server()` (sync) only `abort()`s the task — `abort()` *requests* cancellation, so the listener socket may linger briefly after it returns. That's fine for app shutdown (process exiting) and for the retire-the-old-server step inside `rebind_interactive` (the new listener is already up on a *different* port, no contention). `stop_mcp_server_and_wait()` (async) aborts **and awaits the handle**, guaranteeing the socket is released before returning; the interactive disable path (`set_mcp_enabled(false)`) uses it so an immediate re-enable on the **same** port binds cleanly instead of racing a not-yet-closed socket. Both clear `MCP_TOKEN` to None (so `validate_token` fails closed) and remove the port + token files; the crash path resets `MCP_ACTUAL_PORT` to 0 the same way. `is_mcp_running()` reads `MCP_ACTUAL_PORT != 0`.
+**Stopping has two flavors, and the difference is load-bearing.** `stop_mcp_server()` (sync) only `abort()`s the task — `abort()` *requests* cancellation, so the listener socket may linger briefly after it returns. That's fine for app shutdown (process exiting) and for the retire-the-old-server step inside `rebind_interactive` (the new listener is already up on a *different* port, no contention). `stop_http_and_wait()` (async) aborts **and awaits the handle**, guaranteeing the socket is released before returning; the interactive disable path (`set_mcp_enabled(false)`) uses it so an immediate re-enable on the **same** port binds cleanly instead of racing a not-yet-closed socket. Both clear `MCP_TOKEN` to None (so `validate_token` fails closed) and remove the port + token files; the crash path resets `MCP_ACTUAL_PORT` to 0 the same way. `http_running()` reads `MCP_ACTUAL_PORT != 0`; `is_mcp_running()` is either door.
 
-The live-control commands (`set_mcp_enabled`, `set_mcp_port`, no restart needed) return a typed `McpServerOutcome` (`Running { port }` / `Stopped` / `PortInUse { requested }` / `SocketOnly`, the last in a build with no HTTP door) so the frontend branches on `kind`, never a message string; the wire shape is pinned by `mcp_server_outcome_json_shape`. The frontend shows "(ephemeral)" when the setting was 0, "(port N was in use)" when a *startup* probe landed off the pinned port, and on `PortInUse` keeps the server on its current port while offering the suggested free port (`findAvailablePort`). If the server crashes mid-serve, `MCP_ACTUAL_PORT` resets to 0 but the on-disk file may linger; external readers retry on `ECONNREFUSED`. Check logs for "MCP server crashed" errors.
+The live-control commands (`set_mcp_enabled`, `set_mcp_port`, no restart needed) return a typed `McpServerOutcome` (`Running { port }` / `Stopped` / `PortInUse { requested }`) so the frontend branches on `kind`, never a message string; the wire shape is pinned by `mcp_server_outcome_json_shape`. The frontend shows "(ephemeral)" when the setting was 0, "(port N was in use)" when a *startup* probe landed off the pinned port, and on `PortInUse` keeps the server on its current port while offering the suggested free port (`findAvailablePort`). If the server crashes mid-serve, `MCP_ACTUAL_PORT` resets to 0 but the on-disk file may linger; external readers retry on `ECONNREFUSED`. Check logs for "MCP server crashed" errors.
 
 ### Live MCP control only works from the settings window
 
-`McpServerSection.svelte` subscribes to `developer.mcpEnabled` and `developer.mcpPort` changes and calls the Tauri commands directly. The main window's `settings-applier.ts` intentionally does NOT handle these settings to avoid double-firing (both windows receive setting change events). This means if an MCP tool changes `developer.mcpEnabled` via the settings bridge while the settings window is closed, the setting is saved but the server state doesn't change until the next app restart. This is acceptable, since an MCP tool toggling its own server is circular.
+`McpServerSection.svelte` subscribes to `agents.enabled` (`set_agents_enabled`), `developer.mcpEnabled`, and `developer.mcpPort` changes and calls the Tauri commands directly. The main window's `settings-applier.ts` intentionally does NOT handle these settings to avoid double-firing (both windows receive setting change events). This means if an MCP tool changes `developer.mcpEnabled` via the settings bridge while the settings window is closed, the setting is saved but the server state doesn't change until the next app restart. This is acceptable, since an MCP tool toggling its own server is circular.
 
 ### Error codes are JSON-RPC standard
 

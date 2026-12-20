@@ -108,6 +108,7 @@ export const CAPABILITIES_POSSIBLE_ON: Readonly<Record<Platform, readonly Capabi
     'memoryDiagnostics',
     'cpuDiagnostics',
     'globalShortcuts',
+    'mcpHttpDoor',
   ],
   windows: [
     'openTerminalHere',
@@ -116,11 +117,12 @@ export const CAPABILITIES_POSSIBLE_ON: Readonly<Record<Platform, readonly Capabi
     'hideableMenuBar',
     'globalShortcuts',
     'cpuDiagnostics',
+    'mcpHttpDoor',
     // Mica on Windows 11 (`MICA_BACKDROP`); Windows 10 answers no.
     'windowMaterial',
   ],
   // `imageIndexing` follows the `playwright-e2e` feature, `globalShortcuts` an X11 session.
-  linux: ['imageIndexing', 'fullScreen', 'hideableMenuBar', 'globalShortcuts', 'cpuDiagnostics'],
+  linux: ['imageIndexing', 'fullScreen', 'hideableMenuBar', 'globalShortcuts', 'cpuDiagnostics', 'mcpHttpDoor'],
 }
 
 /**

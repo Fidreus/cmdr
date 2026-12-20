@@ -500,6 +500,7 @@
 <DialogBoundary name="background-close" onClose={() => { backgroundCloseSheet.keepRunning() }}>
     {#if backgroundCloseSheet.open}
         <BackgroundCloseDialog
+            forAgents={!getSetting('behavior.keepRunningInBackground')}
             onKeepRunning={() => {
                 backgroundCloseSheet.keepRunning()
             }}

@@ -76,10 +76,17 @@ recommendation comment on #1991 (David, 2026-12-19). Measured basis: `docs/notes
 - `--background` (`cmdr_cli::launch_mode::BACKGROUND_ARG`, shared with `cmdr`) on any OS asks for a windowless launch.
   Turning the mode off unregisters the login item. When it's honored: § "A launch with no window".
 
+## A close that keeps Cmdr running
+
+`go_windowless` puts the menu bar item up (`item_after_close`) in the same main-thread step that destroys the window,
+the mode on or off: a Cmdr that stays alive with no window must never run invisibly, and the item is how the person
+sees and quits it. Agents stored on with the mode off is the case this covers; the item goes again once the window is
+back and the mode is off (`main_ready`).
+
 ## A launch with no window
 
 `launch::starts_windowless` decides, from what the launch asked for, the mode, and whether the MCP server starts this
-launch (`agents_reach`, `McpConfig.enabled`):
+launch (`BackgroundSettings::agents_on`, the rule `mcp::config::agents_enabled` starts the socket by):
 
 - `--background` with the mode on: windowless (the Windows and Linux login entries, and `cmdr mcp` with the mode on).
 - `--background` with the mode off and agents on: windowless. This is `cmdr mcp` waking a Cmdr nobody ran (#1992).
@@ -98,7 +105,13 @@ there's no window (`shows_item`), the mode on or off.
   on disconnect would also be a second exit path, which #1991 rules out: the menu bar item says Cmdr runs and offers
   Quit through the gate. Once the person opens the window, the mode's rules apply again: with it off the item goes,
   and closing the window quits as it always did.
-- **Decision: `agents_reach`, not "an agent is connected", gates the mode-off case.** Why: at setup no agent has
+- **Decision: the close path counts only a STORED `agents.enabled: true`** (`agents_stored_on`; the old
+  `developer.mcpEnabled: true` carries over), never the debug default and never `CMDR_MCP_ENABLED`. Why: debug builds
+  default the switch on and the E2E harness forces it by environment; counting either would change every `pnpm dev`
+  window close and every E2E spec that closes the main window. The windowless-launch rule above reads the effective
+  value instead: a wake needs the socket to come up, whatever put it there. Agents stored on keep Cmdr running with the
+  mode off and spend the first-close notice like the mode does (`closes_to_background`).
+- **Decision: "agents reach this launch", not "an agent is connected", gates the mode-off case.** Why: at setup no agent has
   connected yet; the MCP server starting this launch is what makes the wake useful.
 - **A Cmdr that's already running never sees the argument.** `cmdr mcp` connects to its socket, or, with the socket
   down, finds its executable running and answers `notAcceptingAgents` without starting anything

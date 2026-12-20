@@ -1,7 +1,7 @@
 <script lang="ts">
     /**
      * "Cmdr keeps running in the menu bar": the one-time sheet the first time the main window
-     * closes while background mode is on. Agent access turns the mode on as a side effect, so
+     * closes while Cmdr stays running: background mode on, or agents switched on (`agents.enabled`), so
      * some people won't expect the window to go and the process to stay. A toast can't say it:
      * its window is closing. Later closes are silent.
      *
@@ -16,9 +16,11 @@
         onKeepRunning: () => void
         /** "Quit Cmdr". */
         onQuit: () => void
+        /** Agents are the reason Cmdr stays (background mode is off): the body says so. */
+        forAgents?: boolean
     }
 
-    const { onKeepRunning, onQuit }: Props = $props()
+    const { onKeepRunning, onQuit, forAgents = false }: Props = $props()
 </script>
 
 <ModalDialog
@@ -32,7 +34,7 @@
 >
     {#snippet title()}{tString('main.backgroundClose.title')}{/snippet}
 
-    <p id="background-close-body" class="body type-description">{tString('main.backgroundClose.body')}</p>
+    <p id="background-close-body" class="body type-description">{tString(forAgents ? 'main.backgroundClose.bodyAgents' : 'main.backgroundClose.body')}</p>
 
     {#snippet footer()}
         <Button variant="secondary" onclick={onQuit}>{tString('main.backgroundClose.quit')}</Button>

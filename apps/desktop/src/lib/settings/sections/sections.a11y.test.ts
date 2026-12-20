@@ -114,7 +114,8 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
   setMcpPort: vi.fn(() => Promise.resolve()),
   getMcpRunning: vi.fn(() => Promise.resolve(false)),
   getMcpPort: vi.fn(() => Promise.resolve(57821)),
-  getMcpHttpDoor: vi.fn(() => Promise.resolve(true)),
+  getAgentSocketListening: vi.fn(() => Promise.resolve(false)),
+  setAgentsEnabled: vi.fn(() => Promise.resolve(false)),
   notifyDialogOpened: vi.fn(() => Promise.resolve()),
   notifyDialogClosed: vi.fn(() => Promise.resolve()),
 }))

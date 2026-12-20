@@ -60,6 +60,8 @@ const MAC_VISITOR_CAPABILITIES: Readonly<PlatformCapabilities> = Object.freeze({
   // No surface asks it; `true` keeps this table the desktop's macOS answer.
   memoryDiagnostics: true,
   cpuDiagnostics: true,
+  // No surface asks it in the demo; `true` keeps this table the desktop's macOS answer.
+  mcpHttpDoor: true,
 })
 
 /**

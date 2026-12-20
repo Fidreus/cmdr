@@ -29,6 +29,7 @@ const MIGRATIONS: { to: number; run: (store: Store) => Promise<boolean> }[] = [
   { to: 9, run: turnOffImageIndexingWithoutAnEngine },
   { to: 10, run: foldNetworkTimeoutModeIntoOneTimeout },
   { to: 11, run: moveMacOnlyFilesToOsJunkFiles },
+  { to: 12, run: carryTheMcpSwitchOverToAgents },
 ]
 
 /** The schema version `settings.json` is at once every migration has run. */
@@ -175,6 +176,24 @@ async function moveMacOnlyFilesToOsJunkFiles(store: Store): Promise<boolean> {
   log.info('Migration 11: moved the Mac-only files choice to the OS junk files key (carried: {carried})', {
     carried: isPolicy,
   })
+  return true
+}
+
+/**
+ * Migration 12 (#1994): `agents.enabled` is the one switch that lets agents reach Cmdr, in every
+ * build, and `developer.mcpEnabled` keeps only the HTTP door of debug and E2E builds. Before it
+ * existed, `developer.mcpEnabled` was the agent switch, so a stored `true` with no
+ * `agents.enabled` turns agents on: nobody who had them on loses them. Rust reads the old key the
+ * same way at launch, but only below this schema version (`mcp::config::legacy_carry_over`), so the
+ * launch before this runs behaves the same and nothing written to the old key afterward counts. A stored `false` writes nothing: it was no choice about agents.
+ *
+ * Idempotent: it only acts while `agents.enabled` is absent.
+ */
+async function carryTheMcpSwitchOverToAgents(store: Store): Promise<boolean> {
+  if ((await store.get<unknown>('developer.mcpEnabled')) !== true) return false
+  if ((await store.get<unknown>('agents.enabled')) !== undefined) return false
+  await store.set('agents.enabled', true)
+  log.info('Migration 12: the MCP switch was on, so agents stay on')
   return true
 }
 

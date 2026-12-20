@@ -206,11 +206,9 @@ export type McpServerOutcome =
   | { kind: 'running'; port: number }
   | { kind: 'stopped' }
   | { kind: 'portInUse'; requested: number }
-  /** On, on the agent socket only: this build has no HTTP door, so there's no port. */
-  | { kind: 'socketOnly' }
 
 /**
- * Starts or stops the MCP server. Pass the current port so it binds correctly on enable.
+ * Starts or stops the HTTP door (debug and E2E builds; the agent socket is `setAgentsEnabled`'s). Pass the current port so it binds correctly on enable.
  * On enable, a busy port yields `{ kind: 'portInUse' }` and leaves the server as it was.
  */
 export async function setMcpEnabled(enabled: boolean, port: number): Promise<McpServerOutcome> {
@@ -228,17 +226,23 @@ export async function setMcpPort(port: number): Promise<McpServerOutcome> {
   return invoke<McpServerOutcome>('set_mcp_port', { port })
 }
 
-/** Returns whether the MCP server is currently running. */
+/**
+ * Starts or stops the agent socket (`agents.enabled`), in every build, and resolves to whether it
+ * listens afterward. The HTTP door is untouched.
+ */
+export async function setAgentsEnabled(enabled: boolean): Promise<boolean> {
+  // eslint-disable-next-line cmdr/no-raw-tauri-invoke -- generic command (<R: Runtime>), excluded from specta bindings
+  return invoke<boolean>('set_agents_enabled', { enabled })
+}
+
+/** Returns whether the HTTP door is currently running (debug and E2E builds). */
 export const getMcpRunning = forwardIpc(() => commands.getMcpRunning)
+
+/** Returns whether the agent socket listens right now, so `cmdr mcp` can reach this Cmdr. */
+export const getAgentSocketListening = forwardIpc(() => commands.getAgentSocketListening)
 
 /** Returns the port the MCP server is actually listening on, or null if not running. */
 export const getMcpPort = forwardIpc(() => commands.getMcpPort)
-
-/**
- * Whether this build carries the MCP server's HTTP door (debug and E2E builds). Release builds
- * serve agents on the local socket alone (`cmdr mcp`), so there's no port to show or pick.
- */
-export const getMcpHttpDoor = forwardIpc(() => commands.getMcpHttpDoor)
 
 // ============================================================================
 // Indexing commands

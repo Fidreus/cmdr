@@ -172,7 +172,8 @@ try {
     // may still carry that leaked `false`, which beats the debug-build-on default in
     // `mcp/config.rs` and silently kills MCP for the dev workflow. Exporting
     // CMDR_MCP_ENABLED=1 (which `mcp/config.rs` reads ahead of the setting) keeps it on
-    // regardless; set CMDR_MCP_ENABLED=0 to still exercise the off path. See the sparse-
+    // regardless; set CMDR_MCP_ENABLED=0 to still exercise the off path, or CMDR_MCP_ENABLED= (empty)
+    // to let the stored switches decide. See the sparse-
     // persistence note in `src-tauri/src/settings/DETAILS.md`.
     if (isDev && env.CMDR_MCP_ENABLED === undefined) {
       env.CMDR_MCP_ENABLED = '1'

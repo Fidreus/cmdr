@@ -17,12 +17,12 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   notifyDialogClosed: vi.fn(() => Promise.resolve()),
 }))
 
-async function render() {
+async function render(forAgents = false) {
   const onKeepRunning = vi.fn()
   const onQuit = vi.fn()
   const target = document.createElement('div')
   document.body.appendChild(target)
-  mount(BackgroundCloseDialog, { target, props: { onKeepRunning, onQuit } })
+  mount(BackgroundCloseDialog, { target, props: { onKeepRunning, onQuit, forAgents } })
   await tick()
   return { target, onKeepRunning, onQuit }
 }
@@ -42,6 +42,14 @@ describe('BackgroundCloseDialog', () => {
     const { target } = await render()
     expect(target.textContent).toContain('Cmdr keeps running in the menu bar')
     expect(target.textContent).toContain('click its icon in the menu bar')
+  })
+
+  it('says agents are why Cmdr stays when background mode is off', async () => {
+    const { target } = await render(true)
+    expect(target.textContent).toContain('keeps running so an agent can reach it')
+    expect(target.textContent).toContain('click its icon in the menu bar')
+    const plain = await render(false)
+    expect(plain.target.textContent).not.toContain('an agent')
   })
 
   it('“Got it” keeps Cmdr running', async () => {

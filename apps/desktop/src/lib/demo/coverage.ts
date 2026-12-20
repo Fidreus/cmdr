@@ -377,7 +377,7 @@ export const notInDemo = {
   // Developer tooling
   getMcpRunning: DEV,
   getMcpPort: DEV,
-  getMcpHttpDoor: DEV,
+  getAgentSocketListening: DEV,
   getMcpToken: DEV,
   checkPortAvailable: DEV,
   findAvailablePort: DEV,
@@ -445,6 +445,7 @@ export const wireNotInDemo: Readonly<Record<string, string>> = {
   cancel_folder_suggestions: AI,
   start_ai_download: AI,
   start_ai_server: AI,
+  set_agents_enabled: DEV,
   set_mcp_enabled: DEV,
   set_mcp_port: DEV,
   prepare_error_report_preview: SERVICES,

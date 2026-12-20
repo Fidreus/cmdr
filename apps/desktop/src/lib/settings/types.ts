@@ -828,6 +828,9 @@ export interface SettingsValues {
   // each as the person had it. Pure frontend, read at each turn's end.
   'askCmdr.toolGroupsOnAnswer': AskCmdrToolGroupsOnAnswer
 
+  // Agents
+  'agents.enabled': boolean
+
   // Developer
   'developer.mcpEnabled': boolean
   'developer.mcpPort': number

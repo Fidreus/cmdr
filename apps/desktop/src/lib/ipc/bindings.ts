@@ -4061,15 +4061,12 @@ export const commands = {
    */
   getAiCustomHeadersStatus: (providerId: string) =>
     typedError<CustomHeadersStatus, AiApiKeyError>(__TAURI_INVOKE('get_ai_custom_headers_status', { providerId })),
-  // Returns whether the MCP server is currently running.
+  // Returns whether the HTTP door is currently running.
   getMcpRunning: () => __TAURI_INVOKE<boolean>('get_mcp_running'),
   // Returns the port the MCP server is actually listening on, or null if not running.
   getMcpPort: () => __TAURI_INVOKE<number | null>('get_mcp_port'),
-  /**
-   *  Whether this build carries the HTTP door (debug and E2E builds). Without it the server is the
-   *  agent socket alone, and the settings hide the port.
-   */
-  getMcpHttpDoor: () => __TAURI_INVOKE<boolean>('get_mcp_http_door'),
+  // Returns whether the agent socket listens right now (`agents.enabled` on, and it bound).
+  getAgentSocketListening: () => __TAURI_INVOKE<boolean>('get_agent_socket_listening'),
   /**
    *  Returns the per-instance MCP bearer token, or null if the server isn't running.
    *  Used by the E2E harness (which runs outside the app) to authenticate `/mcp` requests
@@ -20849,6 +20846,11 @@ export type PlatformCapabilities = {
    *  it decides whether that tool exists on this OS.
    */
   cpuDiagnostics: boolean
+  /**
+   *  This build carries the MCP server's HTTP door (debug and E2E builds, `mcp::HTTP_DOOR`), so
+   *  its switch and port setting exist. Release builds reach agents through the socket alone.
+   */
+  mcpHttpDoor: boolean
 }
 
 /**
