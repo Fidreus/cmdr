@@ -62,6 +62,12 @@ async fn main() {
         inflight = args.get(at + 1).and_then(|n| n.parse().ok()).unwrap_or_else(|| usage());
         args.drain(at..at + 2);
     }
+    // `--every K`: every Kth seeded file is tagged (default 20, 5%). `sweep` must be given the same K.
+    let mut every = 20;
+    if let Some(at) = args.iter().position(|arg| arg == "--every") {
+        every = args.get(at + 1).and_then(|n| n.parse().ok()).unwrap_or_else(|| usage());
+        args.drain(at..at + 2);
+    }
     let [host, share, user, scratch, command, rest @ ..] = args.as_slice() else {
         usage();
     };
@@ -86,7 +92,7 @@ async fn main() {
                 .map(|i| async move {
                     let file = child(scratch, &format!("file-{i:05}.txt"));
                     volume.create_file(&file, b"x").await.expect("create");
-                    if i % 20 == 0 {
+                    if i % every == 0 {
                         volume.write_xattr(&file, TAGS, RED).await.expect("tag");
                     }
                 })
@@ -119,7 +125,7 @@ async fn main() {
                         assert!(answers.iter().all(Result::is_ok), "a read failed");
                     }
                     drop(results);
-                    assert_eq!(tagged, paths.len() / 20, "the seed's 5% read back");
+                    assert_eq!(tagged, paths.len().div_ceil(every), "the seed's tagged files read back");
                     report(&format!("run {run}: {label}"), paths.len(), started.elapsed(), slowest);
                 }
                 // The mount half reads xattrs through the OS, which only the Unixes offer this way.

@@ -105,6 +105,7 @@ fn make_test_volume_from(
             me: me.clone(),
             scan_pool: tokio::sync::RwLock::new(None),
             tag_pool: tokio::sync::RwLock::new(None),
+            tag_density: tag_density::TagDensity::default(),
             scan_session_refs: AtomicUsize::new(0),
             credit_copy_capacity: AtomicUsize::new(0),
             spellings: spelling::SpellingCache::default(),
