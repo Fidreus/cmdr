@@ -14,7 +14,8 @@ worktree-agent-a0e917505ae553b1d (folder tools/spike-1990-macos).
 - **Data protection keychain with an access group: yes, as far as this Mac could test, and it needs a provisioning
   profile.** Without one, every route to it ends in `-34018` ("A required entitlement is not present") or a SIGKILL from
   AMFI. A binary that isn't ours claiming our access group is killed at launch, which is the half that matters for
-  forgery. The half that needs the profile (Cmdr's own read and write) is untested; the portal steps are below.
+  forgery. The half that needs the profile (Cmdr's own read and write) passed once the profile existed: § Closing the
+  untested half.
 - **Either way, sign against rollback too.** A signed grants file can be replayed: copy it while a grant is live,
   restore it after the person revokes. The keychain item has to hold a generation counter (or the hash of the current
   grants file), bumped on every change.
@@ -126,6 +127,51 @@ For the access-group route. Steps 1–4 are clicks at developer.apple.com, about
 Caveat to put to David: if the profile expires or is revoked, AMFI refuses to launch Cmdr at all (the profile seen in
 Claude lasts 18 years, so this is a once-in-a-career renewal, but it's a hard dependency on the Apple Developer
 account).
+
+## Closing the untested half
+
+G2b of `docs/specs/agent-grants-plan.md`, run 2026-12-20 on macOS 27.2.1 (26B131), Apple silicon, with the "Cmdr
+Developer ID" profile (committed as `apps/desktop/src-tauri/macos/embedded.provisionprofile`, valid until 2044-12-14)
+and the three keys of `apps/desktop/src-tauri/Entitlements.release.plist`. Everything below passed.
+
+**The probe**: a throwaway Rust binary (scratchpad, never committed) making G2a's exact calls through
+`security-framework` 3.7.0 with `OSX_10_15`: `PasswordOptions::new_generic_password`, `use_protected_keychain`,
+`set_access_group("83H6YAQMNP.com.veszelovszki.cmdr.grants")`, and `set_access_control` with
+`AccessibleAfterFirstUnlockThisDeviceOnly` and no flags. Its payload is a real `cmdr_grants::GrantSet` at the caps, 64
+`Allowed` (eight picked folders each) plus 256 denial records, serialized to 274,329 bytes of JSON. Bundled as
+`Probe.app` with bundle id `com.veszelovszki.cmdr`, run by its executable path.
+
+1. **Ours, Developer ID + the keys + the profile**: add (small), read, update to the full set, read back (parses equal),
+   delete, read after delete (`-25300`, not found). All pass with no prompt. The update passes with the access control
+   still in the query, so G2a can reuse one `PasswordOptions` shape for add, read, and update.
+2. **Same keys, self-signed "Cmdr Dev"** (the spike's `kc-evil`), with the profile embedded: read, write, and delete
+   each exit 137 at launch, against an item ours had planted.
+3. **Same keys, ad hoc**, with the profile: exit 137 for all three.
+4. **Developer ID, the keys, no profile** (what a local build would be if the keys went into `Entitlements.plist`): exit
+   137 for all three.
+5. **Developer ID, same identifier, no entitlements** (the shape of `Contents/Helpers/cmdr`): read, write, and delete
+   each `-34018` ("A required entitlement is not present"). Ours still read the planted item afterwards.
+6. **The legacy keychain carries over**: a keyless Developer ID probe with identifier `com.veszelovszki.cmdr` wrote a
+   legacy item, the keys-and-profile probe read it silently (interaction off), and a "Cmdr Dev" probe got `-25293`. Both
+   Developer ID probes have the designated requirement the shipped app has, which is what the item's ACL pins.
+
+**The real app**: a release build (Tauri CLI 2.13.1, aarch64) with the pipeline's overlay applied by hand
+(`docs/guides/apple-signing-and-notarization.md` § "Notarizing a local build").
+
+7. `codesign -d --entitlements -` shows exactly the three keys; `Contents/Helpers/cmdr` shows none and kept its own
+   signature (the bundler didn't re-sign it); `codesign --verify --deep --strict` passes; `scripts/macos-entitlements`
+   passes on it, and fails a copy whose helper was re-signed with the keys.
+8. Notarized (submission `70dd060d-282e-4f6d-b9d8-1fff9367039a`, `Accepted`), stapled, and `spctl -a -t install` and
+   `-t exec` both say `source=Notarized Developer ID`.
+9. `codesign -d -r-` matches `/Applications/Cmdr.app` 0.65.0 character for character:
+   `identifier "com.veszelovszki.cmdr" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = "83H6YAQMNP"`.
+10. Launched from a scratch folder with a scratch data dir and instance id, beside the running prod app: it stays up,
+    shows its window, and its Full Disk Access probe reads `~/Library/Safari/History.db` ("FDA granted"), so the
+    person's Full Disk Access grant, pinned to the designated requirement, carries over. No error lines in its log.
+
+Not shown here: the real app reading a saved password of its own (the scratch instance has none, and the person's real
+ones weren't touched); step 6 stands in for it through the requirement the ACL pins. G12 repeats the round trip with the
+real store inside the real app.
 
 ## What a grant can honestly promise
 
