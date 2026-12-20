@@ -11,8 +11,9 @@ the same handlers later.
 ([#1990](https://github.com/getcmdr/cmdr/issues/1990)) is answered in
 `docs/notes/agent-access/rollbackable-before-start.md`; § Rollbackability folds it in.
 
-**Status**: planned 2026-12-19; review rounds 1–4 folded in. M7 built (corrections below). Four calls were decided by
-David on 2026-12-19 (§ Decided by David), all as recommended.
+**Status**: built (M0–M11), with the corrections in each milestone's Built note. The close-out E2E is
+`apps/desktop/test/e2e-playwright/mcp-path-tools.spec.ts`. Four calls were decided by David on 2026-12-19 (§ Decided by
+David), all as recommended.
 
 ## Loud rules (every milestone, every agent)
 
