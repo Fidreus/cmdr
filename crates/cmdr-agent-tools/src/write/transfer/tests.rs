@@ -16,8 +16,9 @@ use cmdr_operations::{SkipCause, SkippedItems};
 use serde_json::{Value, json};
 
 use super::*;
-use crate::ctx::Caution;
+use crate::ctx::{Caution, Consent};
 use crate::host::{ContentGate, WriteTargetRefusal, leave_out_hook};
+use crate::json::wire;
 use crate::test_support::agent_call;
 use crate::tool::WireRefusal;
 use crate::write::host_tests::{FsGate, local_fact, write_host_gated};
@@ -26,16 +27,16 @@ const WAIT: Duration = Duration::from_secs(10);
 
 /// A scratch disk with a host over it: the engine's sink is `sink`, its protected-entries hook is
 /// the gate's own, and the gate is the one every cell asks.
-struct Rig {
-    _engine: TestOperations,
-    host: Host,
-    sink: Arc<CollectorEventSink>,
-    gate: Arc<FsGate>,
-    root: PathBuf,
+pub(in crate::write) struct Rig {
+    pub(in crate::write) _engine: TestOperations,
+    pub(in crate::write) host: Host,
+    pub(in crate::write) sink: Arc<CollectorEventSink>,
+    pub(in crate::write) gate: Arc<FsGate>,
+    pub(in crate::write) root: PathBuf,
     _dir: tempfile::TempDir,
 }
 
-fn rig() -> Rig {
+pub(in crate::write) fn rig() -> Rig {
     let sink = Arc::new(CollectorEventSink::new());
     let gate = Arc::new(FsGate::default());
     let (factory_sink, hook) = (sink.clone(), leave_out_hook(gate.clone() as Arc<dyn ContentGate>));
@@ -65,29 +66,29 @@ fn rig() -> Rig {
 }
 
 impl Rig {
-    fn path(&self, rel: &str) -> String {
+    pub(in crate::write) fn path(&self, rel: &str) -> String {
         self.root.join(rel).to_string_lossy().into_owned()
     }
 
-    fn make(&self, rel: &str, content: &str) {
+    pub(in crate::write) fn make(&self, rel: &str, content: &str) {
         let at = self.root.join(rel);
         std::fs::create_dir_all(at.parent().expect("a parent")).expect("a folder");
         std::fs::write(at, content).expect("a file");
     }
 
-    fn dir(&self, rel: &str) {
+    pub(in crate::write) fn dir(&self, rel: &str) {
         std::fs::create_dir_all(self.root.join(rel)).expect("a folder");
     }
 
     /// The params of a transfer of `paths` into `destination`.
-    fn params(&self, paths: &[&str], destination: &str) -> Value {
+    pub(in crate::write) fn params(&self, paths: &[&str], destination: &str) -> Value {
         json!({
             "paths": paths.iter().map(|rel| self.path(rel)).collect::<Vec<_>>(),
             "destination": self.path(destination),
         })
     }
 
-    async fn settled(&self) -> Option<SkippedItems> {
+    pub(in crate::write) async fn settled(&self) -> Option<SkippedItems> {
         wait_until_async(WAIT, "the operation to settle", || {
             !self.sink.settled.lock().expect("no poison").is_empty()
         })
@@ -95,21 +96,21 @@ impl Rig {
         self.sink.settled.lock().expect("no poison")[0].skipped.clone()
     }
 
-    fn started(&self) -> bool {
+    pub(in crate::write) fn started(&self) -> bool {
         !self.sink.settled.lock().expect("no poison").is_empty()
             || !self.sink.progress.lock().expect("no poison").is_empty()
     }
 }
 
 /// A refusal's code, token, and data.
-fn refused(answer: ToolAnswer) -> (i32, String, Value) {
+pub(in crate::write) fn refused(answer: ToolAnswer) -> (i32, String, Value) {
     let failure = answer.expect_err("a refusal");
     let data = failure.data.clone().expect("a refusal carries data");
     let token = data["refusal"].as_str().expect("a token").to_string();
     (failure.code, token, data)
 }
 
-fn names_in(dir: &Path) -> Vec<String> {
+pub(in crate::write) fn names_in(dir: &Path) -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(dir)
         .expect("a folder")
         .map(|entry| entry.expect("an entry").file_name().to_string_lossy().into_owned())
@@ -118,9 +119,9 @@ fn names_in(dir: &Path) -> Vec<String> {
     names
 }
 
-fn agreed_call(intent: WriteIntent) -> CallCtx {
+pub(in crate::write) fn agreed_call(intent: WriteIntent) -> CallCtx {
     CallCtx {
-        agreed: Some(intent),
+        consent: Consent::Agreed(Box::new(intent)),
         ..agent_call()
     }
 }

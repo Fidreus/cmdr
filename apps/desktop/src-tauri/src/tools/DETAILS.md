@@ -450,9 +450,9 @@ gate and before the handler, only when `admit` answers Ask, so direct mode never
   dialog sees the words, never fingerprints), so the second read compares it whole, and a link swapped in at the
   destination or a source touched during the question is `changedWhileAsking`. After a yes, `hosted::call_ctx` hands the
   intent to the handler as `CallCtx::agreed`, which the start runs from (`crates/cmdr-agent-tools/DETAILS.md` § The
-  transfer layer); the start checks the destination's identity once more (`destinationChanged`). No table entry names
-  the plan yet: `copy_items` (M8b2) and `move_items` (M9a) add their one-line `ask:` wrappers, and
-  `apps/desktop/src-tauri/src/tools/path_write_tests.rs` drives the pieces a table entry would.
+  transfer layer); the start checks the destination's identity once more (`destinationChanged`). `copy_items`
+  names it through `plan_copy_items` (a `dryRun` asks nobody: `NoAsk`); `move_items` (M9a) adds its one-line wrapper,
+  and `apps/desktop/src-tauri/src/tools/path_write_tests.rs` drives the pieces its entry will use.
 - **Answers**: `declined`, `expired` (five minutes), `cancelled` (the turn's Stop, or the client going away), and
   `noWindow`, each in `data.refusal`; another dialog in the way is `refusal: "dialogOpen"` with `data.blockingDialog`. One question at a time, in
   `ToolAskRegistry`: a second is `blockingDialog: "tool-ask"`. A reload wakes the wait (`register_known_dialogs`), and

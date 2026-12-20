@@ -5,11 +5,12 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use crate::host::SkipList;
 use cmdr_operation_log::store::{OperationLogStore, open_read_connection, operation_log_db_path};
 use cmdr_operation_log::types::{Initiator, NotRollbackableReason, OpKind, RollbackState, SearchCoverage};
 use cmdr_operation_log::writer::{FinalizeOperation, OpenOperation, OperationLogWriter};
 use cmdr_operations::testing::{QueuedOperationFixture, TestOperations};
-use cmdr_operations::{WriteOperationError, WriteOperationType};
+use cmdr_operations::{SkipCause, SkippedItem, SkippedItems, WriteOperationError, WriteOperationType};
 use tokio::sync::watch;
 
 use super::*;
@@ -148,6 +149,7 @@ fn completed_copy() -> SettledOp {
         files_skipped: Some(1),
         bytes_done: Some(2_048),
         error: None,
+        skipped: SkipList::Known(SkippedItems::default()),
     }
 }
 
@@ -206,6 +208,7 @@ async fn a_just_settled_operation_answers_its_outcome_from_the_record() {
                 "filesSkipped": 1,
                 "bytesDone": 2_048,
                 "bytesDoneHuman": format_size(2_048),
+                "leftOut": { "total": 0, "items": [] },
             },
             "rollbackState": "notJournaled",
         })
@@ -234,7 +237,11 @@ async fn a_failed_operation_carries_its_typed_reason() {
     let answer = status_of(&host, json!({ "operationId": "op-failed" })).await;
     assert_eq!(
         answer["outcome"],
-        json!({ "ending": "failed", "error": serde_json::to_value(error).expect("a wire type") })
+        json!({
+            "ending": "failed",
+            "error": serde_json::to_value(error).expect("a wire type"),
+            "leftOut": { "total": 0, "items": [] },
+        })
     );
 }
 
@@ -279,7 +286,7 @@ async fn an_operation_off_the_record_answers_from_the_journal() {
             "state": "settled",
             "kind": "copy",
             "startedBy": "agent",
-            "outcome": { "ending": "cancelled", "filesDone": 4 },
+            "outcome": { "ending": "cancelled", "filesDone": 4, "leftOut": null },
             "rollbackState": "rollbackable",
         })
     );
@@ -502,4 +509,135 @@ fn progress_speaks_its_numbers_and_never_a_wrong_zero() {
         scanning["spoken"],
         format!("3 files so far, {} so far", format_size(512))
     );
+}
+
+// ── What stayed behind ─────────────────────────────────────────────────────
+
+fn left_out(items: &[(&str, SkipCause)], total: u64) -> SkippedItems {
+    SkippedItems {
+        items: items
+            .iter()
+            .map(|(path, reason)| SkippedItem {
+                path: (*path).to_string(),
+                reason: *reason,
+            })
+            .collect(),
+        total,
+    }
+}
+
+async fn outcome_of_copy_leaving_out(skipped: SkipList) -> Value {
+    let engine = TestOperations::new();
+    let settled = FakeSettled::new();
+    settled.settle(
+        "op-left-out",
+        SettledOp {
+            skipped,
+            ..completed_copy()
+        },
+    );
+    let host = host(&engine, &settled, &FakeJournal::empty());
+    status_of(&host, json!({ "operationId": "op-left-out" })).await["outcome"].clone()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_copy_that_left_entries_out_names_each_with_its_reason() {
+    // One cell per kind: a protected entry (where it sat, or where it would have landed), a link
+    // the destination couldn't hold, and the count past the cap.
+    let outcome = outcome_of_copy_leaving_out(SkipList::Known(left_out(
+        &[
+            ("/p/.env", SkipCause::Protected),
+            ("/p/via", SkipCause::Link),
+            ("/p/.ssh", SkipCause::Protected),
+        ],
+        7,
+    )))
+    .await;
+    assert_eq!(
+        outcome["leftOut"],
+        json!({
+            "total": 7,
+            "items": [
+                { "path": "/p/.env", "reason": { "kind": "protected" } },
+                { "path": "/p/via", "reason": { "kind": "link" } },
+                { "path": "/p/.ssh", "reason": { "kind": "protected" } },
+            ],
+        })
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_copy_that_left_nothing_out_says_so_with_a_zero() {
+    let outcome = outcome_of_copy_leaving_out(SkipList::Known(left_out(&[], 0))).await;
+    assert_eq!(outcome["leftOut"], json!({ "total": 0, "items": [] }), "{outcome}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_copy_nobody_remembers_a_list_for_says_null_never_silence() {
+    // Settled in the ring with no list recorded, and rebuilt from the journal alone.
+    let outcome = outcome_of_copy_leaving_out(SkipList::Unrecorded).await;
+    assert_eq!(outcome["leftOut"], Value::Null, "{outcome}");
+
+    let engine = TestOperations::new();
+    let journal = FakeJournal::with(
+        "op-forgotten",
+        Some(ExecutionStatus::Done),
+        (RollbackState::Rollbackable, None),
+    );
+    let host = host(&engine, &FakeSettled::new(), &journal);
+    let answer = status_of(&host, json!({ "operationId": "op-forgotten" })).await;
+    assert_eq!(answer["state"], "settled", "{answer}");
+    assert_eq!(answer["outcome"]["leftOut"], Value::Null, "{answer}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_operation_that_keeps_no_list_says_nothing_of_one() {
+    let engine = TestOperations::new();
+    let settled = FakeSettled::new();
+    settled.settle(
+        "op-delete",
+        SettledOp {
+            operation_type: WriteOperationType::Delete,
+            skipped: SkipList::Unrecorded,
+            ..completed_copy()
+        },
+    );
+    let host = host(&engine, &settled, &FakeJournal::empty());
+    let answer = status_of(&host, json!({ "operationId": "op-delete" })).await;
+    assert!(answer["outcome"].get("leftOut").is_none(), "{answer}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_ending_whose_list_hasnt_arrived_is_not_at_rest_even_when_the_journal_says_done() {
+    let engine = TestOperations::new();
+    let settled = FakeSettled::new();
+    settled.settle(
+        "op-pending",
+        SettledOp {
+            skipped: SkipList::Pending,
+            ..completed_copy()
+        },
+    );
+    let journal = FakeJournal::with(
+        "op-pending",
+        Some(ExecutionStatus::Done),
+        (RollbackState::Rollbackable, None),
+    );
+    let host = host(&engine, &settled, &journal);
+    let answer = status_of(&host, json!({ "operationId": "op-pending" })).await;
+    assert_eq!(answer["state"], "running", "{answer}");
+    assert!(
+        answer.get("outcome").is_none(),
+        "no 'completed' before the list: {answer}"
+    );
+
+    settled.settle(
+        "op-pending",
+        SettledOp {
+            skipped: SkipList::Known(left_out(&[], 0)),
+            ..completed_copy()
+        },
+    );
+    let answer = status_of(&host, json!({ "operationId": "op-pending" })).await;
+    assert_eq!(answer["state"], "settled", "{answer}");
 }

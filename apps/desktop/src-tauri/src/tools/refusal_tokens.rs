@@ -129,7 +129,7 @@ pub(crate) const CANCELLED: RefusalToken = RefusalToken("cancelled");
 /// `cantReverse`: The operation's changes can't be reversed.
 pub(crate) const CANT_REVERSE: RefusalToken = RefusalToken("cantReverse");
 
-/// `changedWhileAsking`: What a person said yes to no longer describes what's there, so nothing ran.
+/// `changedWhileAsking`: What a person said yes to no longer describes what's there, or nobody was asked about what's there now (an end only just came online), so nothing ran.
 pub(crate) const CHANGED_WHILE_ASKING: RefusalToken = RefusalToken("changedWhileAsking");
 
 /// `cloudAiNotAllowed`: Cloud AI is off in the settings, and only a person can switch it on.

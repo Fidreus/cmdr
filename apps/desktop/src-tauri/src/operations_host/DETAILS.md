@@ -56,7 +56,7 @@ The four terminal emits carry app side effects in a pinned order (`terminal_effe
 - `write-error`: the ring, the failure `warn!` (target `write_operations`, the one place the technical reason is
   written down; `crates/cmdr-operations/DETAILS.md` has the WARN-not-error decision), the engine's
   `Operations::retain_failure`, then the emit.
-- `write-settled`: the free-space hint (`cmdr_local::live_space::expect_space_change`, macOS), then the emit.
+- `write-settled`: the skip list into the terminal ring entry and the waiters woken (`note_settled`), the free-space hint (`cmdr_local::live_space::expect_space_change`, macOS), then the emit.
 
 - **Decision: the terminal side effects live in this sink, not behind an engine-level "operation ended" observer.** Why:
   the MCP ring, the completion analytics, the failure `warn!`, and the space hint are app concerns, and the sink is

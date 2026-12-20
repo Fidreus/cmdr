@@ -934,4 +934,15 @@ mcp_tools! {
         needs: Needs::ColorTags,
         run: host_params cmdr_agent_tools::write::tag_items
     },
+    "copy_items" => {
+        id: CopyItems,
+        brief: "Copy files and folders into a folder by path. A person confirms first.",
+        desc: "Copy up to 200 items (one volume) into a folder by path. A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) or keepBoth; never overwrites or follows a link inside a folder. Protected entries in a folder (credentials, .env) stay behind: operation_status outcome.leftOut lists them (null: unknown, check the destination), so tell the user. operations_rollback can undo it (dryRun's reversibility says). dryRun true plans only.",
+        schema: cmdr_agent_tools::schemas::copy_items(),
+        subject: SubjectSpec::None,
+        access: Access::Sensitive,
+        load: Load::Deferred,
+        ask: ask_plans::plan_copy_items,
+        run: host_params cmdr_agent_tools::write::copy_items
+    },
 }

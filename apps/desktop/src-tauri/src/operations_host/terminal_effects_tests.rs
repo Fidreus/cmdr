@@ -55,6 +55,7 @@ impl TerminalEffects for Recorder {
     fn record_terminal(&self, _operation_id: &str, outcome: SettledOp) {
         self.push(Fired::Terminal(outcome.ending));
     }
+    fn note_settled(&self, _operation_id: &str, _skipped: Option<cmdr_operations::SkippedItems>) {}
     fn warn_failure(&self, _event: &WriteErrorEvent) {
         self.push(Fired::Warned);
     }

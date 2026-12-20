@@ -36,7 +36,7 @@ pub use index_reads::{IndexReads, IndexVolumeFact};
 pub use live_listing::LiveListing;
 pub use live_search::{LiveSearch, LiveSearchError};
 pub use log_reads::OperationLogReads;
-pub use settled_ops::{SettledEnding, SettledOp, SettledOps};
+pub use settled_ops::{SettledEnding, SettledOp, SettledOps, SkipList};
 pub use space::Space;
 pub use tags::{TagAction, TagChange, TagColor, TagSkip, TagSkipReason, Tags, TagsWritten};
 pub use volume_facts::VolumeFactsSource;

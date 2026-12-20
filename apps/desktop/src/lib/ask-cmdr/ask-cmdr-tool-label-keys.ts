@@ -340,6 +340,11 @@ export const TOOL_LABEL_KEYS: Partial<Record<string, PhaseKeys>> = {
     done: 'askCmdr.tool.tag.done',
     tried: 'askCmdr.tool.tag.tried',
   },
+  copy_items: {
+    doing: 'askCmdr.tool.copyItems.doing',
+    done: 'askCmdr.tool.copyItems.done',
+    tried: 'askCmdr.tool.copyItems.tried',
+  },
 }
 
 export const UNKNOWN_TOOL_KEYS: PhaseKeys = { doing: 'askCmdr.tool.unknown.doing', done: 'askCmdr.tool.unknown.done' }

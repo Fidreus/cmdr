@@ -545,19 +545,20 @@ pub(super) fn path_write_facts(intent: &WriteIntent, destination_volume: Option<
 /// refuses here, before anyone is asked; an end that can't be placed asks nobody, and the call
 /// answers the miss itself. The second read, after a yes, plans again, and any difference (a link
 /// swapped in, a source touched) refuses `changedWhileAsking`.
-#[expect(
-    dead_code,
-    reason = "`copy_items` and `move_items` name it in the table (#1993 M8b2, M9a)"
-)]
 pub(super) async fn plan_path_write<R: Runtime>(app: &AppHandle<R>, kind: TransferKind, params: &Value) -> AskPlan {
     path_write_plan(&super::hosted::host(app), kind, params).await
 }
 
+/// `copy_items`' `ask:` entry. A `dryRun` starts nothing, so it asks nobody: the call plans the
+/// same copy (the same gate refuses what the real one would) and answers the plan.
+pub(super) async fn plan_copy_items<R: Runtime>(app: &AppHandle<R>, _ctx: &ToolCtx, params: &Value) -> AskPlan {
+    if params.get("dryRun").and_then(Value::as_bool) == Some(true) {
+        return AskPlan::NoAsk;
+    }
+    plan_path_write(app, TransferKind::Copy, params).await
+}
+
 /// [`plan_path_write`] over a host of the caller's choosing (the tests' own).
-#[allow(
-    dead_code,
-    reason = "only `plan_path_write` and the unix cells call it; the tools it waits for are #1993 M8b2"
-)]
 pub(super) async fn path_write_plan(host: &cmdr_agent_tools::Host, kind: TransferKind, params: &Value) -> AskPlan {
     let intent = match cmdr_agent_tools::write::plan_transfer(host, kind, params).await {
         Ok(Some(intent)) => intent,
