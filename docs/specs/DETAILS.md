@@ -59,6 +59,10 @@ Read this before adding, wiping, or reorganizing a spec.
   in `cmdr-operations`, for SMB, SFTP, and WebDAV: a live-resizable file window plus SMB's byte cap, an adaptive
   checkpoint rule, a pure core tested against simulated servers, and a shadow mode first. Issue:
   [#2118](https://github.com/getcmdr/cmdr/issues/2118), part of [#2122](https://github.com/getcmdr/cmdr/issues/2122).
+- `file-list-columns-plan.md`: **Full view's columns are fixed, and a user who organizes by Finder tags can't see or
+  sort by them.** A `ColumnId`-driven column model with per-tab visibility (Tags, Size, Date, Attributes), Tags and
+  Attributes cells, sorts by both, a backend tag sweep that holds a tag-sorted pane until settled, and SMB tag reads
+  spread over extra sessions. Issue: [#2129](https://github.com/getcmdr/cmdr/issues/2129).
 - `dropbox-sync-status-linux.md`: **Cloud badges on Linux, which today are simply absent.** Holds the Dropbox socket
   protocol research and what a Linux arm needs. Issue: [#288](https://github.com/getcmdr/cmdr/issues/288).
 
