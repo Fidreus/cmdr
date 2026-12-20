@@ -341,9 +341,9 @@
   "@aboutThis.cmdrOperation.noRecord": {
     "sourceHash": "53a886d"
   },
-  "aboutThis.cmdrOperation.done": "{who, select, you {Je hebt} askCmdr {Ask Cmdr heeft} other {Een AI-client heeft}} op <date></date> met Cmdr {kind, select, copy {dit hierheen gekopieerd} move {dit hierheen verplaatst} rename {de naam hiervan gewijzigd} create {dit aangemaakt} extract {dit hier uitgepakt} compress {dit archief gemaakt} other {dit bij het verwijderen hierheen verplaatst}}.",
+  "aboutThis.cmdrOperation.done": "{who, select, you {Je hebt} askCmdr {De ingebouwde agent heeft} other {Een AI-client heeft}} op <date></date> met Cmdr {kind, select, copy {dit hierheen gekopieerd} move {dit hierheen verplaatst} rename {de naam hiervan gewijzigd} create {dit aangemaakt} extract {dit hier uitgepakt} compress {dit archief gemaakt} other {dit bij het verwijderen hierheen verplaatst}}.",
   "@aboutThis.cmdrOperation.done": {
-    "sourceHash": "10a4037"
+    "sourceHash": "c46f18c"
   },
   "aboutThis.cmdrOperation.datesChanged": "Het is hetzelfde onderdeel, al zijn de datums ervan sindsdien gewijzigd.",
   "@aboutThis.cmdrOperation.datesChanged": {

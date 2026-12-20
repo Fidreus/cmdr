@@ -341,9 +341,9 @@
   "@aboutThis.cmdrOperation.noRecord": {
     "sourceHash": "53a886d"
   },
-  "aboutThis.cmdrOperation.done": "{who, select, you {Du hast} askCmdr {Ask Cmdr hat} other {Ein KI-Client hat}} das am <date></date> mit Cmdr {kind, select, copy {hierher kopiert} move {hierher bewegt} rename {auf diesen Namen umbenannt} create {erstellt} extract {hierher entpackt} compress {als Archiv erstellt} other {beim Löschen hierher bewegt}}.",
+  "aboutThis.cmdrOperation.done": "{who, select, you {Du hast} askCmdr {Der integrierte Agent hat} other {Ein KI-Client hat}} das am <date></date> mit Cmdr {kind, select, copy {hierher kopiert} move {hierher bewegt} rename {auf diesen Namen umbenannt} create {erstellt} extract {hierher entpackt} compress {als Archiv erstellt} other {beim Löschen hierher bewegt}}.",
   "@aboutThis.cmdrOperation.done": {
-    "sourceHash": "10a4037"
+    "sourceHash": "c46f18c"
   },
   "aboutThis.cmdrOperation.datesChanged": "Es ist dasselbe Objekt, auch wenn sich seine Datumsangaben seitdem geändert haben.",
   "@aboutThis.cmdrOperation.datesChanged": {

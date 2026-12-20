@@ -132,9 +132,9 @@
   "@suggestedOps.rejectWithReason": {
     "sourceHash": "f24a68c"
   },
-  "suggestedOps.rejectWithReason.info": "Cho biết lý do, Ask Cmdr sẽ ghi nhớ. Các đề xuất tiếp theo sẽ dựa vào lý do của bạn, nên Ask Cmdr sẽ không đề xuất lại điều tương tự.",
+  "suggestedOps.rejectWithReason.info": "Cho biết lý do, tác nhân sẽ ghi nhớ. Các đề xuất tiếp theo sẽ dựa vào lý do của bạn, nên tác nhân sẽ không đề xuất lại điều tương tự.",
   "@suggestedOps.rejectWithReason.info": {
-    "sourceHash": "4607c34"
+    "sourceHash": "c4e2919"
   },
   "suggestedOps.rejectWithReason.infoLabel": "Tại sao nên nêu lý do",
   "@suggestedOps.rejectWithReason.infoLabel": {
@@ -412,9 +412,9 @@
   "@suggestedOps.refusal.couldNotStart.message": {
     "sourceHash": "77ef48b"
   },
-  "suggestedOps.refusal.couldNotStart.suggestion": "Hãy từ chối, rồi nhờ Cmdr đề xuất lại.",
+  "suggestedOps.refusal.couldNotStart.suggestion": "Hãy từ chối, rồi nhờ tác nhân đề xuất lại.",
   "@suggestedOps.refusal.couldNotStart.suggestion": {
-    "sourceHash": "1d2b1bd"
+    "sourceHash": "fdcec2a"
   },
   "suggestedOps.refusal.serverLabel": "Tại sao chưa lưu được",
   "@suggestedOps.refusal.serverLabel": {
@@ -424,25 +424,25 @@
   "@suggestedOps.refusal.serverChanged.message": {
     "sourceHash": "a346372"
   },
-  "suggestedOps.refusal.serverChanged.suggestion": "Hãy nhờ Cmdr đề xuất lại, hoặc sửa máy chủ trong danh sách Máy chủ.",
+  "suggestedOps.refusal.serverChanged.suggestion": "Hãy nhờ tác nhân đề xuất lại, hoặc sửa máy chủ trong danh sách Máy chủ.",
   "@suggestedOps.refusal.serverChanged.suggestion": {
-    "sourceHash": "cab1352"
+    "sourceHash": "b680856"
   },
   "suggestedOps.refusal.alreadySaved.message": "Máy chủ này đã có trong danh sách Máy chủ của bạn, nên Cmdr không lưu gì cả.",
   "@suggestedOps.refusal.alreadySaved.message": {
     "sourceHash": "111276b"
   },
-  "suggestedOps.refusal.alreadySaved.suggestion": "Hãy mở máy chủ đó từ danh sách Máy chủ, hoặc nhờ Cmdr đề xuất một thay đổi cho máy chủ đó.",
+  "suggestedOps.refusal.alreadySaved.suggestion": "Hãy mở máy chủ đó từ danh sách Máy chủ, hoặc nhờ tác nhân đề xuất một thay đổi cho máy chủ đó.",
   "@suggestedOps.refusal.alreadySaved.suggestion": {
-    "sourceHash": "6ec8bdc"
+    "sourceHash": "ae2d8ca"
   },
   "suggestedOps.refusal.nameTaken.message": "Một máy chủ đã lưu khác đã mang tên {name}, nên Cmdr không lưu gì cả.",
   "@suggestedOps.refusal.nameTaken.message": {
     "sourceHash": "1d0c01c"
   },
-  "suggestedOps.refusal.nameTaken.suggestion": "Hãy nhờ Cmdr đề xuất một tên khác.",
+  "suggestedOps.refusal.nameTaken.suggestion": "Hãy nhờ tác nhân đề xuất một tên khác.",
   "@suggestedOps.refusal.nameTaken.suggestion": {
-    "sourceHash": "e366b0c"
+    "sourceHash": "ff50f10"
   },
   "suggestedOps.server.add": "Thêm một máy chủ",
   "@suggestedOps.server.add": {

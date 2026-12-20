@@ -132,9 +132,9 @@
   "@suggestedOps.rejectWithReason": {
     "sourceHash": "f24a68c"
   },
-  "suggestedOps.rejectWithReason.info": "Di por qué y Ask Cmdr lo recuerda. Sus próximas sugerencias tienen en cuenta tu motivo, así que no te volverá a sugerir lo mismo.",
+  "suggestedOps.rejectWithReason.info": "Di por qué y el agente lo recuerda. Sus próximas sugerencias tienen en cuenta tu motivo, así que no te volverá a sugerir lo mismo.",
   "@suggestedOps.rejectWithReason.info": {
-    "sourceHash": "4607c34"
+    "sourceHash": "c4e2919"
   },
   "suggestedOps.rejectWithReason.infoLabel": "Por qué indicar un motivo",
   "@suggestedOps.rejectWithReason.infoLabel": {
@@ -412,9 +412,9 @@
   "@suggestedOps.refusal.couldNotStart.message": {
     "sourceHash": "77ef48b"
   },
-  "suggestedOps.refusal.couldNotStart.suggestion": "Recházala y pide a Cmdr que te la vuelva a sugerir.",
+  "suggestedOps.refusal.couldNotStart.suggestion": "Recházala y pide al agente que te la vuelva a sugerir.",
   "@suggestedOps.refusal.couldNotStart.suggestion": {
-    "sourceHash": "1d2b1bd"
+    "sourceHash": "fdcec2a"
   },
   "suggestedOps.refusal.serverLabel": "Por qué no se ha guardado",
   "@suggestedOps.refusal.serverLabel": {
@@ -424,25 +424,25 @@
   "@suggestedOps.refusal.serverChanged.message": {
     "sourceHash": "a346372"
   },
-  "suggestedOps.refusal.serverChanged.suggestion": "Pide a Cmdr que te la vuelva a sugerir, o edita el servidor en Servidores.",
+  "suggestedOps.refusal.serverChanged.suggestion": "Pide al agente que te la vuelva a sugerir, o edita el servidor en Servidores.",
   "@suggestedOps.refusal.serverChanged.suggestion": {
-    "sourceHash": "cab1352"
+    "sourceHash": "b680856"
   },
   "suggestedOps.refusal.alreadySaved.message": "Este servidor ya está en tu lista Servidores, así que Cmdr no ha guardado nada.",
   "@suggestedOps.refusal.alreadySaved.message": {
     "sourceHash": "111276b"
   },
-  "suggestedOps.refusal.alreadySaved.suggestion": "Ábrelo desde Servidores, o pide a Cmdr que te sugiera un cambio en él.",
+  "suggestedOps.refusal.alreadySaved.suggestion": "Ábrelo desde Servidores, o pide al agente que te sugiera un cambio en él.",
   "@suggestedOps.refusal.alreadySaved.suggestion": {
-    "sourceHash": "6ec8bdc"
+    "sourceHash": "ae2d8ca"
   },
   "suggestedOps.refusal.nameTaken.message": "Ya hay otro servidor guardado que se llama {name}, así que Cmdr no ha guardado nada.",
   "@suggestedOps.refusal.nameTaken.message": {
     "sourceHash": "1d0c01c"
   },
-  "suggestedOps.refusal.nameTaken.suggestion": "Pide a Cmdr que te sugiera otro nombre.",
+  "suggestedOps.refusal.nameTaken.suggestion": "Pide al agente que te sugiera otro nombre.",
   "@suggestedOps.refusal.nameTaken.suggestion": {
-    "sourceHash": "e366b0c"
+    "sourceHash": "ff50f10"
   },
   "suggestedOps.server.add": "Añadir un servidor",
   "@suggestedOps.server.add": {

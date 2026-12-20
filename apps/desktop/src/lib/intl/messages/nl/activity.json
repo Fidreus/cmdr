@@ -35,10 +35,9 @@
   "@activity.filter.security": {
     "sourceHash": "ec5ba0a"
   },
-  "activity.filter.askCmdr": "Ask Cmdr",
+  "activity.filter.askCmdr": "Ingebouwde agent",
   "@activity.filter.askCmdr": {
-    "sourceHash": "aafb1ce",
-    "sameAsSourceJustification": "Product name of the chat panel, kept verbatim (terms.json ask-cmdr; catalog askCmdr.title)."
+    "sourceHash": "4bdd285"
   },
   "activity.filter.outsideClients": "Andere AI-apps",
   "@activity.filter.outsideClients": {
@@ -56,9 +55,9 @@
   "@activity.empty.title": {
     "sourceHash": "49abaf8"
   },
-  "activity.empty.body": "Zodra Ask Cmdr of een andere AI-app je bestanden leest, een notitie bewaart, iets voorstelt of bestanden wijzigt, zie je dat hier.",
+  "activity.empty.body": "Zodra de ingebouwde agent of een andere AI-app je bestanden leest, een notitie bewaart, iets voorstelt of bestanden wijzigt, zie je dat hier.",
   "@activity.empty.body": {
-    "sourceHash": "e5c5072"
+    "sourceHash": "6b6b576"
   },
   "activity.emptyFiltered.title": "Geen resultaten",
   "@activity.emptyFiltered.title": {
@@ -72,9 +71,9 @@
   "@activity.gap": {
     "sourceHash": "863805c"
   },
-  "activity.store.agent": "het eigen logboek van Ask Cmdr",
+  "activity.store.agent": "het eigen logboek van de ingebouwde agent",
   "@activity.store.agent": {
-    "sourceHash": "a183f3b"
+    "sourceHash": "79b48cc"
   },
   "activity.store.proposals": "de suggesties",
   "@activity.store.proposals": {
@@ -104,9 +103,9 @@
   "@activity.loading": {
     "sourceHash": "ba3bbbe"
   },
-  "activity.source.askCmdr": "{trigger, select, chat {Ask Cmdr, in een chat} wake {Ask Cmdr, uit zichzelf} followUp {Ask Cmdr, nadat je een suggestie had afgewezen} other {Ask Cmdr}}",
+  "activity.source.askCmdr": "{trigger, select, chat {Ingebouwde agent, in een chat} wake {Ingebouwde agent, uit zichzelf} followUp {Ingebouwde agent, nadat je een suggestie had afgewezen} other {Ingebouwde agent}}",
   "@activity.source.askCmdr": {
-    "sourceHash": "988a9fd"
+    "sourceHash": "e1b8d9d"
   },
   "activity.source.outsideClient": "Een andere AI-app",
   "@activity.source.outsideClient": {

@@ -192,9 +192,9 @@
   "@ui.confirmDialog.cancel": {
     "sourceHash": "19766ed"
   },
-  "ui.startedElsewhere.agent": "O Ask Cmdr iniciou isso.",
+  "ui.startedElsewhere.agent": "Um agente iniciou isso.",
   "@ui.startedElsewhere.agent": {
-    "sourceHash": "ca967be"
+    "sourceHash": "539708e"
   },
   "ui.startedElsewhere.aiClient": "Um cliente de IA iniciou isso.",
   "@ui.startedElsewhere.aiClient": {
@@ -312,8 +312,132 @@
   "@ui.toolAsk.indexing.forget.body": {
     "sourceHash": "f9c5160"
   },
+  "ui.toolAsk.pathWrite.copy.title": "{count, plural, one {Copiar este item?} many {Copiar estes itens?} other {Copiar estes itens?}}",
+  "@ui.toolAsk.pathWrite.copy.title": {
+    "sourceHash": "06b1edb"
+  },
+  "ui.toolAsk.pathWrite.copy.body": "Isso copia {countText} {count, plural, one {item} many {itens} other {itens}} para {destination}.",
+  "@ui.toolAsk.pathWrite.copy.body": {
+    "sourceHash": "9cc1a45"
+  },
+  "ui.toolAsk.pathWrite.move.title": "{count, plural, one {Mover este item?} many {Mover estes itens?} other {Mover estes itens?}}",
+  "@ui.toolAsk.pathWrite.move.title": {
+    "sourceHash": "7906778"
+  },
+  "ui.toolAsk.pathWrite.move.body": "Isso move {countText} {count, plural, one {item} many {itens} other {itens}} para {destination}.",
+  "@ui.toolAsk.pathWrite.move.body": {
+    "sourceHash": "5cf0d81"
+  },
+  "ui.toolAsk.pathWrite.trash.title": "{platform, select, windows {Mover para a Lixeira?} other {Mover para o Lixo?}}",
+  "@ui.toolAsk.pathWrite.trash.title": {
+    "sourceHash": "b4b9649"
+  },
+  "ui.toolAsk.pathWrite.trash.body": "{platform, select, windows {Isso move {countText} {count, plural, one {item} many {itens} other {itens}} para a Lixeira.} other {Isso move {countText} {count, plural, one {item} many {itens} other {itens}} para o Lixo.}}",
+  "@ui.toolAsk.pathWrite.trash.body": {
+    "sourceHash": "0acbb25"
+  },
+  "ui.toolAsk.pathWrite.compress.title": "{count, plural, one {Comprimir este item?} many {Comprimir estes itens?} other {Comprimir estes itens?}}",
+  "@ui.toolAsk.pathWrite.compress.title": {
+    "sourceHash": "1bbbc24"
+  },
+  "ui.toolAsk.pathWrite.compress.body": "Isso comprime {countText} {count, plural, one {item} many {itens} other {itens}} em {destination}.",
+  "@ui.toolAsk.pathWrite.compress.body": {
+    "sourceHash": "388dc28"
+  },
+  "ui.toolAsk.pathWrite.rename.title": "{count, plural, one {Renomear este item?} many {Renomear estes itens?} other {Renomear estes itens?}}",
+  "@ui.toolAsk.pathWrite.rename.title": {
+    "sourceHash": "af1db83"
+  },
+  "ui.toolAsk.pathWrite.rename.body": "Isso renomeia {countText} {count, plural, one {item} many {itens} other {itens}}.",
+  "@ui.toolAsk.pathWrite.rename.body": {
+    "sourceHash": "846de43"
+  },
+  "ui.toolAsk.pathWrite.onVolume": "O destino fica em {volume}.",
+  "@ui.toolAsk.pathWrite.onVolume": {
+    "sourceHash": "9db78c7"
+  },
+  "ui.toolAsk.pathWrite.clashSkip": "Se uma pasta encontrar outra pasta com o mesmo nome, as duas se mesclam. Um arquivo cujo nome já está em uso fica onde está.",
+  "@ui.toolAsk.pathWrite.clashSkip": {
+    "sourceHash": "c937abb"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBoth": "Se uma pasta encontrar outra pasta com o mesmo nome, as duas se mesclam. Um arquivo cujo nome já está em uso fica ao lado do existente, com “(1)” depois do nome.",
+  "@ui.toolAsk.pathWrite.clashKeepBoth": {
+    "sourceHash": "e46f11b"
+  },
+  "ui.toolAsk.pathWrite.undoYes": "Você pode desfazer tudo isso depois.",
+  "@ui.toolAsk.pathWrite.undoYes": {
+    "sourceHash": "384949f"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSent": "Você pode desfazer isso depois, mas não o que uma pasta sincronizada ou compartilhada já enviou para outro lugar.",
+  "@ui.toolAsk.pathWrite.undoYesButSent": {
+    "sourceHash": "b856ce7"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": "{path} contém dados privados: {inside}{more, plural, =0 {} one { e mais {moreText}} many { e mais {moreText}} other { e mais {moreText}}}. Mover o item leva isso junto.",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": {
+    "sourceHash": "3d5dade"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostartInside": "{path} contém um lugar de onde programas iniciam sozinhos: {inside}{more, plural, =0 {} one { e mais {moreText}} many { e mais {moreText}} other { e mais {moreText}}}. Mover o item leva isso junto.",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostartInside": {
+    "sourceHash": "25becc8"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": "Mover isto colocaria algo em {inside}{more, plural, =0 {} one { e mais {moreText}} many { e mais {moreText}} other { e mais {moreText}}}, entre dados privados como logins salvos de navegador, e-mail ou chaves.",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": {
+    "sourceHash": "9dde7d6"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostartInside": "Mover isto colocaria algo em {inside}{more, plural, =0 {} one { e mais {moreText}} many { e mais {moreText}} other { e mais {moreText}}}, de onde programas iniciam sozinhos, então isso poderia ser executado depois.",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostartInside": {
+    "sourceHash": "ca92375"
+  },
+  "ui.toolAsk.pathWrite.clashSkipNoMerge": "Uma pasta ou um arquivo cujo nome já está em uso lá fica onde está.",
+  "@ui.toolAsk.pathWrite.clashSkipNoMerge": {
+    "sourceHash": "11506ec"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBothNoMerge": "Uma pasta cujo nome já está em uso lá fica onde está. Um arquivo cujo nome está em uso fica ao lado do existente, com “(1)” depois do nome.",
+  "@ui.toolAsk.pathWrite.clashKeepBothNoMerge": {
+    "sourceHash": "525314b"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSentOrRan": "Você pode desfazer isso depois, mas não o que uma pasta sincronizada ou compartilhada já enviou para outro lugar, nem nada que já tenha sido executado.",
+  "@ui.toolAsk.pathWrite.undoYesButSentOrRan": {
+    "sourceHash": "f12a2f1"
+  },
+  "ui.toolAsk.pathWrite.undoNo": "Parte disso não pode ser desfeita.",
+  "@ui.toolAsk.pathWrite.undoNo": {
+    "sourceHash": "0dc6850"
+  },
+  "ui.toolAsk.pathWrite.undoUnknown": "O Cmdr ainda não sabe dizer se isso pode ser desfeito.",
+  "@ui.toolAsk.pathWrite.undoUnknown": {
+    "sourceHash": "dcf00f7"
+  },
   "ui.dialogBoundary.closedToast": "Essa caixa de diálogo encontrou um problema, então fechamos a janela. Tente novamente.",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"
+  },
+  "ui.toolAsk.pathWrite.item": "{name} em {folder}",
+  "@ui.toolAsk.pathWrite.item": {
+    "sourceHash": "c8ba3a5"
+  },
+  "ui.toolAsk.pathWrite.moreItems": "e mais {restText}",
+  "@ui.toolAsk.pathWrite.moreItems": {
+    "sourceHash": "3189599"
+  },
+  "ui.toolAsk.pathWrite.resolvesTo": "Essa pasta na verdade é {path}.",
+  "@ui.toolAsk.pathWrite.resolvesTo": {
+    "sourceHash": "addc919"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateData": "{path} contém dados privados, como logins salvos de navegador, e-mail ou chaves. Mover o item leva tudo isso junto.",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateData": {
+    "sourceHash": "0e0e000"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostart": "{path} contém um lugar de onde programas iniciam sozinhos. Mover o item leva isso junto.",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostart": {
+    "sourceHash": "178272d"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateData": "Algo iria parar em {path}, entre dados privados como logins salvos de navegador, e-mail ou chaves.",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateData": {
+    "sourceHash": "89a9f3f"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostart": "Algo iria parar em {path}, de onde programas iniciam sozinhos, então isso poderia ser executado depois.",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostart": {
+    "sourceHash": "a6c74bc"
   }
 }
