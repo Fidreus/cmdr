@@ -627,6 +627,54 @@
   "@askCmdr.tool.copy.tried": {
     "sourceHash": "378ca8c"
   },
+  "askCmdr.tool.copyItems.done": "Se atendió una solicitud de copia",
+  "@askCmdr.tool.copyItems.done": {
+    "sourceHash": "7d43a65"
+  },
+  "askCmdr.tool.copyItems.tried": "Se intentó copiar archivos",
+  "@askCmdr.tool.copyItems.tried": {
+    "sourceHash": "007d11c"
+  },
+  "askCmdr.tool.renameItems.done": "Se atendió una solicitud de cambio de nombre",
+  "@askCmdr.tool.renameItems.done": {
+    "sourceHash": "e7126b9"
+  },
+  "askCmdr.tool.renameItems.tried": "Se intentó renombrar archivos",
+  "@askCmdr.tool.renameItems.tried": {
+    "sourceHash": "bd31440"
+  },
+  "askCmdr.tool.compressItems.done": "Se atendió una solicitud de compresión",
+  "@askCmdr.tool.compressItems.done": {
+    "sourceHash": "73eed73"
+  },
+  "askCmdr.tool.compressItems.tried": "Se intentó comprimir archivos",
+  "@askCmdr.tool.compressItems.tried": {
+    "sourceHash": "81ae669"
+  },
+  "askCmdr.tool.moveItems.done": "Se atendió una solicitud de movimiento",
+  "@askCmdr.tool.moveItems.done": {
+    "sourceHash": "f8e5071"
+  },
+  "askCmdr.tool.moveItems.tried": "Se intentó mover archivos",
+  "@askCmdr.tool.moveItems.tried": {
+    "sourceHash": "03aa10e"
+  },
+  "askCmdr.tool.trashItems.done": "Se atendió una solicitud de eliminación",
+  "@askCmdr.tool.trashItems.done": {
+    "sourceHash": "fd442ac"
+  },
+  "askCmdr.tool.trashItems.tried": "Se intentó eliminar archivos",
+  "@askCmdr.tool.trashItems.tried": {
+    "sourceHash": "6d395bb"
+  },
+  "askCmdr.tool.extractArchive.done": "Se atendió una solicitud de extracción",
+  "@askCmdr.tool.extractArchive.done": {
+    "sourceHash": "0e445b4"
+  },
+  "askCmdr.tool.extractArchive.tried": "Se intentó extraer un archivo comprimido",
+  "@askCmdr.tool.extractArchive.tried": {
+    "sourceHash": "4a9f1dc"
+  },
   "askCmdr.tool.move.done": "Se abrió el diálogo Mover",
   "@askCmdr.tool.move.done": {
     "sourceHash": "edb9c33"
@@ -994,5 +1042,9 @@
   "askCmdr.tool.outcome.declined": "dijiste que no",
   "@askCmdr.tool.outcome.declined": {
     "sourceHash": "215915c"
+  },
+  "askCmdr.tool.operationStatus.done": "Se consultó el estado de una operación",
+  "@askCmdr.tool.operationStatus.done": {
+    "sourceHash": "6a19f41"
   }
 }

@@ -77,16 +77,22 @@ async fn admit_judges_the_tool_it_names_on_every_origin() {
 
 /// The inner call answers to its own schema, and `use_tool`'s own closed one refuses anything beside
 /// `name` and `params`, rather than acting on less than was asked.
+/// `sort` stands in for any deferred tool: `tag` needs macOS Finder tags, so on Linux it refuses as unavailable before the schema gate runs.
 #[tokio::test]
 async fn the_schema_gate_reads_the_inner_call_and_a_stray_key_refuses_by_name() {
-    let answer = through_the_gate(use_tool("tag", json!({ "notAParameter": true })), TurnOrigin::Text).await;
+    let answer = through_the_gate(use_tool("sort", json!({ "notAParameter": true })), TurnOrigin::Text).await;
     assert_eq!(
         answer["data"]["unknownProperties"],
         json!(["notAParameter"]),
         "{answer}"
     );
+    assert_eq!(answer["data"]["refusal"], "invalidParams", "{answer}");
+    assert!(
+        answer["tool"]["inputSchema"].is_object(),
+        "the schema comes back with it: {answer}"
+    );
 
-    let flattened = (ToolId::UseTool, json!({ "name": "tag", "pane": "left" }));
+    let flattened = (ToolId::UseTool, json!({ "name": "sort", "pane": "left" }));
     let answer = through_the_gate(flattened, TurnOrigin::Text).await;
     assert_eq!(answer["data"]["unknownProperties"], json!(["pane"]), "{answer}");
 }

@@ -34,13 +34,15 @@ use crate::multi_rename::app_host::{app_multi_rename, volume_loader};
 use crate::multi_rename::media::{FileJob, Loader, MediaRead, SessionMedia};
 use crate::multi_rename::plan::{Compiled, MultiRenameSpec, NameEdits, NoMedia, PreviewRow, RowStatus, preview_names};
 use crate::security_log::ContentTool;
-use crate::tools::policy::{Caller, ToolCtx, Verdict, admit, note_content_read};
+use crate::tools::policy::{CallFacts, Caller, Refusal, ToolCtx, Verdict, admit, note_content_read};
+use crate::tools::refusal_tokens;
 use crate::tools::registry::Access;
 use crate::tools::sensitive::{GateStop, Protected, classify, note_refusal, path_gate_within, refuse_private_key_text};
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::validation::NameRules;
 use cmdr_media_meta::{MediaFacts, ReadError};
+use cmdr_operation_log::types::Initiator;
 
 /// Rows a dry run returns when the caller doesn't say.
 const DEFAULT_LIMIT: usize = 50;
@@ -296,6 +298,7 @@ fn rename_group(
     rows: &[PreviewRow],
     siblings: &[FileEntry],
     rationale: Option<String>,
+    proposer: Initiator,
 ) -> Result<NewGroup, ProposalRefusal> {
     let by_name: HashMap<std::borrow::Cow<'_, str>, &FileEntry> = siblings.iter().map(|e| (e.name.wire(), e)).collect();
     let renames: Vec<NewRename> = rows
@@ -324,6 +327,7 @@ fn rename_group(
     let parent = folder.wire().into_owned();
     let display_name = crate::tools::propose::rename::rename_display_name(&parent, renames.len());
     Ok(NewGroup {
+        proposer,
         intent: GroupIntent::Rename { parent, renames },
         source_volume_id: volume_id.to_string(),
         display_name,
@@ -340,8 +344,11 @@ fn joined(folder: &AppPath, name: &str) -> Option<AppPathBuf> {
 
 fn spec_error(error: crate::multi_rename::plan::SpecError) -> ToolError {
     let data = serde_json::to_value(&error).unwrap_or(Value::Null);
-    ToolError::invalid_params("The rename settings don't run: see data.specError.")
-        .with_data(json!({ "specError": data }))
+    ToolError::refused(
+        refusal_tokens::INVALID_SPEC,
+        "The rename settings don't run: see data.specError.",
+    )
+    .fact("specError", data)
 }
 
 /// Why the tool refuses a spec the sheet would take, in `data.specError` beside the
@@ -391,9 +398,11 @@ impl RefusedReads {
 /// A media field reads file contents into the preview, so it answers what `Access::ReadContents`
 /// does: without this, a non-direct outside client would have a side door past `admit`.
 fn media_fields_admitted(caller: Caller) -> Result<(), ToolError> {
-    match admit(caller, Access::ReadContents) {
+    match admit(caller, &CallFacts::access_only(Access::ReadContents)) {
         Verdict::Refuse(refusal) => Err(refusal.into_error("multi_rename")),
         Verdict::Allow | Verdict::Ask => Ok(()),
+        // A write's verdicts: a read never gets one, and if it ever did, nothing here may run on it.
+        Verdict::PlanFirst | Verdict::Queue(_) => Err(Refusal::NeedsGrant.into_error("multi_rename")),
     }
 }
 
@@ -500,14 +509,17 @@ async fn read_media(
             max: max_reads,
         };
         let data = serde_json::to_value(refusal).unwrap_or(Value::Null);
-        return Err(ToolError::invalid_params(format!(
-            "The mask's media fields need {} read for their EXIF and tags, and one call reads at most {}. Select \
-             fewer files, or ask the user to open the Multi-rename sheet (⌃M), which reads them in the background. \
-             See data.specError.",
-            crate::pluralize::pluralize(to_read as u64, "file"),
-            crate::pluralize::pluralize(max_reads as u64, "file"),
-        ))
-        .with_data(json!({ "specError": data })));
+        return Err(ToolError::refused(
+            refusal_tokens::INVALID_SPEC,
+            format!(
+                "The mask's media fields need {} read for their EXIF and tags, and one call reads at most {}. Select \
+                 fewer files, or ask the user to open the Multi-rename sheet (⌃M), which reads them in the background. \
+                 See data.specError.",
+                crate::pluralize::pluralize(to_read as u64, "file"),
+                crate::pluralize::pluralize(max_reads as u64, "file"),
+            ),
+        )
+        .fact("specError", data));
     }
     // Dropped at the end too, which is harmless: nothing reads after `read_all`.
     let _stop = CancelOnDrop(Arc::clone(&media));
@@ -606,26 +618,41 @@ pub async fn execute_multi_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx,
     }
 
     let counts = Counts::of(&rows);
-    let group = match rename_group(&volume_id, &folder, &rows, &siblings, request.rationale.clone()) {
+    let group = match rename_group(
+        &volume_id,
+        &folder,
+        &rows,
+        &siblings,
+        request.rationale.clone(),
+        ctx.caller.initiator(),
+    ) {
         Ok(group) => group,
         Err(ProposalRefusal::NothingReady) => {
-            return Err(ToolError::invalid_params(
+            return Err(ToolError::refused(
+                refusal_tokens::NOTHING_READY,
                 "No row is ready to rename, so there's nothing to propose. Run a dry run to see why.",
             )
-            .with_data(json!({ "reason": "nothingReady", "counts": counts })));
+            .fact("counts", counts));
         }
         Err(ProposalRefusal::TooMany { ready }) => {
-            return Err(ToolError::invalid_params(format!(
-                "Too many renames for one proposal: this batch has {}, and the cap is {MAX_PROPOSED_RENAMES}. Select fewer files.",
-                crate::pluralize::pluralize(ready as u64, "ready row")
-            ))
-            .with_data(json!({ "reason": "tooMany", "ready": ready, "max": MAX_PROPOSED_RENAMES })));
+            return Err(ToolError::refused(
+                refusal_tokens::TOO_MANY,
+                format!(
+                    "Too many renames for one proposal: this batch has {}, and the cap is {MAX_PROPOSED_RENAMES}. Select fewer files.",
+                    crate::pluralize::pluralize(ready as u64, "ready row")
+                ),
+            )
+            .fact("ready", ready)
+            .fact("max", MAX_PROPOSED_RENAMES));
         }
         Err(ProposalRefusal::NameNotJoinable { name }) => {
-            return Err(ToolError::invalid_params(format!(
-                "'{name}' can't be named inside this folder, so the batch can't be proposed. Leave it out of the names."
-            ))
-            .with_data(json!({ "reason": "nameNotJoinable", "name": name })));
+            return Err(ToolError::refused(
+                refusal_tokens::NAME_NOT_JOINABLE,
+                format!(
+                    "'{name}' can't be named inside this folder, so the batch can't be proposed. Leave it out of the names."
+                ),
+            )
+            .fact("name", name));
         }
     };
     let op_count = group.intent.op_count();

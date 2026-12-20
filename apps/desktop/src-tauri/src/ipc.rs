@@ -105,7 +105,8 @@ use crate::drop_in::events::{DragPayloadKindEvent, PromiseDropFailed, PromiseDro
 use crate::error_reporter::auto_dispatcher::ErrorReportAutoSent;
 use crate::file_system::watcher::DirectoryDeletedEvent;
 use crate::menu::{
-    DateSortMenuPick, MediaIndexFolderChoice, MediaIndexFolderExclusion, MenuSort, SettingsChanged, ViewModeChanged,
+    AutoColumnWidthsPick, DateSortMenuPick, MediaIndexFolderChoice, MediaIndexFolderExclusion, MenuSort,
+    SettingsChanged, ViewModeChanged,
 };
 use crate::quick_look::{QuickLookClosed, QuickLookKeyEvent};
 use crate::quit::{QuitCalledOff, QuitRequested};
@@ -175,6 +176,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::file_system::path_exists,
                     crate::commands::file_system::destination_exists,
                     crate::commands::file_system::stat_paths_kinds,
+                    crate::commands::file_system::link_target_is_dir,
                     crate::commands::file_system::stored_spellings,
                     crate::commands::file_system::edited_destination,
                     crate::commands::file_system::create_directory,
@@ -184,7 +186,6 @@ macro_rules! ipc_command_manifest {
                     crate::commands::file_system::forget_saved_container_password,
                     crate::commands::file_system::cancel_container_unlock,
                     crate::commands::file_system::benchmark_log,
-                    crate::commands::file_system::move_files,
                     crate::commands::file_system::local_move_is_rename,
                     crate::commands::file_system::delete_files,
                     crate::commands::file_system::trash_files,
@@ -377,6 +378,7 @@ macro_rules! ipc_command_manifest {
                     crate::space_poller::set_low_disk_space_config,
                     crate::space_poller::set_index_pause_free_space_percent,
                     crate::commands::analytics::track_event,
+                    crate::commands::analytics::record_command_use,
                     crate::update_schedule::update_check_due_in,
                     crate::update_schedule::record_update_check,
                     crate::commands::beta_signup::beta_signup,
@@ -429,9 +431,10 @@ macro_rules! ipc_command_manifest {
                     crate::ai::api_keys::delete_ai_api_key,
                     crate::ai::custom_headers::store::save_ai_custom_headers,
                     crate::ai::custom_headers::store::get_ai_custom_headers_status,
-                    // set_mcp_enabled, set_mcp_port are generic (<R: Runtime>): excluded from specta
+                    // set_agents_enabled, set_mcp_enabled, set_mcp_port are generic (<R: Runtime>): excluded from specta
                     crate::commands::mcp::get_mcp_running,
                     crate::commands::mcp::get_mcp_port,
+                    crate::commands::mcp::get_agent_socket_listening,
                     crate::commands::mcp::get_mcp_token,
                     crate::commands::settings::check_port_available,
                     crate::commands::settings::find_available_port,
@@ -455,6 +458,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::settings::set_error_reports_enabled,
                     crate::commands::security_log::set_security_log_enabled,
                     crate::commands::security_log::reveal_security_log,
+                    crate::commands::security_log::take_launch_security_notices,
                     crate::commands::state_recovery::take_state_recoveries,
                     crate::commands::state_recovery::take_unsaved_lists,
                     crate::commands::state_recovery::retry_unsaved_list,
@@ -545,6 +549,13 @@ macro_rules! ipc_command_manifest {
                     crate::quit::commands::quit_cancel,
                     crate::quit::commands::quit_app,
                     crate::quit::commands::relaunch_app,
+                    // Background mode: the first-close sheet, a rebuilt window's ready, and start
+                    // at login (background/).
+                    crate::background::commands::background_close_sheet_shown,
+                    crate::background::commands::background_close_sheet_answered,
+                    crate::background::commands::background_main_ready,
+                    crate::background::commands::get_open_at_login,
+                    crate::background::commands::set_open_at_login,
                     // Whether a picker that answered nothing was refused by macOS (native_picker.rs).
                     crate::native_picker::take_empty_pick_reason,
                     crate::commands::operation_log::get_recent_operation_log_entries,
@@ -555,6 +566,8 @@ macro_rules! ipc_command_manifest {
                     crate::commands::operation_log::rollback_operation,
                     crate::commands::operation_log::undo_operations,
                     crate::commands::agent::ask_cmdr_send_message,
+                    // The activity window's merged page (agent/activity/).
+                    crate::commands::agent::get_activity_page,
                     crate::commands::agent::ask_cmdr_cancel,
                     crate::commands::agent::ask_cmdr_keep_going,
                     crate::commands::agent::preflight_bulk_rename,
@@ -632,11 +645,13 @@ macro_rules! ipc_command_manifest {
                     crate::commands::menu_state::toggle_hidden_files,
                     crate::commands::menu_state::sync_menu_show_hidden,
                     crate::commands::menu_state::sync_menu_show_menu_bar,
+                    crate::commands::menu_state::update_auto_column_widths_menu,
                     crate::commands::menu_state::update_view_mode_menu,
                     crate::commands::menu_state::set_ui_language,
                     crate::commands::window_ordering::show_main_window,
                     crate::commands::window_ordering::order_window_to_back,
                     crate::commands::file_actions::copy_to_clipboard,
+                    crate::commands::mcp::set_agents_enabled,
                     crate::commands::mcp::set_mcp_enabled,
                     crate::commands::mcp::set_mcp_port,
                     crate::ai::manager::configure_ai,
@@ -1227,6 +1242,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             // Operation manager registry snapshot (crates/cmdr-operations/src/manager.rs).
             wire::OperationsChanged,
             SuggestionsChanged,
+            // The activity view's history moved (agent/activity/).
+            crate::agent::activity::wire::ActivityChanged,
             // How far a rename review's check has got (tools/propose/rename/check.rs).
             BulkRenameCheckProgress,
             // Every Ask Cmdr turn's progress, keyed by conversation: rail sends and wakes
@@ -1251,6 +1268,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             // being called off from a surface that isn't holding the prompt (quit/).
             QuitRequested,
             QuitCalledOff,
+            // The main window's first close in background mode (background/).
+            crate::background::BackgroundCloseAsked,
             // Listing sink (crates/cmdr-listing/src/streaming.rs `TauriListingEventSink`).
             ListingOpeningEvent,
             ListingStalledEvent,
@@ -1440,6 +1459,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             TabContextAction,
             // emit_to("main"): a date picked from a file list header's Sort by popup, for its pane.
             DateSortMenuPick,
+            // emit_to("main"): the header popup's "Automatic column widths" check, for its pane.
+            AutoColumnWidthsPick,
             FunctionKeyBarHideRequested,
             // emit_to("main"): a tag toggle left unreadable files alone; the FE toasts it.
             TagsSkipped,

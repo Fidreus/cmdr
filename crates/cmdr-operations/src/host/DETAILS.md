@@ -37,6 +37,10 @@ Each line: the question the seam asks, its trait file, who answers it in Cmdr, a
   Default: `None` everywhere, which every real build answers too.
 - **The panes' name order**: `NameOrder` (`name_order.rs`). App: `operations_host/name_order.rs` over the listing
   engine's collator. Default: English, built once on the answer.
+- **What an agent's copy or compress leaves out**: `ProtectedEntries` (`protected_entries.rs`), asked only for an
+  operation started with `StartAnswers`, per folder entered and per file landed, ❌ never of a selected source and ❌
+  never per chunk. App: not answered yet (#1993's M8b1 answers it over `tools/sensitive.rs`). Default: `None`, which
+  protects nothing. `crates/cmdr-operations/DETAILS.md` § "An agent's write: answers at start".
 - **The person's own home folder**: a plain value, `OperationsBuilder::home_folder` (`EngineHost::home_folder`), which
   no delete, trash, move, or rename may touch (`home_folder.rs`). App: `dirs::home_dir()` in
   `operations_host::app_answers`; demo: the tree's `home` (`/Users/you`). Default: `None`, which guards nothing.
@@ -119,12 +123,12 @@ inside it names the app's accessor.
   and every branch that would run the `std::fs` engine on an id asks `local_disk(id)`, which hands out a `LocalDisk`
   capability only nothing else can build: the rename and its `lstat` pre-flight, the rename validity check, delete, bulk
   rename and rename-as-move, the busy-volume descriptors, and the scan preview's "no volume means local" shortcut. The
-  local-only commands guard on it too: `move_files_start` becomes a volume move on `root`, and `trash_files_start`
-  refuses `TrashNotSupported`, as a share without a Trash does. **Why a host answer and not `cfg`**: the browser demo's
-  one volume is called `root` (the frontend reads that id as "the local disk" in many places), so the engine has to be
-  TOLD there is no local disk; and as a value, both host shapes run natively in `routing_table_tests.rs`. Copy, move,
-  and the instant creates were already decided by the volume's own predicates (`native_roots`,
-  `supports_local_fs_access`), so the no-local-disk cells for them pass on either answer.
+  local-only commands guard on it too: `trash_files_start` refuses `TrashNotSupported`, as a share without a Trash does.
+  **Why a host answer and not `cfg`**: the browser demo's one volume is called `root` (the frontend reads that id as
+  "the local disk" in many places), so the engine has to be TOLD there is no local disk; and as a value, both host
+  shapes run natively in `routing_table_tests.rs`. Copy, move, and the instant creates were already decided by the
+  volume's own predicates (`native_roots`, `supports_local_fs_access`), so the no-local-disk cells for them pass on
+  either answer.
 - **Engine-wide facts go through `EngineEvents`**: operations changed, busy volumes changed, a transfer started /
   finished on volumes (indexing priority), leftovers the sweep kept (a move's staging folder, or an unfinished landing
   kept under a ` (recovered)` name), an instant mutation settled (analytics, as an `InstantMutationFact` of categories

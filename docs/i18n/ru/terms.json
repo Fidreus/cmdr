@@ -143,7 +143,7 @@
   "ai-agent": {
     "chosen": "агент",
     "accept": ["агент"],
-    "forms": "operation log initiator Агент; Agent, with your edits → Агент с вашими правками; masculine agreement (агент сделал)",
+    "forms": "operation log initiator Агент; Agent, with your edits → Агент с вашими правками; masculine agreement (агент сделал); the built-in agent (Cmdr's own, vs outside AI apps) → встроенный агент, chip and source label Встроенный агент (macOS Встроенный дисплей, MS встроенный)",
     "confidence": "high",
     "sources": "MS (agent → агент, 'authorized to act on another's behalf'); macOS live CDA and LoginItemsIntentsExtension (agent → агент)"
   },
@@ -408,8 +408,8 @@
   "ask": {
     "chosen": "Спрашивать",
     "accept": ["спрашива"],
-    "proseAccept": ["спрос", "запрос", "запрашива"],
-    "forms": "the option label (ask every time) → Спрашивать, imperfective; Always ask → Всегда спрашивать; running prose → Cmdr спросит",
+    "proseAccept": ["спрос", "запрос", "запрашива", "попрос", "проси"],
+    "forms": "the option label (ask every time) → Спрашивать, imperfective; Always ask → Всегда спрашивать; running prose → Cmdr спросит; ask someone to do something (ask the agent to suggest it again) → попросить (Попросите агента …)",
     "avoid": [
       {
         "form": "Спросить (as the option label)",
@@ -839,7 +839,7 @@
   },
   "chip": {
     "chosen": "плашка",
-    "accept": ["плашк"],
+    "accept": ["плашк", "плашек"],
     "forms": "Show repository chip → Показывать плашку репозитория; the repo chip → плашка репозитория",
     "avoid": [
       {
@@ -4138,7 +4138,9 @@
     "note": "Russian macOS uses «Удалить» for removing from a list too; Cmdr keeps it from reading as deleting files by always naming the list after «из».",
     "decision": "Remove from a list",
     "exceptions": {
-      "commands.queueToggleSelected.label": "Taking a queue row out of the selection is unticking it: «снять выбор», as «снять выделение» for files."
+      "commands.queueToggleSelected.label": "Taking a queue row out of the selection is unticking it: «снять выбор», as «снять выделение» for files.",
+      "askCmdr.tool.trashItems.done": "This \"remove\" is a move to the trash, and Russian names the trash «Корзина» on macOS and Windows alike, so the line says «перемещение в Корзину» (the move-to-trash ruling) on every platform.",
+      "askCmdr.tool.trashItems.tried": "This \"remove\" is a move to the trash, and Russian names the trash «Корзина» on macOS and Windows alike, so the line says «переместить файлы в Корзину» (the move-to-trash ruling) on every platform."
     }
   },
   "rename": {
@@ -5941,7 +5943,8 @@
     "sources": "Finder LocalizableMerged: Update → Обновить; Finder InfoPlist: Software Update File → Файл обновления ПО; MS: update → обновление / обновлять",
     "exceptions": {
       "errors.listing.noPermissionErrno.suggestion": "Update permissions means change them: «изменить права».",
-      "errors.listing.permissionDenied.suggestion": "Update permissions means change them: «изменить права»."
+      "errors.listing.permissionDenied.suggestion": "Update permissions means change them: «изменить права».",
+      "menu.tray.transfer.archiveEdit": "Updating an archive means changing files inside it (add, remove, rename), the same operation the queue names «изменение архива» (`queue.failureToast.title` archive_edit); обновление would read as a new version."
     }
   },
   "upgrade": {
@@ -6715,5 +6718,12 @@
     "confidence": "high",
     "forms": "in the cloud → в облаке; from the cloud → из облака; adjective → облачный (Облачное хранилище)",
     "sources": "macOS Finder (в облаке, Облачное хранилище, облачный сервис); Microsoft TBX облако; Dolphin Облако"
+  },
+  "private-key": {
+    "chosen": "закрытый ключ",
+    "accept": ["закрыт"],
+    "confidence": "high",
+    "sources": "MS TBX private key → закрытый ключ; GNOME Seahorse and gnome-control-center Private key → Закрытый ключ; catalog ai.cloudConsent.askCmdr.protectedContents (файл с закрытым ключом); macOS has no hit",
+    "forms": "Private keys (a category) → Закрытые ключи"
   }
 }

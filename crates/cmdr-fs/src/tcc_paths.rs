@@ -84,13 +84,16 @@ pub fn tcc_anchor(path: &Path) -> Option<PathBuf> {
     if !cfg!(target_os = "macos") {
         return None;
     }
+    // Spellings the kernel reads as the same place: the Data volume's firmlink prefix, and a
+    // name in another case or Unicode form (case-insensitive APFS, NFC vs NFD).
+    let path = crate::name_fold::without_data_volume(path);
     // Network volumes are checked FIRST: a `$HOME` that itself lives on a mounted share
     // would otherwise take the home branch and miss the gate that really applies.
-    if let Some(volume_root) = network_volume_root(path) {
+    if let Some(volume_root) = network_volume_root(&path) {
         return Some(volume_root);
     }
     let home = home_dir()?;
-    home_relative_anchor(path.strip_prefix(home).ok()?, home)
+    home_relative_anchor(&strip_folded(&path, home)?, home)
 }
 
 /// Returns `true` if some TCC gate covers `path`. A coarse filter: it says nothing about
@@ -140,18 +143,26 @@ pub fn read_is_denied(dir: &Path) -> bool {
     }
 }
 
+/// `path` below `base`, component by component, names compared as the filesystem does (case and
+/// Unicode form folded): what remains, or `None`. The shared comparison, at TCC's folding.
+fn strip_folded(path: &Path, base: &Path) -> Option<PathBuf> {
+    crate::name_fold::strip_folded(path, base, crate::name_fold::Folding::Folded)
+}
+
 /// The anchor for a `$HOME`-relative path, given `rest` (the path with `$HOME` stripped)
 /// and the `home` it was stripped from. Split out so tests can drive it with a fake home,
 /// which the `OnceLock` cache otherwise makes impossible.
 fn home_relative_anchor(rest: &Path, home: &Path) -> Option<PathBuf> {
     let prefix = HOME_RELATIVE_PREFIXES
         .iter()
-        .find(|prefix| rest == Path::new(prefix) || rest.starts_with(prefix))?;
+        .find(|prefix| strip_folded(rest, Path::new(prefix)).is_some())?;
     let mut anchor = home.join(prefix);
     if FILE_PROVIDER_DOMAIN_ROOTS.contains(prefix) {
         // Reach one level in for the domain. A path that stops at the bare prefix has no
         // domain component, and stays its own anchor.
-        if let Some(domain) = rest.strip_prefix(prefix).ok().and_then(|r| r.components().next()) {
+        if let Some(domain) =
+            strip_folded(rest, Path::new(prefix)).and_then(|r| r.components().next().map(|c| c.as_os_str().to_owned()))
+        {
             anchor.push(domain);
         }
     }
@@ -232,8 +243,8 @@ pub fn network_share_of(path: &Path) -> Option<NetworkShare> {
         let _ = comps.next();
         // `<share>`
         let share = comps.next()?.as_os_str();
-        let root = PathBuf::from("/Volumes").join(share);
-        let (fs_type, mounted_from) = mount_at(&root)?;
+        let spelled = PathBuf::from("/Volumes").join(share);
+        let (root, fs_type, mounted_from) = mount_at(&spelled)?;
         let filesystem = NetworkFilesystem::from_fs_type(&fs_type)?;
         Some(NetworkShare {
             root,
@@ -259,7 +270,7 @@ fn network_volume_root(path: &Path) -> Option<PathBuf> {
 /// filesystem, so a refusing or wedged server can't change or stall the answer.
 /// `None` when nothing is mounted there or the table won't read.
 #[cfg(target_os = "macos")]
-fn mount_at(mount_point: &Path) -> Option<(String, String)> {
+fn mount_at(mount_point: &Path) -> Option<(PathBuf, String, String)> {
     use std::os::unix::ffi::OsStrExt;
 
     // SAFETY: the documented count query: a null buffer and zero size write nothing.
@@ -278,17 +289,20 @@ fn mount_at(mount_point: &Path) -> Option<(String, String)> {
     }
     // SAFETY: the kernel initialized `filled` records, clamped to the capacity.
     unsafe { table.set_len((filled as usize).min(capacity)) };
-    let wanted = mount_point.as_os_str().as_bytes();
+    // The kernel reads `/Volumes/share` and `/Volumes/Share` as one place on case-insensitive
+    // APFS, so the mount point is matched folded, and answered as the table spells it.
+    let wanted = crate::name_fold::fold_name(&mount_point.to_string_lossy()).into_owned();
     table.iter().find_map(|stat| {
         // SAFETY: both names are NUL-terminated inside their fixed arrays, and `stat`
         // outlives the borrows.
         let on = unsafe { std::ffi::CStr::from_ptr(stat.f_mntonname.as_ptr()) };
-        (on.to_bytes() == wanted).then(|| {
+        (crate::name_fold::fold_name(&on.to_string_lossy()) == wanted.as_str()).then(|| {
             // SAFETY: as above.
             let fs_type = unsafe { std::ffi::CStr::from_ptr(stat.f_fstypename.as_ptr()) };
             // SAFETY: as above.
             let mounted_from = unsafe { std::ffi::CStr::from_ptr(stat.f_mntfromname.as_ptr()) };
             (
+                PathBuf::from(std::ffi::OsStr::from_bytes(on.to_bytes())),
                 fs_type.to_string_lossy().into_owned(),
                 mounted_from.to_string_lossy().into_owned(),
             )
@@ -579,9 +593,37 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn the_mount_table_names_the_root_filesystem_and_nothing_below_it() {
-        let (fs_type, mounted_from) = mount_at(Path::new("/")).expect("`/` is mounted");
+        let (_, fs_type, mounted_from) = mount_at(Path::new("/")).expect("`/` is mounted");
         assert_eq!(fs_type, "apfs");
         assert!(mounted_from.starts_with("/dev/disk"), "{mounted_from}");
         assert!(mount_at(Path::new("/usr")).is_none());
+    }
+
+    /// A mount point spelled in another case is the same mount, answered as the table spells it
+    /// (a share named `Share` is `/Volumes/share` to the kernel too).
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_mount_point_in_another_case_is_the_same_mount() {
+        let (root, _, _) = mount_at(Path::new("/system/VOLUMES/data")).expect("the Data volume is mounted");
+        assert_eq!(root, PathBuf::from("/System/Volumes/Data"));
+    }
+}
+
+#[cfg(test)]
+mod spelling_tests {
+    use super::*;
+
+    #[test]
+    fn a_name_in_another_case_or_unicode_form_is_the_same_place() {
+        let home = Path::new("/Users/test_user_1");
+        for rest in ["documents/x", "DOWNLOADS", "Library/MESSAGES/chat.db", "library/safari"] {
+            assert!(home_relative_anchor(Path::new(rest), home).is_some(), "{rest}");
+        }
+        let composed = Path::new("/h/Caf\u{e9}/x");
+        assert_eq!(
+            strip_folded(composed, Path::new("/h/Cafe\u{301}")),
+            Some(PathBuf::from("x"))
+        );
+        assert_eq!(strip_folded(Path::new("/h/other"), Path::new("/h/Cafe\u{301}")), None);
     }
 }

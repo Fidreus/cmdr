@@ -545,7 +545,7 @@ that imports a symbol newer than the floor now.
 
 **Both answers are typed, because an agent reads them.** The MCP `eject` tool reaches this same pipeline, and
 `no-error-string-match` applies to an agent parsing us too, so success answers `EjectOutcome` (which teardown ran) and
-every refusal carries its variant's tag in the tool's `data.outcome` (`tools/actions/eject.rs`). The two vocabularies are
+every refusal carries its variant's tag in the tool's `data.refusal` (`tools/actions/eject.rs`). The two vocabularies are
 pinned to each other by a test rather than by discipline: the tool's tag for a variant must equal that variant's own
 serde name.
 
@@ -1367,7 +1367,7 @@ here or there: `crates/cmdr-smb/DETAILS.md` § "Which side a test lives on".
 
 Prefer a **private** `VolumeManager::new()` (most `manager.rs` and `archive_routing.rs` tests do), or a **unique**
 volume id when the code under test reaches for `get_volume_manager()`. Neither works for the handful of tests whose
-subject IS a hardcoded id: `create_*_core(None, …)`, `write_payload_to_dir(None, …)`, and `scan_preview_source_volume`
+subject IS a hardcoded id: `create_*_core(None, …)`, and `write_payload_to_dir(None, …)`
 resolve `None` to `"root"`, so the volume has to be registered under exactly that.
 
 Under plain `cargo test` a crate's tests share one process, so those tests are all writing to one `"root"` slot:

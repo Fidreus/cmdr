@@ -62,5 +62,21 @@
   "securityNotices.updateNotGenuine.openWebsite": "開啟 getcmdr.com",
   "@securityNotices.updateNotGenuine.openWebsite": {
     "sourceHash": "077f325"
+  },
+  "securityNotices.agentGrantsOff.title": "在這份 Cmdr 中，代理程式無法取得存取權",
+  "@securityNotices.agentGrantsOff.title": {
+    "sourceHash": "babf22a"
+  },
+  "securityNotices.agentGrantsOff.body": "在這份 Cmdr 中，代理程式無法取得存取權，所以它們的呼叫不會成功。",
+  "@securityNotices.agentGrantsOff.body": {
+    "sourceHash": "8221067"
+  },
+  "securityNotices.agentGrantsSetAside.title": "Cmdr 已擱置代理程式可以做的事",
+  "@securityNotices.agentGrantsSetAside.title": {
+    "sourceHash": "4dc772a"
+  },
+  "securityNotices.agentGrantsSetAside.body": "Cmdr 無法讀取代理程式可以做的事，所以把這些設定擱置了。每個代理程式再來詢問時，重新允許它就好。",
+  "@securityNotices.agentGrantsSetAside.body": {
+    "sourceHash": "ed3d6ae"
   }
 }

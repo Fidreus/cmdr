@@ -84,6 +84,8 @@ Pull-tier docs for `lib/ui/`: architecture, component APIs, and decision rationa
 - **`StatusGlyph.svelte`**: `InfoTip`'s non-interactive twin: a 12px glyph marking a condition on the thing beside it,
   its one sentence serving as both accessible name and tooltip
 - **`SectionCard.svelte`**: macOS-style grouped card with optional label above; used for Debug/Settings groupings
+- **`WindowEmptyState.svelte`**: a child window's whole-list empty state (queue, AI activity): glyph, title, body, and
+  an optional action; `role="status"` for a refused read. `docs/design-system.md` § Empty states
 - **`ToggleGroup.svelte`**: Generic segmented-control primitive: tabs ARIA shape or Ark toggle-group ARIA shape
 - **`Switch.svelte`**: Presentational Ark `Switch`: the track-and-thumb on/off control; `SettingSwitch` wraps it
 - **`Slider.svelte`**: Presentational Ark `Slider`: single-thumb track with ticks, snapping, a readout, and end labels;
@@ -381,7 +383,11 @@ the Mac markup and keys, so a convention change can't move them unnoticed.
   `ToastActions` row follows the same rule (§ Toast system). The flip is per direct child of the row, so ❌ don't wrap
   several buttons in one element (it flips as one, and Tab with it). Win32 and Qt order the extra buttons the same way
   reversed, so no per-dialog branch is needed. Screen readers' browse mode still reads DOM order; Chromium's
-  `reading-flow` could align it later (WebView2 only, unverified).
+  `reading-flow` could align it later (WebView2 only, unverified). A dialog an AGENT started (`startedBy` set) passes
+  `entersInDomOrder`: its first Tab from the parked scrim lands on the first control in DOM order, the dismissing
+  button, so Tab then Return never answers yes on an affirmative-first desktop. Every other dialog, the person's own
+  guarded ones included (`opensOnItsOwn`: Locked items, a transfer's conflict or error), keeps the reading order
+  (`ModalDialog.conventions.svelte.test.ts` pins both).
 - **Alignment**: trailing (right) on every desktop: the Win32 guide, Qt's `KdeLayout`, and GNOME all right-align
   (sources and read dates for this and the button order: `docs/notes/windows-port/platform-conventions.md`).
 - **Cancel keys** (`cancelKeys`): Escape on every row; on the Mac (`escapeOrCommandPeriod`) ⌘. too. `ModalDialog`
@@ -571,7 +577,7 @@ only in the safe direction (a person's own sheet takes one click or Tab before i
   the keyboard waits. No motion, so `prefers-reduced-motion` has nothing to change.
 
 Gotcha/Why: `ModalDialog` reads `startedBy` once at init. A host's prop getter can read state that's gone by the time
-`onMount`'s `await` comes back (`ToolRollbackDialog`'s `question`).
+`onMount`'s `await` comes back (a dialog's `question` prop).
 
 Timing is David's to QA by hand, ❌ never from captured frames. The state machine is pure and fake-timer tested.
 

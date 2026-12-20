@@ -140,9 +140,11 @@ export async function smokeWrites(demo, bus) {
     ).type,
     'done',
   )
-  const moved = await demo.invoke('move_files', {
-    sources: ['/Users/w/c.txt'],
-    destination: '/Users/w/New',
+  const moved = await demo.invoke('move_between_volumes', {
+    sourceVolumeId: 'root',
+    sourcePaths: ['/Users/w/c.txt'],
+    destVolumeId: 'root',
+    destPath: '/Users/w/New',
     config: config('stop'),
     initiator: 'user',
   })

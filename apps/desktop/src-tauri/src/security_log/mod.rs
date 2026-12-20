@@ -24,8 +24,8 @@ pub use episodes::{
 };
 pub use types::PolicyRefusal;
 pub use types::{
-    ContentTool, Initiator, LogLine, McpRejection, PolicyTrigger, ProtectedContent, RecordingSwitch, SecurityEvent,
-    SignatureCheck, SmbScope, SmbSignatureSource, StateFile,
+    ContentTool, GrantsSetAside, Initiator, LogLine, McpRejection, PolicyTrigger, ProtectedContent, RecordingSwitch,
+    SecurityEvent, SignatureCheck, SmbScope, SmbSignatureSource, StateFile,
 };
 pub use writer::file_path;
 

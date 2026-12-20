@@ -24,6 +24,7 @@
 use serde_json::{Value, json};
 
 use super::{ToolError, ToolResult};
+use crate::tools::refusal_tokens::{self, RefusalToken};
 use cmdr_operation_log::types::OperationId;
 use cmdr_operations::{ConflictId, ConflictResolution, ConflictResolutionOutcome};
 
@@ -112,7 +113,7 @@ fn report(operation_id: &str, conflict_id: ConflictId, outcome: ConflictResoluti
             ),
             operation_id,
             conflict_id,
-            token,
+            refusal_tokens::STALE_ANSWER,
         )),
         ConflictResolutionOutcome::NoPendingConflict => Err(refusal(
             format!(
@@ -120,7 +121,7 @@ fn report(operation_id: &str, conflict_id: ConflictId, outcome: ConflictResoluti
             ),
             operation_id,
             conflict_id,
-            token,
+            refusal_tokens::NO_PENDING_CONFLICT,
         )),
         ConflictResolutionOutcome::UnknownOperation => Err(refusal(
             format!(
@@ -128,19 +129,17 @@ fn report(operation_id: &str, conflict_id: ConflictId, outcome: ConflictResoluti
             ),
             operation_id,
             conflict_id,
-            token,
+            refusal_tokens::UNKNOWN_OPERATION_NOT_LIVE,
         )),
     }
 }
 
 /// A refusal that carries the arbitration verdict as typed `data`, so the agent
 /// branches on the outcome rather than on the sentence.
-fn refusal(message: String, operation_id: &str, conflict_id: ConflictId, token: &str) -> ToolError {
-    ToolError::invalid_params(message).with_data(json!({
-        "outcome": token,
-        "operationId": operation_id,
-        "conflictId": conflict_id.0,
-    }))
+fn refusal(message: String, operation_id: &str, conflict_id: ConflictId, token: RefusalToken) -> ToolError {
+    ToolError::refused(token, message)
+        .fact("operationId", operation_id)
+        .fact("conflictId", conflict_id.0)
 }
 
 /// The outcome's own wire name, from its serde representation — the same token
@@ -178,6 +177,22 @@ mod tests {
     }
 
     #[test]
+    fn every_refusal_token_is_the_outcomes_own_serde_name() {
+        // The constants in `report` are hand-written; the serde name is the wire type's.
+        for outcome in [
+            ConflictResolutionOutcome::StaleAnswer,
+            ConflictResolutionOutcome::NoPendingConflict,
+            ConflictResolutionOutcome::UnknownOperation,
+        ] {
+            let data = report("op-1", ConflictId(2), outcome)
+                .expect_err("a refusal")
+                .data
+                .expect("the refusal carries data");
+            assert_eq!(data["refusal"], outcome_token(outcome), "for {outcome:?}");
+        }
+    }
+
+    #[test]
     fn only_a_settled_clash_answers_ok() {
         // An agent that reads OK goes on believing the transfer is moving. Only
         // the two outcomes where the clash IS decided may say so.
@@ -201,7 +216,7 @@ mod tests {
         let error = report("op-1", ConflictId(2), ConflictResolutionOutcome::StaleAnswer)
             .expect_err("a stale answer is a refusal");
         let data = error.data.expect("the refusal carries data");
-        assert_eq!(data["outcome"], "stale_answer");
+        assert_eq!(data["refusal"], "stale_answer");
         assert_eq!(data["conflictId"], 2);
     }
 

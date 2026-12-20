@@ -14,6 +14,7 @@ const AI_PROVIDER: &str = "ai.provider";
 const ASK_CMDR_ENABLED: &str = "askCmdr.enabled";
 const SECURITY_LOG_ENABLED: &str = "securityLog.enabled";
 const REQUIRE_SMB_ENCRYPTION: &str = "network.requireSmbEncryption";
+const AGENTS_ENABLED: &str = "agents.enabled";
 
 /// A setting value the policy pins. Typed rather than `serde_json::Value`, which can't cross IPC
 /// (`src/lib/ipc/CLAUDE.md`); crosses as a plain `boolean | string`.
@@ -102,6 +103,9 @@ pub fn locked_settings(policy: &ManagedPolicy) -> Vec<LockedSetting> {
             off(ASK_CMDR_ENABLED),
         ]),
     }
+    if policy.agents().access_off() {
+        locked.push(off(AGENTS_ENABLED));
+    }
     // The two locks that pin a switch ON: each takes a choice away (an opt-out, a plaintext
     // connection), so they still only restrict.
     let on = |id: &str| LockedSetting {
@@ -178,6 +182,42 @@ mod tests {
                 value: LockedValue::Bool(value),
             },
         }
+    }
+
+    #[test]
+    fn disable_agent_access_locks_the_agent_switch_off() {
+        let policy = crate::managed_policy::testing::forcing(&[crate::managed_policy::testing::DISABLE_AGENT_ACCESS]);
+        assert_eq!(locked_settings(&policy), vec![fixed_bool(AGENTS_ENABLED, false)]);
+        assert!(
+            refuses_write(&policy, AGENTS_ENABLED, &json!(true)),
+            "an agent can't switch it on"
+        );
+        assert!(refuses_write(&policy, AGENTS_ENABLED, &json!(false)));
+    }
+
+    #[test]
+    fn the_settings_file_cant_override_the_agent_lock() {
+        let policy = crate::managed_policy::testing::forcing(&[crate::managed_policy::testing::DISABLE_AGENT_ACCESS]);
+        for stored in [json!({"agents.enabled": true}), json!({}), json!("garbage")] {
+            let mut settings = stored;
+            overlay(&policy, &mut settings);
+            assert_eq!(settings["agents.enabled"], json!(false));
+        }
+    }
+
+    #[test]
+    fn the_other_agent_keys_lock_no_setting() {
+        use crate::managed_policy::testing::*;
+        let policy = forcing(&[
+            DISABLE_AGENT_GRANTS,
+            DISABLE_AGENT_GRANT_CONTENTS,
+            DISABLE_AGENT_GRANT_DEFAULTS,
+        ]);
+        assert_eq!(
+            locked_settings(&policy),
+            vec![],
+            "their rows live in the grant dialog, not the registry"
+        );
     }
 
     #[test]

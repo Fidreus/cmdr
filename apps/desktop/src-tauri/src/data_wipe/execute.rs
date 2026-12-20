@@ -47,6 +47,9 @@ pub trait WipeHost {
     /// Empty the taskbar jump list (Windows), whose recent paths live in the shell's own store,
     /// and keep it empty until the app quits. A no-op where there's none.
     fn clear_jump_list(&self);
+    /// Remove the agent grant store's keychain item (macOS release builds), the one part of it that lives outside
+    /// the data dir and the secret store. A no-op where the store is a file.
+    fn forget_agent_grants(&self);
 }
 
 /// Remove every secret, then every target, and report what's left. Never stops early: one
@@ -63,6 +66,7 @@ pub fn wipe(
         host.forget_preferences(identifier);
     }
     host.clear_jump_list();
+    host.forget_agent_grants();
 
     let mut leftovers: Vec<WipeLeftover> = plan.iter().filter_map(remove_target).collect();
 
@@ -256,6 +260,7 @@ mod tests {
     struct FakeHost {
         forgotten: Mutex<Vec<String>>,
         jump_list_cleared: std::sync::atomic::AtomicBool,
+        grants_forgotten: std::sync::atomic::AtomicBool,
     }
 
     impl WipeHost for FakeHost {
@@ -264,6 +269,9 @@ mod tests {
         }
         fn clear_jump_list(&self) {
             self.jump_list_cleared.store(true, std::sync::atomic::Ordering::SeqCst);
+        }
+        fn forget_agent_grants(&self) {
+            self.grants_forgotten.store(true, std::sync::atomic::Ordering::SeqCst);
         }
     }
 
@@ -355,6 +363,13 @@ mod tests {
 
     /// Windows' taskbar jump list holds up to 10 recent Go to path folders in the shell's own
     /// store, outside every target folder, and the app quits right after: the wipe clears it.
+    #[test]
+    fn the_agent_grant_store_is_forgotten_with_the_rest() {
+        let host = FakeHost::default();
+        wipe(&[], "cmdr", &FakeSecrets::default(), "Cmdr", &host);
+        assert!(host.grants_forgotten.load(std::sync::atomic::Ordering::SeqCst));
+    }
+
     #[test]
     fn the_jump_list_is_cleared_with_the_rest() {
         let host = FakeHost::default();

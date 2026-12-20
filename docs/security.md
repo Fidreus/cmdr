@@ -28,10 +28,70 @@ workflow changes what it claims.
   is what the release check lists.
 - **Re-verify by reading the code paths it names**, not the docs alone, and update its "Checked against the code" line.
 
-## Entitlements: the bundle ships none
+## Entitlements: three that name Cmdr, none that open a hole
 
-`apps/desktop/src-tauri/Entitlements.plist` is a deliberately empty dict. Release builds keep the hardened runtime
-(`codesign` reports `flags=0x10000(runtime)`) and give it no holes.
+A release's app carries exactly three entitlements, from `apps/desktop/src-tauri/Entitlements.release.plist`:
+`com.apple.application-identifier` (`83H6YAQMNP.com.veszelovszki.cmdr`), `com.apple.developer.team-identifier`
+(`83H6YAQMNP`), and `keychain-access-groups` (`[83H6YAQMNP.com.veszelovszki.cmdr.grants]`). Release builds keep the
+hardened runtime (`codesign` reports `flags=0x10000(runtime)`) and give it no holes.
+
+- **None of the three is a hardened-runtime hole.** They say who the code is and which keychain items it may reach;
+  nothing about what may load into the process, attach to it, or run in it changes. They exist so the agent grant store
+  can live in a keychain group no other code can read, write, or delete (`docs/specs/agent-grants-plan.md` § 7).
+- **They need the "Cmdr Developer ID" provisioning profile**, embedded as `Contents/embedded.provisionprofile` from
+  `apps/desktop/src-tauri/macos/embedded.provisionprofile`. AMFI kills at launch (exit 137) any binary that claims them
+  without a profile from our team listing them, which is what keeps every other program out of the group
+  (`docs/notes/agent-access/unforgeable-grants-macos.md` § Closing the untested half). Renewal duty:
+  `docs/guides/releasing.md` § The provisioning profile.
+- **Two overlays apply them, and only with the Developer ID identity**: the release pipeline's
+  (`.github/workflows/release-pipeline.yml`, "Write the bundle overlay") and a local `pnpm build` on a Mac holding that
+  identity (`apps/desktop/scripts/DETAILS.md` § A local release build signs like a release when it can). Every other
+  macOS build (dev, E2E, a local build without the identity) signs with `apps/desktop/src-tauri/Entitlements.plist`, a
+  deliberately empty dict, because a bundle claiming the three without the profile dies at launch. ❌ Never move them
+  into that file.
+- **`Contents/Helpers/cmdr` carries none**: anything that can drive `cmdr` must never reach the grant store. **No other
+  nested code** (a framework, a sidecar, the Finder extension) holds a restricted key either: only the app has a
+  profile.
+- **The pipeline fails a release** whose app holds anything but the three, whose helper holds any, whose other nested
+  executables hold a restricted key (the keychain group, the app identifier, any `com.apple.developer.*`), or whose
+  profile isn't the committed one, doesn't list the signing certificate, or expires within 180 days
+  (`scripts/macos-entitlements/CLAUDE.md`).
+- **The designated requirement doesn't change**, so Full Disk Access and the legacy keychain's saved passwords, both
+  pinned to it, carry over to a build with the keys (`codesign -d -r-`, verified on macOS 27.2.1, 2026-12-20).
+- **The grant store needs the data protection keychain**, which macOS added in 10.15: `kSecUseDataProtectionKeychain` is
+  `API_AVAILABLE(macos(10.15))` in the SDK's `Security/SecItem.h` (read in the macOS 27.2 SDK, 2026-12-20). That's
+  Cmdr's floor too (`minimumSystemVersion` 10.15 in `tauri.macos.conf.json`), so every Mac that runs Cmdr has it; below
+  10.15 macOS doesn't launch Cmdr at all, so no build there falls back to a weaker store. Proved on macOS 27.2.1 and on
+  the floor, 10.15.8 on Intel: a pipeline-shaped, notarized x86_64 build launches, a probe with the same keys and
+  profile adds, reads, and deletes in the group, and a published 0.64.0 updated to it with the shipped install code
+  relaunches (`docs/notes/2026-12-20-g2b-catalina-and-update-proof.md`).
+- **Every release launches its own app before upload** (`scripts/macos-launch-check/CLAUDE.md`), because only exec shows
+  what AMFI decides about a signature the checks above read.
+
+### When the certificate or the profile expires
+
+Apple's rule for a Developer ID app with a provisioning profile ("Manage Developer ID certificate and provisioning
+profile expiration", `https://developer.apple.com/help/account/certificates/create-developer-id-certificates/`, read
+2026-12-20): Gatekeeper checks the certificate when the app is installed and the profile **at every launch**. "As long
+as your Developer ID certificate was valid when you compiled your app, then users can download and run your app, even
+after the expiration date of the certificate. However, if your Developer ID provisioning profile expires, the app will
+no longer launch." Profiles made after 2017-02-22 last 18 years "regardless of the expiration date of your Developer ID
+certificate". A revoked certificate stops every app it signed from installing or launching.
+
+- **The certificate expiring (2031-03-03) costs installed copies nothing**: every release is signed with a secure
+  timestamp, and the profile stays valid. What stops is signing: the next release needs a new certificate, and the
+  profile must be regenerated to list it, or AMFI kills the new build at launch. The `sign` job refuses a profile that
+  doesn't list the signing certificate, and warns (never fails) once the certificate is under 180 days from expiry
+  (`scripts/macos-entitlements/CLAUDE.md`).
+- **The profile expiring (2044-12-14) kills every copy still carrying it**, at launch, so those copies can't update
+  themselves to a fix either. Only a copy that installed a release with a newer profile survives. So the duty is to ship
+  a regenerated profile years before that date. The `sign` job failing under 180 days left is the last line, and every
+  copy that doesn't update inside that window is lost. The updater replaces the profile on every update, even one of the
+  same size (`apps/desktop/src-tauri/src/updater/DETAILS.md` § Key decisions).
+- **The renewal steps** (David's portal clicks, an agent's commit, and the order with a certificate renewal):
+  `docs/guides/releasing.md` § The provisioning profile.
+
+The holes, which `Entitlements.release.plist` and `Entitlements.plist` both leave out:
 
 - ❌ **Never add `com.apple.security.cs.disable-library-validation` back.** It lets a library signed by anyone load into
   Cmdr's process, which is the standard way to inject code into a signed app. Nothing needs it: the only `dlopen` in the
@@ -46,14 +106,17 @@ workflow changes what it claims.
   out-of-process `com.apple.WebKit.WebContent`, never in ours.
 - **A dev build exercises none of this** (it's unsigned), so an entitlement change is only ever proved on a signed
   build: `codesign -d --entitlements -` on the bundle, then launch it and confirm the panes list files and a dialog
-  renders. Proving NOTARIZATION locally needs one more step, because a local `pnpm build` leaves the AI binaries ad-hoc
-  signed: `docs/guides/apple-signing-and-notarization.md` § "Notarizing a local build".
+  renders. A local build signs with the empty plist unless you hand it the release overlay, and proving NOTARIZATION
+  locally needs one more step, because a local `pnpm build` leaves the AI binaries ad-hoc signed: both in
+  `docs/guides/apple-signing-and-notarization.md` § "Notarizing a local build".
 
 This is load-bearing for `docs/specs/elevated-file-operations.md`, whose root helper trusts whatever runs inside Cmdr
 (its decision 8). With library validation off, that trust had nothing behind it.
 
 Verified end to end on 2026-09-19 against the empty plist: submission `94b2817d`, `Accepted`, stapled, and
-`spctl -a -vvv -t install` reports `source=Notarized Developer ID`.
+`spctl -a -vvv -t install` reports `source=Notarized Developer ID`. Again on 2026-12-20 with the three keys and the
+profile (submission `70dd060d`), plus the launch, Full Disk Access, and keychain-group proof
+(`docs/notes/agent-access/unforgeable-grants-macos.md` § Closing the untested half).
 
 ## withGlobalTauri
 
@@ -282,12 +345,19 @@ backup privilege, unaudited by default. Mechanism and why the DACL holds nothing
 "Private files". The files:
 
 - **`mcp.token`** (the MCP bearer token) and **`mcp.port`**, in the data dir
-  (`apps/desktop/src-tauri/src/mcp/port_file.rs`).
+  (`apps/desktop/src-tauri/src/mcp/port_file.rs`). Debug and `playwright-e2e` builds only: a release build has no HTTP
+  door.
 - **`secrets.json`**, the plain secret store of dev and E2E builds, and **`credentials.enc`**, Linux's encrypted
   fallback (`apps/desktop/src-tauri/src/secrets/CLAUDE.md`).
 - **The error-report preview** (`report-preview/<ERR-id>.txt`) and a **saved error report**
   (`error-report-<timestamp>.zip`), the same redacted bundle.
 - **The Multi-Rename Results file**, the user's file names (`crates/cmdr-multi-rename/src/names_file.rs`).
+- **`agent-grants.json`**, the agent grant set on Windows, Linux with a Secret Service, and debug or `playwright-e2e`
+  builds (`apps/desktop/src-tauri/src/grants/store/file.rs`): an HMAC-SHA256 over the body under a key in the OS secret
+  store (`agent-grants-key`). The promise is "a grant limits what this agent does through Cmdr": a program running as
+  the person can read the key, so it's never called tamper-proof. A file that fails its MAC or doesn't parse is moved
+  aside (`agent-grants.json.set-aside-<millis>`) and grants nothing. A macOS release build keeps grants in a data
+  protection keychain item instead (below), never in this file.
 - **Linux's `smbclient -A` auth file**, an SMB password for one share listing.
 
 Not covered, on purpose: `tauri-mcp.port` (a port, written by the dev wrapper, not the app) and the instance lock's pid
@@ -470,6 +540,44 @@ Ask Cmdr is the widest of these, so the rest of this section is its detail. Ask 
 - **Chats and optional call logs stay local.** Conversations live in a local `main.db`; the optional LLM call log writes
   to a local folder and is never transmitted.
 
+## The agent socket
+
+How an outside agent reaches Cmdr in a release build: the bundled `cmdr mcp` forwards MCP from the agent's stdio to a
+local socket. There's no port, no token on disk, and no web page can reach it. Mechanism:
+`apps/desktop/src-tauri/src/mcp/DETAILS.md` § The agent socket; the binary: `crates/cmdr-cli/DETAILS.md`.
+
+- **Who turned it on**: the person, with the `agents.enabled` switch (Settings > AI > MCP server; default off in a
+  release build, never settable by an agent). Only debug and `playwright-e2e` builds read `CMDR_MCP_ENABLED`, one rule
+  over the constant direct mode uses (`E2E_HONORED`): an environment variable can be set for every process at once
+  (`launchctl setenv`), so a release build ignores it. Turning the switch on or off writes the security log's MCP on/off
+  event. With it stored on, closing the window keeps Cmdr running with its menu bar item up. The old
+  `developer.mcpEnabled` carries over only before settings migration 12 (`_schemaVersion` below 12), and no agent can
+  write either switch.
+- **Who can connect**: the socket sits in `<data_dir>/agent-socket/`, made `0700` (and refused when another user owns
+  it), the socket itself `0600`. On Windows a named pipe with an owner-only DACL, remote clients refused, and
+  `first_pipe_instance`, so a squatted name stops Cmdr listening rather than splitting traffic; `cmdr` also checks the
+  pipe's server runs as its own user. Any process running as the user can connect: that's the threat model's same-user
+  scope.
+- **Who did connect**: read from the kernel at accept, never by pid alone. On macOS the peer's audit token is pinned and
+  compared after every read, and a read from a changed peer is taken back before `rmcp` sees it, closing the connection
+  (an `exec` bumps the token's pid version). The peer is checked against our own `cmdr`'s code requirement, and the
+  agent (its parent) gets an identity level: signed app, command line, or unknown. On Windows the client process is
+  opened at accept and held, its parent's Authenticode signer read; on Linux the pidfd and `/proc/<pid>/exe`. Evidence:
+  `docs/notes/agent-access/socket-peer-identity-macos.md`, `socket-peer-identity-windows-linux.md`.
+- **What it may do**: today's rule for an outside client off direct mode, whatever the environment says: a person
+  confirms anything `Sensitive`, and content reads refuse. The identity level is recorded and logged for grants
+  (getcmdr/cmdr#1994), which will decide by it.
+- **Where grants live, per OS** (`apps/desktop/src-tauri/src/grants/DETAILS.md`): on a macOS release build, one data
+  protection keychain item in our access group, readable and writable only by code carrying the group (Cmdr's signed
+  app, not `Contents/Helpers/cmdr` and not another program as the person), so a program as the person can't forge,
+  widen, or replay a grant. Elsewhere (Windows, Linux with a Secret Service, debug and E2E builds) a MAC'd file that
+  limits what an agent does through Cmdr but that a program running as the person could edit. A macOS build without the
+  entitlement outside debug and E2E, and a Linux session with no Secret Service, have no store: grants are off and the
+  person is told once. The backend is chosen by the running code's own entitlements, never by an error, and a store that
+  can't be read or verified grants nothing.
+- **Release builds drop the HTTP door** (`mcp::HTTP_DOOR`): the only TCP bind refuses, and `mcp.port` / `mcp.token` are
+  never written. Debug and `playwright-e2e` builds keep it for our own tooling.
+
 ## MCP direct mode
 
 Direct mode lets an outside MCP client use the tools that go past a person. A release build never has it: there's no
@@ -477,9 +585,9 @@ setting, and nothing in the environment, `settings.json`, or the Keychain turns 
 builds honor it, during an E2E run or when `CMDR_MCP_DIRECT_MODE=1` asks, so tests and an agent driving a dev build
 reach everything. The agent never gets it. The mechanism: `apps/desktop/src-tauri/src/tools/DETAILS.md` § Direct mode.
 
-- **In a release build, the token gets a client in and little past a person.** It can work the app, open the dialogs a
-  person confirms, and read Cmdr's own views, and a person answers before anything `Sensitive`. It can't read file
-  contents or memory, or call a `DevOnly` tool such as `dialog_confirm`, so it can't confirm anything for the person.
+- **In a release build, a socket caller gets little past a person.** It can work the app, open the dialogs a person
+  confirms, and read Cmdr's own views, and a person answers before anything `Sensitive`. It can't read file contents or
+  memory, or call a `DevOnly` tool such as `dialog_confirm`, so it can't confirm anything for the person.
 - **In a dev or test build with direct mode on**, those all open, and each successful content read lands in the security
   log by tool, never by path.
 

@@ -8,7 +8,7 @@
 use std::collections::BTreeSet;
 
 use crate::agent::types::TurnOrigin;
-use crate::tools::policy::{Caller, Refusal, Verdict, admit};
+use crate::tools::policy::{CallFacts, Caller, Refusal, Verdict, admit};
 use crate::tools::{Access, Load, ToolId, every_listed_tool, tool_access, tool_load};
 
 const USER_TURN: Caller = Caller::Agent {
@@ -49,6 +49,9 @@ const EXPECTED_MEMORY_TOOL_NAMES: &[&str] = &["memory_write", "memory_edit"];
 /// to a direct session, with credentials the user stored.
 const EXPECTED_SESSION_TOOL_NAMES: &[&str] = &["connect_volume", "upgrade_smb_to_direct"];
 
+/// The one class a caller with no grant can run (`request_access`, G6a adds it here). Nothing declares it yet.
+const EXPECTED_GRANT_REQUEST_TOOL_NAMES: &[&str] = &[];
+
 /// Tools that read inside files, or image-derived text. Hand-authored, because this class is what
 /// keeps an outside client from reading through Cmdr's Full Disk Access (direct mode only), and a
 /// content tool classified `Read` would slip past that with no other signal. `about_item` reads no
@@ -73,13 +76,13 @@ const EXPECTED_INITIATE_TOOL_NAMES: &[&str] = &[
     "change_attributes",
     "rename",
     "propose_sync",
-    "operations_rollback",
 ];
 
 /// The ONE written exception to "nothing writes without a person". David accepted it (`tag` is
 /// undone through `operations_rollback`, which a person confirms), so a new name here is a new
 /// decision of his.
-const EXPECTED_LIGHT_WRITE_TOOL_NAMES: &[&str] = &["tag", "mkdir", "mkfile"];
+const EXPECTED_LIGHT_WRITE_TOOL_NAMES: &[&str] =
+    &["tag", "mkdir", "mkfile", "create_folder", "create_file", "tag_items"];
 
 /// Tools that run only after a person confirms an Ask.
 const EXPECTED_SENSITIVE_TOOL_NAMES: &[&str] = &[
@@ -89,6 +92,17 @@ const EXPECTED_SENSITIVE_TOOL_NAMES: &[&str] = &[
     "eject",
     "remove_manual_server",
     "indexing",
+    "copy_items",
+    "rename_items",
+    "compress_items",
+    "move_items",
+    "trash_items",
+    "extract_archive",
+    // Read the handler (`cmdr-agent-tools` `jobs/rollback.rs`): it plans against the journal's own gate
+    // (nothing is asked about what can't run), then runs `undo_operations` credited to the caller, only
+    // after a person's yes to THIS operation or, with nobody to ask, for an operation of the caller's
+    // own kind. The engine rechecks every item and never overwrites.
+    "operations_rollback",
 ];
 
 /// Tools that go past a person, or would. Each entry's reason is the one line in the table.
@@ -126,6 +140,7 @@ fn each_hand_authored_class_is_exactly_its_allowlist() {
         (Access::Initiate, EXPECTED_INITIATE_TOOL_NAMES),
         (Access::LightWrite, EXPECTED_LIGHT_WRITE_TOOL_NAMES),
         (Access::Sensitive, EXPECTED_SENSITIVE_TOOL_NAMES),
+        (Access::GrantRequest, EXPECTED_GRANT_REQUEST_TOOL_NAMES),
     ] {
         assert_eq!(
             names_of(|access| access == class),
@@ -147,8 +162,8 @@ fn every_tool_is_reachable_by_both_callers_or_carries_a_reason() {
         let name = tool.as_wire_name();
         let access = tool_access(name).expect("a table entry has a class");
         let load = tool_load(name).expect("a table entry has a load");
-        let agent_reaches = !matches!(admit(USER_TURN, access), Verdict::Refuse(_));
-        let client_reaches = !matches!(admit(DIRECT, access), Verdict::Refuse(_));
+        let agent_reaches = !matches!(admit(USER_TURN, &CallFacts::access_only(access)), Verdict::Refuse(_));
+        let client_reaches = !matches!(admit(DIRECT, &CallFacts::access_only(access)), Verdict::Refuse(_));
         match (access, load) {
             (Access::DevOnly(reason), _) => {
                 assert!(!reason.trim().is_empty(), "'{name}' gives no reason");
@@ -192,14 +207,14 @@ fn contents_are_the_agents_on_every_turn_and_a_clients_only_in_direct_mode() {
             TurnOrigin::Outcomes,
         ] {
             assert_eq!(
-                admit(Caller::Agent { origin }, access),
+                admit(Caller::Agent { origin }, &CallFacts::access_only(access)),
                 Verdict::Allow,
                 "{name} on {origin:?}"
             );
         }
-        assert_eq!(admit(DIRECT, access), Verdict::Allow, "{name}");
+        assert_eq!(admit(DIRECT, &CallFacts::access_only(access)), Verdict::Allow, "{name}");
         assert_eq!(
-            admit(OFF_DIRECT, access),
+            admit(OFF_DIRECT, &CallFacts::access_only(access)),
             Verdict::Refuse(Refusal::DirectModeOff),
             "{name}"
         );
@@ -212,11 +227,11 @@ fn memory_needs_direct_mode_for_an_outside_client() {
     for name in EXPECTED_MEMORY_TOOL_NAMES {
         let access = tool_access(name).expect("listed");
         assert_eq!(
-            admit(OFF_DIRECT, access),
+            admit(OFF_DIRECT, &CallFacts::access_only(access)),
             Verdict::Refuse(Refusal::DirectModeOff),
             "{name}"
         );
-        assert_eq!(admit(DIRECT, access), Verdict::Allow, "{name}");
+        assert_eq!(admit(DIRECT, &CallFacts::access_only(access)), Verdict::Allow, "{name}");
     }
 }
 
@@ -267,7 +282,12 @@ fn the_agent_is_told_about_every_tool_it_can_reach_on_a_turn_it_was_asked() {
         .iter()
         .map(|tool| tool.as_wire_name())
         .filter(|name| crate::tools::tool_offered(name))
-        .filter(|name| !matches!(admit(USER_TURN, tool_access(name).expect("listed")), Verdict::Refuse(_)))
+        .filter(|name| {
+            !matches!(
+                admit(USER_TURN, &CallFacts::access_only(tool_access(name).expect("listed"))),
+                Verdict::Refuse(_)
+            )
+        })
         .map(str::to_owned)
         .collect();
     assert!(declared.is_disjoint(&listed), "a tool is either declared or listed");
@@ -320,6 +340,7 @@ async fn an_outside_client_cant_reach_the_pair_in_or_out_of_direct_mode() {
                 cancel: tokio_util::sync::CancellationToken::new(),
                 conversation_id: None,
                 asked: None,
+                agent: None,
             };
             let params = serde_json::json!({ "names": ["copy"], "name": "copy" });
             let answer = crate::tools::execute_tool(app.handle(), &ctx, &name, &params).await;
@@ -419,7 +440,7 @@ fn every_deferred_schema_fits_what_a_refusal_may_carry() {
     for name in names_of_load(Load::Deferred) {
         let carried = crate::tools::meta::schema_for_a_refusal(&name);
         let refused = matches!(
-            admit(USER_TURN, tool_access(&name).expect("listed")),
+            admit(USER_TURN, &CallFacts::access_only(tool_access(&name).expect("listed"))),
             Verdict::Refuse(_)
         );
         let reachable = !refused && crate::tools::tool_offered(&name);
@@ -494,6 +515,7 @@ async fn propose_server_treats_an_outside_client_as_a_turn_a_person_started() {
         cancel: tokio_util::sync::CancellationToken::new(),
         conversation_id: None,
         asked: None,
+        agent: None,
     };
     let answer = crate::tools::execute_tool(
         app.handle(),

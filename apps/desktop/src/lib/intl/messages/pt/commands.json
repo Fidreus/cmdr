@@ -208,6 +208,14 @@
   "@commands.viewShowHidden.label": {
     "sourceHash": "6aa9b55"
   },
+  "commands.viewToggleAutoColumnWidths.label": "Alternar largura automática das colunas",
+  "@commands.viewToggleAutoColumnWidths.label": {
+    "sourceHash": "560988a"
+  },
+  "commands.viewToggleAutoColumnWidths.description": "Ajusta as colunas da visualização completa aos arquivos ou mantém as larguras que você definiu arrastando.",
+  "@commands.viewToggleAutoColumnWidths.description": {
+    "sourceHash": "7347328"
+  },
   "commands.viewCalculateFolderSizes.label": "Calcular tamanhos das pastas",
   "@commands.viewCalculateFolderSizes.label": {
     "sourceHash": "d2a83da"
@@ -1531,6 +1539,14 @@
   "commands.suggestedOpsShow.description": "Mostra as operações de arquivo que a IA sugeriu, para você decidir o que é executado",
   "@commands.suggestedOpsShow.description": {
     "sourceHash": "5468fcf"
+  },
+  "commands.activityShow.label": "Atividade da IA",
+  "@commands.activityShow.label": {
+    "sourceHash": "004ebca"
+  },
+  "commands.activityShow.description": "Mostra o que o Ask Cmdr e outros apps de IA leram, sugeriram e alteraram",
+  "@commands.activityShow.description": {
+    "sourceHash": "fbdcb67"
   },
   "commands.helpViewDebugLog.label": "Visualizar registro de depuração",
   "@commands.helpViewDebugLog.label": {

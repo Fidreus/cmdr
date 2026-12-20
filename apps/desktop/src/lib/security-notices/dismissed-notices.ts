@@ -18,6 +18,10 @@ export function securityNoticeId(notice: AccessNotice): string {
       return `security-notice:smb-direct-signature:${notice.volumeId}`
     case 'updateNotGenuine':
       return `security-notice:update-not-genuine:${notice.version}`
+    case 'agentGrantsOff':
+      return 'security-notice:agent-grants-off'
+    case 'agentGrantsSetAside':
+      return 'security-notice:agent-grants-set-aside'
   }
 }
 

@@ -136,6 +136,11 @@ var surfaceGuardedCrates = []struct {
 		// lists would fork the policy. Why, in the audit doc below under "Ground the scanner
 		// skips".
 		//
+		// Raised on 2026-12-19, `HandleMethods` 42 -> 43, for ONE method and no root promise:
+		// `Index::entry`, one entry's row by path, so Ask Cmdr's `folder_sizes` reads a file's
+		// size and a path's kind (a link earns no total) without listing a folder per path
+		// (#1993 M5). Why, in the audit doc below under "One entry by path".
+		//
 		// The free `RootPromises` slot (52 of 53) went on 2026-12-15 to ONE item, no raise:
 		// `ImageLook`, a look at a few images through the indexing engine with nothing
 		// stored, so Ask Cmdr can see a photo while image indexing is off (#1923). The
@@ -150,7 +155,7 @@ var surfaceGuardedCrates = []struct {
 		HandleType: "Index",
 		Ceilings: surfaceCeilings{
 			RootPromises:   53,
-			HandleMethods:  42,
+			HandleMethods:  43,
 			PublicModules:  17,
 			SubsystemItems: 158,
 		},
@@ -427,11 +432,19 @@ var surfaceGuardedCrates = []struct {
 		// Services push as a range and its exceptions, not 200k indices. ❌ Not a fold
 		// into `PaneMarks` (that's a resort's cursor and indices), nor a predicate on
 		// `stats` (the app would then own the range walk the engine already does).
+		//
+		// 50th method, 2026-12-19: `end_all`, for a frontend that went away whole
+		// (background mode destroys the main window and keeps the process, #1991). It
+		// cancels every read in flight, then ends every cached listing the way a
+		// pane's close does. ❌ Not the app looping `summaries()` into `end` (a read in
+		// flight isn't in the cache yet, so it would land a listing and a watcher
+		// nobody ends until the 6 h reaper), nor a fold into `end` (one listing's close
+		// and "the whole frontend is gone" are different promises).
 		Name:       "cmdr-listing",
 		HandleType: "Listings",
 		Ceilings: surfaceCeilings{
 			RootPromises:   43,
-			HandleMethods:  49,
+			HandleMethods:  50,
 			PublicModules:  1,
 			SubsystemItems: 20,
 		},
@@ -628,13 +641,19 @@ var surfaceGuardedCrates = []struct {
 		// (search matches source names), and the rule that makes the answer honest,
 		// a row speaks only for the node it recorded, belongs beside the schema that
 		// stores the node rather than re-derived by a host from raw rows.
+		//
+		// Raised 97 -> 98 on 2026-12-19 for the activity view (#198): in `query`,
+		// `operations_started_by`, a keyset-paged feed of the operations several
+		// initiators started. `recent_operations` pages by offset (a page shifts when
+		// an op lands) and `search_operations` takes one initiator and orders by end
+		// time; the keyset over the table's own columns belongs beside the schema.
 		Name:       "cmdr-operation-log",
 		HandleType: "OperationLog",
 		Ceilings: surfaceCeilings{
 			RootPromises:   11,
 			HandleMethods:  7,
 			PublicModules:  7,
-			SubsystemItems: 97,
+			SubsystemItems: 98,
 		},
 	},
 	{
@@ -658,6 +677,44 @@ var surfaceGuardedCrates = []struct {
 		// `is_same_filesystem`; an app-side copy would let the dialog and the engine
 		// disagree on which moves rename. Engine-free, so it's a function, ❌ not a
 		// handle method.
+		//
+		// M7 (#1993) added one more root promise, `CreateOutcome`: a managed create's typed answer
+		// (`Created(path)` or `ArchiveEditStarted(operation id)`), so a caller never guesses from a
+		// string which it got.
+		//
+		// Raised to 118 root promises, 65 handle methods, and 27 `host` items on 2026-12-20
+		// for a yes scoped to exactly what an agent's question showed (#1993, M8b1 review
+		// round 3): `AgreedGround` (the places and kinds of ground a person agreed to, which
+		// the engine checks every protected landing and carry against: a bool yes let one
+		// caution lift the check for the whole operation), `host::Grounds` (which kinds of
+		// ground an entry is, so a yes to private data never lifts the autostart check), and
+		// `move_merges_folders` (whether an agent's move merges a folder into a folder at
+		// all, so its question says what the move really does). Each answer is the engine's
+		// own (the route, the rules' kinds as the hook reports them), so an app-side copy
+		// would answer for a different operation than the one that runs.
+		//
+		// Raised to 117 root promises on 2026-12-19 for an agent's move that renames
+		// (#1993, M8b1 review round 3): `CarriedProtected` and `CarryUnchecked`, the
+		// typed answer of `protected_a_move_carries`, which walks a renaming move's
+		// tree with the host's protected-entries hook so the agent tools can put what
+		// it would carry in the person's question. The engine owns the route (which
+		// moves rename) and the walk (the same one it repeats after admission to
+		// refuse `HoldsProtected`), so an app-side copy would answer for a different
+		// move than the one that runs. The method fits the 64 handle methods the
+		// ceiling already allowed.
+		//
+		// Raised to 114 root promises, 64 handle methods, and 26 `host` items on
+		// 2026-12-19 for an agent's write answering at start (#1993, M8a):
+		// `plan_reversibility` and its vocabulary (`ReversibilityQuery`,
+		// `PlannedWrite`, `Reversibility`, `ReversibilityUnknown`), the one
+		// before-start verdict a grant and the path-addressed tools read, built from
+		// routing, the conflict pre-flight, `has_trash`, and the compress exists
+		// probe, all engine-side (an app-side copy would answer differently from
+		// what the journal then records); `StartAnswers` and `ClashAnswer`, the start
+		// config that never parks on a person (an unrepresentable `Stop`); the skip
+		// list `write-settled` carries (`SkippedItems`, `SkippedItem`, `SkipCause`,
+		// `DestinationEntry`), which the tools read typed; and the `ProtectedEntries`
+		// seam, the host's leave-out check for an agent's copy or compress.
 		//
 		// Raised to 104 root promises and 63 handle methods on 2026-12-17 for the
 		// Change attributes dialog's read (#2055): `attributes_summary` and its answer
@@ -733,13 +790,19 @@ var surfaceGuardedCrates = []struct {
 		// start, the queue's raw pause gate) are `testing` functions instead. The
 		// `testing`-gated module and methods count apart. Item-by-item:
 		// `crates/cmdr-operations/DETAILS.md` § "The public surface is capped".
+		//
+		// Raised to 66 methods for `rollback_gate` (#1993 M10b): the gate a rollback dispatch
+		// runs first (unknown, already rolling back, beyond undo, a volume gone), asked on its
+		// own so a caller refuses or asks a person BEFORE anything is set `rolling_back`. No
+		// existing verb answers it without starting a rollback, and a copy of the rule outside
+		// the engine would drift from what the dispatch refuses.
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		Ceilings: surfaceCeilings{
-			RootPromises:   104,
-			HandleMethods:  63,
+			RootPromises:   118,
+			HandleMethods:  66,
 			PublicModules:  1,
-			SubsystemItems: 25,
+			SubsystemItems: 27,
 		},
 	},
 	{
@@ -801,11 +864,15 @@ var surfaceGuardedCrates = []struct {
 		// MCP tool uses, the two DTOs, and `LocalDays` (the host's calendar). Its
 		// submodules stay private, so these are the whole promise; the host supplies
 		// the clock and zone, which is why the pipeline could leave the app at all.
+		//
+		// Raised 2026-12-19, `SubsystemItems` 125 -> 127 (#1993, M4), by the folded answer a
+		// live run hands a caller that can't listen: `LiveAnswer` and `AnswerEnding`, which
+		// the host's fold fills and `cmdr-agent-tools`' `search` shapes for a model.
 		Name: "cmdr-search",
 		Ceilings: surfaceCeilings{
 			RootPromises:   38,
 			PublicModules:  12,
-			SubsystemItems: 125,
+			SubsystemItems: 127,
 		},
 	},
 	{
@@ -819,7 +886,7 @@ var surfaceGuardedCrates = []struct {
 		// `crates/cmdr-platform-cfg/DETAILS.md` first.
 		Name: "cmdr-platform-cfg",
 		Ceilings: surfaceCeilings{
-			RootPromises:   1,
+			RootPromises:   52,
 			PublicModules:  0,
 			SubsystemItems: 0,
 		},
@@ -835,6 +902,22 @@ var surfaceGuardedCrates = []struct {
 		Name: "cmdr-sort",
 		Ceilings: surfaceCeilings{
 			RootPromises:   3,
+			PublicModules:  0,
+			SubsystemItems: 0,
+		},
+	},
+	{
+		// Measured 2026-12-20, at the extraction, and set to exactly what the crate
+		// exposes, with no headroom.
+		//
+		// 66 root promises, all vocabulary the app's grant book, admit, dialog, and store
+		// share: identity (key, id, label), places and allowances, the grant set and its
+		// records, the request state machine, the scope and its host facts, and the store
+		// seam. Methods hang off those types (scope judging, the request machine, the set); no public module. A new item is argued in
+		// `crates/cmdr-grants/DETAILS.md` first.
+		Name: "cmdr-grants",
+		Ceilings: surfaceCeilings{
+			RootPromises:   66,
 			PublicModules:  0,
 			SubsystemItems: 0,
 		},
@@ -1077,6 +1160,96 @@ var surfaceGuardedCrates = []struct {
 			RootPromises:   26,
 			PublicModules:  0,
 			SubsystemItems: 0,
+		},
+	},
+	{
+		// Measured 2026-12-19 at the crate's creation (#1993, M0), exactly what it
+		// exposes. Every later tool adds one fn to `schemas` and one to `jobs` (or its
+		// family's module): raise with it. Argued item by item in
+		// `crates/cmdr-agent-tools/DETAILS.md` § "The public surface"; `Host` is a plain
+		// struct of values and seams, so no `HandleType`.
+		//
+		// M1 (#1993) added `pub mod place` (19 items: the place vocabulary and resolver the
+		// app re-exports) and the `VolumeFactsSource` seam trait at the root. M3a (#1993)
+		// added the `DiskAccess` seam: its trait and its `DiskAccessFact` answer, which a
+		// host implements and names. M2 (the job reads) added the two seams a host answers
+		// (`OperationLogReads`, `SettledOps` with its `SettledOp` / `SettledEnding`) and
+		// three tools' schema and handler fns. Measured with all three, 2026-12-19.
+		//
+		// TC1 (the typed core, #2103) added `refusal_tokens()` at the root: the one list of the
+		// refusal tokens the crate's typed tools answer, which the app's token list checks itself
+		// against, so a token means one thing across every door.
+		//
+		// M6 (#1993) moved `about_item` in and added `pub mod read` (the read tools' family,
+		// where M3b's and M4's tools join it): its schema fn and handler fn, plus the `About`
+		// seam a host answers with its `AboutLookup` answer, both re-exported at the root like
+		// the other seams. Measured 2026-12-19.
+		//
+		// M4 (`search` moves in, #1993) added `pub mod read` with its handler and the four fns
+		// `ai_search` (which stays in the app, because it calls the model) reaches the run and
+		// the shaping through (`run_search`, `shape_ai_search`, `row_limit`, `wait_budget`),
+		// `schemas::search`, and the `LiveSearch` seam with its `LiveSearchError` at the root.
+		// Merged M3b + M4 + M6, measured 2026-12-19: 39 root promises, 40 items.
+		//
+		// M3b (#1993) moved `list_dir` in: `pub mod read` (the family's module: `list_dir`
+		// and `human_size`, the one spoken-size formatter the app's about card shares),
+		// `schemas::list_dir`, the three seams a host answers (`IndexReads` with its
+		// `IndexVolumeFact`, `LiveListing`, `Space`), and `shown_location`, the `location`
+		// serializer the app's pane tools share. `is_zero` went crate-private (no app caller).
+		//
+		// M7 (#1993) added `pub mod write` (the write tools' family: `create_folder`,
+		// `create_file`, `tag_items`), their three schema fns, the `Tags` seam a host answers
+		// (its trait plus the six types it speaks: `TagChange`, `TagAction`, `TagColor`,
+		// `TagsWritten`, `TagSkip`, `TagSkipReason`), and `path_fields` with its `PathField` and
+		// `PathUse`: the path door's list for the crate's own tools, read off the request types.
+		// The `ContentGate` seam and its `WriteTargetRefusal` fact (the write-target rules the creates ask) add two more.
+		// Merged M3b + M4 + M6 + M7, measured 2026-12-19: 52 root promises, 46 items.
+		// M5 (`folder_sizes`) adds its schema fn and its handler fn: 48 items.
+		//
+		// M8b1 (#1993, the transfer safety gate) adds two root promises, `PlaceIdentity` (the
+		// fact a host reads for a destination's physical place, which the plan and the start
+		// compare) and `leave_out_hook` (the one fn that turns the host's `ContentGate` into
+		// the engine's protected-entries hook, so one rule feeds both), and three items in
+		// `write`: `TransferKind`, `plan_transfer` (the intent the host's ask shows a person),
+		// and `start_transfer` (the start that runs from what they agreed to). `copy_items` and
+		// `move_items` call the same layer, so they add only their schema fn and handler fn.
+		// The review round adds `Caution` (what a person must agree to knowingly: protected ground
+		// under a source that moves or under a place a folder merges into), a field type of
+		// `WriteIntent` the host's question words. Measured 2026-12-19: 55 root promises, 51 items.
+		//
+		// M8b2 (#1993, `copy_items`) adds exactly the two fns the line above promised: its schema
+		// fn and its handler fn. Its request, answer, and refusal are the layer's, crate-private.
+		// Measured 2026-12-20: 55 root promises, 53 items.
+		//
+		// The M8b2 review adds `Consent` (a call's standing on a person's yes: agreed, nobody to ask, or
+		// not asked), the type `CallCtx::consent` carries, so a host can build one, and `SkipList` (where a
+		// settled record's skip list stands: pending, known, or unrecorded), which a host's `SettledOp` carries: 57.
+		//
+		// M9b (#1993, `rename_items` and `compress_items`) adds six items: each tool's schema fn and
+		// handler fn, and one `plan_*` fn each (`plan_rename`, `plan_compress`), since the host's ask plans
+		// a rename or a compress from the call's params the way `plan_transfer` plans a copy. Their requests,
+		// answers, and refusals stay crate-private (the layer's `TransferRefusal` carries the new tokens).
+		// M9a (#1993, `move_items` and `trash_items`) adds five fns: each tool's schema fn and handler
+		// fn, and `write::plan_trash`, the one the app's ask calls to plan a trash. A trash has no
+		// destination, so it can't ride `plan_transfer`'s request without a variant every transfer step
+		// would then have to refuse. Their requests, answers, and refusals stay crate-private. 57 root
+		// promises, 58 items.
+		//
+		// M8c (#1993, `extract_archive`) adds exactly three items: its schema fn, its handler fn,
+		// and `plan_extract` (the host's ask plans the archive's entries as a copy's sources, as
+		// `plan_transfer` does for a copy). Its request, answer, and refusals stay crate-private.
+		// Merged with M9b: 57 root promises, 67 items.
+		//
+		// M10b (#1993, `operations_rollback` moves in) adds four items: its schema fn, its handler
+		// fn, `jobs::plan_rollback` (the host's ask plans a rollback against the journal's own gate,
+		// so nobody is asked about what can't run), and `RollbackPlan` (what that plan answers, which
+		// the host words as a question). Its request, answer, and refusals stay crate-private.
+		// 57 root promises, 71 items.
+		Name: "cmdr-agent-tools",
+		Ceilings: surfaceCeilings{
+			RootPromises:   57,
+			PublicModules:  5,
+			SubsystemItems: 71,
 		},
 	},
 }

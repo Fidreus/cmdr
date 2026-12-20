@@ -132,7 +132,7 @@ struct AppWords;
 
 impl Speak for AppWords {
     fn size(&self, size: SpokenSize) -> String {
-        crate::tools::read::listing::human_size(size.bytes, size.lower_bound, size.updating)
+        cmdr_agent_tools::read::human_size(size.bytes, size.lower_bound, size.updating)
     }
 
     fn date(&self, secs: i64) -> String {
@@ -255,7 +255,7 @@ mod tests {
         let identity = &leaving["identity"]["value"];
         assert_eq!(
             identity["logicalSizeHuman"],
-            crate::tools::read::listing::human_size(1_500_000, false, false)
+            cmdr_agent_tools::read::human_size(1_500_000, false, false)
         );
         assert_eq!(
             identity["modifiedHuman"],

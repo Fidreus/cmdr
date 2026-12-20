@@ -17,7 +17,6 @@ import path from 'path'
 import { waitBudget } from './wait-budget.js'
 import { test, expect } from './fixtures.js'
 import { closeRailIfOpen, ensureChatReady, LAST_BUBBLE_JS, openRailViaMenu, typeAndSend } from './ask-cmdr-helpers.js'
-import { confirmRollback } from './conflict-helpers.js'
 import {
   clickButtonByText,
   dismissAllToasts,
@@ -34,7 +33,7 @@ import type { TauriPage } from '@srsholmes/tauri-playwright'
 
 const TRANSFER = 'transfer-confirmation'
 const DELETE = 'delete-confirmation'
-const ROLLBACK = 'rollback-confirmation'
+const TOOL_ASK = 'tool-ask'
 const RENAME_CONFLICT = 'rename-conflict'
 const SKIP_CONFIRMATION = 'fileOperations.skipConfirmation'
 
@@ -63,8 +62,8 @@ function lastBubbleText(page: TauriPage): Promise<string> {
   return page.evaluate<string>(`(${LAST_BUBBLE_JS})?.textContent || ''`)
 }
 
-/** Sends `[tool:<name>] <args>` on a fresh thread, and waits for the turn's sign-off. */
-async function agentCalls(page: TauriPage, tool: string, args: unknown = {}): Promise<void> {
+/** Sends `[tool:<name>] <args>` on a fresh thread, without waiting for the turn to end. */
+async function agentStartsCall(page: TauriPage, tool: string, args: unknown = {}): Promise<void> {
   await page.evaluate(`document.querySelector('.ask-cmdr-rail [aria-label="New chat"]')?.click()`)
   await expect
     .poll(() => page.evaluate<number>(`document.querySelectorAll('.ask-cmdr-rail .msg').length`), {
@@ -72,9 +71,19 @@ async function agentCalls(page: TauriPage, tool: string, args: unknown = {}): Pr
     })
     .toBe(0)
   await typeAndSend(page, `[tool:${tool}] ${JSON.stringify(args)}`)
+}
+
+/** Waits for the turn's sign-off, which comes once the tool has answered. */
+async function untilAgentSignsOff(page: TauriPage): Promise<void> {
   await expect
     .poll(() => lastBubbleText(page), { timeout: waitBudget(15000) })
     .toContain("That's the tool, from the test assistant.")
+}
+
+/** Sends `[tool:<name>] <args>` on a fresh thread, and waits for the turn's sign-off. */
+async function agentCalls(page: TauriPage, tool: string, args: unknown = {}): Promise<void> {
+  await agentStartsCall(page, tool, args)
+  await untilAgentSignsOff(page)
 }
 
 /** The same call, through the wrapper a deferred tool goes through. */
@@ -193,7 +202,7 @@ test.describe('Ask Cmdr from the rail', () => {
       await untilOpenAndArmed(page, dialog)
       expect(
         await page.evaluate<string>(`document.querySelector('${dialogSelector(dialog)}')?.textContent || ''`),
-      ).toContain('Ask Cmdr started this.')
+      ).toContain('An agent started this.')
       expect(await lastBubbleText(page)).not.toContain('OK:')
       await closeDialog(page, dialog)
       expect(fs.existsSync(source)).toBe(true)
@@ -308,7 +317,7 @@ test.describe('Ask Cmdr from the rail', () => {
     }
   })
 
-  test('what a person confirms from a dialog the agent opened records the agent, rollback too', async ({
+  test('what a person confirms from a dialog or a question the agent raised records the agent, rollback too', async ({
     tauriPage,
   }) => {
     const page = tauriPage as TauriPage
@@ -329,9 +338,11 @@ test.describe('Ask Cmdr from the rail', () => {
       .poll(async () => (await operation(copy.operationId)).rollbackState, { timeout: waitBudget(15000) })
       .toBe('rollbackable')
 
-    await agentCalls(page, 'operations_rollback', { operationId: copy.operationId })
-    await untilOpenAndArmed(page, ROLLBACK)
-    await confirmRollback(page)
+    // A rollback is asked about like any agent write: the question holds the call until a person answers.
+    await agentStartsCall(page, 'operations_rollback', { operationId: copy.operationId })
+    await untilOpenAndArmed(page, TOOL_ASK)
+    await clickButtonByText(page, `${dialogSelector(TOOL_ASK)} .btn-primary`, 'Allow')
+    await untilAgentSignsOff(page)
     await expect
       .poll(async () => (await operation(copy.operationId)).rollbackState, { timeout: waitBudget(15000) })
       .toBe('rolledBack')

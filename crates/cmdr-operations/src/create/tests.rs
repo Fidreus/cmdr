@@ -859,7 +859,8 @@ fn synthetic_entry_diff_refreshes_a_row_the_listing_already_holds() {
     let tmp = create_test_dir("synthetic_diff_duplicate");
     let new_path = tmp.path().join("made.txt");
     fs::write(&new_path, b"fresh contents").expect("write the new file on disk");
-    let mut stale = get_single_entry(&new_path).expect("stat the new file");
+    let mut stale = get_single_entry(&new_path, cmdr_fs::volume::host::VolumeHost::detached().listings())
+        .expect("stat the new file");
     stale.size = Some(1);
     let listing = TestListing::new()
         .path(tmp.path())
@@ -879,4 +880,31 @@ fn synthetic_entry_diff_refreshes_a_row_the_listing_already_holds() {
         "the pane hears a modify, got {:?}",
         changes[0].change_type
     );
+}
+
+/// A plain create says it made the entry, and where: a caller never reads a path out of a string that
+/// might be an archive edit's operation id.
+#[tokio::test]
+async fn a_plain_managed_create_answers_created_with_its_path() {
+    let engine = TestOperations::new();
+    engine.register_local_root();
+    let tmp = create_test_dir("outcome_created");
+    let parent = tmp.path().to_string_lossy().to_string();
+
+    let outcome = engine
+        .create_directory_managed_as(
+            cmdr_operation_log::new_operation_id(),
+            None,
+            crate::testing::app_path_of(Path::new(&parent)),
+            "made".to_string(),
+            cmdr_operation_log::types::Initiator::Agent,
+        )
+        .await
+        .expect("mkdir");
+
+    assert!(
+        matches!(&outcome, CreateOutcome::Created(path) if path.ends_with("made")),
+        "{outcome:?}"
+    );
+    assert!(tmp.path().join("made").is_dir());
 }

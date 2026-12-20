@@ -208,6 +208,7 @@ fn external(direct: bool) -> ToolCtx {
         cancel: CancellationToken::new(),
         conversation_id: None,
         asked: None,
+        agent: None,
     }
 }
 
@@ -253,7 +254,7 @@ async fn no_ask_runs_straight_through() {
 async fn a_refusing_plan_refuses_before_anyone_is_asked() {
     let app = app_with_window();
     let seen = person_answering(&app, ToolAskResponse::Allowed);
-    let refusal = ToolError::invalid_params("no").with_data(json!({ "refusal": "notSettableOverMcp" }));
+    let refusal = ToolError::refused(refusal_tokens::NOT_SETTABLE_OVER_MCP, "no");
     let err = gate(
         app.handle(),
         Initiator::Agent,
@@ -321,7 +322,7 @@ async fn each_other_answer_is_a_typed_refusal() {
     );
     assert_eq!(
         refusal_for(AskAnswer::Blocked("about".into())).data,
-        Some(json!({ "blockingDialog": "about" }))
+        Some(json!({ "refusal": "dialogOpen", "blockingDialog": "about" }))
     );
 }
 

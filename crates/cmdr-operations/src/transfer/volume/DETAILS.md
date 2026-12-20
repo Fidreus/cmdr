@@ -51,12 +51,16 @@ Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`.
   the walk notes about the folders it created, stamped once the subtree landed, and `landed_flags.rs` the flags a FILE
   waits to wear until its landing (both § "Copies keep the source's metadata").
 - **The move is three files, and the dependency runs ONE way.** `r#move` is the DISPATCHER and nothing else: it picks
-  same-volume (`move_same`), both-local (`local_move_start`, one level up), or cross-volume (`move_cross`), then owns
-  the managed-op lifecycle around whichever it picked. Both engines are leaves under it. ❗ Nothing in an engine may
-  import the dispatcher back — that is exactly what the three `FetchFut` / `ResolveFut` / `TransferFut` aliases used to
-  do from `r#move`, and three lines of type alias were the whole of a three-module cycle. They live with the driver
-  whose contract they are now (`../transfer_driver/mod.rs`), which also single-sources the shape `copy_serial.rs` had
-  been restating privately. Shared vocabulary between the dispatcher and its engines belongs in `transfer_driver` or in
+  both-local with no new names (`local_move_start`, one level up) FIRST, then same-volume (`move_same`), then
+  cross-volume (`move_cross`), and owns the managed-op lifecycle around whichever it picked. Local goes first because
+  `LocalPosixVolume::rename` has no cross-device fallback (`EXDEV`): a move between two folders of one local volume can
+  still cross a filesystem boundary, and only the local engine splits renames from staged copies. Every door (the
+  window, the approval bridge, an agent's tool) reaches it through `start_volume_move`; a rename that runs as a move
+  (new names) keeps `move_same` on a local volume. Both engines are leaves under it. ❗ Nothing in an engine may import
+  the dispatcher back — that is exactly what the three `FetchFut` / `ResolveFut` / `TransferFut` aliases used to do from
+  `r#move`, and three lines of type alias were the whole of a three-module cycle. They live with the driver whose
+  contract they are now (`../transfer_driver/mod.rs`), which also single-sources the shape `copy_serial.rs` had been
+  restating privately. Shared vocabulary between the dispatcher and its engines belongs in `transfer_driver` or in
   `preflight.rs`, ❌ never in the dispatcher. One engine may hand off to the other: `move_same` calls
   `move_cross::move_volumes_with_progress` when a rename copies (§ "A same-volume move whose renames copy"), and
   `move_cross` names nothing back, so the edge stays one-way. `move_cross` holds each landed source in `held_sweeps.rs`
@@ -264,7 +268,10 @@ when the operation ends (`displaced_destination.rs`), which is the consent the r
 (`NewDataKeptAt.kept_at`, every `RecoveredOriginal.kept_at`, through `OriginalsKeptAside`, `NewFilesKept`, and
 `SourceNotRemoved` causes; each `RecoveredOriginal` also by its original's path, which clauses 2 and 5 read), and by
 group (`StagedLeftovers` carries a count and one example per volume and fate, so a group accounts for that many files on
-its volume).
+its volume). A path accounts for everything at or under it (`Accounts::names`): a folder kept at its aside holds the
+original's files, and an archive's entries ride its file. Regression anchor: the nightly `write_sequences` finding of
+run 50467807171, an Overwrite of a folder from a zip whose session blipped, where an exact-path match read the files
+inside the named folder aside as an unreported temp.
 
 The clauses, narrowest first so a fault trips the clause that names it before the broad one does (messages in
 `messages.rs`, reached as `step::messages`, each a mutant record's `expect`):
@@ -604,9 +611,9 @@ device its provider lists but nobody dialed, or a saved SFTP / WebDAV server nob
 with no Retry. Any other id is a volume that left the registry: as a SOURCE it becomes
 `SourceNoLongerConnected { path }` ("Not connected anymore", plug the phone back in or reopen the server; a phone
 unplugged under a search-results pane is how a person gets there), and as a destination it stays the `IoError` naming
-the volume, as an unmount race is. The scan preview (`commands/file_system/write_ops.rs::scan_preview_source_volume`)
-refuses any unregistered non-local id up front with `ScanPreviewRefusal::SourceNotConnected`, ❌ never walking it on the
-Mac (frontend side: `apps/desktop/src/lib/file-operations/transfer/DETAILS.md` § "When the dialog can't find out").
+the volume, as an unmount race is. The scan preview (`Operations::start_scan_preview`, `scan_source_volume`) refuses any
+unregistered non-local id up front with `ScanPreviewRefusal::SourceNotConnected`, ❌ never walking it on the Mac
+(frontend side: `apps/desktop/src/lib/file-operations/transfer/DETAILS.md` § "When the dialog can't find out").
 `map_volume_error` maps a backend's `VolumeError::NotConnected` to the same pair by `PathRole`. ❌ Never
 `DeviceDisconnected`: no session existed to drop. ❌ Never "volume not found" for a listed one either: the user reads a
 place that's gone, when opening it is the way through. A refusal never dials; only a pane's connect does. Pinned by
@@ -705,13 +712,13 @@ specific to volumes:
   is why it needs `dir_remap`'s longest-mapped-ancestor rewrite.
 
 **The move drops the item rather than renaming it**, in `move_same.rs` before the driver runs, so no engine below can
-represent the case. Only the same-volume path can reach one at all: `move_between_volumes` routes `Arc::ptr_eq` there
-FIRST, the both-local branch hands off to `local_move_start` (whose own rule lives in `../DETAILS.md`), and a genuine
-cross-volume move names two different volumes, so no two paths there name one item. Without the drop a folder reaches
-`rename_merge_directory`, which merges the destination into itself level by level and renames every leaf onto itself or
-shuffles it aside to `name (1)`. Dropped items still emit `source_item_done` as `Done` with `source_removed: false`, and
-they count in `files_total` and `files_processed` so the tally matches what was asked for. Pinned by
-`self_collision_tests.rs`.
+represent the case. Only the same-volume path can reach one at all: `move_between_volumes` sends a both-local move to
+`local_move_start` FIRST (whose own rule lives in `../DETAILS.md`), so `Arc::ptr_eq` reaches `move_same` for a non-local
+volume or a rename that runs as a move, and a genuine cross-volume move names two different volumes, so no two paths
+there name one item. Without the drop a folder reaches `rename_merge_directory`, which merges the destination into
+itself level by level and renames every leaf onto itself or shuffles it aside to `name (1)`. Dropped items still emit
+`source_item_done` as `Done` with `source_removed: false`, and they count in `files_total` and `files_processed` so the
+tally matches what was asked for. Pinned by `self_collision_tests.rs`.
 
 **Dir-vs-dir is NEVER a conflict — it always merges, silently.** `resolve_volume_conflict`'s first check after the
 self-collision one, and still before any policy lookup or `write-conflict` emit, is "are both sides directories?" — if
@@ -2523,6 +2530,9 @@ nested, whatever it points at. `link_carry.rs` decides; `stream_pipe.rs::land_li
     only `SYMLINK` is missing from its protocol layer.
 - **A move never carries** (`MergeCtx::links` is `None`, #570: `../DETAILS.md` § "Symlinks are opaque to a move"), and
   neither does a copy inside one volume (`Arc::ptr_eq`), which stays what it was.
+- **An agent's transfer takes none of the older routes**: in the merge walk, a link it can't land as a link (no seam, no
+  holding destination, a failed proof, one volume, any move) stays at the source, counted `link`, decided per entry
+  (`../../../DETAILS.md` § "An agent's write: answers at start"). The routes above are a person's.
 - **A landing like a file's, because it can replace what a file can.** `land_link` is `FileRun` with its open and write
   swapped for `create_symlink`: same `.cmdr-tmp-*` stage, same `LandingName` rules (a link never clears a name nobody
   resolved), same swap for an answered Overwrite, same retries and outage waits. A cut-off landing can't prove itself by

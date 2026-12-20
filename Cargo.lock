@@ -1398,12 +1398,15 @@ dependencies = [
  "bytes",
  "cmdr-about",
  "cmdr-adb",
+ "cmdr-agent-tools",
  "cmdr-archive",
  "cmdr-brief-columns",
+ "cmdr-cli",
  "cmdr-collation",
  "cmdr-fs",
  "cmdr-fsevent-stream",
  "cmdr-git",
+ "cmdr-grants",
  "cmdr-http",
  "cmdr-image-formats",
  "cmdr-index",
@@ -1443,6 +1446,7 @@ dependencies = [
  "futures-util",
  "genai",
  "getrandom 0.4.4",
+ "hmac 0.13.0",
  "icns",
  "image",
  "jiff 1.1.1",
@@ -1561,6 +1565,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "cmdr-agent-tools"
+version = "0.0.0"
+dependencies = [
+ "cmdr-about",
+ "cmdr-archive",
+ "cmdr-collation",
+ "cmdr-fs",
+ "cmdr-grants",
+ "cmdr-index",
+ "cmdr-listing",
+ "cmdr-operation-log",
+ "cmdr-operations",
+ "cmdr-search",
+ "cmdr-sort",
+ "flate2",
+ "log",
+ "rusqlite",
+ "schemars 1.2.1",
+ "serde",
+ "serde_json",
+ "serde_path_to_error",
+ "specta",
+ "tempfile",
+ "time",
+ "tokio",
+ "tokio-util",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "cmdr-archive"
 version = "0.0.0"
 dependencies = [
@@ -1611,6 +1645,18 @@ dependencies = [
  "log",
  "serde",
  "specta",
+]
+
+[[package]]
+name = "cmdr-cli"
+version = "0.0.0"
+dependencies = [
+ "libc",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "tokio",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1716,6 +1762,17 @@ dependencies = [
  "serde",
  "specta",
  "tokio",
+]
+
+[[package]]
+name = "cmdr-grants"
+version = "0.0.0"
+dependencies = [
+ "blake3",
+ "cmdr-fs",
+ "proptest",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

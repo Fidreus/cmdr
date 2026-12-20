@@ -20,6 +20,7 @@ feedback.send
 log.operationLog	⌘⌥L
 edit.undo	⌘Z
 suggestedOps.show	⇧F10
+activity.show	
 askCmdr.toggle	F10, ⌘⌥A
 search.open	⌘F, ⌥F7
 nav.goToPath	⌘G, ⌘⇧G
@@ -27,6 +28,7 @@ favorites.add
 favorites.open	⌃D
 downloads.goToLatest	⌘J
 view.showHidden	⌘⇧.
+view.toggleAutoColumnWidths	
 view.calculateFolderSizes	⌥⇧Enter
 view.briefMode	⌘2
 view.fullMode	⌘1

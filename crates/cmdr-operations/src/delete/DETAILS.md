@@ -111,10 +111,10 @@ leaves macOS looking for the account in the wrong place, and a move onto another
 door, not a frontend check, because every caller (a person, MCP, an AI suggestion) funnels through these starts and a
 frontend-only rule would let MCP through.
 
-- **Where it's asked** (`home_folder.rs`, crate root): `delete_files_start`, `trash_files_start`, and `move_files_start`
-  (`write_start.rs`); `route_volume_move` (every volume move, the retry's too) and `start_rename_by_move`
-  (`routing.rs`); `rename_managed` (`rename.rs`) and its pre-flight `check_rename_permission_for_volume`
-  (`rename/preflight.rs`); `start_renames` (`rename/bulk/by_move.rs`); and `start_scan_preview` for a `Delete` purpose
+- **Where it's asked** (`home_folder.rs`, crate root): `delete_files_start` and `trash_files_start` (`write_start.rs`);
+  `route_volume_move` (every move, a local one too, and the retry's) and `start_rename_by_move` (`routing.rs`);
+  `rename_managed` (`rename.rs`) and its pre-flight `check_rename_permission_for_volume` (`rename/preflight.rs`);
+  `start_renames` (`rename/bulk/by_move.rs`); and `start_scan_preview` for a `Delete` purpose
   (`ScanPreviewRefusal::HomeFolder`, a backstop the delete dialog renders). The guard takes app paths: on the local disk
   each crosses `to_native` once for the lexical and identity checks; with no disk (the demo) it compares app paths. The
   scan preview takes app paths too, and crosses them to its local walk after the guard (`start_natives`).
@@ -325,6 +325,16 @@ local walker flushes its counts into the cache before it returns a leaf's refusa
 it a refusal inside the first frame reported nothing deleted (ERR-RB2XQ, cmdr-reports#122; pinned by
 `a_refused_delete_reports_every_file_it_already_removed`). Cmdr has no elevated delete on purpose: a privileged helper
 is a security-sensitive surface for a rare case, and Finder (with an admin password) or `sudo` is the way through.
+
+## A routed source is refused once (`trash_files_start`)
+
+A path a route serves (inside a `.zip`, a repo's `.git` trees, a restic view) has no file for the OS trash, so
+`trash_files_start` refuses the batch with `ReadOnlyDevice { side: Source }`, naming the routed volume
+(`routed_writes::first_routed`), after the home-folder guard and after it frees the dialog's preview. This is the only
+check: the window's `trash_files` command repeats none (pinned by the app's
+`apps/desktop/src-tauri/src/operations_host/trash_routing_tests.rs`, which runs the zip, portal, and restic routes
+through the app's registry). A path with no native spelling then fails `start_natives` as an `IoError`, so it is
+refused, never skipped.
 
 ## What a batch trash reports (`trash_files_with_progress`)
 

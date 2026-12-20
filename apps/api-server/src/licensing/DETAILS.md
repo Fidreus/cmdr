@@ -23,11 +23,12 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
 - **`license-issuance.ts`**: the D1 ledger (`license_issuance`) behind both kinds of license: claim, take-over, code
   storage, and delivery marking for a Paddle fulfillment; row writing, lookup, and revocation for a manual one; note
   editing and the two reads (`listLedger`, capped, for the dashboard; `readWholeLedger`, uncapped, for the backup);
-  refund revocation (`revokePaddleLicense`, `isPaddleLicenseRevoked`); plus the pure `classifyIssuance` and
-  `classifyManualLicense`.
+  refund revocation (`revokePaddleLicense`), `/validate`'s read of a purchase (`loadPaddleLicenseFacts`: revoked, and
+  the signed name); plus the pure `classifyIssuance` and `classifyManualLicense`.
 - **`paddle.ts`**: HMAC-SHA256 webhook verification and `constantTimeEqual` (the timing-safe compare every bearer-token
   check in the Worker uses).
-- **`paddle-api.ts`**: Paddle REST client (transaction / subscription / customer fetch, `getLicenseTypeFromPriceId`).
+- **`paddle-api.ts`**: Paddle REST client (transaction / subscription / customer fetch, a transaction's business name,
+  `getLicenseTypeFromPriceId`).
 - **`device-tracking.ts`**: device-set helpers — prune stale devices, alert threshold.
 - Tests: `license.test.ts`, `paddle.test.ts`, `license-issuance.test.ts` (the two pure classifiers), `refunds.test.ts`
   (`classifyAdjustment`), `sale-notices.test.ts` (the sandbox and recipient gates), `device-tracking.test.ts`,
@@ -44,9 +45,10 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
 Paddle webhook → HMAC verify (tries both live + sandbox secrets)
   → transaction.completed with a `subscription_*` origin (renewal etc.) → 200 ignored, nothing issued
   → claim the transaction (D1 license_issuance, conditional INSERT; see Fulfillment below)
-  → Paddle API: fetch customer details
+  → Paddle API: fetch customer details, and the transaction's business when `business_id` is set
+  → organization name: the Paddle business name, else custom_data.organizationName (see Organization name)
   → per seat: generateLicenseKey() → generateShortCode() → KV.put(code, {fullKey, orgName})
-  → store the codes on the row (short_codes, issued_at)
+  → store the codes on the row (short_codes, organization_name, issued_at = the keys' issuedAt)
   → sendLicenseEmail() via SMTP2Go (sendEmail)
   → mark the row delivered (emailed_at)
   → in the background (waitUntil): notifySale() → the sale notice to David (see Sale notices)
@@ -60,7 +62,8 @@ App activation: POST /activate → KV.get(shortCode) → return fullKey
 Validation: POST /validate → dispatch on the transaction id's namespace
   `txn_...` → ledger: revoked_at set (refunded) → HTTP 200 + invalid, Paddle never asked
     → otherwise Paddle API transactions + subscriptions
-    → HTTP 200 + ValidationResponse on success or invalid transaction (Paddle 404)
+    → HTTP 200 + ValidationResponse on success or invalid transaction (Paddle 404); its organizationName is the
+      ledger's (the signed one), see Organization name
     → HTTP 502 + { error: "upstream_error" } if Paddle API unreachable or returns server error
     → if deviceId present: track device in KV (devices:{seatTransactionId}), log to Analytics Engine
     → if device count >= 6 and not recently alerted: send alert email to legal@getcmdr.com
@@ -150,6 +153,32 @@ share one NAT address. A 429 is safe: the app reads any non-502 failure like a n
 and retries after its cooldown (`apps/desktop/src-tauri/src/licensing/validation_client.rs`). Both limits and their
 bindings: `../../DETAILS.md` § Configuration; pinned by `rate-limits.test.ts`.
 
+## Organization name
+
+The name the app shows ("Licensed to") must be ONE name: the app reads it from the key until its first check-in, then
+prefers `/validate`'s answer (`apps/desktop/src-tauri/src/licensing/app_status.rs`). So fulfillment decides it once,
+signs it into every seat, and records it on the row (`organization_name`); `/validate` answers from there.
+
+- **Which name**: the business the buyer entered in Paddle checkout's business form (name plus VAT id, the name on their
+  invoice) wins; without one, `custom_data.organizationName` from our pricing page's modal. Truncated to
+  `maxOrganizationNameLength` either way.
+- **The modal's company field** (`apps/website/src/pages/pricing.astro`) carries `autocomplete="organization"` and
+  `maxlength` = the cap, and holds checkout back on an email-shaped value: autofill once put an email address there, and
+  it went into the key as the company name.
+- **Where the business lives**: on the TRANSACTION (`business_id`; `GET /transactions/{id}?include=business` returns the
+  snapshot that was invoiced), never on the customer: `GET /customers/{id}` has no business field
+  (https://developer.paddle.com/api-reference/customers/get-customer, checked 2026-12-18). Gotcha: fulfillment used to
+  read `business` off the customer, which always came back empty, so every key carried the modal's text.
+  `getTransactionBusinessName` runs only when the webhook carries a `business_id`, and a failure answers 500 so Paddle
+  redelivers, like a failed customer fetch.
+- **Display only, never status.** The ledger's name rides on Paddle's verdict; status, type, and expiry still come from
+  Paddle (`paddleValidationBody`).
+- **Rows from before the ledger kept the name** hold NULL; `/validate` falls back to Paddle's `custom_data`, truncated
+  the same way. That's exactly what those keys carry (the customer-business branch never fired), so no backfill is
+  needed. A new row with NULL means no name was signed, and `custom_data` is empty there too.
+- **Correcting a name means a new key** (a hand-minted replacement, § Manual licenses): the key's signed name is what an
+  offline Mac shows, so editing the row alone would split the two again.
+
 ## Sale notices
 
 Every completed purchase emails David (`humanReportRecipient`, the digest's address) so a sale is a moment, not a row he
@@ -213,6 +242,22 @@ node apps/api-server/scripts/mint-license.js --email test_user_13@example.com --
 `--expires` takes a date (`2027-01-31`, meaning through the end of that day) or a span (`30d`, `6m`, `1y`); omit it for
 a perpetual license. `--dry-run` prints the request. Without `--send` the code is only printed, which is what you want
 when you're pasting it into a reply yourself.
+
+**Backdating (`--issued-at`, the route's `issuedAt`)**: `2026-03-14` (start of that day, UTC) or an exact timestamp. It
+goes into the signed key's `issuedAt` and the row's `issued_at`; `claimed_at` stays the moment we wrote the row, so the
+listing's order and the audit trail stay true. Use it for a replacement, with the ORIGINAL purchase date (Paddle's
+`billed_at`): a purchase-anchored term like "updates for a year" will read the key's `issuedAt`, and a replacement must
+not restart it.
+
+- **Refused in the future**, by the script and by the route. There's no floor, so the script echoes the date back to
+  catch a typo'd year.
+- **Decision: an `--expires` span counts from the issue date** (`scripts/license-dates.js`): "bought 2026-03-14 for a
+  year" ends 2027-03-14, not a year after the reissue. A bare `--expires` date is an end date and ignores the issue
+  date. The route still refuses an expiry already past, so a replacement whose term ran out is refused rather than born
+  expired.
+- **Replacing a purchase's key** (for example, the wrong company name): mint with `--org`, `--issued-at` the purchase's
+  `billed_at`, the purchase's `--expires` shape (none for perpetual), and a note naming the `txn_` it replaces. The
+  original key keeps validating: `/admin/revoke` refuses `txn_` ids (refund it in Paddle to kill it).
 
 - **A note is required**, in the script and in the route. A free license nobody can explain later is worse than no
   record, and this table is the only place that explanation can live.
@@ -310,9 +355,10 @@ and no rule for which one to trust.
 
 **Why it exists is the asymmetry between the two stores.** D1 carries 30 days of Time Travel, so the ledger survives a
 mistake on its own. KV carries no point-in-time recovery at all, so losing `LICENSE_CODES` loses every signed key while
-the rows describing them stay. Reconstructing a key from a row is not reliable either: the signed payload carries the
-mint-time `issuedAt`, and the row's `issued_at` is written a moment later, so a regenerated key would differ. The
-snapshot therefore holds BOTH halves and is restorable on its own, with no signing key and nothing re-minted:
+the rows describing them stay. Reconstructing a key from a row is not reliable either: it needs the signing key, and
+older rows lack fields the payload carries (the signed name, and on purchases before the two were aligned, the exact
+`issuedAt`). The snapshot therefore holds BOTH halves and is restorable on its own, with no signing key and nothing
+re-minted:
 
 - `licenses`: every ledger row, oldest first, through `readWholeLedger` (uncapped, unlike `listLedger`: a listing that
   truncates costs a scroll, a backup that truncates loses a license).

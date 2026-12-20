@@ -52,6 +52,12 @@ here.
   remapping after re-sort. Not worth it without a concrete need.
 - **Sort is per-tab, no global per-column memory.** Users browse different directories with different sort needs
   (Downloads by date, projects by name); per-tab sort avoids surprising column changes on switch.
+- **Full-view column widths are per-tab too, and a new tab inherits them.** `TabState.columnWidths` is auto or manual
+  (`../views/DETAILS.md` § "Resizable columns (#804)"). Every way a tab is born copies the active tab's state on that
+  pane: `newTab` (the clone), `openFolderInNewTab`, and the pinned-tab fork (`navigate.ts::spliceNewUnpinnedTab`).
+  **Why**: a user who sized columns for one folder expects the next tab to look the same. A first tab with no source
+  (`createInitialTabState`) starts in auto. Pinned in `tab-operations.column-widths.test.ts` and
+  `navigate.arms.test.ts`.
 - **Leading-edge debounce on Ctrl+Tab cycling (50ms).** Each switch is a full FilePane remount; rapid cycling without
   debounce mounts/destroys many panes (flicker, wasted IPC). The debounce fires the first press immediately, batches the
   rest, commits only the final target.
@@ -82,7 +88,8 @@ The tab context menu (pin/unpin, close, close others) uses a native Tauri popup 
 ## Persistence
 
 Tab state persists via `loadPaneTabs` / `savePaneTabs` in `app-status-store.ts`. Migrates from old scalar keys on first
-load.
+load. `columnWidths` rides along (widths stored at text scale 1); a tab saved before it existed, or with a malformed
+value, loads in auto (`parseColumnWidthsState`).
 
 A tab showing a search-results snapshot persists the folder it searched from instead, and any snapshot path still on
 disk is swapped for a real folder at load. Its live `path` is untouched, so Back still reaches the snapshot within the
@@ -193,7 +200,7 @@ required. It's the one `tab` action that is a round-trip. The others wait on a g
 refused, and the rules live here in the frontend, so `apps/desktop/src/routes/(main)/mcp-tab-move.ts` replies on the
 request id with a typed `outcome` (`moved` + `toIndex`, `unchanged`, `pinned`, `onlyTab`, `targetFull`, `notFound`)
 after flushing both panes' tab lists past the mirror's debounce (`tab-mcp-sync`'s `syncTabsNow`). The backend words it
-(`apps/desktop/src-tauri/src/tools/actions/app.rs`): a refusal is an error whose `data.reason` is `tabPinned` /
+(`apps/desktop/src-tauri/src/tools/actions/app.rs`): a refusal is an error whose `data.refusal` is `tabPinned` /
 `onlyTab` / `tabLimitReached` / `tabNotFound`.
 
 ## Opening a folder

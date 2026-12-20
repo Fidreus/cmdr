@@ -84,6 +84,14 @@
   "@askCmdr.tool.listDir.done": {
     "sourceHash": "5746fef"
   },
+  "askCmdr.tool.folderSizes.doing": "Beräknar storlekar",
+  "@askCmdr.tool.folderSizes.doing": {
+    "sourceHash": "be764bc"
+  },
+  "askCmdr.tool.folderSizes.done": "Beräknade storlekar",
+  "@askCmdr.tool.folderSizes.done": {
+    "sourceHash": "6463a7b"
+  },
   "askCmdr.tool.importantFolders.doing": "Hittar dina viktiga mappar",
   "@askCmdr.tool.importantFolders.doing": {
     "sourceHash": "866aa38"
@@ -897,6 +905,14 @@
   "@askCmdr.find.loadedOnly": {
     "sourceHash": "8b4e09d"
   },
+  "askCmdr.activity.open": "AI-aktivitet",
+  "@askCmdr.activity.open": {
+    "sourceHash": "004ebca"
+  },
+  "askCmdr.wake.activity": "AI-aktivitet",
+  "@askCmdr.wake.activity": {
+    "sourceHash": "004ebca"
+  },
   "askCmdr.threads.open": "Chattar",
   "@askCmdr.threads.open": {
     "sourceHash": "ef5b404"
@@ -1680,6 +1696,78 @@
   "@askCmdr.tool.copy.tried": {
     "sourceHash": "ca20124"
   },
+  "askCmdr.tool.copyItems.doing": "Kopierar filer",
+  "@askCmdr.tool.copyItems.doing": {
+    "sourceHash": "9d62832"
+  },
+  "askCmdr.tool.copyItems.done": "Hanterade en begäran om kopiering",
+  "@askCmdr.tool.copyItems.done": {
+    "sourceHash": "705edbe"
+  },
+  "askCmdr.tool.copyItems.tried": "Försökte kopiera filer",
+  "@askCmdr.tool.copyItems.tried": {
+    "sourceHash": "a1404a5"
+  },
+  "askCmdr.tool.renameItems.doing": "Byter namn på filer",
+  "@askCmdr.tool.renameItems.doing": {
+    "sourceHash": "c4c9db3"
+  },
+  "askCmdr.tool.renameItems.done": "Hanterade en begäran om namnbyte",
+  "@askCmdr.tool.renameItems.done": {
+    "sourceHash": "5a9d1d4"
+  },
+  "askCmdr.tool.renameItems.tried": "Försökte byta namn på filer",
+  "@askCmdr.tool.renameItems.tried": {
+    "sourceHash": "e139b10"
+  },
+  "askCmdr.tool.compressItems.doing": "Komprimerar filer",
+  "@askCmdr.tool.compressItems.doing": {
+    "sourceHash": "e73644e"
+  },
+  "askCmdr.tool.compressItems.done": "Hanterade en begäran om komprimering",
+  "@askCmdr.tool.compressItems.done": {
+    "sourceHash": "c4b01df"
+  },
+  "askCmdr.tool.compressItems.tried": "Försökte komprimera filer",
+  "@askCmdr.tool.compressItems.tried": {
+    "sourceHash": "3a751b9"
+  },
+  "askCmdr.tool.moveItems.doing": "Flyttar filer",
+  "@askCmdr.tool.moveItems.doing": {
+    "sourceHash": "a5860e0"
+  },
+  "askCmdr.tool.moveItems.done": "Hanterade en begäran om flytt",
+  "@askCmdr.tool.moveItems.done": {
+    "sourceHash": "2654aee"
+  },
+  "askCmdr.tool.moveItems.tried": "Försökte flytta filer",
+  "@askCmdr.tool.moveItems.tried": {
+    "sourceHash": "3e4bfd6"
+  },
+  "askCmdr.tool.trashItems.doing": "Tar bort filer",
+  "@askCmdr.tool.trashItems.doing": {
+    "sourceHash": "52d686d"
+  },
+  "askCmdr.tool.trashItems.done": "Hanterade en begäran om borttagning",
+  "@askCmdr.tool.trashItems.done": {
+    "sourceHash": "521b63b"
+  },
+  "askCmdr.tool.trashItems.tried": "Försökte ta bort filer",
+  "@askCmdr.tool.trashItems.tried": {
+    "sourceHash": "6003533"
+  },
+  "askCmdr.tool.extractArchive.doing": "Extraherar ett arkiv",
+  "@askCmdr.tool.extractArchive.doing": {
+    "sourceHash": "c83a55a"
+  },
+  "askCmdr.tool.extractArchive.done": "Hanterade en begäran om att extrahera",
+  "@askCmdr.tool.extractArchive.done": {
+    "sourceHash": "50301b9"
+  },
+  "askCmdr.tool.extractArchive.tried": "Försökte extrahera ett arkiv",
+  "@askCmdr.tool.extractArchive.tried": {
+    "sourceHash": "d596bd7"
+  },
   "askCmdr.tool.move.doing": "Öppnar Flytta-dialogen",
   "@askCmdr.tool.move.doing": {
     "sourceHash": "4320e9e"
@@ -2247,5 +2335,13 @@
   "askCmdr.tool.outcome.protected": "hålls privat",
   "@askCmdr.tool.outcome.protected": {
     "sourceHash": "6a22c60"
+  },
+  "askCmdr.tool.operationStatus.doing": "Kollar läget för en åtgärd",
+  "@askCmdr.tool.operationStatus.doing": {
+    "sourceHash": "aa1cae0"
+  },
+  "askCmdr.tool.operationStatus.done": "Kollade läget för en åtgärd",
+  "@askCmdr.tool.operationStatus.done": {
+    "sourceHash": "e6069eb"
   }
 }

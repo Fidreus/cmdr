@@ -187,6 +187,16 @@ export interface OpenNamingDialogArgs {
   guard?: boolean
 }
 
+/** Args for `ExplorerAPI.createFolderDirect` and `.createFileDirect` (the MCP create tools given a name). */
+export interface CreateDirectArgs {
+  name: string
+  /** Defaults to the focused pane. */
+  pane: 'left' | 'right' | undefined
+  initiator: Initiator
+  /** The folder the backend's write-target gate checked; the pane refuses with `paneMoved` if it isn't there any more. */
+  checkedFolder?: string
+}
+
 /** State snapshot for swapping panes without backend calls. */
 export interface SwapState {
   currentPath: string
@@ -211,6 +221,8 @@ export interface FilePaneAPI {
   closeHeaderMenu(): void
 
   getListingId(): string
+  /** "Automatic column widths" for the tab's Full view: `true` back to auto, `false` manual from what's on screen. */
+  setAutoColumnWidths(auto: boolean): void
   isLoading(): boolean
   /** Whether the folder stopped answering mid-read (`listing-stalled`); the load stays in flight. */
   isStalled(): boolean
@@ -455,6 +467,8 @@ export interface ListViewAPI {
   refetchColumnWidths?(): void
   /** FullList only */
   getVisibleItemsCount?(): number
+  /** FullList only: "Automatic column widths" (`views/full-list-column-widths.ts`). */
+  setAutoColumnWidths?(auto: boolean): void
   /** Native drag auto-scroll: scrolls one animation frame when the pointer is in this list's edge band. */
   autoScrollDuringDrag?(position: DragAutoScrollPointer, elapsedMs: number): DragAutoScrollFrameResult
 }

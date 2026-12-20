@@ -42,8 +42,8 @@
       "reason": "TODO: move the Windows-path and mount-owner case tables into `redact/path_tests.rs` beside `prose_tests.rs`; the file crossed 1,200 when its fixture names became the longer obviously-fake ones (`test_user_N`, `testshare`) and rustfmt wrapped the case tuples"
     },
     "apps/desktop/src-tauri/src/tools/table.rs": {
-      "lines": 821,
-      "reason": "The one authored tool table: nothing but entries, a new tool is one entry, and its schemas already live in `schemas/`. Cutting it by category would hide the order the wire pins and the single view of every tool's access and load."
+      "lines": 1090,
+      "reason": "The one authored tool table: nothing but entries, a new tool is one entry, and its schemas already live in `schemas/`. Cutting it by category would hide the order the wire pins and the single view of every tool's access, reach, and load."
     },
     "apps/desktop/src/app.css": {
       "lines": 1413,
@@ -62,7 +62,7 @@
       "reason": "One `CommandSource` literal per file-list command, each a data row with its comment, no logic. Just over since Synchronize folders' opener (`file.synchronizeFolders`, ⌥⇧F5) joined Multi-rename's (⌃M) here: both are File-list scoped, so they belong in this list, not in their dialogs' key sources. TODO: split by family (selection, operations, openers) if it grows again."
     },
     "apps/desktop/src/lib/dialog-gallery/gallery-registry.ts": {
-      "lines": 890,
+      "lines": 984,
       "reason": "a flat registry: one row per soft dialog and its states, so its length tracks the dialog count rather than logic worth splitting"
     },
     "apps/desktop/src/lib/file-explorer/drag/drag-drop-controller.svelte.ts": {
@@ -94,8 +94,8 @@
       "reason": "TODO: Brief is the only view that still inlines what Full has already factored out. Its roughly 830-line script holds the prefetch buffer (`cachedEntries`, `cachedRange`, `isFetching`, `parentDirStats`, `fetchVisibleRange`, `visibleColumns`, and the hard-reset/soft-refresh `$effect`, about 220 lines) and the whole `handleMouseDown` drag-payload decision plus `handleClick`, `handleDoubleClick`, and `maybeStartClickToRename` (about 120 lines), while `FullList` reaches the same behavior through `full-list-cache.svelte.ts` and `full-list-mouse.ts`. Mirror those two: a `brief-list-cache.svelte.ts` wrapping the `file-list-utils.ts` helpers it already calls, and a `brief-list-mouse.ts` with a `planRowMouseDown` twin, then move `buildDirTooltip` and `buildNameTooltip` (about 40 lines) beside the `full-list-utils.ts` building blocks they compose. Markup (about 150) and `<style>` (about 170) are already lean and stay put."
     },
     "apps/desktop/src/lib/file-explorer/views/FullList.svelte": {
-      "lines": 1694,
-      "reason": "Bumped 2026-11-26 for the generic trailing action row (`trailingRow` / `onActivateTrailingRow` props, its row count, and its `TrailingActionRow` mount), which is already its own component and helper (`trailing-row.ts`). TODO: The script (about 635 lines) is already down to wiring since `full-list-cache.svelte.ts`, `full-list-git-column.svelte.ts`, `full-list-mouse.ts`, and `measure-column-widths.ts` left, and about 130 of it is the `Props` interface, which can't move. The remaining bulk is the Size cell: one `col-size` span spanning about 90 markup lines over five nested branches (`sizeOverride`, the `dir` and `scanning` placeholders, the lower-bound prefix, the size triads, the hourglass, the mismatch warning) plus about 60 lines of `.col-size` and `.size-*` style. Pull it into a `FullListSizeCell.svelte` taking `file`, `sizeOverride`, `dirDisplaySize`, `fileDisplaySize`, `sizeFormatOpts`, `isSizeUpdating`, and `showSizeMismatchWarning`; it keeps importing `getDirSizeDisplayState` and `pickSizeDisplay` from `full-list-utils.ts`, so the renderer-and-measurer single-source contract that `views/CLAUDE.md` pins stays intact. That is roughly 150 lines out and leaves the row template readable."
+      "lines": 1887,
+      "reason": "Bumped 2026-12-19 for resizable columns (#804): the `columnWidthsState` / `onColumnWidthsStateChange` props, the `createFullListColumns` wiring, the sideways-scroll offset the header mirrors, and the manual-widths CSS; the logic itself lives in `full-list-columns.svelte.ts`, `full-list-column-resize.svelte.ts`, and `full-list-column-widths.ts`. Earlier bumped 2026-11-26 for the generic trailing action row (`trailingRow` / `onActivateTrailingRow` props, its row count, and its `TrailingActionRow` mount), which is already its own component and helper (`trailing-row.ts`). TODO: The script (about 635 lines) is already down to wiring since `full-list-cache.svelte.ts`, `full-list-git-column.svelte.ts`, `full-list-mouse.ts`, and `measure-column-widths.ts` left, and about 130 of it is the `Props` interface, which can't move. The remaining bulk is the Size cell: one `col-size` span spanning about 90 markup lines over five nested branches (`sizeOverride`, the `dir` and `scanning` placeholders, the lower-bound prefix, the size triads, the hourglass, the mismatch warning) plus about 60 lines of `.col-size` and `.size-*` style. Pull it into a `FullListSizeCell.svelte` taking `file`, `sizeOverride`, `dirDisplaySize`, `fileDisplaySize`, `sizeFormatOpts`, `isSizeUpdating`, and `showSizeMismatchWarning`; it keeps importing `getDirSizeDisplayState` and `pickSizeDisplay` from `full-list-utils.ts`, so the renderer-and-measurer single-source contract that `views/CLAUDE.md` pins stays intact. That is roughly 150 lines out and leaves the row template readable."
     },
     "apps/desktop/src/lib/file-operations/queue/QueueRow.svelte": {
       "lines": 980,
@@ -164,10 +164,6 @@
     "apps/desktop/src/routes/(main)/command-dispatch.test-harness.ts": {
       "lines": 838,
       "reason": "Test support the file-length check budgets as source only because its name ends in `.test-harness.ts`: about 130 lines are `EXEMPT_IDS`, the characterization suites' independent copy of every handlerless id (deliberately not derived from the production tuple, so the suites check the code instead of trusting it), which grows with every dialog that answers its own keys (Synchronize folders added 23). The rest is `makeCtx`, `makeExplorerSpy`, and the `DELEGATE_ROWS` table both characterization files share. TODO: move `EXEMPT_IDS` into its own `command-dispatch.exempt-ids.ts` if it grows again. Also one table row per dispatchable command, each pinning what its handler calls on the explorer API; the file grows by about five lines per new command, and splitting the table by family would scatter the one place that proves every id dispatches."
-    },
-    "apps/desktop/src/routes/(main)/mcp-listeners.ts": {
-      "lines": 804,
-      "reason": "TODO: one listener per MCP event, each a validate-parse plus a dispatch, and the parsers they share (`parsePane`, `parseStartedBy`, the rollback facts). The per-event parsers already move out when they grow (`mcp-nav-landing.ts`, `mcp-open-under-cursor.ts`, `#lib/sync/sync-ask.ts`). Split the file-operation listeners (`mcp-copy`, `mcp-move`, `mcp-compress`, `mcp-delete`, `mcp-mkdir`, `mcp-mkfile`, `mcp-sync`, `mcp-rollback-dialog`, and `createOrOpenDialog`) into an `mcp-file-op-listeners.ts` that `setupMcpListeners` calls with the same `dispatch` and `listenTauri`, leaving navigation, selection, and tabs here."
     },
     "apps/desktop/src/routes/debug/DebugSmbDiagnosticsPanel.svelte": {
       "lines": 1040,
@@ -306,8 +302,8 @@
       "reason": "TODO: crossed 800 by the own-archive refusal both transfer routes ask. Move the free landing helpers at the top (`landing_parent`, `validate_leaves_for_route`, `transfer_would_land_on_its_source`, about 80 lines with their docs) into a `routing/landing.rs` child beside `destination.rs`, leaving the source-volume resolution and the three routed starts here."
     },
     "crates/cmdr-operations/src/state.rs": {
-      "lines": 804,
-      "reason": "Just over: `WriteOperationState` is one struct of per-operation state (each field documented where it's declared) plus the one constructor that lists them all, and the device-barrier tracker (#1145) tipped it past 800. Its behavior already lives in `state/` children (`activity.rs`); what's left is the field list and its initializer, which read worse split."
+      "lines": 859,
+      "reason": "Just over: `WriteOperationState` is one struct of per-operation state (each field documented where it's declared) plus the one constructor that lists them all, and the device-barrier tracker (#1145) and an agent's start answers (#1993) tipped it past 800. Its behavior already lives in `state/` children (`activity.rs`, `answers.rs`); what's left is the field list and its initializer, which read worse split."
     },
     "crates/cmdr-operations/src/transfer/copy/mod.rs": {
       "lines": 802,
@@ -320,6 +316,10 @@
     "crates/cmdr-operations/src/transfer/transfer_driver_async_tests.rs": {
       "lines": 1289,
       "reason": "TODO: the pause-gate band is a separate suite wearing the same filename. Its tail (`async_driver_parks_while_paused_then_resumes_to_completion` and `async_driver_cancel_while_paused_unblocks_and_cancels`, plus the 15-line comment explaining their per-file `Semaphore` harness) cover the pause gate rather than the driver's transfer loop, run on a four-worker runtime where every other test runs on two, and account for about 230 lines. Move them to `transfer_driver_async_pause_tests.rs`, which follows the split this directory already uses (`transfer_driver_sync_tests.rs`, `transfer_driver_concurrent_tests.rs`, `transfer_driver_pre_skip_tests.rs`), and lift the three closure-shape aliases (`FetchFut`, `ResolveFut`, `TransferFut`) into `transfer_driver_test_support.rs` so both files share them. That leaves about 990 lines covering data safety, conflict resolution, progress accounting, dest derivation, ordering, and the `Send` guard, with the module doc's coverage map trimmed to match."
+    },
+    "crates/cmdr-operations/src/transfer/volume/conflict.rs": {
+      "lines": 842,
+      "reason": "TODO: move the Stop arm's prompt (the dispatch-mutex latch re-check, the metadata gather, and the arm/announce/emit/await, about 170 lines) into a `conflict_prompt.rs` sibling, mirroring how `refused_name.rs` owns its own prompt. The skip list's wrapper (#1993), which re-declares the resolver's twelve parameters so every skip is named with what stood at the destination, tipped it past 800."
     },
     "crates/cmdr-operations/src/transfer/volume/copy.rs": {
       "lines": 1316,
@@ -378,8 +378,8 @@
       "reason": "TODO: split it, because 62 tests in five barely-overlapping groups sit 760 lines over the test budget (1,933 lines on `main` before #264 against a stale 1,777 entry; #264 added 30 when every `session::get_lines` call gained an explicit cancel flag; the viewer becoming a value added ~170 more as rustfmt wrapped each `viewer().` call). Move the search tests (`search_start_and_poll` through `test_regex_search_returns_matches`, including the watchdog and invalid-query ones) to `session_search_test.rs` (~400 lines), the tail-mode and watcher tests (`tail_mode_toggle_persists_on_session` through `test_session_close_stops_watcher`) to `session_tail_test.rs` (~440 lines), and the encoding tests (`get_encoding_options_returns_detected_and_all`, both `set_encoding_*`, `test_append_during_encoding_rebuild_not_dropped`, `test_set_encoding_during_rebuild_serialization`, `test_set_encoding_ascii_compatible_is_instant`) to `session_encoding_test.rs` (~290 lines). The ~70 lines of shared helpers (`create_test_dir`, `write_test_file`, `append_test_file`, `wait_for_watcher_subscribed`, `upgraded_to_line_index`, `literal_mode`) go to a `session_test_support.rs`, the convention the sibling `search_cancel_test_support.rs` already sets, so no fixture scatters."
     },
     "scripts/check/checks/index-crate-isolation-ceilings.go": {
-      "lines": 999,
-      "reason": "data, one entry per isolated crate with its ceilings and the dated reason behind each raise (the audit trail the check asks for); length tracks how often a surface grew, not logic. Splitting by crate would only scatter one table. Bumped 2026-12-05 for the compare-by-content raises to `cmdr-viewer`'s ceilings, each with its dated reason line. Bumped 2026-12-09 for `cmdr-theme`'s entry"
+      "lines": 1228,
+      "reason": "data, one entry per isolated crate with its ceilings and the dated reason behind each raise (the audit trail the check asks for); length tracks how often a surface grew, not logic. Splitting by crate would only scatter one table. Bumped 2026-12-05 for the compare-by-content raises to `cmdr-viewer`'s ceilings, each with its dated reason line. Bumped 2026-12-09 for `cmdr-theme`'s entry. Bumped 2026-12-19 for `cmdr-agent-tools`' entry (#1993) and `cmdr-operation-log`'s raise for the activity view (#198). Bumped 2026-12-20 for `cmdr-agent-tools`' M8b2 entry (#1993: `copy_items`, `Consent`, `SkipList`). Bumped 2026-12-20 for `cmdr-grants`' entry (#1994)"
     },
     "scripts/check/checks/lock-poison.go": {
       "lines": 890,

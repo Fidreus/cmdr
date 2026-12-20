@@ -530,6 +530,58 @@ async fn smoke_gemini() {
     assert!(!answer.trim().is_empty(), "expected a visible answer, got {answer:?}");
 }
 
+/// A tool whose input schema is derived from its request type (`cmdr-agent-tools`'s `json::schema_of`), so each
+/// provider is proven to accept it and the model to call it with arguments it takes: `operations_list` has
+/// enums, integers with `minimum`, and optional fields.
+async fn assert_reaches_a_derived_schema_tool(label: &str, backend: AiBackend) {
+    assert_reaches(
+        label,
+        backend,
+        "Show me the last five copy operations from the operation log. I've given you everything you need.",
+        ToolId::OperationsList,
+    )
+    .await;
+}
+
+#[tokio::test]
+#[ignore = "real API call: set ANTHROPIC_API_KEY to run"]
+async fn smoke_anthropic_derived_schema_tool() {
+    assert_reaches_a_derived_schema_tool("haiku", anthropic_backend("claude-haiku-5-5")).await;
+}
+
+#[tokio::test]
+#[ignore = "real API call: set OPENAI_API_KEY to run"]
+async fn smoke_openai_derived_schema_tool() {
+    let backend = remote("OPENAI_API_KEY", "https://api.openai.com/v1/", "gpt-4.1-mini");
+    assert_reaches_a_derived_schema_tool("gpt-4.1-mini", backend).await;
+}
+
+#[tokio::test]
+#[ignore = "real API call: set GEMINI_API_KEY to run"]
+async fn smoke_gemini_derived_schema_tool() {
+    let backend = remote(
+        "GEMINI_API_KEY",
+        "https://generativelanguage.googleapis.com/v1/",
+        "gemini-3.8-flash",
+    );
+    assert_reaches_a_derived_schema_tool("gemini-3.8-flash", backend).await;
+}
+
+#[tokio::test]
+#[ignore = "real API call: set GROQ_API_KEY to run"]
+async fn smoke_groq_derived_schema_tool() {
+    let backend = remote("GROQ_API_KEY", "https://api.groq.com/openai/v1", "openai/gpt-oss-120b");
+    assert_reaches_a_derived_schema_tool("groq gpt-oss-120b", backend).await;
+}
+
+#[tokio::test]
+#[ignore = "real API call: set MISTRAL_API_KEY to run"]
+async fn smoke_mistral_derived_schema_tool() {
+    let model = std::env::var("MISTRAL_MODEL").unwrap_or_else(|_| "ministral-14b-latest".to_string());
+    let backend = remote("MISTRAL_API_KEY", "https://api.mistral.ai/v1", &model);
+    assert_reaches_a_derived_schema_tool(&model, backend).await;
+}
+
 #[tokio::test]
 #[ignore = "local server: set LLAMA_PORT to a running Cmdr llama-server to run"]
 async fn smoke_local() {
@@ -616,6 +668,7 @@ async fn answer_deferred_call(effective: &super::types::AgentToolCall) -> serde_
                 cancel: CancellationToken::new(),
                 conversation_id: None,
                 asked: None,
+                agent: None,
             };
             crate::tools::execute_tool(app.handle(), &ctx, name, &effective.arguments)
                 .await

@@ -1125,10 +1125,12 @@
           },
           "limit": {
             "type": "integer",
+            "minimum": 0,
             "description": "Max entries. Default 30, max 200; a page may come back shorter to fit one result."
           },
           "maxWaitSeconds": {
             "type": "integer",
+            "minimum": 0,
             "description": "Seconds to wait for the walk, 1-120. Default: 20."
           }
         },
@@ -1527,6 +1529,7 @@
             "items": {
               "type": "string"
             },
+            "minItems": 1,
             "description": "For cancel only: several operations to cancel at once."
           }
         },
@@ -1862,7 +1865,9 @@
               "rename",
               "createFolder",
               "createFile",
-              "archiveEdit"
+              "archiveEdit",
+              "tag",
+              "attributes"
             ]
           },
           "initiator": {
@@ -1870,7 +1875,8 @@
             "enum": [
               "user",
               "aiClient",
-              "agent"
+              "agent",
+              "agentEdited"
             ]
           },
           "executionStatus": {
@@ -1895,10 +1901,12 @@
           },
           "limit": {
             "type": "integer",
+            "minimum": 0,
             "description": "Default 50, max 1000; a page may come back shorter, with returned, total, and truncated; use offset for the rest."
           },
           "offset": {
             "type": "integer",
+            "minimum": 0,
             "description": "Operations to skip."
           }
         },
@@ -1921,10 +1929,12 @@
           },
           "limit": {
             "type": "integer",
+            "minimum": 0,
             "description": "Default 200, max 1000; a page may come back shorter, with returned, total, and truncated; use offset for the rest."
           },
           "offset": {
             "type": "integer",
+            "minimum": 0,
             "description": "Item rows to skip."
           }
         },
@@ -1939,13 +1949,17 @@
     },
     {
       "name": "operations_rollback",
-      "description": "Ask a person to reverse an operation, finished or running: opens the rollback dialog, or refuses with a typed reason and no dialog when it can't roll back. A reversal deletes the copies, moves back, or restores from trash; it rechecks each item, never overwrites, and skips a drifted or occupied item. Answers awaitingPerson, and nothing has happened yet: once the dialog leaves cmdr://state dialogs, read rollbackState with operations_get.",
+      "description": "Roll back a finished operation by id: copies are removed, moved or trashed items go back, renames and tags are put back. A person confirms first; with nobody to ask, only the caller's own kind runs, else needsPerson. Protected ground needs the person's yes; Cmdr's own data refuses. Items are rechecked and never overwritten, so it never deletes the only copy: one that changed stays, and the answer is rolledBack, partiallyRolledBack, or nothingRolledBack. A running operation: stillRunning. dryRun plans only.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "operationId": {
             "type": "string",
-            "description": "The operation to reverse, finished or running. Same id as operations_list, a dialog_confirm response, or cmdr://state operations."
+            "description": "The operation to take back, once it's over. The same id as operations_list, operation_status, or a write's answer."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true answers what a rollback would take back, and whether it needs a person's yes, and starts nothing."
           }
         },
         "required": [
@@ -2299,10 +2313,12 @@
           },
           "limit": {
             "type": "integer",
+            "minimum": 0,
             "description": "Default 50, max 1000; a page may come back shorter to fit one result."
           },
           "offset": {
             "type": "integer",
+            "minimum": 0,
             "description": "Children to skip; resume with offset + returned."
           },
           "type": {
@@ -2316,6 +2332,35 @@
         },
         "required": [
           "path"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "folder_sizes",
+      "description": "How big each of up to 200 files and folders is, from the drive index, each with the coverage it earned (index or live, stale, still updating). A folder's size is its recursive total. Cmdr never walks a folder live to measure it: a folder the index doesn't cover and a link both answer unknown, never zero. A file the index lacks gets one live read. list_dir sizes one folder's children; search ranks a whole drive.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "description": "Files and folders to size: absolute or ~-relative, 1 to 200. A folder's size is its recursive total from the drive index; Cmdr never walks a folder live to measure it. Relay each row's coverage and any qualified size (≥, ~), never a bare number."
+          },
+          "volumeId": {
+            "type": "string",
+            "description": "From list_volumes or a result's location; omit for paths on connected volumes."
+          }
+        },
+        "required": [
+          "paths"
         ],
         "additionalProperties": false
       },
@@ -2816,6 +2861,438 @@
       },
       "annotations": {
         "destructiveHint": false
+      }
+    },
+    {
+      "name": "operation_status",
+      "description": "One operation's state by id: queued, running, paused, settled, or unknown, with its progress (sizes spoken too), any question it's stopped on (pendingQuestion), how it ended (outcome), and rollbackState from the journal (pending until it settles). waitSeconds (up to 55) waits until it settles or stops on a question; a wait that runs out answers waited: timedOut. Ids come from operations_list or cmdr://state operations.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "description": "The operation's id, as a write tool, operations_list, or cmdr://state operations gives it."
+          },
+          "waitSeconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 55,
+            "description": "Wait up to this long for the operation to settle, or to stop on a question it needs answered, then answer. Default 0: answer at once. A wait that runs out answers waited: timedOut with the state then."
+          }
+        },
+        "required": [
+          "operationId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "create_folder",
+      "description": "Create one new, empty folder in a folder, by path: parent (plus volumeId off the default volume) and a name: one name, not a path. No pane, no dialog. A taken or unacceptable name is refused with a token (alreadyExists, nameNotAllowed, nameEmpty) and nothing is created. Answers the new location and an operationId; operations_rollback undoes it. Inside a zip it runs as an operation of its own (operation_status) with no undo. dryRun true answers the plan and creates nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "parent": {
+            "type": "string",
+            "description": "The folder to create the new folder in: an absolute or ~-relative path."
+          },
+          "volumeId": {
+            "type": "string",
+            "description": "From list_volumes or a result's location; omit for a path on a connected volume."
+          },
+          "name": {
+            "type": "string",
+            "description": "The new folder's name: one name, not a path."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true answers where the folder would land and whether undo could reverse it, and creates nothing."
+          }
+        },
+        "required": [
+          "parent",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false
+      }
+    },
+    {
+      "name": "create_file",
+      "description": "Create one new, empty file in a folder, by path: parent (plus volumeId off the default volume) and a name: one name, not a path. No pane, no dialog. A taken or unacceptable name is refused with a token (alreadyExists, nameNotAllowed, nameEmpty) and nothing is created. Answers the new location and an operationId; operations_rollback undoes it. Inside a zip it runs as an operation of its own (operation_status) with no undo. dryRun true answers the plan and creates nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "parent": {
+            "type": "string",
+            "description": "The folder to create the new file in: an absolute or ~-relative path."
+          },
+          "volumeId": {
+            "type": "string",
+            "description": "From list_volumes or a result's location; omit for a path on a connected volume."
+          },
+          "name": {
+            "type": "string",
+            "description": "The new file's name: one name, not a path. The file starts empty."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true answers where the file would land and whether undo could reverse it, and creates nothing."
+          }
+        },
+        "required": [
+          "parent",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false
+      }
+    },
+    {
+      "name": "tag_items",
+      "description": "Change macOS Finder color tags on up to 200 files by path, on one volume. set makes the colors exactly those given (colorless tags stay); toggle flips each color; clear removes every tag. Answers how many changed and an operationId; operations_rollback puts every file's prior tags back. A file whose tags can't be read whole is left alone and named; if all are, the call is refused (nothingTagged). dryRun true answers which files it would tag and changes nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "description": "The files to tag: absolute or ~-relative paths, all on one volume."
+          },
+          "volumeId": {
+            "type": "string",
+            "description": "From list_volumes or a result's location; omit for paths on a connected volume."
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "set",
+              "toggle",
+              "clear"
+            ],
+            "description": "What to do to the tags. set: make the colors exactly these (keeps colorless tags). toggle: flip each color: on every file if any lacks it, else off every file. clear: remove every tag, colorless ones too."
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "red",
+                "orange",
+                "yellow",
+                "green",
+                "blue",
+                "purple",
+                "gray"
+              ]
+            },
+            "description": "The Finder colors to set or flip (at least one). Leave out for clear."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true answers which files it would tag and whether undo could reverse it, and changes nothing."
+          }
+        },
+        "required": [
+          "paths",
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false
+      }
+    },
+    {
+      "name": "copy_items",
+      "description": "Copy up to 200 items (one volume) into a folder by path. A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) or keepBoth; never overwrites or follows a link inside a folder. Protected entries in a folder (credentials, .env) stay behind: operation_status outcome.leftOut lists them (null: unknown, check the destination), so tell the user. operations_rollback can undo it (dryRun's reversibility says). dryRun true plans only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "description": "The items to transfer: absolute or ~-relative paths, all on one volume."
+          },
+          "volumeId": {
+            "type": "string",
+            "description": "From list_volumes or a result's location; omit for paths on a connected volume."
+          },
+          "destination": {
+            "type": "string",
+            "description": "The folder the items land in: an absolute or ~-relative path."
+          },
+          "destinationVolumeId": {
+            "type": "string",
+            "description": "The destination's volume, when it isn't the sources' own."
+          },
+          "onConflict": {
+            "type": "string",
+            "enum": [
+              "skip",
+              "keepBoth"
+            ],
+            "description": "What a name already taken in the destination gets. Default skip. skip: leave the item where it is; the one already at the destination stays (the default). keepBoth: land it under a free \" (1)\" name beside the one already there."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true answers what would happen (where each item lands, what undo could reverse, any protected ground a person would be asked about) and starts nothing."
+          }
+        },
+        "required": [
+          "paths",
+          "destination"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true
+      }
+    },
+    {
+      "name": "rename_items",
+      "description": "Rename up to 10,000 items (one volume) by path: renames is a list of {path, newName}, each new name one plain name in the item's own folder. A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). A taken name is refused (alreadyExists); swaps and chains work; nothing is replaced. Credentials, Cmdr's data, and program-start places are refused (protected, writeProtected). Several renames start an operation (operation_status). operations_rollback undoes it. dryRun plans only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "renames": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "description": "The item to rename: an absolute or ~-relative path."
+                },
+                "newName": {
+                  "type": "string",
+                  "description": "Its new name: one plain name in the same folder, not a path."
+                }
+              },
+              "required": [
+                "path",
+                "newName"
+              ],
+              "additionalProperties": false,
+              "description": "One item and the name it gets."
+            },
+            "minItems": 1,
+            "maxItems": 10000,
+            "description": "The renames: each an item's path and its new name. All items on one volume."
+          },
+          "volumeId": {
+            "type": "string",
+            "description": "From list_volumes or a result's location; omit for paths on a connected volume."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true answers what each rename would do and what undo could reverse, and renames nothing."
+          }
+        },
+        "required": [
+          "renames"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true
+      }
+    },
+    {
+      "name": "compress_items",
+      "description": "Compress up to 200 items (one volume) into a NEW archive by path: destination is the archive's own path ending in .zip or .7z (or give format to add the ending), and nothing may be there yet (destinationExists). A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). Protected entries (credentials, .env) stay out: operation_status outcome.leftOut lists them (null: unknown), so tell the user. operations_rollback removes the archive. dryRun plans only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "description": "The items to compress: absolute or ~-relative paths, all on one volume."
+          },
+          "volumeId": {
+            "type": "string",
+            "description": "From list_volumes or a result's location; omit for paths on a connected volume."
+          },
+          "destination": {
+            "type": "string",
+            "description": "The new archive's own path (ending in .zip or .7z), not a folder. Nothing may be there yet."
+          },
+          "destinationVolumeId": {
+            "type": "string",
+            "description": "The archive's volume, when it isn't the sources' own."
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "zip",
+              "7z"
+            ],
+            "description": "zip or 7z. Needed only when destination has no .zip or .7z ending: it adds one. zip: A zip archive. 7z: A 7z archive."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true answers where the archive would land and what would stay out, and writes nothing."
+          }
+        },
+        "required": [
+          "paths",
+          "destination"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true
+      }
+    },
+    {
+      "name": "move_items",
+      "description": "Move up to 200 items (one volume) into a folder by path. A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) leaves a taken name where it is; keepBoth lands it as 'name (1)'. Never overwrites or follows a link. A folder holding protected entries (credentials, .env) moves only with the person's yes, and Cmdr's own data never moves: outcome.leftOut lists what stayed (null: unknown); tell the user. operations_rollback can undo it. dryRun plans only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "description": "The items to transfer: absolute or ~-relative paths, all on one volume."
+          },
+          "volumeId": {
+            "type": "string",
+            "description": "From list_volumes or a result's location; omit for paths on a connected volume."
+          },
+          "destination": {
+            "type": "string",
+            "description": "The folder the items land in: an absolute or ~-relative path."
+          },
+          "destinationVolumeId": {
+            "type": "string",
+            "description": "The destination's volume, when it isn't the sources' own."
+          },
+          "onConflict": {
+            "type": "string",
+            "enum": [
+              "skip",
+              "keepBoth"
+            ],
+            "description": "What a name already taken in the destination gets. Default skip. skip: leave the item where it is; the one already at the destination stays (the default). keepBoth: land it under a free \" (1)\" name beside the one already there."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true answers what would happen (where each item lands, what undo could reverse, any protected ground a person would be asked about) and starts nothing."
+          }
+        },
+        "required": [
+          "paths",
+          "destination"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true
+      }
+    },
+    {
+      "name": "trash_items",
+      "description": "Move up to 200 items (one volume) to the Trash by path, never a permanent delete. A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). A place with no Trash (a share, a phone, a server, an archive) is refused (noTrashHere) and nothing is deleted. A folder holding protected entries (credentials, .env) goes only with the person's yes; Cmdr's own data never does. operations_rollback puts it back (dryRun's reversibility says). dryRun plans only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "description": "The items to move to the Trash: absolute or ~-relative paths, all on one volume."
+          },
+          "volumeId": {
+            "type": "string",
+            "description": "From list_volumes or a result's location; omit for paths on a connected volume."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true answers what would happen (what undo could reverse, any protected ground a person would be asked about) and starts nothing."
+          }
+        },
+        "required": [
+          "paths"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true
+      }
+    },
+    {
+      "name": "extract_archive",
+      "description": "Extract an archive (zip, tar, 7z, or a folder inside) into a folder by path. A person confirms first; with nobody to ask, it's refused (needsPerson). onConflict skip (default) or keepBoth; never overwrites. Protected entries (credentials, .env, autostart) stay in the archive: operation_status outcome.leftOut lists them; tell the user. Refuses encrypted, and a zip-bomb shape (looksLikeBomb); force: true skips that and the size limits, never the free-space stop. Undo: operations_rollback. dryRun plans only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "The archive (zip, tar, 7z, and the like) or a folder inside one: an absolute or ~-relative path, like `~/Downloads/photos.zip` or `~/Downloads/photos.zip/2026`."
+          },
+          "volumeId": {
+            "type": "string",
+            "description": "From list_volumes or a result's location; omit for a path on a connected volume."
+          },
+          "destination": {
+            "type": "string",
+            "description": "The folder the entries land in: an absolute or ~-relative path."
+          },
+          "destinationVolumeId": {
+            "type": "string",
+            "description": "The destination's volume, when it isn't the archive's own."
+          },
+          "onConflict": {
+            "type": "string",
+            "enum": [
+              "skip",
+              "keepBoth"
+            ],
+            "description": "What a name already taken in the destination gets. Default skip. skip: leave the item where it is; the one already at the destination stays (the default). keepBoth: land it under a free \" (1)\" name beside the one already there."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true answers what would happen (where each entry lands, what undo could reverse, any protected ground a person would be asked about) and starts nothing."
+          },
+          "force": {
+            "type": "boolean",
+            "description": "true skips the zip-bomb check and the size and entry limits, for an archive you know is legit. It still stops before the destination's free space runs out, and a person still confirms. Default false."
+          }
+        },
+        "required": [
+          "path",
+          "destination"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true
       }
     }
   ]

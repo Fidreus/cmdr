@@ -18,7 +18,7 @@ use std::sync::Arc;
 use super::super::super::ledger::WrittenFile;
 use super::{MoveSource, MoveTransaction, merge_move_directory, move_resolved_into_place, rename_onto_free_name};
 
-use crate::conflict::{ApplyToAll, IncomingItem, resolve_conflict};
+use crate::conflict::{ApplyToAll, IncomingItem, note_clash_skip, resolve_conflict};
 use crate::durability::flush_touched_directories;
 use crate::error_classification::IoResultExt;
 use crate::event_sinks::OperationEventSink;
@@ -59,6 +59,19 @@ pub(super) fn move_with_rename(
     let mut top_level_skipped = TopLevelSkipped { files: 0, folders: 0 };
     let mut apply_to_all_resolution = ApplyToAll::default();
     let mut move_tx = MoveTransaction::new();
+    // An agent's rename carries every folder whole, so it walks them first and refuses on a
+    // protected entry, before anything moves (`crate::carried_protected`).
+    if let Some((protected, agreed)) = state.rename_must_not_carry() {
+        let sources: Vec<PathBuf> = moving.iter().map(|source| source.entry.path.clone()).collect();
+        let cancelled = || state.intent().is_cancelled();
+        let walking = crate::carried_protected::Walking::Against(agreed);
+        let carried =
+            crate::carried_protected::carried_local(protected, walking, &sources, Some(destination), &cancelled)?;
+        if let Some(carried) = carried.into_iter().next() {
+            return Err(carried.refusal());
+        }
+        clock.lap("the walk for protected entries");
+    }
     // Asked before the first rename: what `rename(2)` would refuse, and whether
     // the person wants it unlocked for the move (`locked_sources.rs`).
     let Some(locked) = plan_locked_local(
@@ -224,7 +237,16 @@ pub(super) fn move_with_rename(
             // instead of replacing (which would destroy dest-only files). A
             // symlink on either side is a leaf and takes the conflict branch.
             // `source_is_dir` is this item's fresh `lstat`, the one the ledger keeps.
-            if clashed && source_is_dir && is_real_directory(&dest_path) {
+            if clashed && source_is_dir && is_real_directory(&dest_path) && state.skips_folder_merges() {
+                // An agent's move leaves the folder where it is: a merge would end the undo
+                // (`DirectoryMerge`), and nothing has moved yet to take back. Skipped as the
+                // clash it is, so the outcome names it with the folder that stayed.
+                note_clash_skip(state, source, &dest_path);
+                tree.skip_whole(tree.native_source(source));
+                files_skipped += 1;
+                top_level_skipped.folders += 1;
+                continue;
+            } else if clashed && source_is_dir && is_real_directory(&dest_path) {
                 // Same-FS merge operates on the original tree directly, so a
                 // skipped child just leaves the source non-empty; no skip-set
                 // bookkeeping is needed (there's no later source-delete phase).

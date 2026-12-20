@@ -33,8 +33,8 @@ use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_specta::Event as _;
 
 use crate::window_events::{
-    CloseAbout, CloseAllFileViewers, CloseConfirmation, CloseFileViewer, ExecuteCommand, FocusAbout, FocusConfirmation,
-    FocusFileViewer, McpSettingsClose, OpenFileViewer, OpenSettings,
+    CloseAbout, CloseAllFileViewers, CloseConfirmation, CloseFileViewer, CommandRoad, ExecuteCommand, FocusAbout,
+    FocusConfirmation, FocusFileViewer, McpSettingsClose, OpenFileViewer, OpenSettings,
 };
 
 use super::{
@@ -42,6 +42,7 @@ use super::{
     validate_path_exists, wait_for_ack,
 };
 use crate::tools::policy::{Caller, ToolCtx};
+use crate::tools::refusal_tokens;
 use crate::ui_state::dialog_state::SoftDialogTracker;
 
 /// Execute the `dialog` tool: open, focus, or close a dialog. Confirming one is `dialog_confirm`.
@@ -85,10 +86,35 @@ fn refuse_onboarding_for_guarded_caller(caller: Caller) -> Result<(), ToolError>
     if !caller.guarded() {
         return Ok(());
     }
-    Err(
-        ToolError::invalid_params("Onboarding holds the AI setup, so a person opens it themselves.")
-            .with_data(json!({ "refusal": "onboardingNeedsPerson" })),
-    )
+    Err(ToolError::refused(
+        refusal_tokens::ONBOARDING_NEEDS_PERSON,
+        "Onboarding holds the AI setup, so a person opens it themselves.",
+    ))
+}
+
+/// Refuses opening soft dialog `dialog_type` in the main window while another one is up, naming it.
+///
+/// The command reaches the main window down the MCP road, which its dialog gate lets through
+/// (`routes/(main)/dialog-command-gate.ts`: a refusal there would be silent), so this tool says no
+/// itself, at once and typed (`data.blockingDialog`), rather than stacking the card on a dialog the
+/// gate keeps a person's own pick off.
+fn refuse_behind_open_dialog<R: Runtime>(app: &AppHandle<R>, dialog_type: &str) -> Result<(), ToolError> {
+    let Some(tracker) = app.try_state::<SoftDialogTracker>() else {
+        return Ok(());
+    };
+    match dialog_in_the_way(&tracker.get_open_types(), dialog_type) {
+        Some(open) => Err(super::dialog_block_error(
+            &format!("open the {dialog_type} dialog"),
+            open,
+        )),
+        None => Ok(()),
+    }
+}
+
+/// The topmost open soft dialog other than `dialog_type` itself (opening one that's already up is
+/// the frontend's no-op).
+fn dialog_in_the_way<'a>(open: &'a [String], dialog_type: &str) -> Option<&'a str> {
+    open.iter().rev().map(String::as_str).find(|id| *id != dialog_type)
 }
 
 /// Execute dialog open action.
@@ -116,7 +142,7 @@ async fn execute_dialog_open<R: Runtime>(
                     "OK: Opened settings. It shows {section} if that names a section in its sidebar, else the last one viewed."
                 )))
             } else {
-                ExecuteCommand::relay("app.settings").emit_to(app, "main")?;
+                ExecuteCommand::new("app.settings", CommandRoad::Mcp).emit_to(app, "main")?;
                 wait_for_ack(app, AckSignal::WindowAppeared("settings"), DEFAULT_ACK_TIMEOUT).await?;
                 Ok(json!("OK: Opened settings"))
             }
@@ -140,7 +166,8 @@ async fn execute_dialog_open<R: Runtime>(
             }
         }
         "about" => {
-            ExecuteCommand::relay("app.about").emit_to(app, "main")?;
+            refuse_behind_open_dialog(app, "about")?;
+            ExecuteCommand::new("app.about", CommandRoad::Mcp).emit_to(app, "main")?;
             // `about` is a soft dialog (ModalDialog overlay in the main window), not a
             // separate Tauri window. Track via SoftDialogTracker.
             wait_for_ack(app, AckSignal::SoftDialogAppeared("about"), DEFAULT_ACK_TIMEOUT).await?;
@@ -151,7 +178,8 @@ async fn execute_dialog_open<R: Runtime>(
             // handler covers all three surfaces. The wizard is a soft sheet (its own
             // `OnboardingWizard.svelte`, not a ModalDialog consumer), but it calls
             // `notifyDialogOpened('onboarding')` on mount, so SoftDialogTracker fires.
-            ExecuteCommand::relay("cmdr.openOnboarding").emit_to(app, "main")?;
+            refuse_behind_open_dialog(app, "onboarding")?;
+            ExecuteCommand::new("cmdr.openOnboarding", CommandRoad::Mcp).emit_to(app, "main")?;
             wait_for_ack(app, AckSignal::SoftDialogAppeared("onboarding"), DEFAULT_ACK_TIMEOUT).await?;
             Ok(json!("OK: Opened onboarding wizard"))
         }

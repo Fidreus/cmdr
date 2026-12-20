@@ -2,6 +2,7 @@
 //! signed-in sibling of the one named, or the whole call refuses in the read tools' miss shape.
 
 use cmdr_fs::volume::ConnectionState;
+use cmdr_operation_log::types::Initiator;
 use rusqlite::Connection;
 use serde_json::{Value, json};
 
@@ -12,7 +13,7 @@ use crate::location::Location;
 use crate::location::miss::{LocationMissResult, MissToken};
 use crate::location::resolve::{VolumeFact, VolumeFacts};
 use crate::location::same_share::Via;
-use crate::location::share_identity::ShareIdentity;
+use crate::location::share_identity;
 use crate::network::server_guid::GuidProof;
 use crate::tools::resources::volumes::VolumeKind;
 use crate::tools::suggestions::input::{GroupProblem, PlannedOps, PlannedSources, plan_sweep};
@@ -34,7 +35,7 @@ fn share(id: &str, mount: &str, live: bool, guid: (&str, GuidProof), share: &str
         } else {
             ConnectionState::Saved
         }),
-        share: Some(ShareIdentity::new(Some(guid), share, Some(user))),
+        share: Some(share_identity::from_stored(Some(guid), share, Some(user))),
         ..volume(id, VolumeKind::Smb, &format!("/Volumes/{mount}"), live)
     }
 }
@@ -413,7 +414,7 @@ fn a_selector_root_re_addresses_and_reads_the_siblings_index() {
     assert_eq!(selector.root.volume_id, "lan");
     assert_eq!(selector.root.path, "/Volumes/testshare-1/Downloads");
 
-    let refusal = super::super::propose::apply_planned_sweep(&conn, &index, planned, None, NOW)
+    let refusal = super::super::propose::apply_planned_sweep(&conn, &index, planned, None, Initiator::Agent, NOW)
         .expect_err("no index on the sibling");
     assert!(matches!(
         refusal,

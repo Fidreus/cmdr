@@ -255,8 +255,9 @@ pnpm check [flags]
   runner builds for Windows, which `scripts-go-vet` holds it to (a `GOOS=windows` pass over this module)
 - **`stack-lease/`**: Thin `package main` CLI onto `stacklease` (`acquire`/`release`/`reconcile`/`status`, each taking
   the stack name first) that the bash scripts shell out to
-- **`linux-cache/`**: `package main` CLI (`seed` / `promote`) that `scripts/worktree-hooks/` shells out to, handing the
-  Linux lanes' target volume between the main clone and a worktree with the lanes' own names and labels from `checks`.
+- **`linux-cache/`**: `package main` CLI (`promote`) that the `pre-remove` worktree hook shells out to, handing a merged
+  worktree's Linux target volume back to the main clone through the lanes' own copy, names, and labels from `checks`
+  (`checks/desktop-rust-linux-cache-handoff.go`, which also seeds a worktree's volume on its first Linux lane run).
   Outside `checks/` because no check reaches it, so the cache has nothing to fingerprint it for. Each handoff
   cross-builds `target-sweep/` and runs it in the copy container
 - **`targetsweep/`**: Library: the Linux target volume's mark-and-sweep (stream parsing, the pure `plan`, the filesystem
@@ -898,9 +899,16 @@ Use `CommandExists()` to check if a tool is installed, and auto-install if possi
 
 `pnpm check pre-land` (`preland.go`) is the run before `pnpm land` / a push: the `--fast` set plus `preLandChecks`, each
 a lane that went red in CI after a green `--fast` (one night, up to 2026-12-09): both `eslint-typecheck-*`,
-`svelte-check`, `svelte-tests-related`, clippy on macOS, Linux, and Windows, `clippy-e2e-features`, `module-cycles`,
-`fuzz-compile`, `mutant-records`, both `app-path-*` scanners, `index-isolation`, `demo-wasm`, `go-tests`, and
-`bindings-fresh`.
+`svelte-check`, `svelte-check-ts6`, `svelte-tests-related`, clippy on macOS, Linux, and Windows, `clippy-e2e-features`,
+`module-cycles`, `fuzz-compile`, `mutant-records`, both `app-path-*` scanners, `index-isolation`, `demo-wasm`,
+`go-tests`, `bindings-fresh`, `shipped-locales-fresh`, and `native-strings-fresh`.
+
+- **Why `svelte-check-ts6`** (added 2026-12-19): CI's gate is the TS 6 run, and the `--tsgo` lane locally drops errors
+  the TS 6 one reports (sveltejs/language-tools#3142, #3187); a new test file got past pre-land with type errors. It's
+  `CIOnly`, which the preset's lane filter lets through like a named check.
+- **Why the two `*-fresh` generators** (added 2026-12-19): they aren't in `--fast` (they run node generators), and a
+  translation wave that touches `messages/**` left `native_strings.gen.rs` stale in CI. They scope by catalog inputs, so
+  a branch without catalog edits skips them.
 
 - **A lane selection, never a named run.** Its lanes pass the named-only, slow, and CI-only filters the way named checks
   do (`laneFilterNames`), but `checkNames` stays empty, so every lane reads the cache: a second pre-land on the same

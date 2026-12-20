@@ -74,6 +74,7 @@ pub(crate) fn capabilities() -> PlatformCapabilities {
         memory_diagnostics: false,
         // `cmdr_fs::process_cpu`'s Toolhelp thread walk.
         cpu_diagnostics: true,
+        mcp_http_door: crate::mcp::HTTP_DOOR,
     }
 }
 

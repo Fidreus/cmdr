@@ -43,6 +43,7 @@ use crate::agent::store::proposals::{
 use crate::agent::types::ProposalStatus;
 use crate::ignore_poison::IgnorePoison;
 use crate::tools::propose::evidence::{EvidenceCoverage, EvidenceSource, RenameEvidence};
+use cmdr_operation_log::types::Initiator;
 
 /// The most rows one plan can stage, from the tool boundary's own cap. Paging a rename group
 /// would buy nothing: the review dialog shows every row at once.
@@ -255,6 +256,7 @@ impl AcceptedRenamePreflights {
 pub fn stage(
     conn: &Connection,
     conversation_id: Option<i64>,
+    proposer: Initiator,
     draft: &RenameDraft,
     now: i64,
 ) -> Result<Option<RenameProposalSnapshot>, AgentStoreError> {
@@ -264,6 +266,7 @@ pub fn stage(
         rationale: None,
     };
     let group = NewGroup {
+        proposer,
         intent: GroupIntent::Rename {
             parent: draft.parent.clone(),
             renames: draft

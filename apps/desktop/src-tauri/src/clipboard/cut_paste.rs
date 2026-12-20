@@ -3,7 +3,7 @@
 //!
 //! - **Noted** by `read_clipboard_files` when the clipboard says "cut" (`note_read`).
 //! - **Claimed** by the move that starts on exactly those paths (`claim_for_operation`, from
-//!   `move_files` and `move_between_volumes`, beside the drop-folder claim).
+//!   `move_between_volumes`, beside the drop-folder claim).
 //! - **Settled** by `operations_host::terminal_effects`: a move that completed with nothing
 //!   skipped hands back the native paths, and the OS arm tells the source
 //!   (`platform::after_cut_paste`); a cancel, a failure, or a skip just forgets it.
@@ -123,18 +123,6 @@ pub(crate) fn claim_for_operation(operation_id: &str, sources: &[AppPathBuf]) ->
             true
         }
     }
-}
-
-/// [`claim_for_operation`] for a move start's result, handed back as it came.
-pub(crate) fn claimed_by_start<E>(
-    started: Result<cmdr_operations::WriteOperationStartResult, E>,
-    sources: &[AppPathBuf],
-) -> Result<cmdr_operations::WriteOperationStartResult, E> {
-    if let Ok(started) = &started {
-        // a move that claims nothing is an ordinary move.
-        let _ = claim_for_operation(&started.operation_id, sources);
-    }
-    started
 }
 
 /// [`CutPastes::settle`] on the process-wide ledger, then the OS arm tells the source when the

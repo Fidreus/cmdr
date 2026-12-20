@@ -424,6 +424,30 @@ impl ArchiveIndex {
         Ok(build_index(entries, SidecarLayout::MacosxFolder)?.into_index(EntryStore::Zip))
     }
 
+    /// Whether two of this zip's entries share bytes: some entry's local header and compressed data
+    /// run past where the next entry's local header starts (or two entries start at the same place).
+    /// An honest zip lays its entries end to end; overlap is how a "zip quine" or an overlapping
+    /// bomb gets a few kilobytes of data to unpack to gigabytes. A lower bound (the 30-byte fixed
+    /// header plus the compressed size; the name and extra field only add to it), so an honest zip
+    /// never trips it. `false` for every other format.
+    pub fn zip_entries_overlap(&self) -> bool {
+        let EntryStore::Zip(files) = &self.store else {
+            return false;
+        };
+        const LOCAL_HEADER_FIXED: u64 = 30;
+        let mut spans: Vec<(u64, u64)> = files
+            .iter()
+            .map(|(path, handle)| {
+                let packed = self.nodes.get(path).and_then(|node| node.compressed_size).unwrap_or(0);
+                (handle.header_offset(), LOCAL_HEADER_FIXED.saturating_add(packed))
+            })
+            .collect();
+        spans.sort_unstable();
+        spans
+            .windows(2)
+            .any(|pair| pair[0].0.saturating_add(pair[0].1) > pair[1].0)
+    }
+
     /// Where the local header of the zip entry behind the FILE node at
     /// `inner_path` starts, or `None` when there's no such zip file node.
     pub(super) fn zip_header_offset(&self, inner_path: &str) -> Option<u64> {

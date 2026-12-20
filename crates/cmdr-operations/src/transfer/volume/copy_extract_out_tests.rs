@@ -706,6 +706,7 @@ mod quarantine {
                     progress_interval_ms: 0,
                     ..VolumeCopyConfig::default()
                 },
+                cmdr_operation_log::types::Initiator::User,
             )
             .await
             .expect("start the move-out");

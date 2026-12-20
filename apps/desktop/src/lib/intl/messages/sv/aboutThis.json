@@ -340,9 +340,9 @@
   "@aboutThis.cmdrOperation.noRecord": {
     "sourceHash": "53a886d"
   },
-  "aboutThis.cmdrOperation.done": "{who, select, you {Du} askCmdr {Ask Cmdr} other {En AI-klient}} {kind, select, copy {kopierade hit det här} move {flyttade hit det här} rename {bytte namn på det här} create {skapade det här} extract {extraherade hit det här} compress {skapade det här arkivet} other {flyttade hit det här vid en radering}} med Cmdr den <date></date>.",
+  "aboutThis.cmdrOperation.done": "{who, select, you {Du} askCmdr {Den inbyggda agenten} other {En AI-klient}} {kind, select, copy {kopierade hit det här} move {flyttade hit det här} rename {bytte namn på det här} create {skapade det här} extract {extraherade hit det här} compress {skapade det här arkivet} other {flyttade hit det här vid en radering}} med Cmdr den <date></date>.",
   "@aboutThis.cmdrOperation.done": {
-    "sourceHash": "10a4037"
+    "sourceHash": "c46f18c"
   },
   "aboutThis.cmdrOperation.datesChanged": "Det är samma objekt, även om datumen har ändrats sedan dess.",
   "@aboutThis.cmdrOperation.datesChanged": {

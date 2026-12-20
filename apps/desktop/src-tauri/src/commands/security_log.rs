@@ -41,3 +41,11 @@ pub async fn reveal_security_log(app: AppHandle) -> Result<(), RevealSecurityLog
         .await
         .map_err(|_| RevealSecurityLogError::Unavailable)
 }
+
+/// The notices about launch that were raised before the main window listened (the grant store's, today). The main
+/// window calls it right after it starts listening; a notice that also arrived as an event replaces itself in place.
+#[tauri::command]
+#[specta::specta]
+pub fn take_launch_security_notices() -> Vec<crate::security_notices::SecurityNoticeRaised> {
+    crate::security_notices::held_at_launch()
+}

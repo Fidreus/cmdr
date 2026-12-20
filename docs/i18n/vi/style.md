@@ -71,7 +71,8 @@ The must-know rules; the rest of this file elaborates them.
   - share → `mục chia sẻ`; symlink → `liên kết mềm`; extension → `đuôi tệp`; archive (zip) → `tệp nén`; disk image →
     `ảnh đĩa`, never bare `ảnh`; image (the feature) → `hình ảnh`, photos in a count → `ảnh`.
   - in the background → `ở chế độ nền` in a sentence, `Chạy nền` on a control; ❌ never `ngầm`.
-  - `Ask Cmdr` names the panel only; prose about what the assistant does says `Cmdr`, about the model says `AI`.
+  - `Ask Cmdr` names the panel only; the actor follows the English: "an agent" / "the agent" → `tác nhân`, "the built-in
+    agent" → `tác nhân tích hợp sẵn`, "Cmdr" → `Cmdr`, "the AI" → `AI`.
 
 ## Voice and tone
 
@@ -271,11 +272,12 @@ Vietnamese has no grammatical number, so one form covers all counts.
 - **"rather than" / "instead of" là `thay vì`, và "type/enter vào một ô" là `nhập`.** Cả hai đã ship nhiều chỗ trong
   catalog; đừng nghĩ ra `chứ không phải` hay `gõ` cho chuỗi mới (`gõ ký tự` của macOS dành cho việc gõ trên bàn phím).
   Bằng chứng: `decisions.md` § Trung tâm máy chủ.
-- **`Ask Cmdr` names the chat panel only; prose about what the assistant DOES says `Cmdr`, and prose about the model
-  says `AI`.** English draws the same line: `Ask Cmdr` survives in the panel title, the View menu, the palette command,
-  the settings section, and the on/off switch, and is gone from every sentence that merely described the behavior. So a
-  sentence subject is `Cmdr` (`Cmdr theo dõi các thư mục…`) while a surface name stays `cài đặt Ask Cmdr`. ❌ Don't put
-  `Ask Cmdr` back into the sentences.
+- **`Ask Cmdr` names the chat panel only; the actor in a sentence is whatever the English names.** English keeps
+  `Ask Cmdr` for the panel title, the View menu, the palette command, the settings section, and the on/off switch, and
+  calls the actor "an agent" / "the agent" (`tác nhân`), or "the built-in agent" (`tác nhân tích hợp sẵn`) where outside
+  AI apps share the context (`docs/style-guide.md`, "Call the actor “an agent”"). Where the English subject is `Cmdr`
+  (`Cmdr theo dõi các thư mục…`) or "the AI", follow it. ❌ Don't put `Ask Cmdr` back into the sentences, and don't swap
+  "the agent" for `Cmdr`.
 - **Where English says "the AI", Vietnamese says `AI`, not `Cmdr`.** The `suggestedOps.*` family (`Lý do, theo AI:`,
   `AI đã đề xuất những thao tác này`) deliberately names the model, because its neighbours with Cmdr as the subject
   (`suggestedOps.reversible.moveBack`) claim the opposite thing (what the app VERIFIED). Collapsing the two subjects

@@ -55,8 +55,7 @@ Umbrella-level files:
   held while the window is busy, an answer that never landed leaving it up, and the reconcile against live rows.
 - `RollbackConfirmDialog.svelte` + `reversal-wording.ts`: the question every Rollback goes through, the typed variant
   that decides what it says, and the same variant's catalog keys for the running bar (§ below).
-- `ToolRollbackDialog.svelte` + `tool-rollback.svelte.ts`: that question when a tool asks for it, and
-  `rollback-confirmers.ts`: what `dialog_confirm` presses (§ "Rollback asks first").
+- `rollback-confirmers.ts`: what `dialog_confirm` presses on the question (§ "Rollback asks first").
 - `mutation-error.ts` + `mutation-error-messages.ts`: the rename / New Folder / New File refusal path (§ below).
 - `NewEntryNameField.svelte` + `new-entry-name-check.svelte.ts`: the "Create <kind> in <dir>" subtitle and name field
   the New folder and New file dialogs share, and the rune-backed check behind it (sync validators, then the debounced
@@ -157,19 +156,16 @@ technical detail beside it there.)
 Copy/move/delete/mkdir/mkfile targeting a path INSIDE a zip run the backend's managed archive-edit op (a temp+rename
 rewrite), surfaced through the same transfer/queue UI as any write:
 
-- **Routing.** Copy always goes through `copyBetweenVolumes` (backend resolves the archive dest), so it needs no
-  special-casing. Move has a local same-FS fast-path (`moveFiles`) that would reject an archive-inner path, so
-  `transfer/transfer-dispatch.ts`'s `isVolumeMove` forces the cross-volume route for a move INTO or OUT of a zip —
-  source and dest can share the parent drive's `volumeId`, so the id comparison alone misses it.
-- **❗ The destination and the sources ask DIFFERENT archive questions.** `pathCrossesArchiveBoundary(destinationPath)`
-  (wide: at-or-inside) OR `sourcePaths.some(pathInsideArchive)` (narrow: strictly inside). A destination names a
-  container to write INTO, and that container can BE the `.zip` itself — F6 with the destination pane sitting at
+- **Routing.** Copy goes through `copyBetweenVolumes` and move through `moveBetweenVolumes`, whatever the volumes and
+  paths: the frontend picks no engine. The backend's `start_volume_move` asks "inside an archive?" and "both local?"
+  itself (a zip move runs the archive-edit flow, a local one the local engine), so source and dest sharing the parent
+  drive's `volumeId` needs no special-casing here.
+- **❗ The destination and the sources ask DIFFERENT archive questions, in the backend.** A destination names a
+  container to write INTO, and that container can BE the `.zip` itself: F6 with the destination pane sitting at
   `/a/foo.zip` is the ordinary way to move something into an archive. A source is a thing being operated ON, and moving
-  the `.zip` FILE is an ordinary move that must keep the fast path. Narrowing the destination to match the source breaks
-  F6-into-an-open-zip with a backend "Destination must be a directory", while copy, move-out, and moves into a SUBfolder
-  all keep working — a gap quiet enough that only the archive-root destination case catches it. Same asymmetry as the
-  backend's `create` vs delete/move-source split; full rationale in `file-explorer/pane/DETAILS.md` § "Destination wide,
-  source narrow".
+  the `.zip` FILE is an ordinary move. `start_volume_move` asks each its own question (the same asymmetry as the
+  backend's `create` vs delete/move-source split); full rationale in `file-explorer/pane/DETAILS.md` § "Destination
+  wide, source narrow".
 - **Op handle, not a path.** `create_directory`/`create_file` on an archive target return an operation id, and an in-zip
   rename starts an async op — the FE never treats these as a landed cursor target. The cursor lands via the durable
   `pendingCursorName` channel when the backing `.zip`'s live-watch refresh diff arrives (see the pane DETAILS). The
@@ -586,26 +582,19 @@ ones anybody rolls back. The undo variants say nothing about a count either, and
 this app spends that colour on operations that take something away. The safe answer holds focus in every variant, so a
 reflex Enter never reverses anything.
 
-**Raised by the surface, not the session.** Five hosts hold the pending question in their own `$state`
-(`TransferProgressDialog`, `OperationConflictDialog`, `QueueRow`, `#lib/operation-log/OperationLogDialog.svelte`, and
-`ToolRollbackDialog`), the first four stacking the dialog over themselves; the progress dialog asks it twice, for its
-in-flight Rollback and for its done state's Undo of the finished operation (`transfer/DETAILS.md` § "The done state");
-the session stays a command surface with no view in it. In the first two the question stacks over a dialog from the same
-subtree, which is what DOM order and the trap stack already handle (`#lib/ui/DETAILS.md` § ModalDialog). The queue
-window raises its own copy — a soft dialog, ❌ never a native `ask`, which would need a capability the queue window
-deliberately drops and would be undriveable from the E2E suite.
+**Raised by the surface, not the session.** Four hosts hold the pending question in their own `$state`
+(`TransferProgressDialog`, `OperationConflictDialog`, `QueueRow`, and `#lib/operation-log/OperationLogDialog.svelte`),
+each stacking the dialog over itself; the progress dialog asks it twice, for its in-flight Rollback and for its done
+state's Undo of the finished operation (`transfer/DETAILS.md` § "The done state"); the session stays a command surface
+with no view in it. In the first two the question stacks over a dialog from the same subtree, which is what DOM order
+and the trap stack already handle (`#lib/ui/DETAILS.md` § ModalDialog). The queue window raises its own copy — a soft
+dialog, ❌ never a native `ask`, which would need a capability the queue window deliberately drops and would be
+undriveable from the E2E suite.
 
-**A question a tool asked for** (`operations_rollback`, `tool-rollback.svelte.ts`) ❌ never stacks. A running operation
-with its progress dialog up asks through that dialog's own `rollback.request`, so a second tool call lands on the one
-question already up, and the dialog's withdrawal rules hold. Otherwise any other modal refuses, typed, and the question
-stands alone in `ToolRollbackDialog`, mounted by the main page. There a running operation's question comes down on
-`liveRollbackBlock` (`reversal-wording.ts`), the verdict `QueueRow`'s button reads too. A finished operation's stays up:
-its yes runs the journal's gate and toasts a refusal, the same words the history dialog gives it.
-
-**Who asked rides through to the log.** The question's `initiator` goes to `rollback_operation`, so what a person
-confirms from a tool's question records that tool on the inverse row. Its `guard` arms the dialog (`#lib/ui/DETAILS.md`
-§ The started-elsewhere guard), and through a progress dialog too (`askRollbackFromTool` hands it `startedBy`). That
-dialog's own Rollback button is a person's press: it clears it.
+**A tool never raises this question.** `operations_rollback` asks through the generic tool-ask question
+(`AskFacts::Rollback`, `#lib/tool-ask/`) and runs the engine's undo itself (`crates/cmdr-agent-tools/DETAILS.md` §
+`operations_rollback`); a running operation refuses `stillRunning`. Every press of this dialog is a person's, so what it
+records is `user`.
 
 **A running operation's cancel-with-rollback records nothing new, and has nowhere to.** `cancel_write_operation` flips
 the operation's intent, so the reversal runs inside the operation it stops, on that operation's row, which already names

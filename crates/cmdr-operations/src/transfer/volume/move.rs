@@ -1,10 +1,16 @@
 //! Volume move operations: the DISPATCHER, and the managed-op lifecycle around
 //! whichever engine it picks.
 //!
-//! Three strategies, decided by the volume relationship:
+//! Three strategies, asked in this order:
+//! - Both local, no new names: delegates to `local_move_start`, which splits same-filesystem
+//!   renames from staged copies. Asked FIRST, so a move between two folders of one local
+//!   volume (or two local volumes) can cross a filesystem boundary and still copy: the
+//!   same-volume path below has no cross-device fallback (`LocalPosixVolume::rename` answers
+//!   `EXDEV`). Every door reaches this through `start_volume_move`, or `start_rename_by_move` (which
+//!   always passes new names, so it keeps the same-volume path)
 //! - Same volume (same Arc): `volume.rename()` per file (instant for MTP MoveObject) — `move_same`,
-//!   which copies then deletes instead where the volume's renames copy (S3)
-//! - Both local: delegates to `local_move_start` (handles same-fs rename optimization)
+//!   which copies then deletes instead where the volume's renames copy (S3). A rename that runs
+//!   as a move (new names) keeps this path on a local volume too
 //! - Cross-volume: copy to destination then delete sources — `move_cross`
 //!
 //! ❗ The dependency runs ONE way: this module names both engines, and neither
@@ -43,9 +49,10 @@ use cmdr_operation_log::types::OpKind;
 impl crate::Operations {
     /// Unified move across volume types.
     ///
-    /// Determines the best strategy based on volume relationship:
+    /// Picks the engine from the volume relationship, local first:
+    /// - Both local, no new names: delegates to `local_move_start` (same-fs rename, or a staged
+    ///   copy across a filesystem boundary)
     /// - Same volume (same Arc): `volume.rename()` per file (instant for MTP MoveObject)
-    /// - Both local: delegates to `local_move_start` (handles same-fs rename optimization)
     /// - Cross-volume: copy to destination then delete sources
     ///
     /// Emits the standard write events (`write-progress`, `write-complete`, `write-error`).
@@ -67,6 +74,150 @@ impl crate::Operations {
         initiator: cmdr_operation_log::types::Initiator,
         expected_sources: Option<ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        self.move_between_volumes_timed(
+            events,
+            source_volume_id,
+            source_volume,
+            source_paths,
+            dest_volume_id,
+            dest_volume,
+            dest_path,
+            config,
+            target_names,
+            initiator,
+            expected_sources,
+            #[cfg(not(target_family = "wasm"))]
+            crate::StartClock::new("move start"),
+        )
+        .await
+    }
+
+    /// [`Self::move_between_volumes`] with the start's stopwatch from where the start began
+    /// (`start_volume_move`), so a local move's laps count the routing before the engine.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "`move_between_volumes`' arguments plus the start's stopwatch"
+    )]
+    pub(crate) async fn move_between_volumes_timed(
+        &self,
+        events: Arc<dyn OperationEventSink>,
+        source_volume_id: String,
+        source_volume: Arc<dyn Volume>,
+        source_paths: Vec<AppPathBuf>,
+        dest_volume_id: String,
+        dest_volume: Arc<dyn Volume>,
+        dest_path: AppPathBuf,
+        config: VolumeCopyConfig,
+        target_names: TargetNames,
+        initiator: cmdr_operation_log::types::Initiator,
+        expected_sources: Option<ExpectedSources>,
+        #[cfg(not(target_family = "wasm"))] mut clock: crate::StartClock,
+    ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        // Idempotent; the routed start already held it (`held_to_its_answers`).
+        let config = config.held_to_its_answers();
+        // Both local, and no new names (the local engine has no use for one and would
+        // silently drop it): delegate to the battle-tested move implementation, which
+        // asks the disk whether the move crosses a filesystem. Before the same-volume
+        // path, whose per-entry rename can't.
+        #[cfg(not(target_family = "wasm"))]
+        if target_names.is_empty()
+            && let Some((src_root, dest_root)) = super::native_roots(source_volume.as_ref(), dest_volume.as_ref())
+        {
+            log::debug!(
+                "move_between_volumes: both volumes are local, delegating to native move (src={}, dest={})",
+                LogPrivate::dir_path(&src_root),
+                LogPrivate::dir_path(&dest_root)
+            );
+
+            // The native engine takes `std::path` values: the start's crossing, made once
+            // (`wire_paths::start_native`), the dest anchored under its volume's root
+            // (`start_native_on`).
+            let (source_natives, absolute_dest) = (
+                start_natives(&source_paths)?,
+                start_native_on(dest_volume.as_ref(), &dest_path)?,
+            );
+            let absolute_sources: Vec<PathBuf> = source_natives
+                .iter()
+                .map(|p| super::on_local_root(&src_root, p))
+                .collect();
+            // The dest is anchored, not joined: the IPC boundary already anchors what the
+            // transfer dialog sends, and a raw join would re-root an absolute dest
+            // under itself (`/Volumes/USB/sub` → `/Volumes/USB/Volumes/USB/sub`).
+
+            let write_config = WriteOperationConfig {
+                progress_interval_ms: config.progress_interval_ms,
+                conflict_resolution: config.conflict_resolution,
+                max_conflicts_to_show: config.max_conflicts_to_show,
+                preview_id: config.preview_id,
+                pre_known_conflicts: config.pre_known_conflicts,
+                // Keyed by the re-rooted paths, in the same step as the sources.
+                leaves: config.leaves.rebased(|p| super::on_local_root(&src_root, p)),
+                source_kinds: config.source_kinds,
+                os_junk_files: config.os_junk_files,
+                // ❗ Carried, or a local↔local move forgets it was started with
+                // its answers and parks on a person after all.
+                answers: config.answers,
+                ..Default::default()
+            };
+
+            // Pass both volume IDs so a local→USB / DMG move still marks the
+            // ejectable destination busy while it runs, plus the real
+            // `Volume::lane_key()`s so the manager serializes against the mount. A move
+            // inside one volume names it once.
+            let same_volume = source_volume_id == dest_volume_id;
+            let mut lanes = vec![source_volume.lane_key()];
+            if !same_volume {
+                lanes.push(dest_volume.lane_key());
+            }
+            // A move on the boot disk also holds the `root` lane a local delete or trash
+            // reserves, so it waits for those as well as for copies (which take the volume's
+            // own lane). A trash vs a copy stays as it was: they don't share a lane.
+            let boot = cmdr_fs::volume::LaneKey::new(cmdr_fs::volume::DEFAULT_VOLUME_ID);
+            if (source_volume_id == cmdr_fs::volume::DEFAULT_VOLUME_ID
+                || dest_volume_id == cmdr_fs::volume::DEFAULT_VOLUME_ID)
+                && !lanes.contains(&boot)
+            {
+                lanes.push(boot);
+            }
+            let volume_ids = if same_volume {
+                vec![source_volume_id.clone()]
+            } else {
+                vec![source_volume_id.clone(), dest_volume_id.clone()]
+            };
+            // Both volumes, captured HERE. The destination-listed gate that guards
+            // the source delete asks the mount table about `dest_root`, and a drive
+            // that leaves can't be named afterwards
+            // (`crates/cmdr-operations/src/transfer_sides.rs`).
+            use crate::transfer_sides::{TransferSide, TransferSides};
+            let sides = TransferSides::new(
+                TransferSide::at_start(
+                    source_volume_id.clone(),
+                    source_volume.name().to_string(),
+                    src_root.clone(),
+                ),
+                TransferSide::at_start(
+                    dest_volume_id.clone(),
+                    dest_volume.name().to_string(),
+                    dest_root.clone(),
+                ),
+            );
+            clock.lap("routing and the native paths");
+            return self
+                .local_move_start(
+                    clock,
+                    events,
+                    absolute_sources,
+                    absolute_dest,
+                    write_config,
+                    volume_ids,
+                    Some(lanes),
+                    initiator,
+                    expected_sources,
+                    Some(sides),
+                )
+                .await;
+        }
+
         let items = volume_items_at(
             &*source_volume,
             &source_paths,
@@ -102,80 +253,6 @@ impl crate::Operations {
             });
         }
 
-        // Both local: delegate to the battle-tested move implementation
-        #[cfg(not(target_family = "wasm"))]
-        if let Some((src_root, dest_root)) = super::native_roots(source_volume.as_ref(), dest_volume.as_ref()) {
-            log::debug!(
-                "move_between_volumes: both volumes are local, delegating to native move (src={}, dest={})",
-                LogPrivate::dir_path(&src_root),
-                LogPrivate::dir_path(&dest_root)
-            );
-
-            // The native engine takes `std::path` values: the start's crossing, made once
-            // (`wire_paths::start_native`), the dest anchored under its volume's root
-            // (`start_native_on`).
-            let (source_natives, absolute_dest) = (
-                start_natives(&source_paths)?,
-                start_native_on(dest_volume.as_ref(), &dest_path)?,
-            );
-            let absolute_sources: Vec<PathBuf> = source_natives
-                .iter()
-                .map(|p| super::on_local_root(&src_root, p))
-                .collect();
-            // The dest is anchored, not joined: the IPC boundary already anchors what the
-            // transfer dialog sends, and a raw join would re-root an absolute dest
-            // under itself (`/Volumes/USB/sub` → `/Volumes/USB/Volumes/USB/sub`).
-
-            let write_config = WriteOperationConfig {
-                progress_interval_ms: config.progress_interval_ms,
-                conflict_resolution: config.conflict_resolution,
-                max_conflicts_to_show: config.max_conflicts_to_show,
-                preview_id: config.preview_id,
-                pre_known_conflicts: config.pre_known_conflicts,
-                // Keyed by the re-rooted paths, in the same step as the sources.
-                leaves: config.leaves.rebased(|p| super::on_local_root(&src_root, p)),
-                source_kinds: config.source_kinds,
-                os_junk_files: config.os_junk_files,
-                ..Default::default()
-            };
-
-            // Pass both volume IDs so a local→USB / DMG move still marks the
-            // ejectable destination busy while it runs, plus the real
-            // `Volume::lane_key()`s so the manager serializes against the mount.
-            let lanes = vec![source_volume.lane_key(), dest_volume.lane_key()];
-            // Both volumes, captured HERE. The destination-listed gate that guards
-            // the source delete asks the mount table about `dest_root`, and a drive
-            // that leaves can't be named afterwards
-            // (`crates/cmdr-operations/src/transfer_sides.rs`).
-            use crate::transfer_sides::{TransferSide, TransferSides};
-            let sides = TransferSides::new(
-                TransferSide::at_start(
-                    source_volume_id.clone(),
-                    source_volume.name().to_string(),
-                    src_root.clone(),
-                ),
-                TransferSide::at_start(
-                    dest_volume_id.clone(),
-                    dest_volume.name().to_string(),
-                    dest_root.clone(),
-                ),
-            );
-            return self
-                .local_move_start(
-                    crate::StartClock::new("move start"),
-                    events,
-                    absolute_sources,
-                    absolute_dest,
-                    write_config,
-                    vec![source_volume_id, dest_volume_id],
-                    Some(lanes),
-                    initiator,
-                    expected_sources,
-                    Some(sides),
-                )
-                .await;
-        }
-
         // Cross-volume: copy each file to destination, then delete source
         log::info!(
             "move_between_volumes: cross-volume move, {} -> {}, {} sources",
@@ -193,7 +270,9 @@ impl crate::Operations {
             self.new_operation_state(Duration::from_millis(config.progress_interval_ms))
                 .with_journal_volumes(source_volume_id.clone(), dest_volume_id.clone())
                 .with_conflict_policy(config.conflict_resolution)
-                .leaving_out(config.os_junk_files),
+                .leaving_out(config.os_junk_files)
+                .answering(config.answers.clone())
+                .leaving_out_protected(),
         );
         let journal_source_volume_id = source_volume_id.clone();
         let journal_dest_volume_id = dest_volume_id.clone();
@@ -239,7 +318,8 @@ impl crate::Operations {
                     op_id.to_string(),
                     WriteOperationType::Move,
                     Some(source_volume_name),
-                );
+                )
+                .reporting_skips(&state.skips);
                 // What the source keeps warm for this transfer, held until it settles
                 // (`Volume::hold_for_transfer`).
                 let _source_hold = source_volume.hold_for_transfer();

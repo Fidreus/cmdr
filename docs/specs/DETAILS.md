@@ -39,6 +39,26 @@ Read this before adding, wiping, or reorganizing a spec.
   person sits at the window.** One Cmdr driven through the window or through a `cmdr` CLI and MCP binary, with standing
   grants a person makes at the window, and a mode that runs with no window. Decided in shape; the spike comes first.
   Issue: [#1213](https://github.com/getcmdr/cmdr/issues/1213) (the umbrella, with the milestone issues).
+- `agent-access-tools-plan.md`: **With no window there are no panes, so an agent can't copy a file from A to B.** The
+  implementation plan for path-addressed tools in a new Tauri-free crate (`cmdr-agent-tools`): the host seam, the place
+  shape, the job model, and parallel milestones, read side first. Issue:
+  [#1993](https://github.com/getcmdr/cmdr/issues/1993).
+- `typed-core-plan.md`: **The window and the agents reach the same engines through two doors, each with its own edge
+  code.** Finds the engines already are the typed core every door calls, so it types the agent door (a typed request,
+  answer, and failures behind one JSON adapter, schemas derived, every refusal token in `data.refusal`), gives every
+  verb one engine start holding its checks and routing (move loses its second entry and the frontend's pick), makes
+  provenance the backend's, and cuts the rest of the window's migration behind #1998's trigger. Reshapes #1993's plan.
+  Issue: [#2103](https://github.com/getcmdr/cmdr/issues/2103).
+- `agent-grants-plan.md`: **With no window open there's nobody to click, so an outside agent can do nothing useful in
+  Cmdr.** The build plan for grants: a socket caller with an OS-proven identity and a scope (its grant's places, or a
+  baseline that lends nothing), `admit` judging writes to run unattended or queue, a store only Cmdr's signature reaches
+  on macOS, the dialog, Settings > Agents, the menu bar's announcements, attribution per agent, TC4b's sealed stamp, and
+  the signing work with what David does when. Issue: [#1994](https://github.com/getcmdr/cmdr/issues/1994).
+- `network-flow-control-plan.md`: **Uploads to a network server run at fixed limits, so a NAS with a slow disk gets
+  flooded until it stops answering** (a 155 GB copy died that way). One latency-driven controller per destination lane
+  in `cmdr-operations`, for SMB, SFTP, and WebDAV: a live-resizable file window plus SMB's byte cap, an adaptive
+  checkpoint rule, a pure core tested against simulated servers, and a shadow mode first. Issue:
+  [#2118](https://github.com/getcmdr/cmdr/issues/2118), part of [#2122](https://github.com/getcmdr/cmdr/issues/2122).
 - `dropbox-sync-status-linux.md`: **Cloud badges on Linux, which today are simply absent.** Holds the Dropbox socket
   protocol research and what a Linux arm needs. Issue: [#288](https://github.com/getcmdr/cmdr/issues/288).
 

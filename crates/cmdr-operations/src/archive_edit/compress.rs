@@ -77,6 +77,7 @@ impl crate::Operations {
             preview_id,
             initiator,
             OsJunkFiles::Include,
+            None,
         )
         .await
     }
@@ -91,6 +92,9 @@ impl crate::Operations {
     /// selection; on a Mac, with them every `__MACOSX` sidecar the zip would
     /// otherwise carry, which a person on another system sees as the same clutter
     /// (#314, #1305, `OsJunkFiles::leaves_out_apple_double_sidecars`).
+    ///
+    /// `answers` are an agent's (`types::StartAnswers`): the clash policy is held
+    /// to them, and the plan walk leaves out what the host protects.
     #[allow(
         clippy::too_many_arguments,
         reason = "command seam carries both endpoints, operation settings, preview ownership, and provenance"
@@ -108,7 +112,11 @@ impl crate::Operations {
         preview_id: Option<String>,
         initiator: cmdr_operation_log::types::Initiator,
         os_junk: OsJunkFiles,
+        answers: Option<crate::types::StartAnswers>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        // An agent's answers decide the clash policy, ❌ never the caller's
+        // (`WriteOperationConfig::held_to_its_answers`).
+        let conflict = answers.as_ref().map_or(conflict, |answers| answers.on_clash.policy());
         // The name decides the format: `.zip` or `.7z`. The caller's settings
         // never do, so a `.7z` can't be written as a zip or the other way round.
         let settings = CompressSettings {
@@ -139,6 +147,13 @@ impl crate::Operations {
                 (dest_zip_full_path, existed)
             }
         };
+        // A fresh archive over one that's there ends the undo (`ArchiveOverwrite`): the old bytes
+        // are gone. An operation told it's fully rollbackable refuses before it writes a byte.
+        if existed && answers.as_ref().is_some_and(|answers| answers.requires_rollbackable) {
+            return Err(WriteOperationError::DestinationExists {
+                path: failed_path_text(&dest_zip_full_path),
+            });
+        }
         super::fresh_compress::start(
             self,
             events,
@@ -153,6 +168,7 @@ impl crate::Operations {
             !existed,
             initiator,
             os_junk,
+            answers,
         )
         .await
     }

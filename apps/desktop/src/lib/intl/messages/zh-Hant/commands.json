@@ -208,6 +208,14 @@
   "@commands.viewShowHidden.label": {
     "sourceHash": "6aa9b55"
   },
+  "commands.viewToggleAutoColumnWidths.label": "切換自動欄寬",
+  "@commands.viewToggleAutoColumnWidths.label": {
+    "sourceHash": "560988a"
+  },
+  "commands.viewToggleAutoColumnWidths.description": "讓完整顯示方式的欄寬配合檔案，或保留你拖移設定的欄寬。",
+  "@commands.viewToggleAutoColumnWidths.description": {
+    "sourceHash": "7347328"
+  },
   "commands.viewCalculateFolderSizes.label": "計算資料夾大小",
   "@commands.viewCalculateFolderSizes.label": {
     "sourceHash": "d2a83da"
@@ -1531,6 +1539,14 @@
   "commands.suggestedOpsShow.description": "顯示 AI 建議的檔案操作，讓你決定要執行哪些",
   "@commands.suggestedOpsShow.description": {
     "sourceHash": "5468fcf"
+  },
+  "commands.activityShow.label": "AI 活動",
+  "@commands.activityShow.label": {
+    "sourceHash": "004ebca"
+  },
+  "commands.activityShow.description": "顯示 Ask Cmdr 和其他 AI App 讀取、建議和更動了什麼",
+  "@commands.activityShow.description": {
+    "sourceHash": "fbdcb67"
   },
   "commands.helpViewDebugLog.label": "檢視除錯記錄檔",
   "@commands.helpViewDebugLog.label": {

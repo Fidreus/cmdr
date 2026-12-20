@@ -84,6 +84,7 @@ const EXPECTED_NAMES: Record<string, string> = {
   'log.operationLog': 'Operation log',
   'edit.undo': 'Undo',
   'suggestedOps.show': 'AI suggestions',
+  'activity.show': 'AI activity',
   'askCmdr.toggle': 'Ask Cmdr',
   'askCmdr.newChat': 'New Ask Cmdr chat',
   'askCmdr.find': 'Find in chat',
@@ -105,6 +106,7 @@ const EXPECTED_NAMES: Record<string, string> = {
   'view.briefMode': 'Switch to Brief view',
   'view.fullMode': 'Switch to Full view',
   'view.setMode': 'Set pane view mode',
+  'view.toggleAutoColumnWidths': 'Toggle automatic column widths',
   'view.zoom.set75': 'Zoom to 75%',
   'view.zoom.set100': 'Zoom to 100%',
   'view.zoom.set125': 'Zoom to 125%',
@@ -317,6 +319,7 @@ const EXPECTED_DESCRIPTIONS: Record<string, string | undefined> = {
   'nav.openInDefaultApp':
     'Opens the item under the cursor in the app your rules pick for it, else in its default app, whatever Enter is set to do.',
   'view.reloadTheme': 'Reads your theme file again and applies it',
+  'view.toggleAutoColumnWidths': 'Fits the Full view’s columns to the files, or keeps the widths you dragged.',
   'view.calculateFolderSizes':
     'Shows the size of every folder in this pane that doesn’t have one yet. Esc stops the calculation.',
   'file.multiRename':
@@ -340,6 +343,7 @@ const EXPECTED_DESCRIPTIONS: Record<string, string | undefined> = {
   'log.operationLog': 'Shows a history of your file operations, and lets you roll them back',
   'edit.undo': 'Opens the operation log so you can pick what to roll back. In a text field, undoes your typing.',
   'suggestedOps.show': 'Shows the file operations the AI suggested, so you can decide what runs',
+  'activity.show': 'Shows what Ask Cmdr and other AI apps read, suggested, and changed',
   'askCmdr.toggle': 'Opens a chat with an AI about your files, drives, and history',
   'askCmdr.newChat': 'Starts a fresh chat with Ask Cmdr, opening it if it’s closed',
   'file.openTerminalHere': 'Opens your terminal app in the folder you’re looking at',

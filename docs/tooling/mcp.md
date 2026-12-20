@@ -4,9 +4,11 @@ Two MCP servers are available when the app is running via `pnpm dev`.
 
 ## Servers
 
-- **cmdr** (Cmdr MCP HTTP server): High-level app control: navigation, file operations, search, dialogs, state
-  inspection. This is the primary way to test and interact with the running app. Architecture docs:
-  `src-tauri/src/mcp/CLAUDE.md` (the transport) and `src-tauri/src/tools/CLAUDE.md` (the tools).
+- **cmdr** (Cmdr MCP server): High-level app control: navigation, file operations, search, dialogs, state inspection.
+  This is the primary way to test and interact with the running app. Two doors to one handler: the agent socket (every
+  build; what `cmdr mcp` forwards to, see § Connecting with `cmdr mcp`) and HTTP on loopback (debug and `playwright-e2e`
+  builds only, what `scripts/mcp-call.sh`, the E2E harness, and `mcp-slim` use). A release build has no HTTP door.
+  Architecture docs: `src-tauri/src/mcp/CLAUDE.md` (the transport) and `src-tauri/src/tools/CLAUDE.md` (the tools).
 - **tauri** (`tauri-plugin-mcp-bridge` WebSocket bridge): Low-level Tauri access: screenshots, DOM inspection, JS
   execution, IPC calls. Use for visual verification and UI automation.
 
@@ -16,10 +18,25 @@ WebSocket to the LAN).
 ## Direct mode
 
 Off direct mode a client refuses the `DevOnly` tools (`dialog_confirm`, `resolve_conflict`, `queue_move_locked`,
-`connect_to_server`, `ai_search`), memory, and file contents, with `data: { reason: "directModeOff" }`, and a
+`connect_to_server`, `ai_search`), memory, and file contents, with `data: { refusal: "directModeOff" }`, and a
 `Sensitive` tool shows a person a question. To drive a dev app fully, start it with `CMDR_MCP_DIRECT_MODE=1 pnpm dev`.
 An E2E or capture run has it on by itself. Only debug and `playwright-e2e` builds honor either; a release build never
 has direct mode. `apps/desktop/src-tauri/src/tools/DETAILS.md` § Direct mode.
+
+## Connecting with `cmdr mcp`
+
+How users' agents connect, and the one door a release build has. The agent's whole config is the command:
+
+```json
+{ "mcpServers": { "cmdr": { "command": "cmdr", "args": ["mcp"] } } }
+```
+
+`cmdr` is `Cmdr.app/Contents/Helpers/cmdr`, put on PATH by the Homebrew cask or the app menu's "Install “cmdr” command";
+a GUI agent whose PATH lacks it takes the full path. It forwards stdio to `<data_dir>/agent-socket/cmdr.sock` (a named
+pipe on Windows), starts Cmdr with no window when nothing listens, and answers with a typed `data.refusal` when it can't
+(`crates/cmdr-cli/DETAILS.md`). A socket caller always gets the off-direct-mode rule, in every build. To try it against
+a dev build: `cargo build -p cmdr-cli`, then point it at the instance with
+`CMDR_DATA_DIR=<data_dir> target/debug/cmdr-cli mcp` (outside a bundle it can't start Cmdr, so start the app first).
 
 ## Port discovery
 
@@ -48,6 +65,11 @@ Resolve `<data_dir>` for the instance you care about:
 
 The FE keeps using the `get_mcp_port` IPC inside the running webview (it reads the same in-process atomic). The port
 file is for **out-of-process** readers only.
+
+The HTTP door (and so the port, token, and this file) exists in debug and `playwright-e2e` builds only, behind
+`developer.mcpEnabled`. The agent socket (`cmdr mcp`) has its own switch in every build, `agents.enabled`; it defaults
+on in a debug build. `pnpm dev` exports `CMDR_MCP_ENABLED=1`, which overrides both; run `CMDR_MCP_ENABLED= pnpm dev`
+(set, empty) to let the stored switches decide.
 
 Pinning a fixed port stays supported: set `CMDR_MCP_PORT` (or set the `developer.mcpPort` setting in the UI). The server
 still writes the file in that case so external readers don't have to special-case pinned vs ephemeral.
@@ -217,7 +239,7 @@ answer, which is what a person gets by leaving the dialog on "Ask for each". Dri
 ```
 
 The reply carries a typed `outcome`: `resolved` (yours is the answer the operation used) or `already_resolved` (somebody
-answered the same clash first). A refusal carries `data.outcome` instead: `stale_answer` (the operation has moved on,
+answered the same clash first). A refusal carries `data.refusal` instead: `stale_answer` (the operation has moved on,
 re-read `cmdr://state`), `no_pending_conflict`, or `unknown_operation`. Branch on those, never on the sentence.
 `applyToAll: true` answers the rest of the operation's clashes the same way. Both `dialog_confirm` and
 `resolve_conflict` need direct mode.
@@ -241,7 +263,7 @@ asking (`container: archive | resticRepo`) and in which of the two flows:
 ./scripts/mcp-call.sh unlock '{"path":"/Users/…/photos.zip/holiday.raw","password":"hunter2"}'
 ```
 
-Copy `path` back verbatim: the tool refuses (`data.outcome: "different_container"`) rather than answering whatever
+Copy `path` back verbatim: the tool refuses (`data.refusal: "different_container"`) rather than answering whatever
 happens to be asking, since another surface may have answered the prompt you read. `no_password_prompt` means nothing is
 asking. Route the tool through the authenticated `./scripts/mcp-call.sh`.
 
@@ -265,7 +287,7 @@ Some names hold bytes that aren't text (a Linux disk's Latin-1 name, a Windows n
 results show each such byte as U+FFFD (`caf�.txt`) and mark the entry `unaddressable: true` (`cursorItemUnaddressable`
 for `app_state`'s cursor row; `[unaddressable]` on a `cmdr://state` file line or tab). That shown text names no file, so
 don't send it back to a tool: ask the person to act on the item in Cmdr's window. A path holding U+FFFD that a sibling
-shows as, while its real name differs, refuses with `data.reason: "ambiguousName"`, even when a file with that literal
+shows as, while its real name differs, refuses with `data.refusal: "ambiguousName"`, even when a file with that literal
 name exists too. The rules: `apps/desktop/src-tauri/src/tools/DETAILS.md` § "An agent's path".
 
 ## Quitting the app
@@ -297,7 +319,7 @@ Answer it, either way:
 
 `dialog_confirm` answers `{"outcome": "quitting"}`, `close` answers `{"outcome": "kept_working"}` plus `promptClosed`
 (whether the dialog left the screen; a `false` there doesn't undo the answer), and either is a refusal carrying
-`data.outcome: "no_quit_pending"` when the gate had nothing pending: the countdown ran out, or somebody answered first.
+`data.refusal: "no_quit_pending"` when the gate had nothing pending: the countdown ran out, or somebody answered first.
 Branch on those, never on the sentence. `dialog open quit-confirmation` is refused, since only the gate raises it.
 
 **Silence is an answer, and it's the destructive one.** A held quit nobody answers within the countdown quits the app

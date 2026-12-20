@@ -183,17 +183,17 @@ const cases: Case[] = [
       [
         'notASource',
         'One of the new names is for /d/ghost.pdf, which isn’t part of this suggestion, so nothing started.',
-        'Ask Cmdr to suggest it again.',
+        'Ask the agent to suggest it again.',
       ],
       [
         'sameName',
         'Two items would end up as /d/ghost.pdf. Many disks treat those as one name, so one would replace the other.',
-        'Ask Cmdr for a different name for each item.',
+        'Ask the agent for a different name for each item.',
       ],
       [
         'ontoASource',
         'An item would land as /d/ghost.pdf, which is another item in this same suggestion, and replace it.',
-        'Ask Cmdr for names that don’t match the items being moved or copied.',
+        'Ask the agent for names that don’t match the items being moved or copied.',
       ],
       [
         'alreadyInDestination',
@@ -855,6 +855,28 @@ const cases: Case[] = [
       message:
         'Cmdr couldn’t save its note about replacing /Volumes/nas/notes.txt, so it left the file where it was. Nothing there changed.',
       suggestion: 'Try again. If it keeps happening, check that your Mac’s disk has free space, then restart Cmdr.',
+    },
+  },
+  {
+    // Says nothing moved, and the two ways a person can move it.
+    name: 'holds_protected',
+    error: { type: 'holds_protected', path: '/Users/test_user_1/projects/app/.env' },
+    expected: {
+      title: 'This move would take private data along',
+      message:
+        'Moving this would take /Users/test_user_1/projects/app/.env along with it, and that’s private data. An agent can’t move it without your yes, so nothing moved.',
+      suggestion: 'Move it yourself, or ask the agent again and say yes when Cmdr asks.',
+    },
+  },
+  {
+    // A landing, not a carry: says where something would have gone, and that nothing moved.
+    name: 'lands_protected',
+    error: { type: 'lands_protected', path: '/Users/test_user_1/code/app/.git/hooks' },
+    expected: {
+      title: 'This move would put something where it shouldn’t go',
+      message:
+        'Moving this would put something in /Users/test_user_1/code/app/.git/hooks, where programs start by themselves or private data sits. An agent can’t put it there without your yes, so nothing moved.',
+      suggestion: 'Move it yourself, or ask the agent again and say yes when Cmdr asks.',
     },
   },
   {

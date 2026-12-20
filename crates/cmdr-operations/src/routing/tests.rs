@@ -223,3 +223,57 @@ async fn a_volume_relative_destination_still_routes_into_its_zip() {
         "nothing landed on the drive at the zip's name"
     );
 }
+
+/// A copy or move into a zip rewrites it in place, which no undo reverses (`ZipEditUnsupported`).
+/// An operation told it's fully rollbackable is refused at the routing, before any archive code
+/// runs, so nothing is pulled, edited, or swapped.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_operation_that_must_stay_rollbackable_is_refused_a_zip_edit_at_the_routing() {
+    use crate::event_sinks::{CollectorEventSink, OperationEventSink};
+    use crate::testing::TestOperations;
+    use crate::types::{StartAnswers, VolumeCopyConfig, WriteOperationError};
+    use cmdr_fs::testing::TestDir;
+    use cmdr_fs::volume::RoutedKind;
+    use cmdr_operation_log::types::Initiator;
+
+    let tmp = TestDir::new("routing_rollbackable_zip");
+    let source = tmp.join("src").join("a.txt");
+    std::fs::create_dir_all(tmp.join("src")).expect("src");
+    std::fs::write(&source, b"a").expect("source");
+    let engine = TestOperations::new();
+    let stick = crate::local_disk::folder_volume("Stick", tmp.to_path_buf(), crate::host::testing::pane_order_host());
+    engine.volumes().register("stick", stick);
+    let zip: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("box.zip"));
+    engine.volumes().route(
+        &crate::testing::app_path_of(&tmp.join("box.zip")),
+        RoutedKind::Archive,
+        zip,
+    );
+
+    for moves in [false, true] {
+        let config = VolumeCopyConfig {
+            answers: Some(StartAnswers {
+                requires_rollbackable: true,
+                ..StartAnswers::skipping_clashes()
+            }),
+            ..VolumeCopyConfig::default()
+        };
+        let events: Arc<dyn OperationEventSink> = Arc::new(CollectorEventSink::new());
+        let (from, to, dest) = ("stick".to_string(), "stick".to_string(), "/box.zip/sub".to_string());
+        let sources = vec![crate::testing::app_path_of(&source)];
+        let result = if moves {
+            engine
+                .start_volume_move(events, from, sources, to, dest, config, Initiator::Agent, None)
+                .await
+        } else {
+            engine
+                .start_volume_copy(events, from, sources, to, dest, config, Initiator::Agent, None)
+                .await
+        };
+        assert!(
+            matches!(&result, Err(WriteOperationError::DestinationExists { .. })),
+            "moves={moves}: refused at the routing, got {result:?}"
+        );
+    }
+    assert!(source.exists(), "nothing moved");
+}

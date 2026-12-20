@@ -30,10 +30,8 @@ import {
   getFixtureRoot,
   waitForTransferUiToSettle,
 } from './helpers.js'
-import { confirmRollback } from './conflict-helpers.js'
 import {
   ensureMcpClient,
-  expectAwaitingPerson,
   mcpCall,
   mcpCallRaw,
   mcpConfirmedCopy,
@@ -173,17 +171,6 @@ test.describe('MCP operation queue', () => {
   })
 })
 
-const ROLLBACK_DIALOG = '[data-dialog-id="rollback-confirmation"]'
-
-/** How many rollback questions are on screen. Two would mean a host stacked one on another. */
-function rollbackDialogs(main: TauriPage): Promise<number> {
-  return main.evaluate<number>(`document.querySelectorAll('${ROLLBACK_DIALOG}').length`)
-}
-
-function rollbackBody(main: TauriPage): Promise<string> {
-  return main.evaluate<string>(`document.querySelector('#rollback-confirmation-body')?.textContent || ''`)
-}
-
 /** What's in the destination copy of `SOURCE`, as files on real disk. */
 function copiedFiles(fixtureRoot: string): string[] {
   const dir = path.join(fixtureRoot, 'right', SOURCE)
@@ -224,8 +211,8 @@ async function refusalOf(tool: string, args: Record<string, unknown>): Promise<R
   return envelope.error.data
 }
 
-test.describe('MCP rollback through the dialog', () => {
-  test('a running copy on show asks through its progress dialog: no answer changes nothing, and a yes undoes it', async ({
+test.describe('MCP rollback', () => {
+  test('a running copy refuses until it settles, naming the operation and pointing at cancel', async ({
     tauriPage,
   }) => {
     const main = tauriPage as TauriPage
@@ -233,51 +220,16 @@ test.describe('MCP rollback through the dialog', () => {
     const operationId = await startCopy(fixtureRoot)
     await untilSomethingIsWritten(fixtureRoot)
 
-    expect(expectAwaitingPerson(await mcpCall('operations_rollback', { operationId }))).toBe('rollback-confirmation')
-    expect(await rollbackDialogs(main)).toBe(1)
-    expect(await rollbackBody(main)).toContain('written so far')
-
-    // Asking again is the same question, ❌ never a second one on top.
-    expectAwaitingPerson(await mcpCall('operations_rollback', { operationId }))
-    expect(await rollbackDialogs(main)).toBe(1)
-
-    await mcpCall('dialog', { action: 'close', type: 'rollback-confirmation' })
-    expect(await rollbackDialogs(main)).toBe(0)
+    expect(await refusalOf('operations_rollback', { operationId })).toEqual({ refusal: 'stillRunning', operationId })
     expect(operationsStatusFor(await mcpReadResource('cmdr://state?include=operations'), operationId)).toBe('running')
-    expect(copiedFiles(fixtureRoot).length).toBeGreaterThan(0)
+    expect(copiedFiles(fixtureRoot).length, 'nothing was taken back').toBeGreaterThan(0)
 
-    expectAwaitingPerson(await mcpCall('operations_rollback', { operationId }))
-    const answer = JSON.parse(await mcpCall('dialog_confirm', { type: 'rollback-confirmation' })) as {
-      status: string
-      inverseOpId: string | null
-    }
-    expect(answer.status).toBe('dispatched')
-    expect(answer.inverseOpId).toBeNull()
-
+    await mcpCall('queue', { action: 'cancel', operationId })
     await untilSettled(main, operationId)
-    await expect.poll(() => copiedFiles(fixtureRoot).length, { timeout: waitBudget(15000) }).toBe(0)
     await dismissAllToasts(main)
   })
 
-  test('a running copy in the background asks on its own, and a person pressing it undoes it', async ({
-    tauriPage,
-  }) => {
-    const main = tauriPage as TauriPage
-    const fixtureRoot = getFixtureRoot()
-    const operationId = await startCopy(fixtureRoot, { background: true })
-    await untilSomethingIsWritten(fixtureRoot)
-
-    expect(expectAwaitingPerson(await mcpCall('operations_rollback', { operationId }))).toBe('rollback-confirmation')
-    expect(await rollbackDialogs(main)).toBe(1)
-    expect(await rollbackBody(main)).toContain('written so far')
-
-    await confirmRollback(main)
-    await untilSettled(main, operationId)
-    await expect.poll(() => copiedFiles(fixtureRoot).length, { timeout: waitBudget(15000) }).toBe(0)
-    await dismissAllToasts(main)
-  })
-
-  test('a finished copy asks first: a no leaves it alone, a yes reverses it and says the client asked', async ({
+  test('a finished copy rolls back with no dialog, credited to the client, and a second go refuses', async ({
     tauriPage,
   }) => {
     const main = tauriPage as TauriPage
@@ -287,60 +239,54 @@ test.describe('MCP rollback through the dialog', () => {
     await untilSettled(main, operationId)
     await dismissAllToasts(main)
     await expect.poll(() => rollbackStateOf(operationId), { timeout: waitBudget(15000) }).toBe('rollbackable')
-
-    expect(expectAwaitingPerson(await mcpCall('operations_rollback', { operationId }))).toBe('rollback-confirmation')
-    expect(await rollbackBody(main)).toContain('the operation created')
-
-    await mcpCall('dialog', { action: 'close', type: 'rollback-confirmation' })
-    expect(await rollbackStateOf(operationId)).toBe('rollbackable')
     expect(copiedFiles(fixtureRoot).length).toBe(FILES_PER_SOURCE)
 
-    expectAwaitingPerson(await mcpCall('operations_rollback', { operationId }))
-    const answer = JSON.parse(await mcpCall('dialog_confirm', { type: 'rollback-confirmation' })) as {
-      status: string
-      inverseOpId: string
+    // Direct mode has nobody to ask, and the operation is this client's own kind's, so it runs.
+    const answer = JSON.parse(await mcpCall('operations_rollback', { operationId })) as {
+      outcome: string
+      restored: number
+      skipped: number
     }
-    expect(answer.status).toBe('dispatched')
-    expect(answer.inverseOpId).toBeTruthy()
-
-    await expect.poll(() => rollbackStateOf(operationId), { timeout: waitBudget(15000) }).toBe('rolledBack')
+    expect(answer.outcome).toBe('rolledBack')
+    expect(answer.skipped).toBe(0)
+    expect(answer.restored).toBeGreaterThan(0)
+    expect(await rollbackStateOf(operationId)).toBe('rolledBack')
     expect(copiedFiles(fixtureRoot).length).toBe(0)
-    const inverse = JSON.parse(await mcpCall('operations_get', { operationId: answer.inverseOpId, limit: 1 })) as {
-      operation: { initiator: string }
-    }
-    expect(inverse.operation.initiator).toBe('aiClient')
-
-    // It's done, so a second go refuses, typed, and raises nothing.
-    expect(await refusalOf('operations_rollback', { operationId })).toEqual({ refusal: 'alreadyRolledBack' })
-    expect(await rollbackDialogs(main)).toBe(0)
     await dismissAllToasts(main)
+
+    // It's done, so a second go refuses, typed.
+    expect(await refusalOf('operations_rollback', { operationId })).toEqual({ refusal: 'alreadyRolledBack' })
   })
 
-  test('what can not roll back refuses typed with no dialog, and another modal is named', async ({ tauriPage }) => {
+  test('a dry run says what would come back and starts nothing', async ({ tauriPage }) => {
     const main = tauriPage as TauriPage
     const fixtureRoot = getFixtureRoot()
+    await main.evaluate(`window.__TAURI_INTERNALS__.invoke('set_test_throttle', { ms: null })`)
+    const operationId = await startCopy(fixtureRoot)
+    await untilSettled(main, operationId)
+    await dismissAllToasts(main)
+    await expect.poll(() => rollbackStateOf(operationId), { timeout: waitBudget(15000) }).toBe('rollbackable')
 
+    const plan = JSON.parse(await mcpCall('operations_rollback', { operationId, dryRun: true })) as {
+      dryRun: boolean
+      needsPerson: boolean
+      wouldRollBack: { operationId: string; kind: string }
+    }
+    expect(plan.dryRun).toBe(true)
+    expect(plan.needsPerson).toBe(false)
+    expect(plan.wouldRollBack).toMatchObject({ operationId, kind: 'copy' })
+    expect(await rollbackStateOf(operationId)).toBe('rollbackable')
+    expect(copiedFiles(fixtureRoot).length).toBe(FILES_PER_SOURCE)
+  })
+
+  test('what can not roll back refuses typed, and the old bypass param is refused by name', async () => {
     expect(await refusalOf('operations_rollback', { operationId: 'no-such-operation' })).toEqual({
       refusal: 'unknownOperation',
     })
-    expect(await rollbackDialogs(main)).toBe(0)
 
-    // The old way past a person is refused by name, ❌ never ignored.
+    // The old way past a person is refused by name, never ignored.
     const bypass = await mcpCallRaw('operations_rollback', { operationId: 'no-such-operation', autoConfirm: true })
     expect(bypass.error).toBeDefined()
-
-    await main.evaluate(`window.__TAURI_INTERNALS__.invoke('set_test_throttle', { ms: null })`)
-    const operationId = await startCopy(fixtureRoot)
-    await untilSettled(main, operationId)
-    await dismissAllToasts(main)
-    await expect.poll(() => rollbackStateOf(operationId), { timeout: waitBudget(15000) }).toBe('rollbackable')
-
-    await mcpCall('dialog', { action: 'open', type: 'about' })
-    expect(await refusalOf('operations_rollback', { operationId })).toEqual({ blockingDialog: 'about' })
-    expect(await rollbackDialogs(main)).toBe(0)
-    await mcpCall('dialog', { action: 'close', type: 'about' })
-
-    expect(await rollbackStateOf(operationId)).toBe('rollbackable')
   })
 
   test('queue can no longer reverse anything or clear a lock', async () => {

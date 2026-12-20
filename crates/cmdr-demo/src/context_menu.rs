@@ -140,6 +140,7 @@ struct TabArgs {
 struct DateSortArgs {
     pane: PaneSide,
     requested: Option<SortColumn>,
+    auto_column_widths: Option<bool>,
     anchor: Option<Anchor>,
 }
 
@@ -232,7 +233,11 @@ impl DemoMenu {
             }
             "show_date_sort_menu" => {
                 let a: DateSortArgs = parse(command, args)?;
-                (date_sort_menu(a.pane, a.requested), shortcutless, a.anchor)
+                (
+                    date_sort_menu(a.pane, a.requested, a.auto_column_widths),
+                    shortcutless,
+                    a.anchor,
+                )
             }
             "show_function_key_bar_context_menu" => (function_key_bar_menu(), shortcutless, None),
             "show_viewer_context_menu" => {
@@ -267,9 +272,6 @@ impl DemoMenu {
             to: "main".to_string(),
         };
         match click {
-            ContextClick::Command { command_id, .. } => {
-                to_main("execute-command", json!({ "commandId": command_id, "road": "relay" }))
-            }
             ContextClick::RowCommand { command_id, .. } => to_main(
                 "execute-command",
                 json!({ "commandId": command_id, "road": "contextMenu" }),
@@ -311,6 +313,7 @@ impl DemoMenu {
             ContextClick::DateSort { pane, column } => {
                 to_main("date-sort-menu-pick", json!({ "pane": pane, "column": column }))
             }
+            ContextClick::AutoColumnWidths { pane } => to_main("auto-column-widths-pick", json!({ "pane": pane })),
         }
     }
 }

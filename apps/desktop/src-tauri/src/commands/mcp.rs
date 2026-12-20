@@ -5,10 +5,35 @@ use tauri::{AppHandle, Runtime};
 use crate::mcp;
 use crate::security_log::{self, Initiator, SecurityEvent};
 
-/// Start or stop the MCP server based on the user's setting. On enable, binds the requested
-/// port exactly: a busy port returns `McpServerOutcome::PortInUse` (server left as it was)
-/// rather than silently landing on a different port. On disable, waits for the socket to
-/// release so an immediate re-enable on the same port binds cleanly.
+/// Start or stop the agent socket (`agents.enabled`), in every build. The HTTP door is untouched.
+/// Returns whether the socket listens afterward. The security log notes a real start or stop.
+#[tauri::command]
+#[specta::specta]
+pub async fn set_agents_enabled<R: Runtime + 'static>(app: AppHandle<R>, enabled: bool) -> Result<bool, String> {
+    let was_listening = mcp::is_agent_socket_listening();
+    mcp::set_agent_socket(&app, enabled).await?;
+    let listening = mcp::is_agent_socket_listening();
+    if let Some(event) = agents_toggle_event(was_listening, listening) {
+        security_log::record(event);
+    }
+    crate::background::agents_switched(enabled);
+    Ok(listening)
+}
+
+/// What the security log notes about the agent switch: only a real start or stop.
+fn agents_toggle_event(was_listening: bool, listening: bool) -> Option<SecurityEvent> {
+    match (was_listening, listening) {
+        (false, true) => Some(SecurityEvent::McpServerTurnedOn { by: Initiator::User }),
+        (true, false) => Some(SecurityEvent::McpServerTurnedOff { by: Initiator::User }),
+        _ => None,
+    }
+}
+
+/// Start or stop the HTTP door (debug and E2E builds) based on the user's setting. On enable, binds
+/// the requested port exactly: a busy port returns `McpServerOutcome::PortInUse` (server left as it
+/// was) rather than silently landing on a different port. On disable, waits for the socket to
+/// release so an immediate re-enable on the same port binds cleanly. The agent socket is
+/// untouched: `set_agents_enabled` owns it.
 #[tauri::command]
 #[specta::specta]
 pub async fn set_mcp_enabled<R: Runtime + 'static>(
@@ -16,12 +41,12 @@ pub async fn set_mcp_enabled<R: Runtime + 'static>(
     enabled: bool,
     port: u16,
 ) -> Result<mcp::McpServerOutcome, String> {
-    let was_running = mcp::is_mcp_running();
+    let was_running = mcp::http_running();
     let outcome = if enabled {
         let config = mcp::McpConfig::from_settings_and_env(Some(true), Some(port));
         mcp::rebind_interactive(app, config).await?
     } else {
-        mcp::stop_mcp_server_and_wait().await;
+        mcp::stop_http_and_wait().await;
         mcp::McpServerOutcome::Stopped
     };
     if let Some(event) = toggle_event(was_running, &outcome) {
@@ -30,8 +55,9 @@ pub async fn set_mcp_enabled<R: Runtime + 'static>(
     Ok(outcome)
 }
 
-/// What the security log notes about a toggle: only a real start or stop. A re-apply that leaves
-/// the server as it was (a rebind on a new port, a busy port, off while off) notes nothing.
+/// What the security log notes about an HTTP door toggle: only a real start or stop. A re-apply
+/// that leaves the server as it was (a rebind on a new port, a busy port, off while off) notes
+/// nothing.
 fn toggle_event(was_running: bool, outcome: &mcp::McpServerOutcome) -> Option<SecurityEvent> {
     match (was_running, outcome) {
         (false, mcp::McpServerOutcome::Running { .. }) => {
@@ -42,25 +68,32 @@ fn toggle_event(was_running: bool, outcome: &mcp::McpServerOutcome) -> Option<Se
     }
 }
 
-/// Restart the running MCP server on a new port (zero-downtime: the new listener binds
+/// Restart the running HTTP door on a new port (zero-downtime: the new listener binds
 /// before the old one is retired). A busy port leaves the server running on its current
-/// port and returns `McpServerOutcome::PortInUse`. No-op (`Stopped`) if the server isn't
+/// port and returns `McpServerOutcome::PortInUse`. No-op (`Stopped`) if the door isn't
 /// running — enabling is the toggle's job, not the port stepper's.
 #[tauri::command]
 #[specta::specta]
 pub async fn set_mcp_port<R: Runtime + 'static>(app: AppHandle<R>, port: u16) -> Result<mcp::McpServerOutcome, String> {
-    if !mcp::is_mcp_running() {
+    if !mcp::http_running() {
         return Ok(mcp::McpServerOutcome::Stopped);
     }
     let config = mcp::McpConfig::from_settings_and_env(Some(true), Some(port));
     mcp::rebind_interactive(app, config).await
 }
 
-/// Returns whether the MCP server is currently running.
+/// Returns whether the HTTP door is currently running.
 #[tauri::command]
 #[specta::specta]
 pub fn get_mcp_running() -> bool {
-    mcp::is_mcp_running()
+    mcp::http_running()
+}
+
+/// Returns whether the agent socket listens right now (`agents.enabled` on, and it bound).
+#[tauri::command]
+#[specta::specta]
+pub fn get_agent_socket_listening() -> bool {
+    mcp::is_agent_socket_listening()
 }
 
 /// Returns the port the MCP server is actually listening on, or null if not running.
@@ -97,5 +130,19 @@ mod tests {
             None
         );
         assert_eq!(toggle_event(false, &McpServerOutcome::Stopped), None);
+    }
+
+    #[test]
+    fn only_a_real_agent_start_or_stop_reaches_the_security_log() {
+        assert_eq!(
+            agents_toggle_event(false, true),
+            Some(SecurityEvent::McpServerTurnedOn { by: Initiator::User })
+        );
+        assert_eq!(
+            agents_toggle_event(true, false),
+            Some(SecurityEvent::McpServerTurnedOff { by: Initiator::User })
+        );
+        assert_eq!(agents_toggle_event(true, true), None);
+        assert_eq!(agents_toggle_event(false, false), None);
     }
 }

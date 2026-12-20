@@ -187,7 +187,7 @@ test.describe('Archive browsing', () => {
 
   // Extract-out: copy a file from inside the archive to the local pane. The scan
   // preview routes the archive-inner source through its `ArchiveVolume`
-  // (`scan_preview_source_volume`), so the cached preview has the real file count
+  // (`start_scan_preview`), so the cached preview has the real file count
   // instead of the 0-file `std::fs` result that stalled the copy at "0 files".
   test('copying a file out of the archive extracts it to the other pane', async ({ tauriPage }) => {
     await ensureAppReady(tauriPage)

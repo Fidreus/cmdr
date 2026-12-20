@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!--
+  Entitlements for the Cmdr app a release ships, and for a local release build signed with the
+  Developer ID identity. Two overlays name this file and embed `macos/embedded.provisionprofile`
+  beside it: the release pipeline's (`.github/workflows/release-pipeline.yml`, "Write the bundle
+  overlay") and `apps/desktop/scripts/local-release-signing.ts` for `pnpm build`. Every other
+  macOS build (dev, E2E, a local build without that identity) signs with the empty
+  `Entitlements.plist`.
+
+  ❌ Never move these keys into `Entitlements.plist`: `tauri.macos.conf.json` points every
+  macOS build at that file, and AMFI kills a bundle that claims them without a profile
+  listing them, at launch (exit 137).
+
+  The three keys let the app own one keychain access group, which holds the agent grant store
+  (`docs/specs/agent-grants-plan.md` § 7 and § 12). The profile ("Cmdr Developer ID") is what
+  makes AMFI accept them. None of them is a hardened-runtime hole: they name who this code is
+  and which keychain items it may reach; they change nothing about what may load into or
+  attach to the process (`docs/security.md` § Entitlements).
+
+  The release pipeline fails the release unless the signed app holds exactly these keys and
+  values, and `Contents/Helpers/cmdr` holds none (`scripts/macos-entitlements/`).
+-->
+<dict>
+	<key>com.apple.application-identifier</key>
+	<string>83H6YAQMNP.com.veszelovszki.cmdr</string>
+	<key>com.apple.developer.team-identifier</key>
+	<string>83H6YAQMNP</string>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>83H6YAQMNP.com.veszelovszki.cmdr.grants</string>
+	</array>
+</dict>
+</plist>

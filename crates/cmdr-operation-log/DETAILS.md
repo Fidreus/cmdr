@@ -55,8 +55,8 @@ A durable, cross-volume journal of every file mutation Cmdr performs: one `opera
 with the pipeline's `operation_id`), many `operation_items` rows beneath it. It answers "what did I do to my files, and
 can I undo it?" — provenance, rollback, indexed name search, and retention. Shipped: the durable store, capture at the
 chokepoint, the rollback engine, the read/search API + retention enforcement, and the MCP tools (`operations_list` /
-`operations_get` / `operations_rollback` — see `apps/desktop/src-tauri/src/tools/actions/DETAILS.md`). The UI (the Debug
-panel and the alpha dialog) builds on the read side.
+`operations_get` / `operations_rollback` — see `crates/cmdr-agent-tools/DETAILS.md`). The UI (the Debug panel and the
+alpha dialog) builds on the read side.
 
 ## Why a separate durable DB
 
@@ -496,11 +496,12 @@ frontend pushes every change through `set_operation_log_enabled` (`OperationLog:
   below.
 - **Native drag-out** is explicitly OUT of scope — the destination is another app, outside Cmdr; there's nothing to roll
   back to.
-- **Archive move-OUT** (`route_archive_move_out`, a compound extract-then-archive-rewrite) does NOT open an
-  operation-log op; its extract phase runs `copy_volumes_with_progress` with no journal target set, so it doesn't
-  journal. A copy/move INTO an archive DOES journal (via the compress/edit `ArchiveProvenance` path), but the plain
-  into-archive-edit convenience wrapper (`route_archive_copy_into`) defaults its `initiator` to `user` — an
-  MCP-initiated into-archive edit records `user`, a minor provenance gap on a rare, already-`not_rollbackable` path.
+- **Archive move-OUT** (`route_archive_move_out`, a compound extract-then-archive-rewrite) opens one `archive_edit` row
+  (subkind `Edit`, `not_rollbackable`: the rewrite can't be reversed) under the initiator its caller passes, and
+  finalizes it at the op's terminal. Its extract phase runs `copy_volumes_with_progress` with no journal target set, so
+  it writes no per-item rows. A copy/move INTO an archive journals the same way (via the compress/edit
+  `ArchiveProvenance` path), but the plain into-archive-edit convenience wrapper (`route_archive_copy_into`) defaults
+  its `initiator` to `user` — a minor provenance gap on a rare, already-`not_rollbackable` path.
 
 ### Volume capture — carrying the real volume id + honest overwrite
 
@@ -570,9 +571,24 @@ journaled. So **any phase-3 conflict resolution marks the operation not-rollback
 destination (phase 2 can't see that overwrite at all, since nothing collides inside a fresh staging directory),
 `DirectoryMerge` for a merge, `StagedConflictResolved` for a rename-aside or a Skip. Without that, a row would name a
 path holding a STRANGER's file, and since a move's inverse is a restore-move, a size-and-mtime match (plausible for a
-duplicate) would carry that stranger's file off to the source. **Known limit**: those rows still name the naive final
-path, so history and name search for such an operation point at a location the file isn't at. Correcting them needs an
-amend-a-row writer message; the not-rollbackable flag keeps it from doing harm meanwhile.
+duplicate) would carry that stranger's file off to the source.
+
+**A retracted source is rollbackable.** A Skip (or, for an op that requires a rollbackable result, any clash met in
+phase 3) discards the staged copy of a source, and the engine then calls `OpJournal::retract_source` for it: the journal
+takes back every row recorded for that source and everything under it, so nothing names a destination the move never
+reached, and the op stays eligible. The retraction is the writer message `RetractSource` (`src/writer/retract.rs`),
+queued behind the rows already sent, plus a sweep of the journal's own unsent buffer. It runs in ONE transaction with
+its summary change: the rows go, the folders they left empty lose their `operation_tree_dirs` rows (and their parents'
+`child_dirs`), so the summary still equals a from-scratch aggregate. A retracted DIR row can't do that (its folder's
+`self_seq` can't be unset by a delta), so the op's summary goes unbuilt and the next open rebuilds it. The issued counts
+drop by what was taken back, so completeness never reads a retraction as a dropped row. `retract_source` answers `false`
+when the writer couldn't say the rows are gone, and the caller then notes `StagedConflictResolved` as it always did. It
+answers how many rows went, and a caller that staged something for the source treats zero as unconfirmed too (a key that
+matched nothing leaves the rows). Any thread may call it: a per-op send-order lock is held across `record_items`' taking
+a batch and sending it and across a retraction's sweep and send, so no batch lands after the retraction that should
+cover it. Without a retraction (an op that doesn't require a rollbackable result) those rows still name the naive final
+path, so history and name search for such an operation point at a location the file isn't at, and the not-rollbackable
+flag keeps that from doing harm.
 
 ### Provenance — initiator threads through every write-start command
 
@@ -1086,9 +1102,9 @@ env-var hooks".
 
 ### Undoing a job: several operations, newest first
 
-`crates/cmdr-operations/src/rollback.rs::undo_operations` is the frontend-facing entry (IPC:
-`commands/operation_log.rs::undo_operations`; a yes to the MCP `operations_rollback` tool's question dispatches ONE op,
-and its caller polls). It exists for the Ask Cmdr rename rail, where one run can approve several batches.
+`crates/cmdr-operations/src/rollback/undo.rs::undo_operations` is the frontend-facing entry (IPC:
+`commands/operation_log.rs::undo_operations`; the MCP `operations_rollback` tool runs it on ONE op after a person's yes,
+and waits for its tally). It exists for the Ask Cmdr rename rail, where one run can approve several batches.
 
 - **Order is data safety, not cosmetics** (`rollback/order.rs::undo_order`). Batch one renames `a.txt` → `b.txt`; batch
   three then renames `c.txt` → `a.txt`. Newest-first, batch three vacates `a.txt` before batch one needs it back and
@@ -1310,8 +1326,8 @@ panel / alpha dialog / MCP tools. Two kinds of caller open their own short-lived
 `query.rs` (business logic — filtering, paging, dir-path resolution — lives there, never in the callers): the FE IPC
 surface is three thin pass-throughs (`commands/operation_log.rs`): `get_recent_operation_log_entries(limit, offset)`,
 `get_operation_log_detail(operation_id, item_limit, item_offset)`, and `get_operation_log_tree(operation_id, request)`
-(§ "The tree view"); the MCP `operations_list` / `operations_get` handlers (`tools/actions/operation_log.rs`) do the
-same off the MCP task.
+(§ "The tree view"); the MCP `operations_list` / `operations_get` handlers (`crates/cmdr-agent-tools/src/jobs/log.rs`)
+do the same off the MCP task, on a connection the host's `OperationLogReads` seam opens.
 
 - **A rollback is never listed as its own operation**: the feed and search take `rolls_back_op_id IS NULL`, and the
   original carries the state and the running reversal's id (§ "No rollback of a rollback").
@@ -1680,7 +1696,9 @@ view"), whose request, answer, and selection vocabulary both hosts pass through,
 (`rollback_operation_with_selection`, `execute_rollback_with_selection`, `SelectionRefusal`; § "Streaming + ordering"),
 and raised by two for where an item landed (`query::landed_at` and its answer `LandedAt`; § "Where an item landed"): no
 other read answers by an item's DESTINATION, and the rule that keeps the answer honest (a row speaks only for the node
-it recorded) sits beside the schema that stores the node, where a host reading raw rows would have to re-derive it
+it recorded) sits beside the schema that stores the node, where a host reading raw rows would have to re-derive it, and
+raised by one for the app's activity view (`query::operations_started_by`): a keyset feed over several initiators, which
+neither the offset-paged recent feed nor the single-initiator, end-ordered search answers
 (`scripts/check/checks/index-crate-isolation-ceilings.go`). A helper only this crate's tests call stays `#[cfg(test)]`
 (`OperationLogStore::conn` and `schema_version`, `query::coverage_is_complete`), so the count promises nothing to no
 caller. By module:
@@ -1692,7 +1710,8 @@ caller. By module:
   the IPC commands, the MCP tools, the dump tool, and the planner's app-side cells use.
 - **`query`**: the paged history read and indexed name search behind the IPC commands and MCP tools, the item tree's
   backfill job and the registry the hosts drive (§ "Tree summary"), its window (`operation_tree`) with its wire types (§
-  "The tree view"), and `landed_at` with its answer (§ "Where an item landed").
+  "The tree view"), `landed_at` with its answer (§ "Where an item landed"), and `operations_started_by`, the activity
+  view's keyset feed of the agents' operations.
 - **`writer`** and **`capture`**: the writer thread and the journal the write engine records through.
 - **`types`**: the typed classification tokens, which cross IPC, and `OperationId` (with its `as_str`, and a
   `Borrow<str>` so an id-keyed map answers a wire row's text), which the journal API and the write engine's public verbs

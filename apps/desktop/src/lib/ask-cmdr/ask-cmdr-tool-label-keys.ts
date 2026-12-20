@@ -28,6 +28,7 @@ export const TOOL_LABEL_KEYS: Partial<Record<string, PhaseKeys>> = {
   app_state: { doing: 'askCmdr.tool.appState.doing', done: 'askCmdr.tool.appState.done' },
   about_item: { doing: 'askCmdr.tool.aboutItem.doing', done: 'askCmdr.tool.aboutItem.done' },
   list_dir: { doing: 'askCmdr.tool.listDir.doing', done: 'askCmdr.tool.listDir.done' },
+  folder_sizes: { doing: 'askCmdr.tool.folderSizes.doing', done: 'askCmdr.tool.folderSizes.done' },
   list_pane_files: { doing: 'askCmdr.tool.listDir.doing', done: 'askCmdr.tool.listDir.done' },
   important_folders: { doing: 'askCmdr.tool.importantFolders.doing', done: 'askCmdr.tool.importantFolders.done' },
   folder_importance: { doing: 'askCmdr.tool.folderImportance.doing', done: 'askCmdr.tool.folderImportance.done' },
@@ -318,6 +319,56 @@ export const TOOL_LABEL_KEYS: Partial<Record<string, PhaseKeys>> = {
   cpu_diagnostics: {
     doing: 'askCmdr.tool.cpuDiagnostics.doing',
     done: 'askCmdr.tool.cpuDiagnostics.done',
+  },
+  operation_status: {
+    doing: 'askCmdr.tool.operationStatus.doing',
+    done: 'askCmdr.tool.operationStatus.done',
+  },
+  // The path-addressed writes say what their pane twins say: the same act, with no dialog to wait on.
+  create_folder: {
+    doing: 'askCmdr.tool.mkdir.doing',
+    done: 'askCmdr.tool.mkdir.done',
+    tried: 'askCmdr.tool.mkdir.tried',
+  },
+  create_file: {
+    doing: 'askCmdr.tool.mkfile.doing',
+    done: 'askCmdr.tool.mkfile.done',
+    tried: 'askCmdr.tool.mkfile.tried',
+  },
+  tag_items: {
+    doing: 'askCmdr.tool.tag.doing',
+    done: 'askCmdr.tool.tag.done',
+    tried: 'askCmdr.tool.tag.tried',
+  },
+  copy_items: {
+    doing: 'askCmdr.tool.copyItems.doing',
+    done: 'askCmdr.tool.copyItems.done',
+    tried: 'askCmdr.tool.copyItems.tried',
+  },
+  rename_items: {
+    doing: 'askCmdr.tool.renameItems.doing',
+    done: 'askCmdr.tool.renameItems.done',
+    tried: 'askCmdr.tool.renameItems.tried',
+  },
+  compress_items: {
+    doing: 'askCmdr.tool.compressItems.doing',
+    done: 'askCmdr.tool.compressItems.done',
+    tried: 'askCmdr.tool.compressItems.tried',
+  },
+  move_items: {
+    doing: 'askCmdr.tool.moveItems.doing',
+    done: 'askCmdr.tool.moveItems.done',
+    tried: 'askCmdr.tool.moveItems.tried',
+  },
+  trash_items: {
+    doing: 'askCmdr.tool.trashItems.doing',
+    done: 'askCmdr.tool.trashItems.done',
+    tried: 'askCmdr.tool.trashItems.tried',
+  },
+  extract_archive: {
+    doing: 'askCmdr.tool.extractArchive.doing',
+    done: 'askCmdr.tool.extractArchive.done',
+    tried: 'askCmdr.tool.extractArchive.tried',
   },
 }
 

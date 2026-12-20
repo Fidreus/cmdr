@@ -1,0 +1,204 @@
+//! macOS writes Finder tags: extended attributes through `Volume`, journaled, and the open panes' rows
+//! refreshed.
+
+use std::collections::BTreeMap;
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::Arc;
+
+use cmdr_agent_tools::{TagAction, TagChange, TagColor, TagSkip, TagSkipReason, Tags, TagsWritten};
+use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
+
+use crate::file_system::tags::TagReadError;
+use crate::file_system::tags_io::{TagVerb, TagWriteError, TagWrites, refresh_rows};
+use crate::tools::actions::tags::apply_tag_action;
+
+/// Finder tags are written here, by the one write the pane `tag` tool makes.
+pub(crate) fn tag_writer() -> Option<Arc<dyn Tags>> {
+    Some(Arc::new(AppTags))
+}
+
+/// The app's tag writes.
+struct AppTags;
+
+impl Tags for AppTags {
+    fn write<'a>(&'a self, change: TagChange) -> Pin<Box<dyn Future<Output = TagsWritten> + Send + 'a>> {
+        Box::pin(write(change))
+    }
+}
+
+/// The Finder color index (1..=7) of a color: what a tag's `color` field holds on disk.
+fn color_index(color: TagColor) -> u8 {
+    match color {
+        TagColor::Gray => 1,
+        TagColor::Green => 2,
+        TagColor::Purple => 3,
+        TagColor::Blue => 4,
+        TagColor::Yellow => 5,
+        TagColor::Red => 6,
+        TagColor::Orange => 7,
+    }
+}
+
+fn verb_of(action: TagAction) -> TagVerb {
+    match action {
+        TagAction::Set => TagVerb::Set,
+        TagAction::Toggle => TagVerb::Toggle,
+        TagAction::Clear => TagVerb::Clear,
+    }
+}
+
+async fn write(change: TagChange) -> TagsWritten {
+    let colors: Vec<u8> = change.colors.iter().copied().map(color_index).collect();
+    let mut written = TagWrites::default();
+    let applied = apply_tag_action(
+        Some(change.volume_id.as_str()),
+        verb_of(change.action),
+        &change.paths,
+        &colors,
+        &mut written,
+    )
+    .await;
+    let changed = written.changed_count() as u64;
+    // Journal what landed, even when a later file refused: those files changed.
+    let operation_id = written.journal_off_thread(change.initiator, applied.is_ok()).await;
+    match applied {
+        Ok(outcome) => {
+            refresh_open_panes(&change.volume_id, outcome.updates.iter().map(|(path, _)| path.as_str()));
+            TagsWritten {
+                changed,
+                unchanged: (outcome.updates.len() as u64).saturating_sub(changed),
+                skipped: outcome
+                    .skipped
+                    .iter()
+                    .map(|skip| TagSkip {
+                        path: skip.path.clone(),
+                        reason: match skip.reason {
+                            TagReadError::Unreadable(_) => TagSkipReason::Unreadable,
+                            TagReadError::Undecodable => TagSkipReason::Undecodable,
+                        },
+                    })
+                    .collect(),
+                operation_id,
+                stopped_at: None,
+            }
+        }
+        // The colors above are the seven real ones (`each_color_is_the_finder_index_its_name_has`),
+        // so a color the store refuses can't happen. If it ever did, files before it may have
+        // changed: the answer keeps what landed and the operation, like a refused write, and names
+        // no file (`stopped_at` is for a file a write refused at).
+        Err(TagWriteError::NotAColor(_)) => TagsWritten {
+            changed,
+            unchanged: 0,
+            skipped: Vec::new(),
+            operation_id,
+            stopped_at: None,
+        },
+        Err(TagWriteError::Refused { path, .. }) => TagsWritten {
+            changed,
+            unchanged: 0,
+            skipped: Vec::new(),
+            operation_id,
+            stopped_at: Some(path),
+        },
+    }
+}
+
+/// Re-reads the rows the panes show for `paths`, so the colored dots show at once. A pane
+/// showing none of them costs nothing (`tags_io::refresh_rows`).
+fn refresh_open_panes<'a>(volume_id: &str, paths: impl Iterator<Item = &'a str>) {
+    let mut by_folder: BTreeMap<String, (AppPathBuf, Vec<AppPathBuf>)> = BTreeMap::new();
+    for text in paths {
+        let Ok(path) = crate::app_text::parse_on_volume(text) else {
+            continue;
+        };
+        if let Some(parent) = path.parent() {
+            let folder = by_folder
+                .entry(parent.wire().into_owned())
+                .or_insert_with(|| (parent.to_owned(), Vec::new()));
+            folder.1.push(path);
+        }
+    }
+    for (_, (folder, rows)) in by_folder {
+        refresh_rows(volume_id, &folder, rows);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::file_system::tags::{TAGS_XATTR, system_color_name};
+    use cmdr_operation_log::types::Initiator;
+
+    /// The seam's colors name the Finder indexes the pane tool's names do.
+    #[test]
+    fn each_color_is_the_finder_index_its_name_has() {
+        for (color, name) in [
+            (TagColor::Red, "red"),
+            (TagColor::Orange, "orange"),
+            (TagColor::Yellow, "yellow"),
+            (TagColor::Green, "green"),
+            (TagColor::Blue, "blue"),
+            (TagColor::Purple, "purple"),
+            (TagColor::Gray, "gray"),
+        ] {
+            assert_eq!(
+                Some(color_index(color)),
+                crate::tools::actions::tags::color_index(name),
+                "{name}"
+            );
+            let canonical = system_color_name(color_index(color)).expect("a system color");
+            assert!(canonical.eq_ignore_ascii_case(name), "{canonical} vs {name}");
+        }
+    }
+
+    /// A real write over a local disk: what changed, what was already as asked, and a file whose tags
+    /// can't be read whole is left alone and named, its bytes untouched.
+    #[tokio::test]
+    async fn the_seam_writes_counts_and_skips_as_the_tool_answers() {
+        const DISK: &str = "hosted-tags-test-disk";
+        let disk =
+            cmdr_local::LocalPosixVolume::local_folder("Disk", "/", cmdr_fs::volume::host::VolumeHost::detached());
+        crate::file_system::volume::manager::get_volume_manager().register(DISK, Arc::new(disk));
+        let dir = crate::test_support::TestDir::new(&format!("hosted_tags_{}", std::process::id()));
+        let plain = dir.join("plain.txt");
+        let garbled = dir.join("garbled.txt");
+        std::fs::write(&plain, b"x").unwrap();
+        std::fs::write(&garbled, b"x").unwrap();
+        xattr::set(&garbled, TAGS_XATTR, b"garbage").unwrap();
+        let paths = vec![
+            plain.to_string_lossy().into_owned(),
+            garbled.to_string_lossy().into_owned(),
+        ];
+        let change = |action, colors: Vec<TagColor>| TagChange {
+            volume_id: DISK.to_string(),
+            paths: paths.clone(),
+            action,
+            colors,
+            initiator: Initiator::AiClient,
+        };
+
+        let first = write(change(TagAction::Set, vec![TagColor::Red])).await;
+        assert_eq!((first.changed, first.unchanged), (1, 0));
+        assert_eq!(first.skipped.len(), 1);
+        assert_eq!(first.skipped[0].path, paths[1]);
+        assert_eq!(first.skipped[0].reason, TagSkipReason::Undecodable);
+        assert!(first.stopped_at.is_none());
+        assert!(
+            xattr::get(&plain, TAGS_XATTR).unwrap().is_some(),
+            "the readable file was tagged"
+        );
+        assert_eq!(
+            xattr::get(&garbled, TAGS_XATTR).unwrap().as_deref(),
+            Some(&b"garbage"[..]),
+            "the one it couldn't read whole is left as it was"
+        );
+
+        let again = write(change(TagAction::Set, vec![TagColor::Red])).await;
+        assert_eq!(
+            (again.changed, again.unchanged),
+            (0, 1),
+            "already as asked writes nothing"
+        );
+    }
+}

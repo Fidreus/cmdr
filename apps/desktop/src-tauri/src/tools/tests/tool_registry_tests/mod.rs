@@ -3,6 +3,7 @@
 //!
 //! - `schemas.rs` — the tool set and every tool's declared JSON schema.
 //! - `access.rs` — the access classes, the allowlists, and what `admit` makes of them across the table.
+//! - `reach.rs` — the `reach` column and its hand-written lists.
 //! - `schema_gate.rs` — `validate_params`, which refuses a call its tool's schema never allowed.
 //!
 //! They live beside the table rather than inline in `table.rs`, so that authored source
@@ -10,6 +11,7 @@
 //! they drive only the public registry surface, so no `super` access is needed.
 
 mod access;
+mod reach;
 mod schema_gate;
 mod schemas;
 
@@ -75,6 +77,7 @@ const EXPECTED_TOOL_NAMES: &[&str] = &[
     "search_photos",
     "image_facts",
     "list_dir",
+    "folder_sizes",
     "memory_diagnostics",
     "cpu_diagnostics",
     "app_state",
@@ -96,4 +99,14 @@ const EXPECTED_TOOL_NAMES: &[&str] = &[
     "compare_folders",
     "find_copies",
     "propose_sync",
+    "operation_status",
+    "create_folder",
+    "create_file",
+    "tag_items",
+    "copy_items",
+    "rename_items",
+    "compress_items",
+    "move_items",
+    "trash_items",
+    "extract_archive",
 ];

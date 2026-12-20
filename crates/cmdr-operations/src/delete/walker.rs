@@ -100,10 +100,10 @@ pub(crate) fn delete_files_with_progress_inner(
                 preview_id,
                 operation_id
             );
-            scan_sources(sources, state, events, operation_id, WriteOperationType::Delete)?
+            scan_sources(sources, None, state, events, operation_id, WriteOperationType::Delete)?
         }
     } else {
-        scan_sources(sources, state, events, operation_id, WriteOperationType::Delete)?
+        scan_sources(sources, None, state, events, operation_id, WriteOperationType::Delete)?
     };
 
     // Handle dry-run mode (delete has no conflicts)

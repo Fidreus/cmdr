@@ -41,6 +41,26 @@ use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{MutationEvent, Volume};
 use cmdr_operation_log::types::OperationId;
 
+/// What a managed create answered, so a caller never guesses from a string which of the two it got.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CreateOutcome {
+    /// The entry exists: its app path.
+    Created(String),
+    /// The parent is inside a zip, so the create is an archive edit running as its own operation:
+    /// that operation's id. Nothing exists yet.
+    ArchiveEditStarted(String),
+}
+
+impl CreateOutcome {
+    /// The one string the outcome carries (a path, or the edit's operation id), for a surface that
+    /// has no use for the difference (the window's reply, a test door).
+    pub fn into_text(self) -> String {
+        match self {
+            Self::Created(text) | Self::ArchiveEditStarted(text) => text,
+        }
+    }
+}
+
 /// Whether a routed archive add creates a directory entry or an empty file.
 enum ArchiveEntryKind {
     Dir,
@@ -106,6 +126,7 @@ impl Operations {
             initiator,
         )
         .await
+        .map(CreateOutcome::into_text)
     }
 
     /// [`Self::create_directory_managed`] as the operation `operation_id`: the
@@ -119,7 +140,7 @@ impl Operations {
         parent: AppPathBuf,
         name: String,
         initiator: cmdr_operation_log::types::Initiator,
-    ) -> Result<String, MutationError> {
+    ) -> Result<CreateOutcome, MutationError> {
         // Wrapped, not emitted per branch: the archive route is an early return and
         // the instant path has three `?`s after it, so any in-body emit would count a
         // biased subset. See `rename_managed`, which is wrapped for the same reason.
@@ -148,6 +169,7 @@ impl Operations {
             initiator,
         )
         .await
+        .map(CreateOutcome::into_text)
     }
 
     /// [`Self::create_file_managed`] as the operation `operation_id`; see
@@ -159,7 +181,7 @@ impl Operations {
         parent: AppPathBuf,
         name: String,
         initiator: cmdr_operation_log::types::Initiator,
-    ) -> Result<String, MutationError> {
+    ) -> Result<CreateOutcome, MutationError> {
         // Wrapped, not emitted per branch: the archive route is an early return and
         // the instant path has three `?`s after it, so any in-body emit would count a
         // biased subset. See `rename_managed`, which is wrapped for the same reason.
@@ -179,7 +201,7 @@ async fn create_directory_managed_inner(
     parent: AppPathBuf,
     name: String,
     initiator: cmdr_operation_log::types::Initiator,
-) -> (Result<String, MutationError>, InstantTarget) {
+) -> (Result<CreateOutcome, MutationError>, InstantTarget) {
     // A parent that crosses into a `.zip` means the new folder lands INSIDE the
     // archive: route to the managed archive-edit driver (an O(archive) rewrite
     // with a real progress bar), not the instant path. Returns the operation id
@@ -188,7 +210,9 @@ async fn create_directory_managed_inner(
     // (direct SMB / MTP) routes too.
     if parent_crosses_archive_boundary(engine.host(), volume_id.as_deref(), &parent).await {
         return (
-            route_archive_create(engine, &parent, &name, ArchiveEntryKind::Dir, volume_id).await,
+            route_archive_create(engine, &parent, &name, ArchiveEntryKind::Dir, volume_id)
+                .await
+                .map(CreateOutcome::ArchiveEditStarted),
             InstantTarget::Archive,
         );
     }
@@ -267,7 +291,10 @@ async fn create_directory_managed_inner(
     if should_emit_synthetic_diff(engine.host(), volume_id_for_diff.as_deref()) {
         created.patch_listings(engine.host(), volume_id_for_diff.as_deref());
     }
-    (Ok(created.placed.wire().into_owned()), InstantTarget::Volume)
+    (
+        Ok(CreateOutcome::Created(created.placed.wire().into_owned())),
+        InstantTarget::Volume,
+    )
 }
 
 /// The create itself. Returns where the new entry landed alongside its result, so
@@ -279,13 +306,15 @@ async fn create_file_managed_inner(
     parent: AppPathBuf,
     name: String,
     initiator: cmdr_operation_log::types::Initiator,
-) -> (Result<String, MutationError>, InstantTarget) {
+) -> (Result<CreateOutcome, MutationError>, InstantTarget) {
     // See `create_directory_managed`: a `.zip`-crossing parent routes the new
     // (empty) file into the archive via the managed edit driver (parent-aware, so
     // a REMOTE zip routes too).
     if parent_crosses_archive_boundary(engine.host(), volume_id.as_deref(), &parent).await {
         return (
-            route_archive_create(engine, &parent, &name, ArchiveEntryKind::File, volume_id).await,
+            route_archive_create(engine, &parent, &name, ArchiveEntryKind::File, volume_id)
+                .await
+                .map(CreateOutcome::ArchiveEditStarted),
             InstantTarget::Archive,
         );
     }
@@ -358,7 +387,10 @@ async fn create_file_managed_inner(
     if should_emit_synthetic_diff(engine.host(), volume_id_for_diff.as_deref()) {
         created.patch_listings(engine.host(), volume_id_for_diff.as_deref());
     }
-    (Ok(created.placed.wire().into_owned()), InstantTarget::Volume)
+    (
+        Ok(CreateOutcome::Created(created.placed.wire().into_owned())),
+        InstantTarget::Volume,
+    )
 }
 
 /// Routes an in-archive mkdir/mkfile to the managed archive-edit driver. Builds

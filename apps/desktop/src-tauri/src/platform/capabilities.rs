@@ -87,4 +87,7 @@ pub struct PlatformCapabilities {
     /// Cmdr can read its own threads' names and CPU times (the `cpu_diagnostics` tool). No UI asks:
     /// it decides whether that tool exists on this OS.
     pub cpu_diagnostics: bool,
+    /// This build carries the MCP server's HTTP door (debug and E2E builds, `mcp::HTTP_DOOR`), so
+    /// its switch and port setting exist. Release builds reach agents through the socket alone.
+    pub mcp_http_door: bool,
 }

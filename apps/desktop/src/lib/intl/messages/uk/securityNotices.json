@@ -62,5 +62,21 @@
   "securityNotices.updateNotGenuine.openWebsite": "Відкрити getcmdr.com",
   "@securityNotices.updateNotGenuine.openWebsite": {
     "sourceHash": "077f325"
+  },
+  "securityNotices.agentGrantsOff.title": "Агенти не можуть отримати доступ у цій копії Cmdr",
+  "@securityNotices.agentGrantsOff.title": {
+    "sourceHash": "babf22a"
+  },
+  "securityNotices.agentGrantsOff.body": "Агенти не можуть отримати доступ у цій копії Cmdr, тож їхні виклики не пройдуть.",
+  "@securityNotices.agentGrantsOff.body": {
+    "sourceHash": "8221067"
+  },
+  "securityNotices.agentGrantsSetAside.title": "Cmdr відклав те, що дозволено агентам",
+  "@securityNotices.agentGrantsSetAside.title": {
+    "sourceHash": "4dc772a"
+  },
+  "securityNotices.agentGrantsSetAside.body": "Cmdr не вдалося прочитати, що дозволено агентам, тож ці дані відкладено. Коли агент попросить, дозвольте йому знову.",
+  "@securityNotices.agentGrantsSetAside.body": {
+    "sourceHash": "ed3d6ae"
   }
 }

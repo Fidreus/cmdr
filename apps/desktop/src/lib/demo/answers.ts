@@ -64,6 +64,7 @@ export const silentCommands = [
   'recordSettingsDefaults',
   'updateFileWatcherDebounce',
   'trackEvent',
+  'recordCommandUse',
   'updateServiceResolveTimeout',
   'setErrorReportsEnabled',
   'setSecurityLogEnabled',
@@ -74,6 +75,10 @@ export const silentCommands = [
   'updateFocusedPane',
   'unwatchVolumeSpace',
   'drainPendingReveals',
+  // Background mode: a page is never sent away, so there's no window to rebuild or close.
+  'backgroundMainReady',
+  'backgroundCloseSheetShown',
+  'backgroundCloseSheetAnswered',
   'updateServicesSelection',
   'updatePaneTabs',
   'updateLeftPaneState',
@@ -166,6 +171,7 @@ export const appAnswers = {
     reportsDisabled: false,
     securityLogRequired: false,
     smbEncryptionRequired: false,
+    agentAccessDisabled: false,
     // No updater in a browser: nothing to check for.
     updates: { kind: 'disabled' },
     ai: { mode: 'allowed', allowedCloudHosts: null },
@@ -190,6 +196,7 @@ export const appAnswers = {
   // The demo paints the house font only (`system`), and its engine keeps widths in memory: nothing to prune.
   pruneFontMetrics: () => 0,
   takeStateRecoveries: empty,
+  takeLaunchSecurityNotices: empty,
   // Nothing in the demo writes a list to disk, so nothing is ever left unsaved.
   takeUnsavedLists: empty,
   retryUnsavedList: () => ({ kind: 'nothing_pending' }),
@@ -200,6 +207,8 @@ export const appAnswers = {
   getLaunchDayCount: () => 1,
   getRevealHandlerState: () => ({ state: { kind: 'notRegistered' }, blockedBy: null }),
   getDockPinState: () => ({ kind: 'alreadyPinned' }),
+  // A page can't be a login item, so "Open Cmdr at login" shows greyed with its reason.
+  getOpenAtLogin: () => 'unavailable',
   // A page can't switch the visitor's keyboard; `unknown` keeps the F-keys offer quiet.
   getFunctionKeyMode: () => 'unknown',
   getFinderExtensionStatus: none,

@@ -29,6 +29,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use super::transfer_error::{PathRole, PathedVolumeError, failed_path_text};
+use crate::types::ByteBudget;
 use cmdr_fs::metadata::{CarriedMetadata, MetadataClasses};
 use cmdr_fs::pluralize::pluralize_grouped;
 use cmdr_fs::volume::{ScanStop, StoredProgress, StreamLength, VolumeError, VolumeReadStream};
@@ -87,6 +88,7 @@ pub(super) fn watch(
     stream: Box<dyn VolumeReadStream>,
     source_path: &AppPath,
     declared: StreamLength,
+    budget: Option<ByteBudget>,
 ) -> (Box<dyn VolumeReadStream>, SourceReads) {
     let reads = SourceReads::new(false);
     let watched = Box::new(WatchedStream {
@@ -96,6 +98,7 @@ pub(super) fn watch(
         source_path: failed_path_text(source_path),
         declared,
         delivered: 0,
+        budget,
     });
     (watched, reads)
 }
@@ -109,12 +112,31 @@ struct WatchedStream {
     declared: StreamLength,
     /// Bytes handed out so far.
     delivered: u64,
+    /// The operation's byte budget, counted on what the stream really delivers.
+    budget: Option<ByteBudget>,
 }
 
 impl WatchedStream {
     /// The chunk as the destination should see it: a stream that broke its
     /// declared length turns into `SourceChanged`.
     fn held_to_length(&mut self, chunk: Option<Result<Vec<u8>, VolumeError>>) -> Option<Result<Vec<u8>, VolumeError>> {
+        // The budget counts what the stream really delivers, declared length or none.
+        if let (Some(budget), Some(Ok(bytes))) = (&self.budget, &chunk)
+            && !budget.spend(bytes.len() as u64)
+        {
+            log::warn!(
+                target: "copy",
+                "source_reads: {} passed the operation's {} budget; failing the file rather than landing it",
+                cmdr_fs::log_private::LogPrivate::file_path(&self.source_path),
+                pluralize_grouped(budget.most(), "byte"),
+            );
+            return Some(Err(VolumeError::StorageFull {
+                message: cmdr_fs::error_detail::ErrorDetail::at_path(
+                    "the operation passed its byte budget while reading",
+                    &self.source_path,
+                ),
+            }));
+        }
         let StreamLength::Known(declared) = self.declared else {
             return chunk;
         };

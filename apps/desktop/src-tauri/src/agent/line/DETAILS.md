@@ -85,7 +85,7 @@ Taking it as a value keeps the function pure; a caller with no root passes `None
    reads as `LocationMiss { miss }`: still not staged, and the line says why. Mixed problems stay `NotStaged`.
 7. `problem` → `Refused(Problem)`: the schema gate and a handler problem look the same, and we won't add a key.
 8. `refused: <token>` → `Refused(Memory { refusal })` via `MemoryRefusalKind::from_token` (unknown → `Other`).
-9. `miss: <token>` → `LocationMiss { miss }`, the location contract's typed miss (`location/miss.rs::MissToken`), on
+9. `miss: <token>` → `LocationMiss { miss }`, the location contract's typed miss (`crates/cmdr-agent-tools/src/place/miss.rs` `MissToken`), on
    any tool that takes a place. A token this build doesn't know falls through to the success shapes, so to `Answered`.
 10. The per-tool success shape, else `Answered`.
 
@@ -97,7 +97,7 @@ Per-tool success shapes:
   `list_dir` read sets `totalIsLowerBound`, which makes the count a `lowerBound`.
 - `search` → `Matches { returned, matchCount, lowerBound }`, or `NothingFound { lowerBound }` at zero. `lowerBound` is
   `!coverage.complete || coverage.capped`, the same rule that puts the `≥` on `matchCountHuman`
-  (`../../tools/actions/DETAILS.md` § The search result). `countOnly` gives `returned: 0` with a real count.
+  (`crates/cmdr-agent-tools/DETAILS.md` § The `search` tool). `countOnly` gives `returned: 0` with a real count.
 - `search_photos` → the same pair over its `total`, a lower bound when any volume is `incomplete` or `indexing`.
 - `imageIndexingOff` / `semanticModelNotInstalled` (both photo tools) → `IndexUnavailable { reason }`, which is ok:
   the tool answered honestly that the index can't.

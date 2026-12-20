@@ -85,6 +85,7 @@ mod archive_edit;
 mod attributes;
 #[cfg(not(target_family = "wasm"))]
 mod cancellable;
+mod carried_protected;
 mod compress_estimate;
 mod conflict;
 mod conflict_checks;
@@ -147,6 +148,10 @@ mod source_entry;
 #[cfg(test)]
 mod typed_new_name_tests;
 // The engine half of "paste clipboard content as a file"; its only caller is macOS.
+#[cfg(test)]
+mod agent_landing_tests;
+#[cfg(test)]
+mod agent_trash_tests;
 #[cfg(target_os = "macos")]
 mod create_numbered;
 #[cfg(test)]
@@ -160,6 +165,7 @@ mod refused_names_latch;
 mod rename;
 mod rename_probe;
 mod reversal;
+mod reversibility;
 mod rollback;
 mod routed_writes;
 #[cfg(test)]
@@ -184,9 +190,12 @@ mod scope;
 mod scratch_dir;
 #[cfg(all(test, feature = "shuttle"))]
 mod shuttle_support;
+mod skip_list;
 mod source_binding;
 mod source_keys;
 mod sources_gone_slot;
+#[cfg(test)]
+mod start_answers_tests;
 #[cfg(not(target_family = "wasm"))]
 mod start_clock;
 #[cfg(not(target_family = "wasm"))]
@@ -221,6 +230,7 @@ use std::sync::Arc;
 // ============================================================================
 
 // The handle and its builder.
+pub use carried_protected::{CarriedProtected, CarryUnchecked};
 pub use handle::OperationsBuilder;
 /// Why a second `Operations::claim_ledger` refused.
 pub use in_flight_temps::AlreadyClaimed;
@@ -244,6 +254,7 @@ pub use tree_view::TransferTreeViewError;
 
 // Instant mutations: the typed refusal, the reply-within-a-deadline contract
 // (`mutation_reply.rs`), and rename's batch and validity vocabulary.
+pub use create::CreateOutcome;
 pub use mutation_error::MutationError;
 pub use mutation_reply::{MUTATION_REPLY_DEADLINE, Replied, reply_or_hand_off, reply_within};
 pub use mutation_reply::{MutationReply, MutationSettled};
@@ -285,18 +296,24 @@ pub use rename::same_local_file;
 pub use rename_probe::local_move_is_rename;
 pub use routing::resolve_dest_path;
 
+// Asked before an agent's write: is it fully rollbackable (`reversibility.rs`)?
+pub use reversibility::{PlannedWrite, Reversibility, ReversibilityQuery, ReversibilityUnknown};
+
 // The wire vocabulary: payloads, configs, and typed outcomes.
 pub use types::{
-    CompressEncryption, ConflictId, ConflictInfo, ConflictResolution, ConflictResolutionOutcome, DryRunResult,
-    HomeFolderAction, KnownSize, LeftoversKeptEvent, LifecycleStatus, LockedSourcesAnswer, LockedSourcesAnswerOutcome,
-    OperationStatus, ReadOnlySide, RetryOutcome, ScanPreviewCancelledEvent, ScanPreviewCompleteEvent,
-    ScanPreviewErrorEvent, ScanPreviewProgressEvent, ScanPreviewPurpose, ScanPreviewRefusal, ScanPreviewStartResult,
-    ScanProgressEvent, SourceItemOutcome, SourcesGoneAnswerOutcome, TransferActivity, TransferLeaves, VolumeCopyConfig,
-    WriteCancelledEvent, WriteCompleteEvent, WriteConflictEvent, WriteConflictResolvedEvent, WriteErrorEvent,
-    WriteLockedSourcesEvent, WriteOperationConfig, WriteOperationError, WriteOperationPhase, WriteOperationStartResult,
-    WriteOperationType, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent, WriteSourceItemsDoneEvent,
-    WriteSourcesGoneEvent,
+    ClashAnswer, CompressEncryption, ConflictId, ConflictInfo, ConflictResolution, ConflictResolutionOutcome,
+    DryRunResult, HomeFolderAction, KnownSize, LeftoversKeptEvent, LifecycleStatus, LockedSourcesAnswer,
+    LockedSourcesAnswerOutcome, OperationStatus, ReadOnlySide, RetryOutcome, ScanPreviewCancelledEvent,
+    ScanPreviewCompleteEvent, ScanPreviewErrorEvent, ScanPreviewProgressEvent, ScanPreviewPurpose, ScanPreviewRefusal,
+    ScanPreviewStartResult, ScanProgressEvent, SourceItemOutcome, SourcesGoneAnswerOutcome, TransferActivity,
+    TransferLeaves, VolumeCopyConfig, WriteCancelledEvent, WriteCompleteEvent, WriteConflictEvent,
+    WriteConflictResolvedEvent, WriteErrorEvent, WriteLockedSourcesEvent, WriteOperationConfig, WriteOperationError,
+    WriteOperationPhase, WriteOperationStartResult, WriteOperationType, WriteProgressEvent, WriteSettledEvent,
+    WriteSourceItemDoneEvent, WriteSourceItemsDoneEvent, WriteSourcesGoneEvent,
 };
+// What an agent's operation answers by itself, and the skip list it settles with
+// (`types/start_answers.rs`).
+pub use types::{AgreedGround, DestinationEntry, SkipCause, SkippedItem, SkippedItems, StartAnswers};
 
 // What the app-side test cells reach beyond the list above.
 #[cfg(any(test, feature = "testing"))]
@@ -479,12 +496,18 @@ mod journal_row_shape_tests;
 mod landed_node_undo_tests;
 #[cfg(test)]
 mod named_leaf_entry_tests;
+// The local move engine's own entry, driven by the engine's cells only.
+#[cfg(all(test, not(target_family = "wasm")))]
+mod local_move_entry;
 #[cfg(test)]
 mod named_leaf_undo_tests;
 #[cfg(test)]
 mod named_leaves_tests;
 #[cfg(test)]
 mod named_leaves_volume_tests;
+// One move door: the local engine runs every local move, whichever start reached it (typed-core TC2a).
+#[cfg(test)]
+mod one_move_door_tests;
 #[cfg(test)]
 mod repeated_sources_tests;
 #[cfg(test)]
@@ -497,6 +520,9 @@ mod scan_bridge_tests;
 // How long a 200,000-file move takes to start and to cancel (#1952); ignored, run by hand.
 #[cfg(test)]
 mod move_start_scale_tests;
+// How long each move start takes to start, door against door (typed-core TC2a's bound); ignored, run by hand.
+#[cfg(test)]
+mod move_door_bench_tests;
 // A local move that renames in place frees the scan preview it never reads (#1949).
 #[cfg(test)]
 mod rename_preview_tests;
@@ -509,6 +535,8 @@ mod scan_pause_tests;
 mod scan_preview_listing_progress_tests;
 #[cfg(test)]
 mod scan_preview_oracle_tests;
+#[cfg(test)]
+mod scan_preview_routing_tests;
 #[cfg(test)]
 mod scan_preview_tests;
 // A transfer's preview builds the operation's live tree, and only a transfer's.

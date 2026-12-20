@@ -1120,6 +1120,15 @@ export const commands = {
    */
   statPathsKinds: (paths: string[]) => __TAURI_INVOKE<TimedOut<(boolean | null)[]>>('stat_paths_kinds', { paths }),
   /**
+   *  Whether the link at `path` on `volume_id` points at a folder: the look Enter takes at a link its
+   *  listing left unfollowed (a target it wasn't allowed to touch while the Full Disk Access question
+   *  was open). A person chose to open it, so following it now is right, and a
+   *  macOS prompt there is expected. Bounded: a dead mount reads as `false` after the timeout.
+   *  Only a volume with local files answers; any other has no local target to follow.
+   */
+  linkTargetIsDir: (volumeId: string, path: string) =>
+    __TAURI_INVOKE<boolean>('link_target_is_dir', { volumeId, path }),
+  /**
    *  `paths` (index-aligned) in the spelling `volume_id` stores them under. A path
    *  with no other stored spelling, an ambiguous one, or a volume that isn't
    *  registered comes back as given.
@@ -1198,61 +1207,9 @@ export const commands = {
    */
   benchmarkLog: (message: string) => __TAURI_INVOKE<void>('benchmark_log', { message }),
   /**
-   *  Uses rename() for same-filesystem (instant), copy+delete for cross-filesystem.
-   *  Emits write-progress, write-complete, write-error, write-cancelled.
-   */
-  moveFiles: (
-    sources: string[],
-    destination: string,
-    config: {
-      // Progress update interval in milliseconds (default: 200)
-      progressIntervalMs?: number
-      conflictResolution?: ConflictResolution
-      /**
-       *  If true, only scan and detect conflicts without executing the operation.
-       *  Returns a DryRunResult with totals and conflicts.
-       */
-      dryRun?: boolean
-      // Preview scan ID to reuse cached scan results (from start_scan_preview)
-      previewId?: string | null
-      // Maximum number of conflicts to include in DryRunResult (default: 100)
-      maxConflictsToShow?: number
-      /**
-       *  Source filenames already known to conflict at the destination. See
-       *  `VolumeCopyConfig::pre_known_conflicts` for the full rationale.
-       */
-      preKnownConflicts?: string[]
-      // Explicit leaf name for a single copy or move; the destination still names its parent.
-      destinationName?: string | null
-      // What a copy does when the destination looks too small. See [`SpaceShortfall`].
-      spaceShortfall?: SpaceShortfall
-      /**
-       *  The top-level sources split into files and folders, for the queue row.
-       *  See [`ItemKinds`].
-       */
-      sourceKinds?: ItemKinds | null
-      /**
-       *  Whether the transfer leaves OS junk files (`cmdr_fs::os_junk_files`)
-       *  out of its destination. See `cmdr_fs::os_junk_files`.
-       */
-      osJunkFiles?: OsJunkFiles
-      /**
-       *  Trash only: whether a cloud-drive item every in-process route refused may go
-       *  through Finder (`delete/trash/platform/macos/finder.rs`). On from the person's
-       *  "Ask Finder to delete" click, or their "Always do this" setting; off for
-       *  everything else, so macOS's one-time automation prompt never comes as a surprise.
-       */
-      askFinderToTrash?: boolean
-    } | null,
-    initiator: Initiator,
-  ) =>
-    typedError<WriteOperationStartResult, WriteOperationError>(
-      __TAURI_INVOKE('move_files', { sources, destination, config, initiator }),
-    ),
-  /**
    *  Whether a same-`root` move from `source_folders` (the distinct folders HOLDING the
    *  sources, so a 200,000-file selection sends one path) into `destination` (the Move
-   *  dialog's box, as `move_files` takes it) renames in place: every folder on the
+   *  dialog's box, as `move_between_volumes` takes it) renames in place: every folder on the
    *  filesystem of the destination's nearest existing folder. A hint: the move still picks
    *  its engine per source. `false` on any doubt (an unreadable path, a timeout, a spent
    *  budget), which keeps the scan.
@@ -1260,7 +1217,7 @@ export const commands = {
   localMoveIsRename: (sourceFolders: string[], destination: string) =>
     __TAURI_INVOKE<boolean>('local_move_is_rename', { sourceFolders, destination }),
   /**
-   *  Recursively deletes files and directories. Same events as `move_files`.
+   *  Recursively deletes files and directories. Same events as `move_between_volumes`.
    *  When `volume_id` is provided and is not "root", routes through the Volume trait.
    */
   deleteFiles: (
@@ -1311,7 +1268,7 @@ export const commands = {
     typedError<WriteOperationStartResult, WriteOperationError>(
       __TAURI_INVOKE('delete_files', { sources, volumeId, config, initiator }),
     ),
-  // Moves files to macOS Trash. Same events as `move_files` but with `operationType: trash`.
+  // Moves files to macOS Trash. Same events as `move_between_volumes` but with `operationType: trash`.
   trashFiles: (
     sources: string[],
     itemSizes: number[] | null,
@@ -1618,6 +1575,21 @@ export const commands = {
        *  [`LinksNotSupported`](Self::LinksNotSupported).
        */
       | { type: 'links_need_developer_mode'; path: string }
+      /**
+       *  An agent's move would carry this protected entry along whole: a rename moves a folder in
+       *  one call and can't leave a child behind. `path` is what's protected where it sits
+       *  (credentials, a browser profile, Cmdr's data) or where it would land (an autostart place,
+       *  a repository's hooks). Refused after admission, before anything moved; only a person's yes
+       *  to that move, naming this entry, carries it (`StartAnswers::agreed`, `crate::carried_protected`).
+       */
+      | { type: 'holds_protected'; path: string }
+      /**
+       *  An agent's move would land an entry at `path`, in protected or autostart ground already
+       *  there (a repository's hooks, a launch agents folder) that the person's yes didn't cover,
+       *  or in Cmdr's own data. A rename can't leave the entry out, so it refuses after admission,
+       *  before anything moved (`crate::carried_protected`).
+       */
+      | { type: 'lands_protected'; path: string }
       | { type: 'cancelled'; message: string }
       /**
        *  Device was disconnected during the operation (USB, MTP, etc.).
@@ -2247,9 +2219,10 @@ export const commands = {
       }),
     ),
   /**
-   *  Unified move across volume types. Handles same-volume (native rename/move),
-   *  both-local (native move), cross-volume (copy+delete), and both directions
-   *  across a `.zip` boundary.
+   *  Unified move across volume types, and the window's ONE move door: the engine picks the
+   *  route (a local move runs the local engine, which renames within a filesystem and stages a
+   *  copy across one; the rest are same-volume, cross-volume, and both directions across a
+   *  `.zip` boundary), so the frontend sends the volumes and paths and nothing about an engine.
    */
   moveBetweenVolumes: (
     sourceVolumeId: string,
@@ -2837,9 +2810,19 @@ export const commands = {
    *  Answers its id at once; `SyncWalkProgress` reports each side's totals, and
    *  `sync_wait_ready` hears how the walk ended. `volumeNotFound` / `invalidPath`
    *  when a side can't be resolved, `rootsOverlap` when one root is or holds the other.
+   *
+   *  `proposal` is the id `propose_sync` made and the dialog carries (`None` for a person's own).
+   *  The backend holds what was proposed and who proposed it, so the webview can only point at a
+   *  proposal, and the session credits the run itself (`State::credited`): `sync_start` takes no
+   *  initiator.
    */
-  syncOpen: (left: SyncLocation, right: SyncLocation, mode: SyncMode, options: CompareOptions) =>
-    typedError<SyncOpened, SyncError>(__TAURI_INVOKE('sync_open', { left, right, mode, options })),
+  syncOpen: (
+    left: SyncLocation,
+    right: SyncLocation,
+    mode: SyncMode,
+    options: CompareOptions,
+    proposal: string | null,
+  ) => typedError<SyncOpened, SyncError>(__TAURI_INVOKE('sync_open', { left, right, mode, options, proposal })),
   /**
    *  Waits for the session's running walk or pass, then answers the grid's size and
    *  counts and the plan's review. Without a comparison, why: `rootUnreadable`,
@@ -2909,15 +2892,14 @@ export const commands = {
   syncSummary: (sessionId: string) => typedError<SyncReview, SyncError>(__TAURI_INVOKE('sync_summary', { sessionId })),
   /**
    *  Runs the reviewed plan as one Sync operation (queue row, progress, pause,
-   *  cancel), reporting progress every `progressIntervalMs` (the transfer dialogs'
+   *  cancel), credited to who the session says (a person's own dialog, or its proposer, mixed
+   *  when the plan changed since), reporting progress every `progressIntervalMs` (the transfer dialogs'
    *  setting). `reviewChanged` (with the new review) when anything it depends on
    *  changed since the last `sync_summary`; `guardRefused` while the guards refuse it.
    *  Copies whose source changed since the comparison are left out, and counted.
    */
-  syncStart: (sessionId: string, initiator: Initiator, progressIntervalMs: number) =>
-    typedError<SyncStartedAnswer, SyncError>(
-      __TAURI_INVOKE('sync_start', { sessionId, initiator, progressIntervalMs }),
-    ),
+  syncStart: (sessionId: string, progressIntervalMs: number) =>
+    typedError<SyncStartedAnswer, SyncError>(__TAURI_INVOKE('sync_start', { sessionId, progressIntervalMs })),
   // The saved presets, top to bottom.
   getSyncPresets: () => __TAURI_INVOKE<SyncPreset[]>('get_sync_presets'),
   /**
@@ -3377,7 +3359,8 @@ export const commands = {
   /**
    *  Shows a file list header's Sort by popup over `pane` (fire-and-forget): the three dates, the
    *  `requested` column's checked. At the pointer for a right-click, under the Full date header's
-   *  chevron (`anchor`) for its click or key. The pick comes back as `DateSortMenuPick`, carrying
+   *  chevron (`anchor`) for its click or key. `auto_column_widths` is a Full file pane's "Automatic
+   *  column widths" state, which adds that check below the dates (`None` leaves it out). The pick comes back as `DateSortMenuPick`, carrying
    *  `pane`, from `on_menu_event`, same shape as [`show_tab_context_menu`].
    */
   showDateSortMenu: (
@@ -3396,11 +3379,12 @@ export const commands = {
       // By when the item was added to its folder (macOS APFS and HFS+ only).
       | 'added'
       | null,
+    autoColumnWidths: boolean | null,
     anchor: {
       x: number
       y: number
     } | null,
-  ) => typedError<null, string>(__TAURI_INVOKE('show_date_sort_menu', { pane, requested, anchor })),
+  ) => typedError<null, string>(__TAURI_INVOKE('show_date_sort_menu', { pane, requested, autoColumnWidths, anchor })),
   /**
    *  Shows the function key bar's context menu (fire-and-forget): a single "Hide
    *  function key bar" item. The click is delivered asynchronously via the
@@ -3636,6 +3620,21 @@ export const commands = {
    *  to no props (the event still fires).
    */
   trackEvent: (name: string, propsJson: string) => __TAURI_INVOKE<void>('track_event', { name, propsJson }),
+  /**
+   *  Counts one run of a command, by how it was triggered (`analytics/command_tally.rs`). The main
+   *  window's dispatch core calls it for every command that ran; it only bumps a counter in memory,
+   *  and the heartbeat decides whether the counts are ever kept or sent.
+   */
+  recordCommandUse: (
+    commandId: string,
+    trigger: CommandTrigger,
+    caller:
+      // An outside MCP client.
+      | 'ai_client'
+      // Ask Cmdr.
+      | 'agent'
+      | null,
+  ) => __TAURI_INVOKE<void>('record_command_use', { commandId, trigger, caller }),
   /**
    *  Milliseconds until the next background update check is due, for an interval of `interval_ms`.
    *  Zero means "check now". Manual checks don't ask; they just run and report through
@@ -4073,10 +4072,12 @@ export const commands = {
    */
   getAiCustomHeadersStatus: (providerId: string) =>
     typedError<CustomHeadersStatus, AiApiKeyError>(__TAURI_INVOKE('get_ai_custom_headers_status', { providerId })),
-  // Returns whether the MCP server is currently running.
+  // Returns whether the HTTP door is currently running.
   getMcpRunning: () => __TAURI_INVOKE<boolean>('get_mcp_running'),
   // Returns the port the MCP server is actually listening on, or null if not running.
   getMcpPort: () => __TAURI_INVOKE<number | null>('get_mcp_port'),
+  // Returns whether the agent socket listens right now (`agents.enabled` on, and it bound).
+  getAgentSocketListening: () => __TAURI_INVOKE<boolean>('get_agent_socket_listening'),
   /**
    *  Returns the per-instance MCP bearer token, or null if the server isn't running.
    *  Used by the E2E harness (which runs outside the app) to authenticate `/mcp` requests
@@ -4232,6 +4233,11 @@ export const commands = {
   setSecurityLogEnabled: (value: boolean) => __TAURI_INVOKE<void>('set_security_log_enabled', { value }),
   // Shows the log file in Finder, or its folder while there's no file yet.
   revealSecurityLog: () => typedError<null, RevealSecurityLogError>(__TAURI_INVOKE('reveal_security_log')),
+  /**
+   *  The notices about launch that were raised before the main window listened (the grant store's, today). The main
+   *  window calls it right after it starts listening; a notice that also arrived as an event replaces itself in place.
+   */
+  takeLaunchSecurityNotices: () => __TAURI_INVOKE<SecurityNoticeRaised[]>('take_launch_security_notices'),
   /**
    *  Every state file Cmdr set aside since the last call, oldest first. The main window calls it at
    *  start and on each `state-recovery-queued` nudge; the queue drains, so each shows once.
@@ -5088,6 +5094,28 @@ export const commands = {
    *  doubles the Dock icon. See [`super::relaunch`].
    */
   relaunchApp: () => __TAURI_INVOKE<void>('relaunch_app'),
+  // The main window put the first-close sheet up, so the close waits for its answer.
+  backgroundCloseSheetShown: () => __TAURI_INVOKE<void>('background_close_sheet_shown'),
+  // The person answered the first-close sheet: `quit` for "Quit Cmdr", else "Got it".
+  backgroundCloseSheetAnswered: (quit: boolean) => __TAURI_INVOKE<void>('background_close_sheet_answered', { quit }),
+  /**
+   *  The main window's frontend is up and listening (`window-services.ts`, after its listeners).
+   *  After a rebuild, tools may act again and what the menu bar item asked for meanwhile runs. A
+   *  no-op on a window that was never sent away.
+   */
+  backgroundMainReady: () => __TAURI_INVOKE<void>('background_main_ready'),
+  /**
+   *  Whether Cmdr starts at login, read from the OS every time (someone can change it in System
+   *  Settings without Cmdr hearing).
+   */
+  getOpenAtLogin: () => __TAURI_INVOKE<LoginItemState>('get_open_at_login'),
+  /**
+   *  Turns start at login on or off, and answers the state the OS reports afterward. Refused
+   *  while background mode is off: a login launch starts with no window, which only background
+   *  mode can keep.
+   */
+  setOpenAtLogin: (enabled: boolean) =>
+    typedError<LoginItemState, string>(__TAURI_INVOKE('set_open_at_login', { enabled })),
   /**
    *  Why the picker this window just opened answered nothing. The webview calls it right
    *  after a `null` from `@tauri-apps/plugin-dialog`'s `open` / `save`, or from a Cmdr command
@@ -5244,6 +5272,17 @@ export const commands = {
     typedError<AskCmdrSendAccepted, AskCmdrSendRefusal>(
       __TAURI_INVOKE('ask_cmdr_send_message', { conversationId, text, attachments, deniedNames }),
     ),
+  // One page of the activity view, newest first, strictly after `before` (`None` = from the newest).
+  getActivityPage: (
+    before: {
+      atMs: number
+      store: ActivityStore
+      // The entry's id inside its store, padded so ids of one store sort as text.
+      id: string
+    } | null,
+    limit: number,
+    filter: ActivityFilter,
+  ) => typedError<ActivityPage, string>(__TAURI_INVOKE('get_activity_page', { before, limit, filter })),
   /**
    *  Stop the in-flight turn for a thread. Idempotent: an unknown id (already finished) trips
    *  nothing. A clean stop at the next tool boundary or stream chunk, not a hard abort.
@@ -7443,6 +7482,7 @@ export const commands = {
 /** Events */
 export const events = {
   accentColorChanged: makeEvent<AccentColorChanged>('accent-color-changed'),
+  activityChanged: makeEvent<ActivityChanged>('activity-changed'),
   agentWakeStaged: makeEvent<AgentWakeStaged>('agent-wake-staged'),
   agentWakeStatus: makeEvent<AgentWakeStatus>('agent-wake-status'),
   aiDownloadProgress: makeEvent<DownloadProgress>('ai-download-progress'),
@@ -7455,6 +7495,8 @@ export const events = {
   aiStarting: makeEvent<AiStarting>('ai-starting'),
   aiVerifying: makeEvent<AiVerifying>('ai-verifying'),
   askCmdrTurn: makeEvent<AskCmdrTurn>('ask-cmdr-turn'),
+  autoColumnWidthsPick: makeEvent<AutoColumnWidthsPick>('auto-column-widths-pick'),
+  backgroundCloseAsked: makeEvent<BackgroundCloseAsked>('background-close-asked'),
   bulkRenameCheckProgress: makeEvent<BulkRenameCheckProgress>('bulk-rename-check-progress'),
   clipboardPasteSettled: makeEvent<ClipboardPasteSettled>('clipboard-paste-settled'),
   closeAbout: makeEvent<CloseAbout>('close-about'),
@@ -8003,6 +8045,16 @@ export type AccessNotice =
   | { kind: 'smbDirectSignatureRefused'; volumeId: string }
   // An offered update didn't carry Cmdr's signature, so nothing was installed.
   | { kind: 'updateNotGenuine'; version: string; check: SignatureCheck }
+  /**
+   *  This copy of Cmdr has no place to keep agent grants (a source build, or a headless Linux), so agents'
+   *  calls don't go through. Raised once at launch; held for a window that opens after it (`held_at_launch`).
+   */
+  | { kind: 'agentGrantsOff' }
+  /**
+   *  Cmdr couldn't read what agents may do and set it aside, so each agent asks again. Raised once at launch;
+   *  held like [`AccessNotice::AgentGrantsOff`].
+   */
+  | { kind: 'agentGrantsSetAside' }
 
 // Why `set_action` left a row as it was. Typed, so the dialog words it.
 export type ActionRefusal =
@@ -8071,6 +8123,106 @@ export type ActiveTheme = {
   appearanceOverridden: boolean
 }
 
+// The activity history moved in `store`. Carries no path or content: it crosses to every window.
+export type ActivityChanged = {
+  store: ActivityStore
+}
+
+// The content-reading tools the security log names.
+export type ActivityContentTool =
+  | 'inspectFile'
+  | 'imageFacts'
+  | 'searchPhotos'
+  | 'multiRename'
+  | 'cmdrLogs'
+  | 'aboutItem'
+  | 'findCopies'
+  | 'aboutVerdict'
+
+/**
+ *  Where a page starts: the key of the last entry the previous page returned. Opaque to the
+ *  frontend, which only hands it back.
+ */
+export type ActivityCursor = {
+  atMs: number
+  store: ActivityStore
+  // The entry's id inside its store, padded so ids of one store sort as text.
+  id: string
+}
+
+// What happened.
+export type ActivityDetail =
+  /**
+   *  A tool read file contents. ❌ Never the contents: the paths (up to 50), how many there were,
+   *  and where the text went.
+   */
+  | { kind: 'fileRead'; tool: string; paths: string[]; pathCount: number; textReach: TextReach }
+  // The agent wrote or edited a note in its memory folder. ❌ Never what it wrote.
+  | { kind: 'memoryWrite'; tool: string; path: string | null }
+  // A wake looked and chose to say nothing. `reason` is the model's own short sentence.
+  | { kind: 'quietWake'; reason: string | null; folders: string[]; folderCount: number }
+  // A proposal group, with where it stands now.
+  | {
+      kind: 'proposal'
+      groupId: number
+      verb: ProposalVerb
+      status: ProposalStatus
+      displayName: string
+      rationale: string | null
+      decidedAtMs: number | null
+    }
+  /**
+   *  A file change in the operation log. Carries what the operation log's own one-line summary
+   *  is made of (`archive_subkind`, `items_done`), so the view words it the way that dialog does.
+   */
+  | {
+      kind: 'fileChange'
+      opId: string
+      opKind: OpKind
+      archiveSubkind: ArchiveSubkind | null
+      executionStatus: ExecutionStatus
+      rollbackState: RollbackState
+      itemCount: number
+      itemsDone: number
+    }
+  | { kind: 'security'; event: SecurityActivity }
+
+// One row of the activity view.
+export type ActivityEntry = {
+  // This entry's place in the order; hand the last one back as `before` for the next page.
+  key: ActivityCursor
+  atMs: number
+  source: ActivitySource
+  detail: ActivityDetail
+}
+
+// Empty lists mean everything.
+export type ActivityFilter = {
+  kinds: ActivityKindFilter[]
+  sources: ActivitySourceFilter[]
+}
+
+// The view's filter chips.
+export type ActivityKindFilter = 'reads' | 'memoryWrites' | 'quietWakes' | 'proposals' | 'fileChanges' | 'security'
+
+// Why the MCP server turned a request away.
+export type ActivityMcpRejection = 'missingToken' | 'wrongToken' | 'noTokenConfigured' | 'foreignOrigin'
+
+// Who switched the MCP server: the person in Settings, or Cmdr at launch from the saved setting.
+export type ActivityMcpSwitchedBy = 'person' | 'launch'
+
+// One page.
+export type ActivityPage = {
+  entries: ActivityEntry[]
+  // Where the next page starts, `None` when this one reached the end.
+  next: ActivityCursor | null
+  /**
+   *  Stores this page couldn't read, so the view can say what it's missing instead of showing a
+   *  shorter history as the whole one.
+   */
+  unavailable: ActivityStore[]
+}
+
 /**
  *  What the indexer is currently doing. More granular than `IndexPhase`
  *  (which tracks lifecycle: Disabled/Initializing/Running/ShuttingDown).
@@ -8094,6 +8246,49 @@ export type ActivityPhase =
    *  phase until the user rebuilds it. The terminal, unhappy sibling of `Idle`.
    */
   | 'failed'
+
+// Why a read of protected contents was refused.
+export type ActivityProtectedContent = 'credentials' | 'browserData' | 'messageStore' | 'cmdrData' | 'privateKey'
+
+// Who did it.
+export type ActivitySource =
+  // Ask Cmdr. `trigger` is `None` where the store doesn't say which kind of turn (a file change).
+  | { type: 'askCmdr'; trigger: ActivityTrigger | null }
+  // An outside MCP client, by its own name once it can give one (#1213).
+  | { type: 'outsideClient'; clientName: string | null }
+  // The person, in Settings (consent, the MCP server switch).
+  | { type: 'person' }
+  /**
+   *  The store doesn't say who: a proposal whose thread is gone, or a content refusal (the
+   *  security log keys those by tool only).
+   */
+  | { type: 'unattributed' }
+
+// Who to show. Person and unattributed entries show only when this is empty.
+export type ActivitySourceFilter = 'askCmdr' | 'outsideClients'
+
+/**
+ *  Which store an entry came from. The ORDER is the tie-break rank inside one millisecond, so
+ *  reordering the variants changes how a page splits ties (`page.rs`).
+ */
+export type ActivityStore =
+  // `main.db`'s `agent_activity`: reads, memory writes, quiet wakes.
+  | 'agent'
+  // `main.db`'s proposal spine: what the agent offered, and what the user answered.
+  | 'proposals'
+  // `operation-log.db`: file changes an agent or an outside client started.
+  | 'operations'
+  // `security-events.jsonl`: consent, the MCP server, refused clients, content reads and refusals.
+  | 'security'
+
+// Which kind of Ask Cmdr turn did it: the activity view's word for a [`TurnOrigin`].
+export type ActivityTrigger =
+  // The user asked in the rail.
+  | 'chat'
+  // The proactive loop started it on its own.
+  | 'wake'
+  // The follow-up turn after the user turned a sweep down.
+  | 'followUp'
 
 /**
  *  Why a connect didn't produce a volume, as the frontend branches on it.
@@ -9126,6 +9321,71 @@ export type AskFacts =
     }
   | { kind: 'removeServer'; hostId: string; name: string }
   | { kind: 'indexing'; action: IndexingAction; volumeId: string; name: string }
+  // A write by path that moves existing things: copy, move, trash, compress, rename.
+  | {
+      kind: 'pathWrite'
+      action: PathWriteAction
+      // How many top-level items it acts on.
+      itemCount: number
+      /**
+       *  The first few items, each with the folder it sits in: the question lists them, so an
+       *  injected second source can't hide behind "and one more".
+       */
+      items: PathWriteItem[]
+      /**
+       *  The folder (or archive) it lands in, as a person reads the path. `None` for a trash or
+       *  a rename, which land nowhere.
+       */
+      shownDestination: string | null
+      /**
+       *  Where the destination really is, when that isn't the path it was named by (a link, or
+       *  another spelling): the place the write would land.
+       */
+      resolvedDestination: string | null
+      // The destination's volume, by the name a person knows.
+      destinationVolume: string | null
+      // What a file whose name is already taken there gets.
+      onClash: PathWriteClash
+      /**
+       *  Whether a folder meeting a folder of its name merges into it: a copy, and an agent's
+       *  move between two volumes that aren't both local disks. Elsewhere an agent's move leaves
+       *  such a folder where it is.
+       */
+      foldersMerge: boolean
+      /**
+       *  What the person must know before agreeing: ground that rides along or is merged into,
+       *  each with the item it's about.
+       */
+      cautions: PathWriteCautionNote[]
+      // Whether undo can reverse all of it, as the engine says before it starts.
+      undo: PathWriteUndo
+    }
+  /**
+   *  Taking a finished operation back (`operations_rollback`). The words come from the journal's
+   *  own summary of the operation, so the question says what it did in the log's terms.
+   */
+  | {
+      kind: 'rollback'
+      // The operation the yes covers: the call runs only for this id.
+      operationId: string
+      // What it did. Not `kind`: that is the tag.
+      opKind: OpKind
+      archiveSubkind: ArchiveSubkind | null
+      // Who the journal credits with starting it.
+      startedBy: Initiator
+      // How many items it planned.
+      itemCount: number
+      /**
+       *  How many it finished, and how it ended: with `item_count`, what the history view says
+       *  ("Copied 2 items, then canceled (3 planned)"), so the person agrees to what happened.
+       */
+      itemsDone: number
+      executionStatus: ExecutionStatus
+      // Part of it came back before, so this run picks up the rest.
+      rest: boolean
+      // Protected ground a restore would land in: what a yes to this question names.
+      cautions: PathWriteCautionNote[]
+    }
 
 // Whether an attachment references a file or a folder, on the wire.
 export type AttachmentKindView = 'file' | 'folder'
@@ -9380,6 +9640,14 @@ export type AuthMode =
 export type AuthOptions = 'guest_only' | 'credentials_only' | 'guest_or_credentials'
 
 /**
+ *  `auto-column-widths-pick`: the header popup's "Automatic column widths" check was picked.
+ *  Emitted to the main window, which flips that pane's active tab between auto and manual.
+ */
+export type AutoColumnWidthsPick = {
+  pane: PaneSide
+}
+
+/**
  *  Which automated run launched this process, if any. The frontend turns it into the run's
  *  title-bar marker (blue `E2E MODE`, yellow `SCREENSHOT`) and its harness-only behavior.
  *
@@ -9412,6 +9680,13 @@ export type BackfillProgress = {
   // Rows the op holds.
   total: number
 }
+
+/**
+ *  `background-close-asked`: the main window's first close in background mode. The window puts
+ *  up the one-time sheet and answers through `background_close_sheet_shown` and
+ *  `background_close_sheet_answered`.
+ */
+export type BackgroundCloseAsked = null
 
 // One top-level menu of a drawn bar.
 export type BarMenuView = {
@@ -10362,13 +10637,36 @@ export type CmdrThemeChanged = {
 }
 
 /**
+ *  Who asked through MCP, where the tool's event said (`tools/DETAILS.md` § Who's calling): the
+ *  same split as the operation log's `initiator`.
+ */
+export type CommandCaller =
+  // An outside MCP client.
+  | 'ai_client'
+  // Ask Cmdr.
+  | 'agent'
+
+/**
  *  Which road an `execute-command` came in by. The main window maps it onto its own
- *  `DispatchSource` (`menu`, `contextMenu`, or `barClick`).
+ *  `DispatchSource` (`listener-setup.ts`'s `dispatcherForRoad`), which its gates read and its
+ *  usage tally reports as the command's trigger (`analytics/DETAILS.md` § `command_used`).
  */
 export type CommandRoad =
-  // The menu bar, the Dock menu, an MCP tool, or another window.
-  | 'relay'
-  // A right-click menu's own row.
+  /**
+   *  The menu bar: a native click or its accelerator (the menu event can't say which), or a key
+   *  that picked a page-drawn bar's row (`page_bar.rs`). The main window's `menu` road.
+   */
+  | 'menuBar'
+  /**
+   *  The Dock menu (macOS) or the taskbar's jump list (Windows): a click with Cmdr in the
+   *  background.
+   */
+  | 'dock'
+  // An MCP tool: an outside client or Ask Cmdr, which the event can't tell apart.
+  | 'mcp'
+  // Another Cmdr window asking the main one (the settings window's License section).
+  | 'otherWindow'
+  // A right-click menu's command row (its id carries `cmdr_menu::ids::CONTEXT_ROW_PREFIX`).
   | 'contextMenu'
   /**
    *  A pointer click on a row of a bar the page draws (or of its main-menu button). Never a key:
@@ -10383,6 +10681,33 @@ export type CommandRoad =
    *  the meantime can't hand the command to the file list (#1464).
    */
   | 'barKeyInTextField'
+
+/**
+ *  How a command was triggered: the main window's dispatch road, in the analytics vocabulary.
+ *  The frontend maps its `DispatchSource` onto it (`routes/(main)/command-usage.ts`).
+ */
+export type CommandTrigger =
+  // The command's key, caught by the main window's keydown resolver.
+  | 'keyboard'
+  /**
+   *  The menu bar. On macOS usually its shortcut too: the bar's accelerator fires before the
+   *  webview sees the key, and the menu event can't say whether a key or a click sent it.
+   */
+  | 'menu_bar'
+  // A right-click menu's row.
+  | 'context_menu'
+  // A command palette row.
+  | 'palette'
+  // The Dock menu (macOS) or the taskbar's jump list (Windows).
+  | 'dock'
+  // An MCP tool: an outside client or Ask Cmdr ([`CommandCaller`] says which, where the tool did).
+  | 'mcp'
+  // Another Cmdr window (the settings window's License section).
+  | 'other_window'
+  // The mouse's back and forward side buttons.
+  | 'mouse'
+  // The explorer's own controls: the function key bar, a pane's selection keys.
+  | 'explorer'
 
 // What [`count_all`] decided for a listing.
 export type CommitCountPass =
@@ -11638,6 +11963,17 @@ export type Derived = {
   actions: Actions
 }
 
+// What kind of entry stands at a clash's destination name.
+export type DestinationEntry =
+  // A file.
+  | 'file'
+  // A folder.
+  | 'folder'
+  // A symlink, whatever it points at.
+  | 'link'
+  // The destination wouldn't say.
+  | 'unknown'
+
 /**
  *  The transfer dialog's destination when it starts with the place's own root
  *  folder: both readings, for the warning under the path box. Paths are
@@ -12821,10 +13157,10 @@ export type ExecutableCheck =
 
 /**
  *  `execute-command`: the single unified menu/cross-window command relay. The
- *  native menu (`menu/menu_handlers.rs`), the MCP dialog/app tools
+ *  native menu (`menu/menu_handlers.rs`), the Dock menu, the MCP dialog/app tools
  *  (`tools/actions/`), and the settings window's License section all emit this to
  *  the main window, which narrows `command_id` to a registry `CommandId` and
- *  dispatches it. Wire key stays `commandId` via `rename_all`.
+ *  dispatches it down the road `road` names. Wire key stays `commandId` via `rename_all`.
  */
 export type ExecuteCommand = {
   commandId: string
@@ -14538,7 +14874,13 @@ export type InPageContextMenuRequest =
   // `show_tab_context_menu`'s.
   | { menu: 'tab'; isPinned: boolean; canClose: boolean; hasOtherUnpinnedTabs: boolean }
   // `show_date_sort_menu`'s.
-  | { menu: 'dateSort'; pane: PaneSide; requested: SortColumn | null; anchor: MenuAnchor | null }
+  | {
+      menu: 'dateSort'
+      pane: PaneSide
+      requested: SortColumn | null
+      autoColumnWidths: boolean | null
+      anchor: MenuAnchor | null
+    }
   // `show_function_key_bar_context_menu`'s (none).
   | { menu: 'functionKeyBar' }
   // `show_viewer_context_menu`'s.
@@ -16584,7 +16926,9 @@ export type LocalizedSystemStrings = {
 
 // A navigable destination: a path together with the volume it lives on.
 export type Location = {
+  // The volume the path lives on, as `list_volumes` names it.
   volumeId: string
+  // The app path on that volume.
   path: string
 }
 
@@ -16819,6 +17163,21 @@ export type LockedValue = boolean | string
 
 export type LogLevel = 'debug' | 'info' | 'warn' | 'warning' | 'error'
 
+// Whether Cmdr starts at login, as the OS says.
+export type LoginItemState =
+  | 'on'
+  | 'off'
+  /**
+   *  Registered, and waiting for the person to allow it in System Settings > General > Login
+   *  Items (macOS).
+   */
+  | 'needsApproval'
+  /**
+   *  This copy of Cmdr can't start at login: a dev build that isn't an app bundle, or no way
+   *  to name the program to start.
+   */
+  | 'unavailable'
+
 // How many items lost one class of metadata.
 export type LostMetadata = {
   class: LostMetadataClass
@@ -16893,6 +17252,8 @@ export type ManagedPolicyView = {
   securityLogRequired: boolean
   // The organization requires every SMB session to be encrypted, so that switch is pinned on.
   smbEncryptionRequired: boolean
+  // The organization turned agent access off, so the agent switch is pinned off.
+  agentAccessDisabled: boolean
   updates: UpdatePolicyView
   ai: AiPolicyView
   lockedSettings: LockedSetting[]
@@ -17601,8 +17962,11 @@ export type MetricsSnapshotDto = {
 
 // What kind of miss this is: the token a model branches on.
 export type MissToken =
+  // The named volume isn't one the host knows.
   | 'unknownVolume'
+  // The named volume exists, but the path isn't under its root.
   | 'pathOutsideVolume'
+  // A bare path no live volume holds.
   | 'noVolumeAtPath'
   /**
    *  The volume resolved, but it isn't connected and no source the tool has can
@@ -20249,6 +20613,66 @@ export type PathVolumeResolution = {
   timedOut: boolean
 }
 
+// What a path write does, as a question names it.
+export type PathWriteAction = 'copy' | 'move' | 'trash' | 'compress' | 'rename'
+
+// Something about a path write that a person has to agree to knowingly.
+export type PathWriteCaution =
+  // An item that moves holds private data under it (browser profiles, mail, keys).
+  | 'holdsPrivateData'
+  // An item that moves holds a place programs start from by themselves.
+  | 'holdsAutostart'
+  // A folder lands where it merges into private data.
+  | 'landsInPrivateData'
+  // A folder lands where it merges into a place programs start from by themselves.
+  | 'landsInAutostart'
+
+// One caution, and the item it's about, so the question can say WHICH.
+export type PathWriteCautionNote = {
+  why: PathWriteCaution
+  /**
+   *  The item, as a person reads the path: the source the person named, or the existing place
+   *  a folder lands in.
+   */
+  path: string
+  /**
+   *  The first protected entry a move found inside it (or landing there), when the engine's walk
+   *  found one: the question says which.
+   */
+  inside: string | null
+  // How many more entries the walk found there.
+  more: number
+}
+
+/**
+ *  What a file whose name is already taken at the destination gets. Folders of the same name
+ *  merge under both answers.
+ */
+export type PathWriteClash =
+  // The item stays where it is.
+  | 'skip'
+  // It lands under a free " (1)" name.
+  | 'keepBoth'
+
+// One item a path write acts on.
+export type PathWriteItem = {
+  // Its own name.
+  name: string
+  // The folder it sits in, as a person reads the path.
+  folder: string
+  // What a rename calls it: the new name, shown beside the old one. `None` for any other write.
+  newName: string | null
+}
+
+// Whether undo can reverse a write, as the question tells the person.
+export type PathWriteUndo =
+  // Everything it does can be undone.
+  | 'yes'
+  // Part of what it does can't be undone.
+  | 'no'
+  // The engine can't tell before it starts.
+  | 'unknown'
+
 export type PatternType = 'glob' | 'regex'
 
 /**
@@ -20534,6 +20958,11 @@ export type PlatformCapabilities = {
    *  it decides whether that tool exists on this OS.
    */
   cpuDiagnostics: boolean
+  /**
+   *  This build carries the MCP server's HTTP door (debug and E2E builds, `mcp::HTTP_DOOR`), so
+   *  its switch and port setting exist. Release builds reach agents through the socket alone.
+   */
+  mcpHttpDoor: boolean
 }
 
 /**
@@ -23892,6 +24321,19 @@ export type Section =
    */
   | 'removal'
 
+// The security log events the activity view shows: the ones about AI and outside clients.
+export type SecurityActivity =
+  | { event: 'cloudAiConsentGiven' }
+  | { event: 'cloudAiConsentWithdrawn' }
+  | { event: 'mcpServerTurnedOn'; by: ActivityMcpSwitchedBy }
+  | { event: 'mcpServerTurnedOff'; by: ActivityMcpSwitchedBy }
+  // An outside client read file contents (direct mode only). The log never names the path.
+  | { event: 'mcpContentRead'; tool: ActivityContentTool }
+  | { event: 'mcpRejectionsStarted'; reason: ActivityMcpRejection }
+  | { event: 'mcpRejectionsEnded'; reason: ActivityMcpRejection; count: number }
+  | { event: 'contentRefusalsStarted'; tool: ActivityContentTool; reason: ActivityProtectedContent }
+  | { event: 'contentRefusalsEnded'; tool: ActivityContentTool; reason: ActivityProtectedContent; count: number }
+
 // One advisory as the What's new popup shows it.
 export type SecurityAdvisory = {
   id: string
@@ -25290,6 +25732,46 @@ export type SkipBreakdown = {
 }
 
 /**
+ *  Why an operation left an item out. Typed, ❌ never a sentence: whoever reads
+ *  it words it.
+ */
+export type SkipCause =
+  /**
+   *  Something already had its name at the destination, and the clash
+   *  resolved to Skip.
+   */
+  | {
+      kind: 'conflict'
+      // What's at the destination under that name.
+      destination: DestinationEntry
+      /**
+       *  Its size: a file's exact length, a folder's from the drive index
+       *  (maybe only a floor). `None` when nothing can vouch for one.
+       */
+      destinationSize: KnownSize | null
+    }
+  /**
+   *  The host's protected-entries check named it (credentials, Cmdr's own
+   *  data), so a copy or compress left it out.
+   */
+  | { kind: 'protected' }
+  /**
+   *  An agent's transfer meets a link it would have to follow (a move across volumes, or a
+   *  destination that can't hold links), and never dereferences one inside a tree: it stays
+   *  where it is.
+   */
+  | { kind: 'link' }
+  // A move found it Locked and left it in place.
+  | { kind: 'locked' }
+  // It left its folder while the operation waited in the queue.
+  | { kind: 'sourceGone' }
+  /**
+   *  The destination can't store its name (too long, reserved, a character
+   *  it can't hold).
+   */
+  | { kind: 'nameRefused' }
+
+/**
  *  Why a rollback left one item alone rather than reversing it — the rollback
  *  engine's per-item verdict, and the vocabulary of the nullable
  *  `operation_items.rollback_skip_reason` column.
@@ -25371,6 +25853,37 @@ export type SkipReason =
    *  `source_item_done` carries it; no rollback stores it.
    */
   | 'targetChanged'
+
+// One item an operation left out, and why.
+export type SkippedItem = {
+  /**
+   *  The SOURCE item that stayed where it was, as the engine spells a path
+   *  (`wire_paths::engine_text` for a native one, `failed_path_text` for a
+   *  volume's).
+   */
+  path: string
+  // Why it stayed.
+  reason: SkipCause
+}
+
+/**
+ *  What an operation left out, item by item: the first [`SKIP_LIST_CAP`] with
+ *  their paths and why, and the count of every one.
+ *
+ *  Carried on `write-settled` for the transfers that keep one (copy, move,
+ *  compress), so an agent learns WHICH files stayed behind inside a folder, not
+ *  only how many (`files_skipped`). `None` there is an operation that keeps no
+ *  list, ❌ never "nothing skipped": that's `Some` with `total: 0`.
+ */
+export type SkippedItems = {
+  // At most [`SKIP_LIST_CAP`] items, in the order the operation skipped them.
+  items: SkippedItem[]
+  /**
+   *  Every item skipped, named above or not: `total - items.len()` were
+   *  skipped past the cap.
+   */
+  total: number
+}
 
 // The slot as the rail sees it before a send.
 export type SlotStatus = {
@@ -26965,6 +27478,11 @@ export type TabInfo = {
   path: string
   pinned: boolean
   active: boolean
+  /**
+   *  The tab's Full-view columns keep the widths the user dragged ("Automatic column widths" is
+   *  off). Absent from an older frontend's push, which reads as auto.
+   */
+  manualColumnWidths?: boolean
 }
 
 /**
@@ -27099,6 +27617,20 @@ export type TextPosition = {
   // 1-based column, in characters.
   column: number
 }
+
+/**
+ *  Where the text a read produced went. The activity view's answer to "did the provider see
+ *  it?", never the text itself.
+ */
+export type TextReach =
+  // To a cloud AI provider, which is what the cloud AI consent covers.
+  | 'cloudProvider'
+  // To a model on this Mac (a local server): it never left.
+  | 'localModel'
+  // To the outside client that asked.
+  | 'outsideClient'
+  // The tool answered no file text at all (`find_copies` answers places and counts).
+  | 'noText'
 
 // Whether a theme reads and parses clean.
 export type ThemeFileStatus =
@@ -31171,6 +31703,21 @@ export type WriteOperationError =
    *  [`LinksNotSupported`](Self::LinksNotSupported).
    */
   | { type: 'links_need_developer_mode'; path: string }
+  /**
+   *  An agent's move would carry this protected entry along whole: a rename moves a folder in
+   *  one call and can't leave a child behind. `path` is what's protected where it sits
+   *  (credentials, a browser profile, Cmdr's data) or where it would land (an autostart place,
+   *  a repository's hooks). Refused after admission, before anything moved; only a person's yes
+   *  to that move, naming this entry, carries it (`StartAnswers::agreed`, `crate::carried_protected`).
+   */
+  | { type: 'holds_protected'; path: string }
+  /**
+   *  An agent's move would land an entry at `path`, in protected or autostart ground already
+   *  there (a repository's hooks, a launch agents folder) that the person's yes didn't cover,
+   *  or in Cmdr's own data. A rename can't leave the entry out, so it refuses after admission,
+   *  before anything moved (`crate::carried_protected`).
+   */
+  | { type: 'lands_protected'; path: string }
   | { type: 'cancelled'; message: string }
   /**
    *  Device was disconnected during the operation (USB, MTP, etc.).
@@ -31761,6 +32308,13 @@ export type WriteSettledEvent = {
    *  operations.
    */
   volumeId?: string | null
+  /**
+   *  Which items the operation left out, and why, for a transfer that keeps a
+   *  skip list (copy, move, compress). `None` for one that keeps none, ❌ never
+   *  "nothing skipped" (that's `Some` with `total: 0`). See
+   *  [`SkippedItems`](super::SkippedItems).
+   */
+  skipped?: SkippedItems | null
 }
 
 /**

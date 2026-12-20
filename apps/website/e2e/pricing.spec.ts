@@ -73,11 +73,32 @@ test.describe('Pricing page', () => {
       // The org name modal should appear for commercial plans
       await expect(page.getByLabel(/company name/i)).toBeVisible()
       await expect(page.getByRole('textbox', { name: /company name/i })).toBeVisible()
+
+      // An email address in the company field would be signed into the license, so it holds checkout back.
+      const companyName = page.getByRole('textbox', { name: /company name/i })
+      await page
+        .getByRole('dialog')
+        .getByRole('textbox', { name: /^email/i })
+        .fill('test_user_1@example.com')
+      await companyName.fill('test_user_1@example.com')
+      await expect(page.getByText(/looks like an email address/i)).toBeVisible()
+      await expect(page.getByRole('button', { name: /continue to payment/i })).toBeDisabled()
+      await companyName.fill('Acme Inc.')
+      await expect(page.getByText(/looks like an email address/i)).toBeHidden()
+      await expect(page.getByRole('button', { name: /continue to payment/i })).toBeEnabled()
     } else {
       // In CI without Paddle credentials, buttons are disabled - that's expected
       // Just verify the button structure is correct
       await expect(commercialButton).toHaveAttribute('data-paddle-price', 'commercial')
     }
+  })
+
+  test('the checkout modal tells autofill which field is which', async ({ page }) => {
+    await page.goto('/pricing')
+
+    // Without these, autofill can drop an email address into the company field, and the license carries it.
+    await expect(page.locator('#org-name-input')).toHaveAttribute('autocomplete', 'organization')
+    await expect(page.locator('#org-email-input')).toHaveAttribute('autocomplete', 'email')
   })
 
   test('FAQ section is present', async ({ page }) => {

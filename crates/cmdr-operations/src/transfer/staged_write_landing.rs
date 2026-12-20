@@ -420,6 +420,15 @@ impl From<Result<(), FinalizeFailure>> for Resumed {
 /// leaves its records for the sweep.
 pub(super) async fn land(dest_volume: &Arc<dyn Volume>, mut landing: Landing) -> Result<(), LandingError> {
     if landing.name == LandingName::ReplacesOriginal {
+        // A swap ends the undo (`Overwrote`): the new bytes take the original's name. An
+        // operation that must stay rollbackable refuses it BEFORE it touches the name, and
+        // takes its temp away, so the original is whole and nothing is renamed.
+        if landing.state.requires_rollbackable() {
+            landing.discard(dest_volume).await;
+            return Err(LandingError::Failed(
+                VolumeError::AlreadyExists(landing.final_path.wire().into_owned()).into(),
+            ));
+        }
         if dest_volume.supports_atomic_replace_rename() {
             return replace_in_one_step(dest_volume, landing).await;
         }

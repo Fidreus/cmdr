@@ -84,6 +84,14 @@
   "@askCmdr.tool.listDir.done": {
     "sourceHash": "5746fef"
   },
+  "askCmdr.tool.folderSizes.doing": "Обчислення розмірів",
+  "@askCmdr.tool.folderSizes.doing": {
+    "sourceHash": "be764bc"
+  },
+  "askCmdr.tool.folderSizes.done": "Обчислено розміри",
+  "@askCmdr.tool.folderSizes.done": {
+    "sourceHash": "6463a7b"
+  },
   "askCmdr.tool.importantFolders.doing": "Пошук ваших важливих папок",
   "@askCmdr.tool.importantFolders.doing": {
     "sourceHash": "866aa38"
@@ -897,6 +905,14 @@
   "@askCmdr.find.loadedOnly": {
     "sourceHash": "8b4e09d"
   },
+  "askCmdr.activity.open": "Активність ШІ",
+  "@askCmdr.activity.open": {
+    "sourceHash": "004ebca"
+  },
+  "askCmdr.wake.activity": "Активність ШІ",
+  "@askCmdr.wake.activity": {
+    "sourceHash": "004ebca"
+  },
   "askCmdr.threads.open": "Чати",
   "@askCmdr.threads.open": {
     "sourceHash": "ef5b404"
@@ -1678,6 +1694,78 @@
   "@askCmdr.tool.copy.tried": {
     "sourceHash": "ca20124"
   },
+  "askCmdr.tool.copyItems.doing": "Копіювання файлів",
+  "@askCmdr.tool.copyItems.doing": {
+    "sourceHash": "9d62832"
+  },
+  "askCmdr.tool.copyItems.done": "Запит на копіювання опрацьовано",
+  "@askCmdr.tool.copyItems.done": {
+    "sourceHash": "705edbe"
+  },
+  "askCmdr.tool.copyItems.tried": "Спроба скопіювати файли",
+  "@askCmdr.tool.copyItems.tried": {
+    "sourceHash": "a1404a5"
+  },
+  "askCmdr.tool.renameItems.doing": "Перейменування файлів",
+  "@askCmdr.tool.renameItems.doing": {
+    "sourceHash": "c4c9db3"
+  },
+  "askCmdr.tool.renameItems.done": "Запит на перейменування опрацьовано",
+  "@askCmdr.tool.renameItems.done": {
+    "sourceHash": "5a9d1d4"
+  },
+  "askCmdr.tool.renameItems.tried": "Спроба перейменувати файли",
+  "@askCmdr.tool.renameItems.tried": {
+    "sourceHash": "e139b10"
+  },
+  "askCmdr.tool.compressItems.doing": "Архівування файлів",
+  "@askCmdr.tool.compressItems.doing": {
+    "sourceHash": "e73644e"
+  },
+  "askCmdr.tool.compressItems.done": "Запит на архівування опрацьовано",
+  "@askCmdr.tool.compressItems.done": {
+    "sourceHash": "c4b01df"
+  },
+  "askCmdr.tool.compressItems.tried": "Спроба заархівувати файли",
+  "@askCmdr.tool.compressItems.tried": {
+    "sourceHash": "3a751b9"
+  },
+  "askCmdr.tool.moveItems.doing": "Переміщення файлів",
+  "@askCmdr.tool.moveItems.doing": {
+    "sourceHash": "a5860e0"
+  },
+  "askCmdr.tool.moveItems.done": "Запит на переміщення опрацьовано",
+  "@askCmdr.tool.moveItems.done": {
+    "sourceHash": "2654aee"
+  },
+  "askCmdr.tool.moveItems.tried": "Спроба перемістити файли",
+  "@askCmdr.tool.moveItems.tried": {
+    "sourceHash": "3e4bfd6"
+  },
+  "askCmdr.tool.trashItems.doing": "Вилучення файлів",
+  "@askCmdr.tool.trashItems.doing": {
+    "sourceHash": "52d686d"
+  },
+  "askCmdr.tool.trashItems.done": "Запит на вилучення опрацьовано",
+  "@askCmdr.tool.trashItems.done": {
+    "sourceHash": "521b63b"
+  },
+  "askCmdr.tool.trashItems.tried": "Спроба вилучити файли",
+  "@askCmdr.tool.trashItems.tried": {
+    "sourceHash": "6003533"
+  },
+  "askCmdr.tool.extractArchive.doing": "Розпакування архіву",
+  "@askCmdr.tool.extractArchive.doing": {
+    "sourceHash": "c83a55a"
+  },
+  "askCmdr.tool.extractArchive.done": "Запит на розпакування опрацьовано",
+  "@askCmdr.tool.extractArchive.done": {
+    "sourceHash": "50301b9"
+  },
+  "askCmdr.tool.extractArchive.tried": "Спроба розпакувати архів",
+  "@askCmdr.tool.extractArchive.tried": {
+    "sourceHash": "d596bd7"
+  },
   "askCmdr.tool.move.doing": "Відкриття діалогового вікна переміщення",
   "@askCmdr.tool.move.doing": {
     "sourceHash": "4320e9e"
@@ -2245,5 +2333,13 @@
   "askCmdr.tool.outcome.protected": "залишається приватним",
   "@askCmdr.tool.outcome.protected": {
     "sourceHash": "6a22c60"
+  },
+  "askCmdr.tool.operationStatus.doing": "Перевірка стану операції",
+  "@askCmdr.tool.operationStatus.doing": {
+    "sourceHash": "aa1cae0"
+  },
+  "askCmdr.tool.operationStatus.done": "Перевірено стан операції",
+  "@askCmdr.tool.operationStatus.done": {
+    "sourceHash": "e6069eb"
   }
 }

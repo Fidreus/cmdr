@@ -49,7 +49,7 @@ fn every_refusal() -> Vec<EjectError> {
 
 #[test]
 fn a_refusals_tag_is_the_wire_types_own_name() {
-    // One vocabulary, two readers: an agent branching on `data.outcome` and the
+    // One vocabulary, two readers: an agent branching on `data.refusal` and the
     // frontend rendering `EjectError`'s serde tag must be talking about the same
     // refusal. Drifting them apart is silent, which is what this catches.
     for error in every_refusal() {

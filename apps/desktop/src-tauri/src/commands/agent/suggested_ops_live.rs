@@ -319,6 +319,7 @@ mod tests {
     #[test]
     fn only_a_renamed_op_has_a_landing_path() {
         let group = ProposalGroup {
+            proposer: cmdr_operation_log::types::Initiator::Agent,
             id: 1,
             set_id: 1,
             seq: 0,

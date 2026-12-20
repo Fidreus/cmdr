@@ -6,6 +6,10 @@
  * displayed port came from the kernel, not from their preference. When the setting is
  * non-zero, the existing "(port N was in use)" suffix appears only on mismatch.
  *
+ * The agent switch (`agents.enabled`) is the one switch in every build and owns the "Agents connect
+ * with the `cmdr mcp` command" line; the HTTP door's own switch and port show only with the
+ * `mcpHttpDoor` capability.
+ *
  * See docs/tooling/instance-isolation.md § "Per-resource breakdown" (Cmdr MCP HTTP port row).
  */
 
@@ -13,24 +17,37 @@ import { afterEach, beforeEach, describe, it, expect, vi, type Mock } from 'vite
 import { mount, tick, unmount, flushSync } from 'svelte'
 
 const settingsState = {
+  agents: false as boolean,
   enabled: false as boolean,
   port: 0 as number,
 }
 const tauriState = {
   running: false as boolean,
   actualPort: null as number | null,
+  /** The agent socket listens. */
+  agentsListening: false as boolean,
+  /** This build has the HTTP door (the `mcpHttpDoor` capability). */
+  httpDoor: true as boolean,
 }
 // Captured `onSpecificSettingChange` callbacks, keyed by setting id, so tests can simulate
 // a user editing the port or flipping the enabled toggle (the component reacts to these).
-const settingChangeCallbacks = new Map<string, (value: unknown) => void>()
+// Every subscriber per id: the port row's own input subscribes too, and it may mount after
+// the section once the HTTP door answers.
+const settingChangeCallbacks = new Map<string, Set<(value: unknown) => void>>()
+
+function fireSettingChange(id: string, value: unknown): void {
+  for (const cb of settingChangeCallbacks.get(id) ?? []) cb(value)
+}
 
 vi.mock('#lib/settings/settings-store.js', () => ({
   getSetting: vi.fn((key: string) => {
+    if (key === 'agents.enabled') return settingsState.agents
     if (key === 'developer.mcpEnabled') return settingsState.enabled
     if (key === 'developer.mcpPort') return settingsState.port
     return undefined
   }),
   setSetting: vi.fn((key: string, value: unknown) => {
+    if (key === 'agents.enabled') settingsState.agents = value as boolean
     if (key === 'developer.mcpEnabled') settingsState.enabled = value as boolean
     if (key === 'developer.mcpPort') settingsState.port = value as number
     return Promise.resolve()
@@ -38,8 +55,10 @@ vi.mock('#lib/settings/settings-store.js', () => ({
   resetSetting: vi.fn(),
   isModified: vi.fn(() => false),
   onSpecificSettingChange: vi.fn((id: string, cb: (value: unknown) => void) => {
-    settingChangeCallbacks.set(id, cb)
-    return () => settingChangeCallbacks.delete(id)
+    const subscribers = settingChangeCallbacks.get(id) ?? new Set()
+    subscribers.add(cb)
+    settingChangeCallbacks.set(id, subscribers)
+    return () => subscribers.delete(cb)
   }),
   onSettingChange: vi.fn(() => () => {}),
 }))
@@ -48,13 +67,21 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   invoke: vi.fn(() => Promise.resolve()),
   checkPortAvailable: vi.fn(() => Promise.resolve(true)),
   findAvailablePort: vi.fn(() => Promise.resolve(57821)),
+  setAgentsEnabled: vi.fn((enabled: boolean) => Promise.resolve(enabled)),
   setMcpEnabled: vi.fn(() => Promise.resolve({ kind: 'stopped' })),
   setMcpPort: vi.fn(() => Promise.resolve({ kind: 'stopped' })),
   getMcpRunning: vi.fn(() => Promise.resolve(tauriState.running)),
   getMcpPort: vi.fn(() => Promise.resolve(tauriState.actualPort)),
+  getAgentSocketListening: vi.fn(() => Promise.resolve(tauriState.agentsListening)),
 }))
 
-import { checkPortAvailable, findAvailablePort, setMcpEnabled, setMcpPort } from '#lib/tauri-commands/index.js'
+import {
+  checkPortAvailable,
+  findAvailablePort,
+  setAgentsEnabled,
+  setMcpEnabled,
+  setMcpPort,
+} from '#lib/tauri-commands/index.js'
 
 /** Drain the microtask queue so an enqueued operation chain (apply → outcome → sync) settles. */
 async function flushMicrotasks(): Promise<void> {
@@ -67,10 +94,15 @@ vi.mock('#lib/logging/logger.js', () => ({
 
 import McpServerSection from './McpServerSection.svelte'
 import { getSettingDefinition } from '#lib/settings/index.js'
+import { withCapabilities } from '#lib/platform/test-platform.js'
+import { setSetting } from '#lib/settings/settings-store.js'
+
+let restoreCapabilities: () => void = () => {}
 
 async function render(): Promise<{ target: HTMLElement; component: ReturnType<typeof mount> }> {
   const target = document.createElement('div')
   document.body.appendChild(target)
+  restoreCapabilities = tauriState.httpDoor ? withCapabilities('mcpHttpDoor') : withCapabilities()
   const component = mount(McpServerSection, { target, props: { searchQuery: '' } })
   flushSync()
   await tick()
@@ -82,20 +114,82 @@ async function render(): Promise<{ target: HTMLElement; component: ReturnType<ty
 
 describe('McpServerSection', () => {
   beforeEach(() => {
+    settingsState.agents = false
     settingsState.enabled = false
     settingsState.port = 0
     tauriState.running = false
     tauriState.actualPort = null
+    tauriState.agentsListening = false
+    tauriState.httpDoor = true
     settingChangeCallbacks.clear()
     ;(checkPortAvailable as Mock).mockClear()
+    ;(setAgentsEnabled as Mock).mockClear()
+    ;(setMcpEnabled as Mock).mockClear()
     ;(setMcpPort as Mock).mockResolvedValue({ kind: 'stopped' })
     ;(setMcpEnabled as Mock).mockResolvedValue({ kind: 'stopped' })
     ;(findAvailablePort as Mock).mockResolvedValue(57821)
   })
 
   afterEach(() => {
+    restoreCapabilities()
     document.body.innerHTML = ''
     vi.useRealTimers()
+  })
+
+  it('without the HTTP door, says how agents connect and offers no port', async () => {
+    settingsState.agents = true
+    tauriState.agentsListening = true
+    tauriState.httpDoor = false
+
+    const { target, component } = await render()
+    await flushMicrotasks()
+    await tick()
+    const text = target.textContent
+    expect(text).toContain('Agents connect with the `cmdr mcp` command')
+    expect(text).not.toContain('Server is running on port')
+    expect(target.querySelector('[data-setting-id="developer.mcpPort"]')).toBeNull()
+    expect(target.textContent).not.toContain('Check port')
+    // One switch in a release build: the HTTP door's is hidden.
+    expect(target.textContent).toContain('Let agents use Cmdr')
+    expect(target.textContent).not.toMatch(/Enable MCP server|Turn on MCP server/)
+    void unmount(component)
+  })
+
+  it("never stores an environment-forced or default-on door as the person's choice", async () => {
+    // The door runs (the dev wrapper forces it), but nobody set the switch.
+    tauriState.running = true
+    tauriState.actualPort = 19225
+    const { component } = await render()
+    await flushMicrotasks()
+
+    expect(setSetting).not.toHaveBeenCalledWith('developer.mcpEnabled', expect.anything())
+    void unmount(component)
+  })
+
+  it('switching agents on starts the socket and says how agents connect, leaving the HTTP door alone', async () => {
+    const { target, component } = await render()
+    expect(target.textContent).not.toContain('Agents connect with the `cmdr mcp` command')
+
+    tauriState.agentsListening = true
+    fireSettingChange('agents.enabled', true)
+    await flushMicrotasks()
+    await tick()
+
+    expect(setAgentsEnabled).toHaveBeenCalledWith(true)
+    expect(setMcpEnabled).not.toHaveBeenCalled()
+    expect(target.textContent).toContain('Agents connect with the `cmdr mcp` command')
+    void unmount(component)
+  })
+
+  it('switching the HTTP door on leaves the agent socket alone', async () => {
+    const { component } = await render()
+    fireSettingChange('developer.mcpEnabled', true)
+    await flushMicrotasks()
+    await tick()
+
+    expect(setMcpEnabled).toHaveBeenCalled()
+    expect(setAgentsEnabled).not.toHaveBeenCalled()
+    void unmount(component)
   })
 
   it('appends "(ephemeral)" when setting=0 and server is running', async () => {
@@ -154,7 +248,7 @@ describe('McpServerSection', () => {
     ;(setMcpPort as Mock).mockResolvedValueOnce({ kind: 'portInUse', requested: 19300 })
     ;(findAvailablePort as Mock).mockResolvedValueOnce(57821)
 
-    settingChangeCallbacks.get('developer.mcpPort')?.(19300)
+    fireSettingChange('developer.mcpPort', 19300)
     await vi.advanceTimersByTimeAsync(800) // elapse the change debounce
     await flushMicrotasks()
     await tick()
@@ -201,7 +295,7 @@ describe('McpServerSection', () => {
     ;(findAvailablePort as Mock).mockResolvedValueOnce(57821)
 
     // User flips the toggle on; the backend reports the pinned port busy and keeps the server off.
-    settingChangeCallbacks.get('developer.mcpEnabled')?.(true)
+    fireSettingChange('developer.mcpEnabled', true)
     await flushMicrotasks()
     await tick()
 

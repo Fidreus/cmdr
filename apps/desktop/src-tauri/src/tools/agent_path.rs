@@ -5,7 +5,7 @@
 //! - **Each `..` is the volume's answer**: the text goes through
 //!   `AppHost::registry().resolve_typed(…, TypedBy::Agent)`, so `/x/link/../y` names the
 //!   place `ls` names, a `..` above a root is `pathOffRoot`, and a volume that can't answer
-//!   refuses. Every refusal is a typed tool error (`data.reason`, [`Refusal::token`]),
+//!   refuses. Every refusal is a typed tool error (`data.refusal`, [`Refusal::token`]),
 //!   ❌ never a silent re-anchor and ❌ never classified by its message.
 //! - **A write's place is checked where it really is** ([`Use::WriteTarget`],
 //!   [`Use::WriteSource`]): a local path whose PHYSICAL place (links followed, by a
@@ -33,9 +33,10 @@ use std::path::{Path, PathBuf};
 use cmdr_fs::app_path::{AppNameBuf, AppPath, AppPathBuf, NotAnAppPath, PathArithmetic, PathFlavor, is_scheme_url};
 use cmdr_fs::typed_path::{TypedBy, TypedPathRefusal};
 use cmdr_fs::volume::VolumeError;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use super::ToolError;
+use super::refusal_tokens::{self, RefusalToken};
 use crate::go_to_path::AppHost;
 
 /// How a tool uses the place a path names.
@@ -150,12 +151,48 @@ fn fields(tool: &str) -> &'static [Field] {
             const F: &[Field] = &[source("/renames/*/sourcePath")];
             F
         }
-        _ => &[],
+        // The crate's own tools declare their path fields by request type, so one it types can't
+        // be missed here.
+        _ => crate_fields(tool),
     }
 }
 
+/// The path fields `cmdr-agent-tools` declares for `tool` (`cmdr_agent_tools::path_fields`), as
+/// this door's [`Field`]s. Built once per tool: the crate's lists are tiny and fixed, so the
+/// strings they hold live for the process.
+fn crate_fields(tool: &str) -> &'static [Field] {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
+
+    use cmdr_agent_tools::PathUse;
+
+    static CACHE: OnceLock<Mutex<HashMap<String, &'static [Field]>>> = OnceLock::new();
+    let declared = cmdr_agent_tools::path_fields(tool);
+    if declared.is_empty() {
+        return &[];
+    }
+    let mut cache = CACHE
+        .get_or_init(Default::default)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    cache.entry(tool.to_string()).or_insert_with(|| {
+        let fields: Vec<Field> = declared
+            .iter()
+            .map(|field| Field {
+                pointer: Box::leak(field.pointer.clone().into_boxed_str()),
+                slot: Slot::Path(match field.usage {
+                    PathUse::Read => Use::Read,
+                    PathUse::WriteTarget => Use::WriteTarget,
+                    PathUse::WriteSource => Use::WriteSource,
+                }),
+            })
+            .collect();
+        Box::leak(fields.into_boxed_slice())
+    })
+}
+
 /// Why an agent's path names no place a tool acts on. Typed: a tool error carries
-/// [`Self::token`] as `data.reason`.
+/// [`Self::token`] as `data.refusal`.
 #[derive(Debug)]
 pub(crate) enum Refusal {
     /// The resolver's own refusal (`OffRoot`, `Unanswered`, a relative path, …).
@@ -168,46 +205,57 @@ pub(crate) enum Refusal {
 }
 
 impl Refusal {
-    /// The `data.reason` token an agent branches on.
-    pub(crate) fn token(&self) -> &'static str {
+    /// The token an agent branches on.
+    pub(crate) fn token(&self) -> RefusalToken {
         match self {
-            Self::Typed(TypedPathRefusal::Empty) => "pathEmpty",
-            Self::Typed(TypedPathRefusal::NoBase) => "pathRelative",
-            Self::Typed(TypedPathRefusal::NotAPath(_) | TypedPathRefusal::NotAName) => "pathNotAPath",
-            Self::Typed(TypedPathRefusal::OffRoot) => "pathOffRoot",
-            Self::Typed(TypedPathRefusal::Unanswered(_)) => "pathUnanswered",
-            Self::LeadsOffVolume { .. } => "pathLeadsOffVolume",
-            Self::AmbiguousName => "ambiguousName",
+            Self::Typed(TypedPathRefusal::Empty) => refusal_tokens::PATH_EMPTY,
+            Self::Typed(TypedPathRefusal::NoBase) => refusal_tokens::PATH_RELATIVE,
+            Self::Typed(TypedPathRefusal::NotAPath(_) | TypedPathRefusal::NotAName) => refusal_tokens::PATH_NOT_A_PATH,
+            Self::Typed(TypedPathRefusal::OffRoot) => refusal_tokens::PATH_OFF_ROOT,
+            Self::Typed(TypedPathRefusal::Unanswered(_)) => refusal_tokens::PATH_UNANSWERED,
+            Self::LeadsOffVolume { .. } => refusal_tokens::PATH_LEADS_OFF_VOLUME,
+            Self::AmbiguousName => refusal_tokens::AMBIGUOUS_NAME,
         }
     }
 
     /// The tool error for the text at `field`.
     fn into_error(self, field: &str, text: &str) -> ToolError {
         let token = self.token();
-        let mut data = json!({ "reason": token, "field": field, "path": text });
         let error = match self {
-            Self::Typed(TypedPathRefusal::NoBase) => ToolError::invalid_params(format!(
-                "At {field}, '{text}' is a relative path. Send an absolute path, or one starting with ~."
-            )),
-            Self::Typed(TypedPathRefusal::OffRoot) => ToolError::invalid_params(format!(
-                "At {field}, '{text}' climbs above its volume's root with '..'. Send a path on the volume, as cmdr://state or a listing shows it."
-            )),
-            Self::Typed(TypedPathRefusal::Unanswered(err)) => ToolError::internal(format!(
-                "Couldn't tell where '..' in '{text}' (at {field}) leads: the volume didn't answer ({err}). Retry, or send the folder's own path."
-            )),
-            Self::Typed(why) => ToolError::invalid_params(format!("At {field}, '{text}' names no place: {why}.")),
-            Self::LeadsOffVolume { resolved } => {
-                data["resolved"] = json!(&*resolved.wire());
-                ToolError::invalid_params(format!(
+            Self::Typed(TypedPathRefusal::NoBase) => ToolError::refused(
+                token,
+                format!("At {field}, '{text}' is a relative path. Send an absolute path, or one starting with ~."),
+            ),
+            Self::Typed(TypedPathRefusal::OffRoot) => ToolError::refused(
+                token,
+                format!(
+                    "At {field}, '{text}' climbs above its volume's root with '..'. Send a path on the volume, as cmdr://state or a listing shows it."
+                ),
+            ),
+            Self::Typed(TypedPathRefusal::Unanswered(err)) => ToolError::refused(
+                token,
+                format!(
+                    "Couldn't tell where '..' in '{text}' (at {field}) leads: the volume didn't answer ({err}). Retry, or send the folder's own path."
+                ),
+            )
+            .with_internal_code(),
+            Self::Typed(why) => ToolError::refused(token, format!("At {field}, '{text}' names no place: {why}.")),
+            Self::LeadsOffVolume { resolved } => ToolError::refused(
+                token,
+                format!(
                     "At {field}, '{text}' leads through a link onto another volume, to {resolved}. Propose that place itself, so the user sees where the change lands.",
                     resolved = resolved.wire(),
-                ))
-            }
-            Self::AmbiguousName => ToolError::invalid_params(format!(
-                "At {field}, '{text}' matches a name Cmdr shows with a placeholder character (U+FFFD) for bytes that aren't text, so it can't tell which file you mean. Ask the user to act on it in Cmdr."
-            )),
+                ),
+            )
+            .fact("resolved", &*resolved.wire()),
+            Self::AmbiguousName => ToolError::refused(
+                token,
+                format!(
+                    "At {field}, '{text}' matches a name Cmdr shows with a placeholder character (U+FFFD) for bytes that aren't text, so it can't tell which file you mean. Ask the user to act on it in Cmdr."
+                ),
+            ),
         };
-        error.with_data(data)
+        error.fact("field", field).fact("path", text)
     }
 }
 

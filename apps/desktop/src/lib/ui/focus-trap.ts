@@ -40,6 +40,14 @@ export interface TrapFocusOptions {
    * does. For a passive popover that follows a field outside it (`Popover`'s `passive`). Default true.
    */
   enabled?: boolean
+  /**
+   * `true`: a first Tab from outside the controls (the parked scrim) lands on the first control in
+   * DOM order, not reading order. Rows are written in macOS order, so where the platform shows the
+   * affirmative button first (Windows, KDE) the DOM's first footer button is still the dismissing
+   * one: a dialog an agent started (`ModalDialog` with `startedBy`) never hands a Tab-then-Return
+   * its yes. A person's own dialogs keep the reading order. Default false.
+   */
+  entersInDomOrder?: boolean
 }
 
 /**
@@ -89,13 +97,16 @@ export const REVERSED_FOCUS_ORDER_ATTRIBUTE = 'data-focus-order'
 const REVERSED_ROW_SELECTOR = `[${REVERSED_FOCUS_ORDER_ATTRIBUTE}="reverse"]`
 
 function getTabbables(node: HTMLElement): HTMLElement[] {
+  return inReadingOrder(tabbablesInDomOrder(node), node)
+}
+
+function tabbablesInDomOrder(node: HTMLElement): HTMLElement[] {
   // `[hidden]` is checked on ancestors too: a closed Ark dropdown hides the wrapper,
   // not always the tabbable inside it. A `.focus()` on any of them is a silent no-op in
   // a real browser, which would strand the wrap on an element the user can't see.
-  const inDomOrder = Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+  return Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
     (el) => el.closest('[hidden]') === null,
   )
-  return inReadingOrder(inDomOrder, node)
 }
 
 /**
@@ -198,7 +209,7 @@ function handleKeyDown(e: KeyboardEvent): void {
       return
     }
     // `inside` narrows `target` to a non-null HTMLElement (aliased-condition narrowing).
-    wrapTab(e, top.node, target)
+    wrapTab(e, top.node, target, top.options.entersInDomOrder === true)
     return
   }
 
@@ -227,7 +238,29 @@ function isTabStop(el: HTMLElement): boolean {
 }
 
 /** Wraps Tab at the boundaries of the container's tabbable cycle. */
-function wrapTab(e: KeyboardEvent, node: HTMLElement, target: HTMLElement): void {
+interface ReversedRowStep {
+  node: HTMLElement
+  target: HTMLElement
+  tabbables: HTMLElement[]
+  goingForward: boolean
+  entersInDomOrder: boolean
+}
+
+/** Moves focus one stop in reading order when the container holds a reversed row. */
+function stepThroughReversedRow({ node, target, tabbables, goingForward, entersInDomOrder }: ReversedRowStep): void {
+  const stops = tabbables.filter((el) => el === target || isTabStop(el))
+  if (stops.length === 0) return
+  const at = stops.indexOf(target)
+  const firstInDom = tabbablesInDomOrder(node).find(isTabStop)
+  if (at === -1 && goingForward && entersInDomOrder && firstInDom) {
+    firstInDom.focus()
+    return
+  }
+  const next = goingForward ? (at === -1 || at === stops.length - 1 ? 0 : at + 1) : at <= 0 ? stops.length - 1 : at - 1
+  stops[next].focus()
+}
+
+function wrapTab(e: KeyboardEvent, node: HTMLElement, target: HTMLElement, entersInDomOrder: boolean): void {
   const tabbables = getTabbables(node)
   if (tabbables.length === 0) {
     e.preventDefault()
@@ -239,17 +272,7 @@ function wrapTab(e: KeyboardEvent, node: HTMLElement, target: HTMLElement): void
     // A reversed row makes the reading order differ from the DOM's, so the browser's own
     // mid-list step would walk that row backwards: every Tab moves here.
     e.preventDefault()
-    const stops = tabbables.filter((el) => el === target || isTabStop(el))
-    if (stops.length === 0) return
-    const at = stops.indexOf(target)
-    const next = goingForward
-      ? at === -1 || at === stops.length - 1
-        ? 0
-        : at + 1
-      : at <= 0
-        ? stops.length - 1
-        : at - 1
-    stops[next].focus()
+    stepThroughReversedRow({ node, target, tabbables, goingForward, entersInDomOrder })
     return
   }
   if (goingForward && (index === -1 || index === tabbables.length - 1)) {

@@ -11,12 +11,14 @@ const { addToast, dismissToast } = vi.hoisted(() => ({ addToast: vi.fn(), dismis
 vi.mock('#lib/ui/toast/index.js', () => ({ addToast, dismissToast }))
 
 const unlisten = vi.fn()
+const takeLaunchSecurityNotices = vi.fn<() => Promise<SecurityNoticeRaised[]>>()
 let raised: ((payload: SecurityNoticeRaised) => void) | null = null
 vi.mock('#lib/tauri-commands/index.js', () => ({
   onSecurityNoticeRaised: (callback: (payload: SecurityNoticeRaised) => void) => {
     raised = callback
     return Promise.resolve(unlisten)
   },
+  takeLaunchSecurityNotices: () => takeLaunchSecurityNotices(),
 }))
 
 import {
@@ -44,6 +46,7 @@ beforeEach(() => {
   stopSecurityNotices()
   _resetSecurityNoticesForTest()
   vi.clearAllMocks()
+  takeLaunchSecurityNotices.mockResolvedValue([])
   raised = null
 })
 
@@ -81,6 +84,17 @@ describe('announceSecurityNotice', () => {
       level: 'warn',
       dismissal: 'persistent',
     })
+  })
+
+  it('raises agent grants being off or set aside as one persistent warning each', () => {
+    announceSecurityNotice({ notice: { kind: 'agentGrantsOff' }, count: 1 })
+    expect(lastToast().options).toMatchObject({
+      id: 'security-notice:agent-grants-off',
+      level: 'warn',
+      dismissal: 'persistent',
+    })
+    announceSecurityNotice({ notice: { kind: 'agentGrantsSetAside' }, count: 1 })
+    expect(lastToast().options).toMatchObject({ id: 'security-notice:agent-grants-set-aside', level: 'warn' })
   })
 
   it('raises an update that isn’t genuine as a persistent error that offers a report with the typed facts', () => {
@@ -129,5 +143,19 @@ describe('startSecurityNotices', () => {
     expect(addToast).toHaveBeenCalledOnce()
     stopSecurityNotices()
     expect(unlisten).toHaveBeenCalledOnce()
+  })
+
+  /** The grant store is read at launch, before this window listens: its notice is replayed from the backend. */
+  it('shows the notices raised before the window listened', async () => {
+    takeLaunchSecurityNotices.mockResolvedValue([{ notice: { kind: 'agentGrantsOff' }, count: 1 }])
+    await startSecurityNotices()
+    expect(lastToast().options.id).toBe('security-notice:agent-grants-off')
+  })
+
+  it('still listens when the launch notices can’t be read', async () => {
+    takeLaunchSecurityNotices.mockRejectedValue(new Error('IPC down'))
+    await startSecurityNotices()
+    raised?.({ notice: origin, count: 1 })
+    expect(addToast).toHaveBeenCalledOnce()
   })
 })

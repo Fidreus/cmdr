@@ -43,7 +43,7 @@ describe('ToolAskDialog a11y', () => {
     await tick()
 
     expect(target.querySelector('[data-armed="false"]')).not.toBeNull()
-    expect(target.querySelector('[role="status"]')?.textContent).toContain('Ask Cmdr started this.')
+    expect(target.querySelector('[role="status"]')?.textContent).toContain('An agent started this.')
     await expectNoA11yViolations(target)
   })
 

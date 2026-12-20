@@ -678,3 +678,47 @@ fn the_program_check_catches_a_loss_split_across_steps() {
 /// The clauses over an archive's entries.
 #[path = "step_archive_tests.rs"]
 mod archive;
+
+/// Clauses 1 and 8 over a folder kept at its aside (nightly `write_sequences`
+/// finding, run 50467807171: an Overwrite of a folder `/a` by a file whose
+/// archive source dropped): the outcome names the folder's aside, so the
+/// files inside it are the original's, reported with it. A failure that names
+/// no aside still owes them.
+#[test]
+fn clauses_1_and_8_count_the_files_inside_a_folder_the_outcome_kept_aside() {
+    let aside = "/dest/sub.cmdr-temp-00000000-0000-4000-8000-000000000003";
+    let inside = "/dest/sub.cmdr-temp-00000000-0000-4000-8000-000000000003/x.txt";
+    let before = with(
+        start(),
+        &[(B, "/dest/sub", Node::Dir), (B, "/dest/sub/x.txt", file(b"b003|x"))],
+    );
+    let after = with(
+        without(start(), &["/src/one.txt"]),
+        &[(B, aside, Node::Dir), (B, inside, file(b"b003|x"))],
+    );
+    let act = StepAct::Delete {
+        volume: A.to_owned(),
+        targets: vec!["/src/one.txt".to_owned()],
+    };
+    let unnamed = WriteErrorEvent {
+        operation_id: "op".to_owned(),
+        operation_type: WriteOperationType::Delete,
+        error: WriteOperationError::Cancelled { message: "test".into() },
+        progress_at_stop: None,
+    };
+    trips(USER_BYTES_LOST, || {
+        judge(&before, &after, &act, Outcome::Failed(&unnamed));
+    });
+    let named = WriteErrorEvent {
+        error: WriteOperationError::OriginalsKeptAside {
+            cause: Box::new(unnamed.error.clone()),
+            recovered: vec![RecoveredOriginal {
+                path: "/dest/sub".to_owned(),
+                kept_at: aside.to_owned(),
+                reason: crate::types::KeptAsideReason::ReplaceInterrupted,
+            }],
+        },
+        ..unnamed.clone()
+    };
+    judge(&before, &after, &act, Outcome::Failed(&named));
+}

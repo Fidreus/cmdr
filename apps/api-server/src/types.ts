@@ -166,6 +166,9 @@ export interface PaddleWebhookPayload {
     // origins for a transaction it generated from an existing subscription (`isSubscriptionFollowUp`).
     origin?: string
     customer_id?: string
+    // Paddle `biz_...` when the buyer entered business details (name, VAT id) at checkout. The
+    // business's name is fetched from the transaction (`getTransactionBusinessName`).
+    business_id?: string | null
     items?: Array<{
       price?: {
         id?: string

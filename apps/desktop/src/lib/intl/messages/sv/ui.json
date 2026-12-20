@@ -192,9 +192,9 @@
   "@ui.confirmDialog.cancel": {
     "sourceHash": "19766ed"
   },
-  "ui.startedElsewhere.agent": "Ask Cmdr startade det här.",
+  "ui.startedElsewhere.agent": "En agent startade det här.",
   "@ui.startedElsewhere.agent": {
-    "sourceHash": "ca967be"
+    "sourceHash": "539708e"
   },
   "ui.startedElsewhere.aiClient": "En AI-klient startade det här.",
   "@ui.startedElsewhere.aiClient": {
@@ -312,8 +312,156 @@
   "@ui.toolAsk.indexing.forget.body": {
     "sourceHash": "f9c5160"
   },
+  "ui.toolAsk.pathWrite.copy.title": "{count, plural, one {Kopiera det här objektet?} other {Kopiera de här objekten?}}",
+  "@ui.toolAsk.pathWrite.copy.title": {
+    "sourceHash": "06b1edb"
+  },
+  "ui.toolAsk.pathWrite.copy.body": "Det här kopierar {countText} {count, plural, one {objekt} other {objekt}} till {destination}.",
+  "@ui.toolAsk.pathWrite.copy.body": {
+    "sourceHash": "9cc1a45"
+  },
+  "ui.toolAsk.pathWrite.move.title": "{count, plural, one {Flytta det här objektet?} other {Flytta de här objekten?}}",
+  "@ui.toolAsk.pathWrite.move.title": {
+    "sourceHash": "7906778"
+  },
+  "ui.toolAsk.pathWrite.move.body": "Det här flyttar {countText} {count, plural, one {objekt} other {objekt}} till {destination}.",
+  "@ui.toolAsk.pathWrite.move.body": {
+    "sourceHash": "5cf0d81"
+  },
+  "ui.toolAsk.pathWrite.trash.title": "{platform, select, windows {Flytta till Papperskorgen?} other {Flytta till papperskorgen?}}",
+  "@ui.toolAsk.pathWrite.trash.title": {
+    "sourceHash": "b4b9649"
+  },
+  "ui.toolAsk.pathWrite.trash.body": "{platform, select, windows {Det här flyttar {countText} {count, plural, one {objekt} other {objekt}} till Papperskorgen.} other {Det här flyttar {countText} {count, plural, one {objekt} other {objekt}} till papperskorgen.}}",
+  "@ui.toolAsk.pathWrite.trash.body": {
+    "sourceHash": "0acbb25"
+  },
+  "ui.toolAsk.pathWrite.compress.title": "{count, plural, one {Komprimera det här objektet?} other {Komprimera de här objekten?}}",
+  "@ui.toolAsk.pathWrite.compress.title": {
+    "sourceHash": "1bbbc24"
+  },
+  "ui.toolAsk.pathWrite.compress.body": "Det här komprimerar {countText} {count, plural, one {objekt} other {objekt}} till {destination}.",
+  "@ui.toolAsk.pathWrite.compress.body": {
+    "sourceHash": "388dc28"
+  },
+  "ui.toolAsk.pathWrite.rename.title": "{count, plural, one {Byt namn på det här objektet?} other {Byt namn på de här objekten?}}",
+  "@ui.toolAsk.pathWrite.rename.title": {
+    "sourceHash": "af1db83"
+  },
+  "ui.toolAsk.pathWrite.rename.body": "Det här byter namn på {countText} {count, plural, one {objekt} other {objekt}}.",
+  "@ui.toolAsk.pathWrite.rename.body": {
+    "sourceHash": "846de43"
+  },
+  "ui.toolAsk.pathWrite.onVolume": "Målmappen ligger på {volume}.",
+  "@ui.toolAsk.pathWrite.onVolume": {
+    "sourceHash": "9db78c7"
+  },
+  "ui.toolAsk.pathWrite.clashSkip": "Om en mapp möter en mapp med samma namn slås de samman. En fil vars namn redan är taget ligger kvar där den är.",
+  "@ui.toolAsk.pathWrite.clashSkip": {
+    "sourceHash": "c937abb"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBoth": "Om en mapp möter en mapp med samma namn slås de samman. En fil vars namn redan är taget hamnar bredvid den som redan finns, med ”(1)” efter namnet.",
+  "@ui.toolAsk.pathWrite.clashKeepBoth": {
+    "sourceHash": "e46f11b"
+  },
+  "ui.toolAsk.pathWrite.undoYes": "Du kan ångra allt det här efteråt.",
+  "@ui.toolAsk.pathWrite.undoYes": {
+    "sourceHash": "384949f"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSent": "Du kan ångra det här efteråt, men inte det som en synkroniserad eller delad mapp redan har skickat någon annanstans.",
+  "@ui.toolAsk.pathWrite.undoYesButSent": {
+    "sourceHash": "b856ce7"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": "{path} innehåller privata data: {inside}{more, plural, =0 {} one { och {moreText} till} other { och {moreText} till}}. En flytt tar med det där.",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": {
+    "sourceHash": "3d5dade"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostartInside": "{path} innehåller en plats där program startar av sig själva: {inside}{more, plural, =0 {} one { och {moreText} till} other { och {moreText} till}}. En flytt tar med det där.",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostartInside": {
+    "sourceHash": "25becc8"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": "Den här flytten skulle lägga något i {inside}{more, plural, =0 {} one { och {moreText} till} other { och {moreText} till}}, bland privata data som en webbläsares sparade inloggningar, e-post eller nycklar.",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": {
+    "sourceHash": "9dde7d6"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostartInside": "Den här flytten skulle lägga något i {inside}{more, plural, =0 {} one { och {moreText} till} other { och {moreText} till}}, där program startar av sig själva, så det kan köras senare.",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostartInside": {
+    "sourceHash": "ca92375"
+  },
+  "ui.toolAsk.pathWrite.clashSkipNoMerge": "En mapp eller fil vars namn redan är taget där ligger kvar där den är.",
+  "@ui.toolAsk.pathWrite.clashSkipNoMerge": {
+    "sourceHash": "11506ec"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBothNoMerge": "En mapp vars namn redan är taget där ligger kvar där den är. En fil vars namn är taget hamnar bredvid den som redan finns, med ”(1)” efter namnet.",
+  "@ui.toolAsk.pathWrite.clashKeepBothNoMerge": {
+    "sourceHash": "525314b"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSentOrRan": "Du kan ångra det här efteråt, men inte det som en synkroniserad eller delad mapp redan har skickat någon annanstans, eller något som redan har körts.",
+  "@ui.toolAsk.pathWrite.undoYesButSentOrRan": {
+    "sourceHash": "f12a2f1"
+  },
+  "ui.toolAsk.pathWrite.undoNo": "En del av det här går inte att ångra.",
+  "@ui.toolAsk.pathWrite.undoNo": {
+    "sourceHash": "0dc6850"
+  },
+  "ui.toolAsk.pathWrite.undoUnknown": "Cmdr kan inte avgöra än om det här går att ångra.",
+  "@ui.toolAsk.pathWrite.undoUnknown": {
+    "sourceHash": "dcf00f7"
+  },
+  "ui.toolAsk.rollback.title": "Ångra en åtgärd?",
+  "@ui.toolAsk.rollback.title": {
+    "sourceHash": "40593b0"
+  },
+  "ui.toolAsk.rollback.body": "En agent vill ångra den här åtgärden: {summary}",
+  "@ui.toolAsk.rollback.body": {
+    "sourceHash": "142b7c9"
+  },
+  "ui.toolAsk.rollback.startedBy": "Startad av: {who}",
+  "@ui.toolAsk.rollback.startedBy": {
+    "sourceHash": "2445d8d"
+  },
+  "ui.toolAsk.rollback.rest": "En del har redan ångrats, så nu ångras resten.",
+  "@ui.toolAsk.rollback.rest": {
+    "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.rollback.safety": "Allt som har ändrats sedan dess, eller vars gamla plats är tagen, ligger kvar där det är. Inget skrivs över.",
+  "@ui.toolAsk.rollback.safety": {
+    "sourceHash": "a103b39"
+  },
   "ui.dialogBoundary.closedToast": "Dialogen stötte på ett problem, så vi stängde den. Försök igen.",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"
+  },
+  "ui.toolAsk.pathWrite.item": "{name} i {folder}",
+  "@ui.toolAsk.pathWrite.item": {
+    "sourceHash": "c8ba3a5"
+  },
+  "ui.toolAsk.pathWrite.itemRenamed": "{name} i {folder}, ska heta {newName}",
+  "@ui.toolAsk.pathWrite.itemRenamed": {
+    "sourceHash": "7cc2ba9"
+  },
+  "ui.toolAsk.pathWrite.moreItems": "och {restText} till",
+  "@ui.toolAsk.pathWrite.moreItems": {
+    "sourceHash": "3189599"
+  },
+  "ui.toolAsk.pathWrite.resolvesTo": "Den mappen är egentligen {path}.",
+  "@ui.toolAsk.pathWrite.resolvesTo": {
+    "sourceHash": "addc919"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateData": "{path} innehåller privata data, som en webbläsares sparade inloggningar, e-post eller nycklar. En flytt tar med allt det där.",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateData": {
+    "sourceHash": "0e0e000"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostart": "{path} innehåller en plats där program startar av sig själva. En flytt tar med det där.",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostart": {
+    "sourceHash": "178272d"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateData": "Något skulle hamna i {path}, bland privata data som en webbläsares sparade inloggningar, e-post eller nycklar.",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateData": {
+    "sourceHash": "89a9f3f"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostart": "Något skulle hamna i {path}, där program startar av sig själva, så det kan köras senare.",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostart": {
+    "sourceHash": "a6c74bc"
   }
 }

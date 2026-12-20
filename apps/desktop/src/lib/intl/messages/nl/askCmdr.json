@@ -85,6 +85,14 @@
   "@askCmdr.tool.listDir.done": {
     "sourceHash": "5746fef"
   },
+  "askCmdr.tool.folderSizes.doing": "Berekent groottes",
+  "@askCmdr.tool.folderSizes.doing": {
+    "sourceHash": "be764bc"
+  },
+  "askCmdr.tool.folderSizes.done": "Groottes berekend",
+  "@askCmdr.tool.folderSizes.done": {
+    "sourceHash": "6463a7b"
+  },
   "askCmdr.tool.importantFolders.doing": "Zoekt je belangrijke mappen",
   "@askCmdr.tool.importantFolders.doing": {
     "sourceHash": "866aa38"
@@ -899,6 +907,14 @@
   "@askCmdr.find.loadedOnly": {
     "sourceHash": "8b4e09d"
   },
+  "askCmdr.activity.open": "AI-activiteit",
+  "@askCmdr.activity.open": {
+    "sourceHash": "004ebca"
+  },
+  "askCmdr.wake.activity": "AI-activiteit",
+  "@askCmdr.wake.activity": {
+    "sourceHash": "004ebca"
+  },
   "askCmdr.threads.open": "Chats",
   "@askCmdr.threads.open": {
     "sourceHash": "ef5b404",
@@ -1684,6 +1700,78 @@
   "@askCmdr.tool.copy.tried": {
     "sourceHash": "ca20124"
   },
+  "askCmdr.tool.copyItems.doing": "Kopieert bestanden",
+  "@askCmdr.tool.copyItems.doing": {
+    "sourceHash": "9d62832"
+  },
+  "askCmdr.tool.copyItems.done": "Verzoek om te kopiëren afgehandeld",
+  "@askCmdr.tool.copyItems.done": {
+    "sourceHash": "705edbe"
+  },
+  "askCmdr.tool.copyItems.tried": "Probeerde bestanden te kopiëren",
+  "@askCmdr.tool.copyItems.tried": {
+    "sourceHash": "a1404a5"
+  },
+  "askCmdr.tool.renameItems.doing": "Wijzigt bestandsnamen",
+  "@askCmdr.tool.renameItems.doing": {
+    "sourceHash": "c4c9db3"
+  },
+  "askCmdr.tool.renameItems.done": "Verzoek om namen te wijzigen afgehandeld",
+  "@askCmdr.tool.renameItems.done": {
+    "sourceHash": "5a9d1d4"
+  },
+  "askCmdr.tool.renameItems.tried": "Probeerde bestandsnamen te wijzigen",
+  "@askCmdr.tool.renameItems.tried": {
+    "sourceHash": "e139b10"
+  },
+  "askCmdr.tool.compressItems.doing": "Comprimeert bestanden",
+  "@askCmdr.tool.compressItems.doing": {
+    "sourceHash": "e73644e"
+  },
+  "askCmdr.tool.compressItems.done": "Verzoek om te comprimeren afgehandeld",
+  "@askCmdr.tool.compressItems.done": {
+    "sourceHash": "c4b01df"
+  },
+  "askCmdr.tool.compressItems.tried": "Probeerde bestanden te comprimeren",
+  "@askCmdr.tool.compressItems.tried": {
+    "sourceHash": "3a751b9"
+  },
+  "askCmdr.tool.moveItems.doing": "Verplaatst bestanden",
+  "@askCmdr.tool.moveItems.doing": {
+    "sourceHash": "a5860e0"
+  },
+  "askCmdr.tool.moveItems.done": "Verzoek om te verplaatsen afgehandeld",
+  "@askCmdr.tool.moveItems.done": {
+    "sourceHash": "2654aee"
+  },
+  "askCmdr.tool.moveItems.tried": "Probeerde bestanden te verplaatsen",
+  "@askCmdr.tool.moveItems.tried": {
+    "sourceHash": "3e4bfd6"
+  },
+  "askCmdr.tool.trashItems.doing": "Verwijdert bestanden",
+  "@askCmdr.tool.trashItems.doing": {
+    "sourceHash": "52d686d"
+  },
+  "askCmdr.tool.trashItems.done": "Verzoek om te verwijderen afgehandeld",
+  "@askCmdr.tool.trashItems.done": {
+    "sourceHash": "521b63b"
+  },
+  "askCmdr.tool.trashItems.tried": "Probeerde bestanden te verwijderen",
+  "@askCmdr.tool.trashItems.tried": {
+    "sourceHash": "6003533"
+  },
+  "askCmdr.tool.extractArchive.doing": "Pakt een archief uit",
+  "@askCmdr.tool.extractArchive.doing": {
+    "sourceHash": "c83a55a"
+  },
+  "askCmdr.tool.extractArchive.done": "Verzoek om uit te pakken afgehandeld",
+  "@askCmdr.tool.extractArchive.done": {
+    "sourceHash": "50301b9"
+  },
+  "askCmdr.tool.extractArchive.tried": "Probeerde een archief uit te pakken",
+  "@askCmdr.tool.extractArchive.tried": {
+    "sourceHash": "d596bd7"
+  },
   "askCmdr.tool.move.doing": "Opent het venster ‘Verplaats’",
   "@askCmdr.tool.move.doing": {
     "sourceHash": "4320e9e"
@@ -2251,5 +2339,13 @@
   "askCmdr.tool.outcome.protected": "blijft privé",
   "@askCmdr.tool.outcome.protected": {
     "sourceHash": "6a22c60"
+  },
+  "askCmdr.tool.operationStatus.doing": "Controleert een bewerking",
+  "@askCmdr.tool.operationStatus.doing": {
+    "sourceHash": "aa1cae0"
+  },
+  "askCmdr.tool.operationStatus.done": "Een bewerking gecontroleerd",
+  "@askCmdr.tool.operationStatus.done": {
+    "sourceHash": "e6069eb"
   }
 }

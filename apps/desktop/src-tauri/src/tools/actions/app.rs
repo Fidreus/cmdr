@@ -4,6 +4,8 @@
 use serde_json::{Value, json};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
+use crate::tools::refusal_tokens::{self, RefusalToken};
+
 use super::{
     AckSignal, DEFAULT_ACK_TIMEOUT, PaneStateStore, ROUND_TRIP_TIMEOUT_SECS, ToolError, ToolResult,
     mcp_round_trip_parsed, parse_mcp_response, snapshot_generation, wait_for_ack,
@@ -243,13 +245,13 @@ pub(super) enum TabMoveRefusal {
 }
 
 impl TabMoveRefusal {
-    /// The token an agent branches on, in the error's `data.reason`.
-    fn reason(self) -> &'static str {
+    /// The token an agent branches on, in the error's `data.refusal`.
+    fn token(self) -> RefusalToken {
         match self {
-            Self::Pinned => "tabPinned",
-            Self::OnlyTab => "onlyTab",
-            Self::TargetFull => "tabLimitReached",
-            Self::NotFound => "tabNotFound",
+            Self::Pinned => refusal_tokens::TAB_PINNED,
+            Self::OnlyTab => refusal_tokens::ONLY_TAB,
+            Self::TargetFull => refusal_tokens::TAB_LIMIT_REACHED,
+            Self::NotFound => refusal_tokens::TAB_NOT_FOUND,
         }
     }
 }
@@ -283,7 +285,7 @@ pub(super) fn parse_tab_move_response(payload: &str, expected_id: &str) -> Optio
 }
 
 /// Word a `tab move`'s [`TabMoveAck`] for the agent. A refusal is an error carrying the
-/// typed `data.reason`, and its sentence says what to do about it.
+/// typed `data.refusal`, and its sentence says what to do about it.
 pub(super) fn tab_move_result(tab_id: &str, from_pane: &str, to_pane: &str, ack: TabMoveAck) -> ToolResult {
     let refusal = match ack {
         TabMoveAck::Moved { to_index } => {
@@ -312,7 +314,7 @@ pub(super) fn tab_move_result(tab_id: &str, from_pane: &str, to_pane: &str, ack:
             format!("Tab {tab_id} is no longer in the {from_pane} pane. Read cmdr://state for the current tabs.")
         }
     };
-    Err(ToolError::invalid_params(message).with_data(json!({ "reason": refusal.reason() })))
+    Err(ToolError::refused(refusal.token(), message))
 }
 
 /// `tab move`: reorder a tab within its pane, or move it to the other pane.

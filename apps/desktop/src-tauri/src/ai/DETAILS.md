@@ -195,7 +195,7 @@ Cmdr off, so it carries its own "contents stay home" line.
   pushed the provider.
 - **MCP can't flip it.** The record sits behind dedicated commands no MCP tool reaches; `set_setting` writes registry
   settings only, and `ai.cloudConsentRevokePending` is `mcpSettable: false`. `ai_search` refuses with a typed
-  `data.reason: "cloudAiNotAllowed"` (or the managed refusal's own name, § Managed policy).
+  `data.refusal: "cloudAiNotAllowed"` (or the managed refusal's own name, § Managed policy).
 - **Writes answer typed.** `accept_cloud_ai_consent` / `revoke_cloud_ai_consent` return
   `CloudAiConsentWriteError::{StoreUnavailable, StoreRefused}`; the frontend re-reads the status either way.
 
@@ -210,7 +210,7 @@ How the organization's MDM profile (`managed_policy/DETAILS.md`, the canonical k
   key, and endpoint checks. `Managed` maps to the `managed` translate kind (with the refusal), a quiet empty for
   suggestions, `SlotRefusal::Managed` → `AgentErrorKindView::ManagedByOrganization` for Ask Cmdr (the refusal rides beside it as
   `managed`, on the send refusal and the `failed` event), `ProviderGate::Off`
-  for the wake loop (silent; the stored backlog stays), and MCP `ai_search`'s `data.reason` (`aiOff` / `cloudAiOff` /
+  for the wake loop (silent; the stored backlog stays), and MCP `ai_search`'s `data.refusal` (`aiOff` / `cloudAiOff` /
   `hostNotAllowed`). A cloud-only feature on a non-cloud provider (AI selection) answers the organization's refusal
   when no cloud host is allowed at all (`any_cloud_refusal`).
 - **The client, as the backstop.** `AiBackend` carries its `destination` (`LocalServer` or `Remote(url)`, parsed once

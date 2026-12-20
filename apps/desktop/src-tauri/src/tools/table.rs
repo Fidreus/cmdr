@@ -10,13 +10,13 @@ use serde_json::Value;
 use super::actions::{ToolError, ToolResult};
 use super::actions::{
     app, async_tools, attributes, compare, conflicts, cpu, dialog_confirm, dialogs, downloads, eject, favorites,
-    file_ops, find_copies, image_facts, indexing, memory, multi_rename, nav, operation_log, photos, queue, quit,
-    search, sync, tags, unlock, view,
+    file_ops, find_copies, image_facts, indexing, memory, multi_rename, nav, photos, quit, search, sync, tags, unlock,
+    view,
 };
 use super::ask_plans;
 use super::params;
 use super::policy::ToolCtx;
-use super::registry::{Access, Load, Needs, Tool};
+use super::registry::{Access, Load, Needs, Reach, Tool};
 use super::resources::read_tool;
 use super::schemas;
 
@@ -29,6 +29,7 @@ mcp_tools! {
         schema: schemas::select_volume_schema(),
         subject: SubjectSpec::Pane,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: nav_params nav::execute_nav_command_with_params
     },
@@ -39,6 +40,7 @@ mcp_tools! {
         schema: schemas::nav_to_path_schema(),
         subject: SubjectSpec::Path("path"),
         access: Access::AppState,
+        reach: Reach::Inputs,
         load: Load::Core,
         run: nav_params nav::execute_nav_command_with_params
     },
@@ -49,6 +51,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: nav nav::execute_nav_command
     },
@@ -59,6 +62,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: nav nav::execute_nav_command
     },
@@ -69,6 +73,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: nav nav::execute_nav_command
     },
@@ -79,6 +84,7 @@ mcp_tools! {
         schema: schemas::scroll_to_schema(),
         subject: SubjectSpec::Pane,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: nav_params nav::execute_nav_command_with_params
     },
@@ -91,6 +97,7 @@ mcp_tools! {
         schema: schemas::move_cursor_schema(),
         subject: SubjectSpec::Pane,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: nav_params nav::execute_nav_command_with_params
     },
@@ -101,6 +108,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,
+        reach: Reach::Pane,
         load: Load::Deferred,
         ask: ask_plans::plan_open_under_cursor,
         run: ctx_params nav::execute_open_under_cursor
@@ -114,6 +122,7 @@ mcp_tools! {
         schema: schemas::select_schema(),
         subject: SubjectSpec::Pane,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Core,
         run: app_params file_ops::execute_select_command
     },
@@ -126,6 +135,7 @@ mcp_tools! {
         schema: schemas::copy_schema(),
         subject: SubjectSpec::Pane,
         access: Access::Initiate,
+        reach: Reach::Pane,
         load: Load::Core,
         run: ctx_params file_ops::execute_copy
     },
@@ -136,6 +146,7 @@ mcp_tools! {
         schema: schemas::move_schema(),
         subject: SubjectSpec::Pane,
         access: Access::Initiate,
+        reach: Reach::Pane,
         load: Load::Core,
         run: ctx_params file_ops::execute_move
     },
@@ -146,6 +157,7 @@ mcp_tools! {
         schema: schemas::compress_schema(),
         subject: SubjectSpec::Pane,
         access: Access::Initiate,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: ctx_params file_ops::execute_compress
     },
@@ -156,16 +168,18 @@ mcp_tools! {
         schema: schemas::delete_schema(),
         subject: SubjectSpec::Pane,
         access: Access::Initiate,
+        reach: Reach::Pane,
         load: Load::Core,
         run: ctx_params file_ops::execute_delete
     },
     "change_attributes" => {
         id: ChangeAttributes,
-        brief: "Open Change attributes prefilled with a permissions or flags change, for a person to confirm.",
+        brief: "Open Change attributes prefilled, for a person to confirm.",
         desc: "Open the Change attributes dialog on a pane's selection (else its cursor item), prefilled with the change you name: mode or symbolic for permissions, macOS flags, DOS attributes, and whether it also reaches inside folders. Only what you name is changed; every other bit keeps each item's own value. A person confirms it, so nothing has happened yet when this returns; operations_rollback undoes a finished run.",
         schema: schemas::change_attributes_schema(),
         subject: SubjectSpec::Pane,
         access: Access::Initiate,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: ctx_params attributes::execute_change_attributes
     },
@@ -177,6 +191,7 @@ mcp_tools! {
         schema: schemas::rename_schema(),
         subject: SubjectSpec::Pane,
         access: Access::Initiate,
+        reach: Reach::Pane,
         load: Load::Core,
         run: ctx_params file_ops::execute_rename
     },
@@ -190,6 +205,7 @@ mcp_tools! {
         schema: schemas::multi_rename_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Propose,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: ctx_params multi_rename::execute_multi_rename
     },
@@ -201,6 +217,7 @@ mcp_tools! {
         schema: schemas::mkdir_schema(),
         subject: SubjectSpec::Pane,
         access: Access::LightWrite,
+        reach: Reach::Pane,
         load: Load::Core,
         run: ctx_params file_ops::execute_mkdir
     },
@@ -212,6 +229,7 @@ mcp_tools! {
         schema: schemas::mkfile_schema(),
         subject: SubjectSpec::Pane,
         access: Access::LightWrite,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: ctx_params file_ops::execute_mkfile
     },
@@ -222,6 +240,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: app_only file_ops::execute_refresh
     },
@@ -235,6 +254,7 @@ mcp_tools! {
         schema: schemas::tag_schema(),
         subject: SubjectSpec::Pane,
         access: Access::LightWrite,
+        reach: Reach::Pane,
         load: Load::Deferred,
         needs: Needs::ColorTags,
         run: ctx_params tags::execute_tag
@@ -248,6 +268,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: app_only view::execute_toggle_hidden
     },
@@ -258,6 +279,7 @@ mcp_tools! {
         schema: schemas::set_view_mode_schema(),
         subject: SubjectSpec::Pane,
         access: Access::AppState,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: app_params view::execute_set_view_mode
     },
@@ -268,6 +290,7 @@ mcp_tools! {
         schema: schemas::sort_schema(),
         subject: SubjectSpec::Pane,
         access: Access::AppState,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: app_params view::execute_sort
     },
@@ -280,6 +303,7 @@ mcp_tools! {
         schema: schemas::tab_schema(),
         subject: SubjectSpec::Pane,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: app_params app::execute_tab
     },
@@ -292,6 +316,7 @@ mcp_tools! {
         schema: schemas::dialog_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Inputs,
         load: Load::Core,
         run: ctx_params dialogs::execute_dialog_command
     },
@@ -302,6 +327,7 @@ mcp_tools! {
         schema: schemas::dialog_confirm_schema(),
         subject: SubjectSpec::None,
         access: Access::DevOnly("the one way past a person; it IS the human step"),
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: app_params dialog_confirm::execute_dialog_confirm
     },
@@ -312,6 +338,7 @@ mcp_tools! {
         schema: schemas::open_search_dialog_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: ctx_params dialogs::execute_open_search_dialog
     },
@@ -324,6 +351,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         ask: ask_plans::plan_quit,
         run: sync_app quit::execute_quit
@@ -335,6 +363,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: sync_app app::execute_switch_pane
     },
@@ -345,6 +374,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: sync_app app::execute_swap_panes
     },
@@ -355,11 +385,12 @@ mcp_tools! {
         id: Search,
         brief: "Find files and folders across one drive by name, size, date, or type.",
         desc: "Find files and folders across ONE whole drive by name pattern, size, date, or type. list_dir ranks one folder's children instead. Reads the index and walks the rest, so an unindexed drive still answers, only slower. Names and metadata only: inspect_file reads contents, and a date is when a file last CHANGED, never saved or opened. Disk space: sortBy size with excludeSystemDirs false. No paging, so narrow instead. Cover the drive the question is about and say which one you covered.",
-        schema: schemas::search_schema(),
+        schema: cmdr_agent_tools::schemas::search(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Filters,
         load: Load::Core,
-        run: params_only search::execute_search
+        run: host_params cmdr_agent_tools::read::search
     },
     "ai_search" => {
         id: AiSearch,
@@ -368,6 +399,7 @@ mcp_tools! {
         schema: schemas::ai_search_schema(),
         subject: SubjectSpec::None,
         access: Access::DevOnly("the agent is already an LLM; a nested call bills twice and hides the translation"),
+        reach: Reach::Unscoped("runs a search anywhere, unfiltered"),
         load: Load::Deferred,
         run: app_params search::execute_ai_search
     },
@@ -382,16 +414,18 @@ mcp_tools! {
         schema: schemas::compare_folders_schema(),
         subject: SubjectSpec::None,
         access: Access::Read,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         run: ctx_params compare::execute_compare_folders
     },
     "find_copies" => {
         id: FindCopies,
-        brief: "Prove which files elsewhere hold exactly the same bytes as the files you name.",
+        brief: "Find files elsewhere with exactly the same bytes.",
         desc: "For each file (a path plus optional volumeId, up to 20), find the files that hold the same bytes: the drive index finds same-size files, and a byte-for-byte comparison proves each. Searches every connected, indexed volume unless scope names folders; notSearched says what it skipped. Trash, recycle, system, build, and cache folders don't count. notChecked means found but not compared (a cap or budget, see stopped): unproven, never different. Reads bytes but returns none, and changes nothing.",
         schema: schemas::find_copies_schema(),
         subject: SubjectSpec::None,
         access: Access::ReadContents,
+        reach: Reach::Unscoped("matches anywhere in the index, unfiltered"),
         load: Load::Deferred,
         run: ctx_params find_copies::execute_find_copies
     },
@@ -402,6 +436,7 @@ mcp_tools! {
         schema: schemas::propose_sync_schema(),
         subject: SubjectSpec::None,
         access: Access::Initiate,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         run: ctx_params sync::execute_propose_sync
     },
@@ -416,6 +451,7 @@ mcp_tools! {
         schema: schemas::set_setting_schema(),
         subject: SubjectSpec::Setting,
         access: Access::Sensitive,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         ask: ask_plans::plan_set_setting,
         run: app_params async_tools::execute_set_setting
@@ -431,6 +467,7 @@ mcp_tools! {
         schema: schemas::indexing_schema(),
         subject: SubjectSpec::Volume("volumeId"),
         access: Access::Sensitive,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         ask: ask_plans::plan_indexing,
         run: params_only indexing::execute_indexing
@@ -445,21 +482,23 @@ mcp_tools! {
                (array) for several; operations_rollback asks a person to undo it instead. \
                continue_without_gone answers a pendingSourcesGone question; skip_locked answers a \
                pendingLockedSources one. See cmdr://state operations for ids.",
-        schema: schemas::queue_schema(),
+        schema: cmdr_agent_tools::schemas::queue(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Filters,
         load: Load::Deferred,
-        run: params_only queue::execute_queue
+        run: host_params cmdr_agent_tools::jobs::queue
     },
     "queue_move_locked" => {
         id: QueueMoveLocked,
         brief: "Answer a move's Locked items question by unlocking them for the move.",
         desc: "Answer a move's pendingLockedSources question in a person's place: unlock its Locked items for the move, and lock each again where it lands. See cmdr://state operations for ids.",
-        schema: schemas::queue_move_locked_schema(),
+        schema: cmdr_agent_tools::schemas::queue_move_locked(),
         subject: SubjectSpec::Operation("operationId"),
         access: Access::DevOnly("the question is already in front of the person, and it clears their Locked flag or deny ACL"),
+        reach: Reach::Nothing,
         load: Load::Deferred,
-        run: params_only queue::execute_queue_move_locked
+        run: host_params cmdr_agent_tools::jobs::queue_move_locked
     },
     "resolve_conflict" => {
         id: ResolveConflict,
@@ -470,6 +509,7 @@ mcp_tools! {
         schema: schemas::resolve_conflict_schema(),
         subject: SubjectSpec::Operation("operationId"),
         access: Access::DevOnly("the question is already in front of the person"),
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: params_only conflicts::execute_resolve_conflict
     },
@@ -483,6 +523,7 @@ mcp_tools! {
         schema: schemas::unlock_schema(),
         subject: SubjectSpec::Path("path"),
         access: Access::AppState,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         run: app_params unlock::execute_unlock
     },
@@ -497,6 +538,7 @@ mcp_tools! {
         schema: schemas::favorites_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Filters,
         load: Load::Deferred,
         run: params_only favorites::execute_favorites
     },
@@ -509,6 +551,7 @@ mcp_tools! {
         schema: schemas::connect_to_server_schema(),
         subject: SubjectSpec::None,
         access: Access::DevOnly("a model-chosen address would be an exfiltration channel; the agent has propose_server"),
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: app_params async_tools::execute_connect_to_server
     },
@@ -519,6 +562,7 @@ mcp_tools! {
         schema: schemas::remove_manual_server_schema(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         ask: ask_plans::plan_remove_manual_server,
         run: sync_app_params async_tools::execute_remove_manual_server
@@ -533,6 +577,7 @@ mcp_tools! {
         schema: schemas::upgrade_smb_to_direct_schema(),
         subject: SubjectSpec::Volume("volumeId"),
         access: Access::Session,
+        reach: Reach::Filters,
         load: Load::Deferred,
         run: app_params async_tools::execute_upgrade_smb_to_direct
     },
@@ -547,6 +592,7 @@ mcp_tools! {
         schema: schemas::eject_schema(),
         subject: SubjectSpec::Volume("volumeId"),
         access: Access::Sensitive,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         ask: ask_plans::plan_eject,
         run: params_only eject::execute_eject
@@ -560,6 +606,7 @@ mcp_tools! {
         schema: schemas::await_schema(),
         subject: SubjectSpec::None,
         access: Access::Read,
+        reach: Reach::Filters,
         load: Load::Deferred,
         run: app_params async_tools::execute_await
     },
@@ -572,6 +619,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: app_only downloads::execute_go_to_latest_download
     },
@@ -581,31 +629,35 @@ mcp_tools! {
         id: OperationsList,
         brief: "List past file operations, newest first, with filters.",
         desc: "List past operations (copy, move, delete, trash, rename, create, compress), newest first; filter by time, item name, kind, initiator, status; paged. In-flight ops: cmdr://state operations and the queue tool.",
-        schema: schemas::operations_list_schema(),
+        schema: cmdr_agent_tools::schemas::operations_list(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Filters,
         load: Load::Deferred,
-        run: app_params operation_log::execute_operations_list
+        run: host_params cmdr_agent_tools::jobs::operations_list
     },
     "operations_get" => {
         id: OperationsGet,
         brief: "Read one past operation's header and a page of its items.",
         desc: "One operation's header plus a page of its item rows (source/dest paths, per-item outcome). Poll it to watch a rollback settle (rollbackState leaves 'rollingBack').",
-        schema: schemas::operations_get_schema(),
+        schema: cmdr_agent_tools::schemas::operations_get(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Filters,
         load: Load::Deferred,
-        run: app_params operation_log::execute_operations_get
+        run: host_params cmdr_agent_tools::jobs::operations_get
     },
     "operations_rollback" => {
         id: OperationsRollback,
-        brief: "Open the rollback dialog for an operation, for a person to confirm.",
-        desc: "Ask a person to reverse an operation, finished or running: opens the rollback dialog, or refuses with a typed reason and no dialog when it can't roll back. A reversal deletes the copies, moves back, or restores from trash; it rechecks each item, never overwrites, and skips a drifted or occupied item. Answers awaitingPerson, and nothing has happened yet: once the dialog leaves cmdr://state dialogs, read rollbackState with operations_get.",
-        schema: schemas::operations_rollback_schema(),
+        brief: "Take a finished operation back by id. A person confirms first.",
+        desc: "Roll back a finished operation by id: copies are removed, moved or trashed items go back, renames and tags are put back. A person confirms first; with nobody to ask, only the caller's own kind runs, else needsPerson. Protected ground needs the person's yes; Cmdr's own data refuses. Items are rechecked and never overwritten, so it never deletes the only copy: one that changed stays, and the answer is rolledBack, partiallyRolledBack, or nothingRolledBack. A running operation: stillRunning. dryRun plans only.",
+        schema: cmdr_agent_tools::schemas::operations_rollback(),
         subject: SubjectSpec::Operation("operationId"),
-        access: Access::Initiate,
+        access: Access::Sensitive,
+        reach: Reach::Unscoped("undoes any operation, writing and naming wherever it touched, until G10 scopes it to the caller's own"),
         load: Load::Deferred,
-        run: ctx_params operation_log::execute_operations_rollback
+        ask: ask_plans::plan_operations_rollback,
+        run: host_params cmdr_agent_tools::jobs::operations_rollback
     },
 
     // ── Photo search ──────────────────────────────────────────────────────────
@@ -619,6 +671,7 @@ mcp_tools! {
         schema: photos::search_photos_schema(),
         subject: SubjectSpec::Custom,
         access: Access::ReadContents,
+        reach: Reach::Unscoped("matches anywhere in the index, unfiltered"),
         load: Load::Deferred,
         run: app_params photos::execute_search_photos
     },
@@ -634,6 +687,7 @@ mcp_tools! {
         schema: image_facts::image_facts_schema(),
         subject: SubjectSpec::Custom,
         access: Access::ReadContents,
+        reach: Reach::Inputs,
         load: Load::Core,
         run: ctx_params image_facts::execute_image_facts
     },
@@ -649,6 +703,7 @@ mcp_tools! {
         schema: schemas::memory_diagnostics_schema(),
         subject: SubjectSpec::None,
         access: Access::Read,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         needs: Needs::MemoryDiagnostics,
         run: params_only memory::execute_memory_diagnostics
@@ -662,6 +717,7 @@ mcp_tools! {
         schema: schemas::cpu_diagnostics_schema(),
         subject: SubjectSpec::None,
         access: Access::Read,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         needs: Needs::CpuDiagnostics,
         run: params_only cpu::execute_cpu_diagnostics
@@ -675,6 +731,7 @@ mcp_tools! {
         schema: schemas::read_resource_schema(),
         subject: SubjectSpec::Resource,
         access: Access::Read,
+        reach: Reach::Filters,
         load: Load::Deferred,
         run: app_params read_tool::execute_read_resource
     },
@@ -689,6 +746,7 @@ mcp_tools! {
         schema: crate::tools::read::state::app_state_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Filters,
         load: Load::Core,
         run: app_params crate::tools::read::state::execute_app_state
     },
@@ -704,6 +762,7 @@ mcp_tools! {
         schema: crate::tools::read::inspect::inspect_file_schema(),
         subject: SubjectSpec::Custom,
         access: Access::ReadContents,
+        reach: Reach::Inputs,
         load: Load::Core,
         run: app_params crate::tools::read::inspect::execute_inspect_file
     },
@@ -714,18 +773,31 @@ mcp_tools! {
         schema: crate::tools::propose::rename::propose_rename_plan_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Propose,
+        reach: Reach::Inputs,
         load: Load::Core,
-        run: app_params crate::tools::propose::rename::execute_propose_rename_plan
+        run: ctx_params crate::tools::propose::rename::execute_propose_rename_plan
     },
     "list_dir" => {
         id: ListDir,
         brief: "List a folder's children and recursive size from the drive index.",
         desc: "List a folder's children and recursive size from the drive index. An unindexed folder is read live, without folder sizes; a volume that isn't connected answers from its last index, dated. sortBy size finds where space goes inside ONE folder; search ranks a whole drive.",
-        schema: crate::tools::read::listing::list_dir_schema(),
+        schema: cmdr_agent_tools::schemas::list_dir(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Inputs,
         load: Load::Core,
-        run: ctx_params crate::tools::read::listing::execute_list_dir
+        run: host_params cmdr_agent_tools::read::list_dir
+    },
+    "folder_sizes" => {
+        id: FolderSizes,
+        brief: "Size many files and folders at once from the drive index.",
+        desc: "How big each of up to 200 files and folders is, from the drive index, each with the coverage it earned (index or live, stale, still updating). A folder's size is its recursive total. Cmdr never walks a folder live to measure it: a folder the index doesn't cover and a link both answer unknown, never zero. A file the index lacks gets one live read. list_dir sizes one folder's children; search ranks a whole drive.",
+        schema: cmdr_agent_tools::schemas::folder_sizes(),
+        subject: SubjectSpec::None,
+        access: Access::Read,
+        reach: Reach::Inputs,
+        load: Load::Deferred,
+        run: host_params cmdr_agent_tools::read::folder_sizes
     },
     "list_pane_files" => {
         id: ListPaneFiles,
@@ -734,6 +806,7 @@ mcp_tools! {
         schema: crate::tools::read::pane_listing::list_pane_files_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Pane,
         load: Load::Core,
         run: app_params crate::tools::read::pane_listing::execute_list_pane_files
     },
@@ -744,6 +817,7 @@ mcp_tools! {
         schema: crate::tools::read::importance::important_folders_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Unscoped("Cmdr's own sweep names places anywhere, unfiltered"),
         load: Load::Deferred,
         run: app_params crate::tools::read::importance::execute_important_folders
     },
@@ -754,6 +828,7 @@ mcp_tools! {
         schema: crate::tools::read::importance::folder_importance_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         run: app_params crate::tools::read::importance::execute_folder_importance
     },
@@ -761,11 +836,12 @@ mcp_tools! {
         id: AboutItem,
         brief: "What a file or folder is, where it came from, what owns it, what removing it costs.",
         desc: "Call when the user asks what an item is, where it came from, what owns it, or what removing it costs. Cmdr's own facts about ONE file or folder: real type, recorded download site, signer, Cmdr's copy history, last opened, owner, git status, a folder's biggest contents, a picture's index tags and text. Each row says if Cmdr knows it; howCmdrKnows says from where: repeat an item's own claims as claims. Pass on about.removal whenever you say what an item is. Never reads inside a file (inspect_file does).",
-        schema: crate::tools::read::about::about_item_schema(),
+        schema: cmdr_agent_tools::schemas::about_item(),
         subject: SubjectSpec::Path("path"),
         access: Access::ReadContents,
+        reach: Reach::Unscoped("names the Library data, repo root, and copy source around its path, unfiltered"),
         load: Load::Deferred,
-        run: ctx_params crate::tools::read::about::execute_about_item
+        run: host_params cmdr_agent_tools::read::about_item
     },
     "list_suggestions" => {
         id: ListSuggestions,
@@ -774,6 +850,7 @@ mcp_tools! {
         schema: crate::tools::suggestions::list_suggestions_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Unscoped("Cmdr's own sweep names places anywhere, unfiltered"),
         load: Load::Deferred,
         run: app_params crate::tools::suggestions::execute_list_suggestions
     },
@@ -784,6 +861,7 @@ mcp_tools! {
         schema: crate::tools::suggestions::get_suggestion_group_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Unscoped("Cmdr's own sweep names places anywhere, unfiltered"),
         load: Load::Deferred,
         run: app_params crate::tools::suggestions::execute_get_suggestion_group
     },
@@ -794,6 +872,7 @@ mcp_tools! {
         schema: crate::tools::suggestions::propose_suggestions_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Propose,
+        reach: Reach::Inputs,
         load: Load::Core,
         run: ctx_params crate::tools::suggestions::execute_propose_suggestions
     },
@@ -804,6 +883,7 @@ mcp_tools! {
         schema: crate::tools::suggestions::propose_server_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Propose,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: ctx_params crate::tools::suggestions::execute_propose_server
     },
@@ -814,6 +894,7 @@ mcp_tools! {
         schema: crate::tools::quiet::nothing_to_suggest_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Nothing,
         load: Load::Core,
         run: app_params crate::tools::quiet::execute_nothing_to_suggest
     },
@@ -824,6 +905,7 @@ mcp_tools! {
         schema: crate::tools::memory::memory_write_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Memory,
+        reach: Reach::Nothing,
         load: Load::Core,
         run: app_params crate::tools::memory::execute_memory_write
     },
@@ -834,6 +916,7 @@ mcp_tools! {
         schema: crate::tools::memory::memory_edit_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Memory,
+        reach: Reach::Nothing,
         load: Load::Core,
         run: app_params crate::tools::memory::execute_memory_edit
     },
@@ -844,6 +927,7 @@ mcp_tools! {
         schema: crate::tools::read::volumes::list_volumes_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Filters,
         load: Load::Core,
         run: app_params crate::tools::read::volumes::execute_list_volumes
     },
@@ -854,6 +938,7 @@ mcp_tools! {
         schema: crate::tools::connect::connect_volume_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Session,
+        reach: Reach::Filters,
         load: Load::Deferred,
         run: ctx_params crate::tools::connect::execute_connect_volume
     },
@@ -866,6 +951,7 @@ mcp_tools! {
         schema: crate::tools::meta::tool_details_schema(),
         subject: SubjectSpec::None,
         access: Access::Read,
+        reach: Reach::Nothing,
         load: Load::Meta("It's about tools, and an outside client's tools/list already holds every schema."),
         run: params_only crate::tools::meta::execute_tool_details
     },
@@ -876,7 +962,129 @@ mcp_tools! {
         schema: crate::tools::meta::use_tool_schema(),
         subject: SubjectSpec::None,
         access: Access::Read,
+        reach: Reach::Nothing,
         load: Load::Meta("It runs a tool the agent wasn't declared, and an outside client is declared them all."),
         run: params_only crate::tools::meta::execute_use_tool
+    },
+
+    // ── Path-addressed jobs (`cmdr-agent-tools`) ────────────────────────────
+    "operation_status" => {
+        id: OperationStatus,
+        brief: "Check an operation by id, or wait for it.",
+        desc: "One operation's state by id: queued, running, paused, settled, or unknown, with its progress (sizes spoken too), any question it's stopped on (pendingQuestion), how it ended (outcome), and rollbackState from the journal (pending until it settles). waitSeconds (up to 55) waits until it settles or stops on a question; a wait that runs out answers waited: timedOut. Ids come from operations_list or cmdr://state operations.",
+        schema: cmdr_agent_tools::schemas::operation_status(),
+        subject: SubjectSpec::Operation("operationId"),
+        access: Access::Read,
+        reach: Reach::Filters,
+        load: Load::Deferred,
+        run: host_params cmdr_agent_tools::jobs::operation_status
+    },
+
+    // ── Path-addressed writes (`cmdr-agent-tools`) ──────────────────────────
+    "create_folder" => {
+        id: CreateFolder,
+        brief: "Create a folder by path.",
+        desc: "Create one new, empty folder in a folder, by path: parent (plus volumeId off the default volume) and a name: one name, not a path. No pane, no dialog. A taken or unacceptable name is refused with a token (alreadyExists, nameNotAllowed, nameEmpty) and nothing is created. Answers the new location and an operationId; operations_rollback undoes it. Inside a zip it runs as an operation of its own (operation_status) with no undo. dryRun true answers the plan and creates nothing.",
+        schema: cmdr_agent_tools::schemas::create_folder(),
+        subject: SubjectSpec::None,
+        access: Access::LightWrite,
+        reach: Reach::Inputs,
+        load: Load::Deferred,
+        run: host_params cmdr_agent_tools::write::create_folder
+    },
+    "create_file" => {
+        id: CreateFile,
+        brief: "Create an empty file by path.",
+        desc: "Create one new, empty file in a folder, by path: parent (plus volumeId off the default volume) and a name: one name, not a path. No pane, no dialog. A taken or unacceptable name is refused with a token (alreadyExists, nameNotAllowed, nameEmpty) and nothing is created. Answers the new location and an operationId; operations_rollback undoes it. Inside a zip it runs as an operation of its own (operation_status) with no undo. dryRun true answers the plan and creates nothing.",
+        schema: cmdr_agent_tools::schemas::create_file(),
+        subject: SubjectSpec::None,
+        access: Access::LightWrite,
+        reach: Reach::Inputs,
+        load: Load::Deferred,
+        run: host_params cmdr_agent_tools::write::create_file
+    },
+    "tag_items" => {
+        id: TagItems,
+        brief: "Set, flip, or clear Finder color tags by path.",
+        desc: "Change macOS Finder color tags on up to 200 files by path, on one volume. set makes the colors exactly those given (colorless tags stay); toggle flips each color; clear removes every tag. Answers how many changed and an operationId; operations_rollback puts every file's prior tags back. A file whose tags can't be read whole is left alone and named; if all are, the call is refused (nothingTagged). dryRun true answers which files it would tag and changes nothing.",
+        schema: cmdr_agent_tools::schemas::tag_items(),
+        subject: SubjectSpec::None,
+        access: Access::LightWrite,
+        reach: Reach::Inputs,
+        load: Load::Deferred,
+        needs: Needs::ColorTags,
+        run: host_params cmdr_agent_tools::write::tag_items
+    },
+    "copy_items" => {
+        id: CopyItems,
+        brief: "Copy items into a folder by path; a person confirms.",
+        desc: "Copy up to 200 items (one volume) into a folder by path. A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) or keepBoth; never overwrites or follows a link inside a folder. Protected entries in a folder (credentials, .env) stay behind: operation_status outcome.leftOut lists them (null: unknown, check the destination), so tell the user. operations_rollback can undo it (dryRun's reversibility says). dryRun true plans only.",
+        schema: cmdr_agent_tools::schemas::copy_items(),
+        subject: SubjectSpec::None,
+        access: Access::Sensitive,
+        reach: Reach::Inputs,
+        load: Load::Deferred,
+        ask: ask_plans::plan_copy_items,
+        run: host_params cmdr_agent_tools::write::copy_items
+    },
+    "rename_items" => {
+        id: RenameItems,
+        brief: "Rename items by path; a person confirms.",
+        desc: "Rename up to 10,000 items (one volume) by path: renames is a list of {path, newName}, each new name one plain name in the item's own folder. A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). A taken name is refused (alreadyExists); swaps and chains work; nothing is replaced. Credentials, Cmdr's data, and program-start places are refused (protected, writeProtected). Several renames start an operation (operation_status). operations_rollback undoes it. dryRun plans only.",
+        schema: cmdr_agent_tools::schemas::rename_items(),
+        subject: SubjectSpec::None,
+        access: Access::Sensitive,
+        reach: Reach::Inputs,
+        load: Load::Deferred,
+        ask: ask_plans::plan_rename_items,
+        run: host_params cmdr_agent_tools::write::rename_items
+    },
+    "compress_items" => {
+        id: CompressItems,
+        brief: "Compress items into a zip or 7z by path; a person confirms.",
+        desc: "Compress up to 200 items (one volume) into a NEW archive by path: destination is the archive's own path ending in .zip or .7z (or give format to add the ending), and nothing may be there yet (destinationExists). A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). Protected entries (credentials, .env) stay out: operation_status outcome.leftOut lists them (null: unknown), so tell the user. operations_rollback removes the archive. dryRun plans only.",
+        schema: cmdr_agent_tools::schemas::compress_items(),
+        subject: SubjectSpec::None,
+        access: Access::Sensitive,
+        reach: Reach::Inputs,
+        load: Load::Deferred,
+        ask: ask_plans::plan_compress_items,
+        run: host_params cmdr_agent_tools::write::compress_items
+    },
+    "move_items" => {
+        id: MoveItems,
+        brief: "Move items into a folder by path; a person confirms.",
+        desc: "Move up to 200 items (one volume) into a folder by path. A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) leaves a taken name where it is; keepBoth lands it as 'name (1)'. Never overwrites or follows a link. A folder holding protected entries (credentials, .env) moves only with the person's yes, and Cmdr's own data never moves: outcome.leftOut lists what stayed (null: unknown); tell the user. operations_rollback can undo it. dryRun plans only.",
+        schema: cmdr_agent_tools::schemas::move_items(),
+        subject: SubjectSpec::None,
+        access: Access::Sensitive,
+        reach: Reach::Inputs,
+        load: Load::Deferred,
+        ask: ask_plans::plan_move_items,
+        run: host_params cmdr_agent_tools::write::move_items
+    },
+    "trash_items" => {
+        id: TrashItems,
+        brief: "Trash items by path; a person confirms.",
+        desc: "Move up to 200 items (one volume) to the Trash by path, never a permanent delete. A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). A place with no Trash (a share, a phone, a server, an archive) is refused (noTrashHere) and nothing is deleted. A folder holding protected entries (credentials, .env) goes only with the person's yes; Cmdr's own data never does. operations_rollback puts it back (dryRun's reversibility says). dryRun plans only.",
+        schema: cmdr_agent_tools::schemas::trash_items(),
+        subject: SubjectSpec::None,
+        access: Access::Sensitive,
+        reach: Reach::Inputs,
+        load: Load::Deferred,
+        ask: ask_plans::plan_trash_items,
+        run: host_params cmdr_agent_tools::write::trash_items
+    },
+    "extract_archive" => {
+        id: ExtractArchive,
+        brief: "Extract an archive into a folder by path; a person confirms.",
+        desc: "Extract an archive (zip, tar, 7z, or a folder inside) into a folder by path. A person confirms first; with nobody to ask, it's refused (needsPerson). onConflict skip (default) or keepBoth; never overwrites. Protected entries (credentials, .env, autostart) stay in the archive: operation_status outcome.leftOut lists them; tell the user. Refuses encrypted, and a zip-bomb shape (looksLikeBomb); force: true skips that and the size limits, never the free-space stop. Undo: operations_rollback. dryRun plans only.",
+        schema: cmdr_agent_tools::schemas::extract_archive(),
+        subject: SubjectSpec::None,
+        access: Access::Sensitive,
+        reach: Reach::Inputs,
+        load: Load::Deferred,
+        ask: ask_plans::plan_extract_archive,
+        run: host_params cmdr_agent_tools::write::extract_archive
     },
 }

@@ -6,7 +6,6 @@
      */
     import ModalDialog from '#lib/ui/ModalDialog.svelte'
     import Button from '#lib/ui/Button.svelte'
-    import { enterPressesFocusedButton } from '#lib/ui/dialog-keys.js'
     import type { AskFacts, Initiator } from '#lib/ipc/bindings.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { startedByWhenGuarded } from '#lib/ui/started-elsewhere-guard.js'
@@ -40,6 +39,16 @@
         {#if sentence.detail}
             <p class="tool-ask-detail type-hint">{sentence.detail}</p>
         {/if}
+        {#if sentence.list}
+            <ul class="tool-ask-list">
+                {#each sentence.list as row, index (index)}
+                    <li>{row}</li>
+                {/each}
+            </ul>
+        {/if}
+        {#each sentence.notes ?? [] as note (note)}
+            <p class="tool-ask-detail type-hint">{note}</p>
+        {/each}
         {#if sentence.values}
             <dl class="tool-ask-values">
                 {#each sentence.values as row (row.caption)}
@@ -54,9 +63,10 @@
     </div>
 
     {#snippet footer()}
-        <!-- No default button: an agent asked, so a reflex Return allows nothing. Decline takes
-             focus only where Return presses the focused button (Windows, Linux). -->
-        <Button variant="secondary" autoFocus={enterPressesFocusedButton()} onclick={onDecline}
+        <!-- No default button, and no button takes focus: the arming guard parks it on the scrim,
+             so a reflex Return presses nothing, and the first Tab lands on Decline on every desktop
+             (`ModalDialog` passes `entersInDomOrder` for a dialog an agent started). -->
+        <Button variant="secondary" onclick={onDecline}
             >{tString('ui.toolAsk.decline')}</Button
         >
         <Button variant="primary" onclick={onAllow}>{tString('ui.toolAsk.allow')}</Button>
@@ -81,6 +91,12 @@
 
     .tool-ask-detail {
         margin-top: var(--spacing-sm);
+    }
+
+    .tool-ask-list {
+        margin: var(--spacing-sm) 0 0;
+        padding-left: var(--spacing-lg);
+        overflow-wrap: anywhere;
     }
 
     .setting-name {

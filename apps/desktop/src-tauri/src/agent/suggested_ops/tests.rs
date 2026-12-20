@@ -1,5 +1,6 @@
 //! Selector resolution and the freeze it produces.
 
+use cmdr_operation_log::types::Initiator;
 use std::cell::RefCell;
 
 use rusqlite::Connection;
@@ -97,6 +98,7 @@ fn a_selector_freezes_at_creation_and_is_never_resolved_again() {
         &selector,
         GroupIntent::Trash { sources: ops },
         Some("You installed both of these months ago.".to_string()),
+        Initiator::Agent,
     )
     .expect("build group");
     let proposed = propose(&conn, &NewSweep::default(), std::slice::from_ref(&group), 100).expect("propose");
@@ -147,7 +149,8 @@ fn a_trashable_group_from(conn: &Connection, conversation_id: Option<i64>) -> i6
     let index = FakeIndex::holding(&["/Users/someone/Downloads/one.dmg"]);
     let selector = downloads_dmgs();
     let ops = resolve_selector_ops(&index, &selector, &[]).expect("resolve").ops;
-    let group = selector_group(&selector, GroupIntent::Trash { sources: ops }, None).expect("build group");
+    let group =
+        selector_group(&selector, GroupIntent::Trash { sources: ops }, None, Initiator::Agent).expect("build group");
     let sweep = NewSweep {
         conversation_id,
         ..NewSweep::default()
@@ -209,7 +212,8 @@ fn a_reason_given_in_the_review_reaches_the_agent_with_the_files_it_was_about() 
     ]);
     let selector = downloads_dmgs();
     let ops = resolve_selector_ops(&index, &selector, &[]).expect("resolve").ops;
-    let group = selector_group(&selector, GroupIntent::Trash { sources: ops }, None).expect("build group");
+    let group =
+        selector_group(&selector, GroupIntent::Trash { sources: ops }, None, Initiator::Agent).expect("build group");
     let group_id = propose(&conn, &NewSweep::default(), std::slice::from_ref(&group), 100)
         .expect("propose")
         .group_ids[0];
@@ -597,7 +601,7 @@ fn the_group_carries_the_pattern_as_text_and_the_selector_as_json() {
     let index = FakeIndex::holding(&["/Users/someone/Downloads/one.dmg"]);
     let selector = downloads_dmgs();
     let ops = resolve_selector_ops(&index, &selector, &[]).expect("resolve").ops;
-    let group = selector_group(&selector, GroupIntent::Trash { sources: ops }, None).expect("group");
+    let group = selector_group(&selector, GroupIntent::Trash { sources: ops }, None, Initiator::Agent).expect("group");
 
     let proposed = propose(&conn, &NewSweep::default(), &[group], 100).expect("propose");
     let stored = get_group(&conn, proposed.group_ids[0]).expect("read").expect("exists");
@@ -797,6 +801,7 @@ fn a_server_group_in_a_thread(conn: &Connection) -> (i64, i64) {
     use crate::agent::types::DraftProtocol;
     let conversation_id = crate::agent::store::create_conversation(conn, "Servers", 50, None).expect("thread");
     let group = NewGroup {
+        proposer: Initiator::Agent,
         intent: GroupIntent::SaveServer {
             draft: ServerDraft {
                 display_name: Some("build-box".to_string()),

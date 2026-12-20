@@ -2,6 +2,7 @@
 //! the two halves of the acceptance binding a revise has to invalidate.
 
 use cmdr_fs::app_path;
+use cmdr_operation_log::types::Initiator;
 use rusqlite::Connection;
 
 use super::super::plan::check_row_evidence;
@@ -32,7 +33,7 @@ fn staged(conn: &Connection, rows: Vec<RenameDraftRow>) -> RenameProposal {
     };
     // No conversation id: `proposal_sets.conversation_id` is a real foreign key, and these
     // fixtures are about the proposal, not the thread it came out of.
-    super::super::store::stage(conn, None, &draft, 100)
+    super::super::store::stage(conn, None, Initiator::Agent, &draft, 100)
         .expect("stage")
         .expect("a group was created");
     let proposal_id = last_group_id(conn).to_string();
@@ -669,7 +670,7 @@ async fn a_staged_rename_plan_freezes_each_rows_creation_snapshot() {
     .await;
     assert!(rejected.is_empty(), "one present file keeps the plan: {rejected:?}");
     let conn = migrated_conn();
-    super::super::store::stage(&conn, None, &draft, 100)
+    super::super::store::stage(&conn, None, Initiator::Agent, &draft, 100)
         .expect("stage")
         .expect("a group was created");
 
@@ -706,6 +707,7 @@ fn a_rename_review_of_an_amended_plan_records_nothing() {
         &conn,
         group_id,
         &crate::agent::store::proposals::NewGroup {
+            proposer: Initiator::Agent,
             intent: crate::agent::store::proposals::GroupIntent::Rename {
                 parent: "/shots".into(),
                 renames: vec![crate::agent::store::proposals::NewRename {

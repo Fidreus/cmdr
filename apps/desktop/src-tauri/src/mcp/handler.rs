@@ -5,6 +5,7 @@
 //! same-named twin's pick out of what it shows ([`show_strings`]).
 
 use std::borrow::Cow;
+use std::sync::Arc;
 
 use rmcp::model::{
     CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ErrorCode, Implementation,
@@ -16,6 +17,8 @@ use rmcp::{ErrorData, RoleServer, ServerHandler};
 use serde_json::Value;
 use tauri::{AppHandle, Runtime};
 
+use super::socket::SocketPeer;
+use crate::grants;
 use crate::tools::resources::{get_all_resources, read_resource};
 use crate::tools::{ToolCtx, ToolError, ToolId, execute_tool, get_all_tools};
 
@@ -39,14 +42,42 @@ const INSTRUCTIONS: &str = concat!(
     "comes down.",
 );
 
-/// One request's server. `rmcp` builds a fresh one per request, since the transport is stateless.
+/// Which way a client came in. Decides the caller `admit` sees, nothing else: both doors share
+/// this handler, so the tool table, `show_strings`, and the typed errors can't drift apart.
+#[derive(Debug, Clone)]
+pub(super) enum Door {
+    /// The loopback HTTP server (debug and E2E builds only): direct mode as the environment says.
+    Http,
+    /// The agent socket (`cmdr mcp`): never direct mode. Carries who the kernel said is on the connection,
+    /// read once at accept; a call never re-reads a pid.
+    Socket(Arc<SocketPeer>),
+}
+
+/// A client's server. Over HTTP `rmcp` builds a fresh one per request (the transport is
+/// stateless); over the socket, one per connection.
 pub(super) struct CmdrMcpHandler<R: Runtime> {
     app: AppHandle<R>,
+    door: Door,
 }
 
 impl<R: Runtime> CmdrMcpHandler<R> {
-    pub(super) fn new(app: AppHandle<R>) -> Self {
-        Self { app }
+    pub(super) fn new(app: AppHandle<R>, door: Door) -> Self {
+        Self { app, door }
+    }
+
+    /// The context for one call. `declared` is the client name the connection's `initialize` carried: shown as
+    /// "it calls itself", never part of the agent's key.
+    fn ctx(&self, cancel: tokio_util::sync::CancellationToken, declared: Option<&str>) -> ToolCtx {
+        match &self.door {
+            Door::Http => ToolCtx::external(cancel),
+            Door::Socket(peer) => {
+                let agent = peer
+                    .agent
+                    .as_ref()
+                    .map(|agent| Arc::new(agent.with_client_name(declared)));
+                ToolCtx::for_socket(grants::lookup(agent), cancel)
+            }
+        }
     }
 }
 
@@ -99,7 +130,10 @@ impl<R: Runtime> ServerHandler for CmdrMcpHandler<R> {
         let _running = tests::ToolCallRunning::enter();
         let client_left = context.ct;
         // A client's disconnect is its cancel: it also takes down whatever the tool holds open.
-        let ctx = ToolCtx::external(client_left.clone());
+        let declared = context.peer.peer_info().map(|info| info.client_info.name.clone());
+        let ctx = self.ctx(client_left.clone(), declared.as_deref());
+        #[cfg(test)]
+        tests::saw(&ctx);
         // `rmcp` runs this in a task of its own, so nothing else stops an `await` or a `search`
         // once the client that asked has gone.
         let outcome = tokio::select! {
@@ -205,13 +239,23 @@ fn call_verdict(error: &ToolError) -> (log::Level, &'static str) {
     }
 }
 
-/// `data`'s typed token, the part a caller branches on, or `none`. Only an identifier gets through,
+/// `data`'s typed token (`refusal`, and `outcome` for its `unknown` marker alone), the part a caller
+/// branches on, or `none`. Only an identifier gets through,
 /// since `data` holds free values beside it.
 fn error_token(data: Option<&Value>) -> &str {
     let is_token = |text: &&str| !text.is_empty() && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
-    ["refusal", "reason", "outcome"]
-        .into_iter()
-        .find_map(|field| data?.get(field)?.as_str().filter(is_token))
+    let Some(data) = data else {
+        return "none";
+    };
+    data.get("refusal")
+        .and_then(Value::as_str)
+        .filter(is_token)
+        .or_else(|| {
+            // `outcome: "unknown"` is no refusal, but it's the one marker a client branches on.
+            data.get("outcome")
+                .and_then(Value::as_str)
+                .filter(|outcome| *outcome == "unknown")
+        })
         .unwrap_or("none")
 }
 
@@ -261,10 +305,27 @@ fn show_strings(value: &mut Value) {
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
+    use crate::tools::refusal_tokens;
     use serde_json::json;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     static TOOL_CALLS_RUNNING: AtomicUsize = AtomicUsize::new(0);
+
+    /// Every context a `tools/call` built, in order, so a socket test sees what each call stood on.
+    static SEEN: std::sync::Mutex<Vec<(crate::tools::Caller, Option<grants::AgentCall>)>> =
+        std::sync::Mutex::new(Vec::new());
+
+    pub(super) fn saw(ctx: &ToolCtx) {
+        let agent = ctx.agent.as_deref().cloned();
+        SEEN.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push((ctx.caller, agent));
+    }
+
+    /// The contexts seen so far.
+    pub(in crate::mcp) fn seen() -> Vec<(crate::tools::Caller, Option<grants::AgentCall>)> {
+        SEEN.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+    }
 
     /// How many `tools/call`s are still running, so a test can see one stop from out here.
     pub(in crate::mcp) fn tool_calls_running() -> usize {
@@ -321,8 +382,8 @@ pub(super) mod tests {
     /// in an argument would travel intact. A refusal's sentence echoes arguments.
     #[test]
     fn a_failed_call_logs_its_code_and_token_and_no_words_from_the_call() {
-        let refused = ToolError::invalid_params("unknown value 'my-private-words'")
-            .with_data(json!({"refusal": "invalidValue", "path": "/my-private-words"}));
+        let refused = ToolError::refused(refusal_tokens::INVALID_VALUE, "unknown value 'my-private-words'")
+            .fact("path", "/my-private-words");
         let ((), records) = crate::test_support::capture_logs(|| {
             log_failed_call("no_such_my-private-words", &refused);
             log_failed_call("search", &ToolError::outcome_unknown("my-private-words"));
@@ -338,12 +399,12 @@ pub(super) mod tests {
 
     #[test]
     fn a_persons_no_is_quiet_and_anything_else_stays_a_warning() {
-        let declined = ToolError::invalid_params("No.").with_data(json!({ "refusal": "declined" }));
+        let declined = ToolError::refused(refusal_tokens::DECLINED, "No.");
         assert_eq!(call_verdict(&declined), (log::Level::Debug, "declined"));
-        let refused = ToolError::invalid_params("No.").with_data(json!({ "refusal": "directModeOff" }));
+        let refused = ToolError::refused(refusal_tokens::DIRECT_MODE_OFF, "No.");
         assert_eq!(call_verdict(&refused), (log::Level::Warn, "failed"));
-        let reason_only = ToolError::invalid_params("No.").with_data(json!({ "reason": "declined" }));
-        assert_eq!(call_verdict(&reason_only), (log::Level::Warn, "failed"));
+        let outcome_only = ToolError::invalid_params("No.").with_data(json!({ "outcome": "declined" }));
+        assert_eq!(call_verdict(&outcome_only), (log::Level::Warn, "failed"));
         assert_eq!(
             call_verdict(&ToolError::invalid_params("No.")),
             (log::Level::Warn, "failed")
@@ -354,9 +415,24 @@ pub(super) mod tests {
     /// token-shaped one gets written.
     #[test]
     fn a_data_value_that_isnt_a_token_isnt_logged() {
-        assert_eq!(error_token(Some(&json!({"reason": "folderStalled"}))), "folderStalled");
+        assert_eq!(error_token(Some(&json!({"refusal": "folderStalled"}))), "folderStalled");
+        assert_eq!(
+            error_token(Some(&json!({"reason": "a sentence"}))),
+            "none",
+            "`reason` isn't a token key"
+        );
         assert_eq!(error_token(Some(&json!({"refusal": "two words"}))), "none");
         assert_eq!(error_token(Some(&json!({"outcome": 5}))), "none");
+        assert_eq!(
+            error_token(Some(&json!({"outcome": "unknown"}))),
+            "unknown",
+            "the one outcome marker"
+        );
+        assert_eq!(
+            error_token(Some(&json!({"outcome": "stale_answer"}))),
+            "none",
+            "no refusal rides `outcome`"
+        );
         assert_eq!(error_token(Some(&json!({"path": "/a"}))), "none");
         assert_eq!(error_token(None), "none");
     }

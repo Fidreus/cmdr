@@ -2323,6 +2323,21 @@
     "description": "Internal, never shown in the settings UI, but findable in settings search: remembers whether the file viewer's search (⌘F) last had its case-sensitive toggle (the \"Aa\" button) on, so the next search starts the same way. Use the same wording as the viewer's case-sensitive button tooltip (viewer.search.caseSensitive).",
     "visibility": "never"
   },
+  "settings.agents.enabled.label": "Let agents use Cmdr",
+  "@settings.agents.enabled.label": {
+    "description": "Label for the switch that lets AI agents (apps like coding assistants) connect to and control Cmdr. \"Agents\" = AI apps that act on the user's behalf; keep the same word the rest of the app uses for them. In Settings > AI > MCP server. Short, an invitation to turn it on.",
+    "screenshot": "settings-ai-mcp-server.png"
+  },
+  "settings.agents.enabled.description": "{platform, select, macos {Agents connect with the `cmdr mcp` command. While this is on, closing the window keeps Cmdr running in the menu bar, so agents stay connected.} windows {Agents connect with the `cmdr mcp` command. While this is on, closing the window keeps Cmdr running in the notification area, so agents stay connected.} other {Agents connect with the `cmdr mcp` command. While this is on, closing the window keeps Cmdr running in the system tray, so agents stay connected.}}",
+  "@settings.agents.enabled.description": {
+    "description": "Help text under the agents switch. \"Agents\" = AI apps that act on the user's behalf. Keep `cmdr mcp` exactly as written, with the backticks: it's a command people type. The platform branches name where Cmdr stays while the window is closed: the menu bar on macOS, the notification area on Windows, the system tray elsewhere; use each OS's own word for it, matching the background-mode setting (settings.behavior.keepRunningInBackground.description).",
+    "screenshot": "settings-ai-mcp-server.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
+  },
+  "settings.agents.enabled.keywords": "ai, assistant, agent, automation, connect, access, allow, mcp",
+  "@settings.agents.enabled.keywords": {
+    "description": "Search keywords for the “Let agents use Cmdr” setting (settings.agents.enabled.label) in Settings > AI > MCP server. What it does: lets AI agents (like coding assistants) connect to and control Cmdr. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {Turn on MCP server} other {Enable MCP server}}",
   "@settings.developer.mcpEnabled.label": {
     "description": "Label for the toggle starting the MCP server. \"MCP\" = Model Context Protocol; keep the abbreviation. In Settings > Developer > MCP server. The Windows branch starts with Windows’ own wording for a switch (\"Turn on\" in English; use the phrase your language’s Windows uses on its Settings switches); the other branch, for macOS and Linux, says \"Enable\".",
@@ -4381,6 +4396,19 @@
     "agreesWith": "settings.managed.summary.usageStats",
     "screenshot": "settings-updates-managed.png"
   },
+  "settings.managed.summary.agentAccess": "Agent access",
+  "@settings.managed.summary.agentAccess": {
+    "description": "Row label in the 'Managed by your organization' card: whether AI agents and other programs can connect to Cmdr (the agent switch in Settings > AI > MCP server). The value beside it says what the organization set. Short, sentence case.",
+    "screenshot": "settings-updates.png",
+    "screenshotNote": "Settings > Updates & privacy, pictured here with no policy. Your string is on a card at the top of this section, or under a locked row, while an organization manages this Mac’s Cmdr."
+  },
+  "settings.managed.summary.agentAccessOff": "Off",
+  "@settings.managed.summary.agentAccessOff": {
+    "description": "Value beside the row label 'Agent access' in the 'Managed by your organization' card (Settings > Updates & privacy). The organization turned agent access off, so the person can't switch it on. One word.",
+    "agreesWith": "settings.managed.summary.agentAccess",
+    "screenshot": "settings-updates.png",
+    "screenshotNote": "Settings > Updates & privacy, pictured here with no policy. Your string is on a card at the top of this section, or under a locked row, while an organization manages this Mac’s Cmdr."
+  },
   "settings.managed.summary.reports": "Crash and error reports",
   "@settings.managed.summary.reports": {
     "description": "Row label in the 'Managed by your organization' card: the crash reports and error reports Cmdr can send to its developer. The value beside it says what the organization set (for example 'Off'). Short, sentence case.",
@@ -4985,6 +5013,11 @@
     },
     "screenshot": "settings-ai-mcp-server.png"
   },
+  "settings.mcp.listeningForAgents": "Agents connect with the `cmdr mcp` command",
+  "@settings.mcp.listeningForAgents": {
+    "description": "Status line shown when the MCP server is on in a build with no network port: AI agents reach Cmdr by running the terminal command `cmdr mcp`. Keep `cmdr mcp` exactly as written, with the backticks: it's a command people type. In Settings > AI > MCP server.",
+    "screenshot": "settings-ai-mcp-server.png"
+  },
   "settings.mcp.ephemeral": "(ephemeral)",
   "@settings.mcp.ephemeral": {
     "description": "Suffix appended after the running port to mark it as an OS-picked temporary port. \"ephemeral\" is a networking term for an auto-assigned short-lived port. Keep the parentheses.",
@@ -5497,5 +5530,57 @@
       "server": "the server the share is on",
       "target": "the other server the link leads to"
     }
+  },
+  "settings.section.background": "Background",
+  "@settings.section.background": {
+    "description": "Settings subsection title under Behavior: Background, for keeping Cmdr running with its window closed and opening it at login. Sidebar and page heading."
+  },
+  "settings.summary.background": "Keep Cmdr running with its window closed, and open it at login.",
+  "@settings.summary.background": {
+    "description": "One-line summary shown under the \"Background\" subsection heading on the Behavior overview."
+  },
+  "settings.behavior.keepRunningInBackground.label": "Keep Cmdr running when you close the window",
+  "@settings.behavior.keepRunningInBackground.label": {
+    "description": "In Settings > Behavior > Background, which holds what happens when someone closes Cmdr's window. Label for the switch that, when on, makes closing the main window leave Cmdr running in the background (with an icon in the menu bar or the system tray) instead of quitting it."
+  },
+  "settings.behavior.keepRunningInBackground.description": "{platform, select, macos {Transfers and indexing keep going, and Cmdr stays in the menu bar. To stop it, choose Quit there or press ⌘Q.} windows {Transfers and indexing keep going, and Cmdr stays in the notification area. To stop it, choose Exit there or press Ctrl+Q.} other {Transfers and indexing keep going, and Cmdr stays in the system tray. To stop it, choose Quit there or press Ctrl+Q.}}",
+  "@settings.behavior.keepRunningInBackground.description": {
+    "description": "In Settings > Behavior > Background, which holds what happens when someone closes Cmdr's window. Help text under the \"Keep Cmdr running when you close the window\" switch (settings.behavior.keepRunningInBackground.label). \"Transfers\" are file copies and moves; \"indexing\" is Cmdr reading the drive to know folder sizes. Each branch names where the icon lives on that system: the macOS menu bar, the Windows notification area, the Linux system tray; use the term your system uses. \"Quit\" (Windows: \"Exit\") is the icon menu's item, menu.tray.quit."
+  },
+  "settings.behavior.keepRunningInBackground.keywords": "background, menu bar, tray, notification area, close window, keep running, stay open, quit",
+  "@settings.behavior.keepRunningInBackground.keywords": {
+    "description": "Search keywords for the \"Keep Cmdr running when you close the window\" setting (settings.behavior.keepRunningInBackground.label) in Settings > Behavior > Background. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
+  "settings.behavior.openAtLogin.label": "Open Cmdr at login",
+  "@settings.behavior.openAtLogin.label": {
+    "description": "In Settings > Behavior > Background, which holds what happens when someone closes Cmdr's window. Label for the switch that starts Cmdr when the person logs in to their computer. It only works while \"Keep Cmdr running when you close the window\" is on, and is greyed out otherwise."
+  },
+  "settings.behavior.openAtLogin.description": "{platform, select, macos {Cmdr starts in the menu bar, with no window.} windows {Cmdr starts in the notification area, with no window.} other {Cmdr starts in the system tray, with no window.}}",
+  "@settings.behavior.openAtLogin.description": {
+    "description": "In Settings > Behavior > Background, which holds what happens when someone closes Cmdr's window. Help text under the \"Open Cmdr at login\" switch (settings.behavior.openAtLogin.label): at login, Cmdr starts with only its icon showing, and no window opens. Each branch names where the icon lives on that system, as in settings.behavior.keepRunningInBackground.description."
+  },
+  "settings.behavior.openAtLogin.keywords": "login, startup, start automatically, launch at login, boot, sign in",
+  "@settings.behavior.openAtLogin.keywords": {
+    "description": "Search keywords for the \"Open Cmdr at login\" setting (settings.behavior.openAtLogin.label) in Settings > Behavior > Background. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
+  "settings.behavior.openAtLogin.needsApproval": "{platform, select, macos {To finish, allow Cmdr in System Settings > General > Login Items & Extensions.} other {To finish, allow Cmdr to start at login in your system settings.}}",
+  "@settings.behavior.openAtLogin.needsApproval": {
+    "description": "In Settings > Behavior > Background, which holds what happens when someone closes Cmdr's window. Shown under the \"Open Cmdr at login\" switch when macOS registered Cmdr as a login item but waits for the person to allow it. \"System Settings > General > Login Items\" is the path in macOS's own settings app: use the names your macOS shows. Only macOS asks for this approval; the other branch is a fallback no one should see."
+  },
+  "settings.behavior.openAtLogin.unavailable": "Only the installed app can open at login.",
+  "@settings.behavior.openAtLogin.unavailable": {
+    "description": "In Settings > Behavior > Background, which holds what happens when someone closes Cmdr's window. Shown under the greyed-out \"Open Cmdr at login\" switch when this copy of Cmdr can't start at login, for example a development build that isn't installed as an app."
+  },
+  "settings.behavior.backgroundCloseSheetShown.label": "Suppress the “keeps running” note",
+  "@settings.behavior.backgroundCloseSheetShown.label": {
+    "description": "Advanced-section label (in the Hints and warnings card) for the switch that silences the one-time note saying Cmdr keeps running after its window closes (main.backgroundClose.title). On means the note was already shown and won't show again; the app turns it on by itself the moment the note appears, and turning it off makes the note show once more."
+  },
+  "settings.behavior.backgroundCloseSheetShown.description": "The first time you close the window while Cmdr keeps running in the background, Cmdr says where it went. Turn this off to see that note once more.",
+  "@settings.behavior.backgroundCloseSheetShown.description": {
+    "description": "Help text for the \"Suppress the “keeps running” note\" switch (settings.behavior.backgroundCloseSheetShown.label) in Settings > Advanced."
+  },
+  "settings.behavior.backgroundCloseSheetShown.keywords": "background, close window, menu bar, tray, note, hint",
+  "@settings.behavior.backgroundCloseSheetShown.keywords": {
+    "description": "Search keywords for the \"Suppress the “keeps running” note\" setting (settings.behavior.backgroundCloseSheetShown.label) in Settings > Advanced. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   }
 }

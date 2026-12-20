@@ -60,16 +60,16 @@ const ANY: &str = "*";
 
 /// A run of folded path components, under any of `dirs`, that protects whatever sits at or
 /// under it.
-struct Rule {
+struct Rule<R = Protected> {
     dirs: &'static [Dir],
     parts: &'static [&'static str],
     /// The last part also matches a longer name that continues with a separator: `chrome`
     /// covers `Chrome Beta`, `google-chrome` covers `google-chrome-unstable`.
     family: bool,
-    reason: Protected,
+    reason: R,
 }
 
-const fn rule(dirs: &'static [Dir], parts: &'static [&'static str], reason: Protected) -> Rule {
+const fn rule<R>(dirs: &'static [Dir], parts: &'static [&'static str], reason: R) -> Rule<R> {
     Rule {
         dirs,
         parts,
@@ -78,7 +78,7 @@ const fn rule(dirs: &'static [Dir], parts: &'static [&'static str], reason: Prot
     }
 }
 
-const fn family(dirs: &'static [Dir], parts: &'static [&'static str], reason: Protected) -> Rule {
+const fn family<R>(dirs: &'static [Dir], parts: &'static [&'static str], reason: R) -> Rule<R> {
     Rule {
         dirs,
         parts,
@@ -378,6 +378,93 @@ const RULES: &[Rule] = &[
     family(&[WinLocal], &["packages", "thebrowsercompany.arc"], BrowserData),
 ];
 
+/// Where a program starts by itself, or a repository runs one: a write here plants code that runs
+/// later, as the person, outside Cmdr. Refused as a WRITE target for every agent (a read of these
+/// is fine, so they aren't in [`RULES`]). The rule's reason is the table's own, so it's `()`.
+/// Folded and matched like [`RULES`], so a backup of a home folder counts too.
+const AUTOSTART: &[Rule<()>] = &[
+    // macOS launchd: per-user, per-machine, and daemons (`~/Library`, `/Library`, any depth).
+    rule(&[Anywhere], &["library", "launchagents"], ()),
+    rule(&[Anywhere], &["library", "launchdaemons"], ()),
+    // macOS Login Items (the old plist, and the background-task database).
+    rule(
+        &[Anywhere],
+        &["library", "preferences", "com.apple.loginitems.plist"],
+        (),
+    ),
+    rule(
+        &[Anywhere],
+        &[
+            "library",
+            "application support",
+            "com.apple.backgroundtaskmanagementagent",
+        ],
+        (),
+    ),
+    // Linux desktop autostart and systemd user units (`$XDG_CONFIG_HOME` too).
+    rule(&[XdgConfig], &["autostart"], ()),
+    rule(&[XdgConfig], &["systemd", "user"], ()),
+    // The shells' startup files, which run on every new terminal.
+    rule(&[Home], &[".zshrc"], ()),
+    rule(&[Home], &[".zshenv"], ()),
+    rule(&[Home], &[".zprofile"], ()),
+    rule(&[Home], &[".zlogin"], ()),
+    rule(&[Home], &[".bashrc"], ()),
+    rule(&[Home], &[".bash_profile"], ()),
+    rule(&[Home], &[".bash_login"], ()),
+    rule(&[Home], &[".profile"], ()),
+    rule(&[XdgConfig], &["fish", "config.fish"], ()),
+    rule(&[XdgConfig], &["fish", "conf.d"], ()),
+    rule(&[XdgConfig], &["environment.d"], ()),
+    rule(&[Home], &[".bash_logout"], ()),
+    rule(&[Home], &[".zlogout"], ()),
+    rule(&[Home], &[".xprofile"], ()),
+    // Windows Startup folders: the person's, and everyone's.
+    rule(
+        &[WinRoaming],
+        &["microsoft", "windows", "start menu", "programs", "startup"],
+        (),
+    ),
+    rule(
+        &[Anywhere],
+        &[
+            "programdata",
+            "microsoft",
+            "windows",
+            "start menu",
+            "programs",
+            "startup",
+        ],
+        (),
+    ),
+];
+
+/// A repository's hooks: they run on the person's own git commands, and so do Husky's, which
+/// `husky` points `core.hooksPath` at. Autostart ground like [`AUTOSTART`], except that they run
+/// only inside the repo that holds them, so hooks a fresh repo brings along merge into nothing
+/// (`Grounds::repo_hooks`). (Direnv's `.envrc` isn't here: direnv runs one only after a person's
+/// `direnv allow` of that exact content, so a changed one waits.)
+const REPO_HOOKS: &[Rule<()>] = &[
+    rule(&[Anywhere], &[".git", "hooks"], ()),
+    rule(&[Anywhere], &[".husky"], ()),
+];
+
+/// Whether a path of these folded components is an autostart place ([`AUTOSTART`]) or a
+/// repository's hooks ([`REPO_HOOKS`]).
+pub(super) fn autostart(parts: &[String], moved: &[Moved]) -> bool {
+    os_autostart(parts, moved) || repo_hooks(parts, moved)
+}
+
+/// Whether a path of these folded components is a place the OS starts a program from by path.
+pub(super) fn os_autostart(parts: &[String], moved: &[Moved]) -> bool {
+    AUTOSTART.iter().any(|rule| rule.covers(parts, moved))
+}
+
+/// Whether a path of these folded components is a repository's hooks.
+pub(super) fn repo_hooks(parts: &[String], moved: &[Moved]) -> bool {
+    REPO_HOOKS.iter().any(|rule| rule.covers(parts, moved))
+}
+
 /// Folded, matched against the last component only: a `.env` FOLDER is a Python venv.
 const CREDENTIAL_FILE_NAMES: &[&str] = &[
     ".netrc",
@@ -399,7 +486,7 @@ const FAMILY_SEPARATORS: [char; 4] = [' ', '-', '.', '_'];
 /// A per-user dir the host keeps somewhere else, as folded components.
 pub(super) type Moved = (Dir, Vec<String>);
 
-impl Rule {
+impl<R> Rule<R> {
     fn last_matches(&self, name: &str, part: &str) -> bool {
         match name.strip_prefix(part) {
             Some("") => true,
@@ -437,6 +524,55 @@ impl Rule {
                 })
         })
     }
+}
+
+impl<R> Rule<R> {
+    /// Whether a path of these folded components could have protected ground UNDER it: some
+    /// non-empty tail of the path (a rule's spelling can start at any depth) is a proper
+    /// prefix of the rule's anchor, so extending it by the missing parts lands on the rule. A
+    /// path that already is the rule's own place isn't "above" it; that's `covers`.
+    fn lies_above(&self, parts: &[String], moved: &[Moved]) -> bool {
+        let above = |anchor: &[&str]| {
+            (0..parts.len()).any(|at| {
+                let tail = &parts[at..];
+                tail.len() < anchor.len() && tail.iter().zip(anchor).all(|(have, want)| *want == ANY || have == want)
+            })
+        };
+        self.dirs.iter().any(|dir| {
+            dir.spellings().iter().any(|spelling| {
+                let anchor: Vec<&str> = spelling.iter().chain(self.parts).copied().collect();
+                above(&anchor)
+            }) || moved.iter().any(|(moved_dir, root)| {
+                moved_dir == dir && !root.is_empty() && {
+                    let anchor: Vec<&str> = root
+                        .iter()
+                        .map(String::as_str)
+                        .chain(self.parts.iter().copied())
+                        .collect();
+                    // The moved dir is absolute: the path starts it, ❌ not at any depth.
+                    parts.len() < anchor.len() && parts.iter().zip(&anchor).all(|(have, want)| have == want)
+                }
+            })
+        })
+    }
+}
+
+/// Which protected ground could sit UNDER a path of these folded components: moving or trashing
+/// the path takes it along, and a folder landing there merges into it. `None` for a path no
+/// rule's anchor passes through. Cmdr's own data dir is the caller's (it has no rule).
+pub(super) fn protected_under(parts: &[String], moved: &[Moved]) -> Option<Protected> {
+    RULES
+        .iter()
+        .find(|rule| rule.lies_above(parts, moved))
+        .map(|rule| rule.reason)
+}
+
+/// Whether autostart ground could sit under the path ([`AUTOSTART`]).
+pub(super) fn autostart_under(parts: &[String], moved: &[Moved]) -> bool {
+    AUTOSTART
+        .iter()
+        .chain(REPO_HOOKS)
+        .any(|rule| rule.lies_above(parts, moved))
 }
 
 /// Which rule protects a path of these folded components, if any. `moved` is where the host

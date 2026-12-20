@@ -36,7 +36,9 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
   `crates/cmdr-operations/DETAILS.md` § "The pre-flight conflict check". `stat.rs`:
   `stat_paths_kinds(paths) -> TimedOut<Vec<Option<bool>>>`, a batched top-level "is this a directory?" probe for the
   drag-and-drop transfer path (`Some(true)` = dir, `Some(false)` = file, `None` = unknown / non-local / vanished). One
-  `spawn_blocking` under the read timeout, never a subtree walk; per-item failures map to `None` so a virtual MTP/SMB
+  `spawn_blocking` under the read timeout, never a subtree walk (a link reads as a link; `link_target_is_dir(volume_id,
+  path) -> bool` FOLLOWS one, under a 2 s bound and for local volumes only: Enter's look at a link the listing left
+  unfollowed, `crates/cmdr-local/DETAILS.md` § "Following a link"); per-item failures map to `None` so a virtual MTP/SMB
   path on the pasteboard can't poison the batch. The pure `stat_paths_kinds_blocking` helper is reused by
   `clipboard.rs::read_clipboard_files`. `drag.rs`: native drag, self-drag overlay (see "Drag session locality" below).
   `e2e_support.rs`: feature-gated E2E/debug commands. `path_checks.rs` holds the path limits and the existence probes: `path_exists` means these exact bytes; its twin `destination_exists` (the transfer and compress dialogs) also counts a name the volume holds in another Unicode spelling (`cmdr_operations::held_in_another_spelling`, one parent listing only after an exact miss of a non-ASCII name on a byte-exact volume), because the write lands on that entry. Both run detached (`deadline::timeout_detached_typed`) and are session-aware: a remote volume whose session
@@ -526,6 +528,40 @@ server, where unreachable, timed out, refused, an unreadable answer, and a reque
 is; a command with failures of its own nests it (`ErrorReportSendError::Server`). The frontend renders every variant
 from the message catalog: `docs/guides/error-handling.md`.
 
+### What a write or job command keeps, and what the engine owns
+
+The rule: no door picks a volume or repeats a check the engine owns (`docs/specs/typed-core-plan.md`, TC2b). The audit
+of `file_system/{write_ops,volume_copy,attributes}.rs`, `rename.rs`, and `operation_log.rs` found these, by item.
+
+- **Moved into the engine**: the scan preview's volume pick (a routed archive or `.git` source, the local disk, a
+  registered volume, or `SourceNotConnected`), now `Operations::start_scan_preview`'s `scan_source_volume`, so the
+  command passes the id and the demo's host gets the same pick; and `trash_files`' route refusal, which
+  `trash_files_start` already made (its refusal carries the routed volume's root and name, where the command's own
+  named the text the pane sent).
+- **The window's own (stays in the commands)**:
+  - Reading the wire: `~` expansion on a local `root` (`expand_parent`, `tilde_expanded_checked`, the validity and
+    permission checks), `wire_path::start_path(s)`, and the typed `..` a person typed in a destination box
+    (`transfer_destination`), which the engine never sees.
+  - What only the window needs: the webview sinks, the drop and cut claims after a start
+    (`drop_in::folders::claim_for_operation`, `clipboard::cut_paste::claim_for_operation`), the `downloads` watcher's
+    pending-write note, IPC reply deadlines (`reply_within`, the 2 s and 15 s tiers, `trash_routing_for_paths`'
+    timeout), and the S3 price on a rename's validity answer.
+  - Dialog reads over a volume looked up by id (`destination_write_access`, `destination_root_echo`, `box_volume`):
+    they name the dialog's own volume, pick none.
+  - The history dialog's reads (`operation_log.rs`: a read-only connection to the journal's file, the tree backfill's
+    window events) and `undo_operations`' `Initiator::User` (provenance is TC4a and TC4b's).
+- **`rename_file`'s volume guess** (`volumes::local_volume_id_for_path`, also behind `check_rename_permission`,
+  `check_rename_validity`, and `path_checks`' two probes) is the caller's: the window's wire lets a pane omit
+  `volumeId`, and the answer is the OS drive table (one `root` on macOS and Linux, a per-drive id on Windows), which
+  only the app holds. Every other door names its volume, and the engine's starts take a required id. Making `volumeId`
+  required on the wire would remove the guess; that's a frontend change of its own.
+- **`prepare_search_index`'s warm-up** is the caller's: it's the search dialog's lifecycle (`DIALOG_OPEN`, the idle
+  timer, a `search-index-ready` event to the window), and a search run loads its volume lazily on the first query
+  (`ensure_volume`), so no other door needs a warm-up. Search itself is #1993 M4's.
+- **Open gap, not this milestone's**: `move_to_trash` (the single-item trash) takes no route check, where
+  `trash_files_start` refuses a routed path. `trash_single_journaled` is sync on a blocking thread, so refusing in the
+  engine means an async start; a `.git/worktrees` category row's real folder is the path that would pass today.
+
 ### Sent paths
 
 A path the frontend sends is read as an app path at the command edge, `wire_path.rs`, through
@@ -557,10 +593,10 @@ The rules at this edge:
   folder), plus the suggested-ops approval's sources. Text that names no place (relative,
   empty) is refused with the `..`, as no row or pane sends it. The same-`root` move's destination anchors on the boot
   volume through the typed `anchor_at_root` (`start_destination`, after `transfer_destination` resolved a `..`).
-  The local fast path's route guard (`write_ops.rs::reject_if_routed_over_a_parent`) then crosses each path at
-  `to_native` and ❗ REFUSES one with no native spelling (a scheme path, a POSIX `/x` on Windows, a name Win32 can't
-  store), fail closed: skipping it let a Windows box's native `C:\…\a.zip/x`, anchored as one name under `C:/`, past
-  every route check (`write_ops_destination_test.rs`).
+  The trash's route refusal lives in the engine's `trash_files_start` (the command repeats nothing), and a path with
+  no native spelling (a scheme path, a POSIX `/x` on Windows, a name Win32 can't store) is refused there too, fail
+  closed: skipping it let a Windows box's native `C:\…\a.zip/x`, anchored as one name under `C:/`, past every route
+  check (`apps/desktop/src-tauri/src/operations_host/trash_routing_tests.rs`).
   The rename pre-flight and the home-folder pre-check take app paths too (`start_path`, `pre_check_paths`). The
   OS-only single trash and trash-folder lookup cross down once at the edge (`local`: `app_path`, then `to_native`;
   text naming no file here is nothing there to trash). The scan preview reads its rows the same way
@@ -571,7 +607,7 @@ The rules at this edge:
   The unlock commands (and the MCP `unlock` tool) read their container path through `on_volume` before the route;
   the probes pick their volume through `path_checks::box_volume` (`resolve` on the text's `read_on_volume` reading,
   else the volume by id); `stat_paths_kinds` routes a route-served path through `app_path`. The scan preview's route
-  reads its first source through `app_path` too (text that is no app path scans through the parent).
+  is the engine's (`Operations::start_scan_preview` reads the first app path; the command only reads the rows).
 - **An OS integration takes the native file** (`native`: `app_path`, then `to_native`): Finder's Get Info, the
   editor and terminal launches, iCloud's download and eviction, Google Drive links, the clipboard's files (in their
   PLAIN form, `to_native_plain`, which other apps read: `clipboard/DETAILS.md` § Windows), the
@@ -605,14 +641,14 @@ The rules at this edge:
   `destination_exists`, `destination_write_access`) anchor through the typed `anchor_at_root` (`anchored`): `/photos`
   on a share is under its root. Another volume's path has no anchor, so the probe answers "couldn't tell". The writes
   themselves and `get_name_rules` anchor through `cmdr_operations::resolve_dest_path`: on Windows the boot volume's
-  `C:/` takes the Move dialog's `/Users/x` as `C:/Users/x` (`move_files` once handed the engine the bare `/Users/x`,
+  `C:/` takes the Move dialog's `/Users/x` as `C:/Users/x` (a same-root move once handed the engine the bare `/Users/x`,
   which its `from_wire` refused as "a path shaped for another OS"). The other same-root commands (delete, trash,
   rename, create) take row or pane paths, never the box.
 - **A `..` in the box is the person's, and the backend resolves it** (`wire_path::destination`): the part before the
   first `..` anchors on the root, then `AppHost::on_volume(dest).resolve_typed(…, TypedBy::Person)` asks the volume
   doing the write, so `x/link/../dst` (with `x/link -> real/sub`) is `real/dst`, where `ls` puts it. The probes resolve
   inside their own detached budget (a hung volume is "couldn't tell"), and the starts (`copy_between_volumes`,
-  `move_between_volumes`, `move_files`, `compress_files`) and `scan_volume_for_conflicts` take `transfer_destination` /
+  `move_between_volumes`, `compress_files`) and `scan_volume_for_conflicts` take `transfer_destination` /
   `box_destination`, so the engine never sees a `..`. A refusal is typed: a volume that didn't answer in 2 s is
   `ConnectionInterrupted`, a `..` that leads off the volume (a link to another disk, above a share's root) or names no
   place is `DestinationNotFound`. Text with no `..` is untouched, byte for byte. The frontend keeps only a relative
@@ -629,11 +665,12 @@ The rules at this edge:
   before a pane takes one. The CLI refuses it (`cli/open_url.rs`), go-to-path resolves it, and every MCP tool's path input
   resolves it as the volume does before a handler reads it (`apps/desktop/src-tauri/src/tools/agent_path.rs`). A tab persisted on a `..` path
   before that still lists, and its rows' writes refuse.
-- **`move_files`' destination on macOS and Linux** is the one sent for every absolute path (the root is `/`); a relative
-  or empty one now anchors on `/` as a copy's does (`foo` is `/foo`, as the dialog's own validation already read it),
-  where it used to reach the engine relative.
+- **A same-root move's destination on macOS and Linux** is the one sent for every absolute path (the root is `/`); a
+  relative or empty one anchors on `/` as a copy's does (`foo` is `/foo`, as the dialog's own validation already read
+  it). `move_between_volumes` is the one move command: it reads sources with `start_paths` (❌ no `~` expansion: pane
+  rows are absolute) and the box through `transfer_destination`, and `start_volume_move` picks the engine.
 - **Which edges read this way**: `delete_files`, `trash_files`, `move_to_trash` (the single trash, its refusal
-  `MutationError::Unexpected`), and `move_files` (sources), `stat_paths_kinds`,
+  `MutationError::Unexpected`), and `move_between_volumes` (sources), `stat_paths_kinds`,
   `share_link`, and the three destination probes (the agent's destination check reads the store's typed
   `ProposalGroup.destination`, `agent/store/proposals/mod.rs::typed_place`); the transfer box's destination at every start and the conflict scan (above). The
   listing start, the create commands, rename, the pre-checks (`check_home_folder_guard`, `trash_routing_for_paths`),

@@ -9,7 +9,7 @@ use cmdr_operations::host::NameOrder;
 
 /// `listings().collator()`, asked per call: the language can change between
 /// two transfers, and the listing engine keeps one collator per language.
-pub(super) struct AppNameOrder;
+pub(crate) struct AppNameOrder;
 
 impl NameOrder for AppNameOrder {
     fn collator(&self) -> Arc<NameCollator> {

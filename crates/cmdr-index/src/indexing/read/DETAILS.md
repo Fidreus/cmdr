@@ -127,11 +127,11 @@ mutate registry state.
 
 ### A stopped volume's database answers reads
 
-The three per-path reads (`get_dir_stats_on_volume`, `get_dir_stats_batch_on_volume`, `list_dir_children_on_volume`)
-open their index through one `IndexReader`: the volume's live `ReadPool` when it has an instance, else, for a volume the
-HOST DOESN'T SERVE (a saved share that isn't connected, an unplugged phone), its database on disk through
-`../store/stored.rs`'s `StoredIndex` (read-only, never rebuilt, one connection per call, nothing registered). Paths map
-into its index space against the root its last walk recorded (`volume_path`), through the same
+The per-path reads (`get_dir_stats_on_volume`, `get_dir_stats_batch_on_volume`, `list_dir_children_on_volume`,
+`get_entry_on_volume`) open their index through one `IndexReader`: the volume's live `ReadPool` when it has an instance,
+else, for a volume the HOST DOESN'T SERVE (a saved share that isn't connected, an unplugged phone), its database on disk
+through `../store/stored.rs`'s `StoredIndex` (read-only, never rebuilt, one connection per call, nothing registered).
+Paths map into its index space against the root its last walk recorded (`volume_path`), through the same
 `routing::index_read_path_pure` the live form uses; a database with no such meta can't place an SMB path and answers
 `None`. The "unlisted directory isn't its contents" rule holds offline too.
 
@@ -179,6 +179,10 @@ agent's `list_dir` once answered for a NAS path out of the boot disk's index.
   are a lower bound on what is there. A `Vec<EntryRow>` carries nowhere to say so, and the consumer's contract is that a
   lower-bound read has to say so, hence "not indexed" rather than a partial listing. `> 0` rather than "at the current
   epoch" matches the coverage descent rule: an old listing is stale, not absent (Decision 5 trusts it).
+- `get_entry_on_volume(volume_id, path)` — the ONE row a path has (folder or link, a file's size, mtime), for the
+  agent's `folder_sizes`, so asking about a file doesn't list its folder. Unlike the listing read, a row under an
+  unlisted directory still answers: the row is a fact about that entry, and only the directory's CONTENTS are a lower
+  bound.
 - `get_dir_stats_on_volume(volume_id, path)` / `get_dir_stats_batch_on_volume(volume_id, paths)` — read dir aggregates
   off the volume's `ReadPool` (mapping the path via `routing::index_read_path`). `dir_stats_from` derives the same
   `{complete, stale}` booleans as enrichment; `get_dir_stats_on_volume` reads `current_epoch` inside its `with_conn`,

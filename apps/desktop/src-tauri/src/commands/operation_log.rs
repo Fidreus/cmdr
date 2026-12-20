@@ -16,7 +16,7 @@
 //!   back, which a dispatch can't say yet.
 //!
 //! Both sit on the same engine (`cmdr_operation_log::rollback`). The MCP
-//! `operations_rollback` tool opens the question whose yes calls the first one.
+//! `operations_rollback` tool (in `cmdr-agent-tools`) runs the multi-operation undo after a person's yes.
 
 use tauri::AppHandle;
 

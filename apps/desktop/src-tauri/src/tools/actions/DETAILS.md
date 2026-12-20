@@ -9,13 +9,13 @@ Depth for the handlers shared with outside clients. `CLAUDE.md` holds the must-k
   (`confirm` / `close` on `quit-confirmation`). Everything goes through `crate::quit`'s gate, the same one ⌘Q uses: a
   straight `app.exit(0)` here killed a running transfer with no prompt and no warning, where a person pressing ⌘Q gets
   a dialog and 15 seconds, and an agent must not have a quieter, more destructive exit than the keyboard. Adapter
-  shape, like `queue.rs` and `conflicts.rs`: no FE action to dispatch, so no ack to invent, and the verdict is read
+  shape, like `conflicts.rs` and the crate's `queue`: no FE action to dispatch, so no ack to invent, and the verdict is read
   straight out of the gate rather than hoped for. `quit` answers a typed `outcome`: `quitting` (nothing to lose, the
   app is going) or `held` (the gate is asking; the reply carries the operations holding it, `countdownMs`, and the two
   calls that answer it). `confirm` answers `quitting`, `close` answers `kept_working` plus a typed `promptClosed` (it waits for the dialog to
   go, but a wedged webview costs that flag, ❌ never the outcome: the gate already took the answer, and a refusal would
   send the caller back to `quit` over an answer that landed), and either is a refusal carrying
-  `data.outcome: "no_quit_pending"` when the gate had nothing pending — the deadline claimed the decision, or another
+  `data.refusal: "no_quit_pending"` when the gate had nothing pending — the deadline claimed the decision, or another
   surface answered first. **A held quit nobody answers ends with the app quitting anyway** at the countdown, stopping
   those operations; the reply says so, and the trade is deliberate (`../../quit/DETAILS.md` § "Answering from outside
   the dialog").
@@ -36,25 +36,21 @@ Depth for the handlers shared with outside clients. `CLAUDE.md` holds the must-k
   going. `limit` clamps to the house `MAX_LIMIT` of 200. ❌ `ai_search` stays
   `DevOnly`, because Ask Cmdr is already an LLM holding the user's prose and nesting a second model call to write
   a query it can write itself buys two providers and a translation it can't see (`../DETAILS.md` § The
-  tool catalog). The result shape and every rule about it live in `search/result.rs` (§ The search result, below).
-  Where `search` covers (`volumeId`, a scope under a dead mount) is `search/placement.rs`'s, through the one location
-  resolver (`../DETAILS.md` § The location contract); `ai_search` routes by its scope only.
-- **`queue.rs`**: the `queue` tool (pause / resume / cancel one id, pause_all / resume_all, `continue_without_gone`,
-  the answer to a `pendingSourcesGone` question, and `skip_locked`, the safe answer to a `pendingLockedSources` one),
-  and the `DevOnly` `queue_move_locked`, the answer that clears the user's lock. Thin adapter over the manager: no FE
-  action, so no ack. Only a `Continued` or `Answered` outcome earns an `OK`. A cancel keeps what's written: undoing it
-  is `operations_rollback`'s question.
+  tool catalog). The result shape and every rule about it live in the crate (`crates/cmdr-agent-tools/DETAILS.md` § The `search` tool).
+  `ai_search` routes by its scope only.
+- **`queue`** and **`queue_move_locked`** live in `cmdr-agent-tools` (`crates/cmdr-agent-tools/src/jobs/queue.rs`),
+  path-addressed, run with `host_params`. Their golden results through the dispatch: `../tests/queue_golden_tests.rs`.
 - **`conflicts.rs`**: `resolve_conflict` — answers ONE Stop-mode clash a running operation is parked on. Same adapter
-  shape as `queue.rs`, over `Operations::resolve_write_conflict`, and the whole point of it is reporting the
+  shape as the crate's `queue`, over `Operations::resolve_write_conflict`, and the whole point of it is reporting the
   ARBITRATION honestly: `Resolved` / `AlreadyResolved` answer `OK` (the clash is settled either way), `StaleAnswer` /
   `NoPendingConflict` / `UnknownOperation` are refusals, and every one of them crosses the wire as a typed `outcome`
-  field or `data.outcome`, never as prose an agent would have to parse. `stop` is rejected as a resolution: it is the
+  field or `data.refusal`, never as prose an agent would have to parse. `stop` is rejected as a resolution: it is the
   policy that RAISES the question. Discovery is the `pendingConflict:` block in `cmdr://state` under `operations:`
   (`resources/operations.rs`), which is also the only place the `conflictId` an answer must carry comes from.
 - **`unlock.rs`**: `unlock` — answers the password prompt of a locked archive or restic repo. Same shape as
   `conflicts.rs`: the answer must NAME what it answers (`path`, off the `archive-password` entry in
   `cmdr://state` `dialogs:`), and `no_password_prompt` / `different_container` are refusals carrying a typed
-  `data.outcome` rather than prose. It hands the password over through `commands::file_system::unlock_within` (the
+  `data.refusal` rather than prose. It hands the password over through `commands::file_system::unlock_within` (the
   same seam the dialog uses), reports the container's typed answer (a repo's `wrong_password` keeps nothing and stops
   there), and otherwise emits a payload-free `mcp-confirm-dialog` so the frontend does the mode's
   follow-up; the secret never crosses into the webview. ❌ **It must never dispatch an operation.** `browse` answers
@@ -64,12 +60,7 @@ Depth for the handlers shared with outside clients. `CLAUDE.md` holds the must-k
   § "Answering the password prompt".
 - **`downloads.rs`**: `go_to_latest_download` (resolves via `downloads::commands::go_to_latest_download`, then
   `mcp-nav-to-path` + `mcp-move-cursor`).
-- **`operation_log.rs`**: `operations_list`, `operations_get` (short-lived read-only connection over the query API,
-  the `commands/operation_log.rs` pattern), `operations_rollback` (opens the rollback question for a person; § `operations_rollback`).
-  The pure filter/param parsers and the typed-refusal shape are unit-tested in `operation_log/tests.rs`. Both read
-  responses go through `fit_to_result_budget` and carry `returned` / `total` / `truncated` (`operations_list` keeps its
-  original `count`, equal to `returned`), so a page cut for size is visible and resumable with `offset`. Both name an operation `operationId`, what `operations_get`
-  and `operations_rollback` take, though the journal row they come from says `opId`.
+- **Operation log**: `operations_list`, `operations_get`, and `operations_rollback` live in `cmdr-agent-tools` (`crates/cmdr-agent-tools/src/jobs/`; rollback is designed in `crates/cmdr-agent-tools/DETAILS.md`). The reads go through `fit_to_result_budget` and carry `returned` / `total` / `truncated`, and name an operation `operationId`, though the journal row says `opId`.
 - **`photos.rs`**: `search_photos` (`ReadContents`). Shapes the `media_index` read API
   (`search_semantic` / `search_ocr` / `images_with_tag`) into a TEXT-ONLY DTO (no image bytes), resolves the mode like
   the search UI (Auto composes semantic + OCR, degrades to OCR with no CLIP model), reuses `media_index::commands::volume_state`
@@ -85,7 +76,7 @@ Depth for the handlers shared with outside clients. `CLAUDE.md` holds the must-k
   cut) and 2,000 characters of text per file (a cut sets `textTruncated`). Params parse, truncation, the
   first-volume-wins merge, and the no-bytes property are unit-tested in-file.
 - **`memory.rs`**: `memory_diagnostics`, the one tool that answers a question about Cmdr itself rather than the user's
-  files. Adapter shape like `queue.rs`: it dispatches no FE action, invents no ack, and passes
+  files. Adapter shape like `conflicts.rs`: it dispatches no FE action, invents no ack, and passes
   `commands::memory_diagnostics::get_memory_diagnostics` straight through. It exists so the reading can be taken from
   OUTSIDE the app — the command ships in release builds precisely because the interesting numbers only appear in one
   under a real workload, and until this tool nothing could call it there. `sizesPerTag` defaults to 8 (the command
@@ -102,14 +93,14 @@ Depth for the handlers shared with outside clients. `CLAUDE.md` holds the must-k
   preview runs on, so values, `NoValue` / `Unreadable`, and the `|modified` fallback are the sheet's. **Decision:** an
   open sheet over the same folder lends what it already read (`app_multi_rename().media_over` + `SessionMedia::adopt_where`, matched
   by listing size and mtime); the rest is read before answering, at most `MAX_MEDIA_READS` (2,000) files left to read,
-  else the typed `data.specError: { type: 'tooManyMediaFiles', files, max }` before any read. **Why:** a dry run on S3
+  else `refusal: "invalidSpec"` with `data.specError: { type: 'tooManyMediaFiles', files, max }` before any read. **Why:** a dry run on S3
   or MTP at a few files a second must still answer in minutes, and the sheet reads bigger batches in the background
   with progress. A dropped call (the client hung up) cancels the read (`CancelOnDrop`). No progress is reported.
   `dryRun` (default true) pages the rows with `start` / `limit` (max 200, then `fit_to_result_budget`) and an
   `all` / `problems` filter, with counts over every row. `dryRun: false` stages ONLY the ready rows as one rename group
   on the suggested-ops spine (`agent::suggested_ops::propose`, no conversation), each op carrying its listing size,
   mtime, and inode for the bridge's drift check; nothing ready or more than 10,000 ready is a typed refusal
-  (`data.reason`). Paging params beside a proposal are refused, since they'd read as proposing a slice. It never
+  (`data.refusal`). Paging params beside a proposal are refused, since they'd read as proposing a slice. It never
   renames: the user approves the group in the suggested-ops dialog. Its media fields refuse an outside client off direct
   mode.
 - **`cpu.rs`**: `cpu_diagnostics`, `memory_diagnostics`' CPU sibling, over `cmdr_fs::process_cpu` (the FFI and the
@@ -118,52 +109,6 @@ Depth for the handlers shared with outside clients. `CLAUDE.md` holds the must-k
   20 minutes never holds an MCP call open. The mark stays put, so repeated reads are cumulative. Offered on macOS and Linux
   (`PlatformCapabilities::cpu_diagnostics`), not on Windows yet.
 - **`tests.rs`**: unit tests for the dispatcher and shared helpers; per-category tests live alongside their handlers.
-
-## The search result
-
-`search/result.rs` folds a `LiveAnswer` into the ONE typed JSON shape both search tools answer with. It is pure, so
-every rule below is unit-tested against fabricated answers with no harness and no running search.
-
-```
-{ targetVolumeId, matchCount, matchCountHuman, returned, truncated,
-  entries: [{ name, path, parentPath, isDirectory, sizeBytes, sizeHuman, modified, modifiedHuman }],
-  coverage: { complete, stillWalking, foldersFound, capped, hiddenByExcludes,
-              permissionDenied[], offLimits[], declined[], stillCovering[], unresolvedScopes[],
-              abandonedGround, abandonedLocations, failedRoots[] },
-  notes: [ "…" ] }
-```
-
-`ai_search` returns the same object with `interpretedQuery` flattened on top, and the translator's caveat as the first
-note.
-
-A `search` whose place doesn't resolve answers the location contract's miss INSTEAD of this object
-(`{ miss, location, detail, nearby?, … }`, `noVolumeAtPath` / `unknownVolume` / `pathOutsideVolume` /
-`volumeNotConnected`), because no search ran: a caller branches on `miss` being present. `unresolvedScopes` keeps its
-meaning (a scope on a volume that resolved, but with no row for that path). `targetVolumeId` is the INDEX that answered,
-which for a cloud drive named by its own `volumeId` is `root`. An answer for a volume that isn't connected leads
-`notes` with when its index was last walked.
-
-- **`matchCount` is ❌ NOT the `total` the paged tools report.** There, `total` is what the page was cut from, so
-  `returned == total` means "you saw everything". Here the engine stops emitting rows at the row cap while the count
-  keeps rising, so `matchCount` can exceed `returned` by orders of magnitude with nothing wrong; `coverage.capped` says
-  which. `entries` goes through `fit_to_result_budget` on top of the 200-row cap, and `returned` / `truncated` ride out
-  with it.
-- **`coverage.complete` is the one field to read before saying "that's all of them"**: settled, walk finished (or
-  nothing to walk), and `permissionDenied` / `offLimits` / `declined` / `stillCovering` / `unresolvedScopes` / `abandonedGround` all
-  clear. It exists because an eight-way conjunction is one a model gets wrong once in ten. The eight stay beside it,
-  because each one is a different sentence to the user.
-- **`capped` and `hiddenByExcludes` deliberately don't clear `complete`.** Neither is ground Cmdr failed to cover: the
-  first stopped the rows and not the count, the second is the caller's own filter. Both still make the number a floor,
-  which is why `matchCountHuman` wears `≥` for the first and the second always gets a note.
-- **The uncertainty rides INSIDE `matchCountHuman`** (`≥ 1,240 matches` versus `1,240 matches`), because a flag a
-  sibling field carries is a flag the model sheds the moment it restates the number. It is `≥` whenever `complete` is
-  false or the cap was hit.
-- **`sizeHuman` / `modifiedHuman` come from `search::format_size` / `format_local_date`**, the dialog's own pair.
-  ❌ Never a second formatter. `iconId` is dropped: a model can't render an icon. An absent size stays absent, ❌ never
-  `0` (a NULL logical size is a hardlink-deduped row).
-- **`notes` keeps the authored prose beside the typed flags**, because one line is genuinely actionable copy no flag
-  replaces ("granting Cmdr Full Disk Access … opens them"). Same pattern as `SearchPhotosResult::ImageIndexingOff`'s
-  `note`. ❌ Not a `summary` field: it never restates what the fields already carry.
 
 ## Ack contract
 
@@ -246,7 +191,7 @@ its reply is allowed to mean (`parse_mcp_response`, `parse_operation_start_respo
   `nav_result` (in `nav.rs`) words the tool result from that discriminant — `navigated` is the only `OK`; `fell-back`
   and `did-not-settle` are errors naming both the request and where the pane actually is, and `stalled` (the folder's
   server or drive stopped answering, reported the moment the pane shows it rather than after the budget) is an error
-  carrying `data: { reason: "folderStalled", path }` so an agent can branch on it. The FE holds the response
+  carrying `data: { refusal: "folderStalled", path }` so an agent can branch on it. The FE holds the response
   until the pane comes to rest, which for a cross-volume switch is well past `settled` (that arm resolves it on the
   optimistic commit, before the new volume lists anything — the last false-positive `OK`), then flushes the state push,
   so `cmdr://state` read right after shows the landing. `go_to_latest_download`
@@ -262,7 +207,7 @@ its reply is allowed to mean (`parse_mcp_response`, `parse_operation_start_respo
 - `tab` with `action: move` (5 s, on `mcp-tab` like the other tab actions, which stay on the generation ack): a move
   can be refused, and the frontend owns the rules, so the reply carries a typed `outcome` that `parse_tab_move_response`
   reads into `TabMoveAck` and `tab_move_result` words (both in `app.rs`). A refusal is an `invalid_params` error whose
-  `data.reason` is `tabPinned` / `onlyTab` / `tabLimitReached` / `tabNotFound`; `unchanged` is an `OK`. The FE flushes
+  `data.refusal` is `tabPinned` / `onlyTab` / `tabLimitReached` / `tabNotFound`; `unchanged` is an `OK`. The FE flushes
   both panes' tab lists before replying, so `cmdr://state` is current when the tool returns. The backend checks only
   what it can see without the rules (the tab exists in `pane`, and at least one of `toPane` / `toIndex` was given).
   Rules: `apps/desktop/src/lib/file-explorer/tabs/DETAILS.md` § Moving a tab.
@@ -302,10 +247,10 @@ The semantic tools, grouped by category:
 - File operations (8): `copy`, `move`, `delete`, `change_attributes`, `rename`, `mkdir`, `mkfile`, `refresh` (a round-trip that forces a backend re-read of the focused pane's listing on every volume, watcher-backed MTP/SMB included; the same command the user's ⌘R runs, so in the network browser it re-scans hosts). `copy`/`move`/`delete`/`change_attributes` fast-fail with the real cause when there's nothing to act on (no selection and the cursor is on `..`, or the pane shows no files) instead of a misleading ack timeout. `pane` is required on all of them but `refresh`. `copy`, `move`, `compress`, `delete`, and `change_attributes` open their dialog and answer `{ awaitingPerson: true, dialog, next }` (`open_dialog`), with `next` saying how to check the outcome; `copy` and `move` refuse a pane with no selection (`data.refusal: "noSelection"`). `dialog_confirm` is the way past a person, and answers with the spawned `operationId` (the FE replies with the id the manager minted) so a direct client can drive `queue` / `await operation_complete` next. `onConflict` on `copy` and `move` is a `preset`: it takes the remembered policy's place for that dialog, wears the overwrite note, never saves, and falls back to `stop` until its radios are on screen, so an Enter during the check can't send a model-chosen overwrite. It governs clashing **files only** — folders always merge (a source folder landing on a same-named dest folder merges into it; the policy then applies to the files inside). `rename` (`pane` and `newName` required; optional `name`, defaulting to the cursor item) is a round-trip: the backend moves the cursor to the target row, and the FE starts the inline rename editor prefilled with `newName` for a person to review (`StartRenameOptions.initialName`, pinned to the row via `expectedName`). `mkdir` / `mkfile` are `LightWrite`: no `name` opens the naming dialog; a `name` creates directly — a round-trip where the FE calls `create_directory` / `create_file` with its LIVE path for that pane (never a backend `PaneStateStore` read, which lags a nav by the debounced sync and could create in the pane's previous directory), returning OK or an honest conflict error. `delete`'s `mode` (`trash` | `delete`) presets the dialog's trash/permanent toggle. `mode` maps to the FE's `permanent` bool (a typed IPC flag) and only rides the event when given — omitted, the FE applies its per-volume default (trash where supported, forced permanent on no-trash volumes and inside archives), so the volume clamp stays single-sourced in the FE. `change_attributes` (`attributes.rs`) opens Change attributes prefilled: its params (`mode` octal OR `symbolic` chmod clauses, the flag and DOS on/off lists, `inside`, `smartExecute`) become the dialog's own wire `AttributeChangeRequest` in Rust (`request_from_params`, `parse_symbolic`, unit-tested, plus properties: generated clauses read as `chmod` applies them, and only three or four octal digits read as a mode, never a signed `+64`), and the FE sets exactly those controls as if clicked (`attributes-form.ts::withPrefill`), so the Change a person presses sends what a person's clicks would. Symbolic differs from `chmod` twice: no `who` means everyone (no umask), and `X` only turns execute on, as the dialog's smart execute. A malformed or contradictory change refuses before anything opens.
 - Tags (1): `tag` (`action` = `set` | `toggle` | `clear`, `colors` array of the seven Finder color names, required `pane`, optional `names` (default selection, and it refuses with neither, since focus moves silently and `clear` would wipe tags on a file nobody asked about)). A thin adapter over `file_system::tags_io` (`toggle_color` / `apply_merge` / `clear_tags`), the context-menu toggle's primitives, on the pane's volume. Every file it changed is journaled as ONE `tag` operation credited to the caller (`Caller::initiator`: `agent` or `ai_client`), even when a later file refused, and the `OK` names its `operationId` so `operations_rollback` can put each file's prior tags back (`apps/desktop/src-tauri/src/file_system/tags_journal.rs`; the undo: `crates/cmdr-operation-log/DETAILS.md` § "A tag write restores the exact prior value"). Resolves target paths off the pane state (`resolve_pane_target_paths`: an unresolvable name/selection is an honest error), then patches the focused pane's cached listing via `apply_tags_to_listing` (the `enrich_tags` refresh path) so the dots re-render. Before resolving, it `flush_pane_state`s the target pane (the shared `mcp-sync-state` round-trip — the `syncStateToMcpNow` freshness `move_cursor` / `select` get as a side effect, without moving the cursor or changing the selection), so a tag right after a bare `nav` resolves against the live listing rather than a same-named file from the pane's previous directory. `set` keeps colorless custom tags and preserves a custom-named tag of a requested color; `toggle` uses Finder's all-have→remove rule per color; `clear` writes the empty set; all three skip and name a file whose tags they can't read, since that write couldn't be undone. macOS-only (Finder tags don't exist elsewhere), so off macOS it returns a clean not-supported error. No FE dispatch, no invented ack (the `indexing` precedent).
 - View (3): `sort`, `toggle_hidden`, `set_view_mode`
-- Tabs (1): `tab` (unified: `action` = `new` | `close` | `close_others` | `activate` | `set_pinned` | `reopen` (restore the last-closed tab) | `move`; `tabId` defaults to active tab for close/close_others/set_pinned/move, required for activate, unused for new/reopen; `pinned` boolean for set_pinned; for move, `pane` is where the tab is now, `toPane` defaults to it (a reorder), `toIndex` is the 0-based index the tab ends up on and defaults to the end, and at least one of the two is required. A move never activates the tab or changes pane focus, and is refused with a typed `data.reason` for a pinned tab, a pane's only tab, and a pane at its tab limit)
+- Tabs (1): `tab` (unified: `action` = `new` | `close` | `close_others` | `activate` | `set_pinned` | `reopen` (restore the last-closed tab) | `move`; `tabId` defaults to active tab for close/close_others/set_pinned/move, required for activate, unused for new/reopen; `pinned` boolean for set_pinned; for move, `pane` is where the tab is now, `toPane` defaults to it (a reorder), `toIndex` is the 0-based index the tab ends up on and defaults to the end, and at least one of the two is required. A move never activates the tab or changes pane focus, and is refused with a typed `data.refusal` for a pinned tab, a pane's only tab, and a pane at its tab limit)
 - Dialogs (3): `dialog` (open/focus/close) and `dialog_confirm`, which confirms what's open in a person's place, so it's `DevOnly`. For `tool-ask`: answers a tool's open question yes, and the tool that asked answers its own caller. For `transfer-confirmation`: accepts optional `onConflict`, an `Option` all the way down: with none named the dialog keeps the policy it shows (a person's remembered choice included), and a bad name refuses on every type. For `delete-confirmation`: just confirms. For `rename`, `mkdir-confirmation`, and `new-file-confirmation`: optional `name`, else what the field holds, as a round-trip the rename or create itself answers (`committed`, `stillRunning`), with a name that doesn't stick typed `nameRefused` and left open, and a rename that needs the Move dialog typed `needsMoveDialog`. Optional `background: true` presses the dialog's Background button (F2) instead, so the operation starts with no progress dialog (`apps/desktop/src/lib/file-operations/transfer/DETAILS.md` § "Starting in the background"). **Both are a round-trip that returns the started `operationId`**, before the usual `SoftDialogDisappeared` ack: the request id rides the press (`ConfirmOptions.mcpRequestId` → the confirm payload → the birth props, winning over the dialog's own) into `transfer-dispatch.ts::startTransferOperation`, which answers it. So the OK reads `OK: Transfer dialog confirmed (operationId: <id>).` (or `Delete dialog …`), and in the background `OK: Started in the background (operationId: <id>). …`, ready for `await operation_complete` or `queue`; a refused start is an error with no id, and a foreground start the progress slot refuses is the typed `data.blockingDialog` (`dialog_block_error`). The id also keeps a single-item Move inside its own folder a transfer instead of an inline rename (`pane/file-operations/rename-in-place.ts`). A press that never reaches a start answers from the frontend's `ProgrammaticConfirmVerdict` (`pane/dialogs/programmatic-confirm.ts`), typed in `refusal`: `permanentDelete` (a background press on a dialog that would delete permanently, which never runs out of sight) and `notStarted` (the dialog's own guard stopped the press: a refused source, a press already in flight, a cloud trash handed back), both `invalid_params` with `data.refusal` and the dialog left open (branch on that, ❌ never the message). Parsed by `dialog_confirm.rs::parse_confirm_response`. Any other dialog type with `background` is `invalid_params` up front. The budget is 10 s, which a cloud folder's trash stretches by asking the round-trip to hold while its walk decides trash versus delete (`DETAILS.md`, the Holds bullet), so it still answers with its id. `type: "transfer-confirmation"` is the primary name (covers copy and move); `"copy-confirmation"` is accepted as an alias. **`action: "close"` is generic**: settings / file-viewer close via their window; about + the confirmations keep their dedicated close events; every OTHER registered soft dialog (whats-new, go-to-path, search, `selection-add` / `selection-remove`, feedback, drive-index-stale, …) closes through one `mcp-close-dialog { id }` event validated against the FE-registered known dialogs (`is_registered_soft_dialog`) and acked on `SoftDialogDisappeared(id)`. The `type` schema param is a free string (not an enum) so close reaches any dialog in `cmdr://dialogs/available`; an unregistered id is an honest `invalid_params`, an already-closed dialog acks immediately. The FE routes the id to the dialog's own close via the close registry (`apps/desktop/src/lib/ui/dialog-close-registry.ts`, populated by `ModalDialog` / `QueryDialog`). `open_search_dialog` opens the whole-drive search overlay with optional pre-filled `query`, `mode` (`ai`/`filename`/`regex`), `sizeMin`/`sizeMax` (bytes), `modifiedAfter`/`modifiedBefore` (ISO date), `isDirectory` (true = folders only, false = files only, omit for both), `scope` (chip syntax), `caseSensitive`, `excludeSystemDirs`, and `autoRun` (default true: runs the search after open). Acks on `SoftDialogAppeared("search")` within the 1500 ms budget. **Race-with-close caveat**: if the dialog is mid-close when the event lands, the new mount may race; the ack times out and the tool surfaces a clean failure rather than a false-positive OK. There is deliberately no `open_select_dialog` twin (see the decision below).
 - App (3): `switch_pane`, `swap_panes`, `quit`
-- Search (2): `search` (structured file search across the drive index, optional `scope` for path/exclude filtering), `ai_search` (natural language search using configured LLM, optional `scope` merged with AI-inferred scope). `ai_search` resolves its backend like every LLM call (`ai/DETAILS.md` § Cloud AI consent), so on Cloud without "Allow cloud AI" it refuses with `invalid_params` and a typed `data.reason: "cloudAiNotAllowed"`, and under the organization's managed policy with the refusal's own name (`aiOff` / `cloudAiOff` / `hostNotAllowed`, `ai/DETAILS.md` § Managed policy); only the user can turn that on, in the app
+- Search (2): `search` (structured file search across the drive index, optional `scope` for path/exclude filtering), `ai_search` (natural language search using configured LLM, optional `scope` merged with AI-inferred scope). `ai_search` resolves its backend like every LLM call (`ai/DETAILS.md` § Cloud AI consent), so on Cloud without "Allow cloud AI" it refuses with `invalid_params` and a typed `data.refusal: "cloudAiNotAllowed"`, and under the organization's managed policy with the refusal's own name (`aiOff` / `cloudAiOff` / `hostNotAllowed`, `ai/DETAILS.md` § Managed policy); only the user can turn that on, in the app
 - Settings (1): `set_setting` (change a setting value via round-trip to frontend). A setting that records a person's
   consent answer (the terms acceptance, a held "no" to cloud AI or Ask Cmdr) is REFUSED with a typed
   `notSettableOverMcp` refusal: the registry marks it `mcpSettable: false`, and the frontend bridge
@@ -313,7 +258,7 @@ The semantic tools, grouped by category:
   a consent answer. The data-sharing switches (usage stats, crash and error reports) are `mcpSettable: 'offOnly'`: a
   client may turn them off to help someone opt out, and turning one on is refused as `onlyOffOverMcp`. `askCmdr.enabled` is marked too: it isn't consent, but on Local it starts a proactive loop, so a
   client mustn't switch it on. A setting the organization's managed policy locks is refused in Rust BEFORE the round
-  trip, with `data.reason: "managedByOrganization"` (`managed_policy::refuses_write`, which reads `locked_settings`: a
+  trip, with `data.refusal: "managedByOrganization"` (`managed_policy::refuses_write`, which reads `locked_settings`: a
   `Fixed` lock refuses every write, a `DisallowedValues` lock only its values, so `ai.provider: "local"` still goes
   through under `DisableCloudAI`). Every other setting, hidden ones included, stays settable.
 - Indexing (1): `indexing` (`action` = `enable` | `disable` | `rescan` | `forget`, `volumeId`). A thin
@@ -355,25 +300,11 @@ The semantic tools, grouped by category:
   prompt" below for the discovery block, the two modes, and why it may hand over a password but never start the write.
 - Favorites (1): `favorites` (`action` = `add` | `rename` | `remove` | `reorder`; `path` (+ optional `name`) for add, `id` for rename/remove, `name` for rename, `orderedIds` (the COMPLETE new ordering) for reorder). A thin adapter over `commands::favorites` (`add_favorite` / `rename_favorite` / `remove_favorite` / `reorder_favorites`), which persist `favorites.json` and re-emit `volumes-changed` themselves, so the switcher refreshes live — no FE dispatch, no invented ack (the `indexing` precedent). `add` maps the gate's two refusals to `invalid_params` with words naming the rule: `NotAPlace` (favorites point at folders on disks, shares, servers, and phones) and `PlaceNotConnected` (connect first; the gate only favorites a folder it has seen live). `reorder` is a pass-through of the full ordering (a `(id, position)` shape would force the MCP layer to re-implement splicing). Discover ids in `cmdr://state` `favorites:`.
 - Eject (1): `eject` (`volumeId`, optional `scope` = `volume` (default) | `disk`: `volume` takes one volume of a disk that keeps others, answering `volumeEjectedDiskStays`, and the disk with the last one; `disk` is the menu's Eject all, refusing `heldBeforeEject` with nothing unmounted when it can tell someone's holding a volume). A thin adapter over `file_system::volume::eject::eject` — parity with the one-click Eject button, and it detaches every kind that button does: a disk or disk image ejects, an SMB share unmounts, a phone disconnects, and an SFTP or WebDAV connection closes while the server stays SAVED (forgetting it is `remove_manual_server`, a different act). Named `eject` although the frontend says "detach" internally: it's a shipped tool name, and renaming it would break scripts. The backend refuses honestly (surfaced as errors, not false OKs) while a write op reads from or writes to the volume (`EjectError::Busy`) and for a volume that can't be detached at all. A call for a volume whose eject is still running (from the UI or another call) joins it and answers with that eject's result, never a second teardown.
-  - **Both answers are typed.** Success returns `{ "outcome": <EjectOutcome>, "volumeId", "message" }`, so an agent learns WHICH teardown ran (`deviceDisconnected`, `remoteDisconnected`, `unmounted`, `diskEjected`, `volumeEjectedDiskStays`, `alreadyGone`) rather than parsing a sentence. Every refusal sets `data.outcome` to that `EjectError` variant's own serde tag, plus `holders` on `unmountRefused` and `heldBeforeEject`, `provider` on `deviceDisconnectRefused`, and `step` on `notResponding`. The tool's tags and the wire type are pinned to each other by `eject_test.rs`, not by discipline.
+  - **Both answers are typed.** Success returns `{ "outcome": <EjectOutcome>, "volumeId", "message" }`, so an agent learns WHICH teardown ran (`deviceDisconnected`, `remoteDisconnected`, `unmounted`, `diskEjected`, `volumeEjectedDiskStays`, `alreadyGone`) rather than parsing a sentence. Every refusal sets `data.refusal` to that `EjectError` variant's own serde tag, plus `holders` on `unmountRefused` and `heldBeforeEject`, `provider` on `deviceDisconnectRefused`, and `step` on `notResponding`. The tool's tags and the wire type are pinned to each other by `eject_test.rs`, not by discipline.
   - ❌ Never branch on the message. ❌ Never read `holders` with an empty `named` as "nobody is holding it": only the `complete` arm means that, while `incomplete` means the scan couldn't cover every mount (`file_system/volume/DETAILS.md` § "A refusal names who held the drive"). ❌ Never read an ABSENT key in `data` as an empty answer either: a key the tool couldn't fill is left out rather than nulled.
 - Async (1): `await` (poll until a condition is met. Pane conditions (`pane` required): `has_item`, `not_has_item`, `item_count_gte`, `item_count_lte`, `path`, or `path_contains` — the absence conditions are for "wait until the delete finished" flows; `~` expands in path-condition values; `afterGeneration` avoids matching stale state. Volume condition (`volumeId` + `value`, no pane): `index_status` waits until a volume's indexing freshness equals `fresh` / `scanning` / `stale` / `paused`, reading the single freshness store each tick (never re-deriving — the transition table lives in `indexing/lifecycle/freshness.rs`). Deliberately two fields, NOT a packed `<volumeId>:<status>` string: MTP volume ids embed colons. Operation conditions (no pane): `operation_complete` (`value` = operationId) resolves when the op settles and reports the terminal status (completed / cancelled / failed) — an id in neither the live registry (`list_operations`) nor the terminal-ops ring is an honest "unknown operationId" error, never a hang; `operations_idle` (no `value`) resolves when no op is running or queued (paused ops excluded, so it can't hang on a parked op) and logs the snapshot it decided on at `debug` under target `mcp::await` — it once answered "idle" while a copy admitted eight seconds earlier was ~20% done and has not reproduced, so the id-and-status list plus the poll count is the evidence the next occurrence needs (empty list = `list_operations` never saw the op; rows present = every one read as paused or settled). `timeoutSeconds` up to 60.)
 - Downloads (1): `go_to_latest_download` (no args; navigates the focused pane to `~/Downloads` and selects the most recently observed eligible file. Errors when no eligible file exists or FDA is missing. Reuses the same backend code path as the `⌘J` shortcut and the `go_to_latest_download` Tauri command, then drives `mcp-nav-to-path` + `mcp-move-cursor` round-trips for the navigation + cursor placement)
-- Operation log (3): `operations_list` (filter the durable journal by time range, item `name` (exact/prefix on the folded name, not substring), `kind`, `initiator`, `executionStatus`, `rollbackState`; paged, newest first — a bare call reads the recent feed so a still-running op sorts first), `operations_get` (`operationId` + a page of item rows with full paths and per-item outcome), `operations_rollback` (ask a person to reverse an operation, § below). The reads go through the query API; classification params + result fields cross the wire as the typed `operation_log::types` enums in camelCase (`createFolder`, `aiClient`, `partiallyRolledBack`), never a hand-parsed string.
-
-## `operations_rollback`: a person decides
-
-`operations_rollback(operationId)` opens the app's `RollbackConfirmDialog`, the question every Rollback goes through, and answers `{ awaitingPerson: true, dialog: "rollback-confirmation" }`. Nothing has been reversed. It takes an operation still running or one the journal holds.
-
-**What it checks before any dialog**, so a refusal raises none, as `ToolError` with typed `data.refusal`: a running operation's strategy (`cantReverse`, with `data.detail` the `rollbackSupport`), and a finished one's journal row through `check_rollbackable`, the gate the dispatch itself runs (`unknownOperation`, `alreadyRollingBack`, `alreadyRolledBack`, `notRollbackable`, `volumeUnavailable`).
-
-**What the frontend checks**, answering the `mcp-rollback-dialog` round trip (`#lib/file-operations/tool-rollback.svelte.ts`): the live phase, which only it hears (`nothingWrittenYet`, `alreadyRollingBack`, `reversalWindowClosed`, `notRunning`), and what's on screen. Another modal refuses with `data.blockingDialog`. This is why opening doesn't use `refuse_while_dialog_blocks`: a running operation's own progress dialog is no obstacle, since it raises the question itself, and only the frontend knows which operation it shows.
-
-**Confirming** is `dialog_confirm rollback-confirmation` (`DevOnly`), or a person. A running operation takes the existing cancel-with-rollback path and answers `{ status: "dispatched", inverseOpId: null }`: it stops in place, so `await operation_complete` on it. A finished one dispatches and answers `{ status: "dispatched", inverseOpId }` the moment the operation is set to `rollingBack`.
-
-**The reversal outlives the answer.** To see how a finished operation's came out, **poll `operations_get` on the original `operationId` until `rollbackState` leaves `rollingBack`**, settling to `rolledBack` (everything reversed) or `partiallyRolledBack` (some items skipped: drift, an occupied restore target, an unverifiable precondition, or a copy whose original is gone; the data-safety rechecks never overwrite, and never delete the only copy left). A race lost at the last moment answers `{ status: "refused", refusal }`, the journal's typed `RollbackRefusal`, and the person gets the same words as a toast.
-
-**Provenance**: the frontend records who asked. A finished operation's reversal journals that initiator through `rollback_operation`'s required `initiator`.
+- Operation log (3): `operations_list` (filter the durable journal by time range, item `name` (exact/prefix on the folded name, not substring), `kind`, `initiator`, `executionStatus`, `rollbackState`; paged, newest first — a bare call reads the recent feed so a still-running op sorts first), `operations_get` (`operationId` + a page of item rows with full paths and per-item outcome), `operations_rollback` (take a finished operation back, `Sensitive`: a person confirms first; `crates/cmdr-agent-tools/DETAILS.md`). The reads go through the query API; classification params + result fields cross the wire as the typed `operation_log::types` enums in camelCase (`createFolder`, `aiClient`, `partiallyRolledBack`), never a hand-parsed string.
 
 ## Answering one clash (`resolve_conflict`)
 
@@ -387,9 +318,9 @@ The loop, all MCP: `copy` → `dialog_confirm transfer-confirmation` with **`onC
 
 - `Resolved` → `OK` + `outcome: "resolved"`. This answer is the one the operation carried on with.
 - `AlreadyResolved` → `OK` + `outcome: "already_resolved"`. Somebody answered the SAME clash first; the clash is settled, but with THEIR answer.
-- `StaleAnswer` / `NoPendingConflict` / `UnknownOperation` → `INVALID_PARAMS`, with the same token in `data.outcome`. Nothing happened, and the caller's picture of the operation is wrong — the `queue` `pause_reply` mapping, for the same reason: an `OK` for something that didn't happen sends an agent on acting against a transfer that never moved.
+- `StaleAnswer` / `NoPendingConflict` / `UnknownOperation` → `INVALID_PARAMS`, with the same token in `data.refusal`. Nothing happened, and the caller's picture of the operation is wrong — the `queue` `pause_reply` mapping, for the same reason: an `OK` for something that didn't happen sends an agent on acting against a transfer that never moved.
 
-❌ Never branch on the message; branch on `outcome` / `data.outcome`. `stop` is rejected as a resolution (it's the policy that raises the question). `DevOnly`: this answers, with no dialog, a question that was put to the user, and `overwrite` destroys a file. Proven end to end by `apps/desktop/test/e2e-playwright/mcp-conflicts.spec.ts`, which drives a Stop-mode clash entirely through MCP, answers one file, and shows the second clash surviving the first one's answer.
+❌ Never branch on the message; branch on `outcome` for an answer and `data.refusal` for a refusal. `stop` is rejected as a resolution (it's the policy that raises the question). `DevOnly`: this answers, with no dialog, a question that was put to the user, and `overwrite` destroys a file. Proven end to end by `apps/desktop/test/e2e-playwright/mcp-conflicts.spec.ts`, which drives a Stop-mode clash entirely through MCP, answers one file, and shows the second clash surviving the first one's answer.
 
 ## Answering the password prompt (`unlock`)
 

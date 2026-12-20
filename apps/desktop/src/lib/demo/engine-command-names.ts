@@ -121,7 +121,6 @@ export const LISTING_ENGINE_COMMANDS = [
   // `operations_host/commands/transfers.rs`'s `NAMES`
   'copy_between_volumes',
   'move_between_volumes',
-  'move_files',
   'delete_files',
   'trash_files',
   'trash_routing_for_paths',
@@ -188,6 +187,7 @@ export const MENU_ENGINE_COMMANDS = [
   'update_view_mode_menu',
   'sync_menu_show_hidden',
   'sync_menu_show_menu_bar',
+  'update_auto_column_widths_menu',
   'update_pin_tab_menu',
   'update_select_same_kind_menu',
   'update_undo_trash_menu',

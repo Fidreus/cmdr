@@ -208,6 +208,14 @@
   "@commands.viewShowHidden.label": {
     "sourceHash": "6aa9b55"
   },
+  "commands.viewToggleAutoColumnWidths.label": "Activer ou désactiver la largeur automatique des colonnes",
+  "@commands.viewToggleAutoColumnWidths.label": {
+    "sourceHash": "560988a"
+  },
+  "commands.viewToggleAutoColumnWidths.description": "Ajuste les colonnes de la présentation complète aux fichiers ou conserve les largeurs définies en faisant glisser.",
+  "@commands.viewToggleAutoColumnWidths.description": {
+    "sourceHash": "7347328"
+  },
   "commands.viewCalculateFolderSizes.label": "Calculer la taille des dossiers",
   "@commands.viewCalculateFolderSizes.label": {
     "sourceHash": "d2a83da"
@@ -1531,6 +1539,14 @@
   "commands.suggestedOpsShow.description": "Affiche les opérations sur les fichiers suggérées par l’IA, pour que vous décidiez de ce qui s’exécute",
   "@commands.suggestedOpsShow.description": {
     "sourceHash": "5468fcf"
+  },
+  "commands.activityShow.label": "Activité de l’IA",
+  "@commands.activityShow.label": {
+    "sourceHash": "004ebca"
+  },
+  "commands.activityShow.description": "Affiche ce qu’Ask Cmdr et d’autres apps d’IA ont lu, suggéré et modifié",
+  "@commands.activityShow.description": {
+    "sourceHash": "fbdcb67"
   },
   "commands.helpViewDebugLog.label": "Visualiser le journal de débogage",
   "@commands.helpViewDebugLog.label": {

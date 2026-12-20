@@ -634,6 +634,23 @@ pub(super) fn note_not_rollbackable(scope: &OpScope, reason: NotRollbackableReas
     }
 }
 
+/// Take back the rows this op recorded for `source` and everything under it, for a staged move
+/// whose landing found `final_dest` taken and left `source` alone: those rows name destinations
+/// the move never reached. `staged_rows` says phase 2 staged something for it, so rows MUST have
+/// been recorded: a retraction that took none then matched nothing, and the rows are still
+/// there. `true` only when the rows are surely gone (also with no journal installed); `false`
+/// when the log couldn't say or took none it should have, and the caller then voids the op as it
+/// always did.
+pub(super) fn retract_source(scope: &OpScope, source: &Path, final_dest: &Path, staged_rows: bool) -> bool {
+    let Some(journal) = scope.journal() else { return true };
+    let (dir, name) = journal_split(source);
+    let (volume, _) = scope.local_ids_for(source, Some(final_dest));
+    match journal.retract_source(volume, &dir, &name) {
+        Some(taken) => taken > 0 || !staged_rows,
+        None => false,
+    }
+}
+
 /// The op's terminal header aggregates — planned total, completed items, and
 /// total bytes — read from the live status cache the queue UI drives. Returned as
 /// `(item_count, items_done, bytes_total)`; `item_count` is `None` when no real
@@ -696,7 +713,7 @@ pub(super) fn finalize_op_reporting(
 /// bytes. The status cache can't answer this at finalize, because both finishing
 /// phases clear their totals.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct PackedTotals {
+pub(crate) struct PackedTotals {
     pub entries: u64,
     pub entries_done: u64,
     pub source_bytes: u64,
@@ -780,7 +797,7 @@ pub(super) fn open_compress_op(
     open_archive_op_between(scope, op_id, initiator, source_volume_id, parent_volume_id, item_count);
 }
 
-fn open_archive_op_between(
+pub(super) fn open_archive_op_between(
     scope: &OpScope,
     op_id: &OperationId,
     initiator: Initiator,

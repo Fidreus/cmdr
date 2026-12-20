@@ -107,6 +107,7 @@ export const NO_CAPABILITIES: Readonly<PlatformCapabilities> = Object.freeze({
   globalShortcuts: false,
   memoryDiagnostics: false,
   cpuDiagnostics: false,
+  mcpHttpDoor: false,
 })
 
 /**

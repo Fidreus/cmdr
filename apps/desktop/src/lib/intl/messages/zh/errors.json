@@ -847,7 +847,7 @@
   "@errors.git.notARepo.message": {
     "sourceHash": "736d43c"
   },
-  "errors.git.notARepo.suggestion": "打开 git 克隆里的某个文件夹，就能看到仓库标记。",
+  "errors.git.notARepo.suggestion": "打开 git 克隆里的某个文件夹，就能看到仓库标签。",
   "@errors.git.notARepo.suggestion": {
     "sourceHash": "f50fd0b"
   },
@@ -2272,6 +2272,30 @@
   "@errors.write.linksNeedDeveloperMode.suggestion": {
     "sourceHash": "4187707"
   },
+  "errors.write.holdsProtected.title": "这次移动会把私密数据一起带走",
+  "@errors.write.holdsProtected.title": {
+    "sourceHash": "3c31159"
+  },
+  "errors.write.holdsProtected.message": "移动这个项目会把 {path} 一起带走，而那是私密数据。没有你的允许，代理不能移动它，所以什么都没有移动。",
+  "@errors.write.holdsProtected.message": {
+    "sourceHash": "f96164f"
+  },
+  "errors.write.holdsProtected.suggestion": "你可以自己移动它，或者再让代理试一次，并在 Cmdr 询问时选择“允许”。",
+  "@errors.write.holdsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
+  "errors.write.landsProtected.title": "这次移动会把东西放到不该放的地方",
+  "@errors.write.landsProtected.title": {
+    "sourceHash": "c624718"
+  },
+  "errors.write.landsProtected.message": "移动这个项目会把东西放进 {path}，那里是程序会自动启动的位置，或者存放着私密数据。没有你的允许，代理不能把东西放到那里，所以什么都没有移动。",
+  "@errors.write.landsProtected.message": {
+    "sourceHash": "7346386"
+  },
+  "errors.write.landsProtected.suggestion": "你可以自己移动它，或者再让代理试一次，并在 Cmdr 询问时选择“允许”。",
+  "@errors.write.landsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
   "errors.write.newDataKeptAt.title": "你的新文件换了个名字",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"
@@ -2900,17 +2924,17 @@
   "@errors.write.namedLeavesRefused.message.routeCannotName": {
     "sourceHash": "f2e48ca"
   },
-  "errors.write.namedLeavesRefused.suggestion.notASource": "请让 Ask Cmdr 再建议一次。",
+  "errors.write.namedLeavesRefused.suggestion.notASource": "请让代理再建议一次。",
   "@errors.write.namedLeavesRefused.suggestion.notASource": {
-    "sourceHash": "c1dbe85"
+    "sourceHash": "e0d55f4"
   },
-  "errors.write.namedLeavesRefused.suggestion.sameName": "请让 Ask Cmdr 给每个项目起一个不同的名称。",
+  "errors.write.namedLeavesRefused.suggestion.sameName": "请让代理给每个项目起一个不同的名称。",
   "@errors.write.namedLeavesRefused.suggestion.sameName": {
-    "sourceHash": "76257a9"
+    "sourceHash": "eced77b"
   },
-  "errors.write.namedLeavesRefused.suggestion.ontoASource": "请让 Ask Cmdr 起一些和要移动或拷贝的项目不重名的名称。",
+  "errors.write.namedLeavesRefused.suggestion.ontoASource": "请让代理起一些和要移动或拷贝的项目不重名的名称。",
   "@errors.write.namedLeavesRefused.suggestion.ontoASource": {
-    "sourceHash": "9ab88ec"
+    "sourceHash": "a1d9e7b"
   },
   "errors.write.namedLeavesRefused.suggestion.alreadyInDestination": "先给已经在那个文件夹里的项目重命名，再移动或拷贝其余项目。",
   "@errors.write.namedLeavesRefused.suggestion.alreadyInDestination": {

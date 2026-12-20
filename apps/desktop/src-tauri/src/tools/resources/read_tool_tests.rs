@@ -40,7 +40,7 @@ async fn an_unknown_view_refuses_typed() {
     let error = execute_read_resource(app.handle(), &json!({ "uri": "cmdr://nope" }))
         .await
         .expect_err("no such view");
-    assert_eq!(error.data, Some(json!({ "reason": "unknownResource" })));
+    assert_eq!(error.data, Some(json!({ "refusal": "unknownResource" })));
 }
 
 /// A wake can catch the webview asleep: the answer says so rather than pretending.
@@ -50,7 +50,7 @@ async fn settings_with_no_window_answering_say_so_typed() {
     let error = execute_read_resource(app.handle(), &json!({ "uri": "cmdr://settings" }))
         .await
         .expect_err("nothing answers on a mock app");
-    assert_eq!(error.data, Some(json!({ "reason": "windowSilent" })));
+    assert_eq!(error.data, Some(json!({ "refusal": "windowSilent" })));
 }
 
 #[test]
@@ -124,7 +124,7 @@ fn a_log_holding_a_private_key_refuses_whatever_the_query_picks() {
     let error: ToolError = ResourceError::Protected(Protected::PrivateKey).into_tool_error();
     assert_eq!(
         error.data,
-        Some(json!({ "refusal": "protected", "reason": "privateKey" }))
+        Some(json!({ "refusal": "protected", "kind": "privateKey" }))
     );
 }
 

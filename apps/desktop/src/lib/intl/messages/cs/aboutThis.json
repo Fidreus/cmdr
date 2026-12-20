@@ -340,9 +340,9 @@
   "@aboutThis.cmdrOperation.noRecord": {
     "sourceHash": "53a886d"
   },
-  "aboutThis.cmdrOperation.done": "{who, select, you {{kind, select, copy {Zkopírovali jste to sem} move {Přesunuli jste to sem} rename {Dali jste tomu tento název} create {Vytvořili jste to} extract {Rozbalili jste to sem} compress {Vytvořili jste tento archiv} other {Přesunuli jste to sem při mazání}}} askCmdr {Ask Cmdr {kind, select, copy {to sem zkopíroval} move {to sem přesunul} rename {tomu dal tento název} create {to vytvořil} extract {to sem rozbalil} compress {vytvořil tento archiv} other {to sem přesunul při mazání}}} other {Klient AI {kind, select, copy {to sem zkopíroval} move {to sem přesunul} rename {tomu dal tento název} create {to vytvořil} extract {to sem rozbalil} compress {vytvořil tento archiv} other {to sem přesunul při mazání}}}} v Cmdru <date></date>.",
+  "aboutThis.cmdrOperation.done": "{who, select, you {{kind, select, copy {Zkopírovali jste to sem} move {Přesunuli jste to sem} rename {Dali jste tomu tento název} create {Vytvořili jste to} extract {Rozbalili jste to sem} compress {Vytvořili jste tento archiv} other {Přesunuli jste to sem při mazání}}} askCmdr {Vestavěný agent {kind, select, copy {to sem zkopíroval} move {to sem přesunul} rename {tomu dal tento název} create {to vytvořil} extract {to sem rozbalil} compress {vytvořil tento archiv} other {to sem přesunul při mazání}}} other {Klient AI {kind, select, copy {to sem zkopíroval} move {to sem přesunul} rename {tomu dal tento název} create {to vytvořil} extract {to sem rozbalil} compress {vytvořil tento archiv} other {to sem přesunul při mazání}}}} v Cmdru <date></date>.",
   "@aboutThis.cmdrOperation.done": {
-    "sourceHash": "10a4037"
+    "sourceHash": "c46f18c"
   },
   "aboutThis.cmdrOperation.datesChanged": "Jde o stejnou položku, jen se od té doby změnily její časové údaje.",
   "@aboutThis.cmdrOperation.datesChanged": {

@@ -46,6 +46,16 @@ pub struct Settings {
     pub appearance_language: Option<String>,
     #[serde(alias = "onboarding.fullDiskAccessChoice", alias = "fullDiskAccessChoice", default)]
     pub full_disk_access_choice: FullDiskAccessChoice,
+    /// `agents.enabled`: whether agents can reach this Cmdr (the agent socket). Absent means the
+    /// legacy `developer_mcp_enabled` carries over, else the build's default (`mcp::config`).
+    #[serde(alias = "agents.enabled", default)]
+    pub agents_enabled: Option<bool>,
+    /// What the old `developer.mcpEnabled` says about agents, only before migration 12 ran
+    /// (`mcp::config::legacy_carry_over`); `None` afterward.
+    #[serde(skip)]
+    pub agents_carry_over: Option<bool>,
+    /// `developer.mcpEnabled`: the HTTP door's switch (debug and E2E builds), and before
+    /// `agents.enabled` existed the only agent switch.
     #[serde(alias = "developer.mcpEnabled", default)]
     pub developer_mcp_enabled: Option<bool>,
     #[serde(alias = "developer.mcpPort", default)]
@@ -230,6 +240,8 @@ impl Default for Settings {
             show_hidden_files: DEFAULT_SHOW_HIDDEN_FILES,
             appearance_language: None,
             full_disk_access_choice: FullDiskAccessChoice::Unanswered,
+            agents_enabled: None,
+            agents_carry_over: None,
             developer_mcp_enabled: None,
             developer_mcp_port: None,
             indexing_enabled: None,
@@ -348,7 +360,12 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
         );
     }
 
+    let agents_enabled = json.get("agents.enabled").and_then(|v| v.as_bool());
     let developer_mcp_enabled = json.get("developer.mcpEnabled").and_then(|v| v.as_bool());
+    let agents_carry_over = crate::mcp::config::legacy_carry_over(
+        json.get("_schemaVersion").and_then(|v| v.as_u64()),
+        developer_mcp_enabled,
+    );
 
     let developer_mcp_port = json
         .get("developer.mcpPort")
@@ -424,6 +441,8 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
         show_hidden_files,
         appearance_language,
         full_disk_access_choice,
+        agents_enabled,
+        agents_carry_over,
         developer_mcp_enabled,
         developer_mcp_port,
         indexing_enabled,

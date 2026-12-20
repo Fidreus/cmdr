@@ -847,7 +847,7 @@
   "@errors.git.notARepo.message": {
     "sourceHash": "736d43c"
   },
-  "errors.git.notARepo.suggestion": "Öppna en mapp inuti en git-klon för att se repo-chippet.",
+  "errors.git.notARepo.suggestion": "Öppna en mapp inuti en git-klon för att se repository-brickan.",
   "@errors.git.notARepo.suggestion": {
     "sourceHash": "f50fd0b"
   },
@@ -2273,6 +2273,30 @@
   "@errors.write.linksNeedDeveloperMode.suggestion": {
     "sourceHash": "4187707"
   },
+  "errors.write.holdsProtected.title": "Den här flytten skulle ta med privata data",
+  "@errors.write.holdsProtected.title": {
+    "sourceHash": "3c31159"
+  },
+  "errors.write.holdsProtected.message": "Flytten skulle ta med {path}, och det är privata data. En agent kan inte flytta det utan att du säger ja, så inget flyttades.",
+  "@errors.write.holdsProtected.message": {
+    "sourceHash": "f96164f"
+  },
+  "errors.write.holdsProtected.suggestion": "Flytta det själv, eller be agenten om det igen och säg ja när Cmdr frågar.",
+  "@errors.write.holdsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
+  "errors.write.landsProtected.title": "Den här flytten skulle lägga något där det inte hör hemma",
+  "@errors.write.landsProtected.title": {
+    "sourceHash": "c624718"
+  },
+  "errors.write.landsProtected.message": "Flytten skulle lägga något i {path}, där program startar av sig själva eller privata data ligger. En agent kan inte lägga det där utan att du säger ja, så inget flyttades.",
+  "@errors.write.landsProtected.message": {
+    "sourceHash": "7346386"
+  },
+  "errors.write.landsProtected.suggestion": "Flytta det själv, eller be agenten om det igen och säg ja när Cmdr frågar.",
+  "@errors.write.landsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
   "errors.write.newDataKeptAt.title": "Din nya fil ligger under ett annat namn",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"
@@ -2901,17 +2925,17 @@
   "@errors.write.namedLeavesRefused.message.routeCannotName": {
     "sourceHash": "f2e48ca"
   },
-  "errors.write.namedLeavesRefused.suggestion.notASource": "Be Cmdr att föreslå det igen.",
+  "errors.write.namedLeavesRefused.suggestion.notASource": "Be agenten att föreslå det igen.",
   "@errors.write.namedLeavesRefused.suggestion.notASource": {
-    "sourceHash": "c1dbe85"
+    "sourceHash": "e0d55f4"
   },
-  "errors.write.namedLeavesRefused.suggestion.sameName": "Be Cmdr om ett eget namn för varje objekt.",
+  "errors.write.namedLeavesRefused.suggestion.sameName": "Be agenten om ett eget namn för varje objekt.",
   "@errors.write.namedLeavesRefused.suggestion.sameName": {
-    "sourceHash": "76257a9"
+    "sourceHash": "eced77b"
   },
-  "errors.write.namedLeavesRefused.suggestion.ontoASource": "Be Cmdr om namn som inte krockar med objekten som flyttas eller kopieras.",
+  "errors.write.namedLeavesRefused.suggestion.ontoASource": "Be agenten om namn som inte krockar med objekten som flyttas eller kopieras.",
   "@errors.write.namedLeavesRefused.suggestion.ontoASource": {
-    "sourceHash": "9ab88ec"
+    "sourceHash": "a1d9e7b"
   },
   "errors.write.namedLeavesRefused.suggestion.alreadyInDestination": "Byt namn på objekten som redan ligger i den mappen och flytta eller kopiera sedan resten.",
   "@errors.write.namedLeavesRefused.suggestion.alreadyInDestination": {

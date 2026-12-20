@@ -376,6 +376,20 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      # The `cmdr` command (`crates/cmdr-cli`), built as `cmdr-cli`: a `cmdr` next to `Cmdr` in
+      # `target/` would be one file on a case-insensitive volume. `sign` puts it at
+      # `Contents/Helpers/cmdr`.
+      - name: Compile the cmdr command
+        run: cargo build --release --locked -p cmdr-cli --target ${{ matrix.target }}
+
+      - name: Hand the cmdr command to the sign job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cmdr-cli-${{ matrix.arch }}
+          path: target/${{ matrix.target }}/release/cmdr-cli
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Hand the binary to the sign job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -531,6 +545,20 @@ jobs:
         with:
           name: finder-extension-x86_64
           path: ${{ runner.temp }}/finder-extension/x86_64
+
+      - name: Fetch the aarch64 cmdr command
+        if: contains(matrix.slices, 'aarch64')
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cmdr-cli-aarch64
+          path: ${{ runner.temp }}/cmdr-cli/aarch64
+
+      - name: Fetch the x86_64 cmdr command
+        if: contains(matrix.slices, 'x86_64')
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cmdr-cli-x86_64
+          path: ${{ runner.temp }}/cmdr-cli/x86_64
 
       # The universal binary is `lipo -create` of the two, in the order and with the output path
       # `tauri build --target universal-apple-darwin` uses (Tauri CLI 2.12.3,
@@ -704,8 +732,60 @@ jobs:
           VERSION="$(jq -r .version src-tauri/tauri.conf.json)"
           ./finder-extension/build.sh assemble "$APPEX" "$VERSION" com.veszelovszki.cmdr.finder-extension \
             "$APPLE_SIGNING_IDENTITY" "${INPUTS[@]}"
-          jq -n --arg appex "$APPEX" \
-            '{bundle: {macOS: {files: {"PlugIns/CmdrFinderExtension.appex": $appex}}}}' \
+
+      # Before bundling, like the Finder extension: the bundler copies the signed binary to
+      # `Contents/Helpers/cmdr` and signs the app around it, and notarization covers both. The
+      # identifier is what the app's socket checks a connecting `cmdr` against
+      # (`apps/desktop/src-tauri/src/mcp/socket/platform/macos.rs`). `Contents/Helpers` because
+      # Resources must hold no code, and `Contents/MacOS/cmdr` would collide with `Cmdr`.
+      - name: Sign the cmdr command
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          SLICES: ${{ matrix.slices }}
+        run: |
+          set -euo pipefail
+          INPUTS=()
+          for slice in $SLICES; do
+            # Same care as the app binary: one regular file, the right arch.
+            DIR="$RUNNER_TEMP/cmdr-cli/$slice"
+            FILE="$DIR/cmdr-cli"
+            if [ "$(ls -A "$DIR")" != cmdr-cli ] || [ -L "$FILE" ] || [ ! -f "$FILE" ]; then
+              echo "::error::The cmdr-cli-$slice artifact should hold one file, cmdr-cli. It holds: $(ls -lA "$DIR")"
+              exit 1
+            fi
+            case "$slice" in
+              aarch64) WANT=arm64 ;;
+              x86_64) WANT=x86_64 ;;
+            esac
+            GOT="$(lipo -archs "$FILE")"
+            if [ "$GOT" != "$WANT" ]; then
+              echo "::error::The cmdr-cli-$slice binary is built for '$GOT', expected '$WANT'."
+              exit 1
+            fi
+            INPUTS+=("$FILE")
+          done
+          OUT="$RUNNER_TEMP/cmdr-cli/cmdr"
+          if [ "${#INPUTS[@]}" = 1 ]; then
+            install -m 755 "${INPUTS[0]}" "$OUT"
+          else
+            lipo -create -output "$OUT" "${INPUTS[@]}"
+            chmod 755 "$OUT"
+          fi
+          codesign --force --options runtime --timestamp --identifier com.veszelovszki.cmdr.cli \
+            --keychain "$LLAMA_SIGN_KEYCHAIN" --sign "$APPLE_SIGNING_IDENTITY" "$OUT"
+          codesign --verify --strict --verbose=2 "$OUT"
+
+      # The release entitlements and the provisioning profile enter a bundle here and nowhere else.
+      # `tauri.macos.conf.json` points every other macOS build at the empty `Entitlements.plist`,
+      # since AMFI kills a bundle at launch that claims the release keys without the profile
+      # (`Entitlements.release.plist` says what they're for). `files` merges with the base config's.
+      - name: Write the bundle overlay
+        run: |
+          set -euo pipefail
+          jq -n --arg appex "$RUNNER_TEMP/finder-extension/CmdrFinderExtension.appex" --arg cli "$RUNNER_TEMP/cmdr-cli/cmdr" \
+            --arg ents "$GITHUB_WORKSPACE/apps/desktop/src-tauri/Entitlements.release.plist" \
+            --arg profile "$GITHUB_WORKSPACE/apps/desktop/src-tauri/macos/embedded.provisionprofile" \
+            '{bundle: {macOS: {entitlements: $ents, files: {"PlugIns/CmdrFinderExtension.appex": $appex, "Helpers/cmdr": $cli, "embedded.provisionprofile": $profile}}}}' \
             > "$RUNNER_TEMP/finder-extension/tauri.overlay.json"
 
       - name: Bundle, sign, and notarize
@@ -853,6 +933,82 @@ jobs:
           # canonical login keychain so `gh` (its OAuth token lives there via secure storage) and
           # other keychain-backed tools keep working after a release.
           security list-keychains -d user -s "$HOME/Library/Keychains/login.keychain-db"
+
+      # Fails the release, never the users: AMFI kills an app at launch whose entitlements its
+      # embedded profile doesn't cover, so a profile that expired or doesn't list the signing
+      # certificate would ship an app nobody can open. Checks the app holds exactly
+      # `Entitlements.release.plist`'s three keys, `Contents/Helpers/cmdr` none (whatever drives
+      # `cmdr` must never reach the grant store's keychain group), no other nested executable any
+      # restricted key, and the bundle embeds the committed profile, which lists the signing
+      # certificate and has 180+ days left. Stdlib-only Go, after the signing material is gone. `scripts/macos-entitlements/CLAUDE.md`.
+      - name: Check the app's entitlements and provisioning profile
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          APP="$GITHUB_WORKSPACE/target/$TARGET/release/bundle/macos/Cmdr.app"
+          cd scripts/macos-entitlements
+          go run . -app "$APP" -profile "$GITHUB_WORKSPACE/apps/desktop/src-tauri/macos/embedded.provisionprofile"
+
+      # Fails the release unless the app people get launches. The checks above read the
+      # signature; only exec shows what AMFI decides about it, and an app AMFI kills at launch
+      # can't update itself to a fix either. Launches the updater archive this job uploads, as
+      # extracted, each of its slices (Rosetta runs x86_64 on the arm64 runner), with scratch
+      # dirs, and requires a valid signature, the stapled ticket, Gatekeeper's "Notarized Developer
+      # ID", 20 s up, a frontend log line, and a clean stop on SIGTERM. First, per slice, a copy with
+      # its profile removed must be killed at launch, or the runner doesn't enforce AMFI and the step
+      # fails as unable to prove anything. After the signing material is gone: the app is
+      # third-party code. The M1's signer has no GUI session (no WebKit frame, so no frontend) and no
+      # Rosetta, so there it proves the launch alone, natively. The repository variable
+      # `RELEASE_SKIP_LAUNCH_CHECK_TAG` naming this tag skips it, for a known false failure only:
+      # `docs/guides/releasing.md` § Skipping the launch gate. `scripts/macos-launch-check/CLAUDE.md`.
+      - name: Launch the app the release ships
+        timeout-minutes: 15
+        env:
+          TARGET: ${{ matrix.target }}
+          SLICES: ${{ matrix.slices }}
+          SELF_HOSTED: ${{ needs.sign-runner.outputs.self-hosted }}
+          SKIP_TAG: ${{ vars.RELEASE_SKIP_LAUNCH_CHECK_TAG }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ -n "$SKIP_TAG" ] && [ "$SKIP_TAG" = "$TAG" ]; then
+            echo "::warning::RELEASE_SKIP_LAUNCH_CHECK_TAG names $TAG, so this release ships WITHOUT the launch gate. Delete the variable once it's out."
+            {
+              echo "### ⚠️ Launch gate skipped"
+              echo "\`RELEASE_SKIP_LAUNCH_CHECK_TAG\` names \`$TAG\`, so the \`$TARGET\` app was NOT launched before upload (docs/guides/releasing.md § Skipping the launch gate)."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          OUT="$RUNNER_TEMP/launch-check"
+          mkdir -p "$OUT"
+          tar -xzf "$GITHUB_WORKSPACE/target/$TARGET/release/bundle/macos/Cmdr.app.tar.gz" -C "$OUT"
+          cd scripts/macos-launch-check
+          go build -o "$RUNNER_TEMP/macos-launch-check" .
+          FRONTEND=true
+          if [ "$SELF_HOSTED" = true ]; then
+            FRONTEND=false
+          fi
+          for slice in $SLICES; do
+            case "$slice" in
+              aarch64) ARCH=arm64 ;;
+              x86_64) ARCH=x86_64 ;;
+              *)
+                echo "::error::Unknown slice $slice"
+                exit 1
+                ;;
+            esac
+            # The Rosetta runtime itself: an x86_64 system binary may not exist on a later image.
+            if [ "$ARCH" = x86_64 ] && [ ! -e /Library/Apple/usr/libexec/oah/libRosettaRuntime ]; then
+              if [ "$SELF_HOSTED" = true ]; then
+                echo "::warning::No Rosetta on this runner, so the x86_64 slice wasn't launched; its signature and profile passed the checks above."
+                continue
+              fi
+              echo "::error::No Rosetta on this hosted runner, so the x86_64 slice can't be launched. The image is supposed to carry it."
+              exit 1
+            fi
+            "$RUNNER_TEMP/macos-launch-check" -app "$OUT/Cmdr.app" -arch "$ARCH" -frontend="$FRONTEND"
+          done
 
       # The last thing between a signed build and a Mac that can't open it. A framework
       # link is a hard `LC_LOAD_DYLIB`, so one that arrived after the floor we promise
@@ -1239,7 +1395,7 @@ jobs:
           set -euo pipefail
           paths=()
           for name in $INSTALLERS; do paths+=("$RUNNER_TEMP/windows-x86_64/$name"); done
-          ./scripts/release-nsis.sh -version "${TAG#v}" "${paths[@]}"
+          ./scripts/release-nsis.sh -version "${TAG#v}" ${paths[@]+"${paths[@]}"}
 
       # In `ci` mode, each signed file `stage` named, with the updater key; the installer with
       # `--app-version`, since off macOS the updater binds the version to the signature.
@@ -1260,7 +1416,7 @@ jobs:
           for name in $SIGNED; do
             args=()
             case " $SIGNS_VERSION " in *" $name "*) args=(--app-version "$VERSION") ;; esac
-            pnpm exec tauri signer sign "${args[@]}" "$DIR/$name"
+            pnpm exec tauri signer sign ${args[@]+"${args[@]}"} "$DIR/$name"
             [ -s "$DIR/$name.sig" ] || { echo "::error::No signature for $name."; exit 1; }
           done
 
@@ -1310,7 +1466,7 @@ jobs:
           if [ "$MODE" = ci ]; then
             for name in $SIGNED; do paths+=("$DIR/$name.sig"); done
           fi
-          ./scripts/release-upload.sh "$TAG" "$RELEASE_ID" "${paths[@]}"
+          ./scripts/release-upload.sh "$TAG" "$RELEASE_ID" ${paths[@]+"${paths[@]}"}
           echo "published=$FILES" >> "$GITHUB_OUTPUT"
 
       # The winget manifest for the installer just uploaded, hashed from the staged bytes and
@@ -1562,7 +1718,7 @@ jobs:
           paths=()
           for name in $ARCHIVES; do paths+=("$RUNNER_TEMP/archives/$name"); done
           cargo run --quiet --release --locked -p cmdr-update-trust --bin cmdr-vet-update -- \
-              --version "$VERSION" "${paths[@]}"
+              --version "$VERSION" ${paths[@]+"${paths[@]}"}
 
       # The Windows installer the updater would run must be this release's: its version resource,
       # the app it packs, and its uninstall entry name the version its signature does
@@ -1583,7 +1739,7 @@ jobs:
           [ -d "$RUNNER_TEMP/windows" ] || { echo "No Windows installer on the release to vet."; exit 0; }
           paths=()
           for name in $ARCHIVES; do paths+=("$RUNNER_TEMP/windows/$name"); done
-          ./scripts/release-nsis.sh -version "${TAG#v}" "${paths[@]}"
+          ./scripts/release-nsis.sh -version "${TAG#v}" ${paths[@]+"${paths[@]}"}
 
   # The browser demo getcmdr.com serves at /demo/, built from the tagged sources: `pnpm build:demo`,
   # the website built around it with the full demo suite run against it (`website-demo-e2e`), and

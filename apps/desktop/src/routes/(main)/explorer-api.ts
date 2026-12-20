@@ -34,11 +34,11 @@ import type {
   CopyPathBetweenPanesArgs,
   OpenDeleteDialogArgs,
   OpenChangeAttributesDialogArgs,
+  CreateDirectArgs,
   OpenNamingDialogArgs,
   OpenTransferDialogArgs,
   StartRenameOptions,
 } from '#lib/file-explorer/pane/types.js'
-import type { Initiator } from '#lib/tauri-commands/index.js'
 import type { ServerRow } from '#lib/file-explorer/network/server-row-of-entry.js'
 import type { SmbHandOff } from '#lib/servers/open-sign-in.js'
 
@@ -218,6 +218,11 @@ export interface ExplorerAPI {
   ) => Promise<void>
   getFocusedPane: () => 'left' | 'right'
   /**
+   * Flips "Automatic column widths" for a pane's active tab (the focused pane by default): the
+   * command, View > Automatic column widths, and the header popup's check. Full view only.
+   */
+  toggleAutoColumnWidths: (pane?: 'left' | 'right') => void
+  /**
    * Shifts keyboard focus to `pane`. Same store update the pane-switch paths use,
    * without re-anchoring DOM focus. The downloads "jump to file" flow uses it to
    * focus a pane that already shows the target dir instead of navigating.
@@ -308,8 +313,8 @@ export interface ExplorerAPI {
   pasteFromClipboard: (forceMove: boolean) => Promise<void>
   openNewFolderDialog: (args: OpenNamingDialogArgs) => Promise<void>
   openNewFileDialog: (args: OpenNamingDialogArgs) => Promise<void>
-  createFolderDirect: (name: string, pane: 'left' | 'right' | undefined, initiator: Initiator) => Promise<void>
-  createFileDirect: (name: string, pane: 'left' | 'right' | undefined, initiator: Initiator) => Promise<void>
+  createFolderDirect: (args: CreateDirectArgs) => Promise<void>
+  createFileDirect: (args: CreateDirectArgs) => Promise<void>
   openDeleteDialog: (args: OpenDeleteDialogArgs) => Promise<void>
   /** Opens the Change attributes dialog for a pane's selection or cursor item (the focused pane's unless named). */
   openChangeAttributesDialog: (args: OpenChangeAttributesDialogArgs) => Promise<void>

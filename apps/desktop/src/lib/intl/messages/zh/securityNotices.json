@@ -62,5 +62,21 @@
   "securityNotices.updateNotGenuine.openWebsite": "打开 getcmdr.com",
   "@securityNotices.updateNotGenuine.openWebsite": {
     "sourceHash": "077f325"
+  },
+  "securityNotices.agentGrantsOff.title": "在这个 Cmdr 副本中，代理无法获得访问权限",
+  "@securityNotices.agentGrantsOff.title": {
+    "sourceHash": "babf22a"
+  },
+  "securityNotices.agentGrantsOff.body": "在这个 Cmdr 副本中，代理无法获得访问权限，所以它们的调用不会成功。",
+  "@securityNotices.agentGrantsOff.body": {
+    "sourceHash": "8221067"
+  },
+  "securityNotices.agentGrantsSetAside.title": "Cmdr 已搁置代理可以做的事",
+  "@securityNotices.agentGrantsSetAside.title": {
+    "sourceHash": "4dc772a"
+  },
+  "securityNotices.agentGrantsSetAside.body": "Cmdr 没能读取代理可以做的事，所以把这些设置搁置了。每个代理再来询问时，重新允许它就行。",
+  "@securityNotices.agentGrantsSetAside.body": {
+    "sourceHash": "ed3d6ae"
   }
 }

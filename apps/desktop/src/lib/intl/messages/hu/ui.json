@@ -192,9 +192,9 @@
   "@ui.confirmDialog.cancel": {
     "sourceHash": "19766ed"
   },
-  "ui.startedElsewhere.agent": "Ezt az Ask Cmdr indította.",
+  "ui.startedElsewhere.agent": "Ezt egy ágens indította.",
   "@ui.startedElsewhere.agent": {
-    "sourceHash": "ca967be"
+    "sourceHash": "539708e"
   },
   "ui.startedElsewhere.aiClient": "Ezt egy AI-kliens indította.",
   "@ui.startedElsewhere.aiClient": {
@@ -312,8 +312,156 @@
   "@ui.toolAsk.indexing.forget.body": {
     "sourceHash": "f9c5160"
   },
+  "ui.toolAsk.pathWrite.copy.title": "{count, plural, one {Átmásolod ezt az elemet?} other {Átmásolod ezeket az elemeket?}}",
+  "@ui.toolAsk.pathWrite.copy.title": {
+    "sourceHash": "06b1edb"
+  },
+  "ui.toolAsk.pathWrite.copy.body": "Ezzel {countText} {count, plural, one {elemet} other {elemet}} másolsz át ide: {destination}.",
+  "@ui.toolAsk.pathWrite.copy.body": {
+    "sourceHash": "9cc1a45"
+  },
+  "ui.toolAsk.pathWrite.move.title": "{count, plural, one {Áthelyezed ezt az elemet?} other {Áthelyezed ezeket az elemeket?}}",
+  "@ui.toolAsk.pathWrite.move.title": {
+    "sourceHash": "7906778"
+  },
+  "ui.toolAsk.pathWrite.move.body": "Ezzel {countText} {count, plural, one {elemet} other {elemet}} helyezel át ide: {destination}.",
+  "@ui.toolAsk.pathWrite.move.body": {
+    "sourceHash": "5cf0d81"
+  },
+  "ui.toolAsk.pathWrite.trash.title": "{platform, select, windows {Áthelyezés a Lomtárba?} other {Áthelyezés a Kukába?}}",
+  "@ui.toolAsk.pathWrite.trash.title": {
+    "sourceHash": "b4b9649"
+  },
+  "ui.toolAsk.pathWrite.trash.body": "{platform, select, windows {Ezzel {countText} {count, plural, one {elemet} other {elemet}} helyezel át a Lomtárba.} other {Ezzel {countText} {count, plural, one {elemet} other {elemet}} helyezel át a Kukába.}}",
+  "@ui.toolAsk.pathWrite.trash.body": {
+    "sourceHash": "0acbb25"
+  },
+  "ui.toolAsk.pathWrite.compress.title": "{count, plural, one {Tömöríted ezt az elemet?} other {Tömöríted ezeket az elemeket?}}",
+  "@ui.toolAsk.pathWrite.compress.title": {
+    "sourceHash": "1bbbc24"
+  },
+  "ui.toolAsk.pathWrite.compress.body": "Ezzel {countText} {count, plural, one {elemet} other {elemet}} tömörítesz ebbe az archívumba: {destination}.",
+  "@ui.toolAsk.pathWrite.compress.body": {
+    "sourceHash": "388dc28"
+  },
+  "ui.toolAsk.pathWrite.rename.title": "{count, plural, one {Átnevezed ezt az elemet?} other {Átnevezed ezeket az elemeket?}}",
+  "@ui.toolAsk.pathWrite.rename.title": {
+    "sourceHash": "af1db83"
+  },
+  "ui.toolAsk.pathWrite.rename.body": "Ezzel {countText} {count, plural, one {elemet} other {elemet}} nevezel át.",
+  "@ui.toolAsk.pathWrite.rename.body": {
+    "sourceHash": "846de43"
+  },
+  "ui.toolAsk.pathWrite.onVolume": "A cél ezen a köteten van: {volume}.",
+  "@ui.toolAsk.pathWrite.onVolume": {
+    "sourceHash": "9db78c7"
+  },
+  "ui.toolAsk.pathWrite.clashSkip": "Ha egy mappa egy ugyanilyen nevű mappával találkozik, a kettő egyesül. Ha egy fájl neve már foglalt, a fájl a helyén marad.",
+  "@ui.toolAsk.pathWrite.clashSkip": {
+    "sourceHash": "c937abb"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBoth": "Ha egy mappa egy ugyanilyen nevű mappával találkozik, a kettő egyesül. Ha egy fájl neve már foglalt, a fájl a meglévő mellé kerül, a nevét pedig „(1)” egészíti ki.",
+  "@ui.toolAsk.pathWrite.clashKeepBoth": {
+    "sourceHash": "e46f11b"
+  },
+  "ui.toolAsk.pathWrite.undoYes": "Utána mindezt visszavonhatod.",
+  "@ui.toolAsk.pathWrite.undoYes": {
+    "sourceHash": "384949f"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSent": "Utána visszavonhatod, de azt nem, amit egy szinkronizált vagy megosztott mappa már máshová küldött.",
+  "@ui.toolAsk.pathWrite.undoYesButSent": {
+    "sourceHash": "b856ce7"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": "{path} bizalmas adatokat tartalmaz: {inside}{more, plural, =0 {} one { és még {moreText}} other { és még {moreText}}}. Ha áthelyezed, ezek is vele mennek.",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": {
+    "sourceHash": "3d5dade"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostartInside": "{path} olyan helyet tartalmaz, ahonnan programok maguktól indulnak el: {inside}{more, plural, =0 {} one { és még {moreText}} other { és még {moreText}}}. Ha áthelyezed, ez is vele megy.",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostartInside": {
+    "sourceHash": "25becc8"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": "Ez az áthelyezés ide tenne valamit: {inside}{more, plural, =0 {} one { és még {moreText} helyre} other { és még {moreText} helyre}}. Ott bizalmas adatok vannak, például egy böngésző mentett jelszavai, levelek vagy kulcsok.",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": {
+    "sourceHash": "9dde7d6"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostartInside": "Ez az áthelyezés ide tenne valamit: {inside}{more, plural, =0 {} one { és még {moreText} helyre} other { és még {moreText} helyre}}. Onnan programok maguktól indulnak el, így később le is futhat.",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostartInside": {
+    "sourceHash": "ca92375"
+  },
+  "ui.toolAsk.pathWrite.clashSkipNoMerge": "Ha egy mappa vagy fájl neve ott már foglalt, az a helyén marad.",
+  "@ui.toolAsk.pathWrite.clashSkipNoMerge": {
+    "sourceHash": "11506ec"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBothNoMerge": "Ha egy mappa neve ott már foglalt, a mappa a helyén marad. Ha egy fájl neve foglalt, a fájl a meglévő mellé kerül, a nevét pedig „(1)” egészíti ki.",
+  "@ui.toolAsk.pathWrite.clashKeepBothNoMerge": {
+    "sourceHash": "525314b"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSentOrRan": "Utána visszavonhatod, de azt nem, amit egy szinkronizált vagy megosztott mappa már máshová küldött, és azt sem, ami már lefutott.",
+  "@ui.toolAsk.pathWrite.undoYesButSentOrRan": {
+    "sourceHash": "f12a2f1"
+  },
+  "ui.toolAsk.pathWrite.undoNo": "Ennek egy része nem vonható vissza.",
+  "@ui.toolAsk.pathWrite.undoNo": {
+    "sourceHash": "0dc6850"
+  },
+  "ui.toolAsk.pathWrite.undoUnknown": "A Cmdr még nem tudja megmondani, hogy ez visszavonható-e.",
+  "@ui.toolAsk.pathWrite.undoUnknown": {
+    "sourceHash": "dcf00f7"
+  },
+  "ui.toolAsk.rollback.title": "Visszagörgetsz egy műveletet?",
+  "@ui.toolAsk.rollback.title": {
+    "sourceHash": "40593b0"
+  },
+  "ui.toolAsk.rollback.body": "Egy ágens szeretné visszagörgetni ezt a műveletet: {summary}",
+  "@ui.toolAsk.rollback.body": {
+    "sourceHash": "142b7c9"
+  },
+  "ui.toolAsk.rollback.startedBy": "Elindította: {who}",
+  "@ui.toolAsk.rollback.startedBy": {
+    "sourceHash": "2445d8d"
+  },
+  "ui.toolAsk.rollback.rest": "Egy részét már visszagörgették, így ez a többit görgeti vissza.",
+  "@ui.toolAsk.rollback.rest": {
+    "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.rollback.safety": "Ami azóta megváltozott, vagy aminek a régi helye foglalt, a helyén marad. Semmi sem lesz felülírva.",
+  "@ui.toolAsk.rollback.safety": {
+    "sourceHash": "a103b39"
+  },
   "ui.dialogBoundary.closedToast": "A párbeszédablak problémába ütközött, ezért bezártuk. Kérlek, próbáld újra.",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"
+  },
+  "ui.toolAsk.pathWrite.item": "{name}, itt: {folder}",
+  "@ui.toolAsk.pathWrite.item": {
+    "sourceHash": "c8ba3a5"
+  },
+  "ui.toolAsk.pathWrite.itemRenamed": "{name}, itt: {folder}, új neve: {newName}",
+  "@ui.toolAsk.pathWrite.itemRenamed": {
+    "sourceHash": "7cc2ba9"
+  },
+  "ui.toolAsk.pathWrite.moreItems": "és még {restText} elem",
+  "@ui.toolAsk.pathWrite.moreItems": {
+    "sourceHash": "3189599"
+  },
+  "ui.toolAsk.pathWrite.resolvesTo": "Ez a mappa valójában itt van: {path}.",
+  "@ui.toolAsk.pathWrite.resolvesTo": {
+    "sourceHash": "addc919"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateData": "{path} bizalmas adatokat tartalmaz, például egy böngésző mentett jelszavait, leveleket vagy kulcsokat. Ha áthelyezed, mindez vele megy.",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateData": {
+    "sourceHash": "0e0e000"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostart": "{path} olyan helyet tartalmaz, ahonnan programok maguktól indulnak el. Ha áthelyezed, ez is vele megy.",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostart": {
+    "sourceHash": "178272d"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateData": "Valami ide kerülne: {path}. Ott bizalmas adatok vannak, például egy böngésző mentett jelszavai, levelek vagy kulcsok.",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateData": {
+    "sourceHash": "89a9f3f"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostart": "Valami ide kerülne: {path}. Onnan programok maguktól indulnak el, így később le is futhat.",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostart": {
+    "sourceHash": "a6c74bc"
   }
 }

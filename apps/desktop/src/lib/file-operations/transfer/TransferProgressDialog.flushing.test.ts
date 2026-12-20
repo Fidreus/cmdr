@@ -32,7 +32,6 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   notifyDialogClosed: vi.fn(() => Promise.resolve()),
   copyBetweenVolumes: vi.fn(() => Promise.resolve({ operationId: 'op-1' })),
   moveBetweenVolumes: vi.fn(() => Promise.resolve({ operationId: 'op-1' })),
-  moveFiles: vi.fn(() => Promise.resolve({ operationId: 'op-1' })),
   compressFiles: vi.fn(() => Promise.resolve({ operationId: 'op-1', operationType: 'compress' })),
   deleteFiles: vi.fn(() => Promise.resolve({ operationId: 'op-1' })),
   trashFiles: vi.fn(() => Promise.resolve({ operationId: 'op-1' })),
@@ -360,9 +359,9 @@ function preparingEvent(operationType: DialogOperationType): WriteProgressEvent 
 
 describe('TransferProgressDialog before the work starts', () => {
   it('says it is starting, not a scan of zeros, until the start command answers', async () => {
-    const { moveFiles } = await import('#lib/tauri-commands/index.js')
+    const { moveBetweenVolumes } = await import('#lib/tauri-commands/index.js')
     // At 200,000 paths the answer takes a moment (#1952); this one never comes.
-    vi.mocked(moveFiles).mockReturnValueOnce(new Promise(() => {}))
+    vi.mocked(moveBetweenVolumes).mockReturnValueOnce(new Promise(() => {}))
     const { component, target } = await mountDialog('move')
 
     expect(target.textContent).toContain('Starting…')

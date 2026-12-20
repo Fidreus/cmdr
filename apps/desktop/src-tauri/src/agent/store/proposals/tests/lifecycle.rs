@@ -9,6 +9,7 @@ use crate::location::Location;
 /// A move group over one source, for re-proposing a group into something else.
 fn amended_group(source: &str) -> NewGroup {
     NewGroup {
+        proposer: Initiator::Agent,
         intent: GroupIntent::Move {
             destination: WritableDestination::new(Location {
                 volume_id: "root".to_string(),
@@ -271,4 +272,51 @@ fn group_summaries_count_live_and_total_ops() {
         .expect("the group is listed");
     assert_eq!(summary.live_op_count, 3);
     assert_eq!(summary.total_op_count, 4);
+}
+
+/// A group remembers who proposed it, and an amend by another caller makes the group that
+/// caller's: the approval credits whoever wrote the plan the person reads.
+#[test]
+fn a_group_keeps_its_proposer_and_an_amend_hands_it_to_the_amender() {
+    let conn = migrated_conn();
+    let sweep = create_sweep(&conn, &NewSweep::default(), 100).expect("sweep");
+    let mut by_client = amended_group("/Users/someone/Downloads/inv.pdf");
+    by_client.proposer = Initiator::AiClient;
+    let group_id = create_group(&conn, sweep, &by_client, 100).expect("group");
+    assert_eq!(
+        get_group(&conn, group_id).expect("read").expect("exists").proposer,
+        Initiator::AiClient
+    );
+
+    let outcome = repropose_group(
+        &conn,
+        group_id,
+        &amended_group("/Users/someone/Downloads/inv2.pdf"),
+        200,
+    )
+    .expect("re-propose");
+    assert_eq!(outcome, ReproposeOutcome::Reproposed);
+    assert_eq!(
+        get_group(&conn, group_id).expect("read").expect("exists").proposer,
+        Initiator::Agent
+    );
+}
+
+/// A group stored before the proposer column existed reads as `Agent`: what every stored
+/// group was credited as, so no old approval changes who it credits.
+#[test]
+fn a_group_stored_before_the_proposer_column_reads_as_the_agent() {
+    let conn = migrated_conn();
+    conn.execute("INSERT INTO proposal_sets (id, created_at) VALUES (1, 100)", [])
+        .expect("sweep");
+    conn.execute(
+        "INSERT INTO proposals (id, set_id, seq, verb, status, source_volume_id, reversible, display_name, created_at)
+         VALUES (1, 1, 0, 'trash', 'pending', 'root', 'restore_move', 'three files', 100)",
+        [],
+    )
+    .expect("a row without a proposer, as an older build wrote it");
+    assert_eq!(
+        get_group(&conn, 1).expect("read").expect("exists").proposer,
+        Initiator::Agent
+    );
 }

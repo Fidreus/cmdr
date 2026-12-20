@@ -40,6 +40,7 @@ export {
   pathExistsChecked,
   destinationExists,
   statPathsKinds,
+  linkTargetIsDir,
   storedSpellings,
   editedDestination,
   createDirectory,
@@ -274,6 +275,7 @@ export {
   activateWindowMenu,
   syncMenuShowHidden,
   syncMenuShowMenuBar,
+  updateAutoColumnWidthsMenu,
   updateViewModeMenu,
   updateSortMenu,
   showMainWindow,
@@ -412,7 +414,6 @@ export {
   onScanPreviewComplete,
   onScanPreviewError,
   onScanPreviewCancelled,
-  moveFiles,
   deleteFiles,
   trashFiles,
   trashRoutingForPaths,
@@ -489,6 +490,15 @@ export type {
 // The quit gate: the backend holding an exit while operations run, and the
 // dialog's two answers.
 export { quitConfirm, quitCancel, quitApp, relaunchApp, onQuitRequested, onQuitCalledOff } from './quit'
+export {
+  onBackgroundCloseAsked,
+  backgroundCloseSheetShown,
+  backgroundCloseSheetAnswered,
+  backgroundMainReady,
+  getOpenAtLogin,
+  setOpenAtLogin,
+} from './background'
+export type { LoginItemState } from './background'
 export type { QuitAnswer, QuitRequested } from './quit'
 
 // Network types
@@ -538,7 +548,7 @@ export type {
 } from './write-operations'
 
 // Analytics (feature events through the single backend path)
-export { trackEvent, itemCountBucket } from './analytics'
+export { trackEvent, recordCommandUse, itemCountBucket } from './analytics'
 // Launch-day ledger (on-device only; the gate for usage-gated hints)
 export { getLaunchDayCount } from './usage'
 // macOS Dock (whether Cmdr may be offered a tile, and putting it there)
@@ -599,7 +609,8 @@ export {
   onAgentWakeStatus,
   onAgentWakeStaged,
 } from './ask-cmdr'
-export { onSecurityNoticeRaised } from './security-notices'
+export { getActivityPage, onActivityChanged } from './activity'
+export { onSecurityNoticeRaised, takeLaunchSecurityNotices } from './security-notices'
 export {
   onStateRecoveryQueued,
   onUnsavedListQueued,
@@ -942,6 +953,8 @@ export {
   setMcpPort,
   getMcpRunning,
   getMcpPort,
+  getAgentSocketListening,
+  setAgentsEnabled,
   updateFileWatcherDebounce,
   updateServiceResolveTimeout,
   setDirectSmbConnection,
@@ -1020,7 +1033,7 @@ export type { AboutRequestHandle } from './about'
 export { showTabContextMenu, onTabContextAction } from './tab'
 
 // A file list header's Sort by popup
-export { showDateSortMenu, onDateSortMenuPick } from './date-sort-menu'
+export { showDateSortMenu, onDateSortMenuPick, onAutoColumnWidthsPick } from './date-sort-menu'
 
 // The menus a page draws: the in-window bar, the viewer's bar, Windows' in-page right-click menus
 export {

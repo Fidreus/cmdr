@@ -9,6 +9,7 @@
  */
 
 import { defaultApiUrl, describe, die, parseArgs, postAdmin, readAdminToken } from './admin-api.js'
+import { resolveExpiry, resolveIssuedAt } from './license-dates.js'
 
 const usage = `Issue a Cmdr license by hand.
 
@@ -22,7 +23,10 @@ Required:
 Options:
   --name <name>       How the email greets them (default: "there")
   --org <name>        Organization the license is issued to, shown in the app
-  --expires <when>    2027-01-31, or a span: 30d, 6m, 1y. Omit for a perpetual license
+  --expires <when>    2027-01-31, or a span from the issue date: 30d, 6m, 1y. Omit for a perpetual license
+  --issued-at <when>  Backdate the license: 2026-03-14 or an ISO timestamp, never in the future. For a
+                      replacement, pass the ORIGINAL purchase date (Paddle's billed_at): it's signed into
+                      the key, and purchase-anchored terms (like a year of updates) count from it
   --send              Email the key to --email. Without it, the key is only printed here
   --api <url>         API base URL (default: ${defaultApiUrl})
   --dry-run           Print what would be minted, and stop
@@ -33,11 +37,14 @@ Examples:
     --note "Test Customer, Acme, evaluation" --expires 90d --send
 
   node scripts/mint-license.js --email test_user_1@example.com --note "found the SMB reconnect bug"
+
+  node scripts/mint-license.js --email test_user_2@example.com --org "Acme GmbH" \\
+    --note "Replaces txn_01abc (wrong company name)" --issued-at 2026-03-14T09:30:00Z
 `
 
 const args = parseArgs(process.argv.slice(2), {
   booleans: ['send', 'dry-run', 'help'],
-  known: ['email', 'note', 'name', 'org', 'expires', 'send', 'api', 'dry-run', 'help'],
+  known: ['email', 'note', 'name', 'org', 'expires', 'issued-at', 'send', 'api', 'dry-run', 'help'],
 })
 
 if (args.help) {
@@ -50,12 +57,19 @@ if (!args.note || !args.note.trim()) {
   die(`Every hand-issued license needs a note saying who it's for and why. Pass --note.\n\n${usage}`)
 }
 
+const now = new Date()
+const issuedAt = resolveIssuedAt(args['issued-at'], now)
+if (issuedAt.error) die(issuedAt.error)
+const expiresAt = resolveExpiry(args.expires, { issuedAt: new Date(issuedAt.value ?? now), now })
+if (expiresAt.error) die(expiresAt.error)
+
 const request = {
   email: args.email,
   note: args.note.trim(),
   customerName: args.name,
   organizationName: args.org,
-  expiresAt: resolveExpiry(args.expires),
+  expiresAt: expiresAt.value,
+  issuedAt: issuedAt.value,
   sendEmail: args.send === true,
 }
 
@@ -78,25 +92,3 @@ console.log(
     : `\nNothing was emailed. Send ${minted.code} over yourself, or re-run with --send.`,
 )
 console.log(`\nTo take it back later: node scripts/revoke-license.js --code ${minted.code}\n`)
-
-/** `2027-01-31` (through the end of that day), or a span from now: `30d`, `6m`, `1y`. */
-function resolveExpiry(value) {
-  if (!value) return undefined
-
-  const span = /^(\d+)([dmy])$/i.exec(value.trim())
-  if (span) {
-    const amount = Number(span[1])
-    const date = new Date()
-    if (span[2].toLowerCase() === 'd') date.setUTCDate(date.getUTCDate() + amount)
-    if (span[2].toLowerCase() === 'm') date.setUTCMonth(date.getUTCMonth() + amount)
-    if (span[2].toLowerCase() === 'y') date.setUTCFullYear(date.getUTCFullYear() + amount)
-    return date.toISOString()
-  }
-
-  // A bare date means the whole of that day, which is what "valid until the 31st" means to a
-  // person. `Date.parse` would otherwise put the expiry at midnight, a day early.
-  const whole = /^\d{4}-\d{2}-\d{2}$/.test(value.trim()) ? `${value.trim()}T23:59:59.999Z` : value.trim()
-  const parsed = Date.parse(whole)
-  if (Number.isNaN(parsed)) die(`Can't read "${value}" as a date. Use 2027-01-31, or a span like 30d / 6m / 1y.`)
-  return new Date(parsed).toISOString()
-}

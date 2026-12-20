@@ -847,7 +847,7 @@
   "@errors.git.notARepo.message": {
     "sourceHash": "736d43c"
   },
-  "errors.git.notARepo.suggestion": "Mở một thư mục bên trong một git clone để thấy chip repo.",
+  "errors.git.notARepo.suggestion": "Mở một thư mục bên trong một git clone để thấy huy hiệu kho.",
   "@errors.git.notARepo.suggestion": {
     "sourceHash": "f50fd0b"
   },
@@ -2273,6 +2273,30 @@
   "@errors.write.linksNeedDeveloperMode.suggestion": {
     "sourceHash": "4187707"
   },
+  "errors.write.holdsProtected.title": "Việc di chuyển này sẽ mang theo dữ liệu riêng tư",
+  "@errors.write.holdsProtected.title": {
+    "sourceHash": "3c31159"
+  },
+  "errors.write.holdsProtected.message": "Di chuyển mục này sẽ mang theo cả {path}, và đó là dữ liệu riêng tư. Tác nhân không thể di chuyển mục này khi bạn chưa đồng ý, nên chưa có gì được di chuyển.",
+  "@errors.write.holdsProtected.message": {
+    "sourceHash": "f96164f"
+  },
+  "errors.write.holdsProtected.suggestion": "Hãy tự di chuyển mục này, hoặc nhờ tác nhân thử lại và đồng ý khi Cmdr hỏi.",
+  "@errors.write.holdsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
+  "errors.write.landsProtected.title": "Việc di chuyển này sẽ đặt một thứ vào nơi không nên đặt",
+  "@errors.write.landsProtected.title": {
+    "sourceHash": "c624718"
+  },
+  "errors.write.landsProtected.message": "Di chuyển mục này sẽ đặt một thứ vào {path}, nơi các chương trình tự khởi động hoặc nơi chứa dữ liệu riêng tư. Tác nhân không thể đặt thứ đó vào đó khi bạn chưa đồng ý, nên chưa có gì được di chuyển.",
+  "@errors.write.landsProtected.message": {
+    "sourceHash": "7346386"
+  },
+  "errors.write.landsProtected.suggestion": "Hãy tự di chuyển mục này, hoặc nhờ tác nhân thử lại và đồng ý khi Cmdr hỏi.",
+  "@errors.write.landsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
   "errors.write.newDataKeptAt.title": "Tệp mới của bạn đang mang tên khác",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"
@@ -2901,17 +2925,17 @@
   "@errors.write.namedLeavesRefused.message.routeCannotName": {
     "sourceHash": "f2e48ca"
   },
-  "errors.write.namedLeavesRefused.suggestion.notASource": "Hãy nhờ Cmdr đề xuất lại.",
+  "errors.write.namedLeavesRefused.suggestion.notASource": "Hãy nhờ tác nhân đề xuất lại.",
   "@errors.write.namedLeavesRefused.suggestion.notASource": {
-    "sourceHash": "c1dbe85"
+    "sourceHash": "e0d55f4"
   },
-  "errors.write.namedLeavesRefused.suggestion.sameName": "Hãy nhờ Cmdr đặt một tên khác cho từng mục.",
+  "errors.write.namedLeavesRefused.suggestion.sameName": "Hãy nhờ tác nhân đặt một tên khác cho từng mục.",
   "@errors.write.namedLeavesRefused.suggestion.sameName": {
-    "sourceHash": "76257a9"
+    "sourceHash": "eced77b"
   },
-  "errors.write.namedLeavesRefused.suggestion.ontoASource": "Hãy nhờ Cmdr đặt những tên không trùng với các mục đang được di chuyển hoặc sao chép.",
+  "errors.write.namedLeavesRefused.suggestion.ontoASource": "Hãy nhờ tác nhân đặt những tên không trùng với các mục đang được di chuyển hoặc sao chép.",
   "@errors.write.namedLeavesRefused.suggestion.ontoASource": {
-    "sourceHash": "9ab88ec"
+    "sourceHash": "a1d9e7b"
   },
   "errors.write.namedLeavesRefused.suggestion.alreadyInDestination": "Hãy đổi tên các mục đã nằm trong thư mục đó, rồi di chuyển hoặc sao chép các mục còn lại.",
   "@errors.write.namedLeavesRefused.suggestion.alreadyInDestination": {

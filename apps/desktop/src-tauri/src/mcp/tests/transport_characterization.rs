@@ -884,14 +884,17 @@ async fn a_tool_errors_typed_data_reaches_the_client() {
         .tool("set_setting", json!({"id":"analytics.enabled","value":true}))
         .await;
     assert_eq!(managed["error"]["code"], json!(INVALID_PARAMS));
-    assert_eq!(managed["error"]["data"], json!({"reason":"managedByOrganization"}));
+    assert_eq!(managed["error"]["data"], json!({"refusal":"managedByOrganization"}));
     assert!(managed.get("result").is_none());
     drop(policy);
 
     app.state::<SoftDialogTracker>().open("transfer-progress".to_string());
     let blocked = server.tool("copy", json!({"pane":"left"})).await;
     assert_eq!(blocked["error"]["code"], json!(INVALID_PARAMS));
-    assert_eq!(blocked["error"]["data"], json!({"blockingDialog":"transfer-progress"}));
+    assert_eq!(
+        blocked["error"]["data"],
+        json!({"refusal":"dialogOpen","blockingDialog":"transfer-progress"})
+    );
 }
 
 #[tokio::test(flavor = "current_thread")]
@@ -914,20 +917,20 @@ async fn a_dev_only_tool_refuses_off_direct_mode_and_direct_mode_applies_to_the_
     ] {
         let refused = server.tool(name, json!({})).await;
         assert_eq!(refused["error"]["code"], json!(INVALID_PARAMS), "{name}");
-        assert_eq!(refused["error"]["data"], json!({"reason":"directModeOff"}), "{name}");
+        assert_eq!(refused["error"]["data"], json!({"refusal":"directModeOff"}), "{name}");
     }
 
     crate::tools::policy::set_direct_mode_for_test(true);
     let past_the_gate = server.tool("resolve_conflict", json!({})).await;
     assert_ne!(
-        past_the_gate["error"]["data"]["reason"],
+        past_the_gate["error"]["data"]["refusal"],
         json!("directModeOff"),
         "{past_the_gate}"
     );
 
     crate::tools::policy::set_direct_mode_for_test(false);
     let refused_again = server.tool("resolve_conflict", json!({})).await;
-    assert_eq!(refused_again["error"]["data"]["reason"], json!("directModeOff"));
+    assert_eq!(refused_again["error"]["data"]["refusal"], json!("directModeOff"));
 }
 
 #[tokio::test(flavor = "current_thread")]

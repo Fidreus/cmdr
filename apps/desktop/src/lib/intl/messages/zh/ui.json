@@ -191,9 +191,9 @@
   "@ui.confirmDialog.cancel": {
     "sourceHash": "19766ed"
   },
-  "ui.startedElsewhere.agent": "这是 Ask Cmdr 发起的。",
+  "ui.startedElsewhere.agent": "这是代理发起的。",
   "@ui.startedElsewhere.agent": {
-    "sourceHash": "ca967be"
+    "sourceHash": "539708e"
   },
   "ui.startedElsewhere.aiClient": "这是 AI 客户端发起的。",
   "@ui.startedElsewhere.aiClient": {
@@ -311,8 +311,156 @@
   "@ui.toolAsk.indexing.forget.body": {
     "sourceHash": "f9c5160"
   },
+  "ui.toolAsk.pathWrite.copy.title": "{count, plural, =1 {要拷贝这个项目吗？} other {要拷贝这些项目吗？}}",
+  "@ui.toolAsk.pathWrite.copy.title": {
+    "sourceHash": "06b1edb"
+  },
+  "ui.toolAsk.pathWrite.copy.body": "这会把 {countText} {count, plural, other {个项目}}拷贝到“{destination}”。",
+  "@ui.toolAsk.pathWrite.copy.body": {
+    "sourceHash": "9cc1a45"
+  },
+  "ui.toolAsk.pathWrite.move.title": "{count, plural, =1 {要移动这个项目吗？} other {要移动这些项目吗？}}",
+  "@ui.toolAsk.pathWrite.move.title": {
+    "sourceHash": "7906778"
+  },
+  "ui.toolAsk.pathWrite.move.body": "这会把 {countText} {count, plural, other {个项目}}移动到“{destination}”。",
+  "@ui.toolAsk.pathWrite.move.body": {
+    "sourceHash": "5cf0d81"
+  },
+  "ui.toolAsk.pathWrite.trash.title": "{platform, select, windows {移到回收站？} other {移到废纸篓？}}",
+  "@ui.toolAsk.pathWrite.trash.title": {
+    "sourceHash": "b4b9649"
+  },
+  "ui.toolAsk.pathWrite.trash.body": "{platform, select, windows {这会把 {countText} {count, plural, other {个项目}}移到回收站。} other {这会把 {countText} {count, plural, other {个项目}}移到废纸篓。}}",
+  "@ui.toolAsk.pathWrite.trash.body": {
+    "sourceHash": "0acbb25"
+  },
+  "ui.toolAsk.pathWrite.compress.title": "{count, plural, =1 {要压缩这个项目吗？} other {要压缩这些项目吗？}}",
+  "@ui.toolAsk.pathWrite.compress.title": {
+    "sourceHash": "1bbbc24"
+  },
+  "ui.toolAsk.pathWrite.compress.body": "这会把 {countText} {count, plural, other {个项目}}压缩成“{destination}”。",
+  "@ui.toolAsk.pathWrite.compress.body": {
+    "sourceHash": "388dc28"
+  },
+  "ui.toolAsk.pathWrite.rename.title": "{count, plural, =1 {要重命名这个项目吗？} other {要重命名这些项目吗？}}",
+  "@ui.toolAsk.pathWrite.rename.title": {
+    "sourceHash": "af1db83"
+  },
+  "ui.toolAsk.pathWrite.rename.body": "这会重命名 {countText} {count, plural, other {个项目}}。",
+  "@ui.toolAsk.pathWrite.rename.body": {
+    "sourceHash": "846de43"
+  },
+  "ui.toolAsk.pathWrite.onVolume": "目标位置在“{volume}”上。",
+  "@ui.toolAsk.pathWrite.onVolume": {
+    "sourceHash": "9db78c7"
+  },
+  "ui.toolAsk.pathWrite.clashSkip": "文件夹遇到同名文件夹时会合并。如果那里已经有同名的文件，这个文件会留在原处。",
+  "@ui.toolAsk.pathWrite.clashSkip": {
+    "sourceHash": "c937abb"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBoth": "文件夹遇到同名文件夹时会合并。如果那里已经有同名的文件，这个文件会放在它旁边，名称后面加上“(1)”。",
+  "@ui.toolAsk.pathWrite.clashKeepBoth": {
+    "sourceHash": "e46f11b"
+  },
+  "ui.toolAsk.pathWrite.undoYes": "之后你可以全部撤销。",
+  "@ui.toolAsk.pathWrite.undoYes": {
+    "sourceHash": "384949f"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSent": "之后你可以撤销，但同步或共享文件夹已经发送到别处的内容没法撤回。",
+  "@ui.toolAsk.pathWrite.undoYesButSent": {
+    "sourceHash": "b856ce7"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": "“{path}”里有私密数据：“{inside}”{more, plural, =0 {} other {，还有另外 {moreText} 项}}。移动它会把这些一起带走。",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": {
+    "sourceHash": "3d5dade"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostartInside": "“{path}”里有程序会自动启动的位置：“{inside}”{more, plural, =0 {} other {，还有另外 {moreText} 处}}。移动它会把这些一起带走。",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostartInside": {
+    "sourceHash": "25becc8"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": "移动这个项目会把东西放进“{inside}”{more, plural, =0 {} other {，还有另外 {moreText} 处}}，和浏览器保存的登录信息、邮件、密钥这类私密数据放在一起。",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": {
+    "sourceHash": "9dde7d6"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostartInside": "移动这个项目会把东西放进“{inside}”{more, plural, =0 {} other {，还有另外 {moreText} 处}}，那里的程序会自动启动，所以之后可能会运行起来。",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostartInside": {
+    "sourceHash": "ca92375"
+  },
+  "ui.toolAsk.pathWrite.clashSkipNoMerge": "如果那里已经有同名的文件夹或文件，这个项目会留在原处。",
+  "@ui.toolAsk.pathWrite.clashSkipNoMerge": {
+    "sourceHash": "11506ec"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBothNoMerge": "如果那里已经有同名的文件夹，这个文件夹会留在原处。如果已经有同名的文件，这个文件会放在它旁边，名称后面加上“(1)”。",
+  "@ui.toolAsk.pathWrite.clashKeepBothNoMerge": {
+    "sourceHash": "525314b"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSentOrRan": "之后你可以撤销，但同步或共享文件夹已经发送到别处的内容，以及已经运行过的东西，都没法撤回。",
+  "@ui.toolAsk.pathWrite.undoYesButSentOrRan": {
+    "sourceHash": "f12a2f1"
+  },
+  "ui.toolAsk.pathWrite.undoNo": "其中有一部分无法撤销。",
+  "@ui.toolAsk.pathWrite.undoNo": {
+    "sourceHash": "0dc6850"
+  },
+  "ui.toolAsk.pathWrite.undoUnknown": "Cmdr 还不能确定这项操作能否撤销。",
+  "@ui.toolAsk.pathWrite.undoUnknown": {
+    "sourceHash": "dcf00f7"
+  },
+  "ui.toolAsk.rollback.title": "要回滚一项操作吗？",
+  "@ui.toolAsk.rollback.title": {
+    "sourceHash": "40593b0"
+  },
+  "ui.toolAsk.rollback.body": "有个代理想回滚这项操作：{summary}",
+  "@ui.toolAsk.rollback.body": {
+    "sourceHash": "142b7c9"
+  },
+  "ui.toolAsk.rollback.startedBy": "发起者：{who}",
+  "@ui.toolAsk.rollback.startedBy": {
+    "sourceHash": "2445d8d"
+  },
+  "ui.toolAsk.rollback.rest": "其中一部分已经回滚，这次会处理剩下的部分。",
+  "@ui.toolAsk.rollback.rest": {
+    "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.rollback.safety": "之后有变化的项目，或原位置已被占用的项目，都会留在原处。不会覆盖任何文件。",
+  "@ui.toolAsk.rollback.safety": {
+    "sourceHash": "a103b39"
+  },
   "ui.dialogBoundary.closedToast": "对话框遇到了问题，所以我们把它关闭了。请重试。",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"
+  },
+  "ui.toolAsk.pathWrite.item": "{name}，位于 {folder}",
+  "@ui.toolAsk.pathWrite.item": {
+    "sourceHash": "c8ba3a5"
+  },
+  "ui.toolAsk.pathWrite.itemRenamed": "{name}，位于 {folder}，将改名为 {newName}",
+  "@ui.toolAsk.pathWrite.itemRenamed": {
+    "sourceHash": "7cc2ba9"
+  },
+  "ui.toolAsk.pathWrite.moreItems": "还有 {restText} 个项目",
+  "@ui.toolAsk.pathWrite.moreItems": {
+    "sourceHash": "3189599"
+  },
+  "ui.toolAsk.pathWrite.resolvesTo": "这个文件夹实际上是“{path}”。",
+  "@ui.toolAsk.pathWrite.resolvesTo": {
+    "sourceHash": "addc919"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateData": "“{path}”里有私密数据，比如浏览器保存的登录信息、邮件或密钥。移动它会把这些全部一起带走。",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateData": {
+    "sourceHash": "0e0e000"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostart": "“{path}”里有程序会自动启动的位置。移动它会把这个位置一起带走。",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostart": {
+    "sourceHash": "178272d"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateData": "会有东西被放进“{path}”，和浏览器保存的登录信息、邮件、密钥这类私密数据放在一起。",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateData": {
+    "sourceHash": "89a9f3f"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostart": "会有东西被放进“{path}”，那里的程序会自动启动，所以之后可能会运行起来。",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostart": {
+    "sourceHash": "a6c74bc"
   }
 }

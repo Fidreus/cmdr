@@ -6,11 +6,11 @@ place the side effects of those answers are written down.
 
 ## Startup
 
-`install(app, operation_log)` runs in `setup()` right after `operation_log_host::install()`, which follows
+`install(app, operation_log, protected)` runs in `setup()` right after `operation_log_host::install()`, which follows
 `volume_host::install`, and runs unconditionally. It builds the app's one `Operations` with `Operations::builder` over
 `volume_host::host()` (the engine's runtime), a `TauriEngineEvents` holding the app handle, the operation log
 `operation_log_host::install` returned (passed by value, so the engine's log IS `operation_log()`), the app's answer
-to every optional seam (`app_answers`, shared with the test binary's `test_engine`), and a sink factory that builds a
+to every optional seam (`app_answers`, shared with the test binary's `test_engine`), the leave-out hook `protected` (what an agent's copy or compress leaves out of a folder: `tools::hosted::content_gate::protected_entries()`, handed in by `lib.rs` because this module can't import the tools without closing a cycle), and a sink factory that builds a
 `TauriEventSink`, and keeps it behind `operations()`. That's before anything can start an operation, before the
 ledger claim, and before `init_volume_manager`. Every app caller reaches the engine through `operations()` and calls a
 method on it; the engine's root `pub use` list is all it may name.
@@ -56,7 +56,7 @@ The four terminal emits carry app side effects in a pinned order (`terminal_effe
 - `write-error`: the ring, the failure `warn!` (target `write_operations`, the one place the technical reason is
   written down; `crates/cmdr-operations/DETAILS.md` has the WARN-not-error decision), the engine's
   `Operations::retain_failure`, then the emit.
-- `write-settled`: the free-space hint (`cmdr_local::live_space::expect_space_change`, macOS), then the emit.
+- `write-settled`: the skip list into the terminal ring entry and the waiters woken (`note_settled`), the free-space hint (`cmdr_local::live_space::expect_space_change`, macOS), then the emit.
 
 - **Decision: the terminal side effects live in this sink, not behind an engine-level "operation ended" observer.** Why:
   the MCP ring, the completion analytics, the failure `warn!`, and the space hint are app concerns, and the sink is
@@ -206,7 +206,9 @@ its journal back.
 
 The engine's tests never name the app, so the few cells that need the app's answers live here:
 `registry_routing_tests.rs` (an archive or the git portal inside a parent drive, an id nothing knows, a pane open
-inside a zip the edit rewrote), `copy_snapshot_out_tests.rs` (copying out of the git portal end to end), and
+inside a zip the edit rewrote), `copy_snapshot_out_tests.rs` (copying out of the git portal end to end),
+`trash_routing_tests.rs` (trash refuses a zip, portal, or restic-view path once, in the engine, through the app's registry),
+`scan_preview_routing_tests.rs` (the preview's volume pick over a real `.zip`, and the unplugged-volume refusal), and
 `log_redaction_tests.rs` (an engine log label through the report redactor). Each reaches the engine through its public
 list plus `cmdr_operations::testing`.
 

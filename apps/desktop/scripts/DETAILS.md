@@ -26,8 +26,11 @@ For `pnpm dev` launches the wrapper exports `CMDR_MCP_ENABLED=1` unless the env 
 silently dead across dev sessions: the FE persists `developer.mcpEnabled: false` (the registry default) as an explicit
 saved value on first run, and that saved `false` then beats the debug-build-on default (`cfg!(debug_assertions)` in
 `mcp/config.rs`) at every later launch. `mcp/config.rs::from_settings_and_env` reads `CMDR_MCP_ENABLED` ahead of the
-setting, so the export wins; `CMDR_MCP_ENABLED=0` still exercises the off path. The deeper fix — not persisting registry
-defaults as explicit choices — is a known settings-store follow-up (see `src-tauri/src/settings/DETAILS.md`).
+setting, so the export wins; `CMDR_MCP_ENABLED=0` still exercises the off path, and `CMDR_MCP_ENABLED=` (set, empty)
+skips the export and lets the stored `agents.enabled` and `developer.mcpEnabled` decide, to try the switches themselves.
+Release builds ignore the variable entirely (`mcp/config.rs`, one rule over `E2E_HONORED`). The deeper fix — not
+persisting registry defaults as explicit choices — is a known settings-store follow-up (see
+`src-tauri/src/settings/DETAILS.md`).
 
 ### Dev answers the terminal question for the app (`CLICOLOR_FORCE=1`)
 
@@ -41,6 +44,26 @@ out, so `pnpm dev > log.txt` keeps its colors while `pnpm dev 2> log.txt` doesn'
 The same move happens one layer down: the Tauri CLI hands cargo `--color always`. Dev only, because a build launches no
 app, and forcing color on the tools a build runs would put escape sequences into a captured `pnpm build > build.log`.
 How the app reads it (and `NO_COLOR` outranking it): `src-tauri/src/logging/DETAILS.md` § "Terminal target column".
+
+### A local release build signs like a release when it can
+
+For a macOS `tauri build` that bundles, the wrapper reads `security find-identity -v -p codesigning` and the
+`signingIdentity` in `src-tauri/tauri.macos.conf.json`, asks `local-release-signing.ts`, and passes what it returns as
+one more `-c` overlay (Tauri merges `-c` files in order, so it lands after the caller's):
+
+- **The Developer ID identity is in the keychain**: `Entitlements.release.plist` plus `macos/embedded.provisionprofile`
+  as `Contents/embedded.provisionprofile`, the same pair the release pipeline's `sign` job adds. So a locally built
+  release uses the real keychain grant store, the one users get (`docs/specs/agent-grants-plan.md` § 7).
+- **It isn't**: `signingIdentity` becomes "Cmdr Dev" (ad hoc when that's missing too) with the empty
+  `Entitlements.plist`, and one line says the build has no agent grant store. Why not the keys anyway: AMFI kills at
+  launch a bundle that claims them without a profile listing its signing certificate (exit 137).
+- **Untouched**: `--no-bundle` (CI's compile job and every E2E build sign nothing here), `CMDR_E2E_BUILD`, non-macOS,
+  and an `APPLE_SIGNING_IDENTITY` naming another identity (Tauri honors that env over the config).
+
+Proved on 2026-12-20 (macOS 27.2.1, Tauri CLI 2.13.1): `pnpm tauri build --target aarch64-apple-darwin --bundles app` on
+a Mac with the Developer ID identity printed the signing line, and the bundle held exactly the three release keys and
+the profile. How the signing and the profile fit together: `docs/guides/apple-signing-and-notarization.md` § "Notarizing
+a local build".
 
 ## The llama-server fetch
 

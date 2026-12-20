@@ -1,50 +1,7 @@
-//! The confirmed local check the write guards ask: a real repo's view is
-//! refused, a real folder that merely shares the name isn't.
+//! The memo check the agent's rename plan asks: only a view the hub confirmed answers true.
 
-use crate::test_support::native_app_path as app;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_listing::testing::app_text;
-use std::path::Path;
-
-/// [`super::wiring::local_path_is_in_a_restic_view`] for a local fixture path.
-fn local_path_is_in_a_restic_view(path: &Path) -> bool {
-    super::wiring::local_path_is_in_a_restic_view(&app(path))
-}
-
-fn repo_shaped(root: &Path) {
-    for folder in ["data", "index", "keys", "snapshots"] {
-        std::fs::create_dir_all(root.join(folder)).expect("repo folder");
-    }
-    std::fs::write(root.join("config"), b"encrypted").expect("config");
-}
-
-#[test]
-fn the_view_of_a_real_repo_is_in_a_restic_view() {
-    let dir = tempfile::tempdir().expect("tempdir");
-    let repo = dir.path().join("test-restic");
-    repo_shaped(&repo);
-
-    assert!(local_path_is_in_a_restic_view(&repo.join("Browse snapshots")));
-    assert!(local_path_is_in_a_restic_view(
-        &repo.join("Browse snapshots/latest/a.txt")
-    ));
-    assert!(
-        !local_path_is_in_a_restic_view(&repo),
-        "the repo folder is a real folder"
-    );
-    assert!(!local_path_is_in_a_restic_view(&repo.join("config")));
-}
-
-/// A real folder named `Browse snapshots` outside a repo takes ordinary writes.
-#[test]
-fn a_real_folder_with_the_name_is_not() {
-    let dir = tempfile::tempdir().expect("tempdir");
-    let real = dir.path().join("photos/Browse snapshots");
-    std::fs::create_dir_all(&real).expect("a real folder of that name");
-
-    assert!(!local_path_is_in_a_restic_view(&real));
-    assert!(!local_path_is_in_a_restic_view(&real.join("x.jpg")));
-}
 
 /// The agent's rename plan asks the memo alone: a view the route confirmed is
 /// refused, a folder the hub never met isn't, and nothing is read to find out.
@@ -78,17 +35,4 @@ fn the_memo_check_keeps_a_remote_root_whole() {
         "memo-check-remote",
         &AppPathBuf::from_text("sftp://nas/backups/Browse snapshots/latest/a.txt").expect("an sftp path"),
     ));
-}
-
-/// A repo whose folder holds more than a repo root can isn't read to the end.
-#[test]
-fn a_crowded_folder_is_not_a_repo() {
-    let dir = tempfile::tempdir().expect("tempdir");
-    let repo = dir.path().join("crowded");
-    repo_shaped(&repo);
-    for index in 0..super::wiring::MAX_REPO_ROOT_ENTRIES {
-        std::fs::write(repo.join(format!("extra{index}")), b"").expect("extra file");
-    }
-
-    assert!(!local_path_is_in_a_restic_view(&repo.join("Browse snapshots")));
 }

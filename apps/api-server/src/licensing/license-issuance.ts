@@ -119,7 +119,13 @@ export async function takeOverIssuance(db: D1Database, record: IssuanceRecord, n
   return takenOver !== null
 }
 
-/** Store the minted codes. Runs BEFORE the email, so a lost email can reuse them. */
+/**
+ * Store the minted codes. Runs BEFORE the email, so a lost email can reuse them.
+ *
+ * `organizationName` and `issuedAt` are exactly what was signed into every seat's key: `/validate`
+ * answers the name from here (`loadPaddleLicenseFacts`), so the app shows one name before and after
+ * its first check-in, and the ledger's date is the key's date.
+ */
 export async function recordIssuedCodes(
   db: D1Database,
   params: {
@@ -128,12 +134,15 @@ export async function recordIssuedCodes(
     quantity: number
     licenseType: string
     customerEmail: string | null
-    now: Date
+    organizationName: string | null
+    /** ISO 8601, the `issuedAt` signed into the keys. */
+    issuedAt: string
   },
 ): Promise<void> {
   await db
     .prepare(
-      `UPDATE license_issuance SET short_codes = ?, quantity = ?, license_type = ?, customer_email = ?, issued_at = ?
+      `UPDATE license_issuance
+       SET short_codes = ?, quantity = ?, license_type = ?, customer_email = ?, organization_name = ?, issued_at = ?
        WHERE transaction_id = ?`,
     )
     .bind(
@@ -141,7 +150,8 @@ export async function recordIssuedCodes(
       params.quantity,
       params.licenseType,
       params.customerEmail,
-      params.now.toISOString(),
+      params.organizationName,
+      params.issuedAt,
       params.transactionId,
     )
     .run()
@@ -236,15 +246,22 @@ export async function revokePaddleLicense(
 }
 
 /**
- * Whether a purchase was refunded or charged back. The ledger can only take a Paddle license AWAY:
- * everything else about one (active, expired, its type) is still Paddle's to say.
+ * What `/validate` reads about a purchase from our own record: whether it was refunded or charged
+ * back, and the organization name signed into its keys. The ledger can only take a Paddle license
+ * AWAY: whether one is active, expired, or which type it is still comes from Paddle. The name is
+ * display only, and null on a row fulfilled before the ledger kept it (or with no name signed).
  */
-export async function isPaddleLicenseRevoked(db: D1Database, transactionId: string): Promise<boolean> {
+export async function loadPaddleLicenseFacts(
+  db: D1Database,
+  transactionId: string,
+): Promise<{ revoked: boolean; organizationName: string | null }> {
   const row = await db
-    .prepare(`SELECT revoked_at FROM license_issuance WHERE transaction_id = ? AND source = 'paddle'`)
+    .prepare(
+      `SELECT revoked_at, organization_name FROM license_issuance WHERE transaction_id = ? AND source = 'paddle'`,
+    )
     .bind(transactionId)
-    .first<{ revoked_at: string | null }>()
-  return Boolean(row?.revoked_at)
+    .first<{ revoked_at: string | null; organization_name: string | null }>()
+  return { revoked: Boolean(row?.revoked_at), organizationName: row?.organization_name ?? null }
 }
 
 /**
@@ -338,6 +355,9 @@ export async function recordManualLicense(
     organizationName: string | null
     expiresAt: string | null
     note: string
+    /** ISO 8601, the `issuedAt` signed into the key: now, or a replaced purchase's date. */
+    issuedAt: string
+    /** When we wrote the row (`claimed_at`), whatever the key's issue date. */
     now: Date
   },
 ): Promise<void> {
@@ -357,7 +377,7 @@ export async function recordManualLicense(
       params.expiresAt,
       params.note,
       params.now.toISOString(),
-      params.now.toISOString(),
+      params.issuedAt,
     )
     .run()
 }

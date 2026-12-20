@@ -9,15 +9,17 @@
 use std::sync::Mutex;
 use std::time::Duration;
 
-use cmdr_operation_log::types::Initiator;
+use cmdr_agent_tools::Caution;
+use cmdr_agent_tools::WriteIntent;
+use cmdr_operation_log::types::{ArchiveSubkind, ExecutionStatus, Initiator, OpKind};
 use serde::{Deserialize, Serialize};
-use serde_json::json;
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_specta::Event;
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
 
 use super::actions::ToolError;
+use super::refusal_tokens;
 use crate::ui_state::dialog_state::SoftDialogTracker;
 
 /// The soft dialog id in `SoftDialogTracker` and the frontend's `dialog-registry.ts`.
@@ -86,6 +88,140 @@ pub enum AskFacts {
         volume_id: String,
         name: String,
     },
+    /// A write by path that moves existing things: copy, move, trash, compress, rename.
+    PathWrite {
+        action: PathWriteAction,
+        /// How many top-level items it acts on.
+        item_count: u32,
+        /// The first few items, each with the folder it sits in: the question lists them, so an
+        /// injected second source can't hide behind "and one more".
+        items: Vec<PathWriteItem>,
+        /// The folder (or archive) it lands in, as a person reads the path. `None` for a trash or
+        /// a rename, which land nowhere.
+        shown_destination: Option<String>,
+        /// Where the destination really is, when that isn't the path it was named by (a link, or
+        /// another spelling): the place the write would land.
+        resolved_destination: Option<String>,
+        /// The destination's volume, by the name a person knows.
+        destination_volume: Option<String>,
+        /// What a file whose name is already taken there gets.
+        on_clash: PathWriteClash,
+        /// Whether a folder meeting a folder of its name merges into it: a copy, and an agent's
+        /// move between two volumes that aren't both local disks. Elsewhere an agent's move leaves
+        /// such a folder where it is.
+        folders_merge: bool,
+        /// What the person must know before agreeing: ground that rides along or is merged into,
+        /// each with the item it's about.
+        cautions: Vec<PathWriteCautionNote>,
+        /// Whether undo can reverse all of it, as the engine says before it starts.
+        undo: PathWriteUndo,
+        /// What the person agrees to: the call RUNS from this (`CallCtx::agreed`), and its
+        /// equality is what the re-check compares, destination identity and source fingerprints
+        /// included. Never on the wire: the dialog sees the facts above, not the fingerprints.
+        #[serde(skip)]
+        #[specta(skip)]
+        intent: Option<Box<WriteIntent>>,
+    },
+    /// Taking a finished operation back (`operations_rollback`). The words come from the journal's
+    /// own summary of the operation, so the question says what it did in the log's terms.
+    Rollback {
+        /// The operation the yes covers: the call runs only for this id.
+        operation_id: String,
+        /// What it did. Not `kind`: that is the tag.
+        op_kind: OpKind,
+        archive_subkind: Option<ArchiveSubkind>,
+        /// Who the journal credits with starting it.
+        started_by: Initiator,
+        /// How many items it planned.
+        item_count: u64,
+        /// How many it finished, and how it ended: with `item_count`, what the history view says
+        /// ("Copied 2 items, then canceled (3 planned)"), so the person agrees to what happened.
+        items_done: u64,
+        execution_status: ExecutionStatus,
+        /// Part of it came back before, so this run picks up the rest.
+        rest: bool,
+        /// Protected ground a restore would land in: what a yes to this question names.
+        cautions: Vec<PathWriteCautionNote>,
+        /// The same cautions as the call's yes covers them. Never on the wire.
+        #[serde(skip)]
+        #[specta(skip)]
+        agreed: Vec<Caution>,
+    },
+}
+
+/// What a path write does, as a question names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum PathWriteAction {
+    Copy,
+    Move,
+    Trash,
+    Compress,
+    Rename,
+}
+
+/// One item a path write acts on.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PathWriteItem {
+    /// Its own name.
+    pub name: String,
+    /// The folder it sits in, as a person reads the path.
+    pub folder: String,
+    /// What a rename calls it: the new name, shown beside the old one. `None` for any other write.
+    pub new_name: Option<String>,
+}
+
+/// Something about a path write that a person has to agree to knowingly.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum PathWriteCaution {
+    /// An item that moves holds private data under it (browser profiles, mail, keys).
+    HoldsPrivateData,
+    /// An item that moves holds a place programs start from by themselves.
+    HoldsAutostart,
+    /// A folder lands where it merges into private data.
+    LandsInPrivateData,
+    /// A folder lands where it merges into a place programs start from by themselves.
+    LandsInAutostart,
+}
+
+/// One caution, and the item it's about, so the question can say WHICH.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PathWriteCautionNote {
+    pub why: PathWriteCaution,
+    /// The item, as a person reads the path: the source the person named, or the existing place
+    /// a folder lands in.
+    pub path: String,
+    /// The first protected entry a move found inside it (or landing there), when the engine's walk
+    /// found one: the question says which.
+    pub inside: Option<String>,
+    /// How many more entries the walk found there.
+    pub more: u32,
+}
+
+/// What a file whose name is already taken at the destination gets. Folders of the same name
+/// merge under both answers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum PathWriteClash {
+    /// The item stays where it is.
+    Skip,
+    /// It lands under a free " (1)" name.
+    KeepBoth,
+}
+
+/// Whether undo can reverse a write, as the question tells the person.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum PathWriteUndo {
+    /// Everything it does can be undone.
+    Yes,
+    /// Part of what it does can't be undone.
+    No,
+    /// The engine can't tell before it starts.
+    Unknown,
 }
 
 /// What the `indexing` tool can do to a volume's index, as a question names it.
@@ -345,33 +481,50 @@ where
     }
 }
 
+/// What a tool that needs the main window answers while Cmdr runs with none (background mode,
+/// `crate::background`): the same typed `noWindow` refusal a question gets, since nothing
+/// reached a window either way. `cmdr://state`'s `window:` line says the same up front.
+pub(crate) fn no_window() -> ToolError {
+    ToolError::refused(
+        refusal_tokens::NO_WINDOW,
+        "Cmdr is running with no window open, so nothing happened. Tools that act on a path still work; this one needs the window, which a person opens from Cmdr's menu bar item.",
+    )
+}
+
 /// What a tool answers when the person's yes no longer describes what's there.
 pub(crate) fn changed_while_asking() -> ToolError {
-    ToolError::invalid_params(
+    ToolError::refused(
+        refusal_tokens::CHANGED_WHILE_ASKING,
         "That changed while the person was deciding, so nothing happened. Look again, and ask again if it still makes sense.",
     )
-    .with_data(json!({ "refusal": "changedWhileAsking" }))
 }
 
 /// The typed result for every answer but a yes. A decline counts as a problem, so the repeat breaker
 /// stops a model asking again within a turn.
-fn refusal_for(answer: AskAnswer) -> ToolError {
+pub(super) fn refusal_for(answer: AskAnswer) -> ToolError {
     let (refusal, message) = match answer {
-        AskAnswer::Declined => ("declined", "The person said no, so nothing happened."),
-        AskAnswer::Expired => ("expired", "Nobody answered the question in time, so nothing happened."),
-        AskAnswer::Cancelled => ("cancelled", "Stopped before the person answered, so nothing happened."),
+        AskAnswer::Declined => (refusal_tokens::DECLINED, "The person said no, so nothing happened."),
+        AskAnswer::Expired => (
+            refusal_tokens::EXPIRED,
+            "Nobody answered the question in time, so nothing happened.",
+        ),
+        AskAnswer::Cancelled => (
+            refusal_tokens::CANCELLED,
+            "Stopped before the person answered, so nothing happened.",
+        ),
         AskAnswer::NoWindow | AskAnswer::Allowed => (
-            "noWindow",
+            refusal_tokens::NO_WINDOW,
             "Cmdr has no window to ask in right now, so nothing happened.",
         ),
         AskAnswer::Blocked(dialog) => {
-            return ToolError::invalid_params(format!(
-                "The {dialog} dialog is open, so nothing can ask a question over it. Nothing happened."
-            ))
-            .with_data(json!({ "blockingDialog": dialog }));
+            return ToolError::refused(
+                refusal_tokens::DIALOG_OPEN,
+                format!("The {dialog} dialog is open, so nothing can ask a question over it. Nothing happened."),
+            )
+            .fact("blockingDialog", dialog);
         }
     };
-    ToolError::invalid_params(message).with_data(json!({ "refusal": refusal }))
+    ToolError::refused(refusal, message)
 }
 
 /// Text from outside Cmdr's own words, made safe to show: plain, bounded, and reading as what it is.

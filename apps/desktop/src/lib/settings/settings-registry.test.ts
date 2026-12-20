@@ -10,6 +10,7 @@ import {
   validateSettingValue,
   buildSectionTree,
   SPECIAL_SETTINGS_SECTIONS,
+  settingRendersHere,
 } from './settings-registry'
 import { searchSettings, clearSearchIndex } from './settings-search'
 import { tString } from '#lib/intl/messages.svelte.js'
@@ -392,10 +393,32 @@ describe('buildSectionTree', () => {
       'behavior.fileSystemWatching.globalGoToLatestShortcut.binding': 'globalShortcuts',
       'behavior.fileSystemWatching.globalGoToLatestShortcut.acknowledged': 'globalShortcuts',
       'ai.localContextSize': 'localAi',
+      // The HTTP door exists only in debug and E2E builds, so a release build shows one switch.
+      'developer.mcpEnabled': 'mcpHttpDoor',
+      'developer.mcpPort': 'mcpHttpDoor',
     }
     for (const [id, capability] of Object.entries(expected)) {
       expect(getSettingDefinition(id)?.needsCapability, id).toBe(capability)
     }
+  })
+
+  // `agents.enabled` is the one agent switch in every build; the HTTP door's own switch and port
+  // hide wherever the build has no door.
+  it('shows one agent switch in a release build and the HTTP door rows only with a door', () => {
+    const rendered = () =>
+      ['agents.enabled', 'developer.mcpEnabled', 'developer.mcpPort'].filter((id) => {
+        const def = getSettingDefinition(id)
+        return def !== undefined && settingRendersHere(def)
+      })
+    withCapabilities()
+    expect(rendered()).toEqual(['agents.enabled'])
+    withCapabilities('mcpHttpDoor')
+    expect(rendered()).toEqual(['agents.enabled', 'developer.mcpEnabled', 'developer.mcpPort'])
+  })
+
+  it('never lets an agent open a door', () => {
+    expect(getSettingDefinition('agents.enabled')?.mcpSettable).toBe(false)
+    expect(getSettingDefinition('developer.mcpEnabled')?.mcpSettable).toBe(false)
   })
 
   it('should build a tree from settings', () => {

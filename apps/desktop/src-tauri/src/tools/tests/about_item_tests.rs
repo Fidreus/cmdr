@@ -24,27 +24,28 @@ fn ctx(caller: Caller) -> ToolCtx {
         cancel: CancellationToken::new(),
         conversation_id: None,
         asked: None,
+        agent: None,
     }
 }
 
-const ON_A_USER_TURN: Caller = Caller::Agent {
+pub(super) const ON_A_USER_TURN: Caller = Caller::Agent {
     origin: TurnOrigin::Text,
 };
-const ON_A_WAKE: Caller = Caller::Agent {
+pub(super) const ON_A_WAKE: Caller = Caller::Agent {
     origin: TurnOrigin::Wake,
 };
 
 /// The boot disk, as the app registers it, so the resolver places a scratch path.
-fn ensure_root_volume() {
+pub(super) fn ensure_root_volume() {
     crate::test_support::ensure_scratch_root_volume();
 }
 
-async fn about(caller: Caller, params: Value) -> Result<Value, crate::tools::ToolError> {
+pub(super) async fn about(caller: Caller, params: Value) -> Result<Value, crate::tools::ToolError> {
     let app = tauri::test::mock_app();
     execute_tool(app.handle(), &ctx(caller), "about_item", &params).await
 }
 
-fn path_of(path: &Path) -> Value {
+pub(super) fn path_of(path: &Path) -> Value {
     json!({ "path": &*crate::test_support::native_app_path(path).wire() })
 }
 
@@ -87,7 +88,7 @@ async fn an_outside_client_off_direct_mode_is_refused() {
     let error = about(Caller::External { direct: false }, json!({ "path": "/tmp" }))
         .await
         .expect_err("refused");
-    assert_eq!(error.data, Some(json!({ "reason": "directModeOff" })));
+    assert_eq!(error.data, Some(json!({ "refusal": "directModeOff" })));
 }
 
 /// In direct mode it answers, and the read lands in the security log by tool.
@@ -112,9 +113,9 @@ async fn a_direct_client_gets_it_and_the_read_is_logged_by_tool() {
 }
 
 /// A share Cmdr dials, counting every call made to it.
-struct CountingShare {
+pub(super) struct CountingShare {
     root: AppPathBuf,
-    calls: AtomicUsize,
+    pub(super) calls: AtomicUsize,
 }
 
 impl Volume for CountingShare {
@@ -152,7 +153,7 @@ impl Volume for CountingShare {
     }
 }
 
-fn counting_share(id: &str) -> Arc<CountingShare> {
+pub(super) fn counting_share(id: &str) -> Arc<CountingShare> {
     let share = Arc::new(CountingShare {
         root: AppPathBuf::parse(&format!("/{id}"), cmdr_fs::app_path::PathFlavor::Posix).expect("a share's POSIX root"),
         calls: AtomicUsize::new(0),

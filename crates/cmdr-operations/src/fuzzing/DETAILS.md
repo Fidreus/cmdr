@@ -47,6 +47,18 @@ step judged by the step oracle. What it has found so far, and the case for crash
 - **`-max_len` is `MAX_INPUT_LEN`** (56), so libFuzzer spends no mutation on bytes the decoder ignores; a Go test reads
   the Rust constant so the two can't drift.
 
+## Agent programs
+
+A program with the agent bit runs every copy and move as an agent's start: `StartAnswers` (a clash answers Skip, or
+KeepBoth for a Rename policy, whatever the step's policy bits say) with `requires_rollbackable`, so nothing parks on a
+person and each step's recorded policy reads as the answer (`Step::answers_for`). Zip steps, deletes, and attribute
+steps stay a person's. The oracle judges it as any step. What it reaches: the answered resolvers, the held config, and
+the skip list on the volume engine. What it can't: a folder meeting a folder on a move (a same-volume tree draws each
+name once, so nothing clashes there) and the staged cross-filesystem move whose rows are taken back, both of which are
+the local engines'; their fault cells are `transfer/move_op/move_agent_tests.rs` and
+`cmdr-operation-log/src/capture/retract_tests.rs`. Bit 7 of byte 5 was free: a pinned raw input that had it set was
+re-spelled with it cleared.
+
 ## Personalities
 
 A side's 16 input bits, low to high:
@@ -135,7 +147,7 @@ Header:
 - **Byte 0** low two bits: the `Layout` (Flat, Nested, Deep, Mirrored; append-only).
 - **Bytes 1–4**: side A's and side B's personality bits (§ "Personalities").
 - **Byte 5**: bit 0 same-volume pair, bits 1–2 the zip side (none, A, B; B reads as A in a same-volume pair), bits 3–5
-  files per side minus one, bit 6 barriers at the end (else after every note), bit 7 free.
+  files per side minus one, bit 6 barriers at the end (else after every note), bit 7 agent (§ "Agent programs").
 - **Bytes 6–7**: the tree seed.
 
 Each step is six bytes:
@@ -415,16 +427,17 @@ different calls or ended differently until the named fix.
   an owner's access revoked (contents first, the undo opens the folder first) and granted (the folder first), a file
   locked beside a selected link, an SMB share's read-only never on a folder, a folders-only change, a change cancelled
   midway, a write the volume refuses, an undo that leaves what a later change moved on, and a WebDAV change refused at
-  its start. Nine fixed findings are seeds too, the same bytes `judge_tests.rs` pins (#1695's move into a zip whose
-  source stays, #1696's refused swap after a blip, a copy of the zip moved into it, which the oracle read as lost until
-  the snapshot expanded an archive held inside another, and #1697's move out of an S3 zip whose session went mid-swap,
-  whose failure now names the original's aside, and a move into a zip whose swap the share cut off, whose dest-only
-  entries clause 2 now finds at that named aside, and a cross-type Overwrite whose folder aside the share couldn't
-  classify, which the tree sweep read as gone and retired its record, #881, and a move out of a zip whose swap the share
-  cut off, whose skipped entries clause 5 now finds at that named aside, #881, and an entry named like its archive moved
-  out beside it, which replaced the archive and is now refused at the start, #881, `../archive_edit/DETAILS.md` § "Onto
-  its own archive", and a file an earlier cancel rescued to ` (recovered)`, moved under that name, which clause 1 read
-  as a fresh rescue).
+  its start. 10 fixed findings are seeds too, the same bytes `judge_tests.rs` pins (#1695's move into a zip whose source
+  stays, #1696's refused swap after a blip, a copy of the zip moved into it, which the oracle read as lost until the
+  snapshot expanded an archive held inside another, and #1697's move out of an S3 zip whose session went mid-swap, whose
+  failure now names the original's aside, and a move into a zip whose swap the share cut off, whose dest-only entries
+  clause 2 now finds at that named aside, and a cross-type Overwrite whose folder aside the share couldn't classify,
+  which the tree sweep read as gone and retired its record, #881, and a move out of a zip whose swap the share cut off,
+  whose skipped entries clause 5 now finds at that named aside, #881, and an entry named like its archive moved out
+  beside it, which replaced the archive and is now refused at the start, #881, `../archive_edit/DETAILS.md` § "Onto its
+  own archive", and a file an earlier cancel rescued to ` (recovered)`, moved under that name, which clause 1 read as a
+  fresh rescue, and an Overwrite of a folder from an SMB zip whose session blipped, whose files at the folder's named
+  aside clauses 1 and 8 read as unreported until a reported path covered what's under it).
 
 ## Routes (`routes.rs`)
 

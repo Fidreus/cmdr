@@ -104,7 +104,7 @@ describe('the dialog', () => {
   })
 
   it('names who asked', () => {
-    expect(overlay()?.textContent).toContain('Ask Cmdr started this.')
+    expect(overlay()?.textContent).toContain('An agent started this.')
   })
 
   it('renders a value as text, never as markup', () => {

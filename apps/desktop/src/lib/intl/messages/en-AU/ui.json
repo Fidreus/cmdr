@@ -6,5 +6,13 @@
   "ui.shortcutChip.customizeTooltip": "Customise this shortcut",
   "@ui.shortcutChip.customizeTooltip": {
     "sourceHash": "9a7817d"
+  },
+  "ui.toolAsk.pathWrite.trash.title": "{platform, select, windows {Move to the Recycle Bin?} other {Move to the Bin?}}",
+  "@ui.toolAsk.pathWrite.trash.title": {
+    "sourceHash": "b4b9649"
+  },
+  "ui.toolAsk.pathWrite.trash.body": "{platform, select, windows {This moves {countText} {count, plural, one {item} other {items}} to the Recycle Bin.} other {This moves {countText} {count, plural, one {item} other {items}} to the Bin.}}",
+  "@ui.toolAsk.pathWrite.trash.body": {
+    "sourceHash": "0acbb25"
   }
 }

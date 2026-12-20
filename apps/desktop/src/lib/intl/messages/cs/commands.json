@@ -208,6 +208,14 @@
   "@commands.viewShowHidden.label": {
     "sourceHash": "6aa9b55"
   },
+  "commands.viewToggleAutoColumnWidths.label": "Zapnout nebo vypnout automatickou šířku sloupců",
+  "@commands.viewToggleAutoColumnWidths.label": {
+    "sourceHash": "560988a"
+  },
+  "commands.viewToggleAutoColumnWidths.description": "Přizpůsobí šířku sloupců v zobrazení Podrobnosti souborům, nebo ponechá šířky nastavené přetažením.",
+  "@commands.viewToggleAutoColumnWidths.description": {
+    "sourceHash": "7347328"
+  },
   "commands.viewCalculateFolderSizes.label": "Spočítat velikosti složek",
   "@commands.viewCalculateFolderSizes.label": {
     "sourceHash": "d2a83da"
@@ -1531,6 +1539,14 @@
   "commands.suggestedOpsShow.description": "Zobrazí operace se soubory navržené AI, abyste mohli rozhodnout, co se spustí",
   "@commands.suggestedOpsShow.description": {
     "sourceHash": "5468fcf"
+  },
+  "commands.activityShow.label": "Aktivita AI",
+  "@commands.activityShow.label": {
+    "sourceHash": "004ebca"
+  },
+  "commands.activityShow.description": "Zobrazí, co Ask Cmdr a další aplikace AI přečetly, navrhly a změnily",
+  "@commands.activityShow.description": {
+    "sourceHash": "fbdcb67"
   },
   "commands.helpViewDebugLog.label": "Zobrazit ladicí protokol",
   "@commands.helpViewDebugLog.label": {

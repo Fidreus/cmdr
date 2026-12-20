@@ -88,7 +88,7 @@
     ],
     "chosen": "代理",
     "confidence": "high",
-    "forms": "operation-log initiator 代理; `ssh-agent` stays verbatim",
+    "forms": "operation-log initiator 代理; Cmdr's own assistant (the built-in agent, activity.filter.askCmdr) → 内置代理 (内置 as in 内置主题 / Microsoft built-in toolbar 内置工具栏; 内建 stays macOS-native); `ssh-agent` stays verbatim",
     "sources": "catalog"
   },
   "ai-client": {
@@ -302,8 +302,8 @@
       "askCmdr.tool.outcome.inBackground": "Short status after a tool line: 要等你开口才会做 carries “waits for you to ask”; a bare 问你 would read as Cmdr asking the person.",
       "askCmdr.tool.upgradeSmbToDirect.tried": "Asking Cmdr for a connection is a request (请求), matching the doing and done lines; 询问 is asking the person."
     },
-    "proseAccept": ["问你"],
-    "forms": "setting option 询问 / 每次询问; don't-ask-again 不再询问; prose asking the user (问你要不要信任它, 问你要密码) → 问你",
+    "proseAccept": ["问你", "让"],
+    "forms": "setting option 询问 / 每次询问; don't-ask-again 不再询问; prose asking the user (问你要不要信任它, 问你要密码) → 问你; ask someone to do something (ask the agent to suggest it again) → 让 (请让代理再建议一次)",
     "sources": "catalog",
     "accept": ["请求"]
   },
@@ -2303,7 +2303,9 @@
     "chosen": "备注",
     "confidence": "high",
     "exceptions": {
-      "ai.cloudConsent.askCmdr.protectedContents": "Names Apple's Notes app, “备忘录” (Notes.app zh_CN CFBundleName, macOS 26), not a note the user writes."
+      "ai.cloudConsent.askCmdr.protectedContents": "Names Apple's Notes app, “备忘录” (Notes.app zh_CN CFBundleName, macOS 26), not a note the user writes.",
+      "settings.behavior.backgroundCloseSheetShown.label": "This “note” is the one-time notice Cmdr shows (main.backgroundClose.*), so it's 提示, like the sibling suppress switches (settings.suggestedOps.suppressApprovalNotice.label 隐藏…提示); 备注/笔记 are text someone writes.",
+      "settings.behavior.backgroundCloseSheetShown.description": "Same one-time notice as its label: 提示, matching the sibling hint descriptions (就能再看一次这个提示)."
     },
     "forms": "a note on an error report 备注 (添加备注（可选）); the feedback message 留言; Ask Cmdr's saved notes 笔记; saving one 记下",
     "sources": "macOS"
@@ -4604,5 +4606,37 @@
     "confidence": "high",
     "sources": "macOS AppKit Undo (Change Attributes → 更改属性); Double Commander zh (Change attributes → 更改属性, Attributes → 属性); Microsoft TBX (attribute, read-only attribute → 只读属性)",
     "note": "The Change attributes dialog and its family: 更改属性 (title, menu, command), 正在更改属性 / 已更改…的属性, restoring them 恢复原来的属性 (like the tags rollback 恢复原来的标签). The Windows Archive attribute checkbox is 存档 (Windows attrib: 存档文件属性), not the zip archive 压缩文件."
+  },
+  "chip": {
+    "chosen": "标签",
+    "forms": "the repository chip → 仓库标签 (settings.fileExplorer.git.showRepoChip.label); a toggle filter chip named in prose → 筛选条件 (activity.emptyFiltered.body: 关掉一个筛选条件)",
+    "confidence": "tentative",
+    "sources": "catalog (仓库标签); macOS and Microsoft have no UI-pill sense (MS TBX chip is only the hardware 芯片), so the role is named",
+    "note": "A filter chip is named by what it does (筛选条件), since a bare 标签 there reads as a Finder tag (tag ruling).",
+    "accept": ["筛选条件"]
+  },
+  "interrupted": {
+    "chosen": "中断",
+    "forms": "a status badge → 已中断 (activity.proposal.interrupted, like 连接已中断); an error-pane title → 操作被中断",
+    "confidence": "high",
+    "sources": "macOS AppKit (连接中断); catalog (errors.write.connectionInterrupted.title 连接已中断, errors.listing.interrupted.title 操作被中断)"
+  },
+  "ai-activity": {
+    "chosen": "AI 活动",
+    "confidence": "high",
+    "sources": "macOS 活动监视器 (Activity Monitor); Microsoft terminology activity → 活动; KDE 活动",
+    "note": "Window title, heading, View menu item, palette command, and Ask Cmdr header button are byte-identical: AI 活动. The history it shows is 活动记录 in prose (activity.loadProblem)."
+  },
+  "status-area": {
+    "chosen": "菜单栏",
+    "confidence": "high",
+    "sources": "macOS 菜单栏; Microsoft terminology notification area → 通知区域; KDE plasma-desktop and kwalletd6 system tray → 系统托盘",
+    "note": "The macOS branch is 菜单栏; Windows 通知区域 (MS TBX, over its alternate 状态区域); Linux 系统托盘 (KDE, Double Commander, MS TBX).",
+    "windows": {
+      "chosen": "通知区域"
+    },
+    "other": {
+      "chosen": "系统托盘"
+    }
   }
 }

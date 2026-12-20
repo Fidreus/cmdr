@@ -60,6 +60,7 @@ pub use write::{
 };
 
 use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
+use cmdr_operation_log::types::Initiator;
 
 use crate::agent::types::{ProposalStatus, ProposalVerb, Reversibility};
 use crate::location::Location;
@@ -138,7 +139,7 @@ impl WritableDestination {
 /// the shape that verb takes.
 ///
 /// One enum rather than a verb plus loose optional fields, because the pairing is exact:
-/// `trash_files_start` takes raw paths and no target, `move_files_start` takes one shared
+/// `trash_files_start` takes raw paths and no target, `start_volume_move` takes one shared
 /// destination directory (and a name per source, so move and copy ops may carry one), and
 /// `start_bulk_rename`'s rows always carry their own destinations (it refuses a row whose
 /// source and destination parents differ, so its group binds the shared PARENT rather than a
@@ -337,6 +338,9 @@ pub struct ProposalGroup {
     /// The folder every op sits directly in, written with the op list ([`shared_parent`]); `None`
     /// when the ops span folders.
     pub source_folder: Option<String>,
+    /// Who proposed the group, as the operation log names them: the initiator its approval
+    /// credits. A group stored before v18 reads as `Agent`.
+    pub proposer: Initiator,
 }
 
 /// Decode a stored token, or report which column held what.

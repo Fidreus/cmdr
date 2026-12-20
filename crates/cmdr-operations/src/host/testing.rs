@@ -109,6 +109,8 @@ pub struct FakeVolumes {
     arrival_listeners: Mutex<Vec<ArrivalListener>>,
     folder_listeners: Mutex<Vec<FolderListener>>,
     routes: Mutex<Vec<FakeRoute>>,
+    /// Set by [`Self::undecided_route`]: paths a route couldn't decide on (reads go to the drive).
+    undecided: Mutex<Vec<(AppPathBuf, RoutedKind)>>,
     /// Set by [`Self::without_local_disk`]: the browser demo's shape, where no id
     /// is the local disk. `false` (the desktop's `"root"`) by default.
     no_local_disk: AtomicBool,
@@ -176,6 +178,13 @@ impl FakeVolumes {
         });
     }
 
+    /// Paths under `under` where a `kind` route couldn't decide (a restic repo whose listing
+    /// failed or outran its deadline): they resolve to the drive with
+    /// [`ResolvedVolume::unconfirmed`] set, so a write must refuse.
+    pub fn undecided_route(&self, under: &AppPath, kind: RoutedKind) {
+        self.undecided.lock_ignore_poison().push((under.to_owned(), kind));
+    }
+
     /// The route serving `path`: one it lies strictly under, or, when `at_root`,
     /// one rooted at it too. The app's `resolve` routes an archive's own path
     /// (a destination there is the archive's root folder), while its lexical
@@ -230,6 +239,10 @@ impl VolumeLookup for FakeVolumes {
     fn root_move(&self, volume_id: &str) -> Option<RootMove> {
         self.root_moves.lock_ignore_poison().get(volume_id).cloned()
     }
+
+    fn serving<'a>(&'a self, volume_id: &'a str, path: &'a AppPath) -> VolumeAnswer<'a, Option<Arc<dyn Volume>>> {
+        Box::pin(async move { OperationVolumes::resolve(self, volume_id, path).await.volume })
+    }
 }
 
 impl OperationVolumes for FakeVolumes {
@@ -241,7 +254,18 @@ impl OperationVolumes for FakeVolumes {
                 routed: Some(kind),
                 unconfirmed: None,
             },
-            None => ResolvedVolume::passthrough_at(self.get(volume_id), path),
+            None => {
+                let undecided = self
+                    .undecided
+                    .lock_ignore_poison()
+                    .iter()
+                    .find(|(under, _)| path.starts_with(under))
+                    .map(|(_, kind)| *kind);
+                match undecided {
+                    Some(kind) => ResolvedVolume::undecided(self.get(volume_id), path, kind),
+                    None => ResolvedVolume::passthrough_at(self.get(volume_id), path),
+                }
+            }
         };
         Box::pin(async move { resolved })
     }

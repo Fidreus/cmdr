@@ -24,7 +24,7 @@ use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use super::auth::{generate_token, guard, is_localhost_origin, set_mcp_token};
 use super::config::McpConfig;
-use super::handler::CmdrMcpHandler;
+use super::handler::{CmdrMcpHandler, Door};
 use super::port_file::{remove_port_file, write_port_file, write_secret_file};
 
 /// Filename written under `<data_dir>` so external readers (CLI, E2E fixtures, agent
@@ -36,6 +36,12 @@ pub const PORT_FILE_NAME: &str = "mcp.port";
 /// access, so the token is a real gate against local non-Cmdr processes that bind the
 /// loopback. See `mcp/CLAUDE.md` § "Why localhost only?".
 pub const TOKEN_FILE_NAME: &str = "mcp.token";
+
+/// Whether this build carries the HTTP door. Release builds don't: agents connect through the
+/// socket (`cmdr mcp`, `socket/`), so users run no TCP listener and no token sits on disk. Debug
+/// and E2E builds keep it for `scripts/mcp-call.sh`, the E2E harness, and our own agents.
+/// [`bind_listener`] is the only place `mcp` binds TCP, and it refuses without this.
+pub const HTTP_DOOR: bool = crate::tools::policy::E2E_HONORED;
 
 /// Handle to the running MCP server task, if any.
 static MCP_HANDLE: Mutex<Option<JoinHandle<()>>> = Mutex::new(None);
@@ -146,6 +152,9 @@ pub fn decide_rebind_action(strategy: BindStrategy, actual_port: u16) -> RebindA
 /// Bind a listener for `strategy`, honoring `mode` on collision. The single bind entry
 /// point: ephemeral trusts the kernel, pinned either probes upward or fails exact.
 async fn bind_listener(strategy: BindStrategy, mode: BindMode) -> Result<(tokio::net::TcpListener, u16), BindError> {
+    if !HTTP_DOOR {
+        return Err(BindError::Other("This build has no HTTP door.".to_string()));
+    }
     match strategy {
         BindStrategy::Ephemeral => bind_ephemeral().await.map_err(BindError::Other),
         BindStrategy::Pinned(p) => match mode {
@@ -195,30 +204,31 @@ async fn bind_ephemeral() -> Result<(tokio::net::TcpListener, u16), String> {
     Ok((listener, port))
 }
 
-/// Start the MCP server (startup auto-start path). Binds the configured port with upward
+/// Start the HTTP door (startup auto-start path). Binds the configured port with upward
 /// probing on collision (resilience: at launch there's no user to prompt, so getting *a*
-/// server up wins), then serves. No-op if already running or disabled. Interactive
+/// server up wins), then serves. No-op if already running, disabled, or in a build with no door
+/// ([`HTTP_DOOR`]). The agent socket is a separate switch ([`set_agent_socket`]). Interactive
 /// settings-driven (re)starts go through `rebind_interactive` instead, which is honest
 /// about a busy port rather than silently probing.
 pub async fn start_mcp_server<R: Runtime + 'static>(app: AppHandle<R>, config: McpConfig) -> Result<(), String> {
-    if !config.enabled {
-        log::info!("MCP server is disabled");
+    if !config.enabled || !HTTP_DOOR {
+        log::info!("MCP HTTP door is off");
         return Ok(());
     }
-
-    // Guard against double-start
-    if is_mcp_running() {
-        log::debug!("MCP server is already running, ignoring start request");
-        return Ok(());
-    }
-
-    let strategy = resolve_bind_strategy(config.port);
 
     // Resolve the data dir up front so a write failure on the port file is visible at
     // start time (not when we tear the server down). The dir is what `<data_dir>/mcp.port`
     // lives in; we cache it in `MCP_PORT_FILE_DIR` for the shutdown path.
     let data_dir = crate::config::resolved_app_data_dir(&app)
         .map_err(|e| format!("MCP server: could not resolve data dir for port file: {e}"))?;
+
+    // Guard against double-start
+    if http_running() {
+        log::debug!("MCP server is already running, ignoring start request");
+        return Ok(());
+    }
+
+    let strategy = resolve_bind_strategy(config.port);
 
     let (listener, port) = bind_listener(strategy, BindMode::ProbeOnCollision)
         .await
@@ -236,7 +246,7 @@ pub async fn start_mcp_server<R: Runtime + 'static>(app: AppHandle<R>, config: M
     Ok(())
 }
 
-/// Interactive (settings-driven) (re)bind to `config.port`. Binds the NEW listener BEFORE
+/// Interactive (settings-driven) (re)bind of the HTTP door to `config.port`. Binds the NEW listener BEFORE
 /// retiring the old one, so:
 ///   - a busy port leaves the existing server running and reports `PortInUse` (the user
 ///     hears "that port's taken" instead of the server silently landing elsewhere),
@@ -253,15 +263,18 @@ pub async fn rebind_interactive<R: Runtime + 'static>(
     app: AppHandle<R>,
     config: McpConfig,
 ) -> Result<McpServerOutcome, String> {
+    let data_dir = crate::config::resolved_app_data_dir(&app)
+        .map_err(|e| format!("MCP server: could not resolve data dir for port file: {e}"))?;
+    if !HTTP_DOOR {
+        return Ok(McpServerOutcome::Stopped);
+    }
+
     let strategy = resolve_bind_strategy(config.port);
 
     if let RebindAction::NoOp(port) = decide_rebind_action(strategy, MCP_ACTUAL_PORT.load(Ordering::Relaxed)) {
         log::debug!(target: "mcp::server", "MCP server already bound to port {port}, nothing to rebind");
         return Ok(McpServerOutcome::Running { port });
     }
-
-    let data_dir = crate::config::resolved_app_data_dir(&app)
-        .map_err(|e| format!("MCP server: could not resolve data dir for port file: {e}"))?;
 
     // Bind the new listener first — the old server (if any) is still up on a different port.
     let (listener, port) = match bind_listener(strategy, BindMode::Exact).await {
@@ -274,8 +287,9 @@ pub async fn rebind_interactive<R: Runtime + 'static>(
     };
 
     // New listener is up; retire the old server (sync abort is enough — different port, no
-    // contention) and serve on the new listener.
-    stop_mcp_server();
+    // contention) and serve on the new listener. The HTTP door only: the agent socket has its own
+    // switch and keeps listening.
+    stop_http();
     serve_on(app, listener, port, data_dir);
     Ok(McpServerOutcome::Running { port })
 }
@@ -391,7 +405,7 @@ fn build_router<R: Runtime + 'static>(app: AppHandle<R>) -> Router {
         .with_sse_keep_alive(None);
     let guard_app = app.clone();
     let service = StreamableHttpService::new(
-        move || Ok(CmdrMcpHandler::new(app.clone())),
+        move || Ok(CmdrMcpHandler::new(app.clone(), Door::Http)),
         Arc::new(NeverSessionManager::default()),
         config,
     );
@@ -403,21 +417,23 @@ fn build_router<R: Runtime + 'static>(app: AppHandle<R>) -> Router {
         .layer(cors)
 }
 
-/// Start the MCP server in a fire-and-forget manner (for app startup).
-/// Logs errors instead of returning them.
-pub fn start_mcp_server_background<R: Runtime + 'static>(app: AppHandle<R>, config: McpConfig) {
+/// Bring up what the settings ask for at launch, fire-and-forget: the agent socket when `agents`
+/// (`agents.enabled`), and the HTTP door when `config.enabled` in a build that has one. Logs
+/// errors instead of returning them.
+pub fn start_mcp_server_background<R: Runtime + 'static>(app: AppHandle<R>, agents: bool, config: McpConfig) {
     tauri::async_runtime::spawn(async move {
-        let enabled = config.enabled;
-        match start_mcp_server(app, config).await {
-            // The security log says the server runs from launch, so a log that starts
-            // mid-session still knows.
-            Ok(()) if enabled && is_mcp_running() => {
-                crate::security_log::record(crate::security_log::SecurityEvent::McpServerTurnedOn {
-                    by: crate::security_log::Initiator::Launch,
-                })
-            }
-            Ok(()) => {}
-            Err(e) => crate::log_error!("MCP server failed to start: {}", e),
+        if agents && let Err(e) = set_agent_socket(&app, true).await {
+            crate::log_error!("The agent socket failed to start: {}", e);
+        }
+        if let Err(e) = start_mcp_server(app, config).await {
+            crate::log_error!("MCP server failed to start: {}", e);
+        }
+        // The security log says agents can reach Cmdr from launch, so a log that starts
+        // mid-session still knows.
+        if is_mcp_running() {
+            crate::security_log::record(crate::security_log::SecurityEvent::McpServerTurnedOn {
+                by: crate::security_log::Initiator::Launch,
+            })
         }
     });
 }
@@ -443,24 +459,29 @@ fn take_handle_and_reset() -> Option<JoinHandle<()>> {
     handle
 }
 
-/// Stop the MCP server if it's running, without waiting for the serve task to wind down.
-/// `abort()` only *requests* cancellation, so the listener socket may linger briefly after
-/// this returns. That's fine for the shutdown path (the process is exiting) and for the
-/// retire-the-old-server step of an interactive rebind (the new listener is already up on a
-/// different port). When a subsequent bind must reuse the same port — re-enabling after a
-/// disable — use `stop_mcp_server_and_wait` instead so the socket is released first.
-pub fn stop_mcp_server() {
+/// Stop the HTTP door if it's running, without waiting for the serve task to wind down, and
+/// leave the agent socket alone. `abort()` only *requests* cancellation, so the listener may
+/// linger briefly after this returns: fine for the retire-the-old-server step of an interactive
+/// rebind (the new listener is already up on a different port). A bind that must reuse the same
+/// port, like re-enabling after a disable, uses `stop_http_and_wait`.
+fn stop_http() {
     if let Some(handle) = take_handle_and_reset() {
         handle.abort();
         log::info!("MCP server stopped");
     }
 }
 
-/// Stop the MCP server and wait until the serve task is fully gone, guaranteeing the
+/// Stop both doors without waiting: the shutdown path (the process is exiting) and the data wipe.
+pub fn stop_mcp_server() {
+    super::socket::stop_socket();
+    stop_http();
+}
+
+/// Stop the HTTP door and wait until the serve task is fully gone, guaranteeing the
 /// listener socket is released before returning. Used by the interactive disable path so an
 /// immediate re-enable on the same port can bind it cleanly instead of racing a
-/// not-yet-closed socket.
-pub async fn stop_mcp_server_and_wait() {
+/// not-yet-closed socket. The agent socket keeps listening: it has its own switch.
+pub async fn stop_http_and_wait() {
     if let Some(handle) = take_handle_and_reset() {
         handle.abort();
         // Awaiting an aborted handle resolves once the task (and its `TcpListener`) is
@@ -470,11 +491,48 @@ pub async fn stop_mcp_server_and_wait() {
     }
 }
 
-/// Returns whether the MCP server task is currently running.
-/// Uses `MCP_ACTUAL_PORT` as the source of truth: the spawned task resets it
-/// to 0 when it exits (crash or graceful shutdown), so a non-zero port means running.
+/// Stop both doors and wait until the HTTP serve task is gone. The transport tests' teardown.
+#[cfg(test)]
+pub async fn stop_mcp_server_and_wait() {
+    super::socket::stop_socket();
+    stop_http_and_wait().await;
+}
+
+/// Whether the server is up on either door: the HTTP listener or the agent socket.
 pub fn is_mcp_running() -> bool {
+    http_running() || is_agent_socket_listening()
+}
+
+/// Whether the agent socket listens (`cmdr mcp` can reach this Cmdr).
+pub fn is_agent_socket_listening() -> bool {
+    super::socket::is_socket_listening()
+}
+
+/// Whether the HTTP serve task is running. `MCP_ACTUAL_PORT` is the source of truth: the spawned
+/// task resets it to 0 when it exits (crash or graceful shutdown), so a non-zero port means running.
+pub fn http_running() -> bool {
     MCP_ACTUAL_PORT.load(Ordering::Relaxed) != 0
+}
+
+/// Turn the agent socket on or off (`agents.enabled`), in every build. Idempotent both ways. Off
+/// ends every agent connection; the HTTP door is untouched.
+pub async fn set_agent_socket<R: Runtime + 'static>(app: &AppHandle<R>, on: bool) -> Result<(), String> {
+    if !on {
+        super::socket::stop_socket();
+        return Ok(());
+    }
+    super::policy::start_unless_refused(
+        crate::managed_policy::current,
+        || async {
+            let data_dir = crate::config::resolved_app_data_dir(app)
+                .map_err(|e| format!("The agent socket: could not resolve the data dir: {e}"))?;
+            super::socket::start_socket(app.clone(), &data_dir)
+                .await
+                .map_err(|err| format!("The agent socket didn't start: {err}"))
+        },
+        super::socket::stop_socket,
+    )
+    .await
 }
 
 /// Returns the port the MCP server is actually listening on, or `None` if not running.

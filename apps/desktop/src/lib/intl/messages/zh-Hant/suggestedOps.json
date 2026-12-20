@@ -132,9 +132,9 @@
   "@suggestedOps.rejectWithReason": {
     "sourceHash": "f24a68c"
   },
-  "suggestedOps.rejectWithReason.info": "說明理由，Ask Cmdr 就會記住。之後的建議會參考你的理由，不會再給出同樣的建議。",
+  "suggestedOps.rejectWithReason.info": "說明理由，代理程式就會記住。它之後的建議會參考你的理由，不會再給出同樣的建議。",
   "@suggestedOps.rejectWithReason.info": {
-    "sourceHash": "4607c34"
+    "sourceHash": "c4e2919"
   },
   "suggestedOps.rejectWithReason.infoLabel": "為什麼要說明理由",
   "@suggestedOps.rejectWithReason.infoLabel": {
@@ -412,9 +412,9 @@
   "@suggestedOps.refusal.couldNotStart.message": {
     "sourceHash": "77ef48b"
   },
-  "suggestedOps.refusal.couldNotStart.suggestion": "請拒絕這項建議，然後讓 Ask Cmdr 再建議一次。",
+  "suggestedOps.refusal.couldNotStart.suggestion": "請拒絕這項建議，然後讓代理程式再建議一次。",
   "@suggestedOps.refusal.couldNotStart.suggestion": {
-    "sourceHash": "1d2b1bd"
+    "sourceHash": "fdcec2a"
   },
   "suggestedOps.refusal.serverLabel": "沒有儲存的原因",
   "@suggestedOps.refusal.serverLabel": {
@@ -424,25 +424,25 @@
   "@suggestedOps.refusal.serverChanged.message": {
     "sourceHash": "a346372"
   },
-  "suggestedOps.refusal.serverChanged.suggestion": "請讓 Ask Cmdr 再建議一次，或是在「伺服器」裡編輯這個伺服器。",
+  "suggestedOps.refusal.serverChanged.suggestion": "請讓代理程式再建議一次，或是在「伺服器」裡編輯這個伺服器。",
   "@suggestedOps.refusal.serverChanged.suggestion": {
-    "sourceHash": "cab1352"
+    "sourceHash": "b680856"
   },
   "suggestedOps.refusal.alreadySaved.message": "這個伺服器已經在你的「伺服器」列表裡了，所以 Cmdr 什麼都沒有儲存。",
   "@suggestedOps.refusal.alreadySaved.message": {
     "sourceHash": "111276b"
   },
-  "suggestedOps.refusal.alreadySaved.suggestion": "請從「伺服器」開啟它，或是讓 Ask Cmdr 改成建議更改這個伺服器。",
+  "suggestedOps.refusal.alreadySaved.suggestion": "請從「伺服器」開啟它，或是讓代理程式改成建議更改這個伺服器。",
   "@suggestedOps.refusal.alreadySaved.suggestion": {
-    "sourceHash": "6ec8bdc"
+    "sourceHash": "ae2d8ca"
   },
   "suggestedOps.refusal.nameTaken.message": "另一個已儲存的伺服器已經叫 {name} 了，所以 Cmdr 什麼都沒有儲存。",
   "@suggestedOps.refusal.nameTaken.message": {
     "sourceHash": "1d0c01c"
   },
-  "suggestedOps.refusal.nameTaken.suggestion": "請讓 Ask Cmdr 建議另一個名稱。",
+  "suggestedOps.refusal.nameTaken.suggestion": "請讓代理程式建議另一個名稱。",
   "@suggestedOps.refusal.nameTaken.suggestion": {
-    "sourceHash": "e366b0c"
+    "sourceHash": "ff50f10"
   },
   "suggestedOps.server.add": "加入伺服器",
   "@suggestedOps.server.add": {

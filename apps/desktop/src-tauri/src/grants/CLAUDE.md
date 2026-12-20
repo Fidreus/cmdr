@@ -1,0 +1,31 @@
+# Agent grants (the app's side)
+
+Binds `cmdr-grants` (pure vocabulary and rules) to the running app: who is calling (`lookup.rs`, `view.rs`) and where
+grants are kept (`store/`). The grant book, `admit` with grants, and the dialog arrive in #1994's later milestones
+(`docs/specs/agent-grants-plan.md`).
+
+## Module map
+
+- **`lookup.rs`, `view.rs`**: the caller's standing, and what a surface shows of an agent.
+- **`store/`**: `select.rs` (pure: facts to backend), `keychain_group.rs` (macOS release: one data protection keychain
+  item), `file.rs` (MAC'd `agent-grants.json`), `entitlements.rs` (macOS: does this code hold our group), `mod.rs`
+  (`NoStore`, `start_at_launch`, `forget`).
+
+## Must-knows
+
+- ❌ **The backend is chosen by what the code IS, never by an error.** macOS: own entitlements hold our group, then the
+  keychain; else `E2E_HONORED`, then the file; else no store. A fault never downgrades a release build to the file.
+- ❌ **A macOS build that isn't entitled and isn't `E2E_HONORED` never writes `agent-grants.json` and never calls
+  `crate::secrets` for the key** (that's the legacy login keychain there: its ACL prompt hangs an unattended core). The
+  file store is only built after `select` picked it.
+- ❌ **Never touch the legacy keychain, and no access-control flags that could prompt.** The keychain queries always
+  carry `use_protected_keychain` and our access group.
+- **Fail closed.** A store that can't be read or verified grants nothing: `load` returns a typed `StoreFault`, launch
+  records one `AgentGrantsSetAside` security event (typed token, no path) and one notice, and the file store moves the
+  untrusted file aside (`agent-grants.json.set-aside-<millis>`). A key store that can't answer (`Unreadable`) leaves the
+  file alone: a transient fault loses nothing.
+- **Saves are atomic** (`private_file::write_atomically`, or one keychain add-or-update) and refuse over caps (the
+  `GrantSet` can't hold more). A failed save leaves the old set.
+- **`NoStore` loads `Unavailable` and refuses every save**: the book treats it as empty (`why: noStore`).
+
+Decisions, the file format, the test-binary limits: `DETAILS.md`.

@@ -21,14 +21,20 @@ pub mod ask;
 mod ask_plans;
 pub mod connect;
 pub mod error_codes;
+pub(crate) mod hosted;
 pub mod memory;
 pub mod meta;
 pub mod params;
+#[cfg(test)]
+mod path_write_tests;
 pub mod policy;
 pub mod propose;
 pub mod quiet;
 pub mod read;
+pub(crate) mod refusal_tokens;
 pub mod resources;
+#[cfg(all(test, unix))] // real temp folders under `/`, as `path_write_tests`
+mod rollback_ask_tests;
 mod schemas;
 pub mod sensitive;
 mod subject;
@@ -63,6 +69,8 @@ pub(crate) use actions::nav::{GoToFailure, GoToTarget, PaneChoice, go_to_in_pane
 pub(crate) use policy::{Caller, ToolCtx};
 #[cfg(test)]
 pub(crate) use registry::Needs;
+#[cfg(test)]
+pub(crate) use registry::Reach;
 pub(crate) use registry::{Access, Load, Tool};
 pub(crate) use subject::SubjectSpec;
 pub use table::ToolId;
@@ -71,17 +79,21 @@ use table::table_tools;
 use table::tool_schema;
 pub(crate) use table::{execute_tool, get_all_tools, tool_access, tool_load, tool_offered, validate_params};
 #[cfg(test)]
-pub(crate) use table::{tool_needs, tools_listed};
+pub(crate) use table::{tool_needs, tool_reach, tools_listed};
 
 use crate::agent::llm::types::ToolDeclaration;
-use policy::{Verdict, admit};
+use policy::{CallFacts, Verdict, admit};
 
 /// Whether the agent can run this tool on a turn someone asked for, on this OS. Background turns hear
 /// `refusedInBackground` from the gate rather than seeing a shorter list.
 fn agent_reaches(name: &str) -> bool {
     tool_offered(name)
-        && !tool_access(name)
-            .is_some_and(|access| matches!(admit(meta::user_started_agent(), access), Verdict::Refuse(_)))
+        && !tool_access(name).is_some_and(|access| {
+            matches!(
+                admit(meta::user_started_agent(), &CallFacts::access_only(access)),
+                Verdict::Refuse(_)
+            )
+        })
 }
 
 /// Every tool some OS lists: what a structural test walks, so it covers a tool this host lacks.

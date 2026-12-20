@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -179,15 +180,25 @@ type linuxContainer struct {
 	TargetVolume string
 	// Built is how long the image build took, zero when the image was already there.
 	Built time.Duration
+	// SeedNote says how this run seeded the target volume (`seedLinuxTargetVolume`), empty
+	// when the volume was already there or there was nothing to seed from.
+	SeedNote string
 }
 
 // buildNote is the suffix a lane's result message carries when this run paid for the
-// image, so a slow run explains itself.
+// image or seeded the target volume, so a slow (or cold) first run explains itself.
 func (c linuxContainer) buildNote() string {
-	if c.Built == 0 {
+	var notes []string
+	if c.Built != 0 {
+		notes = append(notes, fmt.Sprintf("built %s in %s", c.Image, c.Built.Round(time.Second)))
+	}
+	if c.SeedNote != "" {
+		notes = append(notes, c.SeedNote)
+	}
+	if len(notes) == 0 {
 		return ""
 	}
-	return fmt.Sprintf(" (built %s in %s)", c.Image, c.Built.Round(time.Second))
+	return " (" + strings.Join(notes, "; ") + ")"
 }
 
 // runArgs is the `docker run` flags the container needs: the repo, both cache volumes,
@@ -295,7 +306,7 @@ func prepareLinuxContainer(rootDir string) (linuxContainer, error) {
 		pruneLinuxImages(c.Image)
 	}
 
-	if err := ensureLinuxVolumes(rootDir, c.TargetVolume); err != nil {
+	if c.SeedNote, err = ensureLinuxVolumes(rootDir, c.Image, channel); err != nil {
 		return linuxContainer{}, err
 	}
 	return c, nil
@@ -341,16 +352,29 @@ func LinuxImageTags() []string {
 }
 
 // ensureLinuxVolumes creates both cache volumes, labelling the per-checkout one, then
-// drops this checkout's target volumes of other toolchains.
-func ensureLinuxVolumes(rootDir, targetVolume string) error {
+// drops this checkout's target volumes of other toolchains. A worktree's target volume is
+// born here, on its first Linux lane run, seeded from the main clone's when that exists
+// (`seedLinuxTargetVolume`). Nothing creates it at worktree creation, so a worktree that
+// never runs a Linux lane costs no volume. Returns the seed's note for the lane's message.
+func ensureLinuxVolumes(rootDir, image, channel string) (string, error) {
+	targetVolume := LinuxTargetVolume(rootDir, channel)
+	unlock, err := lockLinuxTargetVolume(targetVolume)
+	if err != nil {
+		return "", err
+	}
+	defer unlock()
+	seedNote := ""
+	if !LinuxVolumeExists(targetVolume) {
+		seedNote = seedLinuxTargetVolume(rootDir, image, channel)
+	}
 	if err := CreateLinuxTargetVolume(rootDir, targetVolume); err != nil {
-		return err
+		return "", err
 	}
 	if out, err := RunCommand(exec.Command("docker", "volume", "create", linuxCargoHomeVolume), true); err != nil {
-		return fmt.Errorf("creating the cargo home volume %s failed\n%s", linuxCargoHomeVolume, indentOutput(out))
+		return "", fmt.Errorf("creating the cargo home volume %s failed\n%s", linuxCargoHomeVolume, indentOutput(out))
 	}
 	DropStaleLinuxTargetVolumes(rootDir, targetVolume)
-	return nil
+	return seedNote, nil
 }
 
 // CreateLinuxTargetVolume creates a checkout's target volume with the labels the reapers
@@ -429,6 +453,7 @@ const containerKeepAlive = 4 * time.Hour
 // for the contention re-run to reuse it. `--rm` plus the deferred removal is the normal
 // path; the sleep is the backstop for a check runner that never gets to run its defers.
 func startLinuxContainer(name, rootDir string, c linuxContainer) error {
+	dropVMPageCache(c.Image)
 	args := append([]string{"run", "-d", "--rm", "--name", name}, c.runArgs(rootDir)...)
 	args = append(args, c.Image, "sleep", strconv.Itoa(int(containerKeepAlive.Seconds())))
 	cmd := exec.Command("docker", args...)
@@ -516,4 +541,28 @@ func linuxSelectionArgs(rootDir string) ([]string, error) {
 		return nil, err
 	}
 	return CargoSelectionArgs(members, "linux"), nil
+}
+
+// dropVMPageCache empties the Docker VM's page cache, so the container reads the bytes the
+// host has now. On macOS, OrbStack and Docker Desktop serve the `/repo` bind mount from a VM
+// whose kernel caches pages of files the host edited since: the container then sees the new
+// size and mtime with the OLD bytes (impossible "unclosed delimiter" errors in a file that's
+// fine on disk), and `touch` or rewriting the file doesn't help (verified on OrbStack, `wc -l`
+// host vs container, 2026-12-17; five hits in one day). Dropping the cache is the one
+// reliable fix. Every file the lane then reads comes cold from the host once: that's the
+// price, measured in the commit that added this.
+//
+// The drop reuses the lanes' own image, so nothing is pulled. It's `--privileged` because
+// `/proc/sys` is read-only otherwise; the container shares the VM's kernel, so it drops the
+// VM's cache. A no-op off macOS: Linux CI and native Linux bind-mount straight from the
+// host's kernel, with no second cache to go stale. Best-effort: when the drop fails, the
+// lane runs as before.
+func dropVMPageCache(image string) {
+	if runtime.GOOS != "darwin" {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), dockerControlTimeout)
+	defer cancel()
+	_, _ = RunCommand(exec.CommandContext(ctx, "docker", "run", "--rm", "--privileged", image,
+		"sh", "-c", "sync; echo 3 > /proc/sys/vm/drop_caches"), true)
 }

@@ -103,7 +103,9 @@ fn a_mask_with_media_fields_compiles_and_a_bad_mask_is_a_typed_spec_error() {
     }
     let request = parse_request(&json!({ "nameMask": "[N" })).expect("valid params");
     let err = compile(&request.spec).err().expect("a bad mask");
-    assert_eq!(err.data.expect("typed")["specError"]["type"], "nameMask");
+    let data = err.data.expect("typed");
+    assert_eq!(data["refusal"], "invalidSpec");
+    assert_eq!(data["specError"]["type"], "nameMask");
 }
 
 /// Paging a proposal would silently propose a slice, so it's refused.
@@ -138,7 +140,7 @@ fn media_fields_answer_what_a_contents_tool_answers() {
     use crate::tools::policy::Caller;
 
     let refused = media_fields_admitted(Caller::External { direct: false }).expect_err("off direct mode");
-    assert_eq!(refused.data, Some(json!({ "reason": "directModeOff" })));
+    assert_eq!(refused.data, Some(json!({ "refusal": "directModeOff" })));
     assert!(media_fields_admitted(Caller::External { direct: true }).is_ok());
     for origin in [TurnOrigin::Text, TurnOrigin::Wake] {
         assert!(media_fields_admitted(Caller::Agent { origin }).is_ok(), "{origin:?}");
@@ -200,7 +202,15 @@ fn a_proposal_stages_the_ready_rows_as_one_pending_rename_group() {
     );
     assert_eq!(Counts::of(&rows).problems, 1, "gone.jpg is Missing");
 
-    let group = rename_group("root", dir(), &rows, &folder, Some("Tag the trip".into())).expect("ready rows");
+    let group = rename_group(
+        "root",
+        dir(),
+        &rows,
+        &folder,
+        Some("Tag the trip".into()),
+        Initiator::AiClient,
+    )
+    .expect("ready rows");
     let conn = migrated_conn();
     let sweep = NewSweep {
         conversation_id: None,
@@ -213,6 +223,11 @@ fn a_proposal_stages_the_ready_rows_as_one_pending_rename_group() {
 
     let stored = get_group(&conn, group_id).expect("read").expect("group exists");
     assert_eq!(stored.verb, ProposalVerb::Rename);
+    assert_eq!(
+        stored.proposer,
+        Initiator::AiClient,
+        "the group remembers who proposed it"
+    );
     assert_eq!(stored.status, ProposalStatus::Pending);
     assert_eq!(stored.destination.as_ref().map(|p| p.wire()).as_deref(), Some(DIR));
     assert_eq!(stored.display_name, "Rename two files in lisbon");
@@ -244,7 +259,7 @@ fn a_drive_folders_rows_join_with_the_app_paths_slash() {
         .expect("a canonical drive folder");
     let entries = vec![file("a.jpg")];
     let rows = preview_of(json!({ "nameMask": "[N]_x" }), &entries, &["a.jpg"]);
-    let group = rename_group("root", folder, &rows, &entries, None).expect("a ready row");
+    let group = rename_group("root", folder, &rows, &entries, None, Initiator::Agent).expect("a ready row");
     let GroupIntent::Rename { parent, renames } = group.intent else {
         panic!("a rename group");
     };
@@ -255,7 +270,7 @@ fn a_drive_folders_rows_join_with_the_app_paths_slash() {
     let entries = vec![file("a\\b.jpg")];
     let rows = preview_of(json!({ "nameMask": "[N]_x" }), &entries, &["a\\b.jpg"]);
     assert_eq!(
-        rename_group("root", folder, &rows, &entries, None).expect_err("not one name under a drive"),
+        rename_group("root", folder, &rows, &entries, None, Initiator::Agent).expect_err("not one name under a drive"),
         ProposalRefusal::NameNotJoinable {
             name: "a\\b.jpg".to_owned()
         }
@@ -267,7 +282,7 @@ fn a_batch_with_nothing_ready_is_refused_rather_than_staged_empty() {
     let folder = vec![file("a.jpg")];
     let rows = preview_of(json!({}), &folder, &["a.jpg"]);
     assert_eq!(
-        rename_group("root", dir(), &rows, &folder, None).expect_err("nothing ready"),
+        rename_group("root", dir(), &rows, &folder, None, Initiator::Agent).expect_err("nothing ready"),
         ProposalRefusal::NothingReady
     );
 }
@@ -503,7 +518,9 @@ mod media {
 
         assert_eq!(
             err.data,
-            Some(json!({ "specError": { "type": "tooManyMediaFiles", "files": 4, "max": 3 } }))
+            Some(
+                json!({ "refusal": "invalidSpec", "specError": { "type": "tooManyMediaFiles", "files": 4, "max": 3 } })
+            )
         );
         assert!(calls.is_empty(), "read nothing");
     }
@@ -827,6 +844,7 @@ mod media {
             cancel: tokio_util::sync::CancellationToken::new(),
             conversation_id: None,
             asked: None,
+            agent: None,
         };
 
         execute_multi_rename(

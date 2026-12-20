@@ -86,9 +86,10 @@ async fn copy_between_volumes_on(
     Ok(started)
 }
 
-/// Unified move across volume types. Handles same-volume (native rename/move),
-/// both-local (native move), cross-volume (copy+delete), and both directions
-/// across a `.zip` boundary.
+/// Unified move across volume types, and the window's ONE move door: the engine picks the
+/// route (a local move runs the local engine, which renames within a filesystem and stages a
+/// copy across one; the rest are same-volume, cross-volume, and both directions across a
+/// `.zip` boundary), so the frontend sends the volumes and paths and nothing about an engine.
 #[tauri::command]
 #[specta::specta]
 pub async fn move_between_volumes(
@@ -100,12 +101,44 @@ pub async fn move_between_volumes(
     config: Option<VolumeCopyConfig>,
     initiator: Initiator,
 ) -> Result<WriteOperationStartResult, WriteOperationError> {
-    // Before `install` there is no engine to start on: refuse, never write.
-    let engine = operations().map_err(refuse_not_installed)?;
     let events: Arc<dyn OperationEventSink> = Arc::new(TauriEventSink::new(app));
+    move_between_volumes_on(
+        operations(),
+        events,
+        source_volume_id,
+        source_paths,
+        dest_volume_id,
+        dest_path,
+        config,
+        initiator,
+    )
+    .await
+}
+
+/// [`move_between_volumes`] on the engine `engine` answers, with the sink passed in.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the command's own arguments plus its engine and sink"
+)]
+pub(super) async fn move_between_volumes_on(
+    engine: Result<&'static Operations, NotInstalled>,
+    events: Arc<dyn OperationEventSink>,
+    source_volume_id: String,
+    source_paths: Vec<String>,
+    dest_volume_id: String,
+    dest_path: String,
+    config: Option<VolumeCopyConfig>,
+    initiator: Initiator,
+) -> Result<WriteOperationStartResult, WriteOperationError> {
+    // From the frontend's "Starting move operation" line to this one is the IPC hop (#1952).
+    let (received, count) = (std::time::Instant::now(), source_paths.len());
+    log::debug!("move command: received, paths: {count}");
+    // Before `install` there is no engine to start on: refuse, never write.
+    let engine = engine.map_err(refuse_not_installed)?;
     // Read at the edge as app paths, like every start's rows: a `..` refuses.
     let sources = wire_path::start_paths(source_paths.iter().map(String::as_str))?;
     let dest_path = wire_path::transfer_destination(&dest_volume_id, dest_path).await?;
+    log::debug!("move command: paths read in {:.1?}", received.elapsed());
     let started = engine
         .start_volume_move(
             events,
@@ -119,6 +152,7 @@ pub async fn move_between_volumes(
             None,
         )
         .await?;
+    log::debug!("move command: started {:.1?} after receipt", received.elapsed());
     // The dialog's Move on a promised drop (`drop_in/folders.rs`), same as a copy.
     let _ = crate::drop_in::folders::claim_for_operation(&started.operation_id, &sources);
     // A paste of an Explorer cut owes Explorer a word once it lands (`clipboard/cut_paste.rs`).
@@ -382,5 +416,66 @@ mod tests {
             events.settled.lock_ignore_poison().is_empty() && events.errors.lock_ignore_poison().is_empty(),
             "no operation started, so nothing was emitted"
         );
+    }
+
+    /// A copy credits exactly the initiator the window stamped on it, and a person's own is
+    /// `user`: the command decides nothing about provenance, the engine's row carries what it
+    /// was handed.
+    #[tokio::test]
+    async fn a_copy_is_journaled_under_the_initiator_it_was_started_with() {
+        use cmdr_operation_log::store::{open_read_connection, read_operation};
+        use cmdr_operation_log::types::{ExecutionStatus, Initiator};
+        use cmdr_operations::testing::TestOperationLog;
+
+        /// The sent text for a native path: app paths take `/`, so a Windows `D:\a\b` goes as `D:/a/b`.
+        fn app_text(path: &std::path::Path) -> String {
+            path.display().to_string().replace('\\', "/")
+        }
+        let scratch = cmdr_fs::testing::scratch_root();
+        crate::file_system::volume::manager::get_volume_manager().register_if_absent(
+            "root",
+            Arc::new(cmdr_local::LocalVolume::local_folder(
+                "Test root",
+                scratch.ancestors().last().expect("an absolute path has a root"),
+                crate::volume_host::host(),
+            )),
+        );
+        for initiator in [Initiator::User, Initiator::Agent, Initiator::AiClient] {
+            let log = TestOperationLog::new("copy-credits-initiator");
+            let engine: &'static Operations =
+                Box::leak(Box::new(crate::operations_host::test_engine_journaling_into(&log)));
+            let dir = TestDir::new("copy-credits-initiator");
+            let source = dir.join("a.txt");
+            std::fs::write(&source, b"a").expect("write the source");
+            let destination = dir.join("dest");
+            std::fs::create_dir(&destination).expect("make the destination");
+
+            let started = super::copy_between_volumes_on(
+                Ok(engine),
+                Arc::new(CollectorEventSink::new()),
+                "root".to_string(),
+                vec![app_text(&source)],
+                "root".to_string(),
+                app_text(&destination),
+                None,
+                initiator,
+            )
+            .await
+            .expect("the copy starts");
+
+            let db = log.db().to_path_buf();
+            let op_id = started.operation_id.clone();
+            crate::test_support::wait_until_async(std::time::Duration::from_secs(5), "the copy's row finishes", || {
+                open_read_connection(&db)
+                    .ok()
+                    .and_then(|c| read_operation(&c, &op_id).ok().flatten())
+                    .is_some_and(|row| row.execution_status != ExecutionStatus::Running)
+            })
+            .await;
+            let row = read_operation(&open_read_connection(log.db()).expect("read"), &started.operation_id)
+                .expect("read")
+                .expect("the copy journaled a row");
+            assert_eq!(row.initiator, initiator);
+        }
     }
 }

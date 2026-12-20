@@ -51,6 +51,8 @@ const SFX_PROBE =
   "reads a real `.exe`'s first megabyte for a self-extracting archive: the demo's `.exe` rows hold no bytes to probe, and Enter on one launches (or toasts) as it always did"
 const ADDED_ARCHIVE_WRITABILITY =
   'asks how writes go into an archive whose extension the person added in Settings: the demo keeps the built-in lists (`setArchiveExtensions` is silent), so no name is ever an added one'
+const LINK_TARGET =
+  "follows a link on the local disk (Enter on a link the listing left unfollowed): the demo's in-memory volume has no links to follow"
 const OS_CLIPBOARD = "the OS file clipboard: a page can't put files on it or read them back"
 const CLIPBOARD_READ =
   "a page reads the clipboard only behind the browser's permission prompt, which opening Go to path mustn't raise, so it opens without the prefill"
@@ -113,6 +115,7 @@ export const notInDemo = {
   probeSfxArchive: SFX_PROBE,
   cancelSfxProbe: SFX_PROBE,
   archiveWritability: ADDED_ARCHIVE_WRITABILITY,
+  linkTargetIsDir: LINK_TARGET,
   openRulesSave: OS_SHELL,
   openRulesRemove: OS_SHELL,
   openRulesAppsForExtensions: OS_SHELL,
@@ -121,6 +124,7 @@ export const notInDemo = {
   sendToList: OS_SHELL,
   sendToRemove: OS_SHELL,
   addCmdrToDock: OS_SHELL,
+  setOpenAtLogin: OS_SHELL,
   setStandardFunctionKeys: OS_SHELL,
   openPrivacySettings: OS_SHELL,
   openAppearanceSettings: OS_SHELL,
@@ -329,6 +333,7 @@ export const notInDemo = {
   askCmdrSlotStatus: AI,
   askCmdrMemoryFolder: AI,
   askCmdrForgetMemory: AI,
+  getActivityPage: AI,
   preflightBulkRename: AI,
   applyBulkRename: AI,
   reviseBulkRenameRow: AI,
@@ -375,6 +380,7 @@ export const notInDemo = {
   // Developer tooling
   getMcpRunning: DEV,
   getMcpPort: DEV,
+  getAgentSocketListening: DEV,
   getMcpToken: DEV,
   checkPortAvailable: DEV,
   findAvailablePort: DEV,
@@ -442,6 +448,7 @@ export const wireNotInDemo: Readonly<Record<string, string>> = {
   cancel_folder_suggestions: AI,
   start_ai_download: AI,
   start_ai_server: AI,
+  set_agents_enabled: DEV,
   set_mcp_enabled: DEV,
   set_mcp_port: DEV,
   prepare_error_report_preview: SERVICES,

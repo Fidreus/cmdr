@@ -639,7 +639,7 @@ pub(super) fn handle_directory_change_incremental(listing_id: &str, changes: Vec
     let children: Vec<(PathBuf, Option<FileEntry>)> = unique_paths
         .into_iter()
         .map(|path| {
-            let entry = get_single_entry(&path).ok();
+            let entry = get_single_entry(&path, &crate::listing_host::backends::AppListings).ok();
             (path, entry)
         })
         .collect();

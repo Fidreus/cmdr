@@ -272,6 +272,21 @@ pub enum WriteOperationError {
     LinksNeedDeveloperMode {
         path: String,
     },
+    /// An agent's move would carry this protected entry along whole: a rename moves a folder in
+    /// one call and can't leave a child behind. `path` is what's protected where it sits
+    /// (credentials, a browser profile, Cmdr's data) or where it would land (an autostart place,
+    /// a repository's hooks). Refused after admission, before anything moved; only a person's yes
+    /// to that move, naming this entry, carries it (`StartAnswers::agreed`, `crate::carried_protected`).
+    HoldsProtected {
+        path: String,
+    },
+    /// An agent's move would land an entry at `path`, in protected or autostart ground already
+    /// there (a repository's hooks, a launch agents folder) that the person's yes didn't cover,
+    /// or in Cmdr's own data. A rename can't leave the entry out, so it refuses after admission,
+    /// before anything moved (`crate::carried_protected`).
+    LandsProtected {
+        path: String,
+    },
     Cancelled {
         message: cmdr_fs::error_detail::ErrorDetail,
     },
@@ -691,6 +706,8 @@ macro_rules! item_path_of {
             | WriteOperationError::LandingNotRecorded { path }
             | WriteOperationError::LinksNotSupported { path }
             | WriteOperationError::LinksNeedDeveloperMode { path }
+            | WriteOperationError::HoldsProtected { path }
+            | WriteOperationError::LandsProtected { path }
             | WriteOperationError::SymlinkLoop { path } => Some(path),
             _ => None,
         }

@@ -148,10 +148,9 @@ describe('openTransferDialog on a search-results pane', () => {
   })
 
   it('copies from the volume the rows live on, so the transfer routes through its backend', async () => {
-    // `sourceVolumeId` picks the copy/move dispatch path
-    // (`transfer/transfer-dispatch.ts::isVolumeMove`, `dispatchCopy`). Rows found
-    // on a non-boot volume have to name it, or a move off an SMB share or an MTP
-    // storage takes the local-filesystem fast path.
+    // `sourceVolumeId` picks the volume the backend routes the copy/move from
+    // (`transfer/transfer-dispatch.ts`). Rows found on a non-boot volume have to
+    // name it, or a move off an SMB share or an MTP storage reads as a local one.
     getSnapshotSpy.mockReturnValue(
       snapshot([snapshotEntry({ path: '/Volumes/Stick/a.txt', parentPath: '/Volumes/Stick' })], 'vol-stick'),
     )

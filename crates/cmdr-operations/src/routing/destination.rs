@@ -107,10 +107,10 @@ pub(super) fn no_such_destination(dest_path: &str) -> WriteOperationError {
 
 /// A transfer's destination, resolved: the volume that serves it, the route it took
 /// (`None` for the drive itself), and the path as the routes read it.
-pub(super) struct ResolvedDestination {
-    pub(super) volume: Arc<dyn Volume>,
-    pub(super) routed: Option<RoutedKind>,
-    pub(super) path: AppPathBuf,
+pub(crate) struct ResolvedDestination {
+    pub(crate) volume: Arc<dyn Volume>,
+    pub(crate) routed: Option<RoutedKind>,
+    pub(crate) path: AppPathBuf,
 }
 
 impl crate::Operations {
@@ -124,7 +124,7 @@ impl crate::Operations {
     /// copy into the zip fell through to the local engine as `destination_not_a_folder`
     /// (#1369). On a root at `/` the two spellings coincide, which is why only Windows
     /// showed it.
-    pub(super) async fn resolve_destination(
+    pub(crate) async fn resolve_destination(
         &self,
         dest_volume_id: &str,
         dest_path: String,
@@ -141,6 +141,19 @@ impl crate::Operations {
         };
         if resolved.routed.is_some_and(|kind| !kind.takes_writes()) {
             return Err(destination_takes_no_writes(&volume));
+        }
+        // A restic repo the route couldn't decide on (its listing failed or outran its
+        // deadline) reads as the drive, but a write there could put a real `Browse snapshots`
+        // folder inside someone's repo: refuse it, as the old window check's fail-closed
+        // intent (and `ResolvedVolume::unconfirmed`'s contract) asks.
+        // Worded for the place the person typed, with no device name: the drive underneath
+        // is fine, so "your drive is read-only" would be wrong (the dialog says "that folder").
+        if resolved.unconfirmed == Some(RoutedKind::Restic) {
+            return Err(WriteOperationError::ReadOnlyDevice {
+                path: crate::transfer::volume::failed_path_text(&path),
+                device_name: None,
+                side: crate::types::ReadOnlySide::Destination,
+            });
         }
         Ok(ResolvedDestination {
             volume,

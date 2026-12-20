@@ -8,8 +8,8 @@ adds between them.
 
 1. `sync_open` resolves each side through the volume manager (`session::resolve_sides`: the volume that lists the
    folder, an archive's when one serves it, and the route), refuses roots where one is or holds the other
-   (`RootsOverlap`, `facts::roots_overlap`), and opens a session. It answers the id at once; the walk
-   runs on and sends `SyncWalkProgress`.
+   (`RootsOverlap`, `facts::roots_overlap`), and opens a session, recording its proposal when an agent or client opened
+   the dialog (§ Who a run credits). It answers the id at once; the walk runs on and sends `SyncWalkProgress`.
 2. `sync_wait_ready` waits for the job and answers `SyncReady`: the grid's size and counts and the review.
 3. The grid (`sync_get_rows`, `sync_set_expanded`, `sync_set_filters`) and actions (`sync_set_action`,
    `sync_reset_action`) work on the comparison in memory. A pick may go past the mode's promise (below).
@@ -156,3 +156,7 @@ both tools is `apps/desktop/src-tauri/src/tools/DETAILS.md` § "Adding a tool".
 - `steps_test`: drafting and the set-aside reserve. `preset_store_test`: the file, its envelope, and recovery.
   `last_settings_test`: one entry across a restart, and an older file's missing fields.
 - `apps/desktop/src-tauri/src/settings/sync.rs`'s own tests pin the parse defaults.
+
+## Who a run credits
+
+`session_provenance.rs`. `propose_sync` records a `Proposal` in the backend (`SyncSessions::propose`) and puts its id on the dialog's `mcp-sync` payload: who proposed it (`Caller::initiator()`, never a webview's word), both folders, the mode, and the options it named. `sync_open` takes that id (`None` for a person's own dialog) and no initiator, so the webview can only point at a proposal the backend holds. Every session a dialog opens names the same id, so there is no chain to break: a failed open, a preset re-open after the old session closed, and two opens at once all compare against the one proposal (`provenance_test.rs`). `State::credited` answers at `sync_start`: a person's own dialog is `user`, a proposal its proposer's, and `Initiator::after_review` turns Ask Cmdr's into `agentEdited` when the plan now differs: folders or mode against the proposal, options against the proposal for the keys it named and against what the dialog first opened with for the rest (the person's remembered settings fill those), or any row whose action isn't its plan default. It's a diff, ❌ never a touch: a pick put back, or a preset that lands on the proposed plan, is no edit. An outside client's proposal stays `aiClient` whatever changed (#1994's per-agent identity revisits that). An id the backend doesn't hold (evicted past 32, or made up) credits `aiClient`: fail closed, ❌ never the person. Show filters aren't part of the plan. The id is the webview's relay until TC4b seals it (`docs/specs/typed-core-plan.md`).

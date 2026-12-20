@@ -63,5 +63,21 @@
   "@securityNotices.updateNotGenuine.openWebsite": {
     "sourceHash": "077f325",
     "sameAsSourceJustification": "The button 'Open' is the settled Dutch imperative (terms.json open: button Open, like Finder) and getcmdr.com is a kept address; matches the shipped 'Open de gids … op getcmdr.com'."
+  },
+  "securityNotices.agentGrantsOff.title": "Agents krijgen geen toegang in deze kopie van Cmdr",
+  "@securityNotices.agentGrantsOff.title": {
+    "sourceHash": "babf22a"
+  },
+  "securityNotices.agentGrantsOff.body": "Agents krijgen geen toegang in deze kopie van Cmdr, dus hun aanroepen komen niet door.",
+  "@securityNotices.agentGrantsOff.body": {
+    "sourceHash": "8221067"
+  },
+  "securityNotices.agentGrantsSetAside.title": "Cmdr heeft opzijgezet wat agents mogen doen",
+  "@securityNotices.agentGrantsSetAside.title": {
+    "sourceHash": "4dc772a"
+  },
+  "securityNotices.agentGrantsSetAside.body": "Cmdr kon niet lezen wat agents mogen doen en heeft dat daarom opzijgezet. Sta elke agent opnieuw toe als die erom vraagt.",
+  "@securityNotices.agentGrantsSetAside.body": {
+    "sourceHash": "ed3d6ae"
   }
 }

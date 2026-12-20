@@ -40,6 +40,7 @@ use crate::file_system::volume::UnlockOutcome;
 use crate::ui_state::archive_password::{ArchivePasswordPrompt, ArchivePasswordPromptStore, ArchivePromptMode};
 
 use super::{AckSignal, DEFAULT_ACK_TIMEOUT, ToolError, ToolResult, expand_user_path, wait_for_ack};
+use crate::tools::refusal_tokens;
 
 /// The soft-dialog id the prompt registers under, shared by the ack and the
 /// operation-start gate's `blockingDialog`.
@@ -129,47 +130,49 @@ fn live_prompt<R: Runtime>(app: &AppHandle<R>) -> Result<(ArchivePasswordPrompt,
     app.try_state::<ArchivePasswordPromptStore>()
         .and_then(|store| store.get().map(|prompt| (prompt, store.generation())))
         .ok_or_else(|| {
-            ToolError::invalid_params(
+            ToolError::refused(
+                refusal_tokens::NO_PASSWORD_PROMPT,
                 "Nothing is asking for a password. Either nothing hit an encrypted archive or a locked backup \
                  repo, or the prompt was already answered or cancelled. Read cmdr://state dialogs.",
             )
-            .with_data(json!({ "outcome": "no_password_prompt" }))
         })
 }
 
 /// A refusal that names what IS being asked, so the caller can retry against the
 /// live prompt rather than guess.
 fn different_container(prompt: &ArchivePasswordPrompt, asked_for: &str) -> ToolError {
-    ToolError::invalid_params(format!(
-        "The prompt is asking about '{}', not '{asked_for}', so nothing was tried. \
-         Answer the one that is up, naming its path from cmdr://state dialogs.",
-        prompt.archive_path
-    ))
-    .with_data(json!({
-        "outcome": "different_container",
-        "container": prompt.container.token(),
-        "name": prompt.archive_name,
-        "path": prompt.archive_path,
-        "mode": prompt.mode.token(),
-    }))
+    ToolError::refused(
+        refusal_tokens::DIFFERENT_CONTAINER,
+        format!(
+            "The prompt is asking about '{}', not '{asked_for}', so nothing was tried. \
+             Answer the one that is up, naming its path from cmdr://state dialogs.",
+            prompt.archive_path
+        ),
+    )
+    .fact("container", prompt.container.token())
+    .fact("name", &prompt.archive_name)
+    .fact("path", &prompt.archive_path)
+    .fact("mode", prompt.mode.token())
 }
 
 /// The container couldn't be asked at all. Typed per reason, and never carrying
 /// the password (the error never held it).
 fn unlock_refused(error: UnlockError) -> ToolError {
     match error {
-        UnlockError::NotLocked | UnlockError::VolumeNotFound { .. } => ToolError::invalid_params(
+        UnlockError::NotLocked | UnlockError::VolumeNotFound { .. } => ToolError::refused(
+            refusal_tokens::NOT_LOCKED,
             "The prompt's path no longer leads to anything locked, so nothing was tried. Read cmdr://state.",
+        ),
+        UnlockError::TimedOut => ToolError::refused(
+            refusal_tokens::TIMED_OUT,
+            "Checking the password took too long; nothing was kept. Try again.",
         )
-        .with_data(json!({ "outcome": "not_locked" })),
-        UnlockError::TimedOut => {
-            ToolError::internal("Checking the password took too long; nothing was kept. Try again.")
-                .with_data(json!({ "outcome": "timed_out" }))
-        }
-        UnlockError::Cancelled | UnlockError::Volume { .. } => {
-            ToolError::internal("Couldn't reach the archive or repo to check the password; nothing was kept.")
-                .with_data(json!({ "outcome": "unreachable" }))
-        }
+        .with_internal_code(),
+        UnlockError::Cancelled | UnlockError::Volume { .. } => ToolError::refused(
+            refusal_tokens::UNREACHABLE,
+            "Couldn't reach the archive or repo to check the password; nothing was kept.",
+        )
+        .with_internal_code(),
     }
 }
 
@@ -347,14 +350,14 @@ mod tests {
     fn answering_a_different_container_is_a_refusal_carrying_the_live_one() {
         let error = different_container(&prompt(ArchivePromptMode::Browse), "/tmp/other.zip");
         let data = error.data.expect("the refusal carries data");
-        assert_eq!(data["outcome"], "different_container");
+        assert_eq!(data["refusal"], "different_container");
         assert_eq!(data["path"], "/tmp/photos.zip");
     }
 
     #[test]
     fn every_refusal_reason_is_typed() {
         let outcome =
-            |error: UnlockError| unlock_refused(error).data.expect("the refusal carries data")["outcome"].clone();
+            |error: UnlockError| unlock_refused(error).data.expect("the refusal carries data")["refusal"].clone();
         assert_eq!(outcome(UnlockError::NotLocked), "not_locked");
         assert_eq!(outcome(UnlockError::TimedOut), "timed_out");
         assert_eq!(

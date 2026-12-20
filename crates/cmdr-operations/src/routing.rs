@@ -79,6 +79,11 @@ fn validate_leaves_for_route(
     dest_path: &AppPath,
     into_zip: bool,
 ) -> Result<(), WriteOperationError> {
+    // Sources that keep their own names have nothing to check, and a both-local route would
+    // convert every path to native text for it first (4.7 ms of a 10,000-file start).
+    if leaves.names_nothing() {
+        return Ok(());
+    }
     let local_roots = native_roots(source_volume.as_ref(), dest_volume.as_ref());
     let (Some((src_root, _)), false) = (local_roots, into_zip) else {
         return validate_transfer_leaves_at(leaves, source_paths, dest_path);
@@ -260,7 +265,7 @@ impl crate::Operations {
     /// and which route it is: refused whole when the batch straddles a route boundary
     /// ([`Self::source_on_another_volume`]), or when nothing is registered under
     /// `volume_id`.
-    async fn one_source_volume(
+    pub(crate) async fn one_source_volume(
         &self,
         volume_id: &str,
         sources: &[AppPathBuf],
@@ -376,6 +381,9 @@ impl crate::Operations {
         initiator: Initiator,
         expected_sources: Option<ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        // An agent's answers decide every policy that would ask a person, so no
+        // engine below reads one (`VolumeCopyConfig::held_to_its_answers`).
+        let config = config.held_to_its_answers();
         // Route a source a route serves to its read-only volume: an archive-inner
         // batch to its `ArchiveVolume` (extract-out), a snapshot path to the repo's
         // `GitPortalVolume` (copy out of `.git/branches/<name>/…`). Both then read
@@ -418,6 +426,7 @@ impl crate::Operations {
         .await?;
 
         if into_zip {
+            refuse_zip_edit_when_rollbackable(config.answers.as_ref(), &dest_app)?;
             return self
                 .route_archive_copy_into_with_provenance(
                     events,
@@ -468,7 +477,10 @@ impl crate::Operations {
         config: VolumeCopyConfig,
         initiator: Initiator,
         expected_sources: Option<ExpectedSources>,
+        #[cfg(not(target_family = "wasm"))] mut clock: crate::StartClock,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        // As `route_volume_copy` does.
+        let config = config.held_to_its_answers();
         let typed_sources = source_paths;
         // Never the person's own home folder, nor a folder holding it: a move onto
         // another volume is copy-then-delete (`home_folder.rs`).
@@ -521,6 +533,11 @@ impl crate::Operations {
             into_zip,
         )?;
 
+        #[cfg(not(target_family = "wasm"))]
+        clock.lap("the home-folder guard, the volumes, and the leaves");
+        if out_of_zip || into_zip {
+            refuse_zip_edit_when_rollbackable(config.answers.as_ref(), &dest_app)?;
+        }
         if out_of_zip {
             refuse_landing_on_its_own_archive(
                 &source_volume,
@@ -541,6 +558,7 @@ impl crate::Operations {
                     dest_volume,
                     dest_app,
                     config,
+                    initiator,
                 )
                 .await;
         }
@@ -564,7 +582,7 @@ impl crate::Operations {
                 .await;
         }
 
-        self.move_between_volumes(
+        self.move_between_volumes_timed(
             events,
             source_volume_id,
             source_volume,
@@ -576,6 +594,8 @@ impl crate::Operations {
             TargetNames::default(),
             initiator,
             expected_sources,
+            #[cfg(not(target_family = "wasm"))]
+            clock,
         )
         .await
     }
@@ -644,6 +664,9 @@ impl crate::Operations {
         initiator: Initiator,
         expected_sources: Option<ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        // The stopwatch runs from here, so a local move's laps include the routing (#1952).
+        #[cfg(not(target_family = "wasm"))]
+        let mut clock = crate::StartClock::new("move start");
         // A path the list names twice is one item (`wire_paths::distinct_sources`).
         let source_paths = distinct_sources(source_paths);
         // `x/link/` names the link, ❌ never its target (`wire_paths.rs`): the route
@@ -658,6 +681,8 @@ impl crate::Operations {
             dest_path: dest_path.clone(),
             config: config.clone(),
         };
+        #[cfg(not(target_family = "wasm"))]
+        clock.lap("collapsing repeats and the retry recipe");
         let started = self
             .route_volume_move(
                 events,
@@ -668,6 +693,8 @@ impl crate::Operations {
                 config,
                 initiator,
                 expected_sources,
+                #[cfg(not(target_family = "wasm"))]
+                clock,
             )
             .await?;
         retry::attach(self, &started.operation_id, recipe);
@@ -786,6 +813,7 @@ impl crate::Operations {
         encryption: Option<CompressEncryption>,
         initiator: Initiator,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        let config = config.held_to_its_answers();
         // A path the list names twice is one item (`wire_paths::distinct_sources`).
         let source_paths = distinct_sources(source_paths);
         // Route a routed source batch to its read-only volume, so compressing reads
@@ -829,9 +857,26 @@ impl crate::Operations {
             config.preview_id.clone(),
             initiator,
             config.os_junk_files,
+            config.answers,
         )
         .await
     }
+}
+
+/// A copy or move into or out of an archive rewrites it in place, which no undo reverses
+/// (`ZipEditUnsupported`). An operation told it's fully rollbackable (`requires_rollbackable`) is
+/// refused here, before any archive code runs: invariant 9 of the agent-access plan. `at` names
+/// the place it was headed for.
+fn refuse_zip_edit_when_rollbackable(
+    answers: Option<&super::types::StartAnswers>,
+    at: &AppPath,
+) -> Result<(), WriteOperationError> {
+    if answers.is_some_and(|answers| answers.requires_rollbackable) {
+        return Err(WriteOperationError::DestinationExists {
+            path: at.wire().into_owned(),
+        });
+    }
+    Ok(())
 }
 
 mod destination;

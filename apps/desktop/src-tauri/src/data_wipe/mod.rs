@@ -134,7 +134,9 @@ fn run<R: Runtime>(app: &AppHandle<R>) -> WipeReport {
         &roots.identifier,
         crate::secrets::store(),
         &crate::secrets::item_name(),
-        &OsHost,
+        &OsHost {
+            data_dir: roots.data_dir.clone(),
+        },
     );
     log::info!(target: "data_wipe", "done, {} leftover(s)", report.leftovers.len());
     // Only the first wipe's plan is kept; a second one plans the same paths.
@@ -188,7 +190,10 @@ pub fn sweep_interrupted<R: Runtime>(app: &AppHandle<R>) {
 /// The real outside world: macOS preferences go through `defaults`, which tells `cfprefsd` to
 /// drop its in-memory copy (deleting the plist alone, it writes the file straight back), and
 /// Windows' jump list through `shell_open`.
-struct OsHost;
+struct OsHost {
+    /// The data dir the grant store's keychain account is named after.
+    data_dir: std::path::PathBuf,
+}
 
 /// `defaults` answers in milliseconds; this only bounds a wedged `cfprefsd`.
 const DEFAULTS_DEADLINE: Duration = Duration::from_secs(5);
@@ -214,5 +219,9 @@ impl execute::WipeHost for OsHost {
 
     fn clear_jump_list(&self) {
         crate::shell_open::clear_jump_list();
+    }
+
+    fn forget_agent_grants(&self) {
+        crate::grants::store::forget(&self.data_dir);
     }
 }

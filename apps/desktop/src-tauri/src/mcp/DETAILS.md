@@ -7,7 +7,78 @@ live in `CLAUDE.md`.
 
 Carries `crate::tools` to outside AI clients over the Model Context Protocol. What a client may do is `admit`'s call, not the transport's: `../tools/DETAILS.md` § The rule.
 
+Two doors, one `CmdrMcpHandler`: the agent socket (§ The agent socket), in every build, and the HTTP server below, only
+where `server::HTTP_DOOR` holds (debug and `playwright-e2e` builds). The handler's `Door` decides one thing, the caller
+`admit` sees, so the tool table, `show_strings`, the typed errors, and the log rules are the same on both.
+
 ## Architecture
+
+### The agent socket
+
+What the bundled `cmdr mcp` (`crates/cmdr-cli/DETAILS.md`) forwards to, and the only door in a release build.
+
+- **Where**: `<data_dir>/agent-socket/cmdr.sock` (Unix) or `\\.\pipe\cmdr-agent-<hash of the data dir>` (Windows),
+  both from `cmdr_cli::address`, which the binary uses too. One per data dir, the instance lock's unit.
+- **Who may connect** (`unix.rs`, `windows.rs`): the folder is created `0700`, tightened if it's looser, and refused if
+  it isn't a folder this user owns; the socket is `0600`. A socket file already there is stale (the instance lock rules
+  out another Cmdr) and replaced; anything else at the path is left alone and the socket doesn't start (`Occupied`). A
+  data dir deep enough to overflow `sun_path` gets no socket (`AddressTooLong`), said in the log and by `cmdr`. The
+  pipe: an owner-only DACL, remote clients refused, `first_pipe_instance` so a squatted name fails the start.
+- **Who did connect** (`socket/peer.rs`, one `platform/` arm per OS): worked out once at accept into a `SocketPeer`
+  (is the peer our own `cmdr`; the `IdentityLevel`; the agent's `AgentCall`: key, id, label). Each arm gathers
+  `AgentFacts` from the kernel (peer credentials, the audit token, the signature of the agent's binary, the agent's
+  parent for "started by"), and ONE pure rule, `agent_from_facts`, makes the `AgentKey` and `AgentLabel`
+  (`docs/specs/agent-grants-plan.md` § 2). The level comes from `platform/signing.rs`'s `level_from`, which only the
+  macOS and Windows arms reach. A trusted signature (macOS: anchored to Apple, with an identifier) is a
+  `CodeIdentity` key; anything else (ad hoc, unsigned, Windows, Linux) is an `Executable` key by its path. A name is
+  as strong as its source: a signature-sealed bundle name (or identifier) is the agent's name; an `Info.plist` beside
+  an ad hoc or unsigned binary never is, so that agent is its file name, with its folder and "signed only on this
+  Mac". The self-declared client name (`initialize`'s `clientInfo.name`) goes in the label per call and never in the
+  key or the id. A peer the kernel can't name has no agent (no key, no request, no grant) and reads as `Unknown`; one
+  that exits before the lookup does too (the audit token resolves to nothing), as does a recycled parent pid (unique
+  ids on macOS, start times on Linux and Windows). Logged at INFO with the agent id, level, and view case in the clear
+  and the path through `LogPrivate`.
+- **Same user only** (`unix.rs`): the accept loop closes a peer whose effective uid isn't ours (`same_user`), before
+  anything else is read about it. The Windows pipe keeps its DACL.
+- **The dev sibling rule** (`peer::is_dev_sibling`, fed `E2E_HONORED`): in a debug or `playwright-e2e` build the peer
+  counts as our `cmdr` when it's `cmdr-cli` in the running app's own folder, so a dev agent is `cmdr-cli`'s parent, as
+  in release. The release arm is always `false` (a debug test covers it). Linux and Windows still match `cmdr` by file
+  name in every build, since neither can prove it.
+- **Which sentence a surface says** (`apps/desktop/src-tauri/src/grants/view.rs`'s `agent_view`): one `AgentView` case per row of the plan's § 2
+  table; the grant dialog and Settings render it. Unsigned or ad hoc agents may hold a grant with the weak defaults
+  (the plan's Open question 4, recommended answer, not yet confirmed by David); if he decides no, only the defaults and
+  the request flow change.
+- **The pin** (`pinned.rs`): after every read that brought bytes, `PeerPin::still_the_same`; when it says no, those
+  bytes are taken back, the read fails, and the session ends. macOS compares the audit token pinned at accept (an
+  `exec` bumps its pid version); Linux checks the pidfd and `/proc/<pid>/exe`; Windows that the process held open
+  since accept still runs.
+- **Serving** (`mod.rs`): `rmcp` over the split stream (`ServiceExt::serve` with an `AsyncRead`/`AsyncWrite` pair),
+  one session per connection, under a `CancellationToken` that `stop_socket` cancels, so stopping ends every session,
+  not only the accept loop. `stop_socket` removes the socket file; a crash leaves it, and the next start replaces it.
+- **Lifecycle**: `agents.enabled` is the socket's one switch, in every build. `set_agent_socket` starts and stops it (a start is refused under the organization's `DisableAgentAccess`, `managed_policy/DETAILS.md` § Key catalog)
+  (idempotent), launch goes through `start_mcp_server_background(app, agents, config)`, and the settings window's
+  switch through `set_agents_enabled`. `start_mcp_server` and `rebind_interactive` are the HTTP door's alone
+  (`developer.mcpEnabled`), so the two switches never touch each other. `stop_mcp_server` (shutdown, data wipe) stops both;
+  `stop_http_and_wait` is the door's disable and `rebind_interactive`'s retire step stops the door alone
+  (`rebinding_the_http_door_leaves_the_agent_socket_listening`). A socket that won't start is the caller's error.
+- **The environment's say** (`CMDR_MCP_ENABLED`): `config::resolve_enabled`, a pure rule over `E2E_HONORED`
+  (`tools/policy.rs`, the one constant `HTTP_DOOR` shares). Honored only in debug and `playwright-e2e` builds, where it
+  decides both doors. A release build reads past it, since an env var can be set for every process at once
+  (`launchctl setenv`); `a_release_build_ignores_cmdr_mcp_enabled` pins the release arm from a debug test.
+
+**Decision: a socket caller is never in direct mode** (`Caller::Socket`, built only by `ToolCtx::for_socket`), in every
+build. It's the door users' agents use, so it gets the rule users get; `admit` answers its cells exactly as
+`External { direct: false }`'s until the grant milestones give `Standing` a say. `for_socket` takes the one `Lookup` the
+call made (standing and agent together), so a call can't pair a standing with another agent.
+
+**Decision: release builds have no HTTP door** (David, 2026-12-15). No port, no token on disk, no DNS-rebinding
+surface. It's a compile-time constant checked at the only TCP bind (`bind_listener`) and at both start paths, so the
+code stays compiled (and tested) while a release binary can't listen on TCP. `rebind_interactive` answers `Stopped`
+there, and the settings hide the door's switch and port by the `mcpHttpDoor` capability.
+
+Verified end to end on macOS 27.2 (debug build, `CMDR_DATA_DIR` in `/tmp`, 2026-12-19): `cmdr-cli mcp` initialized, listed
+74 tools, called `list_volumes`, and got `directModeOff` for `inspect_file`; the log named the peer `level=unknown`
+(an ad hoc dev `cmdr`).
 
 ### Server (`server.rs`)
 
@@ -138,6 +209,9 @@ If `CMDR_MCP_TOKEN` is set and non-empty (after trim) when the server starts, th
 
 ### Connecting an external MCP client
 
+Users' agents connect with `cmdr mcp` (`docs/tooling/mcp.md` § Connecting with `cmdr mcp`): no port, no token. The
+rest of this section is the debug-build HTTP door.
+
 The way that keeps the per-launch token is a client that reads `mcp.port` and `mcp.token` for every request: David's Claude Code sessions reach Cmdr through the `mcp-slim` stdio proxy that does exactly that (`docs/tooling/mcp.md` § Authentication), so a relaunch needs no reconnect. A client that can only send a static header needs the fixed token instead: export `CMDR_MCP_TOKEN` for the running Cmdr and add a matching header to the client's server entry:
 
 ```json
@@ -159,13 +233,13 @@ Without that header every `/mcp` request is refused (§ What's authenticated). T
 
 There are two start paths. **Startup** (`start_mcp_server` → `start_mcp_server_background`, fire-and-forget) binds with `BindMode::ProbeOnCollision` and serves. **Interactive** settings changes go through `rebind_interactive` instead, which is the race-free core and is **bind-new-before-stop**: it binds the new listener (`BindMode::Exact`) *before* retiring the old server, so (a) a busy port leaves the existing server untouched and returns `McpServerOutcome::PortInUse`, (b) a successful change never drops an in-flight request, and (c) we never collide with our own still-open socket. The pure `decide_rebind_action(strategy, actual_port)` short-circuits a re-apply of the live pinned port to `NoOp` (the guard against Exact-binding a port we already hold). Both paths funnel into `serve_on`, which stores `MCP_ACTUAL_PORT`, mints + writes the bearer token, writes `<data_dir>/mcp.port` (owner-only, atomic tempfile + fsync + rename — see `port_file.rs`), caches the data dir in `MCP_PORT_FILE_DIR`, and spawns the serve task into `MCP_HANDLE`. The token is a fresh CSPRNG value by default, or the `CMDR_MCP_TOKEN` env value when set non-empty (see Authentication § override).
 
-**Stopping has two flavors, and the difference is load-bearing.** `stop_mcp_server()` (sync) only `abort()`s the task — `abort()` *requests* cancellation, so the listener socket may linger briefly after it returns. That's fine for app shutdown (process exiting) and for the retire-the-old-server step inside `rebind_interactive` (the new listener is already up on a *different* port, no contention). `stop_mcp_server_and_wait()` (async) aborts **and awaits the handle**, guaranteeing the socket is released before returning; the interactive disable path (`set_mcp_enabled(false)`) uses it so an immediate re-enable on the **same** port binds cleanly instead of racing a not-yet-closed socket. Both clear `MCP_TOKEN` to None (so `validate_token` fails closed) and remove the port + token files; the crash path resets `MCP_ACTUAL_PORT` to 0 the same way. `is_mcp_running()` reads `MCP_ACTUAL_PORT != 0`.
+**Stopping has two flavors, and the difference is load-bearing.** `stop_mcp_server()` (sync) only `abort()`s the task — `abort()` *requests* cancellation, so the listener socket may linger briefly after it returns. That's fine for app shutdown (process exiting) and for the retire-the-old-server step inside `rebind_interactive` (the new listener is already up on a *different* port, no contention). `stop_http_and_wait()` (async) aborts **and awaits the handle**, guaranteeing the socket is released before returning; the interactive disable path (`set_mcp_enabled(false)`) uses it so an immediate re-enable on the **same** port binds cleanly instead of racing a not-yet-closed socket. Both clear `MCP_TOKEN` to None (so `validate_token` fails closed) and remove the port + token files; the crash path resets `MCP_ACTUAL_PORT` to 0 the same way. `http_running()` reads `MCP_ACTUAL_PORT != 0`; `is_mcp_running()` is either door.
 
 The live-control commands (`set_mcp_enabled`, `set_mcp_port`, no restart needed) return a typed `McpServerOutcome` (`Running { port }` / `Stopped` / `PortInUse { requested }`) so the frontend branches on `kind`, never a message string; the wire shape is pinned by `mcp_server_outcome_json_shape`. The frontend shows "(ephemeral)" when the setting was 0, "(port N was in use)" when a *startup* probe landed off the pinned port, and on `PortInUse` keeps the server on its current port while offering the suggested free port (`findAvailablePort`). If the server crashes mid-serve, `MCP_ACTUAL_PORT` resets to 0 but the on-disk file may linger; external readers retry on `ECONNREFUSED`. Check logs for "MCP server crashed" errors.
 
 ### Live MCP control only works from the settings window
 
-`McpServerSection.svelte` subscribes to `developer.mcpEnabled` and `developer.mcpPort` changes and calls the Tauri commands directly. The main window's `settings-applier.ts` intentionally does NOT handle these settings to avoid double-firing (both windows receive setting change events). This means if an MCP tool changes `developer.mcpEnabled` via the settings bridge while the settings window is closed, the setting is saved but the server state doesn't change until the next app restart. This is acceptable, since an MCP tool toggling its own server is circular.
+`McpServerSection.svelte` subscribes to `agents.enabled` (`set_agents_enabled`), `developer.mcpEnabled`, and `developer.mcpPort` changes and calls the Tauri commands directly. The main window's `settings-applier.ts` intentionally does NOT handle these settings to avoid double-firing (both windows receive setting change events). This means if an MCP tool changes `developer.mcpEnabled` via the settings bridge while the settings window is closed, the setting is saved but the server state doesn't change until the next app restart. This is acceptable, since an MCP tool toggling its own server is circular.
 
 ### Error codes are JSON-RPC standard
 

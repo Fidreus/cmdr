@@ -47,6 +47,12 @@ export function managedPolicySummary(view: ManagedPolicyView): ManagedSummaryLin
       value: tString('settings.managed.summary.smbEncryptionRequired'),
     })
   }
+  if (view.agentAccessDisabled) {
+    lines.push({
+      label: tString('settings.managed.summary.agentAccess'),
+      value: tString('settings.managed.summary.agentAccessOff'),
+    })
+  }
   return lines
 }
 

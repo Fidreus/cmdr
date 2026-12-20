@@ -591,7 +591,7 @@ async fn the_query_paths_pass_the_agent_path_door() {
         .await
         .expect_err("above the root");
     let data = refused.data.expect("typed data");
-    assert_eq!(data["reason"], "pathOffRoot");
+    assert_eq!(data["refusal"], "pathOffRoot");
     assert_eq!(data["field"], "path");
 }
 

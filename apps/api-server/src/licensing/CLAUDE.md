@@ -37,10 +37,10 @@ signing, id namespaces), `license-issuance.ts` (the D1 ledger), `refunds.ts` (re
 - **Paddle preserves `custom_data` key casing**, so it's `organizationName`, ❌ never `organization_name`.
 - **A license we hand out lives in our ledger, not in Paddle.** `/validate` dispatches on the id namespace: `txn_` asks
   Paddle, anything else resolves from `license_issuance` where `source = 'manual'`. For a `txn_` id the table only takes
-  the license AWAY (`revoked_at`, set by a refund, DETAILS § Refunds); ❌ never let it grant one, a canceled
-  subscription would keep validating. Minting refuses without a `note`. DETAILS § Manual licenses.
+  the license AWAY (`revoked_at`, DETAILS § Refunds); ❌ never let it grant one. It only supplies the display name, the
+  one signed into the key (DETAILS § Organization name). Minting needs a `note`. DETAILS § Manual licenses.
 - **`/admin/licenses` reports OUR records, ❌ never Paddle's truth.** `active` on a `paddle` row means we fulfilled the
   purchase; whether the subscription still runs only Paddle knows. DETAILS § The licenses listing.
 
-Fulfillment states, webhook verification and its replay window, price-ID mapping, device sets, and the sandbox runbooks:
-`DETAILS.md`. Read it before any non-trivial work here: editing, planning, reorganizing, or advising.
+Fulfillment states, the replay window, price IDs, device sets, and sandbox runbooks: `DETAILS.md`. Read it before any
+non-trivial work here.

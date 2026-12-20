@@ -1,5 +1,5 @@
 /**
- * IPC contract tests for the destructive write commands: `move_files`, `delete_files`,
+ * IPC contract tests for the destructive write commands: `move_between_volumes`, `delete_files`,
  * `trash_files`.
  *
  * These verify the **boundary**: that the typed bindings send the right snake_case
@@ -28,39 +28,46 @@ const happyResult: WriteOperationStartResult = {
   operationType: 'move',
 }
 
-describe('commands.moveFiles', () => {
-  it('invokes move_files with snake_case payload keys (sources, destination, config)', async () => {
+describe('commands.moveBetweenVolumes', () => {
+  it('invokes move_between_volumes with camelCase payload keys (volumes, paths, config)', async () => {
     const ipc = installIpcMock()
-    ipc.mock('move_files', () => happyResult)
+    ipc.mock('move_between_volumes', () => happyResult)
 
-    const sources = ['/a/foo.txt', '/a/bar.txt']
-    const destination = '/b'
+    const sourcePaths = ['/a/foo.txt', '/a/bar.txt']
     const config = {
       progressIntervalMs: 250,
       conflictResolution: 'rename' as const,
-      dryRun: false,
       maxConflictsToShow: 50,
     }
 
-    const result = await commands.moveFiles(sources, destination, config, 'user')
+    const result = await commands.moveBetweenVolumes('root', sourcePaths, 'root', '/b', config, 'user')
 
     expect(result).toEqual({ status: 'ok', data: happyResult })
     expect(ipc.calls).toHaveLength(1)
     expect(ipc.calls[0]).toEqual({
-      command: 'move_files',
-      payload: { sources, destination, config, initiator: 'user' },
+      command: 'move_between_volumes',
+      payload: {
+        sourceVolumeId: 'root',
+        sourcePaths,
+        destVolumeId: 'root',
+        destPath: '/b',
+        config,
+        initiator: 'user',
+      },
     })
   })
 
   it('passes null config through as null (not omitted)', async () => {
     const ipc = installIpcMock()
-    ipc.mock('move_files', () => happyResult)
+    ipc.mock('move_between_volumes', () => happyResult)
 
-    await commands.moveFiles(['/a/x'], '/b', null, 'user')
+    await commands.moveBetweenVolumes('root', ['/a/x'], 'root', '/b', null, 'user')
 
-    expect(ipc.lastCall('move_files')?.payload).toEqual({
-      sources: ['/a/x'],
-      destination: '/b',
+    expect(ipc.lastCall('move_between_volumes')?.payload).toEqual({
+      sourceVolumeId: 'root',
+      sourcePaths: ['/a/x'],
+      destVolumeId: 'root',
+      destPath: '/b',
       config: null,
       initiator: 'user',
     })
@@ -68,11 +75,11 @@ describe('commands.moveFiles', () => {
 
   it('surfaces a WriteOperationError variant on the error branch', async () => {
     const ipc = installIpcMock()
-    ipc.mock('move_files', () => {
+    ipc.mock('move_between_volumes', () => {
       throw { type: 'source_not_found', path: '/a/missing.txt' }
     })
 
-    const result = await commands.moveFiles(['/a/missing.txt'], '/b', null, 'user')
+    const result = await commands.moveBetweenVolumes('root', ['/a/missing.txt'], 'root', '/b', null, 'user')
 
     expect(result.status).toBe('error')
     if (result.status === 'error') {

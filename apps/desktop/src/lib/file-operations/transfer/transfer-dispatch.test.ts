@@ -4,8 +4,8 @@
  * Birth is a pure function of the config now, so these cases need no dialog, no
  * session, and no event plumbing: call `dispatchTransferOperation` and look at
  * which mocked command it reached for. The routing that isn't obvious from the
- * operation type is the archive one — a move into or out of a `.zip` must leave
- * the local fast path even when both sides share a volume id.
+ * operation type is the move one: there is one move door, and the frontend picks no
+ * engine for it. The backend routes a local move, a `.zip` either way, and the rest.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -15,7 +15,6 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   moveBetweenVolumes: vi.fn(() => Promise.resolve({ operationId: 'op-1', operationType: 'move' })),
   renameByMove: vi.fn(() => Promise.resolve({ operationId: 'op-1', operationType: 'move' })),
   compressFiles: vi.fn(() => Promise.resolve({ operationId: 'op-1', operationType: 'copy' })),
-  moveFiles: vi.fn(() => Promise.resolve({ operationId: 'op-1', operationType: 'move' })),
   deleteFiles: vi.fn(() => Promise.resolve({ operationId: 'op-1', operationType: 'delete' })),
   trashFiles: vi.fn(() => Promise.resolve({ operationId: 'op-1', operationType: 'trash' })),
   changeAttributes: vi.fn(() => Promise.resolve({ operationId: 'op-1', operationType: 'attributes' })),
@@ -44,7 +43,6 @@ import {
   moveBetweenVolumes,
   renameByMove,
   compressFiles,
-  moveFiles,
   deleteFiles,
   trashFiles,
   changeAttributes,
@@ -108,162 +106,34 @@ describe('dispatchTransferOperation: routing', () => {
     expect(copyBetweenVolumes).toHaveBeenCalledTimes(1)
   })
 
-  it('dispatches a local move through moveFiles', async () => {
-    await dispatchTransferOperation(makeConfig({ operationType: 'move', sourceVolumeId: 'root', destVolumeId: 'root' }))
-    expect(moveFiles).toHaveBeenCalledTimes(1)
-    expect(moveBetweenVolumes).not.toHaveBeenCalled()
-  })
-
-  it('dispatches a cross-volume move through moveBetweenVolumes', async () => {
-    await dispatchTransferOperation(
-      makeConfig({ operationType: 'move', sourceVolumeId: 'mtp-1', destVolumeId: 'root' }),
-    )
-    expect(moveBetweenVolumes).toHaveBeenCalledTimes(1)
-    expect(moveFiles).not.toHaveBeenCalled()
-  })
-
-  it('routes a move INTO a zip through moveBetweenVolumes, not the local fast-path', async () => {
-    // Source and dest share the parent drive's `root` id (the zip lives on it), so
-    // the volume-id comparison alone would pick `moveFiles`. The dest PATH inside a
-    // `.zip` forces the cross-volume route (backend runs the archive-edit flow).
+  it.each([
+    ['a local move', 'root', 'root', ['/src/file.txt'], '/dst'],
+    ['a cross-volume move', 'mtp-1', 'root', ['/src/file.txt'], '/dst'],
+    ['a move INTO a zip', 'root', 'root', ['/left/file.txt'], '/left/foo.zip/inner'],
+    ['a move into the zip ROOT (F6 into an open zip)', 'root', 'root', ['/right/file-a.txt'], '/left/foo.zip'],
+    ['a move OUT of a zip', 'root', 'root', ['/left/foo.zip/inner.txt'], '/right'],
+    ['a move of the ARCHIVE FILE itself', 'root', 'root', ['/left/foo.zip'], '/right'],
+    ['a move of Office documents', 'root', 'root', ['/left/report.docx', '/left/sheet.xlsx'], '/right'],
+    ['a move out of a document container', 'root', 'root', ['/left/report.docx/word/document.xml'], '/right'],
+  ])('sends %s through moveBetweenVolumes, whatever the volumes and paths', async (_name, from, to, sources, dest) => {
+    // One move door: the backend's dispatcher asks "both local?" and "inside an archive?", so
+    // the frontend can't pick an engine wrongly, and the same call reaches every one of them.
     await dispatchTransferOperation(
       makeConfig({
         operationType: 'move',
-        sourceVolumeId: 'root',
-        destVolumeId: 'root',
-        sourcePaths: ['/left/file.txt'],
-        destinationPath: '/left/foo.zip/inner',
+        sourceVolumeId: from,
+        destVolumeId: to,
+        sourcePaths: sources,
+        destinationPath: dest,
       }),
     )
     expect(moveBetweenVolumes).toHaveBeenCalledTimes(1)
-    expect(moveFiles).not.toHaveBeenCalled()
+    expect(moveBetweenVolumes).toHaveBeenCalledWith(from, sources, to, dest, expect.anything(), 'user')
   })
 
-  it('routes a move into the zip ROOT through moveBetweenVolumes (the F6-into-an-open-zip case)', async () => {
-    // The destination shape the other cases missed: the pane sits AT `/left/foo.zip`,
-    // which is exactly where Enter on a zip lands you, so it's the ordinary way to
-    // F6 into an archive. Both ids are the parent drive's `root`, so only the
-    // destination path can catch this — and it has to be asked the WIDE question,
-    // because a destination names a container to write INTO. The narrow one says
-    // "the `.zip` file itself isn't inside an archive", the local `moveFiles` fast
-    // path runs, and the backend stats a regular file and refuses with
-    // "Destination must be a directory".
-    await dispatchTransferOperation(
-      makeConfig({
-        operationType: 'move',
-        sourceVolumeId: 'root',
-        destVolumeId: 'root',
-        sourcePaths: ['/right/file-a.txt'],
-        destinationPath: '/left/foo.zip',
-      }),
-    )
-    expect(moveBetweenVolumes).toHaveBeenCalledTimes(1)
-    expect(moveFiles).not.toHaveBeenCalled()
-  })
-
-  it('routes a move OUT of a zip through moveBetweenVolumes, not the local fast-path', async () => {
-    // Extract-out move: the SOURCE path is inside a `.zip` while both ids are `root`.
-    await dispatchTransferOperation(
-      makeConfig({
-        operationType: 'move',
-        sourceVolumeId: 'root',
-        destVolumeId: 'root',
-        sourcePaths: ['/left/foo.zip/inner.txt'],
-        destinationPath: '/right',
-      }),
-    )
-    expect(moveBetweenVolumes).toHaveBeenCalledTimes(1)
-    expect(moveFiles).not.toHaveBeenCalled()
-  })
-
-  it('keeps a move of the ARCHIVE FILE itself on the local fast-path', async () => {
-    // The other half of the boundary check, and the one a wide predicate gets
-    // wrong: `/left/foo.zip` names a real file on disk, so moving it is an
-    // ordinary same-drive move — no archive-edit flow, no cross-volume route.
-    // The backend agrees (its routing asks `path_is_inside_archive`, which is
-    // false for the `.zip` itself), so routing it cross-volume would be the FE
-    // inventing work the backend never asked for.
-    await dispatchTransferOperation(
-      makeConfig({
-        operationType: 'move',
-        sourceVolumeId: 'root',
-        destVolumeId: 'root',
-        sourcePaths: ['/left/foo.zip'],
-        destinationPath: '/right',
-      }),
-    )
-    expect(moveFiles).toHaveBeenCalledTimes(1)
-    expect(moveBetweenVolumes).not.toHaveBeenCalled()
-  })
-
-  it('keeps a move of an Office document on the local fast-path', async () => {
-    // A `.docx` is a browsable zip container, so the boundary check sees it. It's
-    // still a plain file: moving one is an ordinary same-drive move, and the
-    // narrow check is what keeps every Office-document move off the slow route.
-    await dispatchTransferOperation(
-      makeConfig({
-        operationType: 'move',
-        sourceVolumeId: 'root',
-        destVolumeId: 'root',
-        sourcePaths: ['/left/report.docx', '/left/sheet.xlsx'],
-        destinationPath: '/right',
-      }),
-    )
-    expect(moveFiles).toHaveBeenCalledTimes(1)
-    expect(moveBetweenVolumes).not.toHaveBeenCalled()
-  })
-
-  it('asks the destination a WIDER question than the source, in one move', async () => {
-    // The asymmetry in a single call, so neither side can be quietly changed to
-    // match the other. Source `/left/foo.zip` is an archive FILE being moved (an
-    // ordinary file: narrow says no); destination `/left/bar.zip` is an archive
-    // being written INTO (wide says yes). One `true` is enough to route, and it
-    // has to come from the destination.
-    await dispatchTransferOperation(
-      makeConfig({
-        operationType: 'move',
-        sourceVolumeId: 'root',
-        destVolumeId: 'root',
-        sourcePaths: ['/left/foo.zip'],
-        destinationPath: '/left/bar.zip',
-      }),
-    )
-    expect(moveBetweenVolumes).toHaveBeenCalledTimes(1)
-    expect(moveFiles).not.toHaveBeenCalled()
-  })
-
-  it('routes a move into a DOCUMENT container root cross-volume, where the archive edit runs', async () => {
-    // A `.docx` is a zip, and editable like one (#1736). Routing it cross-volume is
-    // what reaches the managed archive edit instead of a confusing "Destination
-    // must be a directory" from a fast path that should never have run.
-    await dispatchTransferOperation(
-      makeConfig({
-        operationType: 'move',
-        sourceVolumeId: 'root',
-        destVolumeId: 'root',
-        sourcePaths: ['/right/file-a.txt'],
-        destinationPath: '/left/report.docx',
-      }),
-    )
-    expect(moveBetweenVolumes).toHaveBeenCalledTimes(1)
-    expect(moveFiles).not.toHaveBeenCalled()
-  })
-
-  it('routes a move out of a DOCUMENT container cross-volume, where the archive edit runs', async () => {
-    // Writability is the backend's call, not the dispatcher's: this reaches
-    // `moveBetweenVolumes`, whose move out of the zip (`ensure_zip_writable`
-    // admits a `.docx`, `ArchiveFormat::Ooxml`) extracts, then deletes the part.
-    await dispatchTransferOperation(
-      makeConfig({
-        operationType: 'move',
-        sourceVolumeId: 'root',
-        destVolumeId: 'root',
-        sourcePaths: ['/left/report.docx/word/document.xml'],
-        destinationPath: '/right',
-      }),
-    )
-    expect(moveBetweenVolumes).toHaveBeenCalledTimes(1)
-    expect(moveFiles).not.toHaveBeenCalled()
+  it('sends a move with no destination volume to the boot volume', async () => {
+    await dispatchTransferOperation(makeConfig({ operationType: 'move', destVolumeId: undefined }))
+    expect(vi.mocked(moveBetweenVolumes).mock.calls[0][2]).toBe('root')
   })
 
   it('dispatches delete through deleteFiles', async () => {
@@ -427,8 +297,10 @@ it('forwards a Move target name to the local engine', async () => {
   await dispatchTransferOperation(
     makeConfig({ operationType: 'move', destinationPath: '/src', destinationName: 'renamed.txt' }),
   )
-  expect(moveFiles).toHaveBeenCalledWith(
+  expect(moveBetweenVolumes).toHaveBeenCalledWith(
+    'root',
     ['/src/file.txt'],
+    'root',
     '/src',
     expect.objectContaining({ destinationName: 'renamed.txt' }),
     'user',
@@ -465,7 +337,7 @@ describe('dispatchTransferOperation: OS junk files (#314)', () => {
     await dispatchTransferOperation(makeConfig({ osJunkFiles: 'skip' }))
     expect(sentOsJunk(copyBetweenVolumes, 4)).toBe('skip')
     await dispatchTransferOperation(makeConfig({ operationType: 'move', osJunkFiles: 'skip' }))
-    expect(sentOsJunk(moveFiles, 2)).toBe('skip')
+    expect(sentOsJunk(moveBetweenVolumes, 4)).toBe('skip')
     await dispatchTransferOperation(makeConfig({ operationType: 'compress', osJunkFiles: 'skip' }))
     expect(sentOsJunk(compressFiles, 4)).toBe('skip')
   })
@@ -514,7 +386,7 @@ describe('dispatchTransferOperation: what the queue row names', () => {
 
   it('says nothing when the split is unknown, so the row counts items instead', async () => {
     await dispatchTransferOperation(makeConfig({ operationType: 'move', fileCount: 2 }))
-    expect(vi.mocked(moveFiles).mock.calls[0][2]?.sourceKinds).toBeUndefined()
+    expect(vi.mocked(moveBetweenVolumes).mock.calls[0][4]?.sourceKinds).toBeUndefined()
   })
 })
 

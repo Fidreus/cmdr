@@ -35,6 +35,7 @@
 use serde_json::Value;
 
 use super::ToolError;
+use super::refusal_tokens;
 
 /// One way a params object contradicted the schema it was checked against. Ordered so a
 /// caller collecting violations across many objects (the rename boundary, row by row) reports
@@ -222,23 +223,20 @@ pub fn gate(tool: &str, schema: &Value, params: &Value) -> Result<(), ToolError>
     if problems.is_empty() {
         return Ok(());
     }
-    Err(ToolError::invalid_params(problems.message(tool)).with_data(problems.detail()))
+    let mut refusal = ToolError::refused(refusal_tokens::INVALID_PARAMS, problems.message(tool));
+    if let Value::Object(facts) = problems.detail() {
+        for (key, value) in facts {
+            refusal = refusal.fact(&key, value);
+        }
+    }
+    Err(refusal)
 }
 
-/// An optional list of strings, absent when `key` is missing or null. A present value that isn't
-/// all strings refuses: the gate reads no types, and a handler that took "not an array" for "not
-/// given" acts on something nobody named (`tag clear` on the whole selection).
+/// An optional list of strings, absent when `key` is missing or null, refusing a present value
+/// that isn't all strings: `cmdr_agent_tools::string_list_param` (which says why), as a
+/// [`ToolError`].
 pub fn string_list_param(params: &Value, key: &str) -> Result<Option<Vec<String>>, ToolError> {
-    let wrong_shape = || ToolError::invalid_params(format!("'{key}' must be an array of strings"));
-    match params.get(key) {
-        None | Some(Value::Null) => Ok(None),
-        Some(Value::Array(items)) => items
-            .iter()
-            .map(|item| item.as_str().map(str::to_string).ok_or_else(wrong_shape))
-            .collect::<Result<Vec<_>, _>>()
-            .map(Some),
-        Some(_) => Err(wrong_shape()),
-    }
+    cmdr_agent_tools::string_list_param(params, key).map_err(super::hosted::tool_error)
 }
 
 fn join(names: &[&String]) -> String {

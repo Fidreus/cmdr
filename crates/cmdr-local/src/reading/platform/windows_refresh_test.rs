@@ -115,7 +115,11 @@ fn the_watchers_single_entry_stat_reads_an_open_file_live() {
     let mut writer = open_writer(&dir);
     writer.write_all(&vec![b'x'; MORE]).expect("append");
 
-    let entry = crate::reading::get_single_entry(&dir.native().join("grow.log")).expect("stat");
+    let entry = crate::reading::get_single_entry(
+        &dir.native().join("grow.log"),
+        cmdr_fs::volume::host::VolumeHost::detached().listings(),
+    )
+    .expect("stat");
 
     assert_eq!(entry.size, Some((FIRST + MORE) as u64));
     drop(writer);

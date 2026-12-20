@@ -25,7 +25,10 @@
             "operationId": "<volatile>",
             "operationType": "move",
             "refused": null,
-            "topLevelSkipped": null
+            "topLevelSkipped": {
+              "files": 0,
+              "folders": 0
+            }
           }
         },
         {
@@ -33,7 +36,11 @@
           "payload": {
             "operationId": "<volatile>",
             "operationType": "move",
-            "volumeId": "Test root"
+            "skipped": {
+              "items": [],
+              "total": 0
+            },
+            "volumeId": null
           }
         }
       ],

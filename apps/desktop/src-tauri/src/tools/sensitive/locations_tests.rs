@@ -882,3 +882,22 @@ fn a_symlink_into_a_mail_or_browser_folder_is_refused_by_the_gate() {
         assert_eq!(gate_on(link, None, &[]), Err(GateStop::Protected(*reason)), "{rest}");
     }
 }
+
+#[test]
+fn a_long_s_spells_an_s_as_a_case_insensitive_volume_opens_it() {
+    // Unicode case folding maps `ſ` (U+017F) to `s`, so a case-folding lookup opens `~/.ssh` for `~/.ſsh`.
+    assert_eq!(classify_plain("/Users/someone/.ſsh/id_rsa"), Some(Credentials));
+    assert_eq!(classify_plain("/Users/someone/.aws/credentialſ"), Some(Credentials));
+    // The sharp s folds to `ss` on APFS too (verified 2026-12-20): `.ßh` opens `.ssh`.
+    assert_eq!(classify_plain("/Users/someone/.\u{df}h/id_rsa"), Some(Credentials));
+}
+
+#[test]
+fn an_invisible_character_spells_the_name_it_hides_in_as_hfs_plus_opens_it() {
+    // HFS+ ignores these code points when it looks a name up (the CVE-2014-9390 class: `.g\u{200C}it`
+    // opens `.git`), so a name carrying one is judged as the name without it.
+    for hidden in ['\u{200C}', '\u{200D}', '\u{200E}', '\u{202A}', '\u{206A}', '\u{FEFF}'] {
+        let path = format!("/Users/someone/.s{hidden}sh/id_rsa");
+        assert_eq!(classify_plain(&path), Some(Credentials), "{path:?}");
+    }
+}

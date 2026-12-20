@@ -181,6 +181,21 @@ boot prefixes into the host is out; no existing method answers "would you have s
 `SYSTEM_DIR_EXCLUDES` (search's default-hidden tier, in `cmdr_fs::system_dirs`) is a list the scanner deliberately does
 NOT apply.
 
+## One entry by path: the fifth concept added since the audit
+
+Added 2026-12-19 (#1993 M5), `HandleMethods` 42 → 43 with no new root promise. The agent's `folder_sizes` sizes many
+files and folders by path: a folder's total is `dir_stats`, but a FILE's size and a path's kind (a folder, a file, a
+link that earns no total) live only on the entry's row, and no read hands one row back. **`entry(volume_id, path)`** is
+that point read, through the same reader, routing, and firmlink wiring as `dir_stats`, so a stopped volume answers from
+its stored database too.
+
+Why no disposition fits: `list_children` answers a folder's rows only once the folder was LISTED, so a file under an
+unlisted folder (a row FSEvents verification upserted) would read as absent, and listing a 10,000-row folder to read one
+row of it pays the whole folder per path across up to 200 paths; folding the row into `dir_stats` would give a folder's
+totals a second meaning; and the direct-database read side (`read_pool`, `read_path`) would leave the app re-deriving
+the stored-index fallback and the SMB path mapping, which this crate owns. The row answers even when its parent was
+never listed: it is a fact about that entry, and only the folder's CONTENTS are a lower bound.
+
 ## A stopped volume's last scan: folded into `status`, no ceiling moved
 
 Added 2026-10-26 (#749). Ask Cmdr has to answer about a volume that isn't connected (a saved NAS share asleep at home):

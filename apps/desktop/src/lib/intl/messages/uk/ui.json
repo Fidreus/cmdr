@@ -192,9 +192,9 @@
   "@ui.confirmDialog.cancel": {
     "sourceHash": "19766ed"
   },
-  "ui.startedElsewhere.agent": "Це запустив Ask Cmdr.",
+  "ui.startedElsewhere.agent": "Це запустив агент.",
   "@ui.startedElsewhere.agent": {
-    "sourceHash": "ca967be"
+    "sourceHash": "539708e"
   },
   "ui.startedElsewhere.aiClient": "Це запустив клієнт ШІ.",
   "@ui.startedElsewhere.aiClient": {
@@ -312,8 +312,156 @@
   "@ui.toolAsk.indexing.forget.body": {
     "sourceHash": "f9c5160"
   },
+  "ui.toolAsk.pathWrite.copy.title": "{count, plural, =1 {Скопіювати цей елемент?} one {Скопіювати ці елементи?} few {Скопіювати ці елементи?} many {Скопіювати ці елементи?} other {Скопіювати ці елементи?}}",
+  "@ui.toolAsk.pathWrite.copy.title": {
+    "sourceHash": "06b1edb"
+  },
+  "ui.toolAsk.pathWrite.copy.body": "Буде скопійовано {countText} {count, plural, one {елемент} few {елементи} many {елементів} other {елемента}} у папку «{destination}».",
+  "@ui.toolAsk.pathWrite.copy.body": {
+    "sourceHash": "9cc1a45"
+  },
+  "ui.toolAsk.pathWrite.move.title": "{count, plural, =1 {Перемістити цей елемент?} one {Перемістити ці елементи?} few {Перемістити ці елементи?} many {Перемістити ці елементи?} other {Перемістити ці елементи?}}",
+  "@ui.toolAsk.pathWrite.move.title": {
+    "sourceHash": "7906778"
+  },
+  "ui.toolAsk.pathWrite.move.body": "Буде переміщено {countText} {count, plural, one {елемент} few {елементи} many {елементів} other {елемента}} у папку «{destination}».",
+  "@ui.toolAsk.pathWrite.move.body": {
+    "sourceHash": "5cf0d81"
+  },
+  "ui.toolAsk.pathWrite.trash.title": "{platform, select, windows {Перемістити в Кошик?} other {Перемістити в Смітник?}}",
+  "@ui.toolAsk.pathWrite.trash.title": {
+    "sourceHash": "b4b9649"
+  },
+  "ui.toolAsk.pathWrite.trash.body": "{platform, select, windows {Буде переміщено {countText} {count, plural, one {елемент} few {елементи} many {елементів} other {елемента}} у Кошик.} other {Буде переміщено {countText} {count, plural, one {елемент} few {елементи} many {елементів} other {елемента}} у Смітник.}}",
+  "@ui.toolAsk.pathWrite.trash.body": {
+    "sourceHash": "0acbb25"
+  },
+  "ui.toolAsk.pathWrite.compress.title": "{count, plural, =1 {Стиснути цей елемент?} one {Стиснути ці елементи?} few {Стиснути ці елементи?} many {Стиснути ці елементи?} other {Стиснути ці елементи?}}",
+  "@ui.toolAsk.pathWrite.compress.title": {
+    "sourceHash": "1bbbc24"
+  },
+  "ui.toolAsk.pathWrite.compress.body": "Буде стиснуто {countText} {count, plural, one {елемент} few {елементи} many {елементів} other {елемента}} в архів «{destination}».",
+  "@ui.toolAsk.pathWrite.compress.body": {
+    "sourceHash": "388dc28"
+  },
+  "ui.toolAsk.pathWrite.rename.title": "{count, plural, =1 {Перейменувати цей елемент?} one {Перейменувати ці елементи?} few {Перейменувати ці елементи?} many {Перейменувати ці елементи?} other {Перейменувати ці елементи?}}",
+  "@ui.toolAsk.pathWrite.rename.title": {
+    "sourceHash": "af1db83"
+  },
+  "ui.toolAsk.pathWrite.rename.body": "Буде перейменовано {countText} {count, plural, one {елемент} few {елементи} many {елементів} other {елемента}}.",
+  "@ui.toolAsk.pathWrite.rename.body": {
+    "sourceHash": "846de43"
+  },
+  "ui.toolAsk.pathWrite.onVolume": "Папка призначення лежить на томі «{volume}».",
+  "@ui.toolAsk.pathWrite.onVolume": {
+    "sourceHash": "9db78c7"
+  },
+  "ui.toolAsk.pathWrite.clashSkip": "Якщо там уже є папка з такою самою назвою, папки обʼєднаються. Файл, назву якого там уже зайнято, залишається на місці.",
+  "@ui.toolAsk.pathWrite.clashSkip": {
+    "sourceHash": "c937abb"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBoth": "Якщо там уже є папка з такою самою назвою, папки обʼєднаються. Файл, назву якого там уже зайнято, лягає поруч, а до його назви додається «(1)».",
+  "@ui.toolAsk.pathWrite.clashKeepBoth": {
+    "sourceHash": "e46f11b"
+  },
+  "ui.toolAsk.pathWrite.undoYes": "Потім усе це можна буде відмінити.",
+  "@ui.toolAsk.pathWrite.undoYes": {
+    "sourceHash": "384949f"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSent": "Потім це можна буде відмінити, але не те, що синхронізована чи спільна папка вже надіслала кудись іще.",
+  "@ui.toolAsk.pathWrite.undoYesButSent": {
+    "sourceHash": "b856ce7"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": "«{path}» містить приватні дані: {inside}{more, plural, =0 {} one { і ще {moreText}} few { і ще {moreText}} many { і ще {moreText}} other { і ще {moreText}}}. Якщо це перемістити, ці дані перемістяться разом із ним.",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": {
+    "sourceHash": "3d5dade"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostartInside": "«{path}» містить місце, звідки програми запускаються самі: {inside}{more, plural, =0 {} one { і ще {moreText}} few { і ще {moreText}} many { і ще {moreText}} other { і ще {moreText}}}. Якщо це перемістити, це місце переміститься разом із ним.",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostartInside": {
+    "sourceHash": "25becc8"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": "Якщо це перемістити, щось потрапить сюди: {inside}{more, plural, =0 {} one { і ще {moreText}} few { і ще {moreText}} many { і ще {moreText}} other { і ще {moreText}}}. Там лежать приватні дані, як-от збережені в браузері дані входу, пошта чи ключі.",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": {
+    "sourceHash": "9dde7d6"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostartInside": "Якщо це перемістити, щось потрапить сюди: {inside}{more, plural, =0 {} one { і ще {moreText}} few { і ще {moreText}} many { і ще {moreText}} other { і ще {moreText}}}. Звідти програми запускаються самі, тож воно може запуститися пізніше.",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostartInside": {
+    "sourceHash": "ca92375"
+  },
+  "ui.toolAsk.pathWrite.clashSkipNoMerge": "Якщо назву папки чи файлу там уже зайнято, елемент залишається на місці.",
+  "@ui.toolAsk.pathWrite.clashSkipNoMerge": {
+    "sourceHash": "11506ec"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBothNoMerge": "Папка, назву якої там уже зайнято, залишається на місці. Файл, назву якого зайнято, лягає поруч, а до його назви додається «(1)».",
+  "@ui.toolAsk.pathWrite.clashKeepBothNoMerge": {
+    "sourceHash": "525314b"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSentOrRan": "Потім це можна буде відмінити, але не те, що синхронізована чи спільна папка вже надіслала кудись іще, і не те, що вже запустилося.",
+  "@ui.toolAsk.pathWrite.undoYesButSentOrRan": {
+    "sourceHash": "f12a2f1"
+  },
+  "ui.toolAsk.pathWrite.undoNo": "Частину цього не можна відмінити.",
+  "@ui.toolAsk.pathWrite.undoNo": {
+    "sourceHash": "0dc6850"
+  },
+  "ui.toolAsk.pathWrite.undoUnknown": "Cmdr поки не може визначити, чи можна це відмінити.",
+  "@ui.toolAsk.pathWrite.undoUnknown": {
+    "sourceHash": "dcf00f7"
+  },
+  "ui.toolAsk.rollback.title": "Відкотити операцію?",
+  "@ui.toolAsk.rollback.title": {
+    "sourceHash": "40593b0"
+  },
+  "ui.toolAsk.rollback.body": "Агент хоче відкотити цю операцію: {summary}",
+  "@ui.toolAsk.rollback.body": {
+    "sourceHash": "142b7c9"
+  },
+  "ui.toolAsk.rollback.startedBy": "Хто запустив: {who}",
+  "@ui.toolAsk.rollback.startedBy": {
+    "sourceHash": "2445d8d"
+  },
+  "ui.toolAsk.rollback.rest": "Частину вже відкочено, тож тепер відкочується решта.",
+  "@ui.toolAsk.rollback.rest": {
+    "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.rollback.safety": "Усе, що відтоді змінилося або чиє колишнє місце зайняте, залишається на місці. Нічого не перезаписується.",
+  "@ui.toolAsk.rollback.safety": {
+    "sourceHash": "a103b39"
+  },
   "ui.dialogBoundary.closedToast": "У цьому діалоговому вікні виникла проблема, тож ми його закрили. Спробуйте ще раз.",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"
+  },
+  "ui.toolAsk.pathWrite.item": "{name} у папці «{folder}»",
+  "@ui.toolAsk.pathWrite.item": {
+    "sourceHash": "c8ba3a5"
+  },
+  "ui.toolAsk.pathWrite.itemRenamed": "{name} у папці «{folder}», нова назва: {newName}",
+  "@ui.toolAsk.pathWrite.itemRenamed": {
+    "sourceHash": "7cc2ba9"
+  },
+  "ui.toolAsk.pathWrite.moreItems": "і ще {restText}",
+  "@ui.toolAsk.pathWrite.moreItems": {
+    "sourceHash": "3189599"
+  },
+  "ui.toolAsk.pathWrite.resolvesTo": "Справжнє розташування цієї папки: {path}.",
+  "@ui.toolAsk.pathWrite.resolvesTo": {
+    "sourceHash": "addc919"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateData": "«{path}» містить приватні дані, як-от збережені в браузері дані входу, пошту чи ключі. Якщо це перемістити, усі ці дані перемістяться разом із ним.",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateData": {
+    "sourceHash": "0e0e000"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostart": "«{path}» містить місце, звідки програми запускаються самі. Якщо це перемістити, це місце переміститься разом із ним.",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostart": {
+    "sourceHash": "178272d"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateData": "Щось потрапить сюди: {path}. Там лежать приватні дані, як-от збережені в браузері дані входу, пошта чи ключі.",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateData": {
+    "sourceHash": "89a9f3f"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostart": "Щось потрапить сюди: {path}. Звідти програми запускаються самі, тож воно може запуститися пізніше.",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostart": {
+    "sourceHash": "a6c74bc"
   }
 }

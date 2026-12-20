@@ -1647,11 +1647,11 @@ indefinitely instead.
 **Nav-state persistence fires from ONE subscriber (A5).** `persistence-subscriber.svelte.ts` is the single module that
 writes pane navigation state to `app-status.json`. `DualPaneExplorer` creates it synchronously during init (L3, the
 `initListingDiffSync` pattern). Its two per-pane reactive `$effect`s watch the store's active-tab nav-state (path /
-volumeId / viewMode / sortBy / sortOrder) and a third watches `focusedPane`; each diffs against the last-persisted
-snapshot and calls the already-debounced `saveAppStatus` with only the changed fields, plus `saveTabsForPane` for the
-pane whose nav-state moved. There are NO scattered `saveAppStatus` / `saveTabsForPaneSide` trigger sites in the nav /
-sort / view-mode / focus / swap / mirror paths — they all mutate the store and the subscriber reacts (subscribe, don't
-poll). Grep "where does pane nav-state persist?" → this one module.
+volumeId / viewMode / sortBy / sortOrder / the Full-view column widths, the last two tab-only) and a third watches
+`focusedPane`; each diffs against the last-persisted snapshot and calls the already-debounced `saveAppStatus` with only
+the changed fields, plus `saveTabsForPane` for the pane whose nav-state moved. There are NO scattered `saveAppStatus` /
+`saveTabsForPaneSide` trigger sites in the nav / sort / view-mode / focus / swap / mirror paths — they all mutate the
+store and the subscriber reacts (subscribe, don't poll). Grep "where does pane nav-state persist?" → this one module.
 
 Two values can't be derived from a store snapshot, so they come in as explicit hooks on the subscriber (still the same
 single module — A5 is per concern, not per call shape):
@@ -2036,26 +2036,22 @@ routing happens backend-side in `VolumeManager::resolve(volume_id, path)`.
     The ENTER-IT question, for sites reading a PANE path: capability rows, the git-repo lookup, disk space, the terminal
     target, the Enter policy's already-inside check.
   - `pathInsideArchive(path)` — strictly inside (a non-empty inner path). The OPERATE-ON question, for sites acting on a
-    path: Quick Look cursor-follow's longer debounce (an inner entry is copied out to preview), `isVolumeMove`, the
-    rename permission pre-flight. The archive FILE itself is an ordinary file that must be previewed, copied, moved, and
-    renamed like any other, which is the backend's rule too.
+    path: Quick Look cursor-follow's longer debounce (an inner entry is copied out to preview), the rename permission
+    pre-flight. The archive FILE itself is an ordinary file that must be previewed, copied, moved, and renamed like any
+    other, which is the backend's rule too.
 
   **Why it matters, and why the frontend once got it wrong**: a single wide predicate refused Quick Look on a plain
-  `.zip` and pulled its same-drive move off the local fast path. Harmless-looking until `.docx` became a browsable
-  suffix, at which point the same predicate would have killed Quick Look on every Office document. A trailing slash
-  still reads as the archive ROOT (`/a/foo.zip/` has an empty inner path), which the naive length check gets wrong.
+  `.zip`. Harmless-looking until `.docx` became a browsable suffix, at which point the same predicate would have killed
+  Quick Look on every Office document. A trailing slash still reads as the archive ROOT (`/a/foo.zip/` has an empty
+  inner path), which the naive length check gets wrong.
 
-  **Destination wide, source narrow.** ❗ The choice is per ARGUMENT, not per call site: one function can need both.
-  `isVolumeMove` is the case — a DESTINATION names a container to write INTO (the enter-it question, so wide), while a
-  SOURCE is a thing being operated ON (narrow). The backend encodes the identical asymmetry, which is what settles it:
-  `create` uses `path_crosses_archive_boundary` because a new entry's parent can BE the `.zip`, while delete and the
-  move source use `path_is_inside_archive` (`volume/manager/archive_routing.rs`). **Decision/Why**: asking narrow on
-  BOTH sides looks tidy and silently breaks F6 into an open zip pane — the pane sits AT `/a/foo.zip`, which is exactly
-  where Enter on a zip lands you, narrow answers `false`, both ids are the parent drive, the local `moveFiles` fast path
-  runs, and the backend stats a regular file and refuses with "Destination must be a directory". Copy is unaffected (it
-  always routes cross-volume), as are move-out and a move into a SUBfolder, so the gap is narrow enough to survive a
-  casual test pass; `transfer-dispatch.test.ts` pins the archive-root destination and the mixed source/destination case
-  precisely because of that.
+  **Destination wide, source narrow.** ❗ The choice is per ARGUMENT, not per call site: a DESTINATION names a container
+  to write INTO (the enter-it question, so wide), while a SOURCE is a thing being operated ON (narrow). The backend
+  encodes the identical asymmetry (`create` uses `path_crosses_archive_boundary` because a new entry's parent can BE the
+  `.zip`, while delete and the move source use `path_is_inside_archive`, `volume/manager/archive_routing.rs`), and its
+  move router (`start_volume_move`) is where it matters now: the frontend sends every move through `moveBetweenVolumes`
+  and asks neither question. Pinned by the route's own cells (`crates/cmdr-operations/src/routing/` and
+  `archive_edit/routing_tests.rs`), and by `archive-editing.spec.ts`'s F6 into an open zip pane.
 
 - **`capabilitiesForPane(volumeId, path)`** returns the `archive` capability row when the path crosses an archive, else
   defers to `capabilitiesFor(volumeId)`. The pane's `caps` uses it (`capabilitiesForPane(volumeId, currentPath)`), so
@@ -2095,15 +2091,14 @@ routing happens backend-side in `VolumeManager::resolve(volume_id, path)`.
   backend `ReadOnlyDevice` rejection is the safety net behind them.
 - **Edits are managed ops, not instant.** A zip mutation is a temp+rename rewrite, so mkdir/mkfile/rename inside a zip
   return an OPERATION handle, not a landed path, and copy/move into or out of a zip route through
-  `copyBetweenVolumes`/`moveBetweenVolumes` (never the local `moveFiles` fast-path — `transfer/transfer-dispatch.ts`'s
-  `isVolumeMove` asks the DESTINATION the wide question and each SOURCE the narrow one; see § "Destination wide, source
-  narrow" below for why that asymmetry is load-bearing). The cursor lands on the new/renamed entry when the backing
-  `.zip`'s live-watch refresh arrives (the durable `pendingCursorName` channel in `listing-diff-sync`, consumed on the
-  refresh diff — no timer). `handleNewFileCreated` skips its open-in-editor for an archive target (the file is created
-  async and an archive-inner path isn't editable in place). Deleting inside a zip is PERMANENT (no Trash inside an
-  archive): `openDeleteDialog` forces `isPermanent`/`isArchive` and drops `supportsTrash`, and `DeleteDialog` shows the
-  archive warning. The queue row for a zip edit is the `archive_edit` `WriteOperationType` (`file-archive` glyph,
-  "Editing archive" label; no scan phase).
+  `copyBetweenVolumes`/`moveBetweenVolumes` (every move takes that one command; the backend's router asks the
+  DESTINATION the wide question and each SOURCE the narrow one; see § "Destination wide, source narrow" above). The
+  cursor lands on the new/renamed entry when the backing `.zip`'s live-watch refresh arrives (the durable
+  `pendingCursorName` channel in `listing-diff-sync`, consumed on the refresh diff — no timer). `handleNewFileCreated`
+  skips its open-in-editor for an archive target (the file is created async and an archive-inner path isn't editable in
+  place). Deleting inside a zip is PERMANENT (no Trash inside an archive): `openDeleteDialog` forces
+  `isPermanent`/`isArchive` and drops `supportsTrash`, and `DeleteDialog` shows the archive warning. The queue row for a
+  zip edit is the `archive_edit` `WriteOperationType` (`file-archive` glyph, "Editing archive" label; no scan phase).
 - **Navigation is nearly free.** `handleNavigate` forks on `entry.isDirectory || entry.isArchive` (a zip stays
   `isDirectory:false`; `isArchive` is backend-computed, extension-only, crosses IPC on `FileEntry`), routing in-place
   (same parent-drive volume) via `browseIntoEntry`. The Enter-behavior policy (below) runs FIRST and can divert to a
@@ -2335,6 +2330,9 @@ open in the default app, or ask. The decision is a pure function; the UI is a sm
   order with a `.docx` carrying `isArchive: true`.
 - **`resolveActivation` (`entry-activation.ts`) is the decision chain, with no side effects**: `handleNavigate` acts on
   it, and `open_under_cursor`'s question reads it, so what a tool asks about can't drift from what Enter does.
+- **A link the listing left unfollowed** (the Full Disk Access question was open, `crates/cmdr-local/DETAILS.md` §
+  "Following a link") reads `launch` here; `handleNavigate` and `openForTool` look at its target first
+  (`link_target_is_dir`) and browse a folder like any link to one.
 - **`handleNavigate` consults it before the browse arm**, but only when NOT `pathInsideArchive(entry.path)` (a file
   inside an archive keeps the viewer interim). `ask` → `enterMenu.openFor`; `open` → `openEntryExternally`
   (`default-app-open.ts`, i.e. LaunchServices — a `.zip` opens in the OS archive tool, a `.app` launches); `browse` →
@@ -2671,6 +2669,27 @@ What this directory owns is the payload, built by the pure `services-selection.t
 This push is the MENU BAR's answer. The right-click menu's `Services` submenu overrides it with the right-clicked rows
 for as long as that menu is up, out of the `paths` argument `handleContextMenu` already computes; nothing extra is
 pushed for it (`src-tauri/src/services_menu/DETAILS.md` § "The right-click menu's Services submenu").
+
+## Automatic column widths
+
+The per-tab Full-view column widths themselves (auto or manual, the drag, the layout) are `../views/DETAILS.md` §
+"Resizable columns (#804)". This directory wires the tab state to the pane and to the three places the toggle lives.
+
+- `DualPaneExplorer` hands `FilePane` the active tab's `columnWidths` and a setter that only mutates the tab; the
+  persistence subscriber saves the pane's tabs (its `getPaneColumnWidthsKey`). The search-results snapshot pane gets no
+  setter, so its Full view stays auto with no handles.
+- `toggleAutoColumnWidths(pane?)` (the palette command `view.toggleAutoColumnWidths`, the View menu row, and the header
+  popup's checkbox via `onAutoColumnWidthsPick`) asks `FilePane.setAutoColumnWidths`, which reaches the mounted
+  `FullList` so an untick seeds manual from the widths on screen.
+- `column-widths-menu-sync.svelte.ts`: `autoColumnWidthsOf(tab)` is the ONE answer (`true`/`false`, or `null` in Brief
+  view or on a snapshot pane) read by the header popup's checkbox, the availability rule
+  (`volume/focused-pane-availability.svelte.ts` greys the View row and the command on `null`), and the toggle.
+  `startColumnWidthsMenuSync()` (main window, `window-services.ts`) pushes the focused tab's mode to the View menu's
+  check (`update_auto_column_widths_menu`), deduped. **Why the frontend pushes**: only it knows the focused tab; Rust
+  puts muda's self-toggle back on click (`menu_handlers.rs`) and waits for the push, so a click refused behind a dialog
+  leaves the check right.
+- The tab mirror (`mcp/tab-mcp-sync.svelte.ts`) sends `manualColumnWidths`, shown as `[manual columns]` on the tab's
+  line in `cmdr://state`.
 
 ## Analytics emitted from this directory
 

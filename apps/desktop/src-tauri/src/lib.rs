@@ -56,8 +56,9 @@ pub mod agent;
 mod ai;
 mod analytics;
 mod app_lifecycle;
-/// App-path text (a row, a stored path) read typed and crossed to its native file.
 mod app_text;
+// Keep running with no window: the menu bar item, the window's rebuild, start at login.
+mod background;
 // Core Foundation property lists as `plist::Value`, shared by every CFPreferences reader.
 /// Test-only: invariants over the `capabilities/` manifests, which no other
 /// code references (Tauri reads them at build time).
@@ -103,6 +104,7 @@ pub mod file_viewer;
 mod fkey_mode;
 mod font_metrics;
 mod go_to_path;
+mod grants;
 pub mod icons;
 mod index_host;
 mod install_id;
@@ -326,8 +328,14 @@ pub fn run() {
             // `cmdr_operations::host`.
             // The OS shell's progress bar, before the engine whose facts feed it.
             shell_progress::install(app.handle());
+            // The menu bar item's transfer rows are fed the same facts (`background/tray.rs`).
+            background::tray::install(app.handle());
 
-            operations_host::install(app.handle(), operation_log.clone());
+            operations_host::install(
+                app.handle(),
+                operation_log.clone(),
+                tools::hosted::content_gate::protected_entries(),
+            );
 
             // Mount the typed `tauri-specta` events onto the app. Required before any
             // `Event::emit` / `Event::listen` resolves a name. Collection: `ipc.rs`.
@@ -404,6 +412,12 @@ pub fn run() {
             // reporter's next-launch path below is the first. The read is lazy anyway (no caller
             // can see an unloaded policy); this puts its one main-thread `cfprefsd` trip here.
             managed_policy::init(app.handle());
+            // The agent grant store: picked from this code's own entitlements, read once, and said once if it
+            // can't be trusted (a notice and a log line). Off the main thread.
+            match config::resolved_app_data_dir(app.handle()) {
+                Ok(dir) => grants::store::start_at_launch(dir),
+                Err(e) => log::warn!("No app data dir, so no agent holds a grant this session: {e}"),
+            }
             // The selected theme, read off the main thread (it goes through the policy above).
             // Windows ask for it over IPC; fills wait for the main window's support report.
             themes::init(app.handle());
@@ -801,11 +815,15 @@ pub fn run() {
 
             // Start MCP server for AI agent integration
             // Use settings from user preferences, with env vars as override for dev
+            // `agents.enabled` starts the agent socket in every build; `developer.mcpEnabled` is
+            // the HTTP door's own switch (debug and E2E builds). Background mode reads the same
+            // switch fresh for its windowless launch below.
             let mcp_config = mcp::McpConfig::from_settings_and_env(
                 saved_settings.developer_mcp_enabled,
                 saved_settings.developer_mcp_port,
             );
-            mcp::start_mcp_server_background(app.handle().clone(), mcp_config);
+            let agents = mcp::config::agents_enabled(saved_settings.agents_enabled, saved_settings.agents_carry_over);
+            mcp::start_mcp_server_background(app.handle().clone(), agents, mcp_config);
 
             // Initialize AI manager (starts llama-server if model is installed)
             ai::manager::init(app.handle());
@@ -906,6 +924,7 @@ pub fn run() {
                     data_dir.join("settings.json"),
                     |app, moved| match moved {
                         settings::store_watch::FreshKeyMove::ActiveTheme => themes::follow_selection(app),
+                        settings::store_watch::FreshKeyMove::Background => background::follow_settings(app),
                         _ => agent::follow_settings_move(app, moved),
                     },
                 ),
@@ -928,6 +947,11 @@ pub fn run() {
                 window_state::restore(&window);
                 main_window_show::arm_fallback(window);
             }
+
+            // Background mode, last: its menu bar item, and a launch that asked for no window
+            // (`cmdr mcp` waking Cmdr, a login launch) destroys the one just placed
+            // (`background/launch.rs`).
+            background::init(app.handle());
 
             Ok(())
         })

@@ -19,7 +19,8 @@ export default defineConfig({
       {
         test: {
           name: 'node',
-          include: ['src/**/*.test.ts'],
+          // `scripts/` holds the admin CLIs' pure helpers (Node programs, plain JS).
+          include: ['src/**/*.test.ts', 'scripts/**/*.test.js'],
           exclude: workerdTests,
           environment: 'node',
           setupFiles: ['./src/vitest-setup.ts'],

@@ -160,6 +160,7 @@ fn a_source_folder_kept_by_a_newcomer_keeps_its_os_junk_files() {
     let state = state_leaving_out(&engine, OsJunkFiles::Skip);
     let scan = crate::scan::scan_sources(
         std::slice::from_ref(&work),
+        None,
         &state,
         &CollectorEventSink::new(),
         "op-scan",

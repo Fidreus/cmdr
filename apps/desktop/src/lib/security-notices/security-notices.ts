@@ -15,7 +15,8 @@
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import type { SecurityNoticeRaised } from '#lib/ipc/bindings.js'
 import type { ReportIncident } from '#lib/error-reporter/report-incident.js'
-import { onSecurityNoticeRaised } from '#lib/tauri-commands/index.js'
+import { onSecurityNoticeRaised, takeLaunchSecurityNotices } from '#lib/tauri-commands/index.js'
+import { getAppLogger } from '#lib/logging/logger.js'
 import { addToast } from '#lib/ui/toast/index.js'
 import SecurityNoticeToastContent from './SecurityNoticeToastContent.svelte'
 import { isDismissed, markDismissed, securityNoticeId } from './dismissed-notices'
@@ -45,6 +46,8 @@ export function announceSecurityNotice({ notice, count }: SecurityNoticeRaised):
     case 'mcpForeignOrigin':
     case 'smbSignatureRefused':
     case 'smbDirectSignatureRefused':
+    case 'agentGrantsOff':
+    case 'agentGrantsSetAside':
       addToast(SecurityNoticeToastContent, { ...shared, level: 'warn' })
       return
     case 'updateNotGenuine': {
@@ -62,6 +65,13 @@ let unlisten: UnlistenFn | null = null
 export async function startSecurityNotices(): Promise<void> {
   if (unlisten) return
   unlisten = await onSecurityNoticeRaised(announceSecurityNotice)
+  // Facts about launch (agent grants off or set aside) were raised before this window listened. A notice that
+  // also arrived as an event has the same toast id, so it replaces itself in place.
+  try {
+    for (const raise of await takeLaunchSecurityNotices()) announceSecurityNotice(raise)
+  } catch (error) {
+    getAppLogger('securityNotices').warn("Couldn't read the notices from launch: {error}", { error })
+  }
 }
 
 export function stopSecurityNotices(): void {

@@ -523,6 +523,15 @@ export async function statPathsKinds(paths: string[]): Promise<(boolean | null)[
 }
 
 /**
+ * Whether the link at `path` on `volumeId` points at a folder, FOLLOWING it (`statPathsKinds` reports a
+ * link as a link). The look Enter takes at a link its listing left unfollowed; bounded on the backend,
+ * and `false` for a volume with no local files.
+ */
+export async function linkTargetIsDir(volumeId: string, path: string): Promise<boolean> {
+  return commands.linkTargetIsDir(volumeId, path)
+}
+
+/**
  * `paths` in the spelling `volumeId` stores them under, index-aligned. For paths
  * that entered from OUTSIDE Cmdr (a Finder drag-in, a paste of files copied in
  * Finder): the macOS kernel mount spells accented names decomposed, which a

@@ -588,6 +588,14 @@ impl Index {
         crate::indexing::read::queries::list_dir_children_on_volume(volume_id, path).map_err(Into::into)
     }
 
+    /// The one row `volume_id`'s index holds for `path`, or `None` when the volume has no index
+    /// to read or the path has no row. The caller names the volume, as for
+    /// [`dir_stats`](Self::dir_stats), and a volume the host doesn't serve answers from its
+    /// stored database the same way. Reads the index only, never the disk.
+    pub fn entry(&self, volume_id: &str, path: &str) -> Result<Option<EntryRow>, IndexError> {
+        crate::indexing::read::entry::get_entry_on_volume(volume_id, path).map_err(Into::into)
+    }
+
     /// Whether the scanner leaves `path` out of `volume_id`'s index on purpose: a
     /// junk basename (`.Spotlight-V100`) on any volume, a pseudo-filesystem at a
     /// volume root, and on the boot disk its system prefixes. For a reader that

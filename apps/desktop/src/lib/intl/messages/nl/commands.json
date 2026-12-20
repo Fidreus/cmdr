@@ -209,6 +209,14 @@
   "@commands.viewShowHidden.label": {
     "sourceHash": "6aa9b55"
   },
+  "commands.viewToggleAutoColumnWidths.label": "Automatische kolombreedte aan/uit",
+  "@commands.viewToggleAutoColumnWidths.label": {
+    "sourceHash": "560988a"
+  },
+  "commands.viewToggleAutoColumnWidths.description": "Stemt de kolommen in Volledige weergave af op de bestanden, of houdt de breedtes aan die je met slepen hebt ingesteld.",
+  "@commands.viewToggleAutoColumnWidths.description": {
+    "sourceHash": "7347328"
+  },
   "commands.viewCalculateFolderSizes.label": "Bereken mapgroottes",
   "@commands.viewCalculateFolderSizes.label": {
     "sourceHash": "d2a83da"
@@ -1535,6 +1543,14 @@
   "commands.suggestedOpsShow.description": "Toont de bestandsbewerkingen die de AI heeft voorgesteld, zodat je kunt bepalen wat er wordt uitgevoerd",
   "@commands.suggestedOpsShow.description": {
     "sourceHash": "5468fcf"
+  },
+  "commands.activityShow.label": "AI-activiteit",
+  "@commands.activityShow.label": {
+    "sourceHash": "004ebca"
+  },
+  "commands.activityShow.description": "Toont wat Ask Cmdr en andere AI-apps hebben gelezen, voorgesteld en gewijzigd",
+  "@commands.activityShow.description": {
+    "sourceHash": "fbdcb67"
   },
   "commands.helpViewDebugLog.label": "Bekijk foutopsporingslogbestand",
   "@commands.helpViewDebugLog.label": {

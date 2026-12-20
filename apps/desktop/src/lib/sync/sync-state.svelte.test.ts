@@ -89,6 +89,7 @@ function changedAnswer(patch: Partial<SyncActionChanged> = {}): SyncActionChange
 const request: SyncDialogRequest = {
   left: { volumeId: 'root', path: '/tmp/test_left' },
   right: { volumeId: 'root', path: '/tmp/test_right' },
+  proposal: null,
   initiator: 'user',
   guard: false,
 }
@@ -128,15 +129,21 @@ describe('createSyncState', () => {
   it('opens compare-only on the two folders with the default options, then adopts the comparison', async () => {
     const tool = make()
     await tool.open()
-    expect(ipc.syncOpen).toHaveBeenCalledWith(request.left, request.right, 'compareOnly', {
-      by: 'dateAndSize',
-      toleranceSecs: 2,
-      ignoreHourShift: false,
-      timeOffsetSecs: 0,
-      subfolders: true,
-      includeHidden: false,
-      filter: { include: [], exclude: [] },
-    })
+    expect(ipc.syncOpen).toHaveBeenCalledWith(
+      request.left,
+      request.right,
+      'compareOnly',
+      {
+        by: 'dateAndSize',
+        toleranceSecs: 2,
+        ignoreHourShift: false,
+        timeOffsetSecs: 0,
+        subfolders: true,
+        includeHidden: false,
+        filter: { include: [], exclude: [] },
+      },
+      null,
+    )
     expect(tool.phase).toBe('ready')
     expect(tool.counts).toEqual(counts)
     expect(tool.grid.count).toBe(3)
@@ -151,6 +158,7 @@ describe('createSyncState', () => {
       request.right,
       'mirrorRight',
       expect.objectContaining({ by: 'sizeOnly', subfolders: true, filter: { include: ['*.txt'], exclude: [] } }),
+      null,
     )
     expect(tool.filterText).toBe('*.txt')
   })
@@ -240,7 +248,6 @@ describe('createSyncState', () => {
     ])
     expect(outcome).toEqual({ applied: 2, action: 'skip', refusal: null })
     expect(ipc.syncSummary).toHaveBeenCalled()
-    expect(tool.edited).toBe(true)
   })
 
   it('cycles the cursor row to its next choice, and the selection with a clicked row', async () => {
@@ -418,22 +425,18 @@ describe('createSyncState', () => {
     expect(tool.notice).toContain('is empty')
   })
 
-  it('starts as the person, or as an edited agent proposal', async () => {
+  it('starts without naming who started it: the backend session decides', async () => {
     const started = { operationId: 'op-1', partOperationIds: [], changedSinceComparison: 0, heldBack: 0 }
     ipc.syncStart.mockResolvedValue({ ok: true, value: started })
     ipc.syncSetAction.mockResolvedValue({ ok: true, value: changedAnswer() })
-    const person = make({ mode: 'mirrorRight' })
-    await person.open()
-    expect(await person.start()).toEqual(started)
-    expect(ipc.syncStart).toHaveBeenLastCalledWith('s1', 'user', 200)
-
     const agent = make({ mode: 'mirrorRight', initiator: 'agent', guard: true })
     await agent.open()
+    expect(ipc.syncOpen).toHaveBeenLastCalledWith(request.left, request.right, 'mirrorRight', expect.anything(), null)
     await agent.start()
-    expect(ipc.syncStart).toHaveBeenLastCalledWith('s1', 'agent', 200)
+    expect(ipc.syncStart).toHaveBeenLastCalledWith('s1', 200)
     await agent.act('skip')
     await agent.start()
-    expect(ipc.syncStart).toHaveBeenLastCalledWith('s1', 'agentEdited', 200)
+    expect(ipc.syncStart).toHaveBeenLastCalledWith('s1', 200)
   })
 
   it('ends the session on close, cancelling first', async () => {
@@ -581,7 +584,7 @@ describe('the last settings', () => {
   it('opens with the remembered mode, options, and show filters, over the pane’s hidden files', async () => {
     const tool = makeWith()
     await tool.open()
-    expect(ipc.syncOpen).toHaveBeenCalledWith(request.left, request.right, 'bothWays', remembered.options)
+    expect(ipc.syncOpen).toHaveBeenCalledWith(request.left, request.right, 'bothWays', remembered.options, null)
     expect(tool.mode).toBe('bothWays')
     expect(tool.filterText).toBe('*.jpg, !*.tmp')
     expect(tool.filters).toEqual(remembered.filters)
@@ -597,16 +600,20 @@ describe('the last settings', () => {
       request.right,
       'compareOnly',
       expect.objectContaining({ includeHidden: true, subfolders: true }),
+      null,
     )
   })
 
   it('merges a tool’s mode and options over the remembered settings', async () => {
     const tool = makeWith({ initiator: 'agent', mode: 'mirrorRight', options: { by: 'content' } })
     await tool.open()
-    expect(ipc.syncOpen).toHaveBeenCalledWith(request.left, request.right, 'mirrorRight', {
-      ...remembered.options,
-      by: 'content',
-    })
+    expect(ipc.syncOpen).toHaveBeenCalledWith(
+      request.left,
+      request.right,
+      'mirrorRight',
+      { ...remembered.options, by: 'content' },
+      null,
+    )
     expect(tool.filters).toEqual(remembered.filters)
   })
 
@@ -679,6 +686,24 @@ describe('the last settings', () => {
       request.right,
       'compareOnly',
       expect.objectContaining({ by: 'dateAndSize', includeHidden: false }),
+      null,
     )
+  })
+
+  it('points every open at the proposal the request carries, a preset’s re-open included', async () => {
+    ipc.getSyncPresets.mockResolvedValue([
+      {
+        id: 'p1',
+        name: 'Elsewhere',
+        mode: 'mirrorRight',
+        left: { volumeId: 'root', path: '/tmp/other_left' },
+        options: { by: 'dateAndSize', subfolders: true },
+      },
+    ])
+    const tool = makeWith({ initiator: 'agent', mode: 'mirrorRight', proposal: 'prop-1' })
+    await tool.open()
+    await tool.loadPresets()
+    await tool.loadPreset('p1')
+    expect(ipc.syncOpen.mock.calls.map((call: unknown[]) => call[4])).toEqual(['prop-1', 'prop-1'])
   })
 })

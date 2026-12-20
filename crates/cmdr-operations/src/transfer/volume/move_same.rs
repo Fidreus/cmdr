@@ -105,7 +105,9 @@ impl crate::Operations {
             self.new_operation_state(Duration::from_millis(progress_interval_ms))
                 .with_journal_volumes(volume_id.clone(), volume_id.clone())
                 .with_target_names(target_names)
-                .with_conflict_policy(config.conflict_resolution),
+                .with_conflict_policy(config.conflict_resolution)
+                .answering(config.answers.clone())
+                .leaving_out_protected(),
         );
         let journal_volume_id = volume_id.clone();
 
@@ -146,7 +148,8 @@ impl crate::Operations {
                     op_id.to_string(),
                     WriteOperationType::Move,
                     Some(volume_name),
-                );
+                )
+                .reporting_skips(&state.skips);
 
                 // Wait out the confirming dialog's scan before journaling or
                 // touching either device; see `cmdr_operations::start_write_operation`.
@@ -423,6 +426,21 @@ pub async fn move_within_same_volume_with_progress(
         )
         .await
         .map_err(|failure| failure.error);
+    }
+
+    // An agent's rename carries every folder whole, so it walks them first and refuses on a
+    // protected entry, before anything moves (`crate::carried_protected`). A folder it can't list
+    // fails closed, as that folder's own read failure.
+    if let Some((protected, agreed)) = state.rename_must_not_carry() {
+        let walking = crate::carried_protected::Walking::Against(agreed);
+        match crate::carried_protected::carried_on(volume.as_ref(), protected, walking, source_paths, dest_app).await {
+            Ok(carried) => {
+                if let Some(carried) = carried.into_iter().next() {
+                    return Err(carried.refusal());
+                }
+            }
+            Err((path, e)) => return Err(WriteFailure::from(PathedVolumeError::new(PathRole::Source, &path, e)).error),
+        }
     }
 
     // Top-level hints, NOT a deep pre-flight scan. A same-volume move is a
@@ -762,6 +780,13 @@ pub async fn move_within_same_volume_with_progress(
                                 Err(e) if matches!(e.volume_error(), VolumeError::NotFound(_)) => false,
                                 Err(e) => return Err(e.into_write_error()),
                             };
+                        if source_is_dir && dest_item_is_dir && state.skips_folder_merges() {
+                            // An agent's move leaves the folder where it is: the merge below
+                            // would end the undo (`DirectoryMerge`), and the resolver can't have
+                            // seen a folder born after its look. Skipped as the clash it is.
+                            super::conflict::note_folder_clash_skip(&state, &source_app);
+                            return Ok(TransferOutcome::Skipped { bytes_accounted: 0 });
+                        }
                         if source_is_dir && dest_item_is_dir {
                             let merge_ctx = RenameMergeCtx {
                                 volume: &volume,

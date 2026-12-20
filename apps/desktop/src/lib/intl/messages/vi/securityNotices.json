@@ -62,5 +62,21 @@
   "securityNotices.updateNotGenuine.openWebsite": "Mở getcmdr.com",
   "@securityNotices.updateNotGenuine.openWebsite": {
     "sourceHash": "077f325"
+  },
+  "securityNotices.agentGrantsOff.title": "Tác nhân không thể có quyền truy cập trong bản Cmdr này",
+  "@securityNotices.agentGrantsOff.title": {
+    "sourceHash": "babf22a"
+  },
+  "securityNotices.agentGrantsOff.body": "Tác nhân không thể có quyền truy cập trong bản Cmdr này, nên lệnh gọi từ tác nhân sẽ không thực hiện được.",
+  "@securityNotices.agentGrantsOff.body": {
+    "sourceHash": "8221067"
+  },
+  "securityNotices.agentGrantsSetAside.title": "Cmdr đã để riêng những gì tác nhân được phép làm",
+  "@securityNotices.agentGrantsSetAside.title": {
+    "sourceHash": "4dc772a"
+  },
+  "securityNotices.agentGrantsSetAside.body": "Cmdr không đọc được những gì tác nhân được phép làm, nên đã để riêng phần đó. Hãy cho phép lại từng tác nhân khi tác nhân hỏi.",
+  "@securityNotices.agentGrantsSetAside.body": {
+    "sourceHash": "ed3d6ae"
   }
 }

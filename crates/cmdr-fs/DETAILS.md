@@ -68,7 +68,9 @@ the next section.
   text), `escape.rs` (the lossless escape), `native.rs` (the pure native conversions), `text.rs` (the text a path is
   stored and sent as, and its door back), `wire.rs` (`wire()`, the one door out as text, and the typed escape views),
   `lenient.rs` (typed arithmetic on a row spelling), `listed_folder.rs` (`ListedFolder`), `shape.rs` (root shapes and
-  the compared components), `platform/` (the `OsStr` and `PathBuf` crossing per OS). § "App paths".
+  the compared components), `platform/` (the `OsStr` and `PathBuf` crossing per OS), `app_text.rs` (the two readings of
+  app text every layer shares: `parse`, and `of_native`, an OS answer as app text; the app re-exports both, and the
+  Tauri-free agent tools read through them). § "App paths".
 - `entry.rs` + `icons/`: `FileEntry` and the classifiers behind `get_icon_id`. `src/entry/shown_size.rs`:
   `ShownSizes::of`, the ONE copy of the "Size display" rule (logical / physical with a content fallback / smart, where a
   dataless file shows its content size), and `ShownSums`, whose subset-never-passes-the-whole property test pins #1357.
@@ -1070,6 +1072,11 @@ through a local helper, a fully-qualified call inline in an expression, a `use` 
 - **`tcc_paths`.** `friendly_error/volume_error.rs` asks it whether a permission denial is really macOS TCC (it answers
   by probing the gate that covers the path, not by matching the path alone). Its app-side parent
   `restricted_paths/mod.rs` imports `tauri::AppHandle`, so only the child is here.
+- **`physical_walk`.** The one resolver that walks a path to the place it physically is, one component at a time, asking
+  a check about each place BEFORE `lstat` touches it. The agent tools' live-listing gate and the local reader's link
+  following (`crates/cmdr-local/DETAILS.md` § "Following a link") share it, so a link to a link, through a folder link,
+  or after a `..` is refused by the same walk everywhere. `..` pops the RESOLVED place, so a caller starts from a
+  canonical path.
 - **`FileEntry`.** 11 of the ~70 `crate::file_system` references from the index are this type; it isn't skippable. Its
   constructor brings three more predicates with it (below).
 - **`InMemoryVolume`.** The one `Volume` impl that needs no host. It rides with the trait so a test in any crate can

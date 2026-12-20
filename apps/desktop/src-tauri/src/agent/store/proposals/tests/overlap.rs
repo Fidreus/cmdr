@@ -16,6 +16,7 @@ fn trash_group(conn: &Connection, volume: &str, paths: &[&str], now: i64) -> i64
 
 fn trash_of(volume: &str, paths: &[&str]) -> NewGroup {
     NewGroup {
+        proposer: Initiator::Agent,
         intent: GroupIntent::Trash {
             sources: paths
                 .iter()
@@ -230,6 +231,7 @@ fn a_settled_copy_leaves_other_groups_alone() {
         &conn,
         set_id,
         &NewGroup {
+            proposer: Initiator::Agent,
             intent: GroupIntent::Copy {
                 destination: WritableDestination::new(Location {
                     volume_id: "root".to_string(),

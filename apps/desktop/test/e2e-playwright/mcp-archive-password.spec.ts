@@ -176,7 +176,7 @@ test.describe('MCP archive password', () => {
         path: path.join(fixtureRoot, 'left', 'sample.zip'),
         password: PASSWORD,
       })
-      expect(misaimed.error?.data?.outcome).toBe('different_container')
+      expect(misaimed.error?.data?.refusal).toBe('different_container')
 
       // 4. The password lands. The copy that hit the prompt is already settled
       //    (a password failure settles it), so nothing is unparked.

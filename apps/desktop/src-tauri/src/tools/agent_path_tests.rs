@@ -425,6 +425,51 @@ async fn nested_fields_resolve_and_everything_else_stays() {
     assert_eq!(typed["groups"][1]["paths"], json!([format!("{base}/f")]));
 }
 
+/// The crate's tools declare their path fields by request type, and the door reads them from
+/// there: a create's `parent` is a write target, a tag's `paths` are write sources, each resolved
+/// before the handler sees it.
+#[tokio::test]
+async fn the_crates_write_tools_get_their_path_fields_from_their_request_types() {
+    let dir = AppTestDir::new("agent_path_crate_fields");
+    let base = dir.app_path().wire();
+    assert!(matches!(
+        fields("create_folder"),
+        [Field {
+            pointer: "/parent",
+            slot: Slot::Path(Use::WriteTarget)
+        }]
+    ));
+    assert!(matches!(
+        fields("tag_items"),
+        [Field {
+            pointer: "/paths/*",
+            slot: Slot::Path(Use::WriteSource)
+        }]
+    ));
+
+    let create = json!({ "parent": format!("{base}/a/../b"), "name": "../keep as typed" });
+    let typed = typed_params_over(fields("create_folder"), &create, &disk())
+        .await
+        .expect("resolves");
+    assert_eq!(typed["parent"], json!(format!("{base}/b")));
+    assert_eq!(typed["name"], json!("../keep as typed"), "the name is no path");
+
+    let tag = json!({ "paths": [format!("{base}/x/./y"), format!("{base}/z")], "action": "clear" });
+    let typed = typed_params_over(fields("tag_items"), &tag, &disk())
+        .await
+        .expect("resolves");
+    assert_eq!(typed["paths"], json!([format!("{base}/x/y"), format!("{base}/z")]));
+
+    let relative = typed_params_over(
+        fields("create_file"),
+        &json!({ "parent": "Downloads", "name": "x" }),
+        &disk(),
+    )
+    .await
+    .expect_err("a relative parent");
+    assert_eq!(relative.data.expect("typed data")["refusal"], json!("pathRelative"));
+}
+
 #[tokio::test]
 async fn a_refusal_names_the_field_it_came_from() {
     let params = json!({ "paths": ["Downloads"] });
@@ -432,7 +477,7 @@ async fn a_refusal_names_the_field_it_came_from() {
         .await
         .expect_err("relative");
     let data = err.data.expect("typed data");
-    assert_eq!(data["reason"], json!("pathRelative"));
+    assert_eq!(data["refusal"], json!("pathRelative"));
     assert_eq!(data["field"], json!("/paths/0"));
 }
 
@@ -496,7 +541,7 @@ async fn await_reads_its_value_as_a_path_only_for_the_path_condition() {
 }
 
 /// Property names that hold an app path wherever they appear in a schema.
-const PATH_SHAPED: &[&str] = &["path", "paths", "sourcePath", "under", "scope", "parent"];
+const PATH_SHAPED: &[&str] = &["path", "paths", "sourcePath", "under", "scope", "parent", "destination"];
 
 /// Path-shaped properties that aren't app paths, with why.
 const NOT_APP_PATHS: &[(&str, &str)] = &[
@@ -509,6 +554,8 @@ const NOT_APP_PATHS: &[(&str, &str)] = &[
     ("propose_server", "/path"),
     // Place objects, not path strings: each one's `path` is declared at `/scope/*/path`.
     ("find_copies", "/scope/*"),
+    // A place object too: its `path` is declared at `/groups/*/destination/path`.
+    ("propose_suggestions", "/groups/*/destination"),
 ];
 
 /// Every property in `schema` (pointer form, `*` for array items) whose name is path-shaped.
@@ -647,6 +694,6 @@ async fn an_ambiguous_name_is_a_typed_refusal_like_its_siblings() {
         .expect_err("ambiguous");
     assert_eq!(err.code, crate::tools::error_codes::INVALID_PARAMS);
     let data = err.data.expect("typed data");
-    assert_eq!(data["reason"], json!("ambiguousName"));
+    assert_eq!(data["refusal"], json!("ambiguousName"));
     assert_eq!(data["field"], json!("/paths/0"));
 }

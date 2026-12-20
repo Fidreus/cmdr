@@ -130,7 +130,7 @@ All of this is `delivery.rs`, which is macOS-only like the rest of the mechanism
    frontend words it as a toast naming the item (`apps/desktop/src/lib/reveal/reveal-not-shown-notice.ts`). Its typed
    reason comes from where the delivery stopped:
    - `notAnswering`: the folder probe outlived its 2 s deadline, or the pane reported the folder stalled
-     (`GoToFailure::folder_stalled`, read off the typed `data.reason`).
+     (`GoToFailure::folder_stalled`, read off the typed `data.refusal`).
    - `folderNotOpened`: nothing could be planned, or the pane never came to rest on the folder (refused, unresolvable,
      fell back, or no answer within the 30 s budget): `GoToFailure::NotOpened`.
    - `notInFolder`: the pane opened the folder but the cursor or selection missed (`GoToFailure::NotPointed`): the item

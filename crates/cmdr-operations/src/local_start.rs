@@ -27,7 +27,7 @@ use super::state::{WriteOperationState, WriteSettledGuard};
 use super::transfer::copy::copy_files_with_progress_inner;
 use super::transfer::move_op::{gather_move_sources, move_gathered};
 use super::types::{
-    ConflictResolution, RollbackSupport, WriteCompleteEvent, WriteErrorEvent, WriteOperationConfig,
+    ConflictResolution, RollbackSupport, StartAnswers, WriteCompleteEvent, WriteErrorEvent, WriteOperationConfig,
     WriteOperationError, WriteOperationStartResult, WriteOperationType,
 };
 use super::validation::{
@@ -81,6 +81,8 @@ impl Operations {
         conflict_policy: Option<ConflictResolution>,
         // What a copy or move does with OS junk files (`WriteOperationState::os_junk`).
         os_junk: OsJunkFiles,
+        // What it answers by itself, nobody being there to ask (`WriteOperationState::answers`).
+        answers: Option<StartAnswers>,
         handler: F,
     ) -> Result<WriteOperationStartResult, WriteOperationError>
     where
@@ -92,7 +94,17 @@ impl Operations {
         let mut state = self
             .new_operation_state(Duration::from_millis(progress_interval_ms))
             .with_sides(sides)
-            .leaving_out(os_junk);
+            .leaving_out(os_junk)
+            .answering(answers);
+        // An agent's copy and staged move leave a protected child behind; a same-filesystem move
+        // and a trash take folders whole, so they walk them first and refuse on one instead
+        // (`WriteOperationState::rename_must_not_carry`).
+        if matches!(
+            operation_type,
+            WriteOperationType::Copy | WriteOperationType::Move | WriteOperationType::Trash
+        ) {
+            state = state.leaving_out_protected();
+        }
         if let Some(policy) = conflict_policy {
             state = state.with_conflict_policy(policy);
         }
@@ -129,8 +141,13 @@ impl Operations {
                 // how (handler success, error, cancel, or panic via JoinError). FE
                 // gates the "Cancelling…" dialog close on this event so the user
                 // can't dispatch a new op against a still-tearing-down volume.
-                let _settled_guard =
+                let settled_guard =
                     WriteSettledGuard::new(Arc::clone(&events), op_id.to_string(), operation_type, None);
+                // A copy or move names what it left out; a delete or trash keeps no list.
+                let _settled_guard = match operation_type {
+                    WriteOperationType::Copy | WriteOperationType::Move => settled_guard.reporting_skips(&state.skips),
+                    _ => settled_guard,
+                };
 
                 // Wait out the confirming dialog's scan before any journal row or
                 // any I/O: an op that never got past its scan wrote nothing, so
@@ -281,6 +298,9 @@ impl Operations {
         expected_sources: Option<ExpectedSources>,
         sides: Option<transfer_sides::TransferSides>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        // An agent's answers decide every policy that would ask a person
+        // (`WriteOperationConfig::held_to_its_answers`).
+        let config = config.held_to_its_answers();
         log::info!(
             "copy_files_start: sources={}, destination={:?}, dry_run={}",
             LogPrivate::path_list(&sources),
@@ -304,6 +324,7 @@ impl Operations {
             None,
             Some(config.conflict_resolution),
             config.os_junk_files,
+            config.answers.clone(),
             move |events, op_id, state| {
                 let Some(sources) = retain_bound_sources(
                     &*events,
@@ -336,8 +357,8 @@ impl Operations {
     }
 
     /// Starts a local move in the background, its leaves already validated by
-    /// the start that reached it ([`Self::move_files_start`], or the routed
-    /// start through the both-local facade).
+    /// the start that reached it (`start_volume_move`'s both-local branch in
+    /// `move_between_volumes`, or the engine's cells through the test-only entry).
     ///
     /// Uses instant rename() for same-filesystem moves.
     /// Uses atomic staging pattern for cross-filesystem moves.
@@ -358,6 +379,7 @@ impl Operations {
         expected_sources: Option<ExpectedSources>,
         sides: Option<transfer_sides::TransferSides>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        let config = config.held_to_its_answers();
         log::info!(
             "move_files_start: sources={}, destination={:?}, dry_run={}",
             LogPrivate::path_list(&sources),
@@ -388,6 +410,7 @@ impl Operations {
                 None,
                 Some(config.conflict_resolution),
                 config.os_junk_files,
+                config.answers.clone(),
                 move |events, op_id, state| {
                     op_clock.lap("admission, the preview wait, and the journal row");
                     let Some(sources) = retain_bound_sources(
@@ -468,6 +491,7 @@ impl Operations {
         initiator: Initiator,
         expected_sources: Option<ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        let config = config.held_to_its_answers();
         {
             // Local same-`root` delete: no ejectable volume involved.
             let summary = path_summary(&sources, None, config.source_kinds);
@@ -488,6 +512,7 @@ impl Operations {
                     .and_then(|first| one_local_side(self.host().volumes(), first)),
                 None,
                 OsJunkFiles::Include,
+                config.answers.clone(),
                 move |events, op_id, state| {
                     // The one read of each source (`preflight.rs`): cancellable, and reporting.
                     let mut preflight =
@@ -534,6 +559,8 @@ impl Operations {
         initiator: Initiator,
         expected_sources: Option<ExpectedSources>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
+        // Finder's one-time prompt is a person's: an agent's trash never asks it.
+        let config = config.held_to_its_answers();
         // Trash always targets the local macOS Trash; no ejectable volume involved.
         let summary = path_summary(&sources, None, config.source_kinds);
         let finder = crate::delete::trash::FinderFallback::from_config(config.ask_finder_to_trash);
@@ -554,6 +581,7 @@ impl Operations {
                 .and_then(|first| one_local_side(self.host().volumes(), first)),
             None,
             OsJunkFiles::Include,
+            config.answers.clone(),
             move |events, op_id, state| {
                 // The one read of each source (`preflight.rs`): cancellable, and reporting.
                 let mut preflight = Preflight::new(&*events, &op_id, WriteOperationType::Trash, &state, sources.len());
@@ -583,6 +611,18 @@ impl Operations {
                 ) else {
                     return Ok(());
                 };
+                // An agent's trash takes every folder whole, like a rename: it walks them first and
+                // refuses on a protected entry the person's yes didn't cover, before anything goes
+                // (`crate::carried_protected`).
+                if let Some((protected, agreed)) = state.rename_must_not_carry() {
+                    let cancelled = || state.intent().is_cancelled();
+                    let walking = crate::carried_protected::Walking::Against(agreed);
+                    let carried =
+                        crate::carried_protected::carried_local(protected, walking, &sources, None, &cancelled)?;
+                    if let Some(carried) = carried.into_iter().next() {
+                        return Err(carried.refusal());
+                    }
+                }
                 trash_files_with_progress(&events, &op_id, &state, &sources, item_sizes.as_deref(), finder)
             },
         )
@@ -651,12 +691,9 @@ fn local_rollback_support(operation_type: WriteOperationType) -> RollbackSupport
 }
 
 /// Lane keys for a local-FS op when the caller didn't supply explicit ones.
-/// A pure same-`root` op gets the single `root` lane; a local→removable copy
-/// (which carries the ejectable volume's id in `volume_ids`) gets a lane per
-/// distinct id, so two transfers to the same local disk serialize. This is a
-/// proxy for `Volume::lane_key()` on the local-only path where no `Volume`
-/// handle is threaded through; it uses each id as an opaque whole (no
-/// substring parsing).
+/// A pure same-`root` op gets the single `root` lane (where a delete or trash reserves
+/// too); a local→removable copy (which carries the ejectable volume's id in `volume_ids`)
+/// gets a lane per distinct id. Each id is an opaque whole (no substring parsing).
 fn local_lanes(volume_ids: &[String]) -> Vec<LaneKey> {
     if volume_ids.is_empty() {
         vec![LaneKey::new(cmdr_fs::volume::DEFAULT_VOLUME_ID)]

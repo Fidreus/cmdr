@@ -504,9 +504,9 @@
     "description": "Muted one-line answer on the \"Cmdr's history\" row of the \"Tell me about this\" card when Cmdr's own log has no copy, move, or extraction that put this very file here. Ordinary, not a warning. No closing period.",
     "screenshot": "tell-me-about-this-downloaded.png"
   },
-  "aboutThis.cmdrOperation.done": "{who, select, you {You} askCmdr {Ask Cmdr} other {An AI client}} {kind, select, copy {copied this here} move {moved this here} rename {gave this its name} create {created this} extract {extracted this here} compress {made this archive} other {moved this here when deleting it}} with Cmdr on <date></date>.",
+  "aboutThis.cmdrOperation.done": "{who, select, you {You} askCmdr {The built-in agent} other {An AI client}} {kind, select, copy {copied this here} move {moved this here} rename {gave this its name} create {created this} extract {extracted this here} compress {made this archive} other {moved this here when deleting it}} with Cmdr on <date></date>.",
   "@aboutThis.cmdrOperation.done": {
-    "description": "Answer on the \"Cmdr's history\" row of the \"Tell me about this\" card: which Cmdr operation put the item where it is, who started it, and when. <date></date> becomes the date. \"Ask Cmdr\" is the name of Cmdr's built-in assistant; keep it. \"An AI client\" is another AI app that was driving Cmdr. If your language conjugates the verb by person, nest the {kind} select inside each {who} branch so the verb agrees with its subject (ICU allows it, and every check accepts it).",
+    "description": "Answer on the \"Cmdr's history\" row of the \"Tell me about this\" card: which Cmdr operation put the item where it is, who started it, and when. <date></date> becomes the date. The built-in agent (the key askCmdr) is Cmdr's own AI assistant; \"The built-in agent\" tells it apart from \"An AI client\", which is another AI app that was driving Cmdr. If your language conjugates the verb by person, nest the {kind} select inside each {who} branch so the verb agrees with its subject (ICU allows it, and every check accepts it).",
     "placeholders": {
       "who": {
         "description": "Who started it: the user (\"you\"), Cmdr's assistant (\"askCmdr\"), or another AI app."

@@ -62,7 +62,6 @@ import {
   type SyncStartedAnswer,
   type SyncWalkProgress,
 } from '#lib/tauri-commands/sync.js'
-import type { Initiator } from '#lib/tauri-commands/index.js'
 import { joinPath } from '#lib/path/grammar.js'
 import type { CompareInput } from '#lib/file-compare/compare-inputs.js'
 import { getAppLogger } from '#lib/logging/logger.js'
@@ -195,7 +194,6 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
   let review = $state.raw<SyncReview | null>(null)
   let step = $state<SyncStep>('grid')
   let starting = $state(false)
-  let edited = $state(false)
   let presets = $state.raw<SyncPreset[]>([])
   let loadedPresetId = $state<string | null>(null)
   /** The person changed a knob (mode, an option, a show filter, a preset): closing remembers them. */
@@ -339,7 +337,7 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
     grid.reset(0)
     const generation = ++optionsGeneration
     try {
-      const opened = await syncOpen(left, right, mode, options)
+      const opened = await syncOpen(left, right, mode, options, request.proposal)
       if (!opened.ok) {
         if (generation === optionsGeneration && !isDisposed()) {
           phase = 'failed'
@@ -404,7 +402,6 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
 
   function setOptions(patch: Partial<CompareOptions>): void {
     options = { ...options, ...patch }
-    edited = true
     settingsChanged = true
     void applyOptions()
   }
@@ -489,12 +486,10 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
       // The comparison was redone under the loop: show the rows as they are now, and say the
       // rest weren't changed (in place, as a refusal is: it's about this press).
       outcome.refusal = problemText({ type: 'staleRows' })
-      edited ||= outcome.applied > 0
       await reread()
       return outcome
     }
     if (outcome.applied === 0) return outcome
-    edited = true
     grid.invalidate()
     await refreshReview()
     return outcome
@@ -555,9 +550,10 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
     if (id === null || starting || phase !== 'ready') return null
     starting = true
     notice = null
-    const initiator: Initiator = request.initiator === 'agent' && edited ? 'agentEdited' : request.initiator
     try {
-      const answer = await syncStart(id, initiator, progressIntervalMs())
+      // Who the run credits is the backend session's call: it holds the proposal and diffs the plan
+      // against it, so nothing here says whether a person changed anything.
+      const answer = await syncStart(id, progressIntervalMs())
       if (answer.ok) return answer.value
       if (answer.error.type === 'reviewChanged') {
         // Something the run depends on changed since this review: show the new one, not a run.
@@ -650,9 +646,6 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
     get starting() {
       return starting
     },
-    get edited() {
-      return edited
-    },
     get presets() {
       return presets
     },
@@ -672,7 +665,6 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
     setMode(next: SyncMode) {
       if (next === mode) return
       mode = next
-      edited = true
       settingsChanged = true
       void applyOptions()
     },
@@ -757,7 +749,6 @@ export function createSyncState({ request, includeHiddenDefault, progressInterva
         (preset.left && !sameLocation(preset.left, left)) || (preset.right && !sameLocation(preset.right, right))
       if (preset.left) left = preset.left
       if (preset.right) right = preset.right
-      edited = true
       settingsChanged = true
       if (moved) await open()
       else await applyOptions()

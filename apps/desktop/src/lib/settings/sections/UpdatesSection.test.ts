@@ -329,6 +329,7 @@ describe('UpdatesSection under an organization’s policy', () => {
     reportsDisabled: false,
     securityLogRequired: false,
     smbEncryptionRequired: false,
+    agentAccessDisabled: false,
     updates: { kind: 'enabled', automaticChecks: true, ceiling: null },
     ai: { mode: 'allowed', allowedCloudHosts: null },
     lockedSettings: [],

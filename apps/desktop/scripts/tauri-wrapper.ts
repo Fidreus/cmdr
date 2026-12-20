@@ -19,7 +19,7 @@
 //   - Fixture root or clipboard mock plumbing (P5, owned by the E2E checker).
 
 import { spawn, execFileSync } from 'child_process'
-import { mkdtempSync, writeFileSync, rmSync } from 'fs'
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'fs'
 import { tmpdir, homedir } from 'os'
 import { join } from 'path'
 import { fileURLToPath } from 'url'
@@ -32,6 +32,7 @@ import {
   writePortFile,
   removePortFile,
 } from './instance-id.ts'
+import { pickLocalSigning } from './local-release-signing.ts'
 
 const TAURI_MCP_PORT_FILE = 'tauri-mcp.port'
 
@@ -142,6 +143,8 @@ if (isDev && env.CMDR_E2E_MODE !== '1' && !env.CMDR_WORKTREE_LABEL) {
 }
 
 let instanceTmpDir: string | null = null
+/** Where the signing overlay for a local macOS release build went (`local-release-signing.ts`). */
+let signingTmpDir: string | null = null
 /** Path to the per-instance data dir we wrote the tauri-mcp port file into. */
 let tauriMcpPortFileDir: string | null = null
 
@@ -172,7 +175,8 @@ try {
     // may still carry that leaked `false`, which beats the debug-build-on default in
     // `mcp/config.rs` and silently kills MCP for the dev workflow. Exporting
     // CMDR_MCP_ENABLED=1 (which `mcp/config.rs` reads ahead of the setting) keeps it on
-    // regardless; set CMDR_MCP_ENABLED=0 to still exercise the off path. See the sparse-
+    // regardless; set CMDR_MCP_ENABLED=0 to still exercise the off path, or CMDR_MCP_ENABLED= (empty)
+    // to let the stored switches decide. See the sparse-
     // persistence note in `src-tauri/src/settings/DETAILS.md`.
     if (isDev && env.CMDR_MCP_ENABLED === undefined) {
       env.CMDR_MCP_ENABLED = '1'
@@ -281,6 +285,37 @@ if (isBuild && isMacOS && !forwardedArgs.includes('--target') && !forwardedArgs.
   forwardedArgs.push('--target', 'universal-apple-darwin')
 }
 
+// macOS local release build: sign the way a release does when the Developer ID identity is here,
+// else fall back to "Cmdr Dev" (`local-release-signing.ts` decides; this only gathers the facts).
+if (isBuild && isMacOS) {
+  const srcTauriDir = fileURLToPath(new URL('../src-tauri', import.meta.url))
+  const macosConf = JSON.parse(readFileSync(join(srcTauriDir, 'tauri.macos.conf.json'), 'utf8')) as {
+    bundle: { macOS: { signingIdentity: string } }
+  }
+  let identities = ''
+  try {
+    identities = execFileSync('security', ['find-identity', '-v', '-p', 'codesigning'], { encoding: 'utf8' })
+  } catch {
+    // No `security` answer: treated as no identity, so the fallback note says so.
+  }
+  const signing = pickLocalSigning({
+    args: forwardedArgs,
+    platform: process.platform,
+    env,
+    configuredIdentity: macosConf.bundle.macOS.signingIdentity,
+    identities,
+    srcTauriDir,
+  })
+  if (signing.kind !== 'untouched') {
+    signingTmpDir = mkdtempSync(join(tmpdir(), 'cmdr-tauri-signing-'))
+    const overlayPath = join(signingTmpDir, 'tauri.signing.json')
+    writeFileSync(overlayPath, JSON.stringify(signing.overlay, null, 2))
+    const dashDashIndex = forwardedArgs.indexOf('--')
+    forwardedArgs.splice(dashDashIndex >= 0 ? dashDashIndex : forwardedArgs.length, 0, '-c', overlayPath)
+    console.log(signing.note)
+  }
+}
+
 // The Tauri CLI's own entry, run by this Node: what `pnpm exec tauri` runs, minus the spawn of
 // `pnpm`, which on Windows is a `.cmd` shim that Node won't spawn without a shell (ENOENT, or
 // EINVAL since the 2024 batch-file fix), and a shell would re-quote every forwarded argument.
@@ -308,8 +343,16 @@ function cleanupTauriMcpPortFile() {
   }
 }
 
+function cleanupSigningTmpDir() {
+  if (signingTmpDir) {
+    rmSync(signingTmpDir, { recursive: true, force: true })
+    signingTmpDir = null
+  }
+}
+
 function cleanupAll() {
   cleanupInstanceTmpDir()
+  cleanupSigningTmpDir()
   cleanupTauriMcpPortFile()
 }
 

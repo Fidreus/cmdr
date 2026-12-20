@@ -17,8 +17,12 @@ key noted where it differs from the field name.
   mechanically, so tests on each side stand in for a parity check.
 - `full_disk_access_choice`: consulted at launch by the FDA gate, via `read_fda_choice` (registry key, falling back to
   the pre-migration top-level name, and reporting a value it can't parse).
-- `developer_mcp_enabled: Option<bool>`. Absent (the common case) → `None` → `mcp/config.rs` uses its
-  env → setting → debug-build-on fallback. The FE settings store persists sparsely (only keys an actor explicitly
+- `agents_enabled: Option<bool>` (`agents.enabled`): the agent socket's switch; absent → the old `developer_mcp_enabled`
+  carries over when `true` → the build's default (`mcp/config.rs::resolve_agents_enabled`). Background mode reads the
+  same two keys fresh (`background/`), counting only a stored `true` for its close path.
+- `developer_mcp_enabled: Option<bool>`: the HTTP door's switch (and the pre-`agents.enabled` agent switch). Absent (the
+  common case) → `None` → `mcp/config.rs` uses its env → setting → debug-build-on fallback, the env only where
+  `E2E_HONORED`. The FE settings store persists sparsely (only keys an actor explicitly
   set), so it doesn't write the registry-default `false` here as if it were a user choice. An older data dir may
   still carry a leaked explicit `false` (we don't rewrite existing files); the dev wrapper's `CMDR_MCP_ENABLED=1` export
   (`scripts/DETAILS.md`) neutralizes that for the dev workflow. See the FE `lib/settings/DETAILS.md` § "Sparse
@@ -94,7 +98,9 @@ move in a burst: `AskCmdrSwitch` stops running turns when off and refreshes the 
 wake loop, `AgentModel` (`askCmdr.interactiveModel`) lifts a backoff the wake loop holds against the old model, and
 `ReadAtUse` needs only the save. `ActiveTheme` (`theme.active`) isn't the agent's: `lib.rs` routes it to
 `themes::follow_selection`, which re-reads the selection through the policy and tells every window
-(`../themes/DETAILS.md` § The selection).
+(`../themes/DETAILS.md` § The selection). `Background` (`behavior.keepRunningInBackground` and
+`behavior.backgroundCloseSheetShown`) goes to `background::follow_settings`, which caches both for the close path and
+puts the menu bar item up or takes it down (`../background/DETAILS.md`).
 
 - Decision/Why the backend and not the window that changed it (#1194): only the main window runs the applier, so a push
   sent on the cross-window event ran before the Settings window's save and re-read the old file. A window that saves
