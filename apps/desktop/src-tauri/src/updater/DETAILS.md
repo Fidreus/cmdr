@@ -14,7 +14,13 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
   was wrong, so don't reach for "it would cost FDA" when defending this.
 - **Sync order: Resources, Info.plist, _CodeSignature, then the MacOS binary last.** Updating the binary last minimizes
   the window where the code signature is inconsistent with the binary on disk; if the app crashes mid-update, the old
-  binary is still intact.
+  binary is still intact. Everything else (`embedded.provisionprofile`, `Helpers/cmdr`) follows the binary, and is
+  ALWAYS copied: the pass once skipped an installed file of the same length, and a regenerated provisioning profile is
+  usually the same length as the old one, so the update kept the old profile (its expiry, its certificate list) and
+  could leave a build AMFI kills at every launch (`docs/security.md` § When the certificate or the profile expires;
+  pinned by `an_update_replaces_a_same_length_profile_and_helper`). Every shipped updater since 0.8 copies a file the
+  install doesn't have yet, so the first release with a profile reaches every install; replayed on Catalina with
+  0.64.0 (`docs/notes/2026-12-20-g2b-catalina-and-update-proof.md`).
 - **Unconditional deletion of stale files after sync.** Old files left behind could cause version mismatches or bloat.
   The deletion pass removes anything in the destination not in the source, then cleans empty directories bottom-up.
 - **Minisign verification before writing the tarball to disk.** Ensures integrity and authenticity; the public keys

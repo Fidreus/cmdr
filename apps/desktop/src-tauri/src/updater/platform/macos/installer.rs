@@ -314,25 +314,34 @@ fn sync_file_if_exists(src_root: &Path, dest_root: &Path, relative: &Path) -> Re
     Ok(())
 }
 
-/// Syncs files that weren't already handled by the ordered phases.
+/// Syncs every file the ordered phases didn't write: `embedded.provisionprofile`, `Helpers/`, and
+/// whatever a future bundle adds at the top of `Contents/`.
+///
+/// ❗ Always copies, never skips an installed file that looks the same: a regenerated provisioning
+/// profile is usually the same length as the one it replaces, and keeping the old one strands the
+/// install (`installer_tests.rs`, `an_update_replaces_a_same_length_profile_and_helper`).
 fn sync_remaining(src_root: &Path, dest_root: &Path, all_src_paths: &HashSet<PathBuf>) -> Result<(), SyncError> {
     for relative in all_src_paths {
         let src_path = src_root.join(relative);
-        if !src_path.is_file() && !src_path.is_symlink() {
+        if written_by_ordered_phases(relative) || (!src_path.is_file() && !src_path.is_symlink()) {
             continue;
         }
-        let dest_path = dest_root.join(relative);
-        // Skip if already synced (file exists and has same length, good enough for our use case
-        // since all files are freshly extracted and we just wrote them in the ordered phases)
-        if dest_path.exists()
-            && let (Ok(src_meta), Ok(dest_meta)) = (fs::metadata(&src_path), fs::metadata(&dest_path))
-            && src_meta.len() == dest_meta.len()
-        {
-            continue;
-        }
-        copy_file_creating_dirs(&src_path, &dest_path)?;
+        copy_file_creating_dirs(&src_path, &dest_root.join(relative))?;
     }
     Ok(())
+}
+
+/// Whether one of `sync_bundle`'s ordered phases already wrote `relative` (a path under `Contents/`).
+fn written_by_ordered_phases(relative: &Path) -> bool {
+    let Some(first) = relative.components().next() else {
+        return false;
+    };
+    let single = relative.components().count() == 1;
+    match first.as_os_str().to_str() {
+        Some("Resources" | "_CodeSignature" | "PlugIns" | "MacOS") => true,
+        Some("Info.plist" | "CodeResources") => single,
+        _ => false,
+    }
 }
 
 /// Copies a file, creating parent directories as needed.
