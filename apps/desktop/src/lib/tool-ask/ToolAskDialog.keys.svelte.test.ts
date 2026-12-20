@@ -78,7 +78,7 @@ describe('an agent question from the keyboard', () => {
   for (const desktop of ['macos', 'windows', 'kde', 'gnome'] as ConventionsDesktop[]) {
     it(`${desktop}: no button has focus at first, and the first Tab lands on Decline`, async () => {
       const target = await openOn(desktop)
-      const focused = (): string => (document.activeElement as HTMLElement | null)?.textContent?.trim() ?? ''
+      const focused = (): string => (document.activeElement as HTMLElement | null)?.textContent.trim() ?? ''
       expect(target.querySelector('button:focus')).toBeNull()
 
       document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
