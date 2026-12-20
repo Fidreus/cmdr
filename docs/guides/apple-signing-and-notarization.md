@@ -7,7 +7,10 @@ developer" Gatekeeper warning. Direct distribution only (not App Store).
 
 - Cmdr currently builds an unsigned universal macOS binary in CI (`release.yml`)
 - The Tauri updater signing (`TAURI_SIGNING_PRIVATE_KEY`) is already set up. That's a separate thing from Apple signing
-- `Entitlements.plist` already has the right entitlements for hardened runtime
+- A release's app signs with `Entitlements.release.plist` (three keys that need the "Cmdr Developer ID" provisioning
+  profile, embedded beside them); every other build signs with the empty `Entitlements.plist`. Both keep the hardened
+  runtime with no holes (`docs/security.md` § Entitlements; the profile and its renewal: `docs/guides/releasing.md` §
+  The provisioning profile)
 - Apple requires both code signing AND notarization for Gatekeeper to pass without warnings
 
 ## Phase 1: Create the Developer ID Application certificate
@@ -275,16 +278,41 @@ runs. Apple rejects with "The binary is not signed with a valid Developer ID cer
 include a secure timestamp", once per dylib (`libggml-*`, `libllama`, `libmtmd`, `llama-server`). ❌ That failure says
 nothing about your change; sign them and resubmit before reading anything into it.
 
+**How a local release build signs** (`pnpm build`, through `apps/desktop/scripts/tauri-wrapper.ts`, decided in
+`local-release-signing.ts` beside it):
+
+- **With "Developer ID Application: Rymdskottkarra AB (83H6YAQMNP)" in the keychain**: what a release ships, the release
+  entitlements plus the embedded "Cmdr Developer ID" profile, so the build uses the same keychain grant store users get.
+  The build prints a line saying so.
+- **Without it**: the self-signed "Cmdr Dev" identity (ad hoc when that's missing too) with the empty
+  `Entitlements.plist`, and a one-line note that this build has no agent grant store. A bundle claiming the release keys
+  without our profile is killed at launch, so the keys only go on with the Developer ID identity.
+- **Untouched**: `--no-bundle` builds (CI's compile job, every E2E build), `CMDR_E2E_BUILD`, and a caller who set
+  `APPLE_SIGNING_IDENTITY` to another identity. ❌ Never point `tauri.macos.conf.json` at the release plist instead:
+  every dev bundle would then die at launch.
+
+A local build has no `Contents/Helpers/cmdr` (only the `sign` job adds it), so to build exactly what the `sign` job
+builds, add the helper with one more overlay (step 2) before checking the bundle with `scripts/macos-entitlements`.
+
 ```sh
 # 1. Sign the AI binaries the way the release workflow does (the real files, not their symlinks).
 cd apps/desktop
 APPLE_SIGNING_IDENTITY="Developer ID Application: Rymdskottkarra AB (83H6YAQMNP)" \
   go run scripts/download-llama-server.go sign
 
-# 2. Rebuild, so the bundler copies the signed binaries in and re-signs the app around them.
-cd ../.. && pnpm build
+# 2. Optional, to mirror the `sign` job's bundle exactly: the `cmdr` helper, signed the way it signs it.
+cd ../.. && cargo build --release --locked -p cmdr-cli
+install -m 755 target/release/cmdr-cli /tmp/cmdr
+codesign --force --options runtime --timestamp --identifier com.veszelovszki.cmdr.cli \
+  --sign "Developer ID Application: Rymdskottkarra AB (83H6YAQMNP)" /tmp/cmdr
+jq -n --arg cli /tmp/cmdr '{bundle: {macOS: {files: {"Helpers/cmdr": $cli}}}}' > /tmp/helper-overlay.json
 
-# 3. Submit. The key lives in the infra sops store, so decrypt it to a temp file for the submission
+# 3. Rebuild, so the bundler copies the signed binaries in and re-signs the app around them. With the helper:
+#    `pnpm --filter @cmdr/desktop tauri build -c /tmp/helper-overlay.json`, then check the bundle the way the
+#    pipeline does: `cd scripts/macos-entitlements && go run . -app <Cmdr.app> -profile <the profile>`.
+pnpm build
+
+# 4. Submit. The key lives in the infra sops store, so decrypt it to a temp file for the submission
 #    and shred it afterwards. `secret` is ~/projects-git/vdavid/scripts/shell/secret.
 KEY=$(mktemp -t AuthKey_C9VUN857DD)
 trap 'rm -f "$KEY"' EXIT
@@ -295,7 +323,7 @@ xcrun notarytool submit /tmp/Cmdr-notarize.zip \
   --key "$KEY" --key-id C9VUN857DD \
   --issuer "$(secret APPLE_API_ISSUER)" --wait
 
-# 4. Staple and prove Gatekeeper takes it.
+# 5. Staple and prove Gatekeeper takes it.
 xcrun stapler staple Cmdr.app
 spctl -a -vvv -t install Cmdr.app   # want: accepted, source=Notarized Developer ID
 ```

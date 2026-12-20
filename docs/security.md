@@ -28,10 +28,43 @@ workflow changes what it claims.
   is what the release check lists.
 - **Re-verify by reading the code paths it names**, not the docs alone, and update its "Checked against the code" line.
 
-## Entitlements: the bundle ships none
+## Entitlements: three that name Cmdr, none that open a hole
 
-`apps/desktop/src-tauri/Entitlements.plist` is a deliberately empty dict. Release builds keep the hardened runtime
-(`codesign` reports `flags=0x10000(runtime)`) and give it no holes.
+A release's app carries exactly three entitlements, from `apps/desktop/src-tauri/Entitlements.release.plist`:
+`com.apple.application-identifier` (`83H6YAQMNP.com.veszelovszki.cmdr`), `com.apple.developer.team-identifier`
+(`83H6YAQMNP`), and `keychain-access-groups` (`[83H6YAQMNP.com.veszelovszki.cmdr.grants]`). Release builds keep the
+hardened runtime (`codesign` reports `flags=0x10000(runtime)`) and give it no holes.
+
+- **None of the three is a hardened-runtime hole.** They say who the code is and which keychain items it may reach;
+  nothing about what may load into the process, attach to it, or run in it changes. They exist so the agent grant store
+  can live in a keychain group no other code can read, write, or delete (`docs/specs/agent-grants-plan.md` § 7).
+- **They need the "Cmdr Developer ID" provisioning profile**, embedded as `Contents/embedded.provisionprofile` from
+  `apps/desktop/src-tauri/macos/embedded.provisionprofile`. AMFI kills at launch (exit 137) any binary that claims them
+  without a profile from our team listing them, which is what keeps every other program out of the group
+  (`docs/notes/agent-access/unforgeable-grants-macos.md` § Closing the untested half). Renewal duty:
+  `docs/guides/releasing.md` § The provisioning profile.
+- **Two overlays apply them, and only with the Developer ID identity**: the release pipeline's
+  (`.github/workflows/release-pipeline.yml`, "Write the bundle overlay") and a local `pnpm build` on a Mac holding that
+  identity (`apps/desktop/scripts/DETAILS.md` § A local release build signs like a release when it can). Every other
+  macOS build (dev, E2E, a local build without the identity) signs with `apps/desktop/src-tauri/Entitlements.plist`, a
+  deliberately empty dict, because a bundle claiming the three without the profile dies at launch. ❌ Never move them
+  into that file.
+- **`Contents/Helpers/cmdr` carries none**: anything that can drive `cmdr` must never reach the grant store. **No other
+  nested code** (a framework, a sidecar, the Finder extension) holds a restricted key either: only the app has a
+  profile.
+- **The pipeline fails a release** whose app holds anything but the three, whose helper holds any, whose other nested
+  executables hold a restricted key (the keychain group, the app identifier, any `com.apple.developer.*`), or whose
+  profile isn't the committed one, doesn't list the signing certificate, or expires within 180 days
+  (`scripts/macos-entitlements/CLAUDE.md`).
+- **The designated requirement doesn't change**, so Full Disk Access and the legacy keychain's saved passwords, both
+  pinned to it, carry over to a build with the keys (`codesign -d -r-`, verified on macOS 27.2.1, 2026-12-20).
+- **The grant store needs the data protection keychain**, which macOS added in 10.15: `kSecUseDataProtectionKeychain` is
+  `API_AVAILABLE(macos(10.15))` in the SDK's `Security/SecItem.h` (read in the macOS 27.2 SDK, 2026-12-20). That's
+  Cmdr's floor too (`minimumSystemVersion` 10.15 in `tauri.macos.conf.json`), so every Mac that runs Cmdr has it; below
+  10.15 macOS doesn't launch Cmdr at all, so no build there falls back to a weaker store. The keys and the profile were
+  proved on macOS 27.2.1 only; an old-macOS launch of the first release carrying them is unproved.
+
+The holes, which `Entitlements.release.plist` and `Entitlements.plist` both leave out:
 
 - ❌ **Never add `com.apple.security.cs.disable-library-validation` back.** It lets a library signed by anyone load into
   Cmdr's process, which is the standard way to inject code into a signed app. Nothing needs it: the only `dlopen` in the
@@ -46,14 +79,17 @@ workflow changes what it claims.
   out-of-process `com.apple.WebKit.WebContent`, never in ours.
 - **A dev build exercises none of this** (it's unsigned), so an entitlement change is only ever proved on a signed
   build: `codesign -d --entitlements -` on the bundle, then launch it and confirm the panes list files and a dialog
-  renders. Proving NOTARIZATION locally needs one more step, because a local `pnpm build` leaves the AI binaries ad-hoc
-  signed: `docs/guides/apple-signing-and-notarization.md` § "Notarizing a local build".
+  renders. A local build signs with the empty plist unless you hand it the release overlay, and proving NOTARIZATION
+  locally needs one more step, because a local `pnpm build` leaves the AI binaries ad-hoc signed: both in
+  `docs/guides/apple-signing-and-notarization.md` § "Notarizing a local build".
 
 This is load-bearing for `docs/specs/elevated-file-operations.md`, whose root helper trusts whatever runs inside Cmdr
 (its decision 8). With library validation off, that trust had nothing behind it.
 
 Verified end to end on 2026-09-19 against the empty plist: submission `94b2817d`, `Accepted`, stapled, and
-`spctl -a -vvv -t install` reports `source=Notarized Developer ID`.
+`spctl -a -vvv -t install` reports `source=Notarized Developer ID`. Again on 2026-12-20 with the three keys and the
+profile (submission `70dd060d`), plus the launch, Full Disk Access, and keychain-group proof
+(`docs/notes/agent-access/unforgeable-grants-macos.md` § Closing the untested half).
 
 ## withGlobalTauri
 

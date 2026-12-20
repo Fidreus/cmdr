@@ -265,6 +265,11 @@ risk.
     that version isn't downloaded again this session (`docs/security.md` § Telling the person about a refused access
     attempt).
   - **Release builds are Developer ID signed and notarized** (`docs/guides/apple-signing-and-notarization.md`).
+  - **A release's app carries exactly three entitlements and the "Cmdr Developer ID" provisioning profile**, so it alone
+    owns the agent grant store's keychain group; none of the three is a hardened-runtime hole (`docs/security.md` §
+    Entitlements). The `sign` job refuses a release whose app holds anything else, whose `Contents/Helpers/cmdr` holds
+    any entitlement, or whose profile doesn't list the signing certificate or expires within 180 days
+    (`docs/guides/releasing.md` § The provisioning profile).
   - **The release pipeline**: release tags are SSH-signed and verified against `.github/release-signers` before a build
     starts; only admins can create `v*` tags (a repository ruleset); the only jobs that sign run in a `release`
     environment that only `v*` tags can deploy to, and no signing secret exists at repo level, so a branch workflow
@@ -292,6 +297,11 @@ risk.
     needs David's account to approve `sign` (`docs/guides/releasing.md` § Signing secrets). A deployment-protection rule
     that verifies the tag signature outside the tagged commit would close the rest; it isn't in place yet.
   - **No reproducible builds**, so a reviewer can't rebuild and compare a release.
+  - **Every macOS launch depends on the provisioning profile.** AMFI refuses to launch an app whose profile has expired
+    or doesn't cover its entitlements, installed copies included. The profile runs to 2044-12-14 and the pipeline stops
+    releasing 180 days before that or on a certificate it doesn't list, so users don't get a build that won't open. The
+    Apple Developer account was already a hard dependency (the Developer ID certificate); the profile adds a second date
+    to watch.
   - **A malicious build from inside the release pipeline still gets signed.** Signing locally checks where an archive
     was built, not what went into it, so a compromised third-party action or dependency in the compile job still ships
     to every install. What local signing removes is the key itself leaking from GitHub, and an archive swapped on the
@@ -463,6 +473,12 @@ risk.
     key are in the Keychain (`apps/desktop/src-tauri/src/secrets/CLAUDE.md`,
     `apps/desktop/src-tauri/src/licensing/DETAILS.md` § Key storage), and the MCP token is an owner-only file (`0600`,
     or a user-only DACL on Windows: `docs/security.md` § Files only the user can open).
+  - **A macOS release build owns one keychain access group, `83H6YAQMNP.com.veszelovszki.cmdr.grants`**, in the data
+    protection keychain, for the agent grant store (the one item it holds: `docs/specs/agent-grants-plan.md` § 7).
+    Another process running as the user can't read, write, or delete an item there: macOS kills at launch any binary
+    that claims the group without our team's profile, and one that doesn't claim it gets "a required entitlement is not
+    present" (`docs/notes/agent-access/unforgeable-grants-macos.md` § Closing the untested half). It's the one place
+    same-user code can't touch; elsewhere the grant promise says less (`docs/security.md` § The agent socket).
 - **Mitigations**: as above, and none of this is transmitted (`docs/security.md` § Folder-importance visit signal, §
   Operation log). Time Machine skips `~/Library/Caches`, so the drive index never reaches a backup (verified with
   `tmutil isexcluded`, macOS 27.0.1, 2026-10-16).
