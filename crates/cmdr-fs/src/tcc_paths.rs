@@ -86,7 +86,7 @@ pub fn tcc_anchor(path: &Path) -> Option<PathBuf> {
     }
     // Spellings the kernel reads as the same place: the Data volume's firmlink prefix, and a
     // name in another case or Unicode form (case-insensitive APFS, NFC vs NFD).
-    let path = without_data_volume(path);
+    let path = crate::name_fold::without_data_volume(path);
     // Network volumes are checked FIRST: a `$HOME` that itself lives on a mounted share
     // would otherwise take the home branch and miss the gate that really applies.
     if let Some(volume_root) = network_volume_root(&path) {
@@ -143,34 +143,10 @@ pub fn read_is_denied(dir: &Path) -> bool {
     }
 }
 
-/// Whether two names are one to the filesystem: equal, or equal once folded for case and
-/// Unicode form (`name_fold`).
-fn same_name(a: &std::ffi::OsStr, b: &std::ffi::OsStr) -> bool {
-    a == b || crate::name_fold::fold_name(&a.to_string_lossy()) == crate::name_fold::fold_name(&b.to_string_lossy())
-}
-
-/// `path` below `base`, component by component with [`same_name`]: what remains, or `None`.
+/// `path` below `base`, component by component, names compared as the filesystem does (case and
+/// Unicode form folded): what remains, or `None`. The shared comparison, at TCC's folding.
 fn strip_folded(path: &Path, base: &Path) -> Option<PathBuf> {
-    let mut rest = path.components();
-    for part in base.components() {
-        if !same_name(rest.next()?.as_os_str(), part.as_os_str()) {
-            return None;
-        }
-    }
-    Some(rest.as_path().to_path_buf())
-}
-
-/// `path` with a leading `/System/Volumes/Data` (the Data volume's own spelling of `/`) removed,
-/// and a leading `volumes` in any case spelled `Volumes`.
-fn without_data_volume(path: &Path) -> PathBuf {
-    let root = Path::new("/");
-    if let Some(rest) = strip_folded(path, Path::new("/System/Volumes/Data")) {
-        return root.join(rest);
-    }
-    if let Some(rest) = strip_folded(path, Path::new("/Volumes")) {
-        return Path::new("/Volumes").join(rest);
-    }
-    path.to_path_buf()
+    crate::name_fold::strip_folded(path, base, crate::name_fold::Folding::Folded)
 }
 
 /// The anchor for a `$HOME`-relative path, given `rest` (the path with `$HOME` stripped)
@@ -649,18 +625,5 @@ mod spelling_tests {
             Some(PathBuf::from("x"))
         );
         assert_eq!(strip_folded(Path::new("/h/other"), Path::new("/h/Cafe\u{301}")), None);
-    }
-
-    #[test]
-    fn the_data_volume_and_a_lowercase_volumes_read_as_the_plain_spelling() {
-        assert_eq!(
-            without_data_volume(Path::new("/system/volumes/DATA/Users/test_user_1")),
-            PathBuf::from("/Users/test_user_1")
-        );
-        assert_eq!(
-            without_data_volume(Path::new("/volumes/Share/a")),
-            PathBuf::from("/Volumes/Share/a")
-        );
-        assert_eq!(without_data_volume(Path::new("/tmp/a")), PathBuf::from("/tmp/a"));
     }
 }

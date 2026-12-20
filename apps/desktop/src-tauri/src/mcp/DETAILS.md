@@ -35,7 +35,7 @@ What the bundled `cmdr mcp` (`crates/cmdr-cli/DETAILS.md`) forwards to, and the 
 - **Serving** (`mod.rs`): `rmcp` over the split stream (`ServiceExt::serve` with an `AsyncRead`/`AsyncWrite` pair),
   one session per connection, under a `CancellationToken` that `stop_socket` cancels, so stopping ends every session,
   not only the accept loop. `stop_socket` removes the socket file; a crash leaves it, and the next start replaces it.
-- **Lifecycle**: `agents.enabled` is the socket's one switch, in every build. `set_agent_socket` starts and stops it
+- **Lifecycle**: `agents.enabled` is the socket's one switch, in every build. `set_agent_socket` starts and stops it (a start is refused under the organization's `DisableAgentAccess`, `managed_policy/DETAILS.md` § Key catalog)
   (idempotent), launch goes through `start_mcp_server_background(app, agents, config)`, and the settings window's
   switch through `set_agents_enabled`. `start_mcp_server` and `rebind_interactive` are the HTTP door's alone
   (`developer.mcpEnabled`), so the two switches never touch each other. `stop_mcp_server` (shutdown, data wipe) stops both;

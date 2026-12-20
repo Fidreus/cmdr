@@ -1,6 +1,6 @@
 # Managed policy (MDM)
 
-What an organization's configuration profile or Group Policy restricts: telemetry, updates, AI, and SMB encryption.
+What an organization's configuration profile or Group Policy restricts: telemetry, updates, AI, SMB encryption, and agent access.
 macOS reads the FORCED layer of the `com.veszelovszki.cmdr` preferences domain; Windows reads
 `SOFTWARE\Policies\Rymd\Cmdr` in HKLM then HKCU (machine wins); Linux reads "no restriction".
 
@@ -12,6 +12,7 @@ macOS reads the FORCED layer of the `com.veszelovszki.cmdr` preferences domain; 
   `registry_values.rs`: registry types as policy values and the hive merge, pure).
   `override_watch.rs`: the live re-read of the `CMDR_MANAGED_PREFS_FILE` plist (debug and E2E builds).
 - `keys.rs`: key names and the one parse. `source.rs`: the source trait, the test-build plist file, the fake.
+- `agent.rs`: the five agent keys' typed answers (`agents()`), `AgentGrantPlace`.
 - `ceiling.rs`, `hosts.rs`: `MaxUpdateVersion` and `AllowedCloudAIHosts`. `egress.rs`: `allows(Egress)`. `refusal.rs`:
   `ManagedAiRefusal`. `locked.rs`: `locked_settings`, `refuses_write`, and `overlay`. `view.rs`: `ManagedPolicyView`,
   the command, the event. Frontend half: `apps/desktop/src/lib/managed-policy/CLAUDE.md`.

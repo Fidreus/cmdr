@@ -8,7 +8,7 @@
 //!   `0` = false, anything else true, and `MaxUpdateVersion` as a major version.
 //! - `REG_SZ` / `REG_EXPAND_SZ` → a string (not expanded: no policy value names a path).
 //! - `REG_MULTI_SZ`, or a subkey of string values (what an ADMX `<list>` element writes, named
-//!   `1`, `2`, …) → an array of strings, for `AllowedCloudAIHosts`. An empty subkey is not set:
+//!   `1`, `2`, …) → an array of strings, for the list keys. An empty subkey is not set:
 //!   Group Policy leaves one behind when the list policy is disabled.
 //! - Anything else (`REG_BINARY`, `REG_NONE`, a malformed length or UTF-16) → data, the wrong type
 //!   for every key, so the key takes its most restrictive reading (rule 4).

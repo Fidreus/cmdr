@@ -1,0 +1,26 @@
+[package]
+name = "cmdr-grants"
+version = "0.0.0"
+edition = "2024"
+license = "LicenseRef-BSL-1.1"
+publish = false
+
+# The house lint set lives in the workspace root's `[workspace.lints]`, so this
+# crate can't quietly become a lint-free zone. `unused_crate_dependencies` is the
+# one lint that stays at the crate root instead (it's judged per compilation unit).
+[lints]
+workspace = true
+
+[dependencies]
+# The one folding every "is this the same place?" answer shares (`name_fold`).
+cmdr-fs = { path = "../cmdr-fs" }
+# `AgentId` is a hash of the agent's key. The version the workspace already locks.
+blake3 = "1.8.8"
+# The grant set and its records are what a store persists.
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+# A grant set's round trip and its refusals read the stored form.
+serde_json = "1"
+# The clamp's "only ever narrows" property.
+proptest = "1.12.0"

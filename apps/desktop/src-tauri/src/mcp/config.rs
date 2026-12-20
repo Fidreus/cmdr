@@ -58,34 +58,49 @@ pub(crate) fn legacy_carry_over(schema_version: Option<u64>, developer_mcp_enabl
     developer_mcp_enabled.filter(|_| schema_version.unwrap_or(0) < AGENTS_MIGRATION_SCHEMA)
 }
 
-/// Pure: the agent switch. `agents` is `agents.enabled`; `legacy_http` is `developer.mcpEnabled`,
+/// Pure: the agent switch. `access_off` is the organization's `DisableAgentAccess`, which wins over
+/// everything else here. `agents` is `agents.enabled`; `legacy_http` is `developer.mcpEnabled`,
 /// the switch that was the only one before `agents.enabled` existed: stored `true` with no
 /// `agents.enabled` carries over, so nobody who had agents on loses them. The settings migration
 /// writes `agents.enabled` itself on the next launch of the window; this keeps the launch before
 /// it right, as Rust reads `settings.json` first.
 pub(crate) fn resolve_agents_enabled(
+    access_off: bool,
     env: Option<&str>,
     env_honored: bool,
     agents: Option<bool>,
     legacy_http: Option<bool>,
     default: bool,
 ) -> bool {
-    resolve_enabled(env, env_honored, agents.or(legacy_http.filter(|on| *on)), default)
+    !access_off && resolve_enabled(env, env_honored, agents.or(legacy_http.filter(|on| *on)), default)
 }
 
 /// Pure: whether the person's own choice says agents are on: `agents.enabled` stored as `true`, or
 /// the old switch's stored `true` carried over. Never the build's default and never the
 /// environment: debug builds default the switch on and the E2E harness forces it by environment,
 /// so counting either would keep every dev and E2E window alive on close. This is what keeps Cmdr
-/// running with the window closed (`background/`).
-pub(crate) fn agents_stored_on(agents: Option<bool>, legacy_http: Option<bool>) -> bool {
-    agents.or(legacy_http.filter(|on| *on)) == Some(true)
+/// running with the window closed (`background/`). `access_off` (`DisableAgentAccess`) wins.
+pub(crate) fn agents_stored_on(access_off: bool, agents: Option<bool>, legacy_http: Option<bool>) -> bool {
+    !access_off && agents.or(legacy_http.filter(|on| *on)) == Some(true)
+}
+
+/// Whether the organization's `DisableAgentAccess` is in force now. It wins over the stored switch,
+/// the legacy carry-over, the build's default, and the environment.
+fn access_off_by_policy() -> bool {
+    crate::managed_policy::current().agents().access_off()
+}
+
+/// [`agents_stored_on`] under the policy in force now: what the close path asks.
+pub(crate) fn agents_stored_on_now(agents: Option<bool>, legacy_http: Option<bool>) -> bool {
+    agents_stored_on(access_off_by_policy(), agents, legacy_http)
 }
 
 /// Whether agents can reach this Cmdr (the agent socket listens): `agents.enabled`, else the
 /// legacy `developer.mcpEnabled` carried over, else on in a debug build and off in a release one.
+/// Never on while the organization's `DisableAgentAccess` holds.
 pub fn agents_enabled(agents: Option<bool>, legacy_http: Option<bool>) -> bool {
     resolve_agents_enabled(
+        access_off_by_policy(),
         env::var(ENABLED_ENV).ok().as_deref(),
         ENV_HONORED,
         agents,
@@ -193,7 +208,7 @@ mod tests {
                 !resolve_enabled(Some(value), false, Some(false), true),
                 "{value}: and so does a stored no"
             );
-            assert!(!resolve_agents_enabled(Some(value), false, None, None, false));
+            assert!(!resolve_agents_enabled(false, Some(value), false, None, None, false));
         }
     }
 
@@ -217,6 +232,33 @@ mod tests {
         );
     }
 
+    /// The pure rule with the policy absent changes nothing: a stored yes counts, a debug default doesn't.
+    #[test]
+    fn without_the_policy_the_stored_switch_decides() {
+        assert!(resolve_agents_enabled(false, Some("1"), true, None, None, false));
+        assert!(agents_stored_on(false, Some(true), None));
+    }
+
+    /// `DisableAgentAccess` beats every other say: the stored switch, the legacy carry-over, and the
+    /// debug default. A policy that doesn't hold changes nothing.
+    #[test]
+    fn disable_agent_access_wins_over_every_switch() {
+        use crate::managed_policy::testing::{DISABLE_AGENT_ACCESS, forcing, override_for_test};
+        let _policy = override_for_test(forcing(&[DISABLE_AGENT_ACCESS]));
+        for (agents, legacy) in [
+            (Some(true), None),
+            (None, Some(true)),
+            (Some(true), Some(true)),
+            (None, None),
+        ] {
+            assert!(!agents_enabled(agents, legacy), "{agents:?} {legacy:?}");
+            assert!(!agents_stored_on_now(agents, legacy), "{agents:?} {legacy:?}");
+            // The pure rule, with the policy as an argument, the environment honored and saying yes.
+            assert!(!resolve_agents_enabled(true, Some("1"), true, agents, legacy, true));
+            assert!(!agents_stored_on(true, agents, legacy));
+        }
+    }
+
     #[test]
     fn an_unset_switch_takes_the_builds_default() {
         assert!(resolve_enabled(None, true, None, true), "debug: on");
@@ -227,26 +269,43 @@ mod tests {
     #[test]
     fn a_stored_http_switch_that_was_on_carries_over_to_agents() {
         // Old key on, new key absent: agents on, even where the default is off.
-        assert!(resolve_agents_enabled(None, false, None, Some(true), false));
+        assert!(resolve_agents_enabled(false, None, false, None, Some(true), false));
         // Both set: the new key wins, either way.
-        assert!(!resolve_agents_enabled(None, false, Some(false), Some(true), false));
-        assert!(resolve_agents_enabled(None, false, Some(true), Some(false), false));
+        assert!(!resolve_agents_enabled(
+            false,
+            None,
+            false,
+            Some(false),
+            Some(true),
+            false
+        ));
+        assert!(resolve_agents_enabled(
+            false,
+            None,
+            false,
+            Some(true),
+            Some(false),
+            false
+        ));
         // Neither set: the build's default.
-        assert!(!resolve_agents_enabled(None, false, None, None, false));
-        assert!(resolve_agents_enabled(None, false, None, None, true));
+        assert!(!resolve_agents_enabled(false, None, false, None, None, false));
+        assert!(resolve_agents_enabled(false, None, false, None, None, true));
         // The old key off with no new key is no choice about agents: the default applies.
-        assert!(!resolve_agents_enabled(None, false, None, Some(false), false));
-        assert!(resolve_agents_enabled(None, false, None, Some(false), true));
+        assert!(!resolve_agents_enabled(false, None, false, None, Some(false), false));
+        assert!(resolve_agents_enabled(false, None, false, None, Some(false), true));
     }
 
     /// What keeps Cmdr alive with the window closed is the person's stored yes, nothing else.
     #[test]
     fn only_a_stored_yes_counts_as_the_person_choosing_agents() {
-        assert!(agents_stored_on(Some(true), None));
-        assert!(agents_stored_on(None, Some(true)), "the old switch carries over");
-        assert!(!agents_stored_on(Some(false), Some(true)));
-        assert!(!agents_stored_on(None, None), "the build's default is no one's choice");
-        assert!(!agents_stored_on(None, Some(false)));
+        assert!(agents_stored_on(false, Some(true), None));
+        assert!(agents_stored_on(false, None, Some(true)), "the old switch carries over");
+        assert!(!agents_stored_on(false, Some(false), Some(true)));
+        assert!(
+            !agents_stored_on(false, None, None),
+            "the build's default is no one's choice"
+        );
+        assert!(!agents_stored_on(false, None, Some(false)));
     }
 
     /// After migration 12 the old key is the HTTP door's alone, whatever it holds.
@@ -263,8 +322,8 @@ mod tests {
         assert_eq!(legacy_carry_over(Some(11), None), None);
         // Past the migration, an old key of `true` is no agent choice: not on, not stored-on.
         let carried = legacy_carry_over(Some(12), Some(true));
-        assert!(!resolve_agents_enabled(None, false, None, carried, false));
-        assert!(!agents_stored_on(None, carried));
+        assert!(!resolve_agents_enabled(false, None, false, None, carried, false));
+        assert!(!agents_stored_on(false, None, carried));
     }
 
     #[test]

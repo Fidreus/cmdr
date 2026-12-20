@@ -21,7 +21,6 @@ use std::time::Duration;
 use cmdr_operations::host::Grounds;
 use regex::Regex;
 use serde::Serialize;
-use unicode_normalization::UnicodeNormalization;
 
 use crate::security_log::{self, ContentTool, ProtectedContent};
 
@@ -89,36 +88,22 @@ pub(crate) enum GateStop {
 /// read the prod `mcp.token`. A custom `CMDR_DATA_DIR` is [`path_gate`]'s job.
 const CMDR_COMPONENT_PREFIX: &str = "com.veszelovszki.cmdr";
 
-/// One component the way every OS's filesystem could mean it: NFC, case-folded, and in the
-/// spellings Win32 opens as the same name. `AppData.` and `AppData ` open `AppData`, and
-/// `id_rsa::$DATA` or `id_rsa:x` reads a stream of `id_rsa`. Folding them on every OS only
-/// over-refuses, and a Windows share reached from a Mac needs it.
+/// One component the way every OS's filesystem could mean it: `cmdr_fs::name_fold::fold_name` (NFC, case
+/// folding including `ſ`, `ß`, and `ς`, and without the code points HFS+ ignores: `.g\u{200C}it` opens `.git`
+/// there, CVE-2014-9390), then the spellings Win32 opens as the same name. `AppData.` and `AppData ` open
+/// `AppData`, and `id_rsa::$DATA` or `id_rsa:x` reads a stream of `id_rsa`. Folding them on every OS only
+/// over-refuses, and a Windows share reached from a Mac needs it. The per-entry landing check is by name,
+/// unresolved, so only the fold can see through a spelling.
 ///
-/// `to_lowercase` isn't case folding: the long s (`ſ`, U+017F) stays `ſ`, while Unicode case
-/// folding maps it to `s` (`CaseFolding.txt`), so a filesystem that folds case that way opens
-/// `~/.ssh` for `~/.ſsh` (unverified on APFS and NTFS; folding it here only over-refuses). It's the
-/// one character whose fold lands on an ASCII letter that lowercasing misses (the Kelvin sign
-/// already lowercases to `k`).
-///
-/// It drops the code points HFS+ ignores when it looks a name up (zero-width joiners, direction
-/// marks, the BOM): `.g\u{200C}it` opens `.git` there (CVE-2014-9390), and the per-entry landing
-/// check is by name, unresolved, so only the fold can see through one.
+/// ONE folding for every protected-name comparison: the grant scopes (`cmdr-grants`) fold through the same function.
 fn fold(component: &str) -> String {
-    let visible: String = component.chars().filter(|c| !hfs_ignores(*c)).collect();
-    let folded = visible.nfc().collect::<String>().to_lowercase().replace('\u{17F}', "s");
+    let folded = cmdr_fs::name_fold::fold_name(component).into_owned();
     let name = folded.split(':').next().unwrap_or_default();
     let name = name.trim_end_matches(['.', ' ']);
     match name.is_empty() {
         true => folded,
         false => name.to_string(),
     }
-}
-
-/// The code points HFS+ ignores in a name (Apple TN1150's ignorable list): zero-width
-/// (non-)joiners and the direction marks, the embedding controls, the deprecated format
-/// characters, and the BOM.
-fn hfs_ignores(c: char) -> bool {
-    matches!(c, '\u{200C}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{206A}'..='\u{206F}' | '\u{FEFF}')
 }
 
 /// A path's components, folded, with `.` gone and `..` applied. Splits on `\` as well as `/`:

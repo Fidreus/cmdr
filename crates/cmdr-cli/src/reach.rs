@@ -64,7 +64,7 @@ impl Unreachable {
             }
             Unreachable::DidNotStart => "Cmdr didn't start in time. Open Cmdr, then try again.",
             Unreachable::NotAccepting => {
-                "Cmdr is running but isn't accepting agents. Turn on Settings > AI > MCP server in Cmdr, then try again."
+                "Cmdr is running but isn't accepting agents. Turn on Settings > AI > MCP server in Cmdr (or ask whoever manages this computer, if the switch is locked), then try again."
             }
             Unreachable::CantStartHere => {
                 "Cmdr isn't running, and this copy of the command can't start it. Open Cmdr, then try again."

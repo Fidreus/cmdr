@@ -901,6 +901,22 @@ var surfaceGuardedCrates = []struct {
 		},
 	},
 	{
+		// Measured 2026-12-20, at the extraction, and set to exactly what the crate
+		// exposes, with no headroom.
+		//
+		// 66 root promises, all vocabulary the app's grant book, admit, dialog, and store
+		// share: identity (key, id, label), places and allowances, the grant set and its
+		// records, the request state machine, the scope and its host facts, and the store
+		// seam. Methods hang off those types (scope judging, the request machine, the set); no public module. A new item is argued in
+		// `crates/cmdr-grants/DETAILS.md` first.
+		Name: "cmdr-grants",
+		Ceilings: surfaceCeilings{
+			RootPromises:   66,
+			PublicModules:  0,
+			SubsystemItems: 0,
+		},
+	},
+	{
 		// Measured 2026-12-17, at the extraction, and set to exactly what the crate
 		// exposes, with no headroom.
 		//

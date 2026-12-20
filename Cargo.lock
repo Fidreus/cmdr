@@ -1761,6 +1761,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "cmdr-grants"
+version = "0.0.0"
+dependencies = [
+ "blake3",
+ "cmdr-fs",
+ "proptest",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "cmdr-http"
 version = "0.0.0"
 dependencies = [

@@ -14,6 +14,7 @@ const managed: ManagedPolicyView = {
   reportsDisabled: true,
   securityLogRequired: true,
   smbEncryptionRequired: true,
+  agentAccessDisabled: true,
   updates: { kind: 'enabled', automaticChecks: false, ceiling: '0.52' },
   ai: { mode: 'allowed', allowedCloudHosts: ['api.openai.com', 'localhost'] },
   lockedSettings: [],
@@ -37,7 +38,7 @@ describe('ManagedPolicySummary a11y', () => {
     mount(ManagedPolicySummary, { target })
     await tick()
 
-    expect(target.querySelectorAll('dt')).toHaveLength(6)
+    expect(target.querySelectorAll('dt')).toHaveLength(7)
     await expectNoA11yViolations(target)
   })
 })
