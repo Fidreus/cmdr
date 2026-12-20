@@ -1535,12 +1535,12 @@ the optional seams), what each seam's contract is, and where Cmdr answers it: `s
 
 ## The public surface is capped
 
-`index-crate-isolation` holds this crate to 114 root promises, 64 `Operations` methods, one public module (`host`), and
-26 public items inside it (`scripts/check/checks/index-crate-isolation-ceilings.go`). The numbers are exactly what the
+`index-crate-isolation` holds this crate to 118 root promises, 65 `Operations` methods, one public module (`host`), and
+27 public items inside it (`scripts/check/checks/index-crate-isolation-ceilings.go`). The numbers are exactly what the
 crate exposes, measured with no headroom, so an addition has to be argued for. Everything counted exists for a named
 caller.
 
-Root promises (114), by who needs them:
+Root promises (118), by who needs them:
 
 - **The handle** (3): `Operations`, `OperationsBuilder` (from `Operations::builder`), and `AlreadyClaimed` (a second
   `claim_ledger`'s refusal).
@@ -1597,14 +1597,16 @@ Root promises (114), by who needs them:
   is `Debug` and rides retry recipes, and this carries a password (its `ArchivePassword` has a redacting `Debug` and no
   `Serialize`, and is reachable only through the field, so it costs no promise). `ipc.rs` registers them; `bindings.ts`
   is generated from them, so none can go private without the frontend losing a type.
-- **An agent's write, answered at start** (10): `plan_reversibility`'s vocabulary (`ReversibilityQuery`, `PlannedWrite`,
+- **An agent's write, answered at start** (13): `plan_reversibility`'s vocabulary (`ReversibilityQuery`, `PlannedWrite`,
   `Reversibility`, `ReversibilityUnknown`), the start config that never parks on a person (`StartAnswers`,
-  `ClashAnswer`, whose two answers make `Stop` and the Overwrite family unrepresentable), and the skip list
-  `write-settled` carries (`SkippedItems`, `SkippedItem`, `SkipCause`, `DestinationEntry`), which the path-addressed
-  tools read typed (#1993, § "An agent's write: answers at start").
+  `ClashAnswer`, whose two answers make `Stop` and the Overwrite family unrepresentable, and `AgreedGround`, exactly
+  what a person's yes covered), the skip list `write-settled` carries (`SkippedItems`, `SkippedItem`, `SkipCause`,
+  `DestinationEntry`), which the path-addressed tools read typed, and `protected_a_move_carries`' answer
+  (`CarriedProtected`, `CarryUnchecked`): the engine owns which moves rename and the walk it repeats after admission, so
+  the tools' question names what the engine would refuse (#1993, § "An agent's write: answers at start").
 - **`host`** (1): the public module below.
 
-`Operations` methods (64), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and
+`Operations` methods (65), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and
 `route_archive_copy_into`) count apart. Each IPC command, MCP tool, and quit step is a one-line pass-through, so the
 verbs read one-to-one:
 
@@ -1628,7 +1630,8 @@ verbs read one-to-one:
   the one resolver behind the engine's own create and rename refusals, which the rename editor's and New folder's
   keystroke hints (`get_name_rules`), Multi-Rename's preview, and the MCP `multi_rename` tool ask too, so a share's
   `CON` can't read fine in the field and then be refused on Enter. And `plan_reversibility`: whether a write would be
-  fully rollbackable, asked before it starts (§ "An agent's write: answers at start").
+  fully rollbackable, asked before it starts, with `protected_a_move_carries` (what an agent's renaming move would carry
+  whole) and `move_merges_folders` (whether its folders merge at all) (§ "An agent's write: answers at start").
 - **The queue and one operation's controls**: `list_operations`, `latest_operation_progress`, `get_operation_status`,
   `operations_need_volume`, `cancel_operation`, `cancel_operations`, `cancel_write_operation`, `pause_operation`,
   `resume_operation`, `pause_all`, `resume_all`, `move_queued_operation`, `place_queued_operation`,
@@ -1651,12 +1654,12 @@ state registry, a preview's claim, and the scan bridge. The progress path below 
 `update`, the probe registry) speaks the same `&str` its events carry, and a start site mints the id typed and lowers it
 there.
 
-`host` (26 items): the seam traits the app answers (`OperationVolumes`, `EngineEvents`, `OwnWrites`, `OperationIndex`,
+`host` (27 items): the seam traits the app answers (`OperationVolumes`, `EngineEvents`, `OwnWrites`, `OperationIndex`,
 `Pacing`, `NameOrder`, `ProtectedEntries`, and the two event sinks, re-exported there too), their value types
-(`OperationErrorReport`, `AsideAttempt`, `TreeFailure`, `InstantMutationFact` and its `InstantOp` / `InstantOutcome` /
-`InstantTarget` tokens, `ExpectedTotals`, `BufferedLeaves`, `Leaf`, `Announced`, `UnregisteredVolume`, `VolumeAnswer`),
-`OperationSinkFactory`, and `EngineHost` with the methods a caller reads it through. The seam files are private; a host
-names a seam only as `cmdr_operations::host::X`.
+(`Grounds`, `OperationErrorReport`, `AsideAttempt`, `TreeFailure`, `InstantMutationFact` and its `InstantOp` /
+`InstantOutcome` / `InstantTarget` tokens, `ExpectedTotals`, `BufferedLeaves`, `Leaf`, `Announced`,
+`UnregisteredVolume`, `VolumeAnswer`), `OperationSinkFactory`, and `EngineHost` with the methods a caller reads it
+through. The seam files are private; a host names a seam only as `cmdr_operations::host::X`.
 
 `testing` is gated behind the `testing` feature and counts apart: an engine of a cell's own, the fakes it reads back,
 the internals the app's backend suites and routing cells drive, and the Criterion bench's door (`testing::bench`). It's
@@ -1689,14 +1692,44 @@ M8a.
   `WriteSettledGuard:: reporting_skips` carries it on `write-settled` for a copy, a move, and a fresh compress; every
   other operation's `skipped` is `None` (it keeps no list), ❌ never a wrong zero. A person's copy records too: the
   field is additive (`null` on the wire when `None`; specta's unified mode can't express `skip_serializing_if`).
-- **The leave-out hook**: `host::ProtectedEntries`, the app's sensitive rules. `leaving_out_protected` sets
-  `WriteOperationState::protected` only for an operation with answers, and only a copy's or a compress's start chains
-  it: ❌ never a move's, which can't leave a child behind cleanly (a same-filesystem move renames the whole folder).
-  It's asked per LISTED child (a folder before it's entered, a file before it lands; a link judged as the link), ❌
-  never of a selected source (the tools' `ContentGate` refuses those) and ❌ never per chunk: the local scan walk
-  (`scan_walker.rs::is_left_out`), the volume merge walk (`transfer/volume/merge.rs`), and fresh compression's plan walk
-  (`archive_edit/fresh_plan.rs`). Gap: on the volume engine the backend's scan ran without the check, so a left-out
-  entry's bytes stay in the transfer's totals.
+- **The leave-out hook**: `host::ProtectedEntries`, the app's sensitive rules (`operations_host::install` takes it from
+  `lib.rs`, answered by `tools::hosted::content_gate`), two questions per entry, each answering the kinds of ground
+  (`host::Grounds`: private, autostart, Cmdr's data): `sits_in` (where it sits) and `lands_in` (where it would land).
+  It's asked per LISTED child (a folder before it's entered, a file before it lands; a link judged as the link, by
+  name), ❌ never of a selected source (the tools' `ContentGate` refuses those) and ❌ never per chunk: the local scan
+  walk (`scan.rs`, which maps each entry to its landing under the destination), the volume merge walk
+  (`transfer/volume/merge.rs`, which judges `name.under(join_dir)`), and fresh compression's plan walk
+  (`archive_edit/fresh_plan.rs`, source side only). `leaving_out_protected` sets `WriteOperationState::protected` only
+  for an operation with answers; every copy's, compress's, and move's start chains it. A move that copies (across
+  volumes or filesystems, or a volume whose renames copy) sweeps a ledger, so a left-out child stays in its source
+  folder (`created.record_skip`, so nothing reads as "appeared"). Gap: on the volume engine the backend's scan ran
+  without the check, so a left-out entry's bytes stay in the transfer's totals.
+- **A landing is judged against what the person agreed to** (`WriteOperationState::landing_stays_out`): an entry landing
+  in protected or autostart ground stays out unless `StartAnswers::agreed` (an `AgreedGround`, the places and kinds the
+  question named) covers that place and every kind there; Cmdr's data always stays out. Only a repository's hooks
+  (`Grounds::repo_hooks`) are exempt in a folder this operation made (the merge walk's `level_made_here`, the scan's
+  parent check, the rename walk's): a fresh repo keeps its own hooks. Every OS autostart place counts wherever it lands
+  (the OS reads `~/.config/systemd/user` by path whether or not `systemd` existed a moment ago), and so does private
+  ground, except a carried private entry relocating into a fresh folder in a rename (the same data, already a question).
+- **A move that renames walks first** (`carried_protected.rs`): a same-filesystem rename (`move_op/same_fs.rs`) and a
+  same-volume rename (`transfer/volume/move_same.rs`) carry folders whole and can't leave a child behind, so after
+  admission and before anything moves they walk every folder source with both questions and refuse on the first entry
+  the agreed ground doesn't cover (`WriteOperationError::HoldsProtected` where it sits, `LandsProtected` where it would
+  land), ❌ never acting partially. A link is a leaf and never entered (a rename carries it as the link); a folder it
+  can't list fails closed. `Operations::protected_a_move_carries` runs the same walk for the agent tools' plan,
+  collecting every hit (only when `move_shape` says the move renames), so the question can name them and the yes cover
+  exactly them; `Operations::move_merges_folders` says whether an agent's move merges folders at all (only the per-file
+  move between two non-local volumes does), so the question says what the move does.
+- **No link inside an agent's tree is dereferenced, on any backend** (`merge.rs`, per entry): once the entry's
+  `link_target` is known, a link with none (a source that can't read targets: SMB, NFS, ADB, git, archives; a
+  destination whose proof fails or that holds none; a copy inside one volume; every move, which carries no links) stays
+  at the source, counted `SkipCause::Link`. It's decided from the ENTRY's own type, ❌ never from a volume capability.
+  Where listings hide links (`BackendKind::listings_mark_links` false: Samba lists a link as what it points to), each
+  level's entries, files included, are asked by their own stat first (`hidden_links::mark_every_hidden_link`, one
+  `entry_kind` per entry there, none elsewhere). Samba before 4.23 answers the stat through the link too, so nothing
+  marks its links: an accepted limit (`docs/threat-model.md` § "8. Cloud AI providers and prompt injection"). The native
+  engines never follow one: the scan treats a link as a leaf, the copy lands it as a link or refuses `LinksNotSupported`
+  typed on a drive that holds none.
 - **A folder meeting a folder, on a move, is skipped when the start's answers say so**
   (`StartAnswers::skips_folder_merges`, default true; ❌ never inferred from the answers existing, so a windowless
   operation that isn't an agent's says false and merges as a person's does; `ReversibilityQuery` carries the same bit,

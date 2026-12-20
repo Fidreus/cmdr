@@ -192,9 +192,9 @@
   "@ui.confirmDialog.cancel": {
     "sourceHash": "19766ed"
   },
-  "ui.startedElsewhere.agent": "Tohle spustil Ask Cmdr.",
+  "ui.startedElsewhere.agent": "Tohle spustil agent.",
   "@ui.startedElsewhere.agent": {
-    "sourceHash": "ca967be"
+    "sourceHash": "539708e"
   },
   "ui.startedElsewhere.aiClient": "Tohle spustil klient AI.",
   "@ui.startedElsewhere.aiClient": {
@@ -312,8 +312,132 @@
   "@ui.toolAsk.indexing.forget.body": {
     "sourceHash": "f9c5160"
   },
+  "ui.toolAsk.pathWrite.copy.title": "{count, plural, one {Zkopírovat tuto položku?} few {Zkopírovat tyto položky?} many {Zkopírovat tyto položky?} other {Zkopírovat tyto položky?}}",
+  "@ui.toolAsk.pathWrite.copy.title": {
+    "sourceHash": "06b1edb"
+  },
+  "ui.toolAsk.pathWrite.copy.body": "{count, plural, one {Tím se zkopíruje {countText} položka} few {Tím se zkopírují {countText} položky} many {Tím se zkopíruje {countText} položky} other {Tím se zkopíruje {countText} položek}} do složky {destination}.",
+  "@ui.toolAsk.pathWrite.copy.body": {
+    "sourceHash": "9cc1a45"
+  },
+  "ui.toolAsk.pathWrite.move.title": "{count, plural, one {Přesunout tuto položku?} few {Přesunout tyto položky?} many {Přesunout tyto položky?} other {Přesunout tyto položky?}}",
+  "@ui.toolAsk.pathWrite.move.title": {
+    "sourceHash": "7906778"
+  },
+  "ui.toolAsk.pathWrite.move.body": "{count, plural, one {Tím se přesune {countText} položka} few {Tím se přesunou {countText} položky} many {Tím se přesune {countText} položky} other {Tím se přesune {countText} položek}} do složky {destination}.",
+  "@ui.toolAsk.pathWrite.move.body": {
+    "sourceHash": "5cf0d81"
+  },
+  "ui.toolAsk.pathWrite.trash.title": "{platform, select, windows {Přesunout do koše?} other {Přesunout do koše?}}",
+  "@ui.toolAsk.pathWrite.trash.title": {
+    "sourceHash": "b4b9649"
+  },
+  "ui.toolAsk.pathWrite.trash.body": "{platform, select, windows {{count, plural, one {Tím se do koše přesune {countText} položka.} few {Tím se do koše přesunou {countText} položky.} many {Tím se do koše přesune {countText} položky.} other {Tím se do koše přesune {countText} položek.}}} other {{count, plural, one {Tím se do koše přesune {countText} položka.} few {Tím se do koše přesunou {countText} položky.} many {Tím se do koše přesune {countText} položky.} other {Tím se do koše přesune {countText} položek.}}}}",
+  "@ui.toolAsk.pathWrite.trash.body": {
+    "sourceHash": "0acbb25"
+  },
+  "ui.toolAsk.pathWrite.compress.title": "{count, plural, one {Komprimovat tuto položku?} few {Komprimovat tyto položky?} many {Komprimovat tyto položky?} other {Komprimovat tyto položky?}}",
+  "@ui.toolAsk.pathWrite.compress.title": {
+    "sourceHash": "1bbbc24"
+  },
+  "ui.toolAsk.pathWrite.compress.body": "{count, plural, one {Tím se zkomprimuje {countText} položka} few {Tím se zkomprimují {countText} položky} many {Tím se zkomprimuje {countText} položky} other {Tím se zkomprimuje {countText} položek}} do archivu {destination}.",
+  "@ui.toolAsk.pathWrite.compress.body": {
+    "sourceHash": "388dc28"
+  },
+  "ui.toolAsk.pathWrite.rename.title": "{count, plural, one {Přejmenovat tuto položku?} few {Přejmenovat tyto položky?} many {Přejmenovat tyto položky?} other {Přejmenovat tyto položky?}}",
+  "@ui.toolAsk.pathWrite.rename.title": {
+    "sourceHash": "af1db83"
+  },
+  "ui.toolAsk.pathWrite.rename.body": "{count, plural, one {Tím se přejmenuje {countText} položka.} few {Tím se přejmenují {countText} položky.} many {Tím se přejmenuje {countText} položky.} other {Tím se přejmenuje {countText} položek.}}",
+  "@ui.toolAsk.pathWrite.rename.body": {
+    "sourceHash": "846de43"
+  },
+  "ui.toolAsk.pathWrite.onVolume": "Cíl je na svazku {volume}.",
+  "@ui.toolAsk.pathWrite.onVolume": {
+    "sourceHash": "9db78c7"
+  },
+  "ui.toolAsk.pathWrite.clashSkip": "Když se složka potká se složkou stejného názvu, sloučí se. Soubor, jehož název je už obsazený, zůstane, kde je.",
+  "@ui.toolAsk.pathWrite.clashSkip": {
+    "sourceHash": "c937abb"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBoth": "Když se složka potká se složkou stejného názvu, sloučí se. Soubor, jehož název je už obsazený, skončí vedle stávajícího souboru s „(1)“ za názvem.",
+  "@ui.toolAsk.pathWrite.clashKeepBoth": {
+    "sourceHash": "e46f11b"
+  },
+  "ui.toolAsk.pathWrite.undoYes": "Celé to pak můžete odvolat.",
+  "@ui.toolAsk.pathWrite.undoYes": {
+    "sourceHash": "384949f"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSent": "Pak to můžete odvolat, ale ne to, co synchronizovaná nebo sdílená složka už odeslala jinam.",
+  "@ui.toolAsk.pathWrite.undoYesButSent": {
+    "sourceHash": "b856ce7"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": "Položka {path} obsahuje soukromá data: {inside}{more, plural, =0 {} one { a {moreText} další} few { a {moreText} další} many { a {moreText} dalšího} other { a {moreText} dalších}}. Přesun je vezme s sebou.",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": {
+    "sourceHash": "3d5dade"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostartInside": "Položka {path} obsahuje místo, odkud se programy spouštějí samy: {inside}{more, plural, =0 {} one { a {moreText} další} few { a {moreText} další} many { a {moreText} dalšího} other { a {moreText} dalších}}. Přesun ho vezme s sebou.",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostartInside": {
+    "sourceHash": "25becc8"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": "Přesun by něco vložil do umístění {inside}{more, plural, =0 {} one { a {moreText} dalšího} few { a {moreText} dalších} many { a {moreText} dalšího} other { a {moreText} dalších}}, mezi soukromá data, jako jsou uložené přihlašovací údaje prohlížeče, pošta nebo klíče.",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": {
+    "sourceHash": "9dde7d6"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostartInside": "Přesun by něco vložil do umístění {inside}{more, plural, =0 {} one { a {moreText} dalšího} few { a {moreText} dalších} many { a {moreText} dalšího} other { a {moreText} dalších}}, odkud se programy spouštějí samy, takže by se to později mohlo spustit.",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostartInside": {
+    "sourceHash": "ca92375"
+  },
+  "ui.toolAsk.pathWrite.clashSkipNoMerge": "Složka nebo soubor, jehož název je tam už obsazený, zůstane, kde je.",
+  "@ui.toolAsk.pathWrite.clashSkipNoMerge": {
+    "sourceHash": "11506ec"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBothNoMerge": "Složka, jejíž název je tam už obsazený, zůstane, kde je. Soubor, jehož název je obsazený, skončí vedle stávajícího souboru s „(1)“ za názvem.",
+  "@ui.toolAsk.pathWrite.clashKeepBothNoMerge": {
+    "sourceHash": "525314b"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSentOrRan": "Pak to můžete odvolat, ale ne to, co synchronizovaná nebo sdílená složka už odeslala jinam, ani nic, co se už spustilo.",
+  "@ui.toolAsk.pathWrite.undoYesButSentOrRan": {
+    "sourceHash": "f12a2f1"
+  },
+  "ui.toolAsk.pathWrite.undoNo": "Část z toho nejde odvolat.",
+  "@ui.toolAsk.pathWrite.undoNo": {
+    "sourceHash": "0dc6850"
+  },
+  "ui.toolAsk.pathWrite.undoUnknown": "Cmdr zatím nedokáže říct, jestli to půjde odvolat.",
+  "@ui.toolAsk.pathWrite.undoUnknown": {
+    "sourceHash": "dcf00f7"
+  },
   "ui.dialogBoundary.closedToast": "Dialogové okno narazilo na problém, a tak jsme ho zavřeli. Zkuste to prosím znovu.",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"
+  },
+  "ui.toolAsk.pathWrite.item": "{name} ve složce {folder}",
+  "@ui.toolAsk.pathWrite.item": {
+    "sourceHash": "c8ba3a5"
+  },
+  "ui.toolAsk.pathWrite.moreItems": "a další: {restText}",
+  "@ui.toolAsk.pathWrite.moreItems": {
+    "sourceHash": "3189599"
+  },
+  "ui.toolAsk.pathWrite.resolvesTo": "Tato složka je ve skutečnosti {path}.",
+  "@ui.toolAsk.pathWrite.resolvesTo": {
+    "sourceHash": "addc919"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateData": "Položka {path} obsahuje soukromá data, jako jsou uložené přihlašovací údaje prohlížeče, pošta nebo klíče. Přesun to všechno vezme s sebou.",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateData": {
+    "sourceHash": "0e0e000"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostart": "Položka {path} obsahuje místo, odkud se programy spouštějí samy. Přesun ho vezme s sebou.",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostart": {
+    "sourceHash": "178272d"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateData": "Něco by skončilo ve složce {path}, mezi soukromými daty, jako jsou uložené přihlašovací údaje prohlížeče, pošta nebo klíče.",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateData": {
+    "sourceHash": "89a9f3f"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostart": "Něco by skončilo ve složce {path}, odkud se programy spouštějí samy, takže by se to později mohlo spustit.",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostart": {
+    "sourceHash": "a6c74bc"
   }
 }

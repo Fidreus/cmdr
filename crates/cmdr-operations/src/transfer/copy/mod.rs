@@ -224,7 +224,14 @@ pub(crate) fn copy_files_with_progress_inner(
                 preview_id,
                 operation_id
             );
-            scan_sources(sources, state, events, operation_id, WriteOperationType::Copy)?
+            scan_sources(
+                sources,
+                Some(destination),
+                state,
+                events,
+                operation_id,
+                WriteOperationType::Copy,
+            )?
         }
     } else {
         // No preview ID, do normal scan
@@ -232,7 +239,14 @@ pub(crate) fn copy_files_with_progress_inner(
             "copy_files_with_progress: starting scan phase for operation_id={}",
             operation_id
         );
-        scan_sources(sources, state, events, operation_id, WriteOperationType::Copy)?
+        scan_sources(
+            sources,
+            Some(destination),
+            state,
+            events,
+            operation_id,
+            WriteOperationType::Copy,
+        )?
     };
     log::debug!(
         "copy_files_with_progress: scan complete for operation_id={}, files={}, bytes={}",

@@ -126,7 +126,8 @@
     "chosen": "агент",
     "accept": ["агент"],
     "confidence": "high",
-    "sources": "MS (agent → агент, the acts-on-another's-behalf sense); macOS live HealthKit CDA (agent → агент)"
+    "sources": "MS (agent → агент, the acts-on-another's-behalf sense); macOS live HealthKit CDA (agent → агент)",
+    "forms": "The built-in agent (Cmdr's own assistant, vs an outside AI client) → вбудований агент (macOS Вбудований дисплей, Microsoft вбудований…); masculine, so its past tense is скопіював, створив."
   },
   "ai-client": {
     "chosen": "клієнт ШІ",
@@ -354,9 +355,10 @@
   },
   "ask": {
     "chosen": "Питати",
-    "accept": ["Питати", "питати", "запиту", "запит", "спита"],
+    "accept": ["Питати", "питати", "запиту", "запит", "спита", "попрос"],
     "confidence": "high",
-    "sources": "macOS live Mail MainMenu (Ask → Питати), Podcasts and StartupDisk (Always Ask → Завжди питати), Automator Ask for Finder Items (Ask → Запитувати); Dolphin (Always ask → Завжди питати)"
+    "sources": "macOS live Mail MainMenu (Ask → Питати), Podcasts and StartupDisk (Always Ask → Завжди питати), Automator Ask for Finder Items (Ask → Запитувати); Dolphin (Always ask → Завжди питати)",
+    "note": "Asking someone to do something (Ask the agent to suggest it again) is попросити (Попросіть агента…): a request, not a question; Питати stays the ask-each-time option."
   },
   "ask-cmdr": {
     "chosen": "Ask Cmdr",

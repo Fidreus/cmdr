@@ -30,6 +30,18 @@ pub(crate) async fn run<T: Tool>(host: &Host, call: &CallCtx, params: &Value) ->
     }
 }
 
+/// Read `params` as a request, for a caller that runs the pieces of a tool apart (the host's ask
+/// plan reads the same request the handler does). A failure names its field, as a handler's does.
+pub(crate) fn decode_request<R: serde::de::DeserializeOwned + JsonSchema>(params: &Value) -> Result<R, ToolFailure> {
+    decode::<R>(params).map_err(|failure| failure.into_tool_failure(params, &schema_of::<R>()))
+}
+
+/// A failure of an operation that was run apart from its handler, on the wire: the same failure
+/// the handler would have answered for `params`.
+pub(crate) fn failure_for<Q: JsonSchema, R: WireRefusal>(failure: Failure<R>, params: &Value) -> ToolFailure {
+    failure_to_tool_failure(failure, params, &schema_of::<Q>())
+}
+
 /// Every refusal token this crate's tools can answer, sorted and unique: each tool's own
 /// refusals (read off [`WireRefusal::every_variant`]) and the shared `invalidParams` and
 /// `unavailable`. The app's token list checks itself against it.
@@ -48,6 +60,7 @@ pub fn refusal_tokens() -> Vec<String> {
     tokens_of::<crate::write::TagRefusal>(&mut tokens);
     tokens_of::<crate::read::SearchRefusal>(&mut tokens);
     tokens_of::<crate::read::ListDirRefusal>(&mut tokens);
+    tokens_of::<crate::write::TransferRefusal>(&mut tokens);
     tokens.sort();
     tokens.dedup();
     tokens

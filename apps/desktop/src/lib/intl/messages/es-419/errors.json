@@ -763,6 +763,14 @@
   "@errors.write.linksNotSupported.message": {
     "sourceHash": "f1406aa"
   },
+  "errors.write.holdsProtected.message": "Al mover esto, también se movería {path}, y se trata de datos privados. Un agente no puede moverlo sin que digas que sí, así que no se movió nada.",
+  "@errors.write.holdsProtected.message": {
+    "sourceHash": "d74bdec"
+  },
+  "errors.write.landsProtected.message": "Al mover esto, algo acabaría en {path}, donde los programas se inician por su cuenta o hay datos privados. Un agente no puede ponerlo ahí sin que digas que sí, así que no se movió nada.",
+  "@errors.write.landsProtected.message": {
+    "sourceHash": "11c9145"
+  },
   "errors.write.newDataKeptAt.title": "Tu archivo nuevo quedó con otro nombre",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "1c51b7d"

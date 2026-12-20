@@ -79,7 +79,7 @@ impl MoveLoop {
         Arc::new(
             self.engine
                 .new_operation_state(Duration::from_millis(0))
-                .answering(self.answers),
+                .answering(self.answers.clone()),
         )
     }
 

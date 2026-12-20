@@ -47,7 +47,7 @@ builds the crate's `Host` and `CallCtx` in `hosted/` (`hosted::host`, `call_ctx`
 `location/`, and `ui_state`, and a module outside would cycle with the dispatch. The `Host` is managed on the app on
 first use, and cached only once the write engine is installed. Each seam the app answers is its own file in `hosted/`
 (`volume_facts.rs`: the place facts; `about.rs`: the card lookup `about_item` reads, over `about::lookup`; `disk_access.rs`: the Full Disk Access facts, over `fda_gate`, `tcc_paths`, and the
-quiet grant check; `log_reads.rs`: the journal; `settled_ops.rs`: the terminal ring and its signal; `tags.rs`, macOS only: the Finder tag write, over `actions::tags::apply_tag_action`, which the pane `tag` tool shares). The crate's rules:
+quiet grant check; `log_reads.rs`: the journal; `settled_ops.rs`: the terminal ring and its signal; `tags.rs`, macOS only: the Finder tag write, over `actions::tags::apply_tag_action`, which the pane `tag` tool shares; `content_gate.rs`: the write rules, over `sensitive.rs`, § The sensitive-content gate). The crate's rules:
 `crates/cmdr-agent-tools/DETAILS.md`.
 
 **What's left of the cycle.** `tools` still imports `agent::{store, suggested_ops, memory, chat::budget, types,
@@ -441,6 +441,18 @@ gate and before the handler, only when `admit` answers Ask, so direct mode never
   `root`, a listing that timed out), and only then its id. The "Turn indexing on?" dialog once showed a raw `vol-…` id
   on Windows, whose snapshot listed `root` alone.
   `OpenFile.path` is the one exact string, kept for comparing; `shownPath` is what a person reads.
+- **A path write asks with `AskFacts::PathWrite`** (`ask_plans::path_write_plan`): the crate plans the write
+  (`cmdr_agent_tools::write::plan_transfer`: every end placed, the sensitive gate run, the destination's identity and
+  each source's fingerprint read, undo's verdict from the engine), and the question shows that plan: action, item count,
+  the first names, destination and its volume's name, the clash answer, and whether undo can reverse it. A protected end
+  refuses (`protected`, `writeProtected`, …) BEFORE anyone is asked; an end that can't be placed asks nobody, and the
+  call answers the miss itself. **The facts carry the whole `WriteIntent`** (`#[serde(skip)]`, `#[specta(skip)]`: the
+  dialog sees the words, never fingerprints), so the second read compares it whole, and a link swapped in at the
+  destination or a source touched during the question is `changedWhileAsking`. After a yes, `hosted::call_ctx` hands the
+  intent to the handler as `CallCtx::agreed`, which the start runs from (`crates/cmdr-agent-tools/DETAILS.md` § The
+  transfer layer); the start checks the destination's identity once more (`destinationChanged`). No table entry names
+  the plan yet: `copy_items` (M8b2) and `move_items` (M9a) add their one-line `ask:` wrappers, and
+  `apps/desktop/src-tauri/src/tools/path_write_tests.rs` drives the pieces a table entry would.
 - **Answers**: `declined`, `expired` (five minutes), `cancelled` (the turn's Stop, or the client going away), and
   `noWindow`, each in `data.refusal`; another dialog in the way is `refusal: "dialogOpen"` with `data.blockingDialog`. One question at a time, in
   `ToolAskRegistry`: a second is `blockingDialog: "tool-ask"`. A reload wakes the wait (`register_known_dialogs`), and
@@ -1178,6 +1190,25 @@ FOLDER is a Python venv. `com.veszelovszki.cmdr*` matches every instance's data 
   read that may not touch the volume.
 - `resolved_gate(path, real)`: `path_gate` with the caller's own resolve, for a caller that may follow links only so
   far (the card's never enters a share: `apps/desktop/src-tauri/src/about/place.rs`).
+
+**Writes that move existing things go through the same rules, as `ContentGate`** (`hosted/content_gate.rs`, asked by the
+crate's transfer layer): `write_source_gate_within` (the read rules plus Cmdr's data dir, links followed, the item's own
+name included: a copy of `~/.ssh/id_rsa` is a read by another name, and a link into it is a way to it; ❌ never
+`autostart`, since taking an entry out of such a place disables it), `write_target_gate_within` (above, for the
+destination folder and every name landing in it), `physical_place_within` (the destination's real path and node, so a
+swapped link reads as a different place), `sits_in` (what ground an entry is where it sits, by NAME, once per folder and
+file; a folder protected only when what's UNDER it is: a `.env` FOLDER is walked), and `lands_in` (what ground an entry
+would LAND in, by `write_target_gate`'s rules by name and unresolved, autostart included: `app` merging into a repo lands
+`app/.git/hooks`, which is autostart ground while `.git` itself is walked). Both answer every kind (`Grounds`: private,
+autostart, Cmdr's data) and are the engine's protected-entries hook (`protected_entries()`, installed by `lib.rs`
+through `operations_host::install`, so this module never imports the host back), for every agent copy, compress, and
+move; the engine lets through only what the person's yes covered, place by place and kind by kind
+(`crates/cmdr-operations/DETAILS.md` § "An agent's write: answers at start"). The engine, never these rules, keeps
+links: it never dereferences one inside an agent's tree. `holds_within` answers EVERY kind of protected ground UNDER a
+path (`rules::*_under`): the rules are anchored, so a source above an anchor loses the name that protected its children
+when it moves, and a folder landing above one merges into it. `CmdrData` only where the REAL data dir sits under the
+path, so a Unity project's `Library` isn't refused with a false sentence. The fold sees through case (the long s
+included) and the code points HFS+ ignores in a name.
 
 **Where each tool checks:**
 

@@ -132,9 +132,9 @@
   "@suggestedOps.rejectWithReason": {
     "sourceHash": "f24a68c"
   },
-  "suggestedOps.rejectWithReason.info": "Írd meg, miért, és az Ask Cmdr megjegyzi. A következő javaslatai ehhez igazodnak, így nem javasolja újra ugyanazt.",
+  "suggestedOps.rejectWithReason.info": "Írd meg, miért, és az ágens megjegyzi. A következő javaslatai ehhez igazodnak, így nem javasolja újra ugyanazt.",
   "@suggestedOps.rejectWithReason.info": {
-    "sourceHash": "4607c34"
+    "sourceHash": "c4e2919"
   },
   "suggestedOps.rejectWithReason.infoLabel": "Miért érdemes indokot megadni",
   "@suggestedOps.rejectWithReason.infoLabel": {
@@ -412,9 +412,9 @@
   "@suggestedOps.refusal.couldNotStart.message": {
     "sourceHash": "77ef48b"
   },
-  "suggestedOps.refusal.couldNotStart.suggestion": "Utasítsd el, és kérd meg a Cmdrt, hogy javasolja újra.",
+  "suggestedOps.refusal.couldNotStart.suggestion": "Utasítsd el, és kérd meg az ágenst, hogy javasolja újra.",
   "@suggestedOps.refusal.couldNotStart.suggestion": {
-    "sourceHash": "1d2b1bd"
+    "sourceHash": "fdcec2a"
   },
   "suggestedOps.refusal.serverLabel": "Miért nem mentette a Cmdr",
   "@suggestedOps.refusal.serverLabel": {
@@ -424,25 +424,25 @@
   "@suggestedOps.refusal.serverChanged.message": {
     "sourceHash": "a346372"
   },
-  "suggestedOps.refusal.serverChanged.suggestion": "Kérd meg a Cmdrt, hogy javasolja újra, vagy szerkeszd a szervert a Szerverek listában.",
+  "suggestedOps.refusal.serverChanged.suggestion": "Kérd meg az ágenst, hogy javasolja újra, vagy szerkeszd a szervert a Szerverek listában.",
   "@suggestedOps.refusal.serverChanged.suggestion": {
-    "sourceHash": "cab1352"
+    "sourceHash": "b680856"
   },
   "suggestedOps.refusal.alreadySaved.message": "Ez a szerver már szerepel a Szerverek listádban, ezért a Cmdr nem mentett semmit.",
   "@suggestedOps.refusal.alreadySaved.message": {
     "sourceHash": "111276b"
   },
-  "suggestedOps.refusal.alreadySaved.suggestion": "Nyisd meg a Szerverek listából, vagy kérd meg inkább a Cmdrt, hogy javasoljon hozzá módosítást.",
+  "suggestedOps.refusal.alreadySaved.suggestion": "Nyisd meg a Szerverek listából, vagy kérd meg inkább az ágenst, hogy javasoljon hozzá módosítást.",
   "@suggestedOps.refusal.alreadySaved.suggestion": {
-    "sourceHash": "6ec8bdc"
+    "sourceHash": "ae2d8ca"
   },
   "suggestedOps.refusal.nameTaken.message": "Már van egy másik mentett szerver ezen a néven: {name}, ezért a Cmdr nem mentett semmit.",
   "@suggestedOps.refusal.nameTaken.message": {
     "sourceHash": "1d0c01c"
   },
-  "suggestedOps.refusal.nameTaken.suggestion": "Kérd meg a Cmdrt, hogy javasoljon másik nevet.",
+  "suggestedOps.refusal.nameTaken.suggestion": "Kérd meg az ágenst, hogy javasoljon másik nevet.",
   "@suggestedOps.refusal.nameTaken.suggestion": {
-    "sourceHash": "e366b0c"
+    "sourceHash": "ff50f10"
   },
   "suggestedOps.server.add": "Szerver hozzáadása",
   "@suggestedOps.server.add": {

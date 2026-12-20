@@ -22,10 +22,10 @@ pub(super) async fn plan(
     sources: Vec<Location>,
     source_paths: Vec<AppPathBuf>,
     destination: Option<Location>,
+    policy: ConflictResolution,
 ) -> WriteIntent {
-    // Nothing an agent starts parks on a person, so the policy is never `Stop`. A create or a tag
-    // has no clash to answer.
-    let policy = ConflictResolution::Skip;
+    // Nothing an agent starts parks on a person, so the policy is never `Stop`; a create or a tag
+    // has no clash to answer and passes `Skip`.
     let reversibility = engine
         .plan_reversibility(ReversibilityQuery {
             kind,
@@ -46,6 +46,11 @@ pub(super) async fn plan(
         destination,
         policy,
         reversibility,
+        destination_identity: None,
+        expected_sources: None,
+        cautions: Vec::new(),
+        carried: Vec::new(),
+        folders_merge: false,
     }
 }
 

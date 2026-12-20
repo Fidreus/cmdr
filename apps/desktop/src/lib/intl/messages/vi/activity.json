@@ -35,10 +35,9 @@
   "@activity.filter.security": {
     "sourceHash": "ec5ba0a"
   },
-  "activity.filter.askCmdr": "Ask Cmdr",
+  "activity.filter.askCmdr": "Tác nhân tích hợp sẵn",
   "@activity.filter.askCmdr": {
-    "sourceHash": "aafb1ce",
-    "sameAsSourceJustification": "Ask Cmdr is the assistant's product name, kept verbatim in every language (ask-cmdr ruling)."
+    "sourceHash": "4bdd285"
   },
   "activity.filter.outsideClients": "Ứng dụng AI khác",
   "@activity.filter.outsideClients": {
@@ -56,9 +55,9 @@
   "@activity.empty.title": {
     "sourceHash": "49abaf8"
   },
-  "activity.empty.body": "Khi Ask Cmdr hoặc một ứng dụng AI khác đọc tệp của bạn, lưu ghi chú, đề xuất điều gì đó hoặc thay đổi tệp, hoạt động đó sẽ xuất hiện ở đây.",
+  "activity.empty.body": "Khi tác nhân tích hợp sẵn hoặc một ứng dụng AI khác đọc tệp của bạn, lưu ghi chú, đề xuất điều gì đó hoặc thay đổi tệp, hoạt động đó sẽ xuất hiện ở đây.",
   "@activity.empty.body": {
-    "sourceHash": "e5c5072"
+    "sourceHash": "6b6b576"
   },
   "activity.emptyFiltered.title": "Không có mục nào khớp",
   "@activity.emptyFiltered.title": {
@@ -72,9 +71,9 @@
   "@activity.gap": {
     "sourceHash": "863805c"
   },
-  "activity.store.agent": "bản ghi riêng của Ask Cmdr",
+  "activity.store.agent": "bản ghi riêng của tác nhân tích hợp sẵn",
   "@activity.store.agent": {
-    "sourceHash": "a183f3b"
+    "sourceHash": "79b48cc"
   },
   "activity.store.proposals": "danh sách đề xuất",
   "@activity.store.proposals": {
@@ -104,9 +103,9 @@
   "@activity.loading": {
     "sourceHash": "ba3bbbe"
   },
-  "activity.source.askCmdr": "{trigger, select, chat {Ask Cmdr, trong một cuộc trò chuyện} wake {Ask Cmdr, tự động} followUp {Ask Cmdr, sau khi bạn từ chối một đề xuất} other {Ask Cmdr}}",
+  "activity.source.askCmdr": "{trigger, select, chat {Tác nhân tích hợp sẵn, trong một cuộc trò chuyện} wake {Tác nhân tích hợp sẵn, tự động} followUp {Tác nhân tích hợp sẵn, sau khi bạn từ chối một đề xuất} other {Tác nhân tích hợp sẵn}}",
   "@activity.source.askCmdr": {
-    "sourceHash": "988a9fd"
+    "sourceHash": "e1b8d9d"
   },
   "activity.source.outsideClient": "Một ứng dụng AI khác",
   "@activity.source.outsideClient": {

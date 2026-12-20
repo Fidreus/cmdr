@@ -132,9 +132,9 @@
   "@suggestedOps.rejectWithReason": {
     "sourceHash": "f24a68c"
   },
-  "suggestedOps.rejectWithReason.info": "Säg varför, så kommer Ask Cmdr ihåg det. Nästa förslag tar hänsyn till ditt skäl, så du får inte samma förslag igen.",
+  "suggestedOps.rejectWithReason.info": "Säg varför, så kommer agenten ihåg det. Nästa förslag tar hänsyn till ditt skäl, så du får inte samma förslag igen.",
   "@suggestedOps.rejectWithReason.info": {
-    "sourceHash": "4607c34"
+    "sourceHash": "c4e2919"
   },
   "suggestedOps.rejectWithReason.infoLabel": "Varför ange ett skäl",
   "@suggestedOps.rejectWithReason.infoLabel": {
@@ -412,9 +412,9 @@
   "@suggestedOps.refusal.couldNotStart.message": {
     "sourceHash": "77ef48b"
   },
-  "suggestedOps.refusal.couldNotStart.suggestion": "Avböj det och be Cmdr att föreslå det igen.",
+  "suggestedOps.refusal.couldNotStart.suggestion": "Avböj det och be agenten att föreslå det igen.",
   "@suggestedOps.refusal.couldNotStart.suggestion": {
-    "sourceHash": "1d2b1bd"
+    "sourceHash": "fdcec2a"
   },
   "suggestedOps.refusal.serverLabel": "Varför det här inte sparades",
   "@suggestedOps.refusal.serverLabel": {
@@ -424,25 +424,25 @@
   "@suggestedOps.refusal.serverChanged.message": {
     "sourceHash": "a346372"
   },
-  "suggestedOps.refusal.serverChanged.suggestion": "Be Cmdr att föreslå det igen, eller redigera servern i Servrar.",
+  "suggestedOps.refusal.serverChanged.suggestion": "Be agenten att föreslå det igen, eller redigera servern i Servrar.",
   "@suggestedOps.refusal.serverChanged.suggestion": {
-    "sourceHash": "cab1352"
+    "sourceHash": "b680856"
   },
   "suggestedOps.refusal.alreadySaved.message": "Servern finns redan i listan Servrar, så Cmdr sparade ingenting.",
   "@suggestedOps.refusal.alreadySaved.message": {
     "sourceHash": "111276b"
   },
-  "suggestedOps.refusal.alreadySaved.suggestion": "Öppna servern i Servrar, eller be Cmdr att i stället föreslå en ändring av servern.",
+  "suggestedOps.refusal.alreadySaved.suggestion": "Öppna servern i Servrar, eller be agenten att i stället föreslå en ändring av servern.",
   "@suggestedOps.refusal.alreadySaved.suggestion": {
-    "sourceHash": "6ec8bdc"
+    "sourceHash": "ae2d8ca"
   },
   "suggestedOps.refusal.nameTaken.message": "En annan sparad server heter redan {name}, så Cmdr sparade ingenting.",
   "@suggestedOps.refusal.nameTaken.message": {
     "sourceHash": "1d0c01c"
   },
-  "suggestedOps.refusal.nameTaken.suggestion": "Be Cmdr att föreslå ett annat namn.",
+  "suggestedOps.refusal.nameTaken.suggestion": "Be agenten att föreslå ett annat namn.",
   "@suggestedOps.refusal.nameTaken.suggestion": {
-    "sourceHash": "e366b0c"
+    "sourceHash": "ff50f10"
   },
   "suggestedOps.server.add": "Lägg till en server",
   "@suggestedOps.server.add": {

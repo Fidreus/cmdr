@@ -319,7 +319,7 @@
     "sources": "MS terminology (archive verb → arkivera)"
   },
   "ask": {
-    "accept": ["be om", "ber om", "bad om"],
+    "accept": ["be om", "ber om", "bad om", "be agenten"],
     "chosen": "fråga",
     "confidence": "high",
     "forms": "segmented option Fråga; Fråga för varje / Fråga senare",

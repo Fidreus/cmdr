@@ -2273,6 +2273,30 @@
   "@errors.write.linksNeedDeveloperMode.suggestion": {
     "sourceHash": "4187707"
   },
+  "errors.write.holdsProtected.title": "Ez az áthelyezés bizalmas adatokat is vinne magával",
+  "@errors.write.holdsProtected.title": {
+    "sourceHash": "3c31159"
+  },
+  "errors.write.holdsProtected.message": "Ennek az áthelyezése ezt is magával vinné: {path}, ez pedig bizalmas adat. Egy ágens a jóváhagyásod nélkül nem helyezheti át, ezért semmi sem mozdult el.",
+  "@errors.write.holdsProtected.message": {
+    "sourceHash": "f96164f"
+  },
+  "errors.write.holdsProtected.suggestion": "Helyezd át magad, vagy kérd meg újra az ágenst, és mondj igent, amikor a Cmdr rákérdez.",
+  "@errors.write.holdsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
+  "errors.write.landsProtected.title": "Ez az áthelyezés olyan helyre tenne valamit, ahová nem való",
+  "@errors.write.landsProtected.title": {
+    "sourceHash": "c624718"
+  },
+  "errors.write.landsProtected.message": "Ez az áthelyezés ide tenne valamit: {path}. Ez olyan hely, ahonnan programok maguktól indulnak el, vagy ahol bizalmas adatok vannak. Egy ágens a jóváhagyásod nélkül nem tehet oda semmit, ezért semmi sem mozdult el.",
+  "@errors.write.landsProtected.message": {
+    "sourceHash": "7346386"
+  },
+  "errors.write.landsProtected.suggestion": "Helyezd át magad, vagy kérd meg újra az ágenst, és mondj igent, amikor a Cmdr rákérdez.",
+  "@errors.write.landsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
   "errors.write.newDataKeptAt.title": "Az új fájlod más néven van meg",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"
@@ -2901,17 +2925,17 @@
   "@errors.write.namedLeavesRefused.message.routeCannotName": {
     "sourceHash": "f2e48ca"
   },
-  "errors.write.namedLeavesRefused.suggestion.notASource": "Kérd meg a Cmdrt, hogy javasolja újra.",
+  "errors.write.namedLeavesRefused.suggestion.notASource": "Kérd meg az ágenst, hogy javasolja újra.",
   "@errors.write.namedLeavesRefused.suggestion.notASource": {
-    "sourceHash": "c1dbe85"
+    "sourceHash": "e0d55f4"
   },
-  "errors.write.namedLeavesRefused.suggestion.sameName": "Kérj a Cmdrtől minden elemnek külön nevet.",
+  "errors.write.namedLeavesRefused.suggestion.sameName": "Kérj az ágenstől minden elemnek külön nevet.",
   "@errors.write.namedLeavesRefused.suggestion.sameName": {
-    "sourceHash": "76257a9"
+    "sourceHash": "eced77b"
   },
-  "errors.write.namedLeavesRefused.suggestion.ontoASource": "Kérj a Cmdrtől olyan neveket, amelyek eltérnek az áthelyezendő vagy másolandó elemek nevétől.",
+  "errors.write.namedLeavesRefused.suggestion.ontoASource": "Kérj az ágenstől olyan neveket, amelyek eltérnek az áthelyezendő vagy másolandó elemek nevétől.",
   "@errors.write.namedLeavesRefused.suggestion.ontoASource": {
-    "sourceHash": "9ab88ec"
+    "sourceHash": "a1d9e7b"
   },
   "errors.write.namedLeavesRefused.suggestion.alreadyInDestination": "Nevezd át azokat az elemeket, amelyek már abban a mappában vannak, aztán helyezd át vagy másold át a többit.",
   "@errors.write.namedLeavesRefused.suggestion.alreadyInDestination": {

@@ -340,9 +340,9 @@
   "@aboutThis.cmdrOperation.noRecord": {
     "sourceHash": "53a886d"
   },
-  "aboutThis.cmdrOperation.done": "{who, select, you {Ви {kind, select, copy {скопіювали це сюди} move {перемістили це сюди} rename {дали цьому назву} create {створили це} extract {розпакували це сюди} compress {створили цей архів} other {перемістили це сюди під час видалення}}} askCmdr {Ask Cmdr {kind, select, copy {скопіював це сюди} move {перемістив це сюди} rename {дав цьому назву} create {створив це} extract {розпакував це сюди} compress {створив цей архів} other {перемістив це сюди під час видалення}}} other {Клієнт ШІ {kind, select, copy {скопіював це сюди} move {перемістив це сюди} rename {дав цьому назву} create {створив це} extract {розпакував це сюди} compress {створив цей архів} other {перемістив це сюди під час видалення}}}} у Cmdr <date></date>.",
+  "aboutThis.cmdrOperation.done": "{who, select, you {Ви {kind, select, copy {скопіювали це сюди} move {перемістили це сюди} rename {дали цьому назву} create {створили це} extract {розпакували це сюди} compress {створили цей архів} other {перемістили це сюди під час видалення}}} askCmdr {Вбудований агент {kind, select, copy {скопіював це сюди} move {перемістив це сюди} rename {дав цьому назву} create {створив це} extract {розпакував це сюди} compress {створив цей архів} other {перемістив це сюди під час видалення}}} other {Клієнт ШІ {kind, select, copy {скопіював це сюди} move {перемістив це сюди} rename {дав цьому назву} create {створив це} extract {розпакував це сюди} compress {створив цей архів} other {перемістив це сюди під час видалення}}}} у Cmdr <date></date>.",
   "@aboutThis.cmdrOperation.done": {
-    "sourceHash": "10a4037"
+    "sourceHash": "c46f18c"
   },
   "aboutThis.cmdrOperation.datesChanged": "Це той самий елемент, хоча його дати відтоді змінилися.",
   "@aboutThis.cmdrOperation.datesChanged": {

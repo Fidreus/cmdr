@@ -4,9 +4,19 @@
  * and it's already plain and bounded by `fact_text` in `tools/ask.rs`. The dialog renders text nodes.
  */
 
-import type { AskFacts, IndexingAction, SettingValueFact } from '#lib/ipc/bindings.js'
+import type {
+  AskFacts,
+  IndexingAction,
+  PathWriteAction,
+  PathWriteCaution,
+  PathWriteCautionNote,
+  PathWriteClash,
+  PathWriteUndo,
+  SettingValueFact,
+} from '#lib/ipc/bindings.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
-import { tString } from '#lib/intl/messages.svelte.js'
+import { pathParam, tString } from '#lib/intl/messages.svelte.js'
+import { formatInteger } from '#lib/intl/number-format.js'
 
 export interface AskSentence {
   title: string
@@ -15,6 +25,10 @@ export interface AskSentence {
   detail?: string
   /** A setting question's two values, each a row under the body (which names the setting). */
   values?: SettingValueRow[]
+  /** What the question is about, one row each (a path write's items, with where each sits). */
+  list?: string[]
+  /** Smaller lines under the body, one paragraph each: what a path write does about a clash, and whether it can be undone. */
+  notes?: string[]
 }
 
 /** One "Old value:" / "New value:" row. `name` is what a person calls the value; `code` is the
@@ -64,6 +78,100 @@ function settingValueRow(caption: string, value: SettingValueFact): SettingValue
   return { caption, name, code: value.raw }
 }
 
+const PATH_WRITE_WORDS: Record<PathWriteAction, { title: MessageKey; body: MessageKey }> = {
+  copy: { title: 'ui.toolAsk.pathWrite.copy.title', body: 'ui.toolAsk.pathWrite.copy.body' },
+  move: { title: 'ui.toolAsk.pathWrite.move.title', body: 'ui.toolAsk.pathWrite.move.body' },
+  trash: { title: 'ui.toolAsk.pathWrite.trash.title', body: 'ui.toolAsk.pathWrite.trash.body' },
+  compress: { title: 'ui.toolAsk.pathWrite.compress.title', body: 'ui.toolAsk.pathWrite.compress.body' },
+  rename: { title: 'ui.toolAsk.pathWrite.rename.title', body: 'ui.toolAsk.pathWrite.rename.body' },
+}
+
+/** Only a copy and a move put an item next to one that may already have its name. */
+const ACTIONS_WITH_CLASHES: ReadonlySet<PathWriteAction> = new Set(['copy', 'move'])
+
+const CAUTION_WORDS: Record<PathWriteCaution, MessageKey> = {
+  holdsPrivateData: 'ui.toolAsk.pathWrite.cautionHoldsPrivateData',
+  holdsAutostart: 'ui.toolAsk.pathWrite.cautionHoldsAutostart',
+  landsInPrivateData: 'ui.toolAsk.pathWrite.cautionLandsInPrivateData',
+  landsInAutostart: 'ui.toolAsk.pathWrite.cautionLandsInAutostart',
+}
+
+/** The same cautions when the engine's walk found the entries: they name the first and count the rest. */
+const CAUTION_INSIDE_WORDS: Record<PathWriteCaution, MessageKey> = {
+  holdsPrivateData: 'ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside',
+  holdsAutostart: 'ui.toolAsk.pathWrite.cautionHoldsAutostartInside',
+  landsInPrivateData: 'ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside',
+  landsInAutostart: 'ui.toolAsk.pathWrite.cautionLandsInAutostartInside',
+}
+
+function cautionNote(caution: PathWriteCautionNote): string {
+  if (caution.inside === null) return tString(CAUTION_WORDS[caution.why], { path: pathParam(caution.path) })
+  return tString(CAUTION_INSIDE_WORDS[caution.why], {
+    path: pathParam(caution.path),
+    inside: pathParam(caution.inside),
+    more: caution.more,
+    moreText: formatInteger(caution.more),
+  })
+}
+
+/** What a name already taken at the destination gets: folders merge, or (an agent's move on most routes) stay put. */
+function clashNote(onClash: PathWriteClash, foldersMerge: boolean): string {
+  if (foldersMerge) {
+    return tString(onClash === 'keepBoth' ? 'ui.toolAsk.pathWrite.clashKeepBoth' : 'ui.toolAsk.pathWrite.clashSkip')
+  }
+  return tString(
+    onClash === 'keepBoth' ? 'ui.toolAsk.pathWrite.clashKeepBothNoMerge' : 'ui.toolAsk.pathWrite.clashSkipNoMerge',
+  )
+}
+
+/** Whether undo covers it, and, beside a caution, what undo can't take back. */
+function undoNote(undo: PathWriteUndo, cautions: PathWriteCautionNote[]): string {
+  if (undo === 'no') return tString('ui.toolAsk.pathWrite.undoNo')
+  if (undo === 'unknown') return tString('ui.toolAsk.pathWrite.undoUnknown')
+  if (cautions.length === 0) return tString('ui.toolAsk.pathWrite.undoYes')
+  // Undo puts files back; it can't take back what a synced or shared place already sent on, or code that ran.
+  const runs = cautions.some((caution) => caution.why === 'holdsAutostart' || caution.why === 'landsInAutostart')
+  return tString(runs ? 'ui.toolAsk.pathWrite.undoYesButSentOrRan' : 'ui.toolAsk.pathWrite.undoYesButSent')
+}
+
+function pathWriteSentence(facts: Extract<AskFacts, { kind: 'pathWrite' }>): AskSentence {
+  const {
+    action,
+    itemCount,
+    items,
+    shownDestination,
+    resolvedDestination,
+    destinationVolume,
+    onClash,
+    cautions,
+    undo,
+    foldersMerge,
+  } = facts
+  const words = PATH_WRITE_WORDS[action]
+  const count = { count: itemCount, countText: formatInteger(itemCount) }
+  // Every item the facts carry, each with where it sits, then how many more there are.
+  const list = items.map((item) =>
+    tString('ui.toolAsk.pathWrite.item', { name: item.name, folder: pathParam(item.folder) }),
+  )
+  if (itemCount > items.length) {
+    list.push(tString('ui.toolAsk.pathWrite.moreItems', { restText: formatInteger(itemCount - items.length) }))
+  }
+  // Each caution names the item it's about; the facts list those items first.
+  const notes: string[] = cautions.map(cautionNote)
+  if (resolvedDestination !== null) {
+    notes.push(tString('ui.toolAsk.pathWrite.resolvesTo', { path: pathParam(resolvedDestination) }))
+  }
+  if (destinationVolume !== null) notes.push(tString('ui.toolAsk.pathWrite.onVolume', { volume: destinationVolume }))
+  if (ACTIONS_WITH_CLASHES.has(action)) notes.push(clashNote(onClash, foldersMerge))
+  notes.push(undoNote(undo, cautions))
+  return {
+    title: tString(words.title, { count: itemCount }),
+    body: tString(words.body, { ...count, destination: shownDestination === null ? '' : pathParam(shownDestination) }),
+    list,
+    notes,
+  }
+}
+
 export function askSentence(facts: AskFacts): AskSentence {
   switch (facts.kind) {
     case 'openFile':
@@ -95,5 +203,7 @@ export function askSentence(facts: AskFacts): AskSentence {
       const words = INDEXING_WORDS[facts.action]
       return { title: tString(words.title), body: tString(words.body, { name: facts.name }) }
     }
+    case 'pathWrite':
+      return pathWriteSentence(facts)
   }
 }

@@ -100,9 +100,9 @@
   },
   "ai-agent": {
     "chosen": "ágens",
-    "forms": "the provenance label Agent → Ágens; You → Te",
+    "forms": "the provenance label Agent → Ágens; You → Te; the built-in agent (Cmdr's own, vs outside AI apps) → a beépített ágens, chip label Beépített ágens; the agent as object → az ágenst, from it → az ágenstől",
     "confidence": "high",
-    "sources": "descriptive; catalog (operationLog provenance)"
+    "sources": "descriptive; catalog (operationLog provenance); built-in → beépített (macOS Beépített kijelző, ms beépített eszköztár/menü, GNOME Beépített képernyő)"
   },
   "ai-client": {
     "chosen": "AI-kliens",

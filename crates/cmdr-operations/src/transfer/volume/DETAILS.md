@@ -2530,6 +2530,9 @@ nested, whatever it points at. `link_carry.rs` decides; `stream_pipe.rs::land_li
     only `SYMLINK` is missing from its protocol layer.
 - **A move never carries** (`MergeCtx::links` is `None`, #570: `../DETAILS.md` § "Symlinks are opaque to a move"), and
   neither does a copy inside one volume (`Arc::ptr_eq`), which stays what it was.
+- **An agent's transfer takes none of the older routes**: in the merge walk, a link it can't land as a link (no seam, no
+  holding destination, a failed proof, one volume, any move) stays at the source, counted `link`, decided per entry
+  (`../../../DETAILS.md` § "An agent's write: answers at start"). The routes above are a person's.
 - **A landing like a file's, because it can replace what a file can.** `land_link` is `FileRun` with its open and write
   swapped for `create_symlink`: same `.cmdr-tmp-*` stage, same `LandingName` rules (a link never clears a name nobody
   resolved), same swap for an answered Overwrite, same retries and outage waits. A cut-off landing can't prove itself by

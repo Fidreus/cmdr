@@ -192,9 +192,9 @@
   "@ui.confirmDialog.cancel": {
     "sourceHash": "19766ed"
   },
-  "ui.startedElsewhere.agent": "Ask Cmdr ha iniciado esto.",
+  "ui.startedElsewhere.agent": "Un agente ha iniciado esto.",
   "@ui.startedElsewhere.agent": {
-    "sourceHash": "ca967be"
+    "sourceHash": "539708e"
   },
   "ui.startedElsewhere.aiClient": "Un cliente de IA ha iniciado esto.",
   "@ui.startedElsewhere.aiClient": {
@@ -312,8 +312,132 @@
   "@ui.toolAsk.indexing.forget.body": {
     "sourceHash": "f9c5160"
   },
+  "ui.toolAsk.pathWrite.copy.title": "{count, plural, one {¿Copiar este elemento?} many {¿Copiar estos elementos?} other {¿Copiar estos elementos?}}",
+  "@ui.toolAsk.pathWrite.copy.title": {
+    "sourceHash": "06b1edb"
+  },
+  "ui.toolAsk.pathWrite.copy.body": "Esto copia {countText} {count, plural, one {elemento} many {elementos} other {elementos}} a {destination}.",
+  "@ui.toolAsk.pathWrite.copy.body": {
+    "sourceHash": "9cc1a45"
+  },
+  "ui.toolAsk.pathWrite.move.title": "{count, plural, one {¿Mover este elemento?} many {¿Mover estos elementos?} other {¿Mover estos elementos?}}",
+  "@ui.toolAsk.pathWrite.move.title": {
+    "sourceHash": "7906778"
+  },
+  "ui.toolAsk.pathWrite.move.body": "Esto mueve {countText} {count, plural, one {elemento} many {elementos} other {elementos}} a {destination}.",
+  "@ui.toolAsk.pathWrite.move.body": {
+    "sourceHash": "5cf0d81"
+  },
+  "ui.toolAsk.pathWrite.trash.title": "{platform, select, windows {¿Mover a la Papelera de reciclaje?} other {¿Mover a la papelera?}}",
+  "@ui.toolAsk.pathWrite.trash.title": {
+    "sourceHash": "b4b9649"
+  },
+  "ui.toolAsk.pathWrite.trash.body": "{platform, select, windows {Esto mueve {countText} {count, plural, one {elemento} many {elementos} other {elementos}} a la Papelera de reciclaje.} other {Esto mueve {countText} {count, plural, one {elemento} many {elementos} other {elementos}} a la papelera.}}",
+  "@ui.toolAsk.pathWrite.trash.body": {
+    "sourceHash": "0acbb25"
+  },
+  "ui.toolAsk.pathWrite.compress.title": "{count, plural, one {¿Comprimir este elemento?} many {¿Comprimir estos elementos?} other {¿Comprimir estos elementos?}}",
+  "@ui.toolAsk.pathWrite.compress.title": {
+    "sourceHash": "1bbbc24"
+  },
+  "ui.toolAsk.pathWrite.compress.body": "Esto comprime {countText} {count, plural, one {elemento} many {elementos} other {elementos}} en {destination}.",
+  "@ui.toolAsk.pathWrite.compress.body": {
+    "sourceHash": "388dc28"
+  },
+  "ui.toolAsk.pathWrite.rename.title": "{count, plural, one {¿Renombrar este elemento?} many {¿Renombrar estos elementos?} other {¿Renombrar estos elementos?}}",
+  "@ui.toolAsk.pathWrite.rename.title": {
+    "sourceHash": "af1db83"
+  },
+  "ui.toolAsk.pathWrite.rename.body": "Esto renombra {countText} {count, plural, one {elemento} many {elementos} other {elementos}}.",
+  "@ui.toolAsk.pathWrite.rename.body": {
+    "sourceHash": "846de43"
+  },
+  "ui.toolAsk.pathWrite.onVolume": "El destino está en {volume}.",
+  "@ui.toolAsk.pathWrite.onVolume": {
+    "sourceHash": "9db78c7"
+  },
+  "ui.toolAsk.pathWrite.clashSkip": "Si una carpeta coincide con otra del mismo nombre, se fusionan. Un archivo cuyo nombre ya está ocupado se queda donde está.",
+  "@ui.toolAsk.pathWrite.clashSkip": {
+    "sourceHash": "c937abb"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBoth": "Si una carpeta coincide con otra del mismo nombre, se fusionan. Un archivo cuyo nombre ya está ocupado acaba junto al que ya hay, con “(1)” detrás de su nombre.",
+  "@ui.toolAsk.pathWrite.clashKeepBoth": {
+    "sourceHash": "e46f11b"
+  },
+  "ui.toolAsk.pathWrite.undoYes": "Después podrás deshacer todo esto.",
+  "@ui.toolAsk.pathWrite.undoYes": {
+    "sourceHash": "384949f"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSent": "Después podrás deshacer esto, pero no lo que una carpeta sincronizada o compartida ya haya enviado a otra parte.",
+  "@ui.toolAsk.pathWrite.undoYesButSent": {
+    "sourceHash": "b856ce7"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": "{path} contiene datos privados: {inside}{more, plural, =0 {} one { y {moreText} más} many { y {moreText} más} other { y {moreText} más}}. Al mover esto, esos datos también se mueven.",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": {
+    "sourceHash": "3d5dade"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostartInside": "{path} contiene un lugar donde los programas se inician por su cuenta: {inside}{more, plural, =0 {} one { y {moreText} más} many { y {moreText} más} other { y {moreText} más}}. Al mover esto, ese lugar también se mueve.",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostartInside": {
+    "sourceHash": "25becc8"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": "Al mover esto, algo acabaría en {inside}{more, plural, =0 {} one { y {moreText} más} many { y {moreText} más} other { y {moreText} más}}, entre datos privados como las contraseñas guardadas de un navegador, el correo o las claves.",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": {
+    "sourceHash": "9dde7d6"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostartInside": "Al mover esto, algo acabaría en {inside}{more, plural, =0 {} one { y {moreText} más} many { y {moreText} más} other { y {moreText} más}}, donde los programas se inician por su cuenta, así que podría ejecutarse más tarde.",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostartInside": {
+    "sourceHash": "ca92375"
+  },
+  "ui.toolAsk.pathWrite.clashSkipNoMerge": "Una carpeta o un archivo cuyo nombre ya está ocupado ahí se queda donde está.",
+  "@ui.toolAsk.pathWrite.clashSkipNoMerge": {
+    "sourceHash": "11506ec"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBothNoMerge": "Una carpeta cuyo nombre ya está ocupado ahí se queda donde está. Un archivo cuyo nombre está ocupado acaba junto al que ya hay, con “(1)” detrás de su nombre.",
+  "@ui.toolAsk.pathWrite.clashKeepBothNoMerge": {
+    "sourceHash": "525314b"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSentOrRan": "Después podrás deshacer esto, pero no lo que una carpeta sincronizada o compartida ya haya enviado a otra parte, ni nada que ya se haya ejecutado.",
+  "@ui.toolAsk.pathWrite.undoYesButSentOrRan": {
+    "sourceHash": "f12a2f1"
+  },
+  "ui.toolAsk.pathWrite.undoNo": "Una parte de esto no se puede deshacer.",
+  "@ui.toolAsk.pathWrite.undoNo": {
+    "sourceHash": "0dc6850"
+  },
+  "ui.toolAsk.pathWrite.undoUnknown": "Cmdr aún no sabe si esto se puede deshacer.",
+  "@ui.toolAsk.pathWrite.undoUnknown": {
+    "sourceHash": "dcf00f7"
+  },
   "ui.dialogBoundary.closedToast": "Ese diálogo ha tenido un problema, así que lo hemos cerrado. Inténtalo de nuevo.",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"
+  },
+  "ui.toolAsk.pathWrite.item": "{name} en {folder}",
+  "@ui.toolAsk.pathWrite.item": {
+    "sourceHash": "c8ba3a5"
+  },
+  "ui.toolAsk.pathWrite.moreItems": "y {restText} más",
+  "@ui.toolAsk.pathWrite.moreItems": {
+    "sourceHash": "3189599"
+  },
+  "ui.toolAsk.pathWrite.resolvesTo": "En realidad, esa carpeta es {path}.",
+  "@ui.toolAsk.pathWrite.resolvesTo": {
+    "sourceHash": "addc919"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateData": "{path} contiene datos privados, como las contraseñas guardadas de un navegador, el correo o las claves. Al mover esto, todos esos datos también se mueven.",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateData": {
+    "sourceHash": "0e0e000"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostart": "{path} contiene un lugar donde los programas se inician por su cuenta. Al mover esto, ese lugar también se mueve.",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostart": {
+    "sourceHash": "178272d"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateData": "Algo acabaría en {path}, entre datos privados como las contraseñas guardadas de un navegador, el correo o las claves.",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateData": {
+    "sourceHash": "89a9f3f"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostart": "Algo acabaría en {path}, donde los programas se inician por su cuenta, así que podría ejecutarse más tarde.",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostart": {
+    "sourceHash": "a6c74bc"
   }
 }

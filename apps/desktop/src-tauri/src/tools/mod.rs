@@ -21,10 +21,12 @@ pub mod ask;
 mod ask_plans;
 pub mod connect;
 pub mod error_codes;
-mod hosted;
+pub(crate) mod hosted;
 pub mod memory;
 pub mod meta;
 pub mod params;
+#[cfg(test)]
+mod path_write_tests;
 pub mod policy;
 pub mod propose;
 pub mod quiet;

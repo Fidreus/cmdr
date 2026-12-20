@@ -168,7 +168,7 @@ pub struct CallCtx {
     pub cancel: tokio_util::sync::CancellationToken,
     /// The turn was user-started; an outside client counts as user-started.
     pub started: bool,
-    /// What a person agreed to, when the tool's ask plan asked (M8b1 fills it).
+    /// What a person agreed to, when the tool's ask plan asked (M8b1 fills it, from `AskFacts::PathWrite`).
     pub agreed: Option<WriteIntent>,
 }
 
@@ -558,6 +558,69 @@ M3a `disk_access`; M3b `index_reads`, `live_listing`, `space`; M4 `live_search`;
   one swapped between the yes and the start.
 - **DONE**: the layer is green under its tests, and the tool-ask copy is approved by the lead.
 
+**Built (2026-12-19), and where the code corrected the plan**: the layer is `src/write/{transfer,gate}.rs`, the app's
+answers are `tools/hosted/content_gate.rs` and `ask_plans::path_write_plan`, and no tool sits on it
+(`tools/path_write_tests.rs` drives the pieces a table entry would).
+
+- `ContentGate` has six questions (`holds_under` and `lands_in` joined in review), and `place_identity` takes app text
+  and answers a `PlaceIdentity` (`Disk { real, node }` or `Named`), not an `&AppPath` with a device and inode: the node
+  is `cmdr_fs`'s `FileId`, which already holds both. `sits_in` and `lands_in` are the engine's protected-entries hook,
+  installed through `leave_out_hook`; `operations_host::install` takes it as a parameter, because the module can't
+  import the tools that answer it without closing a cycle.
+- `write_source` follows links AND judges the item's own name, where the path door leaves a source's last name alone: a
+  link into `.ssh` is a way to it. It never answers `autostart`: taking an entry out of such a place disables it.
+- **Every top-level name a write would land is gated, not only the destination folder** (a folder named `LaunchAgents`
+  copied into `~/Library` lands in an autostart place), and a rename's new path is `gate::check_new_path` for M9b.
+  Deeper landings are the engine's, per entry (review round (3) below).
+- **The gate runs again at the start**, for every source and landing, beside the destination's identity: a folder on a
+  source's path may have become a link while the question was up (a cell pins it).
+- `WriteIntent` carries `expected_sources` as well as `destination_identity`, so a source touched during the ask refuses
+  `changedWhileAsking` at the second read, and one touched after the yes is left out at admission (skip reason drift).
+- `agreed` rides `AskFacts::PathWrite.intent` (`#[serde(skip)]`, `#[specta(skip)]`), so the dialog never sees
+  fingerprints. The table's `ask:` fn doesn't receive the tool's name, so there's no single `plan_path_write`: each tool
+  adds a one-line wrapper over `path_write_plan(host, kind, params)`.
+- Refusals: a source is `protected` (`side`, `path`, `kind`) or `sourceUnchecked`; a destination is `writeProtected` or
+  `writeTargetUnchecked`, the creates' tokens. `destinationChanged`, `sourceUnavailable`, `sourcesSpanVolumes`, and
+  `engineRefused` complete the family. A source that can't be read refuses instead of dropping out.
+- **Review rounds (David's calls, 2026-12-19 and 2026-12-20), for an AGENT's transfer only** (a person's is unchanged,
+  pinned by the `a_persons_*` cells): (1) **Nothing protected leaves its place silently.** A copy, and a move that
+  copies (across volumes or filesystems), leave protected entries at the source, counted `protected`. A move that
+  RENAMES (one filesystem, one volume) can't leave a child behind, so the engine walks the tree after admission and
+  refuses (`HoldsProtected` where an entry sits, `LandsProtected` where it would land) before anything moves
+  (`cmdr-operations/src/carried_protected.rs`); the plan runs the same walk (`Operations::protected_a_move_carries`),
+  collecting every hit, so the question names them and direct mode refuses `needsPerson`. A source above an anchored
+  rule (`Library/Containers`) is a caution too (`holds_under`). Anything holding Cmdr's REAL data dir refuses
+  `holdsCmdrData` outright; a folder that only looks like its parent (a Unity `Library`) doesn't. (2) **No link inside a
+  tree is dereferenced, on any backend**: the volume merge walk decides per entry from the entry's own type (a link it
+  can't land as a link stays at the source, counted `link`), where listings hide links (Samba) each entry's stat names
+  it first (one that won't answer stays out as a maybe-link), and the native engines treat a link as a leaf and refuse a
+  drive that holds none typed. Accepted limits, in `docs/threat-model.md` § "8. Cloud AI providers and prompt
+  injection": Samba before 4.23 (its stat follows the link too) and a SELECTED remote link (judged by name, materialized
+  like a person's). (3) **Every entry is judged at its landing path** (`ProtectedEntries::lands_in`, the write-target
+  rules by name, with each kind of ground), wherever it lands: `kit/systemd` into `~/.config` never lands
+  `user/*.service` unasked, even where `~/.config/systemd` didn't exist. Only a repository's hooks are exempt in a
+  folder the operation made (`Grounds::repo_hooks`): a repo copied or moved to a fresh place keeps its own hooks, while
+  `app` merging into `~/code` never lands `app/.git/hooks` unasked. Accepted: every agent rename of a repo asks (its
+  `.git/config` is a credentials rule), and an agent's copy of a repo lands without `config`. (4) **A yes covers exactly
+  what the question showed** (`StartAnswers::agreed`, an `AgreedGround`): each place a caution named with its kinds, and
+  each entry the walk found. The engine checks every protected landing and carry against it, entry by entry; one outside
+  it is left out (a copy) or refuses (a rename), as if nobody agreed. Cmdr's own data is never covered: a yes to
+  `Library` into `~` lands the launch agent it named and nothing in Cmdr's data dir. A caution carries every kind of
+  ground there (`.git` is code that runs AND a token in `config`), and the question says each, code first. (5) The
+  TOCTOU leftovers (the milliseconds before the engine opens the destination, the local copy opening by path, a server's
+  `Named` identity) and the fold's limits (NTFS 8.3 short names) are lines in the threat model. (6) The question lists
+  the first three items with their folders and the count of the rest, cautioned items first, each caution naming its
+  item and, where the walk found them, the first entry inside and how many more; says folders merge for a copy and for
+  an agent's move between two volumes that aren't both local disks, and that a taken folder stays where it is for every
+  other agent move (`WriteIntent::folders_merge`, `Operations::move_merges_folders`); shows where the destination really
+  is; asks about a landing only where a source folder meets an existing folder that would merge; and, with a caution
+  showing, says undo can't take back what a synced or shared folder sent (or code that ran). The first Tab lands on
+  Decline on every desktop for a dialog an agent started (`trapFocus`'s `entersInDomOrder`); a person's own dialogs keep
+  the reading order; the buttons look as David approved. (7) **Known strictness**: an agent's move skips a folder
+  meeting a folder (M10a), but the rename walk judges that folder's entries at their landing first, so it can refuse a
+  move whose merging folder would have been skipped. Accepted for now (David's call, 2026-12-20).
+- The start covers copy and move; trash, compress, and rename starts are M9's, over the gate fns built here.
+
 ### M8b2: `copy_items`
 
 - **Scope**: the tool `copy_items` over M8b1's layer.
@@ -583,8 +646,10 @@ M3a `disk_access`; M3b `index_reads`, `live_listing`, `space`; M4 `live_search`;
 
 - **Scope**: both over M8b1's layer. Trash refuses `noTrashHere` where `has_trash()` is false, before start.
 - **Files**: crate `src/write/{move_items,trash}.rs`, hotspots.
-- **Landmines**: a trash or move source passes `write_source`, so Cmdr's own data (the journal) can't be trashed or
-  moved by an agent, which would destroy rollback history.
+- **Landmines**: a trash or move source goes through `gate::check_leaving_sources` (❌ never `check_sources` alone):
+  `write_source` plus the ground under it, so Cmdr's own data (the journal) can't be trashed or moved by an agent, which
+  would destroy rollback history, and an ancestor of a profile is a caution. A trash is a source leaving its place
+  whole, like a rename: it walks with `Operations::protected_a_move_carries`'s rule or asks.
 - **Test plan**: same-volume, cross-FS, cross-volume moves with each policy; trash on local, refusal on a remote fake;
   rollback of each; `ContentGate` refuses moving or trashing `~/.aws` and Cmdr's data dir; cancel mid-move; a cross-FS
   move failing partway keeps its source; a race-born folder stops before the merge (M10a's rule, end to end).
@@ -596,9 +661,10 @@ M3a `disk_access`; M3b `index_reads`, `live_listing`, `space`; M4 `live_search`;
   `rename_managed_as`, several through `start_renames`, ❌ never `force`. `compress_items`: `paths`, `destination`,
   optional `format`; an existing archive refuses `destinationExists` (the note couldn't confirm what `Skip` does there).
 - **Files**: crate `src/write/{rename,compress}.rs`, hotspots, `agent_path::fields` (`/renames/*/path`).
-- **Landmines**: every rename source passes `write_source` AND its new path passes `write_target` (renaming `~/.aws` to
-  `~/aws` would put credentials where `inspect_file` reads them). Every compress source passes `write_source`, and each
-  entry passes M8a's leave-out hook, so an archive never re-labels protected contents.
+- **Landmines**: every rename source passes `gate::check_leaving_sources` (`write_source` plus the ground under it) AND
+  its new path passes `write_target` (renaming `~/.aws` to `~/aws` would put credentials where `inspect_file` reads
+  them). Every compress source passes `write_source`, and each entry passes M8a's leave-out hook (judged where it sits),
+  so an archive never re-labels protected contents.
 - **Test plan**: single and batch rename, a swap, a taken name refused; `.aws` renamed out and a file renamed into
   `.ssh` both refused; compress to zip and 7z; compressing a folder holding `.ssh` and `.env` yields an archive without
   them, counted; cancel mid-compress; rollback of each.

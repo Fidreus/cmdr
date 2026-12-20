@@ -132,9 +132,9 @@
   "@suggestedOps.rejectWithReason": {
     "sourceHash": "f24a68c"
   },
-  "suggestedOps.rejectWithReason.info": "Sag, warum, und Ask Cmdr merkt sich das. Die nächsten Vorschläge richten sich dann nach deinem Grund, sodass derselbe Vorschlag nicht noch einmal kommt.",
+  "suggestedOps.rejectWithReason.info": "Sag, warum, und der Agent merkt sich das. Die nächsten Vorschläge richten sich dann nach deinem Grund, sodass derselbe Vorschlag nicht noch einmal kommt.",
   "@suggestedOps.rejectWithReason.info": {
-    "sourceHash": "4607c34"
+    "sourceHash": "c4e2919"
   },
   "suggestedOps.rejectWithReason.infoLabel": "Warum einen Grund angeben",
   "@suggestedOps.rejectWithReason.infoLabel": {
@@ -413,9 +413,9 @@
   "@suggestedOps.refusal.couldNotStart.message": {
     "sourceHash": "77ef48b"
   },
-  "suggestedOps.refusal.couldNotStart.suggestion": "Lehne den Vorschlag ab und bitte Cmdr, das noch einmal vorzuschlagen.",
+  "suggestedOps.refusal.couldNotStart.suggestion": "Lehne den Vorschlag ab und bitte den Agenten, das noch einmal vorzuschlagen.",
   "@suggestedOps.refusal.couldNotStart.suggestion": {
-    "sourceHash": "1d2b1bd"
+    "sourceHash": "fdcec2a"
   },
   "suggestedOps.refusal.serverLabel": "Warum nichts gesichert wurde",
   "@suggestedOps.refusal.serverLabel": {
@@ -425,25 +425,25 @@
   "@suggestedOps.refusal.serverChanged.message": {
     "sourceHash": "a346372"
   },
-  "suggestedOps.refusal.serverChanged.suggestion": "Bitte Cmdr, das noch einmal vorzuschlagen, oder bearbeite den Server in der Liste „Server“.",
+  "suggestedOps.refusal.serverChanged.suggestion": "Bitte den Agenten, das noch einmal vorzuschlagen, oder bearbeite den Server in der Liste „Server“.",
   "@suggestedOps.refusal.serverChanged.suggestion": {
-    "sourceHash": "cab1352"
+    "sourceHash": "b680856"
   },
   "suggestedOps.refusal.alreadySaved.message": "Dieser Server ist schon in deiner Liste „Server“, deshalb hat Cmdr nichts gesichert.",
   "@suggestedOps.refusal.alreadySaved.message": {
     "sourceHash": "111276b"
   },
-  "suggestedOps.refusal.alreadySaved.suggestion": "Öffne den Server über die Liste „Server“ oder bitte Cmdr stattdessen, eine Änderung daran vorzuschlagen.",
+  "suggestedOps.refusal.alreadySaved.suggestion": "Öffne den Server über die Liste „Server“ oder bitte den Agenten stattdessen, eine Änderung daran vorzuschlagen.",
   "@suggestedOps.refusal.alreadySaved.suggestion": {
-    "sourceHash": "6ec8bdc"
+    "sourceHash": "ae2d8ca"
   },
   "suggestedOps.refusal.nameTaken.message": "Ein anderer gespeicherter Server heißt schon {name}, deshalb hat Cmdr nichts gesichert.",
   "@suggestedOps.refusal.nameTaken.message": {
     "sourceHash": "1d0c01c"
   },
-  "suggestedOps.refusal.nameTaken.suggestion": "Bitte Cmdr, einen anderen Namen vorzuschlagen.",
+  "suggestedOps.refusal.nameTaken.suggestion": "Bitte den Agenten, einen anderen Namen vorzuschlagen.",
   "@suggestedOps.refusal.nameTaken.suggestion": {
-    "sourceHash": "e366b0c"
+    "sourceHash": "ff50f10"
   },
   "suggestedOps.server.add": "Server hinzufügen",
   "@suggestedOps.server.add": {

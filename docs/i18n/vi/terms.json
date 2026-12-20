@@ -84,7 +84,7 @@
   },
   "ai-agent": {
     "chosen": "tác nhân",
-    "forms": "the agent → tác nhân",
+    "forms": "the agent → tác nhân; the built-in agent (Cmdr’s own, vs an AI client or other AI apps) → tác nhân tích hợp sẵn, chip and source label Tác nhân tích hợp sẵn (built-in → tích hợp sẵn, as the catalog’s SMB tích hợp sẵn của macOS and MS menu tích hợp sẵn)",
     "confidence": "high",
     "sources": "Microsoft terminology (agent → tác nhân); catalog (queryUi.ai.lead); macOS has no AI-agent sense"
   },
@@ -263,11 +263,12 @@
       "errors.write.trashRefused.suggestion.notPermitted": "Windows branch: File Explorer asks for administrator permission, a request (xin quyền), not a question",
       "sync.guard.actionOutsideMode": "English 'asks for something' means a row requests an action, not the ask-me option; Vietnamese says yêu cầu."
     },
-    "accept": ["Ask Cmdr"],
+    "accept": ["Ask Cmdr", "nhờ"],
     "chosen": "hỏi",
     "confidence": "high",
     "forms": "option hỏi mỗi lần (ask each time)",
-    "sources": "macOS Finder (hỏi in prompts)"
+    "sources": "macOS Finder (hỏi in prompts)",
+    "note": "nhờ is \"ask someone to do something\" (a request: Hãy nhờ tác nhân đề xuất lại), hỏi is \"ask a question\" and the ask-each-time option."
   },
   "ask-cmdr": {
     "chosen": "Ask Cmdr",

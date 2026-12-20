@@ -530,3 +530,7 @@ Quoted when named; verb `engedélyezd a felhő-AI-t`. `oldalpanel` (tentative).
   `Csak összehasonlítás`, `Mindkét irányba`, `Frissítés →`, `Tükrözés →` (DC/GNOME `Tükrözés`). Side → `oldal`; `{side}`
   selects only `bal`/`jobb` after a fixed `A … oldali`; set aside → `félretétel`; upload → `feltöltés` (Finder
   AXBADGE7).
+
+## Védett helyek (`errors.write.*Protected.*`, `ui.toolAsk.pathWrite.*`)
+
+private data → `bizalmas adatok`; start by themselves → `maguktól indulnak el`.

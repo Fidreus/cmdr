@@ -4057,7 +4057,7 @@
   "ai-agent": {
     "chosen": "agent",
     "accept": ["agent"],
-    "forms": "m. animate: gen. agenta, dat./loc. agentovi, instr. agentem; Here's what the agent did → Agent udělal tohle",
+    "forms": "m. animate: gen. agenta, dat./loc. agentovi, instr. agentem; Here's what the agent did → Agent udělal tohle; the built-in agent (Cmdr's own, vs outside AI apps) → vestavěný agent, chip and source label Vestavěný agent (macOS Vestavěný monitor)",
     "confidence": "high",
     "sources": "Microsoft terminology (agent → agent, many entries incl. agent Copilotu); cs catalog operationLog.initiator.agent → Agent"
   },

@@ -377,7 +377,7 @@ pub(super) fn answered_resolution_for_clash(
 /// and every operation without answers, passes through. All three engines'
 /// resolvers call it right before their Stop arm.
 pub(super) fn without_a_person(state: &WriteOperationState, resolution: ConflictResolution) -> ConflictResolution {
-    match (state.answers, resolution) {
+    match (&state.answers, resolution) {
         (Some(answers), ConflictResolution::Stop) => answers.on_clash.policy(),
         _ => resolution,
     }

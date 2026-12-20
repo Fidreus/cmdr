@@ -2273,6 +2273,30 @@
   "@errors.write.linksNeedDeveloperMode.suggestion": {
     "sourceHash": "4187707"
   },
+  "errors.write.holdsProtected.title": "Tento přesun by s sebou vzal soukromá data",
+  "@errors.write.holdsProtected.title": {
+    "sourceHash": "3c31159"
+  },
+  "errors.write.holdsProtected.message": "Přesun by s sebou vzal i položku {path}, která patří mezi soukromá data. Agent to bez vašeho souhlasu přesunout nemůže, takže se nic nepřesunulo.",
+  "@errors.write.holdsProtected.message": {
+    "sourceHash": "f96164f"
+  },
+  "errors.write.holdsProtected.suggestion": "Přesuňte to sami, nebo agenta požádejte znovu, a až se Cmdr zeptá, povolte to.",
+  "@errors.write.holdsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
+  "errors.write.landsProtected.title": "Tento přesun by něco vložil tam, kam to nepatří",
+  "@errors.write.landsProtected.title": {
+    "sourceHash": "c624718"
+  },
+  "errors.write.landsProtected.message": "Přesun by něco vložil do složky {path}, odkud se programy spouštějí samy nebo kde jsou soukromá data. Agent to tam bez vašeho souhlasu vložit nemůže, takže se nic nepřesunulo.",
+  "@errors.write.landsProtected.message": {
+    "sourceHash": "7346386"
+  },
+  "errors.write.landsProtected.suggestion": "Přesuňte to sami, nebo agenta požádejte znovu, a až se Cmdr zeptá, povolte to.",
+  "@errors.write.landsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
   "errors.write.newDataKeptAt.title": "Váš nový soubor má jiný název",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"
@@ -2901,17 +2925,17 @@
   "@errors.write.namedLeavesRefused.message.routeCannotName": {
     "sourceHash": "f2e48ca"
   },
-  "errors.write.namedLeavesRefused.suggestion.notASource": "Požádejte Cmdr, ať to navrhne znovu.",
+  "errors.write.namedLeavesRefused.suggestion.notASource": "Požádejte agenta, ať to navrhne znovu.",
   "@errors.write.namedLeavesRefused.suggestion.notASource": {
-    "sourceHash": "c1dbe85"
+    "sourceHash": "e0d55f4"
   },
-  "errors.write.namedLeavesRefused.suggestion.sameName": "Požádejte Cmdr o jiný název pro každou položku.",
+  "errors.write.namedLeavesRefused.suggestion.sameName": "Požádejte agenta o jiný název pro každou položku.",
   "@errors.write.namedLeavesRefused.suggestion.sameName": {
-    "sourceHash": "76257a9"
+    "sourceHash": "eced77b"
   },
-  "errors.write.namedLeavesRefused.suggestion.ontoASource": "Požádejte Cmdr o názvy, které se neshodují s přesouvanými nebo kopírovanými položkami.",
+  "errors.write.namedLeavesRefused.suggestion.ontoASource": "Požádejte agenta o názvy, které se neshodují s přesouvanými nebo kopírovanými položkami.",
   "@errors.write.namedLeavesRefused.suggestion.ontoASource": {
-    "sourceHash": "9ab88ec"
+    "sourceHash": "a1d9e7b"
   },
   "errors.write.namedLeavesRefused.suggestion.alreadyInDestination": "Přejmenujte položky, které už v té složce jsou, a pak přesuňte nebo zkopírujte zbytek.",
   "@errors.write.namedLeavesRefused.suggestion.alreadyInDestination": {

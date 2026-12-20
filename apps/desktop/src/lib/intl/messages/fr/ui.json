@@ -193,9 +193,9 @@
   "@ui.confirmDialog.cancel": {
     "sourceHash": "19766ed"
   },
-  "ui.startedElsewhere.agent": "Ask Cmdr a lancé ceci.",
+  "ui.startedElsewhere.agent": "Un agent a lancé ceci.",
   "@ui.startedElsewhere.agent": {
-    "sourceHash": "ca967be"
+    "sourceHash": "539708e"
   },
   "ui.startedElsewhere.aiClient": "Un client IA a lancé ceci.",
   "@ui.startedElsewhere.aiClient": {
@@ -313,8 +313,132 @@
   "@ui.toolAsk.indexing.forget.body": {
     "sourceHash": "f9c5160"
   },
+  "ui.toolAsk.pathWrite.copy.title": "{count, plural, one {Copier cet élément ?} many {Copier ces éléments ?} other {Copier ces éléments ?}}",
+  "@ui.toolAsk.pathWrite.copy.title": {
+    "sourceHash": "06b1edb"
+  },
+  "ui.toolAsk.pathWrite.copy.body": "Ceci copie {countText} {count, plural, one {élément} many {éléments} other {éléments}} vers {destination}.",
+  "@ui.toolAsk.pathWrite.copy.body": {
+    "sourceHash": "9cc1a45"
+  },
+  "ui.toolAsk.pathWrite.move.title": "{count, plural, one {Déplacer cet élément ?} many {Déplacer ces éléments ?} other {Déplacer ces éléments ?}}",
+  "@ui.toolAsk.pathWrite.move.title": {
+    "sourceHash": "7906778"
+  },
+  "ui.toolAsk.pathWrite.move.body": "Ceci déplace {countText} {count, plural, one {élément} many {éléments} other {éléments}} vers {destination}.",
+  "@ui.toolAsk.pathWrite.move.body": {
+    "sourceHash": "5cf0d81"
+  },
+  "ui.toolAsk.pathWrite.trash.title": "{platform, select, windows {Déplacer vers la Corbeille ?} other {Placer dans la corbeille ?}}",
+  "@ui.toolAsk.pathWrite.trash.title": {
+    "sourceHash": "b4b9649"
+  },
+  "ui.toolAsk.pathWrite.trash.body": "{platform, select, windows {Ceci déplace {countText} {count, plural, one {élément} many {éléments} other {éléments}} vers la Corbeille.} other {Ceci place {countText} {count, plural, one {élément} many {éléments} other {éléments}} dans la corbeille.}}",
+  "@ui.toolAsk.pathWrite.trash.body": {
+    "sourceHash": "0acbb25"
+  },
+  "ui.toolAsk.pathWrite.compress.title": "{count, plural, one {Compresser cet élément ?} many {Compresser ces éléments ?} other {Compresser ces éléments ?}}",
+  "@ui.toolAsk.pathWrite.compress.title": {
+    "sourceHash": "1bbbc24"
+  },
+  "ui.toolAsk.pathWrite.compress.body": "Ceci compresse {countText} {count, plural, one {élément} many {éléments} other {éléments}} dans {destination}.",
+  "@ui.toolAsk.pathWrite.compress.body": {
+    "sourceHash": "388dc28"
+  },
+  "ui.toolAsk.pathWrite.rename.title": "{count, plural, one {Renommer cet élément ?} many {Renommer ces éléments ?} other {Renommer ces éléments ?}}",
+  "@ui.toolAsk.pathWrite.rename.title": {
+    "sourceHash": "af1db83"
+  },
+  "ui.toolAsk.pathWrite.rename.body": "Ceci renomme {countText} {count, plural, one {élément} many {éléments} other {éléments}}.",
+  "@ui.toolAsk.pathWrite.rename.body": {
+    "sourceHash": "846de43"
+  },
+  "ui.toolAsk.pathWrite.onVolume": "La destination se trouve sur {volume}.",
+  "@ui.toolAsk.pathWrite.onVolume": {
+    "sourceHash": "9db78c7"
+  },
+  "ui.toolAsk.pathWrite.clashSkip": "Si un dossier en rencontre un autre du même nom, ils fusionnent. Un fichier dont le nom est déjà pris reste où il est.",
+  "@ui.toolAsk.pathWrite.clashSkip": {
+    "sourceHash": "c937abb"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBoth": "Si un dossier en rencontre un autre du même nom, ils fusionnent. Un fichier dont le nom est déjà pris se place à côté du fichier existant, avec « (1) » après son nom.",
+  "@ui.toolAsk.pathWrite.clashKeepBoth": {
+    "sourceHash": "e46f11b"
+  },
+  "ui.toolAsk.pathWrite.undoYes": "Vous pourrez tout annuler ensuite.",
+  "@ui.toolAsk.pathWrite.undoYes": {
+    "sourceHash": "384949f"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSent": "Vous pourrez annuler ceci ensuite, mais pas ce qu’un dossier synchronisé ou partagé a déjà envoyé ailleurs.",
+  "@ui.toolAsk.pathWrite.undoYesButSent": {
+    "sourceHash": "b856ce7"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": "{path} contient des données privées : {inside}{more, plural, =0 {} one { et {moreText} autre} many { et {moreText} autres} other { et {moreText} autres}}. Ce déplacement emporte cela aussi.",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": {
+    "sourceHash": "3d5dade"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostartInside": "{path} contient un emplacement où des programmes se lancent automatiquement : {inside}{more, plural, =0 {} one { et {moreText} autre} many { et {moreText} autres} other { et {moreText} autres}}. Ce déplacement emporte cela aussi.",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostartInside": {
+    "sourceHash": "25becc8"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": "Ce déplacement mettrait quelque chose dans {inside}{more, plural, =0 {} one { et {moreText} autre} many { et {moreText} autres} other { et {moreText} autres}}, parmi des données privées comme les identifiants enregistrés d’un navigateur, des e-mails ou des clés.",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": {
+    "sourceHash": "9dde7d6"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostartInside": "Ce déplacement mettrait quelque chose dans {inside}{more, plural, =0 {} one { et {moreText} autre} many { et {moreText} autres} other { et {moreText} autres}}, où des programmes se lancent automatiquement : cela pourrait donc s’exécuter plus tard.",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostartInside": {
+    "sourceHash": "ca92375"
+  },
+  "ui.toolAsk.pathWrite.clashSkipNoMerge": "Un dossier ou un fichier dont le nom est déjà pris à cet endroit reste où il est.",
+  "@ui.toolAsk.pathWrite.clashSkipNoMerge": {
+    "sourceHash": "11506ec"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBothNoMerge": "Un dossier dont le nom est déjà pris à cet endroit reste où il est. Un fichier dont le nom est pris se place à côté du fichier existant, avec « (1) » après son nom.",
+  "@ui.toolAsk.pathWrite.clashKeepBothNoMerge": {
+    "sourceHash": "525314b"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSentOrRan": "Vous pourrez annuler ceci ensuite, mais pas ce qu’un dossier synchronisé ou partagé a déjà envoyé ailleurs, ni ce qui s’est déjà exécuté.",
+  "@ui.toolAsk.pathWrite.undoYesButSentOrRan": {
+    "sourceHash": "f12a2f1"
+  },
+  "ui.toolAsk.pathWrite.undoNo": "Une partie de cette opération est irréversible.",
+  "@ui.toolAsk.pathWrite.undoNo": {
+    "sourceHash": "0dc6850"
+  },
+  "ui.toolAsk.pathWrite.undoUnknown": "Cmdr ne sait pas encore si cette opération est réversible.",
+  "@ui.toolAsk.pathWrite.undoUnknown": {
+    "sourceHash": "dcf00f7"
+  },
   "ui.dialogBoundary.closedToast": "Cette boîte de dialogue a rencontré un problème, nous l’avons donc fermée. Réessayez.",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"
+  },
+  "ui.toolAsk.pathWrite.item": "{name} dans {folder}",
+  "@ui.toolAsk.pathWrite.item": {
+    "sourceHash": "c8ba3a5"
+  },
+  "ui.toolAsk.pathWrite.moreItems": "et {restText} de plus",
+  "@ui.toolAsk.pathWrite.moreItems": {
+    "sourceHash": "3189599"
+  },
+  "ui.toolAsk.pathWrite.resolvesTo": "Ce dossier correspond en réalité à {path}.",
+  "@ui.toolAsk.pathWrite.resolvesTo": {
+    "sourceHash": "addc919"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateData": "{path} contient des données privées, comme les identifiants enregistrés d’un navigateur, des e-mails ou des clés. Ce déplacement emporte aussi tout cela.",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateData": {
+    "sourceHash": "0e0e000"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostart": "{path} contient un emplacement où des programmes se lancent automatiquement. Ce déplacement emporte cela aussi.",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostart": {
+    "sourceHash": "178272d"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateData": "Quelque chose arriverait dans {path}, parmi des données privées comme les identifiants enregistrés d’un navigateur, des e-mails ou des clés.",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateData": {
+    "sourceHash": "89a9f3f"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostart": "Quelque chose arriverait dans {path}, où des programmes se lancent automatiquement : cela pourrait donc s’exécuter plus tard.",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostart": {
+    "sourceHash": "a6c74bc"
   }
 }

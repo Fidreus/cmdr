@@ -2273,6 +2273,30 @@
   "@errors.write.linksNeedDeveloperMode.suggestion": {
     "sourceHash": "4187707"
   },
+  "errors.write.holdsProtected.title": "Це переміщення забрало б із собою приватні дані",
+  "@errors.write.holdsProtected.title": {
+    "sourceHash": "3c31159"
+  },
+  "errors.write.holdsProtected.message": "Якщо це перемістити, разом із ним переміститься «{path}», а це приватні дані. Агент не може перемістити це без вашої згоди, тож нічого не переміщено.",
+  "@errors.write.holdsProtected.message": {
+    "sourceHash": "f96164f"
+  },
+  "errors.write.holdsProtected.suggestion": "Перемістіть це самостійно або попросіть агента ще раз і погодьтеся, коли Cmdr запитає.",
+  "@errors.write.holdsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
+  "errors.write.landsProtected.title": "Це переміщення поклало б щось туди, де йому не місце",
+  "@errors.write.landsProtected.title": {
+    "sourceHash": "c624718"
+  },
+  "errors.write.landsProtected.message": "Якщо це перемістити, щось опиниться за шляхом «{path}», де програми запускаються самі або лежать приватні дані. Агент не може покласти це туди без вашої згоди, тож нічого не переміщено.",
+  "@errors.write.landsProtected.message": {
+    "sourceHash": "7346386"
+  },
+  "errors.write.landsProtected.suggestion": "Перемістіть це самостійно або попросіть агента ще раз і погодьтеся, коли Cmdr запитає.",
+  "@errors.write.landsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
   "errors.write.newDataKeptAt.title": "Ваш новий файл має іншу назву",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"
@@ -2901,17 +2925,17 @@
   "@errors.write.namedLeavesRefused.message.routeCannotName": {
     "sourceHash": "f2e48ca"
   },
-  "errors.write.namedLeavesRefused.suggestion.notASource": "Попросіть Cmdr запропонувати це знову.",
+  "errors.write.namedLeavesRefused.suggestion.notASource": "Попросіть агента запропонувати це знову.",
   "@errors.write.namedLeavesRefused.suggestion.notASource": {
-    "sourceHash": "c1dbe85"
+    "sourceHash": "e0d55f4"
   },
-  "errors.write.namedLeavesRefused.suggestion.sameName": "Попросіть Cmdr запропонувати для кожного елемента окрему назву.",
+  "errors.write.namedLeavesRefused.suggestion.sameName": "Попросіть агента запропонувати для кожного елемента окрему назву.",
   "@errors.write.namedLeavesRefused.suggestion.sameName": {
-    "sourceHash": "76257a9"
+    "sourceHash": "eced77b"
   },
-  "errors.write.namedLeavesRefused.suggestion.ontoASource": "Попросіть Cmdr запропонувати назви, які не збігаються з назвами елементів, що переміщуються чи копіюються.",
+  "errors.write.namedLeavesRefused.suggestion.ontoASource": "Попросіть агента запропонувати назви, які не збігаються з назвами елементів, що переміщуються чи копіюються.",
   "@errors.write.namedLeavesRefused.suggestion.ontoASource": {
-    "sourceHash": "9ab88ec"
+    "sourceHash": "a1d9e7b"
   },
   "errors.write.namedLeavesRefused.suggestion.alreadyInDestination": "Перейменуйте елементи, які вже лежать у тій папці, а тоді перемістіть або скопіюйте решту.",
   "@errors.write.namedLeavesRefused.suggestion.alreadyInDestination": {

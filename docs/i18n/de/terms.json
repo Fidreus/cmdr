@@ -84,9 +84,9 @@
   },
   "ai-agent": {
     "chosen": "Agent",
-    "forms": "masculine: der Agent; Here’s what the agent did → Das hat der Agent gemacht",
+    "forms": "masculine, weak: der Agent, den/dem/des Agenten (Bitte den Agenten …); Here’s what the agent did → Das hat der Agent gemacht; the built-in agent → der integrierte Agent, as a label Integrierter Agent",
     "confidence": "high",
-    "sources": "Microsoft terminology (agent → Agent); catalog (queryUi.ai.lead); macOS has no AI-agent sense"
+    "sources": "Microsoft terminology (agent → Agent, built-in → integriert); macOS AppKit (Built-in Display → Integrierter Bildschirm); catalog (queryUi.ai.lead); macOS has no AI-agent sense"
   },
   "ai-feature": {
     "chosen": "KI",
@@ -291,11 +291,12 @@
     "accept": ["fragen", "frag"],
     "chosen": "Fragen",
     "confidence": "high",
-    "forms": "segmented cell Fragen; prose ask each time → jedes Mal fragen",
+    "forms": "segmented cell Fragen; prose ask each time → jedes Mal fragen; ask someone to do something (ask the agent to suggest it again) → jemanden bitten (Bitte den Agenten, das noch einmal vorzuschlagen.)",
     "sources": "MS terminology (Ask → Fragen); macOS nachfragen is the confirm-prompt sense",
     "exceptions": {
       "sync.guard.actionOutsideMode": "English 'asks for something' means a row requests an action, not the ask-me option; German says verlangt."
-    }
+    },
+    "proseAccept": ["bitte", "bitten"]
   },
   "ask-cmdr": {
     "accept": ["Ask-Cmdr"],

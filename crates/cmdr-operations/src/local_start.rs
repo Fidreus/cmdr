@@ -96,9 +96,10 @@ impl Operations {
             .with_sides(sides)
             .leaving_out(os_junk)
             .answering(answers);
-        // Only a copy leaves a protected child behind: a move would have to split
-        // the folder it renames (`WriteOperationState::leaving_out_protected`).
-        if operation_type == WriteOperationType::Copy {
+        // An agent's copy and staged move leave a protected child behind; a same-filesystem move
+        // renames folders whole, so it walks them first and refuses on one instead
+        // (`WriteOperationState::rename_must_not_carry`).
+        if matches!(operation_type, WriteOperationType::Copy | WriteOperationType::Move) {
             state = state.leaving_out_protected();
         }
         if let Some(policy) = conflict_policy {
@@ -320,7 +321,7 @@ impl Operations {
             None,
             Some(config.conflict_resolution),
             config.os_junk_files,
-            config.answers,
+            config.answers.clone(),
             move |events, op_id, state| {
                 let Some(sources) = retain_bound_sources(
                     &*events,
@@ -406,7 +407,7 @@ impl Operations {
                 None,
                 Some(config.conflict_resolution),
                 config.os_junk_files,
-                config.answers,
+                config.answers.clone(),
                 move |events, op_id, state| {
                     op_clock.lap("admission, the preview wait, and the journal row");
                     let Some(sources) = retain_bound_sources(
@@ -508,7 +509,7 @@ impl Operations {
                     .and_then(|first| one_local_side(self.host().volumes(), first)),
                 None,
                 OsJunkFiles::Include,
-                config.answers,
+                config.answers.clone(),
                 move |events, op_id, state| {
                     // The one read of each source (`preflight.rs`): cancellable, and reporting.
                     let mut preflight =
@@ -577,7 +578,7 @@ impl Operations {
                 .and_then(|first| one_local_side(self.host().volumes(), first)),
             None,
             OsJunkFiles::Include,
-            config.answers,
+            config.answers.clone(),
             move |events, op_id, state| {
                 // The one read of each source (`preflight.rs`): cancellable, and reporting.
                 let mut preflight = Preflight::new(&*events, &op_id, WriteOperationType::Trash, &state, sources.len());

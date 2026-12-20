@@ -71,7 +71,7 @@ use own_writes::NoOwnWrites;
 pub use own_writes::{Announced, OwnWrites};
 use pacing::NoPacing;
 pub use pacing::Pacing;
-pub use protected_entries::ProtectedEntries;
+pub use protected_entries::{Grounds, ProtectedEntries};
 pub use scan_preview_sink::ScanPreviewEventSink;
 #[cfg(any(test, feature = "testing"))]
 use volumes::NoOperationVolumes;

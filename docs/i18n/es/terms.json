@@ -100,9 +100,9 @@
   },
   "ai-agent": {
     "chosen": "agente",
-    "forms": "masculine: el agente",
+    "forms": "masculine: el agente; the built-in agent (Cmdr's own, vs an outside AI app) → el agente integrado, label Agente integrado (activity.filter.askCmdr, activity.source.askCmdr); ask the agent → pide al agente",
     "confidence": "high",
-    "sources": "Microsoft terminology (agent → agente); catalog (queryUi.ai.lead); macOS has no AI-agent sense"
+    "sources": "Microsoft terminology (agent → agente); catalog (queryUi.ai.lead); macOS has no AI-agent sense; built-in → integrado: macOS AppKit (Pantalla integrada), Microsoft TBX, GNOME, and the catalog (tema integrado)"
   },
   "ai-feature": {
     "chosen": "funciones de IA",

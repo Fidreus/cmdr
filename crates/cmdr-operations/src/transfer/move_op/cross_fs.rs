@@ -135,10 +135,24 @@ pub(super) fn move_with_staging(
                 preview_id,
                 operation_id
             );
-            scan_sources(sources, state, events, operation_id, WriteOperationType::Move)?
+            scan_sources(
+                sources,
+                Some(destination),
+                state,
+                events,
+                operation_id,
+                WriteOperationType::Move,
+            )?
         }
     } else {
-        scan_sources(sources, state, events, operation_id, WriteOperationType::Move)?
+        scan_sources(
+            sources,
+            Some(destination),
+            state,
+            events,
+            operation_id,
+            WriteOperationType::Move,
+        )?
     };
 
     // Where the copy phase stages everything before Phase 3 renames it out.

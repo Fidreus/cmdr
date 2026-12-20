@@ -340,9 +340,9 @@
   "@aboutThis.cmdrOperation.noRecord": {
     "sourceHash": "53a886d"
   },
-  "aboutThis.cmdrOperation.done": "{who, select, you {Bạn} askCmdr {Ask Cmdr} other {Một máy khách AI}} {kind, select, copy {đã sao chép mục này tới đây} move {đã di chuyển mục này tới đây} rename {đã đặt cho mục này tên hiện tại} create {đã tạo mục này} extract {đã giải nén mục này ra đây} compress {đã tạo tệp nén này} other {đã chuyển mục này tới đây khi xóa}} bằng Cmdr vào <date></date>.",
+  "aboutThis.cmdrOperation.done": "{who, select, you {Bạn} askCmdr {Tác nhân tích hợp sẵn} other {Một máy khách AI}} {kind, select, copy {đã sao chép mục này tới đây} move {đã di chuyển mục này tới đây} rename {đã đặt cho mục này tên hiện tại} create {đã tạo mục này} extract {đã giải nén mục này ra đây} compress {đã tạo tệp nén này} other {đã chuyển mục này tới đây khi xóa}} bằng Cmdr vào <date></date>.",
   "@aboutThis.cmdrOperation.done": {
-    "sourceHash": "10a4037"
+    "sourceHash": "c46f18c"
   },
   "aboutThis.cmdrOperation.datesChanged": "Vẫn là chính mục này, dù ngày tháng của mục đã thay đổi kể từ đó.",
   "@aboutThis.cmdrOperation.datesChanged": {

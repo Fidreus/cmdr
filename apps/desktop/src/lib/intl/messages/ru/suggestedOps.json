@@ -132,9 +132,9 @@
   "@suggestedOps.rejectWithReason": {
     "sourceHash": "f24a68c"
   },
-  "suggestedOps.rejectWithReason.info": "Напишите, почему, и Ask Cmdr это запомнит. Дальше он будет учитывать вашу причину и не предложит то же самое снова.",
+  "suggestedOps.rejectWithReason.info": "Напишите, почему, и агент это запомнит. Дальше он будет учитывать вашу причину и не предложит то же самое снова.",
   "@suggestedOps.rejectWithReason.info": {
-    "sourceHash": "4607c34"
+    "sourceHash": "c4e2919"
   },
   "suggestedOps.rejectWithReason.infoLabel": "Зачем указывать причину",
   "@suggestedOps.rejectWithReason.infoLabel": {
@@ -412,9 +412,9 @@
   "@suggestedOps.refusal.couldNotStart.message": {
     "sourceHash": "77ef48b"
   },
-  "suggestedOps.refusal.couldNotStart.suggestion": "Отклоните предложение и попросите Cmdr предложить его заново.",
+  "suggestedOps.refusal.couldNotStart.suggestion": "Отклоните предложение и попросите агента предложить его заново.",
   "@suggestedOps.refusal.couldNotStart.suggestion": {
-    "sourceHash": "1d2b1bd"
+    "sourceHash": "fdcec2a"
   },
   "suggestedOps.refusal.serverLabel": "Почему это не сохранилось",
   "@suggestedOps.refusal.serverLabel": {
@@ -424,25 +424,25 @@
   "@suggestedOps.refusal.serverChanged.message": {
     "sourceHash": "a346372"
   },
-  "suggestedOps.refusal.serverChanged.suggestion": "Попросите Cmdr сделать новое предложение или измените сервер в списке «Серверы».",
+  "suggestedOps.refusal.serverChanged.suggestion": "Попросите агента сделать новое предложение или измените сервер в списке «Серверы».",
   "@suggestedOps.refusal.serverChanged.suggestion": {
-    "sourceHash": "cab1352"
+    "sourceHash": "b680856"
   },
   "suggestedOps.refusal.alreadySaved.message": "Этот сервер уже есть в вашем списке «Серверы», поэтому Cmdr ничего не сохранил.",
   "@suggestedOps.refusal.alreadySaved.message": {
     "sourceHash": "111276b"
   },
-  "suggestedOps.refusal.alreadySaved.suggestion": "Откройте сервер в списке «Серверы» или попросите Cmdr лучше предложить изменения для него.",
+  "suggestedOps.refusal.alreadySaved.suggestion": "Откройте сервер в списке «Серверы» или попросите агента лучше предложить изменения для него.",
   "@suggestedOps.refusal.alreadySaved.suggestion": {
-    "sourceHash": "6ec8bdc"
+    "sourceHash": "ae2d8ca"
   },
   "suggestedOps.refusal.nameTaken.message": "Другой сохраненный сервер уже называется «{name}», поэтому Cmdr ничего не сохранил.",
   "@suggestedOps.refusal.nameTaken.message": {
     "sourceHash": "1d0c01c"
   },
-  "suggestedOps.refusal.nameTaken.suggestion": "Попросите Cmdr предложить другое название.",
+  "suggestedOps.refusal.nameTaken.suggestion": "Попросите агента предложить другое название.",
   "@suggestedOps.refusal.nameTaken.suggestion": {
-    "sourceHash": "e366b0c"
+    "sourceHash": "ff50f10"
   },
   "suggestedOps.server.add": "Добавление сервера",
   "@suggestedOps.server.add": {

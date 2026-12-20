@@ -143,7 +143,7 @@
   "ai-agent": {
     "chosen": "агент",
     "accept": ["агент"],
-    "forms": "operation log initiator Агент; Agent, with your edits → Агент с вашими правками; masculine agreement (агент сделал)",
+    "forms": "operation log initiator Агент; Agent, with your edits → Агент с вашими правками; masculine agreement (агент сделал); the built-in agent (Cmdr's own, vs outside AI apps) → встроенный агент, chip and source label Встроенный агент (macOS Встроенный дисплей, MS встроенный)",
     "confidence": "high",
     "sources": "MS (agent → агент, 'authorized to act on another's behalf'); macOS live CDA and LoginItemsIntentsExtension (agent → агент)"
   },
@@ -408,8 +408,8 @@
   "ask": {
     "chosen": "Спрашивать",
     "accept": ["спрашива"],
-    "proseAccept": ["спрос", "запрос", "запрашива"],
-    "forms": "the option label (ask every time) → Спрашивать, imperfective; Always ask → Всегда спрашивать; running prose → Cmdr спросит",
+    "proseAccept": ["спрос", "запрос", "запрашива", "попрос", "проси"],
+    "forms": "the option label (ask every time) → Спрашивать, imperfective; Always ask → Всегда спрашивать; running prose → Cmdr спросит; ask someone to do something (ask the agent to suggest it again) → попросить (Попросите агента …)",
     "avoid": [
       {
         "form": "Спросить (as the option label)",

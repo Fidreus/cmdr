@@ -35,10 +35,9 @@
   "@activity.filter.security": {
     "sourceHash": "ec5ba0a"
   },
-  "activity.filter.askCmdr": "Ask Cmdr",
+  "activity.filter.askCmdr": "內建代理程式",
   "@activity.filter.askCmdr": {
-    "sourceHash": "aafb1ce",
-    "sameAsSourceJustification": "Ask Cmdr is the chat panel's product name and stays verbatim (terms.json ask-cmdr, confirmed; askCmdr.title and commands.askCmdrToggle.label ship it as is)."
+    "sourceHash": "4bdd285"
   },
   "activity.filter.outsideClients": "其他 AI App",
   "@activity.filter.outsideClients": {
@@ -56,9 +55,9 @@
   "@activity.empty.title": {
     "sourceHash": "49abaf8"
   },
-  "activity.empty.body": "當 Ask Cmdr 或其他 AI App 讀取你的檔案、記下筆記、提出建議或更動檔案時，都會顯示在這裡。",
+  "activity.empty.body": "當內建代理程式或其他 AI App 讀取你的檔案、記下筆記、提出建議或更動檔案時，都會顯示在這裡。",
   "@activity.empty.body": {
-    "sourceHash": "e5c5072"
+    "sourceHash": "6b6b576"
   },
   "activity.emptyFiltered.title": "沒有相符項目",
   "@activity.emptyFiltered.title": {
@@ -72,9 +71,9 @@
   "@activity.gap": {
     "sourceHash": "863805c"
   },
-  "activity.store.agent": "Ask Cmdr 自己的記錄",
+  "activity.store.agent": "內建代理程式自己的記錄",
   "@activity.store.agent": {
-    "sourceHash": "a183f3b"
+    "sourceHash": "79b48cc"
   },
   "activity.store.proposals": "建議列表",
   "@activity.store.proposals": {
@@ -104,9 +103,9 @@
   "@activity.loading": {
     "sourceHash": "ba3bbbe"
   },
-  "activity.source.askCmdr": "{trigger, select, chat {Ask Cmdr，在對話中} wake {Ask Cmdr，自己主動} followUp {Ask Cmdr，在你拒絕一項建議之後} other {Ask Cmdr}}",
+  "activity.source.askCmdr": "{trigger, select, chat {內建代理程式，在對話中} wake {內建代理程式，自己主動} followUp {內建代理程式，在你拒絕一項建議之後} other {內建代理程式}}",
   "@activity.source.askCmdr": {
-    "sourceHash": "988a9fd"
+    "sourceHash": "e1b8d9d"
   },
   "activity.source.outsideClient": "另一個 AI App",
   "@activity.source.outsideClient": {

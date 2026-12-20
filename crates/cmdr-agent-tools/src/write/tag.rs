@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_operations::{PlannedWrite, Reversibility};
+use cmdr_operations::{ConflictResolution, PlannedWrite, Reversibility};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -144,10 +144,10 @@ impl From<&TagSkip> for SkippedFile {
 #[derive(Serialize, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SourceGroup {
-    volume_id: String,
-    count: usize,
+    pub(super) volume_id: String,
+    pub(super) count: usize,
     /// The first few, so the next call can be spelled out.
-    first: Vec<String>,
+    pub(super) first: Vec<String>,
 }
 
 /// What `tag_items` refuses.
@@ -293,6 +293,7 @@ impl Tool for TagItemsTool {
             sources.clone(),
             source_paths,
             None,
+            ConflictResolution::Skip,
         )
         .await;
         if request.dry_run.unwrap_or(false) {

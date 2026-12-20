@@ -63,8 +63,10 @@ fn every_autostart_place_is_refused_as_a_write_target() {
         // Windows
         "C:/Users/someone/AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/x.lnk",
         "C:/ProgramData/Microsoft/Windows/Start Menu/Programs/Startup/x.lnk",
-        // A repository's hooks, anywhere.
+        // A repository's hooks, anywhere, and Husky's, which `core.hooksPath` points git at.
         "/Users/someone/projects/app/.git/hooks/pre-commit",
+        "/Users/someone/projects/app/.husky/pre-commit",
+        "/Users/someone/projects/app/.husky/_/h",
     ] {
         assert_eq!(refused(path, None), Err(WriteStop::Autostart), "{path}");
     }

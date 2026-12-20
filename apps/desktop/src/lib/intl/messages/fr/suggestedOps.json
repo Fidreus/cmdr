@@ -132,9 +132,9 @@
   "@suggestedOps.rejectWithReason": {
     "sourceHash": "f24a68c"
   },
-  "suggestedOps.rejectWithReason.info": "Indiquez pourquoi, et Ask Cmdr s’en souvient. Ses prochaines suggestions tiennent compte de votre raison, donc il ne vous suggérera plus la même chose.",
+  "suggestedOps.rejectWithReason.info": "Indiquez pourquoi, et l’agent s’en souvient. Ses prochaines suggestions tiennent compte de votre raison, donc il ne vous suggérera plus la même chose.",
   "@suggestedOps.rejectWithReason.info": {
-    "sourceHash": "4607c34"
+    "sourceHash": "c4e2919"
   },
   "suggestedOps.rejectWithReason.infoLabel": "Pourquoi donner une raison",
   "@suggestedOps.rejectWithReason.infoLabel": {
@@ -413,9 +413,9 @@
   "@suggestedOps.refusal.couldNotStart.message": {
     "sourceHash": "77ef48b"
   },
-  "suggestedOps.refusal.couldNotStart.suggestion": "Refusez-la, puis demandez à Cmdr de la suggérer à nouveau.",
+  "suggestedOps.refusal.couldNotStart.suggestion": "Refusez-la, puis demandez à l’agent de la suggérer à nouveau.",
   "@suggestedOps.refusal.couldNotStart.suggestion": {
-    "sourceHash": "1d2b1bd"
+    "sourceHash": "fdcec2a"
   },
   "suggestedOps.refusal.serverLabel": "Pourquoi rien n’a été enregistré",
   "@suggestedOps.refusal.serverLabel": {
@@ -425,25 +425,25 @@
   "@suggestedOps.refusal.serverChanged.message": {
     "sourceHash": "a346372"
   },
-  "suggestedOps.refusal.serverChanged.suggestion": "Demandez à Cmdr de suggérer à nouveau cette modification, ou modifiez le serveur dans la liste Serveurs.",
+  "suggestedOps.refusal.serverChanged.suggestion": "Demandez à l’agent de suggérer à nouveau cette modification, ou modifiez le serveur dans la liste Serveurs.",
   "@suggestedOps.refusal.serverChanged.suggestion": {
-    "sourceHash": "cab1352"
+    "sourceHash": "b680856"
   },
   "suggestedOps.refusal.alreadySaved.message": "Ce serveur est déjà dans votre liste Serveurs, Cmdr n’a donc rien enregistré.",
   "@suggestedOps.refusal.alreadySaved.message": {
     "sourceHash": "111276b"
   },
-  "suggestedOps.refusal.alreadySaved.suggestion": "Ouvrez-le depuis la liste Serveurs, ou demandez plutôt à Cmdr de suggérer une modification de ce serveur.",
+  "suggestedOps.refusal.alreadySaved.suggestion": "Ouvrez-le depuis la liste Serveurs, ou demandez plutôt à l’agent de suggérer une modification de ce serveur.",
   "@suggestedOps.refusal.alreadySaved.suggestion": {
-    "sourceHash": "6ec8bdc"
+    "sourceHash": "ae2d8ca"
   },
   "suggestedOps.refusal.nameTaken.message": "Un autre serveur enregistré s’appelle déjà {name}, Cmdr n’a donc rien enregistré.",
   "@suggestedOps.refusal.nameTaken.message": {
     "sourceHash": "1d0c01c"
   },
-  "suggestedOps.refusal.nameTaken.suggestion": "Demandez à Cmdr de suggérer un autre nom.",
+  "suggestedOps.refusal.nameTaken.suggestion": "Demandez à l’agent de suggérer un autre nom.",
   "@suggestedOps.refusal.nameTaken.suggestion": {
-    "sourceHash": "e366b0c"
+    "sourceHash": "ff50f10"
   },
   "suggestedOps.server.add": "Ajouter un serveur",
   "@suggestedOps.server.add": {

@@ -35,10 +35,9 @@
   "@activity.filter.security": {
     "sourceHash": "ec5ba0a"
   },
-  "activity.filter.askCmdr": "Ask Cmdr",
+  "activity.filter.askCmdr": "Встроенный агент",
   "@activity.filter.askCmdr": {
-    "sourceHash": "aafb1ce",
-    "sameAsSourceJustification": "Product name kept verbatim in every locale (terms.json ask-cmdr)."
+    "sourceHash": "4bdd285"
   },
   "activity.filter.outsideClients": "Другие приложения ИИ",
   "@activity.filter.outsideClients": {
@@ -56,9 +55,9 @@
   "@activity.empty.title": {
     "sourceHash": "49abaf8"
   },
-  "activity.empty.body": "Когда Ask Cmdr или другое приложение ИИ читает ваши файлы, сохраняет заметку, что-то предлагает или меняет файлы, это появится здесь.",
+  "activity.empty.body": "Когда встроенный агент или другое приложение ИИ читает ваши файлы, сохраняет заметку, что-то предлагает или меняет файлы, это появится здесь.",
   "@activity.empty.body": {
-    "sourceHash": "e5c5072"
+    "sourceHash": "6b6b576"
   },
   "activity.emptyFiltered.title": "Совпадений нет",
   "@activity.emptyFiltered.title": {
@@ -72,9 +71,9 @@
   "@activity.gap": {
     "sourceHash": "863805c"
   },
-  "activity.store.agent": "собственный журнал Ask Cmdr",
+  "activity.store.agent": "собственный журнал встроенного агента",
   "@activity.store.agent": {
-    "sourceHash": "a183f3b"
+    "sourceHash": "79b48cc"
   },
   "activity.store.proposals": "предложения",
   "@activity.store.proposals": {
@@ -104,9 +103,9 @@
   "@activity.loading": {
     "sourceHash": "ba3bbbe"
   },
-  "activity.source.askCmdr": "{trigger, select, chat {Ask Cmdr, в чате} wake {Ask Cmdr, по своей инициативе} followUp {Ask Cmdr, после того как вы отклонили предложение} other {Ask Cmdr}}",
+  "activity.source.askCmdr": "{trigger, select, chat {Встроенный агент, в чате} wake {Встроенный агент, по своей инициативе} followUp {Встроенный агент, после того как вы отклонили предложение} other {Встроенный агент}}",
   "@activity.source.askCmdr": {
-    "sourceHash": "988a9fd"
+    "sourceHash": "e1b8d9d"
   },
   "activity.source.outsideClient": "Другое приложение ИИ",
   "@activity.source.outsideClient": {

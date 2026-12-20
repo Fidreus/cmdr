@@ -343,9 +343,9 @@
   "@aboutThis.cmdrOperation.noRecord": {
     "sourceHash": "53a886d"
   },
-  "aboutThis.cmdrOperation.done": "{who, select, you {Vous avez} askCmdr {Ask Cmdr a} other {Un client IA a}} {kind, select, copy {copié ceci ici} move {déplacé ceci ici} rename {renommé ceci} create {créé ceci} extract {extrait ceci ici} compress {créé cette archive} other {déplacé ceci ici lors de sa suppression}} avec Cmdr le <date></date>.",
+  "aboutThis.cmdrOperation.done": "{who, select, you {Vous avez} askCmdr {L’agent intégré a} other {Un client IA a}} {kind, select, copy {copié ceci ici} move {déplacé ceci ici} rename {renommé ceci} create {créé ceci} extract {extrait ceci ici} compress {créé cette archive} other {déplacé ceci ici lors de sa suppression}} avec Cmdr le <date></date>.",
   "@aboutThis.cmdrOperation.done": {
-    "sourceHash": "10a4037"
+    "sourceHash": "c46f18c"
   },
   "aboutThis.cmdrOperation.datesChanged": "C’est bien le même élément, même si ses dates ont changé depuis.",
   "@aboutThis.cmdrOperation.datesChanged": {

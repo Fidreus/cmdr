@@ -2273,6 +2273,30 @@
   "@errors.write.linksNeedDeveloperMode.suggestion": {
     "sourceHash": "4187707"
   },
+  "errors.write.holdsProtected.title": "Bij dit verplaatsen zouden privégegevens meegaan",
+  "@errors.write.holdsProtected.title": {
+    "sourceHash": "3c31159"
+  },
+  "errors.write.holdsProtected.message": "Bij het verplaatsen hiervan gaan privégegevens mee: {path}. Een agent mag privégegevens alleen verplaatsen als jij ja zegt, dus er is niets verplaatst.",
+  "@errors.write.holdsProtected.message": {
+    "sourceHash": "f96164f"
+  },
+  "errors.write.holdsProtected.suggestion": "Verplaats het zelf, of vraag het de agent opnieuw en zeg ja als Cmdr het vraagt.",
+  "@errors.write.holdsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
+  "errors.write.landsProtected.title": "Bij dit verplaatsen zou iets belanden waar het niet hoort",
+  "@errors.write.landsProtected.title": {
+    "sourceHash": "c624718"
+  },
+  "errors.write.landsProtected.message": "Bij het verplaatsen hiervan zou iets in {path} belanden, waar programma's vanzelf starten of privégegevens staan. Een agent mag daar alleen iets neerzetten als jij ja zegt, dus er is niets verplaatst.",
+  "@errors.write.landsProtected.message": {
+    "sourceHash": "7346386"
+  },
+  "errors.write.landsProtected.suggestion": "Verplaats het zelf, of vraag het de agent opnieuw en zeg ja als Cmdr het vraagt.",
+  "@errors.write.landsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
   "errors.write.newDataKeptAt.title": "Je nieuwe bestand staat onder een andere naam",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"
@@ -2901,17 +2925,17 @@
   "@errors.write.namedLeavesRefused.message.routeCannotName": {
     "sourceHash": "f2e48ca"
   },
-  "errors.write.namedLeavesRefused.suggestion.notASource": "Vraag Ask Cmdr om het opnieuw voor te stellen.",
+  "errors.write.namedLeavesRefused.suggestion.notASource": "Vraag de agent om het opnieuw voor te stellen.",
   "@errors.write.namedLeavesRefused.suggestion.notASource": {
-    "sourceHash": "c1dbe85"
+    "sourceHash": "e0d55f4"
   },
-  "errors.write.namedLeavesRefused.suggestion.sameName": "Vraag Ask Cmdr om een andere naam voor elk onderdeel.",
+  "errors.write.namedLeavesRefused.suggestion.sameName": "Vraag de agent om een andere naam voor elk onderdeel.",
   "@errors.write.namedLeavesRefused.suggestion.sameName": {
-    "sourceHash": "76257a9"
+    "sourceHash": "eced77b"
   },
-  "errors.write.namedLeavesRefused.suggestion.ontoASource": "Vraag Ask Cmdr om namen die niet overeenkomen met de onderdelen die je verplaatst of kopieert.",
+  "errors.write.namedLeavesRefused.suggestion.ontoASource": "Vraag de agent om namen die niet overeenkomen met de onderdelen die je verplaatst of kopieert.",
   "@errors.write.namedLeavesRefused.suggestion.ontoASource": {
-    "sourceHash": "9ab88ec"
+    "sourceHash": "a1d9e7b"
   },
   "errors.write.namedLeavesRefused.suggestion.alreadyInDestination": "Wijzig de naam van de onderdelen die al in die map staan, en verplaats of kopieer daarna de rest.",
   "@errors.write.namedLeavesRefused.suggestion.alreadyInDestination": {

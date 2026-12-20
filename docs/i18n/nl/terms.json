@@ -93,7 +93,7 @@
   },
   "ai-agent": {
     "chosen": "agent",
-    "forms": "de agent",
+    "forms": "de agent; ask the agent → vraag de agent; the built-in agent (Cmdr's own, vs outside AI apps) → de ingebouwde agent, chip and source label Ingebouwde agent (macOS Ingebouwd beeldscherm, MS ingebouwde werkbalk)",
     "confidence": "high",
     "sources": "Microsoft terminology (agent → agent); catalog (queryUi.ai.lead); macOS has no AI-agent sense"
   },
@@ -2243,7 +2243,8 @@
       "fileOperations.delete.trashSwitch": "Windows branch mirrors the switch label Naar prullenbak, the move-to-trash ruling.",
       "fileOperations.transferProgress.scanTitleTrash": "Windows branch mirrors the other branch: Onderdelen tellen voor de prullenbak…",
       "stateRecovery.credentials.body": "A move to a new PC is a change of computer: overstap, not the file move.",
-      "aboutThis.action.trash": "the Windows branch is the move-to-trash label Naar prullenbak… (fileOperations.delete.trashSwitch plus the ellipsis), with no verb"
+      "aboutThis.action.trash": "the Windows branch is the move-to-trash label Naar prullenbak… (fileOperations.delete.trashSwitch plus the ellipsis), with no verb",
+      "ui.toolAsk.pathWrite.trash.title": "The move-to-trash concept's label form (Naar prullenmand / Windows Naar prullenbak) plus a question mark, byte-identical to fileOperations.delete.trashSwitch, whose English it repeats; no verplaats in the label form."
     },
     "forms": "button Verplaats; the move as a noun → het verplaatsen (voordat Cmdr het verplaatsen kon voltooien)",
     "sources": "macOS Finder (move → verplaatsen; NE111 het kopiëren)"

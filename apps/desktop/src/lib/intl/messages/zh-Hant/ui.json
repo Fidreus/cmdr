@@ -191,9 +191,9 @@
   "@ui.confirmDialog.cancel": {
     "sourceHash": "19766ed"
   },
-  "ui.startedElsewhere.agent": "這是由 Ask Cmdr 發起的。",
+  "ui.startedElsewhere.agent": "這是由代理程式發起的。",
   "@ui.startedElsewhere.agent": {
-    "sourceHash": "ca967be"
+    "sourceHash": "539708e"
   },
   "ui.startedElsewhere.aiClient": "這是由 AI 用戶端發起的。",
   "@ui.startedElsewhere.aiClient": {
@@ -311,8 +311,132 @@
   "@ui.toolAsk.indexing.forget.body": {
     "sourceHash": "f9c5160"
   },
+  "ui.toolAsk.pathWrite.copy.title": "{count, plural, =1 {要複製這個項目嗎？} other {要複製這些項目嗎？}}",
+  "@ui.toolAsk.pathWrite.copy.title": {
+    "sourceHash": "06b1edb"
+  },
+  "ui.toolAsk.pathWrite.copy.body": "這會把 {countText} 個{count, plural, other {項目}}複製到 {destination}。",
+  "@ui.toolAsk.pathWrite.copy.body": {
+    "sourceHash": "9cc1a45"
+  },
+  "ui.toolAsk.pathWrite.move.title": "{count, plural, =1 {要移動這個項目嗎？} other {要移動這些項目嗎？}}",
+  "@ui.toolAsk.pathWrite.move.title": {
+    "sourceHash": "7906778"
+  },
+  "ui.toolAsk.pathWrite.move.body": "這會把 {countText} 個{count, plural, other {項目}}移到 {destination}。",
+  "@ui.toolAsk.pathWrite.move.body": {
+    "sourceHash": "5cf0d81"
+  },
+  "ui.toolAsk.pathWrite.trash.title": "{platform, select, windows {移到資源回收筒？} other {移到垃圾桶？}}",
+  "@ui.toolAsk.pathWrite.trash.title": {
+    "sourceHash": "b4b9649"
+  },
+  "ui.toolAsk.pathWrite.trash.body": "{platform, select, windows {這會把 {countText} 個{count, plural, other {項目}}移到資源回收筒。} other {這會把 {countText} 個{count, plural, other {項目}}移到垃圾桶。}}",
+  "@ui.toolAsk.pathWrite.trash.body": {
+    "sourceHash": "0acbb25"
+  },
+  "ui.toolAsk.pathWrite.compress.title": "{count, plural, =1 {要壓縮這個項目嗎？} other {要壓縮這些項目嗎？}}",
+  "@ui.toolAsk.pathWrite.compress.title": {
+    "sourceHash": "1bbbc24"
+  },
+  "ui.toolAsk.pathWrite.compress.body": "這會把 {countText} 個{count, plural, other {項目}}壓縮成 {destination}。",
+  "@ui.toolAsk.pathWrite.compress.body": {
+    "sourceHash": "388dc28"
+  },
+  "ui.toolAsk.pathWrite.rename.title": "{count, plural, =1 {要重新命名這個項目嗎？} other {要重新命名這些項目嗎？}}",
+  "@ui.toolAsk.pathWrite.rename.title": {
+    "sourceHash": "af1db83"
+  },
+  "ui.toolAsk.pathWrite.rename.body": "這會重新命名 {countText} 個{count, plural, other {項目}}。",
+  "@ui.toolAsk.pathWrite.rename.body": {
+    "sourceHash": "846de43"
+  },
+  "ui.toolAsk.pathWrite.onVolume": "目標位置在「{volume}」上。",
+  "@ui.toolAsk.pathWrite.onVolume": {
+    "sourceHash": "9db78c7"
+  },
+  "ui.toolAsk.pathWrite.clashSkip": "如果遇到同名的資料夾，兩個資料夾會合併。名稱已被佔用的檔案會留在原處。",
+  "@ui.toolAsk.pathWrite.clashSkip": {
+    "sourceHash": "c937abb"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBoth": "如果遇到同名的資料夾，兩個資料夾會合併。名稱已被佔用的檔案會放在同名檔案旁邊，並在名稱後面加上「(1)」。",
+  "@ui.toolAsk.pathWrite.clashKeepBoth": {
+    "sourceHash": "e46f11b"
+  },
+  "ui.toolAsk.pathWrite.undoYes": "之後你可以把這些全部還原。",
+  "@ui.toolAsk.pathWrite.undoYes": {
+    "sourceHash": "384949f"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSent": "之後你可以還原這項操作，但同步或共享資料夾已經傳送到別處的內容無法還原。",
+  "@ui.toolAsk.pathWrite.undoYesButSent": {
+    "sourceHash": "b856ce7"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": "{path} 裡有私密資料：{inside}{more, plural, =0 {} other {，還有另外 {moreText} 個}}。移動它會把這些資料一起帶走。",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": {
+    "sourceHash": "3d5dade"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostartInside": "{path} 裡有程式會自行啟動的位置：{inside}{more, plural, =0 {} other {，還有另外 {moreText} 個}}。移動它會把那個位置一起帶走。",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostartInside": {
+    "sourceHash": "25becc8"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": "移動這個項目會把東西放進 {inside}{more, plural, =0 {} other {（還有另外 {moreText} 個）}}，和瀏覽器儲存的登入資訊、郵件或金鑰這類私密資料放在一起。",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": {
+    "sourceHash": "9dde7d6"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostartInside": "移動這個項目會把東西放進 {inside}{more, plural, =0 {} other {（還有另外 {moreText} 個）}}，程式會從那裡自行啟動，所以放進去的東西之後可能會被執行。",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostartInside": {
+    "sourceHash": "ca92375"
+  },
+  "ui.toolAsk.pathWrite.clashSkipNoMerge": "名稱在那裡已被佔用的資料夾或檔案會留在原處。",
+  "@ui.toolAsk.pathWrite.clashSkipNoMerge": {
+    "sourceHash": "11506ec"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBothNoMerge": "名稱在那裡已被佔用的資料夾會留在原處。名稱已被佔用的檔案會放在同名檔案旁邊，並在名稱後面加上「(1)」。",
+  "@ui.toolAsk.pathWrite.clashKeepBothNoMerge": {
+    "sourceHash": "525314b"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSentOrRan": "之後你可以還原這項操作，但同步或共享資料夾已經傳送到別處的內容，以及已經執行過的東西，都無法還原。",
+  "@ui.toolAsk.pathWrite.undoYesButSentOrRan": {
+    "sourceHash": "f12a2f1"
+  },
+  "ui.toolAsk.pathWrite.undoNo": "其中有一部分無法還原。",
+  "@ui.toolAsk.pathWrite.undoNo": {
+    "sourceHash": "0dc6850"
+  },
+  "ui.toolAsk.pathWrite.undoUnknown": "Cmdr 還無法判斷這項操作能不能還原。",
+  "@ui.toolAsk.pathWrite.undoUnknown": {
+    "sourceHash": "dcf00f7"
+  },
   "ui.dialogBoundary.closedToast": "對話方塊遇到了問題，所以我們把它關閉了。請再試一次。",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"
+  },
+  "ui.toolAsk.pathWrite.item": "{name}（位於 {folder}）",
+  "@ui.toolAsk.pathWrite.item": {
+    "sourceHash": "c8ba3a5"
+  },
+  "ui.toolAsk.pathWrite.moreItems": "還有另外 {restText} 個項目",
+  "@ui.toolAsk.pathWrite.moreItems": {
+    "sourceHash": "3189599"
+  },
+  "ui.toolAsk.pathWrite.resolvesTo": "那個資料夾實際上是 {path}。",
+  "@ui.toolAsk.pathWrite.resolvesTo": {
+    "sourceHash": "addc919"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateData": "{path} 裡有私密資料，例如瀏覽器儲存的登入資訊、郵件或金鑰。移動它會把這些資料全部一起帶走。",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateData": {
+    "sourceHash": "0e0e000"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostart": "{path} 裡有程式會自行啟動的位置。移動它會把那個位置一起帶走。",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostart": {
+    "sourceHash": "178272d"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateData": "會有東西被放進 {path}，和瀏覽器儲存的登入資訊、郵件或金鑰這類私密資料放在一起。",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateData": {
+    "sourceHash": "89a9f3f"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostart": "會有東西被放進 {path}，程式會從那裡自行啟動，所以放進去的東西之後可能會被執行。",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostart": {
+    "sourceHash": "a6c74bc"
   }
 }

@@ -88,4 +88,166 @@ describe('askSentence', () => {
     expect(title.length).toBeGreaterThan(0)
     expect(body).toContain('Backup')
   })
+
+  describe('a path write', () => {
+    function pathWrite(facts: Partial<Extract<AskFacts, { kind: 'pathWrite' }>>): AskFacts {
+      return {
+        kind: 'pathWrite',
+        action: 'copy',
+        itemCount: 1,
+        items: [{ name: 'report.pdf', folder: '/Users/me/Downloads' }],
+        shownDestination: '/Users/me/Backup',
+        resolvedDestination: null,
+        destinationVolume: 'Macintosh HD',
+        onClash: 'skip',
+        cautions: [],
+        undo: 'yes',
+        foldersMerge: true,
+        ...facts,
+      }
+    }
+
+    it('one item is listed with its folder, and the destination and its volume are said', () => {
+      const sentence = askSentence(pathWrite({}))
+      expect(sentence.title).toBe('Copy this item?')
+      expect(sentence.body).toBe('This copies 1 item to /Users/me/Backup.')
+      expect(sentence.list).toEqual(['report.pdf in /Users/me/Downloads'])
+      expect(sentence.notes).toEqual([
+        'The destination is on Macintosh HD.',
+        'If a folder meets a folder with the same name, they merge. A file whose name is already taken stays where it is.',
+        'You can undo all of this afterward.',
+      ])
+    })
+
+    it('every item the facts carry is listed, then the count of the rest, with a thousands separator', () => {
+      const sentence = askSentence(
+        pathWrite({
+          action: 'move',
+          itemCount: 1203,
+          items: [
+            { name: 'a.txt', folder: '/x' },
+            { name: 'Application Support', folder: '/Users/me/Library' },
+            { name: 'c.txt', folder: '/y' },
+          ],
+        }),
+      )
+      expect(sentence.title).toBe('Move these items?')
+      expect(sentence.body).toBe('This moves 1,203 items to /Users/me/Backup.')
+      expect(sentence.list).toEqual([
+        'a.txt in /x',
+        'Application Support in /Users/me/Library',
+        'c.txt in /y',
+        'and 1,200 more',
+      ])
+    })
+
+    it('each caution names the item it is about, before anything else, in its own words', () => {
+      const sentence = askSentence(
+        pathWrite({
+          action: 'move',
+          cautions: [
+            { why: 'holdsPrivateData', path: '/Users/me/code/proj/.env', inside: null, more: 0 },
+            { why: 'landsInAutostart', path: '/Users/me/code/app/.git/hooks', inside: null, more: 0 },
+          ],
+        }),
+      )
+      expect(sentence.notes?.[0]).toBe(
+        '/Users/me/code/proj/.env holds private data, like a browser’s saved logins, mail, or keys. Moving it takes all of that along.',
+      )
+      expect(sentence.notes?.[1]).toBe(
+        'Something would land in /Users/me/code/app/.git/hooks, where programs start by themselves, so it could run later.',
+      )
+      const one = (why: 'holdsAutostart' | 'landsInPrivateData'): string | undefined =>
+        askSentence(pathWrite({ cautions: [{ why, path: '/x/Library', inside: null, more: 0 }] })).notes?.[0]
+      expect(one('holdsAutostart')).toBe(
+        '/x/Library holds a place where programs start by themselves. Moving it takes that along.',
+      )
+      expect(one('landsInPrivateData')).toBe(
+        'Something would land in /x/Library, among private data like a browser’s saved logins, mail, or keys.',
+      )
+    })
+
+    it('with a caution showing, the undo line says undo can’t take back what already went elsewhere', () => {
+      const notes = askSentence(
+        pathWrite({
+          action: 'move',
+          cautions: [{ why: 'holdsPrivateData', path: '/Users/me/proj/.env', inside: null, more: 0 }],
+        }),
+      ).notes
+      expect(notes).toContain(
+        'You can undo this afterward, but not what a synced or shared folder already sent somewhere else.',
+      )
+      expect(notes).not.toContain('You can undo all of this afterward.')
+    })
+
+    it('a caution the walk found says which entry inside, and how many more', () => {
+      const note = (
+        why: 'holdsPrivateData' | 'holdsAutostart' | 'landsInPrivateData' | 'landsInAutostart',
+        more: number,
+      ) =>
+        askSentence(
+          pathWrite({ action: 'move', cautions: [{ why, path: '/a/proj', inside: '/a/proj/deploy/.env', more }] }),
+        ).notes?.[0]
+      expect(note('holdsPrivateData', 2)).toBe(
+        '/a/proj holds private data: /a/proj/deploy/.env and 2 more. Moving it takes that along.',
+      )
+      expect(note('holdsAutostart', 0)).toBe(
+        '/a/proj holds a place where programs start by themselves: /a/proj/deploy/.env. Moving it takes that along.',
+      )
+      expect(note('landsInAutostart', 0)).toBe(
+        'Moving this would put something in /a/proj/deploy/.env, where programs start by themselves, so it could run later.',
+      )
+      expect(note('landsInPrivateData', 1)).toBe(
+        'Moving this would put something in /a/proj/deploy/.env and 1 more, among private data like a browser’s saved logins, mail, or keys.',
+      )
+    })
+
+    it('a move whose folders don’t merge says a taken folder stays where it is', () => {
+      const notes = (onClash: 'skip' | 'keepBoth') =>
+        askSentence(pathWrite({ action: 'move', foldersMerge: false, onClash })).notes
+      expect(notes('skip')).toContain('A folder or file whose name is already taken there stays where it is.')
+      expect(notes('keepBoth')).toContain(
+        'A folder whose name is already taken there stays where it is. A file whose name is taken lands beside it with “(1)” after its name.',
+      )
+      expect(notes('skip')?.join(' ')).not.toContain('merge')
+    })
+
+    it('beside code that could run, the undo line says undo can’t take that back either', () => {
+      const notes = askSentence(
+        pathWrite({
+          action: 'move',
+          cautions: [{ why: 'landsInAutostart', path: '/c/app', inside: '/c/app/.git/hooks', more: 0 }],
+        }),
+      ).notes
+      expect(notes).toContain(
+        'You can undo this afterward, but not what a synced or shared folder already sent somewhere else, or anything that already ran.',
+      )
+    })
+
+    it('a destination that is really somewhere else says where', () => {
+      const notes = askSentence(pathWrite({ resolvedDestination: '/Volumes/share/public' })).notes
+      expect(notes).toContain('That folder is really /Volumes/share/public.')
+    })
+
+    it('each clash and undo answer reads as itself', () => {
+      expect(askSentence(pathWrite({ onClash: 'keepBoth' })).notes?.join(' ')).toContain('“(1)”')
+      expect(askSentence(pathWrite({ undo: 'no' })).notes?.join(' ')).toContain('can’t be undone')
+      expect(askSentence(pathWrite({ undo: 'unknown' })).notes?.join(' ')).toContain('can’t tell yet')
+    })
+
+    it('a trash and a rename land nowhere, so they name no destination and no clash', () => {
+      for (const action of ['trash', 'rename'] as const) {
+        const sentence = askSentence(pathWrite({ action, shownDestination: null, destinationVolume: null }))
+        expect(sentence.body).toContain('1 item')
+        expect(sentence.notes).toEqual(['You can undo all of this afterward.'])
+      }
+    })
+
+    it('a compress names the archive it makes', () => {
+      const sentence = askSentence(pathWrite({ action: 'compress', shownDestination: '/Users/me/out.zip' }))
+      expect(sentence.title).toBe('Compress this item?')
+      expect(sentence.body).toBe('This compresses 1 item into /Users/me/out.zip.')
+      expect(sentence.notes?.join(' ')).not.toContain('merge')
+    })
+  })
 })

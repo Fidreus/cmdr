@@ -2273,6 +2273,30 @@
   "@errors.write.linksNeedDeveloperMode.suggestion": {
     "sourceHash": "4187707"
   },
+  "errors.write.holdsProtected.title": "Ce déplacement emporterait des données privées",
+  "@errors.write.holdsProtected.title": {
+    "sourceHash": "3c31159"
+  },
+  "errors.write.holdsProtected.message": "Ce déplacement emporterait aussi {path}, et il s’agit de données privées. Un agent ne peut pas le faire sans votre accord, donc rien n’a été déplacé.",
+  "@errors.write.holdsProtected.message": {
+    "sourceHash": "f96164f"
+  },
+  "errors.write.holdsProtected.suggestion": "Déplacez-le vous-même, ou redemandez à l’agent et répondez oui quand Cmdr vous le demande.",
+  "@errors.write.holdsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
+  "errors.write.landsProtected.title": "Ce déplacement mettrait quelque chose là où il ne devrait pas être",
+  "@errors.write.landsProtected.title": {
+    "sourceHash": "c624718"
+  },
+  "errors.write.landsProtected.message": "Ce déplacement mettrait quelque chose dans {path}, où des programmes se lancent automatiquement ou se trouvent des données privées. Un agent ne peut pas l’y mettre sans votre accord, donc rien n’a été déplacé.",
+  "@errors.write.landsProtected.message": {
+    "sourceHash": "7346386"
+  },
+  "errors.write.landsProtected.suggestion": "Déplacez-le vous-même, ou redemandez à l’agent et répondez oui quand Cmdr vous le demande.",
+  "@errors.write.landsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
   "errors.write.newDataKeptAt.title": "Votre nouveau fichier porte un autre nom",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"
@@ -2901,17 +2925,17 @@
   "@errors.write.namedLeavesRefused.message.routeCannotName": {
     "sourceHash": "f2e48ca"
   },
-  "errors.write.namedLeavesRefused.suggestion.notASource": "Demandez à Cmdr de suggérer à nouveau cette opération.",
+  "errors.write.namedLeavesRefused.suggestion.notASource": "Demandez à l’agent de suggérer à nouveau cette opération.",
   "@errors.write.namedLeavesRefused.suggestion.notASource": {
-    "sourceHash": "c1dbe85"
+    "sourceHash": "e0d55f4"
   },
-  "errors.write.namedLeavesRefused.suggestion.sameName": "Demandez à Cmdr un nom différent pour chaque élément.",
+  "errors.write.namedLeavesRefused.suggestion.sameName": "Demandez à l’agent un nom différent pour chaque élément.",
   "@errors.write.namedLeavesRefused.suggestion.sameName": {
-    "sourceHash": "76257a9"
+    "sourceHash": "eced77b"
   },
-  "errors.write.namedLeavesRefused.suggestion.ontoASource": "Demandez à Cmdr des noms différents de ceux des éléments déplacés ou copiés.",
+  "errors.write.namedLeavesRefused.suggestion.ontoASource": "Demandez à l’agent des noms différents de ceux des éléments déplacés ou copiés.",
   "@errors.write.namedLeavesRefused.suggestion.ontoASource": {
-    "sourceHash": "9ab88ec"
+    "sourceHash": "a1d9e7b"
   },
   "errors.write.namedLeavesRefused.suggestion.alreadyInDestination": "Renommez les éléments déjà présents dans ce dossier, puis déplacez ou copiez le reste.",
   "@errors.write.namedLeavesRefused.suggestion.alreadyInDestination": {

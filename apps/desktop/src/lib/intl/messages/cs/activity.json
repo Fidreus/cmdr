@@ -35,10 +35,9 @@
   "@activity.filter.security": {
     "sourceHash": "ec5ba0a"
   },
-  "activity.filter.askCmdr": "Ask Cmdr",
+  "activity.filter.askCmdr": "Vestavěný agent",
   "@activity.filter.askCmdr": {
-    "sourceHash": "aafb1ce",
-    "sameAsSourceJustification": "Ask Cmdr is the assistant's product name, kept verbatim in every language (ask-cmdr ruling)."
+    "sourceHash": "4bdd285"
   },
   "activity.filter.outsideClients": "Další aplikace AI",
   "@activity.filter.outsideClients": {
@@ -56,9 +55,9 @@
   "@activity.empty.title": {
     "sourceHash": "49abaf8"
   },
-  "activity.empty.body": "Když Ask Cmdr nebo jiná aplikace AI přečte vaše soubory, uloží poznámku, něco navrhne nebo změní soubory, objeví se to tady.",
+  "activity.empty.body": "Když vestavěný agent nebo jiná aplikace AI přečte vaše soubory, uloží poznámku, něco navrhne nebo změní soubory, objeví se to tady.",
   "@activity.empty.body": {
-    "sourceHash": "e5c5072"
+    "sourceHash": "6b6b576"
   },
   "activity.emptyFiltered.title": "Nic neodpovídá",
   "@activity.emptyFiltered.title": {
@@ -72,9 +71,9 @@
   "@activity.gap": {
     "sourceHash": "863805c"
   },
-  "activity.store.agent": "vlastní záznamy Ask Cmdr",
+  "activity.store.agent": "vlastní záznamy vestavěného agenta",
   "@activity.store.agent": {
-    "sourceHash": "a183f3b"
+    "sourceHash": "79b48cc"
   },
   "activity.store.proposals": "návrhy",
   "@activity.store.proposals": {
@@ -104,9 +103,9 @@
   "@activity.loading": {
     "sourceHash": "ba3bbbe"
   },
-  "activity.source.askCmdr": "{trigger, select, chat {Ask Cmdr, v chatu} wake {Ask Cmdr, z vlastní iniciativy} followUp {Ask Cmdr, po odmítnutí návrhu} other {Ask Cmdr}}",
+  "activity.source.askCmdr": "{trigger, select, chat {Vestavěný agent, v chatu} wake {Vestavěný agent, z vlastní iniciativy} followUp {Vestavěný agent, po odmítnutí návrhu} other {Vestavěný agent}}",
   "@activity.source.askCmdr": {
-    "sourceHash": "988a9fd"
+    "sourceHash": "e1b8d9d"
   },
   "activity.source.outsideClient": "Jiná aplikace AI",
   "@activity.source.outsideClient": {
