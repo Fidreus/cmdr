@@ -227,3 +227,19 @@ func repoRoot(t *testing.T) string {
 	}
 	return root
 }
+
+func TestTheSigningCertificateWarnsHalfAYearAhead(t *testing.T) {
+	leaf := committedProfile(t).Certificates[0]
+	if w := certificateWarning(leaf, signedOn); w != "" {
+		t.Errorf("2026-12-20 is years before the 2031-03-03 expiry, got %q", w)
+	}
+	w := certificateWarning(leaf, time.Date(2030, 12, 1, 0, 0, 0, 0, time.UTC))
+	for _, want := range []string{"2031-03-03", "F8F226BA7F03E9CD043C424A7E63E496D26CF28F", "regenerate"} {
+		if !strings.Contains(w, want) {
+			t.Errorf("%q should mention %q", w, want)
+		}
+	}
+	if w := certificateWarning([]byte("not a certificate"), signedOn); !strings.Contains(w, "couldn't read") {
+		t.Errorf("an unreadable certificate should say so, got %q", w)
+	}
+}

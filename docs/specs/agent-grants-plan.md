@@ -850,6 +850,12 @@ carry `reach` (the build refuses it otherwise), so tell the #1993 builders in fl
   `~/Library/Safari/History.db`, and "reads a saved password" is a probe pair across the requirement the ACL pins (the
   person's real saved passwords weren't touched). Added by David: a local `pnpm build` signs like a release when the
   Developer ID identity is on the Mac (Open question 6, § 12).
+- **Hardened for the first release** (2026-12-20): a pipeline-shaped, notarized x86_64 build launched on Catalina
+  10.15.8, the probe's group round trip passed there, and a published 0.64.0 updated into it with the shipped install
+  code and relaunched (`docs/notes/2026-12-20-g2b-catalina-and-update-proof.md`). Every `sign` job now launches the
+  archive it uploads (`scripts/macos-launch-check/CLAUDE.md`), warns 180 days before the certificate expires, and the
+  updater replaces a same-length profile (it didn't). Apple's expiry rules: `docs/security.md` § When the certificate or
+  the profile expires.
 - **Depends on**: nothing. NOW. (G12 repeats the proof with the real app's store.)
 
 ### G3: the socket caller

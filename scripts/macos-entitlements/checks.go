@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/sha1" //nolint:gosec // Apple names certificates by SHA-1; this matches, it doesn't protect.
+	"crypto/x509"
 	"encoding/asn1"
 	"encoding/hex"
 	"fmt"
@@ -143,6 +144,25 @@ func checkProfile(p profile, leafDER []byte, now time.Time) []string {
 	}
 	sort.Strings(problems)
 	return problems
+}
+
+// minCertificateDays is how far out the signing certificate's expiry starts a warning. Never a
+// failure: a timestamped app keeps launching after its certificate expires, profile included, so
+// users lose nothing. But the next release needs a new certificate AND a profile regenerated to
+// list it, or the profile check above stops it (`docs/security.md` § When the certificate or the
+// profile expires).
+const minCertificateDays = 180
+
+// certificateWarning says, half a year ahead, that the certificate that signed the app expires.
+func certificateWarning(leafDER []byte, now time.Time) string {
+	cert, err := x509.ParseCertificate(leafDER)
+	if err != nil {
+		return fmt.Sprintf("couldn't read the signing certificate to check its expiry: %v", err)
+	}
+	if cert.NotAfter.Sub(now) >= minCertificateDays*24*time.Hour {
+		return ""
+	}
+	return fmt.Sprintf("the signing certificate (SHA-1 %s) expires %s, under %d days out: renew it, regenerate the provisioning profile to list the new one, and land both before the next release (docs/security.md § When the certificate or the profile expires)", sha1Hex(leafDER), cert.NotAfter.UTC().Format("2006-01-02"), minCertificateDays)
 }
 
 // profileAllows says whether a profile's entitlement value permits the app's. Strings match

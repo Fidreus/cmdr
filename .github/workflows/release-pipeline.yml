@@ -950,6 +950,66 @@ jobs:
           cd scripts/macos-entitlements
           go run . -app "$APP" -profile "$GITHUB_WORKSPACE/apps/desktop/src-tauri/macos/embedded.provisionprofile"
 
+      # Fails the release unless the app people get launches. The checks above read the
+      # signature; only exec shows what AMFI decides about it, and an app AMFI kills at launch
+      # can't update itself to a fix either. Launches the updater archive this job uploads, as
+      # extracted, each of its slices (Rosetta runs x86_64 on the arm64 runner), with scratch
+      # dirs, and requires a valid signature, the stapled ticket, Gatekeeper's "Notarized Developer
+      # ID", 20 s up, a frontend log line, and a clean stop on SIGTERM. First, per slice, a copy with
+      # its profile removed must be killed at launch, or the runner doesn't enforce AMFI and the step
+      # fails as unable to prove anything. After the signing material is gone: the app is
+      # third-party code. The M1's signer has no GUI session (no WebKit frame, so no frontend) and no
+      # Rosetta, so there it proves the launch alone, natively. The repository variable
+      # `RELEASE_SKIP_LAUNCH_CHECK_TAG` naming this tag skips it, for a known false failure only:
+      # `docs/guides/releasing.md` § Skipping the launch gate. `scripts/macos-launch-check/CLAUDE.md`.
+      - name: Launch the app the release ships
+        timeout-minutes: 15
+        env:
+          TARGET: ${{ matrix.target }}
+          SLICES: ${{ matrix.slices }}
+          SELF_HOSTED: ${{ needs.sign-runner.outputs.self-hosted }}
+          SKIP_TAG: ${{ vars.RELEASE_SKIP_LAUNCH_CHECK_TAG }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ -n "$SKIP_TAG" ] && [ "$SKIP_TAG" = "$TAG" ]; then
+            echo "::warning::RELEASE_SKIP_LAUNCH_CHECK_TAG names $TAG, so this release ships WITHOUT the launch gate. Delete the variable once it's out."
+            {
+              echo "### ⚠️ Launch gate skipped"
+              echo "\`RELEASE_SKIP_LAUNCH_CHECK_TAG\` names \`$TAG\`, so the \`$TARGET\` app was NOT launched before upload (docs/guides/releasing.md § Skipping the launch gate)."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          OUT="$RUNNER_TEMP/launch-check"
+          mkdir -p "$OUT"
+          tar -xzf "$GITHUB_WORKSPACE/target/$TARGET/release/bundle/macos/Cmdr.app.tar.gz" -C "$OUT"
+          cd scripts/macos-launch-check
+          go build -o "$RUNNER_TEMP/macos-launch-check" .
+          FRONTEND=true
+          if [ "$SELF_HOSTED" = true ]; then
+            FRONTEND=false
+          fi
+          for slice in $SLICES; do
+            case "$slice" in
+              aarch64) ARCH=arm64 ;;
+              x86_64) ARCH=x86_64 ;;
+              *)
+                echo "::error::Unknown slice $slice"
+                exit 1
+                ;;
+            esac
+            # The Rosetta runtime itself: an x86_64 system binary may not exist on a later image.
+            if [ "$ARCH" = x86_64 ] && [ ! -e /Library/Apple/usr/libexec/oah/libRosettaRuntime ]; then
+              if [ "$SELF_HOSTED" = true ]; then
+                echo "::warning::No Rosetta on this runner, so the x86_64 slice wasn't launched; its signature and profile passed the checks above."
+                continue
+              fi
+              echo "::error::No Rosetta on this hosted runner, so the x86_64 slice can't be launched. The image is supposed to carry it."
+              exit 1
+            fi
+            "$RUNNER_TEMP/macos-launch-check" -app "$OUT/Cmdr.app" -arch "$ARCH" -frontend="$FRONTEND"
+          done
+
       # The last thing between a signed build and a Mac that can't open it. A framework
       # link is a hard `LC_LOAD_DYLIB`, so one that arrived after the floor we promise
       # makes dyld refuse the app before `main`, with no runtime gate able to help.

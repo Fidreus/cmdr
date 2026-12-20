@@ -378,3 +378,77 @@ fn an_update_brings_the_finder_extension_along_and_a_bundle_without_one_still_sy
     sync_bundle(staged.path(), installed.path()).expect("a staged bundle with no extension");
     assert!(!installed.path().join(appex).exists(), "a stale extension must go");
 }
+
+/// Regression: `sync_remaining` once skipped any file outside the ordered phases whose installed copy had the same
+/// length, assuming the phases had just written it. A regenerated provisioning profile is very likely the same length
+/// as the one it replaces (only fixed-width dates and a UUID change), so the update kept the OLD profile: its expiry
+/// stayed, and if a new certificate signed the update, the profile didn't list it and AMFI killed the app at every
+/// launch, so it couldn't update itself out of that either (`docs/guides/releasing.md` § The provisioning profile).
+#[test]
+fn an_update_replaces_a_same_length_profile_and_helper() {
+    use std::fs;
+
+    let staged = tempfile::tempdir().unwrap();
+    let installed = tempfile::tempdir().unwrap();
+    for root in [staged.path(), installed.path()] {
+        fs::create_dir_all(root.join("MacOS")).unwrap();
+        fs::create_dir_all(root.join("Helpers")).unwrap();
+    }
+    fs::write(staged.path().join("MacOS/Cmdr"), "new").unwrap();
+    fs::write(installed.path().join("MacOS/Cmdr"), "old").unwrap();
+    fs::write(staged.path().join("embedded.provisionprofile"), "profile, expires 2062").unwrap();
+    fs::write(
+        installed.path().join("embedded.provisionprofile"),
+        "profile, expires 2044",
+    )
+    .unwrap();
+    fs::write(staged.path().join("Helpers/cmdr"), "helper v2").unwrap();
+    fs::write(installed.path().join("Helpers/cmdr"), "helper v1").unwrap();
+
+    sync_bundle(staged.path(), installed.path()).expect("the sync");
+
+    assert_eq!(
+        fs::read_to_string(installed.path().join("embedded.provisionprofile")).unwrap(),
+        "profile, expires 2062"
+    );
+    assert_eq!(
+        fs::read_to_string(installed.path().join("Helpers/cmdr")).unwrap(),
+        "helper v2"
+    );
+}
+
+/// Every file of a full staged bundle ends up byte for byte in the install, each phase and the rest,
+/// even where the old copy is the same length: no phase list and no skip rule can leave one behind.
+#[test]
+fn every_file_of_a_full_bundle_is_replaced() {
+    use std::fs;
+
+    let files = [
+        "Resources/app.css",
+        "Info.plist",
+        "_CodeSignature/CodeResources",
+        "CodeResources",
+        "PlugIns/CmdrFinderExtension.appex/Contents/MacOS/CmdrFinderExtension",
+        "MacOS/Cmdr",
+        "embedded.provisionprofile",
+        "Helpers/cmdr",
+    ];
+    let staged = tempfile::tempdir().unwrap();
+    let installed = tempfile::tempdir().unwrap();
+    for file in files {
+        for (root, body) in [(staged.path(), "new"), (installed.path(), "old")] {
+            fs::create_dir_all(root.join(file).parent().unwrap()).unwrap();
+            fs::write(root.join(file), body).unwrap();
+        }
+    }
+
+    sync_bundle(staged.path(), installed.path()).expect("the sync");
+
+    for file in files {
+        assert_eq!(
+            fs::read_to_string(installed.path().join(file)).unwrap(),
+            "new",
+            "{file}"
+        );
+    }
+}

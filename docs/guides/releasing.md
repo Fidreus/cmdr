@@ -54,20 +54,46 @@ only with a provisioning profile from our team that allows them. What they are, 
 - ❗ **It's load-bearing for every launch.** AMFI kills the app at launch (exit 137) if the profile has expired, doesn't
   list the certificate that signed the app, or doesn't allow its entitlements, installed copies included once it
   expires. So the `sign` job fails the release, never the users, when the app holds anything but the three keys, the
-  profile doesn't list the signing certificate, or it expires within 180 days (`scripts/macos-entitlements/CLAUDE.md`).
-  The first release carrying it is the first Cmdr that refuses to launch without it: read that step's output in the run.
+  profile doesn't list the signing certificate, or it expires within 180 days (`scripts/macos-entitlements/CLAUDE.md`),
+  and then launches the updater archive it's about to upload, failing the release unless it starts and stops cleanly
+  (`scripts/macos-launch-check/CLAUDE.md`). The first release carrying it is the first Cmdr that refuses to launch
+  without it: read both steps' output in the run. What Apple does when the certificate or the profile expires:
+  `docs/security.md` § When the certificate or the profile expires.
 - **Today's facts**: valid until 2044-12-14; lists the Developer ID Application certificate with SHA-1
   `F8F226BA7F03E9CD043C424A7E63E496D26CF28F`, which expires 2031-03-03 (read from the committed file with
   `security cms -D -i`, 2026-12-20).
-- **Renewal (David's portal clicks, an agent's commit)**: before the application certificate is renewed, and before
-  2044-06-17 (180 days before expiry), regenerate it: Certificates, Identifiers & Profiles → Profiles → "Cmdr Developer
-  ID" → Edit → the current certificate → Generate → Download. An agent reads the new file fully (`security cms -D -i`),
-  replaces the repo file, runs `go test ./...` in `scripts/macos-entitlements/` (it decodes the committed profile), and
-  lands it with the certificate's secrets, so the next release carries both. Until then releases stop at the check;
-  installed apps keep launching until the old profile's expiry.
+- **Renewal (David's portal clicks, an agent's commit)**: regenerate it in the same change that renews the application
+  certificate (the `sign` job warns from 180 days before 2031-03-03), so the profile lists the new certificate and its
+  18 years restart, and in any case years before 2044-12-14, since copies that never install a release with a newer
+  profile stop launching on that day. Certificates, Identifiers & Profiles → Profiles → "Cmdr Developer ID" → Edit → the
+  new certificate → Generate → Download. An agent reads the new file fully (`security cms -D -i`), replaces the repo
+  file, runs `go test ./...` in `scripts/macos-entitlements/` (it decodes the committed profile), and lands it with the
+  certificate's secrets, so the next release carries both. Until then releases stop at the check; installed apps keep
+  launching until the old profile's expiry.
 - **Dev builds** never carry it: they're signed "Cmdr Dev", which can never hold a restricted entitlement, so they keep
   a dev-only grant store, and a local release build without the Developer ID identity has none
   (`docs/specs/agent-grants-plan.md` § 7).
+
+## Skipping the launch gate
+
+The `sign` job's "Launch the app the release ships" step (`scripts/macos-launch-check/CLAUDE.md`) fails the release
+unless the app it's about to upload launches. A skip is for a failure known to be the gate's, never the app's, such as a
+runner image change that broke the frontend check.
+
+- **First read the failure.** "killed by signal 9 … AMFI" is the gate doing its job: that build can't launch anywhere,
+  so fix the build. "can't prove launch safety here" means the runner let a copy without its profile run (AMFI not
+  enforcing, SIP off). Then the gate can't judge this runner either way, so rather than skipping, re-run, or route the
+  `sign` jobs to the M1 (§ The M1 fallback for `sign`; SIP is on there, verified 2026-12-20, though it launches without
+  the frontend check).
+- **Before skipping, launch the build by hand**: download the draft's DMG for each arch you can, open it on a Mac (and
+  the x64 one on the Catalina test Mac, § Pre-release smoke test on old macOS), and see the window list files.
+- **Skip**: `gh variable set RELEASE_SKIP_LAUNCH_CHECK_TAG -R getcmdr/cmdr -b vX.Y.Z`, then "Re-run failed jobs". The
+  step then warns and writes "Launch gate skipped" into the run summary, so the skip stays on record with the run.
+- **After the release**: `gh variable delete RELEASE_SKIP_LAUNCH_CHECK_TAG -R getcmdr/cmdr`, and fix the gate before the
+  next tag. The variable names one tag, so a forgotten one never skips another release.
+- **Why a variable, not a workflow input**: a release starts from a tag push, which carries no inputs, and "Re-run
+  failed jobs" replays the original event. A repository variable is read when the job runs, like
+  `RELEASE_SIGN_ON_M1_TAG`.
 
 ## How a release build is split
 
@@ -89,8 +115,10 @@ script, Vite plugin, and crate `build.rs`, and the 2026-10-15 incident tabletop 
   signing keychain and the notarization key, sign the llama-server binaries (`download-llama-server.go sign`, since the
   bundler signs the app but not the resources it copies in), and run `tauri bundle`, which bundles, signs, notarizes,
   staples, and updater-signs. The universal job then builds the installer package from its own DMG (§ The installer
-  package). It deletes the signing material, runs the macOS floor checks on the bundled binary, and uploads, checking
-  each asset's SHA-256 on GitHub against the local file.
+  package). It deletes the signing material, checks the app's entitlements and profile, launches the extracted updater
+  archive (each slice, scratch dirs, `scripts/macos-launch-check/CLAUDE.md`), runs the macOS floor checks on the bundled
+  binary, and uploads, checking each asset's SHA-256 on GitHub against the local file. The launch is the only time the
+  app's own code runs in `sign`, so it comes after the signing material is gone.
 - **Why the pkg lives in `sign`**: every macOS job waits for its own hosted runner. On v0.60.0 (2026-11-06) a separate
   `pkg` job twice found no runner in 15 minutes, which stalled the release by half an hour, and the separate tag-push
   `vet-update-archives` job queued 10 minutes. The universal `sign` job already holds a runner, the secrets, and the
