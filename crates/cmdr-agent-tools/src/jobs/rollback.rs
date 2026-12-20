@@ -333,21 +333,23 @@ impl Tool for RollbackOperation {
 
 /// How a rollback ended, in words that never overstate: `rolledBack` only when every item is back.
 #[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
 enum Ending {
     /// Every item came back or was already back.
-    RolledBack,
+    #[serde(rename = "rolledBack")]
+    Whole,
     /// Some came back and some stayed.
-    PartiallyRolledBack,
+    #[serde(rename = "partiallyRolledBack")]
+    Partly,
     /// Nothing came back (everything was left alone, or the run stopped first).
-    NothingRolledBack,
+    #[serde(rename = "nothingRolledBack")]
+    Nothing,
 }
 
 fn ending_of(tally: &Tally) -> Ending {
     match tally.final_state {
-        Some(RollbackState::RolledBack) => Ending::RolledBack,
-        _ if tally.restored == 0 => Ending::NothingRolledBack,
-        _ => Ending::PartiallyRolledBack,
+        Some(RollbackState::RolledBack) => Ending::Whole,
+        _ if tally.restored == 0 => Ending::Nothing,
+        _ => Ending::Partly,
     }
 }
 
@@ -383,7 +385,7 @@ fn done_view(plan: &RollbackPlan, tally: &Tally) -> Value {
     if !tally.skips.is_empty() {
         view["skips"] = wire(&tally.skips);
     }
-    if ending != Ending::RolledBack {
+    if ending != Ending::Whole {
         view["note"] = json!(
             "Items that changed since, or whose old place is taken, were left as they are, and nothing was overwritten. Rolling back again retries them."
         );

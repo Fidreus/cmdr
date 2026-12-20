@@ -592,12 +592,12 @@ subtree, which is what DOM order and the trap stack already handle (`#lib/ui/DET
 window raises its own copy — a soft dialog, ❌ never a native `ask`, which would need a capability the queue window
 deliberately drops and would be undriveable from the E2E suite.
 
-**A question a tool asked for** (`operations_rollback`, `tool-rollback.svelte.ts`) ❌ never stacks. A running operation
-with its progress dialog up asks through that dialog's own `rollback.request`, so a second tool call lands on the one
-question already up, and the dialog's withdrawal rules hold. Otherwise any other modal refuses, typed, and the question
-stands alone in `ToolRollbackDialog`, mounted by the main page. There a running operation's question comes down on
-`liveRollbackBlock` (`reversal-wording.ts`), the verdict `QueueRow`'s button reads too. A finished operation's stays up:
-its yes runs the journal's gate and toasts a refusal, the same words the history dialog gives it.
+**A question a tool asked for** (`tool-rollback.svelte.ts`, `ToolRollbackDialog`) has no sender any more:
+`operations_rollback` asks through the generic tool-ask question (`AskFacts::Rollback`, `#lib/tool-ask/`) and runs the
+engine's undo itself (`crates/cmdr-agent-tools/DETAILS.md` § `operations_rollback`), and a running operation refuses
+`stillRunning` instead of raising a question. Nothing emits `mcp-rollback-dialog`, so the listener, the dialog, and
+`registerProgressRollbackAsker` are dead and wait for a frontend cleanup; the window's own Rollback buttons (history,
+queue row, progress dialog) don't use them.
 
 **Who asked rides through to the log.** The question's `initiator` goes to `rollback_operation`, so what a person
 confirms from a tool's question records that tool on the inverse row. Its `guard` arms the dialog (`#lib/ui/DETAILS.md`

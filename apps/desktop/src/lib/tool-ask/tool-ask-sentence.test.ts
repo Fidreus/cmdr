@@ -286,7 +286,7 @@ describe('askSentence', () => {
       expect(sentence.title).toBe('Roll back an operation?')
       expect(sentence.body).toBe('An agent wants to roll back this operation: Copied 3 items')
       expect(sentence.notes).toEqual([
-        'Started by: An outside AI client',
+        'Started by: AI client',
         'Anything that changed since, or whose old place is taken, stays where it is. Nothing is overwritten.',
       ])
     })
