@@ -140,6 +140,35 @@ impl From<&TagSkip> for SkippedFile {
     }
 }
 
+/// The one volume a call's sources sit on, those sources, and their paths there. Sources on several volumes
+/// refuse with `spans`, naming each volume's first few so the next call can be spelled out.
+pub(super) fn sources_on_one_volume<R: WireRefusal>(
+    groups: BTreeMap<String, Vec<Location>>,
+    spans: impl FnOnce(Vec<SourceGroup>) -> R,
+) -> Result<(String, Vec<Location>, Vec<AppPathBuf>), Failure<R>> {
+    if groups.len() > 1 {
+        return Err(Failure::Tool(spans(
+            groups
+                .into_iter()
+                .map(|(volume_id, places)| SourceGroup {
+                    volume_id,
+                    count: places.len(),
+                    first: places.into_iter().take(3).map(|place| place.path).collect(),
+                })
+                .collect(),
+        )));
+    }
+    let (volume_id, sources) = groups.into_iter().next().ok_or(Failure::InvalidParam {
+        field: "paths",
+        takes: None,
+    })?;
+    let source_paths = sources
+        .iter()
+        .map(|place| app_path(&place.path, "paths"))
+        .collect::<Result<_, _>>()?;
+    Ok((volume_id, sources, source_paths))
+}
+
 /// The files on one volume, when a call's paths span several.
 #[derive(Serialize, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -265,26 +294,8 @@ impl Tool for TagItemsTool {
                 Err(miss) => return Ok(TagAnswer::Miss(miss)),
             }
         }
-        if groups.len() > 1 {
-            return Err(Failure::Tool(TagRefusal::SourcesSpanVolumes {
-                groups: groups
-                    .into_iter()
-                    .map(|(volume_id, places)| SourceGroup {
-                        volume_id,
-                        count: places.len(),
-                        first: places.into_iter().take(3).map(|place| place.path).collect(),
-                    })
-                    .collect(),
-            }));
-        }
-        let (volume_id, sources) = groups.into_iter().next().ok_or(Failure::InvalidParam {
-            field: "paths",
-            takes: None,
-        })?;
-        let source_paths: Vec<AppPathBuf> = sources
-            .iter()
-            .map(|place| app_path(&place.path, "paths"))
-            .collect::<Result<_, _>>()?;
+        let (volume_id, sources, source_paths) =
+            sources_on_one_volume(groups, |groups| TagRefusal::SourcesSpanVolumes { groups })?;
 
         let intent = plan(
             engine,
