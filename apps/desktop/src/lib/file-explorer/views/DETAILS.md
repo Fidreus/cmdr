@@ -719,9 +719,10 @@ differ.
   auto width (Git until sized, a column toggled on after the layout was saved).
 - **Downgrade-safe**: builds before toggleable columns read a manual layout missing Ext, Size, or the date as auto, so
   every manual write goes through `withLegacyTracks` (in `full-list-columns.svelte.ts`'s commit, and in
-  `seedManualWidths`), filling those three from the auto widths while hidden. Extra keys (Tags, Attributes) are ignored
-  by those builds. ❌ Don't drop it to "clean up" a hidden track's stored width: the user's layout would read as auto
-  after a downgrade.
+  `seedManualWidths`), filling those three from the auto widths while hidden, at least 1 px (auto measures Ext at 0
+  under "Show extension in name", and those builds refuse a non-positive width too). Extra keys (Tags, Attributes) are
+  ignored by those builds. ❌ Don't drop it to "clean up" a hidden track's stored width: the user's layout would read as
+  auto after a downgrade.
 - **Who owns it**: the tab (`tabs/DETAILS.md`). `FullList` takes `columnWidthsState` + `onColumnWidthsStateChange`; no
   callback means the widths aren't the user's (the search-results snapshot pane, query results) and no handle renders.
   Every new tab copies the active tab's state (`tabs/DETAILS.md`).
