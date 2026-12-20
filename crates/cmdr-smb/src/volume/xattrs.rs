@@ -72,7 +72,18 @@ impl SmbVolume {
         };
         let wire: Vec<&str> = converted.iter().filter_map(|path| path.as_deref().ok()).collect();
         let options = smb2::BatchOptions::new().assume_paths_exist(mode == XattrReadMode::AssumePathsExist);
-        let mut answers = tree.get_xattr_many(&mut conn, &wire, name, options).await.into_iter();
+        // A sweep (more than one chunk) spreads over extra sessions (`tag_pool.rs`); a visible
+        // range, or a share where no pool could open, reads on the main session as one batch.
+        let swept = if super::tag_pool::is_sweep(wire.len()) {
+            self.read_xattr_sweep(&wire, name, &options, (&tree, &conn)).await
+        } else {
+            None
+        };
+        let mut answers = match swept {
+            Some(answers) => answers,
+            None => tree.get_xattr_many(&mut conn, &wire, name, options).await,
+        }
+        .into_iter();
 
         let mut results = Vec::with_capacity(paths.len());
         for path in converted {

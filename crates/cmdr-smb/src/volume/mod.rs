@@ -55,6 +55,7 @@ mod space_refusal;
 mod spelling;
 mod stamping;
 mod state;
+mod tag_pool;
 mod transfer_session;
 mod volume_impl;
 mod watcher;
@@ -304,6 +305,9 @@ struct SmbVolumeInner {
     /// concurrent session ends. `None` between scans (steady-state footprint is
     /// just the one browsing session). See `scan_pool.rs`.
     scan_pool: tokio::sync::RwLock<Option<Arc<scan_pool::ScanPool>>>,
+    /// The tag sweep's own extra sessions, `None` unless a whole-folder tag read
+    /// opened them (and never alongside `scan_pool`: one login budget). See `tag_pool.rs`.
+    tag_pool: tokio::sync::RwLock<Option<Arc<tag_pool::TagPool>>>,
     /// How many scan sessions are open right now. Two background users can overlap
     /// (an index rescan kicked while an enrichment pass runs); the pool must
     /// survive until the LAST one ends, or one user's `end_scan_session` tears the
@@ -434,6 +438,7 @@ impl SmbVolume {
                 retirement: Arc::new(Retirement::new()),
                 me: me.clone(),
                 scan_pool: tokio::sync::RwLock::new(None),
+                tag_pool: tokio::sync::RwLock::new(None),
                 scan_session_refs: AtomicUsize::new(0),
                 credit_copy_capacity: AtomicUsize::new(0),
                 spellings: spelling::SpellingCache::default(),
