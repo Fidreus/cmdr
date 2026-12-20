@@ -156,7 +156,7 @@ impl SmbVolume {
                     tag_pool.pool.close().await;
                     return;
                 };
-                if tag_pool.idle_for() < TAG_POOL_IDLE {
+                if tag_pool.idle_for() < TAG_POOL_IDLE && !inner.unmounted.load(Ordering::Relaxed) {
                     continue;
                 }
                 {
@@ -180,9 +180,16 @@ impl SmbVolume {
         }
     }
 
-    /// Sync teardown for `on_unmount`.
+    /// Sync teardown for `on_unmount` (the FSEvents thread). ❌ Never `blocking_write`: an
+    /// opener holds the write lock across its logins (seconds on a slow share), and the
+    /// unmount must not wait them out. A held lock means an opener is mid-login; it re-checks
+    /// `unmounted` after the logins and drops them, and the reaper closes a pool that slipped
+    /// in just before the flag flipped.
     pub(super) fn close_tag_pool_sync(&self) {
-        if let Some(tag_pool) = self.inner.tag_pool.blocking_write().take() {
+        let Ok(mut slot) = self.inner.tag_pool.try_write() else {
+            return;
+        };
+        if let Some(tag_pool) = slot.take() {
             tag_pool.mark_closed();
         }
     }
@@ -252,6 +259,26 @@ mod tests {
         assert!(!is_sweep(TAG_CHUNK));
         assert!(is_sweep(TAG_CHUNK + 1));
         assert!(is_sweep(500));
+    }
+
+    /// An unmount (the FSEvents thread) never waits out an opener's logins, which hold the
+    /// slot's write lock: it returns at once and leaves the opener to drop its sessions.
+    #[test]
+    fn unmount_teardown_never_waits_on_an_opener_mid_login() {
+        let volume = Arc::new(super::super::test_support::make_test_volume());
+        let held = volume.inner.tag_pool.try_write().expect("free");
+        let (done_tx, done_rx) = std::sync::mpsc::channel();
+        let teardown = std::thread::spawn({
+            let volume = Arc::clone(&volume);
+            move || {
+                volume.close_tag_pool_sync();
+                let _ = done_tx.send(());
+            }
+        });
+        let finished = done_rx.recv_timeout(Duration::from_secs(2)).is_ok();
+        drop(held);
+        teardown.join().expect("joined");
+        assert!(finished, "the teardown waited on the opener's lock");
     }
 
     /// A 500-path sweep chunk fans out over exactly the pool's sessions.

@@ -1278,7 +1278,9 @@ round trips. Extra sessions lift it. Measured on a QNAP (LAN, 20,000 files): abo
   sweep's own pool closes it (`open_scan_pool`); the sweep's in-flight chunks fall back to the main session. Never eight
   logins.
 - **Lazy open, idle close.** The first sweep opens it (`SCAN_POOL_SIZE` sessions at once, same logins as a scan); a
-  reaper closes it after 30 s without a sweep, at unmount, or when the share is retired.
+  reaper closes it after 30 s without a sweep, at unmount, or when the share is retired. The opener holds the slot's
+  write lock across its logins, so `on_unmount` (the FSEvents thread) only `try_write`s it: a held lock means an opener
+  mid-login, which re-checks `unmounted` afterwards and drops its sessions, and the reaper closes one that slipped in.
 - **The wire follows the tag density** (`tag_density.rs`). The app asks `AssumePathsExist` (a gone row reads as no
   tags); below about 20% tagged (a running average per share) `read_xattr_many_impl` lists streams first (`Verified`'s
   wire, cheaper for an untagged file on a QNAP) and maps "not found" to no tags, from 20% up it opens by name. A share
