@@ -48,6 +48,11 @@ impl VolumeLookup for AppOperationVolumes {
     fn root_move(&self, volume_id: &str) -> Option<cmdr_fs::volume::app_paths::RootMove> {
         crate::location::last_roots::root_move(volume_id)
     }
+
+    /// An original inside an archive is read through the archive's volume, as the extract read it.
+    fn serving<'a>(&'a self, volume_id: &'a str, path: &'a AppPath) -> VolumeAnswer<'a, Option<Arc<dyn Volume>>> {
+        Box::pin(async move { get_volume_manager().resolve(volume_id, path).await.volume })
+    }
 }
 
 impl OperationVolumes for AppOperationVolumes {

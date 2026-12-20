@@ -103,10 +103,11 @@ async fn remove_file_if_unchanged(
 /// operation moved elsewhere counts as gone too: the journal isn't consulted, so a
 /// copy is only ever removed against an original seen in place.
 async fn original_stays(volumes: &dyn VolumeLookup, unit: &RollbackUnit) -> Result<(), SkipReason> {
-    let Some(volume) = volumes.get(&unit.source_volume_id) else {
+    let path = &unit.source_path;
+    // Through the route that serves the path: an extract's original sits inside an archive.
+    let Some(volume) = volumes.serving(&unit.source_volume_id, path).await else {
         return Err(SkipReason::UnverifiablePrecondition);
     };
-    let path = &unit.source_path;
     let original = match volume.get_metadata(path).await {
         Ok(entry) => entry,
         Err(VolumeError::NotFound(_)) if path.starts_with(volume.root()) => {
@@ -119,6 +120,9 @@ async fn original_stays(volumes: &dyn VolumeLookup, unit: &RollbackUnit) -> Resu
     }
     match (unit.size, original.size) {
         (None, _) => Ok(()),
+        // A route's volume (an archive) may list an entry with no size (a bare `.gz`, a solid
+        // stream), though the entry is there: it's what the copy was read from.
+        (Some(_), None) if volume.routes_over_a_parent() => Ok(()),
         (Some(_), None) => Err(SkipReason::UnverifiablePrecondition),
         (Some(recorded), Some(live)) if live as i64 == recorded => Ok(()),
         (Some(_), Some(_)) => Err(SkipReason::OriginalGone),

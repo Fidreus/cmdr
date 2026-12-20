@@ -575,81 +575,108 @@ async fn a_yes_to_a_merge_into_autostart_ground_names_each_entry_found_and_not_t
 // ============================================================================
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn an_extract_journals_as_a_copy_the_caller_started_and_undo_can_take() {
+async fn rolling_back_an_extract_removes_what_it_landed_for_an_agent_and_for_a_person() {
     use cmdr_operation_log::types::{Initiator, OperationId};
     use cmdr_operations::host::OperationEventSink;
     use cmdr_operations::testing::{CollectorEventSink, TestOperationLog, TestOperations};
 
-    let log = TestOperationLog::opened("extract-rollback");
-    let sink = Arc::new(CollectorEventSink::new());
-    let gate = Arc::new(crate::write::host_tests::FsGate::default());
-    let (factory_sink, hook) = (
-        sink.clone(),
-        crate::host::leave_out_hook(gate.clone() as Arc<dyn crate::host::ContentGate>),
-    );
-    let log_handle = log.log().clone();
-    let engine = TestOperations::with(|builder| {
-        builder
-            .operation_log(log_handle)
-            .operation_sinks(Box::new(move || factory_sink.clone() as Arc<dyn OperationEventSink>))
-            .protected_entries(hook)
-    });
-    engine.register_local_root();
-    let host = crate::write::host_tests::write_host_gated(
-        &engine,
-        vec![crate::write::host_tests::local_fact("root", "/", true)],
-        None,
-        Some(gate as Arc<dyn crate::host::ContentGate>),
-    );
-    let dir = tempfile::tempdir().expect("a scratch folder");
-    let root = dir.path().canonicalize().expect("real");
-    std::fs::create_dir_all(root.join("out")).expect("seed");
-    let archive = root.join("a.zip");
-    std::fs::write(&archive, build_zip(&[stored("a.txt", "a"), stored("d/b.txt", "b")])).expect("seed");
-    let at = app_text::parse(&archive.to_string_lossy()).expect("an app path");
-    let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("parent").with_local_fs_access());
-    engine.volumes().route(
-        &at,
-        RoutedKind::Archive,
-        Arc::new(ArchiveVolume::new_at(
-            parent,
-            at.clone(),
-            ArchiveFormat::Zip,
-            VolumeHost::detached(),
-        )),
-    );
-    let params = json!({ "path": archive.to_string_lossy(), "destination": root.join("out").to_string_lossy() });
-    let answer = extract_archive(&host, &agent_call(), &params).await.expect("it starts");
-    let id = answer["operationId"].as_str().expect("an id").to_string();
-    cmdr_fs::testing::wait_until_async(std::time::Duration::from_secs(10), "the extract to settle", || {
-        !sink.settled.lock().expect("no poison").is_empty()
-    })
-    .await;
-    assert_eq!(names_in(&root.join("out")), ["a.txt", "d"]);
-    let db = log.db().to_path_buf();
-    cmdr_fs::testing::wait_until_async(std::time::Duration::from_secs(10), "the journal row", || {
-        cmdr_operation_log::store::open_read_connection(&db)
-            .ok()
-            .and_then(|conn| cmdr_operation_log::store::read_operation(&conn, &id).ok().flatten())
-            .is_some_and(|row| row.execution_status == cmdr_operation_log::types::ExecutionStatus::Done)
-    })
-    .await;
+    for person in [false, true] {
+        let log = TestOperationLog::opened("extract-rollback");
+        let sink = Arc::new(CollectorEventSink::new());
+        let gate = Arc::new(crate::write::host_tests::FsGate::default());
+        let (factory_sink, hook) = (
+            sink.clone(),
+            crate::host::leave_out_hook(gate.clone() as Arc<dyn crate::host::ContentGate>),
+        );
+        let log_handle = log.log().clone();
+        let engine = TestOperations::with(|builder| {
+            builder
+                .operation_log(log_handle)
+                .operation_sinks(Box::new(move || factory_sink.clone() as Arc<dyn OperationEventSink>))
+                .protected_entries(hook)
+        });
+        engine.register_local_root();
+        let host = crate::write::host_tests::write_host_gated(
+            &engine,
+            vec![crate::write::host_tests::local_fact("root", "/", true)],
+            None,
+            Some(gate as Arc<dyn crate::host::ContentGate>),
+        );
+        let dir = tempfile::tempdir().expect("a scratch folder");
+        let root = dir.path().canonicalize().expect("real");
+        std::fs::create_dir_all(root.join("out")).expect("seed");
+        let archive = root.join("a.zip");
+        std::fs::write(&archive, build_zip(&[stored("a.txt", "a"), stored("d/b.txt", "b")])).expect("seed");
+        let at = app_text::parse(&archive.to_string_lossy()).expect("an app path");
+        let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("parent").with_local_fs_access());
+        engine.volumes().route(
+            &at,
+            RoutedKind::Archive,
+            Arc::new(ArchiveVolume::new_at(
+                parent,
+                at.clone(),
+                ArchiveFormat::Zip,
+                VolumeHost::detached(),
+            )),
+        );
+        let id = if person {
+            // A person's extract: the engine's copy out of the archive, as the window starts it.
+            let sources = ["a.txt", "d"]
+                .map(|name| app_text::parse(&format!("{}/{name}", archive.to_string_lossy())).expect("a path"));
+            let sink = engine.host().operation_sink().expect("a sink");
+            let started = engine
+                .start_volume_copy(
+                    sink,
+                    "root".to_string(),
+                    sources.to_vec(),
+                    "root".to_string(),
+                    root.join("out").to_string_lossy().into_owned(),
+                    cmdr_operations::VolumeCopyConfig::default(),
+                    Initiator::User,
+                    None,
+                )
+                .await
+                .expect("it starts");
+            started.operation_id
+        } else {
+            let params =
+                json!({ "path": archive.to_string_lossy(), "destination": root.join("out").to_string_lossy() });
+            let answer = extract_archive(&host, &agent_call(), &params).await.expect("it starts");
+            answer["operationId"].as_str().expect("an id").to_string()
+        };
+        cmdr_fs::testing::wait_until_async(std::time::Duration::from_secs(10), "the extract to settle", || {
+            !sink.settled.lock().expect("no poison").is_empty()
+        })
+        .await;
+        assert_eq!(names_in(&root.join("out")), ["a.txt", "d"], "person: {person}");
+        let db = log.db().to_path_buf();
+        cmdr_fs::testing::wait_until_async(std::time::Duration::from_secs(10), "the journal row", || {
+            cmdr_operation_log::store::open_read_connection(&db)
+                .ok()
+                .and_then(|conn| cmdr_operation_log::store::read_operation(&conn, &id).ok().flatten())
+                .is_some_and(|row| row.execution_status == cmdr_operation_log::types::ExecutionStatus::Done)
+        })
+        .await;
 
-    // The journal row is a copy's, credited to the caller, and undo accepts it. What undo then does
-    // with an original INSIDE an archive is not pinned here: the journal's `original_stays` reads
-    // it through the plain volume (see the answer's `undoNote`).
-    let conn = cmdr_operation_log::store::open_read_connection(&db).expect("read connection");
-    let row = cmdr_operation_log::store::read_operation(&conn, &id)
-        .expect("read")
-        .expect("a row");
-    assert_eq!(row.kind, cmdr_operation_log::types::OpKind::Copy);
-    assert_eq!(row.initiator, Initiator::Agent);
-    assert_eq!(
-        row.rollback_state,
-        cmdr_operation_log::types::RollbackState::Rollbackable
-    );
-    assert!(archive.exists(), "the archive stays");
-    let _ = (OperationId::from_wire(&id), CollectorEventSink::new());
+        engine
+            .dispatch_rollback(
+                &OperationId::from_wire(&id),
+                Initiator::User,
+                None,
+                Arc::new(CollectorEventSink::new()),
+            )
+            .expect("undo accepts it");
+        cmdr_fs::testing::wait_until_async(std::time::Duration::from_secs(10), "the reversal", || {
+            !engine.events().rollbacks.lock().expect("no poison").is_empty()
+        })
+        .await;
+        let report = engine.events().rollbacks.lock().expect("no poison")[0].2.clone();
+        assert!(
+            names_in(&root.join("out")).is_empty(),
+            "person: {person}: everything the extract landed is gone: {report:?}"
+        );
+        assert!(archive.exists(), "the archive stays");
+    }
 }
 
 // ============================================================================

@@ -31,6 +31,18 @@ pub trait VolumeLookup: Send + Sync {
     /// The volume registered under `volume_id`, or `None` when it isn't connected.
     fn get(&self, volume_id: &str) -> Option<Arc<dyn Volume>>;
 
+    /// The volume that serves `path` on `volume_id`: where a route takes over (a path inside an
+    /// archive), the route's read-only volume, else the registered volume. What a check of an
+    /// ORIGINAL reads through, since a copy's source may sit inside an archive that the plain
+    /// volume can't stat. Defaults to [`get`](Self::get): a host with no routes.
+    fn serving<'a>(
+        &'a self,
+        volume_id: &'a str,
+        _path: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = Option<Arc<dyn Volume>>> + Send + 'a>> {
+        Box::pin(async move { self.get(volume_id) })
+    }
+
     /// Where `volume_id`'s recorded paths move now, when its root moved since the operation
     /// ran (a Windows drive back on another letter, a disk back at another mount point);
     /// `None` keeps every recorded path. A volume's id is its identity and its root only an

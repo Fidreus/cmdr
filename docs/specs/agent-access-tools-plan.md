@@ -684,10 +684,10 @@ own.
   entries (`Terms::landings` -> `intent.carried`; the engine's coverage is by path prefix, so a listed folder covers
   what is under it); the dry run is fitted to the budget.
 - **Limits are mine, for David to set**: 1,000 top-level entries, 200,000 entries in all, 100 GiB (`Limits`).
-- **Undo of an extract doesn't work today, in the engine** (found live: `operations_rollback` skipped every item,
-  `unverifiablePrecondition`): `original_stays` in `cmdr-operation-log/src/rollback/inverse.rs` stats the original
-  through `VolumeLookup::get`, which can't stat a path inside an archive. Needs a route-aware lookup there; the answer
-  carries an `undoNote` until then. Cancel mid-extract rides the engine's copy cells.
+- **Undo of an extract**: found broken live (`operations_rollback` skipped every item): the journal's `original_stays`
+  read the original through the plain volume, which can't stat inside an archive. Fixed at the root: it reads through
+  `VolumeLookup::serving` (the route's volume); a cell rolls back an agent's and a person's extract through the real
+  planner. Cancel mid-extract rides the engine's copy cells (no deterministic tool-level cell).
 - The tool-ask dialog reads as a copy with the archive as each item's folder; new rail labels
   `askCmdr.tool.extractArchive.*` (English only).
 

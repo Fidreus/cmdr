@@ -475,14 +475,6 @@ impl Tool for ExtractArchive {
             if map.contains_key("started") {
                 map.insert("started".into(), "extract".into());
             }
-            if map.contains_key("started") || map.contains_key("wouldExtract") {
-                // Undo reads each copy's original at its recorded path through the plain volume, which
-                // can't stat a path inside an archive, so it may skip every item (found live, 2026-12-20).
-                map.insert(
-                    "undoNote".into(),
-                    "operations_rollback may skip every extracted item: undo can't yet check the original inside an archive. Tell the user before relying on it.".into(),
-                );
-            }
             if answer.links > 0 && (map.contains_key("started") || map.contains_key("wouldExtract")) {
                 map.insert("archiveLinksLeftOut".into(), answer.links.into());
             }

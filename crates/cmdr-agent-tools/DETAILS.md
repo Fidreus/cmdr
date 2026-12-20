@@ -276,12 +276,10 @@ and the journal call it a copy, so undo and `operation_status` read it as one).
   `outcome.leftOut`. A link member stays in the archive. ❌ Nothing here classifies a name.
 - **The refusal type wraps the layer's** (`ExtractRefusal`: its own `ExtractOnly`, or a `TransferRefusal`, untagged), so
   M9's tools can add their tokens without touching this one and a token means one thing across tools.
-- **Cancel is the engine's**, as for `copy_items`. **Undo of an extract is broken in the engine** (found live and in a
-  cell, 2026-12-20): the journal's `original_stays` (`crates/cmdr-operation-log/src/rollback/inverse.rs`) stats each
-  copy's original through `VolumeLookup::get`, the plain volume, which can't stat a path inside an archive, so every
-  item skips `unverifiablePrecondition` and nothing is removed, though the verdict says `fullyRollbackable`. The answer
-  carries an `undoNote` until the engine resolves the original through the archive route (a person's extract is affected
-  the same).
+- **Cancel is the engine's**, as for `copy_items`. **Undo reads an original inside an archive through its route**
+  (`VolumeLookup::serving`, which the app answers with the volume manager's `resolve`), so rolling an extract back
+  removes the landed copies for an agent and a person alike; an archive entry that lists no size (a bare `.gz`) counts
+  as there.
 
 ## The transfer layer (`crates/cmdr-agent-tools/src/write/transfer.rs`, `gate.rs`)
 
