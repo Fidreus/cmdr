@@ -108,8 +108,38 @@ The colored Finder-tag cluster shown at the right edge of the Name cell in both 
   geometry constants (`TAG_DOT_SIZE`, `TAG_DOT_OVERLAP_OFFSET`, `TAG_CHIP_EXTRA`, `TAG_CLUSTER_GAP`) are exported and
   duplicated in the CSS literally; the dots overlap via negative margin, leftmost on top via descending inline z-index.
 
-The dots are decorative (`aria-hidden`, `pointer-events: none`); the cluster carries the accessible label. Data flow and
-the enrich/sweep wiring live in `../views/DETAILS.md` (the Finder-tags decision).
+The circles are drawn by `TagDotCluster.svelte` (`aria-hidden`; the Tags column draws the same cluster from
+`dotClusterModel`); `TagDots` wraps it with the accessible label and the hover tooltip. The wrapper takes the pointer (a
+click still bubbles to the row) so the tooltip can show.
+
+**Decision**: the Name cell's tooltip and label list EVERY tag by name, color tags included ("Red, Work"). **Why**: with
+the Tags column off, every colored tag collapses into a dot (a named one in its own color), and a `+N` chip hides some
+of them; only a full list recovers which tags those are. It's what Finder lists, and a screen reader or voice user needs
+the words; "named tags plus a color count" would hide which colors. The row's spoken name carries the same list
+(`../views/DETAILS.md`).
+
+## Tag colors, dots, and pills (`tag-colors.ts`, `TagsCell.svelte`)
+
+- **The rule**: `adjustTagColor(base, mode)` moves a base color by the least OKLCH lightness (hue and chroma kept) until
+  `TAG_INK` (`#1a1a1a`) on it clears WCAG 4.5:1 AND APCA |Lc| 45 (the app's text floor) and it clears 3:1 against the
+  pane (`--color-bg-primary`, `TAG_SURFACE`). A color that already passes stays. Light mode moves most (yellow darkens
+  to `#b88f0c`; purple, blue, and red lighten so the dark ink reads); dark mode already clears all three.
+- **Pinned in one place**: `app.css` holds the result as literal `--color-tag-*` tokens (the checker and the browser
+  read CSS), and `tag-colors.test.ts` fails when a token drifts from `adjustedTagColors(mode)`. The Go checker also
+  gates the WCAG parts (`non_text_states.go`: each token 3:1 on the pane, `--color-tag-ink` 4.5:1 on each token).
+- **Pills**: 16px tall (`TAG_PILL_HEIGHT`), vertically centered on the dots' middle line, 1px `--color-tag-border`, 4px
+  side padding, the name inside the color in `--color-tag-ink`; a colorless tag is a neutral pill
+  (`--color-bg-tertiary`, `--color-text-primary`). The name uses the pane font, so `tagPillWidthPx` is the measurer's
+  width. The last pill ellipsizes first when the track is narrow.
+- **Dot vs pill** (`isSystemColorTag` in `views/tags-cell.ts`): color 1-7 AND the name is that color's system name, in
+  English ("Gray" or "Grey") or in the UI language (`menu.tag.*`, which the catalogs set to the exact Finder name).
+  Finder writes system names in the macOS language, so a UI language that differs from it shows those tags as pills:
+  harmless, just wordier. A named tag at a color ("Urgent" at red) is a pill.
+- **Order**: dots first (capped to three, then two plus `+N`, like the Name cell), then pills; each group keeps Finder's
+  order. The native menu's `SWATCHES` (`src-tauri/src/menu/tag_row/model.rs`) are NOT adjusted: they sit on the menu's
+  surface and carry no text.
+
+Data flow and the enrich/sweep wiring live in `../views/DETAILS.md` (the Finder-tags decision).
 
 ## `SelectionInfo.svelte` display modes
 

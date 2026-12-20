@@ -403,10 +403,12 @@ describe('TagsCell a11y', () => {
     return target
   }
 
-  it('shows every name as text and hides the dots from assistive tech', async () => {
-    const target = render([tag('Urgent', 6), tag('Filed', 0)])
+  it('shows each named tag as a pill with its name and hides the dots (and the words they stand for) from assistive tech', async () => {
+    const target = render([tag('Red', 6), tag('Urgent', 6), tag('Filed', 0)])
     await tick()
-    expect(target.textContent.replace(/\s+/g, ' ').trim()).toBe('Urgent Filed')
+    // "Red" is only a dot; the pills say "Urgent" and "Filed".
+    const pills = [...target.querySelectorAll('.tag-pill')].map((pill) => pill.textContent.trim())
+    expect(pills).toEqual(['Urgent', 'Filed'])
     const dots = target.querySelectorAll('.tag-dot')
     expect(dots).toHaveLength(1)
     expect(dots[0].getAttribute('aria-hidden')).toBe('true')

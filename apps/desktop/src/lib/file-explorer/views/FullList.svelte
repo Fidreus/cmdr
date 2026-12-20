@@ -1118,7 +1118,12 @@
                                     // Named even when a narrow pane hides the date column: a screen
                                     // reader hears the same row at any width.
                                     date: { column: dateColumn, text: date.text, label: listWords?.dateHeader },
-                                    tags: tagsColumnOn ? tagsCellVisibleText(tagsCellParts(file.tags)) : undefined,
+                                    // The Tags column's words, or (column off) the Name cell's dots':
+                                    // either way a screen reader hears every tag by name.
+                                    tags:
+                                        tagsColumnOn || nameShowsTags
+                                            ? tagsCellVisibleText(tagsCellParts(file.tags))
+                                            : undefined,
                                     attributes: attributesColumnOn
                                         ? attributesCellText(file.permissions, file.listedFlags)
                                         : undefined,

@@ -181,3 +181,34 @@ func (a *Analyzer) worstNonText(base *VarTable, sc nonTextScenario, surface stri
 func syntheticNonTextPath() string {
 	return "scripts/check-a11y-contrast/non_text_states.go"
 }
+
+// tagColorTokens are the Finder tag colors (`--color-tag-*`, pinned from
+// `apps/desktop/src/lib/file-explorer/selection/tag-colors.ts`, whose Vitest test also holds them
+// to APCA Lc 45).
+var tagColorTokens = []string{
+	"color-tag-grey", "color-tag-green", "color-tag-purple", "color-tag-blue",
+	"color-tag-yellow", "color-tag-red", "color-tag-orange",
+}
+
+// The tag colors have two jobs in the file list: a dot (or pill) that must stand out from the pane
+// (non-text, 3:1), and the fill a named tag's pill writes its name on (`--color-tag-ink`, 4.5:1). The
+// pill's fill is set inline, so the rule walker never pairs it with the ink; both pairs live here.
+func init() {
+	for _, token := range tagColorTokens {
+		nonTextScenarios = append(nonTextScenarios,
+			nonTextScenario{
+				Selector: "Finder tag dot / pill fill",
+				MarkVar:  token,
+				Surfaces: []string{"color-bg-primary"},
+				Gated:    []rowContrastTier{tierDefault},
+			},
+			nonTextScenario{
+				Selector:  "Finder tag pill text, " + token,
+				MarkVar:   "color-tag-ink",
+				Surfaces:  []string{token},
+				Gated:     []rowContrastTier{tierDefault},
+				Threshold: 4.5,
+			},
+		)
+	}
+}

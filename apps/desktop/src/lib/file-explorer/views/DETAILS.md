@@ -637,14 +637,14 @@ branches to keep in step.
   `attributesCellText` (`attributes-cell.ts`) are each the ONE source for the cell, its hover text, and
   `computeFullListColumnWidths` (which folds the visible rows through them only while the column is on, via
   `measureTags` / `measureAttributes`; off, the track measures its header label). The geometry constants
-  (`TAGS_CELL_DOT_GAP`, `TAGS_CELL_PART_GAP`) are applied inline by the cell from the same exports, and the Tags width
-  is capped at about 24 characters (`TAGS_CAP_SAMPLE`) so a long list ellipsizes instead of squeezing Name. The
-  Attributes cell is the `rw-r--r--` code (`s`/`S`/`t`/`T` for setuid, setgid, sticky; empty where `permissions == 0`)
-  plus short flag letters after a space: user flags L, H, A, N (Locked, Hidden, Append-only, No-dump), DOS flags R, H,
-  S, A. The letters are constants in `attributes-cell.ts`, fixed English initials like `rwx`, never in the catalog; the
-  names are translated, in the tooltip and the screen-reader text. The bits are named in `listed-flags.ts` (`USER_FLAG`,
-  `DOS_ATTRIBUTE`); ❌ no bare numbers in components. Both headers are `SortableHeader`s, and Brief's header row offers
-  both sorts after Added.
+  (`TAGS_CELL_PART_GAP`, `TAG_PILL_*`) are applied inline by the cell from the same exports (what the cell draws:
+  `../selection/DETAILS.md` § Tag colors, dots, and pills), and the Tags width is capped at about 24 characters
+  (`TAGS_CAP_SAMPLE`) so a long list ellipsizes instead of squeezing Name. The Attributes cell is the `rw-r--r--` code
+  (`s`/`S`/`t`/`T` for setuid, setgid, sticky; empty where `permissions == 0`) plus short flag letters after a space:
+  user flags L, H, A, N (Locked, Hidden, Append-only, No-dump), DOS flags R, H, S, A. The letters are constants in
+  `attributes-cell.ts`, fixed English initials like `rwx`, never in the catalog; the names are translated, in the
+  tooltip and the screen-reader text. The bits are named in `listed-flags.ts` (`USER_FLAG`, `DOS_ATTRIBUTE`); ❌ no bare
+  numbers in components. Both headers are `SortableHeader`s, and Brief's header row offers both sorts after Added.
 - **Name's dots hand over to the Tags column**: `FullList` draws them only while `listing.showTags` is on AND `present`
   lacks `tags` (a column the narrow-pane fit dropped gives them back). The Name measurer (`showTags` arg) follows the
   same flag. `paneWantsTags` gets `tagsColumnShown` from the toggle (`visibleColumns`), so the sweep and fast path read
@@ -654,7 +654,9 @@ branches to keep in step.
 - **Row names stay whole**: a row's accessible name keeps its size and date phrases whether those tracks are hidden or
   fitted out, so a screen reader hears the same row in every layout. The Tags and Attributes phrases join it while their
   column is toggled on ("(tagged) Red Work", "(attributes) rw-r--r-- L (Locked)": the visible words bare and in order,
-  the spelled-out flags in parentheses).
+  the spelled-out flags in parentheses). The tags phrase lists every tag in the cell's order (dots first, so "Red"
+  before "Work" even when it's only a dot) and also joins while the Name cell's dots carry the tags (Tags column off,
+  `listing.showTags` on), in Full and Brief alike: the dots say nothing in words.
 - Pinned by `full-list-column-model.test.ts`, `full-list-column-fit.test.ts`, and
   `FullList.column-widths.svelte.test.ts` § visibility.
 

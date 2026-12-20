@@ -23,8 +23,9 @@ const entries = [
   fileEntry({
     name: 'tagged.txt',
     tags: [
-      { name: 'Red', color: 6 },
       { name: 'Work', color: 0 },
+      { name: 'Red', color: 6 },
+      { name: 'Urgent', color: 6 },
     ],
     permissions: 0o644,
     listedFlags: { user: USER_FLAG.locked | USER_FLAG.hidden },
@@ -49,12 +50,15 @@ async function mountWith(visible: ToggleableColumn[]) {
 }
 
 describe('Tags column', () => {
-  it('draws a dot and the name per colored tag, and a colorless tag’s name alone', async () => {
+  it('draws a system color tag as a dot with no word, and a named tag as a pill with its name', async () => {
     const { row } = await mountWith(['tags', 'size', 'date'])
     const cell = row('tagged.txt').querySelector('.col-tags')
-    const tags = [...(cell?.querySelectorAll('.tag') ?? [])]
-    expect(tags.map((t) => t.querySelector('.tag-name')?.textContent)).toEqual(['Red', 'Work'])
-    expect(tags.map((t) => t.querySelector('.tag-dot') !== null)).toEqual([true, false])
+    expect(cell?.querySelectorAll('.tag-dot')).toHaveLength(1)
+    const pills = [...(cell?.querySelectorAll('.tag-pill') ?? [])]
+    expect(pills.map((p) => p.textContent.trim())).toEqual(['Work', 'Urgent'])
+    expect(pills.map((p) => p.classList.contains('neutral'))).toEqual([true, false])
+    // "Red" is only a dot: its word is nowhere in the cell.
+    expect(cell?.textContent).not.toContain('Red')
     expect(row('plain.txt').querySelector('.col-tags')?.children).toHaveLength(0)
   })
 
@@ -68,11 +72,13 @@ describe('Tags column', () => {
     expect(hidden.row('tagged.txt').querySelector('.col-tags')).toBeNull()
   })
 
-  it('names the tags in the row’s spoken name while the column is on', async () => {
+  it('names the tags in the row’s spoken name in the cell’s order, dots first, with the column on or off', async () => {
     const on = await mountWith(['tags', 'size', 'date'])
-    expect(on.row('tagged.txt').getAttribute('aria-label')).toContain('(tagged) Red Work')
+    expect(on.row('tagged.txt').getAttribute('aria-label')).toContain('(tagged) Red Work Urgent')
+    // Off, the Name cell's dots carry the tags, and the name still says them.
     const off = await mountWith(['size', 'date'])
-    expect(off.row('tagged.txt').getAttribute('aria-label')).not.toContain('(tagged)')
+    expect(off.row('tagged.txt').getAttribute('aria-label')).toContain('(tagged) Red Work Urgent')
+    expect(off.row('plain.txt').getAttribute('aria-label')).not.toContain('(tagged)')
   })
 })
 
