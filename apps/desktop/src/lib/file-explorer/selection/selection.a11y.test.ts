@@ -406,10 +406,10 @@ describe('TagsCell a11y', () => {
   it('shows every name as text and hides the dots from assistive tech', async () => {
     const target = render([tag('Urgent', 6), tag('Filed', 0)])
     await tick()
-    expect(target.textContent?.replace(/\s+/g, ' ').trim()).toBe('Urgent Filed')
+    expect(target.textContent.replace(/\s+/g, ' ').trim()).toBe('Urgent Filed')
     const dots = target.querySelectorAll('.tag-dot')
     expect(dots).toHaveLength(1)
-    expect(dots[0]?.getAttribute('aria-hidden')).toBe('true')
+    expect(dots[0].getAttribute('aria-hidden')).toBe('true')
     await expectNoA11yViolations(target)
   })
 
