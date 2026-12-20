@@ -49,6 +49,11 @@ Read this before adding, wiping, or reorganizing a spec.
   verb one engine start holding its checks and routing (move loses its second entry and the frontend's pick), makes
   provenance the backend's, and cuts the rest of the window's migration behind #1998's trigger. Reshapes #1993's plan.
   Issue: [#2103](https://github.com/getcmdr/cmdr/issues/2103).
+- `agent-grants-plan.md`: **With no window open there's nobody to click, so an outside agent can do nothing useful in
+  Cmdr.** The build plan for grants: a socket caller with an OS-proven identity and a scope (its grant's places, or a
+  baseline that lends nothing), `admit` judging writes to run unattended or queue, a store only Cmdr's signature reaches
+  on macOS, the dialog, Settings > Agents, the menu bar's announcements, attribution per agent, TC4b's sealed stamp, and
+  the signing work with what David does when. Issue: [#1994](https://github.com/getcmdr/cmdr/issues/1994).
 - `network-flow-control-plan.md`: **Uploads to a network server run at fixed limits, so a NAS with a slow disk gets
   flooded until it stops answering** (a 155 GB copy died that way). One latency-driven controller per destination lane
   in `cmdr-operations`, for SMB, SFTP, and WebDAV: a live-resizable file window plus SMB's byte cap, an adaptive
