@@ -25,6 +25,9 @@ use cmdr_fs::metadata::AttributeState;
 use cmdr_fs::volume::app_paths::RootMove;
 use cmdr_fs::volume::{Volume, VolumeError};
 
+/// What [`VolumeLookup::serving`] answers.
+pub(super) type ServingVolume<'a> = Pin<Box<dyn Future<Output = Option<Arc<dyn Volume>>> + Send + 'a>>;
+
 /// Which volume serves an id, asked when the gate checks that every volume an
 /// operation touched is connected, and once per item for the volumes it acts on.
 pub trait VolumeLookup: Send + Sync {
@@ -35,11 +38,7 @@ pub trait VolumeLookup: Send + Sync {
     /// archive), the route's read-only volume, else the registered volume. What a check of an
     /// ORIGINAL reads through, since a copy's source may sit inside an archive that the plain
     /// volume can't stat. Defaults to [`get`](Self::get): a host with no routes.
-    fn serving<'a>(
-        &'a self,
-        volume_id: &'a str,
-        _path: &'a AppPath,
-    ) -> Pin<Box<dyn Future<Output = Option<Arc<dyn Volume>>> + Send + 'a>> {
+    fn serving<'a>(&'a self, volume_id: &'a str, _path: &'a AppPath) -> ServingVolume<'a> {
         Box::pin(async move { self.get(volume_id) })
     }
 
