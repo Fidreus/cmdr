@@ -279,7 +279,9 @@ and the journal call it a copy, so undo and `operation_status` read it as one).
 - **Cancel is the engine's**, as for `copy_items`. **Undo reads an original inside an archive through its route**
   (`VolumeLookup::serving`, which the app answers with the volume manager's `resolve`), so rolling an extract back
   removes the landed copies for an agent and a person alike; an archive entry that lists no size (a bare `.gz`) counts
-  as there.
+  as there only while the archive file is no newer than the copy, else undo keeps the copy. **The byte budget is also
+  clamped to the destination's free space** less a 1 GiB margin (`Limits::margin`), read at the plan from
+  `Volume::get_space_info_at`; a destination that reports no ceiling keeps the 100 GiB limit.
 
 ## The transfer layer (`crates/cmdr-agent-tools/src/write/transfer.rs`, `gate.rs`)
 
