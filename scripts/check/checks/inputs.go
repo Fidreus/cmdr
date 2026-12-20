@@ -122,6 +122,7 @@ var rustMemberTrees = []rustMemberTree{
 	{Pkg: "cmdr-fs", Kind: KindApp, Glob: "crates/cmdr-fs/**"},
 	{Pkg: "cmdr-fsevent-stream", Kind: KindApp, Glob: "crates/fsevent-stream/**"},
 	{Pkg: "cmdr-git", Kind: KindApp, Glob: "crates/cmdr-git/**"},
+	{Pkg: "cmdr-grants", Kind: KindApp, Glob: "crates/cmdr-grants/**"},
 	{Pkg: "cmdr-http", Kind: KindApp, Glob: "crates/cmdr-http/**"},
 	{Pkg: "cmdr-image-formats", Kind: KindApp, Glob: "crates/cmdr-image-formats/**"},
 	{Pkg: "cmdr-index", Kind: KindApp, Glob: "crates/cmdr-index/**"},
