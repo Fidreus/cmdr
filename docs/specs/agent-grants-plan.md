@@ -374,22 +374,24 @@ to `Unscoped` with a reason, never to a looser value):
 - **Nothing**: `toggle_hidden`, `set_view_mode`, `sort`, `switch_pane`, `swap_panes`, `quit`, `set_setting`, `indexing`,
   `eject`, `remove_manual_server`, `propose_server`, `open_search_dialog`, `memory_diagnostics`, `cpu_diagnostics`,
   `tool_details`, `use_tool`, `nothing_to_suggest`, `memory_write`, `memory_edit`, `dialog_confirm`, `resolve_conflict`,
-  `queue_move_locked`, `connect_to_server`, `ai_search`.
+  `queue_move_locked`, `connect_to_server`.
 - **Inputs**: `nav_to_path`, `dialog` (its file-viewer `path`; opening without one uses the cursor file, so for a socket
   caller the dispatch fills `path` from the focused pane's cursor first and the door judges it like a given one; its
   close never reaches `agent-grant` or `tool-ask`, G6a), `unlock`, `compare_folders`, `propose_sync`, `list_dir`,
-  `folder_sizes`, `about_item`, `inspect_file`, `image_facts`, `folder_importance` (if its answer names nothing beyond
-  its path; else `Unscoped`), `multi_rename`, `propose_rename_plan`, `propose_suggestions`, `create_folder`,
-  `create_file`, `tag_items`; #1993's coming `copy_items`, `move_items`, `extract_archive`, `trash_items`,
-  `rename_items`, `compress_items`.
+  `folder_sizes`, `inspect_file`, `image_facts`, `folder_importance` (if its answer names nothing beyond its path; else
+  `Unscoped`), `propose_rename_plan`, `propose_suggestions`, `create_folder`, `create_file`, `tag_items`; #1993's coming
+  `copy_items`, `move_items`, `extract_archive`, `trash_items`, `rename_items`, `compress_items`.
 - **Pane**: `select_volume`, `nav_to_parent`, `nav_back`, `nav_forward`, `scroll_to`, `move_cursor`,
-  `open_under_cursor`, `select`, `copy`, `move`, `compress`, `delete`, `change_attributes`, `rename`, `mkdir`, `mkfile`,
-  `tag`, `refresh`, `tab`, `go_to_latest_download`, `list_pane_files`.
+  `open_under_cursor`, `multi_rename` (no path field; it works on the pane's listing), `select`, `copy`, `move`,
+  `compress`, `delete`, `change_attributes`, `rename`, `mkdir`, `mkfile`, `tag`, `refresh`, `tab`,
+  `go_to_latest_download`, `list_pane_files`.
 - **Filters**: `search`, `operations_list`, `operations_get`, `operation_status`, `queue`, `list_volumes`, `app_state`,
   `read_resource`, `await`, `connect_volume`, `upgrade_smb_to_direct`, `favorites`.
-- **Unscoped**: `find_copies` and `search_photos` (matches anywhere, unfiltered), `important_folders`,
-  `list_suggestions`, `get_suggestion_group` (Cmdr's own sweeps name places anywhere), `operations_rollback` (until
-  G10).
+- **Unscoped**: `about_item` (its card names the Library data, repo root, and copy source around its path; G4b5 filters
+  those rows, then it's `Inputs` again), `ai_search` (runs a search anywhere; `DevOnly` refuses it first), `find_copies`
+  and `search_photos` (matches anywhere, unfiltered), `important_folders`, `list_suggestions`, `get_suggestion_group`
+  (Cmdr's own sweeps name places anywhere), `operations_rollback` (undoes any operation, writing and naming wherever it
+  touched, until G10).
 - **New in G6a**: `request_access` (`reach: Nothing`, `access: GrantRequest`; § 9).
 
 ### 6. Unattended writes and the queue
@@ -941,7 +943,11 @@ carry `reach` (the build refuses it otherwise), so tell the #1993 builders in fl
     place rides into `CallCtx` so `list_dir` and `folder_sizes` list it without a second walk.
   - **The pane check** for `reach: Pane`: the target pane (the `pane` param, else the focused one) and its folder from
     `ui_state::PaneStateStore`, judged physically; for navigating pane tools, the destination too (§ 5); `None` when any
-    fact is missing. `dialog`'s file-viewer open without `path` takes the focused pane's cursor file first (§ 5).
+    fact is missing. `dialog`'s file-viewer open without `path` takes the focused pane's cursor file first (§ 5). ⚠️
+    `copy`, `move`, and `compress` also write into the OTHER pane's folder, which a one-pane check doesn't judge:
+    require both panes inside for these three, or record why a person's yes covers it (afterwards `operation_status` and
+    a `pendingConflict` block name destination paths and clashing names there). `tab`'s `reopen`, `close`, and
+    `close_others` navigate too (they land on a closed or neighbouring tab's folder): judge that destination as well.
   - **`PlanFirst` for `LightWrite` + `Inputs`** (the crate's creates and tags): extend
     `crates/cmdr-agent-tools/src/write/intent.rs` as it is (it already plans creates and tags; build on #1993 M8b1's
     shape if it has landed by then). When any write field is `Outside`, no plan runs and the judgement says so (§ 4);

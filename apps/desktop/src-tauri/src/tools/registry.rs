@@ -106,9 +106,8 @@ pub enum Load {
 }
 
 /// What a tool can reveal about places, declared by every table entry (required, so a new tool can't forget).
-/// A scoped caller's grant is judged against it (`policy::admit`, from G4a2); nothing reads it yet. Each
-/// value but `Nothing`, `Inputs`, and `Pane` is hand-allowlisted in `tests/tool_registry_tests/reach.rs`, and
-/// the whole column is pinned there, so a new tool's reach is a deliberate choice.
+/// A scoped caller's grant is judged against it (`policy::admit`, from G4a2); nothing reads it yet. Every
+/// value is hand-listed in `tests/tool_registry_tests/reach.rs`, and the whole column is pinned there, so a new tool's reach is a deliberate choice.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Reach {
     /// Names and touches no place.
@@ -200,7 +199,7 @@ impl Access {
 /// Declarative tool table → `get_all_tools`, `execute_tool`, `ToolId`, `tool_access`, and `tool_schema`.
 ///
 /// Entry form:
-/// `"name" => { id: <Variant>, brief, desc, schema, subject: .., access: .., load: .., run: <shape> <handler-path> }`.
+/// `"name" => { id: <Variant>, brief, desc, schema, subject: .., access: .., reach: .., load: .., run: <shape> <handler-path> }`.
 ///
 /// `ask` names a [`Sensitive`](Access::Sensitive) tool's plan: an `async fn(app, ctx, params) -> AskPlan` the
 /// dispatch runs ahead of the handler, and again after a yes (`ask.rs`).

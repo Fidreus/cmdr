@@ -205,7 +205,7 @@ mcp_tools! {
         schema: schemas::multi_rename_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Propose,
-        reach: Reach::Inputs,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: ctx_params multi_rename::execute_multi_rename
     },
@@ -399,7 +399,7 @@ mcp_tools! {
         schema: schemas::ai_search_schema(),
         subject: SubjectSpec::None,
         access: Access::DevOnly("the agent is already an LLM; a nested call bills twice and hides the translation"),
-        reach: Reach::Nothing,
+        reach: Reach::Unscoped("runs a search anywhere, unfiltered"),
         load: Load::Deferred,
         run: app_params search::execute_ai_search
     },
@@ -654,7 +654,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::operations_rollback(),
         subject: SubjectSpec::Operation("operationId"),
         access: Access::Sensitive,
-        reach: Reach::Unscoped("names the places of any operation until G10 scopes it to the caller's own"),
+        reach: Reach::Unscoped("undoes any operation, writing and naming wherever it touched, until G10 scopes it to the caller's own"),
         load: Load::Deferred,
         ask: ask_plans::plan_operations_rollback,
         run: host_params cmdr_agent_tools::jobs::operations_rollback
@@ -839,7 +839,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::about_item(),
         subject: SubjectSpec::Path("path"),
         access: Access::ReadContents,
-        reach: Reach::Inputs,
+        reach: Reach::Unscoped("names the Library data, repo root, and copy source around its path, unfiltered"),
         load: Load::Deferred,
         run: host_params cmdr_agent_tools::read::about_item
     },

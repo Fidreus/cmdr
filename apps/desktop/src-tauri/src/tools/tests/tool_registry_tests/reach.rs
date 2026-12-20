@@ -32,7 +32,6 @@ const EXPECTED_NOTHING_REACH_TOOL_NAMES: &[&str] = &[
     "resolve_conflict",
     "queue_move_locked",
     "connect_to_server",
-    "ai_search",
 ];
 
 /// Reads and changes only under its declared path fields, which the door checks against the scope.
@@ -44,11 +43,9 @@ const EXPECTED_INPUTS_REACH_TOOL_NAMES: &[&str] = &[
     "propose_sync",
     "list_dir",
     "folder_sizes",
-    "about_item",
     "inspect_file",
     "image_facts",
     "folder_importance",
-    "multi_rename",
     "propose_rename_plan",
     "propose_suggestions",
     "create_folder",
@@ -64,6 +61,7 @@ const EXPECTED_INPUTS_REACH_TOOL_NAMES: &[&str] = &[
 
 /// Acts on or reveals a pane, so refused unless that pane's folder is inside the scope.
 const EXPECTED_PANE_REACH_TOOL_NAMES: &[&str] = &[
+    "multi_rename",
     "select_volume",
     "nav_to_parent",
     "nav_back",
@@ -128,8 +126,13 @@ const EXPECTED_UNSCOPED_TOOLS: &[(&str, &str)] = &[
     ),
     (
         "operations_rollback",
-        "names the places of any operation until G10 scopes it to the caller's own",
+        "undoes any operation, writing and naming wherever it touched, until G10 scopes it to the caller's own",
     ),
+    (
+        "about_item",
+        "names the Library data, repo root, and copy source around its path, unfiltered",
+    ),
+    ("ai_search", "runs a search anywhere, unfiltered"),
 ];
 
 fn set(names: &[&str]) -> BTreeSet<String> {
