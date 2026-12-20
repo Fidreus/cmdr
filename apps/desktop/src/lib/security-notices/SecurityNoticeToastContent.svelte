@@ -60,6 +60,10 @@
                     : tString('securityNotices.smbDirectSignatureRefused.title', { name: serverName })
             case 'updateNotGenuine':
                 return tString('securityNotices.updateNotGenuine.title')
+            case 'agentGrantsOff':
+                return tString('securityNotices.agentGrantsOff.title')
+            case 'agentGrantsSetAside':
+                return tString('securityNotices.agentGrantsSetAside.title')
         }
     })
 
@@ -73,6 +77,10 @@
                 return tString('securityNotices.smbDirectSignatureRefused.body')
             case 'updateNotGenuine':
                 return tString('securityNotices.updateNotGenuine.body')
+            case 'agentGrantsOff':
+                return tString('securityNotices.agentGrantsOff.body')
+            case 'agentGrantsSetAside':
+                return tString('securityNotices.agentGrantsSetAside.body')
         }
     })
 
@@ -126,7 +134,7 @@
         </span>
     {/if}
     <ToastActions>
-        {#if notice.kind === 'smbDirectSignatureRefused'}
+        {#if notice.kind === 'smbDirectSignatureRefused' || notice.kind === 'agentGrantsOff' || notice.kind === 'agentGrantsSetAside'}
             <!-- The share stays on the system connection, so there's no Cmdr session to reconnect. -->
             <Button
                 variant="secondary"

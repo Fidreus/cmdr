@@ -585,8 +585,9 @@ ordinary member.
 - `crates/cmdr-grants/`: who may do what, as pure data and rules: an agent's identity (key, id, label), what a grant
   says (`Allowance`, `Grant`, `GrantSet` and its caps), managed-policy limits and the dialog's defaults, the scope a
   grant or the baseline resolves to (`ResolvedScope::contains`, the lent-class rule), the pending-request state machine,
-  and the `GrantStore` seam. No I/O, no clock. The app's grant book, `admit`, and the stores arrive in #1994's later
-  milestones (`docs/specs/agent-grants-plan.md`). See `crates/cmdr-grants/CLAUDE.md`
+  and the `GrantStore` seam. No I/O, no clock. The app's `grants/` binds it (the caller's standing, and the stores:
+  `grants/store/`, `apps/desktop/src-tauri/src/grants/CLAUDE.md`); the grant book, `admit`, and the dialog arrive in
+  #1994's later milestones (`docs/specs/agent-grants-plan.md`). See `crates/cmdr-grants/CLAUDE.md`
 - `crates/cmdr-menu/`: the menu bar as data: both platforms' rows, the item ids and their commands, the enabled-state
   fold, and what a click asks for. The desktop's `menu/` builds native menus from it; the browser demo draws the macOS
   bar from it through `cmdr-demo`. See `crates/cmdr-menu/CLAUDE.md`

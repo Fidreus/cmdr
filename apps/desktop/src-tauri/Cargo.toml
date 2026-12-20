@@ -256,6 +256,9 @@ jiff = "1.0.3"
 ed25519-dalek = { version = "3.0", features = ["rand_core"] }
 # Device ID hashing for fair-use license tracking
 sha2 = "0.11"
+# The grant file's MAC (`grants/store/file.rs`). Already in the lockfile (0.13.0, published 2026-03-29, same
+# `digest` as `sha2` 0.11).
+hmac = "0.13"
 log = "0.4"
 # fern: hand-rolled log dispatch tree with per-output filtering. Replaces tauri-plugin-log
 # (which routes everything through a single global level). The crate was already in the
@@ -597,7 +600,9 @@ cmdr-fsevent-stream = { path = "../../../crates/fsevent-stream" }
 objc2-user-notifications = { version = "0.3.2", default-features = false, features = [
     "std", "block2", "UNUserNotificationCenter", "UNNotificationSettings",
 ] }
-security-framework = "3.2"
+# `OSX_10_15` turns on the data protection keychain (`use_protected_keychain`) the grant store's item lives in
+# (`grants/store/keychain_group.rs`).
+security-framework = { version = "3.2", features = ["OSX_10_15"] }
 # Raw `SecItemCopyMatching` + keychain query constants, for reading SMB passwords that
 # Finder/macOS saved (internet-password items the high-level crate can't filter by
 # server/protocol). Already in the lockfile as a transitive dep of `security-framework`.

@@ -609,7 +609,7 @@ export {
   onAgentWakeStaged,
 } from './ask-cmdr'
 export { getActivityPage, onActivityChanged } from './activity'
-export { onSecurityNoticeRaised } from './security-notices'
+export { onSecurityNoticeRaised, takeLaunchSecurityNotices } from './security-notices'
 export {
   onStateRecoveryQueued,
   onUnsavedListQueued,

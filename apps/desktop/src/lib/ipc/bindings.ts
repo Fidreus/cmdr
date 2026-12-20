@@ -4223,6 +4223,11 @@ export const commands = {
   // Shows the log file in Finder, or its folder while there's no file yet.
   revealSecurityLog: () => typedError<null, RevealSecurityLogError>(__TAURI_INVOKE('reveal_security_log')),
   /**
+   *  The notices about launch that were raised before the main window listened (the grant store's, today). The main
+   *  window calls it right after it starts listening; a notice that also arrived as an event replaces itself in place.
+   */
+  takeLaunchSecurityNotices: () => __TAURI_INVOKE<SecurityNoticeRaised[]>('take_launch_security_notices'),
+  /**
    *  Every state file Cmdr set aside since the last call, oldest first. The main window calls it at
    *  start and on each `state-recovery-queued` nudge; the queue drains, so each shows once.
    */
@@ -8016,6 +8021,16 @@ export type AccessNotice =
   | { kind: 'smbDirectSignatureRefused'; volumeId: string }
   // An offered update didn't carry Cmdr's signature, so nothing was installed.
   | { kind: 'updateNotGenuine'; version: string; check: SignatureCheck }
+  /**
+   *  This copy of Cmdr has no place to keep agent grants (a source build, or a headless Linux), so agents'
+   *  calls don't go through. Raised once at launch; held for a window that opens after it (`held_at_launch`).
+   */
+  | { kind: 'agentGrantsOff' }
+  /**
+   *  Cmdr couldn't read what agents may do and set it aside, so each agent asks again. Raised once at launch;
+   *  held like [`AccessNotice::AgentGrantsOff`].
+   */
+  | { kind: 'agentGrantsSetAside' }
 
 // Why `set_action` left a row as it was. Typed, so the dialog words it.
 export type ActionRefusal =

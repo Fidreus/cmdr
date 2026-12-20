@@ -5,6 +5,7 @@
 //! request flow, and the stores arrive with later milestones.
 
 mod lookup;
+pub(crate) mod store;
 mod view;
 
 pub(crate) use lookup::{Lookup, lookup};

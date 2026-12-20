@@ -500,7 +500,8 @@ pub(super) fn security_activity(event: &SecurityEvent) -> Option<(ActivitySource
         | SecurityEvent::SmbNegotiationRejectionsEnded { .. }
         | SecurityEvent::RecordingTurnedOn { .. }
         | SecurityEvent::RecordingTurnedOff { .. }
-        | SecurityEvent::StateFileRecovered { .. } => return None,
+        | SecurityEvent::StateFileRecovered { .. }
+        | SecurityEvent::AgentGrantsSetAside { .. } => return None,
     })
 }
 

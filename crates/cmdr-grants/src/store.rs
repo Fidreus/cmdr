@@ -18,6 +18,8 @@ pub enum StoreFault {
     NotVerified,
     /// What was read verified but isn't a grant set this version can hold.
     Malformed(crate::grant::GrantSetError),
+    /// What was read isn't a grant set at all (it doesn't parse, or breaks a cap the parser enforces).
+    Unparsable,
     /// The save didn't happen. The old contents stand.
     SaveFailed,
 }

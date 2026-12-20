@@ -108,6 +108,29 @@ pub enum SecurityEvent {
         reason: ProtectedContent,
         count: u64,
     },
+    /// Agent grants are off or were set aside at launch for `reason`: no agent holds a grant until a person allows
+    /// it again. Never a path or a key.
+    AgentGrantsSetAside {
+        reason: GrantsSetAside,
+    },
+}
+
+/// Why Cmdr set the agent grants aside (or has no store for them), as a token in the log file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GrantsSetAside {
+    /// No store in this copy of Cmdr: a macOS build with no keychain entitlement outside dev and E2E builds.
+    NoStoreNotEntitled,
+    /// No store: a Linux session with no Secret Service.
+    NoStoreNoSecretService,
+    /// The keychain refused: this code doesn't carry the access group.
+    MissingEntitlement,
+    /// The store couldn't be read.
+    Unreadable,
+    /// What was stored didn't verify (a MAC mismatch or a missing key).
+    NotVerified,
+    /// What was stored isn't a grant set this version can hold.
+    Unparsable,
 }
 
 /// Which SMB connection a refusal was on: a share's volume (a direct connection or a reconnect), or
@@ -346,6 +369,7 @@ mod tests {
             SecurityEvent::StateFileRecovered { .. } => &["file"],
             SecurityEvent::ContentRefusalsStarted { .. } => &["tool", "reason"],
             SecurityEvent::ContentRefusalsEnded { .. } => &["tool", "reason", "count"],
+            SecurityEvent::AgentGrantsSetAside { .. } => &["reason"],
         }
     }
 
@@ -484,6 +508,12 @@ mod tests {
                     file: StateFile::OperationLog,
                 },
                 r#"{"kind":"state_file_recovered","file":"operation_log"}"#,
+            ),
+            (
+                SecurityEvent::AgentGrantsSetAside {
+                    reason: GrantsSetAside::NotVerified,
+                },
+                r#"{"kind":"agent_grants_set_aside","reason":"not_verified"}"#,
             ),
         ]
     }

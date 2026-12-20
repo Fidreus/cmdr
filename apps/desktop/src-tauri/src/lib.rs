@@ -412,6 +412,12 @@ pub fn run() {
             // reporter's next-launch path below is the first. The read is lazy anyway (no caller
             // can see an unloaded policy); this puts its one main-thread `cfprefsd` trip here.
             managed_policy::init(app.handle());
+            // The agent grant store: picked from this code's own entitlements, read once, and said once if it
+            // can't be trusted (a notice and a log line). Off the main thread.
+            match config::resolved_app_data_dir(app.handle()) {
+                Ok(dir) => grants::store::start_at_launch(dir),
+                Err(e) => log::warn!("No app data dir, so no agent holds a grant this session: {e}"),
+            }
             // The selected theme, read off the main thread (it goes through the policy above).
             // Windows ask for it over IPC; fills wait for the main window's support report.
             themes::init(app.handle());

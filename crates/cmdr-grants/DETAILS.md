@@ -18,7 +18,9 @@ Read `CLAUDE.md` first. The plan is `docs/specs/agent-grants-plan.md` (#1994); t
   `IdentityClass` (the same strength the caps use), so a weak identity gets weak defaults whatever its level: strong
   starts with every row and contents; weak with Home alone and no contents.
 - **scope.rs**: see below. **requests.rs**: see below. **store.rs**: `GrantStore` (`load`, `save`, `promise`),
-  `StoreFault`, `StorePromise`, `MemoryStore` (public so the app's tests use the same fake).
+  `StoreFault` (`Unparsable`: bytes that aren't a grant set at all, which a store can't tell from `Malformed`'s typed
+  reasons because the serde parse has none), `StorePromise`, `MemoryStore` (public so the app's tests use the same
+  fake).
 
 ## The scope
 

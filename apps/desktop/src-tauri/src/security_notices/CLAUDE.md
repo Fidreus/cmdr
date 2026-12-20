@@ -13,11 +13,14 @@ notice.
 
 ## Must-knows
 
+- **Launch facts are held, not just emitted.** The grant store's notices fire before any window listens, so
+  `held_at_launch` (`take_launch_security_notices`) hands them to the main window after it subscribes; the toast id
+  dedupes an event that also arrived.
 - **One event, one emitter.** This is a `security_log::subscribe`r: sources keep calling `security_log::record` /
   `note_*_rejection`. ❌ Never a second event enum or a call site that emits here directly.
 - **`notice_for` decides who hears what, exhaustively.** Today: a refused web page `Origin`, an SMB reply refused for
   its signature (a session's and a direct connection's are separate kinds, by the event's typed `source`), and an
-  update that isn't genuine. ❌ A missing or wrong MCP token stays record-only (David, 2026-10-16).
+  update that isn't genuine, and the agent grant store being off or set aside. ❌ A missing or wrong MCP token stays record-only (David, 2026-10-16).
 - **The gate rate-limits per source**: first raise at once, then at most one re-raise per minute, and a count that grew
   inside the window is raised when it ends. Repeats inside a log episode reach it as `Heard::Repeat`.
 - **Dismissal is frontend-side** and only gates display; the backend keeps counting.

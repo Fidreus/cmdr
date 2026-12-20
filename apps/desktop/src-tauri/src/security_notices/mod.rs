@@ -19,7 +19,9 @@ use tauri::AppHandle;
 use tauri_specta::Event;
 
 use crate::ignore_poison::IgnorePoison;
-use crate::security_log::{self, Heard, McpRejection, SecurityEvent, SignatureCheck, SmbScope, SmbSignatureSource};
+use crate::security_log::{
+    self, GrantsSetAside, Heard, McpRejection, SecurityEvent, SignatureCheck, SmbScope, SmbSignatureSource,
+};
 
 const LOG_TARGET: &str = "security_notices";
 
@@ -44,6 +46,20 @@ pub enum AccessNotice {
     SmbDirectSignatureRefused { volume_id: String },
     /// An offered update didn't carry Cmdr's signature, so nothing was installed.
     UpdateNotGenuine { version: String, check: SignatureCheck },
+    /// This copy of Cmdr has no place to keep agent grants (a source build, or a headless Linux), so agents'
+    /// calls don't go through. Raised once at launch; held for a window that opens after it (`held_at_launch`).
+    AgentGrantsOff,
+    /// Cmdr couldn't read what agents may do and set it aside, so each agent asks again. Raised once at launch;
+    /// held like [`AccessNotice::AgentGrantsOff`].
+    AgentGrantsSetAside,
+}
+
+impl AccessNotice {
+    /// Whether this notice is a fact about launch, raised before any window listens, so it's held for the first
+    /// window to ask (`held_at_launch`) as well as emitted.
+    fn is_launch_fact(&self) -> bool {
+        matches!(self, AccessNotice::AgentGrantsOff | AccessNotice::AgentGrantsSetAside)
+    }
 }
 
 /// Typed `security-notice-raised` event: tell the person about `notice`, seen `count` times
@@ -83,6 +99,16 @@ fn notice_for(event: &SecurityEvent) -> Option<AccessNotice> {
             version: version.clone(),
             check: *check,
         }),
+        SecurityEvent::AgentGrantsSetAside {
+            reason: GrantsSetAside::NoStoreNotEntitled | GrantsSetAside::NoStoreNoSecretService,
+        } => Some(AccessNotice::AgentGrantsOff),
+        SecurityEvent::AgentGrantsSetAside {
+            reason:
+                GrantsSetAside::MissingEntitlement
+                | GrantsSetAside::Unreadable
+                | GrantsSetAside::NotVerified
+                | GrantsSetAside::Unparsable,
+        } => Some(AccessNotice::AgentGrantsSetAside),
         SecurityEvent::McpRejectionsStarted {
             reason: McpRejection::MissingToken | McpRejection::WrongToken | McpRejection::NoTokenConfigured,
         }
@@ -134,11 +160,34 @@ pub fn init(app: &AppHandle) {
     security_log::subscribe(Arc::new(on_event));
 }
 
+/// Launch facts raised so far. The first window to start asks for them (`held_at_launch`), since the event fires
+/// before it listens.
+static LAUNCH_FACTS: LazyLock<Mutex<Vec<AccessNotice>>> = LazyLock::new(|| Mutex::new(Vec::new()));
+
+/// The launch facts raised so far, as raises. The main window calls it right after it starts listening, and the
+/// toast's id makes a notice that also arrived as an event replace itself in place.
+pub fn held_at_launch() -> Vec<SecurityNoticeRaised> {
+    LAUNCH_FACTS
+        .lock_ignore_poison()
+        .iter()
+        .map(|notice| SecurityNoticeRaised {
+            notice: notice.clone(),
+            count: 1,
+        })
+        .collect()
+}
+
 /// The subscriber. A record and a repeat count alike: each is one more refusal for the gate.
 fn on_event(event: &SecurityEvent, _heard: Heard) {
     let Some(notice) = notice_for(event) else {
         return;
     };
+    if notice.is_launch_fact() {
+        let mut held = LAUNCH_FACTS.lock_ignore_poison();
+        if !held.contains(&notice) {
+            held.push(notice.clone());
+        }
+    }
     let raise = GATE.lock_ignore_poison().note(notice, Instant::now());
     match raise {
         Some(raise) => emit(raise),
@@ -225,6 +274,49 @@ mod tests {
                 })
             );
         }
+    }
+
+    /// Grants off, and grants set aside, are launch facts: a person hears about them, and a window that opens after
+    /// the event still gets them.
+    #[test]
+    fn grants_off_and_set_aside_are_launch_notices_held_for_a_late_window() {
+        for reason in [
+            GrantsSetAside::NoStoreNotEntitled,
+            GrantsSetAside::NoStoreNoSecretService,
+        ] {
+            assert_eq!(
+                notice_for(&SecurityEvent::AgentGrantsSetAside { reason }),
+                Some(AccessNotice::AgentGrantsOff)
+            );
+        }
+        for reason in [
+            GrantsSetAside::MissingEntitlement,
+            GrantsSetAside::Unreadable,
+            GrantsSetAside::NotVerified,
+            GrantsSetAside::Unparsable,
+        ] {
+            assert_eq!(
+                notice_for(&SecurityEvent::AgentGrantsSetAside { reason }),
+                Some(AccessNotice::AgentGrantsSetAside)
+            );
+        }
+        assert!(AccessNotice::AgentGrantsOff.is_launch_fact());
+        assert!(AccessNotice::AgentGrantsSetAside.is_launch_fact());
+        assert!(!AccessNotice::McpForeignOrigin.is_launch_fact());
+        on_event(
+            &SecurityEvent::AgentGrantsSetAside {
+                reason: GrantsSetAside::NotVerified,
+            },
+            Heard::Recorded,
+        );
+        on_event(
+            &SecurityEvent::AgentGrantsSetAside {
+                reason: GrantsSetAside::Unparsable,
+            },
+            Heard::Recorded,
+        );
+        let held: Vec<_> = held_at_launch().into_iter().map(|raise| raise.notice).collect();
+        assert_eq!(held, vec![AccessNotice::AgentGrantsSetAside], "one entry per notice");
     }
 
     /// A direct connection refused for its signature never got a session, so its notice is its own

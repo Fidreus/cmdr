@@ -325,6 +325,12 @@ backup privilege, unaudited by default. Mechanism and why the DACL holds nothing
 - **The error-report preview** (`report-preview/<ERR-id>.txt`) and a **saved error report**
   (`error-report-<timestamp>.zip`), the same redacted bundle.
 - **The Multi-Rename Results file**, the user's file names (`crates/cmdr-multi-rename/src/names_file.rs`).
+- **`agent-grants.json`**, the agent grant set on Windows, Linux with a Secret Service, and debug or `playwright-e2e`
+  builds (`apps/desktop/src-tauri/src/grants/store/file.rs`): an HMAC-SHA256 over the body under a key in the OS secret
+  store (`agent-grants-key`). The promise is "a grant limits what this agent does through Cmdr": a program running as
+  the person can read the key, so it's never called tamper-proof. A file that fails its MAC or doesn't parse is moved
+  aside (`agent-grants.json.set-aside-<millis>`) and grants nothing. A macOS release build keeps grants in a data
+  protection keychain item instead (below), never in this file.
 - **Linux's `smbclient -A` auth file**, an SMB password for one share listing.
 
 Not covered, on purpose: `tauri-mcp.port` (a port, written by the dev wrapper, not the app) and the instance lock's pid
@@ -534,6 +540,14 @@ local socket. There's no port, no token on disk, and no web page can reach it. M
 - **What it may do**: today's rule for an outside client off direct mode, whatever the environment says: a person
   confirms anything `Sensitive`, and content reads refuse. The identity level is recorded and logged for grants
   (getcmdr/cmdr#1994), which will decide by it.
+- **Where grants live, per OS** (`apps/desktop/src-tauri/src/grants/DETAILS.md`): on a macOS release build, one data
+  protection keychain item in our access group, readable and writable only by code carrying the group (Cmdr's signed
+  app, not `Contents/Helpers/cmdr` and not another program as the person), so a program as the person can't forge,
+  widen, or replay a grant. Elsewhere (Windows, Linux with a Secret Service, debug and E2E builds) a MAC'd file that
+  limits what an agent does through Cmdr but that a program running as the person could edit. A macOS build without the
+  entitlement outside debug and E2E, and a Linux session with no Secret Service, have no store: grants are off and the
+  person is told once. The backend is chosen by the running code's own entitlements, never by an error, and a store that
+  can't be read or verified grants nothing.
 - **Release builds drop the HTTP door** (`mcp::HTTP_DOOR`): the only TCP bind refuses, and `mcp.port` / `mcp.token` are
   never written. Debug and `playwright-e2e` builds keep it for our own tooling.
 

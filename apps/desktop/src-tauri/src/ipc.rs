@@ -457,6 +457,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::settings::set_error_reports_enabled,
                     crate::commands::security_log::set_security_log_enabled,
                     crate::commands::security_log::reveal_security_log,
+                    crate::commands::security_log::take_launch_security_notices,
                     crate::commands::state_recovery::take_state_recoveries,
                     crate::commands::state_recovery::take_unsaved_lists,
                     crate::commands::state_recovery::retry_unsaved_list,

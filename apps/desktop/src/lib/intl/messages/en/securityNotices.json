@@ -72,5 +72,21 @@
   "securityNotices.updateNotGenuine.openWebsite": "Open getcmdr.com",
   "@securityNotices.updateNotGenuine.openWebsite": {
     "description": "Button on that notice that opens Cmdr's website in the browser, where the person can download the real latest version. \"getcmdr.com\" is the website address: keep it exactly. VERB phrase, short control label. Pop-up notice (toast) in the corner of Cmdr's main window."
+  },
+  "securityNotices.agentGrantsOff.title": "Agents can’t get access in this copy of Cmdr",
+  "@securityNotices.agentGrantsOff.title": {
+    "description": "Headline of a warning notice: this copy of Cmdr has no safe place to keep what AI agents (tools like Claude Code that connect to Cmdr) may do, so their calls won't go through. This happens in a copy built from source, or on a Linux with no secret service. \"Cmdr\" is the product name. Sentence case, no full stop. Pop-up notice (toast) in the corner of Cmdr's main window."
+  },
+  "securityNotices.agentGrantsOff.body": "Agents can’t get access in this copy of Cmdr, so their calls won’t go through.",
+  "@securityNotices.agentGrantsOff.body": {
+    "description": "Body of that notice: the consequence, in one sentence. \"Agents\" are AI tools that connect to Cmdr. Calm, not alarming. Plain text. Pop-up notice (toast) in the corner of Cmdr's main window."
+  },
+  "securityNotices.agentGrantsSetAside.title": "Cmdr set aside what agents may do",
+  "@securityNotices.agentGrantsSetAside.title": {
+    "description": "Headline of a warning notice: Cmdr couldn't read the saved list of what AI agents (tools like Claude Code that connect to Cmdr) may do, so it set that list aside and started with none. \"Cmdr\" is the product name. Sentence case, no full stop. Pop-up notice (toast) in the corner of Cmdr's main window."
+  },
+  "securityNotices.agentGrantsSetAside.body": "Cmdr couldn’t read what agents may do, so it set that aside. Allow each agent again when it asks.",
+  "@securityNotices.agentGrantsSetAside.body": {
+    "description": "Body of that notice: what Cmdr did and what the person does next (each agent asks again, and the person allows it again). \"Agents\" are AI tools that connect to Cmdr. Calm, not alarming. Plain text. Pop-up notice (toast) in the corner of Cmdr's main window."
   }
 }
