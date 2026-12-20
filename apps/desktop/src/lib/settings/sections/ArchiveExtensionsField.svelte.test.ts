@@ -48,13 +48,29 @@ function problemOf(target: HTMLElement, id: string): string {
 }
 
 describe('ArchiveExtensionsField', () => {
-  it('shows each row’s list alphabetically, with dots, in a two-line field its row label names', async () => {
+  it('shows each row’s list alphabetically, with dots, in a field its row label names', async () => {
     const target = await mountSection()
     const bundle = field(target, BUNDLE)
     expect(bundle.value).toBe('.app, .bundle, .framework')
-    expect(bundle.getAttribute('rows')).toBe('2')
     expect(target.querySelector(`label[for="${BUNDLE}"]`)?.textContent.trim()).toBe('App bundle extensions')
     expect(field(target, ZIP).value.startsWith('.7z, .br, .bz2')).toBe(true)
+  })
+
+  it('grows and shrinks to fit its text, so the whole list shows without a scroll', async () => {
+    const target = await mountSection()
+    const zip = field(target, ZIP)
+    // The test DOM has no layout, so the text's height is stood in for.
+    let contentHeight = 66
+    Object.defineProperty(zip, 'scrollHeight', { get: () => contentHeight })
+
+    zip.value = `${zip.value}, .ktmod`
+    zip.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(zip.style.height).toBe('66px')
+
+    contentHeight = 22
+    zip.value = '.zip'
+    zip.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(zip.style.height).toBe('22px')
   })
 
   it('shows the stored edits merged into the built-ins', async () => {
