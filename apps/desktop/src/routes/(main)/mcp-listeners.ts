@@ -34,8 +34,6 @@ import type {
 import { applySearchPrefill, type SearchPrefill, type SearchMode } from '#lib/search/search-state.svelte.js'
 import type { ToolInitiator } from '#lib/ui/started-elsewhere-guard.js'
 import { noteToolNavigation } from '#lib/ui/tool-raised.js'
-import type { OpKind } from '#lib/ipc/bindings.js'
-import { raiseToolRollback, type ToolRollbackFacts } from '#lib/file-operations/tool-rollback.svelte.js'
 import { resolveLocation } from '#lib/file-explorer/navigation/resolve-location.js'
 import { TypedRefusal } from '#lib/file-explorer/pane/file-operations/typed-refusal.js'
 import { tString } from '#lib/intl/messages.svelte.js'
@@ -165,33 +163,6 @@ export function parseConfirmDialogType(value: unknown): ConfirmDialogType | unde
     value === 'rollback-confirmation'
     ? value
     : undefined
-}
-
-/** Every `OpKind`, as a `Record` so a new kind is a compile error here rather than a rollback
- *  question dropped as malformed (a `tag` one once would have been). */
-const OP_KIND_SET: Record<OpKind, true> = {
-  copy: true,
-  move: true,
-  delete: true,
-  trash: true,
-  rename: true,
-  createFolder: true,
-  createFile: true,
-  archiveEdit: true,
-  tag: true,
-  attributes: true,
-}
-const OP_KINDS = Object.keys(OP_KIND_SET) as OpKind[]
-
-/** The `mcp-rollback-dialog` payload, or `undefined` if it's malformed. */
-export function parseToolRollbackFacts(raw: Record<string, unknown>): ToolRollbackFacts | undefined {
-  const operationId = raw.operationId
-  if (typeof operationId !== 'string' || operationId === '') return undefined
-  const startedBy = parseStartedBy(raw)
-  if (raw.target === 'live') return { target: 'live', operationId, ...startedBy }
-  const kind = OP_KINDS.find((known) => known === raw.kind)
-  if (raw.target !== 'logged' || kind === undefined || typeof raw.rest !== 'boolean') return undefined
-  return { target: 'logged', operationId, kind, rest: raw.rest, ...startedBy }
 }
 
 /** Selection count: a number, or the `'all'` sentinel. */
@@ -772,17 +743,6 @@ export async function setupMcpListeners(ctx: McpListenerContext): Promise<void> 
     const raw = asRecord(event.payload)
     const mcpRequestId = typeof raw.requestId === 'string' ? raw.requestId : undefined
     void dispatch(fileSynchronizeFoldersCommand, { ...parseSyncAsk(raw), mcpRequestId, ...parseStartedBy(raw) })
-  })
-
-  await listenTauri('mcp-rollback-dialog', (event) => {
-    // Round-trip: answered once the question is up, or with what's in the way. No dispatch: the
-    // question is a person's, and `dialog_confirm` is its one other answer.
-    const raw = asRecord(event.payload)
-    const requestId = typeof raw.requestId === 'string' ? raw.requestId : undefined
-    if (requestId === undefined) return
-    const facts = parseToolRollbackFacts(raw)
-    const reply = facts ? raiseToolRollback(facts) : { ok: false, error: 'Invalid rollback payload' }
-    void import('@tauri-apps/api/event').then(({ emit }) => emit('mcp-response', { requestId, ...reply }))
   })
 
   await listenTauri('mcp-confirm-dialog', (event) => {

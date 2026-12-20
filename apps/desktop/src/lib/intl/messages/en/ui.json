@@ -631,6 +631,32 @@
   "@ui.toolAsk.pathWrite.undoUnknown": {
     "description": "A smaller line in a file-operation question: Cmdr couldn’t work out beforehand whether its undo can reverse the operation, so the person decides without knowing."
   },
+  "ui.toolAsk.rollback.title": "Roll back an operation?",
+  "@ui.toolAsk.rollback.title": {
+    "description": "Title of a dialog asking whether an AI assistant may roll back (undo) an operation Cmdr already finished, such as a copy or a move. Rolling back puts things back the way they were."
+  },
+  "ui.toolAsk.rollback.body": "An agent wants to roll back this operation: {summary}",
+  "@ui.toolAsk.rollback.body": {
+    "description": "Body of that dialog. The agent is an AI assistant. summary is Cmdr’s one-line description of the operation in the past tense, such as “Copied 3 items”, worded by the operation log.",
+    "placeholders": {
+      "summary": {}
+    }
+  },
+  "ui.toolAsk.rollback.startedBy": "Started by: {who}",
+  "@ui.toolAsk.rollback.startedBy": {
+    "description": "A smaller line in that dialog saying who started the operation, so the person knows whether it was them, an outside AI client, or the agent. who is a short label such as “You” or “The agent”.",
+    "placeholders": {
+      "who": {}
+    }
+  },
+  "ui.toolAsk.rollback.rest": "Part of it was already rolled back, so this picks up the rest.",
+  "@ui.toolAsk.rollback.rest": {
+    "description": "A smaller line in that dialog, shown only when an earlier rollback of the same operation left some items alone: this one retries them."
+  },
+  "ui.toolAsk.rollback.safety": "Anything that changed since, or whose old place is taken, stays where it is. Nothing is overwritten.",
+  "@ui.toolAsk.rollback.safety": {
+    "description": "A smaller line in that dialog promising what a rollback never does: it checks each item first, leaves alone any that changed after the operation, and never replaces a file."
+  },
   "ui.dialogBoundary.closedToast": "That dialog ran into a problem, so we closed it. Please try again.",
   "@ui.dialogBoundary.closedToast": {
     "description": "Toast shown when any dialog in the app broke unexpectedly, while opening, in use, or while closing. The app has already closed the dialog and put keyboard focus back on the file list, so the person can simply open it again. \"That dialog\" is deliberately generic: the toast doesn't know the dialog's name."

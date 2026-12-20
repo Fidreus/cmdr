@@ -563,7 +563,7 @@ pub(super) async fn intent_to_run(
 ) -> Result<Result<WriteIntent, Box<PlacedMiss>>, Failure<TransferRefusal>> {
     match &call.consent {
         Consent::Agreed(agreed) if agreed.kind == kind => Ok(Ok((**agreed).clone())),
-        Consent::Agreed(_) => Err(Failure::internal(
+        Consent::Agreed(_) | Consent::AgreedRollback { .. } => Err(Failure::internal(
             "the question the person answered was about another kind of write",
         )),
         Consent::NobodyToAsk | Consent::NotAsked => match planned.await? {

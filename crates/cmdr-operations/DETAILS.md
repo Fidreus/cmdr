@@ -1535,7 +1535,7 @@ the optional seams), what each seam's contract is, and where Cmdr answers it: `s
 
 ## The public surface is capped
 
-`index-crate-isolation` holds this crate to 118 root promises, 65 `Operations` methods, one public module (`host`), and
+`index-crate-isolation` holds this crate to 118 root promises, 66 `Operations` methods, one public module (`host`), and
 27 public items inside it (`scripts/check/checks/index-crate-isolation-ceilings.go`). The numbers are exactly what the
 crate exposes, measured with no headroom, so an addition has to be argued for. Everything counted exists for a named
 caller.
@@ -1606,7 +1606,7 @@ Root promises (118), by who needs them:
   the tools' question names what the engine would refuse (#1993, § "An agent's write: answers at start").
 - **`host`** (1): the public module below.
 
-`Operations` methods (65), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and
+`Operations` methods (66), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and
 `route_archive_copy_into`) count apart. Each IPC command, MCP tool, and quit step is a one-line pass-through, so the
 verbs read one-to-one:
 
@@ -1615,8 +1615,9 @@ verbs read one-to-one:
   `abort_all_write_operations`, and `flush_in_flight_temps`.
 - **Starting an operation**: `delete_files_start`, `trash_files_start`, `start_volume_copy`, `start_volume_move`,
   `start_volume_compress`, `start_rename_by_move`, `start_renames`, `start_sync`, `start_change_attributes`,
-  `dispatch_rollback`, `undo_operations`, and `trash_single_journaled` (the single-item trash command in
-  `commands/rename.rs`).
+  `dispatch_rollback`, `undo_operations`, `rollback_gate` (the gate a dispatch runs, asked alone so a caller refuses or
+  asks a person before anything is set `rolling_back`: `operations_rollback`'s plan), and `trash_single_journaled` (the
+  single-item trash command in `commands/rename.rs`).
 - **Instant mutations**: `create_directory_managed`, `create_file_managed`, `create_numbered_file` (macOS paste as
   file), `rename_managed`, `check_rename_validity_impl` (priced app-side into the wire answer), and
   `check_rename_permission_for_volume`.

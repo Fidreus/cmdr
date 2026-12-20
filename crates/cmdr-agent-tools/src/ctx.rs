@@ -42,7 +42,7 @@ impl CallCtx {
     pub fn agreed(&self) -> Option<&WriteIntent> {
         match &self.consent {
             Consent::Agreed(intent) => Some(intent.as_ref()),
-            Consent::NobodyToAsk | Consent::NotAsked => None,
+            Consent::AgreedRollback { .. } | Consent::NobodyToAsk | Consent::NotAsked => None,
         }
     }
 }
@@ -53,6 +53,16 @@ impl CallCtx {
 pub enum Consent {
     /// A person was asked and said yes to this intent.
     Agreed(Box<WriteIntent>),
+    /// A person was asked about taking operation `operation_id` back and said yes. It's not a
+    /// write's intent (a rollback plans nothing of its own: the journal's gate and the engine's
+    /// rechecks decide), so the yes is just the id they saw.
+    AgreedRollback {
+        /// The operation the question named.
+        operation_id: String,
+        /// The protected ground the question named, where a restore would land: the yes covers
+        /// exactly these, and a restore into any other is refused `needsPerson`.
+        cautions: Vec<Caution>,
+    },
     /// Direct mode: the host runs with nobody at the keyboard, by design (a write that needs a
     /// person's yes refuses `needsPerson` instead).
     NobodyToAsk,

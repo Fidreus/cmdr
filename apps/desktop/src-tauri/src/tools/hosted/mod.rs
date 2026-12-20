@@ -105,6 +105,15 @@ pub(crate) fn call_ctx(ctx: &ToolCtx) -> CallCtx {
                 }),
                 _,
             ) => Consent::Agreed(agreed.clone()),
+            (
+                Some(AskFacts::Rollback {
+                    operation_id, agreed, ..
+                }),
+                _,
+            ) => Consent::AgreedRollback {
+                operation_id: operation_id.clone(),
+                cautions: agreed.clone(),
+            },
             (_, Caller::External { direct: true }) => Consent::NobodyToAsk,
             _ => Consent::NotAsked,
         },

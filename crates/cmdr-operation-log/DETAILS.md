@@ -55,8 +55,8 @@ A durable, cross-volume journal of every file mutation Cmdr performs: one `opera
 with the pipeline's `operation_id`), many `operation_items` rows beneath it. It answers "what did I do to my files, and
 can I undo it?" — provenance, rollback, indexed name search, and retention. Shipped: the durable store, capture at the
 chokepoint, the rollback engine, the read/search API + retention enforcement, and the MCP tools (`operations_list` /
-`operations_get` / `operations_rollback` — see `apps/desktop/src-tauri/src/tools/actions/DETAILS.md`). The UI (the Debug
-panel and the alpha dialog) builds on the read side.
+`operations_get` / `operations_rollback` — see `crates/cmdr-agent-tools/DETAILS.md`). The UI (the Debug panel and the
+alpha dialog) builds on the read side.
 
 ## Why a separate durable DB
 
@@ -1102,9 +1102,9 @@ env-var hooks".
 
 ### Undoing a job: several operations, newest first
 
-`crates/cmdr-operations/src/rollback.rs::undo_operations` is the frontend-facing entry (IPC:
-`commands/operation_log.rs::undo_operations`; a yes to the MCP `operations_rollback` tool's question dispatches ONE op,
-and its caller polls). It exists for the Ask Cmdr rename rail, where one run can approve several batches.
+`crates/cmdr-operations/src/rollback/undo.rs::undo_operations` is the frontend-facing entry (IPC:
+`commands/operation_log.rs::undo_operations`; the MCP `operations_rollback` tool runs it on ONE op after a person's yes,
+and waits for its tally). It exists for the Ask Cmdr rename rail, where one run can approve several batches.
 
 - **Order is data safety, not cosmetics** (`rollback/order.rs::undo_order`). Batch one renames `a.txt` → `b.txt`; batch
   three then renames `c.txt` → `a.txt`. Newest-first, batch three vacates `a.txt` before batch one needs it back and

@@ -13,11 +13,11 @@
 //! - [`Operations::dispatch_rollback`](super::Operations::dispatch_rollback) returns after DISPATCH, not after the reversal finishes:
 //!   the inverse is an async managed op, so the caller polls the original op's
 //!   `rollback_state` until it leaves `rolling_back` to observe the terminal result
-//!   (the "dispatch then poll" contract). The history dialog's Roll back uses it, and so does a yes to `operations_rollback`'s question.
+//!   (the "dispatch then poll" contract). The history dialog's Roll back uses it.
 //! - [`Operations::undo_operations`](super::Operations::undo_operations) reverses SEVERAL operations as one action, **newest first**,
 //!   awaiting each before dispatching the next, and resolves with the whole tally. The
-//!   frontend's undo (`commands::operation_log::undo_operations`) uses it: a user-facing
-//!   Undo has to report what actually came back, which a dispatch can't say yet.
+//!   frontend's undo (`commands::operation_log::undo_operations`) and the agent's `operations_rollback`
+//!   use it: a caller that reports what actually came back can't take a dispatch's "started".
 //!
 //! This is also the ENGINE'S EXECUTOR ([`ReversalRunner`]). The engine plans (page
 //! the journal, verify the snapshot, decide the act) and hands each decided act
@@ -43,11 +43,11 @@ use cmdr_fs::volume::{DEFAULT_VOLUME_ID, Volume};
 use cmdr_operation_log::query::RollbackSelection;
 use cmdr_operation_log::rollback::{
     ActRefusal, InverseAct, InversePlan, RollbackDispatch, RollbackProgress, RollbackRefusal, RollbackReport,
-    RollbackRunner, SkipBreakdown, execute_rollback_with_selection, inverse_kind, rollback_operation_with_selection,
-    undo_order,
+    RollbackRunner, SkipBreakdown, check_rollbackable, execute_rollback_with_selection, inverse_kind,
+    rollback_operation_with_selection,
 };
-use cmdr_operation_log::store::{open_read_connection, read_operation};
-use cmdr_operation_log::types::{Initiator, OpKind, OperationId, RollbackState};
+use cmdr_operation_log::store::{OperationRow, open_read_connection, read_operation};
+use cmdr_operation_log::types::{Initiator, OpKind, OperationId};
 use cmdr_operation_log::writer::OperationLogWriter;
 
 use super::event_sinks::OperationEventSink;
@@ -61,6 +61,10 @@ use super::unblocked_removal::{NodeKind, RemovalRefused};
 mod in_place_acts;
 pub(crate) use in_place_acts::notify_modified;
 use in_place_acts::{write_attributes, write_xattr};
+
+#[path = "rollback/undo.rs"]
+mod undo;
+pub use undo::UndoReport;
 
 /// Map the inverse op's journal kind to the manager's `WriteOperationType` (for
 /// the queue row + busy registration). The inverse kind is only ever delete /
@@ -365,6 +369,21 @@ impl crate::Operations {
         self.dispatch_inverse(op_id, initiator, selection, events, None)
     }
 
+    /// Operation `op_id`'s journal row, if a rollback could start on it right now: the gate a
+    /// dispatch runs first (unknown, already rolling back, not rollbackable, a volume it needs
+    /// disconnected), run on its own so a caller can refuse or ask BEFORE anything is set
+    /// `rolling_back`. Changes nothing; the dispatch gates again, so a race between the two
+    /// still ends in a typed refusal.
+    pub fn rollback_gate(&self, op_id: &OperationId) -> Result<OperationRow, RollbackRefusal> {
+        let writer = self.operation_log().writer().ok_or(RollbackRefusal::UnknownOperation)?;
+        let conn = open_read_connection(writer.db_path()).map_err(|_| RollbackRefusal::UnknownOperation)?;
+        let row = read_operation(&conn, op_id.as_str())
+            .map_err(|_| RollbackRefusal::UnknownOperation)?
+            .ok_or(RollbackRefusal::UnknownOperation)?;
+        check_rollbackable(self.host().volumes(), &row)?;
+        Ok(row)
+    }
+
     /// [`Self::dispatch_rollback`] plus a channel that resolves with the inverse's
     /// [`RollbackReport`] once the reversal finishes.
     ///
@@ -520,167 +539,6 @@ impl crate::Operations {
 
         self.manager().spawn_managed(descriptor, state, Box::new(deferred));
         Ok(())
-    }
-}
-
-// ── Undoing a job: several operations, newest first ───────────────────────────
-
-/// What one operation contributed to a multi-operation undo. `refusal` is set when
-/// the operation never ran its inverse at all (already undone, a volume gone), in
-/// which case both counts are zero — a refusal is never reported as a silent zero.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct OperationUndoOutcome {
-    pub operation_id: String,
-    /// Items restored (or already back where they belong — an idempotent re-issue).
-    pub restored: u64,
-    /// Items left alone: they changed since, or their old name is taken. Never a
-    /// forced overwrite.
-    pub skipped: u64,
-    /// WHICH reason left which file alone, one group per typed reason, each with its
-    /// complete count and one example filename. Lets the UI say what happened to a
-    /// specific file instead of naming a reason class for the whole batch. Empty on a
-    /// refusal (nothing was examined) and on a clean undo.
-    pub skips: Vec<SkipBreakdown>,
-    /// The state the operation resolves to, absent on a refusal.
-    pub final_state: Option<RollbackState>,
-    pub refusal: Option<RollbackRefusal>,
-}
-
-/// The whole job's undo result: a per-operation breakdown plus the totals the UI
-/// leads with.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-#[allow(
-    missing_docs,
-    reason = "a wire type: every `///` here reaches `bindings.ts` as JSDoc, so its fields and variants stay as they ship"
-)]
-pub struct UndoReport {
-    /// **In the order the operations were reversed: newest first** (see
-    /// [`undo_order`]).
-    pub operations: Vec<OperationUndoOutcome>,
-    pub restored: u64,
-    pub skipped: u64,
-}
-
-impl UndoReport {
-    /// Every one of `operation_ids` refused for `refusal`, nothing reversed: what
-    /// a host with no engine to undo on answers.
-    pub fn all_refused(operation_ids: &[OperationId], refusal: RollbackRefusal) -> Self {
-        Self {
-            operations: operation_ids
-                .iter()
-                .map(|id| refused(id.as_str(), refusal.clone()))
-                .collect(),
-            restored: 0,
-            skipped: 0,
-        }
-    }
-}
-
-impl crate::Operations {
-    /// Undo a job's operations — a multi-batch rename run, most importantly — as one
-    /// action.
-    ///
-    /// **Reverses NEWEST FIRST, one at a time**, per [`undo_order`]: a later batch can
-    /// have renamed a file into a name an earlier batch freed, and oldest-first would
-    /// then hit an occupied restore target and skip that file silently. Each inverse is
-    /// awaited before the next is dispatched, so the order is this function's
-    /// guarantee rather than the operation queue's admission order.
-    ///
-    /// `operation_ids` arrives in the order the caller APPLIED the operations (that's
-    /// what breaks a same-second tie). An id with no journal row is reported as an
-    /// `UnknownOperation` refusal rather than dropped, so the caller's count of
-    /// operations always matches what came back (invariant 9).
-    pub async fn undo_operations(
-        &self,
-        operation_ids: &[OperationId],
-        initiator: Initiator,
-        events: Arc<dyn OperationEventSink>,
-    ) -> UndoReport {
-        let mut report = UndoReport {
-            operations: Vec::with_capacity(operation_ids.len()),
-            restored: 0,
-            skipped: 0,
-        };
-        let (rows, mut unknown) = self.read_undoable_rows(operation_ids);
-
-        for op in undo_order(rows) {
-            let outcome = match self.dispatch_inverse_reported(
-                &OperationId::from_wire(op.op_id.as_str()),
-                initiator,
-                Arc::clone(&events),
-            ) {
-                // A dropped sender means the inverse task died without reporting (a
-                // panic). The reversal's own journaling is authoritative either way, so
-                // report nothing reversed rather than inventing a tally.
-                Ok(report_rx) => match report_rx.await {
-                    Ok(run) => OperationUndoOutcome {
-                        operation_id: op.op_id.clone(),
-                        restored: run.reversed,
-                        skipped: run.skipped,
-                        skips: run.skips,
-                        final_state: Some(run.final_state),
-                        refusal: None,
-                    },
-                    Err(_) => refused(&op.op_id, RollbackRefusal::UnknownOperation),
-                },
-                Err(refusal) => refused(&op.op_id, refusal),
-            };
-            report.restored += outcome.restored;
-            report.skipped += outcome.skipped;
-            report.operations.push(outcome);
-        }
-        // Unknown ids carry no start time to order by, so they land last; they reversed
-        // nothing, so their position changes no outcome.
-        report.operations.append(&mut unknown);
-        report
-    }
-}
-
-fn refused(op_id: &str, refusal: RollbackRefusal) -> OperationUndoOutcome {
-    OperationUndoOutcome {
-        operation_id: op_id.to_string(),
-        restored: 0,
-        skipped: 0,
-        // A refused operation examined no items, so it has no per-file reasons — the
-        // typed `refusal` is the whole story.
-        skips: Vec::new(),
-        final_state: None,
-        refusal: Some(refusal),
-    }
-}
-
-impl crate::Operations {
-    /// Read each requested operation's journal row, keeping the caller's order.
-    /// Anything unreadable becomes an `UnknownOperation` outcome instead of vanishing.
-    fn read_undoable_rows(
-        &self,
-        operation_ids: &[OperationId],
-    ) -> (Vec<cmdr_operation_log::store::OperationRow>, Vec<OperationUndoOutcome>) {
-        let Some(writer) = self.operation_log().writer() else {
-            let missing = operation_ids
-                .iter()
-                .map(|id| refused(id.as_str(), RollbackRefusal::UnknownOperation))
-                .collect();
-            return (Vec::new(), missing);
-        };
-        let Ok(conn) = open_read_connection(writer.db_path()) else {
-            let missing = operation_ids
-                .iter()
-                .map(|id| refused(id.as_str(), RollbackRefusal::UnknownOperation))
-                .collect();
-            return (Vec::new(), missing);
-        };
-        let mut rows = Vec::with_capacity(operation_ids.len());
-        let mut unknown = Vec::new();
-        for op_id in operation_ids {
-            match read_operation(&conn, op_id.as_str()) {
-                Ok(Some(row)) => rows.push(row),
-                _ => unknown.push(refused(op_id.as_str(), RollbackRefusal::UnknownOperation)),
-            }
-        }
-        (rows, unknown)
     }
 }
 

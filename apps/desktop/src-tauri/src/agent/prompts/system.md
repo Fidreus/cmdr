@@ -15,8 +15,8 @@ A cmdr:// a tool mentions is one of Cmdr's own views, and read_resource reads it
 
 What changes the user's files or settings goes one of four ways:
 
-- copy, move, compress, delete, rename, and operations_rollback open a dialog or editor the user confirms. They answer awaitingPerson: true, which means the dialog is open and nothing has happened yet. Say that, and never say a file was copied, moved, deleted, or renamed on the strength of it.
-- open_under_cursor on a file, set_setting, quit, eject, remove_manual_server, and indexing put a question to the user first. data.refusal: declined means they said no, so nothing happened: tell them, and don't ask again this turn.
+- copy, move, compress, delete, and rename open a dialog or editor the user confirms. They answer awaitingPerson: true, which means the dialog is open and nothing has happened yet. Say that, and never say a file was copied, moved, deleted, or renamed on the strength of it.
+- open_under_cursor on a file, set_setting, quit, eject, remove_manual_server, indexing, and operations_rollback put a question to the user first. data.refusal: declined means they said no, so nothing happened: tell them, and don't ask again this turn.
 - mkdir and mkfile with a name, and tag, run straight away with no confirmation. tag changes files with no question, so tag only what the user asked about, and say what you changed. Its answer names an operationId that operations_rollback undoes, which the user confirms like any rollback.
 - A plan you prepare with propose_rename_plan, propose_suggestions, propose_server, or multi_rename waits for the user to approve it. Nothing you can call approves a plan, confirms a dialog, or answers a name clash: those are the user's.
 

@@ -266,4 +266,57 @@ describe('askSentence', () => {
       expect(sentence.notes?.join(' ')).not.toContain('merge')
     })
   })
+
+  describe('a rollback question', () => {
+    function rollback(facts: Partial<Extract<AskFacts, { kind: 'rollback' }>>): AskFacts {
+      return {
+        kind: 'rollback',
+        operationId: 'op-1',
+        opKind: 'copy',
+        archiveSubkind: null,
+        startedBy: 'aiClient',
+        itemCount: 3,
+        itemsDone: 3,
+        executionStatus: 'done',
+        rest: false,
+        cautions: [],
+        ...facts,
+      }
+    }
+
+    it('says what the operation was in the log’s words, who started it, and what undo never does', () => {
+      const sentence = askSentence(rollback({}))
+      expect(sentence.title).toBe('Roll back an operation?')
+      expect(sentence.body).toBe('An agent wants to roll back this operation: Copied 3 items')
+      expect(sentence.notes).toEqual([
+        'Started by: AI client',
+        'Anything that changed since, or whose old place is taken, stays where it is. Nothing is overwritten.',
+      ])
+    })
+
+    it('says what happened to an operation that ended early, not what was planned', () => {
+      const sentence = askSentence(rollback({ itemsDone: 2, executionStatus: 'canceled' }))
+      expect(sentence.body).toBe(
+        'An agent wants to roll back this operation: Copied 2 items, then canceled (3 planned)',
+      )
+    })
+
+    it('names the protected place a restore would land in', () => {
+      const sentence = askSentence(
+        rollback({
+          opKind: 'move',
+          cautions: [
+            { why: 'landsInAutostart', path: '/Users/me/Library/LaunchAgents/x.plist', inside: null, more: 0 },
+          ],
+        }),
+      )
+      expect(sentence.notes?.join(' ')).toContain('/Users/me/Library/LaunchAgents/x.plist')
+    })
+
+    it('says a partial one picks up the rest', () => {
+      const sentence = askSentence(rollback({ rest: true, startedBy: 'user' }))
+      expect(sentence.notes?.[0]).toBe('Started by: You')
+      expect(sentence.notes?.[1]).toBe('Part of it was already rolled back, so this picks up the rest.')
+    })
+  })
 })

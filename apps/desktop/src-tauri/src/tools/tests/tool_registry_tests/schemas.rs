@@ -312,9 +312,10 @@ fn test_operations_rollback_schema() {
     let schema = &tool(&tools, "operations_rollback").input_schema;
     let props = schema.get("properties").unwrap();
     assert!(props.get("operationId").is_some());
-    // The dialog is the review: no parameter gets past it, and an old `autoConfirm` is refused.
+    // The person's yes is the review: no parameter gets past it, and an old `autoConfirm` is refused.
     assert_eq!(schema["additionalProperties"], json!(false));
-    assert_eq!(props.as_object().unwrap().len(), 1);
+    assert_eq!(props.as_object().unwrap().len(), 2);
+    assert!(props.get("dryRun").is_some());
 
     let required = schema.get("required").unwrap().as_array().unwrap();
     assert_eq!(required.len(), 1);

@@ -126,9 +126,6 @@ pub(crate) const BAD_SIZE: RefusalToken = RefusalToken("badSize");
 /// `cancelled`: Stop took the question or the call down before a person answered.
 pub(crate) const CANCELLED: RefusalToken = RefusalToken("cancelled");
 
-/// `cantReverse`: The operation's changes can't be reversed.
-pub(crate) const CANT_REVERSE: RefusalToken = RefusalToken("cantReverse");
-
 /// `changedWhileAsking`: What a person said yes to no longer describes what's there, or nobody was asked about what's there now (an end only just came online), so nothing ran.
 pub(crate) const CHANGED_WHILE_ASKING: RefusalToken = RefusalToken("changedWhileAsking");
 
@@ -225,7 +222,7 @@ pub(crate) const NOT_RESPONDING: RefusalToken = RefusalToken("notResponding");
 /// `notRollbackable`: The operation can't be rolled back (its detail says why).
 pub(crate) const NOT_ROLLBACKABLE: RefusalToken = RefusalToken("notRollbackable");
 
-/// `needsPerson` (from a transfer): The write takes protected ground along or merges into it, so it needs a person's yes, and nobody was asked (direct mode); `cautions` says which.
+/// `needsPerson` (from a transfer or a rollback): The call needs a person's yes, and nobody was asked (direct mode). A transfer takes protected ground along or merges into it (`cautions` says which); a rollback is of an operation the caller's own kind didn't start (`startedBy` says who did).
 pub(crate) const NEEDS_PERSON: RefusalToken = RefusalToken("needsPerson");
 
 /// `notRunning` (from `queue`): `pause` found an operation that isn't running (queued, or already over).
@@ -363,6 +360,9 @@ pub(crate) const NAME_NOT_PLAIN: RefusalToken = RefusalToken("nameNotPlain");
 /// `notUndoable` (from `rename_items` and `compress_items`): Undo can't reverse all of it and nobody was asked (direct mode), so it doesn't run; `reversibility` says why.
 pub(crate) const NOT_UNDOABLE: RefusalToken = RefusalToken("notUndoable");
 
+/// `restoreUnchecked` (from `operations_rollback`): The operation has too many entries to check where each would go back, so nothing happened; `operationId` names it. The user can roll it back in Cmdr.
+pub(crate) const RESTORE_UNCHECKED: RefusalToken = RefusalToken("restoreUnchecked");
+
 /// `sourceChanged` (from `rename_items` and `compress_items`): A source isn't what it was when the write was planned (or when the person said yes), so nothing happened; `path` names it.
 pub(crate) const SOURCE_CHANGED: RefusalToken = RefusalToken("sourceChanged");
 
@@ -398,6 +398,9 @@ pub(crate) const SOURCE_UNCHECKED: RefusalToken = RefusalToken("sourceUnchecked"
 
 /// `sourcesSpanVolumes` (from `tag_items` and a transfer): The paths are on more than one volume; `groups` names each group. One call is one operation and one undo, so send a call per volume.
 pub(crate) const SOURCES_SPAN_VOLUMES: RefusalToken = RefusalToken("sourcesSpanVolumes");
+
+/// `stillRunning` (from `operations_rollback`): The operation hasn't finished, so there's nothing to take back yet; `operationId` names it, and `queue` cancel stops it first.
+pub(crate) const STILL_RUNNING: RefusalToken = RefusalToken("stillRunning");
 
 /// `storageFull` (from `create_folder` and `create_file`): The volume is full.
 pub(crate) const STORAGE_FULL: RefusalToken = RefusalToken("storageFull");
@@ -446,7 +449,6 @@ pub(crate) const ALL: &[RefusalToken] = &[
     BAD_SIZE,
     BUSY,
     CANCELLED,
-    CANT_REVERSE,
     CHANGED_WHILE_ASKING,
     CLOUD_AI_NOT_ALLOWED,
     CLOUD_AI_OFF,
@@ -526,6 +528,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     READ_ONLY,
     REFUSED_IN_BACKGROUND,
     REMOTE_NOT_CONNECTED,
+    RESTORE_UNCHECKED,
     SCOPE_SPANS_VOLUMES,
     SELECTION,
     SET_BY_THEME,
@@ -538,6 +541,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     SOURCE_UNCHECKED,
     SOURCES_SPAN_VOLUMES,
     STALE_ANSWER,
+    STILL_RUNNING,
     STORAGE_FULL,
     TAB_LIMIT_REACHED,
     TAB_NOT_FOUND,
