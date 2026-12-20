@@ -154,4 +154,36 @@ describe('LoadingIcon: reading every row’s tags ("Reading tags…")', () => {
     const { target } = mountLive({ phase: tags(1_000) })
     expect(target.querySelector('.cancel-hint')).not.toBeNull()
   })
+
+  // Regression: tag chunks land in bursts (a local folder reads a chunk in milliseconds), and a CSS
+  // width transition retargeted every few ms crawls: the readout said 17,000 of 50,005 while the
+  // bar sat near the start (verified live in Chromium, 2026-12-20). The bar must follow the count
+  // directly, so its fill carries no width transition.
+  it('draws the bar without a width transition, so a burst of ticks moves it as far as the count', () => {
+    const { target, props } = mountLive({ phase: tags(500, 50_005) })
+    props.phase = tags(17_000, 50_005)
+    flushSync()
+    const fill = target.querySelector('.fill')
+    expect(fill?.classList.contains('instant')).toBe(true)
+    expect((fill as HTMLElement).style.width).toBe(`${String((17_000 / 50_005) * 100)}%`)
+  })
+
+  it('says why it is happening, between the readout and the Esc hint, and speaks it once', () => {
+    const { target, props } = mountLive({ phase: tags(1_000) })
+    const why = target.querySelector('.why-hint')
+    expect(why?.textContent.trim()).toBe('This happens because your files are sorted by tags.')
+    expect(why?.getAttribute('role')).toBe('status')
+    const order = [...target.querySelector('.loading-container')!.children]
+    expect(order.indexOf(why!)).toBeGreaterThan(order.indexOf(target.querySelector('.phase-bar')!))
+    expect(order.indexOf(why!)).toBeLessThan(order.indexOf(target.querySelector('.cancel-hint')!))
+
+    props.phase = tags(50_000)
+    flushSync()
+    expect(target.querySelector('.why-hint')).toBe(why)
+  })
+
+  it('shows no why line for other phases', () => {
+    const { target } = mountLive({ phase: indexLoad(48 * MB) })
+    expect(target.querySelector('.why-hint')).toBeNull()
+  })
 })

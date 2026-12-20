@@ -5,6 +5,7 @@
         ariaLabel,
         ariaValuetext,
         animated = true,
+        instant = false,
     }: {
         /** 0–1, or `null` when the total is unknown: an indeterminate (busy) bar with no value. */
         value: number | null
@@ -17,6 +18,10 @@
          *  so a bar that's halted (a paused operation) passes `false` and sits
          *  still. Reduced motion drops the sweep regardless. */
         animated?: boolean
+        /** Follow the value with no width transition. A source that ticks every few milliseconds
+         *  (a burst of chunks) retargets a transition faster than it can run, and the bar crawls
+         *  far behind the number beside it; a bar like that moves directly. */
+        instant?: boolean
     } = $props()
 
     const indeterminate = $derived(value === null)
@@ -34,7 +39,7 @@
     aria-label={ariaLabel}
     aria-valuetext={ariaValuetext}
 >
-    <div class="fill" class:animated={animated && !indeterminate} class:indeterminate style={fillStyle}></div>
+    <div class="fill" class:animated={animated && !indeterminate} class:indeterminate class:instant style={fillStyle}></div>
 </div>
 
 <style>
@@ -70,6 +75,10 @@
         border-radius: inherit;
         transition: width 0.15s ease-out;
         overflow: hidden;
+    }
+
+    .fill.instant {
+        transition: none;
     }
 
     /* The sweep is decoration on top of the width, so it goes away entirely
