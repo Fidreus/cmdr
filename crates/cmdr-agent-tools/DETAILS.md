@@ -9,6 +9,27 @@ core-only binary (#1997) can host the same handlers (`docs/specs/agent-access-pl
 handlers stay in the app's `tools/`: `apps/desktop/src-tauri/src/tools/DETAILS.md` § The rule, "Decision: a module for
 pane-driven handlers, a crate for path-addressed ones".
 
+## Module map
+
+- **host/**: `Host` (plain values as fields; one seam trait per file: `volume_facts.rs`, `disk_access.rs`,
+  `log_reads.rs`, `settled_ops.rs`, `about.rs`, `live_search.rs`, `index_reads.rs`, `live_listing.rs`, `space.rs`,
+  `tags.rs`, `content_gate.rs`) and `HostBuilder`.
+- **place/**: `Location`, the one pure resolver over `VolumeFacts`, the miss shape, and the same-share proof. The app
+  re-exports it under `crate::location::*` and answers the `VolumeFacts` seam.
+- **read/**: the path-addressed reads: `about_item`, `search`, `sizes.rs` (`folder_sizes`: many sizes, each with its
+  coverage, no live walk), and `listing/` (`list_dir`: the index, one bounded live read, or an offline index, with
+  honest coverage; `stat.rs`: the bounded stat both reuse).
+- **write/**: the write tools (`create_*`, `tag_items`, and `copy`, `move`, `trash`, `rename`, `compress` `_items`, and
+  `extract_archive`) and the transfer layer they run on (gate over every end, held destination). **path_fields.rs**:
+  path fields off request types.
+- **ctx.rs**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. **jobs/**: operations by id (`queue`,
+  `operations_list` / `operations_get`, `operations_rollback`, `operation_status`). **schemas.rs**: one fn per tool.
+- **tool.rs** + **json.rs**: the typed unit (`Tool`, `WireRefusal`, `Failure`) and its one JSON adapter (decode, run,
+  shape, failure mapping, the schema derive).
+- **budget.rs**: the one size estimate and result fitter. **shown.rs**, **params.rs**, **index_status.rs**: shapers the
+  app's tools share.
+- Build history and per-tool decisions: `docs/specs/agent-access-tools-plan.md`.
+
 ## What it owns, and what it doesn't
 
 - **Owns**: each path-addressed tool's handler and schema; the `Host` and the call types; the one result fitter and size
@@ -233,7 +254,7 @@ and the engine's `plan_reversibility` verdict), so a `dryRun` answers the plan a
 - **The engine says which create it did**: `CreateOutcome::{Created(path), ArchiveEditStarted(operation id)}`, so the
   answer never guesses from a string or from the undo verdict (the verdict is still the dry run's `reversibility`).
 
-## `extract_archive` (`crates/cmdr-agent-tools/src/write/extract.rs`, M8c)
+## `extract_archive` (`crates/cmdr-agent-tools/src/write/extract.rs`)
 
 An extract is a copy whose sources are an archive's top-level entries, so it runs over the transfer layer below and adds
 no safety check of its own. `path` is an archive or a folder inside one; `destination`, `destinationVolumeId`,
@@ -274,8 +295,20 @@ and the journal call it a copy, so undo and `operation_status` read it as one).
   (`.ssh` refuses `protected`, wherever it sits and in whatever case) and as a landing (`LaunchAgents` refuses
   `writeProtected`); a deeper one is judged by the engine where it lands, left out and listed in `operation_status`'s
   `outcome.leftOut`. A link member stays in the archive. ❌ Nothing here classifies a name.
+- **A bomb is judged from the directory before a byte lands** (`crates/cmdr-agent-tools/src/write/extract/shape.rs`,
+  `looksLikeBomb`, with `sign` and the declared and packed sizes): `ratio` (the whole archive past 200 to 1),
+  `entryRatio` (one entry past 500 to 1), `nestedArchive` (an entry named like an archive, 16 KiB or more, shrinking
+  past 20 to 1: packed data doesn't pack, so that's repetition, the `42.zip` shape), and `overlap`
+  (`ArchiveIndex::zip_entries_overlap`: entries sharing bytes, a zip quine's trick, at any ratio). The two ratios need
+  64 MiB declared (a small file of zeros is harmless; the byte stop bounds it). Numbers (`zip -9`, 2026-12-20): source
+  and docs 1.8–3.6 to 1, a 1.9 MB log 13 to 1, a lockfile 4 to 1, 100 MiB of zeros 1,027 to 1 (deflate's ceiling is
+  about 1,032). It outranks the size limit in the walk, so a huge bomb says "unpacks to N from M". **`force: true`**
+  skips this and the three limits (`Limits::forced`), nothing else: the gate, the scoped yes, protected ground, and the
+  byte budget clamped to the destination's free space less the margin all still run (cells: the refusal, the forced
+  extract on a 500 MiB and a 3 MiB fake destination, forced past tiny limits, forced into credentials still
+  `writeProtected`).
 - **The refusal type wraps the layer's** (`ExtractRefusal`: its own `ExtractOnly`, or a `TransferRefusal`, untagged), so
-  M9's tools can add their tokens without touching this one and a token means one thing across tools.
+  the other transfer tools can add their tokens without touching this one and a token means one thing across tools.
 - **Cancel is the engine's**, as for `copy_items`. **Undo reads an original inside an archive through its route**
   (`VolumeLookup::serving`, which the app answers with the volume manager's `resolve`), so rolling an extract back
   removes the landed copies for an agent and a person alike; an archive entry that lists no size (a bare `.gz`) counts
@@ -324,37 +357,36 @@ operation the engine holds (queued, running, paused), then runs `Operations::rol
 
 ## The transfer layer (`crates/cmdr-agent-tools/src/write/transfer.rs`, `gate.rs`)
 
-What copy and move (and trash, compress, and rename after them, #1993 M9) share. `copy_items`
-(`crates/cmdr-agent-tools/src/write/copy.rs`, M8b2) is a typed `Tool` over it: its request is `TransferRequest`
-(`paths`, `volumeId`, `destination`, `destinationVolumeId`, `onConflict`, `dryRun`), its answer `TransferAnswer`, its
-refusal `TransferRefusal`, and its `run` is `transfer::start`. `move_items`
-(`crates/cmdr-agent-tools/src/write/move_items.rs`, M9a) is the same shape over `TransferKind::Move` (its `dryRun`
-answers `wouldMove`, and `started` says `move`). The host's ask calls `plan_transfer`, and a handler `start_transfer`,
-over the same request. ❌ A tool adds no check of its own: whatever keeps a copy or a move safe lives in the layer, so
-no tool can run around it.
+What copy and move (and trash, compress, and rename after them) share. `copy_items`
+(`crates/cmdr-agent-tools/src/write/copy.rs`) is a typed `Tool` over it: its request is `TransferRequest` (`paths`,
+`volumeId`, `destination`, `destinationVolumeId`, `onConflict`, `dryRun`), its answer `TransferAnswer`, its refusal
+`TransferRefusal`, and its `run` is `transfer::start`. `move_items` (`crates/cmdr-agent-tools/src/write/move_items.rs`)
+is the same shape over `TransferKind::Move` (its `dryRun` answers `wouldMove`, and `started` says `move`). The host's
+ask calls `plan_transfer`, and a handler `start_transfer`, over the same request. ❌ A tool adds no check of its own:
+whatever keeps a copy or a move safe lives in the layer, so no tool can run around it.
 
 - **`crates/cmdr-agent-tools/src/write/carried.rs`** turns the engine's walk of what a rename or a trash would take
   whole into the cautions the question names (one per source and side, the first entry found, how many more). It matches
   entries to sources on the TYPED spelling (the walk reports `x/p` for `x/./p`), ❌ never raw request text, or an entry
   no caution names would ride a person's yes. The plan's walk takes the call's cancel (`plan_transfer` and `plan_trash`
   take a token; a stopped walk fails closed).
-- **`trash_items`** (`crates/cmdr-agent-tools/src/write/trash.rs`, M9a) has no destination, so it has its own small
-  request (`TrashRequest`: `paths`, `volumeId`, `dryRun`) and plan (`trash::plan`, which the host's ask calls as
-  `plan_trash`), over the layer's own steps: the same placing and one-volume grouping, the same intent, fingerprint,
-  `answers_for`, `intent_to_run` (the consent switch), and `held_to_the_yes` (the start's check against what the
-  question showed), and the same `TransferRefusal`. What it adds: (1) sources go through `gate::check_leaving_sources`,
-  ❌ never `check_sources` alone, since a trash takes a source out of its place whole like a rename (Cmdr's own data
-  refuses `holdsCmdrData`; a source above an anchored rule is a caution). (2) **A place with no Trash refuses
-  `noTrashHere` in the plan**, before any walk and before anyone is asked, from the engine's own verdict
-  (`plan_reversibility` for a trash: `NoTrashHere` where `Volume::has_trash()` is false, `ZipEditUnsupported` for an
-  archive). A source the engine can't place at all (`PlacesUnresolved`) is `sourceUnchecked`, ❌ never `noTrashHere`:
-  "retry" is true there, "delete it yourself" isn't. A dry run refuses the same. (3) **A folder carries what it holds**:
-  the plan asks the engine for every protected entry under each folder source (`Operations::protected_a_move_carries`
-  with no destination), so the question names them and the yes covers exactly them; the engine walks again after
-  admission (`local_trash_start`) and refuses `HoldsProtected` on one the yes didn't cover, before `trashItemAtURL`
-  runs. The start only re-runs the gate and holds the yes (`held_to_the_yes`), since a trash re-walk here would be a
-  second copy of the engine's. (4) Undo's verdict is the engine's: `FullyRollbackable` where the platform reports where
-  an item landed (macOS), `Unknown(trashLocationUnreported)` on Linux, which never runs under `requires_rollbackable`.
+- **`trash_items`** (`crates/cmdr-agent-tools/src/write/trash.rs`) has no destination, so it has its own small request
+  (`TrashRequest`: `paths`, `volumeId`, `dryRun`) and plan (`trash::plan`, which the host's ask calls as `plan_trash`),
+  over the layer's own steps: the same placing and one-volume grouping, the same intent, fingerprint, `answers_for`,
+  `intent_to_run` (the consent switch), and `held_to_the_yes` (the start's check against what the question showed), and
+  the same `TransferRefusal`. What it adds: (1) sources go through `gate::check_leaving_sources`, ❌ never
+  `check_sources` alone, since a trash takes a source out of its place whole like a rename (Cmdr's own data refuses
+  `holdsCmdrData`; a source above an anchored rule is a caution). (2) **A place with no Trash refuses `noTrashHere` in
+  the plan**, before any walk and before anyone is asked, from the engine's own verdict (`plan_reversibility` for a
+  trash: `NoTrashHere` where `Volume::has_trash()` is false, `ZipEditUnsupported` for an archive). A source the engine
+  can't place at all (`PlacesUnresolved`) is `sourceUnchecked`, ❌ never `noTrashHere`: "retry" is true there, "delete
+  it yourself" isn't. A dry run refuses the same. (3) **A folder carries what it holds**: the plan asks the engine for
+  every protected entry under each folder source (`Operations::protected_a_move_carries` with no destination), so the
+  question names them and the yes covers exactly them; the engine walks again after admission (`local_trash_start`) and
+  refuses `HoldsProtected` on one the yes didn't cover, before `trashItemAtURL` runs. The start only re-runs the gate
+  and holds the yes (`held_to_the_yes`), since a trash re-walk here would be a second copy of the engine's. (4) Undo's
+  verdict is the engine's: `FullyRollbackable` where the platform reports where an item landed (macOS),
+  `Unknown(trashLocationUnreported)` on Linux, which never runs under `requires_rollbackable`.
 
 - **`dryRun`** answers a fresh plan (`wouldCopy`: each item's `path`, `name`, and `result`, which is `lands`,
   `skippedTaken`, or `landsBesideTaken`; plus `into`, `onConflict`, `foldersMerge`, the `cautions` a person would be
@@ -425,9 +457,9 @@ no tool can run around it.
   asked per entry (`crates/cmdr-operations/DETAILS.md` § "An agent's write: answers at start"). A person's transfer
   follows as before. What stays open (pre-4.23 Samba, a selected remote link, hard links) is in `docs/threat-model.md` §
   "8. Cloud AI providers and prompt injection".
-- **Not covered here**: trash, compress, and rename starts (M9). The gate fns they need (`check_leaving_sources` for a
-  trash's and a rename's sources, ❌ never `check_sources` alone; `check_sources` for a compress, which reads in place;
-  `check_new_path`) and their cells are built; compress takes no `ExpectedSources` in the engine today.
+- **Which gate fn each start calls**: `check_leaving_sources` for a trash's and a rename's sources (❌ never
+  `check_sources` alone); `check_sources` for a compress, which reads in place; `check_new_path` for a new name. The
+  engine's compress takes no `ExpectedSources`, so its start re-reads the sources itself.
 
 ## The card read (`about_item`)
 
@@ -441,8 +473,8 @@ lookup).
 - **The answer** keeps its words in `shape`: `howCmdrKnows` (one sentence per row, exhaustive over `FactKind`), and the
   two `notes` (`stillGathering`, `refusedInBackground`). A miss is an `Ok` answer.
 - **The request refuses by field**: an empty `path`, a `path` or `volumeId` that isn't text, each `invalidParams` naming
-  the field (the schema gate's required check passes all three). An empty `volumeId` still counts as absent. Accepted by
-  the lead (2026-12-19) as consistent with the typed decode.
+  the field (the schema gate's required check passes all three). An empty `volumeId` still counts as absent. Consistent
+  with the typed decode.
 - **Decision: the biggest-card cell runs here, over a `Speak` of the longest words**, not the app's. The result has no
   list a model could page, so its largest shape must fit whole.
 
@@ -511,7 +543,7 @@ with when its index was last walked.
 
 ## `list_dir` (`read/listing/`)
 
-Moved from the app (#1993 M3b), then typed (a `Tool`, `ListDir`): its words are unchanged, bar the refusals below.
+Moved from the app, then typed (a `Tool`, `ListDir`): its words are unchanged, bar the refusals below.
 
 - **Name order is the panes'** (#2107): `sort_and_page` ranks names with `Host::name_collator()` (one `NameKey` per
   row), puts folders first under `sortBy: "name"` in both directions (each group flips on `desc`), and breaks a tie on
@@ -554,10 +586,9 @@ Moved from the app (#1993 M3b), then typed (a `Tool`, `ListDir`): its words are 
 
 ## `folder_sizes` (`crates/cmdr-agent-tools/src/read/sizes.rs`)
 
-How big each of up to 200 files and folders is, with the coverage each size earned (#1993 M5). A typed `Tool`
-(`FolderSizes`: `FolderSizesRequest` in, `FolderSizesAnswer` out, no refusal of its own; a count outside 1–200 or an
-empty path is `invalidParams` on `paths`). `paths` is declared by type (`ReadPathText`), so the path door reads it as a
-read.
+How big each of up to 200 files and folders is, with the coverage each size earned. A typed `Tool` (`FolderSizes`:
+`FolderSizesRequest` in, `FolderSizesAnswer` out, no refusal of its own; a count outside 1–200 or an empty path is
+`invalidParams` on `paths`). `paths` is declared by type (`ReadPathText`), so the path door reads it as a read.
 
 - **Where a size comes from**, per path, in `list_dir`'s own order across a proven share's members: (1) a live index's
   row (`IndexReads::entry`): a folder's recursive total (`dir_stats`), a file's size; (2) one bounded live stat of a
@@ -645,51 +676,50 @@ question (`refuse_unasked_ground`), `hold_sources` (the sources as planned, for 
 
 ## The public surface
 
-Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-20, at M1 + M2 + M3a + TC1 + M3b + M4 + M6
+Capped by `index-crate-isolation` at exactly what's exposed (`scripts/check/checks/index-crate-isolation-ceilings.go`):
+57 root promises, five public modules, 71 items in them. Item by item:
 
-- M7 + M5 + M8b1 + M8b2 + M9a + M10b): 57 root promises, five public modules, 71 items in them. Item by item:
-
-* **Shared shapers (8)**: `is_false`, `holds_escape`, `shown`, `shown_opt`, `shown_location` (M3b: the `location`
-  serializer the app's pane tools share), `string_list_param`, `status_token`, `freshness_token`. The app's tools and
-  the crate's both read them, so one copy (`is_zero` is crate-private: no app tool reads it).
-* **`pub mod schemas` (19 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
+- **Shared shapers (8)**: `is_false`, `holds_escape`, `shown`, `shown_opt`, `shown_location` (the `location` serializer
+  the app's pane tools share), `string_list_param`, `status_token`, `freshness_token`. The app's tools and the crate's
+  both read them, so one copy (`is_zero` is crate-private: no app tool reads it).
+- **`pub mod schemas` (19 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
   `operations_rollback`, `operation_status`, `about_item`, `search`, `list_dir`, `folder_sizes`, `create_folder`,
   `create_file`, `tag_items`, `copy_items`, `move_items`, `trash_items`, `rename_items`, `compress_items`,
   `extract_archive`. One fn per tool, named after it, so the app's table names `cmdr_agent_tools::schemas::<tool>()`.
-* **`pub mod jobs` (8 items)**: the job tools' handlers, `operations_rollback`'s `plan_rollback` (the host's ask plans a
+- **`pub mod jobs` (8 items)**: the job tools' handlers, `operations_rollback`'s `plan_rollback` (the host's ask plans a
   rollback against the journal's own gate), and the `RollbackPlan` it answers, which the host words as a question.
-* **`pub mod read` (9 items)**: the handlers `about_item`, `search`, `list_dir`, and `folder_sizes`; `human_size`, the
+- **`pub mod read` (9 items)**: the handlers `about_item`, `search`, `list_dir`, and `folder_sizes`; `human_size`, the
   one spoken-size formatter (`≥` and `~` inside the string) the app's about card shares with `list_dir`; and the four
   fns `ai_search` (which stays in the app because it calls the model) reaches the run and the shaping through:
   `run_search`, `shape_ai_search`, `row_limit`, and `wait_budget`.
-* **`pub mod write` (17 items, M7 + M8b1 + M8b2 + M8c + M9a + M9b)**: the nine write tools' handlers, `plan_trash`,
-  `plan_rename`, `plan_compress`, and `plan_extract` (the ask's plan for a tool that doesn't ride `plan_transfer`'s
-  request), and the transfer layer's `TransferKind`, `plan_transfer`, and `start_transfer`.
+- **`pub mod write` (17 items)**: the nine write tools' handlers, `plan_trash`, `plan_rename`, `plan_compress`, and
+  `plan_extract` (the ask's plan for a tool that doesn't ride `plan_transfer`'s request), and the transfer layer's
+  `TransferKind`, `plan_transfer`, and `start_transfer`.
 
-* **Call types (6)**: `CallCtx`, `Consent`, `WriteIntent`, `ToolFailure`, `ToolAnswer`, every handler's signature, and
-  `Caution` (M8b1), a `WriteIntent` field the host's question words.
-* **The host (2)**: `Host`, `HostBuilder`. No `HandleType`: `Host` is a struct of values and seams, not a handle with
+- **Call types (6)**: `CallCtx`, `Consent`, `WriteIntent`, `ToolFailure`, `ToolAnswer`, every handler's signature, and
+  `Caution`, a `WriteIntent` field the host's question words.
+- **The host (2)**: `Host`, `HostBuilder`. No `HandleType`: `Host` is a struct of values and seams, not a handle with
   behavior.
-* **Seams (15)**: `VolumeFactsSource` (M1); `DiskAccess` and its `DiskAccessFact` (M3a); `OperationLogReads`,
-  `SettledOps`, and the two types a `SettledOps` host fills, `SettledOp` and `SettledEnding` (M2); `IndexReads` and its
-  `IndexVolumeFact`, `LiveListing`, and `Space` (M3b); `LiveSearch` and its `LiveSearchError` (M4); `About` and the
-  `AboutLookup` it answers (M6). A host implements or builds each, so each is a promise by nature; each later seam adds
-  its trait (and its answer type, if it has one).
-* **The fitter and estimate (5)**: `fit_to_result_budget`, `FittedItems`, `estimate_serialized_tokens`,
+- **Seams (15)**: `VolumeFactsSource`; `DiskAccess` and its `DiskAccessFact`; `OperationLogReads`, `SettledOps`, and the
+  two types a `SettledOps` host fills, `SettledOp` and `SettledEnding`; `IndexReads` and its `IndexVolumeFact`,
+  `LiveListing`, and `Space`; `LiveSearch` and its `LiveSearchError`; `About` and the `AboutLookup` it answers. A host
+  implements or builds each, so each is a promise by nature; each later seam adds its trait (and its answer type, if it
+  has one).
+- **The fitter and estimate (5)**: `fit_to_result_budget`, `FittedItems`, `estimate_serialized_tokens`,
   `estimate_tokens_str`, `CHARS_PER_TOKEN_ESTIMATE`. Single-sourced here for the app's agent and tools alike.
-* **The `Tags` seam (7, M7)**: the trait and the six types it speaks (`TagChange`, `TagAction`, `TagColor`,
-  `TagsWritten`, `TagSkip`, `TagSkipReason`); a host with Finder tags implements it.
-* **The `ContentGate` seam (4, M7 + M8b1)**: the trait (six questions: `write_target`, `write_source`, `place_identity`,
+- **The `Tags` seam (7)**: the trait and the six types it speaks (`TagChange`, `TagAction`, `TagColor`, `TagsWritten`,
+  `TagSkip`, `TagSkipReason`); a host with Finder tags implements it.
+- **The `ContentGate` seam (4)**: the trait (six questions: `write_target`, `write_source`, `place_identity`,
   `holds_under`, `sits_in`, `lands_in`), its `WriteTargetRefusal` fact, the `PlaceIdentity` it reads, and
   `leave_out_hook`, the one fn that turns the gate into the engine's protected-entries hook so a single rule feeds both.
   The transfer layer adds `TransferKind`, `plan_transfer`, and `start_transfer` to `pub mod write`: the ask plans the
   intent a person is shown, and the start runs from what they agreed to.
-* **The path door's list (3, M7)**: `path_fields`, `PathField`, `PathUse`: the app's path door can't name a crate tool's
+- **The path door's list (3)**: `path_fields`, `PathField`, `PathUse`: the app's path door can't name a crate tool's
   path fields itself, and a list kept beside the tool would be the second definition the types replace.
-* **The typed tools' token list (1)**: `refusal_tokens()`, the refusal tokens the crate's typed tools can answer, which
+- **The typed tools' token list (1)**: `refusal_tokens()`, the refusal tokens the crate's typed tools can answer, which
   the app's `tools/refusal_tokens.rs` checks itself against (one token, one meaning, across every door). The unit and
   the adapter (`Tool`, `json::run`) stay crate-private: the surface is still one handler fn and one schema fn per tool.
-* **`pub mod place` (19 items, M1)**: `Location`, `LocationInput`, `ResolvedLocation`, `LocationMiss`, `NearbyVolume`,
+- **`pub mod place` (19 items)**: `Location`, `LocationInput`, `ResolvedLocation`, `LocationMiss`, `NearbyVolume`,
   `resolve`, `volume_root`, `RootSources`, `VolumeFact`, `VolumeFacts`, `IndexSources`, `LocationMissResult`,
   `MissToken`, `volume_not_connected`, `ShareIdentity`, `ServerGuidFact`, `Via`, `VolumeKind`, `connection_state_token`.
   The resolver's whole contract: dozens of app callers and every later path tool speak it, so it's one module rather

@@ -11,8 +11,9 @@ the same handlers later.
 ([#1990](https://github.com/getcmdr/cmdr/issues/1990)) is answered in
 `docs/notes/agent-access/rollbackable-before-start.md`; § Rollbackability folds it in.
 
-**Status**: planned 2026-12-19; review rounds 1–4 folded in. M7 built (corrections below). Four calls were decided by
-David on 2026-12-19 (§ Decided by David), all as recommended.
+**Status**: built (M0–M11), with the corrections in each milestone's Built note. The close-out E2E is
+`apps/desktop/test/e2e-playwright/mcp-path-tools.spec.ts`. Four calls were decided by David on 2026-12-19 (§ Decided by
+David), all as recommended.
 
 ## Loud rules (every milestone, every agent)
 
@@ -690,6 +691,9 @@ own.
   planner. Cancel mid-extract rides the engine's copy cells (no deterministic tool-level cell).
 - The tool-ask dialog reads as a copy with the archive as each item's folder; new rail labels
   `askCmdr.tool.extractArchive.*` (English only).
+- **Zip-bomb check (2026-12-20)**: a ratio, nested-archive, or overlap shape refuses `looksLikeBomb` before anything
+  starts; `force: true` skips it and the limits, never the free-space stop. Signs and numbers:
+  `crates/cmdr-agent-tools/DETAILS.md` § `extract_archive`.
 
 ### M9a: `move_items` and `trash_items`
 
