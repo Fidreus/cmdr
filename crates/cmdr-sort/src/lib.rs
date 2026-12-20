@@ -35,6 +35,9 @@ pub enum SortColumn {
     Created,
     /// By when the item was added to its folder (macOS APFS and HFS+ only).
     Added,
+    /// By Finder tag names, in each file's own tag order. Untagged rows rank last
+    /// in both directions. Falls back to Name where the volume can't read tags.
+    Tags,
 }
 
 /// Sort order (ascending or descending).
@@ -84,6 +87,7 @@ mod tests {
             (SortColumn::Modified, "modified"),
             (SortColumn::Created, "created"),
             (SortColumn::Added, "added"),
+            (SortColumn::Tags, "tags"),
         ];
         for (column, word) in columns {
             assert_eq!(wire(column), format!("\"{word}\""));

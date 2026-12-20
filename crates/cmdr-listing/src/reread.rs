@@ -265,7 +265,7 @@ impl Inner {
         generation: ReadGeneration,
     ) -> (RefreshOutcome, Recheck) {
         let indexed = prepared.indexed();
-        let (entries, overlay_rows, dates) = prepared.into_parts();
+        let (entries, overlay_rows, dates, tags) = prepared.into_parts();
         // Both resolved before the lock: each asks the host.
         let visibility = self.scratch_visibility();
         let collator = self.collator();
@@ -284,7 +284,7 @@ impl Inner {
         let recheck = listing.patch_log.landing(generation);
         listing.reconcile_scratch(listing_id, visibility, &publish);
         listing.touch();
-        let effective_moved = listing.set_listed_dates(dates);
+        let effective_moved = listing.set_listed_dates(dates, tags);
         let mut entries = entries;
         sort_entries(&collator, &mut entries, listing.effective());
         let changes = listing.replace_entries(entries, visibility);

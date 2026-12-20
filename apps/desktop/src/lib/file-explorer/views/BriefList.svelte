@@ -27,6 +27,8 @@
     import InlineRenameEditor from '../rename/InlineRenameEditor.svelte'
     import RenameOverlay from '../rename/RenameOverlay.svelte'
     import { shouldMountRenameEditor } from '../rename/rename-mount'
+    import { paneWantsTags } from '../pane/tags-wanted'
+    import { hasCapability } from '#lib/platform/index.js'
     import {
         getImageIndexBadge,
         getFolderCoverageBadge,
@@ -493,6 +495,13 @@
                 onSyncStatusRequest,
                 onIndexStatusRequest,
                 onFolderCoverageRequest,
+                wantsTags: paneWantsTags({
+                    colorTags: hasCapability('colorTags'),
+                    viewMode: 'brief',
+                    tagsColumnShown: false,
+                    showTagsSetting: getShowTags(),
+                    sortBy,
+                }),
                 force,
             })
             if (result && capturedEpoch === fetchEpoch && capturedListingId === listingId) {

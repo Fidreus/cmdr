@@ -14,4 +14,5 @@ export const SORT_BY_COMMANDS: Record<SortColumn, CommandId> = {
   modified: 'sort.byModified',
   created: 'sort.byCreated',
   added: 'sort.byAdded',
+  tags: 'sort.byTags',
 }

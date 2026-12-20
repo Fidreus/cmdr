@@ -78,6 +78,7 @@ function makeCache() {
     onSyncStatusRequest: () => undefined,
     onIndexStatusRequest: () => undefined,
     onFolderCoverageRequest: () => undefined,
+    wantsTags: () => false,
   }
   return createFullListCache(deps)
 }

@@ -67,7 +67,11 @@ impl From<ListingLookupError> for CompareDirectoriesError {
     fn from(err: ListingLookupError) -> Self {
         match err {
             ListingLookupError::Gone { listing_id } => Self::Gone { listing_id },
-            ListingLookupError::Changed { listing_id } => Self::Changed { listing_id },
+            // A comparison never waits on a re-sort, so this can't reach it; a pane whose
+            // sort was replaced reads as rows that moved on.
+            ListingLookupError::Changed { listing_id } | ListingLookupError::Superseded { listing_id } => {
+                Self::Changed { listing_id }
+            }
         }
     }
 }

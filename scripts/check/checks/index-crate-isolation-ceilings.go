@@ -440,13 +440,22 @@ var surfaceGuardedCrates = []struct {
 		// flight isn't in the cache yet, so it would land a listing and a watcher
 		// nobody ends until the 6 h reaper), nor a fold into `end` (one listing's close
 		// and "the whole frontend is gone" are different promises).
+		//
+		// Three methods, two root promises, and two seam items, 2026-12-20 (#2129, the tags
+		// sort): `resort_settled` (a re-sort to Tags waits for the tag sweep, which the
+		// synchronous `resort` can't; ❌ not a fold into `resort`, whose demo and test callers
+		// are synchronous), `set_wants` (what a pane wants read: ❌ not a fold into
+		// `set_include_hidden`, which answers a resort), and `wanting_tags` (the host asks
+		// before a watcher's tag re-read, so no tag I/O happens for a pane that wants none).
+		// Root: `ListingWants` (`set_wants`'s argument) and `TagReads` (`EffectiveSort::resolve`'s
+		// answer about the volume). Seam: `TagReader` and its no-op `NoTags`.
 		Name:       "cmdr-listing",
 		HandleType: "Listings",
 		Ceilings: surfaceCeilings{
-			RootPromises:   43,
-			HandleMethods:  50,
+			RootPromises:   45,
+			HandleMethods:  53,
 			PublicModules:  1,
-			SubsystemItems: 20,
+			SubsystemItems: 22,
 		},
 	},
 	{

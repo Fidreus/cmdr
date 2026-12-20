@@ -507,12 +507,14 @@ record (`Volume::supported_dates`, the matrix in `crates/cmdr-fs/DETAILS.md` § 
 asking for Added on an smbfs mount gets Modified order.
 
 - **Decision: `EffectiveSort` is a type whose only constructor is
-  `EffectiveSort::resolve(requested, order, dir_mode, supported)`, and `entry_comparator` and `sort_entries` take
+  `EffectiveSort::resolve(requested, order, dir_mode, supported, tags)`, and `entry_comparator` and `sort_entries` take
   nothing else.** Why: the fallback rule lives in ONE function, and a sort site that forgets it doesn't compile. Rule:
-  Created or Added that `supported` lacks becomes Modified; every other column, the order, and the directory mode stay
-  as asked, except on a volume whose Modified is a LAST USE (`supported.modified_is_last_use`, the Servers list): there
-  a row with no date (never used) ranks after every dated one in both orders, A→Z among themselves, and `AlwaysByName`
-  resolves to `LikeFiles`, since every row is a folder standing for a place the person orders by use (pinned by
+  Created or Added that `supported` lacks becomes Modified, and Tags becomes Name where `tags` says the volume can't
+  hold Finder tags (`TagReads`, answered by the host's `TagReader::reads_tags` per read); every other column, the order,
+  and the directory mode stay as asked, except on a volume whose Modified is a LAST USE
+  (`supported.modified_is_last_use`, the Servers list): there a row with no date (never used) ranks after every dated
+  one in both orders, A→Z among themselves, and `AlwaysByName` resolves to `LikeFiles`, since every row is a folder
+  standing for a place the person orders by use (pinned by
   `sorting_effective_test.rs::a_last_use_date_sorts_folders_by_use_with_the_never_used_last_in_both_orders`).
 - **Decision: `CachedListing` stores the requested column plus the reading volume's `SupportedDates`, and `effective()`
   derives the column.** Why: no stored effective column can drift from its inputs, and nothing holding a resolved column
@@ -600,7 +602,7 @@ at `i` GOES. Applying the un-inverted permutation scrambles the whole listing wi
 
 ## The public surface is capped
 
-`index-crate-isolation` holds this crate to 43 root promises, 49 `Listings` methods, one public module (`host`), and 20
+`index-crate-isolation` holds this crate to 45 root promises, 53 `Listings` methods, one public module (`host`), and 22
 public items inside it. The numbers are exactly what the crate exposes, with no headroom, so an addition has to be
 argued for. Everything counted exists for a named caller:
 
@@ -636,6 +638,11 @@ argued for. Everything counted exists for a named caller:
   poller): the ten oracle methods (`authoritative_listing` through `summaries`) and `ListingSummary`.
   `open_listing_paths` is the NFS poller's: the directories one volume's panes show, a typed question rather than a read
   of the `summaries` triage snapshot.
+- **Finder tags** (#2129): `set_wants` with `ListingWants` (what a pane wants read; the sweep runs only while tags are
+  wanted), `resort_settled` (a re-sort to Tags waits for every row's tags, which the synchronous `resort` can't), and
+  `wanting_tags` (the host filters a watcher's tag re-read to the panes that want tags). `TagReads` is what
+  `EffectiveSort::resolve` is told about the volume, and `TagReader` with its no-op `NoTags` is the seam that reads them
+  (§ "Finder tags").
 - **Sorting outside a listing** (search results, the local reader): `SortColumn`, `SortOrder`, `DirectorySortMode`
   (re-exported from `cmdr-sort`, so a crate that only names a sort skips this engine: `crates/cmdr-sort/DETAILS.md`),
   `EffectiveSort`, `SortableEntry`, `entry_comparator`, `sort_entries`, `NameCollator`, and `Listings::collator`.
@@ -1033,17 +1040,18 @@ registry.
 **Why deferred, visible-range-first.** A `getxattr` for tags costs **~15 µs/file** (benchmarked 2026-06-28, synthetic
 200k-file dir, warm), ≈6× the per-entry `lstat` the core listing already pays (the `_kMDItemUserTags` namespace isn't
 free). So `list_directory_core` never touches tags; the frontend calls `enrich_tags(listing_id, paths)` for the visible
-range (mirroring the custom-folder-icon prefetch), and a background sweep backfills the rest. Visible range (~100 rows)
-≈ 1.5 ms; a full 200k sweep ≈ 3 s, off the render path. On a direct SMB share the same read is a network round trip,
-pipelined over smb2: about 1,100 files a second (`docs/notes/smb-finder-tags-2026-10-31.md`).
+range (mirroring the custom-folder-icon prefetch), and the engine's background sweep backfills the rest (below). Visible
+range (~100 rows) ≈ 1.5 ms; a full 200k sweep ≈ 3 s, off the render path. On a direct SMB share the same read is a
+network round trip, pipelined over smb2: about 1,100 files a second (`docs/notes/smb-finder-tags-2026-10-31.md`).
 
 **Flow.** The app's `enrich_tags` command reads tags for the batch and calls `Listings::apply_row_facts` with
-`RowFacts::Tags` (`mutate.rs`'s `apply_tags_to_listing`), which mutates entries in place (tags are sort-irrelevant — no
-reorder), replaces **unconditionally** (clearing to empty so an external removal propagates), and emits one coalesced
-`modify` diff for the rows that actually changed (so re-enriching an unchanged visible range is silent). It's
-timeout-guarded, and a path whose read failed stays out of the update, so its dots stay until a read answers. The whole
-batch resolves against the listing's path map in one pass, and the write it does leaves both maps standing: § "Entries
-by path".
+`RowFacts::Tags` (`mutate.rs`'s `apply_tags_to_listing`), which mutates entries in place under any sort but Tags (a
+recolor or a tag edit moves no row there; under a Tags sort each changed row goes through `update_entry_sorted`, and
+`sort_key_changed` re-places it when its tag NAMES changed), replaces **unconditionally** (clearing to empty so an
+external removal propagates), and emits one coalesced `modify` diff for the rows that actually changed (so re-enriching
+an unchanged visible range is silent). It's timeout-guarded, and a path whose read failed stays out of the update, so
+its dots stay until a read answers. The whole batch resolves against the listing's path map in one pass, and the write
+it does leaves both maps standing: § "Entries by path".
 
 **Packages macOS reports** ride the same deferred shape: the app asks macOS about the visible dotted folders the package
 list doesn't know (`enrich_packages`) and hands the answers over as `RowFacts::Packages` (`apply_packages_to_listing`).
@@ -1061,6 +1069,33 @@ clearing flows solely through the enrich paths.
 
 **Write path, the context menu, and the toggle** (the app's `tags.rs`):
 `apps/desktop/src-tauri/src/file_system/DETAILS.md` § "Finder tags".
+
+**The sweep and the holds** (`fact_sweep.rs`).
+
+- **Wants.** A pane says what it wants read (`ListingWants { tags }`, on `ListingRequest` and later through
+  `set_wants`); the frontend's one predicate is `paneWantsTags`. The engine reads no tag for a listing that doesn't want
+  them, whatever else happens: the sweep, and the watcher's re-read (the host filters through `wanting_tags`). A listing
+  sorted by Tags wants them whatever the pane says. The visible-range fast path (`enrich_tags`) is gated by the same
+  predicate on the frontend.
+- **The sweep.** On tags becoming wanted (and readable: `TagReads::Readable`, the volume holds them) for a complete
+  listing, one task snapshots the listing's paths and reads them `TAG_CHUNK` (500) at a time through the host's
+  `TagReader`, applying each chunk with `apply_tags_to_listing`. `TagsState` is `NotWanted`, `Sweeping { done, total }`,
+  or `Settled`. A sweep stops when the listing closes, when wants turn off (state back to `NotWanted`, so a later want
+  sweeps again), or when a newer sweep starts (`sweep_id`). It re-reads rows the fast path already read: about 50 per
+  folder, cheaper than a per-row "read" bit.
+- **One chunk loop.** `read_tags_in_chunks` serves two sinks: the sweep (the cached listing) and the first-load hold
+  (the row vector, before the listing is cached). ❌ Never a second copy of the loop.
+- **The first-load hold.** `read_in_session` (streaming) reads every row's tags before sorting when the effective sort
+  is Tags, reporting `ListingPhase::ReadingTags` progress, and caches the listing `Settled`. `effectiveSortBy` is Tags
+  only then; on a volume that can't hold tags the sort resolves to Name and nothing is read.
+- **The re-sort hold.** `resort_settled` (the IPC `resort_listing`) waits in `hold_for_tags` until the listing is
+  `Settled`, starting the sweep at full speed and emitting `ReadingTags` progress for the listing meanwhile. Every
+  re-sort of a listing bumps its `resort_epoch`, so a newer one (Escape, another pick) makes the waiting one return
+  `ListingLookupError::Superseded`, and calls the sweep off when nobody else wants the tags.
+- **Untagged rows sort last in both directions** (the comparator's pre-step before `compare_by_column`; the arrow flips
+  only the tagged block). Tag names collate through `cmdr-collation` (keys built once per row for a Tags sort).
+- **Tests**: `fact_sweep_test.rs` (fake `TagReader`: chunks, cancellation, wants off, hold, supersede), and
+  `sorting_tags_test.rs`.
 
 ## The foreground lease a listing holds
 

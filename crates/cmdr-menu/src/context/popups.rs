@@ -179,12 +179,16 @@ const DATES: [(SortColumn, &str); 3] = [
     (SortColumn::Added, "menu.sort.dateAdded"),
 ];
 
-/// A date item's id, naming the pane it sorts. ❗ This menu's own, ❌ never the bar's
+/// The popup's columns below the dates, after a separator: sorts that aren't dates.
+const OTHER_SORTS: [(SortColumn, &str); 1] = [(SortColumn::Tags, "menu.sort.tags")];
+
+/// A sort item's id, naming the pane it sorts. ❗ This menu's own, ❌ never the bar's
 /// `SORT_BY_*_ID`: one handler serves both, and a bar id would sort the focused pane.
 fn date_sort_id(pane: PaneSide, column: SortColumn) -> String {
     let column = match column {
         SortColumn::Created => "created",
         SortColumn::Added => "added",
+        SortColumn::Tags => "tags",
         _ => "modified",
     };
     format!("date_sort_menu_{}_{column}", pane.word())
@@ -196,9 +200,9 @@ fn auto_column_widths_id(pane: PaneSide) -> String {
     format!("auto_column_widths_{}", pane.word())
 }
 
-/// A file list header's Sort by popup over `pane`: the three dates as check items, the date the
-/// pane ASKED for checked (none while it's in another column's order, or a search pane's ranked
-/// order). `auto_column_widths` is the pane's "Automatic column widths" state where its widths are
+/// A file list header's Sort by popup over `pane`: the three dates as check items, then a
+/// separator and Tags, the column the pane ASKED for checked (none while it's in another
+/// column's order, or a search pane's ranked order). `auto_column_widths` is the pane's "Automatic column widths" state where its widths are
 /// the user's to set (a file pane's Full view), which adds the check below a separator; `None`
 /// leaves it out (Brief view, search results).
 pub fn date_sort_menu(
@@ -206,18 +210,18 @@ pub fn date_sort_menu(
     requested: Option<SortColumn>,
     auto_column_widths: Option<bool>,
 ) -> Vec<ContextRow> {
-    let mut rows: Vec<ContextRow> = DATES
-        .iter()
-        .map(|&(column, key)| ContextRow::Check {
-            item: ContextItem {
-                id: date_sort_id(pane, column),
-                label: ContextLabel::key(key),
-                enabled: true,
-                shortcut: Shortcut::None,
-            },
-            checked: requested == Some(column),
-        })
-        .collect();
+    let check = |&(column, key): &(SortColumn, &'static str)| ContextRow::Check {
+        item: ContextItem {
+            id: date_sort_id(pane, column),
+            label: ContextLabel::key(key),
+            enabled: true,
+            shortcut: Shortcut::None,
+        },
+        checked: requested == Some(column),
+    };
+    let mut rows: Vec<ContextRow> = DATES.iter().map(check).collect();
+    rows.push(ContextRow::Separator);
+    rows.extend(OTHER_SORTS.iter().map(check));
     if let Some(auto) = auto_column_widths {
         rows.push(ContextRow::Separator);
         rows.push(ContextRow::Check {
@@ -240,11 +244,12 @@ pub fn auto_column_widths_pick(menu_id: &str) -> Option<PaneSide> {
         .find(|&pane| auto_column_widths_id(pane) == menu_id)
 }
 
-/// The pane and date a date-sort item id names, or `None` for any other id.
+/// The pane and column a sort item id names, or `None` for any other id.
 pub fn date_sort_pick(menu_id: &str) -> Option<(PaneSide, SortColumn)> {
     PaneSide::ALL.into_iter().find_map(|pane| {
         DATES
             .iter()
+            .chain(OTHER_SORTS.iter())
             .find(|&&(column, _)| date_sort_id(pane, column) == menu_id)
             .map(|&(column, _)| (pane, column))
     })

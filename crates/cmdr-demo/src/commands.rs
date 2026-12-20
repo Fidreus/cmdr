@@ -310,6 +310,7 @@ impl Demo {
                     sort_by: a.sort_by,
                     sort_order: a.sort_order,
                     dir_sort_mode: a.directory_sort_mode.unwrap_or_default(),
+                    wants: cmdr_listing::ListingWants::default(),
                 });
                 ok(StartResult {
                     listing_id: a.listing_id,

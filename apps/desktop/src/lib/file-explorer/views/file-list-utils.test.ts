@@ -1,7 +1,7 @@
 /**
  * Tests for file-list-utils.ts
  */
-import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import {
   getSyncIconLightPath,
   getSyncIconPath,
@@ -48,7 +48,6 @@ vi.mock('#lib/settings/settings-store.js', () => ({
 vi.mock('../git/commit-count-fill', () => ({ requestPendingCommitCounts: vi.fn() }))
 
 import { getFileRange, getDirStatsBatch, enrichPackages, enrichTags } from '#lib/tauri-commands/index.js'
-import { withCapabilities } from '#lib/platform/test-platform.js'
 import { requestPendingCommitCounts } from '../git/commit-count-fill'
 import { prefetchIcons, prefetchCustomFolderIcons } from '#lib/icon-cache.js'
 
@@ -343,6 +342,7 @@ describe('fetchVisibleRange', () => {
       totalCount: 100,
       includeHidden: false,
       cachedRange: { start: 0, end: 200 },
+      wantsTags: false,
     })
     expect(result).toBeNull()
     expect(getFileRange).not.toHaveBeenCalled()
@@ -359,6 +359,7 @@ describe('fetchVisibleRange', () => {
       totalCount: 100,
       includeHidden: false,
       cachedRange: { start: 0, end: 5 },
+      wantsTags: false,
     })
 
     expect(result).not.toBeNull()
@@ -378,14 +379,14 @@ describe('fetchVisibleRange', () => {
       totalCount: 100,
       includeHidden: false,
       cachedRange: { start: 0, end: 5 },
+      wantsTags: false,
       onSyncStatusRequest,
     })
 
     expect(onSyncStatusRequest).toHaveBeenCalledWith(['/dir/file1.txt'])
   })
 
-  it('asks for the visible rows’ color tags where the OS has them and the setting shows them', async () => {
-    onTestFinished(withCapabilities('colorTags'))
+  it('asks for the visible rows’ color tags when the pane wants them', async () => {
     vi.mocked(getFileRange).mockResolvedValue(mockEntries)
     await fetchVisibleRange({
       listingId: 'listing-1',
@@ -395,11 +396,12 @@ describe('fetchVisibleRange', () => {
       totalCount: 100,
       includeHidden: false,
       cachedRange: { start: 0, end: 5 },
+      wantsTags: true,
     })
     expect(enrichTags).toHaveBeenCalledWith('listing-1', ['/dir/file1.txt'])
   })
 
-  it('never asks for color tags where the OS has none, whatever the hidden setting holds', async () => {
+  it('never asks for color tags when the pane wants none', async () => {
     vi.mocked(getFileRange).mockResolvedValue(mockEntries)
     await fetchVisibleRange({
       listingId: 'listing-1',
@@ -409,6 +411,7 @@ describe('fetchVisibleRange', () => {
       totalCount: 100,
       includeHidden: false,
       cachedRange: { start: 0, end: 5 },
+      wantsTags: false,
     })
     expect(enrichTags).not.toHaveBeenCalled()
   })
@@ -424,6 +427,7 @@ describe('fetchVisibleRange', () => {
       totalCount: 100,
       includeHidden: false,
       cachedRange: { start: 0, end: 5 },
+      wantsTags: false,
     })
 
     expect(requestPendingCommitCounts).toHaveBeenCalledWith('listing-1', mockEntries)
@@ -442,6 +446,7 @@ describe('fetchVisibleRange', () => {
       totalCount: 100,
       includeHidden: false,
       cachedRange: { start: 0, end: 5 },
+      wantsTags: false,
     })
 
     expect(enrichPackages).toHaveBeenCalledWith('listing-1', ['/dir/Logo.sketchbundle'])
@@ -458,6 +463,7 @@ describe('fetchVisibleRange', () => {
       totalCount: 100,
       includeHidden: false,
       cachedRange: { start: 0, end: 5 },
+      wantsTags: false,
     })
 
     expect(enrichPackages).not.toHaveBeenCalled()

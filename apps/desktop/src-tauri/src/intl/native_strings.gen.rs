@@ -668,6 +668,7 @@ pub(crate) const NATIVE_STRINGS: &[LocaleStrings] = &[
             ("menu.sort.extension", All("Extension")),
             ("menu.sort.name", All("Name")),
             ("menu.sort.size", All("Size")),
+            ("menu.sort.tags", All("Tags")),
             ("menu.tab.closeOtherTabs", All("Close other tabs")),
             ("menu.tab.closeTab", All("Close tab")),
             ("menu.tab.newTab", All("New tab")),

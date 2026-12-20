@@ -43,6 +43,7 @@ impl SortCheck {
                     SortColumn::Modified => "modified",
                     SortColumn::Created => "created",
                     SortColumn::Added => "added",
+                    SortColumn::Tags => "tags",
                 },
             ),
             Self::Order(SortOrder::Ascending) => ("sortOrder", "asc"),
@@ -87,7 +88,7 @@ mod tests {
     use super::*;
     use crate::ids::{
         SORT_ASCENDING_ID, SORT_BY_ADDED_ID, SORT_BY_CREATED_ID, SORT_BY_EXTENSION_ID, SORT_BY_MODIFIED_ID,
-        SORT_BY_NAME_ID, SORT_BY_SIZE_ID, SORT_DESCENDING_ID,
+        SORT_BY_NAME_ID, SORT_BY_SIZE_ID, SORT_BY_TAGS_ID, SORT_DESCENDING_ID,
     };
 
     fn checked(sort: Option<RequestedSort>) -> Vec<&'static str> {
@@ -110,6 +111,7 @@ mod tests {
             (SortColumn::Size, SORT_BY_SIZE_ID),
             (SortColumn::Created, SORT_BY_CREATED_ID),
             (SortColumn::Added, SORT_BY_ADDED_ID),
+            (SortColumn::Tags, SORT_BY_TAGS_ID),
         ];
         for (column, id) in cases {
             assert_eq!(
@@ -131,8 +133,8 @@ mod tests {
     }
 
     #[test]
-    fn covers_all_eight_sort_by_rows() {
-        assert_eq!(sort_check_states(None).len(), 8);
+    fn covers_all_nine_sort_by_rows() {
+        assert_eq!(sort_check_states(None).len(), 9);
     }
 
     /// The words `handle_menu_event` emitted for each row before the mapping moved here.
@@ -145,6 +147,7 @@ mod tests {
             (SortCheck::Column(SortColumn::Modified), ("sortBy", "modified")),
             (SortCheck::Column(SortColumn::Created), ("sortBy", "created")),
             (SortCheck::Column(SortColumn::Added), ("sortBy", "added")),
+            (SortCheck::Column(SortColumn::Tags), ("sortBy", "tags")),
             (SortCheck::Order(SortOrder::Ascending), ("sortOrder", "asc")),
             (SortCheck::Order(SortOrder::Descending), ("sortOrder", "desc")),
         ];

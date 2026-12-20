@@ -416,6 +416,10 @@
   "@menu.sort.dateAdded": {
     "description": "NOUN phrase. Item in View > Sort by, right below menu.sort.dateCreated: sorts by when each item was put in its folder (downloaded, copied, or moved there). Completes the \"Sort by\" sentence. Use your language's standard wording for a file manager's \"Date added\" column (Finder's \"Date Added\"), and keep it parallel with menu.sort.dateCreated. Also an item in the Sort by menu that opens from the file list's column header."
   },
+  "menu.sort.tags": "Tags",
+  "@menu.sort.tags": {
+    "description": "NOUN. Item in View > Sort by, right below menu.sort.dateAdded: sorts by each item's Finder tags (the colored labels with names), untagged items last. Completes the \"Sort by\" sentence. Use your language's standard word for Finder's \"Tags\". Also an item in the Sort by menu that opens from the file list's column header."
+  },
   "menu.sort.ascending": "Ascending",
   "@menu.sort.ascending": {
     "description": "Sort DIRECTION, below a separator in View > Sort by: smallest to largest, A to Z, oldest first. Use your language's standard word for ascending sort order in file managers. Its opposite is menu.sort.descending, and the pair must read as mirror images."

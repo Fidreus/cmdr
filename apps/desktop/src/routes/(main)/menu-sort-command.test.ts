@@ -9,6 +9,7 @@ describe('menuSortToCommand', () => {
     expect(menuSortToCommand('sortBy', 'modified')).toBe('sort.byModified')
     expect(menuSortToCommand('sortBy', 'created')).toBe('sort.byCreated')
     expect(menuSortToCommand('sortBy', 'added')).toBe('sort.byAdded')
+    expect(menuSortToCommand('sortBy', 'tags')).toBe('sort.byTags')
   })
 
   it('maps the order items', () => {

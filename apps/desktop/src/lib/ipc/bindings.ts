@@ -32,6 +32,10 @@ export const commands = {
       | 'mixedWithFiles'
       | null,
     listingId: string,
+    wants: {
+      // The pane shows tags (the Tags column, Name's dots) or sorts by them.
+      tags: boolean
+    } | null,
   ) =>
     typedError<StreamingListingStartResult, string>(
       __TAURI_INVOKE('list_directory_start_streaming', {
@@ -42,6 +46,7 @@ export const commands = {
         sortOrder,
         directorySortMode,
         listingId,
+        wants,
       }),
     ),
   cancelListing: (listingId: string) => __TAURI_INVOKE<void>('cancel_listing', { listingId }),
@@ -1014,6 +1019,12 @@ export const commands = {
         expectedSequence,
       }),
     ),
+  /**
+   *  Says what the pane showing `listing_id` wants read for its rows (Finder tags today).
+   *  The backend sweeps a listing's tags only while a pane wants them.
+   */
+  setListingWants: (listingId: string, wants: ListingWants) =>
+    typedError<null, ListingLookupError>(__TAURI_INVOKE('set_listing_wants', { listingId, wants })),
   getPathLimits: () => __TAURI_INVOKE<PathLimits>('get_path_limits'),
   /**
    *  The user's home folder as an app path (`/Users/test_user_1`, `C:/Users/test_user_1`), no
@@ -3367,6 +3378,11 @@ export const commands = {
       | 'created'
       // By when the item was added to its folder (macOS APFS and HFS+ only).
       | 'added'
+      /**
+       *  By Finder tag names, in each file's own tag order. Untagged rows rank last
+       *  in both directions. Falls back to Name where the volume can't read tags.
+       */
+      | 'tags'
       | null,
     autoColumnWidths: boolean | null,
     anchor: {
@@ -16628,6 +16644,15 @@ export type ListingLookupError =
       // The listing whose rows changed.
       listingId: string
     }
+  /**
+   *  A re-sort that waited for the listing's tags was replaced by a newer re-sort of
+   *  the same listing (Escape, or another sort pick), so it never ran.
+   */
+  | {
+      type: 'superseded'
+      // The listing the newer re-sort is for.
+      listingId: string
+    }
 
 // Opening event payload (emitted just before read_dir starts - the slow part for network folders)
 export type ListingOpeningEvent = {
@@ -16667,6 +16692,17 @@ export type ListingPhase =
       doneBytes: number
       // The archive's size, when the outer archive records it.
       totalBytes: number | null
+    }
+  /**
+   *  Reading every row's Finder tags, which a pane sorted by Tags needs before it can
+   *  show its rows in order. Counts rows, read so far and in all.
+   */
+  | {
+      kind: 'readingTags'
+      // Rows whose tags are read.
+      done: number
+      // Rows in the listing.
+      total: number
     }
 
 // Progress event payload
@@ -16754,6 +16790,15 @@ export type ListingStatus =
   | { status: 'ready' }
   | { status: 'cancelled' }
   | { status: 'error'; message: string }
+
+/**
+ *  What a pane wants a listing to read for its rows beyond the bulk listing. A struct
+ *  so a later deferred fact joins it without a new command.
+ */
+export type ListingWants = {
+  // The pane shows tags (the Tags column, Name's dots) or sorts by them.
+  tags: boolean
+}
 
 /**
  *  One source as its volume answers for it now. Three answers the dialog words differently,
@@ -26038,6 +26083,11 @@ export type SortColumn =
   | 'created'
   // By when the item was added to its folder (macOS APFS and HFS+ only).
   | 'added'
+  /**
+   *  By Finder tag names, in each file's own tag order. Untagged rows rank last
+   *  in both directions. Falls back to Name where the volume can't read tags.
+   */
+  | 'tags'
 
 // Sort order (ascending or descending).
 export type SortOrder =

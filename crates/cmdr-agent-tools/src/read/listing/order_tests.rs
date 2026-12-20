@@ -48,14 +48,20 @@ fn mixed_rows() -> Vec<ChildEntry> {
 fn pane_order(order: SortOrder, mode: DirectorySortMode) -> Vec<String> {
     use cmdr_fs::entry::FileEntry;
     use cmdr_fs::volume::SupportedDates;
-    use cmdr_listing::{EffectiveSort, sort_entries};
+    use cmdr_listing::{EffectiveSort, TagReads, sort_entries};
     use cmdr_sort::SortColumn;
 
     let mut entries: Vec<FileEntry> = MIXED_NAMES
         .iter()
         .map(|(name, is_dir)| FileEntry::test_row(name, format!("/x/{name}"), *is_dir, false))
         .collect();
-    let sort = EffectiveSort::resolve(SortColumn::Name, order, mode, SupportedDates::default());
+    let sort = EffectiveSort::resolve(
+        SortColumn::Name,
+        order,
+        mode,
+        SupportedDates::default(),
+        TagReads::Unreadable,
+    );
     sort_entries(&names(), &mut entries, sort);
     entries.iter().map(|e| e.listed_name().into_owned()).collect()
 }

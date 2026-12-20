@@ -43,6 +43,9 @@
     import LoadingIcon from '#lib/ui/LoadingIcon.svelte'
     import { createGitBrowserSync } from '../git/git-browser-sync.svelte'
     import { createListingLoader, type PaneStall } from './listing/listing-loader'
+    import { paneWantsTags } from './tags-wanted'
+    import { hasCapability } from '#lib/platform/index.js'
+    import { setListingWants } from '#lib/tauri-commands/index.js'
     import { createListingPresentation } from './listing/listing-presentation.svelte'
     import { createSmbViewState } from './connect/smb-view-state.svelte'
     import { createVolumeSpace } from './volume/volume-space.svelte'
@@ -113,6 +116,7 @@
         getTypeToJumpMode,
         getTypeToJumpResetDelay,
         getQuickFilterTypingWindow,
+        getShowTags,
     } from '#lib/settings/reactive-settings.svelte.js'
     import { createRowOverlays } from './listing/row-overlays.svelte'
     import { createSelectionInfoFeed } from '../selection/selection-info-feed.svelte'
@@ -384,6 +388,28 @@
     const rename = createRenameState(() => { renameFlow.cancelRename() })
 
     // The streaming loader reads pane lifecycle state through deferred accessors.
+    // Whether this pane wants its listing's Finder tags read (the Tags column and name dots are lane E's
+    // inputs here). The backend sweeps only while this is true, and the open carries it.
+    const wantsTags = $derived(
+        paneWantsTags({
+            colorTags: hasCapability('colorTags'),
+            viewMode,
+            tagsColumnShown: false,
+            showTagsSetting: getShowTags(),
+            sortBy,
+        }),
+    )
+    // Later changes, once the listing exists (a listing that's still loading carries the open's).
+    $effect(() => {
+        const wants = wantsTags
+        if (listingId && !loading) {
+            const id = listingId
+            untrack(() => {
+                void setListingWants(id, { tags: wants }).catch(() => {})
+            })
+        }
+    })
+
     const loader = createListingLoader({
         paneId,
         getVolumeId: () => volumeId,
@@ -403,6 +429,7 @@
         getHasParent: () => hasParent,
         getIsMtpView: () => isMtpView,
         getViewMode: () => viewMode,
+        getWantsTags: () => wantsTags,
         getBriefListRef: () => briefListRef,
         getFullListRef: () => fullListRef,
         getListingId: () => listingId,

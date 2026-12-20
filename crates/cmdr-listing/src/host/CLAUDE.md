@@ -28,6 +28,7 @@ answers them in `apps/desktop/src-tauri/src/listing_host/`.
 - `index.rs`: `ListingIndex`, `NoIndex`.
 - `overlays.rs`: `ListingOverlay`, a list in registration order.
 - `observers.rs`: `ListingObserver`, `OpenedListing`, a list in registration order.
+- `tags.rs`: `TagReader` (does a volume hold Finder tags; read a chunk of rows' tags), `NoTags`.
 - `leases.rs`: `ForegroundLeases`, `ForegroundHold`, `NoLeases`.
 - `locale.rs`: `ReadingLocale`, `NoLocale`. `mounts.rs`: `MountTable`, `MountFacts`, `NoMountTable`.
 

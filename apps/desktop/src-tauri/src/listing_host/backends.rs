@@ -22,7 +22,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::SupportedDates;
 use cmdr_fs::volume::{DirectoryChange, DirectoryRead, WatchCoverage};
-use cmdr_listing::{DirectorySortMode, EffectiveSort, SortColumn, SortOrder, sort_entries};
+use cmdr_listing::{DirectorySortMode, EffectiveSort, SortColumn, SortOrder, TagReads, sort_entries};
 
 /// Answers a backend's listing questions from the app's real listing cache.
 pub struct AppListings;
@@ -99,6 +99,7 @@ impl ListingHost for AppListings {
                 SortOrder::Ascending,
                 DirectorySortMode::LikeFiles,
                 SupportedDates::NONE,
+                TagReads::Unreadable,
             ),
         );
     }

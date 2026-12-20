@@ -135,6 +135,7 @@ export function makeHarness(over: Partial<PaneState> = {}) {
     getHasParent: () => state.hasParent,
     getIsMtpView: () => state.isMtpView,
     getViewMode: () => state.viewMode,
+    getWantsTags: () => false,
     getBriefListRef: () => undefined,
     getFullListRef: () => ({ scrollToIndex: spies.scrollToIndex }) as never,
     getListingId: () => state.listingId,

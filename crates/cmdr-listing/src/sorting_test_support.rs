@@ -12,7 +12,7 @@ use cmdr_fs::volume::SupportedDates;
 
 use cmdr_sort::{DirectorySortMode, SortColumn, SortOrder};
 
-use super::sorting::{EffectiveSort, SortableEntry};
+use super::sorting::{EffectiveSort, SortableEntry, TagReads};
 use super::testing::collator_for;
 
 /// Creates a test entry with the given name and properties.
@@ -76,5 +76,11 @@ pub(super) fn every_date(
     sort_order: SortOrder,
     dir_sort_mode: DirectorySortMode,
 ) -> EffectiveSort {
-    EffectiveSort::resolve(sort_by, sort_order, dir_sort_mode, SupportedDates::ALL)
+    EffectiveSort::resolve(
+        sort_by,
+        sort_order,
+        dir_sort_mode,
+        SupportedDates::ALL,
+        TagReads::Readable,
+    )
 }

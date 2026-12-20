@@ -221,9 +221,12 @@ impl MultiRename {
             .selection_names(&id, include_hidden, selected, expected_sequence)
             .map_err(|error| match error {
                 ListingLookupError::Gone { .. } => gone(),
-                ListingLookupError::Changed { .. } => MultiRenameError::SelectionChanged {
-                    listing_id: listing_id.to_string(),
-                },
+                // `Superseded` answers a waiting re-sort only; a selection read never waits.
+                ListingLookupError::Changed { .. } | ListingLookupError::Superseded { .. } => {
+                    MultiRenameError::SelectionChanged {
+                        listing_id: listing_id.to_string(),
+                    }
+                }
             })?;
         let (volume_id, listed) = listings.location(&id).ok_or_else(gone)?;
         let entries = listings.entries(&id).map_err(|_| gone())?;

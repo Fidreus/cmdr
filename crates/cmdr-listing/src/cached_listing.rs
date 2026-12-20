@@ -14,14 +14,15 @@ use std::sync::{Arc, RwLockReadGuard};
 
 use crate::Inner;
 use crate::diff_emitter::{CacheWrite, Publish};
+use crate::fact_sweep::{ListingWants, TagSweepState, TagsState};
 use crate::host::{ListingVolumes, ScratchVisibility};
 use crate::name_filter::NameFilter;
 use crate::patch_log::{Observed, PatchLog};
 use crate::path_index::PathIndexCache;
 pub(crate) use crate::pipeline::OverlayRows;
-use crate::pipeline::{ListedDates, Prepared};
+use crate::pipeline::{ListedDates, ListedTags, Prepared};
 use crate::read_generation::ReadGeneration;
-use crate::sorting::{EffectiveSort, sort_entries};
+use crate::sorting::{EffectiveSort, TagReads, sort_entries};
 use crate::visible_rows::{ScratchProjection, VisibleRows, VisibleRowsCache};
 use cmdr_collation::NameCollator;
 use cmdr_fs::entry::{FileEntry, TagRef};
@@ -138,6 +139,12 @@ pub(crate) struct CachedListing {
     /// column it derives [`Self::effective`]; ❌ no stored effective column to
     /// drift from it.
     supported_dates: SupportedDates,
+    /// Whether that volume can hold Finder tags; with the requested column it
+    /// derives [`Self::effective`] too (a sort by Tags falls back to Name).
+    tag_reads: TagReads,
+    /// What the pane wants read for the rows, where the tag sweep stands, and who waits
+    /// on it (`fact_sweep.rs`).
+    pub(crate) tag_sweep: TagSweepState,
     /// Committed visible revision. Allocated under the cache write lock for a
     /// visible patch, sort, or visibility change, never by the transport emitter.
     /// Lives on the listing so it works for all volume types, including SMB/MTP
@@ -213,7 +220,7 @@ impl CachedListing {
         sort_order: SortOrder,
         directory_sort_mode: DirectorySortMode,
     ) -> Self {
-        let (entries, overlay_rows, dates) = prepared.into_parts();
+        let (entries, overlay_rows, dates, tags) = prepared.into_parts();
         // A new listing has no earlier count or dates for `Unchanged` to keep,
         // so it carries none: Modified is the date every volume records.
         let overlay_rows = match overlay_rows {
@@ -223,6 +230,10 @@ impl CachedListing {
         let supported_dates = match dates {
             ListedDates::Claimed(dates) => dates,
             ListedDates::Unchanged => SupportedDates::NONE,
+        };
+        let tag_reads = match tags {
+            ListedTags::Claimed(tags) => tags,
+            ListedTags::Unchanged => TagReads::Unreadable,
         };
         let scratch_projection =
             ScratchProjection::for_entries(&entries, &ScratchProjection::default(), engine.scratch_visibility());
@@ -239,6 +250,8 @@ impl CachedListing {
             sort_order,
             directory_sort_mode,
             supported_dates,
+            tag_reads,
+            tag_sweep: TagSweepState::new(ListingWants::default(), TagsState::NotWanted),
             sequence: AtomicU64::new(0),
             created_at: crate::rt::now(),
             last_accessed_ms: AtomicU64::new(engine.epoch_millis_now()),
@@ -296,7 +309,13 @@ impl CachedListing {
             self.sort_order,
             self.directory_sort_mode,
             self.supported_dates,
+            self.tag_reads,
         )
+    }
+
+    /// Whether the listing's volume can hold Finder tags.
+    pub(crate) fn tag_reads(&self) -> TagReads {
+        self.tag_reads
     }
 
     /// The column the pane asked for, which a fallback never changes.
@@ -321,12 +340,14 @@ impl CachedListing {
     /// Records the dates a re-read's volume records, unless nothing read through
     /// a volume (`ListedDates::Unchanged`). Answers the effective column when
     /// that moved, so the re-read can tell the pane its displayed date changed.
-    pub(crate) fn set_listed_dates(&mut self, dates: ListedDates) -> Option<SortColumn> {
-        let ListedDates::Claimed(dates) = dates else {
-            return None;
-        };
+    pub(crate) fn set_listed_dates(&mut self, dates: ListedDates, tags: ListedTags) -> Option<SortColumn> {
         let before = self.effective().column();
-        self.supported_dates = dates;
+        if let ListedDates::Claimed(dates) = dates {
+            self.supported_dates = dates;
+        }
+        if let ListedTags::Claimed(tags) = tags {
+            self.tag_reads = tags;
+        }
         let after = self.effective().column();
         (before != after).then_some(after)
     }

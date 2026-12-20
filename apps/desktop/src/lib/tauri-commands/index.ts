@@ -6,6 +6,7 @@ export {
   listDirectoryStart,
   cancelListing,
   resortListing,
+  setListingWants,
   setListingNameFilter,
   getFileRange,
   findFileIndex,

@@ -244,6 +244,8 @@ export const appAnswers = {
   // No Finder tags, packages, or custom folder icons on the demo volume. Folder stats
   // (`get_dir_stats*`) come from the engine's fold over the volume.
   enrichTags: () => ({ data: null, timedOut: false }),
+  // Nothing reads tags on the demo volume, so no pane wants anything swept.
+  setListingWants: none,
   enrichPackages: () => ({ data: null, timedOut: false }),
   getCustomFolderIconIds: () => ({ data: [], timedOut: false }),
   // Only an S3 transfer has a storage bill to estimate, and the demo has no S3.

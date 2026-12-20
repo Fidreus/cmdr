@@ -65,6 +65,8 @@ export interface FullListCacheDeps {
   onSyncStatusRequest: () => ((paths: string[]) => void) | undefined
   onIndexStatusRequest: () => ((paths: string[]) => void) | undefined
   onFolderCoverageRequest: () => ((folderPaths: string[]) => void) | undefined
+  /** The pane wants its rows' Finder tags (`paneWantsTags`): visible rows then read theirs first. */
+  wantsTags: () => boolean
 }
 
 /** Whether a window starts with the synthetic `..` row, and where that row points. */
@@ -225,6 +227,7 @@ export function createFullListCache(deps: FullListCacheDeps): FullListCache {
         onSyncStatusRequest: deps.onSyncStatusRequest(),
         onIndexStatusRequest: deps.onIndexStatusRequest(),
         onFolderCoverageRequest: deps.onFolderCoverageRequest(),
+        wantsTags: deps.wantsTags(),
         force,
       })
       if (result && capturedEpoch === fetchEpoch && listingId === deps.listingId()) {

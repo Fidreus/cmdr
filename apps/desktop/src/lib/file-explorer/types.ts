@@ -467,7 +467,7 @@ export function describeUsbSpeed(speed: UsbSpeed): UsbSpeedDisplay {
 // ============================================================================
 
 /** Column to sort files by. Must match Rust enum. */
-export type SortColumn = 'name' | 'extension' | 'size' | 'modified' | 'created' | 'added'
+export type SortColumn = 'name' | 'extension' | 'size' | 'modified' | 'created' | 'added' | 'tags'
 
 /** Sort order. Must match Rust enum. */
 export type SortOrder = 'ascending' | 'descending'
@@ -480,6 +480,7 @@ export const defaultSortOrders: Record<SortColumn, SortOrder> = {
   modified: 'descending',
   created: 'descending',
   added: 'descending',
+  tags: 'ascending',
 }
 
 /** Default sort column when opening a new directory. */

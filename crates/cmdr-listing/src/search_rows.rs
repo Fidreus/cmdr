@@ -10,7 +10,7 @@ use cmdr_sort::{DirectorySortMode, SortColumn, SortOrder};
 use serde::{Deserialize, Serialize};
 
 use crate::NameCollator;
-use crate::sorting::{EffectiveSort, SortableEntry, entry_comparator};
+use crate::sorting::{EffectiveSort, SortableEntry, TagReads, entry_comparator};
 
 /// One search-results row, carrying only what ordering it needs.
 ///
@@ -103,7 +103,13 @@ pub fn sort_search_rows(
     dir_sort_mode: DirectorySortMode,
     collator: &Arc<NameCollator>,
 ) -> SearchSortAnswer {
-    let sort = EffectiveSort::resolve(sort_by, sort_order, dir_sort_mode, SupportedDates::NONE);
+    let sort = EffectiveSort::resolve(
+        sort_by,
+        sort_order,
+        dir_sort_mode,
+        SupportedDates::NONE,
+        TagReads::Unreadable,
+    );
     let comparator = entry_comparator::<SearchSortRow>(Arc::clone(collator), sort);
     let mut order: Vec<u32> = (0..rows.len() as u32).collect();
     order.sort_by(|a, b| comparator(&rows[*a as usize], &rows[*b as usize]));

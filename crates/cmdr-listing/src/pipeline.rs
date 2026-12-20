@@ -18,6 +18,7 @@ use cmdr_fs::volume::{SupportedDates, Volume};
 
 use crate::Inner;
 use crate::host::ListingOverlay;
+use crate::sorting::TagReads;
 
 /// What a cache update knows about the [`ListingOverlay`] rows inside the
 /// entries it is about to write.
@@ -48,12 +49,23 @@ pub(crate) enum ListedDates {
     Unchanged,
 }
 
+/// Whether the volume that read a [`Prepared`] can hold Finder tags, so the listing
+/// that stores it sorts by them or falls back to Name (`sorting::EffectiveSort`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ListedTags {
+    /// A volume read these and the tag seam answered for it.
+    Claimed(TagReads),
+    /// No volume read these, so the listing keeps its answer.
+    Unchanged,
+}
+
 /// A read's entries, enriched and decorated: the only form a listing stores.
 #[derive(Clone)]
 pub(crate) struct Prepared {
     entries: Vec<FileEntry>,
     overlay_rows: OverlayRows,
     dates: ListedDates,
+    tags: ListedTags,
     /// Whether the drive index holds these rows, so the enrich ran. A routed
     /// volume's (an archive's, a git snapshot's) paths aren't on disk.
     indexed: bool,
@@ -72,8 +84,8 @@ impl Prepared {
 
     /// The entries, what the overlays contributed to them, and the dates the
     /// reading volume records, for the cache write that stores them.
-    pub(crate) fn into_parts(self) -> (Vec<FileEntry>, OverlayRows, ListedDates) {
-        (self.entries, self.overlay_rows, self.dates)
+    pub(crate) fn into_parts(self) -> (Vec<FileEntry>, OverlayRows, ListedDates, ListedTags) {
+        (self.entries, self.overlay_rows, self.dates, self.tags)
     }
 
     /// Entries a test hands the cache as if a read prepared them, from a volume
@@ -84,6 +96,7 @@ impl Prepared {
             entries,
             overlay_rows,
             dates: ListedDates::Claimed(SupportedDates::ALL),
+            tags: ListedTags::Claimed(TagReads::Readable),
             indexed: true,
         }
     }
@@ -126,10 +139,16 @@ impl Inner {
                 }
                 let overlay_rows = OverlayRows::Recounted(self.decorate(volume_id, volume, path, &mut entries).await);
                 let dates = ListedDates::Claimed(volume.supported_dates(path).await);
+                let tags = ListedTags::Claimed(if !routed && self.tag_reader.reads_tags(volume.as_ref()) {
+                    TagReads::Readable
+                } else {
+                    TagReads::Unreadable
+                });
                 Prepared {
                     entries,
                     overlay_rows,
                     dates,
+                    tags,
                     indexed: !routed,
                 }
             }
@@ -139,6 +158,7 @@ impl Inner {
                     entries,
                     overlay_rows: OverlayRows::Unchanged,
                     dates: ListedDates::Unchanged,
+                    tags: ListedTags::Unchanged,
                     indexed: true,
                 }
             }
@@ -172,6 +192,7 @@ impl Inner {
             entries,
             overlay_rows: OverlayRows::Recounted(0),
             dates: ListedDates::Unchanged,
+            tags: ListedTags::Unchanged,
             indexed: true,
         })
     }

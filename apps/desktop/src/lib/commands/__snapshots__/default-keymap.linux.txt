@@ -44,6 +44,7 @@ sort.byModified	Ctrl+5, Ctrl+F5
 sort.bySize	Ctrl+6, Ctrl+F6
 sort.byCreated	
 sort.byAdded	
+sort.byTags	
 sort.ascending	
 sort.descending	
 sort.toggleOrder	

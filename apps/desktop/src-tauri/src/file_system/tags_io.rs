@@ -217,6 +217,28 @@ async fn read_and_apply(volume_id: Option<String>, paths: Vec<String>, listing_i
     }
 }
 
+/// Whether `volume` stores Finder tags: a volume with extended attributes (a drive, an SMB share).
+pub fn holds_tags(volume: &dyn Volume) -> bool {
+    volume.supports_xattrs()
+}
+
+/// One chunk of a listing's tag sweep (or first-load hold): `(path, tags)` for every path
+/// the store answered, read under ONE permit of the budget the visible-range read and the
+/// watcher share, so a sweep never starves them (never all four permits for its whole
+/// run). A path whose read failed is left out (`read_on_group`).
+pub async fn read_chunk(volume_id: &str, paths: Vec<String>) -> Vec<(String, Vec<TagRef>)> {
+    let volume_id = volume_id.to_string();
+    let runtime = tokio::runtime::Handle::current();
+    let budgeted = TAG_READS.run(move || runtime.block_on(read_for_display(Some(&volume_id), paths)));
+    match budgeted.await {
+        Ok(updates) => updates,
+        Err(e) => {
+            log::warn!(target: "tags", "a tag read panicked: {e}");
+            Vec::new()
+        }
+    }
+}
+
 /// The `enrich_tags` command: reads tags for `paths` and patches them into the listing.
 /// The reply gives up after [`wait_on`]; the read runs on and still lands.
 pub async fn enrich_listing(listing_id: String, paths: Vec<String>) -> TimedOut<()> {
@@ -237,7 +259,9 @@ pub async fn enrich_listing(listing_id: String, paths: Vec<String>) -> TimedOut<
 /// door [`read_and_apply`] reads it back through), ❌ never a lossy spelling, which could name
 /// a sibling.
 pub fn refresh_rows(volume_id: &str, parent: &AppPath, paths: Vec<AppPathBuf>) {
-    let showing = crate::listing_host::listings().listings_for_path_on_volume(volume_id, parent);
+    // Only panes that want tags: no tag I/O otherwise.
+    let listings = crate::listing_host::listings();
+    let showing = listings.wanting_tags(listings.listings_for_path_on_volume(volume_id, parent));
     if showing.is_empty() {
         return;
     }

@@ -31,6 +31,8 @@
     import { getImageIndexBadge, getFolderCoverageBadge, rowBadgeFor } from './file-list-utils'
     import { fileRowAttributes, fileRowName, renderedCursorRow, rowSizeText } from './file-row-a11y'
     import { createFullListCache } from './full-list-cache.svelte'
+    import { paneWantsTags } from '../pane/tags-wanted'
+    import { hasCapability } from '#lib/platform/index.js'
     import { createListFocus } from './list-focus.svelte'
     import { markRunEdges } from './mark-run'
     import { createGitStatusColumn } from './full-list-git-column.svelte'
@@ -333,6 +335,14 @@
         onSyncStatusRequest: () => onSyncStatusRequest,
         onIndexStatusRequest: () => onIndexStatusRequest,
         onFolderCoverageRequest: () => onFolderCoverageRequest,
+        wantsTags: () =>
+            paneWantsTags({
+                colorTags: hasCapability('colorTags'),
+                viewMode: 'full',
+                tagsColumnShown: false,
+                showTagsSetting: getShowTags(),
+                sortBy: sortBy ?? 'name',
+            }),
     })
 
     /**

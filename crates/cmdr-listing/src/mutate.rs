@@ -392,7 +392,9 @@ impl Inner {
     /// Replaces tags **unconditionally** (including to empty), so an external removal
     /// (a user clearing all tags in Finder) propagates and clears the dots — this is
     /// the deliberate counterpart to `carry_forward_deferred`, which only ever restores.
-    /// Tags are sort-irrelevant, so entries are mutated in place (no reorder). Paths
+    /// Under any sort but Tags a tag moves no row, so entries are mutated in place (a cheap
+    /// bulk write, no search per row). Under a sort by Tags each changed row goes through
+    /// [`Self::update_entry_sorted`], which re-places it when its tag names changed. Paths
     /// not present in the listing are skipped (scrolled away, or already removed).
     /// Emits a diff only for rows whose tags genuinely changed, so re-enriching an
     /// unchanged visible range is silent (no diff storm on every scroll).
@@ -401,6 +403,12 @@ impl Inner {
     /// (`path_index.rs`), so a 500-path enrichment chunk holds the write lock for the
     /// length of the chunk rather than 500 walks of the listing.
     pub(crate) fn apply_tags_to_listing(&self, listing_id: &str, updates: Vec<(String, Vec<TagRef>)>) {
+        if let Some(moves) = self.rows_sorted_by_tags(listing_id, &updates) {
+            for entry in moves {
+                let _ = self.update_entry_sorted(listing_id, entry);
+            }
+            return;
+        }
         let visibility = self.scratch_visibility();
         {
             let mut cache = self.write_cache();
@@ -422,6 +430,31 @@ impl Inner {
             drop(pane);
             listing.publish_changes(&publish, listing_id, changes);
         }
+    }
+}
+
+impl Inner {
+    /// When `listing_id` is sorted by Tags: each row `updates` would change, as the row with
+    /// its new tags, for the caller to re-place. `None` under any other sort (or for a
+    /// listing that's gone), where a tag moves nothing and the caller writes in place.
+    fn rows_sorted_by_tags(&self, listing_id: &str, updates: &[(String, Vec<TagRef>)]) -> Option<Vec<FileEntry>> {
+        let cache = self.cache.read_ignore_poison();
+        let listing = cache.get(listing_id)?;
+        if listing.effective().column() != cmdr_sort::SortColumn::Tags {
+            return None;
+        }
+        Some(
+            updates
+                .iter()
+                .filter_map(|(path, tags)| {
+                    let entry = &listing.entries()[listing.index_of_path(path)?];
+                    (entry.tags != *tags).then(|| FileEntry {
+                        tags: tags.clone(),
+                        ..entry.clone()
+                    })
+                })
+                .collect(),
+        )
     }
 }
 

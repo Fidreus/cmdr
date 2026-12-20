@@ -29,6 +29,7 @@ import type {
   ListingProgressEvent,
   ListingReadCompleteEvent,
   ListingRespelledEvent,
+  ListingWants,
   ListingStalledEvent,
   ParentRowSwitch,
   TopFolderParent,
@@ -63,6 +64,7 @@ export type {
  * @param sortOrder - Ascending or descending.
  * @param listingId - Unique identifier for the listing (used for cancellation)
  * @param directorySortMode - Where directories go: first (like files, or always by name), or mixed with files.
+ * @param wants - What the pane wants read for the rows (tags), so a fresh listing starts its sweep at once.
  */
 export async function listDirectoryStart(
   volumeId: string,
@@ -72,6 +74,7 @@ export async function listDirectoryStart(
   sortOrder: SortOrder,
   listingId: string,
   directorySortMode?: ListingDirectorySortMode,
+  wants?: ListingWants,
 ): Promise<StreamingListingStartResult> {
   const res = await commands.listDirectoryStartStreaming(
     volumeId,
@@ -81,10 +84,19 @@ export async function listDirectoryStart(
     sortOrder,
     directorySortMode ?? null,
     listingId,
+    wants ?? null,
   )
   if (res.status === 'error') throwIpcError(res.error)
   return res.data
 }
+
+/**
+ * Says what the pane showing `listingId` wants read for its rows (Finder tags today). The
+ * backend sweeps a listing's tags only while a pane wants them, so push it whenever
+ * `paneWantsTags`' inputs change. A listing that isn't cached yet answers `gone`; the wants
+ * `listDirectoryStart` carried cover that window.
+ */
+export const setListingWants = unwrapIpc(() => commands.setListingWants, throwListingLookupError)
 
 /**
  * Cancels an in-progress streaming directory listing.
