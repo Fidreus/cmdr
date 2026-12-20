@@ -505,7 +505,7 @@
         background-color: transparent;
     }
 
-    /* The tab in flight stays in its slot, dimmed: the ghost in `TabDragOverlay` is the
+    /* The tab in flight stays in its slot, dimmed: the ghost in `ReorderDragOverlay` is the
        one that moves, and the bar only reorders on drop. */
     .tab.is-dragging {
         opacity: 0.4;

@@ -336,21 +336,21 @@
   "@menu.view.columns": {
     "description": "NOUN, title of the View submenu holding the checkable rows Tags, Size, Date, and Attributes, which show or hide those columns in Full view (the file list layout with one file per row). Applies to the current tab. Tight submenu title; keep it short."
   },
-  "menu.view.column.tags": "Tags",
+  "menu.view.column.tags": "Show Tags column",
   "@menu.view.column.tags": {
-    "description": "Checkable item in View > Columns and in the menu that opens on a right-click on Full view's column headers. Ticked, Full view shows a column listing each item's Finder tags (user-chosen labels with color dots). A NOUN naming the column, the same word as its header fileExplorer.columns.tags."
+    "description": "Checkable item in View > Columns and in the menu that opens on a right-click on Full view's column headers. A COMMAND phrase: the tick says the column is shown. Ticked, Full view shows a column listing each item's Finder tags (user-chosen labels with color dots). The column name inside it is the same word as its header fileExplorer.columns.tags; keep it capitalized in sentence case, as the header is."
   },
-  "menu.view.column.size": "Size",
+  "menu.view.column.size": "Show Size column",
   "@menu.view.column.size": {
-    "description": "Checkable item in View > Columns and in the menu that opens on a right-click on Full view's column headers. Ticked, Full view shows the Size column. A NOUN naming the column, the same word as its header fileExplorer.columns.size."
+    "description": "Checkable item in View > Columns and in the menu that opens on a right-click on Full view's column headers. A COMMAND phrase: the tick says the column is shown. Ticked, Full view shows the Size column. The column name inside it is the same word as its header fileExplorer.columns.size; keep it capitalized in sentence case, as the header is."
   },
-  "menu.view.column.date": "Date",
+  "menu.view.column.date": "Show Date column",
   "@menu.view.column.date": {
-    "description": "Checkable item in View > Columns and in the menu that opens on a right-click on Full view's column headers. Ticked, Full view shows its date column. The column's own header reads Modified, Created, or Added (fileExplorer.columns.modified and so on) depending on the sort, so this item names it by the general word \"Date\". A NOUN, sentence case."
+    "description": "Checkable item in View > Columns and in the menu that opens on a right-click on Full view's column headers. A COMMAND phrase: the tick says the column is shown. Ticked, Full view shows its date column. The column's own header reads Modified, Created, or Added (fileExplorer.columns.modified and so on) depending on the sort, so this item names it by the general word \"Date\", capitalized as a column name."
   },
-  "menu.view.column.attributes": "Attributes",
+  "menu.view.column.attributes": "Show Attributes column",
   "@menu.view.column.attributes": {
-    "description": "Checkable item in View > Columns and in the menu that opens on a right-click on Full view's column headers. Ticked, Full view shows a column with each item's permissions (like rw-r--r--) and flags (like locked or hidden). A NOUN naming the column, the same word as its header fileExplorer.columns.attributes."
+    "description": "Checkable item in View > Columns and in the menu that opens on a right-click on Full view's column headers. A COMMAND phrase: the tick says the column is shown. Ticked, Full view shows a column with each item's permissions (like rw-r--r--) and flags (like locked or hidden). The column name inside it is the same word as its header fileExplorer.columns.attributes; keep it capitalized in sentence case, as the header is."
   },
   "menu.view.autoColumnWidths": "Automatic column widths",
   "@menu.view.autoColumnWidths": {
@@ -422,7 +422,7 @@
   },
   "menu.sort.dateModified": "Date modified",
   "@menu.sort.dateModified": {
-    "description": "NOUN phrase. Item in View > Sort by: sorts by when each file was last changed (⌘5). Completes the \"Sort by\" sentence. Use your language's standard wording for a file manager's \"Date modified\" column, since the same words head a column in Cmdr's full view. Keep it short; the column is narrow. Also an item in the Sort by menu that opens from the file list's column header (right-click, or the arrow beside the date header)."
+    "description": "NOUN phrase. Item in View > Sort by: sorts by when each file was last changed (⌘5). Completes the \"Sort by\" sentence. Use your language's standard wording for a file manager's \"Date modified\" column, since the same words head a column in Cmdr's full view. Keep it short; the column is narrow. Also an item in the Sort by menu that opens from the file list's date header (right-click, or the ellipsis beside the date header)."
   },
   "menu.sort.size": "Size",
   "@menu.sort.size": {
@@ -430,19 +430,19 @@
   },
   "menu.sort.dateCreated": "Date created",
   "@menu.sort.dateCreated": {
-    "description": "NOUN phrase. Item in View > Sort by: sorts by when each file was first made. Completes the \"Sort by\" sentence. Use your language's standard wording for a file manager's \"Date created\" column, and keep it parallel with menu.sort.dateModified, which sits right above it. Also an item in the Sort by menu that opens from the file list's column header."
+    "description": "NOUN phrase. Item in View > Sort by: sorts by when each file was first made. Completes the \"Sort by\" sentence. Use your language's standard wording for a file manager's \"Date created\" column, and keep it parallel with menu.sort.dateModified, which sits right above it. Also an item in the Sort by menu that opens from the file list's date header."
   },
   "menu.sort.dateAdded": "Date added",
   "@menu.sort.dateAdded": {
-    "description": "NOUN phrase. Item in View > Sort by, right below menu.sort.dateCreated: sorts by when each item was put in its folder (downloaded, copied, or moved there). Completes the \"Sort by\" sentence. Use your language's standard wording for a file manager's \"Date added\" column (Finder's \"Date Added\"), and keep it parallel with menu.sort.dateCreated. Also an item in the Sort by menu that opens from the file list's column header."
+    "description": "NOUN phrase. Item in View > Sort by, right below menu.sort.dateCreated: sorts by when each item was put in its folder (downloaded, copied, or moved there). Completes the \"Sort by\" sentence. Use your language's standard wording for a file manager's \"Date added\" column (Finder's \"Date Added\"), and keep it parallel with menu.sort.dateCreated. Also an item in the Sort by menu that opens from the file list's date header."
   },
   "menu.sort.tags": "Tags",
   "@menu.sort.tags": {
-    "description": "NOUN. Item in View > Sort by, right below menu.sort.dateAdded: sorts by each item's Finder tags (the colored labels with names), untagged items last. Completes the \"Sort by\" sentence. Use your language's standard word for Finder's \"Tags\". Also an item in the Sort by menu that opens from the file list's column header."
+    "description": "NOUN. Item in View > Sort by, right below menu.sort.dateAdded: sorts by each item's Finder tags (the colored labels with names), untagged items last. Completes the \"Sort by\" sentence. Use your language's standard word for Finder's \"Tags\"."
   },
   "menu.sort.attributes": "Attributes",
   "@menu.sort.attributes": {
-    "description": "NOUN. Item in View > Sort by, right below menu.sort.tags: sorts by each item's attributes (the permissions and flags such as locked, hidden, or read-only that the Attributes column shows). Completes the \"Sort by\" sentence. Use your language's standard word for file attributes. Also an item in the Sort by menu that opens from the file list's column header."
+    "description": "NOUN. Item in View > Sort by, right below menu.sort.tags: sorts by each item's attributes (the permissions and flags such as locked, hidden, or read-only that the Attributes column shows). Completes the \"Sort by\" sentence. Use your language's standard word for file attributes."
   },
   "menu.sort.ascending": "Ascending",
   "@menu.sort.ascending": {

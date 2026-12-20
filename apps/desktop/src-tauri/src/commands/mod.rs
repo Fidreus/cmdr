@@ -79,4 +79,6 @@ pub mod window_ordering;
 pub(crate) mod wire_path;
 
 #[cfg(test)]
+mod menu_popup_tests;
+#[cfg(test)]
 mod wire_shape_tests;

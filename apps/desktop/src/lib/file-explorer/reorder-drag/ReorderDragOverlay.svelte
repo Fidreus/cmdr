@@ -1,24 +1,26 @@
 <script lang="ts">
     /**
-     * Everything a tab drag draws outside the bars: the ghost that follows the pointer,
-     * the line marking where the tab would land, and the cursor. `DualPaneExplorer`
-     * mounts one, fed by `tab-drag-controller.svelte.ts`.
+     * Everything a reorder drag draws outside its row: the ghost that follows the
+     * pointer, the line marking where the item would land, and the cursor. A tab drag
+     * (`DualPaneExplorer`, fed by `../tabs/tab-drag-controller.svelte.ts`) and a Full
+     * view column drag (`FullList`, fed by `../views/full-list-column-reorder.svelte.ts`)
+     * each mount one. Mount it outside any `transform`ed ancestor: it's `position: fixed`.
      *
      * The layer covers the whole window while a drag is on. That's what keeps the rest
      * of the app still (no hover states, no tooltips waking up under the pointer), and
-     * it gives the cursor one owner: "not allowed" over a bar that won't take the tab.
+     * it gives the cursor one owner: "not allowed" over a row that won't take the item.
      */
-    import type { TabDragView } from './tab-drag-controller.svelte'
+    import type { ReorderDragView } from './reorder-drag-view'
 
     interface Props {
-        view: TabDragView | null
+        view: ReorderDragView | null
     }
 
     const { view }: Props = $props()
 </script>
 
 {#if view}
-    <div class="tab-drag-layer" class:refused={view.refused} aria-hidden="true">
+    <div class="reorder-drag-layer" class:refused={view.refused} aria-hidden="true">
         {#if view.line}
             <div
                 class="drop-line"
@@ -29,7 +31,7 @@
         {/if}
         <div
             class="ghost is-dragging"
-            class:cannot-drop={view.overPane === null || view.refused}
+            class:cannot-drop={!view.overTarget || view.refused}
             style:left="{view.ghost.left}px"
             style:top="{view.ghost.top}px"
             style:width="{view.ghost.width}px"
@@ -41,14 +43,14 @@
 {/if}
 
 <style>
-    .tab-drag-layer {
+    .reorder-drag-layer {
         position: fixed;
         inset: 0;
         z-index: var(--z-overlay);
         cursor: default;
     }
 
-    .tab-drag-layer.refused {
+    .reorder-drag-layer.refused {
         cursor: not-allowed;
     }
 

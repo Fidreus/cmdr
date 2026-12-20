@@ -27,10 +27,52 @@ pub struct TabInfo {
     #[serde(default = "default_visible_columns")]
     #[specta(type = Vec<cmdr_menu::columns::FullColumn>)]
     pub visible_columns: FullColumnSet,
+    /// The tab's order for the Full-view tracks after Name, hidden ones included. Empty (an older
+    /// frontend's push) reads as [`ColumnTrack::DEFAULT_ORDER`].
+    #[serde(default)]
+    pub column_order: Vec<ColumnTrack>,
 }
 
 fn default_visible_columns() -> FullColumnSet {
     FullColumnSet::DEFAULT
+}
+
+/// A Full-view track after Name, as the frontend's `OptionalColumn`
+/// (`apps/desktop/src/lib/file-explorer/views/full-list-column-model.ts`, which owns the order).
+/// Here only to report a tab's order in `cmdr://state`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum ColumnTrack {
+    Git,
+    Ext,
+    Tags,
+    Size,
+    Date,
+    Attributes,
+}
+
+impl ColumnTrack {
+    /// The order of a tab nobody reordered: the frontend's `DEFAULT_COLUMN_ORDER`.
+    pub const DEFAULT_ORDER: [Self; 6] = [
+        Self::Git,
+        Self::Ext,
+        Self::Tags,
+        Self::Size,
+        Self::Date,
+        Self::Attributes,
+    ];
+
+    /// The track's word in `cmdr://state`, the same as its wire word.
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Git => "git",
+            Self::Ext => "ext",
+            Self::Tags => "tags",
+            Self::Size => "size",
+            Self::Date => "date",
+            Self::Attributes => "attributes",
+        }
+    }
 }
 
 /// Represents a file entry in a pane (simplified subset of the main FileEntry).

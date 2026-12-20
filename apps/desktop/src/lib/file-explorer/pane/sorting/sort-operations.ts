@@ -58,7 +58,7 @@ export interface SortOperations {
   /** Sets the sort order for a pane (defaults to focused). Palette entry. */
   setSortOrder: (order: 'asc' | 'desc' | 'toggle', pane?: 'left' | 'right') => void
   /** Opens the header's native popup over `pane`, its requested column checked: at
-   *  `anchor` (the chevron), or at the pointer when `null` (a right-click). Resolves when the
+   *  `anchor` (the menu button), or at the pointer when `null` (a right-click). Resolves when the
    *  menu closes; a sort pick comes back through `pickSortColumn`. */
   openHeaderSortMenu: (pane: 'left' | 'right', anchor: MenuAnchor | null) => Promise<void>
   /** A Sort by popup pick: sorts `pane` by `column` at its default order, or does nothing

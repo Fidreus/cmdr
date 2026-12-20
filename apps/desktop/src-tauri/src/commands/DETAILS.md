@@ -315,6 +315,12 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
     on the open menu. It arms the `Share` offer itself, with this thread's `MainThreadMarker`, because
     `file_system::share` pairs the offer with the click by index through a main-thread thread-local.
     `menu/DETAILS.md` § "Slow facts and the live menu".
+  - ❗ **Every native popup is shown through `menu.rs`'s `on_main_thread`, from an `async` command.** A sync popup
+    command runs inside the IPC dispatch (the main thread) and holds it for as long as the menu stays up, which
+    `ipc_dispatch.rs` logs as a slow command (1.8 s seen). The helper hops to the main thread (`popup()` needs it) and
+    awaits a oneshot filled when the body returns, so the invoke still resolves on close (the date menu button's
+    `aria-expanded` rides on that). The file menu's body keeps its main-thread assumptions (`MainThreadMarker`, the
+    loans, the 100 ms facts grace). `menu_popup_tests.rs` guards that no `show_*` is sync.
   - No popup here for a volume switcher row, a favorite, or a Servers row: their actions are the in-app `Menu`'s
     (`apps/desktop/src/lib/file-explorer/navigation/row-menu.ts`), which read Rust's busy set from the pushed
     `volumes-busy-changed` store rather than calling in here.

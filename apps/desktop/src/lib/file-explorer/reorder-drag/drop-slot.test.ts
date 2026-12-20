@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { dropSlotAt, resolveDrop, slotLineX, type TabSpan } from './tab-drop-slot'
+import { dropSlotAt, resolveDrop, slotLineX, type ItemSpan } from './drop-slot'
 
 /** Three 100px tabs with a 5px gap between them, starting at x = 10. */
-const bar: TabSpan[] = [
+const bar: ItemSpan[] = [
   { left: 10, right: 110 },
   { left: 115, right: 215 },
   { left: 220, right: 320 },
@@ -59,9 +59,9 @@ describe('slotLineX', () => {
 
 describe('resolveDrop', () => {
   const within = (slot: number, sourceIndex: number, count = 4) =>
-    resolveDrop({ slot, sourceIndex, targetCount: count, samePane: true, maxTabs: 10 })
+    resolveDrop({ slot, sourceIndex, targetCount: count, sameRow: true, capacity: 10 })
   const across = (slot: number, targetCount: number) =>
-    resolveDrop({ slot, sourceIndex: 0, targetCount, samePane: false, maxTabs: 10 })
+    resolveDrop({ slot, sourceIndex: 0, targetCount, sameRow: false, capacity: 10 })
 
   describe('within one pane', () => {
     it('changes nothing on either slot that touches the dragged tab', () => {
@@ -80,7 +80,7 @@ describe('resolveDrop', () => {
     })
 
     it('ignores the cap: a reorder adds no tab', () => {
-      expect(resolveDrop({ slot: 0, sourceIndex: 9, targetCount: 10, samePane: true, maxTabs: 10 })).toEqual({
+      expect(resolveDrop({ slot: 0, sourceIndex: 9, targetCount: 10, sameRow: true, capacity: 10 })).toEqual({
         kind: 'move',
         toIndex: 0,
       })

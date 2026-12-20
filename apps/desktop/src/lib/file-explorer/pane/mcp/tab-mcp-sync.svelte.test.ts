@@ -36,6 +36,7 @@ function makeTab(overrides: Partial<TabState> = {}): TabState {
     viewMode: 'full',
     columnWidths: { mode: 'auto' },
     visibleColumns: new Set(['size', 'date'] as const),
+    columnOrder: ['git', 'ext', 'tags', 'size', 'date', 'attributes'],
     pinned: false,
     cursorFilename: null,
     unreachable: null,
@@ -119,6 +120,7 @@ describe('initTabMcpSync', () => {
         active: true,
         manualColumnWidths: false,
         visibleColumns: ['size', 'date'],
+        columnOrder: ['git', 'ext', 'tags', 'size', 'date', 'attributes'],
       },
       {
         id: leftPinned.id,
@@ -127,6 +129,7 @@ describe('initTabMcpSync', () => {
         active: false,
         manualColumnWidths: false,
         visibleColumns: ['size', 'date'],
+        columnOrder: ['git', 'ext', 'tags', 'size', 'date', 'attributes'],
       },
     ])
     expect(callArgsFor('right')).toEqual([
@@ -137,6 +140,7 @@ describe('initTabMcpSync', () => {
         active: true,
         manualColumnWidths: false,
         visibleColumns: ['size', 'date'],
+        columnOrder: ['git', 'ext', 'tags', 'size', 'date', 'attributes'],
       },
     ])
   })

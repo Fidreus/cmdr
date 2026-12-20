@@ -1,6 +1,11 @@
 <script lang="ts">
     import type { ColumnWidthsState } from '../views/full-list-column-widths'
-    import { serializeVisibleColumns, type ToggleableColumn, type VisibleColumns } from '../views/full-list-column-model'
+    import {
+        serializeVisibleColumns,
+        type ColumnOrder,
+        type ToggleableColumn,
+        type VisibleColumns,
+    } from '../views/full-list-column-model'
     import { autoColumnWidthsOf, headerColumnsOf, visibleColumnsOf } from './full-columns-menu-sync.svelte'
     import { isSnapshotPath } from '../navigation/real-folder-history'
     import { compareDirectories as runCompareDirectories } from '../selection/compare-directories'
@@ -47,7 +52,7 @@
     import { canGoBack, getCurrentEntry } from '../navigation/navigation-history'
     import { recordCursor, type CursorReading } from '../navigation/history-cursor'
     import TabBar from '../tabs/TabBar.svelte'
-    import TabDragOverlay from '../tabs/TabDragOverlay.svelte'
+    import ReorderDragOverlay from '../reorder-drag/ReorderDragOverlay.svelte'
     import { createTabDragController } from '../tabs/tab-drag-controller.svelte'
     import { openLocationInNewTab, type FolderTabRequest } from '../tabs/open-folder-in-tab'
     import {
@@ -454,7 +459,7 @@
         getPaneSortOrder: (pane) => getPaneSort(pane).sortOrder,
         getPaneColumnsKey: (pane) => {
             const tab = getActiveTab(getTabMgr(pane))
-            return JSON.stringify([tab.columnWidths, serializeVisibleColumns(tab.visibleColumns)])
+            return JSON.stringify([tab.columnWidths, serializeVisibleColumns(tab.visibleColumns), tab.columnOrder])
         },
         saveTabsForPaneSide,
     })
@@ -1047,6 +1052,14 @@
     }
 
     /**
+     * Makes `next` the active tab's column order on `pane`; the persistence subscriber saves the
+     * pane's tabs. A header drag and the header's move keys land here via FullList.
+     */
+    function setPaneColumnOrder(pane: 'left' | 'right', next: ColumnOrder) {
+        getActiveTab(getTabMgr(pane)).columnOrder = next
+    }
+
+    /**
      * Shows or hides `column` in a pane's active tab (the focused pane by default). Full view
      * only; a no-op where the columns aren't the user's (`visibleColumnsOf`: Brief view, a
      * search-results pane).
@@ -1605,6 +1618,12 @@
                         : (next: VisibleColumns) => {
                               setPaneVisibleColumns(paneId, next)
                           }}
+                    columnOrder={getActiveTab(tabMgr).columnOrder}
+                    onColumnOrderChange={isSnapshotPath(getActiveTab(tabMgr).path)
+                        ? undefined
+                        : (next: ColumnOrder) => {
+                              setPaneColumnOrder(paneId, next)
+                          }}
                     sortBy={getPaneSort(paneId).sortBy}
                     sortOrder={getPaneSort(paneId).sortOrder}
                     directorySortMode={getDirectorySortMode()}
@@ -1699,7 +1718,7 @@
 </div>
 
 <DragOverlay />
-<TabDragOverlay view={tabDrag.view} />
+<ReorderDragOverlay view={tabDrag.view} />
 
 <DialogManager
     onDismissAll={() => {

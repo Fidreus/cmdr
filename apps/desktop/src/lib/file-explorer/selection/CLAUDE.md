@@ -11,7 +11,8 @@ The pane's selection set, its readers, and the status-bar and header components 
 - **`SelectionInfo.svelte`**: status bar below each pane. Four display modes derived from props.
 - **`FileIcon.svelte`**: 16x16 icon with overlay badges (fallback below).
 - **`SortableHeader.svelte`**: clickable column header with sort-direction triangle and shortcut tooltip.
-- **`TagDots.svelte`** + **`tag-dots-utils.ts`**: Finder-tag dot cluster (Name cell, right edge); logic in the util.
+- **Finder tags**: `TagDots` (Name cell), `TagsCell` (Tags column), `TagDotCluster`, `tag-dots-utils.ts`,
+  `tag-colors.ts`.
 
 ## Must-knows
 
@@ -41,13 +42,15 @@ The pane's selection set, its readers, and the status-bar and header components 
 - **`SortableHeader`'s shortcut shows only when `isFocused` is true** (the `sort.by*` commands act on the focused pane).
   Its spoken name carries the sort state and any `fallbackNote` (the glyph is `aria-hidden`), always starting with the
   visible label (WCAG 2.5.3). Pinned by `SortableHeader.svelte.test.ts`.
-- **`SelectionInfo`'s date is `displayedDateColumn(effectiveSortBy)`** (`../displayed-date.ts`), the date Full would
-  show, ❌ never a derivation of its own. `DETAILS.md` § display modes.
+- **`SelectionInfo`'s date is `displayedDateColumn(effectiveSortBy)`** (`../displayed-date.ts`), ❌ never its own
+  derivation.
 - **`FileIcon` resolves a folder by PATH before `iconId`** (`getCachedCustomFolderIcon`): a custom-icon folder keeps the
   generic `dir` id, so gold recolor skips it unless `isAccentTintedCustomFolder`, and draws an emoji folder as the gold
   `dir` plus a `.folder-emoji` layer outside the filter (`src-tauri/src/icons/DETAILS.md`). `special:*` recolors only
   where `convention('standardFolderIcons')` is `accentTinted`: Windows' are full-color (#1479). A cache miss draws the
   bundled macOS default, ❌ not an emoji, then swaps to the live icon on `$iconCacheVersion`. Stacked ids: `DETAILS.md`.
+
+- **`--color-tag-*` are PINNED from `tag-colors.ts`**, ❌ never hand-edited.
 
 ## Status-bar hints (`SelectionInfo`)
 

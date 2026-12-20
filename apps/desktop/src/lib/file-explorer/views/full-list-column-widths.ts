@@ -14,7 +14,14 @@
  */
 
 import { ROW_INLINE_CHROME, TRACK_GAP } from './full-list-column-fit'
-import { COLUMN_ORDER, type ColumnId, type OptionalColumn } from './full-list-column-model'
+import {
+  COLUMN_ORDER,
+  DEFAULT_COLUMN_ORDER,
+  orderedColumns,
+  type ColumnId,
+  type ColumnOrder,
+  type OptionalColumn,
+} from './full-list-column-model'
 
 /**
  * A manual layout's widths in px. Only Name is required: a track with no stored
@@ -139,9 +146,11 @@ export function layoutColumns(args: {
   auto: AutoColumnWidths
   /** The manual widths at the rendered scale, or `undefined` for auto. */
   manual?: ManualColumnWidths
+  /** The tab's order for the tracks after Name; the default when absent. */
+  order?: ColumnOrder
 }): ColumnLayout {
-  const { rowAreaWidth, iconWidth, present, auto, manual } = args
-  const others = OPTIONAL_COLUMNS.filter((c) => present.has(c)).map((column) => ({
+  const { rowAreaWidth, iconWidth, present, auto, manual, order = DEFAULT_COLUMN_ORDER } = args
+  const others = orderedColumns(order, present).map((column) => ({
     column,
     width: manual?.[column] ?? auto[column],
   }))

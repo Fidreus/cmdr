@@ -309,6 +309,7 @@ fn test_build_pane_yaml() {
                 active: true,
                 manual_column_widths: false,
                 visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
+                column_order: Vec::new(),
             },
             TabInfo {
                 id: "tab-2".to_string(),
@@ -317,6 +318,7 @@ fn test_build_pane_yaml() {
                 active: false,
                 manual_column_widths: false,
                 visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
+                column_order: Vec::new(),
             },
         ],
         type_to_jump: None,
@@ -366,6 +368,7 @@ fn an_escaped_pane_reads_shown_and_marked_unaddressable() {
             active: true,
             manual_column_widths: false,
             visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
+            column_order: Vec::new(),
         }],
         ..Default::default()
     };
@@ -472,6 +475,7 @@ fn test_format_tab_compact_active() {
         active: true,
         manual_column_widths: false,
         visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
+        column_order: Vec::new(),
     };
     assert_eq!(
         format_tab_compact(&tab, 0),
@@ -488,6 +492,7 @@ fn test_format_tab_compact_pinned() {
         active: false,
         manual_column_widths: false,
         visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
+        column_order: Vec::new(),
     };
     assert_eq!(
         format_tab_compact(&tab, 1),
@@ -504,6 +509,7 @@ fn test_format_tab_compact_active_and_pinned() {
         active: true,
         manual_column_widths: false,
         visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
+        column_order: Vec::new(),
     };
     assert_eq!(
         format_tab_compact(&tab, 2),
@@ -520,6 +526,7 @@ fn test_format_tab_compact_manual_columns() {
         active: true,
         manual_column_widths: true,
         visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
+        column_order: Vec::new(),
     };
     assert_eq!(
         format_tab_compact(&tab, 0),
@@ -537,6 +544,7 @@ fn test_format_tab_compact_names_columns_only_off_the_default() {
         active: false,
         manual_column_widths: false,
         visible_columns: [FullColumn::Tags, FullColumn::Date].into_iter().collect(),
+        column_order: Vec::new(),
     };
     assert_eq!(
         format_tab_compact(&tab, 1),
@@ -553,6 +561,40 @@ fn test_format_tab_compact_names_columns_only_off_the_default() {
 }
 
 #[test]
+fn test_format_tab_compact_adds_a_custom_column_order() {
+    use crate::ui_state::pane_state::ColumnTrack;
+    let tab = TabInfo {
+        id: "t8".to_string(),
+        path: "/Users/foo/Music".to_string(),
+        pinned: false,
+        active: false,
+        manual_column_widths: false,
+        visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
+        column_order: vec![
+            ColumnTrack::Date,
+            ColumnTrack::Size,
+            ColumnTrack::Git,
+            ColumnTrack::Ext,
+            ColumnTrack::Tags,
+            ColumnTrack::Attributes,
+        ],
+    };
+    assert_eq!(
+        format_tab_compact(&tab, 0),
+        "i:0 id:t8 [columns: size date; order: date size git ext tags attributes] Music (/Users/foo/Music)"
+    );
+    // The default order, spelled out or absent (an older frontend), adds nothing.
+    let default_order = TabInfo {
+        column_order: ColumnTrack::DEFAULT_ORDER.to_vec(),
+        ..tab
+    };
+    assert_eq!(
+        format_tab_compact(&default_order, 0),
+        "i:0 id:t8 Music (/Users/foo/Music)"
+    );
+}
+
+#[test]
 fn test_format_tab_compact_plain() {
     let tab = TabInfo {
         id: "t4".to_string(),
@@ -561,6 +603,7 @@ fn test_format_tab_compact_plain() {
         active: false,
         manual_column_widths: false,
         visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
+        column_order: Vec::new(),
     };
     assert_eq!(format_tab_compact(&tab, 3), "i:3 id:t4 Desktop (/Users/foo/Desktop)");
 }
@@ -574,6 +617,7 @@ fn test_format_tab_compact_root_path() {
         active: true,
         manual_column_widths: false,
         visible_columns: cmdr_menu::columns::FullColumnSet::DEFAULT,
+        column_order: Vec::new(),
     };
     // Root path has no non-empty segment after splitting by '/', so falls back to full path
     assert_eq!(format_tab_compact(&tab, 0), "i:0 id:t5 [active] / (/)");

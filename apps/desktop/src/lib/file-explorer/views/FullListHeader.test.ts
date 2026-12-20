@@ -8,14 +8,16 @@
  * scrollbar-width compensation that keeps the header aligned from outside the scroller.
  */
 
-import { describe, it, expect, vi } from 'vitest'
+import { beforeEach, describe, it, expect, vi } from 'vitest'
 import { mount, tick } from 'svelte'
 import FullListHeader from './FullListHeader.svelte'
 import type { SortColumn } from '../types'
 import type { DateColumn } from '../displayed-date'
-import type { ColumnId } from './full-list-column-model'
+import type { OptionalColumn } from './full-list-column-model'
+import type { ColumnLayout } from './full-list-column-widths'
 import type { MenuAnchor } from '#lib/tauri-commands/index.js'
 import { movePaneChromeFocus } from '../pane/chrome/pane-chrome'
+import { withPlatform } from '#lib/platform/test-platform.js'
 
 function mountHeader(props: Partial<Parameters<typeof mountHeaderRaw>[0]> = {}) {
   return mountHeaderRaw({
@@ -26,7 +28,9 @@ function mountHeader(props: Partial<Parameters<typeof mountHeaderRaw>[0]> = {}) 
     dateColumn: 'modified' as const,
     dateFallbackNote: undefined,
     showExtensionInName: false,
-    present: new Set<ColumnId>(['ext', 'size', 'date']),
+    shownColumns: ['ext', 'size', 'date'] as OptionalColumn[],
+    layout: { gridTemplate: '', tracks: [] },
+    iconWidth: 16,
     skipTransition: false,
     scrollbarWidth: 0,
     ...props,
@@ -41,7 +45,10 @@ function mountHeaderRaw(props: {
   dateColumn: DateColumn
   dateFallbackNote: string | undefined
   showExtensionInName: boolean
-  present: ReadonlySet<ColumnId>
+  shownColumns: readonly OptionalColumn[]
+  layout: ColumnLayout
+  iconWidth: number
+  onColumnMove?: (column: OptionalColumn, toIndex: number) => boolean
   skipTransition: boolean
   scrollbarWidth: number
   clearsSortLabel?: string
@@ -67,7 +74,7 @@ describe('columns', () => {
   it('adds a Git cell only when the column is on', () => {
     expect(mountHeader().querySelector('.header-git')).toBeNull()
     expect(
-      mountHeader({ present: new Set<ColumnId>(['git', 'ext', 'size', 'date']) }).querySelector('.header-git'),
+      mountHeader({ shownColumns: ['git', 'ext', 'size', 'date'] as OptionalColumn[] }).querySelector('.header-git'),
     ).toBeTruthy()
   })
 
@@ -86,15 +93,18 @@ describe('columns', () => {
     expect(target.querySelector('.header-name-ext')).toBeNull()
   })
 
-  it('drops the date cell, chevron included, with its column', () => {
-    const target = mountHeader({ present: new Set<ColumnId>(['ext', 'size']), gridTemplate: '16px 1fr 28px 115px' })
+  it('drops the date cell, menu button included, with its column', () => {
+    const target = mountHeader({
+      shownColumns: ['ext', 'size'] as OptionalColumn[],
+      gridTemplate: '16px 1fr 28px 115px',
+    })
 
     expect(labels(target)).toEqual(['Name', 'Ext', 'Size'])
     expect(target.querySelector('.header-date')).toBeNull()
   })
 
   it('labels the Tags and Attributes tracks in column order, and drops Size when it’s hidden', () => {
-    const target = mountHeader({ present: new Set<ColumnId>(['ext', 'tags', 'date', 'attributes']) })
+    const target = mountHeader({ shownColumns: ['ext', 'tags', 'date', 'attributes'] as OptionalColumn[] })
     const cells = [...target.querySelectorAll('.header-row > :not(.column-resize-handle):not(.header-icon)')]
     expect(cells.map((el) => (el.querySelector('.label') ?? el).textContent.trim())).toEqual([
       'Name',
@@ -183,6 +193,82 @@ describe('a pane in no column order', () => {
   })
 })
 
+/** A ⌘⌃⇧← / → keypress (the tab-move keys, which move a focused column header) on `el`. */
+function pressMoveKey(el: Element, key: 'ArrowLeft' | 'ArrowRight'): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', {
+    key,
+    metaKey: true,
+    ctrlKey: true,
+    shiftKey: true,
+    bubbles: true,
+    cancelable: true,
+  })
+  el.dispatchEvent(event)
+  return event
+}
+
+describe('column order', () => {
+  beforeEach(() => withPlatform('macos'))
+
+  it('draws the cells in the order it was handed, Name first', () => {
+    const target = mountHeader({ shownColumns: ['date', 'ext', 'size'] as OptionalColumn[] })
+    const cells = [...target.querySelectorAll('.header-row > :not(.column-resize-handle):not(.header-icon)')]
+    expect(cells.map((el) => (el.querySelector('.label') ?? el).textContent.trim())).toEqual([
+      'Name',
+      'Modified',
+      'Ext',
+      'Size',
+    ])
+  })
+
+  it('moves the focused header one step with the tab-move keys, keeps focus on it, and says where it went', async () => {
+    const onColumnMove = vi.fn(() => true)
+    const target = mountHeader({ onColumnMove })
+    await tick()
+    const size = target.querySelector<HTMLButtonElement>('button[data-column="size"]')
+    size?.focus()
+
+    const event = pressMoveKey(size as Element, 'ArrowLeft')
+    expect(onColumnMove).toHaveBeenCalledWith('size', 0)
+    expect(event.defaultPrevented).toBe(true)
+    await tick()
+    expect(document.activeElement).toBe(size)
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await tick()
+    expect(target.querySelector('[data-live-announcer]')?.textContent).toBe('Moved the Size column to position 2 of 4')
+  })
+
+  it('moves the date column from its menu button too, and right as well as left', async () => {
+    const onColumnMove = vi.fn(() => true)
+    const target = mountHeader({ onColumnMove })
+    await tick()
+    pressMoveKey(target.querySelector('.header-date button') as Element, 'ArrowLeft')
+    pressMoveKey(target.querySelector('button[data-column="ext"]') as Element, 'ArrowRight')
+    expect(onColumnMove.mock.calls).toEqual([
+      ['date', 1],
+      ['ext', 1],
+    ])
+  })
+
+  it('claims the keys on Name, which stays first, and says so', async () => {
+    const onColumnMove = vi.fn(() => true)
+    const target = mountHeader({ onColumnMove })
+    await tick()
+    const event = pressMoveKey(target.querySelector('button[data-column="name"]') as Element, 'ArrowRight')
+    expect(onColumnMove).not.toHaveBeenCalled()
+    expect(event.defaultPrevented).toBe(true)
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await tick()
+    expect(target.querySelector('[data-live-announcer]')?.textContent).toBe('The Name column always comes first')
+  })
+
+  it('leaves the keys alone where the columns aren’t the user’s to move', () => {
+    const target = mountHeader()
+    const event = pressMoveKey(target.querySelector('button[data-column="size"]') as Element, 'ArrowLeft')
+    expect(event.defaultPrevented).toBe(false)
+  })
+})
+
 describe('transition suppression', () => {
   it('drops the width transition for the first paint after a navigation', () => {
     expect(mountHeader({ skipTransition: true }).querySelector('.header-row.no-transition')).toBeTruthy()
@@ -257,12 +343,12 @@ function mountWithMenu(props: Partial<Parameters<typeof mountHeaderRaw>[0]> = {}
     },
     ...props,
   })
-  const chevron = target.querySelector<HTMLButtonElement>('.date-sort-chevron')
-  if (!chevron) throw new Error('no chevron')
-  chevron.getBoundingClientRect = () => new DOMRect(300, 10, 12, 18)
+  const menuButton = target.querySelector<HTMLButtonElement>('.date-sort-menu-button')
+  if (!menuButton) throw new Error('no menuButton')
+  menuButton.getBoundingClientRect = () => new DOMRect(300, 10, 12, 18)
   return {
     target,
-    chevron,
+    menuButton,
     opens,
     close: () => {
       close()
@@ -272,14 +358,14 @@ function mountWithMenu(props: Partial<Parameters<typeof mountHeaderRaw>[0]> = {}
 
 describe('the date Sort by menu', () => {
   it('puts a menu button in the date track, named for what it does', () => {
-    const { chevron } = mountWithMenu()
+    const { menuButton } = mountWithMenu()
 
-    expect(chevron.closest('.header-date')).toBeTruthy()
-    expect(chevron.getAttribute('aria-label')).toBe('Choose a date to sort by')
-    expect(chevron.getAttribute('aria-haspopup')).toBe('menu')
-    expect(chevron.getAttribute('aria-expanded')).toBe('false')
+    expect(menuButton.closest('.header-date')).toBeTruthy()
+    expect(menuButton.getAttribute('aria-label')).toBe('Choose a date to sort by')
+    expect(menuButton.getAttribute('aria-haspopup')).toBe('menu')
+    expect(menuButton.getAttribute('aria-expanded')).toBe('false')
     // ❌ No roving tabindex in pane chrome: WebKit would make the button mouse-focusable.
-    expect(chevron.hasAttribute('tabindex')).toBe(false)
+    expect(menuButton.hasAttribute('tabindex')).toBe(false)
   })
 
   it('keeps the four sort triggers as the only sort buttons', () => {
@@ -287,40 +373,40 @@ describe('the date Sort by menu', () => {
   })
 
   it('opens the menu anchored under itself on a click', () => {
-    const { chevron, opens } = mountWithMenu()
+    const { menuButton, opens } = mountWithMenu()
 
-    chevron.click()
+    menuButton.click()
 
     expect(opens).toEqual([{ x: 300, y: 28 }])
   })
 
   it.each(['Enter', ' '])('opens on %j without a click, keeping focus for the next press', (key) => {
-    const { target, chevron, opens } = mountWithMenu()
+    const { target, menuButton, opens } = mountWithMenu()
     let clicks = 0
     target.addEventListener('click', () => {
       clicks++
     })
-    chevron.focus()
+    menuButton.focus()
 
     const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
-    chevron.dispatchEvent(event)
+    menuButton.dispatchEvent(event)
 
     expect(opens).toEqual([{ x: 300, y: 28 }])
     expect(event.defaultPrevented).toBe(true)
     expect(clicks).toBe(0)
-    expect(document.activeElement).toBe(chevron)
+    expect(document.activeElement).toBe(menuButton)
   })
 
   it('says the menu is open until it closes', async () => {
-    const { chevron, close } = mountWithMenu()
+    const { menuButton, close } = mountWithMenu()
 
-    chevron.click()
+    menuButton.click()
     await tick()
-    expect(chevron.getAttribute('aria-expanded')).toBe('true')
+    expect(menuButton.getAttribute('aria-expanded')).toBe('true')
 
     close()
     await vi.waitFor(() => {
-      expect(chevron.getAttribute('aria-expanded')).toBe('false')
+      expect(menuButton.getAttribute('aria-expanded')).toBe('false')
     })
   })
 
@@ -334,12 +420,12 @@ describe('the date Sort by menu', () => {
     expect(event.defaultPrevented).toBe(true)
   })
 
-  // The chevron sits left of the date header, so → reaches it from Size and goes on to the date.
+  // The menuButton sits left of the date header, so → reaches it from Size and goes on to the date.
   it('joins the header toolbar’s arrow-key walk between Size and the date header', () => {
     const scope = document.createElement('div')
     scope.setAttribute('data-pane-chrome-scope', '')
     document.body.append(scope)
-    const { target, chevron } = mountWithMenu()
+    const { target, menuButton } = mountWithMenu()
     scope.append(target)
     const size = [...target.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.includes('Size'))
     size?.focus()
@@ -351,7 +437,7 @@ describe('the date Sort by menu', () => {
     }
 
     expect(pressRight()).toBe(true)
-    expect(document.activeElement).toBe(chevron)
+    expect(document.activeElement).toBe(menuButton)
     expect(pressRight()).toBe(true)
     expect(document.activeElement).toBe(dateHeader(target))
   })

@@ -1818,11 +1818,15 @@ Progressive status text driven by props (mutually exclusive, evaluated top-down)
    read), with a `ProgressBar`, "1,234 of 200,000", and the time left. ABOVE finalizing: on a first load the backend
    sends it after `listing-read-complete`, so finalizing would otherwise win. The label alone sits in a polite
    `role="status"` live region (said once per wait); the count and ETA tick often and live in the bar's value text, so a
-   screen reader never chatters. The bar and spinner already respect `prefers-reduced-motion`. The ETA is
-   `reading-tags-eta.ts`: `ScanThroughput` + `scanProgress` + `createEtaSmoother` (the operations' own estimators),
-   worded by `fileOperations.transferProgress.etaRemaining` and `formatDuration`; none in the first 2 s or under 1%
-   done. The pane also draws this over its settled rows during a held re-sort (`file-explorer/pane/DETAILS.md` § "A
-   re-sort held for tags").
+   screen reader never chatters. A quiet line under the readout says why ("This happens because your files are sorted by
+   tags.", `ui.loadingIcon.readingTagsWhy`), above the Esc hint; static, in its own polite `role="status"`, so it's said
+   once. The bar is `ProgressBar` with `instant` (no width transition): tag chunks land in bursts (a local folder reads
+   one in milliseconds), and a 0.15 s transition retargeted every few ms crawled, so the readout said 17,000 of 50,005
+   while the bar sat near the start (verified live in Chromium, 2026-12-20). The bar and spinner already respect
+   `prefers-reduced-motion`. The ETA is `reading-tags-eta.ts`: `ScanThroughput` + `scanProgress` + `createEtaSmoother`
+   (the operations' own estimators), worded by `fileOperations.transferProgress.etaRemaining` and `formatDuration`; none
+   in the first 2 s or under 1% done. The pane also draws this over its settled rows during a held re-sort
+   (`file-explorer/pane/DETAILS.md` § "A re-sort held for tags").
 1. `finalizingCount` set → "All N file/files loaded. Sorting your files, preparing view..."
 2. `phase` set (the listing's typed `ListingPhase`, otherwise a restic backup's `loadingIndex`) → "Loading the backup
    index: 48 MB of 312 MB" plus a `ProgressBar` of the bytes. Above `loadedCount` because the progress events of a phase
@@ -1850,9 +1854,11 @@ Props:
 | `ariaLabel`     | `string?`      | Accessible label for screen readers                                                           |
 | `ariaValuetext` | `string?`      | The amount shown beside the bar ("1.2 GB of 3 GB"); without it a reader says only the percent |
 | `animated`      | `boolean?`     | Whether the bar is MOVING. Default `true`; `false` drops the shimmer                          |
+| `instant`       | `boolean?`     | No width transition, for a source that ticks every few ms (default `false`)                   |
 
 Uses `role="progressbar"` with `aria-valuenow` / `aria-valuemin` / `aria-valuemax`. Fill transitions via
-`transition: width 0.15s ease-out`.
+`transition: width 0.15s ease-out`, except with `instant`: bursts of ticks retarget the transition faster than it runs
+and the bar crawls behind its number (the "Reading tags…" bar).
 
 The shimmer (a highlight stripe sweeping the fill) says "this is moving", so it's gated twice: the whole `::after` lives
 inside `@media (prefers-reduced-motion: no-preference)`, and it only attaches to `.fill.animated`. Pass

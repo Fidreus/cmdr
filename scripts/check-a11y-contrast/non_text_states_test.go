@@ -34,6 +34,19 @@ func nonTextFixtureWithBand(t *testing.T, fieldBorder, dwcBand string) *VarTable
 	vt.Dark["color-accent-selection"] = "#836403"
 	vt.Light["color-server-icon"] = "var(--color-accent-pop)"
 	vt.Dark["color-server-icon"] = "var(--color-accent)"
+	// The pinned Finder tag colors (`tag-colors.ts` computes them; app.css holds them).
+	vt.Light["color-tag-ink"], vt.Dark["color-tag-ink"] = "#1a1a1a", "#1a1a1a"
+	for token, pair := range map[string][2]string{
+		"grey":   {"#949498", "#a8a8ad"},
+		"green":  {"#58a64d", "#6fc463"},
+		"purple": {"#b57cde", "#bd86e0"},
+		"blue":   {"#5196e7", "#5ea0ee"},
+		"yellow": {"#b88f0c", "#f0c54e"},
+		"red":    {"#ee6862", "#ef6f6a"},
+		"orange": {"#d68031", "#f09a4c"},
+	} {
+		vt.Light["color-tag-"+token], vt.Dark["color-tag-"+token] = pair[0], pair[1]
+	}
 	return withVariantCSS(t, vt, `
 html.increase-contrast { --color-focus-ink: #1a1a1a; }
 @media (prefers-color-scheme: dark) {
@@ -55,6 +68,22 @@ func TestAnalyzeNonTextStatesFlagsARawAccentServerGlyphInLightMode(t *testing.T)
 		}
 	}
 	t.Error("a raw-accent server glyph passed the 3:1 gate on a white pane")
+}
+
+// TestAnalyzeNonTextStatesFlagsAPaleTagColor: Finder-style yellow (#e6b93f) is 1.9:1 on white, so a tag
+// dot drawn in it fails the 3:1 gate, and the dark ink on a too-dark fill fails the pill-text gate.
+func TestAnalyzeNonTextStatesFlagsAPaleTagColor(t *testing.T) {
+	vt := nonTextFixture(t, "#858585")
+	vt.Light["color-tag-yellow"] = "#e6b93f"
+	vt.Light["color-tag-blue"] = "#1d4f91"
+	var dot, text bool
+	for _, f := range failingNonText(gatedNonText(vt)) {
+		dot = dot || (f.Mode == ModeLight && f.Selector == "Finder tag dot / pill fill on color-bg-primary")
+		text = text || (f.Mode == ModeLight && f.Selector == "Finder tag pill text, color-tag-blue on color-tag-blue")
+	}
+	if !dot || !text {
+		t.Errorf("pale yellow gated: %v, dark blue pill text gated: %v", dot, text)
+	}
 }
 
 // TestTextSelectionFillHexMatchesTheAppsValues pins the Go mirror to what

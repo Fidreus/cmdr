@@ -10659,6 +10659,13 @@ export type CmdrThemeChanged = {
 }
 
 /**
+ *  A Full-view track after Name, as the frontend's `OptionalColumn`
+ *  (`apps/desktop/src/lib/file-explorer/views/full-list-column-model.ts`, which owns the order).
+ *  Here only to report a tab's order in `cmdr://state`.
+ */
+export type ColumnTrack = 'git' | 'ext' | 'tags' | 'size' | 'date' | 'attributes'
+
+/**
  *  Who asked through MCP, where the tool's event said (`tools/DETAILS.md` § Who's calling): the
  *  same split as the operation log's `initiator`.
  */
@@ -27634,6 +27641,11 @@ export type TabInfo = {
    *  Size and Date (`FullColumnSet::DEFAULT`).
    */
   visibleColumns?: FullColumn[]
+  /**
+   *  The tab's order for the Full-view tracks after Name, hidden ones included. Empty (an older
+   *  frontend's push) reads as [`ColumnTrack::DEFAULT_ORDER`].
+   */
+  columnOrder?: ColumnTrack[]
 }
 
 // Why the tag editor's apply refused before touching anything.

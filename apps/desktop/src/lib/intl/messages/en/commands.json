@@ -260,33 +260,33 @@
   "@commands.viewToggleAutoColumnWidths.description": {
     "description": "Longer help text for the \"Toggle automatic column widths\" command, shown as a secondary line in the command palette. \"Full view\" is the file list layout with one file per row and Name, Ext, Size, and date columns; \"dragged\" refers to dragging a column border in its header to resize the column."
   },
-  "commands.viewToggleColumnTags.label": "Show or hide the Tags column",
+  "commands.viewToggleColumnTags.label": "Toggle Tags column",
   "@commands.viewToggleColumnTags.label": {
-    "description": "Command name in the command palette that turns the Tags column on or off in the focused tab's Full view (the file list layout with one file per row and columns). The Tags column lists each item's Finder tags (user-chosen labels with color dots). Matches the View > Columns checkbox \"Tags\" (menu.view.column.tags); parallel with the other three \"Show or hide the … column\" commands."
+    "description": "Command name in the command palette that turns the Tags column on or off in the focused tab's Full view (the file list layout with one file per row and columns). The Tags column lists each item's Finder tags (user-chosen labels with color dots). Matches the View > Columns checkbox \"Show Tags column\" (menu.view.column.tags); parallel with the other three \"Toggle … column\" commands."
   },
   "commands.viewToggleColumnTags.description": "Lists each item’s tags in a column of their own.",
   "@commands.viewToggleColumnTags.description": {
     "description": "Longer help text for \"Show or hide the Tags column\" (commands.viewToggleColumnTags.label), shown as a secondary line in the command palette. Tags are Finder tags: user-chosen labels such as Red or Work."
   },
-  "commands.viewToggleColumnSize.label": "Show or hide the Size column",
+  "commands.viewToggleColumnSize.label": "Toggle Size column",
   "@commands.viewToggleColumnSize.label": {
-    "description": "Command name in the command palette that turns the Size column on or off in the focused tab's Full view. Matches the View > Columns checkbox \"Size\" (menu.view.column.size); parallel with the other three \"Show or hide the … column\" commands."
+    "description": "Command name in the command palette that turns the Size column on or off in the focused tab's Full view. Matches the View > Columns checkbox \"Show Size column\" (menu.view.column.size); parallel with the other three \"Toggle … column\" commands."
   },
   "commands.viewToggleColumnSize.description": "Shows each file’s size and each folder’s total.",
   "@commands.viewToggleColumnSize.description": {
     "description": "Longer help text for \"Show or hide the Size column\" (commands.viewToggleColumnSize.label), shown as a secondary line in the command palette."
   },
-  "commands.viewToggleColumnDate.label": "Show or hide the Date column",
+  "commands.viewToggleColumnDate.label": "Toggle Date column",
   "@commands.viewToggleColumnDate.label": {
-    "description": "Command name in the command palette that turns the date column on or off in the focused tab's Full view. The column's own header reads Modified, Created, or Added depending on the sort, so the command calls it by the general word \"Date\". Matches the View > Columns checkbox \"Date\" (menu.view.column.date); parallel with the other three \"Show or hide the … column\" commands."
+    "description": "Command name in the command palette that turns the date column on or off in the focused tab's Full view. The column's own header reads Modified, Created, or Added depending on the sort, so the command calls it by the general word \"Date\". Matches the View > Columns checkbox \"Show Date column\" (menu.view.column.date); parallel with the other three \"Toggle … column\" commands."
   },
   "commands.viewToggleColumnDate.description": "Shows the date modified, or the created or added date when you sort by it.",
   "@commands.viewToggleColumnDate.description": {
     "description": "Longer help text for \"Show or hide the Date column\" (commands.viewToggleColumnDate.label), shown as a secondary line in the command palette. The column shows the date the list is sorted by when that's the created or added date, else the date modified."
   },
-  "commands.viewToggleColumnAttributes.label": "Show or hide the Attributes column",
+  "commands.viewToggleColumnAttributes.label": "Toggle Attributes column",
   "@commands.viewToggleColumnAttributes.label": {
-    "description": "Command name in the command palette that turns the Attributes column on or off in the focused tab's Full view. The Attributes column shows each item's permissions (like rw-r--r--) and flags (like locked or hidden). Matches the View > Columns checkbox \"Attributes\" (menu.view.column.attributes); parallel with the other three \"Show or hide the … column\" commands."
+    "description": "Command name in the command palette that turns the Attributes column on or off in the focused tab's Full view. The Attributes column shows each item's permissions (like rw-r--r--) and flags (like locked or hidden). Matches the View > Columns checkbox \"Show Attributes column\" (menu.view.column.attributes); parallel with the other three \"Toggle … column\" commands."
   },
   "commands.viewToggleColumnAttributes.description": "Shows each item’s permissions and flags, like locked or hidden.",
   "@commands.viewToggleColumnAttributes.description": {

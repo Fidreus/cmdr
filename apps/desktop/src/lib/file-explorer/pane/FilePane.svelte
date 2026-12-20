@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { ColumnWidthsState } from '../views/full-list-column-widths'
-    import type { ToggleableColumn, VisibleColumns } from '../views/full-list-column-model'
+    import type { ColumnOrder, ToggleableColumn, VisibleColumns } from '../views/full-list-column-model'
     import { onDestroy, onMount, tick, untrack } from 'svelte'
     import { dependOn } from '#lib/utils/reactivity.js'
     import type {
@@ -171,6 +171,10 @@
         visibleColumns?: VisibleColumns
         /** Makes `next` the tab's visible columns (and saves the tab). */
         onVisibleColumnsChange?: (next: VisibleColumns) => void
+        /** The tab's Full-view column order (`views/full-list-column-model.ts`). */
+        columnOrder?: ColumnOrder
+        /** Makes `next` the tab's column order (and saves the tab). */
+        onColumnOrderChange?: (next: ColumnOrder) => void
         sortBy?: SortColumn
         sortOrder?: SortOrder
         directorySortMode?: ListingDirectorySortMode
@@ -257,6 +261,8 @@
         columnWidths,
         onColumnWidthsChange,
         visibleColumns,
+        columnOrder,
+        onColumnOrderChange,
         onVisibleColumnsChange,
         sortBy = 'name',
         sortOrder = 'ascending',
@@ -2516,6 +2522,8 @@
                 onColumnWidthsStateChange={onColumnWidthsChange}
                 {visibleColumns}
                 {onVisibleColumnsChange}
+                {columnOrder}
+                {onColumnOrderChange}
                 loadingOverlay={showCover ? listLoadingView : undefined}
                 listingId={listingPresentation.listingId}
                 getRowSequence={rowState.getSequence}

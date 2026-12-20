@@ -4,11 +4,11 @@ Virtual-scrolling file lists that render 100k+ entries.
 
 ## Module map
 
-`BriefList.svelte` / `FullList.svelte` are the two views, with `FullListHeader` (and `DateSortChevron`),
+`BriefList.svelte` / `FullList.svelte` are the two views, with `FullListHeader` (and `DateSortMenuButton`),
 `full-list-cache.svelte.ts`, `full-list-git-column.svelte.ts`, `full-list-mouse.ts`, and Full's `full-list-column-*` and
-`full-list-columns.svelte.ts` (`DETAILS.md` § Column model), `brief-column-widths.svelte.ts` beside Brief.
-`virtual-scroll.ts` is window math, `measure-column-widths.ts` measures widths (`@chenglou/pretext`), and the
-`*-utils.ts` trio holds rendering helpers. `list-focus.svelte.ts` gives both listboxes their focus and
+`full-list-columns.svelte.ts` (`DETAILS.md` § Column model, § Reordering columns), `brief-column-widths.svelte.ts`
+beside Brief. `virtual-scroll.ts` is window math, `measure-column-widths.ts` measures widths (`@chenglou/pretext`), and
+the `*-utils.ts` trio holds rendering helpers. `list-focus.svelte.ts` gives both listboxes their focus and
 `aria-activedescendant` (❌ focus never on a row), and `file-row-a11y.ts` is what every row says (id, name, marked,
 position); ❌ no per-view copy. `mark-run.ts` gives the marked-file bar its run ends by global index, ❌ never from
 rendered neighbors (the virtual window's edge would fake an end). `EmptyFolderState.svelte`: both views' empty state.

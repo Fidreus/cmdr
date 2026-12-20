@@ -34,10 +34,10 @@ const COLUMN_COMMAND: Record<ToggleableColumn, string> = {
 }
 
 const COLUMN_PALETTE_QUERY: Record<ToggleableColumn, string> = {
-  tags: 'Show or hide the Tags column',
-  size: 'Show or hide the Size column',
-  date: 'Show or hide the Date column',
-  attributes: 'Show or hide the Attributes column',
+  tags: 'Toggle Tags column',
+  size: 'Toggle Size column',
+  date: 'Toggle Date column',
+  attributes: 'Toggle Attributes column',
 }
 
 /** Which of the four toggleable columns the focused pane's Full header shows right now. */

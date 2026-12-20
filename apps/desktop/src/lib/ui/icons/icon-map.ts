@@ -26,6 +26,7 @@ import IconCircleX from '~icons/lucide/circle-x'
 import IconClock from '~icons/lucide/clock'
 import IconCopy from '~icons/lucide/copy'
 import IconDot from '~icons/lucide/dot'
+import IconEllipsis from '~icons/lucide/ellipsis'
 import IconEqual from '~icons/lucide/equal'
 import IconEqualNot from '~icons/lucide/equal-not'
 import IconCornerDownLeft from '~icons/lucide/corner-down-left'
@@ -137,6 +138,7 @@ export const ICON_COMPONENTS = {
   dot: IconDot,
   'corner-down-left': IconCornerDownLeft,
   eject: EjectIcon,
+  ellipsis: IconEllipsis,
   eye: IconEye,
   'eye-off': IconEyeOff,
   equal: IconEqual,

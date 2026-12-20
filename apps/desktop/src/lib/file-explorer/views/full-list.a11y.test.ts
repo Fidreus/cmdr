@@ -16,14 +16,15 @@ import { describe, it, expect, vi, afterEach } from 'vitest'
 import { mount, tick } from 'svelte'
 import FullList from './FullList.svelte'
 import FullListHeader from './FullListHeader.svelte'
-import DateSortChevron from './DateSortChevron.svelte'
+import DateSortMenuButton from './DateSortMenuButton.svelte'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
 import { dirEntry, fileEntry, mountFullList } from './test-full-list'
 import { installLayoutMock } from '#lib/test-layout.js'
 import { listFocusCases } from './test-list-focus.svelte'
 import type { SortColumn, SortOrder } from '../types'
 import type { DateColumn } from '../displayed-date'
-import type { ColumnId } from './full-list-column-model'
+import type { OptionalColumn } from './full-list-column-model'
+import type { ColumnLayout } from './full-list-column-widths'
 
 vi.mock('#lib/tauri-commands/index.js', async () =>
   (await import('./test-file-list-mocks')).tauriCommandsMock({
@@ -260,7 +261,9 @@ describe('FullListHeader a11y', () => {
     dateColumn: DateColumn
     dateFallbackNote: string | undefined
     showExtensionInName: boolean
-    present: ReadonlySet<ColumnId>
+    shownColumns: readonly OptionalColumn[]
+    layout: ColumnLayout
+    iconWidth: number
     skipTransition: boolean
     scrollbarWidth: number
     onSortChange?: (column: SortColumn) => void
@@ -279,7 +282,9 @@ describe('FullListHeader a11y', () => {
         dateColumn: 'modified',
         dateFallbackNote: undefined,
         showExtensionInName: false,
-        present: new Set<ColumnId>(['ext', 'size', 'date']),
+        shownColumns: ['ext', 'size', 'date'] as OptionalColumn[],
+        layout: { gridTemplate: '', tracks: [] },
+        iconWidth: 16,
         skipTransition: false,
         scrollbarWidth: 0,
         onSortChange: vi.fn(),
@@ -302,7 +307,9 @@ describe('FullListHeader a11y', () => {
 
   it('the optional Git column has no a11y violations', async () => {
     // The Git cell is a label, not a trigger: it carries a `title` and no role.
-    await expectNoA11yViolations(await mountHeader({ present: new Set<ColumnId>(['git', 'ext', 'size', 'date']) }))
+    await expectNoA11yViolations(
+      await mountHeader({ shownColumns: ['git', 'ext', 'size', 'date'] as OptionalColumn[] }),
+    )
   })
 
   it('an unfocused pane has no a11y violations', async () => {
@@ -320,11 +327,11 @@ describe('FullListHeader a11y', () => {
     )
   })
 
-  /** The date header's spoken name, and the chevron beside it. */
-  function dateHeader(target: HTMLElement): { name: string | null; chevron: HTMLElement | null } {
+  /** The date header's spoken name, and the menu button beside it. */
+  function dateHeader(target: HTMLElement): { name: string | null; menuButton: HTMLElement | null } {
     return {
       name: target.querySelector('.header-date .sortable-header')?.getAttribute('aria-label') ?? null,
-      chevron: target.querySelector<HTMLElement>('.header-date .date-sort-chevron'),
+      menuButton: target.querySelector<HTMLElement>('.header-date .date-sort-menu-button'),
     }
   }
 
@@ -348,18 +355,18 @@ describe('FullListHeader a11y', () => {
     expect(dateHeader(target).name).toBe(`Modified, sorted descending (${note})`)
   })
 
-  it('names the chevron as a menu button', async () => {
-    const { chevron } = dateHeader(await mountHeader())
-    expect(chevron?.getAttribute('aria-label')).toBe('Choose a date to sort by')
-    expect(chevron?.getAttribute('aria-haspopup')).toBe('menu')
-    expect(chevron?.getAttribute('aria-expanded')).toBe('false')
+  it('names the menu button as a menu button', async () => {
+    const { menuButton } = dateHeader(await mountHeader())
+    expect(menuButton?.getAttribute('aria-label')).toBe('Choose a date to sort by')
+    expect(menuButton?.getAttribute('aria-haspopup')).toBe('menu')
+    expect(menuButton?.getAttribute('aria-expanded')).toBe('false')
   })
 
   it('every branch at once has no a11y violations', async () => {
     await expectNoA11yViolations(
       await mountHeader({
         showExtensionInName: true,
-        present: new Set<ColumnId>(['git', 'size', 'date']),
+        shownColumns: ['git', 'size', 'date'] as OptionalColumn[],
         skipTransition: true,
         sortBy: 'size',
       }),
@@ -368,15 +375,15 @@ describe('FullListHeader a11y', () => {
 })
 
 /**
- * Tier 3 a11y tests for `DateSortChevron.svelte`, the date header's Sort by menu button
+ * Tier 3 a11y tests for `DateSortMenuButton.svelte`, the date header's Sort by menu button
  * (the header cases above mount it closed). Open, it says `aria-expanded="true"` while
  * the native popup is up.
  */
-describe('DateSortChevron a11y', () => {
+describe('DateSortMenuButton a11y', () => {
   it('closed and open have no a11y violations', async () => {
     const target = document.createElement('div')
     document.body.appendChild(target)
-    mount(DateSortChevron, { target, props: { onOpen: () => new Promise<void>(() => {}) } })
+    mount(DateSortMenuButton, { target, props: { onOpen: () => new Promise<void>(() => {}) } })
     await tick()
     await expectNoA11yViolations(target)
 

@@ -50,7 +50,7 @@ export interface TabMcpSync {
 /** What the mirror shows of a tab, as one reactive read: a change in any of it pushes. */
 function tabKey(t: TabState): string {
   const columns = serializeVisibleColumns(t.visibleColumns).join(',')
-  return `${t.id}:${t.pinned ? 'p' : ''}:${t.columnWidths.mode}:${columns}:${t.path}`
+  return `${t.id}:${t.pinned ? 'p' : ''}:${t.columnWidths.mode}:${columns}:${t.columnOrder.join(',')}:${t.path}`
 }
 
 export function initTabMcpSync(deps: TabMcpSyncDeps): TabMcpSync {
@@ -64,6 +64,7 @@ export function initTabMcpSync(deps: TabMcpSyncDeps): TabMcpSync {
       active: t.id === mgr.activeTabId,
       manualColumnWidths: t.columnWidths.mode === 'manual',
       visibleColumns: serializeVisibleColumns(t.visibleColumns),
+      columnOrder: [...t.columnOrder],
     }))
   }
 

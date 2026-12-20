@@ -9,7 +9,8 @@ here.
 - `tab-state-manager.svelte.ts`: reactive state manager (`$state()`); all tab operations + the closed-tab stack. Max 10
   tabs per pane
 - `TabBar.svelte`: tab bar UI (always visible, Chrome-style shrinking tabs, pin icons, close buttons, context menu)
-- `tab-drag-controller.svelte.ts`, `tab-drop-slot.ts`, `TabDragOverlay.svelte`: dragging a tab (§ Moving a tab)
+- `tab-drag-controller.svelte.ts`: dragging a tab (§ Moving a tab), on the shared gesture, slot math, and overlay in
+  `../reorder-drag/CLAUDE.md`
 - `tab-label.ts`: `tabLabelFor(tab, volume)` is a tab's title: a server's share list (the `share-list` kind) reads the
   server's friendly name (`../network/share-list-label.ts`), ❌ never its path's host key; everything else goes to
   `deriveTabLabel(path, volume)` (see `tab-label.test.ts`). At a volume root carrying a `rootLabel` (an SMB share, whose
@@ -54,10 +55,11 @@ here.
   (Downloads by date, projects by name); per-tab sort avoids surprising column changes on switch.
 - **Full-view columns are per-tab too, and a new tab inherits them.** `TabState.columnWidths` is auto or manual
   (`../views/DETAILS.md` § "Resizable columns (#804)"), and `TabState.visibleColumns` is the set of toggled-on columns
-  (§ "Column model", a `Set` replaced whole on every change, never mutated). Every way a tab is born copies both from
-  the active tab on that pane, each as its own copy (`copyColumnWidthsState`, `copyVisibleColumns`): `newTab` (the
-  clone), `openFolderInNewTab`, and the pinned-tab fork (`navigate.ts::spliceNewUnpinnedTab`); the closed-tab snapshot
-  copies the set by hand, since `$state.snapshot` doesn't type a `Set`. **Why**: a user who sized columns for one folder
+  (§ "Column model", a `Set` replaced whole on every change, never mutated), and `TabState.columnOrder` is the order of
+  the tracks after Name (§ "Reordering columns"). Every way a tab is born copies all three from the active tab on that
+  pane, each as its own copy (`copyColumnWidthsState`, `copyVisibleColumns`, `copyColumnOrder`): `newTab` (the clone),
+  `openFolderInNewTab`, and the pinned-tab fork (`navigate.ts::spliceNewUnpinnedTab`); the closed-tab snapshot copies
+  the set by hand, since `$state.snapshot` doesn't type a `Set`. **Why**: a user who sized columns for one folder
   expects the next tab to look the same. A first tab with no source (`createInitialTabState`) starts in auto with Size
   and Date. Pinned in `tab-operations.column-widths.test.ts` and `navigate.arms.test.ts`.
 - **Leading-edge debounce on Ctrl+Tab cycling (50ms).** Each switch is a full FilePane remount; rapid cycling without
@@ -92,7 +94,9 @@ The tab context menu (pin/unpin, close, close others) uses a native Tauri popup 
 Tab state persists via `loadPaneTabs` / `savePaneTabs` in `app-status-store.ts`. Migrates from old scalar keys on first
 load. `columnWidths` rides along (widths stored at text scale 1); a tab saved before it existed, or with a malformed
 value, loads in auto (`parseColumnWidthsState`). `visibleColumns` rides along as an array in menu order; a tab saved
-before it existed loads with Size and Date (`parseVisibleColumns`), so nothing changes for it.
+before it existed loads with Size and Date (`parseVisibleColumns`), so nothing changes for it. `columnOrder` rides along
+as an array; absent (a tab saved before reordering) is the default order, and older builds ignore the key, so a
+downgrade loads the tab in the default order (`parseColumnOrder`).
 
 A tab showing a search-results snapshot persists the folder it searched from instead, and any snapshot path still on
 disk is swapped for a real folder at load. Its live `path` is untouched, so Back still reaches the snapshot within the
@@ -171,31 +175,18 @@ refusal (pinned, only tab, full pane) toasts why, since a key press gets none of
 - ONE controller sits above both bars, owned by `DualPaneExplorer`, because each `TabBar` sees only its own pane. A bar
   gets a `forPane()` face as its `drag` prop: `attach` (the drop zone, and where its tabs are measured), `press`,
   `draggedTabId`, `isDragging`.
-- **Decision**: pointer events on `window`. **Why**: HTML5 drag and drop belongs to Tauri's native file-drop handler
-  (`../drag/drag-drop-controller.svelte.ts`, which is for FILE drags and holds no tab logic).
-- A press becomes a drag after 5px of travel on the primary button; below that it's a plain click. A pinned tab, a
-  pane's only tab (it has nowhere to go), and the close button never start one.
-- The pointer picks a SLOT: a bar with `n` tabs has `n + 1`, and everything past the last tab's middle (the empty strip,
-  the "+" button) is the append slot. `tab-drop-slot.ts` is that arithmetic, pure: `dropSlotAt`, `slotLineX`, and
-  `resolveDrop`, which turns a slot into `moveTab`'s index. The two same-pane slots touching the dragged tab both mean
-  "stay", since taking the tab out shifts every later slot down by one.
-- Nothing changes until the drop. A release off the bars cancels, and so do Esc, the window losing focus, and
-  `pointercancel`. The controller reads the tab lists only to draw an honest preview (no line on a no-op slot, a refusal
-  over a bar that would refuse); `moveTab` re-decides on the drop.
-- **Gotcha**: a drag must swallow the `click` that follows the release, or dragging an inactive tab would switch to it
-  and focus its pane. One capture-phase listener eats it, and a zero-delay timer takes the listener down when no click
-  comes. The same goes for a drag cancelled with the button still down (Esc): the release that follows is still owed.
-- **Gotcha**: a release the window never saw (the user switched apps mid-drag and let go there) would leave that wait
-  armed and eat the next real click. Two things disarm it: a `pointermove` with no button down, and any fresh
-  `pointerdown`.
+- The gesture (threshold, Esc / blur / `pointercancel` cancel, the swallowed click after a drop), the slot arithmetic,
+  and the overlay are shared with Full view's column header: `../reorder-drag/DETAILS.md`. What's tab-specific is below.
+- A pinned tab, a pane's only tab (it has nowhere to go), and the close button never start a drag.
+- The pointer picks a SLOT in whichever bar it's over; everything past the last tab's middle (the empty strip, the "+"
+  button) is the append slot. `resolveDrop` turns it into `moveTab`'s index, cross-pane included (a full pane refuses).
+- Nothing changes until the drop; a release off the bars cancels. The controller reads the tab lists only to draw an
+  honest preview (no line on a no-op slot, a refusal over a bar that would refuse); `moveTab` re-decides on the drop.
+- The swallowed click matters here because dragging an inactive tab would otherwise switch to it and focus its pane.
 
-`TabDragOverlay.svelte` draws the drag from the controller's `view`: a see-through ghost copy of the tab that follows
-the pointer (locked to a bar's row while over one, free and fainter off the bars; it's never opaque, because it sits on
-the landing line and would hide it), a 2px accent line on the landing slot, and the cursor. Its layer covers the whole
-window for the length of the drag, which is what keeps hover states and tooltips asleep and gives the "not allowed"
-cursor one owner. The dragged tab itself stays in its slot, dimmed; `TabBar` also nulls its tooltips while `isDragging`,
-so a tooltip whose delay started before the press can't fire mid-drag. The `is-dragging` / `cannot-drop` class names are
-the ones the contrast checker exempts as drag feedback.
+The overlay's ghost is locked to a bar's row while over one, free and fainter off the bars. The dragged tab itself stays
+in its slot, dimmed; `TabBar` also nulls its tooltips while `isDragging`, so a tooltip whose delay started before the
+press can't fire mid-drag.
 
 **MCP** (`tab` with `action: move`): `pane` is where the tab is now, `tabId` defaults to that pane's active tab,
 `toPane` defaults to `pane` (a reorder), and `toIndex` defaults to the end; at least one of `toPane` / `toIndex` is

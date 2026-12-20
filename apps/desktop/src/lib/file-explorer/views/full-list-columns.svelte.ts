@@ -23,9 +23,15 @@ import {
   type PresentColumns,
 } from './full-list-column-widths'
 import {
+  DEFAULT_COLUMN_ORDER,
   DEFAULT_VISIBLE,
+  moveColumnAmong,
+  orderedColumns,
+  renameSlotCovers,
   withColumnVisible,
   type ColumnId,
+  type ColumnOrder,
+  type OptionalColumn,
   type ToggleableColumn,
   type VisibleColumns,
 } from './full-list-column-model'
@@ -53,6 +59,10 @@ export interface FullListColumnsDeps {
   visible: () => VisibleColumns | undefined
   /** Makes `next` the tab's visible columns. Absent: the list isn't a tab's (search results), toggles do nothing. */
   onVisibleChange: () => ((next: VisibleColumns) => void) | undefined
+  /** The tab's order for the tracks after Name; `undefined` is `DEFAULT_COLUMN_ORDER`. */
+  order: () => ColumnOrder | undefined
+  /** Makes `next` the tab's order. Absent: the list isn't a tab's (search results), nothing reorders. */
+  onOrderChange: () => ((next: ColumnOrder) => void) | undefined
   data: () => ColumnData
   /** The effective text scale. */
   scale: () => number
@@ -88,6 +98,17 @@ export interface FullListColumns {
   setAuto: (auto: boolean) => void
   /** Shows or hides a toggleable column in the tab. */
   setVisible: (column: ToggleableColumn, on: boolean) => void
+  /** Whether the user may move the columns (a tab's list; search results can't). */
+  readonly reorderable: boolean
+  /** The tracks after Name the row draws, left to right (`present` in the tab's order). */
+  readonly shownOrder: readonly OptionalColumn[]
+  /** The tracks after Name the rename field spans with Name (`renameSlotCovers`). */
+  readonly renameCovers: readonly OptionalColumn[]
+  /**
+   * Moves a shown column to index `toIndex` among the shown columns (counted with it taken
+   * out). True when the order changed. A no-op where the list isn't reorderable.
+   */
+  moveColumn: (column: OptionalColumn, toIndex: number) => boolean
 }
 
 export function createFullListColumns(deps: FullListColumnsDeps): FullListColumns {
@@ -128,6 +149,10 @@ export function createFullListColumns(deps: FullListColumnsDeps): FullListColumn
           scale: deps.scale(),
         }),
   )
+  const order = $derived(deps.order() ?? DEFAULT_COLUMN_ORDER)
+  const reorderable = $derived(deps.onOrderChange() !== undefined)
+  const shownOrder = $derived(orderedColumns(order, present))
+  const renameCovers = $derived(renameSlotCovers(shownOrder))
   const layout = $derived(
     layoutColumns({
       rowAreaWidth: deps.rowAreaWidth(),
@@ -135,6 +160,7 @@ export function createFullListColumns(deps: FullListColumnsDeps): FullListColumn
       present,
       auto: deps.auto(),
       manual,
+      order,
     }),
   )
   const resizeHandles = $derived.by((): ColumnResizeHandle[] | undefined => {
@@ -162,6 +188,15 @@ export function createFullListColumns(deps: FullListColumnsDeps): FullListColumn
     deps.onVisibleChange()?.(withColumnVisible(visible, column, on))
   }
 
+  function moveColumn(column: OptionalColumn, toIndex: number): boolean {
+    const onOrderChange = deps.onOrderChange()
+    if (onOrderChange === undefined || !shownOrder.includes(column)) return false
+    const next = moveColumnAmong(order, shownOrder, column, toIndex)
+    if (next.every((c, i) => c === order[i])) return false
+    onOrderChange(next)
+    return true
+  }
+
   return {
     get resizable() {
       return resizable
@@ -184,5 +219,15 @@ export function createFullListColumns(deps: FullListColumnsDeps): FullListColumn
     resize,
     setAuto,
     setVisible,
+    get reorderable() {
+      return reorderable
+    },
+    get shownOrder() {
+      return shownOrder
+    },
+    get renameCovers() {
+      return renameCovers
+    },
+    moveColumn,
   }
 }

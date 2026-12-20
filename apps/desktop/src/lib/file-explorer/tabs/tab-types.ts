@@ -3,7 +3,7 @@ import type { SortColumn, SortOrder } from '../types'
 import type { ViewMode } from '#lib/app-status-store.js'
 import type { Location } from '#lib/tauri-commands/index.js'
 import type { ColumnWidthsState } from '../views/full-list-column-widths'
-import type { ToggleableColumn, VisibleColumns } from '../views/full-list-column-model'
+import type { ColumnOrder, OptionalColumn, ToggleableColumn, VisibleColumns } from '../views/full-list-column-model'
 
 export type TabId = string // crypto.randomUUID()
 
@@ -33,6 +33,11 @@ export interface TabState extends Location {
    * share one. `views/full-list-column-model.ts`.
    */
   visibleColumns: VisibleColumns
+  /**
+   * Full view's order for the tracks after Name (hidden ones included). Replaced whole on every
+   * move and copied for a new tab (`copyColumnOrder`). `views/full-list-column-model.ts`.
+   */
+  columnOrder: ColumnOrder
   pinned: boolean
   /** Saved on switch-away, restored on switch-to */
   cursorFilename: string | null
@@ -59,6 +64,11 @@ export interface PersistedTab extends Location {
   columnWidths?: ColumnWidthsState
   /** Absent in tabs saved before toggleable columns, read back as Size and Date (`parseVisibleColumns`). */
   visibleColumns?: ToggleableColumn[]
+  /**
+   * Absent in tabs saved before reordering, read back as the default order (`parseColumnOrder`).
+   * Older builds ignore the key, so a downgrade loads the tab in the default order.
+   */
+  columnOrder?: OptionalColumn[]
   pinned: boolean
 }
 

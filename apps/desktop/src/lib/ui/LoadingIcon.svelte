@@ -106,6 +106,7 @@
         <div class="phase-bar">
             <ProgressBar
                 value={phaseFraction}
+                instant
                 ariaLabel={tString('ui.loadingIcon.readingTagsAria')}
                 ariaValuetext={[readingTagsAmountText, readingTagsEtaText].filter(Boolean).join(', ') || undefined}
             />
@@ -119,6 +120,8 @@
                 {/if}
             </div>
         {/if}
+        <!-- Said once: the line is static for the whole wait, unlike the ticking readout above it. -->
+        <div class="why-hint type-hint" role="status" aria-live="polite">{tString('ui.loadingIcon.readingTagsWhy')}</div>
     {:else if finalizingCount !== undefined}
         <div class="loading-text type-description">
             {tString('ui.loadingIcon.finalizing', { countText: formatNumber(finalizingCount), count: finalizingCount })}
@@ -182,6 +185,11 @@
 
     .readout-sep {
         color: var(--color-text-quiet);
+    }
+
+    .why-hint {
+        max-width: min(320px, 80%);
+        text-align: center;
     }
 
     .cancel-hint {

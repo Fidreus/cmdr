@@ -26,6 +26,7 @@ function makeTab(id: string, path: string, pinned = false): TabState {
     viewMode: 'full',
     columnWidths: { mode: 'auto' },
     visibleColumns: new Set(['size', 'date'] as const),
+    columnOrder: ['git', 'ext', 'tags', 'size', 'date', 'attributes'],
     pinned,
     cursorFilename: null,
     unreachable: null,

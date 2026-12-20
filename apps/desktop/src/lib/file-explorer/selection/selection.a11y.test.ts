@@ -18,7 +18,9 @@ import { mount, tick } from 'svelte'
 import FileIcon from './FileIcon.svelte'
 import SelectionInfo from './SelectionInfo.svelte'
 import SortableHeader from './SortableHeader.svelte'
+import TagDotCluster from './TagDotCluster.svelte'
 import TagDots from './TagDots.svelte'
+import { dotClusterModel } from './tag-dots-utils'
 import TagsCell from './TagsCell.svelte'
 import type { TagRef } from '#lib/ipc/bindings.js'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
@@ -403,10 +405,12 @@ describe('TagsCell a11y', () => {
     return target
   }
 
-  it('shows every name as text and hides the dots from assistive tech', async () => {
-    const target = render([tag('Urgent', 6), tag('Filed', 0)])
+  it('shows each named tag as a pill with its name and hides the dots (and the words they stand for) from assistive tech', async () => {
+    const target = render([tag('Red', 6), tag('Urgent', 6), tag('Filed', 0)])
     await tick()
-    expect(target.textContent.replace(/\s+/g, ' ').trim()).toBe('Urgent Filed')
+    // "Red" is only a dot; the pills say "Urgent" and "Filed".
+    const pills = [...target.querySelectorAll('.tag-pill')].map((pill) => pill.textContent.trim())
+    expect(pills).toEqual(['Urgent', 'Filed'])
     const dots = target.querySelectorAll('.tag-dot')
     expect(dots).toHaveLength(1)
     expect(dots[0].getAttribute('aria-hidden')).toBe('true')
@@ -417,6 +421,19 @@ describe('TagsCell a11y', () => {
     const target = render([])
     await tick()
     expect(target.querySelector('.tags-cell')).toBeNull()
+    await expectNoA11yViolations(target)
+  })
+})
+
+/** The shared circles behind both the Name cell's dots and the Tags column: purely visual. */
+describe('TagDotCluster a11y', () => {
+  it('hides the circles and the +N chip from assistive tech, with no violations', async () => {
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    mount(TagDotCluster, { target, props: { model: dotClusterModel([6, 4, 2, 1, 3]) } })
+    await tick()
+    expect(target.querySelector('.dot-cluster')?.getAttribute('aria-hidden')).toBe('true')
+    expect(target.querySelector('.tag-chip')).not.toBeNull()
     await expectNoA11yViolations(target)
   })
 })

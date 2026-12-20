@@ -3,25 +3,25 @@
  *
  * One controller serves both bars, because each `TabBar` sees only its own pane and a
  * drag has to be read from above them. `DualPaneExplorer` owns it, hands each bar its
- * `forPane()` face, and mounts `TabDragOverlay.svelte`, which draws `view`.
+ * `forPane()` face, and mounts `../reorder-drag/ReorderDragOverlay.svelte`, which draws
+ * `view`.
  *
- * Pointer events on `window`, ❌ never HTML5 drag and drop: Tauri's native file-drop
- * handler owns that channel (`../drag/drag-drop-controller.svelte.ts`, which is for FILE
- * drags and stays free of tab logic).
+ * The gesture itself (threshold, Escape, the swallowed click, pointer events on `window`
+ * and ❌ never HTML5 drag and drop) is `../reorder-drag/pointer-drag-session.ts`, shared
+ * with Full view's column header.
  *
  * The controller decides nothing about what a move means. It turns a pointer into a slot
- * (`tab-drop-slot.ts`) and hands the drop on; the rules live in `moveTab`. It does read
- * the tab lists, but only to draw an honest preview (no line on a slot that changes
- * nothing, a refusal over a bar that would refuse).
+ * (`../reorder-drag/drop-slot.ts`) and hands the drop on; the rules live in `moveTab`. It
+ * does read the tab lists, but only to draw an honest preview (no line on a slot that
+ * changes nothing, a refusal over a bar that would refuse).
  */
 
 import type { TabId, TabState } from './tab-types'
-import { dropSlotAt, resolveDrop, slotLineX, type DropResolution, type TabSpan } from './tab-drop-slot'
+import { dropSlotAt, resolveDrop, slotLineX, type DropResolution, type ItemSpan } from '../reorder-drag/drop-slot'
+import { createPointerDragSession } from '../reorder-drag/pointer-drag-session'
+import type { ReorderDragView } from '../reorder-drag/reorder-drag-view'
 
 type PaneId = 'left' | 'right'
-
-/** How far the pointer travels, in px, before a press on a tab is a drag and no longer a click. */
-const DRAG_THRESHOLD_PX = 5
 
 /** A tab released on a bar. `toIndex` is the index it holds once moved. */
 export interface TabDrop {
@@ -42,18 +42,11 @@ export interface TabDragDeps {
 }
 
 /** What the overlay draws for the drag in progress. All geometry is in viewport px. */
-export interface TabDragView {
+export interface TabDragView extends ReorderDragView {
   fromPane: PaneId
   tabId: TabId
-  label: string
-  /** The copy of the tab that follows the pointer: locked to a bar's row while over one. */
-  ghost: { left: number; top: number; width: number; height: number }
   /** The bar under the pointer. `null` means a release here cancels. */
   overPane: PaneId | null
-  /** Where the tab would land. `null` when nothing would change, or the bar refuses. */
-  line: { left: number; top: number; height: number } | null
-  /** The bar under the pointer won't take this tab. */
-  refused: boolean
 }
 
 /** One bar's face of the controller. */
@@ -79,9 +72,6 @@ interface Press {
   pane: PaneId
   tabId: TabId
   label: string
-  pointerId: number
-  startX: number
-  startY: number
   /** Where inside the tab the pointer took hold, so the ghost doesn't jump to its corner. */
   grabX: number
   grabY: number
@@ -99,16 +89,9 @@ interface Target {
 
 export function createTabDragController(deps: TabDragDeps): TabDragController {
   const bars: Partial<Record<PaneId, HTMLElement>> = {}
+  const session = createPointerDragSession()
 
-  let press: Press | null = null
   let view = $state<TabDragView | null>(null)
-  /**
-   * A drag was cancelled with the button still down. The release that follows lands on
-   * whatever is under the pointer, often the tab itself, and would click it.
-   */
-  let awaitingRelease = false
-  let listening = false
-  let removeClickSwallower: (() => void) | null = null
 
   function targetAt(current: Press, x: number, y: number): Target | null {
     for (const pane of ['left', 'right'] as const) {
@@ -117,7 +100,7 @@ export function createTabDragController(deps: TabDragDeps): TabDragController {
       const rect = bar.getBoundingClientRect()
       if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) continue
 
-      const spans: TabSpan[] = Array.from(bar.querySelectorAll('[role="tab"]'), (tab) => {
+      const spans: ItemSpan[] = Array.from(bar.querySelectorAll('[role="tab"]'), (tab) => {
         const tabRect = tab.getBoundingClientRect()
         return { left: tabRect.left, right: tabRect.right }
       })
@@ -127,8 +110,8 @@ export function createTabDragController(deps: TabDragDeps): TabDragController {
         slot,
         sourceIndex: sourceTabs.findIndex((tab) => tab.id === current.tabId),
         targetCount: deps.getTabs(pane).length,
-        samePane: pane === current.pane,
-        maxTabs: deps.maxTabs,
+        sameRow: pane === current.pane,
+        capacity: deps.maxTabs,
       })
       const line =
         resolution.kind === 'move'
@@ -139,7 +122,7 @@ export function createTabDragController(deps: TabDragDeps): TabDragController {
     return null
   }
 
-  function track(current: Press, x: number, y: number): Target | null {
+  function track(current: Press, x: number, y: number): void {
     const target = targetAt(current, x, y)
     view = {
       fromPane: current.pane,
@@ -152,41 +135,16 @@ export function createTabDragController(deps: TabDragDeps): TabDragController {
         height: current.height,
       },
       overPane: target?.pane ?? null,
+      overTarget: target !== null,
       line: target?.line ?? null,
       refused: target?.resolution.kind === 'refused',
     }
-    return target
   }
 
-  function handlePointerMove(event: PointerEvent): void {
-    if (!press || event.pointerId !== press.pointerId) return
-    // No button down means the release happened where the window couldn't see it.
-    if (event.buttons === 0) {
-      stop()
-      return
-    }
-    if (view === null) {
-      const travelled = Math.hypot(event.clientX - press.startX, event.clientY - press.startY)
-      if (travelled < DRAG_THRESHOLD_PX) return
-    }
-    track(press, event.clientX, event.clientY)
-  }
-
-  function handlePointerUp(event: PointerEvent): void {
-    if (awaitingRelease) {
-      swallowNextClick()
-      stop()
-      return
-    }
-    if (!press || event.pointerId !== press.pointerId) return
-    const current = press
-    const wasDragging = view !== null
+  function drop(current: Press, x: number, y: number): void {
     // Re-read the target at the release point: a fast drag can end between two moves.
-    const target = wasDragging ? track(current, event.clientX, event.clientY) : null
-    stop()
-    if (!wasDragging) return
-
-    swallowNextClick()
+    const target = targetAt(current, x, y)
+    view = null
     if (!target || target.resolution.kind === 'unchanged') return
     deps.onDrop({
       fromPane: current.pane,
@@ -194,83 +152,6 @@ export function createTabDragController(deps: TabDragDeps): TabDragController {
       toPane: target.pane,
       toIndex: target.resolution.kind === 'move' ? target.resolution.toIndex : target.slot,
     })
-  }
-
-  /** Ends the drag with nothing changed. The button is still down, so the release is still owed. */
-  function cancelKeepingRelease(): void {
-    const wasDragging = view !== null
-    press = null
-    view = null
-    if (wasDragging) awaitingRelease = true
-    else stop()
-  }
-
-  /**
-   * A new press while a release is still owed means that release went elsewhere (the
-   * user switched apps mid-drag and let go there). Without this, the stale wait would
-   * swallow the next real click.
-   */
-  function handlePointerDown(): void {
-    if (awaitingRelease) stop()
-  }
-
-  function handleKeyDown(event: KeyboardEvent): void {
-    if (event.key !== 'Escape' || view === null) return
-    // The drag owns this Escape: nothing else in the app should also act on it.
-    event.preventDefault()
-    event.stopImmediatePropagation()
-    cancelKeepingRelease()
-  }
-
-  /**
-   * The `click` a browser fires after the release would switch to the dragged tab and
-   * focus its pane. One capture-phase listener eats it; the timer takes the listener
-   * back down when no click comes (a release outside the bars produces none).
-   */
-  function swallowNextClick(): void {
-    removeClickSwallower?.()
-    const swallow = (event: MouseEvent): void => {
-      event.stopImmediatePropagation()
-      event.preventDefault()
-      remove()
-    }
-    const timer = setTimeout(() => {
-      remove()
-    }, 0)
-    const remove = (): void => {
-      clearTimeout(timer)
-      window.removeEventListener('click', swallow, true)
-      removeClickSwallower = null
-    }
-    window.addEventListener('click', swallow, true)
-    removeClickSwallower = remove
-  }
-
-  function listen(): void {
-    if (listening) return
-    listening = true
-    window.addEventListener('pointerdown', handlePointerDown, true)
-    window.addEventListener('pointermove', handlePointerMove)
-    window.addEventListener('pointerup', handlePointerUp)
-    window.addEventListener('pointercancel', stop)
-    window.addEventListener('blur', cancelKeepingRelease)
-    // Capture, so the drag hears Escape before any handler that would stop it on the way down.
-    window.addEventListener('keydown', handleKeyDown, true)
-  }
-
-  /** Forgets the press and the drag, and stops listening. */
-  function stop(): void {
-    press = null
-    view = null
-    awaitingRelease = false
-    if (!listening) return
-    listening = false
-    window.removeEventListener('pointerdown', handlePointerDown, true)
-    window.removeEventListener('pointermove', handlePointerMove)
-    window.removeEventListener('pointerup', handlePointerUp)
-    window.removeEventListener('pointercancel', stop)
-    window.removeEventListener('blur', cancelKeepingRelease)
-    window.removeEventListener('keydown', handleKeyDown, true)
   }
 
   function startPress(pane: PaneId, tabId: TabId, label: string, event: PointerEvent): void {
@@ -284,21 +165,27 @@ export function createTabDragController(deps: TabDragDeps): TabDragController {
     if (!tab || tab.pinned || tabs.length <= 1) return
     if (!(event.currentTarget instanceof HTMLElement)) return
 
-    stop()
     const rect = event.currentTarget.getBoundingClientRect()
-    press = {
+    const current: Press = {
       pane,
       tabId,
       label,
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
       grabX: event.clientX - rect.left,
       grabY: event.clientY - rect.top,
       width: rect.width,
       height: rect.height,
     }
-    listen()
+    session.begin(event, {
+      move: ({ x, y }) => {
+        track(current, x, y)
+      },
+      drop: ({ x, y }) => {
+        drop(current, x, y)
+      },
+      end: () => {
+        view = null
+      },
+    })
   }
 
   function faceFor(pane: PaneId): TabBarDrag {
@@ -332,8 +219,7 @@ export function createTabDragController(deps: TabDragDeps): TabDragController {
     },
     forPane: (pane) => faces[pane],
     destroy: () => {
-      stop()
-      removeClickSwallower?.()
+      session.destroy()
     },
   }
 }

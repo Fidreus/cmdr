@@ -5,9 +5,14 @@
     import { tString } from '#lib/intl/messages.svelte.js'
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import type { MenuAnchor } from '#lib/tauri-commands/index.js'
-    import DateSortChevron from './DateSortChevron.svelte'
-    import { MAX_COLUMN_WIDTH, type PresentColumns } from './full-list-column-widths'
-    import type { ColumnId } from './full-list-column-model'
+    import { tick } from 'svelte'
+    import DateSortMenuButton from './DateSortMenuButton.svelte'
+    import LiveAnnouncer from '#lib/ui/LiveAnnouncer.svelte'
+    import ReorderDragOverlay from '../reorder-drag/ReorderDragOverlay.svelte'
+    import { eventMatchesCommand } from '#lib/shortcuts/shortcut-dispatch.js'
+    import { MAX_COLUMN_WIDTH, type ColumnLayout } from './full-list-column-widths'
+    import type { ColumnId, OptionalColumn } from './full-list-column-model'
+    import { createColumnReorder } from './full-list-column-reorder.svelte'
 
     /** One resize handle on a column border: the column to its LEFT, and where it sits. */
     export interface ColumnResizeHandle {
@@ -37,10 +42,19 @@
          */
         showExtensionInName: boolean
         /**
-         * The optional tracks the rows draw (`full-list-columns.svelte.ts`: the tab's toggles,
-         * what the rows carry, and the narrow-pane fit). Each header cell shows when its column is here.
+         * The tracks after Name the rows draw, left to right (`full-list-columns.svelte.ts`: the
+         * tab's toggles, what the rows carry, the narrow-pane fit, in the tab's order). The header
+         * draws one cell per entry, in this order.
          */
-        present: PresentColumns
+        shownColumns: readonly OptionalColumn[]
+        /** The rows' layout: where each track sits, for the column drag's slots. */
+        layout: ColumnLayout
+        iconWidth: number
+        /**
+         * Moves `column` to `toIndex` among `shownColumns` (counted with it taken out); true when
+         * the order changed. Absent where the columns aren't the user's to move (search results).
+         */
+        onColumnMove?: (column: OptionalColumn, toIndex: number) => boolean
         /** Suppresses the column-width transition for one paint after a nav. */
         skipTransition: boolean
         /**
@@ -57,7 +71,7 @@
         dateHeader?: string
         onSortChange?: (column: SortColumn) => void
         /**
-         * Opens the Sort by popup (the three dates): at `anchor` from the date chevron, at the
+         * Opens the Sort by popup (the three dates): at `anchor` from the date menu button, at the
          * pointer (`null`) on a right-click anywhere on this row. Resolves when it closes.
          */
         onSortMenu?: (anchor: MenuAnchor | null) => Promise<void>
@@ -89,7 +103,10 @@
         dateFallbackNote,
         dateHeader,
         showExtensionInName,
-        present,
+        shownColumns,
+        layout,
+        iconWidth,
+        onColumnMove,
         skipTransition,
         scrollbarWidth,
         clearsSortLabel,
@@ -131,15 +148,82 @@
         e.preventDefault()
         void openSortMenu(null)
     }
+
+    /** The cells after Name, left to right. Ext has none of its own while it rides in the Name track. */
+    const cellColumns = $derived(showExtensionInName ? shownColumns.filter((c) => c !== 'ext') : shownColumns)
+
+    // ==== Moving columns: a header drag (`full-list-column-reorder.svelte.ts`) or the move keys ====
+    let headerRow = $state<HTMLElement | null>(null)
+    let announcer: { announce: (message: string) => void } | undefined = $state()
+
+    /** Moves the column and says where it went, a screen reader's only cue that anything moved. */
+    function moveColumn(column: OptionalColumn, toIndex: number): boolean {
+        const moved = onColumnMove?.(column, toIndex) ?? false
+        if (moved) {
+            const count = cellColumns.length + 1
+            const position = Math.min(count, Math.max(2, toIndex + 2))
+            announcer?.announce(
+                tString('fileExplorer.columns.movedAnnouncement', { column: columnLabel(column), position, count }),
+            )
+        }
+        return moved
+    }
+
+    const reorder = createColumnReorder({
+        header: () => headerRow,
+        layout: () => layout,
+        iconWidth: () => iconWidth,
+        shown: () => cellColumns,
+        label: columnLabel,
+        enabled: () => onColumnMove !== undefined,
+        onMove: moveColumn,
+    })
+    $effect(() => () => {
+        reorder.destroy()
+    })
+
+    /**
+     * The keys that move a tab along its bar (`tab.moveLeft` / `tab.moveRight`, ⌘⌃⇧← / → by
+     * default) move the FOCUSED column header instead: the keyboard's way to do what a header
+     * drag does. Claimed on any header, so the tab never moves from here; past either end it's
+     * a quiet no-op, as for tabs. Focus stays on the moved header.
+     */
+    function handleKeyDown(e: KeyboardEvent): void {
+        const step = eventMatchesCommand(e, 'tab.moveLeft') ? -1 : eventMatchesCommand(e, 'tab.moveRight') ? 1 : 0
+        if (step === 0 || onColumnMove === undefined) return
+        const cell = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-column]') : null
+        const column = cell?.dataset.column
+        if (column === undefined) return
+        e.preventDefault()
+        e.stopPropagation()
+        if (column === 'name') {
+            announcer?.announce(tString('fileExplorer.columns.nameStaysFirst'))
+            return
+        }
+        const shown = cellColumns.find((c) => c === column)
+        if (shown === undefined) return
+        const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        if (moveColumn(shown, cellColumns.indexOf(shown) + step)) {
+            // The keyed re-render moves the header's node, which can drop its focus.
+            void tick().then(() => {
+                if (focused?.isConnected === true && document.activeElement !== focused) focused.focus()
+            })
+        }
+    }
 </script>
 
 <!-- The same sort toolbar as Brief view's: a row of sort buttons that ←/→ walk, with ↑ to
      the location bar (`pane/chrome/pane-chrome.ts`). The Git label between them is plain text. A
-     right-click anywhere on it opens the date Sort by popup at the pointer. -->
+     right-click anywhere on it opens the date Sort by popup at the pointer. A press on a header
+     past Name grabs its column (`full-list-column-reorder.svelte.ts`); the cells render in the
+     tab's order, so ←/→ and a screen reader walk them as they're seen. -->
 <!-- svelte-ignore a11y_interactive_supports_focus -->
 <div
+    bind:this={headerRow}
     class="header-row"
     oncontextmenu={handleContextMenu}
+    onpointerdown={reorder.press}
+    onkeydown={handleKeyDown}
     role="toolbar"
     aria-label={tString('fileExplorer.list.sortColumnsAriaLabel')}
     data-pane-chrome
@@ -159,7 +243,7 @@
              INSIDE the `1fr` Name track, so the Ext trigger costs the pane no
              width — the measurer still reserves nothing for it. The data cells
              below stay as the full filename in the Name column. -->
-        <span class="header-name-ext">
+        <span class="header-name-ext" data-column="name">
             <SortableHeader
                 column="name"
                 {isFocused}
@@ -183,6 +267,7 @@
     {:else}
         <SortableHeader
             column="name"
+            trackColumn="name"
             {isFocused}
             {clearsSortLabel}
             label={tString('fileExplorer.columns.name')}
@@ -191,75 +276,85 @@
             onClick={sort}
         />
     {/if}
-    {#if present.has('git')}
-        <span class="header-git type-small-note" use:tooltip={tString('fileExplorer.columns.gitTitle')}>{tString('fileExplorer.columns.git')}</span>
-    {/if}
-    {#if !showExtensionInName}
-        <SortableHeader
-            column="extension"
-            {isFocused}
-            {clearsSortLabel}
-            label={extHeader ?? tString('fileExplorer.columns.ext')}
-            currentSortColumn={sortBy}
-            currentSortOrder={sortOrder}
-            onClick={sort}
-        />
-    {/if}
-    {#if present.has('tags')}
-        <SortableHeader
-            column="tags"
-            {isFocused}
-            {clearsSortLabel}
-            label={tString('fileExplorer.columns.tags')}
-            currentSortColumn={sortBy}
-            currentSortOrder={sortOrder}
-            onClick={sort}
-        />
-    {/if}
-    {#if present.has('size')}
-        <SortableHeader
-            column="size"
-            {isFocused}
-            {clearsSortLabel}
-            label={tString('fileExplorer.columns.size')}
-            align="right"
-            currentSortColumn={sortBy}
-            currentSortOrder={sortOrder}
-            onClick={sort}
-        />
-    {/if}
-    <!-- One date column: it sorts by (and lights up for) the requested date, and its label
-         names the date its cells show, which is Modified in a fallback. The Sort by chevron
-         shares its track, left of the caret, and comes first in DOM order so ←/→ walk the
-         row left to right. A narrow pane drops it with its column; the date sorts stay in
-         the row's right-click Sort by popup. -->
-    {#if present.has('date')}
-        <span class="header-date">
-            <DateSortChevron onOpen={openSortMenu} />
+    {#each cellColumns as column (column)}
+        {#if column === 'git'}
+            <span
+                class="header-git type-small-note"
+                class:is-dragging={reorder.dragging === 'git'}
+                data-column="git"
+                use:tooltip={tString('fileExplorer.columns.gitTitle')}>{tString('fileExplorer.columns.git')}</span
+            >
+        {:else if column === 'ext'}
             <SortableHeader
-                column={dateHeaderSortColumn(sortBy)}
+                column="extension"
+                trackColumn="ext"
+                isDragging={reorder.dragging === 'ext'}
                 {isFocused}
                 {clearsSortLabel}
-                label={dateHeader ?? tString(headerLabelKey(dateColumn))}
-                fallbackNote={dateFallbackNote}
+                label={extHeader ?? tString('fileExplorer.columns.ext')}
+                currentSortColumn={sortBy}
+                currentSortOrder={sortOrder}
+                onClick={sort}
+            />
+        {:else if column === 'tags'}
+            <SortableHeader
+                column="tags"
+                trackColumn="tags"
+                isDragging={reorder.dragging === 'tags'}
+                {isFocused}
+                {clearsSortLabel}
+                label={tString('fileExplorer.columns.tags')}
+                currentSortColumn={sortBy}
+                currentSortOrder={sortOrder}
+                onClick={sort}
+            />
+        {:else if column === 'size'}
+            <SortableHeader
+                column="size"
+                trackColumn="size"
+                isDragging={reorder.dragging === 'size'}
+                {isFocused}
+                {clearsSortLabel}
+                label={tString('fileExplorer.columns.size')}
                 align="right"
                 currentSortColumn={sortBy}
                 currentSortOrder={sortOrder}
                 onClick={sort}
             />
-        </span>
-    {/if}
-    {#if present.has('attributes')}
-        <SortableHeader
-            column="attributes"
-            {isFocused}
-            {clearsSortLabel}
-            label={tString('fileExplorer.columns.attributes')}
-            currentSortColumn={sortBy}
-            currentSortOrder={sortOrder}
-            onClick={sort}
-        />
-    {/if}
+        {:else if column === 'date'}
+            <!-- One date column: it sorts by (and lights up for) the requested date, and its label
+                 names the date its cells show, which is Modified in a fallback. The Sort by menu button
+                 shares its track, left of the caret, and comes first in DOM order so ←/→ walk the
+                 row left to right. A narrow pane drops it with its column; the date sorts stay in
+                 the row's right-click Sort by popup. -->
+            <span class="header-date" class:is-dragging={reorder.dragging === 'date'} data-column="date">
+                <DateSortMenuButton onOpen={openSortMenu} />
+                <SortableHeader
+                    column={dateHeaderSortColumn(sortBy)}
+                    {isFocused}
+                    {clearsSortLabel}
+                    label={dateHeader ?? tString(headerLabelKey(dateColumn))}
+                    fallbackNote={dateFallbackNote}
+                    align="right"
+                    currentSortColumn={sortBy}
+                    currentSortOrder={sortOrder}
+                    onClick={sort}
+                />
+            </span>
+        {:else}
+            <SortableHeader
+                column="attributes"
+                trackColumn="attributes"
+                isDragging={reorder.dragging === 'attributes'}
+                {isFocused}
+                {clearsSortLabel}
+                label={tString('fileExplorer.columns.attributes')}
+                currentSortColumn={sortBy}
+                currentSortOrder={sortOrder}
+                onClick={sort}
+            />
+        {/if}
+    {/each}
     <!-- The column borders: drag one to resize the column on its LEFT, double-click it to fit
          that column to the rows on screen. Siblings of the sort buttons, never inside one, so
          neither a drag nor a double-click on a border can sort. Not focusable: the
@@ -288,8 +383,19 @@
         ></div>
     {/each}
 </div>
+<!-- Siblings of the row, never inside it: the row takes a `transform` under manual widths,
+     which would pin the overlay's `position: fixed` to the row instead of the window. -->
+<ReorderDragOverlay view={reorder.view} />
+<LiveAnnouncer bind:this={announcer} />
 
 <style>
+    /* A column in flight stays in its slot, dimmed, like a dragged tab (the sort buttons dim
+       themselves through `SortableHeader`'s `isDragging`). */
+    .header-git.is-dragging,
+    .header-date.is-dragging {
+        opacity: 0.4;
+    }
+
     .header-row {
         /* The positioning context for the column resize handles. */
         position: relative;
@@ -403,9 +509,9 @@
         flex: 0 0 auto;
     }
 
-    /* The date track: the Sort by chevron, then the right-aligned date header. The gap
+    /* The date track: the Sort by menu button, then the right-aligned date header. The gap
        equals the two buttons' negative margins, so their hover backgrounds meet without
-       overlapping. The measurer mirrors chevron + gap (`HEADER_DATE_SORT_CHEVRON`). */
+       overlapping. The measurer mirrors button + gap (`HEADER_DATE_SORT_MENU_BUTTON`). */
     .header-date {
         display: flex;
         align-items: center;
