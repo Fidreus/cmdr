@@ -993,7 +993,7 @@ mcp_tools! {
     "extract_archive" => {
         id: ExtractArchive,
         brief: "Extract an archive into a folder by path; a person confirms.",
-        desc: "Extract an archive's entries (zip, tar, 7z; or a folder inside one) into a folder by path. A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) or keepBoth; never overwrites. Entries aimed at protected ground (credentials, .env, autostart places) stay in the archive: operation_status outcome.leftOut lists them (null: unknown); tell the user. A password-protected archive refuses (encrypted). operations_rollback can undo it. dryRun plans only.",
+        desc: "Extract an archive (zip, tar, 7z, or a folder inside) into a folder by path. A person confirms first; with nobody to ask, it's refused (needsPerson). onConflict skip (default) or keepBoth; never overwrites. Protected entries (credentials, .env, autostart) stay in the archive: operation_status outcome.leftOut lists them; tell the user. Refuses encrypted, and a zip-bomb shape (looksLikeBomb); force: true skips that and the size limits, never the free-space stop. Undo: operations_rollback. dryRun plans only.",
         schema: cmdr_agent_tools::schemas::extract_archive(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,

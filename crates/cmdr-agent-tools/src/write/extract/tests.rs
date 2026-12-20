@@ -8,8 +8,8 @@
 use std::sync::Arc;
 
 use cmdr_archive::test_fixtures::{
-    build_encrypted_7z, build_solid_7z, build_zip, build_zipcrypto_zip, dir, encrypted_entry, patch_equal_len,
-    plain_entry, stored,
+    build_encrypted_7z, build_solid_7z, build_zip, build_zipcrypto_zip, deflated, dir, encrypted_entry,
+    patch_equal_len, plain_entry, stored,
 };
 use cmdr_archive::{ArchiveFormat, ArchiveVolume, TarCodec};
 use cmdr_fs::app_path::app_text;
@@ -473,6 +473,7 @@ async fn a_bomb_with_no_declared_length_stops_at_the_byte_budget_and_lands_nothi
         entries: 100,
         bytes: 1024 * 1024,
         margin: 0,
+        bomb_floor: shape::FLOOR,
     };
 
     // The listing declares no size for it, so the survey can't refuse; the stream's own count does.
@@ -512,82 +513,6 @@ async fn a_bomb_with_no_declared_length_stops_at_the_byte_budget_and_lands_nothi
             .len(),
         8 * 1024 * 1024
     );
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_bomb_is_held_to_the_destinations_free_space_less_the_margin() {
-    use cmdr_operations::host::OperationEventSink;
-    use cmdr_operations::testing::{CollectorEventSink, TestOperations};
-
-    // Two destinations that report their room: 3 MiB free (budget 2 MiB after a 1 MiB margin) and
-    // 100 MiB free. The same 8 MiB bomb stops on the first and lands whole on the second.
-    for (free_mib, lands) in [(3u64, false), (100, true)] {
-        let sink = Arc::new(CollectorEventSink::new());
-        let factory_sink = sink.clone();
-        let engine = TestOperations::with(|builder| {
-            builder.operation_sinks(Box::new(move || factory_sink.clone() as Arc<dyn OperationEventSink>))
-        });
-        engine.register_local_root();
-        let mem = Arc::new(InMemoryVolume::new("mem").with_space_info(1 << 40, free_mib << 20));
-        mem.create_directory(cmdr_fs::app_path::AppPath::from_normalized("/dest").expect("canonical"))
-            .await
-            .expect("seed");
-        engine.volumes().register("mem", Arc::clone(&mem) as Arc<dyn Volume>);
-        let host = crate::write::host_tests::write_host_gated(
-            &engine,
-            vec![
-                crate::write::host_tests::local_fact("root", "/", true),
-                crate::write::host_tests::local_fact("mem", "/", true),
-            ],
-            None,
-            Some(Arc::new(crate::write::host_tests::FsGate::default()) as Arc<dyn crate::host::ContentGate>),
-        );
-        let dir = tempfile::tempdir().expect("a scratch folder");
-        let root = dir.path().canonicalize().expect("real");
-        let archive = root.join("bomb.gz");
-        std::fs::write(&archive, bomb(8)).expect("seed");
-        let at = app_text::parse(&archive.to_string_lossy()).expect("an app path");
-        let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("parent").with_local_fs_access());
-        engine.volumes().route(
-            &at,
-            RoutedKind::Archive,
-            Arc::new(ArchiveVolume::new_at(
-                parent,
-                at.clone(),
-                ArchiveFormat::Compressed(cmdr_fs::archive_format::Compression::Gzip),
-                VolumeHost::detached(),
-            )),
-        );
-        let request: ExtractRequest = serde_json::from_value(json!({
-            "path": archive.to_string_lossy(),
-            "volumeId": "root",
-            "destination": "/dest",
-            "destinationVolumeId": "mem",
-        }))
-        .expect("a request");
-        let limits = Limits {
-            top_level: 10,
-            entries: 100,
-            bytes: 1 << 40,
-            margin: 1 << 20,
-        };
-        extract_under(&host, &agent_call(), &request, limits)
-            .await
-            .map_err(|_| ())
-            .expect("it starts");
-        cmdr_fs::testing::wait_until_async(std::time::Duration::from_secs(10), "the extract to settle", || {
-            !sink.settled.lock().expect("no poison").is_empty()
-        })
-        .await;
-        let landed = mem
-            .list_directory(
-                cmdr_fs::app_path::AppPath::from_normalized("/dest").expect("canonical"),
-                None,
-            )
-            .await
-            .expect("a listing");
-        assert_eq!(!landed.is_empty(), lands, "{free_mib} MiB free: {landed:?}");
-    }
 }
 
 // ============================================================================
@@ -1009,6 +934,7 @@ async fn more_top_level_entries_than_the_limit_refuse_and_the_limit_is_exactly_t
         entries,
         bytes,
         margin: 0,
+        bomb_floor: shape::FLOOR,
     };
 
     let over = list(&rig.host, &request, limits(2, 100, 100))
@@ -1046,6 +972,7 @@ async fn more_entries_or_bytes_than_the_limits_refuse_however_deep_they_hide() {
         entries,
         bytes,
         margin: 0,
+        bomb_floor: shape::FLOOR,
     };
 
     // a, a/b, a/b/c, a/b/c/d.txt, a/b/e.txt: five nodes, ten bytes.
@@ -1172,3 +1099,5 @@ fn tar_of(members: &[Member<'_>]) -> Vec<u8> {
     out.extend_from_slice(&[0u8; 1024]);
     out
 }
+
+mod bomb;

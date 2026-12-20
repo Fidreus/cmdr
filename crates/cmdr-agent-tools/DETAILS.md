@@ -274,6 +274,18 @@ and the journal call it a copy, so undo and `operation_status` read it as one).
   (`.ssh` refuses `protected`, wherever it sits and in whatever case) and as a landing (`LaunchAgents` refuses
   `writeProtected`); a deeper one is judged by the engine where it lands, left out and listed in `operation_status`'s
   `outcome.leftOut`. A link member stays in the archive. ❌ Nothing here classifies a name.
+- **A bomb is judged from the directory before a byte lands** (`crates/cmdr-agent-tools/src/write/extract/shape.rs`,
+  `looksLikeBomb`, with `sign` and the declared and packed sizes): `ratio` (the whole archive past 200 to 1),
+  `entryRatio` (one entry past 500 to 1), `nestedArchive` (an entry named like an archive, 16 KiB or more, shrinking
+  past 20 to 1: packed data doesn't pack, so that's repetition, the `42.zip` shape), and `overlap`
+  (`ArchiveIndex::zip_entries_overlap`: entries sharing bytes, a zip quine's trick, at any ratio). The two ratios need
+  64 MiB declared (a small file of zeros is harmless; the byte stop bounds it). Numbers (`zip -9`, 2026-12-20): source
+  and docs 1.8–3.6 to 1, a 1.9 MB log 13 to 1, a lockfile 4 to 1, 100 MiB of zeros 1,027 to 1 (deflate's ceiling is
+  about 1,032). It outranks the size limit in the walk, so a huge bomb says "unpacks to N from M". **`force: true`**
+  skips this and the three limits (`Limits::forced`), nothing else: the gate, the scoped yes, protected ground, and the
+  byte budget clamped to the destination's free space less the margin all still run (cells: the refusal, the forced
+  extract on a 500 MiB and a 3 MiB fake destination, forced past tiny limits, forced into credentials still
+  `writeProtected`).
 - **The refusal type wraps the layer's** (`ExtractRefusal`: its own `ExtractOnly`, or a `TransferRefusal`, untagged), so
   M9's tools can add their tokens without touching this one and a token means one thing across tools.
 - **Cancel is the engine's**, as for `copy_items`. **Undo reads an original inside an archive through its route**
