@@ -5,6 +5,7 @@
 use cmdr_operations::CarriedProtected;
 use cmdr_operations::host::Grounds;
 
+use super::place::app_path;
 use super::transfer::leaf_of;
 use super::transfer_refusal::TransferRefusal;
 use crate::ctx::Caution;
@@ -24,12 +25,16 @@ pub(super) async fn carried_cautions(
 ) -> Result<Vec<Caution>, TransferRefusal> {
     let mut cautions = Vec::new();
     for source in sources {
+        // The walk reports entries in the parsed spelling (`x/./p` and `x//p` are `x/p`), so the
+        // places they're matched to are spelled the same way: ❌ never by the request's raw text,
+        // or an entry no caution names would still ride a person's yes (`agreed_ground`).
+        let source_at = typed(&source.path);
         // A trash has no destination: only what the source holds is asked.
-        let landing = destination
-            .map(|destination| format!("{}/{}", destination.path.trim_end_matches('/'), leaf_of(&source.path)));
+        let landing =
+            destination.map(|destination| typed(&format!("{}/{}", typed(&destination.path), leaf_of(&source_at))));
         for holds in [true, false] {
             let root = match (holds, &landing) {
-                (true, _) => source.path.as_str(),
+                (true, _) => source_at.as_str(),
                 (false, Some(landing)) => landing.as_str(),
                 (false, None) => continue,
             };
@@ -97,6 +102,12 @@ async fn private_kind(gate: &dyn ContentGate, path: &str, holds: bool) -> Result
         ) => Ok(kind),
         _ => Ok(WriteTargetRefusal::Credentials),
     }
+}
+
+/// App text as the engine's walk spells it: normalized through the typed path. Text no app path
+/// reads stays as given (the gate has already judged it, and no entry will match it).
+fn typed(text: &str) -> String {
+    app_path::<TransferRefusal>(text, "paths").map_or_else(|_| text.to_string(), |path| path.wire().into_owned())
 }
 
 /// Whether `path` is `place` or sits under it, by whole components (app text, one plan's

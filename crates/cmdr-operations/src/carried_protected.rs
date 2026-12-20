@@ -336,6 +336,7 @@ impl crate::Operations {
     /// in protected or autostart ground, at most one of each. With no destination it's a TRASH,
     /// which takes a folder whole too and lands nowhere a rule names: every entry protected where
     /// it sits (only a local volume trashes; one that can't be walked natively fails closed).
+    /// A cancelled `cancel` ends the walk, which then fails closed like a folder it couldn't read.
     /// Empty when a move doesn't rename (it copies, and leaves such entries out), when nothing is
     /// protected under it, or when the host protects nothing. Asked by an agent's plan, so the
     /// question can name them; the engine walks again after admission and refuses what the
@@ -345,6 +346,7 @@ impl crate::Operations {
         source_volume_id: &str,
         sources: &[AppPathBuf],
         destination: Option<(&str, &str)>,
+        cancel: &tokio_util::sync::CancellationToken,
     ) -> Result<Vec<CarriedProtected>, CarryUnchecked> {
         let Some(protected) = self.host().protected_entries().cloned() else {
             return Ok(Vec::new());
@@ -360,7 +362,7 @@ impl crate::Operations {
             .await
             .map_err(|_| unplaced(&first()))?;
         let Some((dest_volume_id, dest_path)) = destination else {
-            return self.carried_by_a_trash(protected, source_volume, sources).await;
+            return self.carried_by_a_trash(protected, source_volume, sources, cancel).await;
         };
         let destination = self
             .resolve_destination(dest_volume_id, dest_path.to_string())
@@ -385,11 +387,14 @@ impl crate::Operations {
                 .iter()
                 .map(|path| crate::transfer::volume::on_local_root(&src_root, path))
                 .collect();
+            let cancel = cancel.clone();
             return self
                 .host()
                 .runtime()
                 .spawn_blocking(move || {
-                    carried_local(&*protected, Walking::ForThePlan, &natives, Some(&dest), &|| false)
+                    carried_local(&*protected, Walking::ForThePlan, &natives, Some(&dest), &|| {
+                        cancel.is_cancelled()
+                    })
                 })
                 .await
                 .map_err(|_| unplaced(dest_path))?
@@ -419,6 +424,7 @@ impl crate::Operations {
         protected: std::sync::Arc<dyn ProtectedEntries>,
         volume: std::sync::Arc<dyn Volume>,
         sources: &[AppPathBuf],
+        cancel: &tokio_util::sync::CancellationToken,
     ) -> Result<Vec<CarriedProtected>, CarryUnchecked> {
         let first = sources
             .first()
@@ -431,10 +437,15 @@ impl crate::Operations {
                 .iter()
                 .map(|path| crate::transfer::volume::on_local_root(&root, path))
                 .collect();
+            let cancel = cancel.clone();
             return self
                 .host()
                 .runtime()
-                .spawn_blocking(move || carried_local(&*protected, Walking::ForThePlan, &natives, None, &|| false))
+                .spawn_blocking(move || {
+                    carried_local(&*protected, Walking::ForThePlan, &natives, None, &|| {
+                        cancel.is_cancelled()
+                    })
+                })
                 .await
                 .map_err(|_| unplaced())?
                 .map_err(|error| match error {

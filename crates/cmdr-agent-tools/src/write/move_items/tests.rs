@@ -295,7 +295,7 @@ async fn a_folder_holding_cmdrs_own_data_never_moves_whoever_agrees() {
 
     let (_, token, _) = refused(move_items(&rig.host, &agent_call(), &params).await);
     assert_eq!(token, "holdsCmdrData");
-    let failure = plan_transfer(&rig.host, TransferKind::Move, &params)
+    let failure = plan_transfer(&rig.host, TransferKind::Move, &params, &Default::default())
         .await
         .expect_err("not even a question: nobody can say yes to this");
     assert_eq!(failure.data.expect("data")["refusal"], "holdsCmdrData");
@@ -318,7 +318,7 @@ async fn a_folder_that_renames_whole_with_a_secret_inside_needs_a_yes_and_carrie
     assert!(rig.root.join("proj/.env").exists() && !rig.started());
 
     // With a person's yes to what the question showed, the folder moves whole.
-    let shown = plan_transfer(&rig.host, TransferKind::Move, &params)
+    let shown = plan_transfer(&rig.host, TransferKind::Move, &params, &Default::default())
         .await
         .expect("it plans")
         .expect("every end places");
@@ -336,10 +336,15 @@ async fn a_yes_covers_only_what_the_question_showed() {
     rig.make("docs/a.txt", "a");
     rig.make("docs/b.txt", "b, which nobody agreed to");
     rig.dir("out");
-    let shown = plan_transfer(&rig.host, TransferKind::Move, &rig.params(&["docs/a.txt"], "out"))
-        .await
-        .expect("it plans")
-        .expect("every end places");
+    let shown = plan_transfer(
+        &rig.host,
+        TransferKind::Move,
+        &rig.params(&["docs/a.txt"], "out"),
+        &Default::default(),
+    )
+    .await
+    .expect("it plans")
+    .expect("every end places");
 
     // The call that arrives names another file; what was shown is what runs.
     move_items(&rig.host, &agreed_call(shown), &rig.params(&["docs/b.txt"], "out"))
@@ -405,4 +410,30 @@ fn the_schema_is_flat_closed_and_names_every_field() {
     }
     assert_eq!(schema["required"], json!(["paths", "destination"]));
     assert_eq!(schema["additionalProperties"], json!(false));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_source_spelled_with_a_dot_segment_still_shows_the_secret_it_carries() {
+    // `x/./proj` and `x//proj` name `x/proj`. The walk reports entries in the parsed spelling, so a
+    // plan that matched them to sources by raw text would show no caution, and a person's yes to
+    // that empty question would still let the rename carry `.env` (a host without the app's path
+    // door, which normalizes every path field, is the one that spells it this way).
+    let rig = rig();
+    rig.make("proj/a.txt", "mine");
+    rig.make("proj/deploy/.env", "TOKEN=1");
+    rig.dir("out");
+    for spelling in ["/./proj", "//proj"] {
+        let params = json!({
+            "paths": [format!("{}{spelling}", rig.root.display())],
+            "destination": rig.path("out"),
+        });
+        let shown = plan_transfer(&rig.host, TransferKind::Move, &params, &Default::default())
+            .await
+            .expect("it plans")
+            .expect("every end places");
+        assert_eq!(shown.cautions.len(), 1, "{spelling}: {:?}", shown.cautions);
+        let (_, token, _) = refused(move_items(&rig.host, &agent_call(), &params).await);
+        assert_eq!(token, "needsPerson", "{spelling}");
+    }
+    assert!(rig.root.join("proj/deploy/.env").exists() && !rig.started());
 }

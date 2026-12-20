@@ -1,7 +1,7 @@
 //! An agent's trash takes a folder whole (#1993 M9a): `trashItemAtURL` moves it in one call and
 //! can't leave a child behind, so, like a rename, it walks the tree first and refuses a protected
-//! entry the person's yes didn't cover, before anything goes. `protected_a_trash_carries` runs the
-//! same walk for the agent tools' plan. A person's trash of the same tree is the control.
+//! entry the person's yes didn't cover, before anything goes. `protected_a_move_carries` with no
+//! destination runs the same walk for the agent tools' plan. A person's trash of the same tree is the control.
 #![cfg(unix)]
 
 use std::path::Path;
@@ -80,7 +80,7 @@ async fn the_plans_walk_names_what_a_trash_takes_along_and_asks_nothing_about_a_
     let sources = [app_path_of(&root.join("proj")), app_path_of(&root.join("LaunchAgents"))];
 
     let found = engine
-        .protected_a_move_carries("root", &sources, None)
+        .protected_a_move_carries("root", &sources, None, &Default::default())
         .await
         .expect("it walks");
 
@@ -175,4 +175,22 @@ async fn a_persons_trash_and_an_agreed_agents_trash_both_take_the_folder_whole()
         assert!(sink.errors.lock_ignore_poison().is_empty(), "{agreed:?}");
         assert!(!proj.exists(), "the folder went whole ({agreed:?})");
     }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cancelled_plan_walk_stops_and_fails_closed() {
+    let engine = engine();
+    let dir = proj_tree();
+    let root = dir.path().canonicalize().expect("real");
+    let cancel = tokio_util::sync::CancellationToken::new();
+    cancel.cancel();
+
+    let walked = engine
+        .protected_a_move_carries("root", &[app_path_of(&root.join("proj"))], None, &cancel)
+        .await;
+
+    assert!(
+        walked.is_err(),
+        "a stopped walk never answers as if nothing was found: {walked:?}"
+    );
 }

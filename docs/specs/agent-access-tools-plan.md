@@ -694,8 +694,10 @@ folder skip, and the rename walk from M8b1 and M10a); `trash_items` is `src/writ
 - **Not in the tool cells**: a cross-filesystem move (a scratch folder is one filesystem; `move_agent_tests.rs` pins a
   Skip keeping the source and a clash born after the check, end to end through the engine) and a cancel mid-move
   (`journal_capture_volume_tests`). Real-trash cells are macOS only and hold a `TrashCleanup`.
-- Review-worthy: `noTrashHere` also answers an archive source and an unresolved place, since an agent's trash never
-  becomes a zip edit or a guess. The surface ceiling grew by five items (two schema fns, two handlers, `plan_trash`).
+- Review-worthy: `noTrashHere` also answers an archive source, since an agent's trash never becomes a zip edit. A place
+  the engine can't resolve is `sourceUnchecked` (retry), never `noTrashHere`. The plan's walk is cancellable and its
+  cautions match sources on the typed spelling (M9a review). The surface ceiling grew by five items (two schema fns, two
+  handlers, `plan_trash`).
 
 ### M9b: `rename_items` and `compress_items`
 

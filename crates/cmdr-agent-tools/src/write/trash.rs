@@ -15,6 +15,7 @@ use cmdr_operations::{
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use tokio_util::sync::CancellationToken;
 
 use super::carried::carried_cautions;
 use super::gate::check_leaving_sources;
@@ -60,7 +61,11 @@ pub(super) enum TrashAnswer {
 }
 
 /// Plan a trash: place, gate, check there's a Trash, walk, fingerprint, and ask the engine about undo.
-pub(crate) async fn plan(host: &Host, request: &TrashRequest) -> Result<Planned, Failure<TransferRefusal>> {
+pub(crate) async fn plan(
+    host: &Host,
+    request: &TrashRequest,
+    cancel: &CancellationToken,
+) -> Result<Planned, Failure<TransferRefusal>> {
     let Seams { engine, gate, facts } = seams_for(host, &request.paths).await?;
     let (volume_id, sources, source_paths) =
         match place_the_sources(&facts, request.volume_id.as_ref(), &request.paths)? {
@@ -84,15 +89,17 @@ pub(crate) async fn plan(host: &Host, request: &TrashRequest) -> Result<Planned,
         ConflictResolution::Skip,
     )
     .await;
-    if has_no_trash(intent.reversibility) {
-        return Err(Failure::Tool(TransferRefusal::NoTrashHere {
-            path: sources.first().map(|place| place.path.clone()).unwrap_or_default(),
-        }));
+    let first = sources.first().map(|place| place.path.clone()).unwrap_or_default();
+    match no_trash(intent.reversibility) {
+        Some(Why::NoTrash) => return Err(Failure::Tool(TransferRefusal::NoTrashHere { path: first })),
+        // Nothing says there is no Trash: the engine couldn't place it. Never "delete it yourself".
+        Some(Why::Unplaced) => return Err(Failure::Tool(TransferRefusal::SourceUnchecked { path: first })),
+        None => {}
     }
 
     // A trash takes a folder whole: every protected entry under one is a question for a person.
     let carried = engine
-        .protected_a_move_carries(&volume_id, &source_paths, None)
+        .protected_a_move_carries(&volume_id, &source_paths, None, cancel)
         .await
         .map_err(|unchecked| Failure::Tool(TransferRefusal::SourceUnchecked { path: unchecked.path }))?;
     for caution in carried_cautions(&**gate, &sources, None, &carried)
@@ -110,28 +117,35 @@ pub(crate) async fn plan(host: &Host, request: &TrashRequest) -> Result<Planned,
     Ok(Planned::Ready(Box::new(intent)))
 }
 
-/// Whether the engine's verdict says there's no Trash for these sources: a volume with none, an
-/// archive, or a place that can't be resolved.
-fn has_no_trash(verdict: Reversibility) -> bool {
-    matches!(
-        verdict,
-        Reversibility::Unknown(ReversibilityUnknown::NoTrashHere | ReversibilityUnknown::PlacesUnresolved)
-            | Reversibility::Not(NotRollbackableReason::ZipEditUnsupported)
-    )
+/// Why a trash can't go ahead, from the engine's verdict.
+enum Why {
+    /// A volume with none, or an archive: a Trash doesn't exist there.
+    NoTrash,
+    /// The engine couldn't place the sources (a volume that dropped, a snapshot route): unknown.
+    Unplaced,
+}
+
+fn no_trash(verdict: Reversibility) -> Option<Why> {
+    match verdict {
+        Reversibility::Unknown(ReversibilityUnknown::NoTrashHere)
+        | Reversibility::Not(NotRollbackableReason::ZipEditUnsupported) => Some(Why::NoTrash),
+        Reversibility::Unknown(ReversibilityUnknown::PlacesUnresolved) => Some(Why::Unplaced),
+        _ => None,
+    }
 }
 
 /// Start the trash, from what a person agreed to when they were asked, else from a fresh plan.
 async fn start(host: &Host, call: &CallCtx, request: &TrashRequest) -> Result<TrashAnswer, Failure<TransferRefusal>> {
     // A dry run answers a fresh plan and starts nothing, whatever a person agreed to.
     if request.dry_run == Some(true) {
-        return Ok(match plan(host, request).await? {
+        return Ok(match plan(host, request, &call.cancel).await? {
             Planned::Ready(intent) => TrashAnswer::DryRun(intent),
             Planned::Miss(miss) => TrashAnswer::Miss(miss),
         });
     }
     let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
     let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
-    let intent = match intent_to_run(call, PlannedWrite::Trash, plan(host, request)).await? {
+    let intent = match intent_to_run(call, PlannedWrite::Trash, plan(host, request, &call.cancel)).await? {
         Ok(intent) => intent,
         Err(miss) => return Ok(TrashAnswer::Miss(miss)),
     };
@@ -226,9 +240,13 @@ pub async fn trash_items(host: &Host, ctx: &CallCtx, params: &Value) -> ToolAnsw
 /// Plan a trash from a call's params, for the host's ask: the intent a person is shown and agrees
 /// to. `Ok(None)` is a path that couldn't be placed, which the call itself answers (a miss is an
 /// answer, and nobody is asked about it).
-pub async fn plan_trash(host: &Host, params: &Value) -> Result<Option<WriteIntent>, ToolFailure> {
+pub async fn plan_trash(
+    host: &Host,
+    params: &Value,
+    cancel: &CancellationToken,
+) -> Result<Option<WriteIntent>, ToolFailure> {
     let request = decode_request::<TrashRequest>(params)?;
-    match plan(host, &request).await {
+    match plan(host, &request, cancel).await {
         Ok(Planned::Ready(intent)) => Ok(Some(*intent)),
         Ok(Planned::Miss(_)) => Ok(None),
         Err(failure) => Err(failure_for::<TrashRequest, _>(failure, params)),

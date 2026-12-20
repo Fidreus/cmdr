@@ -365,10 +365,15 @@ async fn a_dry_run_ignores_what_a_person_agreed_to_and_starts_nothing() {
     let rig = rig();
     rig.make("docs/a.txt", "a");
     rig.dir("out");
-    let agreed = plan_transfer(&rig.host, TransferKind::Copy, &rig.params(&["docs/a.txt"], "out"))
-        .await
-        .expect("it plans")
-        .expect("every end places");
+    let agreed = plan_transfer(
+        &rig.host,
+        TransferKind::Copy,
+        &rig.params(&["docs/a.txt"], "out"),
+        &Default::default(),
+    )
+    .await
+    .expect("it plans")
+    .expect("every end places");
     let mut params = rig.params(&["docs/a.txt"], "out");
     params["dryRun"] = json!(true);
     let answer = copy_items(&rig.host, &agreed_call(agreed), &params)
@@ -560,10 +565,15 @@ async fn a_yes_covers_only_what_the_question_showed() {
     rig.make("docs/a.txt", "a");
     rig.make("docs/b.txt", "b, which nobody agreed to");
     rig.dir("out");
-    let shown = plan_transfer(&rig.host, TransferKind::Copy, &rig.params(&["docs/a.txt"], "out"))
-        .await
-        .expect("it plans")
-        .expect("every end places");
+    let shown = plan_transfer(
+        &rig.host,
+        TransferKind::Copy,
+        &rig.params(&["docs/a.txt"], "out"),
+        &Default::default(),
+    )
+    .await
+    .expect("it plans")
+    .expect("every end places");
 
     // The call that arrives names another file; what was shown is what runs.
     copy_items(&rig.host, &agreed_call(shown), &rig.params(&["docs/b.txt"], "out"))

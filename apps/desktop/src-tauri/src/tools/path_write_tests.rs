@@ -163,11 +163,12 @@ async fn asked(
     kind: TransferKind,
     params: &Value,
 ) -> Result<Option<AskFacts>, super::ToolError> {
+    let cancel = CancellationToken::new();
     gate(
         app.handle(),
         cmdr_operation_log::types::Initiator::AiClient,
-        &CancellationToken::new(),
-        || path_write_plan(&rig.host, kind, params),
+        &cancel,
+        || path_write_plan(&rig.host, kind, params, &cancel),
     )
     .await
 }
@@ -287,7 +288,13 @@ async fn the_wire_carries_the_facts_and_never_the_intent() {
     let rig = rig("wire");
     rig.make("docs/a.txt", "a");
     rig.dir("out");
-    let AskPlan::Ask(facts) = path_write_plan(&rig.host, TransferKind::Move, &rig.params(&["docs/a.txt"], "out")).await
+    let AskPlan::Ask(facts) = path_write_plan(
+        &rig.host,
+        TransferKind::Move,
+        &rig.params(&["docs/a.txt"], "out"),
+        &CancellationToken::new(),
+    )
+    .await
     else {
         panic!("a question")
     };
@@ -849,7 +856,7 @@ async fn a_dry_run_asks_nobody_and_the_same_call_without_it_asks() {
 
     // The control: the real call's plan over this rig is a question.
     assert!(matches!(
-        path_write_plan(&rig.host, TransferKind::Copy, &params).await,
+        path_write_plan(&rig.host, TransferKind::Copy, &params, &CancellationToken::new()).await,
         AskPlan::Ask(_)
     ));
     // With `dryRun`, the table's ask entry asks nobody, for each of the three.
@@ -869,7 +876,12 @@ async fn a_dry_run_asks_nobody_and_the_same_call_without_it_asks() {
     ));
     // The control: the same trash without `dryRun` is a question.
     assert!(matches!(
-        trash_write_plan(&rig.host, &json!({ "paths": [rig.path("docs/a.txt")] })).await,
+        trash_write_plan(
+            &rig.host,
+            &json!({ "paths": [rig.path("docs/a.txt")] }),
+            &CancellationToken::new()
+        )
+        .await,
         AskPlan::Ask(_)
     ));
 }
@@ -1077,11 +1089,12 @@ async fn asked_to_trash(
     rig: &Rig,
     params: &Value,
 ) -> Result<Option<AskFacts>, super::ToolError> {
+    let cancel = CancellationToken::new();
     gate(
         app.handle(),
         cmdr_operation_log::types::Initiator::AiClient,
-        &CancellationToken::new(),
-        || trash_write_plan(&rig.host, params),
+        &cancel,
+        || trash_write_plan(&rig.host, params, &cancel),
     )
     .await
 }

@@ -170,7 +170,7 @@ pub(in crate::write) fn agreed_call(intent: WriteIntent) -> CallCtx {
 }
 
 async fn planned(rig: &Rig, kind: TransferKind, params: &Value) -> WriteIntent {
-    plan_transfer(&rig.host, kind, params)
+    plan_transfer(&rig.host, kind, params, &Default::default())
         .await
         .expect("it plans")
         .expect("every end places")
@@ -354,7 +354,7 @@ async fn the_plan_the_ask_reads_refuses_a_protected_end_before_anyone_is_asked()
         (rig.params(&["docs/a.txt"], "hung/out"), "writeTargetUnchecked"),
         (rig.params(&["hung/a.txt"], "out"), "sourceUnchecked"),
     ] {
-        let failure = plan_transfer(&rig.host, TransferKind::Copy, &params)
+        let failure = plan_transfer(&rig.host, TransferKind::Copy, &params, &Default::default())
             .await
             .expect_err("a refusal, not an intent to ask about");
         assert_eq!(failure.data.expect("data")["refusal"], token, "{params}");
@@ -785,13 +785,13 @@ async fn nothing_that_holds_cmdrs_own_data_moves_whoever_agrees() {
     rig.make("u/holdscmdr/app/journal.db", "history");
     rig.dir("out");
     let params = rig.params(&["u/holdscmdr"], "out");
-    let failure = plan_transfer(&rig.host, TransferKind::Move, &params)
+    let failure = plan_transfer(&rig.host, TransferKind::Move, &params, &Default::default())
         .await
         .expect_err("refused at the plan");
     let data = failure.data.expect("data");
     assert_eq!(data["refusal"], "holdsCmdrData");
     // A copy leaves protected entries out: only a MOVE takes the data along.
-    let copy = plan_transfer(&rig.host, TransferKind::Copy, &params)
+    let copy = plan_transfer(&rig.host, TransferKind::Copy, &params, &Default::default())
         .await
         .expect("a copy plans")
         .expect("placed");
@@ -1017,6 +1017,7 @@ async fn a_volumes_root_is_no_item_to_transfer() {
         &rig.host,
         TransferKind::Copy,
         &json!({ "paths": ["/"], "destination": rig.path("out") }),
+        &Default::default(),
     )
     .await
     .expect_err("refused");

@@ -39,6 +39,7 @@ use cmdr_operations::{
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
+use tokio_util::sync::CancellationToken;
 
 use super::carried::carried_cautions;
 use super::gate::{cautions_under, check_landing, check_leaving_sources, check_sources, hold_destination, identity_of};
@@ -215,6 +216,7 @@ pub(crate) async fn plan(
     host: &Host,
     kind: TransferKind,
     request: &TransferRequest,
+    cancel: &CancellationToken,
 ) -> Result<Planned, Failure<TransferRefusal>> {
     let Seams { engine, gate, facts } = seams_for(host, &request.paths).await?;
 
@@ -263,6 +265,7 @@ pub(crate) async fn plan(
                 &volume_id,
                 &source_paths,
                 Some((&destination.volume_id, &destination.path)),
+                cancel,
             )
             .await
             .map_err(|unchecked| Failure::Tool(TransferRefusal::SourceUnchecked { path: unchecked.path }))?,
@@ -558,7 +561,7 @@ pub(super) async fn start(
 ) -> Result<TransferAnswer, Failure<TransferRefusal>> {
     // A dry run answers a fresh plan and starts nothing, whatever a person agreed to.
     if request.dry_run == Some(true) {
-        return Ok(match plan(host, kind, request).await? {
+        return Ok(match plan(host, kind, request, &call.cancel).await? {
             Planned::Ready(intent) => {
                 let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
                 let destination = intent
@@ -588,7 +591,7 @@ pub(super) async fn start(
     let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
     let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
 
-    let intent = match intent_to_run(call, kind.planned(), plan(host, kind, request)).await? {
+    let intent = match intent_to_run(call, kind.planned(), plan(host, kind, request, &call.cancel)).await? {
         Ok(intent) => intent,
         Err(miss) => return Ok(TransferAnswer::Miss(miss)),
     };
@@ -692,9 +695,10 @@ pub async fn plan_transfer(
     host: &Host,
     kind: TransferKind,
     params: &Value,
+    cancel: &CancellationToken,
 ) -> Result<Option<WriteIntent>, ToolFailure> {
     let request = decode_request::<TransferRequest>(params)?;
-    match plan(host, kind, &request).await {
+    match plan(host, kind, &request, cancel).await {
         Ok(Planned::Ready(intent)) => Ok(Some(*intent)),
         Ok(Planned::Miss(_)) => Ok(None),
         Err(failure) => Err(failure_for::<TransferRequest, _>(failure, params)),

@@ -71,7 +71,7 @@ async fn a_place_with_no_trash_refuses_no_trash_here_and_nothing_is_deleted() {
 async fn the_ask_plan_refuses_a_place_with_no_trash_before_anyone_is_asked() {
     let (host, _engine, _mem) = host_with_a_remote().await;
     let params = json!({ "paths": ["/stuff/a.txt"], "volumeId": "mem" });
-    let failure = plan_trash(&host, &params)
+    let failure = plan_trash(&host, &params, &Default::default())
         .await
         .expect_err("refused before any question");
     assert_eq!(failure.data.expect("data")["refusal"], "noTrashHere");
@@ -109,7 +109,7 @@ async fn a_folder_holding_cmdrs_own_data_is_never_trashed_whoever_agrees() {
     rig.make("u/holdscmdr/journal.db", "history");
     let (_, token, _) = refused(trash_items(&rig.host, &agent_call(), &params(&rig, &["u/holdscmdr"])).await);
     assert_eq!(token, "holdsCmdrData");
-    let failure = plan_trash(&rig.host, &params(&rig, &["u/holdscmdr"]))
+    let failure = plan_trash(&rig.host, &params(&rig, &["u/holdscmdr"]), &Default::default())
         .await
         .expect_err("not even a question: nobody can say yes to this");
     assert_eq!(failure.data.expect("data")["refusal"], "holdsCmdrData");
@@ -265,7 +265,7 @@ mod real_trash {
         rig.make("proj/.env", "TOKEN=1");
         rig.make("docs/b.txt", "b, which nobody agreed to");
         let _cleanup = TrashCleanup::of(&[rig.root.join("proj"), rig.root.join("docs/b.txt")]);
-        let shown = plan_trash(&rig.host, &params(&rig, &["proj"]))
+        let shown = plan_trash(&rig.host, &params(&rig, &["proj"]), &Default::default())
             .await
             .expect("it plans")
             .expect("every path places");
@@ -281,4 +281,21 @@ mod real_trash {
             "b.txt was never shown, so it stays"
         );
     }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_place_nothing_can_resolve_is_unchecked_never_a_place_with_no_trash() {
+    // A volume the host lists but the engine doesn't know (it dropped between placing and asking):
+    // the person must hear "couldn't tell, retry", never "no Trash, delete it yourself".
+    let engine = TestOperations::new();
+    engine.register_local_root();
+    let host = write_host_gated(
+        &engine,
+        vec![local_fact("root", "/", true), local_fact("ghost", "/", true)],
+        None,
+        Some(Arc::new(FsGate::default()) as Arc<dyn ContentGate>),
+    );
+    let params = json!({ "paths": ["/stuff/a.txt"], "volumeId": "ghost" });
+    let (_, token, data) = refused(trash_items(&host, &agent_call(), &params).await);
+    assert_eq!(token, "sourceUnchecked", "{data}");
 }

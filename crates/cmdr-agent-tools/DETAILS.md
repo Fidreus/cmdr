@@ -245,7 +245,10 @@ over the same request. ❌ A tool adds no check of its own: whatever keeps a cop
 no tool can run around it.
 
 - **`crates/cmdr-agent-tools/src/write/carried.rs`** turns the engine's walk of what a rename or a trash would take
-  whole into the cautions the question names (one per source and side, the first entry found, how many more).
+  whole into the cautions the question names (one per source and side, the first entry found, how many more). It matches
+  entries to sources on the TYPED spelling (the walk reports `x/p` for `x/./p`), ❌ never raw request text, or an entry
+  no caution names would ride a person's yes. The plan's walk takes the call's cancel (`plan_transfer` and `plan_trash`
+  take a token; a stopped walk fails closed).
 - **`trash_items`** (`crates/cmdr-agent-tools/src/write/trash.rs`, M9a) has no destination, so it has its own small
   request (`TrashRequest`: `paths`, `volumeId`, `dryRun`) and plan (`trash::plan`, which the host's ask calls as
   `plan_trash`), over the layer's own steps: the same placing and one-volume grouping, the same intent, fingerprint,
@@ -254,15 +257,15 @@ no tool can run around it.
   ❌ never `check_sources` alone, since a trash takes a source out of its place whole like a rename (Cmdr's own data
   refuses `holdsCmdrData`; a source above an anchored rule is a caution). (2) **A place with no Trash refuses
   `noTrashHere` in the plan**, before any walk and before anyone is asked, from the engine's own verdict
-  (`plan_reversibility` for a trash: `NoTrashHere` where `Volume::has_trash()` is false, `PlacesUnresolved` and
-  `ZipEditUnsupported` for a routed or unresolved source, which the engine would refuse at the start anyway). A dry run
-  refuses the same. (3) **A folder carries what it holds**: the plan asks the engine for every protected entry under
-  each folder source (`Operations::protected_a_move_carries` with no destination), so the question names them and the
-  yes covers exactly them; the engine walks again after admission (`local_trash_start`) and refuses `HoldsProtected` on
-  one the yes didn't cover, before `trashItemAtURL` runs. The start only re-runs the gate and holds the yes
-  (`held_to_the_yes`), since a trash re-walk here would be a second copy of the engine's. (4) Undo's verdict is the
-  engine's: `FullyRollbackable` where the platform reports where an item landed (macOS),
-  `Unknown(trashLocationUnreported)` on Linux, which never runs under `requires_rollbackable`.
+  (`plan_reversibility` for a trash: `NoTrashHere` where `Volume::has_trash()` is false, `ZipEditUnsupported` for an
+  archive). A source the engine can't place at all (`PlacesUnresolved`) is `sourceUnchecked`, ❌ never `noTrashHere`:
+  "retry" is true there, "delete it yourself" isn't. A dry run refuses the same. (3) **A folder carries what it holds**:
+  the plan asks the engine for every protected entry under each folder source (`Operations::protected_a_move_carries`
+  with no destination), so the question names them and the yes covers exactly them; the engine walks again after
+  admission (`local_trash_start`) and refuses `HoldsProtected` on one the yes didn't cover, before `trashItemAtURL`
+  runs. The start only re-runs the gate and holds the yes (`held_to_the_yes`), since a trash re-walk here would be a
+  second copy of the engine's. (4) Undo's verdict is the engine's: `FullyRollbackable` where the platform reports where
+  an item landed (macOS), `Unknown(trashLocationUnreported)` on Linux, which never runs under `requires_rollbackable`.
 
 - **`dryRun`** answers a fresh plan (`wouldCopy`: each item's `path`, `name`, and `result`, which is `lands`,
   `skippedTaken`, or `landsBesideTaken`; plus `into`, `onConflict`, `foldersMerge`, the `cautions` a person would be
