@@ -350,7 +350,9 @@
       "settings ask for",
       "ask an administrator",
       "ask finder",
-      "asks finder"
+      "asks finder",
+      "ask the agent",
+      "ask the built-in agent"
     ],
     "sense": "A setting option meaning \"ask me every time\"."
   },
