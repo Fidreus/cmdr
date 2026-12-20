@@ -20,7 +20,8 @@ use std::sync::{Arc, RwLock};
 use super::diff_emitter::DiffQueue;
 use super::host::{
     ForegroundLeases, ListingEvents, ListingIndex, ListingObserver, ListingOverlay, ListingVolumes, MountTable,
-    NoEvents, NoIndex, NoLeases, NoLocale, NoMountTable, NoVolumes, ReadingLocale, ScratchVisibility,
+    NoEvents, NoIndex, NoLeases, NoLocale, NoMountTable, NoTags, NoVolumes, ReadingLocale, ScratchVisibility,
+    TagReader,
 };
 use super::stall::HungReads;
 use super::{Inner, ScratchSettings};
@@ -66,6 +67,7 @@ pub struct ListingsBuilder {
     leases: Arc<dyn ForegroundLeases>,
     locale: Arc<dyn ReadingLocale>,
     mounts: Arc<dyn MountTable>,
+    tag_reader: Arc<dyn TagReader>,
     runtime: Runtime,
     overlays: Vec<Arc<dyn ListingOverlay>>,
     observers: Vec<Arc<dyn ListingObserver>>,
@@ -80,6 +82,7 @@ impl ListingsBuilder {
             leases: Arc::new(NoLeases),
             locale: Arc::new(NoLocale),
             mounts: Arc::new(NoMountTable),
+            tag_reader: Arc::new(NoTags),
             runtime: crate::rt::default_runtime(),
             overlays: Vec::new(),
             observers: Vec::new(),
@@ -107,6 +110,12 @@ impl ListingsBuilder {
     /// Reads what a stalled folder is mounted on from `mounts`.
     pub fn mounts(mut self, mounts: Arc<dyn MountTable>) -> Self {
         self.mounts = mounts;
+        self
+    }
+
+    /// Asks `tags` whether a volume holds Finder tags and reads them for a batch of rows.
+    pub fn tag_reader(mut self, tags: Arc<dyn TagReader>) -> Self {
+        self.tag_reader = tags;
         self
     }
 
@@ -144,6 +153,7 @@ impl ListingsBuilder {
                 leases: self.leases,
                 locale: self.locale,
                 mounts: self.mounts,
+                tag_reader: self.tag_reader,
                 runtime: self.runtime,
                 overlays: self.overlays,
                 observers: self.observers,

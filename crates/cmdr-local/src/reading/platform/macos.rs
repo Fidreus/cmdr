@@ -7,21 +7,27 @@ use std::io;
 use std::path::Path;
 
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::metadata::{ListedFlags, UserFlags};
 
 use super::super::{ListingDir, ListingTally, Pick, bulk};
 use super::OsFields;
 
 pub(crate) use super::unix::{app_spelling_of, located, lstat, mode_of, named_exactly, read_dir, stat, text_child};
 
-/// Whether a POSIX entry's `st_flags` carries `UF_HIDDEN`, what `chflags hidden` sets. Reads
-/// a field the `lstat` that produced `metadata` already fetched, so it costs no syscall.
-fn has_uf_hidden(metadata: &Metadata) -> bool {
+/// The user flags a POSIX entry's `st_flags` carries (`UF_HIDDEN` is what `chflags hidden` sets).
+/// Reads a field the `lstat` that produced `metadata` already fetched, so it costs no syscall.
+fn user_flags_of(metadata: &Metadata) -> UserFlags {
     use std::os::macos::fs::MetadataExt as _;
-    metadata.st_flags() & libc::UF_HIDDEN != 0
+    UserFlags::from_st_flags(metadata.st_flags())
 }
 
 pub(crate) fn os_fields(metadata: &Metadata) -> OsFields {
-    super::unix::posix_fields(metadata, has_uf_hidden(metadata))
+    let flags = user_flags_of(metadata);
+    super::unix::posix_fields(
+        metadata,
+        flags.contains(UserFlags::HIDDEN),
+        ListedFlags::from_user(flags),
+    )
 }
 
 /// macOS picks the lister (`bulk::read_entries`).

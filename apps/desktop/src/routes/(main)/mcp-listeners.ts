@@ -93,7 +93,9 @@ export function parseSortColumn(value: unknown): SortColumn | undefined {
     value === 'size' ||
     value === 'modified' ||
     value === 'created' ||
-    value === 'added'
+    value === 'added' ||
+    value === 'tags' ||
+    value === 'attributes'
     ? value
     : undefined
 }

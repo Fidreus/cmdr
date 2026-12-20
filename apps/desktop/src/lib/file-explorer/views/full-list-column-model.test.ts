@@ -71,6 +71,8 @@ describe('the registry', () => {
     expect(sortColumnOf('size', 'name')).toBe('size')
     expect(sortColumnOf('date', 'created')).toBe('created')
     expect(sortColumnOf('date', 'name')).toBe('modified')
+    expect(sortColumnOf('tags', null)).toBe('tags')
+    expect(sortColumnOf('attributes', null)).toBe('attributes')
     expect(sortColumnOf('git', 'name')).toBeNull()
   })
 })

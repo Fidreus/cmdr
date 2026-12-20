@@ -226,7 +226,11 @@ export function createPaneRowState(deps: {
             } catch (error) {
               if (!current()) return false
               const refusal = error as { type?: string; failure?: { type?: string } }
-              if ((refusal.failure?.type ?? refusal.type) !== 'changed') throw error
+              const refusalType = refusal.failure?.type ?? refusal.type
+              // A re-sort that waited for tags and was replaced by a newer one: the newer one
+              // lands the rows, so this one ends quietly.
+              if (refusalType === 'superseded') return false
+              if (refusalType !== 'changed') throw error
               drain()
               if (buffered.size > 0 || attempt < 4) await new Promise((resolve) => setTimeout(resolve, 100))
             }

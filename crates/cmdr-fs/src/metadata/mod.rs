@@ -44,6 +44,7 @@ mod carried;
 mod classes;
 mod flags;
 mod items;
+mod listed;
 #[cfg(cmdr_host)]
 mod local_attributes;
 mod local_carried;
@@ -66,6 +67,7 @@ pub use carried::CarriedMetadata;
 pub use classes::MetadataClasses;
 pub use flags::UserFlags;
 pub use items::{MARK_OF_THE_WEB_XATTR, QUARANTINE_XATTR, StagedItem, StagedTimes, Xattr, is_download_mark};
+pub use listed::ListedFlags;
 #[cfg(cmdr_host)]
 pub use local_attributes::{read_local_attributes, write_local_attributes};
 pub use local_carried::{FORK_STREAM_THRESHOLD, LocalCarried};

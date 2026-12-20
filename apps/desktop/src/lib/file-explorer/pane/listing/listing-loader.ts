@@ -53,7 +53,6 @@ import {
   type ListingCompleteEvent,
   type UnlistenFn,
 } from '#lib/tauri-commands/index.js'
-import { sweepListingTags } from '../file-operations/tag-sweep'
 import { resolveValidPath } from '../../navigation/path-resolution'
 import { noteShareParent } from '../../network/share-parent-row.svelte'
 import type { ListingTop } from '../navigate/top-folder-parent-pane.svelte'
@@ -66,8 +65,6 @@ import { evictPerPathIconsForDir } from '#lib/icon-cache.js'
 import { cancelClickToRename } from '../../rename/rename-activation'
 import { dismissTransientToastsForPane } from '#lib/ui/toast/index.js'
 import { getAppLogger } from '#lib/logging/logger.js'
-import { getSetting } from '#lib/settings/index.js'
-import { hasCapability } from '#lib/platform/index.js'
 import type { ListingDirectorySortMode } from '#lib/settings/index.js'
 import type { SortColumn, SortOrder } from '../../types'
 import { basenameOf, type CanonicalPath, parentOf } from '#lib/path/canonical.js'
@@ -135,6 +132,8 @@ export interface ListingLoaderDeps {
   getHasParent: () => boolean
   getIsMtpView: () => boolean
   getViewMode: () => string
+  /** The pane wants its listing's Finder tags read (`paneWantsTags`), so the backend sweeps them. */
+  getWantsTags: () => boolean
   getBriefListRef: () => ListViewAPI | undefined
   getFullListRef: () => ListViewAPI | undefined
 
@@ -708,6 +707,9 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
         deps.getSortOrder(),
         newListingId,
         deps.getDirectorySortMode(),
+        // The pane's tag wants ride the open, so the backend starts its sweep (or the Tags-sort
+        // hold) without a second call. `FilePane` pushes later changes (`set_listing_wants`).
+        { tags: deps.getWantsTags() },
       )
       benchmark.logEventValue('IPC listDirectoryStart RETURNED', result.listingId)
       log.debug('[FilePane] listDirectoryStart returned: status={status}', {
@@ -820,22 +822,6 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
 
     // Sync state to MCP for context tools
     deps.syncMcp()
-
-    // Backfill Finder tags for the WHOLE listing (not just the visible range)
-    // so scrolling shows dots instantly and a future sort/filter sees them.
-    // Cancelable via `isStale`: stops on unmount, a newer load, or a listing
-    // swap. The detached loop's logic lives in `tag-sweep.ts` (testable).
-    // `colorTags` first: off macOS the setting is hidden but keeps its default.
-    if (hasCapability('colorTags') && getSetting('listing.showTags') && deps.getCaps().hasBackendListing) {
-      const sweepGen = loadGeneration
-      const sweepListingId = deps.getListingId()
-      void sweepListingTags({
-        listingId: sweepListingId,
-        totalCount: payload.totalCount,
-        includeHidden,
-        isStale: () => isDestroyed || sweepGen !== loadGeneration || sweepListingId !== deps.getListingId(),
-      })
-    }
 
     // Scroll to cursor after DOM updates
     void tick().then(() => {

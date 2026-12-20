@@ -196,6 +196,8 @@ sort_by_modified sort.byModified@file 1 0 1 1
 sort_by_size sort.bySize@file 1 0 1 1
 sort_by_created - 1 1 1 1
 sort_by_added - 1 1 1 1
+sort_by_tags - 1 1 1 1
+sort_by_attributes - 1 1 1 1
 sort_ascending - 1 1 1 1
 sort_descending - 1 1 1 1
 submenu:menu.view.zoom - 1 1 1 1
@@ -301,6 +303,8 @@ sort_by_modified sort.byModified@file 1 0 1 1
 sort_by_size sort.bySize@file 1 0 1 1
 sort_by_created - 1 1 1 1
 sort_by_added - 1 1 1 1
+sort_by_tags - 1 1 1 1
+sort_by_attributes - 1 1 1 1
 sort_ascending - 1 1 1 1
 sort_descending - 1 1 1 1
 submenu:menu.view.zoom - 1 1 1 1
@@ -412,6 +416,8 @@ sort_by_modified sort.byModified@file 1 0 1 1
 sort_by_size sort.bySize@file 1 0 1 1
 sort_by_created - 1 1 1 1
 sort_by_added - 1 1 1 1
+sort_by_tags - 1 1 1 1
+sort_by_attributes - 1 1 1 1
 sort_ascending - 1 1 1 1
 sort_descending - 1 1 1 1
 submenu:menu.view.zoom - 1 1 1 1

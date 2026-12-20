@@ -201,7 +201,7 @@ async fn test_volume_manager_with_inmemory() {
 #[test]
 fn test_streaming_entries_are_sorted() {
     use cmdr_fs::volume::SupportedDates;
-    use cmdr_listing::{DirectorySortMode, EffectiveSort, sort_entries};
+    use cmdr_listing::{DirectorySortMode, EffectiveSort, TagReads, sort_entries};
     use cmdr_listing::{SortColumn, SortOrder};
 
     // Create unsorted entries
@@ -221,6 +221,7 @@ fn test_streaming_entries_are_sorted() {
             SortOrder::Ascending,
             DirectorySortMode::LikeFiles,
             SupportedDates::ALL,
+            TagReads::Unreadable,
         ),
     );
 

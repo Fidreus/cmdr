@@ -48,6 +48,8 @@ const DEFAULT_ORDERS: Record<SortColumn, SnapshotSort['order']> = {
   modified: 'descending',
   created: 'descending',
   added: 'descending',
+  tags: 'ascending',
+  attributes: 'descending',
 }
 
 /**

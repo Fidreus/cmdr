@@ -33,8 +33,8 @@ pub fn sort_schema() -> Value {
             },
             "by": {
                 "type": "string",
-                "enum": ["name", "ext", "size", "modified", "created", "added"],
-                "description": "Field to sort by"
+                "enum": ["name", "ext", "size", "modified", "created", "added", "tags", "attributes"],
+                "description": "Field to sort by. 'tags' orders by Finder tag names (untagged last); 'attributes' groups locked, hidden, and read-only items first, then by permission mode (items with no attribute data last); on a volume that can't read tags it orders by name"
             },
             "order": {
                 "type": "string",

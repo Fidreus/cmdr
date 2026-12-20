@@ -61,6 +61,14 @@ pub enum ListingPhase {
         /// The archive's size, when the outer archive records it.
         total_bytes: Option<u64>,
     },
+    /// Reading every row's Finder tags, which a pane sorted by Tags needs before it can
+    /// show its rows in order. Counts rows, read so far and in all.
+    ReadingTags {
+        /// Rows whose tags are read.
+        done: u64,
+        /// Rows in the listing.
+        total: u64,
+    },
 }
 
 impl ListingProgress {

@@ -4,6 +4,7 @@
 
 use super::test_support::*;
 use super::*;
+use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::{Volume, VolumeError, XattrReadMode, conformance};
 
@@ -200,4 +201,163 @@ async fn smb_integration_another_clients_tag_reaches_the_listing_host() {
 
     drop(watched);
     ensure_clean(other.as_ref(), &base).await;
+}
+
+/// A folder of `count` files on the fruit fixture, every 7th tagged: the row paths and what each reads.
+async fn tagged_folder(volume: &SmbVolume, base: &str, count: usize) -> (Vec<AppPathBuf>, Vec<Option<&'static [u8]>>) {
+    ensure_clean(volume, base).await;
+    volume.create_directory(&app_at(volume.root(), base)).await.unwrap();
+    let (mut paths, mut expected) = (Vec::new(), Vec::new());
+    for i in 0..count {
+        let path = app_at(volume.root(), &format!("{base}/file-{i:04}.txt"));
+        volume.create_file(&path, b"x").await.unwrap();
+        let tagged = i % 7 == 0;
+        if tagged {
+            volume.write_xattr(&path, TAGS, RED).await.unwrap();
+        }
+        paths.push(path);
+        expected.push(tagged.then_some(RED));
+    }
+    (paths, expected)
+}
+
+async fn assert_reads(volume: &SmbVolume, paths: &[AppPathBuf], expected: &[Option<&'static [u8]>], what: &str) {
+    for mode in [XattrReadMode::Verified, XattrReadMode::AssumePathsExist] {
+        let answers = volume.read_xattr_many(paths, TAGS, mode).await;
+        assert_eq!(answers.len(), paths.len(), "{what}: {mode:?}");
+        for (i, answer) in answers.iter().enumerate() {
+            assert_eq!(
+                answer.as_ref().unwrap().as_deref(),
+                expected[i],
+                "{what}: row {i} in {mode:?}"
+            );
+        }
+    }
+}
+
+/// `AssumePathsExist` means a row gone since the listing reads as no tags, on whichever wire the
+/// share's tag density picked: sparse (listing streams first) and dense (opening by name).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "Requires Docker SMB containers (./apps/desktop/test/smb-servers/start.sh)"]
+async fn smb_integration_assume_paths_exist_reads_a_gone_row_as_no_tags_on_both_wires() {
+    let volume = fruit_volume().await;
+    let base = test_dir_name();
+    let (mut paths, mut expected) = tagged_folder(&volume, &base, 20).await;
+    paths.insert(3, app_at(volume.root(), &format!("{base}/gone.txt")));
+    expected.insert(3, None);
+
+    assert!(volume.inner.tag_density.prefers_listing(), "a fresh share lists first");
+    let sparse = volume
+        .read_xattr_many(&paths, TAGS, XattrReadMode::AssumePathsExist)
+        .await;
+    for (i, answer) in sparse.iter().enumerate() {
+        assert_eq!(answer.as_ref().unwrap().as_deref(), expected[i], "sparse wire, row {i}");
+    }
+    // Every file tagged: the density flips to opening by name.
+    for path in &paths {
+        if path.wire().ends_with("gone.txt") {
+            continue;
+        }
+        volume.write_xattr(path, TAGS, RED).await.unwrap();
+    }
+    let all: Vec<Option<&[u8]>> = paths
+        .iter()
+        .map(|p| (!p.wire().ends_with("gone.txt")).then_some(RED))
+        .collect();
+    for _ in 0..3 {
+        volume
+            .read_xattr_many(&paths, TAGS, XattrReadMode::AssumePathsExist)
+            .await;
+    }
+    assert!(
+        !volume.inner.tag_density.prefers_listing(),
+        "a dense share opens by name"
+    );
+    let dense = volume
+        .read_xattr_many(&paths, TAGS, XattrReadMode::AssumePathsExist)
+        .await;
+    for (i, answer) in dense.iter().enumerate() {
+        assert_eq!(answer.as_ref().unwrap().as_deref(), all[i], "dense wire, row {i}");
+    }
+    ensure_clean(&volume, &base).await;
+}
+
+/// A sweep (more than one chunk) opens the tag pool and reads every row right, in order; a
+/// screenful never opens one.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "Requires Docker SMB containers (./apps/desktop/test/smb-servers/start.sh)"]
+async fn smb_integration_a_tag_sweep_spreads_over_its_own_sessions() {
+    let volume = fruit_volume().await;
+    let base = test_dir_name();
+    let (paths, expected) = tagged_folder(&volume, &base, 300).await;
+
+    assert_reads(&volume, &paths[..60], &expected[..60], "a screenful").await;
+    assert!(
+        volume.inner.tag_pool.read().await.is_none(),
+        "a visible range opens no pool"
+    );
+
+    assert_reads(&volume, &paths, &expected, "a sweep").await;
+    assert!(volume.inner.tag_pool.read().await.is_some(), "a sweep opens the pool");
+
+    volume.close_tag_pool().await;
+    assert!(volume.inner.tag_pool.read().await.is_none());
+    ensure_clean(&volume, &base).await;
+}
+
+/// A member dying, and then every member dying, change no answer: the chunk retries on a sibling,
+/// then on the main session.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "Requires Docker SMB containers (./apps/desktop/test/smb-servers/start.sh)"]
+async fn smb_integration_a_tag_sweep_survives_dead_members() {
+    let volume = fruit_volume().await;
+    let base = test_dir_name();
+    let (paths, expected) = tagged_folder(&volume, &base, 300).await;
+    assert_reads(&volume, &paths, &expected, "opening").await;
+
+    let pool = volume
+        .inner
+        .tag_pool
+        .read()
+        .await
+        .clone()
+        .expect("a sweep opened the pool");
+    pool.kill_member_for_test(0).await;
+    assert_reads(&volume, &paths, &expected, "one member dead").await;
+    for idx in 0..pool.member_count_for_test() {
+        pool.kill_member_for_test(idx).await;
+    }
+    assert_reads(&volume, &paths, &expected, "every member dead").await;
+
+    volume.close_tag_pool().await;
+    ensure_clean(&volume, &base).await;
+}
+
+/// A scan's pool and a sweep share one login budget: with the scan's pool open the sweep draws from
+/// it and opens none, and a scan starting under a sweep's pool takes the budget over.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "Requires Docker SMB containers (./apps/desktop/test/smb-servers/start.sh)"]
+async fn smb_integration_a_tag_sweep_and_a_scan_share_one_login_budget() {
+    let volume = fruit_volume().await;
+    let base = test_dir_name();
+    let (paths, expected) = tagged_folder(&volume, &base, 300).await;
+
+    volume.open_scan_pool().await;
+    assert_reads(&volume, &paths, &expected, "under a scan").await;
+    assert!(
+        volume.inner.tag_pool.read().await.is_none(),
+        "the sweep rode the scan's pool"
+    );
+    volume.close_scan_pool().await;
+
+    assert_reads(&volume, &paths, &expected, "alone").await;
+    assert!(volume.inner.tag_pool.read().await.is_some());
+    volume.open_scan_pool().await;
+    assert!(
+        volume.inner.tag_pool.read().await.is_none(),
+        "a scan took the budget over"
+    );
+    assert_reads(&volume, &paths, &expected, "after the takeover").await;
+    volume.close_scan_pool().await;
+    ensure_clean(&volume, &base).await;
 }

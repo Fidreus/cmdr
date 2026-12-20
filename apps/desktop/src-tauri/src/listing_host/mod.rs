@@ -33,6 +33,7 @@ pub(crate) mod index;
 pub(crate) mod leases;
 pub(crate) mod locale;
 pub(crate) mod mounts;
+pub(crate) mod tags;
 #[cfg(test)]
 pub(crate) mod tests;
 pub(crate) mod volumes;
@@ -133,6 +134,7 @@ fn builder(events: Arc<dyn ListingEvents>) -> ListingsBuilder {
         .leases(Arc::new(leases::AppLeases))
         .locale(Arc::new(locale::AppLocale))
         .mounts(Arc::new(mounts::AppMountTable))
+        .tag_reader(Arc::new(tags::AppTags))
 }
 
 /// The engine the test binary shares, since nothing there calls [`install`]:

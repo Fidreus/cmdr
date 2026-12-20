@@ -16,7 +16,7 @@ use super::OsFields;
 pub(crate) use super::unix::{app_spelling_of, located, lstat, mode_of, named_exactly, read_dir, stat, text_child};
 
 pub(crate) fn os_fields(metadata: &Metadata) -> OsFields {
-    super::unix::posix_fields(metadata, false)
+    super::unix::posix_fields(metadata, false, None)
 }
 
 /// Each entry keeps only the dates `path`'s listing claims (`withhold_unclaimed_dates`): one

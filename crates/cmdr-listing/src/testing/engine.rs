@@ -25,7 +25,7 @@ use cmdr_fs::volume::{ResolvedVolume, RoutedKind, Volume, VolumeError};
 use super::events::RecordingEvents;
 use crate::host::{
     ForegroundHold, ForegroundLeases, ListingEvents, ListingObserver, ListingOverlay, ListingVolumes, MountFacts,
-    MountTable, ReadingLocale, Unregistered,
+    MountTable, ReadingLocale, TagReader, Unregistered,
 };
 use crate::streaming::StreamingListingState;
 use crate::{ListingRequest, Listings};
@@ -136,6 +136,7 @@ pub fn request(id: &str, volume_id: &str, path: &str) -> ListingRequest {
         sort_by: SortColumn::Name,
         sort_order: SortOrder::Ascending,
         dir_sort_mode: DirectorySortMode::LikeFiles,
+        wants: crate::ListingWants::default(),
     }
 }
 
@@ -225,6 +226,7 @@ pub struct TestEngineBuilder {
     mounts: Option<Arc<dyn MountTable>>,
     overlays: Vec<Arc<dyn ListingOverlay>>,
     observers: Vec<Arc<dyn ListingObserver>>,
+    tags: Option<Arc<dyn TagReader>>,
     #[cfg(not(target_family = "wasm"))]
     runtime: Option<tokio::runtime::Handle>,
 }
@@ -238,6 +240,7 @@ impl Default for TestEngineBuilder {
             mounts: None,
             overlays: Vec::new(),
             observers: Vec::new(),
+            tags: None,
             #[cfg(not(target_family = "wasm"))]
             runtime: None,
         }
@@ -282,6 +285,12 @@ impl TestEngineBuilder {
         self
     }
 
+    /// Answers tag questions and reads from `tags` (no tags anywhere by default).
+    pub fn tags(mut self, tags: Arc<dyn TagReader>) -> Self {
+        self.tags = Some(tags);
+        self
+    }
+
     /// Adds `observer`, after any added before it.
     pub fn observer(mut self, observer: Arc<dyn ListingObserver>) -> Self {
         self.observers.push(observer);
@@ -315,6 +324,9 @@ impl TestEngineBuilder {
         }
         for observer in self.observers {
             builder = builder.observer(observer);
+        }
+        if let Some(tags) = self.tags {
+            builder = builder.tag_reader(tags);
         }
         #[cfg(not(target_family = "wasm"))]
         if let Some(handle) = self.runtime {

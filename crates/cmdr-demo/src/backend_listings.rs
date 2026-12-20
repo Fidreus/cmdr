@@ -19,7 +19,7 @@ use cmdr_fs::rt::{Runtime, time};
 use cmdr_fs::volume::host::listings::ListingHost;
 use cmdr_fs::volume::{DirectoryChange, DirectoryRead, SupportedDates};
 
-use cmdr_listing::{DirectorySortMode, EffectiveSort, Listings, SortColumn, SortOrder, sort_entries};
+use cmdr_listing::{DirectorySortMode, EffectiveSort, Listings, SortColumn, SortOrder, TagReads, sort_entries};
 
 use crate::events::EventSink;
 use crate::folder_sizes::FolderSizes;
@@ -139,6 +139,7 @@ impl ListingHost for BackendListings {
                 SortOrder::Ascending,
                 DirectorySortMode::LikeFiles,
                 SupportedDates::NONE,
+                TagReads::Unreadable,
             ),
         );
     }

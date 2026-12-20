@@ -71,8 +71,37 @@ impl SmbVolume {
             Err(e) => return paths.iter().map(|_| Err(e.clone())).collect(),
         };
         let wire: Vec<&str> = converted.iter().filter_map(|path| path.as_deref().ok()).collect();
-        let options = smb2::BatchOptions::new().assume_paths_exist(mode == XattrReadMode::AssumePathsExist);
-        let mut answers = tree.get_xattr_many(&mut conn, &wire, name, options).await.into_iter();
+        // `AssumePathsExist` is a MEANING (a row gone since the listing reads as no tags); which wire
+        // answers it cheapest depends on how many files carry a tag (`tag_density.rs`).
+        let assume = mode == XattrReadMode::AssumePathsExist;
+        let open_by_name = assume && !self.inner.tag_density.prefers_listing();
+        let options = smb2::BatchOptions::new().assume_paths_exist(open_by_name);
+        // A sweep (more than one chunk) spreads over extra sessions (`tag_pool.rs`); a visible
+        // range, or a share where no pool could open, reads on the main session as one batch.
+        let swept = if super::tag_pool::is_sweep(wire.len()) {
+            self.read_xattr_sweep(&wire, name, &options, (&tree, &conn)).await
+        } else {
+            None
+        };
+        let mut answers = match swept {
+            Some(answers) => answers,
+            None => tree.get_xattr_many(&mut conn, &wire, name, options).await,
+        };
+        if assume {
+            if !open_by_name {
+                // The listing wire says a file that's gone is not found; this mode reads that as no tags.
+                for answer in &mut answers {
+                    if matches!(answer, Err(e) if e.kind() == smb2::ErrorKind::NotFound) {
+                        *answer = Ok(None);
+                    }
+                }
+            }
+            let tagged = answers.iter().filter(|a| matches!(a, Ok(Some(_)))).count();
+            self.inner
+                .tag_density
+                .observe(tagged, answers.iter().filter(|a| a.is_ok()).count());
+        }
+        let mut answers = answers.into_iter();
 
         let mut results = Vec::with_capacity(paths.len());
         for path in converted {

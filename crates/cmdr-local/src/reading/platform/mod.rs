@@ -37,6 +37,9 @@ pub(crate) struct OsFields {
     pub(crate) group: String,
     /// The OS's own hidden flag: `UF_HIDDEN` on macOS, `FILE_ATTRIBUTE_HIDDEN` on Windows.
     pub(crate) flag_hidden: bool,
+    /// The flags the listing reports on the row (`None` where the OS lists none, or the entry wears none):
+    /// BSD user flags off macOS's `st_flags`.
+    pub(crate) listed_flags: Option<cmdr_fs::metadata::ListedFlags>,
 }
 
 const _: fn(&Path) -> io::Result<Metadata> = lstat;

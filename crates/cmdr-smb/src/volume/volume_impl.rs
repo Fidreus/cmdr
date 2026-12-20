@@ -972,6 +972,7 @@ impl Volume for SmbVolume {
         // reconnect loops bail and drop this reference; the member sessions close
         // when the last `Arc` drops (within one backoff step). See `scan_pool.rs`.
         self.close_scan_pool_sync();
+        self.close_tag_pool_sync(); // and a tag sweep's (`tag_pool.rs`)
         // And the transfer session: nothing may open, reconnect, or idle on an
         // unmounted volume.
         self.inner.transfer.close();

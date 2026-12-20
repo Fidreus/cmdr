@@ -54,7 +54,6 @@ vi.mock('./listing-liveness', () => ({
   trackLiveListing: h.trackLiveListing,
   untrackLiveListing: h.untrackLiveListing,
 }))
-vi.mock('../file-operations/tag-sweep', () => ({ sweepListingTags: vi.fn() }))
 vi.mock('../../navigation/path-resolution', () => ({ resolveValidPath: h.resolveValidPath }))
 vi.mock('#lib/error-messages/listing-error.js', () => ({
   renderListingError: (e: unknown) => ({ rendered: e }),

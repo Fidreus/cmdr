@@ -198,11 +198,12 @@ rows in the desktop would drift from the demo's on the first new row, and a TS o
   `CheckRole::Column(column)` clicks as its `view.toggleColumn…` command; its state is `BarInputs::visible_columns`, a
   `FullColumnSet` bitset the frontend pushes. No `SubmenuRole` of its own: each check is tracked, so a host reaches it
   by id like Automatic column widths, and the enabled fold greys each one outside a Full file pane.
-- **The header popup** (`context/popups.rs::header_sort_menu`): the three dates, then, with `Some(HeaderColumns)` (a
-  pane whose columns are the user's), a separator, the four column checks, a separator, and Automatic column widths.
-  Every column row's id names its pane (`header_column_{column}_{pane}`, `auto_column_widths_{pane}`) and picks as ONE
-  lane, `ContextClick::FullColumns { pane, pick: HeaderColumnPick }`, so a right-click on the unfocused pane acts on
-  that pane. ❌ Never the bar's `COLUMN_*_ID`, which act on the focused pane.
+- **The header popup** (`context/popups.rs::header_sort_menu`): the three dates, a separator, the Tags and Attributes
+  sorts (one sort group, picked as `DateSort`), then, with `Some(HeaderColumns)` (a pane whose columns are the user's),
+  a separator, the four column checks, a separator, and Automatic column widths. Every column row's id names its pane
+  (`header_column_{column}_{pane}`, `auto_column_widths_{pane}`) and picks as ONE lane,
+  `ContextClick::FullColumns { pane, pick: HeaderColumnPick }`, so a right-click on the unfocused pane acts on that
+  pane. ❌ Never the bar's `COLUMN_*_ID`, which act on the focused pane.
 - **The viewer bar** (`src/page/viewer.rs`) mirrors `menu_structure.rs` with no OS items: File > Close is its own id
   (`VIEWER_CLOSE_ID`), Cut and Paste are ours on every platform. Its inputs are the viewer page's own state, so it has
   no store and no event.

@@ -45,6 +45,7 @@ mod compare;
 mod diff;
 mod diff_emitter;
 mod engine;
+mod fact_sweep;
 mod foreign_path;
 mod fuzzy_jump;
 pub mod host;
@@ -80,6 +81,7 @@ pub use cmdr_collation::NameCollator;
 pub use compare::{CompareDirectoriesError, CompareDirectoriesMode, CompareDirectoriesResult};
 pub use diff::{DiffChange, DiffChangeType, DirectoryDiffBatch};
 pub use engine::{Listings, ListingsBuilder, RowFacts};
+pub use fact_sweep::ListingWants;
 pub use foreign_path::{entries_as_stored, stored_spellings};
 pub use fuzzy_jump::FuzzyJumpError;
 pub use index_sizes::IndexSizes;
@@ -94,7 +96,7 @@ pub use reread::{ReadTicket, RefreshOutcome};
 // the comparator that applies it from one place.
 pub use cmdr_sort::{DirectorySortMode, SortColumn, SortOrder};
 pub use search_rows::{SearchSortAnswer, SearchSortRow, sort_search_rows};
-pub use sorting::{EffectiveSort, SortableEntry, entry_comparator, sort_entries};
+pub use sorting::{EffectiveSort, SortableEntry, TagReads, entry_comparator, sort_entries};
 pub use stalled_on::StalledOn;
 pub use stats::ListingStats;
 pub use streaming::ListingRequest;
@@ -114,7 +116,7 @@ use cached_listing::{CachedListing, ListingPath};
 use diff_emitter::DiffQueue;
 use host::{
     ForegroundLeases, ListingEvents, ListingIndex, ListingObserver, ListingOverlay, ListingVolumes, MountTable,
-    ReadingLocale, ScratchVisibility,
+    ReadingLocale, ScratchVisibility, TagReader,
 };
 use refresh::RefreshSlot;
 use stall::{HungReads, StallPolicy, StallWatch};
@@ -139,6 +141,8 @@ pub(crate) struct Inner {
     locale: Arc<dyn ReadingLocale>,
     /// What a filesystem path is mounted on.
     mounts: Arc<dyn MountTable>,
+    /// Whether a volume holds Finder tags, and reading them for a batch of rows.
+    tag_reader: Arc<dyn TagReader>,
     /// The runtime every spawn goes to. ❌ Never `tokio::spawn` in the engine:
     /// it INHERITS an ambient runtime, and a watcher's OS thread has none, so it
     /// panics there.
@@ -305,6 +309,8 @@ mod effective_sort_test;
 #[cfg(test)]
 mod engine_test;
 #[cfg(test)]
+mod fact_sweep_test;
+#[cfg(test)]
 mod find_file_index_test;
 #[cfg(test)]
 mod fuzzy_jump_test;
@@ -343,9 +349,13 @@ mod selection_remap_test;
 #[cfg(test)]
 mod selection_test;
 #[cfg(test)]
+mod sorting_attributes_test;
+#[cfg(test)]
 mod sorting_dir_mode_test;
 #[cfg(test)]
 mod sorting_effective_test;
+#[cfg(test)]
+mod sorting_tags_test;
 #[cfg(test)]
 mod sorting_test;
 #[cfg(test)]

@@ -32,6 +32,10 @@ export const commands = {
       | 'mixedWithFiles'
       | null,
     listingId: string,
+    wants: {
+      // The pane shows tags (the Tags column, Name's dots) or sorts by them.
+      tags: boolean
+    } | null,
   ) =>
     typedError<StreamingListingStartResult, string>(
       __TAURI_INVOKE('list_directory_start_streaming', {
@@ -42,6 +46,7 @@ export const commands = {
         sortOrder,
         directorySortMode,
         listingId,
+        wants,
       }),
     ),
   cancelListing: (listingId: string) => __TAURI_INVOKE<void>('cancel_listing', { listingId }),
@@ -350,6 +355,14 @@ export const commands = {
          */
         inColdStorage: boolean
         /**
+         *  The attribute flags this row's own listing reported (`None` where its backend lists none, or a
+         *  local row wears none): BSD user flags on a local macOS row, DOS attributes on an SMB row.
+         *  Filled at no extra I/O, from the stat or directory record the listing already read. The
+         *  wire omits it when `None`, so a plain row pays no bytes. Backend-owned: ❌ never carried
+         *  forward, a watcher re-stat reads fresh ones.
+         */
+        listedFlags?: ListedFlags | null
+        /**
          *  What the row's Size cell shows under each "Size display" setting (a
          *  folder's from its recursive sizes), plus whether its two sizes differ
          *  enough to warn. The frontend picks the field its setting names and
@@ -549,6 +562,14 @@ export const commands = {
          *  `false` on every other backend.
          */
         inColdStorage: boolean
+        /**
+         *  The attribute flags this row's own listing reported (`None` where its backend lists none, or a
+         *  local row wears none): BSD user flags on a local macOS row, DOS attributes on an SMB row.
+         *  Filled at no extra I/O, from the stat or directory record the listing already read. The
+         *  wire omits it when `None`, so a plain row pays no bytes. Backend-owned: ❌ never carried
+         *  forward, a watcher re-stat reads fresh ones.
+         */
+        listedFlags?: ListedFlags | null
         /**
          *  What the row's Size cell shows under each "Size display" setting (a
          *  folder's from its recursive sizes), plus whether its two sizes differ
@@ -750,6 +771,14 @@ export const commands = {
          *  `false` on every other backend.
          */
         inColdStorage: boolean
+        /**
+         *  The attribute flags this row's own listing reported (`None` where its backend lists none, or a
+         *  local row wears none): BSD user flags on a local macOS row, DOS attributes on an SMB row.
+         *  Filled at no extra I/O, from the stat or directory record the listing already read. The
+         *  wire omits it when `None`, so a plain row pays no bytes. Backend-owned: ❌ never carried
+         *  forward, a watcher re-stat reads fresh ones.
+         */
+        listedFlags?: ListedFlags | null
         /**
          *  What the row's Size cell shows under each "Size display" setting (a
          *  folder's from its recursive sizes), plus whether its two sizes differ
@@ -1014,6 +1043,12 @@ export const commands = {
         expectedSequence,
       }),
     ),
+  /**
+   *  Says what the pane showing `listing_id` wants read for its rows (Finder tags today).
+   *  The backend sweeps a listing's tags only while a pane wants them.
+   */
+  setListingWants: (listingId: string, wants: ListingWants) =>
+    typedError<null, ListingLookupError>(__TAURI_INVOKE('set_listing_wants', { listingId, wants })),
   getPathLimits: () => __TAURI_INVOKE<PathLimits>('get_path_limits'),
   /**
    *  The user's home folder as an app path (`/Users/test_user_1`, `C:/Users/test_user_1`), no
@@ -3368,6 +3403,17 @@ export const commands = {
       | 'created'
       // By when the item was added to its folder (macOS APFS and HFS+ only).
       | 'added'
+      /**
+       *  By Finder tag names, in each file's own tag order. Untagged rows rank last
+       *  in both directions. Falls back to Name where the volume can't read tags.
+       */
+      | 'tags'
+      /**
+       *  By attributes: rows with special flags (locked, hidden, read-only) group first in the
+       *  default order, then by permission mode. Rows with no attribute facts rank last in both
+       *  directions.
+       */
+      | 'attributes'
       | null,
     columns: {
       autoWidths: boolean
@@ -12300,6 +12346,15 @@ export type DockPinState =
   // We're staying quiet, for `reason`.
   | { kind: 'unavailable'; reason: DockPinBlocker }
 
+/**
+ *  A set of the four DOS attributes a person sets on Windows and SMB: a small typed bit set,
+ *  so nothing outside this file handles a raw attribute word.
+ *
+ *  On the wire (a row's `listedFlags`) it's the raw `u8`: bit 0 Read-only, bit 1 Hidden, bit 2
+ *  System, bit 3 Archive (the constants below), ❌ never the Windows word.
+ */
+export type DosAttributes = number
+
 // What the OS recorded about a download.
 export type Download = {
   /**
@@ -13477,6 +13532,14 @@ export type FileEntry = {
    *  `false` on every other backend.
    */
   inColdStorage: boolean
+  /**
+   *  The attribute flags this row's own listing reported (`None` where its backend lists none, or a
+   *  local row wears none): BSD user flags on a local macOS row, DOS attributes on an SMB row.
+   *  Filled at no extra I/O, from the stat or directory record the listing already read. The
+   *  wire omits it when `None`, so a plain row pays no bytes. Backend-owned: ❌ never carried
+   *  forward, a watcher re-stat reads fresh ones.
+   */
+  listedFlags?: ListedFlags | null
   /**
    *  What the row's Size cell shows under each "Size display" setting (a
    *  folder's from its recursive sizes), plus whether its two sizes differ
@@ -16058,6 +16121,20 @@ export type LinuxDesktop =
   // Any other desktop (Xfce, Cinnamon, MATE, COSMIC, …), or none named.
   | 'other'
 
+/**
+ *  The flags a row's own listing reported, tagged by the scheme that produced them, so the
+ *  frontend knows "DOS letters" from the row itself. On the wire: `{ "user": n }` or
+ *  `{ "dos": n }`, `n` the raw bits (bit layouts on [`UserFlags`] and [`DosAttributes`]).
+ *
+ *  A row carries `None` where its backend lists no flags at all, and where a local row has none
+ *  set. A DOS row with no letters set is still `Dos(NONE)`: the share said "none".
+ */
+export type ListedFlags =
+  // BSD user flags: a local macOS row (Hidden, Locked, Append-only, No-dump).
+  | ({ user: UserFlags } & { dos?: never })
+  // DOS attributes: an SMB row (Read-only, Hidden, System, Archive).
+  | ({ dos: DosAttributes } & { user?: never })
+
 // Cancelled event payload
 export type ListingCancelledEvent = {
   listingId: string
@@ -16652,6 +16729,15 @@ export type ListingLookupError =
       // The listing whose rows changed.
       listingId: string
     }
+  /**
+   *  A re-sort that waited for the listing's tags was replaced by a newer re-sort of
+   *  the same listing (Escape, or another sort pick), so it never ran.
+   */
+  | {
+      type: 'superseded'
+      // The listing the newer re-sort is for.
+      listingId: string
+    }
 
 // Opening event payload (emitted just before read_dir starts - the slow part for network folders)
 export type ListingOpeningEvent = {
@@ -16691,6 +16777,17 @@ export type ListingPhase =
       doneBytes: number
       // The archive's size, when the outer archive records it.
       totalBytes: number | null
+    }
+  /**
+   *  Reading every row's Finder tags, which a pane sorted by Tags needs before it can
+   *  show its rows in order. Counts rows, read so far and in all.
+   */
+  | {
+      kind: 'readingTags'
+      // Rows whose tags are read.
+      done: number
+      // Rows in the listing.
+      total: number
     }
 
 // Progress event payload
@@ -16778,6 +16875,15 @@ export type ListingStatus =
   | { status: 'ready' }
   | { status: 'cancelled' }
   | { status: 'error'; message: string }
+
+/**
+ *  What a pane wants a listing to read for its rows beyond the bulk listing. A struct
+ *  so a later deferred fact joins it without a new command.
+ */
+export type ListingWants = {
+  // The pane shows tags (the Tags column, Name's dots) or sorts by them.
+  tags: boolean
+}
 
 /**
  *  One source as its volume answers for it now. Three answers the dialog words differently,
@@ -26062,6 +26168,17 @@ export type SortColumn =
   | 'created'
   // By when the item was added to its folder (macOS APFS and HFS+ only).
   | 'added'
+  /**
+   *  By Finder tag names, in each file's own tag order. Untagged rows rank last
+   *  in both directions. Falls back to Name where the volume can't read tags.
+   */
+  | 'tags'
+  /**
+   *  By attributes: rows with special flags (locked, hidden, read-only) group first in the
+   *  default order, then by permission mode. Rows with no attribute facts rank last in both
+   *  directions.
+   */
+  | 'attributes'
 
 // Sort order (ascending or descending).
 export type SortOrder =
@@ -29384,6 +29501,15 @@ export type UsbSpeed =
   | 'super'
   // USB 3.2 Gen 2 / formerly USB 3.1 Gen 2 (10 Gbit/s).
   | 'super_plus'
+
+/**
+ *  A set of the user-settable flags Finder shows. `SF_*` system flags are never
+ *  in it: a non-root process can't set or clear them, and a copy never tries.
+ *
+ *  On the wire (a row's `listedFlags`) it's the raw `u8`: bit 0 Hidden, bit 1 Locked, bit 2
+ *  Append-only, bit 3 No-dump (the constants below).
+ */
+export type UserFlags = number
 
 // The person's own F-key mode, for the one-time prompt: what they have outside Cmdr.
 export type UsersFunctionKeyMode =

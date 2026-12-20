@@ -267,10 +267,7 @@ impl UserFlags {
 
     /// The set's bits out of a raw `st_flags` word; every other bit is ignored.
     pub(in crate::metadata) fn from_bsd(raw: u32) -> Self {
-        Self::BSD_BITS
-            .iter()
-            .filter(|(_, bit)| raw & bit != 0)
-            .fold(Self::NONE, |set, (flag, _)| set | *flag)
+        Self::from_st_flags(raw)
     }
 
     /// The raw `st_flags` bits of this set.

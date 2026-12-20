@@ -149,6 +149,8 @@ export function createPaneMcpSync(deps: PaneMcpSyncDeps) {
     modified: 'modified',
     created: 'created',
     added: 'added',
+    tags: 'tags',
+    attributes: 'attributes',
   }
 
   /**

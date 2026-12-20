@@ -41,6 +41,8 @@
      * An unpack whose outer archive records no size counts up alone ("48 MB").
      */
     function amountText(p: ListingPhase): string {
+        // Reading tags draws its own "Loading metadata…" branch (lane E); no byte readout here.
+        if (p.kind === 'readingTags') return ''
         const doneText = sizeDisplayText(p.doneBytes, true)
         if (p.kind === 'loadingIndex') {
             return tString('ui.loadingIcon.backupIndexAmount', { doneText, totalText: sizeDisplayText(p.totalBytes, true) })
@@ -53,6 +55,7 @@
     // count reads as stuck. An index with nothing to read has no fraction; an empty bar beats NaN.
     const phaseFraction = $derived.by(() => {
         if (!phase) return 0
+        if (phase.kind === 'readingTags') return phase.total ? phase.done / phase.total : 0
         if (phase.kind === 'unpackingArchive' && phase.totalBytes === null) return null
         return phase.totalBytes ? phase.doneBytes / phase.totalBytes : 0
     })

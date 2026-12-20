@@ -1,6 +1,7 @@
 //! What a pane changes about how it shows a listing, and the engine-wide
 //! scratch visibility.
 
+use crate::fact_sweep::ListingWants;
 use crate::host::ScratchVisibility;
 use crate::listing_id::ListingId;
 use crate::operations::PaneMarks;
@@ -34,6 +35,34 @@ impl Listings {
             marks.selection,
             expected_sequence,
         )
+    }
+
+    /// Re-sorts `id` like [`resort`](Self::resort), but a sort by Tags first waits until
+    /// every row's tags are read (starting the sweep when none runs), reporting
+    /// `ReadingTags` progress meanwhile. A newer re-sort of the same listing replaces a
+    /// waiting one with `ListingLookupError::Superseded`.
+    pub async fn resort_settled(
+        &self,
+        id: &ListingId,
+        order: (SortColumn, SortOrder, DirectorySortMode),
+        include_hidden: bool,
+        marks: PaneMarks<'_>,
+        expected_sequence: Option<u64>,
+    ) -> Result<ResortResult, ListingLookupError> {
+        self.inner.hold_for_tags(id.as_str(), order.0).await?;
+        self.resort(id, order, include_hidden, marks, expected_sequence)
+    }
+
+    /// Says what the pane showing `id` wants read for its rows. Starts the tag sweep when
+    /// tags are wanted and unread, and calls one off when they stop being wanted.
+    pub fn set_wants(&self, id: &ListingId, wants: ListingWants) -> Result<(), ListingLookupError> {
+        self.inner.set_listing_wants(id.as_str(), wants)
+    }
+
+    /// The listings in `ids` whose pane wants tags, for a watcher's re-read to skip the
+    /// rest: no tag I/O unless a pane wants tags.
+    pub fn wanting_tags(&self, ids: Vec<ListingId>) -> Vec<ListingId> {
+        self.inner.listings_wanting_tags(ids)
     }
 
     /// The pane showing `id` now shows (or hides) hidden files, so its diffs

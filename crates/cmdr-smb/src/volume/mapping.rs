@@ -2,7 +2,7 @@
 //! -> `VolumeError`. No shared state; the cleanest extraction.
 
 use cmdr_fs::entry::{FileEntry, NotARow};
-use cmdr_fs::metadata::UserFlags;
+use cmdr_fs::metadata::{DosAttributes, ListedFlags, UserFlags};
 use cmdr_fs::volume::{Presence, SpaceInfo, VolumeError};
 use smb2::FileAttributes;
 
@@ -39,6 +39,7 @@ pub(super) fn directory_entry_to_file_entry(
     fe.size = if entry.is_directory { None } else { Some(entry.size) };
     fe.modified_at = filetime_to_unix_secs(entry.modified);
     fe.created_at = filetime_to_unix_secs(entry.created);
+    fe.listed_flags = dos_flags_of(entry.attributes);
     Some(fe)
 }
 
@@ -60,7 +61,15 @@ pub(super) fn file_info_to_file_entry(
     fe.size = if info.is_directory { None } else { Some(info.size) };
     fe.modified_at = filetime_to_unix_secs(info.modified);
     fe.created_at = filetime_to_unix_secs(info.created);
+    fe.listed_flags = dos_flags_of(info.attributes);
     Ok(fe)
+}
+
+/// The DOS attributes a listed row wears: always present (`Dos(NONE)` when the share says none),
+/// so the frontend reads "DOS letters" from the row itself. Reads the four bits straight off the
+/// attribute word every listing and stat already carries; `is_hidden` is untouched.
+fn dos_flags_of(attributes: FileAttributes) -> Option<ListedFlags> {
+    ListedFlags::from_dos(DosAttributes::from_windows_word(attributes.0))
 }
 
 /// The user flags a copy carries off an SMB item named `name`: Locked from

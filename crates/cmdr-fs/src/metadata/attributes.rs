@@ -25,7 +25,11 @@ const EXECUTE_BITS: u32 = 0o111;
 /// so nothing outside this file handles a raw attribute word.
 // DEFAULT-OK: the empty set says "no DOS attribute", which is what a default means wherever
 // one is built: an item wearing none, or a change touching none.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+///
+/// On the wire (a row's `listedFlags`) it's the raw `u8`: bit 0 Read-only, bit 1 Hidden, bit 2
+/// System, bit 3 Archive (the constants below), ❌ never the Windows word.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(transparent)]
 pub struct DosAttributes(u8);
 
 impl DosAttributes {
@@ -50,6 +54,11 @@ impl DosAttributes {
         (Self::SYSTEM, 0x4),
         (Self::ARCHIVE, 0x20),
     ];
+
+    /// The set's wire bits (see the type docs).
+    pub const fn bits(self) -> u8 {
+        self.0
+    }
 
     /// Whether the set is empty.
     pub const fn is_empty(self) -> bool {

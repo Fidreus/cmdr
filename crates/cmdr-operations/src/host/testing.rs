@@ -30,7 +30,7 @@ use cmdr_fs::volume::host::VolumeHost;
 use cmdr_fs::volume::host::listings::ListingHost;
 use cmdr_fs::volume::{DirectoryChange, ResolvedVolume, RoutedKind, Volume};
 use cmdr_listing::testing::TestEngine;
-use cmdr_listing::{DirectorySortMode, EffectiveSort, SortColumn, SortOrder, sort_entries};
+use cmdr_listing::{DirectorySortMode, EffectiveSort, SortColumn, SortOrder, TagReads, sort_entries};
 use cmdr_operation_log::rollback::VolumeLookup;
 
 use super::super::types::{LeftoversKeptEvent, OperationsChanged, WriteProgressEvent};
@@ -450,6 +450,7 @@ impl ListingHost for PaneOrderListings {
                 SortOrder::Ascending,
                 DirectorySortMode::LikeFiles,
                 SupportedDates::NONE,
+                TagReads::Unreadable,
             ),
         );
     }
@@ -528,6 +529,7 @@ impl ListingHost for PaneListings {
                 SortOrder::Ascending,
                 DirectorySortMode::LikeFiles,
                 SupportedDates::NONE,
+                TagReads::Unreadable,
             ),
         );
     }

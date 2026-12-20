@@ -181,8 +181,9 @@ Mirror "Automatic column widths" (#804) everywhere it's wired:
   - `full-list-columns.svelte.ts` owns the whole "what shows" answer: `present` = `wantedColumns` (visible ∩ data-has, a
     pure helper in `full-list-column-fit.ts`) narrowed by `fitFullListColumns` in auto. `FullList` only reads
     `columns.present`; `FullListHeader` takes `present` instead of three booleans.
-  - Tags and Attributes measure their header label (not 0), so a toggled-on track reads before lane E's cells land.
-    Their header cells are plain `.header-label` spans; lane E swaps them for `SortableHeader`s.
+  - `sortColumnOf` maps Tags and Attributes to their sorts (lane B). Tags and Attributes measure their header label (not
+    0), so a toggled-on track reads before lane E's cells land. Their header cells are plain `.header-label` spans; lane
+    E swaps them for `SortableHeader`s.
   - View > Columns is a `SubmenuRole::Plain` submenu: each check is tracked, so hosts reach it by id (like Automatic
     column widths) and no `MenuState` field holds the submenu.
   - The popup command is `show_header_sort_menu` (in-page `menu: 'headerSort'`); `DateSortMenuPick` keeps its name for

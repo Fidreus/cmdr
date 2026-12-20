@@ -128,11 +128,24 @@ pub enum ListingLookupError {
         /// The listing whose rows changed.
         listing_id: String,
     },
+    /// A re-sort that waited for the listing's tags was replaced by a newer re-sort of
+    /// the same listing (Escape, or another sort pick), so it never ran.
+    #[error("a newer re-sort of listing {listing_id} replaced this one")]
+    Superseded {
+        /// The listing the newer re-sort is for.
+        listing_id: String,
+    },
 }
 
 impl ListingLookupError {
     pub(crate) fn changed(listing_id: &str) -> Self {
         Self::Changed {
+            listing_id: listing_id.to_string(),
+        }
+    }
+
+    pub(crate) fn superseded(listing_id: &str) -> Self {
+        Self::Superseded {
             listing_id: listing_id.to_string(),
         }
     }

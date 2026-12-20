@@ -12,16 +12,18 @@ use cmdr_fs::volume::SupportedDates;
 
 use cmdr_sort::{DirectorySortMode, SortColumn, SortOrder};
 
-use super::sorting::{EffectiveSort, sort_key_changed};
+use super::sorting::{EffectiveSort, TagReads, sort_key_changed};
 use super::sorting_test_support::{every_date, make_dir_with_recursive_size, make_entry, sort_entries};
 
-const ALL_COLUMNS: [SortColumn; 6] = [
+const ALL_COLUMNS: [SortColumn; 8] = [
     SortColumn::Name,
     SortColumn::Extension,
     SortColumn::Size,
     SortColumn::Modified,
     SortColumn::Created,
     SortColumn::Added,
+    SortColumn::Tags,
+    SortColumn::Attributes,
 ];
 
 fn modified_only() -> SupportedDates {
@@ -56,6 +58,7 @@ fn resolve_falls_back_to_modified_only_for_an_unrecorded_date() {
                 SortOrder::Descending,
                 DirectorySortMode::AlwaysByName,
                 supported,
+                TagReads::Readable,
             );
             assert_eq!(effective.column(), expected, "{requested:?} on {supported:?}");
         }
@@ -63,7 +66,14 @@ fn resolve_falls_back_to_modified_only_for_an_unrecorded_date() {
 
     // Spelled out, so a mistake in the table above can't hide one.
     let resolve = |requested, supported| {
-        EffectiveSort::resolve(requested, SortOrder::Ascending, DirectorySortMode::LikeFiles, supported).column()
+        EffectiveSort::resolve(
+            requested,
+            SortOrder::Ascending,
+            DirectorySortMode::LikeFiles,
+            supported,
+            TagReads::Readable,
+        )
+        .column()
     };
     assert_eq!(
         resolve(SortColumn::Added, SupportedDates::CREATED),
@@ -84,6 +94,7 @@ fn resolve_keeps_the_order_and_directory_mode_in_a_fallback() {
         SortOrder::Descending,
         DirectorySortMode::MixedWithFiles,
         modified_only(),
+        TagReads::Readable,
     );
     assert_eq!(effective.column(), SortColumn::Modified);
     assert_eq!(effective.order(), SortOrder::Descending);
@@ -153,6 +164,7 @@ fn a_fallback_sorts_by_modified() {
         SortOrder::Ascending,
         DirectorySortMode::LikeFiles,
         modified_only(),
+        TagReads::Readable,
     );
     super::sorting::sort_entries(&collator, &mut entries, sort);
     let names: Vec<String> = entries.iter().map(|e| e.name.wire().into_owned()).collect();
@@ -210,6 +222,7 @@ fn sort_key_changed_reads_the_effective_columns_date() {
         SortOrder::Ascending,
         DirectorySortMode::LikeFiles,
         modified_only(),
+        TagReads::Readable,
     );
     assert!(sort_key_changed(&base, &modified, &fallback));
     assert!(!sort_key_changed(&base, &added, &fallback));
@@ -259,7 +272,13 @@ fn a_last_use_date_sorts_folders_by_use_with_the_never_used_last_in_both_orders(
     let collator = super::testing::collator_for("en");
     let sorted = |column: SortColumn, order: SortOrder| {
         let mut entries = fresh();
-        let sort = EffectiveSort::resolve(column, order, DirectorySortMode::AlwaysByName, SupportedDates::LAST_USE);
+        let sort = EffectiveSort::resolve(
+            column,
+            order,
+            DirectorySortMode::AlwaysByName,
+            SupportedDates::LAST_USE,
+            TagReads::Readable,
+        );
         super::sorting::sort_entries(&collator, &mut entries, sort);
         entries.into_iter().map(|e| e.name).collect::<Vec<_>>()
     };

@@ -405,6 +405,16 @@
     "description": "Command name that sorts the file list by when each item was put in its folder (downloaded, copied, or moved there), the date Finder calls \"Date Added\". Appears in the command palette and the keyboard shortcuts settings. Keep it parallel with commands.sortByCreated.label.",
     "screenshot": "settings-keyboard-shortcuts-page-5.png"
   },
+  "commands.sortByTags.label": "Sort by tags",
+  "@commands.sortByTags.label": {
+    "description": "Command name that sorts the file list by each item's Finder tags (color labels with names), untagged items last. Appears in the command palette and the keyboard shortcuts settings. Keep it parallel with commands.sortByAdded.label.",
+    "screenshot": "settings-keyboard-shortcuts-page-5.png"
+  },
+  "commands.sortByAttributes.label": "Sort by attributes",
+  "@commands.sortByAttributes.label": {
+    "description": "Command name that sorts the file list by each item's attributes (permissions and flags such as locked, hidden, or read-only): items with special flags group first in the default order. Appears in the command palette and the keyboard shortcuts settings. Keep it parallel with commands.sortByTags.label.",
+    "screenshot": "settings-keyboard-shortcuts-page-5.png"
+  },
   "commands.sortAscending.label": "Sort ascending",
   "@commands.sortAscending.label": {
     "description": "Command name that sets the sort order to ascending (A to Z, smallest first). Appears in the command palette.",

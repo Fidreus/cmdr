@@ -13,13 +13,14 @@ use cmdr_fs::log_private::LogPrivate;
 
 use crate::Inner;
 use crate::cached_listing::CachedListing;
+use crate::fact_sweep::{ChunkEnd, ListingWants, TAG_CHUNK, read_tags_in_chunks};
 use crate::foreign_path::Listed;
 use crate::host::{ForegroundHold, ForegroundLeases, ListingEnd, ListingEvents, OpenedListing, Unregistered};
 use crate::listing_id::ListingId;
 use crate::pipeline::ReadBy;
 use crate::stall::{ListingRead, ReadOutcome, StallWatch, read_until_answered};
 use cmdr_fs::benchmark;
-use cmdr_fs::volume::{ListingProgress, VolumeError};
+use cmdr_fs::volume::{ListingPhase, ListingProgress, VolumeError};
 use cmdr_sort::{DirectorySortMode, SortColumn, SortOrder};
 
 // ============================================================================
@@ -111,6 +112,9 @@ pub struct ListingRequest {
     pub sort_order: SortOrder,
     /// Where folders sort.
     pub dir_sort_mode: DirectorySortMode,
+    /// What the pane wants read for the rows (Finder tags), so a fresh listing doesn't
+    /// wait for a second call.
+    pub wants: ListingWants,
 }
 
 impl Inner {
@@ -205,6 +209,7 @@ impl Inner {
             sort_by,
             sort_order,
             dir_sort_mode,
+            wants,
         } = request;
         let (listing_id, volume_id, path) = (listing_id.as_str(), volume_id.as_str(), &**path);
         let (include_hidden, sort_by, sort_order, dir_sort_mode) =
@@ -355,6 +360,19 @@ impl Inner {
             sort_order,
             dir_sort_mode,
         );
+        listing.set_initial_wants(*wants);
+        // A pane sorted by Tags shows no row before every row's tags are read: the hold.
+        // Only where the volume reads tags (`effective()` is Tags only then).
+        if listing.effective().column() == SortColumn::Tags {
+            let end = self
+                .hold_first_load_for_tags(&id, volume_id, &mut listing, session.cancel())
+                .await;
+            if end == ChunkEnd::Cancelled {
+                benchmark::log_event("read_directory_with_progress CANCELLED (while reading tags)");
+                events.finished(&id, cancelled());
+                return Ok(());
+            }
+        }
         benchmark::log_event("sort START");
         let sort_start = crate::rt::now();
         listing.sort_rows(&self.collator());
@@ -387,6 +405,9 @@ impl Inner {
 
             cache.insert(listing_id.to_string(), listing);
         }
+        // A pane that wants tags the hold didn't read starts its sweep now, so it runs
+        // while the pane paints.
+        self.start_initial_tag_sweep(listing_id);
         let cache_write_ms = crate::rt::since(cache_write_start).as_millis();
         if !is_routed {
             self.respell_if_read_by_a_replaced_backend(volume_id, listing_id, path, &volume);
@@ -463,6 +484,56 @@ impl Inner {
             read_dir_time.as_millis(),
         );
         Ok(())
+    }
+}
+
+impl Inner {
+    /// Reads every row's tags into `listing`'s rows, before it's sorted or cached: the
+    /// first-load hold of a pane sorted by Tags. The chunk loop is the sweep's
+    /// (`fact_sweep.rs`); the sink here is the row vector, and the listing ends
+    /// `Settled`.
+    async fn hold_first_load_for_tags(
+        &self,
+        id: &ListingId,
+        volume_id: &str,
+        listing: &mut CachedListing,
+        cancel: &CancellationToken,
+    ) -> ChunkEnd {
+        let paths: Vec<String> = listing.entries().iter().map(|e| e.path.wire().into_owned()).collect();
+        let total = paths.len();
+        let end = read_tags_in_chunks(
+            self.tag_reader.as_ref(),
+            volume_id,
+            &paths,
+            || cancel.is_cancelled(),
+            |start, updates| {
+                let by_path: std::collections::HashMap<&str, usize> = paths[start..(start + TAG_CHUNK).min(total)]
+                    .iter()
+                    .enumerate()
+                    .map(|(offset, path)| (path.as_str(), start + offset))
+                    .collect();
+                let entries = listing.entries_mut();
+                for (path, tags) in updates {
+                    if let Some(&index) = by_path.get(path.as_str()) {
+                        entries[index].tags = tags;
+                    }
+                }
+            },
+            |done, total| {
+                self.events.progress(
+                    id,
+                    ListingProgress::in_phase(ListingPhase::ReadingTags {
+                        done: done as u64,
+                        total: total as u64,
+                    }),
+                );
+            },
+        )
+        .await;
+        if end == ChunkEnd::Finished {
+            listing.mark_tags_settled();
+        }
+        end
     }
 }
 

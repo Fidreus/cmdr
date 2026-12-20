@@ -84,6 +84,8 @@ menu menu_view menu.bar.view
     radio sort_by_size menu.sort.size [Ctrl+6|Control+6]
     radio sort_by_created menu.sort.dateCreated
     radio sort_by_added menu.sort.dateAdded
+    radio sort_by_tags menu.sort.tags
+    radio sort_by_attributes menu.sort.attributes
     separator
     radio sort_ascending menu.sort.ascending
     radio sort_descending menu.sort.descending

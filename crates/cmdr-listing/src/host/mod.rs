@@ -14,6 +14,7 @@
 //! - `observers`: what keeps something alive while a pane shows a directory
 //!   ([`ListingObserver`]), a list in registration order.
 //! - `leases`: the user is waiting on this volume ([`ForegroundLeases`]).
+//! - `tags`: whether a volume holds Finder tags, and reading a batch of rows' ([`TagReader`]).
 //! - `locale`: which language names collate in ([`ReadingLocale`]).
 //! - `mounts`: what a filesystem path is mounted on ([`MountTable`]).
 //! - The scratch visibility: engine STATE the host sets, not a seam
@@ -36,6 +37,7 @@ pub(crate) mod observers;
 pub(crate) mod overlays;
 #[cfg(test)]
 mod overlays_test;
+pub(crate) mod tags;
 pub(crate) mod volumes;
 
 pub use events::{ListingEnd, ListingEvents, NoEvents};
@@ -45,6 +47,7 @@ pub use locale::{NoLocale, ReadingLocale};
 pub use mounts::{MountFacts, MountTable, NoMountTable};
 pub use observers::{ListingObserver, OpenedListing};
 pub use overlays::ListingOverlay;
+pub use tags::{NoTags, TagReader};
 pub use volumes::{ListingVolumes, NoVolumes, Unregistered};
 
 /// Which scratch files a pane shows, as the user set it.

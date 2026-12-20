@@ -17,7 +17,6 @@ import {
 import { prefetchIcons, prefetchCustomFolderIcons } from '#lib/icon-cache.js'
 import { getUseAppIconsForDocuments } from '#lib/settings/reactive-settings.svelte.js'
 import { getSetting } from '#lib/settings/settings-store.js'
-import { hasCapability } from '#lib/platform/index.js'
 import { formatInteger } from '#lib/intl/number-format.js'
 import type { IconName } from '#lib/ui/icons/icon-map.js'
 import type { MessageKey } from '#lib/intl/keys.gen.js'
@@ -246,6 +245,11 @@ export interface FetchRangeParams {
   /** Request folder-coverage badges for the visible DIRECTORY rows (folders only). */
   onFolderCoverageRequest?: (folderPaths: string[]) => void
   /**
+   * The pane wants its rows' Finder tags (`paneWantsTags`): visible rows then get theirs first,
+   * ahead of the backend's sweep. False reads no tag at all.
+   */
+  wantsTags: boolean
+  /**
    * Bypass the "already cached" short-circuit. Set when the backing listing
    * changed (e.g. a `directory-diff` event added/removed entries within the
    * cached range) so the cached entries are stale even though the range
@@ -307,6 +311,7 @@ export async function fetchVisibleRange(params: FetchRangeParams): Promise<Fetch
     onSyncStatusRequest,
     onIndexStatusRequest,
     onFolderCoverageRequest,
+    wantsTags,
     force,
   } = params
 
@@ -345,9 +350,9 @@ export async function fetchVisibleRange(params: FetchRangeParams): Promise<Fetch
   // getxattr prefetch above. The backend defers the tag getxattr off the bulk
   // listing hot path, no-ops on non-local backends and already-correct ranges,
   // and emits a coalesced `directory-diff` only for rows that changed. Gated by
-  // the show-tags setting so it doesn't run when dots are hidden, and by the OS
-  // having color tags at all, where the setting is hidden but keeps its default.
-  if (hasCapability('colorTags') && getSetting('listing.showTags')) {
+  // `paneWantsTags` (the Tags column, name dots, or a tags sort, on an OS that has
+  // color tags), so no tag is read for a pane that shows none.
+  if (wantsTags) {
     // Fire-and-forget; swallow rejections so a transient IPC failure (or a test
     // without the Tauri bridge) can't surface as an unhandled rejection.
     void enrichTags(listingId, paths).catch(() => {})

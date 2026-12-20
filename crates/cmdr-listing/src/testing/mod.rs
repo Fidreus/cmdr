@@ -11,6 +11,7 @@ mod engine;
 mod events;
 mod listing;
 mod observers;
+mod tags;
 mod volumes;
 
 #[cfg(test)]
@@ -22,6 +23,7 @@ pub use engine::{
 pub use events::RecordingEvents;
 pub use listing::{ListingAt, TestListing, TestListingGuard};
 pub use observers::{Heard, RecordingObserver, StaticOverlay};
+pub use tags::FakeTags;
 pub use volumes::{ScriptedListVolume, SpelledVolume, WatchCoverageVolume};
 
 /// `text`, a canonical app path a test names (a `const` the `app_path!` literal form can't take).

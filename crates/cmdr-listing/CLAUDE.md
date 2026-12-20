@@ -43,6 +43,8 @@ Tauri-free; Cmdr hosts it from `apps/desktop/src-tauri/src/listing_host/`.
 - **The orphan reaper keys on `last_accessed_ms`**, which index-size writes never bump.
 - **Finder tags and macOS-reported packages are deferred**: every modify path calls `carry_forward_deferred` BEFORE
   storing.
+- **No tag I/O unless a pane wants tags** (`ListingWants`, or a Tags sort). The sweep, the first-load hold, and a
+  re-sort to Tags share ONE chunk loop (`fact_sweep.rs`); ❌ never a second. `DETAILS.md` § "Finder tags".
 
 Data flow, decisions, the capped surface, and every rule's why: `DETAILS.md`. Read it before any non-trivial work here:
 editing, planning, reorganizing, or advising.

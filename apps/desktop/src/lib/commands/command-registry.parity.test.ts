@@ -126,6 +126,8 @@ const EXPECTED_NAMES: Record<string, string> = {
   'sort.bySize': 'Sort by size',
   'sort.byCreated': 'Sort by date created',
   'sort.byAdded': 'Sort by date added',
+  'sort.byTags': 'Sort by tags',
+  'sort.byAttributes': 'Sort by attributes',
   'sort.ascending': 'Sort ascending',
   'sort.descending': 'Sort descending',
   'sort.toggleOrder': 'Toggle sort order',

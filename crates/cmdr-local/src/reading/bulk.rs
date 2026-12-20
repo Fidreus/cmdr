@@ -30,6 +30,7 @@ use std::path::Path;
 use cmdr_fs::attr_buf::{self, Attr, BadRecord, Record, Request, Timespec, VDIR, VLNK, VREG, type_bits};
 use cmdr_fs::entry::{FileEntry, get_group_name, get_owner_name, is_hidden_by_name};
 use cmdr_fs::log_private::LogPrivate;
+use cmdr_fs::metadata::{ListedFlags, UserFlags};
 
 use super::{
     AddedAt, ListingDir, ListingTally, Pick, Row, entry_from_lstat, minimal_row, read_dir_entries, single_entry,
@@ -321,6 +322,7 @@ fn entry_from_record(
         is_hidden: is_hidden_by_name(&name.wire())
             || attrs.flags & libc::UF_HIDDEN != 0
             || dot_hidden.contains(&*name.wire()),
+        listed_flags: ListedFlags::from_user(UserFlags::from_st_flags(attrs.flags)),
         ..FileEntry::new(name, row_path, is_dir, is_symlink)
     }))
 }

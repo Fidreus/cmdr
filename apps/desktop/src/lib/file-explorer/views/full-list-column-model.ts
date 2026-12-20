@@ -54,14 +54,14 @@ export function sortColumnOf(column: ColumnId, requested: SortColumn | null): So
   return COLUMN_SORTS[column]
 }
 
-/** The fixed sorts. Tags and Attributes gain theirs with `SortColumn::Tags` / `::Attributes`. */
+/** The fixed sorts. Git alone has none. */
 const COLUMN_SORTS: Record<Exclude<ColumnId, 'date'>, SortColumn | null> = {
   name: 'name',
   git: null,
   ext: 'extension',
-  tags: null,
+  tags: 'tags',
   size: 'size',
-  attributes: null,
+  attributes: 'attributes',
 }
 
 /**

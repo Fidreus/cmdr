@@ -23,6 +23,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   getHomeFolder: vi.fn(() => Promise.resolve('/Users/test')),
   listDirectoryStart: vi.fn().mockResolvedValue({ listingId: 'mock-listing', status: { status: 'ready' } }),
   cancelListing: vi.fn().mockResolvedValue(undefined),
+  setListingWants: vi.fn().mockResolvedValue(undefined),
   listDirectoryEnd: vi.fn().mockResolvedValue(undefined),
   onListingGone: vi.fn(() => () => {}),
   keepListingsAlive: vi.fn().mockResolvedValue([]),

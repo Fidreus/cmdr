@@ -335,6 +335,22 @@ export const mainWindowCommands: CommandSource[] = [
     whileDialogOpen: BLOCKED_BY_DIALOGS,
   },
   {
+    id: 'sort.byTags',
+    nameKey: 'commands.sortByTags.label',
+    scope: 'Main window',
+    showInPalette: true,
+    shortcuts: sameOnAll(),
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+  },
+  {
+    id: 'sort.byAttributes',
+    nameKey: 'commands.sortByAttributes.label',
+    scope: 'Main window',
+    showInPalette: true,
+    shortcuts: sameOnAll(),
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+  },
+  {
     id: 'sort.ascending',
     nameKey: 'commands.sortAscending.label',
     scope: 'Main window',

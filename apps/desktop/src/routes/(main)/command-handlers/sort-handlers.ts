@@ -32,6 +32,14 @@ export const sortHandlers = {
     explorerRef?.setSortColumn('added')
   },
 
+  'sort.byTags': ({ explorerRef }) => {
+    explorerRef?.setSortColumn('tags')
+  },
+
+  'sort.byAttributes': ({ explorerRef }) => {
+    explorerRef?.setSortColumn('attributes')
+  },
+
   'sort.ascending': ({ explorerRef }) => {
     explorerRef?.setSortOrder('asc')
   },

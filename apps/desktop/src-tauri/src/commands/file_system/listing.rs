@@ -5,8 +5,8 @@ use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::entry::FileEntry;
 use cmdr_listing::{
     CompareDirectoriesError, CompareDirectoriesMode, CompareDirectoriesResult, DeleteSelection, DirectorySortMode,
-    FuzzyJumpError, ListingId, ListingLookupError, ListingRequest, ListingStats, NameFilterResult, OnNoMatch,
-    PaneMarks, PaneSelection, ResortResult, RowBeside, RowSpan, SelectionSnapshot, SortColumn, SortOrder,
+    FuzzyJumpError, ListingId, ListingLookupError, ListingRequest, ListingStats, ListingWants, NameFilterResult,
+    OnNoMatch, PaneMarks, PaneSelection, ResortResult, RowBeside, RowSpan, SelectionSnapshot, SortColumn, SortOrder,
 };
 use serde::{Deserialize, Serialize};
 use tokio::time::Duration;
@@ -99,6 +99,7 @@ pub async fn list_directory_start_streaming(
     sort_order: SortOrder,
     directory_sort_mode: Option<DirectorySortMode>,
     listing_id: String,
+    wants: Option<ListingWants>,
 ) -> Result<StreamingListingStartResult, String> {
     // Foreground activity: the user navigated THIS volume. Attributing it is what
     // lets the NAS index scan and SMB transfers back off for the share the user is
@@ -130,6 +131,7 @@ pub async fn list_directory_start_streaming(
         sort_by,
         sort_order,
         dir_sort_mode: directory_sort_mode.unwrap_or_default(),
+        wants: wants.unwrap_or_default(),
     });
     Ok(StreamingListingStartResult {
         listing_id,
@@ -157,16 +159,26 @@ pub async fn resort_listing(
     expected_sequence: Option<u64>,
 ) -> Result<ResortResult, ListingLookupError> {
     let selection = selection.map(PaneSelection::normalized);
-    listings().resort(
-        &ListingId::new(listing_id),
-        (sort_by, sort_order, directory_sort_mode.unwrap_or_default()),
-        include_hidden,
-        PaneMarks {
-            cursor_filename: cursor_filename.as_deref(),
-            selection: selection.as_ref(),
-        },
-        expected_sequence,
-    )
+    listings()
+        .resort_settled(
+            &ListingId::new(listing_id),
+            (sort_by, sort_order, directory_sort_mode.unwrap_or_default()),
+            include_hidden,
+            PaneMarks {
+                cursor_filename: cursor_filename.as_deref(),
+                selection: selection.as_ref(),
+            },
+            expected_sequence,
+        )
+        .await
+}
+
+/// Says what the pane showing `listing_id` wants read for its rows (Finder tags today).
+/// The backend sweeps a listing's tags only while a pane wants them.
+#[tauri::command]
+#[specta::specta]
+pub async fn set_listing_wants(listing_id: String, wants: ListingWants) -> Result<(), ListingLookupError> {
+    listings().set_wants(&ListingId::new(listing_id), wants)
 }
 
 #[tauri::command]

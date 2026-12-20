@@ -51,6 +51,8 @@ sort.byModified	⌘5, ⌘F5
 sort.bySize	⌘6, ⌘F6
 sort.byCreated	
 sort.byAdded	
+sort.byTags	
+sort.byAttributes	
 sort.ascending	
 sort.descending	
 sort.toggleOrder	
