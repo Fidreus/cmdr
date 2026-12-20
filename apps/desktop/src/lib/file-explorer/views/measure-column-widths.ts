@@ -80,11 +80,11 @@ const HEADER_CHROME_INACTIVE = 0
 const HEADER_FALLBACK_GLYPH = 18
 
 /**
- * The Sort by chevron that shares the date track with its header, always: `DateSortChevron`'s
+ * The Sort by menu button that shares the date track with its header, always: `DateSortMenuButton`'s
  * 12px icon (its padding is canceled by an equal negative margin) plus `.header-date`'s 8px gap.
- * Mirrors `DateSortChevron.svelte` and `FullListHeader.svelte`; change them together.
+ * Mirrors `DateSortMenuButton.svelte` and `FullListHeader.svelte`; change them together.
  */
-const HEADER_DATE_SORT_CHEVRON = 20
+const HEADER_DATE_SORT_MENU_BUTTON = 20
 
 /**
  * Per-cell measurement safety pad in CSS pixels.
@@ -407,12 +407,12 @@ export function computeFullListColumnWidths(args: {
   let extMax = measure(extHeader ?? tString('fileExplorer.columns.ext')) + chromeFor('extension')
   let sizeMax = measure(tString('fileExplorer.columns.size')) + chromeFor('size')
   // The date header sorts by the requested date (`dateHeaderSortColumn`), so it's active for any
-  // date sort while its label names the date it shows. Its Sort by chevron rides in the same track.
+  // date sort while its label names the date it shows. Its Sort by menu button rides in the same track.
   let dateMax =
     measure(dateHeader ?? tString(headerLabelKey(dateColumn))) +
     chromeFor(dateHeaderSortColumn(sortBy)) +
     (dateFallbackGlyph ? HEADER_FALLBACK_GLYPH : 0) +
-    HEADER_DATE_SORT_CHEVRON
+    HEADER_DATE_SORT_MENU_BUTTON
   let tagsMax = measure(tString('fileExplorer.columns.tags')) + chromeFor('tags')
   let attributesMax = measure(tString('fileExplorer.columns.attributes')) + chromeFor('attributes')
 
@@ -612,7 +612,7 @@ export type ColumnMinWidths = Record<ColumnId, number>
 /**
  * The narrowest each Full-view column may be dragged (manual mode): its header label with
  * the active caret's room (`HEADER_CHROME_ACTIVE`) whether or not it's the sorted column, so a
- * re-sort never clips the label. The date also keeps its Sort by chevron and, when shown,
+ * re-sort never clips the label. The date also keeps its Sort by menu button and, when shown,
  * the fallback glyph; under `showExtensionInName` Name keeps both split triggers. Same
  * `HEADER_*` contract as `computeFullListColumnWidths`.
  */
@@ -636,7 +636,7 @@ export function computeFullListMinWidths(args: {
     size: label(tString('fileExplorer.columns.size')),
     date:
       label(args.dateHeader ?? tString(headerLabelKey(args.dateColumn))) +
-      HEADER_DATE_SORT_CHEVRON +
+      HEADER_DATE_SORT_MENU_BUTTON +
       (args.dateFallbackGlyph === true ? HEADER_FALLBACK_GLYPH : 0),
     attributes: label(tString('fileExplorer.columns.attributes')),
   }

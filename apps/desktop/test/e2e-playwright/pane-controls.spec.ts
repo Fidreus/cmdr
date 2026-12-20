@@ -92,12 +92,12 @@ test.describe('Pane controls from the keyboard', () => {
       .toBe(true)
   })
 
-  // The Full date header's Sort by chevron is a plain button in the sort toolbar, left of the
+  // The Full date header's Sort by menu button is a plain button in the sort toolbar, left of the
   // date header, so the walk reaches it with no `tabindex`. (Its native menu can't be driven here.)
-  test('the arrows reach the date Sort by chevron in Full view', async ({ tauriPage }) => {
+  test('the arrows reach the date Sort by menu button in Full view', async ({ tauriPage }) => {
     await executeViaCommandPalette(tauriPage, 'Full view')
     await expect
-      .poll(async () => tauriPage.isVisible('.file-pane.is-focused .full-list-container .date-sort-chevron'), {
+      .poll(async () => tauriPage.isVisible('.file-pane.is-focused .full-list-container .date-sort-menu-button'), {
         timeout: waitBudget(5000),
       })
       .toBeTruthy()
@@ -109,7 +109,7 @@ test.describe('Pane controls from the keyboard', () => {
     await tauriPage.keyboard.press('ArrowLeft')
     await expect
       .poll(async () => focused(tauriPage), { timeout: waitBudget(3000) })
-      .toMatch(/^sort:button\.date-sort-chevron/)
+      .toMatch(/^sort:button\.date-sort-menu-button/)
     expect(await tauriPage.evaluate<string | null>(`document.activeElement.getAttribute('aria-haspopup')`)).toBe('menu')
   })
 
