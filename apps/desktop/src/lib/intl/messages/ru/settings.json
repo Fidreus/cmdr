@@ -820,6 +820,58 @@
   "@settings.archives.bundle.enterDescription": {
     "sourceHash": "f09889d"
   },
+  "settings.archiveExtensions.zip.label": "Расширения архивов",
+  "@settings.archiveExtensions.zip.label": {
+    "sourceHash": "aa65054"
+  },
+  "settings.archiveExtensions.zip.description": "Файлы с этими расширениями — это архивы, которые можно просматривать. Разделяйте их запятыми.",
+  "@settings.archiveExtensions.zip.description": {
+    "sourceHash": "e8ae8ee"
+  },
+  "settings.behavior.archiveExtensions.zip.keywords": "тип файла, окончание, суффикс, формат, добавить, удалить, убрать, список",
+  "@settings.behavior.archiveExtensions.zip.keywords": {
+    "sourceHash": "1e6144f"
+  },
+  "settings.archiveExtensions.ooxml.label": "Расширения документов и пакетов",
+  "@settings.archiveExtensions.ooxml.label": {
+    "sourceHash": "ee4c9a4"
+  },
+  "settings.archiveExtensions.ooxml.description": "Файлы с этими расширениями считаются документами и пакетами. Разделяйте их запятыми.",
+  "@settings.archiveExtensions.ooxml.description": {
+    "sourceHash": "eedbaa3"
+  },
+  "settings.behavior.archiveExtensions.ooxml.keywords": "тип файла, окончание, суффикс, формат, добавить, удалить, убрать, список, документ, офисные документы, электронная книга",
+  "@settings.behavior.archiveExtensions.ooxml.keywords": {
+    "sourceHash": "b3524a6"
+  },
+  "settings.archiveExtensions.bundle.label": "Расширения пакетов приложений",
+  "@settings.archiveExtensions.bundle.label": {
+    "sourceHash": "9f4dc0b"
+  },
+  "settings.archiveExtensions.bundle.description": "Папки с этими расширениями считаются пакетами приложений. Разделяйте их запятыми.",
+  "@settings.archiveExtensions.bundle.description": {
+    "sourceHash": "eb3f972"
+  },
+  "settings.behavior.archiveExtensions.bundle.keywords": "окончание, суффикс, добавить, удалить, убрать, список, пакет, бандл, приложение, программа",
+  "@settings.behavior.archiveExtensions.bundle.keywords": {
+    "sourceHash": "28dace7"
+  },
+  "settings.archiveExtensions.problem.duplicate": "Расширение {extension} есть и в списке «{list}». Оставьте его только в одном списке.",
+  "@settings.archiveExtensions.problem.duplicate": {
+    "sourceHash": "51a3d3d"
+  },
+  "settings.archiveExtensions.problem.reserved": "Расширение {extension} сюда добавить нельзя. Cmdr и так просматривает содержимое файлов .exe, если в них есть архив.",
+  "@settings.archiveExtensions.problem.reserved": {
+    "sourceHash": "f5c5c18"
+  },
+  "settings.archiveExtensions.problem.invalid": "«{text}» не может быть расширением. Уберите пробелы, косые черты и лишние точки.",
+  "@settings.archiveExtensions.problem.invalid": {
+    "sourceHash": "0b8609a"
+  },
+  "settings.archiveExtensions.problem.onlyDots": "Одна точка — это не расширение. Добавьте после нее остальную часть расширения или удалите точку.",
+  "@settings.archiveExtensions.problem.onlyDots": {
+    "sourceHash": "bd325bc"
+  },
   "settings.archives.hint.openInstead": "Нажмите <openKey></openKey>, чтобы вместо этого открыть файл в приложении.",
   "@settings.archives.hint.openInstead": {
     "sourceHash": "64a89ef"

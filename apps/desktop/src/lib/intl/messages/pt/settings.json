@@ -823,6 +823,58 @@
   "@settings.archives.bundle.enterDescription": {
     "sourceHash": "f09889d"
   },
+  "settings.archiveExtensions.zip.label": "Extensões de arquivos compactados",
+  "@settings.archiveExtensions.zip.label": {
+    "sourceHash": "aa65054"
+  },
+  "settings.archiveExtensions.zip.description": "Arquivos que terminam com estas extensões são arquivos compactados em que você pode navegar. Separe-as com vírgulas.",
+  "@settings.archiveExtensions.zip.description": {
+    "sourceHash": "e8ae8ee"
+  },
+  "settings.behavior.archiveExtensions.zip.keywords": "tipo de arquivo, terminação, final, sufixo, formato, adicionar, remover, lista",
+  "@settings.behavior.archiveExtensions.zip.keywords": {
+    "sourceHash": "1e6144f"
+  },
+  "settings.archiveExtensions.ooxml.label": "Extensões de documentos e pacotes",
+  "@settings.archiveExtensions.ooxml.label": {
+    "sourceHash": "ee4c9a4"
+  },
+  "settings.archiveExtensions.ooxml.description": "Arquivos que terminam com estas extensões são tratados como documentos e pacotes. Separe-as com vírgulas.",
+  "@settings.archiveExtensions.ooxml.description": {
+    "sourceHash": "eedbaa3"
+  },
+  "settings.behavior.archiveExtensions.ooxml.keywords": "tipo de arquivo, terminação, final, sufixo, formato, adicionar, remover, lista, documento, livro digital, e-book",
+  "@settings.behavior.archiveExtensions.ooxml.keywords": {
+    "sourceHash": "b3524a6"
+  },
+  "settings.archiveExtensions.bundle.label": "Extensões de pacotes de aplicativo",
+  "@settings.archiveExtensions.bundle.label": {
+    "sourceHash": "9f4dc0b"
+  },
+  "settings.archiveExtensions.bundle.description": "Pastas que terminam com estas extensões são tratadas como pacotes de aplicativo. Separe-as com vírgulas.",
+  "@settings.archiveExtensions.bundle.description": {
+    "sourceHash": "eb3f972"
+  },
+  "settings.behavior.archiveExtensions.bundle.keywords": "terminação, final, sufixo, adicionar, remover, lista, pacote, app, aplicativo, programa",
+  "@settings.behavior.archiveExtensions.bundle.keywords": {
+    "sourceHash": "28dace7"
+  },
+  "settings.archiveExtensions.problem.duplicate": "A extensão {extension} também está na lista “{list}”. Deixe essa extensão em uma lista só.",
+  "@settings.archiveExtensions.problem.duplicate": {
+    "sourceHash": "51a3d3d"
+  },
+  "settings.archiveExtensions.problem.reserved": "Não é possível adicionar {extension} aqui. O Cmdr já navega dentro dos arquivos .exe que contêm um arquivo compactado.",
+  "@settings.archiveExtensions.problem.reserved": {
+    "sourceHash": "f5c5c18"
+  },
+  "settings.archiveExtensions.problem.invalid": "“{text}” não pode ser uma extensão. Tire espaços, barras e pontos a mais.",
+  "@settings.archiveExtensions.problem.invalid": {
+    "sourceHash": "0b8609a"
+  },
+  "settings.archiveExtensions.problem.onlyDots": "Um ponto sozinho não é uma extensão. Adicione o restante da extensão depois dele ou remova o ponto.",
+  "@settings.archiveExtensions.problem.onlyDots": {
+    "sourceHash": "bd325bc"
+  },
   "settings.archives.hint.openInstead": "Se preferir abrir no app, pressione <openKey></openKey>.",
   "@settings.archives.hint.openInstead": {
     "sourceHash": "64a89ef"

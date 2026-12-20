@@ -821,6 +821,58 @@
   "@settings.archives.bundle.enterDescription": {
     "sourceHash": "f09889d"
   },
+  "settings.archiveExtensions.zip.label": "封存檔副檔名",
+  "@settings.archiveExtensions.zip.label": {
+    "sourceHash": "aa65054"
+  },
+  "settings.archiveExtensions.zip.description": "以這些副檔名結尾的檔案是可以瀏覽的封存檔。請用逗號分隔。",
+  "@settings.archiveExtensions.zip.description": {
+    "sourceHash": "e8ae8ee"
+  },
+  "settings.behavior.archiveExtensions.zip.keywords": "檔案類型, 結尾, 字尾, 尾碼, 格式, 加入, 移除, 刪除, 列表",
+  "@settings.behavior.archiveExtensions.zip.keywords": {
+    "sourceHash": "1e6144f"
+  },
+  "settings.archiveExtensions.ooxml.label": "文件和套件副檔名",
+  "@settings.archiveExtensions.ooxml.label": {
+    "sourceHash": "ee4c9a4"
+  },
+  "settings.archiveExtensions.ooxml.description": "以這些副檔名結尾的檔案會被視為文件和套件。請用逗號分隔。",
+  "@settings.archiveExtensions.ooxml.description": {
+    "sourceHash": "eedbaa3"
+  },
+  "settings.behavior.archiveExtensions.ooxml.keywords": "檔案類型, 結尾, 字尾, 尾碼, 格式, 加入, 移除, 刪除, 列表, 文書, 電子書",
+  "@settings.behavior.archiveExtensions.ooxml.keywords": {
+    "sourceHash": "b3524a6"
+  },
+  "settings.archiveExtensions.bundle.label": "App 套件副檔名",
+  "@settings.archiveExtensions.bundle.label": {
+    "sourceHash": "9f4dc0b"
+  },
+  "settings.archiveExtensions.bundle.description": "以這些副檔名結尾的資料夾會被視為 App 套件。請用逗號分隔。",
+  "@settings.archiveExtensions.bundle.description": {
+    "sourceHash": "eb3f972"
+  },
+  "settings.behavior.archiveExtensions.bundle.keywords": "結尾, 字尾, 尾碼, 加入, 移除, 刪除, 列表, 套件, 應用程式, 程式",
+  "@settings.behavior.archiveExtensions.bundle.keywords": {
+    "sourceHash": "28dace7"
+  },
+  "settings.archiveExtensions.problem.duplicate": "{extension} 也在「{list}」列表裡。請只保留在一個列表中。",
+  "@settings.archiveExtensions.problem.duplicate": {
+    "sourceHash": "51a3d3d"
+  },
+  "settings.archiveExtensions.problem.reserved": "這裡不能加入 {extension}。含有封存檔的 .exe 檔案，Cmdr 已經能進去瀏覽。",
+  "@settings.archiveExtensions.problem.reserved": {
+    "sourceHash": "f5c5c18"
+  },
+  "settings.archiveExtensions.problem.invalid": "「{text}」不能當作副檔名。請拿掉其中的空格、斜線和多餘的點。",
+  "@settings.archiveExtensions.problem.invalid": {
+    "sourceHash": "0b8609a"
+  },
+  "settings.archiveExtensions.problem.onlyDots": "單獨一個點不是副檔名。請在點後面加上副檔名的其餘部分，或移除這個點。",
+  "@settings.archiveExtensions.problem.onlyDots": {
+    "sourceHash": "bd325bc"
+  },
   "settings.archives.hint.openInstead": "按 <openKey></openKey> 可改用對應的 App 開啟。",
   "@settings.archives.hint.openInstead": {
     "sourceHash": "64a89ef"

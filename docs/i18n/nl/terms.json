@@ -1310,7 +1310,7 @@
     ],
     "chosen": "extensie",
     "confidence": "high",
-    "forms": "Selecteer alles met extensie *.{extension}",
+    "forms": "Selecteer alles met extensie *.{extension}; the Settings list rows → Extensies voor archieven / Extensies voor documenten en pakketten / Extensies voor app-pakketten, and their hint Scheid de extensies met komma’s",
     "sources": "macOS (extensie, bestandsextensie)"
   },
   "extract": {

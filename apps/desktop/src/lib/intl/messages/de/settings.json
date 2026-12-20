@@ -824,6 +824,58 @@
   "@settings.archives.bundle.enterDescription": {
     "sourceHash": "f09889d"
   },
+  "settings.archiveExtensions.zip.label": "Endungen für Archive",
+  "@settings.archiveExtensions.zip.label": {
+    "sourceHash": "aa65054"
+  },
+  "settings.archiveExtensions.zip.description": "Dateien mit diesen Endungen sind Archive, die du durchsehen kannst. Trenne die Endungen durch Kommas.",
+  "@settings.archiveExtensions.zip.description": {
+    "sourceHash": "e8ae8ee"
+  },
+  "settings.behavior.archiveExtensions.zip.keywords": "Dateiendung, Erweiterung, Dateierweiterung, Dateityp, Format, Suffix, hinzufügen, entfernen, löschen, Liste, gepackt, komprimiert",
+  "@settings.behavior.archiveExtensions.zip.keywords": {
+    "sourceHash": "1e6144f"
+  },
+  "settings.archiveExtensions.ooxml.label": "Endungen für Dokumente und Pakete",
+  "@settings.archiveExtensions.ooxml.label": {
+    "sourceHash": "ee4c9a4"
+  },
+  "settings.archiveExtensions.ooxml.description": "Dateien mit diesen Endungen gelten als Dokumente und Pakete. Trenne die Endungen durch Kommas.",
+  "@settings.archiveExtensions.ooxml.description": {
+    "sourceHash": "eedbaa3"
+  },
+  "settings.behavior.archiveExtensions.ooxml.keywords": "Dateiendung, Erweiterung, Dateierweiterung, Dateityp, Format, Suffix, hinzufügen, entfernen, löschen, Liste, Bürodokument, E-Book, Comic",
+  "@settings.behavior.archiveExtensions.ooxml.keywords": {
+    "sourceHash": "b3524a6"
+  },
+  "settings.archiveExtensions.bundle.label": "Endungen für App-Pakete",
+  "@settings.archiveExtensions.bundle.label": {
+    "sourceHash": "9f4dc0b"
+  },
+  "settings.archiveExtensions.bundle.description": "Ordner mit diesen Endungen gelten als App-Pakete. Trenne die Endungen durch Kommas.",
+  "@settings.archiveExtensions.bundle.description": {
+    "sourceHash": "eb3f972"
+  },
+  "settings.behavior.archiveExtensions.bundle.keywords": "Dateiendung, Erweiterung, Suffix, hinzufügen, entfernen, löschen, Liste, Bundle, Programm, Anwendung, App",
+  "@settings.behavior.archiveExtensions.bundle.keywords": {
+    "sourceHash": "28dace7"
+  },
+  "settings.archiveExtensions.problem.duplicate": "Die Endung {extension} steht auch in der Liste „{list}“. Behalte die Endung nur in einer Liste.",
+  "@settings.archiveExtensions.problem.duplicate": {
+    "sourceHash": "51a3d3d"
+  },
+  "settings.archiveExtensions.problem.reserved": "Die Endung {extension} lässt sich hier nicht hinzufügen. Cmdr kann die .exe-Dateien, in denen ein Archiv steckt, schon durchsehen.",
+  "@settings.archiveExtensions.problem.reserved": {
+    "sourceHash": "f5c5c18"
+  },
+  "settings.archiveExtensions.problem.invalid": "„{text}“ kann keine Endung sein. Entferne alle Leerzeichen, Schrägstriche und überzähligen Punkte.",
+  "@settings.archiveExtensions.problem.invalid": {
+    "sourceHash": "0b8609a"
+  },
+  "settings.archiveExtensions.problem.onlyDots": "Ein Punkt allein ist keine Endung. Füge dahinter den Rest der Endung hinzu oder entferne den Punkt.",
+  "@settings.archiveExtensions.problem.onlyDots": {
+    "sourceHash": "bd325bc"
+  },
   "settings.archives.hint.openInstead": "Drücke <openKey></openKey>, um so eine Datei stattdessen in ihrer App zu öffnen.",
   "@settings.archives.hint.openInstead": {
     "sourceHash": "64a89ef"
