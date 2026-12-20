@@ -471,7 +471,7 @@ pub fn show_tab_context_menu(
 /// same shape as [`show_tab_context_menu`].
 #[tauri::command]
 #[specta::specta]
-pub fn show_header_sort_menu(
+pub async fn show_header_sort_menu(
     window: Window<tauri::Wry>,
     pane: crate::menu::PaneSide,
     requested: Option<cmdr_listing::SortColumn>,
@@ -480,8 +480,21 @@ pub fn show_header_sort_menu(
 ) -> Result<(), String> {
     crate::menu::page_context::note_native_popup(&window.app_handle().state::<MenuState<tauri::Wry>>());
     let rows = header_sort_menu(pane, requested, columns);
-    let menu = build_popup(window.app_handle(), &rows, &ContextMenuShortcuts::default()).map_err(|e| e.to_string())?;
-    popup_context_menu(&menu, window, anchor)
+    // A native popup runs its tracking loop until dismissed. A sync command would hold the IPC
+    // thread (the main thread) for that whole time, which `ipc_dispatch` rightly flags. So hop to
+    // the main thread (`popup()` needs it) and await its end: the invoke still resolves when the
+    // menu closes (the date button's `aria-expanded` rides on that), without a dispatch held.
+    let (closed_tx, closed_rx) = tokio::sync::oneshot::channel();
+    let popup_window = window.clone();
+    window
+        .run_on_main_thread(move || {
+            let shown = build_popup(popup_window.app_handle(), &rows, &ContextMenuShortcuts::default())
+                .map_err(|e| e.to_string())
+                .and_then(|menu| popup_context_menu(&menu, popup_window, anchor));
+            let _ = closed_tx.send(shown);
+        })
+        .map_err(|e| e.to_string())?;
+    closed_rx.await.map_err(|e| e.to_string())?
 }
 
 /// Shows the function key bar's context menu (fire-and-forget): a single "Hide

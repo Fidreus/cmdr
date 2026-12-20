@@ -180,12 +180,6 @@ const DATES: [(SortColumn, &str); 3] = [
     (SortColumn::Added, "menu.sort.dateAdded"),
 ];
 
-/// The popup's columns below the dates, after a separator: sorts that aren't dates.
-const OTHER_SORTS: [(SortColumn, &str); 2] = [
-    (SortColumn::Tags, "menu.sort.tags"),
-    (SortColumn::Attributes, "menu.sort.attributes"),
-];
-
 /// A sort item's id, naming the pane it sorts. ❗ This menu's own, ❌ never the bar's
 /// `SORT_BY_*_ID`: one handler serves both, and a bar id would sort the focused pane.
 fn date_sort_id(pane: PaneSide, column: SortColumn) -> String {
@@ -236,9 +230,8 @@ fn header_column_picks() -> impl Iterator<Item = HeaderColumnPick> {
         .chain([HeaderColumnPick::AutoWidths])
 }
 
-/// A file list header's popup over `pane`: the three dates, a separator, then Tags and Attributes, as
-/// check items, the sort the pane ASKED for checked (none while it's in another column's order, or a
-/// search pane's ranked order). With `columns` (a file pane's Full view), a separator, the four column
+/// A file list header's popup over `pane`: the three dates as check items, the sort the pane ASKED for
+/// checked (none while it's in another column's order, or a search pane's ranked order). With `columns` (a file pane's Full view), a separator, the four column
 /// checks, a separator, and "Automatic column widths" follow; `None` leaves them out (Brief view,
 /// search results). Sorts and column checks are separate groups: a sort row orders the rows, a column
 /// row shows or hides a track, so hiding the sorted column never touches the sort.
@@ -259,8 +252,6 @@ pub fn header_sort_menu(
     let sort =
         |&(column, key): &(SortColumn, &'static str)| check(date_sort_id(pane, column), key, requested == Some(column));
     let mut rows: Vec<ContextRow> = DATES.iter().map(sort).collect();
-    rows.push(ContextRow::Separator);
-    rows.extend(OTHER_SORTS.iter().map(sort));
     if let Some(HeaderColumns { auto_widths, visible }) = columns {
         rows.push(ContextRow::Separator);
         for column in FullColumn::ALL {
@@ -288,7 +279,6 @@ pub fn date_sort_pick(menu_id: &str) -> Option<(PaneSide, SortColumn)> {
     PaneSide::ALL.into_iter().find_map(|pane| {
         DATES
             .iter()
-            .chain(OTHER_SORTS.iter())
             .find(|&&(column, _)| date_sort_id(pane, column) == menu_id)
             .map(|&(column, _)| (pane, column))
     })

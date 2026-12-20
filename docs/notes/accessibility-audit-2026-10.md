@@ -331,12 +331,12 @@ video, flashing, or time limits beyond toasts; native menu bar and context menus
   (`.hit-target` in `app-utilities.css`, unpainted), the Ask Cmdr rail's resize edge (a 24×24 pad over the header's
   padding and glyph), and a resizable dialog's corners (24×24, reaching outward). Search path pills have a 24 px floor
   and take their row's height, 23.6 px at 100%, which the "inline" exception covers: the row's line height sets it. Two
-  under 24 px wide meet the "equivalent" exception: the Full date header's Sort by chevron
-  (`views/DateSortChevron.svelte`, 20 px wide, the header's 26 px tall), whose menu a right-click anywhere on the header
-  row also opens; and the queue row's drag grip (14 px, `aria-hidden`), whose moves the full-row right-click menu also
-  makes. Evidence: `TabBar.svelte`, `FilePane.svelte` `.path-segment`, `PaneResizer.svelte`, `FullListHeader.svelte`
-  (header height), `file-operations/queue/QueueRow.svelte` `.grip`. Not measured in a running app; the sweep can't see a
-  size that comes from padding or a token, so a re-evaluation should measure real targets.
+  under 24 px wide meet the "equivalent" exception: the Full date header's Sort by menu button
+  (`views/DateSortMenuButton.svelte`, 20 px wide, the header's 26 px tall), whose menu a right-click anywhere on the
+  header row also opens; and the queue row's drag grip (14 px, `aria-hidden`), whose moves the full-row right-click menu
+  also makes. Evidence: `TabBar.svelte`, `FilePane.svelte` `.path-segment`, `PaneResizer.svelte`,
+  `FullListHeader.svelte` (header height), `file-operations/queue/QueueRow.svelte` `.grip`. Not measured in a running
+  app; the sweep can't see a size that comes from padding or a token, so a re-evaluation should measure real targets.
 - **3.1.2 Language of parts**: Supports. The language picker lists each language in its own name, with a per-option
   `lang` on the row and on the trigger while selected (#442, 2026-10-15). Evidence: `intl/locale-display-names.ts`,
   `settings/definitions/appearance.ts` `languageOptions()`, `ui/Select.svelte`.
@@ -649,8 +649,8 @@ Level changes:
 
 Same level, new reason: 4.1.2, 302.1, 502.3.1, 4.2.1, and 11.5.2.5 lose #449 (the rename field is fixed) and stay
 "Partially supports" for #451 and #824. New remark facts: Markdown view (1.1.1, 1.2.1), dialog letter keys (2.1.4),
-queue drag-to-reorder (2.5.7), the date-sort chevron (2.5.8), the unlock prompt (3.3.1), the operation log off switch
-(3.3.4), and the website's axe list (602.3).
+queue drag-to-reorder (2.5.7), the date-sort menu button (2.5.8), the unlock prompt (3.3.1), the operation log off
+switch (3.3.4), and the website's axe list (602.3).
 
 ### Re-hear (2026-10-30)
 
