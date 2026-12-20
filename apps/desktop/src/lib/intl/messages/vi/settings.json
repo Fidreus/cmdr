@@ -1815,6 +1815,18 @@
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
   },
+  "settings.agents.enabled.label": "Cho phép tác nhân dùng Cmdr",
+  "@settings.agents.enabled.label": {
+    "sourceHash": "34ccef1"
+  },
+  "settings.agents.enabled.description": "{platform, select, macos {Các tác nhân kết nối bằng lệnh `cmdr mcp`. Khi tùy chọn này bật, đóng cửa sổ sẽ giữ Cmdr chạy trên thanh menu, nên các tác nhân vẫn giữ được kết nối.} windows {Các tác nhân kết nối bằng lệnh `cmdr mcp`. Khi tùy chọn này bật, đóng cửa sổ sẽ giữ Cmdr chạy trong khu vực thông báo, nên các tác nhân vẫn giữ được kết nối.} other {Các tác nhân kết nối bằng lệnh `cmdr mcp`. Khi tùy chọn này bật, đóng cửa sổ sẽ giữ Cmdr chạy trong khay hệ thống, nên các tác nhân vẫn giữ được kết nối.}}",
+  "@settings.agents.enabled.description": {
+    "sourceHash": "8339c37"
+  },
+  "settings.agents.enabled.keywords": "ai, trợ lý, tự động hóa, điều khiển, quyền, truy cập, máy khách, agent",
+  "@settings.agents.enabled.keywords": {
+    "sourceHash": "fdd75e5"
+  },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {Bật máy chủ MCP} other {Bật máy chủ MCP}}",
   "@settings.developer.mcpEnabled.label": {
     "sourceHash": "a2e166c"
@@ -3415,6 +3427,14 @@
   },
   "settings.managed.summary.usageStatsOff": "Tắt",
   "@settings.managed.summary.usageStatsOff": {
+    "sourceHash": "ca7981b"
+  },
+  "settings.managed.summary.agentAccess": "Quyền truy cập của tác nhân",
+  "@settings.managed.summary.agentAccess": {
+    "sourceHash": "f504d02"
+  },
+  "settings.managed.summary.agentAccessOff": "Tắt",
+  "@settings.managed.summary.agentAccessOff": {
     "sourceHash": "ca7981b"
   },
   "settings.managed.summary.reports": "Báo cáo sự cố và trục trặc",

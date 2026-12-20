@@ -417,6 +417,10 @@
     "sourceHash": "c8ba3a5",
     "sameAsSourceJustification": "German uses the same preposition: „{name} in {folder}“ (Datei in Ordner); only placeholders and the shared word „in“."
   },
+  "ui.toolAsk.pathWrite.itemRenamed": "{name} in {folder}, neuer Name: {newName}",
+  "@ui.toolAsk.pathWrite.itemRenamed": {
+    "sourceHash": "7cc2ba9"
+  },
   "ui.toolAsk.pathWrite.moreItems": "und {restText} weitere",
   "@ui.toolAsk.pathWrite.moreItems": {
     "sourceHash": "3189599"

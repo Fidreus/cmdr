@@ -2481,7 +2481,9 @@
       "main.backgroundClose.title": "notification area is the place an icon lives (status-area concept), not a notification → Infobereich",
       "main.backgroundClose.body": "notification area is the place an icon lives (status-area concept), not a notification → Infobereich",
       "settings.behavior.keepRunningInBackground.description": "notification area is the place an icon lives (status-area concept), not a notification → Infobereich",
-      "settings.behavior.openAtLogin.description": "notification area is the place an icon lives (status-area concept), not a notification → Infobereich"
+      "settings.behavior.openAtLogin.description": "notification area is the place an icon lives (status-area concept), not a notification → Infobereich",
+      "main.backgroundClose.bodyAgents": "notification area is the place an icon lives (status-area concept), not a notification → Infobereich",
+      "settings.agents.enabled.description": "notification area is the place an icon lives (status-area concept), not a notification → Infobereich"
     }
   },
   "offline": {
@@ -3506,7 +3508,8 @@
       "errors.volume.cancelled": "a stop at the user’s request is the cancel status: auf deinen Wunsch abgebrochen",
       "settings.mediaIndex.chosenFolders.help": "Removing a folder stops new indexing → wird nichts Neues mehr indiziert",
       "main.backgroundClose.body": "To stop it means quitting the app, named by the menu item „Cmdr beenden“ → Zum Beenden",
-      "settings.behavior.keepRunningInBackground.description": "To stop it means quitting the app, named by the menu item „Cmdr beenden“ → Zum Beenden"
+      "settings.behavior.keepRunningInBackground.description": "To stop it means quitting the app, named by the menu item „Cmdr beenden“ → Zum Beenden",
+      "main.backgroundClose.bodyAgents": "To stop it means quitting the app, named by the menu item „Cmdr beenden“ → Zum Beenden"
     },
     "forms": "Stop, and … (rollback tooltip) → Stoppen und …; You stopped this search → Du hast diese Suche gestoppt",
     "sources": "macOS Finder (CP5 Kopieren stoppen, NE111.1 den Vorgang stoppen)"

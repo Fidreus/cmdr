@@ -1821,6 +1821,18 @@
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
   },
+  "settings.agents.enabled.label": "Agents Cmdr laten gebruiken",
+  "@settings.agents.enabled.label": {
+    "sourceHash": "34ccef1"
+  },
+  "settings.agents.enabled.description": "{platform, select, macos {Agents maken verbinding met de opdracht `cmdr mcp`. Zolang dit aanstaat, blijft Cmdr na het sluiten van het venster actief in de menubalk, zodat agents verbonden blijven.} windows {Agents maken verbinding met de opdracht `cmdr mcp`. Zolang dit aanstaat, blijft Cmdr na het sluiten van het venster actief in het systeemvak, zodat agents verbonden blijven.} other {Agents maken verbinding met de opdracht `cmdr mcp`. Zolang dit aanstaat, blijft Cmdr na het sluiten van het venster actief in het systeemvak, zodat agents verbonden blijven.}}",
+  "@settings.agents.enabled.description": {
+    "sourceHash": "8339c37"
+  },
+  "settings.agents.enabled.keywords": "ai, assistent, codeerassistent, automatisering, koppelen, verbinden, verbinding, toegang, toestaan, bediening, besturen",
+  "@settings.agents.enabled.keywords": {
+    "sourceHash": "fdd75e5"
+  },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {MCP-server inschakelen} other {MCP-server inschakelen}}",
   "@settings.developer.mcpEnabled.label": {
     "sourceHash": "a2e166c"
@@ -3427,6 +3439,14 @@
   },
   "settings.managed.summary.usageStatsOff": "Uit",
   "@settings.managed.summary.usageStatsOff": {
+    "sourceHash": "ca7981b"
+  },
+  "settings.managed.summary.agentAccess": "Toegang voor agents",
+  "@settings.managed.summary.agentAccess": {
+    "sourceHash": "f504d02"
+  },
+  "settings.managed.summary.agentAccessOff": "Uit",
+  "@settings.managed.summary.agentAccessOff": {
     "sourceHash": "ca7981b"
   },
   "settings.managed.summary.reports": "Crash- en foutrapporten",

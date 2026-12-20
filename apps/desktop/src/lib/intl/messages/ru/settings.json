@@ -1815,6 +1815,18 @@
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
   },
+  "settings.agents.enabled.label": "Разрешать агентам использовать Cmdr",
+  "@settings.agents.enabled.label": {
+    "sourceHash": "34ccef1"
+  },
+  "settings.agents.enabled.description": "{platform, select, macos {Агенты подключаются командой `cmdr mcp`. Пока этот переключатель включен, после закрытия окна Cmdr продолжает работать в строке меню, и агенты остаются подключенными.} windows {Агенты подключаются командой `cmdr mcp`. Пока этот переключатель включен, после закрытия окна Cmdr продолжает работать в области уведомлений, и агенты остаются подключенными.} other {Агенты подключаются командой `cmdr mcp`. Пока этот переключатель включен, после закрытия окна Cmdr продолжает работать в системном лотке, и агенты остаются подключенными.}}",
+  "@settings.agents.enabled.description": {
+    "sourceHash": "8339c37"
+  },
+  "settings.agents.enabled.keywords": "ИИ, нейросеть, ассистент, помощник, ИИ-агент, автоматизация, управление, подключение, разрешение, доступ, кодинг",
+  "@settings.agents.enabled.keywords": {
+    "sourceHash": "fdd75e5"
+  },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {Включить сервер MCP} other {Включить сервер MCP}}",
   "@settings.developer.mcpEnabled.label": {
     "sourceHash": "a2e166c"
@@ -3413,6 +3425,14 @@
   },
   "settings.managed.summary.usageStatsOff": "Выключена",
   "@settings.managed.summary.usageStatsOff": {
+    "sourceHash": "ca7981b"
+  },
+  "settings.managed.summary.agentAccess": "Доступ агентов",
+  "@settings.managed.summary.agentAccess": {
+    "sourceHash": "f504d02"
+  },
+  "settings.managed.summary.agentAccessOff": "Выключен",
+  "@settings.managed.summary.agentAccessOff": {
     "sourceHash": "ca7981b"
   },
   "settings.managed.summary.reports": "Отчеты о сбоях и об ошибках",

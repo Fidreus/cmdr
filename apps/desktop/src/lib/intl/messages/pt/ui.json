@@ -416,6 +416,10 @@
   "@ui.toolAsk.pathWrite.item": {
     "sourceHash": "c8ba3a5"
   },
+  "ui.toolAsk.pathWrite.itemRenamed": "{name} em {folder}, novo nome: {newName}",
+  "@ui.toolAsk.pathWrite.itemRenamed": {
+    "sourceHash": "7cc2ba9"
+  },
   "ui.toolAsk.pathWrite.moreItems": "e mais {restText}",
   "@ui.toolAsk.pathWrite.moreItems": {
     "sourceHash": "3189599"

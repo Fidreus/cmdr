@@ -1819,6 +1819,18 @@
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
   },
+  "settings.agents.enabled.label": "Agenten Cmdr verwenden lassen",
+  "@settings.agents.enabled.label": {
+    "sourceHash": "34ccef1"
+  },
+  "settings.agents.enabled.description": "{platform, select, macos {Agenten verbinden sich mit dem Befehl `cmdr mcp`. Solange das eingeschaltet ist, läuft Cmdr nach dem Schließen des Fensters in der Menüleiste weiter, damit Agenten verbunden bleiben.} windows {Agenten verbinden sich mit dem Befehl `cmdr mcp`. Solange das eingeschaltet ist, läuft Cmdr nach dem Schließen des Fensters im Infobereich weiter, damit Agenten verbunden bleiben.} other {Agenten verbinden sich mit dem Befehl `cmdr mcp`. Solange das eingeschaltet ist, läuft Cmdr nach dem Schließen des Fensters im Systemabschnitt der Kontrollleiste weiter, damit Agenten verbunden bleiben.}}",
+  "@settings.agents.enabled.description": {
+    "sourceHash": "8339c37"
+  },
+  "settings.agents.enabled.keywords": "KI, Assistent, Programmierassistent, Automatisierung, automatisieren, verbinden, Verbindung, Zugriff, erlauben, steuern, Fernsteuerung, Agent",
+  "@settings.agents.enabled.keywords": {
+    "sourceHash": "fdd75e5"
+  },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {MCP-Server aktivieren} other {MCP-Server aktivieren}}",
   "@settings.developer.mcpEnabled.label": {
     "sourceHash": "a2e166c"
@@ -3424,6 +3436,14 @@
   },
   "settings.managed.summary.usageStatsOff": "Aus",
   "@settings.managed.summary.usageStatsOff": {
+    "sourceHash": "ca7981b"
+  },
+  "settings.managed.summary.agentAccess": "Agentenzugriff",
+  "@settings.managed.summary.agentAccess": {
+    "sourceHash": "f504d02"
+  },
+  "settings.managed.summary.agentAccessOff": "Aus",
+  "@settings.managed.summary.agentAccessOff": {
     "sourceHash": "ca7981b"
   },
   "settings.managed.summary.reports": "Absturz- und Fehlerberichte",

@@ -2399,7 +2399,9 @@
       "main.backgroundClose.title": "The windows branch names Windows' notification area, which Dutch Windows calls het systeemvak (MS TBX: notification area → systeemvak); not a melding.",
       "main.backgroundClose.body": "The windows branch names Windows' notification area: het systeemvak (MS TBX), not a melding.",
       "settings.behavior.keepRunningInBackground.description": "The windows branch names Windows' notification area: het systeemvak (MS TBX), not a melding.",
-      "settings.behavior.openAtLogin.description": "The windows branch names Windows' notification area: het systeemvak (MS TBX), not a melding."
+      "settings.behavior.openAtLogin.description": "The windows branch names Windows' notification area: het systeemvak (MS TBX), not a melding.",
+      "main.backgroundClose.bodyAgents": "The windows branch names Windows' notification area: het systeemvak (MS TBX), not a melding.",
+      "settings.agents.enabled.description": "The windows branch names Windows' notification area: het systeemvak (MS TBX), not a melding."
     }
   },
   "onboarding": {
@@ -3450,7 +3452,8 @@
     "sources": "macOS Finder (BN62, PE107, SD23)",
     "exceptions": {
       "main.backgroundClose.body": "The windows branch's \"To stop it\" follows its Exit item (‘Sluit Cmdr af’), so the sentence says Cmdr af te sluiten (exit ruling), not stoppen.",
-      "settings.behavior.keepRunningInBackground.description": "The windows branch's \"To stop it\" follows its Exit item (‘Sluit Cmdr af’), so the sentence says Cmdr af te sluiten (exit ruling), not stoppen."
+      "settings.behavior.keepRunningInBackground.description": "The windows branch's \"To stop it\" follows its Exit item (‘Sluit Cmdr af’), so the sentence says Cmdr af te sluiten (exit ruling), not stoppen.",
+      "main.backgroundClose.bodyAgents": "The windows branch's \"To stop it\" follows its Exit item (‘Sluit Cmdr af’), so the sentence says Cmdr af te sluiten (exit ruling), not stoppen."
     }
   },
   "storage": {

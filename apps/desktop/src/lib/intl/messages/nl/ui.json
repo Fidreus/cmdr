@@ -417,6 +417,10 @@
     "sourceHash": "c8ba3a5",
     "sameAsSourceJustification": "Dutch uses the same preposition ‘in’ for an item inside a folder (catalog: ‘in deze map’); the value is placeholders plus that shared word."
   },
+  "ui.toolAsk.pathWrite.itemRenamed": "{name} in {folder}, nieuwe naam: {newName}",
+  "@ui.toolAsk.pathWrite.itemRenamed": {
+    "sourceHash": "7cc2ba9"
+  },
   "ui.toolAsk.pathWrite.moreItems": "en nog {restText}",
   "@ui.toolAsk.pathWrite.moreItems": {
     "sourceHash": "3189599"

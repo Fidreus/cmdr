@@ -291,6 +291,10 @@
   "@main.backgroundClose.body": {
     "sourceHash": "7883cc6"
   },
+  "main.backgroundClose.bodyAgents": "{platform, select, macos {Cmdr läuft weiter, damit ein Agent darauf zugreifen kann, und auch deine Übertragungen und die Indizierung gehen weiter. Um Cmdr wieder zu öffnen, klicke in der Menüleiste auf das Symbol von Cmdr. Zum Beenden wähle dort „Cmdr beenden“ oder drücke ⌘Q.} windows {Cmdr läuft weiter, damit ein Agent darauf zugreifen kann, und auch deine Übertragungen und die Indizierung gehen weiter. Um Cmdr wieder zu öffnen, klicke im Infobereich auf das Symbol von Cmdr. Zum Beenden wähle dort „Cmdr beenden“ oder drücke Strg+Q.} other {Cmdr läuft weiter, damit ein Agent darauf zugreifen kann, und auch deine Übertragungen und die Indizierung gehen weiter. Um Cmdr wieder zu öffnen, klicke im Systemabschnitt der Kontrollleiste auf das Symbol von Cmdr. Zum Beenden wähle dort „Cmdr beenden“ oder drücke Strg+Q.}}",
+  "@main.backgroundClose.bodyAgents": {
+    "sourceHash": "17d4812"
+  },
   "main.backgroundClose.gotIt": "Alles klar",
   "@main.backgroundClose.gotIt": {
     "sourceHash": "5ad3dbd"

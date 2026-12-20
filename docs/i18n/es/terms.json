@@ -1287,7 +1287,7 @@
   },
   "extract": {
     "chosen": "extraer",
-    "accept": ["extrae", "extrajo", "extraíd", "extray"],
+    "accept": ["extrae", "extrajo", "extraíd", "extray", "extracción"],
     "avoid": [
       {
         "form": "descomprimir",
@@ -2724,7 +2724,9 @@
     "exceptions": {
       "main.cliCommand.takenByOther": "remove it = delete another program’s file from /usr/local/bin by hand (elimínalo), not a list edit",
       "compare.text.row.removed": "A diff status word: the line is gone from the right file's text, not taken out of a list, so eliminado (as git es and the sibling operationLog.tree.statusRemoved Eliminado); Quitado reads as a list edit.",
-      "compare.text.notice.coarse": "Same diff sense as compare.text.row.removed: a block of deleted lines, un bloque eliminado."
+      "compare.text.notice.coarse": "Same diff sense as compare.text.row.removed: a block of deleted lines, un bloque eliminado.",
+      "askCmdr.tool.trashItems.done": "Removing FILES to the trash, not a list edit: eliminación, as the delete verb (forms: removing files is eliminar).",
+      "askCmdr.tool.trashItems.tried": "Removing FILES to the trash, not a list edit: eliminar (forms: removing files is eliminar)."
     },
     "avoid": [
       {
@@ -3255,7 +3257,8 @@
       "main.quit.body": "Writes cut short by a quit: se interrumpe donde esté (detener would read as paused).",
       "search.coverage.walk.interrupted": "The search ended early on its own: terminó antes de tiempo.",
       "main.backgroundClose.body": "“To stop it” here means quitting the app from its menu bar or tray menu, so it takes the quit ruling’s salir (Para salir, elige Salir de Cmdr), the item it points at.",
-      "settings.behavior.keepRunningInBackground.description": "“To stop it” here means quitting the app from its menu bar or tray menu, so it takes the quit ruling’s salir (Para salir, elige Salir de Cmdr), the item it points at."
+      "settings.behavior.keepRunningInBackground.description": "“To stop it” here means quitting the app from its menu bar or tray menu, so it takes the quit ruling’s salir (Para salir, elige Salir de Cmdr), the item it points at.",
+      "main.backgroundClose.bodyAgents": "“To stop it” means quitting the app via the tray menu’s Quit item: Para salir, elige Salir de Cmdr, byte-identical to the shipped sibling main.backgroundClose.body."
     },
     "decision": "El teléfono Android por ADB"
   },

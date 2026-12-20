@@ -1816,6 +1816,18 @@
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
   },
+  "settings.agents.enabled.label": "讓代理程式使用 Cmdr",
+  "@settings.agents.enabled.label": {
+    "sourceHash": "34ccef1"
+  },
+  "settings.agents.enabled.description": "{platform, select, macos {代理程式透過 `cmdr mcp` 指令連線。這個選項開啟時，關閉視窗後 Cmdr 會在選單列中繼續執行，讓代理程式保持連線。} windows {代理程式透過 `cmdr mcp` 指令連線。這個選項開啟時，關閉視窗後 Cmdr 會在通知區域中繼續執行，讓代理程式保持連線。} other {代理程式透過 `cmdr mcp` 指令連線。這個選項開啟時，關閉視窗後 Cmdr 會在系統匣中繼續執行，讓代理程式保持連線。}}",
+  "@settings.agents.enabled.description": {
+    "sourceHash": "8339c37"
+  },
+  "settings.agents.enabled.keywords": "人工智慧, 助理, 助手, 自動化, 控制, 連接, 權限, 開放, 允許, 外部 App",
+  "@settings.agents.enabled.keywords": {
+    "sourceHash": "fdd75e5"
+  },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {開啟 MCP 伺服器} other {啟用 MCP 伺服器}}",
   "@settings.developer.mcpEnabled.label": {
     "sourceHash": "a2e166c"
@@ -3414,6 +3426,14 @@
   },
   "settings.managed.summary.usageStatsOff": "已關閉",
   "@settings.managed.summary.usageStatsOff": {
+    "sourceHash": "ca7981b"
+  },
+  "settings.managed.summary.agentAccess": "代理程式存取",
+  "@settings.managed.summary.agentAccess": {
+    "sourceHash": "f504d02"
+  },
+  "settings.managed.summary.agentAccessOff": "已關閉",
+  "@settings.managed.summary.agentAccessOff": {
     "sourceHash": "ca7981b"
   },
   "settings.managed.summary.reports": "當機和錯誤報告",

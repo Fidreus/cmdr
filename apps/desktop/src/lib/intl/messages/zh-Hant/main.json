@@ -291,6 +291,10 @@
   "@main.backgroundClose.body": {
     "sourceHash": "7883cc6"
   },
+  "main.backgroundClose.bodyAgents": "{platform, select, macos {Cmdr 會繼續執行，讓代理程式能連上它，你的傳輸和建立索引也會繼續進行。要再次開啟 Cmdr，請按一下選單列中它的圖像。要停止它，請在那裡選擇「結束 Cmdr」，或按下 ⌘Q。} windows {Cmdr 會繼續執行，讓代理程式能連上它，你的傳輸和建立索引也會繼續進行。要再次開啟 Cmdr，請按一下通知區域中它的圖示。要停止它，請在那裡選擇「結束 Cmdr」，或按下 Ctrl+Q。} other {Cmdr 會繼續執行，讓代理程式能連上它，你的傳輸和建立索引也會繼續進行。要再次開啟 Cmdr，請按一下系統匣中它的圖示。要停止它，請在那裡選擇「結束 Cmdr」，或按下 Ctrl+Q。}}",
+  "@main.backgroundClose.bodyAgents": {
+    "sourceHash": "17d4812"
+  },
   "main.backgroundClose.gotIt": "知道了",
   "@main.backgroundClose.gotIt": {
     "sourceHash": "5ad3dbd"

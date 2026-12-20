@@ -291,6 +291,10 @@
   "@main.backgroundClose.body": {
     "sourceHash": "7883cc6"
   },
+  "main.backgroundClose.bodyAgents": "{platform, select, macos {A Cmdr tovább fut, hogy egy ágens elérhesse, az átvitelek és az indexelés pedig folytatódnak. A Cmdr újbóli megnyitásához kattints az ikonjára a menüsorban. A leállításához válaszd ott a „Kilépés a Cmdrből” elemet, vagy nyomd meg a ⌘Q billentyűkombinációt.} windows {A Cmdr tovább fut, hogy egy ágens elérhesse, az átvitelek és az indexelés pedig folytatódnak. A Cmdr újbóli megnyitásához kattints az ikonjára az értesítési területen. A leállításához válaszd ott a „Kilépés a Cmdrből” elemet, vagy nyomd meg a Ctrl+Q billentyűkombinációt.} other {A Cmdr tovább fut, hogy egy ágens elérhesse, az átvitelek és az indexelés pedig folytatódnak. A Cmdr újbóli megnyitásához kattints az ikonjára a rendszertálcán. A leállításához válaszd ott a „Kilépés a Cmdrből” elemet, vagy nyomd meg a Ctrl+Q billentyűkombinációt.}}",
+  "@main.backgroundClose.bodyAgents": {
+    "sourceHash": "17d4812"
+  },
   "main.backgroundClose.gotIt": "Értem",
   "@main.backgroundClose.gotIt": {
     "sourceHash": "5ad3dbd"
