@@ -1042,7 +1042,9 @@ registry.
 free). So `list_directory_core` never touches tags; the frontend calls `enrich_tags(listing_id, paths)` for the visible
 range (mirroring the custom-folder-icon prefetch), and the engine's background sweep backfills the rest (below). Visible
 range (~100 rows) ≈ 1.5 ms; a full 200k sweep ≈ 3 s, off the render path. On a direct SMB share the same read is a
-network round trip, pipelined over smb2: about 1,100 files a second (`docs/notes/smb-finder-tags-2026-10-31.md`).
+network round trip, pipelined over smb2: about 1,100 files a second (`docs/notes/smb-finder-tags-2026-10-31.md`). What
+the sweep and a Tags sort cost on a local 200k folder, and that first paint didn't move:
+`docs/notes/performance/file-list-columns-2026-12-20.md`.
 
 **Flow.** The app's `enrich_tags` command reads tags for the batch and calls `Listings::apply_row_facts` with
 `RowFacts::Tags` (`mutate.rs`'s `apply_tags_to_listing`), which mutates entries in place under any sort but Tags (a

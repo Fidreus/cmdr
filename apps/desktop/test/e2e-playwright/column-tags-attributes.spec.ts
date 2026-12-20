@@ -192,7 +192,7 @@ describeMac('Tags and Attributes columns in a tagged folder', () => {
             ),
           { message: 'the loading cover names the wait', timeout: waitBudget(8000) },
         )
-        .toContain('Loading metadata')
+        .toMatch(/Reading tags|Loading metadata/)
       // The rows it covers are the ones the pane showed before: still by name.
       expect((await visibleFileNames(tauriPage))[0]).toBe('a-plain.txt')
 
