@@ -451,8 +451,11 @@ gate and before the handler, only when `admit` answers Ask, so direct mode never
   destination or a source touched during the question is `changedWhileAsking`. After a yes, `hosted::call_ctx` hands the
   intent to the handler as `CallCtx::agreed`, which the start runs from (`crates/cmdr-agent-tools/DETAILS.md` § The
   transfer layer); the start checks the destination's identity once more (`destinationChanged`). `copy_items`
-  names it through `plan_copy_items` (a `dryRun` asks nobody: `NoAsk`); `move_items` (M9a) adds its one-line wrapper,
-  and `apps/desktop/src-tauri/src/tools/path_write_tests.rs` drives the pieces its entry will use.
+  names it through `plan_copy_items` (a `dryRun` asks nobody: `NoAsk`); `extract_archive` (M8c) names the same question
+  through `plan_extract_archive`, over the archive's top-level entries as the sources (the dialog reads as a copy, each
+  item's folder is the archive, and `extract_path_tests.rs` drives it with the app's real archive routing and rules);
+  `move_items` (M9a) adds its one-line wrapper, and `apps/desktop/src-tauri/src/tools/path_write_tests.rs` drives the
+  pieces its entry will use.
 - **Answers**: `declined`, `expired` (five minutes), `cancelled` (the turn's Stop, or the client going away), and
   `noWindow`, each in `data.refusal`; another dialog in the way is `refusal: "dialogOpen"` with `data.blockingDialog`. One question at a time, in
   `ToolAskRegistry`: a second is `blockingDialog: "tool-ask"`. A reload wakes the wait (`register_known_dialogs`), and

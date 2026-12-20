@@ -24,8 +24,12 @@ use cmdr_archive::{ArchiveIndex, ArchiveVolume};
 use cmdr_fs::app_path::PathArithmetic;
 use cmdr_fs::volume::{RoutedKind, VolumeError};
 
+use cmdr_operations::CarriedProtected;
+use cmdr_operations::host::Grounds;
+
+use super::gate::{check_new_path, check_sources};
 use super::place::{PlacedMiss, Side, app_path, place, volume_facts, volume_id_of};
-use super::transfer::{OnConflict, Planned, TransferKind, TransferRequest, plan_up_to, start_up_to};
+use super::transfer::{OnConflict, Planned, Terms, TransferKind, TransferRequest, is_folder, plan_up_to, start_up_to};
 use super::transfer_answer::{TransferAnswer, shape as shape_transfer};
 use super::transfer_refusal::{SourceState, TransferRefusal};
 use crate::ctx::{CallCtx, ToolAnswer, ToolFailure, WriteIntent};
@@ -172,10 +176,13 @@ fn refuse<T>(only: ExtractOnly) -> Result<T, Failure<ExtractRefusal>> {
 
 /// What listing an archive found: the copy that extracts it, or a place that can't be placed.
 pub(super) enum Listed {
-    /// The extract as a copy of the entries, and how many names the archive's reader rejected.
+    /// The extract as a copy of the entries, the terms it runs under, how many names the archive's
+    /// reader rejected, and how many top-level links stayed behind.
     Ready {
         request: Box<TransferRequest>,
+        terms: Terms,
         rejected: usize,
+        links: usize,
     },
     /// An end couldn't be placed: an answer, not a failure.
     Miss(Box<PlacedMiss>),
@@ -201,6 +208,27 @@ pub(super) async fn list(
         Ok(placed) => placed.location,
         Err(miss) => return Ok(Listed::Miss(miss)),
     };
+    // The gate runs on the archive's own path and the destination BEFORE anything is opened, so no
+    // answer (a missing entry, an encrypted archive, a size) says what's inside an archive in
+    // protected ground, and a hostile archive isn't parsed for a place nothing may land in.
+    let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
+    check_sources(&**gate, std::slice::from_ref(&located))
+        .await
+        .map_err(|refusal| Failure::Tool(ExtractRefusal::Transfer(refusal)))?;
+    let destination = match place(
+        &facts,
+        &LocationInput {
+            volume_id: volume_id_of(request.destination_volume_id.clone()),
+            path: request.destination.0.clone(),
+        },
+        Side::Destination,
+    ) {
+        Ok(placed) => placed.location,
+        Err(miss) => return Ok(Listed::Miss(miss)),
+    };
+    check_new_path(&**gate, &destination.path)
+        .await
+        .map_err(|refusal| Failure::Tool(ExtractRefusal::Transfer(refusal)))?;
     let shown = located.path.clone();
     let at = app_path::<ExtractRefusal>(&shown, "path")?;
 
@@ -249,15 +277,40 @@ pub(super) async fn list(
     }
     survey(&index, &inner, &shown, limits)?;
 
-    let entries = volume.list_directory_as_source(&at).await.map_err(|_| {
+    let listed = volume.list_directory_as_source(&at).await.map_err(|_| {
         Failure::Tool(ExtractRefusal::Extract(ExtractOnly::ArchiveUnreadable {
             path: shown.clone(),
         }))
     })?;
+    // A top-level link would land as a regular file holding its target's text (only a link inside a
+    // folder is the engine's to leave out), so it stays in the archive, counted.
+    let (links, entries): (Vec<_>, Vec<_>) = listed.into_iter().partition(|entry| entry.is_symlink);
     if entries.is_empty() {
         return refuse(ExtractOnly::EmptyArchive { path: shown });
     }
+    // Each entry that would land in protected ground where a folder meets an existing folder, named
+    // exactly, so a person's yes covers those and never the whole place.
+    let mut landings = Vec::new();
+    for entry in entries.iter().filter(|entry| entry.is_directory) {
+        let Some(top) = entry
+            .path
+            .strip_prefix(volume.root())
+            .map(|top| top.wire().into_owned())
+        else {
+            continue;
+        };
+        let landing = format!("{}/{}", destination.path.trim_end_matches('/'), entry.name.wire());
+        if is_folder(engine, &destination.volume_id, &landing).await {
+            landings.extend(protected_landings(&**gate, &index, &top, &landing));
+        }
+    }
     Ok(Listed::Ready {
+        terms: Terms {
+            most_sources: limits.top_level,
+            byte_budget: Some(limits.bytes),
+            landings: Some(landings),
+        },
+        links: links.len(),
         request: Box::new(TransferRequest {
             paths: entries
                 .iter()
@@ -271,6 +324,38 @@ pub(super) async fn list(
         }),
         rejected: index.quarantined().len(),
     })
+}
+
+/// Every entry under the archive's folder `top` that would land in protected or autostart ground
+/// under `landing` (the host's rules by name, as the engine judges each entry where it lands).
+fn protected_landings(
+    gate: &dyn crate::host::ContentGate,
+    index: &ArchiveIndex,
+    top: &str,
+    landing: &str,
+) -> Vec<CarriedProtected> {
+    let mut found = Vec::new();
+    let mut folders = vec![top.to_string()];
+    while let Some(folder) = folders.pop() {
+        for node in index.list(&folder).unwrap_or_default() {
+            let rel = node
+                .path
+                .strip_prefix(top)
+                .unwrap_or(&node.path)
+                .trim_start_matches('/');
+            let text = format!("{landing}/{rel}");
+            if let Ok(at) = app_path::<ExtractRefusal>(&text, "path") {
+                let grounds = gate.lands_in(&at, node.is_dir);
+                if grounds != Grounds::NONE {
+                    found.push(CarriedProtected::LandsIn { path: text, grounds });
+                }
+            }
+            if node.is_dir {
+                folders.push(node.path);
+            }
+        }
+    }
+    found
 }
 
 /// Walk what an extract would take: refuse an encrypted entry, and more entries or bytes than
@@ -322,6 +407,39 @@ fn survey(index: &ArchiveIndex, inner: &str, shown: &str, limits: Limits) -> Res
 pub(super) struct ExtractAnswer {
     answer: TransferAnswer,
     rejected: usize,
+    links: usize,
+}
+
+/// The extract under `limits` (the cells run it under small ones).
+pub(super) async fn extract_under(
+    host: &Host,
+    call: &CallCtx,
+    request: &ExtractRequest,
+    limits: Limits,
+) -> Result<ExtractAnswer, Failure<ExtractRefusal>> {
+    let (copy, terms, rejected, links) = match list(host, request, limits).await? {
+        Listed::Ready {
+            request,
+            terms,
+            rejected,
+            links,
+        } => (request, terms, rejected, links),
+        Listed::Miss(miss) => {
+            return Ok(ExtractAnswer {
+                answer: TransferAnswer::Miss(miss),
+                rejected: 0,
+                links: 0,
+            });
+        }
+    };
+    let answer = start_up_to(host, call, TransferKind::Copy, &copy, &terms)
+        .await
+        .map_err(lift)?;
+    Ok(ExtractAnswer {
+        answer,
+        rejected,
+        links,
+    })
 }
 
 /// The tool: a copy of an archive's entries over the transfer layer.
@@ -337,30 +455,36 @@ impl Tool for ExtractArchive {
         call: &CallCtx,
         request: ExtractRequest,
     ) -> Result<ExtractAnswer, Failure<ExtractRefusal>> {
-        let (copy, rejected) = match list(host, &request, LIMITS).await? {
-            Listed::Ready { request, rejected } => (request, rejected),
-            Listed::Miss(miss) => {
-                return Ok(ExtractAnswer {
-                    answer: TransferAnswer::Miss(miss),
-                    rejected: 0,
-                });
-            }
-        };
-        let answer = start_up_to(host, call, TransferKind::Copy, &copy, LIMITS.top_level)
-            .await
-            .map_err(lift)?;
-        Ok(ExtractAnswer { answer, rejected })
+        extract_under(host, call, &request, LIMITS).await
     }
 
-    fn shape(answer: ExtractAnswer, _budget: usize) -> Value {
+    fn shape(answer: ExtractAnswer, budget: usize) -> Value {
         let mut shaped = shape_transfer(answer.answer);
         if let Value::Object(map) = &mut shaped {
+            // The archive picks how many names the plan lists and how long each is: fit them to
+            // the budget (with the count past it) and cut a name that no filesystem would hold.
+            if let Some(Value::Array(items)) = map.remove("wouldCopy") {
+                let total = items.len();
+                let items: Vec<Value> = items.into_iter().map(clip_names).collect();
+                let fitted = crate::budget::fit_to_result_budget(items, budget / 2);
+                map.insert("wouldExtract".into(), Value::Array(fitted.items));
+                map.insert("wouldExtractTotal".into(), total.into());
+                map.insert("wouldExtractTruncated".into(), fitted.truncated.into());
+            }
             // An extract is a copy to the engine and the journal; to a model it's an extract.
             if map.contains_key("started") {
                 map.insert("started".into(), "extract".into());
             }
-            if let Some(entries) = map.remove("wouldCopy") {
-                map.insert("wouldExtract".into(), entries);
+            if map.contains_key("started") || map.contains_key("wouldExtract") {
+                // Undo reads each copy's original at its recorded path through the plain volume, which
+                // can't stat a path inside an archive, so it may skip every item (found live, 2026-12-20).
+                map.insert(
+                    "undoNote".into(),
+                    "operations_rollback may skip every extracted item: undo can't yet check the original inside an archive. Tell the user before relying on it.".into(),
+                );
+            }
+            if answer.links > 0 && (map.contains_key("started") || map.contains_key("wouldExtract")) {
+                map.insert("archiveLinksLeftOut".into(), answer.links.into());
             }
             if answer.rejected > 0 && (map.contains_key("started") || map.contains_key("wouldExtract")) {
                 map.insert("archiveEntriesRejected".into(), answer.rejected.into());
@@ -372,6 +496,21 @@ impl Tool for ExtractArchive {
         }
         shaped
     }
+}
+
+/// A name or path of an entry cut to what a model should read of text an archive chose.
+fn clip_names(mut item: Value) -> Value {
+    const MOST: usize = 200;
+    if let Value::Object(map) = &mut item {
+        for key in ["name", "path"] {
+            if let Some(Value::String(text)) = map.get_mut(key)
+                && text.chars().count() > MOST
+            {
+                *text = text.chars().take(MOST).collect::<String>() + "…";
+            }
+        }
+    }
+    item
 }
 
 /// `extract_archive`: extract an archive's entries into a folder, planned and gated first,
@@ -387,8 +526,10 @@ pub async fn plan_extract(host: &Host, params: &Value) -> Result<Option<WriteInt
     let planned = async {
         match list(host, &request, LIMITS).await? {
             Listed::Miss(_) => Ok(None),
-            Listed::Ready { request: copy, .. } => {
-                match plan_up_to(host, TransferKind::Copy, &copy, LIMITS.top_level)
+            Listed::Ready {
+                request: copy, terms, ..
+            } => {
+                match plan_up_to(host, TransferKind::Copy, &copy, &terms)
                     .await
                     .map_err(lift)?
                 {

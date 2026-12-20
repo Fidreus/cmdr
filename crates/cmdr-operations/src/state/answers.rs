@@ -17,6 +17,11 @@ use super::super::types::StartAnswers;
 use super::WriteOperationState;
 
 impl WriteOperationState {
+    /// The byte budget an agent's start set, shared by every read of this operation.
+    pub(crate) fn byte_budget(&self) -> Option<crate::types::ByteBudget> {
+        self.answers.as_ref().and_then(|answers| answers.byte_budget.clone())
+    }
+
     /// Set what this operation answers by itself. Chained before wrapping the
     /// state in an `Arc`.
     pub(crate) fn answering(mut self, answers: Option<StartAnswers>) -> Self {

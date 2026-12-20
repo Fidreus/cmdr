@@ -209,7 +209,7 @@ impl FileRun<'_> {
         // one that ends short or runs long fails the write as `SourceChanged`
         // before anything lands (`source_reads.rs`). An unknown one runs to its
         // end, and a decode that fails on the way fails the write the same way.
-        let (stream, source_reads) = source_reads::watch(stream, self.source_app, length);
+        let (stream, source_reads) = source_reads::watch(stream, self.source_app, length, self.state.byte_budget());
         if let Some(basis) = basis {
             // Its work joins the bar's total now, before its first byte.
             // allowed-discarded-outcome: a stop is the write's to answer, on its first chunk.
@@ -407,7 +407,7 @@ impl FileRun<'_> {
         );
         let left = StreamLength::Known(carry.size - at);
         let stream = carry.remembered.answering(stream);
-        let (stream, source_reads) = source_reads::watch(stream, source_path, left);
+        let (stream, source_reads) = source_reads::watch(stream, source_path, left, state.byte_budget());
         let stream = extract_quarantine::quarantine_stream(state, source_volume, stream);
         self.stream_into(Streaming {
             staged,

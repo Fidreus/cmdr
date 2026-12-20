@@ -32,8 +32,8 @@ use std::collections::BTreeMap;
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
 use cmdr_operations::host::Grounds;
 use cmdr_operations::{
-    AgreedGround, CarriedProtected, ClashAnswer, ConflictResolution, ExpectedSources, PlannedWrite, Reversibility,
-    SourceFingerprint, SourceUnread, StartAnswers, VolumeCopyConfig,
+    AgreedGround, ByteBudget, CarriedProtected, ClashAnswer, ConflictResolution, ExpectedSources, PlannedWrite,
+    Reversibility, SourceFingerprint, SourceUnread, StartAnswers, VolumeCopyConfig,
 };
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -134,18 +134,42 @@ pub(crate) async fn plan(
     kind: TransferKind,
     request: &TransferRequest,
 ) -> Result<Planned, Failure<TransferRefusal>> {
-    plan_up_to(host, kind, request, MAX_SOURCES).await
+    plan_up_to(host, kind, request, &Terms::copy()).await
 }
 
-/// [`plan`] for a tool that names its sources itself (`extract_archive` lists an archive's
-/// entries), so it may hold more than the 200 items a caller can name.
+/// What a tool that names its sources itself (`extract_archive` lists an archive's entries) sets
+/// beyond what a caller of `copy_items` can.
+#[derive(Debug, Clone)]
+pub(super) struct Terms {
+    /// How many sources it may hold (a caller names at most [`MAX_SOURCES`]).
+    pub(super) most_sources: usize,
+    /// The most bytes the operation may read in all, counted on the streams as they are read.
+    pub(super) byte_budget: Option<u64>,
+    /// Each entry the tool judged at its landing where a folder meets an existing folder, so the
+    /// question names exactly them and a yes covers exactly them, never the whole place. `None`
+    /// for a tool that has no tree to walk: a merge is then a caution about the place.
+    pub(super) landings: Option<Vec<CarriedProtected>>,
+}
+
+impl Terms {
+    /// What `copy_items` runs under.
+    pub(super) fn copy() -> Self {
+        Self {
+            most_sources: MAX_SOURCES,
+            byte_budget: None,
+            landings: None,
+        }
+    }
+}
+
+/// [`plan`] under a tool's own [`Terms`].
 pub(super) async fn plan_up_to(
     host: &Host,
     kind: TransferKind,
     request: &TransferRequest,
-    most_sources: usize,
+    terms: &Terms,
 ) -> Result<Planned, Failure<TransferRefusal>> {
-    if request.paths.is_empty() || request.paths.len() > most_sources {
+    if request.paths.is_empty() || request.paths.len() > terms.most_sources {
         return Err(Failure::InvalidParam {
             field: "paths",
             takes: Some("1 to 200 paths"),
@@ -210,11 +234,12 @@ pub(super) async fn plan_up_to(
                 .await
         }
     };
-    let mut cautions = cautions_of(engine, &**gate, kind, folders_merge, &sources, &destination, &leaves).await?;
+    let merges_by_place = folders_merge && terms.landings.is_none();
+    let mut cautions = cautions_of(engine, &**gate, kind, merges_by_place, &sources, &destination, &leaves).await?;
     // A move that renames carries every folder whole: the engine walks it, and every entry it
     // finds is a question for a person, ❌ never a silent carry. The yes then covers exactly them.
     let carried = match kind {
-        TransferKind::Copy => Vec::new(),
+        TransferKind::Copy => terms.landings.clone().unwrap_or_default(),
         TransferKind::Move => engine
             .protected_a_move_carries(&volume_id, &source_paths, &destination.volume_id, &destination.path)
             .await
@@ -456,7 +481,7 @@ async fn cautions_of(
 
 /// Whether a folder is at `place` (app text) on `volume_id` now. A place that can't be read
 /// counts as one: the stricter answer, since it can only add a question.
-async fn is_folder(engine: &cmdr_operations::Operations, volume_id: &str, place: &str) -> bool {
+pub(super) async fn is_folder(engine: &cmdr_operations::Operations, volume_id: &str, place: &str) -> bool {
     let Ok(path) = app_path::<TransferRefusal>(place, "paths") else {
         return true;
     };
@@ -548,6 +573,7 @@ fn answers_for(on_clash: ClashAnswer, intent: &WriteIntent, agreed: bool) -> Sta
         // An agent's move skips a folder meeting a folder, as the plan's verdict assumed
         // (`intent::plan` asks `plan_reversibility` with the same bit).
         skips_folder_merges: true,
+        byte_budget: None,
     }
 }
 
@@ -558,20 +584,20 @@ pub(super) async fn start(
     kind: TransferKind,
     request: &TransferRequest,
 ) -> Result<TransferAnswer, Failure<TransferRefusal>> {
-    start_up_to(host, call, kind, request, MAX_SOURCES).await
+    start_up_to(host, call, kind, request, &Terms::copy()).await
 }
 
-/// [`start`] over a request a tool built from more sources than a caller can name ([`plan_up_to`]).
+/// [`start`] under a tool's own [`Terms`] ([`plan_up_to`]).
 pub(super) async fn start_up_to(
     host: &Host,
     call: &CallCtx,
     kind: TransferKind,
     request: &TransferRequest,
-    most_sources: usize,
+    terms: &Terms,
 ) -> Result<TransferAnswer, Failure<TransferRefusal>> {
     // A dry run answers a fresh plan and starts nothing, whatever a person agreed to.
     if request.dry_run == Some(true) {
-        return Ok(match plan_up_to(host, kind, request, most_sources).await? {
+        return Ok(match plan_up_to(host, kind, request, terms).await? {
             Planned::Ready(intent) => {
                 let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
                 let destination = intent
@@ -609,7 +635,7 @@ pub(super) async fn start_up_to(
                 "the question the person answered was about another kind of write",
             ));
         }
-        Consent::NobodyToAsk | Consent::NotAsked => match plan_up_to(host, kind, request, most_sources).await? {
+        Consent::NobodyToAsk | Consent::NotAsked => match plan_up_to(host, kind, request, terms).await? {
             // The ask found nothing to ask about (an end it couldn't place), and now every end
             // places: a person was never shown this, so it doesn't run.
             Planned::Ready(_) if matches!(call.consent, Consent::NotAsked) => {
@@ -652,7 +678,7 @@ pub(super) async fn start_up_to(
         engine,
         &**gate,
         kind,
-        intent.folders_merge,
+        intent.folders_merge && terms.landings.is_none(),
         &intent.sources,
         &destination,
         &leaves,
@@ -673,12 +699,10 @@ pub(super) async fn start_up_to(
         .host()
         .operation_sink()
         .ok_or(Failure::Unavailable("operationSink"))?;
+    let mut answers = answers_for(clash_answer(intent.policy)?, &intent, call.agreed().is_some());
+    answers.byte_budget = terms.byte_budget.map(ByteBudget::of);
     let config = VolumeCopyConfig {
-        answers: Some(answers_for(
-            clash_answer(intent.policy)?,
-            &intent,
-            call.agreed().is_some(),
-        )),
+        answers: Some(answers),
         ..VolumeCopyConfig::default()
     };
     let sources = source_paths.len();

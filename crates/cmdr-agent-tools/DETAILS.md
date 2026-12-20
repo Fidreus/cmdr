@@ -246,6 +246,22 @@ and the journal call it a copy, so undo and `operation_status` read it as one).
   source listing (`list_directory_as_source`). `plan_extract` (the host's ask) and the tool's run share it, so the
   person's question shows the same entries the extract runs. A start after a yes runs the agreed intent, never a
   re-listing.
+- **The gate runs first**: `write_source` on the archive's own path and `write_target` on the destination run BEFORE the
+  archive is routed, opened, or listed, so no answer (`notAFolder`, `gone`, `encrypted`, a size) says anything about an
+  archive in protected ground: every one is `protected` / `side: source`.
+- **The byte budget counts the stream** (`StartAnswers::byte_budget`, enforced in `source_reads.rs` for the per-file
+  pipe and in `sequential_extract.rs`): a source that declares no length (a bare `.gz`) is counted at 0 by the survey,
+  so the 100 GiB cap is also a running total of bytes really read. A file that passes it fails `StorageFull` and lands
+  nothing; later files fail the same way.
+- **A top-level link member stays in the archive** (`archiveLinksLeftOut`): the engine's `link` leave-out is per child,
+  so a top-level link would otherwise land as a plain file holding its target's text.
+- **A merge asks about named entries**: where a top-level folder meets an existing folder, `list` walks the archive's
+  index and judges each entry at its landing (`ContentGate::lands_in`); the question and the yes carry exactly those
+  paths (`Terms::landings` -> `WriteIntent::carried`), not the whole place. The engine's coverage is by path prefix, so
+  a listed folder covers what is under it at the start; an archive swapped between the question and the start is the
+  accepted local-attacker limit (the top-level fingerprints are the only hold).
+- **The dry run is budgeted**: `wouldExtract` is fitted to the result budget (`wouldExtractTotal`,
+  `wouldExtractTruncated`) and names are cut at 200 characters, since the archive picks both.
 - **What an agent can't extract refuses typed, before anything starts**: an encrypted entry anywhere under the place or
   a header-encrypted archive (`encrypted`: no agent supplies a password, and an engine that met one would park a prompt
   for a person); a file inside an archive (`notAFolder`); a damaged or unreadable archive (`archiveUnreadable`); an
@@ -260,7 +276,12 @@ and the journal call it a copy, so undo and `operation_status` read it as one).
   `outcome.leftOut`. A link member stays in the archive. ❌ Nothing here classifies a name.
 - **The refusal type wraps the layer's** (`ExtractRefusal`: its own `ExtractOnly`, or a `TransferRefusal`, untagged), so
   M9's tools can add their tokens without touching this one and a token means one thing across tools.
-- **Cancel and rollback are the engine's**, as for `copy_items`: the journal row is a copy's, so undo plans it as one.
+- **Cancel is the engine's**, as for `copy_items`. **Undo of an extract is broken in the engine** (found live and in a
+  cell, 2026-12-20): the journal's `original_stays` (`crates/cmdr-operation-log/src/rollback/inverse.rs`) stats each
+  copy's original through `VolumeLookup::get`, the plain volume, which can't stat a path inside an archive, so every
+  item skips `unverifiablePrecondition` and nothing is removed, though the verdict says `fullyRollbackable`. The answer
+  carries an `undoNote` until the engine resolves the original through the archive route (a person's extract is affected
+  the same).
 
 ## The transfer layer (`crates/cmdr-agent-tools/src/write/transfer.rs`, `gate.rs`)
 

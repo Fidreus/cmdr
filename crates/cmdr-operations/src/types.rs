@@ -46,7 +46,7 @@ pub use scan_preview::*;
 pub use source_items::{SourceItemOutcome, WriteSourceItemDoneEvent, WriteSourceItemsDoneEvent};
 pub(crate) use start_answers::SKIP_LIST_CAP;
 pub use start_answers::{
-    AgreedGround, ClashAnswer, DestinationEntry, SkipCause, SkippedItem, SkippedItems, StartAnswers,
+    AgreedGround, ByteBudget, ClashAnswer, DestinationEntry, SkipCause, SkippedItem, SkippedItems, StartAnswers,
 };
 pub use transfer_leaves::TransferLeaves;
 

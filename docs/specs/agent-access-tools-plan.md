@@ -661,6 +661,36 @@ adds no check of its own and every copy goes through M8b1's gate and scoped yes.
   cancel mid-extract.
 - **DONE**: extract by path in the dev app.
 
+**Built (2026-12-20), and where the code corrected the plan**: `extract_archive` is `src/write/extract.rs`, a typed
+`Tool` that lists the archive's top-level entries and runs them as a copy over M8b1's layer, so it adds no gate of its
+own.
+
+- **Path-addressed on the archive, not a source list**: `path` is the archive or a folder inside one; the tool names its
+  top-level entries as the copy's sources (up to 1,000, past `copy_items`' 200: a flat photo zip holds hundreds). The
+  layer's `plan` / `start` gained `plan_up_to` / `start_up_to` under `Terms` (source cap, byte budget, per-entry
+  landings); `plan`, `start`, and every other caller are unchanged. The refusal is `ExtractRefusal` (its own tokens, or
+  the layer's untagged), so M9's tokens never meet it. No new host seam: `cmdr-archive` is a direct dependency.
+- **Encrypted**: refused BEFORE the start by walking the subtree's index (a header-encrypted 7z fails to open and
+  refuses the same way). Without it the engine would park a password prompt for a person.
+- **Hostile names** (cells in the crate with `FsGate`, and in the app with the real rules and routing): the reader drops
+  `../` and over-deep members, so they are never sources (counted as `archiveEntriesRejected`, never named); an absolute
+  name lands inside the destination. A top-level `.ssh` (any case) refuses `protected`, a top-level `LaunchAgents`
+  refuses `writeProtected`; deeper ones are left out and listed in `leftOut`. A nested link stays in the archive (the
+  engine), a top-level one too (`archiveLinksLeftOut`).
+- **Review round (2026-12-20)**: the gate runs on the archive path and the destination BEFORE the archive is opened (no
+  answer leaks what's in an archive in protected ground); the byte cap is also a running total on the streams
+  (`StartAnswers::byte_budget`, enforced in `source_reads.rs` and `sequential_extract.rs`), so a bare `.gz` bomb stops
+  at the cap and lands nothing (cell with a real 8 MiB-inflating gzip, and its control); a merge asks about the named
+  entries (`Terms::landings` -> `intent.carried`; the engine's coverage is by path prefix, so a listed folder covers
+  what is under it); the dry run is fitted to the budget.
+- **Limits are mine, for David to set**: 1,000 top-level entries, 200,000 entries in all, 100 GiB (`Limits`).
+- **Undo of an extract doesn't work today, in the engine** (found live: `operations_rollback` skipped every item,
+  `unverifiablePrecondition`): `original_stays` in `cmdr-operation-log/src/rollback/inverse.rs` stats the original
+  through `VolumeLookup::get`, which can't stat a path inside an archive. Needs a route-aware lookup there; the answer
+  carries an `undoNote` until then. Cancel mid-extract rides the engine's copy cells.
+- The tool-ask dialog reads as a copy with the archive as each item's folder; new rail labels
+  `askCmdr.tool.extractArchive.*` (English only).
+
 ### M9a: `move_items` and `trash_items`
 
 - **Scope**: both over M8b1's layer. Trash refuses `noTrashHere` where `has_trash()` is false, before start.

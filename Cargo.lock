@@ -1576,6 +1576,7 @@ dependencies = [
  "cmdr-operations",
  "cmdr-search",
  "cmdr-sort",
+ "flate2",
  "log",
  "rusqlite",
  "schemars 1.2.1",

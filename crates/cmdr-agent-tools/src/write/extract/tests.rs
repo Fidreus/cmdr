@@ -378,6 +378,280 @@ async fn a_link_member_is_never_followed_or_landed() {
     assert_eq!(skipped.total, 1, "{skipped:?}");
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_top_level_link_member_stays_in_the_archive_and_is_counted() {
+    // A link inside a folder is the engine's to leave out; a top-level one would land as a plain
+    // file holding its target's text, so the tool keeps it out and says so.
+    let rig = rig();
+    rig.dir("out");
+    let tar = rig.archive(
+        "links.tar",
+        &tar_of(&[Member::File("ok.txt", "fine"), Member::Link("via", "/etc/hosts")]),
+        ArchiveFormat::Tar(TarCodec::Plain),
+    );
+    let answer = extract(&rig, &rig.extract(&tar, "out")).await.expect("it starts");
+    assert_eq!(answer["archiveLinksLeftOut"], 1, "{answer}");
+    assert_eq!(answer["sources"], 1);
+    rig.settled().await;
+    assert_eq!(
+        names_in(&rig.root.join("out")),
+        ["ok.txt"],
+        "no `via` landed, as a link or a file"
+    );
+}
+
+// ============================================================================
+// Nothing about an archive in protected ground is told
+// ============================================================================
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_answer_about_an_archive_in_credentials_is_the_same_protected_refusal() {
+    let rig = rig();
+    rig.dir("out");
+    rig.dir(".ssh");
+    let plain = rig.zip(".ssh/plain.zip", &build_zip(&[stored("file.txt", "x"), dir("folder/")]));
+    let locked = rig.zip(
+        ".ssh/locked.zip",
+        &build_zipcrypto_zip(&[encrypted_entry("secret.txt", "y")], "pw"),
+    );
+    let wide = rig.zip(
+        ".ssh/wide.zip",
+        &build_zip(&[stored("a.txt", "a"), stored("b.txt", "b"), stored("c.txt", "c")]),
+    );
+    let broken = rig.zip(".ssh/broken.zip", b"not a zip");
+    for path in [
+        format!("{plain}/file.txt"),
+        format!("{plain}/missing"),
+        format!("{plain}/folder"),
+        plain.clone(),
+        locked,
+        wide,
+        broken,
+        rig.path(".ssh"),
+    ] {
+        let (code, token, data) = refused(extract(&rig, &rig.extract(&path, "out")).await);
+        assert_eq!(
+            (code, token.as_str(), data["side"].as_str()),
+            (-32602, "protected", Some("source")),
+            "{path}: {data}"
+        );
+    }
+    assert!(!rig.started());
+}
+
+// ============================================================================
+// A decompression bomb: a source with no declared length
+// ============================================================================
+
+/// A gzip of `megabytes` MiB of zeros: a few KB on disk, and no length declared in the listing.
+fn bomb(megabytes: usize) -> Vec<u8> {
+    use std::io::Write;
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
+    let chunk = vec![0u8; 1024 * 1024];
+    for _ in 0..megabytes {
+        gz.write_all(&chunk).expect("deflate");
+    }
+    gz.finish().expect("finish")
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_bomb_with_no_declared_length_stops_at_the_byte_budget_and_lands_nothing() {
+    let rig = rig();
+    rig.dir("out");
+    let gz = rig.archive(
+        "bomb.gz",
+        &bomb(8),
+        ArchiveFormat::Compressed(cmdr_fs::archive_format::Compression::Gzip),
+    );
+    assert!(
+        std::fs::metadata(rig.root.join("bomb.gz")).expect("stat").len() < 64 * 1024,
+        "a real bomb"
+    );
+    let request: ExtractRequest = serde_json::from_value(rig.extract(&gz, "out")).expect("a request");
+    let limits = Limits {
+        top_level: 10,
+        entries: 100,
+        bytes: 1024 * 1024,
+    };
+
+    // The listing declares no size for it, so the survey can't refuse; the stream's own count does.
+    extract_under(&rig.host, &agent_call(), &request, limits)
+        .await
+        .map_err(|_| ())
+        .expect("it starts: nothing declared the size");
+    rig.settled().await;
+    assert!(
+        names_in(&rig.root.join("out")).is_empty(),
+        "the file that passed the budget landed nothing, and left no temp"
+    );
+
+    // The control: the same bomb under a budget that fits lands whole, so the cap is what stopped it.
+    let rig = crate::write::transfer::tests::rig();
+    rig.dir("out");
+    let gz = rig.archive(
+        "bomb.gz",
+        &bomb(8),
+        ArchiveFormat::Compressed(cmdr_fs::archive_format::Compression::Gzip),
+    );
+    let request: ExtractRequest = serde_json::from_value(rig.extract(&gz, "out")).expect("a request");
+    let roomy = Limits {
+        bytes: 16 * 1024 * 1024,
+        ..limits
+    };
+    extract_under(&rig.host, &agent_call(), &request, roomy)
+        .await
+        .map_err(|_| ())
+        .expect("it starts");
+    rig.settled().await;
+    let landed = names_in(&rig.root.join("out"));
+    assert_eq!(landed.len(), 1, "{landed:?}");
+    assert_eq!(
+        std::fs::metadata(rig.root.join("out").join(&landed[0]))
+            .expect("stat")
+            .len(),
+        8 * 1024 * 1024
+    );
+}
+
+// ============================================================================
+// A yes covers exactly the entries the question named
+// ============================================================================
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_yes_to_a_merge_into_autostart_ground_names_each_entry_found_and_not_the_whole_place() {
+    let rig = rig();
+    rig.dir("home/kit");
+    let before = rig.zip(
+        "kit.zip",
+        &build_zip(&[
+            stored("kit/ok.txt", "fine"),
+            stored("kit/LaunchAgents/a.plist", "agreed"),
+        ]),
+    );
+    let params = rig.extract(&before, "home");
+
+    // Nobody to ask: a merge that would land in autostart ground needs a person.
+    let (_, token, _) = refused(extract(&rig, &params).await);
+    assert_eq!(token, "needsPerson");
+
+    let intent = plan_extract(&rig.host, &params)
+        .await
+        .expect("it plans")
+        .expect("places");
+    let mut named: Vec<&str> = intent
+        .carried
+        .iter()
+        .map(|hit| hit.path().trim_start_matches(rig.root.to_str().expect("utf8")))
+        .collect();
+    named.sort_unstable();
+    assert_eq!(
+        named,
+        ["/home/kit/LaunchAgents", "/home/kit/LaunchAgents/a.plist"],
+        "each entry the walk found, by exact path, and not `home` or `home/kit`"
+    );
+    assert!(
+        intent
+            .cautions
+            .iter()
+            .all(|caution| matches!(caution, crate::ctx::Caution::LandsInProtected { inside: Some(_), .. })),
+        "named entries, never the whole place: {:?}",
+        intent.cautions
+    );
+
+    // The yes lands what the question named, and nothing in `home` beyond it.
+    extract_archive(&rig.host, &agreed_call(intent), &params)
+        .await
+        .expect("it starts");
+    rig.settled().await;
+    assert!(
+        rig.root.join("home/kit/LaunchAgents/a.plist").exists(),
+        "what the person saw landed"
+    );
+    assert!(rig.root.join("home/kit/ok.txt").exists());
+}
+
+// ============================================================================
+// Rollback
+// ============================================================================
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_extract_journals_as_a_copy_the_caller_started_and_undo_can_take() {
+    use cmdr_operation_log::types::{Initiator, OperationId};
+    use cmdr_operations::host::OperationEventSink;
+    use cmdr_operations::testing::{CollectorEventSink, TestOperationLog, TestOperations};
+
+    let log = TestOperationLog::opened("extract-rollback");
+    let sink = Arc::new(CollectorEventSink::new());
+    let gate = Arc::new(crate::write::host_tests::FsGate::default());
+    let (factory_sink, hook) = (
+        sink.clone(),
+        crate::host::leave_out_hook(gate.clone() as Arc<dyn crate::host::ContentGate>),
+    );
+    let log_handle = log.log().clone();
+    let engine = TestOperations::with(|builder| {
+        builder
+            .operation_log(log_handle)
+            .operation_sinks(Box::new(move || factory_sink.clone() as Arc<dyn OperationEventSink>))
+            .protected_entries(hook)
+    });
+    engine.register_local_root();
+    let host = crate::write::host_tests::write_host_gated(
+        &engine,
+        vec![crate::write::host_tests::local_fact("root", "/", true)],
+        None,
+        Some(gate as Arc<dyn crate::host::ContentGate>),
+    );
+    let dir = tempfile::tempdir().expect("a scratch folder");
+    let root = dir.path().canonicalize().expect("real");
+    std::fs::create_dir_all(root.join("out")).expect("seed");
+    let archive = root.join("a.zip");
+    std::fs::write(&archive, build_zip(&[stored("a.txt", "a"), stored("d/b.txt", "b")])).expect("seed");
+    let at = app_text::parse(&archive.to_string_lossy()).expect("an app path");
+    let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("parent").with_local_fs_access());
+    engine.volumes().route(
+        &at,
+        RoutedKind::Archive,
+        Arc::new(ArchiveVolume::new_at(
+            parent,
+            at.clone(),
+            ArchiveFormat::Zip,
+            VolumeHost::detached(),
+        )),
+    );
+    let params = json!({ "path": archive.to_string_lossy(), "destination": root.join("out").to_string_lossy() });
+    let answer = extract_archive(&host, &agent_call(), &params).await.expect("it starts");
+    let id = answer["operationId"].as_str().expect("an id").to_string();
+    cmdr_fs::testing::wait_until_async(std::time::Duration::from_secs(10), "the extract to settle", || {
+        !sink.settled.lock().expect("no poison").is_empty()
+    })
+    .await;
+    assert_eq!(names_in(&root.join("out")), ["a.txt", "d"]);
+    let db = log.db().to_path_buf();
+    cmdr_fs::testing::wait_until_async(std::time::Duration::from_secs(10), "the journal row", || {
+        cmdr_operation_log::store::open_read_connection(&db)
+            .ok()
+            .and_then(|conn| cmdr_operation_log::store::read_operation(&conn, &id).ok().flatten())
+            .is_some_and(|row| row.execution_status == cmdr_operation_log::types::ExecutionStatus::Done)
+    })
+    .await;
+
+    // The journal row is a copy's, credited to the caller, and undo accepts it. What undo then does
+    // with an original INSIDE an archive is not pinned here: the journal's `original_stays` reads
+    // it through the plain volume (see the answer's `undoNote`).
+    let conn = cmdr_operation_log::store::open_read_connection(&db).expect("read connection");
+    let row = cmdr_operation_log::store::read_operation(&conn, &id)
+        .expect("read")
+        .expect("a row");
+    assert_eq!(row.kind, cmdr_operation_log::types::OpKind::Copy);
+    assert_eq!(row.initiator, Initiator::Agent);
+    assert_eq!(
+        row.rollback_state,
+        cmdr_operation_log::types::RollbackState::Rollbackable
+    );
+    assert!(archive.exists(), "the archive stays");
+    let _ = (OperationId::from_wire(&id), CollectorEventSink::new());
+}
+
 // ============================================================================
 // Encrypted entries have no password path
 // ============================================================================

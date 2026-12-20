@@ -74,6 +74,8 @@ cmdr-fs = { path = "../cmdr-fs", features = ["testing"] }
 tempfile = "3"
 # Fixture archives (a hostile name, an encrypted entry) for `extract_archive`'s cells.
 cmdr-archive = { path = "../cmdr-archive", features = ["testing"] }
+# A real decompression bomb (a few KB of gzip that inflates to megabytes) for the byte-budget cell.
+flate2 = "1"
 # `FixedZone`, a calendar a cell pins.
 cmdr-search = { path = "../cmdr-search", features = ["testing"] }
 # An engine of the test's own (`testing::TestOperations`) and the queued-operation
