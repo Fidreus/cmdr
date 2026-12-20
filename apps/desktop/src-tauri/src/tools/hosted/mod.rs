@@ -104,7 +104,7 @@ pub(crate) fn call_ctx(ctx: &ToolCtx) -> CallCtx {
                     intent: Some(agreed), ..
                 }),
                 _,
-            ) => Consent::Agreed((**agreed).clone()),
+            ) => Consent::Agreed(agreed.clone()),
             (_, Caller::External { direct: true }) => Consent::NobodyToAsk,
             _ => Consent::NotAsked,
         },

@@ -37,7 +37,7 @@ impl CallCtx {
     /// What a person agreed to, if they were asked and said yes.
     pub fn agreed(&self) -> Option<&WriteIntent> {
         match &self.consent {
-            Consent::Agreed(intent) => Some(intent),
+            Consent::Agreed(intent) => Some(intent.as_ref()),
             Consent::NobodyToAsk | Consent::NotAsked => None,
         }
     }
@@ -48,7 +48,7 @@ impl CallCtx {
 #[derive(Debug, Clone)]
 pub enum Consent {
     /// A person was asked and said yes to this intent.
-    Agreed(WriteIntent),
+    Agreed(Box<WriteIntent>),
     /// Direct mode: the host runs with nobody at the keyboard, by design (a write that needs a
     /// person's yes refuses `needsPerson` instead).
     NobodyToAsk,

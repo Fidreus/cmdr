@@ -633,7 +633,7 @@ pub(super) async fn start(
 
     let intent = match &call.consent {
         // What the person said yes to. ❌ Never re-derived from the request.
-        Consent::Agreed(agreed) if agreed.kind == kind.planned() => agreed.clone(),
+        Consent::Agreed(agreed) if agreed.kind == kind.planned() => (**agreed).clone(),
         Consent::Agreed(_) => {
             return Err(Failure::internal(
                 "the question the person answered was about another kind of write",

@@ -872,7 +872,7 @@ struct Mirror {
 }
 
 impl VolumeFactsSource for Mirror {
-    fn now(&self) -> std::pin::Pin<Box<dyn std::future::Future<Output = VolumeFacts> + Send + '_>> {
+    fn now(&self) -> std::pin::Pin<Box<dyn Future<Output = VolumeFacts> + Send + '_>> {
         let mut facts = self.base.clone();
         let mut mirror = facts.volumes[0].clone();
         mirror.id = "mirror".into();

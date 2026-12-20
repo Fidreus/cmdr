@@ -120,7 +120,7 @@ pub(in crate::write) fn names_in(dir: &Path) -> Vec<String> {
 
 pub(in crate::write) fn agreed_call(intent: WriteIntent) -> CallCtx {
     CallCtx {
-        consent: Consent::Agreed(intent),
+        consent: Consent::Agreed(Box::new(intent)),
         ..agent_call()
     }
 }
