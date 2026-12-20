@@ -179,6 +179,8 @@ async fn a_taken_name_refuses_and_nothing_moves() {
     }
 }
 
+// Case-insensitive filesystems only: on Linux's case-sensitive ones `report.txt` is a free name.
+#[cfg(any(target_os = "macos", windows))]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_name_taken_under_another_case_refuses() {
     let rig = rig();
