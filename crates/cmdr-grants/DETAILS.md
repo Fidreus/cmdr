@@ -4,11 +4,10 @@ Read `CLAUDE.md` first. The plan is `docs/specs/agent-grants-plan.md` (#1994); t
 
 ## What lives where
 
-- **identity.rs**: `IdentityLevel` (a copy of the app's, same tokens; G3 swaps the app's for this one), `KeyBy`
-  (`CodeIdentity` or `Executable`), `AgentKey`, `IdentityClass` (strong is `CodeIdentity` at `App`; everything else,
-  `Unknown` included, is weak), `AgentId` (BLAKE3 over a length-prefixed canonical encoding, 16 bytes as hex),
-  `AgentLabel` (display only), `ClientName` (cleaned: control characters dropped, 100 characters, never empty),
-  `AgentRef`.
+- **identity.rs**: `IdentityLevel` (the one the app's socket peer uses, since G3), `KeyBy` (`CodeIdentity` or
+  `Executable`), `AgentKey`, `IdentityClass` (strong is `CodeIdentity` at `App`; everything else, `Unknown` included, is
+  weak), `AgentId` (BLAKE3 over a length-prefixed canonical encoding, 16 bytes as hex), `AgentLabel` (display only),
+  `ClientName` (cleaned: control characters dropped, 100 characters, never empty), `AgentRef`.
 - **places.rs**: `VolumeId` (the stable id, never a mount path), `LentFolder`, `LentClass`/`LentPlace`, `HomeRow` (`Off`
   or `On { lent }`), `BroadPlaces`, `PickedFolder`, `GrantPlaces`, `Allowance` (places + contents, with `is_within`, the
   relation "narrows" means), `RowToken` (policy's words).

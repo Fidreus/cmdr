@@ -7,11 +7,15 @@ set -euo pipefail
 # connected in an agent session: it talks to the same server, connects independently,
 # and discovers the port + bearer token from the running instance's data dir itself.
 #
+# With --socket (first argument) it goes through the agent socket instead, the way a real agent does: it runs
+# `target/debug/cmdr-cli mcp` (building it when missing) against the same data dir, so Cmdr sees a socket caller
+# with its own identity and standing, not the debug HTTP door's. Works in any build that has the agent switch on.
+#
 # Usage:
-#   ./scripts/mcp-call.sh <tool_name> [json_args]
-#   ./scripts/mcp-call.sh --list-tools
-#   ./scripts/mcp-call.sh --read-resource <uri>
-#   ./scripts/mcp-call.sh --raw <json-rpc-body>
+#   ./scripts/mcp-call.sh [--socket] <tool_name> [json_args]
+#   ./scripts/mcp-call.sh [--socket] --list-tools
+#   ./scripts/mcp-call.sh [--socket] --read-resource <uri>
+#   ./scripts/mcp-call.sh --raw <json-rpc-body>   (HTTP only)
 #   ./scripts/mcp-call.sh --help
 #
 # Examples:
@@ -93,6 +97,12 @@ read_token_file() {
     echo "$raw"
 }
 
+SOCKET_MODE=0
+if [[ "${1:-}" == "--socket" ]]; then
+    SOCKET_MODE=1
+    shift
+fi
+
 # Print help without needing a running server (no port/token resolution).
 case "${1:-}" in
     -h|--help|"")
@@ -103,7 +113,8 @@ case "${1:-}" in
         echo "and discovers the port + bearer token from the running instance by itself."
         echo ""
         echo "Usage:"
-        echo "  ./scripts/mcp-call.sh <tool_name> [json_args]"
+        echo "  ./scripts/mcp-call.sh [--socket] <tool_name> [json_args]"
+        echo "      --socket  go through the agent socket via cmdr-cli, as a real agent would (no port or token)"
         echo "  ./scripts/mcp-call.sh --list-tools             List every tool + its parameter schema"
         echo "  ./scripts/mcp-call.sh --read-resource <uri>    Read a resource (cmdr://state, cmdr://logs, ...)"
         echo "  ./scripts/mcp-call.sh --raw <json-rpc-body>    Send a raw JSON-RPC request"
@@ -136,6 +147,55 @@ elif [[ -n "${CMDR_INSTANCE_ID:-}" ]]; then
     DATA_DIR="$(resolve_data_dir "$CMDR_INSTANCE_ID")"
 else
     DATA_DIR="$(resolve_data_dir "dev")"
+fi
+
+# --socket: speak MCP over stdio to `cmdr-cli mcp`, which forwards to the instance's agent socket. The socket's
+# address comes from the data dir, which `cmdr-cli` reads from CMDR_DATA_DIR, so export what we resolved. The
+# writer half of the pipeline keeps stdin open until the reply with our id shows up in the output file, then
+# closes it so `cmdr-cli` ends (bash 3.2 has no coproc).
+socket_call() {
+    local method="$1" params="$2" cli out root
+    root="$(cd "$(dirname "$0")/.." && pwd)"
+    cli="${root}/target/debug/cmdr-cli"
+    if [[ ! -x "$cli" ]]; then
+        echo "Building cmdr-cli (target/debug/cmdr-cli is missing)..." >&2
+        (cd "$root" && cargo build -p cmdr-cli >&2) || exit 1
+    fi
+    out="$(mktemp)"
+    local init='{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"mcp-call","version":"1.0"}}}'
+    local initialized='{"jsonrpc":"2.0","method":"notifications/initialized"}'
+    local call="{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"${method}\",\"params\":${params}}"
+    {
+        printf '%s\n' "$init" "$initialized" "$call"
+        local waited=0
+        while ! grep -q '"id":1[,}]' "$out" 2>/dev/null; do
+            sleep 0.1
+            waited=$((waited + 1))
+            if [[ $waited -gt $((TIMEOUT * 10)) ]]; then break; fi
+        done
+    } | CMDR_DATA_DIR="$DATA_DIR" "$cli" mcp >"$out"
+    local reply
+    reply="$(grep '"id":1[,}]' "$out" | head -1)"
+    rm -f "$out"
+    if [[ -z "$reply" ]]; then
+        echo "Error: no reply over the agent socket in ${DATA_DIR}. Is the app running with the agent switch on?" >&2
+        exit 1
+    fi
+    if command -v jq &>/dev/null; then echo "$reply" | jq .; else echo "$reply"; fi
+}
+
+if [[ $SOCKET_MODE -eq 1 ]]; then
+    case "${1:-}" in
+        --list-tools) socket_call "tools/list" "{}" ;;
+        --read-resource) socket_call "resources/read" "{\"uri\":\"${2:?Missing resource URI}\"}" ;;
+        --raw) echo "Error: --raw is HTTP only." >&2; exit 1 ;;
+        *)
+            args="${2:-}"
+            [ -n "$args" ] || args='{}'
+            socket_call "tools/call" "{\"name\":\"${1}\",\"arguments\":${args}}"
+            ;;
+    esac
+    exit 0
 fi
 
 # Port: an explicit pin wins; otherwise read the port file the server wrote. No

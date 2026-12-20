@@ -41,6 +41,10 @@
       "lines": 1215,
       "reason": "TODO: move the Windows-path and mount-owner case tables into `redact/path_tests.rs` beside `prose_tests.rs`; the file crossed 1,200 when its fixture names became the longer obviously-fake ones (`test_user_N`, `testshare`) and rustfmt wrapped the case tuples"
     },
+    "apps/desktop/src-tauri/src/tools/path_write_tests.rs": {
+      "lines": 1216,
+      "reason": "one cell per write tool's path door (a long table of cases); G3 added six lines (`agent: None` on each context literal), so it tipped past 1,200. Splitting by tool belongs to the path-tool work (#1993)"
+    },
     "apps/desktop/src-tauri/src/tools/table.rs": {
       "lines": 927,
       "reason": "The one authored tool table: nothing but entries, a new tool is one entry, and its schemas already live in `schemas/`. Cutting it by category would hide the order the wire pins and the single view of every tool's access and load."

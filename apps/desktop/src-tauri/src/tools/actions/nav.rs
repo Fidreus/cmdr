@@ -669,6 +669,7 @@ mod open_gate_tests {
             cancel: CancellationToken::new(),
             conversation_id: None,
             asked,
+            agent: None,
         }
     }
 

@@ -24,6 +24,7 @@ fn ctx(caller: Caller) -> ToolCtx {
         cancel: CancellationToken::new(),
         conversation_id: None,
         asked: None,
+        agent: None,
     }
 }
 

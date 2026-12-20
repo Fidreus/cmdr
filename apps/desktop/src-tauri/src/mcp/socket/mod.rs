@@ -21,7 +21,8 @@ use tokio::io::{AsyncRead, AsyncWrite};
 use tokio_util::sync::CancellationToken;
 
 use super::handler::{CmdrMcpHandler, Door};
-use peer::{PeerIdentity, PeerPin};
+use peer::PeerPin;
+pub(super) use peer::SocketPeer;
 use pinned::PinnedReader;
 
 /// Why the socket didn't come up. Logged; the HTTP door's outcome type stays its own.
@@ -82,18 +83,19 @@ pub fn is_socket_listening() -> bool {
 async fn serve_connection<R, S>(
     app: AppHandle<R>,
     stream: S,
-    identity: PeerIdentity,
+    peer: SocketPeer,
     pin: Arc<dyn PeerPin>,
     stop: CancellationToken,
 ) where
     R: Runtime + 'static,
     S: AsyncRead + AsyncWrite + Send + Unpin + 'static,
 {
-    peer::log_connected(&identity);
+    peer::log_connected(&peer);
+    let peer = Arc::new(peer);
     let (read, write) = tokio::io::split(stream);
     let read = PinnedReader::new(read, pin);
     let session = async move {
-        match CmdrMcpHandler::new(app, Door::Socket).serve((read, write)).await {
+        match CmdrMcpHandler::new(app, Door::Socket(peer)).serve((read, write)).await {
             Ok(running) => {
                 let _ = running.waiting().await;
             }

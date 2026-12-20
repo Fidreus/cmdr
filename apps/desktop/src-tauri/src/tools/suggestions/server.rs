@@ -67,7 +67,7 @@ pub fn propose_server_schema() -> Value {
 pub async fn execute_propose_server<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params: &Value) -> ToolResult {
     let origin = match ctx.caller {
         Caller::Agent { origin } => origin,
-        Caller::External { .. } => TurnOrigin::Text,
+        Caller::External { .. } | Caller::Socket { .. } => TurnOrigin::Text,
     };
     propose_server_in_thread(app, ctx.conversation_id, ctx.caller.initiator(), params, origin).await
 }

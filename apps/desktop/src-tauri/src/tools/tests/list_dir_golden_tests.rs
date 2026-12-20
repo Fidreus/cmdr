@@ -35,6 +35,7 @@ async fn call(params: Value) -> ToolResult {
         cancel: CancellationToken::new(),
         conversation_id: None,
         asked: None,
+        agent: None,
     };
     crate::tools::execute_tool(app.handle(), &ctx, "list_dir", &params).await
 }

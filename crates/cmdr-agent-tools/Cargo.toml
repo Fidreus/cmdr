@@ -26,6 +26,8 @@ cmdr-collation = { path = "../cmdr-collation" }
 cmdr-sort = { path = "../cmdr-sort" }
 # The file listing a live read goes through (`entries_as_stored`, the pane's own open).
 cmdr-listing = { path = "../cmdr-listing" }
+# `AgentRef`: which agent a socket call came from, carried on `CallCtx` so a tool can attribute what it does.
+cmdr-grants = { path = "../cmdr-grants" }
 # A live read that panicked leaves a warning behind.
 log = "0.4"
 # `OperationId` and `Initiator`: whose operation, and who started it.

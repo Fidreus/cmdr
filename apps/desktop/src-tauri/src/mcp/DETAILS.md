@@ -24,10 +24,30 @@ What the bundled `cmdr mcp` (`crates/cmdr-cli/DETAILS.md`) forwards to, and the 
   out another Cmdr) and replaced; anything else at the path is left alone and the socket doesn't start (`Occupied`). A
   data dir deep enough to overflow `sun_path` gets no socket (`AddressTooLong`), said in the log and by `cmdr`. The
   pipe: an owner-only DACL, remote clients refused, `first_pipe_instance` so a squatted name fails the start.
-- **Who did connect** (`peer/`): worked out once at accept into a `PeerIdentity` (is the peer our signed `cmdr`; the
-  agent's path, signing identifier, and signer; an `IdentityLevel` of `app`, `commandLine`, or `unknown` from one pure
-  rule, `socket/platform/signing.rs`'s `level_from`, which only the macOS and Windows arms reach), and logged at INFO with the path through `LogPrivate`. A peer the kernel can't name is dropped.
-  Grants (#1994) will decide by the level; until then it's a record.
+- **Who did connect** (`socket/peer.rs`, one `platform/` arm per OS): worked out once at accept into a `SocketPeer`
+  (is the peer our own `cmdr`; the `IdentityLevel`; the agent's `AgentCall`: key, id, label). Each arm gathers
+  `AgentFacts` from the kernel (peer credentials, the audit token, the signature of the agent's binary, the agent's
+  parent for "started by"), and ONE pure rule, `agent_from_facts`, makes the `AgentKey` and `AgentLabel`
+  (`docs/specs/agent-grants-plan.md` § 2). The level comes from `platform/signing.rs`'s `level_from`, which only the
+  macOS and Windows arms reach. A trusted signature (macOS: anchored to Apple, with an identifier) is a
+  `CodeIdentity` key; anything else (ad hoc, unsigned, Windows, Linux) is an `Executable` key by its path. A name is
+  as strong as its source: a signature-sealed bundle name (or identifier) is the agent's name; an `Info.plist` beside
+  an ad hoc or unsigned binary never is, so that agent is its file name, with its folder and "signed only on this
+  Mac". The self-declared client name (`initialize`'s `clientInfo.name`) goes in the label per call and never in the
+  key or the id. A peer the kernel can't name has no agent (no key, no request, no grant) and reads as `Unknown`; one
+  that exits before the lookup does too (the audit token resolves to nothing), as does a recycled parent pid (unique
+  ids on macOS, start times on Linux and Windows). Logged at INFO with the agent id, level, and view case in the clear
+  and the path through `LogPrivate`.
+- **Same user only** (`unix.rs`): the accept loop closes a peer whose effective uid isn't ours (`same_user`), before
+  anything else is read about it. The Windows pipe keeps its DACL.
+- **The dev sibling rule** (`peer::is_dev_sibling`, fed `E2E_HONORED`): in a debug or `playwright-e2e` build the peer
+  counts as our `cmdr` when it's `cmdr-cli` in the running app's own folder, so a dev agent is `cmdr-cli`'s parent, as
+  in release. The release arm is always `false` (a debug test covers it). Linux and Windows still match `cmdr` by file
+  name in every build, since neither can prove it.
+- **Which sentence a surface says** (`apps/desktop/src-tauri/src/grants/view.rs`'s `agent_view`): one `AgentView` case per row of the plan's § 2
+  table; the grant dialog and Settings render it. Unsigned or ad hoc agents may hold a grant with the weak defaults
+  (the plan's Open question 4, recommended answer, not yet confirmed by David); if he decides no, only the defaults and
+  the request flow change.
 - **The pin** (`pinned.rs`): after every read that brought bytes, `PeerPin::still_the_same`; when it says no, those
   bytes are taken back, the read fails, and the session ends. macOS compares the audit token pinned at accept (an
   `exec` bumps its pid version); Linux checks the pidfd and `/proc/<pid>/exe`; Windows that the process held open
@@ -46,8 +66,10 @@ What the bundled `cmdr mcp` (`crates/cmdr-cli/DETAILS.md`) forwards to, and the 
   decides both doors. A release build reads past it, since an env var can be set for every process at once
   (`launchctl setenv`); `a_release_build_ignores_cmdr_mcp_enabled` pins the release arm from a debug test.
 
-**Decision: a socket caller is always off direct mode** (`ToolCtx::over_the_socket`), in every build, until grants give
-it a caller of its own. It's the door users' agents use, so it gets the rule users get.
+**Decision: a socket caller is never in direct mode** (`Caller::Socket`, built only by `ToolCtx::for_socket`), in every
+build. It's the door users' agents use, so it gets the rule users get; `admit` answers its cells exactly as
+`External { direct: false }`'s until the grant milestones give `Standing` a say. `for_socket` takes the one `Lookup` the
+call made (standing and agent together), so a call can't pair a standing with another agent.
 
 **Decision: release builds have no HTTP door** (David, 2026-12-15). No port, no token on disk, no DNS-rebinding
 surface. It's a compile-time constant checked at the only TCP bind (`bind_listener`) and at both start paths, so the

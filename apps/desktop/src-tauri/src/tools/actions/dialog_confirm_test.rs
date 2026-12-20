@@ -615,6 +615,7 @@ async fn the_agent_never_reaches_it() {
             cancel: tokio_util::sync::CancellationToken::new(),
             conversation_id: None,
             asked: None,
+            agent: None,
         },
         "dialog_confirm",
         &json!({ "type": TRANSFER }),

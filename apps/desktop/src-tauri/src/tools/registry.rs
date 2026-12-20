@@ -421,7 +421,11 @@ macro_rules! mcp_tools {
                 return Err(ToolError::invalid_params(format!("Unknown tool: {name}")));
             }
             // Not on an outside client's list, so to that client it isn't a tool at all.
-            if matches!(ctx.caller, super::policy::Caller::External { .. }) && matches!(tool_load(name), Some(Load::Meta(_))) {
+            if matches!(
+                ctx.caller,
+                super::policy::Caller::External { .. } | super::policy::Caller::Socket { .. }
+            ) && matches!(tool_load(name), Some(Load::Meta(_)))
+            {
                 return Err(ToolError::invalid_params(format!("Unknown tool: {name}")));
             }
             let verdict = super::policy::admit(ctx.caller, access);

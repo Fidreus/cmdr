@@ -7,23 +7,29 @@
 //! and looked up after the `exec` resolves to nothing (`-67065`), and the pid version inside it
 //! changes, which is what [`TokenPin`] compares (verified on macOS 27.2.1, the spike's race run,
 //! 2026-12-19: `socket-peer-identity-macos.md` § The exec race).
+//!
+//! Every fact about the agent (its executable, signature, bundle name) is read from the one `SecCode`
+//! the kernel's token or a race-checked pid resolved to, never from a path read later and never from
+//! anything the peer sent. A peer the kernel can't resolve is `Unknown`, with no agent.
 
 use std::ffi::c_void;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use core_foundation::array::CFArray;
 use core_foundation::base::{CFType, TCFType};
 use core_foundation::data::CFData;
 use core_foundation::dictionary::{CFDictionary, CFDictionaryRef};
 use core_foundation::number::CFNumber;
 use core_foundation::string::{CFString, CFStringRef};
+use security_framework::certificate::SecCertificate;
 use security_framework::os::macos::code_signing::{Flags, GuestAttributes, SecCode, SecRequirement};
 
 use tauri::{AppHandle, Runtime};
 use tokio_util::sync::CancellationToken;
 
-use crate::mcp::socket::peer::{AgentLabel, PeerIdentity, PeerPin};
+use crate::mcp::socket::peer::{AgentFacts, CodeFacts, PeerPin, SignatureFact, SocketPeer, is_our_dev_sibling};
 use crate::mcp::socket::platform::signing::{SigningFacts, level_from};
 
 pub(crate) use super::unix::{Bound, bind, socket_file};
@@ -63,6 +69,9 @@ unsafe extern "C" {
     static kSecCodeInfoTeamIdentifier: CFStringRef;
     static kSecCodeInfoFlags: CFStringRef;
     static kSecCodeInfoEntitlementsDict: CFStringRef;
+    static kSecCodeInfoMainExecutable: CFStringRef;
+    static kSecCodeInfoPList: CFStringRef;
+    static kSecCodeInfoCertificates: CFStringRef;
     fn SecCodeCopySigningInformation(code: *const c_void, flags: u32, information: *mut CFDictionaryRef)
     -> libc::c_int;
 }
@@ -72,7 +81,7 @@ type AuditToken = [u32; 8];
 
 /// The connection's peer, worked out once. `None` when the kernel won't say who it is: the
 /// caller closes the connection (fail closed).
-fn identify(stream: &tokio::net::UnixStream) -> Option<(PeerIdentity, Arc<dyn PeerPin>)> {
+fn identify(stream: &tokio::net::UnixStream) -> Option<(SocketPeer, Arc<dyn PeerPin>)> {
     let fd = stream.as_raw_fd();
     let token = peer_token(fd)?;
     // SAFETY: `fd` is the stream's live socket; `dup` returns a new descriptor we own, or -1.
@@ -83,7 +92,7 @@ fn identify(stream: &tokio::net::UnixStream) -> Option<(PeerIdentity, Arc<dyn Pe
     // SAFETY: `pinned` is a fresh descriptor nothing else owns.
     let pinned = unsafe { OwnedFd::from_raw_fd(pinned) };
     let pin = Arc::new(TokenPin { fd: pinned, token });
-    Some((identity_for(&token), pin))
+    Some((peer_for(&token), pin))
 }
 
 /// Compares the peer's audit token with the one pinned at accept, every byte.
@@ -114,21 +123,22 @@ fn peer_token(fd: RawFd) -> Option<AuditToken> {
     (got == 0 && usize::try_from(len).ok() == Some(size_of::<AuditToken>())).then_some(token)
 }
 
-fn identity_for(token: &AuditToken) -> PeerIdentity {
+fn peer_for(token: &AuditToken) -> SocketPeer {
     let Some(peer) = code_for_token(token) else {
-        return PeerIdentity::unknown();
+        return SocketPeer::unknown();
     };
-    let peer_is_cmdr = satisfies(&peer, CMDR_REQUIREMENT);
+    let peer_is_cmdr = satisfies(&peer, CMDR_REQUIREMENT)
+        || main_executable(&peer, &signing_info(&peer)).is_some_and(|exe| is_our_dev_sibling(&exe));
     let Ok(peer_pid) = libc::pid_t::try_from(token[5]) else {
-        return PeerIdentity::unknown();
+        return SocketPeer::unknown();
     };
     let (agent_pid, agent) = if peer_is_cmdr {
         match parent_code(peer_pid) {
             Some(parent) => parent,
             None => {
-                return PeerIdentity {
+                return SocketPeer {
                     peer_is_cmdr,
-                    ..PeerIdentity::unknown()
+                    ..SocketPeer::unknown()
                 };
             }
         }
@@ -137,21 +147,83 @@ fn identity_for(token: &AuditToken) -> PeerIdentity {
     };
     let launched_as_an_app = parent_pid(agent_pid) == Some(1);
     let info = signing_info(&agent);
-    let facts = SigningFacts {
-        trusted_signature: satisfies(&agent, TRUSTED_REQUIREMENT),
+    let trusted = satisfies(&agent, TRUSTED_REQUIREMENT);
+    let level = level_from(SigningFacts {
+        trusted_signature: trusted,
         named_publisher: info.team.is_some(),
         resists_injection: info.hardened_runtime && !info.weak_entitlement,
         launched_as_an_app,
-    };
-    PeerIdentity {
-        peer_is_cmdr,
-        level: level_from(facts),
-        agent: AgentLabel {
-            path: path_of(&agent),
-            identifier: info.identifier,
-            signer: info.team,
+    });
+    let signature = match (trusted, &info.identifier) {
+        (true, _) => SignatureFact::Trusted {
+            signer: info
+                .signer
+                .clone()
+                .or_else(|| info.team.is_none().then(|| "Apple".to_owned()))
+                .or_else(|| info.team.clone())
+                .unwrap_or_default(),
         },
+        (false, Some(_)) => SignatureFact::OnlyThisMac,
+        (false, None) => SignatureFact::Unsigned,
+    };
+    let code = match (trusted, &info.identifier) {
+        (true, Some(identifier)) => Some(CodeFacts {
+            identifier: identifier.clone(),
+            team: info.team.clone(),
+        }),
+        _ => None,
+    };
+    let facts = AgentFacts {
+        level,
+        exe: main_executable(&agent, &info),
+        signature,
+        code,
+        // Only a trusted signature seals the `Info.plist`; `agent_from_facts` ignores it otherwise.
+        sealed_name: info.bundle_name.clone(),
+        parent: started_by(agent_pid),
+    };
+    SocketPeer::from_facts(peer_is_cmdr, &facts)
+}
+
+/// The agent's executable, from the same `SecCode` its signature was read from, so the path and the
+/// signature can't describe two different files.
+fn main_executable(code: &SecCode, info: &SigningInfo) -> Option<PathBuf> {
+    info.main_executable.clone().or_else(|| path_of(code))
+}
+
+/// The name of the process that started `pid`: its app's name when it's in one, else its file name. The link
+/// is confirmed by unique ids (which never repeat), so a recycled pid reads as nobody. A label, ❌ never a key.
+fn started_by(pid: libc::pid_t) -> Option<String> {
+    let parent = parent_pid(pid).filter(|parent| *parent > 1)?;
+    let before = unique_ids(parent)?;
+    if unique_ids(pid)?.parent != before.own {
+        return None;
     }
+    let path = process_path(parent)?;
+    (unique_ids(parent)?.own == before.own).then(|| parent_label(&path))
+}
+
+/// `Terminal` for `/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal`, `zsh` for `/bin/zsh`.
+fn parent_label(path: &std::path::Path) -> String {
+    let app = path
+        .ancestors()
+        .find(|ancestor| ancestor.extension().is_some_and(|ext| ext == "app"));
+    app.unwrap_or(path)
+        .file_stem()
+        .map_or_else(String::new, |name| name.to_string_lossy().into_owned())
+}
+
+fn process_path(pid: libc::pid_t) -> Option<PathBuf> {
+    // `PROC_PIDPATHINFO_MAXSIZE` is 4 * MAXPATHLEN.
+    let mut buffer = vec![0u8; 4096];
+    let size = u32::try_from(buffer.len()).ok()?;
+    // SAFETY: `buffer` is writable for `size` bytes.
+    let written = unsafe { libc::proc_pidpath(pid, buffer.as_mut_ptr().cast::<c_void>(), size) };
+    let written = usize::try_from(written).ok().filter(|written| *written > 0)?;
+    buffer.truncate(written);
+    Some(PathBuf::from(std::ffi::OsString::from(
+        String::from_utf8_lossy(&buffer).into_owned(),
+    )))
 }
 
 /// `cmdr`'s parent and its code, confirmed race-free: the parent link by unique ids (which never
@@ -196,6 +268,12 @@ fn path_of(code: &SecCode) -> Option<PathBuf> {
 struct SigningInfo {
     identifier: Option<String>,
     team: Option<String>,
+    /// The leaf certificate's organization, for the label's "signed by".
+    signer: Option<String>,
+    main_executable: Option<PathBuf>,
+    /// `CFBundleDisplayName`, else `CFBundleName`, of the bundle this code is the main executable of. Read from
+    /// the `Info.plist` the signature seals, and only ever shown for a trusted signature.
+    bundle_name: Option<String>,
     hardened_runtime: bool,
     weak_entitlement: bool,
 }
@@ -237,14 +315,57 @@ fn signing_info(code: &SecCode) -> SigningInfo {
             .iter()
             .any(|name| entitlements.contains_key(&CFString::new(name).as_CFTypeRef().cast()))
     });
+    // SAFETY: as above.
+    // allowed-native-text: the main executable's path as the Security framework reported it
+    let main_executable = text(unsafe { kSecCodeInfoMainExecutable }).map(PathBuf::from);
+    // SAFETY: as above.
+    let plist = info
+        .find(key(unsafe { kSecCodeInfoPList }))
+        .and_then(|value| value.downcast::<CFDictionary>());
+    let bundle_name = plist.and_then(|plist| {
+        ["CFBundleDisplayName", "CFBundleName"].into_iter().find_map(|name| {
+            let value = plist.find(CFString::new(name).as_CFTypeRef().cast())?;
+            // SAFETY: a `CFTypeRef` read out of the plist dictionary, retained by the dictionary for its life.
+            unsafe { CFType::wrap_under_get_rule((*value).cast()) }
+                .downcast::<CFString>()
+                .map(|text| text.to_string())
+                .filter(|text| !text.is_empty())
+        })
+    });
+    // SAFETY: as above.
+    let signer = info
+        .find(key(unsafe { kSecCodeInfoCertificates }))
+        .and_then(|value| value.downcast::<CFArray>())
+        .and_then(|certificates| {
+            let leaf = certificates.get(0)?;
+            // SAFETY: element 0 of the certificate array is a `SecCertificateRef`, kept alive by the array.
+            let leaf = unsafe { SecCertificate::wrap_under_get_rule((*leaf).cast_mut().cast()) };
+            signer_from_summary(&leaf.subject_summary())
+        });
     SigningInfo {
         // SAFETY: as above.
         identifier: text(unsafe { kSecCodeInfoIdentifier }),
         // SAFETY: as above.
         team: text(unsafe { kSecCodeInfoTeamIdentifier }),
+        signer,
+        main_executable,
+        bundle_name,
         hardened_runtime: flags & i64::from(HARDENED_RUNTIME) != 0,
         weak_entitlement,
     }
+}
+
+/// The signer's name from a leaf certificate's summary: a Developer ID certificate reads
+/// `Developer ID Application: Example Inc (ABCDE12345)`, and the name between the colon and the Team ID in
+/// parentheses is the organization. Any other summary is used whole, and an empty one is nobody.
+fn signer_from_summary(summary: &str) -> Option<String> {
+    let after_kind = summary.split_once(": ").map_or(summary, |(_, rest)| rest);
+    let name = match after_kind.rsplit_once(" (") {
+        Some((name, team)) if team.ends_with(')') && team.len() == 11 => name,
+        _ => after_kind,
+    };
+    let name = name.trim();
+    (!name.is_empty()).then(|| name.to_owned())
 }
 
 /// `PROC_PIDUNIQIDENTIFIERINFO` (`sys/proc_info.h`), which `libc` doesn't carry.
@@ -301,18 +422,20 @@ fn parent_pid(pid: libc::pid_t) -> Option<libc::pid_t> {
 mod tests {
     use super::*;
     use crate::mcp::socket::peer::IdentityLevel;
-    use tokio::net::UnixStream;
+    use cmdr_grants::{KeyBy, NameSource, SignerFact};
+    use std::process::{Child, Command, Stdio};
+    use tokio::net::{UnixListener, UnixStream};
 
     /// Both ends in this test process: the pin holds while nothing changes, and the identity reads
     /// this test binary, which is ad hoc or unsigned, so it's no `cmdr` and no app.
     #[tokio::test]
     async fn a_peer_in_this_process_is_pinned_and_reads_as_no_cmdr() {
         let (server, _client) = UnixStream::pair().expect("pair");
-        let (identity, pin) = identify(&server).expect("the kernel names the peer");
+        let (peer, pin) = identify(&server).expect("the kernel names the peer");
         assert!(pin.still_the_same());
-        assert!(!identity.peer_is_cmdr);
-        assert_ne!(identity.level, IdentityLevel::App);
-        assert!(identity.agent.path.is_some(), "{identity:?}");
+        assert!(!peer.peer_is_cmdr);
+        assert_ne!(peer.level, IdentityLevel::App);
+        assert!(peer.agent.is_some(), "{peer:?}");
     }
 
     #[test]
@@ -329,5 +452,143 @@ mod tests {
         for text in [CMDR_REQUIREMENT, TRUSTED_REQUIREMENT] {
             assert!(text.parse::<SecRequirement>().is_ok(), "{text}");
         }
+    }
+
+    #[test]
+    fn a_signer_is_the_organization_in_a_developer_id_summary() {
+        assert_eq!(
+            signer_from_summary("Developer ID Application: Example Inc (ABCDE12345)").as_deref(),
+            Some("Example Inc")
+        );
+        assert_eq!(
+            signer_from_summary("Software Signing").as_deref(),
+            Some("Software Signing")
+        );
+        // Parentheses that aren't a Team ID stay in the name.
+        assert_eq!(
+            signer_from_summary("Developer ID Application: Example (EU) Inc (ABCDE12345)").as_deref(),
+            Some("Example (EU) Inc")
+        );
+        assert_eq!(signer_from_summary("  "), None);
+    }
+
+    #[test]
+    fn a_parent_reads_as_its_app_or_its_file_name() {
+        assert_eq!(
+            parent_label(std::path::Path::new(
+                "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
+            )),
+            "Terminal"
+        );
+        assert_eq!(parent_label(std::path::Path::new("/bin/zsh")), "zsh");
+    }
+
+    /// A real child that connects to a listener of ours, held open by its piped stdin.
+    struct Connected {
+        child: Child,
+        server: UnixStream,
+        _dir: tempfile::TempDir,
+    }
+
+    async fn child_connects(program: &std::path::Path) -> Connected {
+        let dir = tempfile::Builder::new()
+            .prefix("cp")
+            .tempdir_in("/tmp")
+            .expect("tempdir");
+        let socket = dir.path().join("s");
+        let listener = UnixListener::bind(&socket).expect("bind");
+        let child = Command::new(program)
+            .arg("-U")
+            .arg(&socket)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .expect("spawn the child");
+        let (server, _) = tokio::time::timeout(std::time::Duration::from_secs(10), listener.accept())
+            .await
+            .expect("the child connects in time")
+            .expect("accept");
+        Connected {
+            child,
+            server,
+            _dir: dir,
+        }
+    }
+
+    /// A real, Apple-signed command line tool that isn't an app: a trusted signature with no Team ID, started
+    /// from a test process rather than the system's app launcher. The kernel's answer names it.
+    #[tokio::test]
+    async fn a_real_apple_signed_tool_is_a_code_identity_at_command_line_level() {
+        let mut peer = child_connects(std::path::Path::new("/usr/bin/nc")).await;
+        let (found, pin) = identify(&peer.server).expect("the kernel names the peer");
+        assert!(pin.still_the_same());
+        let agent = found.agent.as_ref().expect("an agent");
+        assert_eq!(agent.key.level, IdentityLevel::CommandLine, "{found:?}");
+        let KeyBy::CodeIdentity { identifier, team } = &agent.key.by else {
+            panic!("an Apple-signed tool is a code identity: {agent:?}")
+        };
+        assert!(identifier.contains("nc"), "{identifier}");
+        assert_eq!(*team, None, "a platform binary names no team");
+        assert_eq!(agent.label.name_source, NameSource::Sealed);
+        assert!(
+            matches!(agent.label.signer, SignerFact::SignedBy { .. }),
+            "{:?}",
+            agent.label.signer
+        );
+        let _ = peer.child.kill();
+        let _ = peer.child.wait();
+    }
+
+    /// A real ad hoc copy of a tool, run from a folder of our choosing: an executable key by its path, level
+    /// `Unknown`, named by its file name with the folder and "signed only on this Mac".
+    #[tokio::test]
+    async fn a_real_ad_hoc_copy_is_an_executable_key_named_by_its_file() {
+        let folder = tempfile::Builder::new()
+            .prefix("ah")
+            .tempdir_in("/tmp")
+            .expect("tempdir");
+        let copy = folder.path().join("Claude");
+        std::fs::copy("/usr/bin/nc", &copy).expect("copy");
+        let signed = Command::new("/usr/bin/codesign")
+            .args(["--force", "-s", "-"])
+            .arg(&copy)
+            .output()
+            .expect("codesign runs");
+        assert!(signed.status.success(), "ad hoc signing the copy: {signed:?}");
+        let mut peer = child_connects(&copy).await;
+        let (found, _pin) = identify(&peer.server).expect("the kernel names the peer");
+        let agent = found.agent.as_ref().expect("an agent");
+        assert_eq!(agent.key.level, IdentityLevel::Unknown, "{found:?}");
+        let canonical = std::fs::canonicalize(&copy).expect("canonical");
+        assert_eq!(
+            agent.key.by,
+            KeyBy::Executable {
+                path: canonical.to_string_lossy().into_owned(),
+                signer: None,
+            }
+        );
+        assert_eq!(agent.label.name, "Claude");
+        assert_eq!(agent.label.name_source, NameSource::FileName);
+        assert_eq!(agent.label.signer, SignerFact::SignedOnlyOnThisMac);
+        assert_eq!(
+            agent.label.folder.as_deref(),
+            canonical.parent().and_then(|p| p.to_str())
+        );
+        let _ = peer.child.kill();
+        let _ = peer.child.wait();
+    }
+
+    /// A peer that exits before we look can't be named: the token resolves to nothing, so the connection has no
+    /// agent (fail closed), never a reused pid's.
+    #[tokio::test]
+    async fn a_peer_that_exited_before_the_lookup_has_no_agent() {
+        let mut peer = child_connects(std::path::Path::new("/usr/bin/nc")).await;
+        let token = peer_token(peer.server.as_raw_fd()).expect("the token while it's alive");
+        peer.child.kill().expect("kill");
+        peer.child.wait().expect("reaped");
+        let found = peer_for(&token);
+        assert!(found.agent.is_none(), "{found:?}");
+        assert_eq!(found.level, IdentityLevel::Unknown);
     }
 }

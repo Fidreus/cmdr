@@ -12,12 +12,12 @@ use tauri::{AppHandle, Runtime};
 use tokio::net::UnixStream;
 use tokio_util::sync::CancellationToken;
 
-use crate::mcp::socket::peer::{PeerIdentity, PeerPin};
+use crate::mcp::socket::peer::{PeerPin, SocketPeer};
 use crate::mcp::socket::{SocketError, serve_connection};
 
 /// How an arm reads who's on a connection: `None` when the kernel won't say, and the connection
 /// is closed (fail closed).
-pub(crate) type Identify = fn(&UnixStream) -> Option<(PeerIdentity, Arc<dyn PeerPin>)>;
+pub(crate) type Identify = fn(&UnixStream) -> Option<(SocketPeer, Arc<dyn PeerPin>)>;
 
 pub(crate) struct Bound {
     listener: std::os::unix::net::UnixListener,
@@ -68,6 +68,11 @@ fn make_private_dir(dir: &Path) -> Result<(), SocketError> {
     Ok(())
 }
 
+/// Whether the peer's effective uid is ours. The one comparison, so a test covers it with no second user.
+pub(crate) fn same_user(peer_euid: libc::uid_t, our_euid: libc::uid_t) -> bool {
+    peer_euid == our_euid
+}
+
 /// Accept until stopped; each connection is identified, pinned, and served on its own task.
 pub(crate) async fn serve<R: Runtime + 'static>(
     app: AppHandle<R>,
@@ -94,13 +99,21 @@ pub(crate) async fn serve<R: Runtime + 'static>(
                 continue;
             }
         };
-        let Some((identity, pin)) = identify(&stream) else {
+        // Defense in depth: the folder's mode already keeps other users out, so a peer with another effective uid
+        // (a socket file handed over, a setuid helper) is closed before anything is read about it.
+        // SAFETY: a plain call with no arguments.
+        let ours = unsafe { libc::geteuid() };
+        if !stream.peer_cred().is_ok_and(|cred| same_user(cred.uid(), ours)) {
+            log::warn!(target: "mcp::socket", "MCP socket: a connection from another user, closing it");
+            continue;
+        }
+        let Some((peer, pin)) = identify(&stream) else {
             log::warn!(target: "mcp::socket", "MCP socket: the kernel couldn't say who connected, closing the connection");
             continue;
         };
         let app = app.clone();
         let stop = stop.clone();
-        tauri::async_runtime::spawn(serve_connection(app, stream, identity, pin, stop));
+        tauri::async_runtime::spawn(serve_connection(app, stream, peer, pin, stop));
     }
 }
 
@@ -113,6 +126,21 @@ mod tests {
             .prefix("cs")
             .tempdir_in("/tmp")
             .expect("tempdir")
+    }
+
+    #[test]
+    fn only_our_own_effective_uid_may_connect() {
+        assert!(same_user(501, 501));
+        assert!(!same_user(0, 501), "root isn't us");
+        assert!(!same_user(502, 501));
+    }
+
+    #[tokio::test]
+    async fn a_peer_in_this_process_has_our_euid() {
+        let (server, _client) = UnixStream::pair().expect("pair");
+        // SAFETY: a plain call with no arguments.
+        let ours = unsafe { libc::geteuid() };
+        assert!(same_user(server.peer_cred().expect("cred").uid(), ours));
     }
 
     #[test]

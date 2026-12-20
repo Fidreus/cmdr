@@ -316,6 +316,7 @@ async fn route_call<R: Runtime>(
         cancel: turn.cancel.clone(),
         conversation_id: scope.conversation_id(),
         asked: None,
+        agent: None,
     };
     let outcome = execute_tool(app, &ctx, call.tool.as_wire_name(), &call.arguments).await;
     let result = match outcome {
@@ -497,6 +498,7 @@ mod tests {
             cancel: CancellationToken::new(),
             conversation_id: None,
             asked: None,
+            agent: None,
         };
         let run = |params: Value| {
             let app = app.handle().clone();

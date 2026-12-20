@@ -3,6 +3,11 @@
 //! can spoof the parent, steal the pipe handle, or inject code, so the level is a label
 //! (`socket-peer-identity-windows-linux.md` § Windows). Only embedded signatures are read: a
 //! catalog-signed parent (PowerShell, other Windows binaries) reads as unsigned.
+//!
+//! The agent's file description (its version resource) is a name only when the executable's
+//! Authenticode signature chains to a trusted root, since a signature seals it; otherwise the label
+//! is the exe's file name (`peer.rs` `agent_from_facts`). Written without a Windows machine to run
+//! on: it compiles under `clippy-windows`, and the cells that need a real pipe client haven't run.
 
 use std::ffi::OsString;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
@@ -18,6 +23,7 @@ use windows_sys::Win32::Security::WinTrust::{
     WTD_STATEACTION_CLOSE, WTD_STATEACTION_VERIFY, WTD_UI_NONE, WTHelperGetProvSignerFromChain,
     WTHelperProvDataFromStateData, WinVerifyTrust,
 };
+use windows_sys::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
@@ -27,7 +33,7 @@ use windows_sys::Win32::System::Threading::{
     QueryFullProcessImageNameW, WaitForSingleObject,
 };
 
-use crate::mcp::socket::peer::{AgentLabel, PeerIdentity, PeerPin};
+use crate::mcp::socket::peer::{AgentFacts, PeerPin, SignatureFact, SocketPeer};
 use crate::mcp::socket::platform::signing::{SigningFacts, level_from};
 
 /// Programs whose signature says nothing about the script they run.
@@ -48,7 +54,7 @@ fn named_like_cmdr(path: &Path) -> bool {
     stem.eq_ignore_ascii_case("cmdr") || stem.eq_ignore_ascii_case("cmdr-cli")
 }
 
-pub(super) fn identify(pipe: &NamedPipeServer) -> Option<(PeerIdentity, Arc<dyn PeerPin>)> {
+pub(super) fn identify(pipe: &NamedPipeServer) -> Option<(SocketPeer, Arc<dyn PeerPin>)> {
     let mut pid = 0u32;
     // SAFETY: `pipe` is a connected pipe handle; `pid` is a valid out pointer.
     if unsafe { GetNamedPipeClientProcessId(pipe.as_raw_handle() as HANDLE, &raw mut pid) } == 0 {
@@ -57,31 +63,40 @@ pub(super) fn identify(pipe: &NamedPipeServer) -> Option<(PeerIdentity, Arc<dyn 
     let peer = open_process(pid)?;
     let peer_path = image_path(&peer)?;
     let pin = Arc::new(ProcessPin { process: peer });
-    let agent_path = match named_like_cmdr(&peer_path) {
-        true => parent_path(pid, &pin.process),
-        false => Some(peer_path),
+    // The agent: `cmdr`'s parent when the peer is our forwarder (by name: unsigned on Windows so far), else the peer.
+    let agent = if named_like_cmdr(&peer_path) {
+        older_parent(pid, &pin.process)
+            .and_then(|(parent_pid, parent)| image_path(&parent).map(|path| (parent_pid, parent, path)))
+    } else {
+        open_process(pid).map(|handle| (pid, handle, peer_path))
     };
-    let Some(agent_path) = agent_path else {
+    let Some((agent_pid, agent_process, agent_path)) = agent else {
         // `cmdr`'s parent is gone, or a younger process now holds its pid.
-        return Some((PeerIdentity::unknown(), pin));
+        return Some((SocketPeer::unknown(), pin));
     };
     let signer = authenticode_signer(&agent_path);
-    let facts = SigningFacts {
+    let level = level_from(SigningFacts {
         trusted_signature: signer.is_some(),
         named_publisher: signer.is_some(),
         resists_injection: !is_interpreter(&agent_path),
         launched_as_an_app: true,
-    };
-    let identity = PeerIdentity {
-        peer_is_cmdr: false,
-        level: level_from(facts),
-        agent: AgentLabel {
-            path: Some(agent_path),
-            identifier: None,
-            signer,
+    });
+    let sealed_name = signer.as_ref().and_then(|_| file_description(&agent_path));
+    let parent = older_parent(agent_pid, &agent_process)
+        .and_then(|(_, parent)| image_path(&parent))
+        .and_then(|path| path.file_stem().map(|stem| stem.to_string_lossy().into_owned()));
+    let facts = AgentFacts {
+        level,
+        exe: Some(agent_path),
+        signature: match signer {
+            Some(signer) => SignatureFact::Trusted { signer },
+            None => SignatureFact::Unsigned,
         },
+        code: None,
+        sealed_name,
+        parent,
     };
-    Some((identity, pin))
+    Some((SocketPeer::from_facts(false, &facts), pin))
 }
 
 /// The client process, held open from accept: the pid stays its own, and the pin asks whether
@@ -123,13 +138,13 @@ fn image_path(process: &OwnedHandle) -> Option<PathBuf> {
     Some(PathBuf::from(OsString::from_wide(&buffer)))
 }
 
-/// The parent's image path, only when the parent started before the child: a pid recycled
+/// The parent's pid and handle, only when the parent started before the child: a pid recycled
 /// after the real parent exited would be younger.
-fn parent_path(child_pid: u32, child: &OwnedHandle) -> Option<PathBuf> {
+fn older_parent(child_pid: u32, child: &OwnedHandle) -> Option<(u32, OwnedHandle)> {
     let parent_pid = parent_pid(child_pid)?;
     let parent = open_process(parent_pid)?;
     let started_first = creation_time(&parent)? <= creation_time(child)?;
-    started_first.then(|| image_path(&parent)).flatten()
+    started_first.then_some((parent_pid, parent))
 }
 
 fn parent_pid(pid: u32) -> Option<u32> {
@@ -249,4 +264,59 @@ fn signer_name(state: HANDLE) -> Option<String> {
     // `written` counts the NUL; 1 means an empty name.
     let length = (written as usize).checked_sub(1).filter(|length| *length > 0)?;
     Some(String::from_utf16_lossy(&name[..length]))
+}
+
+/// The executable's `FileDescription` from its version resource, the name Windows shows for it. Only a trusted
+/// signature seals it, so the caller reads this only after the signature check.
+fn file_description(path: &Path) -> Option<String> {
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+    let mut handle = 0u32;
+    // SAFETY: `wide` is a NUL-terminated path; `handle` is a valid out pointer.
+    let size = unsafe { GetFileVersionInfoSizeW(wide.as_ptr(), &raw mut handle) };
+    if size == 0 {
+        return None;
+    }
+    let mut block = vec![0u8; size as usize];
+    // SAFETY: `block` is writable for `size` bytes.
+    if unsafe { GetFileVersionInfoW(wide.as_ptr(), 0, size, block.as_mut_ptr().cast()) } == 0 {
+        return None;
+    }
+    let translation: Vec<u16> = "\\VarFileInfo\\Translation\0".encode_utf16().collect();
+    let mut found: *mut core::ffi::c_void = std::ptr::null_mut();
+    let mut length = 0u32;
+    // SAFETY: `block` is a version block; `translation` is a NUL-terminated sub-block name; the out pointers are valid.
+    if unsafe {
+        VerQueryValueW(
+            block.as_ptr().cast(),
+            translation.as_ptr(),
+            &raw mut found,
+            &raw mut length,
+        )
+    } == 0
+        || found.is_null()
+        || length < 4
+    {
+        return None;
+    }
+    // SAFETY: the query returned at least four bytes: a language word and a code page word.
+    let (language, code_page) = unsafe {
+        let words = found.cast::<u16>();
+        (words.read_unaligned(), words.add(1).read_unaligned())
+    };
+    let name: Vec<u16> = format!("\\StringFileInfo\\{language:04x}{code_page:04x}\\FileDescription\0")
+        .encode_utf16()
+        .collect();
+    let mut text: *mut core::ffi::c_void = std::ptr::null_mut();
+    let mut units = 0u32;
+    // SAFETY: as above.
+    if unsafe { VerQueryValueW(block.as_ptr().cast(), name.as_ptr(), &raw mut text, &raw mut units) } == 0
+        || text.is_null()
+        || units == 0
+    {
+        return None;
+    }
+    // SAFETY: the query returned `units` UTF-16 units inside `block`, the last one the NUL.
+    let units = unsafe { std::slice::from_raw_parts(text.cast::<u16>(), units as usize) };
+    let description = String::from_utf16_lossy(units.split(|unit| *unit == 0).next().unwrap_or_default());
+    (!description.trim().is_empty()).then_some(description)
 }

@@ -157,6 +157,7 @@ async fn call(name: &str, params: Value) -> String {
         cancel: CancellationToken::new(),
         conversation_id: None,
         asked: None,
+        agent: None,
     };
     shape(crate::tools::execute_tool(app.handle(), &ctx, name, &params).await).to_string()
 }
