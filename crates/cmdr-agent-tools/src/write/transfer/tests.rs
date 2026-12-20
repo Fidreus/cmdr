@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use cmdr_fs::testing::wait_until_async;
 use cmdr_operations::host::OperationEventSink;
-use cmdr_operations::testing::{CollectorEventSink, TestOperations};
+use cmdr_operations::testing::{CollectorEventSink, TestOperationLog, TestOperations};
 use cmdr_operations::{SkipCause, SkippedItems};
 use serde_json::{Value, json};
 
@@ -37,13 +37,29 @@ pub(in crate::write) struct Rig {
 }
 
 pub(in crate::write) fn rig() -> Rig {
+    build_rig(None)
+}
+
+/// [`rig`] with a real operation journal, so a cell reads the rows a call leaves and rolls one back.
+pub(in crate::write) fn rig_with_journal(label: &str) -> (Rig, TestOperationLog) {
+    let log = TestOperationLog::opened(label);
+    let rig = build_rig(Some(&log));
+    (rig, log)
+}
+
+fn build_rig(log: Option<&TestOperationLog>) -> Rig {
     let sink = Arc::new(CollectorEventSink::new());
     let gate = Arc::new(FsGate::default());
     let (factory_sink, hook) = (sink.clone(), leave_out_hook(gate.clone() as Arc<dyn ContentGate>));
+    let journal = log.map(|log| log.log().clone());
     let engine = TestOperations::with(|builder| {
-        builder
+        let builder = builder
             .operation_sinks(Box::new(move || factory_sink.clone() as Arc<dyn OperationEventSink>))
-            .protected_entries(hook)
+            .protected_entries(hook);
+        match journal {
+            Some(journal) => builder.operation_log(journal),
+            None => builder,
+        }
     });
     engine.register_local_root();
     let host = write_host_gated(
@@ -100,6 +116,33 @@ impl Rig {
         !self.sink.settled.lock().expect("no poison").is_empty()
             || !self.sink.progress.lock().expect("no poison").is_empty()
     }
+}
+
+/// The journal row of operation `id` once it's done.
+pub(in crate::write) async fn done_row(log: &TestOperationLog, id: &str) -> cmdr_operation_log::store::OperationRow {
+    use cmdr_operation_log::store::{open_read_connection, read_operation};
+    use cmdr_operation_log::types::ExecutionStatus;
+    let db = log.db().to_path_buf();
+    wait_until_async(WAIT, "the journal row to settle", || {
+        open_read_connection(&db)
+            .ok()
+            .and_then(|conn| read_operation(&conn, id).ok().flatten())
+            .is_some_and(|row| row.execution_status == ExecutionStatus::Done)
+    })
+    .await;
+    let conn = open_read_connection(&db).expect("read connection");
+    read_operation(&conn, id).expect("read").expect("a row")
+}
+
+/// Roll operation `id` back, as a caller `initiator` would, and wait for it.
+pub(in crate::write) async fn roll_back(rig: &Rig, id: &str) -> cmdr_operations::UndoReport {
+    rig._engine
+        .undo_operations(
+            &[cmdr_operation_log::types::OperationId::from_wire(id)],
+            cmdr_operation_log::types::Initiator::Agent,
+            Arc::new(CollectorEventSink::new()) as Arc<dyn OperationEventSink>,
+        )
+        .await
 }
 
 /// A refusal's code, token, and data.

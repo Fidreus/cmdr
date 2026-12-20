@@ -945,4 +945,26 @@ mcp_tools! {
         ask: ask_plans::plan_copy_items,
         run: host_params cmdr_agent_tools::write::copy_items
     },
+    "move_items" => {
+        id: MoveItems,
+        brief: "Move files and folders into a folder by path. A person confirms first.",
+        desc: "Move up to 200 items (one volume) into a folder by path. A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) leaves an item whose name is taken where it is; keepBoth lands it as 'name (1)'. Never overwrites or follows a link inside a folder, and a folder meeting a same-named folder stays where it is. A folder holding protected entries (credentials, .env) moves only with the person's yes to them (between volumes they stay behind), and Cmdr's own data never moves: operation_status outcome.leftOut lists what stayed (null: unknown, check the source), so tell the user. operations_rollback can undo it (dryRun's reversibility says). dryRun true plans only.",
+        schema: cmdr_agent_tools::schemas::move_items(),
+        subject: SubjectSpec::None,
+        access: Access::Sensitive,
+        load: Load::Deferred,
+        ask: ask_plans::plan_move_items,
+        run: host_params cmdr_agent_tools::write::move_items
+    },
+    "trash_items" => {
+        id: TrashItems,
+        brief: "Move files and folders to the Trash by path. A person confirms first.",
+        desc: "Move up to 200 items (one volume) to the Trash by path, never a permanent delete. A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). A place with no Trash (a network share, a phone, a server, inside an archive) is refused (noTrashHere) and nothing is deleted. A folder holding protected entries (credentials, .env) goes only with the person's yes to them, and Cmdr's own data never does. operations_rollback puts it back (dryRun's reversibility says; on Linux it can't say before). dryRun true plans only.",
+        schema: cmdr_agent_tools::schemas::trash_items(),
+        subject: SubjectSpec::None,
+        access: Access::Sensitive,
+        load: Load::Deferred,
+        ask: ask_plans::plan_trash_items,
+        run: host_params cmdr_agent_tools::write::trash_items
+    },
 }

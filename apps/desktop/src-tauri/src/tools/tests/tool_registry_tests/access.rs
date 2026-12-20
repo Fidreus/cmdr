@@ -91,6 +91,8 @@ const EXPECTED_SENSITIVE_TOOL_NAMES: &[&str] = &[
     "remove_manual_server",
     "indexing",
     "copy_items",
+    "move_items",
+    "trash_items",
 ];
 
 /// Tools that go past a person, or would. Each entry's reason is the one line in the table.

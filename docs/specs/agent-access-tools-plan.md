@@ -674,6 +674,29 @@ adds no check of its own and every copy goes through M8b1's gate and scoped yes.
   move failing partway keeps its source; a race-born folder stops before the merge (M10a's rule, end to end).
 - **DONE**: move and trash by path in the dev app, rolled back from the window.
 
+**Built (2026-12-20), and where the code corrected the plan**: `move_items` is `src/write/move_items.rs`, the same thin
+typed `Tool` as `copy_items` over `TransferKind::Move` (the layer already held the move's gate, its scoped yes, the
+folder skip, and the rename walk from M8b1 and M10a); `trash_items` is `src/write/trash.rs`.
+
+- **Trash has no destination, so it has its own request and plan** (`TrashRequest`, `trash::plan`, the ask's
+  `plan_trash`), reusing the layer's steps (`place_source_groups`, `intent_to_run`, `held_to_the_yes`, `answers_for`,
+  `fingerprint`) and `TransferRefusal`, which gained `noTrashHere` (registered in `refusal_tokens.rs`). A trash's
+  sources go through `check_leaving_sources`; the engine's own verdict says where there is no Trash (`NoTrashHere`), and
+  a routed or unresolved source (an archive) refuses the same, in the plan, so the ask and `dryRun` refuse it too.
+- **Correction: the engine had no trash walk.** The plan said a trash "walks with `protected_a_move_carries`'s rule or
+  asks", but only a rename walked, and a trash took `.env` and `.ssh` under a folder along silently. Now
+  `local_trash_start` walks every folder source after admission and refuses `HoldsProtected` on an entry the person's
+  yes didn't cover, before `trashItemAtURL` runs (an agent's trash only: a person's never walks), and
+  `protected_a_move_carries` takes an optional destination, none meaning a trash (a fold, to keep the `Operations`
+  surface at its ceiling). A trash lands nowhere a rule names, so no landing is asked about.
+- **Correction: `StartAnswers` reaches a trash** through `WriteOperationConfig::answers` (it was always a field):
+  `requires_rollbackable` for a macOS trash, `agreed` for the walk. The start passes them as it does for a copy.
+- **Not in the tool cells**: a cross-filesystem move (a scratch folder is one filesystem; `move_agent_tests.rs` pins a
+  Skip keeping the source and a clash born after the check, end to end through the engine) and a cancel mid-move
+  (`journal_capture_volume_tests`). Real-trash cells are macOS only and hold a `TrashCleanup`.
+- Review-worthy: `noTrashHere` also answers an archive source and an unresolved place, since an agent's trash never
+  becomes a zip edit or a guess. The surface ceiling grew by five items (two schema fns, two handlers, `plan_trash`).
+
 ### M9b: `rename_items` and `compress_items`
 
 - **Scope**: `rename_items`: `renames: [{ path, newName }]` (1–10,000, one parent volume), one row through

@@ -128,6 +128,40 @@ pub(crate) enum Planned {
     Miss(Box<PlacedMiss>),
 }
 
+/// Every source is an item inside a folder: a volume's root has no name, so nothing could judge
+/// where it lands, and no write takes one.
+pub(super) fn items_inside_a_folder<R>(source_paths: &[AppPathBuf]) -> Result<(), Failure<R>> {
+    match source_paths.iter().any(|path| path.file_name().is_none()) {
+        true => Err(Failure::InvalidParam {
+            field: "paths",
+            takes: Some("items inside a folder, never a volume's root"),
+        }),
+        false => Ok(()),
+    }
+}
+
+/// Place every source path on a live volume, grouped by volume. A path that can't be placed is
+/// the miss the call answers (an answer, not a failure).
+pub(super) fn place_source_groups(
+    facts: &crate::place::VolumeFacts,
+    volume_id: Option<&String>,
+    paths: &[WriteSourceText],
+) -> Result<BTreeMap<String, Vec<Location>>, Box<PlacedMiss>> {
+    let mut groups: BTreeMap<String, Vec<Location>> = BTreeMap::new();
+    for path in paths {
+        let input = LocationInput {
+            volume_id: volume_id_of(volume_id.cloned()),
+            path: path.0.clone(),
+        };
+        let placed = place(facts, &input, Side::Source)?;
+        groups
+            .entry(placed.location.volume_id.clone())
+            .or_default()
+            .push(placed.location);
+    }
+    Ok(groups)
+}
+
 /// Plan a transfer: place, gate, hold, fingerprint, and ask the engine about undo.
 pub(crate) async fn plan(
     host: &Host,
@@ -157,30 +191,15 @@ pub(crate) async fn plan(
     };
 
     // One source volume per call: one call is one operation and one undo.
-    let mut groups: BTreeMap<String, Vec<Location>> = BTreeMap::new();
-    for path in &request.paths {
-        let input = LocationInput {
-            volume_id: volume_id_of(request.volume_id.clone()),
-            path: path.0.clone(),
-        };
-        match place(&facts, &input, Side::Source) {
-            Ok(placed) => groups
-                .entry(placed.location.volume_id.clone())
-                .or_default()
-                .push(placed.location),
-            Err(miss) => return Ok(Planned::Miss(miss)),
-        }
-    }
+    let groups = match place_source_groups(&facts, request.volume_id.as_ref(), &request.paths) {
+        Ok(groups) => groups,
+        Err(miss) => return Ok(Planned::Miss(miss)),
+    };
     let (volume_id, sources, source_paths) =
         sources_on_one_volume(groups, |groups| TransferRefusal::SourcesSpanVolumes { groups })?;
 
     // A volume's root has no name to land under, so no landing could be judged for it.
-    if source_paths.iter().any(|path| path.file_name().is_none()) {
-        return Err(Failure::InvalidParam {
-            field: "paths",
-            takes: Some("items inside a folder, never a volume's root"),
-        });
-    }
+    items_inside_a_folder(&source_paths)?;
 
     // The sensitive gate, before anything is read or fingerprinted.
     check_sources(&**gate, &sources).await.map_err(Failure::Tool)?;
@@ -213,7 +232,7 @@ pub(crate) async fn plan(
             .await
             .map_err(|unchecked| Failure::Tool(TransferRefusal::SourceUnchecked { path: unchecked.path }))?,
     };
-    for caution in carried_cautions(&**gate, &sources, &destination, &carried)
+    for caution in carried_cautions(&**gate, &sources, Some(&destination), &carried)
         .await
         .map_err(Failure::Tool)?
     {
@@ -248,18 +267,23 @@ pub(crate) async fn plan(
 /// ground among them. The private kind is worded as the gate names the first such entry. Cmdr's
 /// own data under a source refuses outright; one landing in Cmdr's data is no question, since the
 /// engine leaves it out whoever agrees.
-async fn carried_cautions(
+pub(super) async fn carried_cautions(
     gate: &dyn crate::host::ContentGate,
     sources: &[Location],
-    destination: &Location,
+    destination: Option<&Location>,
     carried: &[CarriedProtected],
 ) -> Result<Vec<Caution>, TransferRefusal> {
     let mut cautions = Vec::new();
-    let folder = destination.path.trim_end_matches('/');
     for source in sources {
-        let landing = format!("{folder}/{}", leaf_of(&source.path));
+        // A trash has no destination: only what the source holds is asked.
+        let landing = destination
+            .map(|destination| format!("{}/{}", destination.path.trim_end_matches('/'), leaf_of(&source.path)));
         for holds in [true, false] {
-            let root = if holds { source.path.as_str() } else { landing.as_str() };
+            let root = match (holds, &landing) {
+                (true, _) => source.path.as_str(),
+                (false, Some(landing)) => landing.as_str(),
+                (false, None) => continue,
+            };
             let found: Vec<&CarriedProtected> = carried
                 .iter()
                 .filter(|hit| matches!(hit, CarriedProtected::Holds { .. }) == holds && at_or_under(hit.path(), root))
@@ -346,7 +370,7 @@ pub(super) fn leaf_of(path: &str) -> &str {
 /// kinds (a source above an anchored rule, an existing landing a folder merges into), and every
 /// entry the plan's walk found, exactly (a caution about those names its item, never the whole
 /// item's ground). Empty with nobody asked.
-fn agreed_ground(intent: &WriteIntent) -> AgreedGround {
+pub(super) fn agreed_ground(intent: &WriteIntent) -> AgreedGround {
     let mut agreed = AgreedGround::nothing();
     for caution in &intent.cautions {
         let (Caution::HoldsProtected {
@@ -484,7 +508,7 @@ fn leaf_names(sources: &[AppPathBuf]) -> Vec<String> {
 
 /// What each source is right now, as the engine's binding reads it. A source that can't be read
 /// refuses, ❌ never silently dropped: a transfer of nothing must not answer "started".
-async fn fingerprint(
+pub(super) async fn fingerprint(
     engine: &cmdr_operations::Operations,
     volume_id: &str,
     paths: &[AppPathBuf],
@@ -514,7 +538,7 @@ async fn fingerprint(
 
 /// The clash answer an intent's policy runs as. A policy no agent start may use is the host's
 /// break, never a quiet downgrade.
-fn clash_answer<R>(policy: ConflictResolution) -> Result<ClashAnswer, Failure<R>> {
+pub(super) fn clash_answer<R>(policy: ConflictResolution) -> Result<ClashAnswer, Failure<R>> {
     match policy {
         ConflictResolution::Skip => Ok(ClashAnswer::Skip),
         ConflictResolution::Rename => Ok(ClashAnswer::KeepBoth),
@@ -530,7 +554,7 @@ fn clash_answer<R>(policy: ConflictResolution) -> Result<ClashAnswer, Failure<R>
 /// the walk found; the engine lets nothing else through). With nobody asked, nothing. A transfer a
 /// person agreed to with a
 /// "not rollbackable" or "unknown" verdict showing runs without the promise.
-fn answers_for(on_clash: ClashAnswer, intent: &WriteIntent, agreed: bool) -> StartAnswers {
+pub(super) fn answers_for(on_clash: ClashAnswer, intent: &WriteIntent, agreed: bool) -> StartAnswers {
     StartAnswers {
         on_clash,
         requires_rollbackable: matches!(intent.reversibility, Reversibility::FullyRollbackable),
@@ -542,6 +566,51 @@ fn answers_for(on_clash: ClashAnswer, intent: &WriteIntent, agreed: bool) -> Sta
         // (`intent::plan` asks `plan_reversibility` with the same bit).
         skips_folder_merges: true,
     }
+}
+
+/// The intent a start runs: what a person agreed to when they were asked (❌ never re-derived from
+/// the params), else a fresh plan, or the miss the call answers. `planned` is the plan a start
+/// without a yes would run, and a yes about another kind of write never runs as this one.
+pub(super) async fn intent_to_run(
+    call: &CallCtx,
+    kind: PlannedWrite,
+    planned: impl Future<Output = Result<Planned, Failure<TransferRefusal>>>,
+) -> Result<Result<WriteIntent, Box<PlacedMiss>>, Failure<TransferRefusal>> {
+    match &call.consent {
+        Consent::Agreed(agreed) if agreed.kind == kind => Ok(Ok((**agreed).clone())),
+        Consent::Agreed(_) => Err(Failure::internal(
+            "the question the person answered was about another kind of write",
+        )),
+        Consent::NobodyToAsk | Consent::NotAsked => match planned.await? {
+            // The ask found nothing to ask about (an end it couldn't place), and now every end
+            // places: a person was never shown this, so it doesn't run.
+            Planned::Ready(_) if matches!(call.consent, Consent::NotAsked) => {
+                Err(Failure::Tool(TransferRefusal::ChangedWhileAsking))
+            }
+            Planned::Ready(intent) => Ok(Ok(*intent)),
+            Planned::Miss(miss) => Ok(Err(miss)),
+        },
+    }
+}
+
+/// The yes holds: no caution the start finds now (`fresh`) is missing from what the question
+/// showed, and an intent with cautions only runs with a person's yes behind it.
+pub(super) fn held_to_the_yes(
+    call: &CallCtx,
+    intent: &WriteIntent,
+    fresh: Vec<Caution>,
+) -> Result<(), TransferRefusal> {
+    let new_ground = fresh.iter().any(|caution| !intent.cautions.contains(caution));
+    if new_ground || (!intent.cautions.is_empty() && call.agreed().is_none()) {
+        let mut cautions = fresh;
+        for caution in &intent.cautions {
+            if !cautions.contains(caution) {
+                cautions.push(caution.clone());
+            }
+        }
+        return Err(TransferRefusal::NeedsPerson { cautions });
+    }
+    Ok(())
 }
 
 /// Start the transfer, from what a person agreed to when they were asked, else from a fresh plan.
@@ -583,23 +652,9 @@ pub(super) async fn start(
     let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
     let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
 
-    let intent = match &call.consent {
-        // What the person said yes to. ❌ Never re-derived from the request.
-        Consent::Agreed(agreed) if agreed.kind == kind.planned() => (**agreed).clone(),
-        Consent::Agreed(_) => {
-            return Err(Failure::internal(
-                "the question the person answered was about another kind of write",
-            ));
-        }
-        Consent::NobodyToAsk | Consent::NotAsked => match plan(host, kind, request).await? {
-            // The ask found nothing to ask about (an end it couldn't place), and now every end
-            // places: a person was never shown this, so it doesn't run.
-            Planned::Ready(_) if matches!(call.consent, Consent::NotAsked) => {
-                return Err(Failure::Tool(TransferRefusal::ChangedWhileAsking));
-            }
-            Planned::Ready(intent) => *intent,
-            Planned::Miss(miss) => return Ok(TransferAnswer::Miss(miss)),
-        },
+    let intent = match intent_to_run(call, kind.planned(), plan(host, kind, request)).await? {
+        Ok(intent) => intent,
+        Err(miss) => return Ok(TransferAnswer::Miss(miss)),
     };
     let (Some(destination), Some(planned_identity), Some(expected)) = (
         intent.destination.clone(),
@@ -640,16 +695,7 @@ pub(super) async fn start(
         &leaves,
     )
     .await?;
-    let new_ground = cautions.iter().any(|caution| !intent.cautions.contains(caution));
-    if new_ground || (!intent.cautions.is_empty() && call.agreed().is_none()) {
-        let mut cautions = cautions;
-        for caution in &intent.cautions {
-            if !cautions.contains(caution) {
-                cautions.push(caution.clone());
-            }
-        }
-        return Err(Failure::Tool(TransferRefusal::NeedsPerson { cautions }));
-    }
+    held_to_the_yes(call, &intent, cautions).map_err(Failure::Tool)?;
 
     let sink = engine
         .host()

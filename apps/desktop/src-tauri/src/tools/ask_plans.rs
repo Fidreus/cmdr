@@ -552,15 +552,47 @@ pub(super) async fn plan_path_write<R: Runtime>(app: &AppHandle<R>, kind: Transf
 /// `copy_items`' `ask:` entry. A `dryRun` starts nothing, so it asks nobody: the call plans the
 /// same copy (the same gate refuses what the real one would) and answers the plan.
 pub(super) async fn plan_copy_items<R: Runtime>(app: &AppHandle<R>, _ctx: &ToolCtx, params: &Value) -> AskPlan {
-    if params.get("dryRun").and_then(Value::as_bool) == Some(true) {
+    if is_dry_run(params) {
         return AskPlan::NoAsk;
     }
     plan_path_write(app, TransferKind::Copy, params).await
 }
 
+/// `move_items`' `ask:` entry, the same shape as `copy_items`'.
+pub(super) async fn plan_move_items<R: Runtime>(app: &AppHandle<R>, _ctx: &ToolCtx, params: &Value) -> AskPlan {
+    if is_dry_run(params) {
+        return AskPlan::NoAsk;
+    }
+    plan_path_write(app, TransferKind::Move, params).await
+}
+
+/// `trash_items`' `ask:` entry: the crate's trash plan (it refuses a place with no Trash, and
+/// walks a folder for what it carries along), and the question shows it.
+pub(super) async fn plan_trash_items<R: Runtime>(app: &AppHandle<R>, _ctx: &ToolCtx, params: &Value) -> AskPlan {
+    if is_dry_run(params) {
+        return AskPlan::NoAsk;
+    }
+    trash_write_plan(&super::hosted::host(app), params).await
+}
+
+fn is_dry_run(params: &Value) -> bool {
+    params.get("dryRun").and_then(Value::as_bool) == Some(true)
+}
+
 /// [`plan_path_write`] over a host of the caller's choosing (the tests' own).
 pub(super) async fn path_write_plan(host: &cmdr_agent_tools::Host, kind: TransferKind, params: &Value) -> AskPlan {
-    let intent = match cmdr_agent_tools::write::plan_transfer(host, kind, params).await {
+    ask_about(cmdr_agent_tools::write::plan_transfer(host, kind, params).await).await
+}
+
+/// A trash's question, over a host of the caller's choosing.
+pub(super) async fn trash_write_plan(host: &cmdr_agent_tools::Host, params: &Value) -> AskPlan {
+    ask_about(cmdr_agent_tools::write::plan_trash(host, params).await).await
+}
+
+/// The question a crate's plan becomes: the facts a person is shown, a refusal before anyone is
+/// asked, or nothing to ask (an end that couldn't be placed).
+async fn ask_about(planned: Result<Option<WriteIntent>, cmdr_agent_tools::ToolFailure>) -> AskPlan {
+    let intent = match planned {
         Ok(Some(intent)) => intent,
         Ok(None) => return AskPlan::NoAsk,
         Err(failure) => return AskPlan::Refuse(super::hosted::tool_error(failure)),

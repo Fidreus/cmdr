@@ -1202,11 +1202,17 @@ var surfaceGuardedCrates = []struct {
 		// The M8b2 review adds `Consent` (a call's standing on a person's yes: agreed, nobody to ask, or
 		// not asked), the type `CallCtx::consent` carries, so a host can build one, and `SkipList` (where a
 		// settled record's skip list stands: pending, known, or unrecorded), which a host's `SettledOp` carries: 57.
+		//
+		// M9a (#1993, `move_items` and `trash_items`) adds five fns: each tool's schema fn and handler
+		// fn, and `write::plan_trash`, the one the app's ask calls to plan a trash. A trash has no
+		// destination, so it can't ride `plan_transfer`'s request without a variant every transfer step
+		// would then have to refuse. Their requests, answers, and refusals stay crate-private. 57 root
+		// promises, 58 items.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
 			RootPromises:   57,
 			PublicModules:  5,
-			SubsystemItems: 53,
+			SubsystemItems: 58,
 		},
 	},
 }

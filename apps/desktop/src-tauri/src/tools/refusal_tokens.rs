@@ -186,6 +186,9 @@ pub(crate) const NEEDS_MOVE_DIALOG: RefusalToken = RefusalToken("needsMoveDialog
 /// `noSelection`: The tool acts on a pane's selection, and the pane has none.
 pub(crate) const NO_SELECTION: RefusalToken = RefusalToken("noSelection");
 
+/// `noTrashHere` (from `trash_items`): Nothing there can go to the Trash (a network share, a phone, a server, or inside an archive has none), and no agent deletes for good, so nothing happened; `path` names the item.
+pub(crate) const NO_TRASH_HERE: RefusalToken = RefusalToken("noTrashHere");
+
 /// `noWindow`: Cmdr has no window to ask in or act on right now.
 pub(crate) const NO_WINDOW: RefusalToken = RefusalToken("noWindow");
 
@@ -439,6 +442,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     NEEDS_MOVE_DIALOG,
     NEEDS_PERSON,
     NO_SELECTION,
+    NO_TRASH_HERE,
     NO_WINDOW,
     NO_PASSWORD_PROMPT,
     NO_PENDING_CONFLICT,

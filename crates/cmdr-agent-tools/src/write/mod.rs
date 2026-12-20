@@ -3,7 +3,10 @@
 //! - `create_folder` / `create_file`: one new entry in a folder, an instant managed op the
 //!   engine's own create journals.
 //! - `tag_items`: Finder color tags on files, written and journaled through the host's `Tags`.
-//! - `copy_items`: copies of items into a folder, over the transfer layer (`transfer.rs`).
+//! - `copy_items` / `move_items`: copies of items, or the items themselves, into a folder, over the
+//!   transfer layer (`transfer.rs`).
+//! - `trash_items`: items to the Trash where there is one, over the layer's gate for sources that
+//!   leave their place (`trash.rs`).
 //!
 //! Every write is planned as a [`WriteIntent`](crate::WriteIntent) first (`intent.rs`), so
 //! `dryRun` answers the plan and the real call runs from the same one. The verdict on whether
@@ -16,17 +19,22 @@ mod gate;
 #[cfg(test)]
 mod host_tests;
 mod intent;
+mod move_items;
 mod place;
 mod tag;
 mod transfer;
 mod transfer_answer;
 mod transfer_refusal;
+mod trash;
 
 pub use copy::copy_items;
 pub(crate) use create::{CreateFileRequest, CreateFolderRequest, CreateRefusal};
 pub use create::{create_file, create_folder};
+pub use move_items::move_items;
 pub use tag::tag_items;
 pub(crate) use tag::{TagItemsRequest, TagRefusal};
 pub(crate) use transfer::TransferRequest;
 pub use transfer::{TransferKind, plan_transfer, start_transfer};
 pub(crate) use transfer_refusal::TransferRefusal;
+pub(crate) use trash::TrashRequest;
+pub use trash::{plan_trash, trash_items};
