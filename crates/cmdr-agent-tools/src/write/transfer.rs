@@ -1,6 +1,6 @@
 //! The transfer layer: what a write that moves existing things (copy, move, and the tools after
-//! them) plans, asks about, and starts from. No user-visible tool sits on it yet; `copy_items` and
-//! `move_items` call [`plan`] and [`start`] below.
+//! them) plans, asks about, and starts from. `copy_items` (and `move_items` after it) calls [`plan`]
+//! and [`start`] below.
 //!
 //! **A transfer is planned once and runs from that plan.** [`plan`] places every end on a live
 //! volume, holds one source volume, runs the sensitive gate over every source and every place a
@@ -37,16 +37,17 @@ use cmdr_operations::{
 };
 use schemars::JsonSchema;
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use super::gate::{cautions_under, check_landing, check_leaving_sources, check_sources, hold_destination, identity_of};
-use super::intent::{ReversibilityView, plan as plan_reversibility};
+use super::intent::plan as plan_reversibility;
 use super::place::{PlacedMiss, Side, app_path, place, volume_facts, volume_id_of};
 use super::tag::sources_on_one_volume;
+use super::transfer_answer::{Meets, TransferAnswer, shape};
 use super::transfer_refusal::{SourceState, TransferRefusal};
-use crate::ctx::{CallCtx, Caution, ToolAnswer, ToolFailure, WriteIntent};
+use crate::ctx::{CallCtx, Caution, Consent, ToolAnswer, ToolFailure, WriteIntent};
 use crate::host::{Host, WriteTargetRefusal};
-use crate::json::{decode_request, failure_for, wire};
+use crate::json::{decode_request, failure_for};
 use crate::path_fields::{WriteSourceText, WriteTargetText};
 use crate::place::{Location, LocationInput};
 use crate::tool::Failure;
@@ -71,7 +72,7 @@ impl TransferKind {
         }
     }
 
-    fn token(self) -> &'static str {
+    pub(super) fn token(self) -> &'static str {
         match self {
             Self::Copy => "copy",
             Self::Move => "move",
@@ -114,6 +115,9 @@ pub(crate) struct TransferRequest {
     pub(crate) destination_volume_id: Option<String>,
     /// What a name already taken in the destination gets. Default skip.
     pub(crate) on_conflict: Option<OnConflict>,
+    /// true answers what would happen (where each item lands, what undo could reverse, any
+    /// protected ground a person would be asked about) and starts nothing.
+    pub(crate) dry_run: Option<bool>,
 }
 
 /// What planning found.
@@ -122,36 +126,6 @@ pub(crate) enum Planned {
     Ready(Box<WriteIntent>),
     /// An end couldn't be placed: an answer, not a failure.
     Miss(Box<PlacedMiss>),
-}
-
-/// What a start did.
-pub(crate) enum TransferAnswer {
-    /// The engine accepted it (queued or running): follow `operation_id`.
-    Started {
-        kind: TransferKind,
-        operation_id: String,
-        sources: usize,
-        reversibility: Reversibility,
-    },
-    /// An end couldn't be placed.
-    Miss(Box<PlacedMiss>),
-}
-
-fn shape(answer: TransferAnswer) -> Value {
-    match answer {
-        TransferAnswer::Miss(miss) => wire(&*miss),
-        TransferAnswer::Started {
-            kind,
-            operation_id,
-            sources,
-            reversibility,
-        } => wire(&json!({
-            "started": kind.token(),
-            "operationId": operation_id,
-            "sources": sources,
-            "reversibility": ReversibilityView::from(reversibility),
-        })),
-    }
 }
 
 /// Plan a transfer: place, gate, hold, fingerprint, and ask the engine about undo.
@@ -360,7 +334,7 @@ fn at_or_under(path: &str, place: &str) -> bool {
 }
 
 /// An app path's last name.
-fn leaf_of(path: &str) -> &str {
+pub(super) fn leaf_of(path: &str) -> &str {
     path.trim_end_matches('/').rsplit('/').next().unwrap_or(path)
 }
 
@@ -484,6 +458,18 @@ async fn is_folder(engine: &cmdr_operations::Operations, volume_id: &str, place:
     }
 }
 
+/// Whether anything is at `place` (app text) on `volume_id` now. A place that can't be read counts
+/// as taken: the stricter answer, since it can only add a skip to what the dry run says.
+async fn is_taken(engine: &cmdr_operations::Operations, volume_id: &str, place: &str) -> bool {
+    let Ok(path) = app_path::<TransferRefusal>(place, "paths") else {
+        return true;
+    };
+    match engine.resolve_source_volume(volume_id, Some(&path)).await {
+        Some((volume, _)) => volume.exists(&path).await,
+        None => true,
+    }
+}
+
 /// Each top-level item's own name: what lands in the destination.
 fn leaf_names(sources: &[AppPathBuf]) -> Vec<String> {
     sources
@@ -555,24 +541,58 @@ fn answers_for(on_clash: ClashAnswer, intent: &WriteIntent, agreed: bool) -> Sta
 }
 
 /// Start the transfer, from what a person agreed to when they were asked, else from a fresh plan.
-pub(crate) async fn start(
+pub(super) async fn start(
     host: &Host,
     call: &CallCtx,
     kind: TransferKind,
     request: &TransferRequest,
 ) -> Result<TransferAnswer, Failure<TransferRefusal>> {
+    // A dry run answers a fresh plan and starts nothing, whatever a person agreed to.
+    if request.dry_run == Some(true) {
+        return Ok(match plan(host, kind, request).await? {
+            Planned::Ready(intent) => {
+                let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
+                let destination = intent
+                    .destination
+                    .as_ref()
+                    .ok_or_else(|| Failure::internal("the transfer's intent lacks its destination"))?;
+                let folder = destination.path.trim_end_matches('/');
+                let mut meets = Vec::with_capacity(intent.sources.len());
+                for source in &intent.sources {
+                    let landing = format!("{folder}/{}", leaf_of(&source.path));
+                    meets.push(match is_taken(engine, &destination.volume_id, &landing).await {
+                        false => Meets::Nothing,
+                        true if intent.folders_merge
+                            && is_folder(engine, &source.volume_id, &source.path).await
+                            && is_folder(engine, &destination.volume_id, &landing).await =>
+                        {
+                            Meets::Folder
+                        }
+                        true => Meets::Taken,
+                    });
+                }
+                TransferAnswer::DryRun { kind, intent, meets }
+            }
+            Planned::Miss(miss) => TransferAnswer::Miss(miss),
+        });
+    }
     let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
     let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
 
-    let intent = match &call.agreed {
+    let intent = match &call.consent {
         // What the person said yes to. ❌ Never re-derived from the request.
-        Some(agreed) if agreed.kind == kind.planned() => agreed.clone(),
-        Some(_) => {
+        Consent::Agreed(agreed) if agreed.kind == kind.planned() => (**agreed).clone(),
+        Consent::Agreed(_) => {
             return Err(Failure::internal(
                 "the question the person answered was about another kind of write",
             ));
         }
-        None => match plan(host, kind, request).await? {
+        Consent::NobodyToAsk | Consent::NotAsked => match plan(host, kind, request).await? {
+            // The ask found nothing to ask about (an end it couldn't place), and now every end
+            // places: a person was never shown this, so it doesn't run.
+            Planned::Ready(_) if matches!(call.consent, Consent::NotAsked) => {
+                return Err(Failure::Tool(TransferRefusal::ChangedWhileAsking));
+            }
             Planned::Ready(intent) => *intent,
             Planned::Miss(miss) => return Ok(TransferAnswer::Miss(miss)),
         },
@@ -617,7 +637,7 @@ pub(crate) async fn start(
     )
     .await?;
     let new_ground = cautions.iter().any(|caution| !intent.cautions.contains(caution));
-    if new_ground || (!intent.cautions.is_empty() && call.agreed.is_none()) {
+    if new_ground || (!intent.cautions.is_empty() && call.agreed().is_none()) {
         let mut cautions = cautions;
         for caution in &intent.cautions {
             if !cautions.contains(caution) {
@@ -635,7 +655,7 @@ pub(crate) async fn start(
         answers: Some(answers_for(
             clash_answer(intent.policy)?,
             &intent,
-            call.agreed.is_some(),
+            call.agreed().is_some(),
         )),
         ..VolumeCopyConfig::default()
     };
@@ -705,4 +725,4 @@ pub async fn start_transfer(host: &Host, call: &CallCtx, kind: TransferKind, par
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

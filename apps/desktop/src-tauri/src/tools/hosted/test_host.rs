@@ -173,6 +173,6 @@ pub(crate) fn call() -> CallCtx {
         initiator: Initiator::Agent,
         cancel: CancellationToken::new(),
         started: true,
-        agreed: None,
+        consent: cmdr_agent_tools::Consent::NobodyToAsk,
     }
 }

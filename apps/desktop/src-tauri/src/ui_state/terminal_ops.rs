@@ -29,8 +29,8 @@
 //! that's acceptable — the await then returns an honest "unknown operationId"
 //! rather than a wrong answer.
 //!
-//! **The change signal** ([`subscribe`]) bumps after each [`record`] and each
-//! [`note_parked`] (the sink's conflict, sources-gone, and Locked-items emits,
+//! **The change signal** ([`subscribe`]) bumps after each [`settle`] (`write-settled`, which carries the
+//! skip list) and each [`note_parked`] (the sink's conflict, sources-gone, and Locked-items emits,
 //! `operations_host/sinks.rs`). It carries no payload: a waiter re-reads the
 //! state it cares about, so one signal serves every id.
 
@@ -38,7 +38,8 @@ use std::collections::VecDeque;
 use std::sync::{LazyLock, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use cmdr_agent_tools::SettledOp;
+use cmdr_agent_tools::{SettledOp, SkipList};
+use cmdr_operations::SkippedItems;
 use tokio::sync::watch;
 
 /// One settled operation: how it ended, as its terminal event said.
@@ -59,11 +60,20 @@ static BUFFER: LazyLock<Mutex<VecDeque<TerminalOp>>> = LazyLock::new(|| Mutex::n
 /// Bumped on every settle and every park; see the module doc.
 static CHANGES: LazyLock<watch::Sender<u64>> = LazyLock::new(|| watch::channel(0).0);
 
-/// Record a settled operation. Called from `TauriEventSink`'s terminal emit
-/// sites right where the `write-complete` / `write-cancelled` / `write-error`
-/// event fires, so MCP-visible state matches what the FE saw. The change signal
-/// fires after the entry is in, so a woken waiter finds it.
+/// Record a settled operation and wake waiters, as the entry stands (tests only: the app records
+/// through [`record_quietly`] and [`settle`]).
+#[cfg(test)]
 pub fn record(operation_id: &str, outcome: SettledOp) {
+    record_quietly(operation_id, outcome);
+    bump();
+}
+
+/// Record an ending without waking waiters, called from `TauriEventSink`'s terminal emit sites right
+/// where `write-complete` / `write-cancelled` / `write-error` fires. The entry's skip list is
+/// [`SkipList::Pending`], which `operation_status` reads as "not at rest yet", until `write-settled`
+/// follows (always: the engine's settled guard fires once per operation) and [`settle`] fills it in
+/// and wakes waiters, so no read answers "completed" before the skip list is in.
+pub fn record_quietly(operation_id: &str, outcome: SettledOp) {
     let settled_at_unix_ms = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
@@ -82,6 +92,20 @@ pub fn record(operation_id: &str, outcome: SettledOp) {
             buf.pop_front();
         }
         buf.push_back(entry);
+    }
+}
+
+/// `write-settled` reached the ring: attach what the operation left out to its entry (when the
+/// ring still holds it), and wake waiters.
+pub fn settle(operation_id: &str, skipped: Option<SkippedItems>) {
+    {
+        let mut buf = match BUFFER.lock() {
+            Ok(b) => b,
+            Err(poisoned) => poisoned.into_inner(),
+        };
+        if let Some(entry) = buf.iter_mut().rev().find(|op| op.operation_id == operation_id) {
+            entry.outcome.skipped = skipped.map_or(SkipList::Unrecorded, SkipList::Known);
+        }
     }
     bump();
 }
@@ -140,6 +164,7 @@ mod tests {
                 files_skipped: None,
                 bytes_done: None,
                 error: None,
+                skipped: SkipList::Unrecorded,
             },
         );
     }

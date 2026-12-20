@@ -15,16 +15,22 @@
 
 use super::analytics::emit_completion_analytics;
 use crate::ui_state::terminal_ops;
-use cmdr_agent_tools::{SettledEnding, SettledOp};
+use cmdr_agent_tools::{SettledEnding, SettledOp, SkipList};
 use cmdr_operation_log::types::OperationId;
-use cmdr_operations::{Operations, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent, WriteSettledEvent};
+use cmdr_operations::{
+    Operations, SkippedItems, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent, WriteSettledEvent,
+};
 
 /// The app side effects a terminal event can carry, one method each.
 pub(crate) trait TerminalEffects {
     /// PII-free completion analytics for a progressed op.
     fn completion_analytics(&self, event: &WriteCompleteEvent);
-    /// MCP's terminal ring, which `await operation_complete` and `operation_status` read.
+    /// MCP's terminal ring, which `await operation_complete` and `operation_status` read. It
+    /// signals no waiter yet: the skip list arrives with `write-settled` ([`Self::note_settled`]),
+    /// and a waiter woken before it would read "completed" with nothing left out.
     fn record_terminal(&self, operation_id: &str, outcome: SettledOp);
+    /// `write-settled`: the skip list joins the ring entry, then waiters wake.
+    fn note_settled(&self, operation_id: &str, skipped: Option<SkippedItems>);
     /// The one log line that keeps a failure's technical reason.
     fn warn_failure(&self, event: &WriteErrorEvent);
     /// The manager's out-of-band failure list.
@@ -50,7 +56,11 @@ impl TerminalEffects for AppTerminalEffects<'_> {
     }
 
     fn record_terminal(&self, operation_id: &str, outcome: SettledOp) {
-        terminal_ops::record(operation_id, outcome);
+        terminal_ops::record_quietly(operation_id, outcome);
+    }
+
+    fn note_settled(&self, operation_id: &str, skipped: Option<SkippedItems>) {
+        terminal_ops::settle(operation_id, skipped);
     }
 
     fn warn_failure(&self, event: &WriteErrorEvent) {
@@ -135,6 +145,7 @@ pub(crate) fn complete(fx: &impl TerminalEffects, event: WriteCompleteEvent, emi
             files_skipped: Some(event.files_skipped as u64),
             bytes_done: Some(event.bytes_processed),
             error: None,
+            skipped: SkipList::Pending,
         },
     );
     // The copy out of a promised drop's folder is done with it.
@@ -155,6 +166,7 @@ pub(crate) fn cancelled(fx: &impl TerminalEffects, event: WriteCancelledEvent, e
             files_skipped: None,
             bytes_done: None,
             error: None,
+            skipped: SkipList::Pending,
         },
     );
     fx.release_drop_folder(&event.operation_id);
@@ -176,6 +188,7 @@ pub(crate) fn error(fx: &impl TerminalEffects, event: WriteErrorEvent, emit: imp
             files_skipped: None,
             bytes_done: stop.map(|at| at.bytes_done),
             error: Some(event.error.clone()),
+            skipped: SkipList::Pending,
         },
     );
     fx.settle_clipboard_cut(&event.operation_id, false);
@@ -187,8 +200,9 @@ pub(crate) fn error(fx: &impl TerminalEffects, event: WriteErrorEvent, emit: imp
     emit(event);
 }
 
-/// `write-settled`: the free-space hint, then the emit.
+/// `write-settled`: the skip list into the ring and the waiters woken, the free-space hint, then the emit.
 pub(crate) fn settled(fx: &impl TerminalEffects, event: WriteSettledEvent, emit: impl FnOnce(WriteSettledEvent)) {
+    fx.note_settled(&event.operation_id, event.skipped.clone());
     fx.expect_space_change();
     emit(event);
 }

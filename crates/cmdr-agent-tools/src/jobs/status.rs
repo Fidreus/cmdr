@@ -27,7 +27,7 @@ use serde_json::{Map, Value, json};
 
 use super::log::journaled_operation;
 use crate::ctx::{CallCtx, ToolAnswer};
-use crate::host::{Host, SettledEnding, SettledOp, SettledOps};
+use crate::host::{Host, SettledEnding, SettledOp, SettledOps, SkipList};
 use crate::json;
 use crate::tool::{Failure, NoRefusal, Tool};
 
@@ -200,6 +200,7 @@ struct Outcome {
     files_skipped: Option<u64>,
     bytes_done: Option<u64>,
     error: Option<Value>,
+    skipped: SkipList,
 }
 
 impl Outcome {
@@ -209,6 +210,7 @@ impl Outcome {
             files_done: op.files_done,
             files_skipped: op.files_skipped,
             bytes_done: op.bytes_done,
+            skipped: op.skipped,
             error: op.error.and_then(|error| serde_json::to_value(error).ok()),
         }
     }
@@ -227,6 +229,7 @@ impl Outcome {
             files_skipped: None,
             bytes_done: None,
             error: None,
+            skipped: SkipList::Unrecorded,
         })
     }
 }
@@ -274,7 +277,14 @@ async fn read_status(host: &Host, settled_ops: &dyn SettledOps, op_id: &str) -> 
 
     let mut kind = settled.as_ref().map(|op| op.operation_type);
     let state = if let Some(op) = settled {
-        State::Settled(Outcome::from_settled(op))
+        // Its ending is in the ring but `write-settled` hasn't followed: the skip list isn't in
+        // yet, so it isn't at rest. ❌ Never fall through to the journal, which may already say
+        // `Done` and would answer "completed" with nothing said about what stayed behind.
+        if op.skipped == SkipList::Pending {
+            State::Running
+        } else {
+            State::Settled(Outcome::from_settled(op))
+        }
     } else if let Some(op) = &live {
         kind = Some(op.operation_type);
         match op.status {
@@ -288,6 +298,7 @@ async fn read_status(host: &Host, settled_ops: &dyn SettledOps, op_id: &str) -> 
                 files_skipped: None,
                 bytes_done: None,
                 error: op.error.as_ref().and_then(|error| serde_json::to_value(error).ok()),
+                skipped: SkipList::Unrecorded,
             }),
             LifecycleStatus::Done => State::Settled(ending_only(SettledEnding::Completed)),
             LifecycleStatus::Cancelled => State::Settled(ending_only(SettledEnding::Cancelled)),
@@ -319,6 +330,7 @@ fn ending_only(ending: SettledEnding) -> Outcome {
         files_skipped: None,
         bytes_done: None,
         error: None,
+        skipped: SkipList::Unrecorded,
     }
 }
 
@@ -360,7 +372,8 @@ impl StatusView {
             out.insert("pendingQuestion".into(), json!(question.token()));
         }
         if let State::Settled(outcome) = &self.state {
-            out.insert("outcome".into(), outcome_json(outcome));
+            let kind = self.kind.or_else(|| self.journal.as_ref().map(journal_kind));
+            out.insert("outcome".into(), outcome_json(outcome, kind));
         }
         if !matches!(self.state, State::Unknown) {
             self.insert_rollback(&mut out);
@@ -442,8 +455,11 @@ fn progress_json(status: &OperationStatus) -> Value {
     Value::Object(out)
 }
 
-/// A settled operation's outcome. A count its source doesn't keep is left out, ❌ never a 0.
-fn outcome_json(outcome: &Outcome) -> Value {
+/// A settled operation's outcome. A count its source doesn't keep is left out, ❌ never a 0. What stayed
+/// behind is the exception: a copy or move always says (`leftOut`, an object, `total: 0` included),
+/// and `null` when Cmdr no longer knows (the ring forgot it and the journal keeps no list), so
+/// silence never reads as "everything was copied".
+fn outcome_json(outcome: &Outcome, kind: Option<WriteOperationType>) -> Value {
     let mut out = Map::new();
     out.insert("ending".into(), json!(outcome.ending.token()));
     if let Some(files) = outcome.files_done {
@@ -458,6 +474,24 @@ fn outcome_json(outcome: &Outcome) -> Value {
     }
     if let Some(error) = &outcome.error {
         out.insert("error".into(), error.clone());
+    }
+    // What stayed behind and why, so an agent never tells a person that a folder was copied when
+    // its credentials weren't. `total` counts past the cap `items` is cut to.
+    let keeps_a_list = matches!(kind, Some(WriteOperationType::Copy | WriteOperationType::Move));
+    match &outcome.skipped {
+        SkipList::Known(skipped) => {
+            out.insert(
+                "leftOut".into(),
+                json!({
+                    "total": skipped.total,
+                    "items": skipped.items.iter().map(|item| json!({ "path": item.path, "reason": item.reason })).collect::<Vec<_>>(),
+                }),
+            );
+        }
+        SkipList::Pending | SkipList::Unrecorded if keeps_a_list => {
+            out.insert("leftOut".into(), Value::Null);
+        }
+        SkipList::Pending | SkipList::Unrecorded => {}
     }
     Value::Object(out)
 }

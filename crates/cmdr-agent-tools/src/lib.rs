@@ -41,11 +41,11 @@ pub mod write;
 pub use budget::{
     CHARS_PER_TOKEN_ESTIMATE, FittedItems, estimate_serialized_tokens, estimate_tokens_str, fit_to_result_budget,
 };
-pub use ctx::{CallCtx, Caution, ToolAnswer, ToolFailure, WriteIntent};
+pub use ctx::{CallCtx, Caution, Consent, ToolAnswer, ToolFailure, WriteIntent};
 pub use host::{
     About, AboutLookup, ContentGate, DiskAccess, DiskAccessFact, Host, HostBuilder, IndexReads, IndexVolumeFact,
     LiveListing, LiveSearch, LiveSearchError, OperationLogReads, PlaceIdentity, SettledEnding, SettledOp, SettledOps,
-    Space, TagAction, TagChange, TagColor, TagSkip, TagSkipReason, Tags, TagsWritten, VolumeFactsSource,
+    SkipList, Space, TagAction, TagChange, TagColor, TagSkip, TagSkipReason, Tags, TagsWritten, VolumeFactsSource,
     WriteTargetRefusal, leave_out_hook,
 };
 pub use index_status::{freshness_token, status_token};

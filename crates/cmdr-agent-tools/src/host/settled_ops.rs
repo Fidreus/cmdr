@@ -5,7 +5,7 @@
 //! host recorded it (the app's terminal ring, `ui_state/terminal_ops.rs`). The signal is what
 //! lets `operation_status` wait without polling.
 
-use cmdr_operations::{WriteOperationError, WriteOperationType};
+use cmdr_operations::{SkippedItems, WriteOperationError, WriteOperationType};
 use tokio::sync::watch;
 
 /// The host's record of settled operations, and the change signal over it.
@@ -35,6 +35,21 @@ pub struct SettledOp {
     pub bytes_done: Option<u64>,
     /// Why it stopped, for a failed one: the engine's typed reason.
     pub error: Option<WriteOperationError>,
+    /// What it left out, and why (a protected entry, a link, a name already taken).
+    pub skipped: SkipList,
+}
+
+/// Where a settled operation's skip list stands. It arrives with `write-settled`, after the
+/// ending, so the host's record spends a moment [`Pending`](Self::Pending), and a read in that
+/// moment must not answer "completed" as if nothing stayed behind.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SkipList {
+    /// The ending is recorded and `write-settled` hasn't followed yet: the operation isn't at rest.
+    Pending,
+    /// What it left out: `total: 0` means nothing, which is an answer too.
+    Known(SkippedItems),
+    /// This operation keeps no list (a delete, a rename, a tag).
+    Unrecorded,
 }
 
 /// How an operation ended.

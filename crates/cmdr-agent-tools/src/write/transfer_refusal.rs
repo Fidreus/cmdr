@@ -56,6 +56,9 @@ pub(crate) enum TransferRefusal {
     /// The write needs a person's yes, and nobody was asked (direct mode): protected ground rides
     /// along, or a folder merges into it. `cautions` says which.
     NeedsPerson { cautions: Vec<Caution> },
+    /// A person was supposed to be asked and wasn't shown this: the ask found nothing to ask about
+    /// (an end it couldn't place), and by the start every end places. Nothing was written; ask again.
+    ChangedWhileAsking,
     /// The engine refused to start it. `error` is the engine's typed reason.
     EngineRefused { error: Box<WriteOperationError> },
 }
@@ -77,6 +80,7 @@ impl WireRefusal for TransferRefusal {
             Self::SourceUnavailable { path, state: SourceState::Unreadable } => format!("{path} didn't answer, so nothing happened."),
             Self::HoldsCmdrData { .. } => "That would move or remove Cmdr's own data (the operation history among it), which no agent does, whoever agrees. Nothing happened.".into(),
             Self::NeedsPerson { .. } => "This takes protected ground along or merges into it, so it needs the person's yes, and nobody was asked. Nothing happened. Ask the user to run it from Cmdr.".into(),
+            Self::ChangedWhileAsking => "This changed since the question that should have come first (a volume came online), and nobody agreed to what it is now, so nothing happened. Try again.".into(),
             Self::EngineRefused { .. } => "Cmdr's engine refused to start it, so nothing happened. `error` says why.".into(),
         }
     }
@@ -126,6 +130,7 @@ impl WireRefusal for TransferRefusal {
                     },
                 ],
             },
+            Self::ChangedWhileAsking,
             Self::EngineRefused {
                 error: Box::new(WriteOperationError::SourceNotFound { path: String::new() }),
             },

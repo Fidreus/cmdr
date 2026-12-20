@@ -3009,6 +3009,56 @@
       "annotations": {
         "destructiveHint": false
       }
+    },
+    {
+      "name": "copy_items",
+      "description": "Copy up to 200 items (one volume) into a folder by path. A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) or keepBoth; never overwrites or follows a link inside a folder. Protected entries in a folder (credentials, .env) stay behind: operation_status outcome.leftOut lists them (null: unknown, check the destination), so tell the user. operations_rollback can undo it (dryRun's reversibility says). dryRun true plans only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "description": "The items to transfer: absolute or ~-relative paths, all on one volume."
+          },
+          "volumeId": {
+            "type": "string",
+            "description": "From list_volumes or a result's location; omit for paths on a connected volume."
+          },
+          "destination": {
+            "type": "string",
+            "description": "The folder the items land in: an absolute or ~-relative path."
+          },
+          "destinationVolumeId": {
+            "type": "string",
+            "description": "The destination's volume, when it isn't the sources' own."
+          },
+          "onConflict": {
+            "type": "string",
+            "enum": [
+              "skip",
+              "keepBoth"
+            ],
+            "description": "What a name already taken in the destination gets. Default skip. skip: leave the item where it is; the one already at the destination stays (the default). keepBoth: land it under a free \" (1)\" name beside the one already there."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true answers what would happen (where each item lands, what undo could reverse, any protected ground a person would be asked about) and starts nothing."
+          }
+        },
+        "required": [
+          "paths",
+          "destination"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true
+      }
     }
   ]
 }
