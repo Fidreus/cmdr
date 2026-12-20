@@ -330,7 +330,7 @@ impl Refusal {
                 "You can see names, sizes, and dates, but the person didn't allow reading file contents, so {name} can't run."
             ),
             Refusal::NeedsPerson => format!(
-                "{name} needs a person to say yes first, and Cmdr has no way to ask them for this one. Tell them what you'd like done."
+                "{name} needs a person to say yes first, and Cmdr has no way to ask them for this one. Tell them what you'd like done." // allowed-pluralize-noun: `{name}` is a tool name, not a count
             ),
             Refusal::Protected(_) => format!(
                 "{name} would touch something Cmdr never hands to AI tools, such as credentials or browser data."
