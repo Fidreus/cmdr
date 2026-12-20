@@ -7,7 +7,7 @@ use cmdr_menu::columns::{FullColumn, FullColumnSet};
 use super::StateOptions;
 use crate::search::{format_local_datetime, format_size};
 use crate::tools::read::holds_escape;
-use crate::ui_state::pane_state::{DisplayedDate, PaneFileEntry, PaneListing, PaneState, TabInfo};
+use crate::ui_state::pane_state::{ColumnTrack, DisplayedDate, PaneFileEntry, PaneListing, PaneState, TabInfo};
 
 /// The `listing:` value for a pane whose listing isn't settled, or `None` for one that is.
 pub(crate) fn listing_marker(listing: PaneListing) -> Option<&'static str> {
@@ -345,7 +345,9 @@ pub(crate) fn build_pane_yaml_with_options(state: &PaneState, indent: &str, opts
 
 /// Format a tab entry in compact format.
 /// Format: `i:INDEX id:TAB_ID [active] [pinned] [manual columns] [columns: tags date] FolderName (/full/path)`.
-/// The Full-view columns show only off their default (Size and Date), so a usual tab costs no tokens.
+/// The Full-view columns show only off their default (Size and Date, in the default order), so a usual tab costs no
+/// tokens. A reordered tab adds its whole order after the shown ones:
+/// `[columns: size date; order: date size git ext tags attributes]`.
 pub(crate) fn format_tab_compact(tab: &TabInfo, index: usize) -> String {
     let path = shown_name(&tab.path);
     let folder_name = path.rsplit('/').find(|s| !s.is_empty()).unwrap_or(&path);
@@ -360,7 +362,8 @@ pub(crate) fn format_tab_compact(tab: &TabInfo, index: usize) -> String {
     if tab.manual_column_widths {
         markers.push("[manual columns]".into());
     }
-    if tab.visible_columns != FullColumnSet::DEFAULT {
+    let reordered = !tab.column_order.is_empty() && tab.column_order != ColumnTrack::DEFAULT_ORDER;
+    if tab.visible_columns != FullColumnSet::DEFAULT || reordered {
         let shown: Vec<&str> = FullColumn::ALL
             .into_iter()
             .filter(|&column| tab.visible_columns.contains(column))
@@ -371,7 +374,12 @@ pub(crate) fn format_tab_compact(tab: &TabInfo, index: usize) -> String {
         } else {
             shown.join(" ")
         };
-        markers.push(format!("[columns: {shown}]"));
+        if reordered {
+            let order: Vec<&str> = tab.column_order.iter().map(|track| track.word()).collect();
+            markers.push(format!("[columns: {shown}; order: {}]", order.join(" ")));
+        } else {
+            markers.push(format!("[columns: {shown}]"));
+        }
     }
     if holds_escape(&tab.path) {
         markers.push("[unaddressable]".into());

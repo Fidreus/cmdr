@@ -2,6 +2,7 @@
  * E2E for Full view's column reordering (#2132), against the real app:
  * - dragging a header moves its column: the ghost and the landing line show mid-drag, the
  *   header and every row follow on release, and the drag doesn't sort,
+ * - the new order reaches `cmdr://state`,
  * - Escape mid-drag puts everything back,
  * - on a focused header, the tab-move keys move that column one step and focus stays on it.
  *
@@ -18,7 +19,7 @@ import { waitBudget } from './wait-budget.js'
 import { test, expect } from './fixtures.js'
 import { ensureAppReady, ensureExplorerFocused, getFixtureRoot } from './helpers.js'
 import { defaultKeyInit } from './helpers/registry-keys.js'
-import { ensureMcpClient, mcpCall, mcpNavToPath } from '../e2e-shared/mcp-client.js'
+import { ensureMcpClient, mcpCall, mcpNavToPath, mcpReadResource } from '../e2e-shared/mcp-client.js'
 
 type Page = Parameters<typeof ensureAppReady>[0]
 
@@ -134,18 +135,45 @@ async function pressMoveKeyOn(
     })()`)
 }
 
-/** Puts the left pane's columns back in the default order with the move keys, one step at a time. */
-async function restoreDefaultOrder(tauriPage: Page): Promise<void> {
-  for (let guard = 0; guard < 12; guard++) {
-    const { header } = await readOrder(tauriPage)
-    const wrong = DEFAULT_ORDER.findIndex((column, i) => header[i] !== column)
-    if (wrong === -1) return
-    const column = DEFAULT_ORDER[wrong]
-    await pressMoveKeyOn(tauriPage, column, 'tab.moveLeft')
-  }
+/** The left pane's tab lines in `cmdr://state`, left to right. */
+async function leftTabLines(): Promise<string[]> {
+  const left = (await mcpReadResource('cmdr://state')).split('\nright:')[0]
+  return left.split('\n').filter((line) => /^\s*- i:\d+ id:/.test(line))
+}
+
+/**
+ * The order belongs to the tab, and moving shown columns can't put the hidden ones back exactly,
+ * so a test never undoes its moves: it works on one tab while an untouched copy (a new tab starts
+ * from the active tab's columns) waits beside it, and afterward the copy becomes the pane's only
+ * tab. Returns the copy's id.
+ */
+async function keepPristineCopy(): Promise<string> {
+  await mcpCall('tab', { pane: 'left', action: 'close_others' }).catch(() => {})
+  await mcpCall('tab', { pane: 'left', action: 'new' })
+  let pristine = ''
+  await expect
+    .poll(
+      async () => {
+        const lines = await leftTabLines()
+        const inactive = lines.find((line) => !line.includes('[active]'))
+        pristine = inactive?.match(/id:(\S+)/)?.[1] ?? ''
+        return lines.length === 2 && pristine !== ''
+      },
+      { timeout: waitBudget(5000) },
+    )
+    .toBeTruthy()
+  return pristine
+}
+
+async function returnToPristineCopy(pristine: string): Promise<void> {
+  if (pristine === '') return
+  await mcpCall('tab', { pane: 'left', action: 'activate', tabId: pristine })
+  await mcpCall('tab', { pane: 'left', action: 'close_others' })
 }
 
 test.describe('Full view column reordering', () => {
+  let pristineTab = ''
+
   test.beforeAll(() => {
     ensureFixture()
   })
@@ -162,8 +190,7 @@ test.describe('Full view column reordering', () => {
         { timeout: waitBudget(5000) },
       )
       .toBeTruthy()
-    await mcpCall('tab', { pane: 'left', action: 'close_others' }).catch(() => {})
-    await restoreDefaultOrder(tauriPage)
+    pristineTab = await keepPristineCopy()
     await expect
       .poll(async () => (await readOrder(tauriPage)).header, { timeout: waitBudget(5000) })
       .toEqual(DEFAULT_ORDER)
@@ -171,7 +198,8 @@ test.describe('Full view column reordering', () => {
 
   test.afterEach(async ({ tauriPage }) => {
     await releaseHeldDrag(tauriPage).catch(() => {})
-    await restoreDefaultOrder(tauriPage).catch(() => {})
+    await returnToPristineCopy(pristineTab).catch(() => {})
+    pristineTab = ''
     await ensureExplorerFocused(tauriPage).catch(() => {})
   })
 
@@ -199,6 +227,10 @@ test.describe('Full view column reordering', () => {
       .poll(async () => (await readOrder(tauriPage)).row, { timeout: waitBudget(5000) })
       .toEqual(['name', 'date', 'ext', 'size'])
     expect((await readOrder(tauriPage)).sortedBy).toBe(before.sortedBy)
+    // The tab's order reaches `cmdr://state` (hidden columns keep their place).
+    await expect
+      .poll(async () => mcpReadResource('cmdr://state'), { timeout: waitBudget(5000) })
+      .toContain('[columns: size date; order: git date ext tags size attributes]')
     expect(await tauriPage.evaluate<boolean>(`!!document.querySelector('.reorder-drag-layer')`)).toBe(false)
   })
 

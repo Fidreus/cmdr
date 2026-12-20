@@ -1,13 +1,12 @@
 <script lang="ts">
     /**
-     * The chevron beside the Full date header: it opens the native Sort by popup (Date
+     * The ellipsis button beside the Full date header (not a chevron: a down chevron read as the sort arrow): it opens the native Sort by popup (Date
      * modified, Date created, Date added) anchored under itself, the keyboard's and the
-     * mouse's way to every date sort without leaving the header. `FieldHistoryChevron`'s
-     * look, sized to the header row.
+     * mouse's way to every date sort without leaving the header. Sized to the header row.
      *
      * A plain button, ❌ no `tabindex`: pane chrome's ←/→ walk finds it on its own
      * (`pane/chrome/pane-chrome.ts`), and an explicit one makes WebKit focus it on a mouse click.
-     * The measurer mirrors its width (`HEADER_DATE_SORT_CHEVRON`); change them together.
+     * The measurer mirrors its width (`HEADER_DATE_SORT_MENU_BUTTON`); change them together.
      */
     import Icon from '#lib/ui/Icon.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
@@ -37,7 +36,7 @@
 
     // Enter / Space open the menu here, with no synthesized click: a click would bubble to the
     // pane's `onclick` and pull focus back to the list, and the next press should find focus
-    // still on the chevron (`SortableHeader` does the same).
+    // still on the button (`SortableHeader` does the same).
     function handleKeyDown(e: KeyboardEvent): void {
         if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
@@ -48,7 +47,7 @@
 
 <button
     type="button"
-    class="date-sort-chevron"
+    class="date-sort-menu-button"
     aria-label={tString('fileExplorer.columns.dateSortMenu')}
     aria-haspopup="menu"
     aria-expanded={expanded}
@@ -56,11 +55,11 @@
     onkeydown={handleKeyDown}
     use:tooltip={tString('fileExplorer.columns.dateSortMenu')}
 >
-    <Icon name="chevron-down" size={12} aria-hidden="true" />
+    <Icon name="ellipsis" size={12} aria-hidden="true" />
 </button>
 
 <style>
-    .date-sort-chevron {
+    .date-sort-menu-button {
         display: inline-flex;
         flex-shrink: 0;
         align-items: center;
@@ -80,8 +79,8 @@
             color var(--transition-fast);
     }
 
-    .date-sort-chevron:hover,
-    .date-sort-chevron[aria-expanded='true'] {
+    .date-sort-menu-button:hover,
+    .date-sort-menu-button[aria-expanded='true'] {
         color: var(--color-text-primary);
         background: var(--color-bg-tertiary);
     }

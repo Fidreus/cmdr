@@ -20,6 +20,8 @@ themselves; the index subsystems are the reverse, since they can't carry `tauri:
   session takes `deadline::io_budget` instead (at least 10 s): a busy NAS holds one `stat` for seconds while healthy.
   New folder, new file, rename, and paste-as-file answer `StillRunning` at their deadline and settle later, ❌ never `TimedOut`: the
   work lands after a timeout said it didn't (`crates/cmdr-operations/src/mutation_reply.rs`).
+- **A native popup menu is always shown through `menu.rs`'s `on_main_thread` from an `async` command**, ❌ never from a
+  sync one: its tracking loop would hold the IPC dispatch (the main thread) while the menu is up.
 - **Time out through `cmdr_fs::deadline`, ❌ never a bare `tokio::time::timeout`** (it drops the future and wedges an MTP
   phone mid-transaction). Multi-leg commands share ONE `Deadline`. ❌ Don't wrap `sync_status`: it carries its own.
 - **❌ Every command's `Err` is its own typed enum, never a shared message-carrying struct**, or typed refusals flatten

@@ -6,7 +6,7 @@
     import { tooltip } from '#lib/tooltip/tooltip.js'
     import type { MenuAnchor } from '#lib/tauri-commands/index.js'
     import { tick } from 'svelte'
-    import DateSortChevron from './DateSortChevron.svelte'
+    import DateSortMenuButton from './DateSortMenuButton.svelte'
     import LiveAnnouncer from '#lib/ui/LiveAnnouncer.svelte'
     import ReorderDragOverlay from '../reorder-drag/ReorderDragOverlay.svelte'
     import { eventMatchesCommand } from '#lib/shortcuts/shortcut-dispatch.js'
@@ -71,7 +71,7 @@
         dateHeader?: string
         onSortChange?: (column: SortColumn) => void
         /**
-         * Opens the Sort by popup (the three dates): at `anchor` from the date chevron, at the
+         * Opens the Sort by popup (the three dates): at `anchor` from the date menu button, at the
          * pointer (`null`) on a right-click anywhere on this row. Resolves when it closes.
          */
         onSortMenu?: (anchor: MenuAnchor | null) => Promise<void>
@@ -323,12 +323,12 @@
             />
         {:else if column === 'date'}
             <!-- One date column: it sorts by (and lights up for) the requested date, and its label
-                 names the date its cells show, which is Modified in a fallback. The Sort by chevron
+                 names the date its cells show, which is Modified in a fallback. The Sort by menu button
                  shares its track, left of the caret, and comes first in DOM order so ←/→ walk the
                  row left to right. A narrow pane drops it with its column; the date sorts stay in
                  the row's right-click Sort by popup. -->
             <span class="header-date" class:is-dragging={reorder.dragging === 'date'} data-column="date">
-                <DateSortChevron onOpen={openSortMenu} />
+                <DateSortMenuButton onOpen={openSortMenu} />
                 <SortableHeader
                     column={dateHeaderSortColumn(sortBy)}
                     {isFocused}
@@ -509,9 +509,9 @@
         flex: 0 0 auto;
     }
 
-    /* The date track: the Sort by chevron, then the right-aligned date header. The gap
+    /* The date track: the Sort by menu button, then the right-aligned date header. The gap
        equals the two buttons' negative margins, so their hover backgrounds meet without
-       overlapping. The measurer mirrors chevron + gap (`HEADER_DATE_SORT_CHEVRON`). */
+       overlapping. The measurer mirrors button + gap (`HEADER_DATE_SORT_MENU_BUTTON`). */
     .header-date {
         display: flex;
         align-items: center;

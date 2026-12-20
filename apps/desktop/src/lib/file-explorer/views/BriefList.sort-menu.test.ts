@@ -1,6 +1,6 @@
 /**
  * Brief's sort header opens the same date Sort by popup as Full's on a right-click,
- * so the two views behave alike. (Only Full has the chevron: Brief shows a button per date.)
+ * so the two views behave alike. (Only Full has the menu button: Brief shows a button per date.)
  */
 
 import { describe, expect, it, vi } from 'vitest'

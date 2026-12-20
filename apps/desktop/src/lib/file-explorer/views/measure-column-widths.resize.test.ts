@@ -26,7 +26,7 @@ describe('computeFullListMinWidths', () => {
     expect(min.name).toBe(4 * 7 + 14) // "Name"
     expect(min.ext).toBe(3 * 7 + 14) // "Ext"
     expect(min.size).toBe(4 * 7 + 14) // "Size"
-    // "Modified" + the Sort by chevron (20)
+    // "Modified" + the Sort by menu button (20)
     expect(min.date).toBe(8 * 7 + 14 + 20)
   })
 

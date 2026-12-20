@@ -93,7 +93,7 @@ describe('columns', () => {
     expect(target.querySelector('.header-name-ext')).toBeNull()
   })
 
-  it('drops the date cell, chevron included, with its column', () => {
+  it('drops the date cell, menu button included, with its column', () => {
     const target = mountHeader({
       shownColumns: ['ext', 'size'] as OptionalColumn[],
       gridTemplate: '16px 1fr 28px 115px',
@@ -238,7 +238,7 @@ describe('column order', () => {
     expect(target.querySelector('[data-live-announcer]')?.textContent).toBe('Moved the Size column to position 2 of 4')
   })
 
-  it('moves the date column from its chevron too, and right as well as left', async () => {
+  it('moves the date column from its menu button too, and right as well as left', async () => {
     const onColumnMove = vi.fn(() => true)
     const target = mountHeader({ onColumnMove })
     await tick()
@@ -343,12 +343,12 @@ function mountWithMenu(props: Partial<Parameters<typeof mountHeaderRaw>[0]> = {}
     },
     ...props,
   })
-  const chevron = target.querySelector<HTMLButtonElement>('.date-sort-chevron')
-  if (!chevron) throw new Error('no chevron')
-  chevron.getBoundingClientRect = () => new DOMRect(300, 10, 12, 18)
+  const menuButton = target.querySelector<HTMLButtonElement>('.date-sort-menu-button')
+  if (!menuButton) throw new Error('no menuButton')
+  menuButton.getBoundingClientRect = () => new DOMRect(300, 10, 12, 18)
   return {
     target,
-    chevron,
+    menuButton,
     opens,
     close: () => {
       close()
@@ -358,14 +358,14 @@ function mountWithMenu(props: Partial<Parameters<typeof mountHeaderRaw>[0]> = {}
 
 describe('the date Sort by menu', () => {
   it('puts a menu button in the date track, named for what it does', () => {
-    const { chevron } = mountWithMenu()
+    const { menuButton } = mountWithMenu()
 
-    expect(chevron.closest('.header-date')).toBeTruthy()
-    expect(chevron.getAttribute('aria-label')).toBe('Choose a date to sort by')
-    expect(chevron.getAttribute('aria-haspopup')).toBe('menu')
-    expect(chevron.getAttribute('aria-expanded')).toBe('false')
+    expect(menuButton.closest('.header-date')).toBeTruthy()
+    expect(menuButton.getAttribute('aria-label')).toBe('Choose a date to sort by')
+    expect(menuButton.getAttribute('aria-haspopup')).toBe('menu')
+    expect(menuButton.getAttribute('aria-expanded')).toBe('false')
     // ❌ No roving tabindex in pane chrome: WebKit would make the button mouse-focusable.
-    expect(chevron.hasAttribute('tabindex')).toBe(false)
+    expect(menuButton.hasAttribute('tabindex')).toBe(false)
   })
 
   it('keeps the four sort triggers as the only sort buttons', () => {
@@ -373,40 +373,40 @@ describe('the date Sort by menu', () => {
   })
 
   it('opens the menu anchored under itself on a click', () => {
-    const { chevron, opens } = mountWithMenu()
+    const { menuButton, opens } = mountWithMenu()
 
-    chevron.click()
+    menuButton.click()
 
     expect(opens).toEqual([{ x: 300, y: 28 }])
   })
 
   it.each(['Enter', ' '])('opens on %j without a click, keeping focus for the next press', (key) => {
-    const { target, chevron, opens } = mountWithMenu()
+    const { target, menuButton, opens } = mountWithMenu()
     let clicks = 0
     target.addEventListener('click', () => {
       clicks++
     })
-    chevron.focus()
+    menuButton.focus()
 
     const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
-    chevron.dispatchEvent(event)
+    menuButton.dispatchEvent(event)
 
     expect(opens).toEqual([{ x: 300, y: 28 }])
     expect(event.defaultPrevented).toBe(true)
     expect(clicks).toBe(0)
-    expect(document.activeElement).toBe(chevron)
+    expect(document.activeElement).toBe(menuButton)
   })
 
   it('says the menu is open until it closes', async () => {
-    const { chevron, close } = mountWithMenu()
+    const { menuButton, close } = mountWithMenu()
 
-    chevron.click()
+    menuButton.click()
     await tick()
-    expect(chevron.getAttribute('aria-expanded')).toBe('true')
+    expect(menuButton.getAttribute('aria-expanded')).toBe('true')
 
     close()
     await vi.waitFor(() => {
-      expect(chevron.getAttribute('aria-expanded')).toBe('false')
+      expect(menuButton.getAttribute('aria-expanded')).toBe('false')
     })
   })
 
@@ -420,12 +420,12 @@ describe('the date Sort by menu', () => {
     expect(event.defaultPrevented).toBe(true)
   })
 
-  // The chevron sits left of the date header, so → reaches it from Size and goes on to the date.
+  // The menuButton sits left of the date header, so → reaches it from Size and goes on to the date.
   it('joins the header toolbar’s arrow-key walk between Size and the date header', () => {
     const scope = document.createElement('div')
     scope.setAttribute('data-pane-chrome-scope', '')
     document.body.append(scope)
-    const { target, chevron } = mountWithMenu()
+    const { target, menuButton } = mountWithMenu()
     scope.append(target)
     const size = [...target.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent.includes('Size'))
     size?.focus()
@@ -437,7 +437,7 @@ describe('the date Sort by menu', () => {
     }
 
     expect(pressRight()).toBe(true)
-    expect(document.activeElement).toBe(chevron)
+    expect(document.activeElement).toBe(menuButton)
     expect(pressRight()).toBe(true)
     expect(document.activeElement).toBe(dateHeader(target))
   })

@@ -637,14 +637,14 @@ plus a cell, with no ladder of per-column branches to keep in step.
   `attributesCellText` (`attributes-cell.ts`) are each the ONE source for the cell, its hover text, and
   `computeFullListColumnWidths` (which folds the visible rows through them only while the column is on, via
   `measureTags` / `measureAttributes`; off, the track measures its header label). The geometry constants
-  (`TAGS_CELL_DOT_GAP`, `TAGS_CELL_PART_GAP`) are applied inline by the cell from the same exports, and the Tags width
-  is capped at about 24 characters (`TAGS_CAP_SAMPLE`) so a long list ellipsizes instead of squeezing Name. The
-  Attributes cell is the `rw-r--r--` code (`s`/`S`/`t`/`T` for setuid, setgid, sticky; empty where `permissions == 0`)
-  plus short flag letters after a space: user flags L, H, A, N (Locked, Hidden, Append-only, No-dump), DOS flags R, H,
-  S, A. The letters are constants in `attributes-cell.ts`, fixed English initials like `rwx`, never in the catalog; the
-  names are translated, in the tooltip and the screen-reader text. The bits are named in `listed-flags.ts` (`USER_FLAG`,
-  `DOS_ATTRIBUTE`); ❌ no bare numbers in components. Both headers are `SortableHeader`s, and Brief's header row offers
-  both sorts after Added.
+  (`TAGS_CELL_PART_GAP`, `TAG_PILL_*`) are applied inline by the cell from the same exports (what the cell draws:
+  `../selection/DETAILS.md` § Tag colors, dots, and pills), and the Tags width is capped at about 24 characters
+  (`TAGS_CAP_SAMPLE`) so a long list ellipsizes instead of squeezing Name. The Attributes cell is the `rw-r--r--` code
+  (`s`/`S`/`t`/`T` for setuid, setgid, sticky; empty where `permissions == 0`) plus short flag letters after a space:
+  user flags L, H, A, N (Locked, Hidden, Append-only, No-dump), DOS flags R, H, S, A. The letters are constants in
+  `attributes-cell.ts`, fixed English initials like `rwx`, never in the catalog; the names are translated, in the
+  tooltip and the screen-reader text. The bits are named in `listed-flags.ts` (`USER_FLAG`, `DOS_ATTRIBUTE`); ❌ no bare
+  numbers in components. Both headers are `SortableHeader`s, and Brief's header row offers both sorts after Added.
 - **Name's dots hand over to the Tags column**: `FullList` draws them only while `listing.showTags` is on AND `present`
   lacks `tags` (a column the narrow-pane fit dropped gives them back). The Name measurer (`showTags` arg) follows the
   same flag. `paneWantsTags` gets `tagsColumnShown` from the toggle (`visibleColumns`), so the sweep and fast path read
@@ -654,7 +654,9 @@ plus a cell, with no ladder of per-column branches to keep in step.
 - **Row names stay whole**: a row's accessible name keeps its size and date phrases whether those tracks are hidden or
   fitted out, so a screen reader hears the same row in every layout. The Tags and Attributes phrases join it while their
   column is toggled on ("(tagged) Red Work", "(attributes) rw-r--r-- L (Locked)": the visible words bare and in order,
-  the spelled-out flags in parentheses).
+  the spelled-out flags in parentheses). The tags phrase lists every tag in the cell's order (dots first, so "Red"
+  before "Work" even when it's only a dot) and also joins while the Name cell's dots carry the tags (Tags column off,
+  `listing.showTags` on), in Full and Brief alike: the dots say nothing in words.
 - Pinned by `full-list-column-model.test.ts`, `full-list-column-fit.test.ts`, and
   `FullList.column-widths.svelte.test.ts` § visibility.
 
@@ -682,9 +684,9 @@ about 18 characters) × the text scale. **Why**: with the splitter at its 25 % l
   (`file-row-a11y.ts`). Pinned in `FullList.servers-list.test.ts`.
 - A dropped Ext behaves exactly like `showExtensionInName`: `FullList`'s `extInName` (setting OR narrow) drives the
   cells, the grid template, the header's split Name/Ext triggers, the rename span, and the row name's restic host. A
-  dropped date drops its cells and its header cell and chevron (the date sorts stay in the header's right-click popup),
-  but the row's accessible name keeps the date phrase: a screen reader hears the same row at any pane width, and the
-  conformance report's "size and date" rows stay true.
+  dropped date drops its cells and its header cell and menu button (the date sorts stay in the header's right-click
+  popup), but the row's accessible name keeps the date phrase: a screen reader hears the same row at any pane width, and
+  the conformance report's "size and date" rows stay true.
 - ❌ Feed the fit the widths measured with the SETTING, never the fitted layout: a dropped Ext would measure `ext: 0`,
   fit again, and flap. The measurer still measures Ext and date while they're hidden, so nothing waits when they return.
 - **A scroll never pops a column**: the fit reads `fitWidths`, `columnWidths` latched per measuring key (listing,
@@ -747,9 +749,9 @@ differ.
   (`computeFullListColumnWidths`), Name `measureFullListNameWidth` (the widest visible name with its icon chrome). The
   tab stays manual.
 - **Min widths** (`computeFullListMinWidths`): each column's header label plus the active caret allowance (the date adds
-  its chevron and fallback glyph), so a header never clips. Cells narrower than their text truncate with an ellipsis;
-  the cell's existing `title` carries the full value. The renderer/measurer contract is untouched: manual mode renders
-  the same cell text, it only stops sizing tracks from it.
+  its menu button and fallback glyph), so a header never clips. Cells narrower than their text truncate with an
+  ellipsis; the cell's existing `title` carries the full value. The renderer/measurer contract is untouched: manual mode
+  renders the same cell text, it only stops sizing tracks from it.
 - **Handles**: `div.column-resize-handle`, a 6 px strip straddling the border, `role="separator"`,
   `aria-orientation="vertical"`, `aria-valuenow/min/max`, labelled "Resize the {column} column". Siblings of the sort
   buttons, never inside one, and the pointerdown stops propagation, so no drag or double-click can sort. Not focusable:
@@ -787,11 +789,12 @@ have tracks. **Why hidden ones keep a place**: a column toggled back on returns 
   moved elsewhere, they keep drawing their cells, and the field never reaches a column past them.
 - **The drag** (`full-list-column-reorder.svelte.ts`) is the tab drag's: the shared gesture, slot math, and overlay
   (`../reorder-drag/DETAILS.md`). A press on a sort button or the Git label past Name grabs that column; a press on
-  Name, the date chevron, or between headers doesn't, and nor does a lone column. Slots and the line come from the
-  layout (`columnBorders`), so they match the rows' tracks; the line for the first slot sits in the gap after Name.
-  Vertically, the drop zone is the header plus one header height above and below (it's one short row). A resize handle
-  stops its `pointerdown`, so a press on a border always resizes; a press under the 5 px threshold is a click and sorts;
-  the click after a drop is swallowed, so a drag never sorts; Esc cancels. The grabbed header stays dimmed in its slot.
+  Name, the date's Sort by menu button, or between headers doesn't, and nor does a lone column. Slots and the line come
+  from the layout (`columnBorders`), so they match the rows' tracks; the line for the first slot sits in the gap after
+  Name. Vertically, the drop zone is the header plus one header height above and below (it's one short row). A resize
+  handle stops its `pointerdown`, so a press on a border always resizes; a press under the 5 px threshold is a click and
+  sorts; the click after a drop is swallowed, so a drag never sorts; Esc cancels. The grabbed header stays dimmed in its
+  slot.
 - **The keyboard path**: on a focused header, the keys that move a tab (`tab.moveLeft` / `tab.moveRight`, ⌘⌃⇧← / → on
   macOS, Ctrl+Shift+PageUp / PageDown elsewhere, rebindable) move that column one step, claimed so the tab stays put.
   **Why those keys**: they already mean "move this along its row", and ⌥← / ⌥→ (the Menu primitive's ⌥↑ / ⌥↓ turned
@@ -802,7 +805,8 @@ have tracks. **Why hidden ones keep a place**: a column toggled back on returns 
   header's own `LiveAnnouncer`.
 - **Who owns it**: the tab. `FullList` takes `columnOrder` + `onColumnOrderChange`; without the callback (search
   results) nothing reorders. Persisted as `PersistedTab.columnOrder` (`../tabs/DETAILS.md` § Persistence); a new tab
-  copies the active tab's.
+  copies the active tab's. `cmdr://state` reports a reordered tab as `[columns: …; order: …]` (`TabInfo.column_order`,
+  `src-tauri/src/tools/resources/panes.rs`).
 - Pinned by `full-list-column-model.test.ts` (parse, moves, rename span), `full-list-column-reorder.svelte.test.ts` (the
   drag), `FullListHeader.test.ts` § column order (keys, announcements), `FullList.column-order.test.ts` (header, tracks,
   rows, rename), `../tabs/tab-operations.column-widths.test.ts` § column order (inheritance, persistence), and the E2E
@@ -888,21 +892,22 @@ still lines up with the data cells below. Only gap+caret count toward the track 
 values or the caret size/markup, update the two constants or column widths drift. The values aren't derived from the
 live DOM because pretext measurement runs without a reference element. Everything is computed from the pre-known chrome
 formula. `HEADER_FALLBACK_GLYPH` (18px: 4px gap, `StatusGlyph`'s 2px margin, 12px icon) mirrors the date header's
-fallback glyph the same way, and `HEADER_DATE_SORT_CHEVRON` (20px: `DateSortChevron`'s 12px icon, its padding canceled
-by an equal negative margin, plus `.header-date`'s 8px gap) the Sort by chevron that always shares the date track.
+fallback glyph the same way, and `HEADER_DATE_SORT_MENU_BUTTON` (20px: `DateSortMenuButton`'s 12px icon, its padding
+canceled by an equal negative margin, plus `.header-date`'s 8px gap) the Sort by menu button that always shares the date
+track.
 
-**Decision**: The Full date header carries a Sort by chevron (`DateSortChevron.svelte`), left of the caret in a
+**Decision**: The Full date header carries a Sort by menu button (`DateSortMenuButton.svelte`), left of the caret in a
 `.header-date` wrapper so the grid keeps its tracks. It opens the native date popup
 (`src-tauri/src/menu/header_sort_menu.rs`) anchored under itself on click, Enter, or Space; a right-click anywhere on
-either view's `.header-row` opens the same popup at the pointer (`onSortMenu(null)`). The chevron comes BEFORE the date
-header in DOM order, so pane chrome's ←/→ walk the row left to right, and it's a plain button (❌ no `tabindex`,
+either view's `.header-row` opens the same popup at the pointer (`onSortMenu(null)`). The menu button comes BEFORE the
+date header in DOM order, so pane chrome's ←/→ walk the row left to right, and it's a plain button (❌ no `tabindex`,
 `pane/DETAILS.md` § Pane chrome). Its Enter / Space open the menu in `keydown` with `preventDefault`, ❌ never a
 synthesized click, which would bubble to the pane and pull focus back to the list. `aria-expanded` holds while the show
 command is in flight (`popup()` blocks in Rust until the menu closes). Opening and picking go through
 `pane/sorting/sort-operations.ts` (`openHeaderSortMenu`, `pickSortColumn`): the menu checks the pane's REQUESTED column,
 and picking it does nothing. **Why native**: like every row, tab, and breadcrumb menu, a muda popup is OS-native,
-VoiceOver-ready, and keyboard-anchored through `MenuAnchor`. **Why the chevron is Full's only**: Brief already shows a
-button per date, so it gets the right-click alone, which keeps the two views' header gestures alike.
+VoiceOver-ready, and keyboard-anchored through `MenuAnchor`. **Why the menu button is Full's only**: Brief already shows
+a button per date, so it gets the right-click alone, which keeps the two views' header gestures alike.
 
 **Decision**: The Full date column shows ONE date, `displayedDateColumn` (`../displayed-date.ts`) of the sort its rows
 were fetched under (`full-list-cache.svelte.ts`'s `rowsSort`, captured with the rows like their `..` row). Cells, the
@@ -911,7 +916,7 @@ read it. **Why**: the pane takes a new folder's effective column at `listing-com
 replace the retained ones; read live, those old rows would show the new folder's date. The header still sorts by (and
 lights up for) the REQUESTED date (`dateHeaderSortColumn`). Pinned in `FullList.displayed-date.svelte.test.ts`. What
 VoiceOver hears from the date header, a fallback's reason included, is `SortableHeader`'s name
-(`../selection/DETAILS.md` § "`SortableHeader.svelte`"); the chevron is a "menu button" by its `aria-haspopup`.
+(`../selection/DETAILS.md` § "`SortableHeader.svelte`"); it is a "menu button" by its `aria-haspopup`.
 
 **Decision**: Brief's header has a button per sort column (Name, Ext, Size, Modified, Created, Added), and in a date
 fallback the REQUESTED date's button carries the `fallbackNote` glyph

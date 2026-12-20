@@ -120,6 +120,7 @@ describe('initTabMcpSync', () => {
         active: true,
         manualColumnWidths: false,
         visibleColumns: ['size', 'date'],
+        columnOrder: ['git', 'ext', 'tags', 'size', 'date', 'attributes'],
       },
       {
         id: leftPinned.id,
@@ -128,6 +129,7 @@ describe('initTabMcpSync', () => {
         active: false,
         manualColumnWidths: false,
         visibleColumns: ['size', 'date'],
+        columnOrder: ['git', 'ext', 'tags', 'size', 'date', 'attributes'],
       },
     ])
     expect(callArgsFor('right')).toEqual([
@@ -138,6 +140,7 @@ describe('initTabMcpSync', () => {
         active: true,
         manualColumnWidths: false,
         visibleColumns: ['size', 'date'],
+        columnOrder: ['git', 'ext', 'tags', 'size', 'date', 'attributes'],
       },
     ])
   })

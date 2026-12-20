@@ -4,7 +4,7 @@ Virtual-scrolling file lists that render 100k+ entries.
 
 ## Module map
 
-`BriefList.svelte` / `FullList.svelte` are the two views, with `FullListHeader` (and `DateSortChevron`),
+`BriefList.svelte` / `FullList.svelte` are the two views, with `FullListHeader` (and `DateSortMenuButton`),
 `full-list-cache.svelte.ts`, `full-list-git-column.svelte.ts`, `full-list-mouse.ts`, and Full's `full-list-column-*` and
 `full-list-columns.svelte.ts` (`DETAILS.md` § Column model, § Reordering columns), `brief-column-widths.svelte.ts`
 beside Brief. `virtual-scroll.ts` is window math, `measure-column-widths.ts` measures widths (`@chenglou/pretext`), and

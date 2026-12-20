@@ -202,6 +202,10 @@
     },
     "visibility": "screenReader"
   },
+  "ui.loadingIcon.readingTagsWhy": "This happens because your files are sorted by tags.",
+  "@ui.loadingIcon.readingTagsWhy": {
+    "description": "A quiet explanatory line under the progress bar of ui.loadingIcon.readingTags, above the hint about pressing Esc to cancel. It tells people why they are waiting: Cmdr must read every file’s tags before it can show files in tag order, and other sorts don’t wait like this. Friendly and short; “files” may be “items”. Also read once by screen readers."
+  },
   "ui.loadingIcon.readingTagsAria": "Reading tags",
   "@ui.loadingIcon.readingTagsAria": {
     "description": "Screen-reader name of the progress bar shown while Cmdr reads every file’s tags for a pane sorted by tags (see ui.loadingIcon.readingTags). Never shown. A short phrase naming what the bar measures.",

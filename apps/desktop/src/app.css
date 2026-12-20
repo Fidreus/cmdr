@@ -449,22 +449,25 @@
      * yellow; dark mode takes the accent itself. Gated at 3:1 by `scripts/check-a11y-contrast`. */
   --color-server-icon: var(--color-accent-pop);
 
-  /* === Finder tag dots ===
-     * On-brand, slightly muted takes on Finder's seven label colors (index 1-7:
-     * grey, green, purple, blue, yellow, red, orange). Each dot draws a 1px
-     * `--color-tag-border` ring so a pale fill (yellow) still reads on white and
-     * the cluster stays legible over the selection highlight. Light-mode values
-     * lean a touch deeper than Finder's so they hold contrast on white rows; the
-     * dark override below brightens them for dark rows. The native context menu's
-     * tag row mirrors both blocks in `src-tauri/src/menu/tag_row/model.rs`
-     * (`SWATCHES`): change the two together. */
-  --color-tag-grey: #9a9a9e;
-  --color-tag-green: #5aa84f;
-  --color-tag-purple: #a86fd0;
-  --color-tag-blue: #4b8fe0;
-  --color-tag-yellow: #e6b93f;
-  --color-tag-red: #df5b56;
-  --color-tag-orange: #e08a3c;
+  /* === Finder tag dots and pills ===
+     * Takes on Finder's seven label colors (index 1-7: grey, green, purple, blue,
+     * yellow, red, orange), each moved by the least lightness that clears the
+     * contrast floor: `--color-tag-ink` text on the fill (WCAG 4.5:1 and APCA Lc 45,
+     * the named-tag pill) and the dot against the pane (3:1). These values are PINNED
+     * from `file-explorer/selection/tag-colors.ts`, whose test fails when they drift;
+     * edit the base colors there and paste what it reports. `pnpm check a11y-contrast`
+     * gates them too. Each dot and pill draws a 1px `--color-tag-border` ring so the
+     * cluster stays legible over the selection highlight. The native context menu's tag
+     * row keeps its own swatches (`src-tauri/src/menu/tag_row/model.rs`, `SWATCHES`),
+     * drawn on the menu's surface and unaffected by the pill's text. */
+  --color-tag-grey: #949498;
+  --color-tag-green: #58a64d;
+  --color-tag-purple: #b57cde;
+  --color-tag-blue: #5196e7;
+  --color-tag-yellow: #b88f0c;
+  --color-tag-red: #ee6862;
+  --color-tag-orange: #d68031;
+  --color-tag-ink: #1a1a1a;
   --color-tag-border: rgba(0, 0, 0, 0.22);
 
   /* === Openable file badges ===

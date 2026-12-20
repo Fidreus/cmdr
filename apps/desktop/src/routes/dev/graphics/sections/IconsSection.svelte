@@ -37,6 +37,7 @@
         'corner-down-left': 'Back-to-presets button in the settings custom-value input (returns to the preset dropdown).',
         download: 'Download button for the on-device CLIP semantic-search model in the Image search settings card.',
         eject: 'Eject control for removable and network volumes in the volume breadcrumb.',
+        ellipsis: 'The Sort by menu button beside the date header in Full view.',
         eye: 'Reveal-password toggle in settings password fields.',
         'eye-off': 'Hide-password toggle in settings password fields.',
         equal: 'A Synchronize folders row that is the same on both sides, and its = show filter.',

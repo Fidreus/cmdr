@@ -273,7 +273,7 @@ contrast, the Windows look) with no entry of its own. A new pane surface reads t
   viewer's selected text reads its own `--color-viewer-selection-fg` (= `--color-selection-fg-primary`), since it sits
   on the window: completion fits a red for each canvas.
 - `--color-pane-header-bg` / `-fg` (= `--color-bg-secondary` / `--color-text-secondary`): the column headers
-  (`FullListHeader`, `BriefList`'s header row, `SortableHeader`'s resting label, `DateSortChevron`). Hover and the
+  (`FullListHeader`, `BriefList`'s header row, `SortableHeader`'s resting label, `DateSortMenuButton`). Hover and the
   active sort column keep the shared hover fill and accent text.
 - `--color-pane-footer-bg` / `-fg` (= `--color-bg-secondary` / `--color-text-secondary`): the selection summary
   (`SelectionInfo`).

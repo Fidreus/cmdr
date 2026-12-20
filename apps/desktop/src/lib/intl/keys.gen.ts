@@ -6916,6 +6916,7 @@ export type MessageKey =
   | 'ui.loadingIcon.readingTags'
   | 'ui.loadingIcon.readingTagsAmount'
   | 'ui.loadingIcon.readingTagsAria'
+  | 'ui.loadingIcon.readingTagsWhy'
   | 'ui.loadingIcon.unpackingAmount'
   | 'ui.loadingIcon.unpackingArchive'
   | 'ui.loadingIcon.unpackingArchiveAria'
