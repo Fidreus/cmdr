@@ -13,6 +13,12 @@ and its renewal: `docs/guides/releasing.md` § The provisioning profile.
   write the grant store. `codesign` signs the helper in its own step before the bundler copies it in, and the bundler
   doesn't re-sign a `files` entry with the app's entitlements (verified on Tauri CLI 2.13.1 with a local release bundle,
   2026-12-20), but that's the bundler's behavior to keep, not ours, so the check holds it.
+- **No restricted key on any other nested executable**: every Mach-O under `Contents/` but `MacOS/Cmdr` is read, so a
+  framework, an `externalBin` sidecar, or a second `[[bin]]` that Tauri re-signs with the release plist fails the
+  release (it would hold the grants group, and with no profile of its own AMFI would kill it at spawn). Restricted means
+  `keychain-access-groups`, `com.apple.application-identifier`, or any `com.apple.developer.*`; the Finder extension's
+  sandbox keys pass. A dylib can't carry entitlements at all (`codesign --entitlements` drops them for one, verified
+  2026-12-20), so in practice the rule bites executables. An unsigned Mach-O fails the walk (`codesign -d` errors).
 - **The embedded profile is the committed one, byte for byte**: what was reviewed is what ships.
 - **The profile lists the signing certificate**: AMFI refuses an app signed by a certificate its profile doesn't list.
   The signing certificate is read from the signed app itself (`codesign --extract-certificates`, the leaf), not from the

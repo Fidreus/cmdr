@@ -938,9 +938,9 @@ jobs:
       # embedded profile doesn't cover, so a profile that expired or doesn't list the signing
       # certificate would ship an app nobody can open. Checks the app holds exactly
       # `Entitlements.release.plist`'s three keys, `Contents/Helpers/cmdr` none (whatever drives
-      # `cmdr` must never reach the grant store's keychain group), and the bundle embeds the
-      # committed profile, which lists the signing certificate and has 180+ days left. Stdlib-only
-      # Go, after the signing material is gone. `scripts/macos-entitlements/CLAUDE.md`.
+      # `cmdr` must never reach the grant store's keychain group), no other nested executable any
+      # restricted key, and the bundle embeds the committed profile, which lists the signing
+      # certificate and has 180+ days left. Stdlib-only Go, after the signing material is gone. `scripts/macos-entitlements/CLAUDE.md`.
       - name: Check the app's entitlements and provisioning profile
         env:
           TARGET: ${{ matrix.target }}

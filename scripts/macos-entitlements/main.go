@@ -59,6 +59,18 @@ func checkBundle(app, profilePath string, now time.Time) ([]string, error) {
 	}
 	problems = append(problems, checkHelperEntitlements(helperEnts)...)
 
+	nested, err := nestedCode(app)
+	if err != nil {
+		return nil, err
+	}
+	for _, rel := range nested {
+		ents, err := signedEntitlements(filepath.Join(app, rel))
+		if err != nil {
+			return nil, err
+		}
+		problems = append(problems, checkNestedEntitlements(rel, ents)...)
+	}
+
 	committed, err := os.ReadFile(profilePath)
 	if err != nil {
 		return nil, err

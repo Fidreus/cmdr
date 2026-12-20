@@ -49,12 +49,20 @@ hardened runtime (`codesign` reports `flags=0x10000(runtime)`) and give it no ho
   macOS build (dev, E2E, a local build without the identity) signs with `apps/desktop/src-tauri/Entitlements.plist`, a
   deliberately empty dict, because a bundle claiming the three without the profile dies at launch. ❌ Never move them
   into that file.
-- **`Contents/Helpers/cmdr` carries none**: anything that can drive `cmdr` must never reach the grant store.
-- **The pipeline fails a release** whose app holds anything but the three, whose helper holds any, or whose profile
-  isn't the committed one, doesn't list the signing certificate, or expires within 180 days
+- **`Contents/Helpers/cmdr` carries none**: anything that can drive `cmdr` must never reach the grant store. **No other
+  nested code** (a framework, a sidecar, the Finder extension) holds a restricted key either: only the app has a
+  profile.
+- **The pipeline fails a release** whose app holds anything but the three, whose helper holds any, whose other nested
+  executables hold a restricted key (the keychain group, the app identifier, any `com.apple.developer.*`), or whose
+  profile isn't the committed one, doesn't list the signing certificate, or expires within 180 days
   (`scripts/macos-entitlements/CLAUDE.md`).
 - **The designated requirement doesn't change**, so Full Disk Access and the legacy keychain's saved passwords, both
   pinned to it, carry over to a build with the keys (`codesign -d -r-`, verified on macOS 27.2.1, 2026-12-20).
+- **The grant store needs the data protection keychain**, which macOS added in 10.15: `kSecUseDataProtectionKeychain` is
+  `API_AVAILABLE(macos(10.15))` in the SDK's `Security/SecItem.h` (read in the macOS 27.2 SDK, 2026-12-20). That's
+  Cmdr's floor too (`minimumSystemVersion` 10.15 in `tauri.macos.conf.json`), so every Mac that runs Cmdr has it; below
+  10.15 macOS doesn't launch Cmdr at all, so no build there falls back to a weaker store. The keys and the profile were
+  proved on macOS 27.2.1 only; an old-macOS launch of the first release carrying them is unproved.
 
 The holes, which `Entitlements.release.plist` and `Entitlements.plist` both leave out:
 

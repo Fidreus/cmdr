@@ -2,13 +2,15 @@
 
 The release pipeline's last word on a signed `Cmdr.app` before it ships (`release-pipeline.yml`, "Check the app's
 entitlements and provisioning profile", in each `sign` job): the app holds exactly the three keys of
-`apps/desktop/src-tauri/Entitlements.release.plist`, `Contents/Helpers/cmdr` holds none, the bundle embeds the committed
-`macos/embedded.provisionprofile`, and that profile lists the signing certificate (by SHA-1) and has 180+ days left. A
-miss fails the release, never the users: AMFI kills an app at launch whose entitlements its profile doesn't cover.
+`apps/desktop/src-tauri/Entitlements.release.plist`, `Contents/Helpers/cmdr` holds none, no other nested executable
+holds a restricted key, the bundle embeds the committed `macos/embedded.provisionprofile`, and that profile lists the
+signing certificate (by SHA-1) and has 180+ days left. A miss fails the release, never the users: AMFI kills an app at
+launch whose entitlements its profile doesn't cover.
 
 ## Module map
 
-- `checks.go`: the three keys (the spec), the profile decode (CMS content, no signature check), and every judgement as a
+- `nested.go`: the walk over every Mach-O under `Contents/` but the app's own executable, and the restricted-key rule.
+  `checks.go`: the three keys (the spec), the profile decode (CMS content, no signature check), and every judgement as a
   pure function. `plist.go`: an XML plist decoder. `main.go`: the CLI, which shells out to `codesign` (macOS only).
 - `repo_test.go`: holds the real tree to the spec: the release plist IS the three keys, `Entitlements.plist` stays an
   empty dict, `tauri.macos.conf.json` names it and embeds no profile, and the workflow's overlay and check step exist.
