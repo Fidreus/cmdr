@@ -1815,6 +1815,18 @@
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
   },
+  "settings.agents.enabled.label": "Дозволяти агентам користуватися Cmdr",
+  "@settings.agents.enabled.label": {
+    "sourceHash": "34ccef1"
+  },
+  "settings.agents.enabled.description": "{platform, select, macos {Агенти підʼєднуються командою `cmdr mcp`. Поки це ввімкнено, після закриття вікна Cmdr працює далі в смузі меню, тож агенти залишаються підʼєднаними.} windows {Агенти підʼєднуються командою `cmdr mcp`. Поки це ввімкнено, після закриття вікна Cmdr працює далі в області сповіщень, тож агенти залишаються підʼєднаними.} other {Агенти підʼєднуються командою `cmdr mcp`. Поки це ввімкнено, після закриття вікна Cmdr працює далі в системному лотку, тож агенти залишаються підʼєднаними.}}",
+  "@settings.agents.enabled.description": {
+    "sourceHash": "8339c37"
+  },
+  "settings.agents.enabled.keywords": "ші, штучний інтелект, асистент, помічник, автоматизація, підключення, доступ, дозвіл, керування, інтеграція",
+  "@settings.agents.enabled.keywords": {
+    "sourceHash": "fdd75e5"
+  },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {Увімкнути сервер MCP} other {Увімкнути сервер MCP}}",
   "@settings.developer.mcpEnabled.label": {
     "sourceHash": "a2e166c"
@@ -3413,6 +3425,14 @@
   },
   "settings.managed.summary.usageStatsOff": "Вимкнено",
   "@settings.managed.summary.usageStatsOff": {
+    "sourceHash": "ca7981b"
+  },
+  "settings.managed.summary.agentAccess": "Доступ агентів",
+  "@settings.managed.summary.agentAccess": {
+    "sourceHash": "f504d02"
+  },
+  "settings.managed.summary.agentAccessOff": "Вимкнено",
+  "@settings.managed.summary.agentAccessOff": {
     "sourceHash": "ca7981b"
   },
   "settings.managed.summary.reports": "Звіти про аварії та помилки",

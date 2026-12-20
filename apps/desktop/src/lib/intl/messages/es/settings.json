@@ -1818,6 +1818,18 @@
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
   },
+  "settings.agents.enabled.label": "Permitir que los agentes usen Cmdr",
+  "@settings.agents.enabled.label": {
+    "sourceHash": "34ccef1"
+  },
+  "settings.agents.enabled.description": "{platform, select, macos {Los agentes se conectan con el comando `cmdr mcp`. Mientras esto esté activado, al cerrar la ventana Cmdr se queda en la barra de menús, así que los agentes siguen conectados.} windows {Los agentes se conectan con el comando `cmdr mcp`. Mientras esto esté activado, al cerrar la ventana Cmdr se queda en el área de notificación, así que los agentes siguen conectados.} other {Los agentes se conectan con el comando `cmdr mcp`. Mientras esto esté activado, al cerrar la ventana Cmdr se queda en la bandeja del sistema, así que los agentes siguen conectados.}}",
+  "@settings.agents.enabled.description": {
+    "sourceHash": "8339c37"
+  },
+  "settings.agents.enabled.keywords": "IA, inteligencia artificial, asistente, asistente de código, automatización, automatizar, conectar, conexión, acceso, permitir, controlar, control remoto",
+  "@settings.agents.enabled.keywords": {
+    "sourceHash": "fdd75e5"
+  },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {Activar el servidor MCP} other {Activar el servidor MCP}}",
   "@settings.developer.mcpEnabled.label": {
     "sourceHash": "a2e166c"
@@ -3418,6 +3430,14 @@
   },
   "settings.managed.summary.usageStatsOff": "Desactivadas",
   "@settings.managed.summary.usageStatsOff": {
+    "sourceHash": "ca7981b"
+  },
+  "settings.managed.summary.agentAccess": "Acceso de agentes",
+  "@settings.managed.summary.agentAccess": {
+    "sourceHash": "f504d02"
+  },
+  "settings.managed.summary.agentAccessOff": "Desactivado",
+  "@settings.managed.summary.agentAccessOff": {
     "sourceHash": "ca7981b"
   },
   "settings.managed.summary.reports": "Informes de fallos y de error",

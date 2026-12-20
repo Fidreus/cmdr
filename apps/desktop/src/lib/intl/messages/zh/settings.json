@@ -1816,6 +1816,18 @@
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
   },
+  "settings.agents.enabled.label": "允许代理使用 Cmdr",
+  "@settings.agents.enabled.label": {
+    "sourceHash": "34ccef1"
+  },
+  "settings.agents.enabled.description": "{platform, select, macos {代理通过 `cmdr mcp` 命令连接。开启后，关闭窗口时 Cmdr 会继续在菜单栏中运行，代理也就能保持连接。} windows {代理通过 `cmdr mcp` 命令连接。开启后，关闭窗口时 Cmdr 会继续在通知区域中运行，代理也就能保持连接。} other {代理通过 `cmdr mcp` 命令连接。开启后，关闭窗口时 Cmdr 会继续在系统托盘中运行，代理也就能保持连接。}}",
+  "@settings.agents.enabled.description": {
+    "sourceHash": "8339c37"
+  },
+  "settings.agents.enabled.keywords": "AI、助手、智能体、编程助手、自动化、连接、访问、允许、控制、远程控制",
+  "@settings.agents.enabled.keywords": {
+    "sourceHash": "fdd75e5"
+  },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {开启 MCP 服务器} other {启用 MCP 服务器}}",
   "@settings.developer.mcpEnabled.label": {
     "sourceHash": "a2e166c"
@@ -3414,6 +3426,14 @@
   },
   "settings.managed.summary.usageStatsOff": "关闭",
   "@settings.managed.summary.usageStatsOff": {
+    "sourceHash": "ca7981b"
+  },
+  "settings.managed.summary.agentAccess": "代理访问",
+  "@settings.managed.summary.agentAccess": {
+    "sourceHash": "f504d02"
+  },
+  "settings.managed.summary.agentAccessOff": "关闭",
+  "@settings.managed.summary.agentAccessOff": {
     "sourceHash": "ca7981b"
   },
   "settings.managed.summary.reports": "崩溃和错误报告",

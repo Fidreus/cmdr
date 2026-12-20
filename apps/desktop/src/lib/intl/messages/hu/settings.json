@@ -1817,6 +1817,18 @@
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
   },
+  "settings.agents.enabled.label": "Az ágensek használhatják a Cmdrt",
+  "@settings.agents.enabled.label": {
+    "sourceHash": "34ccef1"
+  },
+  "settings.agents.enabled.description": "{platform, select, macos {Az ágensek a `cmdr mcp` paranccsal csatlakoznak. Amíg ez be van kapcsolva, az ablak bezárása után a Cmdr tovább fut a menüsorban, így az ágensek kapcsolatban maradnak.} windows {Az ágensek a `cmdr mcp` paranccsal csatlakoznak. Amíg ez be van kapcsolva, az ablak bezárása után a Cmdr tovább fut az értesítési területen, így az ágensek kapcsolatban maradnak.} other {Az ágensek a `cmdr mcp` paranccsal csatlakoznak. Amíg ez be van kapcsolva, az ablak bezárása után a Cmdr tovább fut a rendszertálcán, így az ágensek kapcsolatban maradnak.}}",
+  "@settings.agents.enabled.description": {
+    "sourceHash": "8339c37"
+  },
+  "settings.agents.enabled.keywords": "mi, mesterséges intelligencia, asszisztens, ügynök, automatizálás, kapcsolódás, csatlakozás, hozzáférés, engedély, vezérlés, kódolóasszisztens",
+  "@settings.agents.enabled.keywords": {
+    "sourceHash": "fdd75e5"
+  },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {MCP-szerver bekapcsolása} other {MCP-szerver bekapcsolása}}",
   "@settings.developer.mcpEnabled.label": {
     "sourceHash": "a2e166c"
@@ -3417,6 +3429,14 @@
   },
   "settings.managed.summary.usageStatsOff": "Ki",
   "@settings.managed.summary.usageStatsOff": {
+    "sourceHash": "ca7981b"
+  },
+  "settings.managed.summary.agentAccess": "Ágensek hozzáférése",
+  "@settings.managed.summary.agentAccess": {
+    "sourceHash": "f504d02"
+  },
+  "settings.managed.summary.agentAccessOff": "Ki",
+  "@settings.managed.summary.agentAccessOff": {
     "sourceHash": "ca7981b"
   },
   "settings.managed.summary.reports": "Összeomlás- és hibajelentések",

@@ -146,5 +146,9 @@
   "main.backgroundClose.body": "{platform, select, macos {Tus transferencias y la indexación continúan. Para volver a abrir Cmdr, haz clic en su ícono de la barra de menús. Para salir, elige Salir de Cmdr ahí o presiona ⌘Q.} windows {Tus transferencias y la indexación continúan. Para volver a abrir Cmdr, haz clic en su ícono del área de notificación. Para salir, elige Salir de Cmdr ahí o presiona Ctrl+Q.} other {Tus transferencias y la indexación continúan. Para volver a abrir Cmdr, haz clic en su ícono de la bandeja del sistema. Para salir, elige Salir de Cmdr ahí o presiona Ctrl+Q.}}",
   "@main.backgroundClose.body": {
     "sourceHash": "5e902d8"
+  },
+  "main.backgroundClose.bodyAgents": "{platform, select, macos {Cmdr sigue en marcha para que los agentes puedan acceder a él, y tus transferencias y la indexación continúan. Para volver a abrir Cmdr, haz clic en su ícono de la barra de menús. Para salir, elige Salir de Cmdr ahí o presiona ⌘Q.} windows {Cmdr sigue en marcha para que los agentes puedan acceder a él, y tus transferencias y la indexación continúan. Para volver a abrir Cmdr, haz clic en su ícono del área de notificación. Para salir, elige Salir de Cmdr ahí o presiona Ctrl+Q.} other {Cmdr sigue en marcha para que los agentes puedan acceder a él, y tus transferencias y la indexación continúan. Para volver a abrir Cmdr, haz clic en su ícono de la bandeja del sistema. Para salir, elige Salir de Cmdr ahí o presiona Ctrl+Q.}}",
+  "@main.backgroundClose.bodyAgents": {
+    "sourceHash": "5332602"
   }
 }

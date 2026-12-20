@@ -14,7 +14,7 @@
 
 use std::ffi::c_void;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd, RawFd};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use core_foundation::array::CFArray;
@@ -30,7 +30,8 @@ use security_framework::os::macos::code_signing::{Flags, GuestAttributes, SecCod
 use tauri::{AppHandle, Runtime};
 use tokio_util::sync::CancellationToken;
 
-use crate::mcp::socket::peer::{AgentFacts, CodeFacts, PeerPin, SignatureFact, SocketPeer, is_our_dev_sibling};
+use crate::mcp::socket::peer::{AgentFacts, CodeFacts, PeerPin, SignatureFact, SocketPeer};
+use crate::mcp::socket::platform::dev_sibling::is_our_dev_sibling;
 use crate::mcp::socket::platform::signing::{SigningFacts, level_from};
 
 pub(crate) use super::unix::{Bound, bind, socket_file};
@@ -252,7 +253,7 @@ fn started_by(pid: libc::pid_t) -> Option<String> {
 }
 
 /// `Terminal` for `/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal`, `zsh` for `/bin/zsh`.
-fn parent_label(path: &std::path::Path) -> String {
+fn parent_label(path: &Path) -> String {
     let app = path
         .ancestors()
         .find(|ancestor| ancestor.extension().is_some_and(|ext| ext == "app"));
@@ -529,12 +530,12 @@ mod tests {
     #[test]
     fn a_parent_reads_as_its_app_or_its_file_name() {
         assert_eq!(
-            parent_label(std::path::Path::new(
+            parent_label(Path::new(
                 "/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
             )),
             "Terminal"
         );
-        assert_eq!(parent_label(std::path::Path::new("/bin/zsh")), "zsh");
+        assert_eq!(parent_label(Path::new("/bin/zsh")), "zsh");
     }
 
     /// A real child that connects to a listener of ours, held open by its piped stdin.
@@ -544,7 +545,7 @@ mod tests {
         _dir: tempfile::TempDir,
     }
 
-    async fn child_connects(program: &std::path::Path) -> Connected {
+    async fn child_connects(program: &Path) -> Connected {
         let dir = tempfile::Builder::new()
             .prefix("cp")
             .tempdir_in("/tmp")
@@ -574,7 +575,7 @@ mod tests {
     /// from a test process rather than the system's app launcher. The kernel's answer names it.
     #[tokio::test]
     async fn a_real_apple_signed_tool_is_a_code_identity_at_command_line_level() {
-        let mut peer = child_connects(std::path::Path::new("/usr/bin/nc")).await;
+        let mut peer = child_connects(Path::new("/usr/bin/nc")).await;
         let (found, pin) = identify(&peer.server).expect("the kernel names the peer");
         assert!(pin.still_the_same());
         let agent = found.agent.as_ref().expect("an agent");
@@ -737,6 +738,7 @@ mod tests {
             .expect("connects")
             .expect("accept");
         // Let the shell finish exiting so the adoption has happened.
+        // allowed-test-sleep: the backgrounded shell's exit has no signal we can wait on; the adoption by launchd is the subject
         tokio::time::sleep(std::time::Duration::from_millis(300)).await;
         let (found, _pin) = identify(&server).expect("the kernel names the peer");
         let _ = std::fs::remove_file(&sibling);
@@ -751,7 +753,7 @@ mod tests {
     /// agent (fail closed), never a reused pid's.
     #[tokio::test]
     async fn a_peer_that_exited_before_the_lookup_has_no_agent() {
-        let mut peer = child_connects(std::path::Path::new("/usr/bin/nc")).await;
+        let mut peer = child_connects(Path::new("/usr/bin/nc")).await;
         let token = peer_token(peer.server.as_raw_fd()).expect("the token while it's alive");
         peer.child.kill().expect("kill");
         peer.child.wait().expect("reaped");

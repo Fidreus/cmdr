@@ -415,6 +415,10 @@
   "@ui.toolAsk.pathWrite.item": {
     "sourceHash": "c8ba3a5"
   },
+  "ui.toolAsk.pathWrite.itemRenamed": "{name}（位於 {folder}），將重新命名為 {newName}",
+  "@ui.toolAsk.pathWrite.itemRenamed": {
+    "sourceHash": "7cc2ba9"
+  },
   "ui.toolAsk.pathWrite.moreItems": "還有另外 {restText} 個項目",
   "@ui.toolAsk.pathWrite.moreItems": {
     "sourceHash": "3189599"

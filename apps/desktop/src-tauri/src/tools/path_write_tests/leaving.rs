@@ -8,9 +8,9 @@ use tauri::App;
 use tauri::test::MockRuntime;
 use tokio_util::sync::CancellationToken;
 
-use super::super::ask::{AskFacts, PathWriteAction, PathWriteCaution, gate};
+use super::super::ask::{AskFacts, gate};
 use super::super::ask_plans::trash_write_plan;
-use super::{Rig, app_with_window, asked, call_agreed_to, is_refusal, names_in, person_saying_yes_after, rig, whys};
+use super::{Rig, app_with_window, asked, call_agreed_to, is_refusal, names_in, person_saying_yes_after, rig};
 
 // ============================================================================
 // `move_items` and `trash_items`: sources that LEAVE their place, with the app's real rules
@@ -111,6 +111,9 @@ async fn move_items_runs_only_what_a_person_said_yes_to_and_a_secret_folder_need
 #[cfg(target_os = "macos")]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn trash_items_asks_names_a_secret_folder_and_trashes_it_whole_only_after_a_yes() {
+    use super::super::ask::{PathWriteAction, PathWriteCaution};
+    use super::whys;
+
     let rig = rig("trash-items-yes");
     rig.make("proj/a.txt", "a");
     rig.make("proj/deploy/.env", "SECRET=1");

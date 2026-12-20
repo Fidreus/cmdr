@@ -1819,6 +1819,18 @@
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
   },
+  "settings.agents.enabled.label": "Låt agenter använda Cmdr",
+  "@settings.agents.enabled.label": {
+    "sourceHash": "34ccef1"
+  },
+  "settings.agents.enabled.description": "{platform, select, macos {Agenter ansluter med kommandot `cmdr mcp`. När det här är på fortsätter Cmdr att köras i menyraden när du stänger fönstret, så att agenterna förblir anslutna.} windows {Agenter ansluter med kommandot `cmdr mcp`. När det här är på fortsätter Cmdr att köras i meddelandefältet när du stänger fönstret, så att agenterna förblir anslutna.} other {Agenter ansluter med kommandot `cmdr mcp`. När det här är på fortsätter Cmdr att köras i systembrickan när du stänger fönstret, så att agenterna förblir anslutna.}}",
+  "@settings.agents.enabled.description": {
+    "sourceHash": "8339c37"
+  },
+  "settings.agents.enabled.keywords": "assistent, kodassistent, AI-app, automatisering, styra, fjärrstyrning, koppla, tillgång, behörighet, tillåta, robot",
+  "@settings.agents.enabled.keywords": {
+    "sourceHash": "fdd75e5"
+  },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {Aktivera MCP-server} other {Aktivera MCP-server}}",
   "@settings.developer.mcpEnabled.label": {
     "sourceHash": "a2e166c"
@@ -3424,6 +3436,14 @@
   },
   "settings.managed.summary.usageStatsOff": "Av",
   "@settings.managed.summary.usageStatsOff": {
+    "sourceHash": "ca7981b"
+  },
+  "settings.managed.summary.agentAccess": "Agentåtkomst",
+  "@settings.managed.summary.agentAccess": {
+    "sourceHash": "f504d02"
+  },
+  "settings.managed.summary.agentAccessOff": "Av",
+  "@settings.managed.summary.agentAccessOff": {
     "sourceHash": "ca7981b"
   },
   "settings.managed.summary.reports": "Krasch- och felrapporter",

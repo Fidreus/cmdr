@@ -2328,7 +2328,9 @@
       "main.backgroundClose.title": "The Windows branch names the notification area (status-area: meddelandefältet), not a notification.",
       "main.backgroundClose.body": "The Windows branch names the notification area (status-area: meddelandefältet), not a notification.",
       "settings.behavior.keepRunningInBackground.description": "The Windows branch names the notification area (status-area: meddelandefältet), not a notification.",
-      "settings.behavior.openAtLogin.description": "The Windows branch names the notification area (status-area: meddelandefältet), not a notification."
+      "settings.behavior.openAtLogin.description": "The Windows branch names the notification area (status-area: meddelandefältet), not a notification.",
+      "main.backgroundClose.bodyAgents": "The Windows branch names the notification area (status-area: meddelandefältet), not a notification.",
+      "settings.agents.enabled.description": "The Windows branch names the notification area (status-area: meddelandefältet), not a notification."
     }
   },
   "on-device": {

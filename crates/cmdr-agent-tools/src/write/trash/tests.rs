@@ -11,7 +11,6 @@ use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::{InMemoryVolume, Volume};
-use cmdr_operation_log::types::{Initiator, OpKind, RollbackState};
 use cmdr_operations::testing::TestOperations;
 use serde_json::{Value, json};
 
@@ -19,7 +18,7 @@ use super::*;
 use crate::host::ContentGate;
 use crate::test_support::agent_call;
 use crate::write::host_tests::{FsGate, local_fact, write_host_gated};
-use crate::write::transfer::tests::{Rig, agreed_call, refused, rig};
+use crate::write::transfer::tests::{Rig, refused, rig};
 
 /// The params of a trash of `paths` under the rig's folder.
 fn params(rig: &Rig, paths: &[&str]) -> Value {
@@ -217,10 +216,11 @@ fn the_schema_is_flat_closed_and_names_every_field() {
 
 #[cfg(target_os = "macos")]
 mod real_trash {
+    use cmdr_operation_log::types::{Initiator, OpKind, RollbackState};
     use cmdr_operations::testing::TrashCleanup;
 
     use super::*;
-    use crate::write::transfer::tests::{done_row, rig_with_journal, roll_back};
+    use crate::write::transfer::tests::{agreed_call, done_row, rig_with_journal, roll_back};
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn an_ordinary_trash_lands_in_the_trash_is_journaled_and_undo_puts_it_back() {

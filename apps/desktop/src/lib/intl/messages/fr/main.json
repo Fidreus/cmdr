@@ -291,6 +291,10 @@
   "@main.backgroundClose.body": {
     "sourceHash": "7883cc6"
   },
+  "main.backgroundClose.bodyAgents": "{platform, select, macos {Cmdr reste actif pour qu’un agent puisse le joindre, et vos transferts et l’indexation continuent. Pour rouvrir Cmdr, cliquez sur son icône dans la barre des menus. Pour arrêter Cmdr, choisissez-y « Quitter Cmdr » ou appuyez sur ⌘Q.} windows {Cmdr reste actif pour qu’un agent puisse le joindre, et vos transferts et l’indexation continuent. Pour rouvrir Cmdr, cliquez sur son icône dans la zone de notification. Pour arrêter Cmdr, choisissez-y « Quitter Cmdr » ou appuyez sur Ctrl+Q.} other {Cmdr reste actif pour qu’un agent puisse le joindre, et vos transferts et l’indexation continuent. Pour rouvrir Cmdr, cliquez sur son icône dans la barre d’état système. Pour arrêter Cmdr, choisissez-y « Quitter Cmdr » ou appuyez sur Ctrl+Q.}}",
+  "@main.backgroundClose.bodyAgents": {
+    "sourceHash": "17d4812"
+  },
   "main.backgroundClose.gotIt": "D’accord",
   "@main.backgroundClose.gotIt": {
     "sourceHash": "5ad3dbd"

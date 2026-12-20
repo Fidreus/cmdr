@@ -1815,6 +1815,18 @@
   "@settings.viewer.searchCaseSensitive.label": {
     "sourceHash": "76e3ed3"
   },
+  "settings.agents.enabled.label": "Povolit agentům používat Cmdr",
+  "@settings.agents.enabled.label": {
+    "sourceHash": "34ccef1"
+  },
+  "settings.agents.enabled.description": "{platform, select, macos {Agenti se připojují příkazem `cmdr mcp`. Když je tato volba zapnutá, Cmdr po zavření okna dál běží v řádku nabídek, takže agenti zůstanou připojení.} windows {Agenti se připojují příkazem `cmdr mcp`. Když je tato volba zapnutá, Cmdr po zavření okna dál běží v oznamovací oblasti, takže agenti zůstanou připojení.} other {Agenti se připojují příkazem `cmdr mcp`. Když je tato volba zapnutá, Cmdr po zavření okna dál běží v systémové liště, takže agenti zůstanou připojení.}}",
+  "@settings.agents.enabled.description": {
+    "sourceHash": "8339c37"
+  },
+  "settings.agents.enabled.keywords": "AI, umělá inteligence, asistent, automatizace, propojení, připojit, přístup, povolit, ovládání, robot",
+  "@settings.agents.enabled.keywords": {
+    "sourceHash": "fdd75e5"
+  },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {Zapnout server MCP} other {Zapnout server MCP}}",
   "@settings.developer.mcpEnabled.label": {
     "sourceHash": "a2e166c"
@@ -3415,6 +3427,14 @@
   },
   "settings.managed.summary.usageStatsOff": "Vypnuto",
   "@settings.managed.summary.usageStatsOff": {
+    "sourceHash": "ca7981b"
+  },
+  "settings.managed.summary.agentAccess": "Přístup agentů",
+  "@settings.managed.summary.agentAccess": {
+    "sourceHash": "f504d02"
+  },
+  "settings.managed.summary.agentAccessOff": "Vypnuto",
+  "@settings.managed.summary.agentAccessOff": {
     "sourceHash": "ca7981b"
   },
   "settings.managed.summary.reports": "Zprávy o haváriích a o chybách",

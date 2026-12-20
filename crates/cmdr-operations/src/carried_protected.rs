@@ -426,6 +426,8 @@ impl crate::Operations {
         sources: &[AppPathBuf],
         cancel: &tokio_util::sync::CancellationToken,
     ) -> Result<Vec<CarriedProtected>, CarryUnchecked> {
+        #[cfg(target_family = "wasm")]
+        let _ = cancel;
         let first = sources
             .first()
             .map_or_else(String::new, |source| source.wire().into_owned());

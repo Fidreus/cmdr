@@ -1784,7 +1784,8 @@
       "ui.startedElsewhere.keysWait": "\"stop typing\" is the person pausing (přestat psát), not the Stop command",
       "settings.fileOperations.showAlreadyGoneToast.description": "\"stop these notices\" means they no longer appear (přestanou se zobrazovat), not the Stop command",
       "main.backgroundClose.body": "“To stop it” means quitting Cmdr from its icon menu, so the sentence says Ukončíte ho and quotes the menu item „Ukončit Cmdr“ (quit ruling), not zastavit.",
-      "settings.behavior.keepRunningInBackground.description": "“To stop it” means quitting Cmdr from its icon menu, so the sentence says Ukončíte ho and quotes the menu item „Ukončit Cmdr“ (quit ruling), not zastavit."
+      "settings.behavior.keepRunningInBackground.description": "“To stop it” means quitting Cmdr from its icon menu, so the sentence says Ukončíte ho and quotes the menu item „Ukončit Cmdr“ (quit ruling), not zastavit.",
+      "main.backgroundClose.bodyAgents": "“To stop it” means quitting Cmdr from its icon menu, so the sentence says Ukončíte ho and quotes the menu item „Ukončit Cmdr“ (quit ruling), not zastavit; same as main.backgroundClose.body."
     }
   },
   "storage": {
