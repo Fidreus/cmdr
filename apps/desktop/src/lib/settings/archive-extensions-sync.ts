@@ -3,8 +3,8 @@
  * row lists and the archive boundary checks in this window (`followArchiveExtensionSettings`), and
  * the backend (`pushArchiveExtensionsToBackend`, from the main window's settings applier).
  *
- * Every window follows, not just the main one: the Settings window names each row's extensions in
- * its descriptions and search terms, and a list edit there has to show at once.
+ * Every window follows, not just the main one: the Settings window matches each row's extensions in
+ * its search terms, and a list edit there has to show at once.
  */
 
 import {

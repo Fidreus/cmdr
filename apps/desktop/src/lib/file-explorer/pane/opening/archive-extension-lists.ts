@@ -51,7 +51,7 @@ const OOXML_DEFAULTS: readonly string[] = [
 ]
 /** macOS bundle directory extensions (a folder macOS presents as one item). */
 const BUNDLE_DEFAULTS: readonly string[] = ['app', 'bundle', 'framework']
-/** The archive formats people know best, named first wherever the row's description lists them. */
+/** The archive formats people know best, named first in the classifier.s list. */
 const ZIP_DEFAULTS_FIRST: readonly string[] = ['zip', '7z', 'rar', 'tar', 'tar.gz']
 /**
  * Every browsable archive suffix the documents row doesn't claim, dot dropped (`tar.gz` stays
@@ -82,7 +82,7 @@ const BUILT_IN_ARCHIVE_EXTENSIONS: ReadonlySet<string> = new Set([...ZIP_DEFAULT
  */
 const RESERVED_EXTENSIONS: ReadonlySet<string> = new Set(SNIFFED_ARCHIVE_SUFFIXES.map((s) => s.slice(1)))
 
-/** A row's built-in extensions, in the order its description names them. */
+/** A row's built-in extensions, best-known first (the field sorts them alphabetically). */
 export function defaultExtensions(row: ArchiveFormatKey): readonly string[] {
   return DEFAULTS[row]
 }

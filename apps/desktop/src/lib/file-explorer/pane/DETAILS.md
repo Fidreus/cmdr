@@ -2379,13 +2379,13 @@ open in the default app, or ask. The decision is a pure function; the UI is a sm
   resumes. `Configure…` deep-links to `openSettingsWindow('enter-menu', ['Behavior', 'Opening files'])`.
 - **Settings** live in `settings/sections/OpeningFilesSection.svelte`: three registry-driven `SettingRow` +
   `SettingToggleGroup` rows over the three ids, each followed by its extension list (`ArchiveExtensionsField`, see
-  `settings/sections/DETAILS.md`). Each Enter row's description and search terms list its format's extensions from
-  `enterFormatExtensions` (the classifier's own live list, through the registry's `descriptionParams` and `liveTerms`),
-  so a search for `cbz` lands on the documents row, and one for an added `ktmod` too. Under the zip and documents rows,
-  `ArchiveEnterHint.svelte` names the live escape key(s) for the row's current setting (Open in default app under
-  Browse, Browse inside under Open, both under Ask; `archive-enter-hint.ts`), and drops a key nobody bound. Installs
-  from before the split are carried over by settings migration 5 (`settings/settings-store.ts`), which unpacks the old
-  `behavior.archiveEnterBehavior` JSON blob into the three keys and deletes it.
+  `settings/sections/DETAILS.md`). Each Enter row's search terms list its format's extensions from
+  `enterFormatExtensions` (the classifier's own live list, through the registry's `liveTerms`; the list itself shows
+  only in the field below), so a search for `cbz` lands on the documents row, and one for an added `ktmod` too. Under
+  the zip and documents rows, `ArchiveEnterHint.svelte` names the live escape key(s) for the row's current setting (Open
+  in default app under Browse, Browse inside under Open, both under Ask; `archive-enter-hint.ts`), and drops a key
+  nobody bound. Installs from before the split are carried over by settings migration 5 (`settings/settings-store.ts`),
+  which unpacks the old `behavior.archiveEnterBehavior` JSON blob into the three keys and deletes it.
 
 ### The openable badge
 

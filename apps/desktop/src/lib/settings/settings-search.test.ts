@@ -348,7 +348,7 @@ describe('index-size searchable row', () => {
 })
 
 /**
- * Each archive Enter row names the extensions it covers, from the same list the Enter policy
+ * Each archive Enter row is found by the extensions it covers, from the same list the Enter policy
  * classifies by, so a search for one extension finds the row that decides it.
  */
 describe('the archive Enter rows', () => {
@@ -368,12 +368,10 @@ describe('the archive Enter rows', () => {
     expect(hitIds('epub')).toContain('behavior.archiveEnter.ooxml')
   })
 
-  it('lists every extension of its format in the description', () => {
+  it('leaves the extensions out of the description, since the list right under the row shows them', () => {
     const ooxml = getSettingDefinition('behavior.archiveEnter.ooxml')?.description
     const zip = getSettingDefinition('behavior.archiveEnter.zip')?.description
-    expect(ooxml).toContain('.cbz')
-    expect(ooxml).toContain('.whl')
-    expect(zip).toContain('.7z')
-    expect(zip).not.toContain('.docx')
+    expect(ooxml).not.toContain('.cbz')
+    expect(zip).not.toContain('.7z')
   })
 })

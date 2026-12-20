@@ -6,16 +6,7 @@
 import type { EnumOption, SettingDefinitionSource } from '../types'
 import { platformDefault } from '../platform-default'
 import { formatRoundSize } from '#lib/units/byte-size.js'
-import { formatUnitList } from '#lib/intl/list-format.js'
-import { enterFormatExtensions, type ArchiveFormatKey } from '#lib/file-explorer/pane/opening/archive-enter-policy.js'
-
-/**
- * An archive Enter row's `{extensions}`: its format's extensions from the Enter policy's own
- * list (`.zip, .7z, .rar, …`), joined the UI language's way. Read at render time.
- */
-function extensionsParam(key: ArchiveFormatKey): { extensions: string } {
-  return { extensions: formatUnitList(enterFormatExtensions(key).map((extension) => `.${extension}`)) }
-}
+import { enterFormatExtensions } from '#lib/file-explorer/pane/opening/archive-enter-policy.js'
 
 /**
  * A preset size option built in base 1024, labelled with its IEC symbol in the UI
@@ -451,7 +442,6 @@ export const behaviorSettings: SettingDefinitionSource[] = [
     cardKey: 'settings.openingFiles.card.enter',
     labelKey: 'settings.archives.zip.label',
     descriptionKey: 'settings.archives.zip.enterDescription',
-    descriptionParams: () => extensionsParam('zip'),
     keywordsKey: 'settings.behavior.archiveEnter.zip.keywords',
     liveTerms: () => enterFormatExtensions('zip'),
     type: 'enum',
@@ -471,7 +461,6 @@ export const behaviorSettings: SettingDefinitionSource[] = [
     cardKey: 'settings.openingFiles.card.enter',
     labelKey: 'settings.archives.ooxml.label',
     descriptionKey: 'settings.archives.ooxml.enterDescription',
-    descriptionParams: () => extensionsParam('ooxml'),
     keywordsKey: 'settings.behavior.archiveEnter.ooxml.keywords',
     terms: ['office', 'word', 'excel', 'powerpoint'],
     liveTerms: () => enterFormatExtensions('ooxml'),
@@ -492,7 +481,6 @@ export const behaviorSettings: SettingDefinitionSource[] = [
     cardKey: 'settings.openingFiles.card.enter',
     labelKey: 'settings.archives.bundle.label',
     descriptionKey: 'settings.archives.bundle.enterDescription',
-    descriptionParams: () => extensionsParam('bundle'),
     keywordsKey: 'settings.behavior.archiveEnter.bundle.keywords',
     liveTerms: () => enterFormatExtensions('bundle'),
     needsCapability: 'appBundles',

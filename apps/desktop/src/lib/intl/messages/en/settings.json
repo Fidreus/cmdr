@@ -943,12 +943,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "description": "Search keywords for the “Archives” setting (settings.archives.zip.label) in Settings > Behavior > Opening files. What it does: decides whether Enter on an archive (.zip, .7z, .rar, .tar, …) browses inside it like a folder, opens it in another app, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
-  "settings.archives.zip.enterDescription": "What pressing Enter does on an archive: {extensions}.",
+  "settings.archives.zip.enterDescription": "What pressing Enter does on an archive.",
   "@settings.archives.zip.enterDescription": {
-    "description": "Help text under the “Archives” row (settings.archives.zip.label) in Settings > Behavior > Opening files. \"Enter\" is the Return/Enter key. The list after the colon is generated, so keep {extensions} last or wherever your grammar puts a closing list.",
-    "placeholders": {
-      "extensions": "the archive file extensions this row covers, comma-separated, never translated (for example “.zip, .7z, .rar, .tar, .tar.gz, …”, about 30 of them)"
-    },
+    "description": "Help text under the “Archives” row (settings.archives.zip.label) in Settings > Behavior > Opening files. \"Enter\" is the Return/Enter key. The extensions themselves are in the editable list right under this row (settings.archiveExtensions.zip.label).",
     "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.ooxml.label": "Documents and packages",
@@ -960,12 +957,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "description": "Search keywords for the “Documents and packages” setting (settings.archives.ooxml.label) in Settings > Behavior > Opening files. What it does: decides whether Enter on an Office document, app package, or comic book (.docx, .jar, .apk, .cbz: archives inside) browses inside it, opens it, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
-  "settings.archives.ooxml.enterDescription": "What pressing Enter does on a document or app package: {extensions}.",
+  "settings.archives.ooxml.enterDescription": "What pressing Enter does on a document or app package.",
   "@settings.archives.ooxml.enterDescription": {
-    "description": "Help text under the “Documents and packages” row (settings.archives.ooxml.label) in Settings > Behavior > Opening files: files that are archives underneath but that people think of as one document or app (Office files, e-books, comic books, phone apps, browser and editor extensions). \"Enter\" is the Return/Enter key. The list after the colon is generated.",
-    "placeholders": {
-      "extensions": "the file extensions this row covers, comma-separated, never translated (for example “.docx, .xlsx, .pptx, .epub, .cbz, …”)"
-    },
+    "description": "Help text under the “Documents and packages” row (settings.archives.ooxml.label) in Settings > Behavior > Opening files: files that are archives underneath but that people think of as one document or app (Office files, e-books, comic books, phone apps, browser and editor extensions). \"Enter\" is the Return/Enter key. The extensions themselves are in the editable list right under this row (settings.archiveExtensions.ooxml.label).",
     "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.bundle.label": "App bundles",
@@ -977,12 +971,9 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "description": "Search keywords for the “App bundles” setting (settings.archives.bundle.label) in Settings > Behavior > Opening files. What it does: decides whether Enter on a macOS app bundle (.app) browses its contents, launches it, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
-  "settings.archives.bundle.enterDescription": "What pressing Enter does on an app bundle: {extensions}.",
+  "settings.archives.bundle.enterDescription": "What pressing Enter does on an app bundle.",
   "@settings.archives.bundle.enterDescription": {
-    "description": "Help text under the “App bundles” row (settings.archives.bundle.label) in Settings > Behavior > Opening files. An app bundle is a macOS folder shown as one app. \"Enter\" is the Return/Enter key. The list after the colon is generated.",
-    "placeholders": {
-      "extensions": "the bundle extensions this row covers, comma-separated, never translated (“.app, .bundle, .framework”)"
-    },
+    "description": "Help text under the “App bundles” row (settings.archives.bundle.label) in Settings > Behavior > Opening files. An app bundle is a macOS folder shown as one app. \"Enter\" is the Return/Enter key. The extensions themselves are in the editable list right under this row (settings.archiveExtensions.bundle.label).",
     "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archiveExtensions.zip.label": "Archive extensions",

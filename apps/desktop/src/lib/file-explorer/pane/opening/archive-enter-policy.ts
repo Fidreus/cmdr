@@ -185,7 +185,7 @@ export function enterActionForFileExtension(extension: string, behavior: EnterBe
 
 /**
  * The extensions (no dot, lowercase) one format's Enter setting covers now, the person's edits
- * included, for Settings to name in the row's description and search terms. The classifier's own
+ * included, for Settings search to match on the row. The classifier's own
  * list, so the two can't drift.
  */
 export function enterFormatExtensions(key: ArchiveFormatKey): readonly string[] {
