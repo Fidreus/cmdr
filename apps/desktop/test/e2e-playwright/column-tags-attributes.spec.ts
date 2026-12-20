@@ -2,7 +2,8 @@
  * E2E for the Tags and Attributes columns and their sorts (#2129), in a real tagged folder (macOS: Finder tags and
  * BSD flags are macOS facts, so the whole file skips elsewhere):
  * - Name's dots leave the Name cell exactly while the Tags column shows, and come back when it hides,
- * - the Tags column lists each tag, and the Attributes cell shows `rw-r--r-- L` on a Locked file,
+ * - the Tags column draws a system color tag as a dot with no text and a named tag as a pill with its name; Name's
+ *   dots carry a tooltip listing the tags; the Attributes cell shows `rw-r--r-- L` on a Locked file,
  * - sorting by Tags (untagged last in BOTH directions) and by Attributes (a locked file on top, plain ones last
  *   ascending) works from the Full and the Brief headers,
  * - a Tags sort that waits on tags shows "Reading tags…", and Escape sorts back by the previous column.
@@ -45,6 +46,31 @@ async function setTagReadDelay(tauriPage: Page, ms: number | null): Promise<void
 async function orderOnceSettled(tauriPage: Page, firstName: string): Promise<string[]> {
   await expect.poll(async () => (await visibleFileNames(tauriPage))[0], { timeout: waitBudget(8000) }).toBe(firstName)
   return visibleFileNames(tauriPage)
+}
+
+/** What a row's Tags cell draws: its dot count, its pills' names, and all its text. */
+async function tagsCellShape(
+  tauriPage: Page,
+  fileName: string,
+): Promise<{ dots: number; pills: string[]; text: string } | null> {
+  return tauriPage.evaluate(`(function () {
+        var row = document.querySelector('${PANE} .file-entry[data-filename=${JSON.stringify(fileName)}]');
+        var cell = row ? row.querySelector('.col-tags') : null;
+        if (!cell) return null;
+        return {
+          dots: cell.querySelectorAll('.tag-dot').length,
+          pills: Array.from(cell.querySelectorAll('.tag-pill')).map(function (p) { return p.textContent.trim(); }),
+          text: cell.textContent.replace(/\\s+/g, ' ').trim(),
+        };
+    })()`)
+}
+
+/** The accessible label (the hover tooltip's text) on a Name cell's dots, or null with no dots. */
+async function nameDotsLabel(tauriPage: Page, fileName: string): Promise<string | null> {
+  return tauriPage.evaluate<string | null>(`(function () {
+        var el = document.querySelector('${PANE} .file-entry[data-filename=${JSON.stringify(fileName)}] .tag-dots');
+        return el ? el.getAttribute('aria-label') : null;
+    })()`)
 }
 
 async function backToNameSort(tauriPage: Page): Promise<void> {
@@ -92,11 +118,17 @@ describeMac('Tags and Attributes columns in a tagged folder', () => {
       })
       .toBeTruthy()
 
+    // While the column is hidden, the dots' hover label lists the tag by name.
+    expect(await nameDotsLabel(tauriPage, 'm-red.txt')).toBe('Red')
+
     await toggleFromMenu(tauriPage, 'tags')
-    await expect.poll(async () => cellText(tauriPage, 'm-red.txt', 'tags'), { timeout: waitBudget(8000) }).toBe('Red')
-    expect(await cellText(tauriPage, 'z-blue.txt', 'tags')).toBe('Blue')
-    expect(await cellText(tauriPage, 'k-work.txt', 'tags')).toBe('Work')
-    expect(await cellText(tauriPage, 'a-plain.txt', 'tags')).toBe('')
+    // A system color tag is a dot with no text, a named tag is a pill with its name.
+    await expect
+      .poll(async () => tagsCellShape(tauriPage, 'm-red.txt'), { timeout: waitBudget(8000) })
+      .toEqual({ dots: 1, pills: [], text: '' })
+    expect(await tagsCellShape(tauriPage, 'z-blue.txt')).toEqual({ dots: 1, pills: [], text: '' })
+    expect(await tagsCellShape(tauriPage, 'k-work.txt')).toEqual({ dots: 0, pills: ['Work'], text: 'Work' })
+    expect(await tagsCellShape(tauriPage, 'a-plain.txt')).toEqual({ dots: 0, pills: [], text: '' })
     expect(await tauriPage.evaluate<boolean>(`!!document.querySelector('${nameDots}')`)).toBe(false)
 
     await toggleFromMenu(tauriPage, 'tags')
