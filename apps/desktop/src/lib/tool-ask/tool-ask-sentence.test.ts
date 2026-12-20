@@ -95,7 +95,7 @@ describe('askSentence', () => {
         kind: 'pathWrite',
         action: 'copy',
         itemCount: 1,
-        items: [{ name: 'report.pdf', folder: '/Users/me/Downloads' }],
+        items: [{ name: 'report.pdf', folder: '/Users/me/Downloads', newName: null }],
         shownDestination: '/Users/me/Backup',
         resolvedDestination: null,
         destinationVolume: 'Macintosh HD',
@@ -125,9 +125,9 @@ describe('askSentence', () => {
           action: 'move',
           itemCount: 1203,
           items: [
-            { name: 'a.txt', folder: '/x' },
-            { name: 'Application Support', folder: '/Users/me/Library' },
-            { name: 'c.txt', folder: '/y' },
+            { name: 'a.txt', folder: '/x', newName: null },
+            { name: 'Application Support', folder: '/Users/me/Library', newName: null },
+            { name: 'c.txt', folder: '/y', newName: null },
           ],
         }),
       )
@@ -241,6 +241,22 @@ describe('askSentence', () => {
         expect(sentence.body).toContain('1 item')
         expect(sentence.notes).toEqual(['You can undo all of this afterward.'])
       }
+    })
+
+    it('a rename lists each old name beside the new one, so the person sees what every item becomes', () => {
+      const sentence = askSentence(
+        pathWrite({
+          action: 'rename',
+          shownDestination: null,
+          destinationVolume: null,
+          itemCount: 2,
+          items: [
+            { name: 'a.txt', folder: '/x', newName: 'b.txt' },
+            { name: 'c.txt', folder: '/y', newName: null },
+          ],
+        }),
+      )
+      expect(sentence.list).toEqual(['a.txt in /x, to be called b.txt', 'c.txt in /y'])
     })
 
     it('a compress names the archive it makes', () => {

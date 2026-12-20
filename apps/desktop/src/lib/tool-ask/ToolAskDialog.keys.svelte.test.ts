@@ -48,7 +48,7 @@ async function openOn(desktop: ConventionsDesktop): Promise<HTMLElement> {
       kind: 'pathWrite',
       action: 'move',
       itemCount: 1,
-      items: [{ name: 'proj', folder: '/Users/test_user_1/code' }],
+      items: [{ name: 'proj', folder: '/Users/test_user_1/code', newName: null }],
       shownDestination: '/Users/test_user_1/Dropbox',
       resolvedDestination: null,
       destinationVolume: null,

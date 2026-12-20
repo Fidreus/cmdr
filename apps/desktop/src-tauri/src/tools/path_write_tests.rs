@@ -1053,3 +1053,117 @@ async fn between_the_ending_and_the_skip_list_the_operation_is_not_at_rest_and_n
         "{answer}"
     );
 }
+
+// ============================================================================
+// `rename_items` and `compress_items`: the app's real rules at both ends
+// ============================================================================
+
+/// `rename_items` through the direct door (nobody to ask) over the real rules; the token a refusal carries.
+async fn rename_refusal(rig: &Rig, renames: &[(&str, &str)]) -> (String, Value) {
+    let params = json!({
+        "renames": renames.iter().map(|(path, name)| json!({ "path": rig.path(path), "newName": name })).collect::<Vec<_>>(),
+    });
+    let failure = cmdr_agent_tools::write::rename_items(&rig.host, &call_agreed_to(None), &params)
+        .await
+        .expect_err("a refusal");
+    let data = failure.data.clone().expect("data");
+    (data["refusal"].as_str().expect("a token").to_string(), data)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn rename_items_refuses_credentials_leaving_and_names_landing_in_protected_places() {
+    let rig = rig("rename-items-gate");
+    rig.make("home/.aws/credentials", "secret");
+    rig.make("home/notes.txt", "plain");
+    rig.make("home/Library/LaunchAgents/job.plist", "runs later");
+    // `~/.aws` renamed out puts credentials where `inspect_file` reads them.
+    assert_eq!(rename_refusal(&rig, &[("home/.aws", "aws")]).await.0, "protected");
+    // Into a credentials name, in any spelling of its case or Unicode form the volume would open as one name.
+    for name in [".aws", ".AWS", ".ssh", ".SSH", ".gnupg"] {
+        let (token, data) = rename_refusal(&rig, &[("home/notes.txt", name)]).await;
+        assert_eq!(
+            (token.as_str(), data["kind"].as_str()),
+            ("writeProtected", Some("credentials")),
+            "{name}"
+        );
+    }
+    // Inside a place programs start from: a new name there changes what runs.
+    let (token, data) = rename_refusal(&rig, &[("home/Library/LaunchAgents/job.plist", "other.plist")]).await;
+    assert_eq!(
+        (token.as_str(), data["kind"].as_str()),
+        ("writeProtected", Some("autostart"))
+    );
+    assert_eq!(names_in(&rig.root.join("home")), [".aws", "Library", "notes.txt"]);
+    assert!(rig.root.join("home/Library/LaunchAgents/job.plist").exists());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_rename_is_asked_about_with_each_old_name_beside_its_new_one() {
+    let rig = rig("rename-items-ask");
+    rig.make("docs/a.txt", "a");
+    let params = json!({ "renames": [{ "path": rig.path("docs/a.txt"), "newName": "b.txt" }] });
+    let planned = cmdr_agent_tools::write::plan_rename(&rig.host, &params).await;
+    let AskPlan::Ask(AskFacts::PathWrite {
+        action,
+        items,
+        shown_destination,
+        undo,
+        ..
+    }) = super::ask_plans::ask_over(planned).await
+    else {
+        panic!("a question")
+    };
+    assert_eq!(
+        (action, shown_destination, undo),
+        (PathWriteAction::Rename, None, PathWriteUndo::Yes)
+    );
+    assert_eq!(
+        items
+            .iter()
+            .map(|item| (item.name.as_str(), item.new_name.as_deref()))
+            .collect::<Vec<_>>(),
+        [("a.txt", Some("b.txt"))]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn compress_items_leaves_protected_entries_out_of_the_archive_and_counts_them() {
+    let rig = rig("compress-items-leave-out");
+    rig.make("proj/a.txt", "mine");
+    rig.make("proj/.env", "TOKEN=1");
+    rig.make("proj/.ssh/id_rsa", "private");
+    rig.dir("out");
+    let params = json!({ "paths": [rig.path("proj")], "destination": rig.path("out/proj.zip") });
+    let answer = cmdr_agent_tools::write::compress_items(&rig.host, &call_agreed_to(None), &params)
+        .await
+        .expect("it starts");
+    assert_eq!(answer["started"], "compress");
+    let skipped = rig.settled().await.expect("a skip list");
+    assert_eq!(skipped.total, 2, "`.env` and `.ssh`, each counted");
+    let archive = std::fs::read(rig.root.join("out/proj.zip")).expect("an archive");
+    let holds = |name: &str| archive.windows(name.len()).any(|window| window == name.as_bytes());
+    assert!(holds("proj/a.txt") && !holds(".env") && !holds("id_rsa"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn compress_items_never_writes_an_archive_into_credentials_or_over_an_archive() {
+    let rig = rig("compress-items-target");
+    rig.make("docs/a.txt", "a");
+    rig.dir("home/.ssh");
+    rig.make("out/there.zip", "precious");
+    for (destination, token) in [
+        ("home/.ssh/a.zip", "writeProtected"),
+        ("out/there.zip", "destinationExists"),
+    ] {
+        let params = json!({ "paths": [rig.path("docs")], "destination": rig.path(destination) });
+        let failure = cmdr_agent_tools::write::compress_items(&rig.host, &call_agreed_to(None), &params)
+            .await
+            .expect_err("a refusal");
+        assert_eq!(failure.data.expect("data")["refusal"], token, "{destination}");
+    }
+    assert!(names_in(&rig.root.join("home/.ssh")).is_empty());
+    assert_eq!(
+        std::fs::read_to_string(rig.root.join("out/there.zip")).expect("read"),
+        "precious"
+    );
+}

@@ -42,10 +42,11 @@ use serde_json::Value;
 use super::gate::{cautions_under, check_landing, check_leaving_sources, check_sources, hold_destination, identity_of};
 use super::intent::plan as plan_reversibility;
 use super::place::{PlacedMiss, Side, app_path, place, volume_facts, volume_id_of};
+use super::start_from::{StartFrom, intent_to_run, refuse_unasked_ground};
 use super::tag::sources_on_one_volume;
 use super::transfer_answer::{Meets, TransferAnswer, shape};
 use super::transfer_refusal::{SourceState, TransferRefusal};
-use crate::ctx::{CallCtx, Caution, Consent, ToolAnswer, ToolFailure, WriteIntent};
+use crate::ctx::{CallCtx, Caution, ToolAnswer, ToolFailure, WriteIntent};
 use crate::host::{Host, WriteTargetRefusal};
 use crate::json::{decode_request, failure_for};
 use crate::path_fields::{WriteSourceText, WriteTargetText};
@@ -460,7 +461,7 @@ async fn is_folder(engine: &cmdr_operations::Operations, volume_id: &str, place:
 
 /// Whether anything is at `place` (app text) on `volume_id` now. A place that can't be read counts
 /// as taken: the stricter answer, since it can only add a skip to what the dry run says.
-async fn is_taken(engine: &cmdr_operations::Operations, volume_id: &str, place: &str) -> bool {
+pub(super) async fn is_taken(engine: &cmdr_operations::Operations, volume_id: &str, place: &str) -> bool {
     let Ok(path) = app_path::<TransferRefusal>(place, "paths") else {
         return true;
     };
@@ -480,7 +481,7 @@ fn leaf_names(sources: &[AppPathBuf]) -> Vec<String> {
 
 /// What each source is right now, as the engine's binding reads it. A source that can't be read
 /// refuses, ❌ never silently dropped: a transfer of nothing must not answer "started".
-async fn fingerprint(
+pub(super) async fn fingerprint(
     engine: &cmdr_operations::Operations,
     volume_id: &str,
     paths: &[AppPathBuf],
@@ -579,23 +580,9 @@ pub(super) async fn start(
     let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
     let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
 
-    let intent = match &call.consent {
-        // What the person said yes to. ❌ Never re-derived from the request.
-        Consent::Agreed(agreed) if agreed.kind == kind.planned() => (**agreed).clone(),
-        Consent::Agreed(_) => {
-            return Err(Failure::internal(
-                "the question the person answered was about another kind of write",
-            ));
-        }
-        Consent::NobodyToAsk | Consent::NotAsked => match plan(host, kind, request).await? {
-            // The ask found nothing to ask about (an end it couldn't place), and now every end
-            // places: a person was never shown this, so it doesn't run.
-            Planned::Ready(_) if matches!(call.consent, Consent::NotAsked) => {
-                return Err(Failure::Tool(TransferRefusal::ChangedWhileAsking));
-            }
-            Planned::Ready(intent) => *intent,
-            Planned::Miss(miss) => return Ok(TransferAnswer::Miss(miss)),
-        },
+    let intent = match intent_to_run(call, kind.planned(), plan(host, kind, request)).await? {
+        StartFrom::Intent(intent) => *intent,
+        StartFrom::Miss(miss) => return Ok(TransferAnswer::Miss(miss)),
     };
     let (Some(destination), Some(planned_identity), Some(expected)) = (
         intent.destination.clone(),
@@ -636,16 +623,7 @@ pub(super) async fn start(
         &leaves,
     )
     .await?;
-    let new_ground = cautions.iter().any(|caution| !intent.cautions.contains(caution));
-    if new_ground || (!intent.cautions.is_empty() && call.agreed().is_none()) {
-        let mut cautions = cautions;
-        for caution in &intent.cautions {
-            if !cautions.contains(caution) {
-                cautions.push(caution.clone());
-            }
-        }
-        return Err(Failure::Tool(TransferRefusal::NeedsPerson { cautions }));
-    }
+    refuse_unasked_ground(call, &intent.cautions, cautions)?;
 
     let sink = engine
         .host()

@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use cmdr_fs::testing::wait_until_async;
 use cmdr_operations::host::OperationEventSink;
-use cmdr_operations::testing::{CollectorEventSink, TestOperations};
+use cmdr_operations::testing::{CollectorEventSink, TestOperationLog, TestOperations};
 use cmdr_operations::{SkipCause, SkippedItems};
 use serde_json::{Value, json};
 
@@ -37,10 +37,25 @@ pub(in crate::write) struct Rig {
 }
 
 pub(in crate::write) fn rig() -> Rig {
+    build_rig(None)
+}
+
+/// [`rig`] with a journal the cell can read back (`TestOperationLog`), for cells that follow an
+/// operation into the log and undo it.
+pub(in crate::write) fn journaled_rig() -> (Rig, TestOperationLog) {
+    let log = TestOperationLog::opened("write-tools");
+    (build_rig(Some(log.log().clone())), log)
+}
+
+fn build_rig(journal: Option<cmdr_operation_log::OperationLog>) -> Rig {
     let sink = Arc::new(CollectorEventSink::new());
     let gate = Arc::new(FsGate::default());
     let (factory_sink, hook) = (sink.clone(), leave_out_hook(gate.clone() as Arc<dyn ContentGate>));
     let engine = TestOperations::with(|builder| {
+        let builder = match journal {
+            Some(log) => builder.operation_log(log),
+            None => builder,
+        };
         builder
             .operation_sinks(Box::new(move || factory_sink.clone() as Arc<dyn OperationEventSink>))
             .protected_entries(hook)
@@ -1010,6 +1025,7 @@ fn an_intent_that_undo_can_reverse_runs_requiring_it_and_a_policy_maps_to_its_an
         cautions: Vec::new(),
         carried,
         folders_merge: true,
+        new_names: Vec::new(),
     };
     let answers = |verdict| answers_for(ClashAnswer::Skip, &intent(verdict, Vec::new()), true);
     assert!(answers(Reversibility::FullyRollbackable).requires_rollbackable);

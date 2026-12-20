@@ -507,18 +507,21 @@ pub(super) fn path_write_facts(intent: &WriteIntent, destination_volume: Option<
                     .as_deref()
                     .map(|folder| format!("{}/{}", folder.trim_end_matches(['/', '\\']), leaf_of(source)))
             };
+            // A rename's items carry the name each gets, in source order.
             let (mut first, rest): (Vec<_>, Vec<_>) = intent
                 .sources
                 .iter()
-                .partition(|source| cautioned(intent, &source.path, landing_of(&source.path).as_deref()));
+                .enumerate()
+                .partition(|(_, source)| cautioned(intent, &source.path, landing_of(&source.path).as_deref()));
             first.extend(rest);
             first
         }
         .into_iter()
         .take(NAMES_SHOWN)
-        .map(|source| PathWriteItem {
+        .map(|(index, source)| PathWriteItem {
             name: fact_text(leaf_of(&source.path)),
             folder: fact_text(folder_of(&source.path)),
+            new_name: intent.new_names.get(index).map(|name| fact_text(name)),
         })
         .collect(),
         shown_destination: shown_destination.as_deref().map(fact_text),
@@ -558,9 +561,32 @@ pub(super) async fn plan_copy_items<R: Runtime>(app: &AppHandle<R>, _ctx: &ToolC
     plan_path_write(app, TransferKind::Copy, params).await
 }
 
+/// `rename_items`' `ask:` entry: the question lists each old name beside its new one. A `dryRun`
+/// starts nothing, so it asks nobody.
+pub(super) async fn plan_rename_items<R: Runtime>(app: &AppHandle<R>, _ctx: &ToolCtx, params: &Value) -> AskPlan {
+    if params.get("dryRun").and_then(Value::as_bool) == Some(true) {
+        return AskPlan::NoAsk;
+    }
+    ask_over(cmdr_agent_tools::write::plan_rename(&super::hosted::host(app), params).await).await
+}
+
+/// `compress_items`' `ask:` entry: the question names the archive it makes. A `dryRun` asks nobody.
+pub(super) async fn plan_compress_items<R: Runtime>(app: &AppHandle<R>, _ctx: &ToolCtx, params: &Value) -> AskPlan {
+    if params.get("dryRun").and_then(Value::as_bool) == Some(true) {
+        return AskPlan::NoAsk;
+    }
+    ask_over(cmdr_agent_tools::write::plan_compress(&super::hosted::host(app), params).await).await
+}
+
 /// [`plan_path_write`] over a host of the caller's choosing (the tests' own).
 pub(super) async fn path_write_plan(host: &cmdr_agent_tools::Host, kind: TransferKind, params: &Value) -> AskPlan {
-    let intent = match cmdr_agent_tools::write::plan_transfer(host, kind, params).await {
+    ask_over(cmdr_agent_tools::write::plan_transfer(host, kind, params).await).await
+}
+
+/// The question a crate tool's plan becomes: a refusal stands, an end that couldn't be placed asks
+/// nobody (the call answers the miss), and a plan is shown.
+pub(super) async fn ask_over(planned: Result<Option<WriteIntent>, cmdr_agent_tools::ToolFailure>) -> AskPlan {
+    let intent = match planned {
         Ok(Some(intent)) => intent,
         Ok(None) => return AskPlan::NoAsk,
         Err(failure) => return AskPlan::Refuse(super::hosted::tool_error(failure)),

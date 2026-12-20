@@ -2,11 +2,15 @@
 //! why not. A write needs a connected volume, so a saved one that isn't connected is a miss
 //! pointing at `connect_volume`, ❌ never a try.
 
+use std::collections::BTreeMap;
+
 use cmdr_fs::app_path::{AppPathBuf, PathFlavor, app_text};
 use serde::Serialize;
 
 use crate::host::Host;
-use crate::place::{LocationInput, LocationMissResult, ResolvedLocation, VolumeFacts, resolve, volume_not_connected};
+use crate::place::{
+    Location, LocationInput, LocationMissResult, ResolvedLocation, VolumeFacts, resolve, volume_not_connected,
+};
 use crate::tool::{Failure, WireRefusal};
 
 /// Which end of a write a miss is about.
@@ -69,4 +73,27 @@ pub(super) fn app_path<R: WireRefusal>(text: &str, field: &'static str) -> Resul
 /// A `volumeId` as the location contract reads it: an empty one counts as absent.
 pub(super) fn volume_id_of(given: Option<String>) -> Option<String> {
     given.filter(|id| !id.is_empty())
+}
+
+/// Every source path placed on a live volume, grouped by the volume it sits on (in the caller's
+/// order within a group), or the first miss. One call is one operation and one undo, so the caller
+/// refuses a result with several groups (`tag::sources_on_one_volume`).
+pub(super) fn place_sources<'a>(
+    facts: &VolumeFacts,
+    volume_id: &Option<String>,
+    paths: impl IntoIterator<Item = &'a str>,
+) -> Result<BTreeMap<String, Vec<Location>>, Box<PlacedMiss>> {
+    let mut groups: BTreeMap<String, Vec<Location>> = BTreeMap::new();
+    for path in paths {
+        let input = LocationInput {
+            volume_id: volume_id_of(volume_id.clone()),
+            path: path.to_string(),
+        };
+        let placed = place(facts, &input, Side::Source)?;
+        groups
+            .entry(placed.location.volume_id.clone())
+            .or_default()
+            .push(placed.location);
+    }
+    Ok(groups)
 }

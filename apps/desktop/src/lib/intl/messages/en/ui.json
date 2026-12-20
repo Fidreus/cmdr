@@ -643,6 +643,15 @@
       "folder": "the folder the item is in, as a path"
     }
   },
+  "ui.toolAsk.pathWrite.itemRenamed": "{name} in {folder}, to be called {newName}",
+  "@ui.toolAsk.pathWrite.itemRenamed": {
+    "description": "One row in the list of items a rename question is about: an item’s current name, the folder it sits in, and the new name an agent wants to give it. Shown so the person sees exactly what each item becomes.",
+    "placeholders": {
+      "name": "the item’s current name, a file or folder name",
+      "folder": "the folder the item is in, as a path",
+      "newName": "the name the agent wants to give the item"
+    }
+  },
   "ui.toolAsk.pathWrite.moreItems": "and {restText} more",
   "@ui.toolAsk.pathWrite.moreItems": {
     "description": "Last row of the list of items in a file-operation question, when there are more items than the list shows.",

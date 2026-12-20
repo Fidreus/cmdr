@@ -17,7 +17,10 @@
 //! even for an intent a person agreed to, because a source or a folder on the path may have been
 //! swapped for a link in the minutes the question was up.
 
+use cmdr_fs::validation::validate_plain_leaf;
+
 use super::place::Side;
+use super::transfer_refusal::NameFault;
 use super::transfer_refusal::TransferRefusal;
 use crate::ctx::Caution;
 use crate::host::{ContentGate, PlaceIdentity, WriteTargetRefusal};
@@ -77,6 +80,27 @@ pub(super) async fn check_leaving_sources(
 /// for a place that takes a new entry.
 pub(super) async fn check_new_path(gate: &dyn ContentGate, path: &str) -> Result<(), TransferRefusal> {
     gate.write_target(path).await.map_err(|fact| target_refusal(path, fact))
+}
+
+/// `name` as one plain, visible name an agent may choose (a rename's new name, an archive's own
+/// name), or why not. The gate judges a path built from a name that passed, so it's always
+/// really `folder/name`.
+pub(super) fn check_agent_name(name: &str) -> Result<(), TransferRefusal> {
+    let fault = |why: NameFault| TransferRefusal::NameNotPlain {
+        name: name.to_string(),
+        why,
+    };
+
+    validate_plain_leaf(name).map_err(|refusal| fault(refusal.into()))?;
+    // Backslash separates on Windows, and no name an agent chooses needs one.
+    if name.contains('\\') {
+        return Err(fault(NameFault::Separator));
+    }
+    // A code point Cmdr reserves to spell bytes no text holds: no typed name uses one.
+    if name.chars().any(cmdr_fs::app_path::is_escape) {
+        return Err(fault(NameFault::Escape));
+    }
+    Ok(())
 }
 
 /// The destination folder, and every name the write would put in it (`leaves`, each a top-level

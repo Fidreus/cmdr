@@ -1218,11 +1218,16 @@ var surfaceGuardedCrates = []struct {
 		// The M8b2 review adds `Consent` (a call's standing on a person's yes: agreed, nobody to ask, or
 		// not asked), the type `CallCtx::consent` carries, so a host can build one, and `SkipList` (where a
 		// settled record's skip list stands: pending, known, or unrecorded), which a host's `SettledOp` carries: 57.
+		//
+		// M9b (#1993, `rename_items` and `compress_items`) adds six items: each tool's schema fn and
+		// handler fn, and one `plan_*` fn each (`plan_rename`, `plan_compress`), since the host's ask plans
+		// a rename or a compress from the call's params the way `plan_transfer` plans a copy. Their requests,
+		// answers, and refusals stay crate-private (the layer's `TransferRefusal` carries the new tokens).
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
 			RootPromises:   57,
 			PublicModules:  5,
-			SubsystemItems: 53,
+			SubsystemItems: 59,
 		},
 	},
 }

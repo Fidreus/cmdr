@@ -151,7 +151,13 @@ function pathWriteSentence(facts: Extract<AskFacts, { kind: 'pathWrite' }>): Ask
   const count = { count: itemCount, countText: formatInteger(itemCount) }
   // Every item the facts carry, each with where it sits, then how many more there are.
   const list = items.map((item) =>
-    tString('ui.toolAsk.pathWrite.item', { name: item.name, folder: pathParam(item.folder) }),
+    item.newName === null
+      ? tString('ui.toolAsk.pathWrite.item', { name: item.name, folder: pathParam(item.folder) })
+      : tString('ui.toolAsk.pathWrite.itemRenamed', {
+          name: item.name,
+          folder: pathParam(item.folder),
+          newName: item.newName,
+        }),
   )
   if (itemCount > items.length) {
     list.push(tString('ui.toolAsk.pathWrite.moreItems', { restText: formatInteger(itemCount - items.length) }))
