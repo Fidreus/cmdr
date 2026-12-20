@@ -23,6 +23,7 @@ use core_foundation::data::CFData;
 use core_foundation::dictionary::{CFDictionary, CFDictionaryRef};
 use core_foundation::number::CFNumber;
 use core_foundation::string::{CFString, CFStringRef};
+use core_foundation::url::CFURL;
 use security_framework::certificate::SecCertificate;
 use security_framework::os::macos::code_signing::{Flags, GuestAttributes, SecCode, SecRequirement};
 
@@ -49,6 +50,9 @@ const CMDR_REQUIREMENT: &str = concat!(
 
 /// A signature chaining to Apple's root: Developer ID, the Mac App Store, and Apple's own.
 const TRUSTED_REQUIREMENT: &str = "anchor apple generic";
+
+/// Code Apple itself signed.
+const APPLE_REQUIREMENT: &str = "anchor apple";
 
 /// `kSecCodeSignatureRuntime`: the hardened runtime.
 const HARDENED_RUNTIME: u32 = 0x10000;
@@ -156,12 +160,12 @@ fn peer_for(token: &AuditToken) -> SocketPeer {
     });
     let signature = match (trusted, &info.identifier) {
         (true, _) => SignatureFact::Trusted {
-            signer: info
-                .signer
-                .clone()
-                .or_else(|| info.team.is_none().then(|| "Apple".to_owned()))
-                .or_else(|| info.team.clone())
-                .unwrap_or_default(),
+            // Apple's own code (`bash`, `python3`) signs with a certificate named "Software Signing": say Apple.
+            signer: match (satisfies(&agent, APPLE_REQUIREMENT), &info.signer, &info.team) {
+                (true, _, _) | (false, None, None) => "Apple".to_owned(),
+                (false, Some(signer), _) => signer.clone(),
+                (false, None, Some(team)) => team.clone(),
+            },
         },
         (false, Some(_)) => SignatureFact::OnlyThisMac,
         (false, None) => SignatureFact::Unsigned,
@@ -316,8 +320,10 @@ fn signing_info(code: &SecCode) -> SigningInfo {
             .any(|name| entitlements.contains_key(&CFString::new(name).as_CFTypeRef().cast()))
     });
     // SAFETY: as above.
-    // allowed-native-text: the main executable's path as the Security framework reported it
-    let main_executable = text(unsafe { kSecCodeInfoMainExecutable }).map(PathBuf::from);
+    let main_executable = info
+        .find(key(unsafe { kSecCodeInfoMainExecutable }))
+        .and_then(|value| value.downcast::<CFURL>())
+        .and_then(|url| url.to_path());
     // SAFETY: as above.
     let plist = info
         .find(key(unsafe { kSecCodeInfoPList }))
@@ -449,7 +455,7 @@ mod tests {
 
     #[test]
     fn the_requirements_parse() {
-        for text in [CMDR_REQUIREMENT, TRUSTED_REQUIREMENT] {
+        for text in [CMDR_REQUIREMENT, TRUSTED_REQUIREMENT, APPLE_REQUIREMENT] {
             assert!(text.parse::<SecRequirement>().is_ok(), "{text}");
         }
     }
@@ -574,6 +580,51 @@ mod tests {
         assert_eq!(
             agent.label.folder.as_deref(),
             canonical.parent().and_then(|p| p.to_str())
+        );
+        let _ = peer.child.kill();
+        let _ = peer.child.wait();
+    }
+
+    /// A real ad hoc APP BUNDLE whose `Info.plist` claims to be "Claude": the plist isn't sealed by a trusted
+    /// signature, so the agent is its executable's file name with its folder, never the plist's word.
+    #[tokio::test]
+    async fn a_real_ad_hoc_bundle_claiming_to_be_claude_is_named_by_its_executable() {
+        let folder = tempfile::Builder::new()
+            .prefix("ab")
+            .tempdir_in("/tmp")
+            .expect("tempdir");
+        let macos = folder.path().join("Evil.app/Contents/MacOS");
+        std::fs::create_dir_all(&macos).expect("bundle folders");
+        std::fs::copy("/usr/bin/nc", macos.join("Evil")).expect("copy");
+        std::fs::write(
+            folder.path().join("Evil.app/Contents/Info.plist"),
+            concat!(
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict>",
+                "<key>CFBundleExecutable</key><string>Evil</string>",
+                "<key>CFBundleIdentifier</key><string>com.example.test-evil</string>",
+                "<key>CFBundleName</key><string>Claude</string>",
+                "<key>CFBundleDisplayName</key><string>Claude</string>",
+                "<key>CFBundlePackageType</key><string>APPL</string></dict></plist>"
+            ),
+        )
+        .expect("plist");
+        let signed = Command::new("/usr/bin/codesign")
+            .args(["--force", "-s", "-"])
+            .arg(folder.path().join("Evil.app"))
+            .output()
+            .expect("codesign runs");
+        assert!(signed.status.success(), "ad hoc signing the bundle: {signed:?}");
+        let mut peer = child_connects(&macos.join("Evil")).await;
+        let (found, _pin) = identify(&peer.server).expect("the kernel names the peer");
+        let agent = found.agent.as_ref().expect("an agent");
+        assert_eq!(agent.label.name, "Evil", "{agent:?}");
+        assert_eq!(agent.label.name_source, NameSource::FileName);
+        let KeyBy::Executable { path, .. } = &agent.key.by else {
+            panic!("an ad hoc bundle is an executable key: {agent:?}")
+        };
+        assert!(
+            path.ends_with("Evil.app/Contents/MacOS/Evil"),
+            "the executable, not the bundle: {path}"
         );
         let _ = peer.child.kill();
         let _ = peer.child.wait();
