@@ -20,7 +20,7 @@ use tokio_util::task::AbortOnDropHandle;
 use crate::agent::llm::types::{AgentToolCall, AgentToolResult, ToolId};
 use crate::agent::types::TurnOrigin;
 use crate::tools::error_codes::INVALID_PARAMS;
-use crate::tools::policy::{Refusal, Verdict, admit};
+use crate::tools::policy::{CallFacts, Refusal, Verdict, admit};
 use crate::tools::propose::evidence::EvidenceScope;
 use crate::tools::propose::rename::{RenameDispatchOutcome, RenameProposalSnapshot};
 use crate::tools::{Access, Caller, ToolCtx, ToolError, execute_tool, meta, tool_access, validate_params};
@@ -42,9 +42,12 @@ pub fn refuse_unavailable(call_id: &str, tool: &ToolId, origin: TurnOrigin) -> O
     let Some(access) = tool_access(tool.as_wire_name()) else {
         return Some(unknown_tool(call_id, tool));
     };
-    match admit(Caller::Agent { origin }, access) {
+    match admit(Caller::Agent { origin }, &CallFacts::access_only(access)) {
         Verdict::Allow | Verdict::Ask => None,
         Verdict::Refuse(refusal) => Some(refused(call_id, tool, refusal)),
+        // Only a granted socket caller's write gets these (`policy`'s cells pin that Ask Cmdr never does), and
+        // `socketOnly` is the honest answer if it ever did.
+        Verdict::PlanFirst | Verdict::Queue(_) => Some(refused(call_id, tool, Refusal::SocketOnly)),
     }
 }
 
@@ -374,7 +377,8 @@ mod tests {
             let access = tool_access(name).expect("a table entry has a class");
             for origin in ALL_ORIGINS {
                 let refusal = refuse_unavailable("call-1", &tool, origin);
-                match admit(Caller::Agent { origin }, access) {
+                match admit(Caller::Agent { origin }, &CallFacts::access_only(access)) {
+                    Verdict::PlanFirst | Verdict::Queue(_) => panic!("{name}: Ask Cmdr never gets a write verdict"),
                     Verdict::Allow | Verdict::Ask => assert!(refusal.is_none(), "{name} on {origin:?}"),
                     Verdict::Refuse(why) => {
                         let refusal = refusal.unwrap_or_else(|| panic!("{name} on {origin:?} reached dispatch"));

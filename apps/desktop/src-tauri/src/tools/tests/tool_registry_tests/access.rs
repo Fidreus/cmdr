@@ -8,7 +8,7 @@
 use std::collections::BTreeSet;
 
 use crate::agent::types::TurnOrigin;
-use crate::tools::policy::{Caller, Refusal, Verdict, admit};
+use crate::tools::policy::{CallFacts, Caller, Refusal, Verdict, admit};
 use crate::tools::{Access, Load, ToolId, every_listed_tool, tool_access, tool_load};
 
 const USER_TURN: Caller = Caller::Agent {
@@ -158,8 +158,8 @@ fn every_tool_is_reachable_by_both_callers_or_carries_a_reason() {
         let name = tool.as_wire_name();
         let access = tool_access(name).expect("a table entry has a class");
         let load = tool_load(name).expect("a table entry has a load");
-        let agent_reaches = !matches!(admit(USER_TURN, access), Verdict::Refuse(_));
-        let client_reaches = !matches!(admit(DIRECT, access), Verdict::Refuse(_));
+        let agent_reaches = !matches!(admit(USER_TURN, &CallFacts::access_only(access)), Verdict::Refuse(_));
+        let client_reaches = !matches!(admit(DIRECT, &CallFacts::access_only(access)), Verdict::Refuse(_));
         match (access, load) {
             (Access::DevOnly(reason), _) => {
                 assert!(!reason.trim().is_empty(), "'{name}' gives no reason");
@@ -203,14 +203,14 @@ fn contents_are_the_agents_on_every_turn_and_a_clients_only_in_direct_mode() {
             TurnOrigin::Outcomes,
         ] {
             assert_eq!(
-                admit(Caller::Agent { origin }, access),
+                admit(Caller::Agent { origin }, &CallFacts::access_only(access)),
                 Verdict::Allow,
                 "{name} on {origin:?}"
             );
         }
-        assert_eq!(admit(DIRECT, access), Verdict::Allow, "{name}");
+        assert_eq!(admit(DIRECT, &CallFacts::access_only(access)), Verdict::Allow, "{name}");
         assert_eq!(
-            admit(OFF_DIRECT, access),
+            admit(OFF_DIRECT, &CallFacts::access_only(access)),
             Verdict::Refuse(Refusal::DirectModeOff),
             "{name}"
         );
@@ -223,11 +223,11 @@ fn memory_needs_direct_mode_for_an_outside_client() {
     for name in EXPECTED_MEMORY_TOOL_NAMES {
         let access = tool_access(name).expect("listed");
         assert_eq!(
-            admit(OFF_DIRECT, access),
+            admit(OFF_DIRECT, &CallFacts::access_only(access)),
             Verdict::Refuse(Refusal::DirectModeOff),
             "{name}"
         );
-        assert_eq!(admit(DIRECT, access), Verdict::Allow, "{name}");
+        assert_eq!(admit(DIRECT, &CallFacts::access_only(access)), Verdict::Allow, "{name}");
     }
 }
 
@@ -278,7 +278,12 @@ fn the_agent_is_told_about_every_tool_it_can_reach_on_a_turn_it_was_asked() {
         .iter()
         .map(|tool| tool.as_wire_name())
         .filter(|name| crate::tools::tool_offered(name))
-        .filter(|name| !matches!(admit(USER_TURN, tool_access(name).expect("listed")), Verdict::Refuse(_)))
+        .filter(|name| {
+            !matches!(
+                admit(USER_TURN, &CallFacts::access_only(tool_access(name).expect("listed"))),
+                Verdict::Refuse(_)
+            )
+        })
         .map(str::to_owned)
         .collect();
     assert!(declared.is_disjoint(&listed), "a tool is either declared or listed");
@@ -431,7 +436,7 @@ fn every_deferred_schema_fits_what_a_refusal_may_carry() {
     for name in names_of_load(Load::Deferred) {
         let carried = crate::tools::meta::schema_for_a_refusal(&name);
         let refused = matches!(
-            admit(USER_TURN, tool_access(&name).expect("listed")),
+            admit(USER_TURN, &CallFacts::access_only(tool_access(&name).expect("listed"))),
             Verdict::Refuse(_)
         );
         let reachable = !refused && crate::tools::tool_offered(&name);

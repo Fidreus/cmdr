@@ -106,7 +106,7 @@ pub enum Load {
 }
 
 /// What a tool can reveal about places, declared by every table entry (required, so a new tool can't forget).
-/// A scoped caller's grant is judged against it (`policy::admit`, from G4a2); nothing reads it yet. Every
+/// `policy::admit` reads it for a socket caller's table (`admit_socket`); no live route uses it until G4a3. Every
 /// value is hand-listed in `tests/tool_registry_tests/reach.rs`, and the whole column is pinned there, so a new tool's reach is a deliberate choice.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Reach {
@@ -172,6 +172,11 @@ pub enum Access {
     /// Runs only after a person confirms an Ask, and on a turn the user started. Hand-allowlisted
     /// (`EXPECTED_SENSITIVE_TOOL_NAMES`).
     Sensitive,
+    /// The handshake an outside agent on the agent socket uses to ask a person for a grant (`request_access`).
+    /// Names no place and reveals nothing but the agent's own standing, so it's the one access a caller with no
+    /// grant can run. Socket callers only: Ask Cmdr and the HTTP door refuse it (`socketOnly`). No tool declares it
+    /// until G6a, and it'll be hand-allowlisted then.
+    GrantRequest,
     /// Never the agent, and an outside client only in direct mode
     /// ([`policy::direct_mode`](super::policy::direct_mode)). The string is the one-line reason, so
     /// the table carries it.
@@ -188,6 +193,7 @@ impl Access {
                 (None, Some(false))
             }
             Access::Initiate | Access::Sensitive | Access::DevOnly(_) => (None, Some(true)),
+            Access::GrantRequest => (None, Some(false)),
         };
         ToolHints {
             read_only_hint,
@@ -392,7 +398,6 @@ macro_rules! mcp_tools {
         }
 
         /// The reach for a tool, or `None` for an unknown name. Nothing reads it yet.
-        #[cfg_attr(not(test), expect(dead_code, reason = "G4a2's `admit` is its first reader"))]
         pub fn tool_reach(name: &str) -> Option<Reach> {
             match name {
                 $( $name => Some($reach), )*
@@ -456,9 +461,21 @@ macro_rules! mcp_tools {
             {
                 return Err(ToolError::invalid_params(format!("Unknown tool: {name}")));
             }
-            let verdict = super::policy::admit(ctx.caller, access);
-            if let super::policy::Verdict::Refuse(refusal) = verdict {
-                return Err(refusal.into_error(name));
+            let facts = super::policy::CallFacts {
+                access,
+                reach: tool_reach(name).unwrap_or(Reach::Unscoped("not in the table")),
+                pane_inside: None,
+                write: None,
+            };
+            let verdict = super::policy::admit(ctx.caller, &facts);
+            match verdict {
+                super::policy::Verdict::Refuse(refusal) => return Err(refusal.into_error(name)),
+                // A socket caller's write judgement arrives with the door (G4a3), and no caller reaches these
+                // before it: until then no grant is judged, so nothing may run on a verdict this dispatch can't act on.
+                super::policy::Verdict::PlanFirst | super::policy::Verdict::Queue(_) => {
+                    return Err(super::policy::Refusal::NeedsGrant.into_error(name));
+                }
+                super::policy::Verdict::Allow | super::policy::Verdict::Ask => {}
             }
             validate_params(name, params)?;
             // Every path input as the volume answers it (`agent_path.rs`), before a person is

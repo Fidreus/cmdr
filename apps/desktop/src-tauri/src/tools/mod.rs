@@ -82,14 +82,18 @@ pub(crate) use table::{execute_tool, get_all_tools, tool_access, tool_load, tool
 pub(crate) use table::{tool_needs, tool_reach, tools_listed};
 
 use crate::agent::llm::types::ToolDeclaration;
-use policy::{Verdict, admit};
+use policy::{CallFacts, Verdict, admit};
 
 /// Whether the agent can run this tool on a turn someone asked for, on this OS. Background turns hear
 /// `refusedInBackground` from the gate rather than seeing a shorter list.
 fn agent_reaches(name: &str) -> bool {
     tool_offered(name)
-        && !tool_access(name)
-            .is_some_and(|access| matches!(admit(meta::user_started_agent(), access), Verdict::Refuse(_)))
+        && !tool_access(name).is_some_and(|access| {
+            matches!(
+                admit(meta::user_started_agent(), &CallFacts::access_only(access)),
+                Verdict::Refuse(_)
+            )
+        })
 }
 
 /// Every tool some OS lists: what a structural test walks, so it covers a tool this host lacks.

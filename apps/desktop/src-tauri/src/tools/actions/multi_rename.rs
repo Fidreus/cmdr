@@ -34,7 +34,7 @@ use crate::multi_rename::app_host::{app_multi_rename, volume_loader};
 use crate::multi_rename::media::{FileJob, Loader, MediaRead, SessionMedia};
 use crate::multi_rename::plan::{Compiled, MultiRenameSpec, NameEdits, NoMedia, PreviewRow, RowStatus, preview_names};
 use crate::security_log::ContentTool;
-use crate::tools::policy::{Caller, ToolCtx, Verdict, admit, note_content_read};
+use crate::tools::policy::{CallFacts, Caller, Refusal, ToolCtx, Verdict, admit, note_content_read};
 use crate::tools::refusal_tokens;
 use crate::tools::registry::Access;
 use crate::tools::sensitive::{GateStop, Protected, classify, note_refusal, path_gate_within, refuse_private_key_text};
@@ -398,9 +398,11 @@ impl RefusedReads {
 /// A media field reads file contents into the preview, so it answers what `Access::ReadContents`
 /// does: without this, a non-direct outside client would have a side door past `admit`.
 fn media_fields_admitted(caller: Caller) -> Result<(), ToolError> {
-    match admit(caller, Access::ReadContents) {
+    match admit(caller, &CallFacts::access_only(Access::ReadContents)) {
         Verdict::Refuse(refusal) => Err(refusal.into_error("multi_rename")),
         Verdict::Allow | Verdict::Ask => Ok(()),
+        // A write's verdicts: a read never gets one, and if it ever did, nothing here may run on it.
+        Verdict::PlanFirst | Verdict::Queue(_) => Err(Refusal::NeedsGrant.into_error("multi_rename")),
     }
 }
 

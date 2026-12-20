@@ -51,6 +51,30 @@ impl std::fmt::Display for RefusalToken {
     }
 }
 
+/// `agentNotAllowed`: A person said "Don't allow" to this agent, so every call but `request_access` refuses until they change it in Cmdr.
+pub(crate) const AGENT_NOT_ALLOWED: RefusalToken = RefusalToken("agentNotAllowed");
+
+/// `contentsNotGranted`: The agent's grant doesn't include reading file contents.
+pub(crate) const CONTENTS_NOT_GRANTED: RefusalToken = RefusalToken("contentsNotGranted");
+
+/// `needsGrant`: The agent has no grant, so every call but `request_access` refuses; the refusal's facts say where its request stands.
+pub(crate) const NEEDS_GRANT: RefusalToken = RefusalToken("needsGrant");
+
+/// `outsideGrant`: A path the call names is outside the agent's grant (`field` and `path` as given say which).
+pub(crate) const OUTSIDE_GRANT: RefusalToken = RefusalToken("outsideGrant");
+
+/// `paneOutsideGrant`: The pane the call acts on, or where a navigating tool would take it, is outside the agent's grant.
+pub(crate) const PANE_OUTSIDE_GRANT: RefusalToken = RefusalToken("paneOutsideGrant");
+
+/// `paneUnknown`: Cmdr can't tell where the pane is right now (no window, no state, or the check ran out of time), so it can't say it's inside the grant.
+pub(crate) const PANE_UNKNOWN: RefusalToken = RefusalToken("paneUnknown");
+
+/// `socketOnly`: Only an outside agent connecting through `cmdr mcp` can do this.
+pub(crate) const SOCKET_ONLY: RefusalToken = RefusalToken("socketOnly");
+
+/// `unscopedTool`: The tool can't keep to a grant's folders yet, so it refuses every outside agent.
+pub(crate) const UNSCOPED_TOOL: RefusalToken = RefusalToken("unscopedTool");
+
 /// `aiOff`: The organization's policy turns AI off, so nobody in the app can change it.
 pub(crate) const AI_OFF: RefusalToken = RefusalToken("aiOff");
 
@@ -440,6 +464,7 @@ pub(crate) const TOO_MANY_ENTRIES: RefusalToken = RefusalToken("tooManyEntries")
 
 /// Every token, sorted by spelling.
 pub(crate) const ALL: &[RefusalToken] = &[
+    AGENT_NOT_ALLOWED,
     AI_OFF,
     ALREADY_EDITING,
     ALREADY_EXISTS,
@@ -455,6 +480,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     CHANGED_WHILE_ASKING,
     CLOUD_AI_NOT_ALLOWED,
     CLOUD_AI_OFF,
+    CONTENTS_NOT_GRANTED,
     DECLINED,
     DESTINATION,
     DESTINATION_CHANGED,
@@ -487,6 +513,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     NAME_NOT_PLAIN,
     NAME_REFUSED,
     NEEDS_ADMINISTRATOR,
+    NEEDS_GRANT,
     NEEDS_MOVE_DIALOG,
     NEEDS_PERSON,
     NO_SELECTION,
@@ -517,7 +544,10 @@ pub(crate) const ALL: &[RefusalToken] = &[
     ONLY_OFF_OVER_MCP,
     ONLY_TAB,
     OS_DECLINED,
+    OUTSIDE_GRANT,
     PANE_MOVED,
+    PANE_OUTSIDE_GRANT,
+    PANE_UNKNOWN,
     PARENT_NOT_FOUND,
     PARENT_NOT_WRITABLE,
     PATH_EMPTY,
@@ -538,6 +568,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     SET_BY_THEME,
     SETTLED_MEANWHILE,
     SIP_PROTECTED,
+    SOCKET_ONLY,
     SOMETHING_ELSE,
     SOURCE,
     SOURCE_CHANGED,
@@ -563,6 +594,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     UNKNOWN_OPERATION_NOT_LIVE,
     UNMOUNT_REFUSED,
     UNREACHABLE,
+    UNSCOPED_TOOL,
     VOLUME_NOT_FOUND,
     VOLUME_UNAVAILABLE,
     VOLUME_UNREACHABLE,

@@ -93,7 +93,14 @@ fn stop_may_abandon(access: Option<Access>) -> bool {
         Some(Access::Read | Access::ReadContents | Access::Session | Access::AppState | Access::DevOnly(_)) | None => {
             true
         }
-        Some(Access::Propose | Access::Memory | Access::Initiate | Access::LightWrite | Access::Sensitive) => false,
+        Some(
+            Access::Propose
+            | Access::Memory
+            | Access::Initiate
+            | Access::LightWrite
+            | Access::Sensitive
+            | Access::GrantRequest,
+        ) => false,
     }
 }
 
