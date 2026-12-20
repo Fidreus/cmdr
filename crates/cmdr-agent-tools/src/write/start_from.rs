@@ -1,89 +1,41 @@
-//! What a path write RUNS from, whichever tool starts it: the rules every start over the transfer
-//! layer's consent shares, so no tool restates them.
-//!
-//! - **What a person agreed to is what runs** ([`intent_to_run`]). With `Consent::Agreed` the start reads
-//!   the intent the person was shown and never re-derives it from the request. With nobody asked
-//!   (direct mode) it plans from the request. With `NotAsked` (the ask plan saw a miss, so nobody was
-//!   asked) it plans too, and refuses `changedWhileAsking` if every end now places: a person was
-//!   never shown this.
-//! - **A yes covers what the question showed** ([`refuse_unasked_ground`]): protected ground the plan
-//!   didn't show (a link swapped in above a profile) is a new question, and with nobody asked there is
-//!   no yes.
-
-use std::future::Future;
+//! What a path write needs beyond the transfer layer's consent rules (`transfer.rs`: `intent_to_run`,
+//! `held_to_the_yes`): the undo rule every tool's start applies, and the sources an engine call that
+//! binds none is held to.
 
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_operations::{Operations, PlannedWrite, Reversibility};
+use cmdr_operations::{Operations, Reversibility};
 
 use super::intent::ReversibilityView;
-use super::place::PlacedMiss;
-use super::transfer::{Planned, fingerprint};
+use super::transfer::fingerprint;
 use super::transfer_refusal::TransferRefusal;
-use crate::ctx::{CallCtx, Caution, Consent, WriteIntent};
+use crate::ctx::{CallCtx, WriteIntent};
 use crate::tool::Failure;
 
-/// What a start runs from.
-pub(super) enum StartFrom {
-    /// The intent to run.
-    Intent(Box<WriteIntent>),
-    /// An end couldn't be placed: an answer, not a failure.
-    Miss(Box<PlacedMiss>),
-}
-
-/// The intent a start of `kind` runs from: what the person agreed to, else `replan`'s fresh plan
-/// (awaited only then). An agreed intent for another kind of write is the host's break.
-pub(super) async fn intent_to_run(
-    call: &CallCtx,
-    kind: PlannedWrite,
-    replan: impl Future<Output = Result<Planned, Failure<TransferRefusal>>>,
-) -> Result<StartFrom, Failure<TransferRefusal>> {
-    match &call.consent {
-        // What the person said yes to. ❌ Never re-derived from the request.
-        Consent::Agreed(agreed) if agreed.kind == kind => Ok(StartFrom::Intent(agreed.clone())),
-        Consent::Agreed(_) => Err(Failure::internal(
-            "the question the person answered was about another kind of write",
-        )),
-        Consent::NobodyToAsk | Consent::NotAsked => match replan.await? {
-            // The ask found nothing to ask about (an end it couldn't place), and now every end
-            // places: a person was never shown this, so it doesn't run.
-            Planned::Ready(_) if matches!(call.consent, Consent::NotAsked) => {
-                Err(Failure::Tool(TransferRefusal::ChangedWhileAsking))
-            }
-            Planned::Ready(intent) => Ok(StartFrom::Intent(intent)),
-            Planned::Miss(miss) => Ok(StartFrom::Miss(miss)),
-        },
-    }
-}
-
-/// The yes covers the cautions the question showed, no more: `fresh` is what the start finds NOW.
-/// Ground that appeared since (a link swapped in above a profile) is a new question, and with
-/// nobody asked there is no yes. Both are `needsPerson`, listing what's shown and what's new.
-pub(super) fn refuse_unasked_ground(
-    call: &CallCtx,
-    shown: &[Caution],
-    fresh: Vec<Caution>,
-) -> Result<(), Failure<TransferRefusal>> {
-    let new_ground = fresh.iter().any(|caution| !shown.contains(caution));
-    if !new_ground && (shown.is_empty() || call.agreed().is_some()) {
-        return Ok(());
-    }
-    let mut cautions = fresh;
-    for caution in shown {
-        if !cautions.contains(caution) {
-            cautions.push(caution.clone());
-        }
-    }
-    Err(Failure::Tool(TransferRefusal::NeedsPerson { cautions }))
-}
-
-/// What a write that must stay undoable needs before it runs: either undo covers all of it, or a
-/// person agreed knowingly with the verdict showing. ❌ Never `FullyRollbackable` assumed: an
-/// edit inside an archive, or a verdict the engine couldn't reach, runs only on a yes.
+/// Nothing irreversible runs unasked: with a verdict other than `fullyRollbackable` and nobody asked
+/// (direct mode), the write refuses `notUndoable`; a person who saw the verdict runs it. Strict: an
+/// engine that couldn't say counts too. For a write that has no cheap way back (a rename, a compress).
 pub(super) fn require_undoable_or_agreed(call: &CallCtx, intent: &WriteIntent) -> Result<(), Failure<TransferRefusal>> {
-    match (intent.reversibility, call.agreed()) {
-        (Reversibility::FullyRollbackable, _) | (_, Some(_)) => Ok(()),
-        (verdict, None) => Err(Failure::Tool(TransferRefusal::NotUndoable {
-            reversibility: ReversibilityView::from(verdict),
+    refuse_unasked(call, intent, |verdict| {
+        !matches!(verdict, Reversibility::FullyRollbackable)
+    })
+}
+
+/// [`require_undoable_or_agreed`] for a copy or a move, where a verdict the engine couldn't reach
+/// (a flaky share's check timing out) is no reason to refuse: only what it KNOWS undo can't reverse
+/// (an archive rewritten, a name overwritten) needs a person's yes.
+pub(super) fn refuse_known_irreversible(call: &CallCtx, intent: &WriteIntent) -> Result<(), Failure<TransferRefusal>> {
+    refuse_unasked(call, intent, |verdict| matches!(verdict, Reversibility::Not(_)))
+}
+
+fn refuse_unasked(
+    call: &CallCtx,
+    intent: &WriteIntent,
+    refuses: impl Fn(Reversibility) -> bool,
+) -> Result<(), Failure<TransferRefusal>> {
+    match (refuses(intent.reversibility), call.agreed()) {
+        (false, _) | (_, Some(_)) => Ok(()),
+        (true, None) => Err(Failure::Tool(TransferRefusal::NotUndoable {
+            reversibility: ReversibilityView::from(intent.reversibility),
         })),
     }
 }
@@ -115,7 +67,7 @@ pub(super) async fn hold_sources(
 
 #[cfg(all(test, unix))] // the rig places real temp paths under `/`
 mod tests {
-    use cmdr_operations::{ConflictResolution, ReversibilityUnknown};
+    use cmdr_operations::{ConflictResolution, PlannedWrite, ReversibilityUnknown};
 
     use super::*;
     use crate::test_support::agent_call;
@@ -152,5 +104,31 @@ mod tests {
                 "a person who saw the verdict said yes"
             );
         }
+    }
+
+    /// A copy or a move refuses only what the engine KNOWS can't be undone: a verdict it couldn't reach
+    /// (a flaky share's check timing out) doesn't stop a direct-mode copy.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_copy_refuses_a_known_irreversible_verdict_but_not_an_unreachable_one() {
+        use cmdr_operation_log::types::NotRollbackableReason;
+
+        let rig = rig();
+        let engine = rig.host.engine().expect("an engine");
+        let mut intent = super::super::intent::plan(
+            engine,
+            PlannedWrite::Copy,
+            "root".into(),
+            Vec::new(),
+            Vec::new(),
+            None,
+            ConflictResolution::Skip,
+        )
+        .await;
+        intent.reversibility = Reversibility::Not(NotRollbackableReason::ZipEditUnsupported);
+        let refusal = refuse_known_irreversible(&agent_call(), &intent).expect_err("known irreversible");
+        assert!(matches!(refusal, Failure::Tool(TransferRefusal::NotUndoable { .. })));
+        assert!(refuse_known_irreversible(&agreed_call(intent.clone()), &intent).is_ok());
+        intent.reversibility = Reversibility::Unknown(ReversibilityUnknown::CheckTimedOut);
+        assert!(refuse_known_irreversible(&agent_call(), &intent).is_ok());
     }
 }

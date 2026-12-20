@@ -104,4 +104,6 @@ const EXPECTED_TOOL_NAMES: &[&str] = &[
     "copy_items",
     "rename_items",
     "compress_items",
+    "move_items",
+    "trash_items",
 ];

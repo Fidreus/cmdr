@@ -22,13 +22,15 @@ use cmdr_operations::{ConflictResolution, PlannedWrite, Reversibility, StartAnsw
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use tokio_util::sync::CancellationToken;
 
 use super::gate::{check_agent_name, check_new_path, check_sources, hold_destination, identity_of};
 use super::intent::{ReversibilityView, plan as plan_reversibility};
-use super::place::{PlacedMiss, Side, app_path, place, place_sources, plan_inputs, volume_id_of};
-use super::start_from::{StartFrom, hold_sources, intent_to_run, require_undoable_or_agreed};
-use super::tag::sources_on_one_volume;
-use super::transfer::{MAX_SOURCES, Planned, fingerprint, is_taken, leaf_of};
+use super::place::{PlacedMiss, Side, app_path, place, volume_id_of};
+use super::start_from::{hold_sources, require_undoable_or_agreed};
+use super::transfer::{
+    MAX_SOURCES, Planned, Seams, fingerprint, intent_to_run, is_taken, leaf_of, place_the_sources, seams_for,
+};
 use super::transfer_refusal::TransferRefusal;
 use crate::ctx::{CallCtx, ToolAnswer, ToolFailure, WriteIntent};
 use crate::host::Host;
@@ -168,8 +170,12 @@ fn archive_path(path: &str, format: Option<ArchiveKind>) -> Result<(String, Arch
 pub(crate) async fn plan(
     host: &Host,
     request: &CompressRequest,
+    cancel: &CancellationToken,
 ) -> Result<(Planned, ArchiveKind), Failure<TransferRefusal>> {
-    let (engine, gate, facts) = plan_inputs(host, request.paths.len(), MAX_SOURCES).await?;
+    let Seams { engine, gate, facts } = seams_for(host, &request.paths).await?;
+    if cancel.is_cancelled() {
+        return Err(Failure::internal("the call was stopped"));
+    }
     let (_, kind) = archive_path(&request.destination.0, request.format)?;
     let miss = |miss| Ok((Planned::Miss(miss), kind));
 
@@ -188,22 +194,11 @@ pub(crate) async fn plan(
     // The placed path may be spelled another way than the text; the ending is added to it.
     let (path, kind) = archive_path(&destination.path, request.format)?;
     destination.path = path;
-    let groups = match place_sources(
-        &facts,
-        &request.volume_id,
-        request.paths.iter().map(|path| path.0.as_str()),
-    ) {
-        Ok(groups) => groups,
+    let paths = request.paths.iter().map(|path| path.0.as_str());
+    let (volume_id, sources, source_paths) = match place_the_sources(&facts, request.volume_id.as_ref(), paths)? {
+        Ok(placed) => placed,
         Err(placed_miss) => return miss(placed_miss),
     };
-    let (volume_id, sources, source_paths) =
-        sources_on_one_volume(groups, |groups| TransferRefusal::SourcesSpanVolumes { groups })?;
-    if source_paths.iter().any(|path| path.file_name().is_none()) {
-        return Err(Failure::InvalidParam {
-            field: "paths",
-            takes: Some("items inside a folder, never a volume's root"),
-        });
-    }
 
     // The archive's own name is chosen by the agent, so it's one plain name; it can't sit inside
     // what it compresses (it would try to hold itself).
@@ -253,17 +248,17 @@ async fn start(
 ) -> Result<CompressAnswer, Failure<TransferRefusal>> {
     // A dry run answers a fresh plan and starts nothing, whatever a person agreed to.
     if request.dry_run == Some(true) {
-        return Ok(match plan(host, request).await? {
+        return Ok(match plan(host, request, &call.cancel).await? {
             (Planned::Ready(intent), format) => CompressAnswer::DryRun { intent, format },
             (Planned::Miss(miss), _) => CompressAnswer::Miss(miss),
         });
     }
     let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
     let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
-    let replan = async { plan(host, request).await.map(|(planned, _)| planned) };
+    let replan = async { plan(host, request, &call.cancel).await.map(|(planned, _)| planned) };
     let intent = match intent_to_run(call, PlannedWrite::Compress, replan).await? {
-        StartFrom::Intent(intent) => *intent,
-        StartFrom::Miss(miss) => return Ok(CompressAnswer::Miss(miss)),
+        Ok(intent) => intent,
+        Err(miss) => return Ok(CompressAnswer::Miss(miss)),
     };
     require_undoable_or_agreed(call, &intent)?;
     let (Some(archive), Some(planned_identity)) = (intent.destination.clone(), intent.destination_identity.clone())
@@ -355,9 +350,13 @@ pub async fn compress_items(host: &Host, ctx: &CallCtx, params: &Value) -> ToolA
 
 /// Plan a compress from a call's params, for the host's ask: the intent a person is shown and agrees
 /// to. `Ok(None)` is an end that couldn't be placed, which the call itself answers.
-pub async fn plan_compress(host: &Host, params: &Value) -> Result<Option<WriteIntent>, ToolFailure> {
+pub async fn plan_compress(
+    host: &Host,
+    params: &Value,
+    cancel: &CancellationToken,
+) -> Result<Option<WriteIntent>, ToolFailure> {
     let request = decode_request::<CompressRequest>(params)?;
-    match plan(host, &request).await {
+    match plan(host, &request, cancel).await {
         Ok((Planned::Ready(intent), _)) => Ok(Some(*intent)),
         Ok((Planned::Miss(_), _)) => Ok(None),
         Err(failure) => Err(failure_for::<CompressRequest, _>(failure, params)),

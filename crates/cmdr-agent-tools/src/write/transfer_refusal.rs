@@ -92,6 +92,9 @@ pub(crate) enum TransferRefusal {
     /// An item that would move holds Cmdr's own data under it (the operation history among it).
     /// No one's yes changes it.
     HoldsCmdrData { path: String },
+    /// Nothing at `path` can go to the Trash: a network share, a phone, a server, or an archive has
+    /// none, and Cmdr never deletes for good. Nothing happened.
+    NoTrashHere { path: String },
     /// The write needs a person's yes, and nobody was asked (direct mode): protected ground rides
     /// along, or a folder merges into it. `cautions` says which.
     NeedsPerson { cautions: Vec<Caution> },
@@ -136,6 +139,7 @@ impl WireRefusal for TransferRefusal {
             Self::SourceUnavailable { path, state: SourceState::Gone } => format!("{path} isn't there. Nothing happened."),
             Self::SourceUnavailable { path, state: SourceState::Unreadable } => format!("{path} didn't answer, so nothing happened."),
             Self::HoldsCmdrData { .. } => "That would move or remove Cmdr's own data (the operation history among it), which no agent does, whoever agrees. Nothing happened.".into(),
+            Self::NoTrashHere { path } => format!("{path} is on a place with no Trash (a network share, a phone, a server, or inside an archive), and Cmdr never deletes for good, so nothing happened. Tell the user, who can delete it themselves."),
             Self::NeedsPerson { .. } => "This takes protected ground along or merges into it, so it needs the person's yes, and nobody was asked. Nothing happened. Ask the user to run it from Cmdr.".into(),
             Self::ChangedWhileAsking => "This changed since the question that should have come first (a volume came online), and nobody agreed to what it is now, so nothing happened. Try again.".into(),
             Self::EngineRefused { .. } => "Cmdr's engine refused to start it, so nothing happened. `error` says why.".into(),
@@ -178,6 +182,7 @@ impl WireRefusal for TransferRefusal {
                 state: SourceState::Unreadable,
             },
             Self::HoldsCmdrData { path: String::new() },
+            Self::NoTrashHere { path: String::new() },
             Self::NeedsPerson {
                 cautions: vec![
                     Caution::HoldsProtected {

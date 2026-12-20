@@ -1223,11 +1223,16 @@ var surfaceGuardedCrates = []struct {
 		// handler fn, and one `plan_*` fn each (`plan_rename`, `plan_compress`), since the host's ask plans
 		// a rename or a compress from the call's params the way `plan_transfer` plans a copy. Their requests,
 		// answers, and refusals stay crate-private (the layer's `TransferRefusal` carries the new tokens).
+		// M9a (#1993, `move_items` and `trash_items`) adds five fns: each tool's schema fn and handler
+		// fn, and `write::plan_trash`, the one the app's ask calls to plan a trash. A trash has no
+		// destination, so it can't ride `plan_transfer`'s request without a variant every transfer step
+		// would then have to refuse. Their requests, answers, and refusals stay crate-private. 57 root
+		// promises, 58 items. With M9b: 64.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
 			RootPromises:   57,
 			PublicModules:  5,
-			SubsystemItems: 59,
+			SubsystemItems: 64,
 		},
 	},
 }

@@ -113,23 +113,24 @@ fn landing_matters(grounds: Grounds, sits: Grounds, folder_existed: impl FnOnce(
 }
 
 /// The protected entries under any of `sources` (native paths, each landing at
-/// `destination/<its name>`), walking folders only and never entering a link: all of them for a
-/// plan, or the first one `walking` doesn't cover. `Err` is a folder that couldn't be listed, or
-/// a cancel.
+/// `destination/<its name>`; a `None` destination is a trash, which lands nowhere a rule names, so
+/// only where an entry sits is asked), walking folders only and never entering a link: all of them
+/// for a plan, or the first one `walking` doesn't cover. `Err` is a folder that couldn't be
+/// listed, or a cancel.
 pub(crate) fn carried_local(
     protected: &dyn ProtectedEntries,
     walking: Walking<'_>,
     sources: &[PathBuf],
-    destination: &Path,
+    destination: Option<&Path>,
     is_cancelled: &dyn Fn() -> bool,
 ) -> Result<Vec<CarriedProtected>, WriteOperationError> {
-    let mut stack: Vec<(PathBuf, PathBuf)> = sources
+    let mut stack: Vec<(PathBuf, Option<PathBuf>)> = sources
         .iter()
         .filter(|source| std::fs::symlink_metadata(source).is_ok_and(|meta| meta.is_dir()))
         .filter_map(|source| {
             let name = source.file_name()?;
             // allowed-std-join: the local move's native destination and a source's own name
-            Some((source.clone(), destination.join(name)))
+            Some((source.clone(), destination.map(|destination| destination.join(name))))
         })
         .collect();
     let mut found = Vec::new();
@@ -149,12 +150,14 @@ pub(crate) fn carried_local(
             let entry = entry.map_err(unreadable)?;
             let is_folder = entry.file_type().map_err(unreadable)?.is_dir();
             // allowed-std-join: the walk's native folders and a name their listing gave
-            let (child, landing) = (dir.join(entry.file_name()), lands.join(entry.file_name()));
+            let child = dir.join(entry.file_name());
+            // allowed-std-join: the same name under the landing folder
+            let landing = lands.as_ref().map(|lands| lands.join(entry.file_name()));
             // A path with no app spelling can't be judged: it counts as protected (fail closed).
-            let (child_app, landing_app) = (
-                crate::wire_paths::engine_app(&child).ok(),
-                crate::wire_paths::engine_app(&landing).ok(),
-            );
+            let child_app = crate::wire_paths::engine_app(&child).ok();
+            let landing_app = landing
+                .as_ref()
+                .map(|landing| crate::wire_paths::engine_app(landing).ok());
             let unjudged = Grounds {
                 private: true,
                 ..Grounds::NONE
@@ -162,9 +165,12 @@ pub(crate) fn carried_local(
             let sits = child_app
                 .as_deref()
                 .map_or(unjudged, |app| protected.sits_in(app, is_folder));
-            let lands_grounds = landing_app
-                .as_deref()
-                .map_or(unjudged, |app| protected.lands_in(app, is_folder));
+            let lands_grounds = match &landing_app {
+                None => Grounds::NONE,
+                Some(app) => app
+                    .as_deref()
+                    .map_or(unjudged, |app| protected.lands_in(app, is_folder)),
+            };
             let mut held = false;
             if sits.any() {
                 let hit = CarriedProtected::Holds {
@@ -176,14 +182,20 @@ pub(crate) fn carried_local(
                 }
                 held = true;
             }
-            if landing_matters(lands_grounds, sits, || {
-                *lands_existed.get_or_init(|| std::fs::symlink_metadata(&lands).is_ok())
-            }) {
+            if let (Some(landing), Some(lands)) = (&landing, &lands)
+                && landing_matters(lands_grounds, sits, || {
+                    *lands_existed.get_or_init(|| std::fs::symlink_metadata(lands).is_ok())
+                })
+            {
                 let hit = CarriedProtected::LandsIn {
-                    path: crate::wire_paths::engine_text(&landing),
+                    path: crate::wire_paths::engine_text(landing),
                     grounds: lands_grounds,
                 };
-                if landing_app.as_deref().is_none_or(|at| walking.counts(&hit, at)) {
+                if landing_app
+                    .as_ref()
+                    .and_then(Option::as_deref)
+                    .is_none_or(|at| walking.counts(&hit, at))
+                {
                     found.push(hit);
                 }
                 held = true;
@@ -319,30 +331,39 @@ impl crate::Operations {
             == crate::reversibility::TransferShape::MoveCrossVolume
     }
 
-    /// The protected entries a move of `sources` into `dest_path` would carry along whole: the
-    /// first one protected where it sits and the first one that would land in protected or
-    /// autostart ground, at most one of each. Empty when it doesn't rename (it copies, and leaves
-    /// such entries out), when nothing is protected under it, or when the host protects nothing.
-    /// Asked by an agent's plan, so the question can name them; the engine walks again after
-    /// admission and refuses what the person's yes didn't cover.
+    /// The protected entries a move of `sources` into `destination` (volume id and path) would
+    /// carry along whole: the first one protected where it sits and the first one that would land
+    /// in protected or autostart ground, at most one of each. With no destination it's a TRASH,
+    /// which takes a folder whole too and lands nowhere a rule names: every entry protected where
+    /// it sits (only a local volume trashes; one that can't be walked natively fails closed).
+    /// A cancelled `cancel` ends the walk, which then fails closed like a folder it couldn't read.
+    /// Empty when a move doesn't rename (it copies, and leaves such entries out), when nothing is
+    /// protected under it, or when the host protects nothing. Asked by an agent's plan, so the
+    /// question can name them; the engine walks again after admission and refuses what the
+    /// person's yes didn't cover.
     pub async fn protected_a_move_carries(
         &self,
         source_volume_id: &str,
         sources: &[AppPathBuf],
-        dest_volume_id: &str,
-        dest_path: &str,
+        destination: Option<(&str, &str)>,
+        cancel: &tokio_util::sync::CancellationToken,
     ) -> Result<Vec<CarriedProtected>, CarryUnchecked> {
         let Some(protected) = self.host().protected_entries().cloned() else {
             return Ok(Vec::new());
         };
         let unplaced = |path: &str| CarryUnchecked { path: path.to_string() };
-        let (source_volume, _) = self.one_source_volume(source_volume_id, sources).await.map_err(|_| {
-            unplaced(
-                &sources
-                    .first()
-                    .map_or_else(|| dest_path.to_string(), |source| source.wire().into_owned()),
-            )
-        })?;
+        let first = || {
+            sources
+                .first()
+                .map_or_else(String::new, |source| source.wire().into_owned())
+        };
+        let (source_volume, _) = self
+            .one_source_volume(source_volume_id, sources)
+            .await
+            .map_err(|_| unplaced(&first()))?;
+        let Some((dest_volume_id, dest_path)) = destination else {
+            return self.carried_by_a_trash(protected, source_volume, sources, cancel).await;
+        };
         let destination = self
             .resolve_destination(dest_volume_id, dest_path.to_string())
             .await
@@ -366,10 +387,15 @@ impl crate::Operations {
                 .iter()
                 .map(|path| crate::transfer::volume::on_local_root(&src_root, path))
                 .collect();
+            let cancel = cancel.clone();
             return self
                 .host()
                 .runtime()
-                .spawn_blocking(move || carried_local(&*protected, Walking::ForThePlan, &natives, &dest, &|| false))
+                .spawn_blocking(move || {
+                    carried_local(&*protected, Walking::ForThePlan, &natives, Some(&dest), &|| {
+                        cancel.is_cancelled()
+                    })
+                })
                 .await
                 .map_err(|_| unplaced(dest_path))?
                 .map_err(|error| match error {
@@ -387,5 +413,47 @@ impl crate::Operations {
         )
         .await
         .map_err(|(path, _)| unplaced(&path.wire()))
+    }
+}
+
+impl crate::Operations {
+    /// The plan's walk for a trash: every entry under the folder sources that's protected where it
+    /// sits, no landing asked.
+    async fn carried_by_a_trash(
+        &self,
+        protected: std::sync::Arc<dyn ProtectedEntries>,
+        volume: std::sync::Arc<dyn Volume>,
+        sources: &[AppPathBuf],
+        cancel: &tokio_util::sync::CancellationToken,
+    ) -> Result<Vec<CarriedProtected>, CarryUnchecked> {
+        let first = sources
+            .first()
+            .map_or_else(String::new, |source| source.wire().into_owned());
+        let unplaced = || CarryUnchecked { path: first.clone() };
+        #[cfg(not(target_family = "wasm"))]
+        if let Some((root, _)) = crate::transfer::volume::native_roots(volume.as_ref(), volume.as_ref()) {
+            let natives = crate::wire_paths::start_natives(sources).map_err(|_| unplaced())?;
+            let natives: Vec<PathBuf> = natives
+                .iter()
+                .map(|path| crate::transfer::volume::on_local_root(&root, path))
+                .collect();
+            let cancel = cancel.clone();
+            return self
+                .host()
+                .runtime()
+                .spawn_blocking(move || {
+                    carried_local(&*protected, Walking::ForThePlan, &natives, None, &|| {
+                        cancel.is_cancelled()
+                    })
+                })
+                .await
+                .map_err(|_| unplaced())?
+                .map_err(|error| match error {
+                    WriteOperationError::IoError { path, .. } => CarryUnchecked { path },
+                    _ => unplaced(),
+                });
+        }
+        let _ = (protected, volume);
+        Err(unplaced())
     }
 }

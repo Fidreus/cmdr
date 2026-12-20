@@ -14,9 +14,9 @@ plan is `docs/specs/agent-access-tools-plan.md` (#1993).
 - **read/**: the path-addressed reads: `about_item`, `search`, `sizes.rs` (`folder_sizes`: many sizes, each with its
   coverage, no live walk), and `listing/` (`list_dir`: the index, one bounded live read, or an offline index, with
   honest coverage; `stat.rs`: the bounded stat both reuse).
-- **write/**: the write tools (`create_folder`, `create_file`, `tag_items`, `copy_items`, `rename_items`,
-  `compress_items`) and the transfer layer they run on (gate over every end, held destination, `start_from.rs`'s
-  consent). **path_fields.rs**: path fields read off request types.
+- **write/**: the write tools (`create_*`, `tag_items`, and `copy`, `move`, `trash`, `rename`, `compress` `_items`) and
+  the transfer layer they run on (gate over every end, held destination). **path_fields.rs**: path fields off request
+  types.
 - **ctx.rs**: `CallCtx`, `WriteIntent`, `ToolFailure`, `ToolAnswer`. **jobs/**: operations by id (`queue`,
   `operations_list` / `operations_get`, `operation_status`). **schemas.rs**: one fn per tool.
 - **tool.rs** + **json.rs**: the typed unit (`Tool`, `WireRefusal`, `Failure`) and its one JSON adapter (decode, run,

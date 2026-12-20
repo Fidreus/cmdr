@@ -238,9 +238,34 @@ and the engine's `plan_reversibility` verdict), so a `dryRun` answers the plan a
 What copy and move (and trash, compress, and rename after them, #1993 M9) share. `copy_items`
 (`crates/cmdr-agent-tools/src/write/copy.rs`, M8b2) is a typed `Tool` over it: its request is `TransferRequest`
 (`paths`, `volumeId`, `destination`, `destinationVolumeId`, `onConflict`, `dryRun`), its answer `TransferAnswer`, its
-refusal `TransferRefusal`, and its `run` is `transfer::start`. `move_items` (M9a) will be the same shape. The host's ask
-calls `plan_transfer`, and a handler `start_transfer`, over the same request. ❌ A tool adds no check of its own:
-whatever keeps a copy safe lives in the layer, so no tool can run around it.
+refusal `TransferRefusal`, and its `run` is `transfer::start`. `move_items`
+(`crates/cmdr-agent-tools/src/write/move_items.rs`, M9a) is the same shape over `TransferKind::Move` (its `dryRun`
+answers `wouldMove`, and `started` says `move`). The host's ask calls `plan_transfer`, and a handler `start_transfer`,
+over the same request. ❌ A tool adds no check of its own: whatever keeps a copy or a move safe lives in the layer, so
+no tool can run around it.
+
+- **`crates/cmdr-agent-tools/src/write/carried.rs`** turns the engine's walk of what a rename or a trash would take
+  whole into the cautions the question names (one per source and side, the first entry found, how many more). It matches
+  entries to sources on the TYPED spelling (the walk reports `x/p` for `x/./p`), ❌ never raw request text, or an entry
+  no caution names would ride a person's yes. The plan's walk takes the call's cancel (`plan_transfer` and `plan_trash`
+  take a token; a stopped walk fails closed).
+- **`trash_items`** (`crates/cmdr-agent-tools/src/write/trash.rs`, M9a) has no destination, so it has its own small
+  request (`TrashRequest`: `paths`, `volumeId`, `dryRun`) and plan (`trash::plan`, which the host's ask calls as
+  `plan_trash`), over the layer's own steps: the same placing and one-volume grouping, the same intent, fingerprint,
+  `answers_for`, `intent_to_run` (the consent switch), and `held_to_the_yes` (the start's check against what the
+  question showed), and the same `TransferRefusal`. What it adds: (1) sources go through `gate::check_leaving_sources`,
+  ❌ never `check_sources` alone, since a trash takes a source out of its place whole like a rename (Cmdr's own data
+  refuses `holdsCmdrData`; a source above an anchored rule is a caution). (2) **A place with no Trash refuses
+  `noTrashHere` in the plan**, before any walk and before anyone is asked, from the engine's own verdict
+  (`plan_reversibility` for a trash: `NoTrashHere` where `Volume::has_trash()` is false, `ZipEditUnsupported` for an
+  archive). A source the engine can't place at all (`PlacesUnresolved`) is `sourceUnchecked`, ❌ never `noTrashHere`:
+  "retry" is true there, "delete it yourself" isn't. A dry run refuses the same. (3) **A folder carries what it holds**:
+  the plan asks the engine for every protected entry under each folder source (`Operations::protected_a_move_carries`
+  with no destination), so the question names them and the yes covers exactly them; the engine walks again after
+  admission (`local_trash_start`) and refuses `HoldsProtected` on one the yes didn't cover, before `trashItemAtURL`
+  runs. The start only re-runs the gate and holds the yes (`held_to_the_yes`), since a trash re-walk here would be a
+  second copy of the engine's. (4) Undo's verdict is the engine's: `FullyRollbackable` where the platform reports where
+  an item landed (macOS), `Unknown(trashLocationUnreported)` on Linux, which never runs under `requires_rollbackable`.
 
 - **`dryRun`** answers a fresh plan (`wouldCopy`: each item's `path`, `name`, and `result`, which is `lands`,
   `skippedTaken`, or `landsBesideTaken`; plus `into`, `onConflict`, `foldersMerge`, the `cautions` a person would be
@@ -509,8 +534,11 @@ question (`refuse_unasked_ground`), `hold_sources` (the sources as planned, for 
   are allowed (the engine's batch executor orders them); a name something else holds is `alreadyExists`, two rows onto
   one name too. ❌ Never `force`. One row runs `rename_managed_as` (instant, `renamed`), several `start_renames`. The
   new names ride `WriteIntent::new_names`, so the question lists old and new (`PathWriteItem::new_name`) and the start
-  renames to exactly them. A folder's contents are not walked: a rename keeps every entry's own name, and a new name
-  that lands the folder in protected ground is the folder's own `check_new_path`.
+  renames to exactly them. A FOLDER's new name also asks about the ground ABOVE it (`gated`: `cautions_under` on the
+  landing, the anchored rules' `lies_above`): `~/.config/fsh` renamed to `fish` plants what's in `conf.d` where the
+  shell runs it, and no rule on the new path alone sees that. It's a `LandsInProtected` caution, so a person's yes
+  covers exactly it and direct mode refuses `needsPerson`. Over-asks for any folder renamed to a name an anchor passes
+  through (`Library`).
 - **A compress reads in place and writes one new file.** Sources pass `check_sources`; entries inside a folder are the
   engine's leave-out (`sits_in`), so the archive never carries a `.ssh` or `.env` (counted `protected` in
   `operation_status`' `leftOut`). `destination` is the archive's own path (`.zip` or `.7z`; `format` adds the ending to
@@ -518,31 +546,36 @@ question (`refuse_unasked_ground`), `hold_sources` (the sources as planned, for 
   longest existing part). It can't sit inside a source. An archive that's there refuses `destinationExists` at the plan
   and the start (replacing one ends undo); a race-born one past that is the engine's, under `requires_rollbackable`
   (`DestinationExists`). The engine's compress binds no sources, so the start re-reads each (`sourceChanged`).
-- **Nothing irreversible runs unasked.** `require_undoable_or_agreed`: a verdict other than `fullyRollbackable` (a
-  rename inside a zip, an engine that couldn't say) with nobody asked refuses `notUndoable`; a person who saw the
-  verdict runs it. `copy_items` keeps M8b1's rule (it runs without the flag on a yes or in direct mode).
+- **Nothing irreversible runs unasked** (`start_from.rs`). A rename and a compress refuse `notUndoable` for any verdict
+  other than `fullyRollbackable` (a rename inside a zip, an engine that couldn't say) with nobody asked; a copy and a
+  move refuse only a verdict the engine KNOWS is irreversible (`Not(..)`: a copy into an archive), since an unreachable
+  check (a flaky share timing out) says nothing about the write. A person who saw the verdict runs any of them. The
+  consent rules themselves (`intent_to_run`, `held_to_the_yes`) are `transfer.rs`'s, one copy.
+- **The leave-out judges where a folder REALLY is.** The app's `sits_in` / `lands_in` hook also judges each entry on its
+  folder's physical spelling (`tools/sensitive/physical.rs`, over `cmdr_fs::physical_walk`), so packing or copying
+  through a link above an anchored rule (`~/va` to `~/.var`) can't carry a profile out.
 
 ## The public surface
 
 Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-20, at M1 + M2 + M3a + TC1 + M3b + M4 + M6
 
-- M7 + M5 + M8b1 + M8b2): 56 root promises, five public modules, 53 items in them. Item by item:
+- M7 + M5 + M8b1 + M8b2 + M9a): 57 root promises, five public modules, 58 items in them. Item by item:
 
 * **Shared shapers (8)**: `is_false`, `holds_escape`, `shown`, `shown_opt`, `shown_location` (M3b: the `location`
   serializer the app's pane tools share), `string_list_param`, `status_token`, `freshness_token`. The app's tools and
   the crate's both read them, so one copy (`is_zero` is crate-private: no app tool reads it).
 * **`pub mod schemas` (15 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
   `operation_status`, `about_item`, `search`, `list_dir`, `folder_sizes`, `create_folder`, `create_file`, `tag_items`,
-  `copy_items`, `rename_items`, `compress_items`. One fn per tool, named after it, so the app's table names
-  `cmdr_agent_tools::schemas::<tool>()`.
+  `copy_items`, `move_items`, `trash_items`, `rename_items`, `compress_items`. One fn per tool, named after it, so the
+  app's table names `cmdr_agent_tools::schemas::<tool>()`.
 * **`pub mod jobs` (5 items)**: the job tools' handlers.
 * **`pub mod read` (9 items)**: the handlers `about_item`, `search`, `list_dir`, and `folder_sizes`; `human_size`, the
   one spoken-size formatter (`≥` and `~` inside the string) the app's about card shares with `list_dir`; and the four
   fns `ai_search` (which stays in the app because it calls the model) reaches the run and the shaping through:
   `run_search`, `shape_ai_search`, `row_limit`, and `wait_budget`.
-* **`pub mod write` (11 items, M7 + M8b1 + M8b2 + M9b)**: the four write tools' handlers (`copy_items` joins in M8b2),
-  the transfer layer's `TransferKind`, `plan_transfer`, and `start_transfer`, and M9b's `rename_items`,
-  `compress_items`, `plan_rename`, and `plan_compress` (the host's ask plans each from the call's params).
+* **`pub mod write` (14 items, M7 + M8b1 + M8b2 + M9a + M9b)**: the eight write tools' handlers, `plan_trash`,
+  `plan_rename`, and `plan_compress` (the ask's plan for a tool that doesn't ride `plan_transfer`'s request), and the
+  transfer layer's `TransferKind`, `plan_transfer`, and `start_transfer`.
 
 * **Call types (6)**: `CallCtx`, `Consent`, `WriteIntent`, `ToolFailure`, `ToolAnswer`, every handler's signature, and
   `Caution` (M8b1), a `WriteIntent` field the host's question words.

@@ -674,6 +674,31 @@ adds no check of its own and every copy goes through M8b1's gate and scoped yes.
   move failing partway keeps its source; a race-born folder stops before the merge (M10a's rule, end to end).
 - **DONE**: move and trash by path in the dev app, rolled back from the window.
 
+**Built (2026-12-20), and where the code corrected the plan**: `move_items` is `src/write/move_items.rs`, the same thin
+typed `Tool` as `copy_items` over `TransferKind::Move` (the layer already held the move's gate, its scoped yes, the
+folder skip, and the rename walk from M8b1 and M10a); `trash_items` is `src/write/trash.rs`.
+
+- **Trash has no destination, so it has its own request and plan** (`TrashRequest`, `trash::plan`, the ask's
+  `plan_trash`), reusing the layer's steps (`place_source_groups`, `intent_to_run`, `held_to_the_yes`, `answers_for`,
+  `fingerprint`) and `TransferRefusal`, which gained `noTrashHere` (registered in `refusal_tokens.rs`). A trash's
+  sources go through `check_leaving_sources`; the engine's own verdict says where there is no Trash (`NoTrashHere`), and
+  a routed or unresolved source (an archive) refuses the same, in the plan, so the ask and `dryRun` refuse it too.
+- **Correction: the engine had no trash walk.** The plan said a trash "walks with `protected_a_move_carries`'s rule or
+  asks", but only a rename walked, and a trash took `.env` and `.ssh` under a folder along silently. Now
+  `local_trash_start` walks every folder source after admission and refuses `HoldsProtected` on an entry the person's
+  yes didn't cover, before `trashItemAtURL` runs (an agent's trash only: a person's never walks), and
+  `protected_a_move_carries` takes an optional destination, none meaning a trash (a fold, to keep the `Operations`
+  surface at its ceiling). A trash lands nowhere a rule names, so no landing is asked about.
+- **Correction: `StartAnswers` reaches a trash** through `WriteOperationConfig::answers` (it was always a field):
+  `requires_rollbackable` for a macOS trash, `agreed` for the walk. The start passes them as it does for a copy.
+- **Not in the tool cells**: a cross-filesystem move (a scratch folder is one filesystem; `move_agent_tests.rs` pins a
+  Skip keeping the source and a clash born after the check, end to end through the engine) and a cancel mid-move
+  (`journal_capture_volume_tests`). Real-trash cells are macOS only and hold a `TrashCleanup`.
+- Review-worthy: `noTrashHere` also answers an archive source, since an agent's trash never becomes a zip edit. A place
+  the engine can't resolve is `sourceUnchecked` (retry), never `noTrashHere`. The plan's walk is cancellable and its
+  cautions match sources on the typed spelling (M9a review). The surface ceiling grew by five items (two schema fns, two
+  handlers, `plan_trash`).
+
 ### M9b: `rename_items` and `compress_items`
 
 - **Scope**: `rename_items`: `renames: [{ path, newName }]` (1–10,000, one parent volume), one row through
@@ -700,16 +725,21 @@ folder holding `.env` and `.ssh` (the zip holds neither; `operation_status` `lef
   point (`nameNotPlain`), BEFORE the gate sees `folder/newName`. The new name is gated before "is it taken" is answered,
   so a refusal never leaks what sits in a protected place. Chains, swaps, and case-only renames work; two rows onto one
   name, or a name something holds, refuse `alreadyExists`.
-- **No carried-entries walk for a rename** (`protected_a_move_carries` fits a move into a folder, not a new name in the
-  same folder): a folder keeps every entry's own name, and the folder's own new name is `check_new_path`'d.
+- **A folder rename asks about the ground above its new name** (the review's must-fix): the engine's carried-entries
+  walk fits a move into a folder, not a new name in the same one, so `gated` runs `cautions_under` on each folder's
+  landing (`fsh` to `fish` plants `conf.d` into an anchored autostart rule). A `LandsInProtected` caution: a scoped yes,
+  or `needsPerson` in direct mode.
 - **`compress_items` `destination` is the archive's own path** (`.zip` or `.7z`; `format` adds the ending to a bare
   name, a disagreeing one is `invalidParams`), gated and held at the identity of its longest existing part. It can't sit
   inside a source. An existing archive refuses `destinationExists` at plan and start (replacing one ends undo; the
   engine overwrites by design for a person's dialog). The engine's compress binds no sources, so the start re-reads them
   (`sourceChanged`).
-- **Nothing irreversible runs unasked** (`require_undoable_or_agreed`, `notUndoable`), beyond the plan's text.
-  `copy_items` keeps M8b1's rule (a copy into a zip runs in direct mode without the flag); decide whether it should
-  follow.
+- **Nothing irreversible runs unasked** (`start_from.rs`, `notUndoable`), beyond the plan's text: strict for a rename
+  and a compress, and for a copy or move only a verdict the engine knows is `Not(..)` (an unreachable check doesn't
+  refuse a direct-mode copy).
+- **The leave-out judges the physical spelling too** (the review's must-fix, shared by copy, move, and compress):
+  `sensitive::sits_in` / `lands_in` also judge each entry on where its folder really is, so a link above an anchored
+  rule hides nothing.
 - **Corrections**: `WriteIntent::new_names` (a rename's names ride the intent so the question shows them),
   `PathWriteItem::new_name`, six new refusal variants on the shared `TransferRefusal`, and the test rig's journal is
   `TestOperationLog::opened` (undo needs a writer). Not done: a cancel-mid-compress cell asserting more than "whole or

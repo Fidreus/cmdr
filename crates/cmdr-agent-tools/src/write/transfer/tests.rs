@@ -40,25 +40,26 @@ pub(in crate::write) fn rig() -> Rig {
     build_rig(None)
 }
 
-/// [`rig`] with a journal the cell can read back (`TestOperationLog`), for cells that follow an
-/// operation into the log and undo it.
-pub(in crate::write) fn journaled_rig() -> (Rig, TestOperationLog) {
-    let log = TestOperationLog::opened("write-tools");
-    (build_rig(Some(log.log().clone())), log)
+/// [`rig`] with a real operation journal, so a cell reads the rows a call leaves and rolls one back.
+pub(in crate::write) fn rig_with_journal(label: &str) -> (Rig, TestOperationLog) {
+    let log = TestOperationLog::opened(label);
+    let rig = build_rig(Some(&log));
+    (rig, log)
 }
 
-fn build_rig(journal: Option<cmdr_operation_log::OperationLog>) -> Rig {
+fn build_rig(log: Option<&TestOperationLog>) -> Rig {
     let sink = Arc::new(CollectorEventSink::new());
     let gate = Arc::new(FsGate::default());
     let (factory_sink, hook) = (sink.clone(), leave_out_hook(gate.clone() as Arc<dyn ContentGate>));
+    let journal = log.map(|log| log.log().clone());
     let engine = TestOperations::with(|builder| {
-        let builder = match journal {
-            Some(log) => builder.operation_log(log),
-            None => builder,
-        };
-        builder
+        let builder = builder
             .operation_sinks(Box::new(move || factory_sink.clone() as Arc<dyn OperationEventSink>))
-            .protected_entries(hook)
+            .protected_entries(hook);
+        match journal {
+            Some(journal) => builder.operation_log(journal),
+            None => builder,
+        }
     });
     engine.register_local_root();
     let host = write_host_gated(
@@ -117,6 +118,33 @@ impl Rig {
     }
 }
 
+/// The journal row of operation `id` once it's done.
+pub(in crate::write) async fn done_row(log: &TestOperationLog, id: &str) -> cmdr_operation_log::store::OperationRow {
+    use cmdr_operation_log::store::{open_read_connection, read_operation};
+    use cmdr_operation_log::types::ExecutionStatus;
+    let db = log.db().to_path_buf();
+    wait_until_async(WAIT, "the journal row to settle", || {
+        open_read_connection(&db)
+            .ok()
+            .and_then(|conn| read_operation(&conn, id).ok().flatten())
+            .is_some_and(|row| row.execution_status == ExecutionStatus::Done)
+    })
+    .await;
+    let conn = open_read_connection(&db).expect("read connection");
+    read_operation(&conn, id).expect("read").expect("a row")
+}
+
+/// Roll operation `id` back, as a caller `initiator` would, and wait for it.
+pub(in crate::write) async fn roll_back(rig: &Rig, id: &str) -> cmdr_operations::UndoReport {
+    rig._engine
+        .undo_operations(
+            &[cmdr_operation_log::types::OperationId::from_wire(id)],
+            cmdr_operation_log::types::Initiator::Agent,
+            Arc::new(CollectorEventSink::new()) as Arc<dyn OperationEventSink>,
+        )
+        .await
+}
+
 /// A refusal's code, token, and data.
 pub(in crate::write) fn refused(answer: ToolAnswer) -> (i32, String, Value) {
     let failure = answer.expect_err("a refusal");
@@ -142,7 +170,7 @@ pub(in crate::write) fn agreed_call(intent: WriteIntent) -> CallCtx {
 }
 
 async fn planned(rig: &Rig, kind: TransferKind, params: &Value) -> WriteIntent {
-    plan_transfer(&rig.host, kind, params)
+    plan_transfer(&rig.host, kind, params, &Default::default())
         .await
         .expect("it plans")
         .expect("every end places")
@@ -326,7 +354,7 @@ async fn the_plan_the_ask_reads_refuses_a_protected_end_before_anyone_is_asked()
         (rig.params(&["docs/a.txt"], "hung/out"), "writeTargetUnchecked"),
         (rig.params(&["hung/a.txt"], "out"), "sourceUnchecked"),
     ] {
-        let failure = plan_transfer(&rig.host, TransferKind::Copy, &params)
+        let failure = plan_transfer(&rig.host, TransferKind::Copy, &params, &Default::default())
             .await
             .expect_err("a refusal, not an intent to ask about");
         assert_eq!(failure.data.expect("data")["refusal"], token, "{params}");
@@ -757,13 +785,13 @@ async fn nothing_that_holds_cmdrs_own_data_moves_whoever_agrees() {
     rig.make("u/holdscmdr/app/journal.db", "history");
     rig.dir("out");
     let params = rig.params(&["u/holdscmdr"], "out");
-    let failure = plan_transfer(&rig.host, TransferKind::Move, &params)
+    let failure = plan_transfer(&rig.host, TransferKind::Move, &params, &Default::default())
         .await
         .expect_err("refused at the plan");
     let data = failure.data.expect("data");
     assert_eq!(data["refusal"], "holdsCmdrData");
     // A copy leaves protected entries out: only a MOVE takes the data along.
-    let copy = plan_transfer(&rig.host, TransferKind::Copy, &params)
+    let copy = plan_transfer(&rig.host, TransferKind::Copy, &params, &Default::default())
         .await
         .expect("a copy plans")
         .expect("placed");
@@ -989,6 +1017,7 @@ async fn a_volumes_root_is_no_item_to_transfer() {
         &rig.host,
         TransferKind::Copy,
         &json!({ "paths": ["/"], "destination": rig.path("out") }),
+        &Default::default(),
     )
     .await
     .expect_err("refused");

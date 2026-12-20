@@ -28,15 +28,17 @@ use cmdr_operations::{
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use tokio_util::sync::CancellationToken;
 
-use super::gate::{check_agent_name, check_leaving_sources, check_new_path};
+use super::gate::{cautions_under, check_agent_name, check_leaving_sources, check_new_path};
 use super::intent::{ReversibilityView, plan as plan_reversibility};
-use super::place::{PlacedMiss, app_path, place_sources, volume_facts};
-use super::start_from::{StartFrom, hold_sources, intent_to_run, refuse_unasked_ground, require_undoable_or_agreed};
-use super::tag::sources_on_one_volume;
-use super::transfer::{Planned, fingerprint, is_taken};
+use super::place::{PlacedMiss, Side, app_path};
+use super::start_from::{hold_sources, require_undoable_or_agreed};
+use super::transfer::{
+    Planned, Seams, fingerprint, held_to_the_yes, intent_to_run, is_folder, is_taken, place_the_sources, seams_over,
+};
 use super::transfer_refusal::{SourceState, TransferRefusal};
-use crate::ctx::{CallCtx, ToolAnswer, ToolFailure, WriteIntent};
+use crate::ctx::{CallCtx, Caution, ToolAnswer, ToolFailure, WriteIntent};
 use crate::host::Host;
 use crate::json::{self, decode_request, failure_for, wire};
 use crate::path_fields::WriteSourceText;
@@ -169,42 +171,73 @@ fn landings_of(sources: &[AppPathBuf], new_names: &[String]) -> Result<Vec<AppPa
 /// gate (the cautions it carries are returned), and every new name passes the rules for a place
 /// that takes a new entry, ❌ before anything says whether a name is taken (a refusal never
 /// leaks what sits in a protected place).
+///
+/// A FOLDER takes everything in it to the new name, so its landing is also asked about the ground
+/// ABOVE it (`cautions_under`): the gate's rules are anchored, and a name that completes an anchor
+/// (`~/.config/fsh` to `fish`, over a `conf.d` inside) plants what's in the folder into protected or
+/// autostart ground, which no name rule on the new path alone can see. That is a caution a person
+/// answers; with nobody to ask it refuses `needsPerson`.
 async fn gated(
-    host: &Host,
+    seams: &Seams<'_>,
     sources: &[Location],
     landings: &[AppPathBuf],
-) -> Result<Vec<crate::ctx::Caution>, Failure<TransferRefusal>> {
-    let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
-    let cautions = check_leaving_sources(&**gate, sources).await.map_err(Failure::Tool)?;
-    for landing in landings {
-        check_new_path(&**gate, &landing.wire()).await.map_err(Failure::Tool)?;
+    cancel: &CancellationToken,
+) -> Result<Vec<Caution>, Failure<TransferRefusal>> {
+    let Seams { engine, gate, .. } = seams;
+    let mut cautions = check_leaving_sources(&***gate, sources).await.map_err(Failure::Tool)?;
+    let mut folder_landings: Vec<String> = Vec::new();
+    for (source, landing) in sources.iter().zip(landings) {
+        stopped(cancel)?;
+        let landing = landing.wire().into_owned();
+        check_new_path(&***gate, &landing).await.map_err(Failure::Tool)?;
+        if is_folder(engine, &source.volume_id, &source.path).await {
+            folder_landings.push(landing);
+        }
+    }
+    let above = cautions_under(&***gate, Side::Destination, folder_landings.iter().map(String::as_str))
+        .await
+        .map_err(Failure::Tool)?;
+    for caution in above {
+        if !cautions.contains(&caution) {
+            cautions.push(caution);
+        }
     }
     Ok(cautions)
 }
 
+/// A call that was stopped stops planning: nothing was written.
+fn stopped<R>(cancel: &CancellationToken) -> Result<(), Failure<R>> {
+    match cancel.is_cancelled() {
+        true => Err(Failure::internal("the call was stopped")),
+        false => Ok(()),
+    }
+}
+
 /// Plan the renames: place, check every name, gate, check nothing is taken, fingerprint, and ask
 /// the engine about undo.
-pub(crate) async fn plan(host: &Host, request: &RenameRequest) -> Result<Planned, Failure<TransferRefusal>> {
+pub(crate) async fn plan(
+    host: &Host,
+    request: &RenameRequest,
+    cancel: &CancellationToken,
+) -> Result<Planned, Failure<TransferRefusal>> {
     if request.renames.is_empty() || request.renames.len() > MAX_RENAMES {
         return Err(Failure::InvalidParam {
             field: "renames",
             takes: Some("1 to 10,000 renames"),
         });
     }
-    let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
-    let facts = volume_facts(host).await?;
+    let seams = seams_over(host).await?;
     let paths = request.renames.iter().map(|row| row.path.0.as_str());
-    let groups = match place_sources(&facts, &request.volume_id, paths) {
-        Ok(groups) => groups,
+    let (volume_id, sources, source_paths) = match place_the_sources(&seams.facts, request.volume_id.as_ref(), paths)? {
+        Ok(placed) => placed,
         Err(miss) => return Ok(Planned::Miss(miss)),
     };
-    let (volume_id, sources, source_paths) =
-        sources_on_one_volume(groups, |groups| TransferRefusal::SourcesSpanVolumes { groups })?;
     // One entry per item, in the caller's order (one volume keeps it).
     let new_names: Vec<String> = request.renames.iter().map(|row| row.new_name.clone()).collect();
 
     let landings = landings_of(&source_paths, &new_names)?;
-    let cautions = gated(host, &sources, &landings).await?;
+    let cautions = gated(&seams, &sources, &landings, cancel).await?;
+    let engine = seams.engine;
 
     // Nothing is renamed onto a name something holds, or twice onto one name. A name another
     // rename of this call frees (a chain, a swap) is the executor's to order.
@@ -220,6 +253,7 @@ pub(crate) async fn plan(host: &Host, request: &RenameRequest) -> Result<Planned
     }
     let mut landing_keys: HashSet<String> = HashSet::with_capacity(landings.len());
     for ((source, landing), name) in source_paths.iter().zip(&landings).zip(&new_names) {
+        stopped(cancel)?;
         let key = fold_name(&landing.wire()).into_owned();
         if !landing_keys.insert(key.clone()) {
             return Err(Failure::Tool(TransferRefusal::AlreadyExists { name: name.clone() }));
@@ -270,15 +304,17 @@ fn refused(error: MutationError) -> Failure<TransferRefusal> {
 async fn start(host: &Host, call: &CallCtx, request: &RenameRequest) -> Result<RenameAnswer, Failure<TransferRefusal>> {
     // A dry run answers a fresh plan and starts nothing, whatever a person agreed to.
     if request.dry_run == Some(true) {
-        return Ok(match plan(host, request).await? {
+        return Ok(match plan(host, request, &call.cancel).await? {
             Planned::Ready(intent) => RenameAnswer::DryRun { intent },
             Planned::Miss(miss) => RenameAnswer::Miss(miss),
         });
     }
-    let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
-    let intent = match intent_to_run(call, PlannedWrite::Rename { forced: false }, plan(host, request)).await? {
-        StartFrom::Intent(intent) => *intent,
-        StartFrom::Miss(miss) => return Ok(RenameAnswer::Miss(miss)),
+    let seams = seams_over(host).await?;
+    let engine = seams.engine;
+    let kind = PlannedWrite::Rename { forced: false };
+    let intent = match intent_to_run(call, kind, plan(host, request, &call.cancel)).await? {
+        Ok(intent) => intent,
+        Err(miss) => return Ok(RenameAnswer::Miss(miss)),
     };
     require_undoable_or_agreed(call, &intent)?;
     let Some(expected) = intent.expected_sources.clone() else {
@@ -296,8 +332,8 @@ async fn start(host: &Host, call: &CallCtx, request: &RenameRequest) -> Result<R
         .map(|place| app_path(&place.path, "renames"))
         .collect::<Result<_, _>>()?;
     let landings = landings_of(&source_paths, &intent.new_names)?;
-    let cautions = gated(host, &intent.sources, &landings).await?;
-    refuse_unasked_ground(call, &intent.cautions, cautions)?;
+    let cautions = gated(&seams, &intent.sources, &landings, &call.cancel).await?;
+    held_to_the_yes(call, &intent, cautions).map_err(Failure::Tool)?;
     hold_sources(engine, &intent, &source_paths).await?;
 
     let volume_id = intent.volume_id.clone();
@@ -389,9 +425,13 @@ pub async fn rename_items(host: &Host, ctx: &CallCtx, params: &Value) -> ToolAns
 
 /// Plan renames from a call's params, for the host's ask: the intent a person is shown and agrees
 /// to. `Ok(None)` is an item that couldn't be placed, which the call itself answers.
-pub async fn plan_rename(host: &Host, params: &Value) -> Result<Option<WriteIntent>, ToolFailure> {
+pub async fn plan_rename(
+    host: &Host,
+    params: &Value,
+    cancel: &CancellationToken,
+) -> Result<Option<WriteIntent>, ToolFailure> {
     let request = decode_request::<RenameRequest>(params)?;
-    match plan(host, &request).await {
+    match plan(host, &request, cancel).await {
         Ok(Planned::Ready(intent)) => Ok(Some(*intent)),
         Ok(Planned::Miss(_)) => Ok(None),
         Err(failure) => Err(failure_for::<RenameRequest, _>(failure, params)),

@@ -11,6 +11,7 @@ use cmdr_operations::{ConflictResolution, PlannedWrite, Reversibility};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Runtime};
+use tokio_util::sync::CancellationToken;
 
 use super::ToolCtx;
 use super::actions::async_tools::managed_write_refusal;
@@ -548,44 +549,86 @@ pub(super) fn path_write_facts(intent: &WriteIntent, destination_volume: Option<
 /// refuses here, before anyone is asked; an end that can't be placed asks nobody, and the call
 /// answers the miss itself. The second read, after a yes, plans again, and any difference (a link
 /// swapped in, a source touched) refuses `changedWhileAsking`.
-pub(super) async fn plan_path_write<R: Runtime>(app: &AppHandle<R>, kind: TransferKind, params: &Value) -> AskPlan {
-    path_write_plan(&super::hosted::host(app), kind, params).await
+pub(super) async fn plan_path_write<R: Runtime>(
+    app: &AppHandle<R>,
+    ctx: &ToolCtx,
+    kind: TransferKind,
+    params: &Value,
+) -> AskPlan {
+    path_write_plan(&super::hosted::host(app), kind, params, &ctx.cancel).await
 }
 
 /// `copy_items`' `ask:` entry. A `dryRun` starts nothing, so it asks nobody: the call plans the
 /// same copy (the same gate refuses what the real one would) and answers the plan.
-pub(super) async fn plan_copy_items<R: Runtime>(app: &AppHandle<R>, _ctx: &ToolCtx, params: &Value) -> AskPlan {
-    if params.get("dryRun").and_then(Value::as_bool) == Some(true) {
+pub(super) async fn plan_copy_items<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params: &Value) -> AskPlan {
+    if is_dry_run(params) {
         return AskPlan::NoAsk;
     }
-    plan_path_write(app, TransferKind::Copy, params).await
+    plan_path_write(app, ctx, TransferKind::Copy, params).await
+}
+
+/// `move_items`' `ask:` entry, the same shape as `copy_items`'.
+pub(super) async fn plan_move_items<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params: &Value) -> AskPlan {
+    if is_dry_run(params) {
+        return AskPlan::NoAsk;
+    }
+    plan_path_write(app, ctx, TransferKind::Move, params).await
+}
+
+/// `trash_items`' `ask:` entry: the crate's trash plan (it refuses a place with no Trash, and
+/// walks a folder for what it carries along), and the question shows it.
+pub(super) async fn plan_trash_items<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params: &Value) -> AskPlan {
+    if is_dry_run(params) {
+        return AskPlan::NoAsk;
+    }
+    trash_write_plan(&super::hosted::host(app), params, &ctx.cancel).await
+}
+
+fn is_dry_run(params: &Value) -> bool {
+    params.get("dryRun").and_then(Value::as_bool) == Some(true)
 }
 
 /// `rename_items`' `ask:` entry: the question lists each old name beside its new one. A `dryRun`
 /// starts nothing, so it asks nobody.
-pub(super) async fn plan_rename_items<R: Runtime>(app: &AppHandle<R>, _ctx: &ToolCtx, params: &Value) -> AskPlan {
-    if params.get("dryRun").and_then(Value::as_bool) == Some(true) {
+pub(super) async fn plan_rename_items<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params: &Value) -> AskPlan {
+    if is_dry_run(params) {
         return AskPlan::NoAsk;
     }
-    ask_over(cmdr_agent_tools::write::plan_rename(&super::hosted::host(app), params).await).await
+    let planned = cmdr_agent_tools::write::plan_rename(&super::hosted::host(app), params, &ctx.cancel).await;
+    ask_about(planned).await
 }
 
 /// `compress_items`' `ask:` entry: the question names the archive it makes. A `dryRun` asks nobody.
-pub(super) async fn plan_compress_items<R: Runtime>(app: &AppHandle<R>, _ctx: &ToolCtx, params: &Value) -> AskPlan {
-    if params.get("dryRun").and_then(Value::as_bool) == Some(true) {
+pub(super) async fn plan_compress_items<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params: &Value) -> AskPlan {
+    if is_dry_run(params) {
         return AskPlan::NoAsk;
     }
-    ask_over(cmdr_agent_tools::write::plan_compress(&super::hosted::host(app), params).await).await
+    let planned = cmdr_agent_tools::write::plan_compress(&super::hosted::host(app), params, &ctx.cancel).await;
+    ask_about(planned).await
 }
 
 /// [`plan_path_write`] over a host of the caller's choosing (the tests' own).
-pub(super) async fn path_write_plan(host: &cmdr_agent_tools::Host, kind: TransferKind, params: &Value) -> AskPlan {
-    ask_over(cmdr_agent_tools::write::plan_transfer(host, kind, params).await).await
+pub(super) async fn path_write_plan(
+    host: &cmdr_agent_tools::Host,
+    kind: TransferKind,
+    params: &Value,
+    cancel: &CancellationToken,
+) -> AskPlan {
+    ask_about(cmdr_agent_tools::write::plan_transfer(host, kind, params, cancel).await).await
 }
 
-/// The question a crate tool's plan becomes: a refusal stands, an end that couldn't be placed asks
-/// nobody (the call answers the miss), and a plan is shown.
-pub(super) async fn ask_over(planned: Result<Option<WriteIntent>, cmdr_agent_tools::ToolFailure>) -> AskPlan {
+/// A trash's question, over a host of the caller's choosing.
+pub(super) async fn trash_write_plan(
+    host: &cmdr_agent_tools::Host,
+    params: &Value,
+    cancel: &CancellationToken,
+) -> AskPlan {
+    ask_about(cmdr_agent_tools::write::plan_trash(host, params, cancel).await).await
+}
+
+/// The question a crate's plan becomes: the facts a person is shown, a refusal before anyone is
+/// asked, or nothing to ask (an end that couldn't be placed).
+pub(super) async fn ask_about(planned: Result<Option<WriteIntent>, cmdr_agent_tools::ToolFailure>) -> AskPlan {
     let intent = match planned {
         Ok(Some(intent)) => intent,
         Ok(None) => return AskPlan::NoAsk,

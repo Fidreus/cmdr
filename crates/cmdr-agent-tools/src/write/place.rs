@@ -2,18 +2,11 @@
 //! why not. A write needs a connected volume, so a saved one that isn't connected is a miss
 //! pointing at `connect_volume`, ❌ never a try.
 
-use std::collections::BTreeMap;
-use std::sync::Arc;
-
 use cmdr_fs::app_path::{AppPathBuf, PathFlavor, app_text};
 use serde::Serialize;
 
-use cmdr_operations::Operations;
-
-use crate::host::{ContentGate, Host};
-use crate::place::{
-    Location, LocationInput, LocationMissResult, ResolvedLocation, VolumeFacts, resolve, volume_not_connected,
-};
+use crate::host::Host;
+use crate::place::{LocationInput, LocationMissResult, ResolvedLocation, VolumeFacts, resolve, volume_not_connected};
 use crate::tool::{Failure, WireRefusal};
 
 /// Which end of a write a miss is about.
@@ -76,45 +69,4 @@ pub(super) fn app_path<R: WireRefusal>(text: &str, field: &'static str) -> Resul
 /// A `volumeId` as the location contract reads it: an empty one counts as absent.
 pub(super) fn volume_id_of(given: Option<String>) -> Option<String> {
     given.filter(|id| !id.is_empty())
-}
-
-/// Every source path placed on a live volume, grouped by the volume it sits on (in the caller's
-/// order within a group), or the first miss. One call is one operation and one undo, so the caller
-/// refuses a result with several groups (`tag::sources_on_one_volume`).
-pub(super) fn place_sources<'a>(
-    facts: &VolumeFacts,
-    volume_id: &Option<String>,
-    paths: impl IntoIterator<Item = &'a str>,
-) -> Result<BTreeMap<String, Vec<Location>>, Box<PlacedMiss>> {
-    let mut groups: BTreeMap<String, Vec<Location>> = BTreeMap::new();
-    for path in paths {
-        let input = LocationInput {
-            volume_id: volume_id_of(volume_id.clone()),
-            path: path.to_string(),
-        };
-        let placed = place(facts, &input, Side::Source)?;
-        groups
-            .entry(placed.location.volume_id.clone())
-            .or_default()
-            .push(placed.location);
-    }
-    Ok(groups)
-}
-
-/// What a write over 1 to `max` path-named items starts from: the engine, the host's gate, and the
-/// volumes as they are now. An item count outside the range refuses before anything is placed.
-pub(super) async fn plan_inputs<R: WireRefusal>(
-    host: &Host,
-    items: usize,
-    max: usize,
-) -> Result<(&Operations, &Arc<dyn ContentGate>, VolumeFacts), Failure<R>> {
-    if items == 0 || items > max {
-        return Err(Failure::InvalidParam {
-            field: "paths",
-            takes: Some("1 to 200 paths"),
-        });
-    }
-    let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
-    let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
-    Ok((engine, gate, volume_facts(host).await?))
 }

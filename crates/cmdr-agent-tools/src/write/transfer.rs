@@ -28,29 +28,32 @@
 //! opening the destination: no check outside the engine can hold a place open.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
 use cmdr_operations::host::Grounds;
 use cmdr_operations::{
-    AgreedGround, CarriedProtected, ClashAnswer, ConflictResolution, ExpectedSources, PlannedWrite, Reversibility,
-    SourceFingerprint, SourceUnread, StartAnswers, VolumeCopyConfig,
+    AgreedGround, CarriedProtected, ClashAnswer, ConflictResolution, ExpectedSources, Operations, PlannedWrite,
+    Reversibility, SourceFingerprint, SourceUnread, StartAnswers, VolumeCopyConfig,
 };
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
+use tokio_util::sync::CancellationToken;
 
+use super::carried::carried_cautions;
 use super::gate::{cautions_under, check_landing, check_leaving_sources, check_sources, hold_destination, identity_of};
 use super::intent::plan as plan_reversibility;
-use super::place::{PlacedMiss, Side, app_path, place, plan_inputs, volume_id_of};
-use super::start_from::{StartFrom, intent_to_run, refuse_unasked_ground};
+use super::place::{PlacedMiss, Side, app_path, place, volume_facts, volume_id_of};
+use super::start_from::refuse_known_irreversible;
 use super::tag::sources_on_one_volume;
 use super::transfer_answer::{Meets, TransferAnswer, shape};
 use super::transfer_refusal::{SourceState, TransferRefusal};
-use crate::ctx::{CallCtx, Caution, ToolAnswer, ToolFailure, WriteIntent};
-use crate::host::{Host, WriteTargetRefusal};
+use crate::ctx::{CallCtx, Caution, Consent, ToolAnswer, ToolFailure, WriteIntent};
+use crate::host::{ContentGate, Host, WriteTargetRefusal};
 use crate::json::{decode_request, failure_for};
 use crate::path_fields::{WriteSourceText, WriteTargetText};
-use crate::place::{Location, LocationInput};
+use crate::place::{Location, LocationInput, VolumeFacts};
 use crate::tool::Failure;
 
 /// How many items one transfer may name.
@@ -129,13 +132,100 @@ pub(crate) enum Planned {
     Miss(Box<PlacedMiss>),
 }
 
+/// Every source is an item inside a folder: a volume's root has no name, so nothing could judge
+/// where it lands, and no write takes one.
+pub(super) fn items_inside_a_folder<R>(source_paths: &[AppPathBuf]) -> Result<(), Failure<R>> {
+    match source_paths.iter().any(|path| path.file_name().is_none()) {
+        true => Err(Failure::InvalidParam {
+            field: "paths",
+            takes: Some("items inside a folder, never a volume's root"),
+        }),
+        false => Ok(()),
+    }
+}
+
+/// Place every source path on a live volume, grouped by volume. A path that can't be placed is
+/// the miss the call answers (an answer, not a failure).
+pub(super) fn place_source_groups<'a>(
+    facts: &VolumeFacts,
+    volume_id: Option<&String>,
+    paths: impl IntoIterator<Item = &'a str>,
+) -> Result<BTreeMap<String, Vec<Location>>, Box<PlacedMiss>> {
+    let mut groups: BTreeMap<String, Vec<Location>> = BTreeMap::new();
+    for path in paths {
+        let input = LocationInput {
+            volume_id: volume_id_of(volume_id.cloned()),
+            path: path.to_string(),
+        };
+        let placed = place(facts, &input, Side::Source)?;
+        groups
+            .entry(placed.location.volume_id.clone())
+            .or_default()
+            .push(placed.location);
+    }
+    Ok(groups)
+}
+
+/// What a transfer-family plan reads its world through: the engine, the sensitive gate, and the
+/// volumes the host knows now.
+pub(super) struct Seams<'a> {
+    pub(super) engine: &'a Operations,
+    pub(super) gate: &'a Arc<dyn ContentGate>,
+    pub(super) facts: VolumeFacts,
+}
+
+/// The seams a plan of `paths` needs, after the one check on how many paths a call may name.
+pub(super) async fn seams_for<'a>(
+    host: &'a Host,
+    paths: &[WriteSourceText],
+) -> Result<Seams<'a>, Failure<TransferRefusal>> {
+    if paths.is_empty() || paths.len() > MAX_SOURCES {
+        return Err(Failure::InvalidParam {
+            field: "paths",
+            takes: Some("1 to 200 paths"),
+        });
+    }
+    seams_over(host).await
+}
+
+/// [`seams_for`] without the count check, for a tool that names more than 200 items (a rename's rows
+/// check their own limit).
+pub(super) async fn seams_over(host: &Host) -> Result<Seams<'_>, Failure<TransferRefusal>> {
+    Ok(Seams {
+        engine: host.engine().ok_or(Failure::Unavailable("engine"))?,
+        gate: host.content_gate().ok_or(Failure::Unavailable("contentGate"))?,
+        facts: volume_facts(host).await?,
+    })
+}
+
+/// A call's sources: the one volume they sit on, the places, and the app paths.
+pub(super) type PlacedSources = (String, Vec<Location>, Vec<AppPathBuf>);
+
+/// Place a call's sources, hold them to one volume (one call is one operation and one undo), and
+/// refuse a volume's root. A path that can't be placed is the miss the call answers.
+pub(super) fn place_the_sources<'a>(
+    facts: &VolumeFacts,
+    volume_id: Option<&String>,
+    paths: impl IntoIterator<Item = &'a str>,
+) -> Result<Result<PlacedSources, Box<PlacedMiss>>, Failure<TransferRefusal>> {
+    let groups = match place_source_groups(facts, volume_id, paths) {
+        Ok(groups) => groups,
+        Err(miss) => return Ok(Err(miss)),
+    };
+    let placed = sources_on_one_volume(groups, |groups| TransferRefusal::SourcesSpanVolumes { groups })?;
+    // A volume's root has no name to land under, so no landing could be judged for it.
+    items_inside_a_folder(&placed.2)?;
+    Ok(Ok(placed))
+}
+
 /// Plan a transfer: place, gate, hold, fingerprint, and ask the engine about undo.
 pub(crate) async fn plan(
     host: &Host,
     kind: TransferKind,
     request: &TransferRequest,
+    cancel: &CancellationToken,
 ) -> Result<Planned, Failure<TransferRefusal>> {
-    let (engine, gate, facts) = plan_inputs(host, request.paths.len(), MAX_SOURCES).await?;
+    let Seams { engine, gate, facts } = seams_for(host, &request.paths).await?;
 
     let destination = match place(
         &facts,
@@ -149,31 +239,14 @@ pub(crate) async fn plan(
         Err(miss) => return Ok(Planned::Miss(miss)),
     };
 
-    // One source volume per call: one call is one operation and one undo.
-    let mut groups: BTreeMap<String, Vec<Location>> = BTreeMap::new();
-    for path in &request.paths {
-        let input = LocationInput {
-            volume_id: volume_id_of(request.volume_id.clone()),
-            path: path.0.clone(),
-        };
-        match place(&facts, &input, Side::Source) {
-            Ok(placed) => groups
-                .entry(placed.location.volume_id.clone())
-                .or_default()
-                .push(placed.location),
-            Err(miss) => return Ok(Planned::Miss(miss)),
-        }
-    }
-    let (volume_id, sources, source_paths) =
-        sources_on_one_volume(groups, |groups| TransferRefusal::SourcesSpanVolumes { groups })?;
-
-    // A volume's root has no name to land under, so no landing could be judged for it.
-    if source_paths.iter().any(|path| path.file_name().is_none()) {
-        return Err(Failure::InvalidParam {
-            field: "paths",
-            takes: Some("items inside a folder, never a volume's root"),
-        });
-    }
+    let (volume_id, sources, source_paths) = match place_the_sources(
+        &facts,
+        request.volume_id.as_ref(),
+        request.paths.iter().map(|path| path.0.as_str()),
+    )? {
+        Ok(placed) => placed,
+        Err(miss) => return Ok(Planned::Miss(miss)),
+    };
 
     // The sensitive gate, before anything is read or fingerprinted.
     check_sources(&**gate, &sources).await.map_err(Failure::Tool)?;
@@ -198,11 +271,16 @@ pub(crate) async fn plan(
     let carried = match kind {
         TransferKind::Copy => Vec::new(),
         TransferKind::Move => engine
-            .protected_a_move_carries(&volume_id, &source_paths, &destination.volume_id, &destination.path)
+            .protected_a_move_carries(
+                &volume_id,
+                &source_paths,
+                Some((&destination.volume_id, &destination.path)),
+                cancel,
+            )
             .await
             .map_err(|unchecked| Failure::Tool(TransferRefusal::SourceUnchecked { path: unchecked.path }))?,
     };
-    for caution in carried_cautions(&**gate, &sources, &destination, &carried)
+    for caution in carried_cautions(&**gate, &sources, Some(&destination), &carried)
         .await
         .map_err(Failure::Tool)?
     {
@@ -232,100 +310,6 @@ pub(crate) async fn plan(
     Ok(Planned::Ready(Box::new(intent)))
 }
 
-/// The cautions the protected entries a rename would carry become: one per source and side, about
-/// the item the person named, with the first entry found and how many more, and every kind of
-/// ground among them. The private kind is worded as the gate names the first such entry. Cmdr's
-/// own data under a source refuses outright; one landing in Cmdr's data is no question, since the
-/// engine leaves it out whoever agrees.
-async fn carried_cautions(
-    gate: &dyn crate::host::ContentGate,
-    sources: &[Location],
-    destination: &Location,
-    carried: &[CarriedProtected],
-) -> Result<Vec<Caution>, TransferRefusal> {
-    let mut cautions = Vec::new();
-    let folder = destination.path.trim_end_matches('/');
-    for source in sources {
-        let landing = format!("{folder}/{}", leaf_of(&source.path));
-        for holds in [true, false] {
-            let root = if holds { source.path.as_str() } else { landing.as_str() };
-            let found: Vec<&CarriedProtected> = carried
-                .iter()
-                .filter(|hit| matches!(hit, CarriedProtected::Holds { .. }) == holds && at_or_under(hit.path(), root))
-                .collect();
-            let Some(first) = found.first() else { continue };
-            let grounds = found.iter().fold(Grounds::NONE, |all, hit| all.with(hit.grounds()));
-            if holds && grounds.cmdr_data {
-                return Err(TransferRefusal::HoldsCmdrData {
-                    path: first.path().to_string(),
-                });
-            }
-            let mut kinds = Vec::new();
-            if grounds.private {
-                let private = found
-                    .iter()
-                    .find(|hit| hit.grounds().private)
-                    .map_or(first.path(), |hit| hit.path());
-                kinds.push(private_kind(gate, private, holds).await?);
-            }
-            if grounds.autostart {
-                kinds.push(WriteTargetRefusal::Autostart);
-            }
-            if kinds.is_empty() {
-                continue;
-            }
-            let (path, inside) = (root.to_string(), Some(first.path().to_string()));
-            let more = u32::try_from(found.len() - 1).unwrap_or(u32::MAX);
-            cautions.push(match holds {
-                true => Caution::HoldsProtected {
-                    kinds,
-                    path,
-                    inside,
-                    more,
-                },
-                false => Caution::LandsInProtected {
-                    kinds,
-                    path,
-                    inside,
-                    more,
-                },
-            });
-        }
-    }
-    Ok(cautions)
-}
-
-/// Which private kind the gate names `path` (or what sits under it) as. A name the gate doesn't
-/// word stays protected as credentials, the gentlest reading; one nobody can vouch for fails
-/// closed.
-async fn private_kind(
-    gate: &dyn crate::host::ContentGate,
-    path: &str,
-    holds: bool,
-) -> Result<WriteTargetRefusal, TransferRefusal> {
-    let probe = format!("{}/x", path.trim_end_matches('/'));
-    let (first, under) = match holds {
-        true => (gate.write_source(path).await, gate.write_source(&probe).await),
-        false => (gate.write_target(path).await, gate.write_target(&probe).await),
-    };
-    match first.err().or(under.err()) {
-        Some(WriteTargetRefusal::Unchecked) => Err(TransferRefusal::SourceUnchecked { path: path.to_string() }),
-        Some(
-            kind @ (WriteTargetRefusal::Credentials
-            | WriteTargetRefusal::BrowserData
-            | WriteTargetRefusal::MessageStore),
-        ) => Ok(kind),
-        _ => Ok(WriteTargetRefusal::Credentials),
-    }
-}
-
-/// Whether `path` is `place` or sits under it, by whole components (app text, one plan's
-/// spelling).
-fn at_or_under(path: &str, place: &str) -> bool {
-    let place = place.trim_end_matches('/');
-    path == place || path.strip_prefix(place).is_some_and(|rest| rest.starts_with('/'))
-}
-
 /// An app path's last name.
 pub(super) fn leaf_of(path: &str) -> &str {
     path.trim_end_matches('/').rsplit('/').next().unwrap_or(path)
@@ -335,7 +319,7 @@ pub(super) fn leaf_of(path: &str) -> &str {
 /// kinds (a source above an anchored rule, an existing landing a folder merges into), and every
 /// entry the plan's walk found, exactly (a caution about those names its item, never the whole
 /// item's ground). Empty with nobody asked.
-fn agreed_ground(intent: &WriteIntent) -> AgreedGround {
+pub(super) fn agreed_ground(intent: &WriteIntent) -> AgreedGround {
     let mut agreed = AgreedGround::nothing();
     for caution in &intent.cautions {
         let (Caution::HoldsProtected {
@@ -399,8 +383,8 @@ fn grounds_of(kinds: &[WriteTargetRefusal]) -> Grounds {
 /// is at yet merges into nothing, so it's no caution: the engine still judges each entry where it
 /// lands, and a start that finds one there since recomputes and refuses `needsPerson`.
 async fn cautions_of(
-    engine: &cmdr_operations::Operations,
-    gate: &dyn crate::host::ContentGate,
+    engine: &Operations,
+    gate: &dyn ContentGate,
     kind: TransferKind,
     folders_merge: bool,
     sources: &[Location],
@@ -438,7 +422,7 @@ async fn cautions_of(
 
 /// Whether a folder is at `place` (app text) on `volume_id` now. A place that can't be read
 /// counts as one: the stricter answer, since it can only add a question.
-async fn is_folder(engine: &cmdr_operations::Operations, volume_id: &str, place: &str) -> bool {
+pub(super) async fn is_folder(engine: &Operations, volume_id: &str, place: &str) -> bool {
     let Ok(path) = app_path::<TransferRefusal>(place, "paths") else {
         return true;
     };
@@ -453,7 +437,7 @@ async fn is_folder(engine: &cmdr_operations::Operations, volume_id: &str, place:
 
 /// Whether anything is at `place` (app text) on `volume_id` now. A place that can't be read counts
 /// as taken: the stricter answer, since it can only add a skip to what the dry run says.
-pub(super) async fn is_taken(engine: &cmdr_operations::Operations, volume_id: &str, place: &str) -> bool {
+pub(super) async fn is_taken(engine: &Operations, volume_id: &str, place: &str) -> bool {
     let Ok(path) = app_path::<TransferRefusal>(place, "paths") else {
         return true;
     };
@@ -474,7 +458,7 @@ fn leaf_names(sources: &[AppPathBuf]) -> Vec<String> {
 /// What each source is right now, as the engine's binding reads it. A source that can't be read
 /// refuses, ❌ never silently dropped: a transfer of nothing must not answer "started".
 pub(super) async fn fingerprint(
-    engine: &cmdr_operations::Operations,
+    engine: &Operations,
     volume_id: &str,
     paths: &[AppPathBuf],
     places: &[Location],
@@ -503,7 +487,7 @@ pub(super) async fn fingerprint(
 
 /// The clash answer an intent's policy runs as. A policy no agent start may use is the host's
 /// break, never a quiet downgrade.
-fn clash_answer<R>(policy: ConflictResolution) -> Result<ClashAnswer, Failure<R>> {
+pub(super) fn clash_answer<R>(policy: ConflictResolution) -> Result<ClashAnswer, Failure<R>> {
     match policy {
         ConflictResolution::Skip => Ok(ClashAnswer::Skip),
         ConflictResolution::Rename => Ok(ClashAnswer::KeepBoth),
@@ -519,7 +503,7 @@ fn clash_answer<R>(policy: ConflictResolution) -> Result<ClashAnswer, Failure<R>
 /// the walk found; the engine lets nothing else through). With nobody asked, nothing. A transfer a
 /// person agreed to with a
 /// "not rollbackable" or "unknown" verdict showing runs without the promise.
-fn answers_for(on_clash: ClashAnswer, intent: &WriteIntent, agreed: bool) -> StartAnswers {
+pub(super) fn answers_for(on_clash: ClashAnswer, intent: &WriteIntent, agreed: bool) -> StartAnswers {
     StartAnswers {
         on_clash,
         requires_rollbackable: matches!(intent.reversibility, Reversibility::FullyRollbackable),
@@ -533,6 +517,51 @@ fn answers_for(on_clash: ClashAnswer, intent: &WriteIntent, agreed: bool) -> Sta
     }
 }
 
+/// The intent a start runs: what a person agreed to when they were asked (❌ never re-derived from
+/// the params), else a fresh plan, or the miss the call answers. `planned` is the plan a start
+/// without a yes would run, and a yes about another kind of write never runs as this one.
+pub(super) async fn intent_to_run(
+    call: &CallCtx,
+    kind: PlannedWrite,
+    planned: impl Future<Output = Result<Planned, Failure<TransferRefusal>>>,
+) -> Result<Result<WriteIntent, Box<PlacedMiss>>, Failure<TransferRefusal>> {
+    match &call.consent {
+        Consent::Agreed(agreed) if agreed.kind == kind => Ok(Ok((**agreed).clone())),
+        Consent::Agreed(_) => Err(Failure::internal(
+            "the question the person answered was about another kind of write",
+        )),
+        Consent::NobodyToAsk | Consent::NotAsked => match planned.await? {
+            // The ask found nothing to ask about (an end it couldn't place), and now every end
+            // places: a person was never shown this, so it doesn't run.
+            Planned::Ready(_) if matches!(call.consent, Consent::NotAsked) => {
+                Err(Failure::Tool(TransferRefusal::ChangedWhileAsking))
+            }
+            Planned::Ready(intent) => Ok(Ok(*intent)),
+            Planned::Miss(miss) => Ok(Err(miss)),
+        },
+    }
+}
+
+/// The yes holds: no caution the start finds now (`fresh`) is missing from what the question
+/// showed, and an intent with cautions only runs with a person's yes behind it.
+pub(super) fn held_to_the_yes(
+    call: &CallCtx,
+    intent: &WriteIntent,
+    fresh: Vec<Caution>,
+) -> Result<(), TransferRefusal> {
+    let new_ground = fresh.iter().any(|caution| !intent.cautions.contains(caution));
+    if new_ground || (!intent.cautions.is_empty() && call.agreed().is_none()) {
+        let mut cautions = fresh;
+        for caution in &intent.cautions {
+            if !cautions.contains(caution) {
+                cautions.push(caution.clone());
+            }
+        }
+        return Err(TransferRefusal::NeedsPerson { cautions });
+    }
+    Ok(())
+}
+
 /// Start the transfer, from what a person agreed to when they were asked, else from a fresh plan.
 pub(super) async fn start(
     host: &Host,
@@ -542,7 +571,7 @@ pub(super) async fn start(
 ) -> Result<TransferAnswer, Failure<TransferRefusal>> {
     // A dry run answers a fresh plan and starts nothing, whatever a person agreed to.
     if request.dry_run == Some(true) {
-        return Ok(match plan(host, kind, request).await? {
+        return Ok(match plan(host, kind, request, &call.cancel).await? {
             Planned::Ready(intent) => {
                 let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
                 let destination = intent
@@ -572,10 +601,11 @@ pub(super) async fn start(
     let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
     let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
 
-    let intent = match intent_to_run(call, kind.planned(), plan(host, kind, request)).await? {
-        StartFrom::Intent(intent) => *intent,
-        StartFrom::Miss(miss) => return Ok(TransferAnswer::Miss(miss)),
+    let intent = match intent_to_run(call, kind.planned(), plan(host, kind, request, &call.cancel)).await? {
+        Ok(intent) => intent,
+        Err(miss) => return Ok(TransferAnswer::Miss(miss)),
     };
+    refuse_known_irreversible(call, &intent)?;
     let (Some(destination), Some(planned_identity), Some(expected)) = (
         intent.destination.clone(),
         intent.destination_identity.clone(),
@@ -615,7 +645,7 @@ pub(super) async fn start(
         &leaves,
     )
     .await?;
-    refuse_unasked_ground(call, &intent.cautions, cautions)?;
+    held_to_the_yes(call, &intent, cautions).map_err(Failure::Tool)?;
 
     let sink = engine
         .host()
@@ -676,9 +706,10 @@ pub async fn plan_transfer(
     host: &Host,
     kind: TransferKind,
     params: &Value,
+    cancel: &CancellationToken,
 ) -> Result<Option<WriteIntent>, ToolFailure> {
     let request = decode_request::<TransferRequest>(params)?;
-    match plan(host, kind, &request).await {
+    match plan(host, kind, &request, cancel).await {
         Ok(Planned::Ready(intent)) => Ok(Some(*intent)),
         Ok(Planned::Miss(_)) => Ok(None),
         Err(failure) => Err(failure_for::<TransferRequest, _>(failure, params)),

@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 
 use super::*;
 use crate::test_support::agent_call;
-use crate::write::transfer::tests::{Rig, agreed_call, journaled_rig, names_in, refused, rig};
+use crate::write::transfer::tests::{Rig, agreed_call, names_in, refused, rig, rig_with_journal};
 
 const WAIT: Duration = Duration::from_secs(10);
 
@@ -40,7 +40,7 @@ fn holds(archive: &[u8], name: &str) -> bool {
 }
 
 async fn planned(rig: &Rig, params: &Value) -> WriteIntent {
-    plan_compress(&rig.host, params)
+    plan_compress(&rig.host, params, &CancellationToken::new())
         .await
         .expect("it plans")
         .expect("every end places")
@@ -439,7 +439,7 @@ async fn a_cancelled_compress_leaves_no_archive_and_no_staging_file_or_a_whole_o
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_compress_journals_for_the_caller_and_undo_removes_the_archive() {
     for initiator in [Initiator::Agent, Initiator::AiClient] {
-        let (rig, log) = journaled_rig();
+        let (rig, log) = rig_with_journal("rename-compress");
         rig.make("docs/a.txt", "from a");
         rig.dir("out");
         let call = CallCtx {

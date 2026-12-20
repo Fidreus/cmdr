@@ -14,10 +14,11 @@ use cmdr_operation_log::store::{open_read_connection, read_operation};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, OperationId, RollbackState};
 use cmdr_operations::host::OperationEventSink;
 use serde_json::{Value, json};
+use tokio_util::sync::CancellationToken;
 
 use super::*;
 use crate::test_support::agent_call;
-use crate::write::transfer::tests::{Rig, agreed_call, journaled_rig, names_in, refused, rig};
+use crate::write::transfer::tests::{Rig, agreed_call, names_in, refused, rig, rig_with_journal};
 
 const WAIT: Duration = Duration::from_secs(10);
 
@@ -32,7 +33,7 @@ fn params(rig: &Rig, renames: &[(&str, &str)]) -> Value {
 }
 
 async fn planned(rig: &Rig, params: &Value) -> WriteIntent {
-    plan_rename(&rig.host, params)
+    plan_rename(&rig.host, params, &CancellationToken::new())
         .await
         .expect("it plans")
         .expect("every item places")
@@ -452,7 +453,7 @@ async fn a_dry_run_still_refuses_what_the_real_call_refuses() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_rename_journals_for_the_caller_and_undo_puts_the_name_back() {
     for (initiator, batch) in [(Initiator::Agent, false), (Initiator::AiClient, true)] {
-        let (rig, log) = journaled_rig();
+        let (rig, log) = rig_with_journal("rename-compress");
         rig.make("docs/a.txt", "from a");
         rig.make("docs/b.txt", "from b");
         let renames: Vec<(&str, &str)> = if batch {
@@ -578,4 +579,70 @@ async fn an_agreed_intent_for_another_kind_of_write_is_the_hosts_break() {
     .expect_err("a break");
     assert_eq!(failure.code, -32603);
     assert!(rig.root.join("docs/a.txt").exists());
+}
+
+// ============================================================================
+// A folder's contents land under its new name too
+// ============================================================================
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_folder_renamed_to_complete_an_anchored_rule_needs_a_yes_and_runs_on_one() {
+    // `Lib2` holds a launch agent; as `Library` it would plant it where the system runs it. The
+    // new path alone passes every name rule: the rule is anchored ABOVE it.
+    let rig = rig();
+    rig.make("home/Lib2/LaunchAgents/job.plist", "runs later");
+    let call = params(&rig, &[("home/Lib2", "Library")]);
+
+    let (code, token, data) = refused(rename_items(&rig.host, &agent_call(), &call).await);
+    assert_eq!((code, token.as_str()), (-32602, "needsPerson"), "direct mode refuses");
+    assert_eq!(data["cautions"][0]["why"], "landsInProtected");
+    assert_eq!(data["cautions"][0]["path"], rig.path("home/Library"));
+    assert!(
+        rig.root.join("home/Lib2/LaunchAgents/job.plist").exists(),
+        "nothing moved"
+    );
+
+    // A dry run shows the same caution and renames nothing.
+    let mut dry = call.clone();
+    dry["dryRun"] = json!(true);
+    let answer = rename_items(&rig.host, &agent_call(), &dry).await.expect("a plan");
+    assert_eq!(answer["cautions"][0]["why"], "landsInProtected");
+
+    // The person's yes to exactly that runs it.
+    let intent = planned(&rig, &call).await;
+    assert_eq!(intent.cautions.len(), 1);
+    rename_items(&rig.host, &agreed_call(intent), &call)
+        .await
+        .expect("a yes covers it");
+    assert!(rig.root.join("home/Library/LaunchAgents/job.plist").exists());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_ordinary_folder_rename_asks_nobody() {
+    let rig = rig();
+    rig.make("home/old/inner.txt", "inner");
+    rename_items(&rig.host, &agent_call(), &params(&rig, &[("home/old", "new")]))
+        .await
+        .expect("no anchored rule is completed");
+    assert!(rig.root.join("home/new/inner.txt").exists());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cmdr_s_own_data_is_refused_even_with_a_yes() {
+    let rig = rig();
+    rig.make("u/holdscmdr/journal.db", "history");
+    rig.make("docs/a.txt", "a");
+    // Planned from an item that CAN be asked about, then pointed at the data dir: the start gates again.
+    let mut intent = planned(&rig, &params(&rig, &[("docs/a.txt", "b.txt")])).await;
+    intent.sources[0].path = rig.path("u/holdscmdr");
+    let (_, token, _) = refused(
+        rename_items(
+            &rig.host,
+            &agreed_call(intent),
+            &params(&rig, &[("docs/a.txt", "b.txt")]),
+        )
+        .await,
+    );
+    assert_eq!(token, "holdsCmdrData");
+    assert!(rig.root.join("u/holdscmdr/journal.db").exists());
 }

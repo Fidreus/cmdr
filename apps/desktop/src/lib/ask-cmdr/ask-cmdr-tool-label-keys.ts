@@ -355,6 +355,16 @@ export const TOOL_LABEL_KEYS: Partial<Record<string, PhaseKeys>> = {
     done: 'askCmdr.tool.compressItems.done',
     tried: 'askCmdr.tool.compressItems.tried',
   },
+  move_items: {
+    doing: 'askCmdr.tool.moveItems.doing',
+    done: 'askCmdr.tool.moveItems.done',
+    tried: 'askCmdr.tool.moveItems.tried',
+  },
+  trash_items: {
+    doing: 'askCmdr.tool.trashItems.doing',
+    done: 'askCmdr.tool.trashItems.done',
+    tried: 'askCmdr.tool.trashItems.tried',
+  },
 }
 
 export const UNKNOWN_TOOL_KEYS: PhaseKeys = { doing: 'askCmdr.tool.unknown.doing', done: 'askCmdr.tool.unknown.done' }
