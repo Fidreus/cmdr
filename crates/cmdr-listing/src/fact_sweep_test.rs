@@ -10,7 +10,7 @@ use cmdr_fs::volume::{InMemoryVolume, ListingPhase};
 use cmdr_sort::{DirectorySortMode, SortColumn, SortOrder};
 
 use super::fact_sweep::{ListingWants, TAG_CHUNK, TagsState};
-use super::operations::ListingLookupError;
+use super::lookup_error::ListingLookupError;
 use super::testing::{FakeTags, TestEngine, TestListing, TestListingGuard, request};
 use super::{ListingId, Listings, PaneMarks};
 

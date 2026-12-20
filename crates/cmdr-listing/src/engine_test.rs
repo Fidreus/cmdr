@@ -9,7 +9,7 @@ use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 
 use super::cached_listing::CachedListing;
 use super::engine::Listings;
-use super::operations::ListingLookupError;
+use super::lookup_error::ListingLookupError;
 use super::pipeline::{OverlayRows, Prepared};
 use cmdr_sort::{DirectorySortMode, SortColumn, SortOrder};
 

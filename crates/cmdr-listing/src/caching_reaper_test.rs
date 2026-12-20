@@ -14,7 +14,7 @@
 
 use std::sync::Arc;
 
-use super::operations::ListingLookupError;
+use super::lookup_error::ListingLookupError;
 use super::orphan_reaper::{ORPHAN_IDLE_WINDOW, orphan_ids};
 use super::testing::{Heard, RecordingObserver, TestEngine, TestListing};
 

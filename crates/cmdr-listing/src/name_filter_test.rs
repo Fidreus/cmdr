@@ -468,7 +468,7 @@ fn a_re_read_that_crossed_a_filter_change_is_diffed_again_in_the_new_rows() {
 
 #[test]
 fn a_filter_change_invalidates_guarded_selection_from_the_previous_rows() {
-    use super::operations::ListingLookupError;
+    use super::lookup_error::ListingLookupError;
     let listing = pane("name-filter-selection-revision");
     listing
         .engine()
@@ -504,7 +504,7 @@ fn a_filter_change_invalidates_guarded_selection_from_the_previous_rows() {
 
 #[test]
 fn scratch_drift_is_reconciled_before_a_guarded_filter_consumes_selection() {
-    use super::operations::ListingLookupError;
+    use super::lookup_error::ListingLookupError;
     use cmdr_fs::staging::StagingTemp;
     let owner = std::sync::Arc::new(());
     let temp = StagingTemp::mint(

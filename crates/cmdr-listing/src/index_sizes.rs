@@ -7,7 +7,7 @@ use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 use super::Inner;
 use super::cached_listing::CachedListing;
 use super::diff::DiffChange;
-use super::operations::ListingLookupError;
+use super::lookup_error::ListingLookupError;
 use super::read_generation::ReadGeneration;
 
 /// The seven `recursive_*` fields the drive index fills in on a folder row: data,

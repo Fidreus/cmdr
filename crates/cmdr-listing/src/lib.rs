@@ -51,6 +51,7 @@ mod fuzzy_jump;
 pub mod host;
 mod index_sizes;
 mod listing_id;
+mod lookup_error;
 mod mutate;
 mod name_filter;
 mod operations;
@@ -86,9 +87,8 @@ pub use foreign_path::{entries_as_stored, stored_spellings};
 pub use fuzzy_jump::FuzzyJumpError;
 pub use index_sizes::IndexSizes;
 pub use listing_id::ListingId;
-pub use operations::{
-    DeleteSelection, ListingLookupError, PaneMarks, ResortResult, RowBeside, RowSpan, SelectionSnapshot,
-};
+pub use lookup_error::ListingLookupError;
+pub use operations::{DeleteSelection, PaneMarks, ResortResult, RowBeside, RowSpan, SelectionSnapshot};
 pub use pane_selection::PaneSelection;
 pub use quick_filter::{NameFilterResult, OnNoMatch};
 pub use reread::{ReadTicket, RefreshOutcome};

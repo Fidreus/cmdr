@@ -1,7 +1,8 @@
 //! Reading the pane's selection back: the selected rows only mean something
 //! against the revision the pane applied them in.
 
-use super::operations::{ListingLookupError, RowSpan};
+use super::lookup_error::ListingLookupError;
+use super::operations::RowSpan;
 use super::testing::TestEngine;
 use super::testing::{TestListing, TestListingGuard};
 use cmdr_fs::entry::FileEntry;
