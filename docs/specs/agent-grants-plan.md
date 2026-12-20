@@ -694,6 +694,19 @@ carry `reach` (the build refuses it otherwise), so tell the #1993 builders in fl
   token.
 - **DONE**: crate green, `pnpm check index-crate-isolation module-cycles workspace-member-coverage` green, docs name it.
   The live dev-app check is G3's (nothing here runs in the app yet).
+- **Built** (2026-12-20, branch `worktree-agent-a9d8449da724b752d`): the crate as scoped, plus the `name_fold` lift
+  (`Folding`, `strip_folded`, `without_data_volume`). `ResolvedScope` has one extra method, `leads_inside` (the walk's
+  "on the way to an include root", § 3). Corrections to the plan, each in the crate's `DETAILS.md`:
+  - `GrantLimits` holds four facts, not five: `DisableAgentAccess` is the socket's switch, not a limit on a grant.
+  - Denial slots: weak agents may hold at most 192 of the 256, so minted weak keys can't fill the store and block a
+    strong agent's "Don't allow" (§ 9's "weak never uses strong's slots" needs it).
+  - `Grant` carries no `agent_id` field; the id is `AgentId::of(&key)`. `HomeRow::{Off, On { lent }}` makes "a lent
+    folder without Home" unrepresentable. `HostPlaces` has a separate `BootVolume`.
+  - A never-grantable name reports `Never` wherever it is, inside or outside the scope.
+  - The scope's rule is "the deepest root decides, an exclude wins a tie", which is how the Cloud anchors inside the
+    `~/Library` carve-out stay reachable. `Unknown` may hold a grant with the weak defaults (Open question 4's
+    recommended answer).
+  - Surface ceiling: 63 root promises, no module (vocabulary the grant book, `admit`, and the stores all name).
 - **Depends on**: nothing. NOW.
 
 ### G2a: the grant store
