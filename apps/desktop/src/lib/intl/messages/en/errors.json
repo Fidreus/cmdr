@@ -3469,7 +3469,9 @@
   "errors.write.holdsProtected.message": "Moving this would take {path} along with it, and that’s private data. An agent can’t move it without your yes, so nothing moved.",
   "errors.write.holdsProtected.suggestion": "Move it yourself, or ask the agent again and say yes when Cmdr asks.",
   "@errors.write.holdsProtected.title": {
-    "description": "Title of the move error dialog when an AI agent's move was stopped before anything moved, because the folder holds private data (passwords, keys, a browser profile), and moving a folder on one drive carries everything inside it along. Only an agent's move can stop this way; a person's own move never does. Plain text."
+    "description": "Title of the move error dialog when an AI agent's move was stopped before anything moved, because the folder holds private data (passwords, keys, a browser profile), and moving a folder on one drive carries everything inside it along. Only an agent's move can stop this way; a person's own move never does. Plain text.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "@errors.write.holdsProtected.message": {
     "description": "Body of the move error dialog when an AI agent's move stopped before anything moved, because it would carry private data (keys, saved logins, a browser profile) along with a folder. \"An agent\" is an AI assistant acting for the person; keep it generic. \"Your yes\" means the person approving the move when Cmdr asks. \"Cmdr\" is the product name. Plain text.",
@@ -3477,16 +3479,22 @@
       "path": {
         "description": "The full path of the private item inside the folder, or of where it would have landed, inserted verbatim. Do not translate or reformat it."
       }
-    }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "@errors.write.holdsProtected.suggestion": {
-    "description": "Recovery suggestion when an AI agent's move was stopped because it would carry private data along: the person can move it themselves, or ask the agent again and approve the move when Cmdr asks. \"The agent\" is an AI assistant; \"Cmdr\" is the product name. Plain text."
+    "description": "Recovery suggestion when an AI agent's move was stopped because it would carry private data along: the person can move it themselves, or ask the agent again and approve the move when Cmdr asks. \"The agent\" is an AI assistant; \"Cmdr\" is the product name. Plain text.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.landsProtected.title": "This move would put something where it shouldn’t go",
   "errors.write.landsProtected.message": "Moving this would put something in {path}, where programs start by themselves or private data sits. An agent can’t put it there without your yes, so nothing moved.",
   "errors.write.landsProtected.suggestion": "Move it yourself, or ask the agent again and say yes when Cmdr asks.",
   "@errors.write.landsProtected.title": {
-    "description": "Title of the move error dialog when an AI agent's move was stopped before anything moved, because it would put something into a folder that's already there and that programs start from by themselves (like a Git repository's hooks or launch agents), or that holds private data, and nobody approved that. Only an agent's move can stop this way. Plain text."
+    "description": "Title of the move error dialog when an AI agent's move was stopped before anything moved, because it would put something into a folder that's already there and that programs start from by themselves (like a Git repository's hooks or launch agents), or that holds private data, and nobody approved that. Only an agent's move can stop this way. Plain text.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "@errors.write.landsProtected.message": {
     "description": "Body of the move error dialog when an AI agent's move stopped before anything moved, because it would land something in a place programs start from by themselves, or among private data. \"An agent\" is an AI assistant acting for the person; keep it generic. \"Your yes\" means the person approving the move when Cmdr asks. \"Cmdr\" is the product name. Plain text.",
@@ -3494,10 +3502,14 @@
       "path": {
         "description": "The full path where something would have landed, inserted verbatim. Do not translate or reformat it."
       }
-    }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "@errors.write.landsProtected.suggestion": {
-    "description": "Recovery suggestion when an AI agent's move was stopped because it would land something where programs start or private data sits: the person can move it themselves, or ask the agent again and approve the move when Cmdr asks. \"The agent\" is an AI assistant; \"Cmdr\" is the product name. Plain text."
+    "description": "Recovery suggestion when an AI agent's move was stopped because it would land something where programs start or private data sits: the person can move it themselves, or ask the agent again and approve the move when Cmdr asks. \"The agent\" is an AI assistant; \"Cmdr\" is the product name. Plain text.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.newDataKeptAt.title": "Your new file is under a different name",
   "errors.write.newDataKeptAt.message": "The new {path} is written and complete, but the destination wouldn’t let it take that name, and the file it was replacing is already gone. The new one is at {keptAt}.",

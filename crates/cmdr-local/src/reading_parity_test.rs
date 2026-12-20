@@ -23,6 +23,7 @@ use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use cmdr_fs::entry::{FileEntry, get_group_name, get_owner_name};
+#[cfg(target_os = "macos")]
 use cmdr_fs::metadata::{ListedFlags, UserFlags};
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::host::VolumeHost;

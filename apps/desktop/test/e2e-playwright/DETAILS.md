@@ -404,6 +404,14 @@ Only the layout facts that none of those carry live here:
 - **`smb.spec.ts` reads a share list through `cmdr://state`** (`paneRows`: volume id, rows, cursor), ❌ never its DOM,
   and never its pane `path` or `volume` name, so its pins hold while the share list's rendering changes. Reach `..` by
   `move_cursor { index: 0 }`: a file list's by-name lookup asks the backend listing, which has no `..` row.
+- **The file-list column specs** (`column-visibility`, `column-tags-attributes`, `column-attributes-smb`) share
+  `column-helpers.ts`. The header's right-click popup is native on macOS, which a webview-only harness can't click, so a
+  pick there is the one event the backend emits after it (`full-columns-pick`, `toggleFromHeaderPopup`); View > Columns
+  is the `view.toggleColumn*` command its rows emit. `column-tags-attributes` is macOS-only (Finder tags and BSD flags
+  written with `xattr` and `chflags uchg`, which the fixture teardown unlocks before `rm`), and holds "Loading
+  metadata…" with `set_test_tag_read_delay` (`docs/testing.md` § "E2E env-var hooks"), never a sleep.
+  `column-attributes-smb` is the Linux Docker lane's: it reaches the guest share the way a person adding a server by its
+  IP does and reads DOS letters off a read-only, hidden file the spec puts there with `smbclient`.
 - **`helpers/` submodules may depend on `core.ts`, never on each other.** The single exception is `app-lifecycle` →
   `navigation`. `helpers.ts` is the flat re-export specs import from (`from './helpers.js'`), so a spec never reaches
   into `helpers/` directly.

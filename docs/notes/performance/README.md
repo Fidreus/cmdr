@@ -338,6 +338,9 @@ Newest first.
 - `high-memory-gpu-compositor-investigation-2026-07.md`: superseded (it read the Rust heap as GPU memory); kept for the
   measurement gotchas and the frontend throttles it landed.
 
+- `file-list-columns-2026-12-20.md`: first paint, Tags-sort settle time, and row memory on a 200k folder after the Tags
+  and Attributes columns (no first-paint change within noise).
+
 Related elsewhere: `docs/notes/listing-row-fetch-quadratic-2026-08-22.md` (a main thread saturated by per-row IPC),
 `docs/notes/search-arena-row-2026-08-06.md` (the search arena's size), and
 `docs/notes/sync-status-pool-bench-2026-07-31.md` (the sync-status pool).

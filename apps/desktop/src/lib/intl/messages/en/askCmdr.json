@@ -117,12 +117,14 @@
   "askCmdr.tool.folderSizes.doing": "Measuring sizes",
   "@askCmdr.tool.folderSizes.doing": {
     "description": "Present-tense status for the assistant looking up how big several files and folders are, from Cmdr’s drive index. Shown while the tool runs. The apostrophe is U+2019.",
-    "screenshot": "ask-cmdr-every-tool-running.png"
+    "screenshot": "ask-cmdr-tools.png",
+    "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
   },
   "askCmdr.tool.folderSizes.done": "Measured sizes",
   "@askCmdr.tool.folderSizes.done": {
     "description": "Past-tense label after the assistant looked up how big several files and folders are. Pairs with askCmdr.tool.folderSizes.doing.",
-    "screenshot": "ask-cmdr-tools.png"
+    "screenshot": "ask-cmdr-tools.png",
+    "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
   },
   "askCmdr.tool.importantFolders.doing": "Finding your important folders",
   "@askCmdr.tool.importantFolders.doing": {

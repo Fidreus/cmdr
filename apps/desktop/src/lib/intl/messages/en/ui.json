@@ -295,7 +295,8 @@
   "ui.startedElsewhere.agent": "An agent started this.",
   "@ui.startedElsewhere.agent": {
     "description": "A line inside a confirmation dialog, or under the inline rename field, that an agent (Cmdr's built-in AI assistant, or an outside AI app) opened by itself. It tells the person the action wasn't theirs and that nothing happens until they confirm it.",
-    "screenshot": "delete-confirmation-started-by-agent.png"
+    "screenshot": "delete-confirmation-started-by-agent.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "ui.startedElsewhere.aiClient": "An AI client started this.",
   "@ui.startedElsewhere.aiClient": {

@@ -11,7 +11,7 @@
 //! the main session alone, what a sweep cost before `tag_pool.rs`). `--inflight N` reads N chunks at once.
 //!
 //! `seed` makes the folder and N files, 5% of them tagged. `sweep` runs the same 500-path
-//! chunks `pane/file-operations/tag-sweep.ts` sends. `clean` removes the folder. It touches nothing else.
+//! chunks the backend sweep reads (`TAG_CHUNK` in `cmdr-listing`'s `fact_sweep.rs`). `clean` removes the folder. It touches nothing else.
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::volume::host::VolumeHost;
@@ -24,7 +24,7 @@ const TAGS: &str = "com.apple.metadata:_kMDItemUserTags";
 /// macOS's own plist for `["Red\n6"]`.
 const RED: &[u8] =
     b"bplist00\xa1\x01URed\n6\x08\x0a\0\0\0\0\0\0\x01\x01\0\0\0\0\0\0\0\x02\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\x10";
-/// `TAG_SWEEP_CHUNK` in `pane/file-operations/tag-sweep.ts`.
+/// `TAG_CHUNK` in `cmdr-listing`'s `fact_sweep.rs`.
 const SWEEP_CHUNK: usize = 500;
 const RUNS: usize = 3;
 const MOUNT_ROOT: &str = "/Volumes/tag-sweep-bench";

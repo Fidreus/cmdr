@@ -532,8 +532,9 @@ ordinary member.
   - `src/staging.rs`: where every Cmdr scratch file (`.cmdr-tmp-*`, `.cmdr-temp-*`) is minted and named, which ones a
     live operation owns, and whether a listing shows each. Rules and rationale: the module's own docs
 - `crates/cmdr-listing/`: the directory listing engine behind every pane: streaming reads with progress and stall
-  reporting, the listing cache, sorting, pane row numbers, the quick filter, and the diffs that keep a pane current. One
-  handle (`Listings`) that a host builds with explicit seams; Cmdr's host is `listing_host/`. See
+  reporting, the listing cache, sorting, pane row numbers, the quick filter, the diffs that keep a pane current, and the
+  backend sweep that reads Finder tags only for a pane that wants them (and holds a Tags-sorted pane until it's read).
+  One handle (`Listings`) that a host builds with explicit seams; Cmdr's host is `listing_host/`. See
   `crates/cmdr-listing/CLAUDE.md`
 - `crates/cmdr-demo/`: the engines' second host, built for the browser (`wasm32-unknown-unknown`, `wasm-bindgen`) over
   an `InMemoryVolume`, answering the listing, write, viewer, search, and menu commands for the website's `/demo`. No app

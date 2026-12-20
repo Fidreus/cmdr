@@ -1049,6 +1049,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::file_system::fail_next_brief_column_widths,
                     crate::commands::e2e::set_test_throttle,
                     crate::commands::e2e::set_test_scan_preview_delay,
+                    crate::commands::e2e::set_test_tag_read_delay,
                     crate::commands::e2e::set_test_rollback_throttle,
                     crate::commands::e2e::set_test_arm_hold,
                     crate::commands::e2e::parked_listing_arms,
