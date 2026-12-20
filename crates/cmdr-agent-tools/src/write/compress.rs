@@ -26,10 +26,10 @@ use tokio_util::sync::CancellationToken;
 
 use super::gate::{check_agent_name, check_new_path, check_sources, hold_destination, identity_of};
 use super::intent::{ReversibilityView, plan as plan_reversibility};
-use super::place::{PlacedMiss, Side, app_path, place, volume_id_of};
-use super::start_from::{hold_sources, require_undoable_or_agreed};
+use super::place::{PlacedMiss, Side, app_path, leaf_of, place, volume_id_of};
+use super::start_from::require_undoable_or_agreed;
 use super::transfer::{
-    MAX_SOURCES, Planned, Seams, fingerprint, intent_to_run, is_taken, leaf_of, place_the_sources, seams_for,
+    MAX_SOURCES, Planned, Seams, fingerprint, hold_sources, intent_to_run, is_taken, place_the_sources, seams_for,
 };
 use super::transfer_refusal::TransferRefusal;
 use crate::ctx::{CallCtx, ToolAnswer, ToolFailure, WriteIntent};

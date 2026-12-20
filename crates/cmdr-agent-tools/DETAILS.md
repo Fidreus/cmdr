@@ -551,9 +551,8 @@ question (`refuse_unasked_ground`), `hold_sources` (the sources as planned, for 
   move refuse only a verdict the engine KNOWS is irreversible (`Not(..)`: a copy into an archive), since an unreachable
   check (a flaky share timing out) says nothing about the write. A person who saw the verdict runs any of them. The
   consent rules themselves (`intent_to_run`, `held_to_the_yes`) are `transfer.rs`'s, one copy.
-- **The leave-out judges where a folder REALLY is.** The app's `sits_in` / `lands_in` hook also judges each entry on its
-  folder's physical spelling (`tools/sensitive/physical.rs`, over `cmdr_fs::physical_walk`), so packing or copying
-  through a link above an anchored rule (`~/va` to `~/.var`) can't carry a profile out.
+- **The leave-out judges where a folder REALLY is**, for sources and landings alike:
+  `apps/desktop/src-tauri/src/tools/DETAILS.md` § the physical spelling.
 
 ## The public surface
 

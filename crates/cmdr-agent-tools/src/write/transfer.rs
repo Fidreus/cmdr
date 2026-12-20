@@ -44,10 +44,11 @@ use tokio_util::sync::CancellationToken;
 use super::carried::carried_cautions;
 use super::gate::{cautions_under, check_landing, check_leaving_sources, check_sources, hold_destination, identity_of};
 use super::intent::plan as plan_reversibility;
-use super::place::{PlacedMiss, Side, app_path, place, volume_facts, volume_id_of};
+use super::place::{PlacedMiss, Side, app_path, leaf_of, place, volume_facts, volume_id_of};
 use super::start_from::refuse_known_irreversible;
 use super::tag::sources_on_one_volume;
 use super::transfer_answer::{Meets, TransferAnswer, shape};
+use super::transfer_kind::TransferKind;
 use super::transfer_refusal::{SourceState, TransferRefusal};
 use crate::ctx::{CallCtx, Caution, Consent, ToolAnswer, ToolFailure, WriteIntent};
 use crate::host::{ContentGate, Host, WriteTargetRefusal};
@@ -58,31 +59,6 @@ use crate::tool::Failure;
 
 /// How many items one transfer may name.
 pub(crate) const MAX_SOURCES: usize = 200;
-
-/// Which transfer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TransferKind {
-    /// Land copies of the sources in the destination.
-    Copy,
-    /// Land the sources themselves in the destination.
-    Move,
-}
-
-impl TransferKind {
-    fn planned(self) -> PlannedWrite {
-        match self {
-            Self::Copy => PlannedWrite::Copy,
-            Self::Move => PlannedWrite::Move,
-        }
-    }
-
-    pub(super) fn token(self) -> &'static str {
-        match self {
-            Self::Copy => "copy",
-            Self::Move => "move",
-        }
-    }
-}
 
 /// What a name already taken at the destination gets. Never an overwrite: the engine can't yet set
 /// an overwritten file aside for undo.
@@ -310,11 +286,6 @@ pub(crate) async fn plan(
     Ok(Planned::Ready(Box::new(intent)))
 }
 
-/// An app path's last name.
-pub(super) fn leaf_of(path: &str) -> &str {
-    path.trim_end_matches('/').rsplit('/').next().unwrap_or(path)
-}
-
 /// The ground a person agreed to, as the engine checks it: every place a caution named with its
 /// kinds (a source above an anchored rule, an existing landing a folder merges into), and every
 /// entry the plan's walk found, exactly (a caution about those names its item, never the whole
@@ -483,6 +454,31 @@ pub(super) async fn fingerprint(
         }
     }
     Ok(ExpectedSources::new(entries))
+}
+
+/// Every source is still what the plan read (and what a person said yes to), for a start whose
+/// engine call binds no sources of its own. A source gone or unreadable refuses
+/// `sourceUnavailable`, one that changed refuses `sourceChanged`. The first changed one, in the
+/// intent's order, is named.
+pub(super) async fn hold_sources(
+    engine: &Operations,
+    intent: &WriteIntent,
+    paths: &[AppPathBuf],
+) -> Result<(), Failure<TransferRefusal>> {
+    let Some(expected) = &intent.expected_sources else {
+        return Err(Failure::internal("the write's intent lacks its sources' fingerprints"));
+    };
+    let now = fingerprint(engine, &intent.volume_id, paths, &intent.sources).await?;
+    if now == *expected {
+        return Ok(());
+    }
+    let changed = intent
+        .sources
+        .iter()
+        .zip(paths)
+        .find(|(_, path)| now.fingerprint_of(path) != expected.fingerprint_of(path))
+        .map_or_else(|| intent.sources[0].path.clone(), |(place, _)| place.path.clone());
+    Err(Failure::Tool(TransferRefusal::SourceChanged { path: changed }))
 }
 
 /// The clash answer an intent's policy runs as. A policy no agent start may use is the host's

@@ -201,3 +201,25 @@ async fn copy_items_into_an_archive_has_no_undo_so_it_needs_a_yes() {
     assert_eq!(data["reversibility"]["verdict"], "notRollbackable");
     assert_eq!(std::fs::read(rig.root.join("out/a.zip")).expect("the archive"), before);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn copy_items_into_a_link_leaves_out_what_would_land_in_a_folder_not_created_yet() {
+    // `links/c` leads to `home/.var`, whose `app` folder doesn't exist: the copy creates it, and the
+    // profile folder inside it would land under an anchored rule the link's spelling never shows.
+    let rig = rig("copy-landing-link-missing-folder");
+    rig.make("t/app/org.mozilla.firefox/prof/cookies.sqlite", "cookies");
+    rig.make("t/app/ok/notes.txt", "mine");
+    rig.dir("home/.var");
+    rig.dir("links");
+    symlink(rig.root.join("home/.var"), rig.root.join("links/c")).expect("a link");
+    copy_items(&rig.host, &call_agreed_to(None), &rig.params(&["t/app"], "links/c"))
+        .await
+        .expect("the landing itself passes");
+    let skipped = rig.settled().await.expect("a skip list");
+    assert_eq!(skipped.total, 1, "the profile folder, counted");
+    assert!(rig.root.join("home/.var/app/ok/notes.txt").exists(), "the rest landed");
+    assert!(
+        !rig.root.join("home/.var/app/org.mozilla.firefox").exists(),
+        "nothing planted into the profile's place"
+    );
+}

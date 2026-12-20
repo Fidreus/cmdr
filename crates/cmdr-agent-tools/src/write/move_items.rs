@@ -7,8 +7,9 @@
 
 use serde_json::Value;
 
-use super::transfer::{TransferKind, TransferRequest, start};
+use super::transfer::{TransferRequest, start};
 use super::transfer_answer::{TransferAnswer, shape};
+use super::transfer_kind::TransferKind;
 use super::transfer_refusal::TransferRefusal;
 use crate::ctx::{CallCtx, ToolAnswer};
 use crate::host::Host;

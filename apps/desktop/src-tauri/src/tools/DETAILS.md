@@ -1199,9 +1199,9 @@ crate's transfer layer): `write_source_gate_within` (the read rules plus Cmdr's 
 name included: a copy of `~/.ssh/id_rsa` is a read by another name, and a link into it is a way to it; ❌ never
 `autostart`, since taking an entry out of such a place disables it), `write_target_gate_within` (above, for the
 destination folder and every name landing in it), `physical_place_within` (the destination's real path and node, so a
-swapped link reads as a different place), `sits_in` (what ground an entry is where it sits, by NAME, once per folder and
+swapped link reads as a different place), `sits_in` (what ground an entry is where it sits, by NAME and where its folder really is, once per folder and
 file; a folder protected only when what's UNDER it is: a `.env` FOLDER is walked), and `lands_in` (what ground an entry
-would LAND in, by `write_target_gate`'s rules by name and unresolved, autostart included: `app` merging into a repo lands
+would LAND in, by `write_target_gate`'s rules, likewise on both spellings, autostart included: `app` merging into a repo lands
 `app/.git/hooks`, which is autostart ground while `.git` itself is walked). Both answer every kind (`Grounds`: private,
 autostart, Cmdr's data) and are the engine's protected-entries hook (`protected_entries()`, installed by `lib.rs`
 through `operations_host::install`, so this module never imports the host back), for every agent copy, compress, and
@@ -1215,6 +1215,7 @@ included) and the code points HFS+ ignores in a name.
 
 **Where each tool checks:**
 
+- **The physical spelling** (`sensitive/physical.rs`, the canonical doc for it): the hook judges each entry on its folder's REAL place too, because the rules are anchored and a link above an anchor (`~/va` to `~/.var/app`; a destination `~/cfg` to `~/.config`) hides a profile or an autostart place from the lexical spelling. A folder not created yet resolves by its longest existing ancestor plus the missing tail (a landing's deeper folders are made later, as real folders). One `lstat` per new folder (its parent's cached place plus a step; the full walk only for a link), the miss on a thread with a 2 s deadline, and a folder that doesn't answer fails CLOSED (counted protected, and remembered, so one hung folder costs one wait). An entry that is itself a link is judged as the link.
 - `inspect_file`: `inspect_path_with` runs `path_gate` first, on the runner's blocking thread, before anything opens the
   file or materializes an archive entry. `foo.zip/.ssh/id_rsa` is caught on the virtual path. A hung mount makes the row
   `unreachable`, which reads nothing either.

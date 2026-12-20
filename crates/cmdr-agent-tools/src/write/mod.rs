@@ -30,6 +30,7 @@ mod start_from;
 mod tag;
 mod transfer;
 mod transfer_answer;
+mod transfer_kind;
 mod transfer_refusal;
 mod trash;
 
@@ -44,7 +45,8 @@ pub use rename::{plan_rename, rename_items};
 pub use tag::tag_items;
 pub(crate) use tag::{TagItemsRequest, TagRefusal};
 pub(crate) use transfer::TransferRequest;
-pub use transfer::{TransferKind, plan_transfer, start_transfer};
+pub use transfer::{plan_transfer, start_transfer};
+pub use transfer_kind::TransferKind;
 pub(crate) use transfer_refusal::TransferRefusal;
 pub(crate) use trash::TrashRequest;
 pub use trash::{plan_trash, trash_items};

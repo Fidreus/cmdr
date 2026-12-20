@@ -6,7 +6,7 @@ use cmdr_operations::CarriedProtected;
 use cmdr_operations::host::Grounds;
 
 use super::place::app_path;
-use super::transfer::leaf_of;
+use super::place::leaf_of;
 use super::transfer_refusal::TransferRefusal;
 use crate::ctx::Caution;
 use crate::host::{ContentGate, WriteTargetRefusal};

@@ -2,11 +2,9 @@
 //! `held_to_the_yes`): the undo rule every tool's start applies, and the sources an engine call that
 //! binds none is held to.
 
-use cmdr_fs::app_path::AppPathBuf;
-use cmdr_operations::{Operations, Reversibility};
+use cmdr_operations::Reversibility;
 
 use super::intent::ReversibilityView;
-use super::transfer::fingerprint;
 use super::transfer_refusal::TransferRefusal;
 use crate::ctx::{CallCtx, WriteIntent};
 use crate::tool::Failure;
@@ -38,31 +36,6 @@ fn refuse_unasked(
             reversibility: ReversibilityView::from(intent.reversibility),
         })),
     }
-}
-
-/// Every source is still what the plan read (and what a person said yes to), for a start whose
-/// engine call binds no sources of its own. A source gone or unreadable refuses
-/// `sourceUnavailable`, one that changed refuses `sourceChanged`. The first changed one, in the
-/// intent's order, is named.
-pub(super) async fn hold_sources(
-    engine: &Operations,
-    intent: &WriteIntent,
-    paths: &[AppPathBuf],
-) -> Result<(), Failure<TransferRefusal>> {
-    let Some(expected) = &intent.expected_sources else {
-        return Err(Failure::internal("the write's intent lacks its sources' fingerprints"));
-    };
-    let now = fingerprint(engine, &intent.volume_id, paths, &intent.sources).await?;
-    if now == *expected {
-        return Ok(());
-    }
-    let changed = intent
-        .sources
-        .iter()
-        .zip(paths)
-        .find(|(_, path)| now.fingerprint_of(path) != expected.fingerprint_of(path))
-        .map_or_else(|| intent.sources[0].path.clone(), |(place, _)| place.path.clone());
-    Err(Failure::Tool(TransferRefusal::SourceChanged { path: changed }))
 }
 
 #[cfg(all(test, unix))] // the rig places real temp paths under `/`

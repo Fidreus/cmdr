@@ -32,10 +32,11 @@ use tokio_util::sync::CancellationToken;
 
 use super::gate::{cautions_under, check_agent_name, check_leaving_sources, check_new_path};
 use super::intent::{ReversibilityView, plan as plan_reversibility};
-use super::place::{PlacedMiss, Side, app_path};
-use super::start_from::{hold_sources, require_undoable_or_agreed};
+use super::place::{PlacedMiss, Side, app_path, leaf_of};
+use super::start_from::require_undoable_or_agreed;
 use super::transfer::{
-    Planned, Seams, fingerprint, held_to_the_yes, intent_to_run, is_folder, is_taken, place_the_sources, seams_over,
+    Planned, Seams, fingerprint, held_to_the_yes, hold_sources, intent_to_run, is_folder, is_taken, place_the_sources,
+    seams_over,
 };
 use super::transfer_refusal::{SourceState, TransferRefusal};
 use crate::ctx::{CallCtx, Caution, ToolAnswer, ToolFailure, WriteIntent};
@@ -127,7 +128,7 @@ fn shape(answer: RenameAnswer) -> Value {
                 "path": place.path,
                 "newName": new_name,
                 // Only the letters' case (or Unicode form) changes: the same name on most disks.
-                "caseOnly": fold_name(leaf_of_path(&place.path)) == fold_name(new_name),
+                "caseOnly": fold_name(leaf_of(&place.path)) == fold_name(new_name),
             })).collect::<Vec<_>>(),
             // A person's yes would be asked for these; with nobody to ask (direct mode), the real
             // call refuses `needsPerson`.
@@ -135,11 +136,6 @@ fn shape(answer: RenameAnswer) -> Value {
             "reversibility": ReversibilityView::from(intent.reversibility),
         })),
     }
-}
-
-/// The last name of an app path's text.
-fn leaf_of_path(path: &str) -> &str {
-    super::transfer::leaf_of(path)
 }
 
 /// Where each rename lands: its new name joined into its source's own folder. Every name passes
