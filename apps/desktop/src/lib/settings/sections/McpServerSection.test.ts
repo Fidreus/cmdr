@@ -6,6 +6,10 @@
  * displayed port came from the kernel, not from their preference. When the setting is
  * non-zero, the existing "(port N was in use)" suffix appears only on mismatch.
  *
+ * The agent switch (`agents.enabled`) is the one switch in every build and owns the "Agents connect
+ * with the `cmdr mcp` command" line; the HTTP door's own switch and port show only with the
+ * `mcpHttpDoor` capability.
+ *
  * See docs/tooling/instance-isolation.md § "Per-resource breakdown" (Cmdr MCP HTTP port row).
  */
 
@@ -13,12 +17,16 @@ import { afterEach, beforeEach, describe, it, expect, vi, type Mock } from 'vite
 import { mount, tick, unmount, flushSync } from 'svelte'
 
 const settingsState = {
+  agents: false as boolean,
   enabled: false as boolean,
   port: 0 as number,
 }
 const tauriState = {
   running: false as boolean,
   actualPort: null as number | null,
+  /** The agent socket listens. */
+  agentsListening: false as boolean,
+  /** This build has the HTTP door (the `mcpHttpDoor` capability). */
   httpDoor: true as boolean,
 }
 // Captured `onSpecificSettingChange` callbacks, keyed by setting id, so tests can simulate
@@ -33,11 +41,13 @@ function fireSettingChange(id: string, value: unknown): void {
 
 vi.mock('#lib/settings/settings-store.js', () => ({
   getSetting: vi.fn((key: string) => {
+    if (key === 'agents.enabled') return settingsState.agents
     if (key === 'developer.mcpEnabled') return settingsState.enabled
     if (key === 'developer.mcpPort') return settingsState.port
     return undefined
   }),
   setSetting: vi.fn((key: string, value: unknown) => {
+    if (key === 'agents.enabled') settingsState.agents = value as boolean
     if (key === 'developer.mcpEnabled') settingsState.enabled = value as boolean
     if (key === 'developer.mcpPort') settingsState.port = value as number
     return Promise.resolve()
@@ -57,14 +67,21 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   invoke: vi.fn(() => Promise.resolve()),
   checkPortAvailable: vi.fn(() => Promise.resolve(true)),
   findAvailablePort: vi.fn(() => Promise.resolve(57821)),
+  setAgentsEnabled: vi.fn((enabled: boolean) => Promise.resolve(enabled)),
   setMcpEnabled: vi.fn(() => Promise.resolve({ kind: 'stopped' })),
   setMcpPort: vi.fn(() => Promise.resolve({ kind: 'stopped' })),
   getMcpRunning: vi.fn(() => Promise.resolve(tauriState.running)),
   getMcpPort: vi.fn(() => Promise.resolve(tauriState.actualPort)),
-  getMcpHttpDoor: vi.fn(() => Promise.resolve(tauriState.httpDoor)),
+  getAgentSocketListening: vi.fn(() => Promise.resolve(tauriState.agentsListening)),
 }))
 
-import { checkPortAvailable, findAvailablePort, setMcpEnabled, setMcpPort } from '#lib/tauri-commands/index.js'
+import {
+  checkPortAvailable,
+  findAvailablePort,
+  setAgentsEnabled,
+  setMcpEnabled,
+  setMcpPort,
+} from '#lib/tauri-commands/index.js'
 
 /** Drain the microtask queue so an enqueued operation chain (apply → outcome → sync) settles. */
 async function flushMicrotasks(): Promise<void> {
@@ -77,10 +94,14 @@ vi.mock('#lib/logging/logger.js', () => ({
 
 import McpServerSection from './McpServerSection.svelte'
 import { getSettingDefinition } from '#lib/settings/index.js'
+import { withCapabilities } from '#lib/platform/test-platform.js'
+
+let restoreCapabilities: () => void = () => {}
 
 async function render(): Promise<{ target: HTMLElement; component: ReturnType<typeof mount> }> {
   const target = document.createElement('div')
   document.body.appendChild(target)
+  restoreCapabilities = tauriState.httpDoor ? withCapabilities('mcpHttpDoor') : withCapabilities()
   const component = mount(McpServerSection, { target, props: { searchQuery: '' } })
   flushSync()
   await tick()
@@ -92,27 +113,31 @@ async function render(): Promise<{ target: HTMLElement; component: ReturnType<ty
 
 describe('McpServerSection', () => {
   beforeEach(() => {
+    settingsState.agents = false
     settingsState.enabled = false
     settingsState.port = 0
     tauriState.running = false
     tauriState.actualPort = null
+    tauriState.agentsListening = false
     tauriState.httpDoor = true
     settingChangeCallbacks.clear()
     ;(checkPortAvailable as Mock).mockClear()
+    ;(setAgentsEnabled as Mock).mockClear()
+    ;(setMcpEnabled as Mock).mockClear()
     ;(setMcpPort as Mock).mockResolvedValue({ kind: 'stopped' })
     ;(setMcpEnabled as Mock).mockResolvedValue({ kind: 'stopped' })
     ;(findAvailablePort as Mock).mockResolvedValue(57821)
   })
 
   afterEach(() => {
+    restoreCapabilities()
     document.body.innerHTML = ''
     vi.useRealTimers()
   })
 
   it('without the HTTP door, says how agents connect and offers no port', async () => {
-    settingsState.enabled = true
-    tauriState.running = true
-    tauriState.actualPort = null
+    settingsState.agents = true
+    tauriState.agentsListening = true
     tauriState.httpDoor = false
 
     const { target, component } = await render()
@@ -123,6 +148,35 @@ describe('McpServerSection', () => {
     expect(text).not.toContain('Server is running on port')
     expect(target.querySelector('[data-setting-id="developer.mcpPort"]')).toBeNull()
     expect(target.textContent).not.toContain('Check port')
+    // One switch in a release build: the HTTP door's is hidden.
+    expect(target.querySelector('[data-setting-id="agents.enabled"]')).not.toBeNull()
+    expect(target.querySelector('[data-setting-id="developer.mcpEnabled"]')).toBeNull()
+    void unmount(component)
+  })
+
+  it('switching agents on starts the socket and says how agents connect, leaving the HTTP door alone', async () => {
+    const { target, component } = await render()
+    expect(target.textContent).not.toContain('Agents connect with the `cmdr mcp` command')
+
+    tauriState.agentsListening = true
+    fireSettingChange('agents.enabled', true)
+    await flushMicrotasks()
+    await tick()
+
+    expect(setAgentsEnabled).toHaveBeenCalledWith(true)
+    expect(setMcpEnabled).not.toHaveBeenCalled()
+    expect(target.textContent).toContain('Agents connect with the `cmdr mcp` command')
+    void unmount(component)
+  })
+
+  it('switching the HTTP door on leaves the agent socket alone', async () => {
+    const { component } = await render()
+    fireSettingChange('developer.mcpEnabled', true)
+    await flushMicrotasks()
+    await tick()
+
+    expect(setMcpEnabled).toHaveBeenCalled()
+    expect(setAgentsEnabled).not.toHaveBeenCalled()
     void unmount(component)
   })
 

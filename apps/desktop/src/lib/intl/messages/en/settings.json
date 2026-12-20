@@ -2251,6 +2251,21 @@
     "description": "Internal, never shown in the settings UI, but findable in settings search: remembers whether the file viewer's search (⌘F) last had its case-sensitive toggle (the \"Aa\" button) on, so the next search starts the same way. Use the same wording as the viewer's case-sensitive button tooltip (viewer.search.caseSensitive).",
     "visibility": "never"
   },
+  "settings.agents.enabled.label": "Let agents use Cmdr",
+  "@settings.agents.enabled.label": {
+    "description": "Label for the switch that lets AI agents (apps like coding assistants) connect to and control Cmdr. \"Agents\" = AI apps that act on the user's behalf; keep the same word the rest of the app uses for them. In Settings > AI > MCP server. Short, an invitation to turn it on.",
+    "screenshot": "settings-ai-mcp-server.png"
+  },
+  "settings.agents.enabled.description": "{platform, select, macos {Agents connect with the `cmdr mcp` command. While this is on, closing the window keeps Cmdr running in the menu bar, so agents stay connected.} windows {Agents connect with the `cmdr mcp` command. While this is on, closing the window keeps Cmdr running in the notification area, so agents stay connected.} other {Agents connect with the `cmdr mcp` command. While this is on, closing the window keeps Cmdr running in the system tray, so agents stay connected.}}",
+  "@settings.agents.enabled.description": {
+    "description": "Help text under the agents switch. \"Agents\" = AI apps that act on the user's behalf. Keep `cmdr mcp` exactly as written, with the backticks: it's a command people type. The platform branches name where Cmdr stays while the window is closed: the menu bar on macOS, the notification area on Windows, the system tray elsewhere; use each OS's own word for it, matching the background-mode setting (settings.behavior.keepRunningInBackground.description).",
+    "screenshot": "settings-ai-mcp-server.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
+  },
+  "settings.agents.enabled.keywords": "ai, assistant, agent, automation, connect, access, allow, mcp",
+  "@settings.agents.enabled.keywords": {
+    "description": "Search keywords for the “Let agents use Cmdr” setting (settings.agents.enabled.label) in Settings > AI > MCP server. What it does: lets AI agents (like coding assistants) connect to and control Cmdr. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
   "settings.developer.mcpEnabled.label": "{platform, select, windows {Turn on MCP server} other {Enable MCP server}}",
   "@settings.developer.mcpEnabled.label": {
     "description": "Label for the toggle starting the MCP server. \"MCP\" = Model Context Protocol; keep the abbreviation. In Settings > Developer > MCP server. The Windows branch starts with Windows’ own wording for a switch (\"Turn on\" in English; use the phrase your language’s Windows uses on its Settings switches); the other branch, for macOS and Linux, says \"Enable\".",

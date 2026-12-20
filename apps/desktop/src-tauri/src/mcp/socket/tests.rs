@@ -144,3 +144,43 @@ async fn stopping_removes_the_socket_and_ends_every_connection() {
         .expect("the connection ends in time");
     assert!(matches!(ended, Ok(None) | Err(_)), "{ended:?}");
 }
+
+/// `agents.enabled` is the socket's one switch, with the HTTP door never started: on listens and
+/// answers, off removes the socket, and neither touches the door.
+#[tokio::test]
+async fn the_socket_follows_the_agent_switch_with_the_http_door_off() {
+    let app = app();
+    let data = short_data_dir();
+    // SAFETY: nextest gives this test its own process, and nothing else reads the environment
+    // concurrently before the first await.
+    unsafe { std::env::set_var("CMDR_DATA_DIR", data.path()) };
+    assert!(!crate::mcp::http_running());
+
+    crate::mcp::set_agent_socket(app.handle(), true)
+        .await
+        .expect("switching on listens");
+    assert!(is_socket_listening());
+    assert!(
+        !crate::mcp::http_running(),
+        "the switch is the socket's, not the door's"
+    );
+    let mut client = Client::connect(data.path()).await;
+    client.initialize().await;
+
+    crate::mcp::set_agent_socket(app.handle(), false)
+        .await
+        .expect("switching off is quiet");
+    assert!(!is_socket_listening());
+    assert!(!cmdr_cli::address::socket_path(data.path()).exists());
+
+    // Idempotent both ways.
+    crate::mcp::set_agent_socket(app.handle(), false)
+        .await
+        .expect("off while off");
+    crate::mcp::set_agent_socket(app.handle(), true).await.expect("on");
+    crate::mcp::set_agent_socket(app.handle(), true)
+        .await
+        .expect("on while on");
+    assert!(is_socket_listening());
+    stop_socket();
+}

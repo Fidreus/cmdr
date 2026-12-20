@@ -20,8 +20,58 @@ fn both_settings_read_from_their_flat_keys() {
         BackgroundSettings {
             enabled: true,
             close_sheet_shown: true,
+            ..BackgroundSettings::default()
         }
     );
+}
+
+/// Agents on keep Cmdr running with the window closed, the mode on or not (`agents.enabled`): the
+/// close path keeps the process and spends the first-close notice for a person who never turned
+/// the mode on.
+#[test]
+fn closing_the_window_keeps_cmdr_when_the_mode_or_agents_are_on() {
+    assert!(!closes_to_background(false, false));
+    assert!(closes_to_background(true, false));
+    assert!(closes_to_background(false, true), "agents on, mode off");
+    assert!(closes_to_background(true, true));
+}
+
+/// `agents.enabled` as stored decides; the older HTTP switch carries over while it's absent; with
+/// neither the build's default applies (the same rule the socket's own start follows).
+#[test]
+fn agents_read_from_their_key_with_the_old_switch_carrying_over() {
+    let on = |json: &str| parse_settings(json).agents_on();
+    assert!(on(r#"{"agents.enabled": true}"#));
+    assert!(!on(r#"{"agents.enabled": false, "developer.mcpEnabled": true}"#));
+    assert!(
+        on(r#"{"developer.mcpEnabled": true}"#),
+        "a user who had agents on keeps them"
+    );
+    assert_eq!(on("{}"), cfg!(debug_assertions), "default: on in debug, off in release");
+    assert_eq!(
+        on(r#"{"agents.enabled": "yes"}"#),
+        cfg!(debug_assertions),
+        "not a real true or false"
+    );
+}
+
+/// The close path counts only what the person stored: a debug default with nothing stored quits on
+/// close, and so does the environment's say (`CMDR_MCP_ENABLED`, never read here); a stored `true`
+/// keeps the process.
+#[test]
+fn only_a_stored_yes_keeps_cmdr_running_on_close() {
+    let stored = |json: &str| parse_settings(json).agents_stored_on();
+    assert!(
+        !stored("{}"),
+        "nothing stored: the default is no choice, even in a debug build"
+    );
+    assert!(stored(r#"{"agents.enabled": true}"#));
+    assert!(
+        stored(r#"{"developer.mcpEnabled": true}"#),
+        "a migrated user's old switch"
+    );
+    assert!(!stored(r#"{"agents.enabled": false}"#));
+    assert!(!stored(r#"{"agents.enabled": "yes"}"#));
 }
 
 /// The last window going away is the one exit with no code, and the only one background mode

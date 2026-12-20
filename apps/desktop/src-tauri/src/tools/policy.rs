@@ -205,10 +205,12 @@ impl ToolCtx {
 /// `pnpm dev` app fully. `1` is the only value that asks.
 const DIRECT_MODE_ENV: &str = "CMDR_MCP_DIRECT_MODE";
 
-/// Whether this build honors the environment's say on direct mode at all. Every variable is
-/// readable in every build, so a release build ignoring them is what keeps an environment variable
-/// from being a way past a person. The same guard as `secrets::PLAINTEXT_OVERRIDE_HONORED`.
-const E2E_HONORED: bool = cfg!(any(debug_assertions, feature = "playwright-e2e"));
+/// Whether this build honors the environment's say at all: direct mode, and `CMDR_MCP_ENABLED`
+/// (`mcp::config`). Every variable is readable in every build, so a release build ignoring them is
+/// what keeps an environment variable from being a way past a person. The same guard as
+/// `secrets::PLAINTEXT_OVERRIDE_HONORED`. It's also whether the build carries the HTTP door
+/// (`mcp::HTTP_DOOR`): one constant, one value, so the two can't drift.
+pub(crate) const E2E_HONORED: bool = cfg!(any(debug_assertions, feature = "playwright-e2e"));
 
 /// A test's say on direct mode, so it can show what direct mode changes without touching the
 /// process environment other tests read.

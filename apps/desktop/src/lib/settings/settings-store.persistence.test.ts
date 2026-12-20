@@ -331,14 +331,14 @@ describe('migration 5: the archive Enter blob unpacks into one setting per forma
   })
 
   it('writes nothing when the install never had the blob', async () => {
-    disk.set('developer.mcpEnabled', true) // an unrelated key, so the file exists
+    disk.set('viewer.wordWrap', true) // an unrelated key, so the file exists
     disk.set('_schemaVersion', 4)
 
     const store = await loadStore()
     await store.initializeSettings()
     await store.forceSave()
 
-    expect(persistedSettingKeys()).toEqual(['developer.mcpEnabled'])
+    expect(persistedSettingKeys()).toEqual(['viewer.wordWrap'])
   })
 
   it('drops a blob it cannot read rather than leaving it on disk forever', async () => {
@@ -723,6 +723,46 @@ describe('migration 11: the Mac-only files choice moves to the OS junk files key
 
     expect(disk.get('fileOperations.osJunkFiles')).toBe('include')
     expect(disk.has('fileOperations.macOnlyFiles')).toBe(false)
+  })
+})
+
+/**
+ * Migration 12: `agents.enabled` became the one agent switch in every build, and `developer.mcpEnabled`
+ * kept only the HTTP door. Whoever had the old switch on keeps agents on.
+ */
+describe('migration 12: a stored developer.mcpEnabled of true carries over to agents.enabled', () => {
+  it('turns agents on for a user who had the old switch on', async () => {
+    disk.set('developer.mcpEnabled', true)
+    disk.set('_schemaVersion', 11)
+
+    const store = await loadStore()
+    await store.initializeSettings()
+
+    expect(disk.get('agents.enabled')).toBe(true)
+    expect(store.getSetting('agents.enabled')).toBe(true)
+    expect(disk.get('developer.mcpEnabled')).toBe(true) // the HTTP door keeps its own switch
+    expect(disk.get('_schemaVersion')).toBe(SCHEMA_VERSION)
+  })
+
+  it('leaves a stored choice for agents alone', async () => {
+    disk.set('developer.mcpEnabled', true)
+    disk.set('agents.enabled', false)
+    disk.set('_schemaVersion', 11)
+
+    const store = await loadStore()
+    await store.initializeSettings()
+
+    expect(disk.get('agents.enabled')).toBe(false)
+  })
+
+  it('writes nothing for a user whose old switch was off or never set', async () => {
+    disk.set('developer.mcpEnabled', false)
+    disk.set('_schemaVersion', 11)
+
+    const store = await loadStore()
+    await store.initializeSettings()
+
+    expect(disk.has('agents.enabled')).toBe(false)
   })
 })
 

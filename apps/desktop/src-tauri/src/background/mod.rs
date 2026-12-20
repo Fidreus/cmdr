@@ -11,6 +11,8 @@
 //! - [`on_main_close_requested`]: the main window's close, before the quit gate ever sees it.
 //! - [`on_main_destroyed`]: what goes with a frontend that went away whole (its listings, its
 //!   dialogs, its questions). ❌ Never `stop_background_services`: that's the quit's job.
+//! - [`closes_to_background`]: the mode on, or agents able to reach Cmdr (`agents.enabled`): either
+//!   keeps Cmdr running with no window.
 //! - [`keeps_process`]: the last window going away doesn't end the process.
 //! - [`open_main_window`] and [`when_frontend_ready`]: the one way back, and the one way to ask
 //!   a window that may not exist yet to do something.
@@ -52,6 +54,9 @@ const CLOSE_SHEET_ACK_WAIT: Duration = Duration::from_secs(2);
 
 /// Whether background mode is on, as `settings.json` last said (`follow_settings`).
 static ENABLED: AtomicBool = AtomicBool::new(false);
+/// Whether the person stored agents as on (`agents.enabled`, or what carries over from the older
+/// switch), as `settings.json` last said and `set_agents_enabled` has moved it since.
+static AGENTS: AtomicBool = AtomicBool::new(false);
 /// Whether the first-close sheet has been shown, as `settings.json` last said.
 static CLOSE_SHEET_SHOWN: AtomicBool = AtomicBool::new(false);
 /// True from the moment a background close starts until a rebuilt main window's frontend says
@@ -64,21 +69,47 @@ static CLOSE_SHEET_ACKED: AtomicBool = AtomicBool::new(false);
 /// What the menu bar item (or the Dock) asked a window to do before one was ready.
 static PENDING: Mutex<Vec<WhenReady>> = Mutex::new(Vec::new());
 
-/// The two settings background mode reads, from `settings.json`'s text.
+/// The settings background mode reads, from `settings.json`'s text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub(crate) struct BackgroundSettings {
     pub(crate) enabled: bool,
     pub(crate) close_sheet_shown: bool,
+    /// `agents.enabled` as stored, if it is.
+    agents: Option<bool>,
+    /// `developer.mcpEnabled` as stored: it carries over to agents while `agents.enabled` is absent.
+    legacy_http: Option<bool>,
 }
 
-/// Reads both settings. Only a real JSON `true` counts, so an absent key, a hand-edited string,
-/// or an unreadable file read as off (the registry defaults).
+impl BackgroundSettings {
+    /// Whether agents can reach this Cmdr (`mcp::config::agents_enabled`, the rule the socket's
+    /// own start follows): the stored switch, the old one carried over, or the build's default.
+    pub(crate) fn agents_on(&self) -> bool {
+        crate::mcp::config::agents_enabled(self.agents, self.legacy_http)
+    }
+
+    /// Whether the person stored agents as on (`mcp::config::agents_stored_on`): what keeps Cmdr
+    /// running with the window closed. Never the debug default and never `CMDR_MCP_ENABLED`.
+    pub(crate) fn agents_stored_on(&self) -> bool {
+        crate::mcp::config::agents_stored_on(self.agents, self.legacy_http)
+    }
+}
+
+/// Whether closing the main window sends it away and keeps Cmdr running: the mode is on, or agents are
+/// stored on (`agents.enabled`, `agents_stored_on`), which needs Cmdr to stay.
+pub(crate) fn closes_to_background(mode_on: bool, agents_on: bool) -> bool {
+    mode_on || agents_on
+}
+
+/// Reads the settings. For the mode's two flags only a real JSON `true` counts, so an absent key, a
+/// hand-edited string, or an unreadable file read as off (the registry defaults).
 pub(crate) fn parse_settings(contents: &str) -> BackgroundSettings {
     let stored = serde_json::from_str::<serde_json::Value>(contents).unwrap_or(serde_json::Value::Null);
     let flag = |key: &str| stored.get(key).and_then(serde_json::Value::as_bool) == Some(true);
     BackgroundSettings {
         enabled: flag(SETTING_ENABLED),
         close_sheet_shown: flag(SETTING_CLOSE_SHEET_SHOWN),
+        agents: stored.get("agents.enabled").and_then(serde_json::Value::as_bool),
+        legacy_http: stored.get("developer.mcpEnabled").and_then(serde_json::Value::as_bool),
     }
 }
 
@@ -89,6 +120,12 @@ fn read_settings<R: Runtime>(app: &AppHandle<R>) -> BackgroundSettings {
     std::fs::read_to_string(data_dir.join("settings.json"))
         .map(|contents| parse_settings(&contents))
         .unwrap_or_default()
+}
+
+/// The person just moved the agent switch (`set_agents_enabled`), ahead of `settings.json` catching up, so a
+/// close right after the click already keeps Cmdr running.
+pub(crate) fn agents_switched(on: bool) {
+    AGENTS.store(on, Ordering::Release);
 }
 
 /// Whether background mode is on.
@@ -125,14 +162,16 @@ fn shows_item(enabled: bool, windowless: bool) -> bool {
 
 /// Setup's part: read the settings, start with no window when this launch asked for none and
 /// may (`launch.rs`), and put the menu bar item up when the mode is on or there's no window.
-/// `agents_reach` says whether the MCP server starts this launch. Runs at the end of `setup`,
-/// after the main window's per-window steps and the settings watcher.
-pub(crate) fn init(app: &AppHandle<Wry>, agents_reach: bool) {
+/// Whether agents can reach this Cmdr (the agent socket starts this launch) comes from the same
+/// settings. Runs at the end of `setup`, after the main window's per-window steps and the settings
+/// watcher.
+pub(crate) fn init(app: &AppHandle<Wry>) {
     let settings = read_settings(app);
     ENABLED.store(settings.enabled, Ordering::Release);
+    AGENTS.store(settings.agents_stored_on(), Ordering::Release);
     CLOSE_SHEET_SHOWN.store(settings.close_sheet_shown, Ordering::Release);
     let ask = launch::this_launch();
-    if launch::starts_windowless(ask, settings.enabled, agents_reach) {
+    if launch::starts_windowless(ask, settings.enabled, settings.agents_on()) {
         log::info!(target: LOG_TARGET, "this launch asked for no window ({ask:?}); Cmdr starts in the background");
         // Out of the Dock now, before the destroy comes back, so no tile shows up in between.
         platform::leave_dock(app);
@@ -149,6 +188,7 @@ pub(crate) fn init(app: &AppHandle<Wry>, agents_reach: bool) {
 pub(crate) fn follow_settings(app: &AppHandle<Wry>) {
     let settings = read_settings(app);
     let was_enabled = ENABLED.swap(settings.enabled, Ordering::AcqRel);
+    AGENTS.store(settings.agents_stored_on(), Ordering::Release);
     CLOSE_SHEET_SHOWN.store(settings.close_sheet_shown, Ordering::Release);
     if was_enabled == settings.enabled {
         return;
@@ -168,7 +208,7 @@ pub(crate) fn follow_settings(app: &AppHandle<Wry>) {
 /// The first close asks the frontend to explain what's happening (a one-time sheet); every
 /// later close sends the window away at once.
 pub(crate) fn on_main_close_requested(app: &AppHandle<Wry>) -> bool {
-    if !is_enabled() {
+    if !closes_to_background(is_enabled(), AGENTS.load(Ordering::Acquire)) {
         return false;
     }
     if CLOSE_SHEET_SHOWN.load(Ordering::Acquire) {

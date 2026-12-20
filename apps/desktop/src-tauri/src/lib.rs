@@ -799,13 +799,15 @@ pub fn run() {
 
             // Start MCP server for AI agent integration
             // Use settings from user preferences, with env vars as override for dev
+            // `agents.enabled` starts the agent socket in every build; `developer.mcpEnabled` is
+            // the HTTP door's own switch (debug and E2E builds). Background mode reads the same
+            // switch fresh for its windowless launch below.
             let mcp_config = mcp::McpConfig::from_settings_and_env(
                 saved_settings.developer_mcp_enabled,
                 saved_settings.developer_mcp_port,
             );
-            // Whether agents can reach this Cmdr, for background mode's windowless launch below.
-            let agents_reach = mcp_config.enabled;
-            mcp::start_mcp_server_background(app.handle().clone(), mcp_config);
+            let agents = mcp::config::agents_enabled(saved_settings.agents_enabled, saved_settings.developer_mcp_enabled);
+            mcp::start_mcp_server_background(app.handle().clone(), agents, mcp_config);
 
             // Initialize AI manager (starts llama-server if model is installed)
             ai::manager::init(app.handle());
@@ -933,7 +935,7 @@ pub fn run() {
             // Background mode, last: its menu bar item, and a launch that asked for no window
             // (`cmdr mcp` waking Cmdr, a login launch) destroys the one just placed
             // (`background/launch.rs`).
-            background::init(app.handle(), agents_reach);
+            background::init(app.handle());
 
             Ok(())
         })

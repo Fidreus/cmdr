@@ -9,14 +9,16 @@
     import {
         checkPortAvailable,
         findAvailablePort,
+        setAgentsEnabled,
         setMcpEnabled,
         setMcpPort,
+        getAgentSocketListening,
         getMcpRunning,
         getMcpPort,
-        getMcpHttpDoor,
         type McpServerOutcome,
     } from '#lib/tauri-commands/index.js'
     import { createShouldShow, anyVisible } from '#lib/settings/settings-search.js'
+    import { hasCapability } from '#lib/platform/index.js'
     import { getAppLogger } from '#lib/logging/logger.js'
     import { onMount } from 'svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
@@ -30,15 +32,19 @@
 
     const shouldShow = $derived(createShouldShow(searchQuery))
     const cardVisible = $derived(
-        anyVisible(shouldShow, 'developer.mcpEnabled', 'developer.mcpPort'),
+        anyVisible(shouldShow, 'agents.enabled', 'developer.mcpEnabled', 'developer.mcpPort'),
     )
 
     const defaultDef = { label: '', description: '' }
+    const agentsEnabledDef = getSettingDefinition('agents.enabled') ?? defaultDef
     const mcpEnabledDef = getSettingDefinition('developer.mcpEnabled') ?? defaultDef
     const mcpPortDef = getSettingDefinition('developer.mcpPort') ?? defaultDef
 
-    /** Debug and E2E builds serve HTTP on a port; release builds only the agent socket. */
-    let httpDoor = $state(false)
+    /** Debug and E2E builds serve HTTP on a port too; release builds only the agent socket. */
+    const httpDoor = hasCapability('mcpHttpDoor')
+    /** The agent socket listens: `cmdr mcp` can reach this Cmdr. */
+    let agentsListening = $state(false)
+    /** The HTTP door runs. */
     let serverRunning = $state(false)
     /** The port the running server is actually bound to (may differ from the setting during changes) */
     let runningPort = $state<number | null>(null)
@@ -73,10 +79,13 @@
 
     onMount(() => {
         void syncState()
-        void getMcpHttpDoor().then((built) => {
-            httpDoor = built
+        void getAgentSocketListening().then((listening) => {
+            agentsListening = listening
         })
 
+        const unsubAgents = onSpecificSettingChange('agents.enabled', (value) => {
+            enqueue(() => applyAgentsEnabled(value))
+        })
         const unsubEnabled = onSpecificSettingChange('developer.mcpEnabled', (value) => {
             // Ignore echoes from our own syncState calls (sync + cross-window).
             // A real user toggle always changes the value away from the current server state.
@@ -87,6 +96,7 @@
             debounceMcpPortChange()
         })
         return () => {
+            unsubAgents()
             unsubEnabled()
             unsubPort()
             clearTimeout(portDebounceTimer)
@@ -103,6 +113,19 @@
         if (outcome.kind === 'portInUse') {
             portStatus = 'unavailable'
             suggestedPort = await findAvailablePort(outcome.requested)
+        }
+    }
+
+    /** The switch moved: the backend starts or stops the agent socket, and says whether it listens. */
+    async function applyAgentsEnabled(enabled: boolean): Promise<void> {
+        serverError = null
+        try {
+            agentsListening = await setAgentsEnabled(enabled)
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : String(error)
+            log.error('Failed to switch agent access: {error}', { error: message })
+            serverError = message
+            agentsListening = await getAgentSocketListening()
         }
     }
 
@@ -204,6 +227,17 @@
 <SettingsSection title={tString('settings.section.mcpServer')}>
     {#if cardVisible}
         <SectionCard>
+            {#if shouldShow('agents.enabled')}
+                <SettingRow
+                    id="agents.enabled"
+                    label={agentsEnabledDef.label}
+                    description={agentsEnabledDef.description}
+                    {searchQuery}
+                >
+                    <SettingSwitch id="agents.enabled" />
+                </SettingRow>
+            {/if}
+
             {#if shouldShow('developer.mcpEnabled')}
                 <SettingRow
                     id="developer.mcpEnabled"
@@ -237,7 +271,7 @@
                 {#if serverWarning}
                     <div class="port-status warning">{serverWarning}</div>
                 {/if}
-                {#if serverRunning && !httpDoor}
+                {#if agentsListening}
                     <div class="port-status active">{tString('settings.mcp.listeningForAgents')}</div>
                 {/if}
                 {#if serverRunning && runningPort}

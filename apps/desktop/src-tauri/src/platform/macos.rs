@@ -47,6 +47,7 @@ pub(crate) fn capabilities() -> PlatformCapabilities {
         memory_diagnostics: true,
         // `proc_pidinfo` per thread (`cmdr_fs::process_cpu`).
         cpu_diagnostics: true,
+        mcp_http_door: crate::mcp::HTTP_DOOR,
     }
 }
 
