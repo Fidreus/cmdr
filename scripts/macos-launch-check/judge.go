@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -92,8 +93,10 @@ func lineTarget(line string) string {
 	return strings.TrimPrefix(fields[i], "·")
 }
 
-// newCrashReports lists the crash reports for `processName` in `dir` written at or after `since`.
-func newCrashReports(dir, processName string, since time.Time) []string {
+// newCrashReports lists the crash reports for `processName` in `dir` written at or after `since`
+// by process `pid`. An `.ips` report names its pid in its JSON body; one whose pid can't be read
+// counts, the safe side. The pid matters: the control run's AMFI kill writes a report of its own.
+func newCrashReports(dir, processName string, pid int, since time.Time) []string {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil
@@ -105,6 +108,9 @@ func newCrashReports(dir, processName string, since time.Time) []string {
 		}
 		info, err := e.Info()
 		if err != nil || info.ModTime().Before(since) {
+			continue
+		}
+		if got, ok := reportPid(filepath.Join(dir, e.Name())); ok && got != pid {
 			continue
 		}
 		found = append(found, filepath.Join(dir, e.Name()))
@@ -119,4 +125,50 @@ func tail(b []byte, n int) string {
 		lines = lines[len(lines)-n:]
 	}
 	return strings.Join(lines, "\n")
+}
+
+// controlAlive is how long the control gets to be killed. AMFI decides at exec, before a single
+// instruction of the app runs, so a kill comes in well under a second.
+const controlAlive = 10 * time.Second
+
+// controlProblem judges the control run: the app with its provisioning profile removed, which
+// AMFI must kill at launch for the real launch to prove anything. `ended` says whether it ended
+// on its own within controlAlive, and `s` how.
+func controlProblem(ended bool, s exitStatus) string {
+	const cant = "can't prove launch safety here"
+	if !ended {
+		return cant + ": a copy with its provisioning profile removed launched and kept running, so this runner doesn't enforce AMFI's profile check (SIP off?) and a build no Mac can launch would pass here too"
+	}
+	if s.signaled && s.signal == syscall.SIGKILL {
+		return ""
+	}
+	return fmt.Sprintf("%s: a copy with its provisioning profile removed ended with %s, which isn't AMFI's SIGKILL", cant, s)
+}
+
+// gatekeeperProblem judges the source Gatekeeper's assessment names. Only "Notarized Developer
+// ID" means it checked a notarized app: "assessments disabled" also exits 0.
+func gatekeeperProblem(source string) string {
+	if source == "Notarized Developer ID" {
+		return ""
+	}
+	return fmt.Sprintf("Gatekeeper's assessment source is %q, want \"Notarized Developer ID\"", source)
+}
+
+// reportPid reads the pid an `.ips` crash report names: a one-line JSON header, then a JSON body.
+func reportPid(path string) (int, bool) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return 0, false
+	}
+	_, body, found := bytes.Cut(b, []byte("\n"))
+	if !found {
+		return 0, false
+	}
+	var report struct {
+		Pid *int `json:"pid"`
+	}
+	if json.Unmarshal(body, &report) != nil || report.Pid == nil {
+		return 0, false
+	}
+	return *report.Pid, true
 }

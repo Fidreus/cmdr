@@ -74,6 +74,27 @@ only with a provisioning profile from our team that allows them. What they are, 
   a dev-only grant store, and a local release build without the Developer ID identity has none
   (`docs/specs/agent-grants-plan.md` § 7).
 
+## Skipping the launch gate
+
+The `sign` job's "Launch the app the release ships" step (`scripts/macos-launch-check/CLAUDE.md`) fails the release
+unless the app it's about to upload launches. A skip is for a failure known to be the gate's, never the app's, such as a
+runner image change that broke the frontend check.
+
+- **First read the failure.** "killed by signal 9 … AMFI" is the gate doing its job: that build can't launch anywhere,
+  so fix the build. "can't prove launch safety here" means the runner let a copy without its profile run (AMFI not
+  enforcing, SIP off). Then the gate can't judge this runner either way, so rather than skipping, re-run, or route the
+  `sign` jobs to the M1 (§ The M1 fallback for `sign`; SIP is on there, verified 2026-12-20, though it launches without
+  the frontend check).
+- **Before skipping, launch the build by hand**: download the draft's DMG for each arch you can, open it on a Mac (and
+  the x64 one on the Catalina test Mac, § Pre-release smoke test on old macOS), and see the window list files.
+- **Skip**: `gh variable set RELEASE_SKIP_LAUNCH_CHECK_TAG -R getcmdr/cmdr -b vX.Y.Z`, then "Re-run failed jobs". The
+  step then warns and writes "Launch gate skipped" into the run summary, so the skip stays on record with the run.
+- **After the release**: `gh variable delete RELEASE_SKIP_LAUNCH_CHECK_TAG -R getcmdr/cmdr`, and fix the gate before the
+  next tag. The variable names one tag, so a forgotten one never skips another release.
+- **Why a variable, not a workflow input**: a release starts from a tag push, which carries no inputs, and "Re-run
+  failed jobs" replays the original event. A repository variable is read when the job runs, like
+  `RELEASE_SIGN_ON_M1_TAG`.
+
 ## How a release build is split
 
 Each arch builds in two jobs of `release-pipeline.yml`, so no third-party build code runs where the signing material is.

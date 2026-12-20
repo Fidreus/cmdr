@@ -5,6 +5,13 @@ around this step: `docs/guides/releasing.md` § How a release build is split.
 
 ## What each verdict means
 
+- **The control failed, "can't prove launch safety here"**: a copy of the app with `Contents/embedded.provisionprofile`
+  deleted launched (or ended some way other than SIGKILL). AMFI would have killed it on any Mac users have, so this
+  runner doesn't enforce the profile check (SIP off on a VM image is the likely cause), and a pass here would mean
+  nothing. `docs/guides/releasing.md` § Skipping the launch gate says what to do. An app with no profile at all can't
+  have a control: the tool says so, and `-control=false` is only for a build without the release entitlements.
+- **Gatekeeper's source isn't "Notarized Developer ID"**: read from `spctl --assess --raw`'s plist
+  (`assessment:authority:source`), since `spctl` also exits 0 with "assessments disabled", which checks nothing.
 - **Ended on its own, SIGKILL (shell exit 137), within a second**: AMFI refused the launch. With the release keys that
   means the profile is missing, expired, doesn't list the signing certificate, or doesn't allow an entitlement. The
   failure output includes AMFI's own lines from the unified log (`-413 "No matching profile found"` and the like). Every
@@ -16,7 +23,9 @@ around this step: `docs/guides/releasing.md` § How a release build is split.
   message text. Without a GUI session WebKit draws nothing, so the frontend never starts (see below).
 - **Not stopped 10 s after SIGTERM**, or stopped by any other signal or a non-zero code: a teardown that hangs or
   crashes. The process group is killed either way, so nothing outlives the check.
-- **A new `Cmdr-*` crash report** in `~/Library/Logs/DiagnosticReports` from the run fails it too.
+- **A new `Cmdr-*` crash report** in `~/Library/Logs/DiagnosticReports` naming the run's pid fails it too. The pid
+  matters: the control's AMFI kill writes a report of its own a moment later. A LaunchDaemon user's reports land in
+  `/Library/Logs/DiagnosticReports`, so on the M1 only the exit status catches a crash.
 
 ## Decisions
 
@@ -46,11 +55,15 @@ around this step: `docs/guides/releasing.md` § How a release build is split.
 - A pipeline-shaped, notarized x86_64 build with the release keys and profile, extracted from its updater archive, on
   macOS 27.2.1 under Rosetta: passes.
 - The same bundle with `Contents/embedded.provisionprofile` deleted (`-notarized=false`, since the seal breaks): fails
-  in 0 s with SIGKILL, exit 137, and AMFI's `-413 "No matching profile found"` in the output.
+  in 0 s with SIGKILL, exit 137, and AMFI's `-413 "No matching profile found"` in the output. That's now the control
+  every run starts with, and it passed on the laptop (SIP on) before the real x86_64 launch passed.
 - The Catalina launch of that build: `docs/notes/2026-12-20-g2b-catalina-and-update-proof.md`.
 
 ## What it doesn't prove
 
+- **The bundle after an in-place update**: the gate launches a fresh extract. What the updater writes into an installed
+  copy is held by `installer_tests.rs` (`every_file_of_a_full_bundle_is_replaced`) and was replayed on Catalina once
+  (`docs/notes/2026-12-20-g2b-catalina-and-update-proof.md`).
 - **An old macOS**: runners are macOS 26. Catalina, the floor, is proved by hand per release on the Catalina test Mac
   (`docs/guides/releasing.md` § Pre-release smoke test on old macOS), and once for the release keys in the note above.
 - **A launch from quarantine**: the archive is extracted without a quarantine flag, so Gatekeeper's first-launch prompt

@@ -1,10 +1,14 @@
 # macOS launch check
 
 The release pipeline's launch gate (`release-pipeline.yml`, "Launch the app the release ships", in each `sign` job): it
-extracts the updater archive the job is about to upload and launches each slice of its `Cmdr.app`. The release fails
-unless the app passes `codesign --verify --deep --strict`, `stapler validate`, and `spctl --assess`, stays up 20 s, logs
-a frontend line, and stops cleanly on SIGTERM. The signature checks before it (`scripts/macos-entitlements/CLAUDE.md`)
-can't see what AMFI decides at exec, and an app AMFI kills at launch can't update itself to a fix.
+extracts the updater archive the job is about to upload and launches each slice of its `Cmdr.app`. First a control: a
+copy with its provisioning profile removed must be killed at launch, or the runner doesn't enforce AMFI and the check
+fails as "can't prove launch safety here". Then the release fails unless the app passes
+`codesign --verify --deep --strict`, `stapler validate`, and Gatekeeper with source "Notarized Developer ID", stays up
+20 s, logs a frontend line, and stops cleanly on SIGTERM. The signature checks before it
+(`scripts/macos-entitlements/CLAUDE.md`) can't see what AMFI decides at exec, and an app AMFI kills at launch can't
+update itself to a fix. A known false failure can be skipped for one tag: `docs/guides/releasing.md` § Skipping the
+launch gate.
 
 ## Module map
 
@@ -16,7 +20,8 @@ can't see what AMFI decides at exec, and an app AMFI kills at launch can't updat
 
 - **Stdlib only**: it runs in the `sign` job, which takes no third-party code.
 - **Scratch everything**: `CMDR_DATA_DIR`, `CMDR_CACHE_DIR`, `CMDR_LOG_DIR`, and `CMDR_INSTANCE_ID=launch-check`, so a
-  run never touches an installed Cmdr's data, Keychain items, or socket, and sends no update check or analytics.
+  run never touches an installed Cmdr's data dirs, Keychain items, or socket, and sends no update check or analytics.
+  WebKit's storage and `NSUserDefaults` are keyed by bundle id, so a run by hand may share those (unverified).
 - **The frontend check needs a GUI session.** Hosted macOS runners have one; the M1's signer runs with nobody logged in,
   so the workflow passes `-frontend=false` there, and skips the x86_64 slice for want of Rosetta, with a warning.
 - **Run it on a local bundle** before trusting a signing change: `go run . -app <Cmdr.app> [-arch x86_64|arm64]`. A

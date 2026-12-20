@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -73,12 +74,25 @@ func TestACrashOrNonZeroExitIsNotACleanStop(t *testing.T) {
 	}
 }
 
-func TestNewCrashReportsListsOnlyTheAppsRecentOnes(t *testing.T) {
+func TestNewCrashReportsListsOnlyThisRunsRecentOnes(t *testing.T) {
 	dir := t.TempDir()
 	since := time.Now().Add(-time.Minute)
+	// An .ips file: a one-line JSON header, then the JSON body that names the pid.
+	ips := func(pid int) string {
+		return `{"app_name":"Cmdr","bug_type":"309"}` + "\n{\n  \"pid\" : " + strconv.Itoa(pid) + ",\n  \"procName\" : \"Cmdr\"\n}"
+	}
+	writeBody := func(name, body string, mtime time.Time) {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(path, mtime, mtime); err != nil {
+			t.Fatal(err)
+		}
+	}
 	write := func(name string, mtime time.Time) {
 		path := filepath.Join(dir, name)
-		if err := os.WriteFile(path, nil, 0o600); err != nil {
+		if err := os.WriteFile(path, []byte(ips(4242)), 0o600); err != nil {
 			t.Fatal(err)
 		}
 		if err := os.Chtimes(path, mtime, mtime); err != nil {
@@ -90,14 +104,18 @@ func TestNewCrashReportsListsOnlyTheAppsRecentOnes(t *testing.T) {
 	write("Cmdr-2026-12-01-101010.ips", since.Add(-time.Hour))
 	write("Cmdrx-2026-12-20-101010.ips", time.Now())
 	write("Safari-2026-12-20-101010.ips", time.Now())
-	got := newCrashReports(dir, "Cmdr", since)
-	if len(got) != 2 {
-		t.Fatalf("want the two recent Cmdr reports, got %v", got)
+	// The control run's AMFI kill writes a report of its own, for another pid.
+	writeBody("Cmdr-2026-12-20-101012.ips", ips(1111), time.Now())
+	// A report whose pid can't be read counts, the safe side.
+	writeBody("Cmdr-2026-12-20-101013.ips", "not a report", time.Now())
+	got := newCrashReports(dir, "Cmdr", 4242, since)
+	if len(got) != 3 {
+		t.Fatalf("want this run's two recent reports and the unreadable one, got %v", got)
 	}
 }
 
 func TestNewCrashReportsToleratesAMissingDir(t *testing.T) {
-	if got := newCrashReports(filepath.Join(t.TempDir(), "missing"), "Cmdr", time.Now()); got != nil {
+	if got := newCrashReports(filepath.Join(t.TempDir(), "missing"), "Cmdr", 1, time.Now()); got != nil {
 		t.Fatalf("got %v", got)
 	}
 }
@@ -105,5 +123,28 @@ func TestNewCrashReportsToleratesAMissingDir(t *testing.T) {
 func TestTailKeepsTheLastLines(t *testing.T) {
 	if got := tail([]byte("a\nb\nc\n"), 2); got != "b\nc" {
 		t.Fatalf("got %q", got)
+	}
+}
+
+func TestTheControlPassesOnlyWhenAMFIKillsIt(t *testing.T) {
+	if p := controlProblem(true, exitStatus{signaled: true, signal: syscall.SIGKILL}); p != "" {
+		t.Errorf("an AMFI kill is the control passing, got %q", p)
+	}
+	if p := controlProblem(false, exitStatus{}); !strings.Contains(p, "can't prove launch safety here") || !strings.Contains(p, "kept running") {
+		t.Errorf("a control that launches must fail the gate, got %q", p)
+	}
+	if p := controlProblem(true, exitStatus{code: 1}); !strings.Contains(p, "can't prove launch safety here") || !strings.Contains(p, "exit code 1") {
+		t.Errorf("a control that ends some other way proves nothing, got %q", p)
+	}
+}
+
+func TestGatekeeperMustSayNotarizedDeveloperID(t *testing.T) {
+	if p := gatekeeperProblem("Notarized Developer ID"); p != "" {
+		t.Errorf("got %q", p)
+	}
+	for _, source := range []string{"assessments disabled", "Developer ID", ""} {
+		if p := gatekeeperProblem(source); !strings.Contains(p, "Notarized Developer ID") {
+			t.Errorf("%q should fail, got %q", source, p)
+		}
 	}
 }

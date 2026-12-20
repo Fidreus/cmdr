@@ -416,3 +416,39 @@ fn an_update_replaces_a_same_length_profile_and_helper() {
         "helper v2"
     );
 }
+
+/// Every file of a full staged bundle ends up byte for byte in the install, each phase and the rest,
+/// even where the old copy is the same length: no phase list and no skip rule can leave one behind.
+#[test]
+fn every_file_of_a_full_bundle_is_replaced() {
+    use std::fs;
+
+    let files = [
+        "Resources/app.css",
+        "Info.plist",
+        "_CodeSignature/CodeResources",
+        "CodeResources",
+        "PlugIns/CmdrFinderExtension.appex/Contents/MacOS/CmdrFinderExtension",
+        "MacOS/Cmdr",
+        "embedded.provisionprofile",
+        "Helpers/cmdr",
+    ];
+    let staged = tempfile::tempdir().unwrap();
+    let installed = tempfile::tempdir().unwrap();
+    for file in files {
+        for (root, body) in [(staged.path(), "new"), (installed.path(), "old")] {
+            fs::create_dir_all(root.join(file).parent().unwrap()).unwrap();
+            fs::write(root.join(file), body).unwrap();
+        }
+    }
+
+    sync_bundle(staged.path(), installed.path()).expect("the sync");
+
+    for file in files {
+        assert_eq!(
+            fs::read_to_string(installed.path().join(file)).unwrap(),
+            "new",
+            "{file}"
+        );
+    }
+}

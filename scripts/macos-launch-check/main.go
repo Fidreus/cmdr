@@ -9,7 +9,8 @@
 //	go run ./scripts/macos-launch-check -app <Cmdr.app> [-arch x86_64|arm64]
 //
 // The app runs with scratch data, cache, and log dirs and its own instance id, so it never
-// touches an installed Cmdr's data, Keychain items, or socket.
+// touches an installed Cmdr's data dirs, Keychain items, or socket. First it launches a copy with
+// its provisioning profile removed and requires AMFI to kill it, so a pass means something here.
 package main
 
 import (
@@ -30,6 +31,7 @@ func main() {
 	frontend := flag.Bool("frontend", true, "require a frontend log line: needs a GUI session for the app's user")
 	notarized := flag.Bool("notarized", true, "first require a valid signature, a stapled ticket, and Gatekeeper's yes")
 	maxWait := flag.Duration("max-wait", 90*time.Second, "how long the frontend gets to log before the check fails")
+	control := flag.Bool("control", true, "first launch a copy with its provisioning profile removed and require AMFI to kill it, so a pass means something on this Mac")
 	flag.Parse()
 	if *app == "" || (*arch != "" && *arch != "x86_64" && *arch != "arm64") {
 		flag.Usage()
@@ -40,6 +42,13 @@ func main() {
 			report([]string{err.Error()})
 			os.Exit(1)
 		}
+	}
+	if *control {
+		if problems := runControl(*app, *arch); len(problems) > 0 {
+			report(problems)
+			os.Exit(1)
+		}
+		fmt.Println("Control: a copy with its provisioning profile removed was killed at launch, so AMFI enforces the profile here.")
 	}
 	problems, err := launch(*app, *arch, *frontend, *maxWait)
 	if err != nil {
@@ -66,13 +75,68 @@ func checkNotarized(app string) error {
 	for _, args := range [][]string{
 		{"codesign", "--verify", "--deep", "--strict", "--verbose=2", app},
 		{"xcrun", "stapler", "validate", app},
-		{"spctl", "--assess", "--type", "execute", "--verbose=2", app},
 	} {
 		out, err := exec.Command(args[0], args[1:]...).CombinedOutput()
 		if err != nil {
 			return fmt.Errorf("%s: %w: %s", strings.Join(args[:len(args)-1], " "), err, strings.TrimSpace(string(out)))
 		}
 		fmt.Printf("%s: %s\n", strings.Join(args[:len(args)-1], " "), strings.TrimSpace(string(out)))
+	}
+	// The assessment's source, read from its plist: Gatekeeper also exits 0 with assessments
+	// disabled, which checks nothing.
+	raw, err := exec.Command("spctl", "--assess", "--type", "execute", "--raw", app).Output()
+	if err != nil {
+		return fmt.Errorf("spctl --assess --type execute: %w", err)
+	}
+	cmd := exec.Command("plutil", "-extract", "assessment:authority.assessment:authority:source", "raw", "-o", "-", "-")
+	cmd.Stdin = strings.NewReader(string(raw))
+	source, err := cmd.Output()
+	if err != nil {
+		return fmt.Errorf("spctl's assessment names no source: %w: %s", err, strings.TrimSpace(string(raw)))
+	}
+	if p := gatekeeperProblem(strings.TrimSpace(string(source))); p != "" {
+		return errors.New(p)
+	}
+	fmt.Printf("spctl --assess --type execute: accepted, source=%s\n", strings.TrimSpace(string(source)))
+	return nil
+}
+
+// runControl launches a copy of the app with its provisioning profile removed and requires AMFI to
+// kill it at launch. If this Mac lets that copy run, it would let a release no Mac can launch run
+// too, so the real launch would prove nothing.
+func runControl(app, arch string) []string {
+	if _, err := os.Stat(filepath.Join(app, "Contents", "embedded.provisionprofile")); err != nil {
+		return []string{"the app embeds no Contents/embedded.provisionprofile, so there's nothing for AMFI to refuse in a control run; pass -control=false only for a build without the release entitlements"}
+	}
+	dir, err := os.MkdirTemp("", "cmdr-launch-control")
+	if err != nil {
+		return []string{err.Error()}
+	}
+	defer os.RemoveAll(dir)
+	copied := filepath.Join(dir, "Cmdr.app")
+	if out, err := exec.Command("ditto", app, copied).CombinedOutput(); err != nil {
+		return []string{fmt.Sprintf("couldn't copy the app for the control run: %v: %s", err, strings.TrimSpace(string(out)))}
+	}
+	if err := os.Remove(filepath.Join(copied, "Contents", "embedded.provisionprofile")); err != nil {
+		return []string{err.Error()}
+	}
+	r := &run{alive: controlAlive}
+	if r.scratch, err = os.MkdirTemp("", "cmdr-launch-check"); err != nil {
+		return []string{err.Error()}
+	}
+	defer os.RemoveAll(r.scratch)
+	if err := r.start(copied, arch); err != nil {
+		return []string{err.Error()}
+	}
+	_, ended := r.waitUntilUp(false, controlAlive+5*time.Second)
+	var s exitStatus
+	if ended {
+		s = r.status
+	} else {
+		r.stop()
+	}
+	if p := controlProblem(ended, s); p != "" {
+		return []string{p}
 	}
 	return nil
 }
@@ -84,10 +148,12 @@ type run struct {
 	cmd        *exec.Cmd
 	started    time.Time
 	done       chan exitStatus
+	alive      time.Duration // how long it must stay up before it counts as up
+	status     exitStatus    // how it ended, once `waitUntilUp` saw it end
 }
 
 func launch(app, arch string, requireFrontend bool, maxWait time.Duration) (problems []string, err error) {
-	r := &run{}
+	r := &run{alive: minAlive}
 	if r.scratch, err = os.MkdirTemp("", "cmdr-launch-check"); err != nil {
 		return nil, err
 	}
@@ -107,7 +173,7 @@ func launch(app, arch string, requireFrontend bool, maxWait time.Duration) (prob
 		}
 	}
 	problems = append(problems, r.stop()...)
-	for _, report := range newCrashReports(filepath.Join(os.Getenv("HOME"), "Library", "Logs", "DiagnosticReports"), "Cmdr", r.started) {
+	for _, report := range newCrashReports(filepath.Join(os.Getenv("HOME"), "Library", "Logs", "DiagnosticReports"), "Cmdr", r.cmd.Process.Pid, r.started) {
 		problems = append(problems, "the run left a crash report: "+report)
 	}
 	return problems, nil
@@ -164,7 +230,7 @@ func (r *run) log() []byte {
 	return b
 }
 
-// waitUntilUp waits until the app has been up minAlive and, if asked, its frontend has logged.
+// waitUntilUp waits until the app has been up `r.alive` and, if asked, its frontend has logged.
 // It answers a problem, if any, and whether the app already ended.
 func (r *run) waitUntilUp(requireFrontend bool, maxWait time.Duration) (problem string, ended bool) {
 	deadline := time.NewTimer(maxWait)
@@ -174,11 +240,12 @@ func (r *run) waitUntilUp(requireFrontend bool, maxWait time.Duration) (problem 
 	for {
 		select {
 		case s := <-r.done:
+			r.status = s
 			return earlyExitProblem(s, time.Since(r.started)), true
 		case <-deadline.C:
 			return fmt.Sprintf("the frontend logged nothing within %s of launch: its bundle didn't parse or a startup step never finished (on an old macOS, an unsupported JavaScript or CSS feature is the usual cause)", maxWait), false
 		case <-ticker.C:
-			if time.Since(r.started) >= minAlive && (!requireFrontend || frontendLogged(r.log())) {
+			if time.Since(r.started) >= r.alive && (!requireFrontend || frontendLogged(r.log())) {
 				return "", false
 			}
 		}
@@ -199,7 +266,11 @@ func (r *run) stop() []string {
 		}
 	case <-time.After(stopGrace):
 		_ = syscall.Kill(-pid, syscall.SIGKILL)
-		<-r.done
+		// Bounded too: a process stuck in the kernel ignores even SIGKILL.
+		select {
+		case <-r.done:
+		case <-time.After(stopGrace):
+		}
 		problems = append(problems, fmt.Sprintf("the app was still running %s after SIGTERM, so it was killed", stopGrace))
 	}
 	_ = syscall.Kill(-pid, syscall.SIGKILL)

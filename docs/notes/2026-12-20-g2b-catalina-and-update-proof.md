@@ -88,7 +88,10 @@ certificate list. If the renewal came with a new certificate (due by 2031-03-03)
 a certificate the kept profile doesn't list, and AMFI would kill it at every launch, so it couldn't update itself out of
 that. Fixed: the pass now copies every file the ordered phases didn't write, always
 (`an_update_replaces_a_same_length_profile_and_helper`, seen failing first). Because the fix ships in the first release
-that carries a profile, every install that ever has a profile also has the fixed updater.
+that carries a profile, every install that ever has a profile also has the fixed updater. That holds only while this fix
+reaches `main` in the same release as the committed profile, or before it. A `Helpers/cmdr` of the same length was never
+replaced either, so some installs may carry a stale helper from an earlier release; the first update with the fix heals
+them.
 
 ## Also checked
 

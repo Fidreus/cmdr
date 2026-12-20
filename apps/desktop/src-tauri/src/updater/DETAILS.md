@@ -20,7 +20,11 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
   could leave a build AMFI kills at every launch (`docs/security.md` § When the certificate or the profile expires;
   pinned by `an_update_replaces_a_same_length_profile_and_helper`). Every shipped updater since 0.8 copies a file the
   install doesn't have yet, so the first release with a profile reaches every install; replayed on Catalina with
-  0.64.0 (`docs/notes/2026-12-20-g2b-catalina-and-update-proof.md`).
+  0.64.0 (`docs/notes/2026-12-20-g2b-catalina-and-update-proof.md`). Writing the profile ahead of the binary buys
+  nothing: a crash between the two writes is fatal only in a release that rotates the certificate, and then either
+  order is (new binary with the old profile, or old binary with a profile listing only the new certificate). One list,
+  `ORDERED_PHASES`, names the phases for both the sync and the "already written" test
+  (`every_file_of_a_full_bundle_is_replaced`).
 - **Unconditional deletion of stale files after sync.** Old files left behind could cause version mismatches or bloat.
   The deletion pass removes anything in the destination not in the source, then cleans empty directories bottom-up.
 - **Minisign verification before writing the tarball to disk.** Ensures integrity and authenticity; the public keys

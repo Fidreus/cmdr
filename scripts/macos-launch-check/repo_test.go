@@ -24,7 +24,7 @@ func TestTheReleasePipelineLaunchesWhatItUploads(t *testing.T) {
 	if end := strings.Index(body, "- name:"); end >= 0 {
 		body = body[:end]
 	}
-	for _, want := range []string{"scripts/macos-launch-check", "bundle/macos/Cmdr.app.tar.gz", "-frontend=", "-arch"} {
+	for _, want := range []string{"scripts/macos-launch-check", "bundle/macos/Cmdr.app.tar.gz", "-frontend=", "-arch", "RELEASE_SKIP_LAUNCH_CHECK_TAG", "GITHUB_STEP_SUMMARY", "timeout-minutes:"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the launch step doesn't mention %s", want)
 		}
