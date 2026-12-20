@@ -1208,3 +1208,5 @@ async fn trash_items_asks_names_a_secret_folder_and_trashes_it_whole_only_after_
     rig.settled().await;
     assert!(!rig.root.join("proj").exists(), "trashed whole, as agreed");
 }
+#[path = "extract_path_tests.rs"]
+mod extract_path_tests;

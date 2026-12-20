@@ -44,10 +44,10 @@ pub(crate) use leftovers::*;
 pub use queue_row::*;
 pub use scan_preview::*;
 pub use source_items::{SourceItemOutcome, WriteSourceItemDoneEvent, WriteSourceItemsDoneEvent};
-pub(crate) use start_answers::SKIP_LIST_CAP;
 pub use start_answers::{
     AgreedGround, ClashAnswer, DestinationEntry, SkipCause, SkippedItem, SkippedItems, StartAnswers,
 };
+pub(crate) use start_answers::{ByteBudget, SKIP_LIST_CAP};
 pub use transfer_leaves::TransferLeaves;
 
 // ============================================================================

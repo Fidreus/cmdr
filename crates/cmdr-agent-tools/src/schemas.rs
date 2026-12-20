@@ -16,7 +16,9 @@ use crate::json;
 use crate::read::AboutItemRequest;
 use crate::read::FolderSizesRequest;
 use crate::read::SearchRequest;
-use crate::write::{CreateFileRequest, CreateFolderRequest, TagItemsRequest, TransferRequest, TrashRequest};
+use crate::write::{
+    CreateFileRequest, CreateFolderRequest, ExtractRequest, TagItemsRequest, TransferRequest, TrashRequest,
+};
 
 /// `queue`: pause, resume, or cancel operations, or answer what they wait on.
 pub fn queue() -> Value {
@@ -92,6 +94,11 @@ pub fn move_items() -> Value {
 /// `trash_items`: items to the Trash, by path.
 pub fn trash_items() -> Value {
     json::schema_of::<TrashRequest>()
+}
+
+/// `extract_archive`: an archive's entries into a folder, by path.
+pub fn extract_archive() -> Value {
+    json::schema_of::<ExtractRequest>()
 }
 
 #[cfg(test)]

@@ -3142,6 +3142,51 @@
       "annotations": {
         "destructiveHint": true
       }
+    },
+    {
+      "name": "extract_archive",
+      "description": "Extract an archive's entries (zip, tar, 7z, and the like; or a folder inside one, like photos.zip/2026) into a folder by path. A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) or keepBoth; never overwrites or follows a link. Entries named into protected ground (credentials, .env, autostart places) stay in the archive: operation_status outcome.leftOut lists them (null: unknown, check the destination), so tell the user; a top-level one refuses the extract. A password-protected archive refuses (encrypted): tell the user to extract it in Cmdr. archiveEntriesRejected counts names the archive can't land safely (../). operations_rollback can undo it. dryRun true plans only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "The archive (zip, tar, 7z, and the like) or a folder inside one: an absolute or ~-relative path, like `~/Downloads/photos.zip` or `~/Downloads/photos.zip/2026`."
+          },
+          "volumeId": {
+            "type": "string",
+            "description": "From list_volumes or a result's location; omit for a path on a connected volume."
+          },
+          "destination": {
+            "type": "string",
+            "description": "The folder the entries land in: an absolute or ~-relative path."
+          },
+          "destinationVolumeId": {
+            "type": "string",
+            "description": "The destination's volume, when it isn't the archive's own."
+          },
+          "onConflict": {
+            "type": "string",
+            "enum": [
+              "skip",
+              "keepBoth"
+            ],
+            "description": "What a name already taken in the destination gets. Default skip. skip: leave the item where it is; the one already at the destination stays (the default). keepBoth: land it under a free \" (1)\" name beside the one already there."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "true answers what would happen (where each entry lands, what undo could reverse, any protected ground a person would be asked about) and starts nothing."
+          }
+        },
+        "required": [
+          "path",
+          "destination"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true
+      }
     }
   ]
 }

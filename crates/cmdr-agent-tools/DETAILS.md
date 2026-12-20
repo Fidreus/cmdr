@@ -233,6 +233,56 @@ and the engine's `plan_reversibility` verdict), so a `dryRun` answers the plan a
 - **The engine says which create it did**: `CreateOutcome::{Created(path), ArchiveEditStarted(operation id)}`, so the
   answer never guesses from a string or from the undo verdict (the verdict is still the dry run's `reversibility`).
 
+## `extract_archive` (`crates/cmdr-agent-tools/src/write/extract.rs`, M8c)
+
+An extract is a copy whose sources are an archive's top-level entries, so it runs over the transfer layer below and adds
+no safety check of its own. `path` is an archive or a folder inside one; `destination`, `destinationVolumeId`,
+`onConflict`, and `dryRun` are a copy's. The answer is a copy's with `started: "extract"` / `wouldExtract` (the engine
+and the journal call it a copy, so undo and `operation_status` read it as one).
+
+- **`list` builds the copy**: it places the archive and routes through a probe path one name below it (the archive's own
+  path reads as a file to the engine's lexical gate), requires an archive route (`notAnArchive` otherwise: a folder
+  named `x.zip` is one), opens the archive's index, and names each top-level entry as a source through the engine's own
+  source listing (`list_directory_as_source`). `plan_extract` (the host's ask) and the tool's run share it, so the
+  person's question shows the same entries the extract runs. A start after a yes runs the agreed intent, never a
+  re-listing.
+- **The gate runs first**: `write_source` on the archive's own path and `write_target` on the destination run BEFORE the
+  archive is routed, opened, or listed, so no answer (`notAFolder`, `gone`, `encrypted`, a size) says anything about an
+  archive in protected ground: every one is `protected` / `side: source`.
+- **The byte budget counts the stream** (`StartAnswers::byte_budget`, enforced in `source_reads.rs` for the per-file
+  pipe and in `sequential_extract.rs`): a source that declares no length (a bare `.gz`) is counted at 0 by the survey,
+  so the 100 GiB cap is also a running total of bytes really read. A file that passes it fails `StorageFull` and lands
+  nothing; later files fail the same way.
+- **A top-level link member stays in the archive** (`archiveLinksLeftOut`): the engine's `link` leave-out is per child,
+  so a top-level link would otherwise land as a plain file holding its target's text.
+- **A merge asks about named entries**: where a top-level folder meets an existing folder, `list` walks the archive's
+  index and judges each entry at its landing (`ContentGate::lands_in`); the question and the yes carry exactly those
+  paths (`Terms::landings` -> `WriteIntent::carried`), not the whole place. The engine's coverage is by path prefix, so
+  a listed folder covers what is under it at the start; an archive swapped between the question and the start is the
+  accepted local-attacker limit (the top-level fingerprints are the only hold).
+- **The dry run is budgeted**: `wouldExtract` is fitted to the result budget (`wouldExtractTotal`,
+  `wouldExtractTruncated`) and names are cut at 200 characters, since the archive picks both.
+- **What an agent can't extract refuses typed, before anything starts**: an encrypted entry anywhere under the place or
+  a header-encrypted archive (`encrypted`: no agent supplies a password, and an engine that met one would park a prompt
+  for a person); a file inside an archive (`notAFolder`); a damaged or unreadable archive (`archiveUnreadable`); an
+  archive with nothing to extract (`emptyArchive`); more than 1,000 top-level entries, 200,000 entries in all, or 100
+  GiB declared (`tooManyEntries`, `tooLarge`; `Limits` in `extract.rs`, a person extracts past them in Cmdr). The byte
+  cap is by what the archive declares: free space is the engine's refusal at the start.
+- **Hostile names are the layer's and the reader's, in this order**: the reader's sanitizer drops a `..` member or an
+  over-deep one from the tree (counted in the answer's `archiveEntriesRejected`, never named: a name is untrusted text),
+  and reads an absolute name as relative, so it lands inside the destination. A top-level entry is gated as a source
+  (`.ssh` refuses `protected`, wherever it sits and in whatever case) and as a landing (`LaunchAgents` refuses
+  `writeProtected`); a deeper one is judged by the engine where it lands, left out and listed in `operation_status`'s
+  `outcome.leftOut`. A link member stays in the archive. ❌ Nothing here classifies a name.
+- **The refusal type wraps the layer's** (`ExtractRefusal`: its own `ExtractOnly`, or a `TransferRefusal`, untagged), so
+  M9's tools can add their tokens without touching this one and a token means one thing across tools.
+- **Cancel is the engine's**, as for `copy_items`. **Undo reads an original inside an archive through its route**
+  (`VolumeLookup::serving`, which the app answers with the volume manager's `resolve`), so rolling an extract back
+  removes the landed copies for an agent and a person alike; an archive entry that lists no size (a bare `.gz`) counts
+  as there only while the archive file is no newer than the copy, else undo keeps the copy. **The byte budget is also
+  clamped to the destination's free space** less a 1 GiB margin (`Limits::margin`), read at the plan from
+  `Volume::get_space_info_at`; a destination that reports no ceiling keeps the 100 GiB limit.
+
 ## The transfer layer (`crates/cmdr-agent-tools/src/write/transfer.rs`, `gate.rs`)
 
 What copy and move (and trash, compress, and rename after them, #1993 M9) share. `copy_items`
@@ -529,16 +579,17 @@ Capped by `index-crate-isolation` at exactly what's exposed (measured 2026-12-20
   the crate's both read them, so one copy (`is_zero` is crate-private: no app tool reads it).
 * **`pub mod schemas` (15 items)**: `queue`, `queue_move_locked`, `operations_list`, `operations_get`,
   `operation_status`, `about_item`, `search`, `list_dir`, `folder_sizes`, `create_folder`, `create_file`, `tag_items`,
-  `copy_items`, `move_items`, `trash_items`. One fn per tool, named after it, so the app's table names
-  `cmdr_agent_tools::schemas::<tool>()`.
+  `copy_items`, `move_items`, `trash_items`, `extract_archive`. One fn per tool, named after it, so the app's table
+  names `cmdr_agent_tools::schemas::<tool>()`.
 * **`pub mod jobs` (5 items)**: the job tools' handlers.
 * **`pub mod read` (9 items)**: the handlers `about_item`, `search`, `list_dir`, and `folder_sizes`; `human_size`, the
   one spoken-size formatter (`≥` and `~` inside the string) the app's about card shares with `list_dir`; and the four
   fns `ai_search` (which stays in the app because it calls the model) reaches the run and the shaping through:
   `run_search`, `shape_ai_search`, `row_limit`, and `wait_budget`.
-* **`pub mod write` (10 items, M7 + M8b1 + M8b2 + M9a)**: the six write tools' handlers (`copy_items` joins in M8b2,
-  `move_items` and `trash_items` in M9a), `plan_trash` (the ask's plan for a trash, which has no destination to ride
-  `plan_transfer`'s request), and the transfer layer's `TransferKind`, `plan_transfer`, and `start_transfer`.
+* **`pub mod write` (12 items, M7 + M8b1 + M8b2 + M8c + M9a)**: the seven write tools' handlers (`copy_items` joins in
+  M8b2, `move_items` and `trash_items` in M9a, `extract_archive` in M8c), `plan_trash` (the ask's plan for a trash,
+  which has no destination to ride `plan_transfer`'s request), `plan_extract` (the ask's plan for an extract), and the
+  transfer layer's `TransferKind`, `plan_transfer`, and `start_transfer`.
 
 * **Call types (6)**: `CallCtx`, `Consent`, `WriteIntent`, `ToolFailure`, `ToolAnswer`, every handler's signature, and
   `Caution` (M8b1), a `WriteIntent` field the host's question words.

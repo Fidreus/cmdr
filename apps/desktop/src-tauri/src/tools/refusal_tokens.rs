@@ -396,6 +396,27 @@ pub(crate) const WRITE_PROTECTED: RefusalToken = RefusalToken("writeProtected");
 /// `writeTargetUnchecked` (from `create_folder`, `create_file`, a transfer, and the pane `mkdir` / `mkfile`): Nothing proved where the place is (a hung mount, no native spelling), so the write failed closed.
 pub(crate) const WRITE_TARGET_UNCHECKED: RefusalToken = RefusalToken("writeTargetUnchecked");
 
+/// `archiveUnreadable` (from `extract_archive`): Cmdr couldn't read the archive (damaged, an unsupported format, or too large to open); nothing happened.
+pub(crate) const ARCHIVE_UNREADABLE: RefusalToken = RefusalToken("archiveUnreadable");
+
+/// `emptyArchive` (from `extract_archive`): The archive, or the folder inside it, holds nothing to extract (an empty archive, or one whose every name was rejected as unsafe).
+pub(crate) const EMPTY_ARCHIVE: RefusalToken = RefusalToken("emptyArchive");
+
+/// `encrypted` (from `extract_archive`): An entry (or the archive's own header) is password protected, and no agent supplies a password; tell the user to extract it in Cmdr.
+pub(crate) const ENCRYPTED: RefusalToken = RefusalToken("encrypted");
+
+/// `notAFolder` (from `extract_archive`): The path is a file inside an archive; extract its folder, or copy the file out with `copy_items`.
+pub(crate) const NOT_A_FOLDER: RefusalToken = RefusalToken("notAFolder");
+
+/// `notAnArchive` (from `extract_archive`): The path isn't an archive Cmdr opens, or a folder inside one; `copy_items` copies plain files.
+pub(crate) const NOT_AN_ARCHIVE: RefusalToken = RefusalToken("notAnArchive");
+
+/// `tooLarge` (from `extract_archive`): The archive declares more bytes than one agent extract takes (`mostBytes`); extract a folder inside it, or ask the user to extract it in Cmdr.
+pub(crate) const TOO_LARGE: RefusalToken = RefusalToken("tooLarge");
+
+/// `tooManyEntries` (from `extract_archive`): The archive holds more entries than one agent extract takes (`entries` found, `most` allowed); extract a folder inside it, or ask the user to extract it in Cmdr.
+pub(crate) const TOO_MANY_ENTRIES: RefusalToken = RefusalToken("tooManyEntries");
+
 /// Every token, sorted by spelling.
 pub(crate) const ALL: &[RefusalToken] = &[
     AI_OFF,
@@ -405,6 +426,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     ALREADY_ROLLING_BACK,
     AMBIGUOUS_NAME,
     AMBIGUOUS_VOLUME_NAME,
+    ARCHIVE_UNREADABLE,
     BAD_DATE,
     BAD_SIZE,
     BUSY,
@@ -421,6 +443,8 @@ pub(crate) const ALL: &[RefusalToken] = &[
     DIALOG_OPEN,
     DIFFERENT_CONTAINER,
     DIRECT_MODE_OFF,
+    EMPTY_ARCHIVE,
+    ENCRYPTED,
     ENGINE_REFUSED,
     EXPIRED,
     FILE_LOCKED,
@@ -447,6 +471,8 @@ pub(crate) const ALL: &[RefusalToken] = &[
     NO_PASSWORD_PROMPT,
     NO_PENDING_CONFLICT,
     NO_QUIT_PENDING,
+    NOT_A_FOLDER,
+    NOT_AN_ARCHIVE,
     NOT_AN_SMB_VOLUME,
     NOT_ASKING,
     NOT_CONTROLLABLE,
@@ -498,7 +524,9 @@ pub(crate) const ALL: &[RefusalToken] = &[
     TAB_PINNED,
     TIMED_OUT_EJECT,
     TIMED_OUT,
+    TOO_LARGE,
     TOO_MANY,
+    TOO_MANY_ENTRIES,
     UNAVAILABLE,
     UNEXPECTED,
     UNKNOWN_OPERATION,

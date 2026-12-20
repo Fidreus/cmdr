@@ -61,6 +61,7 @@ pub fn refusal_tokens() -> Vec<String> {
     tokens_of::<crate::read::SearchRefusal>(&mut tokens);
     tokens_of::<crate::read::ListDirRefusal>(&mut tokens);
     tokens_of::<crate::write::TransferRefusal>(&mut tokens);
+    tokens_of::<crate::write::ExtractRefusal>(&mut tokens);
     tokens.sort();
     tokens.dedup();
     tokens

@@ -66,7 +66,7 @@ pub(crate) async fn plan(
     request: &TrashRequest,
     cancel: &CancellationToken,
 ) -> Result<Planned, Failure<TransferRefusal>> {
-    let Seams { engine, gate, facts } = seams_for(host, &request.paths).await?;
+    let Seams { engine, gate, facts } = seams_for(host, &request.paths, MAX_SOURCES).await?;
     let (volume_id, sources, source_paths) =
         match place_the_sources(&facts, request.volume_id.as_ref(), &request.paths)? {
             Ok(placed) => placed,

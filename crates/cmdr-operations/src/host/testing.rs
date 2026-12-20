@@ -239,6 +239,10 @@ impl VolumeLookup for FakeVolumes {
     fn root_move(&self, volume_id: &str) -> Option<RootMove> {
         self.root_moves.lock_ignore_poison().get(volume_id).cloned()
     }
+
+    fn serving<'a>(&'a self, volume_id: &'a str, path: &'a AppPath) -> VolumeAnswer<'a, Option<Arc<dyn Volume>>> {
+        Box::pin(async move { OperationVolumes::resolve(self, volume_id, path).await.volume })
+    }
 }
 
 impl OperationVolumes for FakeVolumes {

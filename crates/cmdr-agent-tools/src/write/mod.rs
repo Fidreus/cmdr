@@ -7,6 +7,7 @@
 //!   transfer layer (`transfer.rs`).
 //! - `trash_items`: items to the Trash where there is one, over the layer's gate for sources that
 //!   leave their place (`trash.rs`).
+//! - `extract_archive`: an archive's entries into a folder, as a copy over the same layer (`extract.rs`).
 //!
 //! Every write is planned as a [`WriteIntent`](crate::WriteIntent) first (`intent.rs`), so
 //! `dryRun` answers the plan and the real call runs from the same one. The verdict on whether
@@ -16,6 +17,7 @@
 mod carried;
 mod copy;
 mod create;
+mod extract;
 mod gate;
 #[cfg(test)]
 mod host_tests;
@@ -31,6 +33,8 @@ mod trash;
 pub use copy::copy_items;
 pub(crate) use create::{CreateFileRequest, CreateFolderRequest, CreateRefusal};
 pub use create::{create_file, create_folder};
+pub(crate) use extract::{ExtractRefusal, ExtractRequest};
+pub use extract::{extract_archive, plan_extract};
 pub use move_items::move_items;
 pub use tag::tag_items;
 pub(crate) use tag::{TagItemsRequest, TagRefusal};

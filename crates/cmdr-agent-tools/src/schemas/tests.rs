@@ -18,6 +18,7 @@ fn derived() -> Vec<(&'static str, Value)> {
         ("copy_items", copy_items()),
         ("move_items", move_items()),
         ("trash_items", trash_items()),
+        ("extract_archive", extract_archive()),
     ]
 }
 

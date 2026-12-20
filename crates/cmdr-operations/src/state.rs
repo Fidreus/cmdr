@@ -258,6 +258,8 @@ pub struct WriteOperationState {
     pub(crate) os_junk: cmdr_fs::os_junk_files::OsJunkFiles,
     /// What it answers by itself, nobody being there to ask (`state/answers.rs`).
     pub(crate) answers: Option<super::types::StartAnswers>,
+    /// The byte budget `answers` set, counted across every read of this operation.
+    pub(crate) budget: Option<super::types::ByteBudget>,
     /// What its walks leave out as protected (`state/answers.rs`).
     pub(crate) protected: Option<Arc<dyn super::host::ProtectedEntries>>,
     /// Which items it left out, and why ([`super::skip_list`]), shared with the settle guard.
@@ -401,6 +403,7 @@ impl WriteOperationState {
             conflict_policy: super::conflict_policy_cell::ConflictPolicyCell::default(),
             os_junk: cmdr_fs::os_junk_files::OsJunkFiles::Include,
             answers: None,
+            budget: None,
             protected: None,
             skips: Arc::default(),
             in_flight_temps: std::sync::Mutex::new(Vec::new()),

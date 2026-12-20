@@ -172,13 +172,15 @@ pub(super) struct Seams<'a> {
     pub(super) gate: &'a Arc<dyn ContentGate>,
     pub(super) facts: VolumeFacts,
 }
-
-/// The seams a plan of `paths` needs, after the one check on how many paths a call may name.
+/// The seams a plan of `paths` needs, after the one check on how many paths a call may name
+/// (`most`: [`MAX_SOURCES`] for a caller who names them, a tool's own [`Terms::most_sources`]
+/// for one that lists them itself).
 pub(super) async fn seams_for<'a>(
     host: &'a Host,
     paths: &[WriteSourceText],
+    most: usize,
 ) -> Result<Seams<'a>, Failure<TransferRefusal>> {
-    if paths.is_empty() || paths.len() > MAX_SOURCES {
+    if paths.is_empty() || paths.len() > most {
         return Err(Failure::InvalidParam {
             field: "paths",
             takes: Some("1 to 200 paths"),
@@ -211,6 +213,31 @@ pub(super) fn place_the_sources(
     Ok(Ok(placed))
 }
 
+/// What a tool that names its sources itself (`extract_archive` lists an archive's entries) sets
+/// beyond what a caller of `copy_items` can.
+#[derive(Debug, Clone)]
+pub(super) struct Terms {
+    /// How many sources it may hold (a caller names at most [`MAX_SOURCES`]).
+    pub(super) most_sources: usize,
+    /// The most bytes the operation may read in all, counted on the streams as they are read.
+    pub(super) byte_budget: Option<u64>,
+    /// Each entry the tool judged at its landing where a folder meets an existing folder, so the
+    /// question names exactly them and a yes covers exactly them, never the whole place. `None`
+    /// for a tool that has no tree to walk: a merge is then a caution about the place.
+    pub(super) landings: Option<Vec<CarriedProtected>>,
+}
+
+impl Terms {
+    /// What `copy_items` and `move_items` run under.
+    pub(super) fn copy() -> Self {
+        Self {
+            most_sources: MAX_SOURCES,
+            byte_budget: None,
+            landings: None,
+        }
+    }
+}
+
 /// Plan a transfer: place, gate, hold, fingerprint, and ask the engine about undo.
 pub(crate) async fn plan(
     host: &Host,
@@ -218,7 +245,18 @@ pub(crate) async fn plan(
     request: &TransferRequest,
     cancel: &CancellationToken,
 ) -> Result<Planned, Failure<TransferRefusal>> {
-    let Seams { engine, gate, facts } = seams_for(host, &request.paths).await?;
+    plan_up_to(host, kind, request, &Terms::copy(), cancel).await
+}
+
+/// [`plan`] under a tool's own [`Terms`].
+pub(super) async fn plan_up_to(
+    host: &Host,
+    kind: TransferKind,
+    request: &TransferRequest,
+    terms: &Terms,
+    cancel: &CancellationToken,
+) -> Result<Planned, Failure<TransferRefusal>> {
+    let Seams { engine, gate, facts } = seams_for(host, &request.paths, terms.most_sources).await?;
 
     let destination = match place(
         &facts,
@@ -255,11 +293,12 @@ pub(crate) async fn plan(
                 .await
         }
     };
-    let mut cautions = cautions_of(engine, &**gate, kind, folders_merge, &sources, &destination, &leaves).await?;
+    let merges_by_place = folders_merge && terms.landings.is_none();
+    let mut cautions = cautions_of(engine, &**gate, kind, merges_by_place, &sources, &destination, &leaves).await?;
     // A move that renames carries every folder whole: the engine walks it, and every entry it
     // finds is a question for a person, ❌ never a silent carry. The yes then covers exactly them.
     let carried = match kind {
-        TransferKind::Copy => Vec::new(),
+        TransferKind::Copy => terms.landings.clone().unwrap_or_default(),
         TransferKind::Move => engine
             .protected_a_move_carries(
                 &volume_id,
@@ -412,7 +451,7 @@ async fn cautions_of(
 
 /// Whether a folder is at `place` (app text) on `volume_id` now. A place that can't be read
 /// counts as one: the stricter answer, since it can only add a question.
-async fn is_folder(engine: &Operations, volume_id: &str, place: &str) -> bool {
+pub(super) async fn is_folder(engine: &Operations, volume_id: &str, place: &str) -> bool {
     let Ok(path) = app_path::<TransferRefusal>(place, "paths") else {
         return true;
     };
@@ -504,6 +543,7 @@ pub(super) fn answers_for(on_clash: ClashAnswer, intent: &WriteIntent, agreed: b
         // An agent's move skips a folder meeting a folder, as the plan's verdict assumed
         // (`intent::plan` asks `plan_reversibility` with the same bit).
         skips_folder_merges: true,
+        byte_budget: None,
     }
 }
 
@@ -559,9 +599,20 @@ pub(super) async fn start(
     kind: TransferKind,
     request: &TransferRequest,
 ) -> Result<TransferAnswer, Failure<TransferRefusal>> {
+    start_up_to(host, call, kind, request, &Terms::copy()).await
+}
+
+/// [`start`] under a tool's own [`Terms`] ([`plan_up_to`]).
+pub(super) async fn start_up_to(
+    host: &Host,
+    call: &CallCtx,
+    kind: TransferKind,
+    request: &TransferRequest,
+    terms: &Terms,
+) -> Result<TransferAnswer, Failure<TransferRefusal>> {
     // A dry run answers a fresh plan and starts nothing, whatever a person agreed to.
     if request.dry_run == Some(true) {
-        return Ok(match plan(host, kind, request, &call.cancel).await? {
+        return Ok(match plan_up_to(host, kind, request, terms, &call.cancel).await? {
             Planned::Ready(intent) => {
                 let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
                 let destination = intent
@@ -591,7 +642,13 @@ pub(super) async fn start(
     let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
     let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
 
-    let intent = match intent_to_run(call, kind.planned(), plan(host, kind, request, &call.cancel)).await? {
+    let intent = match intent_to_run(
+        call,
+        kind.planned(),
+        plan_up_to(host, kind, request, terms, &call.cancel),
+    )
+    .await?
+    {
         Ok(intent) => intent,
         Err(miss) => return Ok(TransferAnswer::Miss(miss)),
     };
@@ -628,7 +685,7 @@ pub(super) async fn start(
         engine,
         &**gate,
         kind,
-        intent.folders_merge,
+        intent.folders_merge && terms.landings.is_none(),
         &intent.sources,
         &destination,
         &leaves,
@@ -640,12 +697,10 @@ pub(super) async fn start(
         .host()
         .operation_sink()
         .ok_or(Failure::Unavailable("operationSink"))?;
+    let mut answers = answers_for(clash_answer(intent.policy)?, &intent, call.agreed().is_some());
+    answers.byte_budget = terms.byte_budget;
     let config = VolumeCopyConfig {
-        answers: Some(answers_for(
-            clash_answer(intent.policy)?,
-            &intent,
-            call.agreed().is_some(),
-        )),
+        answers: Some(answers),
         ..VolumeCopyConfig::default()
     };
     let sources = source_paths.len();

@@ -585,6 +585,20 @@ fn is_dry_run(params: &Value) -> bool {
     params.get("dryRun").and_then(Value::as_bool) == Some(true)
 }
 
+/// `extract_archive`'s `ask:` entry: the same question as a copy's, over the archive's top-level
+/// entries as the sources. A `dryRun` asks nobody, as a copy's does.
+pub(super) async fn plan_extract_archive<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx, params: &Value) -> AskPlan {
+    if params.get("dryRun").and_then(Value::as_bool) == Some(true) {
+        return AskPlan::NoAsk;
+    }
+    extract_plan(&super::hosted::host(app), params, &ctx.cancel).await
+}
+
+/// [`plan_extract_archive`] over a host of the caller's choosing (the tests' own).
+pub(super) async fn extract_plan(host: &cmdr_agent_tools::Host, params: &Value, cancel: &CancellationToken) -> AskPlan {
+    ask_about(cmdr_agent_tools::write::plan_extract(host, params, cancel).await).await
+}
+
 /// [`plan_path_write`] over a host of the caller's choosing (the tests' own).
 pub(super) async fn path_write_plan(
     host: &cmdr_agent_tools::Host,

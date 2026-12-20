@@ -1224,11 +1224,16 @@ var surfaceGuardedCrates = []struct {
 		// destination, so it can't ride `plan_transfer`'s request without a variant every transfer step
 		// would then have to refuse. Their requests, answers, and refusals stay crate-private. 57 root
 		// promises, 58 items.
+		//
+		// M8c (#1993, `extract_archive`) adds exactly three items: its schema fn, its handler fn,
+		// and `plan_extract` (the host's ask plans the archive's entries as a copy's sources, as
+		// `plan_transfer` does for a copy). Its request, answer, and refusals stay crate-private.
+		// Merged with M9a: 57 root promises, 61 items.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
 			RootPromises:   57,
 			PublicModules:  5,
-			SubsystemItems: 58,
+			SubsystemItems: 61,
 		},
 	},
 }

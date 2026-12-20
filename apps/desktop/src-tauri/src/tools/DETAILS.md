@@ -454,6 +454,9 @@ gate and before the handler, only when `admit` answers Ask, so direct mode never
   and `move_items` name it through `plan_copy_items` and `plan_move_items`, and `trash_items` through
   `plan_trash_items` (the crate's `plan_trash`: a trash has no destination); a `dryRun` asks nobody (`NoAsk`).
   `apps/desktop/src-tauri/src/tools/path_write_tests.rs` drives all three with the app's real rules.
+  `extract_archive` names the same question through `plan_extract_archive`, over the archive's top-level entries as the
+  sources (the dialog reads as a copy, each item's folder is the archive; `extract_path_tests.rs` drives it with the app's
+  real archive routing and rules).
 - **Answers**: `declined`, `expired` (five minutes), `cancelled` (the turn's Stop, or the client going away), and
   `noWindow`, each in `data.refusal`; another dialog in the way is `refusal: "dialogOpen"` with `data.blockingDialog`. One question at a time, in
   `ToolAskRegistry`: a second is `blockingDialog: "tool-ask"`. A reload wakes the wait (`register_known_dialogs`), and

@@ -67,6 +67,7 @@ pub fn path_fields(tool: &str) -> &'static [PathField] {
             ("copy_items", fields_of::<crate::write::TransferRequest>()),
             ("move_items", fields_of::<crate::write::TransferRequest>()),
             ("trash_items", fields_of::<crate::write::TrashRequest>()),
+            ("extract_archive", fields_of::<crate::write::ExtractRequest>()),
             ("folder_sizes", fields_of::<crate::read::FolderSizesRequest>()),
         ]
     });

@@ -72,6 +72,42 @@ pub struct StartAnswers {
     /// answers existing: a windowless operation that isn't an agent's (a CLI, a scheduled job)
     /// merges as a person's move does, and says `false` here.
     pub skips_folder_merges: bool,
+    /// The most bytes this operation may read from its sources in all, counted on the stream as
+    /// it is read, so a source that declares no length (a bare `.gz`) can't outrun it. A file
+    /// that passes it fails with `StorageFull` and lands nothing; later files fail the same way.
+    /// `None` for a person's operation and for any agent start that sets no limit.
+    pub byte_budget: Option<u64>,
+}
+
+/// A running byte count shared by every read of one operation, and the cap it may not pass.
+#[derive(Debug, Clone)]
+pub(crate) struct ByteBudget {
+    most: u64,
+    spent: std::sync::Arc<std::sync::atomic::AtomicU64>,
+}
+
+impl ByteBudget {
+    /// A budget of `most` bytes, none spent.
+    pub(crate) fn of(most: u64) -> Self {
+        Self {
+            most,
+            spent: std::sync::Arc::default(),
+        }
+    }
+
+    /// Counts `bytes` more as read. `false` once the total passes the cap.
+    pub(crate) fn spend(&self, bytes: u64) -> bool {
+        let total = self
+            .spent
+            .fetch_add(bytes, std::sync::atomic::Ordering::AcqRel)
+            .saturating_add(bytes);
+        total <= self.most
+    }
+
+    /// The cap.
+    pub(crate) fn most(&self) -> u64 {
+        self.most
+    }
 }
 
 impl StartAnswers {
@@ -84,6 +120,7 @@ impl StartAnswers {
             requires_rollbackable: false,
             agreed: AgreedGround::nothing(),
             skips_folder_merges: true,
+            byte_budget: None,
         }
     }
 }
