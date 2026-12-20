@@ -17,6 +17,7 @@
     import { tString } from '#lib/intl/messages.svelte.js'
     import { formatInteger } from '#lib/intl/number-format.js'
     import { claimKey } from '#lib/shortcuts/claim-key.js'
+    import { formatChord, formatKeyCombo } from '#lib/shortcuts/index.js'
     import { getAppLogger } from '#lib/logging/logger.js'
     import { editTags, getTagSuggestions, getTagsOnSelection } from '#lib/tauri-commands/index.js'
     import { tagColorVar } from '../selection/tag-dots-utils'
@@ -59,6 +60,8 @@
     const listboxId = `tag-editor-list-${Math.random().toString(36).slice(2)}`
     /** The popover's own fixed key for creating a tag (Finder tags are macOS only, so its glyphs). */
     const CREATE_KEY = '⌘↩'
+    /** ⌘R, matched by the key it types like every app shortcut (`formatKeyCombo`), never by its position. */
+    const RENAME_CHORD = formatChord({ metaKey: true }, 'R')
     /** The eight colors a new tag can take: none, then Finder's order. */
     const NEW_TAG_COLORS = [0, 6, 7, 5, 2, 4, 3, 1] as const
 
@@ -143,8 +146,16 @@
         }
         applying = true
         const edits = editsOf(rows)
-        const result = await editTags(listingId, paths, edits)
-        applying = false
+        let result: Awaited<ReturnType<typeof editTags>>
+        try {
+            result = await editTags(listingId, paths, edits)
+        } catch (error) {
+            // The staged changes stay, so Return can try again.
+            log.warn('Tag editor: the apply threw: {error}', { error })
+            return
+        } finally {
+            applying = false
+        }
         if (result.status === 'error') {
             // The model only stages writable names, so this is a bug, not a person's typo.
             log.warn('Tag editor: the apply was refused: {refusal}', { refusal: result.error })
@@ -176,7 +187,7 @@
         } else if (commandOnly && e.key === 'Enter') {
             claimKey(e)
             create()
-        } else if (commandOnly && e.code === 'KeyR') {
+        } else if (formatKeyCombo(e) === RENAME_CHORD) {
             claimKey(e)
             if (highlightedRow && !highlightedRow.isNew && !hasPending) onRename(highlightedRow)
         }
@@ -252,7 +263,7 @@
         {:else}
             <!-- svelte-ignore a11y_interactive_supports_focus -->
             <!-- The keys live on the field above (a combobox driving this list by aria-activedescendant). -->
-            <div class="rows" role="listbox" id={listboxId} aria-multiselectable="true" aria-label={tString('fileExplorer.tagEditor.listLabel')}>
+            <div class="rows" role="listbox" id={listboxId} aria-label={tString('fileExplorer.tagEditor.listLabel')}>
                 {#each visible as row, index (row.key)}
                     <!-- svelte-ignore a11y_click_events_have_key_events -->
                     <!-- Space and Return on the field toggle the highlighted row; a click is the mouse's way. -->

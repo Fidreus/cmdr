@@ -4270,6 +4270,10 @@
   "@fileExplorer.tagRename.counting": {
     "description": "Shown in the Rename tag dialog while it counts the files the rename would reach, before anything changes."
   },
+  "fileExplorer.tagRename.cantCount": "This scope can’t be searched here. Pick another one.",
+  "@fileExplorer.tagRename.cantCount": {
+    "description": "Shown in the Rename tag dialog when the chosen scope can't be counted: Spotlight on a network share or an unindexed drive, or the drive stopped answering. The rename button stays off. The apostrophe is U+2019."
+  },
   "fileExplorer.tagRename.found": "{count, plural, =0 {No items here carry “{name}”.} one {One item carries “{name}”.} other {{countText} items carry “{name}”.}}",
   "@fileExplorer.tagRename.found": {
     "description": "The count line in the Rename tag dialog: how many items in the chosen scope carry the tag. The quotes are U+201C and U+201D.",

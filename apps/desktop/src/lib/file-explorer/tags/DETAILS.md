@@ -7,10 +7,14 @@
   was, an all-or-none tag flips. ⌫ (field empty) sets it to none.
 - Return: with text, picks the match (`exactRow`, else the highlighted one) onto every item and clears the field; empty,
   applies and closes. ⌘Return creates the typed name; Tab reaches the color swatches (← → choose, Return creates).
-- ⌘R opens the rename dialog for the highlighted tag, only with nothing staged (it would drop the staged changes).
+- ⌘R opens the rename dialog for the highlighted tag, only with nothing staged (it would drop the staged changes). It
+  matches by the key typed (`formatKeyCombo`), like every app shortcut, never by `e.code`: a synthetic E2E press has
+  none, and on another layout the physical R key types something else.
 - Esc and a click outside close with nothing written (the `Popover` primitive's).
 
-The rows' `aria-checked` is `true`, `mixed`, or `false`, so VoiceOver reads "Project Alpha, mixed".
+The rows' `aria-checked` is `true`, `mixed`, or `false`, so VoiceOver reads "Project Alpha, mixed". The listbox is
+single-select on purpose: `aria-selected` marks the highlighted row only, which a multi-select listbox would read as
+"picked".
 
 ## Rows
 
@@ -21,8 +25,10 @@ all-have rule, as the write leaves them out.
 ## Rename dialog
 
 The count re-runs on every scope or name change, the previous one cancelled; Return and the default button work only
-once a count answered, and the button repeats the count. The merge warning shows when the new name is a known tag (its
-color is what the merged tag takes, `mergeColorFor`) or the count found it in scope.
+once a count answered, and the button repeats the count. A count that answers nothing (Spotlight off a local disk, a
+drive that stopped answering) says the scope can't be searched here, never "Counting…" forever. The merge warning shows
+when the new name is a known tag (its color is what the merged tag takes, `mergeColorFor`) or the count found it in
+scope.
 
 ## Decisions for review
 

@@ -42,6 +42,7 @@
     let scope = $state<TagRenameScope>('folderAndInside')
     let count = $state<TagRenameCountReply | null>(null)
     let counting = $state(false)
+    let countFailed = $state(false)
     let suggestions = $state<TagRef[]>([])
     let countRequest: string | null = null
 
@@ -85,11 +86,18 @@
         countRequest = id
         counting = true
         const name = isWritableTagName(to) ? to : tag.name
-        const answer = await countTagRename(volumeId, { ...request(), to: name }, id)
+        let answer: TagRenameCountReply | null = null
+        try {
+            answer = await countTagRename(volumeId, { ...request(), to: name }, id)
+        } catch (error) {
+            log.warn('Rename tag: the count threw: {error}', { error })
+        }
         if (countRequest !== id) return
         countRequest = null
         counting = false
         count = answer
+        // `null`: stopped, or a scope nothing can search here (Spotlight off a local disk, a drive that stopped answering).
+        countFailed = answer === null
     }
 
     onDestroy(() => {
@@ -129,6 +137,7 @@
     ])
 
     const countLine = $derived.by(() => {
+        if (!counting && countFailed) return tString('fileExplorer.tagRename.cantCount')
         if (counting || count === null) return tString('fileExplorer.tagRename.counting')
         return tString('fileExplorer.tagRename.found', {
             count: count.carrying,

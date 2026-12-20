@@ -16,6 +16,10 @@ const editTags = vi.fn((..._args: unknown[]) =>
   Promise.resolve({ status: 'ok', data: { data: { changed: 3, skipped: 0, operationId: 'op-1' }, timedOut: false } }),
 )
 
+const countTagRename = vi.fn((..._args: unknown[]): Promise<{ carrying: number; carryingTarget: number } | null> =>
+  Promise.resolve({ carrying: 6, carryingTarget: 0 }),
+)
+
 vi.mock('#lib/tauri-commands/index.js', () => ({
   getTagsOnSelection: vi.fn(() =>
     Promise.resolve({
@@ -32,7 +36,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   ),
   getTagSuggestions: vi.fn(() => Promise.resolve([{ name: 'Archive', color: 1 }])),
   editTags: (...args: unknown[]) => editTags(...args),
-  countTagRename: vi.fn(() => Promise.resolve({ carrying: 6, carryingTarget: 0 })),
+  countTagRename: (...args: unknown[]) => countTagRename(...args),
   cancelTagRenameCount: vi.fn(() => Promise.resolve()),
   rollbackOperation: vi.fn(() => Promise.resolve({ inverseOpId: 'op-2' })),
   notifyDialogOpened: vi.fn(() => Promise.resolve()),
@@ -113,6 +117,52 @@ describe('tag editor popover', () => {
     anchor.remove()
   })
 
+  it('marks the highlighted row as the one selected option, its tag state by aria-checked', async () => {
+    const { component, anchor } = mountPopover()
+    await settle()
+    const listbox = document.querySelector('[role="listbox"]') as HTMLElement
+    // A multi-select listbox reads `aria-selected` as "picked", which here only means highlighted.
+    expect(listbox.getAttribute('aria-multiselectable')).toBeNull()
+    const selected = [...listbox.querySelectorAll('[role="option"]')].map((o) => o.getAttribute('aria-selected'))
+    expect(selected).toEqual(['true', 'false', 'false'])
+    unmount(component)
+    anchor.remove()
+  })
+
+  it('opens the rename on ⌘R matched by key, as the app matches every shortcut', async () => {
+    const anchor = document.createElement('div')
+    document.body.appendChild(anchor)
+    const onRename = vi.fn()
+    const component = mount(TagEditorPopover, {
+      target: document.body,
+      props: { anchor, listingId: 'l1', paths: ['/a'], itemName: 'a', onClose: vi.fn(), onApplied: vi.fn(), onRename },
+    })
+    await settle()
+    const field = document.querySelector('[role="combobox"]') as HTMLInputElement
+    // No `code`: a synthetic press, or a layout whose R key sits elsewhere.
+    press(field, 'r', { metaKey: true })
+    expect(onRename).toHaveBeenCalledWith(expect.objectContaining({ name: 'Red' }))
+    unmount(component)
+    anchor.remove()
+  })
+
+  it('applies again after an apply that threw', async () => {
+    const { component, anchor } = mountPopover()
+    await settle()
+    const field = document.querySelector('[role="combobox"]') as HTMLInputElement
+    press(field, 'ArrowDown')
+    press(field, ' ')
+    await tick()
+    editTags.mockImplementationOnce(() => Promise.reject(new Error('ipc down')))
+    press(field, 'Enter')
+    await settle()
+    press(field, 'Enter')
+    await settle()
+    expect(editTags).toHaveBeenCalledTimes(2)
+    unmount(component)
+    anchor.remove()
+  })
+
   it('picks an existing tag on Return instead of making a near-duplicate', async () => {
     const { component, anchor } = mountPopover()
     await settle()
@@ -147,6 +197,28 @@ describe('rename dialog', () => {
     await settle()
     await expectNoA11yViolations(target)
     expect(target.querySelector('[data-testid="tag-rename-count"]')?.textContent).toContain('6')
+    unmount(component)
+    target.remove()
+  })
+
+  it('says so when a scope can’t be counted, instead of counting forever', async () => {
+    countTagRename.mockImplementationOnce(() => Promise.resolve(null))
+    const target = document.createElement('div')
+    document.body.appendChild(target)
+    const component = mount(TagRenameDialog, {
+      target,
+      props: {
+        tag: { name: 'Work', color: 0 },
+        volumeId: 'smb-1',
+        folderPath: '/Volumes/testnas/share',
+        onConfirm: vi.fn(),
+        onCancel: vi.fn(),
+      },
+    })
+    await settle()
+    const line = target.querySelector('[data-testid="tag-rename-count"]')?.textContent ?? ''
+    expect(line).not.toContain('Counting')
+    expect(line).toContain('can’t')
     unmount(component)
     target.remove()
   })

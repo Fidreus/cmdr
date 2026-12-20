@@ -4,7 +4,7 @@
  * - ⌃T opens the popover at the cursor row; a typed name becomes a new tag with ⌘Return, Return applies it as one
  *   write, and the toast's Undo puts the file's tags back;
  * - Return on a typed name that matches an existing tag picks that tag instead of making a near-duplicate;
- * - ⌘R opens the rename dialog, which counts before it runs and renames the tag in this folder only.
+ * - ⌘R opens the rename dialog, which counts before it runs and renames the tag across the folder.
  */
 
 import { execFileSync } from 'node:child_process'
@@ -15,6 +15,7 @@ import { waitBudget } from './wait-budget.js'
 import { test, expect } from './fixtures.js'
 import {
   clickButtonByText,
+  dismissAllToasts,
   dismissOverlay,
   dispatchMenuCommand,
   ensureAppReady,
@@ -87,6 +88,8 @@ describeMac('Tag editor', () => {
   test.afterEach(async ({ tauriPage }) => {
     if (await editorIsOpen(tauriPage).catch(() => false)) await dismissOverlay(tauriPage).catch(() => {})
     await waitForTransferUiToSettle(tauriPage).catch(() => {})
+    // The apply's toast (with its Undo) and the undo's own outlive the test.
+    await dismissAllToasts(tauriPage).catch(() => {})
     await mcpCall('nav_to_parent', { pane: 'left' }).catch(() => {})
     await ensureExplorerFocused(tauriPage).catch(() => {})
     removeColumnsFixture()
@@ -94,12 +97,14 @@ describeMac('Tag editor', () => {
 
   test('creates a tag with ⌘Return, applies it with Return, and Undo puts the tags back', async ({ tauriPage }) => {
     const file = path.join(fixtureDir, 'a-plain.txt')
+    // A name no earlier run left in the known-tags list, or ⌘Return would have nothing to create.
+    const name = `Project ${String(Date.now())}`
     await openEditorOn(tauriPage, 'a-plain.txt')
-    await typeInField(tauriPage, 'Project Beta')
+    await typeInField(tauriPage, name)
     await tauriPage.keyboard.press('Meta+Enter')
     await tauriPage.keyboard.press('Enter')
 
-    await expect.poll(() => tagsOnDisk(file), { timeout: waitBudget(8000) }).toEqual(['Project Beta\n0'])
+    await expect.poll(() => tagsOnDisk(file), { timeout: waitBudget(8000) }).toEqual([`${name}\n0`])
     expect(await editorIsOpen(tauriPage)).toBe(false)
 
     await clickButtonByText(tauriPage, '.toast-actions button', 'Undo')
@@ -116,7 +121,7 @@ describeMac('Tag editor', () => {
     await expect.poll(() => tagsOnDisk(file), { timeout: waitBudget(8000) }).toEqual(['Work\n0'])
   })
 
-  test('⌘R renames a tag in this folder, after counting it', async ({ tauriPage }) => {
+  test('⌘R renames a tag across the folder, after counting it', async ({ tauriPage }) => {
     const file = path.join(fixtureDir, 'k-work.txt')
     await openEditorOn(tauriPage, 'k-work.txt')
     // The file's own tag is the first row, highlighted.

@@ -3254,6 +3254,7 @@ export type MessageKey =
   | 'fileExplorer.tagEditor.undone'
   | 'fileExplorer.tagEditor.unreadable'
   | 'fileExplorer.tagRename.cancel'
+  | 'fileExplorer.tagRename.cantCount'
   | 'fileExplorer.tagRename.confirm'
   | 'fileExplorer.tagRename.confirmUncounted'
   | 'fileExplorer.tagRename.counting'
