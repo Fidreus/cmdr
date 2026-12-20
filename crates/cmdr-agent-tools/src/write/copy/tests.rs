@@ -272,9 +272,8 @@ async fn a_dry_run_leaves_no_journal_row_and_the_real_call_does() {
     };
 
     copy_items(&host, &agent_call(), &params).await.expect("a plan");
-    // The journal's writer runs on its own thread, so give a row the time it would need before
-    // saying there is none: the control below proves a real call's row shows up in this window.
-    wait_until_async(WAIT, "the settle", || true).await;
+    // The journal's writer runs on its own thread: drain it before saying there's no row.
+    log.writer().flush_blocking().expect("the journal drains");
     assert_eq!(journaled(), 0, "a dry run journals nothing");
 
     params["dryRun"] = json!(false);
@@ -326,6 +325,10 @@ async fn a_dry_run_says_what_a_person_would_be_asked_and_direct_mode_refuses_the
     params["dryRun"] = json!(true);
     let dry = copy_items(&rig.host, &agent_call(), &params).await.expect("a plan");
     assert_eq!(dry["foldersMerge"], true);
+    assert_eq!(
+        dry["wouldCopy"][0]["result"], "mergesInto",
+        "a folder meeting a folder merges: {dry}"
+    );
     let cautions = &dry["cautions"];
     assert_eq!(cautions.as_array().map(Vec::len), Some(1), "{dry}");
     assert_eq!(cautions[0]["why"], "landsInProtected");

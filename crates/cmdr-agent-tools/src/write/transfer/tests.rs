@@ -18,6 +18,7 @@ use serde_json::{Value, json};
 use super::*;
 use crate::ctx::{Caution, Consent};
 use crate::host::{ContentGate, WriteTargetRefusal, leave_out_hook};
+use crate::json::wire;
 use crate::test_support::agent_call;
 use crate::tool::WireRefusal;
 use crate::write::host_tests::{FsGate, local_fact, write_host_gated};

@@ -1015,22 +1015,41 @@ async fn operation_status_names_what_a_copy_left_behind_and_why() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_waiter_wakes_only_once_the_skip_list_is_in() {
+async fn between_the_ending_and_the_skip_list_the_operation_is_not_at_rest_and_nobody_wakes() {
     let rig = rig("wake-after-skips");
     rig.make("docs/a.txt", "a");
     rig.dir("out");
-    copy_items(&rig.host, &call_agreed_to(None), &rig.params(&["docs/a.txt"], "out"))
+    let started = copy_items(&rig.host, &call_agreed_to(None), &rig.params(&["docs/a.txt"], "out"))
         .await
         .expect("it starts");
     rig.settled().await;
     let fx = crate::operations_host::terminal_effects::AppTerminalEffects { operations: None };
     let complete = rig.sink.complete.lock().expect("no poison")[0].clone();
     let id = complete.operation_id.clone();
+    assert_eq!(started["operationId"], id.as_str());
     let mut changes = crate::ui_state::terminal_ops::subscribe();
     changes.mark_unchanged();
+    let call = call_agreed_to(None);
+    let params = json!({ "operationId": id });
+    let status = || cmdr_agent_tools::jobs::operation_status(&rig.host, &call, &params);
 
+    // Only `write-complete` has arrived: no waiter woke, and a read answers "not at rest", never
+    // "completed" with nothing said about what stayed behind.
     crate::operations_host::terminal_effects::complete(&fx, complete, |_| {});
     assert!(!changes.has_changed().expect("open"), "the ending alone wakes nobody");
-    crate::ui_state::terminal_ops::settle(&id, None);
+    let answer = status().await.expect("an answer");
+    assert_eq!(answer["state"], "running", "{answer}");
+    assert!(answer.get("outcome").is_none(), "{answer}");
+
+    // `write-settled` brings the list, wakes waiters, and the operation is at rest with `leftOut`.
+    let settled = rig.sink.settled.lock().expect("no poison")[0].clone();
+    crate::operations_host::terminal_effects::settled(&fx, settled, |_| {});
     assert!(changes.has_changed().expect("open"));
+    let answer = status().await.expect("an answer");
+    assert_eq!(answer["state"], "settled", "{answer}");
+    assert_eq!(
+        answer["outcome"]["leftOut"],
+        json!({ "total": 0, "items": [] }),
+        "{answer}"
+    );
 }

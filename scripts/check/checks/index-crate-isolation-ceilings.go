@@ -1200,10 +1200,11 @@ var surfaceGuardedCrates = []struct {
 		// Measured 2026-12-20: 55 root promises, 53 items.
 		//
 		// The M8b2 review adds `Consent` (a call's standing on a person's yes: agreed, nobody to ask, or
-		// not asked), the type `CallCtx::consent` carries, so a host can build one: 56 root promises.
+		// not asked), the type `CallCtx::consent` carries, so a host can build one, and `SkipList` (where a
+		// settled record's skip list stands: pending, known, or unrecorded), which a host's `SettledOp` carries: 57.
 		Name: "cmdr-agent-tools",
 		Ceilings: surfaceCeilings{
-			RootPromises:   56,
+			RootPromises:   57,
 			PublicModules:  5,
 			SubsystemItems: 53,
 		},

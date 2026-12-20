@@ -937,7 +937,7 @@ mcp_tools! {
     "copy_items" => {
         id: CopyItems,
         brief: "Copy files and folders into a folder by path. A person confirms first.",
-        desc: "Copy up to 200 items (one volume) into a folder by path. A person confirms first and sees exactly what you named; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) or keepBoth ('name (1)'); never overwrites or follows a link. Protected entries in a folder (credentials, keys, .env) stay behind: operation_status outcome.leftOut lists them, so tell the user. Answers an operationId; operations_rollback undoes it. dryRun true plans only.",
+        desc: "Copy up to 200 items (one volume) into a folder by path. A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) or keepBoth; never overwrites or follows a link inside a folder. Protected entries in a folder (credentials, .env) stay behind: operation_status outcome.leftOut lists them (null: unknown, check the destination), so tell the user. operations_rollback can undo it (dryRun's reversibility says). dryRun true plans only.",
         schema: cmdr_agent_tools::schemas::copy_items(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,

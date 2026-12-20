@@ -2816,7 +2816,7 @@
   },
   "askCmdr.tool.copyItems.done": "Handled a copy request",
   "@askCmdr.tool.copyItems.done": {
-    "description": "Past-tense label on the same tool line once the copy started. It says “handled a copy request” on purpose: a real call starts a copy that runs on in the background, while a dry run only plans one, and the rail can’t tell them apart. Pairs with askCmdr.tool.copyItems.doing; askCmdr.tool.copyItems.tried replaces it when it didn’t work.",
+    "description": "Past-tense label on the same tool line once the call finished. It says “handled a copy request” on purpose: a real call starts a copy that runs on in the background, while a dry run only plans one, and the rail can’t tell them apart. Pairs with askCmdr.tool.copyItems.doing; askCmdr.tool.copyItems.tried replaces it when it didn’t work.",
     "screenshot": "ask-cmdr-tools.png",
     "screenshotNote": "An Ask Cmdr tool line, one of the rows pictured here: what the assistant is doing or did, the note after it saying how that went, or the preview it opens. This shows other tools, so yours has its own words in the same place."
   },

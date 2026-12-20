@@ -37,16 +37,17 @@ use cmdr_operations::{
 };
 use schemars::JsonSchema;
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use super::gate::{cautions_under, check_landing, check_leaving_sources, check_sources, hold_destination, identity_of};
-use super::intent::{ReversibilityView, plan as plan_reversibility};
+use super::intent::plan as plan_reversibility;
 use super::place::{PlacedMiss, Side, app_path, place, volume_facts, volume_id_of};
 use super::tag::sources_on_one_volume;
+use super::transfer_answer::{Meets, TransferAnswer, shape};
 use super::transfer_refusal::{SourceState, TransferRefusal};
 use crate::ctx::{CallCtx, Caution, Consent, ToolAnswer, ToolFailure, WriteIntent};
 use crate::host::{Host, WriteTargetRefusal};
-use crate::json::{decode_request, failure_for, wire};
+use crate::json::{decode_request, failure_for};
 use crate::path_fields::{WriteSourceText, WriteTargetText};
 use crate::place::{Location, LocationInput};
 use crate::tool::Failure;
@@ -71,7 +72,7 @@ impl TransferKind {
         }
     }
 
-    fn token(self) -> &'static str {
+    pub(super) fn token(self) -> &'static str {
         match self {
             Self::Copy => "copy",
             Self::Move => "move",
@@ -125,71 +126,6 @@ pub(crate) enum Planned {
     Ready(Box<WriteIntent>),
     /// An end couldn't be placed: an answer, not a failure.
     Miss(Box<PlacedMiss>),
-}
-
-/// What a start did.
-pub(super) enum TransferAnswer {
-    /// The engine accepted it (queued or running): follow `operation_id`.
-    Started {
-        kind: TransferKind,
-        operation_id: String,
-        sources: usize,
-        reversibility: Reversibility,
-    },
-    /// `dryRun`: the plan, and nothing else happened.
-    DryRun {
-        kind: TransferKind,
-        intent: Box<WriteIntent>,
-        /// Each top-level item: whether its name is already taken at the destination.
-        taken: Vec<bool>,
-    },
-    /// An end couldn't be placed.
-    Miss(Box<PlacedMiss>),
-}
-
-/// A transfer's wire answer.
-pub(super) fn shape(answer: TransferAnswer) -> Value {
-    match answer {
-        TransferAnswer::Miss(miss) => wire(&*miss),
-        TransferAnswer::DryRun { kind, intent, taken } => wire(&json!({
-            "dryRun": true,
-            // Each item, and what its name meets at the destination: it lands, it's skipped
-            // because the name is taken, or it lands beside the taken one under a free name.
-            (match kind {
-                TransferKind::Copy => "wouldCopy",
-                TransferKind::Move => "wouldMove",
-            }): intent.sources.iter().zip(&taken).map(|(place, taken)| json!({
-                "path": place.path,
-                "name": leaf_of(&place.path),
-                "result": match (taken, intent.policy) {
-                    (false, _) => "lands",
-                    (true, ConflictResolution::Rename) => "landsBesideTaken",
-                    (true, ConflictResolution::Skip | ConflictResolution::Stop | ConflictResolution::Overwrite | ConflictResolution::OverwriteSmaller | ConflictResolution::OverwriteOlder) => "skippedTaken",
-                },
-            })).collect::<Vec<_>>(),
-            "into": intent.destination,
-            "onConflict": match intent.policy {
-                ConflictResolution::Rename => "keepBoth",
-                ConflictResolution::Skip | ConflictResolution::Stop | ConflictResolution::Overwrite | ConflictResolution::OverwriteSmaller | ConflictResolution::OverwriteOlder => "skip",
-            },
-            "foldersMerge": intent.folders_merge,
-            // A person's yes would be asked for these; with nobody to ask (direct mode), the real
-            // call refuses `needsPerson`.
-            "cautions": intent.cautions,
-            "reversibility": ReversibilityView::from(intent.reversibility),
-        })),
-        TransferAnswer::Started {
-            kind,
-            operation_id,
-            sources,
-            reversibility,
-        } => wire(&json!({
-            "started": kind.token(),
-            "operationId": operation_id,
-            "sources": sources,
-            "reversibility": ReversibilityView::from(reversibility),
-        })),
-    }
 }
 
 /// Plan a transfer: place, gate, hold, fingerprint, and ask the engine about undo.
@@ -398,7 +334,7 @@ fn at_or_under(path: &str, place: &str) -> bool {
 }
 
 /// An app path's last name.
-fn leaf_of(path: &str) -> &str {
+pub(super) fn leaf_of(path: &str) -> &str {
     path.trim_end_matches('/').rsplit('/').next().unwrap_or(path)
 }
 
@@ -615,15 +551,27 @@ pub(super) async fn start(
     if request.dry_run == Some(true) {
         return Ok(match plan(host, kind, request).await? {
             Planned::Ready(intent) => {
-                let mut taken = Vec::with_capacity(intent.sources.len());
-                if let (Some(engine), Some(destination)) = (host.engine(), intent.destination.as_ref()) {
-                    let folder = destination.path.trim_end_matches('/');
-                    for source in &intent.sources {
-                        let landing = format!("{folder}/{}", leaf_of(&source.path));
-                        taken.push(is_taken(engine, &destination.volume_id, &landing).await);
-                    }
+                let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
+                let destination = intent
+                    .destination
+                    .as_ref()
+                    .ok_or_else(|| Failure::internal("the transfer's intent lacks its destination"))?;
+                let folder = destination.path.trim_end_matches('/');
+                let mut meets = Vec::with_capacity(intent.sources.len());
+                for source in &intent.sources {
+                    let landing = format!("{folder}/{}", leaf_of(&source.path));
+                    meets.push(match is_taken(engine, &destination.volume_id, &landing).await {
+                        false => Meets::Nothing,
+                        true if intent.folders_merge
+                            && is_folder(engine, &source.volume_id, &source.path).await
+                            && is_folder(engine, &destination.volume_id, &landing).await =>
+                        {
+                            Meets::Folder
+                        }
+                        true => Meets::Taken,
+                    });
                 }
-                TransferAnswer::DryRun { kind, intent, taken }
+                TransferAnswer::DryRun { kind, intent, meets }
             }
             Planned::Miss(miss) => TransferAnswer::Miss(miss),
         });

@@ -15,7 +15,7 @@
 
 use super::analytics::emit_completion_analytics;
 use crate::ui_state::terminal_ops;
-use cmdr_agent_tools::{SettledEnding, SettledOp};
+use cmdr_agent_tools::{SettledEnding, SettledOp, SkipList};
 use cmdr_operation_log::types::OperationId;
 use cmdr_operations::{
     Operations, SkippedItems, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent, WriteSettledEvent,
@@ -145,7 +145,7 @@ pub(crate) fn complete(fx: &impl TerminalEffects, event: WriteCompleteEvent, emi
             files_skipped: Some(event.files_skipped as u64),
             bytes_done: Some(event.bytes_processed),
             error: None,
-            skipped: None,
+            skipped: SkipList::Pending,
         },
     );
     // The copy out of a promised drop's folder is done with it.
@@ -166,7 +166,7 @@ pub(crate) fn cancelled(fx: &impl TerminalEffects, event: WriteCancelledEvent, e
             files_skipped: None,
             bytes_done: None,
             error: None,
-            skipped: None,
+            skipped: SkipList::Pending,
         },
     );
     fx.release_drop_folder(&event.operation_id);
@@ -188,7 +188,7 @@ pub(crate) fn error(fx: &impl TerminalEffects, event: WriteErrorEvent, emit: imp
             files_skipped: None,
             bytes_done: stop.map(|at| at.bytes_done),
             error: Some(event.error.clone()),
-            skipped: None,
+            skipped: SkipList::Pending,
         },
     );
     fx.settle_clipboard_cut(&event.operation_id, false);
