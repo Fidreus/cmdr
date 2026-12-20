@@ -553,6 +553,8 @@ Moved from the app, then typed (a `Tool`, `ListDir`): its words are unchanged, b
 - **The request** (`ListDirRequest`): `path`, `volumeId`, `sortBy`, `order`, `limit`, `offset`, `type`. Its enums
   (`SortBy`, `Order`, `TypeFilter`) are the tool's own, and the derived schema is the old hand one plus `minimum: 0` on
   `limit` and `offset` (a cell pins that). `limit` decodes wide and clamps to 1–1,000 in `ListOptions::of`.
+- **No tags or attributes sort.** `list_dir` reads with no window, so there is no tag sweep to wait on; the panes'
+  `SortColumn::Tags` and `Attributes` stay pane-only (`crates/cmdr-listing/DETAILS.md` § "Finder tags").
 - **Refusals**: one of the tool's own, `offsetPastLiveCap` (with `offset` and `cap`; the sentence is the old one), and
   the shared `invalidParams`. What used to be answered in words with no typed data is `invalidParams` now: an unknown
   `sortBy`, `order`, or `type`, an empty `path`, and a `limit` or `offset` that isn't a non-negative whole number (the

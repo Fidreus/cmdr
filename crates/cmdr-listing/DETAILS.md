@@ -1109,8 +1109,10 @@ clearing flows solely through the enrich paths.
 - **Attributes sort** (`AttributesKey` in `sorting.rs`): key = (has facts, flag rank, `permissions & 0o7777`). Flag rank
   weighs user flags Locked 8, Append-only 4, Hidden 2, No-dump 1 and DOS Read-only 8, System 4, Hidden 2, Archive 1
   (Archive is on nearly every SMB file, so it weighs least). The default order is descending, so locked, hidden, and
-  read-only items lead and identical modes sit together. Rows with no mode and no flags (MTP, WebDAV) rank last in both
-  directions; an empty DOS set is still a fact.
+  read-only items lead and identical modes sit together. Why: the column's cells are mostly the same mode, so a text
+  sort would be noise; the useful question is "which items are special", and flags-then-mode answers it while keeping
+  equal cells adjacent. Rows with no mode and no flags (MTP, WebDAV) rank last in both directions; an empty DOS set is
+  still a fact.
 - **Untagged rows sort last in both directions** (the comparator's pre-step before `compare_by_column`; the arrow flips
   only the tagged block). Tag names collate through `cmdr-collation` (keys built once per row for a Tags sort).
 - **Tests**: `fact_sweep_test.rs` (fake `TagReader`: chunks, cancellation, wants off, hold, supersede), and

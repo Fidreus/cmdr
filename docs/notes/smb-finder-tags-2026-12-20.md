@@ -1,7 +1,7 @@
 # Finder tags on a share, round two: extra sessions, and why there's no skip yet
 
 Follows `docs/notes/smb-finder-tags-2026-10-31.md` (one session: about 1,100 files/s). The design that came out of this:
-`crates/cmdr-smb/DETAILS.md` § "Tag sweep pool". Lane D of `docs/specs/file-list-columns-plan.md`.
+`crates/cmdr-smb/DETAILS.md` § "Tag sweep pool". Part of epic #2129.
 
 ## Rig
 

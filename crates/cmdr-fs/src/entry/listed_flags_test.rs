@@ -41,7 +41,7 @@ fn a_payload_without_the_field_reads_as_none() {
 }
 
 /// The row cache holds one `FileEntry` per listed row: the field must fit in existing padding
-/// or cost at most 8 bytes (spec: file-list-columns-plan, lane C).
+/// or cost at most 8 bytes (`crates/cmdr-fs/DETAILS.md`, `ListedFlags`).
 #[test]
 fn the_field_costs_the_cache_no_more_than_eight_bytes_a_row() {
     assert_eq!(size_of::<Option<ListedFlags>>(), 2);
