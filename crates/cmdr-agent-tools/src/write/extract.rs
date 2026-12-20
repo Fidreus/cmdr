@@ -49,6 +49,9 @@ pub(super) struct Limits {
     pub(super) entries: usize,
     /// Uncompressed bytes under it, as the archive declares them.
     pub(super) bytes: u64,
+    /// Room left free on the destination while it runs: the byte budget is clamped to the
+    /// destination's free space minus this, so a source that declares no length can't fill the disk.
+    pub(super) margin: u64,
 }
 
 /// The limits an agent's extract runs under.
@@ -56,6 +59,7 @@ pub(super) const LIMITS: Limits = Limits {
     top_level: 1_000,
     entries: 200_000,
     bytes: 100 * 1024 * 1024 * 1024,
+    margin: 1024 * 1024 * 1024,
 };
 
 /// An extract's request: an archive (or a folder inside one) and the folder its entries land in.
@@ -304,10 +308,22 @@ pub(super) async fn list(
             landings.extend(protected_landings(&**gate, &index, &top, &landing));
         }
     }
+    // The cap on what the streams may deliver: the limit, or what the destination has room for less
+    // the margin. Read now, at the plan; a destination that reports no ceiling keeps the limit.
+    let mut budget = limits.bytes;
+    if let Ok(dest_at) = app_path::<ExtractRefusal>(&destination.path, "destination")
+        && let Some((dest_volume, _)) = engine
+            .resolve_source_volume(&destination.volume_id, Some(&dest_at))
+            .await
+        && let Ok(cmdr_fs::volume::SpaceInfo::Bounded { available_bytes, .. }) =
+            dest_volume.get_space_info_at(&dest_at).await
+    {
+        budget = budget.min(available_bytes.saturating_sub(limits.margin));
+    }
     Ok(Listed::Ready {
         terms: Terms {
             most_sources: limits.top_level,
-            byte_budget: Some(limits.bytes),
+            byte_budget: Some(budget),
             landings: Some(landings),
         },
         links: links.len(),

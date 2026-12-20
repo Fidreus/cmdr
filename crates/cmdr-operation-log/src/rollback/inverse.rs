@@ -70,7 +70,7 @@ async fn remove_file_if_unchanged(
     }
     match verify_snapshot(unit.size, unit.mtime, live.size, live.modified_at) {
         SnapshotVerdict::Match => {
-            if check_original && let Err(kept) = original_stays(volumes, unit).await {
+            if check_original && let Err(kept) = original_stays(volumes, unit, live.modified_at).await {
                 return ItemResult::Skipped(kept);
             }
             let removed = runner
@@ -102,7 +102,11 @@ async fn remove_file_if_unchanged(
 /// [`SkipReason::UnverifiablePrecondition`]. An original that a later logged
 /// operation moved elsewhere counts as gone too: the journal isn't consulted, so a
 /// copy is only ever removed against an original seen in place.
-async fn original_stays(volumes: &dyn VolumeLookup, unit: &RollbackUnit) -> Result<(), SkipReason> {
+async fn original_stays(
+    volumes: &dyn VolumeLookup,
+    unit: &RollbackUnit,
+    copy_modified: Option<u64>,
+) -> Result<(), SkipReason> {
     let path = &unit.source_path;
     // Through the route that serves the path: an extract's original sits inside an archive.
     let Some(volume) = volumes.serving(&unit.source_volume_id, path).await else {
@@ -121,11 +125,35 @@ async fn original_stays(volumes: &dyn VolumeLookup, unit: &RollbackUnit) -> Resu
     match (unit.size, original.size) {
         (None, _) => Ok(()),
         // A route's volume (an archive) may list an entry with no size (a bare `.gz`, a solid
-        // stream), though the entry is there: it's what the copy was read from.
-        (Some(_), None) if volume.routes_over_a_parent() => Ok(()),
+        // stream), though the entry is there. Nothing about its content can be checked, so the
+        // archive file itself must not have changed since the copy landed: its date no later than
+        // the copy's. A replaced archive, or a date nobody can read, keeps the copy.
+        (Some(_), None) if volume.routes_over_a_parent() => {
+            archive_untouched_since(volumes, unit, &*volume, copy_modified).await
+        }
         (Some(_), None) => Err(SkipReason::UnverifiablePrecondition),
         (Some(recorded), Some(live)) if live as i64 == recorded => Ok(()),
         (Some(_), Some(_)) => Err(SkipReason::OriginalGone),
+    }
+}
+
+/// Whether the archive file that serves `volume` is no newer than the copy taken from it.
+async fn archive_untouched_since(
+    volumes: &dyn VolumeLookup,
+    unit: &RollbackUnit,
+    volume: &dyn Volume,
+    copy_modified: Option<u64>,
+) -> Result<(), SkipReason> {
+    let Some(parent) = volumes.get(&unit.source_volume_id) else {
+        return Err(SkipReason::UnverifiablePrecondition);
+    };
+    let archive_modified = match parent.get_metadata(volume.root()).await {
+        Ok(entry) => entry.modified_at,
+        Err(_) => None,
+    };
+    match (archive_modified, copy_modified) {
+        (Some(archive), Some(copy)) if archive <= copy => Ok(()),
+        _ => Err(SkipReason::UnverifiablePrecondition),
     }
 }
 
