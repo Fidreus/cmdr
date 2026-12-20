@@ -27,6 +27,38 @@ So the pool roughly doubles the sweep (2.1× on LAN, 1.7× on Tailscale). 200,00
 `Verified` reaches it). The server is still the limit: past two sessions the gain per session shrinks (1.0, 1.9, 2.1×),
 which fits the QNAP's metadata path, not the client.
 
+## Why `AssumePathsExist` was slower than `Verified` at 5% tagged, and the fix
+
+Wire per file (smb2 0.44.0, `client/xattr.rs::get_xattr_item`):
+
+- **`Verified`**: one compound CREATE(file) + QUERY_INFO(streams) + CLOSE lists the file's streams. An untagged file is
+  answered right there (one round trip); a tagged one costs a second compound CREATE(stream) + READ(exact size) + CLOSE.
+  Credits: 3 per compound, window 16 per call.
+- **`Assume`**: one compound CREATE(stream by name) + READ(`BATCH_READ`) + CLOSE for every file. An untagged file is a
+  failed open (`OBJECT_NAME_NOT_FOUND`), and the compound's READ and CLOSE come back with related-failure statuses. Same
+  credits, same round trip count (one) for untagged files, so the difference is the server's cost of the open.
+- On this QNAP (`streams_depot`, `qnap_macea`) a failed stream open costs more than a stream listing, and a listing of
+  one file's streams is cheap. So per file `Verified` costs about 0.27 ms + 0.56 ms × (share tagged), `Assume` about
+  0.38 ms flat. They cross near 20% tagged.
+
+Measured, four sessions, four chunks in flight, 5,000 files, files/s (three runs each, middle one):
+
+- **5% tagged**: `Verified` about 3,500, `Assume` about 2,500.
+- **50% tagged**: `Verified` about 1,900, `Assume` about 2,700.
+- **100% tagged**: `Verified` about 1,200, `Assume` about 2,800.
+
+The fix, with no smb2 change (`tag_density.rs`): the app's `AssumePathsExist` read stays the same in meaning (a row gone
+since the listing reads as no tags), but the wire follows the share's running tag density (an average over its reads).
+Under 20% tagged it lists streams first and turns "file not found" into no tags; from 20% up it opens by name. A share
+starts sparse. After the change the app's path on the 5% folder reads about 2,800–2,900 files/s (it was about 2,500),
+and on the 100% folder it keeps about 2,800. Run-to-run spread on this NAS is about ±30%, so read these as a band.
+
+## Where it plateaus
+
+Sessions 4, 6, 8, 12 with four or eight chunks in flight, 5% tagged, 5,000 files: about 2,400 files/s ±400 at every
+setting. More sessions or deeper windows buy nothing past four on this QNAP (smb2's window is 16 per call, so four
+500-path calls already keep each session 16+ deep). The limit is the NAS, not the client or the window.
+
 ## The skip (reading only files that might be tagged): not available on this NAS
 
 The idea: `EaSize` in each listing entry says whether a file has extended attributes, so a folder with 5% tagged files
@@ -52,6 +84,7 @@ session).
 
 - **Proved** (integration tests, `smb_integration_a_tag_sweep_*`): the Docker Samba with `vfs_fruit` and named streams
   (rows and order right, no pool for a screenful, a dead member, all members dead, the shared login budget with an index
-  scan), and the QNAP (benchmark runs assert the tagged rows read back).
+  scan; a gone row reads as no tags on both wires), and the QNAP (benchmark runs assert the tagged rows read back). The
+  Docker fixture is localhost, so no throughput was measured on it.
 - **Not tested**: Windows Server/NTFS, macOS's SMB server, Synology, TrueNAS, NetApp, Azure Files. Azure Files and some
   filers cap sessions per client, which the smaller-pool path should absorb but hasn't been seen.

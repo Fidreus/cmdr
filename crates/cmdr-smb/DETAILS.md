@@ -1279,6 +1279,11 @@ round trips. Extra sessions lift it. Measured on a QNAP (LAN, 20,000 files): abo
   logins.
 - **Lazy open, idle close.** The first sweep opens it (`SCAN_POOL_SIZE` sessions at once, same logins as a scan); a
   reaper closes it after 30 s without a sweep, at unmount, or when the share is retired.
+- **The wire follows the tag density** (`tag_density.rs`). The app asks `AssumePathsExist` (a gone row reads as no
+  tags); below about 20% tagged (a running average per share) `read_xattr_many_impl` lists streams first (`Verified`'s
+  wire, cheaper for an untagged file on a QNAP) and maps "not found" to no tags, from 20% up it opens by name. A share
+  starts sparse. A caller that asks `Verified` gets `Verified` unchanged.
+- **More sessions or deeper windows don't help** past four (measured to 12 sessions, eight chunks in flight).
 - **No skip filter.** `EaSize` in the listing is 0 for tagged files on a QNAP (both listing classes), so nothing in the
   listing says a file is untagged. A per-share calibration would need smb2 to expose `ea_size`.
 - Pinned by `xattrs_integration_test.rs` (`smb_integration_a_tag_sweep_*`) and `tag_pool::tests`; the bench takes

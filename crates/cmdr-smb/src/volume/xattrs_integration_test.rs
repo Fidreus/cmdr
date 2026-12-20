@@ -235,6 +235,53 @@ async fn assert_reads(volume: &SmbVolume, paths: &[AppPathBuf], expected: &[Opti
     }
 }
 
+/// `AssumePathsExist` means a row gone since the listing reads as no tags, on whichever wire the
+/// share's tag density picked: sparse (listing streams first) and dense (opening by name).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "Requires Docker SMB containers (./apps/desktop/test/smb-servers/start.sh)"]
+async fn smb_integration_assume_paths_exist_reads_a_gone_row_as_no_tags_on_both_wires() {
+    let volume = fruit_volume().await;
+    let base = test_dir_name();
+    let (mut paths, mut expected) = tagged_folder(&volume, &base, 20).await;
+    paths.insert(3, app_at(volume.root(), &format!("{base}/gone.txt")));
+    expected.insert(3, None);
+
+    assert!(volume.inner.tag_density.prefers_listing(), "a fresh share lists first");
+    let sparse = volume
+        .read_xattr_many(&paths, TAGS, XattrReadMode::AssumePathsExist)
+        .await;
+    for (i, answer) in sparse.iter().enumerate() {
+        assert_eq!(answer.as_ref().unwrap().as_deref(), expected[i], "sparse wire, row {i}");
+    }
+    // Every file tagged: the density flips to opening by name.
+    for path in &paths {
+        if path.wire().ends_with("gone.txt") {
+            continue;
+        }
+        volume.write_xattr(path, TAGS, RED).await.unwrap();
+    }
+    let all: Vec<Option<&[u8]>> = paths
+        .iter()
+        .map(|p| (!p.wire().ends_with("gone.txt")).then_some(RED))
+        .collect();
+    for _ in 0..3 {
+        volume
+            .read_xattr_many(&paths, TAGS, XattrReadMode::AssumePathsExist)
+            .await;
+    }
+    assert!(
+        !volume.inner.tag_density.prefers_listing(),
+        "a dense share opens by name"
+    );
+    let dense = volume
+        .read_xattr_many(&paths, TAGS, XattrReadMode::AssumePathsExist)
+        .await;
+    for (i, answer) in dense.iter().enumerate() {
+        assert_eq!(answer.as_ref().unwrap().as_deref(), all[i], "dense wire, row {i}");
+    }
+    ensure_clean(&volume, &base).await;
+}
+
 /// A sweep (more than one chunk) opens the tag pool and reads every row right, in order; a
 /// screenful never opens one.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
