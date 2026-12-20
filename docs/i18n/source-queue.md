@@ -249,6 +249,21 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   suggestions dialog uses": its title or the word inside? (vi)
 - `settings.behavior.backgroundCloseSheetShown.label` quotes "keeps running" loosely from `main.backgroundClose.title`;
   zh-Hant reshaped its title so the quote is a substring. (zh-Hant)
+- File-list columns batch (#2129), English side: `fileExplorer.attributes.appendOnly` / `.noDump` have no OS-localized
+  name in any pile (macOS doesn't localize chflags names), so every language coins them `tentative` (cs, es, fr, hu, nl,
+  pt, ru, uk, zh, zh-Hant); a native review wanted. Add to their `@key` that an effect-describing name ("skipped by
+  backups") is fine since "dump" is jargon, and say up front in the brief that the expected evidence is chattr/chflags
+  man-page translations. (all)
+- `fileExplorer.attributes.tooltipFlags`: its names come from `fileOperations.attributes.locked` and `.hidden`, which
+  side by side in one comma list can mix forms (uk «Замкнено, Прихований»); note in the `@key` that they appear
+  together, so translators align them. (uk)
+- `fileExplorer.list.rowTags` ("tagged {tags}"): a participle must agree with an unknown item noun (sv en/ett); sv wrote
+  a noun, `taggar {tags}`. Consider a noun-shaped English. (sv)
+- Missing concepts: `date` (the bare Date column label, `menu.view.column.date`, `commands.viewToggleColumnDate.*`; nl,
+  vi each used the Finder "Sort by Date" word) and `total` (`commands.viewToggleColumnSize.description`; nl `totaal`,
+  matching `fileExplorer.selectionTooltip.ofTotal`). Add both so each language rules them once. (nl, vi)
+- Genitive-sort locales (Finder's `Seřadit podle` + genitive) need `menu.sort.tags` / `menu.sort.attributes` entries in
+  the term-consistency allowlist like `Size`; cs is done, check pl, ru, uk when their reviews land. (cs)
 
 ## For the next translator pass
 
@@ -500,3 +515,11 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   `i18n:brief --changed-since main` picks the same 36 keys with no file. The termbase drift check ignores `proseAccept`
   (the term docs suggest it for prose synonyms), so `Markierungen` had to go in `accept`. Every `pnpm -s` call prints
   the api-server `prepare` output first. (de)
+- File-list columns batch (#2129), parallel run (13 translators): `i18n:check-locale` can't go green for a locale whose
+  fix needs the shared term-consistency allowlist, which parallel translators are told not to touch; a per-locale
+  allowlist file (like `terms.json` exceptions) would let a translator finish green alone. (cs)
+- Same batch: `es-419` apply lists all un-forked batch keys as "Not covered by this batch", which is noise for an
+  overlay (es). A new ruling (`file-flag`) flagged a shipped key outside the batch
+  (`transfer.metadataClass.lockedAndHidden`); the brief could list such pre-existing hits up front (pt, ru, zh).
+  `i18n:apply-terms` wants `forms` as one string while `accept` is a list; the brief should say so (vi). The 65 KB brief
+  overflows one read; read it in ranges (hu, pt, sv). (es, hu, pt, ru, sv, vi, zh)

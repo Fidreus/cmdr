@@ -1917,11 +1917,7 @@
         "why": "the Finder color tag's word (`tag`); tags (as in tags ID3) keeps the two from reading as one thing"
       }
     ],
-    "sources": "shipped catalog: the six multiRename media-tag keys (readingTags, renameWaitsTooltip, startingTooltip, queuedAnnounce, status.unreadable, reason.unreadable); Double Commander pt-BR says etiquetas mp3, which collides with Finder's Etiquetas (TG5, TG6)",
-    "exceptions": {
-      "ui.loadingIcon.readingTags": "Finder tags (the tags sort), not media tags: the Finder tag ruling etiqueta applies",
-      "ui.loadingIcon.readingTagsAria": "Finder tags (the tags sort), not media tags: the Finder tag ruling etiqueta applies"
-    }
+    "sources": "shipped catalog: the six multiRename media-tag keys (readingTags, renameWaitsTooltip, startingTooltip, queuedAnnounce, status.unreadable, reason.unreadable); Double Commander pt-BR says etiquetas mp3, which collides with Finder's Etiquetas (TG5, TG6)"
   },
   "memory": {
     "chosen": "memória",

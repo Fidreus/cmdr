@@ -936,6 +936,14 @@
         "reason": "`menu.sort.size` completes Seřadit podle with Finder's genitive `Velikosti`; column headers and filter chips (`fileExplorer.columns.size`, `queryUi.filters.chip.size`) stay nominative `Velikost`. § Sort by takes Finder's genitive."
       },
       {
+        "source": "Tags",
+        "reason": "`menu.sort.tags` completes Seřadit podle with Finder's genitive `Značek`; the column header and View > Columns item (`fileExplorer.columns.tags`, `menu.view.column.tags`) stay nominative `Značky`. § Sort by takes Finder's genitive."
+      },
+      {
+        "source": "Attributes",
+        "reason": "`menu.sort.attributes` completes Seřadit podle with Finder's genitive `Atributů`; the column header and View > Columns item (`fileExplorer.columns.attributes`, `menu.view.column.attributes`) stay nominative `Atributy`. § Sort by takes Finder's genitive."
+      },
+      {
         "source": "View",
         "reason": "`menu.bar.view` is the native View menu, which Czech macOS (Finder MenuBar) titles with the noun `Zobrazení`; the F3 action (`commands.fileView.label`, `fileExplorer.functionKeyBar.viewLabel`, `menu.file.view`) is the verb `Zobrazit`. § Native macOS menu names."
       },

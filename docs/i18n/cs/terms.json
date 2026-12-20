@@ -948,8 +948,7 @@
     "sources": "macOS Finder/SystemSettings (Seznam), AppKit (Seznam…); MS (seznam)",
     "note": "Seznam is also the Brief view mode name (TC); context keeps them apart.",
     "exceptions": {
-      "fileOperations.validation.notPortable.reservedName": "Verb sense: the share may list the item under another name → vypsat; not the noun seznam.",
-      "commands.viewToggleColumnTags.description": "English \"Lists\" is the verb here (shows in a column), not a list noun; Vypíše carries it"
+      "fileOperations.validation.notPortable.reservedName": "Verb sense: the share may list the item under another name → vypsat; not the noun seznam."
     }
   },
   "load": {
@@ -4617,11 +4616,7 @@
     "forms": "m.: pl. tagy, gen. pl. tagů; reading tags → čtou se tagy (multiRename.readingTags)",
     "confidence": "high",
     "sources": "Mp3tag cs and the Czech foobar2000/Mp3tag community (tag, tagy, ID3 tag)",
-    "note": "Finder color tags stay značka (tag concept); the audio or EXIF metadata inside a file is tag, as Czech music software says it.",
-    "exceptions": {
-      "ui.loadingIcon.readingTags": "these are Finder tags (the tags sort), the tag concept: značky, not media tagy",
-      "ui.loadingIcon.readingTagsAria": "these are Finder tags (the tags sort), the tag concept: značky, not media tagy"
-    }
+    "note": "Finder color tags stay značka (tag concept); the audio or EXIF metadata inside a file is tag, as Czech music software says it."
   },
   "backup": {
     "chosen": "záloha",

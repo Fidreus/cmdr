@@ -2468,8 +2468,7 @@
     "confidence": "high",
     "sources": "macOS AppKit Accessibility (List → Список); MS (list → список)",
     "exceptions": {
-      "fileOperations.validation.notPortable.reservedName": "Verb sense: the share may list the item under another name → показувати; not the noun список.",
-      "commands.viewToggleColumnTags.description": "English «Lists» is the verb (shows in a column), not a UI list; Ukrainian says «Показує»."
+      "fileOperations.validation.notPortable.reservedName": "Verb sense: the share may list the item under another name → показувати; not the noun список."
     }
   },
   "listing": {

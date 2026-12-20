@@ -2023,8 +2023,7 @@
     "forms": "the Servers list → la liste Serveurs (row name unquoted, as shipped); stops listing it → n’affiche plus",
     "sources": "MS terminology FRA (list → liste); catalog (la liste, 33 uses)",
     "exceptions": {
-      "fileOperations.validation.notPortable.reservedName": "\"list\" is the verb here (a share lists the item under another name): afficher, as the ruling's stops listing it → n’affiche plus.",
-      "commands.viewToggleColumnTags.description": "English Lists is the verb (shows), not a UI list; French uses Affiche like its sibling column descriptions."
+      "fileOperations.validation.notPortable.reservedName": "\"list\" is the verb here (a share lists the item under another name): afficher, as the ruling's stops listing it → n’affiche plus."
     }
   },
   "listing": {

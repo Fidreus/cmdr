@@ -71,7 +71,8 @@
       "added up",
       "adds a row",
       "add iso date prefix",
-      "a later version adds"
+      "a later version adds",
+      { "key": "commands.viewToggleColumnDate.description", "why": "the Date added column, not the verb" }
     ],
     "sense": "Putting something into an existing list or report (a folder, a server, a favorite, a note)."
   },
@@ -2333,7 +2334,8 @@
       "list prices",
       "cmdr lists",
       "lists no",
-      "below list every"
+      "below list every",
+      { "key": "commands.viewToggleColumnTags.description", "why": "verb: shows in a column" }
     ],
     "sense": "A generic UI list (a server list, the list of apps, a list of results)."
   },
@@ -2485,6 +2487,10 @@
     "distinct": ["tag", "metadata"],
     "en": "tags",
     "match": ["reading tags", "read tags", "file’s tags", "files’ tags", "tags are read"],
+    "notMatch": [
+      { "key": "ui.loadingIcon.readingTags", "why": "Finder tags read for the tags sort" },
+      { "key": "ui.loadingIcon.readingTagsAria", "why": "Finder tags read for the tags sort" }
+    ],
     "sense": "The information stored inside a music, video, or photo file (ID3, MP4, FLAC, and Ogg tags like artist and title, loosely also EXIF), which Multi-rename reads for its media fields.",
     "note": "Not the Finder color tag (`tag`): where the language has separate words, use the one people say for a song's ID3 tags."
   },
@@ -4935,13 +4941,13 @@
   "append-only": {
     "en": "Append-only",
     "match": ["append-only"],
-    "sense": "The macOS chflags uappnd flag: the file can only be added to, never rewritten. Its one-letter code in the Attributes column should be the first letter of the word that carries the meaning.",
+    "sense": "The macOS chflags uappnd flag: the file can only be added to, never rewritten.",
     "distinct": ["file-flag"]
   },
   "no-dump": {
     "en": "No-dump",
     "match": ["no-dump"],
-    "sense": "The macOS chflags nodump flag: backup tools that honor it skip the item. Its one-letter code in the Attributes column should be the first letter of the word that carries the meaning.",
+    "sense": "The macOS chflags nodump flag: backup tools that honor it skip the item.",
     "distinct": ["file-flag"]
   }
 }
