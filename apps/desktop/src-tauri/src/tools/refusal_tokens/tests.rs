@@ -28,6 +28,15 @@ fn the_admission_refusals_are_listed() {
         PolicyRefusal::InBackground,
         PolicyRefusal::DevOnly("a reason"),
         PolicyRefusal::DirectModeOff,
+        PolicyRefusal::NeedsGrant,
+        PolicyRefusal::AgentNotAllowed,
+        PolicyRefusal::SocketOnly,
+        PolicyRefusal::UnscopedTool,
+        PolicyRefusal::PaneOutsideGrant,
+        PolicyRefusal::PaneUnknown,
+        PolicyRefusal::ContentsNotGranted,
+        PolicyRefusal::Protected("credentials"),
+        PolicyRefusal::NeedsPerson,
     ] {
         assert!(
             listed(refusal.token().as_str()),

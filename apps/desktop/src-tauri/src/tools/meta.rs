@@ -19,7 +19,7 @@
 
 use serde_json::{Value, json};
 
-use super::policy::{Verdict, admit};
+use super::policy::{CallFacts, Verdict, admit};
 use super::table::{table_tools, tool_access, tool_load, tool_offered};
 use super::{Caller, Load, ToolError, ToolId, ToolResult, fit_to_result_budget};
 use crate::agent::chat::budget::estimate_tokens_of_value;
@@ -247,7 +247,7 @@ pub async fn execute_tool_details(params: &Value) -> ToolResult {
             unknown.push(name);
             continue;
         };
-        if let Verdict::Refuse(refusal) = admit(user_started_agent(), access) {
+        if let Verdict::Refuse(refusal) = admit(user_started_agent(), &CallFacts::access_only(access)) {
             unavailable.push(json!({ "name": name, "refusal": refusal.token(), "reason": refusal.message(name) }));
             continue;
         }

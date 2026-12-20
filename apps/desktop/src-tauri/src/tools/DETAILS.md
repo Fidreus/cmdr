@@ -7,7 +7,10 @@ Every AI-callable tool: the one authored table, the agent's read families, the `
 
 **The agent can start anything. A person finishes anything sensitive.** There is ONE authored tool table (`table.rs`,
 expanded by `mcp_tools!` from `registry.rs`), and each entry declares only what the tool does (`access`). `admit(caller,
-access)` in `policy.rs` is pure, is the only thing deciding, and answers Allow, Ask, or Refuse:
+facts)` in `policy.rs` is pure, is the only thing deciding, and answers Allow, Ask, or Refuse (plus `PlanFirst` and
+`Queue(why)`, which only a granted socket caller's write gets). `facts` is `CallFacts { access, reach, pane_inside,
+write }`; Ask Cmdr, the HTTP door, and every call site with only an access pass `CallFacts::access_only(access)`, and the
+`Agent` and `External` arms read nothing else:
 
 - Agent, on a turn the user started: `Sensitive` asks, `DevOnly` refuses, everything else allows.
 - Agent, on a turn Cmdr started (a wake, a follow-up): `Read`, `ReadContents`, `Propose`, and `Memory` allow; `DevOnly`
@@ -15,6 +18,22 @@ access)` in `policy.rs` is pure, is the only thing deciding, and answers Allow, 
 - Outside client, direct: everything allows.
 - Outside client, not direct (every release build): `Sensitive` asks; `ReadContents`, `Memory`, and `DevOnly` refuse
   `directModeOff`; the rest allow.
+
+**A socket caller's table** is `admit_socket(standing, facts)`, in order: (0) `GrantRequest` allows for every standing, and
+refuses `socketOnly` for Ask Cmdr and the HTTP door; (1) `NotAllowed` refuses `agentNotAllowed`; (2) `Ungranted` refuses
+`needsGrant`; (3) `DevOnly` and `Memory` refuse `directModeOff`; (4) `Unscoped` reach refuses `unscopedTool`; (5) `Pane`
+reach refuses `paneOutsideGrant` or `paneUnknown` unless `pane_inside == Some(true)`; (6) `ReadContents` allows only with
+`contents`, else `contentsNotGranted`; (7) a `LightWrite` on a `Pane` allows; (8) `LightWrite` or `Sensitive` over `Inputs`
+is `PlanFirst` until a `WriteJudgement` exists, then: a `Never` place refuses `protected`, an `Outside` one queues
+(`outsideGrant`) or, for a create or tag, asks; else the first failed condition (`leavesLentPlace`, `holdsProtected`,
+`notRollbackable`, `unknown`, `historyOff`, `queueOnly`) queues or asks, and none allows; (9) any other `Sensitive`, and a
+`LightWrite` that names no place, ask; (10) `Read`, `AppState`, `Initiate`, `Propose`, `Session` allow. Every arm names
+its access: there's no default that admits, and a cell enumerates every standing × access × reach × judgement to pin that
+an un-granted caller is admitted to `GrantRequest` and nothing else. **`admit` routes `Socket` here only for
+`GrantRequest`** until G4a3 supplies `pane_inside` and the write facts and flips the route for `Granted`, and G6a flips
+`Ungranted` and `NotAllowed`: every other socket call still answers as `External { direct: false }`
+(`policy_socket_tests.rs` pins both). `execute_tool` passes `reach` and refuses `PlanFirst` and `Queue` as `needsGrant`
+until the door can act on them.
 
 Dialogs are for "right now, on a turn you started"; proposals are for batches and background work. Both stay, and the
 system prompt says which to use.
@@ -388,6 +407,7 @@ or a handler reads it. Handlers keep reading strings; the strings are the resolv
   - `LightWrite`: writes with no confirmation, the ONE written exception (`tag`, and `mkdir` and `mkfile` with a name).
   - `Sensitive`: runs after a person confirms an Ask.
   - `DevOnly(reason)`: never the agent, and an outside client only in direct mode (§ Direct mode).
+  - `GrantRequest`: the one access a socket caller with no grant can run (`request_access`, G6a); Ask Cmdr and the HTTP door refuse it. No tool declares it yet.
 
   Every class except `Read` and `AppState` is hand-allowlisted (`EXPECTED_*_TOOL_NAMES`), and `DevOnly` is pinned by name.
 
@@ -413,7 +433,7 @@ asked, agent }` for each call: `agent/tool_gate.rs` from the turn, `mcp/handler.
 door, or `ToolCtx::for_socket(lookup, cancel)` for the socket, with the client's disconnect as its cancel. A handler
 that needs it takes the table's `ctx_params` shape. `ToolCtx.agent` is the socket caller's `AgentCall` (key, id, label),
 `None` for everyone else and for a socket peer the kernel couldn't name; `hosted::call_ctx` hands its `AgentRef` to the
-crate's `CallCtx`. `admit` answers `Socket` as `External { direct: false }` for now. Meta tools aren't tools to either
+crate's `CallCtx`. `admit` answers `Socket` as `External { direct: false }` for now (§ The rule has the full table it moves to). Meta tools aren't tools to either
 outside caller.
 
 - `Caller::initiator` is who the operation log credits: `Agent` → `agent`, `External` → `aiClient`, whoever confirms it. A propose tool stores it on the group (`NewGroup::proposer`), and the approval credits it, so an outside client's approved proposal is never Ask Cmdr's.
