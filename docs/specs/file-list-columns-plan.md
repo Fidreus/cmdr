@@ -23,9 +23,9 @@ Status: planned, not started. Integration branch: `worktree-file-list-columns`.
   share with no mode, DOS letters R/H/S/A. The backend sends facts; the frontend words them.
 - **New sorts** `SortColumn::Tags` and `SortColumn::Attributes`, end to end: wire words, persisted sort, View > Sort by,
   palette, the header sort menu (Full and Brief), sortable headers, and the MCP `sort` tool.
-- **A pane sorted by tags shows its list only once settled**: it stays in Loading, in a new "Loading metadata…"
-  sub-state with progress and ETA, until every row's tags are read. After that, a tag change re-sorts its row. Under
-  other sorts a tag change moves nothing.
+- **A pane sorted by tags shows its list only once settled**: it stays in Loading, in a new "Reading tags…" sub-state
+  with progress and ETA, until every row's tags are read. After that, a tag change re-sorts its row. Under other sorts a
+  tag change moves nothing.
 - **The tag sweep moves to the backend** (today the frontend pulls 500 full rows per `getFileRange` only to send their
   paths back: ~400 round trips of full rows for 200k files).
 - **SMB tag reads get 2–4× faster** by spreading the sweep over the volume's extra sessions (§ "Lane D").
@@ -410,12 +410,12 @@ task per listing.
 - **`wantsTags`**: one function,
   `pane/tags-wanted.ts::paneWantsTags({ colorTags, viewMode, tagsColumnShown, showTagsSetting, sortBy })`, pushed
   through `set_listing_wants` whenever an input changes; it also gates the fast path.
-- **Loading metadata sub-state**:
+- **Reading tags sub-state**:
   - First load: `ui/LoadingIcon.svelte` gets a `readingTags` branch ABOVE the finalizing branch (today finalizing wins,
-    and `ReadingTags` arrives after `listing-read-complete`): "Loading metadata…" (working copy, `@key` says David
-    reviews it), "1,234 of 200,000" with `formatInteger`, a `ProgressBar`, and an ETA ("About 2 min left") from a rate
-    smoothed like `file-operations/scan-throughput.ts` (`ScanThroughput`) and worded through `#lib/units`'
-    `formatDuration`. No ETA in the first two seconds or under 1% done (honest ETA).
+    and `ReadingTags` arrives after `listing-read-complete`): "Reading tags…", "1,234 of 200,000" with `formatInteger`,
+    a `ProgressBar`, and an ETA ("About 2 min left") from a rate smoothed like `file-operations/scan-throughput.ts`
+    (`ScanThroughput`) and worded through `#lib/units`' `formatDuration`. No ETA in the first two seconds or under 1%
+    done (honest ETA).
   - Re-sort: `pane/sorting/sort-operations.ts` picking Tags on an unsettled listing puts the pane into a `sortHold`
     state that shows the same loading cover over the retained rows, fed by `listing-progress` for that listing id.
     Escape (and any other sort pick) re-sorts by the previous column, which supersedes the waiting call; the requested

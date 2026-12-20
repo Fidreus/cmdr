@@ -35,8 +35,8 @@ describe('attributesCellText', () => {
     const cell = attributesCellText(0o644, {
       user: USER_FLAG.noDump | USER_FLAG.hidden | USER_FLAG.locked | USER_FLAG.appendOnly,
     })
-    expect(cell.letters).toBe('LHAD')
-    expect(cell.text).toBe('rw-r--r-- LHAD')
+    expect(cell.letters).toBe('LHAN')
+    expect(cell.text).toBe('rw-r--r-- LHAN')
     expect(cell.flagWords).toBe('Locked, Hidden, Append-only, No-dump')
     expect(cell.tooltip).toBe('Permissions: rw-r--r--\nFlags: Locked, Hidden, Append-only, No-dump')
   })

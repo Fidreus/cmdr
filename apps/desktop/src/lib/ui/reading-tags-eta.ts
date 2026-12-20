@@ -1,5 +1,5 @@
 /**
- * The time left for a "Loading metadata…" wait (a pane sorted by tags reading every row's tags),
+ * The time left for a "Reading tags…" wait (a pane sorted by tags reading every row's tags),
  * from `listing-progress`'s `readingTags` ticks. One estimator, reusing the app's others: the
  * rolling rate is `ScanThroughput` (the scan phase's), the arithmetic is `scanProgress`, and the
  * smoothing is `createEtaSmoother`, so this wait reads like every other ETA. The words and the
@@ -26,13 +26,13 @@ export interface MetadataProgress {
   etaSeconds: number | null
 }
 
-export interface MetadataEta {
+export interface ReadingTagsEta {
   push(done: number, total: number): MetadataProgress
   /** Starts a new wait: the next `push` is its first sample. */
   reset(): void
 }
 
-export function createMetadataEta(now: () => number = Date.now): MetadataEta {
+export function createReadingTagsEta(now: () => number = Date.now): ReadingTagsEta {
   let throughput = new ScanThroughput(RATE_WINDOW_MS)
   const smoother = createEtaSmoother()
   let startedAt: number | null = null

@@ -640,9 +640,11 @@ branches to keep in step.
   (`TAGS_CELL_DOT_GAP`, `TAGS_CELL_PART_GAP`) are applied inline by the cell from the same exports, and the Tags width
   is capped at about 24 characters (`TAGS_CAP_SAMPLE`) so a long list ellipsizes instead of squeezing Name. The
   Attributes cell is the `rw-r--r--` code (`s`/`S`/`t`/`T` for setuid, setgid, sticky; empty where `permissions == 0`)
-  plus short flag letters after a space: user flags L, H, A, D (Locked, Hidden, Append-only, No-dump), DOS flags R, H,
-  S, A, each its own catalog key. The bits are named in `listed-flags.ts` (`USER_FLAG`, `DOS_ATTRIBUTE`); ❌ no bare
-  numbers in components. Both headers are `SortableHeader`s, and Brief's header row offers both sorts after Added.
+  plus short flag letters after a space: user flags L, H, A, N (Locked, Hidden, Append-only, No-dump), DOS flags R, H,
+  S, A. The letters are constants in `attributes-cell.ts`, fixed English initials like `rwx`, never in the catalog; the
+  names are translated, in the tooltip and the screen-reader text. The bits are named in `listed-flags.ts` (`USER_FLAG`,
+  `DOS_ATTRIBUTE`); ❌ no bare numbers in components. Both headers are `SortableHeader`s, and Brief's header row offers
+  both sorts after Added.
 - **Name's dots hand over to the Tags column**: `FullList` draws them only while `listing.showTags` is on AND `present`
   lacks `tags` (a column the narrow-pane fit dropped gives them back). The Name measurer (`showTags` arg) follows the
   same flag. `paneWantsTags` gets `tagsColumnShown` from the toggle (`visibleColumns`), so the sweep and fast path read

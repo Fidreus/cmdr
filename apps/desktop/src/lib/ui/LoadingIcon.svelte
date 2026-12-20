@@ -9,7 +9,7 @@
     import type { ListingPhase } from '#lib/ipc/bindings.js'
     import type { Snippet } from 'svelte'
     import { waitRevealStyle } from '#lib/ui/wait-reveal.js'
-    import { createMetadataEta } from '#lib/ui/metadata-eta.js'
+    import { createReadingTagsEta } from '#lib/ui/reading-tags-eta.js'
     import { formatDuration, seconds } from '#lib/units/index.js'
 
     interface Props {
@@ -43,7 +43,7 @@
      * An unpack whose outer archive records no size counts up alone ("48 MB").
      */
     function amountText(p: ListingPhase): string {
-        // Reading tags draws its own "Loading metadata…" branch (`metadataAmountText`); no byte readout here.
+        // Reading tags draws its own "Reading tags…" branch (`readingTagsAmountText`); no byte readout here.
         if (p.kind === 'readingTags') return ''
         const doneText = sizeDisplayText(p.doneBytes, true)
         if (p.kind === 'loadingIndex') {
@@ -62,32 +62,32 @@
         return phase.totalBytes ? phase.doneBytes / phase.totalBytes : 0
     })
 
-    // "Loading metadata…": a pane sorted by tags reads every row's tags before it shows its list. It
+    // "Reading tags…": a pane sorted by tags reads every row's tags before it shows its list. It
     // arrives after `listing-read-complete` on a first load, so it wins over "finalizing" below.
     const readingTags = $derived(phase?.kind === 'readingTags' ? phase : null)
-    const metadataEta = createMetadataEta()
-    let metadataEtaSeconds = $state<number | null>(null)
+    const readingTagsEta = createReadingTagsEta()
+    let readingTagsEtaSeconds = $state<number | null>(null)
     $effect(() => {
         if (readingTags === null) {
-            metadataEta.reset()
-            metadataEtaSeconds = null
+            readingTagsEta.reset()
+            readingTagsEtaSeconds = null
         } else {
-            metadataEtaSeconds = metadataEta.push(readingTags.done, readingTags.total).etaSeconds
+            readingTagsEtaSeconds = readingTagsEta.push(readingTags.done, readingTags.total).etaSeconds
         }
     })
-    const metadataAmountText = $derived(
+    const readingTagsAmountText = $derived(
         readingTags && readingTags.total > 0
-            ? tString('ui.loadingIcon.metadataAmount', {
+            ? tString('ui.loadingIcon.readingTagsAmount', {
                   doneText: formatNumber(readingTags.done),
                   totalText: formatNumber(readingTags.total),
               })
             : '',
     )
-    const metadataEtaText = $derived(
-        metadataEtaSeconds === null
+    const readingTagsEtaText = $derived(
+        readingTagsEtaSeconds === null
             ? null
             : tString('fileOperations.transferProgress.etaRemaining', {
-                  duration: formatDuration(seconds(metadataEtaSeconds)),
+                  duration: formatDuration(seconds(readingTagsEtaSeconds)),
               }),
     )
 </script>
@@ -99,23 +99,23 @@
     {#if readingTags}
         <!-- Polite live region holding only the label, which changes once per wait: the count and ETA
              tick many times a second and live in the progress bar's value text, so a screen reader
-             says "Loading metadata…" once and the numbers on request. -->
+             says "Reading tags…" once and the numbers on request. -->
         <div class="loading-text type-description" role="status" aria-live="polite">
-            {tString('ui.loadingIcon.loadingMetadata')}
+            {tString('ui.loadingIcon.readingTags')}
         </div>
         <div class="phase-bar">
             <ProgressBar
                 value={phaseFraction}
-                ariaLabel={tString('ui.loadingIcon.metadataAria')}
-                ariaValuetext={[metadataAmountText, metadataEtaText].filter(Boolean).join(', ') || undefined}
+                ariaLabel={tString('ui.loadingIcon.readingTagsAria')}
+                ariaValuetext={[readingTagsAmountText, readingTagsEtaText].filter(Boolean).join(', ') || undefined}
             />
         </div>
-        {#if metadataAmountText !== '' || metadataEtaText !== null}
+        {#if readingTagsAmountText !== '' || readingTagsEtaText !== null}
             <div class="metadata-readout type-fine-print">
-                {#if metadataAmountText !== ''}<span>{metadataAmountText}</span>{/if}
-                {#if metadataEtaText !== null}
-                    {#if metadataAmountText !== ''}<span class="readout-sep" aria-hidden="true">·</span>{/if}
-                    <span>{metadataEtaText}</span>
+                {#if readingTagsAmountText !== ''}<span>{readingTagsAmountText}</span>{/if}
+                {#if readingTagsEtaText !== null}
+                    {#if readingTagsAmountText !== ''}<span class="readout-sep" aria-hidden="true">·</span>{/if}
+                    <span>{readingTagsEtaText}</span>
                 {/if}
             </div>
         {/if}

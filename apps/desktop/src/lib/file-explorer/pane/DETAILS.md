@@ -1841,9 +1841,9 @@ Picking the Tags sort on a listing whose tags aren't all read makes the backend 
 
 - **The hold** (`sorting/sort-hold.svelte.ts`, one per `FilePane`, `getSortHold()`): begun for a picked Tags sort only
   (a re-sort the user didn't start is of a column the pane shows settled), fed by `listing-progress` `readingTags`
-  events for that listing id. The pane draws the first-load cover (`LoadingIcon`, "Loading metadata…" with progress and
-  ETA) over its retained rows, behind the same grace delay as a load (`LISTING_LOADING_DELAY_MS`), so a settled
-  listing's instant answer never flashes it. A token guards it: only the request that began a hold releases it.
+  events for that listing id. The pane draws the first-load cover (`LoadingIcon`, "Reading tags…" with progress and ETA)
+  over its retained rows, behind the same grace delay as a load (`LISTING_LOADING_DELAY_MS`), so a settled listing's
+  instant answer never flashes it. A token guards it: only the request that began a hold releases it.
 - **Superseding**: the backend ends a waiting re-sort only when a NEWER one reaches it (typed `superseded` for the
   waiting call). `changeView` serializes requests through a queue, so `sortPane` passes `jumpQueue: true` when a hold is
   active: the newer request goes out at once, later requests wait for both. The held call's `superseded` ends quietly

@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { createMetadataEta, ETA_WARMUP_MS } from './metadata-eta'
+import { createReadingTagsEta, ETA_WARMUP_MS } from './reading-tags-eta'
 
 function scripted() {
   let t = 1_000
-  const eta = createMetadataEta(() => t)
+  const eta = createReadingTagsEta(() => t)
   return {
     at: (ms: number, done: number, total: number) => {
       t = 1_000 + ms
@@ -12,7 +12,7 @@ function scripted() {
   }
 }
 
-describe('createMetadataEta', () => {
+describe('createReadingTagsEta', () => {
   it('has no fraction while the total is unknown', () => {
     const { at } = scripted()
     expect(at(0, 0, 0)).toEqual({ fraction: null, etaSeconds: null })

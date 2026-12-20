@@ -1,5 +1,5 @@
 /**
- * The "Loading metadata…" sub-state of a RE-SORT: picking the Tags sort on a listing whose tags
+ * The "Reading tags…" sub-state of a RE-SORT: picking the Tags sort on a listing whose tags
  * aren't all read yet makes the backend hold `resortListing` until they settle (the pane never shows
  * rows in an unsettled tag order). The pane keeps its old rows, paint-only, under the same loading
  * cover a first load uses, fed by the `listing-progress` events (`readingTags`) the backend sends

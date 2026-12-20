@@ -74,7 +74,7 @@ describe('createKeyDispatch', () => {
     expect(left.handleKeyDown).not.toHaveBeenCalled()
   })
 
-  it('Escape while a re-sort waits for tags ("Loading metadata…") cancels it, though the listing is settled', () => {
+  it('Escape while a re-sort waits for tags ("Reading tags…") cancels it, though the listing is settled', () => {
     const left = makePaneRef({ getSortHold: vi.fn(() => ({ active: true })) })
     const kd = setup({ left })
     const e = keyEvent('Escape')

@@ -542,7 +542,7 @@ describe('createSortOperations', () => {
 })
 
 // A re-sort by tags on a listing whose tags aren't all read is held by the backend until they settle
-// ("Loading metadata…"). The held call is replaced, not queued behind, by the next sort or Escape.
+// ("Reading tags…"). The held call is replaced, not queued behind, by the next sort or Escape.
 describe('a re-sort held for tags', () => {
   const resultFor = (column: SortColumn): ResortResult => ({
     newCursorIndex: null,

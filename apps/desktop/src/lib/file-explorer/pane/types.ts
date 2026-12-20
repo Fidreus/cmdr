@@ -229,7 +229,7 @@ export interface FilePaneAPI {
   setColumnVisible(column: ToggleableColumn, on: boolean): void
   isLoading(): boolean
   /**
-   * The re-sort hold ("Loading metadata…"): a re-sort the backend keeps waiting until every
+   * The re-sort hold ("Reading tags…"): a re-sort the backend keeps waiting until every
    * row's tags are read. Escape cancels it; `isLoading` doesn't cover it (the listing is settled).
    */
   getSortHold(): SortHold

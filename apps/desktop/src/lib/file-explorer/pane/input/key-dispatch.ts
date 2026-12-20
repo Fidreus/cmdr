@@ -70,7 +70,7 @@ export function createKeyDispatch(deps: KeyDispatchDeps): KeyDispatch {
 
   function handleEscapeDuringLoading(): boolean {
     const paneRef = deps.getPaneRef(deps.getFocusedPane())
-    // A re-sort held for tags ("Loading metadata…") is cancelable like a load: the listing is settled,
+    // A re-sort held for tags ("Reading tags…") is cancelable like a load: the listing is settled,
     // so `isLoading` doesn't see it, but Esc has to reach it.
     if (paneRef?.isLoading() || paneRef?.getSortHold().active) {
       paneRef.handleCancelLoading()

@@ -107,7 +107,7 @@ describe('LoadingIcon: unpacking an archive inside an archive', () => {
   })
 })
 
-describe('LoadingIcon: reading every row’s tags ("Loading metadata…")', () => {
+describe('LoadingIcon: reading every row’s tags ("Reading tags…")', () => {
   const tags = (done: number, total = 200_000): ListingPhase => ({ kind: 'readingTags', done, total })
   const readout = (target: HTMLElement) =>
     (target.querySelector('.metadata-readout')?.textContent ?? '').replace(/\s+/g, ' ').trim()
@@ -115,21 +115,21 @@ describe('LoadingIcon: reading every row’s tags ("Loading metadata…")', () =
   it('says what it is doing, how far along, and draws a bar', () => {
     const { target } = mountLive({ phase: tags(1_234) })
 
-    expect(text(target)).toBe('Loading metadata…')
+    expect(text(target)).toBe('Reading tags…')
     expect(readout(target)).toBe('1,234 of 200,000')
     expect(bar(target)?.getAttribute('aria-valuenow')).toBe('1')
     expect(bar(target)?.getAttribute('aria-valuetext')).toBe('1,234 of 200,000')
-    expect(bar(target)?.getAttribute('aria-label')).toBe('Loading metadata')
+    expect(bar(target)?.getAttribute('aria-label')).toBe('Reading tags')
   })
 
   it('wins over "finalizing", because tags are read after the read completes', () => {
     const { target } = mountLive({ phase: tags(10), finalizingCount: 200_000 })
-    expect(text(target)).toBe('Loading metadata…')
+    expect(text(target)).toBe('Reading tags…')
   })
 
   it('shows a busy bar and no count while the total is unknown', () => {
     const { target } = mountLive({ phase: tags(0, 0) })
-    expect(text(target)).toBe('Loading metadata…')
+    expect(text(target)).toBe('Reading tags…')
     expect(target.querySelector('.metadata-readout')).toBeNull()
     expect(bar(target)?.hasAttribute('aria-valuenow')).toBe(false)
   })
@@ -143,11 +143,11 @@ describe('LoadingIcon: reading every row’s tags ("Loading metadata…")', () =
     const { target, props } = mountLive({ phase: tags(1_000) })
     const live = target.querySelector('[role="status"]')
     expect(live?.getAttribute('aria-live')).toBe('polite')
-    expect(live?.textContent.trim()).toBe('Loading metadata…')
+    expect(live?.textContent.trim()).toBe('Reading tags…')
 
     props.phase = tags(50_000)
     flushSync()
-    expect(target.querySelector('[role="status"]')?.textContent.trim()).toBe('Loading metadata…')
+    expect(target.querySelector('[role="status"]')?.textContent.trim()).toBe('Reading tags…')
   })
 
   it('keeps the Esc hint, since the wait is cancelable', () => {

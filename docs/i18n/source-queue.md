@@ -249,11 +249,6 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   suggestions dialog uses": its title or the word inside? (vi)
 - `settings.behavior.backgroundCloseSheetShown.label` quotes "keeps running" loosely from `main.backgroundClose.title`;
   zh-Hant reshaped its title so the quote is a substring. (zh-Hant)
-- File-list columns batch (#2129): the `fileExplorer.attributes.letter.dos*` descriptions ask for your Windows word's
-  initial, but R/H/S/A are `attrib`'s letters in every locale, and de initials collide (Schreibgeschützt and System both
-  S); say "keep R/H/S/A unless your Windows localizes them". de kept them, so macOS Hidden reads V beside DOS H. (de)
-- `ui.loadingIcon.loadingMetadata` says "Working copy, to be reviewed": settle the English before the fan-out, or every
-  locale goes stale on the edit. (de)
 
 ## For the next translator pass
 

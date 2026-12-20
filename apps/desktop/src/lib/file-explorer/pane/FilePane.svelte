@@ -562,7 +562,7 @@
     /** A load past the grace period: the list's rows give way to `LoadingIcon`, its header stays. */
     const showLoadingView = $derived(loading && listingPresentation.showLoading)
     /**
-     * A re-sort waiting for the backend to read every row's tags ("Loading metadata…", `sorting/sort-hold.svelte.ts`).
+     * A re-sort waiting for the backend to read every row's tags ("Reading tags…", `sorting/sort-hold.svelte.ts`).
      * The settled rows stay under the same cover a load uses; Escape cancels it.
      */
     const sortHold = createSortHold({ subscribe: (listener) => onListingProgress(listener) })

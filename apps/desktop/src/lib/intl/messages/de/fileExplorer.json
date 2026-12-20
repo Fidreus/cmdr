@@ -1346,44 +1346,6 @@
   "@fileExplorer.list.rowAttributes": {
     "sourceHash": "935dcd9"
   },
-  "fileExplorer.attributes.letter.userHidden": "V",
-  "@fileExplorer.attributes.letter.userHidden": {
-    "sourceHash": "44bd7ae"
-  },
-  "fileExplorer.attributes.letter.userLocked": "G",
-  "@fileExplorer.attributes.letter.userLocked": {
-    "sourceHash": "72dfcfb"
-  },
-  "fileExplorer.attributes.letter.userAppendOnly": "A",
-  "@fileExplorer.attributes.letter.userAppendOnly": {
-    "sourceHash": "559aead",
-    "sameAsSourceJustification": "First letter of „anhängen“, the word that carries the meaning in fileExplorer.attributes.appendOnly („Nur anhängen“); „N“ would read as „nicht“ beside „Kein Dump“."
-  },
-  "fileExplorer.attributes.letter.userNoDump": "D",
-  "@fileExplorer.attributes.letter.userNoDump": {
-    "sourceHash": "3f39d5c",
-    "sameAsSourceJustification": "First letter of „Dump“ in fileExplorer.attributes.noDump („Kein Dump“), the chflags term German IT keeps as a loanword."
-  },
-  "fileExplorer.attributes.letter.dosReadOnly": "R",
-  "@fileExplorer.attributes.letter.dosReadOnly": {
-    "sourceHash": "8c25748",
-    "sameAsSourceJustification": "The DOS attribute letters R/H/S/A are the same in every Windows locale (attrib) and German Total Commander keeps them („&h  Versteckt-Bit“, WCMD.LNG 5049); German initials would make Read-only and System both „S“."
-  },
-  "fileExplorer.attributes.letter.dosHidden": "H",
-  "@fileExplorer.attributes.letter.dosHidden": {
-    "sourceHash": "44bd7ae",
-    "sameAsSourceJustification": "The DOS attribute letters R/H/S/A are the same in every Windows locale (attrib) and German Total Commander keeps them („&h  Versteckt-Bit“, WCMD.LNG 5049); German initials would make Read-only and System both „S“."
-  },
-  "fileExplorer.attributes.letter.dosSystem": "S",
-  "@fileExplorer.attributes.letter.dosSystem": {
-    "sourceHash": "8de0b3c",
-    "sameAsSourceJustification": "The DOS attribute letters R/H/S/A are the same in every Windows locale (attrib), and Windows' German word „System“ starts with S anyway (fileOperations.attributes.system)."
-  },
-  "fileExplorer.attributes.letter.dosArchive": "A",
-  "@fileExplorer.attributes.letter.dosArchive": {
-    "sourceHash": "559aead",
-    "sameAsSourceJustification": "The DOS attribute letters R/H/S/A are the same in every Windows locale (attrib), and Windows' German word „Archiv“ starts with A anyway (fileOperations.attributes.archive)."
-  },
   "fileExplorer.attributes.appendOnly": "Nur anhängen",
   "@fileExplorer.attributes.appendOnly": {
     "sourceHash": "4fa20a9"

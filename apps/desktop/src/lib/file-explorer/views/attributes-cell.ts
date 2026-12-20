@@ -26,10 +26,14 @@ export interface AttributesCell {
   tooltip: string
 }
 
-/** One flag's letter and word, in the order the cell lists them. */
+/**
+ * One flag's letter and word, in the order the cell lists them. The letters are fixed English initials, like
+ * `rwx`, and are never translated (users read them as a code, and some languages' initials would collide); the
+ * names are translated, in the tooltip and the screen-reader text.
+ */
 interface FlagKeys {
   bit: number
-  letter: MessageKey
+  letter: string
   word: MessageKey
 }
 
@@ -37,22 +41,22 @@ interface FlagKeys {
 const USER_FLAG_KEYS: readonly FlagKeys[] = [
   {
     bit: USER_FLAG.locked,
-    letter: 'fileExplorer.attributes.letter.userLocked',
+    letter: 'L',
     word: 'fileOperations.attributes.locked',
   },
   {
     bit: USER_FLAG.hidden,
-    letter: 'fileExplorer.attributes.letter.userHidden',
+    letter: 'H',
     word: 'fileOperations.attributes.hidden',
   },
   {
     bit: USER_FLAG.appendOnly,
-    letter: 'fileExplorer.attributes.letter.userAppendOnly',
+    letter: 'A',
     word: 'fileExplorer.attributes.appendOnly',
   },
   {
     bit: USER_FLAG.noDump,
-    letter: 'fileExplorer.attributes.letter.userNoDump',
+    letter: 'N',
     word: 'fileExplorer.attributes.noDump',
   },
 ]
@@ -61,22 +65,22 @@ const USER_FLAG_KEYS: readonly FlagKeys[] = [
 const DOS_FLAG_KEYS: readonly FlagKeys[] = [
   {
     bit: DOS_ATTRIBUTE.readOnly,
-    letter: 'fileExplorer.attributes.letter.dosReadOnly',
+    letter: 'R',
     word: 'fileOperations.attributes.readOnly',
   },
   {
     bit: DOS_ATTRIBUTE.hidden,
-    letter: 'fileExplorer.attributes.letter.dosHidden',
+    letter: 'H',
     word: 'fileOperations.attributes.hidden',
   },
   {
     bit: DOS_ATTRIBUTE.system,
-    letter: 'fileExplorer.attributes.letter.dosSystem',
+    letter: 'S',
     word: 'fileOperations.attributes.system',
   },
   {
     bit: DOS_ATTRIBUTE.archive,
-    letter: 'fileExplorer.attributes.letter.dosArchive',
+    letter: 'A',
     word: 'fileOperations.attributes.archive',
   },
 ]
@@ -116,7 +120,7 @@ export function attributesCellText(permissions: number, listedFlags: ListedFlags
   const mode = permissionsMode(permissions)
   const { keys, bits } = flagKeysOf(listedFlags)
   const worn = keys.filter((k) => hasFlag(bits, k.bit))
-  const letters = worn.map((k) => tString(k.letter)).join('')
+  const letters = worn.map((k) => k.letter).join('')
   const flagWords = formatUnitList(worn.map((k) => tString(k.word)))
   const text = [mode, letters].filter((part) => part !== '').join(' ')
   const tooltip = [
