@@ -92,7 +92,7 @@ pub fn set_test_scan_preview_delay(ms: Option<u64>) -> Result<(), String> {
 }
 
 /// Holds every chunk of a listing's whole-folder tag read (the sweep and a Tags sort's hold) for `ms`
-/// before it reads, so a spec has a window in which to see "Loading metadata…" and press Escape in it.
+/// before it reads, so a spec has a window in which to see "Reading tags…" and press Escape in it.
 ///
 /// `None` clears the override (falling back to `CMDR_E2E_TAG_READ_DELAY_MS`); `Some(0)` pins no delay.
 /// Always clear it in a `finally`: the app is shared by every spec in the shard. Feature-gated to

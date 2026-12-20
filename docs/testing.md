@@ -974,7 +974,7 @@ E2E test hooks split along two axes:
 - **`CMDR_E2E_TAG_READ_DELAY_MS`** (honored by dev and `playwright-e2e` builds only, no E2E-mode gate, so
   `CMDR_E2E_TAG_READ_DELAY_MS=1000 pnpm dev` works; a shipped release build never reads it): a sleep before each 500-row
   chunk of a listing's whole-folder tag read (the sweep and a Tags sort's hold, both through `AppTags::read_tags`), so
-  "Loading metadata…" stays on screen long enough to look at and to press Escape in
+  "Reading tags…" stays on screen long enough to look at and to press Escape in
   (`apps/desktop/src-tauri/src/test_mode/tag_read_delay.rs`). The visible-range read and the watcher are never slowed.
   Read once per process; `set_test_tag_read_delay` overrides it per test.
 - **`CMDR_E2E_WALK_THROTTLE_MS`** (no E2E-mode gate; the variable alone is enough): Per-directory sleep before a

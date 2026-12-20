@@ -28,8 +28,8 @@ Answers the plan's invariant 2 (first paint with no Tags column and no tag sort 
     fix.
 - **(b) Time to a settled Tags sort** (branch only, `listing.showTags` off so the sort itself starts the read, 2,000
   tagged of 200,000, local):
-  - Re-sort on an open listing: median **5.4 s** (5.1–7.0), about 37,000 files/s, with "Loading metadata…" over the
-    retained rows throughout.
+  - Re-sort on an open listing: median **5.4 s** (5.1–7.0), about 37,000 files/s, with "Reading tags…" over the retained
+    rows throughout.
   - First load with Tags already the sort (the hold before the listing is cached): median **5.9 s** (5.6–10.6).
   - The old frontend sweep (about 400 round trips of 500 full rows) was never measured on this folder; the wins that
     matter are structural (no `getFileRange` beyond the visible range) and the SMB pool

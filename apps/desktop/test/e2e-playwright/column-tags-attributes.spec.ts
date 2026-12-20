@@ -5,7 +5,7 @@
  * - the Tags column lists each tag, and the Attributes cell shows `rw-r--r-- L` on a Locked file,
  * - sorting by Tags (untagged last in BOTH directions) and by Attributes (a locked file on top, plain ones last
  *   ascending) works from the Full and the Brief headers,
- * - a Tags sort that waits on tags shows "Loading metadata…", and Escape sorts back by the previous column.
+ * - a Tags sort that waits on tags shows "Reading tags…", and Escape sorts back by the previous column.
  *
  * The hold is slowed with `set_test_tag_read_delay` (`docs/testing.md` § "E2E env-var hooks"): a tiny fixture would
  * settle before anything could be looked at or cancelled.
@@ -178,7 +178,7 @@ describeMac('Tags and Attributes columns in a tagged folder', () => {
     expect(await activeSortHeader(tauriPage)).toEqual({ label: 'Attributes', ascending: false })
   })
 
-  test('a Tags sort that waits on tags says "Loading metadata…", and Escape sorts back', async ({ tauriPage }) => {
+  test('a Tags sort that waits on tags says "Reading tags…", and Escape sorts back', async ({ tauriPage }) => {
     // Hide every consumer of tags, so the sort itself starts the read, and slow each chunk of it.
     await mcpCall('set_setting', { id: 'listing.showTags', value: false })
     await setTagReadDelay(tauriPage, 6000)
@@ -192,7 +192,7 @@ describeMac('Tags and Attributes columns in a tagged folder', () => {
             ),
           { message: 'the loading cover names the wait', timeout: waitBudget(8000) },
         )
-        .toMatch(/Reading tags|Loading metadata/)
+        .toMatch(/Reading tags/)
       // The rows it covers are the ones the pane showed before: still by name.
       expect((await visibleFileNames(tauriPage))[0]).toBe('a-plain.txt')
 

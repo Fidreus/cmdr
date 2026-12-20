@@ -1,4 +1,4 @@
-//! A soft hook that slows a listing's whole-folder tag read, so "Loading metadata…" stays on screen long
+//! A soft hook that slows a listing's whole-folder tag read, so "Reading tags…" stays on screen long
 //! enough to look at, QA, and press Escape in. Re-exported from `test_mode` (the one place every test hook is
 //! listed); split out only to keep that file under its length limit.
 //!
@@ -20,7 +20,7 @@ const HONORED: bool = cfg!(any(debug_assertions, feature = "playwright-e2e"));
 /// process), then nothing. The visible-range read and the watcher's re-reads are never slowed, so the rows on
 /// screen keep their tags while the hold runs.
 ///
-/// E2E and QA folders are small, so a Tags sort settles before anyone can look at "Loading metadata…" or press
+/// E2E and QA folders are small, so a Tags sort settles before anyone can look at "Reading tags…" or press
 /// Escape in it. At 500 rows per chunk, `CMDR_E2E_TAG_READ_DELAY_MS=1000` on a 5,000-row folder holds it for
 /// about 10 s.
 pub fn e2e_tag_read_delay_ms() -> Option<u64> {

@@ -193,7 +193,7 @@ for each of the three above, through `CMDR_CACHE_DIR`. A run that sets only `CMD
   `access-violation`, `abort`, `panic`, with an optional `@<seconds>`) crashes a dev build on purpose to check crash
   capture (`src-tauri/src/crash_reporter/DETAILS.md` § Crashing a dev build on purpose).
   `CMDR_E2E_TAG_READ_DELAY_MS=1000` slows each 500-row chunk of the whole-folder tag read, so a Tags sort holds on
-  "Loading metadata…" long enough to QA (5,000 files: about 10 s; `docs/testing.md` § "E2E env-var hooks").
+  "Reading tags…" long enough to QA (5,000 files: about 10 s; `docs/testing.md` § "E2E env-var hooks").
 
 ## Testing the running app via MCP
 
