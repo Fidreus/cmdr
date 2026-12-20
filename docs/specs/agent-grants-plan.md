@@ -599,7 +599,7 @@ carry `reach` (the build refuses it otherwise), so tell the #1993 builders in fl
   - A new setting `agents.enabled` (`mcpSettable: false`; default off in release, on in debug builds, as
     `developer.mcpEnabled` defaults today) starts and stops the agent socket in every build. `developer.mcpEnabled`
     keeps only the HTTP door (debug and `playwright-e2e` builds) and stays hidden where `HTTP_DOOR` is false, so a
-    release build shows one switch. Until G7 moves it, that switch sits in Settings > Developer.
+    release build shows one switch. Until G7 moves it, that switch sits in Settings > AI > MCP server.
   - Migration, once: a stored `developer.mcpEnabled: true` with no `agents.enabled` sets `agents.enabled: true`, so
     nobody who had agents on loses them.
   - ❌ `CMDR_MCP_ENABLED` is honored only where `E2E_HONORED` holds (both doors there). Today it starts the socket in a

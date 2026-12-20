@@ -3888,6 +3888,7 @@ export type MessageKey =
   | 'lowDiskSpace.toast.disable'
   | 'lowDiskSpace.toast.message'
   | 'main.backgroundClose.body'
+  | 'main.backgroundClose.bodyAgents'
   | 'main.backgroundClose.gotIt'
   | 'main.backgroundClose.quit'
   | 'main.backgroundClose.title'

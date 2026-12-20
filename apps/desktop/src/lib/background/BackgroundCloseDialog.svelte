@@ -16,9 +16,11 @@
         onKeepRunning: () => void
         /** "Quit Cmdr". */
         onQuit: () => void
+        /** Agents are the reason Cmdr stays (background mode is off): the body says so. */
+        forAgents?: boolean
     }
 
-    const { onKeepRunning, onQuit }: Props = $props()
+    const { onKeepRunning, onQuit, forAgents = false }: Props = $props()
 </script>
 
 <ModalDialog
@@ -32,7 +34,7 @@
 >
     {#snippet title()}{tString('main.backgroundClose.title')}{/snippet}
 
-    <p id="background-close-body" class="body type-description">{tString('main.backgroundClose.body')}</p>
+    <p id="background-close-body" class="body type-description">{tString(forAgents ? 'main.backgroundClose.bodyAgents' : 'main.backgroundClose.body')}</p>
 
     {#snippet footer()}
         <Button variant="secondary" onclick={onQuit}>{tString('main.backgroundClose.quit')}</Button>
