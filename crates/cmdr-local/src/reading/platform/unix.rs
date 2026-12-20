@@ -49,12 +49,17 @@ pub(crate) fn mode_of(metadata: &Metadata) -> u32 {
 }
 
 /// [`OsFields`] off a POSIX stat, with the arm's own hidden flag.
-pub(crate) fn posix_fields(metadata: &Metadata, flag_hidden: bool) -> OsFields {
+pub(crate) fn posix_fields(
+    metadata: &Metadata,
+    flag_hidden: bool,
+    listed_flags: Option<cmdr_fs::metadata::ListedFlags>,
+) -> OsFields {
     OsFields {
         physical_size: metadata.is_file().then(|| metadata.blocks() * 512),
         permissions: mode_of(metadata),
         owner: get_owner_name(metadata.uid()),
         group: get_group_name(metadata.gid()),
         flag_hidden,
+        listed_flags,
     }
 }

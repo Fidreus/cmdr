@@ -47,6 +47,9 @@ struct FileEntryWire<'a> {
     share_meta: &'a Option<crate::share_meta::ShareMeta>,
     server_meta: &'a Option<crate::server_meta::ServerMeta>,
     in_cold_storage: bool,
+    /// Omitted when `None`: a row with no flags costs no bytes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    listed_flags: Option<crate::metadata::ListedFlags>,
     /// What the row's Size cell shows under each "Size display" setting
     /// ([`FileEntry::shown_sizes`]): the frontend picks one and decides nothing.
     shown_size: ShownSizes,
@@ -91,6 +94,7 @@ impl Serialize for FileEntry {
             share_meta,
             server_meta,
             in_cold_storage,
+            listed_flags,
             // Holds nothing: filled below from the sizes as they are now.
             shown_size: _,
         } = self;
@@ -126,6 +130,7 @@ impl Serialize for FileEntry {
             share_meta,
             server_meta,
             in_cold_storage: *in_cold_storage,
+            listed_flags: *listed_flags,
             shown_size,
         }
         .serialize(serializer)

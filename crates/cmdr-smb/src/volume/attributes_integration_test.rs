@@ -10,7 +10,9 @@
 use super::test_support::*;
 use super::*;
 use cmdr_fs::app_path;
-use cmdr_fs::metadata::{CarriedMetadata, ClassOutcome, MetadataClasses, Unblock, UserFlags};
+use cmdr_fs::metadata::{
+    CarriedMetadata, ClassOutcome, DosAttributes, ListedFlags, MetadataClasses, Unblock, UserFlags,
+};
 use cmdr_fs::volume::{InMemoryVolume, StreamLength, WriteMode};
 
 /// The flags the share's read stream reports for `path`: the copy's own read.
@@ -172,4 +174,56 @@ async fn smb_integration_a_dotfile_is_hidden_by_its_name_not_a_flag() {
     assert_eq!(read_flags(&vol, &dotfile).await, UserFlags::NONE);
 
     ensure_clean(&vol, &base).await;
+}
+
+/// The listing and the stat both report a share's DOS attributes on the row, with no extra round trip:
+/// a Read-only, Hidden file lists as `Dos(READ_ONLY | HIDDEN)`, and a plain one as `Dos` with the
+/// archive bit Samba sets on a new file or none at all, never absent.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "Requires Docker SMB containers (./apps/desktop/test/smb-servers/start.sh)"]
+async fn smb_integration_a_listed_row_carries_its_dos_attributes() {
+    let vol = make_docker_volume().await;
+    let base = test_dir_name();
+    ensure_clean(&vol, &base).await;
+    vol.create_directory(&app_at(vol.root(), &base)).await.unwrap();
+    let locked = format!("{base}/locked.txt");
+    vol.create_file(&app_at(vol.root(), &locked), b"locked").await.unwrap();
+    let plain = format!("{base}/plain.txt");
+    vol.create_file(&app_at(vol.root(), &plain), b"plain").await.unwrap();
+    let set = CarriedMetadata {
+        flags: UserFlags::HIDDEN | UserFlags::LOCKED,
+        ..CarriedMetadata::default()
+    };
+    let report = vol.apply_metadata(&app_at(vol.root(), &locked), &set, None).await;
+    assert_eq!(report.flags, ClassOutcome::Kept, "{report:?}");
+
+    let want = Some(ListedFlags::Dos(DosAttributes::READ_ONLY | DosAttributes::HIDDEN));
+    let listed = vol.list_directory(&app_at(vol.root(), &base), None).await.unwrap();
+    let row = listed.iter().find(|e| e.name == "locked.txt").expect("the locked row");
+    assert_eq!(row.listed_flags.map(mask_archive), want, "the listing");
+    let plain_row = listed.iter().find(|e| e.name == "plain.txt").expect("the plain row");
+    assert!(
+        matches!(plain_row.listed_flags, Some(ListedFlags::Dos(_))),
+        "a plain row is still Dos"
+    );
+
+    let stat = vol.get_metadata(&app_at(vol.root(), &locked)).await.unwrap();
+    assert_eq!(
+        stat.listed_flags.map(mask_archive),
+        want,
+        "the stat (a watcher re-stat)"
+    );
+
+    for path in [&locked] {
+        vol.clear_blockers(&app_at(vol.root(), path)).await;
+    }
+    ensure_clean(&vol, &base).await;
+}
+
+/// Samba sets the archive bit on a new file; the cell is about the other bits.
+fn mask_archive(flags: ListedFlags) -> ListedFlags {
+    match flags {
+        ListedFlags::Dos(dos) => ListedFlags::Dos(dos.without(DosAttributes::ARCHIVE)),
+        other => other,
+    }
 }

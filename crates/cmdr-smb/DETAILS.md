@@ -1146,6 +1146,12 @@ The contract: `crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "Copies
 Locked is the DOS `READONLY` attribute, its Hidden is `HIDDEN` (`mapping.rs`: `user_flags_of`, `attributes_of`).
 Append-only and no-dump have no attribute and drop.
 
+**Listed rows carry the DOS bits too** (`FileEntry.listed_flags`, `mapping.rs`: `dos_flags_of`): both
+`directory_entry_to_file_entry` and `file_info_to_file_entry` read the four bits off the attribute word every listing,
+refresh, and watcher re-stat already receives, as `Dos(...)` (always present, `Dos(NONE)` when none). `is_hidden` is
+untouched (it ignores the DOS Hidden bit). Cell: `attributes_integration_test.rs`'s
+`smb_integration_a_listed_row_carries_its_dos_attributes`.
+
 - **Reads ride the CREATE response a read already gets**: `FileInfo.attributes` on both read paths (`read_stream.rs`),
   so a file's flags cost no frame. A folder has no read, so `folder_metadata` spends one `stat` (`attributes.rs`); the
   app asks only when its destination keeps a folder's flags.

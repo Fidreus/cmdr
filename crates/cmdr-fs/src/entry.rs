@@ -54,6 +54,8 @@ mod label;
 #[cfg(test)]
 mod label_test;
 #[cfg(test)]
+mod listed_flags_test;
+#[cfg(test)]
 mod listed_or_skipped_test;
 mod native;
 mod shown_size;
@@ -329,6 +331,13 @@ pub struct FileEntry {
     /// A restored object still lists as archived: the listing can't tell.
     /// `false` on every other backend.
     pub in_cold_storage: bool,
+    /// The attribute flags this row's own listing reported (`None` where its backend lists none, or a
+    /// local row wears none): BSD user flags on a local macOS row, DOS attributes on an SMB row.
+    /// Filled at no extra I/O, from the stat or directory record the listing already read. The
+    /// wire omits it when `None`, so a plain row pays no bytes. Backend-owned: ❌ never carried
+    /// forward, a watcher re-stat reads fresh ones.
+    #[serde(default)]
+    pub listed_flags: Option<crate::metadata::ListedFlags>,
     /// What the row's Size cell shows under each "Size display" setting (a
     /// folder's from its recursive sizes), plus whether its two sizes differ
     /// enough to warn. The frontend picks the field its setting names and
@@ -449,6 +458,7 @@ impl FileEntry {
             share_meta: None,
             server_meta: None,
             in_cold_storage: false,
+            listed_flags: None,
             shown_size: ShownOnWire,
         }
     }
