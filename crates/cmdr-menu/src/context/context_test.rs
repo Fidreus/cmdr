@@ -682,9 +682,6 @@ fn the_date_popup_checks_the_requested_date_only() {
 check date_sort_menu_right_modified menu.sort.dateModified
 check date_sort_menu_right_created menu.sort.dateCreated checked
 check date_sort_menu_right_added menu.sort.dateAdded
-separator
-check date_sort_menu_right_tags menu.sort.tags
-check date_sort_menu_right_attributes menu.sort.attributes
 "
     );
     // A Name sort, or a search pane in its ranked order, asked for no date.
@@ -729,9 +726,6 @@ fn the_header_popup_carries_the_column_rows_where_asked() {
 check date_sort_menu_left_modified menu.sort.dateModified
 check date_sort_menu_left_created menu.sort.dateCreated
 check date_sort_menu_left_added menu.sort.dateAdded
-separator
-check date_sort_menu_left_tags menu.sort.tags
-check date_sort_menu_left_attributes menu.sort.attributes
 separator
 check header_column_tags_left menu.view.column.tags checked
 check header_column_size_left menu.view.column.size
