@@ -3062,7 +3062,7 @@
     },
     {
       "name": "rename_items",
-      "description": "Rename up to 10,000 items (one volume) by path: renames is a list of {path, newName}, each new name one plain name in the item's own folder, not a path. A person confirms first and sees every old and new name; with nobody to ask, what needs a yes is refused (needsPerson). A taken name is refused (alreadyExists); a swap or a chain in one call works; never replaces anything. A name that would land in credentials, Cmdr's own data, or a place programs start from, and an item that is one of those, are refused (protected, writeProtected). One rename answers renamed; several start an operation (operation_status). operations_rollback can undo it (dryRun's reversibility says). dryRun true plans only.",
+      "description": "Rename up to 10,000 items (one volume) by path: renames is a list of {path, newName}, each new name one plain name in the item's own folder. A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). A taken name is refused (alreadyExists); swaps and chains work; nothing is replaced. Credentials, Cmdr's data, and program-start places are refused (protected, writeProtected). Several renames start an operation (operation_status). operations_rollback undoes it. dryRun plans only.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -3111,7 +3111,7 @@
     },
     {
       "name": "compress_items",
-      "description": "Compress up to 200 items (one volume) into a NEW archive by path: destination is the archive's own path ending in .zip or .7z (or give format to add the ending), and nothing may be there yet (destinationExists). A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). Protected entries in a folder (credentials, .env) stay out of the archive: operation_status outcome.leftOut lists them (null: unknown), so tell the user. operations_rollback removes the archive it made. dryRun true plans only.",
+      "description": "Compress up to 200 items (one volume) into a NEW archive by path: destination is the archive's own path ending in .zip or .7z (or give format to add the ending), and nothing may be there yet (destinationExists). A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). Protected entries (credentials, .env) stay out: operation_status outcome.leftOut lists them (null: unknown), so tell the user. operations_rollback removes the archive. dryRun plans only.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -3161,7 +3161,7 @@
     },
     {
       "name": "move_items",
-      "description": "Move up to 200 items (one volume) into a folder by path. A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) leaves an item whose name is taken where it is; keepBoth lands it as 'name (1)'. Never overwrites or follows a link inside a folder, and a folder meeting a same-named folder stays where it is. A folder holding protected entries (credentials, .env) moves only with the person's yes to them (between volumes they stay behind), and Cmdr's own data never moves: operation_status outcome.leftOut lists what stayed (null: unknown, check the source), so tell the user. operations_rollback can undo it (dryRun's reversibility says). dryRun true plans only.",
+      "description": "Move up to 200 items (one volume) into a folder by path. A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) leaves a taken name where it is; keepBoth lands it as 'name (1)'. Never overwrites or follows a link. A folder holding protected entries (credentials, .env) moves only with the person's yes, and Cmdr's own data never moves: outcome.leftOut lists what stayed (null: unknown); tell the user. operations_rollback can undo it. dryRun plans only.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -3211,7 +3211,7 @@
     },
     {
       "name": "trash_items",
-      "description": "Move up to 200 items (one volume) to the Trash by path, never a permanent delete. A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). A place with no Trash (a network share, a phone, a server, inside an archive) is refused (noTrashHere) and nothing is deleted. A folder holding protected entries (credentials, .env) goes only with the person's yes to them, and Cmdr's own data never does. operations_rollback puts it back (dryRun's reversibility says; on Linux it can't say before). dryRun true plans only.",
+      "description": "Move up to 200 items (one volume) to the Trash by path, never a permanent delete. A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). A place with no Trash (a share, a phone, a server, an archive) is refused (noTrashHere) and nothing is deleted. A folder holding protected entries (credentials, .env) goes only with the person's yes; Cmdr's own data never does. operations_rollback puts it back (dryRun's reversibility says). dryRun plans only.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -3244,7 +3244,7 @@
     },
     {
       "name": "extract_archive",
-      "description": "Extract an archive's entries (zip, tar, 7z, and the like; or a folder inside one, like photos.zip/2026) into a folder by path. A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) or keepBoth; never overwrites or follows a link. Entries named into protected ground (credentials, .env, autostart places) stay in the archive: operation_status outcome.leftOut lists them (null: unknown, check the destination), so tell the user; a top-level one refuses the extract. A password-protected archive refuses (encrypted): tell the user to extract it in Cmdr. archiveEntriesRejected counts names the archive can't land safely (../). operations_rollback can undo it. dryRun true plans only.",
+      "description": "Extract an archive's entries (zip, tar, 7z; or a folder inside one) into a folder by path. A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) or keepBoth; never overwrites. Entries aimed at protected ground (credentials, .env, autostart places) stay in the archive: operation_status outcome.leftOut lists them (null: unknown); tell the user. A password-protected archive refuses (encrypted). operations_rollback can undo it. dryRun plans only.",
       "inputSchema": {
         "type": "object",
         "properties": {

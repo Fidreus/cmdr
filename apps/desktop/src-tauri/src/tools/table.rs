@@ -161,7 +161,7 @@ mcp_tools! {
     },
     "change_attributes" => {
         id: ChangeAttributes,
-        brief: "Open Change attributes prefilled with a permissions or flags change, for a person to confirm.",
+        brief: "Open Change attributes prefilled, for a person to confirm.",
         desc: "Open the Change attributes dialog on a pane's selection (else its cursor item), prefilled with the change you name: mode or symbolic for permissions, macOS flags, DOS attributes, and whether it also reaches inside folders. Only what you name is changed; every other bit keeps each item's own value. A person confirms it, so nothing has happened yet when this returns; operations_rollback undoes a finished run.",
         schema: schemas::change_attributes_schema(),
         subject: SubjectSpec::Pane,
@@ -387,7 +387,7 @@ mcp_tools! {
     },
     "find_copies" => {
         id: FindCopies,
-        brief: "Prove which files elsewhere hold exactly the same bytes as the files you name.",
+        brief: "Find files elsewhere with exactly the same bytes.",
         desc: "For each file (a path plus optional volumeId, up to 20), find the files that hold the same bytes: the drive index finds same-size files, and a byte-for-byte comparison proves each. Searches every connected, indexed volume unless scope names folders; notSearched says what it skipped. Trash, recycle, system, build, and cache folders don't count. notChecked means found but not compared (a cap or budget, see stopped): unproven, never different. Reads bytes but returns none, and changes nothing.",
         schema: schemas::find_copies_schema(),
         subject: SubjectSpec::None,
@@ -893,7 +893,7 @@ mcp_tools! {
     // ── Path-addressed jobs (`cmdr-agent-tools`) ────────────────────────────
     "operation_status" => {
         id: OperationStatus,
-        brief: "Check one operation by id, or wait for it to finish.",
+        brief: "Check an operation by id, or wait for it.",
         desc: "One operation's state by id: queued, running, paused, settled, or unknown, with its progress (sizes spoken too), any question it's stopped on (pendingQuestion), how it ended (outcome), and rollbackState from the journal (pending until it settles). waitSeconds (up to 55) waits until it settles or stops on a question; a wait that runs out answers waited: timedOut. Ids come from operations_list or cmdr://state operations.",
         schema: cmdr_agent_tools::schemas::operation_status(),
         subject: SubjectSpec::Operation("operationId"),
@@ -905,7 +905,7 @@ mcp_tools! {
     // ── Path-addressed writes (`cmdr-agent-tools`) ──────────────────────────
     "create_folder" => {
         id: CreateFolder,
-        brief: "Create a folder by path, with no pane or dialog.",
+        brief: "Create a folder by path.",
         desc: "Create one new, empty folder in a folder, by path: parent (plus volumeId off the default volume) and a name: one name, not a path. No pane, no dialog. A taken or unacceptable name is refused with a token (alreadyExists, nameNotAllowed, nameEmpty) and nothing is created. Answers the new location and an operationId; operations_rollback undoes it. Inside a zip it runs as an operation of its own (operation_status) with no undo. dryRun true answers the plan and creates nothing.",
         schema: cmdr_agent_tools::schemas::create_folder(),
         subject: SubjectSpec::None,
@@ -915,7 +915,7 @@ mcp_tools! {
     },
     "create_file" => {
         id: CreateFile,
-        brief: "Create an empty file by path, with no pane or dialog.",
+        brief: "Create an empty file by path.",
         desc: "Create one new, empty file in a folder, by path: parent (plus volumeId off the default volume) and a name: one name, not a path. No pane, no dialog. A taken or unacceptable name is refused with a token (alreadyExists, nameNotAllowed, nameEmpty) and nothing is created. Answers the new location and an operationId; operations_rollback undoes it. Inside a zip it runs as an operation of its own (operation_status) with no undo. dryRun true answers the plan and creates nothing.",
         schema: cmdr_agent_tools::schemas::create_file(),
         subject: SubjectSpec::None,
@@ -925,7 +925,7 @@ mcp_tools! {
     },
     "tag_items" => {
         id: TagItems,
-        brief: "Set, flip, or clear macOS Finder color tags on files by path. operations_rollback undoes it.",
+        brief: "Set, flip, or clear Finder color tags by path.",
         desc: "Change macOS Finder color tags on up to 200 files by path, on one volume. set makes the colors exactly those given (colorless tags stay); toggle flips each color; clear removes every tag. Answers how many changed and an operationId; operations_rollback puts every file's prior tags back. A file whose tags can't be read whole is left alone and named; if all are, the call is refused (nothingTagged). dryRun true answers which files it would tag and changes nothing.",
         schema: cmdr_agent_tools::schemas::tag_items(),
         subject: SubjectSpec::None,
@@ -936,7 +936,7 @@ mcp_tools! {
     },
     "copy_items" => {
         id: CopyItems,
-        brief: "Copy files and folders into a folder by path. A person confirms first.",
+        brief: "Copy items into a folder by path; a person confirms.",
         desc: "Copy up to 200 items (one volume) into a folder by path. A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) or keepBoth; never overwrites or follows a link inside a folder. Protected entries in a folder (credentials, .env) stay behind: operation_status outcome.leftOut lists them (null: unknown, check the destination), so tell the user. operations_rollback can undo it (dryRun's reversibility says). dryRun true plans only.",
         schema: cmdr_agent_tools::schemas::copy_items(),
         subject: SubjectSpec::None,
@@ -947,8 +947,8 @@ mcp_tools! {
     },
     "rename_items" => {
         id: RenameItems,
-        brief: "Rename files and folders by path, each in its own folder. A person confirms first.",
-        desc: "Rename up to 10,000 items (one volume) by path: renames is a list of {path, newName}, each new name one plain name in the item's own folder, not a path. A person confirms first and sees every old and new name; with nobody to ask, what needs a yes is refused (needsPerson). A taken name is refused (alreadyExists); a swap or a chain in one call works; never replaces anything. A name that would land in credentials, Cmdr's own data, or a place programs start from, and an item that is one of those, are refused (protected, writeProtected). One rename answers renamed; several start an operation (operation_status). operations_rollback can undo it (dryRun's reversibility says). dryRun true plans only.",
+        brief: "Rename items by path; a person confirms.",
+        desc: "Rename up to 10,000 items (one volume) by path: renames is a list of {path, newName}, each new name one plain name in the item's own folder. A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). A taken name is refused (alreadyExists); swaps and chains work; nothing is replaced. Credentials, Cmdr's data, and program-start places are refused (protected, writeProtected). Several renames start an operation (operation_status). operations_rollback undoes it. dryRun plans only.",
         schema: cmdr_agent_tools::schemas::rename_items(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,
@@ -958,8 +958,8 @@ mcp_tools! {
     },
     "compress_items" => {
         id: CompressItems,
-        brief: "Compress files and folders into a new zip or 7z by path. A person confirms first.",
-        desc: "Compress up to 200 items (one volume) into a NEW archive by path: destination is the archive's own path ending in .zip or .7z (or give format to add the ending), and nothing may be there yet (destinationExists). A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). Protected entries in a folder (credentials, .env) stay out of the archive: operation_status outcome.leftOut lists them (null: unknown), so tell the user. operations_rollback removes the archive it made. dryRun true plans only.",
+        brief: "Compress items into a zip or 7z by path; a person confirms.",
+        desc: "Compress up to 200 items (one volume) into a NEW archive by path: destination is the archive's own path ending in .zip or .7z (or give format to add the ending), and nothing may be there yet (destinationExists). A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). Protected entries (credentials, .env) stay out: operation_status outcome.leftOut lists them (null: unknown), so tell the user. operations_rollback removes the archive. dryRun plans only.",
         schema: cmdr_agent_tools::schemas::compress_items(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,
@@ -969,8 +969,8 @@ mcp_tools! {
     },
     "move_items" => {
         id: MoveItems,
-        brief: "Move files and folders into a folder by path. A person confirms first.",
-        desc: "Move up to 200 items (one volume) into a folder by path. A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) leaves an item whose name is taken where it is; keepBoth lands it as 'name (1)'. Never overwrites or follows a link inside a folder, and a folder meeting a same-named folder stays where it is. A folder holding protected entries (credentials, .env) moves only with the person's yes to them (between volumes they stay behind), and Cmdr's own data never moves: operation_status outcome.leftOut lists what stayed (null: unknown, check the source), so tell the user. operations_rollback can undo it (dryRun's reversibility says). dryRun true plans only.",
+        brief: "Move items into a folder by path; a person confirms.",
+        desc: "Move up to 200 items (one volume) into a folder by path. A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) leaves a taken name where it is; keepBoth lands it as 'name (1)'. Never overwrites or follows a link. A folder holding protected entries (credentials, .env) moves only with the person's yes, and Cmdr's own data never moves: outcome.leftOut lists what stayed (null: unknown); tell the user. operations_rollback can undo it. dryRun plans only.",
         schema: cmdr_agent_tools::schemas::move_items(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,
@@ -980,8 +980,8 @@ mcp_tools! {
     },
     "trash_items" => {
         id: TrashItems,
-        brief: "Move files and folders to the Trash by path. A person confirms first.",
-        desc: "Move up to 200 items (one volume) to the Trash by path, never a permanent delete. A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). A place with no Trash (a network share, a phone, a server, inside an archive) is refused (noTrashHere) and nothing is deleted. A folder holding protected entries (credentials, .env) goes only with the person's yes to them, and Cmdr's own data never does. operations_rollback puts it back (dryRun's reversibility says; on Linux it can't say before). dryRun true plans only.",
+        brief: "Trash items by path; a person confirms.",
+        desc: "Move up to 200 items (one volume) to the Trash by path, never a permanent delete. A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). A place with no Trash (a share, a phone, a server, an archive) is refused (noTrashHere) and nothing is deleted. A folder holding protected entries (credentials, .env) goes only with the person's yes; Cmdr's own data never does. operations_rollback puts it back (dryRun's reversibility says). dryRun plans only.",
         schema: cmdr_agent_tools::schemas::trash_items(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,
@@ -991,8 +991,8 @@ mcp_tools! {
     },
     "extract_archive" => {
         id: ExtractArchive,
-        brief: "Extract an archive (or a folder inside one) into a folder by path. A person confirms first.",
-        desc: "Extract an archive's entries (zip, tar, 7z, and the like; or a folder inside one, like photos.zip/2026) into a folder by path. A person confirms first and sees what you named; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) or keepBoth; never overwrites or follows a link. Entries named into protected ground (credentials, .env, autostart places) stay in the archive: operation_status outcome.leftOut lists them (null: unknown, check the destination), so tell the user; a top-level one refuses the extract. A password-protected archive refuses (encrypted): tell the user to extract it in Cmdr. archiveEntriesRejected counts names the archive can't land safely (../). operations_rollback can undo it. dryRun true plans only.",
+        brief: "Extract an archive into a folder by path; a person confirms.",
+        desc: "Extract an archive's entries (zip, tar, 7z; or a folder inside one) into a folder by path. A person confirms first; with nobody to ask, what needs a yes is refused (needsPerson). onConflict skip (default) or keepBoth; never overwrites. Entries aimed at protected ground (credentials, .env, autostart places) stay in the archive: operation_status outcome.leftOut lists them (null: unknown); tell the user. A password-protected archive refuses (encrypted). operations_rollback can undo it. dryRun plans only.",
         schema: cmdr_agent_tools::schemas::extract_archive(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,
