@@ -792,9 +792,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.enterDescription": "Co udělá klávesa Enter na archivu: {extensions}.",
+  "settings.archives.zip.enterDescription": "Co udělá klávesa Enter na archivu.",
   "@settings.archives.zip.enterDescription": {
-    "sourceHash": "1d89619"
+    "sourceHash": "e9ca85b"
   },
   "settings.archives.ooxml.label": "Dokumenty a balíčky",
   "@settings.archives.ooxml.label": {
@@ -804,9 +804,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.enterDescription": "Co udělá klávesa Enter na dokumentu nebo balíčku: {extensions}.",
+  "settings.archives.ooxml.enterDescription": "Co udělá klávesa Enter na dokumentu nebo balíčku.",
   "@settings.archives.ooxml.enterDescription": {
-    "sourceHash": "49b687f"
+    "sourceHash": "e4b3ec4"
   },
   "settings.archives.bundle.label": "Balíky aplikací",
   "@settings.archives.bundle.label": {
@@ -816,9 +816,9 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.enterDescription": "Co udělá klávesa Enter na balíku aplikace: {extensions}.",
+  "settings.archives.bundle.enterDescription": "Co udělá klávesa Enter na balíku aplikace.",
   "@settings.archives.bundle.enterDescription": {
-    "sourceHash": "f09889d"
+    "sourceHash": "8c5054f"
   },
   "settings.archiveExtensions.zip.label": "Přípony archivů",
   "@settings.archiveExtensions.zip.label": {

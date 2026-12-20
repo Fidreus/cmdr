@@ -51,6 +51,10 @@
   "@fileOperations.delete.archiveWarningRest": {
     "sourceHash": "5fa93f5"
   },
+  "fileOperations.archive.signedPackageWarning": "Al cambiar un paquete firmado se quita su firma, así que puede que no se instale ni se ejecute hasta que se vuelva a firmar.",
+  "@fileOperations.archive.signedPackageWarning": {
+    "sourceHash": "25cecc3"
+  },
   "fileOperations.trash.undoAction": "Deshacer",
   "@fileOperations.trash.undoAction": {
     "sourceHash": "a8283ad"

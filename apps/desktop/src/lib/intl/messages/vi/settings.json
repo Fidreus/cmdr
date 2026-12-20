@@ -792,9 +792,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.enterDescription": "Nhấn Enter sẽ làm gì với tệp nén: {extensions}.",
+  "settings.archives.zip.enterDescription": "Nhấn Enter sẽ làm gì với tệp nén.",
   "@settings.archives.zip.enterDescription": {
-    "sourceHash": "1d89619"
+    "sourceHash": "e9ca85b"
   },
   "settings.archives.ooxml.label": "Tài liệu và gói",
   "@settings.archives.ooxml.label": {
@@ -804,9 +804,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.enterDescription": "Nhấn Enter sẽ làm gì với tài liệu hoặc gói: {extensions}.",
+  "settings.archives.ooxml.enterDescription": "Nhấn Enter sẽ làm gì với tài liệu hoặc gói.",
   "@settings.archives.ooxml.enterDescription": {
-    "sourceHash": "49b687f"
+    "sourceHash": "e4b3ec4"
   },
   "settings.archives.bundle.label": "Gói ứng dụng",
   "@settings.archives.bundle.label": {
@@ -816,9 +816,9 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.enterDescription": "Nhấn Enter sẽ làm gì với gói ứng dụng: {extensions}.",
+  "settings.archives.bundle.enterDescription": "Nhấn Enter sẽ làm gì với gói ứng dụng.",
   "@settings.archives.bundle.enterDescription": {
-    "sourceHash": "f09889d"
+    "sourceHash": "8c5054f"
   },
   "settings.archiveExtensions.zip.label": "Đuôi của tệp nén",
   "@settings.archiveExtensions.zip.label": {

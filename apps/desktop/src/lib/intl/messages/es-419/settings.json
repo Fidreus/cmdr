@@ -55,17 +55,17 @@
   "@settings.listing.directorySortMode.disabledReason": {
     "sourceHash": "2d38158"
   },
-  "settings.archives.zip.enterDescription": "Qué hace presionar Intro en un archivo comprimido: {extensions}.",
+  "settings.archives.zip.enterDescription": "Qué hace presionar Intro en un archivo comprimido.",
   "@settings.archives.zip.enterDescription": {
-    "sourceHash": "a89089e"
+    "sourceHash": "7970736"
   },
-  "settings.archives.ooxml.enterDescription": "Qué hace presionar Intro en un documento o paquete de app: {extensions}.",
+  "settings.archives.ooxml.enterDescription": "Qué hace presionar Intro en un documento o paquete de app.",
   "@settings.archives.ooxml.enterDescription": {
-    "sourceHash": "8794e97"
+    "sourceHash": "aeaa65b"
   },
-  "settings.archives.bundle.enterDescription": "Qué hace presionar Intro en un paquete de app: {extensions}.",
+  "settings.archives.bundle.enterDescription": "Qué hace presionar Intro en un paquete de app.",
   "@settings.archives.bundle.enterDescription": {
-    "sourceHash": "7fc32ad"
+    "sourceHash": "60f6a5e"
   },
   "settings.behavior.archiveExtensions.zip.keywords": "extensión de archivo, tipo de archivo, terminación, sufijo, formato, agregar, añadir, quitar, borrar, lista, comprimido",
   "@settings.behavior.archiveExtensions.zip.keywords": {

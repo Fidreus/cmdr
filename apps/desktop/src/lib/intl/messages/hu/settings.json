@@ -794,9 +794,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.enterDescription": "Mit tesz az Enter egy archívumon: {extensions}.",
+  "settings.archives.zip.enterDescription": "Mit tesz az Enter egy archívumon.",
   "@settings.archives.zip.enterDescription": {
-    "sourceHash": "1d89619"
+    "sourceHash": "e9ca85b"
   },
   "settings.archives.ooxml.label": "Dokumentumok és csomagok",
   "@settings.archives.ooxml.label": {
@@ -806,9 +806,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.enterDescription": "Mit tesz az Enter egy dokumentumon vagy csomagon: {extensions}.",
+  "settings.archives.ooxml.enterDescription": "Mit tesz az Enter egy dokumentumon vagy csomagon.",
   "@settings.archives.ooxml.enterDescription": {
-    "sourceHash": "49b687f"
+    "sourceHash": "e4b3ec4"
   },
   "settings.archives.bundle.label": "Alkalmazáscsomagok",
   "@settings.archives.bundle.label": {
@@ -818,9 +818,9 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.enterDescription": "Mit tesz az Enter egy alkalmazáscsomagon: {extensions}.",
+  "settings.archives.bundle.enterDescription": "Mit tesz az Enter egy alkalmazáscsomagon.",
   "@settings.archives.bundle.enterDescription": {
-    "sourceHash": "f09889d"
+    "sourceHash": "8c5054f"
   },
   "settings.archiveExtensions.zip.label": "Archívumok kiterjesztései",
   "@settings.archiveExtensions.zip.label": {

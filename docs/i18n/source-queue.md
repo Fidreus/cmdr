@@ -269,6 +269,10 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - `settings.archiveExtensions.problem.reserved` says Cmdr "already browses" .exe files, a capability phrased as an
   ongoing act; "can already browse inside" would say it. de, vi, zh, and zh-Hant wrote "can"; cs, es, hu, pt, ru, uk,
   vi, zh, and zh-Hant added "inside" or "the contents", after `fileExplorer.open.ruleSet.messageEnterBrowses`. (all 13)
+- `fileOperations.archive.signedPackageWarning` (#2134): its "removes" trips the `remove` ruling (taking an item out of
+  a list), so uk, vi, zh, and zh-Hant took that verb where "loses its signature" reads more naturally (uk `видалено`, vi
+  `làm mất`, zh `使签名失效`). Add a key-scoped `notMatch`. The `signature` ruling defines SMB reply signing only; widen
+  it to code signing. "Run" (an app or program) has no ruling, so each locale picked its own verb. (all)
 
 ## For the next translator pass
 
@@ -535,3 +539,6 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   verb (de `sieht … durch` for `durchsehen`), so the value went to `kann … durchsehen`; writing 14 `values.json` files
   took a one-off Python writer, where `i18n:apply` taking one multi-language values file would do;
   `i18n:values --lang all` was the catalog-wide lookup the previous entry asks for, worth naming in the brief.
+- Signed-package warning batch (#2134, one translator, `--lang all`): the termbase matcher misses a split verb whose
+  object sits inside it (sv `tas signaturen bort`), as with de and nl separable verbs, which forced a rewording; and
+  `i18n:apply` reports "restamped" for a value it actually changed, which reads like a keep. (sv, all)

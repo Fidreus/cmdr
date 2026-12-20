@@ -793,9 +793,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.enterDescription": "在封存檔上按 Enter 鍵時的行為：{extensions}。",
+  "settings.archives.zip.enterDescription": "在封存檔上按 Enter 鍵時的行為。",
   "@settings.archives.zip.enterDescription": {
-    "sourceHash": "1d89619"
+    "sourceHash": "e9ca85b"
   },
   "settings.archives.ooxml.label": "文件和套件",
   "@settings.archives.ooxml.label": {
@@ -805,9 +805,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.enterDescription": "在文件或套件上按 Enter 鍵時的行為：{extensions}。",
+  "settings.archives.ooxml.enterDescription": "在文件或套件上按 Enter 鍵時的行為。",
   "@settings.archives.ooxml.enterDescription": {
-    "sourceHash": "49b687f"
+    "sourceHash": "e4b3ec4"
   },
   "settings.archives.bundle.label": "App 套件",
   "@settings.archives.bundle.label": {
@@ -817,9 +817,9 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.enterDescription": "在 App 套件上按 Enter 鍵時的行為：{extensions}。",
+  "settings.archives.bundle.enterDescription": "在 App 套件上按 Enter 鍵時的行為。",
   "@settings.archives.bundle.enterDescription": {
-    "sourceHash": "f09889d"
+    "sourceHash": "8c5054f"
   },
   "settings.archiveExtensions.zip.label": "封存檔副檔名",
   "@settings.archiveExtensions.zip.label": {

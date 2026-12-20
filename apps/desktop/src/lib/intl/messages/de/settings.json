@@ -796,9 +796,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.enterDescription": "Was die Eingabetaste bei einem Archiv bewirkt: {extensions}.",
+  "settings.archives.zip.enterDescription": "Was die Eingabetaste bei einem Archiv bewirkt.",
   "@settings.archives.zip.enterDescription": {
-    "sourceHash": "1d89619"
+    "sourceHash": "e9ca85b"
   },
   "settings.archives.ooxml.label": "Dokumente und Pakete",
   "@settings.archives.ooxml.label": {
@@ -808,9 +808,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.enterDescription": "Was die Eingabetaste bei einem Dokument oder Paket bewirkt: {extensions}.",
+  "settings.archives.ooxml.enterDescription": "Was die Eingabetaste bei einem Dokument oder Paket bewirkt.",
   "@settings.archives.ooxml.enterDescription": {
-    "sourceHash": "49b687f"
+    "sourceHash": "e4b3ec4"
   },
   "settings.archives.bundle.label": "App-Pakete",
   "@settings.archives.bundle.label": {
@@ -820,9 +820,9 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.enterDescription": "Was die Eingabetaste bei einem App-Paket bewirkt: {extensions}.",
+  "settings.archives.bundle.enterDescription": "Was die Eingabetaste bei einem App-Paket bewirkt.",
   "@settings.archives.bundle.enterDescription": {
-    "sourceHash": "f09889d"
+    "sourceHash": "8c5054f"
   },
   "settings.archiveExtensions.zip.label": "Endungen für Archive",
   "@settings.archiveExtensions.zip.label": {

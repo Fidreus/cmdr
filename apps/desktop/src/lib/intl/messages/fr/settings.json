@@ -797,9 +797,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.enterDescription": "Ce que fait la touche Entrée sur une archive : {extensions}.",
+  "settings.archives.zip.enterDescription": "Ce que fait la touche Entrée sur une archive.",
   "@settings.archives.zip.enterDescription": {
-    "sourceHash": "1d89619"
+    "sourceHash": "e9ca85b"
   },
   "settings.archives.ooxml.label": "Documents et paquets",
   "@settings.archives.ooxml.label": {
@@ -809,9 +809,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.enterDescription": "Ce que fait la touche Entrée sur un document ou un paquet : {extensions}.",
+  "settings.archives.ooxml.enterDescription": "Ce que fait la touche Entrée sur un document ou un paquet.",
   "@settings.archives.ooxml.enterDescription": {
-    "sourceHash": "49b687f"
+    "sourceHash": "e4b3ec4"
   },
   "settings.archives.bundle.label": "Paquets d’application",
   "@settings.archives.bundle.label": {
@@ -821,9 +821,9 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.enterDescription": "Ce que fait la touche Entrée sur un paquet d’application : {extensions}.",
+  "settings.archives.bundle.enterDescription": "Ce que fait la touche Entrée sur un paquet d’application.",
   "@settings.archives.bundle.enterDescription": {
-    "sourceHash": "f09889d"
+    "sourceHash": "8c5054f"
   },
   "settings.archiveExtensions.zip.label": "Extensions des archives",
   "@settings.archiveExtensions.zip.label": {

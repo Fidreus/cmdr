@@ -795,9 +795,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.enterDescription": "O que pressionar Enter faz em um arquivo compactado: {extensions}.",
+  "settings.archives.zip.enterDescription": "O que pressionar Enter faz em um arquivo compactado.",
   "@settings.archives.zip.enterDescription": {
-    "sourceHash": "1d89619"
+    "sourceHash": "e9ca85b"
   },
   "settings.archives.ooxml.label": "Documentos e pacotes",
   "@settings.archives.ooxml.label": {
@@ -807,9 +807,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.enterDescription": "O que pressionar Enter faz em um documento ou pacote: {extensions}.",
+  "settings.archives.ooxml.enterDescription": "O que pressionar Enter faz em um documento ou pacote.",
   "@settings.archives.ooxml.enterDescription": {
-    "sourceHash": "49b687f"
+    "sourceHash": "e4b3ec4"
   },
   "settings.archives.bundle.label": "Pacotes de aplicativo",
   "@settings.archives.bundle.label": {
@@ -819,9 +819,9 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.enterDescription": "O que pressionar Enter faz em um pacote de aplicativo: {extensions}.",
+  "settings.archives.bundle.enterDescription": "O que pressionar Enter faz em um pacote de aplicativo.",
   "@settings.archives.bundle.enterDescription": {
-    "sourceHash": "f09889d"
+    "sourceHash": "8c5054f"
   },
   "settings.archiveExtensions.zip.label": "Extensões de arquivos compactados",
   "@settings.archiveExtensions.zip.label": {
