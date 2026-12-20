@@ -408,6 +408,26 @@
   "@ui.toolAsk.pathWrite.undoUnknown": {
     "sourceHash": "dcf00f7"
   },
+  "ui.toolAsk.rollback.title": "Visszagörgetsz egy műveletet?",
+  "@ui.toolAsk.rollback.title": {
+    "sourceHash": "40593b0"
+  },
+  "ui.toolAsk.rollback.body": "Egy ágens szeretné visszagörgetni ezt a műveletet: {summary}",
+  "@ui.toolAsk.rollback.body": {
+    "sourceHash": "142b7c9"
+  },
+  "ui.toolAsk.rollback.startedBy": "Elindította: {who}",
+  "@ui.toolAsk.rollback.startedBy": {
+    "sourceHash": "2445d8d"
+  },
+  "ui.toolAsk.rollback.rest": "Egy részét már visszagörgették, így ez a többit görgeti vissza.",
+  "@ui.toolAsk.rollback.rest": {
+    "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.rollback.safety": "Ami azóta megváltozott, vagy aminek a régi helye foglalt, a helyén marad. Semmi sem lesz felülírva.",
+  "@ui.toolAsk.rollback.safety": {
+    "sourceHash": "a103b39"
+  },
   "ui.dialogBoundary.closedToast": "A párbeszédablak problémába ütközött, ezért bezártuk. Kérlek, próbáld újra.",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"

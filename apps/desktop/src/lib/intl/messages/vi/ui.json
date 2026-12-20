@@ -408,6 +408,26 @@
   "@ui.toolAsk.pathWrite.undoUnknown": {
     "sourceHash": "dcf00f7"
   },
+  "ui.toolAsk.rollback.title": "Hoàn tác một thao tác?",
+  "@ui.toolAsk.rollback.title": {
+    "sourceHash": "40593b0"
+  },
+  "ui.toolAsk.rollback.body": "Một tác nhân muốn hoàn tác thao tác này: {summary}",
+  "@ui.toolAsk.rollback.body": {
+    "sourceHash": "142b7c9"
+  },
+  "ui.toolAsk.rollback.startedBy": "Bắt đầu bởi: {who}",
+  "@ui.toolAsk.rollback.startedBy": {
+    "sourceHash": "2445d8d"
+  },
+  "ui.toolAsk.rollback.rest": "Một phần đã được hoàn tác, nên lần này sẽ xử lý phần còn lại.",
+  "@ui.toolAsk.rollback.rest": {
+    "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.rollback.safety": "Mọi thứ đã thay đổi từ đó, hoặc có chỗ cũ đã bị chiếm, sẽ nằm nguyên chỗ cũ. Không có gì bị ghi đè.",
+  "@ui.toolAsk.rollback.safety": {
+    "sourceHash": "a103b39"
+  },
   "ui.dialogBoundary.closedToast": "Hộp thoại đó gặp sự cố nên chúng tôi đã đóng lại. Hãy thử lại.",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"

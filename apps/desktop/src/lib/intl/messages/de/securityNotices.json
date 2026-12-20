@@ -62,5 +62,21 @@
   "securityNotices.updateNotGenuine.openWebsite": "getcmdr.com öffnen",
   "@securityNotices.updateNotGenuine.openWebsite": {
     "sourceHash": "077f325"
+  },
+  "securityNotices.agentGrantsOff.title": "Agenten erhalten in dieser Kopie von Cmdr keinen Zugriff",
+  "@securityNotices.agentGrantsOff.title": {
+    "sourceHash": "babf22a"
+  },
+  "securityNotices.agentGrantsOff.body": "Agenten erhalten in dieser Kopie von Cmdr keinen Zugriff, daher kommen ihre Aufrufe nicht durch.",
+  "@securityNotices.agentGrantsOff.body": {
+    "sourceHash": "8221067"
+  },
+  "securityNotices.agentGrantsSetAside.title": "Cmdr hat beiseitegelegt, was Agenten dürfen",
+  "@securityNotices.agentGrantsSetAside.title": {
+    "sourceHash": "4dc772a"
+  },
+  "securityNotices.agentGrantsSetAside.body": "Cmdr konnte nicht lesen, was Agenten dürfen, und hat es deshalb beiseitegelegt. Erlaube es jedem Agenten erneut, wenn er fragt.",
+  "@securityNotices.agentGrantsSetAside.body": {
+    "sourceHash": "ed3d6ae"
   }
 }

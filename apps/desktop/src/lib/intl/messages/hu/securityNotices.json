@@ -62,5 +62,21 @@
   "securityNotices.updateNotGenuine.openWebsite": "A getcmdr.com megnyitása",
   "@securityNotices.updateNotGenuine.openWebsite": {
     "sourceHash": "077f325"
+  },
+  "securityNotices.agentGrantsOff.title": "Az ágensek nem kaphatnak hozzáférést a Cmdr ebben a példányában",
+  "@securityNotices.agentGrantsOff.title": {
+    "sourceHash": "babf22a"
+  },
+  "securityNotices.agentGrantsOff.body": "Az ágensek nem kaphatnak hozzáférést a Cmdr ebben a példányában, ezért a hívásaik nem jutnak át.",
+  "@securityNotices.agentGrantsOff.body": {
+    "sourceHash": "8221067"
+  },
+  "securityNotices.agentGrantsSetAside.title": "A Cmdr félretette, mit tehetnek az ágensek",
+  "@securityNotices.agentGrantsSetAside.title": {
+    "sourceHash": "4dc772a"
+  },
+  "securityNotices.agentGrantsSetAside.body": "A Cmdr nem tudta beolvasni, mit tehetnek az ágensek, ezért félretette. Minden ágenst engedélyezz újra, amikor kéri.",
+  "@securityNotices.agentGrantsSetAside.body": {
+    "sourceHash": "ed3d6ae"
   }
 }

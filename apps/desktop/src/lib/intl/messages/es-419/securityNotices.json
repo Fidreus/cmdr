@@ -42,5 +42,13 @@
   "securityNotices.updateNotGenuine.body": "Todas las actualizaciones tienen que llevar la firma de Cmdr, y esta no la lleva. No se instaló nada y tu Cmdr actual está intacto. Descarga la versión más reciente desde getcmdr.com y, por favor, cuéntaselo a David: puede que alguien esté manipulando las actualizaciones.",
   "@securityNotices.updateNotGenuine.body": {
     "sourceHash": "9af9fb9"
+  },
+  "securityNotices.agentGrantsSetAside.title": "Cmdr apartó lo que pueden hacer los agentes",
+  "@securityNotices.agentGrantsSetAside.title": {
+    "sourceHash": "42bd8d1"
+  },
+  "securityNotices.agentGrantsSetAside.body": "Cmdr no pudo leer lo que pueden hacer los agentes, así que lo apartó. Vuelve a dar permiso a cada agente cuando te lo pida.",
+  "@securityNotices.agentGrantsSetAside.body": {
+    "sourceHash": "08f3bec"
   }
 }

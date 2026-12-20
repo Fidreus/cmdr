@@ -407,6 +407,26 @@
   "@ui.toolAsk.pathWrite.undoUnknown": {
     "sourceHash": "dcf00f7"
   },
+  "ui.toolAsk.rollback.title": "要回滚一项操作吗？",
+  "@ui.toolAsk.rollback.title": {
+    "sourceHash": "40593b0"
+  },
+  "ui.toolAsk.rollback.body": "有个代理想回滚这项操作：{summary}",
+  "@ui.toolAsk.rollback.body": {
+    "sourceHash": "142b7c9"
+  },
+  "ui.toolAsk.rollback.startedBy": "发起者：{who}",
+  "@ui.toolAsk.rollback.startedBy": {
+    "sourceHash": "2445d8d"
+  },
+  "ui.toolAsk.rollback.rest": "其中一部分已经回滚，这次会处理剩下的部分。",
+  "@ui.toolAsk.rollback.rest": {
+    "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.rollback.safety": "之后有变化的项目，或原位置已被占用的项目，都会留在原处。不会覆盖任何文件。",
+  "@ui.toolAsk.rollback.safety": {
+    "sourceHash": "a103b39"
+  },
   "ui.dialogBoundary.closedToast": "对话框遇到了问题，所以我们把它关闭了。请重试。",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"

@@ -408,6 +408,26 @@
   "@ui.toolAsk.pathWrite.undoUnknown": {
     "sourceHash": "dcf00f7"
   },
+  "ui.toolAsk.rollback.title": "Откатить операцию?",
+  "@ui.toolAsk.rollback.title": {
+    "sourceHash": "40593b0"
+  },
+  "ui.toolAsk.rollback.body": "Агент хочет откатить эту операцию: {summary}",
+  "@ui.toolAsk.rollback.body": {
+    "sourceHash": "142b7c9"
+  },
+  "ui.toolAsk.rollback.startedBy": "Кто запустил: {who}",
+  "@ui.toolAsk.rollback.startedBy": {
+    "sourceHash": "2445d8d"
+  },
+  "ui.toolAsk.rollback.rest": "Часть уже откатили, поэтому теперь откатывается остальное.",
+  "@ui.toolAsk.rollback.rest": {
+    "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.rollback.safety": "Все, что с тех пор изменилось или чье прежнее место занято, остается на месте. Ничего не перезаписывается.",
+  "@ui.toolAsk.rollback.safety": {
+    "sourceHash": "a103b39"
+  },
   "ui.dialogBoundary.closedToast": "В диалоговом окне возникла проблема, поэтому мы его закрыли. Попробуйте еще раз.",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"

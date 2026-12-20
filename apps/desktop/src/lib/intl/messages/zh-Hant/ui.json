@@ -407,6 +407,26 @@
   "@ui.toolAsk.pathWrite.undoUnknown": {
     "sourceHash": "dcf00f7"
   },
+  "ui.toolAsk.rollback.title": "要復原一項操作嗎？",
+  "@ui.toolAsk.rollback.title": {
+    "sourceHash": "40593b0"
+  },
+  "ui.toolAsk.rollback.body": "有個代理程式想要復原這項操作：{summary}",
+  "@ui.toolAsk.rollback.body": {
+    "sourceHash": "142b7c9"
+  },
+  "ui.toolAsk.rollback.startedBy": "發起者：{who}",
+  "@ui.toolAsk.rollback.startedBy": {
+    "sourceHash": "2445d8d"
+  },
+  "ui.toolAsk.rollback.rest": "其中一部分已經復原，這次會處理剩下的部分。",
+  "@ui.toolAsk.rollback.rest": {
+    "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.rollback.safety": "之後有變化的項目，或原本位置已被佔用的項目，都會留在原處。不會覆寫任何檔案。",
+  "@ui.toolAsk.rollback.safety": {
+    "sourceHash": "a103b39"
+  },
   "ui.dialogBoundary.closedToast": "對話方塊遇到了問題，所以我們把它關閉了。請再試一次。",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"

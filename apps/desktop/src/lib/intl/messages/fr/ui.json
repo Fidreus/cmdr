@@ -409,6 +409,26 @@
   "@ui.toolAsk.pathWrite.undoUnknown": {
     "sourceHash": "dcf00f7"
   },
+  "ui.toolAsk.rollback.title": "Revenir en arrière sur une opération ?",
+  "@ui.toolAsk.rollback.title": {
+    "sourceHash": "40593b0"
+  },
+  "ui.toolAsk.rollback.body": "Un agent veut revenir en arrière sur cette opération : {summary}",
+  "@ui.toolAsk.rollback.body": {
+    "sourceHash": "142b7c9"
+  },
+  "ui.toolAsk.rollback.startedBy": "Lancée par : {who}",
+  "@ui.toolAsk.rollback.startedBy": {
+    "sourceHash": "2445d8d"
+  },
+  "ui.toolAsk.rollback.rest": "Le retour en arrière a déjà été fait pour une partie, celui-ci traite donc le reste.",
+  "@ui.toolAsk.rollback.rest": {
+    "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.rollback.safety": "Tout ce qui a changé depuis, ou dont l’ancien emplacement est occupé, reste où il est. Rien n’est écrasé.",
+  "@ui.toolAsk.rollback.safety": {
+    "sourceHash": "a103b39"
+  },
   "ui.dialogBoundary.closedToast": "Cette boîte de dialogue a rencontré un problème, nous l’avons donc fermée. Réessayez.",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"

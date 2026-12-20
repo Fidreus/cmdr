@@ -408,6 +408,26 @@
   "@ui.toolAsk.pathWrite.undoUnknown": {
     "sourceHash": "dcf00f7"
   },
+  "ui.toolAsk.rollback.title": "Een bewerking terugdraaien?",
+  "@ui.toolAsk.rollback.title": {
+    "sourceHash": "40593b0"
+  },
+  "ui.toolAsk.rollback.body": "Een agent wil deze bewerking terugdraaien: {summary}",
+  "@ui.toolAsk.rollback.body": {
+    "sourceHash": "142b7c9"
+  },
+  "ui.toolAsk.rollback.startedBy": "Gestart door: {who}",
+  "@ui.toolAsk.rollback.startedBy": {
+    "sourceHash": "2445d8d"
+  },
+  "ui.toolAsk.rollback.rest": "Een deel is al teruggedraaid, dus nu wordt de rest teruggedraaid.",
+  "@ui.toolAsk.rollback.rest": {
+    "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.rollback.safety": "Wat sindsdien is veranderd, of waarvan de oude plek bezet is, blijft staan. Er wordt niets overschreven.",
+  "@ui.toolAsk.rollback.safety": {
+    "sourceHash": "a103b39"
+  },
   "ui.dialogBoundary.closedToast": "Dat dialoogvenster liep tegen een probleem aan, dus we hebben het gesloten. Probeer het opnieuw.",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"

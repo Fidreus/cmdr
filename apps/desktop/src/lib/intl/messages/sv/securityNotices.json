@@ -62,5 +62,21 @@
   "securityNotices.updateNotGenuine.openWebsite": "Öppna getcmdr.com",
   "@securityNotices.updateNotGenuine.openWebsite": {
     "sourceHash": "077f325"
+  },
+  "securityNotices.agentGrantsOff.title": "Agenter kan inte få åtkomst i den här kopian av Cmdr",
+  "@securityNotices.agentGrantsOff.title": {
+    "sourceHash": "babf22a"
+  },
+  "securityNotices.agentGrantsOff.body": "Agenter kan inte få åtkomst i den här kopian av Cmdr, så deras anrop går inte igenom.",
+  "@securityNotices.agentGrantsOff.body": {
+    "sourceHash": "8221067"
+  },
+  "securityNotices.agentGrantsSetAside.title": "Cmdr har lagt undan det agenter får göra",
+  "@securityNotices.agentGrantsSetAside.title": {
+    "sourceHash": "4dc772a"
+  },
+  "securityNotices.agentGrantsSetAside.body": "Cmdr kunde inte läsa vad agenter får göra, så Cmdr lade undan det. Tillåt varje agent igen när den frågar.",
+  "@securityNotices.agentGrantsSetAside.body": {
+    "sourceHash": "ed3d6ae"
   }
 }

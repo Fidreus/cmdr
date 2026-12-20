@@ -39,6 +39,10 @@
   "@ui.toolAsk.pathWrite.trash.body": {
     "sourceHash": "4221cdb"
   },
+  "ui.toolAsk.rollback.rest": "Una parte ya se revirtió, así que ahora se revierte el resto.",
+  "@ui.toolAsk.rollback.rest": {
+    "sourceHash": "9d83ffa"
+  },
   "ui.dialogBoundary.closedToast": "Ese diálogo tuvo un problema, así que lo cerramos. Inténtalo de nuevo.",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "ec54fee"

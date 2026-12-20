@@ -408,6 +408,26 @@
   "@ui.toolAsk.pathWrite.undoUnknown": {
     "sourceHash": "dcf00f7"
   },
+  "ui.toolAsk.rollback.title": "Vrátit změny operace?",
+  "@ui.toolAsk.rollback.title": {
+    "sourceHash": "40593b0"
+  },
+  "ui.toolAsk.rollback.body": "Agent chce vrátit změny této operace: {summary}",
+  "@ui.toolAsk.rollback.body": {
+    "sourceHash": "142b7c9"
+  },
+  "ui.toolAsk.rollback.startedBy": "Kdo operaci spustil: {who}",
+  "@ui.toolAsk.rollback.startedBy": {
+    "sourceHash": "2445d8d"
+  },
+  "ui.toolAsk.rollback.rest": "Část změn už byla vrácena, takže teď se vrátí zbytek.",
+  "@ui.toolAsk.rollback.rest": {
+    "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.rollback.safety": "Cokoli, co se od té doby změnilo nebo jehož původní místo je obsazené, zůstane, kde je. Nic se nepřepíše.",
+  "@ui.toolAsk.rollback.safety": {
+    "sourceHash": "a103b39"
+  },
   "ui.dialogBoundary.closedToast": "Dialogové okno narazilo na problém, a tak jsme ho zavřeli. Zkuste to prosím znovu.",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"

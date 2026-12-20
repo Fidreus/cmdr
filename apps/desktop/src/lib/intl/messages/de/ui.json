@@ -408,6 +408,26 @@
   "@ui.toolAsk.pathWrite.undoUnknown": {
     "sourceHash": "dcf00f7"
   },
+  "ui.toolAsk.rollback.title": "Einen Vorgang rückgängig machen?",
+  "@ui.toolAsk.rollback.title": {
+    "sourceHash": "40593b0"
+  },
+  "ui.toolAsk.rollback.body": "Ein Agent möchte diesen Vorgang rückgängig machen: {summary}",
+  "@ui.toolAsk.rollback.body": {
+    "sourceHash": "142b7c9"
+  },
+  "ui.toolAsk.rollback.startedBy": "Gestartet von: {who}",
+  "@ui.toolAsk.rollback.startedBy": {
+    "sourceHash": "2445d8d"
+  },
+  "ui.toolAsk.rollback.rest": "Ein Teil davon wurde schon rückgängig gemacht, daher wird jetzt der Rest rückgängig gemacht.",
+  "@ui.toolAsk.rollback.rest": {
+    "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.rollback.safety": "Alles, was sich seitdem geändert hat oder dessen alter Platz belegt ist, bleibt, wo es ist. Nichts wird überschrieben.",
+  "@ui.toolAsk.rollback.safety": {
+    "sourceHash": "a103b39"
+  },
   "ui.dialogBoundary.closedToast": "Der Dialog ist auf ein Problem gestoßen, deshalb haben wir ihn geschlossen. Versuche es bitte erneut.",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"
