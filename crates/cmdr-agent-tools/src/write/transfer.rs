@@ -32,8 +32,8 @@ use std::collections::BTreeMap;
 use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
 use cmdr_operations::host::Grounds;
 use cmdr_operations::{
-    AgreedGround, ByteBudget, CarriedProtected, ClashAnswer, ConflictResolution, ExpectedSources, PlannedWrite,
-    Reversibility, SourceFingerprint, SourceUnread, StartAnswers, VolumeCopyConfig,
+    AgreedGround, CarriedProtected, ClashAnswer, ConflictResolution, ExpectedSources, PlannedWrite, Reversibility,
+    SourceFingerprint, SourceUnread, StartAnswers, VolumeCopyConfig,
 };
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -700,7 +700,7 @@ pub(super) async fn start_up_to(
         .operation_sink()
         .ok_or(Failure::Unavailable("operationSink"))?;
     let mut answers = answers_for(clash_answer(intent.policy)?, &intent, call.agreed().is_some());
-    answers.byte_budget = terms.byte_budget.map(ByteBudget::of);
+    answers.byte_budget = terms.byte_budget;
     let config = VolumeCopyConfig {
         answers: Some(answers),
         ..VolumeCopyConfig::default()

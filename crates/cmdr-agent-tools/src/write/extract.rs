@@ -129,8 +129,8 @@ impl WireRefusal for ExtractRefusal {
                 format!("There is nothing to extract in {path}, so nothing happened.")
             }
             Self::Extract(ExtractOnly::TooManyEntries { path, most, .. }) => format!(
-                "{path}: it holds more than {most} entries, more than one agent extract takes, so nothing happened. Extract a folder inside it, or tell the user to extract it in Cmdr."
-            ), // allowed-pluralize-noun: a limit, never one
+                "{path}: it holds more entries than the limit of {most} for one agent extract, so nothing happened. Extract a folder inside it, or tell the user to extract it in Cmdr."
+            ),
             Self::Extract(ExtractOnly::TooLarge { path, .. }) => format!(
                 "{path}: it declares more bytes than one agent extract takes, so nothing happened. Extract a folder inside it, or tell the user to extract it in Cmdr."
             ),

@@ -76,20 +76,19 @@ pub struct StartAnswers {
     /// it is read, so a source that declares no length (a bare `.gz`) can't outrun it. A file
     /// that passes it fails with `StorageFull` and lands nothing; later files fail the same way.
     /// `None` for a person's operation and for any agent start that sets no limit.
-    pub byte_budget: Option<ByteBudget>,
+    pub byte_budget: Option<u64>,
 }
 
 /// A running byte count shared by every read of one operation, and the cap it may not pass.
 #[derive(Debug, Clone)]
-pub struct ByteBudget {
+pub(crate) struct ByteBudget {
     most: u64,
     spent: std::sync::Arc<std::sync::atomic::AtomicU64>,
 }
 
 impl ByteBudget {
     /// A budget of `most` bytes, none spent.
-    #[must_use]
-    pub fn of(most: u64) -> Self {
+    pub(crate) fn of(most: u64) -> Self {
         Self {
             most,
             spent: std::sync::Arc::default(),
@@ -106,19 +105,10 @@ impl ByteBudget {
     }
 
     /// The cap.
-    #[must_use]
-    pub fn most(&self) -> u64 {
+    pub(crate) fn most(&self) -> u64 {
         self.most
     }
 }
-
-impl PartialEq for ByteBudget {
-    fn eq(&self, other: &Self) -> bool {
-        self.most == other.most && std::sync::Arc::ptr_eq(&self.spent, &other.spent)
-    }
-}
-
-impl Eq for ByteBudget {}
 
 impl StartAnswers {
     /// Answers that skip every clash, promise nothing about undo, and carry
