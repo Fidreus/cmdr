@@ -617,8 +617,9 @@ describe('Tags and Attributes widths', () => {
         }),
       ],
     })
-    // Second row: 28 + 8 gap + 28 = 64 beats the first (10 dot + 4 gap + 21 = 35); plus the 2 px pad.
-    expect(widths.tags).toBe(66)
+    // Second row: two pills of (28 text + 10 padding and border) + 4 gap = 80 beats the first (a lone
+    // 10 px dot, "Red" being a system color word that draws no text); plus the 2 px pad.
+    expect(widths.tags).toBe(82)
   })
 
   it('caps a very long tag list, so it can’t squeeze Name', () => {

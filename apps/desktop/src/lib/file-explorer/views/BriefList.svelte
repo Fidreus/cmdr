@@ -44,6 +44,7 @@
         type DirStats,
     } from './file-list-utils'
     import { fileRowAttributes, fileRowName, renderedCursorRow } from './file-row-a11y'
+    import { tagsCellParts, tagsCellVisibleText } from './tags-cell'
     import { createListFocus } from './list-focus.svelte'
     import { markRunEdges } from './mark-run'
     import type { ListingIndexSizesChanged } from '#lib/tauri-commands/index.js'
@@ -1220,6 +1221,8 @@
                                         entry: file,
                                         syncStatus: syncStatusMap[file.path],
                                         isRestricted: fileIsRestricted,
+                                        // The Name cell's dots say nothing in words, so the name does.
+                                        details: showTags ? { tags: tagsCellVisibleText(tagsCellParts(file.tags)) } : undefined,
                                         parentRowName: listWords?.parentRowName,
                                     }),
                                 })}
