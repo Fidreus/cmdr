@@ -114,6 +114,11 @@ Some notes here are load-bearing rather than historical. Those are grouped below
   code-signature check, 0.52.0 and the new updater both install them, and every doctored archive is refused with the old
   build intact.** It records the test-proxy seam that kept the installed build a real release build, and what stays
   untested. Read it before changing the updater's trust checks or the release build, and as the recipe for re-proving.
+- `2026-12-20-g2b-catalina-and-update-proof.md` — the first release with the release entitlements and provisioning
+  profile, proven on the macOS floor: **a pipeline-shaped, notarized x86_64 build launches on Catalina 10.15.8, the
+  keychain group works there, and a published 0.64.0 updated into it with the shipped install code relaunches.** It
+  records the same-length-profile updater bug it found (fixed), the M1 signer's limits, and what stays unproven. Read it
+  before changing the profile, the entitlements, or the updater's sync.
 - `proxy-and-tls-inspection-2026-10.md` — how every outbound connection behaves behind a corporate proxy, measured on
   the 0.50.0 release, then re-measured after the fixes it led to (`crates/cmdr-http`). **0.50.0 honored the manual proxy
   and a keychain-trusted inspection CA, but ignored PAC and the bypass list and proxied loopback; the fixes verify all

@@ -2,7 +2,8 @@
 // exactly the three entitlements of `Entitlements.release.plist`, `Contents/Helpers/cmdr` holds
 // none, the bundle embeds the committed provisioning profile, that profile lists the certificate
 // that signed the app, and it's valid for at least 180 more days. Any miss fails the release,
-// never the users: AMFI kills an app at launch whose entitlements its profile doesn't cover.
+// never the users: AMFI kills an app at launch whose entitlements its profile doesn't cover. It
+// also warns, without failing, once the signing certificate is under 180 days from expiry.
 //
 // Usage (macOS, after `tauri bundle`):
 //
@@ -91,7 +92,19 @@ func checkBundle(app, profilePath string, now time.Time) ([]string, error) {
 		return nil, err
 	}
 	problems = append(problems, checkProfile(p, leaf, now)...)
+	if w := certificateWarning(leaf, now); w != "" {
+		warn(w)
+	}
 	return problems, nil
+}
+
+// warn says something the release should hear about but mustn't stop for.
+func warn(message string) {
+	prefix := ""
+	if os.Getenv("GITHUB_ACTIONS") == "true" {
+		prefix = "::warning::"
+	}
+	fmt.Fprintln(os.Stderr, prefix+message)
 }
 
 // signedEntitlements reads the entitlements `codesign` sealed into `path`'s signature. No

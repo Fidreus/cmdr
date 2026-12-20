@@ -54,17 +54,22 @@ only with a provisioning profile from our team that allows them. What they are, 
 - ❗ **It's load-bearing for every launch.** AMFI kills the app at launch (exit 137) if the profile has expired, doesn't
   list the certificate that signed the app, or doesn't allow its entitlements, installed copies included once it
   expires. So the `sign` job fails the release, never the users, when the app holds anything but the three keys, the
-  profile doesn't list the signing certificate, or it expires within 180 days (`scripts/macos-entitlements/CLAUDE.md`).
-  The first release carrying it is the first Cmdr that refuses to launch without it: read that step's output in the run.
+  profile doesn't list the signing certificate, or it expires within 180 days (`scripts/macos-entitlements/CLAUDE.md`),
+  and then launches the updater archive it's about to upload, failing the release unless it starts and stops cleanly
+  (`scripts/macos-launch-check/CLAUDE.md`). The first release carrying it is the first Cmdr that refuses to launch
+  without it: read both steps' output in the run. What Apple does when the certificate or the profile expires:
+  `docs/security.md` § When the certificate or the profile expires.
 - **Today's facts**: valid until 2044-12-14; lists the Developer ID Application certificate with SHA-1
   `F8F226BA7F03E9CD043C424A7E63E496D26CF28F`, which expires 2031-03-03 (read from the committed file with
   `security cms -D -i`, 2026-12-20).
-- **Renewal (David's portal clicks, an agent's commit)**: before the application certificate is renewed, and before
-  2044-06-17 (180 days before expiry), regenerate it: Certificates, Identifiers & Profiles → Profiles → "Cmdr Developer
-  ID" → Edit → the current certificate → Generate → Download. An agent reads the new file fully (`security cms -D -i`),
-  replaces the repo file, runs `go test ./...` in `scripts/macos-entitlements/` (it decodes the committed profile), and
-  lands it with the certificate's secrets, so the next release carries both. Until then releases stop at the check;
-  installed apps keep launching until the old profile's expiry.
+- **Renewal (David's portal clicks, an agent's commit)**: regenerate it in the same change that renews the application
+  certificate (the `sign` job warns from 180 days before 2031-03-03), so the profile lists the new certificate and its
+  18 years restart, and in any case years before 2044-12-14, since copies that never install a release with a newer
+  profile stop launching on that day. Certificates, Identifiers & Profiles → Profiles → "Cmdr Developer ID" → Edit → the
+  new certificate → Generate → Download. An agent reads the new file fully (`security cms -D -i`), replaces the repo
+  file, runs `go test ./...` in `scripts/macos-entitlements/` (it decodes the committed profile), and lands it with the
+  certificate's secrets, so the next release carries both. Until then releases stop at the check; installed apps keep
+  launching until the old profile's expiry.
 - **Dev builds** never carry it: they're signed "Cmdr Dev", which can never hold a restricted entitlement, so they keep
   a dev-only grant store, and a local release build without the Developer ID identity has none
   (`docs/specs/agent-grants-plan.md` § 7).
@@ -89,8 +94,10 @@ script, Vite plugin, and crate `build.rs`, and the 2026-10-15 incident tabletop 
   signing keychain and the notarization key, sign the llama-server binaries (`download-llama-server.go sign`, since the
   bundler signs the app but not the resources it copies in), and run `tauri bundle`, which bundles, signs, notarizes,
   staples, and updater-signs. The universal job then builds the installer package from its own DMG (§ The installer
-  package). It deletes the signing material, runs the macOS floor checks on the bundled binary, and uploads, checking
-  each asset's SHA-256 on GitHub against the local file.
+  package). It deletes the signing material, checks the app's entitlements and profile, launches the extracted updater
+  archive (each slice, scratch dirs, `scripts/macos-launch-check/CLAUDE.md`), runs the macOS floor checks on the bundled
+  binary, and uploads, checking each asset's SHA-256 on GitHub against the local file. The launch is the only time the
+  app's own code runs in `sign`, so it comes after the signing material is gone.
 - **Why the pkg lives in `sign`**: every macOS job waits for its own hosted runner. On v0.60.0 (2026-11-06) a separate
   `pkg` job twice found no runner in 15 minutes, which stalled the release by half an hour, and the separate tag-push
   `vet-update-archives` job queued 10 minutes. The universal `sign` job already holds a runner, the secrets, and the

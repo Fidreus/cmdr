@@ -23,8 +23,12 @@ and its renewal: `docs/guides/releasing.md` § The provisioning profile.
 - **The profile lists the signing certificate**: AMFI refuses an app signed by a certificate its profile doesn't list.
   The signing certificate is read from the signed app itself (`codesign --extract-certificates`, the leaf), not from the
   keychain, so it's the one that actually signed.
-- **180+ days left**: AMFI refuses to launch an app whose profile has expired, installed copies included. Half a year is
-  the window for David to regenerate it and ship a release carrying the new one before anyone's copy stops launching.
+- **180+ days left**: AMFI refuses to launch an app whose profile has expired, installed copies included. It's the last
+  line of defense: a copy that doesn't update inside those 180 days stops launching, so the profile is meant to be
+  regenerated years ahead (`docs/security.md` § When the certificate or the profile expires).
+- **The certificate's expiry, as a warning only**: a timestamped app outlives its certificate (`docs/security.md` § When
+  the certificate or the profile expires), so nobody's copy is at stake, but the next release needs a renewed
+  certificate and a profile listing it. Read from the leaf `codesign` extracts, 180 days ahead.
 - **The profile covers the three keys** (strings exact or by a trailing `*`, as AMFI matches them): a profile
   regenerated for another App ID or without the group would pass the other checks and still get the app killed.
 
@@ -32,9 +36,10 @@ and its renewal: `docs/guides/releasing.md` § The provisioning profile.
 
 - **Apple's signature on the profile**: AMFI checks it at launch. The tool decodes the CMS envelope only to read the
   plist, and the file it reads is the committed, reviewed one.
-- **That the app launches**: the pipeline never runs the binary it signs (`docs/guides/releasing.md` § How a release
-  build is split). The launch, the keychain round trip, and the forgery refusals were proved on a signed local bundle
-  (`docs/notes/agent-access/unforgeable-grants-macos.md` § Closing the untested half); G12 of
-  `docs/specs/agent-grants-plan.md` repeats it with the real store.
+- **That the app launches**: the next step does (`scripts/macos-launch-check/CLAUDE.md`), since only exec shows AMFI's
+  verdict. The keychain round trip and the forgery refusals were proved on signed local bundles, on macOS 27.2.1
+  (`docs/notes/agent-access/unforgeable-grants-macos.md` § Closing the untested half) and on 10.15.8
+  (`docs/notes/2026-12-20-g2b-catalina-and-update-proof.md`); G12 of `docs/specs/agent-grants-plan.md` repeats it with
+  the real store.
 - **The Finder extension**: it carries its own sandbox entitlements and no profile, signed by
   `finder-extension/build.sh`.

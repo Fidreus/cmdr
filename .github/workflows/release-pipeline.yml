@@ -950,6 +950,47 @@ jobs:
           cd scripts/macos-entitlements
           go run . -app "$APP" -profile "$GITHUB_WORKSPACE/apps/desktop/src-tauri/macos/embedded.provisionprofile"
 
+      # Fails the release unless the app people get launches. The checks above read the
+      # signature; only exec shows what AMFI decides about it, and an app AMFI kills at launch
+      # can't update itself to a fix either. Launches the updater archive this job uploads, as
+      # extracted, each of its slices (Rosetta runs x86_64 on the arm64 runner), with scratch
+      # dirs, and requires a valid signature, the stapled ticket, Gatekeeper's yes, 20 s up, a
+      # frontend log line, and a clean stop on SIGTERM. After the signing material is gone: the app
+      # is third-party code. The M1's signer has no GUI session (no WebKit frame, so no frontend)
+      # and no Rosetta, so there it proves the launch alone, natively.
+      # `scripts/macos-launch-check/CLAUDE.md`.
+      - name: Launch the app the release ships
+        env:
+          TARGET: ${{ matrix.target }}
+          SLICES: ${{ matrix.slices }}
+          SELF_HOSTED: ${{ needs.sign-runner.outputs.self-hosted }}
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/launch-check"
+          mkdir -p "$OUT"
+          tar -xzf "$GITHUB_WORKSPACE/target/$TARGET/release/bundle/macos/Cmdr.app.tar.gz" -C "$OUT"
+          cd scripts/macos-launch-check
+          go build -o "$RUNNER_TEMP/macos-launch-check" .
+          FRONTEND=true
+          if [ "$SELF_HOSTED" = true ]; then
+            FRONTEND=false
+          fi
+          for slice in $SLICES; do
+            case "$slice" in
+              aarch64) ARCH=arm64 ;;
+              x86_64) ARCH=x86_64 ;;
+            esac
+            if [ "$ARCH" = x86_64 ] && ! arch -x86_64 /usr/bin/true 2>/dev/null; then
+              if [ "$SELF_HOSTED" = true ]; then
+                echo "::warning::No Rosetta on this runner, so the x86_64 slice wasn't launched; its signature and profile passed the checks above."
+                continue
+              fi
+              echo "::error::No Rosetta on this hosted runner, so the x86_64 slice can't be launched. The image is supposed to carry it."
+              exit 1
+            fi
+            "$RUNNER_TEMP/macos-launch-check" -app "$OUT/Cmdr.app" -arch "$ARCH" -frontend="$FRONTEND"
+          done
+
       # The last thing between a signed build and a Mac that can't open it. A framework
       # link is a hard `LC_LOAD_DYLIB`, so one that arrived after the floor we promise
       # makes dyld refuse the app before `main`, with no runtime gate able to help.

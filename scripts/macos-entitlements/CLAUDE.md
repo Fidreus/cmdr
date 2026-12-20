@@ -1,11 +1,12 @@
 # macOS entitlements check
 
-The release pipeline's last word on a signed `Cmdr.app` before it ships (`release-pipeline.yml`, "Check the app's
-entitlements and provisioning profile", in each `sign` job): the app holds exactly the three keys of
+What the release pipeline reads off a signed `Cmdr.app`'s signature before it ships (`release-pipeline.yml`, "Check the
+app's entitlements and provisioning profile", in each `sign` job): the app holds exactly the three keys of
 `apps/desktop/src-tauri/Entitlements.release.plist`, `Contents/Helpers/cmdr` holds none, no other nested executable
 holds a restricted key, the bundle embeds the committed `macos/embedded.provisionprofile`, and that profile lists the
 signing certificate (by SHA-1) and has 180+ days left. A miss fails the release, never the users: AMFI kills an app at
-launch whose entitlements its profile doesn't cover.
+launch whose entitlements its profile doesn't cover. It also warns (never fails) once the signing certificate is under
+180 days from expiry. The next step launches the app (`scripts/macos-launch-check/CLAUDE.md`).
 
 ## Module map
 

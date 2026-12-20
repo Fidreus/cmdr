@@ -61,8 +61,35 @@ hardened runtime (`codesign` reports `flags=0x10000(runtime)`) and give it no ho
 - **The grant store needs the data protection keychain**, which macOS added in 10.15: `kSecUseDataProtectionKeychain` is
   `API_AVAILABLE(macos(10.15))` in the SDK's `Security/SecItem.h` (read in the macOS 27.2 SDK, 2026-12-20). That's
   Cmdr's floor too (`minimumSystemVersion` 10.15 in `tauri.macos.conf.json`), so every Mac that runs Cmdr has it; below
-  10.15 macOS doesn't launch Cmdr at all, so no build there falls back to a weaker store. The keys and the profile were
-  proved on macOS 27.2.1 only; an old-macOS launch of the first release carrying them is unproved.
+  10.15 macOS doesn't launch Cmdr at all, so no build there falls back to a weaker store. Proved on macOS 27.2.1 and on
+  the floor, 10.15.8 on Intel: a pipeline-shaped, notarized x86_64 build launches, a probe with the same keys and
+  profile adds, reads, and deletes in the group, and a published 0.64.0 updated to it with the shipped install code
+  relaunches (`docs/notes/2026-12-20-g2b-catalina-and-update-proof.md`).
+- **Every release launches its own app before upload** (`scripts/macos-launch-check/CLAUDE.md`), because only exec shows
+  what AMFI decides about a signature the checks above read.
+
+### When the certificate or the profile expires
+
+Apple's rule for a Developer ID app with a provisioning profile ("Manage Developer ID certificate and provisioning
+profile expiration", `https://developer.apple.com/help/account/certificates/create-developer-id-certificates/`, read
+2026-12-20): Gatekeeper checks the certificate when the app is installed and the profile **at every launch**. "As long
+as your Developer ID certificate was valid when you compiled your app, then users can download and run your app, even
+after the expiration date of the certificate. However, if your Developer ID provisioning profile expires, the app will
+no longer launch." Profiles made after 2017-02-22 last 18 years "regardless of the expiration date of your Developer ID
+certificate". A revoked certificate stops every app it signed from installing or launching.
+
+- **The certificate expiring (2031-03-03) costs installed copies nothing**: every release is signed with a secure
+  timestamp, and the profile stays valid. What stops is signing: the next release needs a new certificate, and the
+  profile must be regenerated to list it, or AMFI kills the new build at launch. The `sign` job refuses a profile that
+  doesn't list the signing certificate, and warns (never fails) once the certificate is under 180 days from expiry
+  (`scripts/macos-entitlements/CLAUDE.md`).
+- **The profile expiring (2044-12-14) kills every copy still carrying it**, at launch, so those copies can't update
+  themselves to a fix either. Only a copy that installed a release with a newer profile survives. So the duty is to ship
+  a regenerated profile years before that date. The `sign` job failing under 180 days left is the last line, and every
+  copy that doesn't update inside that window is lost. The updater replaces the profile on every update, even one of the
+  same size (`apps/desktop/src-tauri/src/updater/DETAILS.md` § Key decisions).
+- **The renewal steps** (David's portal clicks, an agent's commit, and the order with a certificate renewal):
+  `docs/guides/releasing.md` § The provisioning profile.
 
 The holes, which `Entitlements.release.plist` and `Entitlements.plist` both leave out:
 
