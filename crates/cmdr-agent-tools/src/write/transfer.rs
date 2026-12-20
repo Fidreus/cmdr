@@ -41,7 +41,7 @@ use serde_json::Value;
 
 use super::gate::{cautions_under, check_landing, check_leaving_sources, check_sources, hold_destination, identity_of};
 use super::intent::plan as plan_reversibility;
-use super::place::{PlacedMiss, Side, app_path, place, volume_facts, volume_id_of};
+use super::place::{PlacedMiss, Side, app_path, place, plan_inputs, volume_id_of};
 use super::start_from::{StartFrom, intent_to_run, refuse_unasked_ground};
 use super::tag::sources_on_one_volume;
 use super::transfer_answer::{Meets, TransferAnswer, shape};
@@ -135,15 +135,7 @@ pub(crate) async fn plan(
     kind: TransferKind,
     request: &TransferRequest,
 ) -> Result<Planned, Failure<TransferRefusal>> {
-    if request.paths.is_empty() || request.paths.len() > MAX_SOURCES {
-        return Err(Failure::InvalidParam {
-            field: "paths",
-            takes: Some("1 to 200 paths"),
-        });
-    }
-    let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
-    let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
-    let facts = volume_facts(host).await?;
+    let (engine, gate, facts) = plan_inputs(host, request.paths.len(), MAX_SOURCES).await?;
 
     let destination = match place(
         &facts,

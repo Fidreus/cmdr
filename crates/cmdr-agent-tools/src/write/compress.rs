@@ -25,7 +25,7 @@ use serde_json::{Value, json};
 
 use super::gate::{check_agent_name, check_new_path, check_sources, hold_destination, identity_of};
 use super::intent::{ReversibilityView, plan as plan_reversibility};
-use super::place::{PlacedMiss, Side, app_path, place, place_sources, volume_facts, volume_id_of};
+use super::place::{PlacedMiss, Side, app_path, place, place_sources, plan_inputs, volume_id_of};
 use super::start_from::{StartFrom, hold_sources, intent_to_run, require_undoable_or_agreed};
 use super::tag::sources_on_one_volume;
 use super::transfer::{MAX_SOURCES, Planned, fingerprint, is_taken, leaf_of};
@@ -169,15 +169,7 @@ pub(crate) async fn plan(
     host: &Host,
     request: &CompressRequest,
 ) -> Result<(Planned, ArchiveKind), Failure<TransferRefusal>> {
-    if request.paths.is_empty() || request.paths.len() > MAX_SOURCES {
-        return Err(Failure::InvalidParam {
-            field: "paths",
-            takes: Some("1 to 200 paths"),
-        });
-    }
-    let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
-    let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
-    let facts = volume_facts(host).await?;
+    let (engine, gate, facts) = plan_inputs(host, request.paths.len(), MAX_SOURCES).await?;
     let (_, kind) = archive_path(&request.destination.0, request.format)?;
     let miss = |miss| Ok((Planned::Miss(miss), kind));
 

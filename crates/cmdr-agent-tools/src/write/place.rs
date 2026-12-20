@@ -3,11 +3,14 @@
 //! pointing at `connect_volume`, ❌ never a try.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPathBuf, PathFlavor, app_text};
 use serde::Serialize;
 
-use crate::host::Host;
+use cmdr_operations::Operations;
+
+use crate::host::{ContentGate, Host};
 use crate::place::{
     Location, LocationInput, LocationMissResult, ResolvedLocation, VolumeFacts, resolve, volume_not_connected,
 };
@@ -96,4 +99,22 @@ pub(super) fn place_sources<'a>(
             .push(placed.location);
     }
     Ok(groups)
+}
+
+/// What a write over 1 to `max` path-named items starts from: the engine, the host's gate, and the
+/// volumes as they are now. An item count outside the range refuses before anything is placed.
+pub(super) async fn plan_inputs<R: WireRefusal>(
+    host: &Host,
+    items: usize,
+    max: usize,
+) -> Result<(&Operations, &Arc<dyn ContentGate>, VolumeFacts), Failure<R>> {
+    if items == 0 || items > max {
+        return Err(Failure::InvalidParam {
+            field: "paths",
+            takes: Some("1 to 200 paths"),
+        });
+    }
+    let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
+    let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
+    Ok((engine, gate, volume_facts(host).await?))
 }
