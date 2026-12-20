@@ -372,19 +372,42 @@ mod tests {
         assert_eq!(set_aside_copies(&dir).len(), 1);
     }
 
+    /// The real store's own write fails (a data dir it can't create the temp file in), and the old file and its
+    /// load are exactly as they were.
+    #[cfg(unix)]
     #[test]
     fn a_save_that_fails_leaves_the_old_file() {
+        use std::os::unix::fs::PermissionsExt;
         let dir = TestDir::new("grants-file");
         let (store, _key) = store_in(&dir);
         store.save(&one_allowed("a")).unwrap();
         let before = std::fs::read(file(&dir)).unwrap();
-        // A data dir that doesn't exist makes the write fail; the real file is untouched.
-        let blocked = FileStore::new(
-            &dir.as_ref().join("missing-subdir"),
-            Box::new(Arc::new(FakeKey::default())),
-        );
-        assert_eq!(blocked.save(&one_allowed("b")), Err(StoreFault::SaveFailed));
+        std::fs::set_permissions(dir.as_ref(), std::fs::Permissions::from_mode(0o555)).unwrap();
+        let saved = store.save(&one_allowed("b"));
+        std::fs::set_permissions(dir.as_ref(), std::fs::Permissions::from_mode(0o755)).unwrap();
+        // A process that can write through a read-only dir (root) can't make this write fail: nothing to prove.
+        if saved.is_ok() {
+            return;
+        }
+        assert_eq!(saved, Err(StoreFault::SaveFailed));
         assert_eq!(std::fs::read(file(&dir)).unwrap(), before);
+        assert_eq!(store.load(), Ok(Some(one_allowed("a"))));
+    }
+
+    /// An accepted limit of the file store (debug and E2E builds, Windows, Linux): one key for the file's whole
+    /// life, so an older valid copy put back verifies and revives what was since revoked. The keychain store has
+    /// no such copy to replay. Pinned so it stays a known property (`docs/security.md` § Files only the user can
+    /// open).
+    #[test]
+    fn an_older_valid_copy_put_back_loads_which_is_the_accepted_rollback_limit() {
+        let dir = TestDir::new("grants-file");
+        let (store, _key) = store_in(&dir);
+        store.save(&one_allowed("a")).unwrap();
+        let older = std::fs::read(file(&dir)).unwrap();
+        store.save(&GrantSet::new()).unwrap();
+        assert_eq!(store.load(), Ok(Some(GrantSet::new())));
+        std::fs::write(file(&dir), older).unwrap();
+        assert_eq!(store.load(), Ok(Some(one_allowed("a"))));
     }
 
     #[test]

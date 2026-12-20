@@ -59,11 +59,51 @@ fn real_facts() -> Facts {
     }
 }
 
+/// A store that refuses every save until a load has succeeded in this run. A load that faults but keeps the data
+/// (a key store or keychain that couldn't answer) leaves the book empty, and a save from that empty book would
+/// overwrite every other agent's record, denials included. After a fault the caller loads again: the file store's
+/// set-aside makes that load `Ok(None)`, so "Allow each agent again" works; a store that still can't answer keeps
+/// refusing.
+struct LoadFirst {
+    inner: Arc<dyn GrantStore>,
+    loaded: std::sync::atomic::AtomicBool,
+}
+
+impl LoadFirst {
+    fn new(inner: Arc<dyn GrantStore>) -> Self {
+        Self {
+            inner,
+            loaded: std::sync::atomic::AtomicBool::new(false),
+        }
+    }
+}
+
+impl GrantStore for LoadFirst {
+    fn load(&self) -> Result<Option<GrantSet>, StoreFault> {
+        let loaded = self.inner.load();
+        self.loaded.store(loaded.is_ok(), std::sync::atomic::Ordering::SeqCst);
+        loaded
+    }
+
+    fn save(&self, set: &GrantSet) -> Result<(), StoreFault> {
+        if !self.loaded.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err(StoreFault::SaveFailed);
+        }
+        self.inner.save(set)
+    }
+
+    fn promise(&self) -> StorePromise {
+        self.inner.promise()
+    }
+}
+
 fn build(backend: Backend, data_dir: &Path, keys: Box<dyn file::KeySource>) -> Arc<dyn GrantStore> {
     match backend {
-        Backend::File => Arc::new(file::FileStore::new(data_dir, keys)),
+        Backend::File => Arc::new(LoadFirst::new(Arc::new(file::FileStore::new(data_dir, keys)))),
         // A keychain pick only happens on macOS; where there's no such store, grants stay off.
-        Backend::Keychain => platform::keychain_store(data_dir).unwrap_or_else(|| Arc::new(NoStore)),
+        Backend::Keychain => platform::keychain_store(data_dir)
+            .map(|store| Arc::new(LoadFirst::new(store)) as Arc<dyn GrantStore>)
+            .unwrap_or_else(|| Arc::new(NoStore)),
         Backend::None(_) => Arc::new(NoStore),
     }
 }
@@ -221,6 +261,59 @@ mod tests {
         assert_eq!(kept, 1);
         let (_store, again) = open(Backend::File, &dir);
         assert!(again.is_empty(), "said once: the next launch is quiet");
+    }
+
+    #[test]
+    fn a_save_is_refused_until_a_load_has_succeeded_and_after_a_load_that_faulted() {
+        let inner = Arc::new(cmdr_grants::MemoryStore::new(StorePromise::ResistsCasualEditing));
+        let old = one_allowed("a");
+        inner.save(&old).unwrap();
+        let store = LoadFirst::new(inner.clone());
+        assert_eq!(
+            store.save(&one_allowed("b")),
+            Err(StoreFault::SaveFailed),
+            "no load yet"
+        );
+        inner.fail_loads_with(Some(StoreFault::Unreadable));
+        assert_eq!(store.load(), Err(StoreFault::Unreadable));
+        assert_eq!(
+            store.save(&one_allowed("b")),
+            Err(StoreFault::SaveFailed),
+            "a faulted load"
+        );
+        assert_eq!(inner.saves(), 1, "nothing overwrote the kept data");
+        inner.fail_loads_with(None);
+        assert_eq!(store.load(), Ok(Some(old)));
+        store.save(&one_allowed("b")).unwrap();
+        assert_eq!(store.load(), Ok(Some(one_allowed("b"))));
+    }
+
+    /// The real file store with a key store that can't answer: the save from the empty book is refused and the
+    /// other agents' records survive.
+    #[test]
+    fn a_file_whose_key_cant_be_read_survives_a_save_attempt() {
+        struct Flaky(std::sync::atomic::AtomicBool);
+        impl file::KeySource for Arc<Flaky> {
+            fn get(&self) -> Result<Option<Vec<u8>>, ()> {
+                if self.0.load(std::sync::atomic::Ordering::SeqCst) {
+                    return Err(());
+                }
+                Ok(Some(vec![9; 32]))
+            }
+            fn put(&self, _key: &[u8]) -> Result<(), ()> {
+                Ok(())
+            }
+        }
+        let dir = TestDir::new("grants-open");
+        let flaky = Arc::new(Flaky(std::sync::atomic::AtomicBool::new(false)));
+        let store = build(Backend::File, dir.as_ref(), Box::new(Arc::clone(&flaky)));
+        store.load().unwrap();
+        store.save(&one_allowed("a")).unwrap();
+        let before = std::fs::read(dir.as_ref().join(file::FILE_NAME)).unwrap();
+        flaky.0.store(true, std::sync::atomic::Ordering::SeqCst);
+        assert_eq!(store.load(), Err(StoreFault::Unreadable));
+        assert_eq!(store.save(&GrantSet::new()), Err(StoreFault::SaveFailed));
+        assert_eq!(std::fs::read(dir.as_ref().join(file::FILE_NAME)).unwrap(), before);
     }
 
     #[test]
