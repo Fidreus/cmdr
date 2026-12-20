@@ -49,6 +49,9 @@ const EXPECTED_MEMORY_TOOL_NAMES: &[&str] = &["memory_write", "memory_edit"];
 /// to a direct session, with credentials the user stored.
 const EXPECTED_SESSION_TOOL_NAMES: &[&str] = &["connect_volume", "upgrade_smb_to_direct"];
 
+/// The one class a caller with no grant can run (`request_access`, G6a adds it here). Nothing declares it yet.
+const EXPECTED_GRANT_REQUEST_TOOL_NAMES: &[&str] = &[];
+
 /// Tools that read inside files, or image-derived text. Hand-authored, because this class is what
 /// keeps an outside client from reading through Cmdr's Full Disk Access (direct mode only), and a
 /// content tool classified `Read` would slip past that with no other signal. `about_item` reads no
@@ -137,6 +140,7 @@ fn each_hand_authored_class_is_exactly_its_allowlist() {
         (Access::Initiate, EXPECTED_INITIATE_TOOL_NAMES),
         (Access::LightWrite, EXPECTED_LIGHT_WRITE_TOOL_NAMES),
         (Access::Sensitive, EXPECTED_SENSITIVE_TOOL_NAMES),
+        (Access::GrantRequest, EXPECTED_GRANT_REQUEST_TOOL_NAMES),
     ] {
         assert_eq!(
             names_of(|access| access == class),

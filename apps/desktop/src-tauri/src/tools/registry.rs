@@ -406,7 +406,6 @@ macro_rules! mcp_tools {
         }
 
         /// Whether this tool names an `ask` plan. A test pins it to `Sensitive`, both ways.
-        #[cfg_attr(not(test), expect(dead_code, reason = "only the test that pins the table reads it"))]
         pub fn tool_has_ask_plan(name: &str) -> bool {
             match name {
                 $( $name => mcp_tools!(@has_plan $( $ask )?), )*
@@ -482,6 +481,10 @@ macro_rules! mcp_tools {
             // asked about it or a handler reads it: no handler sees an agent's raw path text.
             let typed = super::agent_path::typed_params(name, params).await?;
             let params: &Value = &typed;
+            // An `Ask` with no plan to ask with would run the handler unasked: refuse instead.
+            if let Some(refusal) = super::policy::ask_without_plan(verdict, tool_has_ask_plan(name)) {
+                return Err(refusal.into_error(name));
+            }
             // Ahead of the handler and after the schema, so a malformed call never reaches a person.
             let asked = if verdict == super::policy::Verdict::Ask {
                 match name {

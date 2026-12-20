@@ -318,7 +318,10 @@ For `Socket { standing }`, in order:
      `holdsProtected`, `notRollbackable`, `unknown`, `historyOff`, `queueOnly`).
 9. `Sensitive` with any other `reach` (settings, quit, eject, indexing, remove a server, open under the cursor) → Ask.
    Never grantable means a grant never runs these; a person still can. (`operations_rollback` is `Unscoped`, so refused
-   by rule 4, until G10.)
+   by rule 4, until G10.) 9b. `LightWrite` with `reach: Nothing` or `Filters` (no tool today; G4a2 built it as Ask) →
+   Ask. ⚠️ Spec gap: decide refuse (`unscopedTool`) or a plan. `execute_tool` refuses any `Ask` on a tool with no `ask`
+   plan (`needsPerson`), so it can't run unasked; G4a3's "shown as given" path replaces that refusal for creates and
+   tags.
 10. Everything else (`Read`, `AppState`, `Initiate`, `Propose`, `Session`) → Allow; the door and the `reach` rules keep
     it inside the scope.
 

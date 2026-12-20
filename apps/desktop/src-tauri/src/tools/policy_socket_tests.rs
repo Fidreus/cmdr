@@ -584,3 +584,52 @@ fn the_new_refusals_name_their_tokens() {
         assert!(!refusal.message("a_tool").is_empty());
     }
 }
+
+#[test]
+fn an_ask_with_no_plan_to_ask_with_never_runs() {
+    assert_eq!(ask_without_plan(Verdict::Ask, false), Some(Refusal::NeedsPerson));
+    assert_eq!(ask_without_plan(Verdict::Ask, true), None);
+    for verdict in [Verdict::Allow, Verdict::PlanFirst, Verdict::Queue(QueueWhy::HistoryOff)] {
+        assert_eq!(ask_without_plan(verdict, false), None);
+    }
+    assert_eq!(Refusal::NeedsPerson.token().as_str(), "needsPerson");
+}
+
+/// Whether `Ask` without a plan is reachable today: for no tool and no caller. A tool with no `ask:` plan is never
+/// `Sensitive`, and every `Ask` a caller gets today is on a `Sensitive` tool (the socket routes as an outside client).
+#[test]
+fn no_caller_gets_an_ask_on_a_tool_with_no_plan_today() {
+    use crate::tools::{every_listed_tool, table::tool_has_ask_plan, tool_access, tool_reach};
+    let callers = ALL_ORIGINS
+        .into_iter()
+        .map(|origin| Caller::Agent { origin })
+        .chain([Caller::External { direct: false }, Caller::External { direct: true }])
+        .chain(
+            [
+                Standing::Ungranted,
+                Standing::NotAllowed,
+                GRANTED,
+                GRANTED_WITH_CONTENTS,
+            ]
+            .map(|standing| Caller::Socket { standing }),
+        );
+    for caller in callers {
+        for tool in every_listed_tool() {
+            let access = tool_access(&tool.name).expect("listed");
+            let reach = tool_reach(&tool.name).expect("listed");
+            let facts = CallFacts {
+                access,
+                reach,
+                pane_inside: Some(true),
+                write: None,
+            };
+            if admit(caller, &facts) == Verdict::Ask {
+                assert!(
+                    tool_has_ask_plan(&tool.name),
+                    "{caller:?} gets an Ask on {} with no plan",
+                    tool.name
+                );
+            }
+        }
+    }
+}

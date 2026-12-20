@@ -149,6 +149,14 @@ pub enum Refusal {
     ContentsNotGranted,
     /// A place is one Cmdr never hands to AI tools: its kind.
     Protected(&'static str),
+    /// The verdict is to ask a person, but the tool names no `ask` plan, so there's nothing to ask with.
+    NeedsPerson,
+}
+
+/// The refusal for an `Ask` the tool can't act on: no `ask` plan means the handler would run unasked, so it never
+/// does. Fails closed, whoever the caller is.
+pub(super) fn ask_without_plan(verdict: Verdict, has_plan: bool) -> Option<Refusal> {
+    (verdict == Verdict::Ask && !has_plan).then_some(Refusal::NeedsPerson)
 }
 
 /// Who may run what. **The agent can start anything. A person finishes anything sensitive.** Pure, and
@@ -284,6 +292,7 @@ impl Refusal {
             Refusal::PaneUnknown => refusal_tokens::PANE_UNKNOWN,
             Refusal::ContentsNotGranted => refusal_tokens::CONTENTS_NOT_GRANTED,
             Refusal::Protected(_) => refusal_tokens::PROTECTED,
+            Refusal::NeedsPerson => refusal_tokens::NEEDS_PERSON,
         }
     }
 
@@ -319,6 +328,9 @@ impl Refusal {
             }
             Refusal::ContentsNotGranted => format!(
                 "You can see names, sizes, and dates, but the person didn't allow reading file contents, so {name} can't run."
+            ),
+            Refusal::NeedsPerson => format!(
+                "{name} needs a person to say yes first, and Cmdr has no way to ask them for this one. Tell them what you'd like done."
             ),
             Refusal::Protected(_) => format!(
                 "{name} would touch something Cmdr never hands to AI tools, such as credentials or browser data."
