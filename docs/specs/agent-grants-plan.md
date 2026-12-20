@@ -1017,6 +1017,11 @@ stored or shown as the agent's name.
   `tools/hosted/operation_credit.rs`.
 - **Landmines**: journaling off (`operationLog.enabled`) means no `operations` row: the attribution insert then does
   nothing, quietly.
+- **`operations_rollback`'s unasked rule lands here** (#1993 M10b): today an agent rolls an operation back unasked only
+  with no agent identified (the debug door in direct mode) and the operation its own `Initiator` kind's, since the
+  journal records no agent id; every socket agent needs a person. Once an operation's agent is recorded, loosen it to
+  "the same agent id may undo its own, unasked" (`jobs/rollback.rs` `permitted`), with a cell that another agent's
+  operation, a person's, and Ask Cmdr's still need a person.
 - **Test plan** (red first): migration v7 to v8; a socket caller's create and tag journal its agent; the prune removes
   side rows; `AgentOps` drops an entry on settle and stays within its bound.
 - **DONE**: on the dev app, a `--socket` create's journal row carries that agent (read through `operations_get` from the

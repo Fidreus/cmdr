@@ -185,7 +185,11 @@ async fn the_question_names_the_operation_and_who_started_it_and_a_yes_takes_it_
         archive_subkind,
         started_by,
         item_count,
+        items_done,
+        execution_status,
         rest,
+        cautions,
+        agreed,
     }) = &facts
     else {
         panic!("a rollback's question, got {facts:?}")
@@ -194,7 +198,9 @@ async fn the_question_names_the_operation_and_who_started_it_and_a_yes_takes_it_
     assert_eq!(*op_kind, OpKind::Copy);
     assert!(archive_subkind.is_none());
     assert_eq!(*started_by, Initiator::AiClient, "the question says who started it");
-    assert_eq!((*item_count, *rest), (1, false));
+    assert_eq!((*item_count, *items_done, *rest), (1, 1, false));
+    assert_eq!(*execution_status, ExecutionStatus::Done);
+    assert!(cautions.is_empty() && agreed.is_empty());
 
     // The call that arrives after the yes carries it as THIS operation's, and runs.
     let call = call_ctx(&ToolCtx {
@@ -204,7 +210,7 @@ async fn the_question_names_the_operation_and_who_started_it_and_a_yes_takes_it_
         asked: facts,
         agent: None,
     });
-    assert!(matches!(&call.consent, Consent::AgreedRollback { operation_id } if *operation_id == id));
+    assert!(matches!(&call.consent, Consent::AgreedRollback { operation_id, .. } if *operation_id == id));
     let answer = cmdr_agent_tools::jobs::operations_rollback(&rig.host, &call, &rollback_params(&id))
         .await
         .expect("it rolls back");
@@ -298,7 +304,11 @@ fn the_wire_carries_the_facts_a_dialog_words_and_nothing_to_run_from() {
         archive_subkind: None,
         started_by: Initiator::Agent,
         item_count: 3,
+        items_done: 2,
+        execution_status: ExecutionStatus::Canceled,
         rest: true,
+        cautions: Vec::new(),
+        agreed: Vec::new(),
     };
     assert_eq!(
         serde_json::to_value(&facts).expect("serializes"),
@@ -309,7 +319,10 @@ fn the_wire_carries_the_facts_a_dialog_words_and_nothing_to_run_from() {
             "archiveSubkind": null,
             "startedBy": "agent",
             "itemCount": 3,
+            "itemsDone": 2,
+            "executionStatus": "canceled",
             "rest": true,
+            "cautions": [],
         })
     );
 }

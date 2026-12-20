@@ -276,7 +276,10 @@ describe('askSentence', () => {
         archiveSubkind: null,
         startedBy: 'aiClient',
         itemCount: 3,
+        itemsDone: 3,
+        executionStatus: 'done',
         rest: false,
+        cautions: [],
         ...facts,
       }
     }
@@ -289,6 +292,25 @@ describe('askSentence', () => {
         'Started by: AI client',
         'Anything that changed since, or whose old place is taken, stays where it is. Nothing is overwritten.',
       ])
+    })
+
+    it('says what happened to an operation that ended early, not what was planned', () => {
+      const sentence = askSentence(rollback({ itemsDone: 2, executionStatus: 'canceled' }))
+      expect(sentence.body).toBe(
+        'An agent wants to roll back this operation: Copied 2 items, then canceled (3 planned)',
+      )
+    })
+
+    it('names the protected place a restore would land in', () => {
+      const sentence = askSentence(
+        rollback({
+          opKind: 'move',
+          cautions: [
+            { why: 'landsInAutostart', path: '/Users/me/Library/LaunchAgents/x.plist', inside: null, more: 0 },
+          ],
+        }),
+      )
+      expect(sentence.notes?.join(' ')).toContain('/Users/me/Library/LaunchAgents/x.plist')
     })
 
     it('says a partial one picks up the rest', () => {

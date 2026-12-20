@@ -22,9 +22,12 @@
 use std::time::Duration;
 
 use cmdr_fs::rt;
+use cmdr_operation_log::query;
 use cmdr_operation_log::rollback::RollbackRefusal;
+use cmdr_operation_log::store::open_read_connection;
 use cmdr_operation_log::types::{
-    ArchiveSubkind, Initiator, NotRollbackableReason, OpKind, OperationId, RollbackState, SkipReason,
+    ArchiveSubkind, ExecutionStatus, Initiator, NotRollbackableReason, OpKind, OperationId, RollbackState, RowRole,
+    SkipReason,
 };
 use cmdr_operations::LifecycleStatus;
 use schemars::JsonSchema;
@@ -32,8 +35,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio_util::sync::CancellationToken;
 
-use crate::ctx::{CallCtx, Consent, ToolAnswer, ToolFailure};
-use crate::host::Host;
+use crate::ctx::{CallCtx, Caution, Consent, ToolAnswer, ToolFailure};
+use crate::host::{Host, WriteTargetRefusal};
 use crate::json::{self, decode_request, failure_for, wire};
 use crate::shown::shown;
 use crate::tool::{Failure, Tool, WireRefusal};
@@ -70,8 +73,14 @@ pub struct RollbackPlan {
     pub started_by: Initiator,
     /// Part of it was taken back before: this run picks up the rest.
     pub rest: bool,
-    /// How many items it planned: the count its one-line summary speaks.
+    /// How many items it planned.
     pub item_count: u64,
+    /// How it ended (done, canceled, or stopped on a problem): with `items_done`, what its
+    /// one-line summary says, so the question describes what happened, not what was planned.
+    pub execution_status: ExecutionStatus,
+    /// Protected ground a restore would put an entry back into (a launch agent moved out of its
+    /// folder, a browser profile): what a person's yes has to name. Empty for a plain rollback.
+    pub cautions: Vec<Caution>,
     /// How many items it journaled as done (an upper bound on what comes back: undo skips what
     /// changed since).
     pub items: u64,
@@ -105,7 +114,17 @@ pub(crate) enum RollbackToolRefusal {
     /// It hasn't finished.
     StillRunning { operation_id: String },
     /// Only a person can say yes to this one, and nobody was asked.
-    NeedsPerson { started_by: Initiator },
+    NeedsPerson {
+        started_by: Initiator,
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        cautions: Vec<Caution>,
+    },
+    /// A restore would put an entry where no agent puts one: Cmdr's own data.
+    WriteProtected { path: String, kind: WriteTargetRefusal },
+    /// Nothing proves where a restore would land (a hung mount), so it fails closed.
+    WriteTargetUnchecked { path: String },
+    /// The operation has too many entries to check where each would land.
+    RestoreUnchecked { operation_id: String },
 }
 
 impl WireRefusal for RollbackToolRefusal {
@@ -130,7 +149,11 @@ impl WireRefusal for RollbackToolRefusal {
             Self::StillRunning { operation_id } => format!(
                 "Operation {operation_id} is still running, so nothing happened. queue cancel stops it and keeps what it wrote; roll it back once it has settled."
             ),
-            Self::NeedsPerson { started_by } => match started_by {
+            Self::WriteProtected { .. } => "Cmdr keeps agents from putting things there: restoring would put an entry back into Cmdr's own data. Nothing happened. Tell the user.".to_string(),
+            Self::WriteTargetUnchecked { path } => format!("Cmdr couldn't prove where {path} is, so it refused to restore into it. Check that the volume answers, then retry."),
+            Self::RestoreUnchecked { operation_id } => format!("Operation {operation_id} has too many entries to check where each would go back, so nothing happened. The user can roll it back in Cmdr."),
+            Self::NeedsPerson { cautions, .. } if !cautions.is_empty() => "Putting things back would land in protected ground (credentials, private data, or a place a program starts from), which needs the person's yes to exactly that. Nobody was asked (direct mode), so nothing happened.".to_string(),
+            Self::NeedsPerson { started_by, .. } => match started_by {
                 Initiator::User => "A person started this operation, and only a person can say yes to undoing it. Nobody was asked (direct mode), so nothing happened.".to_string(),
                 _ => "Another caller started this operation, so undoing it needs a person's yes. Nobody was asked (direct mode), so nothing happened.".to_string(),
             },
@@ -156,6 +179,15 @@ impl WireRefusal for RollbackToolRefusal {
             },
             Self::NeedsPerson {
                 started_by: Initiator::User,
+                cautions: Vec::new(),
+            },
+            Self::WriteProtected {
+                path: String::new(),
+                kind: WriteTargetRefusal::CmdrData,
+            },
+            Self::WriteTargetUnchecked { path: String::new() },
+            Self::RestoreUnchecked {
+                operation_id: "op-1".to_string(),
             },
         ]
     }
@@ -199,9 +231,13 @@ pub(crate) struct Tally {
     final_state: Option<RollbackState>,
 }
 
+/// The most journal rows one rollback's restore targets are read from.
+const MAX_ROWS_CHECKED: u32 = 20_000;
+const PAGE: u32 = 1_000;
+
 /// Read the journal for `operation_id` and answer what a rollback of it would be, or why it can't
 /// be, before anything is set or asked.
-fn plan_for(host: &Host, operation_id: &str) -> Result<RollbackPlan, Failure<RollbackToolRefusal>> {
+async fn plan_for(host: &Host, operation_id: &str) -> Result<RollbackPlan, Failure<RollbackToolRefusal>> {
     let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
     // A running or queued operation has no ending to take back; its journal row may not even exist
     // yet. A retained failure is over.
@@ -217,6 +253,7 @@ fn plan_for(host: &Host, operation_id: &str) -> Result<RollbackPlan, Failure<Rol
     let row = engine
         .rollback_gate(&OperationId::from_wire(operation_id))
         .map_err(refusal_of)?;
+    let cautions = restore_cautions(host, &row.op_id, row.kind).await?;
     Ok(RollbackPlan {
         operation_id: row.op_id,
         kind: row.kind,
@@ -224,22 +261,141 @@ fn plan_for(host: &Host, operation_id: &str) -> Result<RollbackPlan, Failure<Rol
         started_by: row.initiator,
         rest: row.rollback_state == RollbackState::PartiallyRolledBack,
         item_count: row.item_count,
+        execution_status: row.execution_status,
+        cautions,
         items: row.items_done,
     })
 }
 
-/// May this call roll `plan` back? A person's yes to THIS operation, or nobody to ask and the
-/// operation is the caller's own kind's (or the caller is a person).
+/// The protected ground a rollback's restores would land in. A rollback is a write: a restore puts an
+/// entry back where it was (a move, a trash, or a rename taken back), and a place that takes no new
+/// entry from an agent (Cmdr's own data) refuses, while credentials, private data, and places a
+/// program starts from by itself are a caution a person's yes has to name. A copy's or a create's
+/// rollback only removes, and a tag's only writes tags, so none of them restores an entry.
+async fn restore_cautions(
+    host: &Host,
+    operation_id: &str,
+    kind: OpKind,
+) -> Result<Vec<Caution>, Failure<RollbackToolRefusal>> {
+    if !matches!(kind, OpKind::Move | OpKind::Trash | OpKind::Rename) {
+        return Ok(Vec::new());
+    }
+    let engine = host.engine().ok_or(Failure::Unavailable("engine"))?;
+    let gate = host.content_gate().ok_or(Failure::Unavailable("contentGate"))?;
+    let Some(writer) = engine.operation_log().writer() else {
+        return Ok(Vec::new());
+    };
+    let (db, id) = (writer.db_path().to_path_buf(), operation_id.to_string());
+    let targets = host
+        .runtime()
+        .spawn_blocking(move || restore_targets(&db, &id))
+        .await
+        .map_err(Failure::internal)?
+        .map_err(Failure::internal)?;
+    let Some(targets) = targets else {
+        return Err(Failure::Tool(RollbackToolRefusal::RestoreUnchecked {
+            operation_id: operation_id.to_string(),
+        }));
+    };
+    let mut cautions: Vec<Caution> = Vec::new();
+    for path in targets {
+        match gate.write_target(&path).await {
+            Ok(()) => {}
+            Err(WriteTargetRefusal::CmdrData) => {
+                return Err(Failure::Tool(RollbackToolRefusal::WriteProtected {
+                    path,
+                    kind: WriteTargetRefusal::CmdrData,
+                }));
+            }
+            Err(WriteTargetRefusal::Unchecked) => {
+                return Err(Failure::Tool(RollbackToolRefusal::WriteTargetUnchecked { path }));
+            }
+            Err(kind) => {
+                let caution = Caution::LandsInProtected {
+                    kinds: vec![kind],
+                    path,
+                    inside: None,
+                    more: 0,
+                };
+                if !cautions.contains(&caution) {
+                    cautions.push(caution);
+                }
+            }
+        }
+    }
+    Ok(cautions)
+}
+
+/// Where the operation's restores would put entries: each moved row's original place, without a
+/// place under another (restoring a folder restores what's in it). `None` when the journal holds
+/// more rows than [`MAX_ROWS_CHECKED`], since an unchecked restore would otherwise ride a yes.
+fn restore_targets(db: &std::path::Path, operation_id: &str) -> Result<Option<Vec<String>>, String> {
+    let conn = open_read_connection(db).map_err(|e| e.to_string())?;
+    let mut paths: Vec<String> = Vec::new();
+    let mut offset = 0;
+    loop {
+        let detail = query::get_operation(&conn, operation_id, PAGE, offset)
+            .map_err(|e| e.to_string())?
+            .ok_or_else(|| "the operation left the journal".to_string())?;
+        if detail.total_items > MAX_ROWS_CHECKED {
+            return Ok(None);
+        }
+        paths.extend(
+            detail
+                .items
+                .iter()
+                .filter(|item| item.row_role == RowRole::RollbackUnit)
+                .filter(|item| item.dest_path.as_ref().is_some_and(|dest| *dest != item.source_path))
+                .map(|item| item.source_path.clone()),
+        );
+        offset += PAGE;
+        if offset >= detail.total_items {
+            break;
+        }
+    }
+    paths.sort();
+    paths.dedup();
+    let mut kept: Vec<String> = Vec::new();
+    for path in paths {
+        // Sorted, so a place under another follows it.
+        if !kept.last().is_some_and(|parent| {
+            path.strip_prefix(parent.as_str())
+                .is_some_and(|rest| rest.starts_with('/'))
+        }) {
+            kept.push(path);
+        }
+    }
+    Ok(Some(kept))
+}
+
+/// May this call roll `plan` back? A person's yes to THIS operation and to the protected ground its
+/// restores land in, or nobody to ask (the debug door in a build that honors direct mode), no
+/// agent identified, the operation the caller's own kind's, and no protected ground to name.
+/// Socket agents always need a person until the journal records which agent started what.
 fn permitted(call: &CallCtx, plan: &RollbackPlan) -> Result<(), Failure<RollbackToolRefusal>> {
+    let needs_person = || {
+        Failure::Tool(RollbackToolRefusal::NeedsPerson {
+            started_by: plan.started_by,
+            cautions: plan.cautions.clone(),
+        })
+    };
     match &call.consent {
-        Consent::AgreedRollback { operation_id } if *operation_id == plan.operation_id => Ok(()),
+        Consent::AgreedRollback { operation_id, cautions } if *operation_id == plan.operation_id => {
+            // A restore into ground the question didn't name is nobody's yes.
+            match plan.cautions.iter().all(|caution| cautions.contains(caution)) {
+                true => Ok(()),
+                false => Err(needs_person()),
+            }
+        }
         Consent::AgreedRollback { .. } | Consent::Agreed(_) => Err(Failure::internal(
             "the question the person answered was about another operation",
         )),
-        Consent::NobodyToAsk if call.initiator == Initiator::User || call.initiator == plan.started_by => Ok(()),
-        Consent::NobodyToAsk | Consent::NotAsked => Err(Failure::Tool(RollbackToolRefusal::NeedsPerson {
-            started_by: plan.started_by,
-        })),
+        Consent::NobodyToAsk
+            if call.agent.is_none() && call.initiator == plan.started_by && plan.cautions.is_empty() =>
+        {
+            Ok(())
+        }
+        Consent::NobodyToAsk | Consent::NotAsked => Err(needs_person()),
     }
 }
 
@@ -262,7 +418,7 @@ impl Tool for RollbackOperation {
                 takes: Some("an operation id"),
             });
         }
-        let plan = plan_for(host, &request.operation_id)?;
+        let plan = plan_for(host, &request.operation_id).await?;
         if request.dry_run == Some(true) {
             let needs_person = permitted(call, &plan).is_err();
             return Ok(RollbackAnswer::DryRun { plan, needs_person });
@@ -293,6 +449,11 @@ impl Tool for RollbackOperation {
             .next()
             .ok_or_else(|| Failure::internal("the undo reported no operation"))?;
         match outcome.refusal.clone() {
+            // The gate found the row a moment ago, so "unknown" here is the reversal dying without
+            // a report: items may have moved, and the journal says how far it got.
+            Some(RollbackRefusal::UnknownOperation) => Err(Failure::internal(
+                "the reversal stopped without reporting; operation_status says how far it got",
+            )),
             Some(refusal) => Err(refusal_of(refusal)),
             None => Ok(RollbackAnswer::Done {
                 plan,
@@ -370,6 +531,7 @@ fn plan_view(plan: &RollbackPlan) -> Value {
         "startedBy": plan.started_by,
         "items": plan.items,
         "picksUpTheRest": plan.rest,
+        "cautions": plan.cautions,
     })
 }
 
@@ -417,5 +579,7 @@ pub async fn plan_rollback(
             params,
         ));
     }
-    plan_for(host, &request.operation_id).map_err(|failure| failure_for::<RollbackRequest, _>(failure, params))
+    plan_for(host, &request.operation_id)
+        .await
+        .map_err(|failure| failure_for::<RollbackRequest, _>(failure, params))
 }

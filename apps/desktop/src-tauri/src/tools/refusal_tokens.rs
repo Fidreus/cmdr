@@ -360,6 +360,9 @@ pub(crate) const NAME_NOT_PLAIN: RefusalToken = RefusalToken("nameNotPlain");
 /// `notUndoable` (from `rename_items` and `compress_items`): Undo can't reverse all of it and nobody was asked (direct mode), so it doesn't run; `reversibility` says why.
 pub(crate) const NOT_UNDOABLE: RefusalToken = RefusalToken("notUndoable");
 
+/// `restoreUnchecked` (from `operations_rollback`): The operation has too many entries to check where each would go back, so nothing happened; `operationId` names it. The user can roll it back in Cmdr.
+pub(crate) const RESTORE_UNCHECKED: RefusalToken = RefusalToken("restoreUnchecked");
+
 /// `sourceChanged` (from `rename_items` and `compress_items`): A source isn't what it was when the write was planned (or when the person said yes), so nothing happened; `path` names it.
 pub(crate) const SOURCE_CHANGED: RefusalToken = RefusalToken("sourceChanged");
 
@@ -525,6 +528,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     READ_ONLY,
     REFUSED_IN_BACKGROUND,
     REMOTE_NOT_CONNECTED,
+    RESTORE_UNCHECKED,
     SCOPE_SPANS_VOLUMES,
     SELECTION,
     SET_BY_THEME,

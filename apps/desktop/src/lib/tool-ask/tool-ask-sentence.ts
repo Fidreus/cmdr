@@ -185,10 +185,12 @@ function rollbackSentence(facts: Extract<AskFacts, { kind: 'rollback' }>): AskSe
     kind: facts.opKind,
     archiveSubkind: facts.archiveSubkind,
     itemCount: facts.itemCount,
-    itemsDone: facts.itemCount,
-    executionStatus: 'done',
+    itemsDone: facts.itemsDone,
+    executionStatus: facts.executionStatus,
   })
   const notes = [tString('ui.toolAsk.rollback.startedBy', { who: initiatorLabel(facts.startedBy) })]
+  // Where a restore lands in protected ground: a yes names exactly these places.
+  notes.push(...facts.cautions.map(cautionNote))
   if (facts.rest) notes.push(tString('ui.toolAsk.rollback.rest'))
   notes.push(tString('ui.toolAsk.rollback.safety'))
   return {

@@ -75,6 +75,9 @@ impl ContentGate for Open {
 pub(crate) struct FsGate {
     pub(crate) targets: std::sync::Mutex<Vec<String>>,
     pub(crate) sources: std::sync::Mutex<Vec<String>>,
+    /// Places a cell turned off after its operation ran (a target under the prefix answers the kind):
+    /// where a rollback's restore would land.
+    pub(crate) deny: std::sync::Mutex<Vec<(String, WriteTargetRefusal)>>,
 }
 
 impl FsGate {
@@ -112,7 +115,17 @@ impl FsGate {
 impl ContentGate for FsGate {
     fn write_target<'a>(&'a self, path: &'a str) -> GateFuture<'a, Result<(), WriteTargetRefusal>> {
         self.targets.lock().expect("the log").push(path.to_string());
-        let answer = Self::judge(path, true);
+        let denied = self
+            .deny
+            .lock()
+            .expect("the log")
+            .iter()
+            .find(|(prefix, _)| path.starts_with(prefix.as_str()))
+            .map(|(_, kind)| *kind);
+        let answer = match denied {
+            Some(kind) => Err(kind),
+            None => Self::judge(path, true),
+        };
         Box::pin(async move { answer })
     }
 

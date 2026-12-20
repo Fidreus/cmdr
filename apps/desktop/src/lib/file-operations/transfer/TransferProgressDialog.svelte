@@ -49,9 +49,7 @@
     import { stallNoticeFor, waitLineFor } from './transfer-stall'
     import TransferStallNotice from './TransferStallNotice.svelte'
     import { archivePhaseLabel, isIndeterminateProgressPhase, progressCountKind } from '../progress-readout'
-    import { rollbackConfirmVariant, reversalTitleKey, type LiveRollbackBlock } from '../reversal-wording'
-    import { registerProgressRollbackAsker } from '../tool-rollback.svelte'
-    import type { ToolInitiator } from '#lib/ui/started-elsewhere-guard.js'
+    import { rollbackConfirmVariant, reversalTitleKey } from '../reversal-wording'
     import TransferRollbackControls from './TransferRollbackControls.svelte'
     import { createTransferRollback } from './transfer-rollback.svelte'
     import { conflictPolicyCaption } from './conflict-policy-labels'
@@ -325,26 +323,6 @@
         rollBack: () => void progress.handleCancel(true),
     })
 
-    /** Who asked the question on show, when a tool did. The dialog's own Rollback button clears it:
-     *  that's a person's press, with nothing to guard. */
-    let rollbackAskedBy = $state<ToolInitiator | undefined>(undefined)
-
-    /** A tool's question about the operation on show goes through this dialog's own, so nothing
-     *  stacks a second one over it (`../tool-rollback.svelte.ts`). The verdict is the button's. */
-    function askRollbackFromTool(startedBy: ToolInitiator | undefined): LiveRollbackBlock | null {
-        if (operationSettled) return 'notRunning'
-        if (isRollingBack || isCancelling) return 'alreadyRollingBack'
-        if (isScanning) return 'nothingWrittenYet'
-        rollbackAskedBy = startedBy
-        rollback.request()
-        return rollback.confirming ? null : 'cantReverse'
-    }
-
-    $effect(() => {
-        const operationId = progress.operationId
-        if (operationId === null) return
-        return registerProgressRollbackAsker(operationId, askRollbackFromTool)
-    })
     const conflictPolicy = $derived(progress.conflictPolicy)
     /** The finished operation this dialog stays open on, or `null` while it runs
      *  (and always, with the setting off). */
@@ -754,7 +732,6 @@
             }}
             onCancel={(wantsRollback: boolean) => {
                 if (wantsRollback) {
-                    rollbackAskedBy = undefined
                     rollback.request()
                     return
                 }
@@ -919,7 +896,6 @@
 {#if rollback.confirming}
     <RollbackConfirmDialog
         variant={rollback.variant}
-        startedBy={rollbackAskedBy}
         onConfirm={rollback.confirm}
         onCancel={rollback.dismiss}
     />

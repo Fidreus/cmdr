@@ -9,8 +9,9 @@
 use std::sync::Mutex;
 use std::time::Duration;
 
+use cmdr_agent_tools::Caution;
 use cmdr_agent_tools::WriteIntent;
-use cmdr_operation_log::types::{ArchiveSubkind, Initiator, OpKind};
+use cmdr_operation_log::types::{ArchiveSubkind, ExecutionStatus, Initiator, OpKind};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_specta::Event;
@@ -131,10 +132,20 @@ pub enum AskFacts {
         archive_subkind: Option<ArchiveSubkind>,
         /// Who the journal credits with starting it.
         started_by: Initiator,
-        /// How many items it planned: what its one-line summary says.
+        /// How many items it planned.
         item_count: u64,
+        /// How many it finished, and how it ended: with `item_count`, what the history view says
+        /// ("Copied 2 items, then canceled (3 planned)"), so the person agrees to what happened.
+        items_done: u64,
+        execution_status: ExecutionStatus,
         /// Part of it came back before, so this run picks up the rest.
         rest: bool,
+        /// Protected ground a restore would land in: what a yes to this question names.
+        cautions: Vec<PathWriteCautionNote>,
+        /// The same cautions as the call's yes covers them. Never on the wire.
+        #[serde(skip)]
+        #[specta(skip)]
+        agreed: Vec<Caution>,
     },
 }
 

@@ -43,6 +43,18 @@ fn agreed_rollback(operation_id: &str) -> CallCtx {
     CallCtx {
         consent: Consent::AgreedRollback {
             operation_id: operation_id.to_string(),
+            cautions: Vec::new(),
+        },
+        ..agent_call()
+    }
+}
+
+/// A call after a person said yes to taking `operation_id` back with `cautions` named in the question.
+fn agreed_rollback_to(operation_id: &str, cautions: Vec<crate::ctx::Caution>) -> CallCtx {
+    CallCtx {
+        consent: Consent::AgreedRollback {
+            operation_id: operation_id.to_string(),
+            cautions,
         },
         ..agent_call()
     }
@@ -458,4 +470,158 @@ async fn a_stopped_call_leaves_the_rollback_running_and_it_still_finishes() {
     })
     .await;
     assert!(names_in(&rig.root.join("out")).is_empty());
+}
+
+// ============================================================================
+// An identified agent is never "nobody to ask"
+// ============================================================================
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_identified_agent_never_rolls_back_unasked_even_its_own_kinds_operation() {
+    let (rig, log) = rig_with_journal("rollback-identified");
+    rig.make("docs/a.txt", "from a");
+    let id = copied(&rig, &log, Initiator::AiClient, &["docs/a.txt"]).await;
+    let agent = cmdr_grants::AgentRef {
+        id: "00000000000000000000000000000001".parse().expect("an id"),
+        name: "another-client".to_string(),
+        client_name: None,
+    };
+    let identified = CallCtx {
+        agent: Some(agent),
+        ..call_by(Initiator::AiClient)
+    };
+
+    let (_, token, data) = refused(rollback(&rig, &identified, &id).await);
+
+    assert_eq!(token, "needsPerson");
+    assert_eq!(data["startedBy"], "aiClient");
+    assert_eq!(read(&rig, "out/a.txt"), "from a", "nothing came off");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_rollbacks_own_row_is_credited_to_the_caller() {
+    let (rig, log) = rig_with_journal("rollback-credit");
+    rig.make("docs/a.txt", "from a");
+    let id = copied(&rig, &log, Initiator::Agent, &["docs/a.txt"]).await;
+
+    rollback(&rig, &agent_call(), &id).await.expect("it rolls back");
+
+    let original = done_row(&log, &id).await;
+    let inverse = original.inverse_op_id.expect("the rollback's own id");
+    let row = done_row(&log, &inverse).await;
+    assert_eq!(row.initiator, Initiator::Agent);
+    assert_eq!(row.rolls_back_op_id.as_deref(), Some(id.as_str()));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_call_naming_an_unknown_field_is_refused_by_name() {
+    let (rig, _log) = rig_with_journal("rollback-unknown-field");
+    let (_, token, _) = refused(
+        operations_rollback(
+            &rig.host,
+            &agent_call(),
+            &json!({ "operationId": "x", "autoConfirm": true }),
+        )
+        .await,
+    );
+    assert_eq!(token, "invalidParams");
+}
+
+// ============================================================================
+// A rollback is a write: where it puts things back
+// ============================================================================
+
+/// A move out of a `LaunchAgents` folder (the way a person disables a launch agent), journaled.
+async fn disabled_launch_agent(rig: &Rig, log: &TestOperationLog) -> String {
+    rig.make("home/LaunchAgents/x.plist", "runs later");
+    rig.dir("off");
+    let answer = move_items(
+        &rig.host,
+        &agent_call(),
+        &rig.params(&["home/LaunchAgents/x.plist"], "off"),
+    )
+    .await
+    .expect("it starts");
+    finished(log, &answer).await
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn putting_a_launch_agent_back_is_a_caution_no_unasked_call_runs() {
+    let (rig, log) = rig_with_journal("rollback-autostart");
+    let id = disabled_launch_agent(&rig, &log).await;
+
+    // Direct mode, the caller's own operation: the restore would land in an autostart place.
+    let (_, token, data) = refused(rollback(&rig, &agent_call(), &id).await);
+    assert_eq!(token, "needsPerson");
+    assert_eq!(data["cautions"][0]["why"], "landsInProtected");
+    assert_eq!(data["cautions"][0]["kinds"], json!(["autostart"]));
+    assert!(rig.root.join("off/x.plist").exists(), "nothing went back");
+    assert!(!rig.root.join("home/LaunchAgents/x.plist").exists());
+
+    // A dry run says so.
+    let plan = operations_rollback(&rig.host, &agent_call(), &json!({ "operationId": id, "dryRun": true }))
+        .await
+        .expect("a plan");
+    assert_eq!(plan["needsPerson"], true);
+    assert_eq!(plan["wouldRollBack"]["cautions"].as_array().map(Vec::len), Some(1));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_yes_that_names_the_ground_puts_it_back_and_one_that_does_not_is_refused() {
+    let (rig, log) = rig_with_journal("rollback-autostart-yes");
+    let id = disabled_launch_agent(&rig, &log).await;
+    let plan = crate::jobs::plan_rollback(&rig.host, &json!({ "operationId": id }), &CancellationToken::new())
+        .await
+        .expect("a plan");
+    assert_eq!(plan.cautions.len(), 1, "the question names the place");
+
+    // A yes to the operation that names no ground isn't a yes to this ground.
+    let (_, token, _) = refused(rollback(&rig, &agreed_rollback(&id), &id).await);
+    assert_eq!(token, "needsPerson");
+    assert!(rig.root.join("off/x.plist").exists());
+
+    let answer = rollback(&rig, &agreed_rollback_to(&id, plan.cautions), &id)
+        .await
+        .expect("a yes that named it");
+    assert_eq!(answer["outcome"], "rolledBack");
+    assert_eq!(read(&rig, "home/LaunchAgents/x.plist"), "runs later");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_restore_into_cmdrs_own_data_or_an_unprovable_place_refuses_even_with_a_yes() {
+    for (kind, token) in [
+        (crate::host::WriteTargetRefusal::CmdrData, "writeProtected"),
+        (crate::host::WriteTargetRefusal::Unchecked, "writeTargetUnchecked"),
+    ] {
+        let (rig, log) = rig_with_journal("rollback-protected");
+        rig.make("docs/m.txt", "moved");
+        rig.dir("out");
+        let answer = move_items(&rig.host, &agent_call(), &rig.params(&["docs/m.txt"], "out"))
+            .await
+            .expect("it starts");
+        let id = finished(&log, &answer).await;
+        rig.gate.deny.lock().expect("the log").push((rig.path("docs"), kind));
+
+        let (_, got, _) = refused(rollback(&rig, &agreed_rollback(&id), &id).await);
+
+        assert_eq!(got, token, "{kind:?}");
+        assert_eq!(read(&rig, "out/m.txt"), "moved", "{kind:?}: nothing went back");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_copys_rollback_only_removes_so_it_checks_no_landing() {
+    let (rig, log) = rig_with_journal("rollback-copy-no-landing");
+    rig.make("home/LaunchAgents/x.plist", "runs later");
+    let id = copied(&rig, &log, Initiator::Agent, &["home/LaunchAgents/x.plist"]).await;
+    rig.gate
+        .deny
+        .lock()
+        .expect("the log")
+        .push((rig.path("home"), crate::host::WriteTargetRefusal::Autostart));
+
+    let answer = rollback(&rig, &agent_call(), &id)
+        .await
+        .expect("a removal needs no landing");
+    assert_eq!(answer["outcome"], "rolledBack");
 }

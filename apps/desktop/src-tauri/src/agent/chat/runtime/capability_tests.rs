@@ -47,7 +47,6 @@ const FRONTEND_EVENTS: &[&str] = &[
     "mcp-open-under-cursor",
     "mcp-refresh",
     "mcp-rename",
-    "mcp-rollback-dialog",
     "mcp-scroll-to",
     "mcp-select",
     "mcp-select-names",

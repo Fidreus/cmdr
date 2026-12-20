@@ -607,7 +607,11 @@ pub(super) async fn rollback_plan(
             archive_subkind: plan.archive_subkind,
             started_by: plan.started_by,
             item_count: plan.item_count,
+            items_done: plan.items,
+            execution_status: plan.execution_status,
             rest: plan.rest,
+            cautions: plan.cautions.iter().flat_map(caution_notes).collect(),
+            agreed: plan.cautions,
         }),
         Err(failure) => AskPlan::Refuse(super::hosted::tool_error(failure)),
     }

@@ -577,7 +577,7 @@ only in the safe direction (a person's own sheet takes one click or Tab before i
   the keyboard waits. No motion, so `prefers-reduced-motion` has nothing to change.
 
 Gotcha/Why: `ModalDialog` reads `startedBy` once at init. A host's prop getter can read state that's gone by the time
-`onMount`'s `await` comes back (`ToolRollbackDialog`'s `question`).
+`onMount`'s `await` comes back (a dialog's `question` prop).
 
 Timing is David's to QA by hand, ❌ never from captured frames. The state machine is pure and fake-timer tested.
 

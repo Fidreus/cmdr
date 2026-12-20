@@ -1,6 +1,5 @@
-//! Undoing a job: several operations reversed as one action, newest first, and the one gate a
-//! caller reads before it asks anyone (`Operations::rollback_gate`). Split from `rollback.rs`, whose
-//! managed dispatch (`dispatch_inverse_reported`) it drives.
+//! Undoing a job: several operations reversed as one action, newest first. Split from `rollback.rs`,
+//! whose managed dispatch (`dispatch_inverse_reported`) it drives.
 
 use std::sync::Arc;
 

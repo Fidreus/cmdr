@@ -59,6 +59,9 @@ pub enum Consent {
     AgreedRollback {
         /// The operation the question named.
         operation_id: String,
+        /// The protected ground the question named, where a restore would land: the yes covers
+        /// exactly these, and a restore into any other is refused `needsPerson`.
+        cautions: Vec<Caution>,
     },
     /// Direct mode: the host runs with nobody at the keyboard, by design (a write that needs a
     /// person's yes refuses `needsPerson` instead).

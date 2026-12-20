@@ -283,7 +283,7 @@ and the journal call it a copy, so undo and `operation_status` read it as one).
   clamped to the destination's free space** less a 1 GiB margin (`Limits::margin`), read at the plan from
   `Volume::get_space_info_at`; a destination that reports no ceiling keeps the 100 GiB limit.
 
-## `operations_rollback` (`crates/cmdr-agent-tools/src/jobs/rollback.rs`, M10b)
+## `operations_rollback` (`crates/cmdr-agent-tools/src/jobs/rollback.rs`)
 
 A rollback is a write, so it plans, asks, and runs like one, but over the journal and the engine's own undo instead of a
 `WriteIntent`: `plan_rollback` (the host's ask) and the tool's run share `plan_for`, which refuses `stillRunning` for an
@@ -293,12 +293,24 @@ operation the engine holds (queued, running, paused), then runs `Operations::rol
 `CallCtx.initiator`; `dryRun` answers what would come back and whether it needs a person's yes, and starts nothing.
 
 - **Whose operation decides who may say yes.** A person's yes (`Consent::AgreedRollback`, which carries the operation id
-  the question named; a yes to another id is the host's break) covers any operation. With nobody to ask (direct mode), a
-  caller rolls back only what its OWN kind started (`Initiator` equal to the caller's; a person-started call rolls back
-  anything), and anything else, a person's operation or another agent's, refuses `needsPerson` with `startedBy`. A call
-  that would have been asked and wasn't (`NotAsked`) refuses the same. Why: undoing is as consequential as the write;
-  the agent that started an operation answers for it, nobody else's is its to take back unasked. The question names who
-  started the operation (`AskFacts::Rollback`, worded from the journal's own one-line summary).
+  the question named, and the protected ground it named; a yes to another id is the host's break) covers any operation.
+  With nobody to ask, a call runs only when NO agent is identified (`CallCtx.agent` is `None`: the debug door in a build
+  that honors direct mode, the one source of `NobodyToAsk`) and the operation is its own `Initiator` kind's. Anything
+  else, a person's operation, Ask Cmdr's, another kind's, or any identified (socket) agent's, refuses `needsPerson` with
+  `startedBy`. Why: the journal records the initiator but not WHICH agent, so "own kind" for a socket agent would let
+  one outside client undo another's unasked. The loosening to "the same agent id may undo its own, unasked" lands with
+  #1994 G5a1 (`docs/specs/agent-grants-plan.md`), which records the agent per operation. The question names who started
+  the operation and how it ended (`AskFacts::Rollback`, worded from the journal's own one-line summary, so a copy
+  cancelled at 2 of 3 reads "Copied 2 items, then canceled (3 planned)").
+- **A restore is a write into a place.** A move, trash, or rename taken back puts an entry where it was, so the plan
+  walks the journal's restore targets (each moved row's original place, minus places under another, up to 20,000 rows,
+  else `restoreUnchecked`) through `ContentGate::write_target`: Cmdr's own data refuses `writeProtected` and an
+  unprovable place `writeTargetUnchecked`, whoever agrees; credentials, private data, and places a program starts from
+  (a launch agent moved aside to disable it) are `Caution::LandsInProtected`, named in the question. A yes covers
+  exactly the cautions it named (`Consent::AgreedRollback::cautions`), a restore into other ground refuses
+  `needsPerson`, and with nobody to ask any caution refuses `needsPerson`. A copy's or a create's rollback only removes,
+  and a tag's only writes tags, so none checks a landing. The refusal is all-or-nothing, never a skip mid-way: nothing
+  has moved when it comes.
 - **The data safety is the engine's, reported per reason.** Every item is rechecked against what the operation left and
   skipped on drift, an occupied restore target, a non-empty folder, or a copy whose original is gone or changed (never
   delete the only copy). The answer says `rolledBack` only when the journal's final state is `rolledBack`; otherwise

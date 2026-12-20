@@ -23,7 +23,6 @@ import {
   parseConfirmDialogType,
   parseInitiator,
   parseStartedBy,
-  parseToolRollbackFacts,
   parseSelectCount,
   parseCursorTarget,
   setupMcpListeners,
@@ -135,42 +134,6 @@ describe('who a tool event says asked', () => {
     expect(parseStartedBy({ guard: false }).guard).toBe(false)
     for (const guard of [true, undefined, null, 'false', 0]) {
       expect(parseStartedBy({ guard }).guard).toBe(true)
-    }
-  })
-})
-
-describe('parseToolRollbackFacts', () => {
-  it('reads both questions, and names the outside client as who asked', () => {
-    expect(parseToolRollbackFacts({ operationId: 'op-1', target: 'live' })).toEqual({
-      target: 'live',
-      operationId: 'op-1',
-      initiator: 'aiClient',
-      guard: true,
-    })
-    expect(parseToolRollbackFacts({ operationId: 'op-1', target: 'logged', kind: 'trash', rest: true })).toEqual({
-      target: 'logged',
-      operationId: 'op-1',
-      kind: 'trash',
-      rest: true,
-      initiator: 'aiClient',
-      guard: true,
-    })
-  })
-  it('carries who asked, so what a person confirms records them', () => {
-    expect(
-      parseToolRollbackFacts({ operationId: 'op-1', target: 'live', initiator: 'agent', guard: false }),
-    ).toMatchObject({ initiator: 'agent', guard: false })
-  })
-  it('rejects anything it would have to guess the wording of', () => {
-    for (const bad of [
-      {},
-      { operationId: '', target: 'live' },
-      { operationId: 'op-1' },
-      { operationId: 'op-1', target: 'logged', rest: false },
-      { operationId: 'op-1', target: 'logged', kind: 'nonsense', rest: false },
-      { operationId: 'op-1', target: 'logged', kind: 'copy' },
-    ]) {
-      expect(parseToolRollbackFacts(bad)).toBeUndefined()
     }
   })
 })

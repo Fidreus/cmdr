@@ -9291,10 +9291,18 @@ export type AskFacts =
       archiveSubkind: ArchiveSubkind | null
       // Who the journal credits with starting it.
       startedBy: Initiator
-      // How many items it planned: what its one-line summary says.
+      // How many items it planned.
       itemCount: number
+      /**
+       *  How many it finished, and how it ended: with `item_count`, what the history view says
+       *  ("Copied 2 items, then canceled (3 planned)"), so the person agrees to what happened.
+       */
+      itemsDone: number
+      executionStatus: ExecutionStatus
       // Part of it came back before, so this run picks up the rest.
       rest: boolean
+      // Protected ground a restore would land in: what a yes to this question names.
+      cautions: PathWriteCautionNote[]
     }
 
 // Whether an attachment references a file or a folder, on the wire.
