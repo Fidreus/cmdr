@@ -820,6 +820,58 @@
   "@settings.archives.bundle.enterDescription": {
     "sourceHash": "f09889d"
   },
+  "settings.archiveExtensions.zip.label": "Розширення архівів",
+  "@settings.archiveExtensions.zip.label": {
+    "sourceHash": "aa65054"
+  },
+  "settings.archiveExtensions.zip.description": "Файли з цими розширеннями — це архіви, які можна переглядати. Розділяйте їх комами.",
+  "@settings.archiveExtensions.zip.description": {
+    "sourceHash": "e8ae8ee"
+  },
+  "settings.behavior.archiveExtensions.zip.keywords": "тип файлу, закінчення, суфікс, формат, додати, вилучити, прибрати, список",
+  "@settings.behavior.archiveExtensions.zip.keywords": {
+    "sourceHash": "1e6144f"
+  },
+  "settings.archiveExtensions.ooxml.label": "Розширення документів і пакетів",
+  "@settings.archiveExtensions.ooxml.label": {
+    "sourceHash": "ee4c9a4"
+  },
+  "settings.archiveExtensions.ooxml.description": "Файли з цими розширеннями вважаються документами й пакетами. Розділяйте їх комами.",
+  "@settings.archiveExtensions.ooxml.description": {
+    "sourceHash": "eedbaa3"
+  },
+  "settings.behavior.archiveExtensions.ooxml.keywords": "тип файлу, закінчення, суфікс, формат, додати, вилучити, прибрати, список, документ, офіс, електронна книга",
+  "@settings.behavior.archiveExtensions.ooxml.keywords": {
+    "sourceHash": "b3524a6"
+  },
+  "settings.archiveExtensions.bundle.label": "Розширення пакетів програм",
+  "@settings.archiveExtensions.bundle.label": {
+    "sourceHash": "9f4dc0b"
+  },
+  "settings.archiveExtensions.bundle.description": "Папки з цими розширеннями вважаються пакетами програм. Розділяйте їх комами.",
+  "@settings.archiveExtensions.bundle.description": {
+    "sourceHash": "eb3f972"
+  },
+  "settings.behavior.archiveExtensions.bundle.keywords": "закінчення, суфікс, додати, вилучити, прибрати, список, пакет, програма, застосунок",
+  "@settings.behavior.archiveExtensions.bundle.keywords": {
+    "sourceHash": "28dace7"
+  },
+  "settings.archiveExtensions.problem.duplicate": "Розширення {extension} є також у списку «{list}». Залиште його лише в одному списку.",
+  "@settings.archiveExtensions.problem.duplicate": {
+    "sourceHash": "51a3d3d"
+  },
+  "settings.archiveExtensions.problem.reserved": "Розширення {extension} сюди додати не можна. Cmdr і так переглядає вміст файлів .exe, якщо в них є архів.",
+  "@settings.archiveExtensions.problem.reserved": {
+    "sourceHash": "f5c5c18"
+  },
+  "settings.archiveExtensions.problem.invalid": "«{text}» не може бути розширенням. Приберіть пробіли, скісні риски й зайві крапки.",
+  "@settings.archiveExtensions.problem.invalid": {
+    "sourceHash": "0b8609a"
+  },
+  "settings.archiveExtensions.problem.onlyDots": "Одна крапка — це не розширення. Додайте після неї решту розширення або вилучіть крапку.",
+  "@settings.archiveExtensions.problem.onlyDots": {
+    "sourceHash": "bd325bc"
+  },
   "settings.archives.hint.openInstead": "Натисніть <openKey></openKey>, щоб натомість відкрити файл відповідною програмою.",
   "@settings.archives.hint.openInstead": {
     "sourceHash": "64a89ef"

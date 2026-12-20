@@ -1283,7 +1283,8 @@
     "chosen": "extensión",
     "accept": ["extensiones"],
     "confidence": "high",
-    "sources": "standard"
+    "sources": "standard",
+    "forms": "the Settings list rows → Extensiones de archivos comprimidos / Extensiones de documentos y paquetes / Extensiones de paquetes de apps, and their hint Separa las extensiones con comas"
   },
   "extract": {
     "chosen": "extraer",

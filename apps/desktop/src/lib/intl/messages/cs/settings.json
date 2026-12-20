@@ -820,6 +820,58 @@
   "@settings.archives.bundle.enterDescription": {
     "sourceHash": "f09889d"
   },
+  "settings.archiveExtensions.zip.label": "Přípony archivů",
+  "@settings.archiveExtensions.zip.label": {
+    "sourceHash": "aa65054"
+  },
+  "settings.archiveExtensions.zip.description": "Soubory s těmito příponami jsou archivy, které můžete procházet. Přípony oddělte čárkami.",
+  "@settings.archiveExtensions.zip.description": {
+    "sourceHash": "e8ae8ee"
+  },
+  "settings.behavior.archiveExtensions.zip.keywords": "koncovka, přípona souboru, typ souboru, druh souboru, formát, přidat, odebrat, upravit, seznam, komprimovaný soubor",
+  "@settings.behavior.archiveExtensions.zip.keywords": {
+    "sourceHash": "1e6144f"
+  },
+  "settings.archiveExtensions.ooxml.label": "Přípony dokumentů a balíčků",
+  "@settings.archiveExtensions.ooxml.label": {
+    "sourceHash": "ee4c9a4"
+  },
+  "settings.archiveExtensions.ooxml.description": "Soubory s těmito příponami se považují za dokumenty a balíčky. Přípony oddělte čárkami.",
+  "@settings.archiveExtensions.ooxml.description": {
+    "sourceHash": "eedbaa3"
+  },
+  "settings.behavior.archiveExtensions.ooxml.keywords": "koncovka, přípona souboru, typ souboru, druh souboru, formát, přidat, odebrat, upravit, seznam, kancelářský dokument, e-kniha, komiks",
+  "@settings.behavior.archiveExtensions.ooxml.keywords": {
+    "sourceHash": "b3524a6"
+  },
+  "settings.archiveExtensions.bundle.label": "Přípony balíků aplikací",
+  "@settings.archiveExtensions.bundle.label": {
+    "sourceHash": "9f4dc0b"
+  },
+  "settings.archiveExtensions.bundle.description": "Složky s těmito příponami se považují za balíky aplikací. Přípony oddělte čárkami.",
+  "@settings.archiveExtensions.bundle.description": {
+    "sourceHash": "eb3f972"
+  },
+  "settings.behavior.archiveExtensions.bundle.keywords": "koncovka, přidat, odebrat, upravit, seznam, balík, balíček, aplikace, program, složka aplikace",
+  "@settings.behavior.archiveExtensions.bundle.keywords": {
+    "sourceHash": "28dace7"
+  },
+  "settings.archiveExtensions.problem.duplicate": "Přípona {extension} je i v seznamu „{list}“. Ponechte ji jen v jednom seznamu.",
+  "@settings.archiveExtensions.problem.duplicate": {
+    "sourceHash": "51a3d3d"
+  },
+  "settings.archiveExtensions.problem.reserved": "Příponu {extension} sem nelze přidat. Cmdr už prochází obsah souborů .exe, ve kterých je archiv.",
+  "@settings.archiveExtensions.problem.reserved": {
+    "sourceHash": "f5c5c18"
+  },
+  "settings.archiveExtensions.problem.invalid": "„{text}“ nemůže být příponou. Odstraňte mezery, lomítka a nadbytečné tečky.",
+  "@settings.archiveExtensions.problem.invalid": {
+    "sourceHash": "0b8609a"
+  },
+  "settings.archiveExtensions.problem.onlyDots": "Samotná tečka není přípona. Přidejte za tečku zbytek přípony, nebo tečku odstraňte.",
+  "@settings.archiveExtensions.problem.onlyDots": {
+    "sourceHash": "bd325bc"
+  },
   "settings.archives.hint.openInstead": "Stiskněte <openKey></openKey>, chcete-li soubor místo toho otevřít v přiřazené aplikaci.",
   "@settings.archives.hint.openInstead": {
     "sourceHash": "64a89ef"

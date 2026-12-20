@@ -822,6 +822,58 @@
   "@settings.archives.bundle.enterDescription": {
     "sourceHash": "f09889d"
   },
+  "settings.archiveExtensions.zip.label": "Archívumok kiterjesztései",
+  "@settings.archiveExtensions.zip.label": {
+    "sourceHash": "aa65054"
+  },
+  "settings.archiveExtensions.zip.description": "Az ilyen kiterjesztésű fájlok archívumok, amelyekben böngészhetsz. Vesszővel válaszd el a kiterjesztéseket.",
+  "@settings.archiveExtensions.zip.description": {
+    "sourceHash": "e8ae8ee"
+  },
+  "settings.behavior.archiveExtensions.zip.keywords": "fájlkiterjesztés, fájltípus, végződés, utótag, formátum, hozzáadás, eltávolítás, törlés, lista, tömörített",
+  "@settings.behavior.archiveExtensions.zip.keywords": {
+    "sourceHash": "1e6144f"
+  },
+  "settings.archiveExtensions.ooxml.label": "Dokumentumok és csomagok kiterjesztései",
+  "@settings.archiveExtensions.ooxml.label": {
+    "sourceHash": "ee4c9a4"
+  },
+  "settings.archiveExtensions.ooxml.description": "Az ilyen kiterjesztésű fájlok a dokumentumok és csomagok közé tartoznak. Vesszővel válaszd el a kiterjesztéseket.",
+  "@settings.archiveExtensions.ooxml.description": {
+    "sourceHash": "eedbaa3"
+  },
+  "settings.behavior.archiveExtensions.ooxml.keywords": "fájlkiterjesztés, fájltípus, végződés, utótag, formátum, hozzáadás, eltávolítás, törlés, lista, irodai dokumentum, e-könyv, képregény",
+  "@settings.behavior.archiveExtensions.ooxml.keywords": {
+    "sourceHash": "b3524a6"
+  },
+  "settings.archiveExtensions.bundle.label": "Alkalmazáscsomagok kiterjesztései",
+  "@settings.archiveExtensions.bundle.label": {
+    "sourceHash": "9f4dc0b"
+  },
+  "settings.archiveExtensions.bundle.description": "Az ilyen kiterjesztésű mappák alkalmazáscsomagnak számítanak. Vesszővel válaszd el a kiterjesztéseket.",
+  "@settings.archiveExtensions.bundle.description": {
+    "sourceHash": "eb3f972"
+  },
+  "settings.behavior.archiveExtensions.bundle.keywords": "kiterjesztés, végződés, utótag, hozzáadás, eltávolítás, törlés, lista, csomag, alkalmazás, program, app",
+  "@settings.behavior.archiveExtensions.bundle.keywords": {
+    "sourceHash": "28dace7"
+  },
+  "settings.archiveExtensions.problem.duplicate": "{extension} ebben a listában is szerepel: „{list}”. Csak az egyik listában hagyd meg.",
+  "@settings.archiveExtensions.problem.duplicate": {
+    "sourceHash": "51a3d3d"
+  },
+  "settings.archiveExtensions.problem.reserved": "{extension} itt nem adható hozzá. Ha egy .exe fájlban archívum van, a Cmdr már böngészi a tartalmát.",
+  "@settings.archiveExtensions.problem.reserved": {
+    "sourceHash": "f5c5c18"
+  },
+  "settings.archiveExtensions.problem.invalid": "„{text}” nem lehet kiterjesztés. Vedd ki a szóközöket, a perjeleket és a fölösleges pontokat.",
+  "@settings.archiveExtensions.problem.invalid": {
+    "sourceHash": "0b8609a"
+  },
+  "settings.archiveExtensions.problem.onlyDots": "Egy pont önmagában nem kiterjesztés. Írd hozzá a pont után a kiterjesztés többi részét, vagy távolítsd el a pontot.",
+  "@settings.archiveExtensions.problem.onlyDots": {
+    "sourceHash": "bd325bc"
+  },
   "settings.archives.hint.openInstead": "Ha inkább az appjában nyitnád meg, nyomd meg ezt: <openKey></openKey>.",
   "@settings.archives.hint.openInstead": {
     "sourceHash": "64a89ef"

@@ -1480,7 +1480,7 @@
   },
   "extension": {
     "chosen": "kiterjesztés",
-    "forms": "the Ext column → Kit (tentative); Change the file extension? → Megváltoztatod a fájlkiterjesztést?",
+    "forms": "the Ext column → Kit (tentative); Change the file extension? → Megváltoztatod a fájlkiterjesztést?; the Settings list rows → Archívumok kiterjesztései / Dokumentumok és csomagok kiterjesztései / Alkalmazáscsomagok kiterjesztései, and their hint Vesszővel válaszd el a kiterjesztéseket",
     "confidence": "high",
     "sources": "ms; catalog",
     "exceptions": {

@@ -1354,7 +1354,7 @@
     "chosen": "extension",
     "confidence": "high",
     "decision": "Sélection",
-    "forms": "the (extension) badge is identical to English and carries sameAsSourceJustification; Select all with extension *.x → Sélectionner tous les fichiers d’extension *.x",
+    "forms": "the (extension) badge is identical to English and carries sameAsSourceJustification; Select all with extension *.x → Sélectionner tous les fichiers d’extension *.x; the Settings list rows → Extensions des archives / Extensions des documents et paquets / Extensions des paquets d’application, and their hint Séparez les extensions par des virgules",
     "sources": "macOS Finder (Afficher toutes les extensions de fichiers)"
   },
   "extract": {

@@ -607,7 +607,7 @@
   "extension": {
     "chosen": "přípona",
     "accept": ["přípon"],
-    "forms": "f.: gen. přípony; Select all with extension *.{extension} → Vybrat vše s příponou *.{extension}",
+    "forms": "f.: gen. přípony; Select all with extension *.{extension} → Vybrat vše s příponou *.{extension}; the Settings list rows → Přípony archivů / Přípony dokumentů a balíčků / Přípony balíků aplikací, and their hint Přípony oddělte čárkami",
     "avoid": [
       {
         "form": "rozšíření",
