@@ -69,6 +69,8 @@ pub(crate) use actions::nav::{GoToFailure, GoToTarget, PaneChoice, go_to_in_pane
 pub(crate) use policy::{Caller, ToolCtx};
 #[cfg(test)]
 pub(crate) use registry::Needs;
+#[cfg(test)]
+pub(crate) use registry::Reach;
 pub(crate) use registry::{Access, Load, Tool};
 pub(crate) use subject::SubjectSpec;
 pub use table::ToolId;
@@ -77,7 +79,7 @@ use table::table_tools;
 use table::tool_schema;
 pub(crate) use table::{execute_tool, get_all_tools, tool_access, tool_load, tool_offered, validate_params};
 #[cfg(test)]
-pub(crate) use table::{tool_needs, tools_listed};
+pub(crate) use table::{tool_needs, tool_reach, tools_listed};
 
 use crate::agent::llm::types::ToolDeclaration;
 use policy::{Verdict, admit};

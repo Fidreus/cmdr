@@ -16,7 +16,7 @@ use super::actions::{
 use super::ask_plans;
 use super::params;
 use super::policy::ToolCtx;
-use super::registry::{Access, Load, Needs, Tool};
+use super::registry::{Access, Load, Needs, Reach, Tool};
 use super::resources::read_tool;
 use super::schemas;
 
@@ -29,6 +29,7 @@ mcp_tools! {
         schema: schemas::select_volume_schema(),
         subject: SubjectSpec::Pane,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: nav_params nav::execute_nav_command_with_params
     },
@@ -39,6 +40,7 @@ mcp_tools! {
         schema: schemas::nav_to_path_schema(),
         subject: SubjectSpec::Path("path"),
         access: Access::AppState,
+        reach: Reach::Inputs,
         load: Load::Core,
         run: nav_params nav::execute_nav_command_with_params
     },
@@ -49,6 +51,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: nav nav::execute_nav_command
     },
@@ -59,6 +62,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: nav nav::execute_nav_command
     },
@@ -69,6 +73,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: nav nav::execute_nav_command
     },
@@ -79,6 +84,7 @@ mcp_tools! {
         schema: schemas::scroll_to_schema(),
         subject: SubjectSpec::Pane,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: nav_params nav::execute_nav_command_with_params
     },
@@ -91,6 +97,7 @@ mcp_tools! {
         schema: schemas::move_cursor_schema(),
         subject: SubjectSpec::Pane,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: nav_params nav::execute_nav_command_with_params
     },
@@ -101,6 +108,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,
+        reach: Reach::Pane,
         load: Load::Deferred,
         ask: ask_plans::plan_open_under_cursor,
         run: ctx_params nav::execute_open_under_cursor
@@ -114,6 +122,7 @@ mcp_tools! {
         schema: schemas::select_schema(),
         subject: SubjectSpec::Pane,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Core,
         run: app_params file_ops::execute_select_command
     },
@@ -126,6 +135,7 @@ mcp_tools! {
         schema: schemas::copy_schema(),
         subject: SubjectSpec::Pane,
         access: Access::Initiate,
+        reach: Reach::Pane,
         load: Load::Core,
         run: ctx_params file_ops::execute_copy
     },
@@ -136,6 +146,7 @@ mcp_tools! {
         schema: schemas::move_schema(),
         subject: SubjectSpec::Pane,
         access: Access::Initiate,
+        reach: Reach::Pane,
         load: Load::Core,
         run: ctx_params file_ops::execute_move
     },
@@ -146,6 +157,7 @@ mcp_tools! {
         schema: schemas::compress_schema(),
         subject: SubjectSpec::Pane,
         access: Access::Initiate,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: ctx_params file_ops::execute_compress
     },
@@ -156,6 +168,7 @@ mcp_tools! {
         schema: schemas::delete_schema(),
         subject: SubjectSpec::Pane,
         access: Access::Initiate,
+        reach: Reach::Pane,
         load: Load::Core,
         run: ctx_params file_ops::execute_delete
     },
@@ -166,6 +179,7 @@ mcp_tools! {
         schema: schemas::change_attributes_schema(),
         subject: SubjectSpec::Pane,
         access: Access::Initiate,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: ctx_params attributes::execute_change_attributes
     },
@@ -177,6 +191,7 @@ mcp_tools! {
         schema: schemas::rename_schema(),
         subject: SubjectSpec::Pane,
         access: Access::Initiate,
+        reach: Reach::Pane,
         load: Load::Core,
         run: ctx_params file_ops::execute_rename
     },
@@ -190,6 +205,7 @@ mcp_tools! {
         schema: schemas::multi_rename_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Propose,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         run: ctx_params multi_rename::execute_multi_rename
     },
@@ -201,6 +217,7 @@ mcp_tools! {
         schema: schemas::mkdir_schema(),
         subject: SubjectSpec::Pane,
         access: Access::LightWrite,
+        reach: Reach::Pane,
         load: Load::Core,
         run: ctx_params file_ops::execute_mkdir
     },
@@ -212,6 +229,7 @@ mcp_tools! {
         schema: schemas::mkfile_schema(),
         subject: SubjectSpec::Pane,
         access: Access::LightWrite,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: ctx_params file_ops::execute_mkfile
     },
@@ -222,6 +240,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: app_only file_ops::execute_refresh
     },
@@ -235,6 +254,7 @@ mcp_tools! {
         schema: schemas::tag_schema(),
         subject: SubjectSpec::Pane,
         access: Access::LightWrite,
+        reach: Reach::Pane,
         load: Load::Deferred,
         needs: Needs::ColorTags,
         run: ctx_params tags::execute_tag
@@ -248,6 +268,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: app_only view::execute_toggle_hidden
     },
@@ -258,6 +279,7 @@ mcp_tools! {
         schema: schemas::set_view_mode_schema(),
         subject: SubjectSpec::Pane,
         access: Access::AppState,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: app_params view::execute_set_view_mode
     },
@@ -268,6 +290,7 @@ mcp_tools! {
         schema: schemas::sort_schema(),
         subject: SubjectSpec::Pane,
         access: Access::AppState,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: app_params view::execute_sort
     },
@@ -280,6 +303,7 @@ mcp_tools! {
         schema: schemas::tab_schema(),
         subject: SubjectSpec::Pane,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: app_params app::execute_tab
     },
@@ -292,6 +316,7 @@ mcp_tools! {
         schema: schemas::dialog_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Inputs,
         load: Load::Core,
         run: ctx_params dialogs::execute_dialog_command
     },
@@ -302,6 +327,7 @@ mcp_tools! {
         schema: schemas::dialog_confirm_schema(),
         subject: SubjectSpec::None,
         access: Access::DevOnly("the one way past a person; it IS the human step"),
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: app_params dialog_confirm::execute_dialog_confirm
     },
@@ -312,6 +338,7 @@ mcp_tools! {
         schema: schemas::open_search_dialog_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: ctx_params dialogs::execute_open_search_dialog
     },
@@ -324,6 +351,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         ask: ask_plans::plan_quit,
         run: sync_app quit::execute_quit
@@ -335,6 +363,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: sync_app app::execute_switch_pane
     },
@@ -345,6 +374,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: sync_app app::execute_swap_panes
     },
@@ -358,6 +388,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::search(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Filters,
         load: Load::Core,
         run: host_params cmdr_agent_tools::read::search
     },
@@ -368,6 +399,7 @@ mcp_tools! {
         schema: schemas::ai_search_schema(),
         subject: SubjectSpec::None,
         access: Access::DevOnly("the agent is already an LLM; a nested call bills twice and hides the translation"),
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: app_params search::execute_ai_search
     },
@@ -382,6 +414,7 @@ mcp_tools! {
         schema: schemas::compare_folders_schema(),
         subject: SubjectSpec::None,
         access: Access::Read,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         run: ctx_params compare::execute_compare_folders
     },
@@ -392,6 +425,7 @@ mcp_tools! {
         schema: schemas::find_copies_schema(),
         subject: SubjectSpec::None,
         access: Access::ReadContents,
+        reach: Reach::Unscoped("matches anywhere in the index, unfiltered"),
         load: Load::Deferred,
         run: ctx_params find_copies::execute_find_copies
     },
@@ -402,6 +436,7 @@ mcp_tools! {
         schema: schemas::propose_sync_schema(),
         subject: SubjectSpec::None,
         access: Access::Initiate,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         run: ctx_params sync::execute_propose_sync
     },
@@ -416,6 +451,7 @@ mcp_tools! {
         schema: schemas::set_setting_schema(),
         subject: SubjectSpec::Setting,
         access: Access::Sensitive,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         ask: ask_plans::plan_set_setting,
         run: app_params async_tools::execute_set_setting
@@ -431,6 +467,7 @@ mcp_tools! {
         schema: schemas::indexing_schema(),
         subject: SubjectSpec::Volume("volumeId"),
         access: Access::Sensitive,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         ask: ask_plans::plan_indexing,
         run: params_only indexing::execute_indexing
@@ -448,6 +485,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::queue(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Filters,
         load: Load::Deferred,
         run: host_params cmdr_agent_tools::jobs::queue
     },
@@ -458,6 +496,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::queue_move_locked(),
         subject: SubjectSpec::Operation("operationId"),
         access: Access::DevOnly("the question is already in front of the person, and it clears their Locked flag or deny ACL"),
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: host_params cmdr_agent_tools::jobs::queue_move_locked
     },
@@ -470,6 +509,7 @@ mcp_tools! {
         schema: schemas::resolve_conflict_schema(),
         subject: SubjectSpec::Operation("operationId"),
         access: Access::DevOnly("the question is already in front of the person"),
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: params_only conflicts::execute_resolve_conflict
     },
@@ -483,6 +523,7 @@ mcp_tools! {
         schema: schemas::unlock_schema(),
         subject: SubjectSpec::Path("path"),
         access: Access::AppState,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         run: app_params unlock::execute_unlock
     },
@@ -497,6 +538,7 @@ mcp_tools! {
         schema: schemas::favorites_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Filters,
         load: Load::Deferred,
         run: params_only favorites::execute_favorites
     },
@@ -509,6 +551,7 @@ mcp_tools! {
         schema: schemas::connect_to_server_schema(),
         subject: SubjectSpec::None,
         access: Access::DevOnly("a model-chosen address would be an exfiltration channel; the agent has propose_server"),
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: app_params async_tools::execute_connect_to_server
     },
@@ -519,6 +562,7 @@ mcp_tools! {
         schema: schemas::remove_manual_server_schema(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         ask: ask_plans::plan_remove_manual_server,
         run: sync_app_params async_tools::execute_remove_manual_server
@@ -533,6 +577,7 @@ mcp_tools! {
         schema: schemas::upgrade_smb_to_direct_schema(),
         subject: SubjectSpec::Volume("volumeId"),
         access: Access::Session,
+        reach: Reach::Filters,
         load: Load::Deferred,
         run: app_params async_tools::execute_upgrade_smb_to_direct
     },
@@ -547,6 +592,7 @@ mcp_tools! {
         schema: schemas::eject_schema(),
         subject: SubjectSpec::Volume("volumeId"),
         access: Access::Sensitive,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         ask: ask_plans::plan_eject,
         run: params_only eject::execute_eject
@@ -560,6 +606,7 @@ mcp_tools! {
         schema: schemas::await_schema(),
         subject: SubjectSpec::None,
         access: Access::Read,
+        reach: Reach::Filters,
         load: Load::Deferred,
         run: app_params async_tools::execute_await
     },
@@ -572,6 +619,7 @@ mcp_tools! {
         schema: schemas::no_params_schema(),
         subject: SubjectSpec::None,
         access: Access::AppState,
+        reach: Reach::Pane,
         load: Load::Deferred,
         run: app_only downloads::execute_go_to_latest_download
     },
@@ -584,6 +632,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::operations_list(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Filters,
         load: Load::Deferred,
         run: host_params cmdr_agent_tools::jobs::operations_list
     },
@@ -594,6 +643,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::operations_get(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Filters,
         load: Load::Deferred,
         run: host_params cmdr_agent_tools::jobs::operations_get
     },
@@ -604,6 +654,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::operations_rollback(),
         subject: SubjectSpec::Operation("operationId"),
         access: Access::Sensitive,
+        reach: Reach::Unscoped("names the places of any operation until G10 scopes it to the caller's own"),
         load: Load::Deferred,
         ask: ask_plans::plan_operations_rollback,
         run: host_params cmdr_agent_tools::jobs::operations_rollback
@@ -620,6 +671,7 @@ mcp_tools! {
         schema: photos::search_photos_schema(),
         subject: SubjectSpec::Custom,
         access: Access::ReadContents,
+        reach: Reach::Unscoped("matches anywhere in the index, unfiltered"),
         load: Load::Deferred,
         run: app_params photos::execute_search_photos
     },
@@ -635,6 +687,7 @@ mcp_tools! {
         schema: image_facts::image_facts_schema(),
         subject: SubjectSpec::Custom,
         access: Access::ReadContents,
+        reach: Reach::Inputs,
         load: Load::Core,
         run: ctx_params image_facts::execute_image_facts
     },
@@ -650,6 +703,7 @@ mcp_tools! {
         schema: schemas::memory_diagnostics_schema(),
         subject: SubjectSpec::None,
         access: Access::Read,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         needs: Needs::MemoryDiagnostics,
         run: params_only memory::execute_memory_diagnostics
@@ -663,6 +717,7 @@ mcp_tools! {
         schema: schemas::cpu_diagnostics_schema(),
         subject: SubjectSpec::None,
         access: Access::Read,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         needs: Needs::CpuDiagnostics,
         run: params_only cpu::execute_cpu_diagnostics
@@ -676,6 +731,7 @@ mcp_tools! {
         schema: schemas::read_resource_schema(),
         subject: SubjectSpec::Resource,
         access: Access::Read,
+        reach: Reach::Filters,
         load: Load::Deferred,
         run: app_params read_tool::execute_read_resource
     },
@@ -690,6 +746,7 @@ mcp_tools! {
         schema: crate::tools::read::state::app_state_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Filters,
         load: Load::Core,
         run: app_params crate::tools::read::state::execute_app_state
     },
@@ -705,6 +762,7 @@ mcp_tools! {
         schema: crate::tools::read::inspect::inspect_file_schema(),
         subject: SubjectSpec::Custom,
         access: Access::ReadContents,
+        reach: Reach::Inputs,
         load: Load::Core,
         run: app_params crate::tools::read::inspect::execute_inspect_file
     },
@@ -715,6 +773,7 @@ mcp_tools! {
         schema: crate::tools::propose::rename::propose_rename_plan_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Propose,
+        reach: Reach::Inputs,
         load: Load::Core,
         run: ctx_params crate::tools::propose::rename::execute_propose_rename_plan
     },
@@ -725,6 +784,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::list_dir(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Inputs,
         load: Load::Core,
         run: host_params cmdr_agent_tools::read::list_dir
     },
@@ -735,6 +795,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::folder_sizes(),
         subject: SubjectSpec::None,
         access: Access::Read,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         run: host_params cmdr_agent_tools::read::folder_sizes
     },
@@ -745,6 +806,7 @@ mcp_tools! {
         schema: crate::tools::read::pane_listing::list_pane_files_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Pane,
         load: Load::Core,
         run: app_params crate::tools::read::pane_listing::execute_list_pane_files
     },
@@ -755,6 +817,7 @@ mcp_tools! {
         schema: crate::tools::read::importance::important_folders_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Unscoped("Cmdr's own sweep names places anywhere, unfiltered"),
         load: Load::Deferred,
         run: app_params crate::tools::read::importance::execute_important_folders
     },
@@ -765,6 +828,7 @@ mcp_tools! {
         schema: crate::tools::read::importance::folder_importance_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         run: app_params crate::tools::read::importance::execute_folder_importance
     },
@@ -775,6 +839,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::about_item(),
         subject: SubjectSpec::Path("path"),
         access: Access::ReadContents,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         run: host_params cmdr_agent_tools::read::about_item
     },
@@ -785,6 +850,7 @@ mcp_tools! {
         schema: crate::tools::suggestions::list_suggestions_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Unscoped("Cmdr's own sweep names places anywhere, unfiltered"),
         load: Load::Deferred,
         run: app_params crate::tools::suggestions::execute_list_suggestions
     },
@@ -795,6 +861,7 @@ mcp_tools! {
         schema: crate::tools::suggestions::get_suggestion_group_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Unscoped("Cmdr's own sweep names places anywhere, unfiltered"),
         load: Load::Deferred,
         run: app_params crate::tools::suggestions::execute_get_suggestion_group
     },
@@ -805,6 +872,7 @@ mcp_tools! {
         schema: crate::tools::suggestions::propose_suggestions_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Propose,
+        reach: Reach::Inputs,
         load: Load::Core,
         run: ctx_params crate::tools::suggestions::execute_propose_suggestions
     },
@@ -815,6 +883,7 @@ mcp_tools! {
         schema: crate::tools::suggestions::propose_server_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Propose,
+        reach: Reach::Nothing,
         load: Load::Deferred,
         run: ctx_params crate::tools::suggestions::execute_propose_server
     },
@@ -825,6 +894,7 @@ mcp_tools! {
         schema: crate::tools::quiet::nothing_to_suggest_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Nothing,
         load: Load::Core,
         run: app_params crate::tools::quiet::execute_nothing_to_suggest
     },
@@ -835,6 +905,7 @@ mcp_tools! {
         schema: crate::tools::memory::memory_write_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Memory,
+        reach: Reach::Nothing,
         load: Load::Core,
         run: app_params crate::tools::memory::execute_memory_write
     },
@@ -845,6 +916,7 @@ mcp_tools! {
         schema: crate::tools::memory::memory_edit_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Memory,
+        reach: Reach::Nothing,
         load: Load::Core,
         run: app_params crate::tools::memory::execute_memory_edit
     },
@@ -855,6 +927,7 @@ mcp_tools! {
         schema: crate::tools::read::volumes::list_volumes_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
+        reach: Reach::Filters,
         load: Load::Core,
         run: app_params crate::tools::read::volumes::execute_list_volumes
     },
@@ -865,6 +938,7 @@ mcp_tools! {
         schema: crate::tools::connect::connect_volume_schema(),
         subject: SubjectSpec::Custom,
         access: Access::Session,
+        reach: Reach::Filters,
         load: Load::Deferred,
         run: ctx_params crate::tools::connect::execute_connect_volume
     },
@@ -877,6 +951,7 @@ mcp_tools! {
         schema: crate::tools::meta::tool_details_schema(),
         subject: SubjectSpec::None,
         access: Access::Read,
+        reach: Reach::Nothing,
         load: Load::Meta("It's about tools, and an outside client's tools/list already holds every schema."),
         run: params_only crate::tools::meta::execute_tool_details
     },
@@ -887,6 +962,7 @@ mcp_tools! {
         schema: crate::tools::meta::use_tool_schema(),
         subject: SubjectSpec::None,
         access: Access::Read,
+        reach: Reach::Nothing,
         load: Load::Meta("It runs a tool the agent wasn't declared, and an outside client is declared them all."),
         run: params_only crate::tools::meta::execute_use_tool
     },
@@ -899,6 +975,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::operation_status(),
         subject: SubjectSpec::Operation("operationId"),
         access: Access::Read,
+        reach: Reach::Filters,
         load: Load::Deferred,
         run: host_params cmdr_agent_tools::jobs::operation_status
     },
@@ -911,6 +988,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::create_folder(),
         subject: SubjectSpec::None,
         access: Access::LightWrite,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         run: host_params cmdr_agent_tools::write::create_folder
     },
@@ -921,6 +999,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::create_file(),
         subject: SubjectSpec::None,
         access: Access::LightWrite,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         run: host_params cmdr_agent_tools::write::create_file
     },
@@ -931,6 +1010,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::tag_items(),
         subject: SubjectSpec::None,
         access: Access::LightWrite,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         needs: Needs::ColorTags,
         run: host_params cmdr_agent_tools::write::tag_items
@@ -942,6 +1022,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::copy_items(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         ask: ask_plans::plan_copy_items,
         run: host_params cmdr_agent_tools::write::copy_items
@@ -953,6 +1034,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::rename_items(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         ask: ask_plans::plan_rename_items,
         run: host_params cmdr_agent_tools::write::rename_items
@@ -964,6 +1046,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::compress_items(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         ask: ask_plans::plan_compress_items,
         run: host_params cmdr_agent_tools::write::compress_items
@@ -975,6 +1058,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::move_items(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         ask: ask_plans::plan_move_items,
         run: host_params cmdr_agent_tools::write::move_items
@@ -986,6 +1070,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::trash_items(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         ask: ask_plans::plan_trash_items,
         run: host_params cmdr_agent_tools::write::trash_items
@@ -997,6 +1082,7 @@ mcp_tools! {
         schema: cmdr_agent_tools::schemas::extract_archive(),
         subject: SubjectSpec::None,
         access: Access::Sensitive,
+        reach: Reach::Inputs,
         load: Load::Deferred,
         ask: ask_plans::plan_extract_archive,
         run: host_params cmdr_agent_tools::write::extract_archive

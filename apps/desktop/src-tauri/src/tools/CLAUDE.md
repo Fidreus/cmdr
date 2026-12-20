@@ -22,25 +22,24 @@ transport for outside clients; `../agent/` is the in-process runtime, with the g
 - **One table, one axis.** A tool declares only what it does (`access`), and `policy::admit` alone answers Allow, Ask, or
   Refuse. **The agent can start anything. A person finishes anything sensitive.** ❌ No per-caller list: every tool is
   reachable by both callers, or its entry says why not (`DevOnly`, `Load::Meta`). `DETAILS.md` § The rule.
-- **Every class but `Read` and `AppState` is hand-allowlisted** (`EXPECTED_*_TOOL_NAMES`): nothing proves what a handler
-  does.
+- **Every class but `Read` and `AppState` is hand-allowlisted** (`EXPECTED_*_TOOL_NAMES`): nothing proves a handler.
+- **Every entry declares `reach`** (hand-listed in `tests/tool_registry_tests/reach.rs`); a surprising handler is `Unscoped`.
 - **`dialog_confirm` is the only way past a person** (`DevOnly`), and `dialog` has no `confirm`.
 - **A handler needing the caller takes `ctx_params`**: `ToolCtx { caller, cancel, conversation_id, asked }`. A dialog opener's
   payload goes through `ctx.stamp`, so what a person confirms records who started it and a guarded caller's dialog must
   arm (`DETAILS.md` § Who's calling).
 - **A `Sensitive` tool names an `ask:` plan**, which reads and runs twice, ❌ never a question in a handler. `DETAILS.md`
   § The human gate.
-- **`DevOnly`, `ReadContents`, and `Memory` refuse an outside client off direct mode** (`admit`). Direct mode comes from
-  the environment only, in debug and `playwright-e2e` builds; ❌ a release build never has it. `DETAILS.md` § Direct mode.
+- **`DevOnly`, `ReadContents`, and `Memory` refuse an outside client off direct mode** (`admit`). Direct mode is
+  environment-only, debug and `playwright-e2e` builds; ❌ never in release. `DETAILS.md` § Direct mode.
 - **A call is checked against its declared schema before a handler sees it** (`params.rs`). Every schema closes itself
   with `additionalProperties: false`, nested objects too. Params are camelCase, tool
   names snake_case.
-- **Whatever a user can reach, an agent must reach, answer, and OBSERVE.** ❌ No modal state it can't see or answer.
+- **Whatever a user can reach, an agent must reach, answer, and OBSERVE.** ❌ No modal state it can't see.
 - **A handler calls a deterministic core** and only SHAPES the result.
 - **A place is `path` + optional `volumeId` in, `location` out, via `crate::location`'s resolver**, a miss a typed `Ok`.
   Path inputs first pass `agent_path.rs`. `DETAILS.md` § An agent's path.
-- **A list must fit ONE tool result**: `fit_to_result_budget`, reporting `total` / `returned` / `truncated`. ⚠️ `search`'s
-  `matchCount` counts PAST the cap, so it's never a `total`.
+- **A list must fit ONE tool result**: `fit_to_result_budget`, reporting `total` / `returned` / `truncated`. ⚠️ `search`'s `matchCount` counts PAST the cap.
 - **A core schema and a deferred `brief` are PREFIX**, so a new tool is `Load::Deferred` unless a flow needs it. ⚠️ Every
   declared property needs a `type`, or llama-server refuses the request. `DETAILS.md` § Lazy loading.
 - **Every result voices its coverage**: a typed field, never a wrong zero.

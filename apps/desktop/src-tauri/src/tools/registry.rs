@@ -105,6 +105,25 @@ pub enum Load {
     Meta(&'static str),
 }
 
+/// What a tool can reveal about places, declared by every table entry (required, so a new tool can't forget).
+/// A scoped caller's grant is judged against it (`policy::admit`, from G4a2); nothing reads it yet. Each
+/// value but `Nothing`, `Inputs`, and `Pane` is hand-allowlisted in `tests/tool_registry_tests/reach.rs`, and
+/// the whole column is pinned there, so a new tool's reach is a deliberate choice.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reach {
+    /// Names and touches no place.
+    Nothing,
+    /// Reads and changes only under its declared path fields, which the door checks against the scope.
+    Inputs,
+    /// Acts on or reveals a pane, so it needs that pane's folder inside the scope. Its answer never names a
+    /// folder outside, and a tool that navigates is judged at its destination too.
+    Pane,
+    /// Names places it wasn't given, and filters every row by the caller's scope itself.
+    Filters,
+    /// Can't keep to a scope yet, so every socket caller is refused. The string is the one-line reason.
+    Unscoped(&'static str),
+}
+
 /// What a tool does, whoever calls it. [`admit`](super::policy::admit) reads this and nothing else to
 /// decide who may run it. It's registry metadata: `tools/list` shows it only as [`ToolHints`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -217,6 +236,7 @@ macro_rules! mcp_tools {
         schema: $schema:expr,
         subject: $subject:expr,
         access: $access:expr,
+        reach: $reach:expr,
         load: $load:expr,
         $( needs: $needs:expr, )?
         $( ask: $ask:path, )?
@@ -368,6 +388,15 @@ macro_rules! mcp_tools {
         pub fn tool_access(name: &str) -> Option<Access> {
             match name {
                 $( $name => Some($access), )*
+                _ => None,
+            }
+        }
+
+        /// The reach for a tool, or `None` for an unknown name. Nothing reads it yet.
+        #[cfg_attr(not(test), expect(dead_code, reason = "G4a2's `admit` is its first reader"))]
+        pub fn tool_reach(name: &str) -> Option<Reach> {
+            match name {
+                $( $name => Some($reach), )*
                 _ => None,
             }
         }

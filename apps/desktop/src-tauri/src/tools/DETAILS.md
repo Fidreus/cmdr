@@ -86,6 +86,13 @@ host lacks; `tests/tool_platform_tests.rs` pins the gate, and the hand list of t
 
 - `id`: the entry's `ToolId` variant. `KNOWN` is every entry, so a name parsing as known says nothing about who may run
   it: that's `admit`'s call.
+- `reach`: what the tool can reveal about places, REQUIRED (the macro refuses an entry without it, so a new tool can't
+  forget). `Nothing` names no place; `Inputs` touches only its declared path fields; `Pane` acts on or reveals a pane;
+  `Filters` names places it wasn't given and filters every row by the caller's scope itself; `Unscoped(reason)` can't
+  keep to a scope yet. A reach is chosen by reading the handler: when it surprises you, `Unscoped` with a reason, ❌ never
+  a looser value. `tests/tool_registry_tests/reach.rs` pins every tool's value in hand-written lists (a new name fails
+  until listed), `Filters` in ONE list, `EXPECTED_SCOPE_FILTERING_TOOLS` (each filter `Pending` until its G4b cell flips
+  it), and `Unscoped` with a reason per name. Nothing reads `reach` yet; `admit` will (#1994 G4a2, `docs/specs/agent-grants-plan.md` § 5).
 - `load`: how the agent gets the schema. `Core` is declared in full on every call: the tools the everyday flows and the
   system prompt name, capped by a test. `Deferred` is one line in the prompt and the schema on request. `Meta` is a
   tool about tools, for the in-process agent only. § Lazy loading.
@@ -117,6 +124,7 @@ agent's one line in the prompt, and `tool_details` and `use_tool` reaching it; a
     schema: schemas::compare_folders_schema(),
     subject: SubjectSpec::None,
     access: Access::Read,
+    reach: Reach::Inputs,
     load: Load::Deferred,
     run: ctx_params compare::execute_compare_folders
 },
@@ -132,6 +140,7 @@ agent's one line in the prompt, and `tool_details` and `use_tool` reaching it; a
 2. **A rail label**: `doing` and `done` in `ask-cmdr-tool-label-keys.ts` and `messages/en/askCmdr.json`, plus `tried` on a
    write (`every_known_tool_has_an_ask_cmdr_rail_label`). English only: the translator does the rest.
 3. **The class's allowlist**, for anything but `Read` and `AppState`: its `EXPECTED_*_TOOL_NAMES`, having read the handler.
+   **The reach's list**, for every tool: the matching list in `tests/tool_registry_tests/reach.rs`.
    Every tool also joins `EXPECTED_TOOL_NAMES` (`tests/tool_registry_tests/mod.rs`).
 4. **The wire fixture**: `UPDATE_SNAPSHOT=1` over `tests/tool_snapshot_tests.rs`, then read the diff.
 
