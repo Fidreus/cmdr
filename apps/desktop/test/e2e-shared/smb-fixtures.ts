@@ -335,8 +335,19 @@ export function unmountSmbShares(): void {
  * left behind.
  */
 function resetSmbSuiteDir(host: string, port: number, share: string): void {
+  // Its own call: smbclient has no `||`, so a `cd x || mkdir x` line never made the subdir on a fresh container, and the
+  // first spec to write straight into it (`column-attributes-smb`, alphabetically first) failed its `put`. An existing
+  // subdir answers an error here, which is fine.
+  try {
+    execSync(`smbclient '//${host}/${share}' -N -p ${String(port)} -c 'mkdir ${SMB_E2E_SUITE_DIR}'`, {
+      encoding: 'utf-8',
+      timeout: 15_000,
+      stdio: 'pipe',
+    })
+  } catch {
+    // Already there.
+  }
   const cmd = [
-    `cd ${SMB_E2E_SUITE_DIR} || mkdir ${SMB_E2E_SUITE_DIR}`,
     `cd ${SMB_E2E_SUITE_DIR}`,
     // Best-effort cleanup: list+delete every file. Subdirectories aren't
     // currently created here, but if they ever are this needs to be made
