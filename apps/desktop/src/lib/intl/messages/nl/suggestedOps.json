@@ -132,9 +132,9 @@
   "@suggestedOps.rejectWithReason": {
     "sourceHash": "f24a68c"
   },
-  "suggestedOps.rejectWithReason.info": "Zeg waarom, en Ask Cmdr onthoudt het. De volgende suggesties houden rekening met je reden, dus je krijgt niet nog een keer hetzelfde voorgesteld.",
+  "suggestedOps.rejectWithReason.info": "Zeg waarom, en de agent onthoudt het. De volgende suggesties houden rekening met je reden, dus je krijgt niet nog een keer hetzelfde voorgesteld.",
   "@suggestedOps.rejectWithReason.info": {
-    "sourceHash": "4607c34"
+    "sourceHash": "c4e2919"
   },
   "suggestedOps.rejectWithReason.infoLabel": "Waarom een reden opgeven",
   "@suggestedOps.rejectWithReason.infoLabel": {
@@ -412,9 +412,9 @@
   "@suggestedOps.refusal.couldNotStart.message": {
     "sourceHash": "77ef48b"
   },
-  "suggestedOps.refusal.couldNotStart.suggestion": "Weiger het en vraag Ask Cmdr om het opnieuw voor te stellen.",
+  "suggestedOps.refusal.couldNotStart.suggestion": "Weiger het en vraag de agent om het opnieuw voor te stellen.",
   "@suggestedOps.refusal.couldNotStart.suggestion": {
-    "sourceHash": "1d2b1bd"
+    "sourceHash": "fdcec2a"
   },
   "suggestedOps.refusal.serverLabel": "Waarom dit niet is bewaard",
   "@suggestedOps.refusal.serverLabel": {
@@ -424,25 +424,25 @@
   "@suggestedOps.refusal.serverChanged.message": {
     "sourceHash": "a346372"
   },
-  "suggestedOps.refusal.serverChanged.suggestion": "Vraag Ask Cmdr om het opnieuw voor te stellen, of wijzig de server in de lijst Servers.",
+  "suggestedOps.refusal.serverChanged.suggestion": "Vraag de agent om het opnieuw voor te stellen, of wijzig de server in de lijst Servers.",
   "@suggestedOps.refusal.serverChanged.suggestion": {
-    "sourceHash": "cab1352"
+    "sourceHash": "b680856"
   },
   "suggestedOps.refusal.alreadySaved.message": "Deze server staat al in je lijst Servers, dus Cmdr heeft niets bewaard.",
   "@suggestedOps.refusal.alreadySaved.message": {
     "sourceHash": "111276b"
   },
-  "suggestedOps.refusal.alreadySaved.suggestion": "Open de server via de lijst Servers, of vraag Ask Cmdr liever om een wijziging aan deze server voor te stellen.",
+  "suggestedOps.refusal.alreadySaved.suggestion": "Open de server via de lijst Servers, of vraag de agent liever om een wijziging aan deze server voor te stellen.",
   "@suggestedOps.refusal.alreadySaved.suggestion": {
-    "sourceHash": "6ec8bdc"
+    "sourceHash": "ae2d8ca"
   },
   "suggestedOps.refusal.nameTaken.message": "Een andere opgeslagen server heet al {name}, dus Cmdr heeft niets bewaard.",
   "@suggestedOps.refusal.nameTaken.message": {
     "sourceHash": "1d0c01c"
   },
-  "suggestedOps.refusal.nameTaken.suggestion": "Vraag Ask Cmdr om een andere naam voor te stellen.",
+  "suggestedOps.refusal.nameTaken.suggestion": "Vraag de agent om een andere naam voor te stellen.",
   "@suggestedOps.refusal.nameTaken.suggestion": {
-    "sourceHash": "e366b0c"
+    "sourceHash": "ff50f10"
   },
   "suggestedOps.server.add": "Server toevoegen",
   "@suggestedOps.server.add": {

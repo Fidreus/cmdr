@@ -2273,6 +2273,30 @@
   "@errors.write.linksNeedDeveloperMode.suggestion": {
     "sourceHash": "4187707"
   },
+  "errors.write.holdsProtected.title": "Вместе с объектом переместились бы личные данные",
+  "@errors.write.holdsProtected.title": {
+    "sourceHash": "3c31159"
+  },
+  "errors.write.holdsProtected.message": "Вместе с объектом переместились бы личные данные: {path}. Агент не может переместить их без вашего разрешения, поэтому ничего не перемещено.",
+  "@errors.write.holdsProtected.message": {
+    "sourceHash": "f96164f"
+  },
+  "errors.write.holdsProtected.suggestion": "Переместите это сами или попросите агента еще раз и нажмите «Разрешить», когда Cmdr спросит.",
+  "@errors.write.holdsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
+  "errors.write.landsProtected.title": "Это перемещение поместило бы что-то туда, где ему не место",
+  "@errors.write.landsProtected.title": {
+    "sourceHash": "c624718"
+  },
+  "errors.write.landsProtected.message": "При перемещении что-то оказалось бы в папке {path}, откуда программы запускаются сами или где лежат личные данные. Агент не может поместить это туда без вашего разрешения, поэтому ничего не перемещено.",
+  "@errors.write.landsProtected.message": {
+    "sourceHash": "7346386"
+  },
+  "errors.write.landsProtected.suggestion": "Переместите это сами или попросите агента еще раз и нажмите «Разрешить», когда Cmdr спросит.",
+  "@errors.write.landsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
   "errors.write.newDataKeptAt.title": "Новый файл сохранен под другим именем",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"
@@ -2901,17 +2925,17 @@
   "@errors.write.namedLeavesRefused.message.routeCannotName": {
     "sourceHash": "f2e48ca"
   },
-  "errors.write.namedLeavesRefused.suggestion.notASource": "Попросите Cmdr сделать новое предложение.",
+  "errors.write.namedLeavesRefused.suggestion.notASource": "Попросите агента сделать новое предложение.",
   "@errors.write.namedLeavesRefused.suggestion.notASource": {
-    "sourceHash": "c1dbe85"
+    "sourceHash": "e0d55f4"
   },
-  "errors.write.namedLeavesRefused.suggestion.sameName": "Попросите Cmdr дать каждому объекту свое имя.",
+  "errors.write.namedLeavesRefused.suggestion.sameName": "Попросите агента дать каждому объекту свое имя.",
   "@errors.write.namedLeavesRefused.suggestion.sameName": {
-    "sourceHash": "76257a9"
+    "sourceHash": "eced77b"
   },
-  "errors.write.namedLeavesRefused.suggestion.ontoASource": "Попросите Cmdr подобрать имена, которые не совпадают с именами перемещаемых или копируемых объектов.",
+  "errors.write.namedLeavesRefused.suggestion.ontoASource": "Попросите агента подобрать имена, которые не совпадают с именами перемещаемых или копируемых объектов.",
   "@errors.write.namedLeavesRefused.suggestion.ontoASource": {
-    "sourceHash": "9ab88ec"
+    "sourceHash": "a1d9e7b"
   },
   "errors.write.namedLeavesRefused.suggestion.alreadyInDestination": "Переименуйте объекты, которые уже лежат в этой папке, а затем переместите или скопируйте остальные.",
   "@errors.write.namedLeavesRefused.suggestion.alreadyInDestination": {

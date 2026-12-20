@@ -35,10 +35,9 @@
   "@activity.filter.security": {
     "sourceHash": "ec5ba0a"
   },
-  "activity.filter.askCmdr": "Ask Cmdr",
+  "activity.filter.askCmdr": "Inbyggd agent",
   "@activity.filter.askCmdr": {
-    "sourceHash": "aafb1ce",
-    "sameAsSourceJustification": "Ask Cmdr is the assistant’s product name, kept verbatim in every language (sv terms.json ask-cmdr; askCmdr.title, menu.view.askCmdr)."
+    "sourceHash": "4bdd285"
   },
   "activity.filter.outsideClients": "Andra AI-appar",
   "@activity.filter.outsideClients": {
@@ -56,9 +55,9 @@
   "@activity.empty.title": {
     "sourceHash": "49abaf8"
   },
-  "activity.empty.body": "När Ask Cmdr eller en annan AI-app läser dina filer, sparar en anteckning, föreslår något eller ändrar filer visas det här.",
+  "activity.empty.body": "När den inbyggda agenten eller en annan AI-app läser dina filer, sparar en anteckning, föreslår något eller ändrar filer visas det här.",
   "@activity.empty.body": {
-    "sourceHash": "e5c5072"
+    "sourceHash": "6b6b576"
   },
   "activity.emptyFiltered.title": "Inga träffar",
   "@activity.emptyFiltered.title": {
@@ -72,9 +71,9 @@
   "@activity.gap": {
     "sourceHash": "863805c"
   },
-  "activity.store.agent": "Ask Cmdrs egen logg",
+  "activity.store.agent": "den inbyggda agentens egen logg",
   "@activity.store.agent": {
-    "sourceHash": "a183f3b"
+    "sourceHash": "79b48cc"
   },
   "activity.store.proposals": "förslagen",
   "@activity.store.proposals": {
@@ -104,9 +103,9 @@
   "@activity.loading": {
     "sourceHash": "ba3bbbe"
   },
-  "activity.source.askCmdr": "{trigger, select, chat {Ask Cmdr, i en chatt} wake {Ask Cmdr, på eget initiativ} followUp {Ask Cmdr, efter att du avböjde ett förslag} other {Ask Cmdr}}",
+  "activity.source.askCmdr": "{trigger, select, chat {Inbyggd agent, i en chatt} wake {Inbyggd agent, på eget initiativ} followUp {Inbyggd agent, efter att du avböjde ett förslag} other {Inbyggd agent}}",
   "@activity.source.askCmdr": {
-    "sourceHash": "988a9fd"
+    "sourceHash": "e1b8d9d"
   },
   "activity.source.outsideClient": "En annan AI-app",
   "@activity.source.outsideClient": {

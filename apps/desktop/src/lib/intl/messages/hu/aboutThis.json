@@ -340,9 +340,9 @@
   "@aboutThis.cmdrOperation.noRecord": {
     "sourceHash": "53a886d"
   },
-  "aboutThis.cmdrOperation.done": "{who, select, you {Általad} askCmdr {Az Ask Cmdr által} other {Egy AI-kliens által}} indított Cmdr-művelet: {kind, select, copy {ide másolás} move {ide áthelyezés} rename {átnevezés erre a névre} create {létrehozás} extract {kicsomagolás ide} compress {ennek az archívumnak az elkészítése} other {áthelyezés ide törléskor}}, ekkor: <date></date>.",
+  "aboutThis.cmdrOperation.done": "{who, select, you {Általad} askCmdr {A beépített ágens által} other {Egy AI-kliens által}} indított Cmdr-művelet: {kind, select, copy {ide másolás} move {ide áthelyezés} rename {átnevezés erre a névre} create {létrehozás} extract {kicsomagolás ide} compress {ennek az archívumnak az elkészítése} other {áthelyezés ide törléskor}}, ekkor: <date></date>.",
   "@aboutThis.cmdrOperation.done": {
-    "sourceHash": "10a4037"
+    "sourceHash": "c46f18c"
   },
   "aboutThis.cmdrOperation.datesChanged": "Ugyanaz az elem, bár a dátumai azóta módosultak.",
   "@aboutThis.cmdrOperation.datesChanged": {

@@ -35,10 +35,9 @@
   "@activity.filter.security": {
     "sourceHash": "ec5ba0a"
   },
-  "activity.filter.askCmdr": "Ask Cmdr",
+  "activity.filter.askCmdr": "Beépített ágens",
   "@activity.filter.askCmdr": {
-    "sourceHash": "aafb1ce",
-    "sameAsSourceJustification": "Product name kept verbatim in every language (terms.json ask-cmdr); same as askCmdr.title and menu.view.askCmdr."
+    "sourceHash": "4bdd285"
   },
   "activity.filter.outsideClients": "Más AI-appok",
   "@activity.filter.outsideClients": {
@@ -56,9 +55,9 @@
   "@activity.empty.title": {
     "sourceHash": "49abaf8"
   },
-  "activity.empty.body": "Ha az Ask Cmdr vagy egy másik AI-app elolvassa a fájljaidat, jegyzetet ment, javasol valamit vagy fájlokat módosít, az itt jelenik meg.",
+  "activity.empty.body": "Ha a beépített ágens vagy egy másik AI-app elolvassa a fájljaidat, jegyzetet ment, javasol valamit vagy fájlokat módosít, az itt jelenik meg.",
   "@activity.empty.body": {
-    "sourceHash": "e5c5072"
+    "sourceHash": "6b6b576"
   },
   "activity.emptyFiltered.title": "Nincs találat",
   "@activity.emptyFiltered.title": {
@@ -72,9 +71,9 @@
   "@activity.gap": {
     "sourceHash": "863805c"
   },
-  "activity.store.agent": "az Ask Cmdr saját naplója",
+  "activity.store.agent": "a beépített ágens saját naplója",
   "@activity.store.agent": {
-    "sourceHash": "a183f3b"
+    "sourceHash": "79b48cc"
   },
   "activity.store.proposals": "a javaslatok",
   "@activity.store.proposals": {
@@ -104,9 +103,9 @@
   "@activity.loading": {
     "sourceHash": "ba3bbbe"
   },
-  "activity.source.askCmdr": "{trigger, select, chat {Ask Cmdr, egy csevegésben} wake {Ask Cmdr, magától} followUp {Ask Cmdr, miután elutasítottál egy javaslatot} other {Ask Cmdr}}",
+  "activity.source.askCmdr": "{trigger, select, chat {Beépített ágens, egy csevegésben} wake {Beépített ágens, magától} followUp {Beépített ágens, miután elutasítottál egy javaslatot} other {Beépített ágens}}",
   "@activity.source.askCmdr": {
-    "sourceHash": "988a9fd"
+    "sourceHash": "e1b8d9d"
   },
   "activity.source.outsideClient": "Egy másik AI-app",
   "@activity.source.outsideClient": {

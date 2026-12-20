@@ -192,9 +192,9 @@
   "@ui.confirmDialog.cancel": {
     "sourceHash": "19766ed"
   },
-  "ui.startedElsewhere.agent": "Ask Cmdr heeft dit gestart.",
+  "ui.startedElsewhere.agent": "Een agent heeft dit gestart.",
   "@ui.startedElsewhere.agent": {
-    "sourceHash": "ca967be"
+    "sourceHash": "539708e"
   },
   "ui.startedElsewhere.aiClient": "Een AI-client heeft dit gestart.",
   "@ui.startedElsewhere.aiClient": {
@@ -312,8 +312,133 @@
   "@ui.toolAsk.indexing.forget.body": {
     "sourceHash": "f9c5160"
   },
+  "ui.toolAsk.pathWrite.copy.title": "{count, plural, one {Dit onderdeel kopiëren?} other {Deze onderdelen kopiëren?}}",
+  "@ui.toolAsk.pathWrite.copy.title": {
+    "sourceHash": "06b1edb"
+  },
+  "ui.toolAsk.pathWrite.copy.body": "Dit kopieert {countText} {count, plural, one {onderdeel} other {onderdelen}} naar {destination}.",
+  "@ui.toolAsk.pathWrite.copy.body": {
+    "sourceHash": "9cc1a45"
+  },
+  "ui.toolAsk.pathWrite.move.title": "{count, plural, one {Dit onderdeel verplaatsen?} other {Deze onderdelen verplaatsen?}}",
+  "@ui.toolAsk.pathWrite.move.title": {
+    "sourceHash": "7906778"
+  },
+  "ui.toolAsk.pathWrite.move.body": "Dit verplaatst {countText} {count, plural, one {onderdeel} other {onderdelen}} naar {destination}.",
+  "@ui.toolAsk.pathWrite.move.body": {
+    "sourceHash": "5cf0d81"
+  },
+  "ui.toolAsk.pathWrite.trash.title": "{platform, select, windows {Naar prullenbak?} other {Naar prullenmand?}}",
+  "@ui.toolAsk.pathWrite.trash.title": {
+    "sourceHash": "b4b9649"
+  },
+  "ui.toolAsk.pathWrite.trash.body": "{platform, select, windows {Dit verplaatst {countText} {count, plural, one {onderdeel} other {onderdelen}} naar de prullenbak.} other {Dit verplaatst {countText} {count, plural, one {onderdeel} other {onderdelen}} naar de prullenmand.}}",
+  "@ui.toolAsk.pathWrite.trash.body": {
+    "sourceHash": "0acbb25"
+  },
+  "ui.toolAsk.pathWrite.compress.title": "{count, plural, one {Dit onderdeel comprimeren?} other {Deze onderdelen comprimeren?}}",
+  "@ui.toolAsk.pathWrite.compress.title": {
+    "sourceHash": "1bbbc24"
+  },
+  "ui.toolAsk.pathWrite.compress.body": "Dit comprimeert {countText} {count, plural, one {onderdeel} other {onderdelen}} in het archief {destination}.",
+  "@ui.toolAsk.pathWrite.compress.body": {
+    "sourceHash": "388dc28"
+  },
+  "ui.toolAsk.pathWrite.rename.title": "{count, plural, one {De naam van dit onderdeel wijzigen?} other {De namen van deze onderdelen wijzigen?}}",
+  "@ui.toolAsk.pathWrite.rename.title": {
+    "sourceHash": "af1db83"
+  },
+  "ui.toolAsk.pathWrite.rename.body": "{count, plural, one {Dit wijzigt de naam van {countText} onderdeel.} other {Dit wijzigt de namen van {countText} onderdelen.}}",
+  "@ui.toolAsk.pathWrite.rename.body": {
+    "sourceHash": "846de43"
+  },
+  "ui.toolAsk.pathWrite.onVolume": "De bestemming staat op {volume}.",
+  "@ui.toolAsk.pathWrite.onVolume": {
+    "sourceHash": "9db78c7"
+  },
+  "ui.toolAsk.pathWrite.clashSkip": "Komt een map een map met dezelfde naam tegen, dan worden ze samengevoegd. Een bestand waarvan de naam al in gebruik is, blijft waar het is.",
+  "@ui.toolAsk.pathWrite.clashSkip": {
+    "sourceHash": "c937abb"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBoth": "Komt een map een map met dezelfde naam tegen, dan worden ze samengevoegd. Een bestand waarvan de naam al in gebruik is, komt ernaast te staan met ‘(1)’ achter de naam.",
+  "@ui.toolAsk.pathWrite.clashKeepBoth": {
+    "sourceHash": "e46f11b"
+  },
+  "ui.toolAsk.pathWrite.undoYes": "Je kunt dit achteraf helemaal ongedaan maken.",
+  "@ui.toolAsk.pathWrite.undoYes": {
+    "sourceHash": "384949f"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSent": "Je kunt dit achteraf ongedaan maken, maar niet wat een gesynchroniseerde of gedeelde map al ergens anders heen heeft verstuurd.",
+  "@ui.toolAsk.pathWrite.undoYesButSent": {
+    "sourceHash": "b856ce7"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": "{path} bevat privégegevens: {inside}{more, plural, =0 {} one { en nog {moreText}} other { en nog {moreText}}}. Bij het verplaatsen gaan die mee.",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateDataInside": {
+    "sourceHash": "3d5dade"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostartInside": "{path} bevat een plek waar programma''s vanzelf starten: {inside}{more, plural, =0 {} one { en nog {moreText}} other { en nog {moreText}}}. Bij het verplaatsen gaat die plek mee.",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostartInside": {
+    "sourceHash": "25becc8"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": "Bij het verplaatsen hiervan zou iets in {inside}{more, plural, =0 {} one { en nog {moreText}} other { en nog {moreText}}} terechtkomen, tussen privégegevens zoals de opgeslagen inloggegevens van een browser, mail of sleutels.",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateDataInside": {
+    "sourceHash": "9dde7d6"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostartInside": "Bij het verplaatsen hiervan zou iets in {inside}{more, plural, =0 {} one { en nog {moreText}} other { en nog {moreText}}} terechtkomen, waar programma''s vanzelf starten, dus het kan later worden uitgevoerd.",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostartInside": {
+    "sourceHash": "ca92375"
+  },
+  "ui.toolAsk.pathWrite.clashSkipNoMerge": "Een map of bestand waarvan de naam daar al in gebruik is, blijft staan.",
+  "@ui.toolAsk.pathWrite.clashSkipNoMerge": {
+    "sourceHash": "11506ec"
+  },
+  "ui.toolAsk.pathWrite.clashKeepBothNoMerge": "Een map waarvan de naam daar al in gebruik is, blijft staan. Een bestand waarvan de naam al in gebruik is, komt ernaast te staan met ‘(1)’ achter de naam.",
+  "@ui.toolAsk.pathWrite.clashKeepBothNoMerge": {
+    "sourceHash": "525314b"
+  },
+  "ui.toolAsk.pathWrite.undoYesButSentOrRan": "Je kunt dit achteraf ongedaan maken, maar niet wat een gesynchroniseerde of gedeelde map al ergens anders heen heeft verstuurd, of wat al is uitgevoerd.",
+  "@ui.toolAsk.pathWrite.undoYesButSentOrRan": {
+    "sourceHash": "f12a2f1"
+  },
+  "ui.toolAsk.pathWrite.undoNo": "Een deel hiervan kun je niet ongedaan maken.",
+  "@ui.toolAsk.pathWrite.undoNo": {
+    "sourceHash": "0dc6850"
+  },
+  "ui.toolAsk.pathWrite.undoUnknown": "Cmdr kan nog niet zien of je dit ongedaan kunt maken.",
+  "@ui.toolAsk.pathWrite.undoUnknown": {
+    "sourceHash": "dcf00f7"
+  },
   "ui.dialogBoundary.closedToast": "Dat dialoogvenster liep tegen een probleem aan, dus we hebben het gesloten. Probeer het opnieuw.",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "b735ae2"
+  },
+  "ui.toolAsk.pathWrite.item": "{name} in {folder}",
+  "@ui.toolAsk.pathWrite.item": {
+    "sourceHash": "c8ba3a5",
+    "sameAsSourceJustification": "Dutch uses the same preposition ‘in’ for an item inside a folder (catalog: ‘in deze map’); the value is placeholders plus that shared word."
+  },
+  "ui.toolAsk.pathWrite.moreItems": "en nog {restText}",
+  "@ui.toolAsk.pathWrite.moreItems": {
+    "sourceHash": "3189599"
+  },
+  "ui.toolAsk.pathWrite.resolvesTo": "Die map is eigenlijk {path}.",
+  "@ui.toolAsk.pathWrite.resolvesTo": {
+    "sourceHash": "addc919"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsPrivateData": "{path} bevat privégegevens, zoals de opgeslagen inloggegevens van een browser, mail of sleutels. Bij het verplaatsen gaat dat allemaal mee.",
+  "@ui.toolAsk.pathWrite.cautionHoldsPrivateData": {
+    "sourceHash": "0e0e000"
+  },
+  "ui.toolAsk.pathWrite.cautionHoldsAutostart": "{path} bevat een plek waar programma''s vanzelf starten. Bij het verplaatsen gaat die plek mee.",
+  "@ui.toolAsk.pathWrite.cautionHoldsAutostart": {
+    "sourceHash": "178272d"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInPrivateData": "Er zou iets in {path} terechtkomen, tussen privégegevens zoals de opgeslagen inloggegevens van een browser, mail of sleutels.",
+  "@ui.toolAsk.pathWrite.cautionLandsInPrivateData": {
+    "sourceHash": "89a9f3f"
+  },
+  "ui.toolAsk.pathWrite.cautionLandsInAutostart": "Er zou iets in {path} terechtkomen, waar programma''s vanzelf starten, dus het kan later worden uitgevoerd.",
+  "@ui.toolAsk.pathWrite.cautionLandsInAutostart": {
+    "sourceHash": "a6c74bc"
   }
 }

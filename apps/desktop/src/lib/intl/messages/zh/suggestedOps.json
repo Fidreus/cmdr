@@ -132,9 +132,9 @@
   "@suggestedOps.rejectWithReason": {
     "sourceHash": "f24a68c"
   },
-  "suggestedOps.rejectWithReason.info": "说明原因，Ask Cmdr 就会记住。之后的建议会参考你的原因，不会再给出同样的建议。",
+  "suggestedOps.rejectWithReason.info": "说明原因，代理就会记住。之后的建议会参考你的原因，不会再给出同样的建议。",
   "@suggestedOps.rejectWithReason.info": {
-    "sourceHash": "4607c34"
+    "sourceHash": "c4e2919"
   },
   "suggestedOps.rejectWithReason.infoLabel": "为什么要说明原因",
   "@suggestedOps.rejectWithReason.infoLabel": {
@@ -412,9 +412,9 @@
   "@suggestedOps.refusal.couldNotStart.message": {
     "sourceHash": "77ef48b"
   },
-  "suggestedOps.refusal.couldNotStart.suggestion": "请拒绝这条建议，然后让 Ask Cmdr 再建议一次。",
+  "suggestedOps.refusal.couldNotStart.suggestion": "请拒绝这条建议，然后让代理再建议一次。",
   "@suggestedOps.refusal.couldNotStart.suggestion": {
-    "sourceHash": "1d2b1bd"
+    "sourceHash": "fdcec2a"
   },
   "suggestedOps.refusal.serverLabel": "没有保存的原因",
   "@suggestedOps.refusal.serverLabel": {
@@ -424,25 +424,25 @@
   "@suggestedOps.refusal.serverChanged.message": {
     "sourceHash": "a346372"
   },
-  "suggestedOps.refusal.serverChanged.suggestion": "请让 Ask Cmdr 再建议一次，或者在“服务器”中编辑这台服务器。",
+  "suggestedOps.refusal.serverChanged.suggestion": "请让代理再建议一次，或者在“服务器”中编辑这台服务器。",
   "@suggestedOps.refusal.serverChanged.suggestion": {
-    "sourceHash": "cab1352"
+    "sourceHash": "b680856"
   },
   "suggestedOps.refusal.alreadySaved.message": "这台服务器已经在你的“服务器”列表里了，所以 Cmdr 什么都没保存。",
   "@suggestedOps.refusal.alreadySaved.message": {
     "sourceHash": "111276b"
   },
-  "suggestedOps.refusal.alreadySaved.suggestion": "请从“服务器”中打开它，或者让 Ask Cmdr 改为建议更改这台服务器。",
+  "suggestedOps.refusal.alreadySaved.suggestion": "请从“服务器”中打开它，或者让代理改为建议更改这台服务器。",
   "@suggestedOps.refusal.alreadySaved.suggestion": {
-    "sourceHash": "6ec8bdc"
+    "sourceHash": "ae2d8ca"
   },
   "suggestedOps.refusal.nameTaken.message": "另一台保存的服务器已经叫 {name} 了，所以 Cmdr 什么都没保存。",
   "@suggestedOps.refusal.nameTaken.message": {
     "sourceHash": "1d0c01c"
   },
-  "suggestedOps.refusal.nameTaken.suggestion": "请让 Ask Cmdr 建议另一个名称。",
+  "suggestedOps.refusal.nameTaken.suggestion": "请让代理建议另一个名称。",
   "@suggestedOps.refusal.nameTaken.suggestion": {
-    "sourceHash": "e366b0c"
+    "sourceHash": "ff50f10"
   },
   "suggestedOps.server.add": "添加服务器",
   "@suggestedOps.server.add": {

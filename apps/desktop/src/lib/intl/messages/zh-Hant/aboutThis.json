@@ -340,9 +340,9 @@
   "@aboutThis.cmdrOperation.noRecord": {
     "sourceHash": "53a886d"
   },
-  "aboutThis.cmdrOperation.done": "{who, select, you {你在} askCmdr {Ask Cmdr 在} other {AI 用戶端在}} <date></date> 用 Cmdr {kind, select, copy {把這個項目複製到這裡} move {把這個項目移到這裡} rename {替這個項目取了現在的名稱} create {建立了這個項目} extract {把這個項目解壓縮到這裡} compress {製作了這個封存檔} other {在刪除時把這個項目移到這裡}}。",
+  "aboutThis.cmdrOperation.done": "{who, select, you {你在} askCmdr {內建代理程式在} other {AI 用戶端在}} <date></date> 用 Cmdr {kind, select, copy {把這個項目複製到這裡} move {把這個項目移到這裡} rename {替這個項目取了現在的名稱} create {建立了這個項目} extract {把這個項目解壓縮到這裡} compress {製作了這個封存檔} other {在刪除時把這個項目移到這裡}}。",
   "@aboutThis.cmdrOperation.done": {
-    "sourceHash": "10a4037"
+    "sourceHash": "c46f18c"
   },
   "aboutThis.cmdrOperation.datesChanged": "還是同一個項目，只是它的日期之後被改過了。",
   "@aboutThis.cmdrOperation.datesChanged": {

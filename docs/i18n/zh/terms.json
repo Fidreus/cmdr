@@ -88,7 +88,7 @@
     ],
     "chosen": "代理",
     "confidence": "high",
-    "forms": "operation-log initiator 代理; `ssh-agent` stays verbatim",
+    "forms": "operation-log initiator 代理; Cmdr's own assistant (the built-in agent, activity.filter.askCmdr) → 内置代理 (内置 as in 内置主题 / Microsoft built-in toolbar 内置工具栏; 内建 stays macOS-native); `ssh-agent` stays verbatim",
     "sources": "catalog"
   },
   "ai-client": {
@@ -302,8 +302,8 @@
       "askCmdr.tool.outcome.inBackground": "Short status after a tool line: 要等你开口才会做 carries “waits for you to ask”; a bare 问你 would read as Cmdr asking the person.",
       "askCmdr.tool.upgradeSmbToDirect.tried": "Asking Cmdr for a connection is a request (请求), matching the doing and done lines; 询问 is asking the person."
     },
-    "proseAccept": ["问你"],
-    "forms": "setting option 询问 / 每次询问; don't-ask-again 不再询问; prose asking the user (问你要不要信任它, 问你要密码) → 问你",
+    "proseAccept": ["问你", "让"],
+    "forms": "setting option 询问 / 每次询问; don't-ask-again 不再询问; prose asking the user (问你要不要信任它, 问你要密码) → 问你; ask someone to do something (ask the agent to suggest it again) → 让 (请让代理再建议一次)",
     "sources": "catalog",
     "accept": ["请求"]
   },

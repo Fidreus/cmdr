@@ -35,10 +35,9 @@
   "@activity.filter.security": {
     "sourceHash": "ec5ba0a"
   },
-  "activity.filter.askCmdr": "Ask Cmdr",
+  "activity.filter.askCmdr": "Вбудований агент",
   "@activity.filter.askCmdr": {
-    "sourceHash": "aafb1ce",
-    "sameAsSourceJustification": "Product name of the assistant, kept verbatim in every language (terms.json ask-cmdr)."
+    "sourceHash": "4bdd285"
   },
   "activity.filter.outsideClients": "Інші програми ШІ",
   "@activity.filter.outsideClients": {
@@ -56,9 +55,9 @@
   "@activity.empty.title": {
     "sourceHash": "49abaf8"
   },
-  "activity.empty.body": "Коли Ask Cmdr або інша програма ШІ читає ваші файли, зберігає нотатку, щось пропонує чи змінює файли, це зʼявляється тут.",
+  "activity.empty.body": "Коли вбудований агент або інша програма ШІ читає ваші файли, зберігає нотатку, щось пропонує чи змінює файли, це зʼявляється тут.",
   "@activity.empty.body": {
-    "sourceHash": "e5c5072"
+    "sourceHash": "6b6b576"
   },
   "activity.emptyFiltered.title": "Немає збігів",
   "@activity.emptyFiltered.title": {
@@ -72,9 +71,9 @@
   "@activity.gap": {
     "sourceHash": "863805c"
   },
-  "activity.store.agent": "власний журнал Ask Cmdr",
+  "activity.store.agent": "власний журнал вбудованого агента",
   "@activity.store.agent": {
-    "sourceHash": "a183f3b"
+    "sourceHash": "79b48cc"
   },
   "activity.store.proposals": "список пропозицій",
   "@activity.store.proposals": {
@@ -104,9 +103,9 @@
   "@activity.loading": {
     "sourceHash": "ba3bbbe"
   },
-  "activity.source.askCmdr": "{trigger, select, chat {Ask Cmdr, у чаті} wake {Ask Cmdr, з власної ініціативи} followUp {Ask Cmdr, після того як ви відхилили пропозицію} other {Ask Cmdr}}",
+  "activity.source.askCmdr": "{trigger, select, chat {Вбудований агент, у чаті} wake {Вбудований агент, з власної ініціативи} followUp {Вбудований агент, після того як ви відхилили пропозицію} other {Вбудований агент}}",
   "@activity.source.askCmdr": {
-    "sourceHash": "988a9fd"
+    "sourceHash": "e1b8d9d"
   },
   "activity.source.outsideClient": "Інша програма ШІ",
   "@activity.source.outsideClient": {

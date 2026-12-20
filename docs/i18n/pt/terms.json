@@ -76,7 +76,7 @@
   },
   "ai-agent": {
     "chosen": "agente",
-    "forms": "masculine: o agente",
+    "forms": "masculine: o agente; the built-in agent (Cmdr's own, vs an AI client) → o agente integrado (built-in → integrado, as the catalog's tema integrado)",
     "confidence": "high",
     "sources": "Microsoft terminology (agent → agente); catalog (queryUi.ai.lead); macOS has no AI-agent sense"
   },
@@ -231,8 +231,8 @@
   },
   "ask": {
     "chosen": "Perguntar",
-    "accept": ["pergunt", "Ask Cmdr", "pedi", "pede"],
-    "forms": "segmented cell Perguntar; ask each time → perguntar a cada vez",
+    "accept": ["pergunt", "Ask Cmdr", "pedi", "pede", "peç"],
+    "forms": "segmented cell Perguntar; ask each time → perguntar a cada vez; ask someone to do something / for something → pedir (Peça ao agente para…, Peça ao agente um nome…)",
     "confidence": "high",
     "sources": "macOS (Perguntar); shipped pt catalog (allowFileExtensionChanges.opt.ask Sempre perguntar)"
   },
@@ -2054,7 +2054,9 @@
     "exceptions": {
       "errors.listing.noPermissionErrno.suggestion": "A shared folder here is pasta compartilhada, as the macOS branch already says; compartilhamento would name the SMB share itself.",
       "errors.listing.permissionDenied.suggestion": "A shared folder here is pasta compartilhada, as the macOS branch already says; compartilhamento would name the SMB share itself.",
-      "settings.sync.maxRemovalPercent.description": "English “this share of the items” is a proportion (parcela), not a network share."
+      "settings.sync.maxRemovalPercent.description": "English “this share of the items” is a proportion (parcela), not a network share.",
+      "ui.toolAsk.pathWrite.undoYesButSent": "\"a synced or shared folder\" covers Dropbox and iCloud too, so pasta sincronizada ou compartilhada keeps one noun for both; compartilhamento would name only an SMB share.",
+      "ui.toolAsk.pathWrite.undoYesButSentOrRan": "Same frame as undoYesButSent: pasta sincronizada ou compartilhada, a folder that syncs or is shared, not only an SMB share."
     }
   },
   "new-file": {

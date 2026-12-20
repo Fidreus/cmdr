@@ -31,13 +31,21 @@
   "@ui.loadingIcon.cancelHint": {
     "sourceHash": "d3b5941"
   },
+  "ui.toolAsk.pathWrite.trash.title": "{platform, select, windows {¿Mover a la Papelera de reciclaje?} other {¿Mover al basurero?}}",
+  "@ui.toolAsk.pathWrite.trash.title": {
+    "sourceHash": "b503510"
+  },
+  "ui.toolAsk.pathWrite.trash.body": "{platform, select, windows {Esto mueve {countText} {count, plural, one {elemento} many {elementos} other {elementos}} a la Papelera de reciclaje.} other {Esto mueve {countText} {count, plural, one {elemento} many {elementos} other {elementos}} al basurero.}}",
+  "@ui.toolAsk.pathWrite.trash.body": {
+    "sourceHash": "4221cdb"
+  },
   "ui.dialogBoundary.closedToast": "Ese diálogo tuvo un problema, así que lo cerramos. Inténtalo de nuevo.",
   "@ui.dialogBoundary.closedToast": {
     "sourceHash": "ec54fee"
   },
-  "ui.startedElsewhere.agent": "Ask Cmdr inició esto.",
+  "ui.startedElsewhere.agent": "Un agente inició esto.",
   "@ui.startedElsewhere.agent": {
-    "sourceHash": "0f61531"
+    "sourceHash": "3b3dfd0"
   },
   "ui.startedElsewhere.aiClient": "Un cliente de IA inició esto.",
   "@ui.startedElsewhere.aiClient": {

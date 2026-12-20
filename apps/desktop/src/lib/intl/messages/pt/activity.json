@@ -35,10 +35,9 @@
   "@activity.filter.security": {
     "sourceHash": "ec5ba0a"
   },
-  "activity.filter.askCmdr": "Ask Cmdr",
+  "activity.filter.askCmdr": "Agente integrado",
   "@activity.filter.askCmdr": {
-    "sourceHash": "aafb1ce",
-    "sameAsSourceJustification": "Ask Cmdr is the assistant's product name, kept verbatim in every language (ask-cmdr ruling, confirmed)."
+    "sourceHash": "4bdd285"
   },
   "activity.filter.outsideClients": "Outros apps de IA",
   "@activity.filter.outsideClients": {
@@ -56,9 +55,9 @@
   "@activity.empty.title": {
     "sourceHash": "49abaf8"
   },
-  "activity.empty.body": "Quando o Ask Cmdr ou outro app de IA lê seus arquivos, salva uma nota, sugere algo ou altera arquivos, isso aparece aqui.",
+  "activity.empty.body": "Quando o agente integrado ou outro app de IA lê seus arquivos, salva uma nota, sugere algo ou altera arquivos, isso aparece aqui.",
   "@activity.empty.body": {
-    "sourceHash": "e5c5072"
+    "sourceHash": "6b6b576"
   },
   "activity.emptyFiltered.title": "Nenhuma correspondência",
   "@activity.emptyFiltered.title": {
@@ -72,9 +71,9 @@
   "@activity.gap": {
     "sourceHash": "863805c"
   },
-  "activity.store.agent": "o registro próprio do Ask Cmdr",
+  "activity.store.agent": "o registro próprio do agente integrado",
   "@activity.store.agent": {
-    "sourceHash": "a183f3b"
+    "sourceHash": "79b48cc"
   },
   "activity.store.proposals": "as sugestões",
   "@activity.store.proposals": {
@@ -104,9 +103,9 @@
   "@activity.loading": {
     "sourceHash": "ba3bbbe"
   },
-  "activity.source.askCmdr": "{trigger, select, chat {Ask Cmdr, em um chat} wake {Ask Cmdr, por conta própria} followUp {Ask Cmdr, depois que você recusou uma sugestão} other {Ask Cmdr}}",
+  "activity.source.askCmdr": "{trigger, select, chat {Agente integrado, em um chat} wake {Agente integrado, por conta própria} followUp {Agente integrado, depois que você recusou uma sugestão} other {Agente integrado}}",
   "@activity.source.askCmdr": {
-    "sourceHash": "988a9fd"
+    "sourceHash": "e1b8d9d"
   },
   "activity.source.outsideClient": "Outro app de IA",
   "@activity.source.outsideClient": {

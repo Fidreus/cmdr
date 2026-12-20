@@ -2273,6 +2273,30 @@
   "@errors.write.linksNeedDeveloperMode.suggestion": {
     "sourceHash": "4187707"
   },
+  "errors.write.holdsProtected.title": "這次移動會把私密資料一起帶走",
+  "@errors.write.holdsProtected.title": {
+    "sourceHash": "3c31159"
+  },
+  "errors.write.holdsProtected.message": "移動這個項目會把 {path} 一起帶走，而那是私密資料。沒有你的允許，代理程式不能移動它，所以什麼都沒有移動。",
+  "@errors.write.holdsProtected.message": {
+    "sourceHash": "f96164f"
+  },
+  "errors.write.holdsProtected.suggestion": "請自己移動它，或是再請代理程式移動一次，並在 Cmdr 詢問時選擇允許。",
+  "@errors.write.holdsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
+  "errors.write.landsProtected.title": "這次移動會把東西放到不該放的地方",
+  "@errors.write.landsProtected.title": {
+    "sourceHash": "c624718"
+  },
+  "errors.write.landsProtected.message": "移動這個項目會把東西放進 {path}，那裡是程式會自行啟動或存放私密資料的地方。沒有你的允許，代理程式不能把東西放到那裡，所以什麼都沒有移動。",
+  "@errors.write.landsProtected.message": {
+    "sourceHash": "7346386"
+  },
+  "errors.write.landsProtected.suggestion": "請自己移動它，或是再請代理程式移動一次，並在 Cmdr 詢問時選擇允許。",
+  "@errors.write.landsProtected.suggestion": {
+    "sourceHash": "1ee1a81"
+  },
   "errors.write.newDataKeptAt.title": "你的新檔案換了個名字",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"
@@ -2901,17 +2925,17 @@
   "@errors.write.namedLeavesRefused.message.routeCannotName": {
     "sourceHash": "f2e48ca"
   },
-  "errors.write.namedLeavesRefused.suggestion.notASource": "請讓 Ask Cmdr 再建議一次。",
+  "errors.write.namedLeavesRefused.suggestion.notASource": "請讓代理程式再建議一次。",
   "@errors.write.namedLeavesRefused.suggestion.notASource": {
-    "sourceHash": "c1dbe85"
+    "sourceHash": "e0d55f4"
   },
-  "errors.write.namedLeavesRefused.suggestion.sameName": "請讓 Ask Cmdr 給每個項目取不同的名稱。",
+  "errors.write.namedLeavesRefused.suggestion.sameName": "請讓代理程式給每個項目取不同的名稱。",
   "@errors.write.namedLeavesRefused.suggestion.sameName": {
-    "sourceHash": "76257a9"
+    "sourceHash": "eced77b"
   },
-  "errors.write.namedLeavesRefused.suggestion.ontoASource": "請讓 Ask Cmdr 取一些和要移動或複製的項目不重名的名稱。",
+  "errors.write.namedLeavesRefused.suggestion.ontoASource": "請讓代理程式取一些和要移動或複製的項目不重名的名稱。",
   "@errors.write.namedLeavesRefused.suggestion.ontoASource": {
-    "sourceHash": "9ab88ec"
+    "sourceHash": "a1d9e7b"
   },
   "errors.write.namedLeavesRefused.suggestion.alreadyInDestination": "先把已經在那個資料夾裡的項目重新命名，再移動或複製其餘的項目。",
   "@errors.write.namedLeavesRefused.suggestion.alreadyInDestination": {
