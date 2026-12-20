@@ -205,7 +205,11 @@ pub(crate) async fn plan(
     let carried = match kind {
         TransferKind::Copy => Vec::new(),
         TransferKind::Move => engine
-            .protected_a_move_carries(&volume_id, &source_paths, &destination.volume_id, &destination.path)
+            .protected_a_move_carries(
+                &volume_id,
+                &source_paths,
+                Some((&destination.volume_id, &destination.path)),
+            )
             .await
             .map_err(|unchecked| Failure::Tool(TransferRefusal::SourceUnchecked { path: unchecked.path }))?,
     };

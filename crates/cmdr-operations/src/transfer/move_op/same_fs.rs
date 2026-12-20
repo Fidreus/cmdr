@@ -65,7 +65,8 @@ pub(super) fn move_with_rename(
         let sources: Vec<PathBuf> = moving.iter().map(|source| source.entry.path.clone()).collect();
         let cancelled = || state.intent().is_cancelled();
         let walking = crate::carried_protected::Walking::Against(agreed);
-        let carried = crate::carried_protected::carried_local(protected, walking, &sources, destination, &cancelled)?;
+        let carried =
+            crate::carried_protected::carried_local(protected, walking, &sources, Some(destination), &cancelled)?;
         if let Some(carried) = carried.into_iter().next() {
             return Err(carried.refusal());
         }

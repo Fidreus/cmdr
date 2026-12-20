@@ -150,6 +150,8 @@ mod typed_new_name_tests;
 // The engine half of "paste clipboard content as a file"; its only caller is macOS.
 #[cfg(test)]
 mod agent_landing_tests;
+#[cfg(test)]
+mod agent_trash_tests;
 #[cfg(target_os = "macos")]
 mod create_numbered;
 #[cfg(test)]

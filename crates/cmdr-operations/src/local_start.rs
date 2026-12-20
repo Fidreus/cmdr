@@ -97,9 +97,12 @@ impl Operations {
             .leaving_out(os_junk)
             .answering(answers);
         // An agent's copy and staged move leave a protected child behind; a same-filesystem move
-        // renames folders whole, so it walks them first and refuses on one instead
+        // and a trash take folders whole, so they walk them first and refuse on one instead
         // (`WriteOperationState::rename_must_not_carry`).
-        if matches!(operation_type, WriteOperationType::Copy | WriteOperationType::Move) {
+        if matches!(
+            operation_type,
+            WriteOperationType::Copy | WriteOperationType::Move | WriteOperationType::Trash
+        ) {
             state = state.leaving_out_protected();
         }
         if let Some(policy) = conflict_policy {
@@ -608,6 +611,18 @@ impl Operations {
                 ) else {
                     return Ok(());
                 };
+                // An agent's trash takes every folder whole, like a rename: it walks them first and
+                // refuses on a protected entry the person's yes didn't cover, before anything goes
+                // (`crate::carried_protected`).
+                if let Some((protected, agreed)) = state.rename_must_not_carry() {
+                    let cancelled = || state.intent().is_cancelled();
+                    let walking = crate::carried_protected::Walking::Against(agreed);
+                    let carried =
+                        crate::carried_protected::carried_local(protected, walking, &sources, None, &cancelled)?;
+                    if let Some(carried) = carried.into_iter().next() {
+                        return Err(carried.refusal());
+                    }
+                }
                 trash_files_with_progress(&events, &op_id, &state, &sources, item_sizes.as_deref(), finder)
             },
         )

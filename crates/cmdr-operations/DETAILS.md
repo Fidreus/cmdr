@@ -1719,7 +1719,10 @@ M8a.
   can't list fails closed. `Operations::protected_a_move_carries` runs the same walk for the agent tools' plan,
   collecting every hit (only when `move_shape` says the move renames), so the question can name them and the yes cover
   exactly them; `Operations::move_merges_folders` says whether an agent's move merges folders at all (only the per-file
-  move between two non-local volumes does), so the question says what the move does.
+  move between two non-local volumes does), so the question says what the move does. **An agent's trash walks the same
+  way** (`local_trash_start`, before `trashItemAtURL`: it takes a folder whole too), with no landing to ask about
+  (`carried_local` takes `destination: None`); `protected_a_move_carries` with no destination is its plan-time twin, and
+  `agent_trash_tests.rs` pins both.
 - **No link inside an agent's tree is dereferenced, on any backend** (`merge.rs`, per entry): once the entry's
   `link_target` is known, a link with none (a source that can't read targets: SMB, NFS, ADB, git, archives; a
   destination whose proof fails or that holds none; a copy inside one volume; every move, which carries no links) stays
