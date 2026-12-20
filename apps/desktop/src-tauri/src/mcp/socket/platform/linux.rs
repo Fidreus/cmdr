@@ -72,8 +72,10 @@ fn started_by(pid: libc::pid_t) -> Option<String> {
         .map(|name| name.to_string_lossy().into_owned())
 }
 
-/// `pid`'s parent, only when it's a real process that started before `pid`: a re-parent to init or a subreaper
-/// (the real parent exited) reads as nobody, and so does a recycled pid younger than its child.
+/// `pid`'s parent, only when it's a real process that started before `pid`: a re-parent to init
+/// reads as nobody, and so does a recycled pid younger than its child. A subreaper (`systemd --user`) can't be told
+/// from a real parent: an orphan under one reads as the subreaper's executable, a shared weak agent. No kernel
+/// signal separates them; the key is `Executable` (weak), so it borrows nothing a weak agent doesn't start with.
 fn parent_of_older(pid: libc::pid_t) -> Option<libc::pid_t> {
     let parent = parent_of(pid).filter(|parent| *parent > 1)?;
     let child_started = start_time_of(pid)?;

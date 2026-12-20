@@ -184,6 +184,10 @@ pub struct ToolCtx {
     /// Which outside agent this call came from, for a socket caller the kernel could name. `None` for Ask Cmdr, the
     /// debug HTTP door, and a socket peer with no key. Paired with [`Caller::Socket`] by [`ToolCtx::for_socket`],
     /// the one place that builds both.
+    ///
+    /// ⚠️ Before G4a gives `Standing` a say in `admit`, `caller` and `agent` must stop being independently
+    /// settable (private fields, or a `Standing` only a `Lookup` can build): today a literal can pair a `Granted`
+    /// standing with no agent, which is harmless only while `admit` ignores `Standing`.
     pub agent: Option<Arc<AgentCall>>,
 }
 

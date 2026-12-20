@@ -50,6 +50,13 @@ pub(crate) fn agent_view(key: &AgentKey, label: &AgentLabel) -> AgentView {
         SignerFact::NotSigned | SignerFact::SignedOnlyOnThisMac => None,
     };
     match (&key.by, key.level) {
+        // A signed runtime (Apple's `python3`, a Developer ID `node`) is shared by every script it runs: say so.
+        (_, IdentityLevel::CommandLine | IdentityLevel::Unknown) if label.runtime.is_some() => {
+            AgentView::ThroughRuntime {
+                runtime: label.runtime.clone().unwrap_or_default(),
+                parent: label.parent.clone(),
+            }
+        }
         (KeyBy::CodeIdentity { .. }, IdentityLevel::App) => AgentView::SignedApp {
             name: label.name.clone(),
             signer: signer_name,
@@ -57,10 +64,6 @@ pub(crate) fn agent_view(key: &AgentKey, label: &AgentLabel) -> AgentView {
         (KeyBy::CodeIdentity { .. }, IdentityLevel::CommandLine) => AgentView::SignedStartedByAnother {
             name: label.name.clone(),
             signer: signer_name,
-            parent: label.parent.clone(),
-        },
-        (KeyBy::Executable { .. }, _) if label.runtime.is_some() => AgentView::ThroughRuntime {
-            runtime: label.runtime.clone().unwrap_or_default(),
             parent: label.parent.clone(),
         },
         _ => AgentView::CannotConfirm {
@@ -154,6 +157,20 @@ mod tests {
                 parent: Some("Terminal".into()),
             }
         );
+    }
+
+    #[test]
+    fn a_signed_runtime_reads_as_a_runtime_too() {
+        let mut python = label(
+            "python3",
+            NameSource::Sealed,
+            SignerFact::SignedBy { signer: "Apple".into() },
+        );
+        python.runtime = Some("python3".into());
+        assert!(matches!(
+            agent_view(&code(IdentityLevel::CommandLine), &python),
+            AgentView::ThroughRuntime { .. }
+        ));
     }
 
     #[test]

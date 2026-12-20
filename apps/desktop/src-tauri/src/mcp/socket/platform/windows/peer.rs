@@ -4,10 +4,10 @@
 //! (`socket-peer-identity-windows-linux.md` § Windows). Only embedded signatures are read: a
 //! catalog-signed parent (PowerShell, other Windows binaries) reads as unsigned.
 //!
-//! The agent's file description (its version resource) is a name only when the executable's
-//! Authenticode signature chains to a trusted root, since a signature seals it; otherwise the label
-//! is the exe's file name (`peer.rs` `agent_from_facts`). Written without a Windows machine to run
-//! on: it compiles under `clippy-windows`, and the cells that need a real pipe client haven't run.
+//! A Windows agent is always an `Executable` key, shown as its file name with its folder and signer
+//! (plan § 2), and always `CommandLine` level: there's no launcher signal yet. The signature is read from
+//! the file at the image path after the process started, so the signer is a label. Written without a Windows
+//! machine to run on: it compiles under `clippy-windows`, and the cells that need a real pipe client haven't run.
 
 use std::ffi::OsString;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
@@ -23,7 +23,6 @@ use windows_sys::Win32::Security::WinTrust::{
     WTD_STATEACTION_CLOSE, WTD_STATEACTION_VERIFY, WTD_UI_NONE, WTHelperGetProvSignerFromChain,
     WTHelperProvDataFromStateData, WinVerifyTrust,
 };
-use windows_sys::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
@@ -33,20 +32,8 @@ use windows_sys::Win32::System::Threading::{
     QueryFullProcessImageNameW, WaitForSingleObject,
 };
 
-use crate::mcp::socket::peer::{AgentFacts, PeerPin, SignatureFact, SocketPeer};
+use crate::mcp::socket::peer::{AgentFacts, PeerPin, SignatureFact, SocketPeer, runtime_of};
 use crate::mcp::socket::platform::signing::{SigningFacts, level_from};
-
-/// Programs whose signature says nothing about the script they run.
-const INTERPRETERS: [&str; 8] = [
-    "node",
-    "python",
-    "pythonw",
-    "powershell",
-    "pwsh",
-    "cmd",
-    "wscript",
-    "cscript",
-];
 
 /// Our own forwarder, by name: unsigned on Windows so far, so `cmdr`'s parent is taken as the agent.
 fn named_like_cmdr(path: &Path) -> bool {
@@ -78,10 +65,10 @@ pub(super) fn identify(pipe: &NamedPipeServer) -> Option<(SocketPeer, Arc<dyn Pe
     let level = level_from(SigningFacts {
         trusted_signature: signer.is_some(),
         named_publisher: signer.is_some(),
-        resists_injection: !is_interpreter(&agent_path),
-        launched_as_an_app: true,
+        resists_injection: runtime_of(&agent_path).is_none(),
+        // Windows has no launcher signal yet, so a signed program is a command line, never an app (decision (b)).
+        launched_as_an_app: false,
     });
-    let sealed_name = signer.as_ref().and_then(|_| file_description(&agent_path));
     let parent = older_parent(agent_pid, &agent_process)
         .and_then(|(_, parent)| image_path(&parent))
         .and_then(|path| path.file_stem().map(|stem| stem.to_string_lossy().into_owned()));
@@ -93,7 +80,7 @@ pub(super) fn identify(pipe: &NamedPipeServer) -> Option<(SocketPeer, Arc<dyn Pe
             None => SignatureFact::Unsigned,
         },
         code: None,
-        sealed_name,
+        sealed_name: None,
         parent,
     };
     Some((SocketPeer::from_facts(false, &facts), pin))
@@ -192,11 +179,6 @@ fn creation_time(process: &OwnedHandle) -> Option<u64> {
     (ok != 0).then(|| (u64::from(created.dwHighDateTime) << 32) | u64::from(created.dwLowDateTime))
 }
 
-fn is_interpreter(path: &Path) -> bool {
-    let stem = path.file_stem().and_then(|stem| stem.to_str()).unwrap_or_default();
-    INTERPRETERS.iter().any(|name| stem.eq_ignore_ascii_case(name))
-}
-
 /// The signer's display name when `path` carries an embedded Authenticode signature that chains
 /// to a trusted root; `None` for unsigned, untrusted (a self-signed certificate's name is readable
 /// but proves nothing), or catalog-signed files.
@@ -264,59 +246,4 @@ fn signer_name(state: HANDLE) -> Option<String> {
     // `written` counts the NUL; 1 means an empty name.
     let length = (written as usize).checked_sub(1).filter(|length| *length > 0)?;
     Some(String::from_utf16_lossy(&name[..length]))
-}
-
-/// The executable's `FileDescription` from its version resource, the name Windows shows for it. Only a trusted
-/// signature seals it, so the caller reads this only after the signature check.
-fn file_description(path: &Path) -> Option<String> {
-    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
-    let mut handle = 0u32;
-    // SAFETY: `wide` is a NUL-terminated path; `handle` is a valid out pointer.
-    let size = unsafe { GetFileVersionInfoSizeW(wide.as_ptr(), &raw mut handle) };
-    if size == 0 {
-        return None;
-    }
-    let mut block = vec![0u8; size as usize];
-    // SAFETY: `block` is writable for `size` bytes.
-    if unsafe { GetFileVersionInfoW(wide.as_ptr(), 0, size, block.as_mut_ptr().cast()) } == 0 {
-        return None;
-    }
-    let translation: Vec<u16> = "\\VarFileInfo\\Translation\0".encode_utf16().collect();
-    let mut found: *mut core::ffi::c_void = std::ptr::null_mut();
-    let mut length = 0u32;
-    // SAFETY: `block` is a version block; `translation` is a NUL-terminated sub-block name; the out pointers are valid.
-    if unsafe {
-        VerQueryValueW(
-            block.as_ptr().cast(),
-            translation.as_ptr(),
-            &raw mut found,
-            &raw mut length,
-        )
-    } == 0
-        || found.is_null()
-        || length < 4
-    {
-        return None;
-    }
-    // SAFETY: the query returned at least four bytes: a language word and a code page word.
-    let (language, code_page) = unsafe {
-        let words = found.cast::<u16>();
-        (words.read_unaligned(), words.add(1).read_unaligned())
-    };
-    let name: Vec<u16> = format!("\\StringFileInfo\\{language:04x}{code_page:04x}\\FileDescription\0")
-        .encode_utf16()
-        .collect();
-    let mut text: *mut core::ffi::c_void = std::ptr::null_mut();
-    let mut units = 0u32;
-    // SAFETY: as above.
-    if unsafe { VerQueryValueW(block.as_ptr().cast(), name.as_ptr(), &raw mut text, &raw mut units) } == 0
-        || text.is_null()
-        || units == 0
-    {
-        return None;
-    }
-    // SAFETY: the query returned `units` UTF-16 units inside `block`, the last one the NUL.
-    let units = unsafe { std::slice::from_raw_parts(text.cast::<u16>(), units as usize) };
-    let description = String::from_utf16_lossy(units.split(|unit| *unit == 0).next().unwrap_or_default());
-    (!description.trim().is_empty()).then_some(description)
 }

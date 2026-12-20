@@ -48,8 +48,7 @@ pub(crate) struct AgentFacts {
     pub(crate) signature: SignatureFact,
     /// macOS, trusted signature only: the code signature's identifier and Team ID.
     pub(crate) code: Option<CodeFacts>,
-    /// A name the signature seals: macOS's bundle display name, Windows's Authenticode file description. Only
-    /// read when [`Self::signature`] is trusted.
+    /// A name the signature seals: macOS's bundle display name. Only a `CodeIdentity` key reads it.
     pub(crate) sealed_name: Option<String>,
     /// The process that started the agent, by name: a label.
     pub(crate) parent: Option<String>,
@@ -63,18 +62,35 @@ pub(crate) struct CodeFacts {
 }
 
 /// File names a label treats as a runtime ("It runs through node"). A label choice, never a security decision.
-const RUNTIMES: [&str; 10] = [
-    "node", "python", "python3", "bun", "deno", "ruby", "perl", "sh", "bash", "zsh",
+const RUNTIMES: [&str; 17] = [
+    "node",
+    "python",
+    "python3",
+    "pythonw",
+    "py",
+    "bun",
+    "deno",
+    "ruby",
+    "perl",
+    "sh",
+    "bash",
+    "zsh",
+    "fish",
+    "java",
+    "powershell",
+    "pwsh",
+    "cmd",
 ];
 
-fn runtime_of(exe: &Path) -> Option<String> {
+/// The runtime name for an executable (`node`, `python3.12`), a label choice and the one list every OS arm uses.
+pub(crate) fn runtime_of(exe: &Path) -> Option<String> {
     let name = exe.file_name()?.to_str()?.to_ascii_lowercase();
     let name = name.strip_suffix(".exe").unwrap_or(&name);
     // `python3.12` and `python3.12.1` are Python too.
     let versioned = name
         .strip_prefix("python")
         .is_some_and(|rest| rest.chars().all(|c| c.is_ascii_digit() || c == '.'));
-    (RUNTIMES.contains(&name) || name == "fish" || versioned).then(|| name.to_owned())
+    (RUNTIMES.contains(&name) || versioned).then(|| name.to_owned())
 }
 
 /// Text from the OS that a surface may show: control and invisible characters dropped, at most 100 characters.
@@ -85,14 +101,16 @@ fn shown(raw: &str) -> Option<String> {
 /// The agent's key and label from what the OS said. `None` when there's nothing to key on (no
 /// executable, no signed identity): that agent has no key, so no request and no grant.
 pub(crate) fn agent_from_facts(facts: &AgentFacts) -> Option<AgentCall> {
-    let trusted = matches!(facts.signature, SignatureFact::Trusted { .. });
     let key_by = match (&facts.code, &facts.signature, &facts.exe) {
         (Some(code), SignatureFact::Trusted { .. }, _) => KeyBy::CodeIdentity {
             identifier: code.identifier.clone(),
             team: code.team.clone(),
         },
         (_, signature, Some(exe)) => KeyBy::Executable {
-            path: exe.to_string_lossy().into_owned(),
+            // `Debug` escapes bytes that aren't text, so two paths differing only in those never share a key.
+            path: exe
+                .to_str()
+                .map_or_else(|| format!("{:?}", exe.as_os_str()), str::to_owned),
             signer: match signature {
                 SignatureFact::Trusted { signer } => Some(signer.clone()),
                 SignatureFact::Unsigned | SignatureFact::OnlyThisMac => None,
@@ -111,8 +129,8 @@ pub(crate) fn agent_from_facts(facts: &AgentFacts) -> Option<AgentCall> {
         .and_then(|name| shown(&name.to_string_lossy()));
     // A name is proven only as far as its source: a trusted signature seals the bundle name (and the identifier);
     // a file name, and a plist beside an unsigned or ad hoc binary, are anyone's to write.
-    let (name, name_source) = match (&key.by, trusted) {
-        (KeyBy::CodeIdentity { identifier, .. }, _) => (
+    let (name, name_source) = match &key.by {
+        KeyBy::CodeIdentity { identifier, .. } => (
             facts
                 .sealed_name
                 .as_deref()
@@ -120,10 +138,9 @@ pub(crate) fn agent_from_facts(facts: &AgentFacts) -> Option<AgentCall> {
                 .or_else(|| shown(identifier)),
             NameSource::Sealed,
         ),
-        (KeyBy::Executable { .. }, true) if facts.sealed_name.is_some() => {
-            (facts.sealed_name.as_deref().and_then(shown), NameSource::Sealed)
-        }
-        (KeyBy::Executable { .. }, _) => (file_name.clone(), NameSource::FileName),
+        // An executable key is any program's to name: even a signed Windows executable's version resource is
+        // shown as its file name, unverified (plan § 2).
+        KeyBy::Executable { .. } => (file_name.clone(), NameSource::FileName),
     };
     let label = AgentLabel {
         // Nothing printable left of the name: the executable's file name, then a plain word, never nothing.
@@ -136,7 +153,7 @@ pub(crate) fn agent_from_facts(facts: &AgentFacts) -> Option<AgentCall> {
             .map(|folder| folder.to_string_lossy().into_owned()),
         signer: match &facts.signature {
             SignatureFact::Trusted { signer } => SignerFact::SignedBy {
-                signer: shown(signer).unwrap_or_else(|| signer.clone()),
+                signer: shown(signer).unwrap_or_else(|| "an unnamed signer".to_owned()),
             },
             SignatureFact::OnlyThisMac => SignerFact::SignedOnlyOnThisMac,
             SignatureFact::Unsigned => SignerFact::NotSigned,
@@ -186,11 +203,11 @@ impl SocketPeer {
                 agent.id.to_string(),
                 agent_view(&agent.key, &agent.label).token(),
                 match &agent.key.by {
-                    KeyBy::CodeIdentity { identifier, .. } => identifier.clone(),
+                    KeyBy::CodeIdentity { identifier, .. } => for_log(identifier),
                     KeyBy::Executable { .. } => "-".to_owned(),
                 },
                 match &agent.label.signer {
-                    SignerFact::SignedBy { signer } => signer.clone(),
+                    SignerFact::SignedBy { signer } => for_log(signer),
                     SignerFact::NotSigned | SignerFact::SignedOnlyOnThisMac => "-".to_owned(),
                 },
             ),
@@ -209,6 +226,23 @@ impl SocketPeer {
             KeyBy::CodeIdentity { .. } => None,
         }
     }
+}
+
+/// Free text from a signature, safe in a `key=value, key=value` log line: only letters, digits, `.`, `-`, and `_`
+/// stay (a signer can be a person's name, and an identifier is anyone's to write).
+fn for_log(text: &str) -> String {
+    let kept: String = text
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_') {
+                c
+            } else {
+                '_'
+            }
+        })
+        .take(64)
+        .collect();
+    if kept.is_empty() { "-".to_owned() } else { kept }
 }
 
 /// The connection's INFO line. The agent's path passes `LogPrivate`, which error reports redact.
@@ -413,7 +447,7 @@ mod tests {
     }
 
     #[test]
-    fn a_sealed_name_from_a_trusted_windows_executable_is_proven() {
+    fn a_trusted_windows_executables_version_resource_is_still_shown_as_its_file_name() {
         let label = agent(&AgentFacts {
             level: IdentityLevel::App,
             exe: Some(PathBuf::from("/prog/agent.exe")),
@@ -427,7 +461,7 @@ mod tests {
         .label;
         assert_eq!(
             (label.name.as_str(), label.name_source),
-            ("Example Agent", NameSource::Sealed)
+            ("agent.exe", NameSource::FileName)
         );
     }
 
@@ -449,6 +483,24 @@ mod tests {
             assert_eq!(label.runtime.as_deref(), runtime, "{exe}");
             assert_eq!(label.parent.as_deref(), Some("zsh"));
         }
+    }
+
+    #[test]
+    fn log_text_from_a_signature_cannot_forge_a_field() {
+        assert_eq!(for_log("Eve, level=app\nagent_id=x"), "Eve__level_app_agent_id_x");
+        assert_eq!(for_log(""), "-");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn paths_that_differ_only_in_non_text_bytes_are_two_keys() {
+        use std::os::unix::ffi::OsStrExt;
+        let path = |bytes: &[u8]| AgentFacts {
+            exe: Some(PathBuf::from(std::ffi::OsStr::from_bytes(bytes))),
+            ..facts(IdentityLevel::Unknown)
+        };
+        let (a, b) = (agent(&path(b"/tmp/a\xff")), agent(&path(b"/tmp/a\xfe")));
+        assert_ne!(a.id, b.id);
     }
 
     #[test]

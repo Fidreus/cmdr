@@ -164,6 +164,13 @@ fn peer_for(token: &AuditToken) -> SocketPeer {
             ..SocketPeer::unknown()
         };
     };
+    // Cmdr's own forwarder, or the dev sibling, as the agent means `cmdr` started `cmdr`: never a stand-in agent.
+    if peer_is_cmdr && agent_is_cmdr(&agent) {
+        return SocketPeer {
+            peer_is_cmdr,
+            ..SocketPeer::unknown()
+        };
+    }
     let launched_as_an_app = parent_pid(agent_pid) == Some(1);
     let info = signing_info(&agent);
     let trusted = satisfies(&agent, TRUSTED_REQUIREMENT);
@@ -213,6 +220,11 @@ fn peer_for(token: &AuditToken) -> SocketPeer {
         };
     }
     SocketPeer::from_facts(peer_is_cmdr, &facts)
+}
+
+fn agent_is_cmdr(agent: &SecCode) -> bool {
+    satisfies(agent, CMDR_REQUIREMENT)
+        || main_executable(agent, &signing_info(agent)).is_some_and(|exe| is_our_dev_sibling(&exe))
 }
 
 /// What a process is, by two numbers that never repeat: the unique id (new for a new process) and the pid
