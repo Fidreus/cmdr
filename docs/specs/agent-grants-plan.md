@@ -164,11 +164,12 @@ From the card and David's comments on it (2026-12-15 and 2026-12-19). A builder 
   (latest seen, sanitized with `fact_text`, at most 100 characters) and shown as "It calls itself …".
 - **`AgentId` is a hash of the key** (BLAKE3 over a canonical encoding, 16 bytes as hex). Why: attribution (§ 8) needs a
   stable id before any grant exists and across restarts, with nothing stored.
-- **Strong is `IdentityLevel::App`; weak is `CommandLine` and `Unknown`** (tier (b)). Both can hold a grant; weak starts
-  with the lent rows unticked. `Unknown` (unsigned or ad hoc) holding a grant departs from the spike's "no standing
-  grant" (`peer.rs`'s doc, `socket-peer-identity-macos.md` § What a grant can honestly promise) and David's tier (b)
-  names terminals and interpreters, not ad hoc binaries, so it's Open question 4 (recommended: allow, with the weak
-  defaults). G3 updates `peer.rs`'s doc to whatever David decides.
+- **Strong is `CodeIdentity` at `IdentityLevel::App`; weak is everything else** (`CommandLine`, `Unknown`, and any
+  `Executable` key, a Windows Authenticode app included) (tier (b)). Defaults, caps, budgets, and copy matching all key
+  on this one class. Both can hold a grant; weak starts with the lent rows unticked. `Unknown` (unsigned or ad hoc)
+  holding a grant departs from the spike's "no standing grant" (`peer.rs`'s doc, `socket-peer-identity-macos.md` § What
+  a grant can honestly promise) and David's tier (b) names terminals and interpreters, not ad hoc binaries, so it's Open
+  question 4 (recommended: allow, with the weak defaults). G3 updates `peer.rs`'s doc to whatever David decides.
 - **The displayed name is only as strong as its source.** A bundle's `CFBundleDisplayName` / `CFBundleName` is the name
   only for `KeyBy::CodeIdentity` (the signature seals the `Info.plist`). For `KeyBy::Executable` (ad hoc, unsigned,
   Windows, Linux) anyone can write the `Info.plist` and choose the file name, so the name is the executable's file name,
@@ -706,7 +707,11 @@ carry `reach` (the build refuses it otherwise), so tell the #1993 builders in fl
   - The scope's rule is "the deepest root decides, an exclude wins a tie", which is how the Cloud anchors inside the
     `~/Library` carve-out stay reachable. `Unknown` may hold a grant with the weak defaults (Open question 4's
     recommended answer).
-  - Surface ceiling: 63 root promises, no module (vocabulary the grant book, `admit`, and the stores all name).
+  - Review round (2026-12-20): scope inputs are a validated `PhysicalPath` and `HostPlaces::new` refuses host slips that
+    widen a scope; defaults key on `IdentityClass` (a Windows Authenticode app is weak); `fold_name` is the one
+    protected-name folding (`ſ`, `ß`, `ς`, HFS+-ignored code points) and the sensitive gate calls it; `for_agent`
+    replaces a public `for_grant`.
+  - Surface ceiling: 66 root promises, no module (vocabulary the grant book, `admit`, and the stores all name).
 - **Depends on**: nothing. NOW.
 
 ### G2a: the grant store

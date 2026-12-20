@@ -19,6 +19,7 @@ mod fixtures;
 mod grant;
 mod identity;
 mod limits;
+mod path;
 mod places;
 mod requests;
 mod scope;
@@ -35,6 +36,7 @@ pub use identity::{
     NameSource, SignerFact,
 };
 pub use limits::GrantLimits;
+pub use path::{PathRefused, PhysicalPath};
 pub use places::{
     Allowance, BroadPlaces, GrantPlaces, HomeRow, LentClass, LentFolder, LentPlace, PickedFolder, RowToken, VolumeId,
 };
@@ -43,8 +45,8 @@ pub use requests::{
     PendingRequest, RaiseOutcome, RaiseRefused, RequestId, Requests, WEAK_PAUSE,
 };
 pub use scope::{
-    BootVolume, Containment, HostPlaces, LentAnchors, MountedClass, MountedVolume, NeverGrantable, NeverKind,
-    PlaceFacts, ResolvedScope, lands_within_lent,
+    BootVolume, Containment, HostFactsRefused, HostPlaces, LentAnchors, MountedClass, MountedVolume, NeverGrantable,
+    NeverKind, PlaceFacts, ResolvedScope, lands_within_lent,
 };
 pub use store::{GrantStore, MemoryStore, StoreFault, StorePromise};
 pub use time::UnixMillis;

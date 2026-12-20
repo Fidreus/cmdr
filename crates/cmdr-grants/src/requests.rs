@@ -5,8 +5,9 @@
 //! [`RequestId`], and saves `set()` before adopting a change (clone, step, save, swap; a refused step leaves the
 //! state exactly as it was).
 //!
-//! Two identity classes (strong, weak) share nothing: not a pending slot, not an auto-open budget, not a record
-//! slot. Every cap refuses a new ask; none evicts a record.
+//! Two identity classes (strong, weak) never share a pending slot or an auto-open budget. The record slots are one
+//! pool with one guarantee: weak agents can't take the last 64 denial slots (the 64 allowed slots are shared). Every
+//! cap refuses a new ask; none evicts a record.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -298,7 +299,8 @@ impl Requests {
         if in_class >= CLASS_PENDING_CAP {
             return Err(RaiseRefused::ClassFull);
         }
-        // A key with a record of its own (Removed, or an expired grant) takes no new slot when answered.
+        // A key with a record of its own (Removed, or an expired grant) isn't a new record when allowed. (An expired
+        // grant answered "Don't allow" is one more denial and may meet `DenialsFull` then: it fails closed.)
         if own.is_none() && !self.set.has_denial_room(class) {
             return Err(RaiseRefused::RecordsFull);
         }

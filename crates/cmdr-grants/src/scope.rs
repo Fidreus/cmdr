@@ -4,16 +4,19 @@
 //! Pure data in, pure answers out. The host resolves a path to its physical place (links followed, `..` answered
 //! by the volume) and hands the answer in as [`PlaceFacts`]; nothing here touches a disk.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use cmdr_fs::name_fold::{self, Folding};
 
-use crate::grant::Grant;
+use crate::grant::{AgentRecord, Grant, GrantSet, Standing};
+use crate::identity::{AgentId, AgentKey};
 use crate::limits::GrantLimits;
+use crate::path::PhysicalPath;
 use crate::places::{
     Allowance, BroadPlaces, GrantPlaces, HomeRow, LentClass, LentFolder, LentPlace, PickedFolder, VolumeId,
 };
+use crate::time::UnixMillis;
 
 /// What makes a place never grantable: it stays out of every scope, whatever a person ticked.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -37,14 +40,15 @@ pub trait NeverGrantable: Send + Sync {
     fn never_grantable(&self, place: &PlaceFacts) -> Option<NeverKind>;
 }
 
-/// One physical place: the volume it's on and its physical path there.
+/// One physical place: the volume it's on and its physical path there. A local path is the realpath spelling (see
+/// [`PhysicalPath`]); the scope's folding is a safety net, not a way to name a place.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct PlaceFacts {
     /// The volume's stable id.
     pub volume: VolumeId,
-    /// The physical path (links followed). For a local volume it includes the mount path; for a scheme volume it's
-    /// the app path.
-    pub path: PathBuf,
+    /// The physical path (links followed, canonical). For a local volume it includes the mount path; for a scheme
+    /// volume it's the server's path, canonicalized by the caller.
+    pub path: PhysicalPath,
 }
 
 /// The boot volume: Home and the lent folders are on it.
@@ -79,7 +83,7 @@ pub struct MountedVolume {
     /// How it compares names.
     pub folding: Folding,
     /// Where it's rooted: the mount path of a local volume, `/` of a scheme volume.
-    pub root: PathBuf,
+    pub root: PhysicalPath,
 }
 
 /// The physical paths one lent folder row stands for (Media has three; Cloud has one per cloud domain).
@@ -88,25 +92,30 @@ pub struct LentAnchors {
     /// Which row.
     pub folder: LentFolder,
     /// Its physical paths on the boot volume.
-    pub paths: Vec<PathBuf>,
+    pub paths: Vec<PhysicalPath>,
 }
 
-/// The facts the host supplies about this machine right now. A class row resolves against `volumes` at the moment a
-/// place is judged, so a drive plugged in later counts at its next call, and a row with no mounted volume
-/// contributes nothing.
+/// Why the host's facts can't be used. Each is a slip that would widen a scope, so none is tolerated.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HostFactsRefused {
+    /// Home is a bare root: "Home" would be the whole volume.
+    HomeIsRoot,
+    /// Two volumes (the boot volume included) share an id: one would inherit the other's rules.
+    DuplicateVolume,
+    /// A lent anchor or carve-out isn't strictly inside Home (a disabled XDG folder is `$HOME` itself).
+    AnchorNotBelowHome,
+}
+
+/// The facts the host supplies about this machine right now, checked once at construction. A class row resolves
+/// against `volumes` at the moment a place is judged, so a drive plugged in later counts at its next call, and a row
+/// with no mounted volume contributes nothing.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HostPlaces {
-    /// The boot volume.
-    pub boot: BootVolume,
-    /// The Home folder's physical path on the boot volume.
-    pub home: PathBuf,
-    /// Each lent folder's physical paths.
-    pub lent_folders: Vec<LentAnchors>,
-    /// Places carved out of Home and the baseline whole (macOS: `~/Library` and `~/.Trash`), reachable only as a
-    /// picked folder and then counting as lent.
-    pub carve_outs: Vec<PathBuf>,
-    /// Every other mounted volume.
-    pub volumes: Vec<MountedVolume>,
+    boot: BootVolume,
+    home: PhysicalPath,
+    lent_folders: Vec<LentAnchors>,
+    carve_outs: Vec<PhysicalPath>,
+    volumes: Vec<MountedVolume>,
 }
 
 /// What the scope says about one place.
@@ -166,6 +175,46 @@ impl std::fmt::Debug for ResolvedScope {
 }
 
 impl HostPlaces {
+    /// The host's facts, or the slip that would widen a scope: Home a bare root, a repeated volume id, or a lent
+    /// anchor or carve-out that isn't strictly inside Home.
+    pub fn new(
+        boot: BootVolume,
+        home: PhysicalPath,
+        lent_folders: Vec<LentAnchors>,
+        carve_outs: Vec<PhysicalPath>,
+        volumes: Vec<MountedVolume>,
+    ) -> Result<HostPlaces, HostFactsRefused> {
+        if home.is_root() {
+            return Err(HostFactsRefused::HomeIsRoot);
+        }
+        let mut ids: Vec<&VolumeId> = volumes.iter().map(|volume| &volume.id).collect();
+        ids.push(&boot.id);
+        ids.sort();
+        if ids.windows(2).any(|pair| pair[0] == pair[1]) {
+            return Err(HostFactsRefused::DuplicateVolume);
+        }
+        let home_normal = name_fold::without_data_volume(home.as_path());
+        let anchors = lent_folders
+            .iter()
+            .flat_map(|row| row.paths.iter())
+            .chain(carve_outs.iter());
+        for anchor in anchors {
+            let anchor = name_fold::without_data_volume(anchor.as_path());
+            let strictly_below = name_fold::strip_folded(&anchor, &home_normal, boot.folding)
+                .is_some_and(|rest| !rest.as_os_str().is_empty());
+            if !strictly_below {
+                return Err(HostFactsRefused::AnchorNotBelowHome);
+            }
+        }
+        Ok(HostPlaces {
+            boot,
+            home,
+            lent_folders,
+            carve_outs,
+            volumes,
+        })
+    }
+
     fn volume_folding(&self, volume: &VolumeId) -> Option<Folding> {
         if *volume == self.boot.id {
             return Some(self.boot.folding);
@@ -177,11 +226,11 @@ impl HostPlaces {
     }
 
     /// `path` as the rules compare it: on the boot volume, the Data volume's spelling of `/` is `/`.
-    fn normal(&self, volume: &VolumeId, path: &Path) -> PathBuf {
+    fn normal(&self, volume: &VolumeId, path: &PhysicalPath) -> PathBuf {
         if *volume == self.boot.id {
-            name_fold::without_data_volume(path)
+            name_fold::without_data_volume(path.as_path())
         } else {
-            path.to_path_buf()
+            path.as_path().to_path_buf()
         }
     }
 
@@ -214,7 +263,8 @@ impl HostPlaces {
             .map_or(LentClass::NotLent, |(_, lent)| LentClass::Lent(lent))
     }
 
-    fn rule(&self, effect: Effect, volume: &VolumeId, path: &Path) -> Option<Rule> {
+    /// An include or exclude root, or `None` when the volume isn't known (nothing to compare names with).
+    fn rule(&self, effect: Effect, volume: &VolumeId, path: &PhysicalPath) -> Option<Rule> {
         let folding = self.volume_folding(volume)?;
         let path = self.normal(volume, path);
         Some(Rule {
@@ -227,7 +277,7 @@ impl HostPlaces {
     }
 
     /// Every anchor path of `folder`.
-    fn anchors_of(&self, folder: LentFolder) -> impl Iterator<Item = &PathBuf> {
+    fn anchors_of(&self, folder: LentFolder) -> impl Iterator<Item = &PhysicalPath> {
         self.lent_folders
             .iter()
             .filter(move |row| row.folder == folder)
@@ -242,8 +292,11 @@ impl ResolvedScope {
             GrantPlaces::Broad { places } => Self::broad_rules(&host, places, &mut rules),
             GrantPlaces::Picked { folders } => {
                 for PickedFolder { volume, path } in folders {
-                    // allowed-native-text: a picked folder is stored as the canonical physical path the backend resolved
-                    rules.extend(host.rule(Effect::Include, volume, Path::new(path)));
+                    // A bare root on the boot volume would be the whole disk: it holds nothing.
+                    if *volume == host.boot.id && path.is_root() {
+                        continue;
+                    }
+                    rules.extend(host.rule(Effect::Include, volume, path));
                 }
             }
         }
@@ -305,10 +358,29 @@ impl ResolvedScope {
         ResolvedScope::build(host, never, &home_only)
     }
 
-    /// What `grant` reaches now: its allowance cut to `limits` (so a policy that tightened after the grant was made
-    /// still bites), resolved against the host's current volumes. Expiry and "grants off" are the caller's: use
-    /// [`GrantSet::standing`](crate::GrantSet::standing) first and call this only for a `Granted`.
-    pub fn for_grant(
+    /// The scope of the agent `key` for this call: its grant's places cut to `limits` when it stands `Granted` at
+    /// `now`, and the baseline for every other standing (never seen, pending, expired, removed, not allowed, grants
+    /// off). The lookup and the scope come from the one `set`, so a caller can't build a grant's scope for an agent
+    /// that doesn't stand on one.
+    pub fn for_agent(
+        set: &GrantSet,
+        key: &AgentKey,
+        now: UnixMillis,
+        limits: &GrantLimits,
+        host: Arc<HostPlaces>,
+        never: Arc<dyn NeverGrantable>,
+    ) -> ResolvedScope {
+        match (set.standing(key, now, limits), set.get(AgentId::of(key))) {
+            (Standing::Granted { .. }, Some(AgentRecord::Allowed(grant))) => {
+                ResolvedScope::for_grant(grant, limits, host, never)
+            }
+            _ => ResolvedScope::baseline(host, never),
+        }
+    }
+
+    /// What `grant` reaches: its allowance cut to `limits`, resolved against the host's current volumes. Expiry and
+    /// "grants off" are [`for_agent`](Self::for_agent)'s.
+    pub(crate) fn for_grant(
         grant: &Grant,
         limits: &GrantLimits,
         host: Arc<HostPlaces>,
@@ -322,34 +394,53 @@ impl ResolvedScope {
         self.contents
     }
 
+    /// `place` with the boot volume's Data spelling removed: the one spelling the predicate and the rules both see.
+    fn normalized(&self, place: &PlaceFacts) -> Option<PlaceFacts> {
+        let path = PhysicalPath::new(self.host.normal(&place.volume, &place.path)).ok()?;
+        Some(PlaceFacts {
+            volume: place.volume.clone(),
+            path,
+        })
+    }
+
     /// What this scope says about `place`: never-grantable first (a place's name decides it, so the answer can't
     /// depend on what's there), then the deepest matching include or exclude root.
     pub fn contains(&self, place: &PlaceFacts) -> Containment {
-        if let Some(kind) = self.never.never_grantable(place) {
+        let Some(place) = self.normalized(place) else {
+            return Containment::Outside;
+        };
+        if let Some(kind) = self.never.never_grantable(&place) {
             return Containment::Never(kind);
         }
-        let path = self.host.normal(&place.volume, &place.path);
+        let path = place.path.as_path();
         let deciding = self
             .rules
             .iter()
             .filter(|rule| rule.volume == place.volume)
-            .filter(|rule| name_fold::strip_folded(&path, &rule.path, rule.folding).is_some())
+            .filter(|rule| name_fold::strip_folded(path, &rule.path, rule.folding).is_some())
             // The deepest root decides; at equal depth an exclude beats an include.
             .max_by_key(|rule| (rule.depth, rule.effect == Effect::Exclude));
         match deciding {
-            Some(rule) if rule.effect == Effect::Include => Containment::Inside(self.host.lent_class(place)),
+            Some(rule) if rule.effect == Effect::Include => Containment::Inside(self.host.lent_class(&place)),
             _ => Containment::Outside,
         }
     }
 
     /// Whether `place` is a folder above an include root: a walk may touch it to get there, though it isn't inside.
+    /// A never-grantable place is never on the way.
     pub fn leads_inside(&self, place: &PlaceFacts) -> bool {
-        let path = self.host.normal(&place.volume, &place.path);
+        let Some(place) = self.normalized(place) else {
+            return false;
+        };
+        if self.never.never_grantable(&place).is_some() {
+            return false;
+        }
+        let path = place.path.as_path();
         self.rules.iter().any(|rule| {
             rule.effect == Effect::Include
                 && rule.volume == place.volume
                 && rule.depth > path.components().count()
-                && name_fold::strip_folded(&rule.path, &path, rule.folding).is_some()
+                && name_fold::strip_folded(&rule.path, path, rule.folding).is_some()
         })
     }
 }

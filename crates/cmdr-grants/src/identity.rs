@@ -52,7 +52,7 @@ pub enum KeyBy {
     },
 }
 
-/// Which limits apply to an agent: strong agents and weak agents never share a slot or a budget.
+/// Which limits apply to an agent: strong and weak agents never share a pending slot or an auto-open budget.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum IdentityClass {
     /// `CodeIdentity` at `App` level.
@@ -200,7 +200,7 @@ pub enum SignerFact {
     },
 }
 
-/// The name an agent gives itself, cleaned: control characters dropped, trimmed, at most 100 characters, never
+/// The name an agent gives itself, cleaned: control and invisible characters dropped, trimmed, at most 100 characters, never
 /// empty. Display only: ❌ never part of a key, a title, or a decision.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
@@ -212,7 +212,7 @@ const CLIENT_NAME_MAX_CHARS: usize = 100;
 impl ClientName {
     /// The cleaned name, or `None` when nothing is left of `raw`.
     pub fn new(raw: &str) -> Option<ClientName> {
-        let cleaned: String = raw.chars().filter(|c| !c.is_control()).collect();
+        let cleaned: String = raw.chars().filter(|c| !c.is_control() && !is_invisible(*c)).collect();
         let kept: String = cleaned.trim().chars().take(CLIENT_NAME_MAX_CHARS).collect();
         let kept = kept.trim_end().to_owned();
         (!kept.is_empty()).then_some(ClientName(kept))
@@ -222,6 +222,16 @@ impl ClientName {
     pub fn as_str(&self) -> &str {
         &self.0
     }
+}
+
+/// Characters that draw nothing or reorder what's around them: a name carrying one can read as another name.
+/// Zero-width and joiner marks, the direction marks and overrides, the isolates, the word joiner and invisible
+/// operators, the soft hyphen, the BOM, and the line and paragraph separators.
+fn is_invisible(c: char) -> bool {
+    matches!(
+        c,
+        '\u{AD}' | '\u{34F}' | '\u{200B}'..='\u{200F}' | '\u{2028}'..='\u{202E}' | '\u{2060}'..='\u{206F}' | '\u{FEFF}'
+    )
 }
 
 impl TryFrom<String> for ClientName {
@@ -391,6 +401,9 @@ mod tests {
             "Claude Code"
         );
         assert!(ClientName::new(" \t\u{7} ").is_none());
+        // Bidi overrides and zero-width marks can't make one name read as another.
+        assert_eq!(ClientName::new("Cl\u{202E}aude\u{200B}").unwrap().as_str(), "Claude");
+        assert!(ClientName::new("\u{200B}\u{FEFF}").is_none());
         let long = "é".repeat(150);
         assert_eq!(ClientName::new(&long).unwrap().as_str().chars().count(), 100);
         assert!(serde_json::from_str::<ClientName>("\"\"").is_err());

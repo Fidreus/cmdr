@@ -888,6 +888,8 @@ fn a_long_s_spells_an_s_as_a_case_insensitive_volume_opens_it() {
     // Unicode case folding maps `ſ` (U+017F) to `s`, so a case-folding lookup opens `~/.ssh` for `~/.ſsh`.
     assert_eq!(classify_plain("/Users/someone/.ſsh/id_rsa"), Some(Credentials));
     assert_eq!(classify_plain("/Users/someone/.aws/credentialſ"), Some(Credentials));
+    // The sharp s folds to `ss` on APFS too (verified 2026-12-20): `.ßh` opens `.ssh`.
+    assert_eq!(classify_plain("/Users/someone/.\u{df}h/id_rsa"), Some(Credentials));
 }
 
 #[test]

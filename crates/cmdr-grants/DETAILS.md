@@ -15,12 +15,30 @@ Read `CLAUDE.md` first. The plan is `docs/specs/agent-grants-plan.md` (#1994); t
 - **grant.rs**: `Until`, `Grant` (id derived from the key), `AgentRecord` (`Allowed`, `NotAllowed`, `Removed`),
   `GrantSet` and `Standing` (one lookup, one answer).
 - **limits.rs / defaults.rs**: four policy facts (`grants_disabled`, `contents_disabled`, `allowed_rows`,
-  `defaults_disabled`; `DisableAgentAccess` isn't a limit on a grant, it turns the socket off). Defaults: strong starts
-  with every row and contents; weak (and `Unknown`) with Home alone and no contents.
+  `defaults_disabled`; `DisableAgentAccess` isn't a limit on a grant, it turns the socket off). Defaults key on
+  `IdentityClass` (the same strength the caps use), so a weak identity gets weak defaults whatever its level: strong
+  starts with every row and contents; weak with Home alone and no contents.
 - **scope.rs**: see below. **requests.rs**: see below. **store.rs**: `GrantStore` (`load`, `save`, `promise`),
   `StoreFault`, `StorePromise`, `MemoryStore` (public so the app's tests use the same fake).
 
 ## The scope
+
+- **Paths have one shape** (`path.rs`): `PhysicalPath` is absolute with normal names only, built through one validating
+  constructor (empty, relative, and `..` refuse). Home, anchors, volume roots, picked folders, and places all hold one,
+  so an empty root can't mean "the whole volume" and `~/Documents/../Library` can't hide behind a name that matches. A
+  **local path is the realpath spelling** (on-disk case and form, links followed): APFS opens `Documentſ` as `Documents`
+  (verified on APFS, `mkdir` + `test -e`, 2026-12-20), so the caller resolves first and the folding is a safety net. A
+  scheme volume's path is the server's, canonicalized by the caller; a case-sensitive Samba share holding `/a/Public`
+  and `/a/PUBLIC` is over-matched by a `Folded` include, which G4a decides (probe the share, or use `Exact` for scheme
+  includes when unsure).
+- **One folding for protected names**: `cmdr_fs::name_fold::fold_name` (NFC, lowercase, `ſ`/`ß`/`ς` folds, the code
+  points HFS+ ignores dropped) is what the sensitive gate, `tcc_paths`, and these scopes all compare through.
+- `HostPlaces::new` refuses the host slips that would widen a scope: Home a bare root, a repeated volume id (the boot id
+  included), an anchor or carve-out not strictly inside Home.
+- The predicate gets the **normalized** place (no `/System/Volumes/Data`), the same spelling the rules see.
+  `leads_inside` is false for a never-grantable place.
+- `ResolvedScope::for_agent(set, key, now, limits, …)` is the public way in: the standing and the scope come from one
+  lookup, so a grant's scope can't be built for an agent that doesn't stand on one.
 
 - `HostPlaces` is what the host says is true now: the boot volume (id, folding), Home, each lent folder's physical
   anchors, the carve-outs (macOS `~/Library`, `~/.Trash`), and every other mounted volume (id, class, folding, root).
@@ -37,9 +55,10 @@ Read `CLAUDE.md` first. The plan is `docs/specs/agent-grants-plan.md` (#1994); t
 
 ## The request machine
 
-- Strong and weak never share a slot, a budget, or a record slot. Caps: three pending per class, 60 s after the last
-  connection closes, one auto-open per 10 minutes and three per hour per class, a weak pause of 24 hours after two weak
-  denials within an hour, 64 allowed, 256 denials.
+- Strong and weak never share a pending slot or an auto-open budget; the record slots are one pool whose only guarantee
+  is that weak agents can't take the last 64 denial slots (the 64 allowed slots are shared). Caps: three pending per
+  class, 60 s after the last connection closes, one auto-open per 10 minutes and three per hour per class, a weak pause
+  of 24 hours after two weak denials within an hour, 64 allowed, 256 denials.
 - `announce` spends a slot; opening the same request again is free (a notification must not cost the dialog). A request
   raised after a person's Remove is `silent`: it never announces.
 - `NotAllowed` also covers a weak agent's copies: same file name (folded) or same folder, weak `Executable` keys only.
@@ -57,10 +76,22 @@ Read `CLAUDE.md` first. The plan is `docs/specs/agent-grants-plan.md` (#1994); t
 
 ## Public surface
 
-63 root promises, no public module, no handle: it's vocabulary, which the app's grant book, `admit`, the dialog, and the
+66 root promises, no public module, no handle: it's vocabulary, which the app's grant book, `admit`, the dialog, and the
 stores all name. A new item here is argued in this file first.
 
 ## Not here (later milestones)
 
 The OS stores (G2a), the identity read at accept (G3), `admit` and the door (G4a), the grant book and IPC (G6a), the
 dialog and Settings (G6b, G7), notifications (G8), attribution (G5a), policy parsing (G11).
+
+## Threat notes (for the threat model)
+
+- A weak denial covers copies in the same folder. In a shared bin folder (`/opt/homebrew/bin`, `~/.local/bin`) a planted
+  binary beside a real CLI gets denied and covers the CLI too. Fails closed; the plan approved it.
+- One hostile weak process holding three connections fills all three weak pending slots, starving real CLI agents'
+  requests, and two denials bring the 24-hour weak pause. Strong agents are unaffected.
+- `class()` counts a `CodeIdentity` at `App` as strong whatever its team: that relies on G3 producing `App` only for
+  Apple-anchored signatures. A Windows Authenticode app is an `Executable` key, so weak.
+- `lent_class` calls every boot place outside Home `NotLent`, and a picked folder has no carve-outs (picking `~` grants
+  `~/Library` and `~/.Trash`): G6a's pick check should know both.
+- Expiry reads the wall clock, so a backward jump extends a grant (setting it needs admin).

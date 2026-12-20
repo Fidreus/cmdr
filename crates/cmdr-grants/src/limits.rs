@@ -80,6 +80,7 @@ mod tests {
     use proptest::prelude::*;
 
     use super::*;
+    use crate::path::PhysicalPath;
     use crate::places::{LentFolder, PickedFolder, VolumeId};
 
     fn arb_lent() -> impl Strategy<Value = BTreeSet<LentFolder>> {
@@ -103,7 +104,7 @@ mod tests {
                 .into_iter()
                 .map(|name| PickedFolder {
                     volume: VolumeId("test_volume_1".into()),
-                    path: format!("/{name}"),
+                    path: PhysicalPath::new(format!("/{name}")).unwrap(),
                 })
                 .collect(),
         });
@@ -244,7 +245,7 @@ mod tests {
             places: GrantPlaces::Picked {
                 folders: vec![PickedFolder {
                     volume: VolumeId("test_volume_1".into()),
-                    path: "/a".into(),
+                    path: PhysicalPath::new("/a").unwrap(),
                 }],
             },
             contents: true,

@@ -324,7 +324,7 @@ impl GrantSet {
         ended
     }
 
-    /// The `NotAllowed` record that covers `key` without being its own, if any.
+    /// A `NotAllowed` record that covers `key`, if any (its own record, when it is one, included).
     pub fn covering(&self, key: &AgentKey) -> Option<&AgentRecord> {
         self.records.iter().find(|record| record.covers(key))
     }

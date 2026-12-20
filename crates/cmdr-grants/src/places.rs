@@ -5,6 +5,8 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
+use crate::path::PhysicalPath;
+
 /// A volume's stable identity from `volume::ids` (the disk or volume UUID, the share's id, a device's id).
 /// ❌ Never a mount path: a different USB drive mounted at the same `/Volumes/X` must not inherit a grant.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -137,7 +139,7 @@ pub struct PickedFolder {
     /// The volume it's on.
     pub volume: VolumeId,
     /// Its physical path, canonicalized by the backend before it's stored.
-    pub path: String,
+    pub path: PhysicalPath,
 }
 
 /// Where a grant reaches: the rows, or "only the folders I pick". Never both.
@@ -341,7 +343,7 @@ mod tests {
         let picked = GrantPlaces::Picked {
             folders: vec![PickedFolder {
                 volume: VolumeId("test_volume_1".into()),
-                path: "/a".into(),
+                path: PhysicalPath::new("/a").unwrap(),
             }],
         };
         let wide = Allowance {

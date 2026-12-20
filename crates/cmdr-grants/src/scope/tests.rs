@@ -3,6 +3,10 @@ use std::collections::BTreeSet;
 use super::*;
 use crate::fixtures::{grant, strong};
 use crate::grant::Until;
+use crate::identity::AgentKey;
+use crate::limits::GrantLimits;
+use crate::path::PathRefused;
+use crate::time::UnixMillis;
 
 const HOME: &str = "/Users/test_user_1";
 
@@ -10,7 +14,7 @@ struct FakeNever;
 
 impl NeverGrantable for FakeNever {
     fn never_grantable(&self, place: &PlaceFacts) -> Option<NeverKind> {
-        let path = &place.path;
+        let path = place.path.as_path();
         let has = |name: &str| path.components().any(|c| c.as_os_str() == name);
         if has(".ssh") {
             Some(NeverKind::Credentials)
@@ -22,8 +26,8 @@ impl NeverGrantable for FakeNever {
     }
 }
 
-fn native(path: &str) -> PathBuf {
-    PathBuf::from(path) // allowed-native-text: test fixture
+fn native(path: &str) -> PhysicalPath {
+    PhysicalPath::new(path).unwrap()
 }
 
 fn boot(path: &str) -> PlaceFacts {
@@ -40,42 +44,43 @@ fn on(volume: &str, path: &str) -> PlaceFacts {
     }
 }
 
-fn world(volumes: Vec<MountedVolume>) -> Arc<HostPlaces> {
-    let under_home = |name: &str| native(&format!("{HOME}/{name}"));
-    Arc::new(HostPlaces {
-        boot: BootVolume {
+fn host_at(
+    home: &str,
+    folding: Folding,
+    carve_outs: &[&str],
+    cloud: &[&str],
+    volumes: Vec<MountedVolume>,
+) -> Result<HostPlaces, HostFactsRefused> {
+    let under_home = |name: &str| native(&format!("{home}/{name}"));
+    let row = |folder, names: &[&str]| LentAnchors {
+        folder,
+        paths: names.iter().map(|name| under_home(name)).collect(),
+    };
+    HostPlaces::new(
+        BootVolume {
             id: VolumeId("boot-vol".into()),
-            folding: Folding::Folded,
+            folding,
         },
-        home: native(HOME),
-        lent_folders: vec![
-            LentAnchors {
-                folder: LentFolder::Desktop,
-                paths: vec![under_home("Desktop")],
-            },
-            LentAnchors {
-                folder: LentFolder::Documents,
-                paths: vec![under_home("Documents")],
-            },
-            LentAnchors {
-                folder: LentFolder::Downloads,
-                paths: vec![under_home("Downloads")],
-            },
-            LentAnchors {
-                folder: LentFolder::Media,
-                paths: vec![under_home("Pictures"), under_home("Movies"), under_home("Music")],
-            },
-            LentAnchors {
-                folder: LentFolder::Cloud,
-                paths: vec![
-                    under_home("Library/Mobile Documents/com~apple~CloudDocs"),
-                    under_home("Library/CloudStorage/TestDrive"),
-                ],
-            },
+        native(home),
+        vec![
+            row(LentFolder::Desktop, &["Desktop"]),
+            row(LentFolder::Documents, &["Documents"]),
+            row(LentFolder::Downloads, &["Downloads"]),
+            row(LentFolder::Media, &["Pictures", "Movies", "Music"]),
+            row(LentFolder::Cloud, cloud),
         ],
-        carve_outs: vec![under_home("Library"), under_home(".Trash")],
+        carve_outs.iter().map(|name| under_home(name)).collect(),
         volumes,
-    })
+    )
+}
+
+const CLOUD: [&str; 2] = [
+    "Library/Mobile Documents/com~apple~CloudDocs",
+    "Library/CloudStorage/TestDrive",
+];
+
+fn world(volumes: Vec<MountedVolume>) -> Arc<HostPlaces> {
+    Arc::new(host_at(HOME, Folding::Folded, &["Library", ".Trash"], &CLOUD, volumes).unwrap())
 }
 
 fn mounted(id: &str, class: MountedClass, root: &str) -> MountedVolume {
@@ -136,7 +141,7 @@ fn picked(volume: &str, path: &str) -> Allowance {
         places: GrantPlaces::Picked {
             folders: vec![PickedFolder {
                 volume: VolumeId(volume.into()),
-                path: path.into(),
+                path: native(path),
             }],
         },
         contents: false,
@@ -171,8 +176,7 @@ fn a_sibling_prefix_name_is_another_place() {
 fn a_case_variant_and_an_nfd_variant_are_the_same_place_on_a_folding_volume() {
     let s = home_scope(&[]);
     assert!(inside(&s, &boot("/users/TEST_USER_1/Projects")));
-    let mut host = (*world(vec![])).clone();
-    host.home = native("/Users/Caf\u{e9}");
+    let host = host_at("/Users/Caf\u{e9}", Folding::Folded, &[], &[], vec![]).unwrap();
     let s = scope(
         broad(
             HomeRow::On {
@@ -190,8 +194,7 @@ fn a_case_variant_and_an_nfd_variant_are_the_same_place_on_a_folding_volume() {
 
 #[test]
 fn a_case_sensitive_volume_keeps_two_cases_two_places() {
-    let mut host = (*world(vec![])).clone();
-    host.boot.folding = Folding::Exact;
+    let host = host_at(HOME, Folding::Exact, &["Library", ".Trash"], &CLOUD, vec![]).unwrap();
     let s = scope(
         broad(
             HomeRow::On {
@@ -638,17 +641,241 @@ fn a_transfer_lands_only_in_the_same_lent_place_or_from_unlent_ground() {
 }
 
 #[test]
-fn an_exclude_wins_a_tie_with_an_include_at_the_same_depth() {
-    let mut host = (*world(vec![])).clone();
-    host.carve_outs = vec![native(HOME)];
+fn an_exclude_wins_a_tie_whichever_was_pushed_last() {
+    // The Cloud row's anchor IS the Library carve-out: an include pushed after an equal-depth exclude.
+    let host = host_at(HOME, Folding::Folded, &["Library"], &["Library"], vec![]).unwrap();
     let s = scope(
         broad(
             HomeRow::On {
-                lent: Default::default(),
+                lent: [LentFolder::Cloud].into(),
             },
             |_| {},
         ),
         Arc::new(host),
     );
-    assert_eq!(s.contains(&boot(&format!("{HOME}/x"))), Containment::Outside);
+    assert_eq!(s.contains(&boot(&format!("{HOME}/Library/x"))), Containment::Outside);
+}
+
+#[test]
+fn the_answer_never_depends_on_the_order_the_rules_were_pushed_in() {
+    let places = [
+        format!("{HOME}/x"),
+        format!("{HOME}/Documents/x"),
+        format!("{HOME}/Library/x"),
+        format!("{HOME}/Library/CloudStorage/TestDrive/x"),
+        format!("{HOME}/Library/CloudStorage/Other/x"),
+        "/tmp/x".to_owned(),
+    ];
+    let forward = home_scope(&[LentFolder::Cloud, LentFolder::Documents]);
+    let mut backward = forward.clone();
+    backward.rules.reverse();
+    for place in &places {
+        assert_eq!(
+            forward.contains(&boot(place)),
+            backward.contains(&boot(place)),
+            "{place}"
+        );
+    }
+}
+
+#[test]
+fn the_deepest_lent_anchor_decides_over_a_shallower_carve_out() {
+    let host = world(vec![]);
+    assert_eq!(
+        host.lent_class(&boot(&format!("{HOME}/Library/CloudStorage/TestDrive/x"))),
+        LentClass::Lent(LentPlace::Folder {
+            folder: LentFolder::Cloud
+        })
+    );
+    assert_eq!(
+        host.lent_class(&boot(&format!("{HOME}/Library/Other"))),
+        LentClass::Lent(LentPlace::Library)
+    );
+}
+
+#[test]
+fn the_hosts_facts_are_refused_when_a_slip_would_widen_a_scope() {
+    let volumes = |ids: &[&str]| {
+        ids.iter()
+            .map(|id| mounted(id, MountedClass::External, "/Volumes/X"))
+            .collect::<Vec<_>>()
+    };
+    let boot_volume = || BootVolume {
+        id: VolumeId("boot-vol".into()),
+        folding: Folding::Folded,
+    };
+    // Home a bare root: the baseline would be the whole volume.
+    assert_eq!(
+        HostPlaces::new(boot_volume(), native("/"), vec![], vec![], vec![]).unwrap_err(),
+        HostFactsRefused::HomeIsRoot
+    );
+    // A mounted volume carrying the boot volume's id, and two sharing one.
+    assert_eq!(
+        host_at(HOME, Folding::Folded, &[], &[], volumes(&["boot-vol"])).unwrap_err(),
+        HostFactsRefused::DuplicateVolume
+    );
+    assert_eq!(
+        host_at(HOME, Folding::Folded, &[], &[], volumes(&["a", "a"])).unwrap_err(),
+        HostFactsRefused::DuplicateVolume
+    );
+    // A disabled XDG folder is $HOME itself; an anchor outside Home.
+    assert_eq!(
+        host_at(HOME, Folding::Folded, &[], &[""], vec![]).unwrap_err(),
+        HostFactsRefused::AnchorNotBelowHome
+    );
+    let outside = HostPlaces::new(
+        boot_volume(),
+        native(HOME),
+        vec![LentAnchors {
+            folder: LentFolder::Cloud,
+            paths: vec![native("/")],
+        }],
+        vec![],
+        vec![],
+    );
+    assert_eq!(outside.unwrap_err(), HostFactsRefused::AnchorNotBelowHome);
+}
+
+#[test]
+fn an_empty_or_relative_or_dotdot_path_is_not_a_place_at_all() {
+    // Home, a picked folder, and a place all go through the one validating constructor.
+    assert_eq!(
+        PhysicalPath::new(""),
+        Err(PathRefused::Empty),
+        "an empty Home or picked folder"
+    );
+    assert_eq!(PhysicalPath::new("Documents"), Err(PathRefused::Relative));
+    assert_eq!(
+        PhysicalPath::new(format!("{HOME}/Documents/../Library/Keychains/x")),
+        Err(PathRefused::NotCanonical),
+        "the carve-out can't hide behind a name that matches"
+    );
+    // A scheme volume's picked folder can't carry `..` the server would resolve.
+    assert_eq!(PhysicalPath::new("/proj/../etc/passwd"), Err(PathRefused::NotCanonical));
+}
+
+#[test]
+fn a_bare_root_pick_on_the_boot_volume_holds_nothing_but_a_scheme_volumes_root_is_the_server() {
+    let s = scope(
+        picked("boot-vol", "/"),
+        world(two_drives_a_share_a_server_and_a_phone()),
+    );
+    assert_eq!(s.contains(&boot("/etc/hosts")), Containment::Outside);
+    let s = scope(
+        picked("server-1", "/"),
+        world(two_drives_a_share_a_server_and_a_phone()),
+    );
+    assert!(inside(&s, &on("server-1", "/a/b")));
+}
+
+#[test]
+fn the_predicate_sees_the_normalized_spelling() {
+    struct WantsHomePrefix;
+    impl NeverGrantable for WantsHomePrefix {
+        fn never_grantable(&self, place: &PlaceFacts) -> Option<NeverKind> {
+            place
+                .path
+                .as_path()
+                .starts_with("/Users/test_user_1/Secret")
+                .then_some(NeverKind::AppContainer)
+        }
+    }
+    let s = ResolvedScope::baseline(world(vec![]), Arc::new(WantsHomePrefix));
+    assert_eq!(
+        s.contains(&boot("/System/Volumes/Data/Users/test_user_1/Secret/x")),
+        Containment::Never(NeverKind::AppContainer)
+    );
+}
+
+#[test]
+fn a_never_grantable_place_is_never_on_the_way() {
+    struct Containers;
+    impl NeverGrantable for Containers {
+        fn never_grantable(&self, place: &PlaceFacts) -> Option<NeverKind> {
+            place
+                .path
+                .as_path()
+                .ends_with("Containers")
+                .then_some(NeverKind::AppContainer)
+        }
+    }
+    let s = scope(
+        picked("boot-vol", &format!("{HOME}/Library/Containers/test.app/Data")),
+        world(vec![]),
+    );
+    assert!(s.leads_inside(&boot(&format!("{HOME}/Library/Containers"))));
+    let mut guarded = s.clone();
+    guarded.never = Arc::new(Containers);
+    assert!(!guarded.leads_inside(&boot(&format!("{HOME}/Library/Containers"))));
+}
+
+mod for_agent {
+    use super::*;
+    use crate::fixtures::{allowed, not_allowed, removed};
+    use crate::grant::{AgentRecord, GrantSet};
+
+    const NOW: UnixMillis = UnixMillis(1_000);
+
+    fn scope_of(set: &GrantSet, key: &AgentKey, limits: &GrantLimits) -> ResolvedScope {
+        ResolvedScope::for_agent(
+            set,
+            key,
+            NOW,
+            limits,
+            world(two_drives_a_share_a_server_and_a_phone()),
+            Arc::new(FakeNever),
+        )
+    }
+
+    fn drives_grant(key: &AgentKey, until: Until) -> AgentRecord {
+        let mut one = grant(key, until);
+        one.allowance = broad(HomeRow::Off, |p| p.external_drives = true);
+        AgentRecord::Allowed(one)
+    }
+
+    #[test]
+    fn a_granted_agent_gets_its_grants_places_and_everyone_else_the_baseline() {
+        let key = strong("a");
+        let mut set = GrantSet::new();
+        set.insert(drives_grant(&key, Until::Forever)).unwrap();
+        set.insert(not_allowed(&strong("denied"))).unwrap();
+        set.insert(removed(&strong("gone"))).unwrap();
+        let drive = on("drive-a", "/Volumes/A/x");
+        assert!(inside(&scope_of(&set, &key, &GrantLimits::default()), &drive));
+        for stranger in [strong("nobody"), strong("denied"), strong("gone")] {
+            let s = scope_of(&set, &stranger, &GrantLimits::default());
+            assert_eq!(s.contains(&drive), Containment::Outside);
+            assert!(inside(&s, &boot(&format!("{HOME}/Projects"))), "the baseline");
+            assert!(!s.contents());
+        }
+    }
+
+    #[test]
+    fn an_expired_grant_and_a_grants_off_policy_fall_back_to_the_baseline() {
+        let key = strong("a");
+        let mut set = GrantSet::new();
+        set.insert(drives_grant(
+            &key,
+            Until::At {
+                at: UnixMillis(NOW.0 - 1),
+            },
+        ))
+        .unwrap();
+        let drive = on("drive-a", "/Volumes/A/x");
+        assert_eq!(
+            scope_of(&set, &key, &GrantLimits::default()).contains(&drive),
+            Containment::Outside
+        );
+        let mut live = GrantSet::new();
+        live.insert(allowed(&strong("c"))).unwrap();
+        live.insert(drives_grant(&strong("b"), Until::Forever)).unwrap();
+        let off = GrantLimits {
+            grants_disabled: true,
+            ..GrantLimits::default()
+        };
+        assert_eq!(
+            scope_of(&live, &strong("b"), &off).contains(&drive),
+            Containment::Outside
+        );
+    }
 }

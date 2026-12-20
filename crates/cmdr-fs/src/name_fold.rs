@@ -30,7 +30,25 @@ pub fn fold_name(name: &str) -> Cow<'_, str> {
         }
         return Cow::Borrowed(name);
     }
-    Cow::Owned(name.nfc().flat_map(char::to_lowercase).collect())
+    let visible = name.chars().filter(|c| !hfs_ignores(*c));
+    let mut key = String::with_capacity(name.len());
+    for c in visible.collect::<String>().nfc().flat_map(char::to_lowercase) {
+        match c {
+            // The full case folds `to_lowercase` leaves apart, which APFS opens as one name (the long s,
+            // sharp s, and final sigma).
+            '\u{17f}' => key.push('s'),
+            '\u{df}' => key.push_str("ss"),
+            '\u{3c2}' => key.push('\u{3c3}'),
+            c => key.push(c),
+        }
+    }
+    Cow::Owned(key)
+}
+
+/// The code points HFS+ ignores when it looks a name up (Apple TN1150's list): zero-width (non-)joiners and the
+/// direction marks, the embedding controls, the deprecated format characters, and the BOM.
+fn hfs_ignores(c: char) -> bool {
+    matches!(c, '\u{200C}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{206A}'..='\u{206F}' | '\u{FEFF}')
 }
 
 /// Whether `a` and `b` are two spellings of ONE name that differ only in Unicode
@@ -182,6 +200,28 @@ pub fn compare_for_comparison(a: &str, b: &str) -> std::cmp::Ordering {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_spellings_apfs_opens_as_one_name_share_a_key() {
+        // (verified on APFS, `mkdir` then `test -e`, 2026-12-20): each of these opens the plain name.
+        for (spelled, plain) in [
+            ("Document\u{17f}", "Documents"),
+            ("DOCUMENT\u{17f}", "documents"),
+            (".\u{df}h", ".ssh"),
+            (".\u{17f}sh", ".ssh"),
+            (".\u{17f}\u{17f}h", ".ssh"),
+            ("\u{3c2}x", "\u{3c3}x"),
+        ] {
+            assert_eq!(fold_name(spelled), fold_name(plain), "{spelled:?}");
+        }
+    }
+
+    #[test]
+    fn code_points_hfs_plus_ignores_never_split_a_name() {
+        // `.g\u{200C}it` opens `.git` on HFS+ (CVE-2014-9390).
+        assert_eq!(fold_name(".g\u{200C}it"), fold_name(".git"));
+        assert_eq!(fold_name("a\u{feff}b"), fold_name("ab"));
+    }
 
     #[test]
     fn a_root_holds_its_children_by_component_and_never_by_text_prefix() {

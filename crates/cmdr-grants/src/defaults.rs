@@ -1,21 +1,22 @@
 //! What a grant starts with, before the person changes anything.
 
-use crate::identity::IdentityLevel;
+use crate::identity::IdentityClass;
 use crate::limits::GrantLimits;
 use crate::places::{Allowance, BroadPlaces, GrantPlaces, HomeRow, LentFolder};
 
-/// The dialog's starting choice for an agent at `level`, cut to what `limits` allow.
+/// The dialog's starting choice for an agent of `class`, cut to what `limits` allow.
 ///
-/// A strong (`App`) agent starts with every row ticked and contents on. Every weaker level (`CommandLine`, and
-/// `Unknown`: an unsigned or ad hoc agent may hold a grant, with these defaults) starts with Home only, every lent
+/// Keyed on the same strength the caps use (`AgentKey::class`), so a weak identity gets weak defaults whatever its
+/// level (a Windows Authenticode app is an `Executable` key: weak). A strong agent starts with every row ticked and
+/// contents on. Every weak one (`CommandLine`, and `Unknown`: an unsigned or ad hoc agent may hold a grant) starts with Home only, every lent
 /// row unticked, and contents off: a program that can pose as an agent gets nothing Cmdr lends until a person ticks
 /// it. With `DisableAgentGrantDefaults` every row starts unticked for everyone.
-pub fn defaults(level: IdentityLevel, limits: &GrantLimits) -> Allowance {
+pub fn defaults(class: IdentityClass, limits: &GrantLimits) -> Allowance {
     if limits.defaults_disabled {
         return Allowance::nothing();
     }
-    let raw = match level {
-        IdentityLevel::App => Allowance {
+    let raw = match class {
+        IdentityClass::Strong => Allowance {
             places: GrantPlaces::Broad {
                 places: BroadPlaces {
                     home: HomeRow::On {
@@ -29,7 +30,7 @@ pub fn defaults(level: IdentityLevel, limits: &GrantLimits) -> Allowance {
             },
             contents: true,
         },
-        IdentityLevel::CommandLine | IdentityLevel::Unknown => Allowance {
+        IdentityClass::Weak => Allowance {
             places: GrantPlaces::Broad {
                 places: BroadPlaces {
                     home: HomeRow::On {
@@ -60,7 +61,7 @@ mod tests {
 
     #[test]
     fn a_strong_agent_starts_with_every_row_and_contents() {
-        let start = defaults(IdentityLevel::App, &GrantLimits::default());
+        let start = defaults(IdentityClass::Strong, &GrantLimits::default());
         let rows = broad(&start);
         assert_eq!(
             rows.home,
@@ -74,8 +75,9 @@ mod tests {
 
     #[test]
     fn a_weak_agent_starts_with_home_alone_and_no_contents() {
-        for level in [IdentityLevel::CommandLine, IdentityLevel::Unknown] {
-            let start = defaults(level, &GrantLimits::default());
+        {
+            let class = IdentityClass::Weak;
+            let start = defaults(class, &GrantLimits::default());
             assert_eq!(
                 *broad(&start),
                 BroadPlaces {
@@ -83,8 +85,27 @@ mod tests {
                     ..BroadPlaces::NONE
                 }
             );
-            assert!(!start.contents, "{level:?}");
+            assert!(!start.contents, "{class:?}");
         }
+    }
+
+    #[test]
+    fn defaults_follow_the_class_the_caps_use_not_the_level() {
+        use crate::identity::{AgentKey, IdentityLevel, KeyBy};
+        let windows_app = AgentKey {
+            level: IdentityLevel::App,
+            by: KeyBy::Executable {
+                path: "C:\\test\\agent.exe".into(),
+                signer: Some("Test Signer".into()),
+            },
+        };
+        let start = defaults(windows_app.class(), &GrantLimits::default());
+        assert_eq!(
+            start,
+            defaults(IdentityClass::Weak, &GrantLimits::default()),
+            "weak whatever the level"
+        );
+        assert!(!start.contents);
     }
 
     #[test]
@@ -93,8 +114,8 @@ mod tests {
             defaults_disabled: true,
             ..GrantLimits::default()
         };
-        for level in [IdentityLevel::App, IdentityLevel::CommandLine, IdentityLevel::Unknown] {
-            assert_eq!(defaults(level, &limits), Allowance::nothing());
+        for class in [IdentityClass::Strong, IdentityClass::Weak] {
+            assert_eq!(defaults(class, &limits), Allowance::nothing());
         }
     }
 
@@ -105,7 +126,7 @@ mod tests {
             contents_disabled: true,
             ..GrantLimits::default()
         };
-        let start = defaults(IdentityLevel::App, &limits);
+        let start = defaults(IdentityClass::Strong, &limits);
         assert_eq!(
             *broad(&start),
             BroadPlaces {
