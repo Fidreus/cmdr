@@ -269,47 +269,56 @@ David wants the fastest reliable type checker for every lane. The end state is t
 whether a blocker below has lifted and moves the next lane over, with a parity diff against TS 6 first (identical
 diagnostics on a clean tree and on seeded errors), as the svelte-check switch did.
 
-Where it stands (verified 2026-12-15, against the tools' releases and issue trackers; nothing moved this pass: the
-mirror's fix doesn't cover extensionless `#lib` imports yet, and TS 7.1, which the newly opened routes need, is still an
-RC):
+Where it stands (verified 2026-12-21, against the tools' releases and issue trackers). This pass: TS 7.1.2 went stable
+(npm `latest`, 2026-12-17) and the svelte-check lanes were tried on it, with parity, but it broke typed ESLint (below),
+so `@typescript/native` stays on `~7.0.2`. tsrs 7.1.0 went stable 2026-12-18 and clears the 3-day window on 2026-12-21
+at 18:41 UTC, after this pass's install.
 
 - **On TS 7**: only `desktop-svelte-check` and `dashboard-svelte-check`, through `svelte-check --tsgo` and
-  `@typescript/native`, locally and in CI, with TS 6 backstop lanes gating CI. How, why, and when to drop the backstops
-  and the `paths` mirror: `scripts/check/checks/DETAILS.md` § "svelte-check runs on TS 7 with a TS 6 backstop".
-- **`typescript` itself stays on 6** (the `renovate.json` typescript-major rule): TS 7.0 has no JS compiler API, and
-  typescript-eslint (`<6.1.0` in 8.76.0) and `@astrojs/check` 0.9.12 (`^5 || ^6`) still cap their peer ranges below 7
-  (2026-12-15). svelte-check 4.8.0 (`^5 || ^6 || ^7.1.0`) and SvelteKit 3.5.2 (`^6 || ^7.1.0`) now accept 7.1, but not
-  7.0. npm `latest` is 7.0.2; 7.1 is at `7.1.1-rc` (2026-12-04), with 7.2 nightlies on `next`.
-- **Typed ESLint (the biggest win left)**: `eslint-typecheck-ts` (58–103 s) and `eslint-typecheck-svelte` (79–96 s) on
-  desktop, plus the website, api-server, and dashboard ESLint lanes. The first route opened: typescript-eslint 8.73.0
-  (2026-11-16, now past the 3-day window and in the tree) ships
-  `parserOptions.projectService.EXPERIMENTAL_backend: 'tsgo'`, which runs type information on TS 7.1's native compiler
-  over IPC (typescript-eslint#12803; tracking issue #10940 still open). Not trialed on 2026-11-23, because it can't be
-  the faster checker yet: #12803's own benchmark has the native backend 1.5–1.7x SLOWER than classic TS 6 with
-  `recommendedTypeChecked` at 1,024–8,192 files (and up to 1.9x the memory), since TS 7.1 still lacks the bulk APIs it
-  needs. Next step: trial it on `eslint-typecheck-ts` with a parity diff once a typescript-eslint release notes the
-  native backend reaching parity or better on speed (watch #10940), and adopt only on TS 7.1 stable. oxlint's type-aware
-  mode (tsgolint, or tsrs's `oxlint --type-check`) is the other route, blocked on `.svelte` support (tsgolint#322 still
-  open, 2026-12-15; typescript-eslint#10940 too).
+  `@typescript/native` (`npm:typescript@~7.0.2`), locally and in CI, with TS 6 backstop lanes gating CI. How, why, and
+  when to drop the backstops and the `paths` mirror: `scripts/check/checks/DETAILS.md` § "svelte-check runs on TS 7 with
+  a TS 6 backstop".
+- ❗ **The TS 7.1 blocker: svelte-check patches `node_modules`.** On TS 7.1, svelte-check 4.8.1's `--tsgo` uses its
+  content-mapper backend: it refuses to run without `@sveltejs/ts-content-mapper` (0.2.1) and a top-level
+  `"contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }]` in the app's tsconfig, and it REWRITES the
+  installed Svelte package's type declarations (its `types` entry) to blank Svelte's ambient `declare module '*.svelte'`
+  (`removeSvelteAmbientDeclarations` in its TS 7 backend, on purpose, so a missing component import is an error). Typed
+  ESLint's `.ts` pass types every `.svelte` import through that ambient module, so after one `--tsgo` run both
+  `eslint-typecheck-*` lanes report ~1,640 `no-unsafe-*` errors in that checkout until a reinstall restores the file.
+  With the mapper, TS 7.1.2 held parity with the TS 6 backstop on desktop and the dashboard (clean tree: 0/0; seeded
+  `.ts` error, local `.svelte` error, `#lib` prop error, extensionless `#lib` type import, missing `.svelte` import,
+  a11y warning: identical `--output machine` diagnostics) and cut desktop from 22.3 s to 5.8 s wall (one run each, not a
+  benchmark; 2026-12-21). Unblock options: give typed ESLint its own `.svelte` typing that doesn't come from the ambient
+  module (for example a project `declare module '*.svelte'` that the ESLint program includes but the svelte-check
+  program doesn't), or run the two in separate installs. Renovate keeps proposing 7.1 in the desktop and Cloudflare
+  groups until one lands (or a `renovate.json` hold is added).
+- **`typescript` itself stays on 6** (the `renovate.json` typescript-major rule): typescript-eslint (`<6.1.0` in 8.76.0)
+  and `@astrojs/check` 0.9.12 (`^5 || ^6`) still cap their peer ranges below 7 (2026-12-21), so TS 7.1 going stable
+  lifts nothing here. svelte-check 4.8.1 and SvelteKit 3.5.3 accept `^7.1.0`.
+- **Typed ESLint (the biggest win left)**: `eslint-typecheck-ts` (58–120 s) and `eslint-typecheck-svelte` (79–112 s) on
+  desktop, plus the website, api-server, and dashboard ESLint lanes. typescript-eslint ships
+  `parserOptions.projectService.EXPERIMENTAL_backend: 'tsgo'` (8.73.0, typescript-eslint#12803) and, since 8.76.0
+  (2026-12-14, in the tree), tsrs as a second experimental native backend (#13359). Not trialed yet: #12803's own
+  benchmark has the native backend 1.5–1.7x SLOWER than classic TS 6 at 1,024–8,192 files, since TS 7.1 lacks the bulk
+  APIs it needs. Next step: trial the tsrs backend on `eslint-typecheck-ts` with a parity diff once tsrs 7.1.0 clears
+  the window, and adopt only if it's faster (watch #10940). oxlint's type-aware mode (tsgolint, or tsrs's
+  `oxlint --type-check`) is the other route, blocked on `.svelte` support (tsgolint#322 still open, 2026-12-21).
 - **`api-server-typecheck`** (`tsc --noEmit`, 1.7 s): can switch to TS 7's `tsc` today; small gain, so bundle it with a
   bigger step.
 - **`website-typecheck`** (`astro check`, 7–11 s): no TS 7 mode. `@astrojs/check` 0.9.12 (still `latest`) peers on
-  `typescript ^5 || ^6` and has no `tsgo` flag (2026-12-15).
+  `typescript ^5 || ^6` and has no `tsgo` flag (2026-12-21).
 - **`pnpm typecheck` in each app** (what humans run): still TS 6; can follow the check lanes once they've settled.
 - **tsrs**: measured 1.15 s on the desktop's plain TS program vs 2.9 s for TS 7.0 and 38.8 s for TS 6.0 (`tsc --noEmit`,
-  2026-11-10). On 2026-12-15 npm `latest` is `7.1.0-rc.5` (versions track TypeScript's), still with no language-service
-  API. The route that opened: svelte-check 4.8.0 (2026-12-11, in the tree) can DRIVE tsrs 7.1 for `.svelte` (it picks
-  tsrs automatically with no TS 5/6 present, and accepts it for `--tsgo`; language-tools#3214), and adds experimental TS
-  7.1 support (#3219). Next step: once TS 7.1 and a tsrs 7.1 are stable, trial `desktop-svelte-check` on tsrs through
-  svelte-check, with a parity diff against the TS 6 backstop on a clean tree and on seeded errors. David's call
-  (2026-12-17): that tsrs trial comes first, since tsrs is the fastest checker; move the lane to TS 7.1 only if tsrs
-  doesn't hold parity.
-- **Upstream to watch**: sveltejs/language-tools#3142 (the `paths` mirror), #3187, and #3185 (the `--tsgo` gaps that
-  drop errors) all closed between 2026-12-05 and 2026-12-08. But on svelte-check 4.8.0, `--tsgo` without the mirror
-  still reports 11 false "Cannot find module" errors on desktop, all extensionless `.ts` subpath imports
-  (`#lib/ui/key-value-list-types`, `#lib/test-a11y`), against 0 with it (`--output machine`, 2026-12-15), so the mirror
-  stays. 4.8.1 (2026-12-15) clears the 3-day window on 2026-12-18; re-run that diff on it, and drop the mirror per
-  `scripts/check/checks/DETAILS.md` once it reads 0 errors, then repeat on seeded `#lib` errors.
+  2026-11-10). tsrs 7.1.0 is stable on npm (2026-12-18). svelte-check 4.8.x can drive tsrs 7.1 for `.svelte` through
+  `--tsgo` (language-tools#3214), which goes through the same content-mapper backend, so the ambient-module patching
+  above applies to it too. Next step, David's call (2026-12-17): trial `desktop-svelte-check` on tsrs through
+  svelte-check, with a parity diff against the TS 6 backstop on a clean tree and on seeded errors, once the typed-ESLint
+  conflict has a fix; move the lane to TS 7.1 only if tsrs doesn't hold parity.
+- **The `paths` mirror stays**: on svelte-check 4.8.1 with TS 7.1.2 and the content mapper, `--tsgo` without the mirror
+  reports 12 false "Cannot find module" errors on desktop, all extensionless `#lib` imports
+  (`#lib/ui/key-value-list-types`, `#lib/test-a11y`, `#lib/units`), against 0 with it (`--output machine`, 2026-12-21).
+  sveltejs/language-tools#3142, #3187, and #3185 are closed; the missing-`.svelte`-import gap (#3187) is gone on the 7.1
+  backend (seeded and reported).
 
 ## Version constraints
 
