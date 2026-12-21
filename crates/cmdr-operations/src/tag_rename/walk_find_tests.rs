@@ -7,9 +7,12 @@ use cmdr_fs::finder_tags::{TagRename, encode};
 use cmdr_fs::volume::VolumeError;
 
 use super::{Finding, Stop, finding};
+use crate::testing::app_path_of;
 
 fn path() -> AppPathBuf {
-    AppPathBuf::from_wire("/share/a.txt").expect("an app path")
+    // `from_wire` reads the HOST's flavor, so a POSIX-shaped literal is `WrongFlavor` on Windows;
+    // `app_path_of` falls back to parsing it as the POSIX app path it spells.
+    app_path_of(std::path::Path::new("/share/a.txt"))
 }
 
 fn value(tags: &[(&str, u8)]) -> Vec<u8> {
