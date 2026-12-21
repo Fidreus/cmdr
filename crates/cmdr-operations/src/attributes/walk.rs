@@ -20,22 +20,16 @@ use cmdr_operation_log::types::EntryType;
 use super::AttributesInside;
 use super::skips::{Skip, Verdict, verdict_for, write_verdict};
 use crate::event_sinks::OperationEventSink;
+use crate::metadata_walk::emit_changing_attributes_progress;
 use crate::rt::Instant;
 use crate::state::WriteOperationState;
-use crate::transfer::volume::{PathRole, failed_path_text, label_of, map_volume_error};
-use crate::types::{AttributeSkips, WriteOperationError, WriteOperationPhase, WriteOperationType, WriteProgressEvent};
+use crate::transfer::volume::{PathRole, failed_path_text, map_volume_error};
+use crate::types::{AttributeSkips, WriteOperationPhase, WriteOperationType, WriteProgressEvent};
 
 /// The owner's read and execute bits: what it takes to list a folder and reach inside it.
 const OWNER_ENTERS: u32 = 0o500;
 
-/// Why the walk ended early.
-#[derive(Debug)]
-pub(super) enum Stop {
-    /// The person cancelled.
-    Cancelled,
-    /// The operation fails with this error (the volume left, a hostile listing row).
-    Failed(WriteOperationError),
-}
+pub(super) use crate::metadata_walk::Stop;
 
 /// What the walk knows of a folder's contents.
 #[derive(Debug)]
@@ -392,28 +386,14 @@ impl<'a> Walker<'a> {
         if !force && !self.throttle_passed() {
             return;
         }
-        let current_file = current.and_then(label_of);
-        self.state.emit_progress_via_sink(
+        emit_changing_attributes_progress(
+            self.state,
             self.events,
-            WriteProgressEvent::new(
-                self.operation_id.to_string(),
-                WriteOperationType::Attributes,
-                WriteOperationPhase::ChangingAttributes,
-                current_file.clone(),
-                self.done,
-                self.total,
-                0,
-                0,
-            ),
-        );
-        self.state.scope().status().update(
             self.operation_id,
-            WriteOperationPhase::ChangingAttributes,
-            current_file,
+            WriteOperationType::Attributes,
+            current,
             self.done,
             self.total,
-            0,
-            0,
         );
         self.last_emit = crate::rt::now();
     }

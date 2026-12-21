@@ -130,6 +130,7 @@ mod look_alike;
 mod look_alike_instant_tests;
 mod manager;
 mod metadata_losses;
+mod metadata_walk;
 mod mount_boundary;
 mod mutation_error;
 mod mutation_reply;
