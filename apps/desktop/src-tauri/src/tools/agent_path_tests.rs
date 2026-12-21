@@ -550,6 +550,8 @@ const NOT_APP_PATHS: &[(&str, &str)] = &[
     ("memory_edit", "/path"),
     // How much of a disk to take down, an enum.
     ("eject", "/scope"),
+    // Where a tag rename looks, an enum (this_folder, folder_and_inside, spotlight) from the pane's folder.
+    ("tag", "/scope"),
     // A server's remote root, on the server's own namespace (checked by the server plan).
     ("propose_server", "/path"),
     // Place objects, not path strings: each one's `path` is declared at `/scope/*/path`.

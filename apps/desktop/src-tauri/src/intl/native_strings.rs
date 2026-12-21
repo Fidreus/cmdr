@@ -789,7 +789,11 @@ mod tests {
         while let Some(at) = rest.find(OPEN) {
             let after = &rest[at + 1..]; // past the opening quote
             let Some(end) = after.find('"') else { break };
-            keys.push(after[..end].to_string());
+            keys.extend(
+                Some(&after[..end])
+                    .filter(|key| !key.ends_with(".rs"))
+                    .map(str::to_string),
+            ); // `"menu.rs"` is an `include_str!` file
             rest = &after[end..];
         }
         keys

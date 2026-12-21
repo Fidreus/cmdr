@@ -666,7 +666,7 @@
     },
     {
       "name": "tag",
-      "description": "Change macOS Finder tags on files by name (else selection, else cursor). set: make the colors exactly (keeps colorless tags). toggle: flip each color. clear: remove all. add / remove: named tags (`tags`), one write per file. rename: `from` to `to` across the pane's folder (`scope`), as a background operation with progress (await it by operationId). Tags show in cmdr://state as [tags:red,blue]. The answer names the operationId; operations_rollback puts back every file's prior tags. A person confirms first only for a rename with scope spotlight (every file on this disk); everything else runs at once.",
+      "description": "Change macOS Finder tags on files by name (else selection, else cursor). set: exact colors (keeps colorless tags). toggle: flip each color. clear: remove all. add / remove: named tags, one write per file. rename: a tag across the pane's folder, as a background operation (await it by operationId). Tags show in cmdr://state as [tags:red,blue]. operations_rollback restores prior tags. A person confirms first only for a rename with scope spotlight (every file on this disk).",
       "inputSchema": {
         "type": "object",
         "properties": {
