@@ -875,11 +875,15 @@
   },
   "fileOperations.transferProgress.scanTitleTag": "Finding the items that carry the tag…",
   "@fileOperations.transferProgress.scanTitleTag": {
-    "description": "Progress-dialog title while a tag rename looks for the items that carry the tag (in the folder, inside it, or what Spotlight found) before it renames anything. Keep the trailing ellipsis."
+    "description": "Progress-dialog title while a tag rename looks for the items that carry the tag (in the folder, inside it, or what Spotlight found) before it renames anything. Keep the trailing ellipsis.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
   "fileOperations.transferProgress.titleActiveTagRename": "Renaming the tag…",
   "@fileOperations.transferProgress.titleActiveTagRename": {
-    "description": "Progress-dialog title while a tag rename rewrites the tag on each item that carries it. Keep the trailing ellipsis."
+    "description": "Progress-dialog title while a tag rename rewrites the tag on each item that carries it. Keep the trailing ellipsis.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
   "fileOperations.transferProgress.titleDoneTagRename": "{count, plural, =0 {Nothing renamed} one {Renamed the tag on one item} other {Renamed the tag on {countText} items}}",
   "@fileOperations.transferProgress.titleDoneTagRename": {
@@ -887,7 +891,9 @@
     "placeholders": {
       "countText": "how many items changed, formatted for display",
       "count": "the same number (drives the plural form)"
-    }
+    },
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
   "fileOperations.transferProgress.tagRenameSkipped": "{count, plural, one {One item stayed as it was: Cmdr couldn’t read its tags, or the tag was gone.} other {{countText} items stayed as they were: Cmdr couldn’t read their tags, or the tag was gone.}}",
   "@fileOperations.transferProgress.tagRenameSkipped": {
@@ -895,7 +901,9 @@
     "placeholders": {
       "countText": "how many items stayed as they were, formatted for display",
       "count": "the same number (drives the plural form)"
-    }
+    },
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
   "fileOperations.transferProgress.scanTitleAttributes": "Counting items to change…",
   "@fileOperations.transferProgress.scanTitleAttributes": {
