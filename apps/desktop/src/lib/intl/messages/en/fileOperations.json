@@ -73,6 +73,10 @@
     "screenshot": "delete-confirm.png",
     "screenshotNote": "The delete confirmation dialog, pictured here. Your string is one of its variants: a different item count, an archive or symlink warning, or the progress line it shows while scanning."
   },
+  "fileOperations.archive.signedPackageWarning": "Changing a signed package removes its signature, so it may not install or run until it’s signed again.",
+  "@fileOperations.archive.signedPackageWarning": {
+    "description": "Extra sentence in the delete confirmation's archive warning banner, and a note under the destination path in the copy and move dialog, when the items are inside (or going into) an app or code package such as a .jar, .apk, .ipa, .xpi, .vsix, or .whl. Those packages carry a digital signature (or a list of checksums) over their contents, so any change inside breaks it. Cmdr still makes the change. “Signed again” means re-signed by whoever builds the package. Plain text."
+  },
   "fileOperations.trash.undoAction": "Undo",
   "@fileOperations.trash.undoAction": {
     "description": "Button on the toast that appears right after files are moved to the trash. Pressing it puts every one of them back where it was. Short control label; the toast is narrow, so keep it to one or two words."

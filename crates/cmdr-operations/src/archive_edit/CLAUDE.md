@@ -5,7 +5,7 @@ are temp+rename rewrites. Up: `../../CLAUDE.md`; mutation: `crates/cmdr-archive/
 
 ## Module map
 
-- `routing.rs`: inner-path helpers, the tar/7z write guard, and duplicate pre-check.
+- `routing.rs`: inner-path helpers, the write guard, and duplicate pre-check.
 - `driver.rs`: managed lifecycle and delete routing. `engine.rs`: local/remote dispatch; `remote.rs`: pull, apply,
   upload, swap; `remote_tail.rs`: an add's tail-only upload; `outage_wait.rs`: their outage wait. `edit_error.rs`:
   shared error leaf. `conflicts.rs`: archive-index resolution.

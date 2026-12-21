@@ -982,3 +982,103 @@ async fn copy_into_carries_tags_as_sidecars_and_skips_a_macosx_source() {
     );
     assert_eq!(events.complete.lock_ignore_poison()[0].files_skipped, 1);
 }
+
+/// A copy into a DOCUMENT container (#1736: they're editable) lands like a copy into
+/// any zip, and an Overwrite of an EPUB's `mimetype` puts the new one back FIRST and
+/// stored, where every EPUB reader looks for it.
+#[tokio::test]
+async fn copy_into_an_epub_overwrites_its_mimetype_in_first_place() {
+    let engine = TestOperations::new();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let archive = tmp.path().join("book.epub");
+    {
+        let file = std::fs::File::create(&archive).expect("create epub");
+        let mut writer = ZipWriter::new(file);
+        let stored = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        writer.start_file("mimetype", stored).expect("start");
+        writer.write_all(b"application/epub+zip").expect("write");
+        writer
+            .start_file("OEBPS/ch1.xhtml", SimpleFileOptions::default())
+            .expect("start");
+        writer.write_all(b"<html/>").expect("write");
+        writer.finish().expect("finish");
+    }
+    let src_root = tmp.path().join("src");
+    std::fs::create_dir_all(&src_root).expect("mkdir");
+    std::fs::write(src_root.join("mimetype"), b"application/epub+zip").expect("write");
+
+    let events = run_policy_copy_into(
+        &engine,
+        &archive,
+        &src_root,
+        "mimetype",
+        ConflictResolution::Overwrite,
+        false,
+    )
+    .await;
+    wait_until_async(Duration::from_secs(5), "the write-complete event", || {
+        !events.complete.lock_ignore_poison().is_empty()
+    })
+    .await;
+    assert!(events.errors.lock_ignore_poison().is_empty(), "the edit landed");
+
+    let mut epub = ZipArchive::new(std::fs::File::open(&archive).expect("open")).expect("parses");
+    assert_eq!(epub.len(), 2);
+    let first = epub.by_index(0).expect("entry 0");
+    assert_eq!(first.name().expect("a name"), "mimetype");
+    assert_eq!(first.compression(), zip::CompressionMethod::Stored);
+    drop(first);
+    assert_eq!(
+        read_entry(&archive, "mimetype").as_deref(),
+        Some(b"application/epub+zip".as_slice())
+    );
+    assert_eq!(
+        read_entry(&archive, "OEBPS/ch1.xhtml").as_deref(),
+        Some(b"<html/>".as_slice())
+    );
+}
+
+/// A tagged source copied into a DOCUMENT container brings no `__MACOSX` sidecar:
+/// the host marks the edit a document's (`is_document_container`), and a sidecar
+/// folder would be a stray part to Word, an EPUB reader, or the JVM.
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn copy_into_a_document_carries_no_sidecars() {
+    use cmdr_fs::testing::metadata_fixture::TAGS_XATTR;
+
+    let engine = TestOperations::new();
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let archive = tmp.path().join("report.docx");
+    write_simple_zip(&archive, "[Content_Types].xml", b"<Types/>");
+    let src_root = tmp.path().join("src");
+    std::fs::create_dir_all(src_root.join("tagged-dir")).expect("mkdir");
+    std::fs::write(src_root.join("tagged-dir/tagged.txt"), b"t").expect("write");
+    for tagged in ["tagged-dir", "tagged-dir/tagged.txt"] {
+        xattr::set(src_root.join(tagged), TAGS_XATTR, b"bplist00 tags").expect("tag");
+    }
+
+    let events = run_policy_copy_into(
+        &engine,
+        &archive,
+        &src_root,
+        "tagged-dir",
+        ConflictResolution::Skip,
+        false,
+    )
+    .await;
+    wait_until_async(Duration::from_secs(5), "the write-complete event", || {
+        !events.complete.lock_ignore_poison().is_empty()
+    })
+    .await;
+    assert_eq!(
+        read_entry(&archive, "tagged-dir/tagged.txt").as_deref(),
+        Some(b"t".as_slice())
+    );
+    let archive = ZipArchive::new(std::fs::File::open(&archive).expect("open")).expect("parses");
+    assert!(
+        archive
+            .file_names()
+            .all(|name| !name.expect("a name").starts_with("__MACOSX")),
+        "no sidecar in a document"
+    );
+}

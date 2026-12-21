@@ -38,7 +38,11 @@ impl ShareThatNeverAnswers {
 }
 
 impl RoutingDisk for ShareThatNeverAnswers {
-    fn confirm_archive(&self, _path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
+    fn confirm_archive(
+        &self,
+        _confirmer: &ArchiveConfirmer,
+        _path: &AppPath,
+    ) -> Option<(AppPathBuf, RelativeAppPathBuf, ArchiveFormat)> {
         self.hang();
         None
     }
@@ -87,6 +91,23 @@ async fn a_zip_path_on_a_hung_share_resolves_undecided_within_the_deadline() {
         "a write refuses rather than guess what the share holds"
     );
     assert_eq!(resolved.volume.expect("the share itself").name(), "Share");
+}
+
+/// What Enter asks before it browses an archive whose extension the person added: a
+/// confirm that outran the deadline is UNDECIDED, so the pane browses and shows the
+/// drive's own wait (with Try again) rather than opening the file as if it were plain.
+#[tokio::test]
+async fn the_writability_of_an_archive_on_a_hung_share_is_undecided_within_the_deadline() {
+    let (manager, _release) = manager_over_a_hung_share();
+    manager.register("share", Arc::new(InMemoryVolume::new("Share").with_local_fs_access()));
+
+    let answer = tokio::time::timeout(
+        OUTER,
+        manager.archive_writability("share", app_path!("/Volumes/share/bundle.zip")),
+    )
+    .await
+    .expect("the answer comes at the routing deadline, not when the share does");
+    assert_eq!(answer, super::super::ArchiveWritability::Undecided);
 }
 
 #[tokio::test]

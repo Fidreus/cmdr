@@ -22,6 +22,7 @@ import { noteStartupLanguage } from '#lib/intl/language-analytics.js'
 import { refreshSystemStrings } from '#lib/system-strings.svelte.js'
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import { initReactiveSettings } from './reactive-settings.svelte'
+import { followArchiveExtensionSettings } from './archive-extensions-sync'
 import { getSetting, onSpecificSettingChange } from './settings-store'
 
 /**
@@ -75,6 +76,9 @@ export function windowSettingsAccess(pathname: string): WindowSettingsAccess {
 export async function initWindowSettings(pathname?: string): Promise<void> {
   const route = pathname ?? (typeof window === 'undefined' ? '/' : window.location.pathname)
   await initReactiveSettings({ restrictedWindow: windowSettingsAccess(route) === 'restricted' })
+  // The person's archive extension lists: the Enter policy, the archive boundary checks, and the
+  // Settings rows that name them all read the window's own copy.
+  followArchiveExtensionSettings()
 }
 
 /**

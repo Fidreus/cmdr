@@ -290,6 +290,14 @@ export async function getArchiveSetFirstPart(
  */
 export const probeSfxArchive = forwardIpc(() => commands.probeSfxArchive)
 
+/**
+ * How writes into the archive at `path` on `volumeId` go, by the format the backend confirmed
+ * from its bytes: `writable` for a zip, `readOnly` for any other archive, `notAnArchive` when
+ * nothing routes there. What a pane asks for an archive whose extension the person added, which
+ * names no format (`confirmed-writable-archives.svelte.ts`).
+ */
+export const archiveWritability = forwardIpc(() => commands.archiveWritability)
+
 /** Stops the probe `probeId` names (Esc): it answers `cancelled`. A no-op once it answered. */
 export const cancelSfxProbe = forwardIpc(() => commands.cancelSfxProbe)
 

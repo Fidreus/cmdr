@@ -55,17 +55,37 @@
   "@settings.listing.directorySortMode.disabledReason": {
     "sourceHash": "2d38158"
   },
-  "settings.archives.zip.enterDescription": "Qué hace presionar Intro en un archivo comprimido: {extensions}.",
+  "settings.archives.zip.enterDescription": "Qué hace presionar Intro en un archivo comprimido.",
   "@settings.archives.zip.enterDescription": {
-    "sourceHash": "a89089e"
+    "sourceHash": "7970736"
   },
-  "settings.archives.ooxml.enterDescription": "Qué hace presionar Intro en un documento o paquete de app: {extensions}.",
+  "settings.archives.ooxml.enterDescription": "Qué hace presionar Intro en un documento o paquete de app.",
   "@settings.archives.ooxml.enterDescription": {
-    "sourceHash": "8794e97"
+    "sourceHash": "aeaa65b"
   },
-  "settings.archives.bundle.enterDescription": "Qué hace presionar Intro en un paquete de app: {extensions}.",
+  "settings.archives.bundle.enterDescription": "Qué hace presionar Intro en un paquete de app.",
   "@settings.archives.bundle.enterDescription": {
-    "sourceHash": "7fc32ad"
+    "sourceHash": "60f6a5e"
+  },
+  "settings.behavior.archiveExtensions.zip.keywords": "extensión de archivo, tipo de archivo, terminación, sufijo, formato, agregar, añadir, quitar, borrar, lista, comprimido",
+  "@settings.behavior.archiveExtensions.zip.keywords": {
+    "sourceHash": "d427801"
+  },
+  "settings.behavior.archiveExtensions.ooxml.keywords": "extensión de archivo, tipo de archivo, terminación, sufijo, formato, agregar, añadir, quitar, borrar, lista, ofimática, libro electrónico, cómic",
+  "@settings.behavior.archiveExtensions.ooxml.keywords": {
+    "sourceHash": "a0c1e58"
+  },
+  "settings.behavior.archiveExtensions.bundle.keywords": "extensión, terminación, sufijo, agregar, añadir, quitar, borrar, lista, paquete, aplicación, programa",
+  "@settings.behavior.archiveExtensions.bundle.keywords": {
+    "sourceHash": "08c711d"
+  },
+  "settings.archiveExtensions.problem.reserved": "La extensión {extension} no se puede agregar aquí. Cmdr ya explora por dentro los archivos .exe que contienen un archivo comprimido.",
+  "@settings.archiveExtensions.problem.reserved": {
+    "sourceHash": "9126d16"
+  },
+  "settings.archiveExtensions.problem.onlyDots": "Un punto solo no es una extensión. Agrega detrás el resto de la extensión o quita el punto.",
+  "@settings.archiveExtensions.problem.onlyDots": {
+    "sourceHash": "48c5336"
   },
   "settings.archives.hint.openInstead": "Presiona <openKey></openKey> si prefieres abrir uno en su app.",
   "@settings.archives.hint.openInstead": {

@@ -118,6 +118,34 @@ fn a_tagged_file_and_folder_added_bring_sidecars_ditto_reads_back() {
     assert!(!out.join("__MACOSX").exists());
 }
 
+/// A document or app package (`Changeset::document`) takes no sidecar, whatever
+/// its sources carry: a `__MACOSX` folder in a `.docx`, `.epub`, or `.jar` is a
+/// stray part to the document's own reader (#1736).
+#[test]
+fn a_tagged_file_and_folder_added_to_a_document_bring_no_sidecar() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let file = tagged_file(tmp.path(), "src.txt");
+    let folder = tmp.path().join("srcdir");
+    std::fs::create_dir(&folder).expect("make the folder");
+    xattr::set(&folder, TAGS, TAGS_VALUE).expect("tag the folder");
+    let zip = empty_zip(tmp.path());
+
+    let changeset = Changeset {
+        adds: vec![AddEntry {
+            inner_path: "docs/tagged.txt".to_string(),
+            source: AddSource::LocalPath(file),
+        }],
+        mkdirs: vec!["docs".to_string()],
+        mkdir_sources: HashMap::from([("docs".to_string(), folder)]),
+        document: true,
+        ..Default::default()
+    };
+    apply(&zip, &changeset, &NoHooks).expect("the edit applies");
+
+    assert!(macosx_names(&zip).is_empty(), "{:?}", macosx_names(&zip));
+    assert_eq!(names_in(&zip), vec!["docs/", "docs/tagged.txt", "keep.txt"]);
+}
+
 #[test]
 fn a_plain_quarantined_or_merely_opened_source_adds_no_sidecar() {
     let tmp = tempfile::tempdir().expect("tempdir");

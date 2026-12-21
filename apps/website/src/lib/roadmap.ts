@@ -588,7 +588,7 @@ export const roadmapSections: RoadmapSection[] = [
           {
             date: '(Sep 6)',
             title: 'Browse Office docs',
-            description: 'Open a .docx, .xlsx, or .pptx like a folder (read-only).',
+            description: 'Open a .docx, .xlsx, or .pptx like a folder.',
             done: true,
           },
           {

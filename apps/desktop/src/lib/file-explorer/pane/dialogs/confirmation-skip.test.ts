@@ -165,6 +165,25 @@ describe('skippedTransferConfirmation', () => {
       ),
     ).toBeNull()
   })
+
+  it('shows the dialog for a change to a signed package, so its warning gets seen', () => {
+    const intoJar = transferProps({ destinationPath: '/Users/me/app.jar/lib' })
+    expect(skippedTransferConfirmation(intoJar, VOLUMES)).toBeNull()
+    const outOfApk = transferProps({
+      operationType: 'move',
+      sourcePaths: ['/Users/me/app.apk/res/icon.png'],
+      sourceFolderPath: '/Users/me/app.apk/res',
+    })
+    expect(skippedTransferConfirmation(outOfApk, VOLUMES)).toBeNull()
+  })
+
+  it('still skips a copy out of a signed package, which leaves it as it was', () => {
+    const outOfJar = transferProps({
+      sourcePaths: ['/Users/me/app.jar/lib/a.class'],
+      sourceFolderPath: '/Users/me/app.jar/lib',
+    })
+    expect(skippedTransferConfirmation(outOfJar, VOLUMES)).not.toBeNull()
+  })
 })
 
 describe('skippedDeleteConfirmation', () => {

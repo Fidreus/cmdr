@@ -24,7 +24,7 @@ use super::super::types::{
 };
 use super::edit_error::EditError;
 use super::engine::{EditLeftovers, MutatorHooks, run_managed_edit, to_write_error};
-use super::routing::{archive_and_inner, ensure_zip_writable, normalize_inner_path, read_only_error};
+use super::routing::{archive_and_inner, ensure_archive_writable, normalize_inner_path, read_only_error};
 use crate::transfer::volume::failed_path_text;
 use cmdr_archive::mutator::{self, Changeset, MutationError};
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
@@ -92,7 +92,7 @@ impl crate::Operations {
         let (archive_path, _) = archive_and_inner(first).ok_or_else(|| read_only_error(first, ReadOnlySide::Source))?;
         // Moving OUT of a read-only archive would need to DELETE the source entries;
         // tar/7z can't be edited, so refuse (copy-out still works via the read path).
-        ensure_zip_writable(&archive_path, ReadOnlySide::Source)?;
+        ensure_archive_writable(self.host(), &source_volume_id, &archive_path, ReadOnlySide::Source).await?;
         // The inner (archive-root-relative) path of each top-level source, kept
         // paired with the source so the delete batch can be filtered to exactly the
         // sources that extract in full.

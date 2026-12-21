@@ -51,6 +51,10 @@
   "@fileOperations.delete.archiveWarningRest": {
     "sourceHash": "5fa93f5"
   },
+  "fileOperations.archive.signedPackageWarning": "變更已簽章的套件會移除它的簽章，因此在重新簽章之前，這個套件可能無法安裝或執行。",
+  "@fileOperations.archive.signedPackageWarning": {
+    "sourceHash": "25cecc3"
+  },
   "fileOperations.trash.undoAction": "還原",
   "@fileOperations.trash.undoAction": {
     "sourceHash": "a8283ad"

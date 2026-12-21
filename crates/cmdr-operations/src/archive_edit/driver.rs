@@ -19,7 +19,7 @@ use super::super::types::ReadOnlySide;
 use super::super::types::{WriteOperationError, WriteOperationStartResult, WriteOperationType};
 use super::edit_error::EditError;
 use super::engine::{EditLeftovers, MutatorHooks, emit_archive_terminal, run_managed_edit, to_write_error};
-use super::routing::{archive_and_inner, ensure_zip_writable, normalize_inner_path, read_only_error};
+use super::routing::{archive_and_inner, ensure_archive_writable, normalize_inner_path, read_only_error};
 use crate::transfer::volume::failed_path_text;
 use cmdr_archive::mutator::{self, Changeset, MutationError};
 use cmdr_fs::volume::LaneKey;
@@ -68,7 +68,7 @@ impl crate::Operations {
         })?;
         let (archive_path, _) =
             archive_and_inner(first).ok_or_else(|| read_only_error(first, ReadOnlySide::Destination))?;
-        ensure_zip_writable(&archive_path, ReadOnlySide::Destination)?;
+        ensure_archive_writable(self.host(), parent_volume_id, &archive_path, ReadOnlySide::Destination).await?;
 
         let mut deletes = Vec::with_capacity(sources.len());
         for source in sources {

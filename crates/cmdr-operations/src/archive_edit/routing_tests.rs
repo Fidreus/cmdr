@@ -2,8 +2,10 @@
 //! duplicate-existence oracle (including the REMOTE-parent path, which must read
 //! through the parent volume, not attempt a local file open).
 
+use super::routing::{creatable_format, ensure_zip_writable};
 use super::test_support::*;
 use super::*;
+use crate::types::CompressFormat;
 use crate::types::ReadOnlySide;
 
 /// The guard carries the caller's side through, because a tar has the same two
@@ -75,21 +77,19 @@ fn ensure_zip_writable_allows_zip_and_refuses_read_only_formats() {
     }
 }
 
-/// A DOCUMENT container refuses every mutation, from both sides.
-///
-/// This is the data-safety property that makes browsing into a `.docx` safe to
-/// offer at all: a user who steps inside a Word file to look around must not be
-/// able to rename, delete, or paste over its parts and hand themselves a corrupt
-/// document. A `.docx` is byte-identical to a zip, so nothing about the FORMAT
-/// stops the zip mutator — `ArchiveFormat::Ooxml` being a separate variant is
-/// the entire mechanism, and this is where it's pinned.
-///
+/// A DOCUMENT container (`ArchiveFormat::Ooxml`) is a zip, and writable like one,
+/// from both sides: David decided Cmdr edits what it can technically edit (#1736).
 /// Every archive-edit route (create, rename, delete, copy-in, move-out) funnels
-/// through this one guard, so refusing here refuses all of them. The refusal is
-/// by CONSTRUCTION, not by the UI hiding buttons: it holds for an MCP call and a
-/// direct IPC call just as much as for a keypress.
-#[test]
-fn ensure_zip_writable_refuses_every_document_container() {
+/// through this one guard, so admitting here admits all of them. What keeps the
+/// document intact (no sidecars, `mimetype` first) is the mutator's, pinned in
+/// `cmdr-archive`'s `mutator_document_test.rs`.
+///
+/// It stays a document for the copy-in (`is_document_container`, which turns the
+/// sidecars off) and for Compress, which makes archives and never a fresh `.docx`.
+#[tokio::test]
+async fn ensure_zip_writable_admits_every_document_container() {
+    // No route registered: the document question falls back to the built-in name.
+    let engine = TestOperations::new();
     for name in [
         "report.docx",
         "sheet.xlsx",
@@ -101,19 +101,26 @@ fn ensure_zip_writable_refuses_every_document_container() {
         "addon.xpi",
         "ext.vsix",
         "pkg-1.0-py3-none-any.whl",
+        "REPORT.DOCX",
     ] {
-        let path = format!("/x/{name}");
+        let path = crate::testing::app_path_buf(&format!("/x/{name}"));
         for side in [ReadOnlySide::Destination, ReadOnlySide::Source] {
-            let err = ensure_zip_writable(&crate::testing::app_path_buf(&path), side).expect_err(name);
-            assert!(
-                matches!(err, WriteOperationError::ReadOnlyDevice { .. }),
-                "{name} ({side:?}): {err:?}"
-            );
+            assert!(ensure_zip_writable(&path, side).is_ok(), "{name} ({side:?})");
         }
+        assert!(
+            routing::is_document_container(engine.host(), "root", &path).await,
+            "{name}"
+        );
+        assert!(creatable_format(&path).is_err(), "Compress makes no fresh {name}");
     }
-    // The control: a real `.zip` next to them stays writable, so this test fails
-    // if the guard were "fixed" by refusing everything.
-    assert!(ensure_zip_writable(cmdr_fs::app_path!("/x/real.zip"), ReadOnlySide::Destination).is_ok());
+    // The control: a plain zip and a comic book aren't documents, so their edits
+    // keep the sidecars worth keeping.
+    for name in ["/x/real.zip", "/x/issue_1.cbz"] {
+        assert!(
+            !routing::is_document_container(engine.host(), "root", &crate::testing::app_path_buf(name)).await,
+            "{name}"
+        );
+    }
 }
 
 /// A zip on a server reads its inner path UNDER the archive on every host: on Windows
@@ -177,4 +184,78 @@ fn an_inner_path_with_no_text_names_no_entry() {
     );
     let empty = RelativeAppPath::new("").expect("the archive's root");
     assert_eq!(join_inner_path(empty, "new.txt").as_deref(), Some("new.txt"));
+}
+
+/// A name the person added in Settings (`.ktmod`, `.odt`) has no format by name: the
+/// guard answers from the format the host REGISTERED it with, the one its bytes were
+/// confirmed as (and, for the Docs & packs row, a zip as a document). A zip or a
+/// document is writable, a 7z read-only, and a name nothing routes is refused, ❌ never
+/// defaulted to a zip. The name-only guard refuses it outright. The routes stand in for
+/// the host's confirm, so the test needs no table edit.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_added_name_is_writable_only_when_its_registered_format_is_a_zip() {
+    use cmdr_archive::{ArchiveFormat, ArchiveVolume};
+    use cmdr_fs::volume::RoutedKind;
+    use cmdr_fs::volume::host::VolumeHost;
+
+    let engine = TestOperations::new();
+    let (id, parent) = register_remote_zip(&engine, Path::new("/share/zipped.ktmod"), &[("a.txt", b"x")]).await;
+    let zipped = cmdr_fs::app_path!("/share/zipped.ktmod");
+    let packed = cmdr_fs::app_path!("/share/packed.ktmod");
+    let letter = cmdr_fs::app_path!("/share/letter.odt");
+    for (path, format) in [
+        (zipped, ArchiveFormat::Zip),
+        (packed, ArchiveFormat::SevenZ),
+        (letter, ArchiveFormat::Ooxml),
+    ] {
+        let archive = ArchiveVolume::new_at(
+            Arc::clone(&parent) as Arc<dyn Volume>,
+            path.to_owned(),
+            format,
+            VolumeHost::detached(),
+        );
+        engine
+            .volumes()
+            .route(path, RoutedKind::Archive, Arc::new(archive) as Arc<dyn Volume>);
+    }
+
+    let side = ReadOnlySide::Destination;
+    assert!(ensure_archive_writable(engine.host(), &id, zipped, side).await.is_ok());
+    assert!(ensure_archive_writable(engine.host(), &id, letter, side).await.is_ok());
+    for path in [packed, cmdr_fs::app_path!("/share/unrouted.ktmod")] {
+        let err = ensure_archive_writable(engine.host(), &id, path, side)
+            .await
+            .expect_err("read-only");
+        assert!(matches!(err, WriteOperationError::ReadOnlyDevice { .. }), "{err:?}");
+    }
+    assert!(
+        ensure_zip_writable(zipped, side).is_err(),
+        "the name alone says no format, so it never says writable"
+    );
+    // The document question reads the same registered format: an added Docs & packs
+    // name registered as a document keeps a document's guards, an added zip doesn't.
+    assert!(routing::is_document_container(engine.host(), &id, letter).await);
+    assert!(!routing::is_document_container(engine.host(), &id, zipped).await);
+    // A built-in name with nothing routed still answers by its suffix.
+    assert!(
+        ensure_archive_writable(engine.host(), &id, cmdr_fs::app_path!("/share/real.zip"), side)
+            .await
+            .is_ok()
+    );
+}
+
+/// Compress writes the format the BUILT-IN table names (`builtin_format_for_name`,
+/// which never reads the person's edits): a zip or a 7z, and nothing for a name the
+/// built-in table doesn't know.
+#[test]
+fn a_fresh_compress_names_its_format_by_the_built_in_table() {
+    assert!(matches!(
+        creatable_format(cmdr_fs::app_path!("/x/new.zip")),
+        Ok(CompressFormat::Zip)
+    ));
+    assert!(matches!(
+        creatable_format(cmdr_fs::app_path!("/x/new.7z")),
+        Ok(CompressFormat::SevenZ)
+    ));
+    assert!(creatable_format(cmdr_fs::app_path!("/x/new.ktmod")).is_err());
 }

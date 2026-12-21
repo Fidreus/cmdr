@@ -50,6 +50,11 @@ import {
 } from './volume-capabilities'
 import { rowCanShareLink } from './row-capabilities'
 import { rememberSfxArchive, resetSfxArchivesForTests } from './confirmed-sfx-archives.svelte'
+import {
+  resetArchiveExtensionOverridesForTests,
+  setArchiveExtensionOverrides,
+} from './archive-extension-overrides.svelte'
+import { rememberArchiveWritability, resetWritableArchivesForTests } from './confirmed-writable-archives.svelte'
 
 function vol(partial: Partial<VolumeInfo> & { id: string }): VolumeInfo {
   return {
@@ -801,27 +806,48 @@ describe('capabilitiesForPane — kind-from-path resolution', () => {
 
   it('names why an archive pane is read-only: nesting wins over the format', () => {
     for (const path of ['/x/outer.zip/inner.zip', '/x/outer.zip/d/inner.tar.gz/logs', '/x/outer.tar/inner.zip/a']) {
-      expect(archiveReadOnlyReason(path), path).toBe('nested')
+      expect(archiveReadOnlyReason('root', path), path).toBe('nested')
     }
     for (const path of ['/x/foo.tar/inner', '/x/foo.7z', '/x/foo.tar.gz/d/f.txt']) {
-      expect(archiveReadOnlyReason(path), path).toBe('format')
+      expect(archiveReadOnlyReason('root', path), path).toBe('format')
     }
     for (const path of ['/x/foo.zip/inner', '/x/outer.zip', '/x/plain/folder']) {
-      expect(archiveReadOnlyReason(path), path).toBeNull()
+      expect(archiveReadOnlyReason('root', path), path).toBeNull()
     }
   })
 
-  it('returns the READ-ONLY archive row inside a DOCUMENT container, on a writable drive', () => {
-    // The data-safety property, at the UI layer. A `.docx` is a zip, so nothing
-    // about the format stops the mutator — only the refusal does. A user who
-    // steps inside a Word file to look around must find every write affordance
-    // off, so they can't hand themselves a corrupt document.
-    //
-    // The drive underneath is deliberately writable and exporting: if this row
-    // ever folded in the parent's answer, the pane would go writable and this
-    // would catch it. The backend refuses too (`ensure_zip_writable` admits
-    // `ArchiveFormat::Zip` alone), so an MCP or IPC caller is stopped as well —
-    // this is the visible half of a guarantee, not the whole of it.
+  it('keeps an archive with an added extension read-only until the backend confirms its bytes as zip', () => {
+    volumes.list = [vol({ id: 'root', fsType: 'apfs', category: 'main_volume' })]
+    setArchiveExtensionOverrides({ addedArchives: ['ktmod'], addedDocuments: [], removed: [] })
+    try {
+      expect(capabilitiesForPane('root', '/x/pack.ktmod/d').kind).toBe('archive')
+      expect(archiveReadOnlyReason('root', '/x/pack.ktmod/d')).toBe('format')
+      rememberArchiveWritability('root', '/x/pack.ktmod', 'writable')
+      expect(archiveReadOnlyReason('root', '/x/pack.ktmod/d')).toBeNull()
+      expect(capabilitiesForPane('root', '/x/pack.ktmod/d').canWrite).toBe(true)
+      // A confirmation is per archive, and a built-in name still follows its suffix alone.
+      expect(archiveReadOnlyReason('root', '/x/other.ktmod')).toBe('format')
+      rememberArchiveWritability('root', '/x/foo.tar', 'writable')
+      expect(archiveReadOnlyReason('root', '/x/foo.tar/d')).toBe('format')
+      // The answer is per volume: the same path on another volume is another file.
+      expect(archiveReadOnlyReason('usb', '/x/pack.ktmod/d')).toBe('format')
+      // A document added to the Documents row is writable too, with a document's guards (backend).
+      setArchiveExtensionOverrides({ addedArchives: [], addedDocuments: ['odt'], removed: [] })
+      rememberArchiveWritability('root', '/x/letter.odt', 'writableDocument')
+      expect(archiveReadOnlyReason('root', '/x/letter.odt/d')).toBeNull()
+      rememberArchiveWritability('root', '/x/scan.odt', 'readOnly')
+      expect(archiveReadOnlyReason('root', '/x/scan.odt/d')).toBe('format')
+    } finally {
+      resetArchiveExtensionOverridesForTests()
+      resetWritableArchivesForTests()
+    }
+  })
+
+  it('returns the WRITABLE archive row inside a DOCUMENT container, like any zip', () => {
+    // #1736: a `.docx`, `.epub`, or `.jar` is a zip, and Cmdr edits what it can
+    // technically edit. The backend keeps the document intact (no `__MACOSX`
+    // sidecars, an EPUB's `mimetype` first); this row only lets the edit start.
+    // Nested inside another archive it's read-only, like any zip.
     volumes.list = [
       vol({
         id: 'root',
@@ -848,14 +874,14 @@ describe('capabilitiesForPane — kind-from-path resolution', () => {
     ]) {
       const caps = capabilitiesForPane('root', path)
       expect(caps.kind, path).toBe('archive')
-      expect(caps.canWrite, path).toBe(false)
-      // Reading out still works: browse it, copy a part out, preview it.
+      expect(caps.canWrite, path).toBe(true)
       expect(caps.canBeSource, path).toBe(true)
       expect(caps.hasBackendListing, path).toBe(true)
     }
+    expect(capabilitiesForPane('root', '/x/outer.zip/book.epub/OEBPS').canWrite).toBe(false)
   })
 
-  it('keeps a real `.zip` writable, so read-only did not become a blanket refusal', () => {
+  it('keeps a real `.zip` writable', () => {
     volumes.list = [vol({ id: 'root', fsType: 'apfs', category: 'main_volume' })]
     expect(capabilitiesForPane('root', '/x/real.zip/inner').canWrite).toBe(true)
   })

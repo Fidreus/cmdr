@@ -12,6 +12,7 @@ satisfies the live-apply rule below.
 - `mod.rs`: re-exports `load_settings` from `loader`.
 - `loader.rs`: `Settings` struct + `load_settings` (reads `settings.json`, falls back to `Default`); the `RestrictedWindowSettings`
   snapshot; the early-load helpers.
+- `archive_extensions.rs`: the Opening files rows folded into the backend's archive extensions (the startup seed).
 - `ask_cmdr.rs`: the AI and Ask Cmdr settings the agent reads fresh per send or wake (model, chat memory, efforts, the
   spend pause, proactive, wake delay), each with a pure `parse_*` half.
 - `ai_gates.rs`: switches the AI gates read fresh (`askCmdr.enabled` via the policy `overlay`, held-"no" markers).

@@ -51,6 +51,10 @@
   "@fileOperations.delete.archiveWarningRest": {
     "sourceHash": "5fa93f5"
   },
+  "fileOperations.archive.signedPackageWarning": "更改已签名的软件包会移除它的签名，因此在重新签名之前，这个软件包可能无法安装或运行。",
+  "@fileOperations.archive.signedPackageWarning": {
+    "sourceHash": "25cecc3"
+  },
   "fileOperations.trash.undoAction": "撤销",
   "@fileOperations.trash.undoAction": {
     "sourceHash": "a8283ad"

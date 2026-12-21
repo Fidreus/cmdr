@@ -5,8 +5,8 @@
  * like a folder with a transparent path, navigating out exits the archive, a
  * real directory merely NAMED like a zip stays a plain folder, a file inside
  * previews and copies out, the Enter-behavior popup offers Browse | Open |
- * Configure per format, and the read-only formats (OOXML documents, tar.gz)
- * browse but refuse every write.
+ * Configure per format, OOXML documents browse and take an edit like any zip,
+ * and the read-only formats (tar.gz) browse but refuse every write.
  *
  * Rewriting a zip in place (mkdir, rename, delete, paste, move-out, conflicts)
  * is `archive-editing.spec.ts`; the two share `archive-helpers.ts`.
@@ -360,12 +360,10 @@ test.describe('Archive Enter-behavior menu', () => {
 })
 
 // Document containers: an OOXML file (`.docx` / `.xlsx` / `.pptx` / `.jar` /
-// `.apk`) IS a zip, so Browse steps inside and shows the parts a document is made
-// of. It is READ-ONLY, and for a stronger reason than tar and 7z are: those have
-// no mutator at all, while a `.docx` is a zip the mutator would happily rewrite.
-// A user who wanders in to look around must not be able to walk out with a
-// corrupt document, which is what makes offering Browse safe in the first place.
-test.describe('Archive browsing — read-only OOXML documents', () => {
+// `.apk`, and `.epub` and friends) IS a zip, so Browse steps inside and shows the
+// parts a document is made of. It's editable like any zip (#1736): the backend
+// keeps the document intact (no `__MACOSX` sidecars, an EPUB's `mimetype` first).
+test.describe('Archive browsing — OOXML documents', () => {
   test.beforeEach(async ({ tauriPage }) => {
     await ensureAppReady(tauriPage)
     await ensureMcpClient(tauriPage)
@@ -392,7 +390,7 @@ test.describe('Archive browsing — read-only OOXML documents', () => {
       .toBeTruthy()
   })
 
-  test('creating a folder inside a .docx is refused, so a document can never be rewritten', async ({ tauriPage }) => {
+  test('creating a folder inside a .docx adds it and keeps every part', async ({ tauriPage }) => {
     await ensureAppReady(tauriPage)
     await ensureMcpClient(tauriPage)
 
@@ -401,46 +399,28 @@ test.describe('Archive browsing — read-only OOXML documents', () => {
       .poll(async () => fileExistsInFocusedPane(tauriPage, 'word'), { timeout: waitBudget(5000) })
       .toBeTruthy()
 
-    // The read-only alert up front, never the mkdir dialog. The pane's capability
-    // row refuses here, and `ensure_zip_writable` refuses in the backend too, so
-    // this holds for an MCP or IPC caller that never sees a dialog at all.
+    // F7 inside a document runs the same managed archive edit as inside a zip.
+    const folderName = `docx-folder-${String(Date.now())}`
     await tauriPage.keyboard.press('F7')
+    await tauriPage.waitForSelector(MKDIR_DIALOG, 5000)
+    await tauriPage.waitForSelector(`${MKDIR_DIALOG} input.text-field-control`, 3000)
+    await tauriPage.fill(`${MKDIR_DIALOG} input.text-field-control`, folderName)
     await expect
-      .poll(async () => tauriPage.isVisible('[data-dialog-id="alert"]'), { timeout: waitBudget(5000) })
+      .poll(async () => tauriPage.isEnabled(`${MKDIR_DIALOG} .btn-primary`), { timeout: waitBudget(2000) })
       .toBeTruthy()
-    expect(await tauriPage.isVisible(MKDIR_DIALOG)).toBe(false)
-
-    await dismissOverlay(tauriPage)
-    expect(await fileExistsInFocusedPane(tauriPage, 'word')).toBe(true)
-  })
-
-  test('renaming a part inside a .docx is refused', async ({ tauriPage }) => {
-    await ensureAppReady(tauriPage)
-    await ensureMcpClient(tauriPage)
-    const docxPath = `${getFixtureRoot()}/left/sample.docx`
-    const before = fs.readFileSync(docxPath)
-
-    await enterEntry(tauriPage, 'sample.docx')
+    await tauriPage.click(`${MKDIR_DIALOG} .btn-primary`)
     await expect
-      .poll(async () => fileExistsInFocusedPane(tauriPage, '[Content_Types].xml'), { timeout: waitBudget(5000) })
+      .poll(async () => !(await tauriPage.isVisible('.modal-overlay')), { timeout: waitBudget(5000) })
       .toBeTruthy()
 
-    const found = await moveCursorToFile(tauriPage, '[Content_Types].xml')
-    expect(found).toBe(true)
-    await tauriPage.keyboard.press('F2')
-
-    // The refusal is LOUD, not a silent no-op: the read-only alert comes up and
-    // no rename editor opens, so the user is told why rather than left pressing
-    // a dead key.
+    // The rewrite lands async; the live-watch refresh shows the new folder beside
+    // the document's own parts, which all stay.
     await expect
-      .poll(async () => tauriPage.isVisible('[data-dialog-id="alert"]'), { timeout: waitBudget(5000) })
+      .poll(async () => fileExistsInFocusedPane(tauriPage, folderName), { timeout: waitBudget(10000) })
       .toBeTruthy()
-    expect(await tauriPage.isVisible('.rename-input')).toBe(false)
-
-    await dismissOverlay(tauriPage)
-
-    // The document's bytes are untouched — the assertion that actually matters.
-    expect(fs.readFileSync(docxPath).equals(before)).toBe(true)
+    for (const part of ['word', 'docProps', '_rels', '[Content_Types].xml']) {
+      expect(await fileExistsInFocusedPane(tauriPage, part), part).toBe(true)
+    }
   })
 })
 

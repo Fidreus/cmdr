@@ -52,6 +52,10 @@
   "@fileOperations.delete.archiveWarningRest": {
     "sourceHash": "5fa93f5"
   },
+  "fileOperations.archive.signedPackageWarning": "En ändring i ett signerat paket tar bort signaturen, så det kanske inte går att installera eller köra förrän det har signerats igen.",
+  "@fileOperations.archive.signedPackageWarning": {
+    "sourceHash": "25cecc3"
+  },
   "fileOperations.trash.undoAction": "Ångra",
   "@fileOperations.trash.undoAction": {
     "sourceHash": "a8283ad"

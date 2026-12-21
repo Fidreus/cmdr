@@ -19,8 +19,14 @@ import {
   mayHoldSfxArchive,
   unconfirmedSfxArchiveOf,
   archiveRootOf,
+  isInsideSignedPackage,
+  isUserAddedArchiveName,
 } from './archive-paths'
 import { rememberSfxArchive, resetSfxArchivesForTests } from './confirmed-sfx-archives.svelte'
+import {
+  resetArchiveExtensionOverridesForTests,
+  setArchiveExtensionOverrides,
+} from './archive-extension-overrides.svelte'
 
 describe('pathCrossesArchiveBoundary — the WIDE, navigate-into check', () => {
   it('is true at the archive root and anywhere inside it', () => {
@@ -126,13 +132,23 @@ describe('archive suffix table ↔ the backend`s `format_for_name`', () => {
     expect([...SUPPORTED_ARCHIVE_SUFFIXES].sort()).toEqual([...backendSuffixes].sort())
   })
 
-  it('treats every document container as browsable but NOT writable', () => {
-    // The asymmetry that makes browsing a `.docx` safe to offer at all.
-    for (const suffix of ['.docx', '.xlsx', '.pptx', '.jar', '.apk', '.epub', '.ipa', '.xpi', '.vsix', '.whl']) {
+  it('treats every document container as browsable AND writable, like the zip it is', () => {
+    // #1736: Cmdr edits what it can technically edit, documents included.
+    const documents = ['.docx', '.xlsx', '.pptx', '.jar', '.apk', '.epub', '.ipa', '.xpi', '.vsix', '.whl']
+    for (const suffix of documents) {
       expect(SUPPORTED_ARCHIVE_SUFFIXES, suffix).toContain(suffix)
-      expect(WRITABLE_ARCHIVE_SUFFIXES, suffix).not.toContain(suffix)
+      expect(isWritableArchiveName(`report${suffix.toUpperCase()}`), suffix).toBe(true)
     }
-    expect(WRITABLE_ARCHIVE_SUFFIXES).toEqual(['.zip', '.cbz'])
+    expect(WRITABLE_ARCHIVE_SUFFIXES).toEqual(['.zip', '.cbz', ...documents])
+  })
+
+  it('makes exactly the zips writable, mirroring the backend write guard', () => {
+    // The backend admits `ArchiveFormat::Zip` and `Ooxml` (`ensure_zip_writable`).
+    // Every suffix its table maps to one of those is writable here, and no other.
+    const table = readFileSync(resolve(process.cwd(), '../../crates/cmdr-fs/src/archive_format.rs'), 'utf8')
+    const zipSuffixes = [...table.matchAll(/\("(\.[^"]+)", ArchiveFormat::(Zip|Ooxml)\)/g)].map((m) => m[1])
+    expect(zipSuffixes.length, 'failed to parse the Rust SUFFIXES table').toBeGreaterThan(10)
+    expect([...WRITABLE_ARCHIVE_SUFFIXES].sort()).toEqual([...zipSuffixes].sort())
   })
 
   it('treats RAR continuation parts exactly as the shared case list says', () => {
@@ -259,5 +275,75 @@ describe('a self-extracting `.exe` (sniff-confirmed, never a plain archive name)
     expect(archiveRootOf('/a/setup.exe/docs')).toBe('/a/setup.exe')
     expect(archiveNameFromPath('/a/setup.exe/docs')).toBe('setup.exe')
     expect(pathCrossesArchiveBoundary('/a/other.exe')).toBe(false)
+  })
+})
+
+/**
+ * The person's edits to the suffix table (Settings › Opening files) reach every boundary check:
+ * an added extension crosses like a built-in, and a removed one is a plain name again.
+ */
+describe('the suffix table with the person’s added and removed extensions', () => {
+  afterEach(resetArchiveExtensionOverridesForTests)
+
+  it('makes an added extension an archive boundary, case-insensitively', () => {
+    expect(hasSupportedArchiveExtension('pack.ktmod')).toBe(false)
+    setArchiveExtensionOverrides({ addedArchives: ['ktmod'], addedDocuments: [], removed: [] })
+    expect(hasSupportedArchiveExtension('pack.KTMOD')).toBe(true)
+    expect(pathCrossesArchiveBoundary('/a/pack.ktmod')).toBe(true)
+    expect(pathInsideArchive('/a/pack.ktmod/inner')).toBe(true)
+    expect(archiveRootOf('/a/pack.ktmod/inner/x.txt')).toBe('/a/pack.ktmod')
+  })
+
+  it('makes a removed built-in a plain name, leaving the rest alone', () => {
+    setArchiveExtensionOverrides({ addedArchives: [], addedDocuments: [], removed: ['cbr'] })
+    expect(hasSupportedArchiveExtension('issue.cbr')).toBe(false)
+    expect(pathCrossesArchiveBoundary('/a/issue.cbr/page.jpg')).toBe(false)
+    expect(hasSupportedArchiveExtension('issue.cbz')).toBe(true)
+  })
+
+  it('lets the longest suffix decide, so a removed compound makes a plain file, as the backend does', () => {
+    setArchiveExtensionOverrides({ addedArchives: [], addedDocuments: [], removed: ['tar.gz'] })
+    // `x.tar.gz` ends in `.gz` too, but its longest suffix is the removed one: a plain file, never a `.gz`.
+    expect(hasSupportedArchiveExtension('x.tar.gz')).toBe(false)
+    expect(hasSupportedArchiveExtension('x.gz')).toBe(true)
+    expect(hasSupportedArchiveExtension('x.tgz')).toBe(true)
+    // The other way round: removing `.gz` leaves `.tar.gz` a tar.
+    setArchiveExtensionOverrides({ addedArchives: [], addedDocuments: [], removed: ['gz'] })
+    expect(hasSupportedArchiveExtension('x.tar.gz')).toBe(true)
+    expect(hasSupportedArchiveExtension('x.gz')).toBe(false)
+  })
+
+  it('lets a longer added suffix win over the built-in it ends in, and a shorter one lose', () => {
+    setArchiveExtensionOverrides({ addedArchives: ['backup.zip'], addedDocuments: [], removed: ['zip'] })
+    expect(isUserAddedArchiveName('a.backup.zip')).toBe(true)
+    expect(hasSupportedArchiveExtension('a.backup.zip')).toBe(true)
+    expect(hasSupportedArchiveExtension('a.zip')).toBe(false)
+  })
+
+  it('tells an added name from a built-in one, for the write gate', () => {
+    setArchiveExtensionOverrides({ addedArchives: ['ktmod'], addedDocuments: [], removed: [] })
+    expect(isUserAddedArchiveName('pack.ktmod')).toBe(true)
+    expect(isUserAddedArchiveName('pack.zip')).toBe(false)
+    expect(isUserAddedArchiveName('.ktmod')).toBe(false)
+  })
+
+  it('leaves the built-in table itself alone, so the backend parity test compares built-ins only', () => {
+    setArchiveExtensionOverrides({ addedArchives: ['ktmod'], addedDocuments: [], removed: ['zip'] })
+    expect(SUPPORTED_ARCHIVE_SUFFIXES).toContain('.zip')
+    expect(SUPPORTED_ARCHIVE_SUFFIXES).not.toContain('.ktmod')
+  })
+})
+
+describe('isInsideSignedPackage', () => {
+  it('names a path at or inside a signed app or code package, by its archive root', () => {
+    expect(isInsideSignedPackage('/a/app.jar')).toBe(true)
+    expect(isInsideSignedPackage('/a/App.APK/res/icon.png')).toBe(true)
+    expect(isInsideSignedPackage('/a/tool-1.0-py3-none-any.whl/tool/__init__.py')).toBe(true)
+  })
+
+  it('leaves plain archives, documents, and paths outside any archive alone', () => {
+    expect(isInsideSignedPackage('/a/photos.zip/x.jpg')).toBe(false)
+    expect(isInsideSignedPackage('/a/report.docx/word')).toBe(false)
+    expect(isInsideSignedPackage('/a/jar/notes.txt')).toBe(false)
   })
 })

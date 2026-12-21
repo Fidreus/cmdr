@@ -13,6 +13,7 @@
 //! a test hands in a disk that never answers to pin the deadline.
 
 use super::VolumeManager;
+use cmdr_archive::{ArchiveConfirmer, ArchiveFormat};
 use cmdr_fs::app_path::{AppPath, AppPathBuf, RelativeAppPathBuf};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -26,9 +27,14 @@ pub(super) const ROUTING_DISK_DEADLINE: Duration = Duration::from_secs(2);
 /// What routing asks this machine's filesystem. Every method may block for as
 /// long as the mount under the path does.
 pub(crate) trait RoutingDisk: Send + Sync {
-    /// The `(archive, inner)` split when `path` crosses into a real archive FILE
-    /// on this machine's disk ([`cmdr_archive::confirm_archive_boundary_at`]).
-    fn confirm_archive(&self, path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)>;
+    /// The `(archive, inner, format)` split when `path` crosses into a real archive
+    /// FILE on this machine's disk ([`ArchiveConfirmer::confirm_on_disk`]), with the
+    /// format it was confirmed as.
+    fn confirm_archive(
+        &self,
+        confirmer: &ArchiveConfirmer,
+        path: &AppPath,
+    ) -> Option<(AppPathBuf, RelativeAppPathBuf, ArchiveFormat)>;
 
     /// `path` with symlinks resolved, or `None` when it can't be (missing, no
     /// access): the key two spellings of one archive or repo share.
@@ -39,8 +45,12 @@ pub(crate) trait RoutingDisk: Send + Sync {
 pub(super) struct HostDisk;
 
 impl RoutingDisk for HostDisk {
-    fn confirm_archive(&self, path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
-        cmdr_archive::confirm_archive_boundary_at(path)
+    fn confirm_archive(
+        &self,
+        confirmer: &ArchiveConfirmer,
+        path: &AppPath,
+    ) -> Option<(AppPathBuf, RelativeAppPathBuf, ArchiveFormat)> {
+        confirmer.confirm_on_disk(path)
     }
 
     fn canonicalize(&self, path: &Path) -> Option<PathBuf> {

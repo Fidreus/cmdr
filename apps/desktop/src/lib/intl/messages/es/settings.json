@@ -795,9 +795,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.enterDescription": "Qué hace pulsar Intro en un archivo comprimido: {extensions}.",
+  "settings.archives.zip.enterDescription": "Qué hace pulsar Intro en un archivo comprimido.",
   "@settings.archives.zip.enterDescription": {
-    "sourceHash": "1d89619"
+    "sourceHash": "e9ca85b"
   },
   "settings.archives.ooxml.label": "Documentos y paquetes",
   "@settings.archives.ooxml.label": {
@@ -807,9 +807,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.enterDescription": "Qué hace pulsar Intro en un documento o paquete de app: {extensions}.",
+  "settings.archives.ooxml.enterDescription": "Qué hace pulsar Intro en un documento o paquete de app.",
   "@settings.archives.ooxml.enterDescription": {
-    "sourceHash": "49b687f"
+    "sourceHash": "e4b3ec4"
   },
   "settings.archives.bundle.label": "Paquetes de apps",
   "@settings.archives.bundle.label": {
@@ -819,9 +819,61 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.enterDescription": "Qué hace pulsar Intro en un paquete de app: {extensions}.",
+  "settings.archives.bundle.enterDescription": "Qué hace pulsar Intro en un paquete de app.",
   "@settings.archives.bundle.enterDescription": {
-    "sourceHash": "f09889d"
+    "sourceHash": "8c5054f"
+  },
+  "settings.archiveExtensions.zip.label": "Extensiones de archivos comprimidos",
+  "@settings.archiveExtensions.zip.label": {
+    "sourceHash": "aa65054"
+  },
+  "settings.archiveExtensions.zip.description": "Los archivos con estas extensiones son archivos comprimidos que puedes explorar. Separa las extensiones con comas.",
+  "@settings.archiveExtensions.zip.description": {
+    "sourceHash": "e8ae8ee"
+  },
+  "settings.behavior.archiveExtensions.zip.keywords": "extensión de archivo, tipo de archivo, terminación, sufijo, formato, añadir, quitar, borrar, lista, comprimido",
+  "@settings.behavior.archiveExtensions.zip.keywords": {
+    "sourceHash": "1e6144f"
+  },
+  "settings.archiveExtensions.ooxml.label": "Extensiones de documentos y paquetes",
+  "@settings.archiveExtensions.ooxml.label": {
+    "sourceHash": "ee4c9a4"
+  },
+  "settings.archiveExtensions.ooxml.description": "Los archivos con estas extensiones se consideran documentos y paquetes. Separa las extensiones con comas.",
+  "@settings.archiveExtensions.ooxml.description": {
+    "sourceHash": "eedbaa3"
+  },
+  "settings.behavior.archiveExtensions.ooxml.keywords": "extensión de archivo, tipo de archivo, terminación, sufijo, formato, añadir, quitar, borrar, lista, ofimática, libro electrónico, cómic",
+  "@settings.behavior.archiveExtensions.ooxml.keywords": {
+    "sourceHash": "b3524a6"
+  },
+  "settings.archiveExtensions.bundle.label": "Extensiones de paquetes de apps",
+  "@settings.archiveExtensions.bundle.label": {
+    "sourceHash": "9f4dc0b"
+  },
+  "settings.archiveExtensions.bundle.description": "Las carpetas con estas extensiones se consideran paquetes de apps. Separa las extensiones con comas.",
+  "@settings.archiveExtensions.bundle.description": {
+    "sourceHash": "eb3f972"
+  },
+  "settings.behavior.archiveExtensions.bundle.keywords": "extensión, terminación, sufijo, añadir, quitar, borrar, lista, paquete, aplicación, programa",
+  "@settings.behavior.archiveExtensions.bundle.keywords": {
+    "sourceHash": "28dace7"
+  },
+  "settings.archiveExtensions.problem.duplicate": "La extensión {extension} también está en la lista “{list}”. Deja la extensión en una sola lista.",
+  "@settings.archiveExtensions.problem.duplicate": {
+    "sourceHash": "51a3d3d"
+  },
+  "settings.archiveExtensions.problem.reserved": "La extensión {extension} no se puede añadir aquí. Cmdr ya explora por dentro los archivos .exe que contienen un archivo comprimido.",
+  "@settings.archiveExtensions.problem.reserved": {
+    "sourceHash": "f5c5c18"
+  },
+  "settings.archiveExtensions.problem.invalid": "“{text}” no puede ser una extensión. Quita los espacios, las barras y los puntos de más.",
+  "@settings.archiveExtensions.problem.invalid": {
+    "sourceHash": "0b8609a"
+  },
+  "settings.archiveExtensions.problem.onlyDots": "Un punto solo no es una extensión. Añade detrás el resto de la extensión o quita el punto.",
+  "@settings.archiveExtensions.problem.onlyDots": {
+    "sourceHash": "bd325bc"
   },
   "settings.archives.hint.openInstead": "Pulsa <openKey></openKey> si prefieres abrir uno en su app.",
   "@settings.archives.hint.openInstead": {

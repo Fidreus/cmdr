@@ -796,9 +796,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.enterDescription": "Wat Enter doet bij een archief: {extensions}.",
+  "settings.archives.zip.enterDescription": "Wat Enter doet bij een archief.",
   "@settings.archives.zip.enterDescription": {
-    "sourceHash": "1d89619"
+    "sourceHash": "e9ca85b"
   },
   "settings.archives.ooxml.label": "Documenten en pakketten",
   "@settings.archives.ooxml.label": {
@@ -808,9 +808,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.enterDescription": "Wat Enter doet bij een document of pakket: {extensions}.",
+  "settings.archives.ooxml.enterDescription": "Wat Enter doet bij een document of pakket.",
   "@settings.archives.ooxml.enterDescription": {
-    "sourceHash": "49b687f"
+    "sourceHash": "e4b3ec4"
   },
   "settings.archives.bundle.label": "App-pakketten",
   "@settings.archives.bundle.label": {
@@ -820,9 +820,61 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.enterDescription": "Wat Enter doet bij een app-pakket: {extensions}.",
+  "settings.archives.bundle.enterDescription": "Wat Enter doet bij een app-pakket.",
   "@settings.archives.bundle.enterDescription": {
-    "sourceHash": "f09889d"
+    "sourceHash": "8c5054f"
+  },
+  "settings.archiveExtensions.zip.label": "Extensies voor archieven",
+  "@settings.archiveExtensions.zip.label": {
+    "sourceHash": "aa65054"
+  },
+  "settings.archiveExtensions.zip.description": "Bestanden met deze extensies zijn archieven waarin je kunt bladeren. Scheid de extensies met komma’s.",
+  "@settings.archiveExtensions.zip.description": {
+    "sourceHash": "e8ae8ee"
+  },
+  "settings.behavior.archiveExtensions.zip.keywords": "bestandsextensie, bestandstype, achtervoegsel, formaat, toevoegen, verwijderen, wissen, lijst, gecomprimeerd, ingepakt",
+  "@settings.behavior.archiveExtensions.zip.keywords": {
+    "sourceHash": "1e6144f"
+  },
+  "settings.archiveExtensions.ooxml.label": "Extensies voor documenten en pakketten",
+  "@settings.archiveExtensions.ooxml.label": {
+    "sourceHash": "ee4c9a4"
+  },
+  "settings.archiveExtensions.ooxml.description": "Bestanden met deze extensies gelden als documenten en pakketten. Scheid de extensies met komma’s.",
+  "@settings.archiveExtensions.ooxml.description": {
+    "sourceHash": "eedbaa3"
+  },
+  "settings.behavior.archiveExtensions.ooxml.keywords": "bestandsextensie, bestandstype, achtervoegsel, formaat, toevoegen, verwijderen, wissen, lijst, kantoordocument, e-book, strip",
+  "@settings.behavior.archiveExtensions.ooxml.keywords": {
+    "sourceHash": "b3524a6"
+  },
+  "settings.archiveExtensions.bundle.label": "Extensies voor app-pakketten",
+  "@settings.archiveExtensions.bundle.label": {
+    "sourceHash": "9f4dc0b"
+  },
+  "settings.archiveExtensions.bundle.description": "Mappen met deze extensies gelden als app-pakketten. Scheid de extensies met komma’s.",
+  "@settings.archiveExtensions.bundle.description": {
+    "sourceHash": "eb3f972"
+  },
+  "settings.behavior.archiveExtensions.bundle.keywords": "extensie, achtervoegsel, toevoegen, verwijderen, wissen, lijst, bundel, pakket, programma, toepassing",
+  "@settings.behavior.archiveExtensions.bundle.keywords": {
+    "sourceHash": "28dace7"
+  },
+  "settings.archiveExtensions.problem.duplicate": "De extensie {extension} staat ook in de lijst ‘{list}’. Laat de extensie in maar één lijst staan.",
+  "@settings.archiveExtensions.problem.duplicate": {
+    "sourceHash": "51a3d3d"
+  },
+  "settings.archiveExtensions.problem.reserved": "De extensie {extension} kan hier niet worden toegevoegd. Cmdr bladert al in de .exe-bestanden met een archief erin.",
+  "@settings.archiveExtensions.problem.reserved": {
+    "sourceHash": "f5c5c18"
+  },
+  "settings.archiveExtensions.problem.invalid": "‘{text}’ kan geen extensie zijn. Haal spaties, schuine strepen en extra punten weg.",
+  "@settings.archiveExtensions.problem.invalid": {
+    "sourceHash": "0b8609a"
+  },
+  "settings.archiveExtensions.problem.onlyDots": "Een punt alleen is geen extensie. Voeg de rest van de extensie erachter toe of haal de punt weg.",
+  "@settings.archiveExtensions.problem.onlyDots": {
+    "sourceHash": "bd325bc"
   },
   "settings.archives.hint.openInstead": "Druk op <openKey></openKey> om het bestand toch in zijn app te openen.",
   "@settings.archives.hint.openInstead": {

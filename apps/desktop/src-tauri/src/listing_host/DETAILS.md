@@ -78,6 +78,12 @@ own creates), and the rename command. It tells each subsystem that keeps a copy,
    pane").
 4. **The panes** (`Listings::directory_changed`).
 
+A setting that changes what a listing SHOWS re-reads the listings it touches through the composer with
+`refresh_listings_where(predicate)` (`FullRefresh` per cached listing the predicate accepts, from the listing cache,
+❌ never a watcher registry): the `.git` portal toggle (`.git` paths). An archive-extension edit re-reads every listing
+through `watcher::reread_every_listing` instead, whose outcome handling lands a pane inside an archive that's a plain
+file now on the folder holding it (`DirectoryGone`).
+
 The coupling is one-directional: listing → indexer, never the reverse. The archive content watch's
 `refresh_archive_listings` deliberately skips the composer: an archive-inner path isn't a real filesystem path
 (`crates/cmdr-archive/src/watch/DETAILS.md`).

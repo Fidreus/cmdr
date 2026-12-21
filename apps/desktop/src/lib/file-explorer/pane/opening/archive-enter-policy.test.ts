@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { withCapabilities } from '#lib/platform/test-platform.js'
 import {
   ARCHIVE_ENTER_FORMATS,
@@ -16,6 +16,8 @@ import {
 } from './archive-enter-policy'
 import { hasSupportedArchiveExtension, SUPPORTED_ARCHIVE_SUFFIXES } from '../volume/archive-paths'
 import { getSettingDefinition, settingsRegistry } from '#lib/settings/settings-registry.js'
+import { applyArchiveExtensionDeltas } from './archive-extension-state.svelte'
+import { NO_DELTAS } from './archive-extension-lists'
 
 /** A plain file entry with the fields the resolver reads. */
 function file(name: string, isArchive = false): EnterCandidate {
@@ -37,8 +39,14 @@ describe('resolveEnterPolicy classification', () => {
 
   it('classifies OOXML and app packages as documents (default open)', () => {
     for (const name of ['report.docx', 'sheet.xlsx', 'deck.pptx', 'lib.jar', 'app.apk']) {
-      expect(resolveEnterPolicy(file(name), {})).toBe('open')
+      expect(resolveEnterPolicy(file(name, true), {})).toBe('open')
     }
+  })
+
+  it('treats a Documents-row name the backend doesn’t browse as a plain file, never a document', () => {
+    // A folder named like a document, or a file the backend doesn't flag `isArchive`.
+    expect(enterFormatOf(file('report.docx'))).toBeNull()
+    expect(enterFormatOf(dir('Templates.docx'))).toBeNull()
   })
 
   it('classifies comic books as documents (default open), though the backend flags them as archives', () => {
@@ -117,6 +125,53 @@ describe('resolveEnterPolicy classification', () => {
     const flaggedDocx = file('report.docx', true)
     expect(resolveEnterPolicy(flaggedDocx, {})).toBe('open')
     expect(resolveEnterPolicy(flaggedDocx, { zip: 'browse', ooxml: 'ask' })).toBe('ask')
+  })
+})
+
+/**
+ * The person's lists (Settings › Opening files) decide the rows: an extension follows the row it's
+ * listed in, and one in no row is a plain file. The backend flags `isArchive` from the same edits.
+ */
+describe('the rows with the person’s edited extension lists', () => {
+  afterEach(() => {
+    applyArchiveExtensionDeltas(NO_DELTAS)
+  })
+
+  it('puts an extension added to Documents and packages on that row', () => {
+    applyArchiveExtensionDeltas({ zip: [], ooxml: ['+ktmod'], bundle: [] })
+    expect(enterFormatOf(file('pack.ktmod', true))).toBe('ooxml')
+    expect(resolveEnterPolicy(file('pack.ktmod', true), {})).toBe('open')
+    expect(enterFormatExtensions('ooxml')).toContain('ktmod')
+  })
+
+  it('puts an extension added to Archives on that row, through the backend’s `isArchive`', () => {
+    applyArchiveExtensionDeltas({ zip: ['+war'], ooxml: [], bundle: [] })
+    expect(enterFormatOf(file('app.war', true))).toBe('zip')
+    expect(enterActionForFileExtension('war', {})).toBe('ask')
+  })
+
+  it('makes a removed comic book a plain file', () => {
+    applyArchiveExtensionDeltas({ zip: [], ooxml: ['-cbr'], bundle: [] })
+    expect(enterFormatOf(file('issue.cbr'))).toBeNull()
+    expect(enterActionForFileExtension('cbr', {})).toBeNull()
+    expect(enterFormatExtensions('ooxml')).not.toContain('cbr')
+  })
+
+  it('moves a built-in between rows', () => {
+    applyArchiveExtensionDeltas({ zip: ['+cbz'], ooxml: ['-cbz'], bundle: [] })
+    expect(enterFormatOf(file('issue.cbz', true))).toBe('zip')
+  })
+
+  it('lets the longest extension decide, so `tar.gz` beats a `gz` moved to Documents', () => {
+    applyArchiveExtensionDeltas({ zip: ['-gz'], ooxml: ['+gz'], bundle: [] })
+    expect(enterFormatOf(file('backup.tar.gz', true))).toBe('zip')
+    expect(enterFormatOf(file('notes.gz', true))).toBe('ooxml')
+  })
+
+  it('takes a bundle extension the person added, and drops one they removed', () => {
+    applyArchiveExtensionDeltas({ zip: [], ooxml: [], bundle: ['+plugin', '-framework'] })
+    expect(enterFormatOf(dir('Audio.plugin'))).toBe('bundle')
+    expect(enterFormatOf(dir('Foundation.framework'))).toBeNull()
   })
 })
 

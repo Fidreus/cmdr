@@ -20,19 +20,26 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 use crate::app_path::{AppPath, AppPathBuf, PathArithmetic, RelativeAppPathBuf, native_text_of};
+#[path = "archive_extensions.rs"]
+mod extensions;
+
+pub use extensions::{
+    AddedKind, ArchiveExtensionOverrides, ArchiveExtensions, NameVerdict, archive_extensions,
+    archive_extensions_generation, is_built_in_archive_extension, set_archive_extensions,
+};
 
 /// The archive formats Cmdr browses as folders.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ArchiveFormat {
     /// A zip archive (the first-class, read+write format).
     Zip,
-    /// A zip-container DOCUMENT or app package: `.docx` / `.xlsx` / `.pptx` /
-    /// `.jar` / `.apk`. Byte-identical to [`Zip`](Self::Zip) on the read side, and
-    /// deliberately its own variant on the WRITE side: `ensure_zip_writable`
-    /// admits `Zip` alone, so a document can't be mutated through the
-    /// archive-edit flow no matter which route reaches it. That's the whole point
-    /// of the variant — a user must never corrupt a Word file by wandering into
-    /// it — so ❌ never fold this back into `Zip` or add it to that guard.
+    /// A zip-container DOCUMENT or app package: `.docx`, `.xlsx`, `.pptx`, `.jar`,
+    /// `.apk`, `.epub`, `.ipa`, `.xpi`, `.vsix`, `.whl`. A zip in every byte, read
+    /// and edited like one (#1736), and its own variant because what's around the
+    /// bytes differs: an edit adds no `__MACOSX` sidecar to it, Compress never
+    /// creates one, and its Enter default is Open, not Browse. Why, and what keeps a
+    /// document intact: `crates/cmdr-archive/DETAILS.md` § "Document containers are
+    /// zips you can edit".
     Ooxml,
     /// A tar archive, possibly wrapped in one whole-file compression stream.
     Tar(TarCodec),
@@ -133,7 +140,7 @@ impl ArchiveFormat {
     /// so it round-trips through [`format_for_name`].
     ///
     /// [`Ooxml`](Self::Ooxml) is the one exception, and can't be otherwise: it
-    /// covers five suffixes, so no single label round-trips to it. It answers
+    /// covers ten suffixes, so no single label round-trips to it. It answers
     /// `zip` — the container it genuinely is, and the honest word for a reader
     /// asking what a `.docx` is made of.
     pub fn label(self) -> &'static str {
@@ -224,8 +231,28 @@ impl ArchiveFormat {
 /// archive either: only the set's first part is browsable, and it reads the
 /// others as siblings. `x.part1.rar`, `x.part01.rar`, and a plain `x.rar` are.
 /// The check runs before the suffix table, so reshaping the table can't drop it.
+///
+/// Reads the table in force ([`extensions`]): a suffix the person
+/// removed is `None`, and so is one they ADDED, whose format only its bytes can say
+/// ([`archive_name_verdict`] tells the two apart). ❌ Never default that `None` to a
+/// format: a caller that needs one for an archive name takes the confirmed or
+/// registered one.
 pub fn format_for_name(name: &str) -> Option<ArchiveFormat> {
     matching_suffix(name).map(|(_, format)| format)
+}
+
+/// What `name` says about being a browsable archive under the table in force: a
+/// built-in suffix with its format, a suffix the person added (format by bytes
+/// only), or `None` for a plain file. Suffix-only, no I/O.
+pub fn archive_name_verdict(name: &str) -> Option<NameVerdict> {
+    extensions::with_table(|table| table.verdict(name))
+}
+
+/// The format `name` denotes by the BUILT-IN table alone, whatever the person
+/// edited: what a fresh compress writes (`creatable_format`), which is about the
+/// format the name asks for, not about whether Cmdr browses such names.
+pub fn builtin_format_for_name(name: &str) -> Option<ArchiveFormat> {
+    ArchiveExtensions::BUILT_IN.format_for_name(name)
 }
 
 /// The format a name denotes ONLY once its bytes confirm it: a SNIFF-CONFIRMED
@@ -248,8 +275,9 @@ pub fn sniffed_format_for_name(name: &str) -> Option<ArchiveFormat> {
 
 /// The suffixes of the sniff-confirmed tier ([`sniffed_format_for_name`]). Kept
 /// beside, not inside, the direct table: its rows are what `is_archive` and every
-/// pure string split believe without reading a byte.
-const SNIFFED_SUFFIXES: &[(&str, ArchiveFormat)] = &[(".exe", ArchiveFormat::Rar)];
+/// pure string split believe without reading a byte. A person can't add one of these
+/// ([`ArchiveExtensions::from_overrides`] drops it), so the two tiers never overlap.
+pub(crate) const SNIFFED_SUFFIXES: &[(&str, ArchiveFormat)] = &[(".exe", ArchiveFormat::Rar)];
 
 /// What a single compressed file decompresses to by name: `name` minus its
 /// compression suffix (`notes.txt.gz` → `notes.txt`), as `gunzip` names its
@@ -263,79 +291,114 @@ pub fn decompressed_name(name: &str) -> Option<&str> {
     }
 }
 
-/// The suffix entry `name` matches, as its byte length and its format.
-/// Case-insensitive, and the suffix must be preceded by a real stem (a
-/// leading-dot dotfile like `.tar` is not an archive), matching
-/// `Path::extension`'s "needs a stem" rule.
+/// The suffix entry `name` matches under the table in force
+/// ([`extensions`]), as its byte length and its format.
 fn matching_suffix(name: &str) -> Option<(usize, ArchiveFormat)> {
+    extensions::with_table(|table| match matching_suffix_in(table, name)? {
+        (len, NameVerdict::Known(format)) => Some((len, format)),
+        (_, NameVerdict::Added(_)) => None,
+    })
+}
+
+/// The suffix `name` matches under `table`, as its byte length and its verdict: the
+/// pure core every name question delegates to. Case-insensitive, and the suffix must
+/// be preceded by a real stem (a leading-dot dotfile like `.tar` is not an archive),
+/// matching `Path::extension`'s "needs a stem" rule.
+///
+/// The LONGEST matching suffix decides, built-in and added alike: `x.tar.gz` is a
+/// gzip tar even beside an added `.gz`-ending suffix that's shorter, and when that
+/// longest suffix is a REMOVED built-in the name is a plain file (removing `.tar.gz`
+/// doesn't make `x.tar.gz` a `.gz`). A later RAR part is never an archive, whatever
+/// the table says.
+pub(crate) fn matching_suffix_in(table: &ArchiveExtensions, name: &str) -> Option<(usize, NameVerdict)> {
     let lower = name.to_ascii_lowercase();
     if names_a_later_rar_part(&lower) {
         return None;
     }
-    // Ordered longest-first so `.tar.gz` matches before `.tar` or `.gz`. The FE
-    // mirror's test parses this table, so keep its `(".suffix", …)` shape.
-    const SUFFIXES: &[(&str, ArchiveFormat)] = &[
-        (".tar.gz", ArchiveFormat::Tar(TarCodec::Gzip)),
-        (".tar.bz2", ArchiveFormat::Tar(TarCodec::Bzip2)),
-        (".tar.xz", ArchiveFormat::Tar(TarCodec::Xz)),
-        (".tar.zst", ArchiveFormat::Tar(TarCodec::Zstd)),
-        (".tar.lz4", ArchiveFormat::Tar(TarCodec::Lz4)),
-        (".tar.br", ArchiveFormat::Tar(TarCodec::Brotli)),
-        (".tar.z", ArchiveFormat::Tar(TarCodec::Lzw)),
-        // The short aliases bsdtar (libarchive) or 7-Zip (`.tlz4` and `.tbr`
-        // from the 7-Zip-zstd fork) recognize. `.tz` is libarchive's `.tZ`.
-        // `.taz` is gzip to libarchive and `compress` to 7-Zip, so its magic picks.
-        (".tgz", ArchiveFormat::Tar(TarCodec::Gzip)),
-        (".tbz2", ArchiveFormat::Tar(TarCodec::Bzip2)),
-        (".tbz", ArchiveFormat::Tar(TarCodec::Bzip2)),
-        (".txz", ArchiveFormat::Tar(TarCodec::Xz)),
-        (".tzst", ArchiveFormat::Tar(TarCodec::Zstd)),
-        (".tlz4", ArchiveFormat::Tar(TarCodec::Lz4)),
-        (".tbr", ArchiveFormat::Tar(TarCodec::Brotli)),
-        (".tz", ArchiveFormat::Tar(TarCodec::Lzw)),
-        (".taz", ArchiveFormat::Tar(TarCodec::GzipOrLzw)),
-        (".tar", ArchiveFormat::Tar(TarCodec::Plain)),
-        (".zip", ArchiveFormat::Zip),
-        (".7z", ArchiveFormat::SevenZ),
-        (".lzh", ArchiveFormat::Lha),
-        (".lha", ArchiveFormat::Lha),
-        (".cab", ArchiveFormat::Cab),
-        (".rar", ArchiveFormat::Rar),
-        // Comic book archives: a renamed RAR, 7z, tar, or zip. A `.cbz` is a zip
-        // its owner assembled from images, so it's as writable as one.
-        (".cbr", ArchiveFormat::Rar),
-        (".cb7", ArchiveFormat::SevenZ),
-        (".cbt", ArchiveFormat::Tar(TarCodec::Plain)),
-        (".cbz", ArchiveFormat::Zip),
-        // Zip containers that are a DOCUMENT or an app package, not an archive
-        // the user assembled. Browsable (they really are zips), never writable.
-        (".docx", ArchiveFormat::Ooxml),
-        (".xlsx", ArchiveFormat::Ooxml),
-        (".pptx", ArchiveFormat::Ooxml),
-        (".jar", ArchiveFormat::Ooxml),
-        (".apk", ArchiveFormat::Ooxml),
-        // E-books (EPUB), iOS apps, Firefox add-ons, VS Code extensions, and
-        // Python wheels: each one a plain zip by its format's spec.
-        (".epub", ArchiveFormat::Ooxml),
-        (".ipa", ArchiveFormat::Ooxml),
-        (".xpi", ArchiveFormat::Ooxml),
-        (".vsix", ArchiveFormat::Ooxml),
-        (".whl", ArchiveFormat::Ooxml),
-        // A single compressed file: a one-file folder. After every tar alias, so
-        // `.tar.gz` stays a tar. `.z` is `.Z` lowercased (Unix `compress`).
-        (".bz2", ArchiveFormat::Compressed(Compression::Bzip2)),
-        (".zst", ArchiveFormat::Compressed(Compression::Zstd)),
-        (".lz4", ArchiveFormat::Compressed(Compression::Lz4)),
-        (".gz", ArchiveFormat::Compressed(Compression::Gzip)),
-        (".xz", ArchiveFormat::Compressed(Compression::Xz)),
-        (".br", ArchiveFormat::Compressed(Compression::Brotli)),
-        (".z", ArchiveFormat::Compressed(Compression::Lzw)),
-    ];
-    SUFFIXES
+    // The table is ordered so the first match is the longest built-in one.
+    let built_in = SUFFIXES
         .iter()
-        .find(|(suffix, _)| lower.ends_with(suffix) && lower.len() > suffix.len())
-        .map(|(suffix, format)| (suffix.len(), *format))
+        .find(|(suffix, _)| lower.ends_with(suffix) && lower.len() > suffix.len());
+    let added = if table.added().is_empty() {
+        None
+    } else {
+        // Unicode lowercase, as the person's entry was normalized (and as the frontend
+        // compares): an added suffix may be any script.
+        let lower = name.to_lowercase();
+        table
+            .added()
+            .iter()
+            .find(|(suffix, _)| lower.ends_with(suffix.as_str()) && lower.len() > suffix.len())
+            .map(|(suffix, kind)| (suffix.len(), *kind))
+    };
+    if let Some((added, kind)) = added
+        && built_in.is_none_or(|(suffix, _)| added > suffix.len())
+    {
+        return Some((added, NameVerdict::Added(kind)));
+    }
+    let (suffix, format) = built_in?;
+    (!table.removes(suffix)).then_some((suffix.len(), NameVerdict::Known(*format)))
 }
+
+// Ordered longest-first so `.tar.gz` matches before `.tar` or `.gz`. The FE
+// mirror's test parses this table, so keep its `(".suffix", …)` shape.
+pub(crate) const SUFFIXES: &[(&str, ArchiveFormat)] = &[
+    (".tar.gz", ArchiveFormat::Tar(TarCodec::Gzip)),
+    (".tar.bz2", ArchiveFormat::Tar(TarCodec::Bzip2)),
+    (".tar.xz", ArchiveFormat::Tar(TarCodec::Xz)),
+    (".tar.zst", ArchiveFormat::Tar(TarCodec::Zstd)),
+    (".tar.lz4", ArchiveFormat::Tar(TarCodec::Lz4)),
+    (".tar.br", ArchiveFormat::Tar(TarCodec::Brotli)),
+    (".tar.z", ArchiveFormat::Tar(TarCodec::Lzw)),
+    // The short aliases bsdtar (libarchive) or 7-Zip (`.tlz4` and `.tbr`
+    // from the 7-Zip-zstd fork) recognize. `.tz` is libarchive's `.tZ`.
+    // `.taz` is gzip to libarchive and `compress` to 7-Zip, so its magic picks.
+    (".tgz", ArchiveFormat::Tar(TarCodec::Gzip)),
+    (".tbz2", ArchiveFormat::Tar(TarCodec::Bzip2)),
+    (".tbz", ArchiveFormat::Tar(TarCodec::Bzip2)),
+    (".txz", ArchiveFormat::Tar(TarCodec::Xz)),
+    (".tzst", ArchiveFormat::Tar(TarCodec::Zstd)),
+    (".tlz4", ArchiveFormat::Tar(TarCodec::Lz4)),
+    (".tbr", ArchiveFormat::Tar(TarCodec::Brotli)),
+    (".tz", ArchiveFormat::Tar(TarCodec::Lzw)),
+    (".taz", ArchiveFormat::Tar(TarCodec::GzipOrLzw)),
+    (".tar", ArchiveFormat::Tar(TarCodec::Plain)),
+    (".zip", ArchiveFormat::Zip),
+    (".7z", ArchiveFormat::SevenZ),
+    (".lzh", ArchiveFormat::Lha),
+    (".lha", ArchiveFormat::Lha),
+    (".cab", ArchiveFormat::Cab),
+    (".rar", ArchiveFormat::Rar),
+    // Comic book archives: a renamed RAR, 7z, tar, or zip. A `.cbz` is a zip
+    // its owner assembled from images, so it's as writable as one.
+    (".cbr", ArchiveFormat::Rar),
+    (".cb7", ArchiveFormat::SevenZ),
+    (".cbt", ArchiveFormat::Tar(TarCodec::Plain)),
+    (".cbz", ArchiveFormat::Zip),
+    // Zip containers that are a DOCUMENT or an app package, not an archive
+    // the user assembled. Browsable (they really are zips), never writable.
+    (".docx", ArchiveFormat::Ooxml),
+    (".xlsx", ArchiveFormat::Ooxml),
+    (".pptx", ArchiveFormat::Ooxml),
+    (".jar", ArchiveFormat::Ooxml),
+    (".apk", ArchiveFormat::Ooxml),
+    // E-books (EPUB), iOS apps, Firefox add-ons, VS Code extensions, and
+    // Python wheels: each one a plain zip by its format's spec.
+    (".epub", ArchiveFormat::Ooxml),
+    (".ipa", ArchiveFormat::Ooxml),
+    (".xpi", ArchiveFormat::Ooxml),
+    (".vsix", ArchiveFormat::Ooxml),
+    (".whl", ArchiveFormat::Ooxml),
+    // A single compressed file: a one-file folder. After every tar alias, so
+    // `.tar.gz` stays a tar. `.z` is `.Z` lowercased (Unix `compress`).
+    (".bz2", ArchiveFormat::Compressed(Compression::Bzip2)),
+    (".zst", ArchiveFormat::Compressed(Compression::Zstd)),
+    (".lz4", ArchiveFormat::Compressed(Compression::Lz4)),
+    (".gz", ArchiveFormat::Compressed(Compression::Gzip)),
+    (".xz", ArchiveFormat::Compressed(Compression::Xz)),
+    (".br", ArchiveFormat::Compressed(Compression::Brotli)),
+    (".z", ArchiveFormat::Compressed(Compression::Lzw)),
+];
 
 /// Whether `name` is a LATER part of a multi-volume RAR set, by name alone:
 /// `<stem>.partN.rar` with N above one (leading zeros don't count), or an
@@ -426,8 +489,11 @@ pub fn format_for_path(path: &Path) -> Option<ArchiveFormat> {
 /// Whether `name` ends in a browsable-archive extension. A pure string check, no
 /// I/O: it's what `FileEntry::new` sets `is_archive` from, for every entry of
 /// every listing.
+///
+/// True for a suffix the person added too ([`NameVerdict::Added`]), whose format the
+/// confirm finds in its bytes; false for a built-in they removed.
 pub fn has_supported_archive_extension(name: &str) -> bool {
-    format_for_name(name).is_some()
+    extensions::with_table(|table| table.names_archive(name))
 }
 
 /// The extension-only boundary candidate (no I/O). If a path component (scanning
@@ -511,7 +577,27 @@ pub fn archive_boundary_candidates(path: &Path) -> impl Iterator<Item = (PathBuf
 /// names no file the split is `None`. A name is read as its native text
 /// ([`AppName::native_text`](crate::app_path::AppName::native_text)), as the `std::path` form reads a component.
 pub fn archive_boundary_candidate_at(path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
-    boundary_candidate_at(path, has_supported_archive_extension)
+    extensions::with_table(|table| archive_boundary_candidate_at_in(table, path))
+}
+
+/// [`archive_boundary_candidate_at`] under `table` rather than the table in force:
+/// for a route that took one snapshot of the table and asks all its questions of it.
+pub fn archive_boundary_candidate_at_in(
+    table: &ArchiveExtensions,
+    path: &AppPath,
+) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
+    boundary_candidates_at(path, |name| table.names_archive(name)).next()
+}
+
+/// EVERY archive-named name in `path` under `table`, left to right, each split as
+/// [`archive_boundary_candidate_at`] splits the first. For a confirm that finds the
+/// leftmost one is a FOLDER (a real folder named `mods.ktmod`): the archive, if any,
+/// is a later one. No I/O.
+pub fn archive_boundary_candidates_at_in<'a>(
+    table: &'a ArchiveExtensions,
+    path: &AppPath,
+) -> impl Iterator<Item = (AppPathBuf, RelativeAppPathBuf)> + 'a {
+    boundary_candidates_at(path, move |name| table.names_archive(name))
 }
 
 /// [`archive_boundary_candidate_at`] that ALSO splits at a sniff-confirmed
@@ -521,37 +607,50 @@ pub fn archive_boundary_candidate_at(path: &AppPath) -> Option<(AppPathBuf, Rela
 /// the probe says so. Every other caller keeps the direct split, so a path that
 /// merely passes through an `.exe` costs nothing there.
 pub fn sfx_boundary_candidate_at(path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
-    boundary_candidate_at(path, |name| {
-        has_supported_archive_extension(name) || sniffed_format_for_name(name).is_some()
-    })
+    extensions::with_table(|table| sfx_boundary_candidate_at_in(table, path))
 }
 
-fn boundary_candidate_at(
+/// [`sfx_boundary_candidate_at`] under `table` (see [`archive_boundary_candidate_at_in`]).
+pub fn sfx_boundary_candidate_at_in(
+    table: &ArchiveExtensions,
     path: &AppPath,
-    names_archive: impl Fn(&str) -> bool,
 ) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
-    let path = path.to_canonical().ok()?;
-    let text = path.spelling();
-    let root_len = path.root().spelling().len();
-    let mut start = 0;
-    let end = loop {
-        let end = text[start..].find('/').map_or(text.len(), |offset| start + offset);
-        let name = &text[start..end];
-        if native_text_of(name).is_some_and(|name| names_archive(&name)) {
-            break end;
+    boundary_candidates_at(path, |name| {
+        table.names_archive(name) || sniffed_format_for_name(name).is_some()
+    })
+    .next()
+}
+
+/// Every split of `path` at a name `names_archive` accepts, left to right. A first
+/// match inside the root (a scheme authority named like an archive) names no file,
+/// so it ends the scan with nothing, as the `std::path` form reads it.
+fn boundary_candidates_at<'a>(
+    path: &AppPath,
+    names_archive: impl Fn(&str) -> bool + 'a,
+) -> impl Iterator<Item = (AppPathBuf, RelativeAppPathBuf)> + 'a {
+    let path = path.to_canonical().ok().map(std::borrow::Cow::into_owned);
+    let root_len = path.as_ref().map_or(0, |path| path.root().spelling().len());
+    let mut start = Some(0);
+    std::iter::from_fn(move || {
+        let path = path.as_ref()?;
+        let text = path.spelling();
+        loop {
+            let from = start?;
+            let end = text[from..].find('/').map_or(text.len(), |offset| from + offset);
+            start = (end < text.len()).then_some(end + 1);
+            if !native_text_of(&text[from..end]).is_some_and(|name| names_archive(&name)) {
+                continue;
+            }
+            if end <= root_len {
+                start = None;
+                return None;
+            }
+            let archive = std::iter::successors(Some(&**path), |ancestor| ancestor.parent())
+                .find(|ancestor| ancestor.spelling().len() == end)?;
+            let inner = path.strip_prefix(archive)?.into_owned();
+            return Some((archive.to_owned(), inner));
         }
-        if end == text.len() {
-            return None;
-        }
-        start = end + 1;
-    };
-    if end <= root_len {
-        return None;
-    }
-    let archive = std::iter::successors(Some(&*path), |ancestor| ancestor.parent())
-        .find(|ancestor| ancestor.spelling().len() == end)?;
-    let inner = path.strip_prefix(archive)?.into_owned();
-    Some((archive.to_owned(), inner))
+    })
 }
 
 #[cfg(test)]

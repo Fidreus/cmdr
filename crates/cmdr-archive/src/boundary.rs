@@ -27,7 +27,9 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf, NativeRefusal, PathArithmetic, Rela
 use cmdr_fs::archive_format::Compression;
 use cmdr_fs::log_private::LogPrivate;
 
-use super::read::{ArchiveFormat, TarCodec, format_for_name, format_for_path};
+use cmdr_fs::archive_format::archive_name_verdict;
+
+use super::read::{ArchiveFormat, TarCodec};
 
 /// Longest header prefix any format's magic check needs. A plain `.tar`'s ustar
 /// magic sits at offset 257, so one 512-byte tar block covers every format
@@ -40,8 +42,8 @@ pub(crate) const ARCHIVE_MAGIC_PREFIX_LEN: usize = 512;
 // listing engine asks the split without depending on this crate. The predicate is
 // re-exported so this module stays its import site; the split is named at
 // `cmdr_fs::archive_format` everywhere.
+use cmdr_fs::archive_format::archive_boundary_candidate;
 pub use cmdr_fs::archive_format::has_supported_archive_extension;
-use cmdr_fs::archive_format::{archive_boundary_candidate, archive_boundary_candidate_at};
 
 /// The RAR 5 signature (technote § "RAR 5.0 signature").
 pub(crate) const RAR5_SIGNATURE: &[u8] = &[0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0x01, 0x00];
@@ -56,7 +58,7 @@ pub(crate) const RAR4_SIGNATURE: &[u8] = &[0x52, 0x61, 0x72, 0x21, 0x1a, 0x07, 0
 pub(crate) fn bytes_match_archive_magic(format: ArchiveFormat, header: &[u8]) -> bool {
     match format {
         // A document container carries the same `PK\x03\x04` header, so the
-        // magic confirm is the zip one; only writability differs.
+        // magic confirm is the zip one.
         ArchiveFormat::Zip | ArchiveFormat::Ooxml => bytes_start_with_zip_signature(header),
         // A plain tar has no signature at offset 0; the ustar magic sits at 257.
         // (A pre-POSIX v7 tar has none at all — those are accepted by extension +
@@ -162,10 +164,11 @@ pub(crate) fn confirm_archive_boundary(path: &Path) -> Option<(PathBuf, PathBuf)
     if !metadata.is_file() {
         return None;
     }
-    let format = format_for_path(&archive_path)?;
-    if !file_matches_archive_magic(&archive_path, format) {
-        return None;
-    }
+    let verdict = archive_path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .and_then(archive_name_verdict)?;
+    crate::confirmer::local_file_format(&archive_path, &metadata, verdict, None)?;
     Some((archive_path, inner_path))
 }
 
@@ -209,33 +212,6 @@ pub fn path_targets_archive_file(path: &Path) -> bool {
     std::fs::metadata(&archive_path).is_ok_and(|meta| meta.is_file())
 }
 
-/// The archive format `path`'s last name denotes, read as its native text, as
-/// [`format_for_path`] reads a native one.
-pub(crate) fn format_at(path: &AppPath) -> Option<ArchiveFormat> {
-    format_for_name(&path.file_name()?.native_text()?)
-}
-
-/// [`confirm_archive_boundary`] for an app path: the split when `path` crosses
-/// into a confirmed archive on this machine's disk. The archive file crosses to
-/// the OS at [`AppPath::to_native`]; a path the OS can't open (a scheme path) is
-/// no archive here.
-pub fn confirm_archive_boundary_at(path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
-    let (archive, inner) = archive_boundary_candidate_at(path)?;
-    confirms_on_disk(&archive).then_some((archive, inner))
-}
-
-/// Whether the archive at `archive` is a real file on this machine's disk
-/// carrying its format's magic.
-pub(crate) fn confirms_on_disk(archive: &AppPath) -> bool {
-    let Ok(native) = native_of(archive) else {
-        return false;
-    };
-    if !std::fs::metadata(&native).is_ok_and(|meta| meta.is_file()) {
-        return false;
-    }
-    format_at(archive).is_some_and(|format| file_matches_archive_magic(&native, format))
-}
-
 /// Where the local backing file of an archive at `path` lives on this machine:
 /// [`AppPath::to_native`], the one crossing. A browser build has no local files,
 /// so every path there is `NotLocal`.
@@ -249,59 +225,24 @@ pub(crate) fn native_of(path: &AppPath) -> Result<PathBuf, NativeRefusal> {
     }
 }
 
-/// [`path_crosses_archive_boundary`] for an app path.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "a typed twin the host switches to when its routing speaks app paths"
-    )
-)]
-pub(crate) fn path_crosses_archive_boundary_at(path: &AppPath) -> bool {
-    confirm_archive_boundary_at(path).is_some()
-}
-
-/// [`path_is_inside_archive`] for an app path.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "a typed twin the host switches to when its routing speaks app paths"
-    )
-)]
-pub(crate) fn path_is_inside_archive_at(path: &AppPath) -> bool {
-    confirm_archive_boundary_at(path).is_some_and(|(_archive, inner)| !inner.is_empty())
-}
-
-/// [`path_targets_archive_file`] for an app path.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "a typed twin the host switches to when its routing speaks app paths"
-    )
-)]
-pub(crate) fn path_targets_archive_file_at(path: &AppPath) -> bool {
-    let Some((archive, _inner)) = archive_boundary_candidate_at(path) else {
-        return false;
-    };
-    native_of(&archive).is_ok_and(|native| std::fs::metadata(native).is_ok_and(|meta| meta.is_file()))
-}
-
 /// Whether the local file at `path` is a `format` archive by its first bytes
 /// ([`bytes_match_archive_magic`]), as [`sniff_verdict`] rules.
-fn file_matches_archive_magic(path: &Path, format: ArchiveFormat) -> bool {
+pub(crate) fn file_matches_archive_magic(path: &Path, format: ArchiveFormat) -> bool {
     let online_only = cmdr_fs::cloud_files::is_online_only_at(path);
-    sniff_verdict(format, online_only, || read_magic_prefix(path), path)
+    sniff_verdict(
+        format,
+        online_only,
+        || read_prefix(path, ARCHIVE_MAGIC_PREFIX_LEN),
+        path,
+    )
 }
 
-/// Reads up to [`ARCHIVE_MAGIC_PREFIX_LEN`] bytes from the start of `path`. A
-/// file shorter than the prefix (a tiny zip) yields fewer bytes, which the magic
-/// check tolerates.
-fn read_magic_prefix(path: &Path) -> std::io::Result<Vec<u8>> {
+/// Reads up to `len` bytes from the start of `path`. A file shorter than that (a
+/// tiny zip) yields fewer bytes, which the magic checks tolerate.
+pub(crate) fn read_prefix(path: &Path, len: usize) -> std::io::Result<Vec<u8>> {
     use std::io::Read;
     let mut file = std::fs::File::open(path)?;
-    let mut buf = vec![0u8; ARCHIVE_MAGIC_PREFIX_LEN];
+    let mut buf = vec![0u8; len];
     let mut filled = 0;
     while filled < buf.len() {
         match file.read(&mut buf[filled..]) {
@@ -359,7 +300,7 @@ fn sniff_verdict(
 ///
 /// The zip arm of [`bytes_match_archive_magic`], which both the local sniff and
 /// the remote confirm go through.
-fn bytes_start_with_zip_signature(bytes: &[u8]) -> bool {
+pub(crate) fn bytes_start_with_zip_signature(bytes: &[u8]) -> bool {
     matches!(
         bytes.get(..4),
         Some(b"PK\x03\x04") | Some(b"PK\x05\x06") | Some(b"PK\x07\x08")

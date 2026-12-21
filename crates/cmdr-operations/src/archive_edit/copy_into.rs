@@ -29,7 +29,7 @@ use super::super::types::{
 use super::copy_into_plan::{build_copy_into_changeset, build_copy_into_changeset_interactive};
 use super::edit_error::EditError;
 use super::engine::{EditLeftovers, MutatorHooks, emit_archive_terminal, run_managed_edit, to_write_error};
-use super::routing::{archive_and_inner, ensure_zip_writable, normalize_inner_path, read_only_error};
+use super::routing::{archive_and_inner, ensure_archive_writable, normalize_inner_path, read_only_error};
 use cmdr_archive::mutator::{self, MutationError};
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
@@ -138,7 +138,7 @@ impl crate::Operations {
         // wrongly return `None`.
         let (archive_path, dest_inner) = archive_and_inner(&dest_full_path)
             .ok_or_else(|| read_only_error(&dest_full_path, ReadOnlySide::Destination))?;
-        ensure_zip_writable(&archive_path, ReadOnlySide::Destination)?;
+        ensure_archive_writable(self.host(), &parent_volume_id, &archive_path, ReadOnlySide::Destination).await?;
         // A destination folder whose name isn't text is no folder of the zip.
         let dest_inner = normalize_inner_path(&dest_inner).ok_or_else(|| WriteOperationError::DestinationNotFound {
             path: failed_path_text(&dest_full_path),
@@ -422,6 +422,9 @@ impl crate::Operations {
             WriteOperationType::ArchiveEdit
         };
         let state = Arc::new(self.new_operation_state(Duration::from_millis(progress_interval_ms)));
+        // A document gets only the person's own entries (no `__MACOSX` sidecar), by the
+        // format the host registered it with: an added Docs & packs name included.
+        let document = super::routing::is_document_container(self.host(), &parent_volume_id, &archive_path).await;
 
         let lane = state
             .scope()
@@ -541,6 +544,8 @@ impl crate::Operations {
                                 // The user's compression level governs every newly added
                                 // entry in this edit (the mutator clamps it to 1..=9).
                                 plan.changeset.compression_level = compression_level;
+                                // A document or app package takes no `__MACOSX` sidecar.
+                                plan.changeset.document = document;
                                 // A source the pull refused is a skip: a move deletes no original.
                                 plan.skipped_count += refused;
                                 let should_delete = is_move && plan.skipped_count == 0;

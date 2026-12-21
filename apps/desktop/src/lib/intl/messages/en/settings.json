@@ -943,12 +943,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "description": "Search keywords for the “Archives” setting (settings.archives.zip.label) in Settings > Behavior > Opening files. What it does: decides whether Enter on an archive (.zip, .7z, .rar, .tar, …) browses inside it like a folder, opens it in another app, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
-  "settings.archives.zip.enterDescription": "What pressing Enter does on an archive: {extensions}.",
+  "settings.archives.zip.enterDescription": "What pressing Enter does on an archive.",
   "@settings.archives.zip.enterDescription": {
-    "description": "Help text under the “Archives” row (settings.archives.zip.label) in Settings > Behavior > Opening files. \"Enter\" is the Return/Enter key. The list after the colon is generated, so keep {extensions} last or wherever your grammar puts a closing list.",
-    "placeholders": {
-      "extensions": "the archive file extensions this row covers, comma-separated, never translated (for example “.zip, .7z, .rar, .tar, .tar.gz, …”, about 30 of them)"
-    },
+    "description": "Help text under the “Archives” row (settings.archives.zip.label) in Settings > Behavior > Opening files. \"Enter\" is the Return/Enter key. The extensions themselves are in the editable list right under this row (settings.archiveExtensions.zip.label).",
     "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.ooxml.label": "Documents and packages",
@@ -960,12 +957,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "description": "Search keywords for the “Documents and packages” setting (settings.archives.ooxml.label) in Settings > Behavior > Opening files. What it does: decides whether Enter on an Office document, app package, or comic book (.docx, .jar, .apk, .cbz: archives inside) browses inside it, opens it, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
-  "settings.archives.ooxml.enterDescription": "What pressing Enter does on a document or app package: {extensions}.",
+  "settings.archives.ooxml.enterDescription": "What pressing Enter does on a document or app package.",
   "@settings.archives.ooxml.enterDescription": {
-    "description": "Help text under the “Documents and packages” row (settings.archives.ooxml.label) in Settings > Behavior > Opening files: files that are archives underneath but that people think of as one document or app (Office files, e-books, comic books, phone apps, browser and editor extensions). \"Enter\" is the Return/Enter key. The list after the colon is generated.",
-    "placeholders": {
-      "extensions": "the file extensions this row covers, comma-separated, never translated (for example “.docx, .xlsx, .pptx, .epub, .cbz, …”)"
-    },
+    "description": "Help text under the “Documents and packages” row (settings.archives.ooxml.label) in Settings > Behavior > Opening files: files that are archives underneath but that people think of as one document or app (Office files, e-books, comic books, phone apps, browser and editor extensions). \"Enter\" is the Return/Enter key. The extensions themselves are in the editable list right under this row (settings.archiveExtensions.ooxml.label).",
     "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.bundle.label": "App bundles",
@@ -977,12 +971,81 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "description": "Search keywords for the “App bundles” setting (settings.archives.bundle.label) in Settings > Behavior > Opening files. What it does: decides whether Enter on a macOS app bundle (.app) browses its contents, launches it, or asks. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
-  "settings.archives.bundle.enterDescription": "What pressing Enter does on an app bundle: {extensions}.",
+  "settings.archives.bundle.enterDescription": "What pressing Enter does on an app bundle.",
   "@settings.archives.bundle.enterDescription": {
-    "description": "Help text under the “App bundles” row (settings.archives.bundle.label) in Settings > Behavior > Opening files. An app bundle is a macOS folder shown as one app. \"Enter\" is the Return/Enter key. The list after the colon is generated.",
+    "description": "Help text under the “App bundles” row (settings.archives.bundle.label) in Settings > Behavior > Opening files. An app bundle is a macOS folder shown as one app. \"Enter\" is the Return/Enter key. The extensions themselves are in the editable list right under this row (settings.archiveExtensions.bundle.label).",
+    "screenshot": "settings-behavior-opening-files.png"
+  },
+  "settings.archiveExtensions.zip.label": "Archive extensions",
+  "@settings.archiveExtensions.zip.label": {
+    "description": "Row label in Settings > Behavior > Opening files, right under the “Archives” row (settings.archives.zip.label). The row holds an editable, comma-separated list of the file extensions Cmdr browses as archives (.zip, .7z, .rar, …), which people can add to or remove from. “Extensions” are filename endings like .zip.",
+    "screenshot": "settings-behavior-opening-files.png"
+  },
+  "settings.archiveExtensions.zip.description": "Files ending in these are archives you can browse. Separate them with commas.",
+  "@settings.archiveExtensions.zip.description": {
+    "description": "Help text under the “Archive extensions” row (settings.archiveExtensions.zip.label) in Settings > Behavior > Opening files, beside an editable list of extensions such as “.7z, .rar, .zip”. “These” are the extensions in the list. Adding one makes Cmdr browse files with it like folders; removing one makes those files plain files.",
+    "screenshot": "settings-behavior-opening-files.png"
+  },
+  "settings.behavior.archiveExtensions.zip.keywords": "extension, file type, ending, suffix, add, remove, list",
+  "@settings.behavior.archiveExtensions.zip.keywords": {
+    "description": "Search keywords for the “Archive extensions” setting (settings.archiveExtensions.zip.label) in Settings > Behavior > Opening files. What it does: an editable list of the file extensions Cmdr browses as archives, so someone can add their own (like a game's mod files) or remove one. Never shown. Search already matches its label and description, and every extension in the list, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
+  "settings.archiveExtensions.ooxml.label": "Document and package extensions",
+  "@settings.archiveExtensions.ooxml.label": {
+    "description": "Row label in Settings > Behavior > Opening files, right under the “Documents and packages” row (settings.archives.ooxml.label). The row holds an editable, comma-separated list of the extensions of archive-based documents and app packages (.docx, .epub, .jar, .cbz, …). “Extensions” are filename endings like .docx.",
+    "screenshot": "settings-behavior-opening-files.png"
+  },
+  "settings.archiveExtensions.ooxml.description": "Files ending in these count as documents and packages. Separate them with commas.",
+  "@settings.archiveExtensions.ooxml.description": {
+    "description": "Help text under the “Document and package extensions” row (settings.archiveExtensions.ooxml.label) in Settings > Behavior > Opening files, beside an editable list of extensions such as “.docx, .epub, .jar”. “These” are the extensions in the list. Files with them follow the “Documents and packages” row's Enter choice (settings.archives.ooxml.label).",
+    "screenshot": "settings-behavior-opening-files.png"
+  },
+  "settings.behavior.archiveExtensions.ooxml.keywords": "extension, file type, ending, suffix, add, remove, list, document",
+  "@settings.behavior.archiveExtensions.ooxml.keywords": {
+    "description": "Search keywords for the “Document and package extensions” setting (settings.archiveExtensions.ooxml.label) in Settings > Behavior > Opening files. What it does: an editable list of the extensions of files that are archives underneath but count as one document or app (Office files, e-books, comic books, app packages). Never shown. Search already matches its label and description, and every extension in the list, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
+  "settings.archiveExtensions.bundle.label": "App bundle extensions",
+  "@settings.archiveExtensions.bundle.label": {
+    "description": "Row label in Settings > Behavior > Opening files, right under the “App bundles” row (settings.archives.bundle.label). The row holds an editable, comma-separated list of the extensions of macOS app bundles (.app, .bundle, .framework). “Extensions” are folder name endings like .app.",
+    "screenshot": "settings-behavior-opening-files.png"
+  },
+  "settings.archiveExtensions.bundle.description": "Folders ending in these count as app bundles. Separate them with commas.",
+  "@settings.archiveExtensions.bundle.description": {
+    "description": "Help text under the “App bundle extensions” row (settings.archiveExtensions.bundle.label) in Settings > Behavior > Opening files, beside an editable list of extensions such as “.app, .bundle, .framework”. “These” are the extensions in the list. An app bundle is a macOS folder shown as one app; folders with these endings follow the “App bundles” row's Enter choice.",
+    "screenshot": "settings-behavior-opening-files.png"
+  },
+  "settings.behavior.archiveExtensions.bundle.keywords": "extension, ending, suffix, add, remove, list, bundle, application",
+  "@settings.behavior.archiveExtensions.bundle.keywords": {
+    "description": "Search keywords for the “App bundle extensions” setting (settings.archiveExtensions.bundle.label) in Settings > Behavior > Opening files. What it does: an editable list of the folder extensions Cmdr treats as macOS app bundles. Never shown. Search already matches its label and description, and every extension in the list, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
+  "settings.archiveExtensions.problem.duplicate": "{extension} is also in “{list}”. Keep it in one list.",
+  "@settings.archiveExtensions.problem.duplicate": {
+    "description": "Message under an extension list in Settings > Behavior > Opening files when the same extension is in two of the three lists (archives, documents and packages, app bundles); both lists show it. Nothing is saved until it's fixed. Conversational and actionable; never use the words “error” or “failed”.",
     "placeholders": {
-      "extensions": "the bundle extensions this row covers, comma-separated, never translated (“.app, .bundle, .framework”)"
+      "extension": "the extension in both lists, with its dot, never translated (for example “.cbz”)",
+      "list": "the other list's own row name, already translated (for example “Document and package extensions”, settings.archiveExtensions.ooxml.label)"
     },
+    "screenshot": "settings-behavior-opening-files.png"
+  },
+  "settings.archiveExtensions.problem.reserved": "{extension} can’t be added here. Cmdr already browses the .exe files that hold an archive.",
+  "@settings.archiveExtensions.problem.reserved": {
+    "description": "Message under an extension list in Settings > Behavior > Opening files when someone types .exe into it. Windows programs can carry an archive inside (self-extracting archives), and Cmdr already checks each .exe for one and browses it like a folder when it does, so the extension can't be in a list. “Browses” means stepping inside like a folder, not running the program. Nothing is saved until it's fixed. Never use the words “error” or “failed”.",
+    "placeholders": {
+      "extension": "the extension, with its dot, never translated (“.exe”)"
+    },
+    "screenshot": "settings-behavior-opening-files.png"
+  },
+  "settings.archiveExtensions.problem.invalid": "“{text}” can’t be an extension. Take out any spaces, slashes, and extra dots.",
+  "@settings.archiveExtensions.problem.invalid": {
+    "description": "Message under an extension list in Settings > Behavior > Opening files when one comma-separated item can't be a filename ending (it has a space inside, a slash, or two dots in a row). Nothing is saved until it's fixed. Never use the words “error” or “failed”.",
+    "placeholders": {
+      "text": "the item as the person typed it (for example “.tar gz”), never translated"
+    },
+    "screenshot": "settings-behavior-opening-files.png"
+  },
+  "settings.archiveExtensions.problem.onlyDots": "A dot on its own isn’t an extension. Add the rest of the extension after it, or remove it.",
+  "@settings.archiveExtensions.problem.onlyDots": {
+    "description": "Message under an extension list in Settings > Behavior > Opening files when one comma-separated item is only a dot (“.”). “The rest of the extension” is its letters, like “zip” in .zip. Nothing is saved until it's fixed. Never use the words “error” or “failed”.",
     "screenshot": "settings-behavior-opening-files.png"
   },
   "settings.archives.hint.openInstead": "Press <openKey></openKey> to open one in its app instead.",

@@ -8,22 +8,24 @@
  * the user picks per-Enter). Each format carries its own registry setting
  * (`behavior.archiveEnter.<format>`), rendered in Settings › Behavior › Opening files.
  *
- * This module is a pure leaf (no I/O, no store, no Svelte): the caller reads the live
- * settings and passes the actions in, so the decision is unit-testable in isolation. The
- * one ambient read is the OS's capabilities (`#lib/platform`), fixed per process.
+ * No I/O and no settings store: the caller reads the live actions and passes them in, so the
+ * decision is unit-testable in isolation. Two ambient reads: the OS's capabilities
+ * (`#lib/platform`), fixed per process, and each row's extension list after the person's edits
+ * (`archive-extension-state.svelte.ts`; the built-ins live in `archive-extension-lists.ts`).
  * Classification is extension-only, mirroring the backend's
  * `has_supported_archive_extension` (the cheap check the listing already ran);
  * the backend magic-byte confirms the real archive at navigation time.
  */
 
 import { hasCapability, type Capability } from '#lib/platform/index.js'
-import { hasSupportedArchiveExtension, SUPPORTED_ARCHIVE_SUFFIXES } from '../volume/archive-paths'
+import { hasSupportedArchiveExtension } from '../volume/archive-paths'
+import type { ArchiveFormatKey } from './archive-extension-lists'
+import { rowExtensions } from './archive-extension-state.svelte'
+
+export type { ArchiveFormatKey } from './archive-extension-lists'
 
 /** What pressing Enter does on an archive/bundle/document entry. */
 export type EnterAction = 'browse' | 'open' | 'ask'
-
-/** The stable format keys, used both as settings keys and as resolver categories. */
-export type ArchiveFormatKey = 'zip' | 'ooxml' | 'bundle'
 
 /**
  * The registry setting that holds one format's action. Spelled as a template type so
@@ -59,12 +61,6 @@ interface FormatDescriptor {
    * than by a flag that could disagree with it.
    */
   settingId: ArchiveEnterSettingId
-  /**
-   * The extensions (no dot, lowercase) this format covers, as Settings names them in the row's
-   * description and search terms. The ONE list: `ooxml` and `bundle` match against it, and `zip`'s
-   * is the browsable suffixes the documents group leaves over.
-   */
-  extensions: readonly string[]
   /** True when an entry belongs to this format. */
   matches: (entry: EnterCandidate) => boolean
   /** The action when the user hasn't chosen one. Must equal the setting's registry default. */
@@ -77,51 +73,13 @@ interface FormatDescriptor {
 }
 
 /**
- * Archive-based documents and app packages users mean as one thing, not a folder: Office files,
- * e-books, comic books (a renamed zip, RAR, 7z, or tar), Java/Android/iOS apps, browser and editor
- * extensions, and Python wheels. ❗ Each must be in the backend's archive suffix table (a test holds
- * this), so Browse really steps inside; one the backend doesn't flag `isArchive` would make Browse
- * quietly launch the app instead.
- */
-const OOXML_EXTENSIONS: readonly string[] = [
-  'docx',
-  'xlsx',
-  'pptx',
-  'epub',
-  'cbz',
-  'cbr',
-  'cb7',
-  'cbt',
-  'jar',
-  'apk',
-  'ipa',
-  'xpi',
-  'vsix',
-  'whl',
-]
-/** macOS bundle directory extensions (a folder macOS presents as one item). */
-const BUNDLE_EXTENSIONS: readonly string[] = ['app', 'bundle', 'framework']
-/** The archive formats people know best, named first wherever the list is shown. */
-const ZIP_EXTENSIONS_FIRST: readonly string[] = ['zip', '7z', 'rar', 'tar', 'tar.gz']
-/**
- * Every browsable archive suffix the documents group doesn't claim, dot dropped (`tar.gz` stays
- * whole): the best-known first, then the rest in the suffix table's order.
- */
-const ZIP_EXTENSIONS: readonly string[] = [
-  ...ZIP_EXTENSIONS_FIRST,
-  ...SUPPORTED_ARCHIVE_SUFFIXES.map((suffix) => suffix.slice(1)).filter(
-    (extension) => !OOXML_EXTENSIONS.includes(extension) && !ZIP_EXTENSIONS_FIRST.includes(extension),
-  ),
-]
-
-/**
  * The format registry, ordered by MATCH SPECIFICITY: `classify` is first-match-wins,
  * so a narrow format must sit above every broader one it would otherwise fall into.
  * (Display order is the section's own business; it hand-renders each row.)
  *
- * - `ooxml`: documents and app packages (`OOXML_EXTENSIONS`) — archives under the hood, but a
- *   document or an app, so Open by default. FIRST because it's a strict subset of `zip`:
- *   these files are real zips, and the moment the backend flags one `isArchive`
+ * - `ooxml`: documents and app packages (the row's list, `archive-extension-lists.ts`) — archives
+ *   under the hood, but a document or an app, so Open by default. FIRST because it's a strict
+ *   subset of `zip`: these files are real zips, and the moment the backend flags one `isArchive`
  *   the broader zip matcher would swallow it. `archive-enter-policy.test.ts` pins it.
  * - `zip`: true archives Cmdr can browse into, keyed off the backend's `isArchive`
  *   flag (its single source of truth — extension-only, never a directory) so the
@@ -135,22 +93,22 @@ export const ARCHIVE_ENTER_FORMATS: readonly FormatDescriptor[] = [
   {
     key: 'ooxml',
     settingId: 'behavior.archiveEnter.ooxml',
-    extensions: OOXML_EXTENSIONS,
-    matches: (entry) => !entry.isDirectory && hasExtensionIn(entry.name, OOXML_EXTENSIONS),
+    // The backend's `isArchive` too: a name in the row the backend doesn't browse (a built-in
+    // taken off both rows, a folder named like one) is a plain file, ❌ never a document.
+    matches: (entry) => entry.isArchive === true && archiveRowOf(entry.name) === 'ooxml',
     defaultAction: 'open',
   },
   {
     key: 'zip',
     settingId: 'behavior.archiveEnter.zip',
-    extensions: ZIP_EXTENSIONS,
     matches: (entry) => entry.isArchive === true,
     defaultAction: 'ask',
   },
   {
     key: 'bundle',
     settingId: 'behavior.archiveEnter.bundle',
-    extensions: BUNDLE_EXTENSIONS,
-    matches: (entry) => entry.isDirectory && hasExtensionIn(entry.name, BUNDLE_EXTENSIONS),
+    matches: (entry) =>
+      entry.isDirectory && rowExtensions('bundle').some((extension) => nameEndsWith(entry.name, extension)),
     defaultAction: 'ask',
     needsCapability: 'appBundles',
   },
@@ -158,18 +116,28 @@ export const ARCHIVE_ENTER_FORMATS: readonly FormatDescriptor[] = [
 
 const ENTER_ACTIONS: readonly EnterAction[] = ['browse', 'open', 'ask']
 
-/** The lowercased final extension of `name`, or `undefined` when it has no stem. */
-function extensionOf(name: string): string | undefined {
-  const dot = name.lastIndexOf('.')
-  // `dot <= 0` covers "no dot" and a leading-dot dotfile (`.zip`) with no stem,
-  // matching the backend's `Path::extension()` returning `None`.
-  if (dot <= 0) return undefined
-  return name.slice(dot + 1).toLowerCase()
+/** Whether `name` ends with `.extension` (case-insensitive) and has a stem before it. */
+function nameEndsWith(name: string, extension: string): boolean {
+  const lower = name.toLowerCase()
+  // `>` rather than `>=`: a leading-dot dotfile (`.zip`) has no stem, as in the backend.
+  return lower.length > extension.length + 1 && lower.endsWith(`.${extension}`)
 }
 
-function hasExtensionIn(name: string, extensions: readonly string[]): boolean {
-  const ext = extensionOf(name)
-  return ext !== undefined && extensions.includes(ext)
+/**
+ * Which archive row claims a file name: the row holding the LONGEST extension the name ends with,
+ * so `x.tar.gz` follows `tar.gz`, never a `gz` someone moved to the other row. `null` when neither
+ * row names it.
+ */
+function archiveRowOf(name: string): 'zip' | 'ooxml' | null {
+  let best: { row: 'zip' | 'ooxml'; length: number } | null = null
+  for (const row of ['zip', 'ooxml'] as const) {
+    for (const extension of rowExtensions(row)) {
+      if (nameEndsWith(name, extension) && (best === null || extension.length > best.length)) {
+        best = { row, length: extension.length }
+      }
+    }
+  }
+  return best?.row ?? null
 }
 
 /** The format an entry belongs to, or `null` when it's an ordinary file/folder. */
@@ -216,11 +184,12 @@ export function enterActionForFileExtension(extension: string, behavior: EnterBe
 }
 
 /**
- * The extensions (no dot, lowercase) one format's Enter setting covers, for Settings to name in
- * the row's description and search terms. The classifier's own list, so the two can't drift.
+ * The extensions (no dot, lowercase) one format's Enter setting covers now, the person's edits
+ * included, for Settings search to match on the row. The classifier's own
+ * list, so the two can't drift.
  */
 export function enterFormatExtensions(key: ArchiveFormatKey): readonly string[] {
-  return ARCHIVE_ENTER_FORMATS.find((format) => format.key === key)?.extensions ?? []
+  return rowExtensions(key)
 }
 
 /** Whether `value` is one of the three actions the resolver can return. */

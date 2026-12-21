@@ -259,6 +259,77 @@ impl<R: BufRead> Read for ZstdFrames<R> {
     }
 }
 
+/// What decoding the start of a compressed stream from an in-memory prefix gave.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum DecodedHead {
+    /// The decoder produced these bytes: the `want` asked for, or fewer because the
+    /// stream ended cleanly before that.
+    Decoded(Vec<u8>),
+    /// The prefix ran out before the decoder produced `want` bytes: more of the file
+    /// might decide.
+    RanDry,
+    /// The bytes don't decode as `compression`.
+    Corrupt,
+}
+
+/// Decodes up to `want` bytes from the start of the `compression` stream whose first
+/// bytes are `prefix`, by the same decoders a real read uses ([`open_decoder`]).
+/// `whole` says `prefix` is the entire file, so its end is the stream's end rather
+/// than "read more". Bounded: it reads nothing but `prefix` and stops at `want`.
+pub(crate) fn decode_head(compression: Compression, prefix: &[u8], whole: bool, want: usize) -> DecodedHead {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    /// The prefix as a reader that, when it isn't the whole file, says so at its end
+    /// with an error (and a flag) instead of an end of stream.
+    struct Prefix<'a> {
+        rest: &'a [u8],
+        whole: bool,
+        ran_dry: Arc<AtomicBool>,
+    }
+    impl Read for Prefix<'_> {
+        fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+            if self.rest.is_empty() && !self.whole {
+                self.ran_dry.store(true, Ordering::Relaxed);
+                return Err(std::io::Error::other("the prefix ran out"));
+            }
+            let n = self.rest.len().min(buf.len());
+            buf[..n].copy_from_slice(&self.rest[..n]);
+            self.rest = &self.rest[n..];
+            Ok(n)
+        }
+    }
+
+    let ran_dry = Arc::new(AtomicBool::new(false));
+    let reader = Prefix {
+        rest: prefix,
+        whole,
+        ran_dry: Arc::clone(&ran_dry),
+    };
+    let verdict = |ran_dry: &AtomicBool| {
+        if ran_dry.load(Ordering::Relaxed) {
+            DecodedHead::RanDry
+        } else {
+            DecodedHead::Corrupt
+        }
+    };
+    let Ok(mut decoder) = open_decoder(compression, Box::new(reader)) else {
+        return verdict(&ran_dry);
+    };
+    let mut out = vec![0u8; want];
+    let mut filled = 0;
+    while filled < want {
+        match decoder.read(&mut out[filled..]) {
+            Ok(0) => break,
+            Ok(n) => filled += n,
+            Err(err) if err.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(_) => return verdict(&ran_dry),
+        }
+    }
+    out.truncate(filled);
+    DecodedHead::Decoded(out)
+}
+
 #[cfg(test)]
 #[path = "format_test.rs"]
 mod tests;

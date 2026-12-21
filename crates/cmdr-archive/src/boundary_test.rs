@@ -15,6 +15,33 @@ fn on_disk(name: &str, bytes: &[u8]) -> (AppTestDir, AppPathBuf) {
     (dir, path)
 }
 
+/// The local confirm over the built-in table, as a host's route asks it.
+fn confirm_archive_boundary_at(path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf, ArchiveFormat)> {
+    crate::ArchiveConfirmer::new(
+        std::sync::Arc::new(cmdr_fs::archive_format::ArchiveExtensions::BUILT_IN),
+        std::sync::Arc::default(),
+    )
+    .confirm_on_disk(path)
+}
+
+/// Whether `path` crosses into a confirmed archive: the archive itself or a path inside it.
+fn path_crosses_archive_boundary_at(path: &AppPath) -> bool {
+    confirm_archive_boundary_at(path).is_some()
+}
+
+/// Whether `path` is strictly INSIDE a confirmed archive.
+fn path_is_inside_archive_at(path: &AppPath) -> bool {
+    confirm_archive_boundary_at(path).is_some_and(|(_archive, inner, _format)| !inner.is_empty())
+}
+
+/// Whether the archive `path` names is a real file, magic unchecked.
+fn path_targets_archive_file_at(path: &AppPath) -> bool {
+    let Some((archive, _inner)) = cmdr_fs::archive_format::archive_boundary_candidate_at(path) else {
+        return false;
+    };
+    native_of(&archive).is_ok_and(|native| std::fs::metadata(native).is_ok_and(|meta| meta.is_file()))
+}
+
 fn relative(text: &str) -> RelativeAppPathBuf {
     RelativeAppPath::new(text).expect("a relative path").to_owned()
 }
@@ -25,7 +52,8 @@ fn confirm_accepts_a_real_zip_file() {
     // check (which reads only the first four bytes).
     let (_dir, zip) = on_disk("real.zip", b"PK\x03\x04rest-of-archive");
 
-    let (got_zip, got_inner) = confirm_archive_boundary_at(&at(&zip, "inner/a.txt")).expect("confirmed boundary");
+    let (got_zip, got_inner, _format) =
+        confirm_archive_boundary_at(&at(&zip, "inner/a.txt")).expect("confirmed boundary");
     assert_eq!(got_zip, zip);
     assert_eq!(got_inner, relative("inner/a.txt"));
 }
@@ -175,7 +203,7 @@ fn confirm_matches_per_format_magic() {
 
     // gzip-wrapped tar.
     let (_tgz_dir, tgz) = on_disk("real.tar.gz", &[0x1f, 0x8b, 0x08, 0x00]);
-    let (zip, inner) = confirm_archive_boundary_at(&at(&tgz, "d/f.txt")).expect("tgz boundary");
+    let (zip, inner, _format) = confirm_archive_boundary_at(&at(&tgz, "d/f.txt")).expect("tgz boundary");
     assert_eq!(zip, tgz);
     assert_eq!(inner, relative("d/f.txt"));
 
@@ -265,7 +293,7 @@ fn an_lz4_brotli_or_compress_tar_confirms_by_its_streams_magic() {
         );
 
         let (_dir, archive) = on_disk(name, bytes);
-        let (found, inner) = confirm_archive_boundary_at(&at(&archive, "docs/readme.txt")).expect(name);
+        let (found, inner, _format) = confirm_archive_boundary_at(&at(&archive, "docs/readme.txt")).expect(name);
         assert_eq!(found, archive, "{name}");
         assert_eq!(inner, relative("docs/readme.txt"), "{name}");
     }
@@ -284,7 +312,7 @@ fn a_taz_confirms_as_gzip_or_compress_and_nothing_else() {
         let bytes = compressed_tar_fixture(fixture);
         assert!(bytes_match_archive_magic(taz, bytes), "{name}");
         let (_dir, archive) = on_disk(name, bytes);
-        let (found, inner) = confirm_archive_boundary_at(&at(&archive, "top.txt")).expect(name);
+        let (found, inner, _format) = confirm_archive_boundary_at(&at(&archive, "top.txt")).expect(name);
         assert_eq!(found, archive, "{name}");
         assert_eq!(inner, relative("top.txt"), "{name}");
     }

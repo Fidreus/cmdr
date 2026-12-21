@@ -29,6 +29,9 @@
  *   either fail later or do nothing, silently.
  * - S3 on either side: the dialog's cost line is the only place the price
  *   shows.
+ * - A change to a signed app or code package (`.jar`, `.apk`, …): a copy or
+ *   move into one, or a move out of one. The dialog says it leaves the package
+ *   unsigned.
  * - Anything a person didn't start: only a `user` initiator skips, so a new
  *   initiator, or a payload that names none, gets the dialog.
  */
@@ -37,6 +40,7 @@ import { getPathValidationError } from '#lib/file-operations/transfer/transfer-d
 import { toVolumeRelativePath } from '#lib/file-operations/transfer/transfer-dialog-utils.js'
 import { validateDirectoryPath } from '#lib/utils/filename-validation.js'
 import { capabilitiesFor, capabilitiesForInfo } from '../volume/volume-capabilities'
+import { isInsideSignedPackage } from '../volume/archive-paths'
 import type { Initiator } from '#lib/tauri-commands/index.js'
 import type { DeleteDialogPropsData, TransferConfirmPayload } from './dialog-props'
 import type { TransferDialogPropsData } from '../file-operations/transfer-operations'
@@ -55,6 +59,15 @@ function isFromAgent(props: { initiator: Initiator }): boolean {
 function isS3(volumeId: string, volumes: readonly VolumeInfo[]): boolean {
   const info = volumes.find((v) => v.id === volumeId)
   return (info ? capabilitiesForInfo(info) : capabilitiesFor(volumeId)).kind === 's3'
+}
+
+/**
+ * Whether the transfer changes a signed package (a copy or move into one, or a move out of one):
+ * the dialog says that leaves it unsigned, which a skipped dialog can't.
+ */
+function changesSignedPackage(props: TransferDialogPropsData): boolean {
+  if (isInsideSignedPackage(props.destinationPath)) return true
+  return props.operationType === 'move' && isInsideSignedPackage(props.sourceFolderPath)
 }
 
 /** The confirm a skipped transfer dialog gives, or `null` when the dialog must show. */
@@ -77,6 +90,7 @@ export function skippedTransferConfirmation(
     destinationVolumePath: volumePath,
   }
   if (getPathValidationError(sourcePaths, destination, operationType, roots) !== null) return null
+  if (changesSignedPackage(props)) return null
 
   return {
     destination,

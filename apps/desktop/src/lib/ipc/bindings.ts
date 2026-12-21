@@ -791,6 +791,17 @@ export const commands = {
       ListingLookupError
     >(__TAURI_INVOKE('get_archive_set_first_part', { listingId, name, includeHidden })),
   /**
+   *  How writes into the archive at `path` (the archive file, or any path inside it) on
+   *  `volume_id` go: `writable` for a zip on the archive route, `writableDocument` for a
+   *  document there, `readOnly` for any other confirmed archive, `notAnArchive` when
+   *  nothing routes there (a plain file, its bytes no archive format, or bytes that
+   *  couldn't be read), `undecided` when the drive outran the routing deadline. Resolves
+   *  the archive as a listing entering it would, so it costs the same confirm (a stat,
+   *  and for an added name its bytes once per file identity).
+   */
+  archiveWritability: (volumeId: string, path: string) =>
+    __TAURI_INVOKE<ArchiveWritability>('archive_writability', { volumeId, path }),
+  /**
    *  Probes the `.exe` at `path` on `volume_id`. `probe_id` is the caller's, so an Esc can
    *  name the probe it stops ([`cancel_sfx_probe`]). Answers
    *  [`SfxProbeAnswer::Program`] for anything but a clear archive or a cancel, so a failure
@@ -4389,6 +4400,21 @@ export const commands = {
    *  running" (crash report 2026-05-05).
    */
   setShowVirtualGitPortal: (enabled: boolean) => __TAURI_INVOKE<void>('set_show_virtual_git_portal', { enabled }),
+  /**
+   *  Puts the person's archive extensions in force (Settings › Opening files, the three
+   *  rows folded as `settings/archive_extensions.rs` folds them). Pushed live from the
+   *  frontend whenever a row changes; the startup seed comes from the loader.
+   *
+   *  When the table changed: archive volumes whose name no longer admits their format
+   *  are unregistered (no route keeps serving a removed `.cbr` as a folder), then every
+   *  open listing is re-read, so `is_archive` and the panes inside an archive catch up
+   *  at once. A pane inside an archive that's a plain file now re-reads as gone and
+   *  lands on the folder holding it (`watcher::reread_every_listing`). A listing still
+   *  streaming re-reads itself once it lands (`cmdr-listing`'s streaming read). `async`
+   *  keeps the fan-out off the IPC main thread, as for [`set_show_virtual_git_portal`].
+   */
+  setArchiveExtensions: (overrides: ArchiveExtensionOverrides) =>
+    __TAURI_INVOKE<void>('set_archive_extensions', { overrides }),
   /**
    *  Receives batched log entries from the frontend and re-emits them through the Rust `log` facade.
    *  This ensures frontend logs appear in the terminal and log file alongside Rust logs.
@@ -9049,6 +9075,23 @@ export type ApprovalResultView =
    */
   | { kind: 'couldNotStart' }
 
+// The person's edits to which names Cmdr browses as archives (Settings › Opening files).
+export type ArchiveExtensionOverrides = {
+  /**
+   *  Extensions NOT in the built-in table that the person added to the Archives row: listed
+   *  as archives (`is_archive`), boundary candidates, format decided by bytes at confirm.
+   */
+  addedArchives: string[]
+  /**
+   *  Extensions NOT in the built-in table that the person added to the Docs & packs row: the
+   *  same, and a zip among them is a DOCUMENT (`ArchiveFormat::Ooxml`), with a document's
+   *  guards when it's edited.
+   */
+  addedDocuments: string[]
+  // Built-in archive/document extensions that are in NEITHER row any more: plain files everywhere.
+  removed: string[]
+}
+
 // The archive-specific distinction a non-UI viewer consumer may act on.
 export type ArchiveFailureKind =
   // The archive uses a feature this build cannot decode.
@@ -9119,6 +9162,32 @@ export type ArchivePromptMode =
  *  may carry the more specific `WriteOperationType::Compress`.
  */
 export type ArchiveSubkind = 'compress' | 'edit' | 'extract'
+
+// How writes into a confirmed archive go, by the format its route registered.
+export type ArchiveWritability =
+  // A zip on the archive route: copy in, delete, rename, and new folders work.
+  | 'writable'
+  /**
+   *  A document or app package on the archive route (`.docx`, or a zip whose
+   *  extension the person added to the Docs & packs row): writable, with a
+   *  document's guards (no `__MACOSX` sidecars, an EPUB's `mimetype` first).
+   */
+  | 'writableDocument'
+  /**
+   *  An archive Cmdr browses read-only (tar, 7z, RAR, or one inside another
+   *  archive or a snapshot).
+   */
+  | 'readOnly'
+  /**
+   *  No archive is routed there: a plain file, a folder, or a file whose bytes
+   *  couldn't be read to tell (a cloud-only file, a read that failed). Enter opens it.
+   */
+  | 'notAnArchive'
+  /**
+   *  The drive didn't answer inside the routing deadline (a hung OS mount): neither
+   *  confirmed nor ruled out. A listing there shows the drive's own wait, with Try again.
+   */
+  | 'undecided'
 
 /**
  *  What a send the backend took answers: the thread it runs in, and the turn's run, which every

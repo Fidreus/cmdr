@@ -42,10 +42,12 @@ sections compose).
 - **`OpeningFilesSection.svelte`**: `Behavior > Opening files`, everything that decides what opening a file does. Two
   cards: "What Enter does" (`behavior.archiveEnter.zip` / `.ooxml` / `.bundle`, each a `SettingRow` +
   `SettingToggleGroup`, with `ArchiveEnterHint.svelte` (+ the pure `archive-enter-hint.ts`) under the zip and documents
-  rows naming the live keys that override the row, `file-explorer/pane/DETAILS.md` § "Enter-behavior policy"), then
-  `OpenRulesCard`. The format list, the matcher behind each id, and the defaults live in
-  `file-explorer/pane/opening/archive-enter-policy.ts`, pinned to these registry entries and to this file by the parity
-  tests there. Why one page: § "Open-with rules" below.
+  rows naming the live keys that override the row, `file-explorer/pane/DETAILS.md` § "Enter-behavior policy"; each Enter
+  row followed by its extension list, § "Extension lists" below), then `OpenRulesCard`. The format list, the matcher
+  behind each id, and the defaults live in `file-explorer/pane/opening/archive-enter-policy.ts`, pinned to these
+  registry entries and to this file by the parity tests there. Why one page: § "Open-with rules" below.
+- **`ArchiveExtensionsField.svelte`** + **`archive-extension-fields.svelte.ts`**: the extension list under each Enter
+  row on Opening files. § "Extension lists" below.
 - **`OpenRulesCard.svelte`** + **`OpenRuleEditor.svelte`**: the "Apps for file types" card on Opening files, Cmdr's own
   open-with rules. Not registry settings; see § "Open-with rules" below. **`SendToCard.svelte`**: the "Remembered apps"
   card below it (§ "Remembered apps (Send to)"). **`OpenRuleEnterNote.svelte`**: the line under a rule whose types Enter
@@ -699,6 +701,36 @@ rule it opened on and saves wherever that rule sits now; when that rule changed 
 `listChanged` and keeps what was typed, rather than writing over another rule or dropping what the menu added.
 
 **Remove has no confirmation.** A rule is two fields to retype, and the announcement says which one went.
+
+### Extension lists (`ArchiveExtensionsField.svelte`)
+
+Under each Enter row on Opening files sits its extension list: a registry setting (`behavior.archiveExtensions.zip` /
+`.ooxml` / `.bundle`, `string-array`) in its own `SettingRow`, so the row's label names the field and its ↺ resets the
+list. The value is the row's DELTA from its built-ins (`+ktmod`, `-cbr`); the field shows the merged list, alphabetical,
+`, `-joined, in a fixed two-line `TextArea`. The list rules (built-ins, parse, quiet fixes, checks, diff, the backend
+fold) are the pure `file-explorer/pane/opening/archive-extension-lists.ts`; how the lists reach the Enter policy, the
+boundary checks, and the backend: `file-explorer/pane/DETAILS.md` § "Enter-behavior policy".
+
+- **One controller for the three fields** (`createArchiveExtensionFields`, made by the section): the same extension in
+  two lists is a problem on BOTH rows, so the rows check together.
+- **Typing changes only the draft; leaving the field commits.** A commit applies the quiet fixes (missing dot,
+  uppercase, empty items, a repeat, stray spaces; a line break separates too), checks all three rows, and saves every
+  row without a problem. A row with one saves nothing and keeps its last saved list. Saving on blur, not per keystroke
+  like `SettingTextInput`, because each save relists every pane (`.k`, `.kt`, `.ktm`…). The section's `onDestroy`
+  flushes a field typed in but never left.
+- **Once a problem shows, typing re-checks, but only to CLEAR it** the moment it's fixed (the save still waits for the
+  blur): the line is an alert, and one that changed per keystroke would be read out per keystroke. A new or different
+  problem waits for the next commit. A clash fixed in the other row saves both on that blur.
+- **The bundle row is checked only where the OS has app bundles** (`appBundles`): elsewhere it isn't shown, so a clash
+  with it (`.bundle` added to Archives) would be an error nobody can fix.
+- **Back to the built-ins clears the stored edits** (`resetSetting`), never a stored `[]`: `isModified` compares by
+  reference, so a stored empty list would keep the ↺ up for a list that IS the default.
+- **A stored change from elsewhere** (the ↺, another window, MCP) replaces that row's draft.
+- **The problem line** is always mounted and in the accessibility tree, empty and visually hidden while there's nothing
+  to say (`role="alert"`: one inserted with its text, or shown from `display: none`, may go unannounced); while a
+  problem shows, the field is `aria-invalid` and `aria-describedby` it.
+- **The bundle list hides with its Enter row** where the OS has no app bundles: the setting's `needsCapability`, through
+  `shouldShow`.
 
 ### Remembered apps (Send to) (`SendToCard.svelte`)
 

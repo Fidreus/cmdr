@@ -38,6 +38,7 @@ import {
   findPathIndex,
   pathExistsChecked,
   probeSfxArchive,
+  archiveWritability,
   resolvePathVolume,
   listDirectoryEnd,
   listDirectoryStart,
@@ -74,8 +75,9 @@ import * as benchmark from '#lib/benchmark.js'
 import { isEventForCurrentLoad } from './listing-token'
 import { trackLiveListing, untrackLiveListing } from './listing-liveness'
 import { beforeFirstDotDot, lastName } from '#lib/path/grammar.js'
-import { unconfirmedSfxArchiveOf } from '../volume/archive-paths'
+import { addedArchiveOf, unconfirmedSfxArchiveOf } from '../volume/archive-paths'
 import { rememberSfxArchive } from '../volume/confirmed-sfx-archives.svelte'
+import { rememberArchiveWritability } from '../volume/confirmed-writable-archives.svelte'
 
 const log = getAppLogger('fileExplorer')
 
@@ -426,6 +428,23 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
     }
   }
 
+  /**
+   * Asks the backend how writes into `archive` go: an archive whose extension the person added,
+   * which names no format, so the pane's write gate waits on the format the backend confirmed from
+   * its bytes (`archiveWritability`). Asked on every load inside it, a refresh included, so a file
+   * replaced under the same name is answered afresh (the backend reads its bytes once per file
+   * identity, so a repeat costs a stat). Not awaited: the listing goes ahead, and the pane's write
+   * affordances redraw when the answer lands (the store is reactive). Until then the last answer
+   * stands, and with none the archive is read-only, the safe side.
+   */
+  async function confirmAddedArchiveWritability(volumeId: string, archive: string): Promise<void> {
+    try {
+      rememberArchiveWritability(volumeId, archive, await archiveWritability(volumeId, archive))
+    } catch {
+      // No answer: the last one stands.
+    }
+  }
+
   async function loadDirectory(args: LoadDirectoryArgs) {
     if (landedBeforeDotDot(args.path)) return
     await loadDirectoryAt(args)
@@ -511,6 +530,10 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
       await confirmSfxArchive(volumeId, unconfirmedExe)
       if (thisGeneration !== loadGeneration) return
     }
+    // An archive whose extension the person added says no format by name: ask whether its bytes
+    // made it a writable zip, alongside the listing.
+    const addedArchive = addedArchiveOf(path)
+    if (addedArchive !== null) void confirmAddedArchiveWritability(volumeId, addedArchive)
 
     const includeHidden = deps.getIncludeHidden()
 

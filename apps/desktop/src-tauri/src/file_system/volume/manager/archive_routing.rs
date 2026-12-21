@@ -15,37 +15,66 @@ use super::VolumeManager;
 use super::routing::ArchiveRoot;
 use super::routing_disk::RoutingDisk;
 use crate::file_system::volume::{ResolvedVolume, RoutedKind};
-use crate::ignore_poison::IgnorePoison;
-use cmdr_archive::{
-    ArchiveFormat, ArchiveVolume, confirm_archive_boundary_on_parent, confirm_remote_archive_boundary, format_for_name,
-};
+use crate::ignore_poison::{IgnorePoison, RwLockIgnorePoison};
+use cmdr_archive::{ArchiveConfirmer, ArchiveFormat, ArchiveVolume};
 use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, PathArithmetic, RelativeAppPathBuf};
 use cmdr_fs::archive_format::{
-    archive_boundary_candidate_at, has_supported_archive_extension, sfx_boundary_candidate_at,
+    ArchiveExtensions, archive_boundary_candidate_at_in, sfx_boundary_candidate_at_in, sniffed_format_for_name,
 };
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 /// A confirmed archive boundary: the archive, the path inside it (empty for the
-/// archive itself), and the registry id it registers under.
+/// archive itself), the format it was confirmed as, and the registry id it
+/// registers under.
 struct ConfirmedArchive {
     zip_path: AppPathBuf,
     inner: RelativeAppPathBuf,
+    format: ArchiveFormat,
     archive_id: String,
 }
 
 /// The file an `ArchiveVolume` reads, as the route confirmed it.
 pub(super) struct ArchiveFile {
     pub(super) path: AppPathBuf,
+    /// The format the confirm found: the name's for a built-in suffix, the bytes' for
+    /// one the person added (`cmdr_fs::archive_format::NameVerdict::Added`). ❌ Never
+    /// re-derived from the name at registration: an added name has no format there.
+    pub(super) format: ArchiveFormat,
     /// Where a self-extracting RAR's archive starts inside its `.exe`; `None` for every ordinary archive.
     pub(super) sfx_offset: Option<u64>,
 }
 
 impl ArchiveFile {
-    /// An ordinary archive, read from byte 0.
-    pub(super) fn plain(path: AppPathBuf) -> Self {
-        Self { path, sfx_offset: None }
+    /// An ordinary archive confirmed as `format`, read from byte 0.
+    pub(super) fn plain(path: AppPathBuf, format: ArchiveFormat) -> Self {
+        Self {
+            path,
+            format,
+            sfx_offset: None,
+        }
     }
+}
+
+/// How writes into a confirmed archive go, by the format its route registered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum ArchiveWritability {
+    /// A zip on the archive route: copy in, delete, rename, and new folders work.
+    Writable,
+    /// A document or app package on the archive route (`.docx`, or a zip whose
+    /// extension the person added to the Docs & packs row): writable, with a
+    /// document's guards (no `__MACOSX` sidecars, an EPUB's `mimetype` first).
+    WritableDocument,
+    /// An archive Cmdr browses read-only (tar, 7z, RAR, or one inside another
+    /// archive or a snapshot).
+    ReadOnly,
+    /// No archive is routed there: a plain file, a folder, or a file whose bytes
+    /// couldn't be read to tell (a cloud-only file, a read that failed). Enter opens it.
+    NotAnArchive,
+    /// The drive didn't answer inside the routing deadline (a hung OS mount): neither
+    /// confirmed nor ruled out. A listing there shows the drive's own wait, with Try again.
+    Undecided,
 }
 
 /// What the archive confirm answered for one path.
@@ -108,9 +137,11 @@ impl VolumeManager {
     /// reads go to the parent, a write refuses.
     pub(super) async fn resolve_archive(&self, volume_id: &str, path: &AppPath) -> ResolvedVolume {
         // Pure string pre-filter: no archive-extension component ⇒ zero I/O on
-        // the hot listing path (neither disk nor network is touched here).
-        let direct = archive_boundary_candidate_at(path);
-        if direct.is_none() && sfx_boundary_candidate_at(path).is_none() {
+        // the hot listing path (neither disk nor network is touched here). One table
+        // snapshot answers every name question this route asks.
+        let confirmer = self.archive_confirmer();
+        let direct = archive_boundary_candidate_at_in(confirmer.table(), path);
+        if direct.is_none() && sfx_boundary_candidate_at_in(confirmer.table(), path).is_none() {
             return ResolvedVolume::passthrough_at(self.get(volume_id), path);
         }
 
@@ -131,6 +162,8 @@ impl VolumeManager {
                     parent,
                     ArchiveFile {
                         path: exe,
+                        // A self-extracting RAR reads as a RAR (read-only), by the bytes after its stub.
+                        format: ArchiveFormat::Rar,
                         sfx_offset: Some(offset),
                     },
                     path,
@@ -142,19 +175,22 @@ impl VolumeManager {
             return ResolvedVolume::passthrough_at(Some(parent), path);
         }
 
-        let confirmed = match self.confirm_archive_on_parent(&parent, path).await {
+        let confirmed = match self.confirm_archive_on_parent(&confirmer, &parent, path).await {
             ArchiveConfirm::Confirmed(confirmed) => confirmed,
             ArchiveConfirm::NotAnArchive => return ResolvedVolume::passthrough_at(Some(parent), path),
             ArchiveConfirm::Undecided => return ResolvedVolume::undecided(Some(parent), path, RoutedKind::Archive),
         };
         let ConfirmedArchive {
-            zip_path, archive_id, ..
+            zip_path,
+            archive_id,
+            format,
+            ..
         } = confirmed;
         self.register_archive(
             archive_id,
             volume_id,
             parent,
-            ArchiveFile::plain(zip_path),
+            ArchiveFile::plain(zip_path, format),
             path,
             RoutedKind::Archive,
         )
@@ -166,19 +202,30 @@ impl VolumeManager {
     /// deadline; a remote one confirms through its own I/O and keys its id on
     /// the path's text, since a `stat` of it here could reach through the OS
     /// mount a direct session exists to avoid.
-    async fn confirm_archive_on_parent(&self, parent: &Arc<dyn Volume>, path: &AppPath) -> ArchiveConfirm {
+    async fn confirm_archive_on_parent(
+        &self,
+        confirmer: &ArchiveConfirmer,
+        parent: &Arc<dyn Volume>,
+        path: &AppPath,
+    ) -> ArchiveConfirm {
         if !parent.supports_local_fs_access() {
-            return match confirm_archive_boundary_on_parent(parent.as_ref(), path).await {
-                Some((zip_path, inner)) => ArchiveConfirm::Confirmed(ConfirmedArchive {
+            let runtime = crate::volume_host::host().runtime();
+            return match confirmer.confirm_on_parent(parent.as_ref(), path, &runtime).await {
+                Some((zip_path, inner, format)) => ArchiveConfirm::Confirmed(ConfirmedArchive {
                     archive_id: archive_volume_id_over(&zip_path, |_| None),
                     zip_path,
                     inner,
+                    format,
                 }),
                 None => ArchiveConfirm::NotAnArchive,
             };
         }
         let path = path.to_owned();
-        match self.ask_routing_disk(move |disk| confirm_on_disk(disk, &path)).await {
+        let confirmer = confirmer.clone();
+        match self
+            .ask_routing_disk(move |disk| confirm_on_disk(disk, &confirmer, &path))
+            .await
+        {
             Some(Some(confirmed)) => ArchiveConfirm::Confirmed(confirmed),
             Some(None) => ArchiveConfirm::NotAnArchive,
             None => ArchiveConfirm::Undecided,
@@ -203,19 +250,19 @@ impl VolumeManager {
         path: &AppPath,
         archive_root: ArchiveRoot,
     ) -> Option<ResolvedVolume> {
-        let (zip_path, inner) = archive_below(view.root(), path)?;
+        let confirmer = self.archive_confirmer();
+        let (zip_path, inner) = archive_below(confirmer.table(), view.root(), path)?;
         if inner.is_empty() && archive_root == ArchiveRoot::File {
             return None;
         }
-        if !confirm_remote_archive_boundary(view.as_ref(), &zip_path).await {
-            return None;
-        }
+        let runtime = crate::volume_host::host().runtime();
+        let format = confirmer.confirm_remote(view.as_ref(), &zip_path, &runtime).await?;
         let archive_id = archive_in_snapshot_volume_id(&view, &zip_path);
         self.register_archive(
             archive_id,
             view_id,
             view,
-            ArchiveFile::plain(zip_path),
+            ArchiveFile::plain(zip_path, format),
             path,
             RoutedKind::ArchiveInSnapshot,
         )
@@ -229,8 +276,11 @@ impl VolumeManager {
     /// its own thread, never the executor.
     pub(super) fn resolve_local_archive(&self, volume_id: &str, path: &AppPath) -> ResolvedVolume {
         let Some(ConfirmedArchive {
-            zip_path, archive_id, ..
-        }) = confirm_on_disk(self.routing_disk().as_ref(), path)
+            zip_path,
+            archive_id,
+            format,
+            ..
+        }) = confirm_on_disk(self.routing_disk().as_ref(), &self.archive_confirmer(), path)
         else {
             return ResolvedVolume::passthrough_at(self.get(volume_id), path);
         };
@@ -241,7 +291,7 @@ impl VolumeManager {
             archive_id,
             volume_id,
             parent,
-            ArchiveFile::plain(zip_path),
+            ArchiveFile::plain(zip_path, format),
             path,
             RoutedKind::Archive,
         )
@@ -309,13 +359,14 @@ impl VolumeManager {
         path: &AppPath,
     ) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
         // The pure string check first, so a plain path never takes the registry lock.
-        sfx_boundary_candidate_at(path)?;
+        let confirmer = self.archive_confirmer();
+        sfx_boundary_candidate_at_in(confirmer.table(), path)?;
         let parent = self.get(volume_id)?;
         if let Some((exe, inner, _offset)) = self.confirm_sfx_on_parent(&parent, path).await {
             return Some((exe, inner));
         }
-        archive_boundary_candidate_at(path)?;
-        match self.confirm_archive_on_parent(&parent, path).await {
+        archive_boundary_candidate_at_in(confirmer.table(), path)?;
+        match self.confirm_archive_on_parent(&confirmer, &parent, path).await {
             ArchiveConfirm::Confirmed(ConfirmedArchive { zip_path, inner, .. }) => Some((zip_path, inner)),
             ArchiveConfirm::NotAnArchive | ArchiveConfirm::Undecided => None,
         }
@@ -326,7 +377,16 @@ impl VolumeManager {
     /// [`resolve`](Self::resolve) and [`resolve_local_only`](Self::resolve_local_only);
     /// the confirm step (the only local-vs-remote difference) happens before this.
     /// `None` when it was evicted before it could be read back, which only a
-    /// pathologically small cap reaches; the caller picks the fallback.
+    /// pathologically small cap reaches, or when the archive's name no longer admits
+    /// the format under the table in force; the caller picks the fallback.
+    ///
+    /// ❗ **Re-checked under the registration lock, against the table in force NOW**
+    /// ([`registration_still_named`]), ❌ never the snapshot the confirm read: a
+    /// confirm that started before the person removed (or moved) an extension must
+    /// not land a route after `unregister_archives_no_longer_named` swept, which takes
+    /// the same lock. An archive already registered under the id with ANOTHER format
+    /// (a file replaced under its added name: a zip that became a 7z) is replaced, so
+    /// writability and the format follow the bytes.
     pub(super) fn register_archive(
         &self,
         archive_id: String,
@@ -336,22 +396,25 @@ impl VolumeManager {
         path: &AppPath,
         kind: RoutedKind,
     ) -> Option<ResolvedVolume> {
+        // The format is the confirm's, carried here by the caller: a built-in name's,
+        // or the bytes' for a name the person added. ❌ No re-derivation from the
+        // name, which for an added name has none (and a `Zip` guess would make any
+        // such file writable).
         let ArchiveFile {
             path: zip_path,
+            format,
             sfx_offset,
         } = file;
-        // The format is decided from the confirmed archive's name. A confirmed
-        // boundary always carries a supported extension, so `format_for_name`
-        // yields `Some`; the `Zip` fallback only guards a future path shape.
-        let format = match sfx_offset {
-            // A self-extracting RAR reads as a RAR (read-only), by the bytes after its stub.
-            Some(_) => ArchiveFormat::Rar,
-            None => zip_path
-                .file_name()
-                .and_then(AppName::native_text)
-                .and_then(|name| format_for_name(&name))
-                .unwrap_or(ArchiveFormat::Zip),
-        };
+        let _registering = self.archive_registration.lock_ignore_poison();
+        if !registration_still_named(&self.archive_extensions_now(), &zip_path, format) {
+            return None;
+        }
+        if self
+            .get(&archive_id)
+            .is_some_and(|existing| registered_format(&existing).is_some_and(|registered| registered != format))
+        {
+            self.unregister(&archive_id);
+        }
         let backing_path = zip_path.clone();
         let parent_is_local = parent.supports_local_fs_access();
         let mut volume = ArchiveVolume::new_at(parent, zip_path, format, crate::volume_host::host());
@@ -416,6 +479,97 @@ impl VolumeManager {
         }
     }
 
+    /// Unregisters every archive volume whose file NAME no longer admits its registered
+    /// format (the person removed its extension in Settings, or moved it between the
+    /// Archives and Docs & packs rows), so no route keeps serving it: the next listing
+    /// of that path finds a plain file, or registers it afresh as what it is now. A
+    /// self-extracting `.exe` stays (its name is the sniffed tier's, which no edit
+    /// touches). Called after the table changes, before the panes re-list, under the
+    /// registration lock ([`register_archive`](Self::register_archive)). Answers the
+    /// roots it dropped, for the panes inside them. An archive nested inside a dropped
+    /// one is left to the LRU: nothing resolves to it once its outer archive stops
+    /// routing.
+    pub(crate) fn unregister_archives_no_longer_named(&self) -> Vec<AppPathBuf> {
+        let _registering = self.archive_registration.lock_ignore_poison();
+        let table = self.archive_extensions_now();
+        let ids: Vec<String> = self.archive_lru.lock_ignore_poison().iter().cloned().collect();
+        let stale: Vec<(String, AppPathBuf)> = ids
+            .into_iter()
+            .filter_map(|id| {
+                let volume = self.get(&id)?;
+                let format = registered_format(&volume)?;
+                let root = volume.root().to_owned();
+                (!registration_still_named(&table, &root, format)).then_some((id, root))
+            })
+            .collect();
+        if stale.is_empty() {
+            return Vec::new();
+        }
+        self.archive_lru
+            .lock_ignore_poison()
+            .retain(|id| !stale.iter().any(|(gone, _)| gone == id));
+        stale
+            .into_iter()
+            .map(|(id, root)| {
+                self.unregister(&id);
+                root
+            })
+            .collect()
+    }
+
+    /// The archive-name table this manager's routes read right now: a test's own, or
+    /// the one in force.
+    pub(super) fn archive_extensions_now(&self) -> Arc<ArchiveExtensions> {
+        self.archive_extensions
+            .read_ignore_poison()
+            .clone()
+            .unwrap_or_else(cmdr_fs::archive_format::archive_extensions)
+    }
+
+    /// The confirm a route asks: the table right now (one snapshot for the whole
+    /// route) and this manager's memory of added names' formats.
+    pub(crate) fn archive_confirmer(&self) -> ArchiveConfirmer {
+        ArchiveConfirmer::new(self.archive_extensions_now(), Arc::clone(&self.added_formats))
+    }
+
+    /// A manager whose routes read `table` rather than the process-wide one: for a
+    /// test, which must never edit the global (`docs/testing.md` § "Calling a
+    /// walk-everything global mutator from a test").
+    #[cfg(test)]
+    pub(crate) fn with_archive_extensions(table: ArchiveExtensions) -> Self {
+        let manager = Self::new();
+        manager.set_archive_extensions_for_test(table);
+        manager
+    }
+
+    /// Swaps this manager's own table, as a Settings edit swaps the global one.
+    #[cfg(test)]
+    pub(crate) fn set_archive_extensions_for_test(&self, table: ArchiveExtensions) {
+        *self.archive_extensions.write_ignore_poison() = Some(Arc::new(table));
+    }
+
+    /// How writes into the archive at `path` on `volume_id` go, by the format its route
+    /// registered: what the frontend asks for an archive whose name the person added,
+    /// whose format only its bytes say (`archive_writability`). Resolves as a listing
+    /// entering the archive would.
+    pub(crate) async fn archive_writability(&self, volume_id: &str, path: &AppPath) -> ArchiveWritability {
+        let table = self.archive_extensions_now();
+        let Some((archive, _inner)) = sfx_boundary_candidate_at_in(&table, path) else {
+            return ArchiveWritability::NotAnArchive;
+        };
+        let resolved = self.resolve_to_list(volume_id, &archive).await;
+        if resolved.unconfirmed.is_some_and(RoutedKind::is_archive) {
+            return ArchiveWritability::Undecided;
+        }
+        let format = resolved.volume.as_ref().and_then(registered_format);
+        match (resolved.routed, format) {
+            (Some(RoutedKind::Archive), Some(ArchiveFormat::Zip)) => ArchiveWritability::Writable,
+            (Some(RoutedKind::Archive), Some(ArchiveFormat::Ooxml)) => ArchiveWritability::WritableDocument,
+            (Some(kind), Some(_)) if kind.is_archive() => ArchiveWritability::ReadOnly,
+            _ => ArchiveWritability::NotAnArchive,
+        }
+    }
+
     /// Drops the parsed index of the archive registered over `zip_path`, if any,
     /// so the next read sees an edit the app just committed. Nothing registered
     /// means nothing cached: the next resolve parses afresh anyway.
@@ -443,14 +597,34 @@ impl VolumeManager {
     }
 }
 
+/// The format the archive volume `volume` was registered with, when it is one.
+fn registered_format(volume: &Arc<dyn Volume>) -> Option<ArchiveFormat> {
+    volume
+        .as_any()
+        .downcast_ref::<ArchiveVolume>()
+        .map(ArchiveVolume::format)
+}
+
+/// Whether a route over the archive at `root`, registered as `format`, still stands
+/// under `table`: its name says archive and admits that format (a built-in name only
+/// its own; an added one what its row allows, `NameVerdict::admits`), or it's a
+/// self-extracting `.exe`, which no edit touches.
+fn registration_still_named(table: &ArchiveExtensions, root: &AppPath, format: ArchiveFormat) -> bool {
+    let Some(name) = root.file_name().and_then(AppName::native_text) else {
+        return false;
+    };
+    sniffed_format_for_name(&name).is_some() || table.verdict(&name).is_some_and(|verdict| verdict.admits(format))
+}
+
 /// The local confirm and id for `path`, asked of `disk`: blocking, so the async
 /// route asks it on the blocking pool.
-fn confirm_on_disk(disk: &dyn RoutingDisk, path: &AppPath) -> Option<ConfirmedArchive> {
-    let (zip_path, inner) = disk.confirm_archive(path)?;
+fn confirm_on_disk(disk: &dyn RoutingDisk, confirmer: &ArchiveConfirmer, path: &AppPath) -> Option<ConfirmedArchive> {
+    let (zip_path, inner, format) = disk.confirm_archive(confirmer, path)?;
     let archive_id = archive_volume_id_over(&zip_path, |native| disk.canonicalize(native));
     Some(ConfirmedArchive {
         zip_path,
         inner,
+        format,
         archive_id,
     })
 }
@@ -486,7 +660,11 @@ fn sfx_volume_id(exe: &AppPath, offset: u64) -> String {
 /// into the archive and the path inside it (empty for the archive itself): the
 /// archive inside a restic snapshot, where an archive-named folder at or above
 /// the view (outside the snapshot) isn't the one a listing is after.
-pub(super) fn archive_below(view_root: &AppPath, path: &AppPath) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
+pub(super) fn archive_below(
+    table: &ArchiveExtensions,
+    view_root: &AppPath,
+    path: &AppPath,
+) -> Option<(AppPathBuf, RelativeAppPathBuf)> {
     let path = path.to_canonical().ok()?;
     let mut ancestors: Vec<&AppPath> = std::iter::successors(Some(&*path), |ancestor| ancestor.parent()).collect();
     ancestors.reverse();
@@ -496,7 +674,7 @@ pub(super) fn archive_below(view_root: &AppPath, path: &AppPath) -> Option<(AppP
             && ancestor
                 .file_name()
                 .and_then(AppName::native_text)
-                .is_some_and(|name| has_supported_archive_extension(&name))
+                .is_some_and(|name| table.names_archive(&name))
     })?;
     let inner = path.strip_prefix(archive)?.into_owned();
     Some((archive.to_owned(), inner))
@@ -518,3 +696,7 @@ fn archive_in_snapshot_volume_id(view: &Arc<dyn Volume>, zip_path: &AppPath) -> 
 #[cfg(test)]
 #[path = "archive_routing_tests.rs"]
 mod archive_routing_tests;
+
+#[cfg(test)]
+#[path = "added_extension_routing_tests.rs"]
+mod added_extension_routing_tests;

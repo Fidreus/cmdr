@@ -1395,7 +1395,7 @@
     "accept": ["Erw."],
     "chosen": "Endung",
     "confidence": "high",
-    "forms": "prose and tooltips → Dateiendung; tight Ext column → Erw.; the rename badge → (Endung)",
+    "forms": "prose and tooltips → Dateiendung; tight Ext column → Erw.; the rename badge → (Endung); the Settings list rows → Endungen für Archive / Endungen für Dokumente und Pakete / Endungen für App-Pakete, and their hint Trenne die Endungen durch Kommas",
     "sources": "standard German; catalog (Das Ändern der Dateiendung ist nicht erlaubt)"
   },
   "extract": {

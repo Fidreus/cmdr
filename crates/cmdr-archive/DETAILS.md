@@ -368,7 +368,7 @@ All four are machine-readable.
   `path_crosses_archive_boundary`, a transfer's `resolve_folder`) answer false for a path inside one, so the write meets
   the routed refusal, ❌ never the outer archive's edit driver.
 
-## Routing and lifecycle (`src/boundary.rs` + `src/boundary_on_parent.rs` + `VolumeManager::resolve`)
+## Routing and lifecycle (`src/boundary.rs` + `src/confirmer.rs` + `VolumeManager::resolve`)
 
 An `ArchiveVolume` is never constructed here directly in production — it's minted on demand by
 `VolumeManager::resolve(volume_id, path)` when a path crosses a `.zip` boundary. The detector is `src/boundary.rs`:
@@ -390,17 +390,19 @@ An `ArchiveVolume` is never constructed here directly in production — it's min
   as a plain file. The cases, first parts included, live in `crates/cmdr-fs/src/archive_continuation_cases.txt`, which
   the Rust test and the FE mirror's Vitest both read. Comic suffixes route to their container: `.cbr` RAR, `.cb7` 7z,
   `.cbt` tar, `.cbz` zip (so writable).
+- **The confirm answers a format, not a yes.** For a built-in name it's the name's, magic-checked; for a name the person
+  added, the one its bytes are ("Archive extensions the person added" below). The host registers exactly that.
 - **Confirm is parent-aware, so `resolve` is `async`, and this crate owns both halves.** `confirm_archive_boundary` is
   `std::fs`-only, so it can confirm only a LOCAL parent. For a REMOTE parent (direct SMB / MTP, a restic snapshot), the
-  `.zip` isn't reachable through the local filesystem, so `confirm_remote_archive_boundary`
-  (`src/boundary_on_parent.rs`) confirms through the parent volume's OWN I/O: `parent.get_metadata(zip)` (must be a
-  file, not a directory) plus a `parent.read_range(zip, 0, ARCHIVE_MAGIC_PREFIX_LEN)` (512 bytes, one tar block) sniffed
-  with the SAME `bytes_match_archive_magic` predicate the local path uses: one shared detector, never forked.
-  `confirm_archive_boundary_on_parent` picks between them by `parent.supports_local_fs_access()`, keeping the local
+  `.zip` isn't reachable through the local filesystem, so `ArchiveConfirmer::confirm_remote` (`src/confirmer.rs`)
+  confirms through the parent volume's OWN I/O: `parent.get_metadata(zip)` (must be a file, not a directory) plus a
+  `parent.read_range(zip, 0, ARCHIVE_MAGIC_PREFIX_LEN)` (512 bytes, one tar block) sniffed with the SAME
+  `bytes_match_archive_magic` predicate the local path uses: one shared detector, never forked.
+  `ArchiveConfirmer::confirm_on_parent` picks between them by `parent.supports_local_fs_access()`, keeping the local
   path's zero-I/O fast filter (no archive-extension component ⇒ no I/O at all). The host's `VolumeManager` keeps only
   what needs its registry (minting and registering the `ArchiveVolume`, the LRU, the content watch and its coverage
   probe, the archive-in-snapshot nesting, the route dispatcher); its `resolve` and both boundary predicates are thin
-  calls into these two functions. Tests: `src/boundary_on_parent_test.rs`, on `InMemoryVolume` parents.
+  calls into these two functions. Tests: `src/confirmer_test.rs`, on `InMemoryVolume` parents.
   - **Refuse-typed when the primitive is missing.** If `read_range` is `NotSupported` (a backend without a positioned
     read) or hits a transient remote fault, we can't rule the file out, so we route it anyway. The archive layer then
     re-attempts the read while parsing and surfaces it typed (`NotSupported` → `ArchiveUnreadable`; a read fault stays
@@ -424,10 +426,10 @@ An `ArchiveVolume` is never constructed here directly in production — it's min
     `RemoteRoot::to_remote_path`), and `sftp:/a` and `sftp://a` have identical components. Only the frontend, which does
     string arithmetic on the path, could see the difference. ❗ That also means a `PathBuf` assertion can't defend the
     spelling — a regression test has to compare `to_str()`.
-- **The host's routing confirms typed**: `confirm_archive_boundary_on_parent`, `confirm_remote_archive_boundary`, and
-  `confirm_archive_boundary_at` (the sync local confirm, for `resolve_local_only` and the location resolver) take app
-  paths, and `ArchiveVolume::new_at` is the constructor the route mints with; the `std::path` forms of those three are
-  gone from the surface. The other typed forms (`path_crosses_archive_boundary_at`, `path_is_inside_archive_at`,
+- **The host's routing confirms typed**: `ArchiveConfirmer`'s `confirm_on_parent`, `confirm_remote`, and
+  `confirm_on_disk` (the sync local confirm, for `resolve_local_only` and the location resolver) take app paths, and
+  `ArchiveVolume::new_at` is the constructor the route mints with; the `std::path` forms of those three are gone from
+  the surface. The other typed forms (`path_crosses_archive_boundary_at`, `path_is_inside_archive_at`,
   `path_targets_archive_file_at`) stay `pub(crate)` beside their `std::path` twins (tested here, `expect(dead_code)`
   outside tests): the crate's surface cap (`index-crate-isolation`) has no headroom, so each turns `pub` with the
   consumer that switches to it (the operations engine), as its old form goes. The typed split
@@ -454,7 +456,7 @@ An `ArchiveVolume` is never constructed here directly in production — it's min
   don't `resolve` — they need only a yes/no "is this archive-inner?" — so they call
   `VolumeManager::path_is_inside_archive` / `path_crosses_archive_boundary` (in
   `apps/desktop/src-tauri/src/file_system/volume/manager/`), the async siblings of the `std::fs`-only `src/boundary.rs`
-  predicates, both over `confirm_archive_boundary_on_parent`. Without them a write inside a remote zip falls through to
+  predicates, both over `ArchiveConfirmer::confirm_on_parent`. Without them a write inside a remote zip falls through to
   the parent volume and errors; see `crates/cmdr-operations/DETAILS.md` for the "Reaching the edit driver: parent-aware
   write-routing" section.
 
@@ -483,6 +485,50 @@ against an archive target: the local `copy`/`move`/`delete`/`trash` fast-paths a
 `rename_managed`) return a clean refusal. Move also rejects an archive SOURCE (a move deletes the source side). These
 seams are the archive-edit routing points when the target is a writable zip. The live watch turns the edit's final
 atomic rename into the post-edit refresh; see `src/watch/DETAILS.md`.
+
+## Archive extensions the person added (getcmdr/cmdr#1736)
+
+Settings › Opening files lets a person add extensions (`.ktmod`, `.war`) and remove built-ins (`.cbr`). The table and
+its global live in `cmdr-fs` (`crates/cmdr-fs/DETAILS.md` § "Archive extensions the person edits"); this section is what
+the confirm and the host do with an ADDED name, the self-extracting tier above being the precedent (a name that says
+"archive" only once bytes are read).
+
+- **An added name says "archive", never a format** (`NameVerdict::Added(kind)`): `is_archive` is true and every pure
+  split stops at it, but `format_for_name` answers `None`. **Decision/Why: added names are confirmed by bytes, never
+  defaulted.** The person typed an extension, not a format, and a guess is a data hazard: the host's old
+  `register_archive` fell back to `Zip` for a name with no format, which for an added name would have handed the zip
+  mutator any file so named (a 7z, a text file) as writable. So the confirm returns the format it FOUND and the host
+  registers exactly that (`ArchiveFile::plain(path, format)`, as SFX passes `Rar`); no route re-derives a format from a
+  name, and no format means no route: the file stays a plain file, and Enter opens it as one (the frontend asks
+  `archive_writability` first).
+- **The row decides what a zip is.** A zip whose extension sits in the Docs & packs row registers as `Ooxml`
+  (`AddedKind::registered_format`), so it gets a document's guards when edited (no `__MACOSX` sidecars, an EPUB's
+  `mimetype` first): the write guard and `is_document_container` read the REGISTERED format.
+- **The confirm is an `ArchiveConfirmer`** (`src/confirmer.rs`): one table snapshot per route plus the host's
+  `AddedFormatMemo`. Every question a route asks reads that one table, and a test hands in its own, ❌ never the
+  process-wide one. A FOLDER named like an archive (`mods.ktmod/`) hands over to the next archive-named name to its
+  right (`archive_boundary_candidates_at_in`), locally and remotely.
+- **Detection** (`src/detect.rs`): every signature on the first 512 bytes, the same predicates a built-in name's confirm
+  uses (zip, RAR, 7z, cab, ustar tar, the compressions; LHA's heuristic last, as the weakest). Brotli has no signature,
+  so it's never tried and a brotli-only file stays plain. A compression's magic is ambiguous between a tar and one
+  compressed file, so the stream's start is decoded (`read::decode_head`, the real decoders over the prefix) and `ustar`
+  looked for at offset 257. zstd, LZ4, and bzip2 emit whole blocks, so the prefix grows: locally 512 B → 64 KiB → 1 MiB
+  (`DETECT_PREFIX_STEPS`); through a volume 512 B, then ONE read at the 1 MiB cap (a round trip each), from one stream
+  when the volume has no positioned reads. A remote sniff decodes on the runtime's blocking pool, ❌ never the executor.
+  Still undecided at the cap, a stream whose start decodes is called a single compressed file (the reading that always
+  opens). Bytes behind a real magic that don't decode are no archive.
+- **Read once per file identity.** The memo keeps the DETECTED format per file (local path or remote wire path) and its
+  identity (size and modification time), so resolving inside an added-name archive again reads nothing, and a file
+  replaced under the same name (a zip that became a 7z) is read again. The host's `register_archive` then replaces a
+  route registered under the same id with another format, so writability follows the bytes. A failed read is never
+  remembered.
+- **No name fallback.** A built-in name routes on a cloud-only file and on a failed read (`sniff_verdict`); an added
+  name has nothing to fall back on, so both are "not an archive" and the file opens as one. A local confirm that outran
+  the routing deadline is the host's `Undecided`, as for any name: the listing shows the drive's own wait.
+- **A table edit** unregisters every archive route whose name no longer admits its format (removed, or moved between
+  rows; `NameVerdict::admits`), under the same lock a registration re-checks the table in force under, so a confirm that
+  ran on the old table can't land a route after the sweep. Then every listing re-reads, and one inside an archive that's
+  a plain file now lands on the folder holding it.
 
 ## Self-extracting RAR (an `.exe` with an archive appended)
 
@@ -545,13 +591,12 @@ the `create_directory_all` guard), encrypted/corrupt/non-zip typed errors throug
 (at the archive root), and names entries through `src/testing.rs`'s `at` (a typed join under a root, so a test never
 hands a volume a native or relative spelling). `src/boundary_test.rs` tests the per-format magic (incl. plain-tar
 ustar-at-257), the double-extension split, and the typed split's agreement with the `std::path` one;
-`src/boundary_on_parent_test.rs` the parent-aware confirm (the local-or-remote fork, a folder named `foo.zip`, a
-mislabeled file, and the sniff's refuse-typed routing on a missing primitive or a transient fault).
-`src/volume_compressed_test.rs` drives a single compressed file through the trait on a local and a remote parent (the
-listing's unknown size, a copy's read of unknown length and its compressed progress, `unknown_length_files`, every codec
-over `read_range`); the copy engine's own cells are
-`crates/cmdr-operations/src/transfer/volume/strategy_compressed_file_tests.rs` and `unknown_length_tests.rs` beside it.
-The reading-core, mutation, and watch tests live with their modules.
+`src/confirmer_test.rs` the parent-aware confirm (the local-or-remote fork, a folder named `foo.zip`, a mislabeled file,
+and the sniff's refuse-typed routing on a missing primitive or a transient fault). `src/volume_compressed_test.rs`
+drives a single compressed file through the trait on a local and a remote parent (the listing's unknown size, a copy's
+read of unknown length and its compressed progress, `unknown_length_files`, every codec over `read_range`); the copy
+engine's own cells are `crates/cmdr-operations/src/transfer/volume/strategy_compressed_file_tests.rs` and
+`unknown_length_tests.rs` beside it. The reading-core, mutation, and watch tests live with their modules.
 
 ## Left for later
 
@@ -581,28 +626,55 @@ in-archive pane's write capability from the PATH (`pane/volume/volume-capabiliti
 precisely because the volume can't answer it. `conformance::assert_writability_matches_the_mutations_offered` pins the
 declaration against the refusals.
 
-## Why a document container is its own format
+## Document containers are zips you can edit
 
-The enum and its suffix table live one crate down, in `crates/cmdr-fs/src/archive_format.rs`; the reason this variant
-exists is here, because it's the app's write guard that the variant serves.
+The enum and its suffix table live one crate down, in `crates/cmdr-fs/src/archive_format.rs`; what the variant means is
+here.
 
-`.docx`, `.xlsx`, `.pptx`, `.jar`, `.apk`, `.epub`, `.ipa`, `.xpi`, `.vsix`, and `.whl` map to `ArchiveFormat::Ooxml`
-rather than to `Zip`, even though they are zips down to the last byte and read through the identical code path (one
-shared match arm in the index parser, the same `PK\x03\x04` magic confirm).
+`.docx`, `.xlsx`, `.pptx`, `.jar`, `.apk`, `.epub`, `.ipa`, `.xpi`, `.vsix`, and `.whl` map to `ArchiveFormat::Ooxml`.
+They are zips down to the last byte: they read through the identical code path (one shared match arm in the index
+parser, the same `PK\x03\x04` magic confirm), and the host's write guard (`ensure_archive_writable` in
+`crates/cmdr-operations/src/archive_edit/routing.rs`) admits `Zip` and `Ooxml` alike.
 
-**Decision/Why**: the app's write chokepoint is `ensure_zip_writable`, which admits `Some(ArchiveFormat::Zip)` and
-refuses everything else. Every archive-edit route — create, rename, delete, copy-in, move-out — funnels through it. So
-the format a name maps to IS its writability, and `.docx == Zip` would have made every Office document mutable: delete
-`word/document.xml` out of a Word file and the user gets a corrupt document from having wandered in to look around.
-`Ooxml` is unwritable because it isn't `Zip`, which needed no change to the guard at all — the invariant is
-unrepresentable rather than stated, the preference `AGENTS.md` asks for. ❌ Never fold it back into `Zip`, and never add
-it to the guard.
+**Decision/Why**: David decided documents and packages are editable
+([#1736](https://github.com/getcmdr/cmdr/issues/1736)): Cmdr lets a person edit anything it can technically handle, and
+keeping them read-only was a poor design decision. A person who renames or deletes a part of a Word file asked for that
+edit; what Cmdr owes them is that nothing ELSE changes.
 
-`label()` answers `"zip"` for it (the container it genuinely is) and it is deliberately excluded from
-`every_label_round_trips_through_format_for_name`: one variant covers 10 suffixes, so no single label can round-trip to
-it. It is not a Compress target.
+**Why `Ooxml` is still its own variant**: what's around the bytes differs. An edit adds no `__MACOSX` sidecar to a
+document (below), and Compress never creates one (`creatable_format` reads the built-in table and refuses it: Compress
+makes archives, and a fresh `.docx` of someone's files opens in no app). The same names also default Enter to Open
+(`apps/desktop/src/lib/file-explorer/pane/DETAILS.md` § "Enter-behavior policy (archives and bundles)") and may claim a
+document in `cmdr-about`'s sniff. `label()` answers `"zip"` for it (the container it genuinely is) and it is excluded
+from `every_label_round_trips_through_format_for_name`: one variant covers 10 suffixes, so no label round-trips to it.
 
-The frontend mirrors the same split with two suffix lists in `pane/volume/volume-capabilities.ts` (browsable vs
-writable), and a test there parses this crate's `SUFFIXES` table and asserts set equality, since drift between the two
-is silent and the dangerous direction — a suffix the backend browses but the FE doesn't know — leaves a pane writable
-inside a read-only container.
+**What keeps an edited document intact** (the mutator's guards, `src/mutation/DETAILS.md` § "Documents"):
+
+- **An EPUB's `mimetype` stays the first entry, STORED, with no extra field.** OCF requires it, ODF the same of an
+  OpenDocument file. A kept `mimetype` raw-copies in place (the full rewrite keeps the original order; the lean append
+  adds behind everything). One the edit WRITES (an Overwrite, a re-add) goes first, stored and bare, and forces the full
+  rewrite. The rule follows the entry, not the format, so an `.odt` the person added as an extension (which registers as
+  `Zip`) gets it too. Pinned by `src/mutation/mutator_document_test.rs`.
+- **No `__MACOSX` sidecar goes into a document.** A copy-in sets `Changeset::document` from the archive's name
+  (`is_document_container`), and the mutator then writes no AppleDouble entry: Word, an EPUB reader, or the JVM would
+  meet a stray `__MACOSX/` part. A plain zip keeps its sidecars. Pinned by `mutator_apple_double_test.rs` and
+  `copy_into_tests.rs` (macOS only: the sidecars come from real xattrs).
+
+**What an edit costs a document, said rather than blocked**:
+
+- **A signed package loses its signature on ANY edit**: a `.jar`'s `META-INF/*.SF` / `.RSA`, an `.xpi`'s
+  `META-INF/mozilla.rsa`, a `.vsix`'s `.signature.p7s`, an `.ipa`'s `_CodeSignature`, and a signed Office file's
+  `_xmlsignatures/` all hash entries the edit changed, so verification fails (Java refuses a tampered signed jar, iOS
+  won't install the `.ipa`). An `.apk`'s v2+ APK Signing Block sits between the last entry and the central directory and
+  signs both: the full rewrite drops it (it's no entry, so nothing copies it), and the lean append keeps it in place but
+  writes new entries and a new directory behind it, which it no longer covers. A `.whl`'s `RECORD` lists every file's
+  hash, so an installer that checks it refuses a changed one. Re-signing is the owner's job, with their key. The
+  frontend says so before such an edit (`isInsideSignedPackage` in `pane/volume/archive-paths.ts`, by name: `.apk`,
+  `.ipa`, `.jar`, `.vsix`, `.whl`, `.xpi`): a sentence in the delete dialog's archive banner, and a note under the copy
+  and move dialog's path for a copy or move into one or a move out of one, which "Skip confirmation" never skips.
+- **A new OOXML part is unknown to `[Content_Types].xml`** unless the person edits that too, and Word may then offer to
+  repair the file. Replacing an existing part (an image under `word/media/`) has no such cost.
+
+The frontend mirrors the guard with two suffix lists in `pane/volume/archive-paths.ts` (browsable vs writable), and
+tests there parse this crate's `SUFFIXES` table: the browsable list must equal it, and the writable one must equal its
+`Zip` and `Ooxml` rows.

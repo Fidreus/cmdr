@@ -1,0 +1,18 @@
+{
+  "about": "The fold of the three Settings › Opening files rows into ArchiveExtensionOverrides. Read by BOTH folds' tests (Rust `settings/archive_extensions.rs`, TS `archive-extension-lists.test.ts`), so the startup seed and the live push can't drift.",
+  "cases": [
+    {"name": "no edits", "zip": [], "ooxml": [], "bundle": [], "addedArchives": [], "addedDocuments": [], "removed": []},
+    {"name": "added from either archive row", "zip": ["+war"], "ooxml": ["+ktmod"], "bundle": [], "addedArchives": ["war"], "addedDocuments": ["ktmod"], "removed": []},
+    {"name": "an added built-in is no addition", "zip": ["+zip", "+docx"], "ooxml": [], "bundle": [], "addedArchives": [], "addedDocuments": [], "removed": []},
+    {"name": "a built-in taken out of its own row", "zip": [], "ooxml": ["-cbr"], "bundle": [], "addedArchives": [], "addedDocuments": [], "removed": ["cbr"]},
+    {"name": "moved between the archive rows", "zip": ["+cbz"], "ooxml": ["-cbz"], "bundle": [], "addedArchives": [], "addedDocuments": [], "removed": []},
+    {"name": "moved to App bundles is removed", "zip": [], "ooxml": ["-cbz"], "bundle": ["+cbz", "+plugin"], "addedArchives": [], "addedDocuments": [], "removed": ["cbz"]},
+    {"name": "the bundle row adds and removes nothing", "zip": [], "ooxml": [], "bundle": ["+plugin", "-app"], "addedArchives": [], "addedDocuments": [], "removed": []},
+    {"name": "a removal outside the row's defaults means nothing", "zip": ["-docx", "-ktmod"], "ooxml": ["-zip"], "bundle": [], "addedArchives": [], "addedDocuments": [], "removed": []},
+    {"name": "spaces, a leading dot, and case are forgiven", "zip": [" +.KtMod ", "+ War", "- .TAR.GZ"], "ooxml": ["-.CBR"], "bundle": [], "addedArchives": ["ktmod", "war"], "addedDocuments": [], "removed": ["cbr", "tar.gz"]},
+    {"name": "an added .exe or one ending in it is ignored", "zip": ["+exe", "+foo.exe", "+.EXE"], "ooxml": [], "bundle": [], "addedArchives": [], "addedDocuments": [], "removed": []},
+    {"name": "broken entries are skipped", "zip": ["war", "+", "-", "+a b", "+a/b", "+x..y", "+y.", "*zip"], "ooxml": [], "bundle": [], "addedArchives": [], "addedDocuments": [], "removed": []},
+    {"name": "repeats count once", "zip": ["+war", "+war", "-rar", "-rar"], "ooxml": ["+war"], "bundle": [], "addedArchives": [], "addedDocuments": ["war"], "removed": ["rar"]},
+    {"name": "an extension in both rows is a document", "zip": ["+odt", "+ktmod"], "ooxml": ["+odt"], "bundle": [], "addedArchives": ["ktmod"], "addedDocuments": ["odt"], "removed": []}
+  ]
+}

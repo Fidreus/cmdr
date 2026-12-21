@@ -69,6 +69,8 @@ export const silentCommands = [
   'setErrorReportsEnabled',
   'setSecurityLogEnabled',
   'setShowVirtualGitPortal',
+  // The archive extension lists' push: the demo keeps the built-in lists.
+  'setArchiveExtensions',
   'setDiskSpaceSizeFormat',
   'updateFocusedPane',
   'unwatchVolumeSpace',

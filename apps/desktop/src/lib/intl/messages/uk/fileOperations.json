@@ -52,6 +52,10 @@
   "@fileOperations.delete.archiveWarningRest": {
     "sourceHash": "5fa93f5"
   },
+  "fileOperations.archive.signedPackageWarning": "Якщо змінити підписаний пакет, його підпис буде вилучено, тож поки пакет не підпишуть знову, його, можливо, не вдасться інсталювати чи запустити.",
+  "@fileOperations.archive.signedPackageWarning": {
+    "sourceHash": "25cecc3"
+  },
   "fileOperations.trash.undoAction": "Відмінити",
   "@fileOperations.trash.undoAction": {
     "sourceHash": "a8283ad"

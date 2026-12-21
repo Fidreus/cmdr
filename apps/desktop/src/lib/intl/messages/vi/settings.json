@@ -792,9 +792,9 @@
   "@settings.behavior.archiveEnter.zip.keywords": {
     "sourceHash": "493848e"
   },
-  "settings.archives.zip.enterDescription": "Nhấn Enter sẽ làm gì với tệp nén: {extensions}.",
+  "settings.archives.zip.enterDescription": "Nhấn Enter sẽ làm gì với tệp nén.",
   "@settings.archives.zip.enterDescription": {
-    "sourceHash": "1d89619"
+    "sourceHash": "e9ca85b"
   },
   "settings.archives.ooxml.label": "Tài liệu và gói",
   "@settings.archives.ooxml.label": {
@@ -804,9 +804,9 @@
   "@settings.behavior.archiveEnter.ooxml.keywords": {
     "sourceHash": "19e7eca"
   },
-  "settings.archives.ooxml.enterDescription": "Nhấn Enter sẽ làm gì với tài liệu hoặc gói: {extensions}.",
+  "settings.archives.ooxml.enterDescription": "Nhấn Enter sẽ làm gì với tài liệu hoặc gói.",
   "@settings.archives.ooxml.enterDescription": {
-    "sourceHash": "49b687f"
+    "sourceHash": "e4b3ec4"
   },
   "settings.archives.bundle.label": "Gói ứng dụng",
   "@settings.archives.bundle.label": {
@@ -816,9 +816,61 @@
   "@settings.behavior.archiveEnter.bundle.keywords": {
     "sourceHash": "fa1c3b6"
   },
-  "settings.archives.bundle.enterDescription": "Nhấn Enter sẽ làm gì với gói ứng dụng: {extensions}.",
+  "settings.archives.bundle.enterDescription": "Nhấn Enter sẽ làm gì với gói ứng dụng.",
   "@settings.archives.bundle.enterDescription": {
-    "sourceHash": "f09889d"
+    "sourceHash": "8c5054f"
+  },
+  "settings.archiveExtensions.zip.label": "Đuôi của tệp nén",
+  "@settings.archiveExtensions.zip.label": {
+    "sourceHash": "aa65054"
+  },
+  "settings.archiveExtensions.zip.description": "Tệp có các đuôi này là tệp nén mà bạn có thể duyệt. Hãy ngăn cách bằng dấu phẩy.",
+  "@settings.archiveExtensions.zip.description": {
+    "sourceHash": "e8ae8ee"
+  },
+  "settings.behavior.archiveExtensions.zip.keywords": "loại tệp, phần mở rộng, hậu tố, định dạng, thêm, gỡ bỏ, xóa, danh sách",
+  "@settings.behavior.archiveExtensions.zip.keywords": {
+    "sourceHash": "1e6144f"
+  },
+  "settings.archiveExtensions.ooxml.label": "Đuôi của tài liệu và gói",
+  "@settings.archiveExtensions.ooxml.label": {
+    "sourceHash": "ee4c9a4"
+  },
+  "settings.archiveExtensions.ooxml.description": "Tệp có các đuôi này được coi là tài liệu và gói. Hãy ngăn cách bằng dấu phẩy.",
+  "@settings.archiveExtensions.ooxml.description": {
+    "sourceHash": "eedbaa3"
+  },
+  "settings.behavior.archiveExtensions.ooxml.keywords": "loại tệp, phần mở rộng, hậu tố, định dạng, thêm, gỡ bỏ, xóa, danh sách, văn bản, sách điện tử",
+  "@settings.behavior.archiveExtensions.ooxml.keywords": {
+    "sourceHash": "b3524a6"
+  },
+  "settings.archiveExtensions.bundle.label": "Đuôi của gói ứng dụng",
+  "@settings.archiveExtensions.bundle.label": {
+    "sourceHash": "9f4dc0b"
+  },
+  "settings.archiveExtensions.bundle.description": "Thư mục có các đuôi này được coi là gói ứng dụng. Hãy ngăn cách bằng dấu phẩy.",
+  "@settings.archiveExtensions.bundle.description": {
+    "sourceHash": "eb3f972"
+  },
+  "settings.behavior.archiveExtensions.bundle.keywords": "phần mở rộng, hậu tố, thêm, gỡ bỏ, xóa, danh sách, gói, ứng dụng, app, chương trình",
+  "@settings.behavior.archiveExtensions.bundle.keywords": {
+    "sourceHash": "28dace7"
+  },
+  "settings.archiveExtensions.problem.duplicate": "{extension} cũng có trong danh sách “{list}”. Hãy chỉ giữ đuôi này ở một danh sách.",
+  "@settings.archiveExtensions.problem.duplicate": {
+    "sourceHash": "51a3d3d"
+  },
+  "settings.archiveExtensions.problem.reserved": "Không thể thêm {extension} vào đây. Cmdr vốn đã duyệt được bên trong các tệp .exe có chứa tệp nén.",
+  "@settings.archiveExtensions.problem.reserved": {
+    "sourceHash": "f5c5c18"
+  },
+  "settings.archiveExtensions.problem.invalid": "“{text}” không thể là đuôi tệp. Hãy bỏ dấu cách, dấu gạch chéo và dấu chấm thừa.",
+  "@settings.archiveExtensions.problem.invalid": {
+    "sourceHash": "0b8609a"
+  },
+  "settings.archiveExtensions.problem.onlyDots": "Một dấu chấm đứng riêng không phải là đuôi tệp. Hãy thêm phần còn lại của đuôi tệp sau dấu chấm hoặc gỡ bỏ dấu chấm.",
+  "@settings.archiveExtensions.problem.onlyDots": {
+    "sourceHash": "bd325bc"
   },
   "settings.archives.hint.openInstead": "Thay vào đó, nhấn <openKey></openKey> để mở tệp bằng ứng dụng.",
   "@settings.archives.hint.openInstead": {

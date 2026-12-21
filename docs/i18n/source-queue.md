@@ -264,6 +264,15 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   matching `fileExplorer.selectionTooltip.ofTotal`). Add both so each language rules them once. (nl, vi)
 - Genitive-sort locales (Finder's `Seřadit podle` + genitive) need `menu.sort.tags` / `menu.sort.attributes` entries in
   the term-consistency allowlist like `Size`; cs is done, check pl, ru, uk when their reviews land. (cs)
+- `settings.archiveExtensions.{zip,ooxml,bundle}.description` say "Separate them with commas", where "them" can reach
+  the files or archives just before it; name the extensions. Every locale already does. (cs, de, es, fr, hu, nl)
+- `settings.archiveExtensions.problem.reserved` says Cmdr "already browses" .exe files, a capability phrased as an
+  ongoing act; "can already browse inside" would say it. de, vi, zh, and zh-Hant wrote "can"; cs, es, hu, pt, ru, uk,
+  vi, zh, and zh-Hant added "inside" or "the contents", after `fileExplorer.open.ruleSet.messageEnterBrowses`. (all 13)
+- `fileOperations.archive.signedPackageWarning` (#2134): its "removes" trips the `remove` ruling (taking an item out of
+  a list), so uk, vi, zh, and zh-Hant took that verb where "loses its signature" reads more naturally (uk `видалено`, vi
+  `làm mất`, zh `使签名失效`). Add a key-scoped `notMatch`. The `signature` ruling defines SMB reply signing only; widen
+  it to code signing. "Run" (an app or program) has no ruling, so each locale picked its own verb. (all)
 
 - Columns and tags batch (13 translators), English side, still open: write the `one` arms of the tag strings as `=1`
   (`fileExplorer.tagEditor.addTo`, `removeFrom`, `pending`, `unreadable`, `applied`, `fileExplorer.tagRename.found`,
@@ -551,3 +560,13 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   Separable verbs (`merge`: de `führt … zusammen`, nl `voegt … samen`) and present-tense hint forms (fr `annule`, uk
   `скасовує`) needed `accept` additions after the drift check; the brief could say so. A first `cat` of the brief
   truncated (nl, ru). (cs, de, es, fr, nl, pt, ru, uk)
+- Archive-extensions batch (#1736, two parallel translators, cloud container): `i18n:apply --lang es` could say a value
+  needs an es-419 fork (an `añadir` they keep), which cost a second apply round; and a catalog-wide "English word →
+  every language's shipped value" lookup would replace the ad hoc `grep` over `messages/<tag>/` the missing pile forced.
+- Archive-extensions re-translation (#1736, one translator, 13 locales): the termbase matcher misses a split separable
+  verb (de `sieht … durch` for `durchsehen`), so the value went to `kann … durchsehen`; writing 14 `values.json` files
+  took a one-off Python writer, where `i18n:apply` taking one multi-language values file would do;
+  `i18n:values --lang all` was the catalog-wide lookup the previous entry asks for, worth naming in the brief.
+- Signed-package warning batch (#2134, one translator, `--lang all`): the termbase matcher misses a split verb whose
+  object sits inside it (sv `tas signaturen bort`), as with de and nl separable verbs, which forced a rewording; and
+  `i18n:apply` reports "restamped" for a value it actually changed, which reads like a keep. (sv, all)

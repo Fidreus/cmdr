@@ -20,6 +20,7 @@ const h = vi.hoisted(() => ({
   findFileIndex: vi.fn(),
   pathExistsChecked: vi.fn(),
   probeSfxArchive: vi.fn(),
+  archiveWritability: vi.fn(),
   resolvePathVolume: vi.fn(),
   trackEvent: vi.fn(),
   trackLiveListing: vi.fn(),
@@ -49,6 +50,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   findFileIndex: h.findFileIndex,
   pathExistsChecked: h.pathExistsChecked,
   probeSfxArchive: h.probeSfxArchive,
+  archiveWritability: h.archiveWritability,
   resolvePathVolume: h.resolvePathVolume,
   trackEvent: h.trackEvent,
 }))
@@ -71,6 +73,16 @@ import { makeHarness } from './listing-loader.test-fixtures'
 import { NavigationCancelled } from './listing-loader'
 import { pathInsideArchive } from '../volume/archive-paths'
 import { resetSfxArchivesForTests } from '../volume/confirmed-sfx-archives.svelte'
+import {
+  archiveWritabilityOf,
+  isConfirmedWritableArchive,
+  rememberArchiveWritability,
+  resetWritableArchivesForTests,
+} from '../volume/confirmed-writable-archives.svelte'
+import {
+  resetArchiveExtensionOverridesForTests,
+  setArchiveExtensionOverrides,
+} from '../volume/archive-extension-overrides.svelte'
 
 /** The listingId the factory generated for the most recent (Nth) registered listener set. */
 function completeCb(n: number) {
@@ -92,7 +104,10 @@ beforeEach(() => {
   h.resolveValidPath.mockResolvedValue('/valid')
   h.getSetting.mockReturnValue(false) // 'listing.showTags' off → skip the tag sweep
   h.probeSfxArchive.mockResolvedValue('program')
+  h.archiveWritability.mockResolvedValue('notAnArchive')
   resetSfxArchivesForTests()
+  resetWritableArchivesForTests()
+  resetArchiveExtensionOverridesForTests()
 })
 
 describe('createListingLoader — navigateToFallback / handleCancelLoading / navigateToParent branches', () => {
@@ -409,5 +424,64 @@ describe('createListingLoader — a path inside an `.exe` nobody pressed Enter o
       expect(h.listDirectoryStart).toHaveBeenCalledTimes(2)
     })
     expect(h.probeSfxArchive).not.toHaveBeenCalled()
+  })
+})
+
+describe('createListingLoader — an archive whose extension the person added', () => {
+  it('asks the backend how writes go on every load inside it, a refresh included, per volume', async () => {
+    setArchiveExtensionOverrides({ addedArchives: ['ktmod'], addedDocuments: [], removed: [] })
+    h.archiveWritability.mockResolvedValue('writable')
+    const { loader } = makeHarness({ volumeId: 'root' })
+    await loader.loadDirectory({ path: '/x/pack.ktmod/docs' })
+    await vi.waitFor(() => {
+      expect(isConfirmedWritableArchive('root', '/x/pack.ktmod')).toBe(true)
+    })
+    expect(h.archiveWritability).toHaveBeenCalledWith('root', '/x/pack.ktmod')
+    expect(isConfirmedWritableArchive('usb', '/x/pack.ktmod')).toBe(false)
+
+    // The file became a 7z under the same name: the next load (a refresh) hears it.
+    h.archiveWritability.mockResolvedValue('readOnly')
+    await loader.loadDirectory({ path: '/x/pack.ktmod' })
+    await vi.waitFor(() => {
+      expect(archiveWritabilityOf('root', '/x/pack.ktmod')).toBe('readOnly')
+    })
+  })
+
+  it('keeps a read-only answer, a document one, and the last answer over a failed ask; a built-in name asks nothing', async () => {
+    setArchiveExtensionOverrides({ addedArchives: ['ktmod'], addedDocuments: ['odt'], removed: [] })
+    h.archiveWritability.mockResolvedValue('readOnly')
+    const { loader } = makeHarness({ volumeId: 'root' })
+    await loader.loadDirectory({ path: '/x/packed.ktmod' })
+    await vi.waitFor(() => {
+      expect(archiveWritabilityOf('root', '/x/packed.ktmod')).toBe('readOnly')
+    })
+    expect(isConfirmedWritableArchive('root', '/x/packed.ktmod')).toBe(false)
+
+    h.archiveWritability.mockResolvedValue('writableDocument')
+    await loader.loadDirectory({ path: '/x/letter.odt' })
+    await vi.waitFor(() => {
+      expect(isConfirmedWritableArchive('root', '/x/letter.odt')).toBe(true)
+    })
+
+    h.archiveWritability.mockRejectedValue(new Error('no answer'))
+    await loader.loadDirectory({ path: '/x/packed.ktmod/a' })
+    await vi.waitFor(() => {
+      expect(h.archiveWritability).toHaveBeenCalledTimes(3)
+    })
+    expect(archiveWritabilityOf('root', '/x/packed.ktmod')).toBe('readOnly')
+
+    h.archiveWritability.mockClear()
+    await loader.loadDirectory({ path: '/x/bundle.zip/inner' })
+    await vi.waitFor(() => {
+      expect(h.listDirectoryStart).toHaveBeenCalledTimes(4)
+    })
+    expect(h.archiveWritability).not.toHaveBeenCalled()
+  })
+
+  it('forgets every answer when the lists change', () => {
+    setArchiveExtensionOverrides({ addedArchives: ['ktmod'], addedDocuments: [], removed: [] })
+    rememberArchiveWritability('root', '/x/pack.ktmod', 'writable')
+    setArchiveExtensionOverrides({ addedArchives: [], addedDocuments: ['ktmod'], removed: [] })
+    expect(archiveWritabilityOf('root', '/x/pack.ktmod')).toBeUndefined()
   })
 })

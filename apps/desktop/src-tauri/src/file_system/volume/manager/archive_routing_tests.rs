@@ -252,18 +252,30 @@ async fn the_boundary_predicates_answer_false_for_an_unregistered_volume() {
 #[test]
 fn the_archive_below_a_view_skips_archive_names_at_and_above_its_root() {
     let view_root = app_path!("/r/old.zip/Browse snapshots");
-    let (archive, inner) =
-        archive_below(view_root, app_path!("/r/old.zip/Browse snapshots/latest/a.zip/d/f.txt")).expect("one below");
+    let (archive, inner) = archive_below(
+        &ArchiveExtensions::BUILT_IN,
+        view_root,
+        app_path!("/r/old.zip/Browse snapshots/latest/a.zip/d/f.txt"),
+    )
+    .expect("one below");
     assert_eq!(archive, *app_path!("/r/old.zip/Browse snapshots/latest/a.zip"));
     assert_eq!(inner.wire(), "d/f.txt");
 
-    let (archive, inner) =
-        archive_below(view_root, app_path!("/r/old.zip/Browse snapshots/latest/a.zip")).expect("the archive itself");
+    let (archive, inner) = archive_below(
+        &ArchiveExtensions::BUILT_IN,
+        view_root,
+        app_path!("/r/old.zip/Browse snapshots/latest/a.zip"),
+    )
+    .expect("the archive itself");
     assert_eq!(archive, *app_path!("/r/old.zip/Browse snapshots/latest/a.zip"));
     assert!(inner.is_empty());
 
     assert_eq!(
-        archive_below(view_root, app_path!("/r/old.zip/Browse snapshots/latest/x")),
+        archive_below(
+            &ArchiveExtensions::BUILT_IN,
+            view_root,
+            app_path!("/r/old.zip/Browse snapshots/latest/x")
+        ),
         None
     );
 }

@@ -52,6 +52,10 @@
   "@fileOperations.delete.archiveWarningRest": {
     "sourceHash": "5fa93f5"
   },
+  "fileOperations.archive.signedPackageWarning": "Als je een ondertekend pakket wijzigt, wordt de handtekening verwijderd, dus het pakket kan misschien niet worden geïnstalleerd of gestart tot het opnieuw is ondertekend.",
+  "@fileOperations.archive.signedPackageWarning": {
+    "sourceHash": "25cecc3"
+  },
   "fileOperations.trash.undoAction": "Zet terug",
   "@fileOperations.trash.undoAction": {
     "sourceHash": "a8283ad"

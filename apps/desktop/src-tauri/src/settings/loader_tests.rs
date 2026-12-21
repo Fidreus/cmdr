@@ -460,3 +460,27 @@ fn media_index_folder_settings_keep_their_bytes() {
     assert_eq!(settings.media_index_always_index_folders, folders);
     assert_eq!(settings.media_index_excluded_folders, folders);
 }
+
+/// The startup seed folds the three Opening files rows the way the frontend does, so
+/// the first listing already honors a person's added and removed archive extensions.
+#[test]
+fn the_archive_extension_rows_fold_into_the_backend_seed() {
+    let json = r#"{
+        "behavior.archiveExtensions.zip": ["+ktmod", "-cbz"],
+        "behavior.archiveExtensions.ooxml": ["-cbr", "+cbz", "+war"],
+        "behavior.archiveExtensions.bundle": ["+plugin", "+cbr"]
+    }"#;
+    let seeded = parse_settings(json).unwrap().archive_extensions;
+    assert_eq!(seeded.added_archives, ["ktmod"]);
+    assert_eq!(
+        seeded.added_documents,
+        ["war"],
+        "the Docs & packs row's additions are documents"
+    );
+    // `.cbz` moved between the archive rows stays; `.cbr` taken out of its row goes.
+    assert_eq!(seeded.removed, ["cbr"]);
+    assert_eq!(
+        parse_settings("{}").unwrap().archive_extensions,
+        cmdr_fs::archive_format::ArchiveExtensionOverrides::default()
+    );
+}
