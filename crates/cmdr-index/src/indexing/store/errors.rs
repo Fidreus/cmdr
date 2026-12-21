@@ -127,7 +127,7 @@ impl IndexStoreError {
     /// code that distinguishes a transient lock from a dead disk.
     pub fn sqlite_code(&self) -> Option<(rusqlite::ErrorCode, i32)> {
         match self {
-            IndexStoreError::Sqlite(rusqlite::Error::SqliteFailure(e, _)) => Some((e.code, e.extended_code)),
+            IndexStoreError::Sqlite(rusqlite::Error::SqliteFailure(e, _)) => Some((e.code, e.extended_code.get())),
             _ => None,
         }
     }

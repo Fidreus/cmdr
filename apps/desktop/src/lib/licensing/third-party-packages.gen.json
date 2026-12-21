@@ -2213,7 +2213,7 @@
     },
     {
       "name": "libsqlite3-sys",
-      "version": "0.40.0",
+      "version": "0.41.0",
       "license": "MIT",
       "url": "https://github.com/rusqlite/rusqlite"
     },
@@ -3383,7 +3383,7 @@
     },
     {
       "name": "rusqlite",
-      "version": "0.43.0",
+      "version": "0.44.0",
       "license": "MIT",
       "url": "https://github.com/rusqlite/rusqlite"
     },
