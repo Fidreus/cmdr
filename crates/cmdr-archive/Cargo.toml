@@ -51,7 +51,7 @@ uuid = { version = "1.29.3", features = ["v4"] }
 # `deflate64`, `ppmd`, and `xz` decrypt those methods (7-Zip writes them encrypted),
 # all pure Rust: `ppmd-rust` and `lzma-rust2`, the decoders the plain path uses too.
 # No `zstd`: it's the C libzstd, so an encrypted zstd entry reads as `Unsupported`.
-zip = { version = "9.9.0", default-features = false, features = [
+zip = { version = "9.10.0", default-features = false, features = [
   "deflate",
   "deflate64",
   "ppmd",
@@ -90,7 +90,7 @@ lzma-rust2 = "0.26.0"
 # `rar2`, `rar3`, and `rar5` are RAR's decompressors (RAR 5, RAR 2.9–4.x with PPMd,
 # RAR 2.x). Young and breaking in minors, so RAR's use stays behind one seam
 # (`src/read/rar/decode.rs`).
-lz4rip = "0.12.10"
+lz4rip = "0.12.22"
 brotli-decompressor = "6.4.0"
 compcol = { version = "0.8.0", default-features = false, features = [
   "std",
@@ -179,7 +179,7 @@ zstd = "0.14"
 # The zip writer's `zstd` feature, so a fixture can carry a method-93 (zstd) entry
 # for rc-zip's zstd decoder. C libzstd too, so test builds only; shipped builds keep
 # the `zip` line above.
-zip = { version = "9.9.0", default-features = false, features = ["zstd"] }
+zip = { version = "9.10.0", default-features = false, features = ["zstd"] }
 # The brotli ENCODER for in-memory `.tar.br` fixtures; `lzw` is the `.Z` one the
 # lib already links. Test builds only.
 compcol = { version = "0.8.0", default-features = false, features = ["std", "lzw", "lha", "lzx", "quantum", "brotli"] }

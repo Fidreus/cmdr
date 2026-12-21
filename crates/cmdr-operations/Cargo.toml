@@ -87,7 +87,7 @@ tokio = { version = "1", features = ["rt", "sync", "time", "macros", "io-util"] 
 # The interleaving tests only (`shuttle`): Shuttle's sync primitives and threads,
 # which `sync_primitives.rs` swaps in for std's so its scheduler can choose who runs
 # next at every lock and send. Off in every shipped build and every other test run.
-shuttle = { version = "0.9.10", optional = true }
+shuttle = { version = "0.9.12", optional = true }
 # `CancellationToken`, one per operation, which every backend call hears.
 tokio-util = { version = "0.7.18", features = ["rt"] }
 # Operation and preview ids.
@@ -101,7 +101,7 @@ zeroize = "1.9.2"
 sevenz-rust2 = { version = "0.28.0", default-features = false, features = ["compress"] }
 # Fresh compression's writer. The features match the app's copy, so the graph
 # links one `zip`.
-zip = { version = "9.9.0", default-features = false, features = ["deflate", "aes-crypto", "unreserved"] }
+zip = { version = "9.10.0", default-features = false, features = ["deflate", "aes-crypto", "unreserved"] }
 
 # Everything that needs the host's own disk, which the browser build (the demo's
 # `wasm32-unknown-unknown` engine) doesn't have. The local-engine modules that use

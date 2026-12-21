@@ -272,7 +272,7 @@ reqwest = { version = "0.13", features = ["cookies", "json", "rustls", "stream",
 # The one door every HTTP client is built through: proxy routing the way macOS decides it.
 cmdr-http = { path = "../../../crates/cmdr-http" }
 # MCP server. `rmcp` is the official Rust SDK; ❌ never its `local` feature (its handlers would stop being `Send`).
-rmcp = { version = "=3.13.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
+rmcp = { version = "=3.16.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
 axum = "0.8"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync", "macros", "process"] }
 futures-util = "0.3"
@@ -303,7 +303,7 @@ tauri-plugin-playwright = { version = "0.4.1", optional = true }
 # use of this crate (the write side, and the decrypt path rc-zip can't serve) lives in
 # `cmdr-archive`; `aes-crypto` is declared there and unifies here, so the feature set is a
 # superset of both. `aes 0.9.1` (stable) unifies with `smb2`'s SMB3 AEAD stack.
-zip = { version = "9.9.0", default-features = false, features = ["deflate", "aes-crypto", "unreserved"] }
+zip = { version = "9.10.0", default-features = false, features = ["deflate", "aes-crypto", "unreserved"] }
 # Error reporter: short-ID generation (`ERR-XXXXX`) using rejection sampling.
 rand = "0.10"
 # Multi-provider LLM client. Normalizes OpenAI / OpenAI Responses / Anthropic / Gemini /
@@ -345,7 +345,7 @@ pulldown-cmark = { version = "0.13.6", default-features = false, features = ["ht
 # mDNS discovery for network host browsing (pure Rust, cross-platform).
 # 0.21.5 is the floor: older releases retry a failed multicast join every 5 s forever
 # on Macs with VM or container bridges. See `src/network/DETAILS.md`.
-mdns-sd = { version = "0.22.0", features = ["logging"] }
+mdns-sd = { version = "0.23.1", features = ["logging"] }
 # SMB2/3 protocol client for share enumeration (pure Rust, pipelined I/O).
 # When bumping: also re-vendor the test containers per
 # apps/desktop/test/smb-servers/.compose/VENDORED.md
@@ -652,7 +652,7 @@ tauri = { version = "2", features = ["test"] }
 # and which a parser test has no use for. With it on, this dev-dependency ADDS two packages.
 # ❗ The minor must match Tauri's own `muda` requirement, or cargo resolves a SECOND muda just for
 # this test and the parser under test is no longer the one the app ships.
-muda = { version = "0.22.2", default-features = false }
+muda = { version = "0.22.3", default-features = false }
 # `Bytes`, the chunk type the MTP upload cells feed a fake source stream with.
 # Dev-only now: the production upload path moved into `cmdr-mtp`, which declares
 # its own copy.
