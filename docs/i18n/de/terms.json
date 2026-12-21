@@ -2312,8 +2312,7 @@
       "operationLog.tree.statusMovedBack": "moved back where it came from is zurücklegen (style digest): Zurückgelegt",
       "suggestedOps.reversible.moveBack": "putting files back where they were is zurücklegen (style digest), like the trash undo's Zurücklegen",
       "stateRecovery.credentials.body": "Moving to a new PC is relocating to new hardware (Umzug), not the F6 move.",
-      "fileOperations.transferProgress.scanTitleTrash": "Windows branch counts items headed for the Recycle Bin (für den Papierkorb); German Windows names the action Löschen, so no move verb fits.",
-      "fileExplorer.columns.movedAnnouncement": "A Full view column changing place, not files relocating; follows multiRename.movedRow's verbless „Jetzt an Position … von …“ so neither bewegen (the Move command's name) nor verschieben is needed."
+      "fileOperations.transferProgress.scanTitleTrash": "Windows branch counts items headed for the Recycle Bin (für den Papierkorb); German Windows names the action Löschen, so no move verb fits."
     },
     "forms": "button Bewegen; progress Wird bewegt; the one move as a noun → die Bewegung, the act → das Bewegen; moves as an enumerated noun has no German noun, so enumerate verbs (umzubenennen, zu bewegen und aufzuräumen)",
     "note": "Don't use bewegen for a message that also covers copying and deleting: say Vorgang there.",

@@ -680,9 +680,9 @@
   "@ui.toolAsk.tagRename.title": {
     "description": "Title of a dialog asking whether an AI assistant may rename a Finder tag on every file of the disk. A tag is the colored label Finder lets people put on files."
   },
-  "ui.toolAsk.tagRename.body": "This renames the tag {from} to {to} on every file that has it.",
+  "ui.toolAsk.tagRename.body": "This renames the tag “{from}” to “{to}” on every file that has it.",
   "@ui.toolAsk.tagRename.body": {
-    "description": "Body of that dialog. The tag names are the person's own words and can be anything.",
+    "description": "Body of that dialog. The tag names are the person's own words and can be anything. The quotes are U+201C and U+201D, like the other tag-rename strings.",
     "placeholders": {
       "from": "the tag's current name",
       "to": "the name it gets"

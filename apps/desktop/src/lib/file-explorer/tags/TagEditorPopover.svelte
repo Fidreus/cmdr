@@ -230,7 +230,7 @@
             if (row.staged === 'none') return tString('fileExplorer.tagEditor.removeFrom', { count: itemsReached(row, readable), countText: reached })
         }
         if (readable <= 1 || row.count === 0) return ''
-        if (row.count >= readable) return tString('fileExplorer.tagEditor.onAll', { countText: formatInteger(readable) })
+        if (row.count >= readable) return tString('fileExplorer.tagEditor.onAll', { count: readable, countText: formatInteger(readable) })
         return tString('fileExplorer.tagEditor.onSome', { countText: formatInteger(row.count), totalText: formatInteger(readable) })
     }
 
@@ -244,7 +244,7 @@
     }
 
     const subtitle = $derived(
-        itemName ?? tString('fileExplorer.tagEditor.selectedCount', { countText: formatInteger(paths.length) }),
+        itemName ?? tString('fileExplorer.tagEditor.selectedCount', { count: paths.length, countText: formatInteger(paths.length) }),
     )
 </script>
 

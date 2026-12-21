@@ -265,6 +265,29 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - Genitive-sort locales (Finder's `Seřadit podle` + genitive) need `menu.sort.tags` / `menu.sort.attributes` entries in
   the term-consistency allowlist like `Size`; cs is done, check pl, ru, uk when their reviews land. (cs)
 
+- Columns and tags batch (13 translators), English side, still open: write the `one` arms of the tag strings as `=1`
+  (`fileExplorer.tagEditor.addTo`, `removeFrom`, `pending`, `unreadable`, `applied`, `fileExplorer.tagRename.found`,
+  `mergeWarning`, `confirm`, `fileOperations.transferProgress.titleDoneTagRename`, `tagRenameSkipped`), since "one" fits
+  only 1 and Slavic `one` also covers 21 and 101. (uk)
+- `fileExplorer.tagEditor.addTo` and `removeFrom` ("Add to one", "Remove from 3"): the descriptions don't say whether
+  the note is a staged-state label or a command; add a line, or a screenshot of the staged row. (nl, sv)
+- `fileExplorer.tagRename.confirm` and `fileOperations.transferProgress.titleDoneTagRename` ("Rename on 3 items") read
+  as renaming the items themselves in some languages; say in the descriptions that the tag is renamed. (sv)
+- `fileExplorer.tagEditor.colorNone` vs `fileExplorer.tagRename.mergeWarning`'s `{colorName}` ("No color"): say in both
+  descriptions whether `{colorName}` reuses the `colorNone` string. (uk)
+- `fileExplorer.tagEditor.ariaLabel`: `{subtitle}` is a file name or the `selectedCount` text, so a possessive frame
+  reads oddly; the description could say a colon frame is fine. (es, zh)
+- `fileExplorer.tagRename.where` ("Where") is terse to translate; say whether a noun reading ("Scope") is fine. (vi)
+- `fileExplorer.tagRename.scopeSpotlightNote` and siblings: the descriptions say keep "Spotlight", but zh follows the
+  macOS name (聚焦); say "use the name your macOS shows". (zh)
+- `menu.view.column.*` ("Show … column", checkable): say which verb aspect a checkable menu item takes, as the View menu
+  mixes `Show hidden files` and `Show menu bar` (ru). A shared `return-key` concept is moot now that the English says
+  Enter. (ru, vi)
+- Termbase leftovers once the `move` notMatch for `fileExplorer.columns.movedAnnouncement` landed: drop the now-needless
+  `move` exceptions for it in `docs/i18n/de/terms.json` and `docs/i18n/es/terms.json`. A bare `欄` in
+  `settings.fileExplorer.git.showStatusColumn.label` and `settings.listing.showExtensionInName.label` (zh-Hant) wants a
+  later pass to align with the `直欄` the column menu uses. (de, es, zh-Hant)
+
 ## For the next translator pass
 
 Locale-side fixes translators found, beyond the stale and missing keys the checks list:
@@ -523,3 +546,8 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   (`transfer.metadataClass.lockedAndHidden`); the brief could list such pre-existing hits up front (pt, ru, zh).
   `i18n:apply-terms` wants `forms` as one string while `accept` is a list; the brief should say so (vi). The 65 KB brief
   overflows one read; read it in ranges (hu, pt, sv). (es, hu, pt, ru, sv, vi, zh)
+- Columns and tags batch (13 parallel translators): the shared `concepts.json` is off-limits in a parallel run, so cs
+  and pt wrote per-locale exceptions for a `notMatch` the lead had to add (the same gap as the earlier batches).
+  Separable verbs (`merge`: de `führt … zusammen`, nl `voegt … samen`) and present-tense hint forms (fr `annule`, uk
+  `скасовує`) needed `accept` additions after the drift check; the brief could say so. A first `cat` of the brief
+  truncated (nl, ru). (cs, de, es, fr, nl, pt, ru, uk)

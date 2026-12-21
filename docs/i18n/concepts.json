@@ -2489,7 +2489,8 @@
     "match": ["reading tags", "read tags", "file’s tags", "files’ tags", "tags are read"],
     "notMatch": [
       { "key": "ui.loadingIcon.readingTags", "why": "Finder tags read for the tags sort" },
-      { "key": "ui.loadingIcon.readingTagsAria", "why": "Finder tags read for the tags sort" }
+      { "key": "ui.loadingIcon.readingTagsAria", "why": "Finder tags read for the tags sort" },
+      { "key": "fileExplorer.tagEditor.reading", "why": "The tag editor reads Finder color tags, not media tags" }
     ],
     "sense": "The information stored inside a music, video, or photo file (ID3, MP4, FLAC, and Ogg tags like artist and title, loosely also EXIF), which Multi-rename reads for its media fields.",
     "note": "Not the Finder color tag (`tag`): where the language has separate words, use the one people say for a song's ID3 tags."
@@ -2509,7 +2510,7 @@
   "merge": {
     "en": "merge",
     "match": ["merge", "merges", "merged", "merging"],
-    "sense": "Combining the contents of two same-named folders in a conflict."
+    "sense": "Combining two same-named things into one: the contents of two folders in a conflict, or two tags in a tag rename."
   },
   "message": {
     "distinct": ["notification", "note"],
@@ -2579,6 +2580,7 @@
     "match": ["move", "moves", "moving", "moved"],
     "note": "\"Move to left column\" and \"moves down\" (cursor movement) are not this concept, and neither is a saved server moving to a new address or the user moving to a new computer.",
     "notMatch": [
+      { "key": "fileExplorer.columns.movedAnnouncement", "why": "Reordering a list column, not relocating files" },
       "move down",
       "move to a new computer",
       "moving to a new mac",

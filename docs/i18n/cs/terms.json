@@ -4616,10 +4616,7 @@
     "forms": "m.: pl. tagy, gen. pl. tagů; reading tags → čtou se tagy (multiRename.readingTags)",
     "confidence": "high",
     "sources": "Mp3tag cs and the Czech foobar2000/Mp3tag community (tag, tagy, ID3 tag)",
-    "note": "Finder color tags stay značka (tag concept); the audio or EXIF metadata inside a file is tag, as Czech music software says it.",
-    "exceptions": {
-      "fileExplorer.tagEditor.reading": "Finder tags in the tag editor, not media tags: značky, as ui.loadingIcon.readingTags."
-    }
+    "note": "Finder color tags stay značka (tag concept); the audio or EXIF metadata inside a file is tag, as Czech music software says it."
   },
   "backup": {
     "chosen": "záloha",

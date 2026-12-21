@@ -4103,11 +4103,12 @@
       "subtitle": "the one file’s name, or the selection count like “3 selected”"
     }
   },
-  "fileExplorer.tagEditor.selectedCount": "{countText} selected",
+  "fileExplorer.tagEditor.selectedCount": "{count, plural, one {{countText} selected} other {{countText} selected}}",
   "@fileExplorer.tagEditor.selectedCount": {
-    "description": "Right side of the tag editor’s heading when it edits several items at once.",
+    "description": "Right side of the tag editor’s heading when it edits several items at once (two or more). The count is the number of selected items; it drives the plural form, so a language whose participle agrees with the number can write it.",
     "placeholders": {
-      "countText": "how many items are selected, formatted for display (e.g. 1,204)"
+      "countText": "how many items are selected, formatted for display (e.g. 1,204)",
+      "count": "the same number (drives the plural form)"
     }
   },
   "fileExplorer.tagEditor.placeholder": "Add or find a tag",
@@ -4140,7 +4141,7 @@
   },
   "fileExplorer.tagEditor.create": "Create “{name}”",
   "@fileExplorer.tagEditor.create": {
-    "description": "Row in the tag editor that makes a new tag from what the person typed. Return alone never creates one (it picks an existing match), so this row or ⌘Return is the only way. The quotes are U+201C and U+201D.",
+    "description": "Row in the tag editor that makes a new tag from what the person typed. Enter alone never creates one (it picks an existing match), so this row or ⌘Enter is the only way. The quotes are U+201C and U+201D.",
     "placeholders": {
       "name": "the typed tag name, as the person typed it"
     }
@@ -4153,11 +4154,12 @@
   "@fileExplorer.tagEditor.colorNone": {
     "description": "Screen-reader name of the first color dot in the tag editor: the new tag gets no color (a name only)."
   },
-  "fileExplorer.tagEditor.onAll": "All {countText}",
+  "fileExplorer.tagEditor.onAll": "{count, plural, one {All {countText}} other {All {countText}}}",
   "@fileExplorer.tagEditor.onAll": {
-    "description": "Quiet note at the end of a tag’s row in the tag editor when every selected item has that tag.",
+    "description": "Quiet note at the end of a tag’s row in the tag editor when every selected item has that tag. Only shown when two or more items are selected, so the count is never 1. It reads “All 3”: the number is the count of selected items, with no noun after it, and the count drives the plural form.",
     "placeholders": {
-      "countText": "how many items are selected, formatted for display"
+      "countText": "how many items are selected, formatted for display",
+      "count": "the same number (drives the plural form)"
     }
   },
   "fileExplorer.tagEditor.onSome": "{countText} of {totalText}",
@@ -4170,7 +4172,7 @@
   },
   "fileExplorer.tagEditor.addTo": "{count, plural, one {Add to one} other {Add to {countText}}}",
   "@fileExplorer.tagEditor.addTo": {
-    "description": "Note at the end of a tag’s row once the person has staged adding it: how many selected items will gain the tag when they press Return.",
+    "description": "Note at the end of a tag’s row once the person has staged adding it: how many selected items will gain the tag when they press Enter.",
     "placeholders": {
       "countText": "how many items will gain the tag, formatted for display",
       "count": "the same number (drives the plural form)"
@@ -4178,7 +4180,7 @@
   },
   "fileExplorer.tagEditor.removeFrom": "{count, plural, one {Remove from one} other {Remove from {countText}}}",
   "@fileExplorer.tagEditor.removeFrom": {
-    "description": "Note at the end of a tag’s row once the person has staged removing it: how many selected items will lose the tag when they press Return.",
+    "description": "Note at the end of a tag’s row once the person has staged removing it: how many selected items will lose the tag when they press Enter.",
     "placeholders": {
       "countText": "how many items will lose the tag, formatted for display",
       "count": "the same number (drives the plural form)"
@@ -4186,7 +4188,7 @@
   },
   "fileExplorer.tagEditor.pending": "{adds, plural, =0 {{removes, plural, one {Remove one tag} other {Remove {removesText} tags}}} one {{removes, plural, =0 {Add one tag} one {Add one tag, remove one} other {Add one tag, remove {removesText}}}} other {{removes, plural, =0 {Add {addsText} tags} one {Add {addsText} tags, remove one} other {Add {addsText} tags, remove {removesText}}}}}",
   "@fileExplorer.tagEditor.pending": {
-    "description": "Footer of the tag editor summing up what pressing Return will do. Only shown when something is staged, so the two counts are never both zero.",
+    "description": "Footer of the tag editor summing up what pressing Enter will do. Only shown when something is staged, so the two counts are never both zero.",
     "placeholders": {
       "adds": "how many tags will be added (drives the plural form)",
       "removes": "how many tags will be removed (drives the plural form)",
@@ -4194,13 +4196,13 @@
       "removesText": "the remove count, formatted for display"
     }
   },
-  "fileExplorer.tagEditor.hintApply": "Return applies, Esc cancels",
+  "fileExplorer.tagEditor.hintApply": "Enter applies, Esc cancels",
   "@fileExplorer.tagEditor.hintApply": {
-    "description": "Keyboard hint in the tag editor’s footer while its text field is empty. Return writes the staged changes; Esc closes without writing anything."
+    "description": "Keyboard hint in the tag editor’s footer while its text field is empty. Enter writes the staged changes; Esc closes without writing anything."
   },
-  "fileExplorer.tagEditor.hintPick": "Return picks the match, {createKey} creates",
+  "fileExplorer.tagEditor.hintPick": "Enter picks the match, {createKey} creates",
   "@fileExplorer.tagEditor.hintPick": {
-    "description": "Keyboard hint in the tag editor’s footer while the person is typing: Return checks the highlighted existing tag, the other key makes a new tag from the typed text.",
+    "description": "Keyboard hint in the tag editor’s footer while the person is typing: Enter checks the highlighted existing tag, the other key makes a new tag from the typed text.",
     "placeholders": {
       "createKey": "the key that creates a new tag, drawn as macOS draws it (⌘↩)"
     }
@@ -4303,7 +4305,7 @@
       "count": "the same number (drives the plural form)"
     }
   },
-  "fileExplorer.tagRename.mergeWarning": "{count, plural, =0 {“{name}” already exists, so renaming merges the two into one tag, in its color ({colorName}).} one {“{name}” already exists, on one item here too. Renaming merges the two into one tag, in its color ({colorName}).} other {“{name}” already exists, on {countText} items here too. Renaming merges the two into one tag, in its color ({colorName}).}}",
+  "fileExplorer.tagRename.mergeWarning": "{count, plural, =0 {“{name}” already exists, so renaming merges the two into one tag, in the color of “{name}” ({colorName}).} one {“{name}” already exists, on one item here too. Renaming merges the two into one tag, in the color of “{name}” ({colorName}).} other {“{name}” already exists, on {countText} items here too. Renaming merges the two into one tag, in the color of “{name}” ({colorName}).}}",
   "@fileExplorer.tagRename.mergeWarning": {
     "description": "Warning in the Rename tag dialog when the new name is a tag that already exists: the rename turns two tags into one, and the result keeps the existing tag’s color. The quotes are U+201C and U+201D.",
     "placeholders": {
@@ -4326,7 +4328,7 @@
   },
   "fileExplorer.tagRename.confirm": "{count, plural, one {Rename on one item} other {Rename on {countText} items}}",
   "@fileExplorer.tagRename.confirm": {
-    "description": "Default button of the Rename tag dialog. It repeats the count so pressing Return never surprises.",
+    "description": "Default button of the Rename tag dialog. It repeats the count so pressing Enter never surprises.",
     "placeholders": {
       "countText": "how many items the rename will change, formatted for display",
       "count": "the same number (drives the plural form)"

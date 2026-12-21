@@ -2090,8 +2090,7 @@
       "fileOperations.rollbackConfirm.bodyUndoByMovingBackSelected": "move back → devolver al lugar del que salieron, word for word from its sibling bodyUndoByMovingBack",
       "operationLog.rollback.rollbackableNoticeMoveBack": "move back → vuelven al lugar del que salieron, the bodyUndoByMovingBack phrasing",
       "operationLog.tree.statusMovedBack": "Moved back → Devuelto, the catalog's undo-a-move verb (devolver)",
-      "stateRecovery.credentials.body": "Moving to a new PC (cambiar a un PC nuevo), not moving files.",
-      "fileExplorer.columns.movedAnnouncement": "Reordering a Full view column, not relocating files; the announcement states the column's new place (La columna … está ahora en la posición …), like multiRename.movedRow (Ahora en la posición …)."
+      "stateRecovery.credentials.body": "Moving to a new PC (cambiar a un PC nuevo), not moving files."
     },
     "sources": "macOS Finder (label sense)"
   },
