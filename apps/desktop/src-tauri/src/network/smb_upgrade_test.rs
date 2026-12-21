@@ -962,7 +962,7 @@ async fn smb_integration_an_in_app_only_connect_lists_through_its_synthetic_root
         .await
         .expect("the share lists through its synthetic root");
     assert!(
-        entries.iter().any(|entry| entry.name == "hello.txt"),
+        entries.iter().any(|entry| entry.name == "welcome.txt"),
         "the guest fixture's public share lists its files, got {} entries",
         entries.len()
     );
