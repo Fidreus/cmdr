@@ -1,0 +1,10 @@
+{
+  // svelte-check's program (`pnpm typecheck`, both `svelte-check` lanes): the app's own, minus
+  // `src/eslint-svelte-imports.d.ts`, which is typed ESLint's alone. In svelte-check's program it
+  // would type a missing component import as a component instead of reporting it. `contentMappers`
+  // is what `svelte-check --tsgo` on TS 7.1 checks `.svelte` files through; TS 6 ignores the key.
+  // Why: `scripts/check/checks/DETAILS.md` § "svelte-check runs on TS 7 with a TS 6 backstop".
+  "extends": "./tsconfig.json",
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
+  "exclude": ["src/eslint-svelte-imports.d.ts"]
+}

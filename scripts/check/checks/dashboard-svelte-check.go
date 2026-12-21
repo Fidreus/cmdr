@@ -5,7 +5,7 @@ import (
 )
 
 // RunDashboardSvelteCheck runs svelte-check for type and a11y validation on the dashboard,
-// on TypeScript 7 (`--tsgo`); `runSvelteCheckLane` in `desktop-svelte-check.go` does the work.
+// on tsrs (`--tsgo`); `runSvelteCheckLane` in `desktop-svelte-check.go` does the work.
 //
 // Uses `typecheck:no-sync`, not the `typecheck` humans run standalone: the
 // `dashboard-svelte-kit-sync` dependency already generated `.svelte-kit/`, and re-syncing here

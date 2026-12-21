@@ -103,7 +103,7 @@ jobs:
       - name: Check Vite build target
         run: ./scripts/check/check --check desktop-vite-build-target --ci
 
-      - name: Run svelte-check (TypeScript 7, `--tsgo`)
+      - name: Run svelte-check (tsrs, the Rust port of TypeScript 7.1, `--tsgo`)
         run: ./scripts/check/check --check desktop-svelte-check --ci
 
       # The gate: `--tsgo` is experimental and has open gaps that drop real errors

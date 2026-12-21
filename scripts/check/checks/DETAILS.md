@@ -2691,9 +2691,9 @@ doubles as production code.
   `KeyboardEvent` init is `cancelable`, itself or through `keyEventInit`; #1426), ipc-unused (every `tauri-commands`
   wrapper and `commands.*` binding has a caller; § "IPC dead code"), e2e-stale-selector (ERROR; a Playwright selector
   naming a class or `data-*` attribute that appears nowhere in `apps/desktop/src`, see § "E2E stale selectors"),
-  svelte-check (TypeScript 7 via `--tsgo`; § "svelte-check runs on TS 7 with a TS 6 backstop"), svelte-check-ts6
-  (CI-only TS 6 backstop), svelte-tests-related (named only, not in CI: `vitest related` over what the branch changed
-  against `origin/main`, committed or not, for an agent to run beside `--fast`; the full `svelte-tests` stays the gate),
+  svelte-check (tsrs via `--tsgo`; § "svelte-check runs on TS 7 with a TS 6 backstop"), svelte-check-ts6 (CI-only TS 6
+  backstop), svelte-tests-related (named only, not in CI: `vitest related` over what the branch changed against
+  `origin/main`, committed or not, for an agent to run beside `--fast`; the full `svelte-tests` stays the gate),
   import-cycles, jscpd (the frontend clone list, TypeScript and Svelte), message-keys-fresh (regenerate-and-diff
   `keys.gen.ts` from the message catalogs), message-key-naming (the `area.feature.leaf` shape + known-area first
   segment), message-keys-unused (catalog keys never referenced in `src/` or `src-tauri/src/`; error-level, with a closed
@@ -2768,7 +2768,7 @@ doubles as production code.
   `typecheck:no-gen` so it doesn't rewrite the file under the parallel ESLint pass. That script runs tsrs
   (`tsrs --noEmit`, the Rust port of TS 7.1), not `tsc`: same diagnostics, ~14x faster
   (`docs/guides/update-dependencies.md` § "The TypeScript migration").
-- **Analytics dashboard / Svelte**: svelte-kit-sync, eslint, stylelint, svelte-check (TS 7 via `--tsgo`),
+- **Analytics dashboard / Svelte**: svelte-kit-sync, eslint, stylelint, svelte-check (tsrs via `--tsgo`),
   svelte-check-ts6 (CI-only TS 6 backstop), import-cycles, knip, tests, build, settings-defaults (regenerates the
   defaults manifest from the desktop settings registry and diffs it). Stylelint, knip, and import-cycles run through the
   same `runStylelintCheck` / `runKnipCheck` / `runImportCyclesCheck` helpers the desktop lanes use, parameterized by app
@@ -2847,31 +2847,42 @@ CI-red afternoon when the `EnsureGoTool` analyzer pins had to move in lockstep w
 
 ### svelte-check runs on TS 7 with a TS 6 backstop
 
-**Decision**: `desktop-svelte-check` and `dashboard-svelte-check` run `svelte-check --tsgo` on TypeScript 7, from
-Microsoft's side-by-side package (`@typescript/native` as `npm:typescript@~7.0.2` in each app's devDependencies), while
+**Decision**: `desktop-svelte-check` and `dashboard-svelte-check` run `svelte-check --tsgo` on tsrs 7.1 (the Rust port
+of TypeScript 7.1, each app's `tsrs` devDependency), through svelte-check's content-mapper backend
+(`@sveltejs/ts-content-mapper`, named by `contentMappers` in each app's `tsconfig.svelte-check.json`), while
 `typescript` itself stays on 6 (`renovate.json`'s typescript-major rule says why). CI also runs
 `desktop-svelte-check-ts6` and `dashboard-svelte-check-ts6`, svelte-check's default in-memory mode on TS 6; they're
-`CIOnly`, so locally only the fast lane runs. **Why**: desktop drops from 19.6–22.0 s wall / 25.9–30.2 s user to
-6.2–11.8 s wall / 12.4–14.3 s user, and the dashboard from 2.7 s / 4.4 s to 1.3 s / 2.1 s (verified on svelte-check
-4.7.8, TS 6.0.3 vs 7.0.2, `/usr/bin/time` on David's laptop with nothing else running, 2026-11-10). But `--tsgo` is
-experimental: it type-checks components it writes to disk under `.svelte-kit/.svelte-check/`, and that mode has open
-gaps that DROP real errors, such as a missing `.svelte` import going unreported (sveltejs/language-tools#3187), so TS 6
-stays the gate.
+`CIOnly`, so locally only the fast lane runs. **Why**: of the TS 7.1 checkers, tsrs is the faster one that holds parity,
+and the 7.1 backend reports missing `.svelte` imports the old 7.0 one dropped (sveltejs/language-tools#3187). Numbers,
+including the dashboard's ~0.9 s regression against 7.0: `docs/guides/update-dependencies.md` § "The TypeScript
+migration". `--tsgo` picks `@typescript/native` before `tsrs`, so neither app may install both. `--tsgo` is still
+experimental, so TS 6 stays the gate.
 
-- **The `paths` mirror**: write-to-disk mode rebases tsconfig `paths` onto the emitted components but ignores
-  package.json subpath `imports` (sveltejs/language-tools#3142). Without a `paths` twin of `#lib/*`, every
-  `#lib/*.svelte` import fell back to the generic `*.svelte` module declaration: 46 false errors on desktop, and a
-  seeded `<StatusBadge status={12345} />` went unreported. Each app's tsconfig carries the twin; `tsconfig-paths-mirror`
-  (in `--fast`) fails when it drifts from `imports`.
-- **Parity evidence**: with the mirror, both modes report identical diagnostics on a clean tree and on seeded errors (a
-  `.ts` type error, a local `.svelte` error, a cross-component prop error, and an a11y warning), compared on
-  `--output machine` (2026-11-10). Only the summary's file count differs (442 vs 4,244): in `--tsgo` mode it counts
-  svelte-check's emit set plus files with diagnostics, so the TS 7 lane's success message leaves it out.
+- **svelte-check edits `node_modules`**: on TS 7.1 it blanks Svelte's ambient `declare module '*.svelte'` in the
+  installed Svelte package's type declarations on every run (`removeSvelteAmbientDeclarations`, on purpose: in its
+  program a missing component import must be an error). Typed ESLint (TS 6) used to type every `.svelte` import through
+  that same declaration, so after one svelte-check run in a checkout both `eslint-typecheck-*` lanes and
+  `dashboard-eslint` reported ~1,640 `no-unsafe-*` errors. So each app's `eslint-svelte-imports.d.ts`
+  (`apps/desktop/src/eslint-svelte-imports.d.ts` and the dashboard's twin) gives ESLint its own copy, under the `./`,
+  `../`, and `#lib/` prefixes, which TypeScript prefers over the prefixless `*.svelte` whether it's blanked or not.
+  `tsconfig.svelte-check.json` excludes that file: with it in svelte-check's program, seeded missing `.svelte` imports
+  went unreported (2 of 5 seeded errors dropped; svelte-check 4.8.1 + tsrs 7.1.0, 2026-12-21).
+- **The `paths` mirror**: the `--tsgo` backend resolves `#lib/*` through tsconfig `paths` but not package.json subpath
+  `imports` (sveltejs/language-tools#3142). Without the twin, desktop reports 12 false "Cannot find module" errors, all
+  extensionless `#lib` imports (svelte-check 4.8.1 + tsrs 7.1.0, 2026-12-21; on the old 7.0 backend it also silently
+  dropped prop checks). Each app's tsconfig carries the twin; `tsconfig-paths-mirror` (in `--fast`) fails when it drifts
+  from `imports`.
+- **Parity evidence**: tsrs 7.1.0 and TS 7.1.2 both print `--output machine` diagnostics identical to the TS 6 backstop
+  on both apps, on a clean tree (0/0) and on seeded errors (a `.ts` type error, a local `.svelte` error, a `#lib` prop
+  error, an extensionless `#lib` type import, a missing `.svelte` import in a `.ts` and in a `.svelte` file, and an a11y
+  warning), svelte-check 4.8.1, 2026-12-21. Only the summary's file count differs, so the TS 7 lane's success message
+  leaves it out.
 - **Reading the result**: all four lanes pass `--output machine` and take the error and warning counts from its
   `COMPLETED` line, failing when there's none. They used to search the prose for "0 warnings", which "10 warnings" also
   contains.
-- **Lift it**: drop the backstops once `--tsgo` leaves experimental and those issues close; drop the mirror once #3142
-  ships.
+- **Lift it**: drop the backstops once `--tsgo` leaves experimental; drop the mirror once #3142 ships; drop
+  `eslint-svelte-imports.d.ts` if svelte-check stops editing `node_modules` (or typed ESLint gets `.svelte` types from
+  elsewhere).
 
 **Decision**: every operational `cargo` command in checks passes `--locked`. **Why**: without it, cargo silently
 re-resolves `Cargo.lock` whenever upstream metadata shifts (a yank, a new transitive dep version). For a 1028-crate

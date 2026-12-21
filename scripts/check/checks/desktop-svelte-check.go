@@ -8,8 +8,9 @@ import (
 	"strconv"
 )
 
-// RunSvelteCheck runs svelte-check for type and a11y validation, on TypeScript 7
-// (`--tsgo`, the side-by-side `@typescript/native` package).
+// RunSvelteCheck runs svelte-check for type and a11y validation on tsrs, the Rust port
+// of TypeScript 7.1: `--tsgo` picks the app's `tsrs` devDependency and checks `.svelte`
+// files through `@sveltejs/ts-content-mapper` (`tsconfig.svelte-check.json`).
 //
 // Uses `typecheck:no-sync`, not the `typecheck` humans run standalone: the
 // `desktop-svelte-kit-sync` dependency already generated `.svelte-kit/`, and
@@ -30,7 +31,7 @@ func RunSvelteCheckTS6(ctx *CheckContext) (CheckResult, error) {
 // `<ts> COMPLETED 4244 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS`.
 var svelteCheckSummary = regexp.MustCompile(`COMPLETED (\d+) FILES (\d+) ERRORS (\d+) WARNINGS`)
 
-// runSvelteCheckLane runs one app's `typecheck:no-sync`, on TS 7 via `--tsgo` or on
+// runSvelteCheckLane runs one app's `typecheck:no-sync`, on tsrs via `--tsgo` or on
 // TS 6, and fails on any error or warning.
 //
 // It asks for `--output machine` and reads the counts off the summary line, failing
@@ -57,11 +58,10 @@ func runSvelteCheckLane(appDir string, tsgo bool) (CheckResult, error) {
 		return CheckResult{}, fmt.Errorf("svelte-check found %d %s\n%s", warnings, Pluralize(warnings, "warning", "warnings"), indentOutput(output))
 	}
 
-	// In `--tsgo` mode the summary's file count is svelte-check's own emit set plus
-	// any file with a diagnostic (442 against TS 6's 4,244 on desktop, 2026-11-10),
-	// not the program tsgo type-checked, so the message leaves it out.
+	// In `--tsgo` mode the summary's file count isn't quite the TS 6 program's (1,429
+	// against 1,422 on the dashboard, 2026-12-21), so the message leaves it out.
 	if tsgo {
-		return Success("No type errors or warnings on TypeScript 7 (--tsgo)"), nil
+		return Success("No type errors or warnings on tsrs (TypeScript 7.1, --tsgo)"), nil
 	}
 	return Success(fmt.Sprintf("%s %s checked on TypeScript 6, no errors or warnings",
 		FormatThousands(files), Pluralize(files, "file", "files"))), nil

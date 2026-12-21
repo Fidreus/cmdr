@@ -496,6 +496,7 @@ jobs:
               - 'apps/desktop/eslint.config.js'
               - 'apps/desktop/tsconfig.json'
               - 'apps/desktop/tsconfig.lint-svelte.json'
+              - 'apps/desktop/tsconfig.svelte-check.json'
               - 'pnpm-lock.yaml'
               - 'scripts/check.sh'
               - 'scripts/check/**'

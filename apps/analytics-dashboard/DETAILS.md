@@ -804,6 +804,9 @@ What's specific to this app's configs:
   `svelte-kit sync` has to run first; the `dashboard-eslint` check hard-fails when it's missing rather than let the
   rules quietly no-op. It also carries the website's `eslint-plugin-better-tailwindcss` rule set (`src/app.css` as the
   entry point); the rationale per rule is in `apps/website/DETAILS.md` § Tailwind class hygiene.
+- **svelte-check has its own tsconfig** (`tsconfig.svelte-check.json`): it runs on tsrs through a content mapper and
+  leaves out `src/eslint-svelte-imports.d.ts`, ESLint's own `.svelte` typing. Why: `scripts/check/checks/DETAILS.md` §
+  "svelte-check runs on TS 7 with a TS 6 backstop".
 - Config files (`vite.config.ts`, `vitest.config.ts`) lint with `disableTypeChecked`. `vitest.config.ts` sits outside
   the tsconfig include list, and adding them to the TS project purely to satisfy the linter would be the tail wagging
   the dog.

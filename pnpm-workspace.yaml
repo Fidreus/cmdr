@@ -19,7 +19,7 @@ packages:
 minimumReleaseAge: 4320
 
 # David approved skipping the 3-day window for tsrs 7.1.0 on 2026-12-21 (it runs the api-server
-# typecheck; `docs/guides/update-dependencies.md` § "The TypeScript migration"). Scoped to exactly
+# typecheck and both svelte-check lanes; `docs/guides/update-dependencies.md` § "The TypeScript migration"). Scoped to exactly
 # that version and its platform packages. Remove this block once 7.1.0 is three days old (after
 # 2026-12-21T18:41Z).
 minimumReleaseAgeExclude:

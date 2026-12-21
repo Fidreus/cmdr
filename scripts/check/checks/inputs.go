@@ -363,6 +363,7 @@ var svelteInputs = inputs(treeGlobs(frontendSourceRoots...), []string{
 	"apps/desktop/eslint.config.js",
 	"apps/desktop/tsconfig.json",
 	"apps/desktop/tsconfig.lint-svelte.json",
+	"apps/desktop/tsconfig.svelte-check.json",
 	"apps/desktop/knip.json",
 	"apps/desktop/.stylelintrc.mjs",
 	"pnpm-lock.yaml",
