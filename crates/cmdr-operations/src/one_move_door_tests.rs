@@ -512,6 +512,9 @@ async fn retry_and_wait(engine: &TestOperations, trace: &TraceSink, operation_id
 /// door never had one. A move that failed before it moved anything finishes in full.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_failed_router_move_that_moved_nothing_retries_in_full() {
+    if cmdr_fs::testing::is_root() {
+        return; // Root ignores the locked folder's 0o500, so nothing fails and there's no retry to test.
+    }
     let (fixture, engine, trace, operation_id) = failed_router_move(true).await;
     assert!(
         !fixture.dest().join("a.txt").exists(),
@@ -535,6 +538,9 @@ async fn a_failed_router_move_that_moved_nothing_retries_in_full() {
 /// some finds those gone and moves only the rest.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_failed_router_move_that_moved_some_retries_only_what_is_left() {
+    if cmdr_fs::testing::is_root() {
+        return; // Root ignores the locked folder's 0o500, so nothing fails and there's no retry to test.
+    }
     let (fixture, engine, trace, operation_id) = failed_router_move(false).await;
     assert!(
         fixture.dest().join("a.txt").exists(),
@@ -557,6 +563,9 @@ async fn a_failed_router_move_that_moved_some_retries_only_what_is_left() {
 /// A retry with nothing left to move refuses typed, and the failed row keeps its Retry.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_retry_with_every_source_gone_refuses_typed() {
+    if cmdr_fs::testing::is_root() {
+        return; // Root ignores the locked folder's 0o500, so nothing fails and there's no retry to test.
+    }
     let (fixture, engine, _trace, operation_id) = failed_router_move(false).await;
     std::fs::remove_file(fixture.dir.join("locked/c.txt")).expect("c is gone");
     std::fs::remove_file(fixture.dest().join("a.txt")).expect("a is gone from where the retry looks");
@@ -694,6 +703,9 @@ async fn a_boot_disk_move_waits_behind_a_copy_but_a_delete_does_not() {
 /// the retry keeps it for its own start to answer, rather than dropping it and finishing "clean".
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_retry_keeps_a_source_it_cannot_tell_about() {
+    if cmdr_fs::testing::is_root() {
+        return; // Root ignores the locked folder's 0o500, so nothing fails and there's no retry to test.
+    }
     use std::os::unix::fs::PermissionsExt;
     let (fixture, engine, trace, operation_id) = failed_router_move(true).await;
     let locked = fixture.dir.join("locked");
