@@ -218,7 +218,7 @@
   },
   "commands.viewToggleColumnTags.label": "Показать или скрыть колонку «Теги»",
   "@commands.viewToggleColumnTags.label": {
-    "sourceHash": "05c9061"
+    "sourceHash": "6fd3549"
   },
   "commands.viewToggleColumnTags.description": "Показать теги каждого объекта в отдельной колонке.",
   "@commands.viewToggleColumnTags.description": {
@@ -226,7 +226,7 @@
   },
   "commands.viewToggleColumnSize.label": "Показать или скрыть колонку «Размер»",
   "@commands.viewToggleColumnSize.label": {
-    "sourceHash": "6dd873a"
+    "sourceHash": "cb2e863"
   },
   "commands.viewToggleColumnSize.description": "Показать размер каждого файла и общий размер каждой папки.",
   "@commands.viewToggleColumnSize.description": {
@@ -234,7 +234,7 @@
   },
   "commands.viewToggleColumnDate.label": "Показать или скрыть колонку «Дата»",
   "@commands.viewToggleColumnDate.label": {
-    "sourceHash": "270ec37"
+    "sourceHash": "736a4b8"
   },
   "commands.viewToggleColumnDate.description": "Показать дату изменения, а при сортировке по дате создания или добавления — эту дату.",
   "@commands.viewToggleColumnDate.description": {
@@ -242,7 +242,7 @@
   },
   "commands.viewToggleColumnAttributes.label": "Показать или скрыть колонку «Атрибуты»",
   "@commands.viewToggleColumnAttributes.label": {
-    "sourceHash": "7005a78"
+    "sourceHash": "150235b"
   },
   "commands.viewToggleColumnAttributes.description": "Показать права доступа и флаги каждого объекта, например «Защита» или «Скрытый».",
   "@commands.viewToggleColumnAttributes.description": {
@@ -1255,6 +1255,14 @@
   "commands.tagsToggleRed.description": "Добавить или удалить красный тег Finder у выделенных файлов",
   "@commands.tagsToggleRed.description": {
     "sourceHash": "c6e0bee"
+  },
+  "commands.tagsEdit.label": "Теги…",
+  "@commands.tagsEdit.label": {
+    "sourceHash": "449cf54"
+  },
+  "commands.tagsEdit.description": "Добавить, удалить или переименовать теги Finder у выделенных файлов",
+  "@commands.tagsEdit.description": {
+    "sourceHash": "b09b954"
   },
   "commands.tagsToggleOrange.label": "Переключить оранжевый тег",
   "@commands.tagsToggleOrange.label": {

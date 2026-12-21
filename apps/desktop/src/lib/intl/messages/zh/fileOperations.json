@@ -583,6 +583,22 @@
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
   },
+  "fileOperations.transferProgress.scanTitleTag": "正在查找带有这个标签的项目…",
+  "@fileOperations.transferProgress.scanTitleTag": {
+    "sourceHash": "6e019d8"
+  },
+  "fileOperations.transferProgress.titleActiveTagRename": "正在重命名标签…",
+  "@fileOperations.transferProgress.titleActiveTagRename": {
+    "sourceHash": "6f41610"
+  },
+  "fileOperations.transferProgress.titleDoneTagRename": "{count, plural, =0 {没有重命名任何项目} other {已重命名 {countText} 个项目上的标签}}",
+  "@fileOperations.transferProgress.titleDoneTagRename": {
+    "sourceHash": "f17c959"
+  },
+  "fileOperations.transferProgress.tagRenameSkipped": "{count, plural, other {有 {countText} 个项目保持原样：Cmdr 读不到它们的标签，或者标签已经不在了。}}",
+  "@fileOperations.transferProgress.tagRenameSkipped": {
+    "sourceHash": "6651781"
+  },
   "fileOperations.transferProgress.scanTitleAttributes": "正在统计要更改的项目…",
   "@fileOperations.transferProgress.scanTitleAttributes": {
     "sourceHash": "608662d"

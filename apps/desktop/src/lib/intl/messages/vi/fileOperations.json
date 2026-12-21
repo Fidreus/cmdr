@@ -584,6 +584,22 @@
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
   },
+  "fileOperations.transferProgress.scanTitleTag": "Đang tìm các mục có thẻ này…",
+  "@fileOperations.transferProgress.scanTitleTag": {
+    "sourceHash": "6e019d8"
+  },
+  "fileOperations.transferProgress.titleActiveTagRename": "Đang đổi tên thẻ…",
+  "@fileOperations.transferProgress.titleActiveTagRename": {
+    "sourceHash": "6f41610"
+  },
+  "fileOperations.transferProgress.titleDoneTagRename": "{count, plural, =0 {Không đổi tên mục nào} other {Đã đổi tên thẻ trên {countText} mục}}",
+  "@fileOperations.transferProgress.titleDoneTagRename": {
+    "sourceHash": "f17c959"
+  },
+  "fileOperations.transferProgress.tagRenameSkipped": "{count, plural, other {{countText} mục vẫn giữ nguyên: Cmdr không đọc được thẻ của các mục đó, hoặc thẻ đã không còn.}}",
+  "@fileOperations.transferProgress.tagRenameSkipped": {
+    "sourceHash": "6651781"
+  },
   "fileOperations.transferProgress.scanTitleAttributes": "Đang đếm các mục cần thay đổi…",
   "@fileOperations.transferProgress.scanTitleAttributes": {
     "sourceHash": "608662d"

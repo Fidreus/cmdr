@@ -152,6 +152,10 @@
   "@ui.loadingIcon.readingTagsAmount": {
     "sourceHash": "edce3be"
   },
+  "ui.loadingIcon.readingTagsWhy": "Isso acontece porque seus arquivos estão ordenados por etiquetas.",
+  "@ui.loadingIcon.readingTagsWhy": {
+    "sourceHash": "10241fe"
+  },
   "ui.loadingIcon.readingTagsAria": "Lendo etiquetas",
   "@ui.loadingIcon.readingTagsAria": {
     "sourceHash": "42e0dd1"
@@ -435,6 +439,18 @@
   "ui.toolAsk.rollback.rest": "Uma parte já foi revertida, então esta reversão cuida do restante.",
   "@ui.toolAsk.rollback.rest": {
     "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.tagRename.title": "Renomear esta etiqueta em todos os lugares?",
+  "@ui.toolAsk.tagRename.title": {
+    "sourceHash": "3006409"
+  },
+  "ui.toolAsk.tagRename.body": "Isso renomeia a etiqueta {from} para {to} em todos os arquivos com essa etiqueta.",
+  "@ui.toolAsk.tagRename.body": {
+    "sourceHash": "306cd3e"
+  },
+  "ui.toolAsk.tagRename.reach": "O Cmdr busca a etiqueta neste disco inteiro, então isso pode alcançar arquivos fora das pastas que você tem abertas.",
+  "@ui.toolAsk.tagRename.reach": {
+    "sourceHash": "7123ac0"
   },
   "ui.toolAsk.rollback.safety": "Tudo o que mudou desde então, ou cujo lugar original está ocupado, fica onde está. Nada é substituído.",
   "@ui.toolAsk.rollback.safety": {

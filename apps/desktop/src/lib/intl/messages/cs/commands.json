@@ -218,7 +218,7 @@
   },
   "commands.viewToggleColumnTags.label": "Zobrazit nebo skrýt sloupec Značky",
   "@commands.viewToggleColumnTags.label": {
-    "sourceHash": "05c9061"
+    "sourceHash": "6fd3549"
   },
   "commands.viewToggleColumnTags.description": "Vypíše značky každé položky ve vlastním sloupci.",
   "@commands.viewToggleColumnTags.description": {
@@ -226,7 +226,7 @@
   },
   "commands.viewToggleColumnSize.label": "Zobrazit nebo skrýt sloupec Velikost",
   "@commands.viewToggleColumnSize.label": {
-    "sourceHash": "6dd873a"
+    "sourceHash": "cb2e863"
   },
   "commands.viewToggleColumnSize.description": "Zobrazí velikost každého souboru a celkovou velikost každé složky.",
   "@commands.viewToggleColumnSize.description": {
@@ -234,7 +234,7 @@
   },
   "commands.viewToggleColumnDate.label": "Zobrazit nebo skrýt sloupec Datum",
   "@commands.viewToggleColumnDate.label": {
-    "sourceHash": "270ec37"
+    "sourceHash": "736a4b8"
   },
   "commands.viewToggleColumnDate.description": "Zobrazí datum změny, nebo datum vytvoření či přidání, když podle něj řadíte.",
   "@commands.viewToggleColumnDate.description": {
@@ -242,7 +242,7 @@
   },
   "commands.viewToggleColumnAttributes.label": "Zobrazit nebo skrýt sloupec Atributy",
   "@commands.viewToggleColumnAttributes.label": {
-    "sourceHash": "7005a78"
+    "sourceHash": "150235b"
   },
   "commands.viewToggleColumnAttributes.description": "Zobrazí oprávnění a příznaky každé položky, například Zamčeno nebo Skryté.",
   "@commands.viewToggleColumnAttributes.description": {
@@ -1255,6 +1255,14 @@
   "commands.tagsToggleRed.description": "Přidá nebo odstraní červenou značku Finderu u vybraných souborů",
   "@commands.tagsToggleRed.description": {
     "sourceHash": "c6e0bee"
+  },
+  "commands.tagsEdit.label": "Značky…",
+  "@commands.tagsEdit.label": {
+    "sourceHash": "449cf54"
+  },
+  "commands.tagsEdit.description": "Přidá, odstraní nebo přejmenuje značky Finderu u vybraných souborů",
+  "@commands.tagsEdit.description": {
+    "sourceHash": "b09b954"
   },
   "commands.tagsToggleOrange.label": "Přidat nebo odstranit oranžovou značku",
   "@commands.tagsToggleOrange.label": {

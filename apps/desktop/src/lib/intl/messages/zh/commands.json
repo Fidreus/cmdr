@@ -216,33 +216,33 @@
   "@commands.viewToggleAutoColumnWidths.description": {
     "sourceHash": "7347328"
   },
-  "commands.viewToggleColumnTags.label": "显示或隐藏标签列",
+  "commands.viewToggleColumnTags.label": "切换标签列",
   "@commands.viewToggleColumnTags.label": {
-    "sourceHash": "05c9061"
+    "sourceHash": "6fd3549"
   },
   "commands.viewToggleColumnTags.description": "在单独的一列中列出每个项目的标签。",
   "@commands.viewToggleColumnTags.description": {
     "sourceHash": "e3d24df"
   },
-  "commands.viewToggleColumnSize.label": "显示或隐藏大小列",
+  "commands.viewToggleColumnSize.label": "切换大小列",
   "@commands.viewToggleColumnSize.label": {
-    "sourceHash": "6dd873a"
+    "sourceHash": "cb2e863"
   },
   "commands.viewToggleColumnSize.description": "显示每个文件的大小和每个文件夹的总大小。",
   "@commands.viewToggleColumnSize.description": {
     "sourceHash": "566e77e"
   },
-  "commands.viewToggleColumnDate.label": "显示或隐藏日期列",
+  "commands.viewToggleColumnDate.label": "切换日期列",
   "@commands.viewToggleColumnDate.label": {
-    "sourceHash": "270ec37"
+    "sourceHash": "736a4b8"
   },
   "commands.viewToggleColumnDate.description": "显示修改日期；按创建日期或添加日期排序时，显示相应的日期。",
   "@commands.viewToggleColumnDate.description": {
     "sourceHash": "30a0201"
   },
-  "commands.viewToggleColumnAttributes.label": "显示或隐藏属性列",
+  "commands.viewToggleColumnAttributes.label": "切换属性列",
   "@commands.viewToggleColumnAttributes.label": {
-    "sourceHash": "7005a78"
+    "sourceHash": "150235b"
   },
   "commands.viewToggleColumnAttributes.description": "显示每个项目的权限和标志，比如“已锁定”或“隐藏”。",
   "@commands.viewToggleColumnAttributes.description": {
@@ -1255,6 +1255,14 @@
   "commands.tagsToggleRed.description": "在所选文件上添加或移除 Finder 红色标签",
   "@commands.tagsToggleRed.description": {
     "sourceHash": "c6e0bee"
+  },
+  "commands.tagsEdit.label": "标签…",
+  "@commands.tagsEdit.label": {
+    "sourceHash": "449cf54"
+  },
+  "commands.tagsEdit.description": "在所选文件上添加、移除或重命名 Finder 标签",
+  "@commands.tagsEdit.description": {
+    "sourceHash": "b09b954"
   },
   "commands.tagsToggleOrange.label": "切换橙色标签",
   "@commands.tagsToggleOrange.label": {

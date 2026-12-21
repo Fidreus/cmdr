@@ -287,21 +287,21 @@
   "@menu.view.columns": {
     "sourceHash": "53aade7"
   },
-  "menu.view.column.tags": "Taggar",
+  "menu.view.column.tags": "Visa kolumnen Taggar",
   "@menu.view.column.tags": {
-    "sourceHash": "1331275"
+    "sourceHash": "3fc162b"
   },
-  "menu.view.column.size": "Storlek",
+  "menu.view.column.size": "Visa kolumnen Storlek",
   "@menu.view.column.size": {
-    "sourceHash": "1af8519"
+    "sourceHash": "af591cc"
   },
-  "menu.view.column.date": "Datum",
+  "menu.view.column.date": "Visa kolumnen Datum",
   "@menu.view.column.date": {
-    "sourceHash": "99c40ab"
+    "sourceHash": "a648f10"
   },
-  "menu.view.column.attributes": "Attribut",
+  "menu.view.column.attributes": "Visa kolumnen Attribut",
   "@menu.view.column.attributes": {
-    "sourceHash": "4b0ed88"
+    "sourceHash": "ccf9788"
   },
   "menu.view.autoColumnWidths": "Automatisk kolumnbredd",
   "@menu.view.autoColumnWidths": {
@@ -850,6 +850,10 @@
   "menu.file.multiRename": "Massbyt namn…",
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
+  },
+  "menu.file.tags": "Taggar…",
+  "@menu.file.tags": {
+    "sourceHash": "449cf54"
   },
   "menu.file.changeAttributes": "Ändra attribut…",
   "@menu.file.changeAttributes": {

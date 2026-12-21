@@ -1262,6 +1262,14 @@
   "@fileExplorer.columns.resizeHandleLabel": {
     "sourceHash": "96b2140"
   },
+  "fileExplorer.columns.movedAnnouncement": "Spalte {column} jetzt an Position {position} von {count}",
+  "@fileExplorer.columns.movedAnnouncement": {
+    "sourceHash": "a9d7d9f"
+  },
+  "fileExplorer.columns.nameStaysFirst": "Die Spalte „Name“ steht immer an erster Stelle",
+  "@fileExplorer.columns.nameStaysFirst": {
+    "sourceHash": "67a6caa"
+  },
   "fileExplorer.columns.gitTitle": "Git-Status jeder Datei",
   "@fileExplorer.columns.gitTitle": {
     "sourceHash": "c4cc002"
@@ -2581,6 +2589,184 @@
   "fileExplorer.tags.skipped": "{count, plural, one {Cmdr hat die Tags eines Objekts unverändert gelassen, weil es die vorhandenen Tags nicht lesen konnte. Prüfe, ob du das Objekt öffnen kannst, oder füge den Tag im Finder hinzu.} other {Cmdr hat die Tags von {countText} Objekten unverändert gelassen, weil es die vorhandenen Tags nicht lesen konnte. Prüfe, ob du die Objekte öffnen kannst, oder füge den Tag im Finder hinzu.}}",
   "@fileExplorer.tags.skipped": {
     "sourceHash": "31363ee"
+  },
+  "fileExplorer.tagEditor.title": "Tags",
+  "@fileExplorer.tagEditor.title": {
+    "sourceHash": "1331275",
+    "sameAsSourceJustification": "Tags is the German Finder's own word for tags (Ablage > Tags …); terms.json tag ruling."
+  },
+  "fileExplorer.tagEditor.ariaLabel": "Tags: {subtitle}",
+  "@fileExplorer.tagEditor.ariaLabel": {
+    "sourceHash": "7987bfb"
+  },
+  "fileExplorer.tagEditor.selectedCount": "{countText} ausgewählt",
+  "@fileExplorer.tagEditor.selectedCount": {
+    "sourceHash": "cb4c268"
+  },
+  "fileExplorer.tagEditor.placeholder": "Tag hinzufügen oder suchen",
+  "@fileExplorer.tagEditor.placeholder": {
+    "sourceHash": "1e9ca34"
+  },
+  "fileExplorer.tagEditor.fieldLabel": "Tag-Name",
+  "@fileExplorer.tagEditor.fieldLabel": {
+    "sourceHash": "1ace926"
+  },
+  "fileExplorer.tagEditor.listLabel": "Tags",
+  "@fileExplorer.tagEditor.listLabel": {
+    "sourceHash": "1331275",
+    "sameAsSourceJustification": "Tags is the German Finder's own word for tags; terms.json tag ruling, same as fileExplorer.columns.tags."
+  },
+  "fileExplorer.tagEditor.reading": "Tags werden gelesen …",
+  "@fileExplorer.tagEditor.reading": {
+    "sourceHash": "c4a8191"
+  },
+  "fileExplorer.tagEditor.stillReading": "Die Tags dieser Objekte werden noch gelesen. Änderungen warten, bis die Tags aller Objekte da sind.",
+  "@fileExplorer.tagEditor.stillReading": {
+    "sourceHash": "d288ead"
+  },
+  "fileExplorer.tagEditor.retry": "Erneut versuchen",
+  "@fileExplorer.tagEditor.retry": {
+    "sourceHash": "d8b8392"
+  },
+  "fileExplorer.tagEditor.noTags": "Keine passenden Tags",
+  "@fileExplorer.tagEditor.noTags": {
+    "sourceHash": "bdca923"
+  },
+  "fileExplorer.tagEditor.create": "„{name}“ erstellen",
+  "@fileExplorer.tagEditor.create": {
+    "sourceHash": "8da3d73"
+  },
+  "fileExplorer.tagEditor.newTagColor": "Farbe für den neuen Tag",
+  "@fileExplorer.tagEditor.newTagColor": {
+    "sourceHash": "6c567a3"
+  },
+  "fileExplorer.tagEditor.colorNone": "Keine Farbe",
+  "@fileExplorer.tagEditor.colorNone": {
+    "sourceHash": "e3a821f"
+  },
+  "fileExplorer.tagEditor.onAll": "Alle {countText}",
+  "@fileExplorer.tagEditor.onAll": {
+    "sourceHash": "404a03a"
+  },
+  "fileExplorer.tagEditor.onSome": "{countText} von {totalText}",
+  "@fileExplorer.tagEditor.onSome": {
+    "sourceHash": "727c965"
+  },
+  "fileExplorer.tagEditor.addTo": "{count, plural, one {Zu einem hinzufügen} other {Zu {countText} hinzufügen}}",
+  "@fileExplorer.tagEditor.addTo": {
+    "sourceHash": "d440ac7"
+  },
+  "fileExplorer.tagEditor.removeFrom": "{count, plural, one {Von einem entfernen} other {Von {countText} entfernen}}",
+  "@fileExplorer.tagEditor.removeFrom": {
+    "sourceHash": "cc32d31"
+  },
+  "fileExplorer.tagEditor.pending": "{adds, plural, =0 {{removes, plural, one {Einen Tag entfernen} other {{removesText} Tags entfernen}}} one {{removes, plural, =0 {Einen Tag hinzufügen} one {Einen Tag hinzufügen, einen entfernen} other {Einen Tag hinzufügen, {removesText} entfernen}}} other {{removes, plural, =0 {{addsText} Tags hinzufügen} one {{addsText} Tags hinzufügen, einen entfernen} other {{addsText} Tags hinzufügen, {removesText} entfernen}}}}",
+  "@fileExplorer.tagEditor.pending": {
+    "sourceHash": "7883167"
+  },
+  "fileExplorer.tagEditor.hintApply": "Enter wendet an, esc bricht ab",
+  "@fileExplorer.tagEditor.hintApply": {
+    "sourceHash": "e88ce33"
+  },
+  "fileExplorer.tagEditor.hintPick": "Enter wählt den Treffer, {createKey} erstellt",
+  "@fileExplorer.tagEditor.hintPick": {
+    "sourceHash": "87fb8ff"
+  },
+  "fileExplorer.tagEditor.unreadable": "{count, plural, one {Cmdr kann die Tags eines Objekts nicht lesen, deshalb bleibt es unverändert.} other {Cmdr kann die Tags von {countText} Objekten nicht lesen, deshalb bleiben sie unverändert.}}",
+  "@fileExplorer.tagEditor.unreadable": {
+    "sourceHash": "202410c"
+  },
+  "fileExplorer.tagEditor.applied": "{count, plural, one {Tags von einem Objekt geändert.} other {Tags von {countText} Objekten geändert.}}",
+  "@fileExplorer.tagEditor.applied": {
+    "sourceHash": "eb99df6"
+  },
+  "fileExplorer.tagEditor.undo": "Widerrufen",
+  "@fileExplorer.tagEditor.undo": {
+    "sourceHash": "a8283ad"
+  },
+  "fileExplorer.tagEditor.undone": "Vorherige Tags wiederhergestellt.",
+  "@fileExplorer.tagEditor.undone": {
+    "sourceHash": "c227ac8"
+  },
+  "fileExplorer.tagRename.title": "Tag umbenennen",
+  "@fileExplorer.tagRename.title": {
+    "sourceHash": "40ab1c3"
+  },
+  "fileExplorer.tagRename.newNameFor": "Neuer Name für „{name}“",
+  "@fileExplorer.tagRename.newNameFor": {
+    "sourceHash": "25c969c"
+  },
+  "fileExplorer.tagRename.where": "Bereich",
+  "@fileExplorer.tagRename.where": {
+    "sourceHash": "1daaa38"
+  },
+  "fileExplorer.tagRename.scopeFolder": "Dieser Ordner",
+  "@fileExplorer.tagRename.scopeFolder": {
+    "sourceHash": "ab7db04"
+  },
+  "fileExplorer.tagRename.scopeFolderNote": "Die Objekte direkt in {folder}",
+  "@fileExplorer.tagRename.scopeFolderNote": {
+    "sourceHash": "56ac25d"
+  },
+  "fileExplorer.tagRename.scopeInside": "Dieser Ordner und alles darin",
+  "@fileExplorer.tagRename.scopeInside": {
+    "sourceHash": "c83f3a4"
+  },
+  "fileExplorer.tagRename.scopeInsideNote": "{folder} und alle Ordner darin",
+  "@fileExplorer.tagRename.scopeInsideNote": {
+    "sourceHash": "5555df3"
+  },
+  "fileExplorer.tagRename.scopeSpotlight": "Überall auf diesem Laufwerk",
+  "@fileExplorer.tagRename.scopeSpotlight": {
+    "sourceHash": "d81456d"
+  },
+  "fileExplorer.tagRename.scopeSpotlightNote": "Spotlight findet die Objekte. Freigaben, andere Laufwerke und Ordner, die Spotlight nicht indiziert, sind nicht enthalten.",
+  "@fileExplorer.tagRename.scopeSpotlightNote": {
+    "sourceHash": "7710ab8"
+  },
+  "fileExplorer.tagRename.counting": "Wird gezählt …",
+  "@fileExplorer.tagRename.counting": {
+    "sourceHash": "f323a66"
+  },
+  "fileExplorer.tagRename.cantCount": "Dieser Bereich lässt sich hier nicht durchsuchen. Wähle einen anderen Bereich.",
+  "@fileExplorer.tagRename.cantCount": {
+    "sourceHash": "25017c7"
+  },
+  "fileExplorer.tagRename.spotlightTimedOut": "Spotlight hat zu lange für eine Antwort gebraucht, deshalb wurde die Suche gestoppt. Versuche es erneut oder wähle einen anderen Bereich.",
+  "@fileExplorer.tagRename.spotlightTimedOut": {
+    "sourceHash": "08a97d0"
+  },
+  "fileExplorer.tagRename.spotlightUnavailable": "Spotlight konnte dieses Laufwerk nicht durchsuchen. Wähle einen anderen Bereich.",
+  "@fileExplorer.tagRename.spotlightUnavailable": {
+    "sourceHash": "acb5bff"
+  },
+  "fileExplorer.tagRename.couldNotCount": "Die Objekte hier ließen sich nicht zählen: Das Laufwerk antwortet vielleicht nicht mehr. Versuche es erneut.",
+  "@fileExplorer.tagRename.couldNotCount": {
+    "sourceHash": "d3468d7"
+  },
+  "fileExplorer.tagRename.found": "{count, plural, =0 {Hier hat kein Objekt den Tag „{name}“.} one {Ein Objekt hat den Tag „{name}“.} other {{countText} Objekte haben den Tag „{name}“.}}",
+  "@fileExplorer.tagRename.found": {
+    "sourceHash": "154042b"
+  },
+  "fileExplorer.tagRename.mergeWarning": "{count, plural, =0 {„{name}“ gibt es bereits, deshalb führt das Umbenennen beide zu einem Tag zusammen, in der Farbe des vorhandenen Tags ({colorName}).} one {„{name}“ gibt es bereits, auch bei einem Objekt hier. Das Umbenennen führt beide zu einem Tag zusammen, in der Farbe des vorhandenen Tags ({colorName}).} other {„{name}“ gibt es bereits, auch bei {countText} Objekten hier. Das Umbenennen führt beide zu einem Tag zusammen, in der Farbe des vorhandenen Tags ({colorName}).}}",
+  "@fileExplorer.tagRename.mergeWarning": {
+    "sourceHash": "ec28852"
+  },
+  "fileExplorer.tagRename.outsideNote": "Objekte außerhalb dieses Bereichs behalten „{name}“, und die Tag-Liste im Finder ändert sich nicht.",
+  "@fileExplorer.tagRename.outsideNote": {
+    "sourceHash": "0650178"
+  },
+  "fileExplorer.tagRename.cancel": "Abbrechen",
+  "@fileExplorer.tagRename.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "fileExplorer.tagRename.confirm": "{count, plural, one {Bei einem Objekt umbenennen} other {Bei {countText} Objekten umbenennen}}",
+  "@fileExplorer.tagRename.confirm": {
+    "sourceHash": "a92c122"
+  },
+  "fileExplorer.tagRename.confirmUncounted": "Umbenennen",
+  "@fileExplorer.tagRename.confirmUncounted": {
+    "sourceHash": "3064d79"
   },
   "fileExplorer.errorPane.reviewLinkSignIn": "Anmeldung prüfen",
   "@fileExplorer.errorPane.reviewLinkSignIn": {

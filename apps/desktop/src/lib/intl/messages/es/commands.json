@@ -218,7 +218,7 @@
   },
   "commands.viewToggleColumnTags.label": "Mostrar u ocultar la columna Etiquetas",
   "@commands.viewToggleColumnTags.label": {
-    "sourceHash": "05c9061"
+    "sourceHash": "6fd3549"
   },
   "commands.viewToggleColumnTags.description": "Muestra las etiquetas de cada elemento en su propia columna.",
   "@commands.viewToggleColumnTags.description": {
@@ -226,7 +226,7 @@
   },
   "commands.viewToggleColumnSize.label": "Mostrar u ocultar la columna Tamaño",
   "@commands.viewToggleColumnSize.label": {
-    "sourceHash": "6dd873a"
+    "sourceHash": "cb2e863"
   },
   "commands.viewToggleColumnSize.description": "Muestra el tamaño de cada archivo y el total de cada carpeta.",
   "@commands.viewToggleColumnSize.description": {
@@ -234,7 +234,7 @@
   },
   "commands.viewToggleColumnDate.label": "Mostrar u ocultar la columna Fecha",
   "@commands.viewToggleColumnDate.label": {
-    "sourceHash": "270ec37"
+    "sourceHash": "736a4b8"
   },
   "commands.viewToggleColumnDate.description": "Muestra la fecha de modificación, o la de creación o de inclusión cuando ordenas por ella.",
   "@commands.viewToggleColumnDate.description": {
@@ -242,7 +242,7 @@
   },
   "commands.viewToggleColumnAttributes.label": "Mostrar u ocultar la columna Atributos",
   "@commands.viewToggleColumnAttributes.label": {
-    "sourceHash": "7005a78"
+    "sourceHash": "150235b"
   },
   "commands.viewToggleColumnAttributes.description": "Muestra los permisos y las marcas de cada elemento, como bloqueado u oculto.",
   "@commands.viewToggleColumnAttributes.description": {
@@ -1255,6 +1255,14 @@
   "commands.tagsToggleRed.description": "Añade o quita la etiqueta Rojo del Finder en los archivos seleccionados",
   "@commands.tagsToggleRed.description": {
     "sourceHash": "c6e0bee"
+  },
+  "commands.tagsEdit.label": "Etiquetas…",
+  "@commands.tagsEdit.label": {
+    "sourceHash": "449cf54"
+  },
+  "commands.tagsEdit.description": "Añade, quita o renombra etiquetas del Finder en los archivos seleccionados",
+  "@commands.tagsEdit.description": {
+    "sourceHash": "b09b954"
   },
   "commands.tagsToggleOrange.label": "Alternar etiqueta Naranja",
   "@commands.tagsToggleOrange.label": {

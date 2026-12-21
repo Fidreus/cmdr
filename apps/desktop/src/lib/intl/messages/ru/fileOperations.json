@@ -584,6 +584,22 @@
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
   },
+  "fileOperations.transferProgress.scanTitleTag": "Поиск объектов с тегом…",
+  "@fileOperations.transferProgress.scanTitleTag": {
+    "sourceHash": "6e019d8"
+  },
+  "fileOperations.transferProgress.titleActiveTagRename": "Переименование тега…",
+  "@fileOperations.transferProgress.titleActiveTagRename": {
+    "sourceHash": "6f41610"
+  },
+  "fileOperations.transferProgress.titleDoneTagRename": "{count, plural, =0 {Ничего не переименовано} =1 {Тег переименован у одного объекта} one {Тег переименован у {countText} объекта} few {Тег переименован у {countText} объектов} many {Тег переименован у {countText} объектов} other {Тег переименован у {countText} объекта}}",
+  "@fileOperations.transferProgress.titleDoneTagRename": {
+    "sourceHash": "f17c959"
+  },
+  "fileOperations.transferProgress.tagRenameSkipped": "{count, plural, =1 {Один объект остался без изменений: Cmdr не удалось прочитать его теги, или этого тега на нем уже не было.} one {{countText} объект остался без изменений: Cmdr не удалось прочитать их теги, или этого тега на них уже не было.} few {{countText} объекта остались без изменений: Cmdr не удалось прочитать их теги, или этого тега на них уже не было.} many {{countText} объектов остались без изменений: Cmdr не удалось прочитать их теги, или этого тега на них уже не было.} other {{countText} объекта остались без изменений: Cmdr не удалось прочитать их теги, или этого тега на них уже не было.}}",
+  "@fileOperations.transferProgress.tagRenameSkipped": {
+    "sourceHash": "6651781"
+  },
   "fileOperations.transferProgress.scanTitleAttributes": "Подсчет объектов для изменения…",
   "@fileOperations.transferProgress.scanTitleAttributes": {
     "sourceHash": "608662d"

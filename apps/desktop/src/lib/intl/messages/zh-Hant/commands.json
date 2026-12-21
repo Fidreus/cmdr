@@ -216,33 +216,33 @@
   "@commands.viewToggleAutoColumnWidths.description": {
     "sourceHash": "7347328"
   },
-  "commands.viewToggleColumnTags.label": "顯示或隱藏「標籤」直欄",
+  "commands.viewToggleColumnTags.label": "切換「標籤」直欄",
   "@commands.viewToggleColumnTags.label": {
-    "sourceHash": "05c9061"
+    "sourceHash": "6fd3549"
   },
   "commands.viewToggleColumnTags.description": "在獨立的直欄中列出每個項目的標籤。",
   "@commands.viewToggleColumnTags.description": {
     "sourceHash": "e3d24df"
   },
-  "commands.viewToggleColumnSize.label": "顯示或隱藏「大小」直欄",
+  "commands.viewToggleColumnSize.label": "切換「大小」直欄",
   "@commands.viewToggleColumnSize.label": {
-    "sourceHash": "6dd873a"
+    "sourceHash": "cb2e863"
   },
   "commands.viewToggleColumnSize.description": "顯示每個檔案的大小，以及每個資料夾的總大小。",
   "@commands.viewToggleColumnSize.description": {
     "sourceHash": "566e77e"
   },
-  "commands.viewToggleColumnDate.label": "顯示或隱藏「日期」直欄",
+  "commands.viewToggleColumnDate.label": "切換「日期」直欄",
   "@commands.viewToggleColumnDate.label": {
-    "sourceHash": "270ec37"
+    "sourceHash": "736a4b8"
   },
   "commands.viewToggleColumnDate.description": "顯示修改日期。如果你依製作日期或加入日期排序，就改為顯示那個日期。",
   "@commands.viewToggleColumnDate.description": {
     "sourceHash": "30a0201"
   },
-  "commands.viewToggleColumnAttributes.label": "顯示或隱藏「屬性」直欄",
+  "commands.viewToggleColumnAttributes.label": "切換「屬性」直欄",
   "@commands.viewToggleColumnAttributes.label": {
-    "sourceHash": "7005a78"
+    "sourceHash": "150235b"
   },
   "commands.viewToggleColumnAttributes.description": "顯示每個項目的權限和旗標，例如「已鎖定」或「隱藏」。",
   "@commands.viewToggleColumnAttributes.description": {
@@ -1255,6 +1255,14 @@
   "commands.tagsToggleRed.description": "在選取的檔案上加上或移除 Finder 的紅色標籤",
   "@commands.tagsToggleRed.description": {
     "sourceHash": "c6e0bee"
+  },
+  "commands.tagsEdit.label": "標籤⋯",
+  "@commands.tagsEdit.label": {
+    "sourceHash": "449cf54"
+  },
+  "commands.tagsEdit.description": "在選取的檔案上加上、移除或重新命名 Finder 標籤",
+  "@commands.tagsEdit.description": {
+    "sourceHash": "b09b954"
   },
   "commands.tagsToggleOrange.label": "切換橙色標籤",
   "@commands.tagsToggleOrange.label": {

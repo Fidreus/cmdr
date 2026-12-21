@@ -288,23 +288,21 @@
   "@menu.view.columns": {
     "sourceHash": "53aade7"
   },
-  "menu.view.column.tags": "Tags",
+  "menu.view.column.tags": "Afficher la colonne Tags",
   "@menu.view.column.tags": {
-    "sourceHash": "1331275",
-    "sameAsSourceJustification": "French Finder names the tags row Tags; same word as the column header fileExplorer.columns.tags and menu.tag.rowLabel."
+    "sourceHash": "3fc162b"
   },
-  "menu.view.column.size": "Taille",
+  "menu.view.column.size": "Afficher la colonne Taille",
   "@menu.view.column.size": {
-    "sourceHash": "1af8519"
+    "sourceHash": "af591cc"
   },
-  "menu.view.column.date": "Date",
+  "menu.view.column.date": "Afficher la colonne Date",
   "@menu.view.column.date": {
-    "sourceHash": "99c40ab",
-    "sameAsSourceJustification": "Date is the same word in French (Finder’s Date de modification family; shipped multiRename.mediaEditor.preset.date)."
+    "sourceHash": "a648f10"
   },
-  "menu.view.column.attributes": "Attributs",
+  "menu.view.column.attributes": "Afficher la colonne Attributs",
   "@menu.view.column.attributes": {
-    "sourceHash": "4b0ed88"
+    "sourceHash": "ccf9788"
   },
   "menu.view.autoColumnWidths": "Largeur automatique des colonnes",
   "@menu.view.autoColumnWidths": {
@@ -856,6 +854,11 @@
   "menu.file.multiRename": "Renommer par lot…",
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
+  },
+  "menu.file.tags": "Tags…",
+  "@menu.file.tags": {
+    "sourceHash": "449cf54",
+    "sameAsSourceJustification": "French Finder says “Tags…” for its File menu tag item, the same word as `menu.tag.rowLabel` (Tags)."
   },
   "menu.file.changeAttributes": "Modifier les attributs…",
   "@menu.file.changeAttributes": {

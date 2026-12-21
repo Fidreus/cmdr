@@ -152,6 +152,10 @@
   "@ui.loadingIcon.readingTagsAmount": {
     "sourceHash": "edce3be"
   },
+  "ui.loadingIcon.readingTagsWhy": "Dit komt doordat je bestanden op tags gesorteerd zijn.",
+  "@ui.loadingIcon.readingTagsWhy": {
+    "sourceHash": "10241fe"
+  },
   "ui.loadingIcon.readingTagsAria": "Tags lezen",
   "@ui.loadingIcon.readingTagsAria": {
     "sourceHash": "42e0dd1"
@@ -435,6 +439,18 @@
   "ui.toolAsk.rollback.rest": "Een deel is al teruggedraaid, dus nu wordt de rest teruggedraaid.",
   "@ui.toolAsk.rollback.rest": {
     "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.tagRename.title": "Naam van deze tag overal wijzigen?",
+  "@ui.toolAsk.tagRename.title": {
+    "sourceHash": "3006409"
+  },
+  "ui.toolAsk.tagRename.body": "Dit wijzigt de naam van de tag {from} in {to}, op elk bestand met die tag.",
+  "@ui.toolAsk.tagRename.body": {
+    "sourceHash": "306cd3e"
+  },
+  "ui.toolAsk.tagRename.reach": "Cmdr doorzoekt deze hele schijf op de tag, dus dit kan bestanden raken buiten de mappen die je open hebt.",
+  "@ui.toolAsk.tagRename.reach": {
+    "sourceHash": "7123ac0"
   },
   "ui.toolAsk.rollback.safety": "Wat sindsdien is veranderd, of waarvan de oude plek bezet is, blijft staan. Er wordt niets overschreven.",
   "@ui.toolAsk.rollback.safety": {

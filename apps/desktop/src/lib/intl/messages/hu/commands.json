@@ -216,33 +216,33 @@
   "@commands.viewToggleAutoColumnWidths.description": {
     "sourceHash": "7347328"
   },
-  "commands.viewToggleColumnTags.label": "Címkék oszlop megjelenítése vagy elrejtése",
+  "commands.viewToggleColumnTags.label": "Címkék oszlop ki-be",
   "@commands.viewToggleColumnTags.label": {
-    "sourceHash": "05c9061"
+    "sourceHash": "6fd3549"
   },
   "commands.viewToggleColumnTags.description": "Minden elem címkéit külön oszlopban sorolja fel.",
   "@commands.viewToggleColumnTags.description": {
     "sourceHash": "e3d24df"
   },
-  "commands.viewToggleColumnSize.label": "Méret oszlop megjelenítése vagy elrejtése",
+  "commands.viewToggleColumnSize.label": "Méret oszlop ki-be",
   "@commands.viewToggleColumnSize.label": {
-    "sourceHash": "6dd873a"
+    "sourceHash": "cb2e863"
   },
   "commands.viewToggleColumnSize.description": "Megjeleníti minden fájl méretét és minden mappa teljes méretét.",
   "@commands.viewToggleColumnSize.description": {
     "sourceHash": "566e77e"
   },
-  "commands.viewToggleColumnDate.label": "Dátum oszlop megjelenítése vagy elrejtése",
+  "commands.viewToggleColumnDate.label": "Dátum oszlop ki-be",
   "@commands.viewToggleColumnDate.label": {
-    "sourceHash": "270ec37"
+    "sourceHash": "736a4b8"
   },
   "commands.viewToggleColumnDate.description": "Megjeleníti a módosítás dátumát, vagy a létrehozás, illetve a hozzáadás dátumát, ha aszerint rendezel.",
   "@commands.viewToggleColumnDate.description": {
     "sourceHash": "30a0201"
   },
-  "commands.viewToggleColumnAttributes.label": "Attribútumok oszlop megjelenítése vagy elrejtése",
+  "commands.viewToggleColumnAttributes.label": "Attribútumok oszlop ki-be",
   "@commands.viewToggleColumnAttributes.label": {
-    "sourceHash": "7005a78"
+    "sourceHash": "150235b"
   },
   "commands.viewToggleColumnAttributes.description": "Megjeleníti minden elem engedélyeit és jelzőit (például zárolt vagy rejtett).",
   "@commands.viewToggleColumnAttributes.description": {
@@ -1255,6 +1255,14 @@
   "commands.tagsToggleRed.description": "Hozzáadja vagy eltávolítja a Piros Finder-címkét a kijelölt fájlokról",
   "@commands.tagsToggleRed.description": {
     "sourceHash": "c6e0bee"
+  },
+  "commands.tagsEdit.label": "Címkék…",
+  "@commands.tagsEdit.label": {
+    "sourceHash": "449cf54"
+  },
+  "commands.tagsEdit.description": "Hozzáad, eltávolít vagy átnevez Finder-címkéket a kijelölt fájlokon",
+  "@commands.tagsEdit.description": {
+    "sourceHash": "b09b954"
   },
   "commands.tagsToggleOrange.label": "Narancs címke be-/kikapcsolása",
   "@commands.tagsToggleOrange.label": {

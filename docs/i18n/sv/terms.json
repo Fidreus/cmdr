@@ -2841,7 +2841,9 @@
       "massbytet av namn",
       "namnmönster",
       "namnbytt",
-      "döptes om"
+      "döptes om",
+      "byt taggnamn",
+      "bytte taggnamn"
     ],
     "avoid": [
       {

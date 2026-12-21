@@ -216,33 +216,33 @@
   "@commands.viewToggleAutoColumnWidths.description": {
     "sourceHash": "7347328"
   },
-  "commands.viewToggleColumnTags.label": "Hiển thị hoặc ẩn cột Thẻ",
+  "commands.viewToggleColumnTags.label": "Bật/tắt cột Thẻ",
   "@commands.viewToggleColumnTags.label": {
-    "sourceHash": "05c9061"
+    "sourceHash": "6fd3549"
   },
   "commands.viewToggleColumnTags.description": "Liệt kê thẻ của từng mục trong một cột riêng.",
   "@commands.viewToggleColumnTags.description": {
     "sourceHash": "e3d24df"
   },
-  "commands.viewToggleColumnSize.label": "Hiển thị hoặc ẩn cột Kích cỡ",
+  "commands.viewToggleColumnSize.label": "Bật/tắt cột Kích cỡ",
   "@commands.viewToggleColumnSize.label": {
-    "sourceHash": "6dd873a"
+    "sourceHash": "cb2e863"
   },
   "commands.viewToggleColumnSize.description": "Hiển thị kích cỡ của từng tệp và tổng kích cỡ của từng thư mục.",
   "@commands.viewToggleColumnSize.description": {
     "sourceHash": "566e77e"
   },
-  "commands.viewToggleColumnDate.label": "Hiển thị hoặc ẩn cột Ngày",
+  "commands.viewToggleColumnDate.label": "Bật/tắt cột Ngày",
   "@commands.viewToggleColumnDate.label": {
-    "sourceHash": "270ec37"
+    "sourceHash": "736a4b8"
   },
   "commands.viewToggleColumnDate.description": "Hiển thị ngày sửa đổi, hoặc ngày tạo hay ngày thêm khi bạn sắp xếp theo ngày đó.",
   "@commands.viewToggleColumnDate.description": {
     "sourceHash": "30a0201"
   },
-  "commands.viewToggleColumnAttributes.label": "Hiển thị hoặc ẩn cột Thuộc tính",
+  "commands.viewToggleColumnAttributes.label": "Bật/tắt cột Thuộc tính",
   "@commands.viewToggleColumnAttributes.label": {
-    "sourceHash": "7005a78"
+    "sourceHash": "150235b"
   },
   "commands.viewToggleColumnAttributes.description": "Hiển thị quyền và cờ của từng mục, như bị khóa hay ẩn.",
   "@commands.viewToggleColumnAttributes.description": {
@@ -1255,6 +1255,14 @@
   "commands.tagsToggleRed.description": "Thêm hoặc gỡ bỏ thẻ Finder Đỏ trên các tệp đã chọn",
   "@commands.tagsToggleRed.description": {
     "sourceHash": "c6e0bee"
+  },
+  "commands.tagsEdit.label": "Thẻ…",
+  "@commands.tagsEdit.label": {
+    "sourceHash": "449cf54"
+  },
+  "commands.tagsEdit.description": "Thêm, gỡ bỏ hoặc đổi tên thẻ Finder trên các tệp đã chọn",
+  "@commands.tagsEdit.description": {
+    "sourceHash": "b09b954"
   },
   "commands.tagsToggleOrange.label": "Bật/tắt thẻ Cam",
   "@commands.tagsToggleOrange.label": {

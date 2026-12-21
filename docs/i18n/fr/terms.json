@@ -530,7 +530,7 @@
     "sources": "macOS AppKit (NSStillCameraTemplate → appareil photo); MS terminology FRA"
   },
   "cancel": {
-    "accept": ["annulé", "annulation", "annulez"],
+    "accept": ["annulé", "annulation", "annulez", "annule"],
     "chosen": "Annuler",
     "confidence": "high",
     "forms": "status Annulé; a panel title names the subject: Opération annulée",

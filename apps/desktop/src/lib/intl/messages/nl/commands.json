@@ -217,33 +217,33 @@
   "@commands.viewToggleAutoColumnWidths.description": {
     "sourceHash": "7347328"
   },
-  "commands.viewToggleColumnTags.label": "Toon of verberg de kolom Tags",
+  "commands.viewToggleColumnTags.label": "Kolom Tags aan/uit",
   "@commands.viewToggleColumnTags.label": {
-    "sourceHash": "05c9061"
+    "sourceHash": "6fd3549"
   },
   "commands.viewToggleColumnTags.description": "Toont de tags van elk onderdeel in een eigen kolom.",
   "@commands.viewToggleColumnTags.description": {
     "sourceHash": "e3d24df"
   },
-  "commands.viewToggleColumnSize.label": "Toon of verberg de kolom Grootte",
+  "commands.viewToggleColumnSize.label": "Kolom Grootte aan/uit",
   "@commands.viewToggleColumnSize.label": {
-    "sourceHash": "6dd873a"
+    "sourceHash": "cb2e863"
   },
   "commands.viewToggleColumnSize.description": "Toont de grootte van elk bestand en het totaal van elke map.",
   "@commands.viewToggleColumnSize.description": {
     "sourceHash": "566e77e"
   },
-  "commands.viewToggleColumnDate.label": "Toon of verberg de kolom Datum",
+  "commands.viewToggleColumnDate.label": "Kolom Datum aan/uit",
   "@commands.viewToggleColumnDate.label": {
-    "sourceHash": "270ec37"
+    "sourceHash": "736a4b8"
   },
   "commands.viewToggleColumnDate.description": "Toont de bewerkingsdatum, of de aanmaak- of toevoegingsdatum als je daarop sorteert.",
   "@commands.viewToggleColumnDate.description": {
     "sourceHash": "30a0201"
   },
-  "commands.viewToggleColumnAttributes.label": "Toon of verberg de kolom Kenmerken",
+  "commands.viewToggleColumnAttributes.label": "Kolom Kenmerken aan/uit",
   "@commands.viewToggleColumnAttributes.label": {
-    "sourceHash": "7005a78"
+    "sourceHash": "150235b"
   },
   "commands.viewToggleColumnAttributes.description": "Toont de bevoegdheden en vlaggen van elk onderdeel, zoals beveiligd of verborgen.",
   "@commands.viewToggleColumnAttributes.description": {
@@ -1258,6 +1258,15 @@
   "commands.tagsToggleRed.description": "Voegt de Finder-tag ‘Rood’ toe aan de geselecteerde bestanden of verwijdert deze",
   "@commands.tagsToggleRed.description": {
     "sourceHash": "c6e0bee"
+  },
+  "commands.tagsEdit.label": "Tags…",
+  "@commands.tagsEdit.label": {
+    "sourceHash": "449cf54",
+    "sameAsSourceJustification": "Dutch macOS and the catalog keep ‘Tags’ (fileExplorer.columns.tags, menu.sort.tags); the ellipsis is the same glyph."
+  },
+  "commands.tagsEdit.description": "Voegt Finder-tags toe aan de geselecteerde bestanden, verwijdert ze of wijzigt hun naam",
+  "@commands.tagsEdit.description": {
+    "sourceHash": "b09b954"
   },
   "commands.tagsToggleOrange.label": "Tag ‘Oranje’ in-/uitschakelen",
   "@commands.tagsToggleOrange.label": {

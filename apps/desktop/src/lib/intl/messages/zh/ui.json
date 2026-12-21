@@ -151,6 +151,10 @@
   "@ui.loadingIcon.readingTagsAmount": {
     "sourceHash": "edce3be"
   },
+  "ui.loadingIcon.readingTagsWhy": "这是因为你的文件按标签排序。",
+  "@ui.loadingIcon.readingTagsWhy": {
+    "sourceHash": "10241fe"
+  },
   "ui.loadingIcon.readingTagsAria": "正在读取标签",
   "@ui.loadingIcon.readingTagsAria": {
     "sourceHash": "42e0dd1"
@@ -434,6 +438,18 @@
   "ui.toolAsk.rollback.rest": "其中一部分已经回滚，这次会处理剩下的部分。",
   "@ui.toolAsk.rollback.rest": {
     "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.tagRename.title": "要在所有位置重命名这个标签吗？",
+  "@ui.toolAsk.tagRename.title": {
+    "sourceHash": "3006409"
+  },
+  "ui.toolAsk.tagRename.body": "这会在所有带有这个标签的文件上，把标签“{from}”重命名为“{to}”。",
+  "@ui.toolAsk.tagRename.body": {
+    "sourceHash": "306cd3e"
+  },
+  "ui.toolAsk.tagRename.reach": "Cmdr 会在整个磁盘上搜索这个标签，所以可能会影响到你打开的文件夹以外的文件。",
+  "@ui.toolAsk.tagRename.reach": {
+    "sourceHash": "7123ac0"
   },
   "ui.toolAsk.rollback.safety": "之后有变化的项目，或原位置已被占用的项目，都会留在原处。不会覆盖任何文件。",
   "@ui.toolAsk.rollback.safety": {

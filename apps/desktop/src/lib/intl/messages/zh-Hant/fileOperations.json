@@ -583,6 +583,22 @@
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
   },
+  "fileOperations.transferProgress.scanTitleTag": "正在尋找帶有這個標籤的項目⋯",
+  "@fileOperations.transferProgress.scanTitleTag": {
+    "sourceHash": "6e019d8"
+  },
+  "fileOperations.transferProgress.titleActiveTagRename": "正在重新命名標籤⋯",
+  "@fileOperations.transferProgress.titleActiveTagRename": {
+    "sourceHash": "6f41610"
+  },
+  "fileOperations.transferProgress.titleDoneTagRename": "{count, plural, =0 {沒有重新命名任何項目} other {已在 {countText} 個項目上重新命名標籤}}",
+  "@fileOperations.transferProgress.titleDoneTagRename": {
+    "sourceHash": "f17c959"
+  },
+  "fileOperations.transferProgress.tagRenameSkipped": "{count, plural, other {有 {countText} 個項目維持原樣：Cmdr 無法讀取它們的標籤，或標籤已經不在了。}}",
+  "@fileOperations.transferProgress.tagRenameSkipped": {
+    "sourceHash": "6651781"
+  },
   "fileOperations.transferProgress.scanTitleAttributes": "正在統計要更改的項目⋯",
   "@fileOperations.transferProgress.scanTitleAttributes": {
     "sourceHash": "608662d"

@@ -216,33 +216,33 @@
   "@commands.viewToggleAutoColumnWidths.description": {
     "sourceHash": "7347328"
   },
-  "commands.viewToggleColumnTags.label": "Visa eller göm kolumnen Taggar",
+  "commands.viewToggleColumnTags.label": "Växla kolumnen Taggar",
   "@commands.viewToggleColumnTags.label": {
-    "sourceHash": "05c9061"
+    "sourceHash": "6fd3549"
   },
   "commands.viewToggleColumnTags.description": "Listar varje objekts taggar i en egen kolumn.",
   "@commands.viewToggleColumnTags.description": {
     "sourceHash": "e3d24df"
   },
-  "commands.viewToggleColumnSize.label": "Visa eller göm kolumnen Storlek",
+  "commands.viewToggleColumnSize.label": "Växla kolumnen Storlek",
   "@commands.viewToggleColumnSize.label": {
-    "sourceHash": "6dd873a"
+    "sourceHash": "cb2e863"
   },
   "commands.viewToggleColumnSize.description": "Visar storleken på varje fil och den totala storleken på varje mapp.",
   "@commands.viewToggleColumnSize.description": {
     "sourceHash": "566e77e"
   },
-  "commands.viewToggleColumnDate.label": "Visa eller göm kolumnen Datum",
+  "commands.viewToggleColumnDate.label": "Växla kolumnen Datum",
   "@commands.viewToggleColumnDate.label": {
-    "sourceHash": "270ec37"
+    "sourceHash": "736a4b8"
   },
   "commands.viewToggleColumnDate.description": "Visar ändringsdatum, eller skapelsedatum eller tilläggsdatum när du sorterar efter något av dem.",
   "@commands.viewToggleColumnDate.description": {
     "sourceHash": "30a0201"
   },
-  "commands.viewToggleColumnAttributes.label": "Visa eller göm kolumnen Attribut",
+  "commands.viewToggleColumnAttributes.label": "Växla kolumnen Attribut",
   "@commands.viewToggleColumnAttributes.label": {
-    "sourceHash": "7005a78"
+    "sourceHash": "150235b"
   },
   "commands.viewToggleColumnAttributes.description": "Visar varje objekts behörigheter och flaggor, som låst eller dold.",
   "@commands.viewToggleColumnAttributes.description": {
@@ -1255,6 +1255,14 @@
   "commands.tagsToggleRed.description": "Lägger till eller tar bort Finder-taggen Röd på de markerade filerna",
   "@commands.tagsToggleRed.description": {
     "sourceHash": "c6e0bee"
+  },
+  "commands.tagsEdit.label": "Taggar…",
+  "@commands.tagsEdit.label": {
+    "sourceHash": "449cf54"
+  },
+  "commands.tagsEdit.description": "Lägger till, tar bort eller byter namn på Finder-taggar på de markerade filerna",
+  "@commands.tagsEdit.description": {
+    "sourceHash": "b09b954"
   },
   "commands.tagsToggleOrange.label": "Växla taggen Orange",
   "@commands.tagsToggleOrange.label": {

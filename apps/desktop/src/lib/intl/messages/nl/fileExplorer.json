@@ -1267,6 +1267,14 @@
   "@fileExplorer.columns.resizeHandleLabel": {
     "sourceHash": "96b2140"
   },
+  "fileExplorer.columns.movedAnnouncement": "Kolom {column} verplaatst naar plek {position} van {count}",
+  "@fileExplorer.columns.movedAnnouncement": {
+    "sourceHash": "a9d7d9f"
+  },
+  "fileExplorer.columns.nameStaysFirst": "De kolom Naam staat altijd vooraan",
+  "@fileExplorer.columns.nameStaysFirst": {
+    "sourceHash": "67a6caa"
+  },
   "fileExplorer.columns.gitTitle": "Git-status van elk bestand",
   "@fileExplorer.columns.gitTitle": {
     "sourceHash": "c4cc002"
@@ -2591,6 +2599,184 @@
   "fileExplorer.tags.skipped": "{count, plural, one {Cmdr heeft de tags van één onderdeel gelaten zoals ze waren, omdat de tags die er al op zaten niet te lezen waren. Controleer of je het onderdeel kunt openen, of geef het in Finder een tag.} other {Cmdr heeft de tags van {countText} onderdelen gelaten zoals ze waren, omdat de tags die er al op zaten niet te lezen waren. Controleer of je de onderdelen kunt openen, of geef ze in Finder een tag.}}",
   "@fileExplorer.tags.skipped": {
     "sourceHash": "31363ee"
+  },
+  "fileExplorer.tagEditor.title": "Tags",
+  "@fileExplorer.tagEditor.title": {
+    "sourceHash": "1331275",
+    "sameAsSourceJustification": "Dutch macOS Finder and the catalog say ‘tags’ (terms.json tag ruling, fileExplorer.columns.tags)."
+  },
+  "fileExplorer.tagEditor.ariaLabel": "Tags: {subtitle}",
+  "@fileExplorer.tagEditor.ariaLabel": {
+    "sourceHash": "7987bfb"
+  },
+  "fileExplorer.tagEditor.selectedCount": "{countText} geselecteerd",
+  "@fileExplorer.tagEditor.selectedCount": {
+    "sourceHash": "cb4c268"
+  },
+  "fileExplorer.tagEditor.placeholder": "Tag toevoegen of zoeken",
+  "@fileExplorer.tagEditor.placeholder": {
+    "sourceHash": "1e9ca34"
+  },
+  "fileExplorer.tagEditor.fieldLabel": "Tagnaam",
+  "@fileExplorer.tagEditor.fieldLabel": {
+    "sourceHash": "1ace926"
+  },
+  "fileExplorer.tagEditor.listLabel": "Tags",
+  "@fileExplorer.tagEditor.listLabel": {
+    "sourceHash": "1331275",
+    "sameAsSourceJustification": "Dutch macOS Finder and the catalog say ‘tags’ (terms.json tag ruling, fileExplorer.columns.tags)."
+  },
+  "fileExplorer.tagEditor.reading": "Tags lezen…",
+  "@fileExplorer.tagEditor.reading": {
+    "sourceHash": "c4a8191"
+  },
+  "fileExplorer.tagEditor.stillReading": "Cmdr is de tags van deze onderdelen nog aan het lezen. Wijzigingen wachten tot de tags van elk onderdeel binnen zijn.",
+  "@fileExplorer.tagEditor.stillReading": {
+    "sourceHash": "d288ead"
+  },
+  "fileExplorer.tagEditor.retry": "Probeer opnieuw",
+  "@fileExplorer.tagEditor.retry": {
+    "sourceHash": "d8b8392"
+  },
+  "fileExplorer.tagEditor.noTags": "Geen overeenkomende tags",
+  "@fileExplorer.tagEditor.noTags": {
+    "sourceHash": "bdca923"
+  },
+  "fileExplorer.tagEditor.create": "Maak ‘{name}’ aan",
+  "@fileExplorer.tagEditor.create": {
+    "sourceHash": "8da3d73"
+  },
+  "fileExplorer.tagEditor.newTagColor": "Kleur voor de nieuwe tag",
+  "@fileExplorer.tagEditor.newTagColor": {
+    "sourceHash": "6c567a3"
+  },
+  "fileExplorer.tagEditor.colorNone": "Geen kleur",
+  "@fileExplorer.tagEditor.colorNone": {
+    "sourceHash": "e3a821f"
+  },
+  "fileExplorer.tagEditor.onAll": "Alle {countText}",
+  "@fileExplorer.tagEditor.onAll": {
+    "sourceHash": "404a03a"
+  },
+  "fileExplorer.tagEditor.onSome": "{countText} van {totalText}",
+  "@fileExplorer.tagEditor.onSome": {
+    "sourceHash": "727c965"
+  },
+  "fileExplorer.tagEditor.addTo": "{count, plural, one {Toevoegen aan één} other {Toevoegen aan {countText}}}",
+  "@fileExplorer.tagEditor.addTo": {
+    "sourceHash": "d440ac7"
+  },
+  "fileExplorer.tagEditor.removeFrom": "{count, plural, one {Verwijderen uit één} other {Verwijderen uit {countText}}}",
+  "@fileExplorer.tagEditor.removeFrom": {
+    "sourceHash": "cc32d31"
+  },
+  "fileExplorer.tagEditor.pending": "{adds, plural, =0 {{removes, plural, one {Eén tag verwijderen} other {{removesText} tags verwijderen}}} one {{removes, plural, =0 {Eén tag toevoegen} one {Eén tag toevoegen, één verwijderen} other {Eén tag toevoegen, {removesText} verwijderen}}} other {{removes, plural, =0 {{addsText} tags toevoegen} one {{addsText} tags toevoegen, één verwijderen} other {{addsText} tags toevoegen, {removesText} verwijderen}}}}",
+  "@fileExplorer.tagEditor.pending": {
+    "sourceHash": "7883167"
+  },
+  "fileExplorer.tagEditor.hintApply": "Return om toe te passen, Esc om te annuleren",
+  "@fileExplorer.tagEditor.hintApply": {
+    "sourceHash": "e88ce33"
+  },
+  "fileExplorer.tagEditor.hintPick": "Return om de gevonden tag te kiezen, {createKey} om een nieuwe aan te maken",
+  "@fileExplorer.tagEditor.hintPick": {
+    "sourceHash": "87fb8ff"
+  },
+  "fileExplorer.tagEditor.unreadable": "{count, plural, one {Cmdr kan de tags van één onderdeel niet lezen, dus het blijft zoals het is.} other {Cmdr kan de tags van {countText} onderdelen niet lezen, dus ze blijven zoals ze zijn.}}",
+  "@fileExplorer.tagEditor.unreadable": {
+    "sourceHash": "202410c"
+  },
+  "fileExplorer.tagEditor.applied": "{count, plural, one {Tags van één onderdeel gewijzigd.} other {Tags van {countText} onderdelen gewijzigd.}}",
+  "@fileExplorer.tagEditor.applied": {
+    "sourceHash": "eb99df6"
+  },
+  "fileExplorer.tagEditor.undo": "Zet terug",
+  "@fileExplorer.tagEditor.undo": {
+    "sourceHash": "a8283ad"
+  },
+  "fileExplorer.tagEditor.undone": "Vorige tags teruggezet.",
+  "@fileExplorer.tagEditor.undone": {
+    "sourceHash": "c227ac8"
+  },
+  "fileExplorer.tagRename.title": "Naam van tag wijzigen",
+  "@fileExplorer.tagRename.title": {
+    "sourceHash": "40ab1c3"
+  },
+  "fileExplorer.tagRename.newNameFor": "Nieuwe naam voor ‘{name}’",
+  "@fileExplorer.tagRename.newNameFor": {
+    "sourceHash": "25c969c"
+  },
+  "fileExplorer.tagRename.where": "Waar",
+  "@fileExplorer.tagRename.where": {
+    "sourceHash": "1daaa38"
+  },
+  "fileExplorer.tagRename.scopeFolder": "Deze map",
+  "@fileExplorer.tagRename.scopeFolder": {
+    "sourceHash": "ab7db04"
+  },
+  "fileExplorer.tagRename.scopeFolderNote": "De onderdelen direct in {folder}",
+  "@fileExplorer.tagRename.scopeFolderNote": {
+    "sourceHash": "56ac25d"
+  },
+  "fileExplorer.tagRename.scopeInside": "Deze map en alles erin",
+  "@fileExplorer.tagRename.scopeInside": {
+    "sourceHash": "c83f3a4"
+  },
+  "fileExplorer.tagRename.scopeInsideNote": "{folder} en elke map daarin",
+  "@fileExplorer.tagRename.scopeInsideNote": {
+    "sourceHash": "5555df3"
+  },
+  "fileExplorer.tagRename.scopeSpotlight": "Overal op deze schijf",
+  "@fileExplorer.tagRename.scopeSpotlight": {
+    "sourceHash": "d81456d"
+  },
+  "fileExplorer.tagRename.scopeSpotlightNote": "Spotlight zoekt ze op. Gedeelde mappen, andere schijven en mappen die Spotlight niet indexeert, vallen erbuiten.",
+  "@fileExplorer.tagRename.scopeSpotlightNote": {
+    "sourceHash": "7710ab8"
+  },
+  "fileExplorer.tagRename.counting": "Tellen…",
+  "@fileExplorer.tagRename.counting": {
+    "sourceHash": "f323a66"
+  },
+  "fileExplorer.tagRename.cantCount": "Dit bereik is hier niet te doorzoeken. Kies een ander bereik.",
+  "@fileExplorer.tagRename.cantCount": {
+    "sourceHash": "25017c7"
+  },
+  "fileExplorer.tagRename.spotlightTimedOut": "Spotlight reageerde niet op tijd, dus het zoeken is gestopt. Probeer het opnieuw of kies een ander bereik.",
+  "@fileExplorer.tagRename.spotlightTimedOut": {
+    "sourceHash": "08a97d0"
+  },
+  "fileExplorer.tagRename.spotlightUnavailable": "Spotlight kon deze schijf niet doorzoeken. Kies een ander bereik.",
+  "@fileExplorer.tagRename.spotlightUnavailable": {
+    "sourceHash": "acb5bff"
+  },
+  "fileExplorer.tagRename.couldNotCount": "Kon de onderdelen hier niet tellen: de schijf reageert misschien niet meer. Probeer het opnieuw.",
+  "@fileExplorer.tagRename.couldNotCount": {
+    "sourceHash": "d3468d7"
+  },
+  "fileExplorer.tagRename.found": "{count, plural, =0 {Hier heeft geen enkel onderdeel de tag ‘{name}’.} one {Eén onderdeel heeft de tag ‘{name}’.} other {{countText} onderdelen hebben de tag ‘{name}’.}}",
+  "@fileExplorer.tagRename.found": {
+    "sourceHash": "154042b"
+  },
+  "fileExplorer.tagRename.mergeWarning": "{count, plural, =0 {De tag ‘{name}’ bestaat al, dus de naamwijziging voegt de twee samen tot één tag, in de kleur van ‘{name}’ ({colorName}).} one {De tag ‘{name}’ bestaat al, ook op één onderdeel hier. De naamwijziging voegt de twee samen tot één tag, in de kleur van ‘{name}’ ({colorName}).} other {De tag ‘{name}’ bestaat al, ook op {countText} onderdelen hier. De naamwijziging voegt de twee samen tot één tag, in de kleur van ‘{name}’ ({colorName}).}}",
+  "@fileExplorer.tagRename.mergeWarning": {
+    "sourceHash": "ec28852"
+  },
+  "fileExplorer.tagRename.outsideNote": "Onderdelen buiten dit bereik houden ‘{name}’, en de taglijst van Finder zelf verandert niet.",
+  "@fileExplorer.tagRename.outsideNote": {
+    "sourceHash": "0650178"
+  },
+  "fileExplorer.tagRename.cancel": "Annuleer",
+  "@fileExplorer.tagRename.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "fileExplorer.tagRename.confirm": "{count, plural, one {Wijzig naam op één onderdeel} other {Wijzig naam op {countText} onderdelen}}",
+  "@fileExplorer.tagRename.confirm": {
+    "sourceHash": "a92c122"
+  },
+  "fileExplorer.tagRename.confirmUncounted": "Wijzig naam",
+  "@fileExplorer.tagRename.confirmUncounted": {
+    "sourceHash": "3064d79"
   },
   "fileExplorer.errorPane.reviewLinkSignIn": "Inloggen bekijken",
   "@fileExplorer.errorPane.reviewLinkSignIn": {

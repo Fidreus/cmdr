@@ -107,6 +107,14 @@
   "@fileOperations.transferDialog.titleWithCounts": {
     "sourceHash": "bb63c29"
   },
+  "fileOperations.transferProgress.titleDoneTagRename": "{count, plural, =0 {No se renombró nada} one {Se renombró la etiqueta en un elemento} many {Se renombró la etiqueta en {countText} elementos} other {Se renombró la etiqueta en {countText} elementos}}",
+  "@fileOperations.transferProgress.titleDoneTagRename": {
+    "sourceHash": "3cc1763"
+  },
+  "fileOperations.transferProgress.tagRenameSkipped": "{count, plural, one {Un elemento se quedó como estaba: Cmdr no pudo leer sus etiquetas, o la etiqueta ya no estaba.} many {{countText} elementos se quedaron como estaban: Cmdr no pudo leer sus etiquetas, o la etiqueta ya no estaba.} other {{countText} elementos se quedaron como estaban: Cmdr no pudo leer sus etiquetas, o la etiqueta ya no estaba.}}",
+  "@fileOperations.transferProgress.tagRenameSkipped": {
+    "sourceHash": "937f906"
+  },
   "fileOperations.transferProgress.scanTitleTrash": "{platform, select, windows {Contando elementos para mover a la Papelera de reciclaje…} other {Contando elementos para el basurero…}}",
   "@fileOperations.transferProgress.scanTitleTrash": {
     "sourceHash": "00b29c1"

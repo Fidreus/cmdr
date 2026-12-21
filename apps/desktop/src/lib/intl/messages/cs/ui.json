@@ -152,6 +152,10 @@
   "@ui.loadingIcon.readingTagsAmount": {
     "sourceHash": "edce3be"
   },
+  "ui.loadingIcon.readingTagsWhy": "Je to proto, že máte soubory seřazené podle značek.",
+  "@ui.loadingIcon.readingTagsWhy": {
+    "sourceHash": "10241fe"
+  },
   "ui.loadingIcon.readingTagsAria": "Čtou se značky",
   "@ui.loadingIcon.readingTagsAria": {
     "sourceHash": "42e0dd1"
@@ -435,6 +439,18 @@
   "ui.toolAsk.rollback.rest": "Část změn už byla vrácena, takže teď se vrátí zbytek.",
   "@ui.toolAsk.rollback.rest": {
     "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.tagRename.title": "Přejmenovat tuto značku všude?",
+  "@ui.toolAsk.tagRename.title": {
+    "sourceHash": "3006409"
+  },
+  "ui.toolAsk.tagRename.body": "Tím se značka {from} přejmenuje na {to} u každého souboru, který ji má.",
+  "@ui.toolAsk.tagRename.body": {
+    "sourceHash": "306cd3e"
+  },
+  "ui.toolAsk.tagRename.reach": "Cmdr hledá značku na celém tomto disku, takže to může zasáhnout i soubory mimo složky, které máte otevřené.",
+  "@ui.toolAsk.tagRename.reach": {
+    "sourceHash": "7123ac0"
   },
   "ui.toolAsk.rollback.safety": "Cokoli, co se od té doby změnilo nebo jehož původní místo je obsazené, zůstane, kde je. Nic se nepřepíše.",
   "@ui.toolAsk.rollback.safety": {

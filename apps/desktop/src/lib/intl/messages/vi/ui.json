@@ -152,6 +152,10 @@
   "@ui.loadingIcon.readingTagsAmount": {
     "sourceHash": "edce3be"
   },
+  "ui.loadingIcon.readingTagsWhy": "Lý do là bạn đang sắp xếp tệp theo thẻ.",
+  "@ui.loadingIcon.readingTagsWhy": {
+    "sourceHash": "10241fe"
+  },
   "ui.loadingIcon.readingTagsAria": "Đang đọc thẻ",
   "@ui.loadingIcon.readingTagsAria": {
     "sourceHash": "42e0dd1"
@@ -435,6 +439,18 @@
   "ui.toolAsk.rollback.rest": "Một phần đã được hoàn tác, nên lần này sẽ xử lý phần còn lại.",
   "@ui.toolAsk.rollback.rest": {
     "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.tagRename.title": "Đổi tên thẻ này ở mọi nơi?",
+  "@ui.toolAsk.tagRename.title": {
+    "sourceHash": "3006409"
+  },
+  "ui.toolAsk.tagRename.body": "Thao tác này đổi tên thẻ {from} thành {to} trên mọi tệp có thẻ đó.",
+  "@ui.toolAsk.tagRename.body": {
+    "sourceHash": "306cd3e"
+  },
+  "ui.toolAsk.tagRename.reach": "Cmdr tìm kiếm thẻ trên toàn bộ ổ đĩa này, nên thao tác có thể chạm tới các tệp nằm ngoài những thư mục bạn đang mở.",
+  "@ui.toolAsk.tagRename.reach": {
+    "sourceHash": "7123ac0"
   },
   "ui.toolAsk.rollback.safety": "Mọi thứ đã thay đổi từ đó, hoặc có chỗ cũ đã bị chiếm, sẽ nằm nguyên chỗ cũ. Không có gì bị ghi đè.",
   "@ui.toolAsk.rollback.safety": {

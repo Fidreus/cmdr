@@ -152,6 +152,10 @@
   "@ui.loadingIcon.readingTagsAmount": {
     "sourceHash": "edce3be"
   },
+  "ui.loadingIcon.readingTagsWhy": "Det här händer eftersom dina filer är sorterade efter taggar.",
+  "@ui.loadingIcon.readingTagsWhy": {
+    "sourceHash": "10241fe"
+  },
   "ui.loadingIcon.readingTagsAria": "Läser taggar",
   "@ui.loadingIcon.readingTagsAria": {
     "sourceHash": "42e0dd1"
@@ -435,6 +439,18 @@
   "ui.toolAsk.rollback.rest": "En del har redan ångrats, så nu ångras resten.",
   "@ui.toolAsk.rollback.rest": {
     "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.tagRename.title": "Byt namn på den här taggen överallt?",
+  "@ui.toolAsk.tagRename.title": {
+    "sourceHash": "3006409"
+  },
+  "ui.toolAsk.tagRename.body": "Det här byter namn på taggen {from} till {to} på alla filer som har den.",
+  "@ui.toolAsk.tagRename.body": {
+    "sourceHash": "306cd3e"
+  },
+  "ui.toolAsk.tagRename.reach": "Cmdr söker efter taggen på hela den här disken, så det här kan nå filer utanför mapparna du har öppna.",
+  "@ui.toolAsk.tagRename.reach": {
+    "sourceHash": "7123ac0"
   },
   "ui.toolAsk.rollback.safety": "Allt som har ändrats sedan dess, eller vars gamla plats är tagen, ligger kvar där det är. Inget skrivs över.",
   "@ui.toolAsk.rollback.safety": {

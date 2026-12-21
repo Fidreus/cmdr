@@ -107,6 +107,10 @@
   "@commands.tagsToggleRed.description": {
     "sourceHash": "15b46ec"
   },
+  "commands.tagsEdit.description": "Agrega, quita o renombra etiquetas del Finder en los archivos seleccionados",
+  "@commands.tagsEdit.description": {
+    "sourceHash": "5537bb4"
+  },
   "commands.tagsToggleOrange.description": "Agrega o quita la etiqueta Naranja del Finder en los archivos seleccionados",
   "@commands.tagsToggleOrange.description": {
     "sourceHash": "a1f22bf"

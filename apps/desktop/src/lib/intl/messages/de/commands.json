@@ -218,7 +218,7 @@
   },
   "commands.viewToggleColumnTags.label": "Spalte „Tags“ ein-/ausblenden",
   "@commands.viewToggleColumnTags.label": {
-    "sourceHash": "05c9061"
+    "sourceHash": "6fd3549"
   },
   "commands.viewToggleColumnTags.description": "Listet die Tags jedes Objekts in einer eigenen Spalte auf.",
   "@commands.viewToggleColumnTags.description": {
@@ -226,7 +226,7 @@
   },
   "commands.viewToggleColumnSize.label": "Spalte „Größe“ ein-/ausblenden",
   "@commands.viewToggleColumnSize.label": {
-    "sourceHash": "6dd873a"
+    "sourceHash": "cb2e863"
   },
   "commands.viewToggleColumnSize.description": "Zeigt die Größe jeder Datei und die Gesamtgröße jedes Ordners an.",
   "@commands.viewToggleColumnSize.description": {
@@ -234,7 +234,7 @@
   },
   "commands.viewToggleColumnDate.label": "Spalte „Datum“ ein-/ausblenden",
   "@commands.viewToggleColumnDate.label": {
-    "sourceHash": "270ec37"
+    "sourceHash": "736a4b8"
   },
   "commands.viewToggleColumnDate.description": "Zeigt das Änderungsdatum an, oder das Erstellungsdatum bzw. das Datum des Hinzufügens, wenn du danach sortierst.",
   "@commands.viewToggleColumnDate.description": {
@@ -242,7 +242,7 @@
   },
   "commands.viewToggleColumnAttributes.label": "Spalte „Attribute“ ein-/ausblenden",
   "@commands.viewToggleColumnAttributes.label": {
-    "sourceHash": "7005a78"
+    "sourceHash": "150235b"
   },
   "commands.viewToggleColumnAttributes.description": "Zeigt die Zugriffsrechte und Flags jedes Objekts an, etwa geschützt oder verborgen.",
   "@commands.viewToggleColumnAttributes.description": {
@@ -1255,6 +1255,14 @@
   "commands.tagsToggleRed.description": "Fügt den Finder-Tag „Rot“ zu den ausgewählten Dateien hinzu oder entfernt ihn",
   "@commands.tagsToggleRed.description": {
     "sourceHash": "c6e0bee"
+  },
+  "commands.tagsEdit.label": "Tags …",
+  "@commands.tagsEdit.label": {
+    "sourceHash": "449cf54"
+  },
+  "commands.tagsEdit.description": "Fügt Finder-Tags zu den ausgewählten Dateien hinzu, entfernt sie oder benennt sie um",
+  "@commands.tagsEdit.description": {
+    "sourceHash": "b09b954"
   },
   "commands.tagsToggleOrange.label": "Tag „Orange“ umschalten",
   "@commands.tagsToggleOrange.label": {

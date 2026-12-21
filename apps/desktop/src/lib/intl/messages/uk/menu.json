@@ -287,21 +287,21 @@
   "@menu.view.columns": {
     "sourceHash": "53aade7"
   },
-  "menu.view.column.tags": "Теги",
+  "menu.view.column.tags": "Показати стовпець «Теги»",
   "@menu.view.column.tags": {
-    "sourceHash": "1331275"
+    "sourceHash": "3fc162b"
   },
-  "menu.view.column.size": "Розмір",
+  "menu.view.column.size": "Показати стовпець «Розмір»",
   "@menu.view.column.size": {
-    "sourceHash": "1af8519"
+    "sourceHash": "af591cc"
   },
-  "menu.view.column.date": "Дата",
+  "menu.view.column.date": "Показати стовпець «Дата»",
   "@menu.view.column.date": {
-    "sourceHash": "99c40ab"
+    "sourceHash": "a648f10"
   },
-  "menu.view.column.attributes": "Атрибути",
+  "menu.view.column.attributes": "Показати стовпець «Атрибути»",
   "@menu.view.column.attributes": {
-    "sourceHash": "4b0ed88"
+    "sourceHash": "ccf9788"
   },
   "menu.view.autoColumnWidths": "Автоматична ширина стовпців",
   "@menu.view.autoColumnWidths": {
@@ -848,6 +848,10 @@
   "menu.file.multiRename": "Групове перейменування…",
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
+  },
+  "menu.file.tags": "Теги…",
+  "@menu.file.tags": {
+    "sourceHash": "449cf54"
   },
   "menu.file.changeAttributes": "Змінити атрибути…",
   "@menu.file.changeAttributes": {

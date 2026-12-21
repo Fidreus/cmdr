@@ -1259,6 +1259,14 @@
   "@fileExplorer.columns.resizeHandleLabel": {
     "sourceHash": "96b2140"
   },
+  "fileExplorer.columns.movedAnnouncement": "Đã chuyển cột {column} tới vị trí {position} trên {count}",
+  "@fileExplorer.columns.movedAnnouncement": {
+    "sourceHash": "a9d7d9f"
+  },
+  "fileExplorer.columns.nameStaysFirst": "Cột Tên luôn đứng đầu",
+  "@fileExplorer.columns.nameStaysFirst": {
+    "sourceHash": "67a6caa"
+  },
   "fileExplorer.columns.gitTitle": "Trạng thái Git của từng tệp",
   "@fileExplorer.columns.gitTitle": {
     "sourceHash": "c4cc002"
@@ -2573,6 +2581,182 @@
   "fileExplorer.tags.skipped": "{count, plural, other {Cmdr đã giữ nguyên thẻ của {countText} mục vì không đọc được thẻ đang có. Hãy kiểm tra xem bạn có mở được không, hoặc gắn thẻ trong Finder.}}",
   "@fileExplorer.tags.skipped": {
     "sourceHash": "31363ee"
+  },
+  "fileExplorer.tagEditor.title": "Thẻ",
+  "@fileExplorer.tagEditor.title": {
+    "sourceHash": "1331275"
+  },
+  "fileExplorer.tagEditor.ariaLabel": "Thẻ cho {subtitle}",
+  "@fileExplorer.tagEditor.ariaLabel": {
+    "sourceHash": "7987bfb"
+  },
+  "fileExplorer.tagEditor.selectedCount": "Đã chọn {countText}",
+  "@fileExplorer.tagEditor.selectedCount": {
+    "sourceHash": "cb4c268"
+  },
+  "fileExplorer.tagEditor.placeholder": "Thêm hoặc tìm thẻ",
+  "@fileExplorer.tagEditor.placeholder": {
+    "sourceHash": "1e9ca34"
+  },
+  "fileExplorer.tagEditor.fieldLabel": "Tên thẻ",
+  "@fileExplorer.tagEditor.fieldLabel": {
+    "sourceHash": "1ace926"
+  },
+  "fileExplorer.tagEditor.listLabel": "Thẻ",
+  "@fileExplorer.tagEditor.listLabel": {
+    "sourceHash": "1331275"
+  },
+  "fileExplorer.tagEditor.reading": "Đang đọc thẻ…",
+  "@fileExplorer.tagEditor.reading": {
+    "sourceHash": "c4a8191"
+  },
+  "fileExplorer.tagEditor.stillReading": "Vẫn đang đọc thẻ của các mục này. Các thay đổi sẽ chờ cho đến khi đọc xong thẻ của mọi mục.",
+  "@fileExplorer.tagEditor.stillReading": {
+    "sourceHash": "d288ead"
+  },
+  "fileExplorer.tagEditor.retry": "Thử lại",
+  "@fileExplorer.tagEditor.retry": {
+    "sourceHash": "d8b8392"
+  },
+  "fileExplorer.tagEditor.noTags": "Không có thẻ nào khớp",
+  "@fileExplorer.tagEditor.noTags": {
+    "sourceHash": "bdca923"
+  },
+  "fileExplorer.tagEditor.create": "Tạo “{name}”",
+  "@fileExplorer.tagEditor.create": {
+    "sourceHash": "8da3d73"
+  },
+  "fileExplorer.tagEditor.newTagColor": "Màu cho thẻ mới",
+  "@fileExplorer.tagEditor.newTagColor": {
+    "sourceHash": "6c567a3"
+  },
+  "fileExplorer.tagEditor.colorNone": "Không màu",
+  "@fileExplorer.tagEditor.colorNone": {
+    "sourceHash": "e3a821f"
+  },
+  "fileExplorer.tagEditor.onAll": "Cả {countText}",
+  "@fileExplorer.tagEditor.onAll": {
+    "sourceHash": "404a03a"
+  },
+  "fileExplorer.tagEditor.onSome": "{countText} trên {totalText}",
+  "@fileExplorer.tagEditor.onSome": {
+    "sourceHash": "727c965"
+  },
+  "fileExplorer.tagEditor.addTo": "{count, plural, other {Thêm vào {countText} mục}}",
+  "@fileExplorer.tagEditor.addTo": {
+    "sourceHash": "d440ac7"
+  },
+  "fileExplorer.tagEditor.removeFrom": "{count, plural, other {Gỡ bỏ khỏi {countText} mục}}",
+  "@fileExplorer.tagEditor.removeFrom": {
+    "sourceHash": "cc32d31"
+  },
+  "fileExplorer.tagEditor.pending": "{adds, plural, =0 {{removes, plural, other {Gỡ bỏ {removesText} thẻ}}} other {{removes, plural, =0 {Thêm {addsText} thẻ} other {Thêm {addsText} thẻ, gỡ bỏ {removesText}}}}}",
+  "@fileExplorer.tagEditor.pending": {
+    "sourceHash": "7883167"
+  },
+  "fileExplorer.tagEditor.hintApply": "Return để áp dụng, Esc để hủy",
+  "@fileExplorer.tagEditor.hintApply": {
+    "sourceHash": "e88ce33"
+  },
+  "fileExplorer.tagEditor.hintPick": "Return để chọn thẻ khớp, {createKey} để tạo",
+  "@fileExplorer.tagEditor.hintPick": {
+    "sourceHash": "87fb8ff"
+  },
+  "fileExplorer.tagEditor.unreadable": "{count, plural, other {Cmdr không đọc được thẻ của {countText} mục, nên các mục đó vẫn giữ nguyên.}}",
+  "@fileExplorer.tagEditor.unreadable": {
+    "sourceHash": "202410c"
+  },
+  "fileExplorer.tagEditor.applied": "{count, plural, other {Đã thay đổi thẻ của {countText} mục.}}",
+  "@fileExplorer.tagEditor.applied": {
+    "sourceHash": "eb99df6"
+  },
+  "fileExplorer.tagEditor.undo": "Hoàn tác",
+  "@fileExplorer.tagEditor.undo": {
+    "sourceHash": "a8283ad"
+  },
+  "fileExplorer.tagEditor.undone": "Đã đặt lại thẻ cũ.",
+  "@fileExplorer.tagEditor.undone": {
+    "sourceHash": "c227ac8"
+  },
+  "fileExplorer.tagRename.title": "Đổi tên thẻ",
+  "@fileExplorer.tagRename.title": {
+    "sourceHash": "40ab1c3"
+  },
+  "fileExplorer.tagRename.newNameFor": "Tên mới cho “{name}”",
+  "@fileExplorer.tagRename.newNameFor": {
+    "sourceHash": "25c969c"
+  },
+  "fileExplorer.tagRename.where": "Ở đâu",
+  "@fileExplorer.tagRename.where": {
+    "sourceHash": "1daaa38"
+  },
+  "fileExplorer.tagRename.scopeFolder": "Thư mục này",
+  "@fileExplorer.tagRename.scopeFolder": {
+    "sourceHash": "ab7db04"
+  },
+  "fileExplorer.tagRename.scopeFolderNote": "Các mục nằm ngay trong {folder}",
+  "@fileExplorer.tagRename.scopeFolderNote": {
+    "sourceHash": "56ac25d"
+  },
+  "fileExplorer.tagRename.scopeInside": "Thư mục này và mọi thứ bên trong",
+  "@fileExplorer.tagRename.scopeInside": {
+    "sourceHash": "c83f3a4"
+  },
+  "fileExplorer.tagRename.scopeInsideNote": "{folder} và mọi thư mục bên trong",
+  "@fileExplorer.tagRename.scopeInsideNote": {
+    "sourceHash": "5555df3"
+  },
+  "fileExplorer.tagRename.scopeSpotlight": "Mọi nơi trên ổ đĩa này",
+  "@fileExplorer.tagRename.scopeSpotlight": {
+    "sourceHash": "d81456d"
+  },
+  "fileExplorer.tagRename.scopeSpotlightNote": "Spotlight sẽ tìm các mục đó. Không bao gồm mục chia sẻ, ổ đĩa khác và thư mục mà Spotlight không lập chỉ mục.",
+  "@fileExplorer.tagRename.scopeSpotlightNote": {
+    "sourceHash": "7710ab8"
+  },
+  "fileExplorer.tagRename.counting": "Đang đếm…",
+  "@fileExplorer.tagRename.counting": {
+    "sourceHash": "f323a66"
+  },
+  "fileExplorer.tagRename.cantCount": "Không thể tìm kiếm trong phạm vi này ở đây. Hãy chọn phạm vi khác.",
+  "@fileExplorer.tagRename.cantCount": {
+    "sourceHash": "25017c7"
+  },
+  "fileExplorer.tagRename.spotlightTimedOut": "Spotlight mất quá nhiều thời gian để phản hồi nên việc tìm kiếm đã dừng. Hãy thử lại hoặc chọn phạm vi khác.",
+  "@fileExplorer.tagRename.spotlightTimedOut": {
+    "sourceHash": "08a97d0"
+  },
+  "fileExplorer.tagRename.spotlightUnavailable": "Spotlight không thể tìm kiếm trên ổ đĩa này. Hãy chọn phạm vi khác.",
+  "@fileExplorer.tagRename.spotlightUnavailable": {
+    "sourceHash": "acb5bff"
+  },
+  "fileExplorer.tagRename.couldNotCount": "Không thể đếm các mục ở đây: có thể ổ đĩa đã ngừng phản hồi. Hãy thử lại.",
+  "@fileExplorer.tagRename.couldNotCount": {
+    "sourceHash": "d3468d7"
+  },
+  "fileExplorer.tagRename.found": "{count, plural, =0 {Ở đây không mục nào có thẻ “{name}”.} other {{countText} mục có thẻ “{name}”.}}",
+  "@fileExplorer.tagRename.found": {
+    "sourceHash": "154042b"
+  },
+  "fileExplorer.tagRename.mergeWarning": "{count, plural, =0 {Thẻ “{name}” đã tồn tại, nên đổi tên sẽ hòa trộn hai thẻ thành một, giữ màu của thẻ đã có ({colorName}).} other {Thẻ “{name}” đã tồn tại, và cũng có trên {countText} mục ở đây. Đổi tên sẽ hòa trộn hai thẻ thành một, giữ màu của thẻ đã có ({colorName}).}}",
+  "@fileExplorer.tagRename.mergeWarning": {
+    "sourceHash": "ec28852"
+  },
+  "fileExplorer.tagRename.outsideNote": "Các mục ngoài phạm vi này vẫn giữ thẻ “{name}”, và danh sách thẻ riêng của Finder không thay đổi.",
+  "@fileExplorer.tagRename.outsideNote": {
+    "sourceHash": "0650178"
+  },
+  "fileExplorer.tagRename.cancel": "Hủy",
+  "@fileExplorer.tagRename.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "fileExplorer.tagRename.confirm": "{count, plural, other {Đổi tên trên {countText} mục}}",
+  "@fileExplorer.tagRename.confirm": {
+    "sourceHash": "a92c122"
+  },
+  "fileExplorer.tagRename.confirmUncounted": "Đổi tên",
+  "@fileExplorer.tagRename.confirmUncounted": {
+    "sourceHash": "3064d79"
   },
   "fileExplorer.errorPane.reviewLinkSignIn": "Xem lại đăng nhập",
   "@fileExplorer.errorPane.reviewLinkSignIn": {

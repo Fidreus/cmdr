@@ -2169,10 +2169,11 @@
     "sources": "macOS (onvoldoende geheugen beschikbaar)"
   },
   "merge": {
-    "accept": ["samengevoegd", "voeg samen"],
+    "accept": ["samengevoegd", "voeg samen", "voegt", "voegen"],
     "chosen": "samenvoegen",
     "confidence": "high",
-    "sources": "Nautilus (Merge → Samenvoegen)"
+    "sources": "Nautilus (Merge → Samenvoegen)",
+    "note": "Separable verb: the particle goes to the end of the clause, so the finite form splits from samen (De naamwijziging voegt de twee samen, fileExplorer.tagRename.mergeWarning)."
   },
   "message": {
     "accept": ["berichten"],

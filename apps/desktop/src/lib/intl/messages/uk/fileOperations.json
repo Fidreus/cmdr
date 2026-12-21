@@ -584,6 +584,22 @@
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
   },
+  "fileOperations.transferProgress.scanTitleTag": "Пошук елементів із цим тегом…",
+  "@fileOperations.transferProgress.scanTitleTag": {
+    "sourceHash": "6e019d8"
+  },
+  "fileOperations.transferProgress.titleActiveTagRename": "Перейменування тегу…",
+  "@fileOperations.transferProgress.titleActiveTagRename": {
+    "sourceHash": "6f41610"
+  },
+  "fileOperations.transferProgress.titleDoneTagRename": "{count, plural, =0 {Нічого не перейменовано} =1 {Тег перейменовано на одному елементі} one {Тег перейменовано на {countText} елементі} few {Тег перейменовано на {countText} елементах} many {Тег перейменовано на {countText} елементах} other {Тег перейменовано на {countText} елемента}}",
+  "@fileOperations.transferProgress.titleDoneTagRename": {
+    "sourceHash": "f17c959"
+  },
+  "fileOperations.transferProgress.tagRenameSkipped": "{count, plural, =1 {Один елемент лишився без змін: Cmdr не вдалося прочитати його теги або тегу вже не було.} one {{countText} елемент лишився без змін: Cmdr не вдалося прочитати його теги або тегу вже не було.} few {{countText} елементи лишилися без змін: Cmdr не вдалося прочитати їхні теги або тегу вже не було.} many {{countText} елементів лишилися без змін: Cmdr не вдалося прочитати їхні теги або тегу вже не було.} other {{countText} елемента лишилися без змін: Cmdr не вдалося прочитати їхні теги або тегу вже не було.}}",
+  "@fileOperations.transferProgress.tagRenameSkipped": {
+    "sourceHash": "6651781"
+  },
   "fileOperations.transferProgress.scanTitleAttributes": "Підрахунок елементів для зміни…",
   "@fileOperations.transferProgress.scanTitleAttributes": {
     "sourceHash": "608662d"

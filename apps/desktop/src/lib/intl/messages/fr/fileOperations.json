@@ -588,6 +588,22 @@
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
   },
+  "fileOperations.transferProgress.scanTitleTag": "Recherche des éléments qui ont le tag…",
+  "@fileOperations.transferProgress.scanTitleTag": {
+    "sourceHash": "6e019d8"
+  },
+  "fileOperations.transferProgress.titleActiveTagRename": "Renommage du tag…",
+  "@fileOperations.transferProgress.titleActiveTagRename": {
+    "sourceHash": "6f41610"
+  },
+  "fileOperations.transferProgress.titleDoneTagRename": "{count, plural, =0 {Aucun renommage} one {Tag renommé sur un élément} many {Tag renommé sur {countText} éléments} other {Tag renommé sur {countText} éléments}}",
+  "@fileOperations.transferProgress.titleDoneTagRename": {
+    "sourceHash": "f17c959"
+  },
+  "fileOperations.transferProgress.tagRenameSkipped": "{count, plural, one {Un élément est resté tel quel : Cmdr n’a pas pu lire ses tags, ou le tag n’y était plus.} many {{countText} éléments sont restés tels quels : Cmdr n’a pas pu lire leurs tags, ou le tag n’y était plus.} other {{countText} éléments sont restés tels quels : Cmdr n’a pas pu lire leurs tags, ou le tag n’y était plus.}}",
+  "@fileOperations.transferProgress.tagRenameSkipped": {
+    "sourceHash": "6651781"
+  },
   "fileOperations.transferProgress.scanTitleAttributes": "Décompte des éléments à modifier…",
   "@fileOperations.transferProgress.scanTitleAttributes": {
     "sourceHash": "608662d"

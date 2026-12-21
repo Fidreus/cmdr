@@ -218,7 +218,7 @@
   },
   "commands.viewToggleColumnTags.label": "Afficher ou masquer la colonne Tags",
   "@commands.viewToggleColumnTags.label": {
-    "sourceHash": "05c9061"
+    "sourceHash": "6fd3549"
   },
   "commands.viewToggleColumnTags.description": "Affiche les tags de chaque élément dans une colonne dédiée.",
   "@commands.viewToggleColumnTags.description": {
@@ -226,7 +226,7 @@
   },
   "commands.viewToggleColumnSize.label": "Afficher ou masquer la colonne Taille",
   "@commands.viewToggleColumnSize.label": {
-    "sourceHash": "6dd873a"
+    "sourceHash": "cb2e863"
   },
   "commands.viewToggleColumnSize.description": "Affiche la taille de chaque fichier et le total de chaque dossier.",
   "@commands.viewToggleColumnSize.description": {
@@ -234,7 +234,7 @@
   },
   "commands.viewToggleColumnDate.label": "Afficher ou masquer la colonne Date",
   "@commands.viewToggleColumnDate.label": {
-    "sourceHash": "270ec37"
+    "sourceHash": "736a4b8"
   },
   "commands.viewToggleColumnDate.description": "Affiche la date de modification, ou celle de création ou de l’ajout quand vous triez selon cette date.",
   "@commands.viewToggleColumnDate.description": {
@@ -242,7 +242,7 @@
   },
   "commands.viewToggleColumnAttributes.label": "Afficher ou masquer la colonne Attributs",
   "@commands.viewToggleColumnAttributes.label": {
-    "sourceHash": "7005a78"
+    "sourceHash": "150235b"
   },
   "commands.viewToggleColumnAttributes.description": "Affiche les permissions et les indicateurs de chaque élément, comme verrouillé ou caché.",
   "@commands.viewToggleColumnAttributes.description": {
@@ -1255,6 +1255,15 @@
   "commands.tagsToggleRed.description": "Ajoute ou retire le tag Finder Rouge sur les fichiers sélectionnés",
   "@commands.tagsToggleRed.description": {
     "sourceHash": "c6e0bee"
+  },
+  "commands.tagsEdit.label": "Tags…",
+  "@commands.tagsEdit.label": {
+    "sourceHash": "449cf54",
+    "sameAsSourceJustification": "French Finder and this catalog say “tags” (`fileExplorer.columns.tags`, `menu.tag.rowLabel` = Tags); the ellipsis is the same glyph."
+  },
+  "commands.tagsEdit.description": "Ajoute, retire ou renomme des tags Finder sur les fichiers sélectionnés",
+  "@commands.tagsEdit.description": {
+    "sourceHash": "b09b954"
   },
   "commands.tagsToggleOrange.label": "Activer/désactiver le tag Orange",
   "@commands.tagsToggleOrange.label": {

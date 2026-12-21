@@ -585,6 +585,22 @@
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
   },
+  "fileOperations.transferProgress.scanTitleTag": "Hledají se položky se značkou…",
+  "@fileOperations.transferProgress.scanTitleTag": {
+    "sourceHash": "6e019d8"
+  },
+  "fileOperations.transferProgress.titleActiveTagRename": "Přejmenovává se značka…",
+  "@fileOperations.transferProgress.titleActiveTagRename": {
+    "sourceHash": "6f41610"
+  },
+  "fileOperations.transferProgress.titleDoneTagRename": "{count, plural, =0 {Nic nepřejmenováno} one {Značka přejmenována u jedné položky} few {Značka přejmenována u {countText} položek} many {Značka přejmenována u {countText} položky} other {Značka přejmenována u {countText} položek}}",
+  "@fileOperations.transferProgress.titleDoneTagRename": {
+    "sourceHash": "f17c959"
+  },
+  "fileOperations.transferProgress.tagRenameSkipped": "{count, plural, one {Jedna položka zůstala beze změny: Cmdr nemohl přečíst její značky, nebo už značku neměla.} few {{countText} položky zůstaly beze změny: Cmdr nemohl přečíst jejich značky, nebo už značku neměly.} many {{countText} položky zůstalo beze změny: Cmdr nemohl přečíst jejich značky, nebo už značku nemělo.} other {{countText} položek zůstalo beze změny: Cmdr nemohl přečíst jejich značky, nebo už značku nemělo.}}",
+  "@fileOperations.transferProgress.tagRenameSkipped": {
+    "sourceHash": "6651781"
+  },
   "fileOperations.transferProgress.scanTitleAttributes": "Počítání položek ke změně…",
   "@fileOperations.transferProgress.scanTitleAttributes": {
     "sourceHash": "608662d"

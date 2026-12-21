@@ -216,33 +216,33 @@
   "@commands.viewToggleAutoColumnWidths.description": {
     "sourceHash": "7347328"
   },
-  "commands.viewToggleColumnTags.label": "Mostrar ou ocultar a coluna Etiquetas",
+  "commands.viewToggleColumnTags.label": "Alternar coluna Etiquetas",
   "@commands.viewToggleColumnTags.label": {
-    "sourceHash": "05c9061"
+    "sourceHash": "6fd3549"
   },
   "commands.viewToggleColumnTags.description": "Lista as etiquetas de cada item em uma coluna própria.",
   "@commands.viewToggleColumnTags.description": {
     "sourceHash": "e3d24df"
   },
-  "commands.viewToggleColumnSize.label": "Mostrar ou ocultar a coluna Tamanho",
+  "commands.viewToggleColumnSize.label": "Alternar coluna Tamanho",
   "@commands.viewToggleColumnSize.label": {
-    "sourceHash": "6dd873a"
+    "sourceHash": "cb2e863"
   },
   "commands.viewToggleColumnSize.description": "Mostra o tamanho de cada arquivo e o total de cada pasta.",
   "@commands.viewToggleColumnSize.description": {
     "sourceHash": "566e77e"
   },
-  "commands.viewToggleColumnDate.label": "Mostrar ou ocultar a coluna Data",
+  "commands.viewToggleColumnDate.label": "Alternar coluna Data",
   "@commands.viewToggleColumnDate.label": {
-    "sourceHash": "270ec37"
+    "sourceHash": "736a4b8"
   },
   "commands.viewToggleColumnDate.description": "Mostra a data de modificação, ou a data de criação ou da adição quando você ordena por uma delas.",
   "@commands.viewToggleColumnDate.description": {
     "sourceHash": "30a0201"
   },
-  "commands.viewToggleColumnAttributes.label": "Mostrar ou ocultar a coluna Atributos",
+  "commands.viewToggleColumnAttributes.label": "Alternar coluna Atributos",
   "@commands.viewToggleColumnAttributes.label": {
-    "sourceHash": "7005a78"
+    "sourceHash": "150235b"
   },
   "commands.viewToggleColumnAttributes.description": "Mostra as permissões e os sinalizadores de cada item, como bloqueado ou oculto.",
   "@commands.viewToggleColumnAttributes.description": {
@@ -1255,6 +1255,14 @@
   "commands.tagsToggleRed.description": "Adiciona ou remove a etiqueta Vermelho do Finder nos arquivos selecionados",
   "@commands.tagsToggleRed.description": {
     "sourceHash": "c6e0bee"
+  },
+  "commands.tagsEdit.label": "Etiquetas…",
+  "@commands.tagsEdit.label": {
+    "sourceHash": "449cf54"
+  },
+  "commands.tagsEdit.description": "Adiciona, remove ou renomeia etiquetas do Finder nos arquivos selecionados",
+  "@commands.tagsEdit.description": {
+    "sourceHash": "b09b954"
   },
   "commands.tagsToggleOrange.label": "Alternar etiqueta Laranja",
   "@commands.tagsToggleOrange.label": {

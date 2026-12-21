@@ -287,21 +287,21 @@
   "@menu.view.columns": {
     "sourceHash": "53aade7"
   },
-  "menu.view.column.tags": "Etiquetas",
+  "menu.view.column.tags": "Mostrar la columna Etiquetas",
   "@menu.view.column.tags": {
-    "sourceHash": "1331275"
+    "sourceHash": "3fc162b"
   },
-  "menu.view.column.size": "Tamaño",
+  "menu.view.column.size": "Mostrar la columna Tamaño",
   "@menu.view.column.size": {
-    "sourceHash": "1af8519"
+    "sourceHash": "af591cc"
   },
-  "menu.view.column.date": "Fecha",
+  "menu.view.column.date": "Mostrar la columna Fecha",
   "@menu.view.column.date": {
-    "sourceHash": "99c40ab"
+    "sourceHash": "a648f10"
   },
-  "menu.view.column.attributes": "Atributos",
+  "menu.view.column.attributes": "Mostrar la columna Atributos",
   "@menu.view.column.attributes": {
-    "sourceHash": "4b0ed88"
+    "sourceHash": "ccf9788"
   },
   "menu.view.autoColumnWidths": "Ancho automático de columnas",
   "@menu.view.autoColumnWidths": {
@@ -854,6 +854,10 @@
   "menu.file.multiRename": "Renombrado múltiple…",
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
+  },
+  "menu.file.tags": "Etiquetas…",
+  "@menu.file.tags": {
+    "sourceHash": "449cf54"
   },
   "menu.file.changeAttributes": "Cambiar atributos…",
   "@menu.file.changeAttributes": {

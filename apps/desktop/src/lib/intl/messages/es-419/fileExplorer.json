@@ -531,6 +531,38 @@
   "@fileExplorer.pane.ejectAllHeldToast": {
     "sourceHash": "3011356"
   },
+  "fileExplorer.tagEditor.placeholder": "Agregar o buscar una etiqueta",
+  "@fileExplorer.tagEditor.placeholder": {
+    "sourceHash": "2ed24e7"
+  },
+  "fileExplorer.tagEditor.addTo": "{count, plural, one {Agregar a uno} many {Agregar a {countText}} other {Agregar a {countText}}}",
+  "@fileExplorer.tagEditor.addTo": {
+    "sourceHash": "be8e47d"
+  },
+  "fileExplorer.tagEditor.pending": "{adds, plural, =0 {{removes, plural, one {Quitar una etiqueta} many {Quitar {removesText} etiquetas} other {Quitar {removesText} etiquetas}}} one {{removes, plural, =0 {Agregar una etiqueta} one {Agregar una etiqueta y quitar una} many {Agregar una etiqueta y quitar {removesText}} other {Agregar una etiqueta y quitar {removesText}}}} many {{removes, plural, =0 {Agregar {addsText} etiquetas} one {Agregar {addsText} etiquetas y quitar una} many {Agregar {addsText} etiquetas y quitar {removesText}} other {Agregar {addsText} etiquetas y quitar {removesText}}}} other {{removes, plural, =0 {Agregar {addsText} etiquetas} one {Agregar {addsText} etiquetas y quitar una} many {Agregar {addsText} etiquetas y quitar {removesText}} other {Agregar {addsText} etiquetas y quitar {removesText}}}}}",
+  "@fileExplorer.tagEditor.pending": {
+    "sourceHash": "1aa4019"
+  },
+  "fileExplorer.tagEditor.applied": "{count, plural, one {Se cambiaron las etiquetas de un elemento.} many {Se cambiaron las etiquetas de {countText} elementos.} other {Se cambiaron las etiquetas de {countText} elementos.}}",
+  "@fileExplorer.tagEditor.applied": {
+    "sourceHash": "ba44f7a"
+  },
+  "fileExplorer.tagEditor.undone": "Se restauraron las etiquetas anteriores.",
+  "@fileExplorer.tagEditor.undone": {
+    "sourceHash": "38d0b8a"
+  },
+  "fileExplorer.tagRename.spotlightTimedOut": "Spotlight tardó demasiado en responder, así que la búsqueda se detuvo. Inténtalo de nuevo o elige otro ámbito.",
+  "@fileExplorer.tagRename.spotlightTimedOut": {
+    "sourceHash": "8bf7a1d"
+  },
+  "fileExplorer.tagRename.spotlightUnavailable": "Spotlight no pudo buscar en este disco. Elige otro ámbito.",
+  "@fileExplorer.tagRename.spotlightUnavailable": {
+    "sourceHash": "d55ccc9"
+  },
+  "fileExplorer.tagRename.couldNotCount": "No se pudieron contar los elementos de aquí: puede que el disco haya dejado de responder. Inténtalo de nuevo.",
+  "@fileExplorer.tagRename.couldNotCount": {
+    "sourceHash": "c1c91de"
+  },
   "fileExplorer.smbLinkConsent.note": "{platform, select, windows {Cmdr recuerda tu respuesta para estos dos servidores. Puedes olvidarla en Configuración, en Servidores.} linuxGnome {Cmdr recuerda tu respuesta para estos dos servidores. Puedes olvidarla en Preferencias, en Servidores.} linuxKde {Cmdr recuerda tu respuesta para estos dos servidores. Puedes olvidarla en Configurar Cmdr, en Servidores.} other {Cmdr recuerda tu respuesta para estos dos servidores. Puedes olvidarla en Configuración, en Servidores.}}",
   "@fileExplorer.smbLinkConsent.note": {
     "sourceHash": "4cb112b"

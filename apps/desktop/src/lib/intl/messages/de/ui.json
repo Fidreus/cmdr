@@ -152,6 +152,10 @@
   "@ui.loadingIcon.readingTagsAmount": {
     "sourceHash": "edce3be"
   },
+  "ui.loadingIcon.readingTagsWhy": "Das liegt daran, dass deine Dateien nach Tags sortiert sind.",
+  "@ui.loadingIcon.readingTagsWhy": {
+    "sourceHash": "10241fe"
+  },
   "ui.loadingIcon.readingTagsAria": "Tags werden gelesen",
   "@ui.loadingIcon.readingTagsAria": {
     "sourceHash": "42e0dd1"
@@ -435,6 +439,18 @@
   "ui.toolAsk.rollback.rest": "Ein Teil davon wurde schon rückgängig gemacht, daher wird jetzt der Rest rückgängig gemacht.",
   "@ui.toolAsk.rollback.rest": {
     "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.tagRename.title": "Diesen Tag überall umbenennen?",
+  "@ui.toolAsk.tagRename.title": {
+    "sourceHash": "3006409"
+  },
+  "ui.toolAsk.tagRename.body": "Damit wird der Tag {from} bei jeder Datei, die ihn hat, in {to} umbenannt.",
+  "@ui.toolAsk.tagRename.body": {
+    "sourceHash": "306cd3e"
+  },
+  "ui.toolAsk.tagRename.reach": "Cmdr durchsucht das ganze Laufwerk nach dem Tag, daher kann das auch Dateien außerhalb der Ordner betreffen, die du geöffnet hast.",
+  "@ui.toolAsk.tagRename.reach": {
+    "sourceHash": "7123ac0"
   },
   "ui.toolAsk.rollback.safety": "Alles, was sich seitdem geändert hat oder dessen alter Platz belegt ist, bleibt, wo es ist. Nichts wird überschrieben.",
   "@ui.toolAsk.rollback.safety": {

@@ -586,6 +586,22 @@
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
   },
+  "fileOperations.transferProgress.scanTitleTag": "Objekte mit dem Tag werden gesucht …",
+  "@fileOperations.transferProgress.scanTitleTag": {
+    "sourceHash": "6e019d8"
+  },
+  "fileOperations.transferProgress.titleActiveTagRename": "Tag wird umbenannt …",
+  "@fileOperations.transferProgress.titleActiveTagRename": {
+    "sourceHash": "6f41610"
+  },
+  "fileOperations.transferProgress.titleDoneTagRename": "{count, plural, =0 {Nichts umbenannt} one {Tag bei einem Objekt umbenannt} other {Tag bei {countText} Objekten umbenannt}}",
+  "@fileOperations.transferProgress.titleDoneTagRename": {
+    "sourceHash": "f17c959"
+  },
+  "fileOperations.transferProgress.tagRenameSkipped": "{count, plural, one {Ein Objekt ist unverändert geblieben: Cmdr konnte seine Tags nicht lesen, oder der Tag war nicht mehr da.} other {{countText} Objekte sind unverändert geblieben: Cmdr konnte ihre Tags nicht lesen, oder der Tag war nicht mehr da.}}",
+  "@fileOperations.transferProgress.tagRenameSkipped": {
+    "sourceHash": "6651781"
+  },
   "fileOperations.transferProgress.scanTitleAttributes": "Zu ändernde Objekte werden gezählt …",
   "@fileOperations.transferProgress.scanTitleAttributes": {
     "sourceHash": "608662d"

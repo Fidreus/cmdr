@@ -1257,6 +1257,14 @@
   "@fileExplorer.columns.resizeHandleLabel": {
     "sourceHash": "96b2140"
   },
+  "fileExplorer.columns.movedAnnouncement": "Колонка {column} перемещена на место {position} из {count}",
+  "@fileExplorer.columns.movedAnnouncement": {
+    "sourceHash": "a9d7d9f"
+  },
+  "fileExplorer.columns.nameStaysFirst": "Колонка «Имя» всегда идет первой",
+  "@fileExplorer.columns.nameStaysFirst": {
+    "sourceHash": "67a6caa"
+  },
   "fileExplorer.columns.gitTitle": "Состояние Git каждого файла",
   "@fileExplorer.columns.gitTitle": {
     "sourceHash": "c4cc002"
@@ -2569,6 +2577,182 @@
   "fileExplorer.tags.skipped": "{count, plural, =1 {Один объект остался с прежними тегами: Cmdr не удалось прочитать уже имеющиеся на нем теги. Проверьте, можете ли вы открыть этот объект, или добавьте тег в Finder.} one {{countText} объект остался с прежними тегами: Cmdr не удалось прочитать уже имеющиеся на них теги. Проверьте, можете ли вы открыть эти объекты, или добавьте тег в Finder.} few {{countText} объекта остались с прежними тегами: Cmdr не удалось прочитать уже имеющиеся на них теги. Проверьте, можете ли вы открыть эти объекты, или добавьте тег в Finder.} many {{countText} объектов остались с прежними тегами: Cmdr не удалось прочитать уже имеющиеся на них теги. Проверьте, можете ли вы открыть эти объекты, или добавьте тег в Finder.} other {{countText} объекта остались с прежними тегами: Cmdr не удалось прочитать уже имеющиеся на них теги. Проверьте, можете ли вы открыть эти объекты, или добавьте тег в Finder.}}",
   "@fileExplorer.tags.skipped": {
     "sourceHash": "31363ee"
+  },
+  "fileExplorer.tagEditor.title": "Теги",
+  "@fileExplorer.tagEditor.title": {
+    "sourceHash": "1331275"
+  },
+  "fileExplorer.tagEditor.ariaLabel": "Теги: {subtitle}",
+  "@fileExplorer.tagEditor.ariaLabel": {
+    "sourceHash": "7987bfb"
+  },
+  "fileExplorer.tagEditor.selectedCount": "Выделено: {countText}",
+  "@fileExplorer.tagEditor.selectedCount": {
+    "sourceHash": "cb4c268"
+  },
+  "fileExplorer.tagEditor.placeholder": "Добавить или найти тег",
+  "@fileExplorer.tagEditor.placeholder": {
+    "sourceHash": "1e9ca34"
+  },
+  "fileExplorer.tagEditor.fieldLabel": "Имя тега",
+  "@fileExplorer.tagEditor.fieldLabel": {
+    "sourceHash": "1ace926"
+  },
+  "fileExplorer.tagEditor.listLabel": "Теги",
+  "@fileExplorer.tagEditor.listLabel": {
+    "sourceHash": "1331275"
+  },
+  "fileExplorer.tagEditor.reading": "Чтение тегов…",
+  "@fileExplorer.tagEditor.reading": {
+    "sourceHash": "c4a8191"
+  },
+  "fileExplorer.tagEditor.stillReading": "Cmdr еще читает теги этих объектов. Изменения подождут, пока Cmdr не прочитает теги всех объектов.",
+  "@fileExplorer.tagEditor.stillReading": {
+    "sourceHash": "d288ead"
+  },
+  "fileExplorer.tagEditor.retry": "Повторить попытку",
+  "@fileExplorer.tagEditor.retry": {
+    "sourceHash": "d8b8392"
+  },
+  "fileExplorer.tagEditor.noTags": "Нет подходящих тегов",
+  "@fileExplorer.tagEditor.noTags": {
+    "sourceHash": "bdca923"
+  },
+  "fileExplorer.tagEditor.create": "Создать «{name}»",
+  "@fileExplorer.tagEditor.create": {
+    "sourceHash": "8da3d73"
+  },
+  "fileExplorer.tagEditor.newTagColor": "Цвет нового тега",
+  "@fileExplorer.tagEditor.newTagColor": {
+    "sourceHash": "6c567a3"
+  },
+  "fileExplorer.tagEditor.colorNone": "Без цвета",
+  "@fileExplorer.tagEditor.colorNone": {
+    "sourceHash": "e3a821f"
+  },
+  "fileExplorer.tagEditor.onAll": "Все {countText}",
+  "@fileExplorer.tagEditor.onAll": {
+    "sourceHash": "404a03a"
+  },
+  "fileExplorer.tagEditor.onSome": "{countText} из {totalText}",
+  "@fileExplorer.tagEditor.onSome": {
+    "sourceHash": "727c965"
+  },
+  "fileExplorer.tagEditor.addTo": "{count, plural, =1 {Добавить к одному объекту} one {Добавить к {countText} объекту} few {Добавить к {countText} объектам} many {Добавить к {countText} объектам} other {Добавить к {countText} объекта}}",
+  "@fileExplorer.tagEditor.addTo": {
+    "sourceHash": "d440ac7"
+  },
+  "fileExplorer.tagEditor.removeFrom": "{count, plural, =1 {Удалить у одного объекта} one {Удалить у {countText} объекта} few {Удалить у {countText} объектов} many {Удалить у {countText} объектов} other {Удалить у {countText} объекта}}",
+  "@fileExplorer.tagEditor.removeFrom": {
+    "sourceHash": "cc32d31"
+  },
+  "fileExplorer.tagEditor.pending": "{adds, plural, =0 {{removes, plural, =1 {Удалить один тег} one {Удалить {removesText} тег} few {Удалить {removesText} тега} many {Удалить {removesText} тегов} other {Удалить {removesText} тега}}} =1 {{removes, plural, =0 {Добавить один тег} =1 {Добавить один тег, удалить один} one {Добавить один тег, удалить {removesText}} few {Добавить один тег, удалить {removesText}} many {Добавить один тег, удалить {removesText}} other {Добавить один тег, удалить {removesText}}}} one {{removes, plural, =0 {Добавить {addsText} тег} =1 {Добавить {addsText} тег, удалить один} one {Добавить {addsText} тег, удалить {removesText}} few {Добавить {addsText} тег, удалить {removesText}} many {Добавить {addsText} тег, удалить {removesText}} other {Добавить {addsText} тег, удалить {removesText}}}} few {{removes, plural, =0 {Добавить {addsText} тега} =1 {Добавить {addsText} тега, удалить один} one {Добавить {addsText} тега, удалить {removesText}} few {Добавить {addsText} тега, удалить {removesText}} many {Добавить {addsText} тега, удалить {removesText}} other {Добавить {addsText} тега, удалить {removesText}}}} many {{removes, plural, =0 {Добавить {addsText} тегов} =1 {Добавить {addsText} тегов, удалить один} one {Добавить {addsText} тегов, удалить {removesText}} few {Добавить {addsText} тегов, удалить {removesText}} many {Добавить {addsText} тегов, удалить {removesText}} other {Добавить {addsText} тегов, удалить {removesText}}}} other {{removes, plural, =0 {Добавить {addsText} тега} =1 {Добавить {addsText} тега, удалить один} one {Добавить {addsText} тега, удалить {removesText}} few {Добавить {addsText} тега, удалить {removesText}} many {Добавить {addsText} тега, удалить {removesText}} other {Добавить {addsText} тега, удалить {removesText}}}}}",
+  "@fileExplorer.tagEditor.pending": {
+    "sourceHash": "7883167"
+  },
+  "fileExplorer.tagEditor.hintApply": "Return — применить, Esc — отменить",
+  "@fileExplorer.tagEditor.hintApply": {
+    "sourceHash": "e88ce33"
+  },
+  "fileExplorer.tagEditor.hintPick": "Return — выбрать совпадение, {createKey} — создать",
+  "@fileExplorer.tagEditor.hintPick": {
+    "sourceHash": "87fb8ff"
+  },
+  "fileExplorer.tagEditor.unreadable": "{count, plural, =1 {Cmdr не может прочитать теги одного объекта, поэтому он останется как есть.} one {Cmdr не может прочитать теги {countText} объекта, поэтому они останутся как есть.} few {Cmdr не может прочитать теги {countText} объектов, поэтому они останутся как есть.} many {Cmdr не может прочитать теги {countText} объектов, поэтому они останутся как есть.} other {Cmdr не может прочитать теги {countText} объекта, поэтому они останутся как есть.}}",
+  "@fileExplorer.tagEditor.unreadable": {
+    "sourceHash": "202410c"
+  },
+  "fileExplorer.tagEditor.applied": "{count, plural, =1 {Изменены теги у одного объекта.} one {Изменены теги у {countText} объекта.} few {Изменены теги у {countText} объектов.} many {Изменены теги у {countText} объектов.} other {Изменены теги у {countText} объекта.}}",
+  "@fileExplorer.tagEditor.applied": {
+    "sourceHash": "eb99df6"
+  },
+  "fileExplorer.tagEditor.undo": "Отменить",
+  "@fileExplorer.tagEditor.undo": {
+    "sourceHash": "a8283ad"
+  },
+  "fileExplorer.tagEditor.undone": "Прежние теги возвращены.",
+  "@fileExplorer.tagEditor.undone": {
+    "sourceHash": "c227ac8"
+  },
+  "fileExplorer.tagRename.title": "Переименовать тег",
+  "@fileExplorer.tagRename.title": {
+    "sourceHash": "40ab1c3"
+  },
+  "fileExplorer.tagRename.newNameFor": "Новое имя тега «{name}»",
+  "@fileExplorer.tagRename.newNameFor": {
+    "sourceHash": "25c969c"
+  },
+  "fileExplorer.tagRename.where": "Где",
+  "@fileExplorer.tagRename.where": {
+    "sourceHash": "1daaa38"
+  },
+  "fileExplorer.tagRename.scopeFolder": "Эта папка",
+  "@fileExplorer.tagRename.scopeFolder": {
+    "sourceHash": "ab7db04"
+  },
+  "fileExplorer.tagRename.scopeFolderNote": "Объекты непосредственно в папке {folder}",
+  "@fileExplorer.tagRename.scopeFolderNote": {
+    "sourceHash": "56ac25d"
+  },
+  "fileExplorer.tagRename.scopeInside": "Эта папка и все вложенные папки",
+  "@fileExplorer.tagRename.scopeInside": {
+    "sourceHash": "c83f3a4"
+  },
+  "fileExplorer.tagRename.scopeInsideNote": "Папка {folder} и все папки внутри нее",
+  "@fileExplorer.tagRename.scopeInsideNote": {
+    "sourceHash": "5555df3"
+  },
+  "fileExplorer.tagRename.scopeSpotlight": "Везде на этом диске",
+  "@fileExplorer.tagRename.scopeSpotlight": {
+    "sourceHash": "d81456d"
+  },
+  "fileExplorer.tagRename.scopeSpotlightNote": "Объекты находит Spotlight. Общие папки, другие диски и папки, которые Spotlight не индексирует, сюда не входят.",
+  "@fileExplorer.tagRename.scopeSpotlightNote": {
+    "sourceHash": "7710ab8"
+  },
+  "fileExplorer.tagRename.counting": "Подсчет…",
+  "@fileExplorer.tagRename.counting": {
+    "sourceHash": "f323a66"
+  },
+  "fileExplorer.tagRename.cantCount": "В этой области здесь искать нельзя. Выберите другую.",
+  "@fileExplorer.tagRename.cantCount": {
+    "sourceHash": "25017c7"
+  },
+  "fileExplorer.tagRename.spotlightTimedOut": "Spotlight слишком долго не отвечал, поэтому поиск остановлен. Попробуйте еще раз или выберите другую область.",
+  "@fileExplorer.tagRename.spotlightTimedOut": {
+    "sourceHash": "08a97d0"
+  },
+  "fileExplorer.tagRename.spotlightUnavailable": "Spotlight не удалось выполнить поиск на этом диске. Выберите другую область.",
+  "@fileExplorer.tagRename.spotlightUnavailable": {
+    "sourceHash": "acb5bff"
+  },
+  "fileExplorer.tagRename.couldNotCount": "Не удалось подсчитать объекты здесь: возможно, диск перестал отвечать. Попробуйте еще раз.",
+  "@fileExplorer.tagRename.couldNotCount": {
+    "sourceHash": "d3468d7"
+  },
+  "fileExplorer.tagRename.found": "{count, plural, =0 {Здесь нет объектов с тегом «{name}».} =1 {Тег «{name}» есть у одного объекта.} one {Тег «{name}» есть у {countText} объекта.} few {Тег «{name}» есть у {countText} объектов.} many {Тег «{name}» есть у {countText} объектов.} other {Тег «{name}» есть у {countText} объекта.}}",
+  "@fileExplorer.tagRename.found": {
+    "sourceHash": "154042b"
+  },
+  "fileExplorer.tagRename.mergeWarning": "{count, plural, =0 {Тег «{name}» уже существует, поэтому при переименовании два тега объединятся в один с цветом существующего ({colorName}).} =1 {Тег «{name}» уже существует, и здесь он тоже есть у одного объекта. При переименовании два тега объединятся в один с цветом существующего ({colorName}).} one {Тег «{name}» уже существует, и здесь он тоже есть у {countText} объекта. При переименовании два тега объединятся в один с цветом существующего ({colorName}).} few {Тег «{name}» уже существует, и здесь он тоже есть у {countText} объектов. При переименовании два тега объединятся в один с цветом существующего ({colorName}).} many {Тег «{name}» уже существует, и здесь он тоже есть у {countText} объектов. При переименовании два тега объединятся в один с цветом существующего ({colorName}).} other {Тег «{name}» уже существует, и здесь он тоже есть у {countText} объекта. При переименовании два тега объединятся в один с цветом существующего ({colorName}).}}",
+  "@fileExplorer.tagRename.mergeWarning": {
+    "sourceHash": "ec28852"
+  },
+  "fileExplorer.tagRename.outsideNote": "У объектов за пределами этой области тег «{name}» останется, а список тегов в Finder не изменится.",
+  "@fileExplorer.tagRename.outsideNote": {
+    "sourceHash": "0650178"
+  },
+  "fileExplorer.tagRename.cancel": "Отменить",
+  "@fileExplorer.tagRename.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "fileExplorer.tagRename.confirm": "{count, plural, =1 {Переименовать у одного объекта} one {Переименовать у {countText} объекта} few {Переименовать у {countText} объектов} many {Переименовать у {countText} объектов} other {Переименовать у {countText} объекта}}",
+  "@fileExplorer.tagRename.confirm": {
+    "sourceHash": "a92c122"
+  },
+  "fileExplorer.tagRename.confirmUncounted": "Переименовать",
+  "@fileExplorer.tagRename.confirmUncounted": {
+    "sourceHash": "3064d79"
   },
   "fileExplorer.errorPane.reviewLinkSignIn": "Проверить вход",
   "@fileExplorer.errorPane.reviewLinkSignIn": {

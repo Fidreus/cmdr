@@ -288,21 +288,21 @@
   "@menu.view.columns": {
     "sourceHash": "53aade7"
   },
-  "menu.view.column.tags": "Thẻ",
+  "menu.view.column.tags": "Hiển thị cột Thẻ",
   "@menu.view.column.tags": {
-    "sourceHash": "1331275"
+    "sourceHash": "3fc162b"
   },
-  "menu.view.column.size": "Kích cỡ",
+  "menu.view.column.size": "Hiển thị cột Kích cỡ",
   "@menu.view.column.size": {
-    "sourceHash": "1af8519"
+    "sourceHash": "af591cc"
   },
-  "menu.view.column.date": "Ngày",
+  "menu.view.column.date": "Hiển thị cột Ngày",
   "@menu.view.column.date": {
-    "sourceHash": "99c40ab"
+    "sourceHash": "a648f10"
   },
-  "menu.view.column.attributes": "Thuộc tính",
+  "menu.view.column.attributes": "Hiển thị cột Thuộc tính",
   "@menu.view.column.attributes": {
-    "sourceHash": "4b0ed88"
+    "sourceHash": "ccf9788"
   },
   "menu.view.autoColumnWidths": "Độ rộng cột tự động",
   "@menu.view.autoColumnWidths": {
@@ -853,6 +853,10 @@
   "menu.file.multiRename": "Đổi tên hàng loạt…",
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
+  },
+  "menu.file.tags": "Thẻ…",
+  "@menu.file.tags": {
+    "sourceHash": "449cf54"
   },
   "menu.file.changeAttributes": "Thay đổi thuộc tính…",
   "@menu.file.changeAttributes": {

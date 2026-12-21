@@ -290,22 +290,21 @@
   "@menu.view.columns": {
     "sourceHash": "53aade7"
   },
-  "menu.view.column.tags": "Tags",
+  "menu.view.column.tags": "Toon kolom Tags",
   "@menu.view.column.tags": {
-    "sourceHash": "1331275",
-    "sameAsSourceJustification": "Dutch macOS Finder and this catalog (menu.tag.rowLabel) say Tags; the nl tag ruling is tag/tags."
+    "sourceHash": "3fc162b"
   },
-  "menu.view.column.size": "Grootte",
+  "menu.view.column.size": "Toon kolom Grootte",
   "@menu.view.column.size": {
-    "sourceHash": "1af8519"
+    "sourceHash": "af591cc"
   },
-  "menu.view.column.date": "Datum",
+  "menu.view.column.date": "Toon kolom Datum",
   "@menu.view.column.date": {
-    "sourceHash": "99c40ab"
+    "sourceHash": "a648f10"
   },
-  "menu.view.column.attributes": "Kenmerken",
+  "menu.view.column.attributes": "Toon kolom Kenmerken",
   "@menu.view.column.attributes": {
-    "sourceHash": "4b0ed88"
+    "sourceHash": "ccf9788"
   },
   "menu.view.autoColumnWidths": "Automatische kolombreedte",
   "@menu.view.autoColumnWidths": {
@@ -863,6 +862,11 @@
   "menu.file.multiRename": "Wijzig meerdere namen…",
   "@menu.file.multiRename": {
     "sourceHash": "36b1dc2"
+  },
+  "menu.file.tags": "Tags…",
+  "@menu.file.tags": {
+    "sourceHash": "449cf54",
+    "sameAsSourceJustification": "Dutch macOS Finder keeps ‘tags’ (Finder LocalizableMerged: Alle tags, Wijs tags toe); the ellipsis is the same glyph."
   },
   "menu.file.changeAttributes": "Wijzig kenmerken…",
   "@menu.file.changeAttributes": {

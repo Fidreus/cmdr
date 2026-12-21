@@ -1260,6 +1260,14 @@
   "@fileExplorer.columns.resizeHandleLabel": {
     "sourceHash": "96b2140"
   },
+  "fileExplorer.columns.movedAnnouncement": "Coluna {column} movida para a posição {position} de {count}",
+  "@fileExplorer.columns.movedAnnouncement": {
+    "sourceHash": "a9d7d9f"
+  },
+  "fileExplorer.columns.nameStaysFirst": "A coluna Nome sempre vem primeiro",
+  "@fileExplorer.columns.nameStaysFirst": {
+    "sourceHash": "67a6caa"
+  },
   "fileExplorer.columns.gitTitle": "Status do Git de cada arquivo",
   "@fileExplorer.columns.gitTitle": {
     "sourceHash": "c4cc002"
@@ -2580,6 +2588,182 @@
   "fileExplorer.tags.skipped": "{count, plural, one {O Cmdr deixou as etiquetas de um item como estavam, porque não conseguiu ler as que o item já tinha. Confira se você consegue abri-lo ou adicione a etiqueta no Finder.} many {O Cmdr deixou as etiquetas de {countText} itens como estavam, porque não conseguiu ler as que os itens já tinham. Confira se você consegue abri-los ou adicione a etiqueta no Finder.} other {O Cmdr deixou as etiquetas de {countText} itens como estavam, porque não conseguiu ler as que os itens já tinham. Confira se você consegue abri-los ou adicione a etiqueta no Finder.}}",
   "@fileExplorer.tags.skipped": {
     "sourceHash": "31363ee"
+  },
+  "fileExplorer.tagEditor.title": "Etiquetas",
+  "@fileExplorer.tagEditor.title": {
+    "sourceHash": "1331275"
+  },
+  "fileExplorer.tagEditor.ariaLabel": "Etiquetas de {subtitle}",
+  "@fileExplorer.tagEditor.ariaLabel": {
+    "sourceHash": "7987bfb"
+  },
+  "fileExplorer.tagEditor.selectedCount": "{countText} selecionados",
+  "@fileExplorer.tagEditor.selectedCount": {
+    "sourceHash": "cb4c268"
+  },
+  "fileExplorer.tagEditor.placeholder": "Adicionar ou buscar uma etiqueta",
+  "@fileExplorer.tagEditor.placeholder": {
+    "sourceHash": "1e9ca34"
+  },
+  "fileExplorer.tagEditor.fieldLabel": "Nome da etiqueta",
+  "@fileExplorer.tagEditor.fieldLabel": {
+    "sourceHash": "1ace926"
+  },
+  "fileExplorer.tagEditor.listLabel": "Etiquetas",
+  "@fileExplorer.tagEditor.listLabel": {
+    "sourceHash": "1331275"
+  },
+  "fileExplorer.tagEditor.reading": "Lendo etiquetas…",
+  "@fileExplorer.tagEditor.reading": {
+    "sourceHash": "c4a8191"
+  },
+  "fileExplorer.tagEditor.stillReading": "O Cmdr ainda está lendo as etiquetas destes itens. As mudanças aguardam até que as etiquetas de todos os itens sejam lidas.",
+  "@fileExplorer.tagEditor.stillReading": {
+    "sourceHash": "d288ead"
+  },
+  "fileExplorer.tagEditor.retry": "Tentar novamente",
+  "@fileExplorer.tagEditor.retry": {
+    "sourceHash": "d8b8392"
+  },
+  "fileExplorer.tagEditor.noTags": "Nenhuma etiqueta encontrada",
+  "@fileExplorer.tagEditor.noTags": {
+    "sourceHash": "bdca923"
+  },
+  "fileExplorer.tagEditor.create": "Criar “{name}”",
+  "@fileExplorer.tagEditor.create": {
+    "sourceHash": "8da3d73"
+  },
+  "fileExplorer.tagEditor.newTagColor": "Cor da nova etiqueta",
+  "@fileExplorer.tagEditor.newTagColor": {
+    "sourceHash": "6c567a3"
+  },
+  "fileExplorer.tagEditor.colorNone": "Nenhuma cor",
+  "@fileExplorer.tagEditor.colorNone": {
+    "sourceHash": "e3a821f"
+  },
+  "fileExplorer.tagEditor.onAll": "Todos ({countText})",
+  "@fileExplorer.tagEditor.onAll": {
+    "sourceHash": "404a03a"
+  },
+  "fileExplorer.tagEditor.onSome": "{countText} de {totalText}",
+  "@fileExplorer.tagEditor.onSome": {
+    "sourceHash": "727c965"
+  },
+  "fileExplorer.tagEditor.addTo": "{count, plural, one {Adicionar a um} many {Adicionar a {countText}} other {Adicionar a {countText}}}",
+  "@fileExplorer.tagEditor.addTo": {
+    "sourceHash": "d440ac7"
+  },
+  "fileExplorer.tagEditor.removeFrom": "{count, plural, one {Remover de um} many {Remover de {countText}} other {Remover de {countText}}}",
+  "@fileExplorer.tagEditor.removeFrom": {
+    "sourceHash": "cc32d31"
+  },
+  "fileExplorer.tagEditor.pending": "{adds, plural, =0 {{removes, plural, one {Remover uma etiqueta} many {Remover {removesText} etiquetas} other {Remover {removesText} etiquetas}}} one {{removes, plural, =0 {Adicionar uma etiqueta} one {Adicionar uma etiqueta, remover uma} many {Adicionar uma etiqueta, remover {removesText}} other {Adicionar uma etiqueta, remover {removesText}}}} many {{removes, plural, =0 {Adicionar {addsText} etiquetas} one {Adicionar {addsText} etiquetas, remover uma} many {Adicionar {addsText} etiquetas, remover {removesText}} other {Adicionar {addsText} etiquetas, remover {removesText}}}} other {{removes, plural, =0 {Adicionar {addsText} etiquetas} one {Adicionar {addsText} etiquetas, remover uma} many {Adicionar {addsText} etiquetas, remover {removesText}} other {Adicionar {addsText} etiquetas, remover {removesText}}}}}",
+  "@fileExplorer.tagEditor.pending": {
+    "sourceHash": "7883167"
+  },
+  "fileExplorer.tagEditor.hintApply": "Return aplica, Esc cancela",
+  "@fileExplorer.tagEditor.hintApply": {
+    "sourceHash": "e88ce33"
+  },
+  "fileExplorer.tagEditor.hintPick": "Return escolhe a existente, {createKey} cria uma nova",
+  "@fileExplorer.tagEditor.hintPick": {
+    "sourceHash": "87fb8ff"
+  },
+  "fileExplorer.tagEditor.unreadable": "{count, plural, one {O Cmdr não consegue ler as etiquetas de um item, então ele fica como está.} many {O Cmdr não consegue ler as etiquetas de {countText} itens, então eles ficam como estão.} other {O Cmdr não consegue ler as etiquetas de {countText} itens, então eles ficam como estão.}}",
+  "@fileExplorer.tagEditor.unreadable": {
+    "sourceHash": "202410c"
+  },
+  "fileExplorer.tagEditor.applied": "{count, plural, one {Etiquetas alteradas em um item.} many {Etiquetas alteradas em {countText} itens.} other {Etiquetas alteradas em {countText} itens.}}",
+  "@fileExplorer.tagEditor.applied": {
+    "sourceHash": "eb99df6"
+  },
+  "fileExplorer.tagEditor.undo": "Desfazer",
+  "@fileExplorer.tagEditor.undo": {
+    "sourceHash": "a8283ad"
+  },
+  "fileExplorer.tagEditor.undone": "As etiquetas anteriores voltaram.",
+  "@fileExplorer.tagEditor.undone": {
+    "sourceHash": "c227ac8"
+  },
+  "fileExplorer.tagRename.title": "Renomear etiqueta",
+  "@fileExplorer.tagRename.title": {
+    "sourceHash": "40ab1c3"
+  },
+  "fileExplorer.tagRename.newNameFor": "Novo nome para “{name}”",
+  "@fileExplorer.tagRename.newNameFor": {
+    "sourceHash": "25c969c"
+  },
+  "fileExplorer.tagRename.where": "Onde",
+  "@fileExplorer.tagRename.where": {
+    "sourceHash": "1daaa38"
+  },
+  "fileExplorer.tagRename.scopeFolder": "Esta pasta",
+  "@fileExplorer.tagRename.scopeFolder": {
+    "sourceHash": "ab7db04"
+  },
+  "fileExplorer.tagRename.scopeFolderNote": "Os itens que estão diretamente em {folder}",
+  "@fileExplorer.tagRename.scopeFolderNote": {
+    "sourceHash": "56ac25d"
+  },
+  "fileExplorer.tagRename.scopeInside": "Esta pasta e tudo dentro dela",
+  "@fileExplorer.tagRename.scopeInside": {
+    "sourceHash": "c83f3a4"
+  },
+  "fileExplorer.tagRename.scopeInsideNote": "A pasta {folder} e todas as pastas dentro dela",
+  "@fileExplorer.tagRename.scopeInsideNote": {
+    "sourceHash": "5555df3"
+  },
+  "fileExplorer.tagRename.scopeSpotlight": "Em todo este disco",
+  "@fileExplorer.tagRename.scopeSpotlight": {
+    "sourceHash": "d81456d"
+  },
+  "fileExplorer.tagRename.scopeSpotlightNote": "O Spotlight encontra os itens. Compartilhamentos, outros discos e pastas que o Spotlight não indexa ficam de fora.",
+  "@fileExplorer.tagRename.scopeSpotlightNote": {
+    "sourceHash": "7710ab8"
+  },
+  "fileExplorer.tagRename.counting": "Contando…",
+  "@fileExplorer.tagRename.counting": {
+    "sourceHash": "f323a66"
+  },
+  "fileExplorer.tagRename.cantCount": "Não é possível buscar neste escopo aqui. Escolha outro.",
+  "@fileExplorer.tagRename.cantCount": {
+    "sourceHash": "25017c7"
+  },
+  "fileExplorer.tagRename.spotlightTimedOut": "O Spotlight demorou demais para responder, então a busca parou. Tente de novo ou escolha outro escopo.",
+  "@fileExplorer.tagRename.spotlightTimedOut": {
+    "sourceHash": "08a97d0"
+  },
+  "fileExplorer.tagRename.spotlightUnavailable": "O Spotlight não conseguiu buscar neste disco. Escolha outro escopo.",
+  "@fileExplorer.tagRename.spotlightUnavailable": {
+    "sourceHash": "acb5bff"
+  },
+  "fileExplorer.tagRename.couldNotCount": "Não foi possível contar os itens aqui: o disco pode ter parado de responder. Tente de novo.",
+  "@fileExplorer.tagRename.couldNotCount": {
+    "sourceHash": "d3468d7"
+  },
+  "fileExplorer.tagRename.found": "{count, plural, =0 {Nenhum item aqui tem a etiqueta “{name}”.} one {Um item tem a etiqueta “{name}”.} many {{countText} itens têm a etiqueta “{name}”.} other {{countText} itens têm a etiqueta “{name}”.}}",
+  "@fileExplorer.tagRename.found": {
+    "sourceHash": "154042b"
+  },
+  "fileExplorer.tagRename.mergeWarning": "{count, plural, =0 {A etiqueta “{name}” já existe, então renomear mescla as duas em uma só, que fica com a cor da existente ({colorName}).} one {A etiqueta “{name}” já existe, também em um item aqui. Renomear mescla as duas em uma só, que fica com a cor da existente ({colorName}).} many {A etiqueta “{name}” já existe, também em {countText} itens aqui. Renomear mescla as duas em uma só, que fica com a cor da existente ({colorName}).} other {A etiqueta “{name}” já existe, também em {countText} itens aqui. Renomear mescla as duas em uma só, que fica com a cor da existente ({colorName}).}}",
+  "@fileExplorer.tagRename.mergeWarning": {
+    "sourceHash": "ec28852"
+  },
+  "fileExplorer.tagRename.outsideNote": "Os itens fora deste escopo continuam com “{name}”, e a lista de etiquetas do próprio Finder não muda.",
+  "@fileExplorer.tagRename.outsideNote": {
+    "sourceHash": "0650178"
+  },
+  "fileExplorer.tagRename.cancel": "Cancelar",
+  "@fileExplorer.tagRename.cancel": {
+    "sourceHash": "19766ed"
+  },
+  "fileExplorer.tagRename.confirm": "{count, plural, one {Renomear em um item} many {Renomear em {countText} itens} other {Renomear em {countText} itens}}",
+  "@fileExplorer.tagRename.confirm": {
+    "sourceHash": "a92c122"
+  },
+  "fileExplorer.tagRename.confirmUncounted": "Renomear",
+  "@fileExplorer.tagRename.confirmUncounted": {
+    "sourceHash": "3064d79"
   },
   "fileExplorer.errorPane.reviewLinkSignIn": "Revisar início de sessão",
   "@fileExplorer.errorPane.reviewLinkSignIn": {

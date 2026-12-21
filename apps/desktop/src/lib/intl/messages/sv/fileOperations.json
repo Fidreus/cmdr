@@ -586,6 +586,22 @@
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
   },
+  "fileOperations.transferProgress.scanTitleTag": "Söker efter objekten som har taggen…",
+  "@fileOperations.transferProgress.scanTitleTag": {
+    "sourceHash": "6e019d8"
+  },
+  "fileOperations.transferProgress.titleActiveTagRename": "Byter namn på taggen…",
+  "@fileOperations.transferProgress.titleActiveTagRename": {
+    "sourceHash": "6f41610"
+  },
+  "fileOperations.transferProgress.titleDoneTagRename": "{count, plural, =0 {Inget namnbyte} one {Bytte taggnamn på ett objekt} other {Bytte taggnamn på {countText} objekt}}",
+  "@fileOperations.transferProgress.titleDoneTagRename": {
+    "sourceHash": "f17c959"
+  },
+  "fileOperations.transferProgress.tagRenameSkipped": "{count, plural, one {Ett objekt förblev som det var: Cmdr kunde inte läsa dess taggar, eller så var taggen borta.} other {{countText} objekt förblev som de var: Cmdr kunde inte läsa deras taggar, eller så var taggen borta.}}",
+  "@fileOperations.transferProgress.tagRenameSkipped": {
+    "sourceHash": "6651781"
+  },
   "fileOperations.transferProgress.scanTitleAttributes": "Räknar objekt att ändra…",
   "@fileOperations.transferProgress.scanTitleAttributes": {
     "sourceHash": "608662d"

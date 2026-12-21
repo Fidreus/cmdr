@@ -650,10 +650,10 @@
   },
   "cancel": {
     "chosen": "Скасувати",
-    "accept": ["скасува", "скасован", "скасуй", "скасув"],
+    "accept": ["скасува", "скасован", "скасуй", "скасув", "скасов"],
     "confidence": "high",
     "sources": "macOS AppKit Common (Cancel → Скасувати), Finder MR16 (Canceled → Скасовано); MS (Cancel → Скасувати); DC",
-    "note": "Undo is Відмінити (Finder MenuBar 158); keep the two apart. «скасуй» covers the prose imperative «Скасуйте»."
+    "note": "Undo is Відмінити (Finder MenuBar 158); keep the two apart. «скасуй» covers the prose imperative «Скасуйте». «скасов» covers Finder's «Скасовано» and the present «скасовує» in a key hint (fileExplorer.tagEditor.hintApply)."
   },
   "case-sensitive": {
     "chosen": "з урахуванням регістру",

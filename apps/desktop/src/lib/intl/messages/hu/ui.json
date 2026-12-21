@@ -152,6 +152,10 @@
   "@ui.loadingIcon.readingTagsAmount": {
     "sourceHash": "edce3be"
   },
+  "ui.loadingIcon.readingTagsWhy": "Erre azért van szükség, mert a fájljaid címkék szerint vannak rendezve.",
+  "@ui.loadingIcon.readingTagsWhy": {
+    "sourceHash": "10241fe"
+  },
   "ui.loadingIcon.readingTagsAria": "Címkék beolvasása",
   "@ui.loadingIcon.readingTagsAria": {
     "sourceHash": "42e0dd1"
@@ -435,6 +439,18 @@
   "ui.toolAsk.rollback.rest": "Egy részét már visszagörgették, így ez a többit görgeti vissza.",
   "@ui.toolAsk.rollback.rest": {
     "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.tagRename.title": "Mindenhol átnevezed ezt a címkét?",
+  "@ui.toolAsk.tagRename.title": {
+    "sourceHash": "3006409"
+  },
+  "ui.toolAsk.tagRename.body": "Ezzel átnevezed a címkét minden fájlon, amelyen rajta van. Mostani neve: „{from}”, új neve: „{to}”.",
+  "@ui.toolAsk.tagRename.body": {
+    "sourceHash": "306cd3e"
+  },
+  "ui.toolAsk.tagRename.reach": "A Cmdr az egész lemezen keresi a címkét, így ez a megnyitott mappáidon kívüli fájlokat is elérheti.",
+  "@ui.toolAsk.tagRename.reach": {
+    "sourceHash": "7123ac0"
   },
   "ui.toolAsk.rollback.safety": "Ami azóta megváltozott, vagy aminek a régi helye foglalt, a helyén marad. Semmi sem lesz felülírva.",
   "@ui.toolAsk.rollback.safety": {

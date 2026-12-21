@@ -585,6 +585,22 @@
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
   },
+  "fileOperations.transferProgress.scanTitleTag": "Onderdelen met de tag zoeken…",
+  "@fileOperations.transferProgress.scanTitleTag": {
+    "sourceHash": "6e019d8"
+  },
+  "fileOperations.transferProgress.titleActiveTagRename": "Bezig met naam van tag wijzigen…",
+  "@fileOperations.transferProgress.titleActiveTagRename": {
+    "sourceHash": "6f41610"
+  },
+  "fileOperations.transferProgress.titleDoneTagRename": "{count, plural, =0 {Niets gewijzigd} one {Naam van tag op één onderdeel gewijzigd} other {Naam van tag op {countText} onderdelen gewijzigd}}",
+  "@fileOperations.transferProgress.titleDoneTagRename": {
+    "sourceHash": "f17c959"
+  },
+  "fileOperations.transferProgress.tagRenameSkipped": "{count, plural, one {Eén onderdeel bleef zoals het was: Cmdr kon de tags niet lezen, of de tag was al weg.} other {{countText} onderdelen bleven zoals ze waren: Cmdr kon de tags niet lezen, of de tag was al weg.}}",
+  "@fileOperations.transferProgress.tagRenameSkipped": {
+    "sourceHash": "6651781"
+  },
   "fileOperations.transferProgress.scanTitleAttributes": "Onderdelen tellen om te wijzigen…",
   "@fileOperations.transferProgress.scanTitleAttributes": {
     "sourceHash": "608662d"

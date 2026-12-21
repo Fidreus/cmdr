@@ -151,6 +151,10 @@
   "@ui.loadingIcon.readingTagsAmount": {
     "sourceHash": "edce3be"
   },
+  "ui.loadingIcon.readingTagsWhy": "會這樣是因為你的檔案依標籤排序。",
+  "@ui.loadingIcon.readingTagsWhy": {
+    "sourceHash": "10241fe"
+  },
   "ui.loadingIcon.readingTagsAria": "正在讀取標籤",
   "@ui.loadingIcon.readingTagsAria": {
     "sourceHash": "42e0dd1"
@@ -434,6 +438,18 @@
   "ui.toolAsk.rollback.rest": "其中一部分已經復原，這次會處理剩下的部分。",
   "@ui.toolAsk.rollback.rest": {
     "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.tagRename.title": "要在所有地方重新命名這個標籤嗎？",
+  "@ui.toolAsk.tagRename.title": {
+    "sourceHash": "3006409"
+  },
+  "ui.toolAsk.tagRename.body": "這會在每個帶有這個標籤的檔案上，把標籤「{from}」重新命名為「{to}」。",
+  "@ui.toolAsk.tagRename.body": {
+    "sourceHash": "306cd3e"
+  },
+  "ui.toolAsk.tagRename.reach": "Cmdr 會在整個磁碟上搜尋這個標籤，所以可能會影響到你目前開啟的資料夾以外的檔案。",
+  "@ui.toolAsk.tagRename.reach": {
+    "sourceHash": "7123ac0"
   },
   "ui.toolAsk.rollback.safety": "之後有變化的項目，或原本位置已被佔用的項目，都會留在原處。不會覆寫任何檔案。",
   "@ui.toolAsk.rollback.safety": {

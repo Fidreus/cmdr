@@ -585,6 +585,22 @@
   "@fileOperations.transferProgress.scanTitleSync": {
     "sourceHash": "8003247"
   },
+  "fileOperations.transferProgress.scanTitleTag": "Buscando os itens com a etiqueta…",
+  "@fileOperations.transferProgress.scanTitleTag": {
+    "sourceHash": "6e019d8"
+  },
+  "fileOperations.transferProgress.titleActiveTagRename": "Renomeando a etiqueta…",
+  "@fileOperations.transferProgress.titleActiveTagRename": {
+    "sourceHash": "6f41610"
+  },
+  "fileOperations.transferProgress.titleDoneTagRename": "{count, plural, =0 {Nada renomeado} one {Etiqueta renomeada em um item} many {Etiqueta renomeada em {countText} itens} other {Etiqueta renomeada em {countText} itens}}",
+  "@fileOperations.transferProgress.titleDoneTagRename": {
+    "sourceHash": "f17c959"
+  },
+  "fileOperations.transferProgress.tagRenameSkipped": "{count, plural, one {Um item ficou como estava: o Cmdr não conseguiu ler as etiquetas dele, ou a etiqueta já não existia.} many {{countText} itens ficaram como estavam: o Cmdr não conseguiu ler as etiquetas deles, ou a etiqueta já não existia.} other {{countText} itens ficaram como estavam: o Cmdr não conseguiu ler as etiquetas deles, ou a etiqueta já não existia.}}",
+  "@fileOperations.transferProgress.tagRenameSkipped": {
+    "sourceHash": "6651781"
+  },
   "fileOperations.transferProgress.scanTitleAttributes": "Contando itens a alterar…",
   "@fileOperations.transferProgress.scanTitleAttributes": {
     "sourceHash": "608662d"

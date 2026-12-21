@@ -153,6 +153,10 @@
   "@ui.loadingIcon.readingTagsAmount": {
     "sourceHash": "edce3be"
   },
+  "ui.loadingIcon.readingTagsWhy": "C’est parce que vos fichiers sont triés par tags.",
+  "@ui.loadingIcon.readingTagsWhy": {
+    "sourceHash": "10241fe"
+  },
   "ui.loadingIcon.readingTagsAria": "Lecture des tags",
   "@ui.loadingIcon.readingTagsAria": {
     "sourceHash": "42e0dd1"
@@ -436,6 +440,18 @@
   "ui.toolAsk.rollback.rest": "Le retour en arrière a déjà été fait pour une partie, celui-ci traite donc le reste.",
   "@ui.toolAsk.rollback.rest": {
     "sourceHash": "efdc78f"
+  },
+  "ui.toolAsk.tagRename.title": "Renommer ce tag partout ?",
+  "@ui.toolAsk.tagRename.title": {
+    "sourceHash": "3006409"
+  },
+  "ui.toolAsk.tagRename.body": "Cela renomme le tag {from} en {to} sur chaque fichier qui le porte.",
+  "@ui.toolAsk.tagRename.body": {
+    "sourceHash": "306cd3e"
+  },
+  "ui.toolAsk.tagRename.reach": "Cmdr cherche le tag dans tout ce disque, ce qui peut toucher des fichiers hors des dossiers que vous avez ouverts.",
+  "@ui.toolAsk.tagRename.reach": {
+    "sourceHash": "7123ac0"
   },
   "ui.toolAsk.rollback.safety": "Tout ce qui a changé depuis, ou dont l’ancien emplacement est occupé, reste où il est. Rien n’est écrasé.",
   "@ui.toolAsk.rollback.safety": {
