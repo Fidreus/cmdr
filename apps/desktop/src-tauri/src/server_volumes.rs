@@ -297,7 +297,12 @@ fn fold_saved_smb_shares(
             }
             continue;
         }
-        if is_registered(&id) {
+        // ❗ Except an in-app-only share: it has no mount-table row to find
+        // above and never will, so while its volume is registered the row
+        // below IS its switcher row (enrichment copies its live connection
+        // state and capabilities onto it), and while it isn't, the same row
+        // is its saved row. One row builder serves both states.
+        if is_registered(&id) && !crate::network::smb_in_app_only::is_in_app_root(&mount_path) {
             continue;
         }
         volumes.push(LocationInfo {

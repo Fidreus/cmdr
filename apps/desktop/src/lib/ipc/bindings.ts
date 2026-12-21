@@ -4234,6 +4234,13 @@ export const commands = {
    */
   setRequireSmbEncryption: (value: boolean) => __TAURI_INVOKE<void>('set_require_smb_encryption', { value }),
   /**
+   *  The person's "Keep SMB shares inside Cmdr only" switch
+   *  (`network.smbInAppOnly`), pushed live from the frontend whenever it
+   *  changes. It reaches connects Cmdr starts from then on; shares already
+   *  connected keep the mount they have.
+   */
+  setSmbInAppOnly: (enabled: boolean) => __TAURI_INVOKE<void>('set_smb_in_app_only', { enabled }),
+  /**
    *  Turn LLM call logging on or off. When on, every AI model request and response is written
    *  to `{app data dir}/llm-logs/` for debugging (local only, never transmitted). Pushed live
    *  from the frontend whenever `advanced.logLlmCalls` changes; runtime-toggleable, no restart.
@@ -6159,6 +6166,12 @@ export const commands = {
    *  Cmdr's own file operations go through smb2 (fast), while Finder/Terminal
    *  use the OS mount (compatible). If smb2 connection fails, the volume falls
    *  through to a regular `LocalPosixVolume` (registered by the watcher).
+   *
+   *  The exception is in-app-only mode (`network.smbInAppOnly`, decided by
+   *  `smb_in_app_only::should_connect_in_app_only`): no OS mount is made at
+   *  all, the `MountResult` carries the share's `smb-in-app://…` root, and a
+   *  refused dial is the whole answer (there is no kernel mount to fall back
+   *  to). The credential ladder above wraps either door unchanged.
    *
    *  # Arguments
    *  * `server` - Server hostname or IP address

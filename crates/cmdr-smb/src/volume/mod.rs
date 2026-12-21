@@ -4,7 +4,9 @@
 //! compatibility, but none of Cmdr's own I/O goes near that mount: every read,
 //! write, listing, and change notification rides smb2's pipelined session
 //! instead, which is both faster and fail-fast where a wedged kernel mount
-//! blocks for minutes.
+//! blocks for minutes. The exception is an in-app-only share, whose root is
+//! the app's own `smb-in-app://…` spelling: no OS mount stands behind it, its
+//! paths are never OS-visible, and its I/O rides smb2 exactly as here.
 //!
 //! Nothing here names the application. What the backend needs from it arrives
 //! through the [`VolumeHost`] seams it is handed in [`connect_smb_volume`] and
@@ -101,7 +103,9 @@ const BACKEND: BackendName = "smb";
 ///
 /// The share is also OS-mounted (at `mount_path`) for Finder/Terminal/drag-drop
 /// compatibility, but Cmdr's own file operations go through the smb2 session
-/// for better performance and fail-fast behavior.
+/// for better performance and fail-fast behavior. An in-app-only instance's
+/// `mount_path` is a synthetic `smb-in-app://…` root instead, with no OS
+/// mount behind it (`MountRoot::is_synthetic`).
 ///
 /// # Thread safety & concurrency
 ///

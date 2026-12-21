@@ -961,6 +961,7 @@ export {
   updateFileWatcherDebounce,
   updateServiceResolveTimeout,
   setDirectSmbConnection,
+  setSmbInAppOnly,
   setShowSafeSaveFiles,
   setShowStagingTempFiles,
   setLogLlmCalls,

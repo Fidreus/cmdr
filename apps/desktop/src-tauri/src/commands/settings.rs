@@ -156,6 +156,16 @@ pub fn set_share_cache_duration(duration_ms: u64) {
     crate::network::smb_client::set_share_cache_ttl_ms(duration_ms);
 }
 
+/// The person's "Keep SMB shares inside Cmdr only" switch
+/// (`network.smbInAppOnly`), pushed live from the frontend whenever it
+/// changes. It reaches connects Cmdr starts from then on; shares already
+/// connected keep the mount they have.
+#[tauri::command]
+#[specta::specta]
+pub fn set_smb_in_app_only(enabled: bool) {
+    crate::file_system::set_smb_in_app_only(enabled);
+}
+
 /// The person's "Always require SMB encryption" switch, pushed live from the frontend
 /// whenever `network.requireSmbEncryption` changes. ORed with the managed policy, it reaches
 /// every SMB session built from then on (`network::smb_encryption`).

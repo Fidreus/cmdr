@@ -273,6 +273,8 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   a list), so uk, vi, zh, and zh-Hant took that verb where "loses its signature" reads more naturally (uk `видалено`, vi
   `làm mất`, zh `使签名失效`). Add a key-scoped `notMatch`. The `signature` ruling defines SMB reply signing only; widen
   it to code signing. "Run" (an app or program) has no ruling, so each locale picked its own verb. (all)
+- `settings.network.smbInAppOnly.keywords`: the English list carries "finder" (a brand) and "only in cmdr", though the
+  keywords instruction says brands match in every language already; drop both from the English. (all 13 locales)
 
 ## For the next translator pass
 
@@ -542,3 +544,8 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
 - Signed-package warning batch (#2134, one translator, `--lang all`): the termbase matcher misses a split verb whose
   object sits inside it (sv `tas signaturen bort`), as with de and nl separable verbs, which forced a rewording; and
   `i18n:apply` reports "restamped" for a value it actually changed, which reads like a keep. (sv, all)
+- `settings.network.smbInAppOnly.*` (`--lang all`, 13 locales): no scripts written. The reference pile is absent on this
+  machine (`pnpm i18n:pile` finds no `_ignored/i18n/` in the main clone), so "appear" (no concept) went unmined; every
+  other term had a ruling. `i18n:apply --lang es-419 --values` warns "Not covered by this batch" for keys an overlay
+  correctly doesn't fork; it could stay quiet when the `es` value has no Spain-only form. The overlay test also needs
+  `gestor` forked to `administrador` (es-419), which the brief's overlay note doesn't list; add it there.

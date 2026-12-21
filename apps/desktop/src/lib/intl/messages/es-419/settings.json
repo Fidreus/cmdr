@@ -207,6 +207,10 @@
   "@settings.network.directSmbConnection.description": {
     "sourceHash": "1065a40"
   },
+  "settings.network.smbInAppOnly.description": "{platform, select, macos {Cuando está activado, los recursos compartidos a los que se conecta Cmdr nunca aparecen en tu Mac: no se montan en el Finder y sus archivos solo se abren dentro de Cmdr. Los recursos compartidos que tu Mac montó por su cuenta siguen como están.} windows {Cuando está activado, los recursos compartidos a los que se conecta Cmdr nunca aparecen en tu PC: no hay ninguna conexión en el Explorador de archivos y sus archivos solo se abren dentro de Cmdr. Los recursos compartidos a los que tu PC se conectó por su cuenta siguen como están.} other {Cuando está activado, los recursos compartidos a los que se conecta Cmdr nunca aparecen en tu computadora: no se montan en tu administrador de archivos y sus archivos solo se abren dentro de Cmdr. Los recursos compartidos que tu computadora montó por su cuenta siguen como están.}}",
+  "@settings.network.smbInAppOnly.description": {
+    "sourceHash": "602a03f"
+  },
   "settings.network.requireSmbEncryption.description": "{platform, select, macos {Cmdr cifra sus conexiones SMB aunque el servidor no lo pida, incluidos los recursos compartidos a los que tu Mac se conectó sin cifrado. Las conexiones que Cmdr ya tiene abiertas siguen igual hasta que se reconecten.} windows {Cmdr cifra sus conexiones SMB aunque el servidor no lo pida, incluidos los recursos compartidos a los que tu PC se conectó sin cifrado. Las conexiones que Cmdr ya tiene abiertas siguen igual hasta que se reconecten.} other {Cmdr cifra sus conexiones SMB aunque el servidor no lo pida, incluidos los recursos compartidos a los que tu computadora se conectó sin cifrado. Las conexiones que Cmdr ya tiene abiertas siguen igual hasta que se reconecten.}}",
   "@settings.network.requireSmbEncryption.description": {
     "sourceHash": "ef99308"

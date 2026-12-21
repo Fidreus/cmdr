@@ -47,6 +47,22 @@ export const fileSystemsSettings: SettingDefinitionSource[] = [
     component: 'switch',
   },
   {
+    // Cmdr's own SMB connects skip the system mount entirely while this is on: the
+    // share exists only inside Cmdr, on its direct smb2 session. Shares the OS
+    // mounted on its own (Finder, login) are untouched.
+    id: 'network.smbInAppOnly',
+    section: ['File systems', 'SMB/Network shares'],
+    labelKey: 'settings.network.smbInAppOnly.label',
+    descriptionKey: 'settings.network.smbInAppOnly.description',
+    descriptionInTip: true,
+    cardKey: 'settings.network.card.connection',
+    keywordsKey: 'settings.network.smbInAppOnly.keywords',
+    terms: ['smb', 'smb2'],
+    type: 'boolean',
+    default: false,
+    component: 'switch',
+  },
+  {
     // The backend ORs it with the managed policy's `RequireSMBEncryption`, which also locks the row on
     // (`managed_policy/locked.rs`). What it reaches: `crates/cmdr-smb/DETAILS.md` § "Requiring encryption".
     id: 'network.requireSmbEncryption',

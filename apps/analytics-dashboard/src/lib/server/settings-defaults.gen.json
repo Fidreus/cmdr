@@ -3781,6 +3781,7 @@
     "network.showServerParentRow": true,
     "network.showShareParentRow": true,
     "network.smbConcurrency": 10,
+    "network.smbInAppOnly": false,
     "network.timeout": 15000,
     "onboarding.completed": false,
     "onboarding.upgradeNudgeShown": false,

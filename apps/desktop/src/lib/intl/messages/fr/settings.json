@@ -1642,6 +1642,18 @@
   "@settings.network.directSmbConnection.keywords": {
     "sourceHash": "6043806"
   },
+  "settings.network.smbInAppOnly.label": "Garder les partages SMB uniquement dans Cmdr",
+  "@settings.network.smbInAppOnly.label": {
+    "sourceHash": "919d3c8"
+  },
+  "settings.network.smbInAppOnly.description": "{platform, select, macos {Quand cette option est activée, les partages auxquels Cmdr se connecte n’apparaissent jamais sur votre Mac : aucun montage dans le Finder et leurs fichiers ne s’ouvrent que dans Cmdr. Les partages que votre Mac a montés de lui-même restent tels quels.} windows {Quand cette option est activée, les partages auxquels Cmdr se connecte n’apparaissent jamais sur votre PC : aucune connexion dans l’Explorateur de fichiers et leurs fichiers ne s’ouvrent que dans Cmdr. Les partages auxquels votre PC s’est connecté de lui-même restent tels quels.} other {Quand cette option est activée, les partages auxquels Cmdr se connecte n’apparaissent jamais sur votre ordinateur : aucun montage dans votre gestionnaire de fichiers et leurs fichiers ne s’ouvrent que dans Cmdr. Les partages que votre ordinateur a montés de lui-même restent tels quels.}}",
+  "@settings.network.smbInAppOnly.description": {
+    "sourceHash": "584068a"
+  },
+  "settings.network.smbInAppOnly.keywords": "dans l’app, interne, privé, caché, masqué, montage, monter, sans montage, montage système",
+  "@settings.network.smbInAppOnly.keywords": {
+    "sourceHash": "98691ca"
+  },
   "settings.network.requireSmbEncryption.label": "Toujours exiger le chiffrement SMB",
   "@settings.network.requireSmbEncryption.label": {
     "sourceHash": "4519b09"

@@ -62,7 +62,7 @@ const CONNECT_RETRY_BUDGET: std::time::Duration = std::time::Duration::from_secs
 /// A failure comes back with its slowest attempt, which `UpgradeFailure::of_dial`
 /// reads: only once the retries are spent does an instant `EHOSTUNREACH` say
 /// something other than "the route is still settling".
-async fn connect_with_retry<T, F, Fut>(mut connect: F) -> Result<T, FailedDial>
+pub(crate) async fn connect_with_retry<T, F, Fut>(mut connect: F) -> Result<T, FailedDial>
 where
     F: FnMut() -> Fut,
     Fut: Future<Output = Result<T, smb2::Error>>,
@@ -155,7 +155,7 @@ static VOLUME_UPGRADE_LOCKS: std::sync::LazyLock<
 /// Held across the whole attempt (up to the 10 s connect timeout plus retries),
 /// which is the point: a manual "Connect directly" that lands mid-attempt waits
 /// for the real answer instead of racing to a second one.
-async fn lock_volume_upgrade(volume_id: &str) -> tokio::sync::OwnedMutexGuard<()> {
+pub(crate) async fn lock_volume_upgrade(volume_id: &str) -> tokio::sync::OwnedMutexGuard<()> {
     let lock = {
         let mut locks = VOLUME_UPGRADE_LOCKS.lock_ignore_poison();
         std::sync::Arc::clone(locks.entry(volume_id.to_string()).or_default())

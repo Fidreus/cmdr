@@ -1635,6 +1635,18 @@
   "@settings.network.directSmbConnection.keywords": {
     "sourceHash": "6043806"
   },
+  "settings.network.smbInAppOnly.label": "Использовать общие папки SMB только в Cmdr",
+  "@settings.network.smbInAppOnly.label": {
+    "sourceHash": "919d3c8"
+  },
+  "settings.network.smbInAppOnly.description": "{platform, select, macos {Если включено, общие папки, к которым подключается Cmdr, никогда не появляются на вашем Mac: в Finder нет подключенного тома, а файлы в них открываются только в Cmdr. Общие папки, которые ваш Mac сам подключил как тома, остаются как есть.} windows {Если включено, общие папки, к которым подключается Cmdr, никогда не появляются на вашем компьютере: в Проводнике нет подключения, а файлы в них открываются только в Cmdr. Общие папки, к которым ваш компьютер подключился сам, остаются как есть.} other {Если включено, общие папки, к которым подключается Cmdr, никогда не появляются на вашем компьютере: в файловом менеджере нет подключенного тома, а файлы в них открываются только в Cmdr. Общие папки, которые ваш компьютер сам подключил как тома, остаются как есть.}}",
+  "@settings.network.smbInAppOnly.description": {
+    "sourceHash": "584068a"
+  },
+  "settings.network.smbInAppOnly.keywords": "в приложении, внутренний, личный, скрытый, том, подключение, без подключения, системное подключение, монтирование",
+  "@settings.network.smbInAppOnly.keywords": {
+    "sourceHash": "98691ca"
+  },
   "settings.network.requireSmbEncryption.label": "Всегда требовать шифрование SMB",
   "@settings.network.requireSmbEncryption.label": {
     "sourceHash": "4519b09"

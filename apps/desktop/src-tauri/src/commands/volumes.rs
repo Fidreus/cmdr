@@ -172,6 +172,46 @@ async fn resolve_path_to_volume(path: String, fs_timeout: Duration) -> (Option<V
         return (crate::server_volumes::server_volume_for_path(&path), false);
     }
 
+    // In-app-only SMB paths (`smb-in-app://…`) → the registered direct volume
+    // serving that root. ❗ Before the `smb://` arm and matched by the
+    // registry's own root set, never by parsing the root back into a server:
+    // the registered root is the truth, and an unregistered one (the share
+    // disconnected, a restored tab) answers `None` here rather than dialing.
+    if crate::network::smb_in_app_only::is_in_app_root(&path) {
+        let manager = crate::file_system::volume::manager::get_volume_manager();
+        let volume = manager
+            .mount_id_for_path(&path)
+            .and_then(|id| manager.get(&id).map(|volume| (id, volume)));
+        return (
+            volume.map(|(id, volume)| VolumeInfo {
+                id,
+                name: volume.name().to_string(),
+                path: volume.root().wire().into_owned(),
+                category: LocationCategory::Network,
+                icon: None,
+                is_ejectable: false,
+                fs_type: Some("smbfs".to_string()),
+                supports_trash: false,
+                mount_is_read_only: false,
+                is_disk_image: false,
+                shares_disk_with_others: false,
+                is_cloud_mount: false,
+                case_sensitive: crate::volumes::SMB_SHARE_CASE_SENSITIVE,
+                connection_state: volume.connection_state(),
+                pinned: None,
+                landing_path: None,
+                device_readiness: None,
+                usb_speed: None,
+                capabilities: None,
+                favorite_target: None,
+                root_label: None,
+                mount_account: None,
+                alias_roots: Vec::new(),
+            }),
+            false,
+        );
+    }
+
     // SMB/network protocol paths → return the virtual network volume
     if path.starts_with("smb://") {
         return (
@@ -321,6 +361,20 @@ mod tests {
         // The OS's own name for an SMB mount, so the fs-type predicates recognize it.
         assert_eq!(volume.fs_type.as_deref(), Some(NETWORK_FS_TYPE));
         assert!(!volume.supports_trash, "a network share has no trash");
+    }
+
+    /// An in-app-only path with no registered volume resolves to nothing:
+    /// ❌ not the `network` volume (its scheme is its own, so a restored tab
+    /// on a disconnected in-app share cannot land on the Servers list by
+    /// prefix) and ❌ not the boot disk (the mount table never sees it).
+    /// Resolution never dials: the registered case is the registry root
+    /// match `mount_id_for_path` already pins.
+    #[tokio::test]
+    async fn resolve_location_unregistered_in_app_path_returns_none() {
+        let result = resolve_path_volume("smb-in-app://192.0.2.21:445/public/docs".to_string()).await;
+
+        assert!(!result.timed_out);
+        assert!(result.volume.is_none());
     }
 
     /// ❗ A remote path resolves to its own server, ❌ never to the boot disk.

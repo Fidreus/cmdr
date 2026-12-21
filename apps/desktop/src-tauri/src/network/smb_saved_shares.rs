@@ -14,7 +14,7 @@
 
 use std::time::Duration;
 
-use crate::network::connect_wiring::{AttemptTable, DialTicket};
+use crate::network::connect_wiring::{AttemptGuard, AttemptTable, DialTicket, Landing};
 use crate::network::known_shares::{self, AuthOptions, ConnectionMode, KnownNetworkShare};
 use crate::network::one_shot_credentials::SecretOffer;
 use crate::network::os_mount::MountError;
@@ -66,7 +66,14 @@ pub struct MountedShare<'a> {
 /// one favorites and tabs re-key to (`server_move::smb::complete`). It is also the
 /// first connect of a host saved without contact (`manual_servers::note_first_connect`).
 pub async fn remember_mount(mounted: MountedShare<'_>) -> Option<String> {
-    let volume_id = smb_upgrade::mounted_volume_id(mounted.mount_path).await;
+    // An in-app-only root has no `statfs` row to read an identity off: its
+    // volume is the one the registry serves at that root, registered by the
+    // dial that just landed.
+    let volume_id = if crate::network::smb_in_app_only::is_in_app_root(mounted.mount_path) {
+        crate::file_system::volume::manager::get_volume_manager().mount_id_for_path(mounted.mount_path)
+    } else {
+        smb_upgrade::mounted_volume_id(mounted.mount_path).await
+    };
     let completed = known_shares::remember_share(KnownNetworkShare {
         server_name: mounted.host_name.to_string(),
         share_name: mounted.share.to_string(),
@@ -275,6 +282,46 @@ pub async fn connect_saved_share(
         },
     };
 
+    // In-app-only: no system mount is made; the direct session is the whole
+    // connection. ❗ The cancel token is not consulted mid-dial (smb2 bounds
+    // its own waits, and a landed dial is let go by the landing check below,
+    // as in `mount_network_share`).
+    if crate::network::smb_in_app_only::should_connect_in_app_only(&address, &row.share_name, port) {
+        let connected = crate::network::smb_in_app_only::register_smb_volume_in_app_only(
+            &address,
+            &row.share_name,
+            row.username.as_deref(),
+            password.as_deref(),
+            port,
+        )
+        .await;
+        let (volume_id, root) = match connected {
+            Ok(pair) => pair,
+            Err(error) => return outcome_of(&error),
+        };
+        let Some(_landing) = land_in_app_only(&attempt, &volume_id).await else {
+            return ServerConnectOutcome::Cancelled;
+        };
+        if let (Some(username), Some(offer)) = (&row.username, &secret)
+            && offer.remember
+        {
+            store_password(&row.server_name, username, &offer.secret).await;
+        }
+        let remembered = remember_mount(MountedShare {
+            host_name: &row.server_name,
+            address: &address,
+            port,
+            share: &row.share_name,
+            username: row.username.as_deref(),
+            mount_path: &root,
+        })
+        .await;
+        return match remembered.or(row.volume_id).or(Some(volume_id)) {
+            Some(volume_id) => ServerConnectOutcome::Connected { volume_id },
+            None => ServerConnectOutcome::Unreachable,
+        };
+    }
+
     let mount = crate::network::os_mount::mount_share(
         address.clone(),
         row.share_name.clone(),
@@ -328,6 +375,21 @@ pub async fn connect_saved_share(
         Some(volume_id) => ServerConnectOutcome::Connected { volume_id },
         None => ServerConnectOutcome::Unreachable,
     }
+}
+
+/// Holds the landing open for an in-app-only dial that just registered `volume_id`, or
+/// lets that session go and answers `None` when the place moved while the dial was out.
+///
+/// ❗ Unlike a kernel mount, which "can't be taken back", the session is Cmdr's own and
+/// nothing is mounted beside it, so letting it go costs nothing; left registered it
+/// would be a connected share nobody asked for, at the address the place left. It goes
+/// through the one drop path, so a pane standing on it is sent home.
+async fn land_in_app_only(attempt: &AttemptGuard, volume_id: &str) -> Option<Landing> {
+    let landing = attempt.land().await;
+    if landing.is_none() {
+        crate::commands::servers::disconnect_place_inner(volume_id).await;
+    }
+    landing
 }
 
 /// The password this session knows for `username` on the host, or `None` when it

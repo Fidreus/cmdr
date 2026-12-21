@@ -1636,6 +1636,18 @@
   "@settings.network.directSmbConnection.keywords": {
     "sourceHash": "6043806"
   },
+  "settings.network.smbInAppOnly.label": "僅在 Cmdr 內使用 SMB 共享資料夾",
+  "@settings.network.smbInAppOnly.label": {
+    "sourceHash": "919d3c8"
+  },
+  "settings.network.smbInAppOnly.description": "{platform, select, macos {開啟後，Cmdr 連接的共享資料夾永遠不會出現在你的 Mac 上：Finder 中不會有裝載，其中的檔案也只能在 Cmdr 內開啟。你的 Mac 自行裝載的共享資料夾維持不變。} windows {開啟後，Cmdr 連接的共享資料夾永遠不會出現在你的電腦上：檔案總管中不會有連線，其中的檔案也只能在 Cmdr 內開啟。你的電腦自行連線的共享資料夾維持不變。} other {開啟後，Cmdr 連接的共享資料夾永遠不會出現在你的電腦上：你的檔案管理程式中不會有掛載，其中的檔案也只能在 Cmdr 內開啟。你的電腦自行掛載的共享資料夾維持不變。}}",
+  "@settings.network.smbInAppOnly.description": {
+    "sourceHash": "584068a"
+  },
+  "settings.network.smbInAppOnly.keywords": "App 內, 內部, 私密, 隱藏, 裝載, 掛載, 不裝載, 系統裝載",
+  "@settings.network.smbInAppOnly.keywords": {
+    "sourceHash": "98691ca"
+  },
   "settings.network.requireSmbEncryption.label": "一律要求 SMB 加密",
   "@settings.network.requireSmbEncryption.label": {
     "sourceHash": "4519b09"

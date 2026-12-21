@@ -71,6 +71,19 @@ pub(super) fn make_test_volume_for(params: SmbConnectionParams) -> SmbVolume {
     make_test_volume_from(params, &volume_id, VolumeHost::detached(), "", &mount_path)
 }
 
+/// A disconnected test volume rooted at an in-app-only synthetic root
+/// (`smb-in-app://…`): the shape the app's "keep SMB shares inside Cmdr only"
+/// mode registers, with no OS mount behind it.
+pub(super) fn make_in_app_only_test_volume() -> SmbVolume {
+    make_test_volume_from(
+        SmbConnectionParams::new("testnas.local", "TestShare", 445, None, None),
+        "smb-in-app-test",
+        VolumeHost::detached(),
+        "",
+        "smb-in-app://testnas.local:445/TestShare",
+    )
+}
+
 fn make_test_volume_from(
     params: SmbConnectionParams,
     volume_id: &str,

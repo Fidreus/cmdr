@@ -179,6 +179,41 @@ fn a_share_whose_mount_is_gone_stops_claiming_its_paths_are_os_visible() {
     );
 }
 
+/// An in-app-only share has no OS mount at any point in its life, so its paths
+/// are never openable elsewhere: a drag-out must not publish a `file://` URL
+/// under a scheme only Cmdr speaks. Browsing still rides smb2 as usual.
+#[test]
+fn an_in_app_only_share_is_never_os_visible() {
+    let vol = make_in_app_only_test_volume();
+
+    assert!(
+        !vol.paths_are_os_visible(),
+        "no system mount stands behind an smb-in-app:// root"
+    );
+    assert!(
+        vol.root().wire().starts_with("smb-in-app:"),
+        "root={}",
+        vol.root().wire()
+    );
+}
+
+/// …and a promotion onto a real OS mount (the person mounted the same share in
+/// Finder) makes the SAME session os-visible again, root by root.
+#[test]
+fn an_in_app_only_share_promoted_onto_a_mount_is_os_visible() {
+    let vol = make_in_app_only_test_volume();
+
+    let promoted = vol
+        .rerooted(app_path!("/Volumes/TestShare"))
+        .expect("a direct SMB share re-roots onto an OS mount");
+
+    assert!(promoted.paths_are_os_visible(), "the OS mount is there to open");
+    assert!(
+        !vol.paths_are_os_visible(),
+        "the synthetic instance keeps its own answer"
+    );
+}
+
 /// The flag belongs to ONE mount root, so a promotion onto a live mount answers
 /// honestly again: the whole point of re-rooting is that the share's paths work.
 #[test]

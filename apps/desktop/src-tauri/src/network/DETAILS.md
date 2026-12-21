@@ -1234,6 +1234,55 @@ the toasts. Every off also withdraws the share's slow-connection notice (§ "Tel
 fallback"), so ❗ a new route that switches a share off goes through `set_direct_connection_for`, not
 `known_shares::set_direct_connection_enabled` directly.
 
+## Keeping an SMB share inside Cmdr only (no system mount)
+
+"Keep SMB shares inside Cmdr only" (`network.smbInAppOnly`, off by default) makes a share Cmdr connects to exist
+only on its direct smb2 session: no system mount is made, nothing appears in Finder, and no path on the share
+opens in another app. The volume registers at a root only this app speaks, `smb-in-app://<server>:<port>/<share>`
+(`smb_in_app_only.rs`), over the same `SmbVolume` as any upgraded share: path translation is text over the root,
+so a scheme-led root needed exactly one fix (a root-led path must match the root before the relative-path read,
+`cmdr-smb`'s `paths.rs`).
+
+- **The decision is one function**, `smb_in_app_only::should_connect_in_app_only`, asked at ACT time by both
+  Cmdr-initiated connects (the share-list mount `mount_network_share`, a saved share's connect): the mode on,
+  direct connections on (`network.directSmbConnection`, this mode is one), the share's own switch on, and no
+  system mount of the share already up. ❗ A share the OS mounted (Finder, a login item) is never unmounted by
+  this mode: it adopts its direct session beside its mount as before, and a connect that finds it mounted takes
+  that road too. The mount-exists read is the mount table snapshot (`volumes::smb_mounts`), which touches no
+  mount, so it can't stall deciding.
+- **The dial is `smb_in_app_only::register_smb_volume_in_app_only`**, the manual upgrade's twin with no mount to take
+  over: same address resolution, per-volume lock, retry and GUID recording, but the anchor is the synthetic root
+  and the answer is a typed `MountError` (mapped by `smb_in_app_only::mount_error_of` from the same refusal
+  reading), so the credential ladder around it (`mount_with_session`, a sheet's answer, a saved share's stored
+  password) behaves exactly as for a kernel mount, guest-turned-away retry included. ❗ No fallback notice: with
+  no kernel mount there is nothing to fall back to, and the caller words the refusal itself.
+- **The volume id keys on the resolved server**, there being no `statfs` row to read a canonical spelling off:
+  the root minted, the connection params, and `smb_volume_id` all carry the one dialed spelling. A later Finder
+  mount of the same share registers under its `statfs` id, which may spell the server differently; the two then
+  coexist as two volumes for one share until one disconnects (accepted: the mode's promise is that Cmdr made no
+  mount, not that it polices the person's).
+- **Paths are never OS-visible.** `SmbVolume::paths_are_os_visible` answers false for a synthetic root from the
+  first listing (the `cmdr-smb` `MountRoot` carries the fact), so drag-out publishes no `file://` URL and
+  Open-with says the share has no outside path, exactly as for an SFTP place. A promotion onto a real OS mount
+  (the person mounted the share meanwhile) answers true again, per instance.
+- **Resolution and the switcher.** `resolve_path_to_volume` answers an `smb-in-app://` path from the registry's
+  root set (`mount_id_for_path`), ❌ never by parsing the root back into a server and ❌ never dialing; before
+  the `smb://` arm, so a disconnected share's restored tab goes home instead of landing on the Servers list. The
+  switcher row comes from `fold_saved_smb_shares`: a synthetic share's saved `mount_path` IS its root, so its row
+  serves both lives (registered, enriched live; disconnected, the saved row that reconnects in-app-only).
+- **Disconnect drops the session, nothing else.** `smb_in_app_only::disconnect_volume` (through
+  `disconnect_place_inner`, eject, and `disconnect_smb`) unregisters and broadcasts; eject decides it by the
+  synthetic root, never `diskutil`, whose FSEvents pipeline would unregister a session nobody dropped. Host-level
+  Disconnect drops a host's in-app volumes beside unmounting its mounts, and "has mounts" counts them, so the
+  menu doesn't vanish for a host whose shares were never system-mounted.
+- **Saved is saved.** `remember_mount` resolves a synthetic root's volume id from the registry instead of
+  `statfs`, and the row's `mount_path` is the synthetic root, which is also where a saved row lands and where the
+  next connect re-enters in-app-only. Turning the mode off later reconnects through the kernel mount as before;
+  the saved synthetic path then resolves to nothing and the row re-points at its mount.
+
+Pinned by `smb_in_app_only.rs` tests (the mint, the refusal mapping) and
+`commands/volumes.rs::resolve_location_unregistered_in_app_path_returns_none`.
+
 ## A server's share list is a listing on the `network` volume
 
 `share_list_volume.rs::SmbServerVolume` is registered as `network` at startup (`lib.rs`), rooted at `smb://` (the

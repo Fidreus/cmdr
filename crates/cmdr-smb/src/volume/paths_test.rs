@@ -33,6 +33,26 @@ fn to_smb_path_absolute_under_mount() {
     );
 }
 
+/// An in-app-only root (`smb-in-app://…`) translates exactly like an OS mount
+/// root: paths under it are share-relative below it, and the display path of a
+/// share path lands back under the same wire root a pane holds.
+#[test]
+fn an_in_app_only_root_translates_both_ways() {
+    let vol = make_in_app_only_test_volume();
+    let root = vol.root().wire().into_owned();
+
+    assert_eq!(vol.smb_path_of(&root).unwrap(), "", "the root itself is the share root");
+    assert_eq!(
+        vol.smb_path_of(&format!("{root}/Documents/report.pdf")).unwrap(),
+        "Documents/report.pdf"
+    );
+    assert_eq!(
+        vol.to_display_path("Documents/report.pdf"),
+        format!("{root}/Documents/report.pdf")
+    );
+    assert_eq!(vol.to_display_path(""), root);
+}
+
 #[test]
 fn to_smb_path_mount_root() {
     let vol = make_test_volume();

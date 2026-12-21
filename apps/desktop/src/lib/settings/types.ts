@@ -637,6 +637,8 @@ export interface SettingsValues {
   'network.firstTriggerDone': boolean
   'network.directSmbConnection': boolean
   'network.requireSmbEncryption': boolean
+  /** Cmdr's own SMB connects make no system mount; shares live only inside Cmdr. */
+  'network.smbInAppOnly': boolean
   /** `..` in an SMB share's top folder opens the server's shares (each share can override it). */
   'network.showShareParentRow': boolean
   /** `..` in a server's top folder (SFTP, WebDAV, NFS, an S3 account or bucket) opens where it was found. */
