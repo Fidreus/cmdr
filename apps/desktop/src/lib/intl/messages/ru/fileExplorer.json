@@ -2586,9 +2586,9 @@
   "@fileExplorer.tagEditor.ariaLabel": {
     "sourceHash": "7987bfb"
   },
-  "fileExplorer.tagEditor.selectedCount": "Выделено: {countText}",
+  "fileExplorer.tagEditor.selectedCount": "{count, plural, one {Выделено: {countText}} few {Выделено: {countText}} many {Выделено: {countText}} other {Выделено: {countText}}}",
   "@fileExplorer.tagEditor.selectedCount": {
-    "sourceHash": "cb4c268"
+    "sourceHash": "07240be"
   },
   "fileExplorer.tagEditor.placeholder": "Добавить или найти тег",
   "@fileExplorer.tagEditor.placeholder": {
@@ -2630,9 +2630,9 @@
   "@fileExplorer.tagEditor.colorNone": {
     "sourceHash": "e3a821f"
   },
-  "fileExplorer.tagEditor.onAll": "Все {countText}",
+  "fileExplorer.tagEditor.onAll": "{count, plural, one {Все {countText}} few {Все {countText}} many {Все {countText}} other {Все {countText}}}",
   "@fileExplorer.tagEditor.onAll": {
-    "sourceHash": "404a03a"
+    "sourceHash": "a917afc"
   },
   "fileExplorer.tagEditor.onSome": "{countText} из {totalText}",
   "@fileExplorer.tagEditor.onSome": {
@@ -2650,13 +2650,13 @@
   "@fileExplorer.tagEditor.pending": {
     "sourceHash": "7883167"
   },
-  "fileExplorer.tagEditor.hintApply": "Return — применить, Esc — отменить",
+  "fileExplorer.tagEditor.hintApply": "Enter — применить, Esc — отменить",
   "@fileExplorer.tagEditor.hintApply": {
-    "sourceHash": "e88ce33"
+    "sourceHash": "7b99222"
   },
-  "fileExplorer.tagEditor.hintPick": "Return — выбрать совпадение, {createKey} — создать",
+  "fileExplorer.tagEditor.hintPick": "Enter — выбрать совпадение, {createKey} — создать",
   "@fileExplorer.tagEditor.hintPick": {
-    "sourceHash": "87fb8ff"
+    "sourceHash": "83ec26d"
   },
   "fileExplorer.tagEditor.unreadable": "{count, plural, =1 {Cmdr не может прочитать теги одного объекта, поэтому он останется как есть.} one {Cmdr не может прочитать теги {countText} объекта, поэтому они останутся как есть.} few {Cmdr не может прочитать теги {countText} объектов, поэтому они останутся как есть.} many {Cmdr не может прочитать теги {countText} объектов, поэтому они останутся как есть.} other {Cmdr не может прочитать теги {countText} объекта, поэтому они останутся как есть.}}",
   "@fileExplorer.tagEditor.unreadable": {
@@ -2736,7 +2736,7 @@
   },
   "fileExplorer.tagRename.mergeWarning": "{count, plural, =0 {Тег «{name}» уже существует, поэтому при переименовании два тега объединятся в один с цветом существующего ({colorName}).} =1 {Тег «{name}» уже существует, и здесь он тоже есть у одного объекта. При переименовании два тега объединятся в один с цветом существующего ({colorName}).} one {Тег «{name}» уже существует, и здесь он тоже есть у {countText} объекта. При переименовании два тега объединятся в один с цветом существующего ({colorName}).} few {Тег «{name}» уже существует, и здесь он тоже есть у {countText} объектов. При переименовании два тега объединятся в один с цветом существующего ({colorName}).} many {Тег «{name}» уже существует, и здесь он тоже есть у {countText} объектов. При переименовании два тега объединятся в один с цветом существующего ({colorName}).} other {Тег «{name}» уже существует, и здесь он тоже есть у {countText} объекта. При переименовании два тега объединятся в один с цветом существующего ({colorName}).}}",
   "@fileExplorer.tagRename.mergeWarning": {
-    "sourceHash": "ec28852"
+    "sourceHash": "cebfb7c"
   },
   "fileExplorer.tagRename.outsideNote": "У объектов за пределами этой области тег «{name}» останется, а список тегов в Finder не изменится.",
   "@fileExplorer.tagRename.outsideNote": {

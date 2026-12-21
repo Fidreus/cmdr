@@ -444,9 +444,9 @@
   "@ui.toolAsk.tagRename.title": {
     "sourceHash": "3006409"
   },
-  "ui.toolAsk.tagRename.body": "Isso renomeia a etiqueta {from} para {to} em todos os arquivos com essa etiqueta.",
+  "ui.toolAsk.tagRename.body": "Isso renomeia a etiqueta “{from}” para “{to}” em todos os arquivos com essa etiqueta.",
   "@ui.toolAsk.tagRename.body": {
-    "sourceHash": "306cd3e"
+    "sourceHash": "b79de40"
   },
   "ui.toolAsk.tagRename.reach": "O Cmdr busca a etiqueta neste disco inteiro, então isso pode alcançar arquivos fora das pastas que você tem abertas.",
   "@ui.toolAsk.tagRename.reach": {

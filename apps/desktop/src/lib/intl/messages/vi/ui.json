@@ -444,9 +444,9 @@
   "@ui.toolAsk.tagRename.title": {
     "sourceHash": "3006409"
   },
-  "ui.toolAsk.tagRename.body": "Thao tác này đổi tên thẻ {from} thành {to} trên mọi tệp có thẻ đó.",
+  "ui.toolAsk.tagRename.body": "Thao tác này đổi tên thẻ “{from}” thành “{to}” trên mọi tệp có thẻ đó.",
   "@ui.toolAsk.tagRename.body": {
-    "sourceHash": "306cd3e"
+    "sourceHash": "b79de40"
   },
   "ui.toolAsk.tagRename.reach": "Cmdr tìm kiếm thẻ trên toàn bộ ổ đĩa này, nên thao tác có thể chạm tới các tệp nằm ngoài những thư mục bạn đang mở.",
   "@ui.toolAsk.tagRename.reach": {

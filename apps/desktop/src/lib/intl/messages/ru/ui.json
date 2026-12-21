@@ -446,7 +446,7 @@
   },
   "ui.toolAsk.tagRename.body": "Тег «{from}» получит новое имя «{to}» у всех файлов, где он есть.",
   "@ui.toolAsk.tagRename.body": {
-    "sourceHash": "306cd3e"
+    "sourceHash": "b79de40"
   },
   "ui.toolAsk.tagRename.reach": "Cmdr ищет этот тег по всему диску, поэтому переименование может затронуть файлы за пределами открытых у вас папок.",
   "@ui.toolAsk.tagRename.reach": {

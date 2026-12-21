@@ -2599,9 +2599,9 @@
   "@fileExplorer.tagEditor.ariaLabel": {
     "sourceHash": "7987bfb"
   },
-  "fileExplorer.tagEditor.selectedCount": "{countText} ausgewählt",
+  "fileExplorer.tagEditor.selectedCount": "{count, plural, one {{countText} ausgewählt} other {{countText} ausgewählt}}",
   "@fileExplorer.tagEditor.selectedCount": {
-    "sourceHash": "cb4c268"
+    "sourceHash": "07240be"
   },
   "fileExplorer.tagEditor.placeholder": "Tag hinzufügen oder suchen",
   "@fileExplorer.tagEditor.placeholder": {
@@ -2644,9 +2644,9 @@
   "@fileExplorer.tagEditor.colorNone": {
     "sourceHash": "e3a821f"
   },
-  "fileExplorer.tagEditor.onAll": "Alle {countText}",
+  "fileExplorer.tagEditor.onAll": "{count, plural, one {Alle {countText}} other {Alle {countText}}}",
   "@fileExplorer.tagEditor.onAll": {
-    "sourceHash": "404a03a"
+    "sourceHash": "a917afc"
   },
   "fileExplorer.tagEditor.onSome": "{countText} von {totalText}",
   "@fileExplorer.tagEditor.onSome": {
@@ -2666,11 +2666,11 @@
   },
   "fileExplorer.tagEditor.hintApply": "Enter wendet an, esc bricht ab",
   "@fileExplorer.tagEditor.hintApply": {
-    "sourceHash": "e88ce33"
+    "sourceHash": "7b99222"
   },
   "fileExplorer.tagEditor.hintPick": "Enter wählt den Treffer, {createKey} erstellt",
   "@fileExplorer.tagEditor.hintPick": {
-    "sourceHash": "87fb8ff"
+    "sourceHash": "83ec26d"
   },
   "fileExplorer.tagEditor.unreadable": "{count, plural, one {Cmdr kann die Tags eines Objekts nicht lesen, deshalb bleibt es unverändert.} other {Cmdr kann die Tags von {countText} Objekten nicht lesen, deshalb bleiben sie unverändert.}}",
   "@fileExplorer.tagEditor.unreadable": {
@@ -2750,7 +2750,7 @@
   },
   "fileExplorer.tagRename.mergeWarning": "{count, plural, =0 {„{name}“ gibt es bereits, deshalb führt das Umbenennen beide zu einem Tag zusammen, in der Farbe des vorhandenen Tags ({colorName}).} one {„{name}“ gibt es bereits, auch bei einem Objekt hier. Das Umbenennen führt beide zu einem Tag zusammen, in der Farbe des vorhandenen Tags ({colorName}).} other {„{name}“ gibt es bereits, auch bei {countText} Objekten hier. Das Umbenennen führt beide zu einem Tag zusammen, in der Farbe des vorhandenen Tags ({colorName}).}}",
   "@fileExplorer.tagRename.mergeWarning": {
-    "sourceHash": "ec28852"
+    "sourceHash": "cebfb7c"
   },
   "fileExplorer.tagRename.outsideNote": "Objekte außerhalb dieses Bereichs behalten „{name}“, und die Tag-Liste im Finder ändert sich nicht.",
   "@fileExplorer.tagRename.outsideNote": {

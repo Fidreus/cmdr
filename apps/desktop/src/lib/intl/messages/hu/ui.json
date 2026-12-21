@@ -446,7 +446,7 @@
   },
   "ui.toolAsk.tagRename.body": "Ezzel átnevezed a címkét minden fájlon, amelyen rajta van. Mostani neve: „{from}”, új neve: „{to}”.",
   "@ui.toolAsk.tagRename.body": {
-    "sourceHash": "306cd3e"
+    "sourceHash": "b79de40"
   },
   "ui.toolAsk.tagRename.reach": "A Cmdr az egész lemezen keresi a címkét, így ez a megnyitott mappáidon kívüli fájlokat is elérheti.",
   "@ui.toolAsk.tagRename.reach": {

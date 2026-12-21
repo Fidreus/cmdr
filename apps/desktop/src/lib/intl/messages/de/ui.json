@@ -444,9 +444,9 @@
   "@ui.toolAsk.tagRename.title": {
     "sourceHash": "3006409"
   },
-  "ui.toolAsk.tagRename.body": "Damit wird der Tag {from} bei jeder Datei, die ihn hat, in {to} umbenannt.",
+  "ui.toolAsk.tagRename.body": "Damit wird der Tag „{from}“ bei jeder Datei, die ihn hat, in „{to}“ umbenannt.",
   "@ui.toolAsk.tagRename.body": {
-    "sourceHash": "306cd3e"
+    "sourceHash": "b79de40"
   },
   "ui.toolAsk.tagRename.reach": "Cmdr durchsucht das ganze Laufwerk nach dem Tag, daher kann das auch Dateien außerhalb der Ordner betreffen, die du geöffnet hast.",
   "@ui.toolAsk.tagRename.reach": {

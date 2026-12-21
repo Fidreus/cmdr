@@ -2583,9 +2583,9 @@
   "@fileExplorer.tagEditor.ariaLabel": {
     "sourceHash": "7987bfb"
   },
-  "fileExplorer.tagEditor.selectedCount": "已选 {countText} 个",
+  "fileExplorer.tagEditor.selectedCount": "{count, plural, other {已选择 {countText} 项}}",
   "@fileExplorer.tagEditor.selectedCount": {
-    "sourceHash": "cb4c268"
+    "sourceHash": "07240be"
   },
   "fileExplorer.tagEditor.placeholder": "添加或查找标签",
   "@fileExplorer.tagEditor.placeholder": {
@@ -2627,9 +2627,9 @@
   "@fileExplorer.tagEditor.colorNone": {
     "sourceHash": "e3a821f"
   },
-  "fileExplorer.tagEditor.onAll": "全部 {countText} 个",
+  "fileExplorer.tagEditor.onAll": "{count, plural, other {全部 {countText} 个}}",
   "@fileExplorer.tagEditor.onAll": {
-    "sourceHash": "404a03a"
+    "sourceHash": "a917afc"
   },
   "fileExplorer.tagEditor.onSome": "{countText} / {totalText}",
   "@fileExplorer.tagEditor.onSome": {
@@ -2647,13 +2647,13 @@
   "@fileExplorer.tagEditor.pending": {
     "sourceHash": "7883167"
   },
-  "fileExplorer.tagEditor.hintApply": "Return 键应用，Esc 键取消",
+  "fileExplorer.tagEditor.hintApply": "Enter 键应用，Esc 键取消",
   "@fileExplorer.tagEditor.hintApply": {
-    "sourceHash": "e88ce33"
+    "sourceHash": "7b99222"
   },
-  "fileExplorer.tagEditor.hintPick": "Return 键选中匹配项，{createKey} 创建",
+  "fileExplorer.tagEditor.hintPick": "Enter 键选中匹配项，{createKey} 创建",
   "@fileExplorer.tagEditor.hintPick": {
-    "sourceHash": "87fb8ff"
+    "sourceHash": "83ec26d"
   },
   "fileExplorer.tagEditor.unreadable": "{count, plural, other {Cmdr 无法读取 {countText} 个项目的标签，所以它们会保持原样。}}",
   "@fileExplorer.tagEditor.unreadable": {
@@ -2733,7 +2733,7 @@
   },
   "fileExplorer.tagRename.mergeWarning": "{count, plural, =0 {“{name}”已存在，所以重命名会把两个标签合并成一个，并沿用“{name}”的颜色（{colorName}）。} other {“{name}”已存在，这里也有 {countText} 个项目带有它。重命名会把两个标签合并成一个，并沿用“{name}”的颜色（{colorName}）。}}",
   "@fileExplorer.tagRename.mergeWarning": {
-    "sourceHash": "ec28852"
+    "sourceHash": "cebfb7c"
   },
   "fileExplorer.tagRename.outsideNote": "这个范围以外的项目会保留“{name}”，Finder 自己的标签列表也不会改变。",
   "@fileExplorer.tagRename.outsideNote": {

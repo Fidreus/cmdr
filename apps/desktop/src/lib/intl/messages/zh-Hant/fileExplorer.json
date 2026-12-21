@@ -2583,9 +2583,9 @@
   "@fileExplorer.tagEditor.ariaLabel": {
     "sourceHash": "7987bfb"
   },
-  "fileExplorer.tagEditor.selectedCount": "已選取 {countText} 個",
+  "fileExplorer.tagEditor.selectedCount": "{count, plural, other {已選取 {countText} 個項目}}",
   "@fileExplorer.tagEditor.selectedCount": {
-    "sourceHash": "cb4c268"
+    "sourceHash": "07240be"
   },
   "fileExplorer.tagEditor.placeholder": "加入或尋找標籤",
   "@fileExplorer.tagEditor.placeholder": {
@@ -2627,9 +2627,9 @@
   "@fileExplorer.tagEditor.colorNone": {
     "sourceHash": "e3a821f"
   },
-  "fileExplorer.tagEditor.onAll": "全部 {countText} 個",
+  "fileExplorer.tagEditor.onAll": "{count, plural, other {全部 {countText} 個}}",
   "@fileExplorer.tagEditor.onAll": {
-    "sourceHash": "404a03a"
+    "sourceHash": "a917afc"
   },
   "fileExplorer.tagEditor.onSome": "{countText} / {totalText}",
   "@fileExplorer.tagEditor.onSome": {
@@ -2647,13 +2647,13 @@
   "@fileExplorer.tagEditor.pending": {
     "sourceHash": "7883167"
   },
-  "fileExplorer.tagEditor.hintApply": "按 Return 套用，按 Esc 取消",
+  "fileExplorer.tagEditor.hintApply": "按 Enter 套用，按 Esc 取消",
   "@fileExplorer.tagEditor.hintApply": {
-    "sourceHash": "e88ce33"
+    "sourceHash": "7b99222"
   },
-  "fileExplorer.tagEditor.hintPick": "按 Return 選相符的標籤，按 {createKey} 建立",
+  "fileExplorer.tagEditor.hintPick": "按 Enter 選相符的標籤，按 {createKey} 建立",
   "@fileExplorer.tagEditor.hintPick": {
-    "sourceHash": "87fb8ff"
+    "sourceHash": "83ec26d"
   },
   "fileExplorer.tagEditor.unreadable": "{count, plural, other {Cmdr 無法讀取 {countText} 個項目的標籤，所以它們會維持原樣。}}",
   "@fileExplorer.tagEditor.unreadable": {
@@ -2733,7 +2733,7 @@
   },
   "fileExplorer.tagRename.mergeWarning": "{count, plural, =0 {「{name}」已經存在，所以重新命名會把兩個標籤合併成一個，並沿用「{name}」的顏色（{colorName}）。} other {「{name}」已經存在，這裡也有 {countText} 個項目帶有它。重新命名會把兩個標籤合併成一個，並沿用「{name}」的顏色（{colorName}）。}}",
   "@fileExplorer.tagRename.mergeWarning": {
-    "sourceHash": "ec28852"
+    "sourceHash": "cebfb7c"
   },
   "fileExplorer.tagRename.outsideNote": "這個範圍以外的項目會保留「{name}」，Finder 本身的標籤列表也不會改變。",
   "@fileExplorer.tagRename.outsideNote": {

@@ -445,7 +445,7 @@
   },
   "ui.toolAsk.tagRename.body": "這會在每個帶有這個標籤的檔案上，把標籤「{from}」重新命名為「{to}」。",
   "@ui.toolAsk.tagRename.body": {
-    "sourceHash": "306cd3e"
+    "sourceHash": "b79de40"
   },
   "ui.toolAsk.tagRename.reach": "Cmdr 會在整個磁碟上搜尋這個標籤，所以可能會影響到你目前開啟的資料夾以外的檔案。",
   "@ui.toolAsk.tagRename.reach": {

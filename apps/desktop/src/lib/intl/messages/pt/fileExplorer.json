@@ -2597,9 +2597,9 @@
   "@fileExplorer.tagEditor.ariaLabel": {
     "sourceHash": "7987bfb"
   },
-  "fileExplorer.tagEditor.selectedCount": "{countText} selecionados",
+  "fileExplorer.tagEditor.selectedCount": "{count, plural, one {{countText} selecionado} many {{countText} selecionados} other {{countText} selecionados}}",
   "@fileExplorer.tagEditor.selectedCount": {
-    "sourceHash": "cb4c268"
+    "sourceHash": "07240be"
   },
   "fileExplorer.tagEditor.placeholder": "Adicionar ou buscar uma etiqueta",
   "@fileExplorer.tagEditor.placeholder": {
@@ -2641,9 +2641,9 @@
   "@fileExplorer.tagEditor.colorNone": {
     "sourceHash": "e3a821f"
   },
-  "fileExplorer.tagEditor.onAll": "Todos ({countText})",
+  "fileExplorer.tagEditor.onAll": "{count, plural, one {Todos ({countText})} many {Todos ({countText})} other {Todos ({countText})}}",
   "@fileExplorer.tagEditor.onAll": {
-    "sourceHash": "404a03a"
+    "sourceHash": "a917afc"
   },
   "fileExplorer.tagEditor.onSome": "{countText} de {totalText}",
   "@fileExplorer.tagEditor.onSome": {
@@ -2661,13 +2661,13 @@
   "@fileExplorer.tagEditor.pending": {
     "sourceHash": "7883167"
   },
-  "fileExplorer.tagEditor.hintApply": "Return aplica, Esc cancela",
+  "fileExplorer.tagEditor.hintApply": "Enter aplica, Esc cancela",
   "@fileExplorer.tagEditor.hintApply": {
-    "sourceHash": "e88ce33"
+    "sourceHash": "7b99222"
   },
-  "fileExplorer.tagEditor.hintPick": "Return escolhe a existente, {createKey} cria uma nova",
+  "fileExplorer.tagEditor.hintPick": "Enter escolhe a existente, {createKey} cria uma nova",
   "@fileExplorer.tagEditor.hintPick": {
-    "sourceHash": "87fb8ff"
+    "sourceHash": "83ec26d"
   },
   "fileExplorer.tagEditor.unreadable": "{count, plural, one {O Cmdr não consegue ler as etiquetas de um item, então ele fica como está.} many {O Cmdr não consegue ler as etiquetas de {countText} itens, então eles ficam como estão.} other {O Cmdr não consegue ler as etiquetas de {countText} itens, então eles ficam como estão.}}",
   "@fileExplorer.tagEditor.unreadable": {
@@ -2747,7 +2747,7 @@
   },
   "fileExplorer.tagRename.mergeWarning": "{count, plural, =0 {A etiqueta “{name}” já existe, então renomear mescla as duas em uma só, que fica com a cor da existente ({colorName}).} one {A etiqueta “{name}” já existe, também em um item aqui. Renomear mescla as duas em uma só, que fica com a cor da existente ({colorName}).} many {A etiqueta “{name}” já existe, também em {countText} itens aqui. Renomear mescla as duas em uma só, que fica com a cor da existente ({colorName}).} other {A etiqueta “{name}” já existe, também em {countText} itens aqui. Renomear mescla as duas em uma só, que fica com a cor da existente ({colorName}).}}",
   "@fileExplorer.tagRename.mergeWarning": {
-    "sourceHash": "ec28852"
+    "sourceHash": "cebfb7c"
   },
   "fileExplorer.tagRename.outsideNote": "Os itens fora deste escopo continuam com “{name}”, e a lista de etiquetas do próprio Finder não muda.",
   "@fileExplorer.tagRename.outsideNote": {

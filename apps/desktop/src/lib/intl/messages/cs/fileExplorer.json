@@ -2591,9 +2591,9 @@
   "@fileExplorer.tagEditor.ariaLabel": {
     "sourceHash": "7987bfb"
   },
-  "fileExplorer.tagEditor.selectedCount": "Vybráno: {countText}",
+  "fileExplorer.tagEditor.selectedCount": "{count, plural, one {Vybrána {countText} položka} few {Vybrány {countText} položky} many {Vybráno {countText} položky} other {Vybráno {countText} položek}}",
   "@fileExplorer.tagEditor.selectedCount": {
-    "sourceHash": "cb4c268"
+    "sourceHash": "07240be"
   },
   "fileExplorer.tagEditor.placeholder": "Přidat nebo najít značku",
   "@fileExplorer.tagEditor.placeholder": {
@@ -2635,9 +2635,9 @@
   "@fileExplorer.tagEditor.colorNone": {
     "sourceHash": "e3a821f"
   },
-  "fileExplorer.tagEditor.onAll": "Všechny ({countText})",
+  "fileExplorer.tagEditor.onAll": "{count, plural, one {Všechny {countText}} few {Všechny {countText}} many {Všech {countText}} other {Všech {countText}}}",
   "@fileExplorer.tagEditor.onAll": {
-    "sourceHash": "404a03a"
+    "sourceHash": "a917afc"
   },
   "fileExplorer.tagEditor.onSome": "{countText} z {totalText}",
   "@fileExplorer.tagEditor.onSome": {
@@ -2655,13 +2655,13 @@
   "@fileExplorer.tagEditor.pending": {
     "sourceHash": "7883167"
   },
-  "fileExplorer.tagEditor.hintApply": "Return: použít, Esc: zrušit",
+  "fileExplorer.tagEditor.hintApply": "Enter: použít, Esc: zrušit",
   "@fileExplorer.tagEditor.hintApply": {
-    "sourceHash": "e88ce33"
+    "sourceHash": "7b99222"
   },
-  "fileExplorer.tagEditor.hintPick": "Return: vybrat shodu, {createKey}: vytvořit",
+  "fileExplorer.tagEditor.hintPick": "Enter: vybrat shodu, {createKey}: vytvořit",
   "@fileExplorer.tagEditor.hintPick": {
-    "sourceHash": "87fb8ff"
+    "sourceHash": "83ec26d"
   },
   "fileExplorer.tagEditor.unreadable": "{count, plural, one {Cmdr nemůže přečíst značky jedné položky, takže zůstane beze změny.} few {Cmdr nemůže přečíst značky {countText} položek, takže zůstanou beze změny.} many {Cmdr nemůže přečíst značky {countText} položky, takže zůstanou beze změny.} other {Cmdr nemůže přečíst značky {countText} položek, takže zůstanou beze změny.}}",
   "@fileExplorer.tagEditor.unreadable": {
@@ -2741,7 +2741,7 @@
   },
   "fileExplorer.tagRename.mergeWarning": "{count, plural, =0 {Značka „{name}“ už existuje, takže se přejmenováním obě sloučí do jedné značky s barvou té existující ({colorName}).} one {Značka „{name}“ už existuje a tady ji má i jedna položka. Přejmenováním se obě sloučí do jedné značky s barvou té existující ({colorName}).} few {Značka „{name}“ už existuje a tady ji mají i {countText} položky. Přejmenováním se obě sloučí do jedné značky s barvou té existující ({colorName}).} many {Značka „{name}“ už existuje a tady ji má i {countText} položky. Přejmenováním se obě sloučí do jedné značky s barvou té existující ({colorName}).} other {Značka „{name}“ už existuje a tady ji má i {countText} položek. Přejmenováním se obě sloučí do jedné značky s barvou té existující ({colorName}).}}",
   "@fileExplorer.tagRename.mergeWarning": {
-    "sourceHash": "ec28852"
+    "sourceHash": "cebfb7c"
   },
   "fileExplorer.tagRename.outsideNote": "Položky mimo tento rozsah si značku „{name}“ ponechají a seznam značek ve Finderu se nezmění.",
   "@fileExplorer.tagRename.outsideNote": {
