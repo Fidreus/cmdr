@@ -1662,6 +1662,18 @@
   "@settings.network.directSmbConnection.keywords": {
     "sourceHash": "6043806"
   },
+  "settings.network.smbInAppOnly.label": "Manter os compartilhamentos SMB apenas dentro do Cmdr",
+  "@settings.network.smbInAppOnly.label": {
+    "sourceHash": "919d3c8"
+  },
+  "settings.network.smbInAppOnly.description": "{platform, select, macos {Com isto ativado, os compartilhamentos aos quais o Cmdr se conecta nunca aparecem no seu Mac: nenhuma montagem no Finder, e os arquivos neles só abrem dentro do Cmdr. Os compartilhamentos que o seu Mac montou por conta própria continuam como estão.} windows {Com isto ativado, os compartilhamentos aos quais o Cmdr se conecta nunca aparecem no seu PC: nenhuma conexão no Explorador de Arquivos, e os arquivos neles só abrem dentro do Cmdr. Os compartilhamentos aos quais o seu PC se conectou por conta própria continuam como estão.} other {Com isto ativado, os compartilhamentos aos quais o Cmdr se conecta nunca aparecem no seu computador: nenhuma montagem no seu gerenciador de arquivos, e os arquivos neles só abrem dentro do Cmdr. Os compartilhamentos que o seu computador montou por conta própria continuam como estão.}}",
+  "@settings.network.smbInAppOnly.description": {
+    "sourceHash": "584068a"
+  },
+  "settings.network.smbInAppOnly.keywords": "no app, interno, privado, oculto, montar, montagem, sem montagem, montagem do sistema",
+  "@settings.network.smbInAppOnly.keywords": {
+    "sourceHash": "98691ca"
+  },
   "settings.network.requireSmbEncryption.label": "Sempre exigir criptografia SMB",
   "@settings.network.requireSmbEncryption.label": {
     "sourceHash": "4519b09"

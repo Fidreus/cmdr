@@ -1659,6 +1659,18 @@
   "@settings.network.directSmbConnection.keywords": {
     "sourceHash": "6043806"
   },
+  "settings.network.smbInAppOnly.label": "Ponechat sdílené složky SMB jen v Cmdru",
+  "@settings.network.smbInAppOnly.label": {
+    "sourceHash": "919d3c8"
+  },
+  "settings.network.smbInAppOnly.description": "{platform, select, macos {Když je volba zapnutá, sdílené složky, ke kterým se Cmdr připojí, se na vašem Macu nikdy neobjeví: ve Finderu nebude žádný připojený svazek a soubory v nich se otevřou jen v Cmdru. Sdílené složky, které váš Mac sám připojil jako svazky, zůstanou beze změny.} windows {Když je volba zapnutá, sdílené složky, ke kterým se Cmdr připojí, se na vašem počítači nikdy neobjeví: v Průzkumníku souborů nebude žádné připojení a soubory v nich se otevřou jen v Cmdru. Sdílené složky, ke kterým se váš počítač připojil sám, zůstanou beze změny.} other {Když je volba zapnutá, sdílené složky, ke kterým se Cmdr připojí, se na vašem počítači nikdy neobjeví: ve vašem správci souborů nebude žádný připojený svazek a soubory v nich se otevřou jen v Cmdru. Sdílené složky, které váš počítač sám připojil jako svazky, zůstanou beze změny.}}",
+  "@settings.network.smbInAppOnly.description": {
+    "sourceHash": "584068a"
+  },
+  "settings.network.smbInAppOnly.keywords": "v aplikaci, interní, soukromé, skryté, svazek, připojení, bez připojení, systémové připojení, jen v aplikaci",
+  "@settings.network.smbInAppOnly.keywords": {
+    "sourceHash": "98691ca"
+  },
   "settings.network.requireSmbEncryption.label": "Vždy vyžadovat šifrování SMB",
   "@settings.network.requireSmbEncryption.label": {
     "sourceHash": "4519b09"

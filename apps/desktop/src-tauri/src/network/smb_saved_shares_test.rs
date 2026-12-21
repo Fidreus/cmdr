@@ -157,3 +157,59 @@ async fn a_saved_share_reads_the_store_once_hit_or_miss() {
         "the one read was spent on the miss"
     );
 }
+
+// -- an in-app-only dial that lands after its place moved --
+
+/// A volume shaped like a registered in-app-only share: SMB backend, synthetic root.
+fn registered_in_app_volume(volume_id: &str, root: &str) {
+    use crate::file_system::volume::{BackendKind, InMemoryVolume};
+
+    crate::file_system::volume::manager::get_volume_manager().register(
+        volume_id,
+        std::sync::Arc::new(
+            InMemoryVolume::new("MovedShare")
+                .with_root(root)
+                .with_backend_kind(BackendKind::Smb),
+        ),
+    );
+}
+
+/// ❗ The dial to the old address set out before the move and landed after it: its
+/// session is let go, ❌ not left registered as a connected share nobody asked for.
+#[tokio::test]
+async fn an_in_app_dial_that_lands_after_its_place_moved_lets_its_session_go() {
+    let (place, volume_id) = ("in-app-moved-place", "in-app-moved-volume");
+    registered_in_app_volume(volume_id, "smb-in-app://testnas.local:445/MovedShare");
+    let (_cancel, attempt) =
+        ATTEMPTS.register_dialing("in-app-moved-attempt", vec![place.to_string()], DialTicket::now());
+
+    let mut moving = crate::network::connect_wiring::start_move().await;
+    moving.moved_away(place);
+    drop(moving);
+
+    assert!(land_in_app_only(&attempt, volume_id).await.is_none());
+    assert!(
+        crate::file_system::volume::manager::get_volume_manager()
+            .get(volume_id)
+            .is_none(),
+        "the refused landing unregisters the session it dialed"
+    );
+}
+
+/// The other side of the same check: a dial whose place stayed put lands, and its
+/// session stays registered.
+#[tokio::test]
+async fn an_in_app_dial_whose_place_stayed_put_keeps_its_session() {
+    let (place, volume_id) = ("in-app-steady-place", "in-app-steady-volume");
+    registered_in_app_volume(volume_id, "smb-in-app://testnas.local:445/SteadyShare");
+    let (_cancel, attempt) =
+        ATTEMPTS.register_dialing("in-app-steady-attempt", vec![place.to_string()], DialTicket::now());
+
+    let landing = land_in_app_only(&attempt, volume_id).await;
+    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let still_registered = manager.get(volume_id).is_some();
+    drop(landing);
+    manager.unregister(volume_id);
+
+    assert!(still_registered, "a landed dial's session is not touched");
+}

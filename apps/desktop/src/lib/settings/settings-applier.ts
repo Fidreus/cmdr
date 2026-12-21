@@ -31,6 +31,7 @@ import {
   setDiskSpaceSizeFormat,
   setIndexPauseFreeSpacePercent,
   setDirectSmbConnection,
+  setSmbInAppOnly,
   setShowSafeSaveFiles,
   setShowStagingTempFiles,
   setLogLlmCalls,
@@ -151,6 +152,9 @@ async function applyBackendSettings(): Promise<void> {
 
   // "Always require SMB encryption": read at startup too, before any SMB session is built.
   await setRequireSmbEncryption(getSetting('network.requireSmbEncryption'))
+
+  // "Keep SMB shares inside Cmdr only": read at startup too, before any connect.
+  await setSmbInAppOnly(getSetting('network.smbInAppOnly'))
 
   // Virtual `.git` portal toggle. Same rationale as above: backend reads at startup,
   // but a re-push keeps dev/hot-reload aligned with whatever the user persisted.
@@ -278,6 +282,7 @@ const passthroughBackendHandlers: Partial<Record<string, (value: unknown) => voi
   // the backend starts checked, and GNOME's default is off.
   'appearance.menuBar': (v) => void syncMenuShowMenuBar(menuBarShown(v as MenuBarChoice, platformConventions())),
   'network.directSmbConnection': (v) => void setDirectSmbConnection(v as boolean),
+  'network.smbInAppOnly': (v) => void setSmbInAppOnly(v as boolean),
   'advanced.showSafeSaveFiles': (v) => void setShowSafeSaveFiles(v as boolean),
   'advanced.showStagingTempFiles': (v) => void setShowStagingTempFiles(v as boolean),
   'advanced.logLlmCalls': (v) => void setLogLlmCalls(v as boolean),

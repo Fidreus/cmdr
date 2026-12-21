@@ -102,6 +102,23 @@ pub fn is_direct_smb_enabled() -> bool {
     DIRECT_SMB_ENABLED.load(Ordering::Relaxed)
 }
 
+/// Whether Cmdr's own SMB connects stay inside Cmdr: no system mount is made,
+/// and the share is served by its direct smb2 session alone (the setting
+/// `network.smbInAppOnly`, off by default). Set from the frontend at startup
+/// and live, like [`set_direct_smb_enabled`]. Mounts the OS made on its own
+/// (Finder, login items) are untouched: this only governs connects Cmdr starts.
+static SMB_IN_APP_ONLY: AtomicBool = AtomicBool::new(false);
+
+/// Sets the in-app-only SMB preference. Call from app setup after loading settings.
+pub fn set_smb_in_app_only(enabled: bool) {
+    SMB_IN_APP_ONLY.store(enabled, Ordering::Relaxed);
+}
+
+/// Returns whether SMB shares Cmdr connects to are kept inside Cmdr only.
+pub fn smb_in_app_only() -> bool {
+    SMB_IN_APP_ONLY.load(Ordering::Relaxed)
+}
+
 /// Sets the SMB concurrency value. Call from app setup after loading settings.
 /// Clamps the input to `1..=32` defensively: a misconfigured settings file
 /// shouldn't be able to starve or overwhelm the copy engine.

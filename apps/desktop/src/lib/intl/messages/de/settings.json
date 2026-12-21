@@ -1663,6 +1663,18 @@
   "@settings.network.directSmbConnection.keywords": {
     "sourceHash": "6043806"
   },
+  "settings.network.smbInAppOnly.label": "SMB-Freigaben nur innerhalb von Cmdr nutzen",
+  "@settings.network.smbInAppOnly.label": {
+    "sourceHash": "919d3c8"
+  },
+  "settings.network.smbInAppOnly.description": "{platform, select, macos {Wenn das eingeschaltet ist, erscheinen Freigaben, mit denen sich Cmdr verbindet, nie auf deinem Mac: keine Einbindung im Finder, und Dateien darauf öffnen sich nur in Cmdr. Freigaben, die dein Mac selbst eingebunden hat, bleiben, wie sie sind.} windows {Wenn das eingeschaltet ist, erscheinen Freigaben, mit denen sich Cmdr verbindet, nie auf deinem PC: keine Verbindung im Datei-Explorer, und Dateien darauf öffnen sich nur in Cmdr. Freigaben, mit denen sich dein PC selbst verbunden hat, bleiben, wie sie sind.} other {Wenn das eingeschaltet ist, erscheinen Freigaben, mit denen sich Cmdr verbindet, nie auf deinem Computer: keine Einbindung in deinem Dateimanager, und Dateien darauf öffnen sich nur in Cmdr. Freigaben, die dein Computer selbst eingebunden hat, bleiben, wie sie sind.}}",
+  "@settings.network.smbInAppOnly.description": {
+    "sourceHash": "584068a"
+  },
+  "settings.network.smbInAppOnly.keywords": "in der App, intern, privat, verborgen, ausgeblendet, einbinden, Einbindung, ohne Einbindung, Systemeinbindung, mounten",
+  "@settings.network.smbInAppOnly.keywords": {
+    "sourceHash": "98691ca"
+  },
   "settings.network.requireSmbEncryption.label": "SMB-Verschlüsselung immer verlangen",
   "@settings.network.requireSmbEncryption.label": {
     "sourceHash": "4519b09"

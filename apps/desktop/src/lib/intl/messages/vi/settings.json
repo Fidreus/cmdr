@@ -1659,6 +1659,18 @@
   "@settings.network.directSmbConnection.keywords": {
     "sourceHash": "6043806"
   },
+  "settings.network.smbInAppOnly.label": "Chỉ giữ mục chia sẻ SMB trong Cmdr",
+  "@settings.network.smbInAppOnly.label": {
+    "sourceHash": "919d3c8"
+  },
+  "settings.network.smbInAppOnly.description": "{platform, select, macos {Khi bật mục này, các mục chia sẻ mà Cmdr kết nối tới sẽ không bao giờ xuất hiện trên máy Mac của bạn: không có bản gắn kết nào trong Finder, và tệp trên đó chỉ mở được trong Cmdr. Các mục chia sẻ do máy Mac của bạn tự gắn kết vẫn giữ nguyên.} windows {Khi bật mục này, các mục chia sẻ mà Cmdr kết nối tới sẽ không bao giờ xuất hiện trên PC của bạn: không có kết nối nào trong File Explorer, và tệp trên đó chỉ mở được trong Cmdr. Các mục chia sẻ do PC của bạn tự kết nối vẫn giữ nguyên.} other {Khi bật mục này, các mục chia sẻ mà Cmdr kết nối tới sẽ không bao giờ xuất hiện trên máy tính của bạn: không có bản gắn kết nào trong trình quản lý tệp của bạn, và tệp trên đó chỉ mở được trong Cmdr. Các mục chia sẻ do máy tính của bạn tự gắn kết vẫn giữ nguyên.}}",
+  "@settings.network.smbInAppOnly.description": {
+    "sourceHash": "584068a"
+  },
+  "settings.network.smbInAppOnly.keywords": "trong ứng dụng, nội bộ, riêng tư, ẩn, gắn kết, không gắn kết, gắn kết hệ thống",
+  "@settings.network.smbInAppOnly.keywords": {
+    "sourceHash": "98691ca"
+  },
   "settings.network.requireSmbEncryption.label": "Luôn yêu cầu mã hóa SMB",
   "@settings.network.requireSmbEncryption.label": {
     "sourceHash": "4519b09"

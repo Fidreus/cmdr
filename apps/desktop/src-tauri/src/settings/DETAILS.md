@@ -33,6 +33,7 @@ key noted where it differs from the field name.
 - `ai_provider: Option<String>` (from `ai.provider`, for crash reports).
 - `verbose_logging: Option<bool>` (from `developer.verboseLogging`, for crash reports).
 - `direct_smb_connection: Option<bool>` (from `network.directSmbConnection`).
+- `smb_in_app_only: Option<bool>` (from `network.smbInAppOnly`).
 - `show_safe_save_files: Option<bool>` (from `advanced.showSafeSaveFiles`, default on).
 - `show_staging_temp_files: Option<bool>` (from `advanced.showStagingTempFiles`, default off).
 - `mtp_enabled: Option<bool>` (from `fileOperations.mtpEnabled`).

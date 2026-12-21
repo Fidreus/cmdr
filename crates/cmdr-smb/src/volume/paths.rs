@@ -79,8 +79,11 @@ impl SmbVolume {
         }
 
         // Relative paths are relative to the VOLUME root, so they get the anchor
-        // too, spelled as they came.
-        if !text.starts_with('/') {
+        // too, spelled as they came. ❗ Except this volume's own root text: an
+        // in-app-only root (`smb-in-app://…`) is scheme-led, not `/`-led, so the
+        // relative read would send the root itself to the server as a share path.
+        let root_wire = self.mount_path.app().wire();
+        if !text.starts_with('/') && !text.starts_with(&*root_wire) {
             return Ok(self.under_share_root(text));
         }
 

@@ -1662,6 +1662,18 @@
   "@settings.network.directSmbConnection.keywords": {
     "sourceHash": "6043806"
   },
+  "settings.network.smbInAppOnly.label": "Mantener los recursos compartidos SMB solo dentro de Cmdr",
+  "@settings.network.smbInAppOnly.label": {
+    "sourceHash": "919d3c8"
+  },
+  "settings.network.smbInAppOnly.description": "{platform, select, macos {Cuando está activado, los recursos compartidos a los que se conecta Cmdr nunca aparecen en tu Mac: no se montan en el Finder y sus archivos solo se abren dentro de Cmdr. Los recursos compartidos que tu Mac ha montado por su cuenta siguen como están.} windows {Cuando está activado, los recursos compartidos a los que se conecta Cmdr nunca aparecen en tu PC: no hay ninguna conexión en el Explorador de archivos y sus archivos solo se abren dentro de Cmdr. Los recursos compartidos a los que tu PC se ha conectado por su cuenta siguen como están.} other {Cuando está activado, los recursos compartidos a los que se conecta Cmdr nunca aparecen en tu ordenador: no se montan en tu gestor de archivos y sus archivos solo se abren dentro de Cmdr. Los recursos compartidos que tu ordenador ha montado por su cuenta siguen como están.}}",
+  "@settings.network.smbInAppOnly.description": {
+    "sourceHash": "584068a"
+  },
+  "settings.network.smbInAppOnly.keywords": "en la app, interno, privado, oculto, montar, montaje, sin montaje, montaje del sistema, solo en la app",
+  "@settings.network.smbInAppOnly.keywords": {
+    "sourceHash": "98691ca"
+  },
   "settings.network.requireSmbEncryption.label": "Requerir siempre cifrado SMB",
   "@settings.network.requireSmbEncryption.label": {
     "sourceHash": "4519b09"

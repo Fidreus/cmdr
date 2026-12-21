@@ -1661,6 +1661,18 @@
   "@settings.network.directSmbConnection.keywords": {
     "sourceHash": "6043806"
   },
+  "settings.network.smbInAppOnly.label": "SMB-megosztások használata csak a Cmdrben",
+  "@settings.network.smbInAppOnly.label": {
+    "sourceHash": "919d3c8"
+  },
+  "settings.network.smbInAppOnly.description": "{platform, select, macos {Ha be van kapcsolva, azok a megosztások, amelyekhez a Cmdr csatlakozik, sosem jelennek meg a Mac-eden: nincs csatolás a Finderben, és a rajtuk lévő fájlok csak a Cmdrben nyílnak meg. Azok a megosztások, amelyeket a Mac-ed magától csatolt, változatlanok maradnak.} windows {Ha be van kapcsolva, azok a megosztások, amelyekhez a Cmdr csatlakozik, sosem jelennek meg a gépeden: nincs kapcsolat a Fájlkezelőben, és a rajtuk lévő fájlok csak a Cmdrben nyílnak meg. Azok a megosztások, amelyekhez a géped magától csatlakozott, változatlanok maradnak.} other {Ha be van kapcsolva, azok a megosztások, amelyekhez a Cmdr csatlakozik, sosem jelennek meg a számítógépeden: nincs csatolás a fájlkezelődben, és a rajtuk lévő fájlok csak a Cmdrben nyílnak meg. Azok a megosztások, amelyeket a számítógéped magától csatolt, változatlanok maradnak.}}",
+  "@settings.network.smbInAppOnly.description": {
+    "sourceHash": "584068a"
+  },
+  "settings.network.smbInAppOnly.keywords": "appon belül, belső, privát, rejtett, csatolás, csatolt, rendszercsatolás, csatolás nélkül",
+  "@settings.network.smbInAppOnly.keywords": {
+    "sourceHash": "98691ca"
+  },
   "settings.network.requireSmbEncryption.label": "Mindig kötelező SMB-titkosítás",
   "@settings.network.requireSmbEncryption.label": {
     "sourceHash": "4519b09"

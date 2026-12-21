@@ -1660,6 +1660,18 @@
   "@settings.network.directSmbConnection.keywords": {
     "sourceHash": "6043806"
   },
+  "settings.network.smbInAppOnly.label": "仅在 Cmdr 内使用 SMB 共享",
+  "@settings.network.smbInAppOnly.label": {
+    "sourceHash": "919d3c8"
+  },
+  "settings.network.smbInAppOnly.description": "{platform, select, macos {开启后，Cmdr 连接的共享永远不会出现在你的 Mac 上：Finder 中不会装载，其中的文件也只能在 Cmdr 内打开。你的 Mac 自行装载的共享保持不变。} windows {开启后，Cmdr 连接的共享永远不会出现在你的电脑上：文件资源管理器中不会有连接，其中的文件也只能在 Cmdr 内打开。你的电脑自行连接的共享保持不变。} other {开启后，Cmdr 连接的共享永远不会出现在你的电脑上：你的文件管理器中不会装载，其中的文件也只能在 Cmdr 内打开。你的电脑自行装载的共享保持不变。}}",
+  "@settings.network.smbInAppOnly.description": {
+    "sourceHash": "584068a"
+  },
+  "settings.network.smbInAppOnly.keywords": "应用内、内部、私密、隐藏、装载、挂载、不装载、系统装载",
+  "@settings.network.smbInAppOnly.keywords": {
+    "sourceHash": "98691ca"
+  },
   "settings.network.requireSmbEncryption.label": "始终要求 SMB 加密",
   "@settings.network.requireSmbEncryption.label": {
     "sourceHash": "4519b09"

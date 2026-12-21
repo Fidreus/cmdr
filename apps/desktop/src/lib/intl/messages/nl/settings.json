@@ -1665,6 +1665,18 @@
   "@settings.network.directSmbConnection.keywords": {
     "sourceHash": "6043806"
   },
+  "settings.network.smbInAppOnly.label": "SMB-shares alleen binnen Cmdr houden",
+  "@settings.network.smbInAppOnly.label": {
+    "sourceHash": "919d3c8"
+  },
+  "settings.network.smbInAppOnly.description": "{platform, select, macos {Als dit is ingeschakeld, verschijnen gedeelde mappen waarmee Cmdr verbinding maakt nooit op je Mac: geen koppeling in Finder, en de bestanden erop gaan alleen in Cmdr open. Gedeelde mappen die je Mac zelf heeft aangekoppeld, blijven zoals ze zijn.} windows {Als dit is ingeschakeld, verschijnen gedeelde mappen waarmee Cmdr verbinding maakt nooit op je pc: geen verbinding in Verkenner, en de bestanden erop gaan alleen in Cmdr open. Gedeelde mappen waarmee je pc zelf verbinding heeft gemaakt, blijven zoals ze zijn.} other {Als dit is ingeschakeld, verschijnen gedeelde mappen waarmee Cmdr verbinding maakt nooit op je computer: geen koppeling in je bestandsbeheerder, en de bestanden erop gaan alleen in Cmdr open. Gedeelde mappen die je computer zelf heeft aangekoppeld, blijven zoals ze zijn.}}",
+  "@settings.network.smbInAppOnly.description": {
+    "sourceHash": "584068a"
+  },
+  "settings.network.smbInAppOnly.keywords": "in de app, intern, privé, verborgen, koppelen, aankoppelen, koppeling, geen koppeling, systeemkoppeling",
+  "@settings.network.smbInAppOnly.keywords": {
+    "sourceHash": "98691ca"
+  },
   "settings.network.requireSmbEncryption.label": "Altijd SMB-versleuteling vereisen",
   "@settings.network.requireSmbEncryption.label": {
     "sourceHash": "4519b09"

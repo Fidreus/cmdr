@@ -1659,6 +1659,18 @@
   "@settings.network.directSmbConnection.keywords": {
     "sourceHash": "6043806"
   },
+  "settings.network.smbInAppOnly.label": "Використовувати спільні папки SMB лише в Cmdr",
+  "@settings.network.smbInAppOnly.label": {
+    "sourceHash": "919d3c8"
+  },
+  "settings.network.smbInAppOnly.description": "{platform, select, macos {Коли це ввімкнено, спільні папки, до яких підʼєднується Cmdr, ніколи не зʼявляються на вашому Mac: жодного монтування у Finder, а файли в них відкриваються лише в Cmdr. Спільні папки, які ваш Mac змонтував сам, залишаються як є.} windows {Коли це ввімкнено, спільні папки, до яких підʼєднується Cmdr, ніколи не зʼявляються на вашому ПК: жодного підʼєднання у Провіднику, а файли в них відкриваються лише в Cmdr. Спільні папки, до яких ваш ПК підʼєднався сам, залишаються як є.} other {Коли це ввімкнено, спільні папки, до яких підʼєднується Cmdr, ніколи не зʼявляються на вашому компʼютері: жодного монтування у вашому файловому менеджері, а файли в них відкриваються лише в Cmdr. Спільні папки, які ваш компʼютер змонтував сам, залишаються як є.}}",
+  "@settings.network.smbInAppOnly.description": {
+    "sourceHash": "584068a"
+  },
+  "settings.network.smbInAppOnly.keywords": "у програмі, внутрішній, приватний, прихований, монтування, змонтувати, без монтування, системне монтування",
+  "@settings.network.smbInAppOnly.keywords": {
+    "sourceHash": "98691ca"
+  },
   "settings.network.requireSmbEncryption.label": "Завжди вимагати шифрування SMB",
   "@settings.network.requireSmbEncryption.label": {
     "sourceHash": "4519b09"

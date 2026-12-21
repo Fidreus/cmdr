@@ -284,6 +284,12 @@ use crate::network::os_mount::{self, MountError, MountResult};
 /// use the OS mount (compatible). If smb2 connection fails, the volume falls
 /// through to a regular `LocalPosixVolume` (registered by the watcher).
 ///
+/// The exception is in-app-only mode (`network.smbInAppOnly`, decided by
+/// `smb_in_app_only::should_connect_in_app_only`): no OS mount is made at
+/// all, the `MountResult` carries the share's `smb-in-app://…` root, and a
+/// refused dial is the whole answer (there is no kernel mount to fall back
+/// to). The credential ladder above wraps either door unchanged.
+///
 /// # Arguments
 /// * `server` - Server hostname or IP address
 /// * `share` - Name of the share to mount
@@ -330,17 +336,35 @@ pub async fn mount_network_share(
     // keep it from saving the old address again (`remember_mount_since`).
     let set_out = crate::network::connect_wiring::DialTicket::now();
     let (cancel, _filed) = crate::network::file_mount_attempt(attempt_id.as_deref());
+    // In-app-only ("Keep SMB shares inside Cmdr only"): this connect dials the
+    // direct smb2 session and makes NO system mount. The credential ladder
+    // below wraps the same closure either way, so a sheet's answer, the
+    // session credential, and the one stored read behave exactly as for a
+    // kernel mount; only what the closure DOES differs.
+    let in_app_only = crate::network::smb_in_app_only::should_connect_in_app_only(&server, &share, actual_port);
     let mount = |credentials: Option<SmbCredentials>| {
         let (username, password) = credentials.map(|c| (c.username, c.password)).unzip();
-        os_mount::mount_share(
-            server.clone(),
-            share.clone(),
-            username,
-            password,
-            actual_port,
-            timeout_ms,
-            &cancel,
-        )
+        let server = server.clone();
+        let share = share.clone();
+        let cancel = cancel.clone();
+        async move {
+            if in_app_only {
+                crate::network::smb_in_app_only::register_smb_volume_in_app_only(
+                    &server,
+                    &share,
+                    username.as_deref(),
+                    password.as_deref(),
+                    actual_port,
+                )
+                .await
+                .map(|(_, root)| MountResult {
+                    mount_path: root,
+                    already_mounted: false,
+                })
+            } else {
+                os_mount::mount_share(server, share, username, password, actual_port, timeout_ms, &cancel).await
+            }
+        }
     };
     // No credentials from the frontend: the server's session credential, else its one
     // stored read (`network::share_list_sign_in`). Sent ones are a sheet's answer, which
@@ -374,16 +398,22 @@ pub async fn mount_network_share(
     // If this fails, the FSEvents watcher will register a LocalPosixVolume
     // as fallback (slower but still functional). Someone just asked for this
     // mount, so a fallback is worth telling them about.
-    register_smb_volume(
-        &server,
-        &share,
-        &result.mount_path,
-        username.as_deref(),
-        password.as_deref(),
-        actual_port,
-        FallbackNotice::Announce,
-    )
-    .await;
+    //
+    // In-app-only already registered its session as the mount itself: there
+    // is no kernel mount for a fallback to fall back to, and dialing again
+    // beside a synthetic root would only replace the volume just installed.
+    if !in_app_only {
+        register_smb_volume(
+            &server,
+            &share,
+            &result.mount_path,
+            username.as_deref(),
+            password.as_deref(),
+            actual_port,
+            FallbackNotice::Announce,
+        )
+        .await;
+    }
 
     crate::network::smb_saved_shares::remember_mount_since(
         crate::network::smb_saved_shares::MountedShare {
@@ -546,10 +576,17 @@ pub async fn disconnect_network_host(host: NetworkHost) -> Vec<String> {
     smb_client::invalidate_cache(&host.id);
 
     let targets = crate::network::server_identity::smb_servers_of(&host);
-    blocking_with_timeout(Duration::from_secs(15), vec![], move || {
+    let in_app_ids = crate::network::smb_in_app_only::in_app_volume_ids_of(&targets);
+    let unmounted = blocking_with_timeout(Duration::from_secs(15), vec![], move || {
         os_mount::unmount_smb_shares_from_host(&targets)
     })
-    .await
+    .await;
+    // In-app-only shares of this host have no mount to unmount: their
+    // sessions are dropped the remote-place way.
+    for volume_id in &in_app_ids {
+        crate::network::smb_in_app_only::disconnect_volume(volume_id).await;
+    }
+    unmounted
 }
 
 /// Whether a share from `host` is mounted, found the way [`disconnect_network_host`] finds what
@@ -565,8 +602,11 @@ pub async fn smb_host_has_mounts(host: NetworkHost) -> bool {
     use std::time::Duration;
 
     let targets = crate::network::server_identity::smb_servers_of(&host);
-    blocking_with_timeout(Duration::from_secs(2), false, move || {
-        !os_mount::smb_mounts_from_host(&targets).is_empty()
+    // An in-app-only share counts as connected too: the row's Disconnect
+    // must not vanish for a host whose shares were never system-mounted.
+    let in_app_connected = !crate::network::smb_in_app_only::in_app_volume_ids_of(&targets).is_empty();
+    blocking_with_timeout(Duration::from_secs(2), in_app_connected, move || {
+        in_app_connected || !os_mount::smb_mounts_from_host(&targets).is_empty()
     })
     .await
 }

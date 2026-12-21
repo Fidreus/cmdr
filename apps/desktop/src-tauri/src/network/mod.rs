@@ -125,6 +125,9 @@ pub(crate) mod smb_server_guid;
 pub(crate) mod smb_share_label;
 // A choice about one share, keyed by server + share: a leaf both `known_shares` and `smb_share_parent` read.
 pub(crate) mod share_choices;
+// "Keep SMB shares inside Cmdr only": the in-app-only root's vocabulary and the
+// one decision a Cmdr-initiated connect asks before touching the OS mount.
+pub(crate) mod smb_in_app_only;
 // "Show “..” in the top folder": where `..` leads out of a share, and its per-share switch.
 pub(crate) mod smb_share_parent;
 // A server's share list as a listing: the `network` volume, and the path it reads its server from.

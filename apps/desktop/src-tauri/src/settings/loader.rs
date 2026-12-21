@@ -95,6 +95,10 @@ pub struct Settings {
     /// "Always require SMB encryption", read at launch before any SMB session is built.
     #[serde(alias = "network.requireSmbEncryption", default)]
     pub require_smb_encryption: Option<bool>,
+    /// "Keep SMB shares inside Cmdr only": Cmdr's own SMB connects make no
+    /// system mount. Read at launch like `direct_smb_connection`.
+    #[serde(alias = "network.smbInAppOnly", default)]
+    pub smb_in_app_only: Option<bool>,
     #[serde(alias = "advanced.showSafeSaveFiles", default)]
     pub show_safe_save_files: Option<bool>,
     #[serde(alias = "advanced.showStagingTempFiles", default)]
@@ -252,6 +256,7 @@ impl Default for Settings {
             verbose_logging: None,
             direct_smb_connection: None,
             require_smb_encryption: None,
+            smb_in_app_only: None,
             show_safe_save_files: None,
             show_staging_temp_files: None,
             mtp_enabled: None,
@@ -381,6 +386,7 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
     let verbose_logging = json.get("developer.verboseLogging").and_then(|v| v.as_bool());
     let direct_smb_connection = json.get("network.directSmbConnection").and_then(|v| v.as_bool());
     let require_smb_encryption = json.get("network.requireSmbEncryption").and_then(|v| v.as_bool());
+    let smb_in_app_only = json.get("network.smbInAppOnly").and_then(|v| v.as_bool());
     let show_safe_save_files = json.get("advanced.showSafeSaveFiles").and_then(|v| v.as_bool());
     let show_staging_temp_files = json.get("advanced.showStagingTempFiles").and_then(|v| v.as_bool());
     let mtp_enabled = json.get("fileOperations.mtpEnabled").and_then(|v| v.as_bool());
@@ -453,6 +459,7 @@ fn parse_settings(contents: &str) -> Result<Settings, serde_json::Error> {
         verbose_logging,
         direct_smb_connection,
         require_smb_encryption,
+        smb_in_app_only,
         show_safe_save_files,
         show_staging_temp_files,
         mtp_enabled,

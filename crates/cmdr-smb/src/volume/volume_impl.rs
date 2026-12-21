@@ -288,7 +288,10 @@ impl Volume for SmbVolume {
         // ❌ Don't fold this into `supports_local_fs_access` (which is `false`
         // here on purpose): five write/caching call sites read that one as "is
         // this remote?", and the honest answer there stays yes.
-        !self.mount_root_gone.load(Ordering::Relaxed)
+        //
+        // An in-app-only root (`smb-in-app://…`) never had a mount to lose: no
+        // path under it opens anywhere but here, from the first listing on.
+        !self.mount_root_gone.load(Ordering::Relaxed) && !self.mount_path.is_synthetic()
     }
 
     /// The registry proved this instance's mount root is gone and had no live

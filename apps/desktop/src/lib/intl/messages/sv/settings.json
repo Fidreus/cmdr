@@ -1663,6 +1663,18 @@
   "@settings.network.directSmbConnection.keywords": {
     "sourceHash": "6043806"
   },
+  "settings.network.smbInAppOnly.label": "Håll delade SMB-mappar bara inuti Cmdr",
+  "@settings.network.smbInAppOnly.label": {
+    "sourceHash": "919d3c8"
+  },
+  "settings.network.smbInAppOnly.description": "{platform, select, macos {När det här är på visas delade mappar som Cmdr ansluter till aldrig på din Mac: ingen montering i Finder, och filerna där öppnas bara i Cmdr. Delade mappar som din Mac har monterat på egen hand förblir som de är.} windows {När det här är på visas delade mappar som Cmdr ansluter till aldrig på din dator: ingen anslutning i Utforskaren, och filerna där öppnas bara i Cmdr. Delade mappar som din dator har anslutit till på egen hand förblir som de är.} other {När det här är på visas delade mappar som Cmdr ansluter till aldrig på din dator: ingen montering i din filhanterare, och filerna där öppnas bara i Cmdr. Delade mappar som din dator har monterat på egen hand förblir som de är.}}",
+  "@settings.network.smbInAppOnly.description": {
+    "sourceHash": "584068a"
+  },
+  "settings.network.smbInAppOnly.keywords": "i appen, intern, privat, dold, montera, montering, ingen montering, systemmontering",
+  "@settings.network.smbInAppOnly.keywords": {
+    "sourceHash": "98691ca"
+  },
   "settings.network.requireSmbEncryption.label": "Kräv alltid SMB-kryptering",
   "@settings.network.requireSmbEncryption.label": {
     "sourceHash": "4519b09"

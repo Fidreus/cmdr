@@ -243,7 +243,11 @@ pub(crate) async fn disconnect_place_inner(volume_id: &str) -> bool {
     let dropped = sftp_volume_wiring::disconnect(volume_id).await
         || webdav_volume_wiring::disconnect(volume_id).await
         || s3_volume_wiring::disconnect(volume_id).await
-        || nfs_volume_wiring::disconnect(volume_id).await;
+        || nfs_volume_wiring::disconnect(volume_id).await
+        // An in-app-only SMB share: no system mount to unmount, so its
+        // session drop is the disconnect (the wiring answers false for every
+        // SMB volume served beside a mount).
+        || crate::network::smb_in_app_only::disconnect_volume(volume_id).await;
     if dropped {
         crate::volume_broadcast::emit_volume_gone(volume_id, root.as_deref().unwrap_or_default());
     }

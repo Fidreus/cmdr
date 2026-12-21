@@ -141,25 +141,36 @@ async fn eject_now(volume_id: String, scope: EjectScope) -> Result<EjectOutcome,
         let volume = get_volume_manager()
             .get(volume_id)
             .ok_or_else(|| nothing_registered_under(volume_id))?;
-        let mount_path =
-            crate::volumes::mount_text_of(volume.root()).ok_or_else(|| nothing_registered_under(volume_id))?;
-        // A drive whose eject just landed lingers in the switcher until
-        // `volumes-changed` arrives, and a click there would read "not ejectable"
-        // from `resolve_is_ejectable` on a path that's gone. Its goal is met.
-        if is_already_unmounted(volume_id, || is_still_mounted(&mount_path)) {
-            log::info!(
-                target: "eject",
-                "{volume_id} at {mount_path} is no longer mounted, so there's nothing left to eject",
-                mount_path = LogPrivate::dir_path(&mount_path),
-            );
-            return Ok(EjectOutcome::AlreadyGone);
+        // An in-app-only SMB share has no system mount: `diskutil` has nothing
+        // to unmount and every mount-table probe below would read its
+        // synthetic root as "already gone" while the session stays up. It
+        // detaches by dropping its session, like a remote place.
+        if volume.backend_kind() == cmdr_fs::volume::BackendKind::Smb
+            && crate::network::smb_in_app_only::is_in_app_root(&volume.root().wire())
+        {
+            (String::new(), false, true)
+        } else {
+            let mount_path =
+                crate::volumes::mount_text_of(volume.root()).ok_or_else(|| nothing_registered_under(volume_id))?;
+            // A drive whose eject just landed lingers in the switcher until
+            // `volumes-changed` arrives, and a click there would read "not ejectable"
+            // from `resolve_is_ejectable` on a path that's gone. Its goal is met.
+            if is_already_unmounted(volume_id, || is_still_mounted(&mount_path)) {
+                log::info!(
+                    target: "eject",
+                    "{volume_id} at {mount_path} is no longer mounted, so there's nothing left to eject",
+                    mount_path = LogPrivate::dir_path(&mount_path),
+                );
+                return Ok(EjectOutcome::AlreadyGone);
+            }
+            let is_network_mount =
+                unmounts_like_a_share(volume.backend_kind(), || platform::is_network_mount(&mount_path));
+            (
+                mount_path,
+                is_network_mount,
+                volume.backend_kind().detaches_by_session_drop(),
+            )
         }
-        let is_network_mount = unmounts_like_a_share(volume.backend_kind(), || platform::is_network_mount(&mount_path));
-        (
-            mount_path,
-            is_network_mount,
-            volume.backend_kind().detaches_by_session_drop(),
-        )
     };
 
     // For physical volumes, ejectability comes from NSURL (macOS) /
@@ -674,6 +685,15 @@ pub async fn disconnect_smb(volume_id: &str) -> Result<(), EjectError> {
         return Err(EjectError::NotAnSmbVolume {
             volume_id: volume_id.to_string(),
         });
+    }
+
+    // An in-app-only share has no system mount for `diskutil` to unmount and
+    // no unmount notification will ever unregister it: dropping its session
+    // through `disconnect_place_inner` (which also sends panes home) is the
+    // whole disconnect, on every platform.
+    if crate::network::smb_in_app_only::is_in_app_root(&volume.root().wire()) {
+        crate::commands::servers::disconnect_place_inner(volume_id).await;
+        return Ok(());
     }
 
     if platform::SMB_DISCONNECT_UNMOUNTS {

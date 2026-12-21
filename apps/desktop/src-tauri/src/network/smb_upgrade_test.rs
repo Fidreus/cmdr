@@ -921,3 +921,80 @@ async fn smb_integration_upgrade_reads_a_wrong_password_as_refused_at_sign_in() 
         "got {result:?}"
     );
 }
+
+// ── In-app-only connects (no system mount) ────────────────────────────────────
+
+/// The `guest` fixture's port: what the Rust integration lane sets, else smb2's default.
+fn guest_fixture_port() -> u16 {
+    std::env::var("SMB_CONSUMER_GUEST_PORT")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(10480)
+}
+
+/// An in-app-only connect dials the share's session and registers it at its
+/// synthetic root: no mount path is involved at any step, the volume lists
+/// through that root, and its paths honestly say no other app can open them.
+#[tokio::test]
+#[ignore = "Requires Docker SMB containers (./apps/desktop/test/smb-servers/start.sh)"]
+async fn smb_integration_an_in_app_only_connect_lists_through_its_synthetic_root() {
+    use crate::file_system::volume::BackendKind;
+
+    let port = guest_fixture_port();
+    let result =
+        crate::network::smb_in_app_only::register_smb_volume_in_app_only("127.0.0.1", "public", None, None, port).await;
+    let (volume_id, root) = result.expect("the guest fixture's public share connects in-app-only");
+    assert!(
+        root.starts_with("smb-in-app://127.0.0.1:"),
+        "the pane lands on the synthetic root, got {root}"
+    );
+
+    let manager = crate::file_system::volume::manager::get_volume_manager();
+    let volume = manager.get(&volume_id).expect("the in-app volume is registered");
+    assert_eq!(volume.backend_kind(), BackendKind::Smb);
+    assert_eq!(volume.root().wire(), root);
+    assert!(
+        !volume.paths_are_os_visible(),
+        "no system mount stands behind the synthetic root"
+    );
+    let entries = volume
+        .list_directory(volume.root(), None)
+        .await
+        .expect("the share lists through its synthetic root");
+    assert!(
+        entries.iter().any(|entry| entry.name == "hello.txt"),
+        "the guest fixture's public share lists its files, got {} entries",
+        entries.len()
+    );
+
+    assert!(
+        crate::network::smb_in_app_only::disconnect_volume(&volume_id).await,
+        "disconnect drops the in-app session"
+    );
+    assert!(manager.get(&volume_id).is_none(), "and unregisters it");
+}
+
+/// A guest the share turns away answers `AuthRequired` in-app-only too (the
+/// sign-in ladder's retry-on-stored-password key), and registers nothing.
+#[tokio::test]
+#[ignore = "Requires Docker SMB containers (./apps/desktop/test/smb-servers/start.sh)"]
+async fn smb_integration_an_in_app_only_guest_refusal_asks_for_sign_in() {
+    use crate::network::os_mount::MountError;
+
+    let port = both_fixture_port();
+    let volume_id = crate::file_system::volume::smb_volume_id("127.0.0.1", port, "private");
+    let result =
+        crate::network::smb_in_app_only::register_smb_volume_in_app_only("127.0.0.1", "private", None, None, port)
+            .await;
+
+    assert!(
+        matches!(result, Err(MountError::AuthRequired { .. })),
+        "a guest at the share is a sign-in question, got {result:?}"
+    );
+    assert!(
+        crate::file_system::volume::manager::get_volume_manager()
+            .get(&volume_id)
+            .is_none(),
+        "a refused in-app dial registers nothing"
+    );
+}

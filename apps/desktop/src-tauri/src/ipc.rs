@@ -459,6 +459,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::settings::set_network_timeout,
                     crate::commands::settings::set_share_cache_duration,
                     crate::commands::settings::set_require_smb_encryption,
+                    crate::commands::settings::set_smb_in_app_only,
                     crate::commands::settings::set_log_llm_calls,
                     crate::commands::settings::set_image_index_enabled,
                     crate::commands::settings::set_operation_log_enabled,
