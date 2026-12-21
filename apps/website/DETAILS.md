@@ -122,7 +122,10 @@ was deleted.)
   `remarkSmartypants` covers its generic-`Node` types vs Astro's `Root` — genuinely needed (`astro check` flags it as
   unused if removed). `compressHTML: true` is deliberate: Astro 7's `'jsx'` default strips significant inter-element
   whitespace and collapses the home + pricing layouts (which rely on it), so `true` (the classic minifier) is what keeps
-  the render correct. Astro's image service emits an invalid empty `srcset=""` on single-candidate markdown images; the
+  the render correct. `.oxfmtrc.json`'s `astro.compressHTML: "html"` mirrors it: oxfmt (0.83+) otherwise lays templates
+  out by the `'jsx'` rules and moves visible whitespace (a space before the period after a link). With it, a full
+  reformat left every page's visible text identical (built `dist/` diffed before and after, oxfmt 0.83.0, 2026-12-21).
+  Astro's image service emits an invalid empty `srcset=""` on single-candidate markdown images; the
   `stripEmptySrcsetIntegration` (`src/plugins/strip-empty-srcset.ts`) removes it at `astro:build:done` (a rehype plugin
   can't — Astro injects the srcset after user plugins run).
 - **External links**: `rehype-external-links` auto-adds `target="_blank" rel="noopener noreferrer"`

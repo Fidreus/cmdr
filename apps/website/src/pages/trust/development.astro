@@ -8,15 +8,15 @@
 import LegalLayout from '../../layouts/LegalLayout.astro'
 import DevTodo from '../../components/DevTodo.astro'
 import {
-    advisoryFixes,
-    ciOnMain,
-    codeCounts,
-    lockfileChanges,
-    measuredOn,
-    releaseBuildMinutes,
-    releaseCadence,
-    updateAdoption,
-    window,
+  advisoryFixes,
+  ciOnMain,
+  codeCounts,
+  lockfileChanges,
+  measuredOn,
+  releaseBuildMinutes,
+  releaseCadence,
+  updateAdoption,
+  window,
 } from '../../lib/trust-development'
 
 const repo = 'https://github.com/getcmdr/cmdr'
@@ -26,522 +26,501 @@ const approx = (n: number) => fmt(Math.round(n / 100) * 100)
 const latestAdvisories = advisoryFixes.slice(0, 2)
 
 const toc = [
-    { id: 'short', label: 'Short answer' },
-    { id: 'design', label: 'Design' },
-    { id: 'code', label: 'Code' },
-    { id: 'review', label: 'Review' },
-    { id: 'test', label: 'Test' },
-    { id: 'dependencies', label: 'Dependencies' },
-    { id: 'release', label: 'Build and release' },
-    { id: 'updates', label: 'Update delivery' },
-    { id: 'vulnerabilities', label: 'Vulnerability response' },
-    { id: 'platforms', label: 'Supported platforms' },
-    { id: 'method', label: 'How the numbers were measured' },
+  { id: 'short', label: 'Short answer' },
+  { id: 'design', label: 'Design' },
+  { id: 'code', label: 'Code' },
+  { id: 'review', label: 'Review' },
+  { id: 'test', label: 'Test' },
+  { id: 'dependencies', label: 'Dependencies' },
+  { id: 'release', label: 'Build and release' },
+  { id: 'updates', label: 'Update delivery' },
+  { id: 'vulnerabilities', label: 'Vulnerability response' },
+  { id: 'platforms', label: 'Supported platforms' },
+  { id: 'method', label: 'How the numbers were measured' },
 ]
 ---
 
 <LegalLayout
-    title="How Cmdr is built and kept up to date"
-    description="Cmdr's development process by stage (design, code, review, test, dependencies, release, updates, and vulnerability response), with measured numbers. For security questionnaires."
-    lastUpdated={measuredOn}
+  title="How Cmdr is built and kept up to date"
+  description="Cmdr's development process by stage (design, code, review, test, dependencies, release, updates, and vulnerability response), with measured numbers. For security questionnaires."
+  lastUpdated={measuredOn}
 >
-    <p>
-        This page answers a common security-questionnaire question: "Do you have a secure development lifecycle (SDL),
-        and do you keep the software up to date?" Each section covers one stage and can be copied on its own. The
-        numbers were measured on {measuredOn} over the previous {window.days} days, and the
-        <a href="#method">last section</a> says how. For network traffic, data storage, signing, and permissions, see
-        the main <a href="/trust">trust and security page</a>, and for accessibility, the
-        <a href="/trust/accessibility">accessibility conformance report</a>. Every statement here can be checked in the
-        <a href={repo}>source code</a>.
-    </p>
+  <p>
+    This page answers a common security-questionnaire question: "Do you have a secure development lifecycle (SDL), and
+    do you keep the software up to date?" Each section covers one stage and can be copied on its own. The numbers were
+    measured on {measuredOn} over the previous {window.days} days, and the <a href="#method">last section</a> says how.
+    For network traffic, data storage, signing, and permissions, see the main
+    <a href="/trust">trust and security page</a>, and for accessibility, the
+    <a href="/trust/accessibility">accessibility conformance report</a>. Every statement here can be checked in the
+    <a href={repo}>source code</a>.
+  </p>
 
-    <nav aria-label="On this page">
-        <ul>
-            {
-                toc.map((item) => (
-                    <li>
-                        <a href={`#${item.id}`}>{item.label}</a>
-                    </li>
-                ))
-            }
-        </ul>
-    </nav>
+  <nav aria-label="On this page">
+    <ul>
+      {toc.map((item) => <li>
+        <a href={`#${item.id}`}>{item.label}</a>
+      </li>)}
+    </ul>
+  </nav>
 
-    <h2 id="short">Short answer</h2>
-    <ul>
-        <li>
-            <strong>There's a defined process, and it's mostly automated.</strong> {codeCounts.checks} automated checks
-            (lints, custom code rules, and about {approx(codeCounts.rustTests)} Rust tests,
-            {approx(codeCounts.frontendTests)} user interface tests, and {codeCounts.e2eTests}
-            end-to-end tests) run during development and again on GitHub before each change lands. It doesn't follow a named
-            framework like Microsoft SDL, and it has no formal sign-off steps.
-        </li>
-        <li>
-            <strong>One maintainer, AI-assisted development.</strong> Cmdr is a one-person company, so there's no
-            second-person code review. The <a href="#review">review section</a> says what stands in for a reviewer.
-        </li>
-        <li>
-            <strong>Releases are frequent</strong>: {releaseCadence.releases} releases in the {window.days} days to
-            {measuredOn}, a median of {releaseCadence.medianGapDays} days apart.
-        </li>
-        <li>
-            <strong>Dependencies change every week</strong>, and a new dependency version waits three days after
-            publication before Cmdr uses it. Known vulnerabilities in dependencies are scanned for automatically.
-        </li>
-        <li>
-            <strong>Fixes reach users fast.</strong> The app checks for updates every three hours and installs them by itself.
-            About {updateAdoption.firstDay.percent}% of active installs run a new release within 24 hours, and
-            {updateAdoption.thirdDay.percent}% by the third day. The two most recent dependency advisories in the
-            {window.days} days to {measuredOn} reached a release
-            {latestAdvisories.map((fix) => fix.days).sort((a, b) => a - b).join(' and ')} days after they were published.
-        </li>
-        <li>
-            <strong>Limits</strong>: no third-party audit, and no second person reviews code. The full list is in
-            <a href="/trust#gaps">Known limitations</a>.
-        </li>
-    </ul>
+  <h2 id="short">Short answer</h2>
+  <ul>
+    <li>
+      <strong>There's a defined process, and it's mostly automated.</strong> {codeCounts.checks} automated checks
+      (lints, custom code rules, and about {approx(codeCounts.rustTests)} Rust tests,
+      {approx(codeCounts.frontendTests)} user interface tests, and {codeCounts.e2eTests}
+      end-to-end tests) run during development and again on GitHub before each change lands. It doesn't follow a named
+      framework like Microsoft SDL, and it has no formal sign-off steps.
+    </li>
+    <li>
+      <strong>One maintainer, AI-assisted development.</strong> Cmdr is a one-person company, so there's no
+      second-person code review. The <a href="#review">review section</a> says what stands in for a reviewer.
+    </li>
+    <li>
+      <strong>Releases are frequent</strong>: {releaseCadence.releases} releases in the {window.days} days to
+      {measuredOn}, a median of {releaseCadence.medianGapDays} days apart.
+    </li>
+    <li>
+      <strong>Dependencies change every week</strong>, and a new dependency version waits three days after publication
+      before Cmdr uses it. Known vulnerabilities in dependencies are scanned for automatically.
+    </li>
+    <li>
+      <strong>Fixes reach users fast.</strong> The app checks for updates every three hours and installs them by itself.
+      About {updateAdoption.firstDay.percent}% of active installs run a new release within 24 hours, and
+      {updateAdoption.thirdDay.percent}% by the third day. The two most recent dependency advisories in the
+      {window.days} days to {measuredOn} reached a release
+      {latestAdvisories
+        .map((fix) => fix.days)
+        .sort((a, b) => a - b)
+        .join(' and ')}
+      days after they were published.
+    </li>
+    <li>
+      <strong>Limits</strong>: no third-party audit, and no second person reviews code. The full list is in
+      <a href="/trust#gaps">Known limitations</a>.
+    </li>
+  </ul>
 
-    <h2 id="design">Design</h2>
-    <ul>
-        <li>
-            <strong>Written principles come first.</strong> The top two are "protect the user's data" and "rock solid":
-            write to a temporary file and rename it into place, design for a crash in the middle of an operation, make
-            everything cancelable, and handle the hostile case (a dead network drive, a huge folder). How this works
-            for copies and deletes: <a href="/data-safety">How Cmdr protects your files</a>.
-        </li>
-        <li>
-            <strong>Larger features start as a written plan</strong> in the repository (<code>docs/specs/</code>),
-            and the work follows that plan.
-        </li>
-        <li>
-            <strong>Security and privacy decisions are written down</strong> in
-            <a href={`${repo}/blob/main/docs/security.md`}>docs/security.md</a>, each with its reasoning:
-            why the app ships with no entitlements, why the AI assistant's file changes wait for your approval (apart from creating an empty folder or file and changing tags),
-            exactly what an error report can contain, which data the AI assistant can send to a provider, and why
-            there's no per-window permission check on the app's internal commands.
-        </li>
-        <li>
-            <strong>A whole-app threat model</strong>
-            (<a href={`${repo}/blob/main/docs/threat-model.md`}>docs/threat-model.md</a>) lists what Cmdr protects,
-            from whom, where the trust boundaries run, what stops each threat today, and the risks that remain, ranked.
-            One planned feature, running file operations with administrator rights, has its own
-            (<code>docs/specs/elevated-file-operations.md</code>).
-        </li>
-    </ul>
+  <h2 id="design">Design</h2>
+  <ul>
+    <li>
+      <strong>Written principles come first.</strong> The top two are "protect the user's data" and "rock solid": write
+      to a temporary file and rename it into place, design for a crash in the middle of an operation, make everything
+      cancelable, and handle the hostile case (a dead network drive, a huge folder). How this works for copies and
+      deletes: <a href="/data-safety">How Cmdr protects your files</a>.
+    </li>
+    <li>
+      <strong>Larger features start as a written plan</strong> in the repository (<code>docs/specs/</code>), and the
+      work follows that plan.
+    </li>
+    <li>
+      <strong>Security and privacy decisions are written down</strong> in
+      <a href={`${repo}/blob/main/docs/security.md`}>docs/security.md</a>, each with its reasoning: why the app ships
+      with no entitlements, why the AI assistant's file changes wait for your approval (apart from creating an empty
+      folder or file and changing tags), exactly what an error report can contain, which data the AI assistant can send
+      to a provider, and why there's no per-window permission check on the app's internal commands.
+    </li>
+    <li>
+      <strong>A whole-app threat model</strong>
+      (<a href={`${repo}/blob/main/docs/threat-model.md`}>docs/threat-model.md</a>) lists what Cmdr protects, from whom,
+      where the trust boundaries run, what stops each threat today, and the risks that remain, ranked. One planned
+      feature, running file operations with administrator rights, has its own
+      (<code>docs/specs/elevated-file-operations.md</code>).
+    </li>
+  </ul>
 
-    <h2 id="code">Code</h2>
-    <ul>
+  <h2 id="code">Code</h2>
+  <ul>
+    <li>
+      <strong>Memory-safe language for everything that touches files, the network, and the system.</strong> That code is
+      Rust. The user interface is Svelte and TypeScript, and runs in a webview with a strict content security policy: it
+      can't load remote code or contact any outside host.
+    </li>
+    <li>
+      <strong>Compiler warnings fail the build.</strong> The Rust lints run with warnings as errors. Among them:
+      leftover debug output and unfinished code are errors, a crash-prone <code>unwrap()</code> outside tests needs a
+      written reason, and holding a lock across an <code>await</code> is an error.
+    </li>
+    <li>
+      <strong><code>unsafe</code> Rust</strong>: {codeCounts.unsafeBlocks} blocks, mostly calls into macOS frameworks.
+      Each one must carry a written safety reason, or the build fails.
+    </li>
+    <li>
+      <strong>Custom rules for mistakes that lints don't catch.</strong> Cmdr has {codeCounts.checks} checks in total.
+      The security-relevant ones:
+      <ul>
         <li>
-            <strong>Memory-safe language for everything that touches files, the network, and the system.</strong> That
-            code is Rust. The user interface is Svelte and TypeScript, and runs in a webview with a strict content
-            security policy: it can't load remote code or contact any outside host.
+          No code may decide what an error means by matching its text, in Rust or TypeScript. Text changes with the
+          macOS language and with wording edits, so errors carry typed values instead.
+        </li>
+        <li>The code that writes files may not reference the AI assistant's code.</li>
+        <li>
+          File paths have their own type, and a path reaches the operating system only through one checked conversion,
+          so a filename that isn't valid text can't quietly turn into another file's name.
         </li>
         <li>
-            <strong>Compiler warnings fail the build.</strong> The Rust lints run with warnings as errors. Among them:
-            leftover debug output and unfinished code are errors, a crash-prone <code>unwrap()</code> outside tests
-            needs a written reason, and holding a lock across an <code>await</code> is an error.
+          Every GitHub Actions step from a third party is pinned to an exact commit, every workflow's default token is
+          read-only, and the risky <code>pull_request_target</code> trigger and workflow-wide
+          <code>id-token: write</code> are banned.
         </li>
-        <li>
-            <strong><code>unsafe</code> Rust</strong>: {codeCounts.unsafeBlocks} blocks, mostly calls into macOS
-            frameworks. Each one must carry a written safety reason, or the build fails.
-        </li>
-        <li>
-            <strong>Custom rules for mistakes that lints don't catch.</strong> Cmdr has {codeCounts.checks} checks in
-            total. The security-relevant ones:
-            <ul>
-                <li>
-                    No code may decide what an error means by matching its text, in Rust or TypeScript. Text changes
-                    with the macOS language and with wording edits, so errors carry typed values instead.
-                </li>
-                <li>The code that writes files may not reference the AI assistant's code.</li>
-                <li>
-                    File paths have their own type, and a path reaches the operating system only through one checked
-                    conversion, so a filename that isn't valid text can't quietly turn into another file's name.
-                </li>
-                <li>
-                    Every GitHub Actions step from a third party is pinned to an exact commit, every workflow's
-                    default token is read-only, and the risky <code>pull_request_target</code> trigger and
-                    workflow-wide <code>id-token: write</code> are banned.
-                </li>
-                <li>Every dependency's license notice must match the lockfiles.</li>
-            </ul>
-        </li>
-        <li>
-            <strong>Secret scanning</strong>: GitHub secret scanning with push protection, and GitGuardian, check every
-            push for leaked keys. Release tags are signed, and <code>main</code> requires signed commits, with an admin
-            bypass so a contributor's unsigned commits can still be credited.
-        </li>
-        <li>
-            <strong>OpenSSF Scorecard</strong> grades the repo's supply-chain practices on every push to
-            <code>main</code>, and the
-            <a href="https://scorecard.dev/viewer/?uri=github.com/getcmdr/cmdr">results are public</a>.
-        </li>
-        <li>
-            <strong>Static analysis (CodeQL)</strong> scans the GitHub workflows, the TypeScript, and the Rust code:
-            the first two on every pull request, Rust on each change to it, and all three every week. A high or
-            critical finding fails the scan and holds the next release. On the main branch, it also opens an issue
-            for the fixer agent described under <a href="#review">Review</a>.
-        </li>
-    </ul>
+        <li>Every dependency's license notice must match the lockfiles.</li>
+      </ul>
+    </li>
+    <li>
+      <strong>Secret scanning</strong>: GitHub secret scanning with push protection, and GitGuardian, check every push
+      for leaked keys. Release tags are signed, and <code>main</code> requires signed commits, with an admin bypass so a
+      contributor's unsigned commits can still be credited.
+    </li>
+    <li>
+      <strong>OpenSSF Scorecard</strong> grades the repo's supply-chain practices on every push to <code>main</code>,
+      and the <a href="https://scorecard.dev/viewer/?uri=github.com/getcmdr/cmdr">results are public</a>.
+    </li>
+    <li>
+      <strong>Static analysis (CodeQL)</strong> scans the GitHub workflows, the TypeScript, and the Rust code: the first
+      two on every pull request, Rust on each change to it, and all three every week. A high or critical finding fails
+      the scan and holds the next release. On the main branch, it also opens an issue for the fixer agent described
+      under <a href="#review">Review</a>.
+    </li>
+  </ul>
 
-    <h2 id="review">Review</h2>
-    <p>
-        Cmdr's development is AI-assisted. One person, David Veszelovszki, decides what to build and how it's
-        structured, owns every change that lands (including the few an unattended agent makes, below), and reviews
-        everything users see: the interface, its text, and
-        documents for people. Cmdr is a one-person company, so <strong>no second person reviews code changes</strong>.
-    </p>
-    <p>What stands in for a reviewer:</p>
-    <ul>
-        <li>
-            The automated checks in the <a href="#test">test section</a>. GitHub won't let a change onto the main branch
-            until they pass, and the branch's history can't be rewritten or deleted.
-        </li>
-        <li>
-            One unattended AI agent may land a fix by itself: when the nightly check run fails, it reruns a network blip
-            or fixes the cause, and when CodeQL finds a high or critical issue on the main branch, it fixes the code.
-            It also proposes fixes for dependency updates that fail the checks, and those always wait for the
-            maintainer's approval.
-            Marking a CodeQL finding as a false positive always needs the maintainer's approval. It runs as a restricted user on a separate Mac with no access to the maintainer's
-            accounts or keys, its commits are signed, and it needs the same green checks as any change. It can't push a
-            release tag. A change of its that touches the build and release pipeline, the checks themselves,
-            dependencies, update signing, or the website and server waits for the maintainer's approval, and GitHub
-            enforces that.
-        </li>
-        <li>
-            Dependency updates from Renovate merge by themselves once the same checks pass, apart from the ones that
-            wait for approval (see <a href="#dependencies">Dependencies</a>). The bot that adds the files a bump needs
-            regenerated, such as license notices, commits only those files, from a job that never runs the updated
-            code.
-        </li>
-        <li>
-            The project's written engineering rules, which are public:
-            <a href={`${repo}/blob/main/AGENTS.md`}>AGENTS.md</a> and a short guide next to each part of the code.
-        </li>
-        <li>
-            Code from outside contributors lands only through the maintainer, after the same checks, and only once
-            every author has signed the <a href={`${repo}/blob/main/CLA.md`}>contributor license agreement</a>.
-        </li>
-        <li>The source code is public, so anyone can review any change after it lands.</li>
-    </ul>
+  <h2 id="review">Review</h2>
+  <p>
+    Cmdr's development is AI-assisted. One person, David Veszelovszki, decides what to build and how it's structured,
+    owns every change that lands (including the few an unattended agent makes, below), and reviews everything users see:
+    the interface, its text, and documents for people. Cmdr is a one-person company, so
+    <strong>no second person reviews code changes</strong>.
+  </p>
+  <p>What stands in for a reviewer:</p>
+  <ul>
+    <li>
+      The automated checks in the <a href="#test">test section</a>. GitHub won't let a change onto the main branch until
+      they pass, and the branch's history can't be rewritten or deleted.
+    </li>
+    <li>
+      One unattended AI agent may land a fix by itself: when the nightly check run fails, it reruns a network blip or
+      fixes the cause, and when CodeQL finds a high or critical issue on the main branch, it fixes the code. It also
+      proposes fixes for dependency updates that fail the checks, and those always wait for the maintainer's approval.
+      Marking a CodeQL finding as a false positive always needs the maintainer's approval. It runs as a restricted user
+      on a separate Mac with no access to the maintainer's accounts or keys, its commits are signed, and it needs the
+      same green checks as any change. It can't push a release tag. A change of its that touches the build and release
+      pipeline, the checks themselves, dependencies, update signing, or the website and server waits for the
+      maintainer's approval, and GitHub enforces that.
+    </li>
+    <li>
+      Dependency updates from Renovate merge by themselves once the same checks pass, apart from the ones that wait for
+      approval (see <a href="#dependencies">Dependencies</a>). The bot that adds the files a bump needs regenerated,
+      such as license notices, commits only those files, from a job that never runs the updated code.
+    </li>
+    <li>
+      The project's written engineering rules, which are public:
+      <a href={`${repo}/blob/main/AGENTS.md`}>AGENTS.md</a> and a short guide next to each part of the code.
+    </li>
+    <li>
+      Code from outside contributors lands only through the maintainer, after the same checks, and only once every
+      author has signed the <a href={`${repo}/blob/main/CLA.md`}>contributor license agreement</a>.
+    </li>
+    <li>The source code is public, so anyone can review any change after it lands.</li>
+  </ul>
 
-    <h2 id="test">Test</h2>
-    <h3>What's tested</h3>
-    <ul>
-        <li>
-            About {approx(codeCounts.rustTests)} Rust tests. About {approx(codeCounts.writeOperationTests)} of them cover file
-            operations (copy, move, delete, rename), including deliberately hostile cases: a copy stopped halfway, a
-            device unplugged during a transfer, a server that fails.
-        </li>
-        <li>
-            Integration tests against real SMB, SFTP, WebDAV, S3, and NFS servers in containers, plus a real Nextcloud
-            server, and a simulated phone for USB transfers.
-        </li>
-        <li>Property-based tests, which try many random inputs, for parts of the file index and the app.</li>
-        <li>
-            Generated sequences of file operations (copies, moves, deletes, and edits inside zip archives) run against
-            the file operation engine across simulated local, network, and phone storage, some of them interrupted
-            midway. After each step, a checker confirms that no file was lost, changed by mistake, or left half
-            written. Its saved programs replay before every change lands, and new ones are generated every night.
-        </li>
-        <li>
-            Proofs (Kani) that check every input up to a size bound, for two safety decisions: the archive name check
-            that stops a file from extracting outside its folder (Zip Slip), and the rollback planner's choices about
-            what it may undo.
-        </li>
-        <li>
-            Thread interleaving tests (Shuttle) that explore many orderings of the threads in the file operation
-            engine, for races an ordinary test can't hit.
-        </li>
-        <li>
-            Each fuzz property, proof, and interleaving test has a recorded deliberate bug (a mutant) it must catch. If
-            a test stops failing on its mutant, the check fails, so a test can't pass without testing anything.
-        </li>
-        <li>
-            About {approx(codeCounts.frontendTests)} user interface tests in {codeCounts.frontendTestFiles} files, and
-            {codeCounts.e2eTests} end-to-end tests that drive the real app.
-        </li>
-        <li>
-            A fixed sample set for the code that removes personal data from error reports, so a change that leaks a
-            filename fails a test.
-        </li>
-    </ul>
-    <h3>When tests run</h3>
-    <ul>
-        <li>
-            <strong>During development, on the maintainer's Mac</strong>: the standard check run, which includes all
-            unit tests and, when the dependencies changed, the dependency vulnerability scan. The macOS end-to-end suite and the
-            slower checks run at milestones. Nothing forces this before a commit; it's the written development process.
-        </li>
-        <li>
-            <strong>Before a change lands on the main branch, on GitHub</strong>: every change arrives as a pull
-            request, and GitHub refuses to merge it until the checks for the parts it touches pass: lints and custom
-            checks, unit and integration tests, and the end-to-end suite in Docker on Linux. When Rust code changed,
-            also the Rust lints and tests on macOS, the Kani proofs, and the Shuttle interleaving tests, plus a build
-            of the Finder extension for both chip types, against
-            the oldest macOS version Cmdr supports, when it changed. Rust changes also have to build and pass the Rust
-            lints on Windows. The Rust tests run on Windows too, against a list of known Windows failures that can only
-            shrink, and a new failure there blocks the change as well. Nobody can skip the rest, the maintainer
-            included. When a change reaches the app, a short end-to-end test also drives the real Windows app, but it
-            doesn't block the change yet.
-            The macOS checks of the maintainer's own changes run on his Mac, registered as a GitHub Actions runner,
-            when it's free. Changes from outside contributors and bots, and the full run before a release, use GitHub's
-            own macOS machines.
-        </li>
-        <li>
-            <strong>Every day, on GitHub</strong>: the dependency vulnerability and license scans
-            (<code>osv-scanner</code> over every lockfile, and <code>cargo-deny</code> for Rust) against the locked
-            versions.
-        </li>
-        <li>
-            <strong>Every night, on GitHub</strong> (the macOS checks fall back to our own Mac when GitHub has none free): the full check run on the main branch, so two changes that each
-            passed alone but break together get caught within a day. Also <code>govulncheck</code> for the Go build scripts, an
-            unused-dependency scan, and live tests against five AI providers' real APIs. Also fuzzing: random-input
-            testing, 20 minutes each, of the parsers that read data from outside (Android phones, WebDAV, S3, and NFS
-            server responses, archives, PDFs, image headers, and macOS's record of where a downloaded file came from), where each target checks real properties such as
-            round trips, and 30 minutes of newly generated file operation sequences (five hours on Sundays). Plus the mutant check and Miri, which runs
-            the tests of the pure-Rust <code>unsafe</code> code and reports undefined behavior. The macOS lints of the release build run on this
-            schedule too, and before every release tag.
-        </li>
-        <li>
-            <strong>Every release, on GitHub (macOS)</strong>: a check that the built app uses no macOS framework or
-            function newer than the oldest macOS version Cmdr supports. The framework half also runs before every Rust
-            change lands.
-        </li>
-        <li><strong>On demand</strong>: a 30-minute stress test of repeated copies from an SMB server.</li>
-    </ul>
-    <p>
-        A release waits for GitHub's checks: a full, green run of the checks on the exact commit being released,
-        version bump included. It skips the Windows checks until Windows ships, and two macOS jobs that the release
-        build or a Linux check already covers (the Finder extension build and a module-cycle check). It also needs a green CodeQL scan and no open high or critical CodeQL finding. The app builds
-        while those checks run, but nothing ships until they're green: the maintainer's signing step refuses without
-        them, and the release workflow checks them again before it publishes anything. The only override is a
-        repository setting that names one exact release tag, which only the maintainer can set.
-    </p>
-    <p>
-        Not in place: end-to-end tests of the macOS app on GitHub. The end-to-end suite on GitHub runs on Linux, with
-        a short smoke test on Windows; the macOS one runs on the maintainer's Mac.
-    </p>
-    <DevTodo>
-        Numbers only you see. In the {window.days} days to {measuredOn}, {ciOnMain.failed} of {ciOnMain.runs} CI runs
-        on <code>main</code> failed, and {ciOnMain.releaseCommitsRed} of the last {ciOnMain.releaseCommits} release
-        commits had a red job ({ciOnMain.redJobs}). <code>scripts/release-finish.sh</code> refuses to sign without a green full CI run
-        on the tagged commit (<code>scripts/release-ci-gate.sh</code>), and the release workflow's <code>ci-gate</code> job
-        checks it again before publishing. Since 2026-10-18, <code>main</code> pushes skip the lanes and inherit
-        the pull request's verdict, so the next refresh should count pull request and release runs instead.
-    </DevTodo>
+  <h2 id="test">Test</h2>
+  <h3>What's tested</h3>
+  <ul>
+    <li>
+      About {approx(codeCounts.rustTests)} Rust tests. About {approx(codeCounts.writeOperationTests)} of them cover file
+      operations (copy, move, delete, rename), including deliberately hostile cases: a copy stopped halfway, a device
+      unplugged during a transfer, a server that fails.
+    </li>
+    <li>
+      Integration tests against real SMB, SFTP, WebDAV, S3, and NFS servers in containers, plus a real Nextcloud server,
+      and a simulated phone for USB transfers.
+    </li>
+    <li>Property-based tests, which try many random inputs, for parts of the file index and the app.</li>
+    <li>
+      Generated sequences of file operations (copies, moves, deletes, and edits inside zip archives) run against the
+      file operation engine across simulated local, network, and phone storage, some of them interrupted midway. After
+      each step, a checker confirms that no file was lost, changed by mistake, or left half written. Its saved programs
+      replay before every change lands, and new ones are generated every night.
+    </li>
+    <li>
+      Proofs (Kani) that check every input up to a size bound, for two safety decisions: the archive name check that
+      stops a file from extracting outside its folder (Zip Slip), and the rollback planner's choices about what it may
+      undo.
+    </li>
+    <li>
+      Thread interleaving tests (Shuttle) that explore many orderings of the threads in the file operation engine, for
+      races an ordinary test can't hit.
+    </li>
+    <li>
+      Each fuzz property, proof, and interleaving test has a recorded deliberate bug (a mutant) it must catch. If a test
+      stops failing on its mutant, the check fails, so a test can't pass without testing anything.
+    </li>
+    <li>
+      About {approx(codeCounts.frontendTests)} user interface tests in {codeCounts.frontendTestFiles} files, and
+      {codeCounts.e2eTests} end-to-end tests that drive the real app.
+    </li>
+    <li>
+      A fixed sample set for the code that removes personal data from error reports, so a change that leaks a filename
+      fails a test.
+    </li>
+  </ul>
+  <h3>When tests run</h3>
+  <ul>
+    <li>
+      <strong>During development, on the maintainer's Mac</strong>: the standard check run, which includes all unit
+      tests and, when the dependencies changed, the dependency vulnerability scan. The macOS end-to-end suite and the
+      slower checks run at milestones. Nothing forces this before a commit; it's the written development process.
+    </li>
+    <li>
+      <strong>Before a change lands on the main branch, on GitHub</strong>: every change arrives as a pull request, and
+      GitHub refuses to merge it until the checks for the parts it touches pass: lints and custom checks, unit and
+      integration tests, and the end-to-end suite in Docker on Linux. When Rust code changed, also the Rust lints and
+      tests on macOS, the Kani proofs, and the Shuttle interleaving tests, plus a build of the Finder extension for both
+      chip types, against the oldest macOS version Cmdr supports, when it changed. Rust changes also have to build and
+      pass the Rust lints on Windows. The Rust tests run on Windows too, against a list of known Windows failures that
+      can only shrink, and a new failure there blocks the change as well. Nobody can skip the rest, the maintainer
+      included. When a change reaches the app, a short end-to-end test also drives the real Windows app, but it doesn't
+      block the change yet. The macOS checks of the maintainer's own changes run on his Mac, registered as a GitHub
+      Actions runner, when it's free. Changes from outside contributors and bots, and the full run before a release, use
+      GitHub's own macOS machines.
+    </li>
+    <li>
+      <strong>Every day, on GitHub</strong>: the dependency vulnerability and license scans (<code>osv-scanner</code>
+      over every lockfile, and <code>cargo-deny</code> for Rust) against the locked versions.
+    </li>
+    <li>
+      <strong>Every night, on GitHub</strong> (the macOS checks fall back to our own Mac when GitHub has none free): the
+      full check run on the main branch, so two changes that each passed alone but break together get caught within a
+      day. Also <code>govulncheck</code> for the Go build scripts, an unused-dependency scan, and live tests against
+      five AI providers' real APIs. Also fuzzing: random-input testing, 20 minutes each, of the parsers that read data
+      from outside (Android phones, WebDAV, S3, and NFS server responses, archives, PDFs, image headers, and macOS's
+      record of where a downloaded file came from), where each target checks real properties such as round trips, and 30
+      minutes of newly generated file operation sequences (five hours on Sundays). Plus the mutant check and Miri, which
+      runs the tests of the pure-Rust <code>unsafe</code> code and reports undefined behavior. The macOS lints of the
+      release build run on this schedule too, and before every release tag.
+    </li>
+    <li>
+      <strong>Every release, on GitHub (macOS)</strong>: a check that the built app uses no macOS framework or function
+      newer than the oldest macOS version Cmdr supports. The framework half also runs before every Rust change lands.
+    </li>
+    <li><strong>On demand</strong>: a 30-minute stress test of repeated copies from an SMB server.</li>
+  </ul>
+  <p>
+    A release waits for GitHub's checks: a full, green run of the checks on the exact commit being released, version
+    bump included. It skips the Windows checks until Windows ships, and two macOS jobs that the release build or a Linux
+    check already covers (the Finder extension build and a module-cycle check). It also needs a green CodeQL scan and no
+    open high or critical CodeQL finding. The app builds while those checks run, but nothing ships until they're green:
+    the maintainer's signing step refuses without them, and the release workflow checks them again before it publishes
+    anything. The only override is a repository setting that names one exact release tag, which only the maintainer can
+    set.
+  </p>
+  <p>
+    Not in place: end-to-end tests of the macOS app on GitHub. The end-to-end suite on GitHub runs on Linux, with a
+    short smoke test on Windows; the macOS one runs on the maintainer's Mac.
+  </p>
+  <DevTodo>
+    Numbers only you see. In the {window.days} days to {measuredOn}, {ciOnMain.failed} of {ciOnMain.runs} CI runs on
+    <code>main</code> failed, and {ciOnMain.releaseCommitsRed} of the last {ciOnMain.releaseCommits} release commits had
+    a red job ({ciOnMain.redJobs}). <code>scripts/release-finish.sh</code> refuses to sign without a green full CI run
+    on the tagged commit (<code>scripts/release-ci-gate.sh</code>), and the release workflow's <code>ci-gate</code> job
+    checks it again before publishing. Since 2026-10-18, <code>main</code> pushes skip the lanes and inherit the pull
+    request's verdict, so the next refresh should count pull request and release runs instead.
+  </DevTodo>
 
-    <h2 id="dependencies">Dependencies</h2>
-    <ul>
-        <li>
-            <strong>Vulnerability and license policy (<code>cargo-deny</code>)</strong>: any known vulnerability in a
-            Rust crate that ships in the Mac app fails the check, at any depth. Licenses must be on an allowlist, and
-            crates may only come from crates.io or from this repository (no Git sources, no wildcard versions). No
-            advisory is ignored.
-        </li>
-        <li>
-            <strong>When the scans run</strong>: <code>cargo-deny</code> and <code>osv-scanner</code> run on the
-            maintainer's Mac whenever the dependencies or the policy change. On GitHub, both check the locked versions
-            every day. <code>osv-scanner</code> also covers Linux-only and test-only crates, plus the JavaScript, Go,
-            and Python lockfiles. So a new advisory for a dependency that hasn't changed shows up within a day.
-        </li>
-        <li>
-            <strong>A three-day wait</strong>: a new version of any dependency is used only once it's been public for
-            three days. Renovate (the update bot), pnpm (the JavaScript package manager), and Cargo (the Rust one) all
-            enforce this. The
-            exceptions are two libraries the maintainer writes himself (<code>smb2</code> and <code>mtp-rs</code>).
-        </li>
-        <li>
-            <strong>JavaScript packages</strong>: pnpm refuses a package whose publisher trust drops (for example after
-            an ownership transfer), and runs install scripts only for packages on a short allowlist.
-        </li>
-        <li>
-            <strong>Locked versions</strong>: both lockfiles are in the repository, and GitHub installs with the
-            lockfile frozen. Tools and compilers have pinned versions too. A program downloaded during the build (the
-            local AI server) is checked against a fixed SHA-256 hash. A few third-party crates are kept as patched
-            copies in the repository (<code>vendor/</code>), each identical to its upstream release apart from the
-            fix its <code>CMDR-PATCH.md</code> describes. A check fails if a version bump would quietly swap one back
-            for the unpatched crate.
-        </li>
-        <li>
-            <strong>How updates happen</strong>: Renovate proposes minor updates every Monday, major ones monthly, and
-            a weekly refresh of the locked versions of indirect dependencies. Each one merges by itself once every
-            check passes. For one that breaks something, the fixer agent (see <a href="#review">Review</a>) proposes a
-            fix that waits for the maintainer's approval; if it can't, the update waits for the maintainer's weekly
-            manual pass. Two kinds always
-            wait for the maintainer's approval, because a broken updater can't be fixed by a later release: every
-            update to Tauri (the app framework, which ships the updater), and major updates to the code that checks
-            and installs updates. Security fixes skip the schedule: GitHub's Dependabot alerts tell Renovate about a vulnerable dependency, and
-            Renovate proposes the fixed version as soon as it's three days old.
-        </li>
-        <li>
-            <strong>In numbers</strong>: in the {window.days} days to {measuredOn}, locked dependency versions changed in
-            {lockfileChanges.commits} commits on {lockfileChanges.days} different days, and at least once in
-            {lockfileChanges.weeksWithAChange === window.weeks ? 'every one' : lockfileChanges.weeksWithAChange} of the
-            {window.weeks} weeks.
-        </li>
-    </ul>
+  <h2 id="dependencies">Dependencies</h2>
+  <ul>
+    <li>
+      <strong>Vulnerability and license policy (<code>cargo-deny</code>)</strong>: any known vulnerability in a Rust
+      crate that ships in the Mac app fails the check, at any depth. Licenses must be on an allowlist, and crates may
+      only come from crates.io or from this repository (no Git sources, no wildcard versions). No advisory is ignored.
+    </li>
+    <li>
+      <strong>When the scans run</strong>: <code>cargo-deny</code> and <code>osv-scanner</code> run on the maintainer's
+      Mac whenever the dependencies or the policy change. On GitHub, both check the locked versions every day.
+      <code>osv-scanner</code> also covers Linux-only and test-only crates, plus the JavaScript, Go, and Python
+      lockfiles. So a new advisory for a dependency that hasn't changed shows up within a day.
+    </li>
+    <li>
+      <strong>A three-day wait</strong>: a new version of any dependency is used only once it's been public for three
+      days. Renovate (the update bot), pnpm (the JavaScript package manager), and Cargo (the Rust one) all enforce this.
+      The exceptions are two libraries the maintainer writes himself (<code>smb2</code> and <code>mtp-rs</code>).
+    </li>
+    <li>
+      <strong>JavaScript packages</strong>: pnpm refuses a package whose publisher trust drops (for example after an
+      ownership transfer), and runs install scripts only for packages on a short allowlist.
+    </li>
+    <li>
+      <strong>Locked versions</strong>: both lockfiles are in the repository, and GitHub installs with the lockfile
+      frozen. Tools and compilers have pinned versions too. A program downloaded during the build (the local AI server)
+      is checked against a fixed SHA-256 hash. A few third-party crates are kept as patched copies in the repository
+      (<code>vendor/</code>), each identical to its upstream release apart from the fix its
+      <code>CMDR-PATCH.md</code> describes. A check fails if a version bump would quietly swap one back for the
+      unpatched crate.
+    </li>
+    <li>
+      <strong>How updates happen</strong>: Renovate proposes minor updates every Monday, major ones monthly, and a
+      weekly refresh of the locked versions of indirect dependencies. Each one merges by itself once every check passes.
+      For one that breaks something, the fixer agent (see <a href="#review">Review</a>) proposes a fix that waits for
+      the maintainer's approval; if it can't, the update waits for the maintainer's weekly manual pass. Two kinds always
+      wait for the maintainer's approval, because a broken updater can't be fixed by a later release: every update to
+      Tauri (the app framework, which ships the updater), and major updates to the code that checks and installs
+      updates. Security fixes skip the schedule: GitHub's Dependabot alerts tell Renovate about a vulnerable dependency,
+      and Renovate proposes the fixed version as soon as it's three days old.
+    </li>
+    <li>
+      <strong>In numbers</strong>: in the {window.days} days to {measuredOn}, locked dependency versions changed in
+      {lockfileChanges.commits} commits on {lockfileChanges.days} different days, and at least once in
+      {lockfileChanges.weeksWithAChange === window.weeks ? 'every one' : lockfileChanges.weeksWithAChange} of the
+      {window.weeks} weeks.
+    </li>
+  </ul>
 
-    <h2 id="release">Build and release</h2>
-    <ul>
-        <li>
-            <strong>Who can release</strong>: the maintainer, by pushing a signed version tag, approving the signing step on GitHub, and then signing the
-            update on his Mac. He's the only person with write access to the repository. One automated agent can land
-            fixes on the main branch (see <a href="#review">Review</a>), but it can't push a release tag.
-        </li>
-        <li>
-            <strong>Signed tags</strong>: the maintainer signs each release tag locally with an SSH key. Before any
-            build starts, a guard step checks that signature against the trusted key committed in
-            <code>.github/release-signers</code>, and refuses an unsigned tag. To check a tag yourself, run
-            <code>git -c gpg.ssh.allowedSignersFile=.github/release-signers verify-tag &lt;tag&gt;</code> in a clone.
-        </li>
-        <li>
-            <strong>A guard step</strong> also refuses a tag that would offer users an older version than the current one.
-        </li>
-        <li>
-            <strong>Where it builds</strong>: GitHub-hosted macOS machines, a fresh one per build. The machine image
-            is pinned, and the build stops if the macOS SDK isn't the expected one. Two builds compile in
-            parallel (Apple Silicon and Intel), then three signed apps come out of them: one per chip and a universal
-            one. From tag to published release takes {releaseBuildMinutes.min}–{releaseBuildMinutes.max} minutes.
-        </li>
-        <li>
-            <strong>Signing</strong>: each build is signed with Apple's Developer ID, notarized by Apple, and signed
-            again with a separate key for the updater. The optional Finder extension is built in the same release jobs
-            and signed with the same Developer ID inside the app, so notarization covers it too. Each release publishes
-            SHA-256 checksums. Details are on the
-            main page: <a href="/trust#signing">Signing, notarization, and updates</a>.
-        </li>
-        <li>
-            <strong>Provenance and SBOMs</strong>: once a release is published, a separate step downloads every file
-            back from it and signs a build attestation for each file the release workflow built (SLSA Build Level 3;
-            the update signatures come from the maintainer's Mac). It also publishes CycloneDX
-            SBOMs (software bills of materials) for the Rust and JavaScript dependencies, signed and tied to the builds
-            they describe. Check any download with
-            <code>gh attestation verify &lt;file&gt; --repo getcmdr/cmdr</code>, or
-            <code>--owner vdavid</code> for releases up to and including v0.60.0, built before the repository
-            moved.
-        </li>
-        <li>
-            <strong>Where downloads come from</strong>: the release workflow copies each release's files to
-            <code>download.getcmdr.com</code> (stored in the EU), checks every file against GitHub's SHA-256 and the
-            published checksums, and reads each one back to compare. Only then does the release become the latest one,
-            with an update feed that points there. The feed is checked before upload and again after: it must match
-            the release, carry only signatures by a key the app trusts, and be readable by every Cmdr version that
-            ever shipped, so one bad feed can't stop installs from finding updates. GitHub Releases keeps a public
-            mirror of every file.
-        </li>
-        <li>
-            <strong>Signing keys</strong>: Apple's signing and notarization credentials sit in a protected GitHub
-            environment that only release tags reach, only after the tag's signature checks out, and only once the
-            maintainer approves that build's signing step. Nobody can skip the approval, administrators included, so a
-            pushed tag alone can't get a build signed. The
-            update-signing key never reaches GitHub: the maintainer signs each update on his own Mac, and only after
-            checking the build's provenance.
-            <strong>Not in place</strong>: a reproducible build.
-        </li>
-    </ul>
+  <h2 id="release">Build and release</h2>
+  <ul>
+    <li>
+      <strong>Who can release</strong>: the maintainer, by pushing a signed version tag, approving the signing step on
+      GitHub, and then signing the update on his Mac. He's the only person with write access to the repository. One
+      automated agent can land fixes on the main branch (see <a href="#review">Review</a>), but it can't push a release
+      tag.
+    </li>
+    <li>
+      <strong>Signed tags</strong>: the maintainer signs each release tag locally with an SSH key. Before any build
+      starts, a guard step checks that signature against the trusted key committed in
+      <code>.github/release-signers</code>, and refuses an unsigned tag. To check a tag yourself, run
+      <code>git -c gpg.ssh.allowedSignersFile=.github/release-signers verify-tag &lt;tag&gt;</code> in a clone.
+    </li>
+    <li>
+      <strong>A guard step</strong> also refuses a tag that would offer users an older version than the current one.
+    </li>
+    <li>
+      <strong>Where it builds</strong>: GitHub-hosted macOS machines, a fresh one per build. The machine image is
+      pinned, and the build stops if the macOS SDK isn't the expected one. Two builds compile in parallel (Apple Silicon
+      and Intel), then three signed apps come out of them: one per chip and a universal one. From tag to published
+      release takes {releaseBuildMinutes.min}–{releaseBuildMinutes.max} minutes.
+    </li>
+    <li>
+      <strong>Signing</strong>: each build is signed with Apple's Developer ID, notarized by Apple, and signed again
+      with a separate key for the updater. The optional Finder extension is built in the same release jobs and signed
+      with the same Developer ID inside the app, so notarization covers it too. Each release publishes SHA-256
+      checksums. Details are on the main page: <a href="/trust#signing">Signing, notarization, and updates</a>.
+    </li>
+    <li>
+      <strong>Provenance and SBOMs</strong>: once a release is published, a separate step downloads every file back from
+      it and signs a build attestation for each file the release workflow built (SLSA Build Level 3; the update
+      signatures come from the maintainer's Mac). It also publishes CycloneDX SBOMs (software bills of materials) for
+      the Rust and JavaScript dependencies, signed and tied to the builds they describe. Check any download with
+      <code>gh attestation verify &lt;file&gt; --repo getcmdr/cmdr</code>, or <code>--owner vdavid</code> for releases
+      up to and including v0.60.0, built before the repository moved.
+    </li>
+    <li>
+      <strong>Where downloads come from</strong>: the release workflow copies each release's files to
+      <code>download.getcmdr.com</code> (stored in the EU), checks every file against GitHub's SHA-256 and the published
+      checksums, and reads each one back to compare. Only then does the release become the latest one, with an update
+      feed that points there. The feed is checked before upload and again after: it must match the release, carry only
+      signatures by a key the app trusts, and be readable by every Cmdr version that ever shipped, so one bad feed can't
+      stop installs from finding updates. GitHub Releases keeps a public mirror of every file.
+    </li>
+    <li>
+      <strong>Signing keys</strong>: Apple's signing and notarization credentials sit in a protected GitHub environment
+      that only release tags reach, only after the tag's signature checks out, and only once the maintainer approves
+      that build's signing step. Nobody can skip the approval, administrators included, so a pushed tag alone can't get
+      a build signed. The update-signing key never reaches GitHub: the maintainer signs each update on his own Mac, and
+      only after checking the build's provenance. <strong>Not in place</strong>: a reproducible build.
+    </li>
+  </ul>
 
-    <h2 id="updates">Update delivery</h2>
-    <ul>
-        <li>
-            <strong>How</strong>: the app checks for a new version every three hours. It downloads the update,
-            checks its signature, installs it in place, and asks the user to restart. It only ever installs a newer
-            version. Users can turn this off per Mac, and IT can control it centrally
-            (<a href="/trust#mdm">central management</a>). The permissions the user gave Cmdr in macOS, such as Full
-            Disk Access, carry over to the new version, and on the first launch after an update, Cmdr re-registers
-            itself with macOS so Local Network access keeps working too.
-        </li>
-        <li>
-            <strong>How often</strong>: {releaseCadence.releases} releases in the {window.days} days to {measuredOn}, from
-            {releaseCadence.first} to {releaseCadence.last}. The median gap between releases was
-            {releaseCadence.medianGapDays} days, and the longest was {releaseCadence.longestGapDays} days.
-        </li>
-        <li>
-            <strong>How fast users get it</strong>: across four recent releases, {updateAdoption.firstDay.percent}% of
-            active installs ran the new version within 24 hours ({updateAdoption.firstDay.onNewVersion} of
-            {updateAdoption.firstDay.activeInstalls}), and {updateAdoption.thirdDay.percent}% on the third day
-            ({updateAdoption.thirdDay.onNewVersion} of {updateAdoption.thirdDay.activeInstalls}). Cmdr is in open beta,
-            so these are small numbers, and installs with usage stats turned off aren't counted.
-        </li>
-        <li>
-            <strong>From a fix to users</strong>: a fix ships with the next release (usually within a few days), the
-            release is public {releaseBuildMinutes.min}–{releaseBuildMinutes.max} minutes after the tag, and running copies find it within three hours.
-        </li>
-    </ul>
+  <h2 id="updates">Update delivery</h2>
+  <ul>
+    <li>
+      <strong>How</strong>: the app checks for a new version every three hours. It downloads the update, checks its
+      signature, installs it in place, and asks the user to restart. It only ever installs a newer version. Users can
+      turn this off per Mac, and IT can control it centrally (<a href="/trust#mdm">central management</a>). The
+      permissions the user gave Cmdr in macOS, such as Full Disk Access, carry over to the new version, and on the first
+      launch after an update, Cmdr re-registers itself with macOS so Local Network access keeps working too.
+    </li>
+    <li>
+      <strong>How often</strong>: {releaseCadence.releases} releases in the {window.days} days to {measuredOn}, from
+      {releaseCadence.first} to {releaseCadence.last}. The median gap between releases was
+      {releaseCadence.medianGapDays} days, and the longest was {releaseCadence.longestGapDays} days.
+    </li>
+    <li>
+      <strong>How fast users get it</strong>: across four recent releases, {updateAdoption.firstDay.percent}% of active
+      installs ran the new version within 24 hours ({updateAdoption.firstDay.onNewVersion} of
+      {updateAdoption.firstDay.activeInstalls}), and {updateAdoption.thirdDay.percent}% on the third day ({
+        updateAdoption.thirdDay.onNewVersion
+      }
+      of {updateAdoption.thirdDay.activeInstalls}). Cmdr is in open beta, so these are small numbers, and installs with
+      usage stats turned off aren't counted.
+    </li>
+    <li>
+      <strong>From a fix to users</strong>: a fix ships with the next release (usually within a few days), the release
+      is public {releaseBuildMinutes.min}–{releaseBuildMinutes.max} minutes after the tag, and running copies find it
+      within three hours.
+    </li>
+  </ul>
 
-    <h2 id="vulnerabilities">Vulnerability response</h2>
-    <p>
-        How to report a vulnerability and what response times to expect: <a href="/trust#report">Report a
-        vulnerability</a>, and the full policy in
-        <a href={`${repo}/blob/main/SECURITY.md`}>SECURITY.md</a>. Security fixes are listed under
-        "Security" in the <a href="/changelog">changelog</a>. All of them so far were found internally.
-    </p>
-    <p>
-        Every RustSec advisory in a Rust dependency that Cmdr fixed in the {window.days} days to {measuredOn}, newest
-        first:
-    </p>
-    <ul>
-        {
-            advisoryFixes.map((fix) => (
-                <li>
-                    <strong>
-                        <a href={`https://rustsec.org/advisories/${fix.id}.html`}>{fix.id}</a>
-                    </strong>{' '}
-                    (<code>{fix.crate}</code>{fix.note ? `, ${fix.note}` : ''}): published {fix.published}, fixed in{' '}
-                    <a href={`${repo}/commit/${fix.fixCommit}`}>{fix.fixCommit}</a>{' '}
-                    on {fix.fixedOn}, released in {fix.release} on {fix.releasedOn}. <strong>{fix.days} days</strong> from
-                    advisory to release.
-                </li>
-            ))
-        }
-    </ul>
+  <h2 id="vulnerabilities">Vulnerability response</h2>
+  <p>
+    How to report a vulnerability and what response times to expect: <a href="/trust#report">Report a vulnerability</a>,
+    and the full policy in <a href={`${repo}/blob/main/SECURITY.md`}>SECURITY.md</a>. Security fixes are listed under
+    "Security" in the <a href="/changelog">changelog</a>. All of them so far were found internally.
+  </p>
+  <p>
+    Every RustSec advisory in a Rust dependency that Cmdr fixed in the {window.days} days to {measuredOn}, newest first:
+  </p>
+  <ul>
+    {advisoryFixes.map((fix) => <li>
+      <strong> <a href={`https://rustsec.org/advisories/${fix.id}.html`}>{fix.id}</a> </strong>{' '} (<code>{
+        fix.crate
+      }</code
+      >{fix.note ? `, ${fix.note}` : ''}): published {fix.published}, fixed in{' '}
+      <a href={`${repo}/commit/${fix.fixCommit}`}>{fix.fixCommit}</a>{' '} on {fix.fixedOn}, released in
+      {fix.release} on {fix.releasedOn}. <strong>{fix.days} days</strong> from advisory to release.
+    </li>)}
+  </ul>
 
-    <h2 id="platforms">Supported platforms</h2>
-    <ul>
-        <li>
-            <strong>macOS 12 Monterey and later</strong>, with Safari's updates installed, on Apple Silicon and Intel
-            Macs. macOS 10.15 Catalina and 11 Big Sur work on a best-effort basis once their last Safari update is
-            installed: the app runs, but small visual issues there get fixed last.
-        </li>
-        <li>
-            <strong>Only the latest version gets fixes.</strong> Automatic updates keep most installs on it.
-        </li>
-        <li>
-            <strong>No automated test runs the app on an older macOS version.</strong> Three things stand in for one. A
-            check catches system frameworks that are too new for the oldest supported version before a Rust change
-            lands, and again at every release, where it also checks system functions. Every build of the user interface fails if it uses a JavaScript function, regular expression
-            feature, or CSS that Safari 15.4, the oldest web engine Cmdr supports, lacks. And before each release, the maintainer's process starts the
-            app on a real Catalina Mac and checks that it lists folders. These exist because three releases
-            (0.42.0 and 0.46.0 in September 2026, and 0.59.0 in November) broke on Catalina; each was fixed in a
-            follow-up release.
-        </li>
-        <li>
-            <strong>No Linux or Windows release.</strong> Much of the code also builds and runs on Linux and Windows,
-            and GitHub runs its tests on both, but neither is a supported product yet.
-        </li>
-    </ul>
+  <h2 id="platforms">Supported platforms</h2>
+  <ul>
+    <li>
+      <strong>macOS 12 Monterey and later</strong>, with Safari's updates installed, on Apple Silicon and Intel Macs.
+      macOS 10.15 Catalina and 11 Big Sur work on a best-effort basis once their last Safari update is installed: the
+      app runs, but small visual issues there get fixed last.
+    </li>
+    <li><strong>Only the latest version gets fixes.</strong> Automatic updates keep most installs on it.</li>
+    <li>
+      <strong>No automated test runs the app on an older macOS version.</strong> Three things stand in for one. A check
+      catches system frameworks that are too new for the oldest supported version before a Rust change lands, and again
+      at every release, where it also checks system functions. Every build of the user interface fails if it uses a
+      JavaScript function, regular expression feature, or CSS that Safari 15.4, the oldest web engine Cmdr supports,
+      lacks. And before each release, the maintainer's process starts the app on a real Catalina Mac and checks that it
+      lists folders. These exist because three releases (0.42.0 and 0.46.0 in September 2026, and 0.59.0 in November)
+      broke on Catalina; each was fixed in a follow-up release.
+    </li>
+    <li>
+      <strong>No Linux or Windows release.</strong> Much of the code also builds and runs on Linux and Windows, and
+      GitHub runs its tests on both, but neither is a supported product yet.
+    </li>
+  </ul>
 
-    <h2 id="method">How the numbers were measured</h2>
-    <ul>
-        <li>Releases: publish dates of GitHub releases.</li>
-        <li>
-            Dependency changes: commits that changed <code>Cargo.lock</code> or <code>pnpm-lock.yaml</code>. This
-            includes dependencies added or removed with a feature, not only version updates.
-        </li>
-        <li>
-            Update adoption: Cmdr's own usage stats. For each release, the installs active in a 24-hour window, and
-            how many of them ran the new version at their last check-in. Four releases that had at least three days
-            before the next one: 0.37.0, 0.39.0, 0.41.0, and 0.46.1.
-        </li>
-        <li>
-            Advisories: publish dates from the RustSec advisory database, fix dates from Git, and release dates from
-            GitHub.
-        </li>
-        <li>Test and code counts: a count of test functions and <code>unsafe</code> blocks in the source.</li>
-        <li>Build time: the four most recent successful release runs on GitHub.</li>
-    </ul>
-    <p>
-        The exact commands are in the page's source, <code>apps/website/src/lib/trust-development.ts</code>, so
-        anyone can repeat them.
-    </p>
+  <h2 id="method">How the numbers were measured</h2>
+  <ul>
+    <li>Releases: publish dates of GitHub releases.</li>
+    <li>
+      Dependency changes: commits that changed <code>Cargo.lock</code> or <code>pnpm-lock.yaml</code>. This includes
+      dependencies added or removed with a feature, not only version updates.
+    </li>
+    <li>
+      Update adoption: Cmdr's own usage stats. For each release, the installs active in a 24-hour window, and how many
+      of them ran the new version at their last check-in. Four releases that had at least three days before the next
+      one: 0.37.0, 0.39.0, 0.41.0, and 0.46.1.
+    </li>
+    <li>
+      Advisories: publish dates from the RustSec advisory database, fix dates from Git, and release dates from GitHub.
+    </li>
+    <li>Test and code counts: a count of test functions and <code>unsafe</code> blocks in the source.</li>
+    <li>Build time: the four most recent successful release runs on GitHub.</li>
+  </ul>
+  <p>
+    The exact commands are in the page's source, <code>apps/website/src/lib/trust-development.ts</code>, so anyone can
+    repeat them.
+  </p>
 </LegalLayout>

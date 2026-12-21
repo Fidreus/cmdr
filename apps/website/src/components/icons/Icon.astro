@@ -9,10 +9,10 @@
 import { ICONS, type IconName } from './icon-map'
 
 interface Props {
-    name: IconName
-    /** Width and height in px. */
-    size?: number
-    class?: string
+  name: IconName
+  /** Width and height in px. */
+  size?: number
+  class?: string
 }
 
 const { name, size = 24, class: className } = Astro.props
@@ -21,19 +21,19 @@ if (!Glyph) throw new Error(`Icon "${name}" is not registered in src/components/
 ---
 
 <span class:list={['icon', className]} style={`--icon-size: ${size}px`}>
-    <Glyph aria-hidden="true" />
+  <Glyph aria-hidden="true" />
 </span>
 
 <style>
-    .icon {
-        display: inline-flex;
-        line-height: 0;
-        color: var(--color-accent);
-        vertical-align: middle;
-    }
+  .icon {
+    display: inline-flex;
+    line-height: 0;
+    color: var(--color-accent);
+    vertical-align: middle;
+  }
 
-    .icon :global(svg) {
-        width: var(--icon-size);
-        height: var(--icon-size);
-    }
+  .icon :global(svg) {
+    width: var(--icon-size);
+    height: var(--icon-size);
+  }
 </style>

@@ -11,33 +11,33 @@ import { version, dmgUrls, offeredOses } from '../lib/release'
 import { osNames } from '../lib/download-platforms'
 
 const softwareApplicationSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: 'Cmdr',
-    description:
-        'The fastest two-pane file manager for macOS. Indexes your whole drive in minutes, shows folder sizes everywhere, instant search, keyboard-driven everything. Built in Rust, free for personal use.',
-    applicationCategory: 'UtilitiesApplication',
-    operatingSystem: offeredOses.map((os) => osNames[os]).join(', '),
-    offers: [
-        {
-            '@type': 'Offer',
-            name: 'Personal',
-            price: '0',
-            priceCurrency: 'USD',
-            description: 'Free for personal use',
-        },
-        {
-            '@type': 'Offer',
-            name: 'Commercial',
-            price: '59',
-            priceCurrency: 'USD',
-            description: 'One-time purchase, per user, commercial use, one year of updates included',
-        },
-    ],
-    softwareVersion: version,
-    downloadUrl: dmgUrls.universal,
-    screenshot: 'https://getcmdr.com/hero/cmdr-hero-frame-dark.webp',
-    url: 'https://getcmdr.com',
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Cmdr',
+  description:
+    'The fastest two-pane file manager for macOS. Indexes your whole drive in minutes, shows folder sizes everywhere, instant search, keyboard-driven everything. Built in Rust, free for personal use.',
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: offeredOses.map((os) => osNames[os]).join(', '),
+  offers: [
+    {
+      '@type': 'Offer',
+      name: 'Personal',
+      price: '0',
+      priceCurrency: 'USD',
+      description: 'Free for personal use',
+    },
+    {
+      '@type': 'Offer',
+      name: 'Commercial',
+      price: '59',
+      priceCurrency: 'USD',
+      description: 'One-time purchase, per user, commercial use, one year of updates included',
+    },
+  ],
+  softwareVersion: version,
+  downloadUrl: dmgUrls.universal,
+  screenshot: 'https://getcmdr.com/hero/cmdr-hero-frame-dark.webp',
+  url: 'https://getcmdr.com',
 }
 
 const currentYear = new Date().getFullYear()
@@ -45,14 +45,14 @@ const tagline = `Finally, a file manager from ${currentYear}!`
 ---
 
 <Layout title={`Cmdr - ${tagline}`}>
-    <Header />
-    <main>
-        <script type="application/ld+json" set:html={JSON.stringify(softwareApplicationSchema)} />
-        <Hero />
-        <Story />
-        <Showcase />
-        <Testimonials />
-        <Download />
-    </main>
-    <Footer />
+  <Header />
+  <main>
+    <script type="application/ld+json" set:html={JSON.stringify(softwareApplicationSchema)} />
+    <Hero />
+    <Story />
+    <Showcase />
+    <Testimonials />
+    <Download />
+  </main>
+  <Footer />
 </Layout>

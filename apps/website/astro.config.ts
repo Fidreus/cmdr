@@ -22,6 +22,8 @@ export default defineConfig({
   // Astro 7's default `compressHTML: 'jsx'` strips inter-element whitespace text nodes, which collapses
   // the home and pricing layouts (they rely on significant whitespace between inline/flex children).
   // `true` is the classic minifier that preserves significant whitespace, keeping the render pixel-identical.
+  // `.oxfmtrc.json`'s `astro.compressHTML: "html"` mirrors this, so the formatter lays templates out by the same
+  // whitespace rules the build uses; change both together.
   compressHTML: true,
   build: {
     // Inline all CSS into the HTML: removes the render-blocking stylesheet request, which directly

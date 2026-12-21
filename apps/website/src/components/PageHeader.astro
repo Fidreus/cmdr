@@ -7,23 +7,19 @@
  * that made the pages drift apart in the first place.
  */
 interface Props {
-    title: string
-    /** Bottom-margin override for pages whose first section wants to sit tighter. */
-    class?: string
+  title: string
+  /** Bottom-margin override for pages whose first section wants to sit tighter. */
+  class?: string
 }
 
 const { title, class: className = 'mb-14' } = Astro.props
 ---
 
 <header class:list={[className]}>
-    <h1 class="mb-4 text-3xl font-bold tracking-tight text-text-primary md:text-4xl lg:text-5xl">
-        {title}
-    </h1>
-    {
-        Astro.slots.has('default') && (
-            <p class="max-w-2xl text-lg text-text-secondary">
-                <slot />
-            </p>
-        )
-    }
+  <h1 class="mb-4 text-3xl font-bold tracking-tight text-text-primary md:text-4xl lg:text-5xl">
+    {title}
+  </h1>
+  {Astro.slots.has('default') && <p class="max-w-2xl text-lg text-text-secondary">
+    <slot />
+  </p>}
 </header>

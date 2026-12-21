@@ -11,84 +11,75 @@ const moreMarker = '<!-- more -->'
 const posts = (await getCollection('blog')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime())
 
 const postsWithExcerpts = await Promise.all(
-    posts.map(async (post) => {
-        // What shows under the title on /blog, most to least specific: an explicit `excerpt`
-        // frontmatter field, the body up to a `<!-- more -->` marker, then the `description` (which
-        // also feeds meta tags and the post-page subtitle). All three render through marked so they
-        // support inline markdown.
-        const moreIndex = post.body?.indexOf(moreMarker) ?? -1
-        const source = post.data.excerpt ?? (moreIndex > -1 ? post.body!.slice(0, moreIndex) : post.data.description)
-        const excerptHtml = await marked.parse(source)
+  posts.map(async (post) => {
+    // What shows under the title on /blog, most to least specific: an explicit `excerpt`
+    // frontmatter field, the body up to a `<!-- more -->` marker, then the `description` (which
+    // also feeds meta tags and the post-page subtitle). All three render through marked so they
+    // support inline markdown.
+    const moreIndex = post.body?.indexOf(moreMarker) ?? -1
+    const source = post.data.excerpt ?? (moreIndex > -1 ? post.body!.slice(0, moreIndex) : post.data.description)
+    const excerptHtml = await marked.parse(source)
 
-        const formattedDate = post.data.date.toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-        })
+    const formattedDate = post.data.date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    })
 
-        return { post, excerptHtml, formattedDate }
-    }),
+    return { post, excerptHtml, formattedDate }
+  }),
 )
 ---
 
 <Layout title="Blog | Cmdr" description="Product updates, behind-the-scenes stories, and tips.">
-    <Header />
-    <main class="mx-auto max-w-3xl px-6 pt-32 pb-24">
-        <h1 class="mb-12 text-4xl font-bold tracking-tight text-text-primary">Blog</h1>
+  <Header />
+  <main class="mx-auto max-w-3xl px-6 pt-32 pb-24">
+    <h1 class="mb-12 text-4xl font-bold tracking-tight text-text-primary">Blog</h1>
 
-        {
-            postsWithExcerpts.map(({ post, excerptHtml, formattedDate }, index) => {
-                return (
-                    <>
-                        <article class="mb-16">
-                            <header class="mb-6">
-                                <time
-                                    class="text-sm text-text-tertiary"
-                                    datetime={post.data.date.toISOString().slice(0, 10)}
-                                >
-                                    {formattedDate}
-                                </time>
-                                <h2 class="mt-1 text-2xl font-bold tracking-tight">
-                                    <a
-                                        href={`/blog/${post.id}`}
-                                        class="text-text-primary no-underline transition-colors hover:text-accent-text"
-                                    >
-                                        {post.data.title}
-                                    </a>
-                                </h2>
-                            </header>
-                            <div class="blog-content">
-                                <Fragment set:html={excerptHtml} />
-                                <a href={`/blog/${post.id}`} class="read-more-link">
-                                    Read more &rarr;
-                                </a>
-                            </div>
-                        </article>
-                        {index === 0 && postsWithExcerpts.length >= 2 && <BlogNewsletterCta />}
-                    </>
-                )
-            })
-        }
-    </main>
-    <Footer />
+    {postsWithExcerpts.map(({ post, excerptHtml, formattedDate }, index) => {
+      return <>
+        <article class="mb-16">
+          <header class="mb-6">
+            <time class="text-sm text-text-tertiary" datetime={post.data.date.toISOString().slice(0, 10)}>
+              {formattedDate}
+            </time>
+            <h2 class="mt-1 text-2xl font-bold tracking-tight">
+              <a
+                href={`/blog/${post.id}`}
+                class="text-text-primary no-underline transition-colors hover:text-accent-text"
+              >
+                {post.data.title}
+              </a>
+            </h2>
+          </header>
+          <div class="blog-content">
+            <Fragment set:html={excerptHtml} />
+            <a href={`/blog/${post.id}`} class="read-more-link"> Read more &rarr; </a>
+          </div>
+        </article>
+        {index === 0 && postsWithExcerpts.length >= 2 && <BlogNewsletterCta />}
+      </>
+    })}
+  </main>
+  <Footer />
 </Layout>
 
 <BlogImageClick />
 
 <style>
-    @import '../../styles/blog-prose.css';
+  @import '../../styles/blog-prose.css';
 
-    .read-more-link {
-        display: inline-block;
-        margin-top: 0.5rem;
-        color: var(--color-accent-text);
-        font-weight: 500;
-        text-decoration: none;
-        transition: text-decoration 0.2s;
-    }
+  .read-more-link {
+    display: inline-block;
+    margin-top: 0.5rem;
+    color: var(--color-accent-text);
+    font-weight: 500;
+    text-decoration: none;
+    transition: text-decoration 0.2s;
+  }
 
-    .read-more-link:hover {
-        text-decoration: underline;
-        text-underline-offset: 2px;
-    }
+  .read-more-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
 </style>

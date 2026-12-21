@@ -11,27 +11,21 @@
  * Pass the task as the default slot, or as `html` when it comes from a data module's inline HTML.
  */
 interface Props {
-    /** Inline HTML, for a task that lives in a `src/lib/` data module. */
-    html?: string
+  /** Inline HTML, for a task that lives in a `src/lib/` data module. */
+  html?: string
 }
 
 const { html } = Astro.props
 const isDev = import.meta.env.DEV
 ---
 
-{
-    isDev && (
-        <aside
-            class="my-6 flex gap-4 rounded-xl border-4 border-warning bg-warning/15 p-4 text-sm/relaxed text-text-primary"
-            aria-label="Task for David (dev only)"
-        >
-            <span aria-hidden="true" class="shrink-0 text-4xl leading-none">
-                ⚠️
-            </span>
-            <div>
-                <strong class="font-bold text-text-primary">For David (dev only):</strong>{' '}
-                {html ? <Fragment set:html={html} /> : <slot />}
-            </div>
-        </aside>
-    )
-}
+{isDev && <aside
+  class="my-6 flex gap-4 rounded-xl border-4 border-warning bg-warning/15 p-4 text-sm/relaxed text-text-primary"
+  aria-label="Task for David (dev only)"
+>
+  <span aria-hidden="true" class="shrink-0 text-4xl leading-none"> ⚠️ </span>
+  <div>
+    <strong class="font-bold text-text-primary">For David (dev only):</strong>{' '}
+    {html ? <Fragment set:html={html} /> : <slot />}
+  </div>
+</aside>}

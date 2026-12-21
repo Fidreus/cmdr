@@ -3,258 +3,258 @@
 type SignupList = 'newsletter' | 'subprocessor-updates'
 
 interface Props {
-    variant: 'inline' | 'stacked'
-    /** Defaults to the newsletter. */
-    list?: SignupList
-    /** Optional text above the field. Rendered as a paragraph, so the page keeps its own heading outline. */
-    heading?: string
-    /** Defaults to "Sign up". */
-    buttonLabel?: string
-    /** Shown after a signup goes through. Defaults to the newsletter's confirm-your-inbox line. */
-    successText?: string
-    message?: string
-    class?: string
+  variant: 'inline' | 'stacked'
+  /** Defaults to the newsletter. */
+  list?: SignupList
+  /** Optional text above the field. Rendered as a paragraph, so the page keeps its own heading outline. */
+  heading?: string
+  /** Defaults to "Sign up". */
+  buttonLabel?: string
+  /** Shown after a signup goes through. Defaults to the newsletter's confirm-your-inbox line. */
+  successText?: string
+  message?: string
+  class?: string
 }
 
 const {
-    variant,
-    list = 'newsletter',
-    heading,
-    buttonLabel = 'Sign up',
-    successText = 'Check your inbox to confirm your subscription!',
-    message,
-    class: className,
+  variant,
+  list = 'newsletter',
+  heading,
+  buttonLabel = 'Sign up',
+  successText = 'Check your inbox to confirm your subscription!',
+  message,
+  class: className,
 } = Astro.props
 const uniqueId = `newsletter-${variant}-${Math.random().toString(36).slice(2, 8)}`
 ---
 
 <form
-    class:list={['newsletter-form', `newsletter-form--${variant}`, className]}
-    data-newsletter-form
-    data-signup-list={list}
-    data-button-label={buttonLabel}
-    data-success-text={successText}
-    novalidate
+  class:list={['newsletter-form', `newsletter-form--${variant}`, className]}
+  data-newsletter-form
+  data-signup-list={list}
+  data-button-label={buttonLabel}
+  data-success-text={successText}
+  novalidate
 >
-    {heading && <p class="newsletter-form__heading">{heading}</p>}
-    <label for={uniqueId} class="sr-only">Email address</label>
-    <input
-        id={uniqueId}
-        type="email"
-        name="newsletter-email"
-        placeholder="name@example.com"
-        required
-        autocomplete="email"
-        data-1p-ignore
-        data-bwignore="true"
-        data-lpignore="true"
-        class="newsletter-form__input"
-    />
+  {heading && <p class="newsletter-form__heading">{heading}</p>}
+  <label for={uniqueId} class="sr-only">Email address</label>
+  <input
+    id={uniqueId}
+    type="email"
+    name="newsletter-email"
+    placeholder="name@example.com"
+    required
+    autocomplete="email"
+    data-1p-ignore
+    data-bwignore="true"
+    data-lpignore="true"
+    class="newsletter-form__input"
+  />
 
-    {/* Honeypot: hidden from humans, filled by bots */}
-    <div aria-hidden="true" style="position:absolute;left:-9999px;top:-9999px;">
-        <label>
-            Leave this empty
-            <input type="text" name="hp" tabindex="-1" autocomplete="off" />
-        </label>
-    </div>
+  {/* Honeypot: hidden from humans, filled by bots */}
+  <div aria-hidden="true" style="position: absolute; left: -9999px; top: -9999px">
+    <label>
+      Leave this empty
+      <input type="text" name="hp" tabindex="-1" autocomplete="off" />
+    </label>
+  </div>
 
-    <button type="submit" class="newsletter-form__button">{buttonLabel}</button>
+  <button type="submit" class="newsletter-form__button">{buttonLabel}</button>
 
-    <div class="newsletter-form__feedback" aria-live="polite"></div>
+  <div class="newsletter-form__feedback" aria-live="polite"></div>
 
-    {message && <p class="newsletter-form__message">{message}</p>}
+  {message && <p class="newsletter-form__message">{message}</p>}
 </form>
 
 <style>
-    .newsletter-form {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-        align-items: flex-start;
-    }
+  .newsletter-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: flex-start;
+  }
 
+  .newsletter-form--inline {
+    flex-direction: row;
+  }
+
+  .newsletter-form--stacked {
+    flex-direction: column;
+  }
+
+  .newsletter-form__heading {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .newsletter-form__input {
+    flex: 1 1 200px;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-text-primary);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    transition: border-color 200ms;
+  }
+
+  .newsletter-form__input::placeholder {
+    color: var(--color-text-tertiary);
+  }
+
+  .newsletter-form__input:focus {
+    border-color: var(--color-accent);
+  }
+
+  .newsletter-form__input:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .newsletter-form__button {
+    flex-shrink: 0;
+    padding: 0.5rem 1.25rem;
+    border-radius: 0.5rem;
+    border: none;
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background-color 200ms,
+      opacity 200ms;
+  }
+
+  .newsletter-form__button:hover {
+    background: var(--color-accent-hover);
+  }
+
+  .newsletter-form__button:focus-visible {
+    outline: 2px solid var(--color-text-primary);
+    outline-offset: 2px;
+  }
+
+  .newsletter-form__button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .newsletter-form__feedback {
+    flex-basis: 100%;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    min-height: 1.25rem;
+  }
+
+  .newsletter-form__feedback:empty {
+    display: none;
+  }
+
+  .newsletter-form__message {
+    flex-basis: 100%;
+    font-size: 0.8125rem;
+    color: var(--color-text-tertiary);
+    margin: 0;
+  }
+
+  @media (max-width: 480px) {
     .newsletter-form--inline {
-        flex-direction: row;
+      flex-direction: column;
     }
 
-    .newsletter-form--stacked {
-        flex-direction: column;
+    .newsletter-form--inline .newsletter-form__input {
+      flex: 1 1 auto;
+      width: 100%;
     }
 
-    .newsletter-form__heading {
-        flex-basis: 100%;
-        margin: 0;
-        font-size: 0.875rem;
-        font-weight: 600;
-        color: var(--color-text-primary);
+    .newsletter-form--inline .newsletter-form__button {
+      width: 100%;
     }
-
-    .newsletter-form__input {
-        flex: 1 1 200px;
-        min-width: 0;
-        padding: 0.5rem 0.75rem;
-        border-radius: 0.5rem;
-        border: 1px solid var(--color-border);
-        background: var(--color-surface);
-        color: var(--color-text-primary);
-        font-size: 0.875rem;
-        line-height: 1.25rem;
-        transition: border-color 200ms;
-    }
-
-    .newsletter-form__input::placeholder {
-        color: var(--color-text-tertiary);
-    }
-
-    .newsletter-form__input:focus {
-        border-color: var(--color-accent);
-    }
-
-    .newsletter-form__input:focus-visible {
-        outline: 2px solid var(--color-accent);
-        outline-offset: 2px;
-    }
-
-    .newsletter-form__button {
-        flex-shrink: 0;
-        padding: 0.5rem 1.25rem;
-        border-radius: 0.5rem;
-        border: none;
-        background: var(--color-accent);
-        color: var(--color-accent-contrast);
-        font-size: 0.875rem;
-        font-weight: 600;
-        cursor: pointer;
-        transition:
-            background-color 200ms,
-            opacity 200ms;
-    }
-
-    .newsletter-form__button:hover {
-        background: var(--color-accent-hover);
-    }
-
-    .newsletter-form__button:focus-visible {
-        outline: 2px solid var(--color-text-primary);
-        outline-offset: 2px;
-    }
-
-    .newsletter-form__button:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-    }
-
-    .newsletter-form__feedback {
-        flex-basis: 100%;
-        font-size: 0.8125rem;
-        line-height: 1.25rem;
-        min-height: 1.25rem;
-    }
-
-    .newsletter-form__feedback:empty {
-        display: none;
-    }
-
-    .newsletter-form__message {
-        flex-basis: 100%;
-        font-size: 0.8125rem;
-        color: var(--color-text-tertiary);
-        margin: 0;
-    }
-
-    @media (max-width: 480px) {
-        .newsletter-form--inline {
-            flex-direction: column;
-        }
-
-        .newsletter-form--inline .newsletter-form__input {
-            flex: 1 1 auto;
-            width: 100%;
-        }
-
-        .newsletter-form--inline .newsletter-form__button {
-            width: 100%;
-        }
-    }
+  }
 </style>
 
 <script>
-    const signupApi = 'https://api.getcmdr.com'
+  const signupApi = 'https://api.getcmdr.com'
 
-    /** Each list's route; an unknown `data-signup-list` falls back to the newsletter. */
-    const signupRoutes: Record<string, string> = {
-        newsletter: 'newsletter-signup',
-        'subprocessor-updates': 'subprocessor-updates-signup',
-    }
+  /** Each list's route; an unknown `data-signup-list` falls back to the newsletter. */
+  const signupRoutes: Record<string, string> = {
+    newsletter: 'newsletter-signup',
+    'subprocessor-updates': 'subprocessor-updates-signup',
+  }
 
-    function signupProblemText(status: number): string {
-        if (status === 400 || status === 422) return "That email address doesn't look right. Check it and try again?"
-        if (status === 429) return 'Lots of tries in a row. Wait a minute, then try again?'
-        return "Couldn't sign you up right now. Try again in a few minutes?"
-    }
+  function signupProblemText(status: number): string {
+    if (status === 400 || status === 422) return "That email address doesn't look right. Check it and try again?"
+    if (status === 429) return 'Lots of tries in a row. Wait a minute, then try again?'
+    return "Couldn't sign you up right now. Try again in a few minutes?"
+  }
 
-    document.addEventListener('astro:page-load', () => {
-        document.querySelectorAll<HTMLFormElement>('[data-newsletter-form]').forEach((form) => {
-            // Skip forms that already have a listener attached
-            if (form.dataset.newsletterBound) return
-            form.dataset.newsletterBound = 'true'
+  document.addEventListener('astro:page-load', () => {
+    document.querySelectorAll<HTMLFormElement>('[data-newsletter-form]').forEach((form) => {
+      // Skip forms that already have a listener attached
+      if (form.dataset.newsletterBound) return
+      form.dataset.newsletterBound = 'true'
 
-            const emailInput = form.querySelector<HTMLInputElement>('input[type="email"]')!
-            const honeypot = form.querySelector<HTMLInputElement>('input[name="hp"]')!
-            const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!
-            const feedback = form.querySelector<HTMLDivElement>('.newsletter-form__feedback')!
-            const list = form.dataset.signupList ?? 'newsletter'
-            const route = signupRoutes[list] ?? signupRoutes.newsletter
-            const buttonLabel = form.dataset.buttonLabel ?? 'Sign up'
-            const successText = form.dataset.successText ?? ''
+      const emailInput = form.querySelector<HTMLInputElement>('input[type="email"]')!
+      const honeypot = form.querySelector<HTMLInputElement>('input[name="hp"]')!
+      const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!
+      const feedback = form.querySelector<HTMLDivElement>('.newsletter-form__feedback')!
+      const list = form.dataset.signupList ?? 'newsletter'
+      const route = signupRoutes[list] ?? signupRoutes.newsletter
+      const buttonLabel = form.dataset.buttonLabel ?? 'Sign up'
+      const successText = form.dataset.successText ?? ''
 
-            function showFeedback(text: string, type: 'success' | 'error') {
-                feedback.textContent = text
-                feedback.style.color = type === 'success' ? 'var(--color-accent-text)' : 'var(--color-warning)'
-            }
+      function showFeedback(text: string, type: 'success' | 'error') {
+        feedback.textContent = text
+        feedback.style.color = type === 'success' ? 'var(--color-accent-text)' : 'var(--color-warning)'
+      }
 
-            form.addEventListener('submit', async (e: SubmitEvent) => {
-                e.preventDefault()
-                feedback.textContent = ''
+      form.addEventListener('submit', async (e: SubmitEvent) => {
+        e.preventDefault()
+        feedback.textContent = ''
 
-                // Honeypot check: silently discard
-                if (honeypot.value) return
+        // Honeypot check: silently discard
+        if (honeypot.value) return
 
-                const email = emailInput.value.trim()
-                if (!email || !emailInput.validity.valid) {
-                    showFeedback('Enter a valid email address.', 'error')
-                    emailInput.focus()
-                    return
-                }
+        const email = emailInput.value.trim()
+        if (!email || !emailInput.validity.valid) {
+          showFeedback('Enter a valid email address.', 'error')
+          emailInput.focus()
+          return
+        }
 
-                button.disabled = true
-                button.textContent = 'Signing up...'
+        button.disabled = true
+        button.textContent = 'Signing up...'
 
-                try {
-                    // The API server subscribes through Listmonk and answers 502 when the
-                    // confirmation mail didn't go out (apps/api-server/src/website/listmonk-signup.ts).
-                    const res = await fetch(`${signupApi}/${route}`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ email }),
-                    })
+        try {
+          // The API server subscribes through Listmonk and answers 502 when the
+          // confirmation mail didn't go out (apps/api-server/src/website/listmonk-signup.ts).
+          const res = await fetch(`${signupApi}/${route}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email }),
+          })
 
-                    if (res.ok) {
-                        // Only the newsletter hides the site's other newsletter prompts.
-                        if (list === 'newsletter') localStorage.setItem('newsletter-subscribed', 'true')
-                        showFeedback(successText, 'success')
-                        emailInput.value = ''
-                    } else {
-                        showFeedback(signupProblemText(res.status), 'error')
-                    }
-                } catch {
-                    showFeedback("Couldn't reach getcmdr.com. Check your connection and try again?", 'error')
-                } finally {
-                    button.disabled = false
-                    button.textContent = buttonLabel
-                }
-            })
-        })
+          if (res.ok) {
+            // Only the newsletter hides the site's other newsletter prompts.
+            if (list === 'newsletter') localStorage.setItem('newsletter-subscribed', 'true')
+            showFeedback(successText, 'success')
+            emailInput.value = ''
+          } else {
+            showFeedback(signupProblemText(res.status), 'error')
+          }
+        } catch {
+          showFeedback("Couldn't reach getcmdr.com. Check your connection and try again?", 'error')
+        } finally {
+          button.disabled = false
+          button.textContent = buttonLabel
+        }
+      })
     })
+  })
 </script>

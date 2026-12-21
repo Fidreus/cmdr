@@ -7,119 +7,123 @@ import { chooseDownload, detectVisitorArch, detectVisitorOs, macArchFromRenderer
 const downloadPickerHelpers = `;window.__cmdrDownloadPicker = { detectVisitorOs: ${String(detectVisitorOs)}, detectVisitorArch: ${String(detectVisitorArch)}, macArchFromRenderer: ${String(macArchFromRenderer)}, chooseDownload: ${String(chooseDownload)} }`
 
 interface Props {
-    title: string
-    description?: string
-    ogImage?: string
-    /** Ask crawlers to skip this page. Set on unlinked pages that still have to build, like /visual-fixture. */
-    noindex?: boolean
+  title: string
+  description?: string
+  ogImage?: string
+  /** Ask crawlers to skip this page. Set on unlinked pages that still have to build, like /visual-fixture. */
+  noindex?: boolean
 }
 
 const {
-    title,
-    description = 'The fastest two-pane file manager for macOS. Indexes your whole drive in minutes, shows folder sizes everywhere, instant search, keyboard-driven everything. Built in Rust, free for personal use.',
-    ogImage = '/og-default.png',
-    noindex = false,
+  title,
+  description = 'The fastest two-pane file manager for macOS. Indexes your whole drive in minutes, shows folder sizes everywhere, instant search, keyboard-driven everything. Built in Rust, free for personal use.',
+  ogImage = '/og-default.png',
+  noindex = false,
 } = Astro.props
 ---
 
 <!doctype html>
 <html lang="en">
-    <head>
-        <ClientRouter />
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <meta name="description" content={description} />
-        {noindex && <meta name="robots" content="noindex, nofollow" />}
-        <meta name="theme-color" content="#14130f" media="(prefers-color-scheme: dark)" />
-        <meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)" />
-        <meta name="color-scheme" content="dark light" />
+  <head>
+    <ClientRouter />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="theme-color" content="#14130f" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)" />
+    <meta name="color-scheme" content="dark light" />
 
-        <!-- Open Graph -->
-        <meta property="og:title" content={title} />
-        <meta property="og:description" content={description} />
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content={Astro.url.href} />
-        {ogImage && <meta property="og:image" content={new URL(ogImage, Astro.site).href} />}
+    <!-- Open Graph -->
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={Astro.url.href} />
+    {ogImage && <meta property="og:image" content={new URL(ogImage, Astro.site).href} />}
 
-        <!-- Twitter -->
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={title} />
-        <meta name="twitter:description" content={description} />
-        {ogImage && <meta name="twitter:image" content={new URL(ogImage, Astro.site).href} />}
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    {ogImage && <meta name="twitter:image" content={new URL(ogImage, Astro.site).href} />}
 
-        <!-- Favicon. Browsers pick the SVG; `.ico` and `.png` are the fallbacks, and
+    <!-- Favicon. Browsers pick the SVG; `.ico` and `.png` are the fallbacks, and
              iOS only ever takes the apple-touch-icon. -->
-        <link rel="icon" type="image/svg+xml" href="/logo.svg" />
-        <link rel="icon" href="/favicon.ico" sizes="32x32" />
-        <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
-        <!-- RSS autodiscovery -->
-        <link rel="alternate" type="application/rss+xml" title="Cmdr blog" href="/rss.xml" />
+    <!-- RSS autodiscovery -->
+    <link rel="alternate" type="application/rss+xml" title="Cmdr blog" href="/rss.xml" />
 
-        <!-- Preload self-hosted font for faster FCP -->
-        <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin-variable.woff2" crossorigin />
+    <!-- Preload self-hosted font for faster FCP -->
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin-variable.woff2" crossorigin />
 
-        <title>{title}</title>
+    <title>{title}</title>
 
-        <!-- Organization structured data -->
-        <script
-            type="application/ld+json"
-            set:html={JSON.stringify({
-                '@context': 'https://schema.org',
-                '@type': 'Organization',
-                name: 'Cmdr',
-                url: 'https://getcmdr.com',
-                logo: 'https://getcmdr.com/logo-512.png',
-                sameAs: ['https://github.com/getcmdr/cmdr'],
-            })}
-        />
+    <!-- Organization structured data -->
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        name: 'Cmdr',
+        url: 'https://getcmdr.com',
+        logo: 'https://getcmdr.com/logo-512.png',
+        sameAs: ['https://github.com/getcmdr/cmdr'],
+      })}
+    />
 
-        {/* Apply persisted theme choice before first paint to prevent FOUC */}
-        <script is:inline>
-            ;(function () {
-                try {
-                    var t = localStorage.getItem('theme')
-                    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
-                } catch { /* localStorage unavailable */ }
-                // Preserve theme across Client Router navigations (register once)
-                if (!window.__themeSwapRegistered) {
-                    window.__themeSwapRegistered = true
-                    document.addEventListener('astro:before-swap', function (e) {
-                        var theme = document.documentElement.dataset.theme
-                        if (theme) e.newDocument.documentElement.dataset.theme = theme
-                    })
-                }
-            })()
-        </script>
-        <style is:inline>
-            @media (prefers-color-scheme: light) {
-                html:not([data-theme='dark']) {
-                    background-color: #fafaf8;
-                }
-            }
-            html[data-theme='light'] {
-                background-color: #fafaf8;
-            }
-            html[data-theme='dark'] {
-                background-color: #14130f;
-            }
-        </style>
+    {/* Apply persisted theme choice before first paint to prevent FOUC */}
+    <script is:inline>
+      ;(function () {
+        try {
+          var t = localStorage.getItem('theme')
+          if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+        } catch {
+          /* localStorage unavailable */
+        }
+        // Preserve theme across Client Router navigations (register once)
+        if (!window.__themeSwapRegistered) {
+          window.__themeSwapRegistered = true
+          document.addEventListener('astro:before-swap', function (e) {
+            var theme = document.documentElement.dataset.theme
+            if (theme) e.newDocument.documentElement.dataset.theme = theme
+          })
+        }
+      })()
+    </script>
+    <style is:inline>
+      @media (prefers-color-scheme: light) {
+        html:not([data-theme='dark']) {
+          background-color: #fafaf8;
+        }
+      }
+      html[data-theme='light'] {
+        background-color: #fafaf8;
+      }
+      html[data-theme='dark'] {
+        background-color: #14130f;
+      }
+    </style>
 
-        {/* Hide newsletter icon before first paint if user already subscribed/dismissed */}
-        <script is:inline>
-            try {
-                if (
-                    localStorage.getItem('newsletter-subscribed') === 'true' ||
-                    localStorage.getItem('newsletter-dismissed') === 'true' ||
-                    localStorage.getItem('newsletter-cta-dismissed') === 'true'
-                ) {
-                    document.documentElement.classList.add('newsletter-hidden')
-                }
-            } catch { /* localStorage unavailable */ }
-        </script>
+    {/* Hide newsletter icon before first paint if user already subscribed/dismissed */}
+    <script is:inline>
+      try {
+        if (
+          localStorage.getItem('newsletter-subscribed') === 'true' ||
+          localStorage.getItem('newsletter-dismissed') === 'true' ||
+          localStorage.getItem('newsletter-cta-dismissed') === 'true'
+        ) {
+          document.documentElement.classList.add('newsletter-hidden')
+        }
+      } catch {
+        /* localStorage unavailable */
+      }
+    </script>
 
-        {/* `?r=<code>` tracking-link expansion (storage-free). MUST run before Umami, PostHog, AND
+    {/* `?r=<code>` tracking-link expansion (storage-free). MUST run before Umami, PostHog, AND
            the first-touch `ref` script below, so all of them see the expanded `utm_source` (the
            `ref` logic derives the channel from it, and Umami/PostHog record the clean URL, never the
            raw `?r=`). The lookup is async (a KV-backed fetch), so this exposes `window.__cmdrRReady`,
@@ -130,114 +134,104 @@ const {
            Known codes set `utm_source` (+ `utm_medium`); an unknown code passes through as a
            sanitized `utm_source` verbatim, so brand-new / self-explanatory codes work without a KV
            entry. Storage-free: URL state only (history.replaceState), no localStorage/cookies. */}
-        <script is:inline>
-            ;(function () {
-                function sanitize(value) {
-                    if (!value) return ''
-                    return value
-                        .toLowerCase()
-                        .replace(/[^a-z0-9._-]/g, '')
-                        .slice(0, 120)
-                }
-
-                function applyExpansion(code, map) {
-                    var params = new URLSearchParams(window.location.search)
-                    if (!params.has('r')) return
-                    if (params.has('utm_source')) {
-                        params.delete('r')
-                        history.replaceState(null, '', window.location.pathname + '?' + params)
-                        return
-                    }
-                    var entry = map && map[code]
-                    var source = entry && entry.utm_source ? entry.utm_source : sanitize(code)
-                    if (!source) return
-                    params.delete('r')
-                    params.set('utm_source', source)
-                    if (entry && entry.utm_medium && !params.has('utm_medium')) {
-                        params.set('utm_medium', entry.utm_medium)
-                    }
-                    history.replaceState(null, '', window.location.pathname + '?' + params)
-                }
-
-                // Resolves once the URL is final (or immediately when there's no `?r=`). Consumers
-                // (Umami, PostHog, ref) await this so they never see the raw `?r=`.
-                window.__cmdrRReady = new Promise(function (resolve) {
-                    var code = new URLSearchParams(window.location.search).get('r')
-                    if (!code) {
-                        resolve()
-                        return
-                    }
-                    fetch('https://api.getcmdr.com/r-codes.json')
-                        .then(function (res) {
-                            return res.ok ? res.json() : null
-                        })
-                        .catch(function () {
-                            return null
-                        })
-                        .then(function (map) {
-                            applyExpansion(code, map)
-                        })
-                        .finally(resolve)
-                })
-            })()
-        </script>
-
-        {/* Umami analytics: self-hosted, cookieless. Injected after `?r=` expansion settles
-           (window.__cmdrRReady) so the pageview records the expanded URL, not the raw `?r=`. */}
-        {
-            import.meta.env.PUBLIC_UMAMI_WEBSITE_ID && (
-                <script
-                    is:inline
-                    define:vars={{
-                        umamiHost: import.meta.env.PUBLIC_UMAMI_HOST,
-                        umamiId: import.meta.env.PUBLIC_UMAMI_WEBSITE_ID,
-                    }}
-                >
-                    ;(window.__cmdrRReady || Promise.resolve()).then(function () {
-                        var s = document.createElement('script')
-                        s.defer = true
-                        s.src = umamiHost + '/mami'
-                        s.setAttribute('data-website-id', umamiId)
-                        document.head.appendChild(s)
-                    })
-                </script>
-            )
+    <script is:inline>
+      ;(function () {
+        function sanitize(value) {
+          if (!value) return ''
+          return value
+            .toLowerCase()
+            .replace(/[^a-z0-9._-]/g, '')
+            .slice(0, 120)
         }
-    </head>
-    <body class="min-h-screen">
-        <slot />
 
-        <DownloadStartedPopup />
+        function applyExpansion(code, map) {
+          var params = new URLSearchParams(window.location.search)
+          if (!params.has('r')) return
+          if (params.has('utm_source')) {
+            params.delete('r')
+            history.replaceState(null, '', window.location.pathname + '?' + params)
+            return
+          }
+          var entry = map && map[code]
+          var source = entry && entry.utm_source ? entry.utm_source : sanitize(code)
+          if (!source) return
+          params.delete('r')
+          params.set('utm_source', source)
+          if (entry && entry.utm_medium && !params.has('utm_medium')) {
+            params.set('utm_medium', entry.utm_medium)
+          }
+          history.replaceState(null, '', window.location.pathname + '?' + params)
+        }
 
-        {
-            /* PostHog: session replay, heatmaps, click tracking.
+        // Resolves once the URL is final (or immediately when there's no `?r=`). Consumers
+        // (Umami, PostHog, ref) await this so they never see the raw `?r=`.
+        window.__cmdrRReady = new Promise(function (resolve) {
+          var code = new URLSearchParams(window.location.search).get('r')
+          if (!code) {
+            resolve()
+            return
+          }
+          fetch('https://api.getcmdr.com/r-codes.json')
+            .then(function (res) {
+              return res.ok ? res.json() : null
+            })
+            .catch(function () {
+              return null
+            })
+            .then(function (map) {
+              applyExpansion(code, map)
+            })
+            .finally(resolve)
+        })
+      })()
+    </script>
+
+    {/* Umami analytics: self-hosted, cookieless. Injected after `?r=` expansion settles
+           (window.__cmdrRReady) so the pageview records the expanded URL, not the raw `?r=`. */}
+    {import.meta.env.PUBLIC_UMAMI_WEBSITE_ID && <script
+      is:inline
+      define:vars={{
+        umamiHost: import.meta.env.PUBLIC_UMAMI_HOST,
+        umamiId: import.meta.env.PUBLIC_UMAMI_WEBSITE_ID,
+      }}
+    >
+      ;(window.__cmdrRReady || Promise.resolve()).then(function () {
+        var s = document.createElement('script')
+        s.defer = true
+        s.src = umamiHost + '/mami'
+        s.setAttribute('data-website-id', umamiId)
+        document.head.appendChild(s)
+      })
+    </script>}
+  </head>
+  <body class="min-h-screen">
+    <slot />
+
+    <DownloadStartedPopup />
+
+    {/* PostHog: session replay, heatmaps, click tracking.
             Loaded from PostHog's CDN to avoid bundling dompurify (has an unpatched XSS advisory).
             Snippet lives in public/scripts/posthog-init.js (kept out of the page markup).
             Injected after `?r=` expansion settles (window.__cmdrRReady) so the first pageview records
             the expanded URL. posthog-init.js reads its config from `document.currentScript.dataset`,
-            so the injected element carries the same data-ph-* attributes the static tag did. */
-        }
-        {
-            import.meta.env.PUBLIC_POSTHOG_KEY && (
-                <script
-                    is:inline
-                    define:vars={{
-                        phKey: import.meta.env.PUBLIC_POSTHOG_KEY,
-                        phHost: import.meta.env.PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com',
-                    }}
-                >
-                    ;(window.__cmdrRReady || Promise.resolve()).then(function () {
-                        var s = document.createElement('script')
-                        s.src = '/scripts/posthog-init.js'
-                        s.setAttribute('data-ph-key', phKey)
-                        s.setAttribute('data-ph-host', phHost)
-                        document.body.appendChild(s)
-                    })
-                </script>
-            )
-        }
+            so the injected element carries the same data-ph-* attributes the static tag did. */}
+    {import.meta.env.PUBLIC_POSTHOG_KEY && <script
+      is:inline
+      define:vars={{
+        phKey: import.meta.env.PUBLIC_POSTHOG_KEY,
+        phHost: import.meta.env.PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com',
+      }}
+    >
+      ;(window.__cmdrRReady || Promise.resolve()).then(function () {
+        var s = document.createElement('script')
+        s.src = '/scripts/posthog-init.js'
+        s.setAttribute('data-ph-key', phKey)
+        s.setAttribute('data-ph-host', phHost)
+        document.body.appendChild(s)
+      })
+    </script>}
 
-        {/* First-touch channel attribution, storage-free.
+    {/* First-touch channel attribution, storage-free.
 
            We attribute downloads to the channel a visitor first arrived from (HN, Reddit, a UTM
            campaign, etc.) WITHOUT any localStorage/sessionStorage/cookie: device storage would count
@@ -253,311 +247,317 @@ const {
 
            Trade-off: a return visit in a later session has no URL ref and shows as direct/NULL. That's
            fine — this is anonymous aggregate channel attribution, not user-level tracking. */}
-        <script is:inline>
-            ;(function () {
-                window.__cmdrComputeRef = function computeRef() {
-                    function normalize(value) {
-                        if (!value) return ''
-                        return value
-                            .toLowerCase()
-                            .replace(/[^a-z0-9._:-]/g, '')
-                            .slice(0, 120)
-                    }
-                    try {
-                        var params = new URLSearchParams(window.location.search)
-                        // A ref carried from the landing page wins, so attribution stays stable across
-                        // internal navigation.
-                        var existing = normalize(params.get('ref'))
-                        if (existing) return existing
+    <script is:inline>
+      ;(function () {
+        window.__cmdrComputeRef = function computeRef() {
+          function normalize(value) {
+            if (!value) return ''
+            return value
+              .toLowerCase()
+              .replace(/[^a-z0-9._:-]/g, '')
+              .slice(0, 120)
+          }
+          try {
+            var params = new URLSearchParams(window.location.search)
+            // A ref carried from the landing page wins, so attribution stays stable across
+            // internal navigation.
+            var existing = normalize(params.get('ref'))
+            if (existing) return existing
 
-                        var utmSource = params.get('utm_source')
-                        if (utmSource) {
-                            var utmCampaign = params.get('utm_campaign')
-                            return normalize(utmCampaign ? utmSource + '-' + utmCampaign : utmSource)
-                        }
+            var utmSource = params.get('utm_source')
+            if (utmSource) {
+              var utmCampaign = params.get('utm_campaign')
+              return normalize(utmCampaign ? utmSource + '-' + utmCampaign : utmSource)
+            }
 
-                        if (document.referrer) {
-                            var refUrl = new URL(document.referrer)
-                            // Treat same-origin (internal) referrers as "no referrer": only the
-                            // external entry point is a channel.
-                            if (refUrl.hostname !== window.location.hostname) {
-                                return normalize(refUrl.hostname.replace(/^www\./, ''))
-                            }
-                        }
-                    } catch { /* malformed URL / referrer */ }
-                    return ''
-                }
+            if (document.referrer) {
+              var refUrl = new URL(document.referrer)
+              // Treat same-origin (internal) referrers as "no referrer": only the
+              // external entry point is a channel.
+              if (refUrl.hostname !== window.location.hostname) {
+                return normalize(refUrl.hostname.replace(/^www\./, ''))
+              }
+            }
+          } catch {
+            /* malformed URL / referrer */
+          }
+          return ''
+        }
 
-                // Carry the ref onto same-origin links so it survives internal navigation. Skips
-                // anchors, non-http(s) schemes, and links that already carry a `ref` (don't clobber).
-                function propagateRefToLinks(ref) {
-                    if (!ref) return
-                    document.querySelectorAll('a[href]').forEach(function (a) {
-                        // Download links get the ref via applyRefToDownloadLinks (they point at the
-                        // API origin, not same-origin), so skip them here.
-                        if (a.hasAttribute('data-download-link') || a.hasAttribute('data-arch')) return
-                        try {
-                            var url = new URL(a.href, window.location.href)
-                            if (url.origin !== window.location.origin) return
-                            if (url.protocol !== 'http:' && url.protocol !== 'https:') return
-                            if (url.hash && url.pathname === window.location.pathname && !url.search) return
-                            if (url.searchParams.has('ref')) return
-                            url.searchParams.set('ref', ref)
-                            a.href = url.href
-                        } catch { /* skip unparseable hrefs */ }
-                    })
-                }
+        // Carry the ref onto same-origin links so it survives internal navigation. Skips
+        // anchors, non-http(s) schemes, and links that already carry a `ref` (don't clobber).
+        function propagateRefToLinks(ref) {
+          if (!ref) return
+          document.querySelectorAll('a[href]').forEach(function (a) {
+            // Download links get the ref via applyRefToDownloadLinks (they point at the
+            // API origin, not same-origin), so skip them here.
+            if (a.hasAttribute('data-download-link') || a.hasAttribute('data-arch')) return
+            try {
+              var url = new URL(a.href, window.location.href)
+              if (url.origin !== window.location.origin) return
+              if (url.protocol !== 'http:' && url.protocol !== 'https:') return
+              if (url.hash && url.pathname === window.location.pathname && !url.search) return
+              if (url.searchParams.has('ref')) return
+              url.searchParams.set('ref', ref)
+              a.href = url.href
+            } catch {
+              /* skip unparseable hrefs */
+            }
+          })
+        }
 
-                // Append the ref to download endpoint URLs (which carry `?src=website`). Re-run safe:
-                // it overwrites any prior ref it set rather than stacking params.
-                window.__cmdrApplyRefToDownloadLinks = function applyRefToDownloadLinks(ref) {
-                    if (!ref) return
-                    document
-                        .querySelectorAll('a[data-download-link], [data-download-dropdown] a[data-arch]')
-                        .forEach(function (a) {
-                            try {
-                                var url = new URL(a.href, window.location.href)
-                                url.searchParams.set('ref', ref)
-                                a.href = url.href
-                                // Carry the ref into the Umami "download" click event too.
-                                a.dataset.umamiEventRef = ref
-                            } catch { /* skip unparseable hrefs */ }
-                        })
-                }
+        // Append the ref to download endpoint URLs (which carry `?src=website`). Re-run safe:
+        // it overwrites any prior ref it set rather than stacking params.
+        window.__cmdrApplyRefToDownloadLinks = function applyRefToDownloadLinks(ref) {
+          if (!ref) return
+          document
+            .querySelectorAll('a[data-download-link], [data-download-dropdown] a[data-arch]')
+            .forEach(function (a) {
+              try {
+                var url = new URL(a.href, window.location.href)
+                url.searchParams.set('ref', ref)
+                a.href = url.href
+                // Carry the ref into the Umami "download" click event too.
+                a.dataset.umamiEventRef = ref
+              } catch {
+                /* skip unparseable hrefs */
+              }
+            })
+        }
 
-                function run() {
-                    var ref = window.__cmdrComputeRef()
-                    if (!ref) return
-                    propagateRefToLinks(ref)
-                    window.__cmdrApplyRefToDownloadLinks(ref)
-                }
+        function run() {
+          var ref = window.__cmdrComputeRef()
+          if (!ref) return
+          propagateRefToLinks(ref)
+          window.__cmdrApplyRefToDownloadLinks(ref)
+        }
 
-                // Wait for the `?r=` expansion to settle before the first run, so computeRef() reads
-                // the expanded utm_source rather than the raw `?r=`. Re-runs after Client Router swaps
-                // need no wait (no fresh `?r=` to expand there).
-                ;(window.__cmdrRReady || Promise.resolve()).then(run)
-                document.addEventListener('astro:page-load', run)
-            })()
-        </script>
+        // Wait for the `?r=` expansion to settle before the first run, so computeRef() reads
+        // the expanded utm_source rather than the raw `?r=`. Re-runs after Client Router swaps
+        // need no wait (no fresh `?r=` to expand there).
+        ;(window.__cmdrRReady || Promise.resolve()).then(run)
+        document.addEventListener('astro:page-load', run)
+      })()
+    </script>
 
-        {/* The download picker: points every download button at the visitor's OS and arch, among the OSes the
+    {/* The download picker: points every download button at the visitor's OS and arch, among the OSes the
            site offers (`src/lib/download-platforms.ts`), and shows the download section's matching card and
            notice. Detection runs on the device and sends nothing anywhere. This first script defines the
            unit-tested pure helpers from their source; the second runs them against the page. Both are inline
            and at the end of <body> so the buttons are right before first paint. */}
-        <script is:inline set:html={downloadPickerHelpers} />
-        <script is:inline>
-            ;(function () {
-                var picker = window.__cmdrDownloadPicker
-                if (!picker) return
-                var visitorOs = picker.detectVisitorOs(navigator)
-                document.documentElement.dataset.visitorOs = visitorOs || 'other'
+    <script is:inline set:html={downloadPickerHelpers} />
+    <script is:inline>
+      ;(function () {
+        var picker = window.__cmdrDownloadPicker
+        if (!picker) return
+        var visitorOs = picker.detectVisitorOs(navigator)
+        document.documentElement.dataset.visitorOs = visitorOs || 'other'
 
-                function readPlatforms(el) {
-                    try {
-                        return JSON.parse(el.dataset.downloads || 'null')
-                    } catch {
-                        return null
-                    }
-                }
+        function readPlatforms(el) {
+          try {
+            return JSON.parse(el.dataset.downloads || 'null')
+          } catch {
+            return null
+          }
+        }
 
-                function applyArch(arch) {
-                    document.querySelectorAll('[data-download-split-btn]').forEach(function (btn) {
-                        var platforms = readPlatforms(btn)
-                        if (!platforms) return
-                        var choice = picker.chooseDownload(platforms, {
-                            visitorOs: visitorOs,
-                            arch: arch,
-                            pinnedOs: btn.dataset.downloadPinnedOs || null,
-                        })
-                        if (!choice) return
-                        var link = btn.querySelector('a[data-download-link]')
-                        if (link) {
-                            link.href = choice.option.url
-                            if (arch && choice.os === visitorOs) link.dataset.umamiEventArch = choice.option.arch
-                            var size = choice.option.size
-                            if (size) {
-                                link.querySelectorAll('[data-download-size]').forEach(function (s) {
-                                    s.textContent = s.textContent.replace(/\d+ MB/, size)
-                                })
-                            }
-                            link.querySelectorAll('[data-download-label]').forEach(function (l) {
-                                l.textContent = 'Download for ' + platforms[choice.os].name
-                            })
-                            link.querySelectorAll('[data-os-icon]').forEach(function (icon) {
-                                icon.hidden = icon.dataset.osIcon !== choice.os
-                            })
-                        }
-                        // The ✓ marks the visitor's own build, so only once their OS and arch are both known.
-                        var recommends = arch && choice.os === visitorOs
-                        btn.querySelectorAll('[data-download-dropdown] [data-arch]').forEach(function (el) {
-                            var mine =
-                                recommends &&
-                                (el.dataset.os || 'macos') === choice.os &&
-                                el.dataset.arch === choice.option.arch &&
-                                (el.dataset.kind || 'dmg') === choice.option.kind
-                            if (mine) el.dataset.recommended = 'true'
-                            else delete el.dataset.recommended
-                        })
-                    })
-                    // The download section shows the card of the OS the buttons offer.
-                    document.querySelectorAll('[data-platform-picker]').forEach(function (section) {
-                        var offered = (section.dataset.platformPicker || '').split(',')
-                        if (!section.dataset.shownOs || !section.dataset.pickedByVisitor) {
-                            section.dataset.shownOs = offered.indexOf(visitorOs) >= 0 ? visitorOs : 'macos'
-                        }
-                        window.__cmdrShowPlatform(section, section.dataset.shownOs)
-                    })
-                    // applyArch overwrites the main download link's href (dropping any ref we appended),
-                    // so re-apply the ref afterward. Safe to call with an empty ref (no-op).
-                    if (window.__cmdrApplyRefToDownloadLinks && window.__cmdrComputeRef) {
-                        window.__cmdrApplyRefToDownloadLinks(window.__cmdrComputeRef())
-                    }
-                }
+        function applyArch(arch) {
+          document.querySelectorAll('[data-download-split-btn]').forEach(function (btn) {
+            var platforms = readPlatforms(btn)
+            if (!platforms) return
+            var choice = picker.chooseDownload(platforms, {
+              visitorOs: visitorOs,
+              arch: arch,
+              pinnedOs: btn.dataset.downloadPinnedOs || null,
+            })
+            if (!choice) return
+            var link = btn.querySelector('a[data-download-link]')
+            if (link) {
+              link.href = choice.option.url
+              if (arch && choice.os === visitorOs) link.dataset.umamiEventArch = choice.option.arch
+              var size = choice.option.size
+              if (size) {
+                link.querySelectorAll('[data-download-size]').forEach(function (s) {
+                  s.textContent = s.textContent.replace(/\d+ MB/, size)
+                })
+              }
+              link.querySelectorAll('[data-download-label]').forEach(function (l) {
+                l.textContent = 'Download for ' + platforms[choice.os].name
+              })
+              link.querySelectorAll('[data-os-icon]').forEach(function (icon) {
+                icon.hidden = icon.dataset.osIcon !== choice.os
+              })
+            }
+            // The ✓ marks the visitor's own build, so only once their OS and arch are both known.
+            var recommends = arch && choice.os === visitorOs
+            btn.querySelectorAll('[data-download-dropdown] [data-arch]').forEach(function (el) {
+              var mine =
+                recommends &&
+                (el.dataset.os || 'macos') === choice.os &&
+                el.dataset.arch === choice.option.arch &&
+                (el.dataset.kind || 'dmg') === choice.option.kind
+              if (mine) el.dataset.recommended = 'true'
+              else delete el.dataset.recommended
+            })
+          })
+          // The download section shows the card of the OS the buttons offer.
+          document.querySelectorAll('[data-platform-picker]').forEach(function (section) {
+            var offered = (section.dataset.platformPicker || '').split(',')
+            if (!section.dataset.shownOs || !section.dataset.pickedByVisitor) {
+              section.dataset.shownOs = offered.indexOf(visitorOs) >= 0 ? visitorOs : 'macos'
+            }
+            window.__cmdrShowPlatform(section, section.dataset.shownOs)
+          })
+          // applyArch overwrites the main download link's href (dropping any ref we appended),
+          // so re-apply the ref afterward. Safe to call with an empty ref (no-op).
+          if (window.__cmdrApplyRefToDownloadLinks && window.__cmdrComputeRef) {
+            window.__cmdrApplyRefToDownloadLinks(window.__cmdrComputeRef())
+          }
+        }
 
-                // One OS's card in the download section, plus a switch to each other offered OS.
-                window.__cmdrShowPlatform = function showPlatform(section, os) {
-                    section.dataset.shownOs = os
-                    section.querySelectorAll('[data-platform-card]').forEach(function (card) {
-                        card.hidden = card.dataset.platformCard !== os
-                    })
-                    section.querySelectorAll('[data-show-platform]').forEach(function (button) {
-                        button.hidden = button.dataset.showPlatform === os
-                        if (button.dataset.bound) return
-                        button.dataset.bound = 'true'
-                        button.addEventListener('click', function () {
-                            section.dataset.pickedByVisitor = 'true'
-                            showPlatform(section, button.dataset.showPlatform)
-                        })
-                    })
-                    section.querySelectorAll('[data-visitor-notice]').forEach(function (notice) {
-                        notice.hidden = notice.dataset.visitorNotice !== (visitorOs || 'other')
-                    })
-                }
+        // One OS's card in the download section, plus a switch to each other offered OS.
+        window.__cmdrShowPlatform = function showPlatform(section, os) {
+          section.dataset.shownOs = os
+          section.querySelectorAll('[data-platform-card]').forEach(function (card) {
+            card.hidden = card.dataset.platformCard !== os
+          })
+          section.querySelectorAll('[data-show-platform]').forEach(function (button) {
+            button.hidden = button.dataset.showPlatform === os
+            if (button.dataset.bound) return
+            button.dataset.bound = 'true'
+            button.addEventListener('click', function () {
+              section.dataset.pickedByVisitor = 'true'
+              showPlatform(section, button.dataset.showPlatform)
+            })
+          })
+          section.querySelectorAll('[data-visitor-notice]').forEach(function (notice) {
+            notice.hidden = notice.dataset.visitorNotice !== (visitorOs || 'other')
+          })
+        }
 
-                // Detect a Mac's arch synchronously to avoid a flash of the universal build on first paint.
-                // The WebGL renderer names the GPU (`macArchFromRenderer`; Safari's "Apple GPU" names
-                // nothing). Windows and Linux read it off the user agent. Falls back to the localStorage
-                // cache from a previous async detection.
-                function detectMacArch() {
-                    try {
-                        var canvas = document.createElement('canvas')
-                        var gl = canvas.getContext('webgl')
-                        if (!gl) return null
-                        var ext = gl.getExtension('WEBGL_debug_renderer_info')
-                        if (!ext) return null
-                        return picker.macArchFromRenderer(String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)))
-                    } catch { /* WebGL unavailable */ }
-                    return null
-                }
+        // Detect a Mac's arch synchronously to avoid a flash of the universal build on first paint.
+        // The WebGL renderer names the GPU (`macArchFromRenderer`; Safari's "Apple GPU" names
+        // nothing). Windows and Linux read it off the user agent. Falls back to the localStorage
+        // cache from a previous async detection.
+        function detectMacArch() {
+          try {
+            var canvas = document.createElement('canvas')
+            var gl = canvas.getContext('webgl')
+            if (!gl) return null
+            var ext = gl.getExtension('WEBGL_debug_renderer_info')
+            if (!ext) return null
+            return picker.macArchFromRenderer(String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)))
+          } catch {
+            /* WebGL unavailable */
+          }
+          return null
+        }
 
-                var syncArch = visitorOs === 'macos' ? detectMacArch() : picker.detectVisitorArch(navigator)
-                if (!syncArch) {
-                    try {
-                        syncArch = localStorage.getItem('cmdr-arch')
-                    } catch {
-                        /* localStorage unavailable */
-                    }
-                }
-                // Runs even with no arch: the OS alone already picks the visitor's buttons and card.
-                applyArch(syncArch)
+        var syncArch = visitorOs === 'macos' ? detectMacArch() : picker.detectVisitorArch(navigator)
+        if (!syncArch) {
+          try {
+            syncArch = localStorage.getItem('cmdr-arch')
+          } catch {
+            /* localStorage unavailable */
+          }
+        }
+        // Runs even with no arch: the OS alone already picks the visitor's buttons and card.
+        applyArch(syncArch)
 
-                // Detect arch async and update cache for next visit
-                if (!navigator.userAgentData || !navigator.userAgentData.getHighEntropyValues) return
-                navigator.userAgentData
-                    .getHighEntropyValues(['architecture'])
-                    .then(function (ua) {
-                        var arch = ua.architecture === 'arm' ? 'aarch64' : ua.architecture === 'x86' ? 'x86_64' : null
-                        if (!arch) return
-                        try {
-                            localStorage.setItem('cmdr-arch', arch)
-                        } catch {
-                            /* localStorage unavailable */
-                        }
-                        applyArch(arch)
-                    })
-                    .catch(function () {})
-            })()
-        </script>
+        // Detect arch async and update cache for next visit
+        if (!navigator.userAgentData || !navigator.userAgentData.getHighEntropyValues) return
+        navigator.userAgentData
+          .getHighEntropyValues(['architecture'])
+          .then(function (ua) {
+            var arch = ua.architecture === 'arm' ? 'aarch64' : ua.architecture === 'x86' ? 'x86_64' : null
+            if (!arch) return
+            try {
+              localStorage.setItem('cmdr-arch', arch)
+            } catch {
+              /* localStorage unavailable */
+            }
+            applyArch(arch)
+          })
+          .catch(function () {})
+      })()
+    </script>
 
-        <!-- Download dropdown toggle: open/close, click-outside, and keyboard nav for every
+    <!-- Download dropdown toggle: open/close, click-outside, and keyboard nav for every
              `[data-download-split-btn]` on the page (the header/hero buttons and the inline
              blog-post dropdown the rehypeDownloadDropdown plugin emits). Arch detection above marks
              the recommended option. -->
-        <script>
-            document.addEventListener('astro:page-load', () => {
-                document.querySelectorAll<HTMLElement>('[data-download-split-btn]').forEach((wrapper) => {
-                    const chevron = wrapper.querySelector<HTMLButtonElement>('[data-download-chevron]')
-                    const dropdown = wrapper.querySelector<HTMLElement>('[data-download-dropdown]')
-                    if (!chevron || !dropdown || chevron.dataset.bound) return
-                    chevron.dataset.bound = 'true'
+    <script>
+      document.addEventListener('astro:page-load', () => {
+        document.querySelectorAll<HTMLElement>('[data-download-split-btn]').forEach((wrapper) => {
+          const chevron = wrapper.querySelector<HTMLButtonElement>('[data-download-chevron]')
+          const dropdown = wrapper.querySelector<HTMLElement>('[data-download-dropdown]')
+          if (!chevron || !dropdown || chevron.dataset.bound) return
+          chevron.dataset.bound = 'true'
 
-                    const open = () => {
-                        // Close any other open dropdowns first
-                        document.querySelectorAll<HTMLElement>('[data-download-dropdown]').forEach((d) => {
-                            if (d !== dropdown) {
-                                d.hidden = true
-                                const otherWrapper = d.closest<HTMLElement>('[data-download-split-btn]')
-                                otherWrapper
-                                    ?.querySelector('[data-download-chevron]')
-                                    ?.setAttribute('aria-expanded', 'false')
-                                if (otherWrapper) delete otherWrapper.dataset.open
-                            }
-                        })
-                        dropdown.hidden = false
-                        chevron.setAttribute('aria-expanded', 'true')
-                        wrapper.dataset.open = ''
-                    }
-
-                    const close = () => {
-                        dropdown.hidden = true
-                        chevron.setAttribute('aria-expanded', 'false')
-                        delete wrapper.dataset.open
-                    }
-
-                    chevron.addEventListener('click', (e: MouseEvent) => {
-                        e.preventDefault()
-                        e.stopPropagation()
-                        dropdown.hidden ? open() : close()
-                    })
-
-                    document.addEventListener('click', (e: MouseEvent) => {
-                        if (!wrapper.contains(e.target as Node)) close()
-                    })
-
-                    document.addEventListener('keydown', (e: KeyboardEvent) => {
-                        if (e.key === 'Escape' && !dropdown.hidden) {
-                            close()
-                            chevron.focus()
-                        }
-                    })
-
-                    dropdown.addEventListener('keydown', (e: KeyboardEvent) => {
-                        const items = [...dropdown.querySelectorAll<HTMLElement>('[role="menuitem"]')]
-                        const idx = items.indexOf(document.activeElement as HTMLElement)
-                        if (e.key === 'ArrowDown') {
-                            e.preventDefault()
-                            items[(idx + 1) % items.length]?.focus()
-                        } else if (e.key === 'ArrowUp') {
-                            e.preventDefault()
-                            items[(idx - 1 + items.length) % items.length]?.focus()
-                        }
-                    })
-
-                    chevron.addEventListener('keydown', (e: KeyboardEvent) => {
-                        if ((e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') && dropdown.hidden) {
-                            e.preventDefault()
-                            open()
-                            dropdown.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
-                        }
-                    })
-                })
+          const open = () => {
+            // Close any other open dropdowns first
+            document.querySelectorAll<HTMLElement>('[data-download-dropdown]').forEach((d) => {
+              if (d !== dropdown) {
+                d.hidden = true
+                const otherWrapper = d.closest<HTMLElement>('[data-download-split-btn]')
+                otherWrapper?.querySelector('[data-download-chevron]')?.setAttribute('aria-expanded', 'false')
+                if (otherWrapper) delete otherWrapper.dataset.open
+              }
             })
-        </script>
-    </body>
+            dropdown.hidden = false
+            chevron.setAttribute('aria-expanded', 'true')
+            wrapper.dataset.open = ''
+          }
+
+          const close = () => {
+            dropdown.hidden = true
+            chevron.setAttribute('aria-expanded', 'false')
+            delete wrapper.dataset.open
+          }
+
+          chevron.addEventListener('click', (e: MouseEvent) => {
+            e.preventDefault()
+            e.stopPropagation()
+            dropdown.hidden ? open() : close()
+          })
+
+          document.addEventListener('click', (e: MouseEvent) => {
+            if (!wrapper.contains(e.target as Node)) close()
+          })
+
+          document.addEventListener('keydown', (e: KeyboardEvent) => {
+            if (e.key === 'Escape' && !dropdown.hidden) {
+              close()
+              chevron.focus()
+            }
+          })
+
+          dropdown.addEventListener('keydown', (e: KeyboardEvent) => {
+            const items = [...dropdown.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+            const idx = items.indexOf(document.activeElement as HTMLElement)
+            if (e.key === 'ArrowDown') {
+              e.preventDefault()
+              items[(idx + 1) % items.length]?.focus()
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault()
+              items[(idx - 1 + items.length) % items.length]?.focus()
+            }
+          })
+
+          chevron.addEventListener('keydown', (e: KeyboardEvent) => {
+            if ((e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') && dropdown.hidden) {
+              e.preventDefault()
+              open()
+              dropdown.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+            }
+          })
+        })
+      })
+    </script>
+  </body>
 </html>
 
 <style is:global>
-    @import '../styles/global.css';
-    @import '../styles/download-button.css';
+  @import '../styles/global.css';
+  @import '../styles/download-button.css';
 </style>

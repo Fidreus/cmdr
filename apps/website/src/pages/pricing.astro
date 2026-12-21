@@ -23,18 +23,18 @@ const allowSandboxInProd = import.meta.env.PUBLIC_PADDLE_ALLOW_SANDBOX === 'true
 // Escape hatch: PUBLIC_PADDLE_ALLOW_SANDBOX=true to intentionally build sandbox checkout (local
 // `pnpm check` website build / e2e against the sandbox creds in a dev `.env`).
 if (paddleToken) {
-    if (import.meta.env.PROD && paddleEnvironment !== 'live' && !allowSandboxInProd) {
-        throw new Error(
-            'Paddle is in sandbox mode for a production build. Set PUBLIC_PADDLE_ENVIRONMENT=live with a ' +
-                'live_ client token, or set PUBLIC_PADDLE_ALLOW_SANDBOX=true to build sandbox checkout on purpose.',
-        )
-    }
-    if (paddleEnvironment === 'live' && !paddleToken.startsWith('live_')) {
-        throw new Error('PUBLIC_PADDLE_ENVIRONMENT=live but PUBLIC_PADDLE_CLIENT_TOKEN is not a live_ token.')
-    }
-    if (paddleEnvironment === 'sandbox' && !paddleToken.startsWith('test_')) {
-        throw new Error('PUBLIC_PADDLE_ENVIRONMENT=sandbox but PUBLIC_PADDLE_CLIENT_TOKEN is not a test_ token.')
-    }
+  if (import.meta.env.PROD && paddleEnvironment !== 'live' && !allowSandboxInProd) {
+    throw new Error(
+      'Paddle is in sandbox mode for a production build. Set PUBLIC_PADDLE_ENVIRONMENT=live with a ' +
+        'live_ client token, or set PUBLIC_PADDLE_ALLOW_SANDBOX=true to build sandbox checkout on purpose.',
+    )
+  }
+  if (paddleEnvironment === 'live' && !paddleToken.startsWith('live_')) {
+    throw new Error('PUBLIC_PADDLE_ENVIRONMENT=live but PUBLIC_PADDLE_CLIENT_TOKEN is not a live_ token.')
+  }
+  if (paddleEnvironment === 'sandbox' && !paddleToken.startsWith('test_')) {
+    throw new Error('PUBLIC_PADDLE_ENVIRONMENT=sandbox but PUBLIC_PADDLE_CLIENT_TOKEN is not a test_ token.')
+  }
 }
 
 // `commercial` is deliberately a NEW env var rather than a reuse of the old subscription or
@@ -43,11 +43,11 @@ if (paddleToken) {
 // number, billed annually, in the subscription case). An unset var leaves the button disabled,
 // which is the safe failure.
 const paddleConfig = {
-    clientToken: paddleToken,
-    environment: paddleEnvironment,
-    priceIds: {
-        commercial: import.meta.env.PUBLIC_PADDLE_PRICE_ID_COMMERCIAL ?? '',
-    },
+  clientToken: paddleToken,
+  environment: paddleEnvironment,
+  priceIds: {
+    commercial: import.meta.env.PUBLIC_PADDLE_PRICE_ID_COMMERCIAL ?? '',
+  },
 }
 const isPaddleConfigured = paddleConfig.clientToken !== ''
 const canBuyCommercial = isPaddleConfigured && paddleConfig.priceIds.commercial !== ''
@@ -55,483 +55,492 @@ const canBuyCommercial = isPaddleConfigured && paddleConfig.priceIds.commercial 
 // FAQ data: single source of truth for both visible cards and ld+json structured data.
 // `answer` is plain text (used in ld+json). `answerHtml` is optional rich HTML for the visible card.
 const faq = [
-    {
-        question: 'What counts as "commercial use"?',
-        answer: "Well, you know. If you're making money (getting a salary, having contracts, etc.) in relation to what you use those files for, that's commercial use. Can be employment, freelancing, consulting. These cases need a Commercial license, which is $59, paid once. Organizing your family photos, copying files for your hobby projects, doing your open source work or volunteering, these are Personal use and Cmdr is 100% free for these things.",
-    },
-    {
-        question: 'Can I use it on multiple machines?',
-        answer: "Yes! Use Cmdr on as many machines as you like with a single Commercial license, as long as you're the only person using it. You can install it on your laptop, desktop, remote debugging VM thing, whatever you like. The license is per person, not per machine.",
-    },
-    {
-        question: 'What happens after my year of updates runs out?',
-        answer: "Nothing breaks. The last version you were entitled to keeps working, for as long as you like, on as many of your machines as you like. If you want to carry on getting new versions, updates are $39 a year. Skip a year and come back later, that's fine too.",
-    },
-    {
-        question: 'Do I pay extra for Cmdr AI?',
-        answer: "Not during the beta: Cmdr AI is free for everyone right now. It runs on an API key you bring from a provider you pick, or fully on-device with a local model. A Pro plan that includes hosted models, so you won't need an API key at all, may come later. The file manager itself stays free for personal use, and a Commercial license bought today keeps Cmdr AI with your own key or the on-device model for as long as your updates run.",
-    },
-    {
-        question: 'Can I see the source code?',
-        answer: "Yes! Cmdr is source-available. You can view the code, learn from it, verify that there are no nasty backdoors or any other weird stuff going on. You just can't reuse or republish the code or the app. The BSL 1.1 license converts to AGPL-3.0 after 3 years, meaning that if the dev gets hit by a bus, you won't end up without updates forever.",
-        answerHtml: 'Yes! Cmdr is <a href="https://github.com/getcmdr/cmdr" target="_blank" rel="noopener noreferrer" class="text-accent-text underline underline-offset-2 hover:text-accent-hover">source-available</a>. You can view the code, learn from it, verify that there are no nasty backdoors or any other weird stuff going on. Just you can\'t reuse/republish the code or the app. The BSL 1.1 license converts to AGPL-3.0 after 3 years, meaning that if the dev gets hit by a bus, you won\'t end up without updates forever.',
-    },
-    {
-        question: 'What if I regret the purchase?',
-        answer: "30-day, no-questions-asked refund. Send an email and you'll get your money back.",
-        answerHtml: '<a href="/refund" class="text-accent-text underline underline-offset-2 hover:text-accent-hover">30-day, no-questions-asked refund</a>. Send an email and you\'ll get your money back.',
-    },
-    {
-        question: 'Do you offer team and enterprise licenses?',
-        answer: 'Yes. For a handful of people, buying Commercial licenses one by one is the quickest route, and each person can use theirs on all of their machines. Once your IT department has to deploy Cmdr, your security team has to sign off on it, or finance wants one invoice against a PO, that\'s an enterprise deal: email sales@getcmdr.com with your headcount and what you need, and you\'ll get a quote back.',
-        answerHtml: 'Yes. For a handful of people, buying Commercial licenses one by one is the quickest route, and each person can use theirs on all of their machines. Once your IT department has to deploy Cmdr, your security team has to sign off on it, or finance wants one invoice against a PO, that\'s an enterprise deal: email <a href="mailto:sales@getcmdr.com" class="text-accent-text underline underline-offset-2 hover:text-accent-hover">sales@getcmdr.com</a> with your headcount and what you need, and you\'ll get a quote back.',
-    },
-    {
-        question: 'Who sells it, and which tax form does our accounts payable team need?',
-        answer: "Paddle sells Cmdr for us as the merchant of record, so a license bought on this page is a purchase from Paddle (Paddle.com Market Ltd, a UK company). Paddle handles the sales tax and VAT, and it's the vendor your accounts payable team sets up, so you don't need a W-9 from us. As a company outside the US, Paddle uses Form W-8BEN-E. Ask Paddle's buyer support at paddle.net for it.",
-        answerHtml: 'Paddle sells Cmdr for us as the merchant of record, so a license bought on this page is a purchase from Paddle (Paddle.com Market Ltd, a UK company). Paddle handles the sales tax and VAT, and it\'s the vendor your accounts payable team sets up, so you don\'t need a W-9 from us. As a company outside the US, Paddle uses Form W-8BEN-E. Ask <a href="https://paddle.net" target="_blank" rel="noopener noreferrer" class="text-accent-text underline underline-offset-2 hover:text-accent-hover">Paddle\'s buyer support</a> for it.',
-    },
-    {
-        question: 'When does support answer?',
-        answer: "Within two business days, Monday to Friday, Stockholm time, and usually sooner. During Swedish holidays and summer breaks, a reply can take up to a week in extreme cases. Write to hello@getcmdr.com.",
-        answerHtml: 'Within two business days, Monday to Friday, Stockholm time, and usually sooner. During Swedish holidays and summer breaks, a reply can take up to a week in extreme cases. Write to <a href="mailto:hello@getcmdr.com" class="text-accent-text underline underline-offset-2 hover:text-accent-hover">hello@getcmdr.com</a>.',
-    },
+  {
+    question: 'What counts as "commercial use"?',
+    answer:
+      "Well, you know. If you're making money (getting a salary, having contracts, etc.) in relation to what you use those files for, that's commercial use. Can be employment, freelancing, consulting. These cases need a Commercial license, which is $59, paid once. Organizing your family photos, copying files for your hobby projects, doing your open source work or volunteering, these are Personal use and Cmdr is 100% free for these things.",
+  },
+  {
+    question: 'Can I use it on multiple machines?',
+    answer:
+      "Yes! Use Cmdr on as many machines as you like with a single Commercial license, as long as you're the only person using it. You can install it on your laptop, desktop, remote debugging VM thing, whatever you like. The license is per person, not per machine.",
+  },
+  {
+    question: 'What happens after my year of updates runs out?',
+    answer:
+      "Nothing breaks. The last version you were entitled to keeps working, for as long as you like, on as many of your machines as you like. If you want to carry on getting new versions, updates are $39 a year. Skip a year and come back later, that's fine too.",
+  },
+  {
+    question: 'Do I pay extra for Cmdr AI?',
+    answer:
+      "Not during the beta: Cmdr AI is free for everyone right now. It runs on an API key you bring from a provider you pick, or fully on-device with a local model. A Pro plan that includes hosted models, so you won't need an API key at all, may come later. The file manager itself stays free for personal use, and a Commercial license bought today keeps Cmdr AI with your own key or the on-device model for as long as your updates run.",
+  },
+  {
+    question: 'Can I see the source code?',
+    answer:
+      "Yes! Cmdr is source-available. You can view the code, learn from it, verify that there are no nasty backdoors or any other weird stuff going on. You just can't reuse or republish the code or the app. The BSL 1.1 license converts to AGPL-3.0 after 3 years, meaning that if the dev gets hit by a bus, you won't end up without updates forever.",
+    answerHtml:
+      'Yes! Cmdr is <a href="https://github.com/getcmdr/cmdr" target="_blank" rel="noopener noreferrer" class="text-accent-text underline underline-offset-2 hover:text-accent-hover">source-available</a>. You can view the code, learn from it, verify that there are no nasty backdoors or any other weird stuff going on. Just you can\'t reuse/republish the code or the app. The BSL 1.1 license converts to AGPL-3.0 after 3 years, meaning that if the dev gets hit by a bus, you won\'t end up without updates forever.',
+  },
+  {
+    question: 'What if I regret the purchase?',
+    answer: "30-day, no-questions-asked refund. Send an email and you'll get your money back.",
+    answerHtml:
+      '<a href="/refund" class="text-accent-text underline underline-offset-2 hover:text-accent-hover">30-day, no-questions-asked refund</a>. Send an email and you\'ll get your money back.',
+  },
+  {
+    question: 'Do you offer team and enterprise licenses?',
+    answer:
+      "Yes. For a handful of people, buying Commercial licenses one by one is the quickest route, and each person can use theirs on all of their machines. Once your IT department has to deploy Cmdr, your security team has to sign off on it, or finance wants one invoice against a PO, that's an enterprise deal: email sales@getcmdr.com with your headcount and what you need, and you'll get a quote back.",
+    answerHtml:
+      'Yes. For a handful of people, buying Commercial licenses one by one is the quickest route, and each person can use theirs on all of their machines. Once your IT department has to deploy Cmdr, your security team has to sign off on it, or finance wants one invoice against a PO, that\'s an enterprise deal: email <a href="mailto:sales@getcmdr.com" class="text-accent-text underline underline-offset-2 hover:text-accent-hover">sales@getcmdr.com</a> with your headcount and what you need, and you\'ll get a quote back.',
+  },
+  {
+    question: 'Who sells it, and which tax form does our accounts payable team need?',
+    answer:
+      "Paddle sells Cmdr for us as the merchant of record, so a license bought on this page is a purchase from Paddle (Paddle.com Market Ltd, a UK company). Paddle handles the sales tax and VAT, and it's the vendor your accounts payable team sets up, so you don't need a W-9 from us. As a company outside the US, Paddle uses Form W-8BEN-E. Ask Paddle's buyer support at paddle.net for it.",
+    answerHtml:
+      'Paddle sells Cmdr for us as the merchant of record, so a license bought on this page is a purchase from Paddle (Paddle.com Market Ltd, a UK company). Paddle handles the sales tax and VAT, and it\'s the vendor your accounts payable team sets up, so you don\'t need a W-9 from us. As a company outside the US, Paddle uses Form W-8BEN-E. Ask <a href="https://paddle.net" target="_blank" rel="noopener noreferrer" class="text-accent-text underline underline-offset-2 hover:text-accent-hover">Paddle\'s buyer support</a> for it.',
+  },
+  {
+    question: 'When does support answer?',
+    answer:
+      'Within two business days, Monday to Friday, Stockholm time, and usually sooner. During Swedish holidays and summer breaks, a reply can take up to a week in extreme cases. Write to hello@getcmdr.com.',
+    answerHtml:
+      'Within two business days, Monday to Friday, Stockholm time, and usually sooner. During Swedish holidays and summer breaks, a reply can take up to a week in extreme cases. Write to <a href="mailto:hello@getcmdr.com" class="text-accent-text underline underline-offset-2 hover:text-accent-hover">hello@getcmdr.com</a>.',
+  },
 ]
 ---
 
 <Layout title="Pricing - Cmdr" description="Cmdr is free for personal use. A commercial license is $59, bought once.">
-    <Header />
-    <main class="mx-auto max-w-5xl px-6 pt-32 pb-24">
-        <!-- Hero -->
-        <PageHeader title="Free for personal use" class="mb-10">
-            Use Cmdr at home without paying a cent. For work, one payment of $59 and it's yours.
-        </PageHeader>
+  <Header />
+  <main class="mx-auto max-w-5xl px-6 pt-32 pb-24">
+    <!-- Hero -->
+    <PageHeader title="Free for personal use" class="mb-10">
+      Use Cmdr at home without paying a cent. For work, one payment of $59 and it's yours.
+    </PageHeader>
 
-        <!-- Download Button -->
-        <div class="mb-16">
-            <DownloadButton variant="pricing" />
-            <p class="mt-3 text-sm text-text-tertiary">{platformLine} · Source-available (BSL 1.1)</p>
-        </div>
+    <!-- Download Button -->
+    <div class="mb-16">
+      <DownloadButton variant="pricing" />
+      <p class="mt-3 text-sm text-text-tertiary">{platformLine} · Source-available (BSL 1.1)</p>
+    </div>
 
-        <!-- Pricing Cards -->
-        <!-- `data-visual` is the anchor for the committed visual baseline (e2e/visual.spec.ts); the
+    <!-- Pricing Cards -->
+    <!-- `data-visual` is the anchor for the committed visual baseline (e2e/visual.spec.ts); the
              tier grid is shot on its own so copy changes elsewhere on the page don't churn it. -->
-        <div data-visual="pricing-tiers" class="mb-8 grid gap-6 md:grid-cols-3">
-            <!-- Personal (Free) -->
-            <div class="flex flex-col rounded-2xl border border-border bg-surface p-6">
-                <div class="mb-4">
-                    <h2 class="text-lg font-semibold text-text-primary">Personal</h2>
-                    <p class="text-sm text-text-tertiary">For hobbyists and side projects</p>
-                </div>
-                <div class="mb-6">
-                    <span class="text-3xl font-bold text-text-primary">Free</span>
-                </div>
-                <ul class="mb-6 space-y-2 text-sm text-text-secondary">
-                    <li class="flex items-start gap-2">
-                        <span class="text-accent-text">✓</span>
-                        The whole file manager
-                    </li>
-                    <li class="flex items-start gap-2">
-                        <span class="text-accent-text">✓</span>
-                        Cmdr AI, free during the beta
-                    </li>
-                    <li class="flex items-start gap-2">
-                        <span class="text-accent-text">✓</span>
-                        Unlimited machines
-                    </li>
-                    <li class="flex items-start gap-2">
-                        <span class="text-accent-text">✓</span>
-                        Automatic updates
-                    </li>
-                    <li class="flex items-start gap-2">
-                        <span class="text-text-tertiary">✗</span>
-                        <span class="text-text-tertiary">Commercial use</span>
-                    </li>
-                </ul>
-                <div class="mt-auto py-2 text-center text-sm text-text-tertiary">Download and use it</div>
-            </div>
+    <div data-visual="pricing-tiers" class="mb-8 grid gap-6 md:grid-cols-3">
+      <!-- Personal (Free) -->
+      <div class="flex flex-col rounded-2xl border border-border bg-surface p-6">
+        <div class="mb-4">
+          <h2 class="text-lg font-semibold text-text-primary">Personal</h2>
+          <p class="text-sm text-text-tertiary">For hobbyists and side projects</p>
+        </div>
+        <div class="mb-6">
+          <span class="text-3xl font-bold text-text-primary">Free</span>
+        </div>
+        <ul class="mb-6 space-y-2 text-sm text-text-secondary">
+          <li class="flex items-start gap-2">
+            <span class="text-accent-text">✓</span>
+            The whole file manager
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-accent-text">✓</span>
+            Cmdr AI, free during the beta
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-accent-text">✓</span>
+            Unlimited machines
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-accent-text">✓</span>
+            Automatic updates
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-text-tertiary">✗</span>
+            <span class="text-text-tertiary">Commercial use</span>
+          </li>
+        </ul>
+        <div class="mt-auto py-2 text-center text-sm text-text-tertiary">Download and use it</div>
+      </div>
 
-            <!-- Commercial -->
-            <div class="flex flex-col rounded-2xl border-2 border-accent bg-surface p-6 shadow-lg">
-                <div class="mb-4">
-                    <h2 class="text-lg font-semibold text-text-primary">Commercial</h2>
-                    <p class="text-sm text-text-tertiary">For work use</p>
-                </div>
-                <div class="mb-6">
-                    <span class="text-3xl font-bold text-text-primary">$59</span>
-                    <span class="text-text-tertiary"> once</span>
-                    <div class="mt-1 text-xs text-text-tertiary">Then $39/year to keep getting updates</div>
-                </div>
-                <ul class="mb-6 space-y-2 text-sm text-text-secondary">
-                    <li class="flex items-start gap-2">
-                        <span class="text-accent-text">✓</span>
-                        All features, Cmdr AI included
-                    </li>
-                    <li class="flex items-start gap-2">
-                        <span class="text-accent-text">✓</span>
-                        <strong class="text-text-primary">Commercial use</strong>
-                    </li>
-                    <li class="flex items-start gap-2">
-                        <span class="text-accent-text">✓</span>
-                        Per user, your own devices
-                    </li>
-                    <li class="flex items-start gap-2">
-                        <span class="text-accent-text">✓</span>
-                        One year of updates included
-                    </li>
-                    <li class="flex items-start gap-2">
-                        <span class="text-accent-text">✓</span>
-                        Your last version stays yours, forever
-                    </li>
-                </ul>
-                <p class="mb-6 rounded-lg border border-border-subtle bg-background p-3 text-xs text-text-secondary">
-                    Ready for your security review: every line is readable on <a
-                        href="https://github.com/getcmdr/cmdr"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="text-accent-text underline underline-offset-2 hover:text-accent-hover">GitHub</a
-                    >, the <a
-                        href="/trust"
-                        class="text-accent-text underline underline-offset-2 hover:text-accent-hover">trust page</a
-                    > answers the usual security questions, and the BSL 1.1 license turns into AGPL-3.0 after three years, so a one-person project can't
-                    strand your team.
-                </p>
-                <button
-                    type="button"
-                    data-paddle-price="commercial"
-                    disabled={!canBuyCommercial}
-                    class="mt-auto block w-full cursor-pointer rounded-lg bg-accent py-2 text-center text-sm font-medium text-accent-contrast transition-all duration-200 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                    Buy commercial license
-                </button>
-            </div>
+      <!-- Commercial -->
+      <div class="flex flex-col rounded-2xl border-2 border-accent bg-surface p-6 shadow-lg">
+        <div class="mb-4">
+          <h2 class="text-lg font-semibold text-text-primary">Commercial</h2>
+          <p class="text-sm text-text-tertiary">For work use</p>
+        </div>
+        <div class="mb-6">
+          <span class="text-3xl font-bold text-text-primary">$59</span>
+          <span class="text-text-tertiary"> once</span>
+          <div class="mt-1 text-xs text-text-tertiary">Then $39/year to keep getting updates</div>
+        </div>
+        <ul class="mb-6 space-y-2 text-sm text-text-secondary">
+          <li class="flex items-start gap-2">
+            <span class="text-accent-text">✓</span>
+            All features, Cmdr AI included
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-accent-text">✓</span>
+            <strong class="text-text-primary">Commercial use</strong>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-accent-text">✓</span>
+            Per user, your own devices
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-accent-text">✓</span>
+            One year of updates included
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-accent-text">✓</span>
+            Your last version stays yours, forever
+          </li>
+        </ul>
+        <p class="mb-6 rounded-lg border border-border-subtle bg-background p-3 text-xs text-text-secondary">
+          Ready for your security review: every line is readable on
+          <a
+            href="https://github.com/getcmdr/cmdr"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-accent-text underline underline-offset-2 hover:text-accent-hover"
+            >GitHub</a
+          >, the
+          <a href="/trust" class="text-accent-text underline underline-offset-2 hover:text-accent-hover">trust page</a>
+          answers the usual security questions, and the BSL 1.1 license turns into AGPL-3.0 after three years, so a
+          one-person project can't strand your team.
+        </p>
+        <button
+          type="button"
+          data-paddle-price="commercial"
+          disabled={!canBuyCommercial}
+          class="mt-auto block w-full cursor-pointer rounded-lg bg-accent py-2 text-center text-sm font-medium text-accent-contrast transition-all duration-200 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Buy commercial license
+        </button>
+      </div>
 
-            <!-- Enterprise: a tier with no number, on purpose. ❌ Don't add a price, a seat
+      <!-- Enterprise: a tier with no number, on purpose. ❌ Don't add a price, a seat
                  threshold, or a list of what a deal includes: each one is something a buyer
                  negotiates down from, and with one deal ever closed there is nothing to anchor
                  them against. The bullets below describe who this is FOR (a buyer recognizing
                  their own situation), never what they get. The word "Enterprise" is load-bearing:
                  it's what a procurement reader and a site search both scan for. -->
-            <div class="flex flex-col rounded-2xl border border-border bg-surface p-6">
-                <div class="mb-4">
-                    <h2 class="text-lg font-semibold text-text-primary">Enterprise</h2>
-                    <p class="text-sm text-text-tertiary">For larger teams and organizations</p>
-                </div>
-                <div class="mb-6">
-                    <span class="text-3xl font-bold text-text-primary">Let's talk</span>
-                </div>
-                <ul class="mb-6 space-y-2 text-sm text-text-secondary">
-                    <li class="flex items-start gap-2">
-                        <span class="text-accent-text">✓</span>
-                        Everything in Commercial
-                    </li>
-                    <li class="flex items-start gap-2">
-                        <span class="text-accent-text">✓</span>
-                        Your IT department deploys it
-                    </li>
-                    <li class="flex items-start gap-2">
-                        <span class="text-accent-text">✓</span>
-                        Your security team reviews it
-                    </li>
-                    <li class="flex items-start gap-2">
-                        <span class="text-accent-text">✓</span>
-                        One contract, one invoice, your PO
-                    </li>
-                </ul>
-                <a
-                    href="mailto:sales@getcmdr.com?subject=Cmdr%20for%20our%20team"
-                    class="mt-auto block w-full rounded-lg border border-border py-2 text-center text-sm font-medium text-text-primary transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                >
-                    Email sales@getcmdr.com
-                </a>
-            </div>
+      <div class="flex flex-col rounded-2xl border border-border bg-surface p-6">
+        <div class="mb-4">
+          <h2 class="text-lg font-semibold text-text-primary">Enterprise</h2>
+          <p class="text-sm text-text-tertiary">For larger teams and organizations</p>
         </div>
-
-        <!-- The beta note leaves room for a Pro plan later without anyone feeling rug-pulled: say it
-             here, on the page people screenshot. "May come later", never a date: none is promised.
-             `docs/business/pricing.md` § The live tiers. -->
-        <p class="mx-auto mb-16 max-w-3xl text-center text-sm text-text-tertiary">
-            Cmdr AI is free for everyone while Cmdr is in beta, on your own API key or fully on-device. A Pro plan with
-            hosted models included, so you won't need an API key, may come later. The file manager itself stays free for
-            personal use.
-        </p>
-
-        <!-- FAQ Section: ld+json and visible cards both render from the `faq` array in frontmatter -->
-        <script type="application/ld+json" set:html={JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
-            "mainEntity": faq.map(({ question, answer }) => ({
-                "@type": "Question",
-                "name": question,
-                "acceptedAnswer": { "@type": "Answer", "text": answer },
-            })),
-        })} />
-        <section>
-            <h2 class="mb-8 text-2xl font-bold text-text-primary">
-                Frequently asked questions
-            </h2>
-
-            <div class="grid gap-6 md:grid-cols-2">
-                {faq.map(({ question, answer, answerHtml }) => (
-                    <div class="rounded-lg border border-border-subtle bg-surface p-5">
-                        <h3 class="mb-2 font-semibold text-text-primary">{question}</h3>
-                        <p class="text-text-secondary" set:html={answerHtml ?? answer} />
-                    </div>
-                ))}
-            </div>
-        </section>
-    </main>
-    <Footer />
-
-    {/* Organization name modal for commercial checkouts */}
-    <div id="org-name-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="org-modal-title">
-        <div class="relative mx-4 w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-2xl">
-            <button
-                type="button"
-                id="org-modal-close"
-                class="absolute top-4 right-4 rounded-sm text-text-tertiary transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                aria-label="Close"
-            >
-                <svg class="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
-
-            <div class="mb-1 text-xs font-medium tracking-wide text-accent-text uppercase">
-                Step 1 of 2
-            </div>
-            <h2 id="org-modal-title" class="mb-2 text-xl font-semibold text-text-primary">
-                Company details
-            </h2>
-            <p class="mb-6 text-sm text-text-secondary">
-                Cmdr shows this name as your license holder. If you add a VAT number at checkout, we'll use the business name you enter there instead.
-            </p>
-
-            <div class="mb-4">
-                <label for="org-name-input" class="mb-2 block text-sm font-medium text-text-primary">
-                    Company name
-                </label>
-                <input
-                    type="text"
-                    id="org-name-input"
-                    name="organization"
-                    autocomplete="organization"
-                    maxlength="500"
-                    aria-describedby="org-name-hint"
-                    placeholder="Example: Acme Inc."
-                    class="w-full rounded-lg border border-border bg-background px-4 py-3 text-text-primary placeholder-text-tertiary transition-colors focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                />
-                {/* Autofill can drop an email address here, and the license would carry it as the company name. */}
-                <p id="org-name-hint" class="mt-2 hidden text-sm text-warning" aria-live="polite">
-                    That looks like an email address. Enter your company's name here.
-                </p>
-            </div>
-
-            <div class="mb-6">
-                <label for="org-email-input" class="mb-2 block text-sm font-medium text-text-primary">
-                    Email
-                </label>
-                <input
-                    type="email"
-                    id="org-email-input"
-                    name="email"
-                    autocomplete="email"
-                    placeholder="Example: you@acme.com"
-                    class="w-full rounded-lg border border-border bg-background px-4 py-3 text-text-primary placeholder-text-tertiary transition-colors focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                />
-            </div>
-
-            <button
-                type="button"
-                id="org-modal-continue"
-                class="w-full cursor-pointer rounded-lg bg-accent py-3 text-center font-medium text-accent-contrast transition-all duration-200 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary disabled:cursor-not-allowed disabled:opacity-50"
-            >
-                Continue to payment
-            </button>
-
-            <p class="mt-4 text-center text-xs text-warning">
-                <strong>Need your company address on the invoice?<br /> Click "Add VAT number" before entering your card details.</strong>
-            </p>
+        <div class="mb-6">
+          <span class="text-3xl font-bold text-text-primary">Let's talk</span>
         </div>
+        <ul class="mb-6 space-y-2 text-sm text-text-secondary">
+          <li class="flex items-start gap-2">
+            <span class="text-accent-text">✓</span>
+            Everything in Commercial
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-accent-text">✓</span>
+            Your IT department deploys it
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-accent-text">✓</span>
+            Your security team reviews it
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-accent-text">✓</span>
+            One contract, one invoice, your PO
+          </li>
+        </ul>
+        <a
+          href="mailto:sales@getcmdr.com?subject=Cmdr%20for%20our%20team"
+          class="mt-auto block w-full rounded-lg border border-border py-2 text-center text-sm font-medium text-text-primary transition-colors hover:bg-surface-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          Email sales@getcmdr.com
+        </a>
+      </div>
     </div>
 
-    {/* Paddle checkout integration - config passed via data attribute */}
-    {
-        isPaddleConfigured && (
-            <div id="paddle-config" data-config={JSON.stringify(paddleConfig)} class="hidden" />
-        )
-    }
-    {isPaddleConfigured && <script src="https://cdn.paddle.com/paddle/v2/paddle.js" is:inline async />}
-    {
-        isPaddleConfigured && (
-            <script is:inline>
-                ;(function () {
-                    const configEl = document.getElementById('paddle-config')
-                    if (!configEl) return
-                    const paddleConfig = JSON.parse(configEl.dataset.config)
+    <!-- The beta note leaves room for a Pro plan later without anyone feeling rug-pulled: say it
+             here, on the page people screenshot. "May come later", never a date: none is promised.
+             `docs/business/pricing.md` § The live tiers. -->
+    <p class="mx-auto mb-16 max-w-3xl text-center text-sm text-text-tertiary">
+      Cmdr AI is free for everyone while Cmdr is in beta, on your own API key or fully on-device. A Pro plan with hosted
+      models included, so you won't need an API key, may come later. The file manager itself stays free for personal
+      use.
+    </p>
 
-                    function initPaddle() {
-                        if (paddleConfig.environment === 'sandbox') {
-                            window.Paddle.Environment.set('sandbox')
-                        }
-                        window.Paddle.Initialize({ token: paddleConfig.clientToken })
-                    }
+    <!-- FAQ Section: ld+json and visible cards both render from the `faq` array in frontmatter -->
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: faq.map(({ question, answer }) => ({
+          '@type': 'Question',
+          name: question,
+          acceptedAnswer: { '@type': 'Answer', text: answer },
+        })),
+      })}
+    />
+    <section>
+      <h2 class="mb-8 text-2xl font-bold text-text-primary">Frequently asked questions</h2>
 
-                    // Wait for Paddle.js to load (it may arrive after this inline script)
-                    if (window.Paddle) {
-                        initPaddle()
-                    } else {
-                        document.querySelector('script[src*="paddle.js"]').addEventListener('load', initPaddle)
-                    }
+      <div class="grid gap-6 md:grid-cols-2">
+        {faq.map(({ question, answer, answerHtml }) => <div
+          class="rounded-lg border border-border-subtle bg-surface p-5"
+        >
+          <h3 class="mb-2 font-semibold text-text-primary">{question}</h3>
+          <p class="text-text-secondary" set:html={answerHtml ?? answer} />
+        </div>)}
+      </div>
+    </section>
+  </main>
+  <Footer />
 
-                    // Modal elements
-                    const modal = document.getElementById('org-name-modal')
-                    const modalNameInput = document.getElementById('org-name-input')
-                    const modalEmailInput = document.getElementById('org-email-input')
-                    const modalClose = document.getElementById('org-modal-close')
-                    const modalContinue = document.getElementById('org-modal-continue')
-                    const modalNameHint = document.getElementById('org-name-hint')
+  {/* Organization name modal for commercial checkouts */}
+  <div
+    id="org-name-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="org-modal-title"
+  >
+    <div class="relative mx-4 w-full max-w-md rounded-2xl border border-border bg-surface p-6 shadow-2xl">
+      <button
+        type="button"
+        id="org-modal-close"
+        class="absolute top-4 right-4 rounded-sm text-text-tertiary transition-colors hover:text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        aria-label="Close"
+      >
+        <svg class="size-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
 
-                    // An email address in the company field (often autofill's doing) would be signed into
-                    // the license as the company name, so it holds the checkout back until fixed.
-                    function looksLikeEmail(value) {
-                        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
-                    }
+      <div class="mb-1 text-xs font-medium tracking-wide text-accent-text uppercase">Step 1 of 2</div>
+      <h2 id="org-modal-title" class="mb-2 text-xl font-semibold text-text-primary">Company details</h2>
+      <p class="mb-6 text-sm text-text-secondary">
+        Cmdr shows this name as your license holder. If you add a VAT number at checkout, we'll use the business name
+        you enter there instead.
+      </p>
 
-                    // Track which price is being purchased
-                    let pendingPriceId = null
-                    let triggerButton = null
+      <div class="mb-4">
+        <label for="org-name-input" class="mb-2 block text-sm font-medium text-text-primary"> Company name </label>
+        <input
+          type="text"
+          id="org-name-input"
+          name="organization"
+          autocomplete="organization"
+          maxlength="500"
+          aria-describedby="org-name-hint"
+          placeholder="Example: Acme Inc."
+          class="w-full rounded-lg border border-border bg-background px-4 py-3 text-text-primary placeholder-text-tertiary transition-colors focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        />
+        {/* Autofill can drop an email address here, and the license would carry it as the company name. */}
+        <p id="org-name-hint" class="mt-2 hidden text-sm text-warning" aria-live="polite">
+          That looks like an email address. Enter your company's name here.
+        </p>
+      </div>
 
-                    // Focus trap for modal
-                    var focusableSelector = 'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      <div class="mb-6">
+        <label for="org-email-input" class="mb-2 block text-sm font-medium text-text-primary"> Email </label>
+        <input
+          type="email"
+          id="org-email-input"
+          name="email"
+          autocomplete="email"
+          placeholder="Example: you@acme.com"
+          class="w-full rounded-lg border border-border bg-background px-4 py-3 text-text-primary placeholder-text-tertiary transition-colors focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        />
+      </div>
 
-                    function trapFocus(e) {
-                        if (e.key !== 'Tab' || modal.classList.contains('hidden')) return
-                        var focusable = modal.querySelectorAll(focusableSelector)
-                        var first = focusable[0]
-                        var last = focusable[focusable.length - 1]
-                        if (e.shiftKey) {
-                            if (document.activeElement === first) {
-                                e.preventDefault()
-                                last.focus()
-                            }
-                        } else {
-                            if (document.activeElement === last) {
-                                e.preventDefault()
-                                first.focus()
-                            }
-                        }
-                    }
+      <button
+        type="button"
+        id="org-modal-continue"
+        class="w-full cursor-pointer rounded-lg bg-accent py-3 text-center font-medium text-accent-contrast transition-all duration-200 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Continue to payment
+      </button>
 
-                    function showModal() {
-                        modal.classList.remove('hidden')
-                        modal.classList.add('flex')
-                        modalNameInput.value = ''
-                        modalEmailInput.value = ''
-                        modalNameInput.focus()
-                        updateContinueButton()
-                        document.addEventListener('keydown', trapFocus)
-                    }
+      <p class="mt-4 text-center text-xs text-warning">
+        <strong
+          >Need your company address on the invoice?<br />
+          Click "Add VAT number" before entering your card details.</strong
+        >
+      </p>
+    </div>
+  </div>
 
-                    function updateContinueButton() {
-                        const name = modalNameInput.value.trim()
-                        const nameIsEmail = looksLikeEmail(name)
-                        modalNameHint.classList.toggle('hidden', !nameIsEmail)
-                        modalNameInput.setAttribute('aria-invalid', nameIsEmail ? 'true' : 'false')
-                        const hasEmail = modalEmailInput.value.trim().length > 0
-                        modalContinue.disabled = name.length === 0 || nameIsEmail || !hasEmail
-                    }
+  {/* Paddle checkout integration - config passed via data attribute */}
+  {isPaddleConfigured && <div id="paddle-config" data-config={JSON.stringify(paddleConfig)} class="hidden" />}
+  {isPaddleConfigured && <script src="https://cdn.paddle.com/paddle/v2/paddle.js" is:inline async />}
+  {isPaddleConfigured && <script is:inline>
+    ;(function () {
+      const configEl = document.getElementById('paddle-config')
+      if (!configEl) return
+      const paddleConfig = JSON.parse(configEl.dataset.config)
 
-                    function hideModal() {
-                        modal.classList.add('hidden')
-                        modal.classList.remove('flex')
-                        document.removeEventListener('keydown', trapFocus)
-                        if (triggerButton) triggerButton.focus()
-                        pendingPriceId = null
-                        triggerButton = null
-                    }
+      function initPaddle() {
+        if (paddleConfig.environment === 'sandbox') {
+          window.Paddle.Environment.set('sandbox')
+        }
+        window.Paddle.Initialize({ token: paddleConfig.clientToken })
+      }
 
-                    function openPaddleCheckout(priceId, businessName, email) {
-                        const checkoutOptions = {
-                            items: [{ priceId: priceId }],
-                        }
+      // Wait for Paddle.js to load (it may arrive after this inline script)
+      if (window.Paddle) {
+        initPaddle()
+      } else {
+        document.querySelector('script[src*="paddle.js"]').addEventListener('load', initPaddle)
+      }
 
-                        // Add customer info for commercial purchases
-                        if (email) {
-                            checkoutOptions.customer = {
-                                email: email,
-                            }
-                        }
+      // Modal elements
+      const modal = document.getElementById('org-name-modal')
+      const modalNameInput = document.getElementById('org-name-input')
+      const modalEmailInput = document.getElementById('org-email-input')
+      const modalClose = document.getElementById('org-modal-close')
+      const modalContinue = document.getElementById('org-modal-continue')
+      const modalNameHint = document.getElementById('org-name-hint')
 
-                        // Pass org name via customData - will be included in webhook
-                        if (businessName) {
-                            checkoutOptions.customData = {
-                                organizationName: businessName,
-                            }
-                        }
+      // An email address in the company field (often autofill's doing) would be signed into
+      // the license as the company name, so it holds the checkout back until fixed.
+      function looksLikeEmail(value) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+      }
 
-                        window.Paddle.Checkout.open(checkoutOptions)
-                    }
+      // Track which price is being purchased
+      let pendingPriceId = null
+      let triggerButton = null
 
-                    // Handle buy button clicks: all plans go through the org name modal
-                    document.querySelectorAll('[data-paddle-price]').forEach(function (button) {
-                        button.addEventListener('click', function () {
-                            const priceKey = button.dataset.paddlePrice
-                            const priceId = paddleConfig.priceIds[priceKey]
-                            if (!priceId) return
+      // Focus trap for modal
+      var focusableSelector = 'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-                            pendingPriceId = priceId
-                            triggerButton = button
-                            showModal()
-                        })
-                    })
+      function trapFocus(e) {
+        if (e.key !== 'Tab' || modal.classList.contains('hidden')) return
+        var focusable = modal.querySelectorAll(focusableSelector)
+        var first = focusable[0]
+        var last = focusable[focusable.length - 1]
+        if (e.shiftKey) {
+          if (document.activeElement === first) {
+            e.preventDefault()
+            last.focus()
+          }
+        } else {
+          if (document.activeElement === last) {
+            e.preventDefault()
+            first.focus()
+          }
+        }
+      }
 
-                    // Modal close button
-                    modalClose.addEventListener('click', hideModal)
+      function showModal() {
+        modal.classList.remove('hidden')
+        modal.classList.add('flex')
+        modalNameInput.value = ''
+        modalEmailInput.value = ''
+        modalNameInput.focus()
+        updateContinueButton()
+        document.addEventListener('keydown', trapFocus)
+      }
 
-                    // Click outside modal to close
-                    modal.addEventListener('click', function (e) {
-                        if (e.target === modal) {
-                            hideModal()
-                        }
-                    })
+      function updateContinueButton() {
+        const name = modalNameInput.value.trim()
+        const nameIsEmail = looksLikeEmail(name)
+        modalNameHint.classList.toggle('hidden', !nameIsEmail)
+        modalNameInput.setAttribute('aria-invalid', nameIsEmail ? 'true' : 'false')
+        const hasEmail = modalEmailInput.value.trim().length > 0
+        modalContinue.disabled = name.length === 0 || nameIsEmail || !hasEmail
+      }
 
-                    // Escape key to close modal
-                    document.addEventListener('keydown', function (e) {
-                        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
-                            hideModal()
-                        }
-                    })
+      function hideModal() {
+        modal.classList.add('hidden')
+        modal.classList.remove('flex')
+        document.removeEventListener('keydown', trapFocus)
+        if (triggerButton) triggerButton.focus()
+        pendingPriceId = null
+        triggerButton = null
+      }
 
-                    // Continue button - open Paddle with business name and email
-                    modalContinue.addEventListener('click', function () {
-                        const orgName = modalNameInput.value.trim()
-                        const email = modalEmailInput.value.trim()
-                        if (!orgName || looksLikeEmail(orgName) || !email || !pendingPriceId) return
+      function openPaddleCheckout(priceId, businessName, email) {
+        const checkoutOptions = {
+          items: [{ priceId: priceId }],
+        }
 
-                        const priceIdToUse = pendingPriceId
-                        hideModal()
-                        openPaddleCheckout(priceIdToUse, orgName, email)
-                    })
+        // Add customer info for commercial purchases
+        if (email) {
+          checkoutOptions.customer = {
+            email: email,
+          }
+        }
 
-                    // Enter key in inputs to continue
-                    modalNameInput.addEventListener('keydown', function (e) {
-                        if (e.key === 'Enter') {
-                            modalEmailInput.focus()
-                        }
-                    })
-                    modalEmailInput.addEventListener('keydown', function (e) {
-                        if (e.key === 'Enter' && !modalContinue.disabled) {
-                            modalContinue.click()
-                        }
-                    })
+        // Pass org name via customData - will be included in webhook
+        if (businessName) {
+          checkoutOptions.customData = {
+            organizationName: businessName,
+          }
+        }
 
-                    // Update continue button state when inputs change
-                    modalNameInput.addEventListener('input', updateContinueButton)
-                    modalEmailInput.addEventListener('input', updateContinueButton)
-                    modalContinue.disabled = true
-                })()
-            </script>
-        )
-    }
+        window.Paddle.Checkout.open(checkoutOptions)
+      }
+
+      // Handle buy button clicks: all plans go through the org name modal
+      document.querySelectorAll('[data-paddle-price]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          const priceKey = button.dataset.paddlePrice
+          const priceId = paddleConfig.priceIds[priceKey]
+          if (!priceId) return
+
+          pendingPriceId = priceId
+          triggerButton = button
+          showModal()
+        })
+      })
+
+      // Modal close button
+      modalClose.addEventListener('click', hideModal)
+
+      // Click outside modal to close
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) {
+          hideModal()
+        }
+      })
+
+      // Escape key to close modal
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+          hideModal()
+        }
+      })
+
+      // Continue button - open Paddle with business name and email
+      modalContinue.addEventListener('click', function () {
+        const orgName = modalNameInput.value.trim()
+        const email = modalEmailInput.value.trim()
+        if (!orgName || looksLikeEmail(orgName) || !email || !pendingPriceId) return
+
+        const priceIdToUse = pendingPriceId
+        hideModal()
+        openPaddleCheckout(priceIdToUse, orgName, email)
+      })
+
+      // Enter key in inputs to continue
+      modalNameInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          modalEmailInput.focus()
+        }
+      })
+      modalEmailInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !modalContinue.disabled) {
+          modalContinue.click()
+        }
+      })
+
+      // Update continue button state when inputs change
+      modalNameInput.addEventListener('input', updateContinueButton)
+      modalEmailInput.addEventListener('input', updateContinueButton)
+      modalContinue.disabled = true
+    })()
+  </script>}
 </Layout>

@@ -13,6 +13,9 @@
   "printWidth": 120,
   "proseWrap": "always",
   "sortPackageJson": false,
+  "astro": {
+    "compressHTML": "html"
+  },
   "ignorePatterns": [
     "node_modules/",
     "vendor/",

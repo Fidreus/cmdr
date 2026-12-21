@@ -18,144 +18,144 @@ const htmlContent = renderChangelog(releasesOnly)
 ---
 
 <Layout title="Changelog - Cmdr" description="All notable changes to Cmdr, version by version.">
-    <Header />
-    <main class="mx-auto max-w-4xl px-6 pt-32 pb-24">
-        <header class="mb-12">
-            <h1 class="mb-4 text-4xl font-bold tracking-tight text-text-primary">Changelog</h1>
-            <p class="text-text-secondary">
-                All notable changes to Cmdr are documented here. The format is based on
-                <a
-                    href="https://keepachangelog.com/en/1.1.0/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="text-accent-text underline underline-offset-2 hover:text-accent-hover"
-                    >keep a changelog</a
-                >.
-            </p>
-        </header>
+  <Header />
+  <main class="mx-auto max-w-4xl px-6 pt-32 pb-24">
+    <header class="mb-12">
+      <h1 class="mb-4 text-4xl font-bold tracking-tight text-text-primary">Changelog</h1>
+      <p class="text-text-secondary">
+        All notable changes to Cmdr are documented here. The format is based on
+        <a
+          href="https://keepachangelog.com/en/1.1.0/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-accent-text underline underline-offset-2 hover:text-accent-hover"
+          >keep a changelog</a
+        >.
+      </p>
+    </header>
 
-        <article class="changelog-content" set:html={htmlContent} />
+    <article class="changelog-content" set:html={htmlContent} />
 
-        <div class="mt-16">
-            <NewsletterInlineWrapper label="Want to know when new versions drop?" />
-        </div>
-    </main>
-    <Footer />
+    <div class="mt-16">
+      <NewsletterInlineWrapper label="Want to know when new versions drop?" />
+    </div>
+  </main>
+  <Footer />
 </Layout>
 
 <style>
-    .changelog-content {
-        font-family: var(--font-mono) monospace;
-        font-size: 0.875rem;
-        line-height: 1.75;
-    }
+  .changelog-content {
+    font-family: var(--font-mono) monospace;
+    font-size: 0.875rem;
+    line-height: 1.75;
+  }
 
-    .changelog-content :global(h2) {
-        margin-top: 3rem;
-        margin-bottom: 1rem;
-        padding-bottom: 0.5rem;
-        border-bottom: 1px solid var(--color-border);
-        font-size: 1.25rem;
-        font-weight: 600;
-        color: var(--color-accent-text);
-        /* The fixed header would cover a release anchor's heading after a jump. */
-        scroll-margin-top: 6rem;
-    }
+  .changelog-content :global(h2) {
+    margin-top: 3rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--color-accent-text);
+    /* The fixed header would cover a release anchor's heading after a jump. */
+    scroll-margin-top: 6rem;
+  }
 
-    .changelog-content :global(h2:first-of-type) {
-        margin-top: 0;
-    }
+  .changelog-content :global(h2:first-of-type) {
+    margin-top: 0;
+  }
 
-    .changelog-content :global(h3) {
-        margin-top: 1.5rem;
-        margin-bottom: 0.75rem;
-        font-size: 1rem;
-        font-weight: 600;
-        color: var(--color-text-primary);
-    }
+  .changelog-content :global(h3) {
+    margin-top: 1.5rem;
+    margin-bottom: 0.75rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
 
-    .changelog-content :global(h4) {
-        margin-top: 1.25rem;
-        margin-bottom: 0.5rem;
-        font-size: 0.875rem;
-        font-weight: 600;
-        color: var(--color-text-secondary);
-    }
+  .changelog-content :global(h4) {
+    margin-top: 1.25rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+  }
 
-    .changelog-content :global(p) {
-        margin-bottom: 1rem;
-        color: var(--color-text-secondary);
-    }
+  .changelog-content :global(p) {
+    margin-bottom: 1rem;
+    color: var(--color-text-secondary);
+  }
 
-    .changelog-content :global(ul) {
-        margin-bottom: 1rem;
-        padding-left: 1.5rem;
-        list-style-type: disc;
-    }
+  .changelog-content :global(ul) {
+    margin-bottom: 1rem;
+    padding-left: 1.5rem;
+    list-style-type: disc;
+  }
 
-    /* Ordered lists (the per-release highlight list in each lead). Tailwind's Preflight
+  /* Ordered lists (the per-release highlight list in each lead). Tailwind's Preflight
        resets list markers, and the `ul` rule above only restores them for bullet lists,
        so an `ol` needs its own rule or its numbers vanish. */
-    .changelog-content :global(ol) {
-        margin-bottom: 1rem;
-        padding-left: 1.5rem;
-        list-style-type: decimal;
-    }
+  .changelog-content :global(ol) {
+    margin-bottom: 1rem;
+    padding-left: 1.5rem;
+    list-style-type: decimal;
+  }
 
-    .changelog-content :global(li) {
-        margin-bottom: 0.5rem;
-        color: var(--color-text-secondary);
-    }
+  .changelog-content :global(li) {
+    margin-bottom: 0.5rem;
+    color: var(--color-text-secondary);
+  }
 
-    .changelog-content :global(a) {
-        color: var(--color-accent-text);
-        text-decoration: underline;
-        text-underline-offset: 2px;
-        transition: color 0.2s;
-    }
+  .changelog-content :global(a) {
+    color: var(--color-accent-text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    transition: color 0.2s;
+  }
 
-    .changelog-content :global(a:hover) {
-        color: var(--color-accent-hover);
-    }
+  .changelog-content :global(a:hover) {
+    color: var(--color-accent-hover);
+  }
 
-    .changelog-content :global(strong) {
-        color: var(--color-text-primary);
-        font-weight: 600;
-    }
+  .changelog-content :global(strong) {
+    color: var(--color-text-primary);
+    font-weight: 600;
+  }
 
-    .changelog-content :global(code) {
-        padding: 0.125rem 0.375rem;
-        background: var(--color-surface);
-        border-radius: 0.25rem;
-        font-size: 0.875em;
-    }
+  .changelog-content :global(code) {
+    padding: 0.125rem 0.375rem;
+    background: var(--color-surface);
+    border-radius: 0.25rem;
+    font-size: 0.875em;
+  }
 
-    .changelog-content :global(hr) {
-        margin: 2rem 0;
-        border: none;
-        border-top: 1px solid var(--color-border);
-    }
+  .changelog-content :global(hr) {
+    margin: 2rem 0;
+    border: none;
+    border-top: 1px solid var(--color-border);
+  }
 
-    /* Collapsible details/summary styling */
-    .changelog-content :global(details) {
-        margin-top: 2rem;
-        padding: 1rem 1.5rem;
-        background: var(--color-surface);
-        border: 1px solid var(--color-border);
-        border-radius: 0.75rem;
-    }
+  /* Collapsible details/summary styling */
+  .changelog-content :global(details) {
+    margin-top: 2rem;
+    padding: 1rem 1.5rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+  }
 
-    .changelog-content :global(summary) {
-        cursor: pointer;
-        font-weight: 600;
-        color: var(--color-text-primary);
-    }
+  .changelog-content :global(summary) {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
 
-    .changelog-content :global(summary:hover) {
-        color: var(--color-accent-text);
-    }
+  .changelog-content :global(summary:hover) {
+    color: var(--color-accent-text);
+  }
 
-    .changelog-content :global(details[open] summary) {
-        margin-bottom: 1rem;
-    }
+  .changelog-content :global(details[open] summary) {
+    margin-bottom: 1rem;
+  }
 </style>

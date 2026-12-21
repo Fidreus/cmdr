@@ -7,33 +7,31 @@
 import { statusToBadgeLabelMap, getStatusTooltip, type FeatureStatus } from '../lib/feature-status'
 
 interface Props {
-    status: FeatureStatus
-    link?: boolean
+  status: FeatureStatus
+  link?: boolean
 }
 
 const { status, link = true } = Astro.props
 const label = statusToBadgeLabelMap[status]
 const tooltip = getStatusTooltip(status)
 const classes = [
-    'rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap',
-    // Cyan = stability signal (the yellow accent stays for brand/category). Alpha is the
-    // solid, loudest pill; beta is the tinted sibling; stable is quiet; planned is an
-    // outline (not filled yet). Light-mode token values keep all four at >= 4.5:1.
-    status === 'alpha' && 'bg-accent2 text-accent2-contrast',
-    status === 'beta' && 'bg-accent2/15 text-accent2-text',
-    status === 'stable' && 'bg-surface-elevated text-text-secondary',
-    status === 'planned' && 'border border-border text-text-secondary',
+  'rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap',
+  // Cyan = stability signal (the yellow accent stays for brand/category). Alpha is the
+  // solid, loudest pill; beta is the tinted sibling; stable is quiet; planned is an
+  // outline (not filled yet). Light-mode token values keep all four at >= 4.5:1.
+  status === 'alpha' && 'bg-accent2 text-accent2-contrast',
+  status === 'beta' && 'bg-accent2/15 text-accent2-text',
+  status === 'stable' && 'bg-surface-elevated text-text-secondary',
+  status === 'planned' && 'border border-border text-text-secondary',
 ]
 ---
 
-{
-    link ? (
-        <a href="/features" class:list={[classes, 'transition-opacity hover:opacity-80']} title={tooltip}>
-            {label}
-        </a>
-    ) : (
-        <span class:list={classes} title={tooltip}>
-            {label}
-        </span>
-    )
-}
+{link ? (
+  <a href="/features" class:list={[classes, 'transition-opacity hover:opacity-80']} title={tooltip}>
+    {label}
+  </a>
+) : (
+  <span class:list={classes} title={tooltip}>
+    {label}
+  </span>
+)}
