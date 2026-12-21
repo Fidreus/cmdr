@@ -122,6 +122,14 @@ pub enum AskFacts {
         #[specta(skip)]
         intent: Option<Box<WriteIntent>>,
     },
+    /// Renaming a Finder tag on every file of the disk (`tag` `rename`, scope `spotlight`). The
+    /// folder scopes never ask: they only reach what a person has open.
+    TagRename {
+        /// The tag's current name, through `fact_text`.
+        from: String,
+        /// What it becomes, through `fact_text`.
+        to: String,
+    },
     /// Taking a finished operation back (`operations_rollback`). The words come from the journal's
     /// own summary of the operation, so the question says what it did in the log's terms.
     Rollback {

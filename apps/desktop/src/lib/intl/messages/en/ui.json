@@ -676,6 +676,22 @@
   "@ui.toolAsk.rollback.rest": {
     "description": "A smaller line in that dialog, shown only when an earlier rollback of the same operation left some items alone: this one retries them."
   },
+  "ui.toolAsk.tagRename.title": "Rename this tag everywhere?",
+  "@ui.toolAsk.tagRename.title": {
+    "description": "Title of a dialog asking whether an AI assistant may rename a Finder tag on every file of the disk. A tag is the colored label Finder lets people put on files."
+  },
+  "ui.toolAsk.tagRename.body": "This renames the tag {from} to {to} on every file that has it.",
+  "@ui.toolAsk.tagRename.body": {
+    "description": "Body of that dialog. The tag names are the person's own words and can be anything.",
+    "placeholders": {
+      "from": "the tag's current name",
+      "to": "the name it gets"
+    }
+  },
+  "ui.toolAsk.tagRename.reach": "Cmdr searches this whole disk for the tag, so this can reach files outside the folders you have open.",
+  "@ui.toolAsk.tagRename.reach": {
+    "description": "A smaller line in that dialog saying how far the rename reaches. The search is the system's file search."
+  },
   "ui.toolAsk.rollback.safety": "Anything that changed since, or whose old place is taken, stays where it is. Nothing is overwritten.",
   "@ui.toolAsk.rollback.safety": {
     "description": "A smaller line in that dialog promising what a rollback never does: it checks each item first, leaves alone any that changed after the operation, and never replaces a file."

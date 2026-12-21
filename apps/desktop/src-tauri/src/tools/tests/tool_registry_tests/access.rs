@@ -78,11 +78,10 @@ const EXPECTED_INITIATE_TOOL_NAMES: &[&str] = &[
     "propose_sync",
 ];
 
-/// The ONE written exception to "nothing writes without a person". David accepted it (`tag` is
+/// The ONE written exception to "nothing writes without a person". David accepted it (a tag write is
 /// undone through `operations_rollback`, which a person confirms), so a new name here is a new
 /// decision of his.
-const EXPECTED_LIGHT_WRITE_TOOL_NAMES: &[&str] =
-    &["tag", "mkdir", "mkfile", "create_folder", "create_file", "tag_items"];
+const EXPECTED_LIGHT_WRITE_TOOL_NAMES: &[&str] = &["mkdir", "mkfile", "create_folder", "create_file", "tag_items"];
 
 /// Tools that run only after a person confirms an Ask.
 const EXPECTED_SENSITIVE_TOOL_NAMES: &[&str] = &[
@@ -92,6 +91,8 @@ const EXPECTED_SENSITIVE_TOOL_NAMES: &[&str] = &[
     "eject",
     "remove_manual_server",
     "indexing",
+    // Only a `rename` over the whole disk asks (`ask_plans::plan_tag`); every other call has no question.
+    "tag",
     "copy_items",
     "rename_items",
     "compress_items",

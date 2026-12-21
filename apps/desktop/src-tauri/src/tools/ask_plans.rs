@@ -367,6 +367,26 @@ pub(super) async fn plan_indexing<R: Runtime>(_app: &AppHandle<R>, _ctx: &ToolCt
     })
 }
 
+// ── tag ─────────────────────────────────────────────────────────────────────
+
+/// Only a rename over the whole disk (`scope: "spotlight"`) asks: it reaches files nobody has open.
+/// Every other call of `tag` (its colors, `add`, `remove`, and the two folder scopes) needs nobody,
+/// and a missing or odd parameter is the handler's to refuse in its own words.
+pub(super) async fn plan_tag<R: Runtime>(_app: &AppHandle<R>, _ctx: &ToolCtx, params: &Value) -> AskPlan {
+    tag_plan(params)
+}
+
+fn tag_plan(params: &Value) -> AskPlan {
+    let text = |key: &str| params.get(key).and_then(|v| v.as_str());
+    match (text("action"), text("scope"), text("from"), text("to")) {
+        (Some("rename"), Some("spotlight"), Some(from), Some(to)) => AskPlan::Ask(AskFacts::TagRename {
+            from: fact_text(from),
+            to: fact_text(to),
+        }),
+        _ => AskPlan::NoAsk,
+    }
+}
+
 // ── remove_manual_server ────────────────────────────────────────────────────
 
 pub(super) async fn plan_remove_manual_server<R: Runtime>(

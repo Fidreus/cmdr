@@ -404,7 +404,7 @@ or a handler reads it. Handlers keep reading strings; the strings are the resolv
     tier below).
   - `AppState`: changes what's on screen, never data.
   - `Initiate`: opens a dialog or editor a person confirms.
-  - `LightWrite`: writes with no confirmation, the ONE written exception (`tag`, and `mkdir` and `mkfile` with a name).
+  - `LightWrite`: writes with no confirmation, the ONE written exception (`mkdir` and `mkfile` with a name, and the path-addressed creates and `tag_items`).
   - `Sensitive`: runs after a person confirms an Ask.
   - `DevOnly(reason)`: never the agent, and an outside client only in direct mode (§ Direct mode).
   - `GrantRequest`: the one access a socket caller with no grant can run (`request_access`, G6a); Ask Cmdr and the HTTP door refuse it. No tool declares it yet.
@@ -416,7 +416,10 @@ or a handler reads it. Handlers keep reading strings; the strings are the resolv
 **A tool's class must be honest**, so a tool whose power depends on a parameter gets split: `dialog_confirm` left `dialog`,
 and `queue_move_locked` left `queue`. Three can't split, so each takes its upper bound: `mkdir` and `mkfile` are `LightWrite`
 (a name creates, no name opens the dialog, and `admit` answers the same for `Initiate` and `LightWrite`), and
-`open_under_cursor` is `Sensitive`, with a plan answering "no ask" when opening would only browse.
+`open_under_cursor` is `Sensitive`, with a plan answering "no ask" when opening would only browse. `tag` is the same
+shape: `Sensitive`, and `plan_tag` asks (`AskFacts::TagRename`: old name, new name, "every file on this disk") only for
+`action: rename` with `scope: spotlight`, which reaches files nobody has open. The count isn't in the question: it needs a
+Spotlight query, and a hung Spotlight would hold the question. Colors, `add`, `remove`, and the two folder scopes need nobody.
 
 ⚠️ **`Access::Memory` writes only `<data-dir>/ai/memory/`.** Three things hold that: the jail
 in `../agent/memory/` (relative `.md` paths only, no `..`, no symlink along the chain, containment re-checked against a
@@ -494,6 +497,9 @@ gate and before the handler, only when `admit` answers Ask, so direct mode never
   `rename_items` and `compress_items` plan through `plan_rename` / `plan_compress`: a rename's items carry
   `PathWriteItem::new_name`, so the question lists each old name beside its new one, and a compress's question names
   the archive it makes. `apps/desktop/src-tauri/src/tools/path_write_tests.rs` drives them with the app's real rules.
+- **`tag` asks only for a rename over the whole disk** (`ask_plans::plan_tag`, `AskFacts::TagRename { from, to }`): the
+  question names the old and new tag name and says it reaches every file on this disk. The folder scopes, `add`,
+  `remove`, and the color actions answer `NoAsk`. No count: it would take a Spotlight query before the question.
 - **Answers**: `declined`, `expired` (five minutes), `cancelled` (the turn's Stop, or the client going away), and
   `noWindow`, each in `data.refusal`; another dialog in the way is `refusal: "dialogOpen"` with `data.blockingDialog`. One question at a time, in
   `ToolAskRegistry`: a second is `blockingDialog: "tool-ask"`. A reload wakes the wait (`register_known_dialogs`), and

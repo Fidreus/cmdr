@@ -233,6 +233,12 @@ export function askSentence(facts: AskFacts): AskSentence {
     }
     case 'pathWrite':
       return pathWriteSentence(facts)
+    case 'tagRename':
+      return {
+        title: tString('ui.toolAsk.tagRename.title'),
+        body: tString('ui.toolAsk.tagRename.body', { from: facts.from, to: facts.to }),
+        notes: [tString('ui.toolAsk.tagRename.reach')],
+      }
     case 'rollback':
       return rollbackSentence(facts)
   }

@@ -253,13 +253,15 @@ mcp_tools! {
                `from` to `to` across the pane's folder (`scope`), as a background operation \
                with progress (await it by operationId). Tags show in cmdr://state as \
                [tags:red,blue]. The answer names the operationId; operations_rollback puts \
-               back every file's prior tags.",
+               back every file's prior tags. A person confirms first only for a rename with \
+               scope spotlight (every file on this disk); everything else runs at once.",
         schema: schemas::tag_schema(),
         subject: SubjectSpec::Pane,
-        access: Access::LightWrite,
+        access: Access::Sensitive,
         reach: Reach::Pane,
         load: Load::Deferred,
         needs: Needs::ColorTags,
+        ask: ask_plans::plan_tag,
         run: ctx_params tags::execute_tag
     },
 

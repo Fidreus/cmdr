@@ -89,6 +89,13 @@ describe('askSentence', () => {
     expect(body).toContain('Backup')
   })
 
+  it('a disk-wide tag rename names the old and new tag and how far it reaches', () => {
+    const sentence = askSentence({ kind: 'tagRename', from: 'Project Alpha', to: 'Project Beta' })
+    expect(sentence.body).toContain('Project Alpha')
+    expect(sentence.body).toContain('Project Beta')
+    expect(sentence.notes?.length).toBe(1)
+  })
+
   describe('a path write', () => {
     function pathWrite(facts: Partial<Extract<AskFacts, { kind: 'pathWrite' }>>): AskFacts {
       return {

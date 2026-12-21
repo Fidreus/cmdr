@@ -250,7 +250,9 @@ and the engine's `plan_reversibility` verdict), so a `dryRun` answers the plan a
   the place is; a host with no gate answers "unavailable". The app's rules:
   `apps/desktop/src-tauri/src/tools/sensitive.rs` `write_target_gate` (`AUTOSTART` in `sensitive/rules.rs`), also asked
   by the pane `mkdir` / `mkfile` with a name. `tag_items` needs no gate: it only writes tag attributes, and the path
-  door keeps it on its volume.
+  door keeps it on its volume. It has no rename: the pane `tag` tool's `rename` is a managed operation in the app, and
+  its `scope: spotlight` (every file on the disk) is the one tag call a person confirms
+  (`apps/desktop/src-tauri/src/tools/DETAILS.md` § Access classes, `ask_plans::plan_tag`).
 - **The engine says which create it did**: `CreateOutcome::{Created(path), ArchiveEditStarted(operation id)}`, so the
   answer never guesses from a string or from the undo verdict (the verdict is still the dry run's `reversibility`).
 
