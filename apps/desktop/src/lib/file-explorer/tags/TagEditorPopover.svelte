@@ -63,6 +63,7 @@
     const CREATE_KEY = '⌘↩'
     /** ⌘R, matched by the key it types like every app shortcut (`formatKeyCombo`), never by its position. */
     const RENAME_CHORD = formatChord({ metaKey: true }, 'R')
+    const CREATE_CHORD = formatChord({ metaKey: true }, 'Enter')
     /** The eight colors a new tag can take: none, then Finder's order. */
     const NEW_TAG_COLORS = [0, 6, 7, 5, 2, 4, 3, 1] as const
 
@@ -180,33 +181,54 @@
         onClose()
     }
 
-    function onKeydown(e: KeyboardEvent): void {
-        const plain = !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey
-        const commandOnly = e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey
-        if (plain && e.key === 'ArrowDown') {
-            claimKey(e)
-            move(1)
-        } else if (plain && e.key === 'ArrowUp') {
-            claimKey(e)
-            move(-1)
-        } else if (plain && e.key === ' ' && query === '') {
-            claimKey(e)
-            if (highlightedRow) setStaged(highlightedRow, cycled(highlightedRow))
-        } else if (plain && e.key === 'Backspace' && query === '') {
-            claimKey(e)
-            if (highlightedRow) setStaged(highlightedRow, 'none')
-        } else if (plain && e.key === 'Enter') {
-            claimKey(e)
-            if (incomplete) return
-            if (query.trim() === '') void apply()
-            else pick()
-        } else if (commandOnly && e.key === 'Enter') {
-            claimKey(e)
-            create()
-        } else if (formatKeyCombo(e) === RENAME_CHORD) {
-            claimKey(e)
-            if (highlightedRow && !highlightedRow.isNew && !hasPending) onRename(highlightedRow)
+    /** The field's bare keys: arrows move, Space and Backspace stage the highlighted row while the field is empty, Return applies or picks. */
+    function plainKeyAction(key: string): (() => void) | undefined {
+        const emptyQuery = query === ''
+        const actions: Record<string, (() => void) | undefined> = {
+            ArrowDown: () => {
+                move(1)
+            },
+            ArrowUp: () => {
+                move(-1)
+            },
+            ' ': emptyQuery ? cycleHighlighted : undefined,
+            Backspace: emptyQuery ? removeHighlighted : undefined,
+            Enter: confirmEntry,
         }
+        return Object.hasOwn(actions, key) ? actions[key] : undefined
+    }
+
+    function cycleHighlighted(): void {
+        if (highlightedRow) setStaged(highlightedRow, cycled(highlightedRow))
+    }
+
+    function removeHighlighted(): void {
+        if (highlightedRow) setStaged(highlightedRow, 'none')
+    }
+
+    function confirmEntry(): void {
+        if (incomplete) return
+        if (query.trim() === '') void apply()
+        else pick()
+    }
+
+    function renameHighlighted(): void {
+        if (highlightedRow && !highlightedRow.isNew && !hasPending) onRename(highlightedRow)
+    }
+
+    /** The action a press triggers, by its WHOLE combo (⌘↩ creates, ⌘R renames, bare keys drive the list). */
+    function keyAction(e: KeyboardEvent): (() => void) | undefined {
+        if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) return plainKeyAction(e.key)
+        const combo = formatKeyCombo(e)
+        if (combo === CREATE_CHORD) return create
+        return combo === RENAME_CHORD ? renameHighlighted : undefined
+    }
+
+    function onKeydown(e: KeyboardEvent): void {
+        const action = keyAction(e)
+        if (!action) return
+        claimKey(e)
+        action()
     }
 
     function onColorKeydown(e: KeyboardEvent, index: number): void {

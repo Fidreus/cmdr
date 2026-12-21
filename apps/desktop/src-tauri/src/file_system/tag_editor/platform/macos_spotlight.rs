@@ -17,7 +17,31 @@ use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
 use cmdr_fs::volume::BackendKind;
 use tokio_util::sync::CancellationToken;
 
-use super::super::super::SpotlightRefusal;
+use super::super::super::TagRenameCountRefusal;
+
+/// Why Spotlight has no hits to give.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SpotlightRefusal {
+    /// Not a local disk: Spotlight doesn't index it.
+    NotHere,
+    /// `mdfind` couldn't start or ended unsuccessfully.
+    Unavailable,
+    /// It outlasted its deadline and was killed.
+    TimedOut,
+    /// The dialog stopped it, and it was killed.
+    Cancelled,
+}
+
+impl From<SpotlightRefusal> for TagRenameCountRefusal {
+    fn from(refusal: SpotlightRefusal) -> Self {
+        match refusal {
+            SpotlightRefusal::NotHere => Self::NotSearchableHere,
+            SpotlightRefusal::Unavailable => Self::SpotlightUnavailable,
+            SpotlightRefusal::TimedOut => Self::SpotlightTimedOut,
+            SpotlightRefusal::Cancelled => Self::Stopped,
+        }
+    }
+}
 
 /// How long a Spotlight search may take before it's stopped. A tag query on an indexed disk
 /// answers in about a second; this leaves room for a busy index without holding the dialog.

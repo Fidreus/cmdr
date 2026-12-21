@@ -34,7 +34,7 @@
 
     interface Props {
         /** The tag being renamed. */
-        tag: { name: string; color: number }
+        tag: { name: string }
         volumeId: string
         /** The pane's folder, where the scopes start. */
         folderPath: string

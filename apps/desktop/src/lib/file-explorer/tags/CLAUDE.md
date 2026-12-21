@@ -17,6 +17,9 @@ Backend: `apps/desktop/src-tauri/src/file_system/DETAILS.md` § "Named tags: the
 - **Changes stay staged until Return**: one `edit_tags` call, one write per file, ONE undoable operation.
 - **Dot-or-pill is ONE predicate**, `selection/system-color-tags.svelte.ts`'s `isSystemColorTag`, which the Tags cell
   uses too. ❌ Don't add a second color-name check.
+- **The field's keys resolve to ONE action** (`keyAction` in `TagEditorPopover.svelte`): bare keys through a lookup,
+  ⌘Return and ⌘R by their whole combo (`formatKeyCombo`), so a longer chord never fires them. A new key is a new entry,
+  ❌ not another `else if`.
 - **The popover counts as an explorer overlay** (`isConfirmationDialogOpen`), so the panes' keys and file commands wait.
 - The rename runs in the house progress dialog (`operationType: 'tag'`), so Stop and Undo come with it.
 

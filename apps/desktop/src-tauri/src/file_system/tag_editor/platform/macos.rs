@@ -13,7 +13,7 @@ mod color_names;
 #[path = "macos_spotlight.rs"]
 mod spotlight;
 pub(crate) use color_names::system_color_names;
-pub(crate) use spotlight::spotlight_items;
+pub(crate) use spotlight::{SpotlightRefusal, spotlight_items};
 
 use super::super::{TagEditRefusal, TagEditReply, TagEditRequest, TagOnSelection, TagsOnSelection, writer_edits};
 use crate::file_system::tags_io::{READ_TIMEOUT, TagWrites, WRITE_TIMEOUT, read_for_merge, volume_of_listing, wait_on};

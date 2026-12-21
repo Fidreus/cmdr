@@ -92,7 +92,7 @@ describe('tag editor popover', () => {
     await expectNoA11yViolations(popover)
     const options = [...popover.querySelectorAll('[role="option"]')]
     expect(options.map((o) => o.getAttribute('aria-checked'))).toEqual(['true', 'mixed', 'false'])
-    unmount(component)
+    await unmount(component)
     anchor.remove()
   })
 
@@ -119,7 +119,7 @@ describe('tag editor popover', () => {
     ])
     expect(onApplied).toHaveBeenCalledWith({ changed: 3, skipped: 0, operationId: 'op-1' })
     expect(onClose).toHaveBeenCalled()
-    unmount(component)
+    await unmount(component)
     anchor.remove()
   })
 
@@ -131,7 +131,7 @@ describe('tag editor popover', () => {
     expect(listbox.getAttribute('aria-multiselectable')).toBeNull()
     const selected = [...listbox.querySelectorAll('[role="option"]')].map((o) => o.getAttribute('aria-selected'))
     expect(selected).toEqual(['true', 'false', 'false'])
-    unmount(component)
+    await unmount(component)
     anchor.remove()
   })
 
@@ -148,7 +148,7 @@ describe('tag editor popover', () => {
     // No `code`: a synthetic press, or a layout whose R key sits elsewhere.
     press(field, 'r', { metaKey: true })
     expect(onRename).toHaveBeenCalledWith(expect.objectContaining({ name: 'Red' }))
-    unmount(component)
+    await unmount(component)
     anchor.remove()
   })
 
@@ -165,7 +165,7 @@ describe('tag editor popover', () => {
     press(field, 'Enter')
     await settle()
     expect(editTags).toHaveBeenCalledTimes(2)
-    unmount(component)
+    await unmount(component)
     anchor.remove()
   })
 
@@ -182,12 +182,12 @@ describe('tag editor popover', () => {
     press(field, 'Enter')
     await settle()
     expect(editTags).not.toHaveBeenCalled()
-    const retry = [...popover.querySelectorAll('button')].find((b) => b.textContent?.includes('Try again'))
+    const retry = [...popover.querySelectorAll('button')].find((b) => b.textContent.includes('Try again'))
     retry?.click()
     await settle()
     expect(popover.textContent).not.toContain('Still reading')
     expect(popover.querySelectorAll('[role="option"]').length).toBe(3)
-    unmount(component)
+    await unmount(component)
     anchor.remove()
   })
 
@@ -201,9 +201,9 @@ describe('tag editor popover', () => {
     expect(document.body.textContent).not.toContain('Create “archive”')
     press(field, 'Enter')
     await tick()
-    const archive = [...document.querySelectorAll('[role="option"]')].find((o) => o.textContent?.includes('Archive'))
+    const archive = [...document.querySelectorAll('[role="option"]')].find((o) => o.textContent.includes('Archive'))
     expect(archive?.getAttribute('aria-checked')).toBe('true')
-    unmount(component)
+    await unmount(component)
     anchor.remove()
   })
 })
@@ -215,7 +215,7 @@ describe('rename dialog', () => {
     const component = mount(TagRenameDialog, {
       target,
       props: {
-        tag: { name: 'Projct Alpha', color: 0 },
+        tag: { name: 'Projct Alpha' },
         volumeId: 'root',
         folderPath: '/Users/test_user_1/Projects',
         onConfirm: vi.fn(),
@@ -225,7 +225,7 @@ describe('rename dialog', () => {
     await settle()
     await expectNoA11yViolations(target)
     expect(target.querySelector('[data-testid="tag-rename-count"]')?.textContent).toContain('6')
-    unmount(component)
+    await unmount(component)
     target.remove()
   })
 
@@ -235,7 +235,7 @@ describe('rename dialog', () => {
     const component = mount(TagRenameDialog, {
       target,
       props: {
-        tag: { name, color: 0 },
+        tag: { name },
         volumeId: 'smb-1',
         folderPath: '/Volumes/testnas/share',
         onConfirm: vi.fn(),
@@ -245,8 +245,8 @@ describe('rename dialog', () => {
     return {
       target,
       line: () => target.querySelector('[data-testid="tag-rename-count"]')?.textContent ?? '',
-      done: () => {
-        unmount(component)
+      done: async () => {
+        await unmount(component)
         target.remove()
       },
     }
@@ -263,7 +263,7 @@ describe('rename dialog', () => {
     await settle()
     expect(dialog.line()).not.toContain('Counting')
     expect(dialog.line()).toContain(words)
-    dialog.done()
+    await dialog.done()
   })
 
   it('names the merged tag’s color as the count found it, never “None” when files carry one', async () => {
@@ -283,7 +283,7 @@ describe('rename dialog', () => {
     countTagRename.mockImplementation(() =>
       Promise.resolve({ status: 'ok', data: { carrying: 6, carryingTarget: 0, mergeColor: null } }),
     )
-    dialog.done()
+    await dialog.done()
   })
 })
 
@@ -305,8 +305,8 @@ describe('apply toast and host', () => {
     })
     await tick()
     await expectNoA11yViolations(target)
-    unmount(toast)
-    unmount(host)
+    await unmount(toast)
+    await unmount(host)
     target.remove()
   })
 })

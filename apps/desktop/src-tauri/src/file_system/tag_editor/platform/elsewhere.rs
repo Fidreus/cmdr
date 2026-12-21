@@ -4,7 +4,24 @@
 use cmdr_fs::deadline::TimedOut;
 use cmdr_fs::entry::TagRef;
 
-use super::super::{TagEditRefusal, TagEditReply, TagEditRequest, TagsOnSelection};
+use super::super::{
+    TagEditRefusal, TagEditReply, TagEditRequest, TagRenameCountRefusal, TagsOnSelection, writer_edits,
+};
+
+/// Why Spotlight has no hits to give: off a Mac there is only "not here".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SpotlightRefusal {
+    /// Spotlight doesn't exist here.
+    NotHere,
+}
+
+impl From<SpotlightRefusal> for TagRenameCountRefusal {
+    fn from(refusal: SpotlightRefusal) -> Self {
+        match refusal {
+            SpotlightRefusal::NotHere => Self::NotSearchableHere,
+        }
+    }
+}
 
 /// The `get_tags_on_selection` command. No item here carries a tag.
 pub(crate) async fn summarize_for_command(_listing_id: String, paths: Vec<String>) -> TimedOut<TagsOnSelection> {
@@ -18,17 +35,18 @@ pub(crate) async fn summarize_for_command(_listing_id: String, paths: Vec<String
     }
 }
 
-/// The `edit_tags` command. Nothing to write.
+/// The `edit_tags` command. Nothing to write, but the names are still checked like everywhere.
 ///
 /// # Errors
 ///
-/// Never: nothing is checked where nothing is written.
+/// The first edit whose name can't be written, or whose color isn't one of Finder's.
 pub(crate) async fn edit_for_command(
     _app: tauri::AppHandle,
     _listing_id: String,
     _paths: Vec<String>,
-    _edits: Vec<TagEditRequest>,
+    edits: Vec<TagEditRequest>,
 ) -> Result<TimedOut<TagEditReply>, TagEditRefusal> {
+    writer_edits(edits)?;
     Ok(TimedOut {
         data: TagEditReply::default(),
         timed_out: false,
@@ -44,8 +62,8 @@ pub(crate) async fn spotlight_items(
     _volume_id: &str,
     _name: &str,
     _cancel: &tokio_util::sync::CancellationToken,
-) -> Result<Vec<cmdr_fs::app_path::AppPathBuf>, super::super::SpotlightRefusal> {
-    Err(super::super::SpotlightRefusal::NotHere)
+) -> Result<Vec<cmdr_fs::app_path::AppPathBuf>, SpotlightRefusal> {
+    Err(SpotlightRefusal::NotHere)
 }
 
 /// No registry and no known tags off macOS: a merge takes what the files in scope carry.

@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 mod platform;
 
 pub(crate) use platform::{
-    edit_for_command, merge_color, suggestions_for_command, summarize_for_command, system_color_names,
+    SpotlightRefusal, edit_for_command, merge_color, suggestions_for_command, summarize_for_command, system_color_names,
 };
 
 /// What a selection carries, for the tag editor's rows.
@@ -147,19 +147,6 @@ pub enum TagRenameCountRefusal {
     CouldNotCount,
 }
 
-/// Why Spotlight has no hits to give.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum SpotlightRefusal {
-    /// Not a local disk (or not macOS): Spotlight doesn't index it.
-    NotHere,
-    /// `mdfind` couldn't start or ended unsuccessfully.
-    Unavailable,
-    /// It outlasted its deadline and was killed.
-    TimedOut,
-    /// The dialog stopped it, and it was killed.
-    Cancelled,
-}
-
 /// Why a rename has no reach.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ReachRefusal {
@@ -172,10 +159,8 @@ pub(crate) enum ReachRefusal {
 impl From<ReachRefusal> for TagRenameCountRefusal {
     fn from(refusal: ReachRefusal) -> Self {
         match refusal {
-            ReachRefusal::NotAFolder | ReachRefusal::Spotlight(SpotlightRefusal::NotHere) => Self::NotSearchableHere,
-            ReachRefusal::Spotlight(SpotlightRefusal::Unavailable) => Self::SpotlightUnavailable,
-            ReachRefusal::Spotlight(SpotlightRefusal::TimedOut) => Self::SpotlightTimedOut,
-            ReachRefusal::Spotlight(SpotlightRefusal::Cancelled) => Self::Stopped,
+            ReachRefusal::NotAFolder => Self::NotSearchableHere,
+            ReachRefusal::Spotlight(why) => why.into(),
         }
     }
 }

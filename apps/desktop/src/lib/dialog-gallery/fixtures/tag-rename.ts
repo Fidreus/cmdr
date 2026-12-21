@@ -4,7 +4,7 @@
  * says no items carry the tag and nothing is ever written.
  */
 export interface TagRenameFixture {
-  tag: { name: string; color: number }
+  tag: { name: string }
   volumeId: string
   folderPath: string
 }
@@ -12,6 +12,6 @@ export interface TagRenameFixture {
 const NO_SUCH_FOLDER = '/tmp/cmdr-gallery-no-such-folder'
 
 export const tagRenameFixtures: Record<string, TagRenameFixture | undefined> = {
-  colorless: { tag: { name: 'Projct Alpha', color: 0 }, volumeId: 'root', folderPath: NO_SUCH_FOLDER },
-  colored: { tag: { name: 'Client review', color: 4 }, volumeId: 'root', folderPath: NO_SUCH_FOLDER },
+  short: { tag: { name: 'Projct Alpha' }, volumeId: 'root', folderPath: NO_SUCH_FOLDER },
+  long: { tag: { name: 'Client review' }, volumeId: 'root', folderPath: NO_SUCH_FOLDER },
 }

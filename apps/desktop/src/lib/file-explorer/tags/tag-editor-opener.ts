@@ -10,6 +10,7 @@
 
 import { getSelectionSnapshot } from '#lib/tauri-commands/index.js'
 import { getAppLogger } from '#lib/logging/logger.js'
+import { lastName } from '#lib/path/grammar.js'
 import { readPressedRows } from '../pane/listing/pressed-rows'
 import { rowCanHoldTags } from '../pane/volume/row-capabilities'
 import type { createDialogState } from '../pane/dialogs/dialog-state.svelte'
@@ -52,9 +53,4 @@ export async function openTagEditor(access: PaneAccess, dialogs: DialogState): P
     folderPath,
     sourcePaneSide: side,
   })
-}
-
-function lastName(path: string): string {
-  const trimmed = path.endsWith('/') ? path.slice(0, -1) : path
-  return trimmed.slice(trimmed.lastIndexOf('/') + 1)
 }
