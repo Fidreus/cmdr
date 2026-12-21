@@ -675,51 +675,6 @@ func renderClarifications() string {
 	return b.String()
 }
 
-// --- pnpm ---
-
-type pnpmPackage struct {
-	Name     string   `json:"name"`
-	Versions []string `json:"versions"`
-	License  string   `json:"license"`
-	Homepage string   `json:"homepage"`
-}
-
-func collectNpmPackages(ctx *CheckContext) ([]attributedPackage, error) {
-	cmd := exec.Command("pnpm", "licenses", "list", "--json", "--prod", "--filter", "@cmdr/desktop")
-	cmd.Dir = ctx.RootDir
-	output, err := RunCommand(cmd, true)
-	if err != nil {
-		return nil, fmt.Errorf("`pnpm licenses list` failed\n%s", indentOutput(output))
-	}
-
-	// pnpm prints the JSON object last; anything before it is progress noise.
-	start := strings.Index(output, "{")
-	if start < 0 {
-		return nil, fmt.Errorf("`pnpm licenses list` produced no JSON\n%s", indentOutput(output))
-	}
-
-	byLicense := map[string][]pnpmPackage{}
-	if err := json.Unmarshal([]byte(output[start:]), &byLicense); err != nil {
-		return nil, fmt.Errorf("couldn't parse `pnpm licenses list` output: %w", err)
-	}
-
-	var packages []attributedPackage
-	for license, entries := range byLicense {
-		for _, entry := range entries {
-			for _, version := range entry.Versions {
-				packages = append(packages, attributedPackage{
-					Name:    entry.Name,
-					Version: version,
-					License: firstNonEmpty(entry.License, license),
-					URL:     entry.Homepage,
-				})
-			}
-		}
-	}
-	sortPackages(packages)
-	return packages, nil
-}
-
 // --- rendering ---
 
 func renderNotices(rust rustCollection, npm []attributedPackage, vendored []vendoredCredit) []byte {

@@ -656,3 +656,27 @@ func TestLicenseComparisonKeyIgnoresCopyrightLinesButNotTheLicense(t *testing.T)
 		}
 	}
 }
+
+// pnpm 12.30 started printing a `[WARN]` about deprecated workspace settings on
+// every command, and the check used to parse stdout and stderr glued together, so
+// the warning after the JSON broke the parse ("invalid character '[' after
+// top-level value"). Only the first JSON value counts.
+func TestParsePnpmLicensesIgnoresTrailingWarnings(t *testing.T) {
+	output := "Progress: resolved 1\n" +
+		`{"MIT":[{"name":"svelte","versions":["5.61.1"],"license":"MIT","homepage":"https://svelte.dev"}]}` +
+		"\n[WARN] The following settings in pnpm-workspace.yaml are deprecated\n"
+	byLicense, err := parsePnpmLicenses(output)
+	if err != nil {
+		t.Fatalf("parsePnpmLicenses: %v", err)
+	}
+	entries := byLicense["MIT"]
+	if len(entries) != 1 || entries[0].Name != "svelte" || entries[0].Versions[0] != "5.61.1" {
+		t.Fatalf("got %+v", byLicense)
+	}
+}
+
+func TestParsePnpmLicensesFailsWithoutJSON(t *testing.T) {
+	if _, err := parsePnpmLicenses("[WARN] nothing here\n"); err == nil {
+		t.Fatal("want an error for output with no JSON object")
+	}
+}
