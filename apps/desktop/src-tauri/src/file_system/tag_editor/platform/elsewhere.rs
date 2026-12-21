@@ -36,8 +36,21 @@ pub(crate) async fn edit_for_command(
 }
 
 /// Spotlight is a Mac's: no hits to rename here.
-pub(crate) fn spotlight_items(_volume_id: &str, _name: &str) -> Option<Vec<cmdr_fs::app_path::AppPathBuf>> {
-    None
+///
+/// # Errors
+///
+/// Always [`SpotlightRefusal::NotHere`].
+pub(crate) async fn spotlight_items(
+    _volume_id: &str,
+    _name: &str,
+    _cancel: &tokio_util::sync::CancellationToken,
+) -> Result<Vec<cmdr_fs::app_path::AppPathBuf>, super::super::SpotlightRefusal> {
+    Err(super::super::SpotlightRefusal::NotHere)
+}
+
+/// No registry and no known tags off macOS: a merge takes what the files in scope carry.
+pub(crate) fn merge_color(_to: &str, in_scope: Option<u8>) -> Option<u8> {
+    in_scope
 }
 
 /// No system color tags off macOS.

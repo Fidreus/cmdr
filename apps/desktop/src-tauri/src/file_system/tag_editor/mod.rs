@@ -13,7 +13,9 @@ use serde::{Deserialize, Serialize};
 
 mod platform;
 
-pub(crate) use platform::{edit_for_command, suggestions_for_command, summarize_for_command, system_color_names};
+pub(crate) use platform::{
+    edit_for_command, merge_color, suggestions_for_command, summarize_for_command, system_color_names,
+};
 
 /// What a selection carries, for the tag editor's rows.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -123,6 +125,59 @@ pub struct TagRenameCountReply {
     pub carrying: u32,
     /// Items within the scope already carrying the new name (a merge's other side).
     pub carrying_target: u32,
+    /// The color renamed tags take when this rename merges: Finder's registry color for the new
+    /// name, else what the files in scope carry, else the last color Cmdr saw. `None` when nothing
+    /// knows the new name (each file keeps its own color) or the rename only respells.
+    pub merge_color: Option<u8>,
+}
+
+/// Why a rename's count has no number.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum TagRenameCountRefusal {
+    /// The dialog stopped it (closed, or another scope or name): nothing to show.
+    Stopped,
+    /// Nothing can search this scope here: Spotlight off a local disk, or a folder that isn't one.
+    NotSearchableHere,
+    /// Spotlight didn't answer in time, so its search was stopped.
+    SpotlightTimedOut,
+    /// Spotlight's search couldn't run or failed.
+    SpotlightUnavailable,
+    /// The walk couldn't finish: the drive stopped answering, or the volume left.
+    CouldNotCount,
+}
+
+/// Why Spotlight has no hits to give.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum SpotlightRefusal {
+    /// Not a local disk (or not macOS): Spotlight doesn't index it.
+    NotHere,
+    /// `mdfind` couldn't start or ended unsuccessfully.
+    Unavailable,
+    /// It outlasted its deadline and was killed.
+    TimedOut,
+    /// The dialog stopped it, and it was killed.
+    Cancelled,
+}
+
+/// Why a rename has no reach.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ReachRefusal {
+    /// The folder isn't an app path.
+    NotAFolder,
+    /// Spotlight's answer.
+    Spotlight(SpotlightRefusal),
+}
+
+impl From<ReachRefusal> for TagRenameCountRefusal {
+    fn from(refusal: ReachRefusal) -> Self {
+        match refusal {
+            ReachRefusal::NotAFolder | ReachRefusal::Spotlight(SpotlightRefusal::NotHere) => Self::NotSearchableHere,
+            ReachRefusal::Spotlight(SpotlightRefusal::Unavailable) => Self::SpotlightUnavailable,
+            ReachRefusal::Spotlight(SpotlightRefusal::TimedOut) => Self::SpotlightTimedOut,
+            ReachRefusal::Spotlight(SpotlightRefusal::Cancelled) => Self::Stopped,
+        }
+    }
 }
 
 /// The engine's rename for `request`, or why there's none: a name Finder can't hold.
@@ -130,16 +185,65 @@ pub(crate) fn engine_rename(request: &TagRenameRequest) -> Result<TagRename, Inv
     TagRename::new(&request.from, &request.to, request.merge_color)
 }
 
-/// Where `request` looks on `volume_id`, as the engine's reach. `None` when the folder isn't
-/// an app path, or Spotlight can't answer here (not macOS, not a local disk, or its search
-/// didn't run). Spotlight's hits are kept to this volume: a hit on another drive belongs to
-/// that drive's volume, and one operation writes through one.
-pub(crate) fn engine_reach(volume_id: &str, request: &TagRenameRequest) -> Option<TagRenameReach> {
-    let folder = crate::app_text::parse_on_volume(&request.folder).ok()?;
-    Some(match request.scope {
+/// Where `request` looks on `volume_id`, as the engine's reach. Spotlight's hits are kept to
+/// this volume: a hit on another drive belongs to that drive's volume, and one operation writes
+/// through one. Its search is bounded and stops on `cancel` (`platform::spotlight_items`).
+///
+/// # Errors
+///
+/// [`ReachRefusal`]: the folder isn't an app path, or Spotlight has no hits to give.
+pub(crate) async fn engine_reach(
+    volume_id: &str,
+    request: &TagRenameRequest,
+    cancel: &tokio_util::sync::CancellationToken,
+) -> Result<TagRenameReach, ReachRefusal> {
+    let folder = crate::app_text::parse_on_volume(&request.folder).map_err(|_| ReachRefusal::NotAFolder)?;
+    Ok(match request.scope {
         TagRenameScope::ThisFolder => TagRenameReach::Folder(folder),
         TagRenameScope::FolderAndInside => TagRenameReach::FolderAndInside(folder),
-        TagRenameScope::Spotlight => TagRenameReach::Items(platform::spotlight_items(volume_id, &request.from)?),
+        TagRenameScope::Spotlight => TagRenameReach::Items(
+            platform::spotlight_items(volume_id, &request.from, cancel)
+                .await
+                .map_err(ReachRefusal::Spotlight)?,
+        ),
+    })
+}
+
+/// The rename dialog's count for `request`: the engine's finding walk within its reach, and the
+/// color a merge would take ([`merge_color`]: Finder's registry, then what the scope carries).
+///
+/// # Errors
+///
+/// [`TagRenameCountRefusal`]: stopped, a scope nothing searches here, Spotlight timing out or
+/// failing, or a walk that couldn't finish.
+pub(crate) async fn count_rename(
+    engine: &cmdr_operations::Operations,
+    volume_id: &str,
+    request: &TagRenameRequest,
+    rename: &TagRename,
+    cancel: &tokio_util::sync::CancellationToken,
+) -> Result<TagRenameCountReply, TagRenameCountRefusal> {
+    let reach = engine_reach(volume_id, request, cancel).await?;
+    let stopped_or_failed = || {
+        if cancel.is_cancelled() {
+            TagRenameCountRefusal::Stopped
+        } else {
+            TagRenameCountRefusal::CouldNotCount
+        }
+    };
+    let count = engine
+        .tag_rename_count(volume_id, rename, &reach, cancel)
+        .await
+        .ok_or_else(stopped_or_failed)?;
+    let merge_color = if rename.respells() {
+        None
+    } else {
+        merge_color(rename.to(), count.target_color)
+    };
+    Ok(TagRenameCountReply {
+        carrying: u32::try_from(count.carrying).unwrap_or(u32::MAX),
+        carrying_target: u32::try_from(count.carrying_target).unwrap_or(u32::MAX),
+        merge_color,
     })
 }
 

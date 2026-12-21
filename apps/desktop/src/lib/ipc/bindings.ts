@@ -1137,17 +1137,18 @@ export const commands = {
   getSystemTagColorNames: () => __TAURI_INVOKE<string[][]>('get_system_tag_color_names'),
   /**
    *  Counts what `request` would rename on `volume_id`, reading without writing: how many items
-   *  carry the old name and how many already carry the new one (a merge). `None` when the count
-   *  was stopped (`cancel_tag_rename_count`), the scope can't be searched here, or the volume
-   *  stores no tags. `request_id` names the count.
+   *  carry the old name, how many already carry the new one (a merge), and the color a merge
+   *  takes. `request_id` names the count, which `cancel_tag_rename_count` stops (a Spotlight
+   *  search included: its process is killed).
+   *
+   *  # Errors
+   *
+   *  [`TagRenameCountRefusal`] says why there's no number, so the dialog can say so honestly.
    */
   countTagRename: (volumeId: string, request: TagRenameRequest, requestId: string) =>
-    __TAURI_INVOKE<{
-      // Items within the scope carrying the old name.
-      carrying: number
-      // Items within the scope already carrying the new name (a merge's other side).
-      carryingTarget: number
-    } | null>('count_tag_rename', { volumeId, request, requestId }),
+    typedError<TagRenameCountReply, TagRenameCountRefusal>(
+      __TAURI_INVOKE('count_tag_rename', { volumeId, request, requestId }),
+    ),
   /**
    *  Stops the count `request_id` (the dialog closed, or the person picked another scope). An
    *  unknown id is a no-op: the count had already ended.
@@ -27735,12 +27736,31 @@ export type TagRef = {
   color: number
 }
 
+// Why a rename's count has no number.
+export type TagRenameCountRefusal =
+  // The dialog stopped it (closed, or another scope or name): nothing to show.
+  | { kind: 'stopped' }
+  // Nothing can search this scope here: Spotlight off a local disk, or a folder that isn't one.
+  | { kind: 'notSearchableHere' }
+  // Spotlight didn't answer in time, so its search was stopped.
+  | { kind: 'spotlightTimedOut' }
+  // Spotlight's search couldn't run or failed.
+  | { kind: 'spotlightUnavailable' }
+  // The walk couldn't finish: the drive stopped answering, or the volume left.
+  | { kind: 'couldNotCount' }
+
 // What a rename would reach, for the dialog's count line and its merge warning.
 export type TagRenameCountReply = {
   // Items within the scope carrying the old name.
   carrying: number
   // Items within the scope already carrying the new name (a merge's other side).
   carryingTarget: number
+  /**
+   *  The color renamed tags take when this rename merges: Finder's registry color for the new
+   *  name, else what the files in scope carry, else the last color Cmdr saw. `None` when nothing
+   *  knows the new name (each file keeps its own color) or the rename only respells.
+   */
+  mergeColor: number | null
 }
 
 // A tag rename the dialog (or the MCP `tag` tool) asks for.

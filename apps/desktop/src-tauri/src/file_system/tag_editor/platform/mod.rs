@@ -6,5 +6,5 @@
 mod imp;
 
 pub(crate) use imp::{
-    edit_for_command, spotlight_items, suggestions_for_command, summarize_for_command, system_color_names,
+    edit_for_command, merge_color, spotlight_items, suggestions_for_command, summarize_for_command, system_color_names,
 };

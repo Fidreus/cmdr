@@ -19,7 +19,14 @@
     import { formatInteger } from '#lib/intl/number-format.js'
     import { getAppLogger } from '#lib/logging/logger.js'
     import { cancelTagRenameCount, countTagRename, getTagSuggestions } from '#lib/tauri-commands/index.js'
-    import type { TagRef, TagRenameCountReply, TagRenameRequest, TagRenameScope } from '#lib/ipc/bindings.js'
+    import type {
+        TagRef,
+        TagRenameCountRefusal,
+        TagRenameCountReply,
+        TagRenameRequest,
+        TagRenameScope,
+    } from '#lib/ipc/bindings.js'
+    import type { MessageKey } from '#lib/intl/keys.gen.js'
     import { isWritableTagName, tagKey } from './tag-editor-model'
     import { mergeColorFor, tagColorNameKey } from './tag-rename-model'
 
@@ -41,15 +48,24 @@
     let newName = $state(tag.name)
     let scope = $state<TagRenameScope>('folderAndInside')
     let count = $state<TagRenameCountReply | null>(null)
+    /** The new name `count` was taken for: its merge color only holds for that name. */
+    let countedTo = $state<string | null>(null)
     let counting = $state(false)
-    let countFailed = $state(false)
+    /** Why the last count has no number, `null` when it has one. */
+    let countRefusal = $state<TagRenameCountRefusal['kind'] | null>(null)
     let suggestions = $state<TagRef[]>([])
     let countRequest: string | null = null
 
     const trimmed = $derived(newName.trim())
     const nameIsWritable = $derived(isWritableTagName(trimmed))
     const unchanged = $derived(trimmed === tag.name)
-    const mergeColor = $derived(mergeColorFor(tag.name, trimmed, suggestions))
+    // The count's answer when it's for this name (Finder's registry, then what the scope carries),
+    // else the suggestions' until it lands.
+    const mergeColor = $derived(
+        count !== null && countedTo === trimmed && count.mergeColor !== null
+            ? count.mergeColor
+            : mergeColorFor(tag.name, trimmed, suggestions),
+    )
     const merges = $derived(mergeColor !== null || (count?.carryingTarget ?? 0) > 0)
     const canRename = $derived(nameIsWritable && !unchanged && count !== null && count.carrying > 0 && !counting)
     const folderName = $derived(folderPath.slice(folderPath.replace(/\/$/, '').lastIndexOf('/') + 1) || folderPath)
@@ -87,17 +103,37 @@
         counting = true
         const name = isWritableTagName(to) ? to : tag.name
         let answer: TagRenameCountReply | null = null
+        let refusal: TagRenameCountRefusal['kind'] | null = null
         try {
-            answer = await countTagRename(volumeId, { ...request(), to: name }, id)
+            const result = await countTagRename(volumeId, { ...request(), to: name }, id)
+            if (result.status === 'ok') answer = result.data
+            else refusal = result.error.kind
         } catch (error) {
             log.warn('Rename tag: the count threw: {error}', { error })
+            refusal = 'couldNotCount'
         }
-        if (countRequest !== id) return
+        // A stopped count was replaced by a newer one, which owns the line.
+        if (countRequest !== id || refusal === 'stopped') return
         countRequest = null
         counting = false
         count = answer
-        // `null`: stopped, or a scope nothing can search here (Spotlight off a local disk, a drive that stopped answering).
-        countFailed = answer === null
+        countedTo = answer === null ? null : to
+        countRefusal = refusal
+    }
+
+    /** What the count line says when there's no number. */
+    function refusalKey(kind: TagRenameCountRefusal['kind']): MessageKey {
+        switch (kind) {
+            case 'spotlightTimedOut':
+                return 'fileExplorer.tagRename.spotlightTimedOut'
+            case 'spotlightUnavailable':
+                return 'fileExplorer.tagRename.spotlightUnavailable'
+            case 'couldNotCount':
+            case 'stopped':
+                return 'fileExplorer.tagRename.couldNotCount'
+            case 'notSearchableHere':
+                return 'fileExplorer.tagRename.cantCount'
+        }
     }
 
     onDestroy(() => {
@@ -137,7 +173,7 @@
     ])
 
     const countLine = $derived.by(() => {
-        if (!counting && countFailed) return tString('fileExplorer.tagRename.cantCount')
+        if (!counting && countRefusal !== null) return tString(refusalKey(countRefusal))
         if (counting || count === null) return tString('fileExplorer.tagRename.counting')
         return tString('fileExplorer.tagRename.found', {
             count: count.carrying,

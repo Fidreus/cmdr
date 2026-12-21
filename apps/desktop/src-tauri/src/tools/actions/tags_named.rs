@@ -108,12 +108,10 @@ pub(super) async fn execute_rename<R: Runtime>(app: &AppHandle<R>, ctx: &ToolCtx
     super::super::flush_pane_state(app, &pane).await?;
     let (_pane, state) = super::super::target_pane_state(app, params)?;
     let volume_id = state.volume_id.clone().unwrap_or_else(|| "root".to_string());
-    // A merge takes the existing tag's color, as the dialog does.
-    let merge_color = crate::file_system::tag_editor::suggestions_for_command()
-        .into_iter()
-        .find(|tag| cmdr_fs::finder_tags::same_tag_name(&tag.name, &to))
-        .filter(|_| !cmdr_fs::finder_tags::same_tag_name(&from, &to))
-        .map(|tag| tag.color);
+    // A merge takes the existing tag's color, by the dialog's rule (Finder's registry first).
+    let merge_color = Some(())
+        .filter(|()| !cmdr_fs::finder_tags::same_tag_name(&from, &to))
+        .and_then(|()| crate::file_system::tag_editor::merge_color(&to, None));
     let request = TagRenameRequest {
         from,
         to,

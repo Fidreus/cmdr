@@ -137,6 +137,12 @@ pub fn suggestions_for_command() -> Vec<TagRef> {
     crate::file_system::tags_io::known_tags::suggestions()
 }
 
+/// The color a rename into `to` takes when it merges (`known_tags::merge_color`): Finder's
+/// registry first, then `in_scope`, then the last color Cmdr saw.
+pub(crate) fn merge_color(to: &str, in_scope: Option<u8>) -> Option<u8> {
+    crate::file_system::tags_io::known_tags::merge_color(to, in_scope)
+}
+
 fn count_u32(count: usize) -> u32 {
     u32::try_from(count).unwrap_or(u32::MAX)
 }

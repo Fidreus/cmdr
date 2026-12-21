@@ -1973,8 +1973,9 @@ same tag?", shared by the app's writers (`apps/desktop/src-tauri/src/file_system
 - **`TagEdit::Add` never makes a near-duplicate**: a file that already carries the name in any spelling keeps its own
   spelling and color.
 - **`renamed`**: the renamed tag takes the place of the file's first old spelling, and every other spelling goes.
-- **Decision: a merge takes the target's color** (`TagRename::merge_color`). Renaming into a tag that already exists
-  says "these files belong to that tag", and that tag already shows one color on its other files and in Finder's
+- **Decision: a merge takes the target's color** (`TagRename::merge_color`; the app picks it, Finder's registry first:
+  `apps/desktop/src-tauri/src/file_system/DETAILS.md` § "Named tags: the tag editor"). Renaming into a tag that already
+  exists says "these files belong to that tag", and that tag already shows one color on its other files and in Finder's
   sidebar. Keeping the old tag's color would give one name two colors, which Finder settles arbitrarily. A file that
   already carries the target keeps its own entry; the old one goes, so no file holds the name twice. A rename into a new
   name keeps each file's own color. A respell (same tag, new case) never merges.

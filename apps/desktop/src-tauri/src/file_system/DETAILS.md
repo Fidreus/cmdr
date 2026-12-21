@@ -799,6 +799,8 @@ same way in the summary, the apply, the suggestions, and the rename.
 
 - **`get_tags_on_selection`** reads like a write reads (`read_for_merge`, strict), so the tri-state rows describe
   exactly what an apply merges into; an unreadable or undecodable file counts as `unreadable` and the apply skips it.
+  Past the read tier it answers `timed_out` with an empty summary, and the popover shows no rows (a "still reading"
+  note and Try again): listing suggestions over an unread selection would offer its own tags as absent.
 - **`edit_tags`** (`tags_io::edit_tags`): the staged adds and removes, applied to each file's tags AS READ, then one
   write per file, ONE journaled `tag` operation credited to the person. Its id comes back for the toast's Undo.
 - **Suggestions** (`tags_io::known_tags`): every tag a pane showed (`read_on_group` notes them) or a write left, kept in
@@ -811,7 +813,13 @@ same way in the summary, the apply, the suggestions, and the rename.
 - **Rename** (`count_tag_rename`, `start_tag_rename`): the engine's `tag_rename` (`crates/cmdr-operations/src/tag_rename/CLAUDE.md`).
   The Spotlight scope (`macos_spotlight.rs`) runs `mdfind -onlyin <volume root> "kMDItemUserTags == '<name>'cd"` on a
   local volume and keeps the hits that belong to that volume (another drive mounted inside it is its own volume, and
-  one operation writes through one). Shares and unindexed drives have no hits, which the dialog says.
+  one operation writes through one). `mdfind` runs bounded (`run_bounded`): killed past 30 s or when the dialog stops
+  its count, so a hung `mds` can't hold the dialog or the start. The count answers a typed `TagRenameCountRefusal`
+  (`notSearchableHere`, `spotlightTimedOut`, `spotlightUnavailable`, `couldNotCount`, `stopped`), and the dialog words
+  each one.
+- **Merge color** (`known_tags::merge_color`, in the count's reply and the MCP `rename`): Finder's registry color for the
+  new name, else the color the files in scope carry (the walk's first hit), else the last color Cmdr saw. Suggestions
+  take Finder's color the same way: Cmdr's is only the last it saw, Finder's is the tag's one sidebar dot.
 
 ### Finder tags MCP consumer
 

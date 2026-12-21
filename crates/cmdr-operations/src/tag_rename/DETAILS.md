@@ -22,8 +22,9 @@ operations list needed no new kind.
 ## Counting
 
 `tag_rename_count` runs the finding phase with no events and a `CancellationToken` the dialog cancels when it closes or
-the scope changes, checked between folders. It also counts items already carrying the NEW name, for the merge warning.
-Same walk, so the count and the operation can't disagree on what matches.
+the scope changes, checked between folders. It also counts items already carrying the NEW name, and the color the first
+of them carries (`target_color`), for the merge warning's color when Finder's registry doesn't know the tag. Same walk,
+so the count and the operation can't disagree on what matches.
 
 ## Refusals
 

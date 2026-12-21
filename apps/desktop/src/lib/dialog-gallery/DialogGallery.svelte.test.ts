@@ -36,7 +36,9 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   DEFAULT_VOLUME_ID: 'root',
   notifyDialogOpened: vi.fn(() => Promise.resolve()),
   // Rename tag's live count and its suggestions.
-  countTagRename: vi.fn(() => Promise.resolve({ carrying: 0, carryingTarget: 0 })),
+  countTagRename: vi.fn(() =>
+    Promise.resolve({ status: 'ok', data: { carrying: 0, carryingTarget: 0, mergeColor: null } }),
+  ),
   cancelTagRenameCount: vi.fn(() => Promise.resolve()),
   getTagSuggestions: vi.fn(() => Promise.resolve([])),
   // The disk-backed dialogs: scan preview, space, conflict lookups, suggestions.

@@ -4126,6 +4126,14 @@
   "@fileExplorer.tagEditor.reading": {
     "description": "Shown in the tag editor for the moment it reads the selected items’ tags."
   },
+  "fileExplorer.tagEditor.stillReading": "Still reading the tags on these items. Changes wait until every item’s tags are in.",
+  "@fileExplorer.tagEditor.stillReading": {
+    "description": "Shown in the tag editor instead of its tag list when reading the selected items’ tags took too long (a slow network drive or a very large selection). Nothing can be changed until the read finishes; a Try again button sits beside it. The apostrophe is U+2019."
+  },
+  "fileExplorer.tagEditor.retry": "Try again",
+  "@fileExplorer.tagEditor.retry": {
+    "description": "Button in the tag editor, beside the “still reading” note: reads the selected items’ tags again. A verb phrase."
+  },
   "fileExplorer.tagEditor.noTags": "No tags match",
   "@fileExplorer.tagEditor.noTags": {
     "description": "Shown in the tag editor when the typed text matches no known tag and can’t become a new one (it’s blank)."
@@ -4273,6 +4281,18 @@
   "fileExplorer.tagRename.cantCount": "This scope can’t be searched here. Pick another one.",
   "@fileExplorer.tagRename.cantCount": {
     "description": "Shown in the Rename tag dialog when the chosen scope can't be counted: Spotlight on a network share or an unindexed drive, or the drive stopped answering. The rename button stays off. The apostrophe is U+2019."
+  },
+  "fileExplorer.tagRename.spotlightTimedOut": "Spotlight took too long to answer, so the search stopped. Try again, or pick another scope.",
+  "@fileExplorer.tagRename.spotlightTimedOut": {
+    "description": "Shown in the Rename tag dialog when the macOS Spotlight search behind the “Everywhere on this disk” scope didn’t answer in time and was stopped. “Spotlight” is the macOS search index’s name; keep it."
+  },
+  "fileExplorer.tagRename.spotlightUnavailable": "Spotlight couldn’t search this disk. Pick another scope.",
+  "@fileExplorer.tagRename.spotlightUnavailable": {
+    "description": "Shown in the Rename tag dialog when the macOS Spotlight search behind the “Everywhere on this disk” scope couldn’t run. “Spotlight” is the macOS search index’s name; keep it. The apostrophe is U+2019."
+  },
+  "fileExplorer.tagRename.couldNotCount": "Couldn’t count the items here: the disk may have stopped answering. Try again.",
+  "@fileExplorer.tagRename.couldNotCount": {
+    "description": "Shown in the Rename tag dialog when counting the items carrying the tag couldn’t finish, usually because a network drive stopped answering. The rename button stays off. The apostrophe is U+2019."
   },
   "fileExplorer.tagRename.found": "{count, plural, =0 {No items here carry “{name}”.} one {One item carries “{name}”.} other {{countText} items carry “{name}”.}}",
   "@fileExplorer.tagRename.found": {

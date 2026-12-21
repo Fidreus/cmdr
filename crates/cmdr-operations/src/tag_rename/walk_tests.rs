@@ -174,9 +174,9 @@ async fn the_count_says_how_many_carry_each_name_and_writes_nothing() {
     seed(&tree.join("a.txt"), &[tag("Projct Alpha", 0)]);
     seed(
         &tree.join("sub/b.txt"),
-        &[tag("projct alpha", 0), tag("Project Alpha", 0)],
+        &[tag("projct alpha", 0), tag("Project Alpha", 5)],
     );
-    seed(&tree.join("sub/c.txt"), &[tag("Project Alpha", 0)]);
+    seed(&tree.join("sub/c.txt"), &[tag("project alpha", 5)]);
     let before = xattr::get(tree.join("a.txt"), FINDER_TAGS_XATTR).unwrap();
     let rename = TagRename::new("Projct Alpha", "Project Alpha", Some(0)).unwrap();
     let cancel = tokio_util::sync::CancellationToken::new();
@@ -192,6 +192,7 @@ async fn the_count_says_how_many_carry_each_name_and_writes_nothing() {
         .await
         .expect("counted");
     assert_eq!((count.carrying, count.carrying_target), (2, 2));
+    assert_eq!(count.target_color, Some(5), "the target's color as the files carry it");
     assert_eq!(xattr::get(tree.join("a.txt"), FINDER_TAGS_XATTR).unwrap(), before);
 
     cancel.cancel();

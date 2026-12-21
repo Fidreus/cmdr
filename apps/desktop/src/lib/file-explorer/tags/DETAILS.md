@@ -18,6 +18,9 @@ single-select on purpose: `aria-selected` marks the highlighted row only, which 
 
 ## Rows
 
+A read that timed out or threw shows no rows: a "still reading" note with Try again, and Return applies nothing.
+Suggestions over an unread selection would offer its own tags as absent.
+
 The selection's tags first, in the order it shows them, then the suggestions (`get_tag_suggestions`). A system color the
 list already has under one language's name isn't suggested again under another's. Unreadable items are left out of the
 all-have rule, as the write leaves them out.
@@ -25,10 +28,12 @@ all-have rule, as the write leaves them out.
 ## Rename dialog
 
 The count re-runs on every scope or name change, the previous one cancelled; Return and the default button work only
-once a count answered, and the button repeats the count. A count that answers nothing (Spotlight off a local disk, a
-drive that stopped answering) says the scope can't be searched here, never "Counting…" forever. The merge warning shows
-when the new name is a known tag (its color is what the merged tag takes, `mergeColorFor`) or the count found it in
-scope.
+once a count answered, and the button repeats the count. A count refused (`TagRenameCountRefusal`) says why in the count
+line: the scope can't be searched here, Spotlight took too long (its search was stopped), Spotlight couldn't run, or the
+disk stopped answering; never "Counting…" forever. The merge warning shows when the new name is a known tag or the count
+found it in scope, and names the color the count answered (`mergeColor`: Finder's registry, then what the files carry,
+`apps/desktop/src-tauri/src/file_system/DETAILS.md` § "Named tags: the tag editor"); before the count lands,
+`mergeColorFor` guesses from the suggestions.
 
 ## Decisions for review
 

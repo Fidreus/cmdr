@@ -56,7 +56,21 @@ fn suggestions_put_known_first_then_finders_then_the_system_colors() {
             "Orange"
         ]
     );
-    assert_eq!(list[0], tag("Project Alpha", 0), "Cmdr's own spelling and color win");
+    assert_eq!(
+        list[0],
+        tag("Project Alpha", 3),
+        "Cmdr's own spelling, Finder's color: the registry is the tag's one color"
+    );
+}
+
+#[test]
+fn a_merge_takes_finders_color_then_the_scopes_then_cmdrs_last_seen() {
+    let known = vec![tag("Project Alpha", 5), tag("Invoices", 2)];
+    let finder = vec![tag("project alpha", 3)];
+    assert_eq!(merge_color_from("PROJECT ALPHA", Some(4), &known, &finder), Some(3));
+    assert_eq!(merge_color_from("Invoices", Some(4), &known, &finder), Some(4));
+    assert_eq!(merge_color_from("Invoices", None, &known, &finder), Some(2));
+    assert_eq!(merge_color_from("Brand new", None, &known, &finder), None);
 }
 
 #[test]

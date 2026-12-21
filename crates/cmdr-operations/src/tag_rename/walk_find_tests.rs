@@ -12,12 +12,12 @@ fn path() -> AppPathBuf {
     AppPathBuf::from_wire("/share/a.txt").expect("an app path")
 }
 
-fn value(names: &[&str]) -> Vec<u8> {
-    let tags: Vec<TagRef> = names
+fn value(tags: &[(&str, u8)]) -> Vec<u8> {
+    let tags: Vec<TagRef> = tags
         .iter()
-        .map(|name| TagRef {
+        .map(|(name, color)| TagRef {
             name: (*name).to_string(),
-            color: 0,
+            color: *color,
         })
         .collect();
     encode(&tags).expect("encodes")
@@ -53,17 +53,17 @@ fn an_unreadable_or_undecodable_item_is_unknown_never_untagged() {
 }
 
 #[test]
-fn a_readable_item_carries_or_lacks_the_tag_and_notes_the_target() {
-    assert!(matches!(
-        finding(Ok(Some(value(&["work", "Job"]))), &path(), &rename()),
-        Ok(Finding::Carries { target: true })
-    ));
-    assert!(matches!(
-        finding(Ok(Some(value(&["Job"]))), &path(), &rename()),
-        Ok(Finding::Lacks { target: true })
-    ));
-    assert!(matches!(
-        finding(Ok(None), &path(), &rename()),
-        Ok(Finding::Lacks { target: false })
-    ));
+fn a_readable_item_carries_or_lacks_the_tag_and_notes_the_targets_color() {
+    assert_eq!(
+        finding(Ok(Some(value(&[("work", 0), ("Job", 4)]))), &path(), &rename()).ok(),
+        Some(Finding::Carries { target: Some(4) })
+    );
+    assert_eq!(
+        finding(Ok(Some(value(&[("job", 2)]))), &path(), &rename()).ok(),
+        Some(Finding::Lacks { target: Some(2) })
+    );
+    assert_eq!(
+        finding(Ok(None), &path(), &rename()).ok(),
+        Some(Finding::Lacks { target: None })
+    );
 }

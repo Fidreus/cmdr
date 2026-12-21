@@ -16,24 +16,30 @@ const editTags = vi.fn((..._args: unknown[]) =>
   Promise.resolve({ status: 'ok', data: { data: { changed: 3, skipped: 0, operationId: 'op-1' }, timedOut: false } }),
 )
 
-const countTagRename = vi.fn((..._args: unknown[]): Promise<{ carrying: number; carryingTarget: number } | null> =>
-  Promise.resolve({ carrying: 6, carryingTarget: 0 }),
+type CountAnswer =
+  | { status: 'ok'; data: { carrying: number; carryingTarget: number; mergeColor: number | null } }
+  | { status: 'error'; error: { kind: string } }
+
+const countTagRename = vi.fn((..._args: unknown[]): Promise<CountAnswer> =>
+  Promise.resolve({ status: 'ok', data: { carrying: 6, carryingTarget: 0, mergeColor: null } }),
 )
 
+const SELECTION = {
+  data: {
+    itemCount: 3,
+    unreadable: 0,
+    tags: [
+      { name: 'Red', color: 6, count: 3 },
+      { name: 'Project Alpha', color: 0, count: 2 },
+    ],
+  },
+  timedOut: false,
+}
+
+const getTagsOnSelection = vi.fn((..._args: unknown[]) => Promise.resolve(SELECTION))
+
 vi.mock('#lib/tauri-commands/index.js', () => ({
-  getTagsOnSelection: vi.fn(() =>
-    Promise.resolve({
-      data: {
-        itemCount: 3,
-        unreadable: 0,
-        tags: [
-          { name: 'Red', color: 6, count: 3 },
-          { name: 'Project Alpha', color: 0, count: 2 },
-        ],
-      },
-      timedOut: false,
-    }),
-  ),
+  getTagsOnSelection: (...args: unknown[]) => getTagsOnSelection(...args),
   getTagSuggestions: vi.fn(() => Promise.resolve([{ name: 'Archive', color: 1 }])),
   editTags: (...args: unknown[]) => editTags(...args),
   countTagRename: (...args: unknown[]) => countTagRename(...args),
@@ -163,6 +169,28 @@ describe('tag editor popover', () => {
     anchor.remove()
   })
 
+  it('says it’s still reading when the read timed out, offers no row as absent, and retries', async () => {
+    getTagsOnSelection.mockImplementationOnce(() =>
+      Promise.resolve({ data: { itemCount: 3, unreadable: 0, tags: [] }, timedOut: true }),
+    )
+    const { component, anchor } = mountPopover()
+    await settle()
+    const popover = document.querySelector('[data-testid="tag-editor"]') as HTMLElement
+    expect(popover.textContent).toContain('Still reading')
+    expect(popover.querySelectorAll('[role="option"]').length).toBe(0)
+    const field = popover.querySelector('[role="combobox"]') as HTMLInputElement
+    press(field, 'Enter')
+    await settle()
+    expect(editTags).not.toHaveBeenCalled()
+    const retry = [...popover.querySelectorAll('button')].find((b) => b.textContent?.includes('Try again'))
+    retry?.click()
+    await settle()
+    expect(popover.textContent).not.toContain('Still reading')
+    expect(popover.querySelectorAll('[role="option"]').length).toBe(3)
+    unmount(component)
+    anchor.remove()
+  })
+
   it('picks an existing tag on Return instead of making a near-duplicate', async () => {
     const { component, anchor } = mountPopover()
     await settle()
@@ -201,26 +229,61 @@ describe('rename dialog', () => {
     target.remove()
   })
 
-  it('says so when a scope can’t be counted, instead of counting forever', async () => {
-    countTagRename.mockImplementationOnce(() => Promise.resolve(null))
+  function mountDialog(name: string) {
     const target = document.createElement('div')
     document.body.appendChild(target)
     const component = mount(TagRenameDialog, {
       target,
       props: {
-        tag: { name: 'Work', color: 0 },
+        tag: { name, color: 0 },
         volumeId: 'smb-1',
         folderPath: '/Volumes/testnas/share',
         onConfirm: vi.fn(),
         onCancel: vi.fn(),
       },
     })
+    return {
+      target,
+      line: () => target.querySelector('[data-testid="tag-rename-count"]')?.textContent ?? '',
+      done: () => {
+        unmount(component)
+        target.remove()
+      },
+    }
+  }
+
+  it.each([
+    ['notSearchableHere', 'can’t be searched'],
+    ['spotlightTimedOut', 'took too long'],
+    ['spotlightUnavailable', 'Spotlight couldn’t'],
+    ['couldNotCount', 'Couldn’t count'],
+  ])('says why a %s count has no number, instead of counting forever', async (kind, words) => {
+    countTagRename.mockImplementationOnce(() => Promise.resolve({ status: 'error', error: { kind } }))
+    const dialog = mountDialog('Work')
     await settle()
-    const line = target.querySelector('[data-testid="tag-rename-count"]')?.textContent ?? ''
-    expect(line).not.toContain('Counting')
-    expect(line).toContain('can’t')
-    unmount(component)
-    target.remove()
+    expect(dialog.line()).not.toContain('Counting')
+    expect(dialog.line()).toContain(words)
+    dialog.done()
+  })
+
+  it('names the merged tag’s color as the count found it, never “None” when files carry one', async () => {
+    countTagRename.mockImplementation(() =>
+      Promise.resolve({ status: 'ok', data: { carrying: 2, carryingTarget: 3, mergeColor: 4 } }),
+    )
+    const dialog = mountDialog('Projct Alpha')
+    await settle()
+    const input = dialog.target.querySelector('input') as HTMLInputElement
+    input.value = 'Unknown To Suggestions'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle()
+    const warning = dialog.target.querySelector('[data-testid="tag-rename-merge"]')?.textContent ?? ''
+    expect(warning).toContain('Blue')
+    expect(warning).not.toContain('None')
+    countTagRename.mockReset()
+    countTagRename.mockImplementation(() =>
+      Promise.resolve({ status: 'ok', data: { carrying: 6, carryingTarget: 0, mergeColor: null } }),
+    )
+    dialog.done()
   })
 })
 

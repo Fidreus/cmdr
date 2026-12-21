@@ -14,6 +14,7 @@
     import { onMount, tick } from 'svelte'
     import Popover from '#lib/ui/Popover.svelte'
     import TextInput from '#lib/ui/TextInput.svelte'
+    import Button from '#lib/ui/Button.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { formatInteger } from '#lib/intl/number-format.js'
     import { claimKey } from '#lib/shortcuts/claim-key.js'
@@ -69,6 +70,8 @@
     let itemCount = $state(0)
     let unreadable = $state(0)
     let loaded = $state(false)
+    /** The selection's read gave up or threw: no rows, nothing to apply, until a retry reads it all. */
+    let incomplete = $state(false)
     let query = $state('')
     let highlighted = $state(0)
     let newTagColor = $state(0)
@@ -87,15 +90,27 @@
     })
 
     async function load(): Promise<void> {
+        loaded = false
+        incomplete = false
         try {
             const [summary, suggestions] = await Promise.all([getTagsOnSelection(listingId, paths), getTagSuggestions()])
+            // A read that gave up answers an empty summary: listing the suggestions as absent would
+            // offer the selection's own tags as missing, so the editor waits for a full read.
+            incomplete = summary.timedOut
             itemCount = summary.data.itemCount
             unreadable = summary.data.unreadable
-            rows = buildRows(summary.data, suggestions)
+            rows = incomplete ? [] : buildRows(summary.data, suggestions)
         } catch (error) {
             log.warn('Tag editor: reading the selection threw: {error}', { error })
+            incomplete = true
+            rows = []
         }
         loaded = true
+    }
+
+    async function retry(): Promise<void> {
+        await load()
+        inputElement?.focus()
     }
 
     function setStaged(row: TagRow, staged: TagRow['staged']): void {
@@ -130,7 +145,7 @@
     }
 
     function create(): void {
-        if (!canCreate(rows, query)) return
+        if (incomplete || !canCreate(rows, query)) return
         rows = withNewTag(rows, query, newTagColor)
         query = ''
         newTagColor = 0
@@ -182,6 +197,7 @@
             if (highlightedRow) setStaged(highlightedRow, 'none')
         } else if (plain && e.key === 'Enter') {
             claimKey(e)
+            if (incomplete) return
             if (query.trim() === '') void apply()
             else pick()
         } else if (commandOnly && e.key === 'Enter') {
@@ -260,6 +276,11 @@
         </div>
         {#if !loaded}
             <p class="note">{tString('fileExplorer.tagEditor.reading')}</p>
+        {:else if incomplete}
+            <div class="incomplete" role="status">
+                <p class="note">{tString('fileExplorer.tagEditor.stillReading')}</p>
+                <Button variant="secondary" onclick={() => void retry()}>{tString('fileExplorer.tagEditor.retry')}</Button>
+            </div>
         {:else}
             <!-- svelte-ignore a11y_interactive_supports_focus -->
             <!-- The keys live on the field above (a combobox driving this list by aria-activedescendant). -->
@@ -519,6 +540,18 @@
 
     .warn {
         color: var(--color-warning-text);
+    }
+
+    .incomplete {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--spacing-xs);
+        padding: 0 var(--spacing-md) var(--spacing-sm);
+    }
+
+    .incomplete .note {
+        padding: var(--spacing-sm) 0 0;
     }
 
     .note {

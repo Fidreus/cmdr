@@ -13,8 +13,8 @@ use cmdr_operations::{OperationEventSink, TagRenameConfig, WriteOperationError, 
 use tokio_util::sync::CancellationToken;
 
 use crate::file_system::tag_editor::{
-    TagEditRefusal, TagEditReply, TagEditRequest, TagRenameCountReply, TagRenameRequest, TagsOnSelection, engine_reach,
-    engine_rename,
+    TagEditRefusal, TagEditReply, TagEditRequest, TagRenameCountRefusal, TagRenameCountReply, TagRenameRequest,
+    TagsOnSelection, engine_reach, engine_rename,
 };
 use crate::ignore_poison::IgnorePoison;
 use crate::operations_host::{TauriEventSink, operations, refuse_not_installed};
@@ -32,36 +32,29 @@ pub fn get_system_tag_color_names() -> Vec<Vec<String>> {
 static COUNTS_IN_FLIGHT: LazyLock<Mutex<HashMap<String, CancellationToken>>> = LazyLock::new(Mutex::default);
 
 /// Counts what `request` would rename on `volume_id`, reading without writing: how many items
-/// carry the old name and how many already carry the new one (a merge). `None` when the count
-/// was stopped (`cancel_tag_rename_count`), the scope can't be searched here, or the volume
-/// stores no tags. `request_id` names the count.
+/// carry the old name, how many already carry the new one (a merge), and the color a merge
+/// takes. `request_id` names the count, which `cancel_tag_rename_count` stops (a Spotlight
+/// search included: its process is killed).
+///
+/// # Errors
+///
+/// [`TagRenameCountRefusal`] says why there's no number, so the dialog can say so honestly.
 #[tauri::command]
 #[specta::specta]
 pub async fn count_tag_rename(
     volume_id: String,
     request: TagRenameRequest,
     request_id: String,
-) -> Option<TagRenameCountReply> {
-    let engine = operations().ok()?;
-    let rename = engine_rename(&request).ok()?;
+) -> Result<TagRenameCountReply, TagRenameCountRefusal> {
+    let engine = operations().map_err(|_| TagRenameCountRefusal::CouldNotCount)?;
+    let rename = engine_rename(&request).map_err(|_| TagRenameCountRefusal::NotSearchableHere)?;
     let cancel = CancellationToken::new();
     COUNTS_IN_FLIGHT
         .lock_ignore_poison()
         .insert(request_id.clone(), cancel.clone());
-    let reach_volume = volume_id.clone();
-    let reach = tauri::async_runtime::spawn_blocking(move || engine_reach(&reach_volume, &request))
-        .await
-        .ok()
-        .flatten();
-    let count = match reach {
-        Some(reach) if !cancel.is_cancelled() => engine.tag_rename_count(&volume_id, &rename, &reach, &cancel).await,
-        _ => None,
-    };
+    let counted = crate::file_system::tag_editor::count_rename(engine, &volume_id, &request, &rename, &cancel).await;
     COUNTS_IN_FLIGHT.lock_ignore_poison().remove(&request_id);
-    count.map(|count| TagRenameCountReply {
-        carrying: u32::try_from(count.carrying).unwrap_or(u32::MAX),
-        carrying_target: u32::try_from(count.carrying_target).unwrap_or(u32::MAX),
-    })
+    counted
 }
 
 /// Stops the count `request_id` (the dialog closed, or the person picked another scope). An
@@ -103,13 +96,11 @@ pub(crate) async fn rename_config(
         path: request.to.clone(),
         message: ErrorDetail::path(request.to.clone()),
     })?;
-    let folder = request.folder.clone();
-    let reach = tauri::async_runtime::spawn_blocking(move || engine_reach(&volume_id, &request))
+    // No cancel here: the dialog's count already searched, and the deadline bounds this one.
+    let reach = engine_reach(&volume_id, &request, &CancellationToken::new())
         .await
-        .ok()
-        .flatten()
-        .ok_or(WriteOperationError::AttributesUnavailable {
-            path: folder,
+        .map_err(|_| WriteOperationError::AttributesUnavailable {
+            path: request.folder.clone(),
             reason: cmdr_fs::metadata::AttributesUnavailable::NotSupportedHere,
         })?;
     Ok(TagRenameConfig {

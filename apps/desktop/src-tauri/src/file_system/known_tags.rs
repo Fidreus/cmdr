@@ -88,14 +88,40 @@ pub(crate) fn note_rows(rows: &[(String, Vec<TagRef>)]) {
 }
 
 /// The editor's suggestions: every known tag, then Finder's list, then the seven system colors,
-/// each name once ([`tag_key`]). A name only Finder knows takes the color Finder gives it.
+/// each name once ([`tag_key`]). A name Finder knows takes the color Finder gives it: the
+/// registry is the tag's one color (its sidebar dot), where Cmdr's is only the last it saw.
 pub(crate) fn suggestions() -> Vec<TagRef> {
     let known = KNOWN.lock_ignore_poison().tags.clone();
     merged(known, finder_registry())
 }
 
-/// `known` first, then each of `finder`'s names Cmdr hasn't met, then the system colors.
+/// The color a rename into `to` takes when it merges: Finder's registry color, else
+/// `in_scope` (what the files in the rename's scope carry, from its count), else the last color
+/// Cmdr saw. `None` when nothing knows `to`, which keeps each file's own color.
+pub(crate) fn merge_color(to: &str, in_scope: Option<u8>) -> Option<u8> {
+    let known = KNOWN.lock_ignore_poison().tags.clone();
+    merge_color_from(to, in_scope, &known, &finder_registry())
+}
+
+fn merge_color_from(to: &str, in_scope: Option<u8>, known: &[TagRef], finder: &[TagRef]) -> Option<u8> {
+    let key = tag_key(to);
+    let color_in = |list: &[TagRef]| list.iter().find(|tag| tag_key(&tag.name) == key).map(|tag| tag.color);
+    color_in(finder).or(in_scope).or_else(|| color_in(known))
+}
+
+/// `known` first, then each of `finder`'s names Cmdr hasn't met, then the system colors. A
+/// known name Finder also lists keeps Cmdr's spelling and takes Finder's color.
 fn merged(known: Vec<TagRef>, finder: Vec<TagRef>) -> Vec<TagRef> {
+    let known: Vec<TagRef> = known
+        .into_iter()
+        .map(|tag| {
+            let key = tag_key(&tag.name);
+            match finder.iter().find(|f| tag_key(&f.name) == key) {
+                Some(f) => TagRef { color: f.color, ..tag },
+                None => tag,
+            }
+        })
+        .collect();
     let system = (1..=7).filter_map(|color| {
         crate::file_system::tags::system_color_name(color).map(|name| TagRef {
             name: name.to_string(),

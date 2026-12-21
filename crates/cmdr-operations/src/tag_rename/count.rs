@@ -18,6 +18,8 @@ pub struct TagRenameCount {
     /// Items within the reach already carrying the new name: more than zero means the rename
     /// merges two tags. Always zero for a respell.
     pub carrying_target: usize,
+    /// The new name's color on the first of those items, `None` when none carries it.
+    pub target_color: Option<u8>,
 }
 
 impl crate::Operations {
@@ -42,6 +44,7 @@ impl crate::Operations {
         Some(TagRenameCount {
             carrying: tagged.len(),
             carrying_target: walker.carrying_target,
+            target_color: walker.target_color,
         })
     }
 }

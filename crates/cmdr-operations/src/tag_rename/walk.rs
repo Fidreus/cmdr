@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::entry::{FileEntry, TagsChange};
-use cmdr_fs::finder_tags::{FINDER_TAGS_XATTR, TagRename, carries, decode, decode_strict, encode, renamed};
+use cmdr_fs::finder_tags::{FINDER_TAGS_XATTR, TagRename, carries, decode, decode_strict, encode, renamed, tag_key};
 use cmdr_fs::volume::{EntryKind, Volume, VolumeError, XattrReadMode};
 
 use super::TagRenameReach;
@@ -58,10 +58,10 @@ fn verdict_for(error: VolumeError, path: &AppPath) -> Verdict {
 /// What one finding read says about an item.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Finding {
-    /// It carries the old name; `target` when it carries the new one too (a merge).
-    Carries { target: bool },
-    /// It doesn't carry the old name; `target` when it carries the new one.
-    Lacks { target: bool },
+    /// It carries the old name; `target` is the new name's color when it carries that too (a merge).
+    Carries { target: Option<u8> },
+    /// It doesn't carry the old name; `target` is the new name's color when it carries it.
+    Lacks { target: Option<u8> },
     /// Its tags couldn't be read or decoded: a counted skip, never "untagged" (#541).
     Unknown,
 }
@@ -74,7 +74,7 @@ pub(super) fn finding(
 ) -> Result<Finding, Stop> {
     let bytes = match answer {
         Ok(Some(bytes)) => bytes,
-        Ok(None) => return Ok(Finding::Lacks { target: false }),
+        Ok(None) => return Ok(Finding::Lacks { target: None }),
         Err(error) => {
             return match verdict_for(error, path) {
                 Verdict::Skip => Ok(Finding::Unknown),
@@ -83,7 +83,12 @@ pub(super) fn finding(
         }
     };
     let tags = decode(&bytes);
-    let target = !rename.respells() && carries(&tags, rename.to());
+    let target = if rename.respells() {
+        None
+    } else {
+        let key = tag_key(rename.to());
+        tags.iter().find(|tag| tag_key(&tag.name) == key).map(|tag| tag.color)
+    };
     if carries(&tags, rename.from()) {
         return Ok(Finding::Carries { target });
     }
@@ -115,6 +120,9 @@ pub(super) struct Walker<'a> {
     pub(super) skipped: usize,
     /// Items found already carrying the NEW name (a merge's other side; none for a respell).
     pub(super) carrying_target: usize,
+    /// The new name's color on the first item found carrying it: what a merge's warning names
+    /// when Finder's registry doesn't know the tag.
+    pub(super) target_color: Option<u8>,
     /// Folders listed so far, for the scan's progress line.
     folders_listed: usize,
     last_emit: Instant,
@@ -143,6 +151,7 @@ impl<'a> Walker<'a> {
             changed: 0,
             skipped: 0,
             carrying_target: 0,
+            target_color: None,
             folders_listed: 0,
             last_emit: crate::rt::now(),
         }
@@ -190,14 +199,21 @@ impl<'a> Walker<'a> {
             .read_xattr_many(items, FINDER_TAGS_XATTR, XattrReadMode::AssumePathsExist)
             .await;
         for (path, answer) in items.iter().zip(answers) {
-            match finding(answer, path, self.rename)? {
+            let target = match finding(answer, path, self.rename)? {
                 Finding::Carries { target } => {
                     tagged.push(path.clone());
                     self.total += 1;
-                    self.carrying_target += usize::from(target);
+                    target
                 }
-                Finding::Lacks { target } => self.carrying_target += usize::from(target),
-                Finding::Unknown => self.skipped += 1,
+                Finding::Lacks { target } => target,
+                Finding::Unknown => {
+                    self.skipped += 1;
+                    None
+                }
+            };
+            if let Some(color) = target {
+                self.carrying_target += 1;
+                self.target_color.get_or_insert(color);
             }
         }
         Ok(())
