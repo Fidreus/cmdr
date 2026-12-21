@@ -6,7 +6,9 @@ import (
 	"path/filepath"
 )
 
-// RunApiServerTypecheck runs TypeScript checking on the API server.
+// RunApiServerTypecheck type-checks the API server with tsrs (the Rust port of TypeScript 7.1;
+// diagnostic parity with `tsc` 7.1 and 6 and ~14x faster, `docs/guides/update-dependencies.md` §
+// "The TypeScript migration"). `typescript` 6 stays installed for typescript-eslint.
 //
 // Uses `typecheck:no-gen`, not the `typecheck` humans run standalone: the
 // `api-server-worker-types` dependency already generated `worker-configuration.d.ts`, and
@@ -20,5 +22,5 @@ func RunApiServerTypecheck(ctx *CheckContext) (CheckResult, error) {
 	if err != nil {
 		return CheckResult{}, fmt.Errorf("typecheck failed\n%s", indentOutput(output))
 	}
-	return Success("No type errors"), nil
+	return Success("No type errors (tsrs)"), nil
 }

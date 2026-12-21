@@ -271,9 +271,23 @@ diagnostics on a clean tree and on seeded errors), as the svelte-check switch di
 
 Where it stands (verified 2026-12-21, against the tools' releases and issue trackers). This pass: TS 7.1.2 went stable
 (npm `latest`, 2026-12-17) and the svelte-check lanes were tried on it, with parity, but it broke typed ESLint (below),
-so `@typescript/native` stays on `~7.0.2`. tsrs 7.1.0 went stable 2026-12-18 and clears the 3-day window on 2026-12-21
-at 18:41 UTC, after this pass's install.
+so `@typescript/native` stays on `~7.0.2`. tsrs 7.1.0 went stable 2026-12-18, and `api-server-typecheck` moved to it
+(below).
 
+- **Benchmarks (2026-12-21)**: `--noEmit -p tsconfig.json` per app on David's laptop, warm cache, one discarded warm-up
+  then three runs, median wall time and peak RSS (`/usr/bin/time -l`). TS 6.0.3 is the repo's `typescript`; TS 7.1.2 and
+  tsrs 7.1.0 came from a throwaway install outside the repo.
+  - api-server: TS 6 1.87 s / 723 MB; TS 7.1 0.19 s / 342 MB; tsrs 0.13 s / 179 MB; tsrs `--fast` 0.12 s / 167 MB.
+  - dashboard: TS 6 1.38 s / 600 MB; TS 7.1 0.14 s / 264 MB; tsrs 0.10 s / 150 MB; tsrs `--fast` 0.10 s / 131 MB.
+  - desktop (plain TS program, no lane runs it): TS 6 11.33 s / 2,218 MB; TS 7.1 0.95 s / 1,156 MB; tsrs 0.41 s / 420
+    MB; tsrs `--fast` 0.25 s / 541 MB.
+  - Parity: tsrs and tsrs `--fast` print byte-identical diagnostics to TS 7.1 on all three (desktop's 42 ambient-module
+    errors included), and on a seeded api-server file (a type error, an unknown `Env` binding, a possibly-undefined
+    access, a missing module) all four checkers agree.
+- **On tsrs**: `api-server-typecheck` (and the app's `pnpm typecheck`), in default mode, locally and in CI (adopted
+  2026-12-21). Default mode, not `--fast`: both held parity, but `--fast` is documented as allowed to differ from
+  TypeScript and saves 0.01 s here. `typescript` 6 stays installed for typescript-eslint. tsrs 7.1.0 skipped the 3-day
+  window on David's approval (`pnpm-workspace.yaml`'s `minimumReleaseAgeExclude`, to drop after 2026-12-21T18:41Z).
 - **On TS 7**: only `desktop-svelte-check` and `dashboard-svelte-check`, through `svelte-check --tsgo` and
   `@typescript/native` (`npm:typescript@~7.0.2`), locally and in CI, with TS 6 backstop lanes gating CI. How, why, and
   when to drop the backstops and the `paths` mirror: `scripts/check/checks/DETAILS.md` § "svelte-check runs on TS 7 with
@@ -309,11 +323,11 @@ at 18:41 UTC, after this pass's install.
   `typescript ^5 || ^6` and has no `tsgo` flag (2026-12-21).
 - **`pnpm typecheck` in each app** (what humans run): still TS 6; can follow the check lanes once they've settled.
 - **tsrs**: measured 1.15 s on the desktop's plain TS program vs 2.9 s for TS 7.0 and 38.8 s for TS 6.0 (`tsc --noEmit`,
-  2026-11-10). tsrs 7.1.0 is stable on npm (2026-12-18). svelte-check 4.8.x can drive tsrs 7.1 for `.svelte` through
-  `--tsgo` (language-tools#3214), which goes through the same content-mapper backend, so the ambient-module patching
-  above applies to it too. Next step, David's call (2026-12-17): trial `desktop-svelte-check` on tsrs through
-  svelte-check, with a parity diff against the TS 6 backstop on a clean tree and on seeded errors, once the typed-ESLint
-  conflict has a fix; move the lane to TS 7.1 only if tsrs doesn't hold parity.
+  2026-11-10). tsrs 7.1.0 is stable on npm (2026-12-18) and runs `api-server-typecheck`. svelte-check 4.8.x can drive
+  tsrs 7.1 for `.svelte` through `--tsgo` (language-tools#3214), which goes through the same content-mapper backend, so
+  the ambient-module patching above applies to it too. Next step, David's call (2026-12-17): trial
+  `desktop-svelte-check` on tsrs through svelte-check, with a parity diff against the TS 6 backstop on a clean tree and
+  on seeded errors, once the typed-ESLint conflict has a fix; move the lane to TS 7.1 only if tsrs doesn't hold parity.
 - **The `paths` mirror stays**: on svelte-check 4.8.1 with TS 7.1.2 and the content mapper, `--tsgo` without the mirror
   reports 12 false "Cannot find module" errors on desktop, all extensionless `#lib` imports
   (`#lib/ui/key-value-list-types`, `#lib/test-a11y`, `#lib/units`), against 0 with it (`--output machine`, 2026-12-21).

@@ -2765,7 +2765,9 @@ doubles as production code.
   otherwise see `KVNamespace` and friends resolve to nothing. Same shape as `website-astro-sync`, down to
   `api-server-eslint` refusing to run when the file is missing rather than reporting the `no-unsafe-*` fallout. It
   regenerates instead of diffing, so there's no freshness contract to break; `api-server-typecheck` calls
-  `typecheck:no-gen` so it doesn't rewrite the file under the parallel ESLint pass.
+  `typecheck:no-gen` so it doesn't rewrite the file under the parallel ESLint pass. That script runs tsrs
+  (`tsrs --noEmit`, the Rust port of TS 7.1), not `tsc`: same diagnostics, ~14x faster
+  (`docs/guides/update-dependencies.md` § "The TypeScript migration").
 - **Analytics dashboard / Svelte**: svelte-kit-sync, eslint, stylelint, svelte-check (TS 7 via `--tsgo`),
   svelte-check-ts6 (CI-only TS 6 backstop), import-cycles, knip, tests, build, settings-defaults (regenerates the
   defaults manifest from the desktop settings registry and diffs it). Stylelint, knip, and import-cycles run through the

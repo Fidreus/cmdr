@@ -18,6 +18,21 @@ packages:
 # patches.
 minimumReleaseAge: 4320
 
+# David approved skipping the 3-day window for tsrs 7.1.0 on 2026-12-21 (it runs the api-server
+# typecheck; `docs/guides/update-dependencies.md` § "The TypeScript migration"). Scoped to exactly
+# that version and its platform packages. Remove this block once 7.1.0 is three days old (after
+# 2026-12-21T18:41Z).
+minimumReleaseAgeExclude:
+  - tsrs@7.1.0
+  - '@tsrs/darwin-arm64@7.1.0'
+  - '@tsrs/darwin-x64@7.1.0'
+  - '@tsrs/linux-arm64-gnu@7.1.0'
+  - '@tsrs/linux-arm64-musl@7.1.0'
+  - '@tsrs/linux-x64-gnu@7.1.0'
+  - '@tsrs/linux-x64-musl@7.1.0'
+  - '@tsrs/win32-arm64@7.1.0'
+  - '@tsrs/win32-x64@7.1.0'
+
 # Refuse to install a package whose trust level has dropped since the last
 # successful resolve (publisher loses verified status, package transferred to
 # an unknown owner). Default is `off`. The win is mitigation against the
