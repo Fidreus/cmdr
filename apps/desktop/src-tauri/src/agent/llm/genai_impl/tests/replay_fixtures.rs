@@ -24,10 +24,10 @@ use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 
 use super::super::GenaiAgentLlm;
-use crate::agent::llm::AgentLlm;
 use crate::agent::llm::types::{
     AgentDelta, AgentMessage, AgentPart, AgentRole, AgentToolResult, ReasoningEffort, ToolDeclaration, ToolId,
 };
+use crate::agent::llm::{AgentLlm, CallSettings, RefreshAsk};
 use crate::ai::client::AiBackend;
 use crate::ignore_poison::IgnorePoison;
 
@@ -41,13 +41,19 @@ struct Playback {
 
 async fn play(State(state): State<Playback>, body: Bytes) -> impl IntoResponse {
     let request: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
+    // Gemini asks for a stream in its URL, so only a body that says "no stream" gets plain JSON.
+    let content_type = if request["stream"] == json!(false) {
+        "application/json"
+    } else {
+        "text/event-stream"
+    };
     let index = {
         let mut requests = state.requests.lock_ignore_poison();
         requests.push(request);
         requests.len() - 1
     };
     let stream = state.responses.get(index).cloned().unwrap_or_default();
-    ([(header::CONTENT_TYPE, "text/event-stream")], stream)
+    ([(header::CONTENT_TYPE, content_type)], stream)
 }
 
 /// Serves `responses` in order, one per POST, and returns the base URL plus every request body.
@@ -72,19 +78,17 @@ fn tools() -> Vec<ToolDeclaration> {
     }]
 }
 
+fn call_settings() -> CallSettings {
+    CallSettings {
+        effort: ReasoningEffort::High,
+        max_output_tokens: 32_000,
+        model_reasons: None,
+    }
+}
+
 async fn respond(llm: &GenaiAgentLlm, messages: &[AgentMessage]) -> AgentMessage {
     let mut stream = llm
-        .respond(
-            "sys",
-            &tools(),
-            messages,
-            crate::agent::llm::CallSettings {
-                effort: ReasoningEffort::High,
-                max_output_tokens: 32_000,
-                model_reasons: None,
-            },
-            CancellationToken::new(),
-        )
+        .respond("sys", &tools(), messages, call_settings(), CancellationToken::new())
         .await
         .expect("the stream opens");
     while let Some(delta) = stream.next().await {
@@ -270,6 +274,50 @@ async fn anthropic_marks_the_system_string_and_the_last_message_for_caching() {
     assert_eq!(last_block["cache_control"], ephemeral, "{last_block}");
     let marked = body.to_string().matches("cache_control").count();
     assert_eq!(marked, 2, "two breakpoints, well under Anthropic's four: {body}");
+}
+
+/// A cache refresh is the call it follows with `max_tokens: 0` and no streaming, and nothing else:
+/// the prompt, its cache marks, and the thinking and effort settings are all part of what the
+/// cache keys on, so any other difference would write a new entry at full price.
+#[tokio::test]
+async fn refreshing_the_cache_sends_the_same_request_asking_for_no_output() {
+    let refreshed = json!({
+        "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-6",
+        "content": [], "stop_reason": "max_tokens", "stop_sequence": null,
+        "usage": { "input_tokens": 3, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 5000, "output_tokens": 0 },
+    });
+    let (base_url, requests) = serve(vec![anthropic_round_two(), refreshed.to_string()]).await;
+    let llm = GenaiAgentLlm::new(AiBackend::remote_for_tests(
+        "k".into(),
+        base_url,
+        "claude-opus-5-6".into(),
+    ));
+    let messages = [AgentMessage {
+        role: AgentRole::User,
+        parts: vec![AgentPart::Text("Where am I?".into())],
+        at: 1,
+    }];
+    respond(&llm, &messages).await;
+    let usage = llm
+        .refresh_cache("sys", &tools(), &messages, call_settings(), RefreshAsk::ZeroMaxTokens)
+        .await
+        .expect("refreshes");
+    assert_eq!((usage.prompt_tokens, usage.cache_read_tokens), (5_003, 5_000));
+    assert_eq!((usage.cache_write_tokens, usage.completion_tokens), (0, 0));
+
+    let bodies = requests.lock_ignore_poison().clone();
+    let mut expected = bodies[0].clone();
+    assert_eq!(expected["stream"], json!(true));
+    assert!(
+        expected.get("thinking").is_some(),
+        "the call asked for thinking: {expected}"
+    );
+    expected["stream"] = json!(false);
+    expected["max_tokens"] = json!(0);
+    assert_eq!(bodies[1], expected);
+
+    // This server isn't Anthropic, so a real turn on it is never warmed.
+    assert_eq!(llm.cache_refresh().await, None);
 }
 
 // endregion: --- Anthropic

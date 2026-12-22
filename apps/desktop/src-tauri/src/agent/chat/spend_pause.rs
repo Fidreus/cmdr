@@ -4,14 +4,15 @@
 //! One [`PauseSlot`] per turn, created with the turn's cancel registration (`cancel.rs`), so the
 //! `ask_cmdr_keep_going` command finds the running turn's slot by conversation the same way
 //! `ask_cmdr_cancel` finds its token. A turn waits on its slot at the top of its loop, where no
-//! model call or tool runs, so a paused turn spends nothing. Stop still ends it: the wait races
-//! the turn's cancel token.
+//! model call or tool runs. All a paused turn may still spend is the refreshes that keep its prompt
+//! cached (`runtime/keep_warm.rs`). Stop still ends it: the wait races the turn's cancel token.
 //!
 //! **Why a oneshot per pause, not a `Notify`.** A `Notify` keeps a permit for a waiter that
 //! hasn't arrived, so a double-clicked "Keep going" would quietly pre-approve the NEXT pause. A
 //! fresh channel per pause answers exactly the question on screen.
 
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use tokio::sync::oneshot;
 use tokio_util::sync::CancellationToken;
@@ -25,6 +26,19 @@ use crate::ignore_poison::IgnorePoison;
 pub struct SpendPause {
     pub threshold_micros: i64,
     pub slot: Arc<PauseSlot>,
+    /// What the wait tells time by, to know when the prompt cache expires.
+    pub clock: WallClock,
+}
+
+/// The time since some fixed point, counting while the computer sleeps. ❌ Never an `Instant` or
+/// a tokio timer for a provider's deadline: both stand still during macOS sleep, so a cache that
+/// expired hours ago would look fresh.
+pub type WallClock = Arc<dyn Fn() -> Duration + Send + Sync>;
+
+/// The real [`WallClock`]: the system time. Somebody setting it back costs at worst one late
+/// refresh, which then ends the refreshing.
+pub fn wall_clock() -> WallClock {
+    Arc::new(|| SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default())
 }
 
 /// How a pause ended.
@@ -104,7 +118,7 @@ mod tests {
             let slot = slot.clone();
             tokio::spawn(async move { slot.pause(2_100_000, &CancellationToken::new()).await })
         };
-        crate::test_support::wait_until_async(std::time::Duration::from_secs(2), "the turn to pause", || {
+        crate::test_support::wait_until_async(Duration::from_secs(2), "the turn to pause", || {
             slot.paused_at().is_some()
         })
         .await;

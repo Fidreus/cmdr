@@ -16,16 +16,18 @@ use super::consume::StreamOutcome;
 use super::cost::meter_cost;
 use super::dispatch::{CallContext, ToolDispatcher, dispatch_ok, dispatch_until_stopped};
 use super::events::{AgentChatEvent, AgentErrorKind, ChatEventSink, ResolvedCall, emit};
+use super::keep_warm::{SentCall, answer_while_warm};
 use super::limits::{LoopGuard, RoundJudgement, unanswered_wrap_up, wrap_up_limit};
 use super::repeats::{FailedCalls, Repeat};
 use super::retry::{CallEnd, call_model};
+use super::slot_change::record_slot_changes;
 use super::types::{TurnParams, TurnResult, TurnTally, UserTurn};
 use super::{LOG_TARGET, context};
 use crate::agent::chat::context::{
     BACKGROUND_MAX_TOOL_TURNS, ElisionFacts, PrefixInputs, STREAM_STALL_TIMEOUT, WrapUp, wrap_up_note,
 };
 use crate::agent::chat::message_view::{MessageView, to_message_view};
-use crate::agent::chat::spend_pause::{PauseOutcome, next_pause_at};
+use crate::agent::chat::spend_pause::{PauseOutcome, next_pause_at, wall_clock};
 use crate::agent::chat::system_prompt::system_prompt;
 use crate::agent::line::{LineRef, TurnCall, moves_the_turn_on, outcome_of, repeat_marks, subject_of};
 use crate::agent::llm::AgentLlm;
@@ -189,6 +191,12 @@ async fn drive(
         .spend_pause
         .as_ref()
         .map(|pause| next_pause_at(0, pause.threshold_micros));
+    // The last completed call, whose cached prompt a pause keeps alive, and the clock both read.
+    let mut last_call: Option<SentCall> = None;
+    let clock = params
+        .spend_pause
+        .as_ref()
+        .map_or_else(wall_clock, |pause| pause.clock.clone());
     let memory_root = dispatcher.memory_root();
     // Read once per turn: a dev build reads the prompt file on each call, and every model call
     // of one turn must send the same prefix bytes.
@@ -214,14 +222,17 @@ async fn drive(
         } else if let (Some(pause), Some(at)) = (params.spend_pause.as_ref(), next_pause)
             && tally.cost_micros >= at
         {
-            // Between rounds, where nothing runs: the paused turn spends nothing while it asks.
+            // Between rounds, where nothing runs. All the paused turn may spend while it asks is
+            // the refreshes that keep its prompt cached (`keep_warm.rs`), and they can't bring up
+            // the next question by themselves: it waits for a multiple above whatever they add.
             emit(
                 sink,
                 AgentChatEvent::SpendPaused {
                     cost_micros: tally.cost_micros,
                 },
             );
-            match pause.slot.pause(tally.cost_micros, cancel).await {
+            let answer = pause.slot.pause(tally.cost_micros, cancel);
+            match answer_while_warm(answer, last_call.as_ref(), llm, conn, params, sink, &clock, tally).await {
                 PauseOutcome::KeepGoing => {
                     emit(sink, AgentChatEvent::SpendResumed);
                     next_pause = Some(next_pause_at(tally.cost_micros, pause.threshold_micros));
@@ -260,8 +271,18 @@ async fn drive(
 
         // Opened, read, and retried while the provider is overloaded and nothing has streamed
         // (`retry.rs`), all raced against Stop and bounded by the stall window.
-        let outcome = match call_model(llm, &assembled, params.call, sink, cancel, &mut tally.busy_retries).await {
-            CallEnd::Streamed(outcome) => outcome,
+        let (outcome, sent_at) = match call_model(
+            llm,
+            &assembled,
+            params.call,
+            sink,
+            cancel,
+            &clock,
+            &mut tally.busy_retries,
+        )
+        .await
+        {
+            CallEnd::Streamed { outcome, sent_at } => (outcome, sent_at),
             CallEnd::Cancelled => return TurnEnd::Cancelled,
             CallEnd::NeverOpened => {
                 log::warn!(target: LOG_TARGET, "the model call didn't open within the stall window; ending it as stalled");
@@ -335,8 +356,7 @@ async fn drive(
         // call's cost.
         if !slot_recorded {
             slot_recorded = true;
-            record_model_transition(conn, params, sink);
-            record_chat_memory_transition(conn, params, sink);
+            record_slot_changes(conn, params, sink);
         }
         if let Some(user) = params.user
             && let Some(parts) = unpersisted_user.take()
@@ -373,13 +393,16 @@ async fn drive(
             Ok(ids) => ids,
             Err(e) => return persist_failed(e),
         };
-        tally.prompt_tokens = tally.prompt_tokens.saturating_add(usage.prompt_tokens);
-        tally.completion_tokens = tally.completion_tokens.saturating_add(usage.completion_tokens);
-        tally.cache_read_tokens = tally.cache_read_tokens.saturating_add(usage.cache_read_tokens);
         transcript.push(message.clone());
-        tally.cost_micros = tally.cost_micros.saturating_add(meter_cost(conn, params, usage));
+        let cost_micros = meter_cost(conn, params, usage);
+        tally.add_call(usage, cost_micros);
         emit(sink, AgentChatEvent::CostMetered);
         report_context_usage(conn, params.conversation_id, &assembled.elision, sink);
+        last_call = Some(SentCall {
+            prompt: assembled,
+            sent_at,
+            usage,
+        });
 
         // Terminal vs. another tool turn. The calls that run, from here on: the row above keeps what
         // the provider sent, and nothing below knows `use_tool` was involved.
@@ -670,86 +693,6 @@ fn persist_failed(error: AgentStoreError) -> TurnEnd {
     TurnEnd::Failed {
         kind: AgentErrorKind::Store,
         detail: Some(error.to_string()),
-    }
-}
-
-/// On the turn's first completed `respond`: if the effective model differs from the
-/// conversation's last recorded one, persist a UI-facing model-change event row (BEFORE
-/// this turn's user row, so the line sits between the turns) and tell the live rail;
-/// then stamp `last_model`. Running at the first `End` on purpose: a failed first
-/// attempt records nothing (crash case b), and the next successful turn re-runs this
-/// comparison — the event is deferred, never lost. A conversation with no recorded model
-/// yet (its first turn) only stamps; there is nothing to switch from.
-fn record_model_transition(conn: &rusqlite::Connection, params: &TurnParams<'_>, sink: &ChatEventSink) {
-    let last = match store::conversation_last_model(conn, params.conversation_id) {
-        Ok(last) => last,
-        Err(e) => {
-            log::warn!(target: LOG_TARGET, "reading the conversation's last model failed: {e}");
-            return;
-        }
-    };
-    if last.as_deref() == Some(params.model.as_str()) {
-        return;
-    }
-    if last.is_some() {
-        let event = store::ConversationEvent::ModelChanged {
-            model: params.model.clone(),
-        };
-        match store::append_event(conn, params.conversation_id, &event, params.now_secs) {
-            Ok((message_id, seq)) => emit(
-                sink,
-                AgentChatEvent::ModelChanged {
-                    message_id,
-                    seq,
-                    model: params.model.clone(),
-                },
-            ),
-            Err(e) => log::warn!(target: LOG_TARGET, "recording the model-change event failed: {e}"),
-        }
-    }
-    if let Err(e) = store::set_conversation_last_model(conn, params.conversation_id, &params.model) {
-        log::warn!(target: LOG_TARGET, "stamping the conversation's model failed: {e}");
-    }
-}
-
-/// The same comparison for the CHAT MEMORY SIZE: this turn's resolved prompt budget against
-/// the one the conversation last used. A change means every reply from here on sees a
-/// different amount of the chat, which a user who shrank the setting would otherwise only
-/// notice as vaguer answers.
-///
-/// Its own comparison and its own event beside [`record_model_transition`], deliberately: a
-/// model switch usually moves the budget too, and "switched to X" doesn't say by how much.
-/// Both facets stamp only on the first `End`, so a failed attempt records neither and the
-/// next successful turn re-runs both comparisons.
-fn record_chat_memory_transition(conn: &rusqlite::Connection, params: &TurnParams<'_>, sink: &ChatEventSink) {
-    let last = match store::conversation_last_chat_memory(conn, params.conversation_id) {
-        Ok(last) => last,
-        Err(e) => {
-            log::warn!(target: LOG_TARGET, "reading the conversation's last chat memory size failed: {e}");
-            return;
-        }
-    };
-    if last == Some(params.chat_memory_tokens) {
-        return;
-    }
-    if last.is_some() {
-        let event = store::ConversationEvent::ChatMemoryChanged {
-            chat_memory_tokens: params.chat_memory_tokens,
-        };
-        match store::append_event(conn, params.conversation_id, &event, params.now_secs) {
-            Ok((message_id, seq)) => emit(
-                sink,
-                AgentChatEvent::ChatMemoryChanged {
-                    message_id,
-                    seq,
-                    chat_memory_tokens: params.chat_memory_tokens,
-                },
-            ),
-            Err(e) => log::warn!(target: LOG_TARGET, "recording the chat-memory-change event failed: {e}"),
-        }
-    }
-    if let Err(e) = store::set_conversation_last_chat_memory(conn, params.conversation_id, params.chat_memory_tokens) {
-        log::warn!(target: LOG_TARGET, "stamping the conversation's chat memory size failed: {e}");
     }
 }
 

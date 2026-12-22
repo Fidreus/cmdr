@@ -508,15 +508,17 @@ the test and this section together.
 
 ## The runtime (`runtime/`)
 
-Eleven files plus `ChatRuntime` in `mod.rs`: `types.rs` (what a turn IS as data), `events.rs`
+Thirteen files plus `ChatRuntime` in `mod.rs`: `types.rs` (what a turn IS as data), `events.rs`
 (the `AgentChatEvent` seam and the typed `AgentErrorKind`), `dispatch.rs` (the
 `ToolDispatcher` seam and `AppHandleDispatcher`; every call carries a `CallContext`, the turn's origin and its Stop,
 and runs under `dispatch_until_stopped`, § Stop reaches every tool call; E2E builds add `e2e_hold`, which parks
 every call before it runs so the i18n capture can photograph a round's lines running), `turn.rs` (`run_turn` and everything it
 drives), `retry.rs` (one model call: opened, read, and sent again while the provider is overloaded, § A busy
 provider), `consume.rs` (reading one stream, Stop and the stall check included), `limits.rs` (the loop guard and what
-each wrap-up records), `repeats.rs` (the turn's memory of calls that already failed), `cost.rs` (metering one
-completed `respond`), `cmdr_md.rs` (which `CMDR.md`, and how much of it), `analytics.rs` (the
+each wrap-up records), `repeats.rs` (the turn's memory of calls that already failed), `slot_change.rs` (the model and chat-memory
+changes a turn records, § Slot-change events), `cost.rs` (metering one
+completed `respond`), `keep_warm.rs` (the prompt cache kept alive through a spend pause, § Budgets and
+cancellation), `cmdr_md.rs` (which `CMDR.md`, and how much of it), `analytics.rs` (the
 anonymous `ask_cmdr_turn` event). `mod.rs` re-exports all of it, so callers keep saying
 `chat::runtime::X`.
 
@@ -817,15 +819,37 @@ stays only so a turn recorded under the old 10-minute total still reads after a 
 
 **The spend pause** (`spend_pause.rs`). At the loop top, when no wrap-up is due and the turn's summed estimate
 (`TurnTally::cost_micros`, what `meter_cost` returned per call) has reached the next pause point, the turn emits
-`SpendPaused { cost_micros }` and waits on its `PauseSlot`, raced against Stop. Between rounds nothing runs, so a
-paused turn spends nothing. Keep going (`ask_cmdr_keep_going` → `cancel::keep_going`) answers the slot, the turn
+`SpendPaused { cost_micros }` and waits on its `PauseSlot`, raced against Stop. Between rounds no call or tool runs;
+all a paused turn may still spend is keeping its prompt cached (below). Keep going (`ask_cmdr_keep_going` → `cancel::keep_going`) answers the slot, the turn
 emits `SpendResumed`, and the next pause waits for the next multiple of the threshold (`next_pause_at`); Stop is the
 ordinary `ask_cmdr_cancel` and ends the turn `Cancelled`. The slot lives in the turn's cancel registration
 (`cancel.rs`), so the command finds the running turn by conversation exactly as Stop does, and a reload reads the
 question back off `ConversationDetailView::spend_paused_micros` (`cancel::paused_spend`): a paused turn emits nothing
-to re-adopt. Decision/Why a oneshot per pause, not a `Notify`: a `Notify` keeps a permit, so a double-clicked Keep
+to re-adopt (a `CostMetered` per cache refresh at most). Decision/Why a oneshot per pause, not a `Notify`: a `Notify` keeps a permit, so a double-clicked Keep
 going would quietly pre-approve the NEXT pause. The threshold is read at send (`settings::load_ask_cmdr_spend_pause_micros`),
 like the budget; `TurnParams::spend_pause` is `None` for every background turn and for "Never".
+
+**A pause keeps the prompt cache warm** (`runtime/keep_warm.rs`). Why: a cache lives minutes and people answer slower
+than that; a 28-minute pause once made the next call rewrite 287,000 tokens, about $1.23. While the question is up, the
+last call's exact prompt and `CallSettings` go out again 45 s before each expiry through `AgentLlm::refresh_cache`,
+which asks for no output and costs one cache read.
+
+- **Only where the provider documents the lifetime and the refresh**: `../llm/DETAILS.md` § Keeping a cache alive.
+  Also nothing without a price (nothing would say when it stops paying) or when the last call cached nothing.
+- **The deadline counts from when a request was SENT** (`SentCall::sent_at`, the try that streamed), so a slow reply or
+  a long tool run uses it up. A deadline within 10 s or already past ends the warming: that refresh would pay for the
+  full write the user may never need.
+- **Time comes from `SpendPause::clock` (the system time), ❌ never an `Instant`**: `Instant` and tokio timers stand still
+  while macOS sleeps. The wait looks at it every 15 s, so a wake is noticed before the deadline when there's one left.
+- **It stops at whichever comes first**: an hour of waiting, or refreshes having cost half of a rewrite
+  (`pricing::rewrite_cost`). On Opus 5.6 that's the 13th refresh, about 55 minutes; on a model with 0.1x reads the
+  seventh, about 30. GPT's 30-minute cache fits two refreshes in the hour.
+- **It also stops on the first refresh that isn't a clean read**: it failed, took a minute, read nothing, or wrote
+  anything. A log line (`agent::chat`) says which; the turn never hears of it.
+- **The answer wins at once** (`answer_while_warm`): Keep going and Stop drop a refresh in flight. The provider may
+  still bill that one, and nothing reports it, so it's the one refresh the meter misses.
+- **Each finished refresh is metered like a call** and joins the tally, so the footer and the turn's stats count it. It
+  has no message row. The next question is set from the spend at Keep going, so refreshes never ask one by themselves.
 
 **Decision: the round cap asks for an answer instead of failing.** Why: every round's results
 were already paid for, and failing at the cap threw them away unread, leaving the user a
@@ -1056,6 +1080,7 @@ can't cite it), `cost_tests.rs` (what the real shapes cost), and `test_support.r
 transcript builders and budgets they share). The runtime tests split the same way, over
 `runtime/test_support.rs`: `tests.rs` (single-flight, cancellation,
 the crash cases, cost, the typed error surface, and the attachment + send gates),
+`keep_warm_tests.rs` (the cache kept alive through a pause, on a clock that can sleep),
 `limit_tests.rs` (the round cap, no cap for the user, the loop guard, the stall check, and the spend pause),
 `repeat_tests.rs` (the repeat breaker), `line_events_tests.rs` (the tool-line events and the
 turn's stats), `context_budget_tests.rs`, `slot_change_tests.rs`, and `wake_tests.rs`. Put a new test in the module whose concern it matches rather than growing

@@ -11,7 +11,7 @@ use super::*;
 use crate::agent::chat::context::{
     BACKGROUND_MAX_TOOL_TURNS, LOOP_GUARD_REPEATS, LOOP_GUARD_STALE_ROUNDS, STREAM_STALL_TIMEOUT, WrapUp, wrap_up_note,
 };
-use crate::agent::chat::spend_pause::{PauseSlot, SpendPause};
+use crate::agent::chat::spend_pause::{PauseSlot, SpendPause, wall_clock};
 use crate::test_support::wait_until_async;
 
 /// `count` rounds of one tool call each, every call reading a different folder, so the loop
@@ -495,12 +495,13 @@ fn two_dollar_pause() -> (SpendPause, Arc<PauseSlot>) {
         SpendPause {
             threshold_micros: 2_000_000,
             slot: slot.clone(),
+            clock: wall_clock(),
         },
         slot,
     )
 }
 
-/// Past the threshold the turn stops between rounds and asks, spending nothing while it waits;
+/// Past the threshold the turn stops between rounds and asks, sending no further call while it waits;
 /// Keep going runs it on, and the next question waits for the next multiple of the threshold.
 #[tokio::test]
 async fn past_the_threshold_the_turn_pauses_and_keep_going_runs_it_on() {

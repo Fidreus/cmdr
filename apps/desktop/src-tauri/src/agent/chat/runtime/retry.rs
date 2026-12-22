@@ -21,6 +21,7 @@ use super::LOG_TARGET;
 use super::consume::{StreamOutcome, consume_stream};
 use super::events::{AgentChatEvent, ChatEventSink, emit};
 use crate::agent::chat::context::{AssembledPrompt, STREAM_STALL_TIMEOUT};
+use crate::agent::chat::spend_pause::WallClock;
 use crate::agent::llm::types::AgentLlmError;
 use crate::agent::llm::{AgentLlm, CallSettings};
 
@@ -43,7 +44,12 @@ pub(super) const RETRY_AFTER_CAP: Duration = Duration::from_secs(30);
 /// How one model call ended, for `drive` to act on.
 pub(super) enum CallEnd {
     /// The call opened and its stream was read to its end (or its error, or its stall).
-    Streamed(StreamOutcome),
+    Streamed {
+        outcome: StreamOutcome,
+        /// When this try was sent, on the turn's [`WallClock`]: its prompt cache's lifetime counts
+        /// from here, not from the reply's end.
+        sent_at: Duration,
+    },
     /// The call never opened, with this typed reason.
     OpenFailed(AgentLlmError),
     /// The call didn't open within the stall window.
@@ -57,7 +63,7 @@ impl CallEnd {
     fn overload(&self) -> Option<Option<Duration>> {
         match self {
             CallEnd::OpenFailed(AgentLlmError::Overloaded { retry_after, .. }) => Some(*retry_after),
-            CallEnd::Streamed(outcome) => outcome.overloaded_before_streaming(),
+            CallEnd::Streamed { outcome, .. } => outcome.overloaded_before_streaming(),
             _ => None,
         }
     }
@@ -68,7 +74,7 @@ impl CallEnd {
 /// out once, the first time the call opens.
 #[allow(
     clippy::too_many_arguments,
-    reason = "the seam, the prompt, the call settings, the sink, Stop, and the tally's counter are each their own concern"
+    reason = "the seam, the prompt, the call settings, the sink, Stop, the clock, and the tally's counter are each their own concern"
 )]
 pub(super) async fn call_model(
     llm: &dyn AgentLlm,
@@ -76,12 +82,13 @@ pub(super) async fn call_model(
     call: CallSettings,
     sink: &ChatEventSink,
     cancel: &CancellationToken,
+    clock: &WallClock,
     busy_retries: &mut u32,
 ) -> CallEnd {
     let mut attempt = 1;
     let mut announced = false;
     loop {
-        let end = call_once(llm, prompt, call, sink, cancel, &mut announced).await;
+        let end = call_once(llm, prompt, call, sink, cancel, clock, &mut announced).await;
         let Some(retry_after) = end.overload() else {
             return end;
         };
@@ -122,8 +129,10 @@ async fn call_once(
     call: CallSettings,
     sink: &ChatEventSink,
     cancel: &CancellationToken,
+    clock: &WallClock,
     announced: &mut bool,
 ) -> CallEnd {
+    let sent_at = clock();
     let opened = tokio::select! {
         biased;
         () = cancel.cancelled() => return CallEnd::Cancelled,
@@ -144,7 +153,10 @@ async fn call_once(
         *announced = true;
         emit(sink, AgentChatEvent::AssistantStarted);
     }
-    CallEnd::Streamed(consume_stream(stream, sink, cancel).await)
+    CallEnd::Streamed {
+        outcome: consume_stream(stream, sink, cancel).await,
+        sent_at,
+    }
 }
 
 /// How long to wait before try `attempt` (2 for the first retry): the provider's `Retry-After`

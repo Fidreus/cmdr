@@ -12,7 +12,7 @@ use jiff::tz::Offset;
 use super::events::AgentErrorKind;
 use crate::agent::chat::context::ContextEnvelope;
 use crate::agent::chat::spend_pause::SpendPause;
-use crate::agent::llm::types::{AgentPart, CallSettings, MemoryNote, ProviderTag, WakeDigest};
+use crate::agent::llm::types::{AgentPart, AgentUsage, CallSettings, MemoryNote, ProviderTag, WakeDigest};
 use crate::agent::store::{TurnLimit, TurnStats};
 use crate::agent::types::{ProposalOutcomes, TurnOrigin};
 
@@ -114,8 +114,8 @@ pub struct TurnTally {
     /// How many tool calls got a result row, refusals and repeats included (a round can hold
     /// several, so this is not `tool_turns`).
     pub tool_calls: u32,
-    /// Summed across the turn's persisted assistant rows: the same per-row figures the cost
-    /// meter sums.
+    /// Summed across the turn's metered calls: its persisted assistant rows, plus the cache
+    /// refreshes a spend pause sent (`keep_warm.rs`), which have no row.
     pub prompt_tokens: u32,
     pub completion_tokens: u32,
     /// Of `prompt_tokens`, what the provider's prompt cache served.
@@ -136,6 +136,14 @@ pub struct TurnTally {
 }
 
 impl TurnTally {
+    /// Count one metered call: what it read, wrote, and cost.
+    pub(super) fn add_call(&mut self, usage: AgentUsage, cost_micros: i64) {
+        self.prompt_tokens = self.prompt_tokens.saturating_add(usage.prompt_tokens);
+        self.completion_tokens = self.completion_tokens.saturating_add(usage.completion_tokens);
+        self.cache_read_tokens = self.cache_read_tokens.saturating_add(usage.cache_read_tokens);
+        self.cost_micros = self.cost_micros.saturating_add(cost_micros);
+    }
+
     /// What the turn spent, for its footer and its `TurnFinished` row: `None` for a turn that ran
     /// no tool, so a tool-less turn looks the same live and reloaded. `stopped` rides along so the
     /// footer can say a stopped turn was stopped, live and after a reload alike.

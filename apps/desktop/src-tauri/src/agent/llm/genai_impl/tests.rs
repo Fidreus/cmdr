@@ -1,3 +1,5 @@
+use genai::ModelIden;
+
 use super::*;
 use serde_json::json;
 

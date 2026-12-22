@@ -48,7 +48,7 @@ use crate::agent::chat::session::{
     resolve_call_settings, resolve_prompt_budget_for,
 };
 use crate::agent::chat::slot_status::{SlotStatus, slot_status};
-use crate::agent::chat::spend_pause::SpendPause;
+use crate::agent::chat::spend_pause::{SpendPause, wall_clock};
 use crate::agent::chat::stream::{AgentErrorKindView, AskCmdrStreamEvent, emit_turn_event, forward_to_windows};
 use crate::agent::llm::AgentLlm;
 use crate::agent::llm::types::ProviderTag;
@@ -277,6 +277,7 @@ pub async fn ask_cmdr_send_message(
     let spend_pause = crate::settings::load_ask_cmdr_spend_pause_micros(&app).map(|threshold_micros| SpendPause {
         threshold_micros,
         slot: cancel.pause_slot(),
+        clock: wall_clock(),
     });
     emit_turn_event(conversation_id, Some(run), AskCmdrStreamEvent::Started);
 

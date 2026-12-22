@@ -489,6 +489,59 @@ async fn smoke_anthropic_cache_reads() {
     assert_cache_reads("claude cache", anthropic_backend(model), ProviderTag::Anthropic, model).await;
 }
 
+/// What a paused turn does (`chat/runtime/keep_warm.rs`): a call writes its prompt to the cache, a
+/// refresh reads all of it back for no output, and the call after it still reads it.
+/// `RUST_LOG=info` and `--no-capture` print the splits.
+async fn assert_refresh_reads_the_cache(label: &str, backend: AiBackend, effort: ReasoningEffort) {
+    let _ = env_logger::builder().is_test(true).try_init();
+    let llm = GenaiAgentLlm::new(backend);
+    let refresh = llm.cache_refresh().await.expect("a documented cache refresh");
+    // Unique per run, so the first call can't read what an earlier run left behind.
+    let system = format!("Run {}. {}", uuid::Uuid::new_v4(), cache_padded_system());
+    let messages = user_turn("Say OK.");
+    let call = crate::agent::llm::CallSettings {
+        effort,
+        ..crate::agent::llm::CallSettings::default()
+    };
+    let respond = async || -> AgentUsage {
+        let stream = llm
+            .respond(&system, &[], &messages, call, CancellationToken::new())
+            .await
+            .expect("opens");
+        let deltas: Vec<_> = stream.map(|item| item.expect("no stream error")).collect().await;
+        match deltas.last() {
+            Some(AgentDelta::End { usage, .. }) => *usage,
+            _ => panic!("no End"),
+        }
+    };
+    let wrote = respond().await;
+    let refreshed = llm
+        .refresh_cache(&system, &[], &messages, call, refresh.ask)
+        .await
+        .expect("refreshes");
+    let read = respond().await;
+    log::info!(target: "agent::llm", "{label}: call {wrote:?}, refresh {refreshed:?}, call {read:?}");
+    assert!(wrote.cache_write_tokens > 0);
+    assert_eq!(refreshed.cache_read_tokens, wrote.cache_write_tokens);
+    assert_eq!((refreshed.cache_write_tokens, refreshed.completion_tokens), (0, 0));
+    assert_eq!(read.cache_read_tokens, wrote.cache_write_tokens);
+}
+
+#[tokio::test]
+#[ignore = "real API call: set ANTHROPIC_API_KEY to run"]
+async fn smoke_anthropic_cache_refresh() {
+    // With an effort, so the refresh proves it goes through beside adaptive thinking.
+    let backend = anthropic_backend("claude-haiku-5-5");
+    assert_refresh_reads_the_cache("claude refresh", backend, ReasoningEffort::Low).await;
+}
+
+#[tokio::test]
+#[ignore = "real API call: set OPENAI_API_KEY to run"]
+async fn smoke_openai_cache_refresh() {
+    let backend = remote("OPENAI_API_KEY", "https://api.openai.com/v1/", "gpt-6-luna");
+    assert_refresh_reads_the_cache("gpt refresh", backend, ReasoningEffort::Low).await;
+}
+
 #[tokio::test]
 #[ignore = "real API call: set OPENAI_API_KEY to run"]
 async fn smoke_openai_explicit_cache_reads() {

@@ -31,17 +31,18 @@ One message in, an answer out, crash-safe and within budget.
 - **Only budget pressure elides, oldest turn first; ❌ never by age.** While the prompt fits, history goes out
   byte-identical to the last call, which is what keeps the provider's prompt cache valid. `DETAILS.md` § Budget
   enforcement lists what still rewrites earlier bytes.
-- **Budget pressure NEVER touches the current turn's tool results** (`MIN_ELISION_TURNS_BACK`).
-  Handed a stub instead of content it was told to name files by, a model invents: that shipped,
-  renaming 12 real files to fiction. Overrun honestly instead.
+- **Budget pressure NEVER touches the current turn's tool results** (`MIN_ELISION_TURNS_BACK`):
+  handed a stub, a model invented names for 12 real files. Overrun honestly instead.
 - **A context drop is never silent, and it revokes the dropped result's evidence.** `assemble_prompt`
   returns `ElisionFacts` as DATA (the core can't log); `runtime/turn.rs` warns, emits ONE
   `ContextTrimmed`, calls `revoke_evidence`. New compaction path ⇒ all three. Its stub stays
-  shape-agnostic and under 80 tokens: a digest describes a delivery, never is one (invariant 6).
+  shape-agnostic, under 80 tokens: a digest describes a delivery, never is one (invariant 6).
 - **Content is written only on `End`; the user row on the FIRST `End`** (crash cases (a)–(d),
   red-guarded). Don't pre-persist either row.
 - **Limits sit at the loop's TOP**: ❌ no round cap on a user's turn, 25 on a background one; cap and
   loop guard buy ONE tool-less wrap-up; silence, ❌ never length, ends calls. `DETAILS.md` § Constants.
+- **A spend pause keeps the prompt cache warm** (`runtime/keep_warm.rs`): metered reads, ❌ never past
+  the deadline (a full write).
 - **What ran is `AgentToolCall::effective`; what's stored and replayed is what the provider sent.**
   `../../tools/DETAILS.md` § Lazy loading.
 - **The event seam is `AgentChatEvent` over an `UnboundedSender`**, forwarded onto one
@@ -52,4 +53,4 @@ One message in, an answer out, crash-safe and within budget.
   `(message_id, call_id)`: ids collide across rounds. `DETAILS.md` § What the stream says.
 
 The whole call, the constants, the crash cases, and the runtime file by file: `DETAILS.md`. Read it
-before any non-trivial work here: editing, planning, reorganizing, or advising.
+before any non-trivial work here.

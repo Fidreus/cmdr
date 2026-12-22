@@ -17,7 +17,8 @@ Two implementations:
 - `GenaiAgentLlm` (`genai_impl.rs`) wraps a configured `crate::ai::AiBackend` (the interactive model slot; the slot is
   resolved in the command layer). It reuses the backend's adapter routing (`remote_model_iden` — the load-bearing Ollama-fallback
   fix) and its stream-cancel model, via `pub(crate)` seam methods on `AiBackend`: `resolve_model`, `replays_chat_reasoning`, and
-  `exec_chat_stream_request` (the prompt-only helpers can't express a multipart tool loop).
+  `exec_chat_stream_request` (the prompt-only helpers can't express a multipart tool loop), plus `endpoint_url` and
+  `exec_chat_request` for the cache refresh.
 - `FakeAgentLlm` (`fake.rs`) is scripted with `ScriptedTurn`s (one consumed per `respond`, or picked per call from the
   prompt with `by_prompt`, which `latest_user_turn` serves) and records every `messages` slice via `calls_seen()`, so a
   test asserts the exact assembled prompts. `CallRawTool(name, args)` emits a raw tool name to exercise the
@@ -135,6 +136,33 @@ Tests: `genai_impl/cache.rs` (which plan each model gets), `genai_impl/tests.rs`
 (`anthropic_marks_the_system_string_and_the_last_message_for_caching`, `openrouter_claude_asks_for_caching_at_the_top_level`,
 `other_chat_completions_endpoints_get_no_top_level_marker`), `ai/client_unit_test.rs`
 (`only_openrouter_claude_asks_for_caching_at_the_top_level`).
+
+## Keeping a cache alive
+
+`AgentLlm::cache_refresh` says how long the slot's prompt cache lives and how to restart that clock without paying for
+output; `refresh_cache` does it. The spend pause is the one user (`../chat/DETAILS.md`, "A pause keeps the prompt cache
+warm"). The answer comes from `cache_refresh.rs`'s table, keyed on provider, exact model id, and the provider's own
+host, and it's `None` for anything the provider doesn't DOCUMENT, because a refresh past the real lifetime pays for a
+full write.
+
+- **Claude on `api.anthropic.com`**: five minutes, restarted by every read, counted from the START of the request that
+  wrote or read it. `max_tokens: 0` reads the prompt and answers nothing ("Pre-warming the cache" in Anthropic's
+  prompt-caching guide, read 2026-12-22). It's refused with `stream: true`, `thinking.type: "enabled"`, structured
+  outputs, or a forced `tool_choice`, so it goes out unstreamed (`AiBackend::exec_chat_request`), and Haiku 4.5 has no
+  entry: genai turns its thinking on with `enabled`. The other models listed think adaptively, which is allowed.
+- **The refresh must be the call's twin**: thinking and effort are rendered into the prompt, so `GenaiAgentLlm::prepare`
+  builds both. `refreshing_the_cache_sends_the_same_request_asking_for_no_output` compares the two bodies.
+- **GPT-5.6 and later on `api.openai.com`, Responses API**: a 30-minute minimum that a read restarts, and
+  `prompt_cache_options.prewarm: true` reads without answering (OpenAI's prompt-caching guide, "Cache lifetime" and
+  "Prewarm the cache", read 2026-12-22). genai has no option for it, so it rides `extra_body`. Proven past the lifetime
+  on `gpt-6-luna` (`curl`, 2026-12-22): of two 3,917-token prefixes written together, the one prewarmed at 20 minutes read
+  back whole at 32, and the untouched one had expired and was written again.
+- **No entry**: OpenAI before GPT-5.6 ("typically" 5 to 10 minutes, or around 30), Gemini, OpenRouter (it may route
+  the refresh to another host), custom endpoints (a gateway keeps what cache it likes), and local models.
+
+Live, `smoke_anthropic_cache_refresh` on `claude-haiku-5-5` at low effort (2026-12-22): the call wrote 2,944 tokens, the
+refresh read 2,944 and wrote and answered none, and the next call read 2,944.
+`smoke_openai_cache_refresh` on `gpt-6-luna` the same way: 1,970 written, then 1,970 read, twice.
 
 ## Degenerate tool calls
 

@@ -1,8 +1,8 @@
 # Agent LLM seam (`agent/llm/`)
 
-The provider-agnostic `AgentLlm` boundary the whole chat runtime and UI test against. One method,
-`AgentLlm::respond`, makes one cold, self-contained streaming call. Depth (mapping table, reasoning-blob shapes,
-decision rationale): `DETAILS.md`.
+The provider-agnostic `AgentLlm` boundary the whole chat runtime and UI test against.
+`AgentLlm::respond` makes one cold, self-contained streaming call; `refresh_cache` keeps its cached prompt alive. Depth:
+`DETAILS.md`.
 
 ## Module map
 
@@ -10,6 +10,7 @@ decision rationale): `DETAILS.md`.
   serde, no `genai`/`ai` dependency.
 - `mod.rs`: the `AgentLlm` trait + `AgentDeltaStream`.
 - `genai_impl.rs`: the genai-backed impl over `crate::ai::AiBackend` — the ONE place `genai` types touch the agent.
+- `cache_refresh.rs`: which prompt caches can be kept alive, and how.
 - `fake.rs`: the deterministic, zero-network `FakeAgentLlm` (scripted turns; records every `messages` slice).
 
 ## Must-knows
@@ -39,6 +40,8 @@ decision rationale): `DETAILS.md`.
 - **Every request asks for caching, in its provider's shape: one `CachePlan` (`genai_impl/cache.rs`).** A wrong ask
   isn't a no-op: a message mark on OpenAI GPT-5.6+ turns on genai's explicit mode, which caches nothing once the last
   message is a tool result. `DETAILS.md` § Prompt caching.
+- **❌ No `cache_refresh.rs` entry without the provider's own page** giving both the lifetime and an output-free
+  refresh, with its source and date. No entry means no warming. `DETAILS.md` § Keeping a cache alive.
 - **Tool declarations are never `strict: true`**: OpenAI strict also demands all-required, which genai doesn't
   enforce, so an optional prop 400s. `tool_declaration_to_genai` leaves strict unset.
 

@@ -244,6 +244,18 @@ pub fn price_call(provider: ProviderTag, model: &str, usage: AgentUsage) -> Pric
     }
 }
 
+/// What sending a cached prompt of `prompt_tokens` again would cost with its cache gone: all of
+/// it written anew. `None` for a model without a price. What keeping the cache alive is worth.
+pub fn rewrite_cost(provider: ProviderTag, model: &str, prompt_tokens: u32) -> Option<i64> {
+    let usage = AgentUsage {
+        prompt_tokens,
+        cache_write_tokens: prompt_tokens,
+        ..AgentUsage::default()
+    };
+    let cost = price_call(provider, model, usage);
+    cost.priced.then_some(cost.cost_micros)
+}
+
 /// Find the price for a provider+model, or `None` for a model the tables don't name.
 fn lookup_price(provider: ProviderTag, model: &str) -> Option<&'static ModelPrice> {
     let (table, model) = match provider {

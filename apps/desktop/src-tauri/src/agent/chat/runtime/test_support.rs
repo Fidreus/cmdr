@@ -34,6 +34,7 @@ pub(super) use crate::agent::llm::types::{
     AgentDelta, AgentLlmError, AgentMessage, AgentPart, AgentRole, AgentStopReason, AgentToolCall, AgentToolResult,
     AgentUsage, ProviderTag, ToolDeclaration, ToolId,
 };
+pub(super) use crate::agent::llm::{CacheRefresh, RefreshAsk};
 pub(super) use crate::agent::store;
 pub(super) use crate::agent::types::TurnOrigin;
 
@@ -183,6 +184,28 @@ pub(super) struct ProgrammableLlm {
     turns: Mutex<VecDeque<Program>>,
     calls_seen: Mutex<Vec<Vec<AgentMessage>>>,
     prefixes_seen: Mutex<Vec<(String, Vec<ToolDeclaration>)>>,
+    cache_refresh: Option<CacheRefresh>,
+    refresh_answers: Mutex<VecDeque<RefreshAnswer>>,
+    refreshes_seen: Mutex<Vec<SeenRefresh>>,
+}
+
+/// What the provider says to a cache refresh.
+#[derive(Clone)]
+pub(super) enum RefreshAnswer {
+    Usage(AgentUsage),
+    Fails(AgentLlmError),
+    /// Takes the request and never answers.
+    Hangs,
+}
+
+/// One cache refresh as the provider got it.
+#[derive(Debug, Clone, PartialEq)]
+pub(super) struct SeenRefresh {
+    pub(super) at: tokio::time::Instant,
+    pub(super) system: String,
+    pub(super) tools: Vec<ToolDeclaration>,
+    pub(super) messages: Vec<AgentMessage>,
+    pub(super) call: crate::agent::llm::CallSettings,
 }
 
 impl ProgrammableLlm {
@@ -191,7 +214,27 @@ impl ProgrammableLlm {
             turns: Mutex::new(programs.into()),
             calls_seen: Mutex::new(Vec::new()),
             prefixes_seen: Mutex::new(Vec::new()),
+            cache_refresh: None,
+            refresh_answers: Mutex::new(VecDeque::new()),
+            refreshes_seen: Mutex::new(Vec::new()),
         }
+    }
+
+    /// The same LLM on a provider that documents a five-minute cache, answering its refreshes in
+    /// order, the last answer for every one after it.
+    pub(super) fn with_cache_refresh(mut self, answers: Vec<RefreshAnswer>) -> Self {
+        self.cache_refresh = Some(CacheRefresh {
+            lifetime: Duration::from_secs(300),
+            ask: RefreshAsk::ZeroMaxTokens,
+            source: "a test",
+            verified: "2026-12-22",
+        });
+        self.refresh_answers = Mutex::new(answers.into());
+        self
+    }
+
+    pub(super) fn refreshes_seen(&self) -> Vec<SeenRefresh> {
+        self.refreshes_seen.lock().expect("lock").clone()
     }
 
     pub(super) fn calls_seen(&self) -> Vec<Vec<AgentMessage>> {
@@ -248,6 +291,43 @@ impl AgentLlm for ProgrammableLlm {
             Ok(stream
                 .take_until(async move { cancel_signal.cancelled().await })
                 .boxed())
+        }
+        .boxed()
+    }
+
+    fn cache_refresh(&self) -> BoxFuture<'_, Option<CacheRefresh>> {
+        std::future::ready(self.cache_refresh).boxed()
+    }
+
+    fn refresh_cache<'a>(
+        &'a self,
+        system: &'a str,
+        tools: &'a [ToolDeclaration],
+        messages: &'a [AgentMessage],
+        call: crate::agent::llm::CallSettings,
+        _ask: RefreshAsk,
+    ) -> BoxFuture<'a, Result<AgentUsage, AgentLlmError>> {
+        async move {
+            self.refreshes_seen.lock().expect("lock").push(SeenRefresh {
+                at: tokio::time::Instant::now(),
+                system: system.to_string(),
+                tools: tools.to_vec(),
+                messages: messages.to_vec(),
+                call,
+            });
+            let answer = {
+                let mut answers = self.refresh_answers.lock().expect("lock");
+                let next = answers.pop_front().expect("a scripted refresh answer");
+                if answers.is_empty() {
+                    answers.push_back(next.clone());
+                }
+                next
+            };
+            match answer {
+                RefreshAnswer::Usage(usage) => Ok(usage),
+                RefreshAnswer::Fails(error) => Err(error),
+                RefreshAnswer::Hangs => std::future::pending().await,
+            }
         }
         .boxed()
     }

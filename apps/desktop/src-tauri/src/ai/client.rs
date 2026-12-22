@@ -237,6 +237,14 @@ impl AiBackend {
         self.top_level_cache_marker
     }
 
+    /// Where this backend's requests go, or `None` for the on-device server.
+    pub(crate) fn endpoint_url(&self) -> Option<&url::Url> {
+        match &self.destination {
+            AiDestination::LocalServer => None,
+            AiDestination::Remote(url) => Some(url),
+        }
+    }
+
     /// Resolves the adapter and the bare model name this backend sends, without a network call.
     /// The agent LLM (`crate::agent::llm`) picks its per-provider reasoning posture from it, and
     /// stamps reasoning it captures with it, so a thread that switches model never replays one
@@ -284,6 +292,37 @@ impl AiBackend {
             wrap_stream_with_response_log(res.stream, logged),
             lease,
         ))
+    }
+
+    /// [`exec_chat_stream_request`](Self::exec_chat_stream_request), answered whole rather than
+    /// streamed: the same adapter routing, option fixups, policy check, and logging. For the
+    /// agent's cache refresh, which Anthropic refuses as a stream.
+    pub(crate) async fn exec_chat_request(
+        &self,
+        request: ChatRequest,
+        options: &ChatOptions,
+    ) -> Result<genai::chat::ChatResponse, AiError> {
+        self.check_managed_policy().await?;
+        let _lease = self.lease_local_server().await?;
+        let target = self
+            .client
+            .resolve_service_target(&self.model)
+            .await
+            .map_err(|e| self.map_error(e))?;
+        let effective_options = adjust_for_model(options, &target);
+        let logged = self.begin_request_log(&target, &request, Fidelity::RequestStruct);
+        let res = self
+            .client
+            .exec_chat(&self.model, request, Some(&effective_options))
+            .await
+            .map_err(|e| self.map_error(e))?;
+        if let Some((handle, started)) = logged {
+            handle.log_response(
+                response_info_from_chat_response(&res, started),
+                serde_json::to_value(&res).unwrap_or(Value::Null),
+            );
+        }
+        Ok(res)
     }
 
     /// Serializes and records an outgoing request when this backend has a logging context and

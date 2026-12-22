@@ -15,7 +15,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use futures_util::future::{BoxFuture, FutureExt};
 use futures_util::stream::StreamExt;
-use genai::ModelIden;
 use genai::adapter::AdapterKind;
 use genai::chat::{
     CacheControl, ChatMessage, ChatOptions, ChatRequest, ChatRole, ChatStreamEvent, ContentPart, CustomPart,
@@ -26,6 +25,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::ai::client::{AiBackend, AiError, map_genai_error};
 
+use super::cache_refresh::{CacheRefresh, RefreshAsk, documented_refresh};
 use super::types::{
     AgentDelta, AgentLlmError, AgentMessage, AgentPart, AgentRole, AgentStopReason, AgentToolCall, AgentToolResult,
     AgentUsage, CallSettings, ProviderTag, ReasoningEffort, ReasoningState, ToolDeclaration, ToolId,
@@ -33,7 +33,12 @@ use super::types::{
 use super::{AgentDeltaStream, AgentLlm};
 
 mod cache;
+mod reasoning;
 use cache::CachePlan;
+use reasoning::{
+    ReasoningOrigin, blob_custom, blob_reasoning_content, blob_thought_signatures, custom_blob, reasoning_content_blob,
+    thought_signatures_blob,
+};
 
 const LOG_TARGET: &str = "agent::llm";
 
@@ -60,14 +65,13 @@ impl AgentLlm for GenaiAgentLlm {
         cancel: CancellationToken,
     ) -> BoxFuture<'a, Result<AgentDeltaStream, AgentLlmError>> {
         async move {
-            let model = self.backend.resolve_model().await.map_err(AgentLlmError::from)?;
-            let adapter = model.adapter_kind;
-            let origin = ReasoningOrigin::of(&model).with_chat_reasoning(self.backend.replays_chat_reasoning());
-
-            let cache = CachePlan::for_request(adapter, &origin.model, self.backend.wants_top_level_cache_marker());
-
-            let request = build_request(system, tools, messages, &origin, cache);
-            let options = build_options(adapter, call, cache);
+            let Prepared {
+                adapter,
+                origin,
+                cache,
+                request,
+                options,
+            } = self.prepare(system, tools, messages, call).await?;
 
             log::debug!(
                 target: LOG_TARGET,
@@ -104,6 +108,79 @@ impl AgentLlm for GenaiAgentLlm {
             Ok(stream)
         }
         .boxed()
+    }
+
+    fn cache_refresh(&self) -> BoxFuture<'_, Option<CacheRefresh>> {
+        async move {
+            let model = self.backend.resolve_model().await.ok()?;
+            let origin = ReasoningOrigin::of(&model);
+            documented_refresh(origin.provider, &origin.model, self.backend.endpoint_url())
+        }
+        .boxed()
+    }
+
+    fn refresh_cache<'a>(
+        &'a self,
+        system: &'a str,
+        tools: &'a [ToolDeclaration],
+        messages: &'a [AgentMessage],
+        call: CallSettings,
+        ask: RefreshAsk,
+    ) -> BoxFuture<'a, Result<AgentUsage, AgentLlmError>> {
+        async move {
+            let Prepared { request, options, .. } = self.prepare(system, tools, messages, call).await?;
+            let options = match ask {
+                RefreshAsk::ZeroMaxTokens => options.with_max_tokens(0),
+                // Replaces nothing: under `CachePlan::Automatic` genai sends no cache options.
+                RefreshAsk::Prewarm => {
+                    options.with_extra_body(serde_json::json!({ "prompt_cache_options": { "prewarm": true } }))
+                }
+            };
+            // Not streamed: Anthropic refuses `max_tokens: 0` on a streaming request.
+            let response = self
+                .backend
+                .exec_chat_request(request, &options)
+                .await
+                .map_err(AgentLlmError::from)?;
+            Ok(map_usage(response.usage))
+        }
+        .boxed()
+    }
+}
+
+/// One call's request, ready to send.
+struct Prepared {
+    adapter: AdapterKind,
+    origin: ReasoningOrigin,
+    cache: CachePlan,
+    request: ChatRequest,
+    options: ChatOptions,
+}
+
+impl GenaiAgentLlm {
+    /// Build a call's request. ⚠️ The ONE builder for a call and for refreshing its cache: the
+    /// refresh hits only when the prompt, the cache marks, and the reasoning options (all rendered
+    /// into the prompt) come out the same.
+    async fn prepare(
+        &self,
+        system: &str,
+        tools: &[ToolDeclaration],
+        messages: &[AgentMessage],
+        call: CallSettings,
+    ) -> Result<Prepared, AgentLlmError> {
+        let model = self.backend.resolve_model().await.map_err(AgentLlmError::from)?;
+        let adapter = model.adapter_kind;
+        let origin = ReasoningOrigin::of(&model).with_chat_reasoning(self.backend.replays_chat_reasoning());
+        let cache = CachePlan::for_request(adapter, &origin.model, self.backend.wants_top_level_cache_marker());
+        let request = build_request(system, tools, messages, &origin, cache);
+        let options = build_options(adapter, call, cache);
+        Ok(Prepared {
+            adapter,
+            origin,
+            cache,
+            request,
+            options,
+        })
     }
 }
 
@@ -603,122 +680,9 @@ fn provider_tag_for(adapter: AdapterKind) -> ProviderTag {
     }
 }
 
-/// The model a reasoning blob came from, and the model a request goes to. Reasoning replays
-/// only to the model that produced it: a signature is a provider's own continuation token, so
-/// an Anthropic signature sent to OpenAI as `encrypted_content` (or one Claude's to another)
-/// is a 400, and DeepSeek's `reasoning_content` would 422 on Mistral. A thread that switches
-/// model mid-way drops the old model's reasoning, which every provider accepts.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct ReasoningOrigin {
-    provider: ProviderTag,
-    /// The genai adapter, lowercase (`anthropic`, `deepseek`, `openai_resp`, …).
-    adapter: &'static str,
-    /// The bare model name, without a genai namespace.
-    model: String,
-    /// Whether a chat-completions endpoint takes reasoning text back (`AiBackend::
-    /// replays_chat_reasoning`): Groq 400s on it, DeepSeek 400s without it. Not part of the
-    /// stamp, since it's the endpoint's rule, not the reasoning's.
-    chat_reasoning: bool,
-}
-
-impl ReasoningOrigin {
-    fn of(model: &ModelIden) -> Self {
-        Self {
-            provider: provider_tag_for(model.adapter_kind),
-            adapter: model.adapter_kind.as_lower_str(),
-            model: model.model_name.namespace_and_name().1.to_string(),
-            chat_reasoning: false,
-        }
-    }
-
-    fn with_chat_reasoning(mut self, replays: bool) -> Self {
-        self.chat_reasoning = replays;
-        self
-    }
-
-    /// Whether this endpoint gets reasoning back at all. The native protocols always do; a
-    /// chat-completions one only when it's known to take it.
-    fn takes_reasoning(&self) -> bool {
-        self.provider != ProviderTag::OpenAi || self.chat_reasoning
-    }
-
-    fn stamp(&self) -> serde_json::Value {
-        serde_json::json!({ "adapter": self.adapter, "model": self.model })
-    }
-
-    /// `blob` stamped with this origin.
-    fn reasoning_state(&self, mut blob: serde_json::Value) -> ReasoningState {
-        if let Some(map) = blob.as_object_mut() {
-            map.insert(ORIGIN_KEY.to_string(), self.stamp());
-        }
-        ReasoningState {
-            provider: self.provider,
-            blob,
-        }
-    }
-
-    fn reasoning_part(&self, blob: serde_json::Value) -> AgentPart {
-        AgentPart::Reasoning(self.reasoning_state(blob))
-    }
-
-    /// Whether `state` may ride a request to this origin's model. A blob stored before the
-    /// stamp existed carries only its provider family, so it replays within that family, as
-    /// it always did.
-    fn may_replay(&self, state: &ReasoningState) -> bool {
-        if !self.takes_reasoning() {
-            return false;
-        }
-        match state.blob.get(ORIGIN_KEY) {
-            Some(stamp) => *stamp == self.stamp(),
-            None => state.provider == self.provider,
-        }
-    }
-}
-
 // endregion: --- Error + provider mapping
 
 // region: --- Small helpers
-
-/// The reasoning blob is opaque outside this module; these keys are its whole vocabulary.
-/// Each blob holds ONE reasoning part, in the position it came: `thought_signatures` (a
-/// signature: Anthropic's thinking-block half, OpenAI Responses `encrypted_content`, Gemini's
-/// `thoughtSignature`), `reasoning_content` (reasoning text: Anthropic's thinking-block half,
-/// chat-completions `reasoning_content`), or `custom` (a provider block genai keeps whole:
-/// Anthropic `redacted_thinking`, OpenRouter `reasoning_details`), plus the `origin` stamp.
-const ORIGIN_KEY: &str = "origin";
-
-fn thought_signatures_blob(signatures: Vec<String>) -> serde_json::Value {
-    serde_json::json!({ "thought_signatures": signatures })
-}
-
-fn reasoning_content_blob(reasoning: String) -> serde_json::Value {
-    serde_json::json!({ "reasoning_content": reasoning })
-}
-
-fn custom_blob(data: serde_json::Value) -> serde_json::Value {
-    serde_json::json!({ "custom": data })
-}
-
-fn blob_custom(blob: &serde_json::Value) -> Option<serde_json::Value> {
-    blob.get("custom").cloned()
-}
-
-fn blob_thought_signatures(blob: &serde_json::Value) -> Option<Vec<String>> {
-    let array = blob.get("thought_signatures")?.as_array()?;
-    if array.is_empty() {
-        return None;
-    }
-    Some(
-        array
-            .iter()
-            .filter_map(|value| value.as_str().map(str::to_string))
-            .collect(),
-    )
-}
-
-fn blob_reasoning_content(blob: &serde_json::Value) -> Option<String> {
-    blob.get("reasoning_content")?.as_str().map(str::to_string)
-}
 
 /// genai's `ToolResponse.content` is a string. A structured result serializes to
 /// JSON text; a bare string passes through unquoted so it round-trips cleanly.

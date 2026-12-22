@@ -60,9 +60,11 @@ mod consume;
 mod cost;
 mod dispatch;
 mod events;
+mod keep_warm;
 mod limits;
 mod repeats;
 mod retry;
+mod slot_change;
 mod turn;
 mod types;
 
@@ -427,6 +429,8 @@ mod capability_tests;
 mod class_smoke_tests;
 #[cfg(test)]
 mod context_budget_tests;
+#[cfg(test)]
+mod keep_warm_tests;
 #[cfg(test)]
 mod limit_tests;
 #[cfg(test)]
