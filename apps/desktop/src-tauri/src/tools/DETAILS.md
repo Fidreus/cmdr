@@ -1120,8 +1120,9 @@ The tool re-derives nothing the viewer already ships. Per behavior, the symbol i
   once the classifier and the photo sniff have said no. ❗ The header text proves nothing alone (a note about the format
   quotes it), so the parser decides: pages found is a PDF; none found is an `unparseable` PDF on a binary head, and the
   text it is on a readable one. Offsets count from the header (what `lopdf` assumes) or from the file's start, so
-  `load_document` tries the second when the first finds no page. The viewer's classifier still wants byte 0, so F3 on
-  such a file shows text.
+  `load_document` tries the second when the first finds no page. The viewer's classifier takes most such files by
+  their first two lines (`crates/cmdr-viewer/DETAILS.md` § Media rendering (Image / PDF), `is_pdf_behind_preamble`), and this look
+  catches the rest, since only it can ask the parser.
 - **Connected remote files**: `VolumeManager::mount_id_for_path` identifies the registered owner before a
   scheme-prefixed path can be refused. A virtual path with no owner → `unsupportedVolume`; a connected owner whose
   `paths_are_os_visible()` is false streams through `materialize_for_inspect` into the shared bounded temp, then runs

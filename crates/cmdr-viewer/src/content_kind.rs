@@ -66,7 +66,8 @@ pub const CLASSIFY_HEAD_LEN: usize = 1024;
 /// Pure: no I/O.
 ///
 /// - **Magic bytes decide** the kind (and, downstream, the served `Content-Type`):
-///   JPEG/PNG/GIF/WebP/BMP/TIFF/HEIC -> `Image`, `%PDF-` -> `Pdf`.
+///   JPEG/PNG/GIF/WebP/BMP/TIFF/HEIC -> `Image`, `%PDF-` -> `Pdf`, also a few stray
+///   bytes in ([`is_pdf_behind_preamble`]).
 /// - **SVG is the one extension-gated case**: classified `Image` only when `ext` is
 ///   `svg` AND the first meaningful token (after a BOM, XML prolog, comments, and a
 ///   DOCTYPE) is an `<svg` root. This avoids false-positiving an HTML file that merely
@@ -151,7 +152,76 @@ fn classify_by_magic(head: &[u8]) -> Option<ViewerContentKind> {
     if raster_image_mime(head).is_some() {
         return Some(ViewerContentKind::Image);
     }
-    None
+    is_pdf_behind_preamble(head).then_some(ViewerContentKind::Pdf)
+}
+
+/// Whether `head` is a PDF with something in front of its header: some sites' downloads keep
+/// the HTTP headers, and mail tools leave a blank line. PDF readers accept a header anywhere in
+/// the first 1,024 bytes (PDF Reference 1.7, appendix H, note 13), which is what
+/// [`CLASSIFY_HEAD_LEN`] reads, and WebKit's opens such a file as it is.
+///
+/// The header text alone proves nothing, since notes about the format quote it. So:
+///
+/// - What's in front is text. A tar or a zip storing a PDF has NULs there, and stays itself.
+/// - The header fills a line of its own.
+/// - The next line is the comment PDF writers put there to mark the file as binary: `%`, then
+///   at least four bytes past ASCII, which aren't UTF-8. Text quoting it is. With only blank
+///   space in front, an object opening there (`1 0 obj`) says enough.
+///
+/// A PDF with neither stays text here. The agent's `inspect_file` still reads it as a PDF: it
+/// has the whole file, and lets the parser decide.
+fn is_pdf_behind_preamble(head: &[u8]) -> bool {
+    const HEADER: &[u8] = b"%PDF-";
+    let mut from = 0;
+    while let Some(found) = find_subslice(&head[from..], HEADER) {
+        let at = from + found;
+        from = at + HEADER.len();
+        let preamble = &head[..at];
+        if preamble
+            .iter()
+            .any(|b| b.is_ascii_control() && !matches!(b, b'\t' | b'\n' | b'\r' | 0x0C))
+        {
+            return false;
+        }
+        let blank = skip_ascii_whitespace(preamble.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(preamble)).is_empty();
+        if !blank && !matches!(preamble.last(), Some(b'\n' | b'\r')) {
+            continue;
+        }
+        let (version, rest) = split_line(&head[from..]);
+        let version = version.trim_ascii_end();
+        if version.is_empty() || !version.iter().all(|b| b.is_ascii_digit() || *b == b'.') {
+            continue;
+        }
+        let (next, _) = split_line(rest);
+        if is_binary_mark(next) || (blank && opens_an_object(next)) {
+            return true;
+        }
+    }
+    false
+}
+
+/// `bytes` up to its first line end (`\n`, `\r\n`, or `\r`), and what follows it.
+fn split_line(bytes: &[u8]) -> (&[u8], &[u8]) {
+    let Some(end) = bytes.iter().position(|b| matches!(b, b'\n' | b'\r')) else {
+        return (bytes, &[]);
+    };
+    let ending = if bytes[end..].starts_with(b"\r\n") { 2 } else { 1 };
+    (&bytes[..end], &bytes[end + ending..])
+}
+
+/// A comment line of at least four bytes past ASCII that aren't UTF-8. A letter cut short by
+/// the end of the head is no evidence, so only an invalid sequence counts.
+fn is_binary_mark(line: &[u8]) -> bool {
+    line.starts_with(b"%")
+        && line.iter().filter(|b| !b.is_ascii()).count() >= 4
+        && std::str::from_utf8(line).is_err_and(|e| e.error_len().is_some())
+}
+
+/// `1 0 obj`: a PDF object's first line.
+fn opens_an_object(line: &[u8]) -> bool {
+    let mut words = line.split(u8::is_ascii_whitespace).filter(|word| !word.is_empty());
+    let mut number = || words.next().is_some_and(|word| word.iter().all(u8::is_ascii_digit));
+    number() && number() && words.next().is_some_and(|word| word.starts_with(b"obj"))
 }
 
 /// Returns the MIME type if `head` starts with a known raster image signature, else

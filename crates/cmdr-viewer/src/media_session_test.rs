@@ -91,6 +91,19 @@ fn open_pdf_yields_pdf_session_with_token_and_no_dimensions() {
     assert!(viewer().tokens().resolve_token(&token).is_none());
 }
 
+/// The reader finds the header by itself, so the bytes are served as they are.
+#[test]
+fn a_pdf_behind_stray_bytes_opens_as_a_pdf() {
+    let dir = create_test_dir("pdf_preamble");
+    let bytes = b"Content-Type: application/pdf\r\n\r\n%PDF-1.4\n%\xF6\xE4\xFC\xDF\n1 0 obj\n<<>>\nendobj\n";
+    let file = write_bytes(&dir, "download.pdf", bytes);
+    let result = viewer().open_session(&app_path_of_native(&file), "root").unwrap();
+    assert_eq!(result.kind, ViewerContentKind::Pdf);
+    assert!(result.media_token.is_some());
+    assert_eq!(result.total_bytes, bytes.len() as u64);
+    viewer().close_session(&result.session_id).unwrap();
+}
+
 #[test]
 fn open_text_file_falls_through_to_text_pipeline() {
     let dir = create_test_dir("text");

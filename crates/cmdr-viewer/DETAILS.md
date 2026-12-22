@@ -253,12 +253,18 @@ The viewer renders images and PDFs inline instead of showing the binary warning,
 
 - `content_kind.rs`: pure `classify_viewer_content(head, ext) -> ViewerContentKind { Text, Image, Pdf }`. Magic bytes
   decide (JPEG/PNG/GIF/WebP/BMP/TIFF/HEIC/PDF); the extension is a tiebreaker only, and only for SVG (an `.svg` ext AND
-  an `<svg` root after BOM/prolog/comments/DOCTYPE). `media_mime(head, kind)` re-sniffs the magic to pick the served
-  `Content-Type`. `looks_binary(head, encoding)` is the byte-level answer the classifier doesn't give (it calls every
-  non-media file `Text` and leaves the binary warning to the FE's extension list): UTF-16 is text (its NULs are
-  code-unit halves); otherwise a NUL, or C0 controls other than `\t` `\n` `\r` form feed and ESC above 5% of the head,
-  means binary. The 5% line is `encoding::utf16_looks_like_text`'s, so the two heuristics agree. Used by the agent's
-  `inspect_file`; the viewer doesn't consult it.
+  an `<svg` root after BOM/prolog/comments/DOCTYPE). A `%PDF-` header a few stray bytes in (HTTP headers a download
+  kept, a blank line) is a PDF too, when what's in front is text and the line after it is one text can't hold:
+  `is_pdf_behind_preamble` has the rule, which keeps a note quoting the header, and a tar or zip storing a PDF, as they
+  are. The bytes are served unchanged, since the webview finds the header itself (verified on macOS 27.2: a WKWebView
+  `<embed>` drew two real downloads the same with and without their stray bytes, 2026-12-22). The one classifier also
+  answers thumbnails and Markdown pictures (images only, so a PDF is a no there either way) and `inspect_file`.
+  `media_mime(head, kind)` re-sniffs the magic to pick the served `Content-Type`. `looks_binary(head, encoding)` is the
+  byte-level answer the classifier doesn't give (it calls every non-media file `Text` and leaves the binary warning to
+  the FE's extension list): UTF-16 is text (its NULs are code-unit halves); otherwise a NUL, or C0 controls other than
+  `\t` `\n` `\r` form feed and ESC above 5% of the head, means binary. The 5% line is
+  `encoding::utf16_looks_like_text`'s, so the two heuristics agree. Used by the agent's `inspect_file`; the viewer
+  doesn't consult it.
 - `media.rs`: the `cmdr-media://` capability-token registry, `MediaTokens`. `mint_token(entry)` stores
   `token -> { canonical_path, kind, mime }` (128-bit CSPRNG via `rand`, 32 hex chars) and returns the token;
   `resolve_token` / `drop_token` round it out. `read_image_dimensions` reads header-only pixel dimensions best-effort

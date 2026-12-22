@@ -1,6 +1,6 @@
 //! Unit tests for the content classifier and its MIME mapping.
 
-use super::content_kind::{ViewerContentKind, classify_viewer_content, media_mime};
+use super::content_kind::{ViewerContentKind, classify_viewer_content, is_renderable_markdown, media_mime};
 
 /// Builds a head buffer from a magic prefix padded out so length-sensitive checks
 /// (WebP, HEIC) have room.
@@ -94,6 +94,65 @@ fn ftyp_with_non_heic_brand_is_not_an_image() {
 #[test]
 fn pdf_magic_classifies_as_pdf() {
     assert_eq!(classify(b"%PDF-1.7\n...", Some("pdf")), ViewerContentKind::Pdf);
+}
+
+/// The line most PDF writers put after the header, bytes no text encoding of it spells.
+const BINARY_MARK: &[u8] = b"%\xE2\xE3\xCF\xD3\n";
+
+#[test]
+fn a_pdf_a_few_bytes_in_classifies_as_pdf() {
+    let body = [b"%PDF-1.4\n", BINARY_MARK, b"1 0 obj\n<<>>\n"].concat();
+    // HTTP headers a site's download kept, a mail tool's blank line, a BOM, other line ends.
+    let http = [b"Content-Type: application/pdf\r\n\r\n".as_slice(), &body].concat();
+    let blank = [b"\r\n".as_slice(), &body].concat();
+    let bom = [b"\xEF\xBB\xBF".as_slice(), &body].concat();
+    let carriage = b"X: y\r%PDF-1.7 \r%\xF6\xE4\xFC\xDF\r1 0 obj".to_vec();
+    // No binary line, so only blank space in front leaves it no doubt.
+    let plain = b"\n%PDF-1.3\n1 0 obj\n<<>>\n".to_vec();
+    for head in [http, blank, bom, carriage, plain] {
+        let shown = String::from_utf8_lossy(&head).into_owned();
+        assert_eq!(classify(&head, Some("pdf")), ViewerContentKind::Pdf, "{shown:?}");
+        assert_eq!(classify(&head, None), ViewerContentKind::Pdf, "the name plays no part");
+        assert_eq!(media_mime(&head, ViewerContentKind::Pdf), Some("application/pdf"));
+    }
+}
+
+#[test]
+fn a_text_file_that_mentions_a_pdf_header_stays_text() {
+    for text in [
+        "# Notes\n\nA PDF opens with:\n\n%PDF-1.4\n\nand ends with:\n\n%%EOF\n",
+        "const HEADER: &[u8] = b\"%PDF-1.7\";\n",
+        // A tutorial's sample, objects and all, and one quoting the binary line as UTF-8 text.
+        "Sample:\n%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n",
+        "Sample:\n%PDF-1.4\n%âãÏÓ\n1 0 obj\n",
+        "\n%PDF-1.4 is the header\n",
+        "\n%PDF-\n1 0 obj\n",
+    ] {
+        assert_eq!(
+            classify(text.as_bytes(), Some("md")),
+            ViewerContentKind::Text,
+            "{text:?}"
+        );
+        assert!(is_renderable_markdown(text.as_bytes(), Some("md"), 100), "{text:?}");
+    }
+    // The head ends inside the quoted line: a cut letter isn't a byte no text has.
+    let cut = "Sample:\n%PDF-1.4\n%âãÏÓ".as_bytes();
+    assert_eq!(classify(&cut[..cut.len() - 1], None), ViewerContentKind::Text);
+}
+
+/// A container that stores a PDF as it is has the whole header inside its own first bytes.
+#[test]
+fn a_container_holding_a_pdf_is_not_the_pdf() {
+    let body = [b"%PDF-1.4\n", BINARY_MARK, b"1 0 obj\n"].concat();
+    let mut tar = b"report.pdf\n".to_vec();
+    tar.resize(512, 0);
+    tar.extend(&body);
+    let zip = [b"PK\x03\x04\x0A\x00\x00\x00report\n".as_slice(), &body].concat();
+    assert_eq!(classify(&tar, Some("tar")), ViewerContentKind::Text);
+    assert_eq!(classify(&zip, Some("zip")), ViewerContentKind::Text);
+    // A picture's own signature wins over anything further in.
+    let picture = [b"\xFF\xD8\xFF\xE0\n".as_slice(), &body].concat();
+    assert_eq!(classify(&picture, Some("jpg")), ViewerContentKind::Image);
 }
 
 #[test]
