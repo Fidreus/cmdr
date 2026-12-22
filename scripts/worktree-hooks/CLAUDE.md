@@ -5,8 +5,9 @@ a project can warm or hand back its own caches without the scripts knowing anyth
 
 ## Module map
 
-- `pre-create`: prunes the main clone's `target/` (`scripts/check/targetprune/`), then refuses a new worktree while the
-  disk has under 70 GiB free (`--force` warns and allows).
+- `pre-create`: prunes the main clone's `target/` (`scripts/check/targetprune/`; not for a light worktree, which clones
+  none), then refuses a new worktree while the disk has under 70 GiB free (5 for a light one; `--force` warns and
+  allows).
 - `post-create`: copies the translator screenshots in from the main clone (`apps/desktop/scripts/screenshot-store.ts`).
   ❌ No Linux volume seed here: a worktree's first Linux lane run seeds its own, so idle worktrees cost no volume.
 - `pre-remove`: hands the worktree's cached check passes that hold for the main clone's tree back to its cache
@@ -19,10 +20,11 @@ a project can warm or hand back its own caches without the scripts knowing anyth
 - **Found at** `<main clone>/scripts/worktree-hooks/<name>`, run only if executable. Missing means nothing to do.
 - **Arguments**: `$1` the worktree's absolute path, `$2` the main clone's. `pre-remove` may get `--dry-run` as `$3`, and
   then changes nothing. stdin is `/dev/null`.
-- **When**: `pre-create` runs before anything exists, with `NEW_WORKTREE_FORCE=yes|no`. `post-create` runs in the
-  background warming stage, while `.warming-worktree` still blocks builds. `pre-remove` runs before anything is deleted,
-  and may run even when the teardown then refuses (uncommitted work), so it must copy, never move or delete what the
-  worktree still owns.
+- **When**: `pre-create` runs before anything exists, with `NEW_WORKTREE_FORCE=yes|no` and `NEW_WORKTREE_LIGHT=yes|no`.
+  A light worktree (`new-worktree.sh --light`) gets no `post-create`, and no `pre-remove` unless something was built or
+  installed in it since. `post-create` runs in the background warming stage, while `.warming-worktree` still blocks
+  builds. `pre-remove` runs before anything is deleted, and may run even when the teardown then refuses (uncommitted
+  work), so it must copy, never move or delete what the worktree still owns.
 - **Exit**: 0 for done, nothing to do, AND skipped (no Docker, a build holding the cache). Non-zero means it broke; the
   caller prints one line and carries on. ❌ A hook never fails worktree creation or teardown, except `pre-create`, whose
   non-zero exit IS the refusal (and which must allow under `NEW_WORKTREE_FORCE=yes`).

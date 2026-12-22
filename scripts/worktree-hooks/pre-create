@@ -9,16 +9,18 @@
 #
 #   $1  the new worktree's path (not created yet)   $2  the main clone
 #   NEW_WORKTREE_FORCE=yes  (new-worktree.sh --force): warn, then allow
+#   NEW_WORKTREE_LIGHT=yes  (new-worktree.sh --light): a checkout that builds nothing, ~0.2 GiB
 set -euo pipefail
 
 MIN_FREE_GIB=70
+[ "${NEW_WORKTREE_LIGHT:-no}" = yes ] && MIN_FREE_GIB=5
 
 main_clone=${2:?usage: pre-create <worktree> <main clone>}
 main_clone="$(cd "$main_clone" && pwd)"
 check_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../check" && pwd)"
 
 # A cleanup that can't run never refuses a worktree.
-if command -v go >/dev/null 2>&1; then
+if [ "${NEW_WORKTREE_LIGHT:-no}" != yes ] && command -v go >/dev/null 2>&1; then
   (cd "$check_dir" && go run ./target-prune "$main_clone/target") || true
 fi
 
