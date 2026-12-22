@@ -29,7 +29,7 @@ use crate::urls::{SEGMENT, join_remote};
 pub(crate) const CHUNK_SIZE: u64 = 64 * 1024 * 1024;
 
 /// The most chunks one upload may have: v2 takes chunk names 1 to 10,000.
-const MAX_CHUNKS: u64 = 10_000;
+pub(crate) const MAX_CHUNKS: u32 = 10_000;
 
 /// A Nextcloud's chunked-upload home for one account, and how to name a
 /// destination so its uploads collection accepts it.
@@ -101,10 +101,17 @@ pub(crate) fn chunk_name(number: u32) -> String {
 /// from 1, every one `preferred` long but the last. A file too big for 10,000
 /// of them gets longer chunks instead.
 pub(crate) fn chunks(size: u64, preferred: u64) -> impl Iterator<Item = (u32, u64)> {
-    let len = preferred.max(size.div_ceil(MAX_CHUNKS)).max(1);
+    let len = preferred.max(size.div_ceil(u64::from(MAX_CHUNKS))).max(1);
     (1u32..)
         .zip((0..size).step_by(usize::try_from(len).unwrap_or(usize::MAX)))
         .map(move |(number, offset)| (number, len.min(size - offset)))
+}
+
+/// The chunks a file of unknown length goes up in: `(number, length)`, each the
+/// most that chunk may hold, for as long as the source has bytes left. ❗ Without
+/// end: the caller stops at the source's, or at [`MAX_CHUNKS`].
+pub(crate) fn open_ended_chunks(preferred: u64) -> impl Iterator<Item = (u32, u64)> {
+    (1u32..).map(move |number| (number, preferred.max(1)))
 }
 
 #[cfg(test)]

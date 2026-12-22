@@ -138,6 +138,19 @@ pub enum VolumeError {
     /// (`cmdr-operations` `transfer/retry.rs`). Raised by a WebDAV upload whose
     /// streaming `PUT` the server cut off mid-pause (`cmdr-webdav` `writes.rs`).
     PauseOutlasted(ErrorDetail),
+    /// The destination turned out to need a write's exact length before it
+    /// starts, though it was handed a stream of unknown length
+    /// ([`StreamLength::Unknown`](super::StreamLength::Unknown)). Nothing of the
+    /// write is left behind. Carries the path it was writing to.
+    ///
+    /// A fact about the server that shows only once it has answered, ❌ never a
+    /// transport fault: the transfer engine measures the source and runs the file
+    /// again with its length, once, without spending a retry attempt
+    /// (`cmdr-operations` `transfer/retry.rs`). ❌ Never raised for a write of
+    /// known length. WebDAV-only today: a server that refuses a `PUT` without a
+    /// `Content-Length`, or can't show that it stored all of it (`cmdr-webdav`
+    /// `unknown_length.rs`).
+    LengthRequired(String),
     /// Operation was cancelled by the user (progress callback returned Break).
     Cancelled(ErrorDetail),
     /// The path is a directory, not a file (for example, SMB STATUS_FILE_IS_A_DIRECTORY).
@@ -414,6 +427,7 @@ impl ErrorLogText for VolumeError {
                 LogPrivate::file_path(path),
             ),
             Self::MissingArchivePart(name) => ("A part of the archive is missing: ", LogPrivate::file_name(name)),
+            Self::LengthRequired(path) => ("The destination needs the length first: ", LogPrivate::file_path(path)),
             Self::DeletePending(path) => ("Delete pending: ", LogPrivate::path(path)),
             Self::FileInUse(path) => ("Open somewhere else: ", LogPrivate::path(path)),
             Self::AmbiguousName(path) => ("More than one stored name matches: ", LogPrivate::path(path)),

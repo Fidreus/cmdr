@@ -314,7 +314,8 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
 
   **One producer, two destination routes.** Local POSIX, SMB, SFTP, and ADB accept unknown-length writes, so the
   producer streams directly to a tracked same-directory stage with `CreateNew`. WebDAV and MTP receive the same producer
-  into a private local spool, then a known-length staged upload. This sequencing makes same-device MTP
+  into a private local spool, then a known-length staged upload (a WebDAV server may take an unknown length and may turn
+  out not to, which here would mean compressing everything again). This sequencing makes same-device MTP
   source→destination finish the read/spool leg before any upload begins, avoiding its serialized-session reentrancy. No
   direct route materializes source trees or an archive-sized local file. Same-server SFTP and SMB compress reads and
   writes concurrently over the one volume's connection, which both multiplex (SFTP on one channel, SMB on one session);

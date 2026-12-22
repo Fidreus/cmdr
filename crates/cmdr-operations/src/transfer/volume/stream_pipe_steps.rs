@@ -179,13 +179,14 @@ impl FileRun<'_> {
     /// A source of unknown length (a single `.gz`) streams as it is into a
     /// destination that takes one; any other gets a measuring pass first
     /// (`stream_pipe_measure.rs`), and the copy that follows declares what it
-    /// counted. `DETAILS.md` § "A source of unknown length".
+    /// counted. So does one that took it and then needed the length after all
+    /// (`FileRun::measures_first`). `DETAILS.md` § "A source of unknown length".
     pub(super) async fn open_source(&mut self) -> Result<Opened, Stop> {
         let stream = loop {
             let stream = self.open_raw_source().await?;
             let needs_measuring = stream.total_size() == StreamLength::Unknown
                 && self.measured.is_none()
-                && !self.dest_volume.supports_unknown_length_writes();
+                && (self.measures_first || !self.dest_volume.supports_unknown_length_writes());
             if !needs_measuring {
                 break stream;
             }
@@ -200,7 +201,10 @@ impl FileRun<'_> {
             (StreamLength::Unknown, measured) => {
                 let stored = stream.stored_progress().map(|stored| stored.total);
                 match measured {
-                    Some(size) => (StreamLength::Known(size), stored.map(|s| Basis::after_measure(s, size))),
+                    Some(size) => {
+                        let basis = stored.map(|s| self.in_this_run(Basis::after_measure(s, size)));
+                        (StreamLength::Known(size), basis)
+                    }
                     None => (StreamLength::Unknown, stored.map(Basis::one_pass)),
                 }
             }

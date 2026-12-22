@@ -9,10 +9,11 @@
 
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPath;
+use std::collections::VecDeque;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -41,13 +42,31 @@ use cmdr_fs::volume::{
 struct RecordingDest {
     inner: Arc<InMemoryVolume>,
     declared: Mutex<Vec<StreamLength>>,
+    /// What each write in turn answers once it has read a first chunk; one past
+    /// the script lands. ❗ It keeps answering `supports_unknown_length_writes`
+    /// as its store does whatever it refused, like a server whose connection
+    /// was rebuilt in between.
+    refusals: Mutex<VecDeque<VolumeError>>,
+    /// Whether a refusal comes only once the whole body is in, as from a server
+    /// that answered 201 and stored it otherwise.
+    refuses_late: AtomicBool,
+    /// Run as each scripted refusal is about to be answered.
+    on_refusal: Mutex<Option<Box<dyn Fn() + Send>>>,
 }
 
 impl RecordingDest {
     fn over(inner: Arc<InMemoryVolume>) -> Arc<Self> {
+        Self::refusing(inner, [])
+    }
+
+    /// One whose first writes answer `refusals`, in order.
+    fn refusing(inner: Arc<InMemoryVolume>, refusals: impl IntoIterator<Item = VolumeError>) -> Arc<Self> {
         Arc::new(Self {
             inner,
             declared: Mutex::new(Vec::new()),
+            refusals: Mutex::new(refusals.into_iter().collect()),
+            refuses_late: AtomicBool::new(false),
+            on_refusal: Mutex::new(None),
         })
     }
 
@@ -94,12 +113,35 @@ impl Volume for RecordingDest {
         dest: &'a AppPath,
         mode: WriteMode,
         length: StreamLength,
-        stream: Box<dyn VolumeReadStream>,
+        mut stream: Box<dyn VolumeReadStream>,
         on_progress: &'a (dyn Fn(StreamWriteProgress) -> std::ops::ControlFlow<()> + Sync),
     ) -> Pin<Box<dyn Future<Output = Result<StreamWritten, VolumeError>> + Send + 'a>> {
         self.declared.lock_ignore_poison().push(length);
-        self.inner.write_from_stream(dest, mode, length, stream, on_progress)
+        let Some(refusal) = self.refusals.lock_ignore_poison().pop_front() else {
+            return self.inner.write_from_stream(dest, mode, length, stream, on_progress);
+        };
+        Box::pin(async move {
+            // The refusal comes once the body is on its way, as a server's does.
+            let mut taken = 0;
+            while let Some(Ok(chunk)) = stream.next_chunk().await {
+                taken += chunk.len() as u64;
+                // allowed-discarded-outcome: the refusal below ends the write whatever the callback says.
+                let _ = on_progress(StreamWriteProgress::new(taken, length));
+                if !self.refuses_late.load(Ordering::SeqCst) {
+                    break;
+                }
+            }
+            if let Some(hook) = &*self.on_refusal.lock_ignore_poison() {
+                hook();
+            }
+            Err(refusal)
+        })
     }
+}
+
+/// A server that takes no upload of unknown length, found out by trying.
+fn needs_the_length() -> VolumeError {
+    VolumeError::LengthRequired("/inbox/notes.txt".into())
 }
 
 const BYTES: &[u8] = b"a file whose length the source knows";
@@ -352,6 +394,46 @@ async fn a_destination_that_needs_the_length_gets_it_measured_first() {
         ),
         "{copying:?}"
     );
+}
+
+/// A destination that says it takes an unknown length and then turns out to
+/// need it (a WebDAV server that refuses such an upload) gets the file measured
+/// and sent again with its length, ❗ though it still says "yes, any length":
+/// the file remembers, so nothing can loop. The bar's total grows by the
+/// measuring pass and the copy after it, never steps back, and ends full.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_destination_found_to_need_the_length_gets_the_file_measured_and_sent_again() {
+    let (_dir, archive, source) = gz_source();
+    let inner = taking_unknown_lengths("Dest");
+    let dest = RecordingDest::refusing(Arc::clone(&inner), [needs_the_length()]);
+
+    let events = copy_into_inbox(
+        source,
+        &archive.join("notes.txt"),
+        Arc::clone(&dest) as Arc<dyn Volume>,
+        &VolumeCopyConfig::default(),
+    )
+    .await;
+
+    assert_eq!(
+        dest.declared(),
+        vec![StreamLength::Unknown, StreamLength::Known(decoded().len() as u64)]
+    );
+    assert_eq!(read_back(&*inner, app_path!("/inbox/notes.txt")).await, decoded());
+    let left = inner.list_directory(app_path!("/inbox"), None).await.unwrap();
+    assert_eq!(left.len(), 1, "the refused attempt's temp is gone: {left:?}");
+    let copying = copying(&events);
+    let compressed = compressed_fixture(GZ).len() as u64;
+    assert_never_steps_back(&copying);
+    assert!(
+        copying
+            .iter()
+            .skip(1)
+            .all(|event| event.bytes_done <= event.bytes_total),
+        "the bar never runs past its total: {copying:?}"
+    );
+    let last = copying.last().expect("a copy reports its progress");
+    assert_eq!((last.bytes_done, last.bytes_total), (3 * compressed, 3 * compressed));
 }
 
 /// "Overwrite smaller" can't compare a size nobody has: the existing file
@@ -631,6 +713,48 @@ async fn the_bar_climbs_through_the_stored_bytes_and_the_estimate_converges() {
     assert!(last.exact);
 }
 
+/// A destination that takes the whole file and only then shows that it didn't
+/// keep it: the bar goes on from there through the measure and the copy, ❌ never
+/// stands where the refused run left it until they've caught up (regression: it
+/// dropped to half and stood still for the whole measure, long enough for the
+/// stall notice).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_bar_goes_on_through_the_measure_after_a_late_refusal() {
+    let source: Arc<dyn Volume> = Arc::new(UnsizedSource::holding(&pattern()).await);
+    let dest = RecordingDest::refusing(taking_unknown_lengths("Dest"), [needs_the_length()]);
+    dest.refuses_late.store(true, Ordering::SeqCst);
+    let engine = TestOperations::new();
+    let state = Arc::new(engine.new_operation_state(Duration::ZERO));
+    let events = Arc::new(CollectorEventSink::new());
+
+    copy_log_file(
+        &source,
+        &(Arc::clone(&dest) as Arc<dyn Volume>),
+        &state,
+        &collected(&state, &events),
+    )
+    .await
+    .expect("lands");
+
+    let progress = events.progress.lock_ignore_poison().clone();
+    let progress: Vec<&WriteProgressEvent> = progress.iter().collect();
+    assert_never_steps_back(&progress);
+    let stored = (LEN as u64).div_ceil(STORED_RATIO);
+    // One mark per chunk of the pass, whichever it is: 4 chunks, 3 passes.
+    let marks_in = |pass: u64| {
+        let mut marks: Vec<u64> = progress
+            .iter()
+            .map(|event| event.bytes_done)
+            .filter(|done| (pass * stored + 1..=(pass + 1) * stored).contains(done))
+            .collect();
+        marks.dedup();
+        marks.len()
+    };
+    assert_eq!([marks_in(0), marks_in(1), marks_in(2)], [4, 4, 4], "{progress:?}");
+    let last = progress.last().expect("a copy reports its progress");
+    assert_eq!((last.bytes_done, last.bytes_total), (3 * stored, 3 * stored));
+}
+
 /// A file that changed between the measure and the copy fails as the changed
 /// source it is, and nothing lands: the copy is held to what the measure
 /// counted.
@@ -663,6 +787,103 @@ async fn a_file_that_changes_between_the_measure_and_the_copy_lands_nothing() {
     );
     let left = dest.list_directory(app_path!("/"), None).await.unwrap();
     assert!(left.is_empty(), "no file and no staged temp: {left:?}");
+}
+
+/// Finding out that a destination needs the length spends no attempt: the file
+/// still has all three, measured once for all of them.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn finding_out_the_destination_needs_the_length_spends_no_attempt() {
+    let source = Arc::new(UnsizedSource::holding(&pattern()).await);
+    let inner = taking_unknown_lengths("Dest");
+    let blip = || VolumeError::ConnectionTimeout("send timed out".into());
+    let dest = RecordingDest::refusing(Arc::clone(&inner), [needs_the_length(), blip(), blip()]);
+    let engine = TestOperations::new();
+    let state = Arc::new(engine.new_operation_state(Duration::ZERO));
+
+    let bytes = copy_log_file(
+        &(Arc::clone(&source) as Arc<dyn Volume>),
+        &(Arc::clone(&dest) as Arc<dyn Volume>),
+        &state,
+        &LeafProgressLedger::silent_source(Arc::clone(&state)),
+    )
+    .await
+    .expect("two blips after the refusal leave the third attempt");
+
+    assert_eq!(bytes, LEN as u64);
+    let measured = StreamLength::Known(LEN as u64);
+    assert_eq!(
+        dest.declared(),
+        vec![StreamLength::Unknown, measured, measured, measured]
+    );
+    assert_eq!(source.opens(), 5, "the refused run, one measure, three copies");
+    assert_eq!(read_back(&*inner, app_path!("/log.txt")).await, pattern());
+}
+
+/// A volume that asks for the length even once it has been told it fails the
+/// file, ❌ never a loop.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_destination_that_keeps_asking_for_the_length_fails_the_file() {
+    let source: Arc<dyn Volume> = Arc::new(UnsizedSource::holding(&pattern()).await);
+    let inner = taking_unknown_lengths("Dest");
+    let dest = RecordingDest::refusing(Arc::clone(&inner), (0..10).map(|_| needs_the_length()));
+    let engine = TestOperations::new();
+    let state = Arc::new(engine.new_operation_state(Duration::ZERO));
+
+    let result = copy_log_file(
+        &source,
+        &(Arc::clone(&dest) as Arc<dyn Volume>),
+        &state,
+        &LeafProgressLedger::silent_source(Arc::clone(&state)),
+    )
+    .await;
+
+    assert!(
+        matches!(
+            &result,
+            Err(PathedVolumeError {
+                error: VolumeError::LengthRequired(_),
+                ..
+            })
+        ),
+        "{result:?}"
+    );
+    assert_eq!(dest.declared().len(), 2, "one run without the length, one with it");
+    let left = inner.list_directory(app_path!("/"), None).await.unwrap();
+    assert!(left.is_empty(), "no file and no staged temp: {left:?}");
+}
+
+/// A Cancel that lands as the destination asks for the length is a cancel, ❌
+/// never a failed file, and nothing is measured for it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cancel_as_the_destination_asks_for_the_length_is_a_cancel() {
+    let source = Arc::new(UnsizedSource::holding(&pattern()).await);
+    let inner = taking_unknown_lengths("Dest");
+    let dest = RecordingDest::refusing(Arc::clone(&inner), [needs_the_length()]);
+    let engine = TestOperations::new();
+    let registered = engine.register_state("op-length-cancel", Arc::new(engine.new_operation_state(Duration::ZERO)));
+    let state = Arc::clone(registered.state());
+    let op_id = registered.id().to_owned();
+    *dest.on_refusal.lock_ignore_poison() = Some(Box::new(move || engine.cancel_write_operation(&op_id, false)));
+
+    let result = copy_log_file(
+        &(Arc::clone(&source) as Arc<dyn Volume>),
+        &(Arc::clone(&dest) as Arc<dyn Volume>),
+        &state,
+        &LeafProgressLedger::silent_source(Arc::clone(&state)),
+    )
+    .await;
+
+    assert!(
+        matches!(
+            &result,
+            Err(PathedVolumeError {
+                error: VolumeError::Cancelled(_),
+                ..
+            })
+        ),
+        "{result:?}"
+    );
+    assert_eq!(source.opens(), 1, "nothing measured");
 }
 
 /// A decode that fails late (a corrupt tail) fails the file, and the partial

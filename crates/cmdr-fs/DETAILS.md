@@ -2271,9 +2271,12 @@ distinction at the writer boundary lets a backend decide before I/O whether its 
 to EOF without a declared total. An unsupported `Unknown` is refused before opening or truncating the destination and
 before polling the source. Unknown writes are never single-shot. Who answers `true`: local (POSIX and Windows), SMB,
 SFTP, ADB, S3 (multipart of open length), NFS (offset `WRITE`s into a file `CREATE` already made), and
-`InMemoryVolume::with_unknown_length_writes`. MTP (the object info carries the size) and WebDAV (`writes.rs` always
-sends a `Content-Length`) don't, so the copy engine measures such a source first for them
-(`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "A source of unknown length").
+`InMemoryVolume::with_unknown_length_writes`. MTP (the object info carries the size) doesn't, so the copy engine
+measures such a source first for it (`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "A source of unknown
+length"). WebDAV answers `true` until its uploads have shown that the server needs the length, then `false` until the
+next connect (`crates/cmdr-webdav/DETAILS.md` § "An upload of unknown length"). A destination that finds that out from a
+write it had taken answers `VolumeError::LengthRequired`, with nothing left behind; ❌ it's no transport fault (sending
+the same stream again gets the same answer) and ❌ never the answer to a write of known length.
 
 A stream of unknown length that reads stored bytes of known size answers `VolumeReadStream::stored_progress` (a `.gz`:
 how far the decode is through the compressed file), which a copy bases its bar and ETA on, ❌ never a guessed decoded

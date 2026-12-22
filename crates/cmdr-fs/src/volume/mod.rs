@@ -1884,9 +1884,9 @@ pub trait Volume: Send + Sync {
 
     /// Whether this backend can consume a stream whose final length is unknown.
     ///
-    /// This is separate from [`supports_streaming`](Self::supports_streaming): a
-    /// protocol may stream ordinary files while still requiring an exact length
-    /// before it opens a destination. The default is conservative.
+    /// Separate from [`supports_streaming`](Self::supports_streaming): a protocol may
+    /// stream files yet need each length first. ❗ Can turn `false` on a live volume
+    /// whose server shows it by refusing a write (`VolumeError::LengthRequired`).
     fn supports_unknown_length_writes(&self) -> bool {
         false
     }

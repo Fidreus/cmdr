@@ -556,11 +556,12 @@ length.
   The reader taps its `SourceReader`'s position (`reader.rs::StoredTap`), so `ArchiveEntryReader::stored_progress` says
   how far the decode is through the compressed file, whose size the byte source knows, reaching its total at the clean
   end. The copy engine decodes ONCE into a destination that takes an unknown length and bases the bar and the ETA on
-  that progress; only a destination that needs the length before it starts (MTP, WebDAV) gets a measuring pass, and the
-  engine runs it, with pause, cancel, and progress (`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "A source
-  of unknown length"). Why not here: a measure inside the archive ran with the bar at zero, beyond pause, and doubled
-  every copy's decode (and a remote parent's reads) whatever the destination. `ArchiveIndex::unknown_length_files` names
-  such a file off the index, for the copy's scan.
+  that progress; only a destination that needs the length before it starts (MTP, a WebDAV server that has shown it does)
+  gets a measuring pass, and the engine runs it, with pause, cancel, and progress
+  (`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "A source of unknown length"). Why not here: a measure
+  inside the archive ran with the bar at zero, beyond pause, and doubled every copy's decode (and a remote parent's
+  reads) whatever the destination. `ArchiveIndex::unknown_length_files` names such a file off the index, for the copy's
+  scan.
 - **Multi-member gzip, concatenated xz streams, zstd and LZ4 frames all decode whole**, like their CLIs (§ "Codecs").
 
 ## LZH / LHA (`lha.rs`, `lha_header.rs`, `lha_codec.rs`)

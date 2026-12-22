@@ -30689,6 +30689,21 @@ export type VolumeError =
    *  streaming `PUT` the server cut off mid-pause (`cmdr-webdav` `writes.rs`).
    */
   | { type: 'pauseOutlasted'; data: string }
+  /**
+   *  The destination turned out to need a write's exact length before it
+   *  starts, though it was handed a stream of unknown length
+   *  ([`StreamLength::Unknown`](super::StreamLength::Unknown)). Nothing of the
+   *  write is left behind. Carries the path it was writing to.
+   *
+   *  A fact about the server that shows only once it has answered, ❌ never a
+   *  transport fault: the transfer engine measures the source and runs the file
+   *  again with its length, once, without spending a retry attempt
+   *  (`cmdr-operations` `transfer/retry.rs`). ❌ Never raised for a write of
+   *  known length. WebDAV-only today: a server that refuses a `PUT` without a
+   *  `Content-Length`, or stores less of it than it was sent (`cmdr-webdav`
+   *  `writes.rs`).
+   */
+  | { type: 'lengthRequired'; data: string }
   // Operation was cancelled by the user (progress callback returned Break).
   | { type: 'cancelled'; data: string }
   // The path is a directory, not a file (for example, SMB STATUS_FILE_IS_A_DIRECTORY).
