@@ -779,26 +779,28 @@ const toc = [
     feature sends. When that list grows, Cmdr turns cloud AI off until the user agrees to the new one. The app's backend
     enforces this for every AI feature. Cmdr's own on-device model needs no switch, because nothing leaves the Mac.
   </p>
+  {/* The "after 0.65.0" wording keeps this true before and after the release that reads spreadsheets. Once that
+      release is the current one, drop the qualifiers. */}
   <p>With cloud AI, this is what reaches the provider:</p>
   <ul>
     <li>
       <strong>Ask Cmdr</strong> (the assistant, off by default): file and folder names, paths, sizes, and dates, the
       names of drives, network shares, and favorites, and the assistant's own notes. When the user's question needs it,
       also parts of text files, text from PDF pages, archive listings, photo metadata (which can include GPS location),
-      and text read from images. It can look up what a file or folder is, which sends the same facts as "Tell me about
-      this" (below), without the look inside the file. To tell whether a file already exists elsewhere, it can compare
-      it byte for byte with same-size files on the user's indexed drives; Cmdr reads both on the Mac and sends only
-      which ones match, never their bytes. It can also read Cmdr's own state, its settings with anything that looks like
-      a secret masked, and its recent logs with identifying details replaced. When Ask Cmdr is on, it also looks at
-      folders that changed recently on its own and suggests what to do, sending the same kinds of data; turn that off in
-      Settings › AI. In a chat the user started, the assistant can work the app, connect a place the user saved, and
-      create folders, create files, and tag files right away. Copies, moves, deletes, renames, and anything else
-      sensitive wait for the user to confirm, and plans it prepares wait for approval. A password the user types into
-      the chat to unlock an archive or a backup goes to the provider with the message. Some contents never reach the
-      provider, whatever anyone asks: SSH keys, cloud and tool credentials, keychains, password manager data (Bitwarden
-      and 1Password), browser data, Mail, Thunderbird, Outlook, Messages, chat apps (Signal, WhatsApp, Telegram, Slack,
-      Discord, Element, and Microsoft Teams), Contacts, Calendar, Reminders, Notes, Cmdr's own data, and any file
-      holding a private key. Their names still can.
+      text read from images, and, in versions after 0.65.0, the sheet names and some rows of spreadsheets. It can look
+      up what a file or folder is, which sends the same facts as "Tell me about this" (below), without the look inside
+      the file. To tell whether a file already exists elsewhere, it can compare it byte for byte with same-size files on
+      the user's indexed drives; Cmdr reads both on the Mac and sends only which ones match, never their bytes. It can
+      also read Cmdr's own state, its settings with anything that looks like a secret masked, and its recent logs with
+      identifying details replaced. When Ask Cmdr is on, it also looks at folders that changed recently on its own and
+      suggests what to do, sending the same kinds of data; turn that off in Settings › AI. In a chat the user started,
+      the assistant can work the app, connect a place the user saved, and create folders, create files, and tag files
+      right away. Copies, moves, deletes, renames, and anything else sensitive wait for the user to confirm, and plans
+      it prepares wait for approval. A password the user types into the chat to unlock an archive or a backup goes to
+      the provider with the message. Some contents never reach the provider, whatever anyone asks: SSH keys, cloud and
+      tool credentials, keychains, password manager data (Bitwarden and 1Password), browser data, Mail, Thunderbird,
+      Outlook, Messages, chat apps (Signal, WhatsApp, Telegram, Slack, Discord, Element, and Microsoft Teams), Contacts,
+      Calendar, Reminders, Notes, Cmdr's own data, and any file holding a private key. Their names still can.
     </li>
     <li>
       <strong>Tell me about this</strong> (the ⌘⇧I card, alpha): each time the user opens the card on a file or folder,
@@ -809,8 +811,13 @@ const toc = [
       status, the app it belongs to, for a picture the labels and text Cmdr's image index found in it, and, for a
       folder, the names and sizes of its biggest items. For a file on a local disk, it adds a short look inside: up to
       40 lines or 2,000 characters of text, a PDF's title and first page, 20 names from an archive, or a photo's camera
-      details without its location. An item whose contents stay home (the list above) sends only its name, path, size,
-      dates, and the app it belongs to. The take's text isn't saved to disk.
+      details without its location. Versions after 0.65.0 also look inside spreadsheets: up to 20 sheet names, and up to
+      40 rows or 2,000 characters from one sheet. An item whose contents stay home (the list above) sends only its name,
+      path, size, dates, and the app it belongs to. The take's text isn't saved to disk.
+    </li>
+    <li>
+      <strong>Office documents</strong>, like Word files and presentations: in versions after 0.65.0, the "Allow cloud
+      AI" list covers some of their text for both features above, but Cmdr doesn't read it yet.
     </li>
     <li>
       <strong>Folder name suggestions, select-by-description, and natural-language search</strong>: up to 240 file and
