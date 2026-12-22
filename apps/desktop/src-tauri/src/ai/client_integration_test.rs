@@ -7,13 +7,15 @@
 //! - GPT-5 / pro / codex: routed to `/v1/responses`, no temperature, `reasoning.effort` set.
 //! - OpenAI reasoning chat models (`o3-mini` etc.): stay on `/v1/chat/completions` but omit
 //!   `temperature` (defense-in-depth heuristic in our client).
+//! - Open-weight `gpt-oss`: `/v1/chat/completions` with low effort, sampling knobs kept.
 
+use futures_util::StreamExt;
 use genai::chat::ChatOptions;
 use serde_json::{Value, json};
 use wiremock::matchers::{header, method, path};
 use wiremock::{Mock, MockServer, Request, ResponseTemplate};
 
-use super::client::{AiBackend, AiError, chat_completion};
+use super::client::{AiBackend, AiError, chat_completion, chat_completion_stream};
 
 const SYSTEM_PROMPT: &str = "system";
 const USER_PROMPT: &str = "hi";
@@ -199,6 +201,66 @@ async fn o3_chat_reasoning_model_omits_temperature() {
         "o3-* must NOT send temperature (rejected by OpenAI)"
     );
     assert!(body.get("top_p").is_none(), "o3-* must NOT send top_p");
+}
+
+#[tokio::test]
+async fn gpt_oss_short_answers_think_briefly_and_keep_their_sampling_knobs() {
+    // `gpt-oss` reasons at medium unless told otherwise, which can eat a translate call's whole
+    // budget, retry included, and leave the user with an empty answer. One id shape per host
+    // family: Groq, Cerebras, Fireworks, Ollama.
+    for model in [
+        "openai/gpt-oss-20b",
+        "gpt-oss-120b",
+        "accounts/fireworks/models/gpt-oss-20b",
+        "gpt-oss:20b",
+    ] {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/v1/chat/completions"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(chat_completions_response_body("ok")))
+            .mount(&server)
+            .await;
+        let backend = AiBackend::remote_for_tests(
+            String::from("test-key"),
+            format!("{}/v1", server.uri()),
+            String::from(model),
+        );
+
+        chat_completion(&backend, SYSTEM_PROMPT, USER_PROMPT, &opts())
+            .await
+            .expect("ok response");
+
+        let req = take_only_request(&server).await;
+        let body: Value = serde_json::from_slice(&req.body).expect("json body");
+        assert_eq!(body["model"], model);
+        assert_eq!(body["reasoning_effort"], "low", "{model}");
+        assert!(body["temperature"].is_number(), "`temperature` must survive on {model}");
+        assert!(body["top_p"].is_number(), "`top_p` must survive on {model}");
+    }
+}
+
+#[tokio::test]
+async fn gpt_oss_streamed_short_answers_think_briefly() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/v1/chat/completions"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw("data: [DONE]\n\n", "text/event-stream"))
+        .mount(&server)
+        .await;
+    let backend = AiBackend::remote_for_tests(
+        String::from("test-key"),
+        format!("{}/v1", server.uri()),
+        String::from("openai/gpt-oss-20b"),
+    );
+
+    let stream = chat_completion_stream(&backend, SYSTEM_PROMPT, USER_PROMPT, &opts())
+        .await
+        .expect("stream opens");
+    stream.collect::<Vec<_>>().await;
+
+    let req = take_only_request(&server).await;
+    let body: Value = serde_json::from_slice(&req.body).expect("json body");
+    assert_eq!(body["reasoning_effort"], "low");
 }
 
 #[tokio::test]

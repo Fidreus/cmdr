@@ -562,3 +562,12 @@ fn an_openai_compatible_model_keeps_its_sampling_knobs() {
     assert_eq!(sent.temperature, Some(0.3));
     assert_eq!(sent.top_p, Some(0.9));
 }
+
+/// The agent's path runs through [`adjust_for_model`] alone, so Ask Cmdr's "provider default"
+/// stays the provider's own on `gpt-oss`; only the short-answer helpers ask for less thinking.
+#[test]
+fn an_agent_turn_on_gpt_oss_keeps_the_provider_default_effort() {
+    let target = target_for(AdapterKind::OpenAI, "openai/gpt-oss-120b");
+    let sent = adjust_for_model(&ChatOptions::default(), &target);
+    assert!(sent.reasoning_effort.is_none());
+}

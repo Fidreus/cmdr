@@ -56,7 +56,10 @@ pub(crate) use silent_stream::SilentStreamProbe;
 
 #[cfg(test)]
 use routing::is_openai_chat_reasoning_model;
-use routing::{adjust_for_model, remote_model_iden, replays_chat_reasoning_for_host, wants_top_level_cache_marker};
+use routing::{
+    adjust_for_model, adjust_for_short_answer, remote_model_iden, replays_chat_reasoning_for_host,
+    wants_top_level_cache_marker,
+};
 
 const GENAI_BUILD_WITH_REQWEST: &str = "genai builds without error when handed a reqwest client";
 
@@ -489,9 +492,9 @@ pub enum AiError {
 /// Sends a chat completion request to an AI backend.
 ///
 /// `options` are the caller-supplied generation knobs, fixed up per adapter by
-/// [`adjust_for_model`]: reasoning-class models lose `temperature`/`top_p` and gain
-/// `ReasoningEffort::Low` (see `routing::is_openai_chat_reasoning_model`); Anthropic keeps
-/// `temperature` but loses `top_p`, which it rejects alongside it.
+/// [`adjust_for_short_answer`]: reasoning-class models lose `temperature`/`top_p` and gain
+/// `ReasoningEffort::Low` (see `routing::is_openai_chat_reasoning_model`), `gpt-oss` gains the low
+/// effort only, and Anthropic loses `temperature` and `top_p`.
 pub async fn chat_completion(
     backend: &AiBackend,
     system_prompt: &str,
@@ -507,7 +510,7 @@ pub async fn chat_completion(
         .await
         .map_err(|e| backend.map_error(e))?;
 
-    let effective_options = adjust_for_model(options, &target);
+    let effective_options = adjust_for_short_answer(options, &target);
 
     let req = ChatRequest::new(vec![
         ChatMessage::system(system_prompt.to_owned()),
@@ -600,7 +603,7 @@ pub async fn chat_completion_with_empty_retry(
 
 /// Streams a chat completion. Returns a boxed stream of content chunks.
 ///
-/// Same per-adapter option fixups as [`chat_completion`] (see [`adjust_for_model`]). Reasoning,
+/// Same per-adapter option fixups as [`chat_completion`] (see [`adjust_for_short_answer`]). Reasoning,
 /// thought-signature, and tool-call chunks are filtered out; callers only see the
 /// visible text content. Stream ends when `genai` emits `End` or errors; an empty
 /// stream (zero chunks) is valid and matches the same graceful-degradation contract
@@ -622,7 +625,7 @@ pub async fn chat_completion_stream(
         .await
         .map_err(|e| backend.map_error(e))?;
 
-    let effective_options = adjust_for_model(options, &target);
+    let effective_options = adjust_for_short_answer(options, &target);
 
     let req = ChatRequest::new(vec![
         ChatMessage::system(system_prompt.to_owned()),
