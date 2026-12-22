@@ -77,7 +77,7 @@
 - `write_sequences`: the write engine, not a parser. The input decodes to a short program over a pair of
   `InMemoryVolume`s, each playing a real backend (copies, moves, deletes, zip steps, Change attributes and its undo,
   each with an interrupt at an exact volume call), run through the managed starts on one paused runtime, every step
-  judged by the step oracle; a finding is a clause's panic. Its 17 oracle messages each have a mutant record; seeds are
+  judged by the step oracle; a finding is a clause's panic. Its 18 oracle messages each have a mutant record; seeds are
   written from `crates/cmdr-operations/src/fuzzing/seeds.rs`, never by hand. Everything about it: that folder's
   `DETAILS.md`.
 
@@ -95,9 +95,9 @@
   `--cfg tokio_unstable`, the only way tokio's runtime builder exposes `rng_seed`, so its `select!` branch order is
   deterministic; `fuzz_targets/write_sequences.rs` refuses to build under `cfg(fuzzing)` without it (why there:
   `crates/cmdr-operations/src/fuzzing/DETAILS.md` § "Determinism"). Every cargo-fuzz command for a flagged target
-  (build, run, cmin, and the property-mutants build and run) sets `RUSTFLAGS` to the inherited value plus the target's
-  flags, and passes `--target-dir target/rustflags/<target>`. cargo-fuzz appends an inherited `RUSTFLAGS` after its own
-  sanitizer and coverage flags, so ours add to them (verified on cargo-fuzz 0.13.2, its `Project::cargo` builder:
+  (build, run, cmin) sets `RUSTFLAGS` to the inherited value plus the target's flags, and passes
+  `--target-dir target/rustflags/<target>`. cargo-fuzz appends an inherited `RUSTFLAGS` after its own sanitizer and
+  coverage flags, so ours add to them (verified on cargo-fuzz 0.13.2, its `Project::cargo` builder:
   `if let Ok(other_flags) = env::var("RUSTFLAGS")` pushes them after its own; read from the crates.io tarball,
   2026-12-04). **Why its own target dir**: `RUSTFLAGS` apply to every crate in the graph, and cargo fingerprints them,
   so a flagged and an unflagged build sharing `target/` would rebuild the whole graph each time a run switched between
@@ -107,11 +107,10 @@
   under a 300-minute job timeout. `write_sequences` runs in its own job, `fuzz-write-sequences`: 30 minutes a night and
   five hours when the scheduled run falls on a Sunday (UTC), after a step that runs every seed twice and diffs their
   trace digests (`CMDR_SEQ_DIGEST_OUT`); it uploads its grown corpus and libFuzzer log (`CMDR_FUZZ_LOG_DIR`) as
-  `fuzz-seq-corpus` (14 days) and a finding as `fuzz-seq-artifacts`. Its mutant records run in
-  `property-mutants-write-sequences`. **Why apart**: a cmdr-operations ASan build plus 20 more minutes would push the
-  `fuzz` job past its timeout, and each of its records rebuilds that crate (`docs/tooling/ci.md` § Slow checks cadence).
-  The grown corpus is cached run to run; a target's corpus past 32 MiB (`fuzzCorpusBudget`) is minimized with
-  `cargo fuzz cmin` after its run, so the cache stays far below GitHub's 10 GB ceiling.
+  `fuzz-seq-corpus` (14 days) and a finding as `fuzz-seq-artifacts`. **Why apart**: a cmdr-operations ASan build plus 20
+  more minutes would push the `fuzz` job past its timeout (`docs/tooling/ci.md` § Slow checks cadence). The grown corpus
+  is cached run to run; a target's corpus past 32 MiB (`fuzzCorpusBudget`) is minimized with `cargo fuzz cmin` after its
+  run, so the cache stays far below GitHub's 10 GB ceiling.
 - A finding lands in `artifacts/<target>/` (CI uploads it as `fuzz-artifacts`). Reproduce with
   `cargo +<nightly> fuzz run -O -a <target> artifacts/<target>/<file>`; minimize with `fuzz tmin`, except
   `write_sequences`, which shrinks its decoded program instead (`crates/cmdr-operations/src/fuzzing/DETAILS.md` § "A

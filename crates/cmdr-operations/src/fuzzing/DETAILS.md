@@ -39,9 +39,9 @@ step judged by the step oracle. What it has found so far, and the case for crash
   fails the day its `find` stops occurring; a switch is a second hand-written copy of the bug beside the real code, it
   would plant mutant branches in `src/` and in the hunted build, and an input-level switch would be flipped by libFuzzer
   and reported as a finding.
-- **Own CI jobs, one corpus**: the `fuzz` and `property-mutants` jobs were full, so this target runs in
-  `fuzz-write-sequences` and `property-mutants-write-sequences` (§ "The fuzz target and its jobs"). The weekly five-hour
-  hunt is the same job with a longer clock: one corpus cache, one `report` wiring, one budget.
+- **Own CI job, one corpus**: the `fuzz` job was full, so this target fuzzes in `fuzz-write-sequences` (§ "The fuzz
+  target and its jobs"); its mutant records run in `property-mutants` with the rest. The weekly five-hour hunt is the
+  same job with a longer clock: one corpus cache, one `report` wiring, one budget.
 - **Replay budget**: at most 64 seeds in eight shards, each well under nextest's 8 s cap with no override and ❌ no
   timing assert (it flakes on a loaded runner). A seed that pushes a shard past about 2.5 s gets a shorter program.
 - **`-max_len` is `MAX_INPUT_LEN`** (56), so libFuzzer spends no mutation on bytes the decoder ignores; a Go test reads
@@ -53,11 +53,12 @@ A program with the agent bit runs every copy and move as an agent's start: `Star
 KeepBoth for a Rename policy, whatever the step's policy bits say) with `requires_rollbackable`, so nothing parks on a
 person and each step's recorded policy reads as the answer (`Step::answers_for`). Zip steps, deletes, and attribute
 steps stay a person's. The oracle judges it as any step. What it reaches: the answered resolvers, the held config, and
-the skip list on the volume engine. What it can't: a folder meeting a folder on a move (a same-volume tree draws each
-name once, so nothing clashes there) and the staged cross-filesystem move whose rows are taken back, both of which are
-the local engines'; their fault cells are `transfer/move_op/move_agent_tests.rs` and
-`cmdr-operation-log/src/capture/retract_tests.rs`. Bit 7 of byte 5 was free: a pinned raw input that had it set was
-re-spelled with it cleared.
+the skip list on the volume engine, and a folder meeting a folder on a same-volume move (a copy first gives the folder
+its twin), which a move that renames leaves whole (`Transfer::skips_folder_merges`, clause 10). A move that goes file by
+file still merges: across volumes, or on a side whose folder renames copy (`run.rs::renames`). What it can't: the staged
+cross-filesystem move whose rows are taken back, the local engines'; their fault cells are
+`transfer/move_op/move_agent_tests.rs` and `cmdr-operation-log/src/capture/retract_tests.rs`. Bit 7 of byte 5 was free:
+a pinned raw input that had it set was re-spelled with it cleared.
 
 ## Personalities
 
@@ -427,7 +428,7 @@ different calls or ended differently until the named fix.
   an owner's access revoked (contents first, the undo opens the folder first) and granted (the folder first), a file
   locked beside a selected link, an SMB share's read-only never on a folder, a folders-only change, a change cancelled
   midway, a write the volume refuses, an undo that leaves what a later change moved on, and a WebDAV change refused at
-  its start. 10 fixed findings are seeds too, the same bytes `judge_tests.rs` pins (#1695's move into a zip whose source
+  its start. 11 fixed findings are seeds too, the same bytes `judge_tests.rs` pins (#1695's move into a zip whose source
   stays, #1696's refused swap after a blip, a copy of the zip moved into it, which the oracle read as lost until the
   snapshot expanded an archive held inside another, and #1697's move out of an S3 zip whose session went mid-swap, whose
   failure now names the original's aside, and a move into a zip whose swap the share cut off, whose dest-only entries
@@ -437,7 +438,8 @@ different calls or ended differently until the named fix.
   beside it, which replaced the archive and is now refused at the start, #881, `../archive_edit/DETAILS.md` § "Onto its
   own archive", and a file an earlier cancel rescued to ` (recovered)`, moved under that name, which clause 1 read as a
   fresh rescue, and an Overwrite of a folder from an SMB zip whose session blipped, whose files at the folder's named
-  aside clauses 1 and 8 read as unreported until a reported path covered what's under it).
+  aside clauses 1 and 8 read as unreported until a reported path covered what's under it, and an agent's move of a
+  folder onto its own copy, which clause 4 judged as a person's merge until clause 10 held the folder it skips).
 
 ## Routes (`routes.rs`)
 
@@ -504,8 +506,8 @@ event, which clause 9's no-outcome arm reports.
   it in about 20 s, against a 2-minute ASan rebuild per try in the fuzz build.
 - **CI** (`.github/workflows/slow-checks.yml`, `docs/tooling/ci.md` § Slow checks cadence): `fuzz-write-sequences` runs
   the seeds twice under `CMDR_SEQ_DIGEST_OUT` and diffs the two folders, then fuzzes for 30 minutes (five hours on a
-  scheduled Sunday) and uploads the corpus and libFuzzer's log as `fuzz-seq-corpus`; `property-mutants-write-sequences`
-  runs the records. Neither the `fuzz` nor the `property-mutants` job builds or runs this target.
+  scheduled Sunday) and uploads the corpus and libFuzzer's log as `fuzz-seq-corpus`; `property-mutants` runs the
+  records. The `fuzz` job doesn't build or run this target.
 
 ## Shrinking (`shrink.rs`)
 

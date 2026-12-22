@@ -5,7 +5,7 @@
 //! [`messages`], which a mutant record's `expect` names. Every clause, its
 //! authorization, and its accounting: `../DETAILS.md` § "The safety oracle".
 //!
-//! The clauses run narrowest first (9's no-outcome arm, 6, 5, 3, 2, 4, 7, 1, 8),
+//! The clauses run narrowest first (9's no-outcome arm, 10, 5 or 3, 2, 4, 7, 6, 1, 8),
 //! so a fault trips the clause that names it before the broad "user bytes
 //! lost" catches it too.
 
@@ -60,6 +60,9 @@ pub(crate) struct Transfer {
     /// the source volume for a move out of it) the step rewrites: its bytes
     /// change, and what it holds is judged by its entries.
     pub(crate) rewrites: Option<String>,
+    /// A picked folder that meets a same-named folder is skipped whole instead of merged: a move
+    /// that renames, started with `StartAnswers::skips_folder_merges`.
+    pub(crate) skips_folder_merges: bool,
 }
 
 /// What a zip edit does to the archive's entries, every path as the
@@ -205,6 +208,7 @@ pub(crate) fn assert_step_was_safe(
     let mut authorized = match act {
         StepAct::Transfer(transfer) => {
             let plan = plan(before, transfer);
+            assert_skipped_folders_whole(before, after, transfer, &plan, &ctx);
             // Every scratch file under a source, predicted or not: one under a
             // cross-type clash goes wherever that clash lands.
             for source in &transfer.sources {
@@ -277,6 +281,33 @@ pub(crate) fn assert_step_was_safe(
     judged.accounted = accounted;
     assert_temps_reported(before, after, &accounts, leniency, &carried, &ctx);
     judged
+}
+
+/// Clause 10: a folder the move skips whole keeps every entry it held, however
+/// the move ended. Its twin at the destination is dest-only, so clause 2 holds
+/// that side.
+fn assert_skipped_folders_whole(
+    before: &Snapshot,
+    after: &Snapshot,
+    transfer: &Transfer,
+    plan: &Plan<'_>,
+    ctx: &Ctx<'_>,
+) {
+    let volume = &transfer.source_volume;
+    for folder in &plan.skipped_folders {
+        for (path, node) in before.under(volume, folder) {
+            let now = after.get(volume, path);
+            assert!(
+                now.is_some_and(
+                    |now| matches!(now, Node::Dir) == matches!(node, Node::Dir) && now.bytes() == node.bytes()
+                ),
+                "{SKIPPED_FOLDER_CHANGED}: {volume}:{path} was {}, is {}\n  after:{}",
+                describe(Some(node)),
+                describe(now),
+                scene(after, ctx)
+            );
+        }
+    }
 }
 
 /// Clause 5: a moved source file gone from its place has its bytes at the

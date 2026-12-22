@@ -305,17 +305,21 @@ The clauses, narrowest first so a fault trips the clause that names it before th
    that skipped anything keeps every source, and a move out whose destination couldn't confirm its writes durable keeps
    them all (`durability_unconfirmed`); out of an archive, a source with a skip under it stays whole, so it counts once
    (`archive_edit/DETAILS.md`, move out).
-6. **"a rollback left new files"** (7), on `write-cancelled` only: `RolledBack` leaves no destination entry the step
+6. **"a move changed a folder it was to leave"** (10), however the move ended: a picked folder that meets a same-named
+   folder on a move that skips folder merges (`Transfer::skips_folder_merges`, an agent's renaming move) keeps every
+   entry it held. Its files get no delivery to judge, and its twin at the destination is dest-only, so clause 2 holds
+   that side. Checked right after the plan, before the clauses above.
+7. **"a rollback left new files"** (7), on `write-cancelled` only: `RolledBack` leaves no destination entry the step
    created (by path, against the before snapshot) at a user's name, beyond the event's `recovered` paths, and a new
    folder stays only to hold something kept (a scratch leftover, a recovered original: the reversal prunes created
    folders empty-only); `PartiallyRolledBack` leaves no more new files than its `skips` count. `NotRolledBack` promises
    nothing of the kind (cancel keeps copied files). Scratch names are clause 8's.
-7. **"user bytes lost"** (1): every content the before snapshot held at a user's or rescue name, somewhere not
+8. **"user bytes lost"** (1): every content the before snapshot held at a user's or rescue name, somewhere not
    authorized, is in the after snapshot at a user's name (or a rescue name it already had, wherever the step carried it:
    same count of ` (recovered)` marks, so a moved rescue-named file or its ` (N)` stays the user's and a fresh rescue of
    it doesn't), or at an engine-chosen name the event accounts for; a byte only under a scratch or new rescue name
    counts against the volume's new-data groups (`StagedLeftoverFate::holds_new_data`).
-8. **"a temp was left unreported"** (8): every scratch file the step left (one the before snapshot didn't hold) is named
+9. **"a temp was left unreported"** (8): every scratch file the step left (one the before snapshot didn't hold) is named
    by the event, counted by its groups, or one the volume refused to delete (`Leniency`): a volume that refuses every
    delete, one whose session went away mid-step and stayed away until it settled (a stop's cleanup never waits on the
    share), or a path whose one delete the volume turned down during the step (a swap's aside whose delete is refused

@@ -8,13 +8,13 @@ turns it on, so clippy and nextest cover it.
 
 `personality.rs` (`Backend::row`, the one capability table; `Personality::normalize`; `Pair`; the wrapper stack),
 `scripted_volume.rs` (`ScriptedVolume`, the outermost layer, and the shared `CallTrace`), `interrupt.rs` (the `Script`
-that fires a step's interrupt at its call), `program.rs` (the byte format), `world.rs` (trees), `run.rs` (`run_program`:
-runtime, engine, steps, the transcript), `zip_steps.rs` (the steps with an end in `/box.zip`), `sink.rs` (`StepSink`,
-every prompt's answer and the settle count), `judge.rs` (snapshots, the step oracle per step, the end-of-program check,
-`Tamper`), `attribute_steps.rs` + `attribute_run.rs` (attribute changes, undo), `seeds.rs` (the listed programs,
-committed as `fuzz/seeds/write_sequences/`; the sharded replay), `routes.rs` (each `Route` told from a step's trace),
-`shrink.rs` (the structural shrinker), `mod.rs` (`write_sequences`, the fuzz target's call, and its digest mode). Bit
-layouts, table sources, and every determinism verdict: `DETAILS.md`.
+firing a step's interrupt), `program.rs` (the byte format), `world.rs` (trees), `picks.rs` (picked paths), `run.rs`
+(`run_program`: runtime, engine, steps, the transcript), `zip_steps.rs` (the steps with an end in `/box.zip`), `sink.rs`
+(`StepSink`, every prompt's answer and the settle count), `judge.rs` (snapshots, the step oracle per step, the
+end-of-program check, `Tamper`), `attribute_steps.rs` + `attribute_run.rs` (attribute changes, undo), `seeds.rs` (the
+listed programs, committed as `fuzz/seeds/write_sequences/`; the sharded replay), `routes.rs` (each `Route` told from a
+step's trace), `shrink.rs` (the shrinker), `mod.rs` (`write_sequences`, the fuzz target's call, and its digest mode).
+Bit layouts, table sources, and every determinism verdict: `DETAILS.md`.
 
 ## Must-knows
 

@@ -44,6 +44,9 @@ pub(super) struct Plan<'a> {
     pub(super) shadowed: Vec<String>,
     /// `(volume, path)` the person approved destroying.
     pub(super) authorized: BTreeSet<(String, String)>,
+    /// Picked folders the move leaves whole, each meeting a same-named folder
+    /// (`Transfer::skips_folder_merges`).
+    pub(super) skipped_folders: Vec<&'a str>,
 }
 
 /// `name`'s leaf.
@@ -103,6 +106,14 @@ pub(super) fn plan<'a>(before: &'a Snapshot, transfer: &'a Transfer) -> Plan<'a>
         let mapped_root = join(&transfer.dest_folder, leaf(source));
         // A source landing on itself is a duplicate, never a clash (`transfer/CLAUDE.md`).
         if transfer.source_volume == transfer.dest_volume && mapped_root == *source {
+            continue;
+        }
+        let is_dir = |node: Option<&Node>| matches!(node, Some(Node::Dir));
+        if transfer.skips_folder_merges
+            && is_dir(before.get(&transfer.source_volume, source))
+            && is_dir(before.find(dest_volume, &mapped_root).map(|(_, node)| node))
+        {
+            plan.skipped_folders.push(source);
             continue;
         }
         // Mapped paths under a clash that isn't a dir→dir merge belong to that clash.

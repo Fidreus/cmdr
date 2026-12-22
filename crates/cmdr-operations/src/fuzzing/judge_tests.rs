@@ -710,3 +710,24 @@ fn an_overwrite_of_a_folder_from_a_zip_whose_session_blips_names_the_folder_at_i
         event.error
     );
 }
+
+/// The nightly lane's clause-4 finding (run 50777289084), shrunk: on one SMB
+/// share, an agent copies `/album` into a folder, then moves it onto that copy.
+/// An agent's move skips a folder that meets a folder, and the plan predicted a
+/// person's merge, so the files that rightly stayed read as missing deliveries.
+#[test]
+fn an_agents_move_of_a_folder_onto_its_copy_leaves_the_folder_whole() {
+    let program = Program::decode(&[
+        0x03, 0x01, 0x02, 0x00, 0x00, 0xf9, 0xff, 0x02, 0x00, 0x02, 0x1f, 0x02, 0x00, 0x00, 0x01, 0x02, 0x13, 0x00,
+        0x00, 0x00,
+    ]);
+    let ran = run_program(&program);
+    let Some(StepAct::Transfer(transfer)) = ran.steps[1].act.as_ref() else {
+        panic!("step two is a transfer: {:?}", ran.steps[1]);
+    };
+    assert!(transfer.is_move && transfer.skips_folder_merges, "{transfer:?}");
+    let Some(super::Terminal::Complete(event)) = ran.steps[1].terminal.as_ref() else {
+        panic!("the move completes: {:?}", ran.steps[1].terminal);
+    };
+    assert!(event.files_skipped > 0, "it says it skipped the folder: {event:?}");
+}

@@ -274,6 +274,7 @@ fn archive_move(out: bool) -> StepAct {
         policy: ConflictResolution::Stop,
         answer: ConflictResolution::Skip,
         rewrites: Some("/box.zip".to_owned()),
+        skips_folder_merges: false,
     })
 }
 

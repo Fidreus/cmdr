@@ -19,6 +19,7 @@ mod attribute_steps;
 mod interrupt;
 mod judge;
 mod personality;
+mod picks;
 mod program;
 mod routes;
 mod run;

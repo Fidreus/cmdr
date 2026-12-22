@@ -129,6 +129,22 @@ pub(crate) fn agent_move_onto_clashes(interrupt: Interrupt) -> Program {
     }
 }
 
+/// On one SMB share, an agent copies `/album` into `/docs`, then moves it onto that copy: the
+/// folder clash an agent's renaming move skips whole. The move keeps both, so a merge would rename
+/// every file out of the folder; under a Skip each one meets its own copy, and a wrong merge would
+/// change nothing.
+fn agent_move_onto_its_copy() -> Program {
+    let mut world = world(Layout::Mirrored, same(Backend::Smb), 8, 767);
+    world.agent = true;
+    Program {
+        world,
+        steps: vec![
+            step(StepKind::Copy, Side::A, 0b10, 15, ConflictResolution::Skip),
+            step(StepKind::Move, Side::A, 0b10, 3, ConflictResolution::Rename),
+        ],
+    }
+}
+
 /// A phone's three top-level files copied into a share's inbox, with
 /// `interrupt` at call `k`: the step the interrupt seeds share. Uninterrupted,
 /// its first file's write is call 11 and its rename call 12
@@ -681,6 +697,12 @@ pub(crate) const SEEDS: &[Seed] = &[
             })
         },
         routes: &[Route::MergeIntoFolder],
+        refused_at: None,
+    },
+    Seed {
+        name: "an agents move of a folder onto its copy leaves the folder whole",
+        program: agent_move_onto_its_copy,
+        routes: &[],
         refused_at: None,
     },
     Seed {

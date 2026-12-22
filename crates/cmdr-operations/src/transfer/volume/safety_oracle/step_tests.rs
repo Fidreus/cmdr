@@ -64,6 +64,7 @@ fn transfer(is_move: bool, policy: ConflictResolution) -> StepAct {
         policy,
         answer: ConflictResolution::Skip,
         rewrites: None,
+        skips_folder_merges: false,
     })
 }
 
@@ -207,6 +208,7 @@ fn clause_1_a_rescue_named_source_carried_under_its_own_name_stays_the_users() {
             policy,
             answer: ConflictResolution::Skip,
             rewrites: None,
+            skips_folder_merges: false,
         })
     };
     let event = complete(WriteOperationType::Move);
@@ -391,6 +393,7 @@ fn clause_4_leaves_a_name_a_rename_pick_may_take_unjudged_and_judges_the_rest() 
         policy: ConflictResolution::Rename,
         answer: ConflictResolution::Skip,
         rewrites: None,
+        skips_folder_merges: false,
     });
     let event = complete(WriteOperationType::Copy);
     let numbered_on = entries(&[
@@ -473,6 +476,7 @@ fn clause_8_a_leftover_temp_a_move_carried_under_a_cross_type_clash_is_no_temp_i
         policy: ConflictResolution::Rename,
         answer: ConflictResolution::Skip,
         rewrites: None,
+        skips_folder_merges: false,
     });
     let event = complete(WriteOperationType::Move);
     judge(&before, &after, &act, Outcome::Complete(&event));
@@ -721,4 +725,48 @@ fn clauses_1_and_8_count_the_files_inside_a_folder_the_outcome_kept_aside() {
         ..unnamed.clone()
     };
     judge(&before, &after, &act, Outcome::Failed(&named));
+}
+
+/// A move that skips folder merges (an agent's) leaves a folder that meets a
+/// folder whole; the same scene from a move that merges is a missing delivery.
+#[test]
+fn clause_10_a_folder_the_move_was_to_leave_that_changed_trips_it() {
+    let scene = || {
+        vec![
+            (A, "/src", Node::Dir),
+            (A, "/src/album", Node::Dir),
+            (A, "/src/album/one.txt", file(b"a001|one")),
+            (A, "/dest", Node::Dir),
+            (A, "/dest/album", Node::Dir),
+            (A, "/dest/album/keep.txt", file(b"a002|keep")),
+        ]
+    };
+    let act = |skips_folder_merges| {
+        StepAct::Transfer(Transfer {
+            is_move: true,
+            source_volume: A.to_owned(),
+            sources: vec!["/src/album".to_owned()],
+            dest_volume: A.to_owned(),
+            dest_folder: "/dest".to_owned(),
+            policy: ConflictResolution::Skip,
+            answer: ConflictResolution::Skip,
+            rewrites: None,
+            skips_folder_merges,
+        })
+    };
+    let before = snapshot(&scene());
+    let event = complete(WriteOperationType::Move);
+    judge(&before, &before, &act(true), Outcome::Complete(&event));
+    trips(DELIVERY_MISSING, || {
+        judge(&before, &before, &act(false), Outcome::Complete(&event));
+    });
+    // Merged anyway: every byte landed, and the folder still wasn't to be touched.
+    let merged = with(
+        without(scene(), &["/src/album", "/src/album/one.txt"]),
+        &[(A, "/dest/album/one.txt", file(b"a001|one"))],
+    );
+    trips(SKIPPED_FOLDER_CHANGED, || {
+        judge(&before, &merged, &act(true), Outcome::Complete(&event));
+    });
+    judge(&before, &merged, &act(false), Outcome::Complete(&event));
 }

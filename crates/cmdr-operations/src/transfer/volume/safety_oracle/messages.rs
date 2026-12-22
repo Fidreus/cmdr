@@ -9,6 +9,8 @@ pub(crate) const DEST_ONLY_CHANGED: &str = "dest-only file changed";
 pub(crate) const COPY_CHANGED_SOURCE: &str = "a copy changed its source";
 /// Clause 4.
 pub(crate) const DELIVERY_MISSING: &str = "approved delivery missing";
+/// Clause 10: a folder a move skips whole (`Transfer::skips_folder_merges`) changed.
+pub(crate) const SKIPPED_FOLDER_CHANGED: &str = "a move changed a folder it was to leave";
 /// Clause 5.
 pub(crate) const MOVE_REMOVED_UNLANDED: &str = "a move removed a source that didn't land";
 /// Clause 6.
@@ -37,11 +39,12 @@ pub(crate) const ATTRIBUTES_ACCESS_ORDER: &str = "an attributes write broke the 
 pub(crate) const UNDO_NOT_EXACT: &str = "an undo didn't restore exactly";
 /// Every message above, which the shrinker matches a failure by.
 #[cfg(feature = "fuzzing")]
-pub(crate) const ALL: [&str; 17] = [
+pub(crate) const ALL: [&str; 18] = [
     USER_BYTES_LOST,
     DEST_ONLY_CHANGED,
     COPY_CHANGED_SOURCE,
     DELIVERY_MISSING,
+    SKIPPED_FOLDER_CHANGED,
     MOVE_REMOVED_UNLANDED,
     ARCHIVE_TORN,
     ROLLBACK_LEFT_NEW,
