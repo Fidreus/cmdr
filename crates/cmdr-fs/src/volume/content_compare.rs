@@ -227,8 +227,9 @@ enum Turn {
     Stopped,
 }
 
-/// One window of one side, a positioned read in a detached task (a device
-/// without them can't be compared with itself, and reads as unreadable): the wait gives up on the channel, ❌ never on the read.
+/// One window of one side, a positioned read in a detached task: the wait gives up
+/// on the channel, ❌ never on the read. A device without positioned reads can't be
+/// compared with itself, and reads as unreadable.
 async fn read_turn(
     (volume, path): (&Arc<dyn Volume>, &AppPath),
     offset: u64,

@@ -70,8 +70,7 @@ pub struct WriteConflictComparedEvent {
 mod tests {
     use super::*;
 
-    /// The words the frontend matches on (`bindings.ts`, hand-kept in step until a
-    /// Mac regenerates it).
+    /// The words the frontend matches on (`bindings.ts`).
     #[test]
     fn the_wire_words_are_the_frontends() {
         let compared = |verdict| {
