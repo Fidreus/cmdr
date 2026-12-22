@@ -740,9 +740,21 @@
   "@settings.fileOperations.useTrash.label": {
     "sourceHash": "320a123"
   },
-  "settings.fileOperations.useTrash.description": "{platform, select, windows {Als dit aanstaat, verplaatst ‘Verwijder’ onderdelen naar de prullenbak, zodat je ze terug kunt halen. Als het uitstaat, verwijdert ‘Verwijder’ ze definitief, en vraagt het verwijdervenster altijd eerst en zegt het dat erbij.} other {Als dit aanstaat, verplaatst ‘Verwijder’ onderdelen naar de prullenmand, zodat je ze terug kunt halen. Als het uitstaat, verwijdert ‘Verwijder’ ze definitief, en vraagt het verwijdervenster altijd eerst en zegt het dat erbij.}}",
+  "settings.fileOperations.useTrash.description": "{platform, select, windows {Als dit aanstaat, verplaatst ‘Verwijder’ onderdelen naar de prullenbak, zodat je ze terug kunt halen. Als het uitstaat, verwijdert ‘Verwijder’ ze definitief en krijg je ze met niets meer terug, ook niet met ‘Ongedaan maken’. Het verwijdervenster vraagt het altijd eerst.} other {Als dit aanstaat, verplaatst ‘Verwijder’ onderdelen naar de prullenmand, zodat je ze terug kunt halen. Als het uitstaat, verwijdert ‘Verwijder’ ze definitief en krijg je ze met niets meer terug, ook niet met ‘Ongedaan maken’. Het verwijdervenster vraagt het altijd eerst.}}",
   "@settings.fileOperations.useTrash.description": {
-    "sourceHash": "19b1b37"
+    "sourceHash": "50740dd"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmTitle": "{platform, select, windows {Prullenbak uitzetten?} other {Prullenmand uitzetten?}}",
+  "@settings.fileOperations.useTrash.turnOffConfirmTitle": {
+    "sourceHash": "0d1e19f"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirm": "{platform, select, windows {Als de prullenbak uitstaat, verwijdert ‘Verwijder’ bestanden definitief. Je kunt ze niet terughalen: ook ‘Ongedaan maken’ en ‘Terugdraaien’ kunnen ze niet herstellen. Cmdr vraagt het nog steeds voordat het iets verwijdert.} other {Als de prullenmand uitstaat, verwijdert ‘Verwijder’ bestanden definitief. Je kunt ze niet terughalen: ook ‘Ongedaan maken’ en ‘Terugdraaien’ kunnen ze niet herstellen. Cmdr vraagt het nog steeds voordat het iets verwijdert.}}",
+  "@settings.fileOperations.useTrash.turnOffConfirm": {
+    "sourceHash": "0ab07d1"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmButton": "Zet uit",
+  "@settings.fileOperations.useTrash.turnOffConfirmButton": {
+    "sourceHash": "06f0e21"
   },
   "settings.fileOperations.useTrash.keywords": "{platform, select, windows {afvalbak, vuilnisbak, verwijderen, wissen, definitief, permanent, voorgoed, ongedaan maken, terughalen, herstellen} other {afvalbak, vuilnisbak, verwijderen, wissen, definitief, permanent, voorgoed, ongedaan maken, terughalen, herstellen}}",
   "@settings.fileOperations.useTrash.keywords": {

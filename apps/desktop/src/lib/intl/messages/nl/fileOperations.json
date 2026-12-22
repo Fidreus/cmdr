@@ -24,6 +24,14 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
+  "fileOperations.delete.trashTurnedOffWarningStrong": "{platform, select, windows {De prullenbak staat uit in Instellingen.} linuxGnome {De prullenbak staat uit in Voorkeuren.} linuxKde {De prullenbak staat uit in ‘Cmdr configureren’.} other {De prullenmand staat uit in Instellingen.}}",
+  "@fileOperations.delete.trashTurnedOffWarningStrong": {
+    "sourceHash": "c3d016a"
+  },
+  "fileOperations.delete.trashTurnedOffWarningRest": "Dit verwijderen is definitief: je kunt het niet ongedaan maken en de bestanden niet terughalen.",
+  "@fileOperations.delete.trashTurnedOffWarningRest": {
+    "sourceHash": "2efd788"
+  },
   "fileOperations.delete.s3VersionsKeptEnabled": "Deze bucket bewaart versies, dus de verwijderde bestanden blijven als oudere versies opgeslagen (en gefactureerd) tot je ze in de console van je aanbieder verwijdert.",
   "@fileOperations.delete.s3VersionsKeptEnabled": {
     "sourceHash": "cb3c01e"

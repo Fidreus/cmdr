@@ -24,6 +24,14 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
+  "fileOperations.delete.trashTurnedOffWarningStrong": "{platform, select, windows {Der Papierkorb ist in den Einstellungen ausgeschaltet.} linuxGnome {Der Papierkorb ist in den Einstellungen ausgeschaltet.} linuxKde {Der Papierkorb ist unter „Cmdr einrichten“ ausgeschaltet.} other {Der Papierkorb ist in den Einstellungen ausgeschaltet.}}",
+  "@fileOperations.delete.trashTurnedOffWarningStrong": {
+    "sourceHash": "c3d016a"
+  },
+  "fileOperations.delete.trashTurnedOffWarningRest": "Dieses Löschen ist endgültig: Du kannst es nicht widerrufen und die Dateien nicht zurückholen.",
+  "@fileOperations.delete.trashTurnedOffWarningRest": {
+    "sourceHash": "2efd788"
+  },
   "fileOperations.delete.s3VersionsKeptEnabled": "Dieser Bucket bewahrt Versionen auf, daher werden die gelöschten Dateien weiter als ältere Versionen gespeichert (und berechnet), bis du sie in der Konsole deines Anbieters löschst.",
   "@fileOperations.delete.s3VersionsKeptEnabled": {
     "sourceHash": "cb3c01e"

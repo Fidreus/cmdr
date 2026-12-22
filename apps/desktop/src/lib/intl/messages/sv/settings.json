@@ -740,9 +740,21 @@
   "@settings.fileOperations.useTrash.label": {
     "sourceHash": "320a123"
   },
-  "settings.fileOperations.useTrash.description": "{platform, select, windows {När inställningen är aktiverad flyttar Radera objekten till Papperskorgen, så att du kan få tillbaka dem. När den är avstängd raderar Radera dem permanent, och raderingsdialogen frågar alltid först och säger det tydligt.} other {När inställningen är aktiverad flyttar Radera objekten till papperskorgen, så att du kan få tillbaka dem. När den är avstängd raderar Radera dem permanent, och raderingsdialogen frågar alltid först och säger det tydligt.}}",
+  "settings.fileOperations.useTrash.description": "{platform, select, windows {När inställningen är aktiverad flyttar Radera objekten till Papperskorgen, så att du kan få tillbaka dem. När den är avstängd raderar Radera dem permanent, och inget får tillbaka dem, inte ens Ångra. Raderingsdialogen frågar alltid först.} other {När inställningen är aktiverad flyttar Radera objekten till papperskorgen, så att du kan få tillbaka dem. När den är avstängd raderar Radera dem permanent, och inget får tillbaka dem, inte ens Ångra. Raderingsdialogen frågar alltid först.}}",
   "@settings.fileOperations.useTrash.description": {
-    "sourceHash": "19b1b37"
+    "sourceHash": "50740dd"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmTitle": "{platform, select, windows {Stäng av Papperskorgen?} other {Stäng av papperskorgen?}}",
+  "@settings.fileOperations.useTrash.turnOffConfirmTitle": {
+    "sourceHash": "0d1e19f"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirm": "{platform, select, windows {När Papperskorgen är avstängd raderar Radera filer permanent. Du kan inte få tillbaka dem: Ångra kan inte återställa dem, inte heller från åtgärdsloggen. Cmdr frågar fortfarande före varje radering.} other {När papperskorgen är avstängd raderar Radera filer permanent. Du kan inte få tillbaka dem: Ångra kan inte återställa dem, inte heller från åtgärdsloggen. Cmdr frågar fortfarande före varje radering.}}",
+  "@settings.fileOperations.useTrash.turnOffConfirm": {
+    "sourceHash": "0ab07d1"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmButton": "Stäng av",
+  "@settings.fileOperations.useTrash.turnOffConfirmButton": {
+    "sourceHash": "06f0e21"
   },
   "settings.fileOperations.useTrash.keywords": "{platform, select, windows {soptunna, skräp, radera, ta bort, permanent, för gott, för alltid, ångra, återställa, få tillbaka} other {soptunna, skräp, radera, ta bort, permanent, för gott, för alltid, ångra, återställa, få tillbaka}}",
   "@settings.fileOperations.useTrash.keywords": {

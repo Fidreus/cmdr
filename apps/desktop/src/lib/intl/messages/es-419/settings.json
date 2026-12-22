@@ -55,6 +55,14 @@
   "@settings.listing.directorySortMode.disabledReason": {
     "sourceHash": "2d38158"
   },
+  "settings.fileOperations.useTrash.turnOffConfirmTitle": "{platform, select, windows {¿Desactivar la Papelera de reciclaje?} other {¿Desactivar el basurero?}}",
+  "@settings.fileOperations.useTrash.turnOffConfirmTitle": {
+    "sourceHash": "6e285fc"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirm": "{platform, select, windows {Con la Papelera de reciclaje desactivada, Eliminar elimina los archivos para siempre. No podrás recuperarlos: ni Deshacer ni Revertir pueden restaurarlos. Cmdr te sigue preguntando antes de cada eliminación.} other {Con el basurero desactivado, Eliminar elimina los archivos para siempre. No podrás recuperarlos: ni Deshacer ni Revertir pueden restaurarlos. Cmdr te sigue preguntando antes de cada eliminación.}}",
+  "@settings.fileOperations.useTrash.turnOffConfirm": {
+    "sourceHash": "4cf669d"
+  },
   "settings.archives.zip.enterDescription": "Qué hace presionar Intro en un archivo comprimido.",
   "@settings.archives.zip.enterDescription": {
     "sourceHash": "7970736"
@@ -715,8 +723,8 @@
   "@settings.fileOperations.useTrash.label": {
     "sourceHash": "9917e9e"
   },
-  "settings.fileOperations.useTrash.description": "{platform, select, windows {Si está activado, Eliminar mueve los elementos a la Papelera de reciclaje, para que puedas recuperarlos. Si está desactivado, Eliminar los elimina para siempre, y el diálogo de eliminación siempre te pregunta antes y te lo advierte.} other {Si está activado, Eliminar mueve los elementos al basurero, para que puedas recuperarlos. Si está desactivado, Eliminar los elimina para siempre, y el diálogo de eliminación siempre te pregunta antes y te lo advierte.}}",
+  "settings.fileOperations.useTrash.description": "{platform, select, windows {Si está activado, Eliminar mueve los elementos a la Papelera de reciclaje, para que puedas recuperarlos. Si está desactivado, Eliminar los elimina para siempre y nada los recupera, ni siquiera Deshacer. El diálogo de eliminación siempre te pregunta antes.} other {Si está activado, Eliminar mueve los elementos al basurero, para que puedas recuperarlos. Si está desactivado, Eliminar los elimina para siempre y nada los recupera, ni siquiera Deshacer. El diálogo de eliminación siempre te pregunta antes.}}",
   "@settings.fileOperations.useTrash.description": {
-    "sourceHash": "bec4b2f"
+    "sourceHash": "f8be58e"
   }
 }

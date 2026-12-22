@@ -2985,7 +2985,8 @@
     "confidence": "high",
     "decision": "Rollback family",
     "forms": "chips Går inte att ångra / Går att ångra / Ångrar / Ångrad / Delvis ångrad; the rest of a partly rolled-back operation → Ångra resten (like Kopiera resten); prose noun en ångring (En ångring raderar …); stopping it → Stoppa",
-    "sources": "macOS (Undo → Ångra), Nautilus (_Ångra Kopiera), MS (undo → ångra)"
+    "sources": "macOS (Undo → Ångra), Nautilus (_Ångra Kopiera), MS (undo → ångra)",
+    "note": "Undo and Rollback are both Ångra, so a sentence naming the two says where the second one lives: Ångra …, inte heller från åtgärdsloggen (`settings.fileOperations.useTrash.turnOffConfirm`)."
   },
   "root-folder": {
     "accept": ["startmapp"],

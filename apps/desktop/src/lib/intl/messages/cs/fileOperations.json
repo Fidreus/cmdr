@@ -24,6 +24,14 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
+  "fileOperations.delete.trashTurnedOffWarningStrong": "{platform, select, windows {Koš je v Nastavení vypnutý.} linuxGnome {Koš je v Předvolbách vypnutý.} linuxKde {Koš je v okně Nastavit Cmdr vypnutý.} other {Koš je v Nastavení vypnutý.}}",
+  "@fileOperations.delete.trashTurnedOffWarningStrong": {
+    "sourceHash": "c3d016a"
+  },
+  "fileOperations.delete.trashTurnedOffWarningRest": "Toto smazání je trvalé: nepůjde odvolat a soubory už nezískáte zpět.",
+  "@fileOperations.delete.trashTurnedOffWarningRest": {
+    "sourceHash": "2efd788"
+  },
   "fileOperations.delete.s3VersionsKeptEnabled": "Tento bucket uchovává verze, takže smazané soubory zůstanou uložené (a účtované) jako starší verze, dokud je nesmažete v konzoli svého poskytovatele.",
   "@fileOperations.delete.s3VersionsKeptEnabled": {
     "sourceHash": "cb3c01e"

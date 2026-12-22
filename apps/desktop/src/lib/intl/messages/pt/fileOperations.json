@@ -24,6 +24,14 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
+  "fileOperations.delete.trashTurnedOffWarningStrong": "{platform, select, windows {A Lixeira está desativada nas Configurações.} linuxGnome {A Lixeira está desativada nas Preferências.} linuxKde {A Lixeira está desativada em Configurar Cmdr.} other {O Lixo está desativado nos Ajustes.}}",
+  "@fileOperations.delete.trashTurnedOffWarningStrong": {
+    "sourceHash": "c3d016a"
+  },
+  "fileOperations.delete.trashTurnedOffWarningRest": "Este apagamento é permanente: não dá para desfazer nem recuperar os arquivos.",
+  "@fileOperations.delete.trashTurnedOffWarningRest": {
+    "sourceHash": "2efd788"
+  },
   "fileOperations.delete.s3VersionsKeptEnabled": "Este bucket mantém versões, então os arquivos apagados continuam armazenados (e cobrados) como versões anteriores até você apagá-los no console do seu provedor.",
   "@fileOperations.delete.s3VersionsKeptEnabled": {
     "sourceHash": "cb3c01e"

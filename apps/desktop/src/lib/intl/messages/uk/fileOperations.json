@@ -24,6 +24,14 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
+  "fileOperations.delete.trashTurnedOffWarningStrong": "{platform, select, windows {Кошик вимкнено в Параметрах.} linuxGnome {Смітник вимкнено в Налаштуваннях.} linuxKde {Смітник вимкнено у вікні «Налаштувати Cmdr».} other {Смітник вимкнено в Параметрах.}}",
+  "@fileOperations.delete.trashTurnedOffWarningStrong": {
+    "sourceHash": "c3d016a"
+  },
+  "fileOperations.delete.trashTurnedOffWarningRest": "Це видалення остаточне: його не можна відмінити, а файли не можна повернути.",
+  "@fileOperations.delete.trashTurnedOffWarningRest": {
+    "sourceHash": "2efd788"
+  },
   "fileOperations.delete.s3VersionsKeptEnabled": "Цей бакет зберігає версії, тож видалені файли й далі зберігатимуться (і оплачуватимуться) як попередні версії, доки ви не видалите їх у консолі свого постачальника.",
   "@fileOperations.delete.s3VersionsKeptEnabled": {
     "sourceHash": "cb3c01e"

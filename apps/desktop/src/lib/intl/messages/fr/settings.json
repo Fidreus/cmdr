@@ -739,9 +739,21 @@
   "@settings.fileOperations.useTrash.label": {
     "sourceHash": "320a123"
   },
-  "settings.fileOperations.useTrash.description": "{platform, select, windows {Si l’option est activée, « Supprimer » déplace les éléments vers la Corbeille, d’où vous pouvez les récupérer. Si elle est désactivée, « Supprimer » les supprime définitivement, et la boîte de dialogue de suppression demande toujours confirmation en le signalant.} other {Si l’option est activée, « Supprimer » place les éléments dans la corbeille, d’où vous pouvez les récupérer. Si elle est désactivée, « Supprimer » les supprime définitivement, et la boîte de dialogue de suppression demande toujours confirmation en le signalant.}}",
+  "settings.fileOperations.useTrash.description": "{platform, select, windows {Si l’option est activée, « Supprimer » déplace les éléments vers la Corbeille, d’où vous pouvez les récupérer. Si elle est désactivée, « Supprimer » les supprime définitivement et rien ne permet de les récupérer, pas même « Annuler ». La boîte de dialogue de suppression demande toujours confirmation.} other {Si l’option est activée, « Supprimer » place les éléments dans la corbeille, d’où vous pouvez les récupérer. Si elle est désactivée, « Supprimer » les supprime définitivement et rien ne permet de les récupérer, pas même « Annuler ». La boîte de dialogue de suppression demande toujours confirmation.}}",
   "@settings.fileOperations.useTrash.description": {
-    "sourceHash": "19b1b37"
+    "sourceHash": "50740dd"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmTitle": "{platform, select, windows {Désactiver la Corbeille ?} other {Désactiver la corbeille ?}}",
+  "@settings.fileOperations.useTrash.turnOffConfirmTitle": {
+    "sourceHash": "0d1e19f"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirm": "{platform, select, windows {Quand la Corbeille est désactivée, « Supprimer » supprime les fichiers définitivement. Vous ne pourrez pas les récupérer : ni « Annuler » ni « Revenir en arrière » ne peuvent les restaurer. Cmdr demande toujours confirmation avant chaque suppression.} other {Quand la corbeille est désactivée, « Supprimer » supprime les fichiers définitivement. Vous ne pourrez pas les récupérer : ni « Annuler » ni « Revenir en arrière » ne peuvent les restaurer. Cmdr demande toujours confirmation avant chaque suppression.}}",
+  "@settings.fileOperations.useTrash.turnOffConfirm": {
+    "sourceHash": "0ab07d1"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmButton": "Désactiver",
+  "@settings.fileOperations.useTrash.turnOffConfirmButton": {
+    "sourceHash": "06f0e21"
   },
   "settings.fileOperations.useTrash.keywords": "{platform, select, windows {poubelle, supprimer, effacer, définitif, définitivement, pour de bon, annuler, récupérer, restaurer} other {poubelle, supprimer, effacer, définitif, définitivement, pour de bon, annuler, récupérer, restaurer}}",
   "@settings.fileOperations.useTrash.keywords": {

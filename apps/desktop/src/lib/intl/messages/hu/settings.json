@@ -738,9 +738,21 @@
   "@settings.fileOperations.useTrash.label": {
     "sourceHash": "320a123"
   },
-  "settings.fileOperations.useTrash.description": "{platform, select, windows {Ha be van kapcsolva, a Törlés a Lomtárba helyezi az elemeket, így visszaszerezheted őket. Ha ki van kapcsolva, a Törlés véglegesen törli őket, a törlési párbeszédablak pedig mindig előbb rákérdez, és ezt jelzi is.} other {Ha be van kapcsolva, a Törlés a Kukába helyezi az elemeket, így visszaszerezheted őket. Ha ki van kapcsolva, a Törlés véglegesen törli őket, a törlési párbeszédablak pedig mindig előbb rákérdez, és ezt jelzi is.}}",
+  "settings.fileOperations.useTrash.description": "{platform, select, windows {Ha be van kapcsolva, a Törlés a Lomtárba helyezi az elemeket, így visszaszerezheted őket. Ha ki van kapcsolva, a Törlés véglegesen törli őket, és semmi sem hozza vissza őket, még a Visszavonás sem. A törlési párbeszédablak mindig előbb rákérdez.} other {Ha be van kapcsolva, a Törlés a Kukába helyezi az elemeket, így visszaszerezheted őket. Ha ki van kapcsolva, a Törlés véglegesen törli őket, és semmi sem hozza vissza őket, még a Visszavonás sem. A törlési párbeszédablak mindig előbb rákérdez.}}",
   "@settings.fileOperations.useTrash.description": {
-    "sourceHash": "19b1b37"
+    "sourceHash": "50740dd"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmTitle": "{platform, select, windows {Kikapcsolod a Lomtárat?} other {Kikapcsolod a Kukát?}}",
+  "@settings.fileOperations.useTrash.turnOffConfirmTitle": {
+    "sourceHash": "0d1e19f"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirm": "{platform, select, windows {Ha a Lomtár ki van kapcsolva, a Törlés véglegesen törli a fájlokat. Nem tudod visszaszerezni őket: sem a Visszavonás, sem a Visszagörgetés nem tudja visszaállítani őket. A Cmdr továbbra is rákérdez minden törlés előtt.} other {Ha a Kuka ki van kapcsolva, a Törlés véglegesen törli a fájlokat. Nem tudod visszaszerezni őket: sem a Visszavonás, sem a Visszagörgetés nem tudja visszaállítani őket. A Cmdr továbbra is rákérdez minden törlés előtt.}}",
+  "@settings.fileOperations.useTrash.turnOffConfirm": {
+    "sourceHash": "0ab07d1"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmButton": "Kikapcsolás",
+  "@settings.fileOperations.useTrash.turnOffConfirmButton": {
+    "sourceHash": "06f0e21"
   },
   "settings.fileOperations.useTrash.keywords": "{platform, select, windows {szemetes, szemét, törlés, végleges, véglegesen, örökre, visszavonás, visszaállítás, visszaszerzés} other {szemetes, szemét, törlés, végleges, véglegesen, örökre, visszavonás, visszaállítás, visszaszerzés}}",
   "@settings.fileOperations.useTrash.keywords": {

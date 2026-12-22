@@ -3434,7 +3434,11 @@
         "key": "operationLog.skipReason.locked",
         "why": "only an administrator can delete the locked item, the delete sense"
       },
-      "removes them for good"
+      "removes them for good",
+      {
+        "key": "settings.fileOperations.useTrash.turnOffConfirm",
+        "why": "Delete removes files for good, the delete sense"
+      }
     ],
     "sense": "Taking something out of a list or setting (a favorite, a host, a folder from indexing) without deleting files."
   },

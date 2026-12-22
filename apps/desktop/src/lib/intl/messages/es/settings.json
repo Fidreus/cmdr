@@ -739,9 +739,21 @@
   "@settings.fileOperations.useTrash.label": {
     "sourceHash": "320a123"
   },
-  "settings.fileOperations.useTrash.description": "{platform, select, windows {Si está activado, Eliminar mueve los elementos a la Papelera de reciclaje, para que puedas recuperarlos. Si está desactivado, Eliminar los elimina para siempre, y el diálogo de eliminación siempre te pregunta antes y te lo advierte.} other {Si está activado, Eliminar mueve los elementos a la papelera, para que puedas recuperarlos. Si está desactivado, Eliminar los elimina para siempre, y el diálogo de eliminación siempre te pregunta antes y te lo advierte.}}",
+  "settings.fileOperations.useTrash.description": "{platform, select, windows {Si está activado, Eliminar mueve los elementos a la Papelera de reciclaje, para que puedas recuperarlos. Si está desactivado, Eliminar los elimina para siempre y nada los recupera, ni siquiera Deshacer. El diálogo de eliminación siempre te pregunta antes.} other {Si está activado, Eliminar mueve los elementos a la papelera, para que puedas recuperarlos. Si está desactivado, Eliminar los elimina para siempre y nada los recupera, ni siquiera Deshacer. El diálogo de eliminación siempre te pregunta antes.}}",
   "@settings.fileOperations.useTrash.description": {
-    "sourceHash": "19b1b37"
+    "sourceHash": "50740dd"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmTitle": "{platform, select, windows {¿Desactivar la Papelera de reciclaje?} other {¿Desactivar la papelera?}}",
+  "@settings.fileOperations.useTrash.turnOffConfirmTitle": {
+    "sourceHash": "0d1e19f"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirm": "{platform, select, windows {Con la Papelera de reciclaje desactivada, Eliminar elimina los archivos para siempre. No podrás recuperarlos: ni Deshacer ni Revertir pueden restaurarlos. Cmdr te sigue preguntando antes de cada eliminación.} other {Con la papelera desactivada, Eliminar elimina los archivos para siempre. No podrás recuperarlos: ni Deshacer ni Revertir pueden restaurarlos. Cmdr te sigue preguntando antes de cada eliminación.}}",
+  "@settings.fileOperations.useTrash.turnOffConfirm": {
+    "sourceHash": "0ab07d1"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmButton": "Desactivar",
+  "@settings.fileOperations.useTrash.turnOffConfirmButton": {
+    "sourceHash": "06f0e21"
   },
   "settings.fileOperations.useTrash.keywords": "{platform, select, windows {reciclaje, eliminar, borrar, permanente, permanentemente, para siempre, deshacer, recuperar, restaurar} other {basura, eliminar, borrar, permanente, permanentemente, para siempre, deshacer, recuperar, restaurar}}",
   "@settings.fileOperations.useTrash.keywords": {

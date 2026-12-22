@@ -2790,7 +2790,8 @@
     "confidence": "high",
     "decision": "Nhật ký thao tác",
     "forms": "Roll back / Rolling back / Rolled back / Partly rolled back → Hoàn tác / Đang hoàn tác / Đã hoàn tác / Đã hoàn tác một phần; Roll back the rest → Hoàn tác phần còn lại; Roll back selected → Hoàn tác mục đã chọn; the rollback tooltip's Stop → Dừng lại",
-    "sources": "macOS AppKit (Undo → Hoàn tác); catalog"
+    "sources": "macOS AppKit (Undo → Hoàn tác); catalog",
+    "note": "Undo and Rollback are both Hoàn tác, so a sentence naming the two says where the second one lives: Hoàn tác …, kể cả từ Nhật ký thao tác (`settings.fileOperations.useTrash.turnOffConfirm`)."
   },
   "root-folder": {
     "accept": ["thư mục bắt đầu"],
