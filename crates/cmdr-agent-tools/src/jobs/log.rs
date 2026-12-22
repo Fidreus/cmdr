@@ -14,9 +14,13 @@
 //! ❗ The answers are pinned byte for byte by the app's golden cells
 //! (`tools/tests/operation_log_golden_tests.rs`), key order included.
 
-use cmdr_operation_log::query::{self, NameFilter, NameMatch, OperationSearchFilters};
+use std::sync::Arc;
+
+use cmdr_fs::byte_size::format_size;
+use cmdr_operation_log::query::{self, NameFilter, NameMatch, OperationItemView, OperationSearchFilters};
 use cmdr_operation_log::store::{OperationLogStoreError, OperationRow};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OpKind, RollbackState};
+use cmdr_search::translate::LocalDays;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -166,6 +170,12 @@ pub(crate) struct OperationsListRequest {
     pub(crate) limit: Option<u64>,
     /// Operations to skip.
     pub(crate) offset: Option<u64>,
+    /// true adds exact bytes and timestamps to rounded sizes and dates.
+    #[expect(
+        dead_code,
+        reason = "every answer holds both; it tells the in-app model's compact rows which to keep"
+    )]
+    pub(crate) exact: Option<bool>,
 }
 
 /// `operations_get`'s request.
@@ -204,6 +214,81 @@ impl WireRefusal for LogRefusal {
     }
 }
 
+/// How many of an operation's items its `operations_list` row names. `itemCount` says how many
+/// there are, and `operations_get` has them all.
+const NAMED_ITEMS: u32 = 3;
+
+/// One operation as `operations_list` answers it: the journal's row, its first items, and the
+/// calendar its times are spoken on.
+pub(crate) struct ListedOperation {
+    row: OperationRow,
+    first_items: Vec<OperationItemView>,
+    days: Arc<dyn LocalDays + Send + Sync>,
+}
+
+impl ListedOperation {
+    /// The row, its numbers spoken, and what it worked on: `from` and `to` are the first item's
+    /// folders, `names` the first items in that folder, and `newNames` what they became when that
+    /// isn't the same. An operation that journaled no items has none of the four.
+    fn as_the_tool_says_it(&self) -> Value {
+        let mut value = operation_as_a_tool_says_it(&self.row);
+        let Some(fields) = value.as_object_mut() else {
+            return value;
+        };
+        let mut say = |key: &str, said: Value| fields.insert(key.to_string(), said);
+        say("startedAtHuman", minute(self.days.as_ref(), self.row.started_at).into());
+        if let Some(ended) = self.row.ended_at {
+            say("endedAtHuman", minute(self.days.as_ref(), ended).into());
+        }
+        say("bytesTotalHuman", format_size(self.row.bytes_total).into());
+        let Some((from, _)) = self.first_items.first().and_then(|item| split(&item.source_path)) else {
+            return value;
+        };
+        say("from", shown_text(from).into());
+        let to = self.first_items[0].dest_path.as_deref().and_then(split);
+        if let Some((to, _)) = to {
+            say("to", shown_text(to).into());
+        }
+        let items: Vec<(&str, Option<&str>)> = self
+            .first_items
+            .iter()
+            .filter_map(|item| {
+                let (folder, name) = split(&item.source_path)?;
+                let new_name = item.dest_path.as_deref().and_then(split).map(|(_, name)| name);
+                (folder == from).then_some((name, new_name))
+            })
+            .collect();
+        say("names", items.iter().map(|(name, _)| shown_text(name)).collect());
+        if items.iter().any(|(name, new)| new.is_some_and(|new| new != *name)) {
+            say(
+                "newNames",
+                items
+                    .iter()
+                    .map(|(name, new)| shown_text(new.unwrap_or(name)))
+                    .collect(),
+            );
+        }
+        value
+    }
+}
+
+/// A path's folder and last name; the root's own items keep `/` as their folder.
+fn split(path: &str) -> Option<(&str, &str)> {
+    let (folder, name) = path.rsplit_once('/')?;
+    Some((if folder.is_empty() { "/" } else { folder }, name))
+}
+
+/// A path's or name's text as an agent reads it (`crate::shown`).
+fn shown_text(text: &str) -> String {
+    cmdr_fs::app_path::shown_name(text).into()
+}
+
+/// Unix milliseconds as `2026-12-20 14:03` on the person's calendar.
+fn minute(days: &(dyn LocalDays + Send + Sync), at_ms: i64) -> String {
+    let at = days.local_at(u64::try_from(at_ms / 1000).unwrap_or(0));
+    format!("{} {:02}:{:02}", at.date(), at.hour(), at.minute())
+}
+
 /// The `operations_list` tool: operations from the journal, filtered and paged, newest first.
 ///
 /// A bare (unfiltered) call reads the recent-operations feed (ordered by start time, so a
@@ -213,28 +298,38 @@ pub(crate) struct OperationsListTool;
 
 impl Tool for OperationsListTool {
     type Request = OperationsListRequest;
-    type Answer = Vec<OperationRow>;
+    type Answer = Vec<ListedOperation>;
     type Refusal = NoRefusal;
 
     async fn run(
         host: &Host,
         _call: &CallCtx,
         request: OperationsListRequest,
-    ) -> Result<Vec<OperationRow>, Failure<NoRefusal>> {
+    ) -> Result<Vec<ListedOperation>, Failure<NoRefusal>> {
         let (filters, limit, offset) = list_filters(&request);
         let use_recent = filters_are_empty(&filters);
+        let days = host.days_arc();
         read_journal(host, Vec::new(), move |conn| {
-            if use_recent {
+            let rows = if use_recent {
                 query::recent_operations(conn, limit, offset)
             } else {
                 query::search_operations(conn, &filters, limit, offset)
-            }
+            }?;
+            rows.into_iter()
+                .map(|row| {
+                    Ok(ListedOperation {
+                        first_items: query::operation_items(conn, &row.op_id, NAMED_ITEMS, 0)?,
+                        row,
+                        days: Arc::clone(&days),
+                    })
+                })
+                .collect()
         })
         .await
     }
 
-    fn shape(rows: Vec<OperationRow>, budget: usize) -> Value {
-        let rows: Vec<Value> = rows.iter().map(operation_as_a_tool_says_it).collect();
+    fn shape(rows: Vec<ListedOperation>, budget: usize) -> Value {
+        let rows: Vec<Value> = rows.iter().map(ListedOperation::as_the_tool_says_it).collect();
         // Cut the page to what one tool result may carry (a 1000-row journal page dwarfs an agent's
         // prompt budget) and report both numbers, so the caller can page with `offset` instead of
         // losing rows silently.
@@ -401,7 +496,7 @@ where
     T: Send + 'static,
     F: FnOnce(&rusqlite::Connection) -> Result<T, OperationLogStoreError> + Send + 'static,
 {
-    let journal = std::sync::Arc::clone(host.log_reads().ok_or(Failure::Unavailable("operationLog"))?);
+    let journal = Arc::clone(host.log_reads().ok_or(Failure::Unavailable("operationLog"))?);
     host.runtime()
         .spawn_blocking(move || {
             let Some(conn) = journal.open_read().map_err(Failure::internal)? else {

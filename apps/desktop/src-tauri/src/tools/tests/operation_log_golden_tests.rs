@@ -202,9 +202,24 @@ fn row(id: &str) -> Value {
     })
 }
 
+/// That row as `operations_list` answers it: with its times and bytes spoken, and its first items.
+fn listed(id: &str) -> Value {
+    let op = OPS.iter().find(|op| op.id == id).expect("a seeded op");
+    let minute = crate::search::format_local_datetime(op.started_at as u64 / 1000)[..16].replace('T', " ");
+    let mut row = row(id);
+    let fields = row.as_object_mut().expect("a row");
+    fields.insert("startedAtHuman".into(), json!(minute));
+    fields.insert("endedAtHuman".into(), json!(minute));
+    fields.insert("bytesTotalHuman".into(), json!(format!("{} B", 10 * op.items.len())));
+    fields.insert("from".into(), json!("/test_user_1/from"));
+    fields.insert("to".into(), json!("/test_user_1/to"));
+    fields.insert("names".into(), json!(op.items));
+    row
+}
+
 /// A page of operations as `operations_list` answers it.
 fn list(ids: &[&str]) -> String {
-    let operations: Vec<Value> = ids.iter().map(|id| row(id)).collect();
+    let operations: Vec<Value> = ids.iter().map(|id| listed(id)).collect();
     let n = operations.len();
     json!({ "ok": {
         "operations": operations,

@@ -271,3 +271,56 @@ fn every_engine_kind_has_a_filter() {
         assert_eq!(filter.engine(), kind);
     }
 }
+
+fn item(source: &str, dest: Option<&str>) -> OperationItemView {
+    OperationItemView {
+        seq: 0,
+        entry_type: cmdr_operation_log::types::EntryType::File,
+        row_role: cmdr_operation_log::types::RowRole::RollbackUnit,
+        source_volume_id: "root".to_string(),
+        source_path: source.to_string(),
+        dest_volume_id: dest.map(|_| "root".to_string()),
+        dest_path: dest.map(str::to_string),
+        size: None,
+        mtime: None,
+        outcome: cmdr_operation_log::types::ItemOutcome::Done,
+        overwrote: false,
+        rollback_skip_reason: None,
+    }
+}
+
+fn listed(first_items: Vec<OperationItemView>) -> Value {
+    ListedOperation {
+        row: logged_row(),
+        first_items,
+        days: host_without_engine().days_arc(),
+    }
+    .as_the_tool_says_it()
+}
+
+/// What an operation worked on is the first thing a model asks its history for.
+#[tokio::test]
+async fn a_listed_operation_names_its_first_items_and_their_folders() {
+    let moved = listed(vec![
+        item("/test_user_1/in/a.txt", Some("/test_user_1/out/a.txt")),
+        item("/test_user_1/in/b.txt", Some("/test_user_1/out/b.txt")),
+        // Another folder's item isn't named under this one's folder.
+        item("/test_user_1/other/c.txt", Some("/test_user_1/out/c.txt")),
+    ]);
+    assert_eq!(moved["from"], "/test_user_1/in");
+    assert_eq!(moved["to"], "/test_user_1/out");
+    assert_eq!(moved["names"], json!(["a.txt", "b.txt"]));
+    assert!(moved.get("newNames").is_none(), "they kept their names");
+    assert_eq!(moved["startedAtHuman"], "1970-01-01 00:00");
+
+    let renamed = listed(vec![item("/old.txt", Some("/new.txt"))]);
+    assert_eq!((&renamed["from"], &renamed["to"]), (&json!("/"), &json!("/")));
+    assert_eq!(
+        (&renamed["names"], &renamed["newNames"]),
+        (&json!(["old.txt"]), &json!(["new.txt"]))
+    );
+
+    // A delete has no destination, and an operation with no items journaled names none.
+    assert!(listed(vec![item("/test_user_1/a", None)]).get("to").is_none());
+    assert!(listed(Vec::new()).get("from").is_none());
+}

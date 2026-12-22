@@ -1864,7 +1864,7 @@
     },
     {
       "name": "operations_list",
-      "description": "List past operations (copy, move, delete, trash, rename, create, compress), newest first; filter by time, item name, kind, initiator, status; paged. In-flight ops: cmdr://state operations and the queue tool.",
+      "description": "List past operations (copy, move, delete, trash, rename, create, compress), newest first; filter by time, item name, kind, initiator, status; paged. from, to, and names (newNames after a rename) are its first items' folders and up to 3 names; operations_get lists every item. In-flight ops: cmdr://state operations and the queue tool.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1941,6 +1941,10 @@
             "type": "integer",
             "minimum": 0,
             "description": "Operations to skip."
+          },
+          "exact": {
+            "type": "boolean",
+            "description": "true adds exact bytes and timestamps to rounded sizes and dates."
           }
         },
         "required": [],

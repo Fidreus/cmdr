@@ -283,11 +283,27 @@ pub fn get_operation(
         |row| row.get::<_, i64>(0).map(|n| n as u32),
     )?;
 
+    let items = operation_items(conn, op_id, item_limit, item_offset)?;
+
+    Ok(Some(OperationDetail {
+        operation,
+        items,
+        total_items,
+    }))
+}
+
+/// A page of one operation's items (seq ascending), dir prefixes resolved. Empty for an unknown op.
+pub fn operation_items(
+    conn: &Connection,
+    op_id: &str,
+    limit: u32,
+    offset: u32,
+) -> Result<Vec<OperationItemView>, OperationLogStoreError> {
     let item_sql =
         format!("SELECT {ITEM_COLUMNS} FROM operation_items WHERE op_id = ?1 ORDER BY seq ASC LIMIT ?2 OFFSET ?3");
     let rows = {
         let mut stmt = conn.prepare_cached(&item_sql)?;
-        let mut q = stmt.query(rusqlite::params![op_id, item_limit, item_offset])?;
+        let mut q = stmt.query(rusqlite::params![op_id, limit, offset])?;
         let mut collected = Vec::new();
         while let Some(row) = q.next()? {
             collected.push(map_item_row(row)?);
@@ -296,13 +312,7 @@ pub fn get_operation(
     };
     // Resolve dirs after draining the query so the cached statement's borrow is
     // released (the read connection reuses one cache).
-    let items = rows.iter().map(|r| view_from_row(conn, r)).collect::<Result<_, _>>()?;
-
-    Ok(Some(OperationDetail {
-        operation,
-        items,
-        total_items,
-    }))
+    rows.iter().map(|r| view_from_row(conn, r)).collect()
 }
 
 /// Search operations by the composed filters, newest-ended first, paged. A name

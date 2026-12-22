@@ -158,6 +158,10 @@ is the crate's, so the app's callers read `crate::location::facts::now()` until 
   texts, same key order. Under the app's `preserve_order` serde_json, `Map::remove` swap-removes, so renaming `opId` to
   `operationId` puts `devSummary` first in a row; the app's goldens pin that byte order
   (`apps/desktop/src-tauri/src/tools/tests/operation_log_golden_tests.rs`).
+- **An `operations_list` row says what it worked on**: `from`, `to`, and up to three `names` (`newNames` when they
+  changed) from its first items by `seq`, one indexed query per row. They're examples: `itemCount` says how many there
+  are, and `operations_get` lists them all. An operation that journaled no items has none of the four. Its times and
+  bytes are spoken beside the raw ones, on the host's calendar.
 - **`operation_status`** reads three sources per call, in this order: the settled record (just finished), the engine's
   live snapshot (queued, running, paused, or a retained failure), the journal (finished long ago). An id in none, or
   journaled as still running with the engine holding nothing, is `unknown`, ❌ never "running".

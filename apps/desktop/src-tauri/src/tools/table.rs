@@ -631,7 +631,7 @@ mcp_tools! {
     "operations_list" => {
         id: OperationsList,
         brief: "List past file operations, newest first, with filters.",
-        desc: "List past operations (copy, move, delete, trash, rename, create, compress), newest first; filter by time, item name, kind, initiator, status; paged. In-flight ops: cmdr://state operations and the queue tool.",
+        desc: "List past operations (copy, move, delete, trash, rename, create, compress), newest first; filter by time, item name, kind, initiator, status; paged. from, to, and names (newNames after a rename) are its first items' folders and up to 3 names; operations_get lists every item. In-flight ops: cmdr://state operations and the queue tool.",
         schema: cmdr_agent_tools::schemas::operations_list(),
         subject: SubjectSpec::Custom,
         access: Access::Read,
