@@ -26,8 +26,10 @@ impl ByteEncoding {
     /// so they never sway the choice.
     ///
     /// Tradeoff: a European name that happens to decode cleanly as Shift_JIS
-    /// reads as kanji. Real Latin-1 text rarely does (a lead byte must be followed
-    /// by a valid trail byte, which `é.` or `ü ` isn't).
+    /// reads as kanji, and swallows a letter. Many do: an accented byte is a lead
+    /// byte and the letter after it a valid trail byte (`Mus\xE9e`), while `\xE9.`
+    /// and `\xE9 ` aren't. A format with no tie to Japan asks
+    /// [`only_japanese`](Self::only_japanese) too.
     pub(super) fn shared_by<B: AsRef<[u8]>>(names: impl Iterator<Item = B> + Clone) -> Option<Self> {
         let non_ascii = || names.clone().filter(|bytes| !bytes.as_ref().is_ascii());
         if non_ascii().all(|bytes| std::str::from_utf8(bytes.as_ref()).is_ok()) {
@@ -37,6 +39,24 @@ impl ByteEncoding {
         } else {
             None
         }
+    }
+
+    /// Whether `bytes`, which decode cleanly as Shift_JIS, hold a character that
+    /// Latin-1 text can't explain: one whose lead byte is `81` to `9F`, which are
+    /// control codes in Latin-1 and curly quotes, dashes, and a few rare letters
+    /// in Windows-1252. All kana and the common kanji have such a lead byte;
+    /// half-width katakana and the rarer kanji don't.
+    pub(super) fn only_japanese(bytes: &[u8]) -> bool {
+        let mut rest = bytes.iter();
+        while let Some(byte) = rest.next() {
+            match byte {
+                0x81..=0x9F => return true,
+                // A two-byte character: its second byte leads nothing.
+                0xE0..=0xFC => _ = rest.next(),
+                _ => {}
+            }
+        }
+        false
     }
 
     /// `bytes` as text in this encoding; a byte that doesn't decode becomes

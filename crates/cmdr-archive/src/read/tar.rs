@@ -220,10 +220,12 @@ struct UndecodedName {
 
 /// Decodes the names that aren't UTF-8 in one encoding they share. Only they
 /// vote and only they change: a name that is UTF-8 stays as it is, whatever
-/// else the archive holds. `DETAILS.md` § "Filename encoding".
+/// else the archive holds. Shift_JIS needs one name only it explains, since most
+/// accented names decode as it too. `DETAILS.md` § "Filename encoding".
 fn decode_names(entries: &mut [(RawEntry, TarMember)], undecoded: &[UndecodedName]) {
-    let encoding =
-        ByteEncoding::shared_by(undecoded.iter().map(|name| &name.bytes)).unwrap_or(ByteEncoding::Windows1252);
+    let encoding = ByteEncoding::shared_by(undecoded.iter().map(|name| &name.bytes))
+        .filter(|_| undecoded.iter().any(|name| ByteEncoding::only_japanese(&name.bytes)))
+        .unwrap_or(ByteEncoding::Windows1252);
     for name in undecoded {
         entries[name.entry].0.name = encoding.decode(&name.bytes);
     }

@@ -204,6 +204,44 @@ async fn a_folder_with_a_latin1_name_lists_its_children() {
     }
 }
 
+/// An accented byte and the letter after it are often valid Shift_JIS, so each of
+/// these alone in a tar would read as kanji, or as a character no font has, and
+/// lose the letter. The first four are the names in GNU's own aspell
+/// dictionaries (`aspell-es-0.50-2.tar.bz2` and its siblings).
+#[tokio::test]
+async fn a_latin1_name_alone_in_a_tar_never_reads_as_japanese() {
+    for codec in CODECS {
+        for (name, shown) in [
+            (b"espa\xF1ol.alias".as_slice(), "espa\u{f1}ol.alias"),
+            (b"\xEDslenska.alias", "\u{ed}slenska.alias"),
+            (b"bokm\xE5l.alias", "bokm\u{e5}l.alias"),
+            (b"portugu\xEAs.alias", "portugu\u{ea}s.alias"),
+            (b"\xDCbersicht.pdf", "\u{dc}bersicht.pdf"),
+            (b"Hyv\xE4\xE4.txt", "Hyv\u{e4}\u{e4}.txt"),
+        ] {
+            let (index, source) = parse(codec, &[file(name, b"mine")]);
+
+            assert_eq!(listed(&index, ""), [shown], "{codec:?}");
+            assert_eq!(read(&index, &source, shown).await, b"mine", "{codec:?}");
+        }
+    }
+}
+
+/// One name only Shift_JIS explains settles it for the others, half-width
+/// katakana (`ﾃｽﾄ`, all bytes Latin-1 has letters for) included.
+#[test]
+fn one_plainly_japanese_name_makes_the_whole_tar_shift_jis() {
+    for codec in CODECS {
+        let (index, _) = parse(codec, &[file(b"\xC3\xBD\xC4.txt", b""), file(b"\x93\xFA.txt", b"")]);
+
+        assert_eq!(
+            listed(&index, ""),
+            ["\u{65e5}.txt", "\u{ff83}\u{ff7d}\u{ff84}.txt"],
+            "{codec:?}"
+        );
+    }
+}
+
 /// `表` is `95 5C`, so its second byte is a `\`: a name split before decoding
 /// would grow a folder.
 #[tokio::test]
@@ -218,9 +256,8 @@ async fn shift_jis_names_read_as_shift_jis_and_are_never_cut_at_a_trail_byte() {
 
 #[tokio::test]
 async fn a_latin1_name_in_a_long_name_record_decodes_too() {
-    // The byte goes last: followed by a letter, it would read as Shift_JIS.
-    let long = [[b'x'; 150].as_slice(), b"\xE9"].concat();
-    let shown = format!("{}\u{e9}", "x".repeat(150));
+    let long = [[b'x'; 150].as_slice(), b"\xE9e"].concat();
+    let shown = format!("{}\u{e9}e", "x".repeat(150));
     for codec in CODECS {
         for name_in in [NameIn::GnuLongName, NameIn::PaxPath] {
             let member = Member {
