@@ -29,11 +29,12 @@ import type { ContextUsage } from './ask-cmdr-context-usage'
 const { triggerState, flags, costMock, consentState, railSettings, dismissSessions } = vi.hoisted(() => {
   // Plain mutable objects, so the gate blocks can move them before mounting. Annotations, not
   // `as`: the lint auto-fix strips an assertion it thinks is unnecessary.
-  const consentState: { accepted: boolean | null; acceptedAt: number | null; changed: 'documents' | null } = {
-    accepted: true,
-    acceptedAt: null,
-    changed: null,
-  }
+  const consentState: { accepted: boolean | null; acceptedAt: number | null; changed: 'documents' | 'several' | null } =
+    {
+      accepted: true,
+      acceptedAt: null,
+      changed: null,
+    }
   const railSettings: Record<string, unknown> = { 'askCmdr.enabled': true, 'ai.provider': 'off' }
   return {
     consentState,
