@@ -49,7 +49,7 @@ use reqwest::header::{CONTENT_LENGTH, CONTENT_TYPE};
 use tokio_util::sync::CancellationToken;
 
 use super::WebdavVolume;
-use crate::errors::{Attempted, map_status, map_transport_error};
+use crate::errors::{Attempted, map_refusal, map_transport_error};
 use crate::transport::{MUTATION_BUDGET, WebdavClient, method};
 use cmdr_fs::volume::liveness::Liveness;
 
@@ -530,7 +530,7 @@ impl WebdavVolume {
             Ok(response) if paused && response.status() == reqwest::StatusCode::REQUEST_TIMEOUT => {
                 return Err(PutFailure::CutByPause(pause));
             }
-            Ok(response) => return refused(map_status(response.status(), target, Attempted::Reaching)),
+            Ok(response) => return refused(map_refusal(&response, target, Attempted::Reaching)),
             Err(e) => {
                 if stop.is_cancelled() {
                     return refused(VolumeError::Cancelled(self.volume_id().to_string().into()));

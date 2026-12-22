@@ -10,7 +10,7 @@ use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::VolumeError;
 use cmdr_fs::volume::tls::{CertificatePrompt, CertificatePromptKind};
 use log::debug;
-use reqwest::StatusCode;
+use reqwest::{Response, StatusCode};
 
 use crate::tls_trust::{TlsRefusal, tls_refusal};
 
@@ -30,12 +30,14 @@ pub enum WebdavConnectError {
     /// The certificate was refused for a reason no pin answers: revoked,
     /// malformed, or badly signed. ❌ Not approvable.
     CertificateRejected,
-    /// The server refused the stored secret. Retrying with the same one can
+    /// The server refused the stored secret, over Basic or Digest. Retrying with the same one can
     /// only fail again, and on some servers it locks the account.
     AuthenticationRejected,
-    /// The server challenged with no scheme this backend speaks (a Digest-only
-    /// server). ❗ Its own variant rather than `AuthenticationRejected`: the
-    /// secret was never offered, so nothing about it is known to be wrong.
+    /// The server takes no sign-in this backend speaks: it refused Basic naming
+    /// only others (NTLM, Negotiate), or wants a Digest form `digest.rs` can't
+    /// answer. ❗ Its own variant
+    /// rather than `AuthenticationRejected`: nothing about the secret is known to
+    /// be wrong.
     AuthMethodUnsupported,
     /// The store held nothing to offer, so nothing was tried.
     NeedsCredentials,
@@ -66,13 +68,37 @@ pub(crate) enum Attempted {
     TakingAName,
 }
 
-/// Turns a non-success status into the `Volume` vocabulary, for an operation on
-/// `path`.
+/// Marks a 401 that turned down the Digest nonce and not the account, which
+/// `transport.rs` puts on the answer when it can't sign the request again itself.
+#[derive(Clone, Copy)]
+pub(crate) struct NonceRanOut;
+
+/// Whether `response` carries [`NonceRanOut`].
+fn nonce_ran_out(response: &Response) -> bool {
+    response.extensions().get::<NonceRanOut>().is_some()
+}
+
+/// Turns a non-success answer into the `Volume` vocabulary, for an operation on
+/// `path`: by its status, ❗ except a 401 marked [`NonceRanOut`]. That one says the
+/// account is fine, so it's a fault the engine tries again (`DETAILS.md` §
+/// "Digest"), ❌ never `PermissionDenied`.
+pub(crate) fn map_refusal(response: &Response, path: &str, attempted: Attempted) -> VolumeError {
+    if nonce_ran_out(response) {
+        debug!(
+            "WebDAV path={path:?}: backend=webdav, error_kind=digest_nonce_ran_out",
+            path = LogPrivate::path(path)
+        );
+        return VolumeError::ConnectionTimeout(path.to_string().into());
+    }
+    map_status(response.status(), path, attempted)
+}
+
+/// The status table behind [`map_refusal`].
 ///
 /// ❗ **`path` is not context, it's the payload.** `NotFound` and
 /// `PermissionDenied` are DEFINED to carry the path, and the transfer layer
 /// renders it as the name of the file the user is missing.
-pub(crate) fn map_status(status: StatusCode, path: &str, attempted: Attempted) -> VolumeError {
+fn map_status(status: StatusCode, path: &str, attempted: Attempted) -> VolumeError {
     match status {
         StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => {
             debug!(

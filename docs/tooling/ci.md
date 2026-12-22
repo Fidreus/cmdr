@@ -34,7 +34,7 @@ Windows port), so `cargo deny` in `advisories.yml`, the nightly `slow-checks.yml
 also vets crates only the Windows build links. A Windows-only advisory can therefore fail the nightly and block
 landings, like any other; answer it as a real finding (upgrade, or an `ignore` with a reason) and keep the triple.
 
-`slow-checks.yml` also runs the long fuzz job (20 minutes per target, findings uploaded as `fuzz-artifacts`;
+`slow-checks.yml` also runs the long fuzz job (18 minutes per target, findings uploaded as `fuzz-artifacts`;
 `fuzz/DETAILS.md` § "Running and reproducing"), the write engine's generated-sequences target in two jobs of its own (§
 Slow checks cadence), Miri, property mutants, and the pre-release gates. Kani and Shuttle run on the landing path
 instead, as jobs of the Rust lane (§ Slow checks cadence). `ci.yml`'s `Full run (run_all)` job runs only on a `run_all`
@@ -643,13 +643,13 @@ crash, then a Kani proof that a new `OpKind` arm made stale). Two things keep it
   land run, which queues (§ macOS lane): Miri, ~4 min, whose pure-Rust `unsafe` modules rarely change.
 - **The `write_sequences` fuzz target has its own job**, so the full one keeps its budget: `fuzz` skips it
   (`CMDR_FUZZ_SKIP_TARGETS`; 264 of its 300 minutes on 2026-12-04, run 47262890154). The long fuzz is the one to watch:
-  13 targets at 20 min each took 272 of its 300 minutes on 2026-12-18, so one more target times it out.
-  `fuzz-write-sequences` fuzzes it for 30 minutes a night and five hours when the scheduled run falls on a Sunday (UTC;
-  a `workflow_dispatch` takes `write_sequences_seconds`), under one 350-minute timeout (GitHub's hosted cap is 360),
-  after checking every seed runs twice with equal trace digests; it uploads the grown corpus and libFuzzer's log as
-  `fuzz-seq-corpus` for 14 days, since an Actions cache can't be downloaded. Its corpus cache prefix is
-  `fuzz-seq-corpus-`: anything starting `fuzz-corpus-` would be restored into the `fuzz` job and replace every other
-  target's corpus. It carries no build cache (the 10 GB ceiling below). Why:
+  13 targets at 20 min each took 272 of its 300 minutes on 2026-12-18, so the 14th brought it to 18 min each, about 264
+  in all; the next one shortens it again or splits the job. `fuzz-write-sequences` fuzzes it for 30 minutes a night and
+  five hours when the scheduled run falls on a Sunday (UTC; a `workflow_dispatch` takes `write_sequences_seconds`),
+  under one 350-minute timeout (GitHub's hosted cap is 360), after checking every seed runs twice with equal trace
+  digests; it uploads the grown corpus and libFuzzer's log as `fuzz-seq-corpus` for 14 days, since an Actions cache
+  can't be downloaded. Its corpus cache prefix is `fuzz-seq-corpus-`: anything starting `fuzz-corpus-` would be restored
+  into the `fuzz` job and replace every other target's corpus. It carries no build cache (the 10 GB ceiling below). Why:
   `crates/cmdr-operations/src/fuzzing/DETAILS.md` § "The fuzz target and its jobs".
 - **Property mutants are one job**, every record in it: 27 min on 2026-12-22 under a 90-minute timeout. Lean builds keep
   it short (`scripts/check/checks/DETAILS.md` § "Property mutants"), and its per-run lines say where the time goes.

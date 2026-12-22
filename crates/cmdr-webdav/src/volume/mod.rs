@@ -27,7 +27,7 @@ use reqwest::{RequestBuilder, Response};
 use tokio_util::sync::CancellationToken;
 
 use crate::chunking::CHUNK_SIZE;
-use crate::errors::{Attempted, WebdavConnectError, map_status, map_transport_error};
+use crate::errors::{Attempted, WebdavConnectError, map_refusal, map_transport_error};
 use crate::params::WebdavConnectionParams;
 use crate::transport::WebdavClient;
 
@@ -173,7 +173,7 @@ impl WebdavVolume {
         if response.status().is_success() {
             Ok(response)
         } else {
-            Err(map_status(response.status(), path, attempted))
+            Err(map_refusal(&response, path, attempted))
         }
     }
 
@@ -326,6 +326,8 @@ impl WebdavVolume {
 
 // The suites asserting on this backend's own behavior.
 #[cfg(test)]
+mod auth_gate;
+#[cfg(test)]
 mod cancel_test;
 #[cfg(test)]
 mod conformance_test;
@@ -333,6 +335,8 @@ mod conformance_test;
 mod connection_drop_test;
 #[cfg(test)]
 mod delete_aside_test;
+#[cfg(test)]
+mod digest_test;
 #[cfg(test)]
 mod integration_test;
 #[cfg(test)]

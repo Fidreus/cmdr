@@ -366,8 +366,8 @@ token is the only sane state, and a revoked token surfaces as `needs_sign_in` be
   access denied). Names the account and asks for a different one. ❗ Goes under `form`, ❌ never `secret`: the password
   worked, and the `secret` slot marks its field invalid. Produced by SMB's mount (`permission_denied`) and by "Connect
   directly" (`accountNotPermitted`).
-- `auth_method_unsupported`: the server challenged with a scheme Cmdr doesn't speak, so the secret never left. ❌ Never
-  name the scheme; "Digest" means nothing to the reader.
+- `auth_method_unsupported`: the server challenged with a scheme Cmdr doesn't speak (NTLM, say), so it never judged the
+  secret. ❌ Never name the scheme; it means nothing to the reader.
 - `certificate_rejected`: a certificate nothing should trust (revoked, malformed, badly signed; WebDAV and S3). Its
   sentence says who can fix it, ❌ never to add or trust it (#1111). On WebDAV, one the OS merely doesn't trust (a
   self-signed NAS) comes back as `needs_certificate_approval` and the trust step instead.

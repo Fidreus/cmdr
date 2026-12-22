@@ -24844,8 +24844,8 @@ export type ServerApprovalResultView =
  *  Every outcome is a variant, including the ones that read as failures, and ❌
  *  none may be recovered from a message.
  *
- *  ❗ `AuthMethodUnsupported` stops surfacing as `AuthenticationRejected` here: a
- *  Digest-only server never saw the password, and "check your password" is the
+ *  ❗ `AuthMethodUnsupported` stops surfacing as `AuthenticationRejected` here: an
+ *  NTLM-only server never judged the password, and "check your password" is the
  *  wrong fix to put in front of someone.
  */
 export type ServerConnectOutcome =
@@ -24877,8 +24877,8 @@ export type ServerConnectOutcome =
    */
   | { outcome: 'needs_credentials' }
   /**
-   *  The server challenged with a scheme this app doesn't speak (Digest). ❗
-   *  The secret was never offered, so nothing about it is known to be wrong.
+   *  The server challenged with a scheme this app doesn't speak (NTLM). ❗
+   *  The server never judged the secret, so nothing about it is known to be wrong.
    */
   | { outcome: 'auth_method_unsupported' }
   /**

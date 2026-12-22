@@ -656,15 +656,15 @@ ordinary member.
   `docs/notes/sftp-crate-evaluation-2026-08-22.md`. Its Docker servers: `apps/desktop/test/sftp-servers/README.md`.
 - `crates/cmdr-webdav/`: everything Cmdr says to a WebDAV server (Nextcloud, ownCloud, Synology, Fastmail, a generic
   NAS). `WebdavVolume` over `reqwest` + `quick-xml`: PROPFIND listings, ranged GET reads, one plain PUT per write onto
-  the transfer engine's staging temp (the engine's landing MOVE gives it the user's filename), Basic auth out of the
-  `CredentialStore` seam, TLS trust from the system roots (no host keys), and a three-valued connection state with one
-  unattended re-probe before it asks a person. No Digest auth, no watcher, no locks. The app-side halves are the
-  saved-server list and the connect wiring (`apps/desktop/src-tauri/src/network/webdav_*.rs`) plus the IPC surface
+  the transfer engine's staging temp (the engine's landing MOVE gives it the user's filename), Basic or Digest sign-in
+  out of the `CredentialStore` seam, TLS trust from the system roots (no host keys), and a three-valued connection state
+  with one unattended re-probe before it asks a person. No watcher, no locks. The app-side halves are the saved-server
+  list and the connect wiring (`apps/desktop/src-tauri/src/network/webdav_*.rs`) plus the IPC surface
   (`apps/desktop/src-tauri/src/commands/webdav.rs`); reconnect and sign-in ride the backend-neutral commands. What the
   frontend calls and what each answer means: `crates/cmdr-webdav/DETAILS.md` § "Connecting from the frontend". Its
   guardrails and which side a test lives on: `crates/cmdr-webdav/CLAUDE.md`. Its Docker servers:
   `apps/desktop/test/webdav-servers/README.md`. What it still owes: GitHub issues
-  [#173](https://github.com/getcmdr/cmdr/issues/173)–[#178](https://github.com/getcmdr/cmdr/issues/178).
+  [#173](https://github.com/getcmdr/cmdr/issues/173)–[#177](https://github.com/getcmdr/cmdr/issues/177).
 - `crates/cmdr-s3/`: everything Cmdr says to an S3-compatible object store (AWS, Cloudflare R2, Backblaze B2, Wasabi,
   Hetzner, Google Cloud Storage, DigitalOcean Spaces, any other). Our own SigV4 signer, one request builder per S3 call,
   `quick-xml` parsers and typed `S3Error`s, the provider profiles, a `reqwest` transport, and an `S3Volume` per place (a

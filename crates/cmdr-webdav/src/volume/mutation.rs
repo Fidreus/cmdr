@@ -22,7 +22,7 @@ use reqwest::Method;
 use reqwest::header::IF_NONE_MATCH;
 
 use super::WebdavVolume;
-use crate::errors::{Attempted, map_status, map_transport_error};
+use crate::errors::{Attempted, map_refusal, map_transport_error};
 use crate::propfind::PropfindEntry;
 use crate::transport::{Depth, MUTATION_BUDGET, ProppatchOutcome, WebdavClient, method};
 
@@ -82,8 +82,8 @@ impl WebdavVolume {
         {
             ProppatchOutcome::Multistatus(applied) => applied,
             ProppatchOutcome::Unreadable => false,
-            ProppatchOutcome::Status(status) if status.is_success() => true,
-            ProppatchOutcome::Status(status) => return Err(map_status(status, &remote, Attempted::Reaching)),
+            ProppatchOutcome::Other(response) if response.status().is_success() => true,
+            ProppatchOutcome::Other(response) => return Err(map_refusal(&response, &remote, Attempted::Reaching)),
         };
         if applied {
             patch_modified(self, path).await;

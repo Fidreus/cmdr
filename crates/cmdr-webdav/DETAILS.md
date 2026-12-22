@@ -9,10 +9,12 @@ request that reached the wire came back; "disconnected" means one failed with a 
 (`reqwest::Error::is_connect` / `is_request`, mapped to `VolumeError::DeviceDisconnected`), or that the server went
 silent under a waiting request (§ "Silent or slow"). `connect_webdav_volume` reads the account's secret from the
 `CredentialStore` (service `scheme://host:port`, scope `username`; nothing stored is `NeedsCredentials`), builds a
-`WebdavClient` (`user_agent("Cmdr")`, a 10 s connect timeout and no `read_timeout`, redirects off, Basic auth on every
-request, a cookie jar (§ "Session cookies"), plus a pool-free twin for the silence probe), and proves it with one
-`PROPFIND Depth: 0` on the root. The probe rides `tokio::select!` against the cancel token; a cancel leaves nothing
-behind. On success the backend records the PII-free analytics event `webdav_connected`.
+`WebdavClient` (`user_agent("Cmdr")`, a 10 s connect timeout and no `read_timeout`, redirects off, a cookie jar (§
+"Session cookies"), plus a pool-free twin for the silence probe), and proves it with one `PROPFIND Depth: 0` on the
+root. That probe also settles how the client signs in, for as long as it lives: Basic on every request, or Digest (§
+"Digest"); `WebdavClient::send` puts the sign-in on, so ❌ no request goes out through `RequestBuilder::send`. The probe
+rides `tokio::select!` against the cancel token; a cancel leaves nothing behind. On success the backend records the
+PII-free analytics event `webdav_connected`.
 
 **Decision: the client turns every response decoder off and the crate declares `http2` itself.** The app's reqwest has
 `gzip` and `http2` unified in through `genai`, which `cmdr-webdav` built alone never saw. Decoders: a file manager
@@ -23,6 +25,107 @@ on through a dev-dependency so `transport_test.rs::an_encoded_file_reads_back_as
 client the app ships. `http2`: so this crate's own tests negotiate what the app does; the gap hid a GCS-only HTTP/2
 refusal from `cmdr-s3`'s live suite (`crates/cmdr-s3/DETAILS.md` § "Connecting"). `transport_test.rs` fails to compile
 without it (2026-10-02).
+
+### Digest
+
+Some servers (a hardened Apache, older NAS firmware) take only Digest (RFC 7616): the client proves it knows the
+password with a hash over the method, the request target, and a nonce the server hands out, so the password itself never
+crosses the network. `digest.rs` reads the challenge and signs, pure; `transport.rs`'s `Auth` holds which sign-in a
+client uses.
+
+**Which one: Basic wherever the server offers it, Digest only where it doesn't.** So a server that worked over Basic
+keeps sending exactly the requests it did. The probe finds out:
+
+- **Over `http` it asks first, with no sign-in on it** (`ask_how_to_sign_in`), and reads the 401. ❗ That's what keeps
+  the password off the wire where the root wants Digest. It costs one small request per connect (two where guests may
+  look), on the pool-free client, so a session cookie a server sets for nobody never reaches the jar.
+- ❗ **A 207 to that is asked again with a write.** An Apache with its `Require` inside
+  `<LimitExcept GET HEAD OPTIONS PROPFIND>` answers a guest's PROPFIND and wants Digest for the rest, so the one
+  question would leave Basic in place and put the password on every later request. The write is a `MKCOL` on the connect
+  root, which just proved it exists, so RFC 4918 § 9.3.1 makes it a 405 (`write_question`). It carries an `If` naming an
+  entity tag nothing has, for the root deleted in between, which a bare `MKCOL` would make again.
+- **What the 401 says decides**: Digest with no Basic beside it signs in with Digest, or is `AuthMethodUnsupported` with
+  the password never sent when Cmdr can't answer it. Anything else, a 401 naming only other schemes (Bearer, NTLM) or
+  none and an answer that isn't a 401 included, leaves Basic in place, tried as ever: some servers take it unsaid. Only
+  its refusal is then `AuthMethodUnsupported`.
+- **A question that gets no answer ends the connect.** Deliberate: failing beats sending the password blind.
+- **Over `https` Basic goes out at once**, under TLS, and a 401 offering Digest and no Basic is answered with Digest.
+  **Known limit**: an `https` server that wants Digest only for writes takes the probe's PROPFIND, so Basic stays
+  (inside TLS), its folders list, and every write is refused.
+- **Known limit**: an `http` server open to everyone at the root, where only a subfolder wants Digest, answers neither
+  question with a 401, so Basic stays, the password goes out in the clear on every request, and the subfolder is
+  refused. **Decision: no undecided state and no move to Digest mid-session. Why:** a server with optional sign-in shows
+  a signed-in person more than a guest without ever sending a 401, so an undecided client would quietly show less; and
+  one mixing Basic and Digest folders would lose its Basic ones.
+- ❗ **A client that picked Digest never sends Basic again**, the silence watch's `ping` included (it goes unsigned: any
+  status proves the server is there). Pinned on everything the server saw:
+  `volume/digest_test.rs::a_digest_server_never_sees_the_password`.
+
+**What it speaks**: `MD5`, `MD5-sess`, `SHA-256`, `SHA-256-sess`, `qop=auth`, and RFC 2069's form for a server naming no
+`qop`; the strongest hash wins when several are offered. A non-ASCII username goes as `username*` where the server says
+`charset=UTF-8`, hashed where it says `userhash=true`, else as raw UTF-8, like curl. Not spoken, so
+`AuthMethodUnsupported`: `auth-int` alone (it hashes the body, which a streamed upload would have to read twice for),
+`-sess` without `qop` (the server has no client nonce to work the hash out from), and SHA-512-256 (the RFC's own example
+of it, § 3.9.2, was computed with a truncated SHA-512, so what a server means by it is a guess). `rspauth`, the server's
+own proof, isn't checked: it covers neither the headers nor, under `qop=auth`, the body, so over `http` it would promise
+more than it holds.
+
+**A nonce runs out**, after 300 s on a stock Apache (`AuthDigestNonceLifetime`). `DigestSession` is one client's nonce
+and its count, behind a lock every request takes for the moment of signing:
+
+- **A request that can go again does.** Up to three times on a 401 with `stale=true` (`STALE_RESENDS`): the server says
+  the password is fine, and where a nonce is good for one request, parallel ones take it from each other. ❗ Once on a
+  401 that only brings a new nonce where the server had already taken this one from us (`Refusal::PerhapsExpired`: some
+  servers never say `stale`), since it may be the account's. Anything streamed aside, every body here is in memory, so
+  `Request::try_clone` hands it over.
+- ❗ **A nonce the server never took, refused without `stale`, is the password being wrong, and ends there**
+  (`Refusal::Final`). So over `http` a connect with a wrong password is ONE failed sign-in, and so is the unattended
+  reconnect's one try; over `https` a Digest server counts two, the refused Basic and the Digest answer, and a typed
+  `http` address whose `https` twin answers can cost all three. A password changed on the server mid-session costs one
+  extra attempt, once, since it looks like an expiry until the second refusal.
+- ❗ **Still stale after all that is `ConnectionTimeout`, for every operation** (`NonceRanOut` on the answer, read by
+  `errors::map_refusal`), a transport fault the engine tries again, ❌ never `PermissionDenied`: the server said the
+  account is fine. With 12 parallel PROPFINDs on an Apache at `AuthDigestNonceLifetime 0`, 207–217 of 240 came back and
+  the rest were this fault.
+- ❗ **The connect probe signs again for one `stale`, and takes the second for a wrong password**
+  (`CONNECT_STALE_RESENDS`): it's alone on a nonce just handed to it, so only a faulty server says it twice, and a fault
+  here would have the unattended reconnect retry one failed sign-in after another.
+- ❗ **Where guests may look, an answered look proves nothing** (`Judged::Writes`): the server never read the sign-in,
+  so only writes count as the nonce being taken. The connect can't tell a wrong password there either; the first write
+  does. A nonce that sat unproven for longer than `NONCE_TRUST` gets the one extra try, since nothing else could have
+  shown it ran out; with a wrong password that's one more failed sign-in per write after 25 s idle.
+- **`Authentication-Info: nextnonce` is adopted** (Apache sends one in the last 30 s of a nonce's life), except under
+  `-sess`, where servers disagree on whether the hash moves to the new nonce; a client may always wait for the 401.
+- ❗ **A streamed `PUT` goes out once, so its nonce is checked first.** One not signed with (and taken), or issued, in
+  the last 25 s (`NONCE_TRUST`) is renewed with one `PROPFIND Depth: 0` on the connect root before the first byte (where
+  guests may look, the `MKCOL` above on the upload's own folder, ❌ not the root, which the account may be refused while
+  the folder takes it). 25 s, ❌ not a minute: an Apache answer that brought no `nextnonce` proves the nonce has over 30
+  s left, so nothing in that window can run out. A nonce ages from the moment it was SIGNED with, ❌ not from the
+  answer: servers judge it as the request arrives, and an hour's upload answers an hour later. A renewal the server
+  refuses is the write's answer (`PermissionDenied`), with no byte of the file sent.
+- **A `PUT` refused as `stale` anyway is the same `ConnectionTimeout`**, and the engine's per-file retry runs the file
+  again on the nonce the refusal brought.
+- ❗ **One refused without `stale` asks about its FOLDER first** (the same `MKCOL`, on the new nonce): a 401 is final (a
+  5xx too, which says nothing), any other answer makes it that fault. ❌ Not a PROPFIND on the root: Apache refuses a
+  folder the account may not write to exactly this way, with a plain 401 and a new nonce, so the root's yes would stream
+  a big file three times over and report a timeout for what is "no permission". A server that allows the `MKCOL` and
+  refuses the `PUT` with a 401 still gets that: up to three uploads, and a timeout.
+
+(Verified on httpd 2.4.72, `webdav-fixture`'s image. `nextnonce`'s 30 s, `stale=true`, the renewal, the refused `PUT`
+and its next try, and Digest over a pinned self-signed certificate: `AuthDigestNonceLifetime` at 33 s and 3 s and
+`TLS=self-signed`, 2026-12-21. The `LimitExcept` server, a closed folder's 401, and `AuthDigestNonceLifetime 0`: a
+scratch cell and the access log, 2026-12-22.)
+
+**What the `MKCOL` answers on a root that exists** (curl, 2026-12-22): 405 on Apache 2.4.72, `If` or not; on Nextcloud
+35.0.3 405 bare and 412 with it; on rclone 1.76.1 201 bare (changing nothing) and 412 with it. On a name nothing holds,
+the `If` keeps Apache (412), Nextcloud (404), and rclone (412) from making it; nginx 1.29.8 ignores it and makes the
+folder, so there a root deleted between the connect's two questions, or an upload's folder somebody deleted mid-copy,
+can come back empty. `If-Match: *` isn't the way: rclone ignores it.
+
+Pinned by `src/digest_test.rs` (the RFCs' examples, hostile headers, the session's rules), `volume/digest_test.rs`
+(against `volume/auth_gate.rs`, a sign-in in front of the fake server, which checks every answer with its own arithmetic
+and refuses a repeated count or a `uri` that isn't the request's), and the Digest cells in `integration_test.rs` and
+`conformance_test.rs`. The parser is fuzzed (`fuzzing::challenge`, the `webdav_challenge` target).
 
 ### Session cookies
 
@@ -59,15 +162,17 @@ The probe's answers, in connect terms:
   `is_request`**: `Unreachable`.
 - **207 with a `multistatus`**: connected.
 - **207 without one, 200, 404, 405, any other 4xx**: `NotAWebdavServer`.
-- **401 carrying a `Basic` challenge**: `AuthenticationRejected`.
-- **401 carrying none (a Digest-only server)**: `AuthMethodUnsupported`.
+- **401 to a sign-in the server offers (Basic, or a signed Digest answer)**: `AuthenticationRejected`.
+- **401 to Basic from a server that doesn't offer it (NTLM, Negotiate), or a Digest Cmdr can't answer**:
+  `AuthMethodUnsupported`.
 - **403**: `AuthenticationRejected`.
 - **5xx**: `Transport`.
 
 ## The error table
 
-`errors::map_status(status, path, attempted)`. `Attempted::TakingAName` is set by `create_file` (`If-None-Match: *`),
-`create_directory` (MKCOL), and a no-clobber MOVE (`Overwrite: F`); everything else is `Reaching`.
+`errors::map_refusal(response, path, attempted)`, by status (a stale Digest nonce aside: § "Digest").
+`Attempted::TakingAName` is set by `create_file` (`If-None-Match: *`), `create_directory` (MKCOL), and a no-clobber MOVE
+(`Overwrite: F`); everything else is `Reaching`.
 
 | Status  | `Reaching`            | `TakingAName`   |
 | ------- | --------------------- | --------------- |
@@ -499,7 +604,8 @@ bounds a PROPFIND; `MAX_PROBE_BODY` (1 MiB) bounds the connect probe's `Depth: 0
 never buffered, so they carry no cap.
 
 What fits under the cap still reaches `propfind.rs`, so the parser is fuzzed: the `fuzzing` feature exposes
-`fuzzing::propfind`, which the `webdav_propfind` target drives (`fuzz/DETAILS.md`).
+`fuzzing::propfind`, which the `webdav_propfind` target drives, beside `fuzzing::challenge` for `WWW-Authenticate`
+(`webdav_challenge`; `fuzz/DETAILS.md`).
 
 ## Silent or slow
 
@@ -544,8 +650,8 @@ already saved) in `apps/desktop/src-tauri/src/commands/servers.rs`, documented e
 `apps/desktop/src/lib/servers/DETAILS.md`. Both funnel into `network::webdav_volume_wiring::connect_and_register`, which
 answers with outcomes (`ServerConnectOutcome`, widened across protocols)
 `connected | authentication_rejected | needs_credentials | auth_method_unsupported | needs_certificate_approval | certificate_rejected | not_a_webdav_server | timed_out | unreachable | cancelled`
-(`AuthMethodUnsupported` is its own variant, ❌ never folded into `AuthenticationRejected`: a Digest-only server never
-saw the password). The rest of the app's commands: `cancelServerConnect`, `disconnectPlace`,
+(`AuthMethodUnsupported` is its own variant, ❌ never folded into `AuthenticationRejected`: nothing about the password
+is known to be wrong). The rest of the app's commands: `cancelServerConnect`, `disconnectPlace`,
 `saveWebdavCredentials(url, username, secret)` / `hasServerSecret` / `forgetServerSecret`, `getKnownWebdavServers` /
 `forgetServer` (the unsuffixed ones are the protocol-agnostic `servers.ts`). Editing a saved server without connecting
 goes through the protocol-agnostic `updateSavedServer` (`commands/servers.rs`), which calls
@@ -557,8 +663,8 @@ one place that default is spelled. `getWebdavUnattendedReconnect(volumeId)`, and
 
 ### `https` first, for a typed `http` address
 
-Basic auth rides every request, so over `http` the password crosses the network readable (#540; David's call,
-2026-10-19: warn, and try `https` first). `connectServer` (a typed address) dials through
+Basic auth rides every request to a server that offers it, so over `http` the password crosses the network readable
+(#540; David's call, 2026-10-19: warn, and try `https` first). `connectServer` (a typed address) dials through
 `WebdavConnectionParams::dial_preferring_https` (`https_first.rs`): when the address is `http`, an unauthenticated
 `OPTIONS` to its `https_twin` (same host and path, an explicit port kept, the default one moved to 443) decides. An
 answer carrying a `DAV` header (any status) over a TLS handshake this Mac trusts moves the dial, so the server is saved,
@@ -669,7 +775,8 @@ classification and the typed `VolumeError` path.
 
 ## Not supported, and say so out loud
 
-- Digest authentication (`AuthMethodUnsupported`). OAuth and app-password flows are plain passwords to this backend.
+- NTLM, Negotiate (Kerberos), and the Digest forms § "Digest" lists (`AuthMethodUnsupported`). OAuth and app-password
+  flows are plain passwords to this backend.
 - WebDAV locks (LOCK/UNLOCK); a 423 is reported as busy. **Decision: deliberately not. Why:** locks guard against
   concurrent EDITORS, which Cmdr isn't: it copies, moves, and renames whole files, and the staged PUT+MOVE already keeps
   a partial off the user's filename. A lock adds server-side state that outlives a crash (a dead lock a person has to

@@ -130,10 +130,10 @@ jobs:
   # ===========================================
   # Fuzz (the parsers that read attacker-chosen bytes)
   # ===========================================
-  # The long run: every target in `fuzz/` but `write_sequences` (its own job below) for 20
+  # The long run: every target in `fuzz/` but `write_sequences` (its own job below) for 18
   # minutes on the pinned nightly, over its committed seeds, its unpacked large seeds, and the
   # corpus the previous run grew (cached; a target's corpus past 32 MiB is minimized after its
-  # run, so the cache stays small). 13 targets come to about 260 minutes plus the build. A
+  # run, so the cache stays small). 14 targets come to about 250 minutes plus the build. A
   # finding fails the job and uploads the crashing input; `fuzz/DETAILS.md` has the
   # reproduce-and-fix loop.
   fuzz:
@@ -187,7 +187,7 @@ jobs:
       - name: Run the long fuzz
         run: ./scripts/check/check --check desktop-rust-fuzz --ci
         env:
-          CMDR_FUZZ_SECONDS: '1200'
+          CMDR_FUZZ_SECONDS: '1080'
           # Its own job below: building cmdr-operations under ASan and 20 more minutes
           # would push this one past its timeout.
           CMDR_FUZZ_SKIP_TARGETS: write_sequences

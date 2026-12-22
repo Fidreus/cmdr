@@ -2,7 +2,7 @@
 
 libFuzzer targets (cargo-fuzz) for the code that parses bytes someone else chose: a phone over ADB, a WebDAV, S3, or NFS
 server, an archive, a PDF, an image a user opens, or a download record on a file. Run them with `pnpm check fuzz`
-(`CMDR_FUZZ_SECONDS`, default 60 per target); CI runs the same lane for 20 minutes per target in `slow-checks.yml`, and
+(`CMDR_FUZZ_SECONDS`, default 60 per target); CI runs the same lane for 18 minutes per target in `slow-checks.yml`, and
 `write_sequences` (the write engine's generated sequences) in its own jobs there.
 
 ## Module map
