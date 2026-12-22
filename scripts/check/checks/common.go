@@ -156,8 +156,8 @@ type CheckDefinition struct {
 	// another target's clippy. Branch scoping still drops it when nothing it reads
 	// changed.
 	JoinsMilestoneRuns bool
-	// TakesRustTestScope says the check runs only the crates `CMDR_RUST_TEST_SCOPE`
-	// names (`runNextestLane`), so a narrowed scope is part of its fingerprint.
+	// TakesRustTestScope says the check covers only the crates `CMDR_RUST_TEST_SCOPE`
+	// names (`runNextestLane`, rustdoc), so a narrowed scope is part of its fingerprint.
 	// `TestRustTestScopeLanesDeclareIt` holds it to the lanes that read the scope.
 	TakesRustTestScope bool
 	// IsPreRelease puts the check in the pre-release lane and nowhere else: `pnpm check
