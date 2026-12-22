@@ -290,3 +290,7 @@ pub(super) fn find_unique_inner(inner: &str, index: &ArchiveIndex, is_planned: i
     // Astronomically unlikely; fall back to a uuid suffix so we never loop forever.
     format!("{stem} ({}){ext}", Uuid::new_v4())
 }
+
+#[cfg(test)]
+#[path = "prompt_cancel_tests.rs"]
+mod prompt_cancel_tests;

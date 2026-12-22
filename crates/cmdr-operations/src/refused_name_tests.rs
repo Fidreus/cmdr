@@ -237,3 +237,24 @@ async fn an_operation_with_answers_skips_a_refused_name_without_asking() {
     assert_eq!(skipped.items[0].path, local.source.display().to_string());
     assert_eq!(skipped.items[0].reason, SkipCause::NameRefused);
 }
+
+/// A cancel that lands between the asker's own check and the slot being armed finds no
+/// question to take away, so arming takes it back: nothing goes out, and the waiter reads
+/// a cancel rather than waiting for good.
+#[test]
+fn a_cancel_landing_before_the_question_is_up_asks_nothing() {
+    let engine = TestOperations::new();
+    let operation = engine.register("op-refused");
+    let state = operation.state();
+    let events = CollectorEventSink::new();
+    let paths = paths("long.flac");
+    engine.cancel_write_operation(operation.id(), false);
+
+    // Past `decided_without_asking`, as the cancel's moment has it.
+    let (tx, mut rx) = oneshot::channel();
+    arm_and_emit(state, &events, &item(&paths), tx);
+
+    assert!(matches!(rx.try_recv(), Err(oneshot::error::TryRecvError::Closed)));
+    assert!(events.conflicts.lock_ignore_poison().is_empty());
+    assert!(!state.conflict_slot.is_awaiting());
+}
