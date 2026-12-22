@@ -1295,6 +1295,10 @@
   "@aboutThis.verdict.given.firstPage": {
     "sourceHash": "15b0aab"
   },
+  "aboutThis.verdict.given.sheetRows": "From the card’s facts, the sheet names, and the first rows.",
+  "@aboutThis.verdict.given.sheetRows": {
+    "sourceHash": "111431f"
+  },
   "aboutThis.verdict.given.entryNames": "Op basis van de feiten op de kaart en de namen van de eerste bestanden erin.",
   "@aboutThis.verdict.given.entryNames": {
     "sourceHash": "b32f391"

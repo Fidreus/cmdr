@@ -1077,6 +1077,14 @@
   "@askCmdr.gate.cloudOff.openSettings": {
     "sourceHash": "973a020"
   },
+  "askCmdr.gate.consentChanged.title": "Cloud AI needs your consent to slight changes",
+  "@askCmdr.gate.consentChanged.title": {
+    "sourceHash": "4463d05"
+  },
+  "askCmdr.gate.consentChanged.body": "{platform, select, windows {Cmdr can now look into some docs. Pls see what changed in Settings, and turn cloud AI back on there.} linuxGnome {Cmdr can now look into some docs. Pls see what changed in Preferences, and turn cloud AI back on there.} linuxKde {Cmdr can now look into some docs. Pls see what changed in Configure Cmdr, and turn cloud AI back on there.} other {Cmdr can now look into some docs. Pls see what changed in Settings, and turn cloud AI back on there.}}",
+  "@askCmdr.gate.consentChanged.body": {
+    "sourceHash": "2887258"
+  },
   "askCmdr.forget.title": "Quên mọi thứ Cmdr đang nhớ về bạn?",
   "@askCmdr.forget.title": {
     "sourceHash": "e83c997"

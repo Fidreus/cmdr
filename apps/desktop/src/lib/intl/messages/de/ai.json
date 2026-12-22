@@ -239,6 +239,26 @@
   "@ai.cloudConsent.turnOffAnyTime": {
     "sourceHash": "464c39f"
   },
+  "ai.cloudConsent.changed.documents.title": "Cloud AI is off because the terms had a slight change",
+  "@ai.cloudConsent.changed.documents.title": {
+    "sourceHash": "37d54b7"
+  },
+  "ai.cloudConsent.changed.documents.body": "The terms are 99% the same as the version you agreed to earlier. The only update is that the agent may now look into spreadsheets, docs, and presentations, to help you better organize them, etc. If that’s OK with you, turn cloud AI back on.",
+  "@ai.cloudConsent.changed.documents.body": {
+    "sourceHash": "dcc43c5"
+  },
+  "ai.cloudConsent.changed.fileFacts.title": "Cloud AI is off because of terms changes",
+  "@ai.cloudConsent.changed.fileFacts.title": {
+    "sourceHash": "36146a5"
+  },
+  "ai.cloudConsent.changed.fileFacts.body": "The terms are 99% the same as the version you agreed to earlier. The only update is that the agent may now look up info about your files, like where you downloaded them, who signed them, git status, and docs content. If that’s OK with you, turn cloud AI back on.",
+  "@ai.cloudConsent.changed.fileFacts.body": {
+    "sourceHash": "27147dd"
+  },
+  "ai.cloudConsent.changed.several.body": "Quite a few things have changed since the version you agreed to earlier. Have a look at the list below, and if it’s OK with you, turn cloud AI back on.",
+  "@ai.cloudConsent.changed.several.body": {
+    "sourceHash": "c559ee9"
+  },
   "ai.cloudConsent.notSaved": "Cmdr konnte deine Auswahl nicht speichern. Erneut versuchen?",
   "@ai.cloudConsent.notSaved": {
     "sourceHash": "6bd80e9"

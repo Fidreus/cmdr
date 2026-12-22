@@ -135,7 +135,7 @@ describe('the notice for people whose earlier acceptance a new version outdated'
   }
   const fileFactsAndDocuments = {
     title: 'Cloud AI is off because of terms changes',
-    body: 'The terms are 99% the same as the version you agreed to earlier. The only update is that the agent may now look up info about your files, like where you downloaded it, who signed it, git status, and docs content. If that’s OK with you, turn cloud AI back on.',
+    body: 'The terms are 99% the same as the version you agreed to earlier. The only update is that the agent may now look up info about your files, like where you downloaded them, who signed them, git status, and docs content. If that’s OK with you, turn cloud AI back on.',
   }
   const several = {
     title: 'Cloud AI is off because of terms changes',

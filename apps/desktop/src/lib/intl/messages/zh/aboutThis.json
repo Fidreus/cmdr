@@ -1287,6 +1287,10 @@
   "@aboutThis.verdict.given.firstPage": {
     "sourceHash": "15b0aab"
   },
+  "aboutThis.verdict.given.sheetRows": "From the card’s facts, the sheet names, and the first rows.",
+  "@aboutThis.verdict.given.sheetRows": {
+    "sourceHash": "111431f"
+  },
   "aboutThis.verdict.given.entryNames": "依据卡片上的信息和里面前几个文件的名称。",
   "@aboutThis.verdict.given.entryNames": {
     "sourceHash": "b32f391"
