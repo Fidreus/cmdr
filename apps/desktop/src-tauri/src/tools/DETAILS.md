@@ -1768,6 +1768,11 @@ symbol pick the base (`MiB` = 1,048,576, `MB` = 1,000,000, a bare `KB` = 1,000),
 size goes through it: `search`'s `sizeMin` / `sizeMax` and the search AI's `>50mb` / `>2gib` bounds. The selection AI writes
 raw bytes, so its prompt teaches the same split.
 
+**`exact` on `list_dir`, `search`, and `operations_list` changes nothing in the JSON**, which always holds both forms.
+The in-app model reads compact rows with the spoken form alone (`../agent/compact/mod.rs`), and `exact: true` keeps the
+raw numbers in them. ❌ Never let a tool's raw numbers leave the compact rows without the parameter:
+`raw_numbers_leave_only_where_exact_brings_them_back` holds the two together.
+
 ### The remainder: what the page didn't show
 
 A paged listing can say what the rows it left out add up to: `{ count, bytes, human, isApproximate }`, where `count` is

@@ -76,7 +76,7 @@ pub(crate) use subject::SubjectSpec;
 pub use table::ToolId;
 use table::table_tools;
 #[cfg(test)]
-use table::tool_schema;
+pub(crate) use table::tool_schema;
 pub(crate) use table::{execute_tool, get_all_tools, tool_access, tool_load, tool_offered, validate_params};
 #[cfg(test)]
 pub(crate) use table::{tool_needs, tool_reach, tools_listed};

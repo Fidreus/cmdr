@@ -12,6 +12,7 @@
 //!   drive index, and the acceptance-rate metric).
 //! - `memory`: the Markdown folder the agent writes about the user, jailed and capped.
 //! - `line`: what the rail's tool line says about a call.
+//! - `compact`: tool results as the model reads them, in fewer tokens than the stored JSON.
 //! - `tool_gate`: the gated dispatch into `crate::tools`, the one choke point for an agent call.
 //! - `chat`: the chat runtime and the pure context-assembly core.
 //!
@@ -19,6 +20,7 @@
 
 pub mod activity;
 pub mod chat;
+pub mod compact;
 pub mod line;
 pub mod llm;
 pub mod memory;
