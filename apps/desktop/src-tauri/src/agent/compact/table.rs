@@ -50,9 +50,12 @@ impl Writer {
             match value.as_array() {
                 Some(places) if NAMED_LISTS.contains(&key.as_str()) => {
                     let shown = &places[..places.len().min(MAX_NAMED_PLACES)];
-                    out.insert(key.clone(), Value::Array(shown.to_vec()));
-                    if shown.len() < places.len() {
-                        out.insert(format!("{key}LeftOut"), json!(places.len() - shown.len()));
+                    // A copy carries lists of its own, held to the same rules.
+                    let shown: Vec<Value> = shown.iter().map(|place| self.value("", place)).collect();
+                    let left_out = places.len() - shown.len();
+                    out.insert(key.clone(), Value::Array(shown));
+                    if left_out > 0 {
+                        out.insert(format!("{key}LeftOut"), json!(left_out));
                     }
                 }
                 _ => {

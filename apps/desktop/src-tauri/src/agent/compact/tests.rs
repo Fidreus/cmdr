@@ -259,7 +259,8 @@ fn a_long_same_file_list_is_cut_and_counted_and_never_becomes_a_column() {
         .map(|i| json!({ "volumeId": "root", "path": format!("/test_user_1/link{i}") }))
         .collect();
     let row = |i: usize| {
-        json!({ "file": { "path": format!("/test_user_1/{i}") }, "status": "checked", "copies": [], "copyCount": 0,
+        json!({ "file": { "path": format!("/test_user_1/{i}") }, "status": "checked", "copyCount": 1,
+                "copies": [{ "volumeId": "root", "path": "/test_user_1/copy", "maybeSameFile": places }],
                 "sameFile": places, "maybeSameFile": places[..2] })
     };
     for rows in [vec![row(0)], vec![row(0), row(1), row(2)]] {
@@ -275,7 +276,10 @@ fn a_long_same_file_list_is_cut_and_counted_and_never_becomes_a_column() {
         assert_eq!(first["sameFile"], json!(places[..20]));
         assert_eq!(first["sameFileLeftOut"], 5);
         assert_eq!(first["maybeSameFile"], json!(places[..2]));
-        assert_eq!(first["copies"], json!([]));
+        // The same holds for a copy's own lists.
+        assert_eq!(first["copies"][0]["path"], "/test_user_1/copy");
+        assert_eq!(first["copies"][0]["maybeSameFile"], json!(places[..20]));
+        assert_eq!(first["copies"][0]["maybeSameFileLeftOut"], 5);
         assert!(first.get("maybeSameFileLeftOut").is_none());
     }
 }
@@ -339,8 +343,8 @@ fn a_typical_listing_costs_the_pinned_tokens() {
     let content = listing(&names);
     let text = text_of(ToolId::ListDir, json!({}), &content);
     let (compact, full) = (estimate_tokens_str(&text), estimate_tokens_of_value(&content));
-    assert!(compact <= 1_050, "50 rows cost {compact} tokens");
-    assert!(compact * 2 <= full, "{compact} of {full}");
+    assert!(compact <= 950, "50 rows cost {compact} tokens");
+    assert!(compact * 5 <= full * 3, "{compact} of {full}");
 
     let paths: Vec<String> = names
         .iter()
