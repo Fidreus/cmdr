@@ -7,7 +7,7 @@
 2. In `mod.rs`, declare `const NAME: PromptFile = prompt!("<name>");` and one typed function calling
    `render(&NAME, &[("var", value), …])`. Callers use the function, never `render`.
 3. `pnpm check prompt-lint`, then the tests that pin the prompt's rules (put them beside its caller, the way
-   `../chat/system_prompt.rs` pins the system prompt).
+   `../chat/system_prompt/tests.rs` pins the system prompt).
 
 ## Decisions
 
@@ -36,6 +36,12 @@
   your Desktop first.", "Next, the contents of vo-test."). Cost: about 31 tokens of prefix. The fixed overhead
   re-measured at 2,114 (system) + 4,275 (declarations) = 6,389 against the then-pinned 6,263, inside `cost_tests.rs`'s ±10%.
 
+- **Decision: a cleanup stages a labeled guess before it asks.** Why: a live "clean up my Downloads" on Opus 5.6
+  (2026-12-21) accounted for all 203 items but staged 106 and returned 87 as questions, most with an obvious best guess
+  (manuals beside a manuals folder, press articles). Every group waits for approval and a move can be undone, so a wrong
+  guess costs a click where a question costs a decision. The guess is bounded: only into a folder the model has listed,
+  said to be a guess in the rationale, and never about whether a file is a duplicate. The effect of the new wording isn't
+  measured live yet.
 - **Decision: the card verdict has two whole prompt files, not one with a conditional.** Why: whether the model words
   what removing an item would cost is the one place it can hand out a green light, and the verdict eval decides it per
   model class. Two static files keep each byte-identical (cacheable) and reviewable as the text that ships;

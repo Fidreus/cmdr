@@ -235,7 +235,12 @@ fn the_choice_is_keyed_by_provider_and_model() {
 fn a_high_effort_on_a_32k_window_leaves_the_prompt_a_working_budget() {
     let high = resolve_effort(&claude(), EffortChoice::Level(EffortLevel::High), None);
     let reply = fit_reply_to_window(high.max_output_tokens, Some(32_768));
-    assert_eq!(reply, AGENT_MAX_OUTPUT_TOKENS);
+    // The prefix plus a paged result needs a little more than the base slot leaves here, so the
+    // reply gives up a few hundred tokens of it and stays close to full size.
+    assert!(
+        (11_000..=AGENT_MAX_OUTPUT_TOKENS).contains(&reply),
+        "the reply stays near its base slot: {reply}"
+    );
     let prompt = (32_768 - reply as usize) * 85 / 100;
     assert!(
         prompt >= MIN_CLOUD_PROMPT_TOKENS,
