@@ -279,6 +279,17 @@ func (data *RepoFingerprintData) Touches(def *CheckDefinition, paths []string) b
 	return false
 }
 
+// ChangesSubject reports whether any of paths is what an `OffBranchRuns` check is
+// about (its `BranchSubject`).
+func (c *CheckDefinition) ChangesSubject(paths []string) bool {
+	for _, p := range paths {
+		if matchesAny(p, c.BranchSubject) {
+			return true
+		}
+	}
+	return false
+}
+
 // BranchChangedPaths is `StrictBranchBase` and every path the branch changed
 // since: committed, staged, dirty, and untracked, a move counting as both paths.
 // The Rust test scope reads the same list (`changedPathsSince`).

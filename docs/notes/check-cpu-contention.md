@@ -203,9 +203,11 @@ seconds) and `rustdoc` 2 min 14 s (270 CPU seconds). So about 40% was contention
 - **32 third-party crates rebuild**: nothing runs the lanes in the main clone, so its `target/` last held their
   artifacts on 2026-12-18, before `Cargo.lock` moved.
 
-The first is cheap and the second isn't. With current artifacts and every `.rs` file freshly touched (the same tree on a
-quiet Mac, load 3-6, 8 jobs), `clippy` took 35 s (workspace 21 s, shipped app 14 s) and the test build 40 s, because the
-incremental caches still apply. So most of the slow first run is the old artifacts, plus contention.
+How they split isn't measured. With current artifacts and every `.rs` file freshly touched (the same tree on a quiet
+Mac, load 3-6, 8 jobs), `clippy` took 35 s (workspace 21 s, shipped app 14 s) and the test build 40 s, because the
+incremental caches still apply there. ❗ They don't in a new worktree: rustc drops incremental state from another
+working directory, so a first run compiles our crates in full (`scripts/worktree-hooks/DETAILS.md` § "The target seed",
+which also covers how new worktrees get current third-party artifacts).
 
 ### Restoring the main clone's mtimes is unsafe, and saves little
 

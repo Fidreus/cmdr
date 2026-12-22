@@ -93,6 +93,11 @@ var frontendCatches = []string{
 	"desktop-svelte-e2e-linux-typecheck",
 }
 
+// slowLanes are the ones `--include-slow` is for, and nightlyHunts the slow lanes CI runs for
+// every branch, which a scoped `--include-slow` leaves to it.
+var slowLanes = []string{"desktop-svelte-e2e-playwright", "desktop-svelte-e2e-linux", "desktop-rust-disk-images", "desktop-rust-tests-linux"}
+var nightlyHunts = []string{"desktop-rust-miri", "desktop-rust-shuttle"}
+
 func fastLanes() []string {
 	return ids(applyLaneFilters(checks.AllChecks, &cliFlags{fast: true}))
 }
@@ -162,12 +167,84 @@ func TestExplicitRunsAreNeverScoped(t *testing.T) {
 	dir := branchRepo(t, map[string]string{"docs/a.md": "a"})
 	changeFile(t, dir, "docs/a.md", "b")
 	expectLanes(t, runLanes(t, dir, "--all"), slices.Concat(rustCatches, frontendCatches, []string{fixtureLane}), nil)
-	expectLanes(t, runLanes(t, dir, "--include-slow"), slices.Concat(rustCatches, []string{fixtureLane, "desktop-svelte-e2e-playwright"}), nil)
+	expectLanes(t, runLanes(t, dir, "--all"), []string{"osv-scanner", "website-docker-build", "desktop-bundle-size"}, nil)
+	expectLanes(t, runLanes(t, dir, "--all", "--include-slow"), slices.Concat(rustCatches, slowLanes, nightlyHunts, []string{fixtureLane}), nil)
+	expectLanes(t, runLanes(t, dir, "--only-slow"), slices.Concat(slowLanes, nightlyHunts), nil)
+	expectLanes(t, runLanes(t, dir, "rust", "--include-slow"), slices.Concat(nightlyHunts, []string{fixtureLane, "desktop-rust-disk-images"}), nil)
+	expectLanes(t, runLanes(t, dir, "miri", "docker-build"), []string{"desktop-rust-miri", "website-docker-build"}, nil)
 	expectLanes(t, runLanes(t, dir, "rust"), []string{"desktop-rust-tests", "desktop-rust-clippy", fixtureLane}, []string{"desktop-rust-clippy-windows"})
 	expectLanes(t, runLanes(t, dir, "rust-tests"), []string{"desktop-rust-tests"}, nil)
 	expectLanes(t, runLanes(t, dir, "--ci"), []string{"desktop-rust-tests", "desktop-svelte-check-ts6"}, []string{"desktop-rust-clippy-windows"})
 	if got, want := runLanes(t, dir, "--fast"), fastLanes(); !slices.Equal(got, want) {
 		t.Errorf("--fast changed: got %v, want %v", got, want)
+	}
+}
+
+// `--include-slow` narrows to the branch like the plain run, and adds the slow lanes it can
+// affect, the ones that start Docker stacks included.
+func TestIncludeSlowIsScopedToTheBranch(t *testing.T) {
+	base := map[string]string{"docs/a.md": "a", "crates/cmdr-fs/src/lib.rs": "a"}
+	t.Run("docs", func(t *testing.T) {
+		dir := branchRepo(t, base)
+		changeFile(t, dir, "docs/a.md", "b")
+		expectLanes(t, runLanes(t, dir, "--include-slow"), fastLanes(), slices.Concat(rustCatches, slowLanes, nightlyHunts, []string{fixtureLane}))
+	})
+	t.Run("Rust", func(t *testing.T) {
+		dir := branchRepo(t, base)
+		changeFile(t, dir, "crates/cmdr-fs/src/lib.rs", "b")
+		expectLanes(t, runLanes(t, dir, "--include-slow"), slices.Concat(rustCatches, slowLanes, []string{fixtureLane}),
+			slices.Concat(nightlyHunts, []string{"desktop-svelte-tests", "desktop-svelte-check", "website-build"}))
+	})
+	t.Run("nothing to scope to", func(t *testing.T) {
+		expectLanes(t, runLanes(t, branchRepo(t, base), "--include-slow"), slices.Concat(rustCatches, slowLanes, nightlyHunts), nil)
+	})
+}
+
+// A lane that runs elsewhere joins a branch's run only when the branch changes what the
+// lane is about, not on any edit its inputs hold.
+func TestOffBranchLanesRunForTheirOwnSubject(t *testing.T) {
+	cases := []struct {
+		path           string
+		want, unwanted []string
+	}{
+		{"scripts/check/runner.go", nil, []string{"osv-scanner", "website-docker-build", "desktop-bundle-size"}},
+		{"apps/desktop/src/lib/x.ts", nil, []string{"osv-scanner", "website-docker-build", "desktop-bundle-size"}},
+		{"apps/website/src/pages/index.astro", []string{"website-build"}, []string{"website-docker-build"}},
+		{"apps/website/Dockerfile", []string{"website-docker-build"}, []string{"osv-scanner", "desktop-bundle-size"}},
+		{".dockerignore", []string{"website-docker-build"}, nil},
+		{"crates/cmdr-fs/Cargo.toml", nil, []string{"osv-scanner"}},
+		{"fuzz/Cargo.lock", []string{"osv-scanner"}, []string{"website-docker-build"}},
+		{"pnpm-lock.yaml", []string{"osv-scanner", "website-docker-build", "desktop-bundle-size"}, nil},
+		{"apps/desktop/vite.config.js", []string{"desktop-bundle-size"}, []string{"website-docker-build"}},
+	}
+	for _, c := range cases {
+		t.Run(c.path, func(t *testing.T) {
+			dir := branchRepo(t, map[string]string{"README.md": "x"})
+			changeFile(t, dir, c.path, "changed")
+			expectLanes(t, runLanes(t, dir), c.want, c.unwanted)
+		})
+	}
+}
+
+// A lane left out although the branch touches its inputs is named, with where it runs: a
+// green run must not read as if it had covered it.
+func TestOffBranchNoticeSaysWhereEachLaneRuns(t *testing.T) {
+	defs := []checks.CheckDefinition{
+		{ID: "touched", OffBranchRuns: "nightly"},
+		{ID: "untouched", OffBranchRuns: "nightly"},
+		{ID: "subject", OffBranchRuns: "nightly", BranchSubject: []string{"a.lock"}},
+		{ID: "plain"},
+	}
+	change := &branchChange{paths: []string{"a.lock"}, touches: func(def *checks.CheckDefinition) bool { return def.ID != "untouched" }}
+	rest, left := splitOffBranchLanes(defs, change)
+	if want := []string{"subject", "plain"}; !slices.Equal(ids(rest), want) {
+		t.Errorf("kept %v, want %v", ids(rest), want)
+	}
+	if want := []string{"touched"}; !slices.Equal(ids(left), want) {
+		t.Errorf("named %v as left out, want %v", ids(left), want)
+	}
+	if got := offBranchNotice(left); !strings.Contains(got, "touched (nightly)") {
+		t.Errorf("the notice doesn't say where the lane runs: %q", got)
 	}
 }
 
@@ -213,7 +290,7 @@ func TestWithFixturesAddsTheFixtureLane(t *testing.T) {
 
 func TestScopeFlagsRefuseWhatDoesntGoTogether(t *testing.T) {
 	for _, args := range [][]string{
-		{"--with-fixtures", "--all"}, {"--with-fixtures", "rust"}, {"--with-fixtures", "--fast"}, {"--with-fixtures", "--ci"},
+		{"--with-fixtures", "--all"}, {"--with-fixtures", "rust"}, {"--with-fixtures", "--fast"}, {"--with-fixtures", "--include-slow"}, {"--with-fixtures", "--ci"},
 		{"--all", "--fast"}, {"--all", "--only-slow"}, {"--all", "--pre-release"}, {"pre-land"},
 	} {
 		if _, err := parseFlags(args); err == nil {

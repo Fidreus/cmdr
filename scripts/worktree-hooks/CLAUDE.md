@@ -5,9 +5,10 @@ a project can warm or hand back its own caches without the scripts knowing anyth
 
 ## Module map
 
-- `pre-create`: prunes the main clone's `target/` (`scripts/check/targetprune/`; not for a light worktree, which clones
-  none), then refuses a new worktree while the disk has under 70 GiB free (5 for a light one; `--force` warns and
-  allows).
+- `pre-create`: prunes the main clone's `target/` (`scripts/check/targetprune/`; not for a light worktree), clears seed
+  leftovers, then refuses a new worktree under 70 GiB free disk (5 for a light one; `--force` warns and allows).
+- `target-seed`: keeps a landed worktree's third-party Rust artifacts as the seed new worktrees clone
+  (`scripts/check/targetseed/`). It has verbs, unlike the others.
 - `post-create`: copies the translator screenshots in from the main clone (`apps/desktop/scripts/screenshot-store.ts`).
   ❌ No Linux volume seed here: a worktree's first Linux lane run seeds its own, so idle worktrees cost no volume.
 - `pre-remove`: hands the worktree's cached check passes that hold for the main clone's tree back to its cache
@@ -25,6 +26,10 @@ a project can warm or hand back its own caches without the scripts knowing anyth
   installed in it since. `post-create` runs in the background warming stage, while `.warming-worktree` still blocks
   builds. `pre-remove` runs before anything is deleted, and may run even when the teardown then refuses (uncommitted
   work), so it must copy, never move or delete what the worktree still owns.
+- **`target-seed <verb> <worktree> <main clone> [<path>]`** is the exception to the lines above and below: `take` (after
+  the refusal checks, right before git deletes the worktree) MOVES `target/` out and prints where, `give-back` undoes it
+  when git refuses after all, `keep` builds the seed detached, and `clone` fills a new worktree's `target/`. Exit 3 is
+  "declined"; on any non-zero, the caller does what it did before seeds.
 - **Exit**: 0 for done, nothing to do, AND skipped (no Docker, a build holding the cache). Non-zero means it broke; the
   caller prints one line and carries on. ❌ A hook never fails worktree creation or teardown, except `pre-create`, whose
   non-zero exit IS the refusal (and which must allow under `NEW_WORKTREE_FORCE=yes`).
@@ -33,6 +38,8 @@ a project can warm or hand back its own caches without the scripts knowing anyth
 
 ## Must-knows
 
+- ❌ **Never let a unit of our own crates (or `vendor/`) into the seed**, and never restore source mtimes: a test then
+  reads another checkout's fixture and passes. `TestAWholeTargetCopyDoesReadGreenForAnEdit` shows it.
 - **"Merged", for the Linux volume, is git ancestry plus a clean worktree**, never the teardown's `--force`: an rlib
   built from an uncommitted edit would pass as fresh next to the main clone's older copy of that file.
 - **Copies are btrfs reflinks** (15 GB in ~1 s, ~0 new disk). ❌ Don't fall back to a plain copy: it'd put minutes of

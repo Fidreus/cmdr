@@ -165,9 +165,8 @@ func TestRunnerCoreCoversWhatTheExecutorReaches(t *testing.T) {
 	offTheRunPath := map[string]string{
 		"NightlyToolchain":    "printed by `--print-nightly` for CI's toolchain install; no check run touches it",
 		"CargoModulesVersion": "printed by `--print-cargo-modules-version` for CI's cargo-modules install; no check run touches it",
-		// The nextest lanes read it through `EnsureCargoNextest`, in the same file.
-		"NextestVersion":   "printed by `--print-nextest-version` for CI's cache warmer; no check run touches it",
-		"CargoFuzzVersion": "printed by `--print-cargo-fuzz-version` for the write-sequences job's cargo-fuzz install; no check run touches it",
+		"EnsureCargoNextest":  "`--install-nextest` installs the pin for CI's Windows tests and exits; the nextest lanes reach it through their own `Run`, so they fingerprint `tool-install.go`",
+		"CargoFuzzVersion":    "printed by `--print-cargo-fuzz-version` for the write-sequences job's cargo-fuzz install; no check run touches it",
 		// The lanes read the value it prints through `rustTestScopeFromEnv`, in the same file, so
 		// every lane that honors the scope already fingerprints it.
 		"ComputeRustTestScope": "printed by `--print-rust-test-scope` for CI and set by a branch-scoped run; only the Rust test lanes read the value, and they fingerprint both the value and this file",
@@ -497,15 +496,15 @@ func contains(files []string, want string) bool {
 // narrowed pass under the full key, and a later full run would trust it.
 func TestRustTestScopeLanesDeclareIt(t *testing.T) {
 	_, idx := runnerSourcesForTest(t)
-	const nextestLane = "scripts/check/checks/rust-test-build.go"
+	const scopeFile = "scripts/check/checks/rust-test-scope-env.go"
 	// These read the registry as data, and it names every check's `Run`.
 	registryReaders := map[string]bool{"ci-coverage": true, "workspace-member-coverage": true}
 	for _, def := range AllChecks {
 		if registryReaders[def.ID] {
 			continue
 		}
-		if reads := slices.Contains(idx.For(def.ID), nextestLane); reads != def.TakesRustTestScope {
-			t.Errorf("%s: reaches runNextestLane = %v, TakesRustTestScope = %v", def.ID, reads, def.TakesRustTestScope)
+		if reads := slices.Contains(idx.For(def.ID), scopeFile); reads != def.TakesRustTestScope {
+			t.Errorf("%s: reaches the Rust test scope = %v, TakesRustTestScope = %v", def.ID, reads, def.TakesRustTestScope)
 		}
 	}
 }

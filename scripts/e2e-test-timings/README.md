@@ -1,7 +1,7 @@
 # E2E test timings
 
 Per-test wall-clock comparison for the desktop Playwright E2E suite. Reads the JSON reports Playwright already produces
-during normal `--include-slow` runs and emits a sortable table showing macOS vs Linux duration per test.
+on every run of the two E2E lanes and emits a sortable table showing macOS vs Linux duration per test.
 
 Built to answer: "Which E2E tests are disproportionately slow on Linux Docker?" — the answer points at where polling
 timeouts, magic sleeps, or Docker-friendly rewrites would pay off most.
@@ -14,7 +14,7 @@ The same reports feed the automated per-test duration flagger in the check runne
 Run the E2E suites at least once so the JSON reports exist on disk:
 
 ```sh
-pnpm check --include-slow
+pnpm check desktop-e2e-playwright desktop-e2e-linux
 ```
 
 This produces, on the host:

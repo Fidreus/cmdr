@@ -58,17 +58,6 @@ concurrency:
     'land') && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# The Rust caches (`rust-cache` in the Rust jobs) save only from `main`; a PR run restores
-# `main`'s entry and saves nothing. Each entry is ~1–2 GB against the repo's 10 GB ceiling, and
-# per-PR saves kept it over the line, so LRU evicted entries within minutes and nearly every PR
-# run built cold (2026-10-20, PR #593). `ci-upkeep.yml`'s `warm-rust-*` jobs keep `main`'s
-# entries current, after this workflow finishes, so upkeep can't turn a `main` run red.
-# The E2E lane's Cargo + target cache follows the same switch (`warm-e2e-linux-cache` there).
-# Named so it doesn't start with `RUST` or `CARGO`: rust-cache hashes env vars with those
-# prefixes into its key. The lane files restate it (a called workflow doesn't inherit `env`).
-env:
-  SAVE_RUST_CACHE: ${{ github.ref == 'refs/heads/main' }}
-
 jobs:
   # ===========================================
   # Determine which jobs to run based on changed files

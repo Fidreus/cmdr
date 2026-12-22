@@ -43,7 +43,7 @@ type cliFlags struct {
 	appNames          []string
 	checkNames        []string
 	ciMode            bool
-	includeSlow       bool
+	includeSlow       bool // add the slow lanes (scoped to the branch unless `all`)
 	onlySlow          bool
 	fast              bool
 	preRelease        bool // run only the IsPreRelease checks (before a release tag, and nightly in CI)
@@ -60,7 +60,7 @@ type cliFlags struct {
 	docsGraph         bool   // render the doc-discoverability tree (rooted at AGENTS.md) and exit
 	printNightly      bool   // print the pinned nightly toolchain (used by CI) and exit
 	printCargoModules bool   // print the pinned cargo-modules version (used by CI) and exit
-	printNextest      bool   // print the pinned cargo-nextest version (used by CI) and exit
+	installNextest    bool   // install the pinned cargo-nextest (used by CI) and exit
 	printCargoFuzz    bool   // print the pinned cargo-fuzz version (used by CI) and exit
 	// print the CMDR_RUST_TEST_SCOPE value for the change since this ref ("-": paths on stdin) and exit
 	printRustTestScope string
@@ -302,11 +302,11 @@ func parseFlags(args []string) (*cliFlags, error) {
 		checkNames        stringSlice
 		ciMode            = fs.Bool("ci", false, "Disable auto-fixing (for CI)")
 		verbose           = fs.Bool("verbose", false, "Print a line per check instead of the collapsed summary")
-		includeSlow       = fs.Bool("include-slow", false, "Include slow checks (excluded by default)")
+		includeSlow       = fs.Bool("include-slow", false, "Add the slow lanes the branch can affect (every slow lane with --all)")
 		onlySlow          = fs.Bool("only-slow", false, "Run only slow checks")
 		fast              = fs.Bool("fast", false, "Run only the curated fast pre-commit check set")
 		preRelease        = fs.Bool("pre-release", false, "Run only the pre-release gates (release.sh runs them before tagging)")
-		all               = fs.Bool("all", false, "Run every default lane, not only those the branch can affect")
+		all               = fs.Bool("all", false, "Run every lane, not only those the branch can affect (slow ones with --include-slow)")
 		withFixtures      = fs.Bool("with-fixtures", false, "Add the Docker fixture lane to a branch-scoped run, for the crates the branch touches")
 		failFast          = fs.Bool("fail-fast", false, "Stop on first failure")
 		noLog             = fs.Bool("no-log", false, "Disable CSV stats logging")
@@ -318,7 +318,7 @@ func parseFlags(args []string) (*cliFlags, error) {
 		docsGraph         = fs.Bool("docs-graph", false, "Render the doc-discoverability tree (CLAUDE.md / DETAILS.md / docs, rooted at AGENTS.md) and exit")
 		printNightly      = fs.Bool("print-nightly", false, "Print the pinned nightly toolchain cargo-udeps runs on, and exit")
 		printCargoModules = fs.Bool("print-cargo-modules-version", false, "Print the pinned cargo-modules version module-cycles runs on, and exit")
-		printNextest      = fs.Bool("print-nextest-version", false, "Print the pinned cargo-nextest version the test lanes run on, and exit")
+		installNextest    = fs.Bool("install-nextest", false, "Install the pinned cargo-nextest the test lanes run on, unless it's there, and exit")
 		printCargoFuzz    = fs.Bool("print-cargo-fuzz-version", false, "Print the pinned cargo-fuzz version the fuzz lane runs on, and exit")
 		printRustScope    = fs.String("print-rust-test-scope", "", "Print the Rust test scope (CMDR_RUST_TEST_SCOPE) for the change since this ref, or for the paths on stdin with -, and exit")
 		printHostArgs     = fs.Bool("print-host-cargo-args", false, "Print the package selection and features every host cargo lane passes, one argument per line, and exit")
@@ -377,7 +377,7 @@ func parseFlags(args []string) (*cliFlags, error) {
 		docsGraph:          *docsGraph,
 		printNightly:       *printNightly,
 		printCargoModules:  *printCargoModules,
-		printNextest:       *printNextest,
+		installNextest:     *installNextest,
 		printCargoFuzz:     *printCargoFuzz,
 		printRustTestScope: *printRustScope,
 		printHostCargoArgs: *printHostArgs,
@@ -686,11 +686,11 @@ func showUsage() {
 	fmt.Println("    --ci                     Disable auto-fixing (for CI)")
 	fmt.Println("    --allow-main, -m         Allow running in the main clone instead of a worktree")
 	fmt.Println("    -v, --verbose            Print a line per check and every output whole, uncapped (--ci implies it)")
-	fmt.Println("    --include-slow           Include slow checks (excluded by default)")
-	fmt.Println("    --only-slow              Run only slow checks")
+	fmt.Println("    --include-slow           Add the slow lanes the branch can affect (with --all: every slow lane)")
+	fmt.Println("    --only-slow              Run only the slow checks, all of them")
 	fmt.Println("    --fast                   Run only the curated fast pre-commit check set")
 	fmt.Println("    --pre-release            Run only the pre-release gates (release.sh runs them before tagging)")
-	fmt.Println("    --all                    Run every default lane, not only those the branch can affect")
+	fmt.Println("    --all                    Run every lane, not only those the branch can affect (slow ones with --include-slow)")
 	fmt.Println("    --with-fixtures          Add the Docker fixture lane to a branch-scoped run, for the branch's crates")
 	fmt.Println("    --fresh                  Bypass the input-fingerprint cache: run everything selected, then refresh it")
 	fmt.Println("                             (named checks run fresh anyway, except svelte-tests-related and eslint-typecheck-*)")
@@ -702,7 +702,7 @@ func showUsage() {
 	fmt.Println("    --docs-graph             Render the doc-discoverability tree (rooted at AGENTS.md) and exit")
 	fmt.Println("    --print-nightly          Print the pinned nightly toolchain cargo-udeps runs on, and exit")
 	fmt.Println("    --print-cargo-modules-version  Print the pinned cargo-modules version module-cycles runs on, and exit")
-	fmt.Println("    --print-nextest-version  Print the pinned cargo-nextest version the test lanes run on, and exit")
+	fmt.Println("    --install-nextest        Install the pinned cargo-nextest the test lanes run on, unless it's there, and exit")
 	fmt.Println("    --print-cargo-fuzz-version  Print the pinned cargo-fuzz version the fuzz lane runs on, and exit")
 	fmt.Println("    --print-rust-test-scope REF  Print which crates' Rust tests the change since REF can affect (- reads paths from stdin), and exit")
 	fmt.Println("    --print-host-cargo-args  Print the package selection and features every host cargo lane passes, one per line, and exit")
@@ -721,7 +721,7 @@ func showUsage() {
 	fmt.Println("    pnpm check clippy rustfmt        # Run several checks")
 	fmt.Println("    pnpm check rust                  # Run the Rust group")
 	fmt.Println("    pnpm check website -v            # Run website checks, one line per check")
-	fmt.Println("    pnpm check --include-slow        # Include slow checks")
+	fmt.Println("    pnpm check --include-slow        # The same, plus the slow lanes the branch can affect (E2E)")
 	fmt.Println("    pnpm check --fast                # Pre-commit lane (fastest)")
 	fmt.Println("    pnpm check --ci --fail-fast      # CI mode, stop on first failure")
 	fmt.Println()

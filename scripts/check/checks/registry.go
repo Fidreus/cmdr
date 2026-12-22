@@ -91,15 +91,17 @@ var AllChecks = []CheckDefinition{
 		Run:       RunClippyE2EFeatures,
 	},
 	{
-		ID:          "desktop-rust-rustdoc",
-		CpuWeight:   rustdocCores,
-		Nickname:    "rustdoc",
-		DisplayName: "rustdoc links",
-		App:         AppDesktop,
-		Tech:        "🦀 Rust",
-		DependsOn:   []string{"desktop-rust-rustfmt"},
-		Inputs:      rustCompileInputs,
-		Run:         RunRustdoc,
+		ID: "desktop-rust-rustdoc",
+		// It documents the crates the scope names (`desktop-rust-rustdoc-scope.go`).
+		TakesRustTestScope: true,
+		CpuWeight:          rustdocCores,
+		Nickname:           "rustdoc",
+		DisplayName:        "rustdoc links",
+		App:                AppDesktop,
+		Tech:               "🦀 Rust",
+		DependsOn:          []string{"desktop-rust-rustfmt"},
+		Inputs:             rustCompileInputs,
+		Run:                RunRustdoc,
 	},
 	{
 		ID:          "desktop-rust-cargo-deny",
@@ -160,19 +162,20 @@ var AllChecks = []CheckDefinition{
 	},
 	// Miri over the modules whose `unsafe` is pure Rust (`miriTargets`), on the pinned
 	// nightly. About a minute warm, deterministic, and macOS-only, so it's slow-lane:
-	// `--include-slow` runs it locally, and its own macOS job in `slow-checks.yml` runs it
-	// nightly. It builds into `target/miri/`, so it holds no lock on the shared
-	// build directory.
+	// `--only-slow` and `pnpm check miri` run it locally, and its own macOS job in
+	// `slow-checks.yml` runs it nightly. It builds into `target/miri/`, so it holds no lock
+	// on the shared build directory.
 	{
-		ID:          "desktop-rust-miri",
-		CpuWeight:   2,
-		Nickname:    "miri",
-		DisplayName: "Miri (undefined behavior in unsafe Rust)",
-		App:         AppDesktop,
-		Tech:        "🦀 Rust",
-		IsSlow:      true,
-		Inputs:      rustCompileInputs,
-		Run:         RunMiri,
+		ID:            "desktop-rust-miri",
+		CpuWeight:     2,
+		Nickname:      "miri",
+		DisplayName:   "Miri (undefined behavior in unsafe Rust)",
+		App:           AppDesktop,
+		Tech:          "🦀 Rust",
+		IsSlow:        true,
+		OffBranchRuns: "nightly in slow-checks.yml",
+		Inputs:        rustCompileInputs,
+		Run:           RunMiri,
 	},
 	// The Kani proofs (`#[kani::proof]`), each crate's in one `cargo kani` on
 	// Kani's own pinned nightly. Minutes per run, so slow; in CI a job of the
@@ -226,15 +229,16 @@ var AllChecks = []CheckDefinition{
 	// `shuttle` feature, in a private target dir) is what costs, ~2 min warm-ish,
 	// so it's slow: a job of the Rust lane in CI (`rust-lane.yml`), and run when named.
 	{
-		ID:          "desktop-rust-shuttle",
-		CpuWeight:   4,
-		Nickname:    "shuttle",
-		DisplayName: "thread interleavings (Shuttle)",
-		App:         AppDesktop,
-		Tech:        "🦀 Rust",
-		IsSlow:      true,
-		Inputs:      rustCompileInputs,
-		Run:         RunShuttle,
+		ID:            "desktop-rust-shuttle",
+		CpuWeight:     4,
+		Nickname:      "shuttle",
+		DisplayName:   "thread interleavings (Shuttle)",
+		App:           AppDesktop,
+		Tech:          "🦀 Rust",
+		IsSlow:        true,
+		OffBranchRuns: "on every Rust land in rust-lane.yml",
+		Inputs:        rustCompileInputs,
+		Run:           RunShuttle,
 	},
 	{
 		ID: "desktop-rust-module-cycles",
@@ -1460,13 +1464,15 @@ var AllChecks = []CheckDefinition{
 		Run:         RunWebsiteTypecheck,
 	},
 	{
-		ID:          "website-docker-build",
-		CpuWeight:   2,
-		Nickname:    "docker-build",
-		DisplayName: "docker build",
-		App:         AppWebsite,
-		Tech:        "🐳 Docker",
-		DependsOn:   nil,
+		ID:            "website-docker-build",
+		CpuWeight:     2,
+		Nickname:      "docker-build",
+		DisplayName:   "docker build",
+		App:           AppWebsite,
+		Tech:          "🐳 Docker",
+		DependsOn:     nil,
+		OffBranchRuns: "nightly in slow-checks.yml",
+		BranchSubject: websiteDockerSubject,
 		// The install also reads the workspace config and the patch files it names.
 		Inputs: inputs(websiteInputs, websiteDemoInputs, []string{"package.json", "pnpm-workspace.yaml", "patches/**"}),
 		Run:    RunWebsiteDockerBuild,
@@ -1529,8 +1535,15 @@ var AllChecks = []CheckDefinition{
 		// reason to stop a release (`scripts/check/DETAILS.md` § Pre-release lane).
 		IsFast:  false,
 		NotInCI: "warn-only metric; it can never fail, so a CI step would be noise",
-		Inputs:  inputs(svelteInputs, runnerDataInputs("desktop-bundle-size-baseline.json")),
-		Run:     RunDesktopBundleSize,
+		// No workflow runs it, so what usually makes a bundle jump brings it back: a
+		// dependency or the build config. Growth from our own sources shows then too.
+		OffBranchRuns: "warn-only; runs when the frontend's dependencies or build config change",
+		BranchSubject: []string{
+			"pnpm-lock.yaml", "apps/desktop/package.json", "apps/desktop/vite.config.js",
+			"scripts/check/checks/desktop-bundle-size.go", "scripts/check/checks/desktop-bundle-size-baseline.json",
+		},
+		Inputs: inputs(svelteInputs, runnerDataInputs("desktop-bundle-size-baseline.json")),
+		Run:    RunDesktopBundleSize,
 	},
 	{
 		ID:          "website-bundle-size",
@@ -2123,21 +2136,18 @@ var AllChecks = []CheckDefinition{
 		Run:         RunWorkflowsHardening,
 	},
 	{
-		ID:          "osv-scanner",
-		Nickname:    "osv",
-		DisplayName: "osv-scanner (every lockfile)",
-		App:         AppOther,
-		Tech:        "🔒 Security",
-		DependsOn:   nil,
-		CpuWeight:   1,
-		// Every lockfile type osv-scanner reads, plus the per-directory ignore files. A new
-		// lockfile type it learns to read waits for the daily TTL re-run at worst.
-		Inputs: inputs([]string{
-			"**/Cargo.lock", "**/pnpm-lock.yaml", "**/package-lock.json", "**/yarn.lock",
-			"**/go.mod", "**/go.sum", "**/requirements*.txt", "**/osv-scanner.toml",
-		}),
-		CacheTTL: advisoryCacheTTL,
-		Run:      RunOSVScanner,
+		ID:            "osv-scanner",
+		Nickname:      "osv",
+		DisplayName:   "osv-scanner (every lockfile)",
+		App:           AppOther,
+		Tech:          "🔒 Security",
+		DependsOn:     nil,
+		CpuWeight:     1,
+		OffBranchRuns: "daily in advisories.yml",
+		BranchSubject: inputs(lockfileInputs, []string{"scripts/check/checks/osv-scanner.go"}),
+		Inputs:        lockfileInputs,
+		CacheTTL:      advisoryCacheTTL,
+		Run:           RunOSVScanner,
 	},
 	{
 		ID:          "scorecard-local",

@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
@@ -25,6 +24,7 @@ import (
 //   - CONSUME (`rustTestScopeFromEnv`, read by `runNextestLane`): the
 //     `CMDR_RUST_TEST_SCOPE` value becomes a nextest `package(=…)` filterset ANDed
 //     onto the lane's own filter. Unset means everything, which is the default.
+//     Rustdoc documents the same crates (`desktop-rust-rustdoc-scope.go`).
 //
 // ❗ The build stays workspace-wide (`HostCargoLaneArgs`); only the RUN narrows. A
 // `-p` build resolves features differently and thrashes the shared `target/`
@@ -131,22 +131,6 @@ func rustLaneNotRun(err error) (CheckResult, error) {
 		return Skipped(fmt.Sprintf("%s (%s=%s)", errRustTestScopeSelectsNothing, RustTestScopeEnv, rustTestScopeNone)), nil
 	}
 	return CheckResult{}, err
-}
-
-// rustTestScopeFromEnv reads `CMDR_RUST_TEST_SCOPE`. Unset, empty, or "all" is
-// everything. A name that isn't a workspace member fails the lane rather than
-// dropping out quietly: a typo'd crate would otherwise be a crate nobody tests.
-func rustTestScopeFromEnv(rootDir string) (RustTestScope, error) {
-	raw := os.Getenv(RustTestScopeEnv)
-	members, err := WorkspaceMembers(rootDir)
-	if err != nil {
-		return RustTestScope{}, err
-	}
-	names := make([]string, 0, len(members))
-	for _, m := range members {
-		names = append(names, m.Name)
-	}
-	return parseRustTestScope(raw, names)
 }
 
 // parseRustTestScope parses a scope value against the workspace's package names.
@@ -382,6 +366,19 @@ type rustCrateGraph struct {
 	// dependents maps a member to the members that depend on it directly, over
 	// every edge kind (normal, build, dev) and every target.
 	dependents map[string][]string
+	// docDeps maps a member to the members a build of it (not its tests) compiles
+	// directly: normal and build edges, no dev ones.
+	docDeps map[string][]rustCrateDep
+	// features maps a member to the features it declares.
+	features map[string][]string
+}
+
+// rustCrateDep is one member's dependency on another.
+type rustCrateDep struct {
+	name string
+	// renamed says the manifest gives it another name (`package = "…"`), so
+	// `--features <name>/…` doesn't reach it.
+	renamed bool
 }
 
 // cargoMetadataNoDeps is the slice of `cargo metadata --no-deps` JSON read here.
@@ -390,8 +387,14 @@ type cargoMetadataNoDeps struct {
 	Packages      []struct {
 		Name         string `json:"name"`
 		ManifestPath string `json:"manifest_path"`
+		// Features maps each feature to what it turns on; only the names matter here.
+		Features     map[string][]string `json:"features"`
 		Dependencies []struct {
 			Name string `json:"name"`
+			// Kind is null for a normal dependency, else "dev" or "build".
+			Kind string `json:"kind"`
+			// Rename is the name the manifest uses when it isn't the package's.
+			Rename string `json:"rename"`
 			// Path is set for path dependencies only, which is every edge between
 			// two members (a `workspace = true` dep resolves to its path here).
 			Path string `json:"path"`
@@ -418,7 +421,10 @@ func parseRustCrateGraph(raw []byte) (rustCrateGraph, error) {
 	if err := json.Unmarshal(raw, &meta); err != nil {
 		return rustCrateGraph{}, fmt.Errorf("couldn't parse cargo metadata: %w", err)
 	}
-	graph := rustCrateGraph{dirs: map[string]string{}, dependents: map[string][]string{}}
+	graph := rustCrateGraph{
+		dirs: map[string]string{}, dependents: map[string][]string{},
+		docDeps: map[string][]rustCrateDep{}, features: map[string][]string{},
+	}
 	byDir := map[string]string{}
 	for _, p := range meta.Packages {
 		rel, err := filepath.Rel(meta.WorkspaceRoot, filepath.Dir(p.ManifestPath))
@@ -427,6 +433,9 @@ func parseRustCrateGraph(raw []byte) (rustCrateGraph, error) {
 		}
 		graph.dirs[p.Name] = filepath.ToSlash(rel)
 		byDir[filepath.Clean(filepath.Dir(p.ManifestPath))] = p.Name
+		for f := range p.Features {
+			graph.features[p.Name] = append(graph.features[p.Name], f)
+		}
 	}
 	for _, p := range meta.Packages {
 		seen := map[string]bool{}
@@ -435,7 +444,13 @@ func parseRustCrateGraph(raw []byte) (rustCrateGraph, error) {
 				continue
 			}
 			dep, ok := byDir[filepath.Clean(d.Path)]
-			if !ok || dep == p.Name || seen[dep] {
+			if !ok || dep == p.Name {
+				continue
+			}
+			if d.Kind != "dev" {
+				graph.docDeps[p.Name] = append(graph.docDeps[p.Name], rustCrateDep{name: dep, renamed: d.Rename != ""})
+			}
+			if seen[dep] {
 				continue
 			}
 			seen[dep] = true

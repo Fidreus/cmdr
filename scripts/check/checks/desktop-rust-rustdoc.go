@@ -101,14 +101,25 @@ func rustdocEnv(base []string, rootDir, rustdocFlags string, ci bool) []string {
 	return withCargoJobs(append(env, "CARGO_TARGET_DIR="+rustdocTargetDir(rootDir)), rustdocCores)
 }
 
-// RunRustdoc builds the workspace's documentation with every doc lint denied.
+// RunRustdoc builds the workspace's documentation with every doc lint denied, or that
+// of the crates a branch-scoped run can affect (`desktop-rust-rustdoc-scope.go`).
 func RunRustdoc(ctx *CheckContext) (CheckResult, error) {
 	members, err := WorkspaceMembers(ctx.RootDir)
 	if err != nil {
 		return CheckResult{}, err
 	}
+	scope, err := rustdocScope(ctx)
+	if err != nil {
+		return CheckResult{}, err
+	}
+	if scope.selectsNothing() {
+		return rustLaneNotRun(errRustTestScopeSelectsNothing)
+	}
 
-	args, documented := rustdocArgs(members, cargoOSName(runtime.GOOS))
+	args, documented, where, err := rustdocQuestion(ctx.RootDir, members, scope)
+	if err != nil {
+		return CheckResult{}, err
+	}
 	if documented == 0 {
 		return Skipped("no first-party members build on this platform"), nil
 	}
@@ -121,7 +132,25 @@ func RunRustdoc(ctx *CheckContext) (CheckResult, error) {
 	cmd.Dir = ctx.RootDir
 	cmd.Env = rustdocEnv(cmd.Environ(), ctx.RootDir, rustdocLintFlags(), ctx.CI)
 	output, err := RunCommand(cmd, true)
-	return rustdocVerdict(rustdocOwnOutput(output, vendored), err, documented, "")
+	return rustdocVerdict(rustdocOwnOutput(output, vendored), err, documented, where)
+}
+
+// rustdocQuestion is the doc build this run asks cargo for: the scope's crates when a
+// narrowed build can answer for them, else every crate. `where` is the scope's note for
+// the verdict.
+func rustdocQuestion(rootDir string, members []WorkspaceMember, scope RustTestScope) (args []string, documented int, where string, err error) {
+	targetOS := cargoOSName(runtime.GOOS)
+	if scope.Narrowed {
+		graph, err := loadRustCrateGraph(rootDir)
+		if err != nil {
+			return nil, 0, "", err
+		}
+		if args, documented, ok := scopedRustdocArgs(members, targetOS, scope, graph); ok {
+			return args, documented, scope.note(), nil
+		}
+	}
+	args, documented = rustdocArgs(members, targetOS)
+	return args, documented, "", nil
 }
 
 // rustdocArgs is the doc build for one target OS, and how many members it documents.
@@ -222,7 +251,8 @@ func rustdocLintFlags() string {
 }
 
 // rustdocVerdict turns a finished doc build into the check's answer. `where` names the
-// platform in the messages when it isn't the host (" on Linux").
+// platform in the messages when it isn't the host (" on Linux"), or the crates when it
+// wasn't all of them.
 func rustdocVerdict(output string, err error, documented int, where string) (CheckResult, error) {
 	if err != nil {
 		return CheckResult{}, fmt.Errorf("cargo doc found doc-lint violations%s\n%s",

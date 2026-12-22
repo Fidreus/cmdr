@@ -87,6 +87,9 @@ CheckDefinition{
   whose cost per catch doesn't justify a place in the local loop (the five `<provider>-smoke` lanes).
 - **`JoinsMilestoneRuns: true`** puts a slow or CI-only lane in the plain `pnpm check` too, for one that catches what CI
   goes red on and no default lane sees (`../DETAILS.md` § "Branch scoping").
+- **`OffBranchRuns`** says where the check runs instead of in a branch-scoped run, and takes it out of those;
+  **`BranchSubject`** lists the paths that bring it back (`../DETAILS.md` § "Branch scoping").
+  `TestOffBranchLanesStillRunSomewhere` refuses one with neither a workflow nor a subject.
 - **`NoNodeModules: true`** says the check reads nothing a `pnpm install` provides. A run that selects only such checks
   skips the install its `App` would otherwise trigger (every desktop check asks for one). `desktop-rust-clippy` and
   `desktop-rust-windows-breaks` carry it, because the Windows lane runs them with Go and Rust only.
@@ -1440,6 +1443,10 @@ Prerequisites these tests rely on (per-test temp backing root, watcher off, `vir
 
 ### The bindings regen is the one invocation outside Go
 
+It's also the first lane to hold the build directory in a full run (nothing blocks it, while clippy waits for rustfmt),
+so its 2–3 minutes in a fresh worktree are the workspace test build that `rust-tests` then reuses, plus one test.
+Dropping or moving the lane would move that time to `rust-tests`, not save it.
+
 `desktop-bindings-fresh` shells out to `pnpm bindings:regen`, so `package.json` repeats the lane args by hand. Two
 things hold that together:
 
@@ -1756,11 +1763,13 @@ them, transitively. A `cmdr-webdav` change then runs `cmdr-webdav`, the app, and
   not compile.
 - **A narrowed pass is cached under its scope** (`rustTestScopeKey` in `common.go`): a lane that takes the scope
   declares `TakesRustTestScope`, which puts the crates in its fingerprint, so a later full run can't cache-hit on a
-  partial green. `TestRustTestScopeLanesDeclareIt` holds every `runNextestLane` caller to the flag.
+  partial green. `TestRustTestScopeLanesDeclareIt` holds every check that reaches `rust-test-scope-env.go`, the one
+  reader of the variable, to the flag.
 - **Locally**, a branch-scoped `pnpm check` sets it from the merge base (`../DETAILS.md` § "Branch scoping").
 - **In CI**: the Linux, fixtures, macOS, and Windows Rust lanes set it on pull requests only, through
   `.github/actions/rust-test-scope` (base: the merge commit's first parent; `docs/tooling/ci.md` § "Rust test scope in
   the Rust lanes").
+- **Rustdoc takes it too, but only locally**: § "Rustdoc in a branch-scoped run".
 - **Its trust gaps, and the backstop**: the scope assumes the base tree's untouched crates pass, but a landed GitHub
   merge makes a `main` tree no run tested, and the out-of-crate scan below can miss a read (a raw string, a literal with
   `{}` or a space, a `.join("a").join("b")` chain; both tree-walk reader rules exist because a read slipped past it).
@@ -1803,6 +1812,24 @@ Gotchas:
 - A base that's behind the tested tree only widens the scope (its newer changes count as changed). Pass the tree the
   change is measured against: a PR's base commit, which is the merge ref's first parent.
 - The Linux Docker lane (`desktop-rust-tests-linux`) doesn't take the scope; it isn't a CI lane.
+
+## Rustdoc in a branch-scoped run
+
+`desktop-rust-rustdoc` documents every member in CI and in any run that isn't branch-scoped. A scoped `pnpm check`
+documents the crates the branch changed plus all their dependents (`desktop-rust-rustdoc-scope.go`), since a dependent's
+link can name an item the branch renamed, straight or through a re-export. It's the Rust test scope's own set, with the
+same valves: a manifest, `Cargo.lock`, the toolchain, or the runner (where the lint list lives) documents everything.
+
+- **❗ A crate left out of `-p` leaves `--all-features` too**, so `cmdr`'s links to `cmdr-fs`'s `testing` items would
+  stop resolving, and cargo would build 41 units again with other features. So `scopedRustdocArgs` names the features of
+  each undocumented dependency (`--features cmdr-fs/testing,…`), and the narrowed build is a strict subset of the full
+  one: 0 units outside it for each of the 39 crates whose dependents reach the app (cargo's `--unit-graph` for every
+  member's closure, 2026-12-22).
+- **It documents everything when it can't ask that question**: the scope holds no `cmdr` (only `cmdr-demo` and the two
+  dev CLIs), or a feature-bearing dependency isn't a direct one of any selected crate.
+- **What it saves** is the documenting. Cargo still checks every crate `cmdr` depends on, which a fresh worktree's new
+  mtimes make it redo, so a narrowed run isn't proportionally shorter.
+- `clippy-linux` still documents every member in its container.
 
 ## Workspace geometry: which members a Rust check reaches
 
@@ -2582,34 +2609,34 @@ Checks by app and tech:
   clippy-e2e-features (slow, local: `-p cmdr` with `virtual-mtp`, `smb-e2e`, and `playwright-e2e` in a private target
   dir, the E2E builds' feature set, run by name), rustdoc (`cargo doc --all-features --document-private-items` over
   every first-party member, with every doc lint in `rustdocDeniedLints` denied and any leftover warning failing the
-  check too; the vendored fork is skipped because `--all-features` turns on two mutually exclusive arms there),
-  cargo-deny, cargo-machete, cargo-udeps (CI-only), fuzz (CI-only and slow: every target in `fuzz/` for
-  `CMDR_FUZZ_SECONDS`, default 60, `fuzz/DETAILS.md`; a target loosens its sanitizer limits only through
-  `fuzzTargetOverrides`, each entry naming its upstream finding, takes inputs past its seeds' size only through
-  `fuzzTargetMaxLen`, and its own `RUSTFLAGS` and target dir only through `fuzzTargetRustflags`; `CMDR_FUZZ_TARGETS` /
-  `CMDR_FUZZ_SKIP_TARGETS` narrow both the build and the runs, and an unknown name fails, and `CMDR_FUZZ_LOG_DIR` keeps
-  each run's libFuzzer log as `<target>.log` for a job to upload, `fuzz/DETAILS.md` § "Running and reproducing"), kani
-  (CI-only and slow: every `#[kani::proof]`, one `cargo kani` per crate on the pinned Kani; `docs/tooling/testing.md` §
-  "Kani proofs"), miri (slow, macOS only, CI nightly: the modules whose `unsafe` is pure Rust, under Miri; § "Miri"),
-  mutant-records and property-mutants (every property has a recorded one-line change that makes it fail: the fast half
-  checks the records still apply, the slow CI-only half applies each in a mirror and runs its catcher; § "Property
-  mutants"), shuttle (slow: the `shuttle_*` thread-interleaving tests, each crate with its `shuttle` feature in a
-  private target dir; § "Interleaving tests (Shuttle)"), jscpd (the clone list, on a per-file-pair ratchet),
-  log-error-macro, macos-availability (no call to a selector newer than the bundle's `minimumSystemVersion`; § "macOS
-  availability"), macos-framework-floor (no framework in the BUILT binary's load commands newer than that same floor,
-  which is the half no runtime gate can save; § "macOS framework floor"), sqlite-open-direct (every SQLite connection
-  opens through `crate::sqlite_util`, so the process-wide shared page cache is always installed before SQLite
-  initializes), error-string-match, lock-poison (two lanes: an error-level one for an acquisition that records no
-  poison-handling choice, and a warn-only one for a failure that's silently discarded, on a per-file ratchet),
-  app-path-text-exit-ban (every `clippy.toml` repeats the root's ban on the app path types' text exits, `as_str` and
-  `into_string`: clippy reads one file per crate and never merges, so a crate copy would opt out of the gate),
-  app-path-std-bridge (the permanent ban on app text becoming a `std::path` value, zero tolerance with no allowlist:
-  `Path::new`, `PathBuf::from`, `OsStr::new`, or `OsString::from` given a `FileEntry.path` or `.name`, an app path's
-  `.as_str()`, a `wire()` or `to_text()` (with `&`, `&*`, `.into_owned()`, `.as_ref()`, `?`, `.expect(..)`, or
-  `.unwrap()` around it), a bare path- or name-shaped identifier, or a collection mapped through one, plus
-  `ChildName::new` of a listed `.name`; a line whose text is native or no path at all, an xattr key, an upstream API's
-  `OsStr` node name, or a local-only trash record, opts out with `// allowed-native-text: <reason>` on it or the line
-  above, an unused one failing, while a native PATH arriving as text, an env var, a tool's output, or the app's own
+  check too; the vendored fork is skipped because `--all-features` turns on two mutually exclusive arms there; a
+  branch-scoped run documents its own crates, § "Rustdoc in a branch-scoped run"), cargo-deny, cargo-machete,
+  cargo-udeps (CI-only), fuzz (CI-only and slow: every target in `fuzz/` for `CMDR_FUZZ_SECONDS`, default 60,
+  `fuzz/DETAILS.md`; a target loosens its sanitizer limits only through `fuzzTargetOverrides`, each entry naming its
+  upstream finding, takes inputs past its seeds' size only through `fuzzTargetMaxLen`, and its own `RUSTFLAGS` and
+  target dir only through `fuzzTargetRustflags`; `CMDR_FUZZ_TARGETS` / `CMDR_FUZZ_SKIP_TARGETS` narrow both the build
+  and the runs, and an unknown name fails, and `CMDR_FUZZ_LOG_DIR` keeps each run's libFuzzer log as `<target>.log` for
+  a job to upload, `fuzz/DETAILS.md` § "Running and reproducing"), kani (CI-only and slow: every `#[kani::proof]`, one
+  `cargo kani` per crate on the pinned Kani; `docs/tooling/testing.md` § "Kani proofs"), miri (slow, macOS only, CI
+  nightly: the modules whose `unsafe` is pure Rust, under Miri; § "Miri"), mutant-records and property-mutants (every
+  property has a recorded one-line change that makes it fail: the fast half checks the records still apply, the slow
+  CI-only half applies each in a mirror and runs its catcher; § "Property mutants"), shuttle (slow: the `shuttle_*`
+  thread-interleaving tests, each crate with its `shuttle` feature in a private target dir; § "Interleaving tests
+  (Shuttle)"), jscpd (the clone list, on a per-file-pair ratchet), log-error-macro, macos-availability (no call to a
+  selector newer than the bundle's `minimumSystemVersion`; § "macOS availability"), macos-framework-floor (no framework
+  in the BUILT binary's load commands newer than that same floor, which is the half no runtime gate can save; § "macOS
+  framework floor"), sqlite-open-direct (every SQLite connection opens through `crate::sqlite_util`, so the process-wide
+  shared page cache is always installed before SQLite initializes), error-string-match, lock-poison (two lanes: an
+  error-level one for an acquisition that records no poison-handling choice, and a warn-only one for a failure that's
+  silently discarded, on a per-file ratchet), app-path-text-exit-ban (every `clippy.toml` repeats the root's ban on the
+  app path types' text exits, `as_str` and `into_string`: clippy reads one file per crate and never merges, so a crate
+  copy would opt out of the gate), app-path-std-bridge (the permanent ban on app text becoming a `std::path` value, zero
+  tolerance with no allowlist: `Path::new`, `PathBuf::from`, `OsStr::new`, or `OsString::from` given a `FileEntry.path`
+  or `.name`, an app path's `.as_str()`, a `wire()` or `to_text()` (with `&`, `&*`, `.into_owned()`, `.as_ref()`, `?`,
+  `.expect(..)`, or `.unwrap()` around it), a bare path- or name-shaped identifier, or a collection mapped through one,
+  plus `ChildName::new` of a listed `.name`; a line whose text is native or no path at all, an xattr key, an upstream
+  API's `OsStr` node name, or a local-only trash record, opts out with `// allowed-native-text: <reason>` on it or the
+  line above, an unused one failing, while a native PATH arriving as text, an env var, a tool's output, or the app's own
   file, crosses through `cmdr_fs::native_text` instead, which the scan doesn't match. ❗ A tripwire, not a gate: no
   lexical rule sees app text arrive through a `let`, a closure, `.into()`, an `impl AsRef<Path>` parameter, or a
   `format!` join; the sound gate is the type's, plus the `clippy.toml` ban on the text exits. Also zero tolerance: OS
@@ -2989,11 +3016,12 @@ filesystem pick never did.
 only on a host with no published asset. **Why**: the source build runs ~3 min and dominated this check on any machine
 without the tool, which in CI meant every single run: rust-cache's save step is
 `post-if: success() || CACHE_ON_FAILURE`, so while the check was failing the job saved no cache at all, and every run
-rebuilt the tool (and the whole Tauri tree) before failing again. CI now passes `cache-on-failure: true`, and the
-download costs ~2 s. The sha256 pins carry exactly the weight `--version --locked` carries for a `cargo install`: this
-binary gets executed, so an asset that changed underneath us must fail loudly rather than run. The installed binary's
-`--version` is verified rather than assumed from presence, because a stale local cargo-about harvests license files by
-its own rules and hands David a diff CI can't reproduce.
+rebuilt the tool (and the whole Tauri tree) before failing again. The download costs ~2 s. `cargo-nextest` and
+`cargo-machete` install the same way (`tool-install.go`, `desktop-rust-cargo-machete.go`), for the same reason. The
+sha256 pins carry exactly the weight `--version --locked` carries for a `cargo install`: this binary gets executed, so
+an asset that changed underneath us must fail loudly rather than run. The installed binary's `--version` is verified
+rather than assumed from presence, because a stale local cargo-about harvests license files by its own rules and hands
+David a diff CI can't reproduce.
 
 **Decision**: `cargo-udeps` runs on a dated nightly pinned in `desktop-rust-cargo-udeps.go`, not on floating `+nightly`.
 **Why**: udeps needs nightly, but a floating one makes an unrelated upstream lint change break the scheduled "Slow

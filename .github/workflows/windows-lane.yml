@@ -188,14 +188,11 @@ jobs:
           shared-key: desktop-rust-windows-tests
           save-if: false
 
-      # The check runner owns the pin and prints it here.
+      # The check runner owns the pin: a prebuilt binary, verified against its sha256 before it runs. A
+      # no-op when the restored entry carries it.
       - name: Install cargo-nextest (pinned)
         if: steps.pick.outputs.filter != 'none'
-        run: |
-          nextest="$(./scripts/check/check.exe --print-nextest-version)"
-          if [ "$(cargo nextest --version 2>/dev/null | head -1 | cut -d' ' -f2)" != "$nextest" ]; then
-            cargo install cargo-nextest --version "$nextest" --locked --force
-          fi
+        run: ./scripts/check/check.exe --install-nextest
 
       # Built apart from the run so the log tells build time from test time, and through nextest, so the
       # run below takes these binaries from the metadata file and never asks cargo again: a second cargo

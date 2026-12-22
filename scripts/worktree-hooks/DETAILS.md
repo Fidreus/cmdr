@@ -25,12 +25,70 @@ This file holds the decisions behind the hook mechanism itself.
 - **Decision: a light mode for edits that build nothing** (`--light`). Why: a docs fix waited ~21 s for a `node_modules`
   clone it never used (41–46 s on a busy Mac), and its teardown deleted a cloned `target/` (97 s then). A light worktree
   is the checkout and the branch: 1.4–1.6 s to make and 2.0–2.6 s to remove on the same busy Mac (three each,
-  2026-12-22). `new-worktree.sh --warm <slug>` adds the clones when the job grows; `target/` only comes along while the
-  worktree is still on the main clone's commit.
+  2026-12-22). `new-worktree.sh --warm <slug>` adds the clones when the job grows; `target/` comes from the seed, or
+  from the main clone while the worktree is still on its commit.
 - **Gotcha: no `pnpm` in a light worktree**: it would install `node_modules` before running any script. Call
   `./scripts/check-docs.sh` and `./scripts/land.sh` directly (`docs/guides/docs-fix.md`).
 
-## What seeding buys, measured
+## The target seed
+
+`scripts/check/targetseed/` keeps ONE seed for the host `target/`, at `<main>/.claude/worktrees/.target-seed/current/`:
+the third-party build units of the last landed worktree that qualified. New worktrees clone it, because the main clone's
+own `target/` goes stale (checks refuse to run there). ❌ Nothing here writes into the main clone's `target/`.
+
+**Why no edit can read as already built.** The seed holds only finished units of packages `Cargo.lock` takes from a
+registry or git, whose sources can't change under a unit's hash. Units are moved INTO a new tree one by one, so an
+unknown package, a patched `vendor/` crate, `incremental/`, or a linked binary is out unless someone adds it. That makes
+the usual questions moot: a seed's age against the checkout, the commit it came from, a checkout made mid-swap. The
+tests set every source file to 2001 and the edits still go red.
+
+- **Take** (teardown, one rename): the worktree is clean, its HEAD is a commit in `main` (local or `origin/main`),
+  `Cargo.lock` and `rust-toolchain.toml` equal `main`'s, no cargo holds a build lock there, and the app crate finished
+  compiling since the checkout. A rebase-merged or cherry-picked branch isn't in `main` by ancestry, so it's declined.
+- **Keep** (detached, log at `.claude/worktrees/.target-seed.log`): prune (`targetprune/`), move the good units over,
+  delete the rest, cap, compare with the seed in place, swap. A second teardown waits its turn (`.keep-lock`). What a
+  stopped run leaves goes with the next keep or `pre-create`.
+- **Swap**: two renames under an exclusive `.swap-lock`, which each clone holds shared. So a clone reads one whole seed,
+  and a run stopped in between leaves no seed, never half of one.
+- **Clone**: per file (`clonefile`; never per directory, see `~/.claude/docs/worktree-warm-start.md`), eight at once,
+  into the caller's staging dir, then one rename. Another toolchain declines. Another `Cargo.lock` is fine: only the
+  crates it moved rebuild.
+
+Decisions:
+
+- **Decision: each clone rewrites the paths in build script outputs.** Why: Tauri's plugins hand OUR build script lists
+  of permission files by absolute path, inside the `target/` they were built in. The main clone's always exist; a landed
+  worktree's are gone, so every build of the next worktree would stop there. Text files only (1,900 of them, 0.5 s); a
+  unit whose output names a checkout file outside `target/` is left out. Not rewritten: a path compiled into a
+  third-party binary, which would fail loudly, and none is known.
+- **Decision: no `incremental/`.** Why: rustc hashes the working directory into its arguments, so in another checkout it
+  prints "completely ignoring cache because of differing commandline arguments" (rustc 1.100.1, `-Zincremental-info`,
+  2026-12-22). Every worktree cloned from the main clone has been carrying ~25 GB of it for nothing.
+- **Decision: a new seed must not cover less** (nine tenths of the kinds of units, and under the same lockfile at least
+  one unit the old one lacks), unless the old one is two weeks old. Why: a worktree that started cold and ran one lane
+  would otherwise replace a full seed.
+- **Decision: at most 25 GB apparent, least recently used units first out, and none kept under 30 GiB free.** Why: its
+  real cost is whatever nothing else shares, so the apparent size is the ceiling.
+
+Measured 2026-12-22 on the M3 Max, with the main clone's third-party units (17,935 finished ones, 147k files, 40 GB
+apparent, of which one generation is 12 GB) standing in for a worktree's, load 12–31:
+
+- Moving them into a seed 3.6 s, cloning the seed 13–15 s. Cloning the main clone's whole `target/` took 62–80 s.
+- `df` moved by ~100 MB for two full copies: file metadata.
+- With the lockfile two dependency commits newer than the artifacts, the third-party half of the test build took 16 s
+  and 1 GB of new blocks, and that of a check pass over a minute at one job. From a current seed: 1.6–4.5 s and under 50
+  MB.
+- In a clone whose source was deleted, 813 of 820 third-party check units were fresh, Tauri's included. The rest depend
+  on a crate from `vendor/`, which always rebuilds.
+- Not measured: a whole first `clippy` plus test build against a seed (the disk was under the floor). ❌ Don't promise
+  the 35 s and 40 s of `docs/notes/check-cpu-contention.md`: those had valid incremental state.
+
+The commands above ran with a workspace wrapper that refuses to compile our own crates, so only third-party work counts.
+
+Tests: `targetseed/cargo_test.go` (real cargo on a throwaway workspace, no network) and `targetseed/targetseed_test.go`
+(races, limits, leftovers). They need the pinned toolchain and APFS, so on Linux CI most of the clone half skips.
+
+## What seeding buys the Linux volume, measured
 
 2026-09-30, OrbStack, a tree with every source file's mtime set to "now" (what `git worktree add` produces) against a
 reflink seed of a warm volume: `clippy-linux`'s cargo run took 47 s (the 13 workspace crates rechecked, every

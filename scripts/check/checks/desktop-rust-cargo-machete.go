@@ -3,7 +3,40 @@ package checks
 import (
 	"fmt"
 	"os/exec"
+	"runtime"
 )
+
+const cargoMacheteVersion = "0.9.2"
+
+// cargoMacheteAssets maps `GOOS/GOARCH` to upstream's prebuilt, pinned like `nextestAssets`.
+// Refresh with `curl -sSL <url> | shasum -a 256`, in the commit that moves cargoMacheteVersion.
+var cargoMacheteAssets = map[string]releaseAsset{
+	"darwin/amd64": {"x86_64-apple-darwin", "3e8cb936c9b820f84d047a2b5be8b229b2be67bf2467014885376a6faffdcac3"},
+	"darwin/arm64": {"aarch64-apple-darwin", "63e28fee386d82d33f2d12406c857f98e2d4697f3f7df7f71f34dff07fca0fde"},
+	"linux/amd64":  {"x86_64-unknown-linux-musl", "48200087f54c55aabcd4db4af1e25742b49846c02a1b1bfa134711945b35b2e9"},
+	"linux/arm64":  {"aarch64-unknown-linux-gnu", "6f96c3e6026a5bdd241b6ae600c6fb86c9197c6e189a894f91371baa01fd10f5"},
+}
+
+// cargoMacheteAssetURL is where upstream publishes the pinned version's tarball for a triple.
+func cargoMacheteAssetURL(triple string) string {
+	return fmt.Sprintf("https://github.com/bnjbvr/cargo-machete/releases/download/v%s/cargo-machete-v%s-%s.tar.gz",
+		cargoMacheteVersion, cargoMacheteVersion, triple)
+}
+
+// ensureCargoMachete installs the pinned cargo-machete when the machine has none.
+func ensureCargoMachete() error {
+	if CommandExists("cargo-machete") {
+		return nil
+	}
+	if asset, ok := cargoMacheteAssets[runtime.GOOS+"/"+runtime.GOARCH]; ok {
+		return installCargoToolAsset("cargo-machete", cargoMacheteAssetURL(asset.triple), asset)
+	}
+	installCmd := exec.Command("cargo", "install", "cargo-machete", "--version", cargoMacheteVersion, "--locked")
+	if output, err := RunCommand(installCmd, true); err != nil {
+		return fmt.Errorf("failed to install cargo-machete\n%s", indentOutput(output))
+	}
+	return nil
+}
 
 // RunCargoMachete is the fast local counterpart to cargo-udeps. It greps source
 // files for `use crate;` patterns instead of compiling, so it runs in <1s on
@@ -28,11 +61,8 @@ func RunCargoMachete(ctx *CheckContext) (CheckResult, error) {
 		args = append(args, m.Dir)
 	}
 
-	if !CommandExists("cargo-machete") {
-		installCmd := exec.Command("cargo", "install", "cargo-machete", "--version", "0.9.2", "--locked")
-		if output, err := RunCommand(installCmd, true); err != nil {
-			return CheckResult{}, fmt.Errorf("failed to install cargo-machete\n%s", indentOutput(output))
-		}
+	if err := ensureCargoMachete(); err != nil {
+		return CheckResult{}, err
 	}
 
 	cmd := exec.Command("cargo", args...)
