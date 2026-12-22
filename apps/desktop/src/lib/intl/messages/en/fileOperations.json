@@ -517,7 +517,7 @@
   },
   "fileOperations.transferDialog.compressMove.toggle": "Move into the archive",
   "@fileOperations.transferDialog.compressMove.toggle": {
-    "description": "Label of a checkbox in the Compress mode of the transfer dialog, always visible under the size estimate. Unticked (the default), compressing COPIES the selected files into the new archive and leaves them where they are. Ticked, it MOVES them: the originals are removed once the archive is written and checked. \"Move\" here matches the app's Move operation (F6), as opposed to Copy."
+    "description": "Label of a checkbox in the Compress mode of the transfer dialog, in the \"To\" card under the \"skip system clutter files\" checkbox. Unticked (the default), compressing COPIES the selected files into the new archive and leaves them where they are. Ticked, it MOVES them: the originals are removed once the archive is written and checked. \"Move\" here matches the app's Move operation (F6), as opposed to Copy."
   },
   "fileOperations.transferDialog.compressMove.captionTrash": "{platform, select, windows {Once the archive is written and checked, the originals go to the Recycle Bin.} other {Once the archive is written and checked, the originals go to the trash.}}",
   "@fileOperations.transferDialog.compressMove.captionTrash": {
@@ -525,7 +525,7 @@
   },
   "fileOperations.transferDialog.compressMove.captionDelete": "Once the archive is written and checked, Cmdr asks before deleting the originals for good.",
   "@fileOperations.transferDialog.compressMove.captionDelete": {
-    "description": "Caption under the \"Move into the archive\" checkbox in the Compress mode of the transfer dialog, shown when the selected files sit where there is no trash (a USB stick, a network share). After the new archive is fully written and read back, Cmdr opens its usual delete confirmation, because deleting there is permanent. \"for good\" means permanently, with no trash to restore from."
+    "description": "Caption under the \"Move into the archive\" checkbox in the Compress mode of the transfer dialog, shown when the selected files sit where there is no trash (a USB stick, a network share), or when the person turned the trash off in Settings. After the new archive is fully written and read back, Cmdr opens its usual delete confirmation, because deleting there is permanent. \"for good\" means permanently, with no trash to restore from."
   },
   "fileOperations.transferDialog.compressPassword.toggle": "Protect with a password",
   "@fileOperations.transferDialog.compressPassword.toggle": {

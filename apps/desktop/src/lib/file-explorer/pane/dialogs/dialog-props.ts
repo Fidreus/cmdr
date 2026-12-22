@@ -468,6 +468,9 @@ export interface DeleteDialogPropsData {
   initiator: Initiator
   /** It opened by itself, so it must arm before a keystroke can touch it (`ModalDialog`). */
   guard?: boolean
+  /** It follows work that finished on its own ("Move into the archive"), so it can land under
+   *  someone typing: the same arming as `guard`, naming nobody (`ModalDialog`). */
+  opensOnItsOwn?: boolean
 }
 
 export interface DialogStateDeps {

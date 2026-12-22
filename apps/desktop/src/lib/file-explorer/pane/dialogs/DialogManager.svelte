@@ -280,6 +280,7 @@
                 isFromCursor={deleteDialogProps.isFromCursor}
                 sourceVolumeId={deleteDialogProps.sourceVolumeId}
                 startedBy={startedByWhenGuarded(deleteDialogProps.initiator, deleteDialogProps.guard)}
+                opensOnItsOwn={deleteDialogProps.opensOnItsOwn}
                 onConfirm={onDeleteConfirm}
                 onConfirmInBackground={onTrashInBackground}
                 registerConfirmer={registerDeleteConfirmer}

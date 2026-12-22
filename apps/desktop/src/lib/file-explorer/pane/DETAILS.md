@@ -180,6 +180,8 @@ suite:
   `supportsTrash`, plus the archive boundary), shared by the delete opener and the rename conflict dialog. A volume
   missing from the list answers YES on purpose: a refused trash is honest and reversible, a permanent delete isn't. A
   caller with its own reason to force permanence (an online-only cloud file) folds it in on top.
+- `items-can-leave.ts`: `paneLetsItemsGo`, whether a pane's items can be removed at all (a tar, a snapshot, and a
+  read-only mount keep theirs).
 - `cloud-trash-routing.ts`: `cloudOnlineOnlyRouting`, the one question "would a trash here download online-only cloud
   files first", shared by the delete opener and the compress move-out below.
 - `compress-move-sources.ts`: "Move into the archive"'s follow-up, which hands a completed compress's originals to the

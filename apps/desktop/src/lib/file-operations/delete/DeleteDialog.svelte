@@ -85,6 +85,9 @@
          *  never upgrades such a delete: it can go down before the guard exists, and the trash is the
          *  undo a person gave nobody leave to skip. */
         startedBy?: ToolInitiator
+        /** It opened by itself after the person's own work ended: the same guard, naming nobody. A
+         *  held Shift never upgrades it either. */
+        opensOnItsOwn?: boolean
         onCancel: () => void
     }
 
@@ -104,6 +107,7 @@
         onConfirmInBackground,
         registerConfirmer,
         startedBy,
+        opensOnItsOwn = false,
         onCancel,
     }: Props = $props()
 
@@ -137,7 +141,7 @@
     /** Shift-hold only upgrades a dialog that opened as a trash: on a Shift+F8 dialog the user is
      *  still holding the key that opened it, so honouring the release would demote a delete they
      *  deliberately asked for. Snapshot at open; neither input changes for the dialog's lifetime. */
-    const shiftUpgradesToPermanent = !initialIsPermanent && supportsTrash && !startedBy
+    const shiftUpgradesToPermanent = !initialIsPermanent && supportsTrash && !startedBy && !opensOnItsOwn
     // Shift only ever upgrades: a hold can't demote a permanent delete back to a trash.
     const isPermanent = $derived(switchIsPermanent || routedForOnlineOnly || (shiftUpgradesToPermanent && shiftHeld))
     /** A permanent delete never starts out of sight: it's the one operation nothing
@@ -380,6 +384,7 @@
     onkeydown={handleKeydown}
     dialogId="delete-confirmation"
     {startedBy}
+    {opensOnItsOwn}
     role={dialogRole}
     onclose={handleCancel}
     ariaDescribedby={describedBy}

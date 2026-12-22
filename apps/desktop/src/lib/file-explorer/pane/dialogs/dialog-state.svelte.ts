@@ -640,7 +640,7 @@ export function createDialogState(deps: DialogStateDeps) {
       usesTrash: () => getSetting('fileOperations.useTrash'),
       cloudRouting: cloudOnlineOnlyRouting,
       statKinds: (paths) => statPathsKinds(paths),
-      startTrash: (trash) => void background.start(trash),
+      startTrash: (trash) => void background.start(trash, { keepsSelection: true }),
       // Held while the progress dialog's done state (or any dialog) is still up.
       confirmDelete: (dialog) => {
         whenDialogsClear.run(() => {

@@ -169,6 +169,14 @@ vi.mock('#lib/stores/volume-store.svelte.js', () => ({
     { id: 'root', name: 'Macintosh HD', path: '/', category: 'main_volume', isEjectable: false },
     { id: 'ext', name: 'External', path: '/Volumes/External', category: 'attached_volume', isEjectable: true },
     {
+      id: 'read-only-disk',
+      name: 'Installer',
+      path: '/Volumes/Installer',
+      category: 'attached_volume',
+      isEjectable: true,
+      mountIsReadOnly: true,
+    },
+    {
       id: 'mtp-336592896:65538',
       name: 'Virtual Pixel 9 - SD Card',
       path: '/mtp-20-5/65538',

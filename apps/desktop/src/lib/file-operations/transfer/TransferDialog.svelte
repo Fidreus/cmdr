@@ -85,6 +85,7 @@
     import { isRenameInPlace, resolveTransferTarget, spaceFolderOf } from './transfer-target'
     import { joinPath } from '#lib/path/grammar.js'
     import { paneOffersTrash } from '#lib/file-explorer/pane/file-operations/trash-availability.js'
+    import { paneLetsItemsGo } from '#lib/file-explorer/pane/file-operations/items-can-leave.js'
     import { DestinationBox } from './destination-box.svelte'
 
     const log = getAppLogger('transferDialog')
@@ -1073,7 +1074,7 @@
                                 {tString(osJunkLinkKey(osJunkPolicy))}
                             </LinkButton>
                         </div>
-                        {#if activeOperationType === 'compress'}
+                        {#if activeOperationType === 'compress' && paneLetsItemsGo(sourceVolumeId, sourceFolderPath, volumes)}
                             <div transition:slide={{ duration: isOpen ? revealMs : 0 }}>
                                 <CompressMoveToggle
                                     {compress}

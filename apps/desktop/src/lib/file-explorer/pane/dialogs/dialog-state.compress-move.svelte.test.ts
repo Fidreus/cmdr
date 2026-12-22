@@ -59,20 +59,19 @@ import type { FilePaneAPI } from '../types'
 const SOURCE_FOLDER = '/Users/test/photos'
 const SOURCES = [`${SOURCE_FOLDER}/a.jpg`, `${SOURCE_FOLDER}/trip`]
 
-function makePaneRef() {
+function makePaneRef(clearSelection = vi.fn(), clearOperationSnapshot = vi.fn(() => null)) {
   return {
-    clearSelection: vi.fn(),
+    clearSelection,
     selectAll: vi.fn(),
     snapshotSelectionForOperation: vi.fn(() => Promise.resolve()),
-    clearOperationSnapshot: vi.fn(() => null),
+    clearOperationSnapshot,
     getListingId: vi.fn(() => 'listing-1'),
     getCurrentPath: vi.fn(() => SOURCE_FOLDER),
     refreshVolumeSpace: vi.fn(() => Promise.resolve()),
   } as unknown as FilePaneAPI
 }
 
-function makeState() {
-  const pane = makePaneRef()
+function makeState(pane = makePaneRef()) {
   return createDialogState({
     getLeftPaneRef: () => pane,
     getRightPaneRef: () => pane,
@@ -263,5 +262,29 @@ describe('a background compress that moves its sources', () => {
 
     expect(trashFiles).toHaveBeenCalledOnce()
     expect(vi.mocked(trashFiles).mock.calls[0]?.[0]).toEqual(SOURCES)
+  })
+
+  it('leaves the selection made since alone when it trashes the originals', async () => {
+    const clearSelection = vi.fn()
+    const clearOperationSnapshot = vi.fn(() => null)
+    const dialogs = makeState(makePaneRef(clearSelection, clearOperationSnapshot))
+    dialogs.showTransfer(compressDialogProps())
+    dialogs.handleTransferConfirm(confirmPayload({ startInBackground: true }))
+    await settle()
+    // The start itself drops the selection it packed; what's selected from here on is new.
+    expect(clearSelection).toHaveBeenCalledOnce()
+
+    listeners.complete?.({
+      operationId: 'op-1',
+      operationType: 'compress',
+      filesProcessed: 5,
+      filesSkipped: 0,
+      bytesProcessed: 1024,
+    })
+    await settle()
+
+    expect(trashFiles).toHaveBeenCalledOnce()
+    expect(clearSelection).toHaveBeenCalledOnce()
+    expect(clearOperationSnapshot).toHaveBeenCalledOnce()
   })
 })

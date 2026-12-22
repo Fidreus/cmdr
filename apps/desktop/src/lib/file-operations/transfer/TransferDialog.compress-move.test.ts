@@ -117,6 +117,24 @@ describe('TransferDialog: move into the archive', () => {
     expect(onConfirm.mock.calls[0][0]).not.toHaveProperty('compressMovesSources')
   })
 
+  it.each([
+    ['a tar', '/Users/test/backup.tar/docs'],
+    ['a 7z', '/Users/test/backup.7z'],
+  ])('offers no move out of %s, which gives nothing up', async (_what, sourceFolderPath) => {
+    const target = await mountCompress({ sourceFolderPath })
+    expect(moveBox(target)).toBeNull()
+  })
+
+  it('offers no move out of a drive mounted read-only', async () => {
+    const target = await mountCompress({ sourceVolumeId: 'read-only-disk', sourceFolderPath: '/Volumes/Installer' })
+    expect(moveBox(target)).toBeNull()
+  })
+
+  it('still offers the move out of a zip, which Cmdr can edit', async () => {
+    const target = await mountCompress({ sourceFolderPath: '/Users/test/box.zip/docs' })
+    expect(moveBox(target)).not.toBeNull()
+  })
+
   it('says the originals go to the trash where the source has one', async () => {
     const target = await mountCompress({})
     await tickMove(target)

@@ -24,8 +24,14 @@ import { lastName } from '#lib/path/grammar.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { getAppLogger } from '#lib/logging/logger.js'
 import { formatNumber } from '#lib/file-explorer/selection/selection-info-utils.js'
-import { summarizeDeleteItems, type CloudOnlineOnlyExtent } from '#lib/file-operations/delete/delete-dialog-utils.js'
+import {
+  summarizeDeleteItems,
+  type CloudOnlineOnlyExtent,
+  type DeleteItems,
+} from '#lib/file-operations/delete/delete-dialog-utils.js'
 import { paneOffersTrash } from './trash-availability'
+import { NO_ONLINE_ONLY } from './cloud-trash-routing'
+import { pathCrossesArchiveBoundary } from '../volume/archive-paths'
 import type { VolumeInfo } from '../../types'
 import type { DeleteDialogPropsData, TransferCompletePayload, TransferProgressPropsData } from '../dialogs/dialog-props'
 
@@ -35,7 +41,8 @@ const log = getAppLogger('fileExplorer')
 export type KeptOriginals =
   /** `skipped` entries (links, special files) never went into the archive. */
   | { kind: 'keep'; reason: 'leftOut'; skipped: number }
-  /** The archive landed, but its flush to the disk wasn't confirmed. */
+  /** The archive landed, but its flush to the disk wasn't confirmed. A compress ends as an
+   *  error there today (`fresh_pipeline.rs`), so this holds only if it ever completes instead. */
   | { kind: 'keep'; reason: 'notConfirmedOnDisk' }
 
 /** What a finished compress owes its originals. */
@@ -95,7 +102,9 @@ export async function removeCompressedSources(
   }
 
   const { sourcePaths, sourceFolderPath, sourceVolumeId, sourcePaneSide, initiator } = props
-  const cloud = await deps.cloudRouting(sourcePaths)
+  // Inside an archive there's no trash, so nothing to ask, as for F8.
+  const isArchive = pathCrossesArchiveBoundary(sourceFolderPath)
+  const cloud = isArchive ? NO_ONLINE_ONLY : await deps.cloudRouting(sourcePaths)
   // `paneOffersTrash` answers CAN it; online-only content is the delete flow's own
   // reason to go permanent, laid on top, exactly as F8 does it.
   const supportsTrash =
@@ -129,23 +138,47 @@ export async function removeCompressedSources(
   })
   deps.confirmDelete({
     sourcePaneSide,
-    items: summarizeDeleteItems(
-      sourcePaths.map((path, index) => ({
-        name: lastName(path),
-        isDirectory: kinds[index] === true,
-        isSymlink: false,
-      })),
-    ),
+    items: originalsToConfirm(props, kinds),
     sourcePaths,
     sourceFolderPath,
     isPermanent: !supportsTrash,
     supportsTrash,
+    isArchive,
     cloudOnlineOnly: cloud.onlineOnly,
     cloudFolderMayHoldOnlineOnly: cloud.folderMayHoldOnlineOnly,
     isFromCursor: false,
     sourceVolumeId,
     initiator,
+    // The compress may end minutes after its confirm, under someone typing elsewhere: a
+    // stray Enter must never answer a permanent delete.
+    opensOnItsOwn: true,
   })
+}
+
+/**
+ * The originals as the delete confirmation lists them. A server's or a phone's paths have no
+ * kind the Mac can stat (`null`), so there the counts come from the compress, which knew them
+ * from the listing: "Delete 2 files" over two folders would undersell a permanent delete.
+ */
+function originalsToConfirm(
+  { sourcePaths, fileCount, folderCount }: TransferProgressPropsData,
+  kinds: readonly (boolean | null)[],
+): DeleteItems {
+  const counts =
+    kinds.includes(null) &&
+    fileCount !== undefined &&
+    folderCount !== undefined &&
+    fileCount + folderCount === sourcePaths.length
+      ? { fileCount, folderCount }
+      : null
+  const items = summarizeDeleteItems(
+    sourcePaths.map((path, index) => ({
+      name: lastName(path),
+      isDirectory: kinds[index] ?? counts?.fileCount === 0,
+      isSymlink: false,
+    })),
+  )
+  return { ...items, ...counts }
 }
 
 /** Why a moving compress kept its originals, as its warning toast says it. */

@@ -195,6 +195,52 @@ describe('removeCompressedSources', () => {
     expect(dialog.items.folderCount).toBe(1)
   })
 
+  it('counts the folders of a network drive or a phone, whose paths the Mac can’t stat', async () => {
+    const deps = makeDeps({ statKinds: (paths) => Promise.resolve(paths.map(() => null)) })
+    const props = compressProps({
+      sourceVolumeId: 'stick-1',
+      sourcePaths: ['/mtp-1/1/DCIM', '/mtp-1/1/a.txt', '/mtp-1/1/Music'],
+      fileCount: 1,
+      folderCount: 2,
+    })
+    await removeCompressedSources(props, completed(), deps)
+
+    const dialog = vi.mocked(deps.confirmDelete).mock.calls[0]?.[0]
+    expect(dialog.items).toMatchObject({ fileCount: 1, folderCount: 2 })
+  })
+
+  it('shows a folder as one when the selection held nothing but folders', async () => {
+    const deps = makeDeps({ statKinds: (paths) => Promise.resolve(paths.map(() => null)) })
+    const props = compressProps({
+      sourceVolumeId: 'stick-1',
+      sourcePaths: ['/mtp-1/1/DCIM'],
+      fileCount: 0,
+      folderCount: 1,
+    })
+    await removeCompressedSources(props, completed(), deps)
+
+    const dialog = vi.mocked(deps.confirmDelete).mock.calls[0]?.[0]
+    expect(dialog.items.preview.map((item) => item.isDirectory)).toEqual([true])
+  })
+
+  it('opens the confirmation as one nobody pressed a key for, so a stray Enter can’t answer it', async () => {
+    const deps = makeDeps()
+    await removeCompressedSources(compressProps({ sourceVolumeId: 'stick-1' }), completed(), deps)
+
+    expect(deps.confirmDelete).toHaveBeenCalledWith(expect.objectContaining({ opensOnItsOwn: true }))
+  })
+
+  it('says the originals are inside an archive when they are, and never asks about cloud files there', async () => {
+    const deps = makeDeps()
+    const props = compressProps({ sourceFolderPath: '/test/box.zip/in', sourcePaths: ['/test/box.zip/in/a.txt'] })
+    await removeCompressedSources(props, completed(), deps)
+
+    expect(deps.cloudRouting).not.toHaveBeenCalled()
+    expect(deps.confirmDelete).toHaveBeenCalledWith(
+      expect.objectContaining({ isArchive: true, isPermanent: true, supportsTrash: false }),
+    )
+  })
+
   it('keeps the originals and says so when the compress left something out', async () => {
     const deps = makeDeps()
     await removeCompressedSources(compressProps(), completed({ filesSkipped: 3 }), deps)

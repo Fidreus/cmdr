@@ -714,7 +714,8 @@ margin, so a stretched one in a column runs `--spacing-xs` past it and the dialo
 `compress` state puts this under `dialog-wrapping.spec.ts`). Off on every open and dropped when the person leaves
 Compress (`CompressOptions.moveSources`, `leaveCompress`), ❌ never remembered: a choice that removes files is made
 afresh each time. Its caption says where the originals go, off `paneOffersTrash` for the source pane: the trash, or a
-permanent delete Cmdr asks about first. The choice rides `compressMovesSources` (sent only as `true`) on
+permanent delete Cmdr asks about first. Absent where nothing can leave the source (`paneLetsItemsGo`: a tar or 7z, a
+`.git` or restic snapshot, a read-only mount). The choice rides `compressMovesSources` (sent only as `true`) on
 `TransferConfirmPayload` → `TransferProgressPropsData` → `DialogManager` → `TransferProgressDialog` →
 `TransferDispatchConfig`.
 
@@ -725,18 +726,22 @@ its sources to `../../file-explorer/pane/file-operations/compress-move-sources.t
 context reaches (`dialog-state.svelte.ts::handleTransferComplete` and the background watcher's `onCompleted`):
 
 - **Trash available** (`paneOffersTrash`, no online-only content, the trash not turned off): a background trash, the
-  delete dialog's own F2 path, so its Undo toast follows and nothing modal interrupts.
+  delete dialog's own F2 path, so its Undo toast follows and nothing modal interrupts. ❗ Started with `keepsSelection`:
+  by then the source pane's selection is one the person made since.
 - **Otherwise**: the delete confirmation through `showDeleteConfirmation`, the one door every delete opens through, so a
   permanent delete always asks, and a folder that may hold online-only files is settled by the dialog's own scan. Held
-  by `whenDialogsClear` while the progress dialog's done state is still up.
+  by `whenDialogsClear` while the progress dialog's done state is still up. ❗ It sets `opensOnItsOwn` (`ModalDialog`'s
+  arming guard): it can appear minutes later under someone typing, and Enter is its delete button. A server's or a
+  phone's paths can't be stat'ed, so its file and folder counts come from the compress's own.
 
 **The originals go only after a COMPLETED compress, and only when nothing was left out.** A completion is a written,
 CHECKED archive: the backend publishes it only after reading it back
 (`crates/cmdr-operations/src/archive_edit/DETAILS.md` § "The driver, op by op"). A cancel, an error, or a window that
 closed mid-way never calls the follow-up, so every one of those keeps the originals (the safe direction). A compress
-that skipped anything (a link, a special file; `filesSkipped` or `topLevelSkipped`) or couldn't confirm its flush
-(`durabilityUnconfirmed`) keeps EVERY original and says why in a warning toast: half a selection gone is harder to
-reason about than all of it kept. OS junk files the person chose to leave out don't count as skipped, so they go with
+that skipped anything (a link, a special file; `filesSkipped` or `topLevelSkipped`) keeps EVERY original and says why in
+a warning toast: half a selection gone is harder to reason about than all of it kept. A flush the disk didn't confirm
+ends the compress as an error (`fresh_pipeline.rs`); the `durabilityUnconfirmed` check and its toast only cover an
+engine that would complete instead. OS junk files the person chose to leave out don't count as skipped, so they go with
 their folder. A moving compress sends `rename`, not the fixed `overwrite`, as its inner-conflict policy: two same-named
 sources (a search result's) then both go in, so no original it removes is missing from the archive.
 
