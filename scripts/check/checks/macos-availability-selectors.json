@@ -1,6 +1,6 @@
 {
   "floor": "10.15",
-  "sdk": "27.3",
+  "sdk": "27.2",
   "selectors": {
     "CGDirectDisplayID": "26.0",
     "CGPath": "14.0",
@@ -115,7 +115,6 @@
     "detectValuesForPatterns_completionHandler": "15.4",
     "detectedPoints": "11.0",
     "disabledMode": "15.0",
-    "disablesDirectTouchSystemGestures": "27.3",
     "displayUpdateGranularity": "12.0",
     "documentRange": "12.0",
     "domainResolutionProtocol": "11.0",
