@@ -21,6 +21,9 @@
     }
 
     const { kind }: Props = $props()
+
+    // Someone from the oldest consent has more than "slight changes" to look at, so they get the plain text.
+    const slightlyChanged = $derived(cloudConsentState.changed !== null && cloudConsentState.changed !== 'several')
 </script>
 
 <div class="ask-cmdr-gate" data-gate={kind} role="group" aria-labelledby="ask-cmdr-gate-title" aria-describedby="ask-cmdr-gate-body">
@@ -34,10 +37,10 @@
         </Button>
     {:else}
         <h2 id="ask-cmdr-gate-title" class="gate-title type-title">
-            {tString(cloudConsentState.changed ? 'askCmdr.gate.consentChanged.title' : 'askCmdr.gate.cloudOff.title')}
+            {tString(slightlyChanged ? 'askCmdr.gate.consentChanged.title' : 'askCmdr.gate.cloudOff.title')}
         </h2>
         <p id="ask-cmdr-gate-body" class="gate-body type-caption">
-            {tString(cloudConsentState.changed ? 'askCmdr.gate.consentChanged.body' : 'askCmdr.gate.cloudOff.body')}
+            {tString(slightlyChanged ? 'askCmdr.gate.consentChanged.body' : 'askCmdr.gate.cloudOff.body')}
         </p>
         <Button variant="primary" autoFocus onclick={() => { openCloudConsentSettings('ask-cmdr-cloud-gate'); }}>
             {tString('askCmdr.gate.cloudOff.openSettings')}

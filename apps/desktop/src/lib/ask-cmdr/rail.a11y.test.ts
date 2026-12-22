@@ -259,6 +259,16 @@ describe('AskCmdrGate a11y', () => {
     target.remove()
   })
 
+  it('never calls it a slight change for someone from the oldest consent', async () => {
+    consentState.changed = 'several'
+    onTestFinished(() => {
+      consentState.changed = null
+    })
+    const target = await mountGate('cloudOff')
+    expect(target.querySelector('.ask-cmdr-gate h2')?.textContent).toBe('Cloud AI is off')
+    target.remove()
+  })
+
   it('turns Ask Cmdr on from the off gate', async () => {
     const target = await mountGate('off')
     target.querySelector<HTMLButtonElement>('.ask-cmdr-gate button')?.click()

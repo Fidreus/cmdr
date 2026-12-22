@@ -664,10 +664,7 @@
     ],
     "forms": "progress Ellenőrzés…; Checking for changes → Változások ellenőrzése; Checking for conflicts → Ütközések keresése; Re-check button → Újraellenőrzés; I've checked the key / the certificate → Ellenőriztem a kulcsot / Ellenőriztem a tanúsítványt",
     "confidence": "high",
-    "sources": "macOS Finder (BN9 „^0” tartalmának ellenőrzése); TextToSpeech VB_CHECK_AGAIN (Check Again = Újraellenőrzés)",
-    "exceptions": {
-      "askCmdr.spendPause.noPriceNote": "English sense: “checking in” is asking the person (rákérdez), not verifying"
-    }
+    "sources": "macOS Finder (BN9 „^0” tartalmának ellenőrzése); TextToSpeech VB_CHECK_AGAIN (Check Again = Újraellenőrzés)"
   },
   "checklist": {
     "chosen": "ellenőrzőlista",
@@ -4172,11 +4169,7 @@
     "accept": ["frissít", "frissül"],
     "forms": "Software Update → Szoftverfrissítés; Updates until: {date} → Frissítések eddig: {date}",
     "confidence": "high",
-    "sources": "macOS (Szoftverfrissítés); ms",
-    "exceptions": {
-      "ai.cloudConsent.changed.documents.body": "English sense: “the only update” is a change to the consent list, not a Cmdr update",
-      "ai.cloudConsent.changed.fileFacts.body": "English sense: “the only update” is a change to the consent list, not a Cmdr update"
-    }
+    "sources": "macOS (Szoftverfrissítés); ms"
   },
   "usage": {
     "chosen": "felhasználás",

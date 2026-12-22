@@ -72,7 +72,10 @@
       "adds a row",
       "add iso date prefix",
       "a later version adds",
-      { "key": "commands.viewToggleColumnDate.description", "why": "the Date added column, not the verb" }
+      {
+        "key": "commands.viewToggleColumnDate.description",
+        "why": "the Date added column, not the verb"
+      }
     ],
     "sense": "Putting something into an existing list or report (a folder, a server, a favorite, a note)."
   },
@@ -722,7 +725,8 @@
       "check in",
       "checks in",
       "check your inbox",
-      "check “remember this choice"
+      "check “remember this choice",
+      "checking in"
     ],
     "sense": "Verifying something (conflicts before a copy, whether a file changed, the drive index for changes, a key's fingerprint)."
   },
@@ -2335,7 +2339,10 @@
       "cmdr lists",
       "lists no",
       "below list every",
-      { "key": "commands.viewToggleColumnTags.description", "why": "verb: shows in a column" }
+      {
+        "key": "commands.viewToggleColumnTags.description",
+        "why": "verb: shows in a column"
+      }
     ],
     "sense": "A generic UI list (a server list, the list of apps, a list of results)."
   },
@@ -2488,9 +2495,18 @@
     "en": "tags",
     "match": ["reading tags", "read tags", "file’s tags", "files’ tags", "tags are read"],
     "notMatch": [
-      { "key": "ui.loadingIcon.readingTags", "why": "Finder tags read for the tags sort" },
-      { "key": "ui.loadingIcon.readingTagsAria", "why": "Finder tags read for the tags sort" },
-      { "key": "fileExplorer.tagEditor.reading", "why": "The tag editor reads Finder color tags, not media tags" }
+      {
+        "key": "ui.loadingIcon.readingTags",
+        "why": "Finder tags read for the tags sort"
+      },
+      {
+        "key": "ui.loadingIcon.readingTagsAria",
+        "why": "Finder tags read for the tags sort"
+      },
+      {
+        "key": "fileExplorer.tagEditor.reading",
+        "why": "The tag editor reads Finder color tags, not media tags"
+      }
     ],
     "sense": "The information stored inside a music, video, or photo file (ID3, MP4, FLAC, and Ogg tags like artist and title, loosely also EXIF), which Multi-rename reads for its media fields.",
     "note": "Not the Finder color tag (`tag`): where the language has separate words, use the one people say for a song's ID3 tags."
@@ -2580,7 +2596,10 @@
     "match": ["move", "moves", "moving", "moved"],
     "note": "\"Move to left column\" and \"moves down\" (cursor movement) are not this concept, and neither is a saved server moving to a new address or the user moving to a new computer.",
     "notMatch": [
-      { "key": "fileExplorer.columns.movedAnnouncement", "why": "Reordering a list column, not relocating files" },
+      {
+        "key": "fileExplorer.columns.movedAnnouncement",
+        "why": "Reordering a list column, not relocating files"
+      },
       "move down",
       "move to a new computer",
       "moving to a new mac",
@@ -4516,7 +4535,7 @@
     "distinct": ["refresh"],
     "en": "update",
     "match": ["update", "updates", "updating", "updated", "check for updates", "software update"],
-    "notMatch": ["occasional updates", "question or update", "updated credentials"],
+    "notMatch": ["occasional updates", "question or update", "updated credentials", "only update is"],
     "sense": "A new Cmdr version, checking for and installing it; also keeping an index current."
   },
   "upgrade": {
@@ -4951,5 +4970,29 @@
     "match": ["no-dump"],
     "sense": "The macOS chflags nodump flag: backup tools that honor it skip the item.",
     "distinct": ["file-flag"]
+  },
+  "spreadsheet": {
+    "en": "spreadsheet",
+    "match": ["spreadsheet", "spreadsheets"],
+    "sense": "A spreadsheet file (Excel, Numbers, LibreOffice Calc), whose sheet names and rows the AI may read. The file, not the app that opens it.",
+    "distinct": ["documents"]
+  },
+  "spreadsheet-sheet": {
+    "en": "sheet (of a spreadsheet)",
+    "match": ["sheet names"],
+    "sense": "One named sheet (tab) inside a spreadsheet file.",
+    "distinct": ["page", "tab", "spreadsheet"]
+  },
+  "presentation": {
+    "en": "presentation",
+    "match": ["presentation", "presentations"],
+    "sense": "A slide deck file (PowerPoint, Keynote, LibreOffice Impress).",
+    "distinct": ["documents"]
+  },
+  "cloud-ai-terms": {
+    "en": "terms (cloud AI consent)",
+    "match": ["terms are", "terms had", "terms changes"],
+    "sense": "The list of what Cmdr sends to the cloud AI service, which the person agrees to with the Allow cloud AI switch. Not the terms of service or a license.",
+    "distinct": ["license-agreement"]
   }
 }
