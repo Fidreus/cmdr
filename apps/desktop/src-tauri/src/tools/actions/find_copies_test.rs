@@ -4,8 +4,10 @@
 
 use std::sync::Arc;
 
+use cmdr_agent_tools::IndexVolumeFact;
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::Volume;
+use cmdr_index::Freshness;
 use cmdr_local::LocalVolume;
 use serde_json::json;
 use tokio_util::sync::CancellationToken;
@@ -254,6 +256,7 @@ async fn answer_for(volumes: Vec<VolumeFact>, asked: &str, rows: Vec<String>) ->
         stop: &stop,
         allowance: Allowance::new(BYTE_ALLOWANCE),
         skipped: Vec::new(),
+        standings: Vec::new(),
     };
     let input = LocationInput {
         volume_id: None,
@@ -509,4 +512,103 @@ fn the_size_search_asks_for_files_of_exactly_that_size_outside_recycle_folders()
     let excluded = query.exclude_dir_names.expect("recycle folders");
     assert!(excluded.iter().any(|name| name == "@Recycle"));
     assert_eq!(query.include_paths, area.include_paths);
+}
+
+/// One checked file with `copies` copies, answered over a boot disk and a NAS whose index stands
+/// as given.
+fn answer_over(nas: Standing, copies: usize) -> Value {
+    let place = |n: usize| Location {
+        volume_id: "nas".to_string(),
+        path: format!("/Volumes/testshare/{n}.pdf"),
+    };
+    let input = LocationInput {
+        volume_id: None,
+        path: "/dl/invoice.pdf".to_string(),
+    };
+    let row = FileAnswer {
+        copies: Some((0..copies).map(place).collect()),
+        copy_count: Some(copies),
+        ..FileAnswer::with_status(&input, "checked")
+    };
+    let area = |id: &str| Area {
+        index_volume_id: id.to_string(),
+        name: format!("{id} name"),
+        include_paths: None,
+    };
+    shape(
+        vec![row],
+        &[area("root"), area("nas")],
+        &[standing(Freshness::Fresh), nas],
+        &[],
+        Vec::new(),
+        None,
+    )
+    .expect("an answer")
+}
+
+fn standing(freshness: Freshness) -> Standing {
+    Standing {
+        index: IndexVolumeFact {
+            enabled: true,
+            freshness: Some(freshness),
+        },
+        unresolved: Vec::new(),
+    }
+}
+
+/// Observed 2026-12-21: a copy had sat on a NAS for six days, in a folder its stale index didn't
+/// hold. The answer said `copies: []` over a "searched" NAS, and the file was proposed again.
+#[test]
+fn no_copies_over_a_stale_index_says_it_proves_nothing() {
+    let answer = answer_over(standing(Freshness::Stale), 0);
+
+    let coverage = |at: usize| &answer["searched"][at]["coverage"];
+    assert_eq!(coverage(0)["indexStatus"], "fresh");
+    assert_eq!(coverage(0)["authoritative"], true);
+    // `list_dir`'s own block, word for word.
+    assert_eq!(
+        coverage(1),
+        &json!({
+            "source": "index",
+            "indexStatus": "stale",
+            "authoritative": false,
+            "note": "The index may have drifted since the last full scan, so treat this as best-effort.",
+        })
+    );
+    let caveat = answer["caveat"].as_str().expect("a caveat");
+    assert!(caveat.contains("nas name") && !caveat.contains("root name"), "{caveat}");
+}
+
+#[test]
+fn the_caveat_is_only_for_an_empty_answer_an_index_cant_vouch_for() {
+    let has_caveat = |answer: Value| answer.get("caveat").is_some();
+    assert!(!has_caveat(answer_over(standing(Freshness::Fresh), 0)));
+    assert!(!has_caveat(answer_over(standing(Freshness::Stale), 1)));
+    assert!(has_caveat(answer_over(standing(Freshness::Scanning), 0)));
+}
+
+/// A scope folder the index doesn't hold was never looked in, however fresh the volume.
+#[test]
+fn a_scope_folder_the_index_lacks_is_named_and_vouches_for_nothing() {
+    let answer = answer_over(
+        Standing {
+            unresolved: vec!["/Volumes/testshare/new".to_string()],
+            ..standing(Freshness::Fresh)
+        },
+        0,
+    );
+
+    let nas = &answer["searched"][1];
+    assert_eq!(nas["unresolvedScopes"], json!(["/Volumes/testshare/new"]));
+    assert_eq!(nas["coverage"]["authoritative"], false);
+    assert!(answer.get("caveat").is_some());
+}
+
+#[test]
+fn a_rescan_that_ends_mid_call_doesnt_vouch_for_the_searches_before_it() {
+    let status = |freshness| standing(freshness).index;
+    let mut nas = standing(Freshness::Fresh);
+    nas.before_a_search(status(Freshness::Stale));
+    nas.before_a_search(status(Freshness::Fresh));
+    assert_eq!(nas.index, status(Freshness::Stale));
 }

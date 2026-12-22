@@ -758,6 +758,10 @@ tool-result JSON the model reads.
     45 s per call, all cancelable with the turn's Stop; whatever those leave is `notChecked`, with `stopped` naming the
     budget. `notSearched` names every volume skipped (`notConnected`, `notIndexed`, `indexUnreadable`), ❌ never a
     silent omission: it fans out across volumes where `search` refuses to, because it names each one.
+  - **No copies is only as good as the index.** Each `searched` volume carries `list_dir`'s own `coverage` block
+    (`IndexVolumeFact::coverage`), the worst standing the call saw, plus `unresolvedScopes` for scope folders the index
+    doesn't hold. When a file has no copies and a searched index isn't authoritative, `caveat` says that proves nothing:
+    `copies: []` over a stale NAS index once had an agent file a second copy (2026-12-21).
   - **`ReadContents`, `Load::Deferred`.** It returns no byte or hash, but through Cmdr's access it would answer "same
     bytes as that file?" about files an outside client can't read, so an outside client gets it only in direct mode.
 - **`important_folders`** (`read/importance.rs`) — top-N or above-threshold across scored volumes, reusing
@@ -1676,7 +1680,8 @@ miss carries no `problem` key, so the repeat breaker never refuses the retry.
 ## The honesty (coverage) contract
 
 `crates/cmdr-agent-tools/src/read/listing/source.rs::coverage` is the single builder for index freshness honesty: it reuses `status_token` +
-`Freshness::is_authoritative` (never re-derives the tokens) and attaches a plain-language note when a read isn't
+`Freshness::is_authoritative` (never re-derives the tokens; the app's `find_copies` reaches it through
+`IndexVolumeFact::coverage`) and attaches a plain-language note when a read isn't
 authoritative or the path isn't indexed. `authoritative` needs both a `fresh` index AND a row for the folder: a fresh
 volume vouches for nothing it doesn't list (a model once read `authoritative: true` beside "isn't in the drive index"
 and trusted the bool). `SizeStats::from_dir_stats` carries the exact-vs-lower-bound / stale /

@@ -83,9 +83,9 @@ none, which the caller answers as "unavailable"):
   tools render the same instant differently.
 
 - **`IndexReads`** (`index_reads.rs`): the drive index by volume id: a folder's children, one entry's row by path, its
-  recursive stats, a volume's status (`IndexVolumeFact`: enabled and freshness), the ground a walker holds, and whether
-  the scanner skips a path. Plain blocking reads, each a fact the index holds. The app answers it over
-  `index_host::index()`.
+  recursive stats, a volume's status (`IndexVolumeFact`: enabled and freshness, and `coverage`, `list_dir`'s own block
+  for a host tool that reads the index itself), the ground a walker holds, and whether the scanner skips a path. Plain
+  blocking reads, each a fact the index holds. The app answers it over `index_host::index()`.
 - **`LiveListing`** (`live_listing.rs`): the registered volume behind an id, and the pane's archive-aware resolve of a
   path (`ResolvedVolume`). The crate gates and bounds the read; the host owns the registry. The app answers it over
   `VolumeManager`.

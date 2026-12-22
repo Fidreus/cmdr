@@ -7,6 +7,7 @@ use cmdr_search::translate::LocalDays;
 use serde::Serialize;
 
 use super::VolumeView;
+use crate::host::IndexVolumeFact;
 use crate::index_status::status_token;
 
 /// Where a listing's rows came from. Every answer names it, so a read from
@@ -102,6 +103,15 @@ pub(crate) fn coverage(enabled: bool, freshness: Option<Freshness>, indexed: boo
         authoritative,
         as_of: None,
         note,
+    }
+}
+
+impl IndexVolumeFact {
+    /// The `coverage` block `list_dir` words for a read of this index, for a host's own tool that
+    /// reads the index (the app's `find_copies`), so the two can't disagree. `indexed`: whether
+    /// the index holds the ground asked about.
+    pub fn coverage(self, indexed: bool) -> impl Serialize {
+        coverage(self.enabled, self.freshness, indexed)
     }
 }
 

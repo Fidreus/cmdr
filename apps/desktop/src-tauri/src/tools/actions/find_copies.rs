@@ -17,11 +17,14 @@
 //! - **A file is never its own copy**, however either path is spelled, nor is a hard link or the
 //!   same share at another address (`same_file.rs`): those are `sameFile`, and a pair nothing can
 //!   tell apart is `maybeSameFile`, ❌ never in `copies`.
+//! - **Each searched volume carries its index's `coverage`**, and an empty answer over one that can't
+//!   vouch for it carries a `caveat`: a stale index misses the copy made since.
 //! - No hash and no byte ever reaches the model: only places and counts.
 
 use std::sync::Arc;
 use std::time::Duration;
 
+use cmdr_agent_tools::IndexReads as _;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::rt::Runtime as FsRuntime;
 use cmdr_fs::volume::{Volume, VolumeError};
@@ -34,14 +37,18 @@ use tauri::{AppHandle, Runtime};
 use tokio_util::sync::CancellationToken;
 
 use super::same_file::{Kin, Sameness, Seen, kin, sameness};
-use super::{ToolError, ToolResult, fit_to_result_budget};
+use super::{ToolError, ToolResult};
 use crate::file_system::volume::manager::{app_path_routes_over_its_parent, get_volume_manager};
 use crate::location::Location;
 use crate::location::miss::{LocationMissResult, MissToken, volume_not_connected};
 use crate::location::resolve::{LocationInput, ResolvedLocation, VolumeFacts, resolve};
 use crate::search::{SearchQuery, format_size};
 use crate::sync::app::app_sync;
+use crate::tools::hosted::index_reads::AppIndexReads;
 use crate::tools::policy::ToolCtx;
+
+mod answer;
+use answer::{FileAnswer, Standing, shape};
 
 /// The most files one call proves.
 const MAX_FILES: usize = 20;
@@ -357,6 +364,8 @@ enum Found {
     Rows {
         paths: Vec<String>,
         past_limit: u64,
+        /// Scope folders this index doesn't hold, so nothing looked in them.
+        unresolved: Vec<String>,
     },
     /// The area can't be searched, for the `notSearched` reason given.
     Skipped(&'static str),
@@ -384,66 +393,16 @@ async fn search_area(size: u64, area: &Area) -> Found {
                 .filter(|entry| !entry.is_directory)
                 .map(|entry| entry.path)
                 .collect();
-            Found::Rows { paths, past_limit }
+            Found::Rows {
+                paths,
+                past_limit,
+                unresolved: result.unresolved_scopes,
+            }
         }
     }
 }
 
 // ── One file ──────────────────────────────────────────────────────────────────
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct FileAnswer {
-    /// The file as asked.
-    file: LocationInput,
-    /// `checked`, `empty` (no bytes to prove: every empty file matches), `notAFile`,
-    /// `unreadable`, `notReached` (the budget ran out first), or `miss`.
-    status: &'static str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    miss: Option<LocationMissResult>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    location: Option<Location>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    size: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    size_human: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    copies: Option<Vec<Location>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    copy_count: Option<usize>,
-    /// The file itself at another path, so no copy: a hard link, or the share's other address.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    same_file: Vec<Location>,
-    /// The file itself or a copy: nothing tells which, so it proves nothing.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    maybe_same_file: Vec<Location>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    same_size_different: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    unreadable: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    not_checked: Option<u64>,
-}
-
-impl FileAnswer {
-    fn with_status(file: &LocationInput, status: &'static str) -> Self {
-        Self {
-            file: file.clone(),
-            status,
-            miss: None,
-            location: None,
-            size: None,
-            size_human: None,
-            copies: None,
-            copy_count: None,
-            same_file: Vec::new(),
-            maybe_same_file: Vec::new(),
-            same_size_different: None,
-            unreadable: None,
-            not_checked: None,
-        }
-    }
-}
 
 /// The volume that reads the bytes of the file at `path`. ❗ An archive's own path stays on the
 /// volume holding it: `resolve` answers it as the folder a pane enters, which has no bytes to
@@ -541,6 +500,8 @@ struct Run<'a> {
     allowance: Allowance,
     /// Areas whose index couldn't answer, by position, with the `notSearched` reason.
     skipped: Vec<(usize, &'static str)>,
+    /// How each area's index stood, by position.
+    standings: Vec<Standing>,
 }
 
 impl Run<'_> {
@@ -558,12 +519,15 @@ impl Run<'_> {
             if self.skipped.iter().any(|(i, _)| *i == at) {
                 continue;
             }
+            self.standings[at].before_a_search(AppIndexReads.volume_status(&area.index_volume_id));
             match search_area(original.size, area).await {
                 Found::Skipped(reason) => self.skipped.push((at, reason)),
                 Found::Rows {
                     paths,
                     past_limit: more,
+                    unresolved,
                 } => {
+                    self.standings[at].unresolved = unresolved;
                     past_limit += more;
                     rows.extend(paths);
                 }
@@ -635,28 +599,7 @@ enum Placed {
     Unreadable,
 }
 
-// ── The answer ────────────────────────────────────────────────────────────────
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct SearchedVolume<'a> {
-    volume_id: &'a str,
-    name: &'a str,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct Answer<'a> {
-    results: Vec<FileAnswer>,
-    total: usize,
-    returned: usize,
-    truncated: bool,
-    searched: Vec<SearchedVolume<'a>>,
-    not_searched: Vec<NotSearched>,
-    /// Why some candidates are `notChecked`: `timeBudget`, `byteBudget`, or `cancelled`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    stopped: Option<&'static str>,
-}
+// ── The call ────────────────────────────────────────────────────────────────
 
 fn parse_places(params: &Value, key: &str) -> Result<Option<Vec<LocationInput>>, ToolError> {
     let Some(items) = params.get(key).and_then(Value::as_array) else {
@@ -685,7 +628,7 @@ pub async fn execute_find_copies<R: Runtime>(_app: &AppHandle<R>, ctx: &ToolCtx,
         )));
     }
     let facts = crate::location::facts::now().await;
-    let (areas, mut not_searched) = match parse_places(params, "scope")?.filter(|scope| !scope.is_empty()) {
+    let (areas, not_searched) = match parse_places(params, "scope")?.filter(|scope| !scope.is_empty()) {
         None => areas_everywhere(&facts),
         Some(scope) => match areas_in_scope(&facts, &scope) {
             Ok(areas) => (areas, Vec::new()),
@@ -713,6 +656,7 @@ pub async fn execute_find_copies<R: Runtime>(_app: &AppHandle<R>, ctx: &ToolCtx,
         stop: &stop,
         allowance: Allowance::new(BYTE_ALLOWANCE),
         skipped: Vec::new(),
+        standings: areas.iter().map(Standing::now).collect(),
     };
     let mut results = Vec::with_capacity(files.len());
     for file in &files {
@@ -729,32 +673,8 @@ pub async fn execute_find_copies<R: Runtime>(_app: &AppHandle<R>, ctx: &ToolCtx,
     } else {
         None
     };
-    let mut searched = Vec::new();
-    for (at, area) in areas.iter().enumerate() {
-        if let Some(&(_, reason)) = run.skipped.iter().find(|(i, _)| *i == at) {
-            not_searched.push(NotSearched {
-                volume_id: area.index_volume_id.clone(),
-                name: area.name.clone(),
-                reason,
-            });
-        } else {
-            searched.push(SearchedVolume {
-                volume_id: &area.index_volume_id,
-                name: &area.name,
-            });
-        }
-    }
-    let fitted = fit_to_result_budget(results);
-    let answer = Answer {
-        total: fitted.total,
-        returned: fitted.items.len(),
-        truncated: fitted.truncated,
-        results: fitted.items,
-        searched,
-        not_searched,
-        stopped,
-    };
-    serde_json::to_value(answer).map_err(|e| ToolError::internal(e.to_string()))
+    let Run { skipped, standings, .. } = run;
+    shape(results, &areas, &standings, &skipped, not_searched, stopped)
 }
 
 #[cfg(test)]
