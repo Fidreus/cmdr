@@ -64,8 +64,8 @@ case "$AUTH" in
         ;;
     digest)
         # Digest ONLY: a client offering Basic here gets a 401 whose
-        # `WWW-Authenticate` names no scheme it can answer with, which is the
-        # typed refusal this server exists to provoke.
+        # `WWW-Authenticate` names Digest alone, so signing in at all proves the
+        # client computes an answer `mod_auth_digest` accepts.
         auth_block="        AuthType Digest
         AuthName \"$REALM\"
         AuthDigestProvider file

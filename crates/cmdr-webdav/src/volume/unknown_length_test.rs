@@ -23,7 +23,7 @@ use super::fake_dav::{FakeDav, Mode, SERVING};
 use super::fake_uploads::{BodyEnd, LengthlessPuts, Listings};
 use super::testing::at;
 use super::unknown_length::LengthNeeded;
-use crate::errors::{Attempted, map_status};
+use crate::errors::{Attempted, map_bare_status};
 
 /// One thing a [`Scripted`] source does when asked for a piece.
 enum Step {
@@ -229,7 +229,7 @@ async fn a_refused_known_length_keeps_its_own_refusal() {
     ] {
         server.refuse_known_lengths(status);
         let code = reqwest::StatusCode::from_u16(code).expect("a status");
-        let expected = map_status(code, "/tree/notes.txt", Attempted::Reaching);
+        let expected = map_bare_status(code, "/tree/notes.txt", Attempted::Reaching);
 
         let failed = write(&volume, &path, StreamLength::Known(10), pieces(&pattern(10), 10)).await;
 
@@ -339,7 +339,7 @@ async fn a_refusal_over_the_account_the_target_or_the_room_is_the_answer() {
         let (server, volume, path) = on_the_tree().await;
         server.lengthless_puts(LengthlessPuts::Refuses(status));
         let code = reqwest::StatusCode::from_u16(code).expect("a status");
-        let expected = map_status(code, "/tree/notes.txt", Attempted::Reaching);
+        let expected = map_bare_status(code, "/tree/notes.txt", Attempted::Reaching);
 
         for _ in 0..3 {
             let failed = write(&volume, &path, StreamLength::Unknown, pieces(&pattern(10), 10)).await;
@@ -362,7 +362,7 @@ fn a_refusal_that_is_the_connections_fault_says_nothing_about_the_length() {
     let status = reqwest::StatusCode::INTERNAL_SERVER_ERROR;
     let lost = VolumeError::ConnectionTimeout("timed out".into());
     assert_eq!(LengthNeeded::behind(status, &lost), None);
-    let refused = map_status(status, "/tree/notes.txt", Attempted::Reaching);
+    let refused = map_bare_status(status, "/tree/notes.txt", Attempted::Reaching);
     assert_eq!(
         LengthNeeded::behind(status, &refused),
         Some(LengthNeeded::Refused(status))

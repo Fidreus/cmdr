@@ -170,7 +170,7 @@ impl WebdavVolume {
         if response.status().is_success() {
             Ok(response)
         } else {
-            Err(self.refused_upload(target, length, response.status()))
+            Err(self.refused_upload(target, length, &response))
         }
     }
 

@@ -122,6 +122,11 @@ impl FakeDav {
         }
     }
 
+    /// Where it listens, for a front (`auth_gate.rs`) to pass requests on to.
+    pub(super) fn port(&self) -> u16 {
+        self.port
+    }
+
     pub(super) fn set(&self, mode: Mode) {
         self.mode.send_replace(mode);
     }

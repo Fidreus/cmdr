@@ -71,7 +71,7 @@ fn every_sftp_outcome_maps_to_its_superset_twin() {
 /// Every WebDAV outcome lands on its superset twin.
 ///
 /// ❗ `AuthMethodUnsupported` stays itself rather than collapsing into
-/// `AuthenticationRejected`: a Digest-only server never saw the password, so
+/// `AuthenticationRejected`: an NTLM-only server never judged the password, so
 /// "check your password" is the wrong fix to offer.
 #[test]
 fn every_webdav_outcome_maps_to_its_superset_twin_including_the_unsupported_scheme() {

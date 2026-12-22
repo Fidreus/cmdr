@@ -764,6 +764,7 @@ dependencies = [
  "futures-util",
  "httpdate",
  "log",
+ "md-5 0.11.0",
  "percent-encoding",
  "quick-xml",
  "reqwest",

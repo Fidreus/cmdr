@@ -89,7 +89,7 @@ sort), `crates/cmdr-search/src/query.rs` (glob_to_regex + scope parsing), `index
 ### `cargo-fuzz` (fuzzing the parsers that read untrusted bytes)
 
 libFuzzer targets for the ADB, WebDAV, S3, NFS, archive, PDF, and image parsers live in `fuzz/` (repo root, outside the
-workspace, pinned nightly). `pnpm check fuzz` runs every target for `CMDR_FUZZ_SECONDS` (default 60); CI runs it for 20
+workspace, pinned nightly). `pnpm check fuzz` runs every target for `CMDR_FUZZ_SECONDS` (default 60); CI runs it for 18
 minutes per target in `slow-checks.yml`. Targets, adding one, and the reproduce-and-fix loop: `fuzz/DETAILS.md`.
 
 ### Generated write sequences (`write_sequences`)

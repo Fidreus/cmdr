@@ -6,19 +6,21 @@
 //! `Url`s, status codes, and [`PropfindEntry`]s, so a client swap is at most
 //! five files' problem.
 
-use std::sync::Arc;
-use std::time::Duration;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use log::debug;
-use reqwest::header::{HeaderValue, WWW_AUTHENTICATE};
-use reqwest::{Method, RequestBuilder, Response, StatusCode};
+use reqwest::header::{AUTHORIZATION, HeaderName, HeaderValue, WWW_AUTHENTICATE};
+use reqwest::{Method, Request, RequestBuilder, Response, StatusCode};
 use tokio_util::sync::CancellationToken;
-use url::Url;
+use url::{Position, Url};
 
 use crate::chunking::ChunkedUploads;
-use crate::errors::{WebdavConnectError, classify_connect_error};
+use crate::digest::{Account, DigestChallenge, DigestSession, Judged, Refusal, SignInOffer, Signature};
+use crate::errors::{NonceRanOut, WebdavConnectError, classify_connect_error};
 use crate::propfind::{PropfindEntry, every_propstat_succeeded, parse_multistatus};
 use crate::urls::join_remote;
+use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::liveness::Liveness;
 
@@ -141,7 +143,63 @@ pub(crate) async fn answers_as_webdav(url: Url, cancel: &CancellationToken) -> b
     }
 }
 
-/// One authenticated client for one account on one server.
+/// Where a Digest server hands out the nonce to use next (RFC 7616 § 3.5).
+const AUTHENTICATION_INFO: HeaderName = HeaderName::from_static("authentication-info");
+
+/// How this client says who it is. The connect probe decides, once.
+enum Auth {
+    /// The password on every request, without waiting to be asked.
+    Basic,
+    /// An answer worked out from the password, the server's nonce, and the
+    /// request itself (`digest.rs`). ❗ A client that got here never sends Basic
+    /// again: this server never needs to see the password.
+    Digest(Box<DigestSignIn>),
+}
+
+struct DigestSignIn {
+    session: Mutex<DigestSession>,
+    /// The collection the probe signed in at, so a PROPFIND of it again tests the
+    /// sign-in and nothing else, where the server judges one.
+    proven_at: Url,
+}
+
+/// How often one request goes out again because the server called its nonce
+/// stale: more than once for the servers whose nonces are good for one request
+/// each, where parallel ones take them from each other.
+const STALE_RESENDS: u32 = 3;
+
+/// The same for the connect probe. ❗ Fewer: it's alone on a nonce handed out a
+/// moment ago, so a second `stale` is a server that says it to a wrong password,
+/// and every signature a failed sign-in.
+const CONNECT_STALE_RESENDS: u32 = 1;
+
+/// The `If` condition (RFC 4918 § 10.4) of a [`write_question`]: an entity tag no
+/// resource has.
+const NEVER: &str = r#"(["cmdr-only-asks"])"#;
+
+/// Asks `folder`'s server to judge a WRITE without one happening: a `MKCOL` on a
+/// collection that exists, which RFC 4918 § 9.3.1 answers with a 405.
+///
+/// ❗ [`NEVER`] is for the folder somebody deleted meanwhile, which the `MKCOL`
+/// alone would make again (and still does on a server that ignores `If`).
+/// `DETAILS.md` § "Digest" has what real servers answer.
+fn write_question(client: &reqwest::Client, folder: Url) -> RequestBuilder {
+    client
+        .request(method("MKCOL"), folder)
+        .header("If", NEVER)
+        .timeout(REQUEST_BUDGET)
+}
+
+/// The `WWW-Authenticate` headers an answer carries.
+fn challenges(response: &Response) -> impl Iterator<Item = &[u8]> {
+    response
+        .headers()
+        .get_all(WWW_AUTHENTICATE)
+        .iter()
+        .map(HeaderValue::as_bytes)
+}
+
+/// One client for one account on one server.
 pub(crate) struct WebdavClient {
     http: reqwest::Client,
     /// The silence watchdog's line to the server: the same settings with
@@ -152,6 +210,7 @@ pub(crate) struct WebdavClient {
     base: Url,
     username: String,
     password: String,
+    auth: Auth,
     /// What the server has said lately (`cmdr_fs::volume::liveness`). Dies with this
     /// client: a reconnect builds a new one.
     liveness: Arc<Liveness>,
@@ -196,6 +255,12 @@ impl WebdavClient {
                 .tls_backend_preconfigured(tls.clone())
         };
         let build_failed = |e: reqwest::Error| WebdavConnectError::Transport(e.to_string());
+        // ❗ An address typed as `http://user:password@nas/` gives up its
+        // credentials here: reqwest would send them as Basic on every request,
+        // over whatever `auth` decides.
+        let mut base = base;
+        let _ = base.set_username("");
+        let _ = base.set_password(None);
         Ok(Self {
             // ❗ The jar keeps the server's session, which spares Nextcloud a
             // password hash per request (~150 ms each without it, ~20 ms with
@@ -208,6 +273,7 @@ impl WebdavClient {
             base,
             username: username.to_string(),
             password: password.to_string(),
+            auth: Auth::Basic,
             liveness: Arc::new(Liveness::new()),
             chunked_uploads: None,
         })
@@ -218,24 +284,176 @@ impl WebdavClient {
         &self.liveness
     }
 
-    /// Sends `request` and notes the answer's headers as the server being
-    /// there. ❗ Every request that expects an answer goes out through here or
-    /// through [`Self::propfind`], or its bytes never count against silence.
+    /// Signs `request`, sends it, and notes the answer's headers as the server
+    /// being there. ❗ Every request that expects an answer goes out through here
+    /// or through [`Self::propfind`], or it carries no sign-in at all and its
+    /// bytes never count against silence.
+    ///
+    /// Signing waits until here because a Digest answer covers the method and
+    /// the request target.
     pub(crate) async fn send(&self, request: RequestBuilder) -> Result<Response, reqwest::Error> {
-        let response = request.send().await?;
+        self.send_resending(request, STALE_RESENDS).await
+    }
+
+    /// [`send`](Self::send), signing again at most `stale_resends` times while the
+    /// server says `stale`.
+    async fn send_resending(&self, request: RequestBuilder, stale_resends: u32) -> Result<Response, reqwest::Error> {
+        match &self.auth {
+            Auth::Basic => {
+                let response = request.basic_auth(&self.username, Some(&self.password)).send().await?;
+                self.liveness.heard();
+                Ok(response)
+            }
+            Auth::Digest(sign_in) => {
+                let DigestSignIn { session, proven_at } = &**sign_in;
+                let (http, request) = request.build_split();
+                let request = request?;
+                // ❗ A streamed body goes out once, so its nonce has to be good
+                // BEFORE the first byte does.
+                let streams = request.body().is_some_and(|body| body.as_bytes().is_none());
+                // ❗ The upload's own folder, ❌ not the root: an account may be let
+                // write in one and not in the other. (`join` can't fail on a URL
+                // with a host.)
+                let folder = request.url().join(".").unwrap_or_else(|_| proven_at.clone());
+                if streams && !session.lock_ignore_poison().is_fresh(Instant::now()) {
+                    let judged = session.lock_ignore_poison().judged();
+                    let renewal = match judged {
+                        Judged::Everything => self
+                            .propfind_request(proven_at.clone(), Depth::Zero)
+                            .timeout(REQUEST_BUDGET),
+                        Judged::Writes => write_question(&self.http, folder.clone()),
+                    };
+                    let (renewed, _) = self
+                        .send_signed(session, &self.http, renewal.build()?, stale_resends)
+                        .await?;
+                    if renewed.status() == StatusCode::UNAUTHORIZED {
+                        // The account isn't taken any more, and streaming the
+                        // file at the server would only say so later.
+                        return Ok(renewed);
+                    }
+                    // Read out, so the connection is there for the upload.
+                    let _ = self.read_body(renewed, MAX_PROBE_BODY).await;
+                }
+                let (mut response, refusal) = self.send_signed(session, &http, request, stale_resends).await?;
+                // ❗ Expired, or not allowed? The refusal reads the same, and
+                // running the file again only helps the first, so the folder is
+                // asked on the new nonce.
+                if streams && refusal == Some(Refusal::PerhapsExpired) {
+                    let question = write_question(&self.http, folder).build()?;
+                    let (answer, _) = self.send_signed(session, &self.http, question, stale_resends).await?;
+                    if answer.status() != StatusCode::UNAUTHORIZED && !answer.status().is_server_error() {
+                        response.extensions_mut().insert(NonceRanOut);
+                    }
+                }
+                Ok(response)
+            }
+        }
+    }
+
+    /// Sends a Digest-signed `request`, and again when the server only turned its
+    /// nonce down: up to `most_stale` times where it says so, ❗ once where it
+    /// might also mean the account. The session calls a refusal of a nonce the
+    /// server never took [`Refusal::Final`], so a wrong password is one failed
+    /// sign-in, never a run of them.
+    ///
+    /// An answer still stale in the end, or to a body that can't go twice, comes
+    /// back marked [`NonceRanOut`].
+    async fn send_signed(
+        &self,
+        session: &Mutex<DigestSession>,
+        http: &reqwest::Client,
+        mut request: Request,
+        most_stale: u32,
+    ) -> Result<(Response, Option<Refusal>), reqwest::Error> {
+        let mut stale_resends = 0;
+        let mut perhaps_resent = false;
+        loop {
+            let again = request.try_clone();
+            let (mut response, refusal) = self.send_signed_once(session, http, request).await?;
+            request = match (refusal, again) {
+                (Some(Refusal::Stale), Some(again)) if stale_resends < most_stale => {
+                    stale_resends += 1;
+                    again
+                }
+                (Some(Refusal::PerhapsExpired), Some(again)) if !perhaps_resent => {
+                    perhaps_resent = true;
+                    again
+                }
+                (Some(Refusal::Stale), _) => {
+                    response.extensions_mut().insert(NonceRanOut);
+                    return Ok((response, refusal));
+                }
+                _ => return Ok((response, refusal)),
+            };
+            debug!(target: "volume", "webdav: the Digest nonce ran out, so the request goes again on a new one");
+        }
+    }
+
+    /// Puts the session's answer to its challenge on `request`.
+    fn sign(&self, session: &Mutex<DigestSession>, request: &mut Request) -> Signature {
+        let account = Account {
+            username: &self.username,
+            password: &self.password,
+        };
+        let signature = {
+            let target = &request.url()[Position::BeforePath..Position::AfterQuery];
+            session
+                .lock_ignore_poison()
+                .sign(account, request.method().as_str(), target, Instant::now())
+        };
+        // Can't fail: a signature is made of header bytes. ❌ Never Basic if it
+        // somehow did.
+        if let Ok(mut value) = HeaderValue::from_bytes(&signature.header) {
+            // Kept out of any `Debug` of the request, and out of HTTP/2's
+            // header-compression table.
+            value.set_sensitive(true);
+            request.headers_mut().insert(AUTHORIZATION, value);
+        }
+        signature
+    }
+
+    /// One signed request, and what a 401 to it means.
+    async fn send_signed_once(
+        &self,
+        session: &Mutex<DigestSession>,
+        http: &reqwest::Client,
+        mut request: Request,
+    ) -> Result<(Response, Option<Refusal>), reqwest::Error> {
+        let signature = self.sign(session, &mut request);
+        let response = http.execute(request).await?;
         self.liveness.heard();
-        Ok(response)
+        let refusal = if response.status() == StatusCode::UNAUTHORIZED {
+            Some(session.lock_ignore_poison().refused(&signature, challenges(&response)))
+        } else {
+            // A server that broke may never have looked at the sign-in.
+            if !response.status().is_server_error() {
+                let info = response.headers().get(AUTHENTICATION_INFO).map(HeaderValue::as_bytes);
+                session.lock_ignore_poison().accepted(&signature, info);
+            }
+            None
+        };
+        Ok((response, refusal))
     }
 
     /// Whether the server answers at all, on a fresh connection: an `OPTIONS`
     /// on the base URL, any status counting. The watchdog applies the budget.
     pub(crate) async fn ping(&self) -> bool {
-        self.fresh
-            .request(Method::OPTIONS, self.base.clone())
-            .basic_auth(&self.username, Some(&self.password))
-            .send()
-            .await
-            .is_ok()
+        let options = self.fresh.request(Method::OPTIONS, self.base.clone());
+        let options = match self.auth {
+            Auth::Basic => options.basic_auth(&self.username, Some(&self.password)),
+            // A 401 is an answer too, and an unsigned question can't spend a
+            // count another request is waiting on.
+            Auth::Digest(_) => options,
+        };
+        options.send().await.is_ok()
+    }
+
+    /// Makes the Digest nonce look `by` older, for a cell that can't wait it out.
+    #[cfg(test)]
+    pub(crate) fn age_nonce(&self, by: Duration) {
+        if let Auth::Digest(sign_in) = &self.auth {
+            sign_in.session.lock_ignore_poison().age(by);
+        }
     }
 
     /// The path prefix under which this client addresses everything, decoded.
@@ -259,14 +477,13 @@ impl WebdavClient {
         self.chunked_uploads.as_ref()
     }
 
-    /// A request with this account's credentials on it.
+    /// A request for [`Self::send`], which signs it. ❌ Never sent on its own:
+    /// it carries no sign-in yet.
     pub(crate) fn request(&self, method: Method, url: Url) -> RequestBuilder {
-        self.http
-            .request(method, url)
-            .basic_auth(&self.username, Some(&self.password))
+        self.http.request(method, url)
     }
 
-    /// A PROPFIND at `url`, parsed. Answers the raw status when the server
+    /// A PROPFIND at `url`, parsed. Hands the answer back whole when the server
     /// didn't say 207, and `Ok(Err(..))` for a transport failure.
     ///
     /// ❗ A redirect on a collection addressed without its slash is retried
@@ -292,9 +509,8 @@ impl WebdavClient {
         } else {
             response
         };
-        let status = response.status();
-        if status != StatusCode::MULTI_STATUS {
-            return Ok(PropfindOutcome::Status(status));
+        if response.status() != StatusCode::MULTI_STATUS {
+            return Ok(PropfindOutcome::Refused(response));
         }
         let Some(body) = self.read_body(response, limit).await? else {
             return Ok(PropfindOutcome::TooLarge { limit });
@@ -330,14 +546,15 @@ impl WebdavClient {
     }
 
     async fn send_propfind(&self, url: Url, depth: Depth) -> Result<Response, reqwest::Error> {
-        self.send(
-            self.request(method("PROPFIND"), url)
-                .header("Depth", if depth == Depth::Zero { "0" } else { "1" })
-                .header(reqwest::header::CONTENT_TYPE, "application/xml; charset=utf-8")
-                .body(PROPFIND_BODY)
-                .timeout(PROPFIND_BUDGET),
-        )
-        .await
+        self.send(self.propfind_request(url, depth)).await
+    }
+
+    fn propfind_request(&self, url: Url, depth: Depth) -> RequestBuilder {
+        self.request(method("PROPFIND"), url)
+            .header("Depth", if depth == Depth::Zero { "0" } else { "1" })
+            .header(reqwest::header::CONTENT_TYPE, "application/xml; charset=utf-8")
+            .body(PROPFIND_BODY)
+            .timeout(PROPFIND_BUDGET)
     }
 
     /// One PROPPATCH of `props` (already-escaped `<d:prop>` children, in the
@@ -356,7 +573,7 @@ impl WebdavClient {
             )
             .await?;
         if response.status() != StatusCode::MULTI_STATUS {
-            return Ok(ProppatchOutcome::Status(response.status()));
+            return Ok(ProppatchOutcome::Other(response));
         }
         let Some(body) = self.read_body(response, MAX_PROPPATCH_BODY).await? else {
             return Ok(ProppatchOutcome::Unreadable);
@@ -370,6 +587,11 @@ impl WebdavClient {
     /// a Nextcloud names the signed-in account in `X-User-Id` on every DAV
     /// answer, which is both the tell and the id its uploads home is filed
     /// under (`chunking.rs`).
+    ///
+    /// It also settles how this client signs in, ❗ asking a plain `http` server
+    /// first ([`Self::ask_how_to_sign_in`]), so a Digest one never sees the
+    /// password. Over `https` Basic goes out at once, as it always has, and a 401
+    /// that offers Digest and no Basic is answered with Digest.
     pub(crate) async fn probe(&mut self, root_url: Url) -> Result<Vec<PropfindEntry>, WebdavConnectError> {
         debug!(
             target: "volume",
@@ -377,19 +599,22 @@ impl WebdavClient {
             LogPrivate::host(root_url.host_str().unwrap_or_default()),
             LogPrivate::dir_path(root_url.path())
         );
-        let request = self
-            .request(method("PROPFIND"), root_url)
-            .header("Depth", "0")
-            .header(reqwest::header::CONTENT_TYPE, "application/xml; charset=utf-8")
-            .body(PROBE_BODY)
-            .timeout(REQUEST_BUDGET);
-        let response = request.send().await.map_err(|e| {
-            classify_connect_error(
-                &e,
-                self.base.host_str().unwrap_or_default(),
-                self.base.port_or_known_default().unwrap_or(80),
-            )
-        })?;
+        if root_url.scheme() == "http" {
+            self.ask_how_to_sign_in(&root_url).await?;
+        }
+        let mut response = self.send_probe(root_url.clone()).await?;
+        if response.status() == StatusCode::UNAUTHORIZED && matches!(self.auth, Auth::Basic) {
+            match SignInOffer::read(challenges(&response)) {
+                SignInOffer::Basic => return Err(WebdavConnectError::AuthenticationRejected),
+                SignInOffer::UnanswerableDigest | SignInOffer::Neither => {
+                    return Err(WebdavConnectError::AuthMethodUnsupported);
+                }
+                SignInOffer::Digest(challenge) => {
+                    self.sign_in_with_digest(challenge, Judged::Everything, root_url.clone());
+                    response = self.send_probe(root_url).await?;
+                }
+            }
+        }
         let status = response.status();
         match status {
             StatusCode::MULTI_STATUS => {
@@ -407,20 +632,82 @@ impl WebdavClient {
                     .ok_or(WebdavConnectError::NotAWebdavServer)?;
                 parse_multistatus(&String::from_utf8_lossy(&body)).map_err(|_| WebdavConnectError::NotAWebdavServer)
             }
-            StatusCode::UNAUTHORIZED => {
-                if offers_basic(response.headers().get_all(WWW_AUTHENTICATE).iter()) {
-                    Err(WebdavConnectError::AuthenticationRejected)
-                } else {
-                    Err(WebdavConnectError::AuthMethodUnsupported)
-                }
-            }
-            StatusCode::FORBIDDEN => Err(WebdavConnectError::AuthenticationRejected),
+            StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN => Err(WebdavConnectError::AuthenticationRejected),
             s if s.is_server_error() => Err(WebdavConnectError::Transport(format!("HTTP {s}"))),
             // 200 with HTML, 404 on the DAV root, 405 on PROPFIND: something
             // answered and it isn't a WebDAV endpoint at this path.
             _ => Err(WebdavConnectError::NotAWebdavServer),
         }
     }
+
+    /// The connect probe with NO sign-in on it, and what its refusal asks for.
+    /// ❗ Only over plain `http`, where Basic would put the password on the wire
+    /// for anyone to read: a server that only takes Digest must never be sent it.
+    ///
+    /// A server that answers the PROPFIND may be open to guests and still want
+    /// Digest for a write, so it's asked again with one ([`write_question`]).
+    ///
+    /// Anything but a 401 that says Digest leaves Basic in place, so a server that
+    /// never said how to sign in is still tried the way it always was. ❗ No answer
+    /// at all ends the connect: it's no leave to send the password blind.
+    async fn ask_how_to_sign_in(&mut self, root_url: &Url) -> Result<(), WebdavConnectError> {
+        // ❗ Off the pool and the cookie jar: a session a server opened for nobody
+        // must not ride the first signed request.
+        let ask = async |request: RequestBuilder| request.send().await.map_err(|e| self.connect_error(&e));
+        let mut asked = ask(probe_request(&self.fresh, root_url.clone())).await?;
+        let mut judged = Judged::Everything;
+        if asked.status() == StatusCode::MULTI_STATUS {
+            asked = ask(write_question(&self.fresh, root_url.clone())).await?;
+            judged = Judged::Writes;
+        }
+        if asked.status() != StatusCode::UNAUTHORIZED {
+            return Ok(());
+        }
+        match SignInOffer::read(challenges(&asked)) {
+            SignInOffer::Basic | SignInOffer::Neither => Ok(()),
+            SignInOffer::UnanswerableDigest => Err(WebdavConnectError::AuthMethodUnsupported),
+            SignInOffer::Digest(challenge) => {
+                self.sign_in_with_digest(challenge, judged, root_url.clone());
+                Ok(())
+            }
+        }
+    }
+
+    fn sign_in_with_digest(&mut self, challenge: DigestChallenge, judged: Judged, proven_at: Url) {
+        debug!(
+            target: "volume",
+            "webdav probe: signing in with Digest, algorithm={}",
+            challenge.algorithm_family()
+        );
+        self.auth = Auth::Digest(Box::new(DigestSignIn {
+            session: Mutex::new(DigestSession::new(challenge, judged, Instant::now())),
+            proven_at,
+        }));
+    }
+
+    async fn send_probe(&self, root_url: Url) -> Result<Response, WebdavConnectError> {
+        self.send_resending(probe_request(&self.http, root_url), CONNECT_STALE_RESENDS)
+            .await
+            .map_err(|e| self.connect_error(&e))
+    }
+
+    fn connect_error(&self, error: &reqwest::Error) -> WebdavConnectError {
+        classify_connect_error(
+            error,
+            self.base.host_str().unwrap_or_default(),
+            self.base.port_or_known_default().unwrap_or(80),
+        )
+    }
+}
+
+/// The connect probe's request, unsigned.
+fn probe_request(client: &reqwest::Client, root_url: Url) -> RequestBuilder {
+    client
+        .request(method("PROPFIND"), root_url)
+        .header("Depth", "0")
+        .header(reqwest::header::CONTENT_TYPE, "application/xml; charset=utf-8")
+        .body(PROBE_BODY)
+        .timeout(REQUEST_BUDGET)
 }
 
 /// What a PROPPATCH produced.
@@ -429,8 +716,8 @@ pub(crate) enum ProppatchOutcome {
     Multistatus(bool),
     /// A 207 whose body wasn't a `multistatus`, or ran past its cap.
     Unreadable,
-    /// Anything but a 207.
-    Status(StatusCode),
+    /// Anything but a 207, for `errors::map_refusal` unless it's a success.
+    Other(Response),
 }
 
 /// What a PROPFIND produced.
@@ -441,21 +728,8 @@ pub(crate) enum PropfindOutcome {
     NotMultistatus,
     /// A 207 whose body ran past `limit` bytes; the rest was never read.
     TooLarge { limit: usize },
-    /// Anything but a 207.
-    Status(StatusCode),
-}
-
-/// Whether any `WWW-Authenticate` challenge names the Basic scheme. The
-/// scheme token is the first word of each challenge (RFC 7235 § 2.1), compared
-/// case-insensitively; a Digest-only server answers `false`.
-pub(crate) fn offers_basic<'a>(mut challenges: impl Iterator<Item = &'a HeaderValue>) -> bool {
-    challenges.any(|value| {
-        value.to_str().is_ok_and(|text| {
-            text.split(',')
-                .filter_map(|challenge| challenge.split_whitespace().next())
-                .any(|scheme| scheme.eq_ignore_ascii_case("basic"))
-        })
-    })
+    /// Anything but a 207, for `errors::map_refusal`.
+    Refused(Response),
 }
 
 #[cfg(test)]

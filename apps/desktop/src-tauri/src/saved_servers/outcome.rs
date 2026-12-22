@@ -27,8 +27,8 @@ pub struct SftpHostKeyIdentity {
 /// Every outcome is a variant, including the ones that read as failures, and ❌
 /// none may be recovered from a message.
 ///
-/// ❗ `AuthMethodUnsupported` stops surfacing as `AuthenticationRejected` here: a
-/// Digest-only server never saw the password, and "check your password" is the
+/// ❗ `AuthMethodUnsupported` stops surfacing as `AuthenticationRejected` here: an
+/// NTLM-only server never judged the password, and "check your password" is the
 /// wrong fix to put in front of someone.
 #[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case", tag = "outcome", rename_all_fields = "camelCase")]
@@ -51,8 +51,8 @@ pub enum ServerConnectOutcome {
     /// never entered a password that theirs is wrong is what collapsing the two
     /// does.
     NeedsCredentials,
-    /// The server challenged with a scheme this app doesn't speak (Digest). ❗
-    /// The secret was never offered, so nothing about it is known to be wrong.
+    /// The server challenged with a scheme this app doesn't speak (NTLM). ❗
+    /// The server never judged the secret, so nothing about it is known to be wrong.
     AuthMethodUnsupported,
     /// WebDAV only: macOS refused the certificate on trust, and a person may
     /// pin it (`approve_webdav_certificate`), then dial again. Carries whether
@@ -166,8 +166,8 @@ pub(crate) fn outcome_from_webdav(connection: WebdavConnection) -> ServerConnect
         WebdavConnection::Connected { volume_id } => ServerConnectOutcome::Connected { volume_id },
         WebdavConnection::AuthenticationRejected => ServerConnectOutcome::AuthenticationRejected,
         WebdavConnection::NeedsCredentials => ServerConnectOutcome::NeedsCredentials,
-        // ❗ Its own variant, ❌ never folded into `AuthenticationRejected`: a
-        // Digest-only server never saw the password.
+        // ❗ Its own variant, ❌ never folded into `AuthenticationRejected`: an
+        // NTLM-only server never judged the password.
         WebdavConnection::AuthMethodUnsupported => ServerConnectOutcome::AuthMethodUnsupported,
         WebdavConnection::NeedsCertificateApproval(prompt) => ServerConnectOutcome::NeedsCertificateApproval(prompt),
         WebdavConnection::CertificateRejected => ServerConnectOutcome::CertificateRejected,

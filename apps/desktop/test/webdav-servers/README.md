@@ -39,14 +39,14 @@ fixture and cut that (`crates/cmdr-webdav/src/volume/connection_drop_test.rs`).
 
 ## The servers
 
-| Service                    | Port  | What it's for                                                               |
-| -------------------------- | ----- | --------------------------------------------------------------------------- |
-| `webdav-fixture-apache`    | 13480 | Stock `mod_dav` behind Basic auth: the default target for every cell        |
-| `webdav-fixture-digest`    | 13481 | `AuthType Digest` only, realm `cmdr`: proves the client refuses with a type |
-| `webdav-fixture-nextcloud` | 13482 | A real sabre/dav server: `Range`, a chunked PUT, and RFC 4331 quota         |
-| `webdav-fixture-norange`   | 13483 | `MaxRanges none`: answers every ranged GET 200 with the whole file          |
-| `webdav-fixture-tls`       | 13484 | HTTPS with a self-signed certificate, the way a home NAS ships              |
-| `webdav-fixture-impatient` | 13485 | Drops a request body after 3 s of silence, so a paused upload outlasts it   |
+| Service                    | Port  | What it's for                                                             |
+| -------------------------- | ----- | ------------------------------------------------------------------------- |
+| `webdav-fixture-apache`    | 13480 | Stock `mod_dav` behind Basic auth: the default target for every cell      |
+| `webdav-fixture-digest`    | 13481 | `AuthType Digest` only, realm `cmdr`: what a Digest sign-in answers to    |
+| `webdav-fixture-nextcloud` | 13482 | A real sabre/dav server: `Range`, a chunked PUT, and RFC 4331 quota       |
+| `webdav-fixture-norange`   | 13483 | `MaxRanges none`: answers every ranged GET 200 with the whole file        |
+| `webdav-fixture-tls`       | 13484 | HTTPS with a self-signed certificate, the way a home NAS ships            |
+| `webdav-fixture-impatient` | 13485 | Drops a request body after 3 s of silence, so a paused upload outlasts it |
 
 The five httpd servers run as `test_user_1` / `openthedoor` and export `/srv/data` at the URL path `/dav/`. They carry
 the same landmarks (`hello.txt`, `docs/` holding a `readme.md`, `nested/deep/file.txt`, `many/` with 300 entries,
@@ -189,8 +189,10 @@ watch them go by. They need something only the seeded fixture has:
 - `a_reconnect_against_a_live_server_succeeds_and_keeps_listing` — `hello.txt` and `docs/`.
 - `a_read_stream_reports_the_listed_date` and `apache_stores_no_date_so_a_copy_onto_it_carries_its_own` — the seeded
   `dated.txt`, and (the second) a server that stores no date.
-- `a_digest_only_server_is_a_typed_refusal` — a server that offers no Basic scheme, which is `webdav-fixture-digest` and
-  nothing else.
+- `a_digest_only_server_signs_in_and_takes_every_verb`, `a_big_upload_streams_to_a_digest_only_server`, and
+  `the_write_promises_hold_on_a_digest_only_server` — a server that offers no Basic scheme, which is
+  `webdav-fixture-digest`. To run everything else over Digest, point `CMDR_WEBDAV_TEST_URL` at
+  `http://127.0.0.1:13481/dav/`; only the cells about Nextcloud's own answers fail there.
 - The three cells in `connection_drop_test.rs` — a plain-HTTP fixture to put a proxy in front of; a TLS server's
   certificate wouldn't match `127.0.0.1`.
 - `quota_reports_the_accounts_own_numbers_not_the_servers_disk` and

@@ -19,10 +19,10 @@ use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::pluralize::pluralize_grouped;
 use cmdr_fs::volume::{StreamLength, VolumeError};
-use reqwest::StatusCode;
+use reqwest::{Response, StatusCode};
 
 use super::WebdavVolume;
-use crate::errors::{Attempted, map_status};
+use crate::errors::{Attempted, map_refusal};
 use crate::transport::WebdavClient;
 
 /// How often an upload reports progress while its body, or a question about
@@ -153,12 +153,16 @@ impl WebdavVolume {
         VolumeError::LengthRequired(target.to_string())
     }
 
-    /// What a refusal with `status` of any request an upload of `length` to
-    /// `target` takes comes to: the ask for its length, when it named none and
-    /// that may be why ([`LengthNeeded::behind`]), else the refusal itself.
-    pub(super) fn refused_upload(&self, target: &str, length: StreamLength, status: StatusCode) -> VolumeError {
-        let error = map_status(status, target, Attempted::Reaching);
-        match LengthNeeded::behind(status, &error) {
+    /// What `refusal`, of any request an upload of `length` to `target` takes,
+    /// comes to: the ask for its length, when it named none and that may be why
+    /// ([`LengthNeeded::behind`]), else the refusal itself.
+    ///
+    /// ❗ The whole answer, ❌ not its status alone: a 401 marked as a Digest
+    /// nonce that ran out is the connection's fault, and only `map_refusal` sees
+    /// the mark.
+    pub(super) fn refused_upload(&self, target: &str, length: StreamLength, refusal: &Response) -> VolumeError {
+        let error = map_refusal(refusal, target, Attempted::Reaching);
+        match LengthNeeded::behind(refusal.status(), &error) {
             Some(why) if length == StreamLength::Unknown => self.length_required(target, why),
             _ => error,
         }

@@ -113,8 +113,8 @@ Per-file function inventory and decision rationale. `CLAUDE.md` holds the must-k
     the frontend derives one (`network/DETAILS.md` § "An unnamed server's label, and names that only repeat the
     address").
   - ❗ **`ServerConnectOutcome` is the SUPERSET** of the two per-protocol enums, so a sign-in UI branches once instead
-    of twice. `auth_method_unsupported` stays its own outcome rather than collapsing into `authentication_rejected`: a
-    Digest-only server never saw the password, so "check your password" is the wrong fix to put in front of someone.
+    of twice. `auth_method_unsupported` stays its own outcome rather than collapsing into `authentication_rejected`: an
+    NTLM-only server never judged the password, so "check your password" is the wrong fix to put in front of someone.
   - ❗ **`connect_saved_place` refuses a REGISTERED id** (`SavedPlaceRefusal::AlreadyConnected`). Re-dialing would
     register a second volume under the same id; a session that dropped is mended by
     `volume_sign_in.rs::reconnect_volume_with_credentials`, which is what enforces the read-only username rule and the

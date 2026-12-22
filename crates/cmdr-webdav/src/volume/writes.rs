@@ -591,7 +591,7 @@ impl WebdavVolume {
                 return Err(PutFailure::CutByPause(pause));
             }
             Ok(response) => {
-                return refused(self.refused_upload(target, length, response.status()));
+                return refused(self.refused_upload(target, length, &response));
             }
             Err(e) => {
                 if stop.is_cancelled() {

@@ -232,11 +232,7 @@ impl WebdavVolume {
             return Ok(Vec::new());
         }
         if !response.status().is_success() {
-            return Err(crate::errors::map_status(
-                response.status(),
-                &remote,
-                Attempted::Reaching,
-            ));
+            return Err(crate::errors::map_refusal(&response, &remote, Attempted::Reaching));
         }
         let mut stream = WebdavReadStream {
             skip: if response.status() == StatusCode::PARTIAL_CONTENT {

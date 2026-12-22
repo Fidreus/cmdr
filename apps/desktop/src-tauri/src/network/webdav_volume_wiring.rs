@@ -43,9 +43,9 @@ pub enum WebdavConnection {
     /// rejection, and telling someone who has never entered a password that
     /// theirs is wrong is what collapsing the two does.
     NeedsCredentials,
-    /// The server challenged with no scheme this backend speaks (a Digest-only
-    /// server). ❗ Not a rejection either: the secret was never offered, so
-    /// nothing about it is known to be wrong.
+    /// The server challenged with no scheme this backend speaks (NTLM, or
+    /// Negotiate). ❗ Not a rejection either: nothing about the secret is known
+    /// to be wrong.
     AuthMethodUnsupported,
     /// macOS refused the certificate on trust and a person may pin it: a
     /// self-signed NAS on first contact, or a pinned one that changed. ❗ No

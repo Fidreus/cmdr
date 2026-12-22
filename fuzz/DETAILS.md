@@ -2,7 +2,7 @@
 
 ## Why this crate looks the way it does
 
-- **One shared crate, not a `fuzz/` per crate.** 14 targets, 12 across eight crates plus two app decoders, share one
+- **One shared crate, not a `fuzz/` per crate.** 15 targets, 13 across eight crates plus two app decoders, share one
   instrumented build (one `target/`, one lock, one CI cache). Per-crate dirs would build the common dependency graph
   (tokio, quick-xml, the codecs) once per crate.
 - **Outside the workspace** (`[workspace]` in its own `Cargo.toml`): the sanitizer build needs nightly flags no other
@@ -34,6 +34,11 @@
   RFC 3339 and HTTP dates). Then a round trip: a one-file answer written from the input (`join_remote`'s URL echoed
   absolute or path-only, our encoding or a looser one carried by XML entities, a 404 `propstat` with a wrong size before
   the 200 one, dates in any zone) must read back with the same path, kind, size, and dates.
+- `webdav_challenge`: `WWW-Authenticate` headers, one per input line, through `SignInOffer::read`, then a request signed
+  for whatever Digest they offer; asserts the answer reads back as one, signed for the target asked for, so nothing a
+  server chose breaks out of its quotes. Then a round trip: a Digest challenge written from the input (its quotes
+  escaped, its names in either case), with a `Negotiate` holding a token68 before it and a `Basic` after it or not, in
+  one header or several, must read back as written, and offer Basic exactly when it was there.
 - `s3_xml`: every S3 response parser over one body (`xml::parse_tree` plus the per-document readers). Then two round
   trips: a key sent in `delete_objects_body`, echoed back as S3's `DeleteResult` does, must name the same key, and a
   one-object listing, URL-encoded (as we ask for) and literal, must read back with its key, prefix, and size untouched.
@@ -103,7 +108,7 @@
   so a flagged and an unflagged build sharing `target/` would rebuild the whole graph each time a run switched between
   them; under `target/` it still rides the fuzz job's build cache. Reproduce a flagged target the same way:
   `RUSTFLAGS='--cfg tokio_unstable' cargo +<nightly> fuzz run -O -a --target-dir target/rustflags/write_sequences write_sequences <input>`.
-- **CI's long run** (`slow-checks.yml`, nightly): 20 minutes per target but `write_sequences`, about 260 minutes in all,
+- **CI's long run** (`slow-checks.yml`, nightly): 18 minutes per target but `write_sequences`, about 250 minutes in all,
   under a 300-minute job timeout. `write_sequences` runs in its own job, `fuzz-write-sequences`: 30 minutes a night and
   five hours when the scheduled run falls on a Sunday (UTC), after a step that runs every seed twice and diffs their
   trace digests (`CMDR_SEQ_DIGEST_OUT`); it uploads its grown corpus and libFuzzer log (`CMDR_FUZZ_LOG_DIR`) as
