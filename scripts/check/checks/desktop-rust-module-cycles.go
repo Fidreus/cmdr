@@ -520,20 +520,6 @@ func moduleCyclesPackages(rootDir string) ([]string, error) {
 	return packages, nil
 }
 
-// runCargoModules prints one crate's module graph as DOT. cargo-modules takes no
-// `--locked`: it loads the workspace rust-analyzer-style rather than resolving
-// dependencies, so there's no resolution for a lockfile to pin.
-func runCargoModules(rootDir, pkg string) (string, error) {
-	args := append([]string{"modules", "dependencies", "--lib", "--package", pkg}, moduleCyclesFlags...)
-	cmd := exec.Command("cargo", args...)
-	cmd.Dir = rootDir
-	output, err := RunCommand(cmd, true)
-	if err != nil {
-		return "", fmt.Errorf("cargo-modules couldn't read %s\n%s", pkg, indentOutput(output))
-	}
-	return output, nil
-}
-
 // formatModuleCyclesGauge renders the per-crate table. This IS the gauge: it
 // prints under `pnpm check -v` and on every warn.
 func formatModuleCyclesGauge(measurements []crateModuleCycles) string {
@@ -631,16 +617,17 @@ func RunRustModuleCycles(ctx *CheckContext) (CheckResult, error) {
 	if err != nil {
 		return CheckResult{}, err
 	}
+	dots, measured, err := newModuleGraphs(ctx).collect(packages)
+	if err != nil {
+		return CheckResult{}, err
+	}
 	measurements := make([]crateModuleCycles, 0, len(packages))
 	for _, pkg := range packages {
-		dot, runErr := runCargoModules(ctx.RootDir, pkg)
-		if runErr != nil {
-			return CheckResult{}, runErr
-		}
-		measurements = append(measurements, measureModuleCycles(pkg, dot))
+		measurements = append(measurements, measureModuleCycles(pkg, dots[pkg]))
 	}
 
-	gauge := formatModuleCyclesGauge(measurements)
+	gauge := fmt.Sprintf("%s\n%d of %d crates measured, the rest unchanged since an earlier run",
+		formatModuleCyclesGauge(measurements), measured, len(packages))
 	allowlist := loadModuleCyclesAllowlist(ctx.RootDir)
 	if allowlist.ToolVersion != cargoModulesVersion {
 		// Fails rather than warns: a baseline from another release guards nothing.
@@ -676,14 +663,13 @@ func RunRustModuleCycles(ctx *CheckContext) (CheckResult, error) {
 		}
 		return SuccessWithChanges(msg), nil
 	}
-	return moduleCyclesVerdict(regressions, measurements, staleMsg)
+	return moduleCyclesVerdict(regressions, measurements, gauge, staleMsg)
 }
 
 // moduleCyclesVerdict turns the regressions into the run's outcome: a home over its
 // numbers fails. A warning would be logged as a pass, and that's how seven homes
 // sat over budget from 2026-08-22 to 2026-10-13 without anyone noticing.
-func moduleCyclesVerdict(regressions []moduleCyclesRegression, measurements []crateModuleCycles, staleMsg string) (CheckResult, error) {
-	gauge := formatModuleCyclesGauge(measurements)
+func moduleCyclesVerdict(regressions []moduleCyclesRegression, measurements []crateModuleCycles, gauge, staleMsg string) (CheckResult, error) {
 	if len(regressions) == 0 {
 		return Success(gauge), nil
 	}

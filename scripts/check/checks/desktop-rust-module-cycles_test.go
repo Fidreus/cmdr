@@ -431,10 +431,10 @@ func TestModuleCyclesRegressionFails(t *testing.T) {
 		tangles: []moduleTangle{{home: "cmdr::fresh", members: []string{"cmdr::fresh::a", "cmdr::fresh::b"}, rawSize: 2}}}}
 	regressions := []moduleCyclesRegression{{home: "cmdr::fresh", current: []int{2}}}
 
-	if _, err := moduleCyclesVerdict(regressions, measurements, ""); err == nil {
+	if _, err := moduleCyclesVerdict(regressions, measurements, "", ""); err == nil {
 		t.Error("a home over its allowlist passed; want the run to fail")
 	}
-	if result, err := moduleCyclesVerdict(nil, measurements, ""); err != nil || result.Code != ResultSuccess {
+	if result, err := moduleCyclesVerdict(nil, measurements, "", ""); err != nil || result.Code != ResultSuccess {
 		t.Errorf("no regressions = %+v, %v; want success", result, err)
 	}
 }

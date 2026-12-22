@@ -430,6 +430,7 @@ var realTreeReadingTests = map[string][]string{
 	"TestCheckoutCacheKeyMatchesTheE2ELinuxScript":             {"apps/desktop/scripts/e2e-linux.sh"},
 	"TestModuleCyclesAllowlistMatchesPinnedVersion":            {"scripts/check/checks/module-cycles-allowlist.json"},
 	"TestModuleCyclesPackagesAreTheLibraryMembers":             {"Cargo.toml", "crates/cmdr-fs/Cargo.toml"},
+	"TestModuleGraphKeysOnTheRealTree":                         {"Cargo.toml", "Cargo.lock", "crates/cmdr-fs/src", "apps/desktop/src-tauri/src"},
 	"TestNoFrontendSourceLoadsAgentDocs":                       {"apps/desktop/src", "apps/desktop/test", "apps/desktop/scripts", "apps/desktop/eslint-plugins", "eslint-plugins"},
 	"TestTypographyNamedStylesMatchUtilitiesCSS":               {"apps/desktop/src/app-utilities.css"},
 	"TestRunnerCoreCoversWhatTheExecutorReaches":               {"scripts/check", "scripts/check/checks"},

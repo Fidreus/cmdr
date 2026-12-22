@@ -2088,9 +2088,9 @@ reason this was ever measured.
 
 The measurement is
 `cargo modules dependencies --lib --package <p> --no-fns --no-types --no-traits --no-owns --no-externs --no-sysroot` per
-first-party library member, which emits DOT: nodes are modules, edges are `use` dependencies. It costs ~30 s across the
-five crates, most of it the app crate, so it lives in the slow group and never in `--fast`. Tarjan runs on the FILTERED
-graph, in the check, because `--acyclic` can't (trap 1).
+first-party library member, which emits DOT: nodes are modules, edges are `use` dependencies. Only the crates that moved
+are measured (§ "The per-crate graph cache"). Tarjan runs on the FILTERED graph, in the check, because `--acyclic` can't
+(trap 1).
 
 ### The metric: strongly-connected components with parent-child hubs collapsed
 
@@ -2129,6 +2129,37 @@ A home over its allowance, or a home not in the allowlist at all, fails. It used
 `pass`: seven homes sat over budget from 2026-08-22 to 2026-10-13 with nobody noticing. The allowlist should trend to
 empty; each entry is debt with an issue tracking it. Local runs shrink-wrap the list down; raising a number needs
 David's OK (§ "Allowlist consent"), and the fix is to cut an edge.
+
+### The per-crate graph cache
+
+Measuring all 40 crates one after another took a median of 4 minutes, and one crate's graph rarely moves. So
+`desktop-rust-module-cycles-graphs.go` stores each crate's DOT in `~/.cache/cmdr-check/module-graphs/` under a hash of
+everything that can reach it, and measures only the crates whose hash is new, three at a time (the app crate's process
+takes 4 GB, the others 0.8–1.3).
+
+- **The key holds** every file in the check's `Inputs`, plus `vendor/**` and `.cargo/**`, except the sources of members
+  the crate doesn't depend on through any edge (normal, build, dev). Files no member owns, `Cargo.lock`, and EVERY
+  member's `Cargo.toml` are in every key, since cargo unifies features across the workspace. So are the tool version and
+  flags, the host, the env variables that set cfgs, and cargo's config files. Gitignored `.rs` files count too.
+- **It fails closed.** A crate whose closure can read past its own dirs (a `#[path]` that climbs out, an `include!` of
+  anything but `OUT_DIR`, a build script that builds paths) is keyed on the whole tree; today that's the app crate
+  alone. A manifest naming a path no key covers (a `[patch]` at `../smb2`), or a git failure, turns the cache off for
+  the run. A damaged or renamed cache file is a miss, and a graph measured while the tree changed isn't stored.
+- **The verdict always comes from every crate's graph.** One crate neither cached nor measurable fails the run, so the
+  shrink-wrap never sees a partial picture.
+- **The build scripts and proc macros are built first, and a failure there fails the check.** cargo-modules' loader
+  ignores a failed build, and a crate analyzed without its build script's cfgs loses every module gated on them, which
+  would read as tangles gone.
+- **Machine-wide, not per worktree**: the key is content only, and the main clone never runs checks, so a cache in
+  `node_modules/.cache` would start every worktree stale. An unused graph goes after 14 days.
+- **CI reads it too**, but only gains if the workflow restores and saves the dir. `--fresh` measures everything.
+- **Decision: the check still holds the cargo build dir throughout.** Why: the hold is now 2 s for most runs. A private
+  target dir would free it, at the cost of a cold proc-macro build in every worktree.
+
+Verified 2026-12-22 (cargo-modules 0.28.0): three at a time gave the same bytes as one after another for all 40 crates.
+With a tangle planted in `cmdr-search` and a new export in `cmdr-sort`, the cached run measured 10 crates, a cold one
+all 40, and the verdicts and all 40 graphs were identical. On a busy Mac (load ~30): 1.5 s with nothing changed, 45 s
+after an app-crate edit, 90 s after a `cmdr-fs` edit (28 of 40 crates), and 109 s for everything.
 
 ### The tool version is pinned, and a mismatch skips
 
