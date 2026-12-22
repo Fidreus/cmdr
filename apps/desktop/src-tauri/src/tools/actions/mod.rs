@@ -29,6 +29,7 @@ pub(crate) mod multi_rename;
 pub(crate) mod nav;
 pub(crate) mod photos;
 pub(crate) mod quit;
+mod same_file;
 pub(crate) mod search;
 pub(crate) mod sync;
 pub(crate) mod tags;

@@ -64,6 +64,20 @@ impl ShareIdentity {
         self.same_share(other) && self.signed_in() && other.signed_in() && self.account == other.account
     }
 
+    /// Proven to sit on two different servers: each GUID recorded by a signed-in session, and
+    /// they differ. ❗ Its opposite isn't "the same server": two unknowns land there too, and
+    /// so do two Samba boxes of one name.
+    pub fn proven_other_server(&self, other: &Self) -> bool {
+        self.signed_in()
+            && other.signed_in()
+            && matches!((&self.server_guid, &other.server_guid), (Some(a), Some(b)) if a.canonical != b.canonical)
+    }
+
+    /// Named alike, which says nothing about the server.
+    pub fn same_name(&self, other: &Self) -> bool {
+        self.share_name == other.share_name
+    }
+
     /// Whether a session that signed in as the share's account recorded the GUID.
     fn signed_in(&self) -> bool {
         self.server_guid.as_ref().is_some_and(|guid| guid.signed_in)

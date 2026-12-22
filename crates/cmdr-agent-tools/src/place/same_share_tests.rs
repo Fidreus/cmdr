@@ -407,3 +407,17 @@ fn a_connect_never_lands_on_another_account_or_an_unproven_member() {
 fn a_connect_on_an_unknown_volume_has_no_target() {
     assert_eq!(target(&facts(Vec::new()), "nope"), None);
 }
+
+#[test]
+fn another_server_is_proven_only_by_two_signed_in_guids_that_differ() {
+    let here = test_user_3(Some(BOX), "testshare");
+    let there = test_user_3(Some(OTHER_BOX), "testshare");
+    assert!(here.proven_other_server(&there));
+    assert!(!here.proven_other_server(&here));
+    assert!(!here.proven_other_server(&test_user_3(None, "testshare")));
+    let probed = ShareIdentity::new(Some(guid(OTHER_BOX, false)), "testshare", None);
+    assert!(!here.proven_other_server(&probed), "whatever answered a saved address");
+
+    assert!(here.same_name(&test_user_3(None, "TESTSHARE")));
+    assert!(!here.same_name(&test_user_3(None, "photos")));
+}

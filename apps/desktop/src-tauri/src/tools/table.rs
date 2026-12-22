@@ -424,7 +424,7 @@ mcp_tools! {
     "find_copies" => {
         id: FindCopies,
         brief: "Find files elsewhere with exactly the same bytes.",
-        desc: "For each file (a path plus optional volumeId, up to 20), find the files that hold the same bytes: the drive index finds same-size files, and a byte-for-byte comparison proves each. Searches every connected, indexed volume unless scope names folders; notSearched says what it skipped. Trash, recycle, system, build, and cache folders don't count. notChecked means found but not compared (a cap or budget, see stopped): unproven, never different. Reads bytes but returns none, and changes nothing.",
+        desc: "For each file (a path plus optional volumeId, up to 20), find files with the same bytes: the drive index finds same-size ones, a byte-for-byte comparison proves each. Looks on every connected, indexed volume (notSearched has the rest), or in scope's folders; trash and cache folders don't count. Only copies are copies: sameFile is the file itself at another path (a hard link, a share's other address), maybeSameFile might be, notChecked is unproven. Returns no bytes.",
         schema: schemas::find_copies_schema(),
         subject: SubjectSpec::None,
         access: Access::ReadContents,

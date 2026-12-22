@@ -732,10 +732,21 @@ tool-result JSON the model reads.
   and cleanup).
   - **Candidates by size from the index, proof by bytes.** Each connected, indexed volume (or each `scope` place's index)
     gets one index-only size search (`search::run_blocking_on`: the arena, exact `min_size` = `max_size`, files only),
-    so there's no size index, no migration, and no stored hash; a NULL-size row (hardlink-deduped) never matches, as a
-    second link holds no second copy. Same size only nominates: `cmdr_sync::content::compare_content` (⌘S's own
+    so there's no size index, no migration, and no stored hash; a NULL-size row (hardlink-deduped) never matches. Same size only nominates: `cmdr_sync::content::compare_content` (⌘S's own
     byte compare) decides, so a stall or failed read is `unreadable`, ❌ never `sameSizeDifferent`. Another volume's
     candidates go first.
+  - **❗ A file is never its own copy** (`actions/same_file.rs`). The index spells a path as the disk lists it and a model
+    spells it its own way (NFC for an NFD name), so comparing the two as text listed accented files as copies of
+    themselves (8 of 88, 2026-12-21). Now the volume's node ids decide (`Volume::reached_node`: local disks, direct SMB,
+    NFS), and where a volume names none, two paths alike but for Unicode form or case are one file unless a folder lists
+    both names. ❌ Never fold alone: a byte-exact volume holds both forms as two files.
+    - `sameFile`: one file at another path, so trashing either frees nothing and neither backs the other up. A hard link,
+      a path through a folder link, or one share at two addresses (#335) when `ShareIdentity::redirectable` proves it.
+    - `maybeSameFile`: two network volumes nothing proves to be different servers (a Samba GUID proves nothing, #1518),
+      with one node number, or the same share name and path where ids can't tell. A real mirror on a second server lands
+      here until both GUIDs are known: the safe mistake.
+    - Not covered: one file through two protocols (SMB and SFTP, or a phone over MTP and ADB), hard links on a volume with
+      no node ids, and two `copies` rows that are one file as each other.
   - **❗ A copy must keep the bytes.** The search's system tier stays on (it holds `.Trash` and the caches), recycle
     folders (``, `#recycle`, `$RECYCLE.BIN`, …) are excluded on top, and a symlink on a local disk isn't a copy
     (its bytes are its target's: trashing the target breaks it). Remote backends aren't asked (their metadata read

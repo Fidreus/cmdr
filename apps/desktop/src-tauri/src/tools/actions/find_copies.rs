@@ -14,6 +14,9 @@
 //! - **A copy that wouldn't keep the bytes isn't offered**: trash and recycle folders and the
 //!   search's system, build, and cache folders aren't searched, and a symlink on a local disk is
 //!   no copy (trashing its target would break it).
+//! - **A file is never its own copy**, however either path is spelled, nor is a hard link or the
+//!   same share at another address (`same_file.rs`): those are `sameFile`, and a pair nothing can
+//!   tell apart is `maybeSameFile`, ❌ never in `copies`.
 //! - No hash and no byte ever reaches the model: only places and counts.
 
 use std::sync::Arc;
@@ -30,6 +33,7 @@ use serde_json::Value;
 use tauri::{AppHandle, Runtime};
 use tokio_util::sync::CancellationToken;
 
+use super::same_file::{Kin, Sameness, Seen, kin, sameness};
 use super::{ToolError, ToolResult, fit_to_result_budget};
 use crate::file_system::volume::manager::get_volume_manager;
 use crate::location::Location;
@@ -79,6 +83,8 @@ pub(crate) struct Original {
 /// A same-size file the index found, and the volume that reads it.
 pub(crate) struct Candidate {
     pub location: Location,
+    /// How its place relates to the original's.
+    pub kin: Kin,
     pub volume: Arc<dyn Volume>,
     pub path: AppPathBuf,
 }
@@ -89,6 +95,10 @@ pub(crate) struct Candidate {
 pub(crate) struct Tally {
     /// Byte-identical, by path.
     pub copies: Vec<Location>,
+    /// The original itself at another path (a hard link, the share's other address), by path.
+    pub same_file: Vec<Location>,
+    /// Perhaps the original itself: nothing tells the two apart. By path.
+    pub maybe_same_file: Vec<Location>,
     pub same_size_different: u64,
     pub unreadable: u64,
     /// Found but not compared: past the per-file cap, the byte allowance, or the time budget.
@@ -116,8 +126,6 @@ enum Settled {
     Different,
     Unreadable,
     NotChecked,
-    /// A symlink: no copy, and no count.
-    Link,
 }
 
 /// Compares `original` against each candidate, a few at a time, within `allowance` and until
@@ -131,10 +139,39 @@ pub(crate) async fn confirm(
 ) -> Tally {
     let mut tally = Tally::default();
     let mut admitted = Vec::new();
+    if candidates.is_empty() {
+        return tally;
+    }
+    let seen = Seen::at(&original.volume, &original.path).await;
     for candidate in candidates {
-        if admitted.len() >= COMPARES_PER_FILE {
+        if admitted.len() >= COMPARES_PER_FILE || stop.is_cancelled() {
             tally.not_checked += 1;
             continue;
+        }
+        // Before the allowance: only a file that can be a copy costs a read.
+        match link_check(&candidate).await {
+            LinkCheck::File => {}
+            LinkCheck::Link => continue,
+            LinkCheck::Silent => {
+                tally.unreadable += 1;
+                continue;
+            }
+        }
+        match sameness(candidate.kin, &seen, &candidate.volume, &candidate.path).await {
+            Sameness::Distinct => {}
+            Sameness::Itself => continue,
+            Sameness::SameFile => {
+                tally.same_file.push(candidate.location);
+                continue;
+            }
+            Sameness::Maybe => {
+                tally.maybe_same_file.push(candidate.location);
+                continue;
+            }
+            Sameness::Silent => {
+                tally.unreadable += 1;
+                continue;
+            }
         }
         if original.size > allowance.bytes_left {
             allowance.ran_out = true;
@@ -166,24 +203,15 @@ pub(crate) async fn confirm(
             Settled::Different => tally.same_size_different += 1,
             Settled::Unreadable => tally.unreadable += 1,
             Settled::NotChecked => tally.not_checked += 1,
-            Settled::Link => {}
         }
     }
-    tally
-        .copies
-        .sort_by(|a, b| (&a.volume_id, &a.path).cmp(&(&b.volume_id, &b.path)));
+    for places in [&mut tally.copies, &mut tally.same_file, &mut tally.maybe_same_file] {
+        places.sort_by(|a, b| (&a.volume_id, &a.path).cmp(&(&b.volume_id, &b.path)));
+    }
     tally
 }
 
 async fn settle(original: &Original, candidate: &Candidate, runtime: &FsRuntime, stop: &CancellationToken) -> Settled {
-    if stop.is_cancelled() {
-        return Settled::NotChecked;
-    }
-    match link_check(candidate).await {
-        LinkCheck::File => {}
-        LinkCheck::Link => return Settled::Link,
-        LinkCheck::Silent => return Settled::Unreadable,
-    }
     let outcome = compare_content(
         (&original.volume, &original.path),
         (&candidate.volume, &candidate.path),
@@ -383,6 +411,12 @@ struct FileAnswer {
     copies: Option<Vec<Location>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     copy_count: Option<usize>,
+    /// The file itself at another path, so no copy: a hard link, or the share's other address.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    same_file: Vec<Location>,
+    /// The file itself or a copy: nothing tells which, so it proves nothing.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    maybe_same_file: Vec<Location>,
     #[serde(skip_serializing_if = "Option::is_none")]
     same_size_different: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -402,6 +436,8 @@ impl FileAnswer {
             size_human: None,
             copies: None,
             copy_count: None,
+            same_file: Vec::new(),
+            maybe_same_file: Vec::new(),
             same_size_different: None,
             unreadable: None,
             not_checked: None,
@@ -507,44 +543,56 @@ impl Run<'_> {
             Ok(placed) => placed,
             Err(answer) => return *answer,
         };
-        let mut candidates = Vec::new();
+        let mut rows = Vec::new();
         let mut past_limit = 0u64;
-        let mut unplaced = 0u64;
         for (at, area) in self.areas.iter().enumerate() {
             if self.skipped.iter().any(|(i, _)| *i == at) {
                 continue;
             }
-            let paths = match search_area(original.size, area).await {
-                Found::Skipped(reason) => {
-                    self.skipped.push((at, reason));
-                    continue;
-                }
+            match search_area(original.size, area).await {
+                Found::Skipped(reason) => self.skipped.push((at, reason)),
                 Found::Rows {
                     paths,
                     past_limit: more,
                 } => {
                     past_limit += more;
-                    paths
-                }
-            };
-            for path in paths {
-                match self.candidate(path, &resolved.location).await {
-                    Placed::Candidate(candidate) => candidates.push(candidate),
-                    Placed::Itself => {}
-                    Placed::Unreadable => unplaced += 1,
+                    rows.extend(paths);
                 }
             }
         }
+        self.prove(input, resolved.location, &original, rows, past_limit).await
+    }
+
+    /// What `original`'s bytes say about the index's same-size `rows`. `past_limit` counts the
+    /// ones the search didn't hand back.
+    async fn prove(
+        &mut self,
+        input: &LocationInput,
+        location: Location,
+        original: &Original,
+        rows: Vec<String>,
+        past_limit: u64,
+    ) -> FileAnswer {
+        let mut candidates = Vec::new();
+        let mut unplaced = 0u64;
+        for path in rows {
+            match self.candidate(path, &location).await {
+                Placed::Candidate(candidate) => candidates.push(candidate),
+                Placed::Unreadable => unplaced += 1,
+            }
+        }
         // Another volume's copy first: that's the one "already backed up" rests on.
-        candidates.sort_by_key(|c| c.location.volume_id == resolved.location.volume_id);
-        let tally = confirm(&original, candidates, &mut self.allowance, self.runtime, self.stop).await;
+        candidates.sort_by_key(|c| c.location.volume_id == location.volume_id);
+        let tally = confirm(original, candidates, &mut self.allowance, self.runtime, self.stop).await;
         let copy_count = tally.copies.len();
         FileAnswer {
-            location: Some(resolved.location),
+            location: Some(location),
             size: Some(original.size),
             size_human: Some(format_size(original.size)),
             copies: Some(tally.copies.into_iter().take(COPIES_SHOWN).collect()),
             copy_count: Some(copy_count),
+            same_file: tally.same_file,
+            maybe_same_file: tally.maybe_same_file,
             same_size_different: Some(tally.same_size_different),
             unreadable: Some(tally.unreadable + unplaced),
             not_checked: Some(tally.not_checked + past_limit),
@@ -558,9 +606,6 @@ impl Run<'_> {
         let Ok(resolved) = resolve(self.facts, &input) else {
             return Placed::Unreadable;
         };
-        if &resolved.location == original {
-            return Placed::Itself;
-        }
         let Ok(app_path) = crate::commands::wire_path::read_on_volume(&resolved.location.path) else {
             return Placed::Unreadable;
         };
@@ -570,6 +615,7 @@ impl Run<'_> {
             .volume
         {
             Some(volume) => Placed::Candidate(Candidate {
+                kin: kin(self.facts, original, &resolved.location),
                 location: resolved.location,
                 volume,
                 path: app_path,
@@ -581,7 +627,6 @@ impl Run<'_> {
 
 enum Placed {
     Candidate(Candidate),
-    Itself,
     Unreadable,
 }
 
