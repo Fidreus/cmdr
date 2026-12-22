@@ -35,6 +35,7 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use super::budget::{CHARS_PER_TOKEN_ESTIMATE, estimate_tokens_of_value, estimate_tokens_str};
+use crate::agent::compact::compact;
 use crate::agent::llm::types::{
     AgentMessage, AgentPart, AgentRole, AgentToolCall, AgentToolResult, MemoryNote, ToolDeclaration,
 };
@@ -549,6 +550,7 @@ fn build_messages(
                 AgentRole::Tool if turns_back >= threshold.max(MIN_ELISION_TURNS_BACK) => {
                     elide_tool_results(message, &calls)
                 }
+                AgentRole::Tool => compact_tool_results(message, &transcript[..index]),
                 _ => message.clone(),
             }
         })
@@ -594,6 +596,28 @@ fn elide_tool_results(message: &AgentMessage, calls: &HashMap<&str, Cow<'_, Agen
     }
 }
 
+/// Every tool result as the prompt carries it: compact rows where [`compact`] has them, else the
+/// stored JSON. Only this copy changes; the transcript keeps what the tool answered, which is what
+/// a stub digests and the rail reads.
+///
+/// ❗ The call is the nearest one BEFORE the result, ❌ never [`calls_by_call_id`]'s: some providers
+/// reuse ids across rounds, so a later call could change how an earlier result renders, and with it
+/// the bytes the provider cached.
+fn compact_tool_results(message: &AgentMessage, before: &[AgentMessage]) -> AgentMessage {
+    let mut message = message.clone();
+    for part in &mut message.parts {
+        let AgentPart::ToolResult(result) = part else { continue };
+        let call = before.iter().rev().flat_map(|m| &m.parts).find_map(|part| match part {
+            AgentPart::ToolCall(call) if call.call_id == result.call_id => Some(call.effective()),
+            _ => None,
+        });
+        if let Some(text) = call.and_then(|call| compact(&call, &result.content)) {
+            result.content = text;
+        }
+    }
+    message
+}
+
 /// The stub's own payload keys. Named because the assembly reads two of them back to report
 /// what it elided; they are OUR OWN keys, not another system's wording.
 const ELIDED_MARKER_KEY: &str = "elided_tool_result";
@@ -620,7 +644,11 @@ fn stub_for(result: &AgentToolResult, call: Option<&Cow<'_, AgentToolCall>>) -> 
     let mut content = json!({
         ELIDED_MARKER_KEY: true,
         "tool": tool,
-        APPROX_TOKENS_KEY: estimate_tokens_of_value(&result.content),
+        // What it cost in the prompt, which is what dropping it frees.
+        APPROX_TOKENS_KEY: match call.and_then(|call| compact(call, &result.content)) {
+            Some(Value::String(text)) => estimate_tokens_str(&text),
+            _ => estimate_tokens_of_value(&result.content),
+        },
         CALL_KEY: "",
         HELD_KEY: "",
         REFETCH_KEY: digest::refetch_hint(tool, arguments),
@@ -699,12 +727,19 @@ fn estimate_tokens_of_message(message: &AgentMessage) -> usize {
             AgentPart::ToolCall(call) => {
                 estimate_tokens_str(call.tool.as_wire_name()) + estimate_tokens_of_value(&call.arguments)
             }
+            // A compact result goes out as its text, not as a quoted JSON string of it.
+            AgentPart::ToolResult(AgentToolResult {
+                content: Value::String(text),
+                ..
+            }) => estimate_tokens_str(text),
             AgentPart::ToolResult(result) => estimate_tokens_of_value(&result.content),
             AgentPart::Reasoning(state) => estimate_tokens_of_value(&state.blob),
         })
         .sum()
 }
 
+#[cfg(test)]
+mod compact_tests;
 #[cfg(test)]
 mod cost_tests;
 #[cfg(test)]

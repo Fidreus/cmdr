@@ -82,16 +82,19 @@ fn stub_of_an_aged_out_call(tool: ToolId, arguments: Value, content: Value) -> V
 #[test]
 fn an_elided_result_names_the_tool_the_call_what_it_held_and_the_way_back() {
     let (arguments, content) = twelve_file_batch("Klarna payment confirmation");
-    let approx = estimate_tokens_of_value(&content);
+    let full = estimate_tokens_of_value(&content);
 
-    let stub = stub_of_an_aged_out_call(ToolId::ImageFacts, arguments, content);
+    let mut stub = stub_of_an_aged_out_call(ToolId::ImageFacts, arguments, content);
+    // What the prompt carried: the compact rows, which cost less than the stored JSON.
+    let approx = stub["approx_tokens"].take().as_u64().expect("a size") as usize;
+    assert!((1..full).contains(&approx), "{approx} of {full}");
 
     assert_eq!(
         stub,
         json!({
             "elided_tool_result": true,
             "tool": "image_facts",
-            "approx_tokens": approx,
+            "approx_tokens": null,
             "call": "12 paths under /Users/me/Downloads/shots, volumeId: root",
             "held": "0 coverage, 12 facts (path, state, tags in 9, text in 11), status (2 chars)",
             "refetch": "call image_facts again for the paths you still need",

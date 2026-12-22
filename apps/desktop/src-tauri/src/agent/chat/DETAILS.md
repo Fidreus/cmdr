@@ -176,6 +176,13 @@ cached.
 
 A memory write is NOT on this list: it rides the next user turn (§ The memory block).
 
+**Tool results go out compact, and only here.** `build_messages` runs each one through `agent::compact` (what it does and
+why: `../compact/mod.rs`), so the prompt carries tables while the transcript, `main.db`, the rail, and the stub's digest
+keep the tool's own JSON. Every estimate measures the compact text, a stub's `approx_tokens` included, so the budget
+counts what's sent. ❗ A result renders by the nearest call BEFORE it, ❌ never by `calls_by_call_id`: ids collide across
+rounds, and a later call would rewrite an earlier result's bytes. A change to the compact wording re-bills each open
+thread once. The per-result ceiling (`MAX_TOOL_RESULT_TOKENS`) still measures JSON: a handler doesn't know who asked.
+
 **The floor: `MIN_ELISION_TURNS_BACK = 1`.** The loop stops there, and `build_messages`
 enforces it independently (`turns_back >= threshold.max(MIN_ELISION_TURNS_BACK)`), so no
 caller and no future threshold value can reach the turn in flight.

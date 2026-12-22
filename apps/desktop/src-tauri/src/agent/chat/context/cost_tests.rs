@@ -70,7 +70,8 @@ fn facts_row(index: usize) -> Value {
     json!({
         "path": shot_path(index),
         "state": "indexed",
-        "text": "x".repeat(OCR_CHARS),
+        // Unlike its neighbors: the compact rows say a value every row shares once.
+        "text": format!("{index:03}{}", "x".repeat(OCR_CHARS - 3)),
         "tags": [{ "label": "screenshot", "score": 0.9 }, { "label": "document", "score": 0.8 }],
     })
 }
@@ -178,7 +179,8 @@ fn a_hundred_file_rename_turn_needs_more_than_the_default_budget() {
     // sentence, and JSON scaffolding.
     let accounted = FIXED_OVERHEAD + FILES * (IMAGE_FACTS_PER_FILE + PLAN_ROW_PER_FILE + LISTING_PER_FILE);
     assert!(
-        accounted < tokens && tokens - accounted < tokens / 10,
+        // Either way: the scaffolding adds to the parts, and the facts go out in compact rows.
+        accounted.abs_diff(tokens) < tokens / 10,
         "the breakdown must account for the turn: the parts add to {accounted} of {tokens} estimated tokens"
     );
     assert!(
