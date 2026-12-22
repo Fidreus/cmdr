@@ -125,11 +125,11 @@ pub enum AgentChatEvent {
     /// purpose: the meter stays the one source of the thread's total, so the rail re-reads it
     /// (`ask_cmdr_conversation_cost`) rather than adding up figures of its own.
     CostMetered,
-    /// The turn's estimated spend passed the user's threshold, so it stopped between rounds and
+    /// The turn's estimated spend passed the user's limit, so it stopped between rounds and
     /// waits for Keep going or Stop (`chat::spend_pause`). `cost_micros` is what the turn has
     /// spent so far, by the same estimate as the cost footer.
     SpendPaused { cost_micros: i64 },
-    /// The user pressed Keep going on the spend pause, and the turn runs on.
+    /// The user answered the spend pause with Keep going or a higher limit, and the turn runs on.
     SpendResumed,
     /// The provider answered a model call with "overloaded" before anything streamed, and the
     /// turn is waiting to try that call again (`retry.rs`). `attempt` is the try about to start

@@ -75,6 +75,7 @@ impl AgentDb {
 ///   lengthened delay reaches the folders already queued, since the inbox merge is min-only).
 /// - Ask Cmdr's model: read fresh at use, but it lifts a backoff the wake loop holds against the
 ///   old model (`wake/schedule.rs`).
+/// - The spend limit: the answer running or paused right now follows it.
 pub fn follow_settings_move(app: &AppHandle, moved: crate::settings::store_watch::FreshKeyMove) {
     use crate::settings::store_watch::FreshKeyMove;
     match moved {
@@ -84,6 +85,7 @@ pub fn follow_settings_move(app: &AppHandle, moved: crate::settings::store_watch
         }
         FreshKeyMove::WakeCadence => wake::send_control(wake::WakeControl::SettingsChanged),
         FreshKeyMove::AgentModel => wake::send_control(wake::WakeControl::ProviderChanged),
+        FreshKeyMove::SpendPause => chat::spend_pause::refresh_limit(app),
         // Not the agent's: `lib.rs` routes the theme to `themes::follow_selection` and background
         // mode to `background::follow_settings`.
         FreshKeyMove::ReadAtUse | FreshKeyMove::ActiveTheme | FreshKeyMove::Background => {}

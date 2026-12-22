@@ -989,9 +989,10 @@ between rounds and emits `spendPaused { costMicros }`. The rail holds it in `ask
 `AskCmdrSpendPause` under the thread while the turn streams: "This answer has used about $X so far. Keep going?", the
 estimate's caveat (list prices, cached tokens at their lower rate), Keep going (`keepGoingPastSpend` →
 `keepGoingAskCmdr`), Stop (the ordinary `stopStreaming`), and "Adjust or turn off", a link to the `askCmdr.spendPause`
-row in Settings that leaves the turn paused. The threshold is read once per send, so a new amount picked there applies
-from the next message. The turn is quiet on purpose while it waits, so the pause clears the progress watchdog and the
-thinking/stalled labels; Keep going or `spendResumed` re-arms it. A paused turn emits nothing to re-adopt, so a thread
+row in Settings. The link itself leaves the turn paused, but the answer follows the setting: "Never", or an amount above
+what it has spent, resumes it by itself (`spendResumed` clears the card), and any other amount applies from its next
+round. The turn is quiet on purpose while it waits, so the pause clears the progress watchdog and the thinking/stalled
+labels; Keep going or `spendResumed` re-arms it. A paused turn emits nothing to re-adopt but `costMetered`, so a thread
 load reads the question back from `ConversationDetailView.spendPausedMicros` (`resumeThread`). The turn ending, Stop,
 and a discard clear it. Backend side: `src-tauri/src/agent/chat/DETAILS.md` § Budgets and cancellation.
 

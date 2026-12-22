@@ -9330,13 +9330,13 @@ export type AskCmdrStreamEvent =
    */
   | { type: 'costMetered' }
   /**
-   *  The turn's estimated spend passed the user's threshold (Settings › AI), so it waits
-   *  between rounds for Keep going (`ask_cmdr_keep_going`) or Stop. `cost_micros` is what the
+   *  The turn's estimated spend passed the user's limit (Settings › AI), so it waits
+   *  between rounds for Keep going (`ask_cmdr_keep_going`), a higher limit, or Stop. `cost_micros` is what the
    *  turn has spent so far, estimated from the price table, cache reads and writes at their own rates. A
    *  reloaded rail reads the same question off `ConversationDetailView::spend_paused_micros`.
    */
   | { type: 'spendPaused'; costMicros: number }
-  // Keep going was pressed: the turn runs on, and the question leaves the screen.
+  // Keep going was pressed, or the limit was raised past the spend: the turn runs on, and the question leaves the screen.
   | { type: 'spendResumed' }
   /**
    *  The provider is overloaded and the turn waits to try the same model call again, before

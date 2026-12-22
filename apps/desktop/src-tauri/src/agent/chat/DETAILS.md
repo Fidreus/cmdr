@@ -348,7 +348,7 @@ most of their window; gateway-prefixed ids (`openai/gpt-4.1-mini`, `accounts/fir
 normalize to the family they name. Ollama, LM Studio, and an unconfigured Custom endpoint stay OUT on purpose: their
 window is whatever the user's own server was started with, and the conservative default is the honest answer.
 
-**A settings change never moves a turn in flight.** The choice is read fresh per send
+**A chat memory change never moves a turn in flight** (the spend limit does: § Budgets and cancellation). The choice is read fresh per send
 (`settings::load_ask_cmdr_chat_memory_size`) and the resolved number rides `TurnParams::prompt_budget` as a value, the
 same shape as the interactive model override.
 
@@ -821,13 +821,22 @@ stays only so a turn recorded under the old 10-minute total still reads after a 
 (`TurnTally::cost_micros`, what `meter_cost` returned per call) has reached the next pause point, the turn emits
 `SpendPaused { cost_micros }` and waits on its `PauseSlot`, raced against Stop. Between rounds no call or tool runs;
 all a paused turn may still spend is keeping its prompt cached (below). Keep going (`ask_cmdr_keep_going` → `cancel::keep_going`) answers the slot, the turn
-emits `SpendResumed`, and the next pause waits for the next multiple of the threshold (`next_pause_at`); Stop is the
+emits `SpendResumed`, and the next pause waits for the next multiple of the limit (`next_pause_at`); Stop is the
 ordinary `ask_cmdr_cancel` and ends the turn `Cancelled`. The slot lives in the turn's cancel registration
 (`cancel.rs`), so the command finds the running turn by conversation exactly as Stop does, and a reload reads the
 question back off `ConversationDetailView::spend_paused_micros` (`cancel::paused_spend`): a paused turn emits nothing
 to re-adopt (a `CostMetered` per cache refresh at most). Decision/Why a oneshot per pause, not a `Notify`: a `Notify` keeps a permit, so a double-clicked Keep
-going would quietly pre-approve the NEXT pause. The threshold is read at send (`settings::load_ask_cmdr_spend_pause_micros`),
-like the budget; `TurnParams::spend_pause` is `None` for every background turn and for "Never".
+going would quietly pre-approve the NEXT pause. `TurnParams::spend_pause` is `None` only for a background turn.
+
+**The limit follows its setting mid-answer.** The card links to the setting, so someone who picks "Never" there has
+answered the question. One process-wide `watch` channel (`spend_pause::refresh_limit` / `current_limit`) holds the
+limit, `None` for "Never"; it's re-read at send and on each change (`FreshKeyMove::SpendPause`, once the file holds it).
+
+- **Running**: the loop top works out the pause point each round from the limit now and `approved_micros`, the spend at
+  the last Keep going. So a lower limit after Keep going asks at its next multiple, never at the same spend.
+- **Paused**: "Never" or a limit above the spend ends the wait as `PauseOutcome::LimitRaised`, which the turn treats as
+  Keep going (`SpendResumed`, warming dropped). It compares the limit itself with the spend, ❌ not the next multiple:
+  at $6.00 with $4.80 approved, picking $4 points at $8, and resuming there would answer a question with a lower limit.
 
 **A pause keeps the prompt cache warm** (`runtime/keep_warm.rs`). Why: a cache lives minutes and people answer slower
 than that; a 28-minute pause once made the next call rewrite 287,000 tokens, about $1.23. While the question is up, the

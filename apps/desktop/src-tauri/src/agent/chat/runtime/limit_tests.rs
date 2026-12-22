@@ -6,12 +6,14 @@
 
 use std::sync::Arc;
 
+use tokio::sync::watch;
+
 use super::test_support::*;
 use super::*;
 use crate::agent::chat::context::{
     BACKGROUND_MAX_TOOL_TURNS, LOOP_GUARD_REPEATS, LOOP_GUARD_STALE_ROUNDS, STREAM_STALL_TIMEOUT, WrapUp, wrap_up_note,
 };
-use crate::agent::chat::spend_pause::{PauseSlot, SpendPause, wall_clock};
+use crate::agent::chat::spend_pause::{PauseSlot, SpendLimit, SpendPause, wall_clock};
 use crate::test_support::wait_until_async;
 
 /// `count` rounds of one tool call each, every call reading a different folder, so the loop
@@ -493,7 +495,7 @@ fn two_dollar_pause() -> (SpendPause, Arc<PauseSlot>) {
     let slot = Arc::new(PauseSlot::default());
     (
         SpendPause {
-            threshold_micros: 2_000_000,
+            limit: watch::Sender::new(Some(2_000_000)).subscribe(),
             slot: slot.clone(),
             clock: wall_clock(),
         },
@@ -572,7 +574,7 @@ async fn stop_while_paused_ends_the_turn_without_another_call() {
     assert_eq!(slot.paused_at(), None, "no question is left on screen");
 }
 
-/// "Never" (and every background turn) is `None`: the same spend runs straight through.
+/// A background turn has no pause at all: the same spend runs straight through.
 #[tokio::test]
 async fn without_a_spend_pause_the_turn_never_asks() {
     let conn = migrated_conn();
@@ -589,4 +591,169 @@ async fn without_a_spend_pause_the_turn_never_asks() {
             .iter()
             .any(|event| matches!(event, AgentChatEvent::SpendPaused { .. }))
     );
+}
+
+// ── Changing the limit while an answer runs or waits ──────────────────────────
+
+const DOLLAR: i64 = 1_000_000;
+
+/// Moves the limit while the turn's tools run: `moves[n]` during the nth round, if there is one.
+struct LimitMover {
+    limit: watch::Sender<SpendLimit>,
+    moves: Vec<(usize, SpendLimit)>,
+    round: Mutex<usize>,
+}
+
+impl ToolDispatcher for LimitMover {
+    fn dispatch<'a>(&'a self, call: &'a AgentToolCall, turn: CallContext<'a>) -> BoxFuture<'a, ToolDispatchOutcome> {
+        let round = {
+            let mut round = self.round.lock().expect("lock");
+            *round += 1;
+            *round
+        };
+        for (_, limit) in self.moves.iter().filter(|(at, _)| *at == round) {
+            self.limit.send_replace(*limit);
+        }
+        OkDispatcher.dispatch(call, turn)
+    }
+}
+
+/// Runs an answer whose rounds spend `cents` each, under a limit that starts at `limit`, moves in
+/// the rounds `moves` names, and is answered at each question by `answers` in turn: the limit the
+/// user picks instead of pressing anything, or `None` for Keep going. Returns what the spend was at
+/// each question. An answer that doesn't end the wait within a minute gets Keep going after all,
+/// and is reported in the second list.
+async fn questions(
+    cents: &[i64],
+    limit: SpendLimit,
+    moves: Vec<(usize, SpendLimit)>,
+    answers: Vec<Option<SpendLimit>>,
+) -> (Vec<i64>, Vec<i64>) {
+    let conn = migrated_conn();
+    let id = conversation(&conn);
+    let mut programs: Vec<Program> = cents
+        .iter()
+        .enumerate()
+        .map(|(index, cents)| Program::Tools {
+            calls: vec![(ToolId::ListDir, json!({ "path": format!("/{index}") }))],
+            // Sonnet 5's $2 per million prompt tokens: 5,000 of them are a cent.
+            usage: AgentUsage {
+                prompt_tokens: u32::try_from(cents * 5_000).expect("fits"),
+                ..AgentUsage::default()
+            },
+        })
+        .collect();
+    programs.push(Program::Answer {
+        chunks: vec!["done".to_string()],
+        usage: AgentUsage::default(),
+    });
+    let llm = ProgrammableLlm::new(programs);
+    let dispatcher = LimitMover {
+        limit: watch::Sender::new(limit),
+        moves,
+        round: Mutex::new(0),
+    };
+    let slot = Arc::new(PauseSlot::default());
+    let params = priced_params(
+        id,
+        Some(SpendPause {
+            limit: dispatcher.limit.subscribe(),
+            slot: slot.clone(),
+            clock: wall_clock(),
+        }),
+    );
+    let (tx, _rx) = unbounded_channel();
+    let cancel = CancellationToken::new();
+    let mut asked = Vec::new();
+    let mut stayed_paused = Vec::new();
+    let user = async {
+        let mut answers = answers.into_iter();
+        loop {
+            wait_until_async(Duration::from_secs(60), "a question", || slot.paused_at().is_some()).await;
+            let at = slot.paused_at().expect("paused");
+            asked.push(at);
+            if let Some(Some(limit)) = answers.next() {
+                dispatcher.limit.send_replace(limit);
+                // allowed-test-sleep: virtual time under `start_paused`, long enough to see it stay paused
+                tokio::time::sleep(Duration::from_secs(60)).await;
+                if slot.paused_at() != Some(at) {
+                    continue;
+                }
+                stayed_paused.push(at);
+            }
+            assert!(slot.keep_going());
+            tokio::task::yield_now().await;
+        }
+    };
+    let turn = run_turn(&llm, &dispatcher, &conn, &[], &params, &tx, &cancel);
+    let result = tokio::select! {
+        result = turn => result,
+        () = user => unreachable!("it answers until the turn ends"),
+    };
+    assert!(matches!(result, TurnResult::Answered { .. }), "got {result:?}");
+    (asked, stayed_paused)
+}
+
+/// The card links to the setting, so picking an amount the answer hasn't reached is an answer to
+/// its question: it runs on by itself and asks next at the new amount.
+#[tokio::test(start_paused = true)]
+async fn raising_the_limit_past_the_spend_resumes_a_paused_answer() {
+    let (asked, stayed) = questions(&[120; 5], Some(2 * DOLLAR), vec![], vec![Some(Some(5 * DOLLAR))]).await;
+    assert_eq!(asked, vec![2_400_000, 6_000_000]);
+    assert_eq!(stayed, Vec::<i64>::new());
+}
+
+#[tokio::test(start_paused = true)]
+async fn picking_never_resumes_a_paused_answer_for_good() {
+    let (asked, stayed) = questions(&[120; 8], Some(2 * DOLLAR), vec![], vec![Some(None)]).await;
+    assert_eq!(asked, vec![2_400_000]);
+    assert_eq!(stayed, Vec::<i64>::new());
+}
+
+/// A limit the answer already passed changes nothing on screen, also when the next multiple of it,
+/// counted from the last Keep going, lies ahead: at $6.00 with $4.80 approved, $4 points at $8.
+#[tokio::test(start_paused = true)]
+async fn a_new_limit_at_or_below_the_spend_leaves_the_answer_paused() {
+    let (_, stayed) = questions(&[120, 120], Some(2 * DOLLAR), vec![], vec![Some(Some(DOLLAR))]).await;
+    assert_eq!(stayed, vec![2_400_000]);
+
+    let answers = vec![None, None, Some(Some(4 * DOLLAR))];
+    let (asked, stayed) = questions(&[120; 5], Some(2 * DOLLAR), vec![], answers).await;
+    assert_eq!(asked, vec![2_400_000, 4_800_000, 6_000_000]);
+    assert_eq!(stayed, vec![6_000_000]);
+
+    // Exactly at the spend counts as reached.
+    let (_, stayed) = questions(&[250], Some(2 * DOLLAR), vec![], vec![Some(Some(2_500_000))]).await;
+    assert_eq!(stayed, vec![2_500_000]);
+}
+
+/// A running answer takes the new limit at its next round.
+#[tokio::test(start_paused = true)]
+async fn a_running_answer_follows_the_limit_from_its_next_round() {
+    let raised = questions(&[120; 5], Some(2 * DOLLAR), vec![(1, Some(5 * DOLLAR))], vec![]).await;
+    assert_eq!(raised.0, vec![6_000_000]);
+
+    let lowered = questions(&[60; 3], Some(10 * DOLLAR), vec![(2, Some(DOLLAR))], vec![]).await;
+    assert_eq!(lowered.0, vec![1_200_000]);
+
+    let from_never = questions(&[120; 3], None, vec![(3, Some(2 * DOLLAR))], vec![]).await;
+    assert_eq!(from_never.0, vec![3_600_000]);
+
+    let to_never = questions(&[120; 5], Some(2 * DOLLAR), vec![(1, None)], vec![]).await;
+    assert_eq!(to_never.0, Vec::<i64>::new());
+}
+
+/// Keep going approves what's been spent: lowering the limit after it asks again only once the
+/// spend moves past the new limit's next multiple, never at the same spend.
+#[tokio::test(start_paused = true)]
+async fn after_keep_going_a_lower_limit_waits_for_its_next_multiple() {
+    // Rounds three and four spend nothing and little: $2.40, then $2.90, both under $3.
+    let (asked, _) = questions(
+        &[120, 120, 0, 50, 60],
+        Some(2 * DOLLAR),
+        vec![(3, Some(DOLLAR))],
+        vec![None],
+    )
+    .await;
+    assert_eq!(asked, vec![2_400_000, 3_500_000]);
 }

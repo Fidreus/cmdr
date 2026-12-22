@@ -133,9 +133,10 @@ fn every_key_the_backend_reads_fresh_is_watched() {
         fresh_key_move("askCmdr.interactiveModel"),
         Some(FreshKeyMove::AgentModel)
     );
+    // A running answer follows its own limit, so the move has to reach it.
+    assert_eq!(fresh_key_move("askCmdr.spendPause"), Some(FreshKeyMove::SpendPause));
     for key in [
         "askCmdr.chatMemorySize",
-        "askCmdr.spendPause",
         "ai.reasoningEfforts",
         "aboutThis.aiVerdict",
         "sync.noTrashTarget",

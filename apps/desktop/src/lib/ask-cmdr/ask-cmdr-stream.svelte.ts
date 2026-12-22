@@ -188,8 +188,8 @@ export function resumeThread(
   askCmdrState.spendPausedMicros = null
   if (runningRun === null) return
   adoptLiveTurn()
-  // A turn paused on spend emits nothing until the user answers, so the load is the only way the
-  // question gets back on screen after a reload.
+  // Until the user answers, a turn paused on spend emits at most `costMetered` (its cache refreshes),
+  // which carries no question, so the load is the only way the question gets back after a reload.
   if (spendPausedMicros !== null) applySpendPaused(spendPausedMicros)
 }
 

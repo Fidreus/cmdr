@@ -156,8 +156,8 @@ impl ChatRuntime {
         prompt_budget: usize,
         chat_memory_tokens: usize,
         call: crate::agent::llm::CallSettings,
-        // Where this turn pauses on spend, `None` for "Never" (resolved at send, like the budget).
-        spend_pause: Option<crate::agent::chat::spend_pause::SpendPause>,
+        // Where this turn pauses on spend. It follows the setting while the turn runs.
+        spend_pause: crate::agent::chat::spend_pause::SpendPause,
         conversation_id: Option<i64>,
         text: String,
         envelope: ContextEnvelope,
@@ -194,7 +194,7 @@ impl ChatRuntime {
             prompt_budget,
             chat_memory_tokens,
             call,
-            spend_pause,
+            spend_pause: Some(spend_pause),
         };
         run_turn(llm, &dispatcher, &conn, &tools, &params, &sink, &cancel).await;
         Ok(conversation_id)

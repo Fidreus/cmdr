@@ -48,7 +48,7 @@ use crate::agent::chat::session::{
     resolve_call_settings, resolve_prompt_budget_for,
 };
 use crate::agent::chat::slot_status::{SlotStatus, slot_status};
-use crate::agent::chat::spend_pause::{SpendPause, wall_clock};
+use crate::agent::chat::spend_pause::{SpendPause, current_limit, refresh_limit, wall_clock};
 use crate::agent::chat::stream::{AgentErrorKindView, AskCmdrStreamEvent, emit_turn_event, forward_to_windows};
 use crate::agent::llm::AgentLlm;
 use crate::agent::llm::types::ProviderTag;
@@ -272,13 +272,14 @@ pub async fn ask_cmdr_send_message(
     // turn's thread and unregisters when it drops there, on every exit.
     let cancel = cancel::register_cancel(conversation_id);
     let run = cancel.run();
-    // Read at send like the budget, so a settings change applies from the next message and never
-    // moves a turn in flight. The slot is the registration's, which `ask_cmdr_keep_going` answers.
-    let spend_pause = crate::settings::load_ask_cmdr_spend_pause_micros(&app).map(|threshold_micros| SpendPause {
-        threshold_micros,
+    // Unlike the budget, the limit follows its setting while the turn runs, so even "Never" gets a
+    // pause to follow it with. The slot is the registration's, which `ask_cmdr_keep_going` answers.
+    refresh_limit(&app);
+    let spend_pause = SpendPause {
+        limit: current_limit(),
         slot: cancel.pause_slot(),
         clock: wall_clock(),
-    });
+    };
     emit_turn_event(conversation_id, Some(run), AskCmdrStreamEvent::Started);
 
     // Now that the conversation id is known, build the LLM so the real backend logs under
@@ -373,8 +374,8 @@ async fn drive_turn(
     chat_memory_tokens: usize,
     // The same, for how hard the model thinks and the reply's ceiling (`session::resolve_call_settings`).
     call: crate::agent::llm::CallSettings,
-    // Where the turn pauses on spend (`agent::chat::spend_pause`), `None` for "Never".
-    spend_pause: Option<SpendPause>,
+    // Where the turn pauses on spend (`agent::chat::spend_pause`).
+    spend_pause: SpendPause,
     conversation_id: i64,
     run: TurnRun,
     text: String,

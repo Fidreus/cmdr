@@ -6,11 +6,12 @@
 
 use std::sync::Arc;
 
+use tokio::sync::watch;
 use tokio::time::{Instant, sleep};
 
 use super::test_support::*;
 use super::*;
-use crate::agent::chat::spend_pause::{PauseSlot, SpendPause};
+use crate::agent::chat::spend_pause::{PauseSlot, SpendLimit, SpendPause};
 
 const PROMPT_TOKENS: u32 = 600_000;
 
@@ -54,6 +55,7 @@ impl SleepyClock {
 struct Paused {
     llm: ProgrammableLlm,
     slot: Arc<PauseSlot>,
+    limit: watch::Sender<SpendLimit>,
     clock: Arc<SleepyClock>,
     cancel: CancellationToken,
     model: &'static str,
@@ -65,6 +67,8 @@ impl Paused {
         Self {
             llm: Self::script(WROTE).with_cache_refresh(answers),
             slot: Arc::new(PauseSlot::default()),
+            // Under what the first round costs, so the turn pauses right after it.
+            limit: watch::Sender::new(Some(1_000_000)),
             clock: SleepyClock::new(),
             cancel: CancellationToken::new(),
             model: "claude-sonnet-5",
@@ -94,8 +98,7 @@ impl Paused {
         params.provider = ProviderTag::Anthropic;
         params.model = self.model.to_string();
         params.spend_pause = Some(SpendPause {
-            // Under what the first round costs, so the turn pauses right after it.
-            threshold_micros: 1_000_000,
+            limit: self.limit.subscribe(),
             slot: self.slot.clone(),
             clock: Arc::new(move || {
                 Duration::from_secs(1_000_000) + clock.start.elapsed() + *clock.slept.lock().expect("lock")
@@ -255,6 +258,23 @@ async fn an_answer_never_waits_for_a_refresh_in_flight() {
     assert_eq!(result, TurnResult::Cancelled);
     assert_eq!(paused.clock.start.elapsed().as_secs(), 260);
     assert_eq!(paused.llm.calls_seen().len(), 1, "no further call");
+}
+
+/// Raising the limit in Settings ends the pause like Keep going does: the turn runs on at once,
+/// past a refresh in flight, and no refresh follows.
+#[tokio::test(start_paused = true)]
+async fn raising_the_limit_ends_the_warming_too() {
+    let paused = Paused::new(vec![RefreshAnswer::Hangs]);
+    let user = async {
+        sleep(Duration::from_secs(260)).await;
+        paused.limit.send_replace(None);
+        sleep(Duration::from_secs(1_000)).await;
+        // Whatever still waits is stuck; end it so the test reports rather than hangs.
+        paused.cancel.cancel();
+    };
+    let (result, ..) = paused.run(user).await;
+    assert!(matches!(result, TurnResult::Answered { .. }), "got {result:?}");
+    assert_eq!(paused.refresh_times(), vec![255]);
 }
 
 /// Every refresh lands in the cost meter and the turn's own numbers, and moves the footer. What it

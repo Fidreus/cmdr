@@ -246,8 +246,8 @@ export const aiSettings: SettingDefinitionSource[] = [
   },
   {
     // Where one answer the user started pauses on its estimated spend and asks to keep going.
-    // Read fresh per send by `load_ask_cmdr_spend_pause_micros`, so like the two above it applies
-    // to the next message, never moves a turn in flight, and needs no `settings-applier` case.
+    // Unlike the two above it reaches the answer running or paused right now: the backend's store
+    // watcher re-reads it on every change (`FreshKeyMove::SpendPause`), so no `settings-applier` case.
     // The Rust loader mirrors the default ($2; why: `agent/chat/DETAILS.md` § Constants table),
     // since the store is sparse and an untouched row arrives as an absent key.
     id: 'askCmdr.spendPause',

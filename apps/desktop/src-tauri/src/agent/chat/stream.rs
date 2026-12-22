@@ -156,12 +156,12 @@ pub enum AskCmdrStreamEvent {
     /// A completed model call was just metered; the rail re-reads the thread's cost so the
     /// footer moves during the turn. No figures ride along: the meter is the one source.
     CostMetered,
-    /// The turn's estimated spend passed the user's threshold (Settings › AI), so it waits
-    /// between rounds for Keep going (`ask_cmdr_keep_going`) or Stop. `cost_micros` is what the
+    /// The turn's estimated spend passed the user's limit (Settings › AI), so it waits
+    /// between rounds for Keep going (`ask_cmdr_keep_going`), a higher limit, or Stop. `cost_micros` is what the
     /// turn has spent so far, estimated from the price table, cache reads and writes at their own rates. A
     /// reloaded rail reads the same question off `ConversationDetailView::spend_paused_micros`.
     SpendPaused { cost_micros: i64 },
-    /// Keep going was pressed: the turn runs on, and the question leaves the screen.
+    /// Keep going was pressed, or the limit was raised past the spend: the turn runs on, and the question leaves the screen.
     SpendResumed,
     /// The provider is overloaded and the turn waits to try the same model call again, before
     /// anything of it streamed. `attempt` is the try about to start (2 for the first retry), of

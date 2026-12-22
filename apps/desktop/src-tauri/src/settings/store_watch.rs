@@ -35,6 +35,8 @@ pub enum FreshKeyMove {
     /// `askCmdr.interactiveModel`: read fresh at use, but the wake loop may be backing off a
     /// model the provider refused, and another model is reason to try again now.
     AgentModel,
+    /// `askCmdr.spendPause`: a running or paused answer follows it (`agent::chat::spend_pause`).
+    SpendPause,
     /// `theme.active`: the themes host re-reads the selection and the theme it names, and tells
     /// every window (`themes::follow_selection`).
     ActiveTheme,
@@ -53,9 +55,8 @@ pub fn fresh_key_move(key: &str) -> Option<FreshKeyMove> {
         "askCmdr.enabled" => Some(FreshKeyMove::AskCmdrSwitch),
         "askCmdr.proactive" | "askCmdr.wakeDelay" => Some(FreshKeyMove::WakeCadence),
         "askCmdr.interactiveModel" => Some(FreshKeyMove::AgentModel),
-        "askCmdr.chatMemorySize" | "askCmdr.spendPause" | "ai.reasoningEfforts" | "aboutThis.aiVerdict" => {
-            Some(FreshKeyMove::ReadAtUse)
-        }
+        "askCmdr.spendPause" => Some(FreshKeyMove::SpendPause),
+        "askCmdr.chatMemorySize" | "ai.reasoningEfforts" | "aboutThis.aiVerdict" => Some(FreshKeyMove::ReadAtUse),
         // Synchronize folders' review and run (`settings/sync.rs`).
         "sync.noTrashTarget" | "sync.maxRemovalPercent" => Some(FreshKeyMove::ReadAtUse),
         // The selected theme (`themes/`), read through the managed policy's overlay.

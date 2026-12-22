@@ -88,8 +88,8 @@ pub struct TurnParams<'a> {
     /// thinking shares with the reply (`chat::effort`). Rides each call rather than the slot so
     /// the picker can change it between turns without rebuilding the LLM.
     pub call: CallSettings,
-    /// Where the turn pauses on spend and asks to keep going (`chat::spend_pause`). `None` for a
-    /// background turn (nobody is there to answer) and for the user's "Never".
+    /// Where the turn pauses on spend and asks to keep going (`chat::spend_pause`). `None` only
+    /// for a background turn, where nobody is there to answer.
     pub spend_pause: Option<SpendPause>,
 }
 
@@ -128,7 +128,7 @@ pub struct TurnTally {
     /// the limit and its value live and after a reload.
     pub limit: Option<TurnLimit>,
     /// What the turn's completed calls cost, estimated by `agent::pricing` (micro-USD; an
-    /// unpriced call adds nothing). What the spend pause compares against its threshold.
+    /// unpriced call adds nothing). What the spend pause compares against its limit.
     pub cost_micros: i64,
     /// How many times a model call was sent again because the provider was overloaded
     /// (`retry.rs`), for the turn's analytics: how busy each provider and model runs.

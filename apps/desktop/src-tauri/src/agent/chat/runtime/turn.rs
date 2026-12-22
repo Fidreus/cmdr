@@ -27,7 +27,7 @@ use crate::agent::chat::context::{
     BACKGROUND_MAX_TOOL_TURNS, ElisionFacts, PrefixInputs, STREAM_STALL_TIMEOUT, WrapUp, wrap_up_note,
 };
 use crate::agent::chat::message_view::{MessageView, to_message_view};
-use crate::agent::chat::spend_pause::{PauseOutcome, next_pause_at, wall_clock};
+use crate::agent::chat::spend_pause::{PauseOutcome, wall_clock};
 use crate::agent::chat::system_prompt::system_prompt;
 use crate::agent::line::{LineRef, TurnCall, moves_the_turn_on, outcome_of, repeat_marks, subject_of};
 use crate::agent::llm::AgentLlm;
@@ -186,11 +186,9 @@ async fn drive(
     // nothing new. Set when it fires, so the NEXT call is the wrap-up.
     let mut guard = LoopGuard::default();
     let mut guard_fired: Option<WrapUp> = None;
-    // Where the spend pause next asks, `None` when this turn never pauses.
-    let mut next_pause = params
-        .spend_pause
-        .as_ref()
-        .map(|pause| next_pause_at(0, pause.threshold_micros));
+    // The spend the user already let through: the next question waits for a multiple of the limit
+    // above it. The limit itself is read each round, since it follows its setting mid-answer.
+    let mut approved_micros = 0;
     // The last completed call, whose cached prompt a pause keeps alive, and the clock both read.
     let mut last_call: Option<SentCall> = None;
     let clock = params
@@ -219,8 +217,8 @@ async fn drive(
         });
         if let Some(reason) = wrap_up {
             tally.limit = Some(wrap_up_limit(reason));
-        } else if let (Some(pause), Some(at)) = (params.spend_pause.as_ref(), next_pause)
-            && tally.cost_micros >= at
+        } else if let Some(pause) = params.spend_pause.as_ref()
+            && pause.asks_at(tally.cost_micros, approved_micros)
         {
             // Between rounds, where nothing runs. All the paused turn may spend while it asks is
             // the refreshes that keep its prompt cached (`keep_warm.rs`), and they can't bring up
@@ -231,11 +229,11 @@ async fn drive(
                     cost_micros: tally.cost_micros,
                 },
             );
-            let answer = pause.slot.pause(tally.cost_micros, cancel);
+            let answer = pause.slot.pause(tally.cost_micros, pause.limit.clone(), cancel);
             match answer_while_warm(answer, last_call.as_ref(), llm, conn, params, sink, &clock, tally).await {
-                PauseOutcome::KeepGoing => {
+                PauseOutcome::KeepGoing | PauseOutcome::LimitRaised => {
                     emit(sink, AgentChatEvent::SpendResumed);
-                    next_pause = Some(next_pause_at(tally.cost_micros, pause.threshold_micros));
+                    approved_micros = tally.cost_micros;
                 }
                 PauseOutcome::Stopped => return TurnEnd::Cancelled,
             }
