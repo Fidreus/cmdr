@@ -244,9 +244,8 @@ fixtures: 14 Samba containers (guest, auth, readonly, slow, flaky, unicode, deep
 The repo-wide worktree workflow is in `AGENTS.md` § Workflow. Desktop-specific setup when creating a worktree under
 `.claude/worktrees/<slug>`:
 
-- `cp -cR ~/projects-git/vdavid/cmdr/target <worktree>/target`: seconds on APFS; deps are fingerprinted on version +
-  features + rustc + profile, so only the workspace members rebuild. `-R` is required: without it `cp` refuses with "is
-  a directory (not copied)" and you get a from-scratch rebuild instead.
+- `target/`: `new-worktree.sh` clones the seed, else the main clone's (`scripts/worktree-hooks/DETAILS.md` § "The target
+  seed"), so only the workspace members rebuild.
   - **STALE-BUILD HAZARD (cost us repeatedly): the COW-cloned `target` makes a bare `cargo` / `cargo nextest` skip
     recompiling edited files** — cargo's mtime fingerprint can think the cloned objects are current, so a "green"
     bare-cargo run after editing `.rs` can be a FALSE green (tests run against stale code). Always
@@ -269,10 +268,10 @@ its drive index builds), and the Docker cache volumes labelled with the worktree
 and nothing else collects them, so by-hand teardowns pile them up.
 
 Both `new-worktree.sh` and `remove-worktree.sh` run this repo's worktree hooks (`scripts/worktree-hooks/CLAUDE.md`):
-creation copies the translator screenshots in, and a merged worktree's teardown hands its Linux build volume back to the
-main clone before the label sweep reaps it. That volume exists only once a Linux lane ran in the worktree: the lane
-seeds it from the main clone's on first use (`scripts/check/checks/DETAILS.md` § "The Linux Docker lanes share an image
-and a build cache").
+creation copies the translator screenshots in, and a merged worktree's teardown keeps its third-party Rust artifacts as
+the seed for new worktrees and hands its Linux build volume back to the main clone before the label sweep reaps it. That
+volume exists only once a Linux lane ran in the worktree: the lane seeds it from the main clone's on first use
+(`scripts/check/checks/DETAILS.md` § "The Linux Docker lanes share an image and a build cache").
 
 Doing the three by hand also has a trap: `git worktree remove` unregisters the worktree BEFORE deleting its directory,
 and the delete can still fail with "Directory not empty" (a cloned `target/` is enough). That leaves the worst state —

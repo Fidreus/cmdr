@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Worktree hook: the worktree scripts call it to keep a landed worktree's `target/` as the
+# seed new worktrees clone. Verbs and exit codes: `scripts/check/target-seed/main.go`.
+# Contract: `CLAUDE.md` here.
+#
+#   target-seed <verb> <worktree> <main-clone> [<path>]
+set -uo pipefail
+
+[ $# -ge 3 ] && [ $# -le 4 ] || { echo "usage: target-seed <verb> <worktree> <main-clone> [<path>]" >&2; exit 2; }
+check_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../check" && pwd)" || exit 1
+command -v go >/dev/null 2>&1 || exit 3
+
+# Built, then exec'd: `go run` turns every exit code into 1.
+bin=$(mktemp -d) || exit 1
+trap 'rm -rf "$bin"' EXIT
+(cd "$check_dir" && go build -o "$bin/target-seed" ./target-seed) || exit 1
+"$bin/target-seed" --app cmdr "$@"

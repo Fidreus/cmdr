@@ -249,6 +249,8 @@ pnpm check [flags]
 - **`target_prune.go`**: Runs `targetprune/` on `target/` before the cargo lanes (§ "The `target/` prune")
 - **`targetprune/`**: Library: what's superseded in a host `target/`, and its removal. `target-prune/` is the thin
   `package main` CLI onto it (`<target-dir> [--dry-run]`) that the `pre-create` worktree hook runs on the main clone
+- **`targetseed/`**: Library: the one seed of third-party Rust artifacts new worktrees clone. `target-seed/` is the CLI
+  the `target-seed` worktree hook runs. Mechanism: `scripts/worktree-hooks/DETAILS.md` § "The target seed"
 - **`ensure_e2e_binary.go`**: `--ensure-e2e-binary`, the E2E binary the i18n screenshots run against
 - **`colors.go`**: ANSI color constants
 - **`utils.go`**: `findRootDir()` (walks up until `apps/desktop/src-tauri/Cargo.toml` is found)
@@ -916,8 +918,8 @@ rules).
 Cargo has no garbage collection for a target dir (rust-lang/cargo#5026), so `targetprune/` is ours. It runs after the
 cache plan, before any lane starts, when a cache-miss lane holds `ResourceCargoBuildDir` (`target_prune.go`), and on the
 main clone's `target/` from the `pre-create` worktree hook (`target-prune/`): the check runner refuses to run there, yet
-every new worktree clones that tree. It covers every profile dir (`debug`, `rustdoc/debug`, `<triple>/e2e`, …), prints
-one line when it freed anything, and removes three things:
+every new worktree without a seed clones that tree. It covers every profile dir (`debug`, `rustdoc/debug`,
+`<triple>/e2e`, …), prints one line when it freed anything, and removes three things:
 
 - **Superseded build units.** Cargo 1.100 keeps each unit in `<profile>/build/<package>/<16 hex>/`, and a dependency,
   toolchain, or feature change mints a new hash and leaves the old dir forever. On 2026-12-22 the main clone's

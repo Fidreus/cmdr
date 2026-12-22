@@ -1,7 +1,7 @@
 // Command target-prune prunes a cargo `target/` (`scripts/check/targetprune/`) outside a
 // check run. The `pre-create` worktree hook runs it on the main clone, where the check
 // runner refuses to run, so its `target/` would otherwise only grow, and every new worktree
-// clones it.
+// without a seed clones it.
 //
 //	go run ./target-prune <target-dir> [--dry-run]
 //
