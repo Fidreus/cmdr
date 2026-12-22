@@ -888,8 +888,9 @@ later PR happened to fix it.
   shard the scope leaves empty skips its build. Each shard records the scope in its artifact (`scope.txt` beside
   `junit.xml`), so the ratchet never reads an out-of-scope entry as "didn't run", in CI or later through `-run`. Pushes,
   dispatches, and the nightly test everything.
-- **What each shard builds**: `scripts/windows-test-baseline/shard-cargo-args.sh` prints its cargo arguments. `crates`
-  keeps the whole workspace selected and marks the app's library `test = false` in the throwaway checkout, because
+- **What each shard builds**: `scripts/windows-test-baseline/shard-cargo-args.sh` prints its cargo arguments. Both mark
+  the app's executable `test = false` in the throwaway checkout: it holds no test, and only the macOS lane needs its test
+  build (the framework floor reads it, so the real `Cargo.toml` keeps it). `crates` keeps the whole workspace selected and marks the app's library `test = false` in the throwaway checkout, because
   `--exclude cmdr` would resolve other features for 200 dependencies; `app` is `--package cmdr`, which differs from the
   whole workspace in 24 dependency units, so the warm cache holds both. The build goes through
   `nextest list --list-type binaries-only` and the run through `--binaries-metadata`, like the other lanes, so cargo is

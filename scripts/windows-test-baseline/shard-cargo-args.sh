@@ -6,8 +6,9 @@
 #   app      the app crate alone
 #   crates   every other member
 #
-# ❗ `crates` edits the app's `Cargo.toml` in the throwaway checkout: it marks the app's library as
-# having no tests. Cargo then has nothing of the app to build, yet the app stays selected, so every
+# ❗ Both edit the app's `Cargo.toml` in the throwaway checkout, so they only run in CI. Each marks the
+# app's executable as having no tests: true, and its test build is a second link of the whole app that
+# only CI's macOS lane has a use for. `crates` marks the app's library too. Cargo then has nothing of the app to build, yet the app stays selected, so every
 # crate resolves the features it has in the whole-workspace lanes (and in the cached build). With
 # `--exclude cmdr`, 200 dependencies would build again, with fewer features than anyone ships.
 #
@@ -20,6 +21,26 @@ manifest=apps/desktop/src-tauri/Cargo.toml
 printed="$(./scripts/check/check.exe --print-host-cargo-args | tr -d '\r')"
 mapfile -t host <<<"$printed"
 
+# Marks one of the app's targets, by name, as having no tests.
+mark_no_tests() {
+  after_name() { grep -A1 "^name = \"$1\"\$" "$manifest" | tail -1; }
+  if [ "$(after_name "$1")" != "test = false" ]; then sed -i "s/^name = \"$1\"\$/&\ntest = false/" "$manifest"; fi
+  if [ "$(after_name "$1")" != "test = false" ]; then
+    echo "::error::Couldn't mark the app's $1 target as having no tests in $manifest." >&2
+    exit 1
+  fi
+}
+
+case "$shard" in
+  app | crates)
+    if [ -z "${CI:-}" ]; then
+      echo "The shards edit $manifest, so they only run in CI." >&2
+      exit 1
+    fi
+    mark_no_tests Cmdr
+    ;;
+esac
+
 case "$shard" in
   app)
     # The host lanes' features, on the app alone.
@@ -30,16 +51,7 @@ case "$shard" in
     ;;
   crates)
     args=("${host[@]}")
-    if [ -z "${CI:-}" ]; then
-      echo "The crates shard edits $manifest, so it only runs in CI." >&2
-      exit 1
-    fi
-    after_name() { grep -A1 '^name = "cmdr_lib"$' "$manifest" | tail -1; }
-    if [ "$(after_name)" != "test = false" ]; then sed -i 's/^name = "cmdr_lib"$/&\ntest = false/' "$manifest"; fi
-    if [ "$(after_name)" != "test = false" ]; then
-      echo "::error::Couldn't mark the app's library as having no tests in $manifest." >&2
-      exit 1
-    fi
+    mark_no_tests cmdr_lib
     ;;
   *)
     echo "usage: shard-cargo-args.sh app|crates" >&2

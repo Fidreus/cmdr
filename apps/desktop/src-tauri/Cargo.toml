@@ -42,9 +42,8 @@ smb-e2e = ["cmdr-smb/testing"]
 [[bin]]
 name = "Cmdr"
 path = "src/main.rs"
-# `main.rs` calls `cmdr_lib::run()` and holds no test. Without this, every test build also links a
-# test harness around the whole app that runs zero tests.
-test = false
+# ❌ Not `test = false`, though it holds no test: CI's macOS lane reads this target's test build to
+# hold the app's frameworks to the macOS floor (`DesktopTestBinary` in `scripts/check/checks/rust-test-build.go`).
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
