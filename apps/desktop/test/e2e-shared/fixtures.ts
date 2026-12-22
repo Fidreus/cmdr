@@ -1,9 +1,9 @@
 /**
  * Shared E2E fixture helper for creating deterministic test directories.
  *
- * Both macOS and Linux wdio configs import this to set up the fixture tree
- * that CMDR_E2E_START_PATH points to. Runs in the wdio Node.js process,
- * not in the browser.
+ * Every E2E launcher (Playwright on macOS, the Linux Docker and Windows scripts) and the i18n capture
+ * call this to set up the fixture tree that CMDR_E2E_START_PATH points to. Runs in Node, not in the
+ * browser.
  *
  * On macOS, when an instance ID is provided, bulk `.dat` files are hardlinked
  * from a shared content cache at `/tmp/cmdr-e2e-fixtures-cache/` instead of
