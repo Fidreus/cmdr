@@ -565,37 +565,49 @@ func runJscpdLane(ctx *CheckContext, lane jscpdLane) (CheckResult, error) {
 		)
 	}
 
+	return jscpdVerdict(report, allowlist, staleChanges, lane.what, ctx.CI)
+}
+
+// jscpdVerdict turns a measurement into the run's outcome. Duplication that went
+// down never fails: a stale allowlist alone is a shrink-wrap locally and a warning
+// in CI. Only a new or grown pair is red, and its message says the stale entries
+// beside it aren't the reason, since a red run listing removed pairs reads as one
+// that punished the cleanup.
+func jscpdVerdict(report jscpdReport, allowlist jscpdAllowlist, staleChanges []string, what string, ci bool) (CheckResult, error) {
+	regressions := findJscpdRegressions(report, allowlist)
+
 	var staleMsg string
 	if len(staleChanges) > 0 {
 		verb := "Shrink-wrapped allowlist"
-		if ctx.CI {
+		if ci {
 			verb = "Stale allowlist entries (a local run shrink-wraps them)"
+			if len(regressions) > 0 {
+				verb = "Stale allowlist entries (not what failed; a local run shrink-wraps them)"
+			}
 		}
 		staleMsg = fmt.Sprintf("%s:\n  - %s", verb, strings.Join(staleChanges, "\n  - "))
 	}
 
-	regressions := findJscpdRegressions(report, allowlist)
-
-	if len(regressions) == 0 {
-		inventory := formatJscpdInventory(report, lane.what)
-		if todos := countTodoJscpdPairs(allowlist); todos > 0 {
-			inventory += fmt.Sprintf("\n  %d %s marked TODO", todos, Pluralize(todos, "pair", "pairs"))
-		}
+	if len(regressions) > 0 {
+		msg := formatJscpdRegressions(regressions) + "\n" + formatJscpdHeadline(report, what)
 		if staleMsg != "" {
-			msg := inventory + "\n" + staleMsg
-			if ctx.CI {
-				return CheckResult{Code: ResultWarning, Message: msg, Total: totals.clones, Issues: 0, Changes: -1}, nil
-			}
-			return SuccessWithChanges(msg), nil
+			msg += "\n" + staleMsg
 		}
+		return CheckResult{}, fmt.Errorf("%s", msg)
+	}
+
+	inventory := formatJscpdInventory(report, what)
+	if todos := countTodoJscpdPairs(allowlist); todos > 0 {
+		inventory += fmt.Sprintf("\n  %d %s marked TODO", todos, Pluralize(todos, "pair", "pairs"))
+	}
+	if staleMsg == "" {
 		return Success(inventory), nil
 	}
-
-	msg := formatJscpdRegressions(regressions) + "\n" + formatJscpdHeadline(report, lane.what)
-	if staleMsg != "" {
-		msg += "\n" + staleMsg
+	msg := inventory + "\n" + staleMsg
+	if ci {
+		return CheckResult{Code: ResultWarning, Message: msg, Total: report.totals.clones, Issues: 0, Changes: -1}, nil
 	}
-	return CheckResult{}, fmt.Errorf("%s", msg)
+	return SuccessWithChanges(msg), nil
 }
 
 // reasonlessJscpdPairs and countTodoJscpdPairs mirror their file-length

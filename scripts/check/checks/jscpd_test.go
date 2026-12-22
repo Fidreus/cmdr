@@ -425,3 +425,27 @@ func TestFormatJscpdRegressionsPrintsTheAllowlistedReason(t *testing.T) {
 		t.Fatalf("a grown pair must show why it was accepted, got:\n%s", out)
 	}
 }
+
+// Removing duplication must never turn a run red, in CI included: the stale entry
+// is bookkeeping the next local run does. A new clone stays red whatever else
+// shrank.
+func TestJscpdVerdictOnlyFailsOnDuplicationThatGrew(t *testing.T) {
+	clone := jscpdClone{Lines: 20, A: jscpdLocation{Path: "a.rs", Start: 1, End: 20}, B: jscpdLocation{Path: "b.rs", Start: 1, End: 20}}
+	report := summarizeJscpdClones([]jscpdClone{clone})
+	stale := []string{"removed c.rs ↔ d.rs (no duplication left)"}
+	listed := jscpdAllowlist{Pairs: map[string]jscpdPairLimit{jscpdPairKey("a.rs", "b.rs"): {Lines: 20, Reason: "kept"}}}
+
+	result, err := jscpdVerdict(report, listed, stale, "Rust", true)
+	if err != nil || result.Code != ResultWarning {
+		t.Errorf("CI, only stale entries: got %+v, %v; want a warning", result, err)
+	}
+	result, err = jscpdVerdict(report, listed, stale, "Rust", false)
+	if err != nil || result.Code != ResultSuccess || !result.MadeChanges {
+		t.Errorf("local, only stale entries: got %+v, %v; want a pass that changed files", result, err)
+	}
+	for _, ci := range []bool{true, false} {
+		if _, err := jscpdVerdict(report, jscpdAllowlist{}, stale, "Rust", ci); err == nil {
+			t.Errorf("ci=%v: a new clone passed because another pair shrank", ci)
+		}
+	}
+}
