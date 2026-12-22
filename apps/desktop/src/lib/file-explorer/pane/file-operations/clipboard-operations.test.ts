@@ -401,6 +401,21 @@ describe('copyToClipboard', () => {
     expect(copyPathsToClipboardSpy).not.toHaveBeenCalled()
   })
 
+  it('refuses a copy from a share kept inside Cmdr, whose paths no other app can open', async () => {
+    // `network.smbInAppOnly`: the volume is an ordinary `smb` one, and only its
+    // `smb-in-app://` paths say there's no macOS mount behind it. Unrefused, the press
+    // did nothing at all: the backend turned the path away and nobody said so.
+    const access = buildAccess({ volumeId: 'smb-testnas-share', path: 'smb-in-app://testnas.local:445/share/docs' })
+    volumeStore.list = [{ id: 'smb-testnas-share', fsType: 'smbfs', category: 'network' } as unknown as VolumeInfo]
+
+    await createClipboardOperations(access, buildDialogs()).copyToClipboard()
+
+    expect(addToastSpy).toHaveBeenCalledWith('The clipboard can’t carry files from this server. Use F5 to copy them.', {
+      level: 'info',
+    })
+    expect(copyPathsToClipboardSpy).not.toHaveBeenCalled()
+  })
+
   it('names the key the user actually bound, so a rebound copy command is what the toast says', async () => {
     // The whole point of reading the binding live: someone who moved copy off F5
     // must not be told to press F5.
@@ -619,6 +634,21 @@ describe('cutToClipboard', () => {
     await createClipboardOperations(access, buildDialogs()).cutToClipboard()
 
     expect(addToastSpy).toHaveBeenCalledWith('These files can’t go on the clipboard. Use F6 to move them.', {
+      level: 'info',
+    })
+    expect(cutPathsToClipboardSpy).not.toHaveBeenCalled()
+  })
+
+  it('refuses a cut from a share kept inside Cmdr, whose paths no other app can open', async () => {
+    // `network.smbInAppOnly`: the volume is an ordinary `smb` one, and only its
+    // `smb-in-app://` paths say there's no macOS mount behind it. Unrefused, the press
+    // did nothing at all: the backend turned the path away and nobody said so.
+    const access = buildAccess({ volumeId: 'smb-testnas-share', path: 'smb-in-app://testnas.local:445/share/docs' })
+    volumeStore.list = [{ id: 'smb-testnas-share', fsType: 'smbfs', category: 'network' } as unknown as VolumeInfo]
+
+    await createClipboardOperations(access, buildDialogs()).cutToClipboard()
+
+    expect(addToastSpy).toHaveBeenCalledWith('The clipboard can’t carry files from this server. Use F6 to move them.', {
       level: 'info',
     })
     expect(cutPathsToClipboardSpy).not.toHaveBeenCalled()

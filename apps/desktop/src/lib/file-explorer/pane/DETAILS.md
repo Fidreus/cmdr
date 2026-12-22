@@ -748,7 +748,9 @@ There's no Search-specific capabilities shim — `lib/search/capabilities.ts` ke
   can open. ❌ Don't generalize that gate into a "no system clipboard" capability: `network` + `search-results` lack one
   too, and a device-worded toast on a reachable network paste would be a new, mis-worded toast. Its MTP half is
   byte-equivalent, on the live clipboard-time pane id set, to the old `startsWith('mtp-')` gate, pinned by the
-  equivalence test in `clipboard-operations.test.ts`.
+  equivalence test in `clipboard-operations.test.ts`. An SMB share kept inside Cmdr (`network.smbInAppOnly`) is kind
+  `smb` with no OS mount, so `copyOutRefusalFamily` reads its path scheme and refuses copy and cut as a server; paste
+  INTO one works.
 
   **The gate answers a FAMILY, not a boolean, and the family picks the NOUN**: `device` for `mtp` + `adb`, `server` for
   `sftp` + `webdav`. One wording for all four is what ERR-HGGU3 reported — an SFTP user read "MTP devices" and took it

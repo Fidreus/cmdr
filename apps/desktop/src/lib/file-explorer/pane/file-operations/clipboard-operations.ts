@@ -71,6 +71,21 @@ function schemePathClipboardFamily(volumeId: string): ClipboardRefusalFamily | n
 }
 
 /**
+ * The family a copy or cut OUT of this pane is refused as, or `null` when its paths can
+ * go on the system clipboard.
+ *
+ * `schemePathClipboardFamily` plus the one share its kind can't tell apart: an SMB share
+ * kept inside Cmdr (`network.smbInAppOnly`) is an ordinary `smb` volume with no macOS
+ * mount, so only its `smb-in-app://` path says so. ❌ Don't ask this on the PASTE side:
+ * pasting INTO such a share works, since Cmdr writes over its own session.
+ */
+function copyOutRefusalFamily(volumeId: string, path: string): ClipboardRefusalFamily | null {
+  const family = schemePathClipboardFamily(volumeId)
+  if (family !== null) return family
+  return capabilitiesFor(volumeId).kind === 'smb' && !isPlainFilesystemPath(path) ? 'server' : null
+}
+
+/**
  * The key that runs a transfer command right now, formatted for display, for a
  * refusal toast to name, or `undefined` once no key runs it.
  *
@@ -392,7 +407,7 @@ export function createClipboardOperations(access: PaneAccess, dialogs: DialogSta
       return
     }
 
-    const copyFamily = schemePathClipboardFamily(state.volumeId)
+    const copyFamily = copyOutRefusalFamily(state.volumeId, state.path)
     if (copyFamily) {
       addToast(copyOutRefusalToast(copyFamily), { level: 'info' })
       return
@@ -438,7 +453,7 @@ export function createClipboardOperations(access: PaneAccess, dialogs: DialogSta
       return
     }
 
-    const cutFamily = schemePathClipboardFamily(state.volumeId)
+    const cutFamily = copyOutRefusalFamily(state.volumeId, state.path)
     if (cutFamily) {
       addToast(moveOutRefusalToast(cutFamily), { level: 'info' })
       return
