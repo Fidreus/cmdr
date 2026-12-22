@@ -3,10 +3,12 @@
 # anything, while the worktree and its branch still exist. Contract: `CLAUDE.md`
 # here.
 #
-# Cmdr: when the worktree is merged into the main clone's HEAD (by git ancestry,
-# with no uncommitted changes), copies its Linux target volume over the main
-# clone's, so the next worktree seeds from the freshest cache. It copies rather
-# than moves: the teardown's own label sweep reaps the worktree's volume after.
+# Cmdr, two handoffs, each a best effort that doesn't stop the other. The cached
+# check passes that hold for the main clone's tree go into its cache, which every new
+# worktree starts from. And when the worktree is merged into the main clone's HEAD (by
+# git ancestry, with no uncommitted changes), its Linux target volume is copied over
+# the main clone's, so the next worktree seeds from the freshest cache. Copied rather
+# than moved: the teardown's own label sweep reaps the worktree's volume after.
 set -uo pipefail
 
 [ $# -ge 2 ] && [ $# -le 3 ] || { echo "usage: pre-remove <worktree> <main-clone> [--dry-run]" >&2; exit 2; }
@@ -14,5 +16,9 @@ set -uo pipefail
 worktree="$(cd "$1" && pwd)" && main_clone="$(cd "$2" && pwd)" || exit 2
 check_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../check" && pwd)"
 
-command -v go >/dev/null 2>&1 || { echo "linux cache: no Go on PATH, so no promotion"; exit 0; }
-cd "$check_dir" && exec go run ./linux-cache promote "$worktree" "$main_clone" "${@:3}"
+command -v go >/dev/null 2>&1 || { echo "no Go on PATH, so no cache handoff"; exit 0; }
+cd "$check_dir" || exit 1
+status=0
+go run ./pass-cache promote "$worktree" "$main_clone" "${@:3}" || status=1
+go run ./linux-cache promote "$worktree" "$main_clone" "${@:3}" || status=1
+exit "$status"

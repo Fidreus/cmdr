@@ -9,9 +9,10 @@ a project can warm or hand back its own caches without the scripts knowing anyth
   disk has under 70 GiB free (`--force` warns and allows).
 - `post-create`: copies the translator screenshots in from the main clone (`apps/desktop/scripts/screenshot-store.ts`).
   ❌ No Linux volume seed here: a worktree's first Linux lane run seeds its own, so idle worktrees cost no volume.
-- `pre-remove`: promotes a merged worktree's Linux target volume to the main clone's, sweeping the copy on the way
-  (`scripts/check/targetsweep/`); a thin wrapper over `go run ./linux-cache` in `scripts/check/`, whose logic is
-  `scripts/check/linux-cache/handoff.go`.
+- `pre-remove`: hands the worktree's cached check passes that hold for the main clone's tree back to its cache
+  (`scripts/check/pass-cache/`; why it's safe: `scripts/check/DETAILS.md` § "Handing passes back to the main clone").
+  Then it promotes a merged worktree's Linux target volume, sweeping the copy on the way
+  (`scripts/check/linux-cache/handoff.go`).
 
 ## The contract
 
@@ -30,8 +31,8 @@ a project can warm or hand back its own caches without the scripts knowing anyth
 
 ## Must-knows
 
-- **"Merged" is git ancestry plus a clean worktree**, never the teardown's `--force`: an rlib built from an uncommitted
-  edit would pass as fresh next to the main clone's older copy of that file.
+- **"Merged", for the Linux volume, is git ancestry plus a clean worktree**, never the teardown's `--force`: an rlib
+  built from an uncommitted edit would pass as fresh next to the main clone's older copy of that file.
 - **Copies are btrfs reflinks** (15 GB in ~1 s, ~0 new disk). ❌ Don't fall back to a plain copy: it'd put minutes of
   I/O in a hook.
 - **The sweep trusts the Linux lanes' records.** A new Linux-container cargo lane records through `recordedCargoScript`
