@@ -4,8 +4,11 @@
 //! prompt (input), completion (output), and the two prompt-cache rates: a cache READ (a prefix
 //! the provider already holds, billed at a fraction of input) and a cache WRITE (input the call
 //! stored for the next one, which Claude and GPT-5.6+ bill above plain input). Matched by
-//! model-id prefix, longest first, because ids drift within a family (`gpt-4o-mini` must win over
-//! `gpt-4o`).
+//! exact model id, a dated snapshot of it included.
+//!
+//! **A model release never inherits its predecessor's price.** Prefix matching did that:
+//! `claude-opus-5-6` read as `claude-opus-5` and showed $4.98 for about $3.78. Now an id the
+//! table doesn't name is unpriced until somebody adds its row ([`names_model`]).
 //!
 //! **PRICES DRIFT — verify against each provider's pricing page at release time.** A model NOT in the table is
 //! UNPRICED: the meter records its tokens with cost 0 and `priced = false`, so the UI shows
@@ -25,127 +28,180 @@ pub struct PricedCost {
     pub priced: bool,
 }
 
-/// One family's price, USD per million tokens. Matched by id prefix.
+/// One model's price, USD per million tokens. Matched by [`names_model`].
 struct ModelPrice {
-    prefix: &'static str,
+    id: &'static str,
     prompt_usd_per_mtok: f64,
     completion_usd_per_mtok: f64,
     /// A prompt token read back from the provider's cache.
     cache_read_usd_per_mtok: f64,
     /// A prompt token written to the cache. Plain input where the provider charges nothing extra.
     cache_write_usd_per_mtok: f64,
+    /// What a long prompt does to the rates, `None` where every prompt costs the same.
+    long_prompt: Option<LongPrompt>,
+}
+
+/// Some models bill a WHOLE request (the cached share and the output too) at higher rates once
+/// its prompt passes a size. Every published case multiplies all three input rates alike.
+#[derive(Clone, Copy)]
+struct LongPrompt {
+    /// The largest prompt, cached tokens included, that still pays the base rates.
+    past_tokens: u32,
+    input_times: f64,
+    output_times: f64,
+}
+
+/// OpenAI's flagships past 272,000 prompt tokens, and Gemini Pro past 200,000: double the input
+/// rates, 1.5x the output.
+const fn doubled_past(past_tokens: u32) -> LongPrompt {
+    LongPrompt {
+        past_tokens,
+        input_times: 2.0,
+        output_times: 1.5,
+    }
+}
+
+const OPENAI_LONG: LongPrompt = doubled_past(272_000);
+const GEMINI_PRO_LONG: LongPrompt = doubled_past(200_000);
+/// Haiku 5.5 past 100,000 prompt tokens: five times every rate.
+const HAIKU_LONG: LongPrompt = LongPrompt {
+    past_tokens: 100_000,
+    input_times: 5.0,
+    output_times: 5.0,
+};
+
+impl ModelPrice {
+    const fn with_long(mut self, long_prompt: LongPrompt) -> Self {
+        self.long_prompt = Some(long_prompt);
+        self
+    }
 }
 
 /// A Claude row. Every Claude bills a 5-minute cache write at 1.25x input (the TTL Cmdr asks
-/// for) and a cache read at `read_share` of input: 0.1 for most, 0.05 for Opus 5.5 and Sonnet
-/// 5.5, 0.025 for Fable 5.1 and Mythos 5.1.
-const fn claude(prefix: &'static str, input: f64, output: f64, read_share: f64) -> ModelPrice {
-    ModelPrice {
-        prefix,
-        prompt_usd_per_mtok: input,
-        completion_usd_per_mtok: output,
-        cache_read_usd_per_mtok: input * read_share,
-        cache_write_usd_per_mtok: input * 1.25,
-    }
+/// for) and a cache read at `read_share` of input.
+const fn claude(id: &'static str, input: f64, output: f64, read_share: f64) -> ModelPrice {
+    rates(id, input, output, input * read_share, input * 1.25)
 }
 
 /// A row whose cache writes cost plain input (OpenAI before GPT-5.6, Gemini's implicit
 /// caching), with its published cached-input rate. A model with no cached rate (`*-pro`) reads
 /// at full input, `cached = input`.
-const fn free_writes(prefix: &'static str, input: f64, output: f64, cached: f64) -> ModelPrice {
-    ModelPrice {
-        prefix,
-        prompt_usd_per_mtok: input,
-        completion_usd_per_mtok: output,
-        cache_read_usd_per_mtok: cached,
-        cache_write_usd_per_mtok: input,
-    }
+const fn free_writes(id: &'static str, input: f64, output: f64, cached: f64) -> ModelPrice {
+    rates(id, input, output, cached, input)
 }
 
-/// A GPT-5.6-or-later row: OpenAI publishes its cached-input and its 30-minute cache-write rate.
-const fn openai_explicit(prefix: &'static str, input: f64, output: f64, cached: f64, write: f64) -> ModelPrice {
+/// A row with every rate spelled out, as GPT-5.6 and later publish them (30-minute cache write).
+const fn rates(id: &'static str, input: f64, output: f64, cached: f64, write: f64) -> ModelPrice {
     ModelPrice {
-        prefix,
+        id,
         prompt_usd_per_mtok: input,
         completion_usd_per_mtok: output,
         cache_read_usd_per_mtok: cached,
         cache_write_usd_per_mtok: write,
+        long_prompt: None,
     }
 }
 
-/// The Claude price table (USD per million tokens), Anthropic's first-party rates (verified
-/// 2026-10-29 against Anthropic's pricing page, platform.claude.com/docs/en/about-claude/pricing,
-/// base prices and the cache multipliers). Generations within a family are priced apart (Opus
-/// 4.5+ costs a third of Opus 4.1), so each generation gets its own row ahead of the family's
-/// catch-all. Haiku 5.5's row is its rate for prompts up to 100K tokens; past that it costs five
-/// times as much, which this flat table doesn't model.
+/// Anthropic's first-party rates (verified 2026-12-22 against
+/// platform.claude.com/docs/en/about-claude/pricing, base prices, cache multipliers, and Haiku
+/// 5.5's long-prompt rates). The Claude 3 rows are no longer listed there and keep their last
+/// published price.
 const ANTHROPIC_PRICES: &[ModelPrice] = &[
+    claude("claude-fable-5-2", 8.00, 40.00, 0.025),
+    claude("claude-mythos-5-2", 8.00, 40.00, 0.025),
     claude("claude-fable-5-1", 10.00, 50.00, 0.025),
-    claude("claude-fable-", 10.00, 50.00, 0.1),
+    claude("claude-mythos-5-1", 10.00, 50.00, 0.025),
+    claude("claude-fable-5", 10.00, 50.00, 0.1),
+    claude("claude-mythos-5", 10.00, 50.00, 0.1),
+    claude("claude-opus-5-6", 4.00, 20.00, 0.05),
     claude("claude-opus-5-5", 4.00, 20.00, 0.05),
     claude("claude-opus-5", 5.00, 25.00, 0.1),
     claude("claude-opus-4-8", 5.00, 25.00, 0.1),
     claude("claude-opus-4-7", 5.00, 25.00, 0.1),
     claude("claude-opus-4-6", 5.00, 25.00, 0.1),
     claude("claude-opus-4-5", 5.00, 25.00, 0.1),
-    // Opus 4 and 4.1.
-    claude("claude-opus", 15.00, 75.00, 0.1),
+    claude("claude-opus-4-1", 15.00, 75.00, 0.1),
+    claude("claude-opus-4", 15.00, 75.00, 0.1),
+    claude("claude-sonnet-5-6", 2.00, 10.00, 0.05),
     claude("claude-sonnet-5-5", 2.00, 10.00, 0.05),
     claude("claude-sonnet-5", 2.00, 10.00, 0.1),
-    claude("claude-sonnet", 3.00, 15.00, 0.1),
-    claude("claude-haiku-5-5", 0.10, 0.50, 0.1),
+    claude("claude-sonnet-4-6", 3.00, 15.00, 0.1),
+    claude("claude-sonnet-4-5", 3.00, 15.00, 0.1),
+    claude("claude-sonnet-4", 3.00, 15.00, 0.1),
+    claude("claude-haiku-5-5", 0.10, 0.50, 0.1).with_long(HAIKU_LONG),
     claude("claude-haiku-4-5", 1.00, 5.00, 0.1),
     claude("claude-3-5-haiku", 0.80, 4.00, 0.1),
     claude("claude-3-7-sonnet", 3.00, 15.00, 0.1),
     claude("claude-3-5-sonnet", 3.00, 15.00, 0.1),
 ];
 
-/// OpenAI's standard-tier rates (verified 2026-10-29 against developers.openai.com/api/docs/pricing.md).
-/// GPT-5.6 and later bill a 30-minute cache write at 1.25x input; earlier models write for free.
-/// The GPT-5.4 and 5.5 rows are their rates under 272K tokens of context.
+/// OpenAI's standard-tier rates (verified 2026-12-22 against
+/// developers.openai.com/api/docs/pricing.md, the long-context columns included). GPT-5.6 and
+/// later bill a 30-minute cache write at 1.25x input; earlier models write for free. The rows
+/// under the second comment have left that page (retired or retiring) and keep the price it
+/// listed on 2026-10-29.
 const OPENAI_PRICES: &[ModelPrice] = &[
-    openai_explicit("gpt-6.1-sol", 2.00, 10.00, 0.10, 2.50),
-    openai_explicit("gpt-6.1-terra", 1.00, 5.00, 0.05, 1.25),
-    openai_explicit("gpt-6-astra", 10.00, 50.00, 1.00, 12.50),
-    openai_explicit("gpt-6-sol", 2.00, 10.00, 0.20, 2.50),
-    openai_explicit("gpt-6-luna", 0.10, 0.50, 0.01, 0.125),
-    openai_explicit("gpt-5.6-sol", 4.00, 20.00, 0.40, 5.00),
-    openai_explicit("gpt-5.6-terra", 2.00, 12.00, 0.20, 2.50),
-    openai_explicit("gpt-5.6-luna", 0.20, 1.20, 0.02, 0.25),
-    free_writes("gpt-5.5-pro", 30.00, 180.00, 30.00),
-    free_writes("gpt-5.5", 5.00, 30.00, 0.50),
-    free_writes("gpt-5.4-pro", 30.00, 180.00, 30.00),
+    rates("gpt-6.3-astra", 8.00, 40.00, 0.40, 10.00).with_long(OPENAI_LONG),
+    rates("gpt-6.2-astra", 8.00, 40.00, 0.40, 10.00).with_long(OPENAI_LONG),
+    rates("gpt-6.2-sol", 2.00, 10.00, 0.10, 2.50).with_long(OPENAI_LONG),
+    rates("gpt-6.1-sol", 2.00, 10.00, 0.10, 2.50).with_long(OPENAI_LONG),
+    rates("gpt-6.1-terra", 1.00, 5.00, 0.05, 1.25).with_long(OPENAI_LONG),
+    rates("gpt-6-astra", 10.00, 50.00, 1.00, 12.50).with_long(OPENAI_LONG),
+    rates("gpt-6-sol", 2.00, 10.00, 0.20, 2.50).with_long(OPENAI_LONG),
+    rates("gpt-6-luna", 0.10, 0.50, 0.01, 0.125).with_long(OPENAI_LONG),
+    rates("gpt-5.6-sol", 5.00, 30.00, 0.50, 6.25).with_long(OPENAI_LONG),
+    rates("gpt-5.6-terra", 2.00, 12.00, 0.20, 2.50).with_long(OPENAI_LONG),
+    rates("gpt-5.6-luna", 0.20, 1.20, 0.02, 0.25).with_long(OPENAI_LONG),
+    free_writes("gpt-5.5-pro", 30.00, 180.00, 30.00).with_long(OPENAI_LONG),
+    free_writes("gpt-5.5", 5.00, 30.00, 0.50).with_long(OPENAI_LONG),
+    free_writes("gpt-5.4-pro", 30.00, 180.00, 30.00).with_long(OPENAI_LONG),
+    free_writes("gpt-5.4", 2.50, 15.00, 0.25).with_long(OPENAI_LONG),
     free_writes("gpt-5.4-mini", 0.75, 4.50, 0.075),
     free_writes("gpt-5.4-nano", 0.20, 1.25, 0.02),
-    free_writes("gpt-5.4", 2.50, 15.00, 0.25),
-    free_writes("gpt-5.3-codex", 1.75, 14.00, 0.175),
     free_writes("gpt-5.2-pro", 21.00, 168.00, 21.00),
     free_writes("gpt-5.2", 1.75, 14.00, 0.175),
     free_writes("gpt-5.1", 1.25, 10.00, 0.125),
+    free_writes("gpt-4o-mini", 0.15, 0.60, 0.075),
+    free_writes("gpt-4o", 2.50, 10.00, 1.25),
+    free_writes("gpt-4.1-mini", 0.40, 1.60, 0.10),
+    free_writes("gpt-4.1", 2.00, 8.00, 0.50),
+    // Off the page.
+    free_writes("gpt-5.3-codex", 1.75, 14.00, 0.175),
     free_writes("gpt-5-mini", 0.25, 2.00, 0.025),
     free_writes("gpt-5-nano", 0.05, 0.40, 0.005),
     free_writes("gpt-5-pro", 15.00, 120.00, 15.00),
     free_writes("gpt-5", 1.25, 10.00, 0.125),
-    free_writes("gpt-4o-mini", 0.15, 0.60, 0.075),
-    free_writes("gpt-4o", 2.50, 10.00, 1.25),
-    free_writes("gpt-4.1-mini", 0.40, 1.60, 0.10),
     free_writes("gpt-4.1-nano", 0.10, 0.40, 0.025),
-    free_writes("gpt-4.1", 2.00, 8.00, 0.50),
     free_writes("o4-mini", 1.10, 4.40, 0.275),
 ];
 
-/// Gemini's paid-tier rates for prompts up to 200K tokens (verified 2026-10-29 against
-/// ai.google.dev/gemini-api/docs/pricing). Implicit caching writes nothing extra. 2.0 Flash's
-/// cached rate wasn't on the page, so its reads price at full input: a high estimate rather
-/// than a guessed discount.
+/// Gemini's paid-tier text rates (verified 2026-12-22 against
+/// ai.google.dev/gemini-api/docs/pricing). Implicit caching writes nothing extra. Gemini 3.6 and
+/// 3.8 Flash carry their price from 2027-01-01; until then Google charges half, so an estimate
+/// before that date reads high. The rows under the second comment have left that page and keep
+/// the price it listed on 2026-10-29. 2.0 Flash's cached rate wasn't on it, so its reads price at
+/// full input: a high estimate rather than a guessed discount.
 const GEMINI_PRICES: &[ModelPrice] = &[
+    free_writes("gemini-4-carbon", 4.00, 20.00, 0.20),
+    free_writes("gemini-4-neon", 3.00, 15.00, 0.15),
+    free_writes("gemini-4-hydrogen", 1.50, 7.50, 0.075),
+    free_writes("gemini-helium", 1.50, 7.50, 0.075),
+    free_writes("gemini-3.8-flash", 1.50, 7.50, 0.15),
+    free_writes("gemini-3.6-flash", 1.50, 7.50, 0.15),
+    free_writes("gemini-3.5-flash-lite", 0.30, 2.50, 0.03),
+    free_writes("gemini-3.1-flash-lite", 0.25, 1.50, 0.025),
+    free_writes("gemini-3.1-pro-preview", 2.00, 12.00, 0.20).with_long(GEMINI_PRO_LONG),
+    free_writes("gemini-3.1-pro-preview-customtools", 2.00, 12.00, 0.20).with_long(GEMINI_PRO_LONG),
+    free_writes("gemini-3-flash-preview", 0.50, 3.00, 0.05),
     free_writes("gemini-2.5-flash-lite", 0.10, 0.40, 0.01),
+    // Off the page.
     free_writes("gemini-2.5-flash", 0.30, 2.50, 0.03),
     free_writes("gemini-2.5-pro", 1.25, 10.00, 0.125),
     free_writes("gemini-2.0-flash", 0.10, 0.40, 0.10),
 ];
 
-/// Price one completed call's usage. Local ⇒ free + priced; a known cloud model ⇒
+/// Price ONE completed call's usage (❌ never a sum of calls: a long prompt's rates turn on each
+/// call's own size). Local ⇒ free + priced; a known cloud model ⇒
 /// estimated + priced; an unknown cloud model ⇒ 0 + unpriced (shown "unknown", never $0).
 ///
 /// `usage.prompt_tokens` is the whole input, the cached share included (genai normalizes every
@@ -174,18 +230,21 @@ pub fn price_call(provider: ProviderTag, model: &str, usage: AgentUsage) -> Pric
     // cost_micros = tokens * usd_per_mtok (derivation: micro-USD = USD * 1e6, and
     // USD = tokens/1e6 * usd_per_mtok, so the 1e6 factors cancel). Round to the nearest
     // micro-USD.
-    let micros = plain * price.prompt_usd_per_mtok
+    let input = plain * price.prompt_usd_per_mtok
         + read * price.cache_read_usd_per_mtok
-        + write * price.cache_write_usd_per_mtok
-        + f64::from(usage.completion_tokens) * price.completion_usd_per_mtok;
+        + write * price.cache_write_usd_per_mtok;
+    let output = f64::from(usage.completion_tokens) * price.completion_usd_per_mtok;
+    let micros = match price.long_prompt {
+        Some(long) if usage.prompt_tokens > long.past_tokens => input * long.input_times + output * long.output_times,
+        _ => input + output,
+    };
     PricedCost {
         cost_micros: micros.round() as i64,
         priced: true,
     }
 }
 
-/// Find the price for a provider+model by longest-matching id prefix, or `None` for an
-/// unknown model. The table's ordering guarantees a more-specific prefix is tried first.
+/// Find the price for a provider+model, or `None` for a model the tables don't name.
 fn lookup_price(provider: ProviderTag, model: &str) -> Option<&'static ModelPrice> {
     let (table, model) = match provider {
         ProviderTag::Anthropic => (ANTHROPIC_PRICES, model.to_string()),
@@ -195,7 +254,25 @@ fn lookup_price(provider: ProviderTag, model: &str) -> Option<&'static ModelPric
         ProviderTag::Gemini => (GEMINI_PRICES, model.to_string()),
         ProviderTag::Local => return None,
     };
-    table.iter().find(|p| model.starts_with(p.prefix))
+    table.iter().find(|price| names_model(price.id, &model))
+}
+
+/// Whether `model` is the model `id` names: the id itself, its `-latest` alias, or a snapshot of
+/// it (`-20251101`, `-2026-03-17`, `-001`). A one- or two-digit tail is a later version
+/// (`claude-opus-5` against `claude-opus-5-6`) and a word is a variant (`gpt-4o-mini`), each with
+/// a price of its own.
+pub(super) fn names_model(id: &str, model: &str) -> bool {
+    let Some(rest) = model.strip_prefix(id) else {
+        return false;
+    };
+    if rest.is_empty() || rest == "-latest" {
+        return true;
+    }
+    let Some(snapshot) = rest.strip_prefix('-') else {
+        return false;
+    };
+    let is_digits = |part: &str| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit());
+    snapshot.split('-').all(is_digits) && snapshot.split('-').next().is_some_and(|first| first.len() >= 3)
 }
 
 /// A chat-completions id that names its maker the way OpenRouter does (`anthropic/claude-sonnet-5.5`,

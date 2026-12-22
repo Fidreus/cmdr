@@ -19,7 +19,8 @@ the surface, so every later slice grows here too.
 - `chat/`: `run_turn` + `ChatRuntime` plus pure context assembly. `chat/CLAUDE.md`.
 - `prompts/`: the authored prompts as Markdown, read from disk in dev builds. `prompts/CLAUDE.md`.
 - `types.rs`, `outcomes.rs`, `pricing.rs`
-  (an unknown cloud model is `priced = false`, never a silent $0; prices drift, re-verify at release).
+  (exact ids: a new model is `priced = false` until it gets a row, never a silent $0 or an older generation's price;
+  prices drift, re-verify at release).
 
 ## Must-knows
 

@@ -158,7 +158,7 @@ pub enum AskCmdrStreamEvent {
     CostMetered,
     /// The turn's estimated spend passed the user's threshold (Settings › AI), so it waits
     /// between rounds for Keep going (`ask_cmdr_keep_going`) or Stop. `cost_micros` is what the
-    /// turn has spent so far, estimated at list prices (prompt caching usually makes it less). A
+    /// turn has spent so far, estimated from the price table, cache reads and writes at their own rates. A
     /// reloaded rail reads the same question off `ConversationDetailView::spend_paused_micros`.
     SpendPaused { cost_micros: i64 },
     /// Keep going was pressed: the turn runs on, and the question leaves the screen.

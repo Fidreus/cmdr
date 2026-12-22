@@ -274,11 +274,11 @@ turn runs on an approval today; the `Outcomes` follow-up a rejection opens runs 
 - The spend pause, default `$2` (`askCmdr.spendPause`, Settings › AI › Ask Cmdr: $0.50, $1, $2, $5, $10, Never;
   `settings::DEFAULT_ASK_CMDR_SPEND_PAUSE_MICROS`) — a user-started turn whose estimated spend (`agent::pricing`, the
   cost footer's estimate) passes the threshold pauses between rounds and asks; past Keep going it asks again at the
-  next multiple. Why $2: the estimate ignores prompt caching, so it reads at list price; at Sonnet 5's $2 per million
-  prompt tokens that is about 1M re-sent tokens, roughly 20 rounds of a 689-shaped turn, which is the size of a long
-  cleanup. So an ordinary answer (under ten rounds) never sees it, a long job checks in about once, Opus 5.5 checks in
-  after about ten rounds, and Haiku 5.5 practically never (a 25th of the price). An unpriced model adds nothing to
-  the estimate, so it never pauses; a local model is free. ❌ Not a hard ceiling: it asks.
+  next multiple. Why $2: an ordinary answer (under ten rounds) stays well under it, and a long job checks in. The
+  estimate prices the cached share at its own rates, so with the cache holding, $2 is a lot of rounds on Sonnet 5.6
+  (a cache read is $0.10 per million), fewer on Opus 5.6, and Haiku 5.5 practically never gets there. An unpriced model
+  adds nothing to the estimate, so it never pauses, and that includes a model released after the price table's last
+  update; a local model is free. ❌ Not a hard ceiling: it asks.
 - None of the limits is a setting except the pause: the rail's notice calls the round cap fixed and links Send
   feedback, and names the loop guard and a stall without apology. ❌ No token total gates a turn: the token figures
   are display; only the context window bounds one call (`tokens_summed_across_rounds_never_end_a_turn`).
@@ -726,11 +726,14 @@ state is unambiguous:
   model is free + priced, a known cloud model is estimated + priced, and an unknown cloud model
   records tokens with `priced = false` (cost "unknown", never a silent $0 — spec §2.4). The
   prompt's cached share prices at the cache rates: reads at the model's discount (Claude 0.1x
-  of input, 0.05x on Opus and Sonnet 5.5; OpenAI's published cached rate), writes at the
+  of input, 0.05x on Opus and Sonnet from 5.5, 0.025x on Fable from 5.1; OpenAI's published cached rate), writes at the
   surcharge where there is one (Claude 1.25x, GPT-5.6+'s 30-minute rate), and
   `cache_read_tokens` / `cache_write_tokens` land in the meter beside the totals. `meter_cost`
   logs each call's split at debug (`agent::chat` target), the quickest proof the cache works.
-  An OpenRouter id (`anthropic/claude-sonnet-5.5`) prices off its maker's table.
+  An OpenRouter id (`anthropic/claude-sonnet-5.5`) prices off its maker's table. A row matches its exact id plus dated
+  snapshots (`pricing::names_model`), so a new release is unpriced until it gets a row: prefix matching silently gave
+  Opus 5.6 the price of Opus 5. Haiku 5.5, OpenAI's flagships, and Gemini Pro bill a long prompt's whole call at higher
+  rates (`LongPrompt`), so ❌ never price a sum of calls.
 
 `TurnResult` (`Answered` / `Failed(kind)` / `Cancelled`) is the caller's bookkeeping; the
 `AgentChatEvent`s already told the frontend everything.
