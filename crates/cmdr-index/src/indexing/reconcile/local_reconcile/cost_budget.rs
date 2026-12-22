@@ -55,14 +55,15 @@ use std::time::Duration;
 /// regardless of how many entries it returned. Covers the fixed part of a read:
 /// the syscall, the directory open, one `lstat`-ish round trip.
 ///
-/// **Provisional.** An ordinary boot-volume read measured 0.56 ms mean over
-/// 579,107 reads (verified on macOS 15, `CMDR_RECONCILE_LATENCY_SPIKE` walk,
-/// 2026-07-21, see
-/// [`docs/notes/indexing-benchmarks-2026-07-21.md`](../../../../../../docs/notes/indexing-benchmarks-2026-07-21.md)),
-/// so 20 ms sits ~35× above it. The pathology it separates from is three orders of
-/// magnitude away (a File Provider phone's reads ran 0.7–4.4 s EACH), so the exact
-/// number is not load-bearing; the generous side is the safe side.
-pub(super) const SLOW_READ_FIXED_ALLOWANCE: Duration = Duration::from_millis(20);
+/// **Measured, between two populations.** The pathology it has to catch is a File
+/// Provider phone at 0.7–4.4 s per read. The healthy side is a BUSY machine, not an idle
+/// one: starved of CPU or behind a disk-write flood, healthy subtrees read at p99.9
+/// 200–270 ms, and 20 ms refused up to nine of them in a walk (verified on macOS 27.2.1,
+/// M3 Max, 2026-12-22, replayed over
+/// [`docs/notes/reconcile-load-test-2026-12-21.md`](../../../../../../docs/notes/reconcile-load-test-2026-12-21.md)).
+/// 100 ms still refused one, 250 ms none. ❌ Don't tune it against a quiet machine, where
+/// an ordinary read takes well under a millisecond and any number looks generous.
+pub(super) const SLOW_READ_FIXED_ALLOWANCE: Duration = Duration::from_millis(250);
 
 /// What one directory read may additionally cost per entry it returned. This is
 /// the term that keeps a BIG directory from looking pathological: reading 200,000
@@ -84,7 +85,8 @@ pub(super) const SLOW_READ_PER_ENTRY_ALLOWANCE: Duration = Duration::from_micros
 /// and every healthy one at or below 1% (a pnpm store at 0.93%, David's main repo
 /// at 0.10%, an Xcode SDK at 0.06%). 5% is the geometric middle of that gap: ~4×
 /// clear of the noisiest healthy subtree and ~4× under the mildest pathological
-/// one, so neither side needs the constant to be exactly right.
+/// one, so neither side needs the constant to be exactly right. (Those shares counted
+/// reads past 20 ms; the pathological ones were far past 250 ms too.)
 pub(super) const MAX_SLOW_READ_FRACTION: f64 = 0.05;
 
 /// How many slow reads an anchor subtree must have seen before a fraction over them
@@ -141,7 +143,7 @@ pub(super) struct ReadCost {
 pub(super) enum BudgetVerdict {
     /// Within budget: read it and diff it.
     Walk,
-    /// Its subtree is over budget: don't descend. ❌ Not "listed and found
+    /// Its subtree is over budget: don't descend (the walk retries it once at the end). ❌ Not "listed and found
     /// nothing" — leave its rows and its `listed_epoch` alone.
     Skip,
 }
@@ -229,6 +231,18 @@ impl CostBudget {
             inherited
         };
         Anchorage { depth, anchor }
+    }
+
+    /// Give this directory's subtree its whole budget back, for the walk's one retry.
+    /// Every directory anchored there shares the renewed budget, so renew them all
+    /// before reading any.
+    pub(super) fn renew(&self, at: &Anchorage) {
+        if let Some(anchor) = &at.anchor {
+            anchor.slow_spent.set(Duration::ZERO);
+            anchor.slow_reads.set(0);
+            anchor.total_reads.set(0);
+            anchor.reported.set(false);
+        }
     }
 
     /// Whether this directory may still be read. A directory above the anchor
@@ -383,6 +397,30 @@ mod tests {
         );
     }
 
+    /// The mildest read the phone ever served was 0.7 s, so a subtree made of those
+    /// marks the near edge of what the allowance has to catch.
+    #[test]
+    fn the_mildest_measured_pathology_is_still_refused() {
+        let b = production_at_depth_1();
+        let chain = descend(&b, &["phone", "deep"]);
+        for _ in 0..18 {
+            b.charge(&chain[1], read(700, 3));
+        }
+        assert_eq!(b.verdict(&chain[2]), BudgetVerdict::Skip);
+    }
+
+    /// `~/projects-git/vdavid/infra` on a loaded Mac, measured at 57 of 151 reads past
+    /// 20 ms, averaging 90 ms (issue #1894). A busy machine, not a sick folder.
+    #[test]
+    fn a_healthy_subtree_on_a_busy_machine_is_never_refused() {
+        let b = production_at_depth_1();
+        let chain = descend(&b, &["infra", "deep"]);
+        for i in 0..151 {
+            b.charge(&chain[1], if i % 5 < 2 { read(90, 3) } else { ordinary_read() });
+        }
+        assert_eq!(b.verdict(&chain[2]), BudgetVerdict::Walk);
+    }
+
     /// `CommandLineTools/SDKs/MacOSX13.3.sdk`, measured at 4 slow reads in 6,828
     /// directories (0.06%). Those four wasted 20 s between them, and refusing
     /// 6,828 directories over four unlucky reads is the sample floor's whole job.
@@ -422,14 +460,14 @@ mod tests {
     fn a_high_fraction_that_has_wasted_little_time_is_not_refused() {
         let b = production_at_depth_1();
         let chain = descend(&b, &["twitchy", "deep"]);
-        for _ in 0..20 {
-            // 100 ms for three entries: slow, but 20 of them waste only 2 s.
-            b.charge(&chain[1], read(100, 3));
+        for _ in 0..12 {
+            // 300 ms for three entries: slow, but 12 of them waste only 3.6 s.
+            b.charge(&chain[1], read(300, 3));
         }
         assert_eq!(
             b.verdict(&chain[2]),
             BudgetVerdict::Walk,
-            "2 s of waste does not pay for a subtree going stale"
+            "3.6 s of waste does not pay for a subtree going stale"
         );
     }
 

@@ -105,6 +105,17 @@ fn reconcile_qos() -> cmdr_fs::thread_qos::QosClass {
     *CLASS
 }
 
+/// What one guarded directory read came back with.
+struct DirRead {
+    /// `None` if the directory can't be listed or the read hit the timeout.
+    listing: FsChildrenResult,
+    /// Wall-clock time the walk spent on it.
+    cost: Duration,
+    /// Whether it was abandoned at the timeout. That says "not now", where any other
+    /// `None` says "can't be listed", so only this one is worth a retry.
+    timed_out: bool,
+}
+
 /// A serial directory reader with a per-read wall-clock cap.
 ///
 /// The reconcile walk is serial, but a single `read_dir` on a disconnected File
@@ -198,16 +209,20 @@ impl GuardedReader {
     /// costs the serial walk its full `timeout`, so leaving it out would flatter
     /// the latency probe's numbers AND hide a stuck subtree from the cost budget,
     /// which is the case the budget exists for. One clock serves both.
-    fn read(&mut self, path: &Path) -> (FsChildrenResult, Duration) {
+    fn read(&mut self, path: &Path) -> DirRead {
         let started = Instant::now();
-        let (result, timed_out) = self.read_uninstrumented(path);
+        let (listing, timed_out) = self.read_uninstrumented(path);
         let now = Instant::now();
         let cost = now.duration_since(started);
         if let Some(probe) = self.latency.as_mut() {
-            let entries = result.as_ref().map_or(0, |listing| listing.children.len());
+            let entries = listing.as_ref().map_or(0, |listing| listing.children.len());
             probe.record(path, cost, entries, timed_out, now);
         }
-        (result, cost)
+        DirRead {
+            listing,
+            cost,
+            timed_out,
+        }
     }
 
     /// The read itself. Returns the listing and whether it hit the timeout.
@@ -405,6 +420,37 @@ fn build_live_children(
     live
 }
 
+/// The level drained and it had new directories: flush, so the read connection sees
+/// their freshly assigned ids, then queue them for recursion. ❌ Don't wrap the walk in
+/// one `BEGIN` read txn: autocommit per-dir reads keep the snapshot fresh so these
+/// post-flush resolves see the new rows (and avoid freelist pinning).
+fn queue_new_dirs(
+    new_dirs: &mut Vec<(PathBuf, i64, String, Anchorage)>,
+    queue: &mut VecDeque<(PathBuf, i64, Anchorage)>,
+    conn: &rusqlite::Connection,
+    writer: &IndexWriter,
+) {
+    if let Err(e) = writer.flush_blocking() {
+        log::warn!("local reconcile: flush before resolving new dirs failed: {e}");
+    }
+    for (parent_path, parent_id, child_name, child_anchorage) in new_dirs.drain(..) {
+        let child_path = parent_path.join(&child_name);
+        // Resolve by `(parent_id, name)`: single-component lookup under the id we
+        // already hold, robust to any root.
+        match IndexStore::resolve_component(conn, parent_id, &child_name) {
+            Ok(Some(id)) => queue.push_back((child_path, id, child_anchorage)),
+            Ok(None) => log::debug!(
+                "local reconcile: couldn't resolve new dir after flush: {}",
+                LogPrivate::dir_path(&child_path)
+            ),
+            Err(e) => log::warn!(
+                "local reconcile: resolve_component failed for {}: {e}",
+                LogPrivate::dir_path(&child_path)
+            ),
+        }
+    }
+}
+
 fn summary(entries: u64, dirs: u64, physical_bytes: u64, start: Instant) -> ScanSummary {
     ScanSummary {
         total_entries: entries,
@@ -483,8 +529,15 @@ fn run_local_reconcile(
     // (parent dir path, parent DB id, child name, the child's anchorage): resolved
     // by `(parent_id, name)` after a level's flush, never by absolute path.
     let mut new_dirs: Vec<(PathBuf, i64, String, Anchorage)> = Vec::new();
-    // Subtrees that ran out of budget, and directories left undescended because of
-    // it. Mirrored onto `DEBUG_STATS` for the debug surface.
+    // Directories the first pass put off: those in a subtree that ran out of budget,
+    // and those whose read timed out. Each gets ONE more go once everything else is
+    // walked, because both verdicts can come from a busy machine rather than from the
+    // directory (issue #1894). `retrying` says that go is underway, so a second verdict
+    // is final and a dead mount can't hold the walk.
+    let mut postponed: Vec<(PathBuf, i64, Anchorage)> = Vec::new();
+    let mut retrying = false;
+    // Subtrees refused for good, and directories left undescended because of it.
+    // Mirrored onto `DEBUG_STATS` for the debug surface.
     let (mut budget_subtrees, mut budget_skipped) = (0u64, 0u64);
 
     // Suppress per-entry ancestor propagation for the bulk walk; the guard restores
@@ -494,7 +547,30 @@ fn run_local_reconcile(
     // delta. See `reconciler::BulkReconcileGuard`.
     let _bulk_guard = reconciler::BulkReconcileGuard::begin(writer);
 
-    while let Some((dir_path, dir_id, anchorage)) = queue.pop_front() {
+    loop {
+        // ❌ Refill only here, never at the end of the loop body: a level can end on a
+        // directory the body `continue`s past (unlistable, over budget), and the walk
+        // would finish without descending into the new directories it found.
+        let Some((dir_path, dir_id, anchorage)) = queue.pop_front() else {
+            if !new_dirs.is_empty() {
+                queue_new_dirs(&mut new_dirs, &mut queue, &conn, writer);
+                continue;
+            }
+            if postponed.is_empty() {
+                break;
+            }
+            log::info!(
+                "local reconcile: retrying {} put off for slow reads",
+                cmdr_fs::pluralize::pluralize(postponed.len() as u64, "dir"),
+            );
+            retrying = true;
+            // Renew every budget BEFORE the first retry read: siblings share one.
+            for (_, _, anchorage) in &postponed {
+                cost_budget.renew(anchorage);
+            }
+            queue.extend(postponed.drain(..));
+            continue;
+        };
         if work.cancel.is_cancelled() {
             // Cancel: leave the prior index intact (no truncate ran) and send NO
             // marks/aggregate. Entries already diffed this pass got no ancestor
@@ -511,7 +587,8 @@ fn run_local_reconcile(
         }
 
         // Cost backstop: this directory's subtree has already lost more time to
-        // pathologically slow reads than its budget allows, so don't descend.
+        // pathologically slow reads than its budget allows, so don't descend: put it
+        // off to the end of the walk, or on the retry, leave it for good.
         //
         // ❌ Skipping is "we never listed it", NEVER "we listed it and it was
         // empty". Don't be tempted to run the diff with an empty listing here:
@@ -524,8 +601,12 @@ fn run_local_reconcile(
         // keeps maintaining it, and a later pass heals it. Same word as the
         // verification guard's "decline", same reason, opposite of a delete.
         if matches!(cost_budget.verdict(&anchorage), BudgetVerdict::Skip) {
-            budget_skipped += 1;
-            DEBUG_STATS.record_reconcile_budget_skip();
+            if retrying {
+                budget_skipped += 1;
+                DEBUG_STATS.record_reconcile_budget_skip();
+            } else {
+                postponed.push((dir_path, dir_id, anchorage));
+            }
             continue;
         }
 
@@ -535,7 +616,11 @@ fn run_local_reconcile(
         // Say where the walk is BEFORE the read: a read that hangs is the one the
         // scan pulse's log line should name.
         progress.walk.entering(&dir_path);
-        let (listing, read_duration) = reader.read(&dir_path);
+        let DirRead {
+            listing,
+            cost: read_duration,
+            timed_out,
+        } = reader.read(&dir_path);
         // The entry count is half the cost signal: it's what tells a slow
         // filesystem apart from a big directory. An unlistable read returned
         // nothing, and is measured against the fixed allowance alone.
@@ -544,16 +629,26 @@ fn run_local_reconcile(
             entries: listing.as_ref().map_or(0, |listing| listing.children.len()),
         };
         if let Some(tripped) = cost_budget.charge(&anchorage, read_cost) {
-            budget_subtrees += 1;
-            DEBUG_STATS.record_reconcile_budget_trip();
-            log::warn!(
-                "local reconcile: subtree {} read {} directories, {} of them pathologically slow ({:.1}% costing {:.1}s) — not descending further into it, its index rows stay as they are",
-                LogPrivate::dir_path(&tripped.path),
-                tripped.total_reads,
-                tripped.slow_reads,
-                100.0 * f64::from(tripped.slow_reads) / f64::from(tripped.total_reads.max(1)),
-                tripped.slow_spent.as_secs_f64(),
-            );
+            let slow_percent = 100.0 * f64::from(tripped.slow_reads) / f64::from(tripped.total_reads.max(1));
+            if retrying {
+                budget_subtrees += 1;
+                DEBUG_STATS.record_reconcile_budget_trip();
+                log::warn!(
+                    "local reconcile: subtree {} was pathologically slow on its retry too ({} of {} reads, {slow_percent:.1}%, costing {:.1}s), so not descending further into it, its index rows stay as they are",
+                    LogPrivate::dir_path(&tripped.path),
+                    tripped.slow_reads,
+                    tripped.total_reads,
+                    tripped.slow_spent.as_secs_f64(),
+                );
+            } else {
+                log::info!(
+                    "local reconcile: subtree {} is reading slowly ({} of {} reads, {slow_percent:.1}%, costing {:.1}s), so putting the rest of it off to the end of the walk",
+                    LogPrivate::dir_path(&tripped.path),
+                    tripped.slow_reads,
+                    tripped.total_reads,
+                    tripped.slow_spent.as_secs_f64(),
+                );
+            }
         }
         let listing = match listing {
             Some(listing) => listing,
@@ -569,8 +664,12 @@ fn run_local_reconcile(
                     // root), which does NOT abort.
                     return Err(ScanError::RootUnlistable);
                 }
-                // A sub-directory we can't list: skip it. It keeps its old
-                // `listed_epoch` (honest "stale/unknown") and heals on a later pass.
+                // A sub-directory we can't list: skip it, after one retry if the read
+                // timed out. It keeps its old `listed_epoch` (honest "stale/unknown")
+                // and heals on a later pass.
+                if timed_out && !retrying {
+                    postponed.push((dir_path, dir_id, anchorage));
+                }
                 continue;
             }
         };
@@ -643,32 +742,6 @@ fn run_local_reconcile(
         for child_name in diff.new_child_dir_names {
             let child_anchorage = cost_budget.child(&anchorage, &dir_path.join(&child_name));
             new_dirs.push((dir_path.clone(), dir_id, child_name, child_anchorage));
-        }
-
-        // Level drained + new dirs created: flush so the read connection sees their
-        // freshly-assigned ids, then queue them for recursion. ❌ Don't wrap the walk
-        // in one `BEGIN` read txn — autocommit per-dir reads keep the snapshot fresh
-        // so these post-flush resolves see the new rows (and avoid freelist pinning).
-        if !new_dirs.is_empty() && queue.is_empty() {
-            if let Err(e) = writer.flush_blocking() {
-                log::warn!("local reconcile: flush before resolving new dirs failed: {e}");
-            }
-            for (parent_path, parent_id, child_name, child_anchorage) in new_dirs.drain(..) {
-                let child_path = parent_path.join(&child_name);
-                // Resolve by `(parent_id, name)`: single-component lookup under
-                // the id we already hold, robust to any root.
-                match IndexStore::resolve_component(&conn, parent_id, &child_name) {
-                    Ok(Some(id)) => queue.push_back((child_path, id, child_anchorage)),
-                    Ok(None) => log::debug!(
-                        "local reconcile: couldn't resolve new dir after flush: {}",
-                        LogPrivate::dir_path(&child_path)
-                    ),
-                    Err(e) => log::warn!(
-                        "local reconcile: resolve_component failed for {}: {e}",
-                        LogPrivate::dir_path(&child_path)
-                    ),
-                }
-            }
         }
     }
 

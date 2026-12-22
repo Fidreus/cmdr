@@ -35,9 +35,9 @@ the disk half.
 - One initial fresh scan (10.07M entries, 1.17M dirs, 208 s), then full reconciles triggered over Tauri IPC
   (`rescan_drive_index`; the MCP `indexing rescan` tool waits for a person to confirm). A restart after a cut-short
   reconcile starts a new full reconcile by itself ("a rescan in place was cut short"); C2 and D2 are those.
-- Per-read numbers come from the dump; "slow" uses the shipped allowance (20 ms + 100 µs per entry); trips and timeouts
-  are the `warn` lines. Load is `vm.loadavg` sampled every 10 s. Reader on-CPU share is `cpu_diagnostics` (10 s windows,
-  thread `reconcile-read`) divided by the read wall time in the same window.
+- Per-read numbers come from the dump; "slow" uses the then-shipped allowance (20 ms + 100 µs per entry); trips and
+  timeouts are the `warn` lines. Load is `vm.loadavg` sampled every 10 s. Reader on-CPU share is `cpu_diagnostics` (10 s
+  windows, thread `reconcile-read`) divided by the read wall time in the same window.
 - Same-directory comparisons join two dumps by path. The walk's BFS order is stable, so even a run stopped early covers
   a prefix the full runs share.
 - `sudo` needs a password here, so no `fs_usage`, `spindump`, or `purge`. Cache warmth wasn't controlled: every run
@@ -101,7 +101,7 @@ Same-directory pairs (joined by path):
 The dumps, replayed offline through the `CostBudget` rule with one part changed at a time. Trips on healthy subtrees, as
 B1 / C2 (both phases) / D2; A1, B2, and C1 had none under any policy:
 
-- Shipped (20 ms fixed allowance): 1 / 9 / 4
+- Shipped at the time (20 ms fixed allowance): 1 / 9 / 4
 - Slow also needs 50× the rolling median of cost over allowance (last 2,000 reads): 1 / 0 / 3
 - The same at 125×: 0 / 0 / 2
 - Subtree's slow share also needs 4× the walk's rolling slow share: 1 / 4 / 3
