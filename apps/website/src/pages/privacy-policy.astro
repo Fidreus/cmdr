@@ -5,7 +5,7 @@ import LegalLayout from '../layouts/LegalLayout.astro'
 <LegalLayout
   title="Privacy policy"
   description="How Cmdr collects, uses, and protects your personal data. GDPR compliant."
-  lastUpdated="2026-12-04"
+  lastUpdated="2026-12-22"
 >
   <p>
     Your privacy matters to us a lot. This policy explains what data we collect, why, and how we protect it. We've tried
@@ -189,8 +189,12 @@ import LegalLayout from '../layouts/LegalLayout.astro'
     <li>
       Your prompts, the AI's answers, tool calls, etc. With a cloud provider, the app talks to it directly using your
       own API key: the conversation never passes through our servers. What you send is between you and that provider,
-      under their terms. Cloud AI stays off until you allow it in Settings, where Cmdr lists what each feature sends. On
-      a Mac with Apple silicon, you can also keep everything on your computer with a local model.
+      under their terms. That can include parts of files an AI feature looks into. Which kinds depends on your version
+      of Cmdr and what you've agreed to there: for example, some text, PDF pages, the sheet names and some rows of a
+      spreadsheet, or some of the text in an office document (like a Word file or a presentation). Cloud AI stays off
+      until you allow it in Settings, where Cmdr lists what each feature sends. When a new version adds to that list,
+      cloud AI goes off until you agree to the new one. On a Mac with Apple silicon, you can also keep everything on
+      your computer with a local model.
     </li>
     <li>
       Crash reports carry only technical diagnostics: code locations, app and system version, the basic facts about your
