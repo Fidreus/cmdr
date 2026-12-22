@@ -48,11 +48,11 @@ export async function announceOpening(entry: OpenableEntry, options: AnnounceOpt
 }
 
 /**
- * The "Opening {fileName}…" toast for an `.exe` Enter is still probing for a self-extracting
- * archive: the same wording and id as the launch's own toast, so the launch (or the browse
- * that dismisses it) replaces it. Names no app, since it isn't known yet whether this opens one.
+ * The "Opening {fileName}…" toast where no app can be named: an `.exe` Enter is still probing for a
+ * self-extracting archive, or View in app, whose app only the backend knows. The same wording and
+ * id as the launch's own toast, so a launch, a browse that dismisses it, or a refusal replaces it.
  */
-export function announceProbing(entry: OpenableEntry): void {
+export function announceOpeningUnnamed(entry: OpenableEntry): void {
   addToast(tString('fileExplorer.openingToast.noApp', { fileName: entry.name }), {
     id: OPENING_TOAST_ID,
     dismissal: 'transient',

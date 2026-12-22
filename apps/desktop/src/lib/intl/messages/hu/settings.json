@@ -2630,10 +2630,6 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {Válaszd ki, melyik appban nyíljanak meg egyes fájltípusok. A szabályaid erősebbek, mint a macOS választása.} windows {Válaszd ki, melyik appban nyíljanak meg egyes fájltípusok. A szabályaid erősebbek, mint a Windows választása.} other {Válaszd ki, melyik appban nyíljanak meg egyes fájltípusok. A szabályaid erősebbek, mint a rendszered választása.}}",
-  "@settings.openRules.intro": {
-    "sourceHash": "06a6707"
-  },
   "settings.openRules.empty": "Még nincs szabály, ezért minden fájl a szokásos appjában nyílik meg.",
   "@settings.openRules.empty": {
     "sourceHash": "6e32936"
@@ -2678,14 +2674,6 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
-  "settings.openRules.editor.appLabel": "Megnyitás ezzel",
-  "@settings.openRules.editor.appLabel": {
-    "sourceHash": "fe94d58"
-  },
-  "settings.openRules.editor.appPlaceholder": "App kiválasztása",
-  "@settings.openRules.editor.appPlaceholder": {
-    "sourceHash": "8b9b4f5"
-  },
   "settings.openRules.editor.chooseApp": "App kiválasztása…",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2697,10 +2685,6 @@
   "settings.openRules.editor.cancel": "Mégsem",
   "@settings.openRules.editor.cancel": {
     "sourceHash": "19766ed"
-  },
-  "settings.openRules.editor.noApp": "Válaszd ki, melyik app nyissa meg ezeket a fájlokat.",
-  "@settings.openRules.editor.noApp": {
-    "sourceHash": "30a3997"
   },
   "settings.openRules.editor.notSaved": "A Cmdr nem tudta menteni ezt a szabályt. Próbáld újra egy pillanat múlva.",
   "@settings.openRules.editor.notSaved": {
@@ -2714,21 +2698,13 @@
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
   },
-  "settings.openRules.refusal.extensionTaken": ".{extension} már egy másik szabályban van, és ebben az appban nyílik meg: {appName}. Előbb vedd ki abból a szabályból.",
+  "settings.openRules.refusal.extensionTaken": ".{extension} már egy másik szabályban van. Előbb vedd ki abból a szabályból.",
   "@settings.openRules.refusal.extensionTaken": {
-    "sourceHash": "5f640e5"
-  },
-  "settings.openRules.refusal.extensionTakenNoApp": ".{extension} már egy másik szabályban van. Előbb vedd ki abból a szabályból.",
-  "@settings.openRules.refusal.extensionTakenNoApp": {
     "sourceHash": "b5c45dd"
   },
   "settings.openRules.refusal.listChanged": "A szabályok szerkesztés közben megváltoztak. Nézd át a listát, aztán ments újra.",
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
-  },
-  "settings.openRules.announce.saved": "Mentve. Mostantól minden {extensions} végű fájl ebben az appban nyílik meg: {appName}.",
-  "@settings.openRules.announce.saved": {
-    "sourceHash": "6312937"
   },
   "settings.openRules.announce.removed": "Szabály eltávolítva: {extensions}.",
   "@settings.openRules.announce.removed": {

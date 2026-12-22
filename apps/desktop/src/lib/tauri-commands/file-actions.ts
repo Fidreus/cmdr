@@ -83,6 +83,24 @@ export const openFileIgnoringRules = unwrapVoidIpc(
 )
 
 /**
+ * "View in app" (⌥F3): opens a file in the View app one of Cmdr's open rules names for its type.
+ *
+ * Answers `noViewRule` with nothing launched when no rule names one (off macOS, always): the
+ * caller then runs Open in app. A file inside an archive goes to the app as a read-only copy, so
+ * there `opened` means the copy is on its way and the `open-with-*` events say how it went.
+ *
+ * Takes the file's path, the volume the row lives on, and the pane's listing it's in (`null` for a
+ * row that's in none, like a search result).
+ * @throws OpenPathFailure carrying the typed `OpenPathError`; `asOpenPathError` gets it back.
+ */
+export const viewInApp = unwrapIpc(
+  () => commands.viewInApp,
+  (err) => {
+    throw new OpenPathFailure(err)
+  },
+)
+
+/**
  * Opens a URL in the system's default browser.
  * @param url - URL to open (like "https://getcmdr.com/renew")
  */
@@ -439,14 +457,18 @@ export function asOpenInEditorError(error: unknown): OpenInEditorError | null {
 /**
  * Opens a file in the text editor `appChoice` names.
  *
+ * On macOS, a Cmdr rule's Edit app for the file's type comes first (`opened_in_rule_app`).
+ *
  * Resolves to a REPORT, not a bare success: the chosen app may be gone (the system
  * default opened the file instead), and `openedInName` names the app that got it.
- * Throws {@link OpenInEditorFailure} only when the launch couldn't be attempted.
- * Linux runs `xdg-open` and ignores the last two arguments.
+ * Throws {@link OpenInEditorFailure} when the launch couldn't be attempted, or when the rule's
+ * app is gone (`ruleAppMissing`): then nothing opened.
+ * Linux runs `xdg-open` and ignores the last three arguments.
  *
  * @param path - Absolute path to the file.
  * @param appChoice - The stored `behavior.textEditorApp`: `system`, a bundle id, or an `.app` path.
  * @param askAboutOtherEditors - Whether to also answer `otherEditorsInstalled`, for the one-time hint.
+ * @param ignoreRules - Skips the rules: the missing-app toast's way to `appChoice`.
  */
 export const openInEditor = unwrapIpc(
   () => commands.openInEditor,

@@ -179,9 +179,9 @@ maintained dynamic-label path that happens to track the same license state. Gene
 
 ### OS-feature commands (`needsCapability`)
 
-A command that drives an OS feature (Get info, Quick Look, Open terminal here, the cloud-file actions, color tags, the
-`cmdr` terminal command) declares `needsCapability: '<capability>'` and is authored as if every OS had it
-(`showInPalette: true`, its real default keys). Where the capability is off:
+A command that drives an OS feature (Get info, Quick Look, Open terminal here, View in app, the cloud-file actions,
+color tags, the `cmdr` terminal command) declares `needsCapability: '<capability>'` and is authored as if every OS had
+it (`showInPalette: true`, its real default keys). Where the capability is off:
 
 - No surface lists it: `listedCommands()` is the registry minus those, and the palette (`getPaletteCommands`), the
   Keyboard shortcuts section and its search (`searchAllCommands`), the help window (`ShortcutsList.svelte`), and the MCP

@@ -1,12 +1,14 @@
-//! Cmdr's own "open with this app" rules (#729): a list of extension → app rules that Enter,
-//! double-click, and MCP's `open_under_cursor` follow before asking LaunchServices, whatever the
-//! system's own default is. Total Commander's "internal associations", and Finder's "Change
-//! All…" without touching the system's setting.
+//! Cmdr's own "open with this app" rules (#729): a list of extension → apps rules, each with an
+//! optional app for Open, View, and Edit
+//! ([`RuleRole`](crate::file_system::open_rules::rules::RuleRole)). Enter, double-click, and MCP's
+//! `open_under_cursor` follow the Open app before asking LaunchServices, "View in app" the View
+//! app, and F4 the Edit app, whatever the system's own default is. Total Commander's "internal
+//! associations", and Finder's "Change All…" without touching the system's setting.
 //!
 //! - `rules.rs`: the pure list rules (normalizing extensions, save, remove, "always open .ext
-//!   with", matching), tested on every OS.
+//!   with", the one lookup per role), tested on every OS.
 //! - `store.rs`: `open-with-rules.json` in the app data dir, read lazily through
-//!   `crate::state_recovery`, cached, written temp+rename.
+//!   `crate::state_recovery`, an older version read up in memory, cached, written temp+rename.
 //! - `host.rs`: what the app asks: the rule for a file, the views Settings shows, a change and
 //!   its `open-rules-changed` broadcast, the app chooser, and the open panel.
 //! - `platform/`: each OS's answers. macOS finds a rule's app (bundle id, else saved path,
@@ -21,9 +23,13 @@ pub mod rules;
 pub mod store;
 
 #[cfg(test)]
+mod host_test;
+#[cfg(test)]
 mod rules_test;
 #[cfg(test)]
 mod store_test;
+#[cfg(test)]
+mod test_rules;
 
 use std::path::PathBuf;
 
@@ -36,14 +42,48 @@ pub use store::OPEN_RULES;
 type SetForExtension = fn(&mut Vec<OpenRule>, &str, Option<RuleApp>) -> Result<(), OpenRuleRefusal>;
 const _: SetForExtension = rules::set_for_extension;
 
-/// One rule: these extensions open with this app.
+/// What a rule's app is for: the three ways a person asks for a file in another app.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, specta::Type, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum RuleRole {
+    /// Enter, double-click, the context menu's Open, and MCP's `open_under_cursor`.
+    Open,
+    /// "View in app" (⌥F3).
+    View,
+    /// F4, and everything else that opens a file in the text editor.
+    Edit,
+}
+
+/// One rule: the apps these extensions open, view, and edit in. At least one is set, and a role
+/// without one goes where it would with no rule ([`OpenRule::app`] is how Rust asks for one).
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenRule {
     /// Lowercase, no leading dot, deduplicated, non-empty, in the order the person typed them
     /// (`open_with::extension_cache_key`'s form, so a file's key matches as is).
     pub extensions: Vec<String>,
-    pub app: RuleApp,
+    /// Enter, double-click, and everything else that opens a file. `None`: its default app.
+    pub open: Option<RuleApp>,
+    /// "View in app" (⌥F3). `None`: the same as Open.
+    pub view: Option<RuleApp>,
+    /// F4. `None`: the app in "Edit files in" (`behavior.textEditorApp`).
+    pub edit: Option<RuleApp>,
+}
+
+impl OpenRule {
+    /// The app this rule names for `role`, or `None`: for that role, the rule isn't there.
+    pub fn app(&self, role: RuleRole) -> Option<&RuleApp> {
+        match role {
+            RuleRole::Open => self.open.as_ref(),
+            RuleRole::View => self.view.as_ref(),
+            RuleRole::Edit => self.edit.as_ref(),
+        }
+    }
+
+    /// Whether the rule names no app at all, which no kept rule does.
+    pub fn has_no_app(&self) -> bool {
+        self.open.is_none() && self.view.is_none() && self.edit.is_none()
+    }
 }
 
 /// The app a rule names. macOS: the bundle id first, the path as the fallback.
@@ -59,11 +99,21 @@ pub struct RuleApp {
     pub display_name: String,
 }
 
-/// A rule as Settings shows it: the rule plus where its app is now.
+/// A rule as Settings shows it: the rule plus where each of its apps is now, `None` exactly where
+/// the rule has no app for that role.
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenRuleView {
     pub rule: OpenRule,
+    pub open: Option<RuleAppPlace>,
+    pub view: Option<RuleAppPlace>,
+    pub edit: Option<RuleAppPlace>,
+}
+
+/// Where one of a rule's apps is now.
+#[derive(Clone, Debug, Serialize, Deserialize, specta::Type, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct RuleAppPlace {
     /// The app's current path, or `None` when neither the bundle id nor the saved path finds it.
     pub resolved_path: Option<PathBuf>,
     /// The app's icon as a WebP data URL, when it's found and has one.
@@ -71,7 +121,7 @@ pub struct OpenRuleView {
 }
 
 /// An app that opens every extension asked about, for the Settings editor's app chooser. `app`
-/// goes into an `OpenRule` as is.
+/// goes into an `OpenRule` as is, for any of its roles.
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenRuleAppChoice {
@@ -96,6 +146,8 @@ pub enum OpenRuleRefusal {
     ExtensionTaken { extension: String, rule_index: u32 },
     /// The index names no rule.
     IndexOutOfRange,
+    /// The rule names no app for Open, View, or Edit.
+    NoApp,
 }
 
 /// `open-rules-changed`: the rules changed (Settings, the "Cmdr rule for .ext files" menu), so every
@@ -114,17 +166,18 @@ pub struct OpenRulesChanged {
 pub struct OpenRuleSetByMenu {
     /// Lowercase, no dot.
     pub extension: String,
-    /// The app now always opening it, or `None` when the rule was stopped.
+    /// The app now always opening it, or `None` when the rule's Open app was removed.
     pub app_name: Option<String>,
 }
 
-/// What a rule says about opening one file.
+/// What the rules say about one file for one [`RuleRole`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RuleOpen {
-    /// No rule names the file's extension: its default app opens it.
+    /// No rule names an app for the file's extension and this role: the file goes where it would
+    /// without rules.
     NoRule,
-    /// A rule names it, and its app is here.
+    /// A rule names one, and it's here.
     App(PathBuf),
-    /// A rule names it, and its app is gone: nothing opens.
+    /// A rule names one, and it's gone: nothing opens.
     Missing { extension: String, app_name: String },
 }

@@ -1,5 +1,6 @@
 //! Linux: `xdg-open` for a reveal (the parent folder) and for an editor, and no Get Info window.
 
+use std::path::PathBuf;
 use std::process::Command;
 
 use crate::file_system::get_info::GetInfoError;
@@ -28,14 +29,15 @@ pub(crate) async fn get_info(_path: String) -> Result<(), GetInfoError> {
     Ok(())
 }
 
-/// `xdg-open` decides, as it always did. Both choice arguments are ignored (there's no Settings
-/// row off macOS), and there's nothing to report beyond the launch. The E2E build records the
-/// file instead, into the same `crate::open_mock` store as `open_path`, so no orphan windows
-/// leak.
+/// `xdg-open` decides, as it always did. The other arguments are ignored (there's no Settings
+/// row off macOS, and no open rules), and there's nothing to report beyond the launch. The E2E
+/// build records the file instead, into the same `crate::open_mock` store as `open_path`, so no
+/// orphan windows leak.
 pub(crate) async fn open_in_editor(
     path: String,
     _app_choice: String,
     _ask_about_other_editors: bool,
+    _ignore_rules: bool,
 ) -> Result<EditorOpenReport, OpenInEditorError> {
     #[cfg(feature = "playwright-e2e")]
     {
@@ -60,4 +62,9 @@ pub(crate) async fn open_in_editor(
             other_editors_installed: None,
         })
     }
+}
+
+/// Never asked: with no open rules here (Linux has none), no file has a View app.
+pub(crate) fn launch_view_copy(_app: &tauri::AppHandle, _path: &str, _app_path: PathBuf, _listing_id: &str) -> bool {
+    false
 }

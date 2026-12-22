@@ -319,10 +319,6 @@
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "de7ed1a"
   },
-  "settings.openRules.announce.saved": "Se guardó. Los archivos que terminan en {extensions} ahora se abren con {appName}.",
-  "@settings.openRules.announce.saved": {
-    "sourceHash": "940ef60"
-  },
   "settings.openRules.announce.removed": "Se quitó la regla para {extensions}.",
   "@settings.openRules.announce.removed": {
     "sourceHash": "d8b7949"

@@ -12,8 +12,8 @@
      *      override the row. Each Enter row is followed by its extension list
      *      (`behavior.archiveExtensions.*`, an `ArchiveExtensionsField`): the three fields share
      *      one controller, since the same extension in two lists is a problem on both.
-     *   2. **Apps for file types** — `OpenRulesCard`, Cmdr's own open-with rules (which app a
-     *      type opens in). Not registry settings: the backend keeps the list, so the card
+     *   2. **Apps for file types** — `OpenRulesCard`, Cmdr's own open-with rules (which apps
+     *      open, view, and edit a type). Not registry settings: the backend keeps the list, so the card
      *      owns its frame and gates itself on search (`OpenRulesCard.rows.ts`). A rule on a
      *      type Enter browses says so on its row (`OpenRuleEnterNote`).
      *

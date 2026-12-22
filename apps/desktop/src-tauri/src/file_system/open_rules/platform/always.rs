@@ -6,7 +6,8 @@
 use std::path::{Path, PathBuf};
 
 use super::super::rules::{extension_key, normalize_extension};
-use super::super::{OPEN_RULES, RuleApp};
+use super::super::store::RuleStore;
+use super::super::{OPEN_RULES, RuleApp, RuleRole};
 
 /// Menu item ID prefix for an app in "Cmdr rule for .ext files". Followed by the app's bundle ID.
 pub const ALWAYS_ID_PREFIX: &str = "open-with-always:";
@@ -29,7 +30,8 @@ pub const ALWAYS_SUBMENU_ID: &str = "open-with-always-submenu";
 pub struct AlwaysOpenOffer {
     /// Lowercase, no dot: a valid rule extension.
     pub extension: String,
-    /// The app the rule for this extension names, if there is one.
+    /// The app a rule opens this extension in, if one does. A rule with only a View or Edit app is
+    /// none: this submenu is about Open.
     pub current: Option<RuleApp>,
 }
 
@@ -65,12 +67,17 @@ fn shared_key(mut keys: impl Iterator<Item = Option<String>>) -> Option<String> 
     (normalize_extension(&first).as_deref() == Some(first.as_str())).then_some(first)
 }
 
-/// The offer for a selection: its one shared extension and the rule that has it. Blocking: the
+/// The offer for a selection: its one shared extension and the app a rule opens it in. Blocking: the
 /// first call reads the rules file, so the menu asks it off the main thread
 /// (`menu/context_menu_facts.rs`).
 pub fn offer_for(paths: &[PathBuf]) -> Option<AlwaysOpenOffer> {
+    offer_in(&OPEN_RULES, paths)
+}
+
+/// [`offer_for`] from an explicit store, which tests hand their own.
+pub(in crate::file_system::open_rules) fn offer_in(store: &RuleStore, paths: &[PathBuf]) -> Option<AlwaysOpenOffer> {
     let extension = shared_extension(paths)?;
-    let current = OPEN_RULES.rule_for_extension(&extension).map(|rule| rule.app);
+    let current = store.app_for_extension(&extension, RuleRole::Open);
     Some(AlwaysOpenOffer { extension, current })
 }
 
@@ -104,7 +111,8 @@ pub enum AlwaysRow<'a> {
 }
 
 /// The submenu's rows: the rule's app first when no candidate is it, the candidates, a separator
-/// when there are any, "Other…", and, when a rule has this extension, a separator and its "Stop".
+/// when there are any, "Other…", and, when a rule opens this extension, a separator and its "Stop".
+/// "Stop" removes the Open app only, so a rule's View and Edit apps outlive it.
 pub fn rows<'a>(offer: &'a AlwaysOpenOffer, candidates: &[ListedApp<'a>]) -> Vec<AlwaysRow<'a>> {
     let unlisted_current = offer
         .current

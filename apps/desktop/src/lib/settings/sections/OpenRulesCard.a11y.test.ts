@@ -1,7 +1,8 @@
 /**
  * Tier-3 a11y audit for the "Apps for file types" card (`OpenRulesCard.svelte`) and its inline
- * editor (`OpenRuleEditor.svelte`), one case per state a person can reach: rules
- * (one with its app gone), no rules, the editor adding, and the editor showing a refusal.
+ * editor (`OpenRuleEditor.svelte`), one case per state a person can reach: rules (all three
+ * apps, one of them gone), no rules, the editor adding, and the editor showing each kind of
+ * refusal. jsdom has no colors; the `a11y-contrast` check covers those in light and dark.
  */
 
 import { describe, it, vi, beforeEach, afterEach } from 'vitest'
@@ -31,6 +32,7 @@ vi.hoisted(() => {
 import { OpenRuleRefused } from '#lib/tauri-commands/index.js'
 import OpenRulesCard from './OpenRulesCard.svelte'
 import OpenRuleEditor from './OpenRuleEditor.svelte'
+import OpenRuleSummary from './OpenRuleSummary.svelte'
 
 const FOOBAR: RuleApp = {
   bundleId: 'com.foobar2000.mac',
@@ -38,10 +40,16 @@ const FOOBAR: RuleApp = {
   displayName: 'foobar2000',
 }
 const MUSIC: RuleApp = { bundleId: 'com.apple.Music', path: '/System/Applications/Music.app', displayName: 'Music' }
+const MUSIC_PLACE = { resolvedPath: MUSIC.path, icon: 'data:image/webp;base64,AA' }
 
 const RULES: OpenRuleView[] = [
-  { rule: { extensions: ['flac', 'ape'], app: FOOBAR }, resolvedPath: null, icon: null },
-  { rule: { extensions: ['mp3'], app: MUSIC }, resolvedPath: MUSIC.path, icon: 'data:image/webp;base64,AA' },
+  {
+    rule: { extensions: ['flac', 'ape'], open: MUSIC, view: FOOBAR, edit: MUSIC },
+    open: MUSIC_PLACE,
+    view: { resolvedPath: null, icon: null },
+    edit: MUSIC_PLACE,
+  },
+  { rule: { extensions: ['mp3'], open: MUSIC, view: null, edit: null }, open: MUSIC_PLACE, view: null, edit: null },
 ]
 
 let cleanup: (() => void) | undefined
@@ -98,12 +106,22 @@ describe('OpenRulesCard a11y', () => {
   })
 })
 
+describe('OpenRuleSummary a11y', () => {
+  it('with three apps, one gone, has no violations', async () => {
+    const target = await mountInto(OpenRuleSummary, { view: RULES[0], id: 'open-rule-0' })
+    await expectNoA11yViolations(target)
+  })
+})
+
 describe('OpenRuleEditor a11y', () => {
-  it('editing a rule, showing a refusal, has no violations', async () => {
-    ipc.openRulesSave.mockRejectedValue(new OpenRuleRefused({ kind: 'extensionTaken', extension: 'mp3', ruleIndex: 1 }))
+  it.each([
+    { about: 'the extensions', refusal: { kind: 'extensionTaken', extension: 'mp3', ruleIndex: 1 } as const },
+    { about: 'the apps', refusal: { kind: 'noApp' } as const },
+  ])('editing a rule, showing a refusal about $about, has no violations', async ({ refusal }) => {
+    ipc.openRulesSave.mockRejectedValue(new OpenRuleRefused(refusal))
     const target = await mountInto(OpenRuleEditor, {
       index: 0,
-      initialRule: RULES[0].rule,
+      initialView: RULES[0],
       rules: RULES,
       onSaved: () => {},
       onCancel: () => {},

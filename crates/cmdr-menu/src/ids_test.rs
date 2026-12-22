@@ -152,6 +152,7 @@ fn test_command_id_to_menu_id_roundtrip() {
         "file.synchronizeFolders",
         "file.edit",
         "file.view",
+        "file.viewInApp",
         "file.copy",
         "file.move",
         "file.duplicate",

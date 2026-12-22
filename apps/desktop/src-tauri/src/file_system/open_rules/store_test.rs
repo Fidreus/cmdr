@@ -1,27 +1,14 @@
 //! The rules file: rules survive a restart, a no-op or refused edit writes nothing, a damaged
-//! or other-version file is set aside (and the person told), and a hand-edited file is tidied.
+//! or newer-version file is set aside (and the person told), a version 1 file keeps every rule, and
+//! a hand-edited file is tidied.
 
 use super::rules::{save_rule, set_for_extension};
 use super::store::{FILENAME, RuleStore};
-use super::{OpenRule, OpenRuleRefusal, RuleApp};
+use super::test_rules::{app, roles, rule};
+use super::{OpenRuleRefusal, RuleRole};
 use crate::state_recovery::StateFile;
 use crate::state_recovery::testing;
 use crate::test_support::TestDir;
-
-fn app(id: &str) -> RuleApp {
-    RuleApp {
-        bundle_id: Some(format!("com.example.{id}")),
-        path: format!("/Applications/{id}.app").into(),
-        display_name: id.to_string(),
-    }
-}
-
-fn rule(extensions: &[&str], id: &str) -> OpenRule {
-    OpenRule {
-        extensions: extensions.iter().map(|e| e.to_string()).collect(),
-        app: app(id),
-    }
-}
 
 fn attached(dir: &TestDir) -> RuleStore {
     let store = RuleStore::new();
@@ -42,13 +29,25 @@ fn rules_survive_a_restart_in_their_order() {
         .edit("a set", |rules| set_for_extension(rules, ".PDF", Some(app("reader"))))
         .expect("sets");
 
+    writer
+        .edit("a save", |rules| {
+            save_rule(rules, None, roles(&["md"], "", "viewer", "editor"))
+        })
+        .expect("saves");
+
     let reader = attached(&dir);
     assert_eq!(
         reader.rules(),
-        vec![rule(&["flac", "mp3"], "player"), rule(&["pdf"], "reader")]
+        vec![
+            rule(&["flac", "mp3"], "player"),
+            rule(&["pdf"], "reader"),
+            roles(&["md"], "", "viewer", "editor"),
+        ]
     );
-    assert_eq!(reader.rule_for_extension("pdf"), Some(rule(&["pdf"], "reader")));
-    assert_eq!(reader.rule_for_extension("txt"), None);
+    assert_eq!(reader.app_for_extension("pdf", RuleRole::Open), Some(app("reader")));
+    assert_eq!(reader.app_for_extension("pdf", RuleRole::Edit), None);
+    assert_eq!(reader.app_for_extension("md", RuleRole::Edit), Some(app("editor")));
+    assert_eq!(reader.app_for_extension("txt", RuleRole::Open), None);
 }
 
 #[test]
@@ -60,9 +59,57 @@ fn the_file_carries_a_version() {
         .expect("saves");
     let json: serde_json::Value =
         serde_json::from_slice(&std::fs::read(dir.join(FILENAME)).expect("written")).expect("JSON");
-    assert_eq!(json["version"], 1);
+    assert_eq!(json["version"], 2);
     assert_eq!(json["rules"][0]["extensions"][0], "flac");
-    assert_eq!(json["rules"][0]["app"]["bundleId"], "com.example.player");
+    assert_eq!(json["rules"][0]["open"]["bundleId"], "com.example.player");
+    assert!(json["rules"][0]["view"].is_null());
+}
+
+/// The file every Cmdr before the three roles wrote: each rule survives as an Open app, reading it
+/// changes nothing on disk, and the next change writes version 2.
+#[test]
+fn a_version_1_file_keeps_every_rule() {
+    let notices = testing::capture_recoveries();
+    let dir = TestDir::new("open_rules_v1");
+    let file = br#"{
+  "version": 1,
+  "rules": [
+    {
+      "extensions": ["flac", "mp3"],
+      "app": { "bundleId": "com.example.player", "path": "/Applications/player.app", "displayName": "player" }
+    },
+    {
+      "extensions": ["pdf"],
+      "app": { "bundleId": null, "path": "/Applications/reader.app", "displayName": "reader" }
+    }
+  ]
+}"#;
+    std::fs::write(dir.join(FILENAME), file).expect("write");
+    let mut no_id = rule(&["pdf"], "reader");
+    no_id.open.as_mut().expect("set").bundle_id = None;
+    let all = vec![rule(&["flac", "mp3"], "player"), no_id];
+
+    let store = attached(&dir);
+    assert_eq!(store.rules(), all);
+    assert!(notices.recoveries().is_empty(), "an older file is no recovery");
+    assert!(testing::kept_copies(&dir.join(FILENAME)).is_empty());
+    assert_eq!(
+        std::fs::read(dir.join(FILENAME)).expect("still there"),
+        file,
+        "a read writes nothing"
+    );
+
+    store
+        .edit("a save", |rules| {
+            save_rule(rules, None, roles(&["md"], "", "", "editor"))
+        })
+        .expect("saves");
+    let mut after = all;
+    after.push(roles(&["md"], "", "", "editor"));
+    assert_eq!(attached(&dir).rules(), after);
+    let json: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(dir.join(FILENAME)).expect("written")).expect("JSON");
+    assert_eq!(json["version"], 2);
 }
 
 #[test]
@@ -99,10 +146,10 @@ fn a_damaged_file_is_set_aside_and_the_list_starts_empty() {
 /// A file from a newer Cmdr could mean something this one can't read, so it's kept, not
 /// overwritten.
 #[test]
-fn another_version_is_set_aside() {
+fn a_newer_version_is_set_aside() {
     let _notices = testing::capture_recoveries();
     let dir = TestDir::new("open_rules_version");
-    std::fs::write(dir.join(FILENAME), br#"{"version": 2, "rules": []}"#).expect("write");
+    std::fs::write(dir.join(FILENAME), br#"{"version": 3, "rules": []}"#).expect("write");
     assert!(attached(&dir).rules().is_empty());
     assert_eq!(testing::kept_copies(&dir.join(FILENAME)).len(), 1);
 }
@@ -114,17 +161,18 @@ fn a_hand_edited_file_is_tidied_on_read() {
     let notices = testing::capture_recoveries();
     let dir = TestDir::new("open_rules_tidy");
     let file = serde_json::json!({
-        "version": 1,
+        "version": 2,
         "rules": [
-            { "extensions": [".FLAC", "mp3", "bad ext"], "app": app("player") },
-            { "extensions": ["mp3"], "app": app("other") },
-            { "extensions": ["pdf"], "app": app("reader") },
+            { "extensions": [".FLAC", "mp3", "bad ext"], "open": app("player") },
+            { "extensions": ["mp3"], "open": app("other") },
+            { "extensions": ["pdf"] },
+            { "extensions": ["pdf"], "edit": app("reader") },
         ],
     });
     std::fs::write(dir.join(FILENAME), file.to_string()).expect("write");
     assert_eq!(
         attached(&dir).rules(),
-        vec![rule(&["flac", "mp3"], "player"), rule(&["pdf"], "reader")]
+        vec![rule(&["flac", "mp3"], "player"), roles(&["pdf"], "", "", "reader")]
     );
     assert!(notices.recoveries().is_empty());
 }

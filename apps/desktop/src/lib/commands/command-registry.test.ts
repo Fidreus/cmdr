@@ -352,6 +352,7 @@ describe('a capability-gated command', () => {
   it('declares the capability its OS feature needs', () => {
     expect(byId('file.getInfo')?.needsCapability).toBe('getInfo')
     expect(byId('file.quickLook')?.needsCapability).toBe('quickLook')
+    expect(byId('file.viewInApp')?.needsCapability).toBe('openWithRules')
     expect(byId('file.openTerminalHere')?.needsCapability).toBe('openTerminalHere')
     expect(byId('app.toggleCliCommand')?.needsCapability).toBe('cliCommand')
     expect(byId('cloud.makeOffline')?.needsCapability).toBe('cloudFileActions')
@@ -379,6 +380,16 @@ describe('a capability-gated command', () => {
     onTestFinished(withPlatform('macos'))
     expect(defaultShortcuts('file.getInfo')).toEqual([])
     expect(defaultShortcuts('file.quickLook')).toEqual([])
+  })
+
+  it('offers View in app on ⌥F3 where Cmdr’s own open rules exist, and nowhere else', () => {
+    onTestFinished(withPlatform('macos'))
+    expect(getPaletteCommands().map((c) => c.id)).not.toContain('file.viewInApp')
+    onTestFinished(withCapabilities('openWithRules'))
+    expect(getPaletteCommands().map((c) => c.id)).toContain('file.viewInApp')
+    expect(defaultShortcuts('file.viewInApp', 'macos')).toEqual(['⌥F3'])
+    expect(defaultShortcuts('file.viewInApp', 'windows')).toEqual([])
+    expect(defaultShortcuts('file.viewInApp', 'linux')).toEqual([])
   })
 
   it('asks the capability on every read, so a later answer is never stale', () => {

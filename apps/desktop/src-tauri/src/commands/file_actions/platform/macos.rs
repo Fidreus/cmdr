@@ -1,9 +1,12 @@
 //! macOS: Finder reveals, Finder's Get Info window, and the text editor LaunchServices names.
 
+use std::path::PathBuf;
+
 use cmdr_fs::deadline::blocking_typed_result_with_timeout;
 use tokio::time::Duration;
 
 use crate::file_system::get_info::GetInfoError;
+use crate::file_system::open_rules::{RuleOpen, RuleRole, host::rule_open_for};
 use crate::file_system::text_editor::{EditorOpenReport, OpenInEditorError};
 
 /// Get Info is one no-prompt permission read and one `spawn` of `osascript`. The
@@ -60,12 +63,14 @@ pub(crate) async fn get_info(path: String) -> Result<(), GetInfoError> {
     .await
 }
 
-/// The chosen editor, through `file_system::text_editor` (which records instead of launching in
-/// the E2E build).
+/// The Edit app an open rule names (unless `ignore_rules`), else the chosen editor, through
+/// `file_system::text_editor` (which records instead of launching in the E2E build). Finding the
+/// rule's app shares the deadline: a stalled one answers `TimedOut`.
 pub(crate) async fn open_in_editor(
     path: String,
     app_choice: String,
     ask_about_other_editors: bool,
+    ignore_rules: bool,
 ) -> Result<EditorOpenReport, OpenInEditorError> {
     blocking_typed_result_with_timeout(
         OPEN_IN_EDITOR_TIMEOUT,
@@ -77,10 +82,39 @@ pub(crate) async fn open_in_editor(
         // A path with no native form has no file an editor opens: nothing launches.
         move || match crate::commands::wire_path::native(&path) {
             Ok(native) => {
-                crate::file_system::text_editor::platform::open_in_editor(&native, &app_choice, ask_about_other_editors)
+                let rule = if ignore_rules {
+                    RuleOpen::NoRule
+                } else {
+                    rule_open_for(&path, RuleRole::Edit)
+                };
+                crate::file_system::text_editor::platform::open_in_editor(
+                    &native,
+                    rule,
+                    &app_choice,
+                    ask_about_other_editors,
+                )
             }
             Err(_) => Err(OpenInEditorError::LaunchRefused { errno: None }),
         },
     )
     .await
+}
+
+/// "View in app" on a file only a route serves (inside an archive): the View app gets a read-only
+/// copy, as from "Open with", and the main window hears how that went from the same events. The E2E
+/// build records the file instead, like every other open.
+pub(crate) fn launch_view_copy(app: &tauri::AppHandle, path: &str, app_path: PathBuf, listing_id: &str) -> bool {
+    #[cfg(feature = "playwright-e2e")]
+    {
+        let _ = (app, app_path, listing_id);
+        crate::open_mock::record(path.to_string());
+        true
+    }
+    #[cfg(not(feature = "playwright-e2e"))]
+    {
+        use crate::menu::open_with::{Launch, launch_on_copies};
+
+        crate::commands::wire_path::native(path)
+            .is_ok_and(|native| launch_on_copies(app, vec![native], app_path, listing_id) != Launch::Not)
+    }
 }

@@ -23,15 +23,34 @@ mock answers one number for every key still sees the system default. Linux runs 
 - **`chosen_app_missing_opened_default_instead`**: the chosen app isn't on this Mac right now, so Rust opened the file
   in the system default. The setting resets to `system` and the missing-app toast goes up. `openFileInEditor` still
   resolves `true`: an app was asked, so `file.edit` counts `editor_opened`.
-- **`OpenInEditorFailure`** (`launchRefused`, `timedOut`): a plain error toast, the choice left alone, and `false`,
-  which the pane maps to `launchFailed`. `timedOut` stays honest that the editor may still appear. A throw with no typed
-  reason gets the `launchRefused` wording, so nothing escapes as a rejection.
+- **`opened_in_rule_app`**: a Cmdr rule's Edit app got the file (§ "A rule's Edit app"). Nothing is said.
+- **`OpenInEditorFailure`** (`launchRefused`, `timedOut`, `noPlainPath`): a plain error toast, the choice left alone,
+  and `false`, which the pane maps to `launchFailed`. `timedOut` stays honest that the editor may still appear. A throw
+  with no typed reason gets the `launchRefused` wording, so nothing escapes as a rejection.
 - **`openedInName`** is filled in only when something will word it: the missing-app toast, or a press that may show the
   hint (the caller asked about other editors). A plain open of a stored choice skips the name lookup, which shares the
   launch's 5 s deadline and could otherwise turn an editor that did open into a `timedOut`.
 - **Off macOS**, the launch is the only part of this that runs: Linux keeps `xdg-open`, and when it can't be spawned F4
   shows the `launchRefused` toast. Its wording ("Cmdr couldn't start your text editor. Try opening it yourself once,
   then come back.") holds there too.
+
+## A rule's Edit app
+
+One of Cmdr's own rules can name the app that edits a type (`apps/desktop/src/lib/open-rules/CLAUDE.md`; macOS). Rust
+applies it inside `open_in_editor`, before the stored choice, so this side sends the same call either way. It widens
+nothing: the pane guard has already refused a row with no file on this Mac.
+
+- **It opened**: no toast, and no hint, since the hint is about the setting and the setting didn't decide. The report
+  carries no `otherEditorsInstalled`, so with the choice at `system` the flag stays unspent for a file the setting does
+  open.
+- **Its app is gone** (`ruleAppMissing`): nothing opens, and `RuleAppMissingToastContent` says so, in place of any
+  earlier `text-editor` toast. Its button calls `openFileInEditor(path, { ignoreRules: true })`, which opens the app in
+  "Edit files in". `listTextEditors` names that app, or the system default when the chosen one is gone too, as F4 falls
+  back. The setting stays as it is. A caller that waits on the file (Multi-rename's Results reads it back) passes
+  `onOpenedLater`, since the call itself already answered `false`.
+
+**Decision / why this one refuses where a removed chosen app falls back**: a rule says "this type goes HERE", so another
+app opening it would break the rule silently. The setting is a preference with a natural next best.
 
 ## The hint
 
@@ -82,7 +101,8 @@ for a non-`system` choice, so it and the hint never come from the same press.
   "Open settings" goes straight to the row.
 - **Missing app**: persistent, 400 px wide, `TextEditorToastContent` with the message resolved at raise time and no
   Dismiss (the toast's own close button is enough).
-- **`launchRefused`, `timedOut`**: a plain string toast at error level, transient.
+- **A rule's Edit app is gone**: persistent, 400 px wide, `RuleAppMissingToastContent` at warn level.
+- **`launchRefused`, `timedOut`, `noPlainPath`**: a plain string toast at error level, transient.
 
 "Open settings" calls `openSettingsToTextEditor()`, which opens **Behavior > Navigation & file ops** under the
 `text-editor-toast` surface and scrolls to `settingAnchorId('behavior.textEditorApp')`, the anchor the row's
@@ -91,10 +111,9 @@ away and the scroll does nothing; every deep link shares that.
 
 ## Out of scope, and edges left as they are
 
-Deliberately not built: per-extension editors (Markdown in one app, JSON in another), terminal editors (vim, Helix) or a
-command-template option, jump-to-line from content search (`subl file:42`), editing files that aren't on this Mac (the
-pane guard's refusal stays), a Linux row (`xdg-open` unchanged), changing macOS's own default handler from Cmdr, and
-analytics properties on `editor_opened`.
+Deliberately not built: terminal editors (vim, Helix) or a command-template option, jump-to-line from content search
+(`subl file:42`), editing files that aren't on this Mac (the pane guard's refusal stays), a Linux row (`xdg-open`
+unchanged), changing macOS's own default handler from Cmdr, and analytics properties on `editor_opened`.
 
 Edges that behave as they did before the setting existed, on purpose:
 
@@ -114,17 +133,17 @@ Edges that behave as they did before the setting existed, on purpose:
 - `editor-hint.test.ts`: one test per hint rule. Pure.
 - `open-file-in-editor.test.ts` mocks the IPC, the settings store, and the toast surface, and pins what gets written and
   said: the choice sent, when other editors are asked about, the hint and which outcomes spend its flag, the reset, the
-  dismiss-then-add order, and the wording per failure. Its top-level `beforeEach` spends the hint, so the launch and
-  failure suites stay about their own subject.
+  dismiss-then-add order, a rule's Edit app opening or gone, and the wording per failure. Its top-level `beforeEach`
+  spends the hint, so the launch and failure suites stay about their own subject.
 - `text-editor-setting.test.ts`: the choice and flag readers, and the deep link.
 - `text-editor-toasts.a11y.test.ts` runs axe over the toast body with and without Dismiss.
 - `apps/desktop/src/lib/file-explorer/pane/opening/editor-open.test.ts` pins the guard and the press outcome, with this
   module mocked.
 - `apps/desktop/src/routes/(main)/command-dispatch.characterization.test.ts` and
-  `apps/desktop/src/lib/file-explorer/pane/input/search-pane-keys.test.ts` assert `openInEditor(path, 'system', false)`
-  right after the key, synchronously, which is why `openFileInEditor` reads its settings before its first `await`. The
-  first mocks every setting as `100`, which reads as a spent hint; the second mocks the hint spent. Both `openInEditor`
-  mocks resolve an `opened` report, because this module reads it.
+  `apps/desktop/src/lib/file-explorer/pane/input/search-pane-keys.test.ts` assert
+  `openInEditor(path, 'system', false, false)` right after the key, synchronously, which is why `openFileInEditor` reads
+  its settings before its first `await`. The first mocks every setting as `100`, which reads as a spent hint; the second
+  mocks the hint spent. Both `openInEditor` mocks resolve an `opened` report, because this module reads it.
 - No Playwright spec of its own: the `playwright-e2e` build records only the file path into `open_mock`, so which app
   would have launched is a Rust unit test (`text_editor/`). The "New file round-trip" test in
   `apps/desktop/test/e2e-playwright/file-operations.spec.ts` spends `behavior.textEditorHintSeen` before its ⇧F4:

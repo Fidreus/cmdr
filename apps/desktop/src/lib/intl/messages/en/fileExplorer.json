@@ -555,7 +555,25 @@
   },
   "fileExplorer.open.ruleAppMissing.message": "{platform, select, macos {Cmdr didn’t open {fileName}. Your rules open .{extension} files with {appName}, and that app isn’t on this Mac.} windows {Cmdr didn’t open {fileName}. Your rules open .{extension} files with {appName}, and that app isn’t on this PC.} other {Cmdr didn’t open {fileName}. Your rules open .{extension} files with {appName}, and that app isn’t on this computer.}}",
   "@fileExplorer.open.ruleAppMissing.message": {
-    "description": "Warning toast shown when the user pressed Enter, double-clicked, or picked Open on a file whose extension has one of Cmdr's own \"open with\" rules (set in Settings > Behavior > Opening files, card \"Apps for file types\"), and the app that rule names was uninstalled or moved off the computer. Cmdr opened nothing on purpose, rather than quietly using another app. Two buttons follow: fileExplorer.open.ruleAppMissing.openInApp (or, when the system names no app, fileExplorer.open.ruleAppMissing.openIgnoringRule) and fileExplorer.open.ruleAppMissing.editRules. \"Cmdr\" is the product name; keep it. Never use the words 'error' or 'failed'.",
+    "description": "Warning toast shown when the user pressed Enter, double-clicked, or picked Open on a file whose extension has one of Cmdr's own rules (set in Settings > Behavior > Opening files, card \"Apps for file types\"), and the app that rule opens these files with was uninstalled or moved off the computer. Cmdr CHOSE to open nothing (\"didn't\", never \"couldn't\"), rather than quietly using another app. Two buttons follow: fileExplorer.open.ruleAppMissing.openInApp (or, when Cmdr can't name an app, fileExplorer.open.ruleAppMissing.openIgnoringRule) and fileExplorer.open.ruleAppMissing.editRules. Its siblings for the rule's other two apps are fileExplorer.open.ruleAppMissing.viewMessage and fileExplorer.open.ruleAppMissing.editMessage; word all three alike. \"Cmdr\" is the product name; keep it. Never use the words 'error' or 'failed'.",
+    "placeholders": {
+      "fileName": "the file's name, for example song.flac (do not translate)",
+      "extension": "the file's extension without the dot, for example flac (do not translate)",
+      "appName": "the app's name as the rule saved it, for example foobar2000 (do not translate)"
+    }
+  },
+  "fileExplorer.open.ruleAppMissing.viewMessage": "{platform, select, macos {Cmdr didn’t open {fileName}. Your rules view .{extension} files with {appName}, and that app isn’t on this Mac.} windows {Cmdr didn’t open {fileName}. Your rules view .{extension} files with {appName}, and that app isn’t on this PC.} other {Cmdr didn’t open {fileName}. Your rules view .{extension} files with {appName}, and that app isn’t on this computer.}}",
+  "@fileExplorer.open.ruleAppMissing.viewMessage": {
+    "description": "The variant of fileExplorer.open.ruleAppMissing.message for the View in app command (commands.fileViewInApp.label): the app the user's rule VIEWS these files in is gone, so Cmdr opened nothing. Word it like that message; only the verb changes. The same two buttons follow. \"Cmdr\" is the product name; keep it. Never use the words 'error' or 'failed'.",
+    "placeholders": {
+      "fileName": "the file's name, for example song.flac (do not translate)",
+      "extension": "the file's extension without the dot, for example flac (do not translate)",
+      "appName": "the app's name as the rule saved it, for example foobar2000 (do not translate)"
+    }
+  },
+  "fileExplorer.open.ruleAppMissing.editMessage": "{platform, select, macos {Cmdr didn’t open {fileName}. Your rules edit .{extension} files with {appName}, and that app isn’t on this Mac.} windows {Cmdr didn’t open {fileName}. Your rules edit .{extension} files with {appName}, and that app isn’t on this PC.} other {Cmdr didn’t open {fileName}. Your rules edit .{extension} files with {appName}, and that app isn’t on this computer.}}",
+  "@fileExplorer.open.ruleAppMissing.editMessage": {
+    "description": "The variant of fileExplorer.open.ruleAppMissing.message for F4 (edit): the app the user's rule EDITS these files in is gone, so Cmdr opened nothing. Word it like that message; only the verb changes. The same two buttons follow. \"Cmdr\" is the product name; keep it. Never use the words 'error' or 'failed'.",
     "placeholders": {
       "fileName": "the file's name, for example song.flac (do not translate)",
       "extension": "the file's extension without the dot, for example flac (do not translate)",
@@ -564,18 +582,18 @@
   },
   "fileExplorer.open.ruleAppMissing.openInApp": "Open in {appName}",
   "@fileExplorer.open.ruleAppMissing.openInApp": {
-    "description": "Button in the toast fileExplorer.open.ruleAppMissing.message. Opens this one file in the app the operating system itself picks for its type, skipping Cmdr's own rule this once; the button names that app. The rule stays as it is. VERB phrase (imperative). Keep it short: it sits in a toast's button row.",
+    "description": "Button in the toasts fileExplorer.open.ruleAppMissing.message, fileExplorer.open.ruleAppMissing.viewMessage, and fileExplorer.open.ruleAppMissing.editMessage. Opens this one file in the app it would have gone to without the rule's missing app, and names that app: the operating system's default app, the app the user's rule opens these files with, or the app in the \"Edit files in\" setting. The rule stays as it is. VERB phrase (imperative). Keep it short: it sits in a toast's button row.",
     "placeholders": {
-      "appName": "the name of the app the operating system opens this type of file with, for example Music (do not translate)"
+      "appName": "the name of the app this button opens the file in, for example Music (do not translate)"
     }
   },
   "fileExplorer.open.ruleAppMissing.openIgnoringRule": "Open without the rule",
   "@fileExplorer.open.ruleAppMissing.openIgnoringRule": {
-    "description": "Button in the toast fileExplorer.open.ruleAppMissing.message, shown in place of fileExplorer.open.ruleAppMissing.openInApp when the operating system names no app for this type of file. Opens this one file the way the system would, skipping Cmdr's own rule this once. The rule stays as it is. VERB phrase (imperative). Keep it short: it sits in a toast's button row."
+    "description": "Button in the toasts fileExplorer.open.ruleAppMissing.message, fileExplorer.open.ruleAppMissing.viewMessage, and fileExplorer.open.ruleAppMissing.editMessage, shown in place of fileExplorer.open.ruleAppMissing.openInApp when Cmdr can't name the app the file would open in. Opens this one file without the rule's missing app. The rule stays as it is. VERB phrase (imperative). Keep it short: it sits in a toast's button row."
   },
   "fileExplorer.open.ruleAppMissing.editRules": "Edit rules",
   "@fileExplorer.open.ruleAppMissing.editRules": {
-    "description": "Button in the toast fileExplorer.open.ruleAppMissing.message. Opens Cmdr's Settings at the list of \"open with\" rules (the \"Apps for file types\" card), where the user can pick another app or remove the rule. \"Rules\" as in the Settings card settings.openRules.card.title: the user's own list of which app opens which file extensions. Keep it short: it sits in a toast's button row."
+    "description": "Button in the toasts fileExplorer.open.ruleAppMissing.message, fileExplorer.open.ruleAppMissing.viewMessage, and fileExplorer.open.ruleAppMissing.editMessage. Opens Cmdr's Settings at the list of the user's rules for file types (the \"Apps for file types\" card), where they can pick another app or remove the rule. \"Rules\" as in the Settings card settings.openRules.card.title. Keep it short: it sits in a toast's button row."
   },
   "fileExplorer.open.ruleSet.message": "From now on, Cmdr opens .{extension} files with {appName}.",
   "@fileExplorer.open.ruleSet.message": {

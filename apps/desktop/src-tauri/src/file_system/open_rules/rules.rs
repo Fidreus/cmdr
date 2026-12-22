@@ -1,8 +1,9 @@
 //! The list rules, pure: what counts as an extension, and how each change keeps the one
-//! invariant every caller leans on, that no extension is in two rules and no rule is empty.
+//! invariant every caller leans on, that no extension is in two rules, and no rule is without
+//! extensions or without apps.
 //! Every change either applies whole or answers an [`OpenRuleRefusal`] and changes nothing.
 
-use super::{OpenRule, OpenRuleRefusal, RuleApp};
+use super::{OpenRule, OpenRuleRefusal, RuleApp, RuleRole};
 
 /// No filename is longer, so no extension is either (`NAME_MAX`, in bytes).
 const MAX_EXTENSION_BYTES: usize = 255;
@@ -50,12 +51,24 @@ pub fn same_app(a: &RuleApp, b: &RuleApp) -> bool {
     }
 }
 
+/// Whether two rules name the same apps, role by role: both have [`same_app`], or neither has one.
+fn same_apps(a: &OpenRule, b: &OpenRule) -> bool {
+    [RuleRole::Open, RuleRole::View, RuleRole::Edit]
+        .into_iter()
+        .all(|role| match (a.app(role), b.app(role)) {
+            (Some(a), Some(b)) => same_app(a, b),
+            (None, None) => true,
+            _ => false,
+        })
+}
+
 fn index_of(index: usize) -> u32 {
     u32::try_from(index).unwrap_or(u32::MAX)
 }
 
 /// Saves `rule` at the end (`index` `None`) or over the rule at `index`, normalizing its
-/// extensions. Refused when an extension is bad, none are left, or one belongs to another rule.
+/// extensions. Refused when an extension is bad, none are left, the rule names no app, or an
+/// extension belongs to another rule.
 pub fn save_rule(rules: &mut Vec<OpenRule>, index: Option<u32>, rule: OpenRule) -> Result<(), OpenRuleRefusal> {
     let replacing = match index {
         Some(i) => {
@@ -68,6 +81,9 @@ pub fn save_rule(rules: &mut Vec<OpenRule>, index: Option<u32>, rule: OpenRule) 
         None => None,
     };
     let extensions = normalize_extensions(&rule.extensions)?;
+    if rule.has_no_app() {
+        return Err(OpenRuleRefusal::NoApp);
+    }
     for extension in &extensions {
         if let Some((other, _)) = rules
             .iter()
@@ -80,10 +96,7 @@ pub fn save_rule(rules: &mut Vec<OpenRule>, index: Option<u32>, rule: OpenRule) 
             });
         }
     }
-    let rule = OpenRule {
-        extensions,
-        app: rule.app,
-    };
+    let rule = OpenRule { extensions, ..rule };
     match replacing {
         Some(i) => rules[i] = rule,
         None => rules.push(rule),
@@ -104,10 +117,11 @@ pub fn remove_rule(rules: &mut Vec<OpenRule>, index: u32) -> Result<(), OpenRule
 /// The menu's "Cmdr rule for .ext files" (`Some(app)`) and "Remove the rule"
 /// (`None`).
 ///
-/// `Some`: the extension leaves whichever rule had it and joins the rule for that same app
-/// ([`same_app`]), whose app takes the fresher `app` (a moved bundle's new path), or a new
-/// one-extension rule at the end. `None`: the extension leaves its rule. Either way a rule left
-/// with no extensions goes.
+/// Both change the extension's Open app and nothing else: it leaves whichever rule had it, taking
+/// that rule's View and Edit apps along, and every other extension there keeps what it had. With
+/// any app left, it joins the rule naming the same three ([`same_app`] each), whose Open app takes
+/// the fresher `app` (a moved bundle's new path), or gets a one-extension rule at the end. A rule
+/// left with no extensions goes. Removing an Open app the extension doesn't have changes nothing.
 pub fn set_for_extension(
     rules: &mut Vec<OpenRule>,
     extension: &str,
@@ -116,19 +130,26 @@ pub fn set_for_extension(
     let extension = normalize_extension(extension).ok_or_else(|| OpenRuleRefusal::BadExtension {
         extension: extension.to_string(),
     })?;
+    let current = rules.iter().find(|rule| rule.extensions.contains(&extension));
+    if app.is_none() && current.is_none_or(|rule| rule.open.is_none()) {
+        return Ok(());
+    }
+    let own = OpenRule {
+        extensions: vec![extension.clone()],
+        open: app,
+        view: current.and_then(|rule| rule.view.clone()),
+        edit: current.and_then(|rule| rule.edit.clone()),
+    };
     for rule in rules.iter_mut() {
         rule.extensions.retain(|e| *e != extension);
     }
-    if let Some(app) = app {
-        match rules.iter_mut().find(|rule| same_app(&rule.app, &app)) {
+    if !own.has_no_app() {
+        match rules.iter_mut().find(|rule| same_apps(rule, &own)) {
             Some(rule) => {
                 rule.extensions.push(extension);
-                rule.app = app;
+                rule.open = own.open;
             }
-            None => rules.push(OpenRule {
-                extensions: vec![extension],
-                app,
-            }),
+            None => rules.push(own),
         }
     }
     rules.retain(|rule| !rule.extensions.is_empty());
@@ -145,21 +166,29 @@ pub fn extension_key(path_text: &str) -> Option<String> {
     (!stem.is_empty()).then(|| extension.to_ascii_lowercase())
 }
 
-/// The rule a file with this extension key opens by ([`extension_key`]), if any.
-pub fn rule_for_extension<'a>(rules: &'a [OpenRule], extension_key: &str) -> Option<&'a OpenRule> {
+/// The app the rules name for a file with this extension key ([`extension_key`]) and `role`, if
+/// any. The one lookup: a rule without an app for the role answers as no rule, so nothing that
+/// opens a file trips over a rule meant only for F4.
+pub fn app_for_extension<'a>(rules: &'a [OpenRule], extension_key: &str, role: RuleRole) -> Option<&'a RuleApp> {
     rules
         .iter()
-        .find(|rule| rule.extensions.iter().any(|e| e == extension_key))
+        .find(|rule| rule.extensions.iter().any(|e| e == extension_key))?
+        .app(role)
 }
 
-/// Rules as read from a file someone may have edited by hand, made to hold the invariant: bad
-/// entries are dropped, an extension an earlier rule already has is dropped from the later one,
-/// and a rule left empty goes. Answers how many entries or rules it dropped, for the log.
+/// Rules as read from a file someone may have edited by hand, made to hold the invariant: a rule
+/// with no app goes (first, so its extensions stay free for a later rule), bad entries are
+/// dropped, an extension an earlier rule already has is dropped from the later one, and a rule
+/// left empty goes. Answers how many entries or rules it dropped, for the log.
 pub fn tidy_loaded(rules: Vec<OpenRule>) -> (Vec<OpenRule>, usize) {
     let mut dropped = 0;
     let mut seen: Vec<String> = Vec::new();
     let mut tidy = Vec::with_capacity(rules.len());
     for rule in rules {
+        if rule.has_no_app() {
+            dropped += 1;
+            continue;
+        }
         let mut extensions = Vec::with_capacity(rule.extensions.len());
         for entry in &rule.extensions {
             match normalize_extension(entry) {
@@ -174,10 +203,7 @@ pub fn tidy_loaded(rules: Vec<OpenRule>) -> (Vec<OpenRule>, usize) {
             dropped += 1;
             continue;
         }
-        tidy.push(OpenRule {
-            extensions,
-            app: rule.app,
-        });
+        tidy.push(OpenRule { extensions, ..rule });
     }
     (tidy, dropped)
 }

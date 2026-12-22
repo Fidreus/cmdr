@@ -135,6 +135,10 @@
   "@menu.file.view": {
     "description": "VERB (imperative), unlike the View MENU title (menu.bar.view) which is a noun: this item OPENS the selected file in Cmdr's own built-in read-only viewer (F3). It never modifies the file. Classic two-pane file managers call this key \"View\"; if your language distinguishes viewing from editing, pick the viewing verb."
   },
+  "menu.file.viewInApp": "View in app",
+  "@menu.file.viewInApp": {
+    "description": "VERB phrase (imperative). File menu item right under \"View\" (menu.file.view), macOS only. Shows the selected file in another app, the one the user's own Cmdr rule names for viewing that file type, where \"View\" above it opens Cmdr's own viewer; keep the two apart. Same wording as the command palette entry (commands.fileViewInApp.label)."
+  },
   "menu.file.edit": "Edit in editor",
   "@menu.file.edit": {
     "description": "VERB phrase. File-menu item (F4) that opens the selected file in the user's configured text EDITOR, an external app, so it can be changed. The wording spells out \"in editor\" to separate it from the plain \"View\" above it and from the Edit menu; keep that distinction, however your language expresses it. Tight submenu: aim for roughly the English length."

@@ -38,8 +38,12 @@ export function createResults(tool: Pick<MultiRenameState, 'writeNames' | 'readN
       // A failed write is `applyError`'s to word.
       const path = await tool.writeNames()
       if (path === null) return
-      // A launch that didn't start is the editor helper's toast to say.
-      if (await openFileInEditor(path)) open = true
+      // A launch that didn't start is the editor helper's toast to say. That toast can still open
+      // the file, and what the user types there has to come back too.
+      const nowOpen = (): void => {
+        open = true
+      }
+      if (await openFileInEditor(path, { onOpenedLater: nowOpen })) nowOpen()
     },
     async readBack() {
       if (!open) return

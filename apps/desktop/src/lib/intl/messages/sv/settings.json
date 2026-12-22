@@ -2637,10 +2637,6 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {Välj vilken app vissa filtyper ska öppnas med. Dina regler går före den app som macOS väljer.} windows {Välj vilken app vissa filtyper ska öppnas med. Dina regler går före den app som Windows väljer.} other {Välj vilken app vissa filtyper ska öppnas med. Dina regler går före den app som systemet väljer.}}",
-  "@settings.openRules.intro": {
-    "sourceHash": "06a6707"
-  },
   "settings.openRules.empty": "Inga regler än, så varje fil öppnas i sin vanliga app.",
   "@settings.openRules.empty": {
     "sourceHash": "6e32936"
@@ -2685,14 +2681,6 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
-  "settings.openRules.editor.appLabel": "Öppna med",
-  "@settings.openRules.editor.appLabel": {
-    "sourceHash": "fe94d58"
-  },
-  "settings.openRules.editor.appPlaceholder": "Välj app",
-  "@settings.openRules.editor.appPlaceholder": {
-    "sourceHash": "8b9b4f5"
-  },
   "settings.openRules.editor.chooseApp": "Välj app…",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2704,10 +2692,6 @@
   "settings.openRules.editor.cancel": "Avbryt",
   "@settings.openRules.editor.cancel": {
     "sourceHash": "19766ed"
-  },
-  "settings.openRules.editor.noApp": "Välj vilken app de här filerna ska öppnas med.",
-  "@settings.openRules.editor.noApp": {
-    "sourceHash": "30a3997"
   },
   "settings.openRules.editor.notSaved": "Cmdr kunde inte spara den här regeln. Försök igen om en stund.",
   "@settings.openRules.editor.notSaved": {
@@ -2721,21 +2705,13 @@
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
   },
-  "settings.openRules.refusal.extensionTaken": ".{extension} finns redan i en annan regel, som öppnar filerna med {appName}. Ta bort filtillägget från den regeln först.",
+  "settings.openRules.refusal.extensionTaken": ".{extension} finns redan i en annan regel. Ta bort filtillägget från den regeln först.",
   "@settings.openRules.refusal.extensionTaken": {
-    "sourceHash": "5f640e5"
-  },
-  "settings.openRules.refusal.extensionTakenNoApp": ".{extension} finns redan i en annan regel. Ta bort filtillägget från den regeln först.",
-  "@settings.openRules.refusal.extensionTakenNoApp": {
     "sourceHash": "b5c45dd"
   },
   "settings.openRules.refusal.listChanged": "Reglerna ändrades medan du redigerade. Kontrollera listan och spara sedan igen.",
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
-  },
-  "settings.openRules.announce.saved": "Sparad. Filer som slutar på {extensions} öppnas nu med {appName}.",
-  "@settings.openRules.announce.saved": {
-    "sourceHash": "6312937"
   },
   "settings.openRules.announce.removed": "Tog bort regeln för {extensions}.",
   "@settings.openRules.announce.removed": {

@@ -54,8 +54,8 @@ const player: RuleApp = {
   path: '/Applications/Test Player.app',
   displayName: 'Test Player',
 }
-const rule: OpenRule = { extensions: ['flac'], app: player }
-const view: OpenRuleView = { rule, resolvedPath: player.path, icon: null }
+const rule: OpenRule = { extensions: ['flac'], open: player, view: null, edit: null }
+const view: OpenRuleView = { rule, open: { resolvedPath: player.path, icon: null }, view: null, edit: null }
 
 beforeEach(() => {
   vi.clearAllMocks()

@@ -270,6 +270,11 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
     await access.getPaneRef(access.getFocusedPane())?.openCursorItemInDefaultApp()
   }
 
+  /** View the focused pane's cursor entry in the app a Cmdr rule names for it (View in app). */
+  async function viewItemUnderCursorInApp(): Promise<void> {
+    await access.getPaneRef(access.getFocusedPane())?.viewCursorItemInApp()
+  }
+
   /** Open the focused pane's cursor folder in a new tab there (the palette and the right-click menu). */
   async function openFolderUnderCursorInNewTab(): Promise<void> {
     await access.getPaneRef(access.getFocusedPane())?.openCursorFolderInNewTab()
@@ -679,6 +684,7 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
     openContextMenuAtCursor,
     browseInsideItemUnderCursor,
     openItemUnderCursorInDefaultApp,
+    viewItemUnderCursorInApp,
     openFolderUnderCursorInNewTab,
     getFocusedPane,
     routePanelKey,

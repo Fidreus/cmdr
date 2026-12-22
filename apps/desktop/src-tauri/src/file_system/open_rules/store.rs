@@ -1,4 +1,7 @@
-//! The rules file: `open-with-rules.json` in the app data dir, `{ "version": 1, "rules": [...] }`.
+//! The rules file: `open-with-rules.json` in the app data dir, `{ "version": 2, "rules": [...] }`.
+//!
+//! Version 1 had one `app` per rule, which is version 2's `open`. Such a file reads up in memory
+//! with every rule kept, and is written as version 2 by the next change, never by the read.
 //!
 //! Read on first use, not at startup: most sessions never open a file with Enter before Settings
 //! does, and the read is one small local file. Cached after that, and every change is one locked
@@ -14,15 +17,16 @@ use std::sync::Mutex;
 use serde::{Deserialize, Serialize};
 
 use super::rules::tidy_loaded;
-use super::{OpenRule, OpenRuleRefusal};
+use super::{OpenRule, OpenRuleRefusal, RuleApp, RuleRole};
 use crate::ignore_poison::IgnorePoison;
 use crate::state_recovery::{StateFile, StateRead};
 
 pub const FILENAME: &str = "open-with-rules.json";
 const LOG_TARGET: &str = "open_rules";
 
-/// The file's format. A file with another version is set aside, like any that won't read.
-const VERSION: u32 = 1;
+/// The format the file is written in. A file with a version this one can't read (a newer Cmdr's)
+/// is set aside, like any that won't read.
+const VERSION: u32 = 2;
 
 /// On-disk shape. Generic over the list so a write can serialize a borrowed slice.
 #[derive(Serialize, Deserialize)]
@@ -30,6 +34,47 @@ struct Envelope<L> {
     version: u32,
     #[serde(default)]
     rules: L,
+}
+
+/// The one field every version has, read first to know which shape the rest is.
+#[derive(Deserialize)]
+struct VersionOnly {
+    version: u32,
+}
+
+/// A version 1 rule: one app, for opening.
+#[derive(Deserialize)]
+struct RuleV1 {
+    extensions: Vec<String>,
+    app: RuleApp,
+}
+
+impl From<RuleV1> for OpenRule {
+    fn from(rule: RuleV1) -> Self {
+        Self {
+            extensions: rule.extensions,
+            open: Some(rule.app),
+            view: None,
+            edit: None,
+        }
+    }
+}
+
+/// The rules in a file's bytes, whichever version wrote them, or why they don't read.
+fn parse(bytes: &[u8]) -> Result<Vec<OpenRule>, String> {
+    let parse_error = |e: serde_json::Error| e.to_string();
+    let VersionOnly { version } = serde_json::from_slice(bytes).map_err(parse_error)?;
+    match version {
+        1 => {
+            let envelope: Envelope<Vec<RuleV1>> = serde_json::from_slice(bytes).map_err(parse_error)?;
+            Ok(envelope.rules.into_iter().map(OpenRule::from).collect())
+        }
+        VERSION => {
+            let envelope: Envelope<Vec<OpenRule>> = serde_json::from_slice(bytes).map_err(parse_error)?;
+            Ok(envelope.rules)
+        }
+        other => Err(format!("version {other}, expected {VERSION} or older")),
+    }
 }
 
 /// The rules. Pointed at its file at startup (`attach`), read on first use.
@@ -98,10 +143,11 @@ impl RuleStore {
         self.state.lock_ignore_poison().rules().clone()
     }
 
-    /// The rule a file with this extension key opens by (`open_with::extension_cache_key`).
-    pub fn rule_for_extension(&self, extension_key: &str) -> Option<OpenRule> {
+    /// The app the rules name for a file with this extension key (`open_with::extension_cache_key`)
+    /// and `role` (`rules::app_for_extension`).
+    pub fn app_for_extension(&self, extension_key: &str, role: RuleRole) -> Option<RuleApp> {
         let mut state = self.state.lock_ignore_poison();
-        super::rules::rule_for_extension(state.rules(), extension_key).cloned()
+        super::rules::app_for_extension(state.rules(), extension_key, role).cloned()
     }
 
     /// Runs `change` on the list as ONE locked step. A refusal changes nothing; a change that
@@ -127,8 +173,8 @@ impl RuleStore {
     }
 }
 
-/// Reads the list at `path`. No file is no rules. A file that won't read or parse, or carries
-/// another version, is set aside and the list starts empty: the person's rules are in the copy.
+/// Reads the list at `path`. No file is no rules. A file that won't read or parse, or carries a
+/// version from a newer Cmdr, is set aside and the list starts empty: the person's rules are in the copy.
 /// A rule that reads but breaks the list's invariant is tidied here, with a log line.
 fn read(path: &Path) -> Vec<OpenRule> {
     let tmp = path.with_extension("json.tmp");
@@ -136,20 +182,13 @@ fn read(path: &Path) -> Vec<OpenRule> {
         // A killed write's leftover, so it can't shadow a later one.
         let _ = std::fs::remove_file(&tmp);
     }
-    let read = crate::state_recovery::read_state_file(path, StateFile::OpenWithRules, |bytes| {
-        match serde_json::from_slice::<Envelope<Vec<OpenRule>>>(bytes) {
-            Ok(envelope) if envelope.version == VERSION => Ok(envelope),
-            Ok(envelope) => Err(format!("version {}, expected {VERSION}", envelope.version)),
-            Err(e) => Err(e.to_string()),
-        }
-    });
-    match read {
-        StateRead::Read(envelope) => {
-            let (rules, dropped) = tidy_loaded(envelope.rules);
+    match crate::state_recovery::read_state_file(path, StateFile::OpenWithRules, parse) {
+        StateRead::Read(rules) => {
+            let (rules, dropped) = tidy_loaded(rules);
             if dropped > 0 {
                 log::warn!(
                     target: LOG_TARGET,
-                    "Dropped {dropped} open-rule entries that weren't plain extensions, repeated one, or left a rule empty"
+                    "Dropped {dropped} open-rule entries that weren't plain extensions, repeated one, left a rule empty, or named no app"
                 );
             }
             rules

@@ -1,17 +1,20 @@
-//! What the app asks of the open rules: the rule for a file (Enter, the "Opening in …" toast),
+//! What the app asks of the open rules: the rule's app for a file and a role (Enter, "View in
+//! app", F4, the "Opening in …" toast),
 //! the views Settings shows, a change and its `open-rules-changed` broadcast (Settings and the
 //! "Cmdr rule for .ext files" menu), the editor's app chooser, and the open panel. Portable: each
 //! OS's answers come from `platform/`.
 
+use std::path::PathBuf;
 use std::time::Duration;
 
 use tauri::{AppHandle, Runtime};
 use tauri_specta::Event as _;
 
 use super::rules::extension_key;
+use super::store::RuleStore;
 use super::{
-    OPEN_RULES, OpenRule, OpenRuleAppChoice, OpenRuleRefusal, OpenRuleView, OpenRulesChanged, RuleApp, RuleOpen,
-    platform,
+    OPEN_RULES, OpenRule, OpenRuleAppChoice, OpenRuleRefusal, OpenRuleView, OpenRulesChanged, RuleApp, RuleAppPlace,
+    RuleOpen, RuleRole, platform,
 };
 
 const LOG_TARGET: &str = "open_rules";
@@ -25,31 +28,41 @@ const VIEWS_TIMEOUT: Duration = Duration::from_secs(5);
 /// the chooser offers only "Choose an app…".
 const CHOICES_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// What a rule says about opening the file at `path_text` (the path as the open was handed it),
-/// by its extension key. Blocking: the first call reads the rules file, and a match is looked
-/// up ([`platform::find_app`]).
-pub fn rule_open_for(path_text: &str) -> RuleOpen {
+/// What the rules say about the file at `path_text` (the path as the open was handed it) for
+/// `role`, by its extension key. A rule with no app for the role is no rule. Blocking: the first
+/// call reads the rules file, and a match is looked up ([`platform::find_app`]).
+pub fn rule_open_for(path_text: &str, role: RuleRole) -> RuleOpen {
     // Where rules aren't offered, a rules file (copied from a Mac, say) must never stop an open:
     // no app could be found for it, and every file of that type would refuse to open.
     if !crate::platform::capabilities().open_with_rules {
         return RuleOpen::NoRule;
     }
+    rule_open_in(&OPEN_RULES, path_text, role, platform::find_app)
+}
+
+/// [`rule_open_for`] from an explicit store and app lookup, which tests hand their own.
+pub(super) fn rule_open_in(
+    store: &RuleStore,
+    path_text: &str,
+    role: RuleRole,
+    find_app: impl Fn(&RuleApp) -> Option<PathBuf>,
+) -> RuleOpen {
     let Some(extension) = extension_key(path_text) else {
         return RuleOpen::NoRule;
     };
-    let Some(rule) = OPEN_RULES.rule_for_extension(&extension) else {
+    let Some(app) = store.app_for_extension(&extension, role) else {
         return RuleOpen::NoRule;
     };
-    match platform::find_app(&rule.app) {
+    match find_app(&app) {
         Some(app_path) => RuleOpen::App(app_path),
         None => RuleOpen::Missing {
             extension,
-            app_name: rule.app.display_name,
+            app_name: app.display_name,
         },
     }
 }
 
-/// The saved name of the app a rule names for `filename`'s extension, or `None` with no rule (or
+/// The saved name of the Open app a rule names for `filename`'s extension, or `None` with none (or
 /// where rules aren't offered). For the archive right-click's "Open in {app}", which follows the
 /// rules. Looks nothing up, so a rule whose app is gone still answers its name: the open then
 /// refuses with the missing-app toast, which says so. The first call reads the rules file.
@@ -57,23 +70,37 @@ pub fn rule_app_name_for(filename: &str) -> Option<String> {
     if !crate::platform::capabilities().open_with_rules {
         return None;
     }
+    open_app_name_in(&OPEN_RULES, filename)
+}
+
+/// [`rule_app_name_for`] from an explicit store, which tests hand their own.
+pub(super) fn open_app_name_in(store: &RuleStore, filename: &str) -> Option<String> {
     let extension = extension_key(filename)?;
-    OPEN_RULES
-        .rule_for_extension(&extension)
-        .map(|rule| rule.app.display_name)
+    store
+        .app_for_extension(&extension, RuleRole::Open)
+        .map(|app| app.display_name)
 }
 
 /// The rules as Settings shows them: each app found and drawn. Blocking.
 pub fn views(rules: Vec<OpenRule>) -> Vec<OpenRuleView> {
+    views_by(rules, |app| {
+        let resolved_path = platform::find_app(app);
+        RuleAppPlace {
+            icon: resolved_path.as_deref().and_then(platform::app_icon),
+            resolved_path,
+        }
+    })
+}
+
+/// Each rule with `place`'s answer for every app it names, and `None` for a role it has none for.
+pub(super) fn views_by(rules: Vec<OpenRule>, place: impl Fn(&RuleApp) -> RuleAppPlace) -> Vec<OpenRuleView> {
     rules
         .into_iter()
-        .map(|rule| {
-            let resolved_path = platform::find_app(&rule.app);
-            OpenRuleView {
-                icon: resolved_path.as_deref().and_then(platform::app_icon),
-                resolved_path,
-                rule,
-            }
+        .map(|rule| OpenRuleView {
+            open: rule.app(RuleRole::Open).map(&place),
+            view: rule.app(RuleRole::View).map(&place),
+            edit: rule.app(RuleRole::Edit).map(&place),
+            rule,
         })
         .collect()
 }
@@ -81,15 +108,10 @@ pub fn views(rules: Vec<OpenRule>) -> Vec<OpenRuleView> {
 /// [`views`] under [`VIEWS_TIMEOUT`]. Past it, every app reads as not found: the one lookup
 /// that hangs is an app saved on a mount that stopped answering, which can't launch either.
 pub async fn views_within(rules: Vec<OpenRule>) -> Vec<OpenRuleView> {
-    let fallback = rules
-        .iter()
-        .cloned()
-        .map(|rule| OpenRuleView {
-            rule,
-            resolved_path: None,
-            icon: None,
-        })
-        .collect();
+    let fallback = views_by(rules.clone(), |_| RuleAppPlace {
+        resolved_path: None,
+        icon: None,
+    });
     let answer = cmdr_fs::deadline::blocking_with_timeout_flag(VIEWS_TIMEOUT, fallback, move || views(rules)).await;
     if answer.timed_out {
         log::warn!(target: LOG_TARGET, "Finding the open rules' apps took over {VIEWS_TIMEOUT:?}, so none show as found");
@@ -97,7 +119,7 @@ pub async fn views_within(rules: Vec<OpenRule>) -> Vec<OpenRuleView> {
     answer.data
 }
 
-/// Every rule, with where its app is now.
+/// Every rule, with where its apps are now.
 pub async fn list() -> Vec<OpenRuleView> {
     // The first use reads the rules file: off the async workers, like the views.
     let rules = tauri::async_runtime::spawn_blocking(|| OPEN_RULES.rules())

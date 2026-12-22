@@ -32,10 +32,11 @@ restic backup's snapshots: the overlay row, the parked hub, and the write guards
 - `google_drive/`: Drive item links, with `mirror_db.rs` as the mirror-mode fallback.
 - `file_provider_actions/`: every provider's own File Provider actions in the file context menu (Dropbox, Google Drive,
   MacDroid, any provider).
-- `default_app.rs`: Enter's open in the default app (§ "Default app").
+- `default_app.rs`: Enter's open in the default app (§ "Default app"). `view_in_app.rs`: "View in app" (⌥F3), the View
+  app of an open rule (§ "Open rules").
 - `open_with.rs`: the "Open with" candidate apps (macOS's half in `open_with_macos.rs`). `send_to/`: the apps "Open
   with" remembers (§ "Send to"). `share.rs`: the `Share` submenu's services.
-- `open_rules/`: Cmdr's own per-extension "open with this app" rules (§ "Open rules").
+- `open_rules/`: Cmdr's own per-extension rules for which app opens, views, and edits a file (§ "Open rules").
 - `get_info.rs`: Finder's Get Info window, through `osascript`, refusing up front when the user has turned off Cmdr's control
   of Finder (why `osascript` and not an in-process Apple Event: its module doc).
 - `packages.rs`: asks macOS (`NSURLIsPackageKey`, on its own 8 MB-stack pool) which visible dotted folders are packages
@@ -460,42 +461,69 @@ macOS's menu remembers, and Settings' card hides behind `openWithRules`.
 ## Open rules (`open_rules/`)
 
 Cmdr's own "open with this app" list (#729, Total Commander's internal associations): each rule names extensions and
-one app, and Enter, double-click, the context menu's Open, and MCP's `open_under_cursor` (all `open_with_default_app`)
-open a matching file with that app, whatever LaunchServices' default is. macOS only for now: the capability
-`openWithRules` is off on Linux (no rules) and on Windows (#729's O4, the Shell's handlers, like § "Open with on
-Windows"). Everything above the `platform/` seam is portable and tested everywhere, and the commands are registered on
-every OS; the Linux and Windows arms find and list no apps.
+up to three apps, at least one, a `RuleRole` each (#2093), and they win over LaunchServices' default:
+
+- **Open**: Enter, double-click, the context menu's Open, MCP's `open_under_cursor` (all `open_with_default_app`), and
+  the "Opening in …" name. With no Open app, the default app.
+- **View**: "View in app" (⌥F3, `view_in_app.rs`). With no View app, `noViewRule`, and the frontend runs "Open in app".
+- **Edit**: F4, ⇧F4's new file, Multi-rename's name list, and theme files (all `open_in_editor`). With no Edit app, "Edit
+  files in" (`behavior.textEditorApp`).
+
+macOS only for now: the capability `openWithRules` is off on Linux (no rules) and on Windows (#729's O4, the Shell's
+handlers, like § "Open with on Windows"). Everything above the `platform/` seam is portable and tested everywhere, and
+the commands are registered on every OS; the Linux and Windows arms find and list no apps.
 
 - **Backend-owned.** The rules live in Rust (`open-with-rules.json`, `store.rs`), not in the frontend's settings store,
   because the open path that follows them is Rust's (`default_app.rs`), and so is the menu's "Cmdr rule for .ext files" (#729
   O2): one owner, one lock, and Enter never waits on a webview. Settings and the menu change them through one function
   (`host::change`, with `rules.rs`' `save_rule` / `remove_rule` / `set_for_extension`), which writes and then broadcasts
   `open-rules-changed` with the whole list. "Cmdr rule for .ext files" has no IPC command: only the native menu asks it.
-- **The file**: `{ "version": 1, "rules": [...] }`, read on first use (most sessions never need it), cached, and
-  written temp+rename through `state_recovery` (`StateFile::OpenWithRules`): a file that won't parse, or carries another
-  version, is set aside and the person told once, never saved over. A rule that parses but breaks the invariant (a
-  hand-edited file) is tidied on read with a log line, not set aside: a bad value isn't a recovery. One lock covers the
-  cache and the write, so an edit's write can't land after a later edit's.
-- **The invariant**: no extension in two rules, no empty rule, every extension in `open_with::extension_cache_key`'s form
-  (ASCII-lowercased, no dot), so a file's key matches as is. `rules.rs` holds it for every change, and a proptest runs
-  random sequences of saves, removes, and "always open with" against it. An entry with a `.` inside (`tar.gz`) is
-  refused: a file's key is its LAST dot's tail, so it could never match. `.flac`, `*.flac`, and `FLAC` are forgiven.
-- **An app is its bundle id first, its saved path second** (`open_rules/platform/resolve.rs`). The id follows an app an update moved or
-  renamed; the path finds a bundle with no id, or a copy LaunchServices doesn't list (one on another disk). An id only
-  counts when its bundle is a folder on this computer's own disk (`open_with::counts_as_on_this_disk`): LaunchServices
-  keeps answering for a deleted bundle, a backup disk's copy, and one in the Trash. A saved path only counts as an
-  absolute `.app`, since `open -a` reads anything else as an app NAME to search for. Two rule apps are the same app by id
-  (case-insensitively) when both carry one, else by path, which is how "always open with" joins an app's existing rule
-  (and refreshes its path).
+- **One lookup per role: `rules::app_for_extension(rules, key, role)`.** A rule with no app for the role answers as no
+  rule there, so a rule meant only for F4 leaves Enter, "Opening in …", the context menu's "Open in {app}", and the "Cmdr
+  rule" submenu's checkmark alone. ❌ Never hand a caller the rule to read its `open` itself: that's why the store has no
+  lookup that answers a whole rule.
+- **The file**: `{ "version": 2, "rules": [{ "extensions", "open", "view", "edit" }] }`, read on first use (most
+  sessions never need it), cached, and written temp+rename through `state_recovery` (`StateFile::OpenWithRules`): a file
+  that won't parse, or carries a newer version, is set aside and the person told once, never saved over. Version 1 had
+  one `app` per rule, today's `open`: it reads up in memory with every rule kept, and the next change writes version 2,
+  never the read. Going back to a Cmdr that only knows version 1 sets the version 2 file aside there, so its rules sit
+  in the kept copy. A rule that parses but breaks the invariant (a hand-edited file) is tidied on read with a log line,
+  not set aside: a bad value isn't a recovery. One lock covers the cache and the write, so an edit's write can't land
+  after a later edit's.
+- **The invariant**: no extension in two rules, no rule without extensions or without apps (`NoApp` on a save), every
+  extension in `open_with::extension_cache_key`'s form (ASCII-lowercased, no dot), so a file's key matches as is.
+  `rules.rs` holds it for every change, and a proptest runs random sequences of saves, removes, and "always open with"
+  against it. An entry with a `.` inside (`tar.gz`) is refused: a file's key is its LAST dot's tail, so it could never
+  match. `.flac`, `*.flac`, and `FLAC` are forgiven.
+- **An app is its bundle id first, its saved path second** (`open_rules/platform/resolve.rs`). The id follows an app an
+  update moved or renamed; the path finds a bundle with no id, or a copy LaunchServices doesn't list (one on another
+  disk). An id only counts when its bundle is a folder on this computer's own disk
+  (`open_with::counts_as_on_this_disk`): LaunchServices keeps answering for a deleted bundle, a backup disk's copy, and
+  one in the Trash. A saved path only counts as an absolute `.app`, since `open -a` reads anything else as an app NAME
+  to search for. Two rule apps are the same app by id (case-insensitively) when both carry one, else by path, which is
+  how "always open with" finds a rule to join (and refreshes its Open app's path).
+- **The menu changes Open alone** (`set_for_extension`). A new Open app moves the extension out of its rule with that
+  rule's View and Edit apps, into the rule naming the same three apps, else into one of its own: joining on Open alone
+  would hand it another rule's View and Edit. "Remove the rule" drops the Open app, and the extension stays, by the same
+  move, while View or Edit is left. Every other extension keeps what it had; the proptest checks that too.
 - **A missing app opens nothing.** The open answers `OpenPathError::RuleAppMissing { extension, app_name }` and the
   frontend's toast offers "Open in {the OS default app}" (`open_path_ignoring_rules`, named through `default_app_name(path, ignore_rules: true)`) and the rules page. Silently falling
   back to the default app would break the rule the person set, with no sign why. The lookup runs under a 5 s deadline
   (`RULE_APP_TIMEOUT`, a `stat` of a saved path on a dead mount); past it the answer is `TimedOut` and nothing opens,
-  for the same reason.
+  for the same reason. Each role has its own refusal and its own way past it: View answers the same `RuleAppMissing`,
+  and "Open in app" (`open_path`) is what no View app would have done; Edit answers `OpenInEditorError::RuleAppMissing`,
+  and `open_in_editor(…, ignore_rules: true)` goes on to "Edit files in". ❌ An Edit rule's missing app never resets that
+  setting; only the setting's own missing editor does (§ "Text editor").
+- **"View in app"** (`view_in_app.rs`, #2093) launches like Open: the same volume check, `open -a`, refusals, and E2E
+  recording. A file only a route serves (inside an archive) goes to the View app as a read-only copy instead, through
+  "Open with"'s own path (`menu/open_with/mod.rs::launch_on_copies`), so `opened` means the copy is on its way and the
+  `open-with-*` events (toasts, the password prompt) say how it went. A folder in there answers `noViewRule`, and "Open
+  in app" says why it won't open. Without a View app such a file gets "Open in app"'s refusal, ❌ not a copy: ⌥F3 is then
+  exactly that command. The command hands the copy launch in, since the menu sits above this module.
 - **The launch is `open -a <app> <file>`** through the same `run_opener` as the default-app open: the exit code is the
   answer, under the same 15 s deadline. The `playwright-e2e` build resolves the rule the same way, then records the file
   into `crate::open_mock` (the file only, like every other recorder).
-- **The "Opening in …" toast names the rule's app** (`default_app_name`), or nothing when it's gone: the open's own
+- **The "Opening in …" toast names the rule's Open app** (`default_app_name`), or nothing when it's gone: the open's own
   refusal toast replaces it.
 - **The editor's app chooser** (`apps_for_extensions`) is LaunchServices' handlers for each extension's type
   (`LSCopyAllRoleHandlersForContentType`, every role, as Finder's "Open with" lists), intersected across the
@@ -505,7 +533,7 @@ every OS; the Linux and Windows arms find and list no apps.
 - **Settings views time out whole** (`VIEWS_TIMEOUT`, 5 s): past it, every rule reads as "app not found", since the
   lookup that hangs is an app saved on a mount that stopped answering, which couldn't launch either.
 - **The menu's "Cmdr rule for .ext files"** (macOS): `open_rules/platform/always.rs` holds the submenu as data (one shared extension, the
-  candidates with the rule's app checked, "Other…", "Stop") and what an item ID means; the pick
+  candidates with the rule's Open app checked, "Other…", "Stop") and what an item ID means; the pick
   (`apps/desktop/src-tauri/src/menu/open_with/platform/macos_always.rs`) opens the files with the app like any "Open with" pick, saves through `host::change` with `set_for_extension`, and
   emits `open-rule-set-by-menu` for the toast. The offer is asked with the candidates, off the main thread.
 
@@ -660,6 +688,10 @@ the per-app window-vs-tab survey) is `docs/notes/terminal-launch-sources-2026-09
 Which app F4 opens a file in: the regular pane, the search-results pane, and the ⇧F4 new-file auto-open all reach
 `open_in_editor`. The stored choice (`behavior.textEditorApp`) arrives as an argument, like the terminal's.
 
+- **An open rule's Edit app comes first** (macOS, § "Open rules"; `text_editor/platform/edit_rule.rs` decides, before
+  the setting is read): `open -a <app> <file>`, answered as `opened_in_rule_app` with nothing else in the report, so no
+  one-time hint is due. When that app is gone it's the typed `ruleAppMissing` and nothing opens. Finding it shares the
+  launch's 5 s deadline.
 - **Three shapes, told apart structurally.** `system` (or empty) runs `open -t <file>`, byte-identical to F4 before the
   setting existed. An absolute path runs `open -a <app> <file>`. Anything else is a bundle id and runs
   `open -b <id> <file>`, which lets LaunchServices pick the copy. `launch_argv` is pure.

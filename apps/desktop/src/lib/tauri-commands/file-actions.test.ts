@@ -44,11 +44,12 @@ describe('openInEditor', () => {
     const report = { outcome: 'opened', openedInName: 'Sublime Text', otherEditorsInstalled: true } as const
     vi.mocked(commands.openInEditor).mockResolvedValueOnce({ status: 'ok', data: report })
 
-    expect(await openInEditor('/Users/test_user_10/notes.txt', 'com.sublimetext.4', true)).toEqual(report)
+    expect(await openInEditor('/Users/test_user_10/notes.txt', 'com.sublimetext.4', true, false)).toEqual(report)
     expect(commands.openInEditor).toHaveBeenCalledExactlyOnceWith(
       '/Users/test_user_10/notes.txt',
       'com.sublimetext.4',
       true,
+      false,
     )
   })
 
@@ -58,7 +59,7 @@ describe('openInEditor', () => {
       error: { type: 'launchRefused', errno: 2 },
     })
 
-    const caught: unknown = await openInEditor('/Users/test_user_10/notes.txt', 'system', false).catch(
+    const caught: unknown = await openInEditor('/Users/test_user_10/notes.txt', 'system', false, false).catch(
       (e: unknown) => e,
     )
 

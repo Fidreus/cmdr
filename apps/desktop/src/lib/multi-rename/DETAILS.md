@@ -97,18 +97,18 @@
   #386.
 - **Results** (⌥⏎, `multiRename.results`, TC's "edit names"): `results.svelte.ts` asks the state to write the shown
   preview (`writeNames`, waiting for the settled preview as Start does), opens the file through `openFileInEditor`
-  (which toasts a launch that didn't start), and reads it back on the window's next `focus` until "Use the settings
-  again" (`clearNames`) or a read that fails (`namesFileGone`, worded in the error line). The line under the fields says
-  quietly what's going on (`results.editing`, then `results.edited` with the count) with "Read names now" and "Use the
-  settings again" links; an error wins the line. A row with a typed name shows an accent pencil where its arrow is
-  (`PreviewList.svelte`). A host without Results (the browser demo) opens the session with `resultsAvailable: false`:
-  the button stays focusable but `ariaDisabled`, its tooltip says Results needs the desktop app
-  (`multiRename.resultsUnavailable`), and ⌥⏎ does nothing. That's a permanent block, kept apart from `canResults`'
-  transient ones. The footer offers it as a house `Button`, "Results…", its key chip on it. The ellipsis follows
-  `docs/style-guide.md` § Writing: the editor is where the user changes what the rename will do, so the next step steers
-  the command. **Decision/Why:** ⌥⏎, the PR's key: Enter stays Rename, and Enter's handler skips any modifier, so the
-  two never meet. The matching is the backend's (`crates/cmdr-multi-rename/DETAILS.md` § Session); the sheet holds no
-  names. Ported from PR #386.
+  (which toasts a launch that didn't start, and says so if that toast's button opens it after all), and reads it back on
+  the window's next `focus` until "Use the settings again" (`clearNames`) or a read that fails (`namesFileGone`, worded
+  in the error line). The line under the fields says quietly what's going on (`results.editing`, then `results.edited`
+  with the count) with "Read names now" and "Use the settings again" links; an error wins the line. A row with a typed
+  name shows an accent pencil where its arrow is (`PreviewList.svelte`). A host without Results (the browser demo) opens
+  the session with `resultsAvailable: false`: the button stays focusable but `ariaDisabled`, its tooltip says Results
+  needs the desktop app (`multiRename.resultsUnavailable`), and ⌥⏎ does nothing. That's a permanent block, kept apart
+  from `canResults`' transient ones. The footer offers it as a house `Button`, "Results…", its key chip on it. The
+  ellipsis follows `docs/style-guide.md` § Writing: the editor is where the user changes what the rename will do, so the
+  next step steers the command. **Decision/Why:** ⌥⏎, the PR's key: Enter stays Rename, and Enter's handler skips any
+  modifier, so the two never meet. The matching is the backend's (`crates/cmdr-multi-rename/DETAILS.md` § Session); the
+  sheet holds no names. Ported from PR #386.
 - **Field history** (↓, `multiRename.fieldHistory`, TC's): in the name mask, extension mask, search, or replace field, ↓
   or the chevron at the field's end opens one house `Menu` (`field-history-menu.svelte.ts`, rendered inside the dialog
   so it portals into the modal's layer) under that field, listing what it held in earlier renames, newest first (at most

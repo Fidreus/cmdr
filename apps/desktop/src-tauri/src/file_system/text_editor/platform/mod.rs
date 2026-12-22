@@ -8,6 +8,11 @@ use super::TextEditorList;
 #[cfg_attr(target_os = "windows", path = "windows.rs")]
 mod imp;
 
+/// An open rule's Edit app before the stored choice, pure so it's tested on every OS (only macOS has
+/// open rules).
+#[cfg(any(target_os = "macos", test))]
+mod edit_rule;
+
 /// Windows' editor rules, pure so they're tested on every OS (`windows.rs` asks the Shell).
 #[cfg(any(target_os = "windows", test))]
 mod windows_rules;
@@ -18,7 +23,8 @@ const _: fn(&str) -> TextEditorList = list_text_editors;
 /// (`chosen_id`, canonical). Blocks; the command bounds it.
 pub use imp::list_text_editors;
 
-/// macOS: F4's launch for a native file, through `open` (`-t`, `-b`, or `-a`).
+/// macOS: F4's launch for a native file, through `open` (`-t`, `-b`, or `-a`), in the app an open
+/// rule names for Edit or else the stored choice.
 #[cfg(target_os = "macos")]
 pub use imp::open_in_editor;
 

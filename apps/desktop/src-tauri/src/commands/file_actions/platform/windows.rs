@@ -2,6 +2,8 @@
 //! `platform::shell`), the Recycle Bin opens there too (`open_trash_view`), and F4 hands the file
 //! to the chosen plain-text handler (`file_system::text_editor`). No Get Info window.
 
+use std::path::PathBuf;
+
 use cmdr_fs::app_path::AppPath;
 use cmdr_operations::MutationError;
 
@@ -238,11 +240,12 @@ pub(crate) async fn get_info(_path: String) -> Result<(), GetInfoError> {
 }
 
 /// The chosen plain-text editor (`file_system::text_editor`), except in the E2E build, which
-/// records the file like the other arms.
+/// records the file like the other arms. No open rules here (#729's O4), so none to ignore.
 pub(crate) async fn open_in_editor(
     path: String,
     app_choice: String,
     ask_about_other_editors: bool,
+    _ignore_rules: bool,
 ) -> Result<EditorOpenReport, OpenInEditorError> {
     #[cfg(feature = "playwright-e2e")]
     {
@@ -258,4 +261,9 @@ pub(crate) async fn open_in_editor(
     {
         crate::file_system::text_editor::platform::open_in_editor(path, app_choice, ask_about_other_editors).await
     }
+}
+
+/// Never asked: with no open rules here (#729's O4), no file has a View app.
+pub(crate) fn launch_view_copy(_app: &tauri::AppHandle, _path: &str, _app_path: PathBuf, _listing_id: &str) -> bool {
+    false
 }

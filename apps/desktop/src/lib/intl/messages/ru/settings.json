@@ -2627,10 +2627,6 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {Выберите, в каком приложении открывать файлы некоторых типов. Ваши правила важнее выбора macOS.} windows {Выберите, в каком приложении открывать файлы некоторых типов. Ваши правила важнее выбора Windows.} other {Выберите, в каком приложении открывать файлы некоторых типов. Ваши правила важнее выбора системы.}}",
-  "@settings.openRules.intro": {
-    "sourceHash": "06a6707"
-  },
   "settings.openRules.empty": "Правил пока нет, поэтому каждый файл открывается в своем обычном приложении.",
   "@settings.openRules.empty": {
     "sourceHash": "6e32936"
@@ -2675,14 +2671,6 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
-  "settings.openRules.editor.appLabel": "Открыть в приложении",
-  "@settings.openRules.editor.appLabel": {
-    "sourceHash": "fe94d58"
-  },
-  "settings.openRules.editor.appPlaceholder": "Выбрать приложение",
-  "@settings.openRules.editor.appPlaceholder": {
-    "sourceHash": "8b9b4f5"
-  },
   "settings.openRules.editor.chooseApp": "Выбрать приложение…",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2694,10 +2682,6 @@
   "settings.openRules.editor.cancel": "Отменить",
   "@settings.openRules.editor.cancel": {
     "sourceHash": "19766ed"
-  },
-  "settings.openRules.editor.noApp": "Выберите приложение для этих файлов в списке «Открыть в приложении».",
-  "@settings.openRules.editor.noApp": {
-    "sourceHash": "30a3997"
   },
   "settings.openRules.editor.notSaved": "Cmdr не удалось сохранить это правило. Попробуйте еще раз чуть позже.",
   "@settings.openRules.editor.notSaved": {
@@ -2711,21 +2695,13 @@
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
   },
-  "settings.openRules.refusal.extensionTaken": "Файлы .{extension} уже открываются в приложении {appName} по другому правилу. Сначала уберите это расширение из того правила.",
+  "settings.openRules.refusal.extensionTaken": "Расширение .{extension} уже есть в другом правиле. Сначала уберите это расширение из того правила.",
   "@settings.openRules.refusal.extensionTaken": {
-    "sourceHash": "5f640e5"
-  },
-  "settings.openRules.refusal.extensionTakenNoApp": "Расширение .{extension} уже есть в другом правиле. Сначала уберите это расширение из того правила.",
-  "@settings.openRules.refusal.extensionTakenNoApp": {
     "sourceHash": "b5c45dd"
   },
   "settings.openRules.refusal.listChanged": "Пока вы редактировали, правила изменились. Проверьте список и сохраните еще раз.",
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
-  },
-  "settings.openRules.announce.saved": "Сохранено. Файлы {extensions} теперь открываются в приложении {appName}.",
-  "@settings.openRules.announce.saved": {
-    "sourceHash": "6312937"
   },
   "settings.openRules.announce.removed": "Правило для файлов {extensions} удалено.",
   "@settings.openRules.announce.removed": {

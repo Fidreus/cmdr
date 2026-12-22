@@ -1,6 +1,7 @@
 /**
  * Enter, double-click, and the context menu's Open on a file: hand it to its default
- * app, or say plainly why that didn't happen.
+ * app, or say plainly why that didn't happen. View in app (`view-in-app.ts`) shares the
+ * refusals.
  *
  * Two gates, then the launch:
  *
@@ -85,11 +86,30 @@ export async function openWithDefaultAppOrExplain(
     // Let the "Opening…" toast land first, so the reason replaces it and never the
     // other way round: its app-name lookup can answer after a fast refusal.
     await announcing
-    return await explainRefusal(volumeId, entry, error)
+    return await explainRefusal(entry, error, {
+      message: 'fileExplorer.open.ruleAppMissing.message',
+      // The OS's own pick: "default app" alone read like ⇧⏎'s "Open in app", which follows the rules.
+      otherAppName: () => defaultAppName(entry.path, { ignoreRules: true }),
+      openOtherwise: () => void openWithDefaultAppOrExplain(volumeId, entry, { ignoreRules: true }),
+    })
   }
 }
 
-async function explainRefusal(volumeId: string, entry: OpenableEntry, error: unknown): Promise<DefaultAppOpenOutcome> {
+/** What the missing-app toast says and offers for one of a rule's roles. */
+export interface MissingRuleAppWording {
+  message: 'fileExplorer.open.ruleAppMissing.message' | 'fileExplorer.open.ruleAppMissing.viewMessage'
+  /** The app `openOtherwise` lands in, for the button to name. One extension lookup, fast even on a slow share. */
+  otherAppName: () => Promise<string | null>
+  /** Opens the file the way it would have gone without the missing app. */
+  openOtherwise: () => void
+}
+
+/** Says why an open that threw didn't happen, on the "Opening…" toast's id, so the reason replaces it. */
+export async function explainRefusal(
+  entry: OpenableEntry,
+  error: unknown,
+  missingRuleApp: MissingRuleAppWording,
+): Promise<DefaultAppOpenOutcome> {
   const failure = asOpenPathError(error)
   log.info('{fileName} didn’t open: {reason}', { fileName: entry.name, reason: failure?.type ?? error })
   if (failure?.type === 'notOnThisMac') {
@@ -99,7 +119,7 @@ async function explainRefusal(volumeId: string, entry: OpenableEntry, error: unk
   // A rule names an app that's gone. Nothing launched, on purpose: a silent fallback
   // would open the file somewhere the person told Cmdr not to.
   if (failure?.type === 'ruleAppMissing') {
-    await explainRuleAppMissing(volumeId, entry, failure)
+    await explainRuleAppMissing(entry, failure, missingRuleApp)
     return 'notOpened'
   }
   // The opener stopped answering, which on a wedged mount is no answer at all. The app
@@ -118,25 +138,23 @@ async function explainRefusal(volumeId: string, entry: OpenableEntry, error: unk
 }
 
 async function explainRuleAppMissing(
-  volumeId: string,
   entry: OpenableEntry,
   missing: { extension: string; appName: string },
+  { message, otherAppName, openOtherwise }: MissingRuleAppWording,
 ): Promise<void> {
-  // The button names the app it opens, the OS's own pick: "default app" alone read like ⇧⏎'s
-  // "Open in app", which follows the rules. One extension lookup, fast even on a slow share.
-  const osAppName = await defaultAppName(entry.path, { ignoreRules: true })
+  const name = await otherAppName()
   addToast(RuleAppMissingToastContent, {
     id: OPENING_TOAST_ID,
     level: 'warn',
     dismissal: 'persistent',
     props: {
-      message: tString('fileExplorer.open.ruleAppMissing.message', {
+      message: tString(message, {
         fileName: entry.name,
         extension: missing.extension,
         appName: missing.appName,
       }),
-      defaultAppName: osAppName,
-      onOpenIgnoringRule: () => void openWithDefaultAppOrExplain(volumeId, entry, { ignoreRules: true }),
+      otherAppName: name,
+      onOpenOtherwise: openOtherwise,
     },
   })
 }

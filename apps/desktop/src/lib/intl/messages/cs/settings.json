@@ -2628,10 +2628,6 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {Vyberte aplikaci, ve které se otevřou některé druhy souborů. Vaše pravidla mají přednost před aplikací, kterou vybere macOS.} windows {Vyberte aplikaci, ve které se otevřou některé druhy souborů. Vaše pravidla mají přednost před aplikací, kterou vybere systém Windows.} other {Vyberte aplikaci, ve které se otevřou některé druhy souborů. Vaše pravidla mají přednost před aplikací, kterou vybere váš systém.}}",
-  "@settings.openRules.intro": {
-    "sourceHash": "06a6707"
-  },
   "settings.openRules.empty": "Zatím tu nejsou žádná pravidla, takže se každý soubor otevírá ve své obvyklé aplikaci.",
   "@settings.openRules.empty": {
     "sourceHash": "6e32936"
@@ -2676,14 +2672,6 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
-  "settings.openRules.editor.appLabel": "Otevřít v aplikaci",
-  "@settings.openRules.editor.appLabel": {
-    "sourceHash": "fe94d58"
-  },
-  "settings.openRules.editor.appPlaceholder": "Vybrat aplikaci",
-  "@settings.openRules.editor.appPlaceholder": {
-    "sourceHash": "8b9b4f5"
-  },
   "settings.openRules.editor.chooseApp": "Vybrat aplikaci…",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2695,10 +2683,6 @@
   "settings.openRules.editor.cancel": "Zrušit",
   "@settings.openRules.editor.cancel": {
     "sourceHash": "19766ed"
-  },
-  "settings.openRules.editor.noApp": "Vyberte aplikaci, ve které se tyto soubory otevřou.",
-  "@settings.openRules.editor.noApp": {
-    "sourceHash": "30a3997"
   },
   "settings.openRules.editor.notSaved": "Cmdr nedokázal toto pravidlo uložit. Zkuste to za chvíli znovu.",
   "@settings.openRules.editor.notSaved": {
@@ -2712,21 +2696,13 @@
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
   },
-  "settings.openRules.refusal.extensionTaken": "Přípona .{extension} už patří do jiného pravidla, které soubory otevírá v aplikaci {appName}. Nejdřív ji z toho pravidla odstraňte.",
+  "settings.openRules.refusal.extensionTaken": "Přípona .{extension} už patří do jiného pravidla. Nejdřív ji z toho pravidla odstraňte.",
   "@settings.openRules.refusal.extensionTaken": {
-    "sourceHash": "5f640e5"
-  },
-  "settings.openRules.refusal.extensionTakenNoApp": "Přípona .{extension} už patří do jiného pravidla. Nejdřív ji z toho pravidla odstraňte.",
-  "@settings.openRules.refusal.extensionTakenNoApp": {
     "sourceHash": "b5c45dd"
   },
   "settings.openRules.refusal.listChanged": "Pravidla se změnila, zatímco jste je upravovali. Zkontrolujte seznam a pak znovu uložte.",
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
-  },
-  "settings.openRules.announce.saved": "Uloženo. Soubory končící na {extensions} se teď otevírají v aplikaci {appName}.",
-  "@settings.openRules.announce.saved": {
-    "sourceHash": "6312937"
   },
   "settings.openRules.announce.removed": "Odstraněno pravidlo pro {extensions}.",
   "@settings.openRules.announce.removed": {

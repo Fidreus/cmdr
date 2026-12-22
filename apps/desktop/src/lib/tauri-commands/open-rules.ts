@@ -1,7 +1,7 @@
-// Cmdr's own "open with this app" rules (macOS; `hasCapability('openWithRules')` gates every
-// surface). The list rules, the file, and the Mac's answers are the backend's
-// (`src-tauri/src/file_system/open_rules/`); these are pass-throughs. Every change answers the
-// list after, and `open-rules-changed` tells every window.
+// Cmdr's own rules for which apps open, view, and edit a file type (macOS;
+// `hasCapability('openWithRules')` gates every surface). The list rules, the file, and the Mac's
+// answers are the backend's (`src-tauri/src/file_system/open_rules/`); these are pass-throughs.
+// Every change answers the list after, and `open-rules-changed` tells every window.
 
 import {
   commands,
@@ -15,7 +15,14 @@ import { TypedFailure } from '#lib/ipc/typed-failure.js'
 import type { UnlistenFn } from '@tauri-apps/api/event'
 import { listenEvent, unwrapIpc } from './ipc-types'
 
-export type { OpenRule, OpenRuleAppChoice, OpenRuleRefusal, OpenRuleView, RuleApp } from '#lib/ipc/bindings.js'
+export type {
+  OpenRule,
+  OpenRuleAppChoice,
+  OpenRuleRefusal,
+  OpenRuleView,
+  RuleApp,
+  RuleRole,
+} from '#lib/ipc/bindings.js'
 
 /** A rule change the backend refused, still carrying the typed reason. Nothing was written. */
 export class OpenRuleRefused extends TypedFailure<OpenRuleRefusal> {

@@ -1,14 +1,14 @@
 # Text editor (frontend)
 
-Which app F4 opens a file in, and everything said around that launch. Backend counterpart:
-`src-tauri/src/file_system/text_editor/`. Whether a row has a real file at all is the pane's call
+Which app F4 opens a file in (a Cmdr rule's Edit app, else the chosen editor), and everything said around that launch.
+Backend counterpart: `src-tauri/src/file_system/text_editor/`. Whether a row has a real file at all is the pane's call
 (`file-explorer/pane/opening/editor-open.ts`); the Settings row is
 `apps/desktop/src/lib/settings/sections/TextEditorSelect.svelte`.
 
 ## Module map
 
-- **`open-file-in-editor.ts`**: `openFileInEditor(path)`, the one entry point. Resolves whether an app was asked to open
-  the file; never throws.
+- **`open-file-in-editor.ts`**: `openFileInEditor(path, { ignoreRules })`, the one entry point. Resolves whether an app
+  was asked to open the file; never throws.
 - **`editor-hint.ts`**: pure. `decideEditorHint` says whether a press shows the one-time hint and spends its flag.
 - **`text-editor-setting.ts`**: reads and writes `behavior.textEditorApp` and `behavior.textEditorHintSeen`, plus the
   Settings deep link.
@@ -28,6 +28,8 @@ Which app F4 opens a file in, and everything said around that launch. Backend co
 - **A removed app still opens the file**, in the system default: `chosen_app_missing_opened_default_instead` resets the
   setting to `system` and raises a persistent toast. ❗ Word it from the report's `openedInName`, the app that DID get
   the file: once a bundle is gone, nothing is left to read its name from.
+- **A rule's Edit app being gone (`ruleAppMissing`) opens nothing and ❌ never resets the setting**: the chosen editor
+  is fine, and it's what the toast's button opens.
 - **One toast id, `text-editor`, dismissed before every add**, ❌ never a one-slot `toastGroup`: a group full of
   persistent toasts drops the incoming one (`open-terminal/DETAILS.md` § The toasts).
 - **Keep `text-editor-choice.ts` import-free**, so `settings/sections/` can import it without a cycle through

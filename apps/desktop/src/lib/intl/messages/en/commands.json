@@ -1212,6 +1212,14 @@
     "description": "Command name that opens the built-in viewer for the selected file. Appears in the command palette. A terse control label.",
     "screenshot": "settings-keyboard-shortcuts-page-2.png"
   },
+  "commands.fileViewInApp.label": "View in app",
+  "@commands.fileViewInApp.label": {
+    "description": "Command name (an action, imperative) that shows the file under the cursor in another app, the one the user's own Cmdr rule names for viewing that file type. Pairs with \"Open in app\" (commands.navOpenInDefaultApp.label) and differs from \"View\" (commands.fileView.label), which opens Cmdr's own viewer; don't let \"app\" read as \"inside Cmdr\". macOS only. Appears in the command palette and the keyboard-shortcuts list. Keep it short, and word it like menu.file.viewInApp."
+  },
+  "commands.fileViewInApp.description": "Opens the file under the cursor in the app your rules pick for viewing it, else the way Open in app does.",
+  "@commands.fileViewInApp.description": {
+    "description": "Help text for the “View in app” command (commands.fileViewInApp.label) in the command palette and keyboard-shortcuts list. “Your rules” are the user's own “Apps for file types” rules in Settings > Behavior > Opening files. “Open in app” is the name of another command (commands.navOpenInDefaultApp.label); use the same name."
+  },
   "commands.fileCompareByContent.label": "Compare by content…",
   "@commands.fileCompareByContent.label": {
     "description": "Command name in the command palette and File menu. Opens a window that shows two files side by side and highlights what differs, like Total Commander's Compare by content (Shift+F3). The trailing ellipsis marks that it opens a window.",

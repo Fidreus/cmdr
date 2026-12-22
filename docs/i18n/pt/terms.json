@@ -2176,10 +2176,7 @@
     "accept": ["aplicativo padrão", "abrem com", "abre com"],
     "forms": "Open with default app → Abrir no aplicativo padrão",
     "confidence": "confirmed",
-    "sources": "macOS Finder pt-BR (N152 Abrir Com)",
-    "exceptions": {
-      "settings.openRules.editor.noApp": "“Choose the app these files open with” is prose, not the Open With command: “Escolha o app que vai abrir esses arquivos” reads naturally, and a dangling “com” would not."
-    }
+    "sources": "macOS Finder pt-BR (N152 Abrir Com)"
   },
   "operation": {
     "chosen": "operação",

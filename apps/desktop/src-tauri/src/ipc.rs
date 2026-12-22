@@ -362,6 +362,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::file_actions::open_in_editor,
                     crate::commands::file_actions::open_path,
                     crate::commands::file_actions::open_path_ignoring_rules,
+                    crate::commands::file_actions::view_in_app,
                     crate::commands::file_actions::google_drive_links,
                     crate::commands::share_link::copy_share_link,
                     crate::commands::file_actions::cloud_make_available_offline,
@@ -1193,6 +1194,9 @@ pub fn builder() -> Builder<tauri::Wry> {
         // consent copy each: exported so the disclosure is a `Record` over them,
         // and a new kind fails the typecheck until it has words.
         .typ::<cmdr_about::model::AboutDisclosure>()
+        // The roles an open rule names an app for: `OpenRule` spells them as fields, and the
+        // frontend walks them, so a new role fails the typecheck until it has words.
+        .typ::<crate::file_system::open_rules::RuleRole>()
         // Typed events. Each registered struct derives `tauri_specta::Event`;
         // its kebab-cased name is the wire event name and its TS type + a typed
         // `events.<name>.listen(...)` helper are generated into `bindings.ts`.

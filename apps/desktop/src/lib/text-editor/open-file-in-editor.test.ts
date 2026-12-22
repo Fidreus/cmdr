@@ -12,6 +12,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 // rightly refuses. The assertions below name the arguments they expect.
 const m = vi.hoisted(() => ({
   openInEditor: vi.fn(),
+  listTextEditors: vi.fn(),
   addToast: vi.fn(),
   dismissToast: vi.fn(),
   settings: new Map<string, unknown>(),
@@ -19,8 +20,10 @@ const m = vi.hoisted(() => ({
 
 /** The typed refusal `openInEditor` throws, as much of it as this suite reads. */
 interface EditorRefusal {
-  type: 'launchRefused' | 'timedOut' | 'noPlainPath'
+  type: 'launchRefused' | 'timedOut' | 'noPlainPath' | 'ruleAppMissing'
   errno?: number | null
+  extension?: string
+  appName?: string
 }
 
 /** Stands in for the wrapper's `TypedFailure` subclass, which `asOpenInEditorError` unwraps. */
@@ -34,6 +37,7 @@ class FakeOpenInEditorFailure extends Error {
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
   openInEditor: m.openInEditor,
+  listTextEditors: m.listTextEditors,
   asOpenInEditorError: (error: unknown) => (error instanceof FakeOpenInEditorFailure ? error.failure : null),
 }))
 
@@ -57,7 +61,7 @@ vi.mock('#lib/intl/messages.svelte.js', () => ({
 
 import { openFileInEditor } from './open-file-in-editor'
 
-const { openInEditor, addToast, dismissToast, settings } = m
+const { openInEditor, listTextEditors, addToast, dismissToast, settings } = m
 const APP_KEY = 'behavior.textEditorApp'
 const HINT_KEY = 'behavior.textEditorHintSeen'
 const TOAST_ID = 'text-editor'
@@ -90,7 +94,7 @@ describe('openFileInEditor: the one-time hint', () => {
   it('asks about other editors while the hint is due and the choice is the system default', async () => {
     await openFileInEditor(FILE)
 
-    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, 'system', true)
+    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, 'system', true, false)
   })
 
   it('does not ask once the hint is spent', async () => {
@@ -98,7 +102,7 @@ describe('openFileInEditor: the one-time hint', () => {
 
     await openFileInEditor(FILE)
 
-    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, 'system', false)
+    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, 'system', false, false)
   })
 
   it('raises the hint naming the app the file opened in, and spends the flag', async () => {
@@ -138,7 +142,7 @@ describe('openFileInEditor: the one-time hint', () => {
 
     await openFileInEditor(FILE)
 
-    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, SUBLIME, false)
+    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, SUBLIME, false, false)
     expect(settings.get(HINT_KEY)).toBe(true)
     expect(addToast).not.toHaveBeenCalled()
   })
@@ -158,13 +162,13 @@ describe('openFileInEditor: which app it asks for', () => {
 
     await openFileInEditor(FILE)
 
-    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, SUBLIME, false)
+    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, SUBLIME, false, false)
   })
 
   it('sends the system default when nothing is stored', async () => {
     await openFileInEditor(FILE)
 
-    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, 'system', false)
+    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, 'system', false, false)
   })
 
   it('sends the system default when the stored value is not a string', async () => {
@@ -172,7 +176,7 @@ describe('openFileInEditor: which app it asks for', () => {
 
     await openFileInEditor(FILE)
 
-    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, 'system', false)
+    expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, 'system', false, false)
   })
 
   it('resolves true and says nothing on a plain open', async () => {
@@ -275,5 +279,101 @@ describe('openFileInEditor: a launch that never started', () => {
     await openFileInEditor(FILE)
 
     expect(settings.get(APP_KEY)).toBe(SUBLIME)
+  })
+})
+
+describe('openFileInEditor: a Cmdr rule names the Edit app', () => {
+  // The rule decided, so the hint about the setting would be about another app than the one that opened.
+  it('says nothing and keeps the hint for a file the setting opens', async () => {
+    settings.set(HINT_KEY, false)
+    reports({ outcome: 'opened_in_rule_app' })
+
+    await expect(openFileInEditor(FILE)).resolves.toBe(true)
+
+    expect(addToast).not.toHaveBeenCalled()
+    expect(settings.get(HINT_KEY)).toBe(false)
+  })
+
+  describe('and that app is gone', () => {
+    interface MissingToast {
+      message: string
+      otherAppName: string | null
+      onOpenOtherwise: () => void
+    }
+
+    function toastProps(): MissingToast {
+      return (addToast.mock.calls[0] as [unknown, { props: MissingToast }])[1].props
+    }
+
+    beforeEach(() => {
+      settings.set(APP_KEY, SUBLIME)
+      openInEditor.mockRejectedValue(
+        new FakeOpenInEditorFailure({ type: 'ruleAppMissing', extension: 'txt', appName: 'Example Editor' }),
+      )
+      listTextEditors.mockResolvedValue({
+        data: {
+          defaultAppName: 'TextEdit',
+          defaultAppIcon: null,
+          apps: [{ id: SUBLIME, displayName: 'Sublime Text', icon: null }],
+          chosenId: SUBLIME,
+        },
+        timedOut: false,
+      })
+    })
+
+    it('opens nothing, says which app, and leaves the chosen editor alone', async () => {
+      await expect(openFileInEditor(FILE)).resolves.toBe(false)
+
+      expect(openInEditor).toHaveBeenCalledOnce()
+      expect(addToast.mock.calls[0][1]).toMatchObject({ id: TOAST_ID, level: 'warn', dismissal: 'persistent' })
+      expect(toastProps().message).toBe(
+        'fileExplorer.open.ruleAppMissing.editMessage {"fileName":"notes.txt","extension":"txt","appName":"Example Editor"}',
+      )
+      expect(settings.get(APP_KEY)).toBe(SUBLIME)
+    })
+
+    it('offers the app in “Edit files in”, past the rules', async () => {
+      await openFileInEditor(FILE)
+      expect(toastProps().otherAppName).toBe('Sublime Text')
+
+      openInEditor.mockClear()
+      reports({})
+      toastProps().onOpenOtherwise()
+
+      expect(openInEditor).toHaveBeenCalledExactlyOnceWith(FILE, SUBLIME, false, true)
+    })
+
+    it('tells a waiting caller once the toast’s button got the file open, and only then', async () => {
+      const onOpenedLater = vi.fn()
+      await openFileInEditor(FILE, { onOpenedLater })
+      toastProps().onOpenOtherwise()
+      await vi.waitFor(() => {
+        expect(openInEditor).toHaveBeenCalledTimes(2)
+      })
+      expect(onOpenedLater).not.toHaveBeenCalled()
+
+      reports({})
+      toastProps().onOpenOtherwise()
+      await vi.waitFor(() => {
+        expect(onOpenedLater).toHaveBeenCalledOnce()
+      })
+    })
+
+    it('names the system default where that’s what F4 opens', async () => {
+      listTextEditors.mockResolvedValue({
+        data: { defaultAppName: 'TextEdit', defaultAppIcon: null, apps: [], chosenId: null },
+        timedOut: false,
+      })
+      await openFileInEditor(FILE)
+
+      expect(toastProps().otherAppName).toBe('TextEdit')
+    })
+
+    it('still offers a way on when the editors can’t be listed', async () => {
+      listTextEditors.mockRejectedValue(new Error('the IPC bridge went away'))
+      await openFileInEditor(FILE)
+
+      expect(toastProps().otherAppName).toBeNull()
+    })
   })
 })

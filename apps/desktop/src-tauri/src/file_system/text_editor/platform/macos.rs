@@ -13,6 +13,8 @@ use core_services::{
 use super::super::{
     EditorOpenOutcome, EditorOpenReport, OpenInEditorError, SYSTEM_DEFAULT_CHOICE, TextEditorApp, TextEditorList,
 };
+use super::edit_rule::edit_rule_app;
+use crate::file_system::open_rules::RuleOpen;
 use crate::file_system::open_with::{
     app_icon_data_url, installed_app_path, read_app_display_name, read_bundle_identifier,
 };
@@ -341,7 +343,9 @@ pub fn list_text_editors(setting: &str) -> TextEditorList {
     }
 }
 
-/// Opens `file` in the app the stored `setting` names.
+/// Opens `file` in the Edit app `rule` names, else in the app the stored `setting` names.
+///
+/// A rule's app that's gone opens nothing and says so, and the setting is never read for it.
 ///
 /// Reports what happened rather than whether it worked: a chosen app that's gone
 /// falls back to the system default and says so. Everything after the launch (the
@@ -352,9 +356,24 @@ pub fn list_text_editors(setting: &str) -> TextEditorList {
 /// `timedOut`.
 pub fn open_in_editor(
     file: &Path,
+    rule: RuleOpen,
     setting: &str,
     ask_about_other_editors: bool,
 ) -> Result<EditorOpenReport, OpenInEditorError> {
+    if let Some(app) = edit_rule_app(rule)? {
+        launch(&launch_argv(&TextEditorChoice::AppPath(app.clone()), file), file)?;
+        log::info!(
+            target: "text_editor",
+            "opened {} in the open rule's Edit app {}",
+            cmdr_fs::log_private::LogPrivate::file_path(file),
+            cmdr_fs::log_private::LogPrivate::path(&app),
+        );
+        return Ok(EditorOpenReport {
+            outcome: EditorOpenOutcome::OpenedInRuleApp,
+            opened_in_name: None,
+            other_editors_installed: None,
+        });
+    }
     let mac = ThisMac;
     let (choice, outcome) = resolve_choice(parse_choice(setting), |choice| choice_is_installed(choice, &mac));
     launch(&launch_argv(&choice, file), file)?;

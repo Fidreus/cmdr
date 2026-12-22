@@ -4,15 +4,17 @@
  *
  * The pane guard (`file-explorer/pane/opening/editor-open.ts`) has already decided the row
  * is a real file on this Mac, so this module never touches a pane. Rust decides
- * which app launches and whether it's still there; this side owns the stored
- * choice and every word shown.
+ * which app launches (a Cmdr rule's Edit app, else the chosen one) and whether it's
+ * still there; this side owns the stored choice and every word shown.
  */
 
-import { asOpenInEditorError, openInEditor } from '#lib/tauri-commands/index.js'
+import { asOpenInEditorError, listTextEditors, openInEditor } from '#lib/tauri-commands/index.js'
 import type { EditorOpenReport, OpenInEditorError } from '#lib/ipc/bindings.js'
 import { addToast, dismissToast } from '#lib/ui/toast/index.js'
 import { tString } from '#lib/intl/messages.svelte.js'
 import { basenameOf, type CanonicalPath } from '#lib/path/canonical.js'
+import { getAppLogger } from '#lib/logging/logger.js'
+import RuleAppMissingToastContent from '#lib/open-rules/RuleAppMissingToastContent.svelte'
 import { decideEditorHint } from './editor-hint'
 import { SYSTEM_DEFAULT_EDITOR_CHOICE } from './text-editor-choice'
 import {
@@ -22,6 +24,8 @@ import {
   setTextEditorChoice,
 } from './text-editor-setting'
 import TextEditorToastContent from './TextEditorToastContent.svelte'
+
+const log = getAppLogger('fileExplorer')
 
 /**
  * One id for everything this feature says, so a second word replaces the first
@@ -50,14 +54,19 @@ function replaceToast(content: Parameters<typeof addToast>[0], options: Paramete
 }
 
 /**
- * Opens `path` in the chosen text editor. Resolves `true` when an app was asked to
- * open the file (a fallback to the system default included), `false` when the
- * launch never started.
+ * Opens `path` in the Edit app a Cmdr rule names for its type, else in the chosen text
+ * editor (`ignoreRules` goes straight there). Resolves `true` when an app was asked to
+ * open the file (a fallback to the system default included), `false` when the launch
+ * never started. After `false` the user can still open the file from a missing rule app's
+ * toast; `onOpenedLater` runs once an app was asked to, for a caller that waits on the file.
  *
  * Never throws: every outcome the user should hear about becomes a toast, and the
  * callers are fire-and-forget key and command handlers.
  */
-export async function openFileInEditor(path: string): Promise<boolean> {
+export async function openFileInEditor(
+  path: string,
+  { ignoreRules = false, onOpenedLater }: { ignoreRules?: boolean; onOpenedLater?: () => void } = {},
+): Promise<boolean> {
   // Read synchronously, before any await, so the launch starts in the same tick
   // as the key press that asked for it.
   const appChoice = getTextEditorChoice()
@@ -68,9 +77,11 @@ export async function openFileInEditor(path: string): Promise<boolean> {
 
   let report: EditorOpenReport | null = null
   try {
-    report = await openInEditor(path, appChoice, askAboutOtherEditors)
+    report = await openInEditor(path, appChoice, askAboutOtherEditors, ignoreRules)
   } catch (error) {
-    replaceToast(refusalText(asOpenInEditorError(error), path), { level: 'error' })
+    const refusal = asOpenInEditorError(error)
+    if (refusal?.type === 'ruleAppMissing') await reportMissingRuleApp(path, appChoice, refusal, onOpenedLater)
+    else replaceToast(refusalText(refusal, path), { level: 'error' })
   }
 
   if (report?.outcome === 'chosen_app_missing_opened_default_instead') {
@@ -84,8 +95,8 @@ export async function openFileInEditor(path: string): Promise<boolean> {
   return report !== null
 }
 
-/** The words for a launch that never started. */
-function refusalText(refusal: OpenInEditorError | null, path: string): string {
+/** The words for a launch that never started, a missing rule app aside. */
+function refusalText(refusal: Exclude<OpenInEditorError, MissingRuleApp> | null, path: string): string {
   switch (refusal?.type) {
     case 'timedOut':
       return tString('fileExplorer.edit.timedOut')
@@ -95,6 +106,52 @@ function refusalText(refusal: OpenInEditorError | null, path: string): string {
       return tString('fileExplorer.open.noPlainPath', { fileName: basenameOf(path as CanonicalPath) })
     default:
       return tString('fileExplorer.edit.launchRefused')
+  }
+}
+
+/** The refusal when a rule's Edit app is gone. */
+type MissingRuleApp = Extract<OpenInEditorError, { type: 'ruleAppMissing' }>
+
+/**
+ * The rule's Edit app is gone, so nothing opened: say so, and offer the app in "Edit files
+ * in", which is where the file would go without the rule. ❌ Never resets that setting, whose
+ * app is fine.
+ */
+async function reportMissingRuleApp(
+  path: string,
+  appChoice: string,
+  missing: MissingRuleApp,
+  onOpenedLater?: () => void,
+): Promise<void> {
+  const otherAppName = await chosenEditorName(appChoice)
+  replaceToast(RuleAppMissingToastContent, {
+    level: 'warn',
+    dismissal: 'persistent',
+    widthPx: TOAST_WIDTH_PX,
+    props: {
+      message: tString('fileExplorer.open.ruleAppMissing.editMessage', {
+        fileName: basenameOf(path as CanonicalPath),
+        extension: missing.extension,
+        appName: missing.appName,
+      }),
+      otherAppName,
+      onOpenOtherwise: () =>
+        void openFileInEditor(path, { ignoreRules: true }).then((opened) => {
+          if (opened) onOpenedLater?.()
+        }),
+    },
+  })
+}
+
+/** What the app in "Edit files in" is called: the system default's name once the chosen one is gone, as F4 falls back. */
+async function chosenEditorName(appChoice: string): Promise<string | null> {
+  try {
+    const { data } = await listTextEditors(appChoice)
+    const { chosenId, apps, defaultAppName } = data
+    return apps.find((app) => app.id === chosenId)?.displayName ?? defaultAppName
+  } catch (err) {
+    log.warn('Naming the app in “Edit files in” did not work: {err}', { err })
+    return null
   }
 }
 

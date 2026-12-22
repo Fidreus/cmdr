@@ -89,6 +89,8 @@ pub const OPEN_IN_DEFAULT_APP_ID: &str = "open_in_default_app";
 pub const OPEN_IN_NEW_TAB_ID: &str = "open_in_new_tab";
 pub const EDIT_ID: &str = "edit";
 pub const FILE_VIEW_ID: &str = "file_view";
+/// File > View in app (⌥F3): the View app of an open rule, else Open in app. macOS only.
+pub const FILE_VIEW_IN_APP_ID: &str = "file_view_in_app";
 pub const FILE_COMPARE_BY_CONTENT_ID: &str = "file_compare_by_content";
 pub const FILE_COPY_ID: &str = "file_copy";
 pub const FILE_MOVE_ID: &str = "file_move";
@@ -518,6 +520,7 @@ pub fn menu_id_to_command(menu_id: &str) -> Option<(&'static str, CommandScope)>
         SYNCHRONIZE_FOLDERS_ID => Some(("file.synchronizeFolders", CommandScope::FileScoped)),
         EDIT_ID => Some(("file.edit", CommandScope::FileScoped)),
         FILE_VIEW_ID => Some(("file.view", CommandScope::FileScoped)),
+        FILE_VIEW_IN_APP_ID => Some(("file.viewInApp", CommandScope::FileScoped)),
         FILE_COMPARE_BY_CONTENT_ID => Some(("file.compareByContent", CommandScope::FileScoped)),
         FILE_COPY_ID => Some(("file.copy", CommandScope::FileScoped)),
         FILE_MOVE_ID => Some(("file.move", CommandScope::FileScoped)),
@@ -645,6 +648,7 @@ pub fn command_id_to_menu_id(command_id: &str) -> Option<&'static str> {
         "file.synchronizeFolders" => Some(SYNCHRONIZE_FOLDERS_ID),
         "file.edit" => Some(EDIT_ID),
         "file.view" => Some(FILE_VIEW_ID),
+        "file.viewInApp" => Some(FILE_VIEW_IN_APP_ID),
         "file.compareByContent" => Some(FILE_COMPARE_BY_CONTENT_ID),
         "file.copy" => Some(FILE_COPY_ID),
         "file.move" => Some(FILE_MOVE_ID),

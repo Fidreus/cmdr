@@ -4410,10 +4410,7 @@
     "accept": ["öppna med", "öppnar", "öppnas med", "öppna alltid med", "Öppna i standardappen", "standardappen"],
     "forms": "the Open With label → Öppna med (ellipsis only where English has one: Öppna med…); Always Open With → Öppna alltid med; open with the default app → Öppna i standardappen (fileExplorer.archiveEnterMenu.open); prose → öppnar … med {app}",
     "confidence": "confirmed",
-    "sources": "macOS AppKit MenuCommands Open With → Öppna med, Finder N152 / FR18 / N161 (Öppna alltid med); Microsoft SWEDISH.tbx Open with → Öppna med; Nautilus and Thunar Öppna med",
-    "exceptions": {
-      "settings.openRules.announce.saved": "prose: öppnas nu med splits the phrase with the adverb nu; the verb and preposition are the ruled ones"
-    }
+    "sources": "macOS AppKit MenuCommands Open With → Öppna med, Finder N152 / FR18 / N161 (Öppna alltid med); Microsoft SWEDISH.tbx Open with → Öppna med; Nautilus and Thunar Öppna med"
   },
   "open-rule": {
     "chosen": "regel",

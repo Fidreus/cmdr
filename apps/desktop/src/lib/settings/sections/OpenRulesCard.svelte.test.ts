@@ -14,7 +14,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, tick, unmount } from 'svelte'
 import { withCapabilities } from '#lib/platform/test-platform.js'
-import type { OpenRule, OpenRuleAppChoice, OpenRuleView, RuleApp } from '#lib/tauri-commands/index.js'
+import type { OpenRule, OpenRuleAppChoice, OpenRuleView, RuleApp, RuleRole } from '#lib/tauri-commands/index.js'
+import type { RuleAppPlace } from '#lib/ipc/bindings.js'
 
 const ipc = vi.hoisted(() => ({
   openRulesList: vi.fn(),
@@ -37,10 +38,11 @@ vi.mock('#lib/open-rules/enter-browses.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   liveEnterBehavior: () => enter.behavior,
 }))
-const keys = vi.hoisted(() => ({ hasOpenInAppKey: true }))
+const keys = vi.hoisted(() => ({ hasOpenInAppKey: true, live: {} as Record<string, string[]> }))
 vi.mock('#lib/shortcuts/reactive-shortcuts.svelte.js', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   commandHasShortcut: (id: string) => (id === 'nav.openInDefaultApp' ? keys.hasOpenInAppKey : true),
+  getLiveShortcutsReactive: (id: string) => keys.live[id] ?? [],
 }))
 
 // Hoisted: the card's import graph reads the platform while modules load.
@@ -61,12 +63,26 @@ const FOOBAR: RuleApp = {
 const MUSIC: RuleApp = { bundleId: 'com.apple.Music', path: '/System/Applications/Music.app', displayName: 'Music' }
 const VLC: RuleApp = { bundleId: 'org.videolan.vlc', path: '/Applications/VLC.app', displayName: 'VLC' }
 
-function view(extensions: string[], app: RuleApp, found = true): OpenRuleView {
-  return {
-    rule: { extensions, app },
-    resolvedPath: found ? app.path : null,
-    icon: found ? 'data:image/webp;base64,AA' : null,
+type RoleApps = Partial<Record<RuleRole, RuleApp>>
+
+/** A rule with these apps, all of them on this Mac except the ones in `gone`. */
+function viewOf(
+  extensions: string[],
+  { open = null, view = null, edit = null }: RoleApps | OpenRule,
+  gone: RuleApp[] = [],
+): OpenRuleView {
+  const place = (app: RuleApp | null): RuleAppPlace | null => {
+    if (app === null) return null
+    return gone.includes(app)
+      ? { resolvedPath: null, icon: null }
+      : { resolvedPath: app.path, icon: 'data:image/webp;base64,AA' }
   }
+  return { rule: { extensions, open, view, edit }, open: place(open), view: place(view), edit: place(edit) }
+}
+
+/** A rule that only names an Open app. */
+function view(extensions: string[], app: RuleApp): OpenRuleView {
+  return viewOf(extensions, { open: app })
 }
 
 const FLAC_RULE = view(['flac', 'ape'], FOOBAR)
@@ -88,8 +104,11 @@ async function mountCard(searchQuery = ''): Promise<HTMLElement> {
 }
 
 function rowTexts(target: HTMLElement): string[] {
-  return Array.from(target.querySelectorAll<HTMLElement>('.rule-text')).map((el) =>
-    el.textContent.replace(/\s+/g, ' ').trim(),
+  return Array.from(target.querySelectorAll<HTMLElement>('.rule-summary')).map((el) =>
+    el.textContent
+      .replace(/\s*·\s*/g, ' · ')
+      .replace(/\s+/g, ' ')
+      .trim(),
   )
 }
 
@@ -112,10 +131,30 @@ function type(field: HTMLInputElement, text: string): void {
   field.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
-async function pickApp(target: HTMLElement, value: string): Promise<void> {
-  target.querySelector<HTMLButtonElement>('.rule-editor .select-trigger')?.click()
+const CHOOSER_LABELS: Record<RuleRole, string> = { open: 'Open', view: 'View', edit: 'Edit' }
+
+function chooser(target: HTMLElement, role: RuleRole): HTMLButtonElement {
+  const trigger = target.querySelector<HTMLButtonElement>(
+    `.rule-editor .select-trigger[aria-label="${CHOOSER_LABELS[role]}"]`,
+  )
+  if (!trigger) throw new Error(`no ${role} chooser`)
+  return trigger
+}
+
+/** What each chooser shows, Open, View, Edit. */
+function chosen(target: HTMLElement): string[] {
+  return (['open', 'view', 'edit'] as const).map((role) => chooser(target, role).textContent.trim())
+}
+
+async function pickApp(target: HTMLElement, { role, value }: { role: RuleRole; value: string }): Promise<void> {
+  const trigger = chooser(target, role)
+  trigger.click()
   await tick()
-  Array.from(document.querySelectorAll<HTMLElement>('[data-part="item"]'))
+  Array.from(
+    document
+      .getElementById(trigger.getAttribute('aria-controls') ?? '')
+      ?.querySelectorAll<HTMLElement>('[data-part="item"]') ?? [],
+  )
     .find((el) => el.getAttribute('data-value') === value)
     ?.click()
   await settle()
@@ -132,6 +171,7 @@ beforeEach(() => {
   changed = null
   enter.behavior = { zip: 'ask', ooxml: 'open' }
   keys.hasOpenInAppKey = true
+  keys.live = { 'nav.openInDefaultApp': ['⇧⏎'], 'nav.open': ['⏎'], 'file.viewInApp': ['⌥F3'], 'file.edit': ['F4'] }
   ipc.openRulesList.mockResolvedValue([FLAC_RULE, MP3_RULE])
   ipc.openRulesAppsForExtensions.mockResolvedValue([
     { app: MUSIC, icon: null, isDefault: true },
@@ -154,34 +194,55 @@ afterEach(() => {
 })
 
 describe('the rule list', () => {
-  it('shows each rule’s app, icon, and extensions, with Edit and Remove', async () => {
+  it('shows each rule’s extensions, then its app and icon, with Edit and Remove', async () => {
     const target = await mountCard()
 
-    expect(rowTexts(target)).toEqual(['foobar2000 .flac, .ape', 'Music .mp3'])
-    expect(target.querySelectorAll('.rule-icon img')).toHaveLength(2)
+    expect(rowTexts(target)).toEqual(['.flac, .ape Open: foobar2000', '.mp3 Open: Music'])
+    expect(target.querySelectorAll('.rule-app-icon img')).toHaveLength(2)
     expect(target.querySelectorAll('.rule-actions button')).toHaveLength(4)
     expect(target.querySelector('.rules-empty')).toBeNull()
     // Each row's buttons say which rule they act on.
     expect(button(target, 'Edit').getAttribute('aria-describedby')).toBe('open-rule-0')
   })
 
+  it('names only the apps a rule has, in the order Open, View, Edit', async () => {
+    ipc.openRulesList.mockResolvedValue([
+      viewOf(['flac'], { edit: FOOBAR, view: VLC, open: MUSIC }),
+      viewOf(['epub'], { view: VLC }),
+      viewOf(['md'], { open: MUSIC, edit: VLC }),
+    ])
+    const target = await mountCard()
+
+    expect(rowTexts(target)).toEqual([
+      '.flac Open: Music · View: VLC · Edit: foobar2000',
+      '.epub View: VLC',
+      '.md Open: Music · Edit: VLC',
+    ])
+  })
+
   it('explains what rules do when there are none', async () => {
     ipc.openRulesList.mockResolvedValue([])
     const target = await mountCard()
 
-    expect(target.querySelector('.rules-empty')?.textContent).toBe(
-      'No rules yet, so every file opens in its usual app.',
-    )
+    expect(target.querySelector('.rules-empty')?.textContent).toBe('No rules yet, so every file uses your usual apps.')
     expect(target.querySelector('.rules-list')).toBeNull()
     expect(button(target, 'Add a rule…')).toBeTruthy()
   })
 
-  it('marks a rule whose app is gone', async () => {
-    ipc.openRulesList.mockResolvedValue([view(['flac'], FOOBAR, false)])
+  it('marks each app that’s gone, once, and keeps its name with a plain icon', async () => {
+    ipc.openRulesList.mockResolvedValue([
+      viewOf(['flac'], { open: FOOBAR, view: FOOBAR, edit: VLC }, [FOOBAR, VLC]),
+      viewOf(['mp3'], { open: MUSIC, view: VLC }, [VLC]),
+    ])
     const target = await mountCard()
 
-    expect(target.querySelector('.rule-missing')?.textContent.trim()).toBe('foobar2000 isn’t installed')
-    expect(target.querySelector('.rule-icon img')).toBeNull()
+    const [both, one] = Array.from(target.querySelectorAll<HTMLElement>('.rule-summary'))
+    const missing = (row: HTMLElement): string[] =>
+      Array.from(row.querySelectorAll('.rule-missing')).map((el) => el.textContent.trim())
+    expect(missing(both)).toEqual(['foobar2000 isn’t installed', 'VLC isn’t installed'])
+    expect(both.querySelector('.rule-app-icon img')).toBeNull()
+    expect(missing(one)).toEqual(['VLC isn’t installed'])
+    expect(one.querySelectorAll('.rule-app-icon img')).toHaveLength(1)
   })
 
   it('follows a change made elsewhere, like the context menu', async () => {
@@ -189,7 +250,7 @@ describe('the rule list', () => {
     changed?.([MP3_RULE, view(['ogg'], VLC)])
     await settle()
 
-    expect(rowTexts(target)).toEqual(['Music .mp3', 'VLC .ogg'])
+    expect(rowTexts(target)).toEqual(['.mp3 Open: Music', '.ogg Open: VLC'])
   })
 
   // A rule on a type Enter browses never reaches Enter, so the row says what does open it
@@ -225,6 +286,14 @@ describe('the rule list', () => {
     expect(target.querySelector('[data-open-rule-enter-note]')).toBeNull()
   })
 
+  it('says nothing about Enter for a rule with no Open app', async () => {
+    enter.behavior = { zip: 'browse' }
+    ipc.openRulesList.mockResolvedValue([viewOf(['zip'], { view: VLC, edit: MUSIC })])
+    const target = await mountCard()
+
+    expect(target.querySelector('[data-open-rule-enter-note]')).toBeNull()
+  })
+
   it('renders nothing where the OS has no rules', async () => {
     withCapabilities()
     const target = await mountCard()
@@ -239,6 +308,8 @@ describe('the rule list', () => {
     clearSearchIndex()
     const shown = await mountCard('always open with')
     expect(shown.querySelector('section#settings-open-rules')).not.toBeNull()
+    const byRole = await mountCard('view in app')
+    expect(byRole.querySelector('section#settings-open-rules')).not.toBeNull()
   })
 })
 
@@ -258,20 +329,60 @@ describe('adding a rule', () => {
       expect(ipc.openRulesAppsForExtensions).toHaveBeenCalledWith(['ogg', 'opus'])
     })
     await settle()
-    await pickApp(target, 'org.videolan.vlc')
+    expect(chosen(target)).toEqual(['Default app', 'Same as Open', 'The app in “Edit files in”'])
+    await pickApp(target, { role: 'open', value: 'org.videolan.vlc' })
     button(target, 'Save').click()
     await settle()
 
     expect(ipc.openRulesSave).toHaveBeenCalledExactlyOnceWith(null, {
       extensions: ['ogg', 'opus'],
-      app: VLC,
+      open: VLC,
+      view: null,
+      edit: null,
     } satisfies OpenRule)
     expect(target.querySelector('.rule-editor')).toBeNull()
-    expect(rowTexts(target)).toContain('VLC .ogg, .opus')
+    expect(rowTexts(target)).toContain('.ogg, .opus Open: VLC')
     await vi.waitFor(() => {
-      expect(announced()).toBe('Saved. Files ending in .ogg, .opus now open with VLC.')
+      expect(announced()).toBe('Saved the rule for .ogg, .opus.')
     })
     expect(document.activeElement?.textContent.trim()).toBe('Add a rule…')
+  })
+
+  it('saves a rule with only a View app, and leaves the other two alone', async () => {
+    ipc.openRulesSave.mockResolvedValue([FLAC_RULE, MP3_RULE, viewOf(['ogg'], { view: VLC })])
+    const target = await mountCard()
+    button(target, 'Add a rule…').click()
+    await settle()
+    type(extensionsField(target), 'ogg')
+    await vi.waitFor(() => {
+      expect(ipc.openRulesAppsForExtensions).toHaveBeenCalledWith(['ogg'])
+    })
+    await settle()
+    await pickApp(target, { role: 'view', value: 'org.videolan.vlc' })
+
+    expect(chosen(target)).toEqual(['Default app', 'VLC', 'The app in “Edit files in”'])
+    button(target, 'Save').click()
+    await settle()
+    expect(ipc.openRulesSave).toHaveBeenCalledExactlyOnceWith(null, {
+      extensions: ['ogg'],
+      open: null,
+      view: VLC,
+      edit: null,
+    })
+  })
+
+  it('shows each chooser’s key, and none where the command has none', async () => {
+    keys.live = { 'nav.open': ['⏎'], 'file.edit': ['F4'] }
+    const target = await mountCard()
+    button(target, 'Add a rule…').click()
+    await settle()
+
+    const labels = Array.from(target.querySelectorAll('.chooser-label')).map((el) =>
+      el.textContent.replace(/\s+/g, ' ').trim(),
+    )
+    expect(labels).toEqual(['Open ⏎', 'View', 'Edit F4'])
+    // A click must not take the half-filled form away to the shortcut settings.
+    expect(target.querySelector('.chooser-label button')).toBeNull()
   })
 
   it('takes an app from the picker', async () => {
@@ -283,14 +394,20 @@ describe('adding a rule', () => {
     button(target, 'Add a rule…').click()
     await settle()
     type(extensionsField(target), 'flac')
-    await pickApp(target, '__choose_rule_app__')
+    await pickApp(target, { role: 'edit', value: '__choose_rule_app__' })
     button(target, 'Save').click()
     await settle()
 
-    expect(ipc.openRulesSave).toHaveBeenCalledExactlyOnceWith(null, { extensions: ['flac'], app: FOOBAR })
+    expect(ipc.openRulesSave).toHaveBeenCalledExactlyOnceWith(null, {
+      extensions: ['flac'],
+      open: null,
+      view: null,
+      edit: FOOBAR,
+    })
   })
 
-  it('asks for an app before saving without one', async () => {
+  it('asks for an app when the rule has none, on the first chooser, until one is picked', async () => {
+    ipc.openRulesSave.mockRejectedValue(new OpenRuleRefused({ kind: 'noApp' }))
     const target = await mountCard()
     button(target, 'Add a rule…').click()
     await settle()
@@ -298,8 +415,19 @@ describe('adding a rule', () => {
     button(target, 'Save').click()
     await settle()
 
-    expect(ipc.openRulesSave).not.toHaveBeenCalled()
-    expect(target.querySelector('.editor-note')?.textContent).toBe('Choose the app these files open with.')
+    const note = target.querySelector('.editor-note')
+    expect(note?.textContent).toBe('Choose an app for Open, View, or Edit.')
+    expect(note?.getAttribute('role')).toBe('alert')
+    expect(document.activeElement).toBe(chooser(target, 'open'))
+    expect(chooser(target, 'edit').getAttribute('aria-describedby')).toBe(note?.id)
+    expect(extensionsField(target).getAttribute('aria-invalid')).not.toBe('true')
+
+    await vi.waitFor(() => {
+      expect(ipc.openRulesAppsForExtensions).toHaveBeenCalledWith(['flac'])
+    })
+    await settle()
+    await pickApp(target, { role: 'view', value: 'org.videolan.vlc' })
+    expect(target.querySelector('.editor-note')).toBeNull()
   })
 
   it('Escape closes the editor and gives focus back to “Add a rule…”', async () => {
@@ -324,19 +452,47 @@ describe('editing a rule', () => {
     await settle()
     const field = extensionsField(target)
     expect(field.value).toBe('flac, ape')
-    expect(target.querySelector('.rule-editor .select-value')?.textContent.trim()).toBe('foobar2000')
+    expect(chosen(target)).toEqual(['foobar2000', 'Same as Open', 'The app in “Edit files in”'])
+    // The rule's own app keeps the icon its row had, though the candidates don't list it.
+    expect(chooser(target, 'open').querySelector('img')).not.toBeNull()
 
     type(field, 'flac')
     button(target, 'Save').click()
     await settle()
 
-    expect(ipc.openRulesSave).toHaveBeenCalledExactlyOnceWith(0, { extensions: ['flac'], app: FOOBAR })
-    expect(rowTexts(target)[0]).toBe('foobar2000 .flac')
+    expect(ipc.openRulesSave).toHaveBeenCalledExactlyOnceWith(0, {
+      extensions: ['flac'],
+      open: FOOBAR,
+      view: null,
+      edit: null,
+    })
+    expect(rowTexts(target)[0]).toBe('.flac Open: foobar2000')
     // Focus goes back to the row's own Edit.
     expect(document.activeElement?.closest('[data-edit-index]')?.getAttribute('data-edit-index')).toBe('0')
   })
 
-  it('shows a refusal inline, naming the rule that holds the extension', async () => {
+  it('starts from all three apps, and the first row takes one out', async () => {
+    ipc.openRulesList.mockResolvedValue([viewOf(['flac'], { open: MUSIC, view: VLC, edit: FOOBAR })])
+    ipc.openRulesSave.mockResolvedValue([viewOf(['flac'], { open: MUSIC, edit: FOOBAR })])
+    const target = await mountCard()
+    button(target, 'Edit').click()
+    await settle()
+    expect(chosen(target)).toEqual(['Music', 'VLC', 'foobar2000'])
+
+    await pickApp(target, { role: 'view', value: '__no_rule_app__' })
+    expect(chosen(target)).toEqual(['Music', 'Same as Open', 'foobar2000'])
+    button(target, 'Save').click()
+    await settle()
+
+    expect(ipc.openRulesSave).toHaveBeenCalledExactlyOnceWith(0, {
+      extensions: ['flac'],
+      open: MUSIC,
+      view: null,
+      edit: FOOBAR,
+    })
+  })
+
+  it('shows a refusal inline, naming the extension another rule holds', async () => {
     ipc.openRulesSave.mockRejectedValue(new OpenRuleRefused({ kind: 'extensionTaken', extension: 'mp3', ruleIndex: 1 }))
     const target = await mountCard()
 
@@ -348,7 +504,7 @@ describe('editing a rule', () => {
     await settle()
 
     const note = target.querySelector('.editor-note')
-    expect(note?.textContent).toBe('.mp3 already opens with Music in another rule. Take it out of that rule first.')
+    expect(note?.textContent).toBe('.mp3 is already in another rule. Take it out of that rule first.')
     expect(note?.getAttribute('role')).toBe('alert')
     expect(field.getAttribute('aria-invalid')).toBe('true')
     expect(field.getAttribute('aria-describedby')).toContain(note?.id ?? 'missing')
@@ -394,7 +550,12 @@ describe('a change from elsewhere while editing', () => {
     button(target, 'Save').click()
     await settle()
 
-    expect(ipc.openRulesSave).toHaveBeenCalledExactlyOnceWith(0, { extensions: ['mp3', 'm4a'], app: MUSIC })
+    expect(ipc.openRulesSave).toHaveBeenCalledExactlyOnceWith(0, {
+      extensions: ['mp3', 'm4a'],
+      open: MUSIC,
+      view: null,
+      edit: null,
+    })
     expect(document.activeElement?.closest('[data-edit-index]')?.getAttribute('data-edit-index')).toBe('0')
   })
 
@@ -441,7 +602,7 @@ describe('removing a rule', () => {
     await settle()
 
     expect(ipc.openRulesRemove).toHaveBeenCalledExactlyOnceWith(0)
-    expect(rowTexts(target)).toEqual(['Music .mp3'])
+    expect(rowTexts(target)).toEqual(['.mp3 Open: Music'])
     await vi.waitFor(() => {
       expect(announced()).toBe('Removed the rule for .flac, .ape.')
     })

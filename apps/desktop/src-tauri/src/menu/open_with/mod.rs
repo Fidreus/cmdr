@@ -208,12 +208,25 @@ pub(crate) fn launch_with<R: Runtime>(
         log_not_launched(&target, format_args!("a row needs a copy, and the dialog takes none"));
         return Launch::Not;
     };
-    // The menu offers no "Open with" over such a folder (`context_menu_facts::FactsRequest`); this
-    // holds if the listing changed under the open menu, rather than asking the copy to pull a
-    // folder.
+    launch_on_copies(app, paths, app_path, listing_id)
+}
+
+/// [`launch_with`] for rows only a route serves: the app at `app_path` gets read-only copies, and
+/// the main window hears how that went. "View in app" sends a file inside an archive through here
+/// too. Never blocks and needs no particular thread.
+///
+/// The menu offers no "Open with" over a folder there (`context_menu_facts::FactsRequest`); the
+/// check holds if the listing changed under the open menu, and for "View in app", which asks first
+/// here, rather than having the copy pull a folder.
+pub(crate) fn launch_on_copies<R: Runtime>(
+    app: &AppHandle<R>,
+    paths: Vec<PathBuf>,
+    app_path: PathBuf,
+    listing_id: &str,
+) -> Launch {
     if routed_rows_hold_a_folder(&paths, |path| listed_row_is_folder(listing_id, path)) {
         let why = crate::file_system::open_with::OpenWithLaunchError::RoutedFolder;
-        log_not_launched(&target, format_args!("{why}"));
+        log::info!("Open with {}: {why}", LogPrivate::path(&app_path));
         return Launch::Not;
     }
     copy_then_launch(app, paths, app_path);

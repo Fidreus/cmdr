@@ -286,6 +286,18 @@ export const fileListCommands: CommandSource[] = [
     whileDialogOpen: BLOCKED_BY_DIALOGS,
   },
   {
+    // The View app of the user's own rules (`#lib/open-rules`), else Open in app. Beside F3, which
+    // stays Cmdr's viewer. macOS only, where the rules exist; KDE and Xfce take `Alt+F3` anyway.
+    id: 'file.viewInApp',
+    nameKey: 'commands.fileViewInApp.label',
+    descriptionKey: 'commands.fileViewInApp.description',
+    scope: 'Main window/File list',
+    showInPalette: true,
+    needsCapability: 'openWithRules',
+    shortcuts: macOnly('⌥F3'),
+    whileDialogOpen: BLOCKED_BY_DIALOGS,
+  },
+  {
     // ⇧F3: the file in each pane (or the two selected files) side by side in its own window.
     id: 'file.compareByContent',
     nameKey: 'commands.fileCompareByContent.label',

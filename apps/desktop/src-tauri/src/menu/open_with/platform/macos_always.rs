@@ -11,7 +11,7 @@ use tauri_specta::Event as _;
 use super::super::launch_with;
 use super::OpenWithTarget;
 use crate::file_system::open_rules::platform::always::{AlwaysPick, parse_pick, shared_extension_of_rows};
-use crate::file_system::open_rules::{OpenRuleSetByMenu, host, platform as rules_platform, rules};
+use crate::file_system::open_rules::{OpenRuleSetByMenu, RuleRole, host, platform as rules_platform, rules};
 
 const LOG_TARGET: &str = "open_rules";
 
@@ -72,15 +72,15 @@ pub(crate) fn handle_always_pick(app: &AppHandle<tauri::Wry>, id: &str) -> bool 
     true
 }
 
-/// Opens `rows` with the app the rule for `extension` names. Finding the app is LaunchServices, so
+/// Opens `rows` with the Open app the rule for `extension` names. Finding the app is LaunchServices, so
 /// it runs off the main thread, and the launch hops back to it like any Open with pick.
 fn open_with_rule_app(app: &AppHandle<tauri::Wry>, extension: String, rows: Vec<String>, listing_id: String) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let found = tauri::async_runtime::spawn_blocking(move || {
             crate::file_system::open_rules::OPEN_RULES
-                .rule_for_extension(&extension)
-                .and_then(|rule| rules_platform::find_app(&rule.app))
+                .app_for_extension(&extension, RuleRole::Open)
+                .and_then(|rule_app| rules_platform::find_app(&rule_app))
         })
         .await;
         let Ok(Some(app_path)) = found else {
@@ -97,7 +97,7 @@ fn open_with_rule_app(app: &AppHandle<tauri::Wry>, extension: String, rows: Vec<
     });
 }
 
-/// Saves the rule for `extension` (`None`: removes it) off the main thread, since reading the
+/// Saves the Open app of the rule for `extension` (`None`: removes it) off the main thread, since reading the
 /// app's bundle is disk, then tells the main window.
 fn save(app: &AppHandle<tauri::Wry>, extension: String, app_path: Option<PathBuf>) {
     let app = app.clone();

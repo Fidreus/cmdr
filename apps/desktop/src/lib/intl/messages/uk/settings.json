@@ -2627,10 +2627,6 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {Виберіть програму, у якій відкриватимуться деякі типи файлів. Ваші правила мають перевагу над програмою, яку вибирає macOS.} windows {Виберіть програму, у якій відкриватимуться деякі типи файлів. Ваші правила мають перевагу над програмою, яку вибирає Windows.} other {Виберіть програму, у якій відкриватимуться деякі типи файлів. Ваші правила мають перевагу над програмою, яку вибирає ваша система.}}",
-  "@settings.openRules.intro": {
-    "sourceHash": "06a6707"
-  },
   "settings.openRules.empty": "Правил ще немає, тож кожен файл відкривається звичною для нього програмою.",
   "@settings.openRules.empty": {
     "sourceHash": "6e32936"
@@ -2675,14 +2671,6 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
-  "settings.openRules.editor.appLabel": "Відкрити програмою",
-  "@settings.openRules.editor.appLabel": {
-    "sourceHash": "fe94d58"
-  },
-  "settings.openRules.editor.appPlaceholder": "Вибрати програму",
-  "@settings.openRules.editor.appPlaceholder": {
-    "sourceHash": "8b9b4f5"
-  },
   "settings.openRules.editor.chooseApp": "Вибрати програму…",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2694,10 +2682,6 @@
   "settings.openRules.editor.cancel": "Скасувати",
   "@settings.openRules.editor.cancel": {
     "sourceHash": "19766ed"
-  },
-  "settings.openRules.editor.noApp": "Виберіть, якою програмою відкриватимуться ці файли.",
-  "@settings.openRules.editor.noApp": {
-    "sourceHash": "30a3997"
   },
   "settings.openRules.editor.notSaved": "Cmdr не вдалося зберегти це правило. Спробуйте ще раз за мить.",
   "@settings.openRules.editor.notSaved": {
@@ -2711,21 +2695,13 @@
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
   },
-  "settings.openRules.refusal.extensionTaken": "Розширення .{extension} уже є в іншому правилі, яке відкриває файли програмою «{appName}». Спершу вилучіть .{extension} з того правила.",
+  "settings.openRules.refusal.extensionTaken": "Розширення .{extension} уже є в іншому правилі. Спершу вилучіть .{extension} з того правила.",
   "@settings.openRules.refusal.extensionTaken": {
-    "sourceHash": "5f640e5"
-  },
-  "settings.openRules.refusal.extensionTakenNoApp": "Розширення .{extension} уже є в іншому правилі. Спершу вилучіть .{extension} з того правила.",
-  "@settings.openRules.refusal.extensionTakenNoApp": {
     "sourceHash": "b5c45dd"
   },
   "settings.openRules.refusal.listChanged": "Правила змінилися, поки ви їх редагували. Перевірте список і збережіть ще раз.",
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
-  },
-  "settings.openRules.announce.saved": "Збережено. Файли, що закінчуються на {extensions}, тепер відкриваються програмою «{appName}».",
-  "@settings.openRules.announce.saved": {
-    "sourceHash": "6312937"
   },
   "settings.openRules.announce.removed": "Правило для {extensions} вилучено.",
   "@settings.openRules.announce.removed": {

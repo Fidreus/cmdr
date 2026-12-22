@@ -1,6 +1,9 @@
 //! Which app F4 opens a file in: the text editors macOS lists, the one the user
 //! chose, and what happened when the file was handed over.
 //!
+//! On macOS an open rule's Edit app (`open_rules/`) comes before that choice
+//! (`platform/edit_rule.rs`).
+//!
 //! The list is LaunchServices' own answer to "which apps EDIT plain text", so it
 //! carries whatever macOS carries, oddities included. ❌ No editor table, no
 //! `/Applications` scan. The stored choice arrives as an argument, because the
@@ -26,6 +29,9 @@ pub enum EditorOpenOutcome {
     /// The chosen app isn't on this computer right now, so the system default got the file.
     /// The frontend resets the setting and says so.
     ChosenAppMissingOpenedDefaultInstead,
+    /// macOS: an open rule's Edit app got the file, so the chosen app never came into it. The
+    /// report carries nothing else: there's no fallback to word and no hint due.
+    OpenedInRuleApp,
 }
 
 /// The answer to one F4.
@@ -60,6 +66,12 @@ pub enum OpenInEditorError {
     /// launched.
     #[error("no plain path")]
     NoPlainPath,
+    /// macOS: an open rule names an Edit app for this file's extension, and neither its bundle id
+    /// nor its saved path finds it any more. Nothing was launched, and the chosen editor is none of
+    /// this one's business: ❌ never reset `behavior.textEditorApp` over it. `extension` is the
+    /// rule's key (lowercase, no dot), `app_name` the name the rule saved.
+    #[error("the open rule's Edit app for .{extension} is gone")]
+    RuleAppMissing { extension: String, app_name: String },
 }
 
 /// The stored `behavior.textEditorApp` value meaning "whatever macOS opens plain text in". The
