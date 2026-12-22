@@ -12,7 +12,7 @@ use std::ffi::c_void;
 use windows_sys::Win32::System::Threading::{
     GetCurrentThread, SetThreadInformation, SetThreadPriority, THREAD_POWER_THROTTLING_CURRENT_VERSION,
     THREAD_POWER_THROTTLING_EXECUTION_SPEED, THREAD_POWER_THROTTLING_STATE, THREAD_PRIORITY,
-    THREAD_PRIORITY_BELOW_NORMAL, ThreadPowerThrottling,
+    THREAD_PRIORITY_BELOW_NORMAL, THREAD_PRIORITY_NORMAL, ThreadPowerThrottling,
 };
 
 use super::QosClass;
@@ -29,6 +29,10 @@ fn tier(class: QosClass) -> WindowsTier {
         QosClass::Utility => WindowsTier {
             priority: THREAD_PRIORITY_BELOW_NORMAL,
             eco_qos: true,
+        },
+        QosClass::UserInitiated => WindowsTier {
+            priority: THREAD_PRIORITY_NORMAL,
+            eco_qos: false,
         },
     }
 }
@@ -98,7 +102,7 @@ fn apply_tier(class: QosClass) -> Applied {
 #[cfg(test)]
 mod tests {
     use windows_sys::Win32::Foundation::ERROR_INVALID_PARAMETER;
-    use windows_sys::Win32::System::Threading::{GetThreadInformation, GetThreadPriority, THREAD_PRIORITY_NORMAL};
+    use windows_sys::Win32::System::Threading::{GetThreadInformation, GetThreadPriority};
 
     use super::*;
 

@@ -6,6 +6,9 @@
 //! slowest directories by path, and a synthetic-vs-real split (File Provider
 //! roots list far slower than local disk, and the walk pays that serially).
 //!
+//! `CMDR_RECONCILE_LATENCY_SPIKE_DUMP=<file>` also writes one tab-separated line per
+//! read (ms since start, µs, entries, timed out, path) for offline analysis.
+//!
 //! Off unless `CMDR_RECONCILE_LATENCY_SPIKE` is truthy: [`LatencyProbe::from_env`]
 //! returns `None` and the reader's `Option` stays `None`, so a normal run pays
 //! nothing.
@@ -15,6 +18,7 @@
 //! app.
 
 use crate::indexing::paths::app_text::native_text;
+use std::io::Write;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -108,6 +112,12 @@ pub(super) struct LatencyProbe {
     slowest: Vec<(Duration, String)>,
     /// Absolute synthetic roots, resolved once from the home directory.
     synthetic_roots: Vec<String>,
+    /// Every real (non-synthetic) read's latency in µs, for the percentile line.
+    /// 4 bytes a read: ~2.4 MB for a 600k-directory boot volume, and only while the
+    /// probe is on.
+    real_us: Vec<u32>,
+    /// The per-read dump file, when `CMDR_RECONCILE_LATENCY_SPIKE_DUMP` names one.
+    dump: Option<std::io::BufWriter<std::fs::File>>,
 }
 
 impl LatencyProbe {
@@ -147,7 +157,14 @@ impl LatencyProbe {
                 Ok(())
             }),
         );
-        Some(Self::new(period, top_n, roots, now))
+        let mut probe = Self::new(period, top_n, roots, now);
+        if let Some(path) = std::env::var_os("CMDR_RECONCILE_LATENCY_SPIKE_DUMP") {
+            match std::fs::File::create(&path) {
+                Ok(file) => probe.dump = Some(std::io::BufWriter::new(file)),
+                Err(e) => log::warn!(target: LOG_TARGET, "reconcile_latency dump file not created: {e}"),
+            }
+        }
+        Some(probe)
     }
 
     /// Build a probe with explicit settings. Tests use this.
@@ -162,17 +179,30 @@ impl LatencyProbe {
             real: ClassTotals::default(),
             slowest: Vec::new(),
             synthetic_roots,
+            real_us: Vec::new(),
+            dump: None,
         }
     }
 
     /// Record one directory read, then emit a rollup if the period elapsed.
-    pub(super) fn record(&mut self, path: &Path, dur: Duration, timed_out: bool, now: Instant) {
+    pub(super) fn record(&mut self, path: &Path, dur: Duration, entries: usize, timed_out: bool, now: Instant) {
         self.buckets[bucket_index(dur)] += 1;
         let path_str = native_text(path);
         if self.is_synthetic(&path_str) {
             self.synthetic.record(dur, timed_out);
         } else {
             self.real.record(dur, timed_out);
+            self.real_us.push(u32::try_from(dur.as_micros()).unwrap_or(u32::MAX));
+        }
+        if let Some(dump) = self.dump.as_mut() {
+            // allowed-discarded-outcome: a dev measurement file; a short write only loses samples
+            let _ = writeln!(
+                dump,
+                "{}\t{}\t{entries}\t{}\t{path_str}",
+                now.duration_since(self.started).as_millis(),
+                dur.as_micros(),
+                u8::from(timed_out),
+            );
         }
         self.note_slow(dur, &path_str);
         if now.duration_since(self.last_report) >= self.period {
@@ -182,8 +212,12 @@ impl LatencyProbe {
     }
 
     /// Emit the final rollup. Called when the walk's reader is dropped.
-    pub(super) fn finish(&self, now: Instant) {
+    pub(super) fn finish(&mut self, now: Instant) {
         self.emit("final", now);
+        if let Some(dump) = self.dump.as_mut() {
+            // allowed-discarded-outcome: a dev measurement file; a short write only loses samples
+            let _ = dump.flush();
+        }
     }
 
     fn is_synthetic(&self, path: &str) -> bool {
@@ -234,6 +268,16 @@ impl LatencyProbe {
             self.real.total_us as f64 / 1e6,
             self.real.timeouts,
         );
+        let pct = percentiles_ms(&self.real_us);
+        log::info!(
+            target: LOG_TARGET,
+            "reconcile_latency {kind} real_pct p50_ms={:.2} p90_ms={:.2} p99_ms={:.2} p999_ms={:.2} max_ms={:.1}",
+            pct[0],
+            pct[1],
+            pct[2],
+            pct[3],
+            pct[4],
+        );
         for (rank, (dur, path)) in self.slowest.iter().enumerate() {
             log::info!(
                 target: LOG_TARGET,
@@ -255,6 +299,20 @@ fn default_synthetic_roots() -> Vec<String> {
         .iter()
         .map(|suffix| native_text(&home.join(suffix)).to_string())
         .collect()
+}
+
+/// p50, p90, p99, p99.9, and max of `samples_us`, in ms (all zero when empty).
+fn percentiles_ms(samples_us: &[u32]) -> [f64; 5] {
+    if samples_us.is_empty() {
+        return [0.0; 5];
+    }
+    let mut sorted = samples_us.to_vec();
+    sorted.sort_unstable();
+    let at = |q: f64| {
+        let idx = ((sorted.len() - 1) as f64 * q).round() as usize;
+        f64::from(sorted[idx]) / 1000.0
+    };
+    [at(0.5), at(0.9), at(0.99), at(0.999), at(1.0)]
 }
 
 /// The histogram slot a duration falls into.
@@ -289,8 +347,14 @@ mod tests {
     fn synthetic_and_real_totals_stay_separate() {
         let now = Instant::now();
         let mut p = probe(now);
-        p.record(Path::new("/Users/x/Dropbox/a"), Duration::from_millis(100), false, now);
-        p.record(Path::new("/Users/x/code"), Duration::from_millis(2), false, now);
+        p.record(
+            Path::new("/Users/x/Dropbox/a"),
+            Duration::from_millis(100),
+            0,
+            false,
+            now,
+        );
+        p.record(Path::new("/Users/x/code"), Duration::from_millis(2), 0, false, now);
         assert_eq!(p.synthetic.reads, 1);
         assert_eq!(p.real.reads, 1);
         assert!((p.synthetic.mean_ms() - 100.0).abs() < 0.01);
@@ -305,6 +369,7 @@ mod tests {
             p.record(
                 cmdr_fs::native_text::os_path(name),
                 Duration::from_millis(ms),
+                0,
                 false,
                 now,
             );
@@ -314,10 +379,21 @@ mod tests {
     }
 
     #[test]
+    fn percentiles_pick_the_nearest_rank() {
+        let samples: Vec<u32> = (1..=1000).map(|ms| ms * 1000).collect();
+        let pct = percentiles_ms(&samples);
+        assert!((pct[0] - 500.0).abs() < 1.5, "{pct:?}");
+        assert!((pct[1] - 900.0).abs() < 1.5, "{pct:?}");
+        assert!((pct[2] - 990.0).abs() < 1.5, "{pct:?}");
+        assert!((pct[4] - 1000.0).abs() < 0.01, "{pct:?}");
+        assert_eq!(percentiles_ms(&[]), [0.0; 5]);
+    }
+
+    #[test]
     fn timeouts_are_counted_per_class() {
         let now = Instant::now();
         let mut p = probe(now);
-        p.record(Path::new("/Users/x/Dropbox/a"), Duration::from_secs(15), true, now);
+        p.record(Path::new("/Users/x/Dropbox/a"), Duration::from_secs(15), 0, true, now);
         assert_eq!(p.synthetic.timeouts, 1);
         assert_eq!(p.real.timeouts, 0);
         assert_eq!(p.buckets[9], 1);

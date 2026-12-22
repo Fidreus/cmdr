@@ -33,8 +33,9 @@ the serial full-tree rescan-in-place; `verifier.rs` the per-navigation `read_dir
 - **Every size diff skips a deduped hardlink** (`db.logical_size.is_none() && snap.nlink > 1` → mtime only, in BOTH
   `diff_dir_against_db` and `verifier.rs`): the writer's NULL is the converged state, so comparing it re-upserts the row
   forever. ❌ Not the NULL alone; `nlink == 1` restores a real size.
-- **Cost budget scores read latency as a FRACTION of slow reads, ❌ never a total.** A skipped dir is one we NEVER
-  listed: ❌ never diff it with an empty listing, ❌ never stamp its `listed_epoch`.
+- **Cost budget scores read latency as a FRACTION of slow reads, ❌ never a total.** The first verdict postpones to the
+  end of the walk, the second is final. A skipped dir is one we NEVER listed: ❌ never diff it with an empty listing, ❌
+  never stamp its `listed_epoch`.
 - **The verifier BAILS on `listed_epoch == 0` while the volume has no `scan_completed_at`** (a walk owns that ground).
   ⚠️ Both halves: on a COMPLETED volume a SKIPPED dir still heals here.
 - **The verifier's pool, writer, and space must name ONE volume** (all off the instance). ❌ Never read via root's

@@ -15143,7 +15143,7 @@ export type IndexDebugStatusResponse = {
   verifyTruncatedDirs: number
   /**
    *  Subtrees the reconcile walk stopped descending into because too high a
-   *  share of their reads was pathologically slow
+   *  share of their reads was pathologically slow, on the retry too
    *  (`reconcile/local_reconcile/cost_budget.rs`).
    */
   reconcileBudgetSubtrees: number
