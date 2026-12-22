@@ -650,7 +650,7 @@ adds no search machinery of its own:
    to the folder. The promotion is deferred by one microtask because `onClose()` unmounts the component the effect
    belongs to.
 
-Four things about that are load-bearing:
+Five things about that are load-bearing:
 
 - **The claim happens at run START, ❌ never when rows arrive while the run is followed.** A small folder's run is
   answered whole by the index and ends inside its own start call, before the dialog sees a row while following it
@@ -661,6 +661,11 @@ Four things about that are load-bearing:
   trap.
 - **An arm nobody claimed dies with the dialog** (`onDestroy`), so a quick find closed before its run started can't
   promote a search opened later with ⌘F.
+- **A run dropped at a shut gate comes back when the gate opens, even without an event.** A quick find closes its dialog
+  within milliseconds, often before the index has loaded, so nobody hears `search-index-ready` and the volume stays on
+  record as pending. The next dialog mounts gated and drops its run; `prepareSearchIndex` then answers `ready`, so
+  `warmVolume` re-arms the run itself (`search-lifecycle.svelte.ts`). **Gotcha/Why**: without that, the second quick
+  find after every launch sat in the dialog with its pattern typed in.
 - **Zero results promote nothing.** `promoteResultsToPane` returns `null` on an empty result set, so the first rows are
   the earliest correct moment, and a run that finds nothing stays in the dialog with its empty state.
 

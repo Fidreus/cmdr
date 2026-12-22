@@ -15,7 +15,13 @@ import { mount, unmount, tick } from 'svelte'
 import { writable } from 'svelte/store'
 import SearchDialog from './SearchDialog.svelte'
 import type { SearchResultEntry } from '#lib/ipc/bindings.js'
-import { clearSearchState, setQuery, setResults } from './search-state.svelte'
+import {
+  applySearchPrefill,
+  clearSearchState,
+  setPendingIndexVolumeId,
+  setQuery,
+  setResults,
+} from './search-state.svelte'
 import { _resetWalkHandoffForTesting } from './walk-handoff.svelte'
 import { _resetForTesting as resetSnapshots } from './snapshot-store.svelte'
 import { armAutoPromote, takeAutoPromote } from './snapshot-promotion'
@@ -164,6 +170,7 @@ async function mountDialog(
   props: {
     onShowAllInMainWindow?: (snapshotId: string, options: { inPlace: boolean }) => void
     onClose?: () => void
+    volumeId?: string
   } = {},
 ): Promise<{ overlay: Element; closeDialog: () => Promise<void> }> {
   const target = document.createElement('div')
@@ -174,6 +181,7 @@ async function mountDialog(
       onNavigate: () => {},
       onClose: props.onClose ?? (() => {}),
       onShowAllInMainWindow: props.onShowAllInMainWindow,
+      ...(props.volumeId && { searchVolume: { volumeId: props.volumeId, mountRoot: '/w', isNetwork: false } }),
       scopePresets: { currentFolder: '/w', currentFolderUnavailableReason: '', volumeRoot: '/' },
     },
   })
@@ -279,6 +287,22 @@ describe('quick find auto-promotion', () => {
 
     expect(promoted).toHaveLength(1)
     expect(takeAutoPromote()).toBe(false)
+  })
+
+  it('runs and promotes when the index finished loading between two dialogs', async () => {
+    // The regression: the first quick find after launch closed its dialog while the index was
+    // still loading, so nobody heard it finish. The second one took it for still loading,
+    // dropped its run, and sat in the dialog with the pattern typed in.
+    answerWholeRunAtStart()
+    // A volume of its own: readiness outlives a dialog, and earlier tests made `root` ready.
+    setPendingIndexVolumeId('late-index')
+    const promoted: string[] = []
+    applySearchPrefill({ query: 'report', mode: 'filename', scope: '', isDirectory: null, autoRun: true })
+    armAutoPromote()
+    await mountDialog({ onShowAllInMainWindow: (id: string) => promoted.push(id), volumeId: 'late-index' })
+
+    expect(searchFilesStreamingMock).toHaveBeenCalledTimes(1)
+    expect(promoted).toHaveLength(1)
   })
 
   it('drops the arm when the dialog closes before a run claims it', async () => {
