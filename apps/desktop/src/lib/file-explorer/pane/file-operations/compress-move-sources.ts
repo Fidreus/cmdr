@@ -87,10 +87,14 @@ export function compressedSourcesFate(
 /**
  * Runs after a compress completed: removes its originals through the ordinary
  * delete flow, or keeps them and says why. A no-op for any other operation.
+ * `operationId` is the compress's own: a permanent delete names it, and the backend
+ * keeps every original that changed since that compress read it
+ * (`crates/cmdr-operations/src/delete/packed_sweep.rs`).
  */
 export async function removeCompressedSources(
   props: TransferProgressPropsData,
   payload: TransferCompletePayload,
+  operationId: string | null,
   deps: CompressMoveDeps,
 ): Promise<void> {
   const fate = compressedSourcesFate(props, payload)
@@ -101,6 +105,9 @@ export async function removeCompressedSources(
     return
   }
 
+  // ❗ Never absent, even without an id: a delete that names no compress takes whatever is
+  // there now, and one that names an unknown one keeps everything.
+  const packedBy = operationId ?? ''
   const { sourcePaths, sourceFolderPath, sourceVolumeId, sourcePaneSide, initiator } = props
   // Inside an archive there's no trash, so nothing to ask, as for F8.
   const isArchive = pathCrossesArchiveBoundary(sourceFolderPath)
@@ -125,6 +132,7 @@ export async function removeCompressedSources(
       // A trash creates nothing, so there is never a copy to name.
       duplicateFollowUp: 'nothing',
       startInBackground: true,
+      packedBy,
     })
     return
   }
@@ -152,6 +160,7 @@ export async function removeCompressedSources(
     // The compress may end minutes after its confirm, under someone typing elsewhere: a
     // stray Enter must never answer a permanent delete.
     opensOnItsOwn: true,
+    packedBy,
   })
 }
 
@@ -180,6 +189,9 @@ function originalsToConfirm(
   )
   return { ...items, ...counts }
 }
+
+/** How a toast saying that originals stayed is raised, whichever step kept them. */
+export const KEPT_ORIGINALS_TOAST = { level: 'warn', timeoutMs: 10000 } as const
 
 /** Why a moving compress kept its originals, as its warning toast says it. */
 export function keptOriginalsMessage(kept: KeptOriginals): string {

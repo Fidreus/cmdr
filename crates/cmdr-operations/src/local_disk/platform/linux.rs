@@ -3,8 +3,8 @@
 use std::path::Path;
 
 pub(crate) use super::unix::{
-    copy_link, create_dir_with_mode, folder_volume, free_bytes, link_needs_privilege, mode_of, remove_leaf, set_mode,
-    with_mode, write_probe,
+    change_time, copy_link, create_dir_with_mode, folder_volume, free_bytes, link_needs_privilege, mode_of,
+    remove_leaf, set_mode, with_mode, write_probe,
 };
 
 /// Linux's immutable attribute (`chattr +i`) isn't read yet, so nothing counts as locked.

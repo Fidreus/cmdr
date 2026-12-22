@@ -51,6 +51,7 @@ mod imp;
 mod unix;
 
 const _: fn(&std::fs::Permissions) -> u32 = mode_of;
+const _: fn(&std::fs::Metadata) -> Option<(i64, i64)> = change_time;
 const _: fn(&Path, u32) -> std::io::Result<()> = set_mode;
 const _: fn(&Path, u32) -> std::io::Result<()> = create_dir_with_mode;
 const _: fn(&mut std::fs::OpenOptions, u32) -> &mut std::fs::OpenOptions = with_mode;
@@ -72,6 +73,10 @@ pub(crate) use imp::ASKS_ABOUT_LOCKS;
 /// Whether an NTFS disk keeps a node's id and birth time for good here, as this OS's own
 /// driver does (`super::keeps_node_identity`).
 pub(crate) use imp::NTFS_KEEPS_NODE_IDENTITY;
+/// The inode change time (`st_ctime`, seconds and nanoseconds) of a file with ONE link, which
+/// every write moves and no program can set back. `None` for a hard-linked file, whose other
+/// links' coming and going moves it too, and off POSIX.
+pub(crate) use imp::change_time;
 /// Copies the link at `source` to the free name `link`, never following it: `read_link` plus
 /// `symlink(2)` on POSIX; on Windows a junction stays a junction and a symlink keeps its file
 /// or folder kind (`cmdr_local::LocalLink`, #1376). macOS's copy carries a link through

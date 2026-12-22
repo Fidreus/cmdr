@@ -16,7 +16,8 @@
  *    `compress_tests.rs` suite; this asserts the setting reaches the write.
  *
  *  - "Move into the archive": the original leaves for the trash once the zip is
- *    there, and the toast's Undo brings it back beside the zip.
+ *    there, and the toast's Undo brings it back beside the zip. With the trash off, the
+ *    confirmed delete keeps what changed or was added since the zip was made, and says so.
  *
  * A REMOTE destination (compress onto an SMB/MTP share) is NOT covered here: the
  * dialog and confirm path don't branch on local-vs-remote (they just pass a
@@ -59,6 +60,7 @@ import type { TauriPage, BrowserPageAdapter } from '@srsholmes/tauri-playwright'
 type PageLike = TauriPage | BrowserPageAdapter
 
 const TRANSFER_PROGRESS = '[data-dialog-id="transfer-progress"]'
+const DELETE_DIALOG = '[data-dialog-id="delete-confirmation"]'
 
 /** Navigate a pane to a path via the same `mcp-nav-to-path` event the MCP server
  *  uses. Focus follows the navigated pane, so the focused-pane helpers then read
@@ -209,6 +211,52 @@ test.describe('Compress (⌥F5)', () => {
 
     await waitForTransferUiToSettle(tauriPage)
     await dismissAllToasts(tauriPage)
+  })
+
+  test('with no trash, moving into the archive deletes only what is still as it was packed', async ({ tauriPage }) => {
+    await ensureAppReady(tauriPage)
+    await ensureMcpClient(tauriPage)
+    const fixtureRoot = getFixtureRoot()
+    const folder = path.join(fixtureRoot, 'left', 'sub-dir')
+    const inFolder = (name: string) => path.join(folder, name)
+    const anHourAgo = new Date(Date.now() - 3_600_000)
+    for (const name of ['untouched.txt', 'saved.txt']) {
+      fs.writeFileSync(inFolder(name), 'first')
+      fs.utimesSync(inFolder(name), anHourAgo, anHourAgo)
+    }
+
+    await mcpCall('set_setting', { id: 'fileOperations.useTrash', value: false })
+    try {
+      expect(await moveCursorToFile(tauriPage, 'sub-dir')).toBe(true)
+      await dispatchMenuCommand(tauriPage, 'file.compress')
+      await tauriPage.waitForSelector(`${TRANSFER_DIALOG} .compress-move`, waitBudget(5000))
+      expect(
+        await pointerClick(
+          tauriPage,
+          `document.querySelector('${TRANSFER_DIALOG} .compress-move input[type="checkbox"]')`,
+        ),
+      ).toBe('clicked')
+      await tauriPage.click(`${TRANSFER_DIALOG} .btn-primary`)
+
+      // The archive is done and Cmdr asks. Someone saves one file (the same length) and adds another.
+      await tauriPage.waitForSelector(DELETE_DIALOG, waitBudget(15000))
+      expect(fs.existsSync(path.join(fixtureRoot, 'right', 'sub-dir.zip'))).toBe(true)
+      fs.writeFileSync(inFolder('saved.txt'), 'final')
+      fs.writeFileSync(inFolder('added.txt'), 'new')
+      await clickButtonByText(tauriPage, `${DELETE_DIALOG} button`, 'Delete', waitBudget(10000))
+
+      await expect.poll(() => fs.existsSync(inFolder('untouched.txt')), { timeout: waitBudget(15000) }).toBe(false)
+      await expectAndDismissToast(
+        tauriPage,
+        '1 item appeared in sub-dir during the move and stays there. 1 item changed during the move and stays in sub-dir.',
+      )
+      expect(fs.readFileSync(inFolder('saved.txt'), 'utf8')).toBe('final')
+      expect(fs.readFileSync(inFolder('added.txt'), 'utf8')).toBe('new')
+      await waitForTransferUiToSettle(tauriPage)
+      await dismissAllToasts(tauriPage)
+    } finally {
+      await mcpCall('set_setting', { id: 'fileOperations.useTrash', value: true })
+    }
   })
 
   test('cancelling a compress leaves at worst a valid empty archive, never a torn file', async ({ tauriPage }) => {

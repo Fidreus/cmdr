@@ -15,6 +15,11 @@ pub(crate) fn mode_of(permissions: &std::fs::Permissions) -> u32 {
     permissions.mode()
 }
 
+pub(crate) fn change_time(metadata: &std::fs::Metadata) -> Option<(i64, i64)> {
+    use std::os::unix::fs::MetadataExt;
+    (metadata.nlink() == 1).then(|| (metadata.ctime(), metadata.ctime_nsec()))
+}
+
 pub(crate) fn set_mode(path: &Path, mode: u32) -> std::io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))

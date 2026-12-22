@@ -1350,6 +1350,12 @@ export const commands = {
        *  everything else, so macOS's one-time automation prompt never comes as a surprise.
        */
       askFinderToTrash?: boolean
+      /**
+       *  Delete only: the id of the compress whose originals these are ("Move into the
+       *  archive"). The delete then takes only what that compress packed and what
+       *  hasn't changed since, and keeps the rest (`appearedDuringMove` counts it).
+       */
+      packedBy?: string | null
     } | null,
     initiator: Initiator,
   ) =>
@@ -1399,6 +1405,12 @@ export const commands = {
        *  everything else, so macOS's one-time automation prompt never comes as a surprise.
        */
       askFinderToTrash?: boolean
+      /**
+       *  Delete only: the id of the compress whose originals these are ("Move into the
+       *  archive"). The delete then takes only what that compress packed and what
+       *  hasn't changed since, and keeps the rest (`appearedDuringMove` counts it).
+       */
+      packedBy?: string | null
     } | null,
     initiator: Initiator,
   ) =>
@@ -2302,6 +2314,12 @@ export const commands = {
        *  out of its destination. See `cmdr_fs::os_junk_files`.
        */
       osJunkFiles?: OsJunkFiles
+      /**
+       *  Compress only: remember how each source looked when it was read, so a
+       *  permanent delete of the originals can keep the ones that changed
+       *  (`WriteOperationConfig::packed_by`).
+       */
+      rememberOriginals?: boolean
     } | null,
     initiator: Initiator,
   ) =>
@@ -2367,6 +2385,12 @@ export const commands = {
        *  out of its destination. See `cmdr_fs::os_junk_files`.
        */
       osJunkFiles?: OsJunkFiles
+      /**
+       *  Compress only: remember how each source looked when it was read, so a
+       *  permanent delete of the originals can keep the ones that changed
+       *  (`WriteOperationConfig::packed_by`).
+       */
+      rememberOriginals?: boolean
     } | null,
     initiator: Initiator,
   ) =>
@@ -2432,6 +2456,12 @@ export const commands = {
        *  out of its destination. See `cmdr_fs::os_junk_files`.
        */
       osJunkFiles?: OsJunkFiles
+      /**
+       *  Compress only: remember how each source looked when it was read, so a
+       *  permanent delete of the originals can keep the ones that changed
+       *  (`WriteOperationConfig::packed_by`).
+       */
+      rememberOriginals?: boolean
     } | null,
     initiator: Initiator,
   ) =>
@@ -2493,6 +2523,12 @@ export const commands = {
        *  out of its destination. See `cmdr_fs::os_junk_files`.
        */
       osJunkFiles?: OsJunkFiles
+      /**
+       *  Compress only: remember how each source looked when it was read, so a
+       *  permanent delete of the originals can keep the ones that changed
+       *  (`WriteOperationConfig::packed_by`).
+       */
+      rememberOriginals?: boolean
     } | null,
     encryption: {
       // Encrypts every entry with AES-256 (WinZip AES in a zip, 7-Zip's own in a 7z). Never empty.
@@ -9036,6 +9072,12 @@ export type AppearedDuringMove = {
    *  The destination holds the version the copy read.
    */
   changedCount: number
+  /**
+   *  How many originals stayed because nothing could show whether they
+   *  changed (a phone that reports no dates). Only the delete of a compress's
+   *  originals counts these; a move leaves it 0.
+   */
+  unprovenCount: number
   /**
    *  The name (not the path) of the source folder holding them, for the
    *  sentence: a folder source's own name, a file source's parent's. When
@@ -30676,6 +30718,12 @@ export type VolumeCopyConfig = {
    *  out of its destination. See `cmdr_fs::os_junk_files`.
    */
   osJunkFiles?: OsJunkFiles
+  /**
+   *  Compress only: remember how each source looked when it was read, so a
+   *  permanent delete of the originals can keep the ones that changed
+   *  (`WriteOperationConfig::packed_by`).
+   */
+  rememberOriginals?: boolean
 }
 
 /**
@@ -32014,6 +32062,12 @@ export type WriteOperationConfig = {
    *  everything else, so macOS's one-time automation prompt never comes as a surprise.
    */
   askFinderToTrash?: boolean
+  /**
+   *  Delete only: the id of the compress whose originals these are ("Move into the
+   *  archive"). The delete then takes only what that compress packed and what
+   *  hasn't changed since, and keeps the rest (`appearedDuringMove` counts it).
+   */
+  packedBy?: string | null
 }
 
 // Errors that can occur during write operations.

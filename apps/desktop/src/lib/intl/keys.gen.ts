@@ -6993,6 +6993,7 @@ export type MessageKey =
   | 'transfer.split.skipped'
   | 'transfer.systemLockedKept'
   | 'transfer.trash'
+  | 'transfer.unprovenDuringMove'
   | 'ui.alertDialog.copyPathAria'
   | 'ui.alertDialog.defaultButton'
   | 'ui.combobox.emptyText'

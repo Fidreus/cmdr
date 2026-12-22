@@ -673,6 +673,11 @@ pub struct WriteOperationConfig {
     /// everything else, so macOS's one-time automation prompt never comes as a surprise.
     #[serde(default)]
     pub ask_finder_to_trash: bool,
+    /// Delete only: the id of the compress whose originals these are ("Move into the
+    /// archive"). The delete then takes only what that compress packed and what
+    /// hasn't changed since, and keeps the rest (`appearedDuringMove` counts it).
+    #[serde(default)]
+    pub packed_by: Option<String>,
     /// The answers an operation nobody is watching starts with, so it never
     /// parks on a person. ❌ Never on the wire. See [`StartAnswers`].
     #[serde(skip)]
@@ -693,6 +698,7 @@ impl Default for WriteOperationConfig {
             source_kinds: None,
             os_junk_files: cmdr_fs::os_junk_files::OsJunkFiles::Include,
             ask_finder_to_trash: false,
+            packed_by: None,
             answers: None,
         }
     }
@@ -821,6 +827,11 @@ pub struct VolumeCopyConfig {
     /// out of its destination. See `cmdr_fs::os_junk_files`.
     #[serde(default)]
     pub os_junk_files: cmdr_fs::os_junk_files::OsJunkFiles,
+    /// Compress only: remember how each source looked when it was read, so a
+    /// permanent delete of the originals can keep the ones that changed
+    /// (`WriteOperationConfig::packed_by`).
+    #[serde(default)]
+    pub remember_originals: bool,
     /// The answers an operation nobody is watching starts with, so it never
     /// parks on a person. ❌ Never on the wire. See [`StartAnswers`].
     #[serde(skip)]
@@ -854,6 +865,7 @@ impl Default for VolumeCopyConfig {
             space_shortfall: SpaceShortfall::Refuse,
             source_kinds: None,
             os_junk_files: cmdr_fs::os_junk_files::OsJunkFiles::Include,
+            remember_originals: false,
             answers: None,
         }
     }
@@ -874,6 +886,7 @@ impl From<&WriteOperationConfig> for VolumeCopyConfig {
             space_shortfall: config.space_shortfall,
             source_kinds: config.source_kinds,
             os_junk_files: config.os_junk_files,
+            remember_originals: false,
             answers: config.answers.clone(),
         }
     }

@@ -67,7 +67,11 @@ import { getVolumes } from '#lib/stores/volume-store.svelte.js'
 import { openRenameOnDuplicate } from '../file-operations/duplicate-rename'
 import type { TransferDialogPropsData } from '../file-operations/transfer-operations'
 import { renameInSourcePane } from '../file-operations/rename-in-place'
-import { keptOriginalsMessage, removeCompressedSources } from '../file-operations/compress-move-sources'
+import {
+  KEPT_ORIGINALS_TOAST,
+  keptOriginalsMessage,
+  removeCompressedSources,
+} from '../file-operations/compress-move-sources'
 import { cloudOnlineOnlyRouting } from '../file-operations/cloud-trash-routing'
 import { statPathsKinds } from '#lib/tauri-commands/index.js'
 import type { TransferOperationType, WriteOperationError } from '../../types'
@@ -262,6 +266,7 @@ export function createDialogState(deps: DialogStateDeps) {
     level: NonErrorToastLevel,
     refusedMessage: string | null,
     durabilityMessage: string | null,
+    keptMessage: string | null,
     sourceFolderPath: string | undefined,
     trashed: TrashedItems,
     askFinder: (() => void) | null = null,
@@ -277,6 +282,7 @@ export function createDialogState(deps: DialogStateDeps) {
     if (durabilityMessage !== null) {
       addToast(durabilityMessage, { level: 'warn', dismissal: 'persistent' })
     }
+    if (keptMessage !== null) addToast(keptMessage, KEPT_ORIGINALS_TOAST)
   }
 
   /** The outcome's own toast: a trash's and an attributes change's carry Undo, any other is plain. */
@@ -390,6 +396,7 @@ export function createDialogState(deps: DialogStateDeps) {
       plan.level,
       plan.refused,
       plan.durability,
+      plan.kept,
       props?.sourceFolderPath,
       {
         sourcePaths: props?.sourcePaths ?? [],
@@ -623,7 +630,7 @@ export function createDialogState(deps: DialogStateDeps) {
       // A trash that moved nothing (every item left while it queued) has nothing to undo; the
       // sources-gone toast already says why (`#lib/file-operations/sources-gone.svelte.ts`).
       if (props.operationType === 'trash' && payload.filesProcessed > 0) announceCompletion(props, payload, operationId)
-      afterCompress(props, payload)
+      afterCompress(props, payload, operationId)
     },
   })
 
@@ -633,9 +640,13 @@ export function createDialogState(deps: DialogStateDeps) {
    * Called from both completions a birth context reaches, the progress dialog's
    * and a background job's; a cancel or an error calls nothing, so the originals stay.
    */
-  function afterCompress(props: TransferProgressPropsData | null, payload: TransferCompletePayload): void {
+  function afterCompress(
+    props: TransferProgressPropsData | null,
+    payload: TransferCompletePayload,
+    operationId: string | null,
+  ): void {
     if (!props) return
-    void removeCompressedSources(props, payload, {
+    void removeCompressedSources(props, payload, operationId, {
       getVolumes,
       usesTrash: () => getSetting('fileOperations.useTrash'),
       cloudRouting: cloudOnlineOnlyRouting,
@@ -647,7 +658,7 @@ export function createDialogState(deps: DialogStateDeps) {
           state.showDeleteConfirmation(dialog)
         })
       },
-      keptOriginals: (kept) => addToast(keptOriginalsMessage(kept), { level: 'warn', timeoutMs: 10000 }),
+      keptOriginals: (kept) => addToast(keptOriginalsMessage(kept), KEPT_ORIGINALS_TOAST),
     })
   }
 
@@ -725,6 +736,7 @@ export function createDialogState(deps: DialogStateDeps) {
       itemSizes,
       mcpRequestId: origin?.mcpRequestId,
       initiator: deleteDialogProps.initiator,
+      ...(deleteDialogProps.packedBy !== undefined ? { packedBy: deleteDialogProps.packedBy } : {}),
       // A delete creates nothing, so there is never a copy to name.
       duplicateFollowUp: 'nothing',
     }
@@ -1027,7 +1039,7 @@ export function createDialogState(deps: DialogStateDeps) {
       const settledOperationId = getForegroundOperationId()
 
       announceCompletion(props, payload, settledOperationId, view)
-      afterCompress(props, payload)
+      afterCompress(props, payload, settledOperationId)
 
       paneEffects.refreshPanesAfterTransfer()
       paneEffects.clearSourcePaneAfterTransfer()

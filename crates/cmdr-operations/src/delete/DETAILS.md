@@ -224,6 +224,43 @@ rename-merge's source cleanup, `remove_tree`) and every reversal removing a fold
 the journal rollback's `RemoveDir`, both through `unblocked_removal.rs` with `NodeKind::Directory`), pinned by
 `crates/cmdr-operations/src/transfer/volume/folder_delete_kind_tests.rs`.
 
+## Originals a compress packed (`packed_sweep.rs`)
+
+"Move into the archive" with no trash to fall back on ends in a permanent delete of the compress's sources, which may
+run hours after the bytes were read (it waits for a person's yes). So `WriteOperationConfig::packed_by` names the
+compress, and the delete takes only what that compress packed and only while it's still that. ❌ Never the ordinary
+walkers, which delete what their own fresh scan finds.
+
+**What's compared.** The compress's planning walk stamps every file BEFORE its bytes are read (`../packed_originals.rs`,
+filled from `archive_edit/fresh_plan.rs` when `VolumeCopyConfig::remember_originals` is set). So a save between the
+stamp and the read keeps a file whose new version is in the archive too: a duplicate, never a loss. The record waits on
+the engine under the compress's id, in memory, until the delete completes; a failed or cancelled one can run again. With
+no record (a restart, or past 200,000 waiting files the oldest go), everything stays.
+
+- **Local disk**: an `lstat`'s size, nanosecond mtime, node, and ctime, asked again right before each file's own delete.
+  The ctime catches a rewrite that puts the old date back (`rsync -t`, `cp -p`); it's left out for a hard-linked file
+  (deleting its other link moves it) and an online-only one (the compress's own read downloads it). The price: a file
+  whose tags or permissions changed stays too.
+- **Everything else**: the listing row's size, whole-second mtime, and node id where the backend has one. A folder is
+  listed again when its rows are over 5 seconds old (ten listing times, for a slow one). Rows are compared with rows and
+  a top-level file's stat with its stat, because S3 dates the two differently.
+- **Inside a zip**: the zip itself, right before the edit (`archive_edit/driver.rs`, after a remote one's pull). Its
+  entries change only when it does, and a changed zip can't say which, so all of them stay.
+
+**Unproven keeps.** Unlike a move's `SourceStamp`, where a field nobody reports drops out, a file whose date couldn't
+show a save stays: no date (or epoch 0), or one so close to the read that a later save could land on the same tick (10
+seconds on a server or phone, 2 on a local disk with coarse dates, 0.1 with fine ones).
+
+**A folder goes only once a fresh listing shows nothing left in it**, because a WebDAV server deletes a folder with
+whatever it holds. OS junk the compress left out goes with its folder, as in a move.
+
+**What it can still miss**: a save between the last look and the delete (microseconds locally, up to the 5 seconds or a
+batch elsewhere), a same-size save on a server that also kept the date, a server whose clock runs more than about 10
+seconds behind while the file was saved right before the compress, and an app still writing through an open file.
+
+What stayed goes out on the completion's `appearedDuringMove` (`unprovenCount` is this delete's alone). Pinned by
+`packed_sweep_tests.rs` and `../packed_originals_tests.rs`.
+
 ## An item that's already gone is done (`already_gone.rs`)
 
 A delete or trash whose top-level item is already gone (another app, a sync client, or a script moved or deleted it,

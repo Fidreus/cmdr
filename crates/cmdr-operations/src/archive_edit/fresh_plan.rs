@@ -19,6 +19,7 @@ use super::edit_error::EditError;
 use super::fresh_zip::{FreshZipEntry, FreshZipSource, RemoteZipFeeder, remote_source_bridge};
 use super::outage_wait::read_through_outages;
 use super::routing::app_entry_name_text;
+use crate::packed_originals::{note_walked_folder, stamp_planned_file};
 use crate::transfer::volume::failed_path_text;
 use crate::wire_paths::os_key_under;
 use cmdr_fs::entry::FileEntry;
@@ -262,6 +263,7 @@ async fn plan_sources_with_context(
                         source.list_directory(&path, None)
                     })
                     .await?;
+                note_walked_folder(state, &path);
                 dirs += 1;
                 report(on_progress, files, dirs, source_bytes, &path);
                 // An OS junk file the person asked to leave out never enters
@@ -309,6 +311,7 @@ async fn plan_sources_with_context(
                     })
                 })?;
                 source_bytes = source_bytes.saturating_add(size);
+                stamp_planned_file(state, &**source, &path, &meta).await;
                 let entry_source = match local_file {
                     Some(file) => PlannedSource::Local(file),
                     None => PlannedSource::Remote(path.clone()),

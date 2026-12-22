@@ -104,7 +104,7 @@ describe('compressedSourcesFate', () => {
 describe('removeCompressedSources', () => {
   it('trashes the originals in the background, the way the delete dialog’s F2 does', async () => {
     const deps = makeDeps()
-    await removeCompressedSources(compressProps(), completed(), deps)
+    await removeCompressedSources(compressProps(), completed(), 'op-compress', deps)
 
     expect(deps.startTrash).toHaveBeenCalledOnce()
     expect(deps.startTrash).toHaveBeenCalledWith(
@@ -125,7 +125,12 @@ describe('removeCompressedSources', () => {
 
   it('never carries the compress’s own fields into the trash', async () => {
     const deps = makeDeps()
-    await removeCompressedSources(compressProps({ compressPassword: 'test-password-1' }), completed(), deps)
+    await removeCompressedSources(
+      compressProps({ compressPassword: 'test-password-1' }),
+      completed(),
+      'op-compress',
+      deps,
+    )
 
     const trash = vi.mocked(deps.startTrash).mock.calls[0]?.[0]
     expect(trash).not.toHaveProperty('compressPassword')
@@ -136,7 +141,7 @@ describe('removeCompressedSources', () => {
   it('asks before a permanent delete where the source has no trash', async () => {
     const deps = makeDeps()
     const props = compressProps({ sourceVolumeId: 'stick-1', sourcePaths: ['/Volumes/stick/a.txt'] })
-    await removeCompressedSources(props, completed(), deps)
+    await removeCompressedSources(props, completed(), 'op-compress', deps)
 
     expect(deps.startTrash).not.toHaveBeenCalled()
     expect(deps.confirmDelete).toHaveBeenCalledWith(
@@ -153,7 +158,7 @@ describe('removeCompressedSources', () => {
     const deps = makeDeps({
       cloudRouting: () => Promise.resolve({ onlineOnly: 'all', folderMayHoldOnlineOnly: false }),
     })
-    await removeCompressedSources(compressProps(), completed(), deps)
+    await removeCompressedSources(compressProps(), completed(), 'op-compress', deps)
 
     expect(deps.startTrash).not.toHaveBeenCalled()
     expect(deps.confirmDelete).toHaveBeenCalledWith(
@@ -165,7 +170,7 @@ describe('removeCompressedSources', () => {
     const deps = makeDeps({
       cloudRouting: () => Promise.resolve({ onlineOnly: null, folderMayHoldOnlineOnly: true }),
     })
-    await removeCompressedSources(compressProps(), completed(), deps)
+    await removeCompressedSources(compressProps(), completed(), 'op-compress', deps)
 
     expect(deps.startTrash).not.toHaveBeenCalled()
     expect(deps.confirmDelete).toHaveBeenCalledWith(
@@ -175,7 +180,7 @@ describe('removeCompressedSources', () => {
 
   it('takes the delete confirmation, never the trash, when the trash is turned off in Settings', async () => {
     const deps = makeDeps({ usesTrash: () => false })
-    await removeCompressedSources(compressProps(), completed(), deps)
+    await removeCompressedSources(compressProps(), completed(), 'op-compress', deps)
 
     expect(deps.startTrash).not.toHaveBeenCalled()
     // The confirmation's own door (`showDeleteConfirmation`) applies the setting and its banner.
@@ -184,7 +189,7 @@ describe('removeCompressedSources', () => {
 
   it('lists each original in the delete dialog by name and kind', async () => {
     const deps = makeDeps({ getVolumes: () => [{ id: 'root', supportsTrash: false } as VolumeInfo] })
-    await removeCompressedSources(compressProps(), completed(), deps)
+    await removeCompressedSources(compressProps(), completed(), 'op-compress', deps)
 
     const dialog = vi.mocked(deps.confirmDelete).mock.calls[0]?.[0]
     expect(dialog.items.preview.map((item) => [item.name, item.isDirectory])).toEqual([
@@ -203,7 +208,7 @@ describe('removeCompressedSources', () => {
       fileCount: 1,
       folderCount: 2,
     })
-    await removeCompressedSources(props, completed(), deps)
+    await removeCompressedSources(props, completed(), 'op-compress', deps)
 
     const dialog = vi.mocked(deps.confirmDelete).mock.calls[0]?.[0]
     expect(dialog.items).toMatchObject({ fileCount: 1, folderCount: 2 })
@@ -217,7 +222,7 @@ describe('removeCompressedSources', () => {
       fileCount: 0,
       folderCount: 1,
     })
-    await removeCompressedSources(props, completed(), deps)
+    await removeCompressedSources(props, completed(), 'op-compress', deps)
 
     const dialog = vi.mocked(deps.confirmDelete).mock.calls[0]?.[0]
     expect(dialog.items.preview.map((item) => item.isDirectory)).toEqual([true])
@@ -225,7 +230,7 @@ describe('removeCompressedSources', () => {
 
   it('opens the confirmation as one nobody pressed a key for, so a stray Enter can’t answer it', async () => {
     const deps = makeDeps()
-    await removeCompressedSources(compressProps({ sourceVolumeId: 'stick-1' }), completed(), deps)
+    await removeCompressedSources(compressProps({ sourceVolumeId: 'stick-1' }), completed(), 'op-compress', deps)
 
     expect(deps.confirmDelete).toHaveBeenCalledWith(expect.objectContaining({ opensOnItsOwn: true }))
   })
@@ -233,7 +238,7 @@ describe('removeCompressedSources', () => {
   it('says the originals are inside an archive when they are, and never asks about cloud files there', async () => {
     const deps = makeDeps()
     const props = compressProps({ sourceFolderPath: '/test/box.zip/in', sourcePaths: ['/test/box.zip/in/a.txt'] })
-    await removeCompressedSources(props, completed(), deps)
+    await removeCompressedSources(props, completed(), 'op-compress', deps)
 
     expect(deps.cloudRouting).not.toHaveBeenCalled()
     expect(deps.confirmDelete).toHaveBeenCalledWith(
@@ -241,9 +246,25 @@ describe('removeCompressedSources', () => {
     )
   })
 
+  it('names the compress on both ways out, so a permanent delete can keep what changed since', async () => {
+    const trash = makeDeps()
+    await removeCompressedSources(compressProps(), completed(), 'op-compress', trash)
+    expect(trash.startTrash).toHaveBeenCalledWith(expect.objectContaining({ packedBy: 'op-compress' }))
+
+    const asks = makeDeps()
+    await removeCompressedSources(compressProps({ sourceVolumeId: 'stick-1' }), completed(), 'op-compress', asks)
+    expect(asks.confirmDelete).toHaveBeenCalledWith(expect.objectContaining({ packedBy: 'op-compress' }))
+  })
+
+  it('never lets the delete go unguarded when the compress has no id', async () => {
+    const deps = makeDeps()
+    await removeCompressedSources(compressProps({ sourceVolumeId: 'stick-1' }), completed(), null, deps)
+    expect(deps.confirmDelete).toHaveBeenCalledWith(expect.objectContaining({ packedBy: '' }))
+  })
+
   it('keeps the originals and says so when the compress left something out', async () => {
     const deps = makeDeps()
-    await removeCompressedSources(compressProps(), completed({ filesSkipped: 3 }), deps)
+    await removeCompressedSources(compressProps(), completed({ filesSkipped: 3 }), 'op-compress', deps)
 
     expect(deps.keptOriginals).toHaveBeenCalledWith({ kind: 'keep', reason: 'leftOut', skipped: 3 })
     expect(deps.startTrash).not.toHaveBeenCalled()
@@ -252,7 +273,7 @@ describe('removeCompressedSources', () => {
 
   it('does nothing at all for an ordinary compress', async () => {
     const deps = makeDeps()
-    await removeCompressedSources(compressProps({ compressMovesSources: false }), completed(), deps)
+    await removeCompressedSources(compressProps({ compressMovesSources: false }), completed(), 'op-compress', deps)
 
     expect(deps.cloudRouting).not.toHaveBeenCalled()
     expect(deps.startTrash).not.toHaveBeenCalled()

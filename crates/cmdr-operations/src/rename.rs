@@ -650,6 +650,7 @@ async fn route_archive_rename(
         skipped_count: 0,
         // No scan preview: nothing walked a tree to plan this edit.
         preview_id: None,
+        packed_by: None,
     };
     engine
         .archive_edit_start(events, request, 200)

@@ -176,6 +176,18 @@ describe('dispatchTransferOperation: a compress that moves its sources', () => {
     expect(vi.mocked(compressFiles).mock.calls[0]?.[4]).toMatchObject({ conflictResolution: 'rename' })
   })
 
+  it('asks the backend to remember the originals, and an ordinary compress not to', async () => {
+    await dispatchTransferOperation(makeConfig({ operationType: 'compress', compressMovesSources: true }))
+    await dispatchTransferOperation(makeConfig({ operationType: 'compress' }))
+    const remembered = vi.mocked(compressFiles).mock.calls.map((call) => call[4]?.rememberOriginals)
+    expect(remembered).toEqual([true, false])
+  })
+
+  it('names the compress on the delete of its originals', async () => {
+    await dispatchTransferOperation(makeConfig({ operationType: 'delete', packedBy: 'op-compress' }))
+    expect(vi.mocked(deleteFiles).mock.calls[0]?.[1]).toMatchObject({ packedBy: 'op-compress' })
+  })
+
   it('keeps the fixed overwrite policy for an ordinary compress', async () => {
     await dispatchTransferOperation(makeConfig({ operationType: 'compress' }))
     expect(vi.mocked(compressFiles).mock.calls[0]?.[4]).toMatchObject({ conflictResolution: 'overwrite' })

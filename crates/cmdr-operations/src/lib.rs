@@ -142,6 +142,7 @@ mod operation_intent;
 mod outage_slot;
 #[cfg(not(target_family = "wasm"))]
 mod overwrite;
+mod packed_originals;
 mod placed_entries;
 mod preflight;
 #[cfg(test)]
@@ -428,6 +429,8 @@ pub(crate) struct EngineStores {
     /// The background passes finishing what stopped transfers couldn't clean
     /// up at once, and the quit's switch for them.
     leftover_cleanups: transfer::leftover_cleanup::LeftoverCleanups,
+    /// What finished compresses packed, for the delete of their originals.
+    packed_originals: packed_originals::PackedOriginalsStore,
 }
 
 impl EngineStores {
@@ -440,7 +443,13 @@ impl EngineStores {
             outages: Arc::new(transfer::volume_outage::Outages::new()),
             probes: Arc::new(transfer::transfer_probe::Probes::new()),
             leftover_cleanups: transfer::leftover_cleanup::LeftoverCleanups::new(),
+            packed_originals: packed_originals::PackedOriginalsStore::default(),
         }
+    }
+
+    /// What finished compresses packed (`packed_originals.rs`).
+    pub(crate) fn packed_originals(&self) -> &packed_originals::PackedOriginalsStore {
+        &self.packed_originals
     }
 
     /// The background cleanup passes of stopped transfers.

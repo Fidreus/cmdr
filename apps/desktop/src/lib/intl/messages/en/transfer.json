@@ -149,6 +149,18 @@
     "screenshot": "toast-transfer-complete.png",
     "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast: a move to trash or a delete, a compress, some files skipped, or files that appeared during a move."
   },
+  "transfer.unprovenDuringMove": "{countText} {count, plural, one {item} other {items}} {count, plural, one {stays} other {stay}} in {scope, select, manyFolders {{folderName} and other source folders} other {{folderName}}}: Cmdr couldn’t tell whether {count, plural, one {it} other {they}} changed during the move.",
+  "@transfer.unprovenDuringMove": {
+    "description": "Sentence in the toast after the user chose \"Move into the archive\" when compressing, where the originals get deleted for good (no trash). Cmdr keeps any original that may have changed since it went into the archive, because the archive might hold an older version. This one is for files where nothing could show a change, such as on a phone that reports no file dates. Nothing went wrong and nothing is lost, so keep it calm. Can stand alone, or follow \"Delete complete: 5 files\" and transfer.changedDuringMove in the same toast; use the same words for \"changed during the move\" as there.",
+    "placeholders": {
+      "countText": "number of items kept in the source, ready to drop into the sentence (e.g. 1,234)",
+      "count": "the same number of items (decides singular or plural for the noun, the verb, and the pronoun)",
+      "scope": "\"manyFolders\" when several of the source folders kept something, so only the first is named; anything else means one folder kept something",
+      "folderName": "the name of the folder (or the archive) the items are in, e.g. Work (a name, not a path)"
+    },
+    "screenshot": "toast-transfer-complete.png",
+    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast: a move to trash or a delete, a compress, some files skipped, or files that appeared during a move."
+  },
   "transfer.durabilityUnconfirmed": "Cmdr couldn’t confirm the copies are fully written to {volumeName}. If the drive was unplugged or is failing, check them before you rely on them.",
   "@transfer.durabilityUnconfirmed": {
     "description": "Warning shown in its own pop-up notice (toast) right after a copy finishes, when Cmdr's last step, asking the drive to confirm everything is physically written, didn't get a confirmation. Every file arrived, but they might not survive the drive being unplugged or losing power. Calm and honest: it doesn't say anything was lost. \"Cmdr\" is the product name. Avoid the words \"error\" and \"failed\". Stays on screen until the person closes it.",

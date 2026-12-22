@@ -22,6 +22,7 @@ use super::super::types::{
 };
 use super::super::{journal, scan_bridge};
 use super::already_gone::{self, AlreadyGoneSink};
+use super::packed_sweep::delete_packed_originals;
 use super::volume_walker::delete_volume_files_with_progress_probed;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::LaneKey;
@@ -137,7 +138,8 @@ async fn drive_volume_delete(op: DeferredDelete) {
         Arc::clone(&events),
         operation_id.to_string(),
         WriteOperationType::Delete,
-        Some(volume_id.clone()),
+        // The local disk's id is no volume to settle (a compress's originals can be on it).
+        (volume_id != cmdr_fs::volume::DEFAULT_VOLUME_ID).then(|| volume_id.clone()),
     );
 
     // Wait out the confirming dialog's scan before journaling or touching the
@@ -234,9 +236,18 @@ async fn run_volume_delete(
         return ExecutionStatus::Done;
     };
 
-    match delete_volume_files_with_progress_probed(volume, volume_id, events, op_id, state, &sources, config, &probed)
-        .await
-    {
+    let deleted = match &config.packed_by {
+        // A compress's originals: only what it packed, while it's still that. A dry
+        // run removes nothing, so it scans like any other.
+        Some(packed_by) if !config.dry_run => {
+            delete_packed_originals(&volume, volume_id, events, op_id, state, &sources, packed_by).await
+        }
+        _ => {
+            delete_volume_files_with_progress_probed(volume, volume_id, events, op_id, state, &sources, config, &probed)
+                .await
+        }
+    };
+    match deleted {
         Ok(()) => ExecutionStatus::Done,
         Err(ref error) if matches!(error, WriteOperationError::Cancelled { .. }) => ExecutionStatus::Canceled,
         Err(error) => {

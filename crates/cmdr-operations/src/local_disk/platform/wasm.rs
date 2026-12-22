@@ -14,6 +14,11 @@ pub(crate) fn mode_of(permissions: &std::fs::Permissions) -> u32 {
     if permissions.readonly() { 0o444 } else { 0o644 }
 }
 
+/// `std` reads no change time here.
+pub(crate) fn change_time(_metadata: &std::fs::Metadata) -> Option<(i64, i64)> {
+    None
+}
+
 pub(crate) fn set_mode(_path: &Path, _mode: u32) -> std::io::Result<()> {
     Err(no_local_disk())
 }

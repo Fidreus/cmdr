@@ -289,6 +289,9 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   spelling is replaced under its stored name, several matches are ambiguous and refused, and a new name uses the
   backend's preferred spelling.
 
+  When the compress will move its sources (`remember_originals`), the walk also stamps each file and folder it plans,
+  for the permanent delete that may follow: `../delete/DETAILS.md` § "Originals a compress packed".
+
   Two selected sources with the same top-level name are a collision inside the fresh plan, not an unconditional
   preflight refusal. Skip retains the first, Rename numbers the later source, Overwrite replaces the first plan, and the
   conditional policies compare the two source metadata records. Stop uses the registered operation's conflict slot,

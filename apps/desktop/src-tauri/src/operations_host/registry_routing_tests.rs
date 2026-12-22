@@ -471,6 +471,7 @@ mod an_open_listing_inside_the_zip {
             summary: OperationSummaryText::default(),
             skipped_count: 0,
             preview_id: None,
+            packed_by: None,
         };
 
         cmdr_operations::testing::archive_edit_start(

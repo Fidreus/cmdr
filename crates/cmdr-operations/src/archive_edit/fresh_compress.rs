@@ -14,6 +14,7 @@ use cmdr_archive::mutator::{MutationHooks, MutationProgress};
 use super::super::OperationEventSink;
 use super::super::Operations;
 use super::super::manager::{ManagedTaskGuard, OperationDescriptor, OperationSummaryText};
+use super::super::packed_originals::{PackedOriginals, stamp_source_archive};
 use super::super::scratch_dir::ScratchDir;
 use super::super::state::{WriteOperationState, WriteSettledGuard};
 use super::super::summary::volume_items_at;
@@ -34,6 +35,7 @@ use super::fresh_publish::{Published, Target, publish_stage};
 use super::fresh_rows::CompressRows;
 use super::fresh_validate::{ExpectedIndex, check_entry_names, validate_stage};
 use super::outage_wait::{Next, StepError, wait_out};
+use super::routing::archive_and_inner;
 use cmdr_fs::volume::{
     BackendKind, LaneKey, MutationEvent, StreamLength, StreamWriteProgress, Volume, VolumeError, VolumeReadStream,
     WriteMode,
@@ -144,7 +146,13 @@ pub(super) async fn start(
             .with_journal_volumes(source_volume_id.clone(), parent_volume_id.clone())
             .leaving_out(os_junk)
             .answering(answers)
-            .leaving_out_protected(),
+            .leaving_out_protected()
+            .recording_originals(
+                settings
+                    .remember_originals_on
+                    .is_some()
+                    .then(|| PackedOriginals::starting_on(&*source_volume, os_junk)),
+            ),
     );
     let mut lanes = vec![source_volume.lane_key(), dest_lane];
     lanes.dedup();
@@ -252,6 +260,9 @@ pub(super) async fn start(
                 Err(EditError::Cancelled) => ExecutionStatus::Canceled,
                 Err(EditError::Op(_)) => ExecutionStatus::Failed,
             };
+            if outcome.is_ok() {
+                super::super::packed_originals::keep_record(&state, op_id.as_str());
+            }
             let skipped = outcome.as_ref().map_or(0, |count| *count);
             let final_progress = hooks.latest_progress();
             if execution_status == ExecutionStatus::Done {
@@ -335,6 +346,7 @@ async fn run(
     operation_id: &str,
 ) -> Result<usize, EditError> {
     let report_walk = |tick: PlanProgress<'_>| hooks.emit_scan_progress(tick, Some(tick.current_dir), false);
+    stamp_archive_holding_the_sources(&state, settings.remember_originals_on.as_deref(), &source_paths).await;
     let plan = plan_sources(
         &source_volume,
         &source_paths,
@@ -427,6 +439,26 @@ async fn run(
         produce_via_spool(&plan, &target, &state, &hooks, &runs).await?;
     }
     Ok(plan.skipped)
+}
+
+/// Sources INSIDE a zip change only when that zip does, so a compress that
+/// remembers its originals stamps the zip too, before its walk reads anything.
+async fn stamp_archive_holding_the_sources(
+    state: &WriteOperationState,
+    source_volume_id: Option<&str>,
+    source_paths: &[AppPathBuf],
+) {
+    let (Some(volume_id), Some(first)) = (source_volume_id, source_paths.first()) else {
+        return;
+    };
+    let volumes = state.scope().host().volumes();
+    if volumes.path_is_inside_archive(volume_id, first).await
+        && let Some((archive, _)) = archive_and_inner(first)
+        // Plain `get`: the `.zip` file itself is a plain file on its parent drive.
+        && let Some(parent) = volumes.get(volume_id)
+    {
+        stamp_source_archive(state, &*parent, archive).await;
+    }
 }
 
 /// Generates the archive straight into a tracked stage on the destination,

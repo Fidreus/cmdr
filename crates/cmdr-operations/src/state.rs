@@ -258,6 +258,9 @@ pub struct WriteOperationState {
     /// moved still holds. `Include` for everything but a copy, move, or
     /// compress the person asked to skip them.
     pub(crate) os_junk: cmdr_fs::os_junk_files::OsJunkFiles,
+    /// What a compress that moves its sources packed, filled by its planning walk
+    /// ([`super::packed_originals`]). `None` for every other operation.
+    pub(crate) packed_originals: std::sync::Mutex<Option<super::packed_originals::PackedOriginals>>,
     /// What it answers by itself, nobody being there to ask (`state/answers.rs`).
     pub(crate) answers: Option<super::types::StartAnswers>,
     /// The byte budget `answers` set, counted across every read of this operation.
@@ -404,6 +407,7 @@ impl WriteOperationState {
             expected_targets: None,
             conflict_policy: super::conflict_policy_cell::ConflictPolicyCell::default(),
             os_junk: cmdr_fs::os_junk_files::OsJunkFiles::Include,
+            packed_originals: std::sync::Mutex::new(None),
             answers: None,
             budget: None,
             protected: None,
@@ -598,6 +602,13 @@ impl WriteOperationState {
     /// [`os_junk`](Self::os_junk)). Chained before wrapping the state in an `Arc`.
     pub(crate) fn leaving_out(mut self, os_junk: cmdr_fs::os_junk_files::OsJunkFiles) -> Self {
         self.os_junk = os_junk;
+        self
+    }
+
+    /// Keep a record of what this compress packs, for the delete of its originals.
+    /// Chained before wrapping the state in an `Arc`.
+    pub(crate) fn recording_originals(mut self, record: Option<super::packed_originals::PackedOriginals>) -> Self {
+        self.packed_originals = std::sync::Mutex::new(record);
         self
     }
 

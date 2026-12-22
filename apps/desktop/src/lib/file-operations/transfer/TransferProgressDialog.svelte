@@ -110,6 +110,8 @@
         compressEncryptFilenames?: boolean
         /** Compress only: "Move into the archive", which changes the inner-conflict policy the dispatch sends. */
         compressMovesSources?: boolean
+        /** The compress whose originals this deletes, so the ones that changed since stay. */
+        packedBy?: string
         /** Per-item sizes for trash progress (from scan or drive index, optional) */
         itemSizes?: number[]
         /** Started only: the top-level files and folders among `sourcePaths`, so the
@@ -168,6 +170,7 @@
         compressPassword,
         compressEncryptFilenames,
         compressMovesSources,
+        packedBy,
         itemSizes,
         fileCount,
         folderCount,
@@ -283,6 +286,7 @@
         compressPassword,
         compressEncryptFilenames,
         compressMovesSources,
+        packedBy,
         itemSizes,
         fileCount,
         folderCount,

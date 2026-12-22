@@ -76,6 +76,9 @@ export interface TransferDispatchConfig {
   compressEncryptFilenames?: boolean
   /** Compress only: the originals go once the archive is in place (`compress-move-sources.ts`). */
   compressMovesSources?: boolean
+  /** Delete only: the compress whose originals these are. The backend keeps the ones that
+   *  changed since it packed them. */
+  packedBy?: string
   /** Per-item sizes for trash progress (from scan or drive index). */
   itemSizes?: number[]
   /** Who triggered this operation: `user` for a person's own action, `aiClient` or `agent` for a
@@ -221,7 +224,7 @@ function startInPlaceOperation(
   if (config.operationType === 'delete') {
     return deleteFiles(
       config.sourcePaths,
-      { progressIntervalMs, previewId: config.previewId, sourceKinds },
+      { progressIntervalMs, previewId: config.previewId, sourceKinds, packedBy: config.packedBy },
       config.sourceVolumeId,
       config.initiator,
     )
@@ -342,6 +345,7 @@ function dispatchCompress(
       previewId: config.previewId,
       compressionLevel,
       osJunkFiles,
+      rememberOriginals: config.compressMovesSources ?? false,
     },
     config.compressPassword
       ? { password: config.compressPassword, ...(config.compressEncryptFilenames ? { encryptFilenames: true } : {}) }

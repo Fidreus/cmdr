@@ -221,6 +221,9 @@ export interface TransferProgressPropsData {
   /** Compress only: "Move into the archive". The originals go through the ordinary delete
    *  flow once the archive is written and checked (`compress-move-sources.ts`). */
   compressMovesSources?: boolean
+  /** Set on the delete (or trash) of a moving compress's originals: that compress's operation
+   *  id. A permanent delete then keeps every original that changed since it was packed. */
+  packedBy?: string
   /** Top-level files the operation will transfer (for the completion toast's per-type
    *  split). Supplied by F5/F6 (real selection counts), drag-and-drop, and clipboard
    *  paste (each from a top-level kind probe). Absent only when the split is unknown
@@ -471,6 +474,8 @@ export interface DeleteDialogPropsData {
   /** It follows work that finished on its own ("Move into the archive"), so it can land under
    *  someone typing: the same arming as `guard`, naming nobody (`ModalDialog`). */
   opensOnItsOwn?: boolean
+  /** The compress whose originals these are (`TransferProgressPropsData.packedBy`). */
+  packedBy?: string
 }
 
 export interface DialogStateDeps {

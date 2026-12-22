@@ -70,6 +70,7 @@ impl Operations {
                     &volume_id_str,
                     config.progress_interval_ms,
                     config.preview_id.clone(),
+                    config.packed_by.clone(),
                 )
                 .await;
         }
@@ -81,8 +82,10 @@ impl Operations {
             return Err(routed_transfer_refusal(&routed, ReadOnlySide::Source));
         }
 
+        // A compress's originals always take the volume route, a local disk's too: the
+        // sweep that vouches for each file runs there (`delete/packed_sweep.rs`).
         #[cfg(not(target_family = "wasm"))]
-        if self.host().volumes().local_disk(&volume_id_str).is_some() {
+        if config.packed_by.is_none() && self.host().volumes().local_disk(&volume_id_str).is_some() {
             // The native engine's one crossing (`wire_paths::start_native`): `x/link/` names the
             // link, ❌ never its target, so the delete never empties it.
             let sources = start_natives(&typed_sources)?;

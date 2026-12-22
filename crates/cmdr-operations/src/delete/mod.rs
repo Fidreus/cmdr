@@ -12,6 +12,7 @@ pub(crate) mod already_gone;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) mod cloud_trash;
 mod outage;
+mod packed_sweep;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) mod trash;
 pub(crate) mod trash_routing;
@@ -76,6 +77,9 @@ mod refused_progress_tests;
 /// The volume delete's scan refuses a climbing row and deletes a `foo\..` file as one name.
 #[cfg(test)]
 mod listed_row_tests;
+/// The delete of a compress's originals keeps what changed since it read them.
+#[cfg(test)]
+mod packed_sweep_tests;
 #[cfg(all(test, target_os = "macos"))]
 mod real_image;
 #[cfg(test)]

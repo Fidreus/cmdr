@@ -370,6 +370,10 @@ pub struct AppearedDuringMove {
     /// How many originals changed after their copy started and stayed behind.
     /// The destination holds the version the copy read.
     pub changed_count: u32,
+    /// How many originals stayed because nothing could show whether they
+    /// changed (a phone that reports no dates). Only the delete of a compress's
+    /// originals counts these; a move leaves it 0.
+    pub unproven_count: u32,
     /// The name (not the path) of the source folder holding them, for the
     /// sentence: a folder source's own name, a file source's parent's. When
     /// several sources kept something, the first one's.

@@ -10,17 +10,20 @@ use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use super::super::OperationEventSink;
 use super::super::manager::{ManagedTaskGuard, OperationDescriptor, OperationSummaryText};
-use super::super::state::WriteSettledGuard;
-use super::super::types::ReadOnlySide;
+use super::super::packed_originals::{Verdict, judge_source_archive};
+use super::super::state::{WriteOperationState, WriteSettledGuard};
+use super::super::transfer::left_in_source::LeftInSource;
+use super::super::types::{AppearedDuringMove, ReadOnlySide};
 use super::super::types::{WriteOperationError, WriteOperationStartResult, WriteOperationType};
 use super::edit_error::EditError;
 use super::engine::{EditLeftovers, MutatorHooks, emit_archive_terminal, run_managed_edit, to_write_error};
 use super::routing::{archive_and_inner, ensure_archive_writable, normalize_inner_path, read_only_error};
-use crate::transfer::volume::failed_path_text;
+use crate::transfer::volume::{failed_path_text, leftover_folder_name};
 use cmdr_archive::mutator::{self, Changeset, MutationError};
 use cmdr_fs::volume::LaneKey;
 
@@ -47,6 +50,85 @@ pub struct ArchiveEditRequest {
     /// planned, so the wait buys no reuse — it buys the preview an OWNER, so an
     /// abandoned walk stops instead of finishing for nobody.
     pub preview_id: Option<String>,
+    /// The compress whose originals this delete removes (`WriteOperationConfig::packed_by`):
+    /// the edit runs only while the archive is still the one that compress read.
+    pub packed_by: Option<String>,
+}
+
+/// The originals a compress read from inside an archive, whose delete is an edit
+/// of that archive: they go only while the archive is still the one it read.
+#[derive(Clone)]
+struct OriginalsInArchive {
+    state: Arc<WriteOperationState>,
+    parent_volume_id: String,
+    archive: AppPathBuf,
+    packed_by: String,
+    /// Set when the archive wasn't, so its entries stayed.
+    kept: Arc<AtomicBool>,
+}
+
+impl OriginalsInArchive {
+    fn of(
+        state: &Arc<WriteOperationState>,
+        parent_volume_id: &str,
+        archive: &AppPathBuf,
+        packed_by: Option<String>,
+    ) -> Option<Self> {
+        Some(Self {
+            state: Arc::clone(state),
+            parent_volume_id: parent_volume_id.to_string(),
+            archive: archive.clone(),
+            packed_by: packed_by?,
+            kept: Arc::new(AtomicBool::new(false)),
+        })
+    }
+
+    /// Asked on the edit's blocking thread, which waits for the answer. An answer
+    /// that can't come keeps the entries.
+    fn still_as_packed(&self) -> bool {
+        // The browser build has no thread to wait on.
+        let still = !cfg!(target_family = "wasm") && {
+            let (answer, asked) = tokio::sync::oneshot::channel();
+            let this = self.clone();
+            self.state.scope().host().runtime().spawn(async move {
+                // Nobody waiting means the edit is gone, and nothing gets deleted.
+                let _ = answer.send(this.judge().await);
+            });
+            asked.blocking_recv().is_ok_and(|verdict| verdict == Verdict::Unchanged)
+        };
+        self.kept.store(!still, Ordering::Relaxed);
+        still
+    }
+
+    async fn judge(&self) -> Verdict {
+        let scope = self.state.scope();
+        // Plain `get`: the `.zip` file itself is a plain file on its parent drive.
+        let parent = scope.host().volumes().get(&self.parent_volume_id);
+        let packed = scope.stores().packed_originals().of(&self.packed_by);
+        match (parent, packed) {
+            (Some(parent), Some(packed)) => judge_source_archive(&self.state, &*parent, &packed, &self.archive).await,
+            _ => Verdict::Unproven,
+        }
+    }
+
+    fn kept(&self) -> bool {
+        self.kept.load(Ordering::Relaxed)
+    }
+
+    /// What the completion says stayed: all `count` of them, unproven, since a
+    /// changed archive doesn't say which entries changed.
+    fn left(&self, count: usize) -> Option<AppearedDuringMove> {
+        self.release();
+        let mut left = LeftInSource::default();
+        // Past 4 billion entries the sentence's number is off, and nothing else.
+        let count = u32::try_from(count).unwrap_or(u32::MAX);
+        left.note_packed(leftover_folder_name(&self.archive, true), 0, 0, count);
+        left.appeared_during_move()
+    }
+
+    fn release(&self) {
+        self.state.scope().stores().packed_originals().release(&self.packed_by);
+    }
 }
 
 impl crate::Operations {
@@ -61,6 +143,7 @@ impl crate::Operations {
         parent_volume_id: &str,
         progress_interval_ms: u64,
         preview_id: Option<String>,
+        packed_by: Option<String>,
     ) -> Result<WriteOperationStartResult, WriteOperationError> {
         let first = sources.first().ok_or_else(|| WriteOperationError::IoError {
             path: String::new(),
@@ -103,6 +186,7 @@ impl crate::Operations {
             },
             skipped_count: 0,
             preview_id,
+            packed_by,
         };
         self.archive_edit_start(events, request, progress_interval_ms).await
     }
@@ -152,6 +236,7 @@ impl crate::Operations {
             parent_volume_id,
             changeset,
             skipped_count,
+            packed_by,
             ..
         } = request;
 
@@ -198,12 +283,22 @@ impl crate::Operations {
                 ));
 
                 let hooks_for_blocking = Arc::clone(&hooks);
+                let originals = OriginalsInArchive::of(&state, &parent_volume_id, &archive_path, packed_by);
+                let originals_for_blocking = originals.clone();
+                let entries_to_delete = changeset.deletes.len();
                 let result = run_managed_edit(
                     &parent_volume_id,
                     archive_path.clone(),
                     Arc::clone(&state),
                     hooks.remote_commit(),
                     move |working: &Path| {
+                        // Here, ❌ not before the edit starts: a remote archive's pull can
+                        // take minutes, and this is the last moment before the entries go.
+                        if let Some(originals) = &originals_for_blocking
+                            && !originals.still_as_packed()
+                        {
+                            return Err(EditError::Cancelled);
+                        }
                         mutator::apply(working, &changeset, &*hooks_for_blocking).map_err(|e| match e {
                             MutationError::Cancelled => EditError::Cancelled,
                             other => EditError::Op(to_write_error(working, other)),
@@ -213,13 +308,24 @@ impl crate::Operations {
                 .await;
 
                 let final_progress = hooks.latest_progress();
+                let (result, left) = match originals {
+                    // Not a cancel: the archive changed, so its entries stay and the op says so.
+                    Some(originals) if originals.kept() => (Ok(()), originals.left(entries_to_delete)),
+                    Some(originals) => {
+                        if result.is_ok() {
+                            originals.release();
+                        }
+                        (result, None)
+                    }
+                    None => (result, None),
+                };
                 emit_archive_terminal(
                     events.as_ref(),
                     op_id.as_str(),
                     WriteOperationType::ArchiveEdit,
                     result,
                     skipped_count,
-                    EditLeftovers::of(&state, &parent_volume_id, None),
+                    EditLeftovers::of(&state, &parent_volume_id, left),
                     &final_progress,
                 );
 

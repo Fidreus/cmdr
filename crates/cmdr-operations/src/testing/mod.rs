@@ -250,7 +250,14 @@ pub async fn route_archive_delete(
     preview_id: Option<String>,
 ) -> Result<WriteOperationStartResult, WriteOperationError> {
     engine
-        .route_archive_delete(events, sources, parent_volume_id, progress_interval_ms, preview_id)
+        .route_archive_delete(
+            events,
+            sources,
+            parent_volume_id,
+            progress_interval_ms,
+            preview_id,
+            None,
+        )
         .await
 }
 

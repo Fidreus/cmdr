@@ -91,7 +91,7 @@ export interface TransferCompleteToastInput {
 
 /** Composes the copy/move/trash/delete completion toast from catalog keys. */
 export function composeTransferCompleteToast(input: TransferCompleteToastInput): string {
-  const toast = withLeftBehind(composeOutcome(input), input.appearedDuringMove)
+  const toast = joinSentences([composeOutcome(input), ...leftBehindInCompletion(input)])
   return withLockedKept(withMetadataLeftBehind(toast, input.metadataLeftBehind), input.lockedKept)
 }
 
@@ -105,6 +105,9 @@ export interface CompletionToastPlan {
   /** A copy whose files aren't confirmed on the disk, or `null`. Raised whatever the dialog does:
    *  the done state doesn't say it. */
   durability: string | null
+  /** What a "Move into the archive" delete kept because it changed, or may have, since the archive
+   *  was made, or `null`. Raised whatever the dialog does, for the same reason. */
+  kept: string | null
 }
 
 /** Where a completion lands: what else on screen already says it, and what the person asked for. */
@@ -136,6 +139,7 @@ export function planCompletionToasts(
   const durability = composeDurabilityUnconfirmedToast(input.durabilityUnconfirmed)
   const allSkipped = input.filesSkipped > 0 && input.filesSkipped === input.filesProcessed
   const level: NonErrorToastLevel = refused !== null || durability !== null ? 'warn' : allSkipped ? 'info' : 'success'
+  const kept = composeKeptOriginalsToast(input)
   const saysOnlyCounts = !completionToastCarriesMore(input)
   const quiet =
     (keptOpen && saysOnlyCounts) ||
@@ -143,14 +147,32 @@ export function planCompletionToasts(
       level === 'success' &&
       saysOnlyCounts &&
       attributeSkipSentences(input.attributeSkips).length === 0) ||
-    everyItemWasAlreadyGone(input.alreadyGone)
+    nothingWent(input, kept)
   return {
     message: quiet ? null : composeTransferCompleteToast(input),
     level,
     // The done state says what stayed, but it can't offer Finder, so that toast still speaks.
     refused: keptOpen && !offersAskFinder(input.refused?.finderMayTrash) ? null : refused,
     durability,
+    kept,
   }
+}
+
+/** A "Move into the archive" delete that kept originals which changed, or may have, since the
+ *  archive was made (`crates/cmdr-operations/src/delete/packed_sweep.rs`). */
+function composeKeptOriginalsToast(
+  input: Pick<TransferCompleteToastInput, 'operationType' | 'appearedDuringMove'>,
+): string | null {
+  const sentences = input.operationType === 'delete' ? leftBehindSentences(input.appearedDuringMove) : []
+  return sentences.length > 0 ? joinSentences(sentences) : null
+}
+
+/** Whether the count would be a zero another toast explains: every item stayed, or was already gone. */
+function nothingWent(
+  input: Pick<TransferCompleteToastInput, 'filesProcessed' | 'alreadyGone'>,
+  kept: string | null,
+): boolean {
+  return (kept !== null && input.filesProcessed === 0) || everyItemWasAlreadyGone(input.alreadyGone)
 }
 
 /** A delete or trash that found every one of its items already gone: nothing left for it to do. */
@@ -164,12 +186,11 @@ function everyItemWasAlreadyGone(alreadyGone: AlreadyGone | null | undefined): b
  * state says the counts and the skips, never these, so a toast carrying one still has to speak.
  */
 function completionToastCarriesMore(
-  input: Pick<TransferCompleteToastInput, 'appearedDuringMove' | 'metadataLeftBehind' | 'lockedKept'>,
+  input: Pick<TransferCompleteToastInput, 'operationType' | 'appearedDuringMove' | 'metadataLeftBehind' | 'lockedKept'>,
 ): boolean {
-  const { appearedDuringMove, metadataLeftBehind, lockedKept } = input
+  const { metadataLeftBehind, lockedKept } = input
   return (
-    (appearedDuringMove?.itemCount ?? 0) > 0 ||
-    (appearedDuringMove?.changedCount ?? 0) > 0 ||
+    leftBehindInCompletion(input).length > 0 ||
     (metadataLeftBehind?.classes.length ?? 0) > 0 ||
     (lockedKept?.skipped ?? 0) > 0 ||
     (lockedKept?.systemLocked ?? 0) > 0
@@ -245,11 +266,19 @@ export function composeDurabilityUnconfirmedToast(
     : tString('transfer.durabilityUnconfirmedUnnamed')
 }
 
-/** Appends what the move left in the source, when it left anything: what appeared there, then what changed. */
-function withLeftBehind(toast: string, left: AppearedDuringMove | null | undefined): string {
-  if (!left) return toast
+/** The completion's own sentences about what stayed. A delete says them in a toast of its own
+ *  (`composeKeptOriginalsToast`), so its completion is counts alone. */
+function leftBehindInCompletion(
+  input: Pick<TransferCompleteToastInput, 'operationType' | 'appearedDuringMove'>,
+): string[] {
+  return input.operationType === 'delete' ? [] : leftBehindSentences(input.appearedDuringMove)
+}
+
+/** What a move left in the source, a sentence per kind: what appeared there, what changed, then what may have. */
+function leftBehindSentences(left: AppearedDuringMove | null | undefined): string[] {
+  if (!left) return []
   const where = { scope: left.folderCount > 1 ? 'manyFolders' : 'oneFolder', folderName: left.folderName }
-  const sentences = [toast]
+  const sentences: string[] = []
   if (left.itemCount > 0) {
     sentences.push(
       tString('transfer.appearedDuringMove', {
@@ -268,7 +297,16 @@ function withLeftBehind(toast: string, left: AppearedDuringMove | null | undefin
       }),
     )
   }
-  return sentences.join(' ')
+  if (left.unprovenCount > 0) {
+    sentences.push(
+      tString('transfer.unprovenDuringMove', {
+        ...where,
+        countText: formatNumber(left.unprovenCount),
+        count: left.unprovenCount,
+      }),
+    )
+  }
+  return sentences
 }
 
 /** Compress's sentence: the items packed, split by kind when both counts are known. */

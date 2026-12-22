@@ -220,6 +220,18 @@ describe('a foreground compress that moves its sources', () => {
     expect(dialogs.deleteDialogProps).toMatchObject({ sourcePaths: SOURCES, isPermanent: true, supportsTrash: false })
   })
 
+  it('names the compress on the confirmed permanent delete, so originals that changed since stay', async () => {
+    volumes.list = [{ id: 'root', supportsTrash: false } as VolumeInfo]
+    setForegroundOperationId('op-compress')
+    const dialogs = makeState()
+    confirmInForeground(dialogs)
+    dialogs.handleTransferComplete(completed())
+    await settle()
+    dialogs.handleDeleteConfirm(null, true)
+
+    expect(dialogs.transferProgressProps).toMatchObject({ operationType: 'delete', packedBy: 'op-compress' })
+  })
+
   it('takes the delete confirmation, permanent and saying why, when the trash is turned off in Settings', async () => {
     vi.mocked(getSetting).mockImplementation((key: string) => (key === 'fileOperations.useTrash' ? false : 200))
     const dialogs = makeState()

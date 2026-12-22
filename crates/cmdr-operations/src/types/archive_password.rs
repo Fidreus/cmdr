@@ -83,6 +83,9 @@ pub(crate) struct CompressSettings {
     pub(crate) level: Option<i64>,
     /// `None` writes an unencrypted archive.
     pub(crate) encryption: Option<CompressEncryption>,
+    /// The id of the volume the sources are on, when the compress remembers what
+    /// it packed (`packed_originals.rs`); `None` keeps no record.
+    pub(crate) remember_originals_on: Option<String>,
 }
 
 impl CompressSettings {
@@ -120,6 +123,7 @@ mod tests {
                 password: ArchivePassword::new("test-secret-12345678".into()).expect("non-empty"),
                 encrypt_filenames: false,
             }),
+            remember_originals_on: None,
         };
         let printed = format!("{settings:?}");
         assert!(!printed.contains("test-secret-12345678"), "{printed}");
