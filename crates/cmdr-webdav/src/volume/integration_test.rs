@@ -468,6 +468,80 @@ async fn a_streamed_write_lands_byte_exact_and_leaves_no_temp_sibling() {
     clean(&volume, &dir).await;
 }
 
+/// `mod_dav` takes a body of unknown length and stores every byte of it, an
+/// empty one included, and the volume goes on counting it as a server that does.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
+async fn an_upload_of_unknown_length_lands_byte_exact() {
+    let (volume, dir) = stock_with_scratch().await;
+    for (name, len) in [("empty.bin", 0), ("big.bin", 3 * 1024 * 1024 + 11)] {
+        let path = child(&dir, name);
+        let bytes = fixture_large_bytes(len);
+        let written = volume
+            .write_from_stream(
+                &path,
+                WriteMode::CreateOrReplace,
+                StreamLength::Unknown,
+                source(bytes.clone()),
+                &|_| ControlFlow::Continue(()),
+            )
+            .await
+            .expect(FIXTURE);
+        assert_eq!(written.bytes, len as u64, "{name}");
+        assert_same_bytes(&read_whole(&volume, &path).await, &bytes, name);
+    }
+    assert!(volume.supports_unknown_length_writes(), "the server took both");
+    clean(&volume, &dir).await;
+}
+
+/// A source whose tail doesn't read: `bytes`, slowly enough to be on the wire,
+/// then a failure.
+struct FailsAtItsEnd(Box<dyn VolumeReadStream>);
+
+impl VolumeReadStream for FailsAtItsEnd {
+    fn next_chunk(&mut self) -> Pin<Box<dyn Future<Output = Option<Result<Vec<u8>, VolumeError>>> + Send + '_>> {
+        Box::pin(async move {
+            let next = self.0.next_chunk().await;
+            Some(next.unwrap_or_else(|| Err(VolumeError::ArchiveDamaged("the tail doesn't decode".into()))))
+        })
+    }
+    fn total_size(&self) -> StreamLength {
+        StreamLength::Unknown
+    }
+    fn bytes_read(&self) -> u64 {
+        self.0.bytes_read()
+    }
+    fn modified_at(&self) -> Option<std::time::SystemTime> {
+        None
+    }
+}
+
+/// ❗ With no length on the request, only how the body ENDS tells the server
+/// whether it has the whole file. A source that fails cuts the connection, so
+/// nothing lands, and the failure is the source's own.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
+async fn a_source_of_unknown_length_that_fails_partway_lands_nothing() {
+    let (volume, dir) = stock_with_scratch().await;
+    let path = child(&dir, "damaged.bin");
+    let slow = unhurried_source(fixture_large_bytes(1024 * 1024), 256 * 1024, Duration::from_millis(40));
+
+    let failed = volume
+        .write_from_stream(
+            &path,
+            WriteMode::CreateOrReplace,
+            StreamLength::Unknown,
+            Box::new(FailsAtItsEnd(slow)),
+            &|_| ControlFlow::Continue(()),
+        )
+        .await;
+
+    assert!(matches!(failed, Err(VolumeError::ArchiveDamaged(_))), "{failed:?}");
+    assert!(!volume.exists(&path).await, "a prefix must never pass for the file");
+    assert!(volume.supports_unknown_length_writes(), "the server did nothing wrong");
+    clean(&volume, &dir).await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
 async fn a_source_that_ends_early_never_reaches_the_users_filename() {

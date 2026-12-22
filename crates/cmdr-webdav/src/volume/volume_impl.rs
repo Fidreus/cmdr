@@ -335,17 +335,22 @@ impl Volume for WebdavVolume {
         stream: Box<dyn VolumeReadStream>,
         on_progress: &'a (dyn Fn(StreamWriteProgress) -> ControlFlow<()> + Sync),
     ) -> Pin<Box<dyn Future<Output = Result<StreamWritten, VolumeError>> + Send + 'a>> {
-        let Some(size) = length.known() else {
-            return Box::pin(async { Err(VolumeError::NotSupported) });
-        };
         Box::pin(async move {
             self.noting(
-                self.write_from_stream_impl(dest, mode, size, stream, &|bytes_written, _| {
-                    on_progress(StreamWriteProgress::new(bytes_written, StreamLength::Known(size)))
+                self.write_from_stream_impl(dest, mode, length, stream, &|bytes_written| {
+                    on_progress(StreamWriteProgress::new(bytes_written, length))
                 }),
             )
             .await
         })
+    }
+
+    /// `true` until the server has shown that it needs an upload's length, then
+    /// `false` until the next connect (`unknown_length.rs`). ❗ So it can change
+    /// between the engine's question and its write, which then answers
+    /// `LengthRequired`, like the write that found it out.
+    fn supports_unknown_length_writes(&self) -> bool {
+        self.takes_unknown_lengths()
     }
 
     fn notify_mutation<'a>(

@@ -98,6 +98,8 @@ impl VolumeError {
             // The bytes arrived and the device sat on them: a resend of the whole
             // file ends the same way (ERR-K5BBD).
             | Self::WriteNotConfirmed(_)
+            // The same stream gets the same answer; only a measured length helps.
+            | Self::LengthRequired(_)
             | Self::IoError { raw_os_error: None, .. } // nothing to classify on
             | Self::NeedsPassword { .. }
             | Self::FriendlyGit(_) => None,

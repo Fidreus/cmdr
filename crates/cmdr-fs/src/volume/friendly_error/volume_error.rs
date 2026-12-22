@@ -263,6 +263,9 @@ fn classify(err: &VolumeError, path_display: String, native: &dyn Fn() -> Option
         // Upload-only (an MTP device that never answered `SendObject`); a listing
         // never writes. Mapped defensively to the generic serious I/O reason.
         VolumeError::WriteNotConfirmed(_) => kinds::io_serious(&path_display, &raw, raw.clone()),
+        // Upload-only (a server that takes no upload of unknown length), and answered
+        // by the transfer engine itself. Mapped defensively like the one above.
+        VolumeError::LengthRequired(_) => kinds::io_serious(&path_display, &raw, raw.clone()),
         // Read-only too (a copy skips the item); a listing never reads bytes.
         VolumeError::NoContent(_) => kinds::not_supported(raw),
         // Delete-only (an S3 folder whose keys can't list); a listing never deletes.

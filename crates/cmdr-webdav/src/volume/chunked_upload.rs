@@ -5,12 +5,13 @@
 //!
 //! Each chunk is one of `writes.rs`'s streaming `PUT`s over a window of the
 //! one source stream, so the size guard, the read-ahead, progress, and cancel
-//! hold per chunk exactly as they do for a whole file. ❗ The target sees no
+//! hold per chunk exactly as they do for a whole file. A source of unknown
+//! length always goes this way, chunk after chunk until it ends, so a proxy's
+//! cap on one request can't stop a big one. ❗ The target sees no
 //! byte until the assembling `MOVE`, and every failure before it leaves the
 //! target untouched and DELETEs the uploads collection (which cancels a v2
 //! upload's backend write too).
 
-use std::ops::ControlFlow;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,8 +22,9 @@ use log::debug;
 use reqwest::Method;
 
 use super::WebdavVolume;
-use super::writes::{UploadDates, size_mismatch};
-use crate::chunking::{ChunkedUploads, chunks};
+use super::unknown_length::OnSent;
+use super::writes::{PutFailure, UploadDates, size_mismatch};
+use crate::chunking::{ChunkedUploads, chunks, open_ended_chunks};
 use crate::errors::Attempted;
 use crate::transport::{MUTATION_BUDGET, WebdavClient, method};
 
@@ -48,10 +50,18 @@ fn assembly_budget(size: u64) -> Duration {
     MUTATION_BUDGET.max(Duration::from_secs(size / SLOWEST_ASSEMBLY))
 }
 
+/// `request` with the whole file's length on it, when there is one to say.
+fn with_total(request: reqwest::RequestBuilder, length: StreamLength) -> reqwest::RequestBuilder {
+    match length {
+        StreamLength::Known(size) => request.header(OC_TOTAL_LENGTH, size),
+        StreamLength::Unknown => request,
+    }
+}
+
 impl WebdavVolume {
-    /// Uploads `stream` (exactly `size` bytes) to `target` through `uploads`.
-    /// Returns what `put_streaming` does, and like it removes whatever a
-    /// failure left behind.
+    /// Uploads `stream` to `target` through `uploads`: exactly `length` bytes of
+    /// it when that's known, to its end when it isn't. Returns what
+    /// `put_streaming` does, and like it removes whatever a failure left behind.
     #[allow(
         clippy::too_many_arguments,
         reason = "put_streaming's arguments, plus where and which dates"
@@ -61,11 +71,20 @@ impl WebdavVolume {
         client: &Arc<WebdavClient>,
         uploads: &ChunkedUploads,
         target: &str,
-        size: u64,
+        length: StreamLength,
         stream: Box<dyn VolumeReadStream>,
         dates: &UploadDates,
-        on_progress: &(dyn Fn(u64, u64) -> ControlFlow<()> + Sync),
+        on_sent: OnSent<'_>,
     ) -> Result<StreamWritten, VolumeError> {
+        let source = SharedSource::new(stream);
+        // An upload with no chunk in it has nothing to assemble, so an empty
+        // source is the plain empty `PUT` its length now says it is.
+        if length == StreamLength::Unknown && !self.ticking(source.has_more(), 0, on_sent).await?? {
+            let nothing = Box::new(source.window(0));
+            return self
+                .put_whole(client, target, StreamLength::Known(0), nothing, dates, on_sent)
+                .await;
+        }
         let id = format!("cmdr-{}", uuid::Uuid::new_v4().simple());
         #[cfg(test)]
         STARTED
@@ -83,48 +102,112 @@ impl WebdavVolume {
             .timeout(MUTATION_BUDGET);
         self.send(client, mkcol, target, Attempted::Reaching).await?;
 
-        let source = SharedSource::new(stream);
-        let mut sent = 0;
-        for (number, len) in chunks(size, self.upload_chunk_size()) {
-            let request = client
-                .request(Method::PUT, uploads.chunk(&id, number))
-                .header("Destination", destination.as_str())
-                .header(OC_TOTAL_LENGTH, size);
-            let window = Box::new(source.window(len));
-            let progress = |done: u64, _: u64| on_progress(sent + done, size);
-            if let Err(failure) = self.stream_put(client, request, target, len, window, &progress).await {
+        let sent = match self
+            .send_chunks(client, uploads, &id, target, length, &source, on_sent)
+            .await
+        {
+            Ok(sent) => sent,
+            Err(failure) => {
                 self.abandon(client, uploads, &id).await;
                 // A source that ran dry is the WHOLE file's short count, not
                 // this chunk's.
-                return Err(match source.ran_dry().await {
-                    Some(pulled) => size_mismatch(target, pulled, size),
-                    None => failure.settle(target, self.volume_id()).await,
+                return Err(match (length, source.ran_dry().await) {
+                    (StreamLength::Known(size), Some(pulled)) => size_mismatch(target, pulled, size),
+                    _ => failure.settle(target, self.volume_id()).await,
                 });
             }
-            sent += len;
-        }
+        };
         // ❗ The windows took exactly `size`; a source with bytes left over
         // promised less than it holds, and assembling would keep a prefix.
-        if let Err(e) = source.ensure_drained(target, size).await {
+        if let StreamLength::Known(size) = length
+            && let Err(e) = source.ensure_drained(target, size).await
+        {
             self.abandon(client, uploads, &id).await;
             return Err(e);
         }
 
-        let assemble = dates.on(client
-            .request(method("MOVE"), uploads.assembled(&id))
-            .header("Destination", destination.as_str())
-            .header(OC_TOTAL_LENGTH, size)
-            .timeout(assembly_budget(size)));
-        match self.send(client, assemble, target, Attempted::Reaching).await {
+        let assemble = dates.on(with_total(
+            client
+                .request(method("MOVE"), uploads.assembled(&id))
+                .header("Destination", destination.as_str()),
+            length,
+        )
+        .timeout(assembly_budget(sent)));
+        let assembled = match self.send(client, assemble, target, Attempted::Reaching).await {
             // The server deletes the uploads collection itself once it's in place.
-            Ok(response) => Ok(dates.written(size, dates.judge(&response, target))),
+            Ok(response) => response,
             Err(e) => {
                 self.abandon(client, uploads, &id).await;
                 // Whatever a half-done assembly may have left at the target.
                 self.remove_best_effort(target).await;
-                Err(e)
+                return Err(e);
             }
+        };
+        if length == StreamLength::Unknown
+            && let Err(e) = self.confirm_stored(client, target, sent, on_sent).await
+        {
+            self.remove_best_effort(target).await;
+            return Err(e);
         }
+        Ok(dates.written(sent, dates.judge(&assembled, target)))
+    }
+
+    /// `PUT`s `source` into upload `id`, chunk after chunk. Returns the bytes
+    /// sent; ❗ cleans up nothing, the collection being the caller's.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "upload_in_chunks' arguments, plus the upload they go into"
+    )]
+    async fn send_chunks(
+        &self,
+        client: &Arc<WebdavClient>,
+        uploads: &ChunkedUploads,
+        id: &str,
+        target: &str,
+        length: StreamLength,
+        source: &SharedSource,
+        on_sent: OnSent<'_>,
+    ) -> Result<u64, PutFailure> {
+        let preferred = self.upload_chunk_size();
+        let plan: Box<dyn Iterator<Item = (u32, u64)> + Send> = match length {
+            StreamLength::Known(size) => Box::new(chunks(size, preferred)),
+            StreamLength::Unknown => Box::new(open_ended_chunks(preferred)),
+        };
+        let mut sent = 0;
+        for (number, len) in plan {
+            if length == StreamLength::Unknown {
+                // ❗ Asked between chunks, with no request open: a source that
+                // ends on a chunk's boundary would otherwise cost an empty chunk,
+                // and a pause here leaves no body silent.
+                let more = self.ticking(source.has_more(), sent, on_sent).await;
+                if !more.flatten().map_err(PutFailure::Refused)? {
+                    break;
+                }
+                if number > self.upload_chunk_limit() {
+                    // Past what chunks of this size can hold. With the length
+                    // known, `chunks` makes them longer. ❌ Not `length_required`:
+                    // the server is fine with every file short of that.
+                    return Err(PutFailure::Refused(VolumeError::LengthRequired(target.to_string())));
+                }
+            }
+            let request = with_total(
+                client
+                    .request(Method::PUT, uploads.chunk(id, number))
+                    .header("Destination", uploads.destination(target).as_str()),
+                length,
+            );
+            let chunk = match length {
+                StreamLength::Known(_) => StreamLength::Known(len),
+                StreamLength::Unknown => StreamLength::Unknown,
+            };
+            let window = Box::new(source.window(len));
+            let progress = |done: u64| on_sent(sent + done);
+            sent += self
+                .stream_put(client, request, target, chunk, window, &progress)
+                .await?
+                .sent;
+        }
+        Ok(sent)
     }
 
     /// DELETEs upload `id`'s collection, chunks and all, saying nothing if
@@ -209,7 +292,8 @@ struct Source {
     carry: Vec<u8>,
     /// Bytes pulled out of the source so far.
     pulled: u64,
-    /// Whether the source ended while a window still wanted bytes.
+    /// Whether the source ended while a window, or `has_more`, still wanted
+    /// bytes.
     ran_dry: bool,
 }
 
@@ -245,6 +329,27 @@ impl SharedSource {
             left: len,
             read: 0,
         }
+    }
+
+    /// Whether the source has another byte to give, pulling a piece to find
+    /// out when none is in hand.
+    async fn has_more(&self) -> Result<bool, VolumeError> {
+        let mut source = self.source.lock().await;
+        while source.carry.is_empty() {
+            // ❗ Never asked past its end: a stream needn't answer twice.
+            if source.ran_dry {
+                return Ok(false);
+            }
+            match source.stream.next_chunk().await {
+                None => source.ran_dry = true,
+                Some(Ok(piece)) => {
+                    source.pulled += piece.len() as u64;
+                    source.carry = piece;
+                }
+                Some(Err(e)) => return Err(e),
+            }
+        }
+        Ok(true)
     }
 
     /// The bytes the source yielded in all, if it ended before a window was

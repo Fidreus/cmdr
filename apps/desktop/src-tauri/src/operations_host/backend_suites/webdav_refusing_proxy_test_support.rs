@@ -66,6 +66,9 @@ pub(super) enum PathRule {
     Contains(&'static str),
     /// The path ends with this: the file's own name, and none of its temps.
     EndsWith(&'static str),
+    /// Any path, on a request whose body names no `Content-Length`: a proxy
+    /// that wants one (an old nginx, a FastCGI hand-off).
+    AnyWithoutALength,
 }
 
 impl Refusal {
@@ -77,11 +80,12 @@ impl Refusal {
         answer: Answer::AfterTheBody,
     };
 
-    fn matches(&self, method: &str, path: &str) -> bool {
+    fn matches(&self, method: &str, path: &str, names_a_length: bool) -> bool {
         method == self.method
             && match self.path {
                 PathRule::Contains(piece) => path.contains(piece),
                 PathRule::EndsWith(tail) => path.ends_with(tail),
+                PathRule::AnyWithoutALength => !names_a_length,
             }
     }
 }
@@ -182,15 +186,15 @@ async fn serve_one(
     let mut parts = request_line.split(' ');
     let method = parts.next().unwrap_or_default();
     let path = parts.next().unwrap_or_default();
-    let content_length: usize = lines
+    let named_length: Option<usize> = lines
         .clone()
         .filter_map(|line| line.split_once(':'))
         .find(|(name, _)| name.trim().eq_ignore_ascii_case("content-length"))
-        .and_then(|(_, value)| value.trim().parse().ok())
-        .unwrap_or(0);
+        .and_then(|(_, value)| value.trim().parse().ok());
+    let content_length = named_length.unwrap_or(0);
     *seen.lock_ignore_poison().entry(method.to_string()).or_insert(0) += 1;
 
-    if refusal.matches(method, path) {
+    if refusal.matches(method, path, named_length.is_some()) {
         refused.fetch_add(1, Ordering::SeqCst);
         if matches!(refusal.answer, Answer::AfterTheBody) {
             let mut remaining = content_length.saturating_sub(buffer.len() - end);

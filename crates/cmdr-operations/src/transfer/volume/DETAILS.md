@@ -2456,24 +2456,34 @@ The pieces, in the order a copy meets them:
 - **The free-space check** asks only for `total_bytes`, the part it can know. Such a file that outgrows the room fails
   as a full disk mid-write, its temp dropped with it; nothing lands at the real name.
 - **The open** (`stream_pipe_steps.rs::open_source`) sees `StreamLength::Unknown`. A destination that answers
-  `supports_unknown_length_writes` (local, SMB, SFTP, ADB, S3, NFS) is handed the stream as it is, declared `Unknown`;
-  it runs to the stream's end, and a decode that fails on the way fails the write, the staged temp with it. Any other
-  (MTP, whose object info carries the size; WebDAV, whose PUT always sends a length) gets a **measuring pass** first
-  (`stream_pipe_measure.rs::FileRun::measure`): the stream read to its end and counted, through the same
+  `supports_unknown_length_writes` (local, SMB, SFTP, ADB, S3, NFS, WebDAV) is handed the stream as it is, declared
+  `Unknown`; it runs to the stream's end, and a decode that fails on the way fails the write, the staged temp with it.
+  Any other (MTP, whose object info carries the size; a WebDAV server that has shown it needs one) gets a **measuring
+  pass** first (`stream_pipe_measure.rs::FileRun::measure`): the stream read to its end and counted, through the same
   `CheckpointStream` a write reads through (a pause parks it, a foreground yield yields), raced against tier 2, with
   Cancel answered within a chunk. Then the source opens again and the copy declares `Known(counted)`, which
   `source_reads.rs` holds it to: a file that changed between the two passes fails as `SourceChanged`, ❌ never lands
   short or long. The count is kept on the `FileRun`, so a retry or an outage's rerun measures nothing twice. A read
   failure during the measure is the open's failure (`Fault::OpenSource`), so the outage wait and the retries treat it
   the same.
+- **A destination that finds out it needs the length** (a WebDAV server that refuses such an upload or can't show that
+  it stored all of it, `crates/cmdr-webdav/DETAILS.md` § "An upload of unknown length") answers
+  `VolumeError::LengthRequired`. `write_failed` drops the attempt's temp and runs the file again, measured first, with
+  the attempt count untouched and no backoff (`retry::resends_measured`). ❗ **Once per file, by the file's own memory**
+  (`FileRun::measures_first`), ❌ never by asking the volume again: a WebDAV volume forgets what its server showed on a
+  reconnect, so a volume's answer alone could send the file round forever. A second `LengthRequired`, to a write that
+  named its length, ends the file.
 - **Progress** (`stream_pipe_measure.rs::Basis`, `../transfer_driver/estimate.rs`): the bar, the rate, and the ETA run
   on how far the decode is through the compressed bytes (`VolumeReadStream::stored_progress`, read after each chunk by
   `source_reads.rs`), whose size IS known; the bytes written ride beside them and are shown as they are. The work is the
-  stored size once per pass (twice when measured); it joins the bar's total at the open, before the first byte. The
-  file's own size is extrapolated (written times stored over read), exact once measured or read to the end. Every event
-  from the first carries `WriteProgressEvent::size_estimate` (bytes written, the extrapolated total, and whether it's
-  exact yet); the UI shows the written bytes, says it's an estimate until `exact`, and drops the byte rate, which is the
-  work's. ❌ Never a guessed ratio up front: no total at all before the first byte.
+  stored size once per pass (twice when measured); it joins the bar's total at the open, before the first byte. A file
+  sent again measured makes three passes, the refused one counted as behind it (`Basis::behind_a_refused_pass`), and the
+  total grows by the two new ones (`../transfer_driver/estimate.rs::Estimates::report`): the refusal can come with the
+  whole file sent, and a bar that never steps back would stand still through the measure otherwise. The file's own size
+  is extrapolated (written times stored over read), exact once measured or read to the end. Every event from the first
+  carries `WriteProgressEvent::size_estimate` (bytes written, the extrapolated total, and whether it's exact yet); the
+  UI shows the written bytes, says it's an estimate until `exact`, and drops the byte rate, which is the work's. ❌
+  Never a guessed ratio up front: no total at all before the first byte.
 - **What doesn't change.** The write stages and lands as any file does; the ledger rows, the journal's landed row, and
   the completion's `bytes_processed` are the bytes written. An unknown length is never single-shot (the trait's
   contract), never carried on after an outage (the rest of it has no length to declare: the file runs again), and never
@@ -2494,9 +2504,10 @@ The pieces, in the order a copy meets them:
 
 The stall watchdog doesn't act on a task in `TaskPhase::Measuring` (`is_abortable_on_stall` is the wire phases only);
 the source's own deadlines bound a wedged read there. Pinned by `unknown_length_tests.rs` (one decode into a destination
-that takes it, the measure before one that doesn't, both against a real `.gz`; "overwrite smaller"; a multi-chunk double
-for the converging estimate, a file that changed between the passes, a late decode failure, a pause and a cancel inside
-the measure), `../transfer_driver/progress_tests.rs` (the work beside the written bytes, a serial reseed), and
+that takes it, the measure before one that doesn't, both against a real `.gz`; one that finds out it needs the length,
+which spends no attempt, can't loop, and yields to a cancel; "overwrite smaller"; a multi-chunk double for the
+converging estimate, a file that changed between the passes, a late decode failure, a pause and a cancel inside the
+measure), `../transfer_driver/progress_tests.rs` (the work beside the written bytes, a serial reseed), and
 `strategy_compressed_file_tests.rs` (F5 through `copy_single_path`, every codec).
 
 ## A child with no bytes is one skipped item

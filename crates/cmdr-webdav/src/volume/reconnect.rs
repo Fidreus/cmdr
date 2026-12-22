@@ -60,6 +60,7 @@ impl HttpBackend for WebdavVolumeInner {
         match build_and_probe(&params, secret, pinned, &CancellationToken::new()).await {
             Ok((client, keeps_dates)) => {
                 self.keeps_dates.store(keeps_dates, Ordering::Relaxed);
+                self.unknown_lengths.forget();
                 Ok(client)
             }
             Err(WebdavConnectError::AuthenticationRejected | WebdavConnectError::AuthMethodUnsupported) => {

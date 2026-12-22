@@ -15,7 +15,7 @@ use std::path::Path;
 use std::sync::Arc;
 #[cfg(any(test, feature = "testing"))]
 use std::sync::Weak;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 use cmdr_fs::volume::VolumeError;
@@ -26,10 +26,11 @@ use cmdr_fs::volume::remote_paths::RemoteRoot;
 use reqwest::{RequestBuilder, Response};
 use tokio_util::sync::CancellationToken;
 
-use crate::chunking::CHUNK_SIZE;
+use crate::chunking::{CHUNK_SIZE, MAX_CHUNKS};
 use crate::errors::{Attempted, WebdavConnectError, map_status, map_transport_error};
 use crate::params::WebdavConnectionParams;
 use crate::transport::WebdavClient;
+use unknown_length::UnknownLengths;
 
 mod chunked_upload;
 mod copy;
@@ -41,6 +42,7 @@ mod query;
 mod reconnect;
 mod scan;
 mod streams;
+mod unknown_length;
 mod volume_impl;
 mod writes;
 
@@ -83,10 +85,16 @@ struct WebdavVolumeInner {
     /// Nextcloud), as its last connect probe said (`transport.rs`'s `PROBE_BODY`).
     /// Read by `metadata_caps`, which can't wait on the client's lock.
     keeps_dates: AtomicBool,
+    /// Whether the server takes uploads of unknown length, as far as they've
+    /// shown. Per connection: every connect asks afresh.
+    unknown_lengths: UnknownLengths,
     /// The chunk a big upload to a Nextcloud is cut into, and the size past
     /// which it is (`crate::chunking::CHUNK_SIZE`). A field rather than the
     /// constant so a cell can chunk a small file.
     upload_chunk: AtomicU64,
+    /// The most chunks one such upload may have (`crate::chunking::MAX_CHUNKS`).
+    /// A field for the same reason.
+    upload_chunk_limit: AtomicU32,
     /// Everything this backend asks the app around it.
     host: VolumeHost,
 }
@@ -203,6 +211,17 @@ impl WebdavVolume {
         self.inner.upload_chunk.load(Ordering::Relaxed)
     }
 
+    /// The most chunks one upload to a Nextcloud may have.
+    pub(super) fn upload_chunk_limit(&self) -> u32 {
+        self.inner.upload_chunk_limit.load(Ordering::Relaxed)
+    }
+
+    /// Lowers the chunk limit, for a cell that runs into it with a small file.
+    #[cfg(test)]
+    pub(super) fn set_upload_chunk_limit(&self, chunks: u32) {
+        self.inner.upload_chunk_limit.store(chunks, Ordering::Relaxed);
+    }
+
     /// Shrinks the upload chunk, for a cell that sends a small file through
     /// the chunked path. ❗ Nextcloud's v2 takes no chunk under 5 MB but the
     /// last.
@@ -317,7 +336,9 @@ impl WebdavVolume {
                 volume_id: volume_id.to_string(),
                 params: std::sync::RwLock::new(params),
                 keeps_dates: AtomicBool::new(keeps_dates),
+                unknown_lengths: UnknownLengths::new(),
                 upload_chunk: AtomicU64::new(CHUNK_SIZE),
+                upload_chunk_limit: AtomicU32::new(MAX_CHUNKS),
                 host,
             }),
         }
@@ -344,6 +365,8 @@ mod lifecycle_test;
 #[cfg(test)]
 mod fake_dav;
 #[cfg(test)]
+mod fake_uploads;
+#[cfg(test)]
 mod get_length_test;
 #[cfg(test)]
 mod nextcloud_test;
@@ -357,3 +380,5 @@ mod slow_server_test;
 mod test_support;
 #[cfg(test)]
 mod tls_trust_test;
+#[cfg(test)]
+mod unknown_length_test;

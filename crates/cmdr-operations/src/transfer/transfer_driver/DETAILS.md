@@ -81,7 +81,8 @@ through its WORK it is (the compressed bytes its decode consumed, once per pass)
 keeps two high-water marks: `work` (what it adds to `in_flight`, the bar's number) and its tree row's bytes (written,
 what `written_in_flight` sums and the row shows); for a file of known length they're the same number. `estimate.rs` sums
 the estimated leaves (`Estimates`, under the same lock): a leaf's first report registers its work, which grows
-`bytes_total` by exactly that, and a landed one counts as its work, not its bytes, in `bytes_done`
+`bytes_total` by exactly that, a later report of more work (a file sent again with a measuring pass in front, behind the
+one that was refused) grows it by the rest, and a landed one counts as its work, not its bytes, in `bytes_done`
 (`Estimates::done_on_work`). Why the correction rides beside `finished` rather than in it: the serial driver reseeds
 `finished` with its own tally of bytes WRITTEN between sources, and a skip credits a hint's bytes, so `finished` stays
 in bytes and the work's terms are applied on top. Every event from the first then carries `size_estimate` (written

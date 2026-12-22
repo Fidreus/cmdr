@@ -579,6 +579,13 @@ pub(crate) fn map_volume_error(context_path: &str, role: PathRole, e: VolumeErro
         VolumeError::WriteNotConfirmed(_) => WriteOperationError::WriteNotConfirmed {
             path: context_path.to_string(),
         },
+        // The runner measures the source and runs the file again itself
+        // (`stream_pipe.rs::write_failed`), so this gets here only from a volume
+        // that still asks for the length once it has been told it.
+        VolumeError::LengthRequired(_) => WriteOperationError::IoError {
+            path: context_path.to_string(),
+            message: "The destination needs the length before the write starts".into(),
+        },
         // A link's other server is out of reach, so this file's copy stopped and
         // trying again is the fix. The share itself is fine.
         VolumeError::LinkTargetUnreachable(_) => WriteOperationError::ConnectionInterrupted {

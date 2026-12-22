@@ -2421,6 +2421,10 @@ paused request in place answers the same; S3 doesn't need it, since it resends a
 (`crates/cmdr-s3/DETAILS.md` § "Pause"). Pinned by
 `volume/strategy_retry_tests.rs::pauses_the_server_outlasted_spend_no_attempt`.
 
+**So does finding out that a destination needs a file's length** (`retry::resends_measured`,
+`VolumeError::LengthRequired`): the file runs again once, measured first. `volume/DETAILS.md` § "A source of unknown
+length".
+
 **A landing step a blip cut off takes the same retry, then resumes** (`retry::after_a_cut_off_landing_wait`). A rename,
 a swap's clearing delete, or a publish's replace that meets a transport fault with nothing to wait for
 (`OutageEnd::NotWaitable`: MTP's `StaleDestinationHandle` / `DeviceSessionReset`, an OS-mounted share's `ETIMEDOUT`, a

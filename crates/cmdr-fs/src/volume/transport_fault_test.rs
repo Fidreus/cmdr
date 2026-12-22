@@ -128,6 +128,8 @@ fn refusals_and_data_facts_are_not_transport_faults() {
         VolumeError::SourceChanged("/x".into()),
         // The bytes arrived and the device sat on them: a resend ends the same way.
         VolumeError::WriteNotConfirmed("no answer".into()),
+        // Answered by measuring the source, ❌ never by sending the same thing again.
+        VolumeError::LengthRequired("/x".into()),
         VolumeError::NeedsPassword {
             container: LockedContainer::Archive,
             wrong_attempt: true,
