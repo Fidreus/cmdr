@@ -41,7 +41,7 @@ fn tiny_budget() -> CostBudget {
     }
 }
 
-/// Build `cheap/a/b/leaf.txt` + `pricey/deep/deeper/keep.txt` and index it all at
+/// Build `cheap/a/b/leaf.txt` + `pricey/deep/deeper/deepest/keep.txt` and index it all at
 /// epoch 1, then bump to epoch 2. Returns the tree root.
 fn budget_tree(h: &Harness) -> tempfile::TempDir {
     let root = tree_root();
@@ -49,8 +49,8 @@ fn budget_tree(h: &Harness) -> tempfile::TempDir {
     ensure_path_in_db(h, &norm(rp));
     std::fs::create_dir_all(rp.join("cheap/a/b")).unwrap();
     std::fs::write(rp.join("cheap/a/b/leaf.txt"), b"x").unwrap();
-    std::fs::create_dir_all(rp.join("pricey/deep/deeper")).unwrap();
-    std::fs::write(rp.join("pricey/deep/deeper/keep.txt"), b"keep").unwrap();
+    std::fs::create_dir_all(rp.join("pricey/deep/deeper/deepest")).unwrap();
+    std::fs::write(rp.join("pricey/deep/deeper/deepest/keep.txt"), b"keep").unwrap();
     run_reconcile(h, rp, false).expect("first reconcile");
     bump_epoch(h);
     root
@@ -76,8 +76,9 @@ fn a_subtree_within_the_read_budget_is_fully_walked() {
     }
 }
 
-/// A subtree that spends more read time than its budget stops being descended,
-/// while the rest of the walk carries on.
+/// A subtree that is still over budget on its retry stops being descended, while the
+/// rest of the walk carries on. The retry buys one more trip's worth of reads: here
+/// one, `pricey/deep`.
 #[test]
 fn a_subtree_over_the_read_budget_stops_being_descended() {
     let h = setup();
@@ -92,22 +93,23 @@ fn a_subtree_over_the_read_budget_stops_being_descended() {
     run_reconcile_with(&h, rp, tools, false).expect("reconcile");
 
     let pricey = resolve(&h, &rp.join("pricey")).expect("indexed");
-    let deep = resolve(&h, &rp.join("pricey/deep")).expect("indexed");
+    let deeper = resolve(&h, &rp.join("pricey/deep/deeper")).expect("indexed");
     assert_eq!(
         listed_epoch(&h, pricey),
         Some(2),
         "the anchor itself is read — it's the read that spends the budget"
     );
     assert_eq!(
-        listed_epoch(&h, deep),
+        listed_epoch(&h, deeper),
         Some(1),
-        "its children are not descended once the budget is gone"
+        "nothing below is descended once the retry's budget is gone too"
     );
     let cheap = resolve(&h, &rp.join("cheap/a/b")).expect("indexed");
     assert_eq!(listed_epoch(&h, cheap), Some(2), "the rest of the walk carries on");
-    assert!(
-        DEBUG_STATS.reconcile_budget_subtrees.load(Ordering::Relaxed) > before_trips,
-        "the activation is counted on the debug surface"
+    assert_eq!(
+        DEBUG_STATS.reconcile_budget_subtrees.load(Ordering::Relaxed),
+        before_trips + 1,
+        "one refusal is counted on the debug surface, however often it was tried"
     );
 }
 
@@ -130,11 +132,11 @@ fn a_budget_skipped_subtree_keeps_every_row_and_its_sizes() {
     run_reconcile_with(&h, rp, tools, false).expect("reconcile");
 
     assert!(
-        resolve(&h, &rp.join("pricey/deep/deeper")).is_some(),
+        resolve(&h, &rp.join("pricey/deep/deeper/deepest")).is_some(),
         "a skipped subtree's directories stay in the index"
     );
     assert!(
-        resolve(&h, &rp.join("pricey/deep/deeper/keep.txt")).is_some(),
+        resolve(&h, &rp.join("pricey/deep/deeper/deepest/keep.txt")).is_some(),
         "and so do their files"
     );
     let stats_after = dir_stats(&h, deep).expect("deep still has stats");
@@ -175,7 +177,7 @@ fn a_budget_skipped_subtree_leaves_its_epoch_and_every_ancestor_epoch_untouched(
     };
     run_reconcile_with(&h, rp, tools, false).expect("reconcile");
 
-    for rel in ["pricey/deep", "pricey/deep/deeper"] {
+    for rel in ["pricey/deep/deeper", "pricey/deep/deeper/deepest"] {
         let id = resolve(&h, &rp.join(rel)).expect("indexed");
         assert_eq!(
             listed_epoch(&h, id),
@@ -196,6 +198,150 @@ fn a_budget_skipped_subtree_leaves_its_epoch_and_every_ancestor_epoch_untouched(
         zero_epoch_count(&h),
         zeroes_before,
         "a budget skip must never stamp a zero epoch on anything"
+    );
+}
+
+/// A reader that misbehaves on the FIRST read of a path containing `marker` and is
+/// healthy afterwards: a machine that was busy when the walk came by and isn't at the
+/// retry. `first` decides what that read does.
+fn once_bad_reader(marker: &'static str, timeout: Duration, first: Duration) -> GuardedReader {
+    let space = IndexPathSpace::root();
+    let spent = std::sync::atomic::AtomicBool::new(false);
+    GuardedReader::with_read_fn(
+        timeout,
+        Arc::new(move |p: &Path| {
+            if native_text(p).contains(marker) && !spent.swap(true, Ordering::Relaxed) {
+                // allowed-test-sleep: this reader fakes one slow read, which is what the walk's
+                // budget and timeout measure
+                std::thread::sleep(first);
+            }
+            reconciler::read_fs_children(p, &space)
+        }),
+        VolumeWork::for_test("cost-budget-walk-test"),
+    )
+}
+
+/// Issue #1894: a busy machine makes healthy subtrees look pathological for a while.
+/// A subtree over budget is retried once at the end of the walk, so one that has
+/// recovered by then ends up fully listed and is never reported as refused.
+#[test]
+fn a_subtree_that_was_slow_only_for_a_while_is_walked_by_the_end() {
+    let h = setup();
+    let root = budget_tree(&h);
+    let rp = root.path();
+    let before_trips = DEBUG_STATS.reconcile_budget_subtrees.load(Ordering::Relaxed);
+
+    let tools = WalkTools {
+        reader: once_bad_reader("pricey", Duration::from_secs(5), Duration::from_millis(300)),
+        budget: tiny_budget(),
+    };
+    run_reconcile_with(&h, rp, tools, false).expect("reconcile");
+
+    for rel in [
+        "pricey",
+        "pricey/deep",
+        "pricey/deep/deeper",
+        "pricey/deep/deeper/deepest",
+    ] {
+        let id = resolve(&h, &rp.join(rel)).expect("indexed");
+        assert_eq!(listed_epoch(&h, id), Some(2), "{rel} re-listed by the retry");
+    }
+    assert_eq!(
+        DEBUG_STATS.reconcile_budget_subtrees.load(Ordering::Relaxed),
+        before_trips,
+        "a subtree the retry got through was never refused"
+    );
+}
+
+/// The same second chance for a single read that hit the timeout.
+#[test]
+fn a_directory_whose_read_timed_out_is_read_again_at_the_end() {
+    let h = setup();
+    let root = budget_tree(&h);
+    let rp = root.path();
+
+    let tools = WalkTools {
+        reader: once_bad_reader("cheap/a", Duration::from_secs(1), Duration::from_secs(3)),
+        budget: CostBudget::production(),
+    };
+    run_reconcile_with(&h, rp, tools, false).expect("reconcile");
+
+    for rel in ["cheap/a", "cheap/a/b"] {
+        let id = resolve(&h, &rp.join(rel)).expect("indexed");
+        assert_eq!(listed_epoch(&h, id), Some(2), "{rel} re-listed by the retry");
+    }
+}
+
+/// A read that keeps timing out gets exactly one retry, so a dead mount can't hold
+/// the walk, and its rows stay as they were.
+#[test]
+fn a_read_that_times_out_twice_is_abandoned() {
+    let h = setup();
+    let root = budget_tree(&h);
+    let rp = root.path();
+    let reads = Arc::new(std::sync::atomic::AtomicU32::new(0));
+    let space = IndexPathSpace::root();
+    let counted = Arc::clone(&reads);
+
+    let tools = WalkTools {
+        reader: GuardedReader::with_read_fn(
+            Duration::from_secs(1),
+            Arc::new(move |p: &Path| {
+                if native_text(p).contains("cheap/a") {
+                    counted.fetch_add(1, Ordering::Relaxed);
+                    // allowed-test-sleep: this reader fakes a hung directory, past the reader's timeout
+                    std::thread::sleep(Duration::from_secs(3));
+                }
+                reconciler::read_fs_children(p, &space)
+            }),
+            VolumeWork::for_test("cost-budget-walk-test"),
+        ),
+        budget: CostBudget::production(),
+    };
+    run_reconcile_with(&h, rp, tools, false).expect("reconcile");
+
+    assert_eq!(reads.load(Ordering::Relaxed), 2, "one read and one retry");
+    let hung = resolve(&h, &rp.join("cheap/a")).expect("still indexed");
+    assert_eq!(listed_epoch(&h, hung), Some(1), "never listed, so its epoch stays");
+    assert!(
+        resolve(&h, &rp.join("cheap/a/b/leaf.txt")).is_some(),
+        "and so do its rows"
+    );
+}
+
+/// New directories wait for the level to drain before the walk descends into them. A
+/// level whose LAST directory can't be listed must still get them descended.
+#[test]
+fn a_new_directory_is_descended_when_the_level_ends_on_an_unlistable_one() {
+    let h = setup();
+    let root = tree_root();
+    let rp = root.path();
+    ensure_path_in_db(&h, &norm(rp));
+    std::fs::create_dir_all(rp.join("locked")).unwrap();
+    run_reconcile(&h, rp, false).expect("first reconcile");
+    bump_epoch(&h);
+    std::fs::create_dir_all(rp.join("fresh/inner")).unwrap();
+    std::fs::write(rp.join("fresh/inner/new.txt"), b"new").unwrap();
+
+    let space = IndexPathSpace::root();
+    let tools = WalkTools {
+        reader: GuardedReader::with_read_fn(
+            Duration::from_secs(5),
+            Arc::new(move |p: &Path| {
+                if native_text(p).contains("locked") {
+                    return None;
+                }
+                reconciler::read_fs_children(p, &space)
+            }),
+            VolumeWork::for_test("cost-budget-walk-test"),
+        ),
+        budget: CostBudget::production(),
+    };
+    run_reconcile_with(&h, rp, tools, false).expect("reconcile");
+
+    assert!(
+        resolve(&h, &rp.join("fresh/inner/new.txt")).is_some(),
+        "the new directory's contents are indexed"
     );
 }
 

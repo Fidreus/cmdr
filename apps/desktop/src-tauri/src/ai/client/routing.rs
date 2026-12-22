@@ -2,9 +2,9 @@
 //! Pure functions: `AiBackend` calls them when it's built and on every request, and
 //! `client_unit_test.rs` pins them without a network.
 
-use genai::ServiceTarget;
 use genai::adapter::AdapterKind;
 use genai::chat::{ChatOptions, ReasoningEffort};
+use genai::{ModelName, ServiceTarget};
 
 /// Maps a BYOK model name to the `genai` model identifier whose namespace picks the right adapter.
 ///
@@ -28,7 +28,9 @@ pub(super) fn remote_model_iden(model: &str, endpoint_host: Option<&str>) -> Str
     };
     let native_or_openai = model.starts_with("claude-")
         || model.starts_with("gemini-")
-        || model.starts_with("gpt-")
+        // genai carves the open-weight `gpt-oss*` out of its OpenAI rule, so a bare one (Cerebras,
+        // an Ollama `gpt-oss:20b`) would land on the Ollama adapter and 404.
+        || (model.starts_with("gpt-") && !model.starts_with("gpt-oss"))
         || model.starts_with("o1")
         || model.starts_with("o3")
         || model.starts_with("o4")
@@ -115,6 +117,33 @@ pub(super) fn adjust_for_model(options: &ChatOptions, target: &ServiceTarget) ->
         opts.reasoning_effort = Some(ReasoningEffort::Low);
     }
     opts
+}
+
+/// [`adjust_for_model`] for the prompt-only helpers, whose answer is a line or two on a tight
+/// token budget: `gpt-oss` gets low effort too, or its default (medium) can spend the whole
+/// budget thinking and return no text. It keeps `temperature` and `top_p`, which its hosts take
+/// (Groq's own reasoning examples send both, console.groq.com/docs/reasoning, 2026-12-22).
+///
+/// ❌ Don't fold this into [`adjust_for_model`]: the agent shares that one, and there an unset
+/// effort means "the provider decides".
+pub(super) fn adjust_for_short_answer(options: &ChatOptions, target: &ServiceTarget) -> ChatOptions {
+    let mut opts = adjust_for_model(options, target);
+    if opts.reasoning_effort.is_none()
+        && matches!(target.model.adapter_kind, AdapterKind::OpenAI)
+        && is_gpt_oss(&target.model.model_name)
+    {
+        opts.reasoning_effort = Some(ReasoningEffort::Low);
+    }
+    opts
+}
+
+/// OpenAI's open-weight line, whatever path its host puts in front (`openai/gpt-oss-20b` on Groq,
+/// `accounts/fireworks/models/gpt-oss-20b`, a bare `gpt-oss:20b` on Ollama).
+fn is_gpt_oss(model_name: &ModelName) -> bool {
+    // Drops the genai namespace (`openai::`) that `remote_model_iden` adds.
+    let (_, name) = model_name.namespace_and_name();
+    let id = name.rsplit('/').next().unwrap_or(name);
+    id.to_ascii_lowercase().starts_with("gpt-oss")
 }
 
 /// `genai` already auto-routes `gpt-5*`, `*-codex`, `*-pro` to the Responses API

@@ -17,7 +17,7 @@ fn guarded_reader_returns_a_quick_result() {
         VolumeWork::for_test("guarded-reader-test"),
     );
     assert!(
-        reader.read(Path::new("/x")).0.is_some(),
+        reader.read(Path::new("/x")).listing.is_some(),
         "a fast read returns its result"
     );
 }
@@ -50,14 +50,17 @@ fn guarded_reader_abandons_a_hung_read_and_recovers() {
     );
 
     let start = Instant::now();
-    assert!(reader.read(Path::new("/hang")).0.is_none(), "a hung read returns None");
+    assert!(
+        reader.read(Path::new("/hang")).listing.is_none(),
+        "a hung read returns None"
+    );
     assert!(
         start.elapsed() < Duration::from_secs(1),
         "must abandon near the timeout, not wait out the ~2s hang (elapsed {:?})",
         start.elapsed()
     );
     assert!(
-        reader.read(Path::new("/ok")).0.is_some(),
+        reader.read(Path::new("/ok")).listing.is_some(),
         "the reader recovers after a timeout and serves the next read",
     );
 }
@@ -86,7 +89,7 @@ fn an_abandoned_reader_holds_its_volume_until_its_read_returns() {
         volume.child(HoldKind::ReconcileRead),
     );
     assert!(
-        reader.read(Path::new("/hang")).0.is_none(),
+        reader.read(Path::new("/hang")).listing.is_none(),
         "precondition: the hung read was abandoned"
     );
     drop(reader);

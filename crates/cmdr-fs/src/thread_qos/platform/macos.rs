@@ -5,6 +5,7 @@ use super::QosClass;
 pub(crate) fn apply(class: QosClass) {
     let qos = match class {
         QosClass::Utility => libc::qos_class_t::QOS_CLASS_UTILITY,
+        QosClass::UserInitiated => libc::qos_class_t::QOS_CLASS_USER_INITIATED,
     };
     // SAFETY: `pthread_set_qos_class_self_np` acts only on the calling thread (which is
     // live — we are running on it) and takes a valid `qos_class_t` plus a relative

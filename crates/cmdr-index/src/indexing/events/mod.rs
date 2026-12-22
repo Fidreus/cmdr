@@ -320,7 +320,7 @@ pub struct IndexDebugStatusResponse {
     /// Directories background verification diffed only partially (guard tooth 2).
     pub verify_truncated_dirs: u64,
     /// Subtrees the reconcile walk stopped descending into because too high a
-    /// share of their reads was pathologically slow
+    /// share of their reads was pathologically slow, on the retry too
     /// (`reconcile/local_reconcile/cost_budget.rs`).
     pub reconcile_budget_subtrees: u64,
     /// Directories the reconcile walk left undescended inside those subtrees.
@@ -387,9 +387,9 @@ impl DebugStats {
         }
     }
 
-    /// One subtree just crossed the reconcile walk's per-subtree read-time
-    /// budget. Counted once per subtree, however many directories it then leaves
-    /// undescended.
+    /// One subtree went over the reconcile walk's cost budget on its retry too.
+    /// Counted once per subtree, however many directories it then leaves undescended;
+    /// a subtree the retry got through isn't counted.
     pub(crate) fn record_reconcile_budget_trip(&self) {
         self.reconcile_budget_subtrees.fetch_add(1, Ordering::Relaxed);
     }
