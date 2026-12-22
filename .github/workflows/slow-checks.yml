@@ -5,6 +5,9 @@ name: Slow checks
 # at one day's commits (`docs/tooling/ci.md` § Slow checks cadence). The repo is
 # public, so the runner minutes cost nothing. Kani and Shuttle run on the landing
 # path instead, as jobs of the Rust lane (`rust-lane.yml`).
+# No job here saves a Rust build cache, on purpose: a night's four came to ~2.5 GB, evicted the landing
+# lanes' entries from the repo's 10 GB, and were mostly evicted themselves before the next night could
+# restore them (`docs/tooling/ci.md` § Build caching). Nobody waits on these jobs.
 # If runs ever stop appearing, check the workflow isn't disabled in GitHub's UI:
 # a manual disable survives file changes; `gh workflow enable "Slow checks"`
 # re-enables.
@@ -35,8 +38,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      # Same reason as the desktop-rust job: a warm rust-cache restore plus the
-      # nightly udeps build can crowd the runner's ~14 GB free disk. Reclaim the
+      # The nightly udeps build can crowd the runner's ~14 GB free disk. Reclaim the
       # unused preinstalled SDKs up front. Best-effort; `df -h` for diagnosis.
       - name: Free disk space
         run: |
@@ -49,19 +51,8 @@ jobs:
       - name: Install tools with mise
         run: mise install
 
-      # Caches target/ + cargo deps so cargo-udeps's nightly compile is incremental
-      # across runs. rust-cache keys per-job, so this is a SEPARATE cache from the
-      # per-push desktop-rust one (different job, nightly vs stable). GitHub evicts
-      # caches after 7 days unused; the nightly cron keeps THIS one warm run to
-      # run. Caveat: this is a third multi-GB
-      # Rust cache (with desktop-rust + the e2e Docker cache); if the repo total
-      # crosses GitHub's 10 GB ceiling, LRU may evict the least-used (this one)
-      # regardless of the cron. Watch `gh cache list` sizes.
       - name: Keep only the pinned Rust toolchain
         uses: ./.github/actions/pinned-rust-toolchain
-
-      - name: Cache Rust build
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
 
       - name: Install Tauri dependencies (Linux)
         uses: ./.github/actions/tauri-linux-deps
@@ -151,16 +142,8 @@ jobs:
       - name: Install tools with mise
         run: mise install
 
-      # Keyed on the fuzz lockfile; `fuzz/target/` (the instrumented build) and the
-      # cargo registry. Separate from the other Rust caches: different toolchain, flags,
-      # and target dir.
       - name: Keep only the pinned Rust toolchain
         uses: ./.github/actions/pinned-rust-toolchain
-
-      - name: Cache fuzz build
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-        with:
-          workspaces: fuzz
 
       # The grown corpus is what makes each run start where the last one stopped.
       - name: Cache fuzz corpus
@@ -390,11 +373,6 @@ jobs:
         if: needs.miri-runner.outputs.self-hosted != 'true'
         uses: ./.github/actions/pinned-rust-toolchain
 
-      # Keyed per job like the others here; it holds `target/miri/`, Miri's own build.
-      - name: Cache Rust build
-        if: needs.miri-runner.outputs.self-hosted != 'true'
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-
       - name: Build check tool
         run: go build -o check .
         working-directory: ./scripts/check
@@ -486,10 +464,6 @@ jobs:
 
       - name: Keep only the pinned Rust toolchain
         uses: ./.github/actions/pinned-rust-toolchain
-
-      # Its own per-job cache, kept warm by the nightly cron like the others here.
-      - name: Cache Rust build
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
 
       - name: Restore the pnpm store
         uses: ./.github/actions/pnpm-store

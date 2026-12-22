@@ -524,10 +524,10 @@ else
             # CMDR_E2E_BUILD=1 bakes in the dialog gallery (the `__CMDR_E2E_BUILD__`
             # Vite define) that `dialog-inset.spec.ts` drives; without it that spec skips
             # and this lane silently stops covering dialog layout.
-            # --profile e2e: release without thin LTO, which cut minutes off the build that
-            # gates every land. See the profile comment in the root Cargo.toml. The binary
-            # lands under /target/<triple>/e2e/, read back below.
-            CMDR_E2E_BUILD=1 pnpm tauri build --ci --target "$LINUX_TARGET" --no-bundle --config "{\"build\":{\"frontendDist\":\"../.svelte-kit/linux-build\"}}" -- --profile e2e --features playwright-e2e,virtual-mtp,smb-e2e
+            # --profile e2e-light: our crates at opt-level 1 and no LTO, which cut minutes off the
+            # build that gates every land. See the profile comment in the root Cargo.toml. The
+            # binary lands under /target/<triple>/e2e-light/, read back below.
+            CMDR_E2E_BUILD=1 pnpm tauri build --ci --target "$LINUX_TARGET" --no-bundle --config "{\"build\":{\"frontendDist\":\"../.svelte-kit/linux-build\"}}" -- --profile e2e-light --features playwright-e2e,virtual-mtp,smb-e2e
 
             # Write the target triple so the host script can find the binary
             echo "$LINUX_TARGET" > /target/.linux-target
@@ -539,8 +539,8 @@ if [ -z "$LINUX_TARGET" ]; then
     log_error "No target marker (.linux-target) in $TARGET_VOLUME: the build didn't run or didn't finish"
     exit 1
 fi
-if ! docker run --rm --entrypoint test -v "$TARGET_VOLUME:/target" "$IMAGE_NAME" -x "/target/$LINUX_TARGET/e2e/Cmdr"; then
-    log_error "No executable app binary at $LINUX_TARGET/e2e/Cmdr in $TARGET_VOLUME"
+if ! docker run --rm --entrypoint test -v "$TARGET_VOLUME:/target" "$IMAGE_NAME" -x "/target/$LINUX_TARGET/e2e-light/Cmdr"; then
+    log_error "No executable app binary at $LINUX_TARGET/e2e-light/Cmdr in $TARGET_VOLUME"
     exit 1
 fi
 
@@ -555,7 +555,7 @@ fi
 
 # The binary path inside the container (target volume is mounted at /target)
 # The binary is named "Cmdr" (capital C) not "cmdr"
-DOCKER_TAURI_BINARY="/target/$LINUX_TARGET/e2e/Cmdr"
+DOCKER_TAURI_BINARY="/target/$LINUX_TARGET/e2e-light/Cmdr"
 
 # SMB, SFTP, and WebDAV, leased and probed; sets FIXTURE_DOCKER_ARGS and
 # FIXTURE_ENV_ARGS for the `docker run`s below (e2e-linux-fixtures.sh).

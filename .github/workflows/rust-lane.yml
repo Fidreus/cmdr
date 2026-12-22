@@ -1,8 +1,9 @@
 name: Rust lane
 
 # The Linux Rust lane, called by `ci.yml` (`desktop-rust`): the platform-blind scanners, clippy,
-# rustdoc, and the suite, plus the nextest filter coverage, module cycles, the Kani proofs, the Shuttle
-# interleavings, and the browser engines for wasm (when the change reaches them) in parallel jobs of their own.
+# and rustdoc in one job, and the suite, the nextest filter coverage, module cycles, the Kani proofs, the
+# Shuttle interleavings, and the browser engines for wasm (when the change reaches them) in parallel jobs of
+# their own.
 # Its own file so an edit here reruns this lane alone (the `rust` filter in `ci.yml` lists it).
 # `docs/tooling/ci.md` § Lane files.
 on:
@@ -20,9 +21,10 @@ on:
 permissions:
   contents: read
 
-# The Rust cache saves from `main` only; a called workflow doesn't inherit the caller's `env`, so
-# this restates `ci.yml`'s `SAVE_RUST_CACHE` (see its comment). Named so it doesn't start with
-# `RUST` or `CARGO`: rust-cache hashes env vars with those prefixes into its key.
+# The `wasm` job's Rust cache saves from `main` only; the other jobs restore an entry `ci-upkeep.yml`
+# writes. An entry per PR kept the repo over its 10 GB cache ceiling, so nearly every PR built cold
+# (2026-10-20, PR #593). Named so it doesn't start with `RUST` or `CARGO`: rust-cache hashes env vars
+# with those prefixes into its key.
 env:
   SAVE_RUST_CACHE: ${{ github.ref == 'refs/heads/main' }}
 
@@ -32,18 +34,17 @@ jobs:
   # where a cold run of each job peaked at ~80 GB used (sampled every 5 s, PR #593, 2026-10-20)
   # and the ~1.5 min reclaim buys nothing. Some get a 72 GB disk, which ran out mid-link
   # (run 41839837176, 2026-11-04). Each job ends by printing `df -h /`.
+  #
+  # `lane` and `tests` are one lane's work on two runners: they compile different artifacts (check
+  # metadata against linked test binaries), so running one after the other bought nothing.
   lane:
-    name: Scanners, clippy, rustdoc, tests
+    name: Scanners, clippy, rustdoc
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     steps:
-      # Two commits: on a pull request the checkout is GitHub's merge commit, and the Rust test
-      # scope below measures the change against its first parent, the base it merged into.
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 2
 
       - name: Free disk space on a small runner
         uses: ./.github/actions/free-disk-if-small
@@ -57,22 +58,11 @@ jobs:
       - name: Install tools with mise
         run: mise install
 
-      # Caches the compiled `target/` dir plus the cargo registry/index/git deps,
-      # keyed on Cargo.lock + rustc. The old registry-only cache left the full
-      # ~1000-crate Tauri tree to recompile cold every run (~16 min); with target/
-      # cached, an unchanged-deps push recompiles only the `cmdr` crate. rust-cache
-      # prunes intelligently to stay under GitHub's 10 GB per-repo cache ceiling.
-      #
-      # `cache-on-failure` is load-bearing, not a nicety: the action's save step
-      # is `post-if: success() || CACHE_ON_FAILURE`, so by default one failing
-      # check means the whole job saves nothing, and every later run recompiles
-      # the Tauri tree from cold while still failing. A red job is exactly when
-      # the cache matters most, because that's the state you push fixes into.
-      #
-      # `shared-key` names the entry explicitly (it equals the job-ID key rust-cache used to
-      # derive from `desktop-rust`), so the fixtures lane and `ci-upkeep.yml`'s `warm-rust-cache` use
-      # this same entry. Saved from `main` only (`SAVE_RUST_CACHE`). The toolchain step before it
-      # keeps the key stable across runner images (see the action).
+      # The compiled dependencies in `target/`, plus the cargo registry and `~/.cargo/bin`. Restored
+      # by every Rust job here and in the fixtures lane, and written by `ci-upkeep.yml`'s
+      # `warm-rust-cache` alone, on `main`, so what clippy, rustdoc, and the tests each need sits in
+      # one entry and no job races another to save half of it. `docs/tooling/ci.md` § Build caching.
+      # The toolchain step before it keeps the key stable across runner images (see the action).
       - name: Keep only the pinned Rust toolchain
         uses: ./.github/actions/pinned-rust-toolchain
 
@@ -80,8 +70,7 @@ jobs:
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           shared-key: desktop-rust
-          cache-on-failure: true
-          save-if: ${{ env.SAVE_RUST_CACHE }}
+          save-if: false
 
       - name: Install Tauri dependencies (Linux)
         uses: ./.github/actions/tauri-linux-deps
@@ -104,13 +93,6 @@ jobs:
       - name: Check the target prune against this toolchain's cargo layout
         run: CMDR_REQUIRE_LAYOUT_PIN=1 go test ./targetprune/ -count=1
         working-directory: ./scripts/check
-
-      # Pull requests only: the suite runs just the crates the PR can affect plus their
-      # dependents (`scripts/check/checks/DETAILS.md` § "The Rust test scope"). A push, a
-      # dispatch, and `run_all` never set it, so they test everything.
-      - name: Scope the Rust tests to the crates this change can affect
-        if: github.event_name == 'pull_request'
-        uses: ./.github/actions/rust-test-scope
 
       - name: Check rustfmt
         run: ./scripts/check/check --check desktop-rust-rustfmt --ci
@@ -226,8 +208,7 @@ jobs:
         run: ./scripts/check/check --check desktop-rust-cargo-machete --ci
 
       # Fails if THIRD-PARTY-NOTICES.md doesn't match the current lockfiles.
-      # Lives in this job for the cargo toolchain plus rust-cache, which keeps
-      # the `cargo install cargo-about` build out of every subsequent run.
+      # Lives in this job for the cargo toolchain and the restored registry.
       - name: Check third-party notices
         run: ./scripts/check/check --check desktop-third-party-notices --ci
 
@@ -248,18 +229,59 @@ jobs:
       - name: Check rustdoc links
         run: ./scripts/check/check --check desktop-rust-rustdoc --ci
 
-      # Rendered HTML nothing downstream reads, and caching it costs twice: ~200 MB of
-      # rust-cache payload, and eight `##[error]` annotations on every cold-cache run, in a
-      # log where each red line reads as a cause. `Swatinem/rust-cache` treats any dir under
-      # `target/` named `tests` as a cargo test profile, then walks its `target`/`trybuild`
-      # children without awaiting (`src/cleanup.ts`), so the rejection escapes its `try` and
-      # Node prints `ENOENT ... opendir '.../doc/cmdr_index/indexing/tests/target'`. This
-      # lane documents `cmdr_index::indexing::tests` because it runs `--all-features` and the
-      # module is `cfg(any(test, feature = "testing"))`. `always()`, so a failing step above
-      # still leaves a doc-free cache.
-      - name: Drop rustdoc HTML before it reaches the cache
+      - name: Report disk usage
         if: always()
-        run: rm -rf target/doc
+        run: df -h /
+
+  # The suite, on a runner of its own beside `lane`. No `if:` and no `needs:`, so nothing can skip it,
+  # and `marker` requires its success.
+  tests:
+    name: Rust tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      # Two commits: on a pull request the checkout is GitHub's merge commit, and the Rust test
+      # scope below measures the change against its first parent, the base it merged into.
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+
+      - name: Free disk space on a small runner
+        uses: ./.github/actions/free-disk-if-small
+
+      - name: Install mise
+        uses: ./.github/actions/install-mise
+        with:
+          cache_save: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Install tools with mise
+        run: mise install
+
+      - name: Keep only the pinned Rust toolchain
+        uses: ./.github/actions/pinned-rust-toolchain
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          shared-key: desktop-rust
+          save-if: false
+
+      - name: Install Tauri dependencies (Linux)
+        uses: ./.github/actions/tauri-linux-deps
+        timeout-minutes: 20
+
+      - name: Build check tool
+        run: go build -o check .
+        working-directory: ./scripts/check
+
+      # Pull requests only: the suite runs just the crates the PR can affect plus their
+      # dependents (`scripts/check/checks/DETAILS.md` § "The Rust test scope"). A push, a
+      # dispatch, and `run_all` never set it, so they test everything.
+      - name: Scope the Rust tests to the crates this change can affect
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/rust-test-scope
 
       - name: Run Rust tests
         run: ./scripts/check/check --check desktop-rust-tests --ci
@@ -270,7 +292,7 @@ jobs:
 
   # Every `.config/nextest.toml` override still selects a test: a filter that selects nothing
   # drops its tests back to the global cap and full parallelism, silently. It lists (and so
-  # compiles) every test binary in the workspace, ~2.7 min the `lane` job's suite doesn't need on
+  # compiles) every test binary in the workspace, ~2.7 min the `tests` job's suite doesn't need on
   # a PR whose Rust test scope is narrow, so it runs beside it on the same restored entry,
   # saving nothing.
   nextest-filters:
@@ -297,7 +319,6 @@ jobs:
       - name: Keep only the pinned Rust toolchain
         uses: ./.github/actions/pinned-rust-toolchain
 
-      # `lane`'s entry, restored by name; only `lane` saves it.
       - name: Cache Rust build
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
@@ -323,7 +344,7 @@ jobs:
   # instead of the macOS lane at land time (PR #1313 found its cycle 20+ min into a landing). The
   # baseline is the macOS module graph; the check analyzes for `aarch64-apple-darwin` on every host
   # (`moduleCyclesTarget`), whose std the toolchain pin already installs. cargo-modules comes from
-  # `~/.cargo/bin` in `lane`'s restored entry once `warm-rust-cache` has built it there, else from a
+  # `~/.cargo/bin` in the restored `desktop-rust` entry once `warm-rust-cache` has built it there, else from a
   # cold `cargo install` here (minutes, off the critical path). `scripts/check/checks/DETAILS.md`
   # § "Rust module cycles".
   module-cycles:
@@ -346,8 +367,7 @@ jobs:
       - name: Keep only the pinned Rust toolchain
         uses: ./.github/actions/pinned-rust-toolchain
 
-      # `lane`'s entry, restored by name for `~/.cargo/bin` and the cargo registry; only `lane`'s
-      # upkeep saves it.
+      # For `~/.cargo/bin` and the cargo registry.
       - name: Cache Rust build
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
@@ -385,7 +405,7 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      # Two commits, for the Rust test scope (as in `lane`).
+      # Two commits, for the Rust test scope (as in `tests`).
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -429,12 +449,19 @@ jobs:
 
       # `wasm-bindgen-cli` installs into `~/.cargo/bin`, which this entry keeps.
       - name: Cache Rust build
+        id: cache
         if: steps.reach.outputs.demo == 'true' || steps.reach.outputs.viewer == 'true'
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
           shared-key: website-demo
           cache-on-failure: true
           save-if: ${{ env.SAVE_RUST_CACHE }}
+
+      # Only on a run that saves (`main`): a miss restored the newest older entry, and building on it
+      # would carry its stale artifacts into the new save, as `ci-upkeep.yml`'s `warm-rust-cache` says.
+      - name: Start the new entry from a clean target
+        if: env.SAVE_RUST_CACHE == 'true' && steps.cache.outputs.cache-hit == 'false'
+        run: rm -rf target
 
       # The C toolchain that compiles SQLite for wasm32, from its own cache.
       - name: Install the wasm C toolchain
@@ -455,7 +482,7 @@ jobs:
   # only go stale through a feature change (a new `OpKind` arm broke one, and the six-day slow
   # run found it a week later). The check installs the pinned Kani, which brings its own nightly
   # and CBMC. No build cache: Kani builds only the crates under proof, ~4 min cold, beside the
-  # ~25 min `lane` job. `docs/tooling/testing.md` § "Kani proofs".
+  # ~12 min `tests` job. `docs/tooling/testing.md` § "Kani proofs".
   kani:
     name: Kani proofs
     runs-on: ubuntu-latest
@@ -487,7 +514,7 @@ jobs:
         run: ./scripts/check/check --check desktop-rust-kani --ci
 
   # The `shuttle_*` interleaving tests, built with each crate's `shuttle` feature in a target dir
-  # of their own. ~10 min cold, beside the `lane` job, so no build cache: the repo's Rust caches
+  # of their own. ~10 min cold, beside the `tests` job, so no build cache: the repo's Rust caches
   # already press GitHub's 10 GB ceiling. `scripts/check/checks/DETAILS.md` § Interleaving
   # tests (Shuttle).
   shuttle:
@@ -524,11 +551,11 @@ jobs:
   # (`scripts/lane-markers/DETAILS.md`). `wasm` always runs, skipping only its own build steps.
   marker:
     name: Lane marker
-    needs: [lane, nextest-filters, module-cycles, wasm, kani, shuttle]
+    needs: [lane, tests, nextest-filters, module-cycles, wasm, kani, shuttle]
     if: >-
-      !cancelled() && needs.lane.result == 'success' && needs.nextest-filters.result == 'success' &&
-      needs.module-cycles.result == 'success' && needs.kani.result == 'success' && needs.shuttle.result == 'success' &&
-      needs.wasm.result == 'success'
+      !cancelled() && needs.lane.result == 'success' && needs.tests.result == 'success' && needs.nextest-filters.result
+      == 'success' && needs.module-cycles.result == 'success' && needs.kani.result == 'success' && needs.shuttle.result
+      == 'success' && needs.wasm.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
 

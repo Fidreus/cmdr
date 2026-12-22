@@ -207,8 +207,8 @@ itself still reruns all.
   early-red matching (which reads a reusable workflow's jobs as `<caller name> / <job name>`) see the same lanes. A
   lane's result is its whole file's: one red job inside makes the caller `failure`.
 - **What a caller can't do**: set `timeout-minutes` or `runs-on` (the lane's own jobs carry them), or pass its `env`
-  down, so `rust-lane.yml`, whose `wasm` job saves a cache, restates `SAVE_RUST_CACHE`. Permissions only narrow: the caller grants
-  what the lane's jobs may ask for (`pull-requests: read` for the light lane, `packages: read` for E2E).
+  down, so `rust-lane.yml`, whose `wasm` job saves a cache, sets `SAVE_RUST_CACHE` itself. Permissions only narrow: the
+  caller grants what the lane's jobs may ask for (`pull-requests: read` for the light lane, `packages: read` for E2E).
 - **`e2e-base-image` stays in `ci.yml`**: OpenSSF Scorecard waives a job's `packages: write` only in a workflow it
   recognizes as packaging, which `ci.yml` is (its `docker push`); in `e2e-linux-lane.yml` it was a new Token-Permissions
   finding (scorecard v5.5.0, `pnpm check scorecard`, 2026-11-05).
@@ -350,12 +350,13 @@ silent** (a warning, not a red job):
   `target/` + cargo registry/index/git deps, keyed on Cargo.lock + rustc. An unchanged-deps push recompiles only the
   `cmdr` crate (~16 → ~7 min). The entry is named by `shared-key: desktop-rust`, so every job of the Rust and fixtures
   lanes restores the one Linux Rust entry (clippy's check metadata, rustdoc's, and the test build's dependencies all sit
-  in it), and only `warm-rust-cache` writes it. The big jobs reclaim disk only on a small runner, through the `free-disk-if-small` action (`.github/actions/`): it
-  removes the unused preinstalled SDKs when `/` starts under 60 GB free, and logs the free space before and after. Most
-  runners have a 145 GB root disk with 86 GB free at the start, where a cold run of each peaked at ~80 GB used (sampled
-  every 5 s, PR #593, 2026-10-20) and an unconditional reclaim cost ~1.5 min for nothing. But the `ubuntu-latest` fleet
-  isn't uniform: a runner with a 72 GB disk (`/dev/nvme0n1p1`, image 20261101.64.1) ran `cargo test --no-run` out of
-  space mid-link (run 41839837176, 2026-11-04). Both jobs end on `df -h /`.
+  in it), and only `warm-rust-cache` writes it. The big jobs reclaim disk only on a small runner, through the
+  `free-disk-if-small` action (`.github/actions/`): it removes the unused preinstalled SDKs when `/` starts under 60 GB
+  free, and logs the free space before and after. Most runners have a 145 GB root disk with 86 GB free at the start,
+  where a cold run of each peaked at ~80 GB used (sampled every 5 s, PR #593, 2026-10-20) and an unconditional reclaim
+  cost ~1.5 min for nothing. But the `ubuntu-latest` fleet isn't uniform: a runner with a 72 GB disk (`/dev/nvme0n1p1`,
+  image 20261101.64.1) ran `cargo test --no-run` out of space mid-link (run 41839837176, 2026-11-04). Both jobs end on
+  `df -h /`.
 - **The `desktop-rust` entry stays lean two ways**, measured with cold builds of the cached set (clippy, rustdoc, test
   binaries) in a throwaway run, tar+zstd after dropping workspace artifacts as rust-cache does (runs 42024754473 and
   42028774426, 2026-11-05). The live entry was 2.7 GB (12 GB unpacked); a fresh one is ~1.7 GB, and ~1.1 GB without
@@ -384,31 +385,32 @@ silent** (a warning, not a red job):
   every dependency the change didn't touch, since cargo's fingerprints decide what to rebuild. Stale artifacts ride
   along in that run's `target/` only, as nothing but a warm job saves, and those start clean (rust-cache's own pruning
   wouldn't do: it keeps every version of a dependency it still lists, and its week-old rule on a partial restore stops
-  after one entry per folder, `src/cleanup.ts` at v2.9.2). Only a compiler or `CARGO*` / `RUST*` env change moves the
+  after one entry per folder, its `cleanup.ts` at v2.9.2). Only a compiler or `CARGO*` / `RUST*` env change moves the
   env hash, and then nothing restores: the artifacts would be useless anyway.
 - **Every rust-cache step follows the `pinned-rust-toolchain` action** (`.github/actions/`). rust-cache hashes the rustc
   version of EVERY installed toolchain, and the runner image preinstalls its own `stable`. While GitHub rolls out a new
   image (days, after each Rust release), runners differ, so one job wrote two keys run by run: `e3a6d410` with the old
   stable next to the pin, `770ca156` without it (2026-10-22). Each flip restored a partial match, recompiled ~20 min,
   and saved another ~1.8 GB entry. The action installs the pin and uninstalls every other toolchain, so the key depends
-  on `rust-toolchain.toml` alone. A new rust-cache step needs it too. ❗ The action also writes the
-  root `Cargo.toml`'s `[profile*]` tables to `.git/rust-cache-key/rust-toolchain`: rust-cache never hashes the virtual
-  root manifest, so without it a profile edit keeps every key, each hit rebuilds every dependency, and an exact hit never
-  saves the fix. A file, ❌ never a `CARGO*` env var: that lands in the env hash, and when it did, an edit to a profile
-  only the Windows smoke uses gave every Rust job "No cache found" (run 50973566967, 2026-12-22).
+  on `rust-toolchain.toml` alone. A new rust-cache step needs it too. ❗ The action also writes the root `Cargo.toml`'s
+  `[profile*]` tables to `.git/rust-cache-key/rust-toolchain`: rust-cache never hashes the virtual root manifest, so
+  without it a profile edit keeps every key, each hit rebuilds every dependency, and an exact hit never saves the fix. A
+  file, ❌ never a `CARGO*` env var: that lands in the env hash, and when it did, an edit to a profile only the Windows
+  smoke uses gave every Rust job "No cache found" (run 50973566967, 2026-12-22).
 - **`desktop-e2e-linux`** (its `build` job; the test slices only take the binary): caches the Docker-side cargo +
   `target/` via host bind mounts (`/tmp/cmdr-docker-cache/*`), keyed on `Cargo.lock`, the root `Cargo.toml` (its
-  profiles), and `rust-toolchain.toml`, with a restore-keys fallback. Separate from `desktop-rust` because the e2e binary
-  builds a different feature set (`playwright-e2e,virtual-mtp,smb-e2e`) on another profile. The lane only restores it;
-  `warm-e2e-linux-cache` writes it post-land, whenever the current key has no entry. Its cache `path`s and key must stay
-  identical to the lane's. Without it no main-scoped entry existed and every new PR's first run built cold (4 of 9 PR
-  runs on 2026-10-19, #557). It has no `restore-keys`, so a new key's entry starts empty: nothing prunes `target/` or the
-  registry, so building on the older entry carried every stale artifact forward. Before the save it does two things:
+  profiles), and `rust-toolchain.toml`, with a restore-keys fallback. Separate from `desktop-rust` because the e2e
+  binary builds a different feature set (`playwright-e2e,virtual-mtp,smb-e2e`) on another profile. The lane only
+  restores it; `warm-e2e-linux-cache` writes it post-land, whenever the current key has no entry. Its cache `path`s and
+  key must stay identical to the lane's. Without it no main-scoped entry existed and every new PR's first run built cold
+  (4 of 9 PR runs on 2026-10-19, #557). It has no `restore-keys`, so a new key's entry starts empty: nothing prunes
+  `target/` or the registry, so building on the older entry carried every stale artifact forward. Before the save it
+  does two things:
   - **Reclaims the dirs' ownership.** The Docker build writes them as root and `tar` runs as the runner user, so without
     the `chown` the save fails as a warning, which is why this cache never persisted for months. If E2E ever builds cold
     again, check the save for "Permission denied".
-  - **Drops our own crates' artifacts** (E2ESIZE). A checkout's sources are always newer than the entry, so cargo
-    compiles them again whatever it holds.
+  - **Drops our own crates' artifacts** (1.29 GB -> 0.92, run 51027457750, 2026-12-22). A checkout's sources are always
+    newer than the entry, so cargo compiles them again whatever it holds.
 - **The E2E base image is not an Actions cache.** It lives in GitHub's container registry, tagged by the hash of
   `Dockerfile.base`: the `e2e-base-image` job builds and pushes it only when the tag is missing, and `desktop-e2e-linux`
   (which needs that job) pulls it. As a cache entry it was the LRU victim whenever the repo went over budget, and the
@@ -457,30 +459,31 @@ silent** (a warning, not a red job):
 - **Pinned tools come prebuilt**, so a cold cache doesn't compile them: `cargo-nextest` (`EnsureCargoNextest`; a step
   that runs nextest itself calls `check --install-nextest` first), `cargo-machete`, and `cargo-about`, each a release
   tarball verified against a sha256 beside its version. `cargo-modules` publishes no binaries, so it compiles (~4 min)
-  and rides in the Rust entries' `~/.cargo/bin`, which a fallback restore brings along; only a compiler bump rebuilds it.
+  and rides in the Rust entries' `~/.cargo/bin`, which a fallback restore brings along; only a compiler bump rebuilds
+  it.
 - **mise's tool cache saves from `main` only** (`cache_save` on every mise-action a PR reaches). Its key holds the
   runner image (`ImageOS`) and the config hash, plus an `install_args` hash for the Go-only install in
   `lane-markers-tool`, so one run touches up to four entries of ~0.1–0.3 GB each; a container job (the website lane's)
   has no `ImageOS`, so mise files it under `self-hosted`. When PRs saved their own, PR #982 alone held 0.4 GB of mise
   (2026-11-05). Upkeep's cache prune keeps one `main` generation per variant.
 
-The shared risk is GitHub's **10 GB
-per-repo ceiling**, and LRU eviction takes the least recently used entry first (#981). A lane marker a run trusts is
-touched (a lookup-only restore) as the plan verifies it, so it isn't that entry mid-run (#1368). On 2026-11-05 the repo
-sat at ~9.5 GB (`gh api repos/getcmdr/cmdr/actions/caches`): `desktop-rust-macos` 3.6, `desktop-rust` 2.7, `light-go`
-1.6, `docker-e2e` ~1.2, four mise entries ~0.9 between `main` and one PR, `light-*` `node_modules` 0.27, and the pnpm
-store 0.2. The fixes above put `desktop-rust` at ~1.1, `light-go` at ~0.23, and `light-node-modules` at ~0.19,
-`desktop-rust-macos` at ~1.3 (estimated; § The M1 runner), and PRs no longer add mise. Every PR saves only its markers
-and the lane-markers tool (~2 MB). Before the Rust caches went main-only, every PR also saved ~1.7 GB of Rust and ~1.2
-GB of E2E target, the repo sat at ~12 GB, and LRU evicted entries within minutes.
+The shared risk is GitHub's **10 GB per-repo ceiling**, and LRU eviction takes the least recently used entry first
+(#981). A lane marker a run trusts is touched (a lookup-only restore) as the plan verifies it, so it isn't that entry
+mid-run (#1368). On 2026-12-22 the repo sat at 10.8 GB (`gh api repos/getcmdr/cmdr/actions/caches`): Linux E2E 1.3,
+`desktop-rust` 1.2, the Windows tests, the macOS lane, and the Windows smoke 1.1 each, six mise variants 1.3, `light-*`
+and the two pnpm stores 1.3, `website-demo` 0.7, `wasm-toolchain` 0.5, and the nightly's leftovers 1.1. Without the
+leftovers and with the slimmer E2E entry that's ~9.3 GB (estimated), so one new generation of a big entry still passes
+the ceiling until its prune runs. Every PR saves only its markers and the lane-markers tool (~2 MB). Before the Rust
+caches went main-only, every PR also saved ~1.7 GB of Rust and ~1.2 GB of E2E target, the repo sat at ~12 GB, and LRU
+evicted entries within minutes.
 
 **Load-bearing companion: upkeep's cache prune** (`lane-markers prune`, the `prune-after-*` jobs). A new `Cargo.lock`
 gives each big entry a new key, and the old one lingers until 7 unused days pass, so two generations put the repo past
-10 GB (~11.5 GB on 2026-10-22; 9.71 GB and an evicted lane marker on 2026-11-22, #1368), from a resting ~8 GB. Post-land
-on `main` (`ci-upkeep.yml`), a prune job follows EACH warm job, so a family's old generation goes minutes after its new
-one is saved. In `main`'s scope it keeps each family's most recently used and newest entries and deletes the rest
-(`v0-rust-*`, `*-docker-e2e-*`, `light-*`, `pnpm-store-*`, and `wasm-toolchain-*`, the key minus its trailing hash
-parts; for `mise-v1-*`, minus only the last one, since an `install_args` hash before it names a variant); it also
+10 GB (~11.5 GB on 2026-10-22; 9.71 GB and an evicted lane marker on 2026-11-22, #1368), from a resting ~8 GB then.
+Post-land on `main` (`ci-upkeep.yml`), a prune job follows EACH warm job, so a family's old generation goes minutes
+after its new one is saved. In `main`'s scope it keeps each family's most recently used and newest entries and deletes
+the rest (`v0-rust-*`, `*-docker-e2e-*`, `light-*`, `pnpm-store-*`, and `wasm-toolchain-*`, the key minus its trailing
+hash parts; for `mise-v1-*`, minus only the last one, since an `install_args` hash before it names a variant); it also
 deletes every closed PR's caches. Lane markers on `main` stay. Rules and their why: `planPrune` in
 `scripts/lane-markers/prune.go`. Protect `desktop-rust` first; `desktop-e2e-windows` is the one to drop under pressure
 (a lane that doesn't gate).
@@ -494,30 +497,31 @@ runners, aiming at ~12 min:
 
 - **Svelte**: Vitest in four slices plus a coverage merge (`scripts/check/checks/DETAILS.md` § "Sharded Vitest in CI"),
   expected ~6 min a slice plus ~2.5 for the merge.
-- **Linux E2E**: one build job (~7 min warm, the Cargo + target cache) hands the binary to three Playwright slices (~5
+- **Linux E2E**: one build job (~7–8 min warm, the Cargo + target cache) hands the binary to three Playwright slices (~5
   min each: ~2 of setup, ~3 of tests), expected ~12–13 min, now the floor (`apps/desktop/test/e2e-linux/DETAILS.md` §
   CI: build once, test in three slices).
 - **Rust**: the nextest filter coverage (2.7 min, compiling every test binary even when the PR's test scope is narrow)
   moved to a sibling job, the suite itself (`tests`) runs beside the scanners, clippy, and rustdoc (`lane`), and the
-  wasm builds (~3.8 min) moved to a sibling job that builds only when the change reaches
-  an engine (§ Browser engines for wasm). Expected ~10–11 min, since the suite now compiles its own test binaries.
+  wasm builds (~3.8 min) moved to a sibling job that builds only when the change reaches an engine (§ Browser engines
+  for wasm). `tests` took 10.6 min and `lane` 8.8 on a warm entry with every crate in scope (run 51027457750,
+  2026-12-22), where the one job they were took 17.5–22 (runs 50942835958, 50942037134, and 50950696152, the same day).
 - **Fixtures**: the Nextcloud cells (3.2 min) became a sibling job, which compiles its own test build on the shared
   entry; expected ~11 min for the Docker fixtures job.
 - **macOS**: ~7 min on a warm M1 slot, 32–46 min hosted (as of 2026-11-05, § The M1 runner). It stays one job on
   purpose: the account runs at most five macOS jobs at once, and a second macOS job per run cost more queue time than
   the ~5 min it saved (2026-10-20).
 
-These estimates are from the old jobs' step times; the first land runs on the split are what to measure next.
+Numbers marked "expected" are estimates from the old jobs' step times.
 
 **The concurrent-job budget.** GitHub's free plan runs at most 20 jobs at once per account (five of them macOS), and a
 job over the cap queues. The splits made a land run wider: at its peak (the first few minutes) one runs about 19 Linux
-jobs (the light lane and `go-tools`; Rust `lane`, `tests`, `nextest-filters`, `module-cycles`, `kani`, `shuttle`; fixtures `lane`
-and `nextcloud`; Svelte `checks`, `eslint-typecheck`, and four Vitest slices; the E2E build; the website's `demo`; plus
-`changes` and the gate), four Windows jobs (which count toward the 20: clippy, two test shards, and the smoke), and one
-macOS job, and the three E2E slices start as the Vitest slices finish. Two land runs at once, or a land run beside a
-light run, queue some jobs; a Rust-touching light run is nearly as wide (no macOS or E2E), so several agents pushing
-Rust milestones at once queue too. If queueing eats the gain, shard Vitest three ways before anything else, since its
-slices are the shortest.
+jobs (the light lane and `go-tools`; Rust `lane`, `tests`, `nextest-filters`, `module-cycles`, `kani`, `shuttle`;
+fixtures `lane` and `nextcloud`; Svelte `checks`, `eslint-typecheck`, and four Vitest slices; the E2E build; the
+website's `demo`; plus `changes` and the gate), four Windows jobs (which count toward the 20: clippy, two test shards,
+and the smoke), and one macOS job, and the three E2E slices start as the Vitest slices finish. Two land runs at once, or
+a land run beside a light run, queue some jobs; a Rust-touching light run is nearly as wide (no macOS or E2E), so
+several agents pushing Rust milestones at once queue too. If queueing eats the gain, shard Vitest three ways before
+anything else, since its slices are the shortest.
 
 What bounds that queue: a PR's runs share the `ci-pr-<n>` group with `cancel-in-progress`, so a newer push, and the
 `land` label's run, cancel that PR's older run (seen on PR #1328, 2026-11-21: each push cancelled the run before it). A
@@ -545,8 +549,8 @@ verdict is about the code alone.
   step that only a later job sees; prunes are idempotent, so their overlap is harmless.
 - **No `needs.changes`**: they run on every push, and on an exact hit they stop (~1 min).
 - **Same caches**: Actions caches are shared across workflows by branch, and a `workflow_run` run's ref is `main`. The
-  keys, paths, and rust-cache inputs are the lanes', with `pinned-rust-toolchain` (and its profile
-  tables file) before each rust-cache step.
+  keys, paths, and rust-cache inputs are the lanes', with `pinned-rust-toolchain` (and its profile tables file) before
+  each rust-cache step.
 - **Cache writes need an opt-in**: GitHub gives `workflow_run` a read-only cache token in the default branch's scope
   (changelog 2026-06-26, against cache poisoning from fork-triggered runs; the save then only warns). The warm jobs set
   `cache-mode: write`; the prunes write no entry, only delete through the API (`actions: write`, plus
@@ -975,9 +979,9 @@ later PR happened to fix it.
   it when its exact inputs already passed, so a land after a green light run on the same tree skips it. By hand on any
   branch: `gh workflow run windows-lane.yml --ref <branch>` (no marker saved).
 - **Cost**: see § Windows lane timings below. Windows minutes are free on a public repo, and each job takes one of the
-  account's 20 slots (§ Critical path): three here plus the smoke, on light runs too. The first runs after a
-  toolchain change on `main` build cold, ~30 min, until `warm-rust-windows-tests-cache` finishes; after a `Cargo.lock` or
-  profile change they build what it touched.
+  account's 20 slots (§ Critical path): three here plus the smoke, on light runs too. The first runs after a toolchain
+  change on `main` build cold, ~30 min, until `warm-rust-windows-tests-cache` finishes; after a `Cargo.lock` or profile
+  change they build what it touched.
 - **Why native over a Linux cross-compile**: a `cargo clippy --target x86_64-pc-windows-gnu` job on ubuntu would lint
   mingw instead of the MSVC target we ship, and need a cache entry of its own.
 - **Before pushing: `pnpm check clippy-windows`** (`desktop-rust-clippy-windows`), the same clippy question for
@@ -995,8 +999,8 @@ later PR happened to fix it.
     jobs that warm their caches, so all of them compute one cache key. It installs the pinned channel with the minimal
     profile (plus clippy here) and exports `RUSTUP_TOOLCHAIN`, so the file's Apple and wasm targets, rustfmt, and
     rust-analyzer are never downloaded; puts `CARGO_HOME` beside the checkout on `D:` (unpacking the registry took ~60 s
-    on the network-attached `C:`, ~30 s there); and writes the profile tables where rust-cache hashes
-    them, like `pinned-rust-toolchain`.
+    on the network-attached `C:`, ~30 s there); and writes the profile tables where rust-cache hashes them, like
+    `pinned-rust-toolchain`.
   - `core.autocrlf false` and `core.longpaths true` before the checkout, so the tree's bytes match every other OS's.
   - `tests` restores one Rust cache entry for both shards, `desktop-rust-windows-tests` (~1.1 GB: the registry, cargo's
     `bin` with cargo-nextest, and the dependencies' build), and never saves it: `ci-upkeep.yml`'s
@@ -1090,10 +1094,9 @@ the in-page menu bar, and Quit from it, after which the script requires the proc
   and add `desktop-e2e-windows` to `ci-ok`'s `needs`.
 - **Over TCP**: Windows has no Unix socket, so the app's Playwright plugin listens on loopback `CMDR_PLAYWRIGHT_PORT`,
   and the suite dials it (`apps/desktop/test/e2e-playwright/DETAILS.md` § "The Windows arm").
-- **Caching**: restore-only rust-cache entry `desktop-e2e-windows` (the `e2e-light` profile's dependencies), written
-  by `ci-upkeep.yml`'s `warm-e2e-windows-cache` on `main` and pruned by `prune-after-e2e-windows`. It's one more
-  multi-GB family against the 10 GB ceiling (§ Build caching); drop it first if the repo runs tight, at the cost of cold
-  builds.
+- **Caching**: restore-only rust-cache entry `desktop-e2e-windows` (the `e2e-light` profile's dependencies), written by
+  `ci-upkeep.yml`'s `warm-e2e-windows-cache` on `main` and pruned by `prune-after-e2e-windows`. It's one more multi-GB
+  family against the 10 GB ceiling (§ Build caching); drop it first if the repo runs tight, at the cost of cold builds.
 - **By hand**: `gh workflow run e2e-windows-lane.yml --ref <branch>` once the lane file is on `main`; on a Windows
   desktop session, `./scripts/e2e-windows.sh` from `apps/desktop` (Git Bash).
 - **Evidence on failure**: the `e2e-windows-smoke` artifact (the app's output, its data dir with logs, and Playwright's

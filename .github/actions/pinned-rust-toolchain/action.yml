@@ -28,11 +28,15 @@ runs:
     # rust-cache hashes member manifests and `Cargo.lock`, never the virtual root `Cargo.toml`, so
     # a `[profile.*]` edit there changes no key. A hit on an entry built under the old profile then
     # recompiles every dependency and saves nothing (an exact hit never saves), run after run, until
-    # `Cargo.lock` changes. rust-cache does hash `CARGO*` env, so this exports a hash of the root
-    # manifest's profile tables: a profile edit gets fresh keys, and any other root edit doesn't.
+    # `Cargo.lock` changes. But it does hash every `rust-toolchain` file in the tree, so this leaves
+    # the profile tables in one, inside `.git/` where neither git nor rustup looks.
+    # ❗ Not in a `CARGO*` env var: rust-cache hashes env into the part of the key its fallback restore
+    # must match, so a profile edit then restored nothing at all ("No cache found", every Rust job of
+    # run 50973566967 on 2026-12-22, for a profile only the Windows smoke uses). A file goes into the
+    # last part, so the edit restores the newest older entry, and cargo rebuilds only what it changed.
     - name: Key rust-cache on the workspace's build profiles
       shell: bash
       run: |
-        hash=$(awk '/^\[/ { p = /^\[profile/ } p' Cargo.toml | shasum -a 256 | cut -c1-16)
-        echo "CARGO_CI_PROFILES_HASH=$hash" >>"$GITHUB_ENV"
-        echo "Profile tables hash: $hash"
+        mkdir -p .git/rust-cache-key
+        awk '/^\[/ { p = /^\[profile/ } p' Cargo.toml >.git/rust-cache-key/rust-toolchain
+        echo "Profile tables hash: $(shasum -a 256 <.git/rust-cache-key/rust-toolchain | cut -c1-16)"

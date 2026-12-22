@@ -27,11 +27,11 @@ to the host like the suite's, so the suite's report keeps every result and the G
 `e2e-linux-lane.yml` splits the script's two phases across jobs. `build` runs `--build-app-only` (images plus the
 `e2e-light`-profile binary, with the Cargo + target cache) and uploads the binary and its `.linux-target` marker as the
 `e2e-linux-app` artifact. Three `tests` jobs download it into their target dir and run `--test-only --shard i/3`:
-`--test-only` skips the cargo build and refuses to start without an executable `<triple>/e2e-light/Cmdr` there, and `--shard`
-passes Playwright's `--shard` (by spec file, since the config isn't `fullyParallel`). `--no-bundle` leaves nothing else
-the app needs beside the binary; the frontend is embedded. Each slice pays the base image pull, an in-container
-`pnpm install`, and the fixture stacks (~2 min) for about a third of the ~8.5 min of tests (run 42116859486, 2026-11-05:
-465 tests on one worker).
+`--test-only` skips the cargo build and refuses to start without an executable `<triple>/e2e-light/Cmdr` there, and
+`--shard` passes Playwright's `--shard` (by spec file, since the config isn't `fullyParallel`). `--no-bundle` leaves
+nothing else the app needs beside the binary; the frontend is embedded. Each slice pays the base image pull, an
+in-container `pnpm install`, and the fixture stacks (~2 min) for about a third of the ~8.5 min of tests (run
+42116859486, 2026-11-05: 465 tests on one worker).
 
 ## Architecture
 
@@ -163,7 +163,10 @@ cache Docker named volumes), and a CI runner has one checkout anyway.
 The binary builds with `--profile e2e-light` (root `Cargo.toml`), shared with the Windows smoke: `release` with our own
 crates at `opt-level = 1` and no LTO, dependencies still at `opt-level = 3`, and `debug-assertions` and
 `overflow-checks` pinned to release's values. It lands at `/target/<triple>/e2e-light/Cmdr`. This build gates every land
-and nothing ships it, so build time wins over the app's speed. E2ENUMBERS
+and nothing ships it, so build time wins over the app's speed. On one runner with warm dependencies, cargo took 285 s
+against 488 on `e2e` (EPYC 9V45, run 51027457750, 2026-12-22). The tests don't notice: the three slices' Playwright time
+was 5.3, 3.3, and 5.4 min there, against 4.5–5.2, 3.1–3.4, and 5.4–6.4 on `e2e` (runs 50950696152 and 50973566967), with
+the same tests passing and the same one flaky.
 
 ❌ Not `opt-level = 0`: unoptimized frames overflow the app's stack on Windows (the profile's comment has the runs). The
 macOS Playwright build stays on `e2e`, its base, and adds `CARGO_INCREMENTAL=1`; this one stays non-incremental, because

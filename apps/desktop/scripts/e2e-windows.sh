@@ -22,7 +22,7 @@ cd "$(dirname "$0")/.."
 
 TRIPLE=x86_64-pc-windows-msvc
 # A lighter `e2e` (root `Cargo.toml`): the smoke wants a release-shaped app, never a fast one.
-PROFILE=e2e-windows
+PROFILE=e2e-light
 BINARY="../../target/$TRIPLE/$PROFILE/Cmdr.exe"
 mode=all
 case "${1:-}" in

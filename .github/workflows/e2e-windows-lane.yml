@@ -61,7 +61,7 @@ jobs:
           cache_save: ${{ github.ref == 'refs/heads/main' }}
 
       # Restore only: the cargo registry and the dependencies' slice of `target/` for the
-      # `e2e-windows` profile. `ci-upkeep.yml`'s `warm-e2e-windows-cache` is the entry's one writer, on `main`.
+      # `e2e-light` profile. `ci-upkeep.yml`'s `warm-e2e-windows-cache` is the entry's one writer, on `main`.
       - name: Restore the dependency build cache
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:

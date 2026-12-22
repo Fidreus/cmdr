@@ -39,10 +39,10 @@ jobs:
   # main-scoped `Linux-docker-e2e-*` entry existed and each new PR's first E2E run
   # built cold: ~21 min instead of ~11, 4 of 9 PR runs on 2026-10-19 (#557). This job
   # rebuilds the E2E Cargo + target cache on `main` whenever the current key has no
-  # entry, and costs ~20 s when it's there (also when the E2E lane ran on this push and
-  # saved it). It pulls the base image like the lane does.
+  # entry, and costs ~20 s when it's there. It pulls the base image like the lane does.
   # - The cache `path`s and keys MUST match `e2e-linux-lane.yml` byte for byte, or the
   #   entries it saves are invisible to the lane (a cache's version hashes its paths).
+  # - It's the entry's one writer; the lane only restores.
   warm-e2e-linux-cache:
     name: Warm E2E build cache
     runs-on: ubuntu-latest
@@ -74,7 +74,7 @@ jobs:
           path: |
             /tmp/cmdr-docker-cache/cargo
             /tmp/cmdr-docker-cache/target
-          key: ${{ runner.os }}-docker-e2e-${{ hashFiles('Cargo.lock') }}
+          key: ${{ runner.os }}-docker-e2e-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml') }}
           lookup-only: true
 
       - name: Decide whether to warm
@@ -107,7 +107,7 @@ jobs:
           path: |
             /tmp/cmdr-docker-cache/cargo
             /tmp/cmdr-docker-cache/target
-          key: ${{ runner.os }}-docker-e2e-${{ hashFiles('Cargo.lock') }}
+          key: ${{ runner.os }}-docker-e2e-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml') }}
 
       - name: Log in to the container registry
         if: steps.decide.outputs.warm == 'true'
@@ -125,21 +125,30 @@ jobs:
           TARGET_VOLUME: /tmp/cmdr-docker-cache/target
           E2E_BASE_REGISTRY: ghcr.io/${{ github.repository_owner }}
 
+      # The build ran as root in the container, and `tar` in the save step runs as the runner user.
       - name: Reclaim cache dir ownership for the save step
         if: always() && steps.decide.outputs.warm == 'true'
         run: sudo chown -R "$(id -u):$(id -g)" /tmp/cmdr-docker-cache
 
+      # Every checkout gives the sources fresh mtimes, so a run that restores this entry compiles our own
+      # crates again whatever it holds. Saving them only costs budget and restore time, so only the
+      # dependencies go in (rust-cache does the same for the other Rust entries).
+      - name: Drop our own crates from the entry
+        if: always() && steps.decide.outputs.warm == 'true'
+        run: |
+          du -sh /tmp/cmdr-docker-cache/target
+          find /tmp/cmdr-docker-cache/target \( -iname 'cmdr*' -o -iname 'libcmdr*' \) -prune -exec rm -rf {} +
+          du -sh /tmp/cmdr-docker-cache/target
+
   # ===========================================
   # Keep the Rust build caches warm on main
   # ===========================================
-  # The Rust lanes save their caches from `main` only (`SAVE_RUST_CACHE` in `ci.yml`), and a
-  # verified `main` push skips them, so without these jobs `main` would never hold an entry and
-  # every PR would build cold. One job per entry, since a job can only drive one rust-cache step
-  # cleanly.
+  # These jobs are the Rust lanes' only cache writers: the lanes restore and save nothing, so without
+  # them `main` would never hold an entry and every PR would build cold. One job per entry, since a job
+  # can only drive one rust-cache step cleanly.
   # - Each restores its entry with the lane's exact `rust-cache` inputs and the same steps
   #   before it (rust-cache hashes the rustc version and `CARGO*`/`RUST*` env into the key). On
-  #   an exact hit (`cache-hit`, also when the lane ran on this push and saved it) every build
-  #   step skips and the post-step saves nothing, ~1 min.
+  #   an exact hit (`cache-hit`) every build step skips and the post-step saves nothing, ~1 min.
   # - On a miss it runs the lane's compiling checks, so the save holds what the lane needs,
   #   including the tools they install into `~/.cargo/bin`, built from a clean `target/` (its
   #   step says why).
@@ -230,6 +239,15 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         run: ./scripts/check/check --check desktop-rust-rustdoc --ci
 
+      # Rendered HTML nothing downstream reads, and caching it costs twice: ~200 MB of
+      # rust-cache payload, and eight `##[error]` annotations in a log where each red line reads as
+      # a cause. `Swatinem/rust-cache` treats any dir under `target/` named `tests` as a cargo test
+      # profile, then walks its `target`/`trybuild` children without awaiting (`src/cleanup.ts`), so
+      # the rejection escapes its `try` and Node prints
+      # `ENOENT ... opendir '.../doc/cmdr_index/indexing/tests/target'`. rustdoc writes
+      # `cmdr_index::indexing::tests` because it runs `--all-features` and the module is
+      # `cfg(any(test, feature = "testing"))`. `always()`, so a failing step above still leaves a
+      # doc-free cache.
       - name: Drop rustdoc HTML before it reaches the cache
         if: always() && steps.cache.outputs.cache-hit != 'true'
         run: rm -rf target/doc
@@ -301,7 +319,7 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         run: ./scripts/check/check --check desktop-rust-rustdoc --ci
 
-      # `rust-lane.yml` says why (an unused ~200 MB, and rust-cache's ENOENT on its `tests` dirs).
+      # `warm-rust-cache` above says why.
       - name: Drop rustdoc HTML before it reaches the cache
         if: always() && steps.cache.outputs.cache-hit != 'true'
         run: rm -rf target/doc
@@ -396,7 +414,7 @@ jobs:
           done
 
   # The `desktop-e2e-windows` entry, which the Windows E2E smoke lane (`e2e-windows-lane.yml`)
-  # restores: the cargo registry and the dependencies' slice of `target/` for the `e2e-windows` profile.
+  # restores: the cargo registry and the dependencies' slice of `target/` for the `e2e-light` profile.
   # Its one writer: on an exact hit it only looks; on a miss (a `Cargo.lock`, profile, or toolchain
   # change) it builds the E2E app from a clean `target/`, ~30 min of a free Windows runner.
   warm-e2e-windows-cache:

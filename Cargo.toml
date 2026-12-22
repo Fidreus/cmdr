@@ -103,15 +103,14 @@ rfd = { path = "vendor/rfd" }
 [profile.release]
 lto = "thin"
 
-# Both E2E builds: the Linux Docker one (`apps/desktop/scripts/e2e-linux.sh`) and the macOS
-# Playwright one (`pnpm test:e2e:playwright:build`). It's `release` minus thin LTO, whose build
+# The macOS Playwright build (`pnpm test:e2e:playwright:build`), and the base of `e2e-light` below. It's `release` minus thin LTO, whose build
 # cost (+35% on a clean build, measured above) buys nothing on a test target we never ship.
 # `debug-assertions` and `overflow-checks` stay pinned to release's values, so the app under test
 # behaves the way a release build does. #557.
 #
-# Incremental is NOT set here: the Linux build's `target/` is a CI cache entry, and incremental
-# state would bloat it toward GitHub's 10 GB repo cap. The macOS build, which no CI job caches,
-# turns it on with `CARGO_INCREMENTAL=1` in its script, because its `vite build` rewrites the
+# Incremental is NOT set here: the Linux build's `target/` (`e2e-light`) is a CI cache entry, and
+# incremental state would bloat it toward GitHub's 10 GB repo cap. The macOS build, which no CI job
+# caches, turns it on with `CARGO_INCREMENTAL=1` in its script, because its `vite build` rewrites the
 # embedded frontend on every run and so recompiles `cmdr` even when nothing changed.
 [profile.e2e]
 inherits = "release"
@@ -119,20 +118,22 @@ lto = false
 debug-assertions = false
 overflow-checks = false
 
-# The Windows smoke's build (`apps/desktop/scripts/e2e-windows.sh`), cut down because the hosted runner
-# spends ~4 min per optimization pass over `cmdr` on its four cores: our crates at `opt-level = 1`, and no
-# LTO at all, where `lto = false` still runs thin LTO across each crate's own codegen units. `cmdr` took
-# 345 s against 610 (same CPU, runs 50929697662 and 50936652353, 2026-12-22). Dependencies keep
+# The E2E builds CI makes on hosted runners: the Windows smoke's (`apps/desktop/scripts/e2e-windows.sh`)
+# and the Linux Docker one (`apps/desktop/scripts/e2e-linux.sh`), cut down because a hosted runner
+# spends ~4 min per optimization pass over `cmdr` on its four cores: our crates at `opt-level = 1`, and
+# no LTO at all, where `lto = false` still runs thin LTO across each crate's own codegen units. On
+# Windows `cmdr` took 345 s against 610 (runs 50929697662 and 50936652353), and on Linux the whole warm
+# build 285 s against 488 (run 51027457750; each pair on one CPU model, 2026-12-22). Dependencies keep
 # `release`'s level, since they come from the CI cache.
 #
 # ❌ Not `opt-level = 0`, though it compiles in a third of the time: unoptimized frames overflow the 1 MB
 # main-thread stack Windows gives the app, and the smoke's rename crashed it. A bigger stack in the test
 # build alone would hide that very bug in the shipped one.
-[profile.e2e-windows]
+[profile.e2e-light]
 inherits = "e2e"
 opt-level = 1
 lto = "off"
-[profile.e2e-windows.package."*"]
+[profile.e2e-light.package."*"]
 opt-level = 3
 
 # The browser demo's engines (`crates/cmdr-demo`, built by
