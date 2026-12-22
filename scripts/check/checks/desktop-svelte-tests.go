@@ -48,6 +48,9 @@ type CoverageAllowlist struct {
 // AllowlistEntry represents a single allowlisted file entry.
 type AllowlistEntry struct {
 	Reason string `json:"reason"`
+	// CoveredOnlyLocally marks a file a local run covers and CI measures below the
+	// threshold, so a covered local run is no reason to drop the entry.
+	CoveredOnlyLocally bool `json:"coveredOnlyLocally,omitempty"`
 }
 
 // coverageStaleness holds the allowlist entries that look unneeded: dead
@@ -70,7 +73,7 @@ func findStaleCoverageEntries(desktopDir string, allowlist CoverageAllowlist, co
 			stale.dead = append(stale.dead, relPath)
 			continue
 		}
-		if cov, ok := coverage[srcPrefix+relPath]; ok && cov.Lines.Pct >= CoverageThreshold+coverageSatisfiedMarginPct {
+		if cov, ok := coverage[srcPrefix+relPath]; ok && !allowlist.Files[relPath].CoveredOnlyLocally && cov.Lines.Pct >= CoverageThreshold+coverageSatisfiedMarginPct {
 			stale.satisfied = append(stale.satisfied, fmt.Sprintf("%s (%.1f%%)", relPath, cov.Lines.Pct))
 		}
 	}

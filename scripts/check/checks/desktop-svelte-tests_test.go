@@ -178,3 +178,25 @@ func TestShrinkwrapCoverageAllowlist_RemovesDeadEntries(t *testing.T) {
 		t.Errorf("expected $comment preserved, got: %s", content)
 	}
 }
+
+// A warning is never cached, so an entry that only looks unneeded on a Mac made
+// every local `svelte-tests` run a full one.
+func TestFindStaleCoverageEntriesSkipsWhatOnlyLocalRunsCover(t *testing.T) {
+	desktopDir := t.TempDir()
+	lib := filepath.Join(desktopDir, "src", "lib")
+	if err := os.MkdirAll(lib, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(lib, "local.ts"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	allowlist := CoverageAllowlist{Files: map[string]AllowlistEntry{"local.ts": {Reason: "CI measures 0%", CoveredOnlyLocally: true}}}
+	coverage := map[string]FileCoverage{lib + "/local.ts": {}}
+	entry := coverage[lib+"/local.ts"]
+	entry.Lines.Pct = 100
+	coverage[lib+"/local.ts"] = entry
+
+	if stale := findStaleCoverageEntries(desktopDir, allowlist, coverage); len(stale.satisfied) != 0 {
+		t.Errorf("reported %v, which has to stay for CI", stale.satisfied)
+	}
+}

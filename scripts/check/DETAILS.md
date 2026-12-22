@@ -986,6 +986,16 @@ to 12-21, 38 had no failing lane that the earlier hand-picked `pre-land` preset 
   fingerprint, so it would rebuild clippy three times on most lands, on the shared Mac, right before CI runs the full
   suite anyway. The run belongs to whoever pushes, before `pnpm land -no-wait` (`docs/guides/multi-agent-refactors.md`).
 
+**What it costs**, one-line edits in a fresh worktree on the M1 Max, other sessions building alongside (2026-12-22;
+1-min load average at the start and end of each run):
+
+- **Docs only**: 86 lanes run, 62 dropped, 40 s (load 23 → 37), no Rust built.
+- **One Rust crate** (`cmdr-sort`): 102 lanes, 46 dropped, 19 min 33 s cold (load 26 → 30, peaking past 120). Most of it
+  is `module-cycles` (7 min 14 s), `clippy` (5 min 5 s), `rustdoc` (4 min 8 s), and `bindings-fresh` (2 min 58 s). The
+  tests ran for 9 of 42 crates in 1 min 4 s. The same tree again: 99 lanes from cache, 10 s.
+- **One frontend file**: 99 lanes, 49 dropped, 5 min 27 s (load 32 → 75): `svelte-tests` 4 min 35 s and both
+  `eslint-typecheck-*` lanes about 4 min, in parallel.
+
 ## Key decisions
 
 **Decision**: CPU-weight-aware admission instead of a count semaphore. **Why**: The old gate allowed up to `NumCPU`

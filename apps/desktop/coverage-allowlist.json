@@ -8,7 +8,8 @@
       "reason": "Dev tooling, not critical path"
     },
     "debug/debug-window.ts": {
-      "reason": "Depends on Tauri WebviewWindow API; dev-only. Local runs can show it above the threshold, but CI measures 0% (seen 2026-11-23), so keep it"
+      "reason": "Depends on Tauri WebviewWindow API; dev-only. Local runs can show it above the threshold, but CI measures 0% (seen 2026-11-23), so keep it",
+      "coveredOnlyLocally": true
     },
     "file-explorer/drag/DragOverlay.svelte": {
       "reason": "UI overlay component, state tested in drag-overlay tests"
