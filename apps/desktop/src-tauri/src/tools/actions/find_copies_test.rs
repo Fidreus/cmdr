@@ -5,6 +5,7 @@
 use std::sync::Arc;
 
 use cmdr_agent_tools::IndexVolumeFact;
+use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::testing::TestDir;
 use cmdr_fs::volume::Volume;
 use cmdr_index::Freshness;
@@ -12,7 +13,6 @@ use cmdr_local::LocalVolume;
 use serde_json::json;
 use tokio_util::sync::CancellationToken;
 
-use super::super::same_file::Spelling;
 use super::*;
 use crate::location::resolve::{IndexSources, VolumeFact};
 use crate::sync::test_support::{Disk, app};
@@ -28,26 +28,47 @@ fn runtime() -> FsRuntime {
 
 fn original(disk: &Disk, path: &str, size: u64) -> Original {
     Original {
-        volume: Arc::clone(&disk.volume) as Arc<dyn Volume>,
-        path: app(path),
+        place: candidate(disk, path),
         size,
     }
 }
 
-fn candidate(disk: &Disk, path: &str) -> Candidate {
-    Candidate {
-        location: Location {
-            volume_id: disk.id.clone(),
-            path: path.to_string(),
-        },
-        kin: Kin::Unrelated,
-        volume: Arc::clone(&disk.volume) as Arc<dyn Volume>,
-        path: app(path),
+fn candidate(disk: &Disk, path: &str) -> Place {
+    let location = Location {
+        volume_id: disk.id.clone(),
+        path: path.to_string(),
+    };
+    Place::new(location, Arc::clone(&disk.volume) as Arc<dyn Volume>, app(path))
+}
+
+/// A copy that's one file at one path.
+fn copy_at(location: Location) -> CopyRow {
+    CopyRow {
+        location,
+        same_file: Vec::new(),
+        maybe_same_file: Vec::new(),
     }
 }
 
-async fn prove(original: &Original, candidates: Vec<Candidate>, allowance: &mut Allowance) -> Tally {
-    confirm(original, candidates, allowance, &runtime(), &CancellationToken::new()).await
+async fn prove(original: &Original, candidates: Vec<Place>, allowance: &mut Allowance) -> Tally {
+    prove_among(&VolumeFacts::default(), original, candidates, allowance).await
+}
+
+async fn prove_among(
+    facts: &VolumeFacts,
+    original: &Original,
+    candidates: Vec<Place>,
+    allowance: &mut Allowance,
+) -> Tally {
+    confirm(
+        facts,
+        original,
+        candidates,
+        allowance,
+        &runtime(),
+        &CancellationToken::new(),
+    )
+    .await
 }
 
 const INVOICE: &[u8] = b"invoice 2026-03, total 1,200 SEK";
@@ -74,10 +95,10 @@ async fn only_the_same_bytes_make_a_copy() {
     assert_eq!(
         tally,
         Tally {
-            copies: vec![Location {
+            copies: vec![copy_at(Location {
                 volume_id: nas.id.clone(),
                 path: "/archive/invoice.pdf".to_string(),
-            }],
+            })],
             same_size_different: 1,
             ..Tally::default()
         }
@@ -137,6 +158,7 @@ async fn a_stopped_call_checks_nothing_and_says_so() {
     stop.cancel();
 
     let tally = confirm(
+        &VolumeFacts::default(),
         &original(&here, "/dl/invoice.pdf", INVOICE.len() as u64),
         vec![candidate(&nas, "/a/invoice.pdf")],
         &mut Allowance::new(BYTE_ALLOWANCE),
@@ -181,21 +203,19 @@ async fn a_link_to_the_file_is_no_copy() {
     std::fs::write(&file, INVOICE).expect("the file");
     std::os::unix::fs::symlink(&file, &link).expect("the link");
     let volume: Arc<dyn Volume> = Arc::new(LocalVolume::local_folder("Local", &*dir, crate::volume_host::host()));
-    let at = |path: &std::path::Path| app(&path.to_string_lossy());
+    let at = |path: &std::path::Path| {
+        let location = Location {
+            volume_id: "local".to_string(),
+            path: path.to_string_lossy().into_owned(),
+        };
+        let path = app(&location.path);
+        Place::new(location, Arc::clone(&volume), path)
+    };
     let original = Original {
-        volume: Arc::clone(&volume),
-        path: at(&file),
+        place: at(&file),
         size: INVOICE.len() as u64,
     };
-    let link_candidate = Candidate {
-        location: Location {
-            volume_id: "local".to_string(),
-            path: link.to_string_lossy().into_owned(),
-        },
-        kin: Kin::SameVolume(Spelling::Different),
-        volume,
-        path: at(&link),
-    };
+    let link_candidate = at(&link);
 
     let tally = prove(&original, vec![link_candidate], &mut Allowance::new(BYTE_ALLOWANCE)).await;
 
@@ -263,7 +283,7 @@ async fn answer_for(volumes: Vec<VolumeFact>, asked: &str, rows: Vec<String>) ->
         path: asked.to_string(),
     };
     let answer = match place_original(&facts, &input).await {
-        Ok((resolved, original)) => run.prove(&input, resolved.location, &original, rows, 0).await,
+        Ok(original) => run.prove(&input, &original, rows, 0).await,
         Err(answer) => *answer,
     };
     serde_json::to_value(answer).expect("an answer")
@@ -399,31 +419,14 @@ async fn the_same_share_at_another_address_holds_no_copy() {
     lan.file("/scans/invoice.pdf", INVOICE, 1).await;
     vpn.file("/scans/invoice.pdf", INVOICE, 1).await;
     vpn.file("/backup/invoice.pdf", INVOICE, 1).await;
-    let share = |disk: &Disk, root: &str, guid: Option<&str>| VolumeFact {
-        kind: VolumeKind::Smb,
-        share: Some(crate::location::share_identity::from_stored(
-            guid.map(|guid| (guid, crate::network::server_guid::GuidProof::Authenticated)),
-            "testshare",
-            Some("test_user_1"),
-        )),
-        ..fact_at(&disk.id, root, IndexSources::none(&disk.id))
-    };
-    const BOX: &str = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
-    const OTHER_BOX: &str = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0";
     let facts = |lan_guid, vpn_guid| VolumeFacts {
-        volumes: vec![share(&lan, "/", lan_guid), share(&vpn, "/", vpn_guid)],
+        volumes: vec![share_fact(&lan, "/", lan_guid), share_fact(&vpn, "/", vpn_guid)],
         mount_areas: Vec::new(),
     };
     let tally_for = async |facts: VolumeFacts| {
-        let at = |disk: &Disk, path: &str| Location {
-            volume_id: disk.id.clone(),
-            path: path.to_string(),
-        };
-        let rows = ["/scans/invoice.pdf", "/backup/invoice.pdf"].map(|path| Candidate {
-            kin: kin(&facts, &at(&lan, "/scans/invoice.pdf"), &at(&vpn, path)),
-            ..candidate(&vpn, path)
-        });
-        prove(
+        let rows = ["/scans/invoice.pdf", "/backup/invoice.pdf"].map(|path| candidate(&vpn, path));
+        prove_among(
+            &facts,
             &original(&lan, "/scans/invoice.pdf", INVOICE.len() as u64),
             rows.into(),
             &mut Allowance::new(BYTE_ALLOWANCE),
@@ -437,14 +440,143 @@ async fn the_same_share_at_another_address_holds_no_copy() {
 
     let proven = tally_for(facts(Some(BOX), Some(BOX))).await;
     assert_eq!(proven.same_file, [row("/scans/invoice.pdf")]);
-    assert_eq!(proven.copies, [row("/backup/invoice.pdf")]);
+    assert_eq!(proven.copies, [copy_at(row("/backup/invoice.pdf"))]);
 
     let unproven = tally_for(facts(None, None)).await;
     assert_eq!(unproven.maybe_same_file, [row("/scans/invoice.pdf")]);
-    assert_eq!(unproven.copies, [row("/backup/invoice.pdf")]);
+    assert_eq!(unproven.copies, [copy_at(row("/backup/invoice.pdf"))]);
 
     let two_boxes = tally_for(facts(Some(BOX), Some(OTHER_BOX))).await;
     assert_eq!(two_boxes.copies.len(), 2, "a mirror on another server is a backup");
+}
+
+/// Two hard links to each other are one backup, whichever of its names a row spells.
+#[tokio::test]
+async fn two_hard_links_of_one_copy_are_one_copy() {
+    let disk = Folder::new("linked-copies");
+    let asked = disk.write("invoice.pdf", INVOICE);
+    let copy = disk.write("copy-a.pdf", INVOICE);
+    std::fs::hard_link(disk.dir.join("copy-a.pdf"), disk.dir.join("copy-b.pdf")).expect("a hard link");
+    let linked = disk.path("copy-b.pdf");
+    let apart = disk.write("copy-c.pdf", INVOICE);
+
+    let rows = vec![linked.clone(), apart.clone(), copy.clone()];
+    let answer = answer_for(vec![disk.fact()], &asked, rows).await;
+
+    assert_eq!(
+        answer["copies"],
+        json!([
+            { "volumeId": disk.id, "path": copy, "sameFile": [{ "volumeId": disk.id, "path": linked }] },
+            { "volumeId": disk.id, "path": apart },
+        ])
+    );
+    assert_eq!(answer["copyCount"], 2);
+}
+
+/// One backup on a NAS reached at two addresses is in two indexes. Counted twice, one of the two
+/// reads as spare, and trashing it takes the only backup.
+#[tokio::test]
+async fn one_backup_at_two_addresses_is_one_copy() {
+    let share_disk = |tag: &str, root: &str| {
+        let volume = cmdr_fs::volume::InMemoryVolume::new(tag).with_root(root);
+        Disk::of(tag, volume.with_held_folders_only())
+    };
+    let here = Disk::new("here");
+    let lan = share_disk("lan", "/Volumes/testshare");
+    let vpn = share_disk("vpn", "/Volumes/testshare-1");
+    let (on_lan, on_vpn) = ("/Volumes/testshare/a/invoice.pdf", "/Volumes/testshare-1/a/invoice.pdf");
+    here.file("/dl/invoice.pdf", INVOICE, 1).await;
+    lan.file(on_lan, INVOICE, 1).await;
+    vpn.file(on_vpn, INVOICE, 1).await;
+    let answer = async |lan_guid, vpn_guid| {
+        let facts = vec![
+            fact_at(&here.id, "/", IndexSources::none(&here.id)),
+            share_fact(&lan, "/Volumes/testshare", lan_guid),
+            share_fact(&vpn, "/Volumes/testshare-1", vpn_guid),
+        ];
+        answer_for(facts, "/dl/invoice.pdf", vec![on_vpn.to_string(), on_lan.to_string()]).await
+    };
+    let other_place = json!([{ "volumeId": vpn.id, "path": on_vpn }]);
+
+    let proven = answer(Some(BOX), Some(BOX)).await;
+    assert_eq!(
+        proven["copies"],
+        json!([{ "volumeId": lan.id, "path": on_lan, "sameFile": other_place }])
+    );
+    assert_eq!(proven["copyCount"], 1);
+
+    let unproven = answer(None, None).await;
+    assert_eq!(
+        unproven["copies"],
+        json!([{ "volumeId": lan.id, "path": on_lan, "maybeSameFile": other_place }])
+    );
+    assert_eq!(unproven["copyCount"], 1, "a doubt is no second copy");
+
+    let two_boxes = answer(Some(BOX), Some(OTHER_BOX)).await;
+    assert_eq!(two_boxes["copyCount"], 2);
+}
+
+/// The NAS lists the asked file at its other address, and a hard link beside it. An OS mount may
+/// number files its own way, so only the pair on the second address shows the link is the asked
+/// file too.
+#[tokio::test]
+async fn a_hard_link_to_the_files_other_address_is_no_copy_either() {
+    let (lan, vpn) = (Folder::new("lan-mount"), Folder::new("vpn-mount"));
+    let asked = lan.write("invoice.pdf", INVOICE);
+    let there = vpn.write("invoice.pdf", INVOICE);
+    std::fs::hard_link(vpn.dir.join("invoice.pdf"), vpn.dir.join("linked.pdf")).expect("a hard link");
+    let linked = vpn.path("linked.pdf");
+    let places = json!([
+        { "volumeId": vpn.id, "path": there },
+        { "volumeId": vpn.id, "path": linked },
+    ]);
+    for (guid, field) in [(Some(BOX), "sameFile"), (None, "maybeSameFile")] {
+        let mount = |folder: &Folder| VolumeFact {
+            kind: VolumeKind::Smb,
+            share: Some(testshare(guid)),
+            ..folder.fact()
+        };
+
+        let rows = vec![there.clone(), linked.clone()];
+        let answer = answer_for(vec![mount(&lan), mount(&vpn)], &asked, rows).await;
+
+        assert_eq!(answer["copyCount"], 0, "{answer}");
+        assert_eq!(answer[field], places, "{answer}");
+    }
+}
+
+/// Two rows spelling one copy in two Unicode forms.
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn one_copy_under_two_spellings_is_one_copy() {
+    let disk = Folder::new("spelled-copies");
+    let asked = disk.write("invoice.pdf", INVOICE);
+    let stored = disk.write(DECOMPOSED, INVOICE);
+
+    let answer = answer_for(vec![disk.fact()], &asked, vec![stored, disk.path(COMPOSED)]).await;
+
+    assert_eq!(answer["copyCount"], 1, "{answer}");
+}
+
+const BOX: &str = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
+const OTHER_BOX: &str = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0";
+
+/// A share named `testshare`, its server's GUID learned by a signed-in session.
+fn testshare(guid: Option<&str>) -> crate::location::share_identity::ShareIdentity {
+    crate::location::share_identity::from_stored(
+        guid.map(|guid| (guid, crate::network::server_guid::GuidProof::Authenticated)),
+        "testshare",
+        Some("test_user_1"),
+    )
+}
+
+/// `disk` as a share named `testshare` at `root`.
+fn share_fact(disk: &Disk, root: &str, guid: Option<&str>) -> VolumeFact {
+    VolumeFact {
+        kind: VolumeKind::Smb,
+        share: Some(testshare(guid)),
+        ..fact_at(&disk.id, root, IndexSources::none(&disk.id))
+    }
 }
 
 fn fact_at(id: &str, root: &str, index: IndexSources) -> VolumeFact {
@@ -517,9 +649,11 @@ fn the_size_search_asks_for_files_of_exactly_that_size_outside_recycle_folders()
 /// One checked file with `copies` copies, answered over a boot disk and a NAS whose index stands
 /// as given.
 fn answer_over(nas: Standing, copies: usize) -> Value {
-    let place = |n: usize| Location {
-        volume_id: "nas".to_string(),
-        path: format!("/Volumes/testshare/{n}.pdf"),
+    let place = |n: usize| {
+        copy_at(Location {
+            volume_id: "nas".to_string(),
+            path: format!("/Volumes/testshare/{n}.pdf"),
+        })
     };
     let input = LocationInput {
         volume_id: None,

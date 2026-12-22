@@ -6,6 +6,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::super::{ToolError, ToolResult, fit_to_result_budget};
+use super::distinct::CopyRow;
 use super::{Area, NotSearched};
 use crate::location::Location;
 use crate::location::miss::LocationMissResult;
@@ -29,7 +30,7 @@ pub(super) struct FileAnswer {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) size_human: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub(super) copies: Option<Vec<Location>>,
+    pub(super) copies: Option<Vec<CopyRow>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) copy_count: Option<usize>,
     /// The file itself at another path, so no copy: a hard link, or the share's other address.

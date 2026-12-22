@@ -745,8 +745,13 @@ tool-result JSON the model reads.
     - `maybeSameFile`: two network volumes nothing proves to be different servers (a Samba GUID proves nothing, #1518),
       with one node number, or the same share name and path where ids can't tell. A real mirror on a second server lands
       here until both GUIDs are known: the safe mistake.
-    - Not covered: one file through two protocols (SMB and SFTP, or a phone over MTP and ADB), hard links on a volume with
-      no node ids, and two `copies` rows that are one file as each other.
+    - Not covered: one file through two protocols (SMB and SFTP, or a phone over MTP and ADB), and hard links on a volume with
+      no node ids.
+  - **❗ `copies` counts distinct files** (`find_copies/distinct.rs`), judged among themselves by the same rule: one
+    backup in two indexes (a NAS at two addresses) counted twice reads as "one to spare", and trashing that one takes the
+    only backup. A row is one file: its `sameFile` lists its other paths, and its `maybeSameFile` the places nothing tells
+    apart from it, so `copyCount` is a floor and a doubt never raises it. A volume that doesn't answer is a doubt. A
+    copy that's one file with a place already in the asked file's `sameFile` or `maybeSameFile` joins that list.
   - **An archive file is a file** (`reader_of`): a `.zip` or `.xlsx` path reads its own bytes on the volume holding it,
     original and candidate alike. `VolumeManager::resolve` alone answers it as the folder a pane enters, which read as
     `notAFile`. A place INSIDE an archive still reads through it.

@@ -1,5 +1,5 @@
 //! Whether two places are one file: what `find_copies` asks before a matching file may count as a
-//! copy. A file listed as its own copy is a file trashed for good, so every doubt here lands on
+//! copy, and before two copies may count as two. A file listed as its own copy is a file trashed for good, so every doubt here lands on
 //! "not proven a copy", ❌ never on "a copy". `../DETAILS.md` § The tool catalog.
 //!
 //! - **The node decides where the volume names one** (`Volume::reached_node`: device and inode on
@@ -21,6 +21,8 @@ use cmdr_fs::file_identity::FileId;
 use cmdr_fs::name_fold::fold_name;
 use cmdr_fs::volume::Volume;
 use cmdr_fs::volume::app_paths::path_under;
+use tokio::sync::OnceCell;
+use tokio_util::sync::CancellationToken;
 
 use crate::location::Location;
 use crate::location::resolve::{VolumeFact, VolumeFacts};
@@ -32,7 +34,7 @@ const IDENTITY_WAIT: Duration = Duration::from_secs(5);
 
 /// How two paths stand, each read from its own volume's root.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Spelling {
+enum Spelling {
     /// Byte for byte the same.
     Exact,
     /// The same but for Unicode form or case.
@@ -42,7 +44,7 @@ pub(crate) enum Spelling {
 
 /// How the volumes of two places are related, with the two paths' spellings where that matters.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Kin {
+enum Kin {
     SameVolume(Spelling),
     /// Two addresses proven to be one share, opened as one account.
     SameShare(Spelling),
@@ -67,7 +69,7 @@ pub(crate) enum Sameness {
 }
 
 /// How `a`'s and `b`'s volumes are related.
-pub(crate) fn kin(facts: &VolumeFacts, a: &Location, b: &Location) -> Kin {
+fn kin(facts: &VolumeFacts, a: &Location, b: &Location) -> Kin {
     let (Some(on_a), Some(on_b)) = (facts.get(&a.volume_id), facts.get(&b.volume_id)) else {
         return if a.volume_id == b.volume_id {
             Kin::SameVolume(spelling(&a.path, &b.path))
@@ -106,7 +108,7 @@ fn spelling(a: &str, b: &str) -> Spelling {
 
 /// What a volume says about which file is at a path.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Node {
+enum Node {
     Known(FileId),
     /// The volume names no nodes, or nothing is there.
     Untold,
@@ -114,25 +116,46 @@ pub(crate) enum Node {
     Silent,
 }
 
-/// A place, and what its volume said about the file there.
-pub(crate) struct Seen<'a> {
-    pub volume: &'a Arc<dyn Volume>,
-    pub path: &'a AppPathBuf,
-    pub node: Node,
+/// A file's place, and the volume that reads it.
+pub(crate) struct Place {
+    pub location: Location,
+    pub volume: Arc<dyn Volume>,
+    pub path: AppPathBuf,
+    /// Asked of the volume once, and only when a comparison needs it.
+    node: OnceCell<Node>,
 }
 
-impl<'a> Seen<'a> {
-    pub(crate) async fn at(volume: &'a Arc<dyn Volume>, path: &'a AppPathBuf) -> Self {
+impl Place {
+    pub(crate) fn new(location: Location, volume: Arc<dyn Volume>, path: AppPathBuf) -> Self {
+        Self {
+            location,
+            volume,
+            path,
+            node: OnceCell::new(),
+        }
+    }
+
+    /// Which file the volume says is here. A fired `stop` asks nothing new.
+    async fn node(&self, stop: &CancellationToken) -> Node {
+        if let Some(node) = self.node.get() {
+            return *node;
+        }
+        if stop.is_cancelled() {
+            return Node::Silent;
+        }
+        *self.node.get_or_init(|| self.ask()).await
+    }
+
+    async fn ask(&self) -> Node {
         let work = {
-            let (volume, path) = (Arc::clone(volume), path.clone());
+            let (volume, path) = (Arc::clone(&self.volume), self.path.clone());
             async move { volume.reached_node(&path).await }
         };
-        let node = match race_detached(IDENTITY_WAIT, work).await {
+        match race_detached(IDENTITY_WAIT, work).await {
             Raced::Answered(Ok(Some(id))) => Node::Known(id),
             Raced::Answered(Ok(None)) => Node::Untold,
             Raced::Answered(Err(_)) | Raced::StillRunning(_) => Node::Silent,
-        };
-        Self { volume, path, node }
+        }
     }
 
     fn on_this_computer(&self) -> bool {
@@ -140,23 +163,26 @@ impl<'a> Seen<'a> {
     }
 }
 
-/// Whether the file at `b_path` on `b_volume` is the one `a` saw. `a` must be a place that opened.
-pub(crate) async fn sameness(kin: Kin, a: &Seen<'_>, b_volume: &Arc<dyn Volume>, b_path: &AppPathBuf) -> Sameness {
+/// Whether `a` and `b` are one file. `a` must be a place that opened. Once `stop` fires, a pair
+/// that would take another look is [`Sameness::Silent`].
+pub(crate) async fn sameness(facts: &VolumeFacts, a: &Place, b: &Place, stop: &CancellationToken) -> Sameness {
+    let kin = kin(facts, &a.location, &b.location);
+    let both_here = a.on_this_computer() && b.on_this_computer();
     match kin {
         Kin::SameVolume(Spelling::Exact) => return Sameness::Itself,
         // No id could match, so neither side is worth a round trip.
-        Kin::Unrelated if !a.on_this_computer() || b_volume.local_path().is_none() => return Sameness::Distinct,
+        Kin::Unrelated if !both_here => return Sameness::Distinct,
         _ => {}
     }
-    let b = &Seen::at(b_volume, b_path).await;
     let ids = Ids {
         // Device numbers are one machine's, so ids from two local volumes compare too.
-        comparable: matches!(kin, Kin::SameVolume(_)) || (a.on_this_computer() && b.on_this_computer()),
+        comparable: matches!(kin, Kin::SameVolume(_)) || both_here,
         direct: !a.on_this_computer() && !b.on_this_computer(),
     };
-    match judge(kin, a.node, b.node, ids) {
+    match judge(kin, a.node(stop).await, b.node(stop).await, ids) {
         Judged::Settled(sameness) => sameness,
-        Judged::AskTheListing => match lists_both(a.volume, a.path, b.path).await {
+        Judged::AskTheListing if stop.is_cancelled() => Sameness::Silent,
+        Judged::AskTheListing => match lists_both(&a.volume, &a.path, &b.path).await {
             Some(true) => Sameness::Distinct,
             Some(false) => Sameness::Itself,
             None => Sameness::Silent,

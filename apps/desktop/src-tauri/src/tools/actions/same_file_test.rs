@@ -103,18 +103,29 @@ fn across_two_addresses_a_doubt_is_never_a_copy() {
 async fn one_listed_name_is_one_file_and_two_are_two() {
     let disk = Disk::new("listed");
     let volume = Arc::clone(&disk.volume) as Arc<dyn Volume>;
-    let (composed, decomposed) = (app("/a/caf\u{e9}.jpg"), app("/a/cafe\u{301}.jpg"));
-    let kin = Kin::SameVolume(Spelling::Folded);
-    disk.file("/a/cafe\u{301}.jpg", b"x", 1).await;
-    let asked = Seen::at(&volume, &composed).await;
+    let at = |path: &str| {
+        let location = Location {
+            volume_id: disk.id.clone(),
+            path: path.to_string(),
+        };
+        Place::new(location, Arc::clone(&volume), app(path))
+    };
+    let (facts, stop) = (VolumeFacts::default(), CancellationToken::new());
+    let (composed, decomposed) = (at("/a/caf\u{e9}.jpg"), at("/a/cafe\u{301}.jpg"));
+    disk.file(&decomposed.location.path, b"x", 1).await;
 
-    assert_eq!(sameness(kin, &asked, &volume, &decomposed).await, Sameness::Itself);
+    assert_eq!(sameness(&facts, &composed, &decomposed, &stop).await, Sameness::Itself);
 
-    disk.file("/a/caf\u{e9}.jpg", b"x", 1).await;
-    assert_eq!(sameness(kin, &asked, &volume, &decomposed).await, Sameness::Distinct);
+    disk.file(&composed.location.path, b"x", 1).await;
+    assert_eq!(
+        sameness(&facts, &composed, &decomposed, &stop).await,
+        Sameness::Distinct
+    );
 
     // No listing, no verdict.
-    let (gone, gone_too) = (app("/gone/A.jpg"), app("/gone/a.jpg"));
-    let asked = Seen::at(&volume, &gone).await;
-    assert_eq!(sameness(kin, &asked, &volume, &gone_too).await, Sameness::Silent);
+    let (gone, gone_too) = (at("/gone/A.jpg"), at("/gone/a.jpg"));
+    assert_eq!(sameness(&facts, &gone, &gone_too, &stop).await, Sameness::Silent);
+
+    stop.cancel();
+    assert_eq!(sameness(&facts, &composed, &decomposed, &stop).await, Sameness::Silent);
 }

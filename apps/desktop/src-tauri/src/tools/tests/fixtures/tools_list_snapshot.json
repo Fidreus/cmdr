@@ -1323,7 +1323,7 @@
     },
     {
       "name": "find_copies",
-      "description": "For each file (a path plus optional volumeId, up to 20), find files with the same bytes: same size in the drive index, then proved byte for byte. Looks on every connected, indexed volume, or in scope's folders; not in trash or caches. Only copies are copies: sameFile is the file itself at another path (a hard link, a share's other address), maybeSameFile might be, notChecked is unproven. No copies proves nothing on a searched volume whose coverage isn't authoritative, or a notSearched one. Returns no bytes.",
+      "description": "For each file (path, optional volumeId; up to 20), find files with the same bytes: same size in the drive index, then proved byte for byte. Looks on every connected, indexed volume or in scope, not in trash or caches. Each copies row is one distinct file. sameFile (of the asked file or a copy) is that file at another path (a hard link, a share's other address): never a spare. maybeSameFile might be. notChecked is unproven. No copies proves nothing where coverage isn't authoritative, or on notSearched ones.",
       "inputSchema": {
         "type": "object",
         "properties": {
