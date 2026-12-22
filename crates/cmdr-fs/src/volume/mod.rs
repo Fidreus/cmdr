@@ -2827,10 +2827,9 @@ impl From<NotAnAppPath> for AnchorRefusal {
     }
 }
 
-// Shared data types (`VolumeError`, `SpaceInfo`, `CopyScanResult`, `MutationEvent`,
-// …) live in `types`; the volume ID funnel (`local_volume_id`, `smb_volume_id`,
-// …) lives in `ids`. Both are re-exported below so callers import
-// `volume::VolumeError`, `volume::smb_volume_id`, etc.
+// The shared data types live in `types` and the volume ID funnel in `ids`, both
+// re-exported below so callers import `volume::VolumeError`,
+// `volume::smb_volume_id`, etc.
 pub mod app_paths;
 mod capabilities;
 mod channel_stream;
@@ -2838,6 +2837,7 @@ mod child_name;
 mod connection;
 mod connection_cell;
 mod connection_reporter;
+pub mod content_compare;
 pub mod descent;
 pub mod dot_dot;
 mod entry_kind;
