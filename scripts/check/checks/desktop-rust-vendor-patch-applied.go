@@ -67,6 +67,9 @@ type lockedPackage struct {
 	Name    string `toml:"name"`
 	Version string `toml:"version"`
 	Source  string `toml:"source"`
+	// Dependencies are cargo's entries: `name`, plus ` version` and ` (source)` when
+	// the name alone is ambiguous in that lock.
+	Dependencies []string `toml:"dependencies"`
 }
 
 type cargoLock struct {

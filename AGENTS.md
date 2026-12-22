@@ -123,7 +123,7 @@ Writing them:
   `cmdr-sort` (sort vocabulary), `cmdr-image-formats` (photo/RAW table), `cmdr-brief-columns` (Brief columns),
   `cmdr-cli` (`cmdr`), `cmdr-local` (local disk), `cmdr-media-meta` (media tags), `cmdr-menu` (menu bar data),
   `cmdr-operation-log` (mutation journal, rollback planner), `cmdr-operations` (write engine), `cmdr-platform-cfg`
-  (platform cfgs), `cmdr-viewer`, `cmdr-multi-rename` (⌃M), `cmdr-sync` (⌘S), `cmdr-about` (item facts),
+  (platform cfgs), `cmdr-viewer`, `cmdr-multi-rename` (⌃M), `cmdr-sync` (⌥⇧F5), `cmdr-about` (item facts),
   `cmdr-agent-tools` (agent tools), `cmdr-grants`, `cmdr-theme` (themes), `cmdr-update-trust`, `cmdr-update-manifest`,
   `cmdr-demo` (getcmdr.com/demo's engines), and two dev CLIs carry no `tauri`, enforced by `index-crate-isolation`; plus
   `fsevent-stream` (our FSEvents fork).

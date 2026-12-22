@@ -443,9 +443,11 @@ var AllChecks = []CheckDefinition{
 		Tech:        "🦀 Rust",
 		DependsOn:   nil,
 		IsFast:      true,
-		// Two TOML parses, no cargo call: the lockfiles are the whole answer.
-		Inputs: inputs([]string{"Cargo.lock", "fuzz/Cargo.lock"}),
-		Run:    RunFuzzLockInStep,
+		// TOML parses, no cargo call in CI: the lockfiles plus our crates' manifests (for
+		// the dependency edges the fuzz lock must record) are the whole answer.
+		Inputs: inputs([]string{"Cargo.lock", "Cargo.toml", "fuzz/Cargo.lock", "fuzz/Cargo.toml",
+			"crates/*/Cargo.toml", "apps/desktop/src-tauri/Cargo.toml"}),
+		Run: RunFuzzLockInStep,
 	},
 	// Every fuzz target type-checks on stable, so an API change that breaks one fails
 	// the land instead of the next day's `desktop-rust-fuzz`. ~15 s cold, ~1 s warm.

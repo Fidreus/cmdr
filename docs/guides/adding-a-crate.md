@@ -25,10 +25,8 @@ copy here. A recent small model to copy: `crates/cmdr-sort/` (vocabulary only), 
 6. **Dependencies.** Each new dep follows `AGENTS.md` § Dependencies: latest stable version checked at the source, and
    `pnpm check desktop-rust-cargo-deny` green.
 7. **The fuzz lockfile.** `fuzz/` keeps its own `Cargo.lock` (`fuzz/CLAUDE.md`), and CI builds it `--locked`. If a fuzz
-   target reaches the new crate (through `cmdr-operations`, a backend, or anything above them), refresh it with
-   `cargo check --offline --manifest-path fuzz/Cargo.toml --bins` and commit `fuzz/Cargo.lock`, then
-   `pnpm check fuzz-compile`. `fuzz-lock-in-step` only moves registry crates, so it won't add a new path crate for you;
-   skipping this failed two lands in a row (`cmdr-sync`, `cmdr-presets`).
+   target reaches the new crate (through `cmdr-operations`, a backend, or anything above them), the lock must record it:
+   `pnpm check fuzz-lock-in-step` (in `--fast`) adds it on a local run. Commit the rewritten `fuzz/Cargo.lock`.
 8. **Docs.** Give the crate a `CLAUDE.md` + `DETAILS.md` pair (`AGENTS.md` § Docs), add it to `AGENTS.md` § File
    structure's `crates/` list with a two-to-four-word gloss, and to `docs/architecture.md` § Workspace crates: the
    app-free and capped-surface lists in its intro, plus a bullet saying what it owns and where its docs live.
