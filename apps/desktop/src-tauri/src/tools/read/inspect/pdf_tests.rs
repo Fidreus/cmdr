@@ -208,6 +208,89 @@ fn a_two_page_pdf_answers_version_page_count_title_author_and_the_text_of_its_pa
     assert!(pages.pages.iter().all(|p| !p.truncated && !p.unparseable));
 }
 
+/// The headers a web client saved in front of the body, as some sites' downloads carry.
+const HTTP_PREAMBLE: &[u8] = b"Content-Type: application/pdf\r\n\r\n";
+
+/// `preamble` in front of `pdf`, whose offsets still count from its own `%PDF-` header.
+fn behind(preamble: &[u8], pdf: &[u8]) -> Vec<u8> {
+    [preamble, pdf].concat()
+}
+
+/// `preamble` in front of `pdf`, with every offset counting from the start of the FILE, as a
+/// writer that knew about the preamble spells them.
+fn behind_with_file_offsets(preamble: &[u8], pdf: &[u8]) -> Vec<u8> {
+    let shift = preamble.len();
+    let mut out = preamble.to_vec();
+    let mut after_startxref = false;
+    for line in pdf.split_inclusive(|b| *b == b'\n') {
+        let text = String::from_utf8_lossy(line);
+        let entry =
+            text.len() >= 18 && text.as_bytes()[..10].iter().all(u8::is_ascii_digit) && text[10..].contains(" n");
+        if entry {
+            let offset: usize = text[..10].parse().unwrap();
+            out.extend(format!("{:010}{}", offset + shift, &text[10..]).bytes());
+        } else if after_startxref {
+            let offset: usize = text.trim().parse().unwrap();
+            out.extend(format!("{}\n", offset + shift).bytes());
+        } else {
+            out.extend_from_slice(line);
+        }
+        after_startxref = text.trim() == "startxref";
+    }
+    out
+}
+
+#[test]
+fn a_pdf_behind_a_preamble_reads_as_a_pdf_whichever_way_its_offsets_count() {
+    let dir = TestDir::new("inspect_pdf_preamble");
+    // A plain-text offset table, so `behind_with_file_offsets` can shift its entries.
+    let mut doc = author_pdf(&[text_page("Hello from page one"), text_page("Second page")], None);
+    doc.reference_table.cross_reference_type = pdf_extract::xref::XrefType::CrossReferenceTable;
+    let pdf = pdf_bytes(doc);
+    let files = [
+        ("header-offsets.pdf", behind(HTTP_PREAMBLE, &pdf)),
+        ("file-offsets.pdf", behind_with_file_offsets(HTTP_PREAMBLE, &pdf)),
+        ("newline-first.pdf", behind(b"\n", &pdf)),
+    ];
+    for (name, bytes) in files {
+        let row = inspect(&write(&dir, name, &bytes), &TextAsk::Window(WindowOpts::default()));
+        let content = pdf_of(&row);
+        assert_eq!(content.version.as_deref(), Some("1.5"), "{name}");
+        assert_eq!(content.page_count, Some(2), "{name}: {content:?}");
+        assert!(
+            pages_of(content).pages[0].text.contains("Hello from page one"),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn a_damaged_pdf_behind_a_preamble_says_unparseable_instead_of_binary() {
+    let dir = TestDir::new("inspect_pdf_preamble_damaged");
+    let mut bytes = behind(HTTP_PREAMBLE, b"%PDF-1.4\n");
+    bytes.extend([0u8; 200]);
+    let row = inspect(&write(&dir, "cut.pdf", &bytes), &TextAsk::Window(WindowOpts::default()));
+    let content = pdf_of(&row);
+    assert_eq!(content.version.as_deref(), Some("1.4"));
+    assert_eq!(content.text_unavailable, Some(PdfTextUnavailable::Unparseable));
+}
+
+#[test]
+fn a_text_file_that_mentions_the_pdf_header_stays_text() {
+    let dir = TestDir::new("inspect_pdf_mention");
+    for body in [
+        "# Notes\n\nA PDF opens with:\n\n%PDF-1.4\n\nand ends with:\n\n%%EOF\n",
+        "const HEADER: &[u8] = b\"%PDF-1.7\";\n",
+    ] {
+        let row = inspect(
+            &write(&dir, "notes.md", body.as_bytes()),
+            &TextAsk::Window(WindowOpts::default()),
+        );
+        let FileRow::Ok(file) = &row else { panic!("{row:?}") };
+        assert!(matches!(file.content, Content::Text(_)), "{:?}", file.content);
+    }
+}
+
 #[test]
 fn page_start_and_max_pages_pick_the_second_page_alone() {
     let dir = TestDir::new("inspect_pdf_page_range");

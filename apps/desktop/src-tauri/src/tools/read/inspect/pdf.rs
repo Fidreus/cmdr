@@ -169,12 +169,13 @@ pub(super) fn read_pdf_with_cap(
     cancel: &AtomicBool,
     cap: u64,
 ) -> Result<PdfContent, ReadFailure> {
-    let header_version = header_version(head);
+    let starts_at = header_offset(head).unwrap_or(0);
+    let header_version = header_version(&head[starts_at..]);
     if size > cap {
         return Ok(PdfContent::without_text(header_version, PdfTextUnavailable::TooLarge));
     }
     let bytes = std::fs::read(path)?;
-    let Some(Ok(doc)) = contain_panics(|| Document::load_mem(&bytes)) else {
+    let Some(doc) = load_document(&bytes, starts_at) else {
         return Ok(PdfContent::without_text(
             header_version,
             PdfTextUnavailable::Unparseable,
@@ -220,6 +221,56 @@ pub(super) fn read_pdf_with_cap(
         pages,
         find,
     })
+}
+
+/// How far into a file its `%PDF-` header may sit. Adobe's readers look through the first 1,024
+/// bytes (PDF Reference 1.7, appendix H, note 13), and so does poppler.
+const HEADER_SEARCH_LEN: usize = 1024;
+
+/// Where the `%PDF-` header starts. Not always byte 0: some sites' downloads keep the HTTP
+/// headers in front of the body, and mail tools leave a blank line.
+fn header_offset(head: &[u8]) -> Option<usize> {
+    head[..head.len().min(HEADER_SEARCH_LEN)]
+        .windows(5)
+        .position(|window| window == b"%PDF-")
+}
+
+/// Read a file whose head carries a `%PDF-` header past byte 0, or `None` when it's no PDF after
+/// all. The header text alone proves nothing (notes about the format quote it), so the parser
+/// decides: a file it finds pages in is a PDF. One it can't serve is a damaged or oversized PDF
+/// only when it's binary (`reads_as_text` is false), else it's the text it looks like.
+pub(super) fn read_pdf_behind_preamble(
+    path: &Path,
+    size: u64,
+    head: &[u8],
+    reads_as_text: bool,
+    ask: &TextAsk,
+    cancel: &AtomicBool,
+) -> Result<Option<PdfContent>, ReadFailure> {
+    if header_offset(head).is_none() {
+        return Ok(None);
+    }
+    let content = read_pdf(path, size, head, ask, cancel)?;
+    let has_pages = content.page_count.is_some_and(|count| count > 0);
+    Ok((has_pages || !reads_as_text).then_some(content))
+}
+
+/// Parse `bytes`, whose header sits at `starts_at`. The parser drops what's in front of the
+/// header and counts offsets from there, which is how most such files spell them. The rest count
+/// from the start of the file: the parser fails on those or finds no page, so they get the header
+/// written over the preamble instead, which leaves every offset where the file says.
+fn load_document(bytes: &[u8], starts_at: usize) -> Option<Document> {
+    let load = |bytes: &[u8]| contain_panics(|| Document::load_mem(bytes)).and_then(Result::ok);
+    let has_pages = |doc: &Document| contain_panics(|| !doc.get_pages().is_empty()).unwrap_or(false);
+    let doc = load(bytes);
+    if starts_at == 0 || doc.as_ref().is_some_and(has_pages) {
+        return doc;
+    }
+    // `%PDF-x.y` and a line end, taken from the file's own header.
+    let header: Vec<u8> = bytes[starts_at..].iter().copied().take(8).chain(*b"\n").collect();
+    let mut moved = bytes.to_vec();
+    moved.get_mut(..header.len())?.copy_from_slice(&header);
+    load(&moved).filter(has_pages).or(doc)
 }
 
 /// The `x.y` of a `%PDF-x.y` header, when the first bytes carry one. Pure, and ours.

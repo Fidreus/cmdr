@@ -1082,6 +1082,13 @@ The tool re-derives nothing the viewer already ships. Per behavior, the symbol i
   is its own reason to stop, as on text. Both read only the pages `prescan_pages` checked, and `answer_from_pages` says
   so through `scanIncomplete` + `pagesScanned` when the deadline left some unchecked. `hasTextLayer` is a verdict over decoded pages only. The whole file is read
   into memory (bounded by the gate); nothing is cached between calls.
+- **A PDF whose header isn't at byte 0** (`pdf::read_pdf_behind_preamble`): some sites' downloads keep the HTTP headers in
+  front of the body, and other readers accept a header anywhere in the first 1,024 bytes, so `read_content` looks there
+  once the classifier and the photo sniff have said no. ❗ The header text proves nothing alone (a note about the format
+  quotes it), so the parser decides: pages found is a PDF; none found is an `unparseable` PDF on a binary head, and the
+  text it is on a readable one. Offsets count from the header (what `lopdf` assumes) or from the file's start, so
+  `load_document` tries the second when the first finds no page. The viewer's classifier still wants byte 0, so F3 on
+  such a file shows text.
 - **Connected remote files**: `VolumeManager::mount_id_for_path` identifies the registered owner before a
   scheme-prefixed path can be refused. A virtual path with no owner → `unsupportedVolume`; a connected owner whose
   `paths_are_os_visible()` is false streams through `materialize_for_inspect` into the shared bounded temp, then runs

@@ -594,7 +594,12 @@ fn read_content(p: &Path, size: u64, ask: &Ask, cancel: &AtomicBool) -> Result<C
                 return Ok(Content::Image(image_content(p, format, ask.media.fields)));
             }
             let encoding = detect_from_head(&head);
-            if looks_binary(&head, encoding) {
+            let binary = looks_binary(&head, encoding);
+            // The classifier takes a PDF by its first bytes; readers accept one a little further in.
+            if let Some(content) = pdf::read_pdf_behind_preamble(p, size, &head, !binary, &ask.text, cancel)? {
+                return Ok(Content::Pdf(content));
+            }
+            if binary {
                 return Ok(Content::Binary {});
             }
             Ok(Content::Text(text::read_text(p, encoding, &ask.text, cancel)?))
