@@ -386,11 +386,27 @@ func matchGlob(pattern, path string) bool {
 	if pattern == path {
 		return true
 	}
-	if suffix, ok := strings.CutSuffix(pattern, "/**"); ok {
+	if dir, ok := strings.CutSuffix(pattern, "/**"); ok {
 		// `dir/**` matches the dir's descendants (but not the bare dir itself).
-		return strings.HasPrefix(path, suffix+"/")
+		return isUnder(path, dir)
+	}
+	// The two shapes most patterns have, answered without splitting: a run asks this
+	// question some hundred million times.
+	if !strings.ContainsAny(pattern, globMeta) {
+		return false // an exact path, and it isn't this one
+	}
+	if name, ok := strings.CutPrefix(pattern, "**/"); ok && !strings.ContainsAny(name, globMeta+"/") {
+		return path[strings.LastIndexByte(path, '/')+1:] == name
 	}
 	return matchSegments(strings.Split(pattern, "/"), strings.Split(path, "/"))
+}
+
+// globMeta is every byte that makes a pattern more than a literal path.
+const globMeta = `*?[\\`
+
+// isUnder reports whether path is a descendant of dir.
+func isUnder(path, dir string) bool {
+	return len(path) > len(dir) && path[len(dir)] == '/' && path[:len(dir)] == dir
 }
 
 // matchSegments matches path segments against pattern segments, treating a `**`
