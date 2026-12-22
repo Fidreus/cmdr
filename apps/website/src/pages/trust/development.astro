@@ -291,7 +291,7 @@ const toc = [
       <strong>Every night, on GitHub</strong> (the macOS checks fall back to our own Mac when GitHub has none free): the
       full check run on the main branch, so two changes that each passed alone but break together get caught within a
       day. Also <code>govulncheck</code> for the Go build scripts, an unused-dependency scan, and live tests against
-      five AI providers' real APIs. Also fuzzing: random-input testing, 20 minutes each, of the parsers that read data
+      five AI providers' real APIs. Also fuzzing: random-input testing, 18 minutes each, of the parsers that read data
       from outside (Android phones, WebDAV, S3, and NFS server responses, archives, PDFs, image headers, and macOS's
       record of where a downloaded file came from), where each target checks real properties such as round trips, and 30
       minutes of newly generated file operation sequences (five hours on Sundays). Plus the mutant check and Miri, which

@@ -111,8 +111,8 @@ saved place is ONE flight per place in the backend (`src-tauri/src/network/dial_
 secret joins a dial already out, one carrying a secret dials its own after it, and each caller's Cancel (or Stop) lets
 only that caller go, so the pane's Cancel never ends the agent's dial or the other way round.
 
-❗ **`auth_method_unsupported` never reaches the sheet.** The server challenged with a scheme Cmdr doesn't speak, the
-secret never left, and no typing fixes it. A password box over that asks for something that cannot help.
+❗ **`auth_method_unsupported` never reaches the sheet.** The server challenged with a scheme Cmdr doesn't speak, so it
+never judged the secret, and no typing fixes it. A password box over that asks for something that cannot help.
 
 **The sheet opens knowing WHY.** `open-sign-in.ts` reads the refusal off `firstOutcome` through
 `server-outcomes.ts::readConnectOutcome` (one reader, so `needs_credentials` and `authentication_rejected` keep their
@@ -483,12 +483,14 @@ well-known port on an address with no scheme (22, 139, 445, 80, 443). ❌ An acc
 evidence: `user@host` fits all three protocols. The warning never blocks Connect.
 
 ❗ **A WebDAV address over plain `http` earns its own sentence** (`servers.sheet.webdavCleartext`, #540): Basic auth
-rides every request, so the password crosses the network readable. `webdavAddressIsCleartext` reads the base URL the
-form would dial, so an address with no scheme (which dials `https`) never warns. Shown under the address in add and edit
-mode (after a protocol mismatch, which outranks it), and under the address header when signing back in, so it's on
-screen before the first secret leaves. It never blocks either. The backend tries the address's `https` twin first on an
-add and dials the typed `http` one when that doesn't answer as WebDAV or its dial doesn't come up
-(`crates/cmdr-webdav/DETAILS.md` § "`https` first, for a typed `http` address"), so the warning describes the fallback.
+rides every request to a server that offers it, so the password crosses the network readable. A Digest-only server never
+gets the password (`crates/cmdr-webdav/DETAILS.md` § "Digest"), but the sheet can't know that, so it warns there too.
+`webdavAddressIsCleartext` reads the base URL the form would dial, so an address with no scheme (which dials `https`)
+never warns. Shown under the address in add and edit mode (after a protocol mismatch, which outranks it), and under the
+address header when signing back in, so it's on screen before the first secret leaves. It never blocks either. The
+backend tries the address's `https` twin first on an add and dials the typed `http` one when that doesn't answer as
+WebDAV or its dial doesn't come up (`crates/cmdr-webdav/DETAILS.md` § "`https` first, for a typed `http` address"), so
+the warning describes the fallback.
 
 A port or path the address's scheme named for a DIFFERENT protocol is dropped (`sftp://nas:2222/srv` with WebDAV
 selected dials `https://nas`), while one typed with no scheme belongs to whichever protocol is selected. The account the

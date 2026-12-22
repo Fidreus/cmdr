@@ -143,7 +143,7 @@ export function readEjectAndSaveOutcome(outcome: EjectAndSaveOutcome): SaveOutco
  * Whether the backend is waiting on a PERSON rather than reporting a dead end.
  *
  * ❗ `auth_method_unsupported` is deliberately out: the server challenged with a
- * scheme Cmdr doesn't speak, the secret never left, and no typing fixes it.
+ * scheme Cmdr doesn't speak, so it never judged the secret, and no typing fixes it.
  * Opening a password box over it would ask for something that cannot help.
  *
  * S3's `access_denied` is IN: a bucket that turns a key away can mean a wrong

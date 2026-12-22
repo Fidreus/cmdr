@@ -21,7 +21,7 @@ import { systemStrings } from '#lib/system-strings.svelte.js'
  *
  * ❗ One kind per outcome that is a REASON, ❌ never collapsed:
  * `auth_method_unsupported` is not `authentication_rejected` (the server never
- * saw the secret, so "check your password" is the wrong fix), and
+ * judged the secret, so "check your password" is the wrong fix), and
  * `needs_credentials` is not one either (telling someone who has never entered a
  * password that theirs is wrong is what collapsing the two does).
  * `account_not_permitted` is a third one: the account SIGNED IN, and the place
