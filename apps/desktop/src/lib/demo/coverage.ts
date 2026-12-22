@@ -68,6 +68,7 @@ const LIFECYCLE = "a page can't quit, relaunch, or wipe its tab"
 const THEME_FILES = 'no themes folder: theme files live in the app data dir, which a page has none of'
 const DEV = 'developer and diagnostics tooling (MCP, logs, debug fixtures) the demo has no backend for'
 const SUBSYSTEM_SETTING = "a setting pushed to a backend subsystem the demo doesn't run"
+const CONFLICT_COMPARE = "the demo's in-memory volumes aren't local disks, so no clash is ever compared by itself"
 const COMPARE_WINDOW = 'The compare window is a desktop window of its own, which the demo does not open'
 const SYNC =
   "Synchronize folders' sessions and runs live in the app's backend (`src-tauri/src/sync/`), which the demo doesn't host"
@@ -403,6 +404,7 @@ export const notInDemo = {
   pickMenuBarItem: IN_PAGE_MENUS,
   openContextMenuInPage: IN_PAGE_MENUS,
   pickContextMenuItem: IN_PAGE_MENUS,
+  retryConflictCompare: CONFLICT_COMPARE,
   // The compare window (Compare by content, ⇧F3): the demo opens no second window for it yet
   compareOpen: COMPARE_WINDOW,
   compareGetLines: COMPARE_WINDOW,

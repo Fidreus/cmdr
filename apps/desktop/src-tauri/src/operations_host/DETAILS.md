@@ -128,6 +128,7 @@ backfill steps, emitted by `commands/operation_log.rs`), here because it needs t
   outright since the engine only reports the ids (a failed emit is a `log_error!` under `eject`).
 - `transfer_started` / `transfer_finished` → `priority::transfers::note_transfer_started` / `_finished`.
 - `leftovers_kept` → `leftovers-kept` (a failed emit `warn!`s under `copy`).
+- `conflict_compare_progress` / `conflict_compared` → `write-conflict-compare-progress` / `write-conflict-compared`.
 - `instant_mutation_settled` → `rename_used` / `folder_created` / `file_created`, with the `initiator`, `target`, and
   `outcome` tokens `analytics/DETAILS.md` § "Starter event set" catalogs.
 - `error_report` → `log_error!`, one arm per `OperationErrorReport` variant, each with the message and target the

@@ -29,6 +29,7 @@ use super::super::super::conflict::{
     ApplyToAll, ClashKind, IncomingItem, answered_resolution_for_clash, apply_to_all_effective, record_answer,
     resolution_for_clash, resolution_onto_own_landing, without_a_person,
 };
+use super::super::super::conflict_compare::{self, ClashCompare};
 use super::super::super::event_sinks::OperationEventSink;
 use super::super::super::look_alike::is_look_alike_clash_at;
 use super::super::super::state::WriteOperationState;
@@ -375,6 +376,12 @@ async fn decide_volume_conflict(
                 _ => None,
             };
 
+            let compare = if source_is_directory || destination_is_directory {
+                ClashCompare::default()
+            } else {
+                ClashCompare::of_volumes(state, (source_volume, source_app), (dest_volume, dest_app)).await
+            };
+
             // Arm the conflict slot BEFORE emitting the event. A responder (the
             // FE's `resolve_write_conflict`, or a test responder sink that
             // answers inside its `emit_conflict` callback) can only answer a
@@ -389,22 +396,26 @@ async fn decide_volume_conflict(
             // clash this operation has already left behind can't decide the
             // next one.
             let (tx, rx) = tokio::sync::oneshot::channel();
-            let event = state.conflict_slot.arm(tx, |conflict_id| WriteConflictEvent {
-                operation_id: operation_id.to_string(),
-                conflict_id,
-                source_path: failed_path_text(source_app),
-                destination_path: failed_path_text(dest_app),
-                source_size: source_size.map(|bytes| KnownSize::Exact { bytes }),
-                destination_size: dest_size.map(|bytes| KnownSize::Exact { bytes }),
-                source_modified,
-                destination_modified,
-                destination_is_newer,
-                size_difference,
-                source_is_directory,
-                destination_is_directory,
-                destination_is_look_alike: is_look_alike_clash_at(source_app, dest_app),
-                refused_name: None,
-            });
+            let event = state
+                .conflict_slot
+                .arm_comparing(tx, compare.files, |conflict_id| WriteConflictEvent {
+                    operation_id: operation_id.to_string(),
+                    conflict_id,
+                    source_path: failed_path_text(source_app),
+                    destination_path: failed_path_text(dest_app),
+                    source_size: source_size.map(|bytes| KnownSize::Exact { bytes }),
+                    destination_size: dest_size.map(|bytes| KnownSize::Exact { bytes }),
+                    source_modified,
+                    destination_modified,
+                    destination_is_newer,
+                    size_difference,
+                    source_is_directory,
+                    destination_is_directory,
+                    destination_is_look_alike: is_look_alike_clash_at(source_app, dest_app),
+                    refused_name: None,
+                    compare_volumes: compare.volumes,
+                    comparing: false,
+                });
 
             // Say that the operation has parked on a person, before the prompt
             // goes out and while the slot is armed. A concurrent copy usually
@@ -415,6 +426,7 @@ async fn decide_volume_conflict(
 
             let event_conflict_id = event.conflict_id;
             events.emit_conflict(event);
+            conflict_compare::start(state, operation_id, event_conflict_id);
 
             // Wait for user to call resolve_write_conflict.
             match rx.await {

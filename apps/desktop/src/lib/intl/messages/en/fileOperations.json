@@ -1483,6 +1483,33 @@
     "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars.",
     "visibility": "tooltip"
   },
+  "fileOperations.transferProgress.compareRunning": "Comparing contents…",
+  "@fileOperations.transferProgress.compareRunning": {
+    "description": "Status under the size and date rows of the “File already exists” step in the copy/move dialog, next to a small progress bar, while Cmdr reads the existing and the incoming file to see whether they hold exactly the same data. It starts on its own; nobody asked for it. Also what a screen reader says for the bar. Its result replaces it: fileOperations.transferProgress.compareSame, compareDiffers, or compareUnreadable. Keep the ellipsis."
+  },
+  "fileOperations.transferProgress.compareSame": "Same contents",
+  "@fileOperations.transferProgress.compareSame": {
+    "description": "Result under the size and date rows of the “File already exists” step in the copy/move dialog, after a check mark: the existing and the incoming file hold exactly the same data, so skipping loses nothing. A calm statement about the two files, not a command. Short; no punctuation at the end."
+  },
+  "fileOperations.transferProgress.compareDiffers": "Different contents",
+  "@fileOperations.transferProgress.compareDiffers": {
+    "description": "Result under the size and date rows of the “File already exists” step in the copy/move dialog, after a “not equal” sign: the existing and the incoming file hold different data, although they’re the same size. A calm statement about the two files, not a warning. Short; no punctuation at the end."
+  },
+  "fileOperations.transferProgress.compareUnreadable": "{side, select, source {Couldn’t read the incoming file.} other {Couldn’t read the existing file.}}",
+  "@fileOperations.transferProgress.compareUnreadable": {
+    "description": "Result under the size and date rows of the “File already exists” step in the copy/move dialog, when Cmdr couldn’t read one of the two files, so it can’t say whether they hold the same data. A “Try again” link (fileOperations.transferProgress.compareRetry) follows it, and every button still works. Call the two files what the rows above call them (fileOperations.transferProgress.newLabel, fileOperations.transferProgress.existingLabel).",
+    "placeholders": {
+      "side": "which file couldn’t be read: “source” for the incoming one (being copied or moved in), anything else for the existing one (already at the destination)"
+    }
+  },
+  "fileOperations.transferProgress.compareRetry": "Try again",
+  "@fileOperations.transferProgress.compareRetry": {
+    "description": "Link after “Couldn’t read the incoming file.” or “Couldn’t read the existing file.” (fileOperations.transferProgress.compareUnreadable) in the “File already exists” step of the copy/move dialog: compares the two files again."
+  },
+  "fileOperations.transferProgress.showDifferences": "Show differences…",
+  "@fileOperations.transferProgress.showDifferences": {
+    "description": "Button above the answers in the “File already exists” step of the copy/move dialog. Opens the existing and the incoming file side by side in the Compare by content window (commands.fileCompareByContent.label). It doesn’t answer the question; this step stays open. Short control label, a verb plus what it shows; keep the ellipsis."
+  },
   "fileOperations.transferProgress.conflictSkip": "Skip",
   "@fileOperations.transferProgress.conflictSkip": {
     "description": "Conflict button: leave this one clashing item untouched. Short control label.",

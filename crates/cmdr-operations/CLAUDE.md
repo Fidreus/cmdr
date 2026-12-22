@@ -10,7 +10,7 @@ app hosts it in `apps/desktop/src-tauri/src/operations_host/`.
 
 ## Must-knows
 
-The full text of each, with its why: DETAILS § "Must-knows, in full".
+Each in full, with its why: DETAILS § "Must-knows, in full".
 
 - **The host is a value**: seams and the `VolumeHost` come through `Operations::builder`, an op reaches its engine
   through its `OpScope`, and nothing here names the app. ❌ No `static` engine state; a test owns its engine
@@ -26,7 +26,8 @@ The full text of each, with its why: DETAILS § "Must-knows, in full".
   PERSON owes the `human_wait.rs` clock AND `announce_human_wait`, and answers itself when `state.answers` is set
   (DETAILS § "An agent's write").
 - **`write-conflict` takes an `ArmedConflict`**; ❌ the dispatch mutex never spans a write; ❌ never fuse
-  `AlreadyResolved`, `StaleAnswer`, or `NoPendingConflict`.
+  `AlreadyResolved`, `StaleAnswer`, or `NoPendingConflict`. Only `conflict_compare::compare_offer` decides an unasked
+  read.
 - **Crossing types takes a person's consent, per SHAPE** (`conflict::resolution_for_clash`); ❌ never reduce a
   conditional before it.
 - **A clash with an entry THIS op placed is skipped, never replaced** (`placed_entries.rs`; Rename keeps both). Every
@@ -51,5 +52,4 @@ The full text of each, with its why: DETAILS § "Must-knows, in full".
 - **Every preview runs under a `ScanWatchdog`**; whoever settles it CLAIMS the outcome.
 - **A FAILED op is retained out-of-band**; `retain_failure` emits only after the record is GONE.
 
-Architecture, flows, and decisions: `DETAILS.md`. Read it before any non-trivial work here: editing, planning,
-reorganizing, or advising.
+Architecture, flows, and decisions: `DETAILS.md`. Read it before any non-trivial work here.

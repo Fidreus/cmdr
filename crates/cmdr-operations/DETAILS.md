@@ -251,6 +251,7 @@ The full top-level inventory is here:
   conflict check") with `conflict_checks.rs` (its cancel registry), `unique_name.rs` (the ` (N)` namer),
   `placed_entries.rs` (what the operation placed itself, which no later item of it replaces: `src/transfer/DETAILS.md` §
   "An item the batch itself placed"), `conflict_slot.rs` (the one-answer-wins slot behind `resolve_write_conflict`),
+  `conflict_compare.rs` (comparing a clash's two files while its question is up, § "Comparing a clash's files"),
   `conflict_policy_cell.rs` (the policy a running copy or move reports, § "The live policy and the start time a row
   reports"), `overwrite.rs` (tests in `overwrite_tests.rs`), `look_alike.rs` (a name a byte-exact volume holds in
   another Unicode spelling, and where a new folder, file, or rename target goes; § "Look-alike names"). An agent's write
@@ -264,28 +265,29 @@ The full top-level inventory is here:
   "The selection").
 - Vocabulary and edges: `types.rs` (+ `types/events.rs`, every event payload the app broadcasts, and `types/errors.rs`,
   `WriteOperationError` with the typed payloads its variants carry, and `types/kept_aside.rs`, `RecoveredOriginal` and
-  its `KeptAsideReason` — all re-exported through `types`), `event_sinks.rs` (the collector sinks and the event
-  builders), `host/` (the seams the app answers, § "The engine's host"), `error_classification.rs`, `transfer_sides.rs`
-  (the two volumes a transfer runs between, the mount-table question, and the one boundary that words a stop; tests in
-  `transfer_sides_tests.rs`), `target_names.rs` (the new NAME a renamed source takes in a move, § "Renames that run as
-  moves"), `mutation_error.rs` (the typed refusal an instant mutation returns), `instant_outage.rs` (an instant op's
-  wait for a share that drops under its call, § "Managed instant ops"), `name_rules.rs` (which names a folder's
-  filesystem takes, and the create and rename check by it, § "Names the destination takes"), `mutation_reply.rs` (its
-  reply within the deadline, and the late settle, § "A slow instant mutation says it is still running"), `validation.rs`
-  (+ `validation_path_length.rs`, the path and name length limits), `leaf_validation.rs` (the one check of a transfer's
-  `TransferLeaves`, `src/transfer/DETAILS.md` § "Named destinations"), `free_space.rs` (the copy's free-space
-  pre-flight, § "The free-space pre-flight"), `eta.rs` (+ `eta_cost_model.rs`), `raised_totals.rs` (§ "A total never
-  sits below what's done"). Journaling: `journal.rs` (every row's ends stored as app text through `journal_split.rs`:
-  `journal_split` for a `std::path` end, `journal_split_app` for an end the volume engine joined typed, where a `\` is a
-  name character even on Windows; why in `crates/cmdr-operation-log/DETAILS.md`'s escape-mark notes; a test's `root`
-  that undoes is `host::testing::scratch_disk_root`, the drive on Windows, ❌ never a bare `/`; a both-local transfer
-  between two volumes journals each row under a volume that reaches it, `OpScope::local_ids_for`, since Windows' `root`
-  is the system drive alone, #1351; a local delete or trash outside `root`'s own root journals under the registered
-  volume holding it, `local_start::one_local_side`, #1433; a finished local op's `items_done` is the larger of the
-  status cache's and its terminal event's count, `local_start::CompletionTally`, since delete and trash move the cache
-  only on a throttled frame), `journal_search.rs`, `journal_landed.rs` (which node each landed item is, and a volume
-  transfer's landed dates, read for its rows; `crates/cmdr-operation-log/DETAILS.md` § "A landed item must still be the
-  node that landed"). The scratch dir archive edits stage local bytes in: `scratch_dir.rs` (the remote edit itself is
+  its `KeptAsideReason`, and `src/types/conflict_compare.rs`, what comparing a clash's files puts on the wire — all
+  re-exported through `types`), `event_sinks.rs` (the collector sinks and the event builders), `host/` (the seams the
+  app answers, § "The engine's host"), `error_classification.rs`, `transfer_sides.rs` (the two volumes a transfer runs
+  between, the mount-table question, and the one boundary that words a stop; tests in `transfer_sides_tests.rs`),
+  `target_names.rs` (the new NAME a renamed source takes in a move, § "Renames that run as moves"), `mutation_error.rs`
+  (the typed refusal an instant mutation returns), `instant_outage.rs` (an instant op's wait for a share that drops
+  under its call, § "Managed instant ops"), `name_rules.rs` (which names a folder's filesystem takes, and the create and
+  rename check by it, § "Names the destination takes"), `mutation_reply.rs` (its reply within the deadline, and the late
+  settle, § "A slow instant mutation says it is still running"), `validation.rs` (+ `validation_path_length.rs`, the
+  path and name length limits), `leaf_validation.rs` (the one check of a transfer's `TransferLeaves`,
+  `src/transfer/DETAILS.md` § "Named destinations"), `free_space.rs` (the copy's free-space pre-flight, § "The
+  free-space pre-flight"), `eta.rs` (+ `eta_cost_model.rs`), `raised_totals.rs` (§ "A total never sits below what's
+  done"). Journaling: `journal.rs` (every row's ends stored as app text through `journal_split.rs`: `journal_split` for
+  a `std::path` end, `journal_split_app` for an end the volume engine joined typed, where a `\` is a name character even
+  on Windows; why in `crates/cmdr-operation-log/DETAILS.md`'s escape-mark notes; a test's `root` that undoes is
+  `host::testing::scratch_disk_root`, the drive on Windows, ❌ never a bare `/`; a both-local transfer between two
+  volumes journals each row under a volume that reaches it, `OpScope::local_ids_for`, since Windows' `root` is the
+  system drive alone, #1351; a local delete or trash outside `root`'s own root journals under the registered volume
+  holding it, `local_start::one_local_side`, #1433; a finished local op's `items_done` is the larger of the status
+  cache's and its terminal event's count, `local_start::CompletionTally`, since delete and trash move the cache only on
+  a throttled frame), `journal_search.rs`, `journal_landed.rs` (which node each landed item is, and a volume transfer's
+  landed dates, read for its rows; `crates/cmdr-operation-log/DETAILS.md` § "A landed item must still be the node that
+  landed"). The scratch dir archive edits stage local bytes in: `scratch_dir.rs` (the remote edit itself is
   `archive_edit/remote.rs`). Entry points: `create/` + `create.rs`, `rename/` + `rename.rs`, `create_numbered.rs`
   (paste-as-file's numbered create), `routing.rs` (the one routing every cross-volume transfer takes:
   `start_volume_{copy,move,compress}`, plus `start_rename_by_move`; `routing/retry.rs` is the Retry recipe a copy or
@@ -1182,6 +1184,47 @@ rename.
 
 **Special files skipped.** Sockets, FIFOs, and device files are filtered out during scan.
 
+## Comparing a clash's files
+
+While a file-over-file question is on screen, the engine compares the two files by itself when that's cheap, and says
+what it found beside the facts (`conflict_compare.rs`; reading the bytes is `cmdr_fs`'s, `crates/cmdr-fs/DETAILS.md` §
+"Comparing two files' contents"). Both engines' Stop arms do the same three things: ask `ClashCompare` what the prompt
+offers, arm with its files (`ConflictSlot::arm_comparing`), and call `conflict_compare::start` right after the emit.
+
+- **`compare_offer` alone decides**, from both sides' `SideFacts`. Two plain files (asked of the entry, so ❌ never a
+  link, a folder, or a pipe) offer the compare window: the event's `compare_volumes`, on any volumes. The engine also
+  compares by itself (`comparing`) only when both sizes are known and equal, both files sit on this machine's own disks,
+  and neither is a cloud stub. Two empty files qualify and are opened. Archive edits and refused names arm without
+  either.
+- **"On this machine's own disks" is the filesystem's answer** (`local_disk::is_on_own_disk`), ❌ never "it goes through
+  the local engine": a share under `/Volumes`, a FUSE mount, and a cloud mount all do. A mount nobody can tell is a no.
+  It's `mount_is_local_disk` minus every FUSE type, since that rule takes any `/dev/…` source for a disk and FUSE
+  drivers name their own device there. A disk image stored on a share attaches as a disk, so it counts as one.
+- **Sizes first.** The disk and cloud questions run before the prompt, so only two plain files of one size are asked
+  them.
+- **A cloud stub is asked about, ❌ never read** (`cmdr_fs::cloud_files::is_online_only_at`): reading one downloads it,
+  and nobody asked for that. The person still can, in the window.
+- **The verdict can't overtake its question**: the comparison starts after `emit_conflict` returns. A surface that
+  answers inside the emit leaves the slot idle, so nothing starts.
+- **It belongs to its clash.** The slot holds the comparison's stop handle, so whatever ends the question (an answer, a
+  cancel, a rollback, a sibling's failure, the next clash) stops it in the same transition, and a stopped one says
+  nothing. Verdict and answer take one lock: a verdict that comes second is dropped. One that comes first goes out after
+  the lock is let go (no engine lock spans a seam call), so it may trail the answer by a moment; it names its clash, and
+  a surface matches on that id.
+- **It never holds the operation up**: it runs on the host's runtime, ❌ never in the resolver's future, and a stop only
+  drops the receiving end of its reads. An answer that lands mid-read therefore acts while one last chunk may still be
+  read.
+- **A pause doesn't stop it.** A pause holds the operation's own reads and writes; the question is still on screen, and
+  the person reading it is who the verdict is for.
+- **One `write-conflict-compared` per run**: `same`, `differs`, or `unreadable` with its side, ❌ never "differs" for a
+  read that didn't work. Only an unreadable one may run again (`Operations::retry_conflict_compare`); the other two are
+  final. Progress goes out every 200 ms, so a small pair's comparison sends none.
+- **Both events are engine-wide** (`EngineEvents`), ❌ not the operation's sink: a retry starts from a command that
+  holds no sink, and every surface showing the question needs them.
+- **The verdict isn't kept with the question.** `pending_write_conflict` is read by agents only, and no surface of the
+  app opens late on it.
+- **A host with no local disk offers nothing**: the browser demo, which has no compare window to open.
+
 ## Who speaks `MutationError`
 
 Four command families answer with it, so every instant-mutation surface matches ONE exhaustive union: `rename_file`,
@@ -1537,12 +1580,12 @@ the optional seams), what each seam's contract is, and where Cmdr answers it: `s
 
 ## The public surface is capped
 
-`index-crate-isolation` holds this crate to 118 root promises, 66 `Operations` methods, one public module (`host`), and
+`index-crate-isolation` holds this crate to 125 root promises, 69 `Operations` methods, one public module (`host`), and
 27 public items inside it (`scripts/check/checks/index-crate-isolation-ceilings.go`). The numbers are exactly what the
 crate exposes, measured with no headroom, so an addition has to be argued for. Everything counted exists for a named
 caller.
 
-Root promises (118), by who needs them:
+Root promises (125), by who needs them:
 
 - **The handle** (3): `Operations`, `OperationsBuilder` (from `Operations::builder`), and `AlreadyClaimed` (a second
   `claim_ledger`'s refusal).
@@ -1606,9 +1649,13 @@ Root promises (118), by who needs them:
   `DestinationEntry`), which the path-addressed tools read typed, and `protected_a_move_carries`' answer
   (`CarriedProtected`, `CarryUnchecked`): the engine owns which moves rename and the walk it repeats after admission, so
   the tools' question names what the engine would refuse (#1993, § "An agent's write: answers at start").
+- **Renaming a Finder tag across files** (3): `TagRenameConfig`, `TagRenameReach`, and `TagRenameCount`
+  (`src/tag_rename/CLAUDE.md`).
+- **Comparing a clash's files** (4): `CompareVolumes` (`WriteConflictEvent::compare_volumes`), `ConflictCompareVerdict`,
+  and the two payloads `EngineEvents` takes (`WriteConflictCompareProgressEvent`, `WriteConflictComparedEvent`).
 - **`host`** (1): the public module below.
 
-`Operations` methods (66), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and
+`Operations` methods (69), grouped by caller below. The two `testing`-gated ones (`render_live_transfer_dump` and
 `route_archive_copy_into`) count apart. Each IPC command, MCP tool, and quit step is a one-line pass-through, so the
 verbs read one-to-one:
 
@@ -1617,9 +1664,10 @@ verbs read one-to-one:
   `abort_all_write_operations`, and `flush_in_flight_temps`.
 - **Starting an operation**: `delete_files_start`, `trash_files_start`, `start_volume_copy`, `start_volume_move`,
   `start_volume_compress`, `start_rename_by_move`, `start_renames`, `start_sync`, `start_change_attributes`,
-  `dispatch_rollback`, `undo_operations`, `rollback_gate` (the gate a dispatch runs, asked alone so a caller refuses or
-  asks a person before anything is set `rolling_back`: `operations_rollback`'s plan), and `trash_single_journaled` (the
-  single-item trash command in `commands/rename.rs`).
+  `start_tag_rename` with `tag_rename_count` (its dialog's count), `dispatch_rollback`, `undo_operations`,
+  `rollback_gate` (the gate a dispatch runs, asked alone so a caller refuses or asks a person before anything is set
+  `rolling_back`: `operations_rollback`'s plan), and `trash_single_journaled` (the single-item trash command in
+  `commands/rename.rs`).
 - **Instant mutations**: `create_directory_managed`, `create_file_managed`, `create_numbered_file` (macOS paste as
   file), `rename_managed`, `check_rename_validity_impl` (priced app-side into the wire answer), and
   `check_rename_permission_for_volume`.
@@ -1639,9 +1687,9 @@ verbs read one-to-one:
   `operations_need_volume`, `cancel_operation`, `cancel_operations`, `cancel_write_operation`, `pause_operation`,
   `resume_operation`, `pause_all`, `resume_all`, `move_queued_operation`, `place_queued_operation`,
   `retry_failed_operation`, `dismiss_failed_operation`, `dismiss_all_failed_operations`, `resolve_write_conflict`,
-  `pending_write_conflict`, `continue_without_gone_sources`, `pending_sources_gone`, `answer_locked_sources`,
-  `pending_locked_sources` (the two parked questions, each an answer plus a read for a surface that arrives late), and
-  `transfer_trees` (a facade: `view` a window, `release` a settled one's kept tree).
+  `pending_write_conflict`, `retry_conflict_compare`, `continue_without_gone_sources`, `pending_sources_gone`,
+  `answer_locked_sources`, `pending_locked_sources` (the two parked questions, each an answer plus a read for a surface
+  that arrives late), and `transfer_trees` (a facade: `view` a window, `release` a settled one's kept tree).
 - **Busy volumes and the sink adapter**: `busy_volume_ids` (Eject's guard), `register_external_volume_op` /
   `release_external_volume_op` (drag-out's busy volume, macOS), and `retain_failure` (the app's sink adapter keeps a
   failed op on the queue).
@@ -1783,7 +1831,10 @@ Pinned by `start_answers_tests.rs` (both engines, end to end), `reversibility_te
 ## Events emitted
 
 - **`write-progress`**: Every ~200 ms during copy/move/delete/trash
-- **`write-conflict`**: Stop mode hit a conflicting destination file
+- **`write-conflict`**: Stop mode hit a conflicting destination file. `compare_volumes` and `comparing` say what it
+  offers for two plain files (§ "Comparing a clash's files").
+- **`write-conflict-compare-progress`** / **`write-conflict-compared`**: how far comparing the pending clash's files has
+  got, and what it found (§ "Comparing a clash's files").
 - **`write-complete`**: Operation finished successfully. A cross-volume copy or move also carries `metadata_left_behind`
   when the destination couldn't keep something a source item had (`metadata_losses.rs`), and a local copy carries
   `durability_unconfirmed` when its closing flush couldn't confirm the files are on the disk (`src/transfer/DETAILS.md`

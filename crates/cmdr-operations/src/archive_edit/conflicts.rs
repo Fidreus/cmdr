@@ -155,6 +155,8 @@ fn prompt_archive_conflict(
             .zip(crate::wire_paths::engine_app(src_path).ok())
             .is_some_and(|(destination, source)| is_look_alike_clash_at(&source, destination)),
         refused_name: None,
+        compare_volumes: None,
+        comparing: false,
     });
 
     let conflict_id = event.conflict_id;

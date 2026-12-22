@@ -813,11 +813,19 @@ var surfaceGuardedCrates = []struct {
 		// walk with no write, like `attributes_summary`), with their `TagRenameConfig`,
 		// `TagRenameReach`, and `TagRenameCount`. An app-side walk would count by a different
 		// rule than the operation writes by.
+		//
+		// Raised to 125 root promises and 69 methods on 2026-12-22 for comparing a clash's
+		// two files while its question is up (#1739): `retry_conflict_compare`, for a side
+		// that couldn't be read, and the four types that cross the wire (`CompareVolumes` on
+		// the prompt, `ConflictCompareVerdict`, and the `write-conflict-compare-progress` /
+		// `write-conflict-compared` payloads `EngineEvents` takes). The first comparison has
+		// no verb: the engine starts it. Stopping it with its clash takes the conflict slot,
+		// which only the engine holds.
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		Ceilings: surfaceCeilings{
-			RootPromises:   121,
-			HandleMethods:  68,
+			RootPromises:   125,
+			HandleMethods:  69,
 			PublicModules:  1,
 			SubsystemItems: 27,
 		},

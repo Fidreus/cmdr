@@ -1038,6 +1038,23 @@ identically.
   spelling prints identically and isn't shown. Backend side: `crates/cmdr-operations/src/transfer/volume/DETAILS.md` §
   "Look-alike names and new-name spelling".
 
+### What helps decide a clash
+
+Two things on `TransferConflictDialog` answer nothing and leave the prompt up:
+
+- **`ConflictCompareLine`**, with the size and date rows because it's a fact about the two files: "Comparing contents…"
+  with a bar, then whether they hold the same bytes, or which one couldn't be read and "Try again". The engine compares
+  by itself, and only when the clash says `comparing`, so the line has its height from the first frame and nothing below
+  it moves. A verdict goes to a live region; the bar carries the comparing text. State:
+  `../operation-session/DETAILS.md` § "A clash's comparison".
+- **"Show differences…" (V)**, in the button grid over a divider of its own, whenever the clash carries
+  `compareVolumes`. It opens the compare window (`#lib/file-compare/open-compare.ts`) with the existing file on the left
+  and the incoming one on the right. It's a grid cell like the answers, so it takes their size, but ❌ not inside
+  `.conflict-buttons`, which holds answers only.
+
+A control that unmounts with the focus on it ("Try again" does) drops focus on `<body>`, where no letter key is heard,
+so the line calls `reclaimFocus` after every change of state. Pinned by `TransferConflictDialog.compare.svelte.test.ts`.
+
 ### The clash prompt and the error dialog answer by letter
 
 Every button of `TransferConflictDialog` and `TransferErrorDialog` has a fixed bare letter, shown in a chip inside it,

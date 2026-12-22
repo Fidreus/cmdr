@@ -629,6 +629,19 @@ describe('commands', () => {
     dispose()
   })
 
+  it('holds what a comparison said before the session existed', () => {
+    const { session, dispose } = harness((fanout) => {
+      fanout._testEmit({ kind: 'conflict', event: conflict('a') })
+      fanout._testEmit({
+        kind: 'compareProgress',
+        event: { operationId: 'a', conflictId: 1, bytesCompared: 1, totalBytes: 2 },
+      })
+      fanout._testEmit({ kind: 'compared', event: { operationId: 'a', conflictId: 1, verdict: { type: 'same' } } })
+    })
+    expect(session.conflictCompare).toMatchObject({ conflictId: 1, verdict: { type: 'same' } })
+    dispose()
+  })
+
   it.each(['resolved', 'already_resolved', 'no_pending_conflict', 'unknown_operation'] as const)(
     'lets go of the clash on a %s verdict, because the question is over either way',
     async (outcome) => {

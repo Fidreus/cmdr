@@ -17,7 +17,10 @@ use cmdr_operations::host::{
     AsideAttempt, EngineEvents, InstantMutationFact, InstantOp, InstantOutcome, InstantTarget, OperationErrorReport,
     TreeFailure,
 };
-use cmdr_operations::{LeftoversKeptEvent, OperationsChanged, WriteProgressEvent};
+use cmdr_operations::{
+    LeftoversKeptEvent, OperationsChanged, WriteConflictCompareProgressEvent, WriteConflictComparedEvent,
+    WriteProgressEvent,
+};
 
 /// Typed `volumes-busy-changed` Tauri event. Wraps the busy volume-ID list in a
 /// struct because `tauri_specta::Event` payloads must be named types (a bare
@@ -114,6 +117,24 @@ impl EngineEvents for TauriEngineEvents {
         let tick = wire::WriteProgress(event);
         if let Err(e) = tick.emit(app) {
             log::warn!(target: "op_manager", "failed to forward scan progress for op={}: {e}", tick.0.operation_id);
+        }
+    }
+
+    fn conflict_compare_progress(&self, event: WriteConflictCompareProgressEvent) {
+        let Some(app) = &self.app else {
+            return;
+        };
+        if let Err(e) = wire::WriteConflictCompareProgress(event).emit(app) {
+            log::warn!(target: "write_ops", "couldn't tell the frontend how far a clash's comparison has got: {e}");
+        }
+    }
+
+    fn conflict_compared(&self, event: WriteConflictComparedEvent) {
+        let Some(app) = &self.app else {
+            return;
+        };
+        if let Err(e) = wire::WriteConflictCompared(event).emit(app) {
+            log::warn!(target: "write_ops", "couldn't tell the frontend what comparing a clash's files found: {e}");
         }
     }
 }

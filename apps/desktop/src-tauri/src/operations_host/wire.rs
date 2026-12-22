@@ -48,6 +48,10 @@ wire_event!(WriteSettled(engine::WriteSettledEvent) = "write-settled");
 wire_event!(MutationSettled(engine::MutationSettled) = "mutation-settled");
 
 // Engine-wide facts (`events.rs`'s `TauriEngineEvents`).
+wire_event!(
+    WriteConflictCompareProgress(engine::WriteConflictCompareProgressEvent) = "write-conflict-compare-progress"
+);
+wire_event!(WriteConflictCompared(engine::WriteConflictComparedEvent) = "write-conflict-compared");
 wire_event!(LeftoversKept(engine::LeftoversKeptEvent) = "leftovers-kept");
 wire_event!(OperationsChanged(engine::OperationsChanged) = "operations-changed");
 

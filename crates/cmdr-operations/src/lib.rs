@@ -89,6 +89,7 @@ mod carried_protected;
 mod compress_estimate;
 mod conflict;
 mod conflict_checks;
+mod conflict_compare;
 mod conflict_policy_cell;
 mod conflict_preflight;
 mod conflict_slot;
@@ -308,12 +309,13 @@ pub use reversibility::{PlannedWrite, Reversibility, ReversibilityQuery, Reversi
 
 // The wire vocabulary: payloads, configs, and typed outcomes.
 pub use types::{
-    ClashAnswer, CompressEncryption, ConflictId, ConflictInfo, ConflictResolution, ConflictResolutionOutcome,
-    DryRunResult, HomeFolderAction, KnownSize, LeftoversKeptEvent, LifecycleStatus, LockedSourcesAnswer,
-    LockedSourcesAnswerOutcome, OperationStatus, ReadOnlySide, RetryOutcome, ScanPreviewCancelledEvent,
-    ScanPreviewCompleteEvent, ScanPreviewErrorEvent, ScanPreviewProgressEvent, ScanPreviewPurpose, ScanPreviewRefusal,
-    ScanPreviewStartResult, ScanProgressEvent, SourceItemOutcome, SourcesGoneAnswerOutcome, TransferActivity,
-    TransferLeaves, VolumeCopyConfig, WriteCancelledEvent, WriteCompleteEvent, WriteConflictEvent,
+    ClashAnswer, CompareVolumes, CompressEncryption, ConflictCompareVerdict, ConflictId, ConflictInfo,
+    ConflictResolution, ConflictResolutionOutcome, DryRunResult, HomeFolderAction, KnownSize, LeftoversKeptEvent,
+    LifecycleStatus, LockedSourcesAnswer, LockedSourcesAnswerOutcome, OperationStatus, ReadOnlySide, RetryOutcome,
+    ScanPreviewCancelledEvent, ScanPreviewCompleteEvent, ScanPreviewErrorEvent, ScanPreviewProgressEvent,
+    ScanPreviewPurpose, ScanPreviewRefusal, ScanPreviewStartResult, ScanProgressEvent, SourceItemOutcome,
+    SourcesGoneAnswerOutcome, TransferActivity, TransferLeaves, VolumeCopyConfig, WriteCancelledEvent,
+    WriteCompleteEvent, WriteConflictCompareProgressEvent, WriteConflictComparedEvent, WriteConflictEvent,
     WriteConflictResolvedEvent, WriteErrorEvent, WriteLockedSourcesEvent, WriteOperationConfig, WriteOperationError,
     WriteOperationPhase, WriteOperationStartResult, WriteOperationType, WriteProgressEvent, WriteSettledEvent,
     WriteSourceItemDoneEvent, WriteSourceItemsDoneEvent, WriteSourcesGoneEvent,

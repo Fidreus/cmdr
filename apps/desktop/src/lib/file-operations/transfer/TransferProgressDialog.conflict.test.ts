@@ -21,6 +21,7 @@ import { withConventions } from '#lib/platform/test-platform.js'
 import { ALL_CONVENTION_DESKTOPS } from '#lib/ui/test-return-safety.js'
 import { mount, tick, unmount } from 'svelte'
 import type { OperationSnapshot, WriteConflictEvent } from '#lib/tauri-commands/index.js'
+import type { WriteConflictComparedEvent } from '#lib/ipc/bindings.js'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
 import {
   destroyOperationSessions,
@@ -32,6 +33,7 @@ import { DECISION_KEYS_ARM_MS } from '../decision-keys'
 import { resolveWriteConflict, cancelOperation, cancelWriteOperation } from '#lib/tauri-commands/index.js'
 
 let conflictCb: ((e: WriteConflictEvent) => void) | null = null
+let comparedCb: ((e: WriteConflictComparedEvent) => void) | null = null
 
 vi.mock('#lib/tauri-commands/index.js', () => ({
   notifyDialogOpened: vi.fn(() => Promise.resolve()),
@@ -50,6 +52,13 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
     conflictCb = cb
     return Promise.resolve(() => {
       conflictCb = null
+    })
+  }),
+  onWriteConflictCompareProgress: vi.fn(() => Promise.resolve(() => {})),
+  onWriteConflictCompared: vi.fn((cb: (e: WriteConflictComparedEvent) => void) => {
+    comparedCb = cb
+    return Promise.resolve(() => {
+      comparedCb = null
     })
   }),
   resolveWriteConflict: vi.fn(() => Promise.resolve('resolved')),
@@ -510,6 +519,21 @@ describe('TransferProgressDialog conflict — no way out that is not an answer',
     await tick()
 
     expect(target.querySelector('#rollback-confirmation-body'), 'the question is up').not.toBeNull()
+  })
+})
+
+describe('TransferProgressDialog conflict — whether the two files hold the same bytes', () => {
+  it('shows the comparison, then its verdict, and offers the two files side by side', async () => {
+    const target = await mountDialogWithConflict(
+      makeEvent({ comparing: true, compareVolumes: { source: 'root', destination: 'root' } }),
+    )
+    const state = () => target.querySelector<HTMLElement>('[data-compare]')?.dataset.compare
+    expect(state()).toBe('comparing')
+    expect(buttonByText(target, 'Show differences…')).not.toBeNull()
+
+    comparedCb?.({ operationId: 'op-1', conflictId: 1, verdict: { type: 'same' } })
+    await tick()
+    expect(state()).toBe('same')
   })
 })
 

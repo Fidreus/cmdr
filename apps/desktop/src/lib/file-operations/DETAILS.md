@@ -451,6 +451,7 @@ letters live in `decision-keys.ts` (`CONFLICT_KEYS`, `ERROR_KEYS`):
   all older, Escape Cancel, B Rollback. Enter = Skip (this file): the safe default, never an overwrite. Cancel is
   Escape, not a letter, because Escape is what stops a transfer everywhere else (the progress dialog's own Escape is its
   Cancel too), and its chip reads "Esc".
+- Also on a clash, V Show differences, which answers nothing (`transfer/DETAILS.md` § "What helps decide a clash").
 - Error: R Retry, A Copy anyway, C Close. Enter = Close, as before.
 - The operation queue's row buttons read their letters the same way (`QUEUE_ROW_KEYS`: S Show, P Pause / Resume, C
   Cancel, B Rollback), on the row under the queue's cursor and without an arming delay (`queue/DETAILS.md` § Keyboard).
@@ -480,9 +481,10 @@ itself for a background clash, and an error dialog opens the moment an operation
    so only a keypress inside THAT dialog answers. ❌ Never a window or document listener: a background clash's prompt
    can stack over a progress dialog showing its own clash, and both would answer one keypress. The stacked
    `RollbackConfirmDialog` is a separate overlay, so its keys stop there too.
-2. **Armed after `DECISION_KEYS_ARM_MS` (400 ms) on screen**, per clash: each new `conflictId` re-arms. No one reads a
-   new question and answers it faster, so a deliberate answer never meets the delay, and a letter already on its way (or
-   a double-tap of S across two prompts) lands on nothing. The repeat guard covers a held key.
+2. **Armed after `DECISION_KEYS_ARM_MS` (400 ms) on screen**, per clash: each one re-arms, told apart by operation id
+   AND `conflictId`, which starts over in each operation. No one reads a new question and answers it faster, so a
+   deliberate answer never meets the delay, and a letter already on its way (or a double-tap of S across two prompts)
+   lands on nothing. The repeat guard covers a held key.
 3. **The keyboard goes quiet first, for a prompt that opens on its own.** The main window's clash prompt, the Locked
    question, and the error dialog pass `ModalDialog`'s `opensOnItsOwn`, whoever started the operation: someone typing
    into the rail types straight through a 400 ms delay, and "a" there is Overwrite all. The clash prompt and the error
