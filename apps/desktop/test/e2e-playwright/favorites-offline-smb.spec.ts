@@ -26,6 +26,7 @@ import {
   guestMountPoint,
   requireGuestSuite,
   unmountSmbShares,
+  smbGuestCommands,
   SMB_E2E_SUITE_DIR,
   SMB_GUEST_SHARE,
 } from '../e2e-shared/smb-fixtures.js'
@@ -186,8 +187,12 @@ describeSmb('A favorite on an offline SMB share', () => {
     if ((await tauriPage.count(MENU)) > 0) await escapeOverlayUntilGone(tauriPage, MENU)
     if (favoriteId !== null) await mcpCall('favorites', { action: 'remove', id: favoriteId }).catch(() => {})
     favoriteId = null
-    const mount = guestMountPoint()
-    if (mount) fs.rmSync(`${mount}/${SMB_E2E_SUITE_DIR}/${FOLDER}`, { recursive: true, force: true })
+    // Not through the mount: the test's whole point is that it's gone by now.
+    try {
+      smbGuestCommands(`deltree ${SMB_E2E_SUITE_DIR}/${FOLDER}`)
+    } catch {
+      // The test never got to making it.
+    }
     await mcpSelectVolume('left', LOCAL_VOLUME_NAME).catch(() => {})
   })
 
