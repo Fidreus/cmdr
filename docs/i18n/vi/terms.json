@@ -4244,10 +4244,7 @@
         "why": "Thunar's calque; macOS, Microsoft, and GNOME all say mở bằng"
       }
     ],
-    "note": "Forms: the label/submenu → Mở bằng; Open with default app → Mở bằng ứng dụng mặc định; open X with an app → mở X bằng {app}.",
-    "exceptions": {
-      "settings.openRules.editor.noApp": "\"open with\" here is a relative clause (the app these files open with); vi says it with để mở (Hãy chọn ứng dụng để mở các tệp này), since a stranded bằng reads broken"
-    }
+    "note": "Forms: the label/submenu → Mở bằng; Open with default app → Mở bằng ứng dụng mặc định; open X with an app → mở X bằng {app}."
   },
   "theme-mode": {
     "chosen": "chế độ sáng hoặc tối",

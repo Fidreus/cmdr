@@ -263,13 +263,13 @@ const DEFAULT_APP_NAME_TIMEOUT: Duration = Duration::from_millis(500);
 pub async fn default_app_name(path: String, ignore_rules: bool) -> Option<String> {
     use cmdr_fs::deadline::blocking_with_timeout_flag;
 
-    use crate::file_system::open_rules::{RuleOpen, host::rule_open_for};
+    use crate::file_system::open_rules::{RuleOpen, RuleRole, host::rule_open_for};
 
     blocking_with_timeout_flag(DEFAULT_APP_NAME_TIMEOUT, None, move || {
         let rule = if ignore_rules {
             RuleOpen::NoRule
         } else {
-            rule_open_for(&path)
+            rule_open_for(&path, RuleRole::Open)
         };
         let app_path = match rule {
             RuleOpen::App(app_path) => app_path,

@@ -217,7 +217,7 @@ describe('a file whose open-with rule names an app that’s gone', () => {
     const [content, options] = addToast.mock.calls[0] as [unknown, Record<string, unknown>]
     expect(typeof content).not.toBe('string')
     expect(options).toMatchObject({ id: 'opening-file', level: 'warn', dismissal: 'persistent' })
-    const props = options.props as { message: string; defaultAppName: string | null }
+    const props = options.props as { message: string; otherAppName: string | null }
     expect(props.message).toContain('fileExplorer.open.ruleAppMissing.message')
     expect(props.message).toContain('"fileName":"song.flac"')
     expect(props.message).toContain('"extension":"flac"')
@@ -232,24 +232,24 @@ describe('a file whose open-with rule names an app that’s gone', () => {
     expect(m.defaultAppName).toHaveBeenCalledExactlyOnceWith('/Users/test_user_10/Music/song.flac', {
       ignoreRules: true,
     })
-    const props = (addToast.mock.calls[0] as [unknown, { props: { defaultAppName: string | null } }])[1].props
-    expect(props.defaultAppName).toBe('Music')
+    const props = (addToast.mock.calls[0] as [unknown, { props: { otherAppName: string | null } }])[1].props
+    expect(props.otherAppName).toBe('Music')
   })
 
   it('leaves the button nameless when the OS names no app for the type', async () => {
     m.defaultAppName.mockResolvedValue(null)
     await openWithDefaultAppOrExplain('root', song)
 
-    const props = (addToast.mock.calls[0] as [unknown, { props: { defaultAppName: string | null } }])[1].props
-    expect(props.defaultAppName).toBeNull()
+    const props = (addToast.mock.calls[0] as [unknown, { props: { otherAppName: string | null } }])[1].props
+    expect(props.otherAppName).toBeNull()
   })
 
   it('the button opens the same file past the rules, naming the OS’s app', async () => {
     await openWithDefaultAppOrExplain('root', song)
-    const props = (addToast.mock.calls[0] as [unknown, { props: { onOpenIgnoringRule: () => void } }])[1].props
+    const props = (addToast.mock.calls[0] as [unknown, { props: { onOpenOtherwise: () => void } }])[1].props
     announceOpening.mockClear()
 
-    props.onOpenIgnoringRule()
+    props.onOpenOtherwise()
     await vi.waitFor(() => {
       expect(openFileIgnoringRules).toHaveBeenCalledExactlyOnceWith('/Users/test_user_10/Music/song.flac', 'root')
     })

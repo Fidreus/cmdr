@@ -1174,6 +1174,11 @@
         await paneCommands.openItemUnderCursorInDefaultApp()
     }
 
+    // noinspection JSUnusedGlobalSymbols -- Used dynamically by the `file.viewInApp` handler
+    export async function viewItemUnderCursorInApp(): Promise<void> {
+        await paneCommands.viewItemUnderCursorInApp()
+    }
+
     // noinspection JSUnusedGlobalSymbols -- Used dynamically by the `nav.openInNewTab` handler
     export async function openFolderUnderCursorInNewTab(): Promise<void> {
         await paneCommands.openFolderUnderCursorInNewTab()

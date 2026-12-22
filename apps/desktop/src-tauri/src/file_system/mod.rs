@@ -56,6 +56,8 @@ pub mod tags_journal;
 pub mod terminal;
 /// Ungated: `open_in_editor` answers with its wire types on every platform.
 pub mod text_editor;
+/// Ungated: `view_in_app` answers "no View rule" where the platform offers no rules.
+pub mod view_in_app;
 pub mod volume;
 pub(crate) mod watcher;
 

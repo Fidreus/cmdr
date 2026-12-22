@@ -139,9 +139,10 @@ suite:
   first part, OS default app). `opening-toast.ts`: the two-second "{file} is opening in {app}…" toast beside every
   OS-default-app launch. The app name is a LaunchServices lookup by EXTENSION (`default_app_name`), never by the file's
   URL, so a slow share can't delay it; the price is that a per-file Get Info "Open with" override isn't seen.
-  `default-app-open.ts`: the default-app open itself (§ "Opening a file in its default app"). `selection-open.ts`: Enter
-  with several files selected (§ "Enter on a selection"); `selected-entries.ts` reads the rows, `closed-files.ts` words
-  what stayed closed, and `open-many-prompt.svelte.ts` holds the question before a big one.
+  `default-app-open.ts`: the default-app open itself, and `view-in-app.ts`: View in app (§ "Opening a file in its
+  default app"). `selection-open.ts`: Enter with several files selected (§ "Enter on a selection");
+  `selected-entries.ts` reads the rows, `closed-files.ts` words what stayed closed, and `open-many-prompt.svelte.ts`
+  holds the question before a big one.
 - `breadcrumb-bar.ts`: the displayed path plus the segment-click, context-menu, and volume-switch handlers. A Windows
   drive or share reads like Explorer's address bar, its whole path from the root (`C:\Windows`, the root alone as
   `C:\`), with the root as the first, clickable segment; every other volume reads relative to its mount point.
@@ -566,9 +567,10 @@ view-mode split so every view inherits it) handles Enter → open (`nav.open`), 
 (`nav.browseInside`), `⇧⏎` → Open in app (`nav.openInDefaultApp`), and Backspace/`⌘↑` → parent. Every one is ALSO bound
 in the registry for Settings display and palette/MCP, so the local handler `stopPropagation`s them — without that, the
 document-level dispatcher runs the command a SECOND time (`⌘↑` → grandparent, `⌘↓` → double-open). The search-results
-pane hands `⌘↓` and `⇧⏎` to the dispatcher (`search-results-keys.ts`), whose handlers act on its cursor row. Browse
-inside and Open in app ignore the archive Enter setting (§ "Enter-behavior policy"). `⌘Backspace` is deliberately
-excluded from the parent branch so it falls through to `file.delete` (`⌘⌫` = move to trash, alongside `F8`).
+pane hands `⌘↓`, `⇧⏎`, and View in app's `⌥F3` to the dispatcher (`search-results-keys.ts`), whose handlers act on its
+cursor row. Browse inside and Open in app ignore the archive Enter setting (§ "Enter-behavior policy"). `⌘Backspace` is
+deliberately excluded from the parent branch so it falls through to `file.delete` (`⌘⌫` = move to trash, alongside
+`F8`).
 
 **Selection moves the cursor on SELECT only.** `FilePane.applyIndices` reveals the first freshly selected row on an
 `add` and leaves the cursor put on a `remove`: there's nothing new to reveal on a deselect, and yanking the cursor onto
@@ -741,12 +743,12 @@ whole design:
   otherwise shows `fileExplorer.edit.notOnThisMacWithKey` (a phone, a server, an archive’s insides, the `.git` portal),
   pointing at View’s live key (`viewShortcut`), or `notOnThisMacWithoutKey` naming the View command once none runs it.
   The guard lives here because it's a pane question; WHICH app opens the file, the missing-app fallback, and every toast
-  around the launch belong to `apps/desktop/src/lib/text-editor/DETAILS.md`, and the setting never widens what the guard
-  accepts. The pane's `file.edit`, the search-results F4 (against the snapshot's `volumeId`), and the new-file auto-open
-  all call it; its `EditorPressOutcome` is `opened` (an app was asked, a fallback included), `refusedNotOnThisMac`, or
-  `launchFailed`, and `file.edit` counts `editor_opened` only on `opened`. ❌ Never call `openInEditor` on a row
-  directly: an editor launch on a scheme path does nothing and says nothing. Its gate is `rowHasFileOnThisMac` (scheme
-  plus `rowIsOsVisible`), shared with the default-app open below.
+  around the launch belong to `apps/desktop/src/lib/text-editor/DETAILS.md`, and neither the setting nor a rule's Edit
+  app widens what the guard accepts. The pane's `file.edit`, the search-results F4 (against the snapshot's `volumeId`),
+  and the new-file auto-open all call it; its `EditorPressOutcome` is `opened` (an app was asked, a fallback included),
+  `refusedNotOnThisMac`, or `launchFailed`, and `file.edit` counts `editor_opened` only on `opened`. ❌ Never call
+  `openInEditor` on a row directly: an editor launch on a scheme path does nothing and says nothing. Its gate is
+  `rowHasFileOnThisMac` (scheme plus `rowIsOsVisible`), shared with the default-app open below.
 - **Opening a file in its default app goes through `default-app-open.ts`** (Enter, double-click, the Enter popup's Open,
   the context menu's Open, `open_under_cursor`). `openWithDefaultAppOrExplain(volumeId, entry)` refuses a row
   `rowHasFileOnThisMac` rejects with `fileExplorer.open.notOnThisMac` (pointing at the live View key), then calls
@@ -757,13 +759,21 @@ whole design:
   app may still open). Every refusal toast reuses the "Opening…" toast's id and waits for it to land, so the reason
   replaces it rather than the other way round. "Open with" is decided in Rust (`menu/open_with/mod.rs::launch_with` asks
   the listing's volume) and announced through `open-with-copy-bridge.ts`.
-- **Cmdr's own open-with rules apply inside that same `openFile`** (macOS; `#lib/open-rules/CLAUDE.md`). A ruled file
-  opens with the rule's app, and the "Opening…" toast names it, because `default_app_name` answers the rule's app first.
-  When that app is gone, Rust opens NOTHING and answers `ruleAppMissing { extension, appName }`: a silent fallback would
-  open the file where the person said not to. The toast (`RuleAppMissingToastContent`) offers "Open in {OS app}", named
-  through `defaultAppName(path, { ignoreRules: true })` ("Open without the rule" when the OS names none), which
-  re-enters `openWithDefaultAppOrExplain(…, { ignoreRules: true })` (the ignore-rules command, and an "Opening…" toast
-  naming the OS's app), and "Edit rules", the Settings deep link.
+- **Cmdr's own open-with rules apply inside that same `openFile`** (macOS; `#lib/open-rules/CLAUDE.md`). A file whose
+  rule has an Open app opens there, and the "Opening…" toast names it, because `default_app_name` answers the rule's app
+  first. When that app is gone, Rust opens NOTHING and answers `ruleAppMissing { extension, appName }`: a silent
+  fallback would open the file where the person said not to. The toast (`RuleAppMissingToastContent`) offers "Open in
+  {OS app}", named through `defaultAppName(path, { ignoreRules: true })` ("Open without the rule" when the OS names
+  none), which re-enters `openWithDefaultAppOrExplain(…, { ignoreRules: true })` (the ignore-rules command, and an
+  "Opening…" toast naming the OS's app), and "Edit rules", the Settings deep link.
+- **View in app (`file.viewInApp`, ⌥F3 on macOS) goes through `view-in-app.ts`.** `viewInAppOrOpen` asks Rust first
+  (`viewInApp(path, volumeId, listingId)`), which opens the file in its rule's View app or answers `noViewRule` with
+  nothing launched. On `noViewRule`, and for a folder, it does exactly what ⇧⏎ does. ❗ It asks BEFORE
+  `rowHasFileOnThisMac`: with a View app, a file inside an archive goes over as a read-only copy, as "Open with" sends
+  one, and `open-with-copy-bridge.ts` says how that went. `listingId` is `null` on search results, which are in no
+  listing (the pane still holds the last folder's id). The "Opening…" toast names no app, since only Rust knows which,
+  and shows early only when the answer takes over 300 ms, so a file with no View app gets Open in app's toast alone. A
+  View app that's gone gets the same toast body, whose button runs Open in app.
 - **"Default app" never names an open that follows the rules.** ⇧⏎ (`nav.openInDefaultApp`, "Open in app") and the Enter
   popup's Open follow the rules, so they say "app", not "default app"; an archive's right-click item names the rule's
   app when a rule covers the type (`FileMenuFacts::rule_app_name`), else keeps "Open in default app". Only the

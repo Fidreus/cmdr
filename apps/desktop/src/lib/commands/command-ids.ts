@@ -307,6 +307,7 @@ export const COMMAND_IDS = [
   // The "Tell me about this" card's key, answered by the card itself
   'aboutThis.stopVerdict',
   'file.view',
+  'file.viewInApp',
   'file.compareByContent',
   'file.edit',
   'file.copy',

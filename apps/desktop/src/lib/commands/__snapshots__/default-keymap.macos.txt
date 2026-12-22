@@ -113,6 +113,7 @@ file.multiRename	⌃M
 file.changeAttributes	⌃A
 file.synchronizeFolders	⌥⇧F5
 file.view	F3
+file.viewInApp	⌥F3
 file.compareByContent	⇧F3
 file.edit	F4
 file.copy	F5

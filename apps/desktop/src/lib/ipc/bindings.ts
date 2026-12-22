@@ -4607,10 +4607,14 @@ export const commands = {
    *  macOS lists any other editor, which the one-time hint needs. The `playwright-e2e`
    *  build records the file into `crate::open_mock` instead of launching (inside
    *  `file_system::text_editor`), so a suite run piles up no editor windows.
+   *
+   *  macOS: unless `ignore_rules`, an open rule's Edit app for the file's extension comes
+   *  before `app_choice` (`opened_in_rule_app`), and when that app is gone nothing opens
+   *  (`ruleAppMissing`). `ignore_rules` is that toast's way to `app_choice`.
    */
-  openInEditor: (path: string, appChoice: string, askAboutOtherEditors: boolean) =>
+  openInEditor: (path: string, appChoice: string, askAboutOtherEditors: boolean, ignoreRules: boolean) =>
     typedError<EditorOpenReport, OpenInEditorError>(
-      __TAURI_INVOKE('open_in_editor', { path, appChoice, askAboutOtherEditors }),
+      __TAURI_INVOKE('open_in_editor', { path, appChoice, askAboutOtherEditors, ignoreRules }),
     ),
   /**
    *  Open a file (or folder) with the system's default application.
@@ -4632,6 +4636,18 @@ export const commands = {
    */
   openPathIgnoringRules: (path: string, volumeId: string | null) =>
     typedError<null, OpenPathError>(__TAURI_INVOKE('open_path_ignoring_rules', { path, volumeId })),
+  /**
+   *  "View in app" (⌥F3): opens a file in the View app one of Cmdr's open rules names for its
+   *  extension, or answers `noViewRule` with nothing launched, and the frontend runs "Open in app"
+   *  instead. Off macOS, where no rules apply, it's always `noViewRule`.
+   *
+   *  `volume_id` is the volume the row lives on, as for [`open_path`], and `listing_id` the pane's
+   *  listing it's in. A file only a route serves (inside an archive) goes to the app as a read-only
+   *  copy, as "Open with" sends one: `opened` then means the copy is on its way, and the
+   *  `open-with-*` events say how it went.
+   */
+  viewInApp: (path: string, volumeId: string | null, listingId: string | null) =>
+    typedError<ViewInAppOutcome, OpenPathError>(__TAURI_INVOKE('view_in_app', { path, volumeId, listingId })),
   /**
    *  Opens several files of one pane, each app started once with its files, in the order sent.
    *  Backs Enter on a selection with "Open all selected files" on. The answer names every
@@ -8455,7 +8471,7 @@ export const commands = {
    *  The name of the app a file opens in by default, for the "Opening in …" toast that
    *  Enter and double-click raise, and the missing-app toast's "Open in …" button.
    *
-   *  Unless `ignore_rules`, an open rule for the file's extension answers first: its app's name,
+   *  Unless `ignore_rules`, an open rule with an Open app for the extension answers first: its name,
    *  or `None` when that app is gone (the open then refuses with `ruleAppMissing`, whose toast
    *  replaces this one). With `ignore_rules`, or with no rule, the OS's default answers, asked by
    *  the file's extension only
@@ -14291,6 +14307,11 @@ export type EditorOpenOutcome =
    *  The frontend resets the setting and says so.
    */
   | 'chosen_app_missing_opened_default_instead'
+  /**
+   *  macOS: an open rule's Edit app got the file, so the chosen app never came into it. The
+   *  report carries nothing else: there's no fallback to word and no hint due.
+   */
+  | 'opened_in_rule_app'
 
 // The answer to one F4.
 export type EditorOpenReport = {
@@ -21503,6 +21524,13 @@ export type OpenInEditorError =
    *  launched.
    */
   | { type: 'noPlainPath' }
+  /**
+   *  macOS: an open rule names an Edit app for this file's extension, and neither its bundle id
+   *  nor its saved path finds it any more. Nothing was launched, and the chosen editor is none of
+   *  this one's business: ❌ never reset `behavior.textEditorApp` over it. `extension` is the
+   *  rule's key (lowercase, no dot), `app_name` the name the rule saved.
+   */
+  | { type: 'ruleAppMissing'; extension: string; appName: string }
 
 // Why a file didn't go to its default app. The frontend words every variant.
 export type OpenPathError =
@@ -21540,26 +21568,34 @@ export type OpenPathError =
    */
   | { type: 'unsupported' }
   /**
-   *  macOS: one of Cmdr's open rules names this file's extension, and neither the rule's bundle
-   *  id nor its saved path finds the app any more. Nothing was launched: the default app
-   *  opening it instead would break the rule silently. `extension` is the rule's key (lowercase,
-   *  no dot), `app_name` the name the rule saved.
+   *  macOS: one of Cmdr's open rules names an app for this file's extension (its Open app, or its
+   *  View app for "View in app"), and neither the app's bundle id nor its saved path finds it any
+   *  more. Nothing was launched: another app opening it instead would break the rule silently.
+   *  `extension` is the rule's key (lowercase, no dot), `app_name` the name the rule saved.
    */
   | { type: 'ruleAppMissing'; extension: string; appName: string }
 
-// One rule: these extensions open with this app.
+/**
+ *  One rule: the apps these extensions open, view, and edit in. At least one is set, and a role
+ *  without one goes where it would with no rule ([`OpenRule::app`] is how Rust asks for one).
+ */
 export type OpenRule = {
   /**
    *  Lowercase, no leading dot, deduplicated, non-empty, in the order the person typed them
    *  (`open_with::extension_cache_key`'s form, so a file's key matches as is).
    */
   extensions: string[]
-  app: RuleApp
+  // Enter, double-click, and everything else that opens a file. `None`: its default app.
+  open: RuleApp | null
+  // "View in app" (⌥F3). `None`: the same as Open.
+  view: RuleApp | null
+  // F4. `None`: the app in "Edit files in" (`behavior.textEditorApp`).
+  edit: RuleApp | null
 }
 
 /**
  *  An app that opens every extension asked about, for the Settings editor's app chooser. `app`
- *  goes into an `OpenRule` as is.
+ *  goes into an `OpenRule` as is, for any of its roles.
  */
 export type OpenRuleAppChoice = {
   app: RuleApp
@@ -21583,6 +21619,8 @@ export type OpenRuleRefusal =
   | { kind: 'extensionTaken'; extension: string; ruleIndex: number }
   // The index names no rule.
   | { kind: 'indexOutOfRange' }
+  // The rule names no app for Open, View, or Edit.
+  | { kind: 'noApp' }
 
 /**
  *  `open-rule-set-by-menu`: the context menu's "Cmdr rule for .ext files" (or its "Stop") just
@@ -21591,17 +21629,19 @@ export type OpenRuleRefusal =
 export type OpenRuleSetByMenu = {
   // Lowercase, no dot.
   extension: string
-  // The app now always opening it, or `None` when the rule was stopped.
+  // The app now always opening it, or `None` when the rule's Open app was removed.
   appName: string | null
 }
 
-// A rule as Settings shows it: the rule plus where its app is now.
+/**
+ *  A rule as Settings shows it: the rule plus where each of its apps is now, `None` exactly where
+ *  the rule has no app for that role.
+ */
 export type OpenRuleView = {
   rule: OpenRule
-  // The app's current path, or `None` when neither the bundle id nor the saved path finds it.
-  resolvedPath: string | null
-  // The app's icon as a WebP data URL, when it's found and has one.
-  icon: string | null
+  open: RuleAppPlace | null
+  view: RuleAppPlace | null
+  edit: RuleAppPlace | null
 }
 
 /**
@@ -25227,6 +25267,23 @@ export type RuleApp = {
   // The name Finder shows, as it was when picked: what a toast calls the app once it's gone.
   displayName: string
 }
+
+// Where one of a rule's apps is now.
+export type RuleAppPlace = {
+  // The app's current path, or `None` when neither the bundle id nor the saved path finds it.
+  resolvedPath: string | null
+  // The app's icon as a WebP data URL, when it's found and has one.
+  icon: string | null
+}
+
+// What a rule's app is for: the three ways a person asks for a file in another app.
+export type RuleRole =
+  // Enter, double-click, the context menu's Open, and MCP's `open_under_cursor`.
+  | 'open'
+  // "View in app" (⌥F3).
+  | 'view'
+  // F4, and everything else that opens a file in the text editor.
+  | 'edit'
 
 /**
  *  What an approved group would run as when that differs from its verb, known before the user
@@ -32504,6 +32561,19 @@ export type VerifyResult = {
   // The original short code, if the input was a short code.
   shortCode: string | null
 }
+
+// What "View in app" (⌥F3) did with the file.
+export type ViewInAppOutcome =
+  /**
+   *  The View app the file's open rule names got it, or gets a read-only copy once that's made
+   *  (the `open-with-*` events say how that went).
+   */
+  | 'opened'
+  /**
+   *  No open rule names a View app for the file, so nothing launched: "Open in app" is what
+   *  the frontend runs instead.
+   */
+  | 'noViewRule'
 
 /**
  *  `view-mode-changed`: a per-pane view-mode CheckMenuItem (Full / Brief)

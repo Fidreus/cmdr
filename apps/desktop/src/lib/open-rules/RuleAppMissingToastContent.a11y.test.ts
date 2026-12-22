@@ -11,10 +11,7 @@ vi.mock('#lib/ui/toast/index.js', () => ({ dismissToast: m.dismissToast }))
 
 import RuleAppMissingToastContent from './RuleAppMissingToastContent.svelte'
 
-async function mountToast(
-  onOpenIgnoringRule: () => void,
-  defaultAppName: string | null = 'Music',
-): Promise<HTMLElement> {
+async function mountToast(onOpenOtherwise: () => void, otherAppName: string | null = 'Music'): Promise<HTMLElement> {
   const target = document.createElement('div')
   document.body.appendChild(target)
   mount(RuleAppMissingToastContent, {
@@ -23,8 +20,8 @@ async function mountToast(
       toastId: 'opening-file',
       message:
         'Cmdr didn’t open song.flac. Your rules open .flac files with foobar2000, and that app isn’t on this Mac.',
-      defaultAppName,
-      onOpenIgnoringRule,
+      otherAppName,
+      onOpenOtherwise,
     },
   })
   await tick()
@@ -40,7 +37,7 @@ describe('the rule-app-missing toast', () => {
     await expectNoA11yViolations(await mountToast(() => {}))
   })
 
-  it('“Open in Music” names the OS’s app, closes the toast, and opens the file past the rules', async () => {
+  it('“Open in Music” names the app it opens, closes the toast, and opens the file there', async () => {
     const open = vi.fn()
     const target = await mountToast(open)
     button(target, 'Open in Music')?.click()
@@ -49,7 +46,7 @@ describe('the rule-app-missing toast', () => {
     expect(open).toHaveBeenCalledOnce()
   })
 
-  it('words the button without a name when the OS has no app for the type', async () => {
+  it('words the button without a name when there’s none to give', async () => {
     const open = vi.fn()
     const target = await mountToast(open, null)
     button(target, 'Open without the rule')?.click()

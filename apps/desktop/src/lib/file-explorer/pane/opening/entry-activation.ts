@@ -1,7 +1,8 @@
 /**
  * What a pane does when the user opens an entry: Enter, a double-click, or a
  * choice from the Enter-behavior popup. (Browse inside, ⌘↓, and Open in app
- * (⇧⏎) are the two explicit overrides: `browseInside` / `openInDefaultApp`.)
+ * (⇧⏎) are the two explicit overrides: `browseInside` / `openInDefaultApp`. View in
+ * app, ⌥F3, is `viewInApp`.)
  * One decision chain, in order:
  *
  * 1. `redirectToPath` (a backend-marked virtual entry: git worktree / submodule
@@ -44,7 +45,8 @@ import { openFileViewer } from '#lib/file-viewer/open-viewer.js'
 import { resolveLocationOrToast } from '../../navigation/navigate-and-select'
 import type { LoadDirectoryArgs } from '../types'
 import { openWithDefaultAppOrExplain } from './default-app-open'
-import { announceProbing, OPENING_TOAST_ID } from './opening-toast'
+import { announceOpeningUnnamed, OPENING_TOAST_ID } from './opening-toast'
+import { viewInAppOrOpen } from './view-in-app'
 import { dismissToast } from '#lib/ui/toast/index.js'
 import type { ArchiveWritability, SfxProbeAnswer } from '#lib/ipc/bindings.js'
 
@@ -110,6 +112,7 @@ export interface EntryActivationDeps {
   getCanonicalPath: () => CanonicalPath | null
   /** The pane's DRIVE volume id (an archive pane keeps its parent drive's id). */
   getVolumeId: () => string
+  getListingId: () => string
   getIsSearchResultsView: () => boolean
   loadDirectory: (args: LoadDirectoryArgs) => Promise<void> | void
   /** Show the Browse | Open | Configure popup for an entry set to Ask. */
@@ -172,6 +175,8 @@ export interface EntryActivation {
   browseInside: (entry: FileEntry) => Promise<void>
   /** Open in app (⇧⏎): launch the entry whatever its Enter setting says. Not the `..` row. */
   openInDefaultApp: (entry: FileEntry) => Promise<void>
+  /** View in app (⌥F3): the View app a Cmdr rule names, else Open in app. Not the `..` row. */
+  viewInApp: (entry: FileEntry) => Promise<void>
   /** Whether an `.exe` probe is running, so Esc has something to stop (the pane reads it as loading). */
   isProbing: () => boolean
   /** Esc: stops the running `.exe` probe, so nothing launches. `false` when none runs. */
@@ -284,7 +289,7 @@ export function createEntryActivation(deps: EntryActivationDeps): EntryActivatio
     const running = { id: `sfx-probe-${String(++probeCounter)}`, cancelled: false }
     probe = running
     const stalled = setTimeout(() => {
-      announceProbing(entry)
+      announceOpeningUnnamed(entry)
     }, PROBE_STALL_TOAST_MS)
     let answer: SfxProbeAnswer
     try {
@@ -423,6 +428,13 @@ export function createEntryActivation(deps: EntryActivationDeps): EntryActivatio
     await openEntryExternally(entry)
   }
 
+  async function viewInApp(entry: FileEntry): Promise<void> {
+    if (entry.name === '..') return
+    // A search result is in no listing: the pane keeps the id of the folder it showed before.
+    const listingId = deps.getIsSearchResultsView() ? null : deps.getListingId()
+    await viewInAppOrOpen({ volumeId: deps.getVolumeId(), listingId }, entry)
+  }
+
   function describe(entry: FileEntry): CursorItemDescription {
     return { activation: activationOf(entry), path: entry.path, name: entry.name, isDirectory: entry.isDirectory }
   }
@@ -459,6 +471,7 @@ export function createEntryActivation(deps: EntryActivationDeps): EntryActivatio
     openEntryExternally,
     browseInside,
     openInDefaultApp,
+    viewInApp,
     isProbing,
     cancelProbe,
     activationOf,

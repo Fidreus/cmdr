@@ -206,6 +206,10 @@ export const fileHandlers = {
     detached(explorerRef?.openViewerForCursor())
   },
 
+  'file.viewInApp': ({ explorerRef }) => {
+    detached(explorerRef?.viewItemUnderCursorInApp())
+  },
+
   'file.compareByContent': ({ explorerRef }) => {
     detached(explorerRef?.compareByContent())
   },

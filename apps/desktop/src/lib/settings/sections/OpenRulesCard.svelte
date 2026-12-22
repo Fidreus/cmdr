@@ -1,10 +1,9 @@
 <script lang="ts">
     /**
      * The "Apps for file types" card in `Behavior > Opening files`: Cmdr's own
-     * open-with rules. Each rule says "these extensions open with this app", and Enter,
-     * double-click, Open, and Open in app follow it whatever the OS would pick. Where Enter
-     * browses inside a rule's type instead, the row says so and names Open in app's key
-     * (`OpenRuleEnterNote.svelte`).
+     * open-with rules. Each rule names an app for opening files with some extensions (Enter,
+     * double-click, Open, Open in app), one for viewing them (View in app), and one for
+     * editing them (F4), at least one of the three. Each row says which (`OpenRuleSummary.svelte`).
      *
      * ❗ **Not a registry setting.** The rules live in the backend's own file
      * (`open-with-rules.json`), which the context menu's "Cmdr rule for .flac files" also
@@ -28,9 +27,7 @@
     import { onMount, tick } from 'svelte'
     import SectionCard from '#lib/ui/SectionCard.svelte'
     import Button from '#lib/ui/Button.svelte'
-    import Icon from '#lib/ui/Icon.svelte'
     import LiveAnnouncer from '#lib/ui/LiveAnnouncer.svelte'
-    import { tooltip } from '#lib/tooltip/tooltip.js'
     import { tString } from '#lib/intl/messages.svelte.js'
     import { getAppLogger } from '#lib/logging/logger.js'
     import { createShouldShow } from '#lib/settings/settings-search.js'
@@ -45,7 +42,7 @@
     import { formatExtensions } from '#lib/open-rules/rule-editor-model.js'
     import { OPEN_RULES_ANCHOR_ID } from '#lib/open-rules/open-rules-settings-link.js'
     import OpenRuleEditor from './OpenRuleEditor.svelte'
-    import OpenRuleEnterNote from './OpenRuleEnterNote.svelte'
+    import OpenRuleSummary from './OpenRuleSummary.svelte'
 
     interface Props {
         searchQuery: string
@@ -126,7 +123,6 @@
         announcer?.announce(
             tString('settings.openRules.announce.saved', {
                 extensions: formatExtensions(result.rule.extensions),
-                appName: result.rule.app.displayName,
             }),
         )
         // The save lands where the rule sits now, which a change elsewhere may have moved.
@@ -167,41 +163,13 @@
                             {#if editing?.index === index}
                                 <OpenRuleEditor
                                     {index}
-                                    initialRule={view.rule}
+                                    initialView={view}
                                     {rules}
                                     onSaved={handleSaved}
                                     onCancel={closeEditor}
                                 />
                             {:else}
-                                <span class="rule-icon" aria-hidden="true">
-                                    {#if view.icon !== null}
-                                        <img src={view.icon} alt="" width="24" height="24" />
-                                    {:else}
-                                        <Icon name="app-window" size={20} />
-                                    {/if}
-                                </span>
-                                <span class="rule-text" id={rowTextId(index)}>
-                                    <span
-                                        class="rule-app"
-                                        use:tooltip={{ text: view.rule.app.displayName, overflowOnly: true }}
-                                        >{view.rule.app.displayName}</span
-                                    >
-                                    <span class="type-hint">{formatExtensions(view.rule.extensions)}</span>
-                                    {#if view.resolvedPath === null}
-                                        <span class="rule-missing type-hint">
-                                            <Icon name="triangle-alert" size={12} aria-hidden="true" />
-                                            <span
-                                                >{tString('settings.openRules.appMissing', {
-                                                    appName: view.rule.app.displayName,
-                                                })}</span
-                                            >
-                                        </span>
-                                    {/if}
-                                    <OpenRuleEnterNote
-                                        extensions={view.rule.extensions}
-                                        appName={view.rule.app.displayName}
-                                    />
-                                </span>
+                                <OpenRuleSummary {view} id={rowTextId(index)} />
                                 <span class="rule-actions" data-edit-index={index}>
                                     <Button
                                         size="mini"
@@ -226,7 +194,7 @@
             {/if}
 
             {#if editing !== null && editing.index === null}
-                <OpenRuleEditor index={null} initialRule={null} {rules} onSaved={handleSaved} onCancel={closeEditor} />
+                <OpenRuleEditor index={null} initialView={null} {rules} onSaved={handleSaved} onCancel={closeEditor} />
             {:else}
                 <div class="rules-add" bind:this={addButtonHost}>
                     <Button size="mini" disabled={editing !== null} onclick={startAdding}
@@ -259,7 +227,7 @@
         display: flex;
         align-items: center;
         gap: var(--spacing-sm);
-        padding: var(--spacing-xs) 0;
+        padding: calc(var(--spacing-xs) + var(--spacing-xxs)) 0;
         border-bottom: 1px solid var(--color-border-subtle);
     }
 
@@ -269,41 +237,6 @@
 
     .rule-row.editing {
         display: block;
-    }
-
-    .rule-icon {
-        display: flex;
-        flex: none;
-        align-items: center;
-        justify-content: center;
-        width: var(--spacing-xl);
-        height: var(--spacing-xl);
-        color: var(--color-text-tertiary);
-    }
-
-    .rule-icon img {
-        width: 100%;
-        height: 100%;
-    }
-
-    .rule-text {
-        display: flex;
-        flex: 1;
-        flex-direction: column;
-        min-width: 0;
-    }
-
-    .rule-app {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .rule-missing {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--spacing-xxs);
-        color: var(--color-warning-text);
     }
 
     .rule-actions {

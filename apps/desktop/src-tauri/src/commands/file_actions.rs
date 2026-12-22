@@ -18,6 +18,7 @@ use crate::file_system::terminal::{OpenTerminalError, OpenTerminalOutcome, Termi
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use crate::file_system::text_editor::TextEditorList;
 use crate::file_system::text_editor::{EditorOpenReport, OpenInEditorError};
+use crate::file_system::view_in_app::ViewInAppOutcome;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use cmdr_fs::deadline::{TimedOut, blocking_typed_result_with_timeout, blocking_with_timeout_flag};
 
@@ -100,14 +101,19 @@ pub async fn get_info(path: String) -> Result<(), GetInfoError> {
 /// macOS lists any other editor, which the one-time hint needs. The `playwright-e2e`
 /// build records the file into `crate::open_mock` instead of launching (inside
 /// `file_system::text_editor`), so a suite run piles up no editor windows.
+///
+/// macOS: unless `ignore_rules`, an open rule's Edit app for the file's extension comes
+/// before `app_choice` (`opened_in_rule_app`), and when that app is gone nothing opens
+/// (`ruleAppMissing`). `ignore_rules` is that toast's way to `app_choice`.
 #[tauri::command]
 #[specta::specta]
 pub async fn open_in_editor(
     path: String,
     app_choice: String,
     ask_about_other_editors: bool,
+    ignore_rules: bool,
 ) -> Result<EditorOpenReport, OpenInEditorError> {
-    platform::open_in_editor(path, app_choice, ask_about_other_editors).await
+    platform::open_in_editor(path, app_choice, ask_about_other_editors, ignore_rules).await
 }
 
 /// The text editors on this Mac, the system default, and which one `app_choice`
@@ -149,6 +155,29 @@ pub async fn open_path(path: String, volume_id: Option<String>) -> Result<(), Op
 #[specta::specta]
 pub async fn open_path_ignoring_rules(path: String, volume_id: Option<String>) -> Result<(), OpenPathError> {
     crate::file_system::default_app::open_with_default_app_ignoring_rules(path, volume_id).await
+}
+
+/// "View in app" (⌥F3): opens a file in the View app one of Cmdr's open rules names for its
+/// extension, or answers `noViewRule` with nothing launched, and the frontend runs "Open in app"
+/// instead. Off macOS, where no rules apply, it's always `noViewRule`.
+///
+/// `volume_id` is the volume the row lives on, as for [`open_path`], and `listing_id` the pane's
+/// listing it's in. A file only a route serves (inside an archive) goes to the app as a read-only
+/// copy, as "Open with" sends one: `opened` then means the copy is on its way, and the
+/// `open-with-*` events say how it went.
+#[tauri::command]
+#[specta::specta]
+pub async fn view_in_app(
+    app: AppHandle,
+    path: String,
+    volume_id: Option<String>,
+    listing_id: Option<String>,
+) -> Result<ViewInAppOutcome, OpenPathError> {
+    let listing_id = listing_id.map(cmdr_listing::ListingId::from_wire);
+    crate::file_system::view_in_app::view_in_app(path, volume_id, move |path, app_path| {
+        platform::launch_view_copy(&app, path, app_path, listing_id.as_ref())
+    })
+    .await
 }
 
 /// Opens several files of one pane, each app started once with its files, in the order sent.
@@ -244,7 +273,7 @@ pub fn terminal_app_display_name(app_choice: String) -> Option<String> {
 /// The name of the app a file opens in by default, for the "Opening in …" toast that
 /// Enter and double-click raise, and the missing-app toast's "Open in …" button.
 ///
-/// Unless `ignore_rules`, an open rule for the file's extension answers first: its app's name,
+/// Unless `ignore_rules`, an open rule with an Open app for the extension answers first: its name,
 /// or `None` when that app is gone (the open then refuses with `ruleAppMissing`, whose toast
 /// replaces this one). With `ignore_rules`, or with no rule, the OS's default answers, asked by
 /// the file's extension only

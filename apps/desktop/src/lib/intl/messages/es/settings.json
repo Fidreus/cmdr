@@ -2655,10 +2655,6 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {Elige la app con la que se abren algunos tipos de archivo. Tus reglas tienen prioridad sobre la app que elige macOS.} windows {Elige la app con la que se abren algunos tipos de archivo. Tus reglas tienen prioridad sobre la app que elige Windows.} other {Elige la app con la que se abren algunos tipos de archivo. Tus reglas tienen prioridad sobre la app que elige tu sistema.}}",
-  "@settings.openRules.intro": {
-    "sourceHash": "06a6707"
-  },
   "settings.openRules.empty": "Aún no hay reglas, así que todos los archivos se abren con su app habitual.",
   "@settings.openRules.empty": {
     "sourceHash": "6e32936"
@@ -2703,14 +2699,6 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
-  "settings.openRules.editor.appLabel": "Abrir con",
-  "@settings.openRules.editor.appLabel": {
-    "sourceHash": "fe94d58"
-  },
-  "settings.openRules.editor.appPlaceholder": "Seleccionar app",
-  "@settings.openRules.editor.appPlaceholder": {
-    "sourceHash": "8b9b4f5"
-  },
   "settings.openRules.editor.chooseApp": "Seleccionar app…",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2722,10 +2710,6 @@
   "settings.openRules.editor.cancel": "Cancelar",
   "@settings.openRules.editor.cancel": {
     "sourceHash": "19766ed"
-  },
-  "settings.openRules.editor.noApp": "Elige la app con la que se abren estos archivos.",
-  "@settings.openRules.editor.noApp": {
-    "sourceHash": "30a3997"
   },
   "settings.openRules.editor.notSaved": "Cmdr no ha podido guardar esta regla. Inténtalo de nuevo en un momento.",
   "@settings.openRules.editor.notSaved": {
@@ -2739,21 +2723,13 @@
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
   },
-  "settings.openRules.refusal.extensionTaken": ".{extension} ya se abre con {appName} en otra regla. Quita primero la extensión de esa regla.",
+  "settings.openRules.refusal.extensionTaken": ".{extension} ya está en otra regla. Quita primero la extensión de esa regla.",
   "@settings.openRules.refusal.extensionTaken": {
-    "sourceHash": "5f640e5"
-  },
-  "settings.openRules.refusal.extensionTakenNoApp": ".{extension} ya está en otra regla. Quita primero la extensión de esa regla.",
-  "@settings.openRules.refusal.extensionTakenNoApp": {
     "sourceHash": "b5c45dd"
   },
   "settings.openRules.refusal.listChanged": "Las reglas han cambiado mientras editabas. Revisa la lista y vuelve a guardar.",
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
-  },
-  "settings.openRules.announce.saved": "Se ha guardado. Los archivos que terminan en {extensions} ahora se abren con {appName}.",
-  "@settings.openRules.announce.saved": {
-    "sourceHash": "6312937"
   },
   "settings.openRules.announce.removed": "Se ha quitado la regla para {extensions}.",
   "@settings.openRules.announce.removed": {

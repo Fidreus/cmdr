@@ -189,6 +189,11 @@ describe('computeSearchPaneKeyAction', () => {
       )
       expect(computeSearchPaneKeyAction(key('Enter', { shift: true }), ctx)).toBeNull()
     })
+
+    it('leaves View in app (⌥F3) to the unified dispatcher, never reading it as F3', () => {
+      eventMatchesCommandSpy.mockImplementation((_event: unknown, command: string) => command === 'file.viewInApp')
+      expect(computeSearchPaneKeyAction(key('F3', { alt: true }), ctx)).toBeNull()
+    })
   })
 
   describe('Cmd / Ctrl combos defer to the unified dispatcher', () => {

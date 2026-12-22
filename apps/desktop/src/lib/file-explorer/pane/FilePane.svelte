@@ -1845,6 +1845,7 @@
         },
         getCanonicalPath: () => canonicalPath,
         getVolumeId: () => volumeId,
+        getListingId: () => listingId,
         getIsSearchResultsView: () => isSearchResultsView,
         loadDirectory: (args) => loader.loadDirectory(args),
         // The popup exists only for the `ask` policy, so the highlight starts there.
@@ -1967,6 +1968,14 @@
         if (!isSearchResultsView && trailing.isUnderCursor()) return
         const entry = entryForTool()
         if (entry) await activation.openInDefaultApp(entry)
+    }
+
+    /** View the cursor's entry in the app a Cmdr rule names for it (⌥F3), else open it in its app. */
+    // noinspection JSUnusedGlobalSymbols -- Used dynamically by DualPaneExplorer
+    export async function viewCursorItemInApp(): Promise<void> {
+        if (!isSearchResultsView && trailing.isUnderCursor()) return
+        const entry = entryForTool()
+        if (entry) await activation.viewInApp(entry)
     }
 
     /**

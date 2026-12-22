@@ -2,6 +2,9 @@
 //! its Get Info window, and opens it in a text editor. A platform seam (`docs/guides/platform-seams.md`).
 
 use std::future::Future;
+use std::path::PathBuf;
+
+use cmdr_listing::ListingId;
 
 use crate::file_system::get_info::GetInfoError;
 use crate::file_system::text_editor::{EditorOpenReport, OpenInEditorError};
@@ -29,8 +32,10 @@ fn _signatures() {
             String::new(),
             String::new(),
             false,
+            false,
         ));
     };
+    let _: fn(&tauri::AppHandle, &str, PathBuf, Option<&ListingId>) -> bool = launch_view_copy;
 }
 
 /// What [`open_trash_view`] did.
@@ -86,5 +91,10 @@ pub(super) use imp::reveal_in_file_manager;
 /// Opens the OS's Get Info window for `path`, or `Ok` with nothing to show where it has none.
 pub(super) use imp::get_info;
 
-/// Opens `path` in the text editor `app_choice` names, falling back to the OS's default.
+/// Opens `path` in the text editor `app_choice` names, falling back to the OS's default. macOS: an
+/// open rule's Edit app comes first, unless `ignore_rules`.
 pub(super) use imp::open_in_editor;
+
+/// Sends the app at a path a read-only copy of a file only a route serves, for "View in app", and
+/// answers whether one is on its way. `false` for a folder there, and where there are no open rules.
+pub(super) use imp::launch_view_copy;

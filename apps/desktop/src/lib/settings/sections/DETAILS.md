@@ -49,10 +49,11 @@ sections compose).
   file by the parity tests there. Why one page: § "Open-with rules" below.
 - **`ArchiveExtensionsField.svelte`** + **`archive-extension-fields.svelte.ts`**: the extension list under each Enter
   row on Opening files. § "Extension lists" below.
-- **`OpenRulesCard.svelte`** + **`OpenRuleEditor.svelte`**: the "Apps for file types" card on Opening files, Cmdr's own
-  open-with rules. Not registry settings; see § "Open-with rules" below. **`SendToCard.svelte`**: the "Remembered apps"
-  card below it (§ "Remembered apps (Send to)"). **`OpenRuleEnterNote.svelte`**: the line under a rule whose types Enter
-  browses inside, naming Open in app's key (`open-rules/DETAILS.md` § "Rules on a type Enter browses").
+- **`OpenRulesCard.svelte`** + **`OpenRuleSummary.svelte`** (a row's text) + **`OpenRuleEditor.svelte`**: the "Apps for
+  file types" card on Opening files, Cmdr's own open-with rules. Not registry settings; see § "Open-with rules" below.
+  **`SendToCard.svelte`**: the "Remembered apps" card below it (§ "Remembered apps (Send to)").
+  **`OpenRuleEnterNote.svelte`**: the line under a rule whose types Enter browses inside, naming Open in app's key
+  (`open-rules/DETAILS.md` § "Rules on a type Enter browses").
 - **`AppChoiceSelect.svelte`** + **`app-choice-options.ts`**: the shell behind both rows that pick an app off this Mac.
   **`TextEditorSelect.svelte`** + **`text-editor-options.ts`**: the "Edit files in" control.
   **`TerminalAppSelect.svelte`** + **`terminal-app-options.ts`**: the "Open terminal here uses" control. See § "Rows
@@ -671,9 +672,14 @@ search elsewhere can't land on them (`../DETAILS.md` § Searchable rows).
 
 ### Open-with rules (`OpenRulesCard.svelte`)
 
-The "Apps for file types" card lists Cmdr's own rules ("these extensions open with this app"), which Enter,
-double-click, Open, and Open in app follow over the OS's pick. Mechanism and helpers:
+The "Apps for file types" card lists Cmdr's own rules: for some extensions, an app to open them in, one to view them in,
+and one to edit them in, at least one of the three. Mechanism, helpers, and which key follows which app:
 `apps/desktop/src/lib/open-rules/CLAUDE.md`.
+
+**A row leads with the extensions, then the apps it has** ("Open: IINA · View: VLC · Edit: Audacity"), each behind its
+16 px icon, since one big icon can't stand for three apps. Long extension lists wrap in full, so nothing hides behind a
+tooltip. An app that's gone keeps its name with a plain window icon, and gets one "isn’t installed" line however many
+roles it has. Only a rule with an Open app gets the "Enter browses inside" note.
 
 **Decision / why one "Opening files" page with the archive Enter rows.** What Enter does with a file type was split
 across Archives (browse or open) and Navigation & file ops (which app), and neither mentioned the other (#1778). Two
@@ -692,16 +698,21 @@ anywhere else.
 **One inline editor, keyboard-first.** "Add a rule…" opens the editor under the list; Edit swaps the row for it. The
 field takes focus; Enter saves; Escape cancels and stops there (the window's own Escape would close Settings). Closing
 returns focus to the button that opened it, and a removal lands on the next rule's Edit, or on "Add a rule…". A refusal
-shows under the field (`role="alert"`, the field `aria-invalid` and described by it) and keeps what was typed. Saves and
-removals speak through a `LiveAnnouncer`, since the row that said what changed is gone or rewritten. Each row's Edit and
-Remove stay one word, described by the row's own text (app and extensions).
+shows above the buttons (`role="alert"`) and keeps what was typed. One about the extensions marks the field
+(`aria-invalid`, described by it) and focuses it; "Choose an app for Open, View, or Edit." describes the three dropdowns
+and focuses the first. Saves and removals speak through a `LiveAnnouncer`, since the row that said what changed is gone
+or rewritten. Each row's Edit and Remove stay one word, described by the row's own text (app and extensions).
+
+**Each dropdown's label shows its key**, a live `ShortcutChip` (`nav.open`, `file.viewInApp`, `file.edit`), so View
+reads as ⌥F3 and not as Cmdr's own viewer on F3. The chip isn't clickable: opening the shortcut settings would take the
+half-filled form away.
 
 **A save follows the rule it opened on, not its slot.** The backend writes by position, and the context menu can drop a
 rule above the one being edited (its last extension moved to another app), sliding it up a slot. So the editor keeps the
 rule it opened on and saves wherever that rule sits now; when that rule changed or went meanwhile, it refuses with
 `listChanged` and keeps what was typed, rather than writing over another rule or dropping what the menu added.
 
-**Remove has no confirmation.** A rule is two fields to retype, and the announcement says which one went.
+**Remove has no confirmation.** A rule is a few fields to fill in again, and the announcement says which one went.
 
 ### Extension lists (`ArchiveExtensionsField.svelte`)
 

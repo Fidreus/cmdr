@@ -2652,10 +2652,6 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {选择某些类型的文件用哪个 App 打开。你的规则优先于 macOS 自己选的 App。} windows {选择某些类型的文件用哪个 App 打开。你的规则优先于 Windows 自己选的 App。} other {选择某些类型的文件用哪个 App 打开。你的规则优先于系统自己选的 App。}}",
-  "@settings.openRules.intro": {
-    "sourceHash": "06a6707"
-  },
   "settings.openRules.empty": "还没有规则，所以每个文件都用它平常的 App 打开。",
   "@settings.openRules.empty": {
     "sourceHash": "6e32936"
@@ -2700,14 +2696,6 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
-  "settings.openRules.editor.appLabel": "打开方式",
-  "@settings.openRules.editor.appLabel": {
-    "sourceHash": "fe94d58"
-  },
-  "settings.openRules.editor.appPlaceholder": "选取 App",
-  "@settings.openRules.editor.appPlaceholder": {
-    "sourceHash": "8b9b4f5"
-  },
   "settings.openRules.editor.chooseApp": "选取 App…",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2719,10 +2707,6 @@
   "settings.openRules.editor.cancel": "取消",
   "@settings.openRules.editor.cancel": {
     "sourceHash": "19766ed"
-  },
-  "settings.openRules.editor.noApp": "请选择用来打开这些文件的 App。",
-  "@settings.openRules.editor.noApp": {
-    "sourceHash": "30a3997"
   },
   "settings.openRules.editor.notSaved": "Cmdr 没能保存这条规则。请稍后再试。",
   "@settings.openRules.editor.notSaved": {
@@ -2736,21 +2720,13 @@
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
   },
-  "settings.openRules.refusal.extensionTaken": "另一条规则已经用 {appName} 打开 .{extension} 文件了。请先把 .{extension} 从那条规则里移除。",
+  "settings.openRules.refusal.extensionTaken": "另一条规则里已经有 .{extension} 了。请先把 .{extension} 从那条规则里移除。",
   "@settings.openRules.refusal.extensionTaken": {
-    "sourceHash": "5f640e5"
-  },
-  "settings.openRules.refusal.extensionTakenNoApp": "另一条规则里已经有 .{extension} 了。请先把 .{extension} 从那条规则里移除。",
-  "@settings.openRules.refusal.extensionTakenNoApp": {
     "sourceHash": "b5c45dd"
   },
   "settings.openRules.refusal.listChanged": "你编辑的时候，规则有了变化。请看看列表，然后再保存一次。",
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
-  },
-  "settings.openRules.announce.saved": "已保存。扩展名为 {extensions} 的文件现在会用 {appName} 打开。",
-  "@settings.openRules.announce.saved": {
-    "sourceHash": "6312937"
   },
   "settings.openRules.announce.removed": "已移除 {extensions} 的规则。",
   "@settings.openRules.announce.removed": {

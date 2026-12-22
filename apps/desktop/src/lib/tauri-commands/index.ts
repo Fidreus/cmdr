@@ -192,6 +192,7 @@ export type {
 export {
   openFile,
   openFileIgnoringRules,
+  viewInApp,
   openSelection,
   openExternalUrl,
   showFileContextMenu,
@@ -1488,7 +1489,7 @@ export type {
   Verdict,
 } from './sync'
 
-// Cmdr's own "open with this app" rules (macOS)
+// Cmdr's own rules for which apps open, view, and edit a file type (macOS)
 export {
   OpenRuleRefused,
   asOpenRuleRefusal,
@@ -1500,7 +1501,7 @@ export {
   onOpenRulesChanged,
   onOpenRuleSetByMenu,
 } from './open-rules'
-export type { OpenRule, OpenRuleAppChoice, OpenRuleRefusal, OpenRuleView, RuleApp } from './open-rules'
+export type { OpenRule, OpenRuleAppChoice, OpenRuleRefusal, OpenRuleView, RuleApp, RuleRole } from './open-rules'
 
 // "Open with"'s remembered "Send to" apps (macOS)
 export { SendToRefused, sendToList, sendToRemove, onSendToChanged } from './send-to'

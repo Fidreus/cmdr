@@ -19,8 +19,9 @@ import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest'
 import { toCanonical, type CanonicalPath } from '#lib/path/canonical.js'
 import type { FileEntry } from '../../types'
 
-const { launcher, settings, policy, viewer, navigate, toasts } = vi.hoisted<{
+const { launcher, inApp, settings, policy, viewer, navigate, toasts } = vi.hoisted<{
   launcher: { open: Mock<(path: string) => Promise<void>>; openOnVolume: Mock }
+  inApp: { viewInAppOrOpen: Mock }
   settings: { getSetting: Mock }
   policy: {
     resolveEnterPolicy: Mock
@@ -30,12 +31,13 @@ const { launcher, settings, policy, viewer, navigate, toasts } = vi.hoisted<{
     rememberSfxArchive: Mock
   }
   viewer: { openFileViewer: Mock }
-  toasts: { announceProbing: Mock; dismissToast: Mock }
+  toasts: { announceOpeningUnnamed: Mock; dismissToast: Mock }
   navigate: { resolveLocationOrToast: Mock }
 }>(() => ({
   // `open` sees the path alone, so most assertions stay one-argument; `openOnVolume`
   // is the module's real two-argument seam, for the test that pins the volume.
   launcher: { open: vi.fn(), openOnVolume: vi.fn() },
+  inApp: { viewInAppOrOpen: vi.fn() },
   settings: { getSetting: vi.fn() },
   policy: {
     resolveEnterPolicy: vi.fn(),
@@ -49,7 +51,7 @@ const { launcher, settings, policy, viewer, navigate, toasts } = vi.hoisted<{
     rememberSfxArchive: vi.fn(),
   },
   viewer: { openFileViewer: vi.fn() },
-  toasts: { announceProbing: vi.fn(), dismissToast: vi.fn() },
+  toasts: { announceOpeningUnnamed: vi.fn(), dismissToast: vi.fn() },
   navigate: { resolveLocationOrToast: vi.fn() },
 }))
 
@@ -60,6 +62,7 @@ vi.mock('./default-app-open', () => ({
     return launcher.open(entry.path)
   },
 }))
+vi.mock('./view-in-app', () => ({ viewInAppOrOpen: inApp.viewInAppOrOpen }))
 vi.mock('./archive-enter-policy', () => ({
   resolveEnterPolicy: policy.resolveEnterPolicy,
   enterBehaviorFromSettings: policy.enterBehaviorFromSettings,
@@ -76,7 +79,7 @@ vi.mock('../volume/archive-paths', async (importActual) => ({
 }))
 vi.mock('../volume/confirmed-sfx-archives.svelte', () => ({ rememberSfxArchive: policy.rememberSfxArchive }))
 vi.mock('./opening-toast', () => ({
-  announceProbing: toasts.announceProbing,
+  announceOpeningUnnamed: toasts.announceOpeningUnnamed,
   OPENING_TOAST_ID: 'opening-file',
 }))
 vi.mock('#lib/ui/toast/index.js', () => ({ dismissToast: toasts.dismissToast }))
@@ -155,6 +158,7 @@ describe('createEntryActivation', () => {
       setCurrentPath: calls.setCurrentPath,
       getCanonicalPath: () => canonical(paneState.currentPath),
       getVolumeId: () => 'root',
+      getListingId: () => 'listing-1',
       getIsSearchResultsView: () => paneState.isSearchResultsView,
       loadDirectory: calls.loadDirectory,
       openEnterMenu: calls.openEnterMenu,
@@ -326,9 +330,9 @@ describe('createEntryActivation', () => {
         calls.probeSfxArchive.mockReturnValue(new Promise((resolve) => (answer = resolve)))
         const opening = createEntryActivation(deps).handleNavigate(exe)
         await vi.advanceTimersByTimeAsync(PROBE_STALL_TOAST_MS - 1)
-        expect(toasts.announceProbing).not.toHaveBeenCalled()
+        expect(toasts.announceOpeningUnnamed).not.toHaveBeenCalled()
         await vi.advanceTimersByTimeAsync(2)
-        expect(toasts.announceProbing).toHaveBeenCalledWith(exe)
+        expect(toasts.announceOpeningUnnamed).toHaveBeenCalledWith(exe)
         answer('archive')
         await opening
         expect(toasts.dismissToast).toHaveBeenCalledWith('opening-file')
@@ -615,6 +619,27 @@ describe('createEntryActivation', () => {
       expect(calls.loadDirectory).not.toHaveBeenCalled()
     })
   })
+
+  describe('View in app (⌥F3)', () => {
+    it('hands the row over with its volume and the listing it’s in', async () => {
+      const entry = entryOf()
+      await createEntryActivation(deps).viewInApp(entry)
+      expect(inApp.viewInAppOrOpen).toHaveBeenCalledExactlyOnceWith({ volumeId: 'root', listingId: 'listing-1' }, entry)
+    })
+
+    // The pane still holds the listing of the folder it showed before the results.
+    it('names no listing for a search result, which is in none', async () => {
+      paneState.isSearchResultsView = true
+      const entry = entryOf()
+      await createEntryActivation(deps).viewInApp(entry)
+      expect(inApp.viewInAppOrOpen).toHaveBeenCalledExactlyOnceWith({ volumeId: 'root', listingId: null }, entry)
+    })
+
+    it('does nothing on the `..` row', async () => {
+      await createEntryActivation(deps).viewInApp(entryOf({ name: '..', path: '/', isDirectory: true }))
+      expect(inApp.viewInAppOrOpen).not.toHaveBeenCalled()
+    })
+  })
 })
 
 describe('whether Enter hands a row to an app, for a selection', () => {
@@ -624,6 +649,7 @@ describe('whether Enter hands a row to an app, for a selection', () => {
       setCurrentPath: vi.fn(),
       getCanonicalPath: () => canonical('/dir'),
       getVolumeId: () => 'root',
+      getListingId: () => 'listing-1',
       getIsSearchResultsView: () => false,
       loadDirectory: vi.fn(),
       openEnterMenu: vi.fn(),
@@ -681,6 +707,7 @@ describe('what a tool has to ask about', () => {
       setCurrentPath: vi.fn(),
       getCanonicalPath: () => null,
       getVolumeId: () => 'root',
+      getListingId: () => 'listing-1',
       getIsSearchResultsView: () => false,
       loadDirectory: vi.fn().mockResolvedValue(undefined),
       openEnterMenu: vi.fn(),

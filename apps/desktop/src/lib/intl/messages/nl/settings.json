@@ -2662,10 +2662,6 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {Kies in welke app sommige soorten bestanden opengaan. Je regels gaan vóór de app die macOS kiest.} windows {Kies in welke app sommige soorten bestanden opengaan. Je regels gaan vóór de app die Windows kiest.} other {Kies in welke app sommige soorten bestanden opengaan. Je regels gaan vóór de app die je systeem kiest.}}",
-  "@settings.openRules.intro": {
-    "sourceHash": "06a6707"
-  },
   "settings.openRules.empty": "Nog geen regels, dus elk bestand gaat open in zijn gebruikelijke app.",
   "@settings.openRules.empty": {
     "sourceHash": "6e32936"
@@ -2710,14 +2706,6 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
-  "settings.openRules.editor.appLabel": "Open met",
-  "@settings.openRules.editor.appLabel": {
-    "sourceHash": "fe94d58"
-  },
-  "settings.openRules.editor.appPlaceholder": "Kies app",
-  "@settings.openRules.editor.appPlaceholder": {
-    "sourceHash": "8b9b4f5"
-  },
   "settings.openRules.editor.chooseApp": "Kies app…",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2729,10 +2717,6 @@
   "settings.openRules.editor.cancel": "Annuleer",
   "@settings.openRules.editor.cancel": {
     "sourceHash": "19766ed"
-  },
-  "settings.openRules.editor.noApp": "Kies met welke app deze bestanden opengaan.",
-  "@settings.openRules.editor.noApp": {
-    "sourceHash": "30a3997"
   },
   "settings.openRules.editor.notSaved": "Cmdr kon deze regel niet bewaren. Probeer het zo meteen opnieuw.",
   "@settings.openRules.editor.notSaved": {
@@ -2746,21 +2730,13 @@
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
   },
-  "settings.openRules.refusal.extensionTaken": "Een andere regel opent .{extension}-bestanden al met {appName}. Haal de extensie eerst uit die regel.",
+  "settings.openRules.refusal.extensionTaken": "Een andere regel bevat .{extension} al. Haal de extensie eerst uit die regel.",
   "@settings.openRules.refusal.extensionTaken": {
-    "sourceHash": "5f640e5"
-  },
-  "settings.openRules.refusal.extensionTakenNoApp": "Een andere regel bevat .{extension} al. Haal de extensie eerst uit die regel.",
-  "@settings.openRules.refusal.extensionTakenNoApp": {
     "sourceHash": "b5c45dd"
   },
   "settings.openRules.refusal.listChanged": "De regels zijn veranderd terwijl je aan het bewerken was. Controleer de lijst en bewaar dan opnieuw.",
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
-  },
-  "settings.openRules.announce.saved": "Opgeslagen. Bestanden die eindigen op {extensions} gaan nu open met {appName}.",
-  "@settings.openRules.announce.saved": {
-    "sourceHash": "6312937"
   },
   "settings.openRules.announce.removed": "Regel voor {extensions} verwijderd.",
   "@settings.openRules.announce.removed": {

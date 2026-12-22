@@ -160,7 +160,7 @@ describe('MultiRenameDialog Results', () => {
     await settle()
     expect(event.defaultPrevented).toBe(true)
     expect(ipc.writeMultiRenameNames).toHaveBeenCalledWith('S', 4)
-    expect(editor.openFileInEditor).toHaveBeenCalledWith('/tmp/cmdr-multi-rename/S.txt')
+    expect(editor.openFileInEditor).toHaveBeenCalledWith('/tmp/cmdr-multi-rename/S.txt', expect.anything())
     expect(ipc.applyMultiRename).not.toHaveBeenCalled()
     expect(notice(root)).toContain('Edit the new names in your text editor')
   })
@@ -174,6 +174,22 @@ describe('MultiRenameDialog Results', () => {
     results.click()
     await settle()
     expect(editor.openFileInEditor).toHaveBeenCalled()
+  })
+
+  it('reads the names back too when only the missing-app toast got the file open', async () => {
+    editor.openFileInEditor.mockResolvedValue(false)
+    const root = await mountSheet()
+    pressResults(root)
+    await settle()
+    window.dispatchEvent(new Event('focus'))
+    await settle()
+    expect(ipc.readMultiRenameNames).not.toHaveBeenCalled()
+
+    const { onOpenedLater } = editor.openFileInEditor.mock.calls[0][1] as { onOpenedLater: () => void }
+    onOpenedLater()
+    window.dispatchEvent(new Event('focus'))
+    await settle()
+    expect(ipc.readMultiRenameNames).toHaveBeenCalledOnce()
   })
 
   it('coming back to the window reads the names back, re-previews, and marks the typed row', async () => {

@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 use super::plan::{AtPath, Desktop, Launch};
 use crate::file_system::default_app::OpenPathError;
-use crate::file_system::open_rules::{RuleOpen, host::rule_open_for};
+use crate::file_system::open_rules::{RuleOpen, RuleRole, host::rule_open_for};
 
 #[cfg_attr(target_os = "macos", path = "macos.rs")]
 #[cfg_attr(target_os = "linux", path = "linux.rs")]
@@ -73,5 +73,5 @@ fn symlink_target(path: &Path) -> Option<PathBuf> {
 }
 
 fn rule(path_text: &str) -> RuleOpen {
-    rule_open_for(path_text)
+    rule_open_for(path_text, RuleRole::Open)
 }

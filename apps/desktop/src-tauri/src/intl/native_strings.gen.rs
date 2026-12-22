@@ -632,6 +632,7 @@ pub(crate) const NATIVE_STRINGS: &[LocaleStrings] = &[
             ("menu.file.tags", All("Tags…")),
             ("menu.file.tellMeAbout", All("Tell me about this")),
             ("menu.file.view", All("View")),
+            ("menu.file.viewInApp", All("View in app")),
             ("menu.go.addToFavorites", All("Add to favorites")),
             ("menu.go.back", All("Back")),
             ("menu.go.connectToServer", All("Connect to server…")),

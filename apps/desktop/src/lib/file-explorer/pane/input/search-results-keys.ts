@@ -39,6 +39,9 @@ export interface SearchPaneKeyContext {
   visibleItems: number
 }
 
+/** Commands the unified dispatch layer runs on this pane's cursor row, so their keys aren't this pane's. */
+const LEFT_TO_DISPATCH = ['nav.browseInside', 'nav.openInDefaultApp', 'file.viewInApp'] as const
+
 /** Clamp a target index to `[0, count - 1]`. Returns `0` when the snapshot is empty. */
 function clamp(target: number, count: number): number {
   if (count <= 0) return 0
@@ -150,9 +153,9 @@ export function computeSearchPaneKeyAction(
   // binding works.
   if (eventMatchesCommand(event, 'nav.parent')) return { kind: 'reveal-cursor' }
 
-  // Browse inside and Open in app belong to the unified dispatch layer, which acts on
-  // this pane's cursor row. ⇧⏎ in particular must not read as a plain Enter below.
-  if (eventMatchesCommand(event, 'nav.browseInside') || eventMatchesCommand(event, 'nav.openInDefaultApp')) return null
+  // Browse inside, Open in app, and View in app belong to the unified dispatch layer, which acts
+  // on this pane's cursor row: ⇧⏎ must not read as a plain Enter below, nor ⌥F3 as a plain F3.
+  if (LEFT_TO_DISPATCH.some((commandId) => eventMatchesCommand(event, commandId))) return null
 
   // Cmd / Ctrl combos belong to the unified dispatch layer. Don't shadow them here.
   if (metaKey || ctrlKey) return null

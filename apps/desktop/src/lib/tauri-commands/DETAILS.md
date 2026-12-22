@@ -41,10 +41,10 @@ commands, and notable non-obvious placements.
   pickers (`viewerSetEncoding` / `viewerGetEncodingOptions`), tail mode (`viewerSetTailMode`), `viewerReload`,
   `viewerForwardEditActionToPage` (hands Edit > Copy or Select all to the native responder chain while a PDF is showing,
   since only that chain reaches the embed's selection), and `showViewerContextMenu` (the native right-click menu).
-- **`open-rules.ts`**: Cmdr's own "open with this app" rules (macOS, behind `hasCapability('openWithRules')`). Reads
-  (`openRulesList`, `openRulesAppsForExtensions`, `openRulesPickApp`) fall back to `[]` / `null` elsewhere; changes
-  (`openRulesSave`, `openRulesRemove`) answer the list after or throw `OpenRuleRefused` (`asOpenRuleRefusal`);
-  `onOpenRulesChanged` hands over the whole new list.
+- **`open-rules.ts`**: Cmdr's own rules for which apps open, view, and edit a file type (macOS, behind
+  `hasCapability('openWithRules')`). Reads (`openRulesList`, `openRulesAppsForExtensions`, `openRulesPickApp`) fall back
+  to `[]` / `null` elsewhere; changes (`openRulesSave`, `openRulesRemove`) answer the list after or throw
+  `OpenRuleRefused` (`asOpenRuleRefusal`); `onOpenRulesChanged` hands over the whole new list.
 - **`send-to.ts`**: "Open with"'s remembered "Send to" apps (macOS, behind the same `openWithRules`). `sendToList`
   rejects when the backend can't answer (so a caller can tell that from an empty list); `sendToRemove(app)` removes by
   identity and answers the list after, or throws `SendToRefused` (`notListed`); `onSendToChanged` hands over the whole
@@ -52,18 +52,19 @@ commands, and notable non-obvious placements.
   adds an app.
 - **`file-actions.ts`**: open file/URL (`openFile(path, volumeId)` throws an `OpenPathFailure`, read back with
   `asOpenPathError`, when the row's volume, an open rule whose app is gone, or the OS opener refuses;
-  `openFileIgnoringRules` is the same open past the rules), Finder reveal, Quick Look, Get Info, context menu (file /
-  breadcrumb / volume-selector-row / parent-row), clipboard, the text editor pair, cloud actions
-  (`cloudMakeAvailableOffline` / `cloudRemoveDownload`, iCloud Drive only), `googleDriveLinks` (a Drive item's `viewUrl`
-  plus its `geminiUrl`, or `null` when the path isn't one we can identify, backing the three Drive context-menu actions
-  from one resolution), and the "Open terminal here" trio. That trio: `listTerminalApps` (which terminal apps are
-  installed, for the settings row and the first-use picker), `openTerminalHere` (answers with an OUTCOME, and throws
-  `OpenTerminalFailure` only when the launch couldn't be attempted), and `terminalAppDisplayName` (a table lookup, for
-  naming an app that has just been uninstalled). All three take the stored choice as an argument, since the frontend
-  owns the settings store. The text editor pair takes it too: `openInEditor(path, appChoice, askAboutOtherEditors)`
-  answers an `EditorOpenReport` (the outcome, the app that got the file, and whether other editors exist when asked) and
-  throws `OpenInEditorFailure` only when the launch couldn't be attempted; `listTextEditors(appChoice)` (macOS) lists
-  what LaunchServices calls a text editor, with `chosenId` as the form to store for a stored or freshly picked choice.
+  `openFileIgnoringRules` is the same open past the rules, and `viewInApp` opens in a rule's View app or answers
+  `noViewRule`), Finder reveal, Quick Look, Get Info, context menu (file / breadcrumb / volume-selector-row /
+  parent-row), clipboard, the text editor pair, cloud actions (`cloudMakeAvailableOffline` / `cloudRemoveDownload`,
+  iCloud Drive only), `googleDriveLinks` (a Drive item's `viewUrl` plus its `geminiUrl`, or `null` when the path isn't
+  one we can identify, backing the three Drive context-menu actions from one resolution), and the "Open terminal here"
+  trio. That trio: `listTerminalApps` (which terminal apps are installed, for the settings row and the first-use
+  picker), `openTerminalHere` (answers with an OUTCOME, and throws `OpenTerminalFailure` only when the launch couldn't
+  be attempted), and `terminalAppDisplayName` (a table lookup, for naming an app that has just been uninstalled). All
+  three take the stored choice as an argument, since the frontend owns the settings store. The text editor pair takes it
+  too: `openInEditor(path, appChoice, askAboutOtherEditors, ignoreRules)` answers an `EditorOpenReport` (the outcome,
+  the app that got the file, and whether other editors exist when asked) and throws `OpenInEditorFailure` when nothing
+  launched, a rule's missing Edit app (`ruleAppMissing`) included; `listTextEditors(appChoice)` (macOS) lists what
+  LaunchServices calls a text editor, with `chosenId` as the form to store for a stored or freshly picked choice.
   `showFileContextMenu` closes with two fact objects: `PaneContextMenuFacts` (what the SURFACE contributes) then
   `ContextMenuTarget`, the TEXT the menu's header line shows about the right-clicked rows (`countText`, `sizeText`).
   Both are rendered on this side because both need locale-aware number formatting, which Rust's `menu_t` deliberately

@@ -248,7 +248,8 @@ Exceptions that do NOT use `"execute-command"`. Every context-menu lane among th
   `MenuState.context.open_with_apps[bundle_id]` and the launch paths via
   `MenuState.context.paths`. The "Other…" entry shows an `NSOpenPanel` filtered to `.app`
   bundles and launches the chosen app the same way. `launch_with` swaps a file inside an archive for a fresh read-only
-  copy first, off the main thread (`../file_viewer/DETAILS.md` § "Open with on a routed file").
+  copy first, off the main thread (`../file_viewer/DETAILS.md` § "Open with on a routed file"); its
+  `launch_on_copies` is that half alone, which "View in app" (⌥F3) hands such a file to as well.
 - **Open with on a folder, and "Send to"** (macOS, #772): a folder row gets the slot too (the crate's `file_menu` puts
   it first, beside `Selection`, with no separator of its own), except when any row is a folder only a route serves
   (`FactsRequest::offers_open_with`, from `open_with::routed_rows_hold_a_folder`: a routed row's kind comes from the

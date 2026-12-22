@@ -1,28 +1,14 @@
 //! The list rules: what an extension is, each change, and (by proptest) that no sequence of
-//! changes ever puts an extension in two rules or leaves a rule empty.
+//! changes ever puts an extension in two rules, or leaves a rule without extensions or apps.
 
 use proptest::prelude::*;
 
 use super::rules::{
-    extension_key, normalize_extension, remove_rule, rule_for_extension, same_app, save_rule, set_for_extension,
+    app_for_extension, extension_key, normalize_extension, remove_rule, same_app, save_rule, set_for_extension,
     tidy_loaded,
 };
-use super::{OpenRule, OpenRuleRefusal, RuleApp};
-
-fn app(id: &str) -> RuleApp {
-    RuleApp {
-        bundle_id: Some(format!("com.example.{id}")),
-        path: format!("/Applications/{id}.app").into(),
-        display_name: id.to_string(),
-    }
-}
-
-fn rule(extensions: &[&str], id: &str) -> OpenRule {
-    OpenRule {
-        extensions: extensions.iter().map(|e| e.to_string()).collect(),
-        app: app(id),
-    }
-}
+use super::test_rules::{app, roles, rule};
+use super::{OpenRule, OpenRuleRefusal, RuleApp, RuleRole};
 
 #[test]
 fn an_extension_is_forgiven_its_dot_star_case_and_spaces() {
@@ -67,11 +53,25 @@ fn a_save_appends_normalized_and_deduplicated() {
         None,
         OpenRule {
             extensions: vec![".MP3".into(), "flac".into(), "mp3".into()],
-            app: app("player"),
+            ..roles(&[], "player", "viewer", "editor")
         },
     )
     .expect("saves");
-    assert_eq!(rules, vec![rule(&["mp3", "flac"], "player")]);
+    assert_eq!(rules, vec![roles(&["mp3", "flac"], "player", "viewer", "editor")]);
+}
+
+/// Any one role is enough.
+#[test]
+fn a_rule_may_name_an_app_for_one_role_only() {
+    for candidate in [
+        roles(&["md"], "x", "", ""),
+        roles(&["md"], "", "x", ""),
+        roles(&["md"], "", "", "x"),
+    ] {
+        let mut rules = vec![];
+        save_rule(&mut rules, None, candidate.clone()).expect("saves");
+        assert_eq!(rules, vec![candidate]);
+    }
 }
 
 #[test]
@@ -104,6 +104,8 @@ fn a_save_refuses_and_changes_nothing() {
             },
         ),
         (Some(2), rule(&["ogg"], "x"), OpenRuleRefusal::IndexOutOfRange),
+        (None, roles(&["ogg"], "", "", ""), OpenRuleRefusal::NoApp),
+        (Some(0), roles(&["flac"], "", "", ""), OpenRuleRefusal::NoApp),
     ];
     for (index, candidate, refusal) in cases {
         assert_eq!(save_rule(&mut rules, index, candidate), Err(refusal));
@@ -153,10 +155,91 @@ fn always_open_with_the_same_app_refreshes_its_path() {
     assert_eq!(
         rules,
         vec![OpenRule {
-            extensions: vec!["flac".into(), "mp3".into()],
-            app: moved,
+            open: Some(moved),
+            ..rule(&["flac", "mp3"], "player")
         }]
     );
+}
+
+/// The menu changes Open alone: the extension's View and Edit apps go with it, and the rest of its
+/// old rule stays as it was.
+#[test]
+fn always_open_with_takes_the_view_and_edit_apps_along() {
+    let mut rules = vec![roles(&["md", "txt"], "reader", "viewer", "editor")];
+    set_for_extension(&mut rules, "md", Some(app("other"))).expect("sets");
+    assert_eq!(
+        rules,
+        vec![
+            roles(&["txt"], "reader", "viewer", "editor"),
+            roles(&["md"], "other", "viewer", "editor"),
+        ]
+    );
+}
+
+/// An extension of a View-only or Edit-only rule gets an Open app of its own, not the whole rule.
+#[test]
+fn always_open_with_on_a_rule_without_an_open_app() {
+    let mut rules = vec![roles(&["md", "txt"], "", "", "editor")];
+    set_for_extension(&mut rules, "md", Some(app("reader"))).expect("sets");
+    assert_eq!(
+        rules,
+        vec![
+            roles(&["txt"], "", "", "editor"),
+            roles(&["md"], "reader", "", "editor")
+        ]
+    );
+}
+
+/// The same Open app isn't enough: joining would hand the extension another rule's View and Edit.
+#[test]
+fn always_open_with_joins_a_rule_only_when_all_three_apps_match() {
+    let near_misses = [
+        rule(&["a"], "player"),
+        roles(&["b"], "player", "viewer", ""),
+        roles(&["c"], "player", "other", "editor"),
+        roles(&["d"], "", "viewer", "editor"),
+    ];
+    let mut rules = near_misses.to_vec();
+    rules.push(roles(&["md"], "reader", "viewer", "editor"));
+    let mut expected = near_misses.to_vec();
+    expected.push(roles(&["md"], "player", "viewer", "editor"));
+    set_for_extension(&mut rules, "md", Some(app("player"))).expect("sets");
+    assert_eq!(rules, expected);
+
+    // A full match takes it, whatever the bundle id's case.
+    let mut upper = roles(&["e"], "player", "viewer", "editor");
+    upper.edit.as_mut().expect("set").bundle_id = Some("COM.EXAMPLE.EDITOR".into());
+    let mut rules = vec![upper.clone(), roles(&["md"], "reader", "viewer", "editor")];
+    set_for_extension(&mut rules, "md", Some(app("player"))).expect("sets");
+    upper.extensions.push("md".into());
+    assert_eq!(rules, vec![upper]);
+}
+
+/// "Remove the rule" removes the Open app: the extension stays for what else it names.
+#[test]
+fn stop_keeps_the_extensions_view_and_edit_apps() {
+    let mut rules = vec![roles(&["md", "txt"], "reader", "", "editor")];
+    set_for_extension(&mut rules, "md", None).expect("stops");
+    assert_eq!(
+        rules,
+        vec![
+            roles(&["txt"], "reader", "", "editor"),
+            roles(&["md"], "", "", "editor")
+        ]
+    );
+
+    // The next one joins the rule that now has the same three.
+    set_for_extension(&mut rules, "txt", None).expect("stops");
+    assert_eq!(rules, vec![roles(&["md", "txt"], "", "", "editor")]);
+}
+
+/// Nothing to remove, so nothing moves: not the extension's place, not the file.
+#[test]
+fn stop_without_an_open_app_changes_nothing() {
+    let mut rules = vec![roles(&["md", "txt"], "", "viewer", ""), rule(&["pdf"], "reader")];
+    let before = rules.clone();
+    set_for_extension(&mut rules, "md", None).expect("nothing to stop is fine");
+    assert_eq!(rules, before);
 }
 
 #[test]
@@ -199,10 +282,20 @@ fn a_files_key_is_its_last_dots_tail() {
 }
 
 #[test]
-fn a_file_matches_by_its_extension_key() {
-    let rules = vec![rule(&["flac", "mp3"], "player")];
-    assert_eq!(rule_for_extension(&rules, "mp3"), Some(&rules[0]));
-    assert_eq!(rule_for_extension(&rules, "ogg"), None);
+fn a_file_matches_by_its_extension_key_and_role() {
+    let rules = vec![
+        rule(&["flac", "mp3"], "player"),
+        roles(&["md"], "", "viewer", ""),
+        roles(&["txt"], "", "", "editor"),
+    ];
+    let app_for = |key: &str| {
+        [RuleRole::Open, RuleRole::View, RuleRole::Edit]
+            .map(|role| app_for_extension(&rules, key, role).map(|app| app.display_name.as_str()))
+    };
+    assert_eq!(app_for("mp3"), [Some("player"), None, None]);
+    assert_eq!(app_for("md"), [None, Some("viewer"), None]);
+    assert_eq!(app_for("txt"), [None, None, Some("editor")]);
+    assert_eq!(app_for("ogg"), [None, None, None]);
 }
 
 #[test]
@@ -220,9 +313,16 @@ fn a_loaded_list_is_tidied_to_the_invariant() {
     );
 }
 
+/// A rule with no app goes before its extensions count, so they stay free for a later rule.
+#[test]
+fn a_loaded_rule_with_no_apps_goes() {
+    let loaded = vec![roles(&["md"], "", "", ""), roles(&["md"], "", "", "editor")];
+    assert_eq!(tidy_loaded(loaded), (vec![roles(&["md"], "", "", "editor")], 1));
+}
+
 #[derive(Debug, Clone)]
 enum Op {
-    Save(Option<u32>, Vec<String>, u8),
+    Save(Option<u32>, Vec<String>, [Option<u8>; 3]),
     Remove(u32),
     Set(String, Option<u8>),
 }
@@ -237,28 +337,45 @@ fn op() -> impl Strategy<Value = Op> {
         (
             prop::option::of(0u32..4),
             prop::collection::vec(extension(), 0..4),
-            0u8..3
+            prop::array::uniform3(prop::option::of(0u8..2))
         )
-            .prop_map(|(i, e, a)| Op::Save(i, e, a)),
+            .prop_map(|(i, e, apps)| Op::Save(i, e, apps)),
         (0u32..4).prop_map(Op::Remove),
-        (extension(), prop::option::of(0u8..3)).prop_map(|(e, a)| Op::Set(e, a)),
+        (extension(), prop::option::of(0u8..2)).prop_map(|(e, a)| Op::Set(e, a)),
     ]
 }
 
 proptest! {
+    /// And the menu's change never touches another extension, or its own View and Edit apps.
     #[test]
     fn no_extension_is_ever_in_two_rules(ops in prop::collection::vec(op(), 0..40)) {
         let mut rules: Vec<OpenRule> = Vec::new();
         for op in ops {
             let before = rules.clone();
             let answer = match op {
-                Op::Save(index, extensions, a) => save_rule(
-                    &mut rules,
-                    index,
-                    OpenRule { extensions, app: app(&a.to_string()) },
-                ),
+                Op::Save(index, extensions, apps) => {
+                    let [open, view, edit] = apps.map(|a| a.map(|a| app(&a.to_string())));
+                    save_rule(&mut rules, index, OpenRule { extensions, open, view, edit })
+                }
                 Op::Remove(index) => remove_rule(&mut rules, index),
-                Op::Set(extension, a) => set_for_extension(&mut rules, &extension, a.map(|a| app(&a.to_string()))),
+                Op::Set(extension, a) => {
+                    let picked = a.map(|a| app(&a.to_string()));
+                    let answer = set_for_extension(&mut rules, &extension, picked.clone());
+                    if answer.is_ok() {
+                        let set = normalize_extension(&extension).expect("a refused one errs");
+                        for other in ["flac", "mp3", "pdf", "txt", "ogg"] {
+                            for role in [RuleRole::Open, RuleRole::View, RuleRole::Edit] {
+                                let was = if other == set && role == RuleRole::Open {
+                                    picked.as_ref()
+                                } else {
+                                    app_for_extension(&before, other, role)
+                                };
+                                prop_assert_eq!(app_for_extension(&rules, other, role), was, "{} {:?}", other, role);
+                            }
+                        }
+                    }
+                    answer
+                }
             };
             if answer.is_err() {
                 prop_assert_eq!(&rules, &before, "a refusal changes nothing");
@@ -266,6 +383,7 @@ proptest! {
             let mut seen = Vec::new();
             for rule in &rules {
                 prop_assert!(!rule.extensions.is_empty(), "an empty rule: {:?}", rules);
+                prop_assert!(!rule.has_no_app(), "a rule with no app: {:?}", rules);
                 for extension in &rule.extensions {
                     let normalized = normalize_extension(extension);
                     prop_assert_eq!(normalized.as_deref(), Some(extension.as_str()));

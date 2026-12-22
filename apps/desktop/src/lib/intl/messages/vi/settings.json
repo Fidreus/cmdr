@@ -2652,10 +2652,6 @@
   "@settings.openRules.card.title": {
     "sourceHash": "57804ea"
   },
-  "settings.openRules.intro": "{platform, select, macos {Chọn ứng dụng để mở một số loại tệp. Quy tắc của bạn được ưu tiên hơn ứng dụng mà macOS chọn.} windows {Chọn ứng dụng để mở một số loại tệp. Quy tắc của bạn được ưu tiên hơn ứng dụng mà Windows chọn.} other {Chọn ứng dụng để mở một số loại tệp. Quy tắc của bạn được ưu tiên hơn ứng dụng mà hệ thống chọn.}}",
-  "@settings.openRules.intro": {
-    "sourceHash": "06a6707"
-  },
   "settings.openRules.empty": "Chưa có quy tắc nào, nên mọi tệp đều mở bằng ứng dụng thường dùng.",
   "@settings.openRules.empty": {
     "sourceHash": "6e32936"
@@ -2700,14 +2696,6 @@
   "@settings.openRules.editor.extensionsHint": {
     "sourceHash": "599078c"
   },
-  "settings.openRules.editor.appLabel": "Mở bằng",
-  "@settings.openRules.editor.appLabel": {
-    "sourceHash": "fe94d58"
-  },
-  "settings.openRules.editor.appPlaceholder": "Chọn ứng dụng",
-  "@settings.openRules.editor.appPlaceholder": {
-    "sourceHash": "8b9b4f5"
-  },
   "settings.openRules.editor.chooseApp": "Chọn ứng dụng…",
   "@settings.openRules.editor.chooseApp": {
     "sourceHash": "26c3b61"
@@ -2719,10 +2707,6 @@
   "settings.openRules.editor.cancel": "Hủy",
   "@settings.openRules.editor.cancel": {
     "sourceHash": "19766ed"
-  },
-  "settings.openRules.editor.noApp": "Hãy chọn ứng dụng để mở các tệp này.",
-  "@settings.openRules.editor.noApp": {
-    "sourceHash": "30a3997"
   },
   "settings.openRules.editor.notSaved": "Cmdr không lưu được quy tắc này. Hãy thử lại sau giây lát.",
   "@settings.openRules.editor.notSaved": {
@@ -2736,21 +2720,13 @@
   "@settings.openRules.refusal.badExtension": {
     "sourceHash": "e78a66c"
   },
-  "settings.openRules.refusal.extensionTaken": "Đuôi .{extension} đã nằm trong một quy tắc khác, mở bằng {appName}. Hãy bỏ đuôi tệp này khỏi quy tắc đó trước.",
+  "settings.openRules.refusal.extensionTaken": "Đuôi .{extension} đã nằm trong một quy tắc khác. Hãy bỏ đuôi tệp này khỏi quy tắc đó trước.",
   "@settings.openRules.refusal.extensionTaken": {
-    "sourceHash": "5f640e5"
-  },
-  "settings.openRules.refusal.extensionTakenNoApp": "Đuôi .{extension} đã nằm trong một quy tắc khác. Hãy bỏ đuôi tệp này khỏi quy tắc đó trước.",
-  "@settings.openRules.refusal.extensionTakenNoApp": {
     "sourceHash": "b5c45dd"
   },
   "settings.openRules.refusal.listChanged": "Các quy tắc đã thay đổi trong lúc bạn đang sửa. Hãy kiểm tra danh sách, rồi lưu lần nữa.",
   "@settings.openRules.refusal.listChanged": {
     "sourceHash": "71aa2d0"
-  },
-  "settings.openRules.announce.saved": "Đã lưu. Tệp có đuôi {extensions} giờ sẽ mở bằng {appName}.",
-  "@settings.openRules.announce.saved": {
-    "sourceHash": "6312937"
   },
   "settings.openRules.announce.removed": "Đã gỡ bỏ quy tắc cho {extensions}.",
   "@settings.openRules.announce.removed": {

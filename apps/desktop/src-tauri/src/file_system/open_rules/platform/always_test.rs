@@ -3,11 +3,13 @@
 
 use std::path::PathBuf;
 
-use super::super::rules::{rule_for_extension, set_for_extension};
-use super::super::{OpenRule, RuleApp};
+use super::super::rules::{app_for_extension, save_rule, set_for_extension};
+use super::super::store::RuleStore;
+use super::super::test_rules::roles;
+use super::super::{OpenRule, RuleApp, RuleRole};
 use super::always::{
     ALWAYS_CURRENT_ID, ALWAYS_ID_PREFIX, ALWAYS_OTHER_ID, ALWAYS_STOP_ID, AlwaysOpenOffer, AlwaysPick, AlwaysRow,
-    ListedApp, parse_pick, rows, shared_extension, shared_extension_of_rows,
+    ListedApp, offer_in, parse_pick, rows, shared_extension, shared_extension_of_rows,
 };
 
 fn paths(names: &[&str]) -> Vec<PathBuf> {
@@ -215,19 +217,39 @@ fn item_ids_name_their_pick() {
     assert_eq!(parse_pick("open-with-other"), None);
 }
 
+/// The checkmark and "Remove the rule" are about Open: a rule with only View and Edit apps shows
+/// neither, or the person would "remove" an app that never opened the file.
+#[test]
+fn a_rule_without_an_open_app_checks_nothing_and_offers_no_stop() {
+    let store = RuleStore::new();
+    store
+        .edit("a save", |list| {
+            save_rule(list, None, roles(&["md"], "", "viewer", "editor"))
+        })
+        .expect("saves");
+    let offer = offer_in(&store, &paths(&["a.md"])).expect("one extension");
+    assert_eq!(offer.current, None);
+
+    store
+        .edit("a pick", |list| set_for_extension(list, "md", Some(rule_app("reader"))))
+        .expect("sets");
+    let offer = offer_in(&store, &paths(&["a.md"])).expect("one extension");
+    assert_eq!(offer.current, Some(rule_app("reader")));
+}
+
 /// What a pick does to the list: an app pick saves the rule, a stop removes it.
 #[test]
 fn a_pick_saves_the_rule_and_a_stop_removes_it() {
     let mut rules: Vec<OpenRule> = Vec::new();
     set_for_extension(&mut rules, "flac", Some(rule_app("player"))).expect("saves");
     assert_eq!(
-        rule_for_extension(&rules, "flac").map(|r| r.app.display_name.as_str()),
+        app_for_extension(&rules, "flac", RuleRole::Open).map(|app| app.display_name.as_str()),
         Some("player")
     );
 
     set_for_extension(&mut rules, "flac", Some(rule_app("editor"))).expect("switches");
     assert_eq!(
-        rule_for_extension(&rules, "flac").map(|r| r.app.display_name.as_str()),
+        app_for_extension(&rules, "flac", RuleRole::Open).map(|app| app.display_name.as_str()),
         Some("editor")
     );
     assert_eq!(rules.len(), 1);

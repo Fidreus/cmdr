@@ -104,14 +104,9 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   "document or package", matching the row label. (all; `app` concept now has a `notMatch` for "app package")
 - `errors.write.cantTellIfArchiveIsASource.message` ends "Cmdr didn’t start the compress": "compress" as a noun reads
   odd; "didn’t start compressing" is plainer. Translations used each locale's compress noun or verb. (all)
-- Open-with rules batch (#1764), English side: `settings.openRules.editor.appPlaceholder` ("Choose an app") and
-  `.chooseApp` ("Choose an app…") are one term to `term-consistency`, forcing the picker verb onto a dropdown
-  placeholder; give the placeholder its own English ("No app chosen") or say in its description they share words. (zh,
-  ru, es, nl, hu, sv)
-- `{extensions}` in `settings.openRules.editor.editRuleLabel` and `.announce.removed` is a list of one or more with no
-  count, so nothing can agree with it; say so in the descriptions and point at `announce.saved`'s "Files ending in"
-  wording. `refusal.extensionTaken` / `extensionTakenNoApp` start on a bare `.{extension}`, which some locales need a
-  noun before. (cs, ru, vi, nl, uk)
+- Open-with rules batch (#1764), English side: `{extensions}` in `settings.openRules.editor.editRuleLabel` and
+  `.announce.removed` is a list of one or more with no count, so nothing can agree with it; say so in the descriptions.
+  (cs, ru, vi, nl, uk)
 - `settings.openRules.card.title` "Opening files" reads as a command in most languages; its description could allow "How
   files open". `fileExplorer.open.ruleAppMissing.message` could say Cmdr CHOSE not to open the file ("didn't", never
   "couldn't"). `stateRecovery.openWithRules.title` would translate more cleanly as "your rules for opening files". (vi,
