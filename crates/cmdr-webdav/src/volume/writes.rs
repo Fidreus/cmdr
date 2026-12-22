@@ -56,7 +56,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::WebdavVolume;
 use super::unknown_length::{LengthNeeded, OnSent, PROGRESS_TICK};
-use crate::errors::{Attempted, map_status, map_transport_error};
+use crate::errors::{Attempted, map_transport_error};
 use crate::transport::{MUTATION_BUDGET, REQUEST_BUDGET, WebdavClient, method};
 use cmdr_fs::volume::liveness::Liveness;
 
@@ -591,11 +591,7 @@ impl WebdavVolume {
                 return Err(PutFailure::CutByPause(pause));
             }
             Ok(response) => {
-                let error = map_status(response.status(), target, Attempted::Reaching);
-                return refused(match LengthNeeded::behind(response.status(), &error) {
-                    Some(why) if unknown => self.length_required(target, why),
-                    _ => error,
-                });
+                return refused(self.refused_upload(target, length, response.status()));
             }
             Err(e) => {
                 if stop.is_cancelled() {

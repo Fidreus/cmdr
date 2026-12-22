@@ -321,6 +321,12 @@ wire and in its guards.
   "Pause"). The `OPTIONS` is there because a server that refuses early and closes can lose its own 411 to the reset;
   read as a lost connection, the outage wait would reconnect and send the same body until it gave up. A server that
   doesn't answer it, or that's gone by the time its stored length is asked for, is the lost connection it looks like.
+- **On a Nextcloud, a refused `MKCOL` or assembling `MOVE` counts the same way** (`refused_upload`). ❗ The `MOVE` is
+  where one on S3 says that a hand-off lost its chunks' bodies: it answers 2xx to each empty chunk, then 500, since S3
+  won't put parts under 5 MB together (`EntityTooSmall`; a single one assembles empty, which the stored length gives
+  away). Chunks without a length that do arrive are stored whole there (`nextcloud:35.0.3-apache`, Redis, chunking v2,
+  VersityGW, by `curl` and the two `nextcloud_test.rs` cells with 6 MiB chunks, 2026-12-22). The `MKCOL` is there for
+  the small file: with its length it goes as one plain `PUT`, which needs none.
 - **What's held against the SERVER is less** (`UnknownLengths`, one count of strikes): once settled,
   `supports_unknown_length_writes` answers `false` until the next connect, so every such file is measured first, a whole
   extra decode each. Only what a healthy server can't do settles it alone: a 411, a 501, an early 2xx, a stored length

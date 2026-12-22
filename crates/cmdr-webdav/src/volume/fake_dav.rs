@@ -43,7 +43,7 @@ use tokio::sync::{OwnedRwLockReadGuard, RwLock, watch};
 use tokio_util::sync::CancellationToken;
 use url::Url;
 
-use super::fake_uploads::{BodyEnd, LengthlessPuts, Listings, Upload, drain, linger, read_body};
+use super::fake_uploads::{BodyEnd, LengthlessPuts, Listings, Upload, drain, linger, multistatus, read_body, row};
 use super::{WebdavVolume, connect_webdav_volume};
 use crate::params::WebdavConnectionParams;
 
@@ -86,6 +86,9 @@ pub(super) struct FakeDav {
 
 /// The account's files on the small Nextcloud, where its volumes are rooted.
 const NEXTCLOUD_FILES: &str = "/remote.php/dav/files/test_user_1";
+
+/// The account's uploads home there.
+const NEXTCLOUD_UPLOADS: &str = "/remote.php/dav/uploads/test_user_1";
 
 impl FakeDav {
     pub(super) async fn start() -> Self {
@@ -137,6 +140,18 @@ impl FakeDav {
     /// on, nothing stored.
     pub(super) fn refuse_known_lengths(&self, status: &'static str) {
         self.tree().refuse_known_lengths = Some(status);
+    }
+
+    /// Every `MKCOL` of an uploads collection is answered `status` from now on.
+    pub(super) fn refuse_uploads_collections(&self, status: &'static str) {
+        self.tree().refuse_uploads_collections = Some(status);
+    }
+
+    /// An assembling `MOVE` over an empty chunk that isn't the last is answered
+    /// `status` from now on: S3 behind a Nextcloud, which refuses to complete an
+    /// upload whose parts are too small.
+    pub(super) fn refuse_to_assemble_empty_chunks(&self, status: &'static str) {
+        self.tree().refuse_empty_chunks = Some(status);
     }
 
     /// How a listing in the tree is answered from now on.
@@ -499,20 +514,6 @@ async fn respond(socket: &mut TcpStream, status: &str, body: &str) {
     let _ = socket.shutdown().await;
 }
 
-fn multistatus(with_children: bool) -> String {
-    let child = if with_children {
-        "<D:response><D:href>/dav/slow.txt</D:href><D:propstat><D:prop><D:resourcetype/>\
-         <D:getcontentlength>10</D:getcontentlength></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>"
-    } else {
-        ""
-    };
-    format!(
-        "<?xml version=\"1.0\" encoding=\"utf-8\"?><D:multistatus xmlns:D=\"DAV:\">\
-         <D:response><D:href>/dav/</D:href><D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype>\
-         </D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>{child}</D:multistatus>"
-    )
-}
-
 /// Where the writable tree lives, decoded and with no trailing slash.
 const TREE: &str = "/dav/tree";
 
@@ -540,7 +541,7 @@ fn decoded(path: &str) -> String {
 
 /// What sits at one name.
 #[derive(Debug, Clone)]
-enum Node {
+pub(super) enum Node {
     Collection,
     File(Vec<u8>),
 }
@@ -570,6 +571,8 @@ struct Tree {
     refuse_moves: Option<(&'static str, &'static str)>,
     lengthless_puts: LengthlessPuts,
     refuse_known_lengths: Option<&'static str>,
+    refuse_uploads_collections: Option<&'static str>,
+    refuse_empty_chunks: Option<&'static str>,
     listings: Listings,
     uploads: Vec<Upload>,
     lengthless_bytes: usize,
@@ -592,13 +595,15 @@ struct Landing {
 
 impl Default for Tree {
     fn default() -> Self {
-        let homes = [TREE, NEXTCLOUD_FILES, "/remote.php/dav/uploads/test_user_1"];
+        let homes = [TREE, NEXTCLOUD_FILES, NEXTCLOUD_UPLOADS];
         Self {
             nodes: homes.map(|home| (home.to_string(), Node::Collection)).into(),
             after: Vec::new(),
             refuse_moves: None,
             lengthless_puts: LengthlessPuts::Stores,
             refuse_known_lengths: None,
+            refuse_uploads_collections: None,
+            refuse_empty_chunks: None,
             listings: Listings::Whole,
             uploads: Vec::new(),
             lengthless_bytes: 0,
@@ -619,6 +624,9 @@ impl Tree {
             "PROPFIND" => self.propfind(&at, request.depth.as_deref() == Some("1")),
             "MKCOL" if self.nodes.contains_key(&at) => ("405 Method Not Allowed", String::new()),
             "MKCOL" | "PUT" if !self.nodes.contains_key(parent(&at)) => ("409 Conflict", String::new()),
+            "MKCOL" if at.starts_with(NEXTCLOUD_UPLOADS) && self.refuse_uploads_collections.is_some() => {
+                (self.refuse_uploads_collections?, String::new())
+            }
             "MKCOL" => {
                 self.nodes.insert(at.clone(), Node::Collection);
                 ("201 Created", String::new())
@@ -746,6 +754,16 @@ impl Tree {
     /// Puts the chunks of the uploads collection `upload` together at `to`, in
     /// name order, and drops the collection.
     fn assemble(&mut self, upload: &str, to: &str) -> &'static str {
+        let inside = format!("{upload}/");
+        let chunks = self.nodes.iter().filter(|(key, _)| key.starts_with(&inside));
+        let empty: Vec<bool> = chunks
+            .map(|(_, node)| matches!(node, Node::File(bytes) if bytes.is_empty()))
+            .collect();
+        if let (Some(status), Some((_, all_but_the_last))) = (self.refuse_empty_chunks, empty.split_last())
+            && all_but_the_last.contains(&true)
+        {
+            return status;
+        }
         let chunks = self.take(upload);
         if chunks.is_empty() {
             return "404 Not Found";
@@ -765,29 +783,4 @@ impl Tree {
 
 fn parent(key: &str) -> &str {
     key.rsplit_once('/').map_or("", |(parent, _)| parent)
-}
-
-/// One `response` element for the node at `key`, its href percent-encoded the
-/// way a server sends it.
-fn row(key: &str, node: &Node, hides_length: bool) -> String {
-    let href: Vec<String> = key
-        .split('/')
-        .map(|segment| percent_encoding::utf8_percent_encode(segment, percent_encoding::NON_ALPHANUMERIC).to_string())
-        .collect();
-    let (slash, kind) = match node {
-        Node::Collection => ("/", "<D:resourcetype><D:collection/></D:resourcetype>".to_string()),
-        Node::File(_) if hides_length => ("", "<D:resourcetype/>".to_string()),
-        Node::File(bytes) => (
-            "",
-            format!(
-                "<D:resourcetype/><D:getcontentlength>{}</D:getcontentlength>",
-                bytes.len()
-            ),
-        ),
-    };
-    format!(
-        "<D:response><D:href>{}{slash}</D:href><D:propstat><D:prop>{kind}</D:prop>\
-         <D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>",
-        href.join("/")
-    )
 }

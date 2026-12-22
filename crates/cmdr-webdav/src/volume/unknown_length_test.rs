@@ -798,6 +798,52 @@ async fn a_nextcloud_behind_a_proxy_that_needs_lengths_is_found_out() {
     }
 }
 
+/// A Nextcloud on S3 whose hand-off loses the body of a chunk without a length
+/// takes each empty chunk, and refuses only to put them together (500, over S3's
+/// `EntityTooSmall`; watched on `nextcloud:35.0.3-apache` with VersityGW,
+/// 2026-12-22). That refusal is about the length like a chunk's own, so the file
+/// goes again with it, and lands.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_nextcloud_that_cant_assemble_chunks_without_lengths_is_found_out() {
+    let (server, volume, path) = on_a_nextcloud().await;
+    server.lengthless_puts(LengthlessPuts::Keeps(0));
+    server.refuse_to_assemble_empty_chunks("500 Internal Server Error");
+    let bytes = pattern(2 * CHUNK + 5);
+
+    let failed = write(&volume, &path, StreamLength::Unknown, pieces(&bytes, 333)).await;
+
+    assert!(matches!(failed, Err(VolumeError::LengthRequired(_))), "{failed:?}");
+    assert_eq!(server.requests("MOVE"), 1);
+    assert_nothing_left(&server);
+
+    let length = StreamLength::Known(bytes.len() as u64);
+    write(&volume, &path, length, pieces(&bytes, 333)).await.expect("lands");
+    assert_eq!(server.stored(NEXTCLOUD_TARGET), Some(bytes));
+}
+
+/// A Nextcloud that won't start a chunked upload still takes a small file as one
+/// `PUT`, which is what the file is once its length is known. One that refuses
+/// over the account stays the answer.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_nextcloud_that_wont_start_a_chunked_upload_gets_a_small_file_with_its_length() {
+    let (server, volume, path) = on_a_nextcloud().await;
+    let bytes = pattern(10);
+    server.refuse_uploads_collections("403 Forbidden");
+    let failed = write(&volume, &path, StreamLength::Unknown, pieces(&bytes, 333)).await;
+    assert!(
+        matches!(failed, Err(VolumeError::PermissionDenied { .. })),
+        "{failed:?}"
+    );
+
+    server.refuse_uploads_collections("500 Internal Server Error");
+    let failed = write(&volume, &path, StreamLength::Unknown, pieces(&bytes, 333)).await;
+    assert!(matches!(failed, Err(VolumeError::LengthRequired(_))), "{failed:?}");
+
+    let length = StreamLength::Known(bytes.len() as u64);
+    write(&volume, &path, length, pieces(&bytes, 333)).await.expect("lands");
+    assert_eq!(server.stored(NEXTCLOUD_TARGET), Some(bytes));
+}
+
 /// A chunk refused while the source keeps its next piece waiting ends the
 /// upload there and then: ❌ never once the source gets around to it, which
 /// the refused body, still holding the source, would otherwise wait for.

@@ -9,6 +9,8 @@
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 
+use super::fake_dav::Node;
+
 /// What the fake does with a `PUT` that names no length.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum LengthlessPuts {
@@ -43,6 +45,46 @@ pub(super) enum Listings {
     Dropped,
     /// Holds the connection open and never answers.
     Held,
+}
+
+/// The fixed `/dav/` collection's listing, with `slow.txt` in it `with_children`.
+pub(super) fn multistatus(with_children: bool) -> String {
+    let child = if with_children {
+        "<D:response><D:href>/dav/slow.txt</D:href><D:propstat><D:prop><D:resourcetype/>\
+         <D:getcontentlength>10</D:getcontentlength></D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>"
+    } else {
+        ""
+    };
+    format!(
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?><D:multistatus xmlns:D=\"DAV:\">\
+         <D:response><D:href>/dav/</D:href><D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype>\
+         </D:prop><D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>{child}</D:multistatus>"
+    )
+}
+
+/// One `response` element for the node at `key`, its href percent-encoded the
+/// way a server sends it.
+pub(super) fn row(key: &str, node: &Node, hides_length: bool) -> String {
+    let href: Vec<String> = key
+        .split('/')
+        .map(|segment| percent_encoding::utf8_percent_encode(segment, percent_encoding::NON_ALPHANUMERIC).to_string())
+        .collect();
+    let (slash, kind) = match node {
+        Node::Collection => ("/", "<D:resourcetype><D:collection/></D:resourcetype>".to_string()),
+        Node::File(_) if hides_length => ("", "<D:resourcetype/>".to_string()),
+        Node::File(bytes) => (
+            "",
+            format!(
+                "<D:resourcetype/><D:getcontentlength>{}</D:getcontentlength>",
+                bytes.len()
+            ),
+        ),
+    };
+    format!(
+        "<D:response><D:href>{}{slash}</D:href><D:propstat><D:prop>{kind}</D:prop>\
+         <D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>",
+        href.join("/")
+    )
 }
 
 /// How an upload's body ended, as the server saw it.

@@ -25,7 +25,7 @@ use super::WebdavVolume;
 use super::unknown_length::OnSent;
 use super::writes::{PutFailure, UploadDates, size_mismatch};
 use crate::chunking::{ChunkedUploads, chunks, open_ended_chunks};
-use crate::errors::Attempted;
+use crate::errors::{Attempted, map_transport_error};
 use crate::transport::{MUTATION_BUDGET, WebdavClient, method};
 
 /// The header naming the whole file's length on every chunk request, so v2
@@ -100,7 +100,7 @@ impl WebdavVolume {
             .request(method("MKCOL"), uploads.session(&id))
             .header("Destination", destination.as_str())
             .timeout(MUTATION_BUDGET);
-        self.send(client, mkcol, target, Attempted::Reaching).await?;
+        self.send_for_upload(client, mkcol, target, length).await?;
 
         let sent = match self
             .send_chunks(client, uploads, &id, target, length, &source, on_sent)
@@ -133,7 +133,7 @@ impl WebdavVolume {
             length,
         )
         .timeout(assembly_budget(sent)));
-        let assembled = match self.send(client, assemble, target, Attempted::Reaching).await {
+        let assembled = match self.send_for_upload(client, assemble, target, length).await {
             // The server deletes the uploads collection itself once it's in place.
             Ok(response) => response,
             Err(e) => {
@@ -150,6 +150,28 @@ impl WebdavVolume {
             return Err(e);
         }
         Ok(dates.written(sent, dates.judge(&assembled, target)))
+    }
+
+    /// Sends a request of the upload's own that carries no bytes: its `MKCOL`, or
+    /// its assembling `MOVE`. ❗ A refusal may be about the missing length here
+    /// too, as a chunk's may: when a hand-off lost the chunks' bodies, a
+    /// Nextcloud on S3 takes each empty chunk and only refuses the `MOVE`.
+    async fn send_for_upload(
+        &self,
+        client: &WebdavClient,
+        request: reqwest::RequestBuilder,
+        target: &str,
+        length: StreamLength,
+    ) -> Result<reqwest::Response, VolumeError> {
+        let response = client
+            .send(request)
+            .await
+            .map_err(|e| map_transport_error(&e, self.volume_id(), target))?;
+        if response.status().is_success() {
+            Ok(response)
+        } else {
+            Err(self.refused_upload(target, length, response.status()))
+        }
     }
 
     /// `PUT`s `source` into upload `id`, chunk after chunk. Returns the bytes

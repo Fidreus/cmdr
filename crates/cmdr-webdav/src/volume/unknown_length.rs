@@ -18,10 +18,11 @@ use std::time::Duration;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::pluralize::pluralize_grouped;
-use cmdr_fs::volume::VolumeError;
+use cmdr_fs::volume::{StreamLength, VolumeError};
 use reqwest::StatusCode;
 
 use super::WebdavVolume;
+use crate::errors::{Attempted, map_status};
 use crate::transport::WebdavClient;
 
 /// How often an upload reports progress while its body, or a question about
@@ -150,6 +151,17 @@ impl WebdavVolume {
             target = LogPrivate::file_path(&target)
         );
         VolumeError::LengthRequired(target.to_string())
+    }
+
+    /// What a refusal with `status` of any request an upload of `length` to
+    /// `target` takes comes to: the ask for its length, when it named none and
+    /// that may be why ([`LengthNeeded::behind`]), else the refusal itself.
+    pub(super) fn refused_upload(&self, target: &str, length: StreamLength, status: StatusCode) -> VolumeError {
+        let error = map_status(status, target, Attempted::Reaching);
+        match LengthNeeded::behind(status, &error) {
+            Some(why) if length == StreamLength::Unknown => self.length_required(target, why),
+            _ => error,
+        }
     }
 
     /// Asks the server how long the file at `target` is, after a 2xx to an
