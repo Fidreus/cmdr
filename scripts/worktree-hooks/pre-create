@@ -5,7 +5,8 @@
 # disk down by ~20 GiB in minutes (2026-12-07). Contract: ./CLAUDE.md § The contract.
 #
 # First it prunes the main clone's `target/` (`scripts/check/targetprune/`), which this
-# worktree is about to clone and which no check run ever prunes.
+# worktree clones when there's no seed, and which no check run ever prunes. Then it
+# clears what a stopped seed run left, and drops the seed on a nearly full disk.
 #
 #   $1  the new worktree's path (not created yet)   $2  the main clone
 #   NEW_WORKTREE_FORCE=yes  (new-worktree.sh --force): warn, then allow
@@ -22,6 +23,11 @@ check_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../check" && pwd)"
 # A cleanup that can't run never refuses a worktree.
 if [ "${NEW_WORKTREE_LIGHT:-no}" != yes ] && command -v go >/dev/null 2>&1; then
   (cd "$check_dir" && go run ./target-prune "$main_clone/target") || true
+fi
+
+# Only when there is a store, so a machine without one pays nothing.
+if [ -d "$main_clone/.claude/worktrees/.target-seed" ]; then
+  "$(dirname "${BASH_SOURCE[0]}")/target-seed" trim "$1" "$main_clone" || true
 fi
 
 # POSIX df: 1024-byte blocks, available in column 4, portable across macOS and Linux.
