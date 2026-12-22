@@ -22,7 +22,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use cmdr_fs::volume::Volume;
 
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::volume::{CopyScanResult, InMemoryVolume, ListingProgress, VolumeError, VolumeReadStream};
+use cmdr_fs::volume::{CopyScanResult, InMemoryVolume, ListingProgress, StreamLength, VolumeError, VolumeReadStream};
 use cmdr_operations::testing::forward_volume_methods;
 
 /// How big the file a cancel interrupts is, and how much of it one permit buys.
@@ -35,6 +35,7 @@ const CANCEL_CHUNK_BYTES: usize = 64 * 1024;
 /// A read stream that hands out one chunk per permit from a test-owned
 /// semaphore.
 struct GatedChunks {
+    length: StreamLength,
     bytes: Arc<Vec<u8>>,
     emitted: usize,
     gate: Arc<tokio::sync::Semaphore>,
@@ -59,8 +60,8 @@ impl VolumeReadStream for GatedChunks {
         })
     }
 
-    fn total_size(&self) -> cmdr_fs::volume::StreamLength {
-        cmdr_fs::volume::StreamLength::Known(self.bytes.len() as u64)
+    fn total_size(&self) -> StreamLength {
+        self.length
     }
 
     fn bytes_read(&self) -> u64 {
@@ -85,6 +86,9 @@ struct GatedUploadSource {
     /// runs its concurrent driver, the one that has siblings to stop; the
     /// others answer the trait's one-at-a-time default.
     failing: Option<(AppPathBuf, Arc<tokio::sync::Semaphore>)>,
+    /// Whether every read says it doesn't know its length, as a single
+    /// compressed file's does.
+    hides_lengths: bool,
 }
 
 /// The stream of the file whose read fails on cue: nothing until the cue, then
@@ -107,8 +111,8 @@ impl VolumeReadStream for FailsOnCue {
         })
     }
 
-    fn total_size(&self) -> cmdr_fs::volume::StreamLength {
-        cmdr_fs::volume::StreamLength::Known(self.len)
+    fn total_size(&self) -> StreamLength {
+        StreamLength::Known(self.len)
     }
 
     fn bytes_read(&self) -> u64 {
@@ -187,6 +191,11 @@ impl Volume for GatedUploadSource {
                     cue,
                 }),
                 None => Box::new(GatedChunks {
+                    length: if self.hides_lengths {
+                        StreamLength::Unknown
+                    } else {
+                        StreamLength::Known(bytes.len() as u64)
+                    },
                     bytes,
                     emitted: 0,
                     gate,
@@ -213,6 +222,11 @@ pub(super) struct GatedUpload {
 /// so.
 pub(super) async fn gated_upload(bytes: Vec<u8>) -> GatedUpload {
     gated_files(vec![("/big.bin".to_string(), bytes)]).await
+}
+
+/// [`gated_upload`] whose reads say they don't know their length.
+pub(super) async fn gated_upload_of_unknown_length(bytes: Vec<u8>) -> GatedUpload {
+    gated_source(vec![("/big.bin".to_string(), bytes)], None, true).await
 }
 
 /// [`gated_upload`] holding several files at absolute paths (`/tree/a.bin`),
@@ -245,6 +259,14 @@ async fn gated_files_failing(
     files: Vec<(String, Vec<u8>)>,
     failing: Option<(AppPathBuf, Arc<tokio::sync::Semaphore>)>,
 ) -> GatedUpload {
+    gated_source(files, failing, false).await
+}
+
+async fn gated_source(
+    files: Vec<(String, Vec<u8>)>,
+    failing: Option<(AppPathBuf, Arc<tokio::sync::Semaphore>)>,
+    hides_lengths: bool,
+) -> GatedUpload {
     let inner = InMemoryVolume::new("Gated");
     let mut served = HashMap::new();
     for (path, bytes) in files {
@@ -270,6 +292,7 @@ async fn gated_files_failing(
             gate: Arc::clone(&gate),
             handed_out: Arc::clone(&handed_out),
             failing,
+            hides_lengths,
         }),
         gate,
         handed_out,
@@ -312,7 +335,7 @@ impl VolumeReadStream for GatedLiveStream {
         })
     }
 
-    fn total_size(&self) -> cmdr_fs::volume::StreamLength {
+    fn total_size(&self) -> StreamLength {
         self.inner.total_size()
     }
 

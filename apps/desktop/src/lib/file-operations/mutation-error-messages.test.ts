@@ -29,6 +29,7 @@ const VOLUME_CASES: VolumeError[] = [
   { type: 'notConnected', data: 'adb://R58M/sdcard' },
   { type: 'deviceSessionReset', data: 'PTP DeviceReset' },
   { type: 'writeNotConfirmed', data: 'no answer after the data phase' },
+  { type: 'lengthRequired', data: '/Volumes/share/log.txt' },
   { type: 'readOnly', data: 'mounted read-only' },
   { type: 'storageFull', data: { message: 'STATUS_DISK_FULL' } },
   { type: 'connectionTimeout', data: 'no reply in 10s' },

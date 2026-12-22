@@ -214,14 +214,15 @@ same: `crates/cmdr-operations/DETAILS.md` § "Look-alike names". Unit cells: `sr
 ## Write staging
 
 **Decision**: the transfer engine owns staging, and this backend doesn't stage a `CreateOrReplace` write again.
-`write_from_stream(CreateOrReplace)` is ONE streaming PUT to the path it's handed, with `Content-Length: size`, progress
-every 200 ms from a shared counter, and cancel by poisoning the body stream (the request aborts). Any failure DELETEs
-that path best-effort, the same contract SFTP's truncating open keeps (on a Nextcloud, a big file goes up in chunks
-instead, still onto that one path: § "Chunked uploads (Nextcloud)"). ❗ That DELETE can come before the server even
-opened the file: `mod_dav_fs` reads the dropped PUT on its own schedule and then stores the truncated body, after the
-DELETE answered 404 (1 in 10 cancelled uploads on the stock Apache fixture under `--stress-count 10`, 2026-10-25, #732).
-So the volume answers `cut_off_write_may_land_late`, and the engine's background cleanup pass asks the temp's name again
-a moment later (`crates/cmdr-operations/src/transfer/leftover_cleanup.rs`). **Why**: the engine stages every write here
+`write_from_stream(CreateOrReplace)` is ONE streaming PUT to the path it's handed, with a `Content-Length` when there's
+a length to name (§ "An upload of unknown length" when there isn't), progress every 200 ms from a shared counter, and
+cancel by poisoning the body stream (the request aborts). Any failure DELETEs that path best-effort, the same contract
+SFTP's truncating open keeps (on a Nextcloud, a big file goes up in chunks instead, as does one of unknown length, still
+onto that one path: § "Chunked uploads (Nextcloud)"). ❗ That DELETE can come before the server even opened the file:
+`mod_dav_fs` reads the dropped PUT on its own schedule and then stores the truncated body, after the DELETE answered 404
+(1 in 10 cancelled uploads on the stock Apache fixture under `--stress-count 10`, 2026-10-25, #732). So the volume
+answers `cut_off_write_may_land_late`, and the engine's background cleanup pass asks the temp's name again a moment
+later (`crates/cmdr-operations/src/transfer/leftover_cleanup.rs`). **Why**: the engine stages every write here
 (`write_is_single_shot` keeps its `false` default, `crates/cmdr-operations/src/transfer/DETAILS.md` § "File writes are
 staged"), so the path IS its `.cmdr-tmp-*` temp, and its landing MOVE (`rename(force = false)`, `Overwrite: F`) is what
 gives the bytes the user's name and refuses a taken one. A second staging layer under that temp buys nothing and costs a
@@ -279,7 +280,9 @@ It also splits one number into two, and ❗ they are not interchangeable:
   ahead of the wire and could show 100% before the last bytes are sent, which invites a cancel at the worst moment; the
   clamp is there so an over-long source on its way to being refused cannot push it past 100% either.
 
-On every success the two are equal and both equal `size`.
+On every success the two are equal, and both equal `size` when there was one. A body of unknown length keeps both
+counters and the read-ahead, though it has no promise to hold the source to: what the read-ahead sees early there is the
+source's end, and its failures.
 
 **Cancellation.** The `unfold` answers a cancelled token before it pulls or hands over anything, so a cancelled upload
 puts no further byte on the wire; the piece read ahead is dropped with the stream state, having never been sent, and
@@ -288,6 +291,58 @@ that here, and the app's `webdav_integration_a_cancelled_upload_leaves_nothing_b
 transfer pipeline. ❗ The crate cell's source is deliberately slow (16 pieces, 40 ms each): cancellation reaches this
 backend through the 200 ms progress tick, so a body that outruns one tick can only ever be cancelled before its first
 byte, which is not the case worth guarding.
+
+## An upload of unknown length
+
+A single `.gz` or a `rar -si` entry shows its length only at its end (`StreamLength::Unknown`). Measuring it first costs
+a whole extra decode, so it goes up as it decodes: a `PUT` with no `Content-Length` (chunked on HTTP/1.1, plain frames
+on HTTP/2), to the source's own end. Every real server we've asked stores it (§ "What a real server answers").
+`unknown_length.rs`, over the same `stream_put` as any upload. A write of known length is untouched by all of it, on the
+wire and in its guards.
+
+- ❗ **A failure CUTS the body, ❌ never ends it.** With no promised length, a clean end IS the claim "that was the
+  whole file", so a source that fails yields an `Err` into the body and hyper drops the connection without the last
+  chunk's mark. Apache and nginx then keep nothing; rclone and Nextcloud keep the prefix, so the target is DELETEd as
+  after any failure.
+- ❗ **A 2xx isn't believed until the server repeats the length.** A proxy or FastCGI hand-off that doesn't speak
+  chunked bodies can answer 201 and store zero bytes, or a part, and neither side has a number to notice by. So one
+  `Depth: 0` PROPFIND asks for the stored length (`confirm_stored`), and anything but exactly the bytes the source
+  yielded, a missing `getcontentlength` included, removes the target. Costs one request, only for these uploads. ❌ Not
+  a HEAD or the PUT's own answer headers: the PROPFIND is the listing the user will see, and every server here answers
+  it.
+- **An upload that didn't take goes again with its length** (`VolumeError::LengthRequired`): the engine measures the
+  file and sends it once more, spending no retry attempt (`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "A
+  source of unknown length"). A wrong guess costs that one more upload, and ends with its own refusal.
+- **What counts as not taking** (`LengthNeeded`): a stored length that's off, or none to check by; a 2xx before the body
+  ended; a connection that ended with no answer, mid-body or after it, while the server answers a fresh `OPTIONS` within
+  `REQUEST_BUDGET`; and ANY refusal of the `PUT` but the ones that state a fact the same file would meet with its length
+  too: 401, 403, 404, 409, 413, 423, 507. ❗ Any, because few servers refuse such a body well: a proxy's 400 or a
+  hand-off's 500 failed a file for good that lands with its length. A 408 or a cut during a pause is the pause's (§
+  "Pause"). The `OPTIONS` is there because a server that refuses early and closes can lose its own 411 to the reset;
+  read as a lost connection, the outage wait would reconnect and send the same body until it gave up. A server that
+  doesn't answer it, or that's gone by the time its stored length is asked for, is the lost connection it looks like.
+- **On a Nextcloud, a refused `MKCOL` or assembling `MOVE` counts the same way** (`refused_upload`). ❗ The `MOVE` is
+  where one on S3 says that a hand-off lost its chunks' bodies: it answers 2xx to each empty chunk, then 500, since S3
+  won't put parts under 5 MB together (`EntityTooSmall`; a single one assembles empty, which the stored length gives
+  away). Chunks without a length that do arrive are stored whole there (`nextcloud:35.0.3-apache`, Redis, chunking v2,
+  VersityGW, by `curl` and the two `nextcloud_test.rs` cells with 6 MiB chunks, 2026-12-22). The `MKCOL` is there for
+  the small file: with its length it goes as one plain `PUT`, which needs none.
+- **What's held against the SERVER is less** (`UnknownLengths`, one count of strikes): once settled,
+  `supports_unknown_length_writes` answers `false` until the next connect, so every such file is measured first, a whole
+  extra decode each. Only what a healthy server can't do settles it alone: a 411, a 501, an early 2xx, a stored length
+  that's off. The rest are one strike each, and two settle it, unless an upload of unknown length landed whole in
+  between: a kept-alive connection closed just as the upload took it, a busy server's 503, or a listing that didn't come
+  would otherwise cost a healthy server every later file's extra decode.
+- **What it costs**: every such file already on its way when it settles is sent twice, up to one per parallel copy, plus
+  the one before them when it takes two strikes. An upload past the engine's question that finds it settled is refused
+  with the same error before a byte goes out.
+- **Compress still spools** (`crates/cmdr-operations/src/archive_edit/fresh_compress.rs`'s `direct` list names its
+  backends): an upload that has to run again would have to compress everything again.
+- Pinned by `unknown_length_test.rs` against `fake_dav.rs` (each way to be wrong, every status on its side of the line,
+  the strikes, the failing source, the cancels, the reconnect, the small Nextcloud), and against real servers by
+  `integration_test.rs::{an_upload_of_unknown_length_lands_byte_exact, a_source_of_unknown_length_that_fails_partway_lands_nothing}`,
+  `nextcloud_test.rs::{a_source_of_unknown_length_goes_up_in_chunks_to_its_end, a_source_of_unknown_length_that_is_empty_or_damaged_ends_honestly}`,
+  and the app's `webdav_wire_cost_test.rs` and `webdav_pause_test.rs`.
 
 ## Pause
 
@@ -323,7 +378,7 @@ source straight into the body, and the source can't be read twice from inside a 
 **Why**: a reverse proxy in front of a Nextcloud commonly caps one request's body (Cloudflare at 100 MB on its Free and
 Pro plans, an nginx at its `client_max_body_size`), so a big file sent as ONE `PUT` fails after the user waited through
 most of it (issue #174). Nextcloud's answer is its chunking API (developer manual, "Chunked file upload"), and this
-backend uses it for every file bigger than one chunk:
+backend uses it for every file bigger than one chunk, and for every file of unknown length:
 
 1. `MKCOL <install>/remote.php/dav/uploads/<user id>/cmdr-<uuid>/`.
 2. `PUT` chunks `00001`, `00002`, … into it, each one of `writes.rs`'s streaming `PUT`s (`stream_put`) over a window of
@@ -349,6 +404,13 @@ backend uses it for every file bigger than one chunk:
 - **Chunk size and threshold are one number, 64 MiB** (`CHUNK_SIZE`): under Cloudflare's cap, far above v2's 5 MB floor
   for every chunk but the last, and a file that fits in one chunk keeps the single `PUT`. A file needing more than v2's
   10,000 chunks (625 GiB) gets longer ones. Names are zero-padded to five digits so v1's name order is the number order.
+- **A source of unknown length goes up chunk after chunk until it ends**, whatever its size, so a proxy's cap can't stop
+  one that turns out big. Its chunks are `PUT`s without a length and nothing carries `OC-Total-Length`, which leaves a
+  full quota to show partway instead of up front. Whether there's more is asked BETWEEN chunks, with no request open
+  (`SharedSource::has_more`): a source that ends on a chunk's boundary sends no empty chunk, and a pause there silences
+  nobody's body. An empty source has no chunk to assemble, so it's one plain `PUT` of zero bytes. Past 10,000 chunks
+  (625 GiB) it needs longer ones, which takes the length: that's `LengthRequired` for this file, ❌ without holding it
+  against the server. The assembled file's length is what gets confirmed, so a chunk a proxy shortened is caught there.
 - **Dates ride the assembling `MOVE`** (`X-OC-Mtime`, `X-OC-CTime`), which answers `accepted` for each like a `PUT` does
   (same server, by `curl` and the cell).
 - **The target sees nothing until the `MOVE`.** Any failure before it (a refused chunk, a cancel, a source of the wrong
@@ -371,10 +433,10 @@ backend uses it for every file bigger than one chunk:
 
 ## What a real server answers
 
-Three things this backend's shape rests on are the SERVER's behaviour, not ours, and a stock Apache `mod_dav` can settle
-none of them: it honours `Range` natively and omits the quota properties entirely. `volume/nextcloud_test.rs` pins each
-one against `webdav-fixture-nextcloud`, and `desktop-rust-webdav-nextcloud` is the lane that runs it. Read the numbers
-here as one server's answer, evidence-anchored, rather than as the protocol's.
+The things this backend's shape rests on here are the SERVER's behaviour, not ours, and a stock Apache `mod_dav` can
+settle none of them: it honours `Range` natively and omits the quota properties entirely. `volume/nextcloud_test.rs`
+pins each one against `webdav-fixture-nextcloud`, and `desktop-rust-webdav-nextcloud` is the lane that runs it. Read the
+numbers here as one server's answer, evidence-anchored, rather than as the protocol's.
 
 - **A ranged GET comes back 206 with exactly the window asked for** (verified on `nextcloud:34.0.2-apache`, sabre/dav
   behind Apache 2.4.68 + PHP 8.5.9, by the Docker cell, 2026-09-02). The 200 path in `streams.rs` stays anyway: RFC 9110
@@ -390,15 +452,17 @@ here as one server's answer, evidence-anchored, rather than as the protocol's.
   instead of ending cleanly. Before this, a lengthless `200` declared exactly zero bytes, so a WebDAV destination always
   refused it and an MTP one was told to expect an empty object (#538). Pinned by `get_length_test.rs` against
   `src/volume/fake_dav.rs`, the in-process server `slow_server_test.rs` shares.
-- **A PUT with no `Content-Length` is accepted, 201 Created, body byte-exact** (same server and date; 256 KiB by the
-  Docker cell, 8 MiB by hand with `curl`). ❌ So "sabre/dav answers 411 to a chunked PUT" is NOT true of Nextcloud on
-  Apache with `mod_php`, which is what the official image runs. `writes.rs` sends the length regardless, and the reason
-  is that a chunked body gives every proxy and every server configuration in the world a chance to disagree (a 411, a
-  proxy that buffers or drops it), and a refusal there arrives after the source has been read. So
-  `supports_unknown_length_writes` stays `false`, and a source of unknown length (a single `.gz`) costs one measuring
-  decode before its copy (`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "A source of unknown length"). The
-  cell is what would tell us if a version answered 411; one that shows the servers we meet all take a chunked PUT is
-  what would earn the switch.
+- **A PUT with no `Content-Length` is accepted, 201 Created, body byte-exact**, by all four servers asked: httpd 2.4
+  `mod_dav`, nginx 1.29 `ngx_http_dav_module`, rclone `serve webdav`, and `nextcloud:35-apache` (200 MiB and an empty
+  body, `curl` over HTTP/1.1 against each in Docker, 2026-12-21; the crate's cells hold Apache and Nextcloud to it). So
+  a source of unknown length goes up as it is (§ "An upload of unknown length"). ❗ Four servers aren't every proxy: no
+  NAS has been asked, and none of the four stood behind a proxy or a FastCGI hand-off that rewrites a chunked body,
+  which is why the 201 is checked.
+- ❗ **A connection cut mid-body leaves a prefix on two of the four**: Apache and nginx keep nothing, rclone and
+  Nextcloud keep what had arrived (Nextcloud checks a promised length only when there is one). Same servers, method, and
+  date. It's why every failed upload DELETEs its target.
+- **Nextcloud's chunked upload takes chunks without a length and no `OC-Total-Length`**: the assembling `MOVE` answers a
+  byte-exact file and accepts `X-OC-Mtime` (same date, by `curl` and the cell).
 - **RFC 4331 quota reports the ACCOUNT's numbers.** A 5 GiB account answers `quota-available-bytes` + `quota-used-bytes`
   adding up to exactly 5,368,709,120, nothing like the container's disk (same server and date). `get_space_info` reads
   that pair as `SpaceInfo::Bounded`, and ❗ the used figure there is `quota-used-bytes` and ❌ never `oc:size`, so the

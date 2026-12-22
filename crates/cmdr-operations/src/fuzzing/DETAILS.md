@@ -87,7 +87,7 @@ Each row copies its backend's `Volume` overrides, cited on the row (verified by 
 - **Local**: local, atomic replace rename, unknown-length writes, continuable writes; no session.
 - **SMB**: atomic replace rename, copy within, composed names, unknown-length and continuable writes, single-shot drawn.
 - **SFTP**: copy within, composed names, unknown-length writes.
-- **WebDAV**: copy within, cut-off writes land late, composed names.
+- **WebDAV**: copy within, cut-off writes land late, composed names, unknown-length writes.
 - **S3**: whole publish, object-store renames (`with_object_store_renames`: a file renames in one call, a server copy
   then a delete; a folder's `rename_work` is copy-then-delete; every world file sits under S3's part floor), composed
   names, unknown-length writes.

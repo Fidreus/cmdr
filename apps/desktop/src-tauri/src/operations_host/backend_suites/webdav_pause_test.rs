@@ -11,9 +11,12 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
+use cmdr_fs::volume::Volume;
 use cmdr_operations::VolumeCopyConfig;
 
-use super::network_gated_source_test_support::{CANCEL_PAYLOAD_BYTES, gated_upload};
+use super::network_gated_source_test_support::{
+    CANCEL_PAYLOAD_BYTES, GatedUpload, gated_upload, gated_upload_of_unknown_length,
+};
 use super::network_transfer_test_support::{
     assert_no_staging_litter, budget, clean_deep, read_all, self_describing_bytes, sha256, start_copy,
 };
@@ -27,11 +30,36 @@ const SERVER_BODY_IDLE: Duration = Duration::from_secs(3);
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture-impatient)"]
 async fn webdav_integration_an_upload_paused_past_the_servers_patience_resumes_and_lands() {
-    let (remote, dir) = fixture_on(WebdavFixture::Impatient).await;
     let bytes = self_describing_bytes(CANCEL_PAYLOAD_BYTES, "paused");
     let source = gated_upload(bytes.clone()).await;
+    a_pause_past_the_servers_patience_resumes_and_lands("webdav-long-pause", source, bytes).await;
+}
+
+/// The same for a source whose length nobody knows: the cut is still the
+/// pause's, ❌ never read as a server that won't take such an upload.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture-impatient)"]
+async fn webdav_integration_an_upload_of_unknown_length_paused_past_the_servers_patience_lands() {
+    let bytes = self_describing_bytes(CANCEL_PAYLOAD_BYTES, "paused-unknown");
+    let source = gated_upload_of_unknown_length(bytes.clone()).await;
+    let remote = a_pause_past_the_servers_patience_resumes_and_lands("webdav-long-pause-unknown", source, bytes).await;
+    assert!(
+        remote.supports_unknown_length_writes(),
+        "a pause says nothing about the server"
+    );
+}
+
+/// Pauses the upload of `source`'s one file, `bytes`, past the impatient
+/// server's limit, resumes it, and checks that it lands whole. Hands back the
+/// volume it went to.
+async fn a_pause_past_the_servers_patience_resumes_and_lands(
+    label: &str,
+    source: GatedUpload,
+    bytes: Vec<u8>,
+) -> Arc<dyn Volume> {
+    let (remote, dir) = fixture_on(WebdavFixture::Impatient).await;
     let running = start_copy(
-        "webdav-long-pause",
+        label,
         Arc::clone(&source.volume),
         vec![PathBuf::from("/big.bin")],
         Arc::clone(&remote),
@@ -84,6 +112,7 @@ async fn webdav_integration_an_upload_paused_past_the_servers_patience_resumes_a
     );
     assert_no_staging_litter(remote.as_ref(), &dir, "an upload paused past the server's patience").await;
     clean_deep(remote.as_ref(), &dir).await;
+    remote
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]

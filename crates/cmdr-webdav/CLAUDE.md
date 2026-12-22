@@ -12,8 +12,8 @@ The WebDAV backend: a `Volume` over one `reqwest` client with one account's cred
 - `transport.rs`: `WebdavClient`, PROPFIND, connect probe. `propfind.rs`: `multistatus` parsing. `urls.rs`: remote paths
   as percent-encoded URLs. `chunking.rs`: Nextcloud's chunked-upload URLs and plan.
 - `volume/`: `mod.rs` (the volume, `connect_webdav_volume`, `send`), `paths.rs`, `query.rs`, `streams.rs` (GET),
-  `writes.rs` (the PUT), `chunked_upload.rs`, `mutation.rs`, `delete_aside.rs`, `copy.rs`, `scan.rs`, `reconnect.rs`
-  (`http_session` hooks), `volume_impl.rs`, `testing.rs` (fixtures, `testing` feature).
+  `writes.rs` (the PUT), `unknown_length.rs`, `chunked_upload.rs`, `mutation.rs`, `delete_aside.rs`, `copy.rs`,
+  `scan.rs`, `reconnect.rs` (`http_session` hooks), `volume_impl.rs`, `testing.rs` (fixtures, `testing` feature).
 
 ## Must-knows
 
@@ -35,21 +35,22 @@ The WebDAV backend: a `Volume` over one `reqwest` client with one account's cred
 - ❗ **A cookie jar AND Basic on every request**, or Nextcloud hashes the password per request. DETAILS § "Session
   cookies".
 - ❗ **Redirects are off**: a followed MOVE or COPY would resend `Destination` elsewhere.
-- ❗ **The engine owns staging**: `CreateOrReplace` is one plain PUT onto its temp; ❌ don't stage it again. Only
-  `CreateNew` stages here (MOVE `Overwrite: F`). `DETAILS.md` § "Write staging".
-- ❗ **PUT sends `Content-Length` from `size`.** ❌ A byte count that disagrees fails the write and removes its target:
-  hyper truncates a longer body and the server keeps the prefix.
-- ❗ **The upload body reads one piece AHEAD** (hyper stops polling at `Content-Length`): `fetched` guards the size,
-  `handed` (clamped) drives progress. ❌ Never collapse them.
-- ❗ **On a Nextcloud (the probe's `X-User-Id`), a file past 64 MiB goes up in chunks**; the target sees nothing until
-  the assembling MOVE. `DETAILS.md` § "Chunked uploads (Nextcloud)".
+- ❗ **The engine owns staging**: ❌ don't stage a `CreateOrReplace` again; only `CreateNew` stages here. DETAILS §
+  "Write staging".
+- ❗ **A PUT whose byte count disagrees with its `Content-Length` fails and removes its target**: hyper truncates a
+  longer body. The body reads one piece AHEAD: `fetched` guards the size, `handed` drives progress; ❌ never collapse
+  them.
+- ❗ **A PUT of unknown length: its 2xx proves nothing** (ask the stored length back), and a failing source CUTS the
+  body, ❌ never ends it. DETAILS § "An upload of unknown length".
+- ❗ **On a Nextcloud, a file past 64 MiB, or of unknown length, goes up in chunks**; the target sees nothing until the
+  assembling MOVE. DETAILS § "Chunked uploads (Nextcloud)".
 - ❗ **`Range` may be ignored**: a 200 to a ranged GET is skipped locally (fixture `webdav-fixture-norange`).
 - ❗ **Unbounded space reads `oc:size`, ❌ never `quota-used-bytes`** (an unlimited Nextcloud answers `0`). DETAILS §
   "What a real server answers".
 - ❗ **Dates beyond the mtime only where the connect probe saw `nc:creation_time`**; ❌ no date PROPPATCH on `mod_dav`.
   DETAILS § "Dates".
 - ❗ **DELETE and a forced MOVE are recursive; the trait's verbs aren't.** Both refuse a held collection, then move it
-  aside, ❌ no ETag (`DETAILS.md` § "A folder's DELETE").
+  aside. DETAILS § "A folder's DELETE".
 - ❌ Never `root_anchored`, never a stat per child in a scan, never `authoritative_listing` (coverage is `None`).
 - ❗ **A row's path text stays `RemoteRoot::to_app_path`'s**, ❌ not `to_app`'s canonical one. DETAILS § "Path
   handling".

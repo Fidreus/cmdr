@@ -16,12 +16,16 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use cmdr_fs::volume::Volume;
+use cmdr_archive::ArchiveVolume;
+use cmdr_archive::test_fixtures::{COMPRESSED_NOTES, COMPRESSED_TAIL, compressed_fixture};
+use cmdr_fs::testing::TestDir;
+use cmdr_fs::volume::host::VolumeHost;
+use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_webdav::volume::testing::scratch_dir_at;
 
 use super::network_semantics_test_support::{local_volume, seed, try_read};
 use super::network_transfer_test_support::{assert_no_staging_litter, clean_deep};
-use super::webdav_refusing_proxy_test_support::{Refusal, RefusingProxy, through_a_refusing_proxy};
+use super::webdav_refusing_proxy_test_support::{Answer, PathRule, Refusal, RefusingProxy, through_a_refusing_proxy};
 use super::webdav_test_support::{WebdavFixture, connect};
 use crate::operations_host::app_engine;
 use cmdr_operations::testing::new_operation_state;
@@ -30,7 +34,12 @@ use cmdr_operations::{ConflictResolution, VolumeCopyConfig};
 
 /// A live volume behind a proxy that only counts, and a scratch directory on it.
 async fn counted() -> (RefusingProxy, Arc<dyn Volume>, PathBuf) {
-    let (proxy, volume) = through_a_refusing_proxy(Refusal::NOTHING).await;
+    counted_refusing(Refusal::NOTHING).await
+}
+
+/// [`counted`], behind a proxy that also refuses what `refusal` names.
+async fn counted_refusing(refusal: Refusal) -> (RefusingProxy, Arc<dyn Volume>, PathBuf) {
+    let (proxy, volume) = through_a_refusing_proxy(refusal).await;
     let dir = cmdr_operations::testing::std_view(&scratch_dir_at(&volume).await);
     (proxy, Arc::new(volume), dir)
 }
@@ -60,6 +69,106 @@ async fn copy_up(
     )
     .await;
     assert!(result.is_ok(), "{label}: {:?}", result.err().map(|f| f.error));
+}
+
+/// A gzip whose decoded length shows only at its end, on the local disk and
+/// browsed as the folder holding `notes.txt`. The dir outlives the volume.
+fn gz_source(outer: &str) -> (TestDir, PathBuf, Arc<dyn Volume>) {
+    let dir = TestDir::new("wire-cost-gz");
+    let path = dir.join(outer);
+    std::fs::write(&path, compressed_fixture("two-members.txt.gz")).expect("write the fixture");
+    let parent: Arc<dyn Volume> = Arc::new(InMemoryVolume::new("parent").with_local_fs_access());
+    let volume = ArchiveVolume::new_at(
+        parent,
+        cmdr_operations::testing::app_path_of(&path),
+        cmdr_archive::format_for_name(outer).expect("a compressed suffix"),
+        VolumeHost::detached(),
+    );
+    (dir, path, Arc::new(volume))
+}
+
+/// Copies `gz_source(outer)`'s one file into `dir` and checks it landed whole.
+async fn copy_the_gz_up(outer: &str, remote: &Arc<dyn Volume>, dir: &Path, label: &str) {
+    let (_kept, archive, source) = gz_source(outer);
+    let inner = archive.join("notes.txt");
+    copy_up(source, &[inner], remote, dir, ConflictResolution::Overwrite, label).await;
+    assert_eq!(
+        try_read(remote.as_ref(), &dir.join("notes.txt")).await,
+        Some([COMPRESSED_NOTES, COMPRESSED_TAIL].concat()),
+        "{label}: the decoded file must land whole"
+    );
+    assert_no_staging_litter(remote.as_ref(), dir, label).await;
+}
+
+/// A file whose length shows only at its end goes up as it decodes: one `PUT`,
+/// naming no length, and one `MOVE`. The proxy refuses nothing, and counts what
+/// it would have.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
+async fn webdav_integration_a_file_of_unknown_length_costs_one_put_and_one_move() {
+    let (proxy, remote, dir) = counted().await;
+
+    copy_the_gz_up("log.txt.gz", &remote, &dir, "wire-cost-unknown").await;
+
+    assert_eq!(proxy.requests("PUT"), 1, "decoded and sent in one go");
+    assert_eq!(proxy.requests("MOVE"), 1, "the engine's landing");
+    assert!(remote.supports_unknown_length_writes(), "and the server took it");
+    clean_up_past_the_proxy(&dir).await;
+}
+
+/// Behind a proxy that wants a length on every upload, the first such file costs
+/// one refused `PUT` and lands with its length measured; the next one is
+/// measured from the start.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
+async fn webdav_integration_a_proxy_that_wants_lengths_costs_one_refused_put_per_connection() {
+    let (proxy, remote, dir) = counted_refusing(Refusal {
+        method: "PUT",
+        path: PathRule::AnyWithoutALength,
+        status: 411,
+        answer: Answer::BeforeTheBody,
+    })
+    .await;
+
+    copy_the_gz_up("log.txt.gz", &remote, &dir, "wire-cost-411").await;
+    assert_eq!(
+        (proxy.refused(), proxy.requests("PUT")),
+        (1, 2),
+        "one refused, one with its length"
+    );
+
+    copy_the_gz_up("log.txt.gz", &remote, &dir, "wire-cost-411-again").await;
+    assert_eq!(
+        (proxy.refused(), proxy.requests("PUT")),
+        (1, 3),
+        "the volume remembered"
+    );
+    clean_up_past_the_proxy(&dir).await;
+}
+
+/// The same behind a proxy that says it badly, with a 400: each file still lands
+/// with its length measured, and it takes two refusals before the volume
+/// measures from the start.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
+async fn webdav_integration_a_proxy_that_refuses_unknown_lengths_with_a_400_is_remembered_after_two() {
+    let (proxy, remote, dir) = counted_refusing(Refusal {
+        method: "PUT",
+        path: PathRule::AnyWithoutALength,
+        status: 400,
+        answer: Answer::BeforeTheBody,
+    })
+    .await;
+
+    for (label, expected) in [
+        ("wire-cost-400", (1, 2)),
+        ("wire-cost-400-again", (2, 4)),
+        ("wire-cost-400-settled", (2, 5)),
+    ] {
+        copy_the_gz_up("log.txt.gz", &remote, &dir, label).await;
+        assert_eq!((proxy.refused(), proxy.requests("PUT")), expected, "{label}");
+    }
+    clean_up_past_the_proxy(&dir).await;
 }
 
 /// Removes a cell's scratch directory through a direct connection, found again

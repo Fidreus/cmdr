@@ -93,6 +93,20 @@ pub(super) fn resends_without_an_attempt(err: &VolumeError, state: &Arc<WriteOpe
     !state.work_stopped() && err.transport_fault() == Some(TransportFault::PauseOutlasted)
 }
 
+/// Should the file run again at once, MEASURED first and spending no attempt,
+/// after `err`? Only for a destination that was handed a stream of unknown
+/// length and turned out to need the length ([`VolumeError::LengthRequired`]: a
+/// WebDAV server that refuses such an upload, or stores less than it was sent).
+///
+/// - **Why free**: nothing failed on the way; the file was sent in a shape this
+///   server doesn't take, and the next run sends it in the one it does.
+/// - **Bounded by the file, ❌ never by the volume**: `measures_already` is the
+///   run's own memory that it has done this, so a volume that keeps answering
+///   "yes, any length" (a reconnect asks its server afresh) can't loop it.
+pub(super) fn resends_measured(err: &VolumeError, measures_already: bool, state: &Arc<WriteOperationState>) -> bool {
+    !state.work_stopped() && !measures_already && matches!(err, VolumeError::LengthRequired(_))
+}
+
 /// Waits out the backoff for `failed_attempt`, returning `false` the moment the
 /// operation's work stops.
 ///

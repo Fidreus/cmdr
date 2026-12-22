@@ -252,6 +252,7 @@ pub(super) async fn stream_pipe_source(
         landing_to_resume: None,
         write_to_continue: None,
         measured: None,
+        measures_first: false,
     };
     run.run_to_the_end(fault).await
 }
@@ -300,6 +301,7 @@ pub(super) async fn land_link(
         landing_to_resume: None,
         write_to_continue: None,
         measured: None,
+        measures_first: false,
     };
     match run.run_to_the_end(None).await {
         Ok(_) => Ok(()),
@@ -388,6 +390,12 @@ struct FileRun<'a> {
     /// nothing twice. The copying pass is held to it, so a file that changed
     /// since fails as a changed source.
     measured: Option<u64>,
+    /// Set once this file's destination, handed a stream of unknown length,
+    /// answered that it needs the length (`VolumeError::LengthRequired`): from
+    /// then on this file is measured first, ❗ whatever the volume answers by
+    /// then, which is what keeps the resend from looping
+    /// (`retry::resends_measured`).
+    measures_first: bool,
 }
 
 /// A cut-off landing, with what its file's landed tail still needs.
@@ -673,6 +681,18 @@ impl FileRun<'_> {
             );
             return ControlFlow::Continue(());
         }
+        if retry::resends_measured(&error, self.measures_first, self.state) {
+            // The next pass opens the source again and measures it before it
+            // writes (`open_source`), attempt count untouched.
+            self.measures_first = true;
+            staged.abandon_attempt(dest_volume).await;
+            log::info!(
+                target: "copy",
+                "stream_pipe_file: the destination needs the length of {} up front; measuring it and running it again without spending an attempt",
+                LogPrivate::file_path(dest_path),
+            );
+            return ControlFlow::Continue(());
+        }
         if retry::should_retry(&error, attempt, self.state) {
             // The staged bytes are a partial of an attempt we're abandoning;
             // clear them BEFORE the next attempt starts, so a retried file
@@ -710,7 +730,9 @@ impl FileRun<'_> {
         // report it as one: the post-loop keys `write-cancelled` off a
         // `Cancelled`-shaped error, and a transport error in its place would
         // log the user's own click as a failed transfer.
-        if error.transport_fault().is_some() && self.state.work_stopped() {
+        let would_have_run_again = error.transport_fault().is_some()
+            || matches!(error, VolumeError::LengthRequired(_)) && !self.measures_first;
+        if would_have_run_again && self.state.work_stopped() {
             return ControlFlow::Break(
                 Err(VolumeError::Cancelled("Operation cancelled by user".into())).at_destination(dest_path),
             );
