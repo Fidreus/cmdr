@@ -61,8 +61,10 @@ pub struct WriteOperationState {
     /// demand when a conflict occurs, BEFORE the `write-conflict` event goes
     /// out. `resolve_write_conflict` answers through it; `abandon()` (what a
     /// cancel does) drops the sender, unblocking the receiver with an error the
-    /// waiting code reads as cancellation. See [`ConflictSlot`].
-    pub conflict_slot: ConflictSlot,
+    /// waiting code reads as cancellation. Shared, so a question a synchronize
+    /// run's part asks is answered and abandoned by the run's id
+    /// (`state/child.rs`). See [`ConflictSlot`].
+    pub conflict_slot: Arc<ConflictSlot>,
     /// Serializes Stop-mode conflict dispatch for this operation. There is exactly
     /// ONE human and ONE [`conflict_slot`](Self::conflict_slot), so two tasks that both hit
     /// a Stop-mode clash at once (the concurrent volume-copy spawn loop, or two deep
@@ -376,7 +378,7 @@ impl WriteOperationState {
             scope,
             intent: IntentCell::running(),
             progress_interval,
-            conflict_slot: ConflictSlot::new(Arc::clone(&human_wait)),
+            conflict_slot: Arc::new(ConflictSlot::new(Arc::clone(&human_wait))),
             conflict_dispatch_lock: tokio::sync::Mutex::new(()),
             refused_names: RefusedNames::default(),
             destination_names: crate::name_rules::DestinationNames::default(),

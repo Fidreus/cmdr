@@ -8,13 +8,12 @@
 //! (the journal volumes, the destination's name rules, the entries placed), so a
 //! part takes a fresh state. What it SHARES with the run is everything a person
 //! or the engine reaches the run through by id: its intent, its pause gate, its
-//! outage wait, the human-wait clock, its target binding, and a cancel that
+//! conflict slot, its outage wait, the human-wait clock, its target binding, and a cancel that
 //! reaches the part's backends. So a click on the run stops or parks whichever
 //! part is running, at the part's own boundaries.
 
 use std::sync::Arc;
 
-use super::super::conflict_slot::ConflictSlot;
 use super::super::locked_sources_slot::LockedSourcesSlot;
 use super::WriteOperationState;
 
@@ -32,14 +31,14 @@ impl WriteOperationState {
     /// ❗ The part's cancel tokens are CHILDREN of the parent's: a stop on the
     /// run fires them, and a part's own failure drain (`stop_work_after_failure`)
     /// stays inside the part, so the run decides what a failed part means. The
-    /// conflict slot is the part's own: a run whose parts can prompt must answer
-    /// through the parent's, and the synchronize run never prompts (Skip or
-    /// Overwrite only).
+    /// conflict slot is the parent's: a synchronize run asks about no clash (Skip or
+    /// Overwrite only), but a name the destination refuses is asked about whatever
+    /// the policy, and an answer or a cancel only knows the run's id.
     pub(crate) fn child_of(parent: &WriteOperationState) -> Self {
         let mut child = Self::scoped(parent.progress_interval, Arc::new(parent.scope().sibling()));
         child.intent = parent.intent.clone();
         child.human_wait = Arc::clone(&parent.human_wait);
-        child.conflict_slot = ConflictSlot::new(Arc::clone(&parent.human_wait));
+        child.conflict_slot = Arc::clone(&parent.conflict_slot);
         child.locked_sources = LockedSourcesSlot::new(Arc::clone(&parent.human_wait));
         child.pause_gate = Arc::clone(&parent.pause_gate);
         child.outage = Arc::clone(&parent.outage);

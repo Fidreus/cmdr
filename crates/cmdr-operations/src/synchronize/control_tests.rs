@@ -1,16 +1,20 @@
-//! Pause and cancel on a running synchronize run: a click on the run's id
+//! Pause, cancel, and an answer on a running synchronize run: a click on the run's id
 //! reaches whichever part is running, and the run stops or parks between items.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_fs::staging::MAX_SCRATCH_NAME_BYTES;
 use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::volume::Volume;
 use cmdr_operation_log::types::OperationId;
 
 use super::SyncSide::{Left, Right};
 use super::test_support::{Rig, WAIT, in_memory, settled};
 use crate::event_sinks::CollectorEventSink;
-use crate::types::SourceItemOutcome;
+use crate::transfer::volume::FaultyVolume;
+use crate::types::{ConflictId, ConflictResolution, ConflictResolutionOutcome, SourceItemOutcome};
 
 const ITEMS: usize = 6;
 
@@ -100,4 +104,58 @@ async fn a_pause_parks_the_run_and_a_resume_finishes_it() {
     assert_eq!(events.complete.lock_ignore_poison().len(), 1);
     assert_eq!(copied(&rig).await, ITEMS);
     assert_eq!(done_count(&events), ITEMS);
+}
+
+/// A run copying one file whose name the destination refuses, once its question is up.
+async fn asking_about_a_refused_name() -> (Rig, Arc<CollectorEventSink>, OperationId, ConflictId) {
+    let mut rig = Rig::mem_mem().await;
+    let share: Arc<dyn Volume> = FaultyVolume::wrapping(Arc::new(in_memory("Right")))
+        .refusing_names_longer_than(MAX_SCRATCH_NAME_BYTES)
+        .arc();
+    rig.engine.volumes().register("right", Arc::clone(&share));
+    rig.right = share;
+    rig.mkdir(Right, "").await;
+    let long = format!("{}.flac", "a long title ".repeat(12));
+    rig.file(Left, &long, b"bytes").await;
+    let steps = vec![rig.copy(Left, &long, false).await];
+
+    let (events, started) = rig.start(steps).await;
+    wait_until_async(WAIT, "the refused-name question", || {
+        !events.conflicts.lock_ignore_poison().is_empty()
+    })
+    .await;
+    let asked = events.conflicts.lock_ignore_poison()[0].conflict_id;
+    (rig, events, OperationId::from_wire(started.operation_id), asked)
+}
+
+/// A name the destination refuses is asked about in a run too, by a PART of it: the
+/// answer names the run, and has to reach the part waiting on it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_answer_about_a_refused_name_reaches_the_part_that_asked() {
+    let (rig, events, id, asked) = asking_about_a_refused_name().await;
+
+    let outcome = rig
+        .engine
+        .resolve_write_conflict(&id, asked, ConflictResolution::Skip, false);
+
+    assert_eq!(outcome, ConflictResolutionOutcome::Resolved);
+    settled(&events).await;
+    assert_eq!(
+        events.complete.lock_ignore_poison().len(),
+        1,
+        "the run goes on without it"
+    );
+    assert_eq!(done_count(&events), 0);
+}
+
+/// And so does a cancel, or the run waits for good and holds both drives' lanes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cancel_ends_a_run_asking_about_a_refused_name() {
+    let (rig, events, id, _) = asking_about_a_refused_name().await;
+
+    rig.engine.cancel_write_operation(&id, false);
+
+    settled(&events).await;
+    assert_eq!(events.cancelled.lock_ignore_poison().len(), 1);
+    assert!(events.complete.lock_ignore_poison().is_empty());
 }
