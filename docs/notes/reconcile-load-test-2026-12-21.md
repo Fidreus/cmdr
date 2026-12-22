@@ -23,9 +23,9 @@ healthy local subtrees, and is that disk throttling, CPU scheduling, or both? Ca
   reads slow) and `projects-git/vdavid/infra` (37.7% of 151), plus package caches (`.bun`, `.npm`, `.cargo/registry`,
   `uv`, `pnpm/store`) and an Xcode SDK.
 
-So the relative-baseline fix is the right direction: both mechanisms raise the latency of every read in the walk at
-once, which a baseline absorbs and an absolute allowance can't. Raising the walk's QoS would remove most of the CPU
-half, but it trades away "yield to the UI" (`crates/cmdr-fs/src/thread_qos/mod.rs`), and it doesn't help the disk half.
+A relative baseline absorbs only the CPU half (§ "Replaying candidate policies"). Raising the walk's QoS would remove
+most of the CPU half, but it trades away "yield to the UI" (`crates/cmdr-fs/src/thread_qos/mod.rs`), and it doesn't help
+the disk half.
 
 ## Method
 
@@ -86,11 +86,31 @@ Same-directory pairs (joined by path):
 
 ## What this means for the design
 
-- **A relative baseline handles both halves.** CPU starvation and device contention both lift every read in the walk
-  together, and both land on cache-warm and cold directories alike.
+- **A relative baseline handles CPU starvation, but not disk contention.** Starvation lifts the median (0.16 to 1.20
+  ms); a write flood barely moves it (0.16 to 0.37 ms) while p99 goes from 2.8 to 38 ms, because only cache-missing
+  reads pay. Those cluster in particular subtrees, which then look pathological next to their neighbors.
 - **The 15 s timeout fires on healthy disks under load.** It hit the same 200,000-entry directory in C2 (`Utility`) and
   D2 (`UserInitiated`); the 2026-07-20 idle run already took 11 s on a 200,000-entry fixture. A big directory under load
   plus a fixed cap is a false "hung" verdict waiting to happen, so the timeout question in #1894 is real.
-- **The incident's 0.7–3.6 s reads fit the C2 tail.** p99.9 reached ~200 ms and 19 reads went past a second in nine
-  minutes, under a CPU-plus-I/O mix like a cargo build plus agents.
+- **The incident's severity was not reproduced.** Its slow reads averaged 0.7–3.6 s; ours mostly averaged 50–430 ms at
+  the trip (`Library/pnpm/store` in C2, at 1.4 s, is the exception). The same subtrees tripped, from milder reads.
 - **Not measured**: thermal state, P/E-core placement of the reader, and a cold-cache run without the write flood.
+
+## Replaying candidate policies
+
+The dumps, replayed offline through the `CostBudget` rule with one part changed at a time. Trips on healthy subtrees, as
+B1 / C2 (both phases) / D2; A1, B2, and C1 had none under any policy:
+
+- Shipped (20 ms fixed allowance): 1 / 9 / 4
+- Slow also needs 50× the rolling median of cost over allowance (last 2,000 reads): 1 / 0 / 3
+- The same at 125×: 0 / 0 / 2
+- Subtree's slow share also needs 4× the walk's rolling slow share: 1 / 4 / 3
+- Fixed allowance 100 ms: 0 / 0 / 1
+- Fixed allowance 250 ms, 500 ms, or 1 s: 0 / 0 / 0
+
+Re-reading helps too: of the 713 slow directories in C2's tripped subtrees, 7 were slow in A1, and 42 of the 644 that D2
+also read were slow there, under a different load.
+
+Limits: a refused subtree's remaining directories were never read, so the replay can't see them, and no run contained a
+truly pathological subtree. The phone mount from the 2026-07-21 calibration listed 92 directories in 0.02 s in A1. Its
+reads then took 0.7–4.4 s each, so 250 ms would still have caught it.
