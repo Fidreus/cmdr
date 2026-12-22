@@ -80,6 +80,16 @@ func (r Result) String() string {
 // records nothing; it takes the access times as they stand, so a unit whose last use
 // nobody has recorded counts from its last known read.
 func Run(targetDir string, now time.Time, dryRun bool) Result {
+	return run(targetDir, now, dryRun, false)
+}
+
+// RunNow is a Run that passes over every profile dir, however recent its last pass. After
+// it, LastUses knows of everything cargo used until now.
+func RunNow(targetDir string, now time.Time) Result {
+	return run(targetDir, now, false, true)
+}
+
+func run(targetDir string, now time.Time, dryRun, again bool) Result {
 	var res Result
 	if !dryRun && !readsMoveAccessTime(targetDir) {
 		// Without this a unit in daily use looks idle, so only what needs no last use goes.
@@ -87,7 +97,7 @@ func Run(targetDir string, now time.Time, dryRun bool) Result {
 	}
 	judgeUnits := len(res.Problems) == 0
 	for _, dir := range profileDirs(targetDir) {
-		if !dryRun && passedRecently(dir, now) {
+		if !dryRun && !again && passedRecently(dir, now) {
 			continue
 		}
 		if err := pruneProfileDir(dir, now, dryRun, judgeUnits, &res); err != nil {

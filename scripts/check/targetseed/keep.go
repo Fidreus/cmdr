@@ -2,6 +2,7 @@ package targetseed
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -78,7 +79,8 @@ func (s *Seeder) prepare(taken, next string) (manifest, []seedUnit, error) {
 	if err != nil {
 		return m, nil, err
 	}
-	targetprune.Run(filepath.Join(taken, "target"), s.now(), false)
+	// Another pass however recent the last one: that one ran BEFORE the last lanes did.
+	targetprune.RunNow(filepath.Join(taken, "target"), s.now())
 	units, err := s.assemble(filepath.Join(taken, "target"), filepath.Join(next, "target"), thirdParty)
 	if err != nil {
 		return m, nil, err
@@ -211,8 +213,10 @@ type seedUnit struct {
 	// rel is the unit's place in a `target/`.
 	rel string
 	// role is what the unit builds and in which profile dir, whatever its generation.
-	role    string
-	used    time.Time
+	role string
+	used time.Time
+	// built is when cargo finished it.
+	built   time.Time
 	files   int
 	bytes   int64
 	rewrite []string
@@ -298,6 +302,9 @@ func listUnits(dir, profile string, thirdParty map[string]bool) []candidate {
 
 // inspect reads one unit. It's out when cargo didn't finish it, or when a build script's
 // output names a path in a checkout outside `target/`, which would tie it to that checkout.
+//
+// ❌ It never opens the fingerprint file itself: reading it is how the prune knows cargo used
+// a unit, so one read here makes every unit in the seed look used, the superseded ones too.
 func (s *Seeder) inspect(from string, c candidate, paths *regexp.Regexp) (seedUnit, bool, error) {
 	u := seedUnit{rel: c.rel, used: c.used}
 	dir := filepath.Join(from, c.rel)
@@ -310,8 +317,9 @@ func (s *Seeder) inspect(from string, c candidate, paths *regexp.Regexp) (seedUn
 	if err != nil {
 		return u, false, err
 	}
+	u.built = info.ModTime()
 	if u.used.IsZero() {
-		u.used = info.ModTime()
+		u.used = u.built
 	}
 	content, err := os.ReadFile(fingerprint + ".json")
 	if err != nil {
@@ -333,13 +341,14 @@ func (s *Seeder) inspect(from string, c candidate, paths *regexp.Regexp) (seedUn
 		if err != nil || d.IsDir() {
 			return err
 		}
+		ofCargo := filepath.Dir(path) == filepath.Dir(fingerprint)
 		info, err := d.Info()
 		if err != nil {
 			return err
 		}
 		u.files++
 		u.bytes += info.Size()
-		if noRun != nil || !info.Mode().IsRegular() {
+		if noRun != nil || ofCargo || !info.Mode().IsRegular() {
 			return nil
 		}
 		names, elsewhere, err := s.namesACheckout(path, paths)
@@ -382,14 +391,14 @@ func directives(output []byte) []byte {
 	return kept
 }
 
-// fitUnderCap deletes the units unused for longest until the rest fits. Cargo rebuilds one
-// it misses, so this can only cost time.
+// fitUnderCap deletes units until the rest fits, in `evictionOrder`. Cargo rebuilds one it
+// misses, plus everything that depends on it, so this can only cost time.
 func (s *Seeder) fitUnderCap(units []seedUnit) ([]seedUnit, error) {
 	var total int64
 	for _, u := range units {
 		total += u.bytes
 	}
-	slices.SortFunc(units, func(a, b seedUnit) int { return a.used.Compare(b.used) })
+	evictionOrder(units)
 	for len(units) > 0 && total > s.MaxBytes {
 		if err := os.RemoveAll(units[0].path); err != nil {
 			return nil, err
@@ -398,6 +407,42 @@ func (s *Seeder) fitUnderCap(units []seedUnit) ([]seedUnit, error) {
 		units = units[1:]
 	}
 	return units, nil
+}
+
+// evictionOrder sorts the units the next worktree misses least first: superseded ones (a unit
+// of the same role was used later), then, of the ones the last lanes left alone, the older
+// builds of a role before the newest, and last, in the same order, what those lanes used.
+// Two live versions of a crate can share a role, so a role alone never outranks a use.
+func evictionOrder(units []seedUnit) {
+	newestUse, newestBuild := map[string]time.Time{}, map[string]time.Time{}
+	var lastUse time.Time
+	for _, u := range units {
+		if u.used.After(lastUse) {
+			lastUse = u.used
+		}
+		switch use := newestUse[u.role]; {
+		case u.used.After(use):
+			newestUse[u.role], newestBuild[u.role] = u.used, u.built
+		case u.used.Equal(use) && u.built.After(newestBuild[u.role]):
+			newestBuild[u.role] = u.built
+		}
+	}
+	group := func(u seedUnit) int {
+		if u.used.Before(newestUse[u.role]) {
+			return 0
+		}
+		rank := 1
+		if u.used.Equal(lastUse) {
+			rank = 3
+		}
+		if u.built.Before(newestBuild[u.role]) {
+			return rank
+		}
+		return rank + 1
+	}
+	slices.SortFunc(units, func(a, b seedUnit) int {
+		return cmp.Or(cmp.Compare(group(a), group(b)), a.used.Compare(b.used), a.built.Compare(b.built))
+	})
 }
 
 func describe(m *manifest, units []seedUnit) {

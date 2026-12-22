@@ -963,6 +963,8 @@ pinned cargo.
   holds.
 - **At most one pass an hour per profile dir**, and a pass stats one file for each unit nothing rebuilt: 4.4 s for the
   first over 20k units, 0.2 s after (load ~25). Reading every unit in full each time took two minutes on a busy disk.
+- ❌ **Don't read through a `target/`** (`grep -r`, a content scan): it marks every unit as used, and the superseded
+  ones then stay another four days. Stat files, or read a clone.
 - `incremental/` isn't touched: its names carry rustc's own hash, and David's daily `cargo-sweep` job drops the dirs
   untouched for four days. That job's other passes find nothing in the current layout (cargo-sweep 0.8.0).
 
