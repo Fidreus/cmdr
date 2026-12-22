@@ -39,5 +39,7 @@ fresh checkout's mtimes are all newer than the seeded fingerprints, so a seed ca
 to end, the same day: a worktree from `new-worktree.sh` (seeded in 0.8 s) ran `pnpm check clippy-linux` in 47 s.
 (Seeding now happens in the lane's first run, not here; the numbers hold for either.)
 
-Resetting unchanged files' mtimes to the main clone's would make the workspace crates fresh too, but the host `target/`
-clone has the same trait, so if that's ever done, it belongs in one place serving both.
+❌ Don't reset unchanged files' mtimes to the main clone's to make the workspace crates fresh, here or for the host
+`target/`: its artifacts name the main clone by absolute path, so tests would read the main clone's fixtures and clippy
+would miss config edits, both silently. Evidence: `docs/notes/check-cpu-contention.md` § "Restoring the main clone's
+mtimes is unsafe, and saves little".

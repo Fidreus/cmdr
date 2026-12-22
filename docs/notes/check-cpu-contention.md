@@ -203,6 +203,20 @@ seconds) and `rustdoc` 2 min 14 s (270 CPU seconds). So about 40% was contention
 - **32 third-party crates rebuild**: nothing runs the lanes in the main clone, so its `target/` last held their
   artifacts on 2026-12-18, before `Cargo.lock` moved.
 
-On a warm tree the same edit rechecks 9 crates in 25 s (the workspace pass, load ~12). Getting there takes both halves:
-the lanes built at `main`'s HEAD in the main clone, and unchanged files given the main clone's mtimes at creation.
-Either one alone gains little, since 17 of the 42 crates had changed since those artifacts.
+The first is cheap and the second isn't. With current artifacts and every `.rs` file freshly touched (the same tree on a
+quiet Mac, load 3-6, 8 jobs), `clippy` took 35 s (workspace 21 s, shipped app 14 s) and the test build 40 s, because the
+incremental caches still apply. So most of the slow first run is the old artifacts, plus contention.
+
+### Restoring the main clone's mtimes is unsafe, and saves little
+
+The tempting fix, giving each unchanged file the main clone's mtime so cargo sees the clone as fresh, was rejected on
+2026-12-22. Rebuilding every workspace crate is what makes the clone correct, since its artifacts name the main clone by
+absolute path:
+
+- **Tests read the main clone.** `env!("CARGO_MANIFEST_DIR")` is compiled in (nine crates use it), and cargo called such
+  a unit fresh in another directory: a test in the copy read the main clone's fixture, not its own edited one.
+- **Clippy watches the main clone's config.** Each clippy unit tracks the root `Cargo.toml` and `clippy.toml` by
+  absolute path, so a stricter `clippy.toml` in the copy changed nothing until a source file did.
+
+Both are silent false greens (reproduced on a one-crate workspace, cargo 1.100.1). Leaving those units out would leave
+clippy no gain at all, and the test build only the crates that cost 38% of its unit time, none on its longest path.
