@@ -5,12 +5,13 @@ use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
 use super::{CompareSide, ContentVerdict, compare_files, shares_one_pipe};
+use crate::app_path;
 use crate::rt::Runtime;
 use crate::volume::{BackendKind, StreamLength, Volume};
 
 #[path = "content_compare_test/scripted.rs"]
 mod scripted;
-use scripted::{ReadScript, ScriptedVolume, Seen, path};
+use scripted::{ReadScript, ScriptedVolume, Seen};
 
 fn runtime() -> Runtime {
     tokio::runtime::Handle::current()
@@ -40,8 +41,8 @@ async fn compare_cancelling(
     let left: Arc<dyn Volume> = Arc::clone(left) as Arc<dyn Volume>;
     let right: Arc<dyn Volume> = Arc::clone(right) as Arc<dyn Volume>;
     let verdict = compare_files(
-        (&left, &path("/a")),
-        (&right, &path("/b")),
+        (&left, app_path!("/a")),
+        (&right, app_path!("/b")),
         expected,
         &runtime(),
         cancel,

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::app_path;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::{TestDir, wait_until, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
@@ -19,7 +19,7 @@ use crate::event_sinks::{CollectorEventSink, OperationEventSink};
 use crate::host::testing::pane_order_host;
 use crate::state::ConflictResolutionResponse;
 use crate::test_support::placeholder_conflict;
-use crate::testing::{RegisteredOperation, TestOperations, app_paths_of};
+use crate::testing::{RegisteredOperation, TestOperations, app_path_of, app_paths_of};
 use crate::types::{ConflictResolution, VolumeCopyConfig, WriteConflictEvent, WriteOperationConfig};
 
 const PATIENCE: Duration = Duration::from_secs(10);
@@ -153,12 +153,11 @@ async fn slow_volume(bytes: &[u8]) -> Arc<InMemoryVolume> {
 }
 
 async fn filled(volume: InMemoryVolume, bytes: &[u8]) -> Arc<InMemoryVolume> {
-    volume.create_file(&app("/a.txt"), bytes).await.expect("a test file");
+    volume
+        .create_file(app_path!("/a.txt"), bytes)
+        .await
+        .expect("a test file");
     Arc::new(volume)
-}
-
-fn app(text: &str) -> AppPathBuf {
-    AppPathBuf::from_text(text).expect("a test path")
 }
 
 /// Parks `op` on a clash between `/a.txt` on two volumes, the engine's to compare.
@@ -170,7 +169,7 @@ fn park(
 ) -> (ConflictId, oneshot::Receiver<ConflictResolutionResponse>) {
     let file = |volume: &Arc<InMemoryVolume>| ClashFile {
         volume: Arc::clone(volume) as Arc<dyn Volume>,
-        path: app("/a.txt"),
+        path: app_path!("/a.txt").to_owned(),
     };
     let files = ClashFiles {
         source: file(source),
@@ -262,7 +261,9 @@ async fn a_side_that_cant_be_read_is_named_and_can_be_tried_again() {
         }
     );
 
-    dst.create_file(&app("/a.txt"), b"same bytes").await.expect("it's back");
+    dst.create_file(app_path!("/a.txt"), b"same bytes")
+        .await
+        .expect("it's back");
     assert!(engine.retry_conflict_compare(op.id(), clash));
     assert_eq!(verdicts(&engine, 2).await[1].verdict, ConflictCompareVerdict::Same);
 }
@@ -618,7 +619,7 @@ async fn volume_prompt(
         ..VolumeCopyConfig::default()
     };
     let sources = app_paths_of([from]);
-    let into = crate::wire_paths::engine_app(into).expect("a test path");
+    let into = app_path_of(into);
     let copy = crate::copy_volumes_with_progress(
         events,
         "op-volumes",
@@ -713,9 +714,12 @@ async fn a_host_with_no_local_disk_offers_nothing() {
     let (source, destination) = (volume_with("a", b"same").await, volume_with("b", b"same").await);
     let engine = TestOperations::new();
     engine.volumes().without_local_disk();
-    destination.create_directory(&app("/into")).await.expect("a folder");
     destination
-        .create_file(&app("/into/a.txt"), b"same")
+        .create_directory(app_path!("/into"))
+        .await
+        .expect("a folder");
+    destination
+        .create_file(app_path!("/into/a.txt"), b"same")
         .await
         .expect("a file");
     let prompt = volume_prompt(

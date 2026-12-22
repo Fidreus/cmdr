@@ -9,15 +9,11 @@ use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
+use crate::app_path;
 use crate::app_path::{AppPath, AppPathBuf};
 use crate::entry::FileEntry;
 use crate::ignore_poison::IgnorePoison;
 use crate::volume::{BackendKind, LaneKey, ListingProgress, StreamLength, Volume, VolumeError, VolumeReadStream};
-
-/// The app path spelled `text`.
-pub(super) fn path(text: &str) -> AppPathBuf {
-    AppPathBuf::from_text(text).expect("a test path")
-}
 
 /// What a scripted read does.
 #[derive(Default, Clone)]
@@ -72,7 +68,7 @@ pub(super) struct ScriptedVolume {
 impl ScriptedVolume {
     pub(super) fn new() -> Self {
         Self {
-            root: path("/"),
+            root: app_path!("/").to_owned(),
             backend: BackendKind::Local,
             ops: 32,
             device: "one device",
