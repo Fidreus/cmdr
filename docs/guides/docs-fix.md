@@ -6,6 +6,8 @@ minute of tool time from start to finish, the edit aside.
 1. **Make a light worktree**: `~/.claude/scripts/new-worktree.sh --light <slug>`. It's the checkout and a branch, with
    no `node_modules` or `target/`. Work inside the path it prints.
 2. **Edit**, then run `./scripts/check-docs.sh`. It formats what you changed and runs every check a docs edit can break.
+   ❌ Don't skip it, not even for one line: nothing else formats here before the push, and one unformatted doc turns a
+   land red (2026-12-22).
 3. **Commit.**
 4. **Land**: `./scripts/land.sh`. It sees the change is docs-only, opens the PR, waits for one short CI run, and puts it
    on `main`.
