@@ -55,6 +55,10 @@
   "@transfer.changedDuringMove": {
     "sourceHash": "b446f54"
   },
+  "transfer.unprovenDuringMove": "有 {countText} {count, plural, other {个项目}}仍留在 {scope, select, manyFolders {{folderName} 等源文件夹} other {{folderName}}} 中：Cmdr 无法判断移动过程中有没有发生改动。",
+  "@transfer.unprovenDuringMove": {
+    "sourceHash": "192fa4f"
+  },
   "transfer.durabilityUnconfirmed": "Cmdr 无法确认拷贝的文件是否已完整写入 {volumeName}。如果驱动器被拔下过或者正在出故障，请先检查这些文件，再放心使用。",
   "@transfer.durabilityUnconfirmed": {
     "sourceHash": "48f67b4"

@@ -55,6 +55,10 @@
   "@transfer.changedDuringMove": {
     "sourceHash": "b446f54"
   },
+  "transfer.unprovenDuringMove": "{count, plural, one {{countText} елемент залишається} few {{countText} елементи залишаються} many {{countText} елементів залишаються} other {{countText} елемента залишаються}} {scope, select, manyFolders {у папці «{folderName}» та інших вихідних папках} other {у папці «{folderName}»}}: Cmdr не вдалося визначити, чи {count, plural, one {змінився елемент} few {змінилися елементи} many {змінилися елементи} other {змінилися елементи}} під час переміщення.",
+  "@transfer.unprovenDuringMove": {
+    "sourceHash": "192fa4f"
+  },
   "transfer.durabilityUnconfirmed": "Cmdr не вдалося підтвердити, що копії повністю записано на диск «{volumeName}». Якщо диск відʼєднали або він виходить з ладу, перевірте копії, перш ніж на них покладатися.",
   "@transfer.durabilityUnconfirmed": {
     "sourceHash": "48f67b4"

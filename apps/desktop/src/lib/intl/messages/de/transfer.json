@@ -55,6 +55,10 @@
   "@transfer.changedDuringMove": {
     "sourceHash": "b446f54"
   },
+  "transfer.unprovenDuringMove": "{countText} {count, plural, one {Objekt} other {Objekte}} {count, plural, one {bleibt} other {bleiben}} in {scope, select, manyFolders {{folderName} und weiteren Quellordnern} other {{folderName}}}: Cmdr konnte nicht feststellen, ob {count, plural, one {das Objekt während des Bewegens geändert wurde} other {die Objekte während des Bewegens geändert wurden}}.",
+  "@transfer.unprovenDuringMove": {
+    "sourceHash": "192fa4f"
+  },
   "transfer.durabilityUnconfirmed": "Cmdr konnte nicht bestätigen, dass die Kopien vollständig auf {volumeName} geschrieben sind. Falls das Laufwerk abgezogen wurde oder Probleme macht, prüfe die Kopien, bevor du dich darauf verlässt.",
   "@transfer.durabilityUnconfirmed": {
     "sourceHash": "48f67b4"

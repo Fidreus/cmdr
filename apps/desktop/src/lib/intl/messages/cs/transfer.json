@@ -55,6 +55,10 @@
   "@transfer.changedDuringMove": {
     "sourceHash": "b446f54"
   },
+  "transfer.unprovenDuringMove": "{count, plural, one {{countText} položka zůstává} few {{countText} položky zůstávají} many {{countText} položky zůstává} other {{countText} položek zůstává}} {scope, select, manyFolders {ve složce {folderName} a dalších zdrojových složkách} other {ve složce {folderName}}}: Cmdr nemohl zjistit, jestli se {count, plural, one {položka během přesunu změnila} few {položky během přesunu změnily} many {položky během přesunu změnily} other {položky během přesunu změnily}}.",
+  "@transfer.unprovenDuringMove": {
+    "sourceHash": "192fa4f"
+  },
   "transfer.durabilityUnconfirmed": "Cmdr nedostal potvrzení, že jsou kopie v umístění {volumeName} úplně zapsané. Pokud byl disk odpojen nebo selhává, zkontrolujte je, než se na ně budete spoléhat.",
   "@transfer.durabilityUnconfirmed": {
     "sourceHash": "48f67b4"

@@ -55,6 +55,10 @@
   "@transfer.changedDuringMove": {
     "sourceHash": "b446f54"
   },
+  "transfer.unprovenDuringMove": "{countText} {count, plural, one {élément reste} many {éléments restent} other {éléments restent}} dans {scope, select, manyFolders {{folderName} et d’autres dossiers source} other {{folderName}}} : Cmdr n’a pas pu déterminer si {count, plural, one {cet élément avait changé} many {ces éléments avaient changé} other {ces éléments avaient changé}} pendant le déplacement.",
+  "@transfer.unprovenDuringMove": {
+    "sourceHash": "192fa4f"
+  },
   "transfer.durabilityUnconfirmed": "Cmdr n’a pas pu confirmer que les copies soient entièrement écrites sur {volumeName}. Si le disque a été débranché ou est défaillant, vérifiez les copies avant de vous y fier.",
   "@transfer.durabilityUnconfirmed": {
     "sourceHash": "48f67b4"

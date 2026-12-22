@@ -43,6 +43,10 @@
   "@transfer.appearedDuringMove": {
     "sourceHash": "62f0a33"
   },
+  "transfer.unprovenDuringMove": "{count, plural, one {{countText} elemento se queda} many {{countText} elementos se quedan} other {{countText} elementos se quedan}} en {scope, select, manyFolders {{folderName} y en otras carpetas de origen} other {{folderName}}}: Cmdr no pudo saber si {count, plural, one {el elemento cambió} many {los elementos cambiaron} other {los elementos cambiaron}} mientras se movían los archivos.",
+  "@transfer.unprovenDuringMove": {
+    "sourceHash": "7473449"
+  },
   "transfer.durabilityUnconfirmed": "Cmdr no pudo confirmar que las copias se escribieran por completo en {volumeName}. Si la unidad se desconectó o está dando problemas, compruébalas antes de fiarte de ellas.",
   "@transfer.durabilityUnconfirmed": {
     "sourceHash": "04d0f3d"

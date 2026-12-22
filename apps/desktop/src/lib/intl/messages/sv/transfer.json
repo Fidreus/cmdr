@@ -55,6 +55,10 @@
   "@transfer.changedDuringMove": {
     "sourceHash": "b446f54"
   },
+  "transfer.unprovenDuringMove": "{countText} {count, plural, one {objekt} other {objekt}} blir kvar i {scope, select, manyFolders {{folderName} och andra källmappar} other {{folderName}}}: Cmdr kunde inte avgöra om {count, plural, one {objektet} other {objekten}} ändrades under flytten.",
+  "@transfer.unprovenDuringMove": {
+    "sourceHash": "192fa4f"
+  },
   "transfer.durabilityUnconfirmed": "Cmdr kunde inte bekräfta att kopiorna är helt skrivna på {volumeName}. Om enheten kopplades ur eller håller på att gå sönder, kontrollera kopiorna innan du litar på dem.",
   "@transfer.durabilityUnconfirmed": {
     "sourceHash": "48f67b4"

@@ -55,6 +55,10 @@
   "@transfer.changedDuringMove": {
     "sourceHash": "b446f54"
   },
+  "transfer.unprovenDuringMove": "有 {countText} {count, plural, other {個項目}}仍留在 {scope, select, manyFolders {{folderName} 等來源資料夾} other {{folderName}}} 中：Cmdr 無法判斷移動過程中有沒有發生更動。",
+  "@transfer.unprovenDuringMove": {
+    "sourceHash": "192fa4f"
+  },
   "transfer.durabilityUnconfirmed": "Cmdr 無法確認副本已完整寫入 {volumeName}。如果磁碟機曾被拔掉，或可能快壞了，請先檢查這些副本，確認沒問題再使用。",
   "@transfer.durabilityUnconfirmed": {
     "sourceHash": "48f67b4"

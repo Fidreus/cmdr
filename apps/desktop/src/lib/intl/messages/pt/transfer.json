@@ -55,6 +55,10 @@
   "@transfer.changedDuringMove": {
     "sourceHash": "b446f54"
   },
+  "transfer.unprovenDuringMove": "{count, plural, one {{countText} item continua} many {{countText} itens continuam} other {{countText} itens continuam}} em {scope, select, manyFolders {{folderName} e em outras pastas de origem} other {{folderName}}}: o Cmdr não conseguiu saber se {count, plural, one {o item mudou} many {os itens mudaram} other {os itens mudaram}} durante a movimentação.",
+  "@transfer.unprovenDuringMove": {
+    "sourceHash": "192fa4f"
+  },
   "transfer.durabilityUnconfirmed": "O Cmdr não conseguiu confirmar que as cópias foram totalmente gravadas no disco {volumeName}. Se o disco foi desconectado ou está com problemas, confira as cópias antes de contar com elas.",
   "@transfer.durabilityUnconfirmed": {
     "sourceHash": "48f67b4"
