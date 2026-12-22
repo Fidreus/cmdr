@@ -165,14 +165,11 @@ jobs:
 
       # The shard's part of the scope as a nextest filterset, without the list's `builder` entries (the
       # runner lacks what they need; the Windows builder runs them). `none` skips the build and the run.
-      # The scope goes into the report, so the ratchet knows which crates this run says nothing about.
       - name: Pick this shard's tests
         id: pick
         env:
           SHARD: ${{ matrix.shard }}
         run: |
-          mkdir -p target/nextest/windows-baseline
-          echo "${CMDR_RUST_TEST_SCOPE:-all}" >target/nextest/windows-baseline/scope.txt
           filter="$(go -C scripts/windows-test-baseline run . ratchet -filter -shard "$SHARD" -scope "${CMDR_RUST_TEST_SCOPE:-all}" | tr -d '\r')"
           if [ -z "$filter" ]; then
             echo "::error::The ratchet printed no filter for the $SHARD shard."
@@ -244,6 +241,14 @@ jobs:
             echo "::error title=nextest stopped before a full run::exit $code (not a test failure: a binary nextest couldn't list, a bad filterset, or a setup error), so there's no complete report to hold against the list. The log above says which."
             exit 1
           fi
+
+      # Beside the report, so the ratchet knows which crates this run says nothing about. ❌ Not before the
+      # cache restore: on a partial match (any `Cargo.lock` or manifest change) rust-cache deletes every
+      # loose file under `target/`, and the verdict then refuses a run with no scope.
+      - name: Record the scope beside the report
+        run: |
+          mkdir -p target/nextest/windows-baseline
+          echo "${CMDR_RUST_TEST_SCOPE:-all}" >target/nextest/windows-baseline/scope.txt
 
       # The scope always, and the JUnit report when the shard had something to run; the ratchet refuses
       # a report that's missing for any other reason.
