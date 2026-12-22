@@ -515,6 +515,9 @@ async fn prompt_duplicate_source(
         comparing: false,
     });
     let conflict_id = event.conflict_id;
+    if state.withdraw_question_if_stopped() {
+        return Err(EditError::Cancelled);
+    }
     state.announce_human_wait(context.events);
     context.events.emit_conflict(event);
     let response = rx.await.map_err(|_| EditError::Cancelled)?;

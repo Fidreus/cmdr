@@ -160,6 +160,9 @@ fn prompt_archive_conflict(
     });
 
     let conflict_id = event.conflict_id;
+    if state.withdraw_question_if_stopped() {
+        return Err(EditError::Cancelled);
+    }
     events.emit_conflict(event);
 
     // Blocking recv: the planner runs on the blocking pool (like the local-FS Stop

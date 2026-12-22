@@ -184,6 +184,10 @@ fn arm_and_emit(
 ) -> ConflictId {
     let event = state.conflict_slot.arm(tx, |conflict_id| item.prompt(conflict_id));
     let conflict_id = event.conflict_id;
+    // The caller's wait then reads the dropped sender as the cancel it is.
+    if state.withdraw_question_if_stopped() {
+        return conflict_id;
+    }
     log::info!(
         "refused name: {} can't be stored at the destination ({:?}); asking",
         LogPrivate::path(&item.dest_path),

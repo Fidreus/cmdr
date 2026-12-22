@@ -525,6 +525,19 @@ impl WriteOperationState {
         self.stop_work.is_cancelled() || self.intent.is_cancelled()
     }
 
+    /// Takes back a question just armed on `conflict_slot` when the operation has
+    /// stopped meanwhile. ❗ Call it right after arming, before the emit: a stop that
+    /// landed while the prompt's facts were gathered emptied a slot nothing was in
+    /// yet, so the waiter would park for good. A stop writes its intent before it
+    /// empties the slot, so one of the two always sees the other.
+    pub(crate) fn withdraw_question_if_stopped(&self) -> bool {
+        let stopped = self.work_stopped();
+        if stopped {
+            self.conflict_slot.abandon();
+        }
+        stopped
+    }
+
     /// Starts the FAILURE DRAIN: the concurrent copy driver's answer to its
     /// first failed task. Fires [`stop_work`](Self::stop_work) and nothing a
     /// person's stop would also say: the intent stays `Running`, so the

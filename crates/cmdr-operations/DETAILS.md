@@ -711,6 +711,10 @@ on screen over a copy that has stopped. Two pieces close that, and both live on 
   Stop-mode dispatchers (`conflict.rs`, `transfer/volume/conflict.rs`) right after `arm` and right after the answer
   lands. ❌ Arm first, then announce, then prompt: a surface can answer synchronously from inside `emit_conflict`, and
   an announcement after the emit would describe a wait that is already over.
+- **Whoever arms the conflict slot asks `state.withdraw_question_if_stopped()` next, before the emit.** A cancel empties
+  the slot, but the prompt's facts take round trips (stats, entry kinds, a mount lookup), and a cancel landing among
+  them empties a slot nothing is in yet: the operation then parked for good, holding its lanes, since a second cancel is
+  not a valid transition. Pinned by `src/transfer/volume/conflict_cancel_tests.rs`.
 - **A pause needs no announcement**, because a pause changes the registry snapshot's `LifecycleStatus` and
   `operations-changed` carries that to every window on its own. A clash leaves the operation `Running`, which is exactly
   why it needs a voice.

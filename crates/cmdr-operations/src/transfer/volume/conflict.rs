@@ -417,6 +417,10 @@ async fn decide_volume_conflict(
                     comparing: false,
                 });
 
+            if state.withdraw_question_if_stopped() {
+                return Err(cancelled_at(dest_app));
+            }
+
             // Say that the operation has parked on a person, before the prompt
             // goes out and while the slot is armed. A concurrent copy usually
             // has other tasks still emitting, but a serial one (MTP, a
@@ -847,6 +851,11 @@ mod tests;
 #[cfg(test)]
 #[path = "conflict_conditional_tests.rs"]
 mod conditional_tests;
+
+/// A cancel that lands before the question is up.
+#[cfg(test)]
+#[path = "conflict_cancel_tests.rs"]
+mod cancel_tests;
 
 /// A blanket policy never replaces one KIND of entry with another.
 #[cfg(test)]
