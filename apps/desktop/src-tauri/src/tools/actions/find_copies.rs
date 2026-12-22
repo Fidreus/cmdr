@@ -22,7 +22,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::rt::Runtime as FsRuntime;
 use cmdr_fs::volume::{Volume, VolumeError};
 use cmdr_sync::content::compare_content;
@@ -35,7 +35,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::same_file::{Kin, Sameness, Seen, kin, sameness};
 use super::{ToolError, ToolResult, fit_to_result_budget};
-use crate::file_system::volume::manager::get_volume_manager;
+use crate::file_system::volume::manager::{app_path_routes_over_its_parent, get_volume_manager};
 use crate::location::Location;
 use crate::location::miss::{LocationMissResult, MissToken, volume_not_connected};
 use crate::location::resolve::{LocationInput, ResolvedLocation, VolumeFacts, resolve};
@@ -445,6 +445,19 @@ impl FileAnswer {
     }
 }
 
+/// The volume that reads the bytes of the file at `path`. ❗ An archive's own path stays on the
+/// volume holding it: `resolve` answers it as the folder a pane enters, which has no bytes to
+/// compare. Only a place a route serves (inside an archive, a repo's `.git` trees) goes through
+/// its route.
+async fn reader_of(volume_id: &str, path: &AppPath) -> Option<Arc<dyn Volume>> {
+    let manager = get_volume_manager();
+    if app_path_routes_over_its_parent(path) {
+        manager.resolve(volume_id, path).await.volume
+    } else {
+        manager.get(volume_id)
+    }
+}
+
 /// The original a call names, or the answer that stands in for its row.
 async fn place_original(
     facts: &VolumeFacts,
@@ -474,11 +487,7 @@ async fn place_original(
     let Ok(path) = crate::commands::wire_path::read_on_volume(&resolved.location.path) else {
         return Err(missed(MissToken::NotFound, "That isn't a file path Cmdr can read."));
     };
-    let Some(volume) = get_volume_manager()
-        .resolve(&resolved.location.volume_id, &path)
-        .await
-        .volume
-    else {
+    let Some(volume) = reader_of(&resolved.location.volume_id, &path).await else {
         return Err(missed(
             MissToken::Unreachable,
             "That volume isn't answering right now. It may have been disconnected.",
@@ -609,11 +618,7 @@ impl Run<'_> {
         let Ok(app_path) = crate::commands::wire_path::read_on_volume(&resolved.location.path) else {
             return Placed::Unreadable;
         };
-        match get_volume_manager()
-            .resolve(&resolved.location.volume_id, &app_path)
-            .await
-            .volume
-        {
+        match reader_of(&resolved.location.volume_id, &app_path).await {
             Some(volume) => Placed::Candidate(Candidate {
                 kin: kin(self.facts, original, &resolved.location),
                 location: resolved.location,

@@ -311,6 +311,59 @@ async fn a_hard_link_is_the_same_file_and_never_a_copy() {
     assert_eq!(answer["sameFile"], json!([{ "volumeId": disk.id, "path": linked }]));
 }
 
+/// A real zip holding one entry, `notes.txt`.
+fn zip_bytes() -> Vec<u8> {
+    use std::io::Write as _;
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    zip.start_file("notes.txt", zip::write::SimpleFileOptions::default())
+        .expect("an entry");
+    zip.write_all(INVOICE).expect("its bytes");
+    zip.finish().expect("a zip").into_inner()
+}
+
+/// A zip (and an Office file is one) is browsed like a folder, but on its disk it's one file
+/// with bytes like any other.
+#[tokio::test]
+async fn an_archive_file_is_proved_by_its_own_bytes() {
+    let disk = Folder::new("archive");
+    let bytes = zip_bytes();
+    let mut near_miss = bytes.clone();
+    *near_miss.last_mut().expect("bytes") ^= 1;
+    for extension in ["zip", "xlsx"] {
+        let asked = disk.write(&format!("export.{extension}"), &bytes);
+        let copy = disk.write(&format!("export (1).{extension}"), &bytes);
+        let other = disk.write(&format!("other.{extension}"), &near_miss);
+
+        let answer = answer_for(vec![disk.fact()], &asked, vec![copy.clone(), other]).await;
+
+        assert_eq!(answer["status"], "checked", "{answer}");
+        assert_eq!(answer["size"], bytes.len());
+        assert_eq!(answer["copies"], json!([{ "volumeId": disk.id, "path": copy }]));
+        assert_eq!(answer["sameSizeDifferent"], 1);
+    }
+}
+
+/// A place inside an archive still reads through the archive, and a folder that only looks like
+/// one is still a folder.
+#[tokio::test]
+async fn an_entry_inside_an_archive_is_still_a_file_of_its_own() {
+    let disk = Folder::new("inside-archive");
+    disk.write("export.zip", &zip_bytes());
+    let extracted = disk.write("notes.txt", INVOICE);
+    let entry = disk.path("export.zip/notes.txt");
+
+    let answer = answer_for(vec![disk.fact()], &entry, vec![extracted.clone()]).await;
+    assert_eq!(
+        answer["copies"],
+        json!([{ "volumeId": disk.id, "path": extracted }]),
+        "{answer}"
+    );
+
+    std::fs::create_dir(disk.dir.join("photos.zip")).expect("a folder");
+    let folder = answer_for(vec![disk.fact()], &disk.path("photos.zip"), Vec::new()).await;
+    assert_eq!(folder["status"], "notAFile");
+}
+
 /// A volume that tells names apart by their bytes can hold both forms as two files, and then
 /// each is a real copy of the other.
 #[tokio::test]

@@ -747,6 +747,9 @@ tool-result JSON the model reads.
       here until both GUIDs are known: the safe mistake.
     - Not covered: one file through two protocols (SMB and SFTP, or a phone over MTP and ADB), hard links on a volume with
       no node ids, and two `copies` rows that are one file as each other.
+  - **An archive file is a file** (`reader_of`): a `.zip` or `.xlsx` path reads its own bytes on the volume holding it,
+    original and candidate alike. `VolumeManager::resolve` alone answers it as the folder a pane enters, which read as
+    `notAFile`. A place INSIDE an archive still reads through it.
   - **❗ A copy must keep the bytes.** The search's system tier stays on (it holds `.Trash` and the caches), recycle
     folders (``, `#recycle`, `$RECYCLE.BIN`, …) are excluded on top, and a symlink on a local disk isn't a copy
     (its bytes are its target's: trashing the target breaks it). Remote backends aren't asked (their metadata read
