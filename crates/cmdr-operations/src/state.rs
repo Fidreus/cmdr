@@ -88,7 +88,7 @@ pub struct WriteOperationState {
     /// The operation's "Skip all" for names the destination refuses, latched
     /// by the first such answer (`refused_name.rs`). Its own latch, apart from
     /// the clash one: a refused name is no clash.
-    pub(crate) refused_names: RefusedNames,
+    pub(crate) refused_names: Arc<RefusedNames>,
     /// Which names this transfer's destination refuses, resolved once as it
     /// starts (`name_rules.rs::DestinationNames`), so the engine refuses one
     /// before any write instead of letting the driver strip or rewrite it.
@@ -380,7 +380,7 @@ impl WriteOperationState {
             progress_interval,
             conflict_slot: Arc::new(ConflictSlot::new(Arc::clone(&human_wait))),
             conflict_dispatch_lock: tokio::sync::Mutex::new(()),
-            refused_names: RefusedNames::default(),
+            refused_names: Arc::default(),
             destination_names: crate::name_rules::DestinationNames::default(),
             sources_gone: SourcesGoneSlot::default(),
             locked_sources: LockedSourcesSlot::new(Arc::clone(&human_wait)),

@@ -2875,12 +2875,12 @@ and the run goes on.
 **Why**: a state carries its journal (through its `OpScope`) and the per-transfer facts the drivers read off it: the
 journal volumes, the destination's name rules (resolved once), the entries placed, the policy cell. A run copies both
 ways, so one state can't hold one direction's facts for both. A part SHARES what a person or the engine reaches the run
-through by id: the intent cell, the pause gate, the conflict slot, the outage wait, the human-wait clock, the target
-binding, and child cancel tokens of the run's. So Pause and Cancel on the run's row reach whichever part is running at
-its own boundaries, and a part's failure drain stays inside the part. ❌ Never a conflict slot of the part's own: a
-run's policies are Skip and Overwrite only, so no clash prompts, but a refused name asks whatever the policy (§ "A name
-the destination refuses"), and with its own slot neither an answer nor a cancel reached it. Pinned by
-`synchronize/control_tests.rs`.
+through by id: the intent cell, the pause gate, the conflict slot, a "Skip all" about refused names, the outage wait,
+the human-wait clock, the target binding, and child cancel tokens of the run's. So Pause and Cancel on the run's row
+reach whichever part is running at its own boundaries, and a part's failure drain stays inside the part. ❌ Never a
+conflict slot of the part's own: a run's policies are Skip and Overwrite only, so no clash prompts, but a refused name
+asks whatever the policy (§ "A name the destination refuses"), and with its own slot neither an answer nor a cancel
+reached it. Pinned by `synchronize/control_tests.rs`.
 
 **Decision: a run journals no row of its own; each kind of work journals as the ordinary operation it is.** **Why**: the
 rollback planner picks a row's inverse from its operation's KIND (`cmdr-operation-log`'s `action_table.rs`), so one

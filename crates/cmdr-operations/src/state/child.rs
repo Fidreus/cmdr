@@ -8,9 +8,9 @@
 //! (the journal volumes, the destination's name rules, the entries placed), so a
 //! part takes a fresh state. What it SHARES with the run is everything a person
 //! or the engine reaches the run through by id: its intent, its pause gate, its
-//! conflict slot, its outage wait, the human-wait clock, its target binding, and a cancel that
-//! reaches the part's backends. So a click on the run stops or parks whichever
-//! part is running, at the part's own boundaries.
+//! conflict slot, a "Skip all" about refused names, its outage wait, the human-wait
+//! clock, its target binding, and a cancel that reaches the part's backends. So a click
+//! on the run stops or parks whichever part is running, at the part's own boundaries.
 
 use std::sync::Arc;
 
@@ -33,12 +33,14 @@ impl WriteOperationState {
     /// stays inside the part, so the run decides what a failed part means. The
     /// conflict slot is the parent's: a synchronize run asks about no clash (Skip or
     /// Overwrite only), but a name the destination refuses is asked about whatever
-    /// the policy, and an answer or a cancel only knows the run's id.
+    /// the policy, and an answer or a cancel only knows the run's id. A "Skip all"
+    /// there holds for the parts still to come, so its latch is the parent's too.
     pub(crate) fn child_of(parent: &WriteOperationState) -> Self {
         let mut child = Self::scoped(parent.progress_interval, Arc::new(parent.scope().sibling()));
         child.intent = parent.intent.clone();
         child.human_wait = Arc::clone(&parent.human_wait);
         child.conflict_slot = Arc::clone(&parent.conflict_slot);
+        child.refused_names = Arc::clone(&parent.refused_names);
         child.locked_sources = LockedSourcesSlot::new(Arc::clone(&parent.human_wait));
         child.pause_gate = Arc::clone(&parent.pause_gate);
         child.outage = Arc::clone(&parent.outage);

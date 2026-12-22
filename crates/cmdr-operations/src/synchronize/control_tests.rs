@@ -12,6 +12,7 @@ use cmdr_operation_log::types::OperationId;
 
 use super::SyncSide::{Left, Right};
 use super::test_support::{Rig, WAIT, in_memory, settled};
+use super::{SyncSide, SyncStep};
 use crate::event_sinks::CollectorEventSink;
 use crate::transfer::volume::FaultyVolume;
 use crate::types::{ConflictId, ConflictResolution, ConflictResolutionOutcome, SourceItemOutcome};
@@ -20,7 +21,7 @@ const ITEMS: usize = 6;
 
 /// A run of `ITEMS` copies, each in a folder of its own (so each is its own
 /// batch) from a left volume whose every read takes a while.
-async fn slow_rig() -> (Rig, Vec<super::SyncStep>) {
+async fn slow_rig() -> (Rig, Vec<SyncStep>) {
     let rig = Rig::with(
         in_memory("Left").with_read_chunk_delay(Duration::from_millis(150)),
         in_memory("Right"),
@@ -106,15 +107,28 @@ async fn a_pause_parks_the_run_and_a_resume_finishes_it() {
     assert_eq!(done_count(&events), ITEMS);
 }
 
+/// Puts an empty `side` in the rig that refuses to land a name too long for an encrypted
+/// share (a fixture still gets one).
+async fn refuse_long_names(rig: &mut Rig, side: SyncSide) {
+    let (id, name) = match side {
+        Left => ("left", "Left"),
+        Right => ("right", "Right"),
+    };
+    let share: Arc<dyn Volume> = FaultyVolume::wrapping(Arc::new(in_memory(name)))
+        .refusing_names_longer_than(MAX_SCRATCH_NAME_BYTES)
+        .arc();
+    rig.engine.volumes().register(id, Arc::clone(&share));
+    match side {
+        Left => rig.left = share,
+        Right => rig.right = share,
+    }
+    rig.mkdir(side, "").await;
+}
+
 /// A run copying one file whose name the destination refuses, once its question is up.
 async fn asking_about_a_refused_name() -> (Rig, Arc<CollectorEventSink>, OperationId, ConflictId) {
     let mut rig = Rig::mem_mem().await;
-    let share: Arc<dyn Volume> = FaultyVolume::wrapping(Arc::new(in_memory("Right")))
-        .refusing_names_longer_than(MAX_SCRATCH_NAME_BYTES)
-        .arc();
-    rig.engine.volumes().register("right", Arc::clone(&share));
-    rig.right = share;
-    rig.mkdir(Right, "").await;
+    refuse_long_names(&mut rig, Right).await;
     let long = format!("{}.flac", "a long title ".repeat(12));
     rig.file(Left, &long, b"bytes").await;
     let steps = vec![rig.copy(Left, &long, false).await];
@@ -158,4 +172,80 @@ async fn a_cancel_ends_a_run_asking_about_a_refused_name() {
     settled(&events).await;
     assert_eq!(events.cancelled.lock_ignore_poison().len(), 1);
     assert!(events.complete.lock_ignore_poison().is_empty());
+}
+
+/// Two parts of one run, each with a name its destination refuses: one copy to the right,
+/// then one to the left.
+async fn refused_both_ways() -> (Rig, Vec<SyncStep>) {
+    let mut rig = Rig::mem_mem().await;
+    refuse_long_names(&mut rig, Left).await;
+    refuse_long_names(&mut rig, Right).await;
+    let long = |side: &str| format!("{side} {}.flac", "a long title ".repeat(12));
+    rig.file(Left, &long("left"), b"bytes").await;
+    rig.file(Right, &long("right"), b"bytes").await;
+    let steps = vec![
+        rig.copy(Left, &long("left"), false).await,
+        rig.copy(Right, &long("right"), false).await,
+    ];
+    (rig, steps)
+}
+
+/// Waits for the run's `count`th question.
+async fn question(events: &CollectorEventSink, count: usize) -> ConflictId {
+    wait_until_async(WAIT, "the refused-name question", || {
+        events.conflicts.lock_ignore_poison().len() >= count
+    })
+    .await;
+    events.conflicts.lock_ignore_poison()[count - 1].conflict_id
+}
+
+/// The run is one operation to the person, whatever parts it's made of, so their "Skip all"
+/// holds for the parts still to come.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn skip_all_about_a_refused_name_holds_for_the_whole_run() {
+    let (rig, steps) = refused_both_ways().await;
+    let (events, started) = rig.start(steps).await;
+    let id = OperationId::from_wire(started.operation_id);
+    let asked = question(&events, 1).await;
+
+    let outcome = rig
+        .engine
+        .resolve_write_conflict(&id, asked, ConflictResolution::Skip, true);
+
+    assert_eq!(outcome, ConflictResolutionOutcome::Resolved);
+    settled(&events).await;
+    assert_eq!(events.conflicts.lock_ignore_poison().len(), 1, "asked once");
+    assert_eq!(events.complete.lock_ignore_poison().len(), 1);
+}
+
+/// Two parts' questions are two questions: a second click on the first one, landing once
+/// the next part asks its own, decides nothing there.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_late_answer_to_one_part_never_decides_the_next_parts_question() {
+    let (rig, steps) = refused_both_ways().await;
+    let (events, started) = rig.start(steps).await;
+    let id = OperationId::from_wire(started.operation_id);
+    let skip = |asked| {
+        rig.engine
+            .resolve_write_conflict(&id, asked, ConflictResolution::Skip, false)
+    };
+    let first = question(&events, 1).await;
+    assert_eq!(skip(first), ConflictResolutionOutcome::Resolved);
+    let second = question(&events, 2).await;
+
+    assert_eq!(skip(first), ConflictResolutionOutcome::StaleAnswer);
+
+    let pending = rig.engine.pending_write_conflict(&id).expect("still asking");
+    assert_eq!(pending.conflict_id, second);
+    assert_eq!(pending.operation_id, id.to_string(), "it names the run");
+    assert_eq!(skip(second), ConflictResolutionOutcome::Resolved);
+    settled(&events).await;
+    let answered: Vec<ConflictId> = events
+        .conflicts_resolved
+        .lock_ignore_poison()
+        .iter()
+        .map(|e| e.conflict_id)
+        .collect();
+    assert_eq!(answered, [first, second], "each taken down once");
+    assert_eq!(events.complete.lock_ignore_poison().len(), 1);
 }
