@@ -3016,11 +3016,12 @@ filesystem pick never did.
 only on a host with no published asset. **Why**: the source build runs ~3 min and dominated this check on any machine
 without the tool, which in CI meant every single run: rust-cache's save step is
 `post-if: success() || CACHE_ON_FAILURE`, so while the check was failing the job saved no cache at all, and every run
-rebuilt the tool (and the whole Tauri tree) before failing again. CI now passes `cache-on-failure: true`, and the
-download costs ~2 s. The sha256 pins carry exactly the weight `--version --locked` carries for a `cargo install`: this
-binary gets executed, so an asset that changed underneath us must fail loudly rather than run. The installed binary's
-`--version` is verified rather than assumed from presence, because a stale local cargo-about harvests license files by
-its own rules and hands David a diff CI can't reproduce.
+rebuilt the tool (and the whole Tauri tree) before failing again. The download costs ~2 s. `cargo-nextest` and
+`cargo-machete` install the same way (`tool-install.go`, `desktop-rust-cargo-machete.go`), for the same reason. The
+sha256 pins carry exactly the weight `--version --locked` carries for a `cargo install`: this binary gets executed, so
+an asset that changed underneath us must fail loudly rather than run. The installed binary's `--version` is verified
+rather than assumed from presence, because a stale local cargo-about harvests license files by its own rules and hands
+David a diff CI can't reproduce.
 
 **Decision**: `cargo-udeps` runs on a dated nightly pinned in `desktop-rust-cargo-udeps.go`, not on floating `+nightly`.
 **Why**: udeps needs nightly, but a floating one makes an unrelated upstream lint change break the scheduled "Slow

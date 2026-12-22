@@ -10,8 +10,6 @@ func pinToPrint(flags *cliFlags) (string, bool) {
 		return checks.NightlyToolchain(), true // cargo-udeps's nightly
 	case flags.printCargoModules:
 		return checks.CargoModulesVersion(), true // module-cycles's cargo-modules
-	case flags.printNextest:
-		return checks.NextestVersion, true // every nextest lane's cargo-nextest
 	case flags.printCargoFuzz:
 		return checks.CargoFuzzVersion(), true // the fuzz lane's cargo-fuzz
 	}

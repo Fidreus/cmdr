@@ -1,8 +1,7 @@
 name: Windows Rust setup
 description: >-
   Readies a hosted Windows runner for a cargo build: cargo's home on the local disk, the pinned toolchain, and
-  rust-cache keyed on the build profiles and the nextest pin. Run it right after the checkout, and before
-  `Swatinem/rust-cache`.
+  rust-cache keyed on the build profiles. Run it right after the checkout, and before `Swatinem/rust-cache`.
 
 # One action, so the lanes and the `ci-upkeep.yml` jobs that write their caches can't drift apart: rust-cache hashes
 # the `CARGO*`/`RUST*` environment into its key. `docs/tooling/ci.md` § Windows lane.
@@ -43,17 +42,12 @@ runs:
         echo "RUSTUP_TOOLCHAIN=$channel" >>"$GITHUB_ENV"
         RUSTUP_TOOLCHAIN="$channel" rustc -vV
 
-    # As in `pinned-rust-toolchain`: rust-cache never hashes the root manifest, so without this a `[profile.*]` edit
-    # keeps every key, and each hit rebuilds every dependency until `Cargo.lock` changes. The nextest pin is in it for
-    # the same reason: the entry holds the built binary (~7 min to compile).
-    - name: Key rust-cache on the build profiles and the nextest pin
+    # As in `pinned-rust-toolchain`, which says why it's a file and why there: rust-cache never hashes the root
+    # manifest, so without this a `[profile.*]` edit keeps every key, and each hit rebuilds every dependency until
+    # `Cargo.lock` changes.
+    - name: Key rust-cache on the build profiles
       shell: bash
       run: |
-        nextest=$(sed -n 's/^const NextestVersion = "\(.*\)"$/\1/p' scripts/check/checks/tool-install.go)
-        if [ -z "$nextest" ]; then
-          echo "::error::Couldn't read the nextest pin from scripts/check/checks/tool-install.go."
-          exit 1
-        fi
-        hash=$({ awk '/^\[/ { p = /^\[profile/ } p' Cargo.toml; echo "$nextest"; } | sha256sum | cut -c1-16)
-        echo "CARGO_CI_PROFILES_HASH=$hash" >>"$GITHUB_ENV"
-        echo "Cache key hash: $hash"
+        mkdir -p .git/rust-cache-key
+        awk '/^\[/ { p = /^\[profile/ } p' Cargo.toml >.git/rust-cache-key/rust-toolchain
+        echo "Profile tables hash: $(sha256sum <.git/rust-cache-key/rust-toolchain | cut -c1-16)"

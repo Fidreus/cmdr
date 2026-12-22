@@ -20,11 +20,6 @@ on:
 permissions:
   contents: read
 
-# The E2E Cargo + target cache saves from `main` only, like the Rust caches; a called workflow
-# doesn't inherit the caller's `env`, so this restates `ci.yml`'s `SAVE_RUST_CACHE`.
-env:
-  SAVE_RUST_CACHE: ${{ github.ref == 'refs/heads/main' }}
-
 jobs:
   # The lane is gated ONLY on change detection (in `ci.yml`), not on the Rust or Svelte lanes:
   # - Rust: independent. A Rust unit-test failure shouldn't skip e2e (and vice versa).
@@ -64,19 +59,19 @@ jobs:
           mkdir -p /tmp/cmdr-docker-cache/cargo /tmp/cmdr-docker-cache/target
           df -h /
 
-      # Restores main's entry on a PR (a PR can read its base branch's caches, never
-      # another PR's); `ci-upkeep.yml`'s `warm-e2e-linux-cache` keeps that entry alive. Restore and
-      # save are split so only `main` saves (the save step after the ownership reclaim):
-      # a ~1.2 GB entry per PR kept the repo over its 10 GB ceiling and evicted
-      # everything into cold builds (2026-10-20, PR #593). Same switch as the Rust caches.
+      # Restore only. `ci-upkeep.yml`'s `warm-e2e-linux-cache` is the entry's one writer, on `main`, whose
+      # caches every PR can read; a ~1.2 GB entry per PR kept the repo over its 10 GB ceiling and
+      # evicted everything into cold builds (2026-10-20, PR #593). Keyed on the root manifest and the
+      # toolchain too: a profile or compiler change rebuilds every dependency, and an exact hit on a
+      # `Cargo.lock`-only key would have hidden that from the job that saves. `restore-keys` still
+      # hands such a change the newest older entry.
       - name: Restore Cargo + target (via host bind mounts into Docker)
-        id: e2e-target-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             /tmp/cmdr-docker-cache/cargo
             /tmp/cmdr-docker-cache/target
-          key: ${{ runner.os }}-docker-e2e-${{ hashFiles('Cargo.lock') }}
+          key: ${{ runner.os }}-docker-e2e-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'rust-toolchain.toml') }}
           restore-keys: |
             ${{ runner.os }}-docker-e2e-
 
@@ -97,39 +92,16 @@ jobs:
           TARGET_VOLUME: /tmp/cmdr-docker-cache/target
           E2E_BASE_REGISTRY: ghcr.io/${{ github.repository_owner }}
 
-      # The Docker build runs as root, so it writes the bind-mounted cache dirs
-      # as root. The actions/cache post-step then runs as the runner user and
-      # `tar` can't read root-owned files — so the save failed (warning only,
-      # never fatal) on EVERY run since this cache was added, and the next run
-      # always restored nothing → a fully cold ~10-min Tauri build every time.
-      # Hand ownership back so the save step (and the artifact upload) can read
-      # them. `always()` so a half-built cache still saves on `main`.
-      - name: Reclaim cache dir ownership for the save step
-        if: always()
-        run: sudo chown -R "$(id -u):$(id -g)" /tmp/cmdr-docker-cache
-
-      # `main` only (`SAVE_RUST_CACHE`), and not on an exact hit, which has nothing new.
-      # The paths and key must match the restore step above and `warm-e2e-linux-cache`.
-      - name: Save Cargo + target
-        if: >-
-          !cancelled() && env.SAVE_RUST_CACHE == 'true' && steps.e2e-target-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            /tmp/cmdr-docker-cache/cargo
-            /tmp/cmdr-docker-cache/target
-          key: ${{ steps.e2e-target-cache.outputs.cache-primary-key }}
-
       # The binary and the triple marker `e2e-linux.sh --test-only` reads, at the same paths
       # under the test jobs' target dir. `--no-bundle` leaves nothing else the app needs beside
       # it (the frontend is embedded). An artifact keeps the file mode, so it stays executable.
       - name: Collect the app binary
         run: |
           triple=$(cat /tmp/cmdr-docker-cache/target/.linux-target)
-          mkdir -p "$RUNNER_TEMP/e2e-app/$triple/e2e"
+          mkdir -p "$RUNNER_TEMP/e2e-app/$triple/e2e-light"
           cp /tmp/cmdr-docker-cache/target/.linux-target "$RUNNER_TEMP/e2e-app/"
-          cp "/tmp/cmdr-docker-cache/target/$triple/e2e/Cmdr" "$RUNNER_TEMP/e2e-app/$triple/e2e/"
-          ls -la "$RUNNER_TEMP/e2e-app/$triple/e2e"
+          cp "/tmp/cmdr-docker-cache/target/$triple/e2e-light/Cmdr" "$RUNNER_TEMP/e2e-app/$triple/e2e-light/"
+          ls -la "$RUNNER_TEMP/e2e-app/$triple/e2e-light"
 
       - name: Upload the app binary
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -170,7 +142,7 @@ jobs:
       # The artifact round trip doesn't promise the mode bit everywhere; the script refuses a
       # binary it can't run, so set it rather than learn that from a red slice.
       - name: Make the app binary executable
-        run: chmod +x /tmp/cmdr-docker-cache/target/*/e2e/Cmdr
+        run: chmod +x /tmp/cmdr-docker-cache/target/*/e2e-light/Cmdr
 
       - name: Log in to the container registry
         env:

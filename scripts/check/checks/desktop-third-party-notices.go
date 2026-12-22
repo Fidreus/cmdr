@@ -23,13 +23,6 @@ import (
 // tracked upstream as open #316 (and #327). Re-check once #316 closes.
 const cargoAboutVersion = "0.9.1"
 
-// cargoAboutAsset is one host's prebuilt release tarball, plus the sha256 of
-// that tarball.
-type cargoAboutAsset struct {
-	triple string
-	sha256 string
-}
-
 // cargoAboutAssets maps `GOOS/GOARCH` to the upstream prebuilt binary for it.
 // Fetching one takes ~2 s where `cargo install` spends ~3 min building from
 // source, and that build is nearly the entire cost of this check on any machine
@@ -44,7 +37,7 @@ type cargoAboutAsset struct {
 //
 // A host with no entry falls back to building from source; 0.9.1 publishes no
 // `x86_64-apple-darwin` asset.
-var cargoAboutAssets = map[string]cargoAboutAsset{
+var cargoAboutAssets = map[string]releaseAsset{
 	"darwin/arm64": {"aarch64-apple-darwin", "6a38fe166d17a674269d4373256c0b6bd93acc2553e12de0517cb9ecc73c9c02"},
 	"linux/amd64":  {"x86_64-unknown-linux-musl", "c0e7dc6f5d74b0beec5c0053d39ab24514c717d19acd91886907a22457ea9e98"},
 	"linux/arm64":  {"aarch64-unknown-linux-musl", "d13ff19fedb566f859831c0b71c22120e7c598c7753d5f1018dd7353c6ced02a"},
@@ -453,7 +446,7 @@ func cargoBinDir() (string, error) {
 }
 
 // downloadCargoAbout installs the pinned prebuilt binary for this host.
-func downloadCargoAbout(asset cargoAboutAsset, binDir string) error {
+func downloadCargoAbout(asset releaseAsset, binDir string) error {
 	url := fmt.Sprintf(
 		"https://github.com/EmbarkStudios/cargo-about/releases/download/%s/cargo-about-%s-%s.tar.gz",
 		cargoAboutVersion, cargoAboutVersion, asset.triple)

@@ -60,7 +60,7 @@ type cliFlags struct {
 	docsGraph         bool   // render the doc-discoverability tree (rooted at AGENTS.md) and exit
 	printNightly      bool   // print the pinned nightly toolchain (used by CI) and exit
 	printCargoModules bool   // print the pinned cargo-modules version (used by CI) and exit
-	printNextest      bool   // print the pinned cargo-nextest version (used by CI) and exit
+	installNextest    bool   // install the pinned cargo-nextest (used by CI) and exit
 	printCargoFuzz    bool   // print the pinned cargo-fuzz version (used by CI) and exit
 	// print the CMDR_RUST_TEST_SCOPE value for the change since this ref ("-": paths on stdin) and exit
 	printRustTestScope string
@@ -318,7 +318,7 @@ func parseFlags(args []string) (*cliFlags, error) {
 		docsGraph         = fs.Bool("docs-graph", false, "Render the doc-discoverability tree (CLAUDE.md / DETAILS.md / docs, rooted at AGENTS.md) and exit")
 		printNightly      = fs.Bool("print-nightly", false, "Print the pinned nightly toolchain cargo-udeps runs on, and exit")
 		printCargoModules = fs.Bool("print-cargo-modules-version", false, "Print the pinned cargo-modules version module-cycles runs on, and exit")
-		printNextest      = fs.Bool("print-nextest-version", false, "Print the pinned cargo-nextest version the test lanes run on, and exit")
+		installNextest    = fs.Bool("install-nextest", false, "Install the pinned cargo-nextest the test lanes run on, unless it's there, and exit")
 		printCargoFuzz    = fs.Bool("print-cargo-fuzz-version", false, "Print the pinned cargo-fuzz version the fuzz lane runs on, and exit")
 		printRustScope    = fs.String("print-rust-test-scope", "", "Print the Rust test scope (CMDR_RUST_TEST_SCOPE) for the change since this ref, or for the paths on stdin with -, and exit")
 		printHostArgs     = fs.Bool("print-host-cargo-args", false, "Print the package selection and features every host cargo lane passes, one argument per line, and exit")
@@ -377,7 +377,7 @@ func parseFlags(args []string) (*cliFlags, error) {
 		docsGraph:          *docsGraph,
 		printNightly:       *printNightly,
 		printCargoModules:  *printCargoModules,
-		printNextest:       *printNextest,
+		installNextest:     *installNextest,
 		printCargoFuzz:     *printCargoFuzz,
 		printRustTestScope: *printRustScope,
 		printHostCargoArgs: *printHostArgs,
@@ -702,7 +702,7 @@ func showUsage() {
 	fmt.Println("    --docs-graph             Render the doc-discoverability tree (rooted at AGENTS.md) and exit")
 	fmt.Println("    --print-nightly          Print the pinned nightly toolchain cargo-udeps runs on, and exit")
 	fmt.Println("    --print-cargo-modules-version  Print the pinned cargo-modules version module-cycles runs on, and exit")
-	fmt.Println("    --print-nextest-version  Print the pinned cargo-nextest version the test lanes run on, and exit")
+	fmt.Println("    --install-nextest        Install the pinned cargo-nextest the test lanes run on, unless it's there, and exit")
 	fmt.Println("    --print-cargo-fuzz-version  Print the pinned cargo-fuzz version the fuzz lane runs on, and exit")
 	fmt.Println("    --print-rust-test-scope REF  Print which crates' Rust tests the change since REF can affect (- reads paths from stdin), and exit")
 	fmt.Println("    --print-host-cargo-args  Print the package selection and features every host cargo lane passes, one per line, and exit")
