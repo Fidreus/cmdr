@@ -2157,7 +2157,9 @@ takes 4 GB, the others 0.8–1.3).
   shrink-wrap never sees a partial picture.
 - **The build scripts and proc macros are built first, and a failure there fails the check.** cargo-modules' loader
   ignores a failed build, and a crate analyzed without its build script's cfgs loses every module gated on them, which
-  would read as tangles gone.
+  would read as tangles gone. On CI's Linux host, some third-party build scripts can't cross-compile their C++ for the
+  macOS target and no graph holds those crates, so there it fails only when a member's own build script didn't run
+  (`membersWithoutBuildScriptRun`, read from cargo's JSON messages).
 - **Machine-wide, not per worktree**: the key is content only, and the main clone never runs checks, so a cache in
   `node_modules/.cache` would start every worktree stale. An unused graph goes after 14 days.
 - **CI reads it too**, but only gains if the workflow restores and saves the dir. `--fresh` measures everything.

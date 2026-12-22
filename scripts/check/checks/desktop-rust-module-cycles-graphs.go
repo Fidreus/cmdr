@@ -1,8 +1,10 @@
 package checks
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -422,16 +424,64 @@ func runCargoModules(rootDir, pkg string) (string, error) {
 // finds them fresh. It also closes a silent hole: that loader IGNORES a failed build, and
 // a crate analyzed without its build script's cfgs loses every module gated on them, which
 // reads as fewer tangles.
+//
+// On a Mac any failure is one. CI's Linux host can't cross-compile the C++ some third-party
+// build scripts want for the macOS target, and no graph holds those crates (`--no-externs`),
+// so there the question is the one that matters: did every member's own build script run?
 func buildModuleGraphPrerequisites(rootDir string) error {
 	cmd := exec.Command("cargo", "check", "--quiet", "--workspace", "--target", moduleCyclesTarget,
-		"--keep-going", "--compile-time-deps", "--all-targets", "-Zunstable-options")
+		"--keep-going", "--compile-time-deps", "--all-targets", "-Zunstable-options", "--message-format=json")
 	cmd.Dir = rootDir
 	// Lets the pinned stable cargo take `--compile-time-deps`, as rust-analyzer does.
 	cmd.Env = withCargoJobs(append(os.Environ(), "__CARGO_TEST_CHANNEL_OVERRIDE_DO_NOT_USE_THIS=nightly"), 4)
-	if output, err := RunCommand(cmd, true); err != nil {
-		return fmt.Errorf("the build scripts and proc macros the module graphs need don't build\n%s", indentOutput(output))
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	err := cmd.Run()
+	if err == nil {
+		return nil
 	}
-	return nil
+	if runtime.GOOS != "darwin" {
+		crates, graphErr := loadRustCrateGraph(rootDir)
+		if graphErr != nil {
+			return graphErr
+		}
+		scripted := map[string]string{}
+		for name, dir := range crates.dirs {
+			if fileExists(filepath.Join(rootDir, dir, "build.rs")) {
+				scripted[name] = filepath.Join(rootDir, dir)
+			}
+		}
+		missing := membersWithoutBuildScriptRun(stdout.Bytes(), scripted)
+		if len(missing) == 0 {
+			return nil
+		}
+		err = fmt.Errorf("%w; no build script run for %s", err, strings.Join(missing, ", "))
+	}
+	return fmt.Errorf("the build scripts and proc macros the module graphs need don't build (%w)\n%s", err, indentOutput(stderr.String()))
+}
+
+// membersWithoutBuildScriptRun names the members (name to absolute dir) whose build script
+// cargo's JSON messages don't report as run, sorted.
+func membersWithoutBuildScriptRun(messages []byte, members map[string]string) []string {
+	ran := map[string]bool{}
+	for _, line := range bytes.Split(messages, []byte("\n")) {
+		var message struct {
+			Reason    string `json:"reason"`
+			PackageID string `json:"package_id"`
+		}
+		if json.Unmarshal(line, &message) != nil || message.Reason != "build-script-executed" {
+			continue
+		}
+		dir, _, _ := strings.Cut(strings.TrimPrefix(message.PackageID, "path+file://"), "#")
+		ran[dir] = true
+	}
+	var missing []string
+	for _, name := range sortedKeys(members) {
+		if !ran[filepath.ToSlash(members[name])] {
+			missing = append(missing, name)
+		}
+	}
+	return missing
 }
 
 // moduleGraphWorkers bounds how many cargo-modules processes run at once. The app crate's

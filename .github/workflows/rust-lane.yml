@@ -100,6 +100,11 @@ jobs:
           CMDR_REQUIRE_LAYOUT_PIN=1 go test ./targetsweep/ -run '^TestCargoLayoutMatchesTheSweepsAssumptions$' -count=1
         working-directory: ./scripts/check
 
+      # The host `target/` prune leans on the same layout, and on cargo reading a unit's fingerprint.
+      - name: Check the target prune against this toolchain's cargo layout
+        run: CMDR_REQUIRE_LAYOUT_PIN=1 go test ./targetprune/ -count=1
+        working-directory: ./scripts/check
+
       # Pull requests only: the suite runs just the crates the PR can affect plus their
       # dependents (`scripts/check/checks/DETAILS.md` § "The Rust test scope"). A push, a
       # dispatch, and `run_all` never set it, so they test everything.

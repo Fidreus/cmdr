@@ -5,6 +5,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -299,5 +300,24 @@ func TestModuleGraphKeysOnTheRealTree(t *testing.T) {
 		if (before[pkg] != after[pkg]) != (pkg == "cmdr") {
 			t.Errorf("an app edit moved %s's key: %v", pkg, before[pkg] != after[pkg])
 		}
+	}
+}
+
+func TestMembersWithoutBuildScriptRun(t *testing.T) {
+	members := map[string]string{"cmdr": "/repo/apps/desktop/src-tauri", "cmdr-fs": "/repo/crates/cmdr-fs"}
+	app := `{"reason":"build-script-executed","package_id":"path+file:///repo/apps/desktop/src-tauri#cmdr@0.1.0"}`
+	lib := `{"reason":"build-script-executed","package_id":"path+file:///repo/crates/cmdr-fs#0.1.0"}`
+	thirdParty := `{"reason":"build-script-executed","package_id":"registry+https://github.com/rust-lang/crates.io-index#libc@0.2.0"}`
+	artifact := `{"reason":"compiler-artifact","package_id":"path+file:///repo/crates/cmdr-fs#0.1.0"}`
+
+	if got := membersWithoutBuildScriptRun([]byte(app+"\n"+lib+"\n"+thirdParty), members); len(got) != 0 {
+		t.Errorf("both ran, got %v", got)
+	}
+	// Compiling a member's build script isn't running it.
+	if got := membersWithoutBuildScriptRun([]byte(app+"\n"+artifact), members); !slices.Equal(got, []string{"cmdr-fs"}) {
+		t.Errorf("want cmdr-fs, got %v", got)
+	}
+	if got := membersWithoutBuildScriptRun(nil, members); len(got) != 2 {
+		t.Errorf("no messages means nothing ran, got %v", got)
 	}
 }
