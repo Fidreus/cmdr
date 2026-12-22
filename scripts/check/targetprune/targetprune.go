@@ -99,7 +99,7 @@ func Run(targetDir string, now time.Time, dryRun bool) Result {
 
 func passedRecently(dir string, now time.Time) bool {
 	info, err := os.Stat(filepath.Join(dir, stateFile))
-	return err == nil && now.Sub(info.ModTime()) < passInterval
+	return err == nil && info != nil && now.Sub(info.ModTime()) < passInterval
 }
 
 // profileDirs finds the dirs cargo builds a profile into (`debug`, `<triple>/release`,
@@ -546,5 +546,5 @@ func readsMoveAccessTime(dir string) bool {
 		return false
 	}
 	info, err := os.Lstat(probe.Name())
-	return err == nil && accessTime(info).After(info.ModTime())
+	return err == nil && info != nil && accessTime(info).After(info.ModTime())
 }
