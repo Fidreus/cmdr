@@ -1758,8 +1758,9 @@ them, transitively. A `cmdr-webdav` change then runs `cmdr-webdav`, the app, and
   declares `TakesRustTestScope`, which puts the crates in its fingerprint, so a later full run can't cache-hit on a
   partial green. `TestRustTestScopeLanesDeclareIt` holds every `runNextestLane` caller to the flag.
 - **Locally**, a branch-scoped `pnpm check` sets it from the merge base (`../DETAILS.md` § "Branch scoping").
-- **In CI**: the three Rust lanes set it on pull requests only, through `.github/actions/rust-test-scope` (base: the
-  merge commit's first parent; `docs/tooling/ci.md` § "Rust test scope in the Rust lanes").
+- **In CI**: the Linux, fixtures, macOS, and Windows Rust lanes set it on pull requests only, through
+  `.github/actions/rust-test-scope` (base: the merge commit's first parent; `docs/tooling/ci.md` § "Rust test scope in
+  the Rust lanes").
 - **Its trust gaps, and the backstop**: the scope assumes the base tree's untouched crates pass, but a landed GitHub
   merge makes a `main` tree no run tested, and the out-of-crate scan below can miss a read (a raw string, a literal with
   `{}` or a space, a `.join("a").join("b")` chain; both tree-walk reader rules exist because a read slipped past it).
@@ -1787,7 +1788,7 @@ What keeps the rule table honest (`rust-test-scope_test.go`):
 - `TestNoUnseenManifestDirHops` covers the scan's blind spot, a path climbed to with `.parent()` / `.ancestors()` /
   `.pop();` from `CARGO_MANIFEST_DIR`: each such file is listed in `rustScopeHopFiles` with why its read needs no rule.
 - `TestEveryRustFilterPathIsClassified`: every include path of ci.yml's Rust lane filters (`rust`, `rust-fixtures`,
-  `rust-macos`, anchors expanded; they decide whether the Rust lanes run at all) has a rule.
+  `rust-macos`, and `rust-windows`, anchors expanded; they decide whether the Rust lanes run at all) has a rule.
 - `TestRustScopeInputsAreInTheRustFilter`: the reverse. Every rule that tests something is in one of those filters, or a
   change to it alone runs no Rust lane. A known gap would sit in `rustFilterGaps` (empty: every gap the scope found is
   closed), and the test fails when one closes, so the entry goes.
