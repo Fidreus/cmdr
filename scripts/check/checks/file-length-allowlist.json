@@ -334,8 +334,8 @@
       "reason": "One merge level's create-list-decide-dispatch loop, kept together because every child decision reads the level's creation fact (fresh vs merged), the destination index built beside it, and the names the level already handed out (a source listing one name twice); the remaining helpers (`backend_create_directory_detects_collisions`, the resolver call) are already out in `landing.rs` and `merge_ctx.rs`. The `copy_leaf` arm that counts a `NoContent` child (a link or special file in a backup) as one skipped item belongs in that same dispatch, beside the other per-child outcomes. The refused-name walker half (a leaf's `LeafEnd::Refused`, `LeafPool::settle_refused`, `skip_if_folder_refused`) grew it past 1,000. The Mac-only leave-out (#314) filters the level's source listing right where it lands, beside the tree sort that reads it. The walk keeping its depth on the heap (#1541: `Walk`, `Frame`, `Level`, and the `ChildFolder` each level's end hands its parent) grew it to about 1,590; `LeafPool`, its leaves, and the refused-name half then moved to `merge_leaves.rs` (#1541), which left the walk and its per-child dispatch here."
     },
     "crates/cmdr-operations/src/transfer/volume/move_cross.rs": {
-      "lines": 816,
-      "reason": "One serial driver for the cross-volume move pipeline (staging, journaling, stall registration, source sweep). Its length is load-bearing why-comments on data-safety paths, which a split across files would scatter rather than shorten."
+      "lines": 902,
+      "reason": "One serial driver for the cross-volume move pipeline (staging, journaling, stall registration, source sweep). Its length is load-bearing why-comments on data-safety paths, which a split across files would scatter rather than shorten. The typed reason on each skip (#2210) and the look that leaves an agent's folder where a same-named one is (#2164) sit in the same per-source closure, since both decide whether the copy starts at all."
     },
     "crates/cmdr-operations/src/transfer/volume/move_same.rs": {
       "lines": 955,
