@@ -415,4 +415,5 @@ Its output is concise and CI-aligned: a check whose output runs past ~40 lines p
 path to the full text under `~/.local/share/check-runner/cmdr/output/` (read that file, or rerun with `-v` for
 everything). Per-check: `pnpm check <name>`. By group: `pnpm check rust` / `svelte`. Plain `pnpm check` runs what your
 branch can affect; `--all` runs everything. Fast pre-commit lane (~9 s, curated): `--fast`. Slow checks (E2E, Docker):
-`--only-slow`. See `AGENTS.md` § Checker script for when to run which.
+`--include-slow` adds the ones your branch can affect, `--only-slow` runs them all. See `AGENTS.md` § Checker script for
+when to run which.

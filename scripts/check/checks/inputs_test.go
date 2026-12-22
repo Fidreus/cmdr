@@ -435,6 +435,7 @@ var realTreeReadingTests = map[string][]string{
 	"TestTypographyNamedStylesMatchUtilitiesCSS":               {"apps/desktop/src/app-utilities.css"},
 	"TestRunnerCoreCoversWhatTheExecutorReaches":               {"scripts/check", "scripts/check/checks"},
 	"TestRustTestScopeLanesDeclareIt":                          {"scripts/check/checks"},
+	"TestBranchSubjectsAreInTheirChecksInputs":                 {"scripts/check/checks"},
 	"TestRunnerSourcesReachSharedHelpers":                      {"scripts/check/checks/common.go"},
 	"TestRunnerSourcesStayInTheirLane":                         {"scripts/check/checks/lock-poison.go"},
 	"TestRustInputsCoverEveryEmbeddedFile":                     {"Cargo.toml", "apps/desktop/src-tauri/src", "crates/cmdr-fs/src", "crates/fsevent-stream/src", "CHANGELOG.md"},
@@ -468,6 +469,7 @@ var realTreeReadingTests = map[string][]string{
 	"TestRustScopeReadersAreWorkspaceMembers":                      {"Cargo.toml", "crates/cmdr-fs/Cargo.toml"},
 	"TestTheBuiltRunnerIsNoChange":                                 {".gitignore"},
 	"TestRustTestScopeOnTheRealWorkspace":                          {"Cargo.toml", "crates/cmdr-webdav/Cargo.toml", "apps/desktop/src-tauri/Cargo.toml"},
+	"TestScopedRustdocOnTheRealWorkspace":                          {"Cargo.toml", "crates/cmdr-webdav/Cargo.toml", "apps/desktop/src-tauri/Cargo.toml"},
 	"TestSiblingToolDirsAreFingerprintedByTheirCheck":              {"scripts/check-a11y-contrast"},
 	"TestVendoredCreditsCoverOnlyFilesTheNoticesCheckFingerprints": {"scripts/check/checks/registry.go", "scripts/check/checks/third-party-vendored.json"},
 }

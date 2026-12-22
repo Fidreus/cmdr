@@ -497,15 +497,15 @@ func contains(files []string, want string) bool {
 // narrowed pass under the full key, and a later full run would trust it.
 func TestRustTestScopeLanesDeclareIt(t *testing.T) {
 	_, idx := runnerSourcesForTest(t)
-	const nextestLane = "scripts/check/checks/rust-test-build.go"
+	const scopeFile = "scripts/check/checks/rust-test-scope-env.go"
 	// These read the registry as data, and it names every check's `Run`.
 	registryReaders := map[string]bool{"ci-coverage": true, "workspace-member-coverage": true}
 	for _, def := range AllChecks {
 		if registryReaders[def.ID] {
 			continue
 		}
-		if reads := slices.Contains(idx.For(def.ID), nextestLane); reads != def.TakesRustTestScope {
-			t.Errorf("%s: reaches runNextestLane = %v, TakesRustTestScope = %v", def.ID, reads, def.TakesRustTestScope)
+		if reads := slices.Contains(idx.For(def.ID), scopeFile); reads != def.TakesRustTestScope {
+			t.Errorf("%s: reaches the Rust test scope = %v, TakesRustTestScope = %v", def.ID, reads, def.TakesRustTestScope)
 		}
 	}
 }

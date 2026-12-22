@@ -155,7 +155,8 @@ Always use **`pnpm check`** at the repo root (never raw `cargo` or `vitest`); it
 - **Per milestone and before landing: plain `pnpm check`**. It runs what your branch can break, Rust tests included, so
   green predicts CI. In a multi-agent effort the lead runs it once per batch: it loads the whole Mac. Its last lines say
   when a translator is due.
-- ❌ Not routinely: `--all` (every lane) or `--include-slow`; CI owns E2E.
+- `--include-slow` adds the slow lanes your branch can affect, E2E included; CI owns those, so not routinely. ❌ Nor
+  `--all`, which drops the scoping.
 
 Scope by name, tech (`rust`), or app (`desktop`). Docs: `scripts/check/CLAUDE.md`.
 

@@ -23,16 +23,17 @@ var fixtureBackendCrates = []string{"cmdr-smb", "cmdr-sftp", "cmdr-webdav", "cmd
 
 // isMilestoneRun reports whether this is the plain `pnpm check` (with or without
 // `--all` / `--include-slow`): nothing selected, no lane of its own, not CI. It's
-// the run that takes the `JoinsMilestoneRuns` lanes.
+// the run that takes the `JoinsMilestoneRuns` lanes. (`--only-slow` sets
+// `includeSlow` too, and is out by its own flag.)
 func isMilestoneRun(flags *cliFlags) bool {
 	return !flags.hasSelector() && !flags.fast && !flags.preRelease && !flags.onlySlow && !flags.ciMode
 }
 
-// wantsBranchScope reports whether the run narrows to the branch. Anything that
-// asks for more than the plain run (a selector, `--all`, `--include-slow`) gets
-// what it asked for.
+// wantsBranchScope reports whether the run narrows to the branch: the plain run and
+// `--include-slow`, which adds the slow lanes to it. A selector, `--only-slow`, and
+// `--all` get exactly what they asked for.
 func wantsBranchScope(flags *cliFlags) bool {
-	return isMilestoneRun(flags) && !flags.all && !flags.includeSlow
+	return isMilestoneRun(flags) && !flags.all
 }
 
 // addMilestoneLanes appends the lanes that join milestone runs although a lane
@@ -105,7 +106,9 @@ func scopeToBranch(rootDir string, flags *cliFlags, defs []checks.CheckDefinitio
 		fmt.Printf("Running every lane: %s\n", why)
 		return defs
 	}
-	defs, fixtures := splitFixtureLanes(defs, flags.withFixtures)
+	// `--include-slow` asks for the lanes that start Docker stacks (both E2E suites do).
+	defs, fixtures := splitFixtureLanes(defs, flags.withFixtures || flags.includeSlow)
+	defs, offBranch := splitOffBranchLanes(defs, change)
 	kept, dropped := dropUntouched(defs, change.touches)
 	if len(dropped) > 0 {
 		fmt.Printf("Scoped to this branch (%d changed %s): skipping %d %s it can't affect (--all runs them)\n",
@@ -114,6 +117,9 @@ func scopeToBranch(rootDir string, flags *cliFlags, defs []checks.CheckDefinitio
 		if !flags.quiet {
 			fmt.Printf("  %s\n", strings.Join(dropped, ", "))
 		}
+	}
+	if len(offBranch) > 0 {
+		fmt.Println(offBranchNotice(offBranch))
 	}
 	scope := scopeRustTests(rootDir, change, slices.Concat(kept, fixtures))
 	if slices.ContainsFunc(fixtures, func(d checks.CheckDefinition) bool { return change.touches(&d) }) {
@@ -137,6 +143,31 @@ func splitFixtureLanes(defs []checks.CheckDefinition, withFixtures bool) (rest, 
 		}
 	}
 	return rest, fixtures
+}
+
+// splitOffBranchLanes takes the `OffBranchRuns` lanes out of a scoped run, unless the
+// branch changed what one is about (`BranchSubject`). `left` holds those whose inputs
+// the branch does touch, for the run to name.
+func splitOffBranchLanes(defs []checks.CheckDefinition, change *branchChange) (rest, left []checks.CheckDefinition) {
+	for _, def := range defs {
+		switch {
+		case def.OffBranchRuns == "" || def.ChangesSubject(change.paths):
+			rest = append(rest, def)
+		case change.touches(&def):
+			left = append(left, def)
+		}
+	}
+	return rest, left
+}
+
+// offBranchNotice names the lanes a scoped run left out although the branch touches
+// their inputs, and where each runs, so its green doesn't read as covering them.
+func offBranchNotice(left []checks.CheckDefinition) string {
+	lanes := make([]string, len(left))
+	for i, def := range left {
+		lanes[i] = fmt.Sprintf("%s (%s)", def.CLIName(), def.OffBranchRuns)
+	}
+	return "Left out, name one to run it now: " + strings.Join(lanes, ", ")
 }
 
 // dropUntouched removes the lanes the branch can't affect. The `--fast` lanes
@@ -176,8 +207,8 @@ func dropUntouched(defs []checks.CheckDefinition, touches branchTouch) (kept []c
 	return kept, dropped
 }
 
-// scopeRustTests narrows the Rust test lanes to the crates the branch can affect,
-// through the variable CI uses. A value the caller already set wins, and an error
+// scopeRustTests narrows the Rust test lanes and rustdoc to the crates the branch can
+// affect, through the variable CI uses. A value the caller already set wins, and an error
 // leaves every test running. It returns the branch's scope.
 func scopeRustTests(rootDir string, change *branchChange, lanes []checks.CheckDefinition) checks.RustTestScope {
 	if !slices.ContainsFunc(lanes, func(d checks.CheckDefinition) bool { return d.TakesRustTestScope && change.touches(&d) }) {

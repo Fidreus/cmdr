@@ -36,11 +36,11 @@ automate it, and survives `oxfmt` (which collapses whitespace in regular markdow
 - **Two advisory scanners, on purpose different scopes**: `cargo-deny` (every `pnpm check`) reads the macOS-only graph
   `deny.toml` pins, so it flags a vulnerability that reaches a shipped binary and stays quiet about the Linux GTK3
   stack. Both scanners (and `govulncheck`) warn while an advisory's fix is under six days old, then fail
-  (`scripts/check/checks/DETAILS.md`, the fix-age decision). `osv-scanner` (every `pnpm check`, `advisories.yml` daily,
-  plus `slow-checks.yml`) sweeps EVERY tracked lockfile, the same sweep OpenSSF Scorecard's Vulnerabilities check makes,
-  so it's the one that surfaces Linux-only, dev-only, and side-lockfile (`fuzz/`, `benchmarks/`) advisories. A finding
-  in osv but not deny means "real, but nothing we ship links it": upgrade it anyway when you can (Scorecard counts it),
-  else ignore it with a reason.
+  (`scripts/check/checks/DETAILS.md`, the fix-age decision). `osv-scanner` (`advisories.yml` daily, `slow-checks.yml`
+  nightly, and a branch's `pnpm check` when it changes a lockfile) sweeps EVERY tracked lockfile, the same sweep OpenSSF
+  Scorecard's Vulnerabilities check makes, so it's the one that surfaces Linux-only, dev-only, and side-lockfile
+  (`fuzz/`, `benchmarks/`) advisories. A finding in osv but not deny means "real, but nothing we ship links it": upgrade
+  it anyway when you can (Scorecard counts it), else ignore it with a reason.
 - **Review the `osv-scanner.toml` ignores**: one beside each lockfile, each entry with its reason and removal condition.
   When an entry's fix has shipped, upgrade and remove it (and its `deny.toml` twin, if any). Frequency: quarterly,
   batched with the allowlist cutback.
