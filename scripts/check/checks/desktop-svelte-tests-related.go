@@ -277,7 +277,7 @@ func RunSvelteTestsRelated(ctx *CheckContext) (CheckResult, error) {
 	args := append([]string{"exec", "vitest", "related", "--run", "--passWithNoTests"}, targets...)
 	cmd := exec.Command("pnpm", args...)
 	cmd.Dir = desktopDir
-	cmd.Env = append(os.Environ(), "VITEST_JSON_REPORT="+jsonReport)
+	cmd.Env = withVitestWorkers(append(os.Environ(), "VITEST_JSON_REPORT="+jsonReport), svelteTestsRelatedCores)
 	output, err := RunCommand(cmd, true)
 	recordVitestTests(ctx, jsonReport, desktopDir)
 	if err != nil {

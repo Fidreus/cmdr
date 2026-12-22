@@ -510,7 +510,11 @@ func removeLinuxContainer(name string) {
 
 // dockerExec runs a shell script inside the live container and returns its combined output.
 func dockerExec(container, script string) (string, error) {
-	return RunCommand(exec.Command("docker", "exec", container, "sh", "-c", script), true)
+	args := []string{"exec"}
+	if laneCoresCapped {
+		args = append(args, "-e", "CARGO_BUILD_JOBS="+strconv.Itoa(CargoLaneCores))
+	}
+	return RunCommand(exec.Command("docker", append(args, container, "sh", "-c", script)...), true)
 }
 
 // dockerControlTimeout bounds the small housekeeping docker calls (load sampling,

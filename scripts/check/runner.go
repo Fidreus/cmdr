@@ -20,6 +20,7 @@ type CheckStatus int
 const (
 	StatusPending CheckStatus = iota
 	StatusRunning
+	StatusAwaitingCPU // Admitted here, waiting for cores of the machine-wide budget
 	StatusCompleted
 	StatusFailed
 	StatusSkipped
@@ -59,6 +60,7 @@ type Runner struct {
 	capacity    int             // CPU-core budget for concurrent checks (= NumCPU)
 	usedWeight  int             // sum of EffectiveCpuWeight of currently-running checks (guarded by mu)
 	heldRes     map[string]bool // Exclusive resources currently held by a running check (guarded by mu)
+	budget      cpuBudget       // cores shared with the machine's other runs; nil means this run has the machine to itself
 	completedCh chan *CheckState
 	isTTY       bool // true if stdout is a terminal (supports status line)
 	prefixWidth int  // max width of "App: Tech / Name" prefix for alignment
@@ -212,21 +214,21 @@ func (r *Runner) RunStates() []*CheckState {
 //
 // Admission is three-stage: dependencies first (canStart also marks the check
 // Blocked if a dep failed), then the check's Exclusive resource if it names one,
-// then CPU weight — a check starts only when the sum of running weights stays
-// within the core budget, so two CPU-heavy checks don't oversubscribe the
-// machine. The usedWeight==0 clause guarantees an over-budget check still runs
-// (alone) rather than deadlocking the gate. When deps are ready but the resource
-// is taken or the budget is full, the check stays Pending and is retried once a
-// running check frees what it holds.
+// then CPU: a heavy check asks the budget it shares with the machine's other runs
+// (`sharesCPU`, `runWithSharedCores`), and every other check starts when the sum
+// of this run's weights stays within the cores. The usedWeight==0 clause
+// guarantees an over-budget check still runs (alone) rather than deadlocking the
+// gate. When deps are ready but the resource is taken or this run's cores are out,
+// the check stays Pending and is retried once a running check frees what it holds.
 //
-// The resource gate can't deadlock: a check takes at most one, and holds it only
-// between its own start and finish, so nothing waits on a holder that's waiting.
+// The resource gate can't deadlock: a check takes at most one, before any shared
+// cores, and nothing that holds shared cores waits for a resource.
 func (r *Runner) tryStartPending(state *CheckState, wg *sync.WaitGroup) (active, started bool) {
 	state.mu.Lock()
 	defer state.mu.Unlock()
 
 	switch state.Status {
-	case StatusRunning:
+	case StatusRunning, StatusAwaitingCPU:
 		return true, false
 	case StatusPending:
 		// fall through to admission below
@@ -242,11 +244,19 @@ func (r *Runner) tryStartPending(state *CheckState, wg *sync.WaitGroup) (active,
 		return true, false // resource taken; retry once its holder finishes
 	}
 	w := state.Definition.EffectiveCpuWeight(r.capacity)
-	if r.usedWeight != 0 && r.usedWeight+w > r.capacity {
+	shared := r.sharesCPU(state.Definition)
+	if !shared && r.usedWeight != 0 && r.usedWeight+w > r.capacity {
 		return true, false // budget full; retry once a running check frees weight
 	}
 
-	state.Status = StatusRunning
+	// A lane waiting for shared cores holds none of this run's, so the light lanes
+	// keep going beside it.
+	if shared {
+		state.Status = StatusAwaitingCPU
+		w = 0
+	} else {
+		state.Status = StatusRunning
+	}
 	r.usedWeight += w
 	if res != "" {
 		r.heldRes[res] = true
@@ -264,6 +274,10 @@ func (r *Runner) tryStartPending(state *CheckState, wg *sync.WaitGroup) (active,
 			r.mu.Unlock()
 			r.completedCh <- state
 		}()
+		if shared {
+			r.runWithSharedCores(state)
+			return
+		}
 		r.runCheck(state)
 	}()
 	return true, true
@@ -272,6 +286,7 @@ func (r *Runner) tryStartPending(state *CheckState, wg *sync.WaitGroup) (active,
 // canStart checks if a check can start based on its dependencies.
 func (r *Runner) canStart(state *CheckState) bool {
 	if r.failFast && r.hasFailed {
+		state.Status = StatusBlocked // the run is over, so it must not stay pending
 		return false
 	}
 
@@ -286,7 +301,7 @@ func (r *Runner) canStart(state *CheckState) bool {
 		dep.mu.Unlock()
 
 		switch depStatus {
-		case StatusPending, StatusRunning:
+		case StatusPending, StatusRunning, StatusAwaitingCPU:
 			return false // Still waiting
 		case StatusFailed, StatusBlocked:
 			// Mark as blocked
@@ -478,8 +493,11 @@ func (r *Runner) printStatusLine() {
 	var running []string
 	for _, state := range r.checks {
 		state.mu.Lock()
-		if state.Status == StatusRunning {
+		switch state.Status {
+		case StatusRunning:
 			running = append(running, state.Definition.CLIName())
+		case StatusAwaitingCPU:
+			running = append(running, state.Definition.CLIName()+" (for CPU)")
 		}
 		state.mu.Unlock()
 	}

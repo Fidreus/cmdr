@@ -92,7 +92,7 @@ var AllChecks = []CheckDefinition{
 	},
 	{
 		ID:          "desktop-rust-rustdoc",
-		CpuWeight:   4,
+		CpuWeight:   rustdocCores,
 		Nickname:    "rustdoc",
 		DisplayName: "rustdoc links",
 		App:         AppDesktop,
@@ -449,7 +449,7 @@ var AllChecks = []CheckDefinition{
 	// `Exclusive`. After clippy, so a crate that doesn't compile reports once, there.
 	{
 		ID:          "desktop-rust-fuzz-targets-compile",
-		CpuWeight:   4,
+		CpuWeight:   fuzzCompileCores,
 		Nickname:    "fuzz-compile",
 		DisplayName: "fuzz targets compile",
 		App:         AppDesktop,
@@ -850,7 +850,7 @@ var AllChecks = []CheckDefinition{
 	{
 		ID:                 "desktop-rust-tests",
 		TakesRustTestScope: true,
-		CpuWeight:          6,
+		CpuWeight:          8,
 		Exclusive:          ResourceCargoBuildDir,
 		Nickname:           "rust-tests",
 		DisplayName:        "tests",
@@ -1357,7 +1357,7 @@ var AllChecks = []CheckDefinition{
 	},
 	{
 		ID:          "desktop-svelte-tests",
-		CpuWeight:   11,
+		CpuWeight:   svelteTestsCores,
 		Nickname:    "svelte-tests",
 		DisplayName: "tests",
 		App:         AppDesktop,
@@ -1368,7 +1368,7 @@ var AllChecks = []CheckDefinition{
 	},
 	{
 		ID:          "desktop-svelte-tests-related",
-		CpuWeight:   4,
+		CpuWeight:   svelteTestsRelatedCores,
 		Nickname:    "svelte-tests-related",
 		DisplayName: "tests reaching this branch's changes",
 		App:         AppDesktop,

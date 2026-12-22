@@ -67,6 +67,10 @@ func rustdocTargetDir(rootDir string) string {
 	return filepath.Join(cargoTargetDir(rootDir), "rustdoc")
 }
 
+// rustdocCores is this lane's job count, and its CpuWeight: it averages under two
+// cores warm, and runs beside a cargo lane that has eight.
+const rustdocCores = 4
+
 // rustdocEnv is the environment the doc build runs under: the lint contract,
 // plus a private build directory when running locally.
 //
@@ -94,7 +98,7 @@ func rustdocEnv(base []string, rootDir, rustdocFlags string, ci bool) []string {
 	if ci {
 		return env
 	}
-	return append(env, "CARGO_TARGET_DIR="+rustdocTargetDir(rootDir))
+	return withCargoJobs(append(env, "CARGO_TARGET_DIR="+rustdocTargetDir(rootDir)), rustdocCores)
 }
 
 // RunRustdoc builds the workspace's documentation with every doc lint denied.

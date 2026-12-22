@@ -197,11 +197,12 @@ func (t moduleGraphTree) keys(packages []string) (map[string]string, error) {
 			}
 			owner = ""
 		}
-		if owner == "" {
+		member := members[owner]
+		if member == nil { // no member's file, so it counts for all of them
 			shared.add(p, t.hashes[p])
 			continue
 		}
-		members[owner].add(p, t.hashes[p])
+		member.add(p, t.hashes[p])
 		if strings.HasSuffix(p, ".rs") {
 			sources[owner] = append(sources[owner], p)
 		}
@@ -236,12 +237,24 @@ func (t moduleGraphTree) keys(packages []string) (map[string]string, error) {
 			key.add("environment", line)
 		}
 		key.add("shared", shared.sum())
-		for _, name := range closure {
-			key.add(name, members[name].sum())
+		if err := addMembers(key, members, closure); err != nil {
+			return nil, err
 		}
 		keys[pkg] = key.sum()
 	}
 	return keys, nil
+}
+
+// addMembers adds each named member's content to a key.
+func addMembers(key *contentHash, members map[string]*contentHash, names []string) error {
+	for _, name := range names {
+		member := members[name]
+		if member == nil {
+			return fmt.Errorf("no content was read for the member %s", name)
+		}
+		key.add(name, member.sum())
+	}
+	return nil
 }
 
 // checkManifestPaths refuses a manifest naming a path outside what the keys cover: a
@@ -414,7 +427,7 @@ func buildModuleGraphPrerequisites(rootDir string) error {
 		"--keep-going", "--compile-time-deps", "--all-targets", "-Zunstable-options")
 	cmd.Dir = rootDir
 	// Lets the pinned stable cargo take `--compile-time-deps`, as rust-analyzer does.
-	cmd.Env = append(os.Environ(), "__CARGO_TEST_CHANNEL_OVERRIDE_DO_NOT_USE_THIS=nightly")
+	cmd.Env = withCargoJobs(append(os.Environ(), "__CARGO_TEST_CHANNEL_OVERRIDE_DO_NOT_USE_THIS=nightly"), 4)
 	if output, err := RunCommand(cmd, true); err != nil {
 		return fmt.Errorf("the build scripts and proc macros the module graphs need don't build\n%s", indentOutput(output))
 	}

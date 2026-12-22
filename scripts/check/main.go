@@ -191,7 +191,7 @@ func main() {
 		defer fixtures.Stop()
 	}
 
-	runChecks(ctx, checksToRun, plan, flags.failFast, flags.noLog, flags.quiet, namedOnly(flags))
+	runChecks(ctx, checksToRun, plan, shareMachine(flags), flags.failFast, flags.noLog, flags.quiet, namedOnly(flags))
 }
 
 // namedOnly is the checks a run asked for by name, or nil when it also used an
@@ -257,21 +257,6 @@ func handleGraphFlag(flags *cliFlags, checksToRun []checks.CheckDefinition) bool
 		os.Exit(1)
 	}
 	return true
-}
-
-// filterOnlySlow keeps only the slow checks when --only-slow is set, else
-// returns the input unchanged.
-func filterOnlySlow(checksToRun []checks.CheckDefinition, onlySlow bool) []checks.CheckDefinition {
-	if !onlySlow {
-		return checksToRun
-	}
-	var slow []checks.CheckDefinition
-	for _, c := range checksToRun {
-		if c.IsSlow {
-			slow = append(slow, c)
-		}
-	}
-	return slow
 }
 
 // setupStackOrchestratorIfNeeded inspects the planned check set for any check
@@ -497,7 +482,7 @@ func applySelector(flags *cliFlags, name string) bool {
 // run's passes into the cache, and prints the summary.
 // `named` is the checks the caller asked for by name (empty for any other
 // selection), which the quiet summary spells out.
-func runChecks(ctx *checks.CheckContext, checksToRun []checks.CheckDefinition, plan *cachePlan, failFast, noLog, quiet bool, named []string) {
+func runChecks(ctx *checks.CheckContext, checksToRun []checks.CheckDefinition, plan *cachePlan, budget cpuBudget, failFast, noLog, quiet bool, named []string) {
 	if !quiet {
 		total := len(checksToRun) + len(plan.cached)
 		if len(plan.cached) > 0 {
@@ -517,6 +502,7 @@ func runChecks(ctx *checks.CheckContext, checksToRun []checks.CheckDefinition, p
 
 	startTime := time.Now()
 	runner := NewRunner(ctx, checksToRun, plan.cached, failFast, noLog, quiet)
+	runner.budget = budget
 	failed, failedChecks := runner.Run()
 
 	// Record this run's passing fingerprints (no-op when caching is disabled).

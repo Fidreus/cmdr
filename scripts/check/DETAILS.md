@@ -216,6 +216,7 @@ pnpm check [flags]
 - **`pass-cache/`**: `package main` CLI (`promote`) the `pre-remove` worktree hook runs to hand cached passes back to
   the main clone (§ "Handing passes back to the main clone")
 - **`runner.go`**: Parallel executor: CPU-weighted admission gate, dependency graph, fail-fast, live TTY status line
+- **`shared_cpu.go`** + **`cpubudget/`**: the cores all runs on the machine share (§ "The shared CPU budget")
 - **`graph.go`**: `--graph` renderer: dependency forest with CPU weights, size lanes, and median wall-time from the
   stats CSV (tree / mermaid / dot)
 - **`stats.go`**: CSV stats logging: one row per check to `check-log.csv` (`logCheckStats`), plus one row per individual
@@ -313,13 +314,35 @@ counted as failed. Dependencies not in the selected run set are treated as satis
 `pnpm check --graph` (every check currently has ≤1 dependency, so it renders as a clean forest rooted at `oxfmt` /
 `rustfmt` / `gofmt`).
 
-**CPU-weighted admission:** Instead of a count semaphore, `tryStartPending` admits a check only when
-`sum(running CpuWeight) + weight ≤ NumCPU` (`runner.go`). A check first clears its dependencies (`canStart`), then the
-weight gate; if deps are ready but the budget is full it stays `Pending` and retries once a running check frees its
-weight. The `usedWeight == 0` clause lets an over-budget check run alone rather than deadlock. This keeps two CPU-heavy
-checks (e.g. `svelte-tests` w11 + `clippy`-cold w8) from piling up and oversubscribing the machine, while light checks
-(the `eslint-typecheck-{svelte,typescript}` passes w2, the Docker checks) overlap freely. See the Key decision below and
-`docs/notes/check-cpu-contention.md`.
+**CPU-weighted admission:** `CpuWeight` is a check's average busy cores. `tryStartPending` clears a check's dependencies
+(`canStart`), then its `Exclusive` resource, then its cores. A light check (weight 1, or `IsFast`) needs this run's
+running weights to fit in `NumCPU`; the `usedWeight == 0` clause lets an over-budget check run alone rather than
+deadlock. A heavy one takes its cores from the budget all runs on the machine share.
+
+### The shared CPU budget
+
+Every run used to budget all 16 cores for itself, so heavy lanes of different worktrees overlapped 48% of the time (14
+days up to 2026-12-22) and the load passed 120. Now `cpubudget/` holds one budget for the machine, `NumCPU` cores, in
+`~/.local/share/check-runner/cmdr/cpu-budget/` (`shared_cpu.go` wires it in).
+
+- **A core is a file, and holding it is holding its lock** (`filelock`). The kernel drops a dead process's locks, so a
+  killed run frees its cores with no cleanup. Gotcha: tools a `kill -9` orphaned keep running without a share until they
+  finish.
+- **One request collects at a time**, the holder of `queue.lock`; the rest wait behind it. So two half-served requests
+  can't wait for each other, and small requests can't keep passing a big one.
+- **❗ Shared cores come last**: after dependencies, Docker leases, and `Exclusive`. Nothing that holds cores waits for
+  something another lane takes before its cores, so there's no cycle. Cargo's own lock is safe too: whoever holds it is
+  already running.
+- **A waiting lane holds none of its run's cores**, so light lanes keep going. After 5 s, then every 2 min, the run
+  prints what the lane waits for and who has it. The wait isn't in the logged duration.
+- **Tools keep to their weight** (`CapLaneCores`): cargo gets `CARGO_BUILD_JOBS` (8, `CargoLaneCores`; `rustdoc` and
+  `fuzz-compile` 4), the Linux container too, and vitest its `CMDR_TEST_WORKERS`. A changed job count rebuilds nothing.
+  nextest keeps 16 threads, since its tests mostly wait: that's what averages 8 cores.
+- **The run and all it starts are at `nice` 10** (not `--fast`), so the apps in use come first.
+- **CI gets none of it** (`--ci`): no budget, caps, or priority. If the budget's folder can't be used, a run says so and
+  checks anyway. `CMDR_CHECK_CPU_BUDGET=<cores>` resizes it for one run; `0` switches it off.
+
+Measurements, and why each number: `docs/notes/check-cpu-contention.md` § "Runs in several worktrees".
 
 **Mothballing a check:** `CheckDefinition.Disabled` holds the REASON a check stopped gating anyone, and
 `FilterDisabledChecks` (first in `applyLaneFilters`, so every later lane sees a set it has already left) drops it from a

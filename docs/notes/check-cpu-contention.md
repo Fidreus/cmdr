@@ -163,3 +163,46 @@ cache-tight (it has hit "No space left on device" before). See `desktop-rust-rus
 Render the graph with weights + lanes + median wall-time: `pnpm check --graph` (also `--graph-format mermaid|dot`). The
 wall-time comes from recent passing runs in `~/.local/share/check-runner/cmdr/check-log.csv`, so the graph doubles as a
 perf dashboard.
+
+## Runs in several worktrees
+
+What sized the shared budget (`scripts/check/DETAILS.md` § "The shared CPU budget"). M1 Max, 16 cores, 2026-12-22, other
+sessions active; the 1-min load average is given at the start of each run.
+
+### Overlapping against taking turns
+
+The same two vitest runs (7,892 tests each), at `nice` 10:
+
+- Both at once, default workers: 76 s and 76 s in total (load 20 and 51), pushing the load to 124 and 125.
+- One after the other, 11 workers: 81 s in total (load 124, falling to 51).
+
+So taking turns costs about 6% of the total time and halves the load.
+
+### Capped jobs
+
+- **clippy**, `cmdr-fs` touched (28 crates rechecked): 16 jobs 20.6 s and 21.4 s, 8 jobs 19.8 s and 26.3 s (load ~12).
+  It averages about three cores, so eight jobs are enough. Going from 8 to 4 to 16 jobs rechecked no crate.
+- **nextest**, 12,351 tests: 16 threads 39.9 s and 40.1 s, averaging 8 cores; 8 threads 70.7 s and 62.7 s, averaging 4.6
+  (load ~14). The tests mostly wait, so the thread count stays and the weight is 8.
+- **vitest**, 7,892 tests: default workers 36.7 s and 36.3 s, averaging 12 cores; 11 workers 59.9 s (beside the nextest
+  runs) and 44.9 s, averaging 10 (load 12-33).
+
+### Priority
+
+A fixed four-thread CPU task, three rounds each at load ~25: normal, `nice -n 10`, and `taskpolicy -c utility` all took
+1.7 s; `taskpolicy -b` took 6.4 s, 7.6 s, and 9.7 s, because it keeps to the efficiency cores.
+
+### Why a fresh worktree's first Rust run is slow
+
+A one-line `cmdr-sort` edit cost `clippy` 5 min 5 s and `rustdoc` 4 min 8 s in a new worktree. Rerun with little else
+going on, from an equally fresh clone: `clippy` 3 min 7 s (its workspace pass 81 s, the shipped-app pass 105 s; 431 CPU
+seconds) and `rustdoc` 2 min 14 s (270 CPU seconds). So about 40% was contention, and the rest a real rebuild:
+
+- **Every workspace crate rebuilds**: cargo compares source mtimes with the clone's artifacts, and a checkout writes
+  every file new.
+- **32 third-party crates rebuild**: nothing runs the lanes in the main clone, so its `target/` last held their
+  artifacts on 2026-12-18, before `Cargo.lock` moved.
+
+On a warm tree the same edit rechecks 9 crates in 25 s (the workspace pass, load ~12). Getting there takes both halves:
+the lanes built at `main`'s HEAD in the main clone, and unchanged files given the main clone's mtimes at creation.
+Either one alone gains little, since 17 of the 42 crates had changed since those artifacts.

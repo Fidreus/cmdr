@@ -1,6 +1,10 @@
 package main
 
-import "errors"
+import (
+	"errors"
+
+	"cmdr/scripts/check/checks"
+)
 
 // validateLaneFlags rejects lane flags that contradict each other: `--fast` and
 // `--pre-release` each name a lane of their own, and neither combines with the
@@ -26,4 +30,19 @@ func validateScopeFlags(flags *cliFlags) error {
 		return errors.New("--with-fixtures goes with a plain `pnpm check`; --all and --include-slow already run the fixture lane, and it can be named: pnpm check rust-integration-tests")
 	}
 	return nil
+}
+
+// filterOnlySlow keeps only the slow checks when --only-slow is set, else
+// returns the input unchanged.
+func filterOnlySlow(checksToRun []checks.CheckDefinition, onlySlow bool) []checks.CheckDefinition {
+	if !onlySlow {
+		return checksToRun
+	}
+	var slow []checks.CheckDefinition
+	for _, c := range checksToRun {
+		if c.IsSlow {
+			slow = append(slow, c)
+		}
+	}
+	return slow
 }

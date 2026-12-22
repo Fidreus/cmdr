@@ -22,6 +22,8 @@ Authoring a check: `checks/CLAUDE.md`.
   overrides. A run blocks while a fresh worktree is still warming (`.warming-worktree`).
 - **A check fingerprints `GlobalInputs` plus the files its own `Run` reaches** (read from the AST), failing closed to
   the whole tree. ❌ No helper the EXECUTOR calls in a check file.
+- **Heavy lanes of all runs on the Mac share one CPU budget** (`cpubudget/`): a "⏳ … has waited" line is a queue, not a
+  hang. ❌ Never wait for anything while holding its cores (`DETAILS.md` § "The shared CPU budget").
 - **Cache planning runs BEFORE `pnpm install` and Docker bring-up**, so an all-hits run starts nothing; ❌ don't move it
   after.
 - **A cargo lane that compiles declares `Exclusive: ResourceCargoBuildDir` and asks cargo via `HostCargoLaneArgs`**: own

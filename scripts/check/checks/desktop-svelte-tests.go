@@ -167,6 +167,22 @@ func (s vitestSplit) blobFile() string {
 	return filepath.Join(s.blobDir, "blob-"+strings.ReplaceAll(s.shard, "/", "-")+".json")
 }
 
+// svelteTestsCores and svelteTestsRelatedCores are the two vitest lanes' worker
+// counts, and their CpuWeight.
+const (
+	svelteTestsCores        = 11
+	svelteTestsRelatedCores = 8
+)
+
+// withVitestWorkers keeps vitest to its lane's cores (`maxWorkers` in
+// `vitest.config.ts`). A value the caller set wins.
+func withVitestWorkers(env []string, workers int) []string {
+	if !laneCoresCapped || os.Getenv("CMDR_TEST_WORKERS") != "" {
+		return env
+	}
+	return append(env, "CMDR_TEST_WORKERS="+strconv.Itoa(workers))
+}
+
 // newCoverageRun creates a fresh per-invocation coverage output dir under the
 // OS temp dir and configures the vitest command to write there. The caller
 // removes reportsDir when done.
@@ -190,7 +206,7 @@ func newCoverageRun(desktopDir string, split vitestSplit) (*coverageRun, error) 
 	}
 	cmd := exec.Command("pnpm", args...)
 	cmd.Dir = desktopDir
-	cmd.Env = env
+	cmd.Env = withVitestWorkers(env, svelteTestsCores)
 	return &coverageRun{
 		cmd:        cmd,
 		reportsDir: reportsDir,

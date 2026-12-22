@@ -338,3 +338,21 @@ func TestMilestoneLanesAreOnesTheirLaneFlagLeavesOut(t *testing.T) {
 		}
 	}
 }
+
+// A cargo lane runs CargoLaneCores jobs whatever its weight says, so a lower weight
+// would take fewer shared cores than it uses.
+func TestCargoLanesWeighWhatTheyMayUse(t *testing.T) {
+	// These reuse a build another lane made, or drive one process each.
+	reusesTheBuild := map[string]bool{
+		"desktop-rust-disk-images": true, "desktop-rust-webdav-nextcloud": true, "desktop-rust-module-cycles": true,
+		"nextest-filter-coverage": true,
+	}
+	for _, c := range AllChecks {
+		if c.CIOnly {
+			continue // CI doesn't share its cores
+		}
+		if c.Exclusive == ResourceCargoBuildDir && !reusesTheBuild[c.ID] && c.CpuWeight != CargoLaneCores {
+			t.Errorf("%s compiles with %d jobs and weighs %d", c.ID, CargoLaneCores, c.CpuWeight)
+		}
+	}
+}

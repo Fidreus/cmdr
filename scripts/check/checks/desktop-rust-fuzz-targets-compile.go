@@ -45,6 +45,9 @@ func RunFuzzTargetsCompile(ctx *CheckContext) (CheckResult, error) {
 	return Success(fmt.Sprintf("%d fuzz %s compile", len(targets), Pluralize(len(targets), "target", "targets"))), nil
 }
 
+// fuzzCompileCores is this lane's job count, and its CpuWeight.
+const fuzzCompileCores = 4
+
 // fuzzCompileCmd is the quiet `cargo check` of every fuzz bin into fuzzCompileTargetDir.
 // `--quiet` drops cargo's per-crate progress (320 lines cold), so a failure prints the
 // compiler's errors and nothing else; `--message-format short` keeps each to its line.
@@ -54,6 +57,6 @@ func fuzzCompileCmd(rootDir string) *exec.Cmd {
 		"--target-dir", filepath.Join(rootDir, fuzzCompileTargetDir))
 	// From the root, so `rust-toolchain.toml` picks the pinned stable.
 	cmd.Dir = rootDir
-	cmd.Env = append(os.Environ(), "CARGO_PROFILE_DEV_DEBUG=false", "CARGO_INCREMENTAL=0")
+	cmd.Env = withCargoJobs(append(os.Environ(), "CARGO_PROFILE_DEV_DEBUG=false", "CARGO_INCREMENTAL=0"), fuzzCompileCores)
 	return cmd
 }
