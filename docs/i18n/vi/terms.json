@@ -4333,5 +4333,55 @@
     "confidence": "tentative",
     "sources": "No pile hit for nodump; MS TBX dump (a duplicate for safeguarding) → bản sao lưu, so the flag reads as its effect",
     "forms": "flag name → Không sao lưu"
+  },
+  "spreadsheet": {
+    "chosen": "bảng tính",
+    "confidence": "high",
+    "sources": "macOS Finder KIND_FORMATTER_24_2 → Bảng tính; Microsoft terminology: spreadsheet → bảng tính; GNOME nautilus.po → Bảng tính"
+  },
+  "spreadsheet-sheet": {
+    "chosen": "trang tính",
+    "confidence": "high",
+    "sources": "Microsoft terminology: sheet (Excel worksheet) → trang tính",
+    "avoid": [
+      {
+        "form": "phiếu",
+        "why": "Microsoft's data-grid sense; reads as a slip or ballot"
+      },
+      {
+        "form": "trang",
+        "why": "bare trang is a page"
+      }
+    ]
+  },
+  "presentation": {
+    "chosen": "bài thuyết trình",
+    "confidence": "high",
+    "sources": "macOS AppKit Close Presentation → Đóng Bài thuyết trình; Finder MT37.2_presentation_V1",
+    "avoid": [
+      {
+        "form": "bản trình bày",
+        "why": "Microsoft's word; macOS and everyday speech say bài thuyết trình"
+      },
+      {
+        "form": "trình diễn",
+        "why": "GNOME's word; reads as a performance"
+      }
+    ],
+    "exceptions": {
+      "onboarding.stepAi.table.searchWith": "The user's own spoken request quoted as an example (bài trình bày), already shipped; it names talks, not the file kind."
+    }
+  },
+  "cloud-ai-terms": {
+    "chosen": "danh sách những gì Cmdr gửi đi",
+    "accept": ["những gì Cmdr gửi đi"],
+    "confidence": "tentative",
+    "sources": "Shipped ai.cloudConsent.disclosureTitle (Những gì Cmdr gửi đi)",
+    "avoid": [
+      {
+        "form": "điều khoản",
+        "why": "reads as the terms of service, which the app calls điều khoản và điều kiện"
+      }
+    ]
   }
 }

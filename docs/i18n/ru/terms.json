@@ -6743,5 +6743,46 @@
     "confidence": "tentative",
     "accept": ["резервн"],
     "sources": "no pile hit (macOS, MS, orthodox, Linux all empty); names the effect (backup tools skip the item) since «дамп» is jargon"
+  },
+  "spreadsheet": {
+    "chosen": "таблица",
+    "accept": ["таблиц"],
+    "confidence": "high",
+    "sources": "macOS Finder KIND_FORMATTER_24_2 (Таблица), AppKit Document.json (Закрыть таблицу); Microsoft terminology and GNOME nautilus.po: электронная таблица",
+    "avoid": [
+      {
+        "form": "электронная таблица",
+        "why": "correct but bookish; Finder says Таблица"
+      },
+      {
+        "form": "редактор электронных таблиц",
+        "why": "Microsoft's word for the app, not the file"
+      }
+    ]
+  },
+  "spreadsheet-sheet": {
+    "chosen": "лист",
+    "accept": ["листа", "листов", "листы"],
+    "confidence": "high",
+    "sources": "Microsoft terminology (Excel worksheet → лист)",
+    "note": "Sheet names → названия листов."
+  },
+  "presentation": {
+    "chosen": "презентация",
+    "accept": ["презентац"],
+    "confidence": "high",
+    "sources": "macOS AppKit Document.json (Закрыть презентацию); Microsoft terminology"
+  },
+  "cloud-ai-terms": {
+    "chosen": "что отправляет Cmdr",
+    "confidence": "tentative",
+    "sources": "Shipped ai.cloudConsent.disclosureTitle (Что отправляет Cmdr)",
+    "avoid": [
+      {
+        "form": "условия",
+        "why": "reads as the terms of service or the license"
+      }
+    ],
+    "note": "As a noun: список того, что отправляет Cmdr."
   }
 }

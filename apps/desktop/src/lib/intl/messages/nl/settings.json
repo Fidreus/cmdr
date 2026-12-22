@@ -3138,9 +3138,9 @@
   "@settings.askCmdr.spendPause.label": {
     "sourceHash": "0d0fa3b"
   },
-  "settings.askCmdr.spendPause.description": "Eén antwoord kan veel opzoekingen doen. Boven deze geschatte kosten pauzeert Cmdr het antwoord en vraagt je of het verder mag voordat er meer wordt uitgegeven. Schattingen gebruiken lijstprijzen, dus door het cachen vallen de echte kosten meestal lager uit.",
+  "settings.askCmdr.spendPause.description": "Eén antwoord kan veel opzoekingen doen. Boven deze geschatte kosten pauzeert Cmdr het antwoord en vraagt je eerst of het verder mag. Schattingen gebruiken lijstprijzen, met tokens uit de cache tegen hun lagere tarief.",
   "@settings.askCmdr.spendPause.description": {
-    "sourceHash": "089be96"
+    "sourceHash": "b38127e"
   },
   "settings.askCmdr.spendPause.opt.never": "Nooit",
   "@settings.askCmdr.spendPause.opt.never": {

@@ -3127,9 +3127,9 @@
   "@settings.askCmdr.spendPause.label": {
     "sourceHash": "0d0fa3b"
   },
-  "settings.askCmdr.spendPause.description": "一次回答可能會進行很多次查詢。預估費用超過這個金額時，Cmdr 會暫停回答，先問你再繼續花費。估算依定價計算，快取通常會讓實際費用更低。",
+  "settings.askCmdr.spendPause.description": "一次回答可能會進行很多次查詢。預估費用超過這個金額時，Cmdr 會暫停回答，先問你再繼續。估算依定價計算，快取的 token 以較低的價格計算。",
   "@settings.askCmdr.spendPause.description": {
-    "sourceHash": "089be96"
+    "sourceHash": "b38127e"
   },
   "settings.askCmdr.spendPause.opt.never": "從不",
   "@settings.askCmdr.spendPause.opt.never": {

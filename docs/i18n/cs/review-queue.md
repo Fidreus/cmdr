@@ -62,3 +62,5 @@ Awaiting a native read, from the keymap batch:
 - `sync.*` (Synchronize folders): `commands.synchronizeFoldersSkip.label` Přeskočit nebo znovu naplánovat,
   `sync.timeOffset` Posun hodin vpravo, `sync.warning.s3DatesAreUploadTimes` časy odeslání (Finder upload word,
   tentative), and `sync.problem.reviewChanged` otevřeli změny k posouzení; confirm they read naturally.
+- `ai.cloudConsent.changed.*`, `askCmdr.gate.consentChanged.*`: "the terms" is `co Cmdr odesílá` (`podmínky` reads
+  legal), and "pls see" is `Mrkněte prosím`; confirm the casual tone fits beside the polite plural.

@@ -4971,5 +4971,52 @@
     "confidence": "tentative",
     "sources": "No Apple, Microsoft, or file-manager label in the pile; chflags/dump(8) term kept as a loanword, like „Flags“.",
     "note": "The Attributes column letter (N) is a fixed English initial, not translated."
+  },
+  "spreadsheet": {
+    "chosen": "Tabelle",
+    "accept": ["Tabellen"],
+    "avoid": [
+      {
+        "form": "Tabellenkalkulation",
+        "why": "names the app or the discipline (Microsoft: spreadsheet program); Finder uses it as a file kind, but in a sentence about reading rows it reads as the program"
+      }
+    ],
+    "confidence": "high",
+    "sources": "macOS AppKit Document.json: This spreadsheet is no longer available → Diese Tabelle ist nicht mehr verfügbar; Finder KIND_FORMATTER_24_1: Office spreadsheet → Office-Tabelle; Nautilus: Tabellendokument"
+  },
+  "spreadsheet-sheet": {
+    "chosen": "Blatt",
+    "accept": ["Blattnamen", "Blätter", "Tabellenblatt"],
+    "avoid": [
+      {
+        "form": "Tabelle",
+        "why": "Microsoft lists it for a worksheet too, but here Tabelle is the whole file"
+      }
+    ],
+    "confidence": "high",
+    "sources": "Microsoft GERMAN.tbx: sheet → Blatt, Arbeitsblatt",
+    "note": "sheet names → Blattnamen"
+  },
+  "presentation": {
+    "chosen": "Präsentation",
+    "accept": ["Präsentationen"],
+    "confidence": "high",
+    "sources": "macOS AppKit Document.json: Close Presentation → Präsentation schließen; Microsoft GERMAN.tbx; Nautilus"
+  },
+  "cloud-ai-terms": {
+    "chosen": "was Cmdr sendet",
+    "avoid": [
+      {
+        "form": "Bedingungen",
+        "why": "reads as the terms of service (settings.onboarding.termsAcceptedVersion.label)"
+      },
+      {
+        "form": "Nutzungsbedingungen",
+        "why": "the legal terms of service"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "Cmdr's own heading ai.cloudConsent.disclosureTitle: Was Cmdr sendet",
+    "note": "In a title a clause (weil sich geändert hat, was Cmdr sendet); in a body the quoted heading, die Liste „Was Cmdr sendet“, because the list sits right below the notice."
   }
 }

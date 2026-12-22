@@ -3129,9 +3129,9 @@
   "@settings.askCmdr.spendPause.label": {
     "sourceHash": "0d0fa3b"
   },
-  "settings.askCmdr.spendPause.description": "Uma resposta pode fazer muitas consultas. Acima deste custo estimado, o Cmdr pausa a resposta e pergunta antes de gastar mais. As estimativas usam preços de tabela, então o cache costuma deixar o custo real menor.",
+  "settings.askCmdr.spendPause.description": "Uma resposta pode fazer muitas consultas. Acima deste custo estimado, o Cmdr pausa a resposta e pergunta antes de continuar. As estimativas usam preços de tabela, com os tokens em cache calculados pela tarifa menor.",
   "@settings.askCmdr.spendPause.description": {
-    "sourceHash": "089be96"
+    "sourceHash": "b38127e"
   },
   "settings.askCmdr.spendPause.opt.never": "Nunca",
   "@settings.askCmdr.spendPause.opt.never": {

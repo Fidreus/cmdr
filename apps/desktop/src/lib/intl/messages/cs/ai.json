@@ -151,9 +151,9 @@
   "@ai.cloudConsent.aboutThis.item.contentsStayHome": {
     "sourceHash": "400db48"
   },
-  "ai.cloudConsent.aboutThis.lookInside": "Krátké nahlédnutí do souboru: kousek textu, první stránka a název PDF, seznam souborů v archivu nebo u fotky údaje z fotoaparátu bez místa pořízení",
+  "ai.cloudConsent.aboutThis.lookInside": "Krátké nahlédnutí do souboru, které může zahrnovat kousek textu, první stránku a název PDF, názvy listů a některé řádky tabulky, část textu kancelářského dokumentu (třeba souboru Wordu nebo prezentace), seznam souborů v archivu nebo u fotky údaje z fotoaparátu bez místa pořízení",
   "@ai.cloudConsent.aboutThis.lookInside": {
-    "sourceHash": "a78e673"
+    "sourceHash": "6bcc52b"
   },
   "ai.cloudConsent.askCmdr.title": "<b>Ask Cmdr</b>, když chatujete nebo když Cmdr sám zahájí konverzaci:",
   "@ai.cloudConsent.askCmdr.title": {
@@ -171,9 +171,9 @@
   "@ai.cloudConsent.askCmdr.item.sizes": {
     "sourceHash": "2484530"
   },
-  "ai.cloudConsent.askCmdr.item.contents": "Části souborů, které Cmdr otevře: kousek textu, stránky PDF, co je uvnitř archivu, u fotky údaje z fotoaparátu a místo pořízení, a text, který Cmdr rozpoznal ve fotkách",
+  "ai.cloudConsent.askCmdr.item.contents": "Části souborů, které Cmdr otevře, což může zahrnovat kousek textu, stránky PDF, názvy listů a některé řádky tabulky, část textu kancelářského dokumentu (třeba souboru Wordu nebo prezentace), to, co je uvnitř archivu, u fotky údaje z fotoaparátu a místo pořízení, a text, který Cmdr rozpoznal ve fotkách",
   "@ai.cloudConsent.askCmdr.item.contents": {
-    "sourceHash": "5e8355f"
+    "sourceHash": "550fb11"
   },
   "ai.cloudConsent.askCmdr.item.envelope": "Na co se právě díváte: vaše aktuální složka, kurzor, výběr a připojené disky",
   "@ai.cloudConsent.askCmdr.item.envelope": {
@@ -207,9 +207,9 @@
   "@ai.cloudConsent.askCmdr.item.memory": {
     "sourceHash": "7779513"
   },
-  "ai.cloudConsent.askCmdr.contentsRule": "Cmdr nikdy neodesílá celé soubory, fotky ani miniatury. Když potřebuje o nějakém souboru zjistit víc, může z něj přečíst omezenou část: několik řádků textu, několik stránek PDF spolu s jeho názvem a autorem, seznam souborů v archivu nebo u fotky údaje z fotoaparátu včetně místa, kde byla pořízena. Hledání ve fotkách funguje stejně: text, který Cmdr rozpoznal v odpovídajících fotkách, a jejich značky putují k vašemu poskytovateli, aby je mohl najít.",
+  "ai.cloudConsent.askCmdr.contentsRule": "Cmdr nikdy neodesílá celé soubory, fotky ani miniatury. Když potřebuje o nějakém souboru zjistit víc, může z něj přečíst omezenou část: několik řádků textu, několik stránek PDF spolu s jeho názvem a autorem, názvy listů a některé řádky tabulky, část textu kancelářského dokumentu (třeba souboru Wordu nebo prezentace), seznam souborů v archivu nebo u fotky údaje z fotoaparátu včetně místa, kde byla pořízena. Hledání ve fotkách funguje stejně: text, který Cmdr rozpoznal v odpovídajících fotkách, a jejich značky putují k vašemu poskytovateli, aby je mohl najít.",
   "@ai.cloudConsent.askCmdr.contentsRule": {
-    "sourceHash": "38dedbb"
+    "sourceHash": "a227873"
   },
   "ai.cloudConsent.askCmdr.protectedContents": "{platform, select, macos {Některý obsah zůstává doma, ať si o něj říká kdokoli: klíče SSH, přihlašovací údaje ke cloudu a k nástrojům, vaše svazky klíčů, data prohlížečů, Mail, Zprávy, Poznámky, vlastní data Cmdru a každý soubor s privátním klíčem. Jejich názvy se ale k vašemu poskytovateli dostat můžou.} windows {Některý obsah zůstává doma, ať si o něj říká kdokoli: klíče SSH, přihlašovací údaje ke cloudu a k nástrojům, přihlašovací údaje systému Windows, data prohlížečů, e‑mailová data, vlastní data Cmdru a každý soubor s privátním klíčem. Jejich názvy se ale k vašemu poskytovateli dostat můžou.} other {Některý obsah zůstává doma, ať si o něj říká kdokoli: klíče SSH, přihlašovací údaje ke cloudu a k nástrojům, vaše klíčenky, data prohlížečů, e‑mailová data, vlastní data Cmdru a každý soubor s privátním klíčem. Jejich názvy se ale k vašemu poskytovateli dostat můžou.}}",
   "@ai.cloudConsent.askCmdr.protectedContents": {
@@ -239,23 +239,23 @@
   "@ai.cloudConsent.turnOffAnyTime": {
     "sourceHash": "464c39f"
   },
-  "ai.cloudConsent.changed.documents.title": "Cloud AI is off because the terms had a slight change",
+  "ai.cloudConsent.changed.documents.title": "Cloudová AI je vypnutá, protože se trochu změnilo, co Cmdr odesílá",
   "@ai.cloudConsent.changed.documents.title": {
     "sourceHash": "37d54b7"
   },
-  "ai.cloudConsent.changed.documents.body": "The terms are 99% the same as the version you agreed to earlier. The only update is that the agent may now look into spreadsheets, docs, and presentations, to help you better organize them, etc. If that’s OK with you, turn cloud AI back on.",
+  "ai.cloudConsent.changed.documents.body": "Seznam toho, co Cmdr odesílá, je z 99 % stejný jako verze, se kterou jste dřív souhlasili. Jediná novinka je, že agent teď může nahlížet do tabulek, dokumentů a prezentací, aby vám je pomohl líp uspořádat atd. Jestli je to pro vás v pořádku, cloudovou AI zase zapněte.",
   "@ai.cloudConsent.changed.documents.body": {
     "sourceHash": "dcc43c5"
   },
-  "ai.cloudConsent.changed.fileFacts.title": "Cloud AI is off because of terms changes",
+  "ai.cloudConsent.changed.fileFacts.title": "Cloudová AI je vypnutá, protože se změnilo, co Cmdr odesílá",
   "@ai.cloudConsent.changed.fileFacts.title": {
     "sourceHash": "36146a5"
   },
-  "ai.cloudConsent.changed.fileFacts.body": "The terms are 99% the same as the version you agreed to earlier. The only update is that the agent may now look up info about your files, like where you downloaded them, who signed them, git status, and docs content. If that’s OK with you, turn cloud AI back on.",
+  "ai.cloudConsent.changed.fileFacts.body": "Seznam toho, co Cmdr odesílá, je z 99 % stejný jako verze, se kterou jste dřív souhlasili. Jediná novinka je, že agent teď může zjišťovat informace o vašich souborech, třeba odkud jste je stáhli, kdo je podepsal, jaký mají stav v gitu a co je v dokumentech. Jestli je to pro vás v pořádku, cloudovou AI zase zapněte.",
   "@ai.cloudConsent.changed.fileFacts.body": {
     "sourceHash": "27147dd"
   },
-  "ai.cloudConsent.changed.several.body": "Quite a few things have changed since the version you agreed to earlier. Have a look at the list below, and if it’s OK with you, turn cloud AI back on.",
+  "ai.cloudConsent.changed.several.body": "Od verze, se kterou jste dřív souhlasili, se změnilo docela dost věcí. Podívejte se na seznam níže, a jestli je to pro vás v pořádku, cloudovou AI zase zapněte.",
   "@ai.cloudConsent.changed.several.body": {
     "sourceHash": "c559ee9"
   },

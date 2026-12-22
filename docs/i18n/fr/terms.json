@@ -4738,5 +4738,48 @@
     "confidence": "tentative",
     "sources": "Pile: no hit for nodump/No-dump anywhere. Describes the effect (backup tools skip the item); dump is jargon French users don't read.",
     "note": "The column letter stays the fixed English N; only the spelled-out name translates."
+  },
+  "spreadsheet": {
+    "chosen": "feuille de calcul",
+    "accept": ["feuilles de calcul"],
+    "avoid": [
+      {
+        "form": "tableur",
+        "why": "the app (Microsoft: spreadsheet program), not the file"
+      }
+    ],
+    "confidence": "high",
+    "sources": "macOS Finder KIND_FORMATTER_24_2: Spreadsheet → Feuille de calcul; AppKit Document.json: Fermer la feuille de calcul; Nautilus"
+  },
+  "spreadsheet-sheet": {
+    "chosen": "feuille",
+    "accept": ["feuilles"],
+    "avoid": [
+      {
+        "form": "onglet",
+        "why": "everyday word for a sheet, but onglet is Cmdr's own tab, and on the card it would read as a tab of the card"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "Microsoft FRENCH.tbx: sheet → feuille",
+    "note": "sheet names → les noms des feuilles. It echoes feuille de calcul (the file) in the consent lists: les noms des feuilles et quelques lignes d’une feuille de calcul."
+  },
+  "presentation": {
+    "chosen": "présentation",
+    "accept": ["présentations"],
+    "confidence": "high",
+    "sources": "macOS AppKit Document.json: Close Presentation → Fermer la présentation; Microsoft FRENCH.tbx; Nautilus"
+  },
+  "cloud-ai-terms": {
+    "chosen": "ce que Cmdr envoie",
+    "avoid": [
+      {
+        "form": "conditions",
+        "why": "reads as the terms of service (settings.onboarding.termsAcceptedVersion.label)"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "Cmdr's own heading ai.cloudConsent.disclosureTitle: Ce que Cmdr envoie",
+    "note": "In a title a clause (ce que Cmdr envoie a changé); in a body the quoted heading, la liste « Ce que Cmdr envoie », because the list sits right below the notice."
   }
 }

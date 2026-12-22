@@ -96,3 +96,5 @@ worth keeping).
 - **Synchronize folders vocabulary** (`sync.*`): "mirror" is `鏡像` (Microsoft TBX; Apple has no entry), "set aside" is
   `另外保留` (`sync.review.setAside`, `sync.problem.setAsideFolder`), and the clock offset is `右側時間偏移`
   (`sync.timeOffset`, no pile source). Confirm all three read naturally to a Taiwanese user.
+- **Cloud AI terms** (`ai.cloudConsent.changed.*`): "the terms" is `Cmdr 會送出的內容`; confirm the notices read
+  casually and `辦公文件` reads as Word-style files.

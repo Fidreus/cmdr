@@ -151,9 +151,9 @@
   "@ai.cloudConsent.aboutThis.item.contentsStayHome": {
     "sourceHash": "400db48"
   },
-  "ai.cloudConsent.aboutThis.lookInside": "簡短查看檔案裡的內容：一些文字、PDF 的第一頁和標題、封存檔裡的檔案列表，或照片的相機資訊（不含拍攝地點）",
+  "ai.cloudConsent.aboutThis.lookInside": "簡短查看檔案裡的內容，可能包括：一些文字、PDF 的第一頁和標題、試算表的工作表名稱和其中幾列、辦公文件（像是 Word 檔案或簡報）裡的部分文字、封存檔裡的檔案列表，或照片的相機資訊（不含拍攝地點）",
   "@ai.cloudConsent.aboutThis.lookInside": {
-    "sourceHash": "a78e673"
+    "sourceHash": "6bcc52b"
   },
   "ai.cloudConsent.askCmdr.title": "<b>Ask Cmdr</b>，在你聊天時，或 Cmdr 主動開啟對話時：",
   "@ai.cloudConsent.askCmdr.title": {
@@ -171,9 +171,9 @@
   "@ai.cloudConsent.askCmdr.item.sizes": {
     "sourceHash": "2484530"
   },
-  "ai.cloudConsent.askCmdr.item.contents": "Cmdr 開啟的檔案裡的部分內容：一些文字、PDF 的幾頁、封存檔裡有哪些東西、照片的相機資訊和拍攝地點，以及 Cmdr 在照片裡辨識出的文字",
+  "ai.cloudConsent.askCmdr.item.contents": "Cmdr 開啟的檔案裡的部分內容，可能包括：一些文字、PDF 的幾頁、試算表的工作表名稱和其中幾列、辦公文件（像是 Word 檔案或簡報）裡的部分文字、封存檔裡有哪些東西、照片的相機資訊和拍攝地點，以及 Cmdr 在照片裡辨識出的文字",
   "@ai.cloudConsent.askCmdr.item.contents": {
-    "sourceHash": "5e8355f"
+    "sourceHash": "550fb11"
   },
   "ai.cloudConsent.askCmdr.item.envelope": "你此刻正在看的東西：目前的資料夾、游標、選取的項目，以及已連接的磁碟機",
   "@ai.cloudConsent.askCmdr.item.envelope": {
@@ -207,9 +207,9 @@
   "@ai.cloudConsent.askCmdr.item.memory": {
     "sourceHash": "7779513"
   },
-  "ai.cloudConsent.askCmdr.contentsRule": "Cmdr 絕不會送出整個檔案、照片或縮圖。當它需要進一步了解某個檔案時，可以讀取其中有限的一部分：幾行文字、PDF 的幾頁連同它的標題和作者、封存檔裡的檔案列表，或是照片的相機資訊，包括拍攝地點。照片搜尋也是同樣的做法：Cmdr 在符合的照片裡辨識出的文字和標籤會送給你的提供者，好讓它找得到。",
+  "ai.cloudConsent.askCmdr.contentsRule": "Cmdr 絕不會送出整個檔案、照片或縮圖。當它需要進一步了解某個檔案時，可能會讀取其中有限的一部分：幾行文字、PDF 的幾頁連同它的標題和作者、試算表的工作表名稱和其中幾列、辦公文件（像是 Word 檔案或簡報）裡的部分文字、封存檔裡的檔案列表，或是照片的相機資訊，包括拍攝地點。照片搜尋也是同樣的做法：Cmdr 在符合的照片裡辨識出的文字和標籤會送給你的提供者，好讓它找得到。",
   "@ai.cloudConsent.askCmdr.contentsRule": {
-    "sourceHash": "38dedbb"
+    "sourceHash": "a227873"
   },
   "ai.cloudConsent.askCmdr.protectedContents": "{platform, select, macos {有些內容不管誰怎麼要求，都只會留在你的 Mac 上：SSH 金鑰、雲端和工具的登入資訊、你的鑰匙圈、瀏覽器資料、「郵件」、「訊息」、「備忘錄」、Cmdr 自己的資料，以及任何存有私密金鑰的檔案。它們的名稱仍然可能送到你的提供者那裡。} windows {有些內容不管誰怎麼要求，都只會留在你的電腦上：SSH 金鑰、雲端和工具的登入資訊、Windows 認證、瀏覽器資料、電子郵件資料、Cmdr 自己的資料，以及任何存有私密金鑰的檔案。它們的名稱仍然可能送到你的提供者那裡。} other {有些內容不管誰怎麼要求，都只會留在你的電腦上：SSH 金鑰、雲端和工具的登入資訊、你的鑰匙圈、瀏覽器資料、電子郵件資料、Cmdr 自己的資料，以及任何存有私密金鑰的檔案。它們的名稱仍然可能送到你的提供者那裡。}}",
   "@ai.cloudConsent.askCmdr.protectedContents": {
@@ -239,23 +239,23 @@
   "@ai.cloudConsent.turnOffAnyTime": {
     "sourceHash": "464c39f"
   },
-  "ai.cloudConsent.changed.documents.title": "Cloud AI is off because the terms had a slight change",
+  "ai.cloudConsent.changed.documents.title": "雲端 AI 已關閉，因為 Cmdr 會送出的內容有個小改變",
   "@ai.cloudConsent.changed.documents.title": {
     "sourceHash": "37d54b7"
   },
-  "ai.cloudConsent.changed.documents.body": "The terms are 99% the same as the version you agreed to earlier. The only update is that the agent may now look into spreadsheets, docs, and presentations, to help you better organize them, etc. If that’s OK with you, turn cloud AI back on.",
+  "ai.cloudConsent.changed.documents.body": "Cmdr 會送出的內容，和你之前同意的版本有 99% 一樣。唯一的更新是，代理程式現在可以查看試算表、文件和簡報裡的內容，好幫你把它們整理得更好等等。如果你覺得沒問題，就重新啟用雲端 AI 吧。",
   "@ai.cloudConsent.changed.documents.body": {
     "sourceHash": "dcc43c5"
   },
-  "ai.cloudConsent.changed.fileFacts.title": "Cloud AI is off because of terms changes",
+  "ai.cloudConsent.changed.fileFacts.title": "雲端 AI 已關閉，因為 Cmdr 會送出的內容有改變",
   "@ai.cloudConsent.changed.fileFacts.title": {
     "sourceHash": "36146a5"
   },
-  "ai.cloudConsent.changed.fileFacts.body": "The terms are 99% the same as the version you agreed to earlier. The only update is that the agent may now look up info about your files, like where you downloaded them, who signed them, git status, and docs content. If that’s OK with you, turn cloud AI back on.",
+  "ai.cloudConsent.changed.fileFacts.body": "Cmdr 會送出的內容，和你之前同意的版本有 99% 一樣。唯一的更新是，代理程式現在可以查詢你檔案的相關資訊，像是從哪裡下載的、由誰簽署、Git 狀態，還有文件裡的內容。如果你覺得沒問題，就重新啟用雲端 AI 吧。",
   "@ai.cloudConsent.changed.fileFacts.body": {
     "sourceHash": "27147dd"
   },
-  "ai.cloudConsent.changed.several.body": "Quite a few things have changed since the version you agreed to earlier. Have a look at the list below, and if it’s OK with you, turn cloud AI back on.",
+  "ai.cloudConsent.changed.several.body": "從你之前同意的版本到現在，改變還不少。看一下下面的列表，如果你覺得沒問題，就重新啟用雲端 AI 吧。",
   "@ai.cloudConsent.changed.several.body": {
     "sourceHash": "c559ee9"
   },

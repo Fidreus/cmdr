@@ -3142,9 +3142,9 @@
   "@settings.askCmdr.spendPause.label": {
     "sourceHash": "0d0fa3b"
   },
-  "settings.askCmdr.spendPause.description": "Une réponse peut lancer de nombreuses consultations. Au-delà de ce coût estimé, Cmdr la met en pause et vous demande avant de dépenser plus. Les estimations se basent sur le prix catalogue : la mise en cache rend généralement le coût réel plus bas.",
+  "settings.askCmdr.spendPause.description": "Une réponse peut lancer de nombreuses consultations. Au-delà de ce coût estimé, Cmdr la met en pause et vous demande avant de continuer. Les estimations se basent sur le prix catalogue, les jetons en cache étant comptés à leur tarif réduit.",
   "@settings.askCmdr.spendPause.description": {
-    "sourceHash": "089be96"
+    "sourceHash": "b38127e"
   },
   "settings.askCmdr.spendPause.opt.never": "Jamais",
   "@settings.askCmdr.spendPause.opt.never": {

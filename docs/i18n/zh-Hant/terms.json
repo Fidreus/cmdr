@@ -5210,5 +5210,43 @@
         "why": "傾印 is Microsoft's crash-dump jargon; a reader can't tell it means backups skip the item"
       }
     ]
+  },
+  "spreadsheet": {
+    "chosen": "試算表",
+    "confidence": "high",
+    "sources": "macOS zh-TW Finder KIND_FORMATTER_24_2 → 試算表; Microsoft zh-Hant terminology (HKG, TWN): spreadsheet → 試算表; GNOME nautilus.po → 試算表",
+    "avoid": [
+      {
+        "form": "電子表格",
+        "why": "the Simplified word"
+      }
+    ]
+  },
+  "spreadsheet-sheet": {
+    "chosen": "工作表",
+    "confidence": "high",
+    "sources": "Microsoft zh-Hant terminology (HKG, TWN): sheet (Excel worksheet) → 工作表"
+  },
+  "presentation": {
+    "chosen": "簡報",
+    "confidence": "high",
+    "sources": "macOS zh-TW AppKit Close Presentation → 關閉簡報; Microsoft zh-Hant terminology (HKG, TWN): presentation → 簡報; GNOME nautilus.po → 簡報",
+    "avoid": [
+      {
+        "form": "演示文稿",
+        "why": "the Simplified word"
+      }
+    ]
+  },
+  "cloud-ai-terms": {
+    "chosen": "Cmdr 會送出的內容",
+    "confidence": "tentative",
+    "sources": "Shipped ai.cloudConsent.disclosureTitle (Cmdr 會送出什麼)",
+    "avoid": [
+      {
+        "form": "條款",
+        "why": "reads as the terms of service, which the app calls 條款與細則"
+      }
+    ]
   }
 }

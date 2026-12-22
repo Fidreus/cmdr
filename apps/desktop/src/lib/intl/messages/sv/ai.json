@@ -151,9 +151,9 @@
   "@ai.cloudConsent.aboutThis.item.contentsStayHome": {
     "sourceHash": "400db48"
   },
-  "ai.cloudConsent.aboutThis.lookInside": "En kort titt in i en fil: lite text, en PDF:s första sida och titel, listan över filer i ett arkiv, eller en bilds kamerauppgifter utan var den togs",
+  "ai.cloudConsent.aboutThis.lookInside": "En kort titt in i en fil, vilket kan omfatta lite text, en PDF:s första sida och titel, namnen på bladen och några rader i ett kalkylblad, en del av texten i ett Office-dokument (som en Word-fil eller en presentation), listan över filer i ett arkiv, eller en bilds kamerauppgifter utan var den togs",
   "@ai.cloudConsent.aboutThis.lookInside": {
-    "sourceHash": "a78e673"
+    "sourceHash": "6bcc52b"
   },
   "ai.cloudConsent.askCmdr.title": "<b>Ask Cmdr</b>, när du chattar eller när Cmdr startar ett samtal på eget initiativ:",
   "@ai.cloudConsent.askCmdr.title": {
@@ -171,9 +171,9 @@
   "@ai.cloudConsent.askCmdr.item.sizes": {
     "sourceHash": "2484530"
   },
-  "ai.cloudConsent.askCmdr.item.contents": "Delar av filer som Cmdr öppnar: lite text, PDF-sidor, vad som finns i ett arkiv, en bilds kamerauppgifter och var den togs samt text som Cmdr känt igen i bilder",
+  "ai.cloudConsent.askCmdr.item.contents": "Delar av filer som Cmdr öppnar, vilket kan omfatta lite text, PDF-sidor, namnen på bladen och några rader i ett kalkylblad, en del av texten i ett Office-dokument (som en Word-fil eller en presentation), vad som finns i ett arkiv, en bilds kamerauppgifter och var den togs samt text som Cmdr känt igen i bilder",
   "@ai.cloudConsent.askCmdr.item.contents": {
-    "sourceHash": "5e8355f"
+    "sourceHash": "550fb11"
   },
   "ai.cloudConsent.askCmdr.item.envelope": "Vad du tittar på just nu: din aktuella mapp, markör, markering och anslutna enheter",
   "@ai.cloudConsent.askCmdr.item.envelope": {
@@ -207,9 +207,9 @@
   "@ai.cloudConsent.askCmdr.item.memory": {
     "sourceHash": "7779513"
   },
-  "ai.cloudConsent.askCmdr.contentsRule": "Cmdr skickar aldrig hela filer, bilder eller miniatyrer. När Cmdr behöver veta mer om en fil kan Cmdr läsa en begränsad del av den: några rader text, några sidor ur en PDF tillsammans med dess titel och författare, vilka filer som finns i ett arkiv, eller en bilds kamerauppgifter, inklusive var den togs. Bildsökningen fungerar på samma sätt: texten som Cmdr känt igen i de matchande bilderna och deras taggar skickas till din leverantör så att den kan hitta dem.",
+  "ai.cloudConsent.askCmdr.contentsRule": "Cmdr skickar aldrig hela filer, bilder eller miniatyrer. När Cmdr behöver veta mer om en fil kan Cmdr läsa en begränsad del av den: några rader text, några sidor ur en PDF tillsammans med dess titel och författare, namnen på bladen och några rader i ett kalkylblad, en del av texten i ett Office-dokument (som en Word-fil eller en presentation), vilka filer som finns i ett arkiv, eller en bilds kamerauppgifter, inklusive var den togs. Bildsökningen fungerar på samma sätt: texten som Cmdr känt igen i de matchande bilderna och deras taggar skickas till din leverantör så att den kan hitta dem.",
   "@ai.cloudConsent.askCmdr.contentsRule": {
-    "sourceHash": "38dedbb"
+    "sourceHash": "a227873"
   },
   "ai.cloudConsent.askCmdr.protectedContents": "{platform, select, macos {Visst innehåll stannar hemma, vad någon än ber om: SSH-nycklar, inloggningsuppgifter för moln och verktyg, dina nyckelringar, webbläsardata, Mail, Meddelanden, Anteckningar, Cmdrs egna data och alla filer som innehåller en privat nyckel. Filernas namn kan ändå nå din leverantör.} windows {Visst innehåll stannar hemma, vad någon än ber om: SSH-nycklar, inloggningsuppgifter för moln och verktyg, Windows-autentiseringsuppgifter, webbläsardata, e-postdata, Cmdrs egna data och alla filer som innehåller en privat nyckel. Filernas namn kan ändå nå din leverantör.} other {Visst innehåll stannar hemma, vad någon än ber om: SSH-nycklar, inloggningsuppgifter för moln och verktyg, dina nyckelringar, webbläsardata, e-postdata, Cmdrs egna data och alla filer som innehåller en privat nyckel. Filernas namn kan ändå nå din leverantör.}}",
   "@ai.cloudConsent.askCmdr.protectedContents": {
@@ -239,23 +239,23 @@
   "@ai.cloudConsent.turnOffAnyTime": {
     "sourceHash": "464c39f"
   },
-  "ai.cloudConsent.changed.documents.title": "Cloud AI is off because the terms had a slight change",
+  "ai.cloudConsent.changed.documents.title": "Moln-AI är avstängt eftersom det har skett en liten ändring i vad Cmdr skickar",
   "@ai.cloudConsent.changed.documents.title": {
     "sourceHash": "37d54b7"
   },
-  "ai.cloudConsent.changed.documents.body": "The terms are 99% the same as the version you agreed to earlier. The only update is that the agent may now look into spreadsheets, docs, and presentations, to help you better organize them, etc. If that’s OK with you, turn cloud AI back on.",
+  "ai.cloudConsent.changed.documents.body": "Listan ”Vad Cmdr skickar” är till 99 % samma som i versionen du godkände tidigare. Det enda nya är att agenten nu kan titta in i kalkylblad, dokument och presentationer, för att hjälpa dig att hålla bättre ordning på dem osv. Om det är okej för dig, slå på moln-AI igen.",
   "@ai.cloudConsent.changed.documents.body": {
     "sourceHash": "dcc43c5"
   },
-  "ai.cloudConsent.changed.fileFacts.title": "Cloud AI is off because of terms changes",
+  "ai.cloudConsent.changed.fileFacts.title": "Moln-AI är avstängt eftersom det har skett ändringar i vad Cmdr skickar",
   "@ai.cloudConsent.changed.fileFacts.title": {
     "sourceHash": "36146a5"
   },
-  "ai.cloudConsent.changed.fileFacts.body": "The terms are 99% the same as the version you agreed to earlier. The only update is that the agent may now look up info about your files, like where you downloaded them, who signed them, git status, and docs content. If that’s OK with you, turn cloud AI back on.",
+  "ai.cloudConsent.changed.fileFacts.body": "Listan ”Vad Cmdr skickar” är till 99 % samma som i versionen du godkände tidigare. Det enda nya är att agenten nu kan slå upp info om dina filer, till exempel varifrån du hämtade dem, vem som signerade dem, deras git-status och vad som står i dokument. Om det är okej för dig, slå på moln-AI igen.",
   "@ai.cloudConsent.changed.fileFacts.body": {
     "sourceHash": "27147dd"
   },
-  "ai.cloudConsent.changed.several.body": "Quite a few things have changed since the version you agreed to earlier. Have a look at the list below, and if it’s OK with you, turn cloud AI back on.",
+  "ai.cloudConsent.changed.several.body": "En hel del har ändrats sedan versionen du godkände tidigare. Ta en titt på listan nedan, och om den är okej för dig, slå på moln-AI igen.",
   "@ai.cloudConsent.changed.several.body": {
     "sourceHash": "c559ee9"
   },

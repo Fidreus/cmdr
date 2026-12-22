@@ -4813,5 +4813,36 @@
     "confidence": "tentative",
     "sources": "no pile hit (macOS doesn't localize chflags); describes the effect (backup tools skip the item) since dump is jargon in Dutch",
     "note": "Name of the nodump flag in the Attributes tooltip. Queued for native review."
+  },
+  "spreadsheet": {
+    "chosen": "spreadsheet",
+    "accept": ["spreadsheets"],
+    "confidence": "high",
+    "sources": "macOS AppKit Document.json: Close Spreadsheet → Sluit spreadsheet; Finder: Office-spreadsheet; Microsoft DUTCH.tbx; Nautilus"
+  },
+  "spreadsheet-sheet": {
+    "chosen": "werkblad",
+    "accept": ["werkbladen", "blad"],
+    "confidence": "high",
+    "sources": "Microsoft DUTCH.tbx: sheet → blad, werkblad",
+    "note": "werkblad over bare blad, which also means a sheet of paper; sheet names → de namen van de werkbladen"
+  },
+  "presentation": {
+    "chosen": "presentatie",
+    "accept": ["presentaties"],
+    "confidence": "high",
+    "sources": "macOS AppKit Document.json: Close Presentation → Sluit presentatie; Microsoft DUTCH.tbx; Nautilus"
+  },
+  "cloud-ai-terms": {
+    "chosen": "wat Cmdr verstuurt",
+    "avoid": [
+      {
+        "form": "voorwaarden",
+        "why": "reads as the terms of service (settings.onboarding.termsAcceptedVersion.label)"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "Cmdr's own heading ai.cloudConsent.disclosureTitle: Wat Cmdr verstuurt",
+    "note": "In a title a clause (veranderd in wat Cmdr verstuurt); in a body the quoted heading, de lijst ‘Wat Cmdr verstuurt’, because the list sits right below the notice."
   }
 }

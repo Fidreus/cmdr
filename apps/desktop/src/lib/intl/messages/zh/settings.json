@@ -3127,9 +3127,9 @@
   "@settings.askCmdr.spendPause.label": {
     "sourceHash": "0d0fa3b"
   },
-  "settings.askCmdr.spendPause.description": "一次回答可能会进行很多次查询。预计费用超过这个金额时，Cmdr 会暂停回答，先问你再继续花费。估算按标价计算，缓存通常会让实际费用更低。",
+  "settings.askCmdr.spendPause.description": "一次回答可能会进行很多次查询。预计费用超过这个金额时，Cmdr 会暂停回答，先问你再继续。估算按标价计算，缓存的 token 按较低的价格计算。",
   "@settings.askCmdr.spendPause.description": {
-    "sourceHash": "089be96"
+    "sourceHash": "b38127e"
   },
   "settings.askCmdr.spendPause.opt.never": "从不",
   "@settings.askCmdr.spendPause.opt.never": {

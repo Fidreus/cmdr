@@ -3127,9 +3127,9 @@
   "@settings.askCmdr.spendPause.label": {
     "sourceHash": "0d0fa3b"
   },
-  "settings.askCmdr.spendPause.description": "Một câu trả lời có thể chạy nhiều lần tra cứu. Khi vượt quá chi phí ước tính này, Cmdr sẽ tạm dừng và hỏi bạn trước khi tốn thêm. Ước tính dùng giá niêm yết, nên nhờ bộ đệm, chi phí thực tế thường thấp hơn.",
+  "settings.askCmdr.spendPause.description": "Một câu trả lời có thể chạy nhiều lần tra cứu. Khi vượt quá chi phí ước tính này, Cmdr sẽ tạm dừng và hỏi bạn trước khi tiếp tục. Ước tính dùng giá niêm yết, trong đó token lấy từ bộ đệm được tính theo mức giá thấp hơn.",
   "@settings.askCmdr.spendPause.description": {
-    "sourceHash": "089be96"
+    "sourceHash": "b38127e"
   },
   "settings.askCmdr.spendPause.opt.never": "Không bao giờ",
   "@settings.askCmdr.spendPause.opt.never": {

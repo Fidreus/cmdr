@@ -216,3 +216,5 @@ record the outcome in `terms.json` or `decisions.md`).
 - **Share top folder** (`fileExplorer.shareParentRow.*`, `settings.network.showShareParentRow.*`,
   `settings.behavior.shareParentRowHintSeen.*`, `commands.serversToggleShareParentRow.label`): «коренева папка спільної
   папки» repeats «папка» because both rulings use it; confirm it reads naturally, or suggest a shorter form.
+- **Cloud AI terms** (`ai.cloudConsent.changed.*`): "the terms" is «список того, що надсилає Cmdr»; confirm it reads
+  casually and never as terms of service.

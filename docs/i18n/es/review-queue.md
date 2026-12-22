@@ -100,3 +100,6 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 - **Synchronize folders** (`sync.*`): `Espejo →` for the Mirror mode (FreeFileSync-style; DC says `Reflejar` only for
   images), `En ambos sentidos` for Both ways, `horas de subida` for S3 upload times (Finder's badge says `cargar`), and
   `Desfase del reloj de la derecha` for the right clock offset want a native read.
+- **Cloud AI consent notices** (`ai.cloudConsent.changed.*`, `askCmdr.gate.consentChanged.*`): "the terms" is
+  `lo que envía Cmdr`, consent is `tu visto bueno`, "pls" is `porfa`, and an office document is `documento ofimático`.
+  Confirm the tone, and that `porfa` and `ofimático` also work in Latin America (`es-419` shares them).

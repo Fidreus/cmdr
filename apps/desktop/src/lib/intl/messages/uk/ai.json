@@ -151,9 +151,9 @@
   "@ai.cloudConsent.aboutThis.item.contentsStayHome": {
     "sourceHash": "400db48"
   },
-  "ai.cloudConsent.aboutThis.lookInside": "Короткий погляд усередину файлу: трохи тексту, перша сторінка й назва PDF, список файлів в архіві або відомості про камеру фото без геопозиції",
+  "ai.cloudConsent.aboutThis.lookInside": "Короткий погляд усередину файлу: це може бути трохи тексту, перша сторінка й назва PDF, назви аркушів і деякі рядки електронної таблиці, частина тексту офісного документа (як-от файлу Word чи презентації), список файлів в архіві або відомості про камеру фото без геопозиції",
   "@ai.cloudConsent.aboutThis.lookInside": {
-    "sourceHash": "a78e673"
+    "sourceHash": "6bcc52b"
   },
   "ai.cloudConsent.askCmdr.title": "<b>Ask Cmdr</b>, коли ви пишете в чат або коли Cmdr сам починає розмову:",
   "@ai.cloudConsent.askCmdr.title": {
@@ -171,9 +171,9 @@
   "@ai.cloudConsent.askCmdr.item.sizes": {
     "sourceHash": "2484530"
   },
-  "ai.cloudConsent.askCmdr.item.contents": "Частини файлів, які Cmdr відкриває: трохи тексту, сторінки PDF, вміст архіву, відомості про камеру й місце зйомки фото, а також текст, який Cmdr розпізнав на фото",
+  "ai.cloudConsent.askCmdr.item.contents": "Частини файлів, які Cmdr відкриває: це може бути трохи тексту, сторінки PDF, назви аркушів і деякі рядки електронної таблиці, частина тексту офісного документа (як-от файлу Word чи презентації), вміст архіву, відомості про камеру й місце зйомки фото, а також текст, який Cmdr розпізнав на фото",
   "@ai.cloudConsent.askCmdr.item.contents": {
-    "sourceHash": "5e8355f"
+    "sourceHash": "550fb11"
   },
   "ai.cloudConsent.askCmdr.item.envelope": "Те, що ви зараз переглядаєте: поточна папка, курсор, вибір і підʼєднані диски",
   "@ai.cloudConsent.askCmdr.item.envelope": {
@@ -207,9 +207,9 @@
   "@ai.cloudConsent.askCmdr.item.memory": {
     "sourceHash": "7779513"
   },
-  "ai.cloudConsent.askCmdr.contentsRule": "Cmdr ніколи не надсилає файли, фото чи мініатюри цілком. Коли Cmdr потрібно знати про файл більше, він може прочитати обмежену його частину: кілька рядків тексту, кілька сторінок PDF разом із назвою й автором документа, список файлів в архіві або відомості про камеру, з якою зроблено фото, зокрема місце зйомки. Пошук зображень працює так само: текст, який Cmdr розпізнав на відповідних фото, і їхні теги надсилаються вашому постачальнику, щоб він міг їх знайти.",
+  "ai.cloudConsent.askCmdr.contentsRule": "Cmdr ніколи не надсилає файли, фото чи мініатюри цілком. Коли Cmdr потрібно знати про файл більше, він може прочитати обмежену його частину: кілька рядків тексту, кілька сторінок PDF разом із назвою й автором документа, назви аркушів і деякі рядки електронної таблиці, частину тексту офісного документа (як-от файлу Word чи презентації), список файлів в архіві або відомості про камеру, з якою зроблено фото, зокрема місце зйомки. Пошук зображень працює так само: текст, який Cmdr розпізнав на відповідних фото, і їхні теги надсилаються вашому постачальнику, щоб він міг їх знайти.",
   "@ai.cloudConsent.askCmdr.contentsRule": {
-    "sourceHash": "38dedbb"
+    "sourceHash": "a227873"
   },
   "ai.cloudConsent.askCmdr.protectedContents": "{platform, select, macos {Деякий вміст залишається вдома, хоч би хто про нього просив: ключі SSH, облікові дані хмарних сервісів та інструментів, ваші вʼязки ключів, дані браузера, Пошта, Повідомлення, Нотатки, власні дані Cmdr і будь-який файл із приватним ключем. Назви цих файлів усе ж можуть потрапити до вашого постачальника.} windows {Деякий вміст залишається вдома, хоч би хто про нього просив: ключі SSH, облікові дані хмарних сервісів та інструментів, облікові дані Windows, дані браузера, дані електронної пошти, власні дані Cmdr і будь-який файл із приватним ключем. Назви цих файлів усе ж можуть потрапити до вашого постачальника.} other {Деякий вміст залишається вдома, хоч би хто про нього просив: ключі SSH, облікові дані хмарних сервісів та інструментів, ваші вʼязки ключів, дані браузера, дані електронної пошти, власні дані Cmdr і будь-який файл із приватним ключем. Назви цих файлів усе ж можуть потрапити до вашого постачальника.}}",
   "@ai.cloudConsent.askCmdr.protectedContents": {
@@ -239,23 +239,23 @@
   "@ai.cloudConsent.turnOffAnyTime": {
     "sourceHash": "464c39f"
   },
-  "ai.cloudConsent.changed.documents.title": "Cloud AI is off because the terms had a slight change",
+  "ai.cloudConsent.changed.documents.title": "Хмарний ШІ вимкнено, бо трохи змінилося те, що надсилає Cmdr",
   "@ai.cloudConsent.changed.documents.title": {
     "sourceHash": "37d54b7"
   },
-  "ai.cloudConsent.changed.documents.body": "The terms are 99% the same as the version you agreed to earlier. The only update is that the agent may now look into spreadsheets, docs, and presentations, to help you better organize them, etc. If that’s OK with you, turn cloud AI back on.",
+  "ai.cloudConsent.changed.documents.body": "Список того, що надсилає Cmdr, на 99 % такий самий, як у версії, на яку ви погодилися раніше. Змінилося лише одне: тепер агент може зазирати в таблиці, документи й презентації, щоб краще допомагати вам їх упорядковувати тощо. Якщо ви не проти, увімкніть хмарний ШІ знову.",
   "@ai.cloudConsent.changed.documents.body": {
     "sourceHash": "dcc43c5"
   },
-  "ai.cloudConsent.changed.fileFacts.title": "Cloud AI is off because of terms changes",
+  "ai.cloudConsent.changed.fileFacts.title": "Хмарний ШІ вимкнено, бо змінилося те, що надсилає Cmdr",
   "@ai.cloudConsent.changed.fileFacts.title": {
     "sourceHash": "36146a5"
   },
-  "ai.cloudConsent.changed.fileFacts.body": "The terms are 99% the same as the version you agreed to earlier. The only update is that the agent may now look up info about your files, like where you downloaded them, who signed them, git status, and docs content. If that’s OK with you, turn cloud AI back on.",
+  "ai.cloudConsent.changed.fileFacts.body": "Список того, що надсилає Cmdr, на 99 % такий самий, як у версії, на яку ви погодилися раніше. Змінилося лише одне: тепер агент може переглядати інформацію про ваші файли, наприклад звідки ви їх викачали, хто їх підписав, який у них стан у git і що є в документах. Якщо ви не проти, увімкніть хмарний ШІ знову.",
   "@ai.cloudConsent.changed.fileFacts.body": {
     "sourceHash": "27147dd"
   },
-  "ai.cloudConsent.changed.several.body": "Quite a few things have changed since the version you agreed to earlier. Have a look at the list below, and if it’s OK with you, turn cloud AI back on.",
+  "ai.cloudConsent.changed.several.body": "Порівняно з версією, на яку ви погодилися раніше, змінилося чимало. Гляньте на список нижче і, якщо ви не проти, увімкніть хмарний ШІ знову.",
   "@ai.cloudConsent.changed.several.body": {
     "sourceHash": "c559ee9"
   },

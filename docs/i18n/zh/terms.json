@@ -4657,5 +4657,37 @@
     "confidence": "tentative",
     "sources": "No pile hit; Chinese chattr/chflags docs render nodump (chattr d) as 不转储, dump being 转储 in Microsoft terminology",
     "note": "The column's flag letter stays the fixed English initial (N)."
+  },
+  "spreadsheet": {
+    "chosen": "电子表格",
+    "confidence": "high",
+    "sources": "macOS Finder KIND_FORMATTER_24_2 → 电子表格; Microsoft terminology: spreadsheet → 电子表格; GNOME nautilus.po → 电子表格"
+  },
+  "spreadsheet-sheet": {
+    "chosen": "工作表",
+    "confidence": "high",
+    "sources": "Microsoft terminology: sheet (Excel worksheet) → 工作表"
+  },
+  "presentation": {
+    "chosen": "演示文稿",
+    "confidence": "high",
+    "sources": "macOS AppKit Close Presentation → 关闭演示文稿; Microsoft terminology: presentation → 演示文稿; GNOME nautilus.po → 演示文稿",
+    "avoid": [
+      {
+        "form": "讲演文稿",
+        "why": "Apple's older variant, in one Keynote sharing string only"
+      }
+    ]
+  },
+  "cloud-ai-terms": {
+    "chosen": "Cmdr 会发送的内容",
+    "confidence": "tentative",
+    "sources": "Shipped ai.cloudConsent.disclosureTitle (Cmdr 会发送什么)",
+    "avoid": [
+      {
+        "form": "条款",
+        "why": "reads as the terms of service, which the app calls 条款与条件"
+      }
+    ]
   }
 }

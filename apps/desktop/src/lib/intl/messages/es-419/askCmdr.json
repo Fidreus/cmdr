@@ -339,6 +339,10 @@
   "@askCmdr.gate.cloudOff.openSettings": {
     "sourceHash": "1994c72"
   },
+  "askCmdr.gate.consentChanged.body": "{platform, select, windows {Ahora Cmdr puede mirar dentro de algunos documentos. Mira en Configuración qué cambió, porfa, y vuelve a activar ahí la IA en la nube.} linuxGnome {Ahora Cmdr puede mirar dentro de algunos documentos. Mira en Preferencias qué cambió, porfa, y vuelve a activar ahí la IA en la nube.} linuxKde {Ahora Cmdr puede mirar dentro de algunos documentos. Mira en Configurar Cmdr qué cambió, porfa, y vuelve a activar ahí la IA en la nube.} other {Ahora Cmdr puede mirar dentro de algunos documentos. Mira en Configuración qué cambió, porfa, y vuelve a activar ahí la IA en la nube.}}",
+  "@askCmdr.gate.consentChanged.body": {
+    "sourceHash": "d5dd9df"
+  },
   "askCmdr.cost.unknown": "costo desconocido",
   "@askCmdr.cost.unknown": {
     "sourceHash": "73604fe"

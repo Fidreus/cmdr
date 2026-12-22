@@ -4526,5 +4526,47 @@
       }
     ],
     "note": "The column letter stays the fixed English N; the name needn't start with it."
+  },
+  "spreadsheet": {
+    "chosen": "kalkylblad",
+    "avoid": [
+      {
+        "form": "kalkylprogram",
+        "why": "the app (Microsoft: spreadsheet program), not the file"
+      }
+    ],
+    "confidence": "high",
+    "sources": "macOS Finder KIND_FORMATTER_24_2: Spreadsheet → Kalkylblad; AppKit Document.json: Stäng kalkylblad; Microsoft SWEDISH.tbx; Nautilus",
+    "note": "neuter, plural kalkylblad"
+  },
+  "spreadsheet-sheet": {
+    "chosen": "blad",
+    "avoid": [
+      {
+        "form": "kalkylblad (for one sheet)",
+        "why": "Microsoft lists it for a worksheet too, but here kalkylblad is the whole file"
+      }
+    ],
+    "confidence": "high",
+    "sources": "Microsoft SWEDISH.tbx: sheet → blad",
+    "note": "sheet names → namnen på bladen"
+  },
+  "presentation": {
+    "chosen": "presentation",
+    "accept": ["presentationer"],
+    "confidence": "high",
+    "sources": "macOS AppKit Document.json: Close Presentation → Stäng presentation; Microsoft SWEDISH.tbx; Nautilus"
+  },
+  "cloud-ai-terms": {
+    "chosen": "vad Cmdr skickar",
+    "avoid": [
+      {
+        "form": "villkor",
+        "why": "reads as the terms of service (settings.onboarding.termsAcceptedVersion.label)"
+      }
+    ],
+    "confidence": "tentative",
+    "sources": "Cmdr's own heading ai.cloudConsent.disclosureTitle: Vad Cmdr skickar",
+    "note": "In a title a clause (en liten ändring i vad Cmdr skickar); in a body the quoted heading, listan ”Vad Cmdr skickar”, because the list sits right below the notice."
   }
 }

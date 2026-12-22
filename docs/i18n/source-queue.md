@@ -296,6 +296,13 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
   `move` exceptions for it in `docs/i18n/de/terms.json` and `docs/i18n/es/terms.json`. A bare `欄` in
   `settings.fileExplorer.git.showStatusColumn.label` and `settings.listing.showExtensionInName.label` (zh-Hant) wants a
   later pass to align with the `直欄` the column menu uses. (de, es, zh-Hant)
+- Cloud AI consent notices: `ai.cloudConsent.changed.fileFacts.body` says "docs content", which reads as text documents
+  only, and `changed.documents.body` ends its purpose in "etc."; `askCmdr.gate.consentChanged.body` "see what changed in
+  Settings" can mean "which settings changed". David's wording: ask before changing. (all)
+- The `documents` concept doesn't match "docs", so its ruling never shows for the consent notices. (hu, de)
+- `onboarding.stepAi.table.searchWith` says `bài trình bày` for presentations where macOS and the new `presentation`
+  ruling say `bài thuyết trình`. (vi)
+- Screenshots: none shows the consent-changed notice, its sidebar gate, or the spend pause card. (hu)
 
 ## For the next translator pass
 
@@ -570,3 +577,10 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
 - Signed-package warning batch (#2134, one translator, `--lang all`): the termbase matcher misses a split verb whose
   object sits inside it (sv `tas signaturen bort`), as with de and nl separable verbs, which forced a rewording; and
   `i18n:apply` reports "restamped" for a value it actually changed, which reads like a keep. (sv, all)
+- Every brief repeats about 200 lines of shared instructions, a third of its length; a translator taking several
+  languages rereads them each time. Print them once to a shared file, or offer a multi-language brief. (de, es)
+- `pnpm i18n:values` refuses the whole call when one `--keys` glob matches nothing, and `pnpm i18n:apply --help` fails
+  with "Unknown option". (de, hu)
+- `pnpm i18n:apply` on an overlay checks it against another locale's `keys.txt` and lists keys as not covered. (hu)
+- A new ruling can flag an older key outside the batch; list a "no ruling" term's existing catalog uses in the brief.
+  (vi)

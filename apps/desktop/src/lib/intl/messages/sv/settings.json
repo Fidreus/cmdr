@@ -3136,9 +3136,9 @@
   "@settings.askCmdr.spendPause.label": {
     "sourceHash": "0d0fa3b"
   },
-  "settings.askCmdr.spendPause.description": "Ett svar kan göra många uppslagningar. Över den här uppskattade kostnaden pausar Cmdr svaret och frågar innan mer pengar går åt. Uppskattningarna bygger på listpriser, så med cachelagring blir den verkliga kostnaden oftast lägre.",
+  "settings.askCmdr.spendPause.description": "Ett svar kan göra många uppslagningar. Över den här uppskattade kostnaden pausar Cmdr svaret och frågar innan det fortsätter. Uppskattningarna bygger på listpriser, där cachade tokens räknas till sitt lägre pris.",
   "@settings.askCmdr.spendPause.description": {
-    "sourceHash": "089be96"
+    "sourceHash": "b38127e"
   },
   "settings.askCmdr.spendPause.opt.never": "Aldrig",
   "@settings.askCmdr.spendPause.opt.never": {

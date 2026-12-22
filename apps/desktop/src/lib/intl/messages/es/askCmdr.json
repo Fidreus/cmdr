@@ -833,11 +833,11 @@
   "@askCmdr.spendPause.estimateNote": {
     "sourceHash": "cc8b4d1"
   },
-  "askCmdr.spendPause.questionNoPrice": "This answer may have cost more than the amount you set. Keep going?",
+  "askCmdr.spendPause.questionNoPrice": "Puede que esta respuesta haya costado más de la cantidad que elegiste. ¿Continuar?",
   "@askCmdr.spendPause.questionNoPrice": {
     "sourceHash": "926e4e7"
   },
-  "askCmdr.spendPause.noPriceNote": "Cmdr doesn’t know this model’s price, so it’s checking in to be safe.",
+  "askCmdr.spendPause.noPriceNote": "Cmdr no sabe el precio de este modelo, así que te pregunta por si acaso.",
   "@askCmdr.spendPause.noPriceNote": {
     "sourceHash": "ebf24e7"
   },
@@ -849,7 +849,7 @@
   "@askCmdr.spendPause.stop": {
     "sourceHash": "cae7d57"
   },
-  "askCmdr.spendPause.adjust": "Adjust or turn off",
+  "askCmdr.spendPause.adjust": "Ajustar o desactivar",
   "@askCmdr.spendPause.adjust": {
     "sourceHash": "d927764"
   },
@@ -1080,11 +1080,11 @@
   "@askCmdr.gate.cloudOff.openSettings": {
     "sourceHash": "973a020"
   },
-  "askCmdr.gate.consentChanged.title": "Cloud AI needs your consent to slight changes",
+  "askCmdr.gate.consentChanged.title": "La IA en la nube necesita tu visto bueno para unos pequeños cambios",
   "@askCmdr.gate.consentChanged.title": {
     "sourceHash": "4463d05"
   },
-  "askCmdr.gate.consentChanged.body": "{platform, select, windows {Cmdr can now look into some docs. Pls see what changed in Settings, and turn cloud AI back on there.} linuxGnome {Cmdr can now look into some docs. Pls see what changed in Preferences, and turn cloud AI back on there.} linuxKde {Cmdr can now look into some docs. Pls see what changed in Configure Cmdr, and turn cloud AI back on there.} other {Cmdr can now look into some docs. Pls see what changed in Settings, and turn cloud AI back on there.}}",
+  "askCmdr.gate.consentChanged.body": "{platform, select, windows {Ahora Cmdr puede mirar dentro de algunos documentos. Mira en Configuración qué ha cambiado, porfa, y vuelve a activar ahí la IA en la nube.} linuxGnome {Ahora Cmdr puede mirar dentro de algunos documentos. Mira en Preferencias qué ha cambiado, porfa, y vuelve a activar ahí la IA en la nube.} linuxKde {Ahora Cmdr puede mirar dentro de algunos documentos. Mira en Configurar Cmdr qué ha cambiado, porfa, y vuelve a activar ahí la IA en la nube.} other {Ahora Cmdr puede mirar dentro de algunos documentos. Mira en Ajustes qué ha cambiado, porfa, y vuelve a activar ahí la IA en la nube.}}",
   "@askCmdr.gate.consentChanged.body": {
     "sourceHash": "2887258"
   },

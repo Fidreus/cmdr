@@ -27,6 +27,10 @@ settled wording into `terms.json` (and `decisions.md` when the reason is worth k
 
 ## Terms
 
+- **Cloud AI consent notices** (`ai.cloudConsent.changed.*`, `askCmdr.gate.consentChanged.*`): “the terms” is named by
+  its heading (`Was Cmdr sendet`), never `Bedingungen`; confirm the titles'
+  `weil sich ein bisschen geändert hat, was Cmdr sendet` sounds natural, and that `Blattnamen` is clear for a
+  spreadsheet's sheet names.
 - **listing → `Dateiliste`** (tentative): no canonical source; confirm against plain `Liste`.
 - **The stall wording** (`fileOperations.transferProgress.stallNotice`, `.stallInFlight`): no source names a stalled
   transfer, so `Kein Fortschritt seit {duration}` and `Die Übertragung kommt nicht mehr voran.` are constructions.

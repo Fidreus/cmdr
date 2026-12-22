@@ -6,6 +6,8 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 
 ## Terms
 
+- **Cloud AI consent notices** (`ai.cloudConsent.changed.*`, `askCmdr.gate.consentChanged.*`): “the terms” is named by
+  its heading (`Wat Cmdr verstuurt`), never `voorwaarden`; “Pls” is carried by `even` (`Kijk even in …`). Confirm both.
 - **`Bewerkingenwachtrij` vs `Bewerkingswachtrij`**: `-en-` pairs with the shipped `Bewerkingenlogboek`; Microsoft's
   `-ing` compounds would give `-s-`. Whichever wins, the queue and the log move together.
 - **send → `versturen`** (macOS) over Microsoft's `verzenden`: confirm "Verstuur rapport" reads better than "Verzend

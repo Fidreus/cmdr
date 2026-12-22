@@ -104,3 +104,7 @@ settled wording into `terms.json` (and `decisions.md` when the reason is worth k
 - **Attributes column flag names** (`fileExplorer.attributes.appendOnly`, `.noDump`): `Somente acréscimo` (built on
   `Somente leitura`) and `Sem backup` (says what nodump does), no pile source for either. Confirm or give a better-known
   pt-BR wording.
+- **Cloud AI consent notices** (`ai.cloudConsent.changed.*`, `askCmdr.gate.consentChanged.*`): "the terms" is
+  `o que o Cmdr envia` and consent is `o seu ok`. Confirm the tone.
+- **A spreadsheet's sheet** (`aboutThis.verdict.given.sheetRows`, `ai.cloudConsent.askCmdr.item.contents`): `aba`, the
+  everyday word, over Microsoft's `planilha`, which already names the file. Confirm.

@@ -151,9 +151,9 @@
   "@ai.cloudConsent.aboutThis.item.contentsStayHome": {
     "sourceHash": "400db48"
   },
-  "ai.cloudConsent.aboutThis.lookInside": "Un breve vistazo dentro de un archivo: algo de texto, la primera página y el título de un PDF, la lista de archivos de un archivo comprimido o los datos de la cámara de una foto sin su ubicación",
+  "ai.cloudConsent.aboutThis.lookInside": "Un breve vistazo dentro de un archivo, que puede incluir algo de texto, la primera página y el título de un PDF, los nombres de las hojas y algunas filas de una hoja de cálculo, parte del texto de un documento ofimático (como un archivo de Word o una presentación), la lista de archivos de un archivo comprimido o los datos de la cámara de una foto sin su ubicación",
   "@ai.cloudConsent.aboutThis.lookInside": {
-    "sourceHash": "a78e673"
+    "sourceHash": "6bcc52b"
   },
   "ai.cloudConsent.askCmdr.title": "<b>Ask Cmdr</b>, cuando chateas o cuando Cmdr abre una conversación por su cuenta:",
   "@ai.cloudConsent.askCmdr.title": {
@@ -171,9 +171,9 @@
   "@ai.cloudConsent.askCmdr.item.sizes": {
     "sourceHash": "2484530"
   },
-  "ai.cloudConsent.askCmdr.item.contents": "Partes de los archivos que Cmdr abre: algo de texto, páginas de un PDF, lo que hay dentro de un archivo comprimido, los datos de la cámara y la ubicación de una foto, y el texto que Cmdr ha reconocido dentro de las fotos",
+  "ai.cloudConsent.askCmdr.item.contents": "Partes de los archivos que Cmdr abre, que pueden incluir algo de texto, páginas de un PDF, los nombres de las hojas y algunas filas de una hoja de cálculo, parte del texto de un documento ofimático (como un archivo de Word o una presentación), lo que hay dentro de un archivo comprimido, los datos de la cámara y la ubicación de una foto, y el texto que Cmdr ha reconocido dentro de las fotos",
   "@ai.cloudConsent.askCmdr.item.contents": {
-    "sourceHash": "5e8355f"
+    "sourceHash": "550fb11"
   },
   "ai.cloudConsent.askCmdr.item.envelope": "Lo que estás viendo ahora mismo: tu carpeta actual, el cursor, la selección y las unidades conectadas",
   "@ai.cloudConsent.askCmdr.item.envelope": {
@@ -207,9 +207,9 @@
   "@ai.cloudConsent.askCmdr.item.memory": {
     "sourceHash": "7779513"
   },
-  "ai.cloudConsent.askCmdr.contentsRule": "Cmdr nunca envía archivos completos, fotos ni miniaturas. Cuando necesita saber más sobre un archivo, puede leer una parte limitada de su contenido: algunas líneas de texto, unas pocas páginas de un PDF junto con su título y su autor, la lista de archivos que contiene un archivo comprimido o los datos de la cámara de una foto, incluido el lugar donde se hizo. La búsqueda de fotos funciona igual: el texto que Cmdr ha reconocido dentro de las fotos coincidentes y sus etiquetas se envían a tu proveedor para que pueda encontrarlas.",
+  "ai.cloudConsent.askCmdr.contentsRule": "Cmdr nunca envía archivos completos, fotos ni miniaturas. Cuando necesita saber más sobre un archivo, puede leer una parte limitada de su contenido: algunas líneas de texto, unas pocas páginas de un PDF junto con su título y su autor, los nombres de las hojas y algunas filas de una hoja de cálculo, parte del texto de un documento ofimático (como un archivo de Word o una presentación), la lista de archivos que contiene un archivo comprimido o los datos de la cámara de una foto, incluido el lugar donde se hizo. La búsqueda de fotos funciona igual: el texto que Cmdr ha reconocido dentro de las fotos coincidentes y sus etiquetas se envían a tu proveedor para que pueda encontrarlas.",
   "@ai.cloudConsent.askCmdr.contentsRule": {
-    "sourceHash": "38dedbb"
+    "sourceHash": "a227873"
   },
   "ai.cloudConsent.askCmdr.protectedContents": "{platform, select, macos {Algunos contenidos se quedan en casa, lo pida quien lo pida: claves SSH, credenciales de la nube y de herramientas, tus llaveros, datos del navegador, Mail, Mensajes, Notas, los datos de Cmdr y cualquier archivo que contenga una clave privada. Aun así, sus nombres pueden llegar a tu proveedor.} windows {Algunos contenidos se quedan en casa, lo pida quien lo pida: claves SSH, credenciales de la nube y de herramientas, credenciales de Windows, datos del navegador, datos de correo, los datos de Cmdr y cualquier archivo que contenga una clave privada. Aun así, sus nombres pueden llegar a tu proveedor.} other {Algunos contenidos se quedan en casa, lo pida quien lo pida: claves SSH, credenciales de la nube y de herramientas, tus llaveros, datos del navegador, datos de correo, los datos de Cmdr y cualquier archivo que contenga una clave privada. Aun así, sus nombres pueden llegar a tu proveedor.}}",
   "@ai.cloudConsent.askCmdr.protectedContents": {
@@ -239,23 +239,23 @@
   "@ai.cloudConsent.turnOffAnyTime": {
     "sourceHash": "464c39f"
   },
-  "ai.cloudConsent.changed.documents.title": "Cloud AI is off because the terms had a slight change",
+  "ai.cloudConsent.changed.documents.title": "La IA en la nube está desactivada por un pequeño cambio en lo que envía Cmdr",
   "@ai.cloudConsent.changed.documents.title": {
     "sourceHash": "37d54b7"
   },
-  "ai.cloudConsent.changed.documents.body": "The terms are 99% the same as the version you agreed to earlier. The only update is that the agent may now look into spreadsheets, docs, and presentations, to help you better organize them, etc. If that’s OK with you, turn cloud AI back on.",
+  "ai.cloudConsent.changed.documents.body": "La lista de lo que envía Cmdr es un 99% igual a la versión que aceptaste antes. Lo único nuevo es que ahora el agente puede mirar dentro de hojas de cálculo, documentos y presentaciones, para ayudarte a organizarlos mejor, etc. Si te parece bien, vuelve a activar la IA en la nube.",
   "@ai.cloudConsent.changed.documents.body": {
     "sourceHash": "dcc43c5"
   },
-  "ai.cloudConsent.changed.fileFacts.title": "Cloud AI is off because of terms changes",
+  "ai.cloudConsent.changed.fileFacts.title": "La IA en la nube está desactivada por cambios en lo que envía Cmdr",
   "@ai.cloudConsent.changed.fileFacts.title": {
     "sourceHash": "36146a5"
   },
-  "ai.cloudConsent.changed.fileFacts.body": "The terms are 99% the same as the version you agreed to earlier. The only update is that the agent may now look up info about your files, like where you downloaded them, who signed them, git status, and docs content. If that’s OK with you, turn cloud AI back on.",
+  "ai.cloudConsent.changed.fileFacts.body": "La lista de lo que envía Cmdr es un 99% igual a la versión que aceptaste antes. Lo único nuevo es que ahora el agente puede consultar información sobre tus archivos, como de dónde los descargaste, quién los firmó, su estado de Git y el contenido de los documentos. Si te parece bien, vuelve a activar la IA en la nube.",
   "@ai.cloudConsent.changed.fileFacts.body": {
     "sourceHash": "27147dd"
   },
-  "ai.cloudConsent.changed.several.body": "Quite a few things have changed since the version you agreed to earlier. Have a look at the list below, and if it’s OK with you, turn cloud AI back on.",
+  "ai.cloudConsent.changed.several.body": "Han cambiado bastantes cosas desde la versión que aceptaste antes. Echa un vistazo a la lista de abajo y, si te parece bien, vuelve a activar la IA en la nube.",
   "@ai.cloudConsent.changed.several.body": {
     "sourceHash": "c559ee9"
   },

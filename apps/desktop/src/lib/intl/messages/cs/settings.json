@@ -3127,9 +3127,9 @@
   "@settings.askCmdr.spendPause.label": {
     "sourceHash": "0d0fa3b"
   },
-  "settings.askCmdr.spendPause.description": "Jedna odpověď může spustit mnoho vyhledávání. Když odhadované náklady překročí tuto částku, Cmdr ji pozastaví a zeptá se, než utratí víc. Odhady vycházejí z ceníku, takže ukládání do mezipaměti skutečné náklady obvykle sníží.",
+  "settings.askCmdr.spendPause.description": "Jedna odpověď může spustit mnoho vyhledávání. Když odhadované náklady překročí tuto částku, Cmdr ji pozastaví a zeptá se, než bude pokračovat. Odhady vycházejí z ceníku a tokeny z mezipaměti jsou v nich započítané za nižší cenu.",
   "@settings.askCmdr.spendPause.description": {
-    "sourceHash": "089be96"
+    "sourceHash": "b38127e"
   },
   "settings.askCmdr.spendPause.opt.never": "Nikdy",
   "@settings.askCmdr.spendPause.opt.never": {

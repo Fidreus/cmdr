@@ -135,3 +135,5 @@ item once settled, and record the outcome in `terms.json` or `decisions.md`.
   `Выход` that Windows' own File menus use.
 - **Search dialogs heading** (`shortcuts.scope.searchDialog`): `Поиск и выделение файлов` paraphrases the two titles
   (`Поиск`, `Выделить файлы`).
+- **Cloud AI consent notices** (`ai.cloudConsent.changed.*`, `askCmdr.gate.consentChanged.*`): "the terms" is
+  `то, что отправляет Cmdr` (`условия` reads legal), and "pls" is a plain `пожалуйста`. Confirm it sounds casual enough.

@@ -833,11 +833,11 @@
   "@askCmdr.spendPause.estimateNote": {
     "sourceHash": "cc8b4d1"
   },
-  "askCmdr.spendPause.questionNoPrice": "This answer may have cost more than the amount you set. Keep going?",
+  "askCmdr.spendPause.questionNoPrice": "Diese Antwort hat vielleicht mehr gekostet, als du festgelegt hast. Weitermachen?",
   "@askCmdr.spendPause.questionNoPrice": {
     "sourceHash": "926e4e7"
   },
-  "askCmdr.spendPause.noPriceNote": "Cmdr doesn’t know this model’s price, so it’s checking in to be safe.",
+  "askCmdr.spendPause.noPriceNote": "Cmdr kennt den Preis dieses Modells nicht und fragt deshalb sicherheitshalber nach.",
   "@askCmdr.spendPause.noPriceNote": {
     "sourceHash": "ebf24e7"
   },
@@ -849,7 +849,7 @@
   "@askCmdr.spendPause.stop": {
     "sourceHash": "cae7d57"
   },
-  "askCmdr.spendPause.adjust": "Adjust or turn off",
+  "askCmdr.spendPause.adjust": "Anpassen oder deaktivieren",
   "@askCmdr.spendPause.adjust": {
     "sourceHash": "d927764"
   },
@@ -1079,11 +1079,11 @@
   "@askCmdr.gate.cloudOff.openSettings": {
     "sourceHash": "973a020"
   },
-  "askCmdr.gate.consentChanged.title": "Cloud AI needs your consent to slight changes",
+  "askCmdr.gate.consentChanged.title": "Cloud-KI braucht deine Zustimmung zu kleinen Änderungen",
   "@askCmdr.gate.consentChanged.title": {
     "sourceHash": "4463d05"
   },
-  "askCmdr.gate.consentChanged.body": "{platform, select, windows {Cmdr can now look into some docs. Pls see what changed in Settings, and turn cloud AI back on there.} linuxGnome {Cmdr can now look into some docs. Pls see what changed in Preferences, and turn cloud AI back on there.} linuxKde {Cmdr can now look into some docs. Pls see what changed in Configure Cmdr, and turn cloud AI back on there.} other {Cmdr can now look into some docs. Pls see what changed in Settings, and turn cloud AI back on there.}}",
+  "askCmdr.gate.consentChanged.body": "{platform, select, windows {Cmdr kann jetzt in manche Dokumente hineinschauen. Sieh bitte in den Einstellungen nach, was sich geändert hat, und schalte Cloud-KI dort wieder ein.} linuxGnome {Cmdr kann jetzt in manche Dokumente hineinschauen. Sieh bitte in den Einstellungen nach, was sich geändert hat, und schalte Cloud-KI dort wieder ein.} linuxKde {Cmdr kann jetzt in manche Dokumente hineinschauen. Sieh bitte unter „Cmdr einrichten“ nach, was sich geändert hat, und schalte Cloud-KI dort wieder ein.} other {Cmdr kann jetzt in manche Dokumente hineinschauen. Sieh bitte in den Einstellungen nach, was sich geändert hat, und schalte Cloud-KI dort wieder ein.}}",
   "@askCmdr.gate.consentChanged.body": {
     "sourceHash": "2887258"
   },

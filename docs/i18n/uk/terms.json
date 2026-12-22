@@ -5303,5 +5303,43 @@
     "confidence": "tentative",
     "sources": "No pile hit (macOS, Microsoft, Linux, orthodox); describes the effect (backup tools skip the item), using macOS's «резервне копіювання».",
     "accept": ["резервн"]
+  },
+  "spreadsheet": {
+    "chosen": "електронна таблиця",
+    "accept": ["таблиц"],
+    "proseAccept": ["таблиця"],
+    "confidence": "high",
+    "sources": "Microsoft terminology: spreadsheet → електронна таблиця; GNOME nautilus.po Spreadsheet → Електронна таблиця; macOS Finder KIND_FORMATTER_24_2 → Е‑таблиця",
+    "note": "The full form in the disclosure lists, plain «таблиця» in casual prose beside документи and презентації. Apple's «е‑таблиця» is a file-kind label and reads clipped in a sentence."
+  },
+  "spreadsheet-sheet": {
+    "chosen": "аркуш",
+    "accept": ["аркуш"],
+    "confidence": "high",
+    "sources": "Microsoft terminology: sheet, worksheet → аркуш",
+    "avoid": [
+      {
+        "form": "лист",
+        "why": "a Russian calque in this sense; in Ukrainian it's a letter or a leaf"
+      }
+    ]
+  },
+  "presentation": {
+    "chosen": "презентація",
+    "accept": ["презентац"],
+    "confidence": "high",
+    "sources": "macOS AppKit Close Presentation → Закрити презентацію; Microsoft terminology: presentation → презентація; GNOME nautilus.po → Презентація"
+  },
+  "cloud-ai-terms": {
+    "chosen": "список того, що надсилає Cmdr",
+    "accept": ["що надсилає Cmdr"],
+    "confidence": "tentative",
+    "sources": "Shipped ai.cloudConsent.disclosureTitle (Що надсилає Cmdr)",
+    "avoid": [
+      {
+        "form": "умови",
+        "why": "reads as the terms of service (Microsoft: Terms → Умови)"
+      }
+    ]
   }
 }

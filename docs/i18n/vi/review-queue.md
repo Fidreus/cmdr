@@ -152,3 +152,5 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
   `Chủ đề` picker and the `Giao diện` section; confirm it reads as a settings row label.
 - **`Chỉ ghi thêm` / `Không sao lưu`** (`fileExplorer.attributes.appendOnly`, `.noDump`): coined names for the chflags
   uappnd and nodump flags (no pile source); confirm they read as flag names in a hover list beside `Đã khóa`, `Ẩn`.
+- **`bài thuyết trình`** (`ai.cloudConsent.askCmdr.contentsRule`, `onboarding.stepAi.table.searchWith`): the file kind
+  follows macOS, but onboarding already ships `bài trình bày`; confirm whether to align the onboarding line.

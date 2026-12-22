@@ -104,3 +104,6 @@ settled wording into `terms.json` (and `decisions.md` when the reason is worth k
 - **Tell me about this** (`commands.fileTellMeAbout.label`, `aboutThis.verdict.*`, `aboutThis.signature.ticket*`):
   confirm `介绍一下这个` reads as a friendly command name in the palette and menu, that `解读` carries both "AI take"
   and "deeper read", and that `公证票据` is the word a Mac developer knows for Apple's notarization ticket.
+- **`文稿` for office documents** (`ai.cloudConsent.askCmdr.contentsRule`, `ai.cloudConsent.changed.documents.body`,
+  `askCmdr.gate.consentChanged.body`): follows Apple's word, but many people say `文档` for a Word file; confirm
+  `办公文稿` and `文稿` read clearly on Windows and Linux too.

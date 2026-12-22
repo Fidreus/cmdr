@@ -379,9 +379,9 @@
   "@settings.askCmdr.chatMemorySize.overWindow": {
     "sourceHash": "1fb74fc"
   },
-  "settings.askCmdr.spendPause.description": "Una respuesta puede hacer muchas consultas. Cuando supera este costo estimado, Cmdr la pausa y te pregunta antes de gastar más. Las estimaciones usan precios de lista, así que la caché suele hacer que el costo real sea menor.",
+  "settings.askCmdr.spendPause.description": "Una respuesta puede hacer muchas consultas. Cuando supera este costo estimado, Cmdr la pausa y te pregunta antes de continuar. Las estimaciones usan precios de lista, con los tokens en caché calculados a su precio más bajo.",
   "@settings.askCmdr.spendPause.description": {
-    "sourceHash": "3a30d70"
+    "sourceHash": "a4a980f"
   },
   "settings.askCmdr.spendPause.keywords": "gasto, dinero, precio, presupuesto, límite, pausa, dólares, caro, factura",
   "@settings.askCmdr.spendPause.keywords": {

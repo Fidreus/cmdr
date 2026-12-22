@@ -3125,9 +3125,9 @@
   "@settings.askCmdr.spendPause.label": {
     "sourceHash": "0d0fa3b"
   },
-  "settings.askCmdr.spendPause.description": "Одна відповідь може запускати багато пошуків. Коли орієнтовна вартість перевищує цю суму, Cmdr призупиняє відповідь і питає, перш ніж витрачати більше. Оцінка спирається на публічні ціни, тож завдяки кешуванню реальна вартість зазвичай нижча.",
+  "settings.askCmdr.spendPause.description": "Одна відповідь може запускати багато пошуків. Коли орієнтовна вартість перевищує цю суму, Cmdr призупиняє відповідь і питає, перш ніж продовжити. Оцінка спирається на публічні ціни, а токени з кешу враховано за зниженим тарифом.",
   "@settings.askCmdr.spendPause.description": {
-    "sourceHash": "089be96"
+    "sourceHash": "b38127e"
   },
   "settings.askCmdr.spendPause.opt.never": "Ніколи",
   "@settings.askCmdr.spendPause.opt.never": {

@@ -3125,9 +3125,9 @@
   "@settings.askCmdr.spendPause.label": {
     "sourceHash": "0d0fa3b"
   },
-  "settings.askCmdr.spendPause.description": "Один ответ может выполнять поиск много раз. Если примерная стоимость превысит это значение, Cmdr приостановит ответ и спросит, прежде чем тратить больше. Оценка идет по базовым тарифам, поэтому из-за кэширования реальная стоимость обычно ниже.",
+  "settings.askCmdr.spendPause.description": "Один ответ может выполнять поиск много раз. Если примерная стоимость превысит это значение, Cmdr приостановит ответ и спросит, прежде чем продолжить. Оценка идет по базовым тарифам, а токены из кэша учтены по сниженной цене.",
   "@settings.askCmdr.spendPause.description": {
-    "sourceHash": "089be96"
+    "sourceHash": "b38127e"
   },
   "settings.askCmdr.spendPause.opt.never": "Никогда",
   "@settings.askCmdr.spendPause.opt.never": {

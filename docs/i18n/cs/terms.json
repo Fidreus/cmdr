@@ -3556,7 +3556,7 @@
   },
   "cost": {
     "chosen": "náklady",
-    "accept": ["náklad", "stojí", "stát"],
+    "accept": ["náklad", "stojí", "stát", "stál"],
     "proseAccept": ["stojí peníze"],
     "forms": "they cost money → stojí peníze; AI cost → náklady na AI",
     "confidence": "tentative",
@@ -5074,5 +5074,42 @@
     "sources": "no hit in the pile (macOS, Microsoft, Linux, orthodox); says what the flag does (backup tools skip the item)",
     "confidence": "tentative",
     "note": "Flag name in the Attributes column hover text (fileExplorer.attributes.noDump). The one-letter code is a fixed English initial, so the Czech name needn't start with N."
+  },
+  "spreadsheet": {
+    "chosen": "tabulka",
+    "accept": ["tabulk", "tabulek", "tabulc"],
+    "confidence": "high",
+    "sources": "macOS Finder KIND_FORMATTER_24_2 (Tabulka), AppKit Document.json (Zavřít tabulku); GNOME nautilus.po Tabulky",
+    "avoid": [
+      {
+        "form": "tabulkový kalkulátor",
+        "why": "Microsoft's word for the app, not the file"
+      }
+    ]
+  },
+  "spreadsheet-sheet": {
+    "chosen": "list",
+    "accept": ["listy", "listů"],
+    "confidence": "high",
+    "sources": "Microsoft terminology sheet (Excel) → list",
+    "note": "Sheet names → názvy listů."
+  },
+  "presentation": {
+    "chosen": "prezentace",
+    "accept": ["prezentac"],
+    "confidence": "high",
+    "sources": "macOS AppKit Document.json (Zavřít prezentaci); Microsoft terminology; GNOME nautilus.po"
+  },
+  "cloud-ai-terms": {
+    "chosen": "co Cmdr odesílá",
+    "confidence": "tentative",
+    "sources": "Shipped ai.cloudConsent.disclosureTitle (Co Cmdr odesílá)",
+    "avoid": [
+      {
+        "form": "podmínky",
+        "why": "the app's word for the terms of service and the license"
+      }
+    ],
+    "note": "As a noun: seznam toho, co Cmdr odesílá."
   }
 }

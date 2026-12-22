@@ -4420,5 +4420,47 @@
     "confidence": "tentative",
     "sources": "No pile hit; dump is the backup tool, so the name says what the flag does (backup tools skip the item); review queue",
     "note": "The column letter is fixed (N), so this is the spelled-out name only."
+  },
+  "spreadsheet": {
+    "chosen": "planilha",
+    "accept": ["planilhas"],
+    "confidence": "high",
+    "sources": "macOS Finder KIND_FORMATTER_24_2 (Planilha); Microsoft terminology spreadsheet → planilha; GNOME nautilus.po Spreadsheet → Planilha"
+  },
+  "spreadsheet-sheet": {
+    "chosen": "aba",
+    "accept": ["abas"],
+    "confidence": "tentative",
+    "sources": "Microsoft terminology sheet → planilha (the same word as the file); everyday pt-BR usage calls a sheet an aba da planilha",
+    "avoid": [
+      {
+        "form": "planilha",
+        "why": "Microsoft's word, but it already names the whole file here"
+      },
+      {
+        "form": "folha",
+        "why": "a sheet of paper; pt-PT for this sense"
+      }
+    ],
+    "note": "aba is also a pane tab, so write da planilha next to it where nothing else names the spreadsheet."
+  },
+  "presentation": {
+    "chosen": "apresentação",
+    "accept": ["apresentações"],
+    "confidence": "high",
+    "sources": "macOS Finder KIND_FORMATTER_11_0 (Apresentação do Keynote); Microsoft terminology; GNOME nautilus.po"
+  },
+  "cloud-ai-terms": {
+    "chosen": "o que o Cmdr envia",
+    "accept": ["do que o Cmdr envia", "no que o Cmdr envia"],
+    "confidence": "tentative",
+    "sources": "Shipped ai.cloudConsent.disclosureTitle (O que o Cmdr envia)",
+    "avoid": [
+      {
+        "form": "termos",
+        "why": "reads as the terms of service or the license"
+      }
+    ],
+    "note": "As a noun: a lista do que o Cmdr envia. The consent to it is casual: o seu ok, never consentimento."
   }
 }

@@ -870,7 +870,7 @@
   },
   "cost": {
     "chosen": "coste",
-    "accept": ["costes", "cuest"],
+    "accept": ["costes", "cuest", "costad"],
     "forms": "the verb costar (cuestan dinero, no cuesta nada)",
     "avoid": [
       {
@@ -4612,5 +4612,45 @@
     "confidence": "tentative",
     "sources": "No pile hits for nodump or no-dump; dump → volcado is the usual Spanish technical term (volcado de memoria); kept literal like the English chflags name",
     "note": "The column letter is a fixed English N, not localized. Sin copia de seguridad was considered and dropped: longer, and it would need an es-419 fork (respaldo)."
+  },
+  "spreadsheet": {
+    "chosen": "hoja de cálculo",
+    "accept": ["hojas de cálculo"],
+    "confidence": "high",
+    "sources": "macOS Finder KIND_FORMATTER_24_1 (Hoja de cálculo de Office); Microsoft terminology spreadsheet → hoja de cálculo; GNOME nautilus.po Spreadsheet → Hoja de cálculo"
+  },
+  "spreadsheet-sheet": {
+    "chosen": "hoja",
+    "accept": ["hojas"],
+    "confidence": "high",
+    "sources": "Microsoft terminology sheet (Excel) → hoja / hoja de cálculo",
+    "avoid": [
+      {
+        "form": "hoja de cálculo",
+        "why": "names the whole file (spreadsheet); Microsoft uses it for both, which blurs the two in one list"
+      }
+    ]
+  },
+  "presentation": {
+    "chosen": "presentación",
+    "accept": ["presentaciones"],
+    "confidence": "high",
+    "sources": "macOS AppKit Document.json (Cerrar presentación); Microsoft terminology; GNOME nautilus.po"
+  },
+  "cloud-ai-terms": {
+    "chosen": "lo que envía Cmdr",
+    "confidence": "tentative",
+    "sources": "Shipped ai.cloudConsent.disclosureTitle (Lo que envía Cmdr)",
+    "avoid": [
+      {
+        "form": "términos",
+        "why": "reads as the terms of service or the license"
+      },
+      {
+        "form": "condiciones",
+        "why": "same legal reading"
+      }
+    ],
+    "note": "As a noun: la lista de lo que envía Cmdr. The consent to it is casual: tu visto bueno, never consentimiento."
   }
 }

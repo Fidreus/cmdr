@@ -3136,9 +3136,9 @@
   "@settings.askCmdr.spendPause.label": {
     "sourceHash": "0d0fa3b"
   },
-  "settings.askCmdr.spendPause.description": "Eine Antwort kann viele Abfragen ausführen. Sobald die geschätzten Kosten diesen Betrag übersteigen, hält Cmdr sie an und fragt nach, bevor mehr ausgegeben wird. Schätzungen beruhen auf Listenpreisen, durch Zwischenspeichern sind die echten Kosten meist niedriger.",
+  "settings.askCmdr.spendPause.description": "Eine Antwort kann viele Abfragen ausführen. Sobald die geschätzten Kosten diesen Betrag übersteigen, hält Cmdr sie an und fragt nach, bevor es weitergeht. Schätzungen beruhen auf Listenpreisen. Zwischengespeicherte Tokens sind zu ihrem niedrigeren Preis eingerechnet.",
   "@settings.askCmdr.spendPause.description": {
-    "sourceHash": "089be96"
+    "sourceHash": "b38127e"
   },
   "settings.askCmdr.spendPause.opt.never": "Nie",
   "@settings.askCmdr.spendPause.opt.never": {

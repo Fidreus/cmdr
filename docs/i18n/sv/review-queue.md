@@ -6,6 +6,8 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 
 ## Terms
 
+- **Cloud AI consent notices** (`ai.cloudConsent.changed.*`, `askCmdr.gate.consentChanged.*`): “the terms” is named by
+  its heading (`Vad Cmdr skickar`), never `villkor`; “Pls” is carried by `gärna` (`Kolla gärna i …`). Confirm both.
 - **Brief / Full view → `Kortfattad` / `Fullständig`**: Cmdr-coined view-mode names; confirm they read as view modes.
 - **app bundle → `Appaket`**: the compound drops one p (app + paket); confirm it reads cleanly against `Programpaket`.
 - **command palette → `kommandopalett`**, **onboarding → `introduktion`** (menu `Introduktion…`, wizard
