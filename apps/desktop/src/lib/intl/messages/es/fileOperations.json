@@ -936,6 +936,30 @@
   "@fileOperations.transferProgress.smallerDisabledTooltip": {
     "sourceHash": "ad5025c"
   },
+  "fileOperations.transferProgress.compareRunning": "Comparando contenidos…",
+  "@fileOperations.transferProgress.compareRunning": {
+    "sourceHash": "3024406"
+  },
+  "fileOperations.transferProgress.compareSame": "Mismo contenido",
+  "@fileOperations.transferProgress.compareSame": {
+    "sourceHash": "1eef65f"
+  },
+  "fileOperations.transferProgress.compareDiffers": "Contenido diferente",
+  "@fileOperations.transferProgress.compareDiffers": {
+    "sourceHash": "cac993a"
+  },
+  "fileOperations.transferProgress.compareUnreadable": "{side, select, source {No se ha podido leer el archivo entrante.} other {No se ha podido leer el archivo existente.}}",
+  "@fileOperations.transferProgress.compareUnreadable": {
+    "sourceHash": "17cc873"
+  },
+  "fileOperations.transferProgress.compareRetry": "Reintentar",
+  "@fileOperations.transferProgress.compareRetry": {
+    "sourceHash": "d8b8392"
+  },
+  "fileOperations.transferProgress.showDifferences": "Mostrar diferencias…",
+  "@fileOperations.transferProgress.showDifferences": {
+    "sourceHash": "371679d"
+  },
   "fileOperations.transferProgress.conflictSkip": "Omitir",
   "@fileOperations.transferProgress.conflictSkip": {
     "sourceHash": "28d0359"

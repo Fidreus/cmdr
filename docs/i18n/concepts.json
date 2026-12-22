@@ -4999,5 +4999,11 @@
     "match": ["terms are", "terms had", "terms changes"],
     "sense": "The list of what Cmdr sends to the cloud AI service, which the person agrees to with the Allow cloud AI switch. Not the terms of service or a license.",
     "distinct": ["license-agreement"]
+  },
+  "difference": {
+    "en": "difference (between two files)",
+    "match": ["differences", "first difference"],
+    "sense": "What sets two compared files or folders apart, as the compare window, folder sync, and the File already exists prompt show it (Show differences, First difference). The noun, not the adjective different.",
+    "distinct": ["diff-change"]
   }
 }

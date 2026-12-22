@@ -318,6 +318,10 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - "Undo and Rollback can’t restore them either" (`settings.fileOperations.useTrash.turnOffConfirm`) assumes two words:
   sv and vi use one for both, so they name the operation log as the second place. In fr and ru, Undo is also the word on
   the Cancel button beside it. Say in the description that a locale may do this. (sv, vi, fr, ru)
+- File-clash comparison (#1739): the six new keys (`fileOperations.transferProgress.compareRunning` through
+  `.showDifferences`) have no `screenshot`; couple them to `conflict-dialog.png` once it's reshot with two same-size
+  files. `compareRunning`'s description could add "a status, so keep it distinct from the Compare by content command":
+  in sv the two read the same (`Jämför innehåll…`), so the status took the definite `Jämför innehållet…`. (all, sv)
 
 ## For the next translator pass
 
@@ -612,3 +616,6 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
   other term had a ruling. `i18n:apply --lang es-419 --values` warns "Not covered by this batch" for keys an overlay
   correctly doesn't fork; it could stay quiet when the `es` value has no Spain-only form. The overlay test also needs
   `gestor` forked to `administrador` (es-419), which the brief's overlay note doesn't list; add it there.
+- File-clash comparison batch (#1739, one translator, `--lang all`): `i18n:brief` wrote the same 168 KB brief 13 times,
+  one per language directory; one shared copy would do. The new `difference` concept took 13 `terms-patch.json` files,
+  written with a small shell helper: again a case for `i18n:apply-terms --lang all --patch <file keyed by tag>`. (all)

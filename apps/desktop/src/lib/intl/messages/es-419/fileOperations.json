@@ -159,6 +159,10 @@
   "@fileOperations.transferProgress.titleActive": {
     "sourceHash": "494440e"
   },
+  "fileOperations.transferProgress.compareUnreadable": "{side, select, source {No se pudo leer el archivo entrante.} other {No se pudo leer el archivo existente.}}",
+  "@fileOperations.transferProgress.compareUnreadable": {
+    "sourceHash": "d235a04"
+  },
   "fileOperations.transferProgress.rollbackTooltipStopAndMoveBack": "Detener y devolver a su lugar todos los archivos movidos hasta ahora",
   "@fileOperations.transferProgress.rollbackTooltipStopAndMoveBack": {
     "sourceHash": "3c227c1"

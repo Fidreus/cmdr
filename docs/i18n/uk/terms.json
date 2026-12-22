@@ -5341,5 +5341,12 @@
         "why": "reads as the terms of service (Microsoft: Terms → Умови)"
       }
     ]
+  },
+  "difference": {
+    "chosen": "відмінність",
+    "accept": ["відмінн"],
+    "forms": "«Показати відмінності…»; «Перша відмінність»; the adjective Different → «Різний»",
+    "confidence": "high",
+    "sources": "DC uk (Відмінності в рядку); catalog compare.*, sync.mode.compareOnly.tooltip"
   }
 }

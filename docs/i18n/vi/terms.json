@@ -4384,5 +4384,11 @@
         "why": "reads as the terms of service, which the app calls điều khoản và điều kiện"
       }
     ]
+  },
+  "difference": {
+    "chosen": "khác biệt",
+    "forms": "Hiển thị khác biệt…; Khác biệt đầu tiên; the adjective Different → khác nhau",
+    "confidence": "high",
+    "sources": "TC vi 6203, git vi; catalog compare.*, sync.mode.compareOnly.tooltip"
   }
 }

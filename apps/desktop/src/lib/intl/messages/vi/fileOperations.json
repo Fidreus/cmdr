@@ -936,6 +936,30 @@
   "@fileOperations.transferProgress.smallerDisabledTooltip": {
     "sourceHash": "ad5025c"
   },
+  "fileOperations.transferProgress.compareRunning": "Đang so sánh nội dung…",
+  "@fileOperations.transferProgress.compareRunning": {
+    "sourceHash": "3024406"
+  },
+  "fileOperations.transferProgress.compareSame": "Nội dung giống nhau",
+  "@fileOperations.transferProgress.compareSame": {
+    "sourceHash": "1eef65f"
+  },
+  "fileOperations.transferProgress.compareDiffers": "Nội dung khác nhau",
+  "@fileOperations.transferProgress.compareDiffers": {
+    "sourceHash": "cac993a"
+  },
+  "fileOperations.transferProgress.compareUnreadable": "{side, select, source {Không đọc được tệp đưa vào.} other {Không đọc được tệp hiện có.}}",
+  "@fileOperations.transferProgress.compareUnreadable": {
+    "sourceHash": "17cc873"
+  },
+  "fileOperations.transferProgress.compareRetry": "Thử lại",
+  "@fileOperations.transferProgress.compareRetry": {
+    "sourceHash": "d8b8392"
+  },
+  "fileOperations.transferProgress.showDifferences": "Hiển thị khác biệt…",
+  "@fileOperations.transferProgress.showDifferences": {
+    "sourceHash": "371679d"
+  },
   "fileOperations.transferProgress.conflictSkip": "Bỏ qua",
   "@fileOperations.transferProgress.conflictSkip": {
     "sourceHash": "28d0359"

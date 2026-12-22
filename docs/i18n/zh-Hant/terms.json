@@ -5249,5 +5249,11 @@
         "why": "reads as the terms of service, which the app calls 條款與細則"
       }
     ]
+  },
+  "difference": {
+    "chosen": "差異",
+    "forms": "顯示差異⋯; 第一處差異 (classifier 處); the adjective Different → 不同",
+    "confidence": "high",
+    "sources": "git zh-TW (忽略空白差異); catalog compare.*, sync.mode.compareOnly.tooltip"
   }
 }

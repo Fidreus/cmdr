@@ -935,6 +935,30 @@
   "@fileOperations.transferProgress.smallerDisabledTooltip": {
     "sourceHash": "ad5025c"
   },
+  "fileOperations.transferProgress.compareRunning": "正在比對內容⋯",
+  "@fileOperations.transferProgress.compareRunning": {
+    "sourceHash": "3024406"
+  },
+  "fileOperations.transferProgress.compareSame": "內容相同",
+  "@fileOperations.transferProgress.compareSame": {
+    "sourceHash": "1eef65f"
+  },
+  "fileOperations.transferProgress.compareDiffers": "內容不同",
+  "@fileOperations.transferProgress.compareDiffers": {
+    "sourceHash": "cac993a"
+  },
+  "fileOperations.transferProgress.compareUnreadable": "{side, select, source {無法讀取傳入的檔案。} other {無法讀取現有的檔案。}}",
+  "@fileOperations.transferProgress.compareUnreadable": {
+    "sourceHash": "17cc873"
+  },
+  "fileOperations.transferProgress.compareRetry": "再試一次",
+  "@fileOperations.transferProgress.compareRetry": {
+    "sourceHash": "d8b8392"
+  },
+  "fileOperations.transferProgress.showDifferences": "顯示差異⋯",
+  "@fileOperations.transferProgress.showDifferences": {
+    "sourceHash": "371679d"
+  },
   "fileOperations.transferProgress.conflictSkip": "略過",
   "@fileOperations.transferProgress.conflictSkip": {
     "sourceHash": "28d0359"

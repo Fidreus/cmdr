@@ -936,6 +936,30 @@
   "@fileOperations.transferProgress.smallerDisabledTooltip": {
     "sourceHash": "ad5025c"
   },
+  "fileOperations.transferProgress.compareRunning": "Сравнение содержимого…",
+  "@fileOperations.transferProgress.compareRunning": {
+    "sourceHash": "3024406"
+  },
+  "fileOperations.transferProgress.compareSame": "Одинаковое содержимое",
+  "@fileOperations.transferProgress.compareSame": {
+    "sourceHash": "1eef65f"
+  },
+  "fileOperations.transferProgress.compareDiffers": "Разное содержимое",
+  "@fileOperations.transferProgress.compareDiffers": {
+    "sourceHash": "cac993a"
+  },
+  "fileOperations.transferProgress.compareUnreadable": "{side, select, source {Не удалось прочитать входящий файл.} other {Не удалось прочитать существующий файл.}}",
+  "@fileOperations.transferProgress.compareUnreadable": {
+    "sourceHash": "17cc873"
+  },
+  "fileOperations.transferProgress.compareRetry": "Повторить попытку",
+  "@fileOperations.transferProgress.compareRetry": {
+    "sourceHash": "d8b8392"
+  },
+  "fileOperations.transferProgress.showDifferences": "Показать различия…",
+  "@fileOperations.transferProgress.showDifferences": {
+    "sourceHash": "371679d"
+  },
   "fileOperations.transferProgress.conflictSkip": "Пропустить",
   "@fileOperations.transferProgress.conflictSkip": {
     "sourceHash": "28d0359"

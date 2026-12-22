@@ -6784,5 +6784,12 @@
       }
     ],
     "note": "As a noun: список того, что отправляет Cmdr."
+  },
+  "difference": {
+    "chosen": "различие",
+    "accept": ["различи", "отличи"],
+    "forms": "the set of differences → «Показать различия…», «Различия между файлами …»; one spot in a file → «Первое отличие»",
+    "confidence": "high",
+    "sources": "DC ru (Найдены следующие различия; отличие in the differ); catalog compare.*, sync.mode.compareOnly.tooltip"
   }
 }

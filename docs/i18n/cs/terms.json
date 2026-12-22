@@ -5111,5 +5111,11 @@
       }
     ],
     "note": "As a noun: seznam toho, co Cmdr odesílá."
+  },
+  "difference": {
+    "chosen": "rozdíl",
+    "forms": "Zobrazit rozdíly…; První rozdíl; the adjective Different → Rozdílný (obsah), Rozdílné",
+    "confidence": "high",
+    "sources": "DC cs (Zobrazit rozdíly v řádku); catalog compare.*, sync.mode.compareOnly.tooltip"
   }
 }

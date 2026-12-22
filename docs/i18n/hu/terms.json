@@ -5013,5 +5013,11 @@
         "why": "reads as the terms of service, which the app calls általános szerződési feltételek"
       }
     ]
+  },
+  "difference": {
+    "chosen": "eltérés",
+    "forms": "Eltérések megjelenítése…; Első eltérés; the adjective Different → Eltérő",
+    "confidence": "high",
+    "sources": "DC hu (Első eltérés; also különbség in prose); catalog compare.*, sync.mode.compareOnly.tooltip"
   }
 }

@@ -4462,5 +4462,11 @@
       }
     ],
     "note": "As a noun: a lista do que o Cmdr envia. The consent to it is casual: o seu ok, never consentimento."
+  },
+  "difference": {
+    "chosen": "diferença",
+    "forms": "Mostrar diferenças…; Primeira diferença",
+    "confidence": "high",
+    "sources": "DC pt-BR (Diferenças de linha), git pt-BR; catalog compare.*, sync.mode.compareOnly.tooltip"
   }
 }

@@ -4844,5 +4844,11 @@
     "confidence": "tentative",
     "sources": "Cmdr's own heading ai.cloudConsent.disclosureTitle: Wat Cmdr verstuurt",
     "note": "In a title a clause (veranderd in wat Cmdr verstuurt); in a body the quoted heading, de lijst ‘Wat Cmdr verstuurt’, because the list sits right below the notice."
+  },
+  "difference": {
+    "chosen": "verschil",
+    "forms": "Toon verschillen…; Eerste verschil; the adjective Different → Verschillend(e)",
+    "confidence": "high",
+    "sources": "DC nl (Regelverschillen, Eerste verschil); catalog compare.*, sync.mode.compareOnly.tooltip"
   }
 }

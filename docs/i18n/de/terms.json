@@ -5018,5 +5018,11 @@
     "confidence": "tentative",
     "sources": "Cmdr's own heading ai.cloudConsent.disclosureTitle: Was Cmdr sendet",
     "note": "In a title a clause (weil sich geändert hat, was Cmdr sendet); in a body the quoted heading, die Liste „Was Cmdr sendet“, because the list sits right below the notice."
+  },
+  "difference": {
+    "chosen": "Unterschied",
+    "forms": "Unterschiede anzeigen …; Erster Unterschied; the adjective beside a noun → Unterschiedlicher Inhalt, Unterschiedliche Größen",
+    "confidence": "high",
+    "sources": "DC de (Zeilenunterschiede), git de; catalog compare.*, sync.mode.compareOnly.tooltip"
   }
 }

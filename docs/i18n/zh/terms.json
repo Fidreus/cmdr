@@ -4690,5 +4690,11 @@
         "why": "reads as the terms of service, which the app calls 条款与条件"
       }
     ]
+  },
+  "difference": {
+    "chosen": "差异",
+    "forms": "显示差异…; 第一处差异 (classifier 处); the adjective Different → 不同",
+    "confidence": "high",
+    "sources": "DC zh (发现以下差异); catalog compare.*, sync.mode.compareOnly.tooltip"
   }
 }

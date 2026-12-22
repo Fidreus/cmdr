@@ -4652,5 +4652,11 @@
       }
     ],
     "note": "As a noun: la lista de lo que envía Cmdr. The consent to it is casual: tu visto bueno, never consentimiento."
+  },
+  "difference": {
+    "chosen": "diferencia",
+    "forms": "Mostrar diferencias…; Primera diferencia",
+    "confidence": "high",
+    "sources": "DC es (Diferencias de línea), git es; catalog compare.*, sync.mode.compareOnly.tooltip"
   }
 }

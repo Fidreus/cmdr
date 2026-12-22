@@ -4569,5 +4569,11 @@
     "confidence": "tentative",
     "sources": "Cmdr's own heading ai.cloudConsent.disclosureTitle: Vad Cmdr skickar",
     "note": "In a title a clause (en liten ändring i vad Cmdr skickar); in a body the quoted heading, listan ”Vad Cmdr skickar”, because the list sits right below the notice."
+  },
+  "difference": {
+    "chosen": "skillnad",
+    "forms": "Visa skillnader…; Första skillnaden; the adjective Different → Olika",
+    "confidence": "high",
+    "sources": "TC sv 1314; catalog compare.*, sync.mode.compareOnly.tooltip"
   }
 }

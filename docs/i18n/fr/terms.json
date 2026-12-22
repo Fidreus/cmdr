@@ -4782,5 +4782,11 @@
     "confidence": "tentative",
     "sources": "Cmdr's own heading ai.cloudConsent.disclosureTitle: Ce que Cmdr envoie",
     "note": "In a title a clause (ce que Cmdr envoie a changé); in a body the quoted heading, la liste « Ce que Cmdr envoie », because the list sits right below the notice."
+  },
+  "difference": {
+    "chosen": "différence",
+    "forms": "Afficher les différences…; Première différence",
+    "confidence": "high",
+    "sources": "DC fr (Différences de la ligne en cours), git fr; catalog compare.*, sync.mode.compareOnly.tooltip"
   }
 }
