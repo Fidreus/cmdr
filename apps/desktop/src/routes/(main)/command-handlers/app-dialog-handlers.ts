@@ -92,7 +92,7 @@ export const appDialogHandlers = {
   // The dispatch core lets it past an open dialog only from a text field (`IN_TEXT_INPUTS_ONLY`).
   'edit.undo': () => {
     if (isTextInputFocused()) {
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- the one way a page hands Undo to the focused field, as Edit > Undo's native `undo:` would
+      // oxlint-disable-next-line typescript/no-deprecated -- the one way a page hands Undo to the focused field, as Edit > Undo's native `undo:` would
       document.execCommand('undo')
       return
     }

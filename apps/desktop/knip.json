@@ -4,7 +4,7 @@
   "ignoreBinaries": ["rustc", "oxfmt", "magick", "chflags", "ffmpeg", "swiftc", "xattr", "perl"],
   "ignore": ["src/lib/ipc/bindings.ts"],
   "ignoreUnresolved": ["~icons/.+"],
-  "ignoreDependencies": ["oxlint", "@testing-library/svelte", "cldr-core", "tsrs", "@sveltejs/ts-content-mapper"],
+  "ignoreDependencies": ["@testing-library/svelte", "cldr-core", "@sveltejs/ts-content-mapper"],
   "ignoreExportsUsedInFile": true,
   "project": ["src/**/*.{ts,svelte}", "scripts/vite-*.ts", "eslint-plugins/*.js"],
   "svelte": {

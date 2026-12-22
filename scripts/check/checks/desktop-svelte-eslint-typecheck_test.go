@@ -105,3 +105,23 @@ func TestFixThenReverdictRerunsWhenTheSnapshotFails(t *testing.T) {
 		t.Fatalf("a failed snapshot must re-run the verdict, got verdicts=%d reran=%v", f.verdicts, reran)
 	}
 }
+
+// The TypeScript lane has two linters: either one red makes it red, and a run where both are red
+// reports both, or an agent fixes one half and meets the other on the next run.
+func TestJoinOutcomes(t *testing.T) {
+	green := lintOutcome{output: "banner"}
+	oxlint := lintOutcome{output: "oxlint finding\n", err: errors.New("exit 1")}
+	eslint := lintOutcome{output: "eslint finding\n", err: errors.New("exit 1")}
+	if got := joinOutcomes(green, green); got.err != nil || got.output != "" {
+		t.Errorf("two green verdicts must join to green, got %+v", got)
+	}
+	if got := joinOutcomes(oxlint, green); got.err == nil || got.output != "oxlint finding" {
+		t.Errorf("a red oxlint must fail the lane with its own output, got %+v", got)
+	}
+	if got := joinOutcomes(green, eslint); got.err == nil || got.output != "eslint finding" {
+		t.Errorf("a red ESLint must fail the lane with its own output, got %+v", got)
+	}
+	if got := joinOutcomes(oxlint, eslint); got.err == nil || got.output != "oxlint finding\n\neslint finding" {
+		t.Errorf("two red verdicts must report both, got %+v", got)
+	}
+}

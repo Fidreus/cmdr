@@ -46,7 +46,7 @@ function makeRunner(opts: HarnessOptions = {}): Harness {
   const config = makeQueryDialogConfig({
     runQuery: () => {
       calls.runQuery += 1
-      // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- one case deliberately rejects with a bare string, which is what `describeRunFailure`'s fallback is for
+      // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- one case deliberately rejects with a bare string, which is what `describeRunFailure`'s fallback is for
       if ('runQueryError' in opts) return Promise.reject(opts.runQueryError)
       return Promise.resolve(opts.runQueryResult ?? { entries: [], totalCount: 0 })
     },

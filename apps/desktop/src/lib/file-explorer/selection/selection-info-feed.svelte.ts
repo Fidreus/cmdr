@@ -248,7 +248,7 @@ export function createSelectionInfoFeed(deps: SelectionInfoFeedDeps): SelectionI
 
     const cursorIndex = deps.getCursorIndex()
     const e = snap.entries[cursorIndex]
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime bounds guard; cursor can point past entries after delete-sync (see comment above)
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- runtime bounds guard; cursor can point past entries after delete-sync (see comment above)
     if (!e) {
       entry = null
       return

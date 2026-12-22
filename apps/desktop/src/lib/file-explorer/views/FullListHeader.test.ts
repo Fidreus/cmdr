@@ -126,7 +126,7 @@ describe('columns', () => {
 
 describe('sorting', () => {
   it('marks the sorted column active and leaves the rest alone', () => {
-    const target = mountHeader({ sortBy: 'size' as SortColumn })
+    const target = mountHeader({ sortBy: 'size' })
     const active = [...target.querySelectorAll('.sortable-header')].filter((el) => el.classList.contains('is-active'))
 
     expect(active).toHaveLength(1)

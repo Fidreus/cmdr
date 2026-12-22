@@ -192,7 +192,7 @@ function mountQueryDialog(opts: MountOptions = {}): MountedDialog {
   // passes the type check without losing inference on the rest of the file.
   const component = mount(QueryDialog, {
     target,
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- load-bearing for svelte-check; `mount()` erases the generic to its `unknown` default and `historyStore.setList`'s contravariant `next` arg can't be re-narrowed. ESLint's `--fix` keeps stripping the cast (see commit 9962b00c).
+    // oxlint-disable-next-line typescript/no-unnecessary-type-assertion -- load-bearing for svelte-check; `mount()` erases the generic to its `unknown` default and `historyStore.setList`'s contravariant `next` arg can't be re-narrowed. ESLint's `--fix` keeps stripping the cast (see commit 9962b00c).
     props: { config: config as unknown as QueryDialogConfig },
   })
 

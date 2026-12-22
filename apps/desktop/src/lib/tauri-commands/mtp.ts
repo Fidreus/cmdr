@@ -79,7 +79,7 @@ export async function connectMtpDevice(deviceId: string): Promise<ConnectedMtpDe
   if (res.status === 'error') {
     // The error is a tagged-union MtpConnectionError, not an Error object; callers read its
     // `type`. Lint can't see that pattern.
-    // eslint-disable-next-line @typescript-eslint/only-throw-error -- tagged-union MtpConnectionError, discriminated on `type` by the caller
+    // oxlint-disable-next-line typescript/only-throw-error -- tagged-union MtpConnectionError, discriminated on `type` by the caller
     throw res.error
   }
   return res.data as ConnectedMtpDeviceInfo

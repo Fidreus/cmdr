@@ -136,7 +136,7 @@ async function startBridgeAndCaptureListener(): Promise<DetectedListener> {
   // `captured` is assigned inside the `listen` mock's closure, so TS's
   // control-flow analysis still sees its initialized `null` here. The runtime
   // check is the actual contract.
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  // oxlint-disable-next-line typescript/no-unnecessary-condition
   if (!captured) throw new Error('Bridge did not register a listener')
   return captured
 }

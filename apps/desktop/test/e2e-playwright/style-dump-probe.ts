@@ -113,6 +113,7 @@ export interface RedundancyResult {
 }
 
 /* eslint-disable -- serialized into the page: plain DOM JavaScript by design, typed loosely */
+/* oxlint-disable -- same reason, for the type-aware rules */
 export function styleDumpRuntime() {
   const PROPS = ['font-size', 'font-weight', 'color'] as const
   const TITLE_SELECTOR = 'h1,h2,h3,h4,h5,h6,[role="heading"],legend,.dialog-title-bar'
@@ -626,6 +627,7 @@ export function styleDumpRuntime() {
   return { measure, redundancy }
 }
 /* eslint-enable */
+/* oxlint-enable */
 
 /** The expression that evaluates `styleDumpRuntime().measure()` in a page. */
 export function measureScript(): string {

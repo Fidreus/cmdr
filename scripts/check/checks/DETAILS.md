@@ -3301,14 +3301,38 @@ violation inside the crate.
 
 **Decision**: the desktop's ESLint is just the two type-aware lanes (`eslint-typecheck-svelte`, `eslint-typecheck-ts`),
 with no separate no-type-info lane. **Why**: the full config is a strict superset of the `ESLINT_NO_TYPECHECK=1` one
-(`eslint.config.js` only swaps `tseslint.configs.strict` for `strictTypeChecked`, adds the type-aware rules, and turns
-`reportUnusedDisableDirectives` back on), and the two scopes partition `eslint .`, so a plain `desktop-svelte-eslint`
-lane (23 s median, ~600 local runs a month, plus a CI step) found nothing they didn't. Its one unique job was the local
-safe `--fix`, which moved into the type-aware lanes and runs only when their verdict is red (most runs are green, so the
-green path stays one ESLint invocation). Each fix pass is scoped to its lane's files, so the two parallel lanes never
-rewrite the same file. In CI they have their own per-push job (`desktop-svelte-eslint-typecheck`) beside
-`desktop-svelte`, so their 2–4 min don't lengthen it. They used to run only in the every-six-days slow workflow, where
-25 errors (one a real toast-timeout bug) sat on a green `main` (2026-10-21).
+(`eslint.config.js` only adds the type-aware rules and type information, and turns `reportUnusedDisableDirectives` back
+on), and the two scopes partition `eslint .`, so a plain `desktop-svelte-eslint` lane (23 s median, ~600 local runs a
+month, plus a CI step) found nothing they didn't. Its one unique job was the local safe `--fix`, which moved into the
+type-aware lanes and runs only when their verdict is red (most runs are green, so the green path stays one ESLint
+invocation). Each fix pass is scoped to its lane's files, so the two parallel lanes never rewrite the same file. In CI
+they have their own per-push job (`desktop-svelte-eslint-typecheck`) beside `desktop-svelte`, so their 2–4 min don't
+lengthen it. They used to run only in the every-six-days slow workflow, where 25 errors (one a real toast-timeout bug)
+sat on a green `main` (2026-10-21).
+
+**Decision**: oxlint runs the type-aware rules on `.ts` files. In `eslint-typecheck-ts`, oxlint (`pnpm lint:types`) runs
+the 42 type-aware `@typescript-eslint` rules and ESLint runs everything else; `.svelte` files stay on typed ESLint,
+since oxlint can't type them (tsgolint#322). **Why**: the same findings in ~4 s instead of most of a ~119 s ESLint pass
+(the lane: ~119 s → 40–51 s, at load 9–22; 2026-12-22, oxlint 1.98.0, oxlint-tsgolint 7.1.2000).
+
+- **One rule set**: `apps/desktop/eslint-plugins/type-aware-rules.js` derives it from `strictTypeChecked` and each
+  rule's `requiresTypeChecking`, and both configs read it. `type-aware-rules.test.js` guards the rest: every rule exists
+  in oxlint, a seeded violation of each is reported on the same lines by both linters, both lint the same `.ts` files,
+  and no type-aware rule is on for `.ts` in ESLint. An upgrade that adds a rule goes red there until it has a seed; one
+  oxlint lacks has to stay on ESLint for `.ts` until it catches up.
+- **Parity when adopted**: with inline comments ignored, ESLint found 69 type-aware violations in the tree's 3,440 `.ts`
+  files and oxlint found the same 69 lines plus one more real one (an unnecessary assertion). `unbound-method` points at
+  the method instead of the object, on the same line.
+- **Opt-outs name their linter**: in a `.ts` file a type-aware rule is silenced with
+  `// oxlint-disable-next-line typescript/<rule> -- <reason>`, everything else with `eslint-disable`. oxlint ignores
+  `eslint-disable` here (`respectEslintDisableDirectives: false`): each linter reports its own stale comments, and would
+  call the other's unused. In a `.svelte` file both kinds are `eslint-disable`.
+- **The backend is pinned to tsgolint** (`OXLINT_TSGOLINT_PATH` in the `lint:types` script): oxlint picks `tsrs-lint`
+  when `tsrs` is installed, which it is for svelte-check. tsrs 7.1.0 is faster (2.6 s against 6 s) but missed a
+  `no-unnecessary-condition` ESLint and tsgolint report (`scripts/i18n-check-coverage.ts`, an optional chain on a record
+  index). Under tsrs that line's `oxlint-disable` reads as unused and the lane goes red.
+- **ESLint still builds a TypeScript program for `src/**/*.ts`**, the bulk of what's left of the lane:
+  `cmdr/webkit-floor-dom` and the three logger rules read types, which oxlint's JS plugins can't.
 
 **Decision**: ESLint never auto-fixes with type information. **Why**: a type-aware rule judges code against the
 TypeScript program, so while the tree doesn't typecheck (another agent's half-written change in a shared worktree, a
@@ -3344,10 +3368,10 @@ installs and IDE flows generate the file.
 
 **Decision**: the `.svelte` pass builds its type-aware program from `apps/desktop/tsconfig.lint-svelte.json` (`src` TS
 and components, no tests, no `scripts/`) through legacy `parserOptions.project`; the TS pass keeps `projectService` over
-`tsconfig.json`. **Why**: svelte-eslint-parser hands typescript-eslint a virtual TS file per component, which differs
-from disk, so every component rebuilds a type checker over the whole program, and half of `tsconfig.json`'s program is
-tests no component imports. `projectService` can't take a tsconfig per block. A planted cross-file
-`no-floating-promises` in a component is caught either way, and the whole tree's findings match
+`tsconfig.json`, for `src/` only. **Why**: svelte-eslint-parser hands typescript-eslint a virtual TS file per component,
+which differs from disk, so every component rebuilds a type checker over the whole program, and half of
+`tsconfig.json`'s program is tests no component imports. `projectService` can't take a tsconfig per block. A planted
+cross-file `no-floating-promises` in a component is caught either way, and the whole tree's findings match
 (`docs/notes/local-check-lanes-2026-11-05.md`). The cost: legacy `project` mode, which typescript-eslint still supports
 but no longer recommends. A `.svelte` file outside `src/` or `test/fixtures/` must join that `include`, or the pass
 fails on it.

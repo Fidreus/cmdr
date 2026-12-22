@@ -71,7 +71,7 @@ function emptyRemoteDir(): void {
 let fixture: SyncFixture | null = null
 
 // macOS: mounting a share needs a permission dialog headless E2E can't approve (`smb.spec.ts` says why).
-// eslint-disable-next-line @typescript-eslint/unbound-method -- conditional skip
+// oxlint-disable-next-line typescript/unbound-method -- conditional skip
 const describeSmb = process.platform === 'darwin' ? test.describe.skip : test.describe
 
 describeSmb('Synchronize folders: a target with no Trash', () => {

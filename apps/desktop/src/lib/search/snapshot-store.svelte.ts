@@ -331,7 +331,7 @@ export function applySnapshotSort(
   const reordered: SearchResultEntry[] = []
   for (const index of rankedOrder) {
     const entry = stored.rankedEntries[index]
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime bounds guard on a list that crossed IPC
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- runtime bounds guard on a list that crossed IPC
     if (!entry) return false
     reordered.push(entry)
   }
@@ -491,7 +491,7 @@ export function resolveSnapshotEntries(
     // delete sync shortens `entries` while in-flight selections still reference
     // the old length).
     const entry = snapshot.entries[idx]
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime bounds guard
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- runtime bounds guard
     if (entry) entries.push(entry)
   }
   return entries

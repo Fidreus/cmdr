@@ -168,7 +168,7 @@ async function expectOurRowDimmed(tauriPage: PageLike): Promise<void> {
     .toContain('is-unreachable')
 }
 
-// eslint-disable-next-line @typescript-eslint/unbound-method -- conditional skip
+// oxlint-disable-next-line typescript/unbound-method -- conditional skip
 const describeSmb = process.platform === 'darwin' ? test.describe.skip : test.describe
 
 describeSmb('A favorite on an offline SMB share', () => {

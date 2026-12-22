@@ -56,7 +56,7 @@ function scheduleRender(delayMs: number): void {
 const page = {
   evaluate: (js: string): Promise<unknown> => {
     payloads.push(js)
-    // eslint-disable-next-line @typescript-eslint/no-implied-eval -- the evaluate payload IS the code under test; the whole point is to run it verbatim.
+    // oxlint-disable-next-line typescript/no-implied-eval -- the evaluate payload IS the code under test; the whole point is to run it verbatim.
     const run = new Function(`return ${js}`) as () => unknown
     return Promise.resolve(run())
   },

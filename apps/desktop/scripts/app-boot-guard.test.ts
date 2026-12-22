@@ -108,7 +108,7 @@ function runGuard(options: RunOptions = {}): { blocked: boolean; lang: string; t
   // The guard IS a string of ES5 that ships inside an HTML file, so evaluating it
   // is the only way to test what actually runs. Parameters shadow the globals, so
   // a fake WebKit stays inside this call.
-  // eslint-disable-next-line @typescript-eslint/no-implied-eval
+  // oxlint-disable-next-line typescript/no-implied-eval
   const run = new Function('crypto', 'CSS', 'Object', 'Array', 'navigator', 'window', 'document', source) as (
     ...args: unknown[]
   ) => void

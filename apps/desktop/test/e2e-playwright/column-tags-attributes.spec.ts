@@ -33,7 +33,7 @@ type Page = Parameters<typeof ensureAppReady>[0]
 
 const UNTAGGED = ['a-plain.txt', 'b-plain.txt', 'c-locked.txt']
 
-// eslint-disable-next-line @typescript-eslint/unbound-method -- conditional skip
+// oxlint-disable-next-line typescript/unbound-method -- conditional skip
 const describeMac = process.platform === 'darwin' ? test.describe : test.describe.skip
 
 async function setTagReadDelay(tauriPage: Page, ms: number | null): Promise<void> {

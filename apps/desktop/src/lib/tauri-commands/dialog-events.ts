@@ -57,7 +57,7 @@ export function onOpenSettings(handler: (payload: Partial<OpenSettings>) => void
   return events.openSettings.listen((event) => {
     // The generated type says `event.payload` is always `OpenSettings`, but a bare
     // `open-settings` emit (no payload) delivers `null` at runtime, so the guard is real.
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- bare emit yields a null payload the type doesn't model
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- bare emit yields a null payload the type doesn't model
     handler(event.payload ?? {})
   })
 }

@@ -156,7 +156,7 @@ export function createViewerScroll(deps: ScrollDeps) {
 
   let wordWrap = $state(false)
   let avgWrappedLineHeight = $state(getLineHeight())
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- wordWrap is reactive $state
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- wordWrap is reactive $state
   const effectiveLineHeight = $derived(wordWrap ? avgWrappedLineHeight : getLineHeight())
 
   function estimatedTotalRows(): number {

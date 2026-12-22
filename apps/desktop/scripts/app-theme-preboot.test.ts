@@ -56,7 +56,7 @@ function runPreboot(env: Environment = {}): void {
   const fakeCss = env.noCss ? undefined : { supports: () => env.colorMix !== false }
   // The preboot IS a string of ES5 that ships inside an HTML file, so evaluating it is the
   // only way to test what actually runs.
-  // eslint-disable-next-line @typescript-eslint/no-implied-eval
+  // oxlint-disable-next-line typescript/no-implied-eval
   const run = new Function('window', 'document', 'CSS', shellScript(MARKER)) as (...args: unknown[]) => void
   run(fakeWindow, document, fakeCss)
 }

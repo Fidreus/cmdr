@@ -33,7 +33,7 @@ export function performMenuClick(outcome: MenuClick, deps: MenuClickDeps): void 
       const front = deps.windows.front()
       if (!front) return
       front.frame.focus()
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- the one way a page can hand an edit to the focused field, which is what the native selector does; browsers keep it for exactly this
+      // oxlint-disable-next-line typescript/no-deprecated -- the one way a page can hand an edit to the focused field, which is what the native selector does; browsers keep it for exactly this
       front.frame.contentDocument?.execCommand(outcome.action)
       return
     }

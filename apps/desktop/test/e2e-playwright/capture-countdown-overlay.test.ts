@@ -15,7 +15,7 @@ import {
 
 /** Runs an injected script the way `page.evaluate` would: as one expression in the page. */
 function inject(script: string): unknown {
-  // eslint-disable-next-line @typescript-eslint/no-implied-eval -- mirrors `page.evaluate(string)`
+  // oxlint-disable-next-line typescript/no-implied-eval -- mirrors `page.evaluate(string)`
   const evaluate = new Function(`return (${script})`) as () => unknown
   return evaluate()
 }

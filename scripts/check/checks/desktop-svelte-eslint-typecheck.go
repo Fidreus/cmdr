@@ -1,6 +1,7 @@
 package checks
 
 import (
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -9,28 +10,27 @@ import (
 	"strings"
 )
 
-// The full (type-aware) ESLint config is split into TWO passes — one over
+// The desktop's linting with type information is split into TWO lanes — one over
 // `.svelte` files, one over everything else (TS + JS/config) — because linting
 // `.svelte` and `.ts` together in a single `eslint .` invocation hits a
 // typescript-eslint projectService cliff: interleaving svelte-eslint-parser
 // virtual files with `.ts` files thrashes the TS program and runs ~25x slower
-// (~616s combined vs ~15s + ~10s split). Both passes use the SAME config,
-// rules, and tsconfig-built projectService, so coverage is identical — each
-// resolves cross-file types fully (verified with planted cross-file
-// `no-floating-promises` violations). Run as two parallel checks, this keeps
+// (~616s combined vs ~15s + ~10s split). Run as two parallel checks, this keeps
 // type-aware linting in the default (non-slow) suite. See
 // docs/notes/check-cpu-contention.md.
 //
-// These two lanes are the desktop's whole ESLint coverage: the full config is a
-// superset of the `ESLINT_NO_TYPECHECK=1` one (it swaps `strict` for
-// `strictTypeChecked` and adds rules and unused-directive reporting, never
-// removes any). A red local run also auto-fixes what's safe, scoped to the lane's
-// files (`typeAwareFixPasses`).
+// The type-aware `@typescript-eslint` rules run in ESLint on `.svelte` files and in
+// oxlint on `.ts` files, from one shared rule set
+// (`apps/desktop/eslint-plugins/type-aware-rules.js`); every other rule is ESLint's in
+// both lanes. DETAILS § "oxlint runs the type-aware rules on `.ts` files".
+//
+// These two lanes are the desktop's whole lint coverage. A red local run also
+// auto-fixes what's safe, scoped to the lane's files (`typeAwareFixPasses`).
 
 // RunDesktopESLintTypecheckSvelte runs the full type-aware ESLint config over
 // the `.svelte` files only.
 func RunDesktopESLintTypecheckSvelte(ctx *CheckContext) (CheckResult, error) {
-	return runScopedESLintTypecheck(ctx, "Svelte", []string{"**/*.svelte"}, []string{"*.svelte"}, svelteLintScope)
+	return runScopedESLintTypecheck(ctx, "Svelte", []string{"**/*.svelte"}, []string{"*.svelte"}, svelteLintScope, nil)
 }
 
 // svelteLintScope and typescriptLintScope are the repo-relative globs each lane's fix pass can
@@ -41,18 +41,42 @@ var (
 	typescriptLintScope = []string{"apps/desktop/**", "!apps/desktop/**/*.svelte"}
 )
 
-// RunDesktopESLintTypecheckTypescript runs the full type-aware ESLint config
+// RunDesktopESLintTypecheckTypescript runs oxlint's type-aware rules and the ESLint config
 // over everything EXCEPT `.svelte` (TS, plus the handful of JS/config files
 // `eslint .` lints). Together with the Svelte pass this is an exact partition
 // of `eslint .`'s file set, so nothing drops out of coverage.
 func RunDesktopESLintTypecheckTypescript(ctx *CheckContext) (CheckResult, error) {
-	return runScopedESLintTypecheck(ctx, "TypeScript", []string{".", "--ignore-pattern", "**/*.svelte"}, []string{"*.ts"}, typescriptLintScope)
+	return runScopedESLintTypecheck(ctx, "TypeScript", []string{".", "--ignore-pattern", "**/*.svelte"}, []string{"*.ts"}, typescriptLintScope, runOxlintTypeAware)
 }
 
 // lintOutcome is one verdict pass's output and exit status.
 type lintOutcome struct {
 	output string
 	err    error
+}
+
+// runOxlintTypeAware runs the type-aware rules over the desktop's `.ts` files, check-only in every
+// mode (see `eslint-passes.go` for why type-aware rules never fix). The `lint:types` script holds the
+// config path and pins the backend: left alone, oxlint picks `tsrs` over `tsgolint` when both are installed.
+func runOxlintTypeAware(dir string) lintOutcome {
+	cmd := exec.Command("pnpm", "run", "lint:types")
+	cmd.Dir = dir
+	out, err := RunCommand(cmd, true)
+	return lintOutcome{output: out, err: err}
+}
+
+// joinOutcomes merges two linters' verdicts over the same files: red if either is, with only the
+// red ones' output, so one run reports everything there is to fix.
+func joinOutcomes(outcomes ...lintOutcome) lintOutcome {
+	var red []string
+	var errs []error
+	for _, o := range outcomes {
+		if o.err != nil {
+			red = append(red, strings.TrimSpace(o.output))
+			errs = append(errs, o.err)
+		}
+	}
+	return lintOutcome{output: strings.Join(red, "\n\n"), err: errors.Join(errs...)}
 }
 
 // fixThenReverdict runs a red lane's fix pass and judges again only if that pass rewrote one of
@@ -103,8 +127,8 @@ func lintScopeSnapshot(rootDir string, scope []string) (map[string]string, error
 // pass and, if that rewrote any of the lane's files, the verdict again
 // (`fixThenReverdict`). `eslint-passes.go` says why type-aware rules
 // never auto-fix. countExts feeds an approximate src file count for the
-// success message.
-func runScopedESLintTypecheck(ctx *CheckContext, label string, scopeArgs, countExts, snapshotScope []string) (CheckResult, error) {
+// success message. typeAwareLinter, when set, runs beside ESLint in the verdict.
+func runScopedESLintTypecheck(ctx *CheckContext, label string, scopeArgs, countExts, snapshotScope []string, typeAwareLinter func(dir string) lintOutcome) (CheckResult, error) {
 	dir := filepath.Join(ctx.RootDir, "apps", "desktop")
 
 	// Defense in depth: the type-aware config extends `$app/tsconfig`
@@ -129,7 +153,11 @@ func runScopedESLintTypecheck(ctx *CheckContext, label string, scopeArgs, countE
 	verdictPasses := typeAwareESLintPasses(scopeArgs)
 	verdict := func() lintOutcome {
 		out, runErr := runESLintPasses(dir, verdictPasses)
-		return lintOutcome{output: out, err: runErr}
+		eslint := lintOutcome{output: out, err: runErr}
+		if typeAwareLinter == nil {
+			return eslint
+		}
+		return joinOutcomes(typeAwareLinter(dir), eslint)
 	}
 	outcome := verdict()
 	fixed := false

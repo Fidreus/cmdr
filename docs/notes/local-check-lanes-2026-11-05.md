@@ -261,6 +261,8 @@ exact.
     first ran (28.6 s), the repeat was a cache hit in **0.7 s**, and the same repeat with `--fresh` (today's old
     behavior for every named run) took **16.2 s**. A repeat of a full-suite selection saves its whole ~130 s.
   - The ESLint lanes use the same path (no separate timing): a named repeat on identical inputs skips its 90–200 s.
+- **Follow-up, 2026-12-22: the TS pass's type-aware rules moved to oxlint**, ~119 s → 40–51 s for the lane (load 9–22).
+  Numbers and parity: `scripts/check/checks/DETAILS.md` § "oxlint runs the type-aware rules on `.ts` files".
 - **Bug, catalog edits selected nothing** (`catalogReaderTargets`,
   `scripts/check/checks/desktop-svelte-tests-related.go`).
   - An edit to `intl/messages/en/common.json`: **0 → 46 spec files** (every `src/lib/intl/` test plus the parity,

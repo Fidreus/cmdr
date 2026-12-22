@@ -290,7 +290,7 @@ describe('ErrorReportToastContent', () => {
     if (!copyButton) throw new Error('Copy ID button missing')
     copyButton.click()
     await tick()
-    // eslint-disable-next-line @typescript-eslint/unbound-method -- vitest spy on prototype method
+    // oxlint-disable-next-line typescript/unbound-method -- vitest spy on prototype method
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('ERR-COPY1')
   })
 
@@ -403,7 +403,7 @@ describe('ErrorReportDialog', () => {
     if (!copyButton) throw new Error('Copy button missing')
     copyButton.click()
     await tick()
-    // eslint-disable-next-line @typescript-eslint/unbound-method -- vitest spy on prototype method
+    // oxlint-disable-next-line typescript/unbound-method -- vitest spy on prototype method
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('ERR-AB23X')
   })
 
@@ -684,7 +684,7 @@ describe('ErrorReportDialog in amend mode', () => {
     expect(target.textContent).not.toContain('ERR-AB23X')
     findButton(target, 'Copy')?.click()
     await tick()
-    // eslint-disable-next-line @typescript-eslint/unbound-method -- vitest spy on prototype method
+    // oxlint-disable-next-line typescript/unbound-method -- vitest spy on prototype method
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('ERR-AUTO9')
   })
 

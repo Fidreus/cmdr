@@ -150,7 +150,7 @@ export function runDontTranslateCheck(opts: LocaleCheckOptions = {}): number {
         const englishValue = source.messages[key]
         // A locale key with no counterpart in the catalog it overrides can't drop one of its tokens; skip it.
         // The record index is `string` to the types, but undefined at runtime when the key is absent.
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+        // oxlint-disable-next-line typescript/no-unnecessary-condition
         if (englishValue === undefined) continue
         // A keyword list adds synonyms; the row's language-neutral `terms` already carry its brands.
         if (isSearchKeywordsKey(key)) continue

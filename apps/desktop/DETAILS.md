@@ -222,6 +222,10 @@ failures):
   `pnpm check svelte-check-ts6` is the TS 6 backstop CI gates on). The `paths` twin of `#lib/*` in `tsconfig.json`
   exists for `--tsgo`, and `src/eslint-svelte-imports.d.ts` is typed ESLint's alone. Why:
   `scripts/check/checks/DETAILS.md` § "svelte-check runs on TS 7 with a TS 6 backstop".
+- Lint: `pnpm check eslint-typecheck-ts` (or `-svelte`). On `.ts` files the type-aware `@typescript-eslint` rules run in
+  oxlint, so silencing one there takes `// oxlint-disable-next-line typescript/<rule> -- <reason>`; every other rule,
+  and all of `.svelte`, takes `eslint-disable`. Why: `scripts/check/checks/DETAILS.md` § "oxlint runs the type-aware
+  rules on `.ts` files".
 
 Every E2E binary carries the dialog gallery and the i18n capture sink: `test:e2e:playwright:build` and the Linux Docker
 build set `CMDR_E2E_BUILD=1`, which turns on the `__CMDR_E2E_BUILD__` Vite define, and the fixture command behind it

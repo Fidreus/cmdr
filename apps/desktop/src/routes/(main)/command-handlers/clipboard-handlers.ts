@@ -14,7 +14,7 @@ import type { CommandHandlerRecord } from './types'
 export const clipboardHandlers = {
   'edit.copy': ({ explorerRef, ctx }) => {
     if (isTextInputFocused()) {
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- No modern alternative for triggering native copy in text inputs
+      // oxlint-disable-next-line typescript/no-deprecated -- No modern alternative for triggering native copy in text inputs
       document.execCommand('copy')
       return
     }
@@ -37,7 +37,7 @@ export const clipboardHandlers = {
 
   'edit.cut': ({ explorerRef }) => {
     if (isTextInputFocused()) {
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- No modern alternative for triggering native cut in text inputs
+      // oxlint-disable-next-line typescript/no-deprecated -- No modern alternative for triggering native cut in text inputs
       document.execCommand('cut')
       return
     }
@@ -50,7 +50,7 @@ export const clipboardHandlers = {
       // permission popup that shows a "Paste" button the user must click).
       const text = await readClipboardText()
       if (text) {
-        // eslint-disable-next-line @typescript-eslint/no-deprecated -- insertText is the only way to insert at cursor position in inputs
+        // oxlint-disable-next-line typescript/no-deprecated -- insertText is the only way to insert at cursor position in inputs
         document.execCommand('insertText', false, text)
       }
       return

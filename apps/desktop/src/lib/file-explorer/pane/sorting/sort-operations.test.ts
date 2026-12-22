@@ -564,7 +564,7 @@ describe('a re-sort held for tags', () => {
           resolve(resultFor('tags'))
         }
         supersede = () => {
-          // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- the wire's typed refusal, as the IPC wrapper throws it
+          // oxlint-disable-next-line typescript/prefer-promise-reject-errors -- the wire's typed refusal, as the IPC wrapper throws it
           reject({ failure: { type: 'superseded', listingId: 'listing-1' } })
         }
       })

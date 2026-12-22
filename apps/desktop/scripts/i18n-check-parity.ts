@@ -138,7 +138,7 @@ export function runParityCheck(opts: RunParityCheckOptions = {}): number {
         const englishValue = source.messages[key]
         // The record index is `string` to the types, but undefined at runtime when the key is absent.
         // A key the source catalog doesn't have is the coverage/stale check's concern.
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+        // oxlint-disable-next-line typescript/no-unnecessary-condition
         if (englishValue === undefined) continue
         const detail = parityDetail(key, englishValue, localeValue)
         if (detail !== null) findings.add(key, detail)

@@ -334,7 +334,7 @@ async function listSharesOverIpc(
 // macOS: SMB mounting requires OS-level permission dialogs (mkdir /Volumes/*)
 // that can't be approved in headless E2E. Linux uses GVFS mounts which work
 // without elevated permissions, so all SMB functionality is tested there.
-// eslint-disable-next-line @typescript-eslint/unbound-method -- conditional skip
+// oxlint-disable-next-line typescript/unbound-method -- conditional skip
 const describeSmb = process.platform === 'darwin' ? test.describe.skip : test.describe
 
 describeSmb('SMB host discovery', () => {

@@ -75,7 +75,7 @@ export interface TextFieldFacts {
 /** Whether the engine would run `command` in the focused field now; true when it can't say. */
 function commandEnabled(command: 'undo' | 'redo'): boolean {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- the one way a page asks whether the focused field has an undo step; no modern API reads the field's undo stack
+    // oxlint-disable-next-line typescript/no-deprecated -- the one way a page asks whether the focused field has an undo step; no modern API reads the field's undo stack
     return document.queryCommandEnabled(command)
   } catch {
     return true
@@ -297,14 +297,14 @@ export async function runTextFieldEdit(field: TextField, edit: TextFieldEdit, de
     case 'redo':
     case 'cut':
     case 'copy':
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- the one way a page hands an edit to the focused field, as the engine's own menu does
+      // oxlint-disable-next-line typescript/no-deprecated -- the one way a page hands an edit to the focused field, as the engine's own menu does
       document.execCommand(edit)
       return
     case 'paste': {
       const text = await deps.readClipboardText()
       if (!text || !field.element.isConnected || !holdsFocus(field)) return
       if (!fieldLetsPaste(field.element, text)) return
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- insertText is the only way to insert at the caret and keep the field's undo step
+      // oxlint-disable-next-line typescript/no-deprecated -- insertText is the only way to insert at the caret and keep the field's undo step
       document.execCommand('insertText', false, text)
       return
     }

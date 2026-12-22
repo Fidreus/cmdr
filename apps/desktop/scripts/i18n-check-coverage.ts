@@ -128,7 +128,7 @@ export function coverageStatus(
   if (untranslated === null) return null
   // The record index types as non-nullish, but a key with no `@key` metadata is
   // undefined at runtime; the optional chain guards that.
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  // oxlint-disable-next-line typescript/no-unnecessary-condition
   const justification = localeMetadata[key]?.['sameAsSourceJustification']
   if (typeof justification === 'string' && justification !== '') return null
   return untranslated
@@ -269,7 +269,7 @@ export function overlayStatus(
 ): 'redundant' | 'unknown' | null {
   const sourceValue = sourceMessages[key]
   // The record index is `string` to the types, but undefined at runtime when the key is absent.
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  // oxlint-disable-next-line typescript/no-unnecessary-condition
   if (sourceValue === undefined) return 'unknown'
   return overlayValue === sourceValue ? 'redundant' : null
 }

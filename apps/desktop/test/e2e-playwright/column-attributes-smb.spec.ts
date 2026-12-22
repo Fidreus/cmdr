@@ -31,7 +31,7 @@ const READONLY_HIDDEN = 'dos-readonly-hidden.txt'
 const PLAIN = 'dos-plain.txt'
 
 // macOS: no `smbclient`, and mounting needs a permission dialog headless E2E can't approve (`smb.spec.ts` says why).
-// eslint-disable-next-line @typescript-eslint/unbound-method -- conditional skip
+// oxlint-disable-next-line typescript/unbound-method -- conditional skip
 const describeSmb = process.platform === 'darwin' ? test.describe.skip : test.describe
 
 /** Puts `name` in the share's suite folder, then sets DOS `modes` (`+rh`) on it, on the server. */

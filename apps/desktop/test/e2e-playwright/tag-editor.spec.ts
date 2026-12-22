@@ -28,7 +28,7 @@ import { ensureColumnsFixture, openFixtureInLeftPane, removeColumnsFixture } fro
 
 type Page = Parameters<typeof ensureAppReady>[0]
 
-// eslint-disable-next-line @typescript-eslint/unbound-method -- conditional skip
+// oxlint-disable-next-line typescript/unbound-method -- conditional skip
 const describeMac = process.platform === 'darwin' ? test.describe : test.describe.skip
 
 const EDITOR = '[data-testid="tag-editor"]'

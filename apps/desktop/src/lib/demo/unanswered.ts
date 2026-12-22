@@ -26,7 +26,7 @@ export function noteUnanswered(command: string, payload: unknown): null {
   }
   if (voidCommands.has(command)) return null
   // Tauri rejects with a plain string, which the typed wrappers pass on as the error.
-  // eslint-disable-next-line @typescript-eslint/only-throw-error -- the wire shape Tauri rejects with
+  // oxlint-disable-next-line typescript/only-throw-error -- the wire shape Tauri rejects with
   throw `the browser demo doesn't answer \`${command}\``
 }
 

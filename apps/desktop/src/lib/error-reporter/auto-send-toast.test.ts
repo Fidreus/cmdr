@@ -32,14 +32,16 @@ describe('auto-send toast listener', () => {
     cleanupAutoSendToastListener()
     vi.clearAllMocks()
     registeredHandler = undefined
-    /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument -- mock signature */
+    /* eslint-disable @typescript-eslint/no-explicit-any -- mock signature */
+    /* oxlint-disable typescript/no-unsafe-assignment, typescript/no-unsafe-argument -- mock signature */
     const impl = ((event: string, handler: Handler) => {
       expect(event).toBe('error-report-auto-sent')
       registeredHandler = handler
       return Promise.resolve(unlisten)
     }) as any
     vi.mocked(listen).mockImplementation(impl)
-    /* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument */
+    /* eslint-enable @typescript-eslint/no-explicit-any */
+    /* oxlint-enable typescript/no-unsafe-assignment, typescript/no-unsafe-argument */
   })
 
   it('registers exactly one Tauri listener on init', async () => {

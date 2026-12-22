@@ -27,7 +27,7 @@ const page = {
     return Promise.resolve(count)
   },
   evaluate: (js: string): Promise<unknown> => {
-    // eslint-disable-next-line @typescript-eslint/no-implied-eval -- the evaluate payload is the webview program under test.
+    // oxlint-disable-next-line typescript/no-implied-eval -- the evaluate payload is the webview program under test.
     const run = new Function(`return ${js}`) as () => unknown
     return Promise.resolve(run())
   },

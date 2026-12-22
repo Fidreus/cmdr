@@ -369,7 +369,7 @@ defineOnePlaceServerFlows('webdav')
 // ── Linux: the SMB flows ─────────────────────────────────────────────────────
 
 // macOS can't mount or reach the Docker SMB stack headless; see `smb.spec.ts`.
-// eslint-disable-next-line @typescript-eslint/unbound-method -- conditional skip
+// oxlint-disable-next-line typescript/unbound-method -- conditional skip
 const describeSmb = process.platform === 'darwin' ? test.describe.skip : test.describe
 
 describeSmb('Servers list survives: SMB servers', () => {

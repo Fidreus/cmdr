@@ -67,7 +67,7 @@ export function staleReason(
 ): string | null {
   const sourceValue = sourceMessages[key]
   // The record index is `string` to the types, but undefined at runtime when the key is absent.
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+  // oxlint-disable-next-line typescript/no-unnecessary-condition
   if (sourceValue === undefined) return `${sourceLabel} source removed; drop this translated key`
 
   const stored = keyMetadata && typeof keyMetadata === 'object' ? keyMetadata['sourceHash'] : undefined
