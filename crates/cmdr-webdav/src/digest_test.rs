@@ -506,6 +506,26 @@ fn a_nonce_ages_from_the_moment_it_was_signed_with() {
     assert!(!session.is_fresh(later + NONCE_TRUST));
 }
 
+/// ❗ `mod_dav`'s documented setup (`Require method GET POST OPTIONS`) asks a
+/// PROPFIND to sign in and hands a GET to anyone, so a long run of downloads
+/// mustn't pass a nonce that ran out meanwhile off as fresh to an upload.
+#[test]
+fn an_answered_download_does_not_say_the_nonce_is_still_good() {
+    let start = Instant::now();
+    let mut session = DigestSession::new(digest(FIRST), Judged::Everything, start);
+    let later = start + NONCE_TRUST;
+    for method in ["GET", "HEAD"] {
+        let download = session.sign(MUFASA, method, "/", later);
+        session.accepted(&download, None);
+        assert!(!session.is_fresh(later), "{method}");
+    }
+
+    // One that brings the next nonce was read, and that nonce is new.
+    let download = session.sign(MUFASA, "GET", "/", later);
+    session.accepted(&download, Some(b"nextnonce=\"second\""));
+    assert!(session.is_fresh(later));
+}
+
 /// ❗ Where guests may look, an answered look proves nothing: not that the server
 /// took the nonce, and not that it's still good.
 #[test]

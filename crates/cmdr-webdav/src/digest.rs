@@ -464,6 +464,9 @@ pub(crate) struct Signature {
     aged: bool,
     /// Whether the server reads the sign-in on such a request at all.
     judged: bool,
+    /// Whether it's a download, which a server may hand to anyone while it asks
+    /// a PROPFIND to sign in (`mod_dav`'s documented `Require method GET POST OPTIONS`).
+    download: bool,
 }
 
 /// What a 401 to a signed request means.
@@ -526,6 +529,7 @@ impl DigestSession {
             proven: self.proven,
             aged: !self.is_fresh(now),
             judged: self.judged.covers(method),
+            download: matches!(method, "GET" | "HEAD"),
         }
     }
 
@@ -539,7 +543,12 @@ impl DigestSession {
             return;
         }
         self.proven = true;
-        self.alive_at = self.alive_at.max(signature.at);
+        // ❗ Not a download's: the server may never have read its sign-in, and an
+        // upload would then stream on a nonce that ran out during the downloads.
+        // Asking first costs that upload one small request.
+        if !signature.download {
+            self.alive_at = self.alive_at.max(signature.at);
+        }
         // ❗ Not under `-sess`: whether the hash moves to the new nonce is
         // unsettled between servers, and a client may always wait to be asked.
         if self.challenge.session {

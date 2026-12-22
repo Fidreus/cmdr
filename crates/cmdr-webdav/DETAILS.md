@@ -100,8 +100,10 @@ and its count, behind a lock every request takes for the moment of signing:
   the last 25 s (`NONCE_TRUST`) is renewed with one `PROPFIND Depth: 0` on the connect root before the first byte (where
   guests may look, the `MKCOL` above on the upload's own folder, ❌ not the root, which the account may be refused while
   the folder takes it). 25 s, ❌ not a minute: an Apache answer that brought no `nextnonce` proves the nonce has over 30
-  s left, so nothing in that window can run out. A nonce ages from the moment it was SIGNED with, ❌ not from the
-  answer: servers judge it as the request arrives, and an hour's upload answers an hour later. A renewal the server
+  s left, so nothing in that window can run out. ❗ An answered GET doesn't count as "taken" here: `mod_dav`'s
+  documented setup (`Require method GET POST OPTIONS`) asks a PROPFIND to sign in and never reads a GET's sign-in, so an
+  hour of downloads would pass a dead nonce off as fresh. A nonce ages from the moment it was SIGNED with, ❌ not from
+  the answer: servers judge it as the request arrives, and an hour's upload answers an hour later. A renewal the server
   refuses is the write's answer (`PermissionDenied`), with no byte of the file sent.
 - **A `PUT` refused as `stale` anyway is the same `ConnectionTimeout`**, and the engine's per-file retry runs the file
   again on the nonce the refusal brought.
@@ -113,8 +115,9 @@ and its count, behind a lock every request takes for the moment of signing:
 
 (Verified on httpd 2.4.72, `webdav-fixture`'s image. `nextnonce`'s 30 s, `stale=true`, the renewal, the refused `PUT`
 and its next try, and Digest over a pinned self-signed certificate: `AuthDigestNonceLifetime` at 33 s and 3 s and
-`TLS=self-signed`, 2026-12-21. The `LimitExcept` server, a closed folder's 401, and `AuthDigestNonceLifetime 0`: a
-scratch cell and the access log, 2026-12-22.)
+`TLS=self-signed`, 2026-12-21. A GET answered 200 on a nonce past its 3 s lifetime under
+`Require method GET POST OPTIONS`, where a PROPFIND on it got `stale=true`: `curl`, 2026-12-22. The `LimitExcept`
+server, a closed folder's 401, and `AuthDigestNonceLifetime 0`: a scratch cell and the access log, 2026-12-22.)
 
 **What the `MKCOL` answers on a root that exists** (curl, 2026-12-22): 405 on Apache 2.4.72, `If` or not; on Nextcloud
 35.0.3 405 bare and 412 with it; on rclone 1.76.1 201 bare (changing nothing) and 412 with it. On a name nothing holds,
