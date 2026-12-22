@@ -211,8 +211,8 @@ export async function loadPersistedState(): Promise<InitializedState> {
 }
 
 /**
- * Where each SMB share a restored tab stands on last mounted, for the shares that are
- * saved places and aren't mounted now. Asks for the saved list only when some tab is
+ * The root each SMB share a restored tab stands on last had (its mount, or its in-app root),
+ * for the shares that are saved places and aren't connected now. Asks for the saved list only when some tab is
  * on a share: it's cached state, but a launch with no share tab has no use for it.
  */
 async function unmountedShareRoots(tabs: PersistedTab[]): Promise<Map<string, string>> {
@@ -221,8 +221,10 @@ async function unmountedShareRoots(tabs: PersistedTab[]): Promise<Map<string, st
   try {
     for (const server of await listSavedServers()) {
       for (const place of server.places) {
-        // A share no mount went through has an `smb://` root and no folder to land in.
-        if (volumeScheme(place.volumeId) === 'smb' && !place.connected && place.appRoot.startsWith('/')) {
+        // A share no mount went through has an `smb://` root and no folder to land in. One kept
+        // inside Cmdr (`network.smbInAppOnly`) never has a mount: its own root is where it lands.
+        const hasFolderToLandIn = place.appRoot.startsWith('/') || place.appRoot.startsWith('smb-in-app://')
+        if (volumeScheme(place.volumeId) === 'smb' && !place.connected && hasFolderToLandIn) {
           roots.set(place.volumeId, place.appRoot)
         }
       }

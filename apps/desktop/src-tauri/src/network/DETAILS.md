@@ -1267,7 +1267,8 @@ so a scheme-led root needed exactly one fix (a root-led path must match the root
   (the person mounted the share meanwhile) answers true again, per instance.
 - **Resolution and the switcher.** `resolve_path_to_volume` answers an `smb-in-app://` path from the registry's
   root set (`mount_id_for_path`), ❌ never by parsing the root back into a server and ❌ never dialing; before
-  the `smb://` arm, so a disconnected share's restored tab goes home instead of landing on the Servers list. The
+  the `smb://` arm, so a disconnected share's path never lands on the Servers list. A restored tab
+  doesn't ask it: launch keeps the tab on its saved share, and the pane dials it (§ "Saved SMB shares", `restoreShareTab`). The
   switcher row comes from `fold_saved_smb_shares`: a synthetic share's saved `mount_path` IS its root, so its row
   serves both lives (registered, enriched live; disconnected, the saved row that reconnects in-app-only).
 - **Disconnect drops the session, nothing else.** `smb_in_app_only::disconnect_volume` (through
