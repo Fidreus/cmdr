@@ -162,9 +162,9 @@ async fn keep_warm(
             }
             Err(_) => return WarmEnd::Failed,
         };
-        let cost_micros = meter_cost(conn, params, usage);
-        tally.add_call(usage, cost_micros);
-        spent_micros = spent_micros.saturating_add(cost_micros);
+        let metered = meter_cost(conn, params, usage);
+        tally.add_call(metered);
+        spent_micros = spent_micros.saturating_add(metered.cost.cost_micros);
         emit(sink, AgentChatEvent::CostMetered);
         if usage.cache_read_tokens == 0 || usage.cache_write_tokens > 0 {
             return WarmEnd::NotARead;

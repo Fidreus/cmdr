@@ -23,7 +23,7 @@ beforeEach(() => {
 })
 
 describe('AskCmdrSpendPause a11y', () => {
-  for (const costMicros of [2_140_000, 12_500_000]) {
+  for (const costMicros of [2_140_000, 12_500_000, null]) {
     it(`a pause at ${String(costMicros)} micro-USD has no violations`, async () => {
       const target = document.createElement('div')
       document.body.appendChild(target)

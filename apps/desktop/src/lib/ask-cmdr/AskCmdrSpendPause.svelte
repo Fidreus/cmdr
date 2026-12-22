@@ -3,7 +3,8 @@
   › AI › Ask Cmdr): what it has used so far, Keep going or Stop, and a quieter link to the threshold's
   own row in Settings. The turn waits between rounds until the user answers, and the link doesn't
   answer it. The figure is the same estimate the cost footer shows: list prices, with cached tokens
-  counted at their lower rate, which the note under it says.
+  counted at their lower rate, which the note under it says. A model with no price gets no figure (`null`):
+  the backend checks in on an assumption, so the card says the answer MAY have passed the limit, and why.
 -->
 <script lang="ts">
     import Icon from '#lib/ui/Icon.svelte'
@@ -15,13 +16,21 @@
     import { formatUsdMicros } from './ask-cmdr-cost'
 
     interface Props {
-        costMicros: number
+        /** `null` when the model has no price. */
+        costMicros: number | null
         onKeepGoing: () => void
         onStop: () => void
     }
     const { costMicros, onKeepGoing, onStop }: Props = $props()
 
-    const question = $derived(tString('askCmdr.spendPause.question', { cost: formatUsdMicros(costMicros) }))
+    const question = $derived(
+        costMicros === null
+            ? tString('askCmdr.spendPause.questionNoPrice')
+            : tString('askCmdr.spendPause.question', { cost: formatUsdMicros(costMicros) }),
+    )
+    const note = $derived(
+        costMicros === null ? tString('askCmdr.spendPause.noPriceNote') : tString('askCmdr.spendPause.estimateNote'),
+    )
 
     const log = getAppLogger('askCmdr')
 
@@ -39,7 +48,7 @@
     <Icon name="circle-pause" size={14} aria-hidden="true" />
     <div class="stack">
         <span role="status">{question}</span>
-        <span class="note type-fine-print">{tString('askCmdr.spendPause.estimateNote')}</span>
+        <span class="note type-fine-print">{note}</span>
         <div class="actions">
             <Button size="mini" variant="primary" onclick={onKeepGoing}>{tString('askCmdr.spendPause.keepGoing')}</Button>
             <Button size="mini" variant="secondary" onclick={onStop}>{tString('askCmdr.spendPause.stop')}</Button>

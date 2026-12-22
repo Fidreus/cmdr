@@ -257,9 +257,9 @@
                 {#each askCmdrState.messages as message, index (index)}
                     <AskCmdrMessage {message} {revealPath} />
                 {/each}
-                {#if askCmdrState.streaming && askCmdrState.spendPausedMicros !== null}
+                {#if askCmdrState.streaming && askCmdrState.spendQuestion !== null}
                     <AskCmdrSpendPause
-                        costMicros={askCmdrState.spendPausedMicros}
+                        costMicros={askCmdrState.spendQuestion.costMicros}
                         onKeepGoing={keepGoingPastSpend}
                         onStop={stopStreaming}
                     />

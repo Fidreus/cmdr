@@ -518,7 +518,7 @@ async fn past_the_threshold_the_turn_pauses_and_keep_going_runs_it_on() {
     let turn = run_turn(&llm, &OkDispatcher, &conn, &[], &params, &tx, &cancel);
     let answer = async {
         wait_until_async(Duration::from_secs(2), "the turn to pause", || {
-            slot.paused_at().is_some()
+            slot.question().is_some()
         })
         .await;
         assert_eq!(
@@ -540,7 +540,7 @@ async fn past_the_threshold_the_turn_pauses_and_keep_going_runs_it_on() {
     let pauses: Vec<i64> = events
         .iter()
         .filter_map(|event| match event {
-            AgentChatEvent::SpendPaused { cost_micros } => Some(*cost_micros),
+            AgentChatEvent::SpendPaused { question } => question.cost_micros,
             _ => None,
         })
         .collect();
@@ -562,7 +562,7 @@ async fn stop_while_paused_ends_the_turn_without_another_call() {
     let turn = run_turn(&llm, &OkDispatcher, &conn, &[], &params, &tx, &cancel);
     let stop = async {
         wait_until_async(Duration::from_secs(2), "the turn to pause", || {
-            slot.paused_at().is_some()
+            slot.question().is_some()
         })
         .await;
         cancel.cancel();
@@ -571,7 +571,7 @@ async fn stop_while_paused_ends_the_turn_without_another_call() {
 
     assert_eq!(result, TurnResult::Cancelled);
     assert_eq!(llm.calls_seen().len(), 2);
-    assert_eq!(slot.paused_at(), None, "no question is left on screen");
+    assert_eq!(slot.question(), None, "no question is left on screen");
 }
 
 /// A background turn has no pause at all: the same spend runs straight through.
@@ -669,14 +669,14 @@ async fn questions(
     let user = async {
         let mut answers = answers.into_iter();
         loop {
-            wait_until_async(Duration::from_secs(60), "a question", || slot.paused_at().is_some()).await;
-            let at = slot.paused_at().expect("paused");
+            wait_until_async(Duration::from_secs(60), "a question", || slot.question().is_some()).await;
+            let at = slot.question().expect("paused").cost_micros.expect("a priced model");
             asked.push(at);
             if let Some(Some(limit)) = answers.next() {
                 dispatcher.limit.send_replace(limit);
                 // allowed-test-sleep: virtual time under `start_paused`, long enough to see it stay paused
                 tokio::time::sleep(Duration::from_secs(60)).await;
-                if slot.paused_at() != Some(at) {
+                if slot.question().and_then(|question| question.cost_micros) != Some(at) {
                     continue;
                 }
                 stayed_paused.push(at);
@@ -756,4 +756,78 @@ async fn after_keep_going_a_lower_limit_waits_for_its_next_multiple() {
     )
     .await;
     assert_eq!(asked, vec![2_400_000, 3_500_000]);
+}
+
+// ── A model with no price ─────────────────────────────────────────────────────
+
+/// Runs three rounds of 300,000 prompt tokens each on `model`, pressing Keep going at every
+/// question. Returns the questions, and the meter's `(cost, priced)`.
+async fn questions_on(provider: ProviderTag, model: &str) -> (Vec<Option<i64>>, (i64, bool)) {
+    let conn = migrated_conn();
+    let id = conversation(&conn);
+    let mut programs: Vec<Program> = (0..3)
+        .map(|index| Program::Tools {
+            calls: vec![(ToolId::ListDir, json!({ "path": format!("/{index}") }))],
+            usage: AgentUsage {
+                prompt_tokens: 300_000,
+                ..AgentUsage::default()
+            },
+        })
+        .collect();
+    programs.push(Program::Answer {
+        chunks: vec!["done".to_string()],
+        usage: AgentUsage::default(),
+    });
+    let llm = ProgrammableLlm::new(programs);
+    let (pause, slot) = two_dollar_pause();
+    let mut params = priced_params(id, Some(pause));
+    params.provider = provider;
+    params.model = model.to_string();
+    let (tx, mut rx) = unbounded_channel();
+    let cancel = CancellationToken::new();
+    let turn = run_turn(&llm, &OkDispatcher, &conn, &[], &params, &tx, &cancel);
+    let user = async {
+        loop {
+            wait_until_async(Duration::from_secs(60), "a question", || slot.question().is_some()).await;
+            assert!(slot.keep_going());
+            tokio::task::yield_now().await;
+        }
+    };
+    let result = tokio::select! {
+        result = turn => result,
+        () = user => unreachable!("it answers until the turn ends"),
+    };
+    assert!(matches!(result, TurnResult::Answered { .. }), "got {result:?}");
+    let asked = drain(&mut rx)
+        .iter()
+        .filter_map(|event| match event {
+            AgentChatEvent::SpendPaused { question } => Some(question.cost_micros),
+            _ => None,
+        })
+        .collect();
+    let metered = conn
+        .query_row("SELECT SUM(cost_micros), MIN(priced) FROM cost_meter", [], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })
+        .expect("the meter");
+    (asked, metered)
+}
+
+/// A model newer than the price table still checks in, counted at the most its family costs
+/// (Opus 5's $5 per million: $1.50 a round, so past $2 after two). The question names no amount,
+/// and the meter still says the cost is unknown.
+#[tokio::test(start_paused = true)]
+async fn a_model_with_no_price_still_checks_in_without_naming_an_amount() {
+    let (asked, metered) = questions_on(ProviderTag::Anthropic, "claude-opus-9").await;
+    assert_eq!(asked, vec![None, None], "at $3.00 and $4.50 assumed");
+    assert_eq!(metered, (0, false), "the assumption is never stored");
+}
+
+/// Nothing to go on, or nothing to pay: no question.
+#[tokio::test(start_paused = true)]
+async fn a_model_nobody_can_place_and_a_local_one_never_check_in() {
+    let (asked, metered) = questions_on(ProviderTag::OpenAi, "my-gateway-model").await;
+    assert_eq!((asked, metered), (vec![], (0, false)));
+    let (asked, metered) = questions_on(ProviderTag::Local, "claude-opus-9").await;
+    assert_eq!((asked, metered), (vec![], (0, true)));
 }

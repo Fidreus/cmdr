@@ -17,12 +17,16 @@ vi.mock('#lib/settings/settings-window.js', () => ({
 
 import AskCmdrSpendPause from './AskCmdrSpendPause.svelte'
 
-function render(): { target: HTMLElement; onKeepGoing: ReturnType<typeof vi.fn>; onStop: ReturnType<typeof vi.fn> } {
+function render(costMicros: number | null = 2_140_000): {
+  target: HTMLElement
+  onKeepGoing: ReturnType<typeof vi.fn>
+  onStop: ReturnType<typeof vi.fn>
+} {
   const target = document.createElement('div')
   document.body.appendChild(target)
   const onKeepGoing = vi.fn()
   const onStop = vi.fn()
-  mount(AskCmdrSpendPause, { target, props: { costMicros: 2_140_000, onKeepGoing, onStop } })
+  mount(AskCmdrSpendPause, { target, props: { costMicros, onKeepGoing, onStop } })
   flushSync()
   return { target, onKeepGoing, onStop }
 }
@@ -41,6 +45,15 @@ beforeEach(() => {
 describe('AskCmdrSpendPause', () => {
   it('says what the answer has used so far', () => {
     expect(render().target.textContent).toContain('$2.14')
+  })
+
+  /** The backend checks in on an assumed ceiling there, and an assumption isn't an amount. */
+  it('names no amount for a model with no price, and says why it asks', () => {
+    const text = render(null).target.textContent
+    expect(text).toContain('This answer may have cost more than the amount you set. Keep going?')
+    expect(text).toContain('Cmdr doesn’t know this model’s price')
+    expect(text).not.toMatch(/\$|\d/)
+    expect(text).not.toContain('An estimate at list prices')
   })
 
   it('wires Keep going and Stop', () => {

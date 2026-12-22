@@ -600,7 +600,7 @@ describe('switching threads under a review', () => {
       totalMessages: 0,
       messages: [],
       turnInFlightRun: null,
-      spendPausedMicros: null,
+      spendQuestion: null,
       lastContextUsage: null,
     })
 

@@ -17,7 +17,7 @@ function detail(messages: MessageView[]): ConversationDetailView {
     lastContextUsage: null,
     turnInFlightSinceSeq: null,
     turnInFlightRun: null,
-    spendPausedMicros: null,
+    spendQuestion: null,
   }
 }
 
@@ -152,7 +152,7 @@ describe('buildRailMessages', () => {
       ]),
       turnInFlightSinceSeq: 2,
       turnInFlightRun: 1,
-      spendPausedMicros: null,
+      spendQuestion: null,
     })
 
     expect(items.map((item) => item.kind)).toEqual(['user', 'assistant', 'user', 'proposalDecisions', 'assistant'])
@@ -178,7 +178,7 @@ describe('buildRailMessages', () => {
       ...detail([view(1, 'user', [text('one')], { turnId: 1 }), view(2, 'assistant', [text('First.')], { turnId: 1 })]),
       turnInFlightSinceSeq: 2,
       turnInFlightRun: 1,
-      spendPausedMicros: null,
+      spendQuestion: null,
     })
     expect(assistantAt(items, 1).streaming).toBe(false)
   })

@@ -985,16 +985,18 @@ cancellation.
 ## Spend pause
 
 A user-started turn whose estimated spend passed `askCmdr.spendPause` (Settings › AI › Ask Cmdr, default $2) stops
-between rounds and emits `spendPaused { costMicros }`. The rail holds it in `askCmdrState.spendPausedMicros` and renders
-`AskCmdrSpendPause` under the thread while the turn streams: "This answer has used about $X so far. Keep going?", the
-estimate's caveat (list prices, cached tokens at their lower rate), Keep going (`keepGoingPastSpend` →
+between rounds and emits `spendPaused { question }`. The rail holds the question in `askCmdrState.spendQuestion` and
+renders `AskCmdrSpendPause` under the thread while the turn streams: "This answer has used about $X so far. Keep
+going?", the estimate's caveat (list prices, cached tokens at their lower rate), Keep going (`keepGoingPastSpend` →
 `keepGoingAskCmdr`), Stop (the ordinary `stopStreaming`), and "Adjust or turn off", a link to the `askCmdr.spendPause`
 row in Settings. The link itself leaves the turn paused, but the answer follows the setting: "Never", or an amount above
 what it has spent, resumes it by itself (`spendResumed` clears the card), and any other amount applies from its next
-round. The turn is quiet on purpose while it waits, so the pause clears the progress watchdog and the thinking/stalled
-labels; Keep going or `spendResumed` re-arms it. A paused turn emits nothing to re-adopt but `costMetered`, so a thread
-load reads the question back from `ConversationDetailView.spendPausedMicros` (`resumeThread`). The turn ending, Stop,
-and a discard clear it. Backend side: `src-tauri/src/agent/chat/DETAILS.md` § Budgets and cancellation.
+round. A question with no amount (`costMicros: null`: the model has no price, and the backend checks in on an assumed
+ceiling it never sends) gets its own wording and note. The turn is quiet on purpose while it waits, so the pause clears
+the progress watchdog and the thinking/stalled labels; Keep going or `spendResumed` re-arms it. A paused turn emits
+nothing to re-adopt but `costMetered`, so a thread load reads the question back from
+`ConversationDetailView.spendQuestion` (`resumeThread`). The turn ending, Stop, and a discard clear it. Backend side:
+`src-tauri/src/agent/chat/DETAILS.md` § Budgets and cancellation.
 
 ## The context gauge (how full the chat is)
 

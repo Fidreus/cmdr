@@ -24,7 +24,7 @@ import type {
   RenameEvidenceCoverage,
   RenameStartError,
 } from '#lib/tauri-commands/index.js'
-import type { BulkRenameWarning } from '#lib/ipc/bindings.js'
+import type { BulkRenameWarning, SpendQuestion } from '#lib/ipc/bindings.js'
 
 /** How many messages a thread page holds. Most threads are small, so the first page is
  * usually the whole thread; paging is the insurance for a long one. Loading is
@@ -128,10 +128,11 @@ interface AskCmdrState {
   /** Bumped on each `costMetered` event (one per completed model call), so the footer re-reads
    * the meter mid-turn. A counter, never a total: the meter stays the one source of the cost. */
   costRevision: number
-  /** The estimated spend (micro-USD) the running turn is paused at, waiting for Keep going or Stop
-   * (`AskCmdrSpendPause`), or `null` while no turn is paused. Set by `spendPaused` and by a thread
+  /** The question the running turn is paused on, waiting for Keep going or Stop
+   * (`AskCmdrSpendPause`), or `null` while no turn is paused. Its `costMicros` is `null` when the
+   * model has no price. Set by `spendPaused` and by a thread
    * load that finds its turn paused, cleared by Keep going, `spendResumed`, and the turn ending. */
-  spendPausedMicros: number | null
+  spendQuestion: SpendQuestion | null
   /** Destination names the user turned down in the last review, newest first, waiting to ride
    * the NEXT send so a retry doesn't propose the same style again. Cleared once sent: they're
    * feedback on one decision, not a permanent denylist. */
@@ -166,7 +167,7 @@ export const askCmdrState = $state<AskCmdrState>({
   contextUsage: null,
   longChatDismissedAt: null,
   costRevision: 0,
-  spendPausedMicros: null,
+  spendQuestion: null,
   deniedNames: [],
   composerFocusRequest: 0,
   composerDraft: null,

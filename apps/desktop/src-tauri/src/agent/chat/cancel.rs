@@ -19,7 +19,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 
 use tokio_util::sync::CancellationToken;
 
-use super::spend_pause::PauseSlot;
+use super::spend_pause::{PauseSlot, SpendQuestion};
 use crate::ignore_poison::IgnorePoison;
 use crate::settings::AskCmdrSwitch;
 
@@ -169,14 +169,14 @@ pub fn keep_going(conversation_id: i64) -> bool {
     slots.iter().any(|slot| slot.keep_going())
 }
 
-/// The estimated spend a thread's running turn is paused at, or `None` when none is paused. A
-/// reloaded rail reads it to put the question back on screen.
-pub fn paused_spend(conversation_id: i64) -> Option<i64> {
+/// The question a thread's running turn is paused on, or `None` when none is paused. A reloaded rail
+/// reads it to put the question back on screen.
+pub fn spend_question(conversation_id: i64) -> Option<SpendQuestion> {
     CANCELS
         .lock_ignore_poison()
         .get(&conversation_id)?
         .iter()
-        .find_map(|entry| entry.pause.paused_at())
+        .find_map(|entry| entry.pause.question())
 }
 
 /// Trip every in-flight turn, rail and wake alike: cloud AI was just turned off. Returns how

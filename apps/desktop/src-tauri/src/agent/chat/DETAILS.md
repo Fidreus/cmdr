@@ -276,9 +276,9 @@ turn runs on an approval today; the `Outcomes` follow-up a rejection opens runs 
   cost footer's estimate) passes the threshold pauses between rounds and asks; past Keep going it asks again at the
   next multiple. Why $2: an ordinary answer (under ten rounds) stays well under it, and a long job checks in. The
   estimate prices the cached share at its own rates, so with the cache holding, $2 is a lot of rounds on Sonnet 5.6
-  (a cache read is $0.10 per million), fewer on Opus 5.6, and Haiku 5.5 practically never gets there. An unpriced model
-  adds nothing to the estimate, so it never pauses, and that includes a model released after the price table's last
-  update; a local model is free. ❌ Not a hard ceiling: it asks.
+  (a cache read is $0.10 per million), fewer on Opus 5.6, and Haiku 5.5 practically never gets there. A cloud model
+  with no price is counted at an assumed ceiling for this decision only (§ Budgets and cancellation, "A model with no
+  price"); a local model is free and never pauses. ❌ Not a hard ceiling: it asks.
 - None of the limits is a setting except the pause: the rail's notice calls the round cap fixed and links Send
   feedback, and names the loop guard and a stall without apology. ❌ No token total gates a turn: the token figures
   are display; only the context window bounds one call (`tokens_summed_across_rounds_never_end_a_turn`).
@@ -818,13 +818,13 @@ A stall (`consume.rs`) makes no further call: the stream is dropped, the stats c
 stays only so a turn recorded under the old 10-minute total still reads after a reload.
 
 **The spend pause** (`spend_pause.rs`). At the loop top, when no wrap-up is due and the turn's summed estimate
-(`TurnTally::cost_micros`, what `meter_cost` returned per call) has reached the next pause point, the turn emits
-`SpendPaused { cost_micros }` and waits on its `PauseSlot`, raced against Stop. Between rounds no call or tool runs;
+(`TurnTally::counted_micros`, what `meter_cost` returned per call) has reached the next pause point, the turn emits
+`SpendPaused { question }` and waits on its `PauseSlot`, raced against Stop. Between rounds no call or tool runs;
 all a paused turn may still spend is keeping its prompt cached (below). Keep going (`ask_cmdr_keep_going` → `cancel::keep_going`) answers the slot, the turn
 emits `SpendResumed`, and the next pause waits for the next multiple of the limit (`next_pause_at`); Stop is the
 ordinary `ask_cmdr_cancel` and ends the turn `Cancelled`. The slot lives in the turn's cancel registration
 (`cancel.rs`), so the command finds the running turn by conversation exactly as Stop does, and a reload reads the
-question back off `ConversationDetailView::spend_paused_micros` (`cancel::paused_spend`): a paused turn emits nothing
+question back off `ConversationDetailView::spend_question` (`cancel::spend_question`): a paused turn emits nothing
 to re-adopt (a `CostMetered` per cache refresh at most). Decision/Why a oneshot per pause, not a `Notify`: a `Notify` keeps a permit, so a double-clicked Keep
 going would quietly pre-approve the NEXT pause. `TurnParams::spend_pause` is `None` only for a background turn.
 
@@ -837,6 +837,20 @@ limit, `None` for "Never"; it's re-read at send and on each change (`FreshKeyMov
 - **Paused**: "Never" or a limit above the spend ends the wait as `PauseOutcome::LimitRaised`, which the turn treats as
   Keep going (`SpendResumed`, warming dropped). It compares the limit itself with the spend, ❌ not the next multiple:
   at $6.00 with $4.80 approved, picking $4 points at $8, and resuming there would answer a question with a lower limit.
+
+**A model with no price still checks in** (`../pricing/assumed.rs`). An unpriced call counts toward the pause at the dearest
+CURRENT row of its family: any unknown Opus as Opus 5 ($5/$25; Opus 4 and 4.1 are left out, since at $15/$75 they'd ask
+three times too early), Sonnet as 4.6, a GPT Sol as 5.6 Sol. A family nobody has heard of counts as the maker's dearest
+row outside the `-pro` tier and limited-access Mythos: Fable 5, GPT-6 Astra, Gemini Carbon. So it asks early rather than
+late.
+
+- **The assumption never leaves the turn.** The meter row, footer, and spend list still say "unknown", and the question
+  goes out with `cost_micros: None`, which the card words without an amount.
+- **It takes knowing who makes the model**, from the id's own shape (`claude-`, `gemini-`, `gpt-`, `o3`…) or
+  OpenRouter's `anthropic/`, `openai/`, `google/`. ❗ Anything else has no estimate and never pauses, as with a custom
+  endpoint's own model names, other makers (DeepSeek, Mistral, Llama), OpenRouter's `:free` models, and open weights
+  (`gpt-oss`, Gemma), which any host serves at a price of its own, far under the maker's flagship.
+- Cache warming still needs a real price: its stop rule spends money on it.
 
 **A pause keeps the prompt cache warm** (`runtime/keep_warm.rs`). Why: a cache lives minutes and people answer slower
 than that; a 28-minute pause once made the next call rewrite 287,000 tokens, about $1.23. While the question is up, the

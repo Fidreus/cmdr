@@ -833,6 +833,14 @@
   "@askCmdr.spendPause.estimateNote": {
     "sourceHash": "cc8b4d1"
   },
+  "askCmdr.spendPause.questionNoPrice": "This answer may have cost more than the amount you set. Keep going?",
+  "@askCmdr.spendPause.questionNoPrice": {
+    "sourceHash": "926e4e7"
+  },
+  "askCmdr.spendPause.noPriceNote": "Cmdr doesn’t know this model’s price, so it’s checking in to be safe.",
+  "@askCmdr.spendPause.noPriceNote": {
+    "sourceHash": "ebf24e7"
+  },
   "askCmdr.spendPause.keepGoing": "Fortsätt",
   "@askCmdr.spendPause.keepGoing": {
     "sourceHash": "9d7fd0e"

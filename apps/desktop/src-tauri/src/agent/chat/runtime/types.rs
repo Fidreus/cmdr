@@ -11,8 +11,9 @@ use jiff::tz::Offset;
 
 use super::events::AgentErrorKind;
 use crate::agent::chat::context::ContextEnvelope;
-use crate::agent::chat::spend_pause::SpendPause;
+use crate::agent::chat::spend_pause::{SpendPause, SpendQuestion, TurnSpend};
 use crate::agent::llm::types::{AgentPart, AgentUsage, CallSettings, MemoryNote, ProviderTag, WakeDigest};
+use crate::agent::pricing::PricedCost;
 use crate::agent::store::{TurnLimit, TurnStats};
 use crate::agent::types::{ProposalOutcomes, TurnOrigin};
 
@@ -105,6 +106,16 @@ pub enum TurnResult {
     Cancelled,
 }
 
+/// One call as the cost meter recorded it.
+#[derive(Debug, Clone, Copy)]
+pub struct MeteredCall {
+    pub usage: AgentUsage,
+    pub cost: PricedCost,
+    /// What the call counts toward the spend pause: its cost, or an assumed ceiling for a model
+    /// with no price. ❌ Never shown or stored.
+    pub counted_micros: i64,
+}
+
 /// What one turn did, counted as it runs so every early return reports the numbers it
 /// actually reached rather than zeros.
 #[derive(Debug, Default, Clone, Copy)]
@@ -128,8 +139,13 @@ pub struct TurnTally {
     /// the limit and its value live and after a reload.
     pub limit: Option<TurnLimit>,
     /// What the turn's completed calls cost, estimated by `agent::pricing` (micro-USD; an
-    /// unpriced call adds nothing). What the spend pause compares against its limit.
+    /// unpriced call adds nothing).
     pub cost_micros: i64,
+    /// What the spend pause compares against its limit: `cost_micros`, plus what an unpriced call is
+    /// assumed to cost at most. ❌ Never shown or stored.
+    pub counted_micros: i64,
+    /// A call had no price, so `cost_micros` isn't the whole cost and no amount may be shown.
+    pub unpriced: bool,
     /// How many times a model call was sent again because the provider was overloaded
     /// (`retry.rs`), for the turn's analytics: how busy each provider and model runs.
     pub busy_retries: u32,
@@ -137,11 +153,24 @@ pub struct TurnTally {
 
 impl TurnTally {
     /// Count one metered call: what it read, wrote, and cost.
-    pub(super) fn add_call(&mut self, usage: AgentUsage, cost_micros: i64) {
+    pub(super) fn add_call(&mut self, call: MeteredCall) {
+        let usage = call.usage;
         self.prompt_tokens = self.prompt_tokens.saturating_add(usage.prompt_tokens);
         self.completion_tokens = self.completion_tokens.saturating_add(usage.completion_tokens);
         self.cache_read_tokens = self.cache_read_tokens.saturating_add(usage.cache_read_tokens);
-        self.cost_micros = self.cost_micros.saturating_add(cost_micros);
+        self.cost_micros = self.cost_micros.saturating_add(call.cost.cost_micros);
+        self.counted_micros = self.counted_micros.saturating_add(call.counted_micros);
+        self.unpriced |= !call.cost.priced;
+    }
+
+    /// What the spend pause holds against the limit, and what it may tell the user.
+    pub(super) fn spend(&self) -> TurnSpend {
+        TurnSpend {
+            counted_micros: self.counted_micros,
+            question: SpendQuestion {
+                cost_micros: (!self.unpriced).then_some(self.cost_micros),
+            },
+        }
     }
 
     /// What the turn spent, for its footer and its `TurnFinished` row: `None` for a turn that ran

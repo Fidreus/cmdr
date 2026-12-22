@@ -20,7 +20,7 @@ the surface, so every later slice grows here too.
 - `prompts/`: the authored prompts as Markdown, read from disk in dev builds. `prompts/CLAUDE.md`.
 - `types.rs`, `outcomes.rs`, `pricing.rs`
   (exact ids: a new model is `priced = false` until it gets a row, never a silent $0 or an older generation's price;
-  prices drift, re-verify at release).
+  prices drift, re-verify at release). ❌ `pricing::assumed_cost` is for the spend pause only, never stored or shown.
 
 ## Must-knows
 

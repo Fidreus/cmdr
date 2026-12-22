@@ -442,7 +442,7 @@ describe('a reload mid-turn', () => {
       lastContextUsage: null,
       turnInFlightSinceSeq: since,
       turnInFlightRun: run,
-      spendPausedMicros: null,
+      spendQuestion: null,
     }
   }
 

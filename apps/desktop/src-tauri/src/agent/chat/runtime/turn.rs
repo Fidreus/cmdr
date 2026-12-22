@@ -218,7 +218,7 @@ async fn drive(
         if let Some(reason) = wrap_up {
             tally.limit = Some(wrap_up_limit(reason));
         } else if let Some(pause) = params.spend_pause.as_ref()
-            && pause.asks_at(tally.cost_micros, approved_micros)
+            && pause.asks_at(tally.counted_micros, approved_micros)
         {
             // Between rounds, where nothing runs. All the paused turn may spend while it asks is
             // the refreshes that keep its prompt cached (`keep_warm.rs`), and they can't bring up
@@ -226,14 +226,14 @@ async fn drive(
             emit(
                 sink,
                 AgentChatEvent::SpendPaused {
-                    cost_micros: tally.cost_micros,
+                    question: tally.spend().question,
                 },
             );
-            let answer = pause.slot.pause(tally.cost_micros, pause.limit.clone(), cancel);
+            let answer = pause.slot.pause(tally.spend(), pause.limit.clone(), cancel);
             match answer_while_warm(answer, last_call.as_ref(), llm, conn, params, sink, &clock, tally).await {
                 PauseOutcome::KeepGoing | PauseOutcome::LimitRaised => {
                     emit(sink, AgentChatEvent::SpendResumed);
-                    approved_micros = tally.cost_micros;
+                    approved_micros = tally.counted_micros;
                 }
                 PauseOutcome::Stopped => return TurnEnd::Cancelled,
             }
@@ -392,8 +392,7 @@ async fn drive(
             Err(e) => return persist_failed(e),
         };
         transcript.push(message.clone());
-        let cost_micros = meter_cost(conn, params, usage);
-        tally.add_call(usage, cost_micros);
+        tally.add_call(meter_cost(conn, params, usage));
         emit(sink, AgentChatEvent::CostMetered);
         report_context_usage(conn, params.conversation_id, &assembled.elision, sink);
         last_call = Some(SentCall {

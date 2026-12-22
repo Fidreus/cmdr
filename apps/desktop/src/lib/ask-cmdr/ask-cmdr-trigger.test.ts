@@ -497,7 +497,7 @@ describe('openRail bootstrap + newChat + hydrate', () => {
       totalMessages: 3,
       turnInFlightSinceSeq: null,
       turnInFlightRun: null,
-      spendPausedMicros: null,
+      spendQuestion: null,
       messages: [
         {
           id: 1,
@@ -570,7 +570,7 @@ describe('openRail bootstrap + newChat + hydrate', () => {
       totalMessages: 2,
       turnInFlightSinceSeq: null,
       turnInFlightRun: null,
-      spendPausedMicros: null,
+      spendQuestion: null,
       messages: [
         {
           id: 1,
@@ -623,7 +623,7 @@ describe('openRail bootstrap + newChat + hydrate', () => {
       messages: [],
       turnInFlightSinceSeq: null,
       turnInFlightRun: null,
-      spendPausedMicros: null,
+      spendQuestion: null,
     })
     try {
       await openRail()
@@ -693,7 +693,7 @@ describe('openRail bootstrap + newChat + hydrate', () => {
       messages: [],
       turnInFlightSinceSeq: null,
       turnInFlightRun: null,
-      spendPausedMicros: null,
+      spendQuestion: null,
     })
     await switchToThread(9)
     expect(askCmdrState.freshChat).toBe(false)
@@ -823,7 +823,7 @@ describe('longChatNudge', () => {
         totalMessages: 0,
         turnInFlightSinceSeq: null,
         turnInFlightRun: null,
-        spendPausedMicros: null,
+        spendQuestion: null,
         messages: [],
         lastContextUsage: { estimatedTokens: 80_000, budgetTokens: 100_000 },
       }),
@@ -872,7 +872,7 @@ function detailPage(total: number, limit: number, offset: number) {
     messages,
     turnInFlightSinceSeq: null,
     turnInFlightRun: null,
-    spendPausedMicros: null,
+    spendQuestion: null,
   }
 }
 
@@ -951,7 +951,7 @@ describe('message paging (tail-first, load older)', () => {
         totalMessages: total,
         turnInFlightSinceSeq: null,
         turnInFlightRun: null,
-        spendPausedMicros: null,
+        spendQuestion: null,
         messages: rows.slice(offset, offset + limit),
       })
     })
@@ -982,7 +982,7 @@ describe('message paging (tail-first, load older)', () => {
         totalMessages: total,
         turnInFlightSinceSeq: 0,
         turnInFlightRun: 1,
-        spendPausedMicros: null,
+        spendQuestion: null,
         messages: rows.slice(offset, offset + limit),
       })
     })

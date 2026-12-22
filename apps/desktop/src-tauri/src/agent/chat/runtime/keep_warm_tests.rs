@@ -331,6 +331,12 @@ async fn without_a_documented_priced_cache_nothing_is_refreshed() {
     undocumented.run(undocumented.keep_going_after(1_000)).await;
     assert_eq!(undocumented.refresh_times(), Vec::<u64>::new());
 
+    // The pause counts an unpriced model at an assumed ceiling, which is no basis for spending.
+    let mut unpriced = Paused::new(vec![RefreshAnswer::Usage(READ)]);
+    unpriced.model = "claude-opus-9";
+    unpriced.run(unpriced.keep_going_after(1_000)).await;
+    assert_eq!(unpriced.refresh_times(), Vec::<u64>::new());
+
     let uncached = AgentUsage {
         cache_write_tokens: 0,
         ..WROTE

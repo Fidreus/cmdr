@@ -7,8 +7,9 @@ use jiff::Timestamp;
 use jiff::tz::Offset;
 
 use super::LOG_TARGET;
-use super::types::TurnParams;
+use super::types::{MeteredCall, TurnParams};
 use crate::agent::llm::types::AgentUsage;
+use crate::agent::pricing;
 use crate::agent::store::{self, CostRecord};
 
 /// Fold one completed `respond` call's usage into the cost meter. Cost is priced via the
@@ -16,9 +17,11 @@ use crate::agent::store::{self, CostRecord};
 /// known cloud model gets an honest estimate, and an unknown cloud model records its tokens
 /// with cost 0 but `priced = false` — shown "unknown", never a silent $0 (spec §2.4 honesty).
 ///
-/// Answers the estimate it metered, so the turn can add it up for the spend pause.
-pub(super) fn meter_cost(conn: &rusqlite::Connection, params: &TurnParams<'_>, usage: AgentUsage) -> i64 {
-    let priced = crate::agent::pricing::price_call(params.provider, &params.model, usage);
+/// Answers what it metered, so the turn can add it up for the spend pause. For a model with no price
+/// that carries what the pause counts instead (`pricing::assumed_cost`), which goes nowhere else:
+/// the row, the footer, and the log all say "unknown".
+pub(super) fn meter_cost(conn: &rusqlite::Connection, params: &TurnParams<'_>, usage: AgentUsage) -> MeteredCall {
+    let priced = pricing::price_call(params.provider, &params.model, usage);
     // What a call cost and how much of its prompt came from the cache: the one line that shows
     // the prompt cache working (`agent/llm/DETAILS.md` § Prompt caching).
     log::debug!(
@@ -47,7 +50,15 @@ pub(super) fn meter_cost(conn: &rusqlite::Connection, params: &TurnParams<'_>, u
     if let Err(e) = store::record_cost(conn, &record) {
         log::warn!(target: LOG_TARGET, "metering chat cost failed: {e}");
     }
-    priced.cost_micros
+    MeteredCall {
+        usage,
+        cost: priced,
+        counted_micros: if priced.priced {
+            priced.cost_micros
+        } else {
+            pricing::assumed_cost(params.provider, &params.model, usage).unwrap_or(0)
+        },
+    }
 }
 
 /// The local-day `YYYY-MM-DD` for the cost meter, from the send clock and the captured

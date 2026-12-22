@@ -33,6 +33,7 @@ import type {
   ToolOutcome,
   ToolSubject,
   TurnStats,
+  SpendQuestion,
 } from '#lib/ipc/bindings.js'
 import {
   discardStagedRenameProposals,
@@ -181,16 +182,16 @@ export function leaveChat(): void {
 export function resumeThread(
   conversationId: number,
   runningRun: number | null,
-  spendPausedMicros: number | null,
+  spendQuestion: SpendQuestion | null,
 ): void {
   pendingStops = pendingStops.filter((stop) => stop.conversationId !== conversationId)
   liveRun = runningRun
-  askCmdrState.spendPausedMicros = null
+  askCmdrState.spendQuestion = null
   if (runningRun === null) return
   adoptLiveTurn()
   // Until the user answers, a turn paused on spend emits at most `costMetered` (its cache refreshes),
   // which carries no question, so the load is the only way the question gets back after a reload.
-  if (spendPausedMicros !== null) applySpendPaused(spendPausedMicros)
+  if (spendQuestion !== null) applySpendPaused(spendQuestion)
 }
 
 /**
@@ -200,8 +201,8 @@ export function resumeThread(
  */
 export function keepGoingPastSpend(): void {
   const conversationId = askCmdrState.conversationId
-  if (conversationId === null || askCmdrState.spendPausedMicros === null) return
-  askCmdrState.spendPausedMicros = null
+  if (conversationId === null || askCmdrState.spendQuestion === null) return
+  askCmdrState.spendQuestion = null
   resetProgressWatchdog()
   void keepGoingAskCmdr(conversationId).catch((e: unknown) => {
     log.warn('Keep going in thread {conversationId} broke: {error}', { conversationId, error: e })
@@ -210,8 +211,8 @@ export function keepGoingPastSpend(): void {
 
 /** The running turn waits on the user's word, so it's quiet on purpose: no stall label, no
  * watchdog timeout over a question the user hasn't answered yet. */
-function applySpendPaused(costMicros: number): void {
-  askCmdrState.spendPausedMicros = costMicros
+function applySpendPaused(question: SpendQuestion): void {
+  askCmdrState.spendQuestion = question
   const assistant = streamingAssistant()
   if (assistant) {
     assistant.thinking = false
@@ -356,7 +357,7 @@ export function stopStreaming(): void {
   }
   typedOpener = null
   liveRun = null
-  askCmdrState.spendPausedMicros = null
+  askCmdrState.spendQuestion = null
   if (bubble) {
     bubble.streaming = false
     bubble.thinking = false
@@ -606,10 +607,10 @@ function handleLineContextOrSpendEvent(
       return
     case 'spendPaused':
       adoptLiveTurn()
-      applySpendPaused(event.costMicros)
+      applySpendPaused(event.question)
       return
     case 'spendResumed':
-      askCmdrState.spendPausedMicros = null
+      askCmdrState.spendQuestion = null
       resetProgressWatchdog()
       return
     case 'providerBusyRetrying':
@@ -858,7 +859,7 @@ function namedCloudProvider(): string | undefined {
  */
 function endTurn(stats: TurnStats | null): void {
   liveRun = null
-  askCmdrState.spendPausedMicros = null
+  askCmdrState.spendQuestion = null
   const assistant = streamingAssistant()
   if (assistant) {
     assistant.stats = stats
@@ -887,7 +888,7 @@ function applyDiscarded(): void {
   askCmdrState.contextUsage = null
   askCmdrState.longChatDismissedAt = null
   askCmdrState.streaming = false
-  askCmdrState.spendPausedMicros = null
+  askCmdrState.spendQuestion = null
   clearProgressWatchdog()
   // There is no thread left to review against, so this turn's plans go back rather than
   // opening a dialog for a conversation that no longer exists.

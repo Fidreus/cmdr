@@ -14,6 +14,7 @@
 use std::sync::{Arc, LazyLock, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use serde::Serialize;
 use tokio::sync::{oneshot, watch};
 use tokio_util::sync::CancellationToken;
 
@@ -88,6 +89,24 @@ pub enum PauseOutcome {
     Stopped,
 }
 
+/// What a turn has spent, as the pause sees it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TurnSpend {
+    /// What the limit is held against: the estimate, or for a model with no price what
+    /// `pricing::assumed_cost` counts. ❌ Never shown or stored.
+    pub counted_micros: i64,
+    pub question: SpendQuestion,
+}
+
+/// The question a paused turn asks.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SpendQuestion {
+    /// The estimated spend so far (micro-USD), or `None` when the model has no price: the turn
+    /// checks in on an assumption, and the card says so rather than naming an amount.
+    pub cost_micros: Option<i64>,
+}
+
 /// One turn's pause point. Empty while the turn runs; holds the question while it waits.
 #[derive(Default)]
 pub struct PauseSlot {
@@ -95,25 +114,28 @@ pub struct PauseSlot {
 }
 
 struct Waiting {
-    cost_micros: i64,
+    question: SpendQuestion,
     resume: oneshot::Sender<()>,
 }
 
 impl PauseSlot {
-    /// Wait for the user's answer to "this answer has used about `cost_micros`, keep going?".
+    /// Wait for the user's answer to `spend`'s question.
     /// The caller emits the event that shows the question; this only waits. `limit` moving above
-    /// `cost_micros` answers it as well: the limit itself counts there, ❌ not its next multiple,
+    /// what's counted answers it as well: the limit itself counts there, ❌ not its next multiple,
     /// or picking a lower limit could resume a turn.
     pub async fn pause(
         &self,
-        cost_micros: i64,
+        spend: TurnSpend,
         mut limit: watch::Receiver<SpendLimit>,
         cancel: &CancellationToken,
     ) -> PauseOutcome {
         let (resume, answered) = oneshot::channel();
-        *self.waiting.lock_ignore_poison() = Some(Waiting { cost_micros, resume });
+        *self.waiting.lock_ignore_poison() = Some(Waiting {
+            question: spend.question,
+            resume,
+        });
         let raised = async {
-            let lets_through = |limit: &SpendLimit| limit.is_none_or(|limit| limit > cost_micros);
+            let lets_through = |limit: &SpendLimit| limit.is_none_or(|limit| limit > spend.counted_micros);
             if limit.wait_for(lets_through).await.is_err() {
                 // Nobody is left to move the limit, so only the user's answer ends the wait.
                 std::future::pending::<()>().await;
@@ -141,10 +163,10 @@ impl PauseSlot {
         waiting.resume.send(()).is_ok()
     }
 
-    /// The spend the turn is waiting on, or `None` while it isn't paused. A reloaded rail reads
+    /// The question the turn is waiting on, or `None` while it isn't paused. A reloaded rail reads
     /// it to put the question back on screen.
-    pub fn paused_at(&self) -> Option<i64> {
-        self.waiting.lock_ignore_poison().as_ref().map(|w| w.cost_micros)
+    pub fn question(&self) -> Option<SpendQuestion> {
+        self.waiting.lock_ignore_poison().as_ref().map(|w| w.question)
     }
 }
 
@@ -162,6 +184,15 @@ fn next_pause_at(spent: i64, limit: i64) -> i64 {
 mod tests {
     use super::*;
 
+    fn spend(micros: i64) -> TurnSpend {
+        TurnSpend {
+            counted_micros: micros,
+            question: SpendQuestion {
+                cost_micros: Some(micros),
+            },
+        }
+    }
+
     /// A limit nobody moves, already passed by every spend here.
     fn limit() -> watch::Receiver<SpendLimit> {
         watch::Sender::new(Some(1)).subscribe()
@@ -174,17 +205,17 @@ mod tests {
 
         let waiter = {
             let slot = slot.clone();
-            tokio::spawn(async move { slot.pause(2_100_000, limit(), &CancellationToken::new()).await })
+            tokio::spawn(async move { slot.pause(spend(2_100_000), limit(), &CancellationToken::new()).await })
         };
         crate::test_support::wait_until_async(Duration::from_secs(2), "the turn to pause", || {
-            slot.paused_at().is_some()
+            slot.question().is_some()
         })
         .await;
-        assert_eq!(slot.paused_at(), Some(2_100_000));
+        assert_eq!(slot.question(), Some(spend(2_100_000).question));
         assert!(slot.keep_going());
         assert!(!slot.keep_going(), "a double click answers nothing more");
         assert_eq!(waiter.await.expect("join"), PauseOutcome::KeepGoing);
-        assert_eq!(slot.paused_at(), None);
+        assert_eq!(slot.question(), None);
     }
 
     #[tokio::test]
@@ -192,8 +223,8 @@ mod tests {
         let slot = PauseSlot::default();
         let cancel = CancellationToken::new();
         cancel.cancel();
-        assert_eq!(slot.pause(1, limit(), &cancel).await, PauseOutcome::Stopped);
-        assert_eq!(slot.paused_at(), None, "a stopped pause leaves no question behind");
+        assert_eq!(slot.pause(spend(1), limit(), &cancel).await, PauseOutcome::Stopped);
+        assert_eq!(slot.question(), None, "a stopped pause leaves no question behind");
     }
 
     #[test]

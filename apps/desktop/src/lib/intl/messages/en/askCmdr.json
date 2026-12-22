@@ -1425,6 +1425,14 @@
   "@askCmdr.spendPause.estimateNote": {
     "description": "Small second line on the card that pauses an Ask Cmdr answer over its cost. Says the amount is an estimate from the provider's published prices, and that tokens the AI provider served from its prompt cache (the parts of the chat it already read, billed more cheaply) are already priced at that cheaper rate."
   },
+  "askCmdr.spendPause.questionNoPrice": "This answer may have cost more than the amount you set. Keep going?",
+  "@askCmdr.spendPause.questionNoPrice": {
+    "description": "The same card as askCmdr.spendPause.question, shown when Cmdr has no price for the AI model, so it can't name an amount: going by how much the answer has read and written, it may have passed the amount the user chose in Settings (“Check in when an answer costs over”). The assistant paused and waits for the user to press Keep going or Stop. Keep the “may”: Cmdr doesn't know. askCmdr.spendPause.noPriceNote follows as a second line."
+  },
+  "askCmdr.spendPause.noPriceNote": "Cmdr doesn’t know this model’s price, so it’s checking in to be safe.",
+  "@askCmdr.spendPause.noPriceNote": {
+    "description": "Small second line on the card that pauses an Ask Cmdr answer over its cost, under askCmdr.spendPause.questionNoPrice. Says why the card names no amount: the AI model is newer than Cmdr's price list, or missing from it. “Checking in” is what the setting “Check in when an answer costs over” does (settings.askCmdr.spendPause.label)."
+  },
   "askCmdr.spendPause.keepGoing": "Keep going",
   "@askCmdr.spendPause.keepGoing": {
     "description": "Button on the card that pauses an Ask Cmdr answer over its cost: the answer continues where it paused. A short verb phrase."

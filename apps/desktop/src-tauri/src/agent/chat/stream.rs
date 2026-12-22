@@ -29,6 +29,7 @@ use tauri_specta::Event;
 
 use super::message_view::MessageView;
 use super::runtime::{AgentChatEvent, AgentErrorKind, ResolvedCall};
+use crate::agent::chat::spend_pause::SpendQuestion;
 use crate::agent::line::{ToolOutcome, ToolSubject};
 use crate::agent::llm::types::{AgentStopReason, AgentUsage};
 use crate::agent::store::TurnStats;
@@ -157,10 +158,10 @@ pub enum AskCmdrStreamEvent {
     /// footer moves during the turn. No figures ride along: the meter is the one source.
     CostMetered,
     /// The turn's estimated spend passed the user's limit (Settings › AI), so it waits
-    /// between rounds for Keep going (`ask_cmdr_keep_going`), a higher limit, or Stop. `cost_micros` is what the
-    /// turn has spent so far, estimated from the price table, cache reads and writes at their own rates. A
-    /// reloaded rail reads the same question off `ConversationDetailView::spend_paused_micros`.
-    SpendPaused { cost_micros: i64 },
+    /// between rounds for Keep going (`ask_cmdr_keep_going`), a higher limit, or Stop. The question's amount is
+    /// what the turn has spent so far, estimated from the price table, cache reads and writes at their
+    /// own rates. A reloaded rail reads the same question off `ConversationDetailView::spend_question`.
+    SpendPaused { question: SpendQuestion },
     /// Keep going was pressed, or the limit was raised past the spend: the turn runs on, and the question leaves the screen.
     SpendResumed,
     /// The provider is overloaded and the turn waits to try the same model call again, before
@@ -420,7 +421,7 @@ pub fn to_wire_event(event: AgentChatEvent) -> AskCmdrStreamEvent {
             elided_results,
         },
         AgentChatEvent::CostMetered => AskCmdrStreamEvent::CostMetered,
-        AgentChatEvent::SpendPaused { cost_micros } => AskCmdrStreamEvent::SpendPaused { cost_micros },
+        AgentChatEvent::SpendPaused { question } => AskCmdrStreamEvent::SpendPaused { question },
         AgentChatEvent::SpendResumed => AskCmdrStreamEvent::SpendResumed,
         AgentChatEvent::ProviderBusyRetrying { attempt, attempts } => {
             AskCmdrStreamEvent::ProviderBusyRetrying { attempt, attempts }

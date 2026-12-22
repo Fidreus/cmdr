@@ -279,7 +279,7 @@ describe('an answer to a suggestion', () => {
       lastContextUsage: null,
       turnInFlightSinceSeq: null,
       turnInFlightRun: null,
-      spendPausedMicros: null,
+      spendQuestion: null,
     }
   }
 

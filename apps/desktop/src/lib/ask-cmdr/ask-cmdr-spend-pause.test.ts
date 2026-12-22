@@ -63,7 +63,7 @@ function pausedTurn(): void {
   fire({ type: 'started' })
   fire({ type: 'assistantStarted' })
   fire({ type: 'textDelta', text: 'Looking.' })
-  fire({ type: 'spendPaused', costMicros: 2_400_000 })
+  fire({ type: 'spendPaused', question: { costMicros: 2_400_000 } })
 }
 
 beforeEach(() => {
@@ -84,7 +84,13 @@ describe('the spend pause', () => {
   it('puts the question on screen while the turn waits', () => {
     pausedTurn()
     expect(askCmdrState.streaming).toBe(true)
-    expect(askCmdrState.spendPausedMicros).toBe(2_400_000)
+    expect(askCmdrState.spendQuestion).toEqual({ costMicros: 2_400_000 })
+  })
+
+  it('keeps a question with no amount on screen too', () => {
+    pausedTurn()
+    fire({ type: 'spendPaused', question: { costMicros: null } })
+    expect(askCmdrState.spendQuestion).toEqual({ costMicros: null })
   })
 
   /** The turn waits on the user's word, so it may be quiet for as long as they take: the
@@ -105,7 +111,7 @@ describe('the spend pause', () => {
     pausedTurn()
     keepGoingPastSpend()
     expect(keepGoingMock).toHaveBeenCalledWith(THREAD_ID)
-    expect(askCmdrState.spendPausedMicros).toBeNull()
+    expect(askCmdrState.spendQuestion).toBeNull()
     expect(askCmdrState.streaming).toBe(true)
   })
 
@@ -113,18 +119,18 @@ describe('the spend pause', () => {
     pausedTurn()
     stopStreaming()
     expect(cancelMock).toHaveBeenCalledWith(THREAD_ID)
-    expect(askCmdrState.spendPausedMicros).toBeNull()
+    expect(askCmdrState.spendQuestion).toBeNull()
     expect(askCmdrState.streaming).toBe(false)
   })
 
   it('a resume from elsewhere, or the turn ending, clears it too', () => {
     pausedTurn()
     fire({ type: 'spendResumed' })
-    expect(askCmdrState.spendPausedMicros).toBeNull()
+    expect(askCmdrState.spendQuestion).toBeNull()
 
-    fire({ type: 'spendPaused', costMicros: 4_100_000 })
+    fire({ type: 'spendPaused', question: { costMicros: 4_100_000 } })
     fire({ type: 'stopped', turn: null })
-    expect(askCmdrState.spendPausedMicros).toBeNull()
+    expect(askCmdrState.spendQuestion).toBeNull()
   })
 
   /** A paused turn sends nothing until the user answers, so the reload is what brings the
@@ -137,10 +143,10 @@ describe('the spend pause', () => {
       lastContextUsage: null,
       turnInFlightSinceSeq: 0,
       turnInFlightRun: 1,
-      spendPausedMicros: 2_400_000,
+      spendQuestion: { costMicros: 2_400_000 },
     })
     await switchToThread(9)
     expect(askCmdrState.streaming).toBe(true)
-    expect(askCmdrState.spendPausedMicros).toBe(2_400_000)
+    expect(askCmdrState.spendQuestion).toEqual({ costMicros: 2_400_000 })
   })
 })

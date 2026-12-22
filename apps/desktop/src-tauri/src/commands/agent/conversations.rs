@@ -5,7 +5,7 @@ use tauri::AppHandle;
 use super::{
     AskCmdrToolResultError, ConversationDetailView, ToolResultDetailView, with_read_connection, with_write_connection,
 };
-use crate::agent::chat::cancel::{paused_spend, turn_in_flight};
+use crate::agent::chat::cancel::{spend_question, turn_in_flight};
 use crate::agent::chat::message_view::thread::{PageContext, project_page, tool_result_detail};
 use crate::agent::store::{self, ConversationRow, ConversationSearchHit, TurnContext};
 
@@ -59,7 +59,7 @@ pub async fn ask_cmdr_get_conversation(
             last_context_usage,
             turn_in_flight_since_seq,
             turn_in_flight_run: in_flight.map(|turn| turn.run),
-            spend_paused_micros: paused_spend(id),
+            spend_question: spend_question(id),
         }))
     })
     .await

@@ -5570,10 +5570,10 @@ export const commands = {
          */
         turnInFlightRun: number | null
         /**
-         *  The estimated spend (micro-USD) the running turn is paused at, waiting for Keep going or
-         *  Stop, so a reloaded rail puts the question back on screen. `None` when no turn is paused.
+         *  The question the running turn is paused on, waiting for Keep going or Stop, so a reloaded
+         *  rail puts it back on screen. `None` when no turn is paused.
          */
-        spendPausedMicros: number | null
+        spendQuestion: SpendQuestion | null
       } | null,
       string
     >(__TAURI_INVOKE('ask_cmdr_get_conversation', { id, msgLimit, msgOffset })),
@@ -9331,11 +9331,11 @@ export type AskCmdrStreamEvent =
   | { type: 'costMetered' }
   /**
    *  The turn's estimated spend passed the user's limit (Settings › AI), so it waits
-   *  between rounds for Keep going (`ask_cmdr_keep_going`), a higher limit, or Stop. `cost_micros` is what the
-   *  turn has spent so far, estimated from the price table, cache reads and writes at their own rates. A
-   *  reloaded rail reads the same question off `ConversationDetailView::spend_paused_micros`.
+   *  between rounds for Keep going (`ask_cmdr_keep_going`), a higher limit, or Stop. The question's amount is
+   *  what the turn has spent so far, estimated from the price table, cache reads and writes at their
+   *  own rates. A reloaded rail reads the same question off `ConversationDetailView::spend_question`.
    */
-  | { type: 'spendPaused'; costMicros: number }
+  | { type: 'spendPaused'; question: SpendQuestion }
   // Keep going was pressed, or the limit was raised past the spend: the turn runs on, and the question leaves the screen.
   | { type: 'spendResumed' }
   /**
@@ -11518,10 +11518,10 @@ export type ConversationDetailView = {
    */
   turnInFlightRun: number | null
   /**
-   *  The estimated spend (micro-USD) the running turn is paused at, waiting for Keep going or
-   *  Stop, so a reloaded rail puts the question back on screen. `None` when no turn is paused.
+   *  The question the running turn is paused on, waiting for Keep going or Stop, so a reloaded
+   *  rail puts it back on screen. `None` when no turn is paused.
    */
-  spendPausedMicros: number | null
+  spendQuestion: SpendQuestion | null
 }
 
 /**
@@ -26506,6 +26506,15 @@ export type SpecError =
   | { type: 'nameMask'; error: MaskError }
   | { type: 'extensionMask'; error: MaskError }
   | { type: 'badRegex'; detail: string }
+
+// The question a paused turn asks.
+export type SpendQuestion = {
+  /**
+   *  The estimated spend so far (micro-USD), or `None` when the model has no price: the turn
+   *  checks in on an assumption, and the card says so rather than naming an amount.
+   */
+  costMicros: number | null
+}
 
 /**
  *  SQLite's page memory: the one process-wide slab every store's cached database

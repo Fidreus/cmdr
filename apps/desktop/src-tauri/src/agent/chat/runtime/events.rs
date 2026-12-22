@@ -11,6 +11,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use serde::Serialize;
 
 use crate::agent::chat::message_view::MessageView;
+use crate::agent::chat::spend_pause::SpendQuestion;
 use crate::agent::line::{LineRef, ToolOutcome, ToolSubject};
 use crate::agent::llm::types::{AgentStopReason, AgentUsage, ToolId};
 use crate::agent::store::TurnStats;
@@ -126,9 +127,9 @@ pub enum AgentChatEvent {
     /// (`ask_cmdr_conversation_cost`) rather than adding up figures of its own.
     CostMetered,
     /// The turn's estimated spend passed the user's limit, so it stopped between rounds and
-    /// waits for Keep going or Stop (`chat::spend_pause`). `cost_micros` is what the turn has
-    /// spent so far, by the same estimate as the cost footer.
-    SpendPaused { cost_micros: i64 },
+    /// waits for Keep going or Stop (`chat::spend_pause`). The question names what the
+    /// turn has spent so far, by the same estimate as the cost footer, when there is one.
+    SpendPaused { question: SpendQuestion },
     /// The user answered the spend pause with Keep going or a higher limit, and the turn runs on.
     SpendResumed,
     /// The provider answered a model call with "overloaded" before anything streamed, and the

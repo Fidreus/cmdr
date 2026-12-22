@@ -313,7 +313,7 @@ async function loadConversation(id: number): Promise<boolean> {
     askCmdrState.messageTotal = detail.totalMessages
     askCmdrState.historyCount = detail.messages.length
     askCmdrState.messages = buildRailMessages(detail)
-    resumeThread(id, detail.turnInFlightRun, detail.spendPausedMicros)
+    resumeThread(id, detail.turnInFlightRun, detail.spendQuestion)
     // The gauge shows the thread's last measured turn, so reopening a chat reports what it
     // really cost instead of an empty bar. `elidedResults` is 0 here on purpose: whether THAT
     // turn set anything aside isn't persisted, and inventing a count would be a false claim.

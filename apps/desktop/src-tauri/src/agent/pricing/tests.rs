@@ -252,3 +252,76 @@ fn current_gemini_models_are_priced() {
         );
     }
 }
+
+/// A model the table doesn't know counts at its family's dearest current price, for the spend pause
+/// only. Opus 4 and 4.1 are left out: retired, at three times what any Opus costs now.
+#[test]
+fn an_unpriced_model_is_assumed_to_cost_what_its_dearest_relative_does() {
+    let usage = plain(100_000, 10_000);
+    for (provider, model, stands_in) in [
+        (ProviderTag::Anthropic, "claude-opus-5-9", "claude-opus-5"),
+        (ProviderTag::Anthropic, "claude-sonnet-6", "claude-sonnet-4-6"),
+        (ProviderTag::Anthropic, "claude-haiku-6", "claude-haiku-4-5"),
+        (ProviderTag::Anthropic, "claude-fable-6", "claude-fable-5"),
+        // A family nobody has heard of yet.
+        (ProviderTag::Anthropic, "claude-saga-1", "claude-fable-5"),
+        (ProviderTag::OpenAi, "gpt-6.9-sol", "gpt-5.6-sol"),
+        (ProviderTag::OpenAi, "gpt-7-astra", "gpt-6-astra"),
+        (ProviderTag::OpenAi, "gpt-7-terra", "gpt-5.6-terra"),
+        (ProviderTag::OpenAi, "gpt-7-luna", "gpt-5.6-luna"),
+        (ProviderTag::OpenAi, "gpt-7-pro", "gpt-5.5-pro"),
+        (ProviderTag::OpenAi, "gpt-7", "gpt-6-astra"),
+        (ProviderTag::OpenAiResponses, "gpt-7-sol", "gpt-5.6-sol"),
+        (ProviderTag::Gemini, "gemini-5-pro", "gemini-3.1-pro-preview"),
+        (ProviderTag::Gemini, "gemini-5-flash", "gemini-3.8-flash"),
+        (ProviderTag::Gemini, "gemini-5-flash-lite", "gemini-3.5-flash-lite"),
+        (ProviderTag::Gemini, "gemini-5-xenon", "gemini-4-carbon"),
+        // OpenRouter names the maker, and its `-latest` alias names no version.
+        (ProviderTag::OpenAi, "anthropic/claude-opus-5.9", "claude-opus-5"),
+        (
+            ProviderTag::OpenAi,
+            "~anthropic/claude-sonnet-latest",
+            "claude-sonnet-4-6",
+        ),
+    ] {
+        assert!(
+            !price_call(provider, model, usage).priced,
+            "{model} should have no price"
+        );
+        let table = [
+            ProviderTag::Anthropic,
+            ProviderTag::OpenAiResponses,
+            ProviderTag::Gemini,
+        ];
+        let expected = table
+            .into_iter()
+            .map(|provider| price_call(provider, stands_in, usage))
+            .find(|cost| cost.priced)
+            .unwrap_or_else(|| panic!("{stands_in} has a row"));
+        assert_eq!(
+            assumed_cost(provider, model, usage),
+            Some(expected.cost_micros),
+            "{model}"
+        );
+    }
+}
+
+/// Where nothing says who makes the model or who bills for it, there's nothing to assume. An
+/// open-weight model costs what its host asks, a fraction of its maker's flagship.
+#[test]
+fn nothing_is_assumed_for_a_priced_local_or_unplaceable_model() {
+    let usage = plain(100_000, 10_000);
+    for (provider, model) in [
+        (ProviderTag::Anthropic, "claude-opus-5-6"),
+        (ProviderTag::Local, "claude-opus-9"),
+        (ProviderTag::OpenAi, "my-gateway-model"),
+        (ProviderTag::OpenAi, "deepseek-chat"),
+        (ProviderTag::OpenAi, "openai/gpt-oss-120b"),
+        (ProviderTag::OpenAi, "gpt-oss-20b"),
+        (ProviderTag::OpenAi, "google/gemma-4-31b-it"),
+        (ProviderTag::OpenAi, "meta-llama/llama-4-maverick"),
+        (ProviderTag::OpenAi, "google/gemini-5-flash:free"),
+    ] {
+        assert_eq!(assumed_cost(provider, model, usage), None, "{model}");
+    }
+}

@@ -18,6 +18,9 @@
 
 use crate::agent::llm::types::{AgentUsage, ProviderTag};
 
+mod assumed;
+pub use assumed::assumed_cost;
+
 /// The outcome of pricing one completed call.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PricedCost {
@@ -219,6 +222,14 @@ pub fn price_call(provider: ProviderTag, model: &str, usage: AgentUsage) -> Pric
             priced: false,
         };
     };
+    PricedCost {
+        cost_micros: cost_micros(price, usage),
+        priced: true,
+    }
+}
+
+/// One call's tokens at `price`'s rates, in micro-USD.
+fn cost_micros(price: &ModelPrice, usage: AgentUsage) -> i64 {
     let read = f64::from(usage.cache_read_tokens);
     let write = f64::from(usage.cache_write_tokens);
     let plain = f64::from(
@@ -238,10 +249,7 @@ pub fn price_call(provider: ProviderTag, model: &str, usage: AgentUsage) -> Pric
         Some(long) if usage.prompt_tokens > long.past_tokens => input * long.input_times + output * long.output_times,
         _ => input + output,
     };
-    PricedCost {
-        cost_micros: micros.round() as i64,
-        priced: true,
-    }
+    micros.round() as i64
 }
 
 /// What sending a cached prompt of `prompt_tokens` again would cost with its cache gone: all of
