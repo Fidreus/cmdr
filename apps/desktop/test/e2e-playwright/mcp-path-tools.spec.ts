@@ -129,8 +129,11 @@ test.afterEach(async ({ tauriPage }) => {
 test.describe('MCP path-addressed tools', () => {
   test('nothing is selected, and the tools still work from paths alone', async ({ tauriPage }) => {
     const main = tauriPage as TauriPage
-    const state = await mcpReadResource('cmdr://state')
-    expect(state).not.toMatch(/selected:\s*[1-9]/)
+    // Polled: the app pushes its panes to the MCP state a beat after they reload, so right after a
+    // spec that selected something, one read still names that selection.
+    await expect
+      .poll(async () => mcpReadResource('cmdr://state'), { timeout: waitBudget(5000) })
+      .not.toMatch(/selected:\s*[1-9]/)
 
     write('a.txt', 'alpha')
     const folder = await call<{ created?: string }>('create_folder', { parent: scratch, name: 'made' })

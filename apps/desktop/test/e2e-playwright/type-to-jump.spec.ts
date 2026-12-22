@@ -18,7 +18,14 @@
 import { waitBudget } from './wait-budget.js'
 import { test, expect } from './fixtures.js'
 import { recreateFixtures } from '../e2e-shared/fixtures.js'
-import { CTRL_OR_META, dispatchMenuCommand, ensureAppReady, getFixtureRoot, pollUntil } from './helpers.js'
+import {
+  CTRL_OR_META,
+  dismissAllToasts,
+  dispatchMenuCommand,
+  ensureAppReady,
+  getFixtureRoot,
+  pollUntil,
+} from './helpers.js'
 import { ensureMcpClient, mcpCall } from '../e2e-shared/mcp-client.js'
 import type { TauriPage, BrowserPageAdapter } from '@srsholmes/tauri-playwright'
 
@@ -210,6 +217,8 @@ test.describe('Type-to-jump', () => {
     expect(landed).toBe(true)
     // The results pane isn't the folder the pattern filtered, so its badge must not follow.
     expect(await tauriPage.isVisible(INDICATOR)).toBe(false)
+    // The first typed filter of a profile shows a one-time hint that stays until closed.
+    await dismissAllToasts(tauriPage)
   })
 
   test('switching pane clears the previous pane indicator', async ({ tauriPage }) => {
