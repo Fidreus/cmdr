@@ -262,11 +262,14 @@ func TestTheSeedHoldsOnlyFinishedThirdPartyUnits(t *testing.T) {
 	// A build script that names a file of the checkout itself, outside target/.
 	tied := r.unit(wt, "third", "00000000000000d4", "")
 	put(t, filepath.Join(tied, "run", "stdout"), "cargo::metadata=x="+wt+"/apps/file\n")
+	// The same path in a line cargo ignores ties it to nothing.
+	chatty := r.unit(wt, "third", "00000000000000e5", "")
+	put(t, filepath.Join(chatty, "run", "stdout"), "PATH = "+wt+"/node_modules/.bin\n")
 	for _, stray := range []string{"debug/app", "debug/libapp.rlib", "debug/incremental/app-1/x", "debug/deps/x", "nextest/x", ".bindings-fresh-marker"} {
 		put(t, filepath.Join(wt, "target", stray), "ours")
 	}
 	r.mustLand(wt)
-	if got := r.seedUnits(); !slices.Equal(got, []string{"from-git/" + hashA, "third/" + hashA}) {
+	if got := r.seedUnits(); !slices.Equal(got, []string{"from-git/" + hashA, "third/" + hashA, "third/00000000000000e5"}) {
 		t.Errorf("the seed holds %v", got)
 	}
 	err := filepath.WalkDir(filepath.Join(r.s.current(), "target"), func(path string, d os.DirEntry, err error) error {

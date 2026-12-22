@@ -60,7 +60,7 @@ func New(mainClone, app string) (*Seeder, error) {
 	}
 	return &Seeder{
 		Main: real, App: app,
-		MaxBytes: 40e9, MinFree: 30 << 30, Wait: 10 * time.Minute,
+		MaxBytes: 25e9, MinFree: 30 << 30, Wait: 10 * time.Minute,
 		free: freeBytes, now: time.Now,
 	}, nil
 }

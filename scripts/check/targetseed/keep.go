@@ -358,7 +358,23 @@ func (s *Seeder) namesACheckout(path string, paths *regexp.Regexp) (names, elsew
 	if !isText(content) || !bytes.Contains(content, ours) {
 		return false, false, nil
 	}
-	return true, bytes.Contains(paths.ReplaceAllLiteral(content, nil), ours), nil
+	rest := paths.ReplaceAllLiteral(content, nil)
+	if filepath.Base(filepath.Dir(path)) == "run" {
+		rest = directives(rest)
+	}
+	return true, bytes.Contains(rest, ours), nil
+}
+
+// directives keeps the lines of a build script's output that cargo acts on. The rest is
+// chatter: `cc` prints the whole `PATH`, which in a pnpm script names the checkout.
+func directives(output []byte) []byte {
+	var kept []byte
+	for line := range bytes.Lines(output) {
+		if bytes.HasPrefix(line, []byte("cargo:")) {
+			kept = append(kept, line...)
+		}
+	}
+	return kept
 }
 
 // fitUnderCap deletes the units unused for longest until the rest fits. Cargo rebuilds one
