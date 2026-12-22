@@ -217,6 +217,19 @@ impl<'a> UnitReader<'a> {
         })
     }
 
+    /// The volume id and app path of `name` in the interned folder `dir_id`, or the skip its
+    /// refusal records: a place no item row holds (a compress's original, `originals.rs`).
+    pub(crate) fn place_of(
+        &self,
+        conn: &Connection,
+        dir_id: i64,
+        name: &str,
+    ) -> Result<Result<(String, AppPathBuf), SkipReason>, OperationLogStoreError> {
+        let (volume_id, dir) = resolve_dir(conn, dir_id)?;
+        let path = self.path_of(&volume_id, &join_leaf_text(&dir, name));
+        Ok(path.map(|path| (volume_id, path)))
+    }
+
     /// One stored path as the app path it names, or the skip its refusal records: text that
     /// is no app path is [`SkipReason::UnreadablePath`]; a volume the host can't name is the
     /// planner's "can't tell" for a volume it can't reach, [`SkipReason::Failed`].

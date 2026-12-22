@@ -1,0 +1,269 @@
+//! Whether the originals are still there before an undo deletes what was made from them: a
+//! copy's one (`DETAILS.md` § "A copy's original must still be there"), and everything a
+//! compress packed (§ "A compress's originals must still be there").
+//!
+//! **Data-safety-critical.** Both removals are permanent, and only safe while the originals
+//! make the copy or the archive redundant. So these answer "yes" only for an original SEEN
+//! in place; any doubt keeps what the undo would have deleted.
+
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::Arc;
+
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::entry::FileEntry;
+use cmdr_fs::log_private::LogPrivate;
+use cmdr_fs::volume::{BackendKind, Volume, VolumeError};
+
+use super::super::store::originals::{OriginalRow, read_originals_page, read_originals_total};
+use super::super::store::{OperationLogStoreError, RollbackUnit, UnitReader, open_read_connection};
+use super::super::types::{EntryType, SkipReason};
+use super::live_roots::LiveRoots;
+use super::{ROLLBACK_PAGE, RollbackRunner, SnapshotVerdict, VolumeLookup, verify_snapshot};
+
+/// Whether a copy's original is still where it was copied from (`unit.source_path`
+/// on `unit.source_volume_id`), as the file that was copied: present, a file, and
+/// the recorded size. Undoing a copy deletes it permanently, and "the copy is
+/// redundant" only holds while the original exists: copy photos off a card, delete
+/// them there, and the copy is the only one left.
+///
+/// Size only, never mtime: a local copy records the source's preserved mtime, but a
+/// volume copy records the destination's own, which no source matches.
+///
+/// Fails safe on doubt: gone, a directory now, or a different size is
+/// [`SkipReason::OriginalGone`]; a source volume that isn't registered, a stat that
+/// errors for another reason, a size the backend can't report, or a `NotFound` for a
+/// path outside the volume's root (a narrowed remote place, see `target::missing_item`) is
+/// [`SkipReason::UnverifiablePrecondition`]. An original that a later logged
+/// operation moved elsewhere counts as gone too: the journal isn't consulted, so a
+/// copy is only ever removed against an original seen in place.
+pub(super) async fn original_stays(
+    volumes: &dyn VolumeLookup,
+    unit: &RollbackUnit,
+    copy_modified: Option<u64>,
+) -> Result<(), SkipReason> {
+    let (volume, original) = stat_original(volumes, &unit.source_volume_id, &unit.source_path).await?;
+    if original.is_directory {
+        return Err(SkipReason::OriginalGone);
+    }
+    match (unit.size, original.size) {
+        (None, _) => Ok(()),
+        // A route's volume (an archive) may list an entry with no size (a bare `.gz`, a solid
+        // stream), though the entry is there. Nothing about its content can be checked, so the
+        // archive file itself must not have changed since the copy landed: its date no later than
+        // the copy's. A replaced archive, or a date nobody can read, keeps the copy.
+        (Some(_), None) if volume.routes_over_a_parent() => {
+            archive_untouched_since(volumes, unit, &*volume, copy_modified).await
+        }
+        (Some(_), None) => Err(SkipReason::UnverifiablePrecondition),
+        (Some(recorded), Some(live)) if live as i64 == recorded => Ok(()),
+        (Some(_), Some(_)) => Err(SkipReason::OriginalGone),
+    }
+}
+
+/// Whether the archive file that serves `volume` is no newer than the copy taken from it.
+async fn archive_untouched_since(
+    volumes: &dyn VolumeLookup,
+    unit: &RollbackUnit,
+    volume: &dyn Volume,
+    copy_modified: Option<u64>,
+) -> Result<(), SkipReason> {
+    let Some(parent) = volumes.get(&unit.source_volume_id) else {
+        return Err(SkipReason::UnverifiablePrecondition);
+    };
+    let archive_modified = match parent.get_metadata(volume.root()).await {
+        Ok(entry) => entry.modified_at,
+        Err(_) => None,
+    };
+    match (archive_modified, copy_modified) {
+        (Some(archive), Some(copy)) if archive <= copy => Ok(()),
+        _ => Err(SkipReason::UnverifiablePrecondition),
+    }
+}
+
+/// Where one operation's originals are recorded.
+#[derive(Clone, Copy)]
+pub(super) struct PackedOriginals<'a> {
+    pub(super) db_path: &'a Path,
+    pub(super) op_id: &'a str,
+}
+
+/// How one pass over the originals ended, when it didn't refuse.
+enum Pass {
+    /// Every original is in place.
+    AllThere,
+    /// A pause was asked for part-way, so what the pass saw is about to go stale.
+    Paused,
+}
+
+impl PackedOriginals<'_> {
+    /// `Ok` when every original the operation packed is in place and unchanged; else why
+    /// the archive stays: [`SkipReason::OriginalGone`] for one that's gone or changed,
+    /// [`SkipReason::UnverifiablePrecondition`] when it can't be told, which includes a
+    /// journal that never listed the originals or lost some of the rows.
+    ///
+    /// One stat per original, stopping at the first that fails. A pause parks between two
+    /// of them and checks them all again on resume: what was seen before a long pause
+    /// authorizes no delete. A stop answers a refusal at once: the caller reads the stop,
+    /// not the reason.
+    pub(super) async fn stay(&self, volumes: &dyn VolumeLookup, runner: &dyn RollbackRunner) -> Result<(), SkipReason> {
+        while let Pass::Paused = self.check_each(volumes, runner).await? {
+            runner.wait_while_paused().await;
+        }
+        Ok(())
+    }
+
+    async fn check_each(&self, volumes: &dyn VolumeLookup, runner: &dyn RollbackRunner) -> Result<Pass, SkipReason> {
+        let unread = |e: OperationLogStoreError| {
+            log::warn!(target: "operation_log", "rollback: the packed originals didn't read: {e}");
+            SkipReason::UnverifiablePrecondition
+        };
+        let conn = open_read_connection(self.db_path).map_err(unread)?;
+        let Some(total) = read_originals_total(&conn, self.op_id).map_err(unread)? else {
+            log::info!(
+                target: "operation_log",
+                "rollback: {} never recorded what it packed, so its archive stays", self.op_id
+            );
+            return Err(SkipReason::UnverifiablePrecondition);
+        };
+        let namer_of = |volume_id: &str| volumes.namer(volume_id);
+        let reader = UnitReader::for_op(&conn, self.op_id, &namer_of).map_err(unread)?;
+        let mut live_roots = LiveRoots::new(volumes);
+        let mut listed = ListedFolder::default();
+        let mut seen: u64 = 0;
+        let mut after = -1;
+        loop {
+            let page = read_originals_page(&conn, self.op_id, after, ROLLBACK_PAGE).map_err(unread)?;
+            let Some(last) = page.last() else { break };
+            after = last.seq;
+            for row in &page {
+                let (volume_id, path) = reader.place_of(&conn, row.dir_id, &row.name).map_err(unread)??;
+                let path = live_roots.place(&volume_id, path)?;
+                original_unchanged(volumes, &mut listed, &volume_id, &path, row)
+                    .await
+                    .inspect_err(|reason| {
+                        log::info!(
+                            target: "operation_log",
+                            "rollback: the archive stays, {reason:?} for {}",
+                            LogPrivate::path(path.wire().as_ref())
+                        );
+                    })?;
+                seen += 1;
+                // Asked after each stat, so the last one's answer still counts.
+                if runner.should_stop() {
+                    return Err(SkipReason::UnverifiablePrecondition);
+                }
+                if runner.is_paused() {
+                    return Ok(Pass::Paused);
+                }
+            }
+        }
+        if seen == total {
+            Ok(Pass::AllThere)
+        } else {
+            log::warn!(
+                target: "operation_log",
+                "rollback: {} packed {total}, but its journal lists {seen}, so its archive stays", self.op_id
+            );
+            Err(SkipReason::UnverifiablePrecondition)
+        }
+    }
+}
+
+/// Whether the original at `path` is still what was packed: a file at the recorded size
+/// AND date, or a folder.
+///
+/// Stricter than a copy's check, which reads the size alone because a volume copy records
+/// the destination's date. A compress records the original's own date, so a file saved
+/// again at the same size counts as changed, and one that recorded no date can't be proven.
+async fn original_unchanged(
+    volumes: &dyn VolumeLookup,
+    listed: &mut ListedFolder,
+    volume_id: &str,
+    path: &AppPath,
+    row: &OriginalRow,
+) -> Result<(), SkipReason> {
+    let (volume, live) = stat_original(volumes, volume_id, path).await?;
+    // A link is never packed, so one here now took the original's name.
+    if live.is_symlink || live.is_directory != (row.entry_type == EntryType::Dir) {
+        return Err(SkipReason::OriginalGone);
+    }
+    if row.entry_type == EntryType::Dir {
+        // Its contents are rows of their own; what else landed in it since isn't in the archive.
+        return Ok(());
+    }
+    if row.size.is_none() || row.mtime.is_none() {
+        return Err(SkipReason::UnverifiablePrecondition);
+    }
+    match verify_snapshot(row.size, row.mtime, live.size, live.modified_at) {
+        SnapshotVerdict::Match => Ok(()),
+        SnapshotVerdict::Drift if lists_upload_times(&*volume) => {
+            let entry = listed.entry(&*volume, path).await?;
+            match verify_snapshot(row.size, row.mtime, entry.0, entry.1) {
+                SnapshotVerdict::Match => Ok(()),
+                SnapshotVerdict::Drift => Err(SkipReason::OriginalGone),
+                SnapshotVerdict::Unverifiable => Err(SkipReason::UnverifiablePrecondition),
+            }
+        }
+        SnapshotVerdict::Drift => Err(SkipReason::OriginalGone),
+        SnapshotVerdict::Unverifiable => Err(SkipReason::UnverifiablePrecondition),
+    }
+}
+
+/// Whether `volume`'s listings date a file by its upload while a stat answers the date
+/// stored with it (`crates/cmdr-s3/DETAILS.md` § "Metadata"). A compress records a file
+/// inside a selected folder off its folder's listing, so there a stat alone would read
+/// every unchanged one as changed.
+///
+/// ❗ Only where a listing is as true as a stat, as S3's is. An SMB server or an NTFS folder
+/// can list a changed file at its old date, and trusting that would delete the only copy.
+fn lists_upload_times(volume: &dyn Volume) -> bool {
+    volume.backend_kind() == BackendKind::S3
+}
+
+/// The last folder listed for [`original_unchanged`]: a compress lists a folder's files
+/// together, so one folder at a time answers for all of them.
+#[derive(Default)]
+struct ListedFolder {
+    folder: Option<AppPathBuf>,
+    entries: HashMap<AppPathBuf, (Option<u64>, Option<u64>)>,
+}
+
+impl ListedFolder {
+    /// The size and date `path`'s folder lists it at.
+    async fn entry(&mut self, volume: &dyn Volume, path: &AppPath) -> Result<(Option<u64>, Option<u64>), SkipReason> {
+        let folder = path.parent().ok_or(SkipReason::UnverifiablePrecondition)?;
+        if self.folder.as_deref() != Some(folder) {
+            let entries = volume
+                .list_directory(folder, None)
+                .await
+                .map_err(|_| SkipReason::UnverifiablePrecondition)?;
+            self.entries = entries
+                .into_iter()
+                .map(|entry| (entry.path, (entry.size, entry.modified_at)))
+                .collect();
+            self.folder = Some(folder.to_owned());
+        }
+        self.entries.get(path).copied().ok_or(SkipReason::OriginalGone)
+    }
+}
+
+/// The live entry at an original's place, and the volume that serves it. A `NotFound` the
+/// volume still reaches is [`SkipReason::OriginalGone`]; a volume that isn't connected, a
+/// stat that errors for another reason, or a path outside the volume's root proves nothing,
+/// so it's [`SkipReason::UnverifiablePrecondition`].
+async fn stat_original(
+    volumes: &dyn VolumeLookup,
+    volume_id: &str,
+    path: &AppPath,
+) -> Result<(Arc<dyn Volume>, FileEntry), SkipReason> {
+    // Through the route that serves the path: an extract's original sits inside an archive.
+    let Some(volume) = volumes.serving(volume_id, path).await else {
+        return Err(SkipReason::UnverifiablePrecondition);
+    };
+    match volume.get_metadata(path).await {
+        Ok(entry) => Ok((volume, entry)),
+        Err(VolumeError::NotFound(_)) if path.starts_with(volume.root()) => Err(SkipReason::OriginalGone),
+        Err(_) => Err(SkipReason::UnverifiablePrecondition),
+    }
+}

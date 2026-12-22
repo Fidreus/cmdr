@@ -20,7 +20,8 @@
 //!   collision, so it proceeds ([`is_self_collision`]).
 //!
 //! Undoing a copy also proves the copy's original is still there before it
-//! deletes the copy (`inverse::original_stays`): never remove the only copy left.
+//! deletes the copy (`inverse::original_stays`), and undoing a compress proves the same of
+//! every original it packed (`originals.rs`): never remove the only copy left.
 //!
 //! A skipped item leaves the operation `partially_rolled_back`; a fully reversed
 //! one lands `rolled_back`; one that reversed nothing (all skipped, or canceled
@@ -432,6 +433,10 @@ pub async fn execute_rollback_with_selection(
     // progress line, the skip report, the inverse op's journal rows, and the act all name the
     // same place (`rollback/live_roots.rs`).
     let mut live_roots = LiveRoots::new(volumes);
+    let packed = PackedOriginals {
+        db_path: writer.db_path(),
+        op_id: &original.op_id,
+    };
     let mut before = i64::MAX;
     'pages: loop {
         // Also asked per page, not only per item: a narrow selection over a big op
@@ -516,7 +521,7 @@ pub async fn execute_rollback_with_selection(
             if credits {
                 stand.announce(runner, Some(&unit));
             }
-            let result = reverse_item(volumes, runner, original.kind, &unit).await;
+            let result = reverse_item(volumes, runner, original.kind, &unit, packed).await;
             // A stop observed INSIDE an item (a cancel during a cross-volume stream)
             // ends the run instead of recording a skip: nothing was left behind for a
             // reason the skip column exists to explain, and an unrecorded item is one
@@ -564,7 +569,7 @@ pub async fn execute_rollback_with_selection(
             if credits {
                 stand.announce(runner, Some(unit));
             }
-            let result = reverse_item(volumes, runner, original.kind, unit).await;
+            let result = reverse_item(volumes, runner, original.kind, unit, packed).await;
             // As in the file loop: a skip that coincides with a stop IS the stop, so it
             // records nothing (no held-back folder with a stored reason).
             if matches!(result, ItemResult::Skipped(_)) && runner.should_stop() {
@@ -694,6 +699,7 @@ mod gate;
 mod inverse;
 mod live_roots;
 mod order;
+mod originals;
 mod reconcile;
 mod runner;
 mod self_collision;
@@ -711,6 +717,7 @@ pub use gate::{
 use inverse::reverse_item;
 use live_roots::LiveRoots;
 pub use order::undo_order;
+use originals::PackedOriginals;
 pub use reconcile::reconcile_rolling_back_on_open;
 use runner::ProgressStand;
 pub use runner::{ActRefusal, InverseAct, RollbackProgress, RollbackRunner, VolumeLookup};

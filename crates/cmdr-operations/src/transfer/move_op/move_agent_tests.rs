@@ -302,6 +302,9 @@ impl OperationJournal for Unconfirmed {
     fn record_items(&self, op_id: &OperationId, items: Vec<JournalItem>) {
         self.0.record_items(op_id, items);
     }
+    fn record_originals(&self, op_id: &OperationId, total: u64, originals: Vec<JournalItem>) {
+        self.0.record_originals(op_id, total, originals);
+    }
     fn note_search_coverage(
         &self,
         op_id: &OperationId,

@@ -7,12 +7,13 @@
 //! **Data-safety-critical**: every act here fails safe. Drift, an unverifiable
 //! precondition, an occupied target, or a gone original is a SKIP, never an act.
 
-use cmdr_fs::app_path::{AppPath, PathArithmetic};
-
+use cmdr_fs::app_path::AppPath;
+use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{Volume, VolumeError};
 
 use super::super::store::RollbackUnit;
 use super::super::types::{EntryType, OpKind, SkipReason};
+use super::originals::{PackedOriginals, original_stays};
 use super::target::{missing_item, removal_target, vanished_item};
 use super::{
     ActRefusal, InverseAct, InverseAction, ItemResult, RollbackRunner, SnapshotVerdict, VolumeLookup,
@@ -22,19 +23,28 @@ use super::{
 /// Reverse one item: derive the inverse action, recheck against the snapshot, and
 /// (only if it verifies AND the target is clear) hand the decided act to the
 /// runner. Every read here goes through the `Volume` trait, so local and remote
-/// verify uniformly.
+/// verify uniformly. `packed` is where the operation's originals are recorded, which only
+/// a compress has.
 pub(super) async fn reverse_item(
     volumes: &dyn VolumeLookup,
     runner: &dyn RollbackRunner,
     kind: OpKind,
     unit: &RollbackUnit,
+    packed: PackedOriginals<'_>,
 ) -> ItemResult {
     let Some(action) = item_action(kind, unit.entry_type, is_created_in_place(unit)) else {
         return ItemResult::Skipped(SkipReason::Failed);
     };
     match action {
-        InverseAction::RemoveFileIfUnchanged => remove_file_if_unchanged(volumes, runner, unit, false).await,
-        InverseAction::RemoveCopyIfOriginalStays => remove_file_if_unchanged(volumes, runner, unit, true).await,
+        InverseAction::RemoveFileIfUnchanged => {
+            remove_file_if_unchanged(volumes, runner, unit, Redundant::Always).await
+        }
+        InverseAction::RemoveCopyIfOriginalStays => {
+            remove_file_if_unchanged(volumes, runner, unit, Redundant::WhileItsOriginalStays).await
+        }
+        InverseAction::RemoveArchiveIfOriginalsStay => {
+            remove_file_if_unchanged(volumes, runner, unit, Redundant::WhileEveryOriginalStays(packed)).await
+        }
         InverseAction::RemoveDirIfEmpty => remove_dir_if_empty(volumes, runner, unit).await,
         InverseAction::RestoreMove => restore_move(volumes, runner, unit).await,
         InverseAction::RestoreTags => restore_tags(volumes, runner, unit).await,
@@ -42,118 +52,81 @@ pub(super) async fn reverse_item(
     }
 }
 
-/// Remove the file a removal inverse targets, once it verifies against its snapshot.
-/// `check_original` (a copy) also requires the original to still be there
-/// ([`original_stays`]); it's checked after the copy verifies, so a copy already
-/// gone stays an idempotent no-op whatever happened to its original.
+/// What must hold beyond the file's own snapshot before a removal takes it.
+#[derive(Clone, Copy)]
+enum Redundant<'a> {
+    /// Nothing: the operation made the file from nothing (a new file).
+    Always,
+    /// A copy: its original is still where it was copied from.
+    WhileItsOriginalStays,
+    /// A compress's archive: every original it packed is still in place.
+    WhileEveryOriginalStays(PackedOriginals<'a>),
+}
+
+/// Remove the file a removal inverse targets, once it verifies against its snapshot and
+/// `redundant` holds. The originals are checked after the file verifies, so one already
+/// gone stays an idempotent no-op whatever happened to its originals.
 async fn remove_file_if_unchanged(
     volumes: &dyn VolumeLookup,
     runner: &dyn RollbackRunner,
     unit: &RollbackUnit,
-    check_original: bool,
+    redundant: Redundant<'_>,
 ) -> ItemResult {
     let (vol_id, app) = removal_target(unit);
     let Some(volume) = volumes.get(vol_id) else {
         return ItemResult::Skipped(SkipReason::Failed);
     };
+    let live = match landed_file_unchanged(&*volume, app, unit).await {
+        Ok(entry) => entry,
+        Err(left) => return left,
+    };
+    let kept = match redundant {
+        Redundant::Always => Ok(()),
+        Redundant::WhileItsOriginalStays => original_stays(volumes, unit, live.modified_at).await,
+        Redundant::WhileEveryOriginalStays(packed) => packed.stay(volumes, runner).await,
+    };
+    if let Err(reason) = kept {
+        return ItemResult::Skipped(reason);
+    }
+    // Checking a big compress's originals can take minutes, long enough for someone to
+    // add to the archive, so its own check runs again right before the act.
+    if matches!(redundant, Redundant::WhileEveryOriginalStays(_))
+        && let Err(left) = landed_file_unchanged(&*volume, app, unit).await
+    {
+        return left;
+    }
+    let removed = runner
+        .perform(InverseAct::RemoveFile {
+            volume: &volume,
+            path: app,
+        })
+        .await;
+    removal_verdict(removed, &*volume, app)
+}
+
+/// The live entry at `app`, once it's proven to be what `unit`'s operation landed there,
+/// unchanged; else what the undo records for it.
+async fn landed_file_unchanged(
+    volume: &dyn Volume,
+    app: &AppPath,
+    unit: &RollbackUnit,
+) -> Result<FileEntry, ItemResult> {
     let live = match volume.get_metadata(app).await {
         Ok(entry) => entry,
         // Already gone ⇒ the desired end state already holds (idempotent), as long
         // as the volume still reaches the path.
-        Err(VolumeError::NotFound(_)) => return missing_item(&[(&*volume, app)]),
-        Err(_) => return ItemResult::Skipped(SkipReason::Failed),
+        Err(VolumeError::NotFound(_)) => return Err(missing_item(&[(volume, app)])),
+        Err(_) => return Err(ItemResult::Skipped(SkipReason::Failed)),
     };
     // It must be the very node the op landed, when the op recorded which: a file
     // saved over the copy since can share its size and date.
-    if let Err(skip) = landed_node_holds(&*volume, app, unit).await {
-        return ItemResult::Skipped(skip);
-    }
+    landed_node_holds(volume, app, unit)
+        .await
+        .map_err(ItemResult::Skipped)?;
     match verify_snapshot(unit.size, unit.mtime, live.size, live.modified_at) {
-        SnapshotVerdict::Match => {
-            if check_original && let Err(kept) = original_stays(volumes, unit, live.modified_at).await {
-                return ItemResult::Skipped(kept);
-            }
-            let removed = runner
-                .perform(InverseAct::RemoveFile {
-                    volume: &volume,
-                    path: app,
-                })
-                .await;
-            removal_verdict(removed, &*volume, app)
-        }
-        SnapshotVerdict::Drift => ItemResult::Skipped(SkipReason::Drift),
-        SnapshotVerdict::Unverifiable => ItemResult::Skipped(SkipReason::UnverifiablePrecondition),
-    }
-}
-
-/// Whether a copy's original is still where it was copied from (`unit.source_path`
-/// on `unit.source_volume_id`), as the file that was copied: present, a file, and
-/// the recorded size. Undoing a copy deletes it permanently, and "the copy is
-/// redundant" only holds while the original exists: copy photos off a card, delete
-/// them there, and the copy is the only one left.
-///
-/// Size only, never mtime: a local copy records the source's preserved mtime, but a
-/// volume copy records the destination's own, which no source matches.
-///
-/// Fails safe on doubt: gone, a directory now, or a different size is
-/// [`SkipReason::OriginalGone`]; a source volume that isn't registered, a stat that
-/// errors for another reason, a size the backend can't report, or a `NotFound` for a
-/// path outside the volume's root (a narrowed remote place, see [`missing_item`]) is
-/// [`SkipReason::UnverifiablePrecondition`]. An original that a later logged
-/// operation moved elsewhere counts as gone too: the journal isn't consulted, so a
-/// copy is only ever removed against an original seen in place.
-async fn original_stays(
-    volumes: &dyn VolumeLookup,
-    unit: &RollbackUnit,
-    copy_modified: Option<u64>,
-) -> Result<(), SkipReason> {
-    let path = &unit.source_path;
-    // Through the route that serves the path: an extract's original sits inside an archive.
-    let Some(volume) = volumes.serving(&unit.source_volume_id, path).await else {
-        return Err(SkipReason::UnverifiablePrecondition);
-    };
-    let original = match volume.get_metadata(path).await {
-        Ok(entry) => entry,
-        Err(VolumeError::NotFound(_)) if path.starts_with(volume.root()) => {
-            return Err(SkipReason::OriginalGone);
-        }
-        Err(_) => return Err(SkipReason::UnverifiablePrecondition),
-    };
-    if original.is_directory {
-        return Err(SkipReason::OriginalGone);
-    }
-    match (unit.size, original.size) {
-        (None, _) => Ok(()),
-        // A route's volume (an archive) may list an entry with no size (a bare `.gz`, a solid
-        // stream), though the entry is there. Nothing about its content can be checked, so the
-        // archive file itself must not have changed since the copy landed: its date no later than
-        // the copy's. A replaced archive, or a date nobody can read, keeps the copy.
-        (Some(_), None) if volume.routes_over_a_parent() => {
-            archive_untouched_since(volumes, unit, &*volume, copy_modified).await
-        }
-        (Some(_), None) => Err(SkipReason::UnverifiablePrecondition),
-        (Some(recorded), Some(live)) if live as i64 == recorded => Ok(()),
-        (Some(_), Some(_)) => Err(SkipReason::OriginalGone),
-    }
-}
-
-/// Whether the archive file that serves `volume` is no newer than the copy taken from it.
-async fn archive_untouched_since(
-    volumes: &dyn VolumeLookup,
-    unit: &RollbackUnit,
-    volume: &dyn Volume,
-    copy_modified: Option<u64>,
-) -> Result<(), SkipReason> {
-    let Some(parent) = volumes.get(&unit.source_volume_id) else {
-        return Err(SkipReason::UnverifiablePrecondition);
-    };
-    let archive_modified = match parent.get_metadata(volume.root()).await {
-        Ok(entry) => entry.modified_at,
-        Err(_) => None,
-    };
-    match (archive_modified, copy_modified) {
-        (Some(archive), Some(copy)) if archive <= copy => Ok(()),
-        _ => Err(SkipReason::UnverifiablePrecondition),
+        SnapshotVerdict::Match => Ok(live),
+        SnapshotVerdict::Drift => Err(ItemResult::Skipped(SkipReason::Drift)),
+        SnapshotVerdict::Unverifiable => Err(ItemResult::Skipped(SkipReason::UnverifiablePrecondition)),
     }
 }
 

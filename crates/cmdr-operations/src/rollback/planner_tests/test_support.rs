@@ -16,6 +16,7 @@ use crate::testing::TestOperations;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::volume::{InMemoryVolume, Volume, VolumeError};
 use cmdr_operation_log::OperationLog;
+use cmdr_operation_log::capture::{OperationJournal, WriterJournal};
 use cmdr_operation_log::query::{RollbackSelection, SelectionBase, SelectionToggle};
 use cmdr_operation_log::rollback::*;
 use cmdr_operation_log::store::{
@@ -144,6 +145,18 @@ impl Rig {
                 dev_summary: None,
             })
             .expect("finalize");
+        self.writer.flush_blocking().expect("flush");
+    }
+
+    /// Record what the compress `op_id` packed, all of it: `originals`' source sides, with
+    /// their sizes and dates.
+    pub(super) fn record_packed(&self, op_id: &str, originals: Vec<JournalItem>) {
+        self.record_some_packed(op_id, originals.len() as u64, originals);
+    }
+
+    /// [`Self::record_packed`] for `originals` out of `total` in all.
+    pub(super) fn record_some_packed(&self, op_id: &str, total: u64, originals: Vec<JournalItem>) {
+        WriterJournal::new(self.writer.clone()).record_originals(&OperationId::from_wire(op_id), total, originals);
         self.writer.flush_blocking().expect("flush");
     }
 

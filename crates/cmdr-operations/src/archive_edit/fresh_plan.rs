@@ -7,6 +7,7 @@ use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
 
 use super::super::OperationEventSink;
+use super::super::journal::PackedOriginal;
 use super::super::state::WriteOperationState;
 use super::super::transfer::volume_outage::OutageAnnounce;
 use super::super::transfer_tree::TreeOrder;
@@ -53,11 +54,28 @@ pub(super) struct FreshPlan {
 #[derive(Debug, Clone)]
 pub(super) struct PlannedEntry {
     pub(super) name: String,
+    /// What it packs, on the plan's source volume: the original an undo looks for before
+    /// it deletes the archive.
+    pub(super) original: AppPathBuf,
     pub(super) source: PlannedSource,
     pub(super) size: u64,
     pub(super) is_directory: bool,
     pub(super) modified: Option<std::time::SystemTime>,
     pub(super) unix_mode: Option<u32>,
+}
+
+impl PlannedEntry {
+    /// The entry as the journal keeps it for the undo: the original's place, size, and
+    /// date, all as the plan read them. So an original that changes while it's being
+    /// packed differs from its record, and the undo keeps the archive.
+    pub(super) fn packed_original(&self) -> PackedOriginal<'_> {
+        PackedOriginal {
+            path: &self.original,
+            is_directory: self.is_directory,
+            size: self.size,
+            modified: self.modified,
+        }
+    }
 }
 
 /// Where a planned entry's bytes come from. Unlike the producer's
@@ -228,6 +246,7 @@ async fn plan_sources_with_context(
             if meta.is_directory {
                 entries.push(PlannedEntry {
                     name: format!("{}/", inner.trim_end_matches('/')),
+                    original: path.clone(),
                     // A local folder is its entry's source only for its xattrs,
                     // which the producer writes as a sidecar; no bytes.
                     source: local_file.map_or_else(|| PlannedSource::Bytes(Vec::new()), PlannedSource::Local),
@@ -296,6 +315,7 @@ async fn plan_sources_with_context(
                 };
                 entries.push(PlannedEntry {
                     name: inner,
+                    original: path.clone(),
                     source: entry_source,
                     size,
                     is_directory: false,

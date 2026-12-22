@@ -10,6 +10,7 @@ mod attributes_tests;
 #[cfg(target_os = "macos")] // BSD file flags (Locked) and `deny delete` ACLs
 mod blocked_items_tests;
 mod case_twin_tests;
+mod compress_originals_tests;
 mod control_tests;
 mod copy_original_tests;
 mod dir_sweep_tests;

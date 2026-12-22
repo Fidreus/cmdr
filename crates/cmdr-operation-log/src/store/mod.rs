@@ -19,6 +19,7 @@ mod connection;
 mod dirs;
 mod escape_mark;
 mod migrations;
+pub(crate) mod originals;
 mod rollback_unit;
 mod tree_indexes;
 

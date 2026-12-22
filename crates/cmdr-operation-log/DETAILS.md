@@ -179,8 +179,9 @@ two data-safety guards").
 
 ## Schema
 
-Four tables plus `meta` (the migration anchor). Full DDL: `store/migrations.rs` (`migrate_v1_initial`, then each
-appended step). The shape and its non-obvious choices (the fourth, `operation_tree_dirs`, has its own § "Tree summary"):
+Five tables plus `meta` (the migration anchor). Full DDL: `store/migrations.rs` (`migrate_v1_initial`, then each
+appended step). The shape and its non-obvious choices (the fourth, `operation_tree_dirs`, has its own § "Tree summary",
+and the fifth, `operation_originals`, § "A compress's originals must still be there"):
 
 - **`dirs` — interned directory prefixes.** `dir_id`, `volume_id`, nullable `parent_dir_id`, `name`, `name_folded`. A
   1M-file operation under one tree shares a handful of directories; interning stores each hot dir once, forever (reused
@@ -426,8 +427,9 @@ The per-kind record points:
   (probed before the seed overwrites the target) via `ArchiveProvenance` — the journal can't derive them, both compress
   and zip-inner edit share durable `OpKind::ArchiveEdit`, while live progress identifies compress separately. A net-new
   compress records the created archive as its single `rollback_unit` item (with a size/mtime snapshot for the rollback
-  drift recheck) and finalizes `rollbackable`; an overwrite of a prior archive is `not_rollbackable`; a plain
-  into-archive edit journals its header only (not rollbackable in v1).
+  drift recheck), lists what it packed beside the items for the undo to check (§ "A compress's originals must still be
+  there"), and finalizes `rollbackable`; an overwrite of a prior archive is `not_rollbackable`; a plain into-archive
+  edit journals its header only (not rollbackable in v1).
 
 ### Search-leaf enumeration (`crates/cmdr-operations/src/journal_search.rs`)
 
@@ -777,11 +779,52 @@ original is there, a file, at the recorded size.
 - **Order.** The copy is checked first, so a copy already gone stays an idempotent `AlreadyGone` whatever happened to
   its original. The skip is stored like any other, so "Roll back the rest" rechecks it, and an original that came back
   since lets the copy go.
-- Only a COPY checks: `create_file` and compress have no original, and a cross-FS move's rows restore rather than
-  remove.
+- A `create_file` has no original, and a cross-FS move's rows restore rather than remove, so neither checks. A compress
+  checks every original it packed (next section).
 
 Pinned by `crates/cmdr-operations/src/rollback/planner_tests/copy_original_tests.rs`. Copy cells that want their copies
 removed seed the originals with `Rig::put_originals`.
+
+### A compress's originals must still be there
+
+Undoing a compress deletes the archive permanently, so it's a copy's rule times everything the archive holds: compress a
+folder, delete the folder, undo the compress, and the only copy was gone (#2185). The archive's inverse is
+`RemoveArchiveIfOriginalsStay`: after the archive verifies against its snapshot, `PackedOriginals::stay`
+(`src/rollback/originals.rs`) stats every original the operation packed, and the archive goes only when each one is
+there, unchanged. "Move into the archive" (#2075) relies on this.
+
+- **What was packed is recorded at compress time**: one `operation_originals` row per plan entry (schema v8), folders
+  included, plus `operations.originals_total`. `cmdr-operations`' `record_packed_originals` writes them once the plan is
+  frozen, before the packing, so a big list drains while the bytes stream. Only for a new archive: one that replaced
+  another is never undone. What the plan left out (a link, a special file) isn't in the archive, so it has no row.
+- **A table of its own, ❌ never `operation_items` rows.** The operation didn't change its originals, so the history's
+  tree, name search, "Where an item landed", and the reversal's stream must not meet them. Retention drops the rows with
+  their operation, and `gc_orphan_dirs` keeps the folders they name.
+- **Gone, another kind of entry now, or another size or date** ⇒ `SkipReason::OriginalGone`. **Stricter than a copy**,
+  which reads the size alone: a compress records the original's own date, so a same-size save counts as changed.
+- **Can't tell** ⇒ `UnverifiablePrecondition`: the drive left after the gate (which refuses a disconnected one with
+  `VolumeUnavailable` before anything runs), a stat that errors, a path outside the volume's root, no date recorded or
+  reported, and a journal with no `originals_total` or with fewer rows than it says. ❗ That covers **every compress
+  journaled before v8**: nothing says what it packed, so its undo always keeps the archive.
+- **S3 is checked against either of its dates** (`lists_upload_times`): the plan reads a file inside a selected folder
+  off its folder's listing (the upload time) and a selected file off a stat (the stored date), so where the stat's date
+  differs, the folder's listing decides. ❌ Nowhere else: an SMB server or an NTFS folder can list a changed file at its
+  old date.
+- **Order.** The archive is verified first (one already gone stays an idempotent `AlreadyGone`), and AGAIN right before
+  the delete, since checking a big list can take minutes and someone may add to the archive meanwhile.
+- **Cost and control**: one stat per original, one after another, stopping at the first that fails, as undoing a copy of
+  the same files costs. A stop lands between two originals and records nothing. A pause parks there too, and the resumed
+  check starts over, since what it saw before a long pause authorizes no delete. The bar counts the archive as its one
+  item.
+- **Known limit, shared with every snapshot here**: dates are whole seconds, so an original saved again at the same size
+  within the second it was last saved in reads as unchanged.
+- The refusal shows where a copy's does: `skips` in the report, and `rollback_skip_reason` on the archive's row. The log
+  names the original that held it back.
+
+Pinned by `crates/cmdr-operations/src/archive_edit/compress_undo_tests.rs` (real compresses on a real disk),
+`crates/cmdr-operations/src/rollback/planner_tests/compress_originals_tests.rs` (the journal's and the volumes' edges, a
+stop, a pause, an archive changed mid-check), `root_move_tests.rs` beside it,
+`writer/retention_tests.rs::a_compress_keeps_its_originals_until_its_pruned`, and `store/tests.rs` (the v7→v8 step).
 
 ### A landed item must still be the node that landed
 
@@ -947,15 +990,17 @@ decoding, and properties: every value round-trips, and generated text decodes ex
 
 ### Per-kind inverse table
 
-The op kind + item entry-type map to one of six inverse actions (`inverse_action`); `item_action` adds the
+The op kind + item entry-type map to one of seven inverse actions (`inverse_action`); `item_action` adds the
 created-in-place override below and is the ONE per-item decision: the reversal acts on it and the dispatch summary
 (`summarize_inverse`) names it, so the queue row can't say "move back" for a folder the reversal removes:
 
 - **copy** → file: `RemoveCopyIfOriginalStays` (delete the copied dest if it's still the node that landed, still matches
   the snapshot, AND its original is still there, § "A copy's original must still be there"); dir: the created dir is
   `RemoveDirIfEmpty`. A copy of a whole tree removes its copied files, then its created dirs.
-- **create_file / compress** (`archive_edit`) → `RemoveFileIfUnchanged` (delete the created file / net-new archive only
-  if unchanged — a later zip-edit drifts the archive, so it's left untouched).
+- **create_file** → `RemoveFileIfUnchanged` (delete the created file only if unchanged).
+- **compress** (`archive_edit`) → `RemoveArchiveIfOriginalsStay` (delete the net-new archive only if it's unchanged — a
+  later zip-edit drifts it, so it's left untouched — AND every original it packed is still there, § "A compress's
+  originals must still be there").
 - **create_folder** → `RemoveDirIfEmpty` (remove only if still empty — a file added since ⇒ keep, partial).
 - **move / trash / rename** → `RestoreMove` (move the item back FROM where it landed, `dest`, TO its original, `source`,
   and only the node that landed there when the row recorded it, § "A trashed item must still be the one trashed") —
@@ -1651,9 +1696,9 @@ the oldest whole ops until the DB fits the budget) → **dir GC** → **reclaim*
   under the same byte budget a big journal keeps roughly a quarter fewer rows than before v6. The summary table itself
   is a few rows per folder per op, noise beside that.
 - **Dir GC — the referenced-plus-ancestors closure.** Interning keeps a dir row forever, so pruning ops alone leaves a
-  monotonically-growing `dirs` floor. GC iterates leaf-up: delete dirs referenced by no item AND no child dir, repeat
-  until stable — exactly the complement of the referenced-dirs-plus-their-ancestors closure, so a referenced dir's whole
-  parent chain survives (path reconstruction walks it to the root).
+  monotonically-growing `dirs` floor. GC iterates leaf-up: delete dirs referenced by no item, no original a compress
+  packed, AND no child dir, repeat until stable — exactly the complement of the referenced-dirs-plus-their-ancestors
+  closure, so a referenced dir's whole parent chain survives (path reconstruction walks it to the root).
 - **Reclaim.** An age-only prune runs one **bounded** `incremental_vacuum` slice (tiered `pick_vacuum_cap`, mirroring
   `indexing/writer/maintenance.rs`) and lets the periodic timer drain the rest over ticks, never stalling the
   lossless-with-backpressure writer. A **size** prune must actually shrink the file to honor the budget, so it drains

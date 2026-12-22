@@ -54,7 +54,7 @@ use super::tree::status::BackfillRegistry;
 use super::tree::summary::{RowFacts, TreeDirRow};
 use super::types::{
     ArchiveSubkind, EntryType, ExecutionStatus, Initiator, ItemOutcome, NotRollbackableReason, OpKind, OperationId,
-    RollbackState, RowRole, SearchCoverage, SearchCoverageReason, SkipReason, TreeSummaryState,
+    RollbackState, RowRole, SearchCoverage, SearchCoverageReason, SkipReason,
 };
 use cmdr_fs::entry::TagsChange;
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -225,6 +225,7 @@ enum WriteMessage {
         op_id: String,
         items: Vec<JournalItem>,
     },
+    RecordOriginals(OriginalsBatch),
     FinalizeOperation {
         finalize: Box<FinalizeOperation>,
         reply: mpsc::Sender<FinalizeOutcome>,
@@ -508,6 +509,7 @@ fn apply_message(conn: &mut Connection, msg: WriteMessage) -> std::ops::ControlF
             }
         }
         WriteMessage::RecordItems { op_id, items } => apply_record_items(conn, &op_id, &items),
+        WriteMessage::RecordOriginals(batch) => apply_record_originals(conn, &batch),
         WriteMessage::FinalizeOperation { finalize, reply } => {
             let outcome = apply_finalize(conn, &finalize).unwrap_or_else(|e| {
                 log::warn!(target: "operation_log", "finalize_operation({}) failed: {e}", finalize.op_id);
@@ -583,34 +585,6 @@ fn apply_message(conn: &mut Connection, msg: WriteMessage) -> std::ops::ControlF
         WriteMessage::Shutdown => return std::ops::ControlFlow::Break(()),
     }
     std::ops::ControlFlow::Continue(())
-}
-
-/// Insert the operation header. `rollback_state` opens as `not_rollbackable`
-/// (finalize computes the real eligibility); a crash before finalize leaves it so
-/// until the next open ends it (`interrupted.rs`). Its tree summary opens `built`: it has no rows
-/// yet, and every batch keeps it exact from here (`tree_summary.rs`).
-fn apply_open(conn: &Connection, open: &OpenOperation) -> Result<(), OperationLogStoreError> {
-    conn.execute(
-        "INSERT INTO operations
-            (op_id, kind, initiator, execution_status, rollback_state, rolls_back_op_id,
-             source_volume_id, dest_volume_id, started_at, item_count, search_coverage, tree_summary)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
-        rusqlite::params![
-            open.op_id.as_str(),
-            open.kind.as_token(),
-            open.initiator.as_token(),
-            open.execution_status.as_token(),
-            RollbackState::NotRollbackable.as_token(),
-            open.rolls_back_op_id.as_ref().map(OperationId::as_str),
-            open.source_volume_id,
-            open.dest_volume_id,
-            open.started_at,
-            open.item_count as i64,
-            SearchCoverage::Full.as_token(),
-            TreeSummaryState::Built.as_token(),
-        ],
-    )?;
-    Ok(())
 }
 
 /// Insert an item batch in ONE transaction, interning dirs and folding names, with
@@ -773,6 +747,10 @@ fn apply_set_item_outcomes(
 mod prune;
 use prune::handle_prune;
 
+/// What a compress packed, for its undo to check.
+mod originals;
+use originals::{OriginalsBatch, apply_record_originals};
+
 /// Taking a staged write's rows back: the rows and the tree summary, one transaction.
 mod retract;
 pub(crate) use retract::SourceItem;
@@ -783,9 +761,9 @@ mod backfill;
 pub(crate) use backfill::TreeSummaryWrite;
 use backfill::{apply_fill_self_dirs, apply_write_tree_summary};
 
-/// How an op ended and its rollback state transitions: the header's state writes.
+/// How an op opened and ended, and its rollback state transitions: the header's writes.
 mod op_state;
-use op_state::{apply_claim_rollback, apply_end_interrupted, apply_finalize, apply_set_rollback_state};
+use op_state::{apply_claim_rollback, apply_end_interrupted, apply_finalize, apply_open, apply_set_rollback_state};
 
 /// The tree summary's delta, written in the same transaction as the rows it counts.
 mod tree_summary;

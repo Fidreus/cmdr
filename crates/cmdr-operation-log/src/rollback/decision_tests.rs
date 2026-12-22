@@ -180,6 +180,14 @@ fn pure_mapping_helpers() {
         inverse_action(OpKind::Move, EntryType::File),
         Some(InverseAction::RestoreMove)
     );
+    assert_eq!(
+        inverse_action(OpKind::CreateFile, EntryType::File),
+        Some(InverseAction::RemoveFileIfUnchanged)
+    );
+    assert_eq!(
+        inverse_action(OpKind::ArchiveEdit, EntryType::File),
+        Some(InverseAction::RemoveArchiveIfOriginalsStay)
+    );
     assert_eq!(inverse_action(OpKind::Delete, EntryType::File), None);
 
     let fresh = RollbackState::Rollbackable;

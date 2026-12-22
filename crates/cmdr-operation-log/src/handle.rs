@@ -207,6 +207,14 @@ impl OpJournal {
         }
     }
 
+    /// Record a batch of the originals a compress packed, out of `total` in all, for its
+    /// undo to check ([`OperationJournal::record_originals`]).
+    pub fn record_originals(&self, total: u64, originals: Vec<JournalItem>) {
+        if let Some(journal) = &self.journal {
+            journal.record_originals(&self.op_id, total, originals);
+        }
+    }
+
     /// Downgrade the operation's search coverage (worst wins).
     pub fn note_coverage(&self, coverage: SearchCoverage, reason: Option<SearchCoverageReason>) {
         if let Some(journal) = &self.journal {

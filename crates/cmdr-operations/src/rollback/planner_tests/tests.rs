@@ -295,6 +295,7 @@ async fn compress_rollback_deletes_net_new_archive_but_never_a_modified_one() {
         let rig = Rig::new();
         let v = Arc::new(InMemoryVolume::new("V"));
         put(&v, "/out.zip", b"ZIPBYTES").await;
+        put(&v, "/a.txt", b"a").await;
         rig.register("v", v.clone());
         rig.seed(
             "op",
@@ -304,6 +305,7 @@ async fn compress_rollback_deletes_net_new_archive_but_never_a_modified_one() {
             RollbackState::Rollbackable,
             vec![file_unit(0, "v", "/out.zip", "v", "/out.zip", 8)],
         );
+        rig.record_packed("op", vec![file_unit(0, "v", "/a.txt", "v", "/a.txt", 1)]);
         let report = rig.rollback("op").await;
         assert_eq!(report.final_state, RollbackState::RolledBack);
         assert!(!exists(&v, "/out.zip").await);
@@ -314,6 +316,7 @@ async fn compress_rollback_deletes_net_new_archive_but_never_a_modified_one() {
         let rig = Rig::new();
         let v = Arc::new(InMemoryVolume::new("V"));
         put(&v, "/out.zip", b"ZIPBYTES-plus-a-new-entry").await;
+        put(&v, "/a.txt", b"a").await;
         rig.register("v", v.clone());
         rig.seed(
             "op",
@@ -323,6 +326,7 @@ async fn compress_rollback_deletes_net_new_archive_but_never_a_modified_one() {
             RollbackState::Rollbackable,
             vec![file_unit(0, "v", "/out.zip", "v", "/out.zip", 8)],
         );
+        rig.record_packed("op", vec![file_unit(0, "v", "/a.txt", "v", "/a.txt", 1)]);
         let report = rig.rollback("op").await;
         assert_eq!(report.final_state, RollbackState::PartiallyRolledBack);
         assert_eq!(

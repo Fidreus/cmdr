@@ -1,13 +1,42 @@
-//! The operation header's state writes: how an op ended (finalize, or the next
-//! launch's end for one a crash interrupted) and its rollback state transitions.
+//! The operation header's writes: how an op opened, how it ended (finalize, or the next
+//! launch's end for one a crash interrupted), and its rollback state transitions.
 
 use rusqlite::Connection;
 
-use super::{FinalizeOperation, FinalizeOutcome};
+use super::{FinalizeOperation, FinalizeOutcome, OpenOperation};
 use crate::store::OperationLogStoreError;
 use crate::types::{
-    ExecutionStatus, NotRollbackableReason, RollbackState, RowRole, SearchCoverage, SearchCoverageReason,
+    ExecutionStatus, NotRollbackableReason, OperationId, RollbackState, RowRole, SearchCoverage, SearchCoverageReason,
+    TreeSummaryState,
 };
+
+/// Insert the operation header. `rollback_state` opens as `not_rollbackable`
+/// (finalize computes the real eligibility); a crash before finalize leaves it so
+/// until the next open ends it (`interrupted.rs`). Its tree summary opens `built`: it has no rows
+/// yet, and every batch keeps it exact from here (`tree_summary.rs`).
+pub(super) fn apply_open(conn: &Connection, open: &OpenOperation) -> Result<(), OperationLogStoreError> {
+    conn.execute(
+        "INSERT INTO operations
+            (op_id, kind, initiator, execution_status, rollback_state, rolls_back_op_id,
+             source_volume_id, dest_volume_id, started_at, item_count, search_coverage, tree_summary)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+        rusqlite::params![
+            open.op_id.as_str(),
+            open.kind.as_token(),
+            open.initiator.as_token(),
+            open.execution_status.as_token(),
+            RollbackState::NotRollbackable.as_token(),
+            open.rolls_back_op_id.as_ref().map(OperationId::as_str),
+            open.source_volume_id,
+            open.dest_volume_id,
+            open.started_at,
+            open.item_count as i64,
+            SearchCoverage::Full.as_token(),
+            TreeSummaryState::Built.as_token(),
+        ],
+    )?;
+    Ok(())
+}
 
 /// Write the terminal state and return the per-`row_role` durable counts.
 pub(super) fn apply_finalize(

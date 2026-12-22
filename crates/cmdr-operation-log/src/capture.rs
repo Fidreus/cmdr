@@ -53,6 +53,12 @@ pub trait OperationJournal: Send + Sync {
     /// issued-count and overwrote signals the finalize decisions need.
     fn record_items(&self, op_id: &OperationId, items: Vec<JournalItem>);
 
+    /// Record a batch of the originals a compress packed, out of `total` in all
+    /// (`writer/originals.rs`), each batch's `seq`s going on from the last one's. Only an
+    /// item's source side, entry type, size, and date are kept. They're not items: no
+    /// search, history tree, or eligibility reads them, only the undo.
+    fn record_originals(&self, op_id: &OperationId, total: u64, originals: Vec<JournalItem>);
+
     /// Downgrade this op's search coverage (worst-wins, idempotent). The trash /
     /// same-FS-move drivers call this when the `search_only` leaf subtree is
     /// capped / index-absent / stale / not-live. Default `Full`
@@ -415,6 +421,12 @@ impl OperationJournal for WriterJournal {
         }
     }
 
+    fn record_originals(&self, op_id: &OperationId, total: u64, originals: Vec<JournalItem>) {
+        if let Err(e) = self.writer.record_originals(op_id, total, originals) {
+            log::warn!(target: "operation_log", "journal record_originals failed: {e}");
+        }
+    }
+
     fn note_search_coverage(
         &self,
         op_id: &OperationId,
@@ -556,6 +568,8 @@ pub struct CapturingJournal {
     pub opens: Mutex<Vec<OpenOperation>>,
     /// Every item recorded, across operations, in order.
     pub items: Mutex<Vec<JournalItem>>,
+    /// Every original recorded, across operations, in order.
+    pub originals: Mutex<Vec<JournalItem>>,
     /// Every finalize, keyed by `op_id`.
     pub finalizes: Mutex<Vec<(String, FinalizeInputs)>>,
     /// Every search-coverage note, keyed by `op_id`.
@@ -581,6 +595,9 @@ impl OperationJournal for CapturingJournal {
     }
     fn record_items(&self, _op_id: &OperationId, items: Vec<JournalItem>) {
         self.items.lock_ignore_poison().extend(items);
+    }
+    fn record_originals(&self, _op_id: &OperationId, _total: u64, originals: Vec<JournalItem>) {
+        self.originals.lock_ignore_poison().extend(originals);
     }
     fn note_search_coverage(
         &self,

@@ -304,6 +304,10 @@ impl RollbackRunner for ReversalRunner {
         })
     }
 
+    fn is_paused(&self) -> bool {
+        self.state.pause_gate.is_paused()
+    }
+
     fn report_progress(&self, progress: RollbackProgress<'_>) {
         let must_send = {
             let mut stand = self.stand.lock_ignore_poison();

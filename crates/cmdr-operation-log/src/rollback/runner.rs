@@ -202,6 +202,14 @@ pub trait RollbackRunner: Sync {
     /// ten-minute-stale verification authorize a destructive act.
     fn wait_while_paused(&self) -> Pin<Box<dyn Future<Output = ()> + Send + '_>>;
 
+    /// Whether the reversal is paused right now, asked inside an item whose own check is
+    /// long (a compress's originals): a pause there parks through
+    /// [`wait_while_paused`](Self::wait_while_paused), and the check then starts over.
+    /// Defaults to never, for a runner that can't pause.
+    fn is_paused(&self) -> bool {
+        false
+    }
+
     /// How long to wait before each file item, for an E2E spec that has to act
     /// inside a running reversal. `None`, the default, waits not at all.
     fn pace_between_items(&self) -> Option<Duration> {

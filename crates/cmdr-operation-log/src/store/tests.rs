@@ -402,13 +402,39 @@ fn v7_migration_keeps_older_rows_with_no_attributes_change() {
     )
     .expect("seed a v6 rename");
 
-    run_migrations(&conn, MIGRATIONS).expect("migrate to current");
+    run_migrations(&conn, &MIGRATIONS[..7]).expect("migrate to v7");
 
     assert_eq!(read_schema_version(&conn).expect("version"), 7);
     let units = read_typed_rollback_units(&conn, "op", i64::MAX, 10).expect("units");
     assert_eq!(units.len(), 1, "the pre-migration row survives the step");
     assert_eq!(units[0].source_path.as_str(), "/work/a.txt");
     assert_eq!(units[0].attributes, None, "no change was recorded, so none is made up");
+}
+
+/// The v8 step gives a compress somewhere to list what it packed, and an older one no
+/// claim about it: its total reads as "never said", which keeps its archive.
+#[test]
+fn v8_migration_leaves_an_older_compress_with_no_claim_about_its_originals() {
+    let conn = cmdr_fs::sqlite_util::open_in_memory().expect("in-memory db");
+    run_migrations(&conn, &MIGRATIONS[..7]).expect("migrate to v7");
+    conn.execute_batch(
+        "INSERT INTO operations (op_id, kind, archive_subkind, initiator, execution_status, rollback_state, started_at,
+                                 item_count)
+             VALUES ('op', 'archive_edit', 'compress', 'user', 'done', 'rollbackable', 1, 3);",
+    )
+    .expect("seed a v7 compress");
+
+    run_migrations(&conn, &MIGRATIONS[..8]).expect("migrate to v8");
+
+    assert_eq!(read_schema_version(&conn).expect("version"), 8);
+    let op = read_operation(&conn, "op").expect("read").expect("the row survives");
+    assert_eq!(op.rollback_state, RollbackState::Rollbackable);
+    assert_eq!(originals::read_originals_total(&conn, "op").expect("read"), None);
+    assert!(
+        originals::read_originals_page(&conn, "op", -1, 10)
+            .expect("read")
+            .is_empty()
+    );
 }
 
 /// The startup reconcile's two reads never scan a table: the original's rows come off

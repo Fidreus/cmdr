@@ -83,6 +83,11 @@ pub const MIGRATIONS: &[Migration] = &[
         description: "operation_items.attrs_before + attrs_after: an attributes change's prior and resulting values",
         up: migrate_v7_attributes_change,
     },
+    Migration {
+        version: 8,
+        description: "operation_originals + operations.originals_total: what a compress packed, for its undo to check",
+        up: migrate_v8_packed_originals,
+    },
 ];
 
 /// The meta key holding the integer schema version (as text). Absent ⇒ 0 (a
@@ -366,5 +371,35 @@ fn migrate_v7_attributes_change(tx: &Transaction<'_>) -> rusqlite::Result<()> {
     tx.execute_batch(
         "ALTER TABLE operation_items ADD COLUMN attrs_before TEXT;
          ALTER TABLE operation_items ADD COLUMN attrs_after TEXT;",
+    )
+}
+
+/// Version 8: record what a compress packed, so its undo can prove the originals are still
+/// there before it deletes the archive (#2185).
+///
+/// - `operation_originals`: one row per packed entry, its folder interned like an item's,
+///   with the size and date it was packed at.
+/// - `operations.originals_total`: how many there are, given by the driver. The undo needs
+///   exactly that many rows, so a dropped one keeps the archive.
+///
+/// Nullable, no default, and **no backfill**: nothing says what an older compress packed,
+/// so its total reads NULL and its undo keeps the archive. No index on the names: only the
+/// undo reads them, by operation. `dir_id` carries no foreign key, because deleting a `dirs`
+/// row would then scan this table for it; `gc_orphan_dirs` keeps the folders it names.
+/// Constant-time on any journal.
+fn migrate_v8_packed_originals(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    tx.execute_batch(
+        "ALTER TABLE operations ADD COLUMN originals_total INTEGER;
+
+         CREATE TABLE operation_originals (
+             op_id      TEXT    NOT NULL REFERENCES operations(op_id),
+             seq        INTEGER NOT NULL,
+             entry_type TEXT    NOT NULL,
+             dir_id     INTEGER NOT NULL,
+             name       TEXT    NOT NULL,
+             size       INTEGER,
+             mtime      INTEGER,
+             PRIMARY KEY (op_id, seq)
+         ) WITHOUT ROWID;",
     )
 }

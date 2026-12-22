@@ -29,7 +29,7 @@ use super::super::types::{
 use super::edit_error::EditError;
 use super::engine::{EditLeftovers, MutatorHooks, emit_archive_terminal};
 use super::fresh_pipeline::{ProducerRuns, continue_unless, operation_cancelled, pipeline_failure, volume_write_error};
-use super::fresh_plan::{FreshPlan, PlanProgress, plan_sources, validate_aliases};
+use super::fresh_plan::{FreshPlan, PlanProgress, PlannedEntry, plan_sources, validate_aliases};
 use super::fresh_publish::{Published, Target, publish_stage};
 use super::fresh_rows::CompressRows;
 use super::fresh_validate::{ExpectedIndex, check_entry_names, validate_stage};
@@ -347,6 +347,15 @@ async fn run(
     )
     .await?;
     check_entry_names(&plan).map_err(EditError::Op)?;
+    // Before the packing, so a big list drains to the journal while the bytes stream. A
+    // compress that replaces an archive is never undone, so its originals serve nobody.
+    if !replace_existing && let Some((source_volume_id, _)) = &state.journal_volumes {
+        super::super::journal::record_packed_originals(
+            state.scope(),
+            source_volume_id,
+            plan.entries.iter().map(PlannedEntry::packed_original),
+        );
+    }
     // The plan's entries are the compress's rows: entry names are already
     // relative to the selection's parent. Each entry's row pairs with the
     // entry index `produce` reports (`CompressRows`).

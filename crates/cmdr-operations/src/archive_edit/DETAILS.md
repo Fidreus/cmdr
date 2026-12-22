@@ -265,7 +265,9 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   reserves source and destination lanes and registers `WriteOperationType::Compress` before any write. Journal and
   analytics retain `OpKind::ArchiveEdit`, `ArchiveSubkind::Compress`, and `archive_edit_completed`; `net_new` retains
   rollback eligibility and overwrite semantics. Existing-archive copy/move/create/delete continues through
-  `ArchiveMutator` unchanged.
+  `ArchiveMutator` unchanged. A NEW archive's compress also journals every entry it plans to pack, right after the plan
+  freezes (`journal_originals.rs`): undoing it deletes the archive only while each original is still in place, unchanged
+  (`crates/cmdr-operation-log/DETAILS.md` § "A compress's originals must still be there").
 
   Preflight freezes entry names, kinds, sizes, mtimes, and Unix modes; skips symlinks and special files; and rejects
   local canonical/inode aliases plus destinations inside a source (`fresh_plan::validate_aliases`). An existing archive
