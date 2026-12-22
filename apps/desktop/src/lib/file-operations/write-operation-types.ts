@@ -110,6 +110,9 @@ export interface WriteOperationConfig {
   /** Trash only: a cloud-drive item every in-process route refused may go through Finder
    *  (`../delete/ask-finder.ts`, cmdr-reports#164). */
   askFinderToTrash?: boolean
+  /** Delete only: the id of the compress whose originals these are, so the ones that changed since
+   *  it packed them stay. */
+  packedBy?: string
 }
 
 /** Result of starting a write operation. */

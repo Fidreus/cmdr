@@ -255,8 +255,9 @@ seconds on a server or phone, 2 on a local disk with coarse dates, 0.1 with fine
 whatever it holds. OS junk the compress left out goes with its folder, as in a move.
 
 **What it can still miss**: a save between the last look and the delete (microseconds locally, up to the 5 seconds or a
-batch elsewhere), a same-size save on a server that also kept the date, a server whose clock runs more than about 10
-seconds behind while the file was saved right before the compress, and an app still writing through an open file.
+batch elsewhere, twice that on a phone that reports no changes, whose listings `cmdr-mtp` keeps 5 seconds itself), a
+same-size save on a server that also kept the date, a server whose clock runs more than about 10 seconds behind while
+the file was saved right before the compress, and an app still writing through an open file.
 
 What stayed goes out on the completion's `appearedDuringMove` (`unprovenCount` is this delete's alone). Pinned by
 `packed_sweep_tests.rs` and `../packed_originals_tests.rs`.

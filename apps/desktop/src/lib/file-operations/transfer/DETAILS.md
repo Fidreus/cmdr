@@ -751,7 +751,8 @@ unknown: a delete naming no compress takes whatever is there. The backend then d
 packed (`crates/cmdr-operations/src/delete/DETAILS.md` § "Originals a compress packed"), and what stayed gets a warning
 toast of its own (`planCompletionToasts`' `kept`), in the words an ordinary move uses for the same thing. The TRASH
 takes everything, newcomers included, because Undo brings it back. Pinned by `compress-move-sources.test.ts`,
-`dialog-state.compress-move.svelte.test.ts`, `TransferDialog.compress-move.test.ts`, and `compress-basic.spec.ts`.
+`dialog-state.compress-move.svelte.test.ts`, `TransferDialog.compress-move.test.ts`, `compress-basic.spec.ts` (the
+trash), and `mtp-move-into-archive.spec.ts` (no trash).
 
 ### Rename mode (F2 on a big S3 folder)
 

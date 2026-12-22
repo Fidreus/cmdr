@@ -62,7 +62,8 @@ impl Stayed {
 struct SweepStop {
     path: AppPathBuf,
     error: VolumeError,
-    lost: Option<LostConnection>,
+    /// Boxed: it's rare, and every sweep `Result` carries this type by value.
+    lost: Option<Box<LostConnection>>,
     /// Refused before any volume call: a file wearing a lock.
     locked: bool,
 }
@@ -87,7 +88,7 @@ impl SweepStop {
                 path: failed_path_text(&self.path),
             };
         }
-        map_failure_after_wait(&self.path, PathRole::Source, self.error, self.lost)
+        map_failure_after_wait(&self.path, PathRole::Source, self.error, self.lost.map(|lost| *lost))
     }
 }
 
@@ -101,7 +102,7 @@ impl OutageFailure for SweepStop {
     }
 
     fn with_lost_connection(mut self, lost: Option<LostConnection>) -> Self {
-        self.lost = lost;
+        self.lost = lost.map(Box::new);
         self
     }
 }
