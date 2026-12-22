@@ -23,8 +23,9 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 use cmdr_archive::{ArchiveFormat, ArchiveVolume};
+use cmdr_fs::app_path::PathArithmetic as _;
 use cmdr_fs::volume::host::VolumeHost;
-use cmdr_local::LocalPosixVolume;
+use cmdr_local::LocalVolume;
 use serde::Serialize;
 
 use self::package::{Halt, Package};
@@ -222,7 +223,11 @@ pub(super) fn read_plain_with(
     else {
         return Ok(None);
     };
-    let disk = LocalPosixVolume::local_folder("Disk", "/", VolumeHost::detached());
+    // Rooted at the file's own folder: a Windows volume at `/` opens nothing.
+    let Some(folder) = at.parent().map(ToOwned::to_owned) else {
+        return Ok(None);
+    };
+    let disk = LocalVolume::local_folder_at("Disk", folder, VolumeHost::detached());
     let archive = ArchiveVolume::new_at(Arc::new(disk), at, ArchiveFormat::Ooxml, crate::volume_host::host());
     if let Some(content) = read_with(&archive, ask, cancel, caps)? {
         return Ok(Some(content));

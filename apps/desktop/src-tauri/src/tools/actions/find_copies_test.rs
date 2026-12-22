@@ -289,7 +289,9 @@ async fn answer_for(volumes: Vec<VolumeFact>, asked: &str, rows: Vec<String>) ->
     serde_json::to_value(answer).expect("an answer")
 }
 
+#[cfg(target_os = "macos")]
 const COMPOSED: &str = "caf\u{e9}.jpg";
+#[cfg(target_os = "macos")]
 const DECOMPOSED: &str = "cafe\u{301}.jpg";
 
 /// Observed 2026-12-21: 8 of 88 files, every one with an accented name, came back as their own
