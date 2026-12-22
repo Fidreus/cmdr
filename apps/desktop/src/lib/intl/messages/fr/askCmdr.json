@@ -843,6 +843,10 @@
   "@askCmdr.spendPause.stop": {
     "sourceHash": "cae7d57"
   },
+  "askCmdr.spendPause.adjust": "Adjust or turn off",
+  "@askCmdr.spendPause.adjust": {
+    "sourceHash": "d927764"
+  },
   "askCmdr.limit.fixed": "Cette limite est fixe et aucun réglage ne permet de la modifier. Si elle vous gêne, <feedback>dites-le-nous</feedback>.",
   "@askCmdr.limit.fixed": {
     "sourceHash": "d0c4bc7"

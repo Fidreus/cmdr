@@ -3,12 +3,18 @@
  *
  * The card a running Ask Cmdr answer shows when its estimated spend passed the user's threshold.
  * What this guards is the tinted card's contrast (the question and the smaller caveat under it),
- * the group being named by its question, and Keep going and Stop being real, named buttons.
+ * the group being named by its question, and Keep going, Stop, and the link to the setting being real,
+ * named buttons.
  */
 
 import { describe, it, vi, beforeEach } from 'vitest'
 import { mount, tick } from 'svelte'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
+
+vi.mock('#lib/settings/settings-window.js', () => ({
+  openSettingsWindow: vi.fn(() => Promise.resolve()),
+  settingAnchorId: (id: string) => `setting-${id}`,
+}))
 
 import AskCmdrSpendPause from './AskCmdrSpendPause.svelte'
 

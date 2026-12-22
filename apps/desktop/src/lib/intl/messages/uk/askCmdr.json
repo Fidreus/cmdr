@@ -841,6 +841,10 @@
   "@askCmdr.spendPause.stop": {
     "sourceHash": "cae7d57"
   },
+  "askCmdr.spendPause.adjust": "Adjust or turn off",
+  "@askCmdr.spendPause.adjust": {
+    "sourceHash": "d927764"
+  },
   "askCmdr.limit.fixed": "Це фіксований ліміт, і жоден параметр його не змінює. Якщо він вам заважає, <feedback>розкажіть нам про це</feedback>.",
   "@askCmdr.limit.fixed": {
     "sourceHash": "d0c4bc7"

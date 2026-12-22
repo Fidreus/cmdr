@@ -132,6 +132,8 @@ export type SettingsSurface =
   | 'ask-cmdr-cloud-gate'
   /** Ask Cmdr's rail, while no AI provider is set up, deep-linking to AI > Provider. */
   | 'ask-cmdr-provider-notice'
+  /** Ask Cmdr's spend-pause card ("Adjust or turn off"), deep-linking to the "Check in when an answer costs over" row. */
+  | 'ask-cmdr-spend-pause'
   /** Settings > AI > Ask Cmdr's "cloud AI is off" hint, deep-linking to the same switch. */
   | 'ask-cmdr-settings-hint'
   /** Settings > AI > Ask Cmdr's provider line ("Change it in AI › Provider"), deep-linking to AI > Provider. */

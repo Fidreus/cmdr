@@ -843,6 +843,10 @@
     "sourceHash": "cae7d57",
     "sameAsSourceJustification": "Native Dutch imperative of 'stoppen', identical to English; the `stop` ruling's button form, byte-identical to `askCmdr.composer.stop` in the same panel."
   },
+  "askCmdr.spendPause.adjust": "Adjust or turn off",
+  "@askCmdr.spendPause.adjust": {
+    "sourceHash": "d927764"
+  },
   "askCmdr.limit.fixed": "Het is een vaste limiet, er is geen instelling om hem te wijzigen. Zit hij je in de weg, <feedback>laat het ons weten</feedback>.",
   "@askCmdr.limit.fixed": {
     "sourceHash": "d0c4bc7"

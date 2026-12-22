@@ -841,6 +841,10 @@
   "@askCmdr.spendPause.stop": {
     "sourceHash": "cae7d57"
   },
+  "askCmdr.spendPause.adjust": "Adjust or turn off",
+  "@askCmdr.spendPause.adjust": {
+    "sourceHash": "d927764"
+  },
   "askCmdr.limit.fixed": "Ez egy rögzített korlát, nincs olyan beállítás, amivel módosíthatnád. Ha útban van, <feedback>szólj nekünk</feedback>.",
   "@askCmdr.limit.fixed": {
     "sourceHash": "d0c4bc7"

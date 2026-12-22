@@ -841,6 +841,10 @@
   "@askCmdr.spendPause.stop": {
     "sourceHash": "cae7d57"
   },
+  "askCmdr.spendPause.adjust": "Adjust or turn off",
+  "@askCmdr.spendPause.adjust": {
+    "sourceHash": "d927764"
+  },
   "askCmdr.limit.fixed": "Đây là giới hạn cố định, không có cài đặt nào để thay đổi. Nếu giới hạn này cản trở bạn, <feedback>hãy cho chúng tôi biết</feedback>.",
   "@askCmdr.limit.fixed": {
     "sourceHash": "d0c4bc7"

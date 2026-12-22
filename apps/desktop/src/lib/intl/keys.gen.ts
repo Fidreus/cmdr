@@ -814,6 +814,7 @@ export type MessageKey =
   | 'askCmdr.softCap.action'
   | 'askCmdr.softCap.dismiss'
   | 'askCmdr.softCap.message'
+  | 'askCmdr.spendPause.adjust'
   | 'askCmdr.spendPause.estimateNote'
   | 'askCmdr.spendPause.keepGoing'
   | 'askCmdr.spendPause.question'

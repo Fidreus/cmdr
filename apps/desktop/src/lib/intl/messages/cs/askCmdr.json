@@ -841,6 +841,10 @@
   "@askCmdr.spendPause.stop": {
     "sourceHash": "cae7d57"
   },
+  "askCmdr.spendPause.adjust": "Adjust or turn off",
+  "@askCmdr.spendPause.adjust": {
+    "sourceHash": "d927764"
+  },
   "askCmdr.limit.fixed": "Je to pevný limit a žádné nastavení ho nezmění. Pokud vám vadí, <feedback>dejte nám vědět</feedback>.",
   "@askCmdr.limit.fixed": {
     "sourceHash": "d0c4bc7"

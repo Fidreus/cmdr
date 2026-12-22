@@ -101,7 +101,7 @@ vi.mock('#lib/settings/settings-window.js', async (importOriginal) => ({
 
 import AskCmdrSection from './AskCmdrSection.svelte'
 import { openCloudConsentSettings } from '#lib/ai/cloud-consent.svelte.js'
-import { openSettingsWindow } from '#lib/settings/settings-window.js'
+import { openSettingsWindow, settingAnchorId } from '#lib/settings/settings-window.js'
 import { askCmdrForgetMemory } from '#lib/tauri-commands/index.js'
 
 /** Lets a click's awaited IPC settle and the section re-render. */
@@ -190,6 +190,15 @@ describe('AskCmdrSection chat memory size', () => {
     modelWindow.knownWindowTokens = 16_384
     const target = await mountSection()
     expect(warningText(target)).toBeNull()
+    target.remove()
+  })
+})
+
+describe('AskCmdrSection spend check-in', () => {
+  it('stamps the anchor the paused answer’s “Adjust or turn off” link lands on', async () => {
+    const target = await mountSection()
+    const row = target.querySelector(`[id="${settingAnchorId('askCmdr.spendPause')}"]`)
+    expect(row?.textContent).toContain('Check in when an answer costs over')
     target.remove()
   })
 })

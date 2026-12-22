@@ -1416,7 +1416,7 @@
   },
   "askCmdr.spendPause.question": "This answer has used about {cost} so far. Keep going?",
   "@askCmdr.spendPause.question": {
-    "description": "A card in the Ask Cmdr chat while an answer is still running: its estimated cost passed the amount the user chose in Settings, so the assistant paused and waits for the user to press Keep going or Stop. Nothing more is spent while it waits.",
+    "description": "A card in the Ask Cmdr chat while an answer is still running: its estimated cost passed the amount the user chose in Settings, so the assistant paused and waits for the user to press Keep going or Stop. The answer does no more work while it waits: at most a few cents go to keeping the AI provider's cache of the chat alive, so carrying on stays cheap.",
     "placeholders": {
       "cost": "The estimated cost so far, already formatted as money for the locale (for example $2.14)."
     }
@@ -1432,6 +1432,10 @@
   "askCmdr.spendPause.stop": "Stop",
   "@askCmdr.spendPause.stop": {
     "description": "Button on the card that pauses an Ask Cmdr answer over its cost: ends the answer here, keeping what it said so far. A short verb."
+  },
+  "askCmdr.spendPause.adjust": "Adjust or turn off",
+  "@askCmdr.spendPause.adjust": {
+    "description": "Quiet link beside the Keep going and Stop buttons on the card that pauses an Ask Cmdr answer over its cost. Opens Settings at the row “Check in when an answer costs over” (settings.askCmdr.spendPause.label), where the user picks another amount or Never. What gets adjusted or turned off is this cost check-in, not Ask Cmdr and not the answer. The link itself changes nothing, and the answer stays paused. A short verb phrase."
   },
   "askCmdr.limit.fixed": "It’s a fixed limit, with no setting to change it. If it gets in your way, <feedback>tell us about it</feedback>.",
   "@askCmdr.limit.fixed": {

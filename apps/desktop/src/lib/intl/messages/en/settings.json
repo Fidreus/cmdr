@@ -3915,9 +3915,9 @@
     "description": "Label for the picker in Settings > AI > Ask Cmdr that sets an amount of money: once one answer's estimated cost passes it, the assistant pauses and asks whether to keep going. The options are money amounts (like $2.00) plus Never. Sentence case.",
     "screenshot": "settings-ai-ask-cmdr.png"
   },
-  "settings.askCmdr.spendPause.description": "One answer can run many lookups. Past this estimated cost, Cmdr pauses it and asks before it spends more. Estimates use list prices, so caching usually makes the real cost lower.",
+  "settings.askCmdr.spendPause.description": "One answer can run many lookups. Past this estimated cost, Cmdr pauses it and asks before going on. Estimates use list prices, with cached tokens counted at their lower rate.",
   "@settings.askCmdr.spendPause.description": {
-    "description": "Help text under the picker that sets when a running Ask Cmdr answer pauses over its cost. Explains that a single answer may look things up many times, that once its estimated cost passes the chosen amount the assistant stops and asks the user whether to continue, and that the estimate uses the AI provider's published prices, while the provider's prompt caching (reusing parts of the chat it already read) usually makes the actual bill smaller. \"Lookup\" is the word the chat already uses for a tool call.",
+    "description": "Help text under the picker that sets when a running Ask Cmdr answer pauses over its cost. Explains that a single answer may look things up many times, that once its estimated cost passes the chosen amount the assistant stops and asks the user whether to continue, and that the estimate uses the AI provider's published prices, where tokens served from the provider's prompt cache (the parts of the chat it already read, billed more cheaply) are already priced at that cheaper rate. It doesn't promise that nothing at all is spent during the pause: a few cents may go to keeping that cache alive. \"Lookup\" is the word the chat already uses for a tool call.",
     "screenshot": "settings-ai-ask-cmdr.png",
     "screenshotNote": "Settings > AI > Ask Cmdr, pictured here. Your string belongs to a state this screenshot doesn’t show (off, or asking you to review changed wording), a confirmation or empty state in one of its panels, or a note under one of its controls."
   },

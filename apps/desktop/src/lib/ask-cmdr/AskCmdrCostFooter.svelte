@@ -68,7 +68,7 @@
         if (price.kind === 'unknown') return tString('askCmdr.cost.unknown')
         return costEstimateText(price.micros)
     })
-    // Only an estimate carries the "USD, before caching" caveat; free and unknown say it all.
+    // Only an estimate carries the "USD, list prices" caveat; free and unknown say it all.
     const priceTooltip = $derived(reading.price?.kind === 'estimate' ? tString('askCmdr.cost.estimateTooltip') : undefined)
 
     // Compact from 2,000 up ("194.8K tokens"); the exact count and the cached share wait in the tooltip.

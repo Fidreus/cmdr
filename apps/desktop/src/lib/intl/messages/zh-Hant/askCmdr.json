@@ -840,6 +840,10 @@
   "@askCmdr.spendPause.stop": {
     "sourceHash": "cae7d57"
   },
+  "askCmdr.spendPause.adjust": "Adjust or turn off",
+  "@askCmdr.spendPause.adjust": {
+    "sourceHash": "d927764"
+  },
   "askCmdr.limit.fixed": "這是固定的上限，沒有設定可以更改。如果它礙到你，<feedback>跟我們說一聲</feedback>。",
   "@askCmdr.limit.fixed": {
     "sourceHash": "d0c4bc7"
