@@ -64,20 +64,24 @@ card, the MCP `delete` tool), so no opener reads the setting itself.
 
 - **Decision: rewrite the props, not the engine.** Off, the props open with `isPermanent: true` and, where the volume
   HAS a trash, `trashTurnedOff: true`. The dialog then hides the trash switch, offers no Background start, ignores a
-  Shift hold, and says why in one quiet line under the scan tallies (`TrashTurnedOffNote.svelte`, "The trash is turned
-  off in Settings, so the files will be deleted permanently."). A volume without a trash, an archive, or online-only
-  content keeps its own banner instead, which already says why. Why: the backend keeps both operations as they are, so
-  the dialog is the one place the mode is chosen, and the person sees it before anything goes.
+  Shift hold, and says so in its warning banner. A volume without a trash or an archive keeps its own banner instead,
+  which already says why. Why: the backend keeps both operations as they are, so the dialog is the one place the mode is
+  chosen, and the person sees it before anything goes.
+- **Online-only cloud files get the trash-off banner, not their own**: theirs offers a way back to the trash ("make
+  these available offline first") that leads nowhere while Settings has the trash off. The scan has nothing to settle
+  either, so confirm doesn't wait for the walk, and a walk hit changes nothing.
 - ❗ **It runs BEFORE the "Skip confirmation" check**, so a delete that turned permanent always asks
   (`confirmation-skip.ts` never skips a permanent one). Turning the trash off can never make a delete start unasked.
 - ❗ **Scope is the Delete command only.** Other trash users keep the trash on purpose: the rename-conflict "move the
   old one to the trash" answer, Ask Cmdr's approved trash groups (`agent/suggested_ops`), Synchronize folders (its own
   `sync.noTrashTarget`), and the open-with reaper's safety copy. Each says "trash" on its own surface, so turning them
   into a silent permanent delete would break what that surface promised.
-- **Decision: a line, not a banner.** The person chose this in Settings, so it's a reminder, not news: small
-  warning-colored text with an icon, no frame or fill, placed right under what goes. It keeps `role="alert"` and takes
-  the `delete-warning-text` id the dialog's `aria-describedby` names (a banner never shows beside it), so a screen
-  reader still hears it with the dialog.
+- **Decision: the same warning banner as every other permanent delete, naming Undo.** Why: F8 is the key that usually
+  trashes, Undo and Rollback can't restore a permanent delete, and the setting may have been turned off months ago (or
+  by someone else), so a reminder has to stand out.
+- **Turning it off asks first** (`SettingSwitch`'s `confirmChange`, in `NavigationAndFileOpsSection.svelte`): a native
+  question says deleted files can't be brought back, Undo and Rollback included. Cancel, or a question that couldn't be
+  shown, keeps the trash. Turning it back on asks nothing.
 - **`mcpSettable: false`**: an MCP client that could turn it off would make its next delete one nothing undoes (the same
   reasoning as `operationLog.enabled`).
 

@@ -60,7 +60,7 @@ pub fn delete_schema() -> Value {
             "mode": {
                 "type": "string",
                 "enum": ["trash", "delete"],
-                "description": "What the dialog opens on: trash = move to Trash; delete = permanent. Omit for the pane's default (a volume without a trash forces permanent)."
+                "description": "What the dialog opens on: trash = move to Trash; delete = permanent. Omit for the pane's default (a volume without a trash, or the trash turned off in Settings, forces permanent)."
             }
         },
         "required": ["pane"],

@@ -8,8 +8,10 @@
  * a permanent delete always asks, so turning the trash off can never make one start unasked.
  *
  * `trashTurnedOff` is set only where the volume HAS a trash: elsewhere the dialog's own
- * no-trash, archive, or online-only banner already says why the delete is permanent, and
- * the dialog's own trash-off line (`TrashTurnedOffNote.svelte`) would only repeat it.
+ * no-trash or archive banner already says why the delete is permanent. Online-only cloud
+ * content counts as having one (the opener drops `supportsTrash` for the download a trash
+ * would cost): its banner offers "make these available offline first", which gets nobody a
+ * trash while Settings has it off. The scan has nothing left to settle either.
  */
 
 import type { DeleteDialogPropsData } from './dialog-props'
@@ -17,5 +19,11 @@ import type { DeleteDialogPropsData } from './dialog-props'
 /** The props the delete confirmation opens with, given whether Delete may use the trash. */
 export function applyTrashPreference(props: DeleteDialogPropsData, usesTrash: boolean): DeleteDialogPropsData {
   if (usesTrash) return props
-  return props.supportsTrash ? { ...props, isPermanent: true, trashTurnedOff: true } : { ...props, isPermanent: true }
+  if (!props.supportsTrash && props.cloudOnlineOnly == null) return { ...props, isPermanent: true }
+  return {
+    ...props,
+    isPermanent: true,
+    trashTurnedOff: true,
+    ...(props.cloudFolderMayHoldOnlineOnly ? { cloudFolderMayHoldOnlineOnly: false } : {}),
+  }
 }

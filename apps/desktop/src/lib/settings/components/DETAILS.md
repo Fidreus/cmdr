@@ -20,7 +20,8 @@ users. A disabled row dims its children rather than itself, which keeps the note
 control's `aria-describedby` at `disabledNoteId(id)` (`settings-window.ts`, beside `settingAnchorId`) while it's
 disabled. Pick the inner control by shape:
 
-- `SettingSwitch`: the primary boolean, wrapping `lib/ui/Switch`.
+- `SettingSwitch`: the primary boolean, wrapping `lib/ui/Switch`. `confirmChange` asks before a flip is stored, for a
+  switch whose one direction can cost data (`fileOperations.useTrash`); a no puts it back.
 - `SettingCheckbox`: a boolean inside a denser layout that isn't a settings row. Settings rows don't use it: every
   on/off row is a switch, a secondary one included, so the right edge stays one kind of control.
 - `SettingSelect`: enum dropdown, wrapping `lib/ui/Select`. It owns the `allowCustom` inline-number flow and its

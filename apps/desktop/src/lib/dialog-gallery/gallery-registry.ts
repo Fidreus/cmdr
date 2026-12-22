@@ -184,7 +184,7 @@ export const DIALOG_GALLERY_ENTRIES: DialogGalleryEntry[] = [
       {
         id: 'trash-turned-off',
         label: 'Trash turned off in Settings',
-        note: 'F8 with “Use the trash” off: no toggle, no Background button, permanent only, and a line under the tallies saying why.',
+        note: 'F8 with “Use the trash” off: no toggle, no Background button, permanent only, and a warning banner saying why.',
       },
       {
         id: 'long-name',

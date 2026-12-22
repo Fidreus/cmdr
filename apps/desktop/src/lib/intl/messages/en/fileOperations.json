@@ -31,9 +31,13 @@
     "description": "Second half of the no-trash warning banner, following fileOperations.delete.noTrashWarningStrong. Tells the user the delete is permanent on this volume.",
     "screenshot": "delete-confirmation-no-trash-support.png"
   },
-  "fileOperations.delete.trashTurnedOffNote": "{platform, select, windows {The Recycle Bin is turned off in Settings, so the files will be deleted permanently.} other {The trash is turned off in Settings, so the files will be deleted permanently.}}",
-  "@fileOperations.delete.trashTurnedOffNote": {
-    "description": "One line in the delete dialog, in small warning-colored text with a warning icon, right under the size and file/folder counts of what will be deleted. Shown when the person turned off “Use the trash” in Settings (settings.fileOperations.useTrash.label), so Delete removes the items for good instead of moving them to the trash. It explains why the dialog deletes permanently. The windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “the trash” (use that OS’s localized name). “Settings” is Cmdr’s own Settings window."
+  "fileOperations.delete.trashTurnedOffWarningStrong": "{platform, select, windows {The Recycle Bin is turned off in Settings.} linuxGnome {The trash is turned off in Preferences.} linuxKde {The trash is turned off in Configure Cmdr.} other {The trash is turned off in Settings.}}",
+  "@fileOperations.delete.trashTurnedOffWarningStrong": {
+    "description": "Bold first half of the warning banner at the top of the delete dialog, followed by fileOperations.delete.trashTurnedOffWarningRest. Shown when the person turned off “Use the trash” in Settings (settings.fileOperations.useTrash.label), so Delete removes the items for good instead of moving them to the trash. The windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “the trash” (use that OS’s localized name). “Settings” is Cmdr’s own Settings window, called Preferences on GNOME (linuxGnome) and Configure Cmdr on KDE (linuxKde)."
+  },
+  "fileOperations.delete.trashTurnedOffWarningRest": "This delete is permanent: you can’t undo it or get the files back.",
+  "@fileOperations.delete.trashTurnedOffWarningRest": {
+    "description": "Second half of the warning banner in the delete dialog, following fileOperations.delete.trashTurnedOffWarningStrong. A strong warning before the person confirms: once deleted, nothing restores the files, neither the trash nor Cmdr’s Undo. “undo” is the same word as Cmdr’s Undo button."
   },
   "fileOperations.delete.s3VersionsKeptEnabled": "This bucket keeps versions, so the deleted files stay stored (and billed) as older versions until you remove them in your provider’s console.",
   "@fileOperations.delete.s3VersionsKeptEnabled": {

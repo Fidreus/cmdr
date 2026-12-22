@@ -303,12 +303,9 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - `onboarding.stepAi.table.searchWith` says `bài trình bày` for presentations where macOS and the new `presentation`
   ruling say `bài thuyết trình`. (vi)
 - Screenshots: none shows the consent-changed notice, its sidebar gate, or the spend pause card. (hu)
-- Move-into-archive and Use-the-trash batch: `fileOperations.delete.trashTurnedOffNote` points to "Settings" with only
-  `windows`/`other`, missing the `linuxGnome`/`linuxKde` branches (Preferences, Configure Cmdr) every other "in
-  Settings" pointer carries; give it those branches. (all)
-- Same batch: `captionTrash` and `settings.fileOperations.useTrash.*` share one `other` branch between macOS and Linux,
-  but nl (`prullenbak`), pt (`Lixeira`), and zh (`回收站`) name Linux's trash differently; kept the macOS word. Split
-  out a `macos` branch if Linux should read its own word. (nl, pt, zh)
+- Move-into-archive and Use-the-trash batch: `captionTrash` and `settings.fileOperations.useTrash.*` share one `other`
+  branch between macOS and Linux, but nl (`prullenbak`), pt (`Lixeira`), and zh (`回收站`) name Linux's trash
+  differently; kept the macOS word. Split out a `macos` branch if Linux should read its own word. (nl, pt, zh)
 - `settings.fileOperations.useTrash.keywords`: "the windows branch must not contain your language’s word for the
   macOS/Linux trash" can't apply where both OSes share it (cs, de, fr, ru, sv, vi); say "leave the shared word out of
   both branches" for those. (cs, de, fr, ru, sv, vi)

@@ -52,6 +52,7 @@
     import { getSettingDefinition } from '#lib/settings/index.js'
     import { createShouldShow, anyVisible } from '#lib/settings/settings-search.js'
     import { hasCapability } from '#lib/platform/index.js'
+    import { confirmDialog } from '#lib/utils/confirm-dialog.js'
 
     interface Props {
         searchQuery: string
@@ -82,6 +83,16 @@
     const operationLogEnabledDef = getSettingDefinition('operationLog.enabled') ?? defaultDef
     const operationLogMaxAgeDef = getSettingDefinition('operationLog.maxAge') ?? defaultDef
     const operationLogMaxSizeDef = getSettingDefinition('operationLog.maxSize') ?? defaultDef
+
+    /** Turning the trash off makes every later Delete one nothing undoes, so it asks first. Back on is always safe. */
+    async function confirmTrashChange(usesTrash: boolean): Promise<boolean> {
+        if (usesTrash) return true
+        return confirmDialog(
+            tString('settings.fileOperations.useTrash.turnOffConfirm'),
+            tString('settings.fileOperations.useTrash.turnOffConfirmTitle'),
+            tString('settings.fileOperations.useTrash.turnOffConfirmButton'),
+        )
+    }
 </script>
 
 <SettingsSection title={tString('settings.section.navigationAndFileOps')}>
@@ -178,7 +189,7 @@
                     description={useTrashDef.description}
                     {searchQuery}
                 >
-                    <SettingSwitch id="fileOperations.useTrash" />
+                    <SettingSwitch id="fileOperations.useTrash" confirmChange={confirmTrashChange} />
                 </SettingRow>
             {/if}
             {#if shouldShow('fileOperations.defaultConflictPolicy')}

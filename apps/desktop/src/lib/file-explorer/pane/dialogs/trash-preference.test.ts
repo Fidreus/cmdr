@@ -51,4 +51,17 @@ describe('applyTrashPreference', () => {
     expect(routed.isPermanent).toBe(true)
     expect(routed.trashTurnedOff).toBeUndefined()
   })
+
+  // Online-only content drops `supportsTrash` on a volume that HAS a trash, so its banner would answer the wrong
+  // question: it offers "make these available offline first", which gets nobody a trash while Settings has it off.
+  it('names the turned-off trash for online-only cloud files too, since their volume has one', () => {
+    const cloud = deleteProps({ isPermanent: true, supportsTrash: false, cloudOnlineOnly: 'mixed' })
+    const routed = applyTrashPreference(cloud, false)
+    expect(routed).toMatchObject({ isPermanent: true, trashTurnedOff: true })
+  })
+
+  it('lets a cloud folder’s walk change nothing: with the trash off the delete is permanent already', () => {
+    const routed = applyTrashPreference(deleteProps({ cloudFolderMayHoldOnlineOnly: true }), false)
+    expect(routed).toMatchObject({ isPermanent: true, trashTurnedOff: true, cloudFolderMayHoldOnlineOnly: false })
+  })
 })
