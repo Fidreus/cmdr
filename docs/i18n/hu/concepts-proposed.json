@@ -10,5 +10,29 @@
     "match": ["notification area", "system tray"],
     "sense": "Where a background app's icon lives while its window is closed: the macOS menu bar, the Windows notification area, the Linux system tray. Not a notification itself.",
     "distinct": ["notification", "menu"]
+  },
+  "spreadsheet": {
+    "en": "spreadsheet",
+    "match": ["spreadsheet", "spreadsheets"],
+    "sense": "A spreadsheet file (Excel, Numbers, LibreOffice Calc), whose sheet names and rows the AI may read. The file, not the app that opens it.",
+    "distinct": ["documents"]
+  },
+  "spreadsheet-sheet": {
+    "en": "sheet (of a spreadsheet)",
+    "match": ["sheet names"],
+    "sense": "One named sheet (tab) inside a spreadsheet file.",
+    "distinct": ["page", "tab", "spreadsheet"]
+  },
+  "presentation": {
+    "en": "presentation",
+    "match": ["presentation", "presentations"],
+    "sense": "A slide deck file (PowerPoint, Keynote, LibreOffice Impress).",
+    "distinct": ["documents"]
+  },
+  "cloud-ai-terms": {
+    "en": "terms (cloud AI consent)",
+    "match": ["terms are", "terms had", "terms changes"],
+    "sense": "The list of what Cmdr sends to the cloud AI service, which the person agrees to with the Allow cloud AI switch. Not the terms of service or a license.",
+    "distinct": ["license-agreement"]
   }
 }

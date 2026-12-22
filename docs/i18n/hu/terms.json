@@ -664,7 +664,10 @@
     ],
     "forms": "progress Ellenőrzés…; Checking for changes → Változások ellenőrzése; Checking for conflicts → Ütközések keresése; Re-check button → Újraellenőrzés; I've checked the key / the certificate → Ellenőriztem a kulcsot / Ellenőriztem a tanúsítványt",
     "confidence": "high",
-    "sources": "macOS Finder (BN9 „^0” tartalmának ellenőrzése); TextToSpeech VB_CHECK_AGAIN (Check Again = Újraellenőrzés)"
+    "sources": "macOS Finder (BN9 „^0” tartalmának ellenőrzése); TextToSpeech VB_CHECK_AGAIN (Check Again = Újraellenőrzés)",
+    "exceptions": {
+      "askCmdr.spendPause.noPriceNote": "English sense: “checking in” is asking the person (rákérdez), not verifying"
+    }
   },
   "checklist": {
     "chosen": "ellenőrzőlista",
@@ -1308,7 +1311,8 @@
       "le van töltve",
       "le kellene tölt",
       "töltötték le",
-      "töltötte le"
+      "töltötte le",
+      "töltötted le"
     ],
     "forms": "the folder → Letöltések; Remove download → Letöltés eltávolítása; the Downloading / Uploading cloud badge → Letöltés / Feltöltés (Finder’s own badge nouns)",
     "confidence": "high",
@@ -4168,7 +4172,11 @@
     "accept": ["frissít", "frissül"],
     "forms": "Software Update → Szoftverfrissítés; Updates until: {date} → Frissítések eddig: {date}",
     "confidence": "high",
-    "sources": "macOS (Szoftverfrissítés); ms"
+    "sources": "macOS (Szoftverfrissítés); ms",
+    "exceptions": {
+      "ai.cloudConsent.changed.documents.body": "English sense: “the only update” is a change to the consent list, not a Cmdr update",
+      "ai.cloudConsent.changed.fileFacts.body": "English sense: “the only update” is a change to the consent list, not a Cmdr update"
+    }
   },
   "usage": {
     "chosen": "felhasználás",
@@ -4976,5 +4984,41 @@
     "accept": ["mentésből kizárva", "kizárva"],
     "note": "No pile hit for nodump; describes the effect (backup tools skip it) as a -va state like the other flag names, with the style digest's excluded → kizárva. The column letter stays the fixed English N.",
     "sources": "no pile hit; excluded → kizárva per docs/i18n/hu/style.md top traps"
+  },
+  "spreadsheet": {
+    "chosen": "táblázat",
+    "accept": ["munkafüzet"],
+    "confidence": "tentative",
+    "sources": "GNOME nautilus.po Spreadsheet → Táblázat; macOS Finder KIND_FORMATTER_24_2 → Munkafüzet; Microsoft terminology: táblázatkezelő (the app)",
+    "note": "Everyday prose word. Apple's munkafüzet is a file-kind name and also means a school workbook; use it only where the text names Finder's kind."
+  },
+  "spreadsheet-sheet": {
+    "chosen": "munkalap",
+    "confidence": "high",
+    "sources": "Microsoft terminology: sheet, worksheet → munkalap",
+    "avoid": [
+      {
+        "form": "lap",
+        "why": "reserved for tab"
+      }
+    ]
+  },
+  "presentation": {
+    "chosen": "prezentáció",
+    "accept": ["bemutató"],
+    "confidence": "high",
+    "sources": "macOS AppKit and Finder: prezentáció; shipped onboarding.stepAi.table.searchWith; Microsoft and GNOME say bemutató"
+  },
+  "cloud-ai-terms": {
+    "chosen": "az elküldött adatok listája",
+    "accept": ["mit küld el a Cmdr"],
+    "confidence": "tentative",
+    "sources": "Shipped ai.cloudConsent.disclosureTitle (Amit a Cmdr elküld)",
+    "avoid": [
+      {
+        "form": "feltételek",
+        "why": "reads as the terms of service, which the app calls általános szerződési feltételek"
+      }
+    ]
   }
 }

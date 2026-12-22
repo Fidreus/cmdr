@@ -93,6 +93,10 @@ wording into `terms.json` (and `decisions.md` when the reason is worth keeping).
 - **`fileOperations.rollbackConfirm.titleSelected` → `A kijelölt elemek visszagörgetése?`**: a nominal question, so it
   matches the shortcut row `commands.operationLogRollBack.label` byte for byte (`i18n-terms`); its siblings `title` and
   `titleRest` are `te` questions (`Visszagörgeted …?`). Decide together with `titleRest` which form the family takes.
+- **`táblázat` for a spreadsheet** (`ai.cloudConsent.*`): GNOME's and the everyday word; macOS Finder says `munkafüzet`.
+- **`ai.cloudConsent.changed.*.title` → `… mert (kicsit) változott, mit küld el a Cmdr`**: avoids the legal-sounding
+  `feltételek`; does it read naturally as a heading?
+- **`askCmdr.gate.consentChanged.body` → `Légyszi`**: the only place the app uses this casual a word.
 
 ## Length
 

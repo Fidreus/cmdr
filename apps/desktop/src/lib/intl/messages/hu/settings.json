@@ -3129,9 +3129,9 @@
   "@settings.askCmdr.spendPause.label": {
     "sourceHash": "0d0fa3b"
   },
-  "settings.askCmdr.spendPause.description": "Egy válasz sok keresést futtathat. Ha átlépi ezt a becsült költséget, a Cmdr szünetelteti, és megkérdez, mielőtt többet költene. A becslés listaárakkal számol, így a gyorsítótárazás miatt a valódi költség általában alacsonyabb.",
+  "settings.askCmdr.spendPause.description": "Egy válasz sok keresést futtathat. Ha átlépi ezt a becsült költséget, a Cmdr szünetelteti, és megkérdez, mielőtt folytatná. A becslés listaárakkal számol, és a gyorsítótárazott tokenek alacsonyabb áron szerepelnek benne.",
   "@settings.askCmdr.spendPause.description": {
-    "sourceHash": "089be96"
+    "sourceHash": "b38127e"
   },
   "settings.askCmdr.spendPause.opt.never": "Soha",
   "@settings.askCmdr.spendPause.opt.never": {
