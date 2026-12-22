@@ -1038,12 +1038,20 @@ The tool re-derives nothing the viewer already ships. Per behavior, the symbol i
 - **The window**: `backend.get_lines(Line(startLine - 1), maxLines + 1)`, under a fresh cancel flag (the path's own
   is often already set by the deadline that stopped the line index; `find`'s per-hit line reads do the same). The extra line says exactly whether more
   exist, on every backend, without leaning on `total_lines`. `window_from_chunk` (pure) joins with `\n`, strips one
-  trailing `\r` per line (the backends keep it on CRLF files), cuts a line at `MAX_LINE_CHARS` (`linesCut`), stops at
-  `MAX_WINDOW_CHARS` (`truncated`), and answers a past-the-end `startLine` with an empty, un-truncated window (the
+  trailing `\r` per line (the backends keep it on CRLF files), cuts a line at `MAX_LINE_CHARS` (1,000: `linesCut`), stops
+  at `MAX_WINDOW_CHARS` (`truncated`), and answers a past-the-end `startLine` with an empty, un-truncated window (the
   exact backends clamp such a target to the last line; the shaper must not present that line as line 50). A window
   reaching the end of a file that ends in a newline ends with that `\n`, read off the last row's `ends_at_newline`
   (no empty row follows a final newline), and a chunk the private-key clean offset cut no longer counts as reaching
   it. `totalLines` counts lines as the viewer's line numbers do, so "line 812" means the same thing in both places.
+  - ❗ **The backend serves ROWS, and a line past 20,000 bytes is several** (`ViewerRow::continues`). They count as one
+    line under one line cap. **Gotcha/Why**: capping each row on its own made `maxLines: 5` on a one-line JSON export
+    five 2,000-character pieces with the gaps between them unsaid, 10,000 characters of someone's data to answer "what
+    is this file".
+  - **Reading on**: `cutAt { startLine, startChar }` is where the first cut line goes on, spelled as the two parameters
+    that read it; `startChar` past 1 lifts that line's cap to `MAX_READ_ON_CHARS` (4,000), since the model asked.
+    `nextLine` is the first line past the window, absent when the rows read end inside a long line. `startLine` counts
+    rows, as the viewer's and `find`'s do, so a `cutAt` on a one-line file can say `startLine: 2`.
 - **`find`** (`find.rs`): `file_viewer::Matcher::build(query, SearchMode { use_regex, case_sensitive })` once per call
   at param time (a `MatcherBuildError`, invalid or cross-line regex, is `INVALID_PARAMS` carrying the matcher's own
   text), shared by every path through `TextAsk::Find(Arc<Matcher>)`. Per text row: `headless::open_scan_backend`

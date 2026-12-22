@@ -3,7 +3,7 @@
 //!
 //! `read_text` opens the backend the viewer would use (`file_viewer::headless`) and either
 //! asks it for the requested lines, which `window_from_chunk` shapes into the model-facing
-//! window (lines joined with `\n`, a trailing `\r` stripped, both caps applied, every cut
+//! window (lines joined with `\n`, a trailing `\r` stripped, the caps applied, every cut
 //! named), or hands it to `find::find_hits`. Never `range_read`: that stitches a selection
 //! by UTF-16 offsets for the copy flow, and a line window needs none of it.
 
@@ -13,13 +13,23 @@ use std::sync::atomic::AtomicBool;
 use serde::Serialize;
 
 use super::find::{KeyScan, find_hits_within, prescan_for_private_key};
-use super::{MAX_LINE_CHARS, MAX_WINDOW_CHARS, ReadFailure, TextAsk, TextContent, WindowOpts};
+use super::{MAX_LINE_CHARS, MAX_READ_ON_CHARS, MAX_WINDOW_CHARS, ReadFailure, TextAsk, TextContent, WindowOpts};
 use crate::file_viewer::encoding::FileEncoding;
 use crate::file_viewer::headless::{open_scan_backend, open_text_backend};
 use crate::file_viewer::{ChunkEnd, FileViewerBackend, LineChunk, SeekTarget};
 use crate::search::format_size;
 use crate::tools::read::is_false;
 use crate::tools::sensitive::{Protected, refuse_private_key_text};
+
+/// A place in a text file, spelled as the parameters that read on from it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TextPosition {
+    /// 1-based, counted as `startLine` counts.
+    pub start_line: usize,
+    /// 1-based, in characters.
+    pub start_char: usize,
+}
 
 /// A window of lines from a text file, as the model reads it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -28,15 +38,22 @@ pub struct TextWindow {
     /// 1-based line the window starts at. Where `lineNumbersApproximate` is set, this is
     /// the backend's estimate, not the line asked for.
     pub start_line: usize,
-    /// How many lines `content` holds.
+    /// How many lines `content` holds, a cut one included.
     pub returned_lines: usize,
     /// The lines joined with `\n`. No trailing newline.
     pub content: String,
-    /// `true` when lines exist past the window, or the char cap stopped the join early.
+    /// `true` when the file goes on past the lines read, or the char cap stopped the join early.
     pub truncated: bool,
-    /// `true` when at least one line was cut at [`MAX_LINE_CHARS`]: the model must know a
-    /// minified bundle IS one line, without reading all of it.
+    /// `true` when at least one line was cut at [`MAX_LINE_CHARS`] (or [`MAX_READ_ON_CHARS`]):
+    /// the model must know a minified bundle IS one line, without reading all of it.
     pub lines_cut: bool,
+    /// Where the first cut line goes on: these two as `startLine` and `startChar` read on.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cut_at: Option<TextPosition>,
+    /// The first line past the window, as `startLine`. Absent when nothing follows, and when the
+    /// rows read ended inside one long line (then `cutAt` is the way on).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub next_line: Option<usize>,
     /// `true` when the deadline stopped the private-key pre-scan before this window's end, so
     /// the lines past `bytesScanned` were left out: they weren't checked.
     #[serde(skip_serializing_if = "is_false")]
@@ -114,7 +131,7 @@ pub(super) fn window_within(
     )?;
     refuse_private_key_text(&joined_rows(&chunk))?;
     let Some(limit) = clean_until else {
-        return Ok(window_from_chunk(&chunk, opts, MAX_WINDOW_CHARS, MAX_LINE_CHARS));
+        return Ok(window_from_chunk(&chunk, opts, WindowCaps::DEFAULT));
     };
     let fetched = chunk.rows.len();
     let kept = rows_ending_by(&chunk, limit);
@@ -124,7 +141,7 @@ pub(super) fn window_within(
         // isn't the file's final one to show.
         chunk.end = ChunkEnd::CountReached;
     }
-    let mut window = window_from_chunk(&chunk, opts, MAX_WINDOW_CHARS, MAX_LINE_CHARS);
+    let mut window = window_from_chunk(&chunk, opts, WindowCaps::DEFAULT);
     if kept < fetched {
         window.truncated = true;
     }
@@ -163,86 +180,127 @@ fn joined_rows(chunk: &LineChunk) -> String {
     text
 }
 
-/// Shape a chunk (fetched with `opts.max_lines + 1` lines) into a window. Pure.
+/// What one window may hold, in chars.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct WindowCaps {
+    /// All of it.
+    pub window: usize,
+    /// One line, from its start.
+    pub line: usize,
+    /// The first line, when `start_char` reads on in it.
+    pub read_on: usize,
+}
+
+impl WindowCaps {
+    pub(crate) const DEFAULT: Self = Self {
+        window: MAX_WINDOW_CHARS,
+        line: MAX_LINE_CHARS,
+        read_on: MAX_READ_ON_CHARS,
+    };
+}
+
+/// Shape a chunk (fetched with `opts.max_lines + 1` rows) into a window. Pure.
+///
+/// ❗ The chunk holds ROWS: a line past the viewer's segment size is several, all but the last
+/// with `continues` set. They're one line here, under one line cap, so `maxLines: 5` on a one-line
+/// file is one bounded piece of it, ❌ never five pieces stitched with the gaps unsaid.
 ///
 /// - A request past the end of the file is an empty window with `truncated: false`. The
 ///   exact backends clamp a past-the-end target to the last line, so the tell is
 ///   `total_lines` (when known) or an empty chunk.
-/// - `truncated` is set when the chunk held more lines than the window, or when the char
-///   cap stopped the join before every candidate line was emitted.
+/// - `truncated` is set when the chunk held more rows than the window (or its byte budget ended
+///   it), or when the window cap stopped the join before every candidate line was emitted.
 /// - Each line loses one trailing `\r` (the backends keep it on CRLF files; the model
-///   gains nothing from it) and is cut at `max_line_chars`, which sets `lines_cut`.
-pub(crate) fn window_from_chunk(
-    chunk: &LineChunk,
-    opts: WindowOpts,
-    max_chars: usize,
-    max_line_chars: usize,
-) -> TextWindow {
+///   gains nothing from it) and is cut at its cap, which sets `lines_cut` and `cut_at`.
+/// - `opts.start_char` skips into the first line, across its rows when it's that long.
+pub(crate) fn window_from_chunk(chunk: &LineChunk, opts: WindowOpts, caps: WindowCaps) -> TextWindow {
     let requested = opts.start_line - 1;
     let past_eof = (chunk.total_rows.is_exact() && requested >= chunk.total_rows.rows()) || chunk.rows.is_empty();
-    if past_eof {
-        return TextWindow {
-            start_line: opts.start_line,
-            returned_lines: 0,
-            content: String::new(),
-            truncated: false,
-            lines_cut: false,
-            scan_incomplete: false,
-            bytes_scanned: None,
-            bytes_scanned_human: None,
-        };
-    }
-
-    let more_lines_exist = chunk.rows.len() > opts.max_lines;
-    let candidates = &chunk.rows[..chunk.rows.len().min(opts.max_lines)];
-
-    let mut content = String::new();
-    let mut returned = 0usize;
-    let mut chars_used = 0usize;
-    let mut lines_cut = false;
-    let mut char_cap_hit = false;
-    // ❗ The separator is a newline only after a row the FILE ended. A row Cmdr broke
-    // at a segment boundary continues into the next one, so joining those two with a
-    // `\n` would hand the model a line break the file does not contain.
-    let mut separator_owed = false;
-    for row in candidates {
-        let raw = &row.text;
-        let line = raw.strip_suffix('\r').unwrap_or(raw);
-        let (line, cut) = cut_chars(line, max_line_chars);
-        let line_chars = line.chars().count();
-        let separator = usize::from(separator_owed);
-        // The separator counts too; the first line always fits (it's at most `max_line_chars`).
-        if returned > 0 && chars_used + separator + line_chars > max_chars {
-            char_cap_hit = true;
-            break;
-        }
-        if separator_owed {
-            content.push('\n');
-            chars_used += 1;
-        }
-        content.push_str(line);
-        chars_used += line_chars;
-        returned += 1;
-        lines_cut |= cut;
-        separator_owed = !row.continues;
-    }
-    // A window that reaches the end of a file ending in a newline carries that newline:
-    // no empty row follows it, so the last row's own flag is where the fact lives.
-    let reached_eof = returned == chunk.rows.len() && chunk.end == ChunkEnd::EndOfFile;
-    if reached_eof && chunk.rows.last().is_some_and(|row| row.ends_at_newline) {
-        content.push('\n');
-    }
-
-    TextWindow {
-        start_line: chunk.first_row_number + 1,
-        returned_lines: returned,
-        content,
-        truncated: more_lines_exist || char_cap_hit,
-        lines_cut,
+    let mut window = TextWindow {
+        start_line: opts.start_line,
+        returned_lines: 0,
+        content: String::new(),
+        truncated: false,
+        lines_cut: false,
+        cut_at: None,
+        next_line: None,
         scan_incomplete: false,
         bytes_scanned: None,
         bytes_scanned_human: None,
+    };
+    if past_eof {
+        return window;
     }
+    window.start_line = chunk.first_row_number + 1;
+
+    let candidates = chunk.rows.len().min(opts.max_lines);
+    let mut chars_used = 0usize;
+    let mut to_skip = opts.start_char - 1;
+    let mut line_left = if to_skip > 0 { caps.read_on } else { caps.line };
+    // Whether the row at hand goes on with the line before it, and whether that line was cut.
+    let mut continuing = false;
+    let mut line_was_cut = false;
+    let mut stopped_at = None;
+    for (index, row) in chunk.rows[..candidates].iter().enumerate() {
+        let text = row.text.strip_suffix('\r').unwrap_or(&row.text);
+        if !continuing {
+            if index > 0 {
+                line_left = caps.line;
+                to_skip = 0;
+                // The separator counts too; the first line always fits.
+                let line_chars = text.chars().take(caps.line).count();
+                if chars_used + 1 + line_chars > caps.window {
+                    stopped_at = Some(index);
+                    break;
+                }
+                window.content.push('\n');
+                chars_used += 1;
+            }
+            window.returned_lines += 1;
+            line_was_cut = false;
+        }
+        if !line_was_cut {
+            let row_chars = text.chars().count();
+            let piece_from = to_skip.min(row_chars);
+            to_skip -= piece_from;
+            let room = line_left.min(caps.window.saturating_sub(chars_used));
+            let taken = (row_chars - piece_from).min(room);
+            window.content.extend(text.chars().skip(piece_from).take(taken));
+            chars_used += taken;
+            line_left -= taken;
+            if piece_from + taken < row_chars {
+                line_was_cut = true;
+                window.lines_cut = true;
+                window.cut_at.get_or_insert(TextPosition {
+                    start_line: window.start_line + index,
+                    start_char: piece_from + taken + 1,
+                });
+            }
+        }
+        continuing = row.continues;
+    }
+
+    let consumed = stopped_at.unwrap_or(candidates);
+    window.truncated = consumed < chunk.rows.len() || chunk.end == ChunkEnd::BudgetReached;
+    if continuing && !line_was_cut {
+        // The rows ran out inside a line, so it goes on at the next row's start (or past it, when
+        // `start_char` pointed further than the rows read).
+        window.lines_cut = true;
+        window.cut_at.get_or_insert(TextPosition {
+            start_line: window.start_line + consumed,
+            start_char: to_skip + 1,
+        });
+    }
+    if !continuing && consumed < chunk.rows.len() {
+        window.next_line = Some(window.start_line + consumed);
+    }
+    // A window that reaches the end of a file ending in a newline carries that newline:
+    // no empty row follows it, so the last row's own flag is where the fact lives.
+    let reached_eof = consumed == chunk.rows.len() && chunk.end == ChunkEnd::EndOfFile && !line_was_cut;
+    if reached_eof && chunk.rows.last().is_some_and(|row| row.ends_at_newline) {
+        window.content.push('\n');
+    }
+    window
 }
 
 /// Cut `line` to `max` chars (never mid-codepoint), reporting whether it was cut.

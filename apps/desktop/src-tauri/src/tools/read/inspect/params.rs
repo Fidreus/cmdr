@@ -26,6 +26,10 @@ pub fn inspect_file_schema() -> Value {
                 "type": "integer", "minimum": 1,
                 "description": "Text: first window line (1-based, default 1)."
             },
+            "startChar": {
+                "type": "integer", "minimum": 1,
+                "description": "Text: first character within startLine, to read on in a cut line from cutAt (default 1)."
+            },
             "maxLines": {
                 "type": "integer", "minimum": 1, "maximum": MAX_MAX_LINES,
                 "description": "Text: window lines (default 200)."
@@ -60,6 +64,8 @@ pub fn inspect_file_schema() -> Value {
 pub(crate) struct WindowOpts {
     /// 1-based.
     pub start_line: usize,
+    /// 1-based, within `start_line`. Past 1 the call reads on in a line that was cut.
+    pub start_char: usize,
     pub max_lines: usize,
     /// 1-based.
     pub page_start: usize,
@@ -71,6 +77,7 @@ impl Default for WindowOpts {
     fn default() -> Self {
         Self {
             start_line: 1,
+            start_char: 1,
             max_lines: DEFAULT_MAX_LINES,
             page_start: 1,
             max_pages: DEFAULT_MAX_PAGES,
@@ -155,6 +162,12 @@ pub(super) fn parse_params(params: &Value) -> Result<Params, ToolError> {
                 ToolError::invalid_params("'startLine' must be a positive integer (lines are 1-based)")
             })?,
         };
+    let start_char = match params.get("startChar") {
+        None | Some(Value::Null) => 1,
+        Some(v) => v.as_u64().filter(|n| *n >= 1).map(|n| n as usize).ok_or_else(|| {
+            ToolError::invalid_params("'startChar' must be a positive integer (characters are 1-based)")
+        })?,
+    };
     let max_lines = match params.get("maxLines") {
         None | Some(Value::Null) => DEFAULT_MAX_LINES,
         Some(v) => v
@@ -182,6 +195,7 @@ pub(super) fn parse_params(params: &Value) -> Result<Params, ToolError> {
         Some(matcher) => TextAsk::Find(matcher),
         None => TextAsk::Window(WindowOpts {
             start_line,
+            start_char,
             max_lines,
             page_start,
             max_pages,

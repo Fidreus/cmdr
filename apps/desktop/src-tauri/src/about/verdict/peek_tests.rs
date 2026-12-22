@@ -180,3 +180,17 @@ fn the_window_drops_text_hidden_in_invisible_characters() {
     let (text, _) = cap(&format!("Dear team,{hidden}\nsee\u{200B}\u{00AD} you"));
     assert_eq!(text, "Dear team,\nsee you");
 }
+
+/// A minified file is one line: the look keeps its start and says more follows.
+#[tokio::test]
+async fn a_cut_one_line_file_says_more_follows() {
+    let dir = TestDir::new("about-peek-one-line");
+    let path = dir.as_ref().join("export.json");
+    std::fs::write(&path, "x".repeat(1_500)).expect("write the file");
+    let (_, peek) = look(&path_of(&path), inspect_reader(), BUDGET).await;
+    let Some(Peek::FirstLines { text, more }) = peek else {
+        panic!("a text file has first lines")
+    };
+    assert!(text.len() < 1_500);
+    assert!(more);
+}

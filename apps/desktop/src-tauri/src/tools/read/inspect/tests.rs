@@ -9,7 +9,7 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use super::runner::{Passes, RunnerConfig, run_paths};
-use super::text::window_from_chunk;
+use super::text::{TextPosition, WindowCaps, window_from_chunk};
 use super::*;
 use crate::file_viewer::LineChunk;
 use crate::test_support::TestDir;
@@ -20,6 +20,15 @@ fn opts(start_line: usize, max_lines: usize) -> WindowOpts {
         start_line,
         max_lines,
         ..WindowOpts::default()
+    }
+}
+
+/// Caps of `window` chars in all and `line` per line, reading on included.
+fn caps(window: usize, line: usize) -> WindowCaps {
+    WindowCaps {
+        window,
+        line,
+        read_on: line,
     }
 }
 
@@ -138,6 +147,9 @@ fn params_default_the_window_and_cap_max_lines() {
         parse_params(&json!({ "paths": ["/x"], "startLine": 0 })).is_err(),
         "lines are 1-based"
     );
+    let p = parse_params(&json!({ "paths": ["/x"], "startLine": 1, "startChar": 1_001 })).unwrap();
+    assert!(matches!(p.ask, TextAsk::Window(w) if (w.start_line, w.start_char) == (1, 1_001)));
+    assert!(parse_params(&json!({ "paths": ["/x"], "startChar": 0 })).is_err());
     assert!(parse_params(&json!({ "paths": ["/x"], "maxLines": 0 })).is_err());
     assert!(parse_params(&json!({ "paths": ["/x"], "maxLines": "ten" })).is_err());
 }
@@ -300,14 +312,14 @@ fn an_ok_row_carries_spoken_size_and_date_beside_the_raw_values() {
 
 #[test]
 fn window_joins_lines_and_strips_a_trailing_cr_per_line() {
-    let lf = window_from_chunk(&chunk(&["a", "b", "c"], 0, Some(3)), opts(1, 3), 100, 100);
+    let lf = window_from_chunk(&chunk(&["a", "b", "c"], 0, Some(3)), opts(1, 3), caps(100, 100));
     assert_eq!(lf.content, "a\nb\nc");
     assert_eq!(
         (lf.start_line, lf.returned_lines, lf.truncated, lf.lines_cut),
         (1, 3, false, false)
     );
 
-    let crlf = window_from_chunk(&chunk(&["a\r", "b\r", "c"], 0, Some(3)), opts(1, 3), 100, 100);
+    let crlf = window_from_chunk(&chunk(&["a\r", "b\r", "c"], 0, Some(3)), opts(1, 3), caps(100, 100));
     assert_eq!(
         crlf.content, "a\nb\nc",
         "the backends keep \\r on CRLF files; the model shouldn't see it"
@@ -317,10 +329,10 @@ fn window_joins_lines_and_strips_a_trailing_cr_per_line() {
 #[test]
 fn window_reports_more_lines_exactly_via_the_extra_fetched_line() {
     // The shaper is handed `max_lines + 1` lines: a full extra line means more exist.
-    let more = window_from_chunk(&chunk(&["a", "b", "c"], 0, None), opts(1, 2), 100, 100);
+    let more = window_from_chunk(&chunk(&["a", "b", "c"], 0, None), opts(1, 2), caps(100, 100));
     assert_eq!(more.content, "a\nb");
     assert!(more.truncated);
-    let last = window_from_chunk(&chunk(&["b", "c"], 1, Some(3)), opts(2, 2), 100, 100);
+    let last = window_from_chunk(&chunk(&["b", "c"], 1, Some(3)), opts(2, 2), caps(100, 100));
     assert_eq!(last.content, "b\nc");
     assert_eq!(last.start_line, 2);
     assert!(!last.truncated, "the tail of the file is not truncated");
@@ -330,19 +342,19 @@ fn window_reports_more_lines_exactly_via_the_extra_fetched_line() {
 fn window_past_eof_is_empty_and_not_truncated() {
     // Exact backends clamp a past-the-end target to the last line; the shaper must not
     // present that last line as line 50.
-    let clamped = window_from_chunk(&chunk(&["last"], 2, Some(3)), opts(50, 10), 100, 100);
+    let clamped = window_from_chunk(&chunk(&["last"], 2, Some(3)), opts(50, 10), caps(100, 100));
     assert_eq!(clamped.returned_lines, 0);
     assert_eq!(clamped.content, "");
     assert_eq!(clamped.start_line, 50);
     assert!(!clamped.truncated);
     // The ByteSeek fallback has no total; an empty chunk is its EOF.
-    let empty = window_from_chunk(&chunk(&[], 0, None), opts(50, 10), 100, 100);
+    let empty = window_from_chunk(&chunk(&[], 0, None), opts(50, 10), caps(100, 100));
     assert_eq!((empty.returned_lines, empty.truncated), (0, false));
 }
 
 #[test]
 fn window_char_cap_stops_the_join_and_flags_truncation() {
-    let w = window_from_chunk(&chunk(&["aaaa", "bbbb", "cccc"], 0, Some(3)), opts(1, 3), 9, 100);
+    let w = window_from_chunk(&chunk(&["aaaa", "bbbb", "cccc"], 0, Some(3)), opts(1, 3), caps(9, 100));
     assert_eq!(w.content, "aaaa\nbbbb", "4 + 1 + 4 = 9 fits; the next line would not");
     assert_eq!(w.returned_lines, 2);
     assert!(w.truncated);
@@ -352,12 +364,7 @@ fn window_char_cap_stops_the_join_and_flags_truncation() {
 #[test]
 fn window_cuts_a_huge_line_at_the_line_cap_and_says_so() {
     let long = "x".repeat(5_000);
-    let w = window_from_chunk(
-        &chunk(&[&long, "short"], 0, Some(2)),
-        opts(1, 2),
-        MAX_WINDOW_CHARS,
-        MAX_LINE_CHARS,
-    );
+    let w = window_from_chunk(&chunk(&[&long, "short"], 0, Some(2)), opts(1, 2), WindowCaps::DEFAULT);
     assert!(
         w.lines_cut,
         "a minified bundle is one line; the model must know it was cut"
@@ -368,7 +375,7 @@ fn window_cuts_a_huge_line_at_the_line_cap_and_says_so() {
 
     // Cuts fall on char boundaries, never inside a codepoint.
     let emoji = "😀".repeat(10);
-    let w = window_from_chunk(&chunk(&[&emoji], 0, Some(1)), opts(1, 1), 100, 3);
+    let w = window_from_chunk(&chunk(&[&emoji], 0, Some(1)), opts(1, 1), caps(100, 3));
     assert_eq!(w.content, "😀😀😀");
     assert!(w.lines_cut);
 }
@@ -447,6 +454,109 @@ fn a_nine_megabyte_file_reads_from_the_requested_line_and_the_last_page_is_not_t
         (0, false)
     );
     assert_eq!(window_of(&text).start_line, lines + 5);
+}
+
+/// One line of minified JSON, `records` records of 40 bytes each: 5,000 of them span ten of
+/// the viewer's rows.
+fn minified_json(records: usize) -> String {
+    let body: Vec<String> = (0..records)
+        .map(|n| format!("{{\"id\":{n:06},\"name\":\"test_user_{n:06}\"}}"))
+        .collect();
+    format!("[{}]", body.join(","))
+}
+
+#[test]
+fn a_few_lines_of_a_one_line_file_are_one_bounded_piece_of_it() {
+    let dir = TestDir::new("inspect_one_line");
+    let body = minified_json(5_000);
+    let path = dir.join("export.json");
+    std::fs::write(&path, &body).unwrap();
+
+    let text = text_of(&inspect_with(&path, opts(1, 5), &AtomicBool::new(false))).clone();
+    let window = window_of(&text);
+    assert!(window.content.chars().count() <= 1_000, "{}", window.content.len());
+    assert!(
+        body.starts_with(&window.content),
+        "one piece, with no gap stitched over"
+    );
+    assert_eq!(window.returned_lines, 1, "it IS one line");
+    assert!(window.lines_cut && window.truncated);
+
+    // Following `cutAt` reads the whole file, in order, with nothing dropped or repeated.
+    let mut read = window.content.clone();
+    let mut at = window.cut_at;
+    let mut calls = 1;
+    while let Some(TextPosition { start_line, start_char }) = at {
+        let ask = WindowOpts {
+            start_char,
+            ..opts(start_line, 1)
+        };
+        let text = text_of(&inspect_with(&path, ask, &AtomicBool::new(false))).clone();
+        let window = window_of(&text);
+        assert!(window.content.chars().count() <= MAX_READ_ON_CHARS);
+        read.push_str(&window.content);
+        at = window.cut_at;
+        calls += 1;
+        assert!(calls < 200, "reading on has to make progress");
+    }
+    assert!(read == body, "{} of {} bytes", read.len(), body.len());
+}
+
+#[test]
+fn a_cut_line_names_where_it_goes_on_and_the_window_names_its_next_line() {
+    let chunk = chunk(&["aaaaaa", "bb", "cc"], 0, Some(3));
+    let w = window_from_chunk(&chunk, opts(1, 2), caps(100, 4));
+    assert_eq!(w.content, "aaaa\nbb");
+    let on = TextPosition {
+        start_line: 1,
+        start_char: 5,
+    };
+    assert_eq!((w.lines_cut, w.cut_at, w.next_line), (true, Some(on), Some(3)));
+
+    // Read on from there: the rest of that line, then the lines after it as usual.
+    let ask = WindowOpts {
+        start_char: 5,
+        ..opts(1, 2)
+    };
+    let w = window_from_chunk(&chunk, ask, caps(100, 4));
+    assert_eq!(w.content, "aa\nbb");
+    assert_eq!((w.lines_cut, w.cut_at, w.next_line), (false, None, Some(3)));
+
+    // The window cap names the line it stopped before.
+    let w = window_from_chunk(&chunk, opts(1, 3), caps(7, 4));
+    assert_eq!(
+        (w.content.as_str(), w.truncated, w.next_line),
+        ("aaaa\nbb", true, Some(3))
+    );
+}
+
+#[test]
+fn rows_of_one_long_line_share_one_line_cap_and_start_char_reaches_across_them() {
+    let rows = [("abcd", true), ("efgh", true), ("ij", false), ("next", false)];
+    let chunk = rows_chunk(&rows, 0, Some(4));
+    let w = window_from_chunk(&chunk, opts(1, 4), caps(100, 6));
+    assert_eq!((w.content.as_str(), w.returned_lines), ("abcdef\nnext", 2));
+    let on = TextPosition {
+        start_line: 2,
+        start_char: 3,
+    };
+    assert_eq!(w.cut_at, Some(on));
+
+    let ask = WindowOpts {
+        start_char: 6,
+        ..opts(1, 4)
+    };
+    let w = window_from_chunk(&chunk, ask, caps(100, 6));
+    assert_eq!((w.content.as_str(), w.cut_at), ("fghij\nnext", None));
+
+    // Rows running out inside the line: it goes on at the next one.
+    let w = window_from_chunk(&chunk, opts(1, 1), caps(100, 6));
+    let on = TextPosition {
+        start_line: 2,
+        start_char: 1,
+    };
+    assert_eq!((w.content.as_str(), w.lines_cut, w.cut_at), ("abcd", true, Some(on)));
+    assert_eq!((w.truncated, w.next_line), (true, None));
 }
 
 // ── Statuses ──────────────────────────────────────────────────────────────────
@@ -598,6 +708,8 @@ async fn a_read_that_honours_the_cancel_flag_hands_back_its_partial_row() {
                     content: String::new(),
                     truncated: false,
                     lines_cut: false,
+                    cut_at: None,
+                    next_line: None,
                     scan_incomplete: false,
                     bytes_scanned: None,
                     bytes_scanned_human: None,
@@ -654,6 +766,8 @@ fn dense_row(index: usize) -> FileRow {
                 content: "y".repeat(MAX_WINDOW_CHARS),
                 truncated: true,
                 lines_cut: false,
+                cut_at: None,
+                next_line: None,
                 scan_incomplete: false,
                 bytes_scanned: None,
                 bytes_scanned_human: None,

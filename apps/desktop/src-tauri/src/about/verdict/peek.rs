@@ -74,6 +74,7 @@ pub(crate) enum Peek {
 fn ask() -> TextAsk {
     TextAsk::Window(WindowOpts {
         start_line: 1,
+        start_char: 1,
         max_lines: PEEK_LINES,
         page_start: 1,
         max_pages: 1,
@@ -134,7 +135,7 @@ pub(crate) fn shape(row: FileRow) -> (VerdictContents, Option<Peek>) {
                     VerdictContents::FirstLines,
                     Some(Peek::FirstLines {
                         text,
-                        more: cut || window.truncated,
+                        more: cut || window.truncated || window.lines_cut,
                     }),
                 )
             }

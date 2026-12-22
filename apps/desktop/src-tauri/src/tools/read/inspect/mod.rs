@@ -5,7 +5,8 @@
 //! say the file is (the viewer's classifier, never the extension alone), and a typed
 //! `content` per kind:
 //!
-//! - **text**: a line window (`startLine` + `maxLines`, capped in chars) read through the
+//! - **text**: a line window (`startLine` + `maxLines`, capped in chars per line and in
+//!   all; `startChar` reads on in a line that was cut) read through the
 //!   viewer's own line backends and encoding detection, so a UTF-16 or Windows-1252 file
 //!   reads as text, exactly as the viewer shows it. Every cut is named. With `find`, the
 //!   matching lines take the window's place (`find.rs`), found with the viewer's search.
@@ -117,7 +118,7 @@ pub use photo_dates::{DateSource, DayCount, PhotoDates, PhotoEntry, StopReason, 
 pub use place::InspectRow;
 use place::{PlacedRows, needs_facts, place_rows, registry_owner};
 use runner::{InspectFn, RunnerConfig};
-pub use text::TextWindow;
+pub use text::{TextPosition, TextWindow};
 
 /// The most paths one call accepts; over it is `INVALID_PARAMS`, never a silent cut
 /// (mirrors `image_facts::MAX_PATHS`). The answer's SIZE is bounded separately, by
@@ -131,9 +132,13 @@ const MAX_MAX_LINES: usize = 2_000;
 /// The most text one row returns, in chars, whatever the line count. The outer
 /// `fit_to_result_budget` still decides how many rows fit.
 pub(crate) const MAX_WINDOW_CHARS: usize = 16_000;
-/// A single line longer than this is cut and the row says so (`linesCut`). A minified
-/// bundle is one line of 4 MB; the model needs to know it IS one line, not read it.
-pub(crate) const MAX_LINE_CHARS: usize = 2_000;
+/// A single line longer than this is cut and the row says so (`linesCut`, `cutAt`). A minified
+/// bundle or a data export is one line of 4 MB; its first 1,000 chars say what it is, and
+/// whatever personal data the rest holds stays home until the model asks to read on. A prose
+/// paragraph kept on one line almost always fits.
+pub(crate) const MAX_LINE_CHARS: usize = 1_000;
+/// How much of a line one call reads when the model reads on in it (`startChar`).
+pub(crate) const MAX_READ_ON_CHARS: usize = 4_000;
 /// Bytes read once from the head: 64 KB is what `encoding::detect_from_head` wants, and
 /// the classifier takes the first [`CLASSIFY_HEAD_LEN`] of the same buffer.
 const HEAD_LEN: usize = 64 * 1024;

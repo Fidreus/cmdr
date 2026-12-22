@@ -2173,6 +2173,11 @@
             "minimum": 1,
             "description": "Text: first window line (1-based, default 1)."
           },
+          "startChar": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Text: first character within startLine, to read on in a cut line from cutAt (default 1)."
+          },
           "maxLines": {
             "type": "integer",
             "minimum": 1,

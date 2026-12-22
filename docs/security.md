@@ -515,7 +515,7 @@ Ask Cmdr is the widest of these, so the rest of this section is its detail. Ask 
   (`apps/desktop/src-tauri/src/tools/read/inspect/`), for up to 200 paths per call, each row typed by what the bytes
   really are. What egresses, per kind:
   - text (any encoding the viewer decodes): a window of lines (`startLine` + `maxLines`, default 200, at most 2,000;
-    16,000 characters per row, 2,000 per line);
+    16,000 characters per row, 1,000 per line, or 4,000 of one line when the model reads on in it with `startChar`);
   - PDF: the text of the requested pages (default three, at most 20 per call, 8,000 characters a page under the row's
     16,000) plus the Info dictionary's title and author. A contract's pages are the contract;
   - archive: the entry names, sizes, and dates of one directory level (up to 200), never the entries' bytes; with

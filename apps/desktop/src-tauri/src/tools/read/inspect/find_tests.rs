@@ -248,6 +248,23 @@ fn a_corpus_past_the_viewers_match_cap_reports_matches_capped() {
     );
 }
 
+#[test]
+fn a_find_over_a_one_line_file_is_bounded_like_a_window() {
+    let dir = TestDir::new("find_one_line");
+    // 100 of the viewer's rows, each holding matches.
+    let record = format!("{{\"name\":\"needle\",\"notes\":\"{}\"}},", "x".repeat(4_000));
+    let path = write(&dir, "export.json", &record.repeat(500));
+    let hits = hits_of(&find_in(&path, &literal("needle"))).clone();
+    assert_eq!(hits.lines.len(), MAX_FIND_LINES);
+    assert!(
+        hits.lines
+            .iter()
+            .all(|l| l.text.chars().count() <= FIND_SNIPPET_CHARS + 2)
+    );
+    let total: usize = hits.lines.iter().map(|l| l.text.chars().count()).sum();
+    assert!(total <= MAX_WINDOW_CHARS, "{total}");
+}
+
 // ── The snippet ───────────────────────────────────────────────────────────────
 
 #[test]
