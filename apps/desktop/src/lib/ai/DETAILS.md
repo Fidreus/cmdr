@@ -27,6 +27,13 @@ render the switch and say why a feature is quiet.
   material change to `ai.cloudConsent.*` needs a `CLOUD_AI_CONSENT_VERSION` bump in the backend. "Tell me about this"
   renders its lines from `about-this-disclosure.ts`, a `Record` over the backend's `AboutDisclosure` token, so a new
   kind of fact its projection sends fails the typecheck until it has a line.
+- **The "terms changed" notice.** `cloudConsentState.changed` mirrors the backend's `CloudAiConsentStatus.changed`: what
+  changed since an acceptance that a new version outdated. The switch component shows the matching words
+  (`cloud-consent-changes.ts`) in an info `SectionCard` above the switch, inside the anchor, so deep links land with it
+  in view. The switch's `aria-describedby` points at its title and text: people arrive to a notice already on screen,
+  which a live region wouldn't announce. It goes when they turn the switch on, or turn cloud AI down (either clears the
+  outdated record). Which version gets which notice, and the rule that each bump ships one:
+  `src-tauri/src/ai/DETAILS.md` § Cloud AI consent.
 - **Only the user's click grants consent.** `acceptCloudConsent` may be imported by `AiCloudConsentToggle.svelte` alone
   (the one switch Settings and onboarding share); `cloud-consent-call-sites.test.ts` scans `src/` and fails on any other
   importer. MCP can't reach the record at all (it lives in `main.db`, behind commands no MCP tool calls).

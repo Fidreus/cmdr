@@ -176,8 +176,23 @@ Cmdr off, so it carries its own "contents stay home" line.
   disclosure copy changes materially (widening what any feature sends is exactly that), so everyone re-consents. A
   stale record reads exactly like no record (`a_consent_from_before_spreadsheets_is_stale_until_accepted_again`): the switch shows
   off, the Ask Cmdr rail shows its cloud-off gate, search and select by description answer the "Cloud AI is off"
-  toast, and folder suggestions and Cmdr's own conversations stop quietly. Nothing says the copy changed: the status
-  carries `accepted_version`, which no surface reads yet.
+  toast, and folder suggestions and Cmdr's own conversations stop quietly.
+- **Every consent change ships with a short notice** saying exactly what changed since the version the person agreed to,
+  because otherwise their switch is off for no visible reason. It says it's the only change only if that's true for that
+  person, so look at every earlier version again at each bump: people skip versions, and "the only update" for someone
+  one version back can be untrue for someone two back.
+  - `change_since` (`cloud_consent.rs`) is the one place that maps an accepted version to a `CloudAiConsentChange`.
+    Its arms name both the accepted and the current version, so a bump matches none, and
+    `every_earlier_version_is_told_what_changed` fails until each has an answer. The words are a `Record` over that
+    enum (`apps/desktop/src/lib/ai/cloud-consent-changes.ts`).
+  - What each version added: 2 (0.59.0) Cmdr's own state, settings, and logs, and what Ask Cmdr can do; 3 (0.62.0) facts
+    about files and "Tell me about this"; 4 spreadsheets and office documents. Version 1 shipped in 0.47.0 and stays on
+    record for anyone who hasn't answered since, so it gets the `Several` notice, which claims no "only".
+  - `CloudAiConsentStatus.changed` carries it, and only when the bump is why cloud AI is off: `None` with no record
+    (never agreed, or turned off, which deletes it), under a held "no", under a policy that rules out every cloud host,
+    and for a newer build's record. Both surfaces render on Cloud only, so local AI never sees it.
+  - It shows above the switch, where every "cloud AI is off" link lands, and the Ask Cmdr rail's gate points there.
+    How to word it: `docs/style-guide.md` § Writing.
 - **Covered, not built.** The copy says what Cmdr MAY send, and version 4 names one kind no code reads yet: the text of
   office documents (Word files, presentations, and similar), for both Ask Cmdr and "Tell me about this". Named early so
   building it needs no second round of asking. ❌ Don't describe it as a feature anywhere until it exists. Building it

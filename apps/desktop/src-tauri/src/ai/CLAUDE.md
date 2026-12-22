@@ -22,7 +22,9 @@ and the test-only `smoke_providers.rs` sit beside it. Per-file detail: DETAILS.m
 
 - **Every LLM backend comes from `resolve_backend(app)` (managed policy, then cloud consent)**, and every request
   re-asks the policy (`check_managed_policy`): a backend outlives its resolution. `AiBackend::remote` stays
-  `pub(in crate::ai)`. Bump `CLOUD_AI_CONSENT_VERSION` on a material copy change. DETAILS.md § Managed policy.
+  `pub(in crate::ai)`. DETAILS.md § Managed policy.
+- **Bump `CLOUD_AI_CONSENT_VERSION` on a material copy change, with a notice of exactly what changed** since the
+  version each person agreed to (`change_since`). DETAILS.md § Cloud AI consent.
 - **Only local AI requires Apple Silicon (and macOS 14+).** Gate only local paths (`start_ai_server`,
   `start_ai_download`, `begin_start`, `compute_ai_status`'s `Offer`) on `is_local_ai_supported()`: cloud AI runs on Intel.
 - **Unknown model names fall onto OpenAI chat-completions** (`remote_model_iden`), never `genai`'s default Ollama
@@ -37,11 +39,11 @@ and the test-only `smoke_providers.rs` sit beside it. Per-file detail: DETAILS.m
 - **A model id lives in `smoke_providers.rs` only**; refresh pins there (recipe in its header).
 - **A red `gemini-smoke` means the model is gone; a WARN means Google flaked.** ❌ Never quiet a warn by loosening it.
 - **Classify a provider failure by status and headers, never its sentence.** `map_genai_error` must cover BOTH
-  `genai` shapes: `Web{Adapter,Model}Call` AND the `WebStream` boxing an `HttpError`. Missing the stream one makes
-  every streaming failure a `ServerError` (the agent's path).
+  `genai` shapes: `Web{Adapter,Model}Call` AND the `WebStream` boxing an `HttpError`. Miss the stream one and
+  every streaming failure is a `ServerError`.
 - **`genai` needs `base_url` ending in `/`**, or `Url::join` drops the last segment (a 404). `build_client` appends it.
-- **Spawn + `child_pid` assignment stay synchronous inside the MANAGER lock** (`spawn_and_track_server`): an async
-  spawn orphans llama-servers. Keep `wait_for_server_health`'s stop on timeout or early death.
+- **Spawn + `child_pid` assignment stay synchronous inside the MANAGER lock** (`spawn_and_track_server`): async
+  orphans llama-servers. Keep `wait_for_server_health`'s stops.
 - **Every local request holds a `LocalLease`** (`on_demand`) to its end, a stream's too, or an idle unload cuts it
   short. Internal stops use `server::stop_server`: the `stop_ai_server` command is the sticky Stop. DETAILS.md § Idle unload.
 - **Two install flags both required** (`installed` AND size-verified `model_download_complete`), so a truncated
@@ -50,6 +52,6 @@ and the test-only `smoke_providers.rs` sit beside it. Per-file detail: DETAILS.m
   not `tokio::spawn`: both may run before tokio is ready.
 - **Cancellation needs the explicit `cancel_folder_suggestions` command** + `CancellationToken`, never `Channel::send`
   failure: `send` succeeds silently after the JS handler is GC'd, so the backend streams on past dialog close.
-- **A failed suggestion stream ends in `Failed`**, never `Err` (suggestions are optional).
+- **A failed suggestion stream ends in `Failed`**, never `Err`.
 
-Architecture, flows, and decisions: `DETAILS.md`. Read it before any non-trivial work here.
+Depth: `DETAILS.md`. Read it before any non-trivial work here.

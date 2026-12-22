@@ -10,10 +10,13 @@
 
   The copy is human-reviewed (principle 4) and versioned: a material change to the
   `ai.cloudConsent.*` text needs a `CLOUD_AI_CONSENT_VERSION` bump in the backend
-  (`src-tauri/src/ai/cloud_consent.rs`).
+  (`src-tauri/src/ai/cloud_consent.rs`), and a notice for the people it turns cloud AI off for
+  (`cloud-consent-changes.ts`), shown here above the switch until they turn it on or down.
 -->
 <script lang="ts">
     import type { Snippet } from 'svelte'
+    import Icon from '#lib/ui/Icon.svelte'
+    import SectionCard from '#lib/ui/SectionCard.svelte'
     import Switch from '#lib/ui/Switch.svelte'
     import Trans from '#lib/intl/Trans.svelte'
     import { tString } from '#lib/intl/messages.svelte.js'
@@ -26,6 +29,7 @@
         CLOUD_CONSENT_ANCHOR,
     } from './cloud-consent.svelte'
     import { ABOUT_THIS_LINES } from './about-this-disclosure'
+    import { CLOUD_CONSENT_CHANGES } from './cloud-consent-changes'
 
     interface Props {
         /** Stamps the DOM id deep links scroll to. Off in onboarding, which has no deep links. */
@@ -42,6 +46,12 @@
     // The organization rules out every cloud host: the switch is locked off, with the reason in view.
     const managed = $derived(cloudConsentState.managed)
     const managedNoteId = $derived(anchor ? 'settings-ai-cloud-consent-managed' : 'onboarding-ai-cloud-consent-managed')
+    // A new version of the list is why cloud AI is off: say what changed since the one they agreed to.
+    const changed = $derived(cloudConsentState.changed ? CLOUD_CONSENT_CHANGES[cloudConsentState.changed] : null)
+    const changedNoteId = $derived(anchor ? 'settings-ai-cloud-consent-changed' : 'onboarding-ai-cloud-consent-changed')
+    const switchDescribedBy = $derived(
+        managed ? managedNoteId : changed ? `${changedNoteId}-title ${changedNoteId}-body` : undefined,
+    )
     // Follows the store; the switch writes it on a click. The handler below resyncs after
     // every attempt: a refused write leaves `accepted` unchanged, so the derivation wouldn't
     // re-run to flip the switch back.
@@ -81,6 +91,21 @@
 {#snippet b(children: Snippet)}<strong>{@render children()}</strong>{/snippet}
 
 <div class="cloud-consent" id={anchor ? CLOUD_CONSENT_ANCHOR : undefined}>
+    <!-- First, so a link that lands on the anchor shows it. The switch's `aria-describedby` reads
+         it out: people arrive to a notice already there, which a live region wouldn't announce. -->
+    {#if changed}
+        <div class="consent-changed" data-test="cloud-consent-changed">
+            <SectionCard tone="info">
+                <div class="changed-row">
+                    <span class="changed-glyph"><Icon name="info" size={16} aria-hidden="true" /></span>
+                    <div>
+                        <p class="changed-title type-small-heading" id="{changedNoteId}-title">{tString(changed.title)}</p>
+                        <p class="changed-body type-small" id="{changedNoteId}-body">{tString(changed.body)}</p>
+                    </div>
+                </div>
+            </SectionCard>
+        </div>
+    {/if}
     <div class="consent-row">
         <div class="consent-text">
             <span class="type-field-label">{tString('ai.cloudConsent.label')}</span>
@@ -95,7 +120,7 @@
             bind:checked
             disabled={busy || cloudConsentState.accepted === null || managed !== null}
             ariaLabel={tString('ai.cloudConsent.label')}
-            ariaDescribedBy={managed ? managedNoteId : undefined}
+            ariaDescribedBy={switchDescribedBy}
             onCheckedChange={(next: boolean) => void onCheckedChange(next)}
             data-test="cloud-ai-consent"
         />
@@ -159,6 +184,36 @@
 <style>
     .cloud-consent {
         padding: var(--spacing-sm) 0;
+    }
+
+    .consent-changed {
+        margin-bottom: var(--spacing-md);
+    }
+
+    /* The notice sits inside another card, so it takes less room than one of its own. */
+    .consent-changed :global(.section-card) {
+        padding: var(--spacing-md);
+    }
+
+    .changed-row {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--spacing-sm);
+    }
+
+    .changed-glyph {
+        display: flex;
+        color: var(--color-text-secondary);
+    }
+
+    .changed-title {
+        margin: 0 0 var(--spacing-xxs);
+    }
+
+    .changed-body {
+        margin: 0;
+        color: var(--color-text-primary);
+        line-height: var(--font-line-height-prose);
     }
 
     .consent-row {

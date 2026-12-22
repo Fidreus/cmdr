@@ -96,6 +96,7 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
       acceptedVersion: stubs.consent.accepted ? 1 : null,
       acceptedAt: stubs.consent.accepted ? 1_760_000_000 : null,
       managed: stubs.managedConsent,
+      changed: null,
     }),
   ),
   acceptCloudAiConsent: vi.fn(() => {

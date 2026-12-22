@@ -1080,10 +1080,11 @@ backend's slot status does that (`ask_cmdr_slot_status` reads `test_mode::ask_cm
 - **Two gates** (`ask-cmdr-gate.svelte.ts` + `AskCmdrGate.svelte`). `railGate({ enabled, provider, cloudConsent })`, in
   order: `askCmdr.enabled` off → `off` (a "Turn on Ask Cmdr" button that sets the setting); Cloud with consent unknown →
   `loading` (the rail renders nothing, so nothing flashes); Cloud without consent → `cloudOff` (an "Open AI settings"
-  button to the Allow cloud AI switch, `openCloudConsentSettings('ask-cmdr-cloud-gate')`); otherwise `chat`. Local and
-  "off" need no consent (nothing leaves the Mac; the provider notice below says when no provider is set up). The rail
-  reads both settings reactively and `cloudConsentState` from `#lib/ai/cloud-consent.svelte.ts` (`lib/ai/DETAILS.md` §
-  Cloud AI consent owns consent itself).
+  button to the Allow cloud AI switch, `openCloudConsentSettings('ask-cmdr-cloud-gate')`), worded as "consent to slight
+  changes" when `cloudConsentState.changed` says a new consent version is why; otherwise `chat`. Local and "off" need no
+  consent (nothing leaves the Mac; the provider notice below says when no provider is set up). The rail reads both
+  settings reactively and `cloudConsentState` from `#lib/ai/cloud-consent.svelte.ts` (`lib/ai/DETAILS.md` § Cloud AI
+  consent owns consent itself).
   - `openRail` awaits `refreshRailGate()` and bootstraps history only when the gate reads `chat`; when a gate opens
     later with the rail up, the rail calls `ensureThreadLoaded()` on the transition.
   - The backend enforces both gates on every send, before a thread exists (`AskCmdrOff` / `NoCloudConsent` refusals). A

@@ -25,7 +25,8 @@ No circular dependency: `ai-state.svelte.ts` never imports from the sync or cont
 
 - **Only the Allow cloud AI switch's click grants cloud consent.** `acceptCloudConsent` is imported by
   `AiCloudConsentToggle.svelte` alone (`cloud-consent-call-sites.test.ts`). Every gate reads `cloudAiBlocked(provider)`,
-  where "not known yet" counts as blocked; every "no" goes through `declineCloudConsent` (retry, then hold).
+  where "not known yet" counts as blocked; every "no" goes through `declineCloudConsent` (retry, then hold). Consent
+  changes need a notice (`cloud-consent-changes.ts`).
 - **Copy lives in the `ai.*` catalog**, resolved via `t()`/`tString()`; don't hardcode user-facing strings
   (`cmdr/no-raw-user-facing-string` is enforced on `lib/ai/` AND the cloud/local AI settings sections). See `DETAILS.md`
   § i18n.

@@ -10654,6 +10654,23 @@ export type CloseFileViewer = {
 }
 
 /**
+ *  What changed in the consent copy since the version a person agreed to: which notice they read by
+ *  the switch when a bump turned cloud AI off for them. The words live in the frontend
+ *  (`lib/ai/cloud-consent-changes.ts`, a `Record` over this, so a new variant fails the typecheck
+ *  until it has some).
+ */
+export type CloudAiConsentChange =
+  // Only that cloud AI may look into spreadsheets, docs, and presentations.
+  | 'documents'
+  /**
+   *  Only that it may look up facts about files (download site, signer, git status), and what's
+   *  inside docs.
+   */
+  | 'fileFactsAndDocuments'
+  // Too much for one sentence, so the notice points at the full list.
+  | 'several'
+
+/**
  *  Emitted after every consent write and every held-revoke change, so each window refreshes the
  *  switch, the locked cloud setup, and the feature gates. No payload: listeners re-read the
  *  status.
@@ -10678,6 +10695,11 @@ export type CloudAiConsentStatus = {
    *  for this reason, whatever the record says.
    */
   managed: ManagedAiRefusal | null
+  /**
+   *  Set only when a copy bump is WHY cloud AI is off: an older acceptance is on record, with no
+   *  held "no" and no policy over it. What changed since then, for the notice by the switch.
+   */
+  changed: CloudAiConsentChange | null
 }
 
 /**

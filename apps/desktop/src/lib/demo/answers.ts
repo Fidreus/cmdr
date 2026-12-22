@@ -278,6 +278,7 @@ export const appAnswers = {
     acceptedVersion: null,
     acceptedAt: null,
     managed: null,
+    changed: null,
   }),
 
   // Background subsystems the demo doesn't run

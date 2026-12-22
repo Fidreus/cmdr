@@ -76,6 +76,16 @@ const notAccepted: CloudAiConsentStatus = {
   acceptedVersion: null,
   acceptedAt: null,
   managed: null,
+  changed: null,
+}
+/** An acceptance a newer version outdated. */
+const outdated: CloudAiConsentStatus = {
+  accepted: false,
+  currentVersion: 4,
+  acceptedVersion: 3,
+  acceptedAt: 1_760_000_100,
+  managed: null,
+  changed: 'documents',
 }
 const accepted: CloudAiConsentStatus = {
   accepted: true,
@@ -83,7 +93,39 @@ const accepted: CloudAiConsentStatus = {
   acceptedVersion: 1,
   acceptedAt: 1_760_000_100,
   managed: null,
+  changed: null,
 }
+
+describe('what changed since an outdated acceptance', () => {
+  beforeEach(async () => {
+    statusMock.mockResolvedValue(outdated)
+    await refreshCloudConsent()
+  })
+
+  it('mirrors what the backend says', () => {
+    expect(cloudConsentState.changed).toBe('documents')
+  })
+
+  it('is gone once the person turns cloud AI on', async () => {
+    acceptMock.mockResolvedValue(undefined)
+    statusMock.mockResolvedValue(accepted)
+    await acceptCloudConsent()
+    expect(cloudConsentState.changed).toBeNull()
+  })
+
+  it('is gone once the person turns it down', async () => {
+    revokeMock.mockResolvedValue(undefined)
+    statusMock.mockResolvedValue(notAccepted)
+    await declineCloudConsent()
+    expect(cloudConsentState.changed).toBeNull()
+  })
+
+  it('is gone when the status can’t be read, since nothing says a change is why', async () => {
+    statusMock.mockRejectedValue(new Error('nope'))
+    await refreshCloudConsent()
+    expect(cloudConsentState.changed).toBeNull()
+  })
+})
 
 describe('refreshCloudConsent', () => {
   it('applies an accepted status (accepted + timestamp)', async () => {

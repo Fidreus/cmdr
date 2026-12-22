@@ -13,7 +13,11 @@ import { getMessage, tString } from '#lib/intl/messages.svelte.js'
 
 const { consentState } = vi.hoisted(() => {
   // An annotation, not an `as`: the lint auto-fix strips an assertion it thinks is unnecessary.
-  const consentState: { accepted: boolean | null; acceptedAt: number | null } = { accepted: false, acceptedAt: null }
+  const consentState: { accepted: boolean | null; acceptedAt: number | null; changed: 'documents' | null } = {
+    accepted: false,
+    acceptedAt: null,
+    changed: null,
+  }
   return { consentState }
 })
 vi.mock('./cloud-consent.svelte', () => ({
@@ -40,12 +44,21 @@ async function mountToggle(): Promise<HTMLElement> {
 beforeEach(() => {
   consentState.accepted = false
   consentState.acceptedAt = null
+  consentState.changed = null
 })
 
 describe('AiCloudConsentToggle a11y', () => {
   it('has no a11y violations while off, with the disclosure open', async () => {
     const target = await mountToggle()
     expect(target.querySelector('details')?.open).toBe(true)
+    await expectNoA11yViolations(target)
+    target.remove()
+  })
+
+  it('has no a11y violations with the "terms changed" notice', async () => {
+    consentState.changed = 'documents'
+    const target = await mountToggle()
+    expect(target.querySelector('[data-test="cloud-consent-changed"]')).not.toBeNull()
     await expectNoA11yViolations(target)
     target.remove()
   })

@@ -370,6 +370,36 @@
     "screenshot": "settings-ai-provider.png",
     "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
   },
+  "ai.cloudConsent.changed.documents.title": "Cloud AI is off because the terms had a slight change",
+  "@ai.cloudConsent.changed.documents.title": {
+    "description": "Title of a small notice right above the Allow cloud AI switch (Settings > AI > Provider, and the onboarding AI step). Shown to someone who had cloud AI on, when a Cmdr update added something to the list of what it sends, so the switch went off until they agree again. The \"terms\" are the list of what Cmdr sends to the cloud AI service (ai.cloudConsent.disclosureTitle, right below the notice), which the person agreed to by turning on the switch. They are NOT the terms of service or a license, so avoid a legal-sounding word. Casual and friendly, like a person telling you, never legal or alarming. Sentence case, no period.",
+    "screenshot": "settings-ai-provider.png",
+    "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
+  },
+  "ai.cloudConsent.changed.documents.body": "The terms are 99% the same as the version you agreed to earlier. The only update is that the agent may now look into spreadsheets, docs, and presentations, to help you better organize them, etc. If that’s OK with you, turn cloud AI back on.",
+  "@ai.cloudConsent.changed.documents.body": {
+    "description": "Text under ai.cloudConsent.changed.documents.title. The \"terms\" are the list of what Cmdr sends to the cloud AI service (ai.cloudConsent.disclosureTitle, right below the notice), which the person agreed to by turning on the switch. They are NOT the terms of service or a license, so avoid a legal-sounding word. \"99%\" is a casual way to say \"almost entirely\", not a measured number. \"The agent\" is Cmdr’s AI assistant. \"Docs\" means office documents, like Word files, not documentation. \"Them\" is those spreadsheets, docs, and presentations. The last sentence points at the switch right below. Casual and friendly, like a person telling you, never legal or alarming. The apostrophe is U+2019.",
+    "screenshot": "settings-ai-provider.png",
+    "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
+  },
+  "ai.cloudConsent.changed.fileFacts.title": "Cloud AI is off because of terms changes",
+  "@ai.cloudConsent.changed.fileFacts.title": {
+    "description": "Title of a small notice right above the Allow cloud AI switch (Settings > AI > Provider, and the onboarding AI step). The same notice as ai.cloudConsent.changed.documents.title, for someone who agreed to an older version of the list, so a bit more has changed for them. Its text is ai.cloudConsent.changed.fileFacts.body or ai.cloudConsent.changed.several.body. The \"terms\" are the list of what Cmdr sends to the cloud AI service (ai.cloudConsent.disclosureTitle, right below the notice), which the person agreed to by turning on the switch. They are NOT the terms of service or a license, so avoid a legal-sounding word. Casual and friendly, like a person telling you, never legal or alarming. Sentence case, no period.",
+    "screenshot": "settings-ai-provider.png",
+    "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
+  },
+  "ai.cloudConsent.changed.fileFacts.body": "The terms are 99% the same as the version you agreed to earlier. The only update is that the agent may now look up info about your files, like where you downloaded it, who signed it, git status, and docs content. If that’s OK with you, turn cloud AI back on.",
+  "@ai.cloudConsent.changed.fileFacts.body": {
+    "description": "Text under ai.cloudConsent.changed.fileFacts.title. The \"terms\" are the list of what Cmdr sends to the cloud AI service (ai.cloudConsent.disclosureTitle, right below the notice), which the person agreed to by turning on the switch. They are NOT the terms of service or a license, so avoid a legal-sounding word. \"99%\" is a casual way to say \"almost entirely\", not a measured number. \"The agent\" is Cmdr’s AI assistant. \"It\" in \"where you downloaded it, who signed it\" is any one of your files; use the plural if that reads better. \"Signed\" is a developer’s code signature on an app. \"Docs content\" is some of what’s inside office documents (docs), like Word files, spreadsheets, and presentations, not documentation. The last sentence points at the switch right below. Casual and friendly, like a person telling you, never legal or alarming. The apostrophe is U+2019.",
+    "screenshot": "settings-ai-provider.png",
+    "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
+  },
+  "ai.cloudConsent.changed.several.body": "Quite a few things have changed since the version you agreed to earlier. Have a look at the list below, and if it’s OK with you, turn cloud AI back on.",
+  "@ai.cloudConsent.changed.several.body": {
+    "description": "Text under ai.cloudConsent.changed.fileFacts.title, for someone who agreed to the very first version of the list, so too much has changed to name in a sentence. The \"terms\" are the list of what Cmdr sends to the cloud AI service (ai.cloudConsent.disclosureTitle, right below the notice), which the person agreed to by turning on the switch. They are NOT the terms of service or a license, so avoid a legal-sounding word. \"The version\" is the version of those terms. \"The list below\" is that same list, open under the switch. Casual and friendly, like a person telling you, never legal or alarming. The apostrophe is U+2019.",
+    "screenshot": "settings-ai-provider.png",
+    "screenshotNote": "AI feature copy. Cloud-connection states, suggestions, and translate-errors surface around the Settings > AI > Provider subsection pictured here (and inline near AI actions). This shows the AI provider settings for context."
+  },
   "ai.cloudConsent.notSaved": "Cmdr couldn’t save your choice. Try again?",
   "@ai.cloudConsent.notSaved": {
     "description": "Short line under the Allow cloud AI switch (Settings > AI > Provider, and the onboarding AI step) when turning cloud AI on or off didn't stick because Cmdr couldn't write the choice to its own local database. The switch next to it still shows what's actually saved. \"Cmdr\" is the app name and stays untranslated. The apostrophe is U+2019.",

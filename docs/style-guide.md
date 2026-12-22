@@ -11,6 +11,12 @@ Writing, code, and design styles.
     it…?"), blog posts are signed personal writing, and legal pages keep the conventional "we".
   - **The app may speak as David where it's deliberately personal**: the onboarding beta step and the About window sign
     their copy ("Hi, I'm David!"). That's intentional warmth, not a violation of the website rule.
+- Notices about a change
+  - **Keep them friendly and concise**: say how much changed, name the change in everyday words, say what it's good for,
+    and end with what to do. Call it the only change only if it is, for that reader. Example, when cloud AI needs a new
+    OK: "The terms are 99% the same as the version you agreed to earlier. The only update is that the agent may now look
+    into spreadsheets, docs, and presentations, to help you better organize them, etc. If that’s OK with you, turn cloud
+    AI back on."
 - Menu labels
   - **A trailing `…` means the dialog can change what the command acts on**, not that a dialog appears at all. `Copy…`
     takes a destination; `Delete` only asks whether to go ahead. Use the U+2026 character, never three periods. The

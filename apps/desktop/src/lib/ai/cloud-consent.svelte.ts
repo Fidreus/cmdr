@@ -21,7 +21,7 @@
  */
 
 import { getAppLogger } from '#lib/logging/logger.js'
-import type { ManagedAiRefusal } from '#lib/ipc/bindings.js'
+import type { CloudAiConsentChange, ManagedAiRefusal } from '#lib/ipc/bindings.js'
 import { forceSave, getSetting, setSetting, type AiProvider } from '#lib/settings/index.js'
 import { openSettingsWindow, type SettingsSurface } from '#lib/settings/settings-window.js'
 import {
@@ -48,6 +48,12 @@ interface CloudConsentState {
    * this reason, whatever the record says. The backend decides it (`CloudAiConsentStatus.managed`).
    */
   managed: ManagedAiRefusal | null
+  /**
+   * Set only when a change to the consent copy is why cloud AI is off: what changed since the
+   * version the person agreed to (`cloud-consent-changes.ts` has the words). The backend decides it
+   * (`CloudAiConsentStatus.changed`).
+   */
+  changed: CloudAiConsentChange | null
 }
 
 /**
@@ -57,7 +63,12 @@ interface CloudConsentState {
  */
 export type ConsentOutcome = 'done' | 'notSaved'
 
-export const cloudConsentState = $state<CloudConsentState>({ accepted: null, acceptedAt: null, managed: null })
+export const cloudConsentState = $state<CloudConsentState>({
+  accepted: null,
+  acceptedAt: null,
+  managed: null,
+  changed: null,
+})
 
 /** The DOM id the switch carries in Settings, so "Open AI settings" lands right on it. */
 export const CLOUD_CONSENT_ANCHOR = 'settings-ai-cloud-consent'
@@ -107,6 +118,7 @@ function apply(status: CloudAiConsentStatus): void {
   cloudConsentState.accepted = status.accepted
   cloudConsentState.acceptedAt = status.accepted ? status.acceptedAt : null
   cloudConsentState.managed = status.managed
+  cloudConsentState.changed = status.changed
 }
 
 /**
@@ -155,6 +167,7 @@ export async function refreshCloudConsent(): Promise<void> {
     // Fail closed: an unreadable status keeps every gate shut rather than opening it.
     cloudConsentState.accepted = false
     cloudConsentState.acceptedAt = null
+    cloudConsentState.changed = null
   }
 }
 
@@ -214,5 +227,6 @@ export function _resetCloudConsentForTests(): void {
   cloudConsentState.accepted = null
   cloudConsentState.acceptedAt = null
   cloudConsentState.managed = null
+  cloudConsentState.changed = null
   listening = false
 }
