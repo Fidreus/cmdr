@@ -1020,6 +1020,44 @@ async fn a_dropped_upload_of_unknown_length_is_sent_measured_over_digest_too() {
     );
 }
 
+// ── A folder that signs in elsewhere ─────────────────────────────────
+
+/// ❗ A nested folder with a realm of its own that refuses this account leaves
+/// ITS challenge behind. The next request anywhere else is then turned down for
+/// the realm it was signed for, which says nothing about the account.
+#[tokio::test]
+async fn a_refused_folder_with_its_own_realm_costs_the_others_nothing() {
+    let gate = AuthGate::start(Offers::Digest).await;
+    gate.dav.put_node("vault", true);
+    gate.rules().closed = Some("/dav/tree/vault");
+    gate.rules().realm_of = Some(("/dav/tree/vault", "the vault"));
+    let volume = connected(&gate).await;
+
+    for _ in 0..2 {
+        gate.take_seen();
+        let refused = volume.list_directory(&at(&volume, "tree/vault"), None).await;
+        assert!(
+            matches!(refused, Err(VolumeError::PermissionDenied { .. })),
+            "got {refused:?}"
+        );
+        assert_eq!(gate.take_seen().len(), 2, "signed for its own realm once");
+        volume
+            .list_directory(volume.root(), None)
+            .await
+            .expect("an open folder, right after a closed one");
+    }
+
+    let refused = volume.list_directory(&at(&volume, "tree/vault"), None).await;
+    assert!(refused.is_err(), "got {refused:?}");
+    let cut = upload(&volume, "tree/big.bin").await;
+    assert_eq!(
+        cut.as_ref().err().and_then(VolumeError::transport_fault),
+        Some(TransportFault::Timeout),
+        "a body can't go twice, so the engine sends it again: got {cut:?}"
+    );
+    upload(&volume, "tree/big.bin").await.expect("the engine's next try");
+}
+
 /// The retry with a trailing slash asks for another target, so it's signed for
 /// that one (the gate answers 400 to a `uri` that isn't the request's).
 #[tokio::test]

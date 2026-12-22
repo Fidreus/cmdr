@@ -83,6 +83,11 @@ and its count, behind a lock every request takes for the moment of signing:
   reconnect's one try; over `https` a Digest server counts two, the refused Basic and the Digest answer, and a typed
   `http` address whose `https` twin answers can cost all three. A password changed on the server mid-session costs one
   extra attempt, once, since it looks like an expiry until the second refusal.
+- ❗ **A refusal that names another realm than the request was signed for isn't about the account**, so it gets the one
+  extra try too. A nested folder with its own `AuthName` leaves its challenge in the session, and when it refused this
+  account, the next request anywhere else read as a wrong password: "no permission" on an open folder (httpd 2.4.72, a
+  second `<Directory>` with another user file, 2026-12-22).
+  `digest_test.rs::a_refused_folder_with_its_own_realm_costs_the_others_nothing`.
 - ❗ **Still stale after all that is `ConnectionTimeout`, for every operation** (`NonceRanOut` on the answer, read by
   `errors::map_refusal`), a transport fault the engine tries again, ❌ never `PermissionDenied`: the server said the
   account is fine. With 12 parallel PROPFINDs on an Apache at `AuthDigestNonceLifetime 0`, 207–217 of 240 came back and

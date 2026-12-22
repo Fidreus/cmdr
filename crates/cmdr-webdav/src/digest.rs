@@ -455,6 +455,8 @@ pub(crate) struct Signature {
     /// The `Authorization` value.
     pub(crate) header: Vec<u8>,
     nonce: Vec<u8>,
+    /// The realm it was signed for: a refusal naming another one never judged it.
+    realm: Vec<u8>,
     /// ❗ When it was SIGNED: a server judges the nonce as the request arrives,
     /// so an upload's answer an hour later says nothing newer.
     at: Instant,
@@ -476,8 +478,9 @@ pub(crate) enum Refusal {
     /// password is fine.
     Stale,
     /// A nonce the server had taken before was turned down for a new one, by a
-    /// server that doesn't say why. Worth signing once more. ❗ Only perhaps:
-    /// Apache refuses a folder this account may not touch the same way.
+    /// server that doesn't say why, or the request was signed for another
+    /// folder's realm. Worth signing once more. ❗ Only perhaps: Apache refuses a
+    /// folder this account may not touch the same way.
     PerhapsExpired,
     /// The account was refused. ❗ Signing again is another failed sign-in, which
     /// some servers count towards a lockout.
@@ -525,6 +528,7 @@ impl DigestSession {
         Signature {
             header: self.challenge.answer(account, method, uri, &cnonce, self.count),
             nonce: self.challenge.nonce.clone(),
+            realm: self.challenge.realm.clone(),
             at: now,
             proven: self.proven,
             aged: !self.is_fresh(now),
@@ -578,9 +582,13 @@ impl DigestSession {
         // for as long as nobody writes, so its age has to speak for it. Elsewhere
         // unproven means the last answer was a refusal of the account.
         let ran_out_unproven = self.judged == Judged::Writes && signature.aged;
+        // ❗ A folder may have a realm of its own, and one that refused this account
+        // leaves its challenge here: the next folder's refusal is then about the
+        // realm, ❌ not about the account.
+        let another_realm = offered.realm != signature.realm;
         let refusal = if offered.stale {
             Refusal::Stale
-        } else if renewed && (signature.proven || (current && self.proven) || ran_out_unproven) {
+        } else if renewed && (signature.proven || (current && self.proven) || ran_out_unproven || another_realm) {
             Refusal::PerhapsExpired
         } else {
             Refusal::Final
