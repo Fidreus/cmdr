@@ -12,6 +12,7 @@ the surface, so every later slice grows here too.
 - `tool_gate.rs`: the dispatch into `../tools/`, shaping what `admit` decides into tool results. `agent_tool_declarations()` is
   `tools/mod.rs`'s.
 - `line/`: what the rail's tool line says about a call (subject, outcome, preview, repeat mark). `line/CLAUDE.md`.
+- `compact/`: tool results as the prompt carries them; the stored JSON stays whole. Contract: `compact/mod.rs`.
 - `memory/`: the jailed, capped folder the agent writes about the user. `memory/CLAUDE.md`.
 - `wake/`: the proactive pipeline and the thread driving it. `wake/CLAUDE.md`.
 - `activity/`: the activity view's merged history and its own table's write sites. `activity/CLAUDE.md`.

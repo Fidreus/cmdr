@@ -318,7 +318,9 @@ impl Tool for OperationsListTool {
             rows.into_iter()
                 .map(|row| {
                     Ok(ListedOperation {
-                        first_items: query::operation_items(conn, &row.op_id, NAMED_ITEMS, 0)?,
+                        first_items: query::get_operation(conn, &row.op_id, NAMED_ITEMS, 0)?
+                            .map(|detail| detail.items)
+                            .unwrap_or_default(),
                         row,
                         days: Arc::clone(&days),
                     })

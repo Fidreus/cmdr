@@ -343,7 +343,7 @@ fn a_typical_listing_costs_the_pinned_tokens() {
     let content = listing(&names);
     let text = text_of(ToolId::ListDir, json!({}), &content);
     let (compact, full) = (estimate_tokens_str(&text), estimate_tokens_of_value(&content));
-    assert!(compact <= 950, "50 rows cost {compact} tokens");
+    assert!(compact <= 950, "a 50-row page costs {compact}");
     assert!(compact * 5 <= full * 3, "{compact} of {full}");
 
     let paths: Vec<String> = names
