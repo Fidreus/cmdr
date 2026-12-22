@@ -24,6 +24,14 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
+  "fileOperations.delete.trashTurnedOffWarningStrong": "{platform, select, windows {Корзина выключена в параметрах.} linuxGnome {Корзина выключена в параметрах.} linuxKde {Корзина выключена в окне «Настроить Cmdr».} other {Корзина выключена в настройках.}}",
+  "@fileOperations.delete.trashTurnedOffWarningStrong": {
+    "sourceHash": "c3d016a"
+  },
+  "fileOperations.delete.trashTurnedOffWarningRest": "Файлы удаляются безвозвратно: это нельзя отменить, и вернуть их не получится.",
+  "@fileOperations.delete.trashTurnedOffWarningRest": {
+    "sourceHash": "2efd788"
+  },
   "fileOperations.delete.s3VersionsKeptEnabled": "Этот бакет сохраняет версии, поэтому удаленные файлы продолжают храниться (и оплачиваться) как предыдущие версии, пока вы не удалите их в консоли поставщика.",
   "@fileOperations.delete.s3VersionsKeptEnabled": {
     "sourceHash": "cb3c01e"

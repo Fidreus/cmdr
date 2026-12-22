@@ -1059,7 +1059,8 @@
     "chosen": "关闭",
     "confidence": "high",
     "forms": "a switch turned off → 关闭 (已关闭); a network interface → 停用",
-    "sources": "macOS"
+    "sources": "macOS",
+    "note": "A dialog's title and confirming button say 停用, never 关闭: 关闭 is also Close and Dismiss, so beside 取消 a 关闭 button reads as closing the dialog (`settings.fileOperations.useTrash.turnOffConfirmTitle`, `settings.fileOperations.useTrash.turnOffConfirmButton`)."
   },
   "disconnect": {
     "accept": ["断开"],

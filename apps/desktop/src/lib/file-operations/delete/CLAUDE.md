@@ -1,12 +1,12 @@
 # Delete and trash (frontend)
 
-Permanent delete or trash: a confirmation dialog, scan preview, and progress (`TransferProgressDialog`). Backend
-counterpart: `crates/cmdr-operations/src/delete/CLAUDE.md`.
+Delete or trash: confirmation, scan preview, and progress (`TransferProgressDialog`). Backend counterpart:
+`crates/cmdr-operations/src/delete/CLAUDE.md`.
 
 ## Files
 
-- **DeleteDialog.svelte**: the confirmation (file list, scan stats, banners, a `footerLeading` trash switch hidden
-  wherever permanent is forced), confirm, and Shift-hold. Role: `dialog` (trash) or `alertdialog` (permanent).
+- **DeleteDialog.svelte**: the confirmation (list, scan stats, banners, a trash switch hidden wherever permanent is
+  forced), confirm, and Shift-hold. Role: `dialog` (trash) or `alertdialog` (permanent).
 - **delete-scan-state.svelte.ts** (+ test): scan preview, online-only answer, home-folder refusal.
 - **delete-dialog-utils.ts** (+ test): pure title, path-abbreviation, and symlink-notice helpers.
 - **TrashCompleteToastContent.svelte** + **trash-undo.ts** (journal rollback, worded; `edit.undoTrash`) +
@@ -25,15 +25,16 @@ counterpart: `crates/cmdr-operations/src/delete/CLAUDE.md`.
 - **F2 / Background only TRASH, ❌ never delete**: shown only while the FINAL `isPermanent` is false;
   `onConfirmInBackground` takes no mode. `../transfer/DETAILS.md` § "Starting in the background".
 - **`DeleteDialog` must forward `sourceVolumeId` into `startScanPreview`**, or a non-local volume (MTP, SMB) runs the
-  local-FS walker, hits path-not-found, and leaves the dialog stuck at "0 files".
-- **`supportsTrash` drives the mode** (per volume, from `fsType`; DETAILS § "Which volumes have a trash"). When false,
-  the dialog forces permanent with a banner.
+  local-FS walker and sticks at "0 files".
+- **`supportsTrash` drives the mode** (per volume, DETAILS § "Which volumes have a trash"). When false, the dialog
+  forces permanent with a banner. So does "Use the trash" off, set once in
+  `../../file-explorer/pane/dialogs/trash-preference.ts`, ❌ never in an opener.
 - **Online-only cloud content opens the PERMANENT delete, with its own banner** (`cloudOnlineOnly`: `'all'` or
   `'mixed'`): trashing an evicted file downloads it first, so `openDeleteDialog` asks `trashRoutingForPaths` and drops
   `supportsTrash`. ❌ That rule is Rust's (`delete/cloud_trash.rs`); an answer that never lands keeps the trash. A
   FOLDER's verdict arrives MID-SCAN (`cloudFolderMayHoldOnlineOnly` → `onlineOnlyFound`), always as `'mixed'`: the
   dialog flips live, and a confirm pressed first WAITS, then hands the dialog back, saying so. DETAILS § Cloud storage.
-- **Confirm AWAITS `startScanPreview`**; Cancel stays live, and ❌ a cancelled confirm never deletes. DETAILS.
+- **Confirm AWAITS `startScanPreview`**; Cancel stays live; ❌ a cancelled confirm never deletes. DETAILS.
 - **A permanent delete waits for the WALK in the BACKEND** (`scan_bridge::await_claimed_preview`), consuming the cached
   result. **Trash is the one operation that doesn't wait**: `trashItemAtURL` is atomic per top-level item, so
   `trash_files_start` frees the preview outright, and the FE renders no bar from the scan's expected totals. DETAILS §
@@ -42,9 +43,9 @@ counterpart: `crates/cmdr-operations/src/delete/CLAUDE.md`.
   (no id → plain sentence). ❌ Never add a permanent delete there: it shows after EVERY trash, one misclick from the one
   op no rollback reverses. "Skip confirmation" skips a TRASH dialog only
   (`../../file-explorer/pane/dialogs/confirmation-skip.ts`).
-- **A partly refused trash must never read as a clean success**: `refused` on the completion drops the toast to `warn`
-  and raises a second naming what stayed (`composeTrashRefusedToast`). ❌ Nor a failure: what went IS trashed, and Undo
-  must stay reachable.
+- **A partly refused trash never reads as a clean success**: `refused` on the completion drops the toast to `warn` and
+  raises a second naming what stayed (`composeTrashRefusedToast`). ❌ Nor a failure: what went IS trashed, and Undo must
+  stay reachable.
 - **The trash is PER VOLUME** (`get_trash_dir`). Reveal through `revealFileInBestPane`: a trashed dotfile with hidden
   files off makes `moveCursor` throw. DETAILS § Undo and go-to-trash.
 - **`TransferProgressDialog` is shared** (`'delete' | 'trash'`), visible ≥400 ms.

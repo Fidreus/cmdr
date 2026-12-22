@@ -736,6 +736,30 @@
   "@settings.fileOperations.skipConfirmation.keywords": {
     "sourceHash": "8179d90"
   },
+  "settings.fileOperations.useTrash.label": "{platform, select, windows {Papierkorb verwenden} other {Papierkorb verwenden}}",
+  "@settings.fileOperations.useTrash.label": {
+    "sourceHash": "320a123"
+  },
+  "settings.fileOperations.useTrash.description": "{platform, select, windows {Ist die Option eingeschaltet, bewegt „Löschen“ Objekte in den Papierkorb, aus dem du sie zurückholen kannst. Ist sie ausgeschaltet, löscht „Löschen“ sie endgültig, und nichts bringt sie zurück, auch nicht „Rückgängig machen“. Der Dialog zum Löschen fragt immer erst nach.} other {Ist die Option eingeschaltet, bewegt „Löschen“ Objekte in den Papierkorb, aus dem du sie zurückholen kannst. Ist sie ausgeschaltet, löscht „Löschen“ sie endgültig, und nichts bringt sie zurück, auch nicht „Widerrufen“. Der Dialog zum Löschen fragt immer erst nach.}}",
+  "@settings.fileOperations.useTrash.description": {
+    "sourceHash": "50740dd"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmTitle": "{platform, select, windows {Papierkorb deaktivieren?} other {Papierkorb deaktivieren?}}",
+  "@settings.fileOperations.useTrash.turnOffConfirmTitle": {
+    "sourceHash": "0d1e19f"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirm": "{platform, select, windows {Ist der Papierkorb ausgeschaltet, löscht „Löschen“ Dateien endgültig. Du kannst sie nicht zurückholen: Auch „Rückgängig machen“ und „Rollback“ können sie nicht wiederherstellen. Cmdr fragt weiterhin vor jedem Löschen nach.} other {Ist der Papierkorb ausgeschaltet, löscht „Löschen“ Dateien endgültig. Du kannst sie nicht zurückholen: Auch „Widerrufen“ und „Rollback“ können sie nicht wiederherstellen. Cmdr fragt weiterhin vor jedem Löschen nach.}}",
+  "@settings.fileOperations.useTrash.turnOffConfirm": {
+    "sourceHash": "0ab07d1"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmButton": "Deaktivieren",
+  "@settings.fileOperations.useTrash.turnOffConfirmButton": {
+    "sourceHash": "06f0e21"
+  },
+  "settings.fileOperations.useTrash.keywords": "{platform, select, windows {Mülleimer, Müll, löschen, endgültig, dauerhaft, für immer, rückgängig, wiederherstellen, zurückholen, entfernen} other {Mülleimer, Müll, löschen, endgültig, dauerhaft, für immer, rückgängig, wiederherstellen, zurückholen, entfernen}}",
+  "@settings.fileOperations.useTrash.keywords": {
+    "sourceHash": "ad6d1b8"
+  },
   "settings.fileOperations.defaultConflictPolicy.label": "Wenn Dateien bereits vorhanden sind",
   "@settings.fileOperations.defaultConflictPolicy.label": {
     "sourceHash": "8824317"

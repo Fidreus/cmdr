@@ -278,5 +278,25 @@
   "settings.fileOperations.trashThroughFinder.keywords": "bin, trash, delete, cloud, refused, permission, automation, fallback",
   "@settings.fileOperations.trashThroughFinder.keywords": {
     "sourceHash": "9d4f1cc"
+  },
+  "settings.fileOperations.useTrash.label": "{platform, select, windows {Use the Recycle Bin} other {Use the Bin}}",
+  "@settings.fileOperations.useTrash.label": {
+    "sourceHash": "320a123"
+  },
+  "settings.fileOperations.useTrash.description": "{platform, select, windows {When on, Delete moves items to the Recycle Bin, so you can get them back. When off, Delete removes them for good, and nothing brings them back, not even Undo. The delete dialog always asks first.} other {When on, Delete moves items to the Bin, so you can get them back. When off, Delete removes them for good, and nothing brings them back, not even Undo. The delete dialog always asks first.}}",
+  "@settings.fileOperations.useTrash.description": {
+    "sourceHash": "50740dd"
+  },
+  "settings.fileOperations.useTrash.keywords": "{platform, select, windows {recycle bin, bin, delete, permanent, permanently, for good, undo, restore, erase} other {trash, rubbish, delete, permanent, permanently, for good, undo, restore, erase}}",
+  "@settings.fileOperations.useTrash.keywords": {
+    "sourceHash": "ad6d1b8"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmTitle": "{platform, select, windows {Turn off the Recycle Bin?} other {Turn off the Bin?}}",
+  "@settings.fileOperations.useTrash.turnOffConfirmTitle": {
+    "sourceHash": "0d1e19f"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirm": "{platform, select, windows {With the Recycle Bin off, Delete removes files for good. You can’t get them back: Undo and Rollback can’t restore them either. Cmdr still asks before each delete.} other {With the Bin off, Delete removes files for good. You can’t get them back: Undo and Rollback can’t restore them either. Cmdr still asks before each delete.}}",
+  "@settings.fileOperations.useTrash.turnOffConfirm": {
+    "sourceHash": "0ab07d1"
   }
 }

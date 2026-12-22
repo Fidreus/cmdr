@@ -24,6 +24,14 @@
   "@fileOperations.delete.noTrashWarningRest": {
     "sourceHash": "0d73f99"
   },
+  "fileOperations.delete.trashTurnedOffWarningStrong": "{platform, select, windows {Papperskorgen är avstängd i Inställningar.} linuxGnome {Papperskorgen är avstängd i Inställningar.} linuxKde {Papperskorgen är avstängd i ”Anpassa Cmdr”.} other {Papperskorgen är avstängd i Inställningar.}}",
+  "@fileOperations.delete.trashTurnedOffWarningStrong": {
+    "sourceHash": "c3d016a"
+  },
+  "fileOperations.delete.trashTurnedOffWarningRest": "Den här raderingen är permanent: du kan inte ångra den eller få tillbaka filerna.",
+  "@fileOperations.delete.trashTurnedOffWarningRest": {
+    "sourceHash": "2efd788"
+  },
   "fileOperations.delete.s3VersionsKeptEnabled": "Den här bucketen sparar versioner, så de raderade filerna lagras kvar (och debiteras) som äldre versioner tills du raderar dem i din leverantörs konsol.",
   "@fileOperations.delete.s3VersionsKeptEnabled": {
     "sourceHash": "cb3c01e"

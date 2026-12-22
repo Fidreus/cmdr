@@ -1204,7 +1204,8 @@
     "chosen": "停用",
     "confidence": "high",
     "forms": "disable (a setting) → 停用; turn off (a feature) → 關閉; state → 已關閉",
-    "sources": "MS, standard; AP live Turn Off → 關閉 (TW = HK)"
+    "sources": "MS, standard; AP live Turn Off → 關閉 (TW = HK)",
+    "note": "A dialog's title and confirming button say 停用, never 關閉: 關閉 is also Close and Dismiss, so beside 取消 a 關閉 button reads as closing the dialog (`settings.fileOperations.useTrash.turnOffConfirmTitle`, `settings.fileOperations.useTrash.turnOffConfirmButton`)."
   },
   "disconnect": {
     "accept": ["斷線", "中斷了連線", "沒有連接", "中斷與", "中斷", "拔掉"],
@@ -2606,7 +2607,7 @@
     }
   },
   "move": {
-    "accept": ["移至", "移到", "移出", "移走", "移回", "移過去"],
+    "accept": ["移至", "移到", "移出", "移走", "移回", "移過去", "移入"],
     "avoid": [
       {
         "form": "搬移",

@@ -51,6 +51,9 @@
         supportsTrash: boolean
         /** Source is inside a zip: deletes are permanent (no Trash inside an archive). */
         isArchive?: boolean
+        /** "Use the trash" is off in Settings: permanent, no way back to the trash, and a banner
+         *  says why. Only on a volume that has a trash; `trash-preference.ts` sets it. */
+        trashTurnedOff?: boolean
         /** A selected item in a cloud-storage folder is online-only, so the trash was
          *  routed here as a permanent delete rather than downloading it. Swaps the
          *  no-trash banner for one that says so, worded for how much of the selection
@@ -92,6 +95,7 @@
         isPermanent: initialIsPermanent,
         supportsTrash,
         isArchive = false,
+        trashTurnedOff = false,
         cloudOnlineOnly = null,
         cloudFolderMayHoldOnlineOnly = false,
         isFromCursor,
@@ -114,15 +118,19 @@
         getDestroyed: () => destroyed,
     })
 
-    /** How much of the selection is online-only, however we learned it. */
-    const onlineOnlyExtent = $derived(cloudOnlineOnly ?? scan.onlineOnlyFoundByWalk)
+    /** Settings turned off a trash this volume has: the reason the banner gives. */
+    const trashOffInSettings = $derived(trashTurnedOff && (supportsTrash || cloudOnlineOnly !== null))
+    /** How much of the selection is online-only, however we learned it. Moot with the trash turned
+     *  off: that content only matters because trashing it downloads it. */
+    const onlineOnlyExtent = $derived(trashOffInSettings ? null : (cloudOnlineOnly ?? scan.onlineOnlyFoundByWalk))
     /** Online-only content is in play, however we learned it. */
     const routedForOnlineOnly = $derived(onlineOnlyExtent !== null)
-    /** The trash is only on the table while nothing evicted is in the selection. */
-    const trashAvailable = $derived(supportsTrash && !routedForOnlineOnly)
+    /** The trash is only on the table while nothing evicted is in the selection, and
+     *  never once the person turned it off in Settings. */
+    const trashAvailable = $derived(supportsTrash && !routedForOnlineOnly && !trashTurnedOff)
 
     // The switch's own position. Forced to permanent on volumes that don't support trash.
-    let switchIsPermanent = $state(initialIsPermanent || !supportsTrash)
+    let switchIsPermanent = $state(initialIsPermanent || !supportsTrash || trashTurnedOff)
     /** True while Shift is down. Held on the window in the CAPTURE phase, so it also catches a
      *  release outside the dialog. See `SHIFT_LISTENER_PHASE`. */
     let shiftHeld = $state(false)
@@ -167,7 +175,7 @@
     const dialogRole = $derived<'dialog' | 'alertdialog'>(isPermanent && !refusalText ? 'alertdialog' : 'dialog')
     // `delete-warning-text` only exists while a banner renders, so point
     // `aria-describedby` at the banner's condition, not at `isPermanent`.
-    const hasWarningBanner = $derived(isArchive || routedForOnlineOnly || !supportsTrash)
+    const hasWarningBanner = $derived(isArchive || trashOffInSettings || routedForOnlineOnly || !supportsTrash)
     /** The items sit inside a signed app or code package, which any edit leaves unsigned. */
     const pathCrossesSignedPackage = $derived(isArchive && isInsideSignedPackage(sourceFolderPath))
     const describedBy = $derived(
@@ -398,45 +406,36 @@
         {:else}
         <!-- Warning banner: archive deletes are permanent (no Trash inside a zip);
              a selection holding online-only cloud content says so in its own words,
-             since the person pressed Trash and got a delete; other no-trash volumes
-             get the generic banner. -->
-        {#if isArchive}
+             since the person pressed Trash and got a delete; so does a trash turned off
+             in Settings; other no-trash volumes get the generic banner. -->
+        {#if hasWarningBanner}
             <div class="warning-banner" role="alert">
                 <span class="warning-icon" aria-hidden="true">
                     <Icon name="triangle-alert" size={18} />
                 </span>
                 <p id="delete-warning-text" class="type-caption">
-                    <strong>{tString('fileOperations.delete.archiveWarningStrong')}</strong>
-                    {tString('fileOperations.delete.archiveWarningRest')}
-                    {#if pathCrossesSignedPackage}
-                        {tString('fileOperations.archive.signedPackageWarning')}
+                    {#if isArchive}
+                        <strong>{tString('fileOperations.delete.archiveWarningStrong')}</strong>
+                        {tString('fileOperations.delete.archiveWarningRest')}
+                        {#if pathCrossesSignedPackage}
+                            {tString('fileOperations.archive.signedPackageWarning')}
+                        {/if}
+                    {:else if trashOffInSettings}
+                        <strong>{tString('fileOperations.delete.trashTurnedOffWarningStrong')}</strong>
+                        {tString('fileOperations.delete.trashTurnedOffWarningRest')}
+                    {:else if onlineOnlyExtent !== null}
+                        <!-- Two whole sentences, not a shared stem plus a fork: they differ
+                             mid-paragraph and in which remedies they can offer, and only one
+                             of them can say "deselect the online-only files". -->
+                        {#if onlineOnlyExtent === 'all'}
+                            <Trans key="fileOperations.delete.cloudOnlineOnlyAllWarning" snippets={{ strong }} />
+                        {:else}
+                            <Trans key="fileOperations.delete.cloudOnlineOnlyMixedWarning" snippets={{ strong }} />
+                        {/if}
+                    {:else if !supportsTrash}
+                        <strong>{tString('fileOperations.delete.noTrashWarningStrong')}</strong>
+                        {tString('fileOperations.delete.noTrashWarningRest')}
                     {/if}
-                </p>
-            </div>
-        {:else if onlineOnlyExtent !== null}
-            <div class="warning-banner" role="alert">
-                <span class="warning-icon" aria-hidden="true">
-                    <Icon name="triangle-alert" size={18} />
-                </span>
-                <p id="delete-warning-text" class="type-caption">
-                    <!-- Two whole sentences, not a shared stem plus a fork: they differ
-                         mid-paragraph and in which remedies they can offer, and only one
-                         of them can say "deselect the online-only files". -->
-                    {#if onlineOnlyExtent === 'all'}
-                        <Trans key="fileOperations.delete.cloudOnlineOnlyAllWarning" snippets={{ strong }} />
-                    {:else}
-                        <Trans key="fileOperations.delete.cloudOnlineOnlyMixedWarning" snippets={{ strong }} />
-                    {/if}
-                </p>
-            </div>
-        {:else if !supportsTrash}
-            <div class="warning-banner" role="alert">
-                <span class="warning-icon" aria-hidden="true">
-                    <Icon name="triangle-alert" size={18} />
-                </span>
-                <p id="delete-warning-text" class="type-caption">
-                    <strong>{tString('fileOperations.delete.noTrashWarningStrong')}</strong>
-                    {tString('fileOperations.delete.noTrashWarningRest')}
                 </p>
             </div>
         {/if}

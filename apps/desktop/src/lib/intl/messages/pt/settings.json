@@ -735,6 +735,30 @@
   "@settings.fileOperations.skipConfirmation.keywords": {
     "sourceHash": "8179d90"
   },
+  "settings.fileOperations.useTrash.label": "{platform, select, windows {Usar a Lixeira} other {Usar o Lixo}}",
+  "@settings.fileOperations.useTrash.label": {
+    "sourceHash": "320a123"
+  },
+  "settings.fileOperations.useTrash.description": "{platform, select, windows {Quando ativado, “Apagar” move os itens para a Lixeira, onde você pode recuperá-los. Quando desativado, “Apagar” apaga os itens permanentemente, e nada os traz de volta, nem mesmo “Desfazer”. A caixa de diálogo Apagar sempre pergunta antes.} other {Quando ativado, “Apagar” move os itens para o Lixo, onde você pode recuperá-los. Quando desativado, “Apagar” apaga os itens permanentemente, e nada os traz de volta, nem mesmo “Desfazer”. A caixa de diálogo Apagar sempre pergunta antes.}}",
+  "@settings.fileOperations.useTrash.description": {
+    "sourceHash": "50740dd"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmTitle": "{platform, select, windows {Desativar a Lixeira?} other {Desativar o Lixo?}}",
+  "@settings.fileOperations.useTrash.turnOffConfirmTitle": {
+    "sourceHash": "0d1e19f"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirm": "{platform, select, windows {Com a Lixeira desativada, “Apagar” apaga os arquivos permanentemente. Você não pode recuperá-los: nem “Desfazer” nem “Reverter” conseguem restaurá-los. O Cmdr continua perguntando antes de cada apagamento.} other {Com o Lixo desativado, “Apagar” apaga os arquivos permanentemente. Você não pode recuperá-los: nem “Desfazer” nem “Reverter” conseguem restaurá-los. O Cmdr continua perguntando antes de cada apagamento.}}",
+  "@settings.fileOperations.useTrash.turnOffConfirm": {
+    "sourceHash": "0ab07d1"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmButton": "Desativar",
+  "@settings.fileOperations.useTrash.turnOffConfirmButton": {
+    "sourceHash": "06f0e21"
+  },
+  "settings.fileOperations.useTrash.keywords": "{platform, select, windows {apagar, excluir, permanente, permanentemente, para sempre, de vez, desfazer, recuperar, restaurar} other {apagar, excluir, permanente, permanentemente, para sempre, de vez, desfazer, recuperar, restaurar}}",
+  "@settings.fileOperations.useTrash.keywords": {
+    "sourceHash": "ad6d1b8"
+  },
   "settings.fileOperations.defaultConflictPolicy.label": "Quando os arquivos já existem",
   "@settings.fileOperations.defaultConflictPolicy.label": {
     "sourceHash": "8824317"

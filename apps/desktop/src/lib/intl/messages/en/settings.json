@@ -867,6 +867,30 @@
   "@settings.fileOperations.skipConfirmation.keywords": {
     "description": "Search keywords for the “Skip confirmation for copy, move, and trash” setting (settings.fileOperations.skipConfirmation.label) in Settings > Behavior > Navigation & file ops. What it does: makes copy, move, and move-to-trash act at once, without a confirmation dialog. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
   },
+  "settings.fileOperations.useTrash.label": "{platform, select, windows {Use the Recycle Bin} other {Use the trash}}",
+  "@settings.fileOperations.useTrash.label": {
+    "description": "Settings switch label, on by default. On: Delete moves items to the trash, where they can be restored. Off: Delete removes them for good. In Settings > Behavior > Navigation & file ops > File operations. The windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “the trash” (use that OS’s localized name)."
+  },
+  "settings.fileOperations.useTrash.description": "{platform, select, windows {When on, Delete moves items to the Recycle Bin, so you can get them back. When off, Delete removes them for good, and nothing brings them back, not even Undo. The delete dialog always asks first.} other {When on, Delete moves items to the trash, so you can get them back. When off, Delete removes them for good, and nothing brings them back, not even Undo. The delete dialog always asks first.}}",
+  "@settings.fileOperations.useTrash.description": {
+    "description": "Description under the “Use the trash” switch (settings.fileOperations.useTrash.label). “Delete” is Cmdr’s command by the name its command palette shows (commands.fileDelete.label); use the same name. “for good” = permanently, with no way to restore. “Undo” is Cmdr’s own command that puts trashed files back. The windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “the trash” (use that OS’s localized name)."
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmTitle": "{platform, select, windows {Turn off the Recycle Bin?} other {Turn off the trash?}}",
+  "@settings.fileOperations.useTrash.turnOffConfirmTitle": {
+    "description": "Title of the system question asked when someone switches “Use the trash” (settings.fileOperations.useTrash.label) off in Settings. The windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “the trash” (use that OS’s localized name)."
+  },
+  "settings.fileOperations.useTrash.turnOffConfirm": "{platform, select, windows {With the Recycle Bin off, Delete removes files for good. You can’t get them back: Undo and Rollback can’t restore them either. Cmdr still asks before each delete.} other {With the trash off, Delete removes files for good. You can’t get them back: Undo and Rollback can’t restore them either. Cmdr still asks before each delete.}}",
+  "@settings.fileOperations.useTrash.turnOffConfirm": {
+    "description": "Body of the system question asked when someone switches “Use the trash” off in Settings. A strong warning: from then on deleted files are gone. “Delete” is Cmdr’s command (commands.fileDelete.label). “Undo” and “Rollback” are Cmdr’s two ways to reverse a file operation; use the same words as the Undo button and the operation log’s Rollback. The windows branch names the Recycle Bin; the other branch (macOS and Linux) says “the trash”."
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmButton": "Turn off",
+  "@settings.fileOperations.useTrash.turnOffConfirmButton": {
+    "description": "Confirming button of the question asked when someone switches “Use the trash” off in Settings (settings.fileOperations.useTrash.turnOffConfirmTitle). The other button is Cancel, which keeps the trash on. Same verb as the title. Short."
+  },
+  "settings.fileOperations.useTrash.keywords": "{platform, select, windows {recycle bin, bin, delete, permanent, permanently, for good, undo, restore, erase} other {bin, rubbish, delete, permanent, permanently, for good, undo, restore, erase}}",
+  "@settings.fileOperations.useTrash.keywords": {
+    "description": "Search keywords for the “Use the trash” setting (settings.fileOperations.useTrash.label) in Settings > Behavior > Navigation & file ops. What it does: when off, Delete removes items for good instead of moving them to the trash. Never shown. Search already matches its label and description, so add OTHER words people might type: synonyms, everyday words, any count, not a 1:1 translation. Comma-separated; no brand names, protocols, or file formats (those match in every language). The windows branch must not contain your language’s word for the macOS/Linux trash, and the other branch must not contain the Recycle Bin’s name. Chinese, Japanese, Korean: short, common words, since a query must appear unbroken in one keyword, with no typo tolerance."
+  },
   "settings.fileOperations.defaultConflictPolicy.label": "When files already exist",
   "@settings.fileOperations.defaultConflictPolicy.label": {
     "description": "Label for the picker choosing which option the copy and move dialog starts on when files with the same names are already at the destination. In Settings > Behavior > Navigation & file ops > File operations.",

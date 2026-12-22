@@ -273,6 +273,7 @@
                 isPermanent={deleteDialogProps.isPermanent}
                 supportsTrash={deleteDialogProps.supportsTrash}
                 isArchive={deleteDialogProps.isArchive}
+                trashTurnedOff={deleteDialogProps.trashTurnedOff}
                 cloudOnlineOnly={deleteDialogProps.cloudOnlineOnly}
                 cloudFolderMayHoldOnlineOnly={deleteDialogProps.cloudFolderMayHoldOnlineOnly}
                 isFromCursor={deleteDialogProps.isFromCursor}

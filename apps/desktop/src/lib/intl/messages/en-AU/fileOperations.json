@@ -114,5 +114,9 @@
   "fileOperations.validation.notPortable.endsWithSpaceOrPeriod": "{format, select, smbShare {Names ending in a space or a full stop won’t work on Windows} other {Names ending in a space or a full stop won’t work on Windows or Linux}}",
   "@fileOperations.validation.notPortable.endsWithSpaceOrPeriod": {
     "sourceHash": "86ce7a7"
+  },
+  "fileOperations.delete.trashTurnedOffWarningStrong": "{platform, select, windows {The Recycle Bin is turned off in Settings.} linuxGnome {The Bin is turned off in Preferences.} linuxKde {The Bin is turned off in Configure Cmdr.} other {The Bin is turned off in Settings.}}",
+  "@fileOperations.delete.trashTurnedOffWarningStrong": {
+    "sourceHash": "c3d016a"
   }
 }

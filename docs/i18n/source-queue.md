@@ -303,6 +303,19 @@ Process feedback (a translator's homemade scripts and workarounds) goes under it
 - `onboarding.stepAi.table.searchWith` says `bài trình bày` for presentations where macOS and the new `presentation`
   ruling say `bài thuyết trình`. (vi)
 - Screenshots: none shows the consent-changed notice, its sidebar gate, or the spend pause card. (hu)
+- Move-into-archive and Use-the-trash batches: `captionTrash` and `settings.fileOperations.useTrash.*` share one `other`
+  branch between macOS and Linux, but nl (`prullenbak`), pt (`Lixeira`), and zh (`回收站`) name Linux's trash
+  differently; kept the macOS word. Split out a `macos` branch: on GNOME and KDE the delete banner
+  (`fileOperations.delete.trashTurnedOffWarningStrong`) already says the Linux word, unlike the switch it points to.
+  (nl, pt, zh)
+- `settings.fileOperations.useTrash.keywords`: "the windows branch must not contain your language’s word for the
+  macOS/Linux trash" can't apply where both OSes share it (cs, de, fr, ru, sv, vi); say "leave the shared word out of
+  both branches" for those. (cs, de, fr, ru, sv, vi)
+- `fileOperations.delete.trashTurnedOffWarningRest` is a plain value naming "undo", which de splits per OS (macOS
+  `widerrufen`, Windows `rückgängig machen`); make it per-OS with the undo buttons. (de)
+- "Undo and Rollback can’t restore them either" (`settings.fileOperations.useTrash.turnOffConfirm`) assumes two words:
+  sv and vi use one for both, so they name the operation log as the second place. In fr and ru, Undo is also the word on
+  the Cancel button beside it. Say in the description that a locale may do this. (sv, vi, fr, ru)
 
 ## For the next translator pass
 
@@ -584,3 +597,11 @@ Locale-side fixes translators found, beyond the stale and missing keys the check
 - `pnpm i18n:apply` on an overlay checks it against another locale's `keys.txt` and lists keys as not covered. (hu)
 - A new ruling can flag an older key outside the batch; list a "no ruling" term's existing catalog uses in the brief.
   (vi)
+- Move-into-archive and Use-the-trash batch (`--lang all`): the reference pile was absent on the machine, so "no ruling"
+  words came from the rulings and shipped neighbors. A mid-run scope cut (two keys dropped) meant hand-trimming each
+  `keys.txt` with `sed`; an `i18n:apply --skip-keys` would do it. `termbase` and `term-consistency` aren't batch-scoped,
+  so the dropped keys' English skeletons kept firing in 13 locales. One `i18n:check-locale` call with all 16 tags and
+  one `--keys-file` worked. es-419 again wrote `es-419-values.json` in the es run dir. No scripts written. (all, es-419)
+- Trash-turned-off warning batch (`--lang all`): one throwaway script fanned a table out into 14 `values.json` files,
+  since six per-OS keys in 13 languages repeat most text per branch; `i18n:apply` taking one file keyed by locale would
+  replace it. (all)

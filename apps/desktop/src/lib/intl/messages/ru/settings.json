@@ -732,6 +732,30 @@
   "@settings.fileOperations.skipConfirmation.keywords": {
     "sourceHash": "8179d90"
   },
+  "settings.fileOperations.useTrash.label": "{platform, select, windows {Использовать Корзину} other {Использовать Корзину}}",
+  "@settings.fileOperations.useTrash.label": {
+    "sourceHash": "320a123"
+  },
+  "settings.fileOperations.useTrash.description": "{platform, select, windows {Если включено, «Удалить» перемещает объекты в Корзину, откуда их можно вернуть. Если выключено, «Удалить» удаляет их безвозвратно, и вернуть их не поможет ничто, даже «Отменить». Окно удаления всегда сначала спрашивает.} other {Если включено, «Удалить» перемещает объекты в Корзину, откуда их можно вернуть. Если выключено, «Удалить» удаляет их безвозвратно, и вернуть их не поможет ничто, даже «Отменить». Окно удаления всегда сначала спрашивает.}}",
+  "@settings.fileOperations.useTrash.description": {
+    "sourceHash": "50740dd"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmTitle": "{platform, select, windows {Выключить Корзину?} other {Выключить Корзину?}}",
+  "@settings.fileOperations.useTrash.turnOffConfirmTitle": {
+    "sourceHash": "0d1e19f"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirm": "{platform, select, windows {Если Корзина выключена, «Удалить» удаляет файлы безвозвратно. Вернуть их нельзя: ни «Отменить», ни «Откатить» их не восстановят. Cmdr по-прежнему спрашивает перед каждым удалением.} other {Если Корзина выключена, «Удалить» удаляет файлы безвозвратно. Вернуть их нельзя: ни «Отменить», ни «Откатить» их не восстановят. Cmdr по-прежнему спрашивает перед каждым удалением.}}",
+  "@settings.fileOperations.useTrash.turnOffConfirm": {
+    "sourceHash": "0ab07d1"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmButton": "Выключить",
+  "@settings.fileOperations.useTrash.turnOffConfirmButton": {
+    "sourceHash": "06f0e21"
+  },
+  "settings.fileOperations.useTrash.keywords": "{platform, select, windows {мусор, мусорка, удаление, безвозвратно, навсегда, насовсем, отменить, восстановить, вернуть, стереть} other {мусор, мусорка, удаление, безвозвратно, навсегда, насовсем, отменить, восстановить, вернуть, стереть}}",
+  "@settings.fileOperations.useTrash.keywords": {
+    "sourceHash": "ad6d1b8"
+  },
   "settings.fileOperations.defaultConflictPolicy.label": "Если файлы уже существуют",
   "@settings.fileOperations.defaultConflictPolicy.label": {
     "sourceHash": "8824317"

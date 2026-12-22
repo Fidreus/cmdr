@@ -732,6 +732,30 @@
   "@settings.fileOperations.skipConfirmation.keywords": {
     "sourceHash": "8179d90"
   },
+  "settings.fileOperations.useTrash.label": "{platform, select, windows {Dùng Thùng rác} other {Dùng thùng rác}}",
+  "@settings.fileOperations.useTrash.label": {
+    "sourceHash": "320a123"
+  },
+  "settings.fileOperations.useTrash.description": "{platform, select, windows {Khi bật, lệnh Xóa sẽ chuyển các mục vào Thùng rác để bạn có thể lấy lại. Khi tắt, lệnh Xóa sẽ xóa vĩnh viễn, và không gì lấy lại được, kể cả Hoàn tác. Hộp thoại xóa luôn hỏi trước.} other {Khi bật, lệnh Xóa sẽ chuyển các mục vào thùng rác để bạn có thể lấy lại. Khi tắt, lệnh Xóa sẽ xóa vĩnh viễn, và không gì lấy lại được, kể cả Hoàn tác. Hộp thoại xóa luôn hỏi trước.}}",
+  "@settings.fileOperations.useTrash.description": {
+    "sourceHash": "50740dd"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmTitle": "{platform, select, windows {Tắt Thùng rác?} other {Tắt thùng rác?}}",
+  "@settings.fileOperations.useTrash.turnOffConfirmTitle": {
+    "sourceHash": "0d1e19f"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirm": "{platform, select, windows {Khi Thùng rác đang tắt, lệnh Xóa sẽ xóa tệp vĩnh viễn. Bạn không thể lấy lại chúng: Hoàn tác cũng không khôi phục được, kể cả từ Nhật ký thao tác. Cmdr vẫn hỏi trước mỗi lần xóa.} other {Khi thùng rác đang tắt, lệnh Xóa sẽ xóa tệp vĩnh viễn. Bạn không thể lấy lại chúng: Hoàn tác cũng không khôi phục được, kể cả từ Nhật ký thao tác. Cmdr vẫn hỏi trước mỗi lần xóa.}}",
+  "@settings.fileOperations.useTrash.turnOffConfirm": {
+    "sourceHash": "0ab07d1"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmButton": "Tắt",
+  "@settings.fileOperations.useTrash.turnOffConfirmButton": {
+    "sourceHash": "06f0e21"
+  },
+  "settings.fileOperations.useTrash.keywords": "{platform, select, windows {rác, xóa, vĩnh viễn, mãi mãi, xóa hẳn, hoàn tác, khôi phục, lấy lại} other {rác, xóa, vĩnh viễn, mãi mãi, xóa hẳn, hoàn tác, khôi phục, lấy lại}}",
+  "@settings.fileOperations.useTrash.keywords": {
+    "sourceHash": "ad6d1b8"
+  },
   "settings.fileOperations.defaultConflictPolicy.label": "Khi tệp đã tồn tại",
   "@settings.fileOperations.defaultConflictPolicy.label": {
     "sourceHash": "8824317"

@@ -733,6 +733,30 @@
   "@settings.fileOperations.skipConfirmation.keywords": {
     "sourceHash": "8179d90"
   },
+  "settings.fileOperations.useTrash.label": "{platform, select, windows {使用資源回收筒} other {使用垃圾桶}}",
+  "@settings.fileOperations.useTrash.label": {
+    "sourceHash": "320a123"
+  },
+  "settings.fileOperations.useTrash.description": "{platform, select, windows {開啟時，「刪除」會把項目移到資源回收筒，之後還能找回來。關閉時，「刪除」會永久刪除項目，怎麼都找不回來，「還原」也不行。刪除對話方塊一定會先問你。} other {開啟時，「刪除」會把項目移到垃圾桶，之後還能找回來。關閉時，「刪除」會永久刪除項目，怎麼都找不回來，「還原」也不行。刪除對話方塊一定會先問你。}}",
+  "@settings.fileOperations.useTrash.description": {
+    "sourceHash": "50740dd"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmTitle": "{platform, select, windows {要停用資源回收筒嗎？} other {要停用垃圾桶嗎？}}",
+  "@settings.fileOperations.useTrash.turnOffConfirmTitle": {
+    "sourceHash": "0d1e19f"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirm": "{platform, select, windows {停用資源回收筒後，「刪除」會永久刪除檔案。你無法找回這些檔案：「還原」和「復原」也無法把它們回復。每次刪除前，Cmdr 仍會先問你。} other {停用垃圾桶後，「刪除」會永久刪除檔案。你無法找回這些檔案：「還原」和「復原」也無法把它們回復。每次刪除前，Cmdr 仍會先問你。}}",
+  "@settings.fileOperations.useTrash.turnOffConfirm": {
+    "sourceHash": "0ab07d1"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmButton": "停用",
+  "@settings.fileOperations.useTrash.turnOffConfirmButton": {
+    "sourceHash": "06f0e21"
+  },
+  "settings.fileOperations.useTrash.keywords": "{platform, select, windows {回收筒, 回收, 刪除, 永久, 永久刪除, 還原, 回復, 找回, 清除} other {垃圾, 刪除, 永久, 永久刪除, 還原, 回復, 找回, 清除}}",
+  "@settings.fileOperations.useTrash.keywords": {
+    "sourceHash": "ad6d1b8"
+  },
   "settings.fileOperations.defaultConflictPolicy.label": "檔案已經存在時",
   "@settings.fileOperations.defaultConflictPolicy.label": {
     "sourceHash": "8824317"

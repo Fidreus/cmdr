@@ -733,6 +733,30 @@
   "@settings.fileOperations.skipConfirmation.keywords": {
     "sourceHash": "8179d90"
   },
+  "settings.fileOperations.useTrash.label": "{platform, select, windows {使用回收站} other {使用废纸篓}}",
+  "@settings.fileOperations.useTrash.label": {
+    "sourceHash": "320a123"
+  },
+  "settings.fileOperations.useTrash.description": "{platform, select, windows {开启后，“删除”会把项目移到回收站，你还能找回来。关闭后，“删除”会彻底删除项目，怎么都找不回来，“撤销”也不行。删除对话框总会先问你。} other {开启后，“删除”会把项目移到废纸篓，你还能找回来。关闭后，“删除”会彻底删除项目，怎么都找不回来，“撤销”也不行。删除对话框总会先问你。}}",
+  "@settings.fileOperations.useTrash.description": {
+    "sourceHash": "50740dd"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmTitle": "{platform, select, windows {要停用回收站吗？} other {要停用废纸篓吗？}}",
+  "@settings.fileOperations.useTrash.turnOffConfirmTitle": {
+    "sourceHash": "0d1e19f"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirm": "{platform, select, windows {停用回收站后，“删除”会彻底删除文件。你无法找回这些文件：“撤销”和“回滚”也恢复不了。每次删除前，Cmdr 仍会先问你。} other {停用废纸篓后，“删除”会彻底删除文件。你无法找回这些文件：“撤销”和“回滚”也恢复不了。每次删除前，Cmdr 仍会先问你。}}",
+  "@settings.fileOperations.useTrash.turnOffConfirm": {
+    "sourceHash": "0ab07d1"
+  },
+  "settings.fileOperations.useTrash.turnOffConfirmButton": "停用",
+  "@settings.fileOperations.useTrash.turnOffConfirmButton": {
+    "sourceHash": "06f0e21"
+  },
+  "settings.fileOperations.useTrash.keywords": "{platform, select, windows {垃圾桶、删除、彻底、永久、永久删除、撤销、恢复、找回、清除} other {垃圾桶、删除、彻底、永久、永久删除、撤销、恢复、找回、清除}}",
+  "@settings.fileOperations.useTrash.keywords": {
+    "sourceHash": "ad6d1b8"
+  },
   "settings.fileOperations.defaultConflictPolicy.label": "文件已存在时",
   "@settings.fileOperations.defaultConflictPolicy.label": {
     "sourceHash": "8824317"

@@ -15,12 +15,23 @@ import { withCapabilities } from '#lib/platform/test-platform.js'
 import { mount, tick } from 'svelte'
 import { clearSearchIndex } from '#lib/settings/settings-search.js'
 import NavigationAndFileOpsSection from './NavigationAndFileOpsSection.svelte'
+import { setSetting } from '#lib/settings/settings-store.js'
+
+const confirmMock = vi.hoisted(() =>
+  // eslint-disable-next-line cmdr/no-confusable-callback-params -- mirrors the real `confirmDialog(message, title, confirmLabel)`
+  vi.fn<(message: string, title?: string, confirmLabel?: string) => Promise<boolean>>(() => Promise.resolve(false)),
+)
+vi.mock('#lib/utils/confirm-dialog.js', () => ({ confirmDialog: confirmMock }))
+
+/** "Use the trash" as the store holds it; the tests below flip it. */
+const stored = vi.hoisted(() => ({ useTrash: true }))
 
 vi.mock('#lib/settings/settings-store.js', () => ({
   getSetting: vi.fn((key: string) => {
     if (key === 'fileOperations.allowFileExtensionChanges') return 'ask'
     if (key === 'fileOperations.defaultConflictPolicy') return 'stop'
     if (key === 'behavior.doubleClickPaneNavigatesToParent') return true
+    if (key === 'fileOperations.useTrash') return stored.useTrash
     if (key === 'behavior.textEditorApp') return 'system'
     if (key === 'behavior.openTerminalHereApp') return 'com.apple.Terminal'
     if (key === 'operationLog.enabled') return true
@@ -106,6 +117,7 @@ describe('NavigationAndFileOpsSection', () => {
     expect(fors).toContain('behavior.doubleClickPaneNavigatesToParent')
     expect(fors).toContain('fileOperations.allowFileExtensionChanges')
     expect(fors).toContain('fileOperations.defaultConflictPolicy')
+    expect(fors).toContain('fileOperations.useTrash')
     expect(fors).toContain('behavior.textEditorApp')
     expect(fors).toContain('behavior.openTerminalHereApp')
     expect(fors).toContain('operationLog.enabled')
@@ -176,9 +188,85 @@ describe('NavigationAndFileOpsSection', () => {
     target.remove()
   })
 
+  it('surfaces the trash switch in the File operations card under a search for deleting for good', async () => {
+    const target = await mountSection('for good')
+    expect(cardLabels(target)).toContain('File operations')
+    expect(labelFors(target)).toContain('fileOperations.useTrash')
+    target.remove()
+  })
+
   it('surfaces the Operation log card under a retention search', async () => {
     const target = await mountSection('retention')
     expect(cardLabels(target)).toEqual(['Operation log'])
+    target.remove()
+  })
+})
+
+/** Turning "Use the trash" off is the one switch that makes later deletes irreversible, so it asks first. */
+describe('the "Use the trash" switch', () => {
+  const TURN_OFF_WARNING =
+    'With the trash off, Delete removes files for good. You can’t get them back: Undo and Rollback can’t restore them either. Cmdr still asks before each delete.'
+
+  function trashSwitch(target: HTMLElement): HTMLInputElement {
+    const input = target.querySelector<HTMLInputElement>('[id="setting-fileOperations.useTrash"] input')
+    if (!input) throw new Error('no switch in the "Use the trash" row')
+    return input
+  }
+
+  async function flip(target: HTMLElement): Promise<void> {
+    trashSwitch(target).click()
+    for (let i = 0; i < 5; i++) await tick()
+  }
+
+  beforeEach(() => {
+    stored.useTrash = true
+    confirmMock.mockClear()
+    vi.mocked(setSetting).mockClear()
+  })
+
+  it('says under the row that nothing brings deleted files back, Undo included', async () => {
+    const target = await mountSection()
+    const row = target.querySelector('[id="setting-fileOperations.useTrash"]')
+    expect(row?.textContent).toContain('nothing brings them back, not even Undo')
+    target.remove()
+  })
+
+  it('warns before turning the trash off, and stores nothing on Cancel', async () => {
+    const target = await mountSection()
+    await flip(target)
+
+    expect(confirmMock).toHaveBeenCalledWith(TURN_OFF_WARNING, 'Turn off the trash?', 'Turn off')
+    expect(setSetting).not.toHaveBeenCalled()
+    expect(trashSwitch(target).checked).toBe(true)
+    target.remove()
+  })
+
+  it('turns the trash off once the person agrees', async () => {
+    confirmMock.mockResolvedValueOnce(true)
+    const target = await mountSection()
+    await flip(target)
+
+    expect(setSetting).toHaveBeenCalledWith('fileOperations.useTrash', false)
+    target.remove()
+  })
+
+  it('keeps the trash when the question can’t be shown', async () => {
+    confirmMock.mockRejectedValueOnce(new Error('no dialog'))
+    const target = await mountSection()
+    await flip(target)
+
+    expect(setSetting).not.toHaveBeenCalled()
+    expect(trashSwitch(target).checked).toBe(true)
+    target.remove()
+  })
+
+  it('turns the trash back on without asking', async () => {
+    stored.useTrash = false
+    const target = await mountSection()
+    await flip(target)
+
+    expect(confirmMock).not.toHaveBeenCalled()
+    expect(setSetting).toHaveBeenCalledWith('fileOperations.useTrash', true)
     target.remove()
   })
 })
