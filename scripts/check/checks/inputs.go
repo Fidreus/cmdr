@@ -410,6 +410,7 @@ var websiteInputs = []string{
 	"feature-status.json",
 	"apps/desktop/src-tauri/src/intl/shipped_locales.gen.rs",  // the language count (`src/lib/shipped-languages.ts`)
 	"apps/desktop/src-tauri/src/managed_policy/policies.json", // the policy names `/trust` lists (`src/lib/trust-mdm.ts`)
+	"apps/api-server/wrangler.toml",                           // the OSes the download buttons offer (`src/lib/download-platforms.ts`)
 	"pnpm-lock.yaml",
 }
 
