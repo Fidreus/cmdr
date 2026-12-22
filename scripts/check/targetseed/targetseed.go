@@ -178,7 +178,7 @@ func (s *Seeder) Take(worktree string) (string, error) {
 }
 
 // qualify says whether a worktree's `target/` is worth keeping: clean, on a commit in
-// `main`, with `main`'s `Cargo.lock` and toolchain, and the app compiled there since its
+// `main`, with `main`'s toolchain (`noBetter` judges its lockfile), and the app compiled there since its
 // checkout (a cloned unit is older than the checkout).
 func (s *Seeder) qualify(worktree string) (manifest, []byte, error) {
 	var m manifest
@@ -207,14 +207,12 @@ func (s *Seeder) qualify(worktree string) (manifest, []byte, error) {
 	if err != nil {
 		return m, nil, declined("it pins no toolchain")
 	}
-	for name, mine := range map[string][]byte{"Cargo.lock": lock, "rust-toolchain.toml": toolchain} {
-		mains, err := git(s.Main, "show", mainRef+":"+name)
-		if err != nil {
-			return m, nil, err
-		}
-		if strings.TrimSpace(string(mine)) != mains {
-			return m, nil, declined("main has another %s by now", name)
-		}
+	mains, err := git(s.Main, "show", mainRef+":rust-toolchain.toml")
+	if err != nil {
+		return m, nil, err
+	}
+	if strings.TrimSpace(string(toolchain)) != mains {
+		return m, nil, declined("main has another toolchain by now")
 	}
 	checkout, err := os.Stat(filepath.Join(worktree, ".git"))
 	if err != nil {

@@ -123,6 +123,11 @@ func (s *Seeder) noBetter(old, next manifest, units []seedUnit) string {
 		return fmt.Sprintf("the seed in place covers more (%d kinds of units, this one %d)", old.Roles, next.Roles)
 	}
 	if old.Lock != next.Lock {
+		// `main` moves its lockfile most days, and cargo rebuilds only the crates that moved, so an
+		// older one is fine unless the seed in place comes from a newer commit.
+		if _, err := git(s.Main, "merge-base", "--is-ancestor", next.Head, old.Head); err == nil {
+			return "the seed in place has a newer Cargo.lock"
+		}
 		return ""
 	}
 	for _, u := range units {

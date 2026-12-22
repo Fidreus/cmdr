@@ -195,10 +195,6 @@ func TestOnlyALandedCleanCurrentAndBuiltWorktreeQualifies(t *testing.T) {
 		},
 		"an uncommitted edit": func(_ *repo, wt string) { put(t, filepath.Join(wt, "src.rs"), "fn b() {}\n") },
 		"an untracked file":   func(_ *repo, wt string) { put(t, filepath.Join(wt, "new.rs"), "") },
-		"main's lockfile moved": func(r *repo, _ string) {
-			put(t, filepath.Join(r.main, "Cargo.lock"), fakeLock+"\n[[package]]\nname = \"more\"\nversion = \"1.0.0\"\n")
-			r.git(r.main, "commit", "-qam", "bump")
-		},
 		"main's toolchain moved": func(r *repo, _ string) {
 			put(t, filepath.Join(r.main, "rust-toolchain.toml"), "[toolchain]\nchannel = \"2\"\n")
 			r.git(r.main, "commit", "-qam", "bump")
@@ -247,6 +243,24 @@ func TestOnlyALandedCleanCurrentAndBuiltWorktreeQualifies(t *testing.T) {
 	r.git(r.main, "commit", "-qam", "main moves on")
 	if _, err := r.s.Take(wt); err != nil {
 		t.Errorf("a landed worktree was declined: %v", err)
+	}
+}
+
+// `main` moves its lockfile several times a day, so a worktree usually lands under an older one.
+func TestAnOlderLockfileSeedsUnlessANewerSeedIsInPlace(t *testing.T) {
+	r := newFakeRepo(t)
+	older, alsoOlder := r.built("w1", hashA), r.built("w2", hashB)
+	put(t, filepath.Join(r.main, "Cargo.lock"), fakeLock+"\n[[package]]\nname = \"more\"\nversion = \"1.0.0\"\n")
+	r.git(r.main, "commit", "-qam", "bump")
+	newer := r.built("w3", hashB)
+
+	r.mustLand(older)
+	if got := r.seedUnits(); !slices.Equal(got, []string{"third/" + hashA}) {
+		t.Fatalf("the older lockfile's worktree didn't seed: %v", got)
+	}
+	r.mustLand(newer)
+	if _, err := r.land(alsoOlder); !isDeclined(err) {
+		t.Errorf("a seed from an older lockfile replaced a newer one: %v", err)
 	}
 }
 

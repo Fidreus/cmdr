@@ -43,8 +43,8 @@ the usual questions moot: a seed's age against the checkout, the commit it came 
 tests set every source file to 2001 and the edits still go red.
 
 - **Take** (teardown, one rename): the worktree is clean, its HEAD is a commit in `main` (local or `origin/main`),
-  `Cargo.lock` and `rust-toolchain.toml` equal `main`'s, no cargo holds a build lock there, and the app crate finished
-  compiling since the checkout. A rebase-merged or cherry-picked branch isn't in `main` by ancestry, so it's declined.
+  `rust-toolchain.toml` equals `main`'s, no cargo holds a build lock there, and the app crate finished compiling since
+  the checkout. A rebase-merged or cherry-picked branch isn't in `main` by ancestry, so it's declined.
 - **Keep** (detached, log at `.claude/worktrees/.target-seed.log`): prune (`targetprune/`), move the good units over,
   delete the rest, cap, compare with the seed in place, swap. A second teardown waits its turn (`.keep-lock`). What a
   stopped run leaves goes with the next keep or `pre-create`.
@@ -67,6 +67,9 @@ Decisions:
 - **Decision: a new seed must not cover less** (nine tenths of the kinds of units, and under the same lockfile at least
   one unit the old one lacks), unless the old one is two weeks old. Why: a worktree that started cold and ran one lane
   would otherwise replace a full seed.
+- **Decision: a worktree under an older `Cargo.lock` than `main`'s still seeds**, unless the seed in place comes from a
+  newer commit. Why: `main` moves its lockfile most days, often while a branch lands (the first real teardown was
+  declined for that), and cargo rebuilds only the crates that moved.
 - **Decision: at most 25 GB apparent, least recently used units first out, and none kept under 30 GiB free.** Why: its
   real cost is whatever nothing else shares, so the apparent size is the ceiling.
 
