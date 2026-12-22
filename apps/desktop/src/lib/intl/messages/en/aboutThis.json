@@ -2140,6 +2140,10 @@
   "@aboutThis.verdict.given.firstPage": {
     "description": "Line under the AI take's heading on the \"Tell me about this\" card, shown from the moment the request goes out, saying what the AI was given: the facts the card lists plus the PDF's title and first page."
   },
+  "aboutThis.verdict.given.sheetRows": "From the card’s facts, the sheet names, and the first rows.",
+  "@aboutThis.verdict.given.sheetRows": {
+    "description": "Line under the AI take's heading on the \"Tell me about this\" card, shown from the moment the request goes out, saying what the AI was given: the facts the card lists plus a spreadsheet's sheet names and the first rows of one sheet."
+  },
   "aboutThis.verdict.given.entryNames": "From the card’s facts and the names of the first files inside.",
   "@aboutThis.verdict.given.entryNames": {
     "description": "Line under the AI take's heading on the \"Tell me about this\" card, shown from the moment the request goes out, saying what the AI was given: the facts the card lists plus the names of the first files inside the archive (a zip, for example). Not their contents.",

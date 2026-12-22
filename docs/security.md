@@ -498,12 +498,12 @@ Ask Cmdr is the widest of these, so the rest of this section is its detail. Ask 
   files and the DPAPI keys that open them), password managers (Bitwarden, 1Password), browser profile data and caches
   (Chrome, Chromium, Edge, Firefox, Brave, Vivaldi, Opera, Arc, Safari), mail, messages, and notes (Apple Mail,
   Messages, and Notes, Thunderbird, Outlook, Evolution, Geary, KMail), Cmdr's own data dir (tokens, databases, raw logs;
-  every instance's), and any file whose text holds a private key, wherever it sits, including OCR text and PDF pages.
-  Every OS's locations are refused on every OS, in any case and spelling, and where the environment moved a per-user dir
-  (`XDG_CONFIG_HOME`, a redirected `%APPDATA%`). It checks the real path after following symlinks where it can open the
-  file, and contents only: filenames in those folders may still reach the provider. A refusal is typed, says why, and
-  lands in the security event log with no path. Rules, call sites, each location with its evidence, and what stays
-  unprotected: `apps/desktop/src-tauri/src/tools/DETAILS.md` § The sensitive-content gate.
+  every instance's), and any file whose text holds a private key, wherever it sits, including OCR text, PDF pages, and
+  spreadsheet cells. Every OS's locations are refused on every OS, in any case and spelling, and where the environment
+  moved a per-user dir (`XDG_CONFIG_HOME`, a redirected `%APPDATA%`). It checks the real path after following symlinks
+  where it can open the file, and contents only: filenames in those folders may still reach the provider. A refusal is
+  typed, says why, and lands in the security event log with no path. Rules, call sites, each location with its evidence,
+  and what stays unprotected: `apps/desktop/src-tauri/src/tools/DETAILS.md` § The sensitive-content gate.
 - **The photo tools send image-derived TEXT, not "just metadata".** `search_photos` (`tools/actions/photos.rs`) returns
   matched image paths plus the in-image OCR snippet and Vision tags; `image_facts` (`tools/actions/image_facts.rs`)
   returns the FULL stored OCR text (up to 2,000 characters per file, for up to 200 files) plus tags for paths the caller
@@ -518,20 +518,24 @@ Ask Cmdr is the widest of these, so the rest of this section is its detail. Ask 
     16,000 characters per row, 1,000 per line, or 4,000 of one line when the model reads on in it with `startChar`);
   - PDF: the text of the requested pages (default three, at most 20 per call, 8,000 characters a page under the row's
     16,000) plus the Info dictionary's title and author. A contract's pages are the contract;
+  - spreadsheet: the sheet names and a window of one sheet's rows, as stored values (default 200 rows, at most 2,000;
+    100 columns, 1,000 characters a cell under the row's 16,000), never a formula's text. Up to 256 MiB is unpacked in
+    memory, and nothing outside the file is opened;
   - archive: the entry names, sizes, and dates of one directory level (up to 200), never the entries' bytes; with
     `photoDates`, also the names of the photos and videos at any depth below and when each was taken, from its name or
     from the EXIF in the first 256 KiB of its bytes (read in memory, never extracted), GPS only when `fields` names it;
   - image: dimensions and the EXIF block, `gps { latitude, longitude }` included when the photo carries it, unless
     `fields` leaves it out. A photo's coordinates are a home address;
-  - `find`: matching lines from every text and PDF path in the call (up to 50 per row, 300 characters around the first
-    match), so one call can search many files. Every cut is reported (`truncated`, `linesCut`, `returnedLines` /
-    `totalMatches`, `unanswered`); a path the tool can't or won't read answers a typed status (`folder`, `missing`,
-    `unreadable { permission | io | encrypted | corrupt | unsupported | tooLargeToExtract }`, `unreachable` after the 5
-    s per-path deadline, `unsupportedVolume` for a virtual path no connected volume owns), and an encrypted PDF or
-    archive entry stays closed: the tool has no password path. The PDF parser runs inside
+  - `find`: matching lines from every text, PDF, and spreadsheet path in the call (up to 50 per row, 300 characters
+    around the first match), so one call can search many files. Every cut is reported (`truncated`, `linesCut`,
+    `returnedLines` / `totalMatches`, `unanswered`); a path the tool can't or won't read answers a typed status
+    (`folder`, `missing`, `unreadable { permission | io | encrypted | corrupt | unsupported | tooLargeToExtract }`,
+    `unreachable` after the 5 s per-path deadline, `unsupportedVolume` for a virtual path no connected volume owns), and
+    an encrypted PDF or archive entry stays closed: the tool has no password path. The PDF parser runs inside
     `crash_reporter::contain_panics`, so a malformed PDF is a message-free `warn` line and an `unparseable` row, never a
     crash report carrying its bytes. Same consent gate, named in its disclosure (the Ask Cmdr contents item and rule
-    under `ai.cloudConsent.*`).
+    under `ai.cloudConsent.*`). That disclosure also covers the text of office documents (Word files, presentations),
+    which nothing reads yet (`apps/desktop/src-tauri/src/ai/DETAILS.md` § Cloud AI consent).
 - **Raw bytes of any file never egress.** Every result DTO the agent can receive is text-only by construction: the photo
   tools' shapes and `inspect_file`'s rows have no field that can hold bytes, each pinned by a walk-the-JSON test
   (`photo_hit_is_text_only_no_byte_fields`, `file_facts_is_text_only_no_byte_fields`,

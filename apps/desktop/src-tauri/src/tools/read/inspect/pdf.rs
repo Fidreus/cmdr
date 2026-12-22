@@ -522,6 +522,7 @@ pub(crate) fn find_in_pages(
                 if lines.len() < MAX_FIND_LINES {
                     lines.push(FindLine {
                         page: Some(page),
+                        sheet: None,
                         line: index + 1,
                         matches: on_line,
                         text: snippet_around_byte(line, first_match_byte, FIND_SNIPPET_CHARS),

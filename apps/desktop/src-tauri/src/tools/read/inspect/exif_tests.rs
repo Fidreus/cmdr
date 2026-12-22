@@ -256,6 +256,7 @@ fn an_image_row_keeps_only_the_fields_the_call_named() {
             fields: Some(ExifFields::of([ExifField::DateTaken, ExifField::CameraModel])),
             photo_dates: false,
         },
+        sheet: None,
     };
     let row = inspect_path_asking(
         &crate::test_support::native_app_path(&jpeg).wire(),

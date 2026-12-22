@@ -325,6 +325,7 @@ export type MessageKey =
   | 'aboutThis.verdict.given.firstPage'
   | 'aboutThis.verdict.given.none'
   | 'aboutThis.verdict.given.protected'
+  | 'aboutThis.verdict.given.sheetRows'
   | 'aboutThis.verdict.hint.dismiss'
   | 'aboutThis.verdict.hint.dismissTooltip'
   | 'aboutThis.verdict.label'

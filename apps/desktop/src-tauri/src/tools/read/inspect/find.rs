@@ -42,7 +42,7 @@ pub(super) fn find_schema() -> Value {
         },
         "required": ["query"],
         "additionalProperties": false,
-        "description": "Search text files and PDFs; matching lines replace the window."
+        "description": "Search text files, PDFs, and spreadsheets; matching lines or rows replace the window."
     })
 }
 
@@ -83,6 +83,9 @@ pub struct FindLine {
     /// 1-based page, on a PDF row only: `line` then counts within that page's text.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub page: Option<usize>,
+    /// The sheet, on a spreadsheet row only: `line` is then its row number.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sheet: Option<String>,
     /// 1-based, as the window's `startLine`, so "read around line 812" is `startLine: 812`.
     pub line: usize,
     /// Matches on this line.
@@ -92,7 +95,7 @@ pub struct FindLine {
 }
 
 /// What `find` found in one text file.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FindHits {
     /// Every match the scan saw, on carried lines or not.
@@ -254,6 +257,7 @@ pub(super) fn find_hits_within(
         let line = raw.strip_suffix('\r').unwrap_or(raw);
         lines.push(FindLine {
             page: None,
+            sheet: None,
             line: group.line + 1,
             matches: group.matches,
             text: snippet_around(line, group.first_column, FIND_SNIPPET_CHARS),

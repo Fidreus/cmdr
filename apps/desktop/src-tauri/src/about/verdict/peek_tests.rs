@@ -194,3 +194,49 @@ async fn a_cut_one_line_file_says_more_follows() {
     assert!(text.len() < 1_500);
     assert!(more);
 }
+
+/// A spreadsheet gives its sheet names and a small window of rows, through the same caps as text.
+#[tokio::test]
+async fn a_spreadsheet_gives_its_sheets_and_first_rows() {
+    use cmdr_archive::test_fixtures::{build_zip, deflated};
+    let dir = TestDir::new("about-peek-xlsx");
+    let book = dir.as_ref().join("budget.xlsm");
+    let rows: String = (1..=300)
+        .map(|n| {
+            format!(
+                "<row><c t=\"inlineStr\"><is><t>row {n} {}</t></is></c></row>",
+                "x".repeat(60)
+            )
+        })
+        .collect();
+    let sheet = |body: &str| format!("<worksheet><sheetData>{body}</sheetData></worksheet>");
+    let bytes = build_zip(&[
+        deflated(
+            "xl/workbook.xml",
+            "<workbook><sheets><sheet name=\"Plan\" id=\"a\"/><sheet name=\"Old\" id=\"b\"/></sheets></workbook>",
+        ),
+        deflated(
+            "xl/_rels/workbook.xml.rels",
+            "<R><Relationship Id=\"a\" Type=\"x/worksheet\" Target=\"a.xml\"/><Relationship Id=\"b\" Type=\"x/worksheet\" Target=\"b.xml\"/></R>",
+        ),
+        deflated("xl/a.xml", sheet(&rows)),
+        deflated("xl/b.xml", sheet("")),
+    ]);
+    std::fs::write(&book, bytes).expect("write the workbook");
+
+    let (contents, peek) = look(&path_of(&book), inspect_reader(), BUDGET).await;
+    assert_eq!(contents, VerdictContents::SheetRows);
+    let Some(Peek::SheetRows {
+        sheets,
+        sheet,
+        rows,
+        more,
+    }) = peek
+    else {
+        panic!("sheet rows expected");
+    };
+    assert_eq!(sheets, ["Plan", "Old"]);
+    assert_eq!(sheet.as_deref(), Some("Plan"));
+    assert!(more && rows.starts_with("1\trow 1 "));
+    assert!(rows.chars().count() <= PEEK_CHARS && rows.lines().count() <= PEEK_LINES);
+}

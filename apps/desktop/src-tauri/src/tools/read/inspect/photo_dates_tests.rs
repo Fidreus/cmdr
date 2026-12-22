@@ -118,6 +118,7 @@ fn inspect_with(path: &Path, media: MediaAsk) -> FileRow {
     let ask = Ask {
         text: TextAsk::Window(WindowOpts::default()),
         media,
+        sheet: None,
     };
     inspect_path_with(&wire(path), &ask, &AtomicBool::new(false), &extract)
 }

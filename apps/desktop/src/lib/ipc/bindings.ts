@@ -29914,6 +29914,8 @@ export type VerdictContents =
   | 'firstPage'
   // The names of an archive's first entries.
   | 'entryNames'
+  // A spreadsheet's sheet names and the first rows of one sheet.
+  | 'sheetRows'
   // A photo's camera details, ❌ never its location.
   | 'cameraDetails'
   /**

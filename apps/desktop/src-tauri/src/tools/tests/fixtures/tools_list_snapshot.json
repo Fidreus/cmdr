@@ -2165,7 +2165,7 @@
     },
     {
       "name": "inspect_file",
-      "description": "Look inside files: metadata, the format the bytes really are, and per kind the content: a line window of text (any encoding), PDF text by page, an archive's entries (a zip, tar, or 7z, or a path inside one), or an image's dimensions and camera data (then image_facts for what's in it). find searches text files and PDFs; photoDates dates every photo in an archive at once. Up to 200 paths; every cut is reported.",
+      "description": "Look inside files: metadata, the format the bytes really are, and per kind the content: a line window of text (any encoding), PDF text by page, a spreadsheet's sheet names and rows (xlsx), an archive's entries (a zip, tar, or 7z, or a path inside one), or an image's dimensions and camera data (then image_facts for what's in it). find searches text files, PDFs, and spreadsheets; photoDates dates every photo in an archive at once. Up to 200 paths; every cut is reported.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -2179,7 +2179,7 @@
           "startLine": {
             "type": "integer",
             "minimum": 1,
-            "description": "Text: first window line (1-based, default 1)."
+            "description": "Text: first window line; spreadsheet: first row (1-based, default 1)."
           },
           "startChar": {
             "type": "integer",
@@ -2190,7 +2190,11 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 2000,
-            "description": "Text: window lines (default 200)."
+            "description": "Text: window lines; spreadsheet: rows (default 200)."
+          },
+          "sheet": {
+            "type": "string",
+            "description": "Spreadsheet: the sheet to read or search, from its sheets (default: the first one, or all for find)."
           },
           "find": {
             "type": "object",
@@ -2209,7 +2213,7 @@
               "query"
             ],
             "additionalProperties": false,
-            "description": "Search text files and PDFs; matching lines replace the window."
+            "description": "Search text files, PDFs, and spreadsheets; matching lines or rows replace the window."
           },
           "pageStart": {
             "type": "integer",

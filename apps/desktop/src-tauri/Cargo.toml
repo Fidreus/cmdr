@@ -306,6 +306,9 @@ tauri-plugin-playwright = { version = "0.4.1", optional = true }
 # `cmdr-archive`; `aes-crypto` is declared there and unifies here, so the feature set is a
 # superset of both. `aes 0.9.1` (stable) unifies with `smb2`'s SMB3 AEAD stack.
 zip = { version = "9.10.0", default-features = false, features = ["deflate", "aes-crypto", "unreserved"] }
+# A spreadsheet's parts, streamed (`tools/read/inspect/spreadsheet/`). The version `cmdr-s3` and
+# `cmdr-webdav` use.
+quick-xml = "0.42"
 # Error reporter: short-ID generation (`ERR-XXXXX`) using rejection sampling.
 rand = "0.10"
 # Multi-provider LLM client. Normalizes OpenAI / OpenAI Responses / Anthropic / Gemini /

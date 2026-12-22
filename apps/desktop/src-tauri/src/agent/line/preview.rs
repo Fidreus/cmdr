@@ -229,8 +229,9 @@ fn inspect_rows(content: &Value) -> Vec<ToolPreviewRow> {
             Some(hits) if !hits.is_empty() => {
                 for hit in hits.iter().take(PREVIEW_ROWS - rows.len()) {
                     rows.push(ToolPreviewRow {
-                        // A PDF hit's `line` counts within its page, so it isn't a line number.
-                        line: if hit.get("page").is_some() {
+                        // A PDF hit's `line` counts within its page, and a spreadsheet's is a row,
+                        // so neither is a line number.
+                        line: if hit.get("page").is_some() || hit.get("sheet").is_some() {
                             None
                         } else {
                             count_u32(hit.get("line"))

@@ -20,6 +20,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use serde::Serialize;
 
 use super::photo_dates::{self, PhotoDates};
+use super::spreadsheet;
 use super::{Ask, Content, FileRow, ReadFailure, UnreadableReason, ok_row, spoken_modified, status_for};
 use crate::file_system::volume::RoutedKind;
 use crate::file_system::volume::manager::get_volume_manager;
@@ -29,7 +30,7 @@ use crate::file_viewer::materialize::MaterializedFile;
 use crate::search::format_size;
 use cmdr_archive::ArchiveNode;
 use cmdr_archive::ArchiveVolume;
-use cmdr_fs::archive_format::archive_boundary_candidate_at;
+use cmdr_fs::archive_format::{ArchiveFormat, archive_boundary_candidate_at};
 
 /// Immediate children one archive row lists. Past it the row says `truncated` and the
 /// model asks about a subfolder; paging an archive's children is a follow-up.
@@ -231,6 +232,15 @@ fn inspect_archive_path(
         } else {
             (None, unix_secs(node.modified))
         };
+        // A workbook is a zip in every byte, and what's in it is its rows. Its parts still list
+        // under its inner folders (`book.xlsx/xl`), and a call for photo dates wants the archive.
+        if inner.is_empty() && archive.format() == ArchiveFormat::Ooxml && !ask.media.photo_dates {
+            match spreadsheet::read(archive, ask, cancel) {
+                Ok(Some(content)) => return ok_row(owned, at, size, modified, Content::Spreadsheet(content)),
+                Ok(None) => {}
+                Err(reason) => return FileRow::protected(owned, reason),
+            }
+        }
         // The format the archive was registered with: its name's, or for a name the
         // person added, the one its bytes were confirmed as.
         let format = archive.format().label();

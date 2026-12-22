@@ -19,20 +19,20 @@ the surface, so every later slice grows here too.
 - `chat/`: `run_turn` + `ChatRuntime` plus pure context assembly. `chat/CLAUDE.md`.
 - `prompts/`: the authored prompts as Markdown, read from disk in dev builds. `prompts/CLAUDE.md`.
 - `types.rs`, `outcomes.rs`, `pricing.rs`
-  (exact ids: a new model is `priced = false` until it gets a row, never a silent $0 or an older generation's price;
+  (exact ids: a new model is `priced = false` until it gets a row, never a silent $0 or an older price;
   prices drift, re-verify at release). ❌ `pricing::assumed_cost` is for the spend pause only, never stored or shown.
 
 ## Must-knows
 
 - **The agent can start anything. A person finishes anything sensitive** (invariant 7). `tools::policy::admit` alone
-  decides, from `TurnParams::origin`, ❌ never the opener's shape: `../tools/DETAILS.md` § The rule. The one written
+  decides, from `TurnParams::origin`, ❌ never the opener's shape: `../tools/DETAILS.md` § The rule. The one
   exception is `LightWrite`. `Propose` doesn't touch consent (proposals flow agent → user), so don't re-litigate that.
 - **`Access::Memory` writes only the memory folder**, held by `memory/`'s jail plus a hand-authored allowlist: ❌ never tag
   a tool `Memory` without adding its name there. Memory reaches every thread (in a user turn, never the cached prefix), so
   it is an injection surface: `memory/DETAILS.md`.
 - **The egress line is structural, and the cloud AI disclosure names every item on it.** Names, paths, and metadata
   reach the provider on every turn; contents only through `search_photos` / `image_facts` (image-derived text) and
-  `inspect_file` (text windows, `find` lines, PDF pages plus title and author, archive entry names, EXIF incl. GPS;
+  `inspect_file` (text windows, `find` lines, PDF pages plus title and author, spreadsheet rows, archive entry names, EXIF incl. GPS;
   never bytes), plus `multi_rename`'s media fields and `read_resource`'s masked settings and redacted logs. A card's
   facts (download host, signer, owner, git, Cmdr's copy history, a picture's index tags and text) leave only through `about::model::for_model`. Widening
   the line is a copy change AND a `CLOUD_AI_CONSENT_VERSION` bump (invariant 8).
@@ -45,8 +45,7 @@ the surface, so every later slice grows here too.
   on a worker thread (it holds a non-`Send` connection across awaits) and streams over `chat::stream`, one
   conversation-keyed event a wake shares. Register a new command in the `ipc.rs` manifest. Frontend:
   `apps/desktop/src/lib/ask-cmdr/CLAUDE.md`.
-- **Reading a user's past chat** (prod or dev, tool calls included): it's in `main.db`, no MCP needed. Recipe:
-  `docs/tooling/logging.md` § Ask Cmdr chats.
+- **Reading a user's past chat**, tool calls included: `docs/tooling/logging.md` § Ask Cmdr chats.
 
 Layout rationale, the proposal tier, the **invariants register** (where a bare `(invariant 6)` citation resolves), the
 principles, and the **decision log** (where `agent decision D49` resolves): `DETAILS.md`. Read it before any non-trivial work here: editing, planning, reorganizing, or advising.

@@ -81,6 +81,7 @@ pub(super) fn inspect_with_find() -> Value {
                     .into_iter()
                     .map(|(line, text)| FindLine {
                         page: None,
+                        sheet: None,
                         line,
                         matches: 1,
                         text: text.into(),

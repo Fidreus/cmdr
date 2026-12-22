@@ -24,6 +24,9 @@
 //!   a page range (`pageStart` + `maxPages`, default three), or with `find` the matching
 //!   lines with their page (`pdf.rs`). A scan says `hasTextLayer: false`; an encrypted or
 //!   damaged file says why its text is missing.
+//! - **spreadsheet** (`.xlsx` and its twins): the sheet names, and one sheet's rows as text from
+//!   `startLine` on (`sheet` picks it), or with `find` the matching rows of every sheet
+//!   (`spreadsheet/`). Stored values only.
 //! - **empty** / **binary**: metadata only.
 //!
 //! Every path gets a typed status (`ok` / `folder` / `missing` / `noVolumeAtPath` /
@@ -73,6 +76,7 @@ mod restic_snapshot_tests;
 mod runner;
 #[cfg(test)]
 mod sensitive_tests;
+mod spreadsheet;
 #[cfg(test)]
 mod tests;
 mod text;
@@ -111,13 +115,14 @@ use exif::ExifFields;
 pub use exif::{Degrees, ExifFacts, GpsCoordinates, Orientation};
 pub use find::{FindHits, FindLine};
 pub use params::inspect_file_schema;
+use params::parse_params;
 pub(crate) use params::{Ask, MediaAsk, TextAsk, WindowOpts};
-use params::{Params, parse_params};
 pub use pdf::{PdfContent, PdfPage, PdfTextUnavailable, PdfWindow};
 pub use photo_dates::{DateSource, DayCount, PhotoDates, PhotoEntry, StopReason, Stopped, Unread};
 pub use place::InspectRow;
 use place::{PlacedRows, needs_facts, place_rows, registry_owner};
 use runner::{InspectFn, RunnerConfig};
+pub use spreadsheet::{SheetWindow, SpreadsheetContent, SpreadsheetTextUnavailable, StoppedBy};
 pub use text::{TextPosition, TextWindow};
 
 /// The most paths one call accepts; over it is `INVALID_PARAMS`, never a silent cut
@@ -233,6 +238,7 @@ pub enum Content {
     Image(ImageContent),
     Archive(ArchiveContent),
     Pdf(PdfContent),
+    Spreadsheet(SpreadsheetContent),
 }
 
 /// A file that was read: its metadata and per-kind content. Boxed inside [`FileRow::Ok`]
@@ -605,7 +611,10 @@ fn read_content(p: &Path, size: u64, ask: &Ask, cancel: &AtomicBool) -> Result<C
                 return Ok(Content::Pdf(content));
             }
             if binary {
-                return Ok(Content::Binary {});
+                return Ok(match spreadsheet::read_plain(p, &head, ask, cancel)? {
+                    Some(content) => Content::Spreadsheet(content),
+                    None => Content::Binary {},
+                });
             }
             Ok(Content::Text(text::read_text(p, encoding, &ask.text, cancel)?))
         }
@@ -677,8 +686,9 @@ pub(crate) fn shape_ok(paths: &[String], placed: PlacedRows) -> InspectResult {
 /// path and per call; the members of one sequential archive share one decode,
 /// `one_pass.rs`), shape.
 pub(crate) async fn run(params: &Value) -> Result<InspectResult, ToolError> {
-    let Params { paths, ask, media } = parse_params(params)?;
-    let ask = Ask { text: ask, media };
+    let params = parse_params(params)?;
+    let paths = params.paths.clone();
+    let ask = params.into_ask();
     let passes = one_pass::passes(&paths, ask.clone());
     let inspect: InspectFn = Arc::new(move |path, cancel| inspect_path_asking(path, &ask, cancel));
     let rows = runner::run_paths(&paths, &RUNNER, inspect, passes).await;

@@ -3,8 +3,8 @@
 //! ❌ No second content reader: the read goes through `inspect_path`, whose sensitive
 //! gate and private-key prescan run first, and this module only cuts what came back
 //! down to what the consent copy promises: about 40 lines of text, a PDF's title and
-//! first page, an archive's first 20 names, a photo's camera details without its
-//! location. ❌ GPS never leaves: [`Peek::CameraDetails`] has no field for it.
+//! first page, a spreadsheet's sheet names and first rows, an archive's first 20 names, a
+//! photo's camera details without its location. ❌ GPS never leaves: [`Peek::CameraDetails`] has no field for it.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -17,11 +17,11 @@ use crate::security_log::ContentTool;
 use crate::tools::read::inspect::{Content, FileRow, TextAsk, WindowOpts};
 use crate::tools::sensitive;
 
-/// Lines of a text file the look reads.
+/// Lines of a text file, or rows of a spreadsheet, the look reads.
 pub(crate) const PEEK_LINES: usize = 40;
-/// The most characters of text (a window, or a PDF page) the look keeps.
+/// The most characters of text (a window, a PDF page, or a sheet's rows) the look keeps.
 pub(crate) const PEEK_CHARS: usize = 2_000;
-/// The most archive entry names the look keeps.
+/// The most archive entry names, or sheet names, the look keeps.
 pub(crate) const PEEK_ENTRIES: usize = 20;
 
 /// Reads one path the way `inspect_file` does: injectable, so a test can count reads.
@@ -50,6 +50,17 @@ pub(crate) enum Peek {
         page_count: Option<usize>,
         text: String,
     },
+    /// A spreadsheet's sheets, and the first rows of the one shown.
+    SheetRows {
+        sheets: Vec<String>,
+        /// The sheet the rows are from.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        sheet: Option<String>,
+        /// One line per row: its number, then its cells, tab-separated.
+        rows: String,
+        /// More rows follow, or a cell or column was cut.
+        more: bool,
+    },
     /// An archive's first entries.
     EntryNames {
         format: String,
@@ -70,7 +81,7 @@ pub(crate) enum Peek {
     },
 }
 
-/// The look's window: the first [`PEEK_LINES`] lines, a PDF's first page.
+/// The look's window: the first [`PEEK_LINES`] lines or rows, a PDF's first page.
 fn ask() -> TextAsk {
     TextAsk::Window(WindowOpts {
         start_line: 1,
@@ -154,6 +165,30 @@ pub(crate) fn shape(row: FileRow) -> (VerdictContents, Option<Peek>) {
                     title,
                     page_count: pdf.page_count,
                     text: page,
+                }),
+            )
+        }
+        Content::Spreadsheet(book) => {
+            if book.sheets.is_empty() {
+                return (VerdictContents::None, None);
+            }
+            let sheets = book.sheets.iter().take(PEEK_ENTRIES);
+            let sheets = sheets.map(|name| cmdr_about::text::model_text(name)).collect();
+            let (sheet, rows, more) = match book.window {
+                Some(window) => {
+                    let (rows, cut) = cap(&window.content);
+                    let more = cut || window.truncated || window.cells_cut || window.columns_cut;
+                    (Some(cmdr_about::text::model_text(&window.sheet)), rows, more)
+                }
+                None => (None, String::new(), false),
+            };
+            (
+                VerdictContents::SheetRows,
+                Some(Peek::SheetRows {
+                    sheets,
+                    sheet,
+                    rows,
+                    more,
                 }),
             )
         }

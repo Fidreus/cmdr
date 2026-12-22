@@ -24,7 +24,7 @@ pub fn inspect_file_schema() -> Value {
             },
             "startLine": {
                 "type": "integer", "minimum": 1,
-                "description": "Text: first window line (1-based, default 1)."
+                "description": "Text: first window line; spreadsheet: first row (1-based, default 1)."
             },
             "startChar": {
                 "type": "integer", "minimum": 1,
@@ -32,7 +32,11 @@ pub fn inspect_file_schema() -> Value {
             },
             "maxLines": {
                 "type": "integer", "minimum": 1, "maximum": MAX_MAX_LINES,
-                "description": "Text: window lines (default 200)."
+                "description": "Text: window lines; spreadsheet: rows (default 200)."
+            },
+            "sheet": {
+                "type": "string",
+                "description": "Spreadsheet: the sheet to read or search, from its sheets (default: the first one, or all for find)."
             },
             "find": find_schema(),
             "pageStart": {
@@ -58,8 +62,8 @@ pub fn inspect_file_schema() -> Value {
     })
 }
 
-/// Which lines a text row's window covers, and which pages a PDF row's. Copied into every
-/// path's read; a text file ignores the page half and a PDF the line half.
+/// Which lines a text row's window covers (a spreadsheet's rows), and which pages a PDF row's.
+/// Copied into every path's read; a text file ignores the page half and a PDF the line half.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct WindowOpts {
     /// 1-based.
@@ -112,14 +116,17 @@ pub(crate) struct MediaAsk {
 pub(crate) struct Ask {
     pub text: TextAsk,
     pub media: MediaAsk,
+    /// `sheet`: the one sheet a spreadsheet row reads or searches. Other kinds ignore it.
+    pub sheet: Option<Arc<str>>,
 }
 
 impl From<TextAsk> for Ask {
-    /// A text ask with no media ask: every EXIF key, no photo dates.
+    /// A text ask with no media ask: every EXIF key, no photo dates, whichever sheet is first.
     fn from(text: TextAsk) -> Self {
         Self {
             text,
             media: MediaAsk::default(),
+            sheet: None,
         }
     }
 }
@@ -129,6 +136,18 @@ pub(super) struct Params {
     pub paths: Vec<String>,
     pub ask: TextAsk,
     pub media: MediaAsk,
+    pub sheet: Option<Arc<str>>,
+}
+
+impl Params {
+    /// What every path's read takes.
+    pub(super) fn into_ask(self) -> Ask {
+        Ask {
+            text: self.ask,
+            media: self.media,
+            sheet: self.sheet,
+        }
+    }
 }
 
 pub(super) fn parse_params(params: &Value) -> Result<Params, ToolError> {
@@ -210,7 +229,21 @@ pub(super) fn parse_params(params: &Value) -> Result<Params, ToolError> {
                 .ok_or_else(|| ToolError::invalid_params("'photoDates' must be true or false"))?,
         },
     };
-    Ok(Params { paths, ask, media })
+    let sheet = match params.get("sheet") {
+        None | Some(Value::Null) => None,
+        Some(v) => Some(
+            v.as_str()
+                .filter(|name| !name.is_empty())
+                .map(Arc::from)
+                .ok_or_else(|| ToolError::invalid_params("'sheet' must be a sheet's name"))?,
+        ),
+    };
+    Ok(Params {
+        paths,
+        ask,
+        media,
+        sheet,
+    })
 }
 
 /// `fields`: the EXIF keys to keep, each by its `ExifFacts` name. Absent keeps every key;

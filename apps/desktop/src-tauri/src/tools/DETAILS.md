@@ -802,7 +802,9 @@ tool-result JSON the model reads.
   `pagesScanned` when the deadline left pages unchecked). `hasTextLayer` is `false` when every
   decoded page was whitespace (a scan), absent when none decoded; `textUnavailable` says `encrypted` (no strings read
   either), `tooLarge` (over 64 MiB, never parsed), or `unparseable` (the parser refused or panicked, contained), with
-  the header `version` still answered. Images give `format` + dimensions, the camera's `exif` when the container carries a block (`dateTaken`,
+  the header `version` still answered. A spreadsheet gives `sheets` (with `hiddenSheets` and `chartSheets`) and a `window`
+  of one sheet's rows as text, or with `find` the matching rows of every sheet (§ Reading a file the way the viewer
+  does, Spreadsheets). Images give `format` + dimensions, the camera's `exif` when the container carries a block (`dateTaken`,
   `cameraMake`, `cameraModel`, `lens`, `orientation { value, spoken }`, `exposureTime`, `fNumber`, `iso`,
   `focalLength`, and `gps { latitude, longitude }` in decimal degrees: a photo's coordinates are a home address, and
   they egress on request), and point at `image_facts`. `fields` (those key names) keeps only the keys named, on every
@@ -1127,14 +1129,39 @@ The tool re-derives nothing the viewer already ships. Per behavior, the symbol i
   false; once its mount disappears, the same volume streams through SMB. The 256 MiB cap refuses from the source stat
   before pulling, and the runner's cancel flag stops a pull between chunks and removes its partial temp. A materialized
   row carries no `modified`: the temp's fresh mtime would be a lie about the source.
-- **An OOXML document inspects as an ARCHIVE, deliberately.** `.docx` / `.xlsx` / `.pptx` / `.jar` / `.apk` (and `.epub` and friends) are
-  browsable archive suffixes, so `inspect_file` on a Word document returns its PARTS (`[Content_Types].xml`, `word/`,
-  `docProps/`) rather than treating it as one opaque file. **Decision/Why**: there is no Office-document reader
-  anywhere in the agent or viewer, so the alternative answer is "binary, unreadable" — the part listing is strictly more
-  useful, `word/document.xml` is genuinely where the text lives, and the whole path is read-only. It follows from the
-  suffix table rather than from anything here, and it is NOT gated on the user's `behavior.archiveEnter.ooxml` setting:
-  that setting steers the Enter KEY, while this is the tool's own read. Egress is unchanged — entry names, as for any
-  archive. If an Office reader ever lands, revisit this branch first.
+- **A workbook inspects as its rows; every other OOXML document as an ARCHIVE, deliberately.** `.docx` / `.xlsx` /
+  `.pptx` / `.jar` / `.apk` (and `.epub` and friends) are browsable archive suffixes, so `inspect_file` on a Word document
+  returns its PARTS (`[Content_Types].xml`, `word/`, `docProps/`) rather than treating it as one opaque file.
+  **Decision/Why**: nothing in the agent or viewer reads a Word file or a presentation, so the alternative answer is
+  "binary, unreadable"; the part listing is strictly more useful, and `word/document.xml` is genuinely where the text
+  lives. It follows from the suffix table, and it is NOT gated on the user's `behavior.archiveEnter.ooxml` setting: that
+  setting steers the Enter KEY, while this is the tool's own read. The consent copy already covers those documents' text
+  (`../ai/DETAILS.md` § Cloud AI consent, Covered, not built); a reader for them goes where the workbook's does, at the
+  top of `inspect_archive_path`. A workbook's parts still list under its inner folders (`book.xlsx/xl`), and a call with
+  `photoDates` still gets the archive.
+- **Spreadsheets** (`spreadsheet/`): `.xlsx` through the archive route, and a workbook under any other name (`.xlsm`,
+  `.xltx`, none) from `read_content`, when a zip signature's text sniff said binary. Both read through one
+  `ArchiveVolume`, so a workbook in a zip or on a phone works, and a hostile zip directory meets the archive layer's own
+  caps. **The package says what it is**: its root relationship names a part whose root element is `workbook`. `.xls`,
+  `.xlsb`, `.ods`, and a password-protected workbook (each another container or layout) stay `binary`.
+  - **Streamed, under `Caps`** (`package.rs`): 256 MiB unpacked over all parts, 64 MiB and 4,000,000 shared strings,
+    1 MiB per tag, text run, or row, 64 levels deep. The deadline's cancel flag is checked per chunk. A stop is typed
+    (`stoppedBy`: `time`, `size`, `damage`), keeps the rows read before it, and sets `scanIncomplete` when rows asked for
+    are missing.
+  - **Stored values only.** ❌ Never a formula's result worked out here, nor its text handed over: one with no saved
+    result reads blank and counts in `formulasWithoutResult`. An external relationship is skipped, a part is only ever a
+    name in the package's index, and an entity the file declares expands to nothing.
+  - **Dates** (`dates.rs`): a date is a day count, and only the cell's number format says so, so `styles.xml` is read for
+    which formats show one. Days come out ISO, times 24-hour, durations `H:MM:SS`; the 1904 calendar and the 1900 one's
+    made-up February 29 included. Other formats (%, currency, decimals) aren't applied, and the row's `note` says so.
+  - **The window**: `startLine` / `maxLines` are row numbers and rows, `sheet` picks the sheet (any case; default the first
+    visible one). A line is the row number, then tab-separated cells from column A, so a gap keeps its place and a skipped
+    blank row shows in the numbers. A cell's own line breaks and tabs become a space, so no cell can pass for another row.
+    Cut at 1,000 characters a cell, 100 columns, and the row's 16,000 characters, whole rows only past the first; each cut
+    is named (`cellsCut`, `columnsCut`, `nextRow`). ❗ It's one string, so `../agent/compact/` carries it untouched.
+  - **`find`** searches the whole text of every cell on every sheet (or the one named), hidden sheets included, and each
+    hit has its `sheet` and row number.
+  - A cell whose shared string can't be looked up reads `[unreadable]` and counts in `unreadableCells`, ❌ never blank.
 - **Archives** (`archive.rs`): the pane's own routing, before any `std::fs`. A path with an archive-named component
   (`cmdr_fs::archive_format::archive_boundary_candidate_at` on the path's app path, a pure string check) goes through `VolumeManager::resolve(volume_id,
   path)` (`block_on` from the blocking thread, as `materialize` does): the shared boundary detector confirms the
@@ -1336,6 +1363,9 @@ the check, so "whole file" holds up to where it stopped, and nothing past that c
     it, as to ⌘F. The window's own check joins rows and covers that inside the window.
 - **PDF** (`pdf.rs`): `prescan_pages` decodes every page, whole, under the deadline, and the answer reads only those
   pages. The title and author pass too. A page the parser can't read has no text to check.
+- **Spreadsheet** (`spreadsheet/`): every shared string, every string stored in a cell, and the sheet names pass, on
+  every sheet, whatever the ask shows; the window's own check sees armor split over neighboring cells. Past a stop
+  nothing more is handed over. Comments and formulas' text aren't read, so they're neither shown nor checked.
 - **OCR**: `image_facts` reads the full stored text before its cap. `search_photos` reads it behind every text hit, because
   a query matching a key's body gets a snippet with no armor in it.
 

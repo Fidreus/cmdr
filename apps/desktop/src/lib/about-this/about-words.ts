@@ -311,6 +311,7 @@ export const VERDICT_GIVEN: Record<VerdictContents, MessageKey> = {
   none: 'aboutThis.verdict.given.none',
   firstLines: 'aboutThis.verdict.given.firstLines',
   firstPage: 'aboutThis.verdict.given.firstPage',
+  sheetRows: 'aboutThis.verdict.given.sheetRows',
   entryNames: 'aboutThis.verdict.given.entryNames',
   cameraDetails: 'aboutThis.verdict.given.cameraDetails',
   protected: 'aboutThis.verdict.given.protected',

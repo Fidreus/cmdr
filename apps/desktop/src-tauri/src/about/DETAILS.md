@@ -487,7 +487,7 @@ A reopen on the same item gets `verdictPlanned` then `verdictFromEarlier { conte
 4. **The sensitive gate and the look inside**: `model::gate_within` (as the agent tool), then, only for a file on a
    local disk whose bytes are there (`session::ItemReach::bytes_readable`, set by the route), ONE `inspect_path` call
    on its own thread under `PEEK_BUDGET` (2 s), cut by `peek::shape` to 40 lines / 2,000 characters, a PDF's title and
-   first page, 20 archive names, or a photo's make, model, lens, and date. Every string goes through
+   first page, a spreadsheet's sheet names and first 40 rows (the same 2,000 characters), 20 archive names, or a photo's make, model, lens, and date. Every string goes through
    `cmdr_about::text::shown_text` first, so a first line can't carry an instruction in invisible tag characters
    (`the_window_drops_text_hidden_in_invisible_characters`). ❌ `Peek::CameraDetails` has no field for
    GPS, so the location can't leave (it adds nothing to "what is this file"). With `Inside::StaysHome` there's no look

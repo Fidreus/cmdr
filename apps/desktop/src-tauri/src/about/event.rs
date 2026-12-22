@@ -170,6 +170,8 @@ pub enum VerdictContents {
     FirstPage,
     /// The names of an archive's first entries.
     EntryNames,
+    /// A spreadsheet's sheet names and the first rows of one sheet.
+    SheetRows,
     /// A photo's camera details, ❌ never its location.
     CameraDetails,
     /// The item is somewhere Cmdr keeps contents home (credentials, a browser

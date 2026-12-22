@@ -754,14 +754,14 @@ mcp_tools! {
         run: app_params crate::tools::read::state::execute_app_state
     },
     // The one tool that reads user files' CONTENTS (bounded: up to 200 paths, a line window
-    // of text per file, archive entry names, image header facts, never bytes). Answers
+    // of text per file, spreadsheet rows, archive entry names, image header facts, never bytes). Answers
     // "what's in this file?".
     // PRIVACY: the windows egress to the agent's provider under the cloud AI consent gate;
     // see `tools/read/inspect/`.
     "inspect_file" => {
         id: InspectFile,
-        brief: "Read inside files: metadata, text windows, PDF text, archive entries, image facts.",
-        desc: "Look inside files: metadata, the format the bytes really are, and per kind the content: a line window of text (any encoding), PDF text by page, an archive's entries (a zip, tar, or 7z, or a path inside one), or an image's dimensions and camera data (then image_facts for what's in it). find searches text files and PDFs; photoDates dates every photo in an archive at once. Up to 200 paths; every cut is reported.",
+        brief: "Read inside files: metadata, text windows, PDF text, spreadsheet rows, archive entries, image facts.",
+        desc: "Look inside files: metadata, the format the bytes really are, and per kind the content: a line window of text (any encoding), PDF text by page, a spreadsheet's sheet names and rows (xlsx), an archive's entries (a zip, tar, or 7z, or a path inside one), or an image's dimensions and camera data (then image_facts for what's in it). find searches text files, PDFs, and spreadsheets; photoDates dates every photo in an archive at once. Up to 200 paths; every cut is reported.",
         schema: crate::tools::read::inspect::inspect_file_schema(),
         subject: SubjectSpec::Custom,
         access: Access::ReadContents,
