@@ -40,6 +40,9 @@ fn remote_model_iden_forces_openai_for_compatible_providers() {
     }
     // OpenAI-compatible BYOK models genai would mis-route to Ollama: forced to OpenAI.
     assert_eq!(remote_model_iden("deepseek-chat", None), "openai::deepseek-chat");
+    // genai sends a bare `gpt-oss*` to its Ollama adapter, unlike every other `gpt-*`.
+    assert_eq!(remote_model_iden("gpt-oss-120b", None), "openai::gpt-oss-120b");
+    assert_eq!(remote_model_iden("gpt-oss:20b", None), "openai::gpt-oss:20b");
     assert_eq!(
         remote_model_iden("google/gemma-4-31b-it:free", None),
         "openai::google/gemma-4-31b-it:free"
@@ -558,4 +561,13 @@ fn an_openai_compatible_model_keeps_its_sampling_knobs() {
     let sent = adjust_for_model(&tuned, &target_for(AdapterKind::OpenAI, "gpt-4.1-mini"));
     assert_eq!(sent.temperature, Some(0.3));
     assert_eq!(sent.top_p, Some(0.9));
+}
+
+/// The agent's path runs through [`adjust_for_model`] alone, so Ask Cmdr's "provider default"
+/// stays the provider's own on `gpt-oss`; only the short-answer helpers ask for less thinking.
+#[test]
+fn an_agent_turn_on_gpt_oss_keeps_the_provider_default_effort() {
+    let target = target_for(AdapterKind::OpenAI, "openai/gpt-oss-120b");
+    let sent = adjust_for_model(&ChatOptions::default(), &target);
+    assert!(sent.reasoning_effort.is_none());
 }

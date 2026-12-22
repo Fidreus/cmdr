@@ -43,7 +43,8 @@ pub(super) struct SmokeProvider {
 /// `openai/gpt-oss-20b` is Groq's smallest production chat model and its own documented
 /// replacement for the retired `llama-3.1-8b-instant`. It's a reasoning model (every Groq
 /// production chat model is, since the Llama line went), so the smoke leans on
-/// `chat_completion_with_empty_retry` to survive a draw where reasoning eats the budget.
+/// `adjust_for_short_answer`'s low effort, then `chat_completion_with_empty_retry`, to survive a
+/// draw where reasoning eats the budget.
 ///
 /// (verified on 2026-09-04: present and `active` in `GET /openai/v1/models`; listed as
 /// Production on console.groq.com/docs/models. `llama-3.1-8b-instant` and
