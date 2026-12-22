@@ -131,7 +131,8 @@ inside it names the app's accessor.
   either answer.
 - **Engine-wide facts go through `EngineEvents`**: operations changed, busy volumes changed, a transfer started /
   finished on volumes (indexing priority), leftovers the sweep kept (a move's staging folder, or an unfinished landing
-  kept under a ` (recovered)` name), an instant mutation settled (analytics, as an `InstantMutationFact` of categories
+  kept under a ` (recovered)` name), how comparing a clash's files goes (its progress and its verdict: a retry runs from
+  a command that holds no op's sink), an instant mutation settled (analytics, as an `InstantMutationFact` of categories
   only), a rollback's reversal settled (analytics: the initiator, whether it was narrowed, and its `RollbackReport`,
   from the managed inverse's single exit in `rollback.rs`; an answer reads only counts and states, never a skip's
   example file), an error report, and the scan bridge's scanning-phase `write-progress` (one op's event, but the

@@ -19,8 +19,8 @@ use serde::{Deserialize, Serialize};
 use cmdr_operation_log::rollback::SkipBreakdown;
 
 use super::{
-    AttributeSkips, ConflictId, KnownSize, OperationSnapshot, ProgressAxis, RecoveredOriginal, StagedLeftovers,
-    TransferActivity, TrashRefusalKind, WriteOperationError, WriteOperationPhase, WriteOperationType,
+    AttributeSkips, CompareVolumes, ConflictId, KnownSize, OperationSnapshot, ProgressAxis, RecoveredOriginal,
+    StagedLeftovers, TransferActivity, TrashRefusalKind, WriteOperationError, WriteOperationPhase, WriteOperationType,
 };
 
 // ============================================================================
@@ -816,6 +816,16 @@ pub struct WriteConflictEvent {
     /// `refused_name.rs`.
     #[serde(default)]
     pub refused_name: Option<RefusedNameReason>,
+    /// The volumes the two files are on, for opening them in the compare window.
+    /// `Some` only for two plain files it can open: never for a folder or a link
+    /// on either side, an archive edit, or a refused name.
+    #[serde(default)]
+    pub compare_volumes: Option<CompareVolumes>,
+    /// `true` when the engine compares the two files byte for byte by itself
+    /// while the person decides: both on a local disk, with the same size. Its
+    /// verdict arrives as `write-conflict-compared`.
+    #[serde(default)]
+    pub comparing: bool,
 }
 
 /// Why a destination refused an item's name, for a
@@ -1077,6 +1087,8 @@ mod write_conflict_event_serde_tests {
             destination_is_directory: true,
             destination_is_look_alike: false,
             refused_name: None,
+            compare_volumes: None,
+            comparing: false,
         }
     }
 

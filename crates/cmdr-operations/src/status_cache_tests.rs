@@ -365,6 +365,8 @@ impl EngineEvents for GatedBusyEvents {
     }
     fn error_report(&self, _report: super::super::host::OperationErrorReport) {}
     fn scan_wait_progress(&self, _event: crate::types::WriteProgressEvent) {}
+    fn conflict_compare_progress(&self, _event: crate::types::WriteConflictCompareProgressEvent) {}
+    fn conflict_compared(&self, _event: crate::types::WriteConflictComparedEvent) {}
 }
 
 /// The last busy set reported is the current one, however two updates race.

@@ -17,6 +17,8 @@ const unlisteners = {
   settled: vi.fn(),
   conflict: vi.fn(),
   conflictResolved: vi.fn(),
+  compareProgress: vi.fn(),
+  compared: vi.fn(),
   operations: vi.fn(),
 }
 
@@ -35,6 +37,8 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   onWriteSettled: vi.fn(() => Promise.resolve(unlisteners.settled)),
   onWriteConflict: vi.fn(() => Promise.resolve(unlisteners.conflict)),
   onWriteConflictResolved: vi.fn(() => Promise.resolve(unlisteners.conflictResolved)),
+  onWriteConflictCompareProgress: vi.fn(() => Promise.resolve(unlisteners.compareProgress)),
+  onWriteConflictCompared: vi.fn(() => Promise.resolve(unlisteners.compared)),
   onOperationsChanged: vi.fn(() => Promise.resolve(unlisteners.operations)),
 }))
 
@@ -577,6 +581,24 @@ describe('where an operation had got to, for a session that arrives later', () =
 
     // The ending, and no tick in front of it.
     expect(second.deliveries.map((d) => d.kind)).toEqual(['complete'])
+    fanout.dispose()
+  })
+
+  it('keeps it through a clash and its comparison, which pause the operation rather than end it', () => {
+    const fanout = createOperationEventFanout()
+    const held = fanout.attach('a', recorder().sink)
+    fanout._testEmit({ kind: 'progress', event: progress('a', { bytesDone: 50 }) })
+    fanout._testEmit({
+      kind: 'compareProgress',
+      event: { operationId: 'a', conflictId: 1, bytesCompared: 1, totalBytes: 2 },
+    })
+    fanout._testEmit({ kind: 'compared', event: { operationId: 'a', conflictId: 1, verdict: { type: 'same' } } })
+    fanout._testEmit({ kind: 'conflictResolved', event: { operationId: 'a', conflictId: 1 } })
+    held.detach()
+
+    const second = recorder()
+    fanout.attach('a', second.sink)
+    expect(second.deliveries.map((d) => d.kind)).toEqual(['progress'])
     fanout.dispose()
   })
 

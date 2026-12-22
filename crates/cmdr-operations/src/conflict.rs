@@ -12,6 +12,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use super::conflict_compare::{self, ClashCompare};
 use super::error_classification::classify_io_error;
 use super::event_sinks::OperationEventSink;
 use super::host::EngineHost;
@@ -544,10 +545,14 @@ fn decide_conflict(
             // same value: an answer has to name that id, and one meant for a
             // clash this operation has already left behind can't decide the
             // next one.
+            let compare = ClashCompare::of_local(state, source, dest_path);
             let (tx, rx) = tokio::sync::oneshot::channel();
-            let event = state.conflict_slot.arm(tx, |conflict_id| {
-                build_conflict_event(operation_id, conflict_id, &source_side, &destination_side)
-            });
+            let event = state
+                .conflict_slot
+                .arm_comparing(tx, compare.files, |conflict_id| WriteConflictEvent {
+                    compare_volumes: compare.volumes,
+                    ..build_conflict_event(operation_id, conflict_id, &source_side, &destination_side)
+                });
             let event_conflict_id = event.conflict_id;
 
             // The operation has parked on a person, and from here it emits
@@ -558,6 +563,7 @@ fn decide_conflict(
             state.announce_human_wait(events);
 
             events.emit_conflict(event);
+            conflict_compare::start(state, operation_id, event_conflict_id);
 
             // Wait for user to call resolve_write_conflict.
             // The sender is dropped on cancel_write_operation, which unblocks the
@@ -854,6 +860,8 @@ fn build_conflict_event(
         destination_is_directory: destination.is_directory,
         destination_is_look_alike: is_look_alike_clash(source.path, destination.path),
         refused_name: None,
+        compare_volumes: None,
+        comparing: false,
     }
 }
 

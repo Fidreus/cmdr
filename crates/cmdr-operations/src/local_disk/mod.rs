@@ -97,6 +97,36 @@ pub(crate) fn is_on_network_mount(path: &Path) -> bool {
     }
 }
 
+/// Whether the file at `path` sits on one of this machine's own disks: its
+/// filesystem is a known local one, ❌ not a share, a FUSE or cloud mount, or a mount
+/// the probe can't tell. The strict twin of [`is_on_network_mount`], for work nobody
+/// asked for, where a wrong "yes" reads a file over the network. Links on the way are
+/// resolved first, since the Linux probe matches the mount table by path. `false`
+/// with no local disk.
+pub(crate) fn is_on_own_disk(path: &Path) -> bool {
+    #[cfg(not(target_family = "wasm"))]
+    {
+        path.canonicalize().is_ok_and(|resolved| {
+            let probe = cmdr_local::filesystem_kind::probe_mount_for_path(&resolved);
+            mount_is_own_disk(probe.source.as_deref(), probe.info.raw_type.as_deref())
+        })
+    }
+    #[cfg(target_family = "wasm")]
+    {
+        let _ = path;
+        false
+    }
+}
+
+/// `mount_is_local_disk` minus every FUSE type: that rule takes any `/dev/…` source
+/// for a disk, and FUSE drivers name their own device there (`/dev/macfuse0`,
+/// `/dev/fuse`) whatever is behind it.
+#[cfg(not(target_family = "wasm"))]
+fn mount_is_own_disk(source: Option<&str>, fs_type: Option<&str>) -> bool {
+    fs_type.is_some_and(|fs_type| !fs_type.to_ascii_lowercase().contains("fuse"))
+        && cmdr_fs::filesystem_kind::mount_is_local_disk(source, fs_type)
+}
+
 /// What filesystem holds `path` (its kind and limits); `None` with no local disk.
 pub(crate) fn filesystem_at(path: &Path) -> Option<cmdr_fs::filesystem_kind::FilesystemInfo> {
     #[cfg(not(target_family = "wasm"))]
@@ -171,4 +201,35 @@ pub(crate) fn home_dir() -> Option<PathBuf> {
 #[cfg(target_family = "wasm")]
 fn no_local_disk() -> std::io::Error {
     std::io::Error::new(std::io::ErrorKind::Unsupported, "no local disk")
+}
+
+#[cfg(all(test, not(target_family = "wasm")))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_known_disk_of_this_machine_is_its_own() {
+        for (source, fs_type) in [
+            ("/dev/disk3s1", "apfs"),
+            ("/dev/disk4s1", "exfat"),
+            ("/dev/sda1", "ext4"),
+            ("tank/home", "zfs"),
+        ] {
+            assert!(mount_is_own_disk(Some(source), Some(fs_type)), "{source} {fs_type}");
+        }
+        for (source, fs_type) in [
+            ("//me@nas/share", "smbfs"),
+            ("nas:/export", "nfs"),
+            ("//nas/share", "cifs"),
+            ("pCloud", "pcloudfs"),
+            ("/dev/macfuse0", "macfuse"),
+            ("/dev/fuse", "fuse.rclone"),
+            ("remote:", "fuse.rclone"),
+            ("somewhere", "zalgofs"),
+        ] {
+            assert!(!mount_is_own_disk(Some(source), Some(fs_type)), "{source} {fs_type}");
+        }
+        assert!(!mount_is_own_disk(None, None), "a mount the probe can't tell");
+        assert!(!mount_is_own_disk(Some("/dev/disk9"), None));
+    }
 }

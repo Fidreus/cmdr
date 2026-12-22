@@ -211,6 +211,17 @@ impl Operations {
         outcome
     }
 
+    /// Compares the two files of the clash `operation_id` is parked on again, after
+    /// the engine's own comparison couldn't read one of them. `true` when it started:
+    /// its progress and verdict then arrive through `EngineEvents`. `false` when
+    /// there's nothing to compare again: the clash is over, or it was never compared,
+    /// or its verdict is final.
+    pub fn retry_conflict_compare(&self, operation_id: &OperationId, conflict_id: ConflictId) -> bool {
+        self.registry()
+            .get(operation_id)
+            .is_some_and(|state| super::super::conflict_compare::start(&state, operation_id.as_str(), conflict_id))
+    }
+
     /// The clash `operation_id` is parked on right now, or `None` when it isn't
     /// asking anything.
     ///

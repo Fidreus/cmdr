@@ -205,8 +205,9 @@ test.describe('Clash prompt layout', () => {
     await startCopyAskForEach(tauriPage, ['doc.txt'])
 
     const before = await measureButtonGrid(tauriPage)
-    // The eight answers, then Cancel and Rollback: a copy offers both ways out, as big as the answers.
-    expect(before.widths).toHaveLength(10)
+    // Show differences, the eight answers, then Cancel and Rollback: a copy offers both ways out, and
+    // all three groups are the same size.
+    expect(before.widths).toHaveLength(11)
     expect(new Set(before.widths).size).toBe(1)
     expect(new Set(before.heights).size).toBe(1)
 

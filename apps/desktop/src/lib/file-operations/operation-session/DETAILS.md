@@ -4,13 +4,15 @@ Read this before any non-trivial work here: editing, planning, reorganizing, or 
 
 ## File map
 
-- `operation-event-fanout.ts`: the demultiplexer. Subscribes the eight broadcast streams once per window, seeds the
+- `operation-event-fanout.ts`: the demultiplexer. Subscribes the ten broadcast streams once per window, seeds the
   registry snapshot, and routes each event to the session that claimed its `operationId`, buffering for ids nobody has
   claimed yet.
 - `operation-session.svelte.ts`: `createOperationSession(id, fanout)` — the derived read state, plus the
   `list_operations` seed.
 - `operation-session-commands.svelte.ts`: the five commands, their in-flight guards, and their IPC. Composed into every
   session; ❌ never built on its own.
+- `operation-session-compare.svelte.ts`: where the engine's comparison of a clash's two files stands, and the retry.
+  Composed into every session too.
 - `operation-session-registry.ts`: `createOperationSessionRegistry()` — refcounted `acquire` / `release`.
 - `bind-operation-session.svelte.ts`: `bindOperationSession(() => id)` — how a view binds, and how it lets go without
   having to remember to. What the queue rows, the corner chip, and the progress dialog use.
@@ -86,7 +88,7 @@ so folding the queue into the main window as a popup would simply make its sessi
 
 ## Why sessions read a fan-out, not their own listeners
 
-Eight streams carry everything about one operation. Ten sessions must not mean eighty subscriptions, but listener count
+Ten streams carry everything about one operation. Ten sessions must not mean a hundred subscriptions, but listener count
 is the least of it: the fan-out is a **correctness boundary**. One place buffers events arriving for an id no session
 has claimed yet, and one place defines arrival order.
 
@@ -94,8 +96,8 @@ That buffer is load-bearing rather than defensive. The progress dialog dispatche
 session on the next effect flush; everything the backend emits in between belongs to an id nobody has claimed. The
 buffer is what makes that gap harmless, and it is why the dialog needs no event buffer of its own.
 
-It is a new module rather than an extension of `createOperationsStore()`, which subscribes to two of the eight streams,
-is a reducer over all operations at once, and has no per-id attach API to extend. The demultiplexer sits underneath
+It is a new module rather than an extension of `createOperationsStore()`, which subscribes to two of the ten streams, is
+a reducer over all operations at once, and has no per-id attach API to extend. The demultiplexer sits underneath
 instead, and both can be its consumers.
 
 ### Two fates for one event
@@ -181,8 +183,8 @@ here are async.
 - **(a) The fan-out subscribes at window init, before any session can exist.** `listen()` is async, so subscribing
   lazily on the first session would leave events arriving before that promise resolves unbuffered and unheard. That is
   exactly the dispatch → dialog → session sequence on a cold main window. The window's one `list_operations()` seed is
-  taken there too, immediately after those subscriptions resolve (§ Seeding). The eight `listen()` calls are SETTLED,
-  not raced with `Promise.all`: one refused subscription must not strand the seven that landed where `dispose()` can't
+  taken there too, immediately after those subscriptions resolve (§ Seeding). The ten `listen()` calls are SETTLED, not
+  raced with `Promise.all`: one refused subscription must not strand the ones that landed where `dispose()` can't
   release them. The ones that landed stay live and route, and the refusal logs a warn.
 - **(b) Claim, flush, and go live are one synchronous block, with no `await` between them.** Seeding is async, so a
   session that claims its id and then awaits `list_operations()` would overwrite live events with an older seed. The
@@ -289,6 +291,8 @@ alone cannot tell you.
   "A row parked on a clash"). The pause is the other half, and the lifecycle status names that one already.
 - `conflict`: the conflict the operation is parked on, set from the event and cleared once the backend has ruled on the
   clash that was ANSWERED, whichever surface asked. A newer clash that arrived mid-answer stays (see below).
+- `conflictCompare`: whether a clash's two files hold the same bytes, as far as the engine has said (§ "A clash's
+  comparison").
 - `outcome` / `settled` / `settleEventReceived`: how it ended, whether it ended, and whether the backend task has torn
   down. The last is separate because `write-settled` says the task is gone, not how it finished. `outcome` is
   write-once, so a cancel racing a completion cannot flip an answer a view already rendered. A `cancelled` outcome
@@ -296,6 +300,21 @@ alone cannot tell you.
   many items came back, and what it left behind by reason) rides along with it. The session doesn't word any of that;
   `#lib/file-operations/transfer/cancel-rollback-toast.ts` does, off this one event, which is why both the started and
   the adopted progress views get the summary without either owning it.
+
+### A clash's comparison
+
+While two same-size local files clash, the engine reads both (which clashes, and how it stops:
+`crates/cmdr-operations/DETAILS.md`) and says so in `write-conflict-compare-progress` and one `write-conflict-compared`.
+`conflictCompare` holds the latest word: bytes compared, then a verdict.
+
+- **It names its clash and outlives the answer.** The next clash's first word replaces it, and a late word about an
+  older clash is dropped. So a view matches `conflictId`, and `session.operationId` too: ids start over in each
+  operation, and a binding holds the last operation's session until its effect has run.
+- **`retryConflictCompare(conflictId)`** works only on an `unreadable` verdict. It shows as comparing at once and puts
+  the verdict back if the backend didn't start, unless an event said something newer meanwhile.
+- **Both deliveries fall inside a pause**, like the clash and its answer, so they leave the fan-out's last tick alone.
+- **A session acquired after the verdict was delivered to another one has none**: the fan-out buffers for unclaimed ids
+  only, and nothing on the backend can be asked. The prompt then stays at "Comparing contents…", with every answer live.
 
 **"A person is deciding" is `awaitingHuman()`**, and it takes TWO signals because the two waits report differently: a
 user pause shows up as `snapshot.status === 'paused'`, while an operation parked on a clash is still `running` and says

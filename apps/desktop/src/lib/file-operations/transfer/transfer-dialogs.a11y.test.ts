@@ -22,7 +22,7 @@ import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 
 import { withPlatform } from '#lib/platform/test-platform.js'
 import { mount, tick } from 'svelte'
 import type { VolumeConflictInfo, WriteConflictEvent } from '#lib/tauri-commands/index.js'
-import type { RollbackSupport } from '#lib/ipc/bindings.js'
+import type { ConflictCompareVerdict, RollbackSupport, WriteConflictComparedEvent } from '#lib/ipc/bindings.js'
 import type { VolumeInfo } from '#lib/file-explorer/types.js'
 import { expectNoA11yViolations } from '#lib/test-a11y.js'
 import {
@@ -38,6 +38,9 @@ const stubs = vi.hoisted(() => ({
   conflictResult: [] as unknown[],
   formatFileSize: null as ((n: number) => string) | null,
 }))
+
+/** The fan-out's `write-conflict-compared` listener, while sessions are up. */
+let comparedCb: ((e: WriteConflictComparedEvent) => void) | null = null
 
 // The union of what these five dialogs reach for, over the real module: each
 // source file stubbed a different slice, so a bare union would hand a dialog a
@@ -68,6 +71,13 @@ vi.mock('#lib/tauri-commands/index.js', async (importOriginal) => ({
   onWriteSettled: vi.fn(() => Promise.resolve(() => {})),
   onWriteConflict: vi.fn(() => Promise.resolve(() => {})),
   onWriteConflictResolved: vi.fn(() => Promise.resolve(() => {})),
+  onWriteConflictCompareProgress: vi.fn(() => Promise.resolve(() => {})),
+  onWriteConflictCompared: vi.fn((cb: (e: WriteConflictComparedEvent) => void) => {
+    comparedCb = cb
+    return Promise.resolve(() => {
+      comparedCb = null
+    })
+  }),
   resolveWriteConflict: vi.fn(() => Promise.resolve('resolved')),
   cancelOperation: vi.fn(() => Promise.resolve()),
   cancelWriteOperation: vi.fn(() => Promise.resolve()),
@@ -109,6 +119,7 @@ vi.mock('#lib/stores/volume-store.svelte.js', async (importOriginal) => {
 
 import UnlockDialog from './UnlockDialog.svelte'
 import TransferConflictDialog from './TransferConflictDialog.svelte'
+import ConflictCompareLine from './ConflictCompareLine.svelte'
 import TransferDialog from './TransferDialog.svelte'
 import TransferErrorDialog from './TransferErrorDialog.svelte'
 import TransferProgressDialog from './TransferProgressDialog.svelte'
@@ -576,6 +587,36 @@ describe('TransferConflictDialog a11y', () => {
     await tick()
     await expectNoA11yViolations(target)
   })
+
+  it('a clash being compared, with "Show differences…", has no a11y violations', async () => {
+    const target = mountDialog({
+      conflictEvent: fileConflict({ comparing: true, compareVolumes: { source: 'root', destination: 'root' } }),
+      isCopy: true,
+      isMove: false,
+      rollbackSupport: 'supported',
+    })
+    await tick()
+    expect(target.querySelector('[data-compare="comparing"]')).not.toBeNull()
+    await expectNoA11yViolations(target)
+  })
+
+  it.each<ConflictCompareVerdict>([{ type: 'same' }, { type: 'differs' }, { type: 'unreadable', side: 'source' }])(
+    'its verdict %o has no a11y violations',
+    async (verdict) => {
+      await initOperationSessions()
+      onTestFinished(destroyOperationSessions)
+      const target = container()
+      mount(ConflictCompareLine, {
+        target,
+        props: { conflictEvent: fileConflict({ comparing: true }), reclaimFocus: () => {} },
+      })
+      await tick()
+      comparedCb?.({ operationId: 'op-1', conflictId: 1, verdict })
+      await tick()
+      expect(target.querySelector<HTMLElement>('[data-compare]')?.dataset.compare).toBe(verdict.type)
+      await expectNoA11yViolations(target)
+    },
+  )
 
   it('type-mismatch (folder over file) conflict has no a11y violations', async () => {
     const target = mountDialog({

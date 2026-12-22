@@ -10,7 +10,10 @@
 use cmdr_operation_log::rollback::RollbackReport;
 use cmdr_operation_log::types::Initiator;
 
-use super::super::types::{LeftoversKeptEvent, OperationsChanged, WriteProgressEvent};
+use super::super::types::{
+    LeftoversKeptEvent, OperationsChanged, WriteConflictCompareProgressEvent, WriteConflictComparedEvent,
+    WriteProgressEvent,
+};
 use super::error_report::OperationErrorReport;
 
 /// Everything the engine reports that belongs to no single operation.
@@ -60,6 +63,14 @@ pub trait EngineEvents: Send + Sync {
     /// confirming dialog's walk. One operation's event, yet here: the walk
     /// belongs to the preview, which holds no operation's sink.
     fn scan_wait_progress(&self, event: WriteProgressEvent);
+
+    /// Comparing a clash's two files got further. One operation's event, yet here:
+    /// the comparison outlives the resolver's borrow of the operation's sink.
+    fn conflict_compare_progress(&self, event: WriteConflictCompareProgressEvent);
+
+    /// Comparing a clash's two files ended with an answer. Exactly one per
+    /// comparison, and none for one the clash's end stopped.
+    fn conflict_compared(&self, event: WriteConflictComparedEvent);
 }
 
 /// The answer for a host that wants none of it: a bench, a tool, an engine
@@ -78,6 +89,8 @@ impl EngineEvents for NoEngineEvents {
     fn rollback_settled(&self, _initiator: Initiator, _narrowed: bool, _report: &RollbackReport) {}
     fn error_report(&self, _report: OperationErrorReport) {}
     fn scan_wait_progress(&self, _event: WriteProgressEvent) {}
+    fn conflict_compare_progress(&self, _event: WriteConflictCompareProgressEvent) {}
+    fn conflict_compared(&self, _event: WriteConflictComparedEvent) {}
 }
 
 /// How one instant metadata op ended, as categories only: no name, no path, no

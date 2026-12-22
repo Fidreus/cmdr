@@ -20,6 +20,11 @@
     import { lastName } from '#lib/path/grammar.js'
     import { shownName } from '#lib/path/escape.js'
     import { displayPath } from '#lib/utils/display-path.js'
+    import { openCompareWindow } from '#lib/file-compare/open-compare.js'
+    import { getAppLogger } from '#lib/logging/logger.js'
+    import ConflictCompareLine from './ConflictCompareLine.svelte'
+
+    const log = getAppLogger('transferProgress')
 
     interface Props {
         /** The conflict to resolve (one clash; the BE re-prompts per remaining clash). */
@@ -166,6 +171,20 @@
     const cancel = () => { onCancel(false) }
     const rollBack = () => { onCancel(true) }
 
+    /** Set when the compare window can open the two files (`compareVolumes`). */
+    const compareVolumes = $derived(conflictEvent.compareVolumes ?? null)
+    /** The existing file on the left, the incoming one on the right: the order the rows
+     *  list them in. It answers nothing, so the prompt stays. */
+    const showDifferences = () => {
+        if (compareVolumes === null) return
+        openCompareWindow(
+            { path: conflictEvent.destinationPath, volumeId: compareVolumes.destination },
+            { path: conflictEvent.sourcePath, volumeId: compareVolumes.source },
+        ).catch((error: unknown) => {
+            log.warn('Could not open the compare window for a clash: {error}', { error })
+        })
+    }
+
     /** The bottom row's live exit: a plain Cancel, or a Rollback that asks first. */
     const offersRollback = $derived(rollbackBlockedTooltip === null && (isCopy || isMove))
     const exitLocked = $derived(isCancelling || isResolvingConflict)
@@ -186,26 +205,34 @@
             run: overwriteAllSmaller,
         },
         { key: CONFLICT_KEYS.overwriteAllOlder, enabled: clashAnswersLive, run: overwriteAllOlder },
+        { key: CONFLICT_KEYS.showDifferences, enabled: compareVolumes !== null, run: showDifferences },
         { key: CONFLICT_KEYS.cancel, enabled: !exitLocked, run: cancel },
         { key: CONFLICT_KEYS.rollback, enabled: offersRollback && !exitLocked, run: rollBack },
     ])
 
     let section: HTMLDivElement | undefined = $state()
+    /** The clash on screen, by operation too: conflict ids start over in each one. */
+    const clashKey = $derived(`${conflictEvent.operationId}:${String(conflictEvent.conflictId)}`)
     /** The clash whose keys are live: set `DECISION_KEYS_ARM_MS` after it appears. */
-    let armedConflictId = $state<number | null>(null)
+    let armedClash = $state<string | null>(null)
 
-    // Per clash: re-arm, and take focus back if it was lost. The progress dialog
-    // swaps its whole body for this one, so a focused Pause or Cancel button
-    // unmounts and focus falls to <body>, where no dialog hears a key. Focus
-    // that's anywhere else (another dialog stacked on top) is left alone.
-    $effect(() => {
-        const conflictId = conflictEvent.conflictId
+    /** Takes focus back if it was lost: a focused button that unmounts drops it on
+     *  <body>, where no dialog hears a key. The progress dialog swapping its whole body
+     *  for this one does that, and so does "Try again" giving way to its comparison.
+     *  Focus that's anywhere else (another dialog stacked on top) is left alone. */
+    function reclaimFocus(): void {
         const active = document.activeElement
+        if (active === null || active === document.body) section?.focus()
+    }
+
+    // Per clash: re-arm, and take focus back if it was lost.
+    $effect(() => {
+        const clash = clashKey
         // Untracked: the section binding landing must not restart the arming, and the focus handlers
         // the `.focus()` runs must not hand their `$state` reads to this effect (#1464).
-        if (active === null || active === document.body) untrack(() => section?.focus())
+        untrack(reclaimFocus)
         const timer = setTimeout(() => {
-            armedConflictId = conflictId
+            armedClash = clash
         }, DECISION_KEYS_ARM_MS)
         return () => {
             clearTimeout(timer)
@@ -220,7 +247,7 @@
      * this body instead of closing anything. Returns whether the key answered.
      */
     export function handleKeydown(event: KeyboardEvent): boolean {
-        if (armedConflictId !== conflictEvent.conflictId) return false
+        if (armedClash !== clashKey) return false
         return answerDecisionKey(event, keyChoices, CONFLICT_KEYS.skip)
     }
 </script>
@@ -329,17 +356,30 @@
                     >{tString('fileOperations.transferProgress.annotationNewer')}</span
                 >{/if}
         </div>
+        <ConflictCompareLine {conflictEvent} {reclaimFocus} />
     </div>
     {/if}
 
     <!-- Buttons. One grid, two columns, every button (the ways out too) as wide
-         as the widest label and as tall as the rest (CSS below). The answers:
+         as the widest label and as tall as the rest (CSS below). First, over a
+         divider, what helps decide; it answers nothing. Then the answers:
          left = this-item, right = apply-to-all. Their last row holds the
          conditional bulk variants: `Overwrite all smaller` only works when the
          destination size is known (a folder dest with no index size disables
          it with a tooltip); `Overwrite all older` always stays enabled (mtime
          is always available even for folder destinations). -->
     <div class="conflict-choices">
+    {#if compareVolumes !== null}
+        <Button
+            variant="secondary"
+            onclick={showDifferences}
+            keyHint={CONFLICT_KEYS.showDifferences}
+            aria-keyshortcuts={CONFLICT_KEYS.showDifferences}
+        >
+            {tString('fileOperations.transferProgress.showDifferences')}
+        </Button>
+        <hr class="conflict-divider" />
+    {/if}
     <div class="conflict-buttons">
             <Button
                 variant="secondary"

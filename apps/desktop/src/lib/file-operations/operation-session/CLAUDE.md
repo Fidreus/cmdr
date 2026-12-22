@@ -5,10 +5,11 @@ operation is now plus what you can do to it. Views bind and command through it; 
 
 ## Module map
 
-- `operation-event-fanout.ts` demultiplexes eight broadcast streams; `operation-session.svelte.ts` +
-  `operation-session-commands.svelte.ts` hold the read state and the five commands; `operation-session-registry.ts`
-  refcounts them, `bind-operation-session.svelte.ts` attaches a view, `window-operation-sessions.svelte.ts` is this
-  window's instance. DETAILS § File map.
+- `operation-event-fanout.ts` demultiplexes ten broadcast streams; `operation-session.svelte.ts` +
+  `operation-session-commands.svelte.ts` hold the read state and the five commands,
+  `operation-session-compare.svelte.ts` a clash's comparison; `operation-session-registry.ts` refcounts them,
+  `bind-operation-session.svelte.ts` attaches a view, `window-operation-sessions.svelte.ts` is this window's instance.
+  DETAILS § File map.
 
 ## Must-knows
 
@@ -40,5 +41,7 @@ operation is now plus what you can do to it. Views bind and command through it; 
   `conflictResolved` delivery, which is how a clash answered by ANOTHER surface (or by an agent over MCP) stops being
   shown here. ❌ Never clear on "an answer came back", never privilege one surface, never refuse a clash this session
   hasn't seen. DETAILS § "Answering a clash is a delegation".
+- **A conflict id is unique only within its operation.** Anything kept per clash across operations (a verdict, armed
+  keys) keys on both ids, and `conflictCompare` may name a clash already answered. DETAILS § "A clash's comparison".
 
 Everything else: `DETAILS.md`. Read it before any non-trivial work here.

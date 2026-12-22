@@ -33,7 +33,10 @@ use cmdr_listing::testing::TestEngine;
 use cmdr_listing::{DirectorySortMode, EffectiveSort, SortColumn, SortOrder, TagReads, sort_entries};
 use cmdr_operation_log::rollback::VolumeLookup;
 
-use super::super::types::{LeftoversKeptEvent, OperationsChanged, WriteProgressEvent};
+use super::super::types::{
+    LeftoversKeptEvent, OperationsChanged, WriteConflictCompareProgressEvent, WriteConflictComparedEvent,
+    WriteProgressEvent,
+};
 use super::{
     EngineEvents, InstantMutationFact, OperationErrorReport, OperationVolumes, OwnWrites, Pacing, UnregisteredVolume,
     VolumeAnswer,
@@ -59,6 +62,8 @@ pub struct RecordingEngineEvents {
     pub rollbacks: Mutex<Vec<(Initiator, bool, RollbackReport)>>,
     pub error_reports: Mutex<Vec<OperationErrorReport>>,
     pub scan_wait_progress: Mutex<Vec<WriteProgressEvent>>,
+    pub conflict_compare_progress: Mutex<Vec<WriteConflictCompareProgressEvent>>,
+    pub conflicts_compared: Mutex<Vec<WriteConflictComparedEvent>>,
 }
 
 impl EngineEvents for RecordingEngineEvents {
@@ -90,6 +95,12 @@ impl EngineEvents for RecordingEngineEvents {
     }
     fn scan_wait_progress(&self, event: WriteProgressEvent) {
         self.scan_wait_progress.lock_ignore_poison().push(event);
+    }
+    fn conflict_compare_progress(&self, event: WriteConflictCompareProgressEvent) {
+        self.conflict_compare_progress.lock_ignore_poison().push(event);
+    }
+    fn conflict_compared(&self, event: WriteConflictComparedEvent) {
+        self.conflicts_compared.lock_ignore_poison().push(event);
     }
 }
 

@@ -2116,6 +2116,15 @@ export const commands = {
       applyToAll,
     }),
   /**
+   *  Compares the two files of the clash `operation_id` is parked on again, after
+   *  a `write-conflict-compared` said one of them couldn't be read. `true` when the
+   *  comparison started; its progress and verdict then arrive as events. `false`
+   *  when there is nothing to compare again: the clash is over, or it was never
+   *  compared, or its verdict is final.
+   */
+  retryConflictCompare: (operationId: string, conflictId: ConflictId) =>
+    __TAURI_INVOKE<boolean>('retry_conflict_compare', { operationId, conflictId }),
+  /**
    *  Carries a queued operation on without the sources that left while it waited
    *  (the person's "Move the rest"). It asked through `write-sources-gone`;
    *  cancelling instead is the ordinary `cancel_operation`. The outcome says
@@ -7777,6 +7786,8 @@ export const events = {
   writeCancelled: makeEvent<WriteCancelledEvent>('write-cancelled'),
   writeComplete: makeEvent<WriteCompleteEvent>('write-complete'),
   writeConflict: makeEvent<WriteConflictEvent>('write-conflict'),
+  writeConflictCompareProgress: makeEvent<WriteConflictCompareProgressEvent>('write-conflict-compare-progress'),
+  writeConflictCompared: makeEvent<WriteConflictComparedEvent>('write-conflict-compared'),
   writeConflictResolved: makeEvent<WriteConflictResolvedEvent>('write-conflict-resolved'),
   writeError: makeEvent<WriteErrorEvent>('write-error'),
   writeLockedSources: makeEvent<WriteLockedSourcesEvent>('write-locked-sources'),
@@ -11193,6 +11204,12 @@ export type CompareView = {
   expandedFolds: number[]
 }
 
+// The volumes a clash's two files are on, by id.
+export type CompareVolumes = {
+  source: string
+  destination: string
+}
+
 // How a fresh archive is encrypted. Absent means not encrypted.
 export type CompressEncryption = {
   // Encrypts every entry with AES-256 (WinZip AES in a zip, 7-Zip's own in a 7z). Never empty.
@@ -11227,6 +11244,18 @@ export type CompressionInfoDto = {
   requested: boolean
   negotiated: boolean
 }
+
+// What comparing a clash's two files found.
+export type ConflictCompareVerdict =
+  // Every byte matched.
+  | { type: 'same' }
+  // A byte or the length differs.
+  | { type: 'differs' }
+  /**
+   *  This side couldn't be read, so nothing is known about the bytes. ❌
+   *  Never read as "differs".
+   */
+  | { type: 'unreadable'; side: TransferRole }
 
 // Metadata about a conflicting sibling file.
 export type ConflictFileInfo = {
@@ -31713,6 +31742,29 @@ export type WriteCompleteEvent = {
   attributeSkips?: AttributeSkips | null
 }
 
+/**
+ *  `write-conflict-compare-progress`: how far comparing a clash's two files has
+ *  got. Throttled, so the last one may not reach `total_bytes`.
+ */
+export type WriteConflictCompareProgressEvent = {
+  operationId: string
+  conflictId: ConflictId
+  // Bytes compared so far, counted once for both files.
+  bytesCompared: number
+  // The size both files share.
+  totalBytes: number
+}
+
+/**
+ *  `write-conflict-compared`: comparing a clash's two files ended. Exactly one
+ *  per comparison, and none for one the clash's end stopped.
+ */
+export type WriteConflictComparedEvent = {
+  operationId: string
+  conflictId: ConflictId
+  verdict: ConflictCompareVerdict
+}
+
 // Conflict event payload (emitted when Stop mode encounters a conflict).
 export type WriteConflictEvent = {
   operationId: string
@@ -31787,6 +31839,18 @@ export type WriteConflictEvent = {
    *  `refused_name.rs`.
    */
   refusedName?: RefusedNameReason | null
+  /**
+   *  The volumes the two files are on, for opening them in the compare window.
+   *  `Some` only for two plain files it can open: never for a folder or a link
+   *  on either side, an archive edit, or a refused name.
+   */
+  compareVolumes?: CompareVolumes | null
+  /**
+   *  `true` when the engine compares the two files byte for byte by itself
+   *  while the person decides: both on a local disk, with the same size. Its
+   *  verdict arrives as `write-conflict-compared`.
+   */
+  comparing?: boolean
 }
 
 /**

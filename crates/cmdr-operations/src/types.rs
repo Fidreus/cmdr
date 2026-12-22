@@ -11,18 +11,19 @@
 //! `types/known_size.rs`, `types/transfer_leaves.rs`, `types/scan_preview.rs` (what a
 //! scan preview walks for, and its start answers), `types/archive_password.rs`
 //! (a compress's level and redacted password), `types/kept_aside.rs` (an
-//! original left off its name, and why), and `types/leftovers.rs`
-//! (a leaf both events and errors carry, so neither imports the other), and
-//! `types/start_answers.rs` (what an agent's operation answers by itself, and the
-//! skip list it settles with), and are
-//! re-exported here, so every caller keeps its `types::WriteProgressEvent` /
-//! `types::WriteOperationError` path.
+//! original left off its name, and why), `types/conflict_compare.rs` (comparing a
+//! clash's two files), `types/leftovers.rs` (a leaf both events and errors carry, so
+//! neither imports the other), and `types/start_answers.rs` (what an agent's operation
+//! answers by itself, and the skip list it settles with), and are re-exported here, so
+//! every caller keeps its `types::WriteProgressEvent` / `types::WriteOperationError`
+//! path.
 
 use cmdr_operation_log::types::OpKind;
 use serde::{Deserialize, Serialize};
 
 mod archive_password;
 mod attribute_skips;
+mod conflict_compare;
 mod errors;
 mod events;
 mod kept_aside;
@@ -36,6 +37,7 @@ mod transfer_leaves;
 pub use archive_password::{ArchivePassword, CompressEncryption};
 pub(crate) use archive_password::{CompressFormat, CompressSettings};
 pub(crate) use attribute_skips::AttributeSkips;
+pub use conflict_compare::*;
 pub use errors::*;
 pub use events::*;
 pub(crate) use kept_aside::*;

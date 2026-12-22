@@ -361,6 +361,17 @@ pub fn resolve_write_conflict(
     })
 }
 
+/// Compares the two files of the clash `operation_id` is parked on again, after
+/// a `write-conflict-compared` said one of them couldn't be read. `true` when the
+/// comparison started; its progress and verdict then arrive as events. `false`
+/// when there is nothing to compare again: the clash is over, or it was never
+/// compared, or its verdict is final.
+#[tauri::command]
+#[specta::specta]
+pub fn retry_conflict_compare(operation_id: String, conflict_id: ConflictId) -> bool {
+    operations().is_ok_and(|engine| engine.retry_conflict_compare(&OperationId::from_wire(operation_id), conflict_id))
+}
+
 /// Carries a queued operation on without the sources that left while it waited
 /// (the person's "Move the rest"). It asked through `write-sources-gone`;
 /// cancelling instead is the ordinary `cancel_operation`. The outcome says

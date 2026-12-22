@@ -25,8 +25,8 @@ the next section.
   credential and so prints nothing in `Debug`, and `ShareLinkExpiry`); `entry_kind.rs` (`File` / `Directory` /
   `Symlink`, the answer `Volume::entry_kind` gives, a link reported as the link, where `is_directory` may follow it);
   `content_compare.rs` (`compare_files`: two files on any two volumes, byte for byte, § "Comparing two files'
-  contents"); `child_name.rs` (`ChildName`, a listed name proven to be one plain path component, the only way a source listing's
-  name may join a destination path; a refusal is `VolumeError::InvalidName`. Why and who calls it:
+  contents"); `child_name.rs` (`ChildName`, a listed name proven to be one plain path component, the only way a source
+  listing's name may join a destination path; a refusal is `VolumeError::InvalidName`. Why and who calls it:
   `crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "Listed names are untrusted"); `transport_fault.rs`
   (`VolumeError::transport_fault`: the ONE answer to "did the link fail, or did the other end say no?", an exhaustive
   match plus `OsErrorClass::is_transport`, which the write engine's retry, outage wait, and local error mapping all ask;
@@ -2743,9 +2743,9 @@ holds the contract; the decisions:
 - **`open_read_stream_with_hint`, ❌ not `_for_scan`**: `_for_scan` belongs inside a scan session, which a comparison
   isn't, and the hint still buys SMB's one-round-trip compound read for a small file.
 - **Every read runs in a detached task on the caller's runtime; the comparison waits only on a channel.** The 120 s
-  stall limit is a timeout around a `recv`, ❌ never around a read, and a stop (a difference, Cancel, a stall) drops only
-  the receiving end: the task finishes the read in flight and lets go of the stream with `cancel_and_release`. Dropping
-  an MTP read mid-chunk wedges the phone until a replug (`crates/cmdr-mtp/CLAUDE.md`).
+  stall limit is a timeout around a `recv`, ❌ never around a read, and a stop (a difference, Cancel, a stall) drops
+  only the receiving end: the task finishes the read in flight and lets go of the stream with `cancel_and_release`.
+  Dropping an MTP read mid-chunk wedges the phone until a replug (`crates/cmdr-mtp/CLAUDE.md`).
 - **Each side reads two chunks ahead**, and the chunks are re-sliced, so a backend's chunk size never has to match the
   other's.
 - **A declared length other than the expected size is `Differs` unread.** An unreadable side is `Unreadable(side)`, ❌
@@ -2756,8 +2756,9 @@ holds the contract; the decisions:
 - **Two empty files are opened like any others.** A caller that trusts its listing's zeros skips the call (folder sync
   does).
 - **Two files on one phone read in turns** (`shares_one_pipe`: both volumes are MTP on one `lane_key`, so also its two
-  storages). ❌ Not two phones: turns need `read_range`, which some MTP devices don't have, and streams do without. An MTP read session holds the device between chunks, so a second live stream on it would wait on the first
-  forever. In turns, each side's `read_range` reads one 4 MiB window to its end, then the other side the same window.
+  storages). ❌ Not two phones: turns need `read_range`, which some MTP devices don't have, and streams do without. An
+  MTP read session holds the device between chunks, so a second live stream on it would wait on the first forever. In
+  turns, each side's `read_range` reads one 4 MiB window to its end, then the other side the same window.
 - **It builds for the browser too**: it needs only `rt`'s spawn and clock, so the write engine calls it with no `cfg`.
 
 ## Mapped-file faults: a dead page reads as zeros

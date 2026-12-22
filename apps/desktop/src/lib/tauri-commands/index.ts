@@ -424,6 +424,7 @@ export {
   localMoveIsRename,
   cancelWriteOperation,
   resolveWriteConflict,
+  retryConflictCompare,
   onWriteProgress,
   onWriteComplete,
   onWriteError,
@@ -431,6 +432,8 @@ export {
   onWriteSettled,
   onWriteConflict,
   onWriteConflictResolved,
+  onWriteConflictCompareProgress,
+  onWriteConflictCompared,
   onWriteSourceItemsDone,
   onLeftoversKept,
 } from './write-operations'

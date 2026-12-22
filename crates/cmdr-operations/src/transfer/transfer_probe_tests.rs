@@ -22,7 +22,9 @@ use crate::testing::TestOperations;
 use crate::testing::app_path_buf as at;
 use crate::types::WriteOperationPhase;
 use crate::types::{LeftoversKeptEvent, OperationsChanged};
-use crate::types::{WriteOperationType, WriteProgressEvent};
+use crate::types::{
+    WriteConflictCompareProgressEvent, WriteConflictComparedEvent, WriteOperationType, WriteProgressEvent,
+};
 use cmdr_fs::volume::{ConnectionLiveness, Volume, VolumeReadStream};
 use std::sync::Weak;
 
@@ -1036,6 +1038,8 @@ impl EngineEvents for TableWatchingEvents {
         }
     }
     fn scan_wait_progress(&self, _event: WriteProgressEvent) {}
+    fn conflict_compare_progress(&self, _event: WriteConflictCompareProgressEvent) {}
+    fn conflict_compared(&self, _event: WriteConflictComparedEvent) {}
 }
 
 /// The stall report reaches the host with the task table unlocked: no engine

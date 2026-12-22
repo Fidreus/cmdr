@@ -215,6 +215,9 @@ export const cancelWriteOperation = forwardIpc(() => commands.cancelWriteOperati
  */
 export const resolveWriteConflict = forwardIpc(() => commands.resolveWriteConflict)
 
+/** Compares a clash's two files again, after one of them couldn't be read. `true` when it started. */
+export const retryConflictCompare = forwardIpc(() => commands.retryConflictCompare)
+
 // ============================================================================
 // Write operation event helpers
 // ============================================================================
@@ -254,6 +257,12 @@ export const onWriteConflict = listenEvent(() => events.writeConflict)
  * be parked on the next one.
  */
 export const onWriteConflictResolved = listenEvent(() => events.writeConflictResolved)
+
+/** How far the engine's own comparison of a clash's two files has got. */
+export const onWriteConflictCompareProgress = listenEvent(() => events.writeConflictCompareProgress)
+
+/** Whether a clash's two files hold the same bytes. */
+export const onWriteConflictCompared = listenEvent(() => events.writeConflictCompared)
 
 /** Emitted as each top-level source item finishes, for gradual deselection. */
 export const onWriteSourceItemsDone = listenEvent(() => events.writeSourceItemsDone)

@@ -41,6 +41,7 @@ import type { BytesPerSecond, Seconds } from '#lib/units/index.js'
 import type { ConflictResolution } from '#lib/file-explorer/types.js'
 import type { OperationDelivery, OperationEventFanout } from './operation-event-fanout'
 import { createOperationSessionCommands, type OperationSessionCommands } from './operation-session-commands.svelte'
+import { createConflictCompareState, type ConflictCompareStatus } from './operation-session-compare.svelte'
 import type { ConflictId, ConflictResolutionOutcome } from '#lib/tauri-commands/index.js'
 
 const log = getAppLogger('operationSession')
@@ -118,6 +119,11 @@ export interface OperationSession extends OperationSessionCommands {
    *  has ruled on it, whichever surface asked, and once the operation has ended:
    *  a cancel takes a parked clash away with no retraction of its own. */
   readonly conflict: WriteConflictEvent | null
+  /** Where the engine's comparison of a clash's two files stands. It NAMES its
+   *  clash, which may be one already answered: show it only for the clash on screen. */
+  readonly conflictCompare: ConflictCompareStatus | null
+  /** Compares the clash's files again after an unreadable verdict. `true` when it started. */
+  retryConflictCompare: (conflictId: ConflictId) => Promise<boolean>
   /** How it ended, or `null` while it's live. Write-once. */
   readonly outcome: OperationOutcome | null
   /** Whether the operation is over. Comes from the terminal EVENTS (or the
@@ -268,6 +274,16 @@ export function createOperationSession(operationId: string, fanout: OperationEve
     }
   }
 
+  /**
+   * Somebody answered a clash: this window, another window, or an agent over
+   * MCP. Only the clash it NAMES goes — the operation raises its next one the
+   * moment it takes an answer, and dropping "whatever we're holding" would throw
+   * away a live question and park the transfer with nothing on screen.
+   */
+  function dropAnswered(conflictId: ConflictId): void {
+    if (conflict?.conflictId === conflictId) conflict = null
+  }
+
   function apply(delivery: OperationDelivery): void {
     if (disposed) return
     receivedDelivery = true
@@ -300,12 +316,13 @@ export function createOperationSession(operationId: string, fanout: OperationEve
         conflict = delivery.event
         break
       case 'conflictResolved':
-        // Somebody answered it: this window, another window, or an agent over
-        // MCP. Only the clash it NAMES goes — the operation raises its next one
-        // the moment it takes an answer, and dropping "whatever we're holding"
-        // would throw away a live question and park the transfer with nothing
-        // on screen.
-        if (conflict?.conflictId === delivery.event.conflictId) conflict = null
+        dropAnswered(delivery.event.conflictId)
+        break
+      case 'compareProgress':
+        compare.applyProgress(delivery.event)
+        break
+      case 'compared':
+        compare.applyCompared(delivery.event)
         break
     }
   }
@@ -314,6 +331,7 @@ export function createOperationSession(operationId: string, fanout: OperationEve
   // a round trip: the answer is on screen, and one asked for would arrive
   // describing a state the user may have changed while it was in flight.
   const commands = createOperationSessionCommands(operationId, () => snapshot?.status === 'paused')
+  const compare = createConflictCompareState(operationId)
 
   // Claim, flush, and go live are ONE synchronous block. Nothing may `await`
   // between the attach and the return: an event that arrived while a promise
@@ -416,6 +434,10 @@ export function createOperationSession(operationId: string, fanout: OperationEve
       // answering it, so no `conflictResolved` names it; the ending is the word.
       return outcome === null ? conflict : null
     },
+    get conflictCompare(): ConflictCompareStatus | null {
+      return compare.status
+    },
+    retryConflictCompare: compare.retry,
     get outcome(): OperationOutcome | null {
       return outcome
     },
