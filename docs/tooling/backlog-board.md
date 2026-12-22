@@ -15,6 +15,12 @@ by hand or edit the comment's `Rating:` line; the cron never overwrites a field 
 
 ## Labels
 
+- **`startable`** (`getcmdr/cmdr`): the scope is clear, the decisions are on the card, and nothing blocks it. If the
+  card is assigned, it waits for that person. Take it off when a review finds an open question.
+- **`help wanted`** (both public repos): `startable`, and an outside contributor can do it with only the public repo, a
+  Mac, and Docker. Not for work that needs David's accounts or hardware, a private repo, or a security review, and not
+  for the updater. If only part of a card fits, a comment says which part. Contributors can't see the board, so this
+  label is what they go by.
 - **`security-gap`** (`getcmdr/cmdr-reports`): a known weakness in Cmdr or its servers that `docs/threat-model.md` only
   calls "tracked privately". Every release lists the open ones (`docs/guides/releasing.md`, step 1). Not for error
   reports, crashes, feedback, or account-hygiene tasks. It stays on the issue after closing, as history.
