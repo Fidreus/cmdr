@@ -114,6 +114,12 @@ pub(crate) struct SearchRequest {
     pub(crate) limit: Option<u64>,
     /// Seconds to wait for the walk, 1-120. Default: 20.
     pub(crate) max_wait_seconds: Option<u64>,
+    /// true adds exact bytes and timestamps to rounded sizes and dates.
+    #[expect(
+        dead_code,
+        reason = "every answer holds both; it tells the in-app model's compact rows which to keep"
+    )]
+    pub(crate) exact: Option<bool>,
 }
 
 /// What `search` refuses.

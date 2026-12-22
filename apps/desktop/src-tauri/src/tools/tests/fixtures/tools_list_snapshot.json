@@ -1161,6 +1161,10 @@
             "type": "integer",
             "minimum": 0,
             "description": "Seconds to wait for the walk, 1-120. Default: 20."
+          },
+          "exact": {
+            "type": "boolean",
+            "description": "true adds exact bytes and timestamps to rounded sizes and dates."
           }
         },
         "required": [],
@@ -2362,6 +2366,10 @@
               "dir"
             ],
             "description": "Only files or only folders; omit for both."
+          },
+          "exact": {
+            "type": "boolean",
+            "description": "true adds exact bytes and timestamps to rounded sizes and dates."
           }
         },
         "required": [

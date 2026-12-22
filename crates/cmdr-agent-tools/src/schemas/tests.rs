@@ -117,9 +117,9 @@ fn about_item_derives_to_the_schema_its_hand_twin_had() {
     assert_eq!(about_item(), hand);
 }
 
-/// `list_dir`'s derived schema is the hand one it replaced, word for word, with one change: an
+/// `list_dir`'s derived schema is the hand one it replaced, word for word, with two changes: an
 /// unsigned `limit` and `offset` carry `minimum: 0` (a negative one was ignored before; it's a
-/// decode refusal now).
+/// decode refusal now), and `exact` came later.
 #[test]
 fn list_dir_derives_to_the_schema_its_hand_twin_had_plus_a_floor_on_its_counts() {
     let hand = json!({
@@ -135,7 +135,8 @@ fn list_dir_derives_to_the_schema_its_hand_twin_had_plus_a_floor_on_its_counts()
             "order": { "type": "string", "enum": ["asc", "desc"], "description": "Default desc for size and modified, asc for name." },
             "limit": { "type": "integer", "minimum": 0, "description": "Default 50, max 1000; a page may come back shorter to fit one result." },
             "offset": { "type": "integer", "minimum": 0, "description": "Children to skip; resume with offset + returned." },
-            "type": { "type": "string", "enum": ["file", "dir"], "description": "Only files or only folders; omit for both." }
+            "type": { "type": "string", "enum": ["file", "dir"], "description": "Only files or only folders; omit for both." },
+            "exact": { "type": "boolean", "description": "true adds exact bytes and timestamps to rounded sizes and dates." }
         },
         "required": ["path"],
         "additionalProperties": false

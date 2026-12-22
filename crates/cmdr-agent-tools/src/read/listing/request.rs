@@ -83,6 +83,12 @@ pub(crate) struct ListDirRequest {
     /// Only files or only folders; omit for both.
     #[serde(rename = "type")]
     pub(crate) type_filter: Option<TypeFilter>,
+    /// true adds exact bytes and timestamps to rounded sizes and dates.
+    #[expect(
+        dead_code,
+        reason = "every answer holds both; it tells the in-app model's compact rows which to keep"
+    )]
+    pub(crate) exact: Option<bool>,
 }
 
 /// The most entries a live read keeps. A hostile folder (200,000 build
