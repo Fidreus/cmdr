@@ -408,8 +408,9 @@ func finishedUnit(unit string) (stem string, ok bool) {
 	if stem == "" {
 		return "", false
 	}
-	content, err := os.ReadFile(filepath.Join(unit, "fingerprint", stem))
-	return stem, err == nil && len(bytes.TrimSpace(content)) > 0
+	// Its size, never its content: see `inspect`.
+	info, err := os.Lstat(filepath.Join(unit, "fingerprint", stem))
+	return stem, err == nil && info != nil && info.Size() > 0
 }
 
 // isText says a file is one whose paths can be rewritten: no NUL byte.

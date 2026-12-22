@@ -70,8 +70,13 @@ Decisions:
 - **Decision: a worktree under an older `Cargo.lock` than `main`'s still seeds**, unless the seed in place comes from a
   newer commit. Why: `main` moves its lockfile most days, often while a branch lands (the first real teardown was
   declined for that), and cargo rebuilds only the crates that moved.
-- **Decision: at most 25 GB apparent, least recently used units first out, and none kept under 30 GiB free.** Why: its
-  real cost is whatever nothing else shares, so the apparent size is the ceiling.
+- **Decision: at most 25 GB apparent, and none kept under 30 GiB free.** Why: its real cost is whatever nothing else
+  shares, so the apparent size is the ceiling. Over the cap, superseded units go first, then what the last lanes left
+  alone, then what they used (`evictionOrder`). One missing unit rebuilds everything that depends on it.
+- **Gotcha: "used" is only known right after a prune pass, and only if nothing else read the fingerprints.** A check
+  run's pass comes BEFORE its lanes, and the next is an hour off, so `Keep` forces its own (`targetprune.RunNow`). And
+  nothing in `targetseed/` opens a fingerprint file. The first real seed did neither: it dropped 471 `rustdoc` units
+  minutes after their use and kept the superseded `debug` ones, and the next worktree's `rustdoc` rebuilt 860.
 
 Measured 2026-12-22 on the M3 Max, with the main clone's third-party units (17,935 finished ones, 147k files, 40 GB
 apparent, of which one generation is 12 GB) standing in for a worktree's, load 12–31:
@@ -83,10 +88,21 @@ apparent, of which one generation is 12 GB) standing in for a worktree's, load 1
   MB.
 - In a clone whose source was deleted, 813 of 820 third-party check units were fresh, Tauri's included. The rest depend
   on a crate from `vendor/`, which always rebuilds.
-- Not measured: a whole first `clippy` plus test build against a seed (the disk was under the floor). ❌ Don't promise
-  the 35 s and 40 s of `docs/notes/check-cpu-contention.md`: those had valid incremental state.
+- ❌ Don't promise the 35 s and 40 s of `docs/notes/check-cpu-contention.md`: those had valid incremental state.
 
-The commands above ran with a workspace wrapper that refuses to compile our own crates, so only third-party work counts.
+Those cargo runs used a workspace wrapper that refuses to compile our own crates, so only third-party work counts.
+
+A whole first run of each lane against a seed, same day, load 20–65. CPU is user seconds; compare it and not the wall
+time, since lanes queue for shared cores. The first seed came from a worktree that ran the three lanes, the second from
+the worktree cloned from that one:
+
+- **The first seed, 25 GB** (10,002 units, all 4,015 kinds): `clippy` rebuilt 3 third-party units (279 s CPU),
+  `rust-tests` 2 more (1,016 s), `rustdoc` 2 (145 s). Before the eviction fix, `rustdoc` rebuilt 860 (411 s).
+- **The second, cut to 12 GB to make the cap bite** (5,691 units, the same 4,015 kinds): the same units rebuilt, at 293
+  s, 1,059 s, and 142 s.
+- What's rebuilt each time is `mtp-rs` and `tauri-plugin-dialog`, which depend on `vendor/` crates.
+- **The three lanes use 2,975 units, 5.2 GB.** So the cap leaves room for the other lanes and for generations the prune
+  hasn't dropped yet.
 
 Tests: `targetseed/cargo_test.go` (real cargo on a throwaway workspace, no network) and `targetseed/targetseed_test.go`
 (races, limits, leftovers). They need the pinned toolchain and APFS, so on Linux CI most of the clone half skips.

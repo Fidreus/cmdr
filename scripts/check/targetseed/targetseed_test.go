@@ -428,11 +428,8 @@ func TestAWorseTargetDoesNotReplaceTheSeed(t *testing.T) {
 func TestDiskLimits(t *testing.T) {
 	r := newFakeRepo(t)
 	wt := r.built("w1", hashA)
-	r.unit(wt, "third", hashB, strings.Repeat("x", 5000))
-	// The prune's record, written under an hour ago, so this run's pass leaves it alone.
-	used := func(ago time.Duration) string { return time.Now().Add(-ago).Format(time.RFC3339) }
-	put(t, filepath.Join(wt, "target/debug", targetprune.StateFile), fmt.Sprintf(
-		`{"third/%s":{"used":%q},"third/%s":{"used":%q}}`, hashA, used(time.Hour), hashB, used(9*time.Hour)))
+	aged(t, r.unit(wt, "third", hashB, strings.Repeat("x", 5000)), 10*time.Hour, false)
+	recorded(t, wt, map[string]time.Duration{"third/" + hashB: 9 * time.Hour})
 	r.s.MaxBytes = 4000
 	r.mustLand(wt)
 	if got := r.seedUnits(); !slices.Equal(got, []string{"third/" + hashA}) {
@@ -484,5 +481,117 @@ func TestAnEarlyBuildsTargetStays(t *testing.T) {
 	r.clone(wt)
 	if entries, _ := os.ReadDir(filepath.Join(wt, "target")); len(entries) != 1 {
 		t.Errorf("the early target/ now holds %d entries", len(entries))
+	}
+}
+
+// aged gives a unit a build time, and a last read of its fingerprint: after the build when
+// `read`, before it when a prune armed it and nothing asked for it since.
+func aged(t *testing.T, unit string, built time.Duration, read bool) {
+	t.Helper()
+	mtime := time.Now().Add(-built)
+	atime := mtime.Add(-time.Second)
+	if read {
+		atime = mtime.Add(time.Minute)
+	}
+	stem, _ := filepath.Glob(filepath.Join(unit, "fingerprint", "lib-*[^n]"))
+	if len(stem) != 1 {
+		t.Fatalf("%s has %d fingerprints", unit, len(stem))
+	}
+	if err := os.Chtimes(stem[0], atime, mtime); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// recorded writes the prune's record: each unit last seen in use that long ago. Fresh, as
+// after a check run's own pass, so an ordinary pass would leave the dir alone.
+func recorded(t *testing.T, wt string, uses map[string]time.Duration) {
+	t.Helper()
+	var records []string
+	for id, ago := range uses {
+		records = append(records, fmt.Sprintf("%q:{\"used\":%q}", id, time.Now().Add(-ago).Format(time.RFC3339)))
+	}
+	put(t, filepath.Join(wt, "target/debug", targetprune.StateFile), "{"+strings.Join(records, ",")+"}")
+}
+
+// The prune passes at most once an hour, so what the last lanes used is only in the access
+// times. Missing that evicted 471 units `rustdoc` had read minutes before the teardown.
+func TestOverTheCapWhatTheLastLanesUsedStays(t *testing.T) {
+	r := newFakeRepo(t)
+	wt := r.worktree("w1")
+	r.unit(wt, "app", "aaaaaaaaaaaaaaaa", "ours")
+	big := strings.Repeat("x", 5000)
+	aged(t, r.unit(wt, "third", hashA, big), 9*24*time.Hour, true)
+	aged(t, r.unit(wt, "from-git", hashB, big), 2*time.Hour, false)
+	recorded(t, wt, map[string]time.Duration{"third/" + hashA: 9 * time.Hour, "from-git/" + hashB: time.Hour})
+	r.s.MaxBytes = 8000
+	r.mustLand(wt)
+	if got := r.seedUnits(); !slices.Equal(got, []string{"third/" + hashA}) {
+		t.Errorf("the seed holds %v; want the unit a lane just read", got)
+	}
+}
+
+func TestOverTheCapSupersededUnitsGoFirst(t *testing.T) {
+	r := newFakeRepo(t)
+	wt := r.worktree("w1")
+	r.unit(wt, "app", "aaaaaaaaaaaaaaaa", "ours")
+	big := strings.Repeat("x", 5000)
+	const older, stale = "00000000000000c3", "00000000000000d4"
+	// Two versions of one crate share a role, and the lanes read both.
+	aged(t, r.unit(wt, "third", hashA, big), 9*24*time.Hour, true)
+	aged(t, r.unit(wt, "third", hashB, big), 8*24*time.Hour, true)
+	// Older generations: one unused for longer, one whose last use looks the same.
+	aged(t, r.unit(wt, "third", stale, big), time.Hour, false)
+	aged(t, r.unit(wt, "from-git", older, big), 7*24*time.Hour, false)
+	aged(t, r.unit(wt, "from-git", hashB, big), 6*24*time.Hour, false)
+	recorded(t, wt, map[string]time.Duration{
+		"third/" + hashA: 9 * time.Hour, "third/" + hashB: 9 * time.Hour, "third/" + stale: 30 * time.Minute,
+		"from-git/" + older: 20 * time.Hour, "from-git/" + hashB: 20 * time.Hour,
+	})
+	r.s.MaxBytes = 3 * 5400
+	r.mustLand(wt)
+	if got := r.seedUnits(); !slices.Equal(got, []string{"from-git/" + hashB, "third/" + hashA, "third/" + hashB}) {
+		t.Errorf("the seed holds %v; want both live versions and the newest of the idle crate", got)
+	}
+}
+
+// When the uses tell nothing apart, an older build of a role is the better guess than the
+// only unit of one, however old that is.
+func TestOverTheCapWithEqualUsesAnOlderBuildGoesFirst(t *testing.T) {
+	r := newFakeRepo(t)
+	wt := r.worktree("w1")
+	r.unit(wt, "app", "aaaaaaaaaaaaaaaa", "ours")
+	big := strings.Repeat("x", 5000)
+	aged(t, r.unit(wt, "from-git", hashA, big), 30*24*time.Hour, true)
+	aged(t, r.unit(wt, "third", hashA, big), 9*24*time.Hour, true)
+	aged(t, r.unit(wt, "third", hashB, big), 8*24*time.Hour, true)
+	r.s.MaxBytes = 2 * 5400
+	r.mustLand(wt)
+	if got := r.seedUnits(); !slices.Equal(got, []string{"from-git/" + hashA, "third/" + hashB}) {
+		t.Errorf("the seed holds %v; want the newest build of each", got)
+	}
+}
+
+// Making a seed must not count as using its units, or no later prune could tell the
+// superseded ones, and the cap would pick its victims blind.
+func TestTheSeedsUnitsLookUnused(t *testing.T) {
+	r := newFakeRepo(t)
+	wt := r.built("w1", hashA)
+	script := r.unit(wt, "from-git", hashB, "")
+	put(t, filepath.Join(script, "run", "stdout"), "")
+	for _, unit := range []string{filepath.Join(wt, "target/debug/build/third", hashA), script} {
+		aged(t, unit, time.Hour, true)
+	}
+	r.mustLand(wt)
+	seed := filepath.Join(r.s.current(), "target")
+	later := time.Now().Add(time.Hour)
+	targetprune.RunNow(seed, later)
+	uses := targetprune.LastUses(filepath.Join(seed, "debug"))
+	if len(uses) < 2 {
+		t.Fatalf("the prune knows of %d units", len(uses))
+	}
+	for id, used := range uses {
+		if !used.Before(later) {
+			t.Errorf("%s looks used since the seed was made", id)
+		}
 	}
 }
