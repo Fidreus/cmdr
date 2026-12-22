@@ -28,7 +28,9 @@ pub(super) fn remote_model_iden(model: &str, endpoint_host: Option<&str>) -> Str
     };
     let native_or_openai = model.starts_with("claude-")
         || model.starts_with("gemini-")
-        || model.starts_with("gpt-")
+        // genai carves the open-weight `gpt-oss*` out of its OpenAI rule, so a bare one (Cerebras,
+        // an Ollama `gpt-oss:20b`) would land on the Ollama adapter and 404.
+        || (model.starts_with("gpt-") && !model.starts_with("gpt-oss"))
         || model.starts_with("o1")
         || model.starts_with("o3")
         || model.starts_with("o4")

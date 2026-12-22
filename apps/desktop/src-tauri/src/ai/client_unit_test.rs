@@ -40,6 +40,9 @@ fn remote_model_iden_forces_openai_for_compatible_providers() {
     }
     // OpenAI-compatible BYOK models genai would mis-route to Ollama: forced to OpenAI.
     assert_eq!(remote_model_iden("deepseek-chat", None), "openai::deepseek-chat");
+    // genai sends a bare `gpt-oss*` to its Ollama adapter, unlike every other `gpt-*`.
+    assert_eq!(remote_model_iden("gpt-oss-120b", None), "openai::gpt-oss-120b");
+    assert_eq!(remote_model_iden("gpt-oss:20b", None), "openai::gpt-oss:20b");
     assert_eq!(
         remote_model_iden("google/gemma-4-31b-it:free", None),
         "openai::google/gemma-4-31b-it:free"
