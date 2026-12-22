@@ -14,8 +14,9 @@ Authoring a check: `checks/CLAUDE.md`.
 - **Run from repo root via `pnpm check`.** A named check runs even if slow, CI-only, or disabled; an app or group
   selector keeps the default lanes.
 - **Plain `pnpm check` scopes itself to the branch**: every default lane plus the `JoinsMilestoneRuns` ones, minus those
-  whose inputs the branch didn't touch, with Rust tests narrowed to its crates. `--with-fixtures` adds Docker, `--all`
-  drops the scoping. ❌ Any doubt about what changed must run everything (`DETAILS.md` § "Branch scoping").
+  whose inputs the branch didn't touch and the `OffBranchRuns` ones, with Rust tests and rustdoc narrowed to its crates.
+  `--include-slow` is scoped too, `--with-fixtures` adds Docker, `--all` drops the scoping. ❌ Any doubt about what
+  changed must run everything (`DETAILS.md` § "Branch scoping").
 - **Named runs skip the cache, except `CachedWhenNamed` lanes** (`svelte-tests-related`, both `eslint-typecheck-*`):
   those print `OK (cached)` on identical inputs. `--fresh` forces a real run.
 - **Checks refuse to run in the main clone** (the auto-fixers rewrite tracked files): `--ci` is exempt, `--allow-main`

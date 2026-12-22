@@ -87,6 +87,9 @@ CheckDefinition{
   whose cost per catch doesn't justify a place in the local loop (the five `<provider>-smoke` lanes).
 - **`JoinsMilestoneRuns: true`** puts a slow or CI-only lane in the plain `pnpm check` too, for one that catches what CI
   goes red on and no default lane sees (`../DETAILS.md` § "Branch scoping").
+- **`OffBranchRuns`** says where the check runs instead of in a branch-scoped run, and takes it out of those;
+  **`BranchSubject`** lists the paths that bring it back (`../DETAILS.md` § "Branch scoping").
+  `TestOffBranchLanesStillRunSomewhere` refuses one with neither a workflow nor a subject.
 - **`NoNodeModules: true`** says the check reads nothing a `pnpm install` provides. A run that selects only such checks
   skips the install its `App` would otherwise trigger (every desktop check asks for one). `desktop-rust-clippy` and
   `desktop-rust-windows-breaks` carry it, because the Windows lane runs them with Go and Rust only.

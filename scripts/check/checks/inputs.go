@@ -414,6 +414,33 @@ var websiteInputs = []string{
 	"pnpm-lock.yaml",
 }
 
+// websiteDockerSubject is what only the Docker build can break: the image's own files, the
+// install it does from scratch, and the nginx configs its probes test. The site's sources
+// aren't in it, since `website-build` builds those on every branch that touches them.
+var websiteDockerSubject = []string{
+	".dockerignore",
+	"package.json",
+	"pnpm-lock.yaml",
+	"pnpm-workspace.yaml",
+	"patches/**",
+	"apps/website/Dockerfile",
+	"apps/website/docker-compose.yml",
+	"apps/website/nginx*.conf",
+	"apps/website/package.json",
+	"apps/website/scripts/fetch-live-manifest.ts",
+	"apps/website/scripts/pnpm-bootstrap/**",
+	"apps/website/src/plugins/csp-hashes.ts",
+	"apps/website/src/plugins/demo.ts",
+	"scripts/check/checks/website-docker.go",
+}
+
+// lockfileInputs is every lockfile type osv-scanner reads, plus the per-directory ignore
+// files. A new lockfile type it learns to read waits for the daily run at worst.
+var lockfileInputs = []string{
+	"**/Cargo.lock", "**/pnpm-lock.yaml", "**/package-lock.json", "**/yarn.lock",
+	"**/go.mod", "**/go.sum", "**/requirements*.txt", "**/osv-scanner.toml",
+}
+
 // websiteDemoInputs are what the browser demo at /demo/ builds from (`pnpm build:demo`: the
 // listing engine for wasm32, then the desktop frontend's demo build), for the local Docker build,
 // which copies a locally built demo when there is one. CI's website lane reads the released demo

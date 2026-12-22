@@ -23,7 +23,10 @@ pnpm check rustfmt clippy
 pnpm check rust
 pnpm check website
 
-# Run only slow checks
+# The same, plus the slow lanes the branch can affect (E2E, Linux tests, disk images)
+pnpm check --include-slow
+
+# Run only the slow checks, all of them
 pnpm check --only-slow
 
 # Run only the curated fast pre-commit lane (~6 s)
@@ -51,8 +54,8 @@ log").
 - **`--ci`**: Disable auto-fixing (for CI)
 - **`-v`, `--verbose`**: Print a line per check instead of the collapsed summary, and every check's output whole instead
   of an excerpt (details below); `--ci` implies it
-- **`--include-slow`**: Include slow checks (excluded by default)
-- **`--only-slow`**: Run only slow checks
+- **`--include-slow`**: Add the slow checks the branch can affect (§ "Branch scoping"); with `--all`, every slow check
+- **`--only-slow`**: Run only the slow checks, all of them
 - **`--fast`**: Run only the curated fast pre-commit check set. Errors out with `--include-slow` / `--only-slow`; named
   checks bypass both
 - **`--all`**: Run the whole suite, not only what the branch can affect (§ "Branch scoping")
@@ -423,8 +426,8 @@ would weaken.
 stint as a failing pre-release gate. **Why**: the raw byte total isn't worth blocking a release on. Before 0.64.0 the
 breakdown showed 74% of the bundle is locale catalogs, which the app embeds brotli-compressed (about 1% of the binary)
 and loads per window, so the total mostly tracks translation volume, not what a user pays at startup. A gate there only
-ever asked for a baseline refresh (David's call, 2026-12-10). It still runs in a default `pnpm check` and by name, and
-warns past the 10% band.
+ever asked for a baseline refresh (David's call, 2026-12-10). It warns past the 10% band: with `--all`, by name, and on
+a branch that changes the frontend's dependencies or build config (`OffBranchRuns`, § "Branch scoping").
 
 **CI-only checks:** `CIOnly: true` marks checks that run only in `--ci` mode (currently `cargo-udeps` and the five
 real-API `<provider>-smoke` lanes). They're silently dropped from local runs (no SKIPPED line) and are not pulled in by
@@ -980,18 +983,28 @@ to 12-21, 38 had no failing lane that the earlier hand-picked `pre-land` preset 
 - **The lanes**: the default suite, plus the slow and CI-only lanes carrying `JoinsMilestoneRuns` (`clippy-linux`,
   `clippy-windows`, `module-cycles`, and both apps' `svelte-check-ts6`). `clippy-e2e-features` doesn't join: 0 failures
   in 123 runs, and CI's E2E build covers it.
+- **`--include-slow` is the same run plus the slow lanes**, E2E suites, `disk-images`, and the Docker fixture lane
+  included, dropped by the same rule. `--all --include-slow` is every lane but the CI-only and pre-release ones.
 - **Dropped**: each lane whose full input set (`PatternsFor`, the set the fingerprint reads) holds none of the paths
   changed since the merge base with `origin/main`, dirty, untracked, and deleted files included. It can only repeat the
   green `main` got from CI. The `--fast` lanes always stay, and so does what a kept lane `DependsOn`: a producer that
   never ran in this worktree left no output for its consumer.
+- **Left to where they run anyway**: the lanes carrying `OffBranchRuns`, whose text says where that is. `osv-scanner`
+  (daily, `advisories.yml`), `website-docker-build` (nightly, `slow-checks.yml`), `desktop-bundle-size` (warn-only, no
+  workflow), and of the slow ones `miri` (nightly) and `shuttle` (each Rust land, `rust-lane.yml`). A branch that
+  changes a lane's `BranchSubject` gets it back: a lockfile for osv, the Dockerfile, nginx configs, or npm install
+  inputs for the Docker build, a frontend dependency or `vite.config.js` for the bundle size. When the branch touches
+  such a lane's inputs but not its subject, the run names the lane, so its green doesn't read as covering it. `fuzz`,
+  `property-mutants`, and `kani` are `CIOnly`: locally they run by name alone.
 - **Narrowed**: the Rust test lanes run under `CMDR_RUST_TEST_SCOPE` for the branch's crates and their dependents
-  (`checks/DETAILS.md` § "The Rust test scope"). A value already in the environment wins.
+  (`checks/DETAILS.md` § "The Rust test scope"), and `rustdoc` documents those same crates (§ "Rustdoc in a
+  branch-scoped run" there). A value already in the environment wins.
 - **❗ It fails closed.** On `main`, with nothing changed, with no `origin/main` to diff against (`StrictBranchBase`;
   `BranchBase`'s fallback to HEAD would make a clean branch look untouched), or when git misbehaves, the whole suite
   runs and the first line says why.
-- **Never scoped**: `--all`, `--include-slow`, `--only-slow`, `--pre-release`, `--ci`, and any selector (a check, an
-  app, a tech group). They ask for something specific and get it. `--all` is a superset of every scoped run, so it takes
-  the `JoinsMilestoneRuns` lanes and the fixture lane too; `--ci` with nothing named doesn't add them.
+- **Never scoped**: `--all`, `--only-slow`, `--pre-release`, `--ci`, and any selector (a check, an app, a tech group).
+  They ask for something specific and get it. `--all` is a superset of every scoped run, so it takes the
+  `JoinsMilestoneRuns` lanes and the fixture lane too; `--ci` with nothing named doesn't add them.
 - **Gotcha: a runner-core edit** (`GlobalInputs`, like `scripts/check/*.go`) touches every lane, and `scripts/check/**`
   is a Rust test scope valve, so that branch runs everything.
 - **Decision: the fixture lane is opt-in (`--with-fixtures`).** Why: `desktop-rust-integration-tests` starts five Docker
@@ -1001,6 +1014,9 @@ to 12-21, 38 had no failing lane that the earlier hand-picked `pre-land` preset 
 - **CI's scheduled runs own the outside world.** `cargo-deny`, `osv-scanner`, and `govulncheck` can change their answer
   with no code change; a scoped run drops them when the lockfiles and Go sources didn't move. `advisories.yml` runs the
   first two daily, and `slow-checks.yml` all three nightly.
+- **Decision: a subject is a list of paths, apart from `Inputs`.** Why: the Docker build's inputs are the whole site and
+  half the Rust tree (the demo it can copy in), and any runner-core edit touches every lane's inputs, so "touched" ran
+  it on branches that couldn't break it. The fingerprint keeps the wide set, so a cached pass stays honest.
 - **Decision: what only CI fails on is said last.** `i18n-catalogs` warns locally on missing translations and fails
   under `--ci`, and the agent who wrote the English mustn't translate it. So the result carries `BlocksLanding`, and the
   run closes with it, below the green summary. To ask only that question, exit code and all (21 means gaps):

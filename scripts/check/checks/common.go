@@ -156,6 +156,18 @@ type CheckDefinition struct {
 	// another target's clippy. Branch scoping still drops it when nothing it reads
 	// changed.
 	JoinsMilestoneRuns bool
+	// OffBranchRuns, when non-empty, says WHERE this check runs instead of in a
+	// branch-scoped run (`pnpm check`, `pnpm check --include-slow`), which then leaves
+	// it out. For a lane that asks about something a branch rarely moves (an advisory
+	// database, a Docker image, a nightly hunt) and that costs every branch its time.
+	// The run names it with this text when the branch touches its inputs. A run that
+	// isn't branch-scoped takes it like any other lane.
+	// `TestOffBranchLanesStillRunSomewhere` refuses one that nothing runs.
+	OffBranchRuns string
+	// BranchSubject brings an OffBranchRuns check back when the branch changes one of
+	// these paths: what the check is ABOUT (a lockfile, a Dockerfile), a subset of its
+	// Inputs. The runner core isn't in it, so editing the runner doesn't count.
+	BranchSubject []string
 	// TakesRustTestScope says the check covers only the crates `CMDR_RUST_TEST_SCOPE`
 	// names (`runNextestLane`, rustdoc), so a narrowed scope is part of its fingerprint.
 	// `TestRustTestScopeLanesDeclareIt` holds it to the lanes that read the scope.

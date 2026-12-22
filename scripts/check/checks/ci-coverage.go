@@ -253,6 +253,7 @@ func validateCheckInputsExist(rootDir string) []string {
 	for i := range ciCoverageRegistry {
 		c := &ciCoverageRegistry[i]
 		check(c.Inputs, "check `"+c.ID+"`")
+		check(c.BranchSubject, "check `"+c.ID+"` (BranchSubject)")
 	}
 	return violations
 }

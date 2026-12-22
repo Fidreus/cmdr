@@ -20,14 +20,14 @@ func validateLaneFlags(fast, slow, preRelease bool) error {
 }
 
 // validateScopeFlags rejects `--all` beside a lane that isn't the whole suite, and
-// `--with-fixtures` anywhere but the branch-scoped run, the only one that leaves
-// the fixture lane out.
+// `--with-fixtures` anywhere but the plain branch-scoped run, the only one that
+// leaves the fixture lane out.
 func validateScopeFlags(flags *cliFlags) error {
 	if flags.all && (flags.fast || flags.preRelease || flags.onlySlow) {
 		return errors.New("--all is the whole suite: it doesn't combine with --fast / --pre-release / --only-slow")
 	}
-	if flags.withFixtures && !wantsBranchScope(flags) {
-		return errors.New("--with-fixtures goes with a plain `pnpm check`; --all and --include-slow already run the fixture lane, and it can be named: pnpm check rust-integration-tests")
+	if flags.withFixtures && (!wantsBranchScope(flags) || flags.includeSlow) {
+		return errors.New("--with-fixtures goes with a plain `pnpm check`; --all and --include-slow already take the fixture lane, and it can be named: pnpm check rust-integration-tests")
 	}
 	return nil
 }
