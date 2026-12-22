@@ -30746,8 +30746,8 @@ export type VolumeError =
    *  again with its length, once, without spending a retry attempt
    *  (`cmdr-operations` `transfer/retry.rs`). ❌ Never raised for a write of
    *  known length. WebDAV-only today: a server that refuses a `PUT` without a
-   *  `Content-Length`, or stores less of it than it was sent (`cmdr-webdav`
-   *  `writes.rs`).
+   *  `Content-Length`, or can't show that it stored all of it (`cmdr-webdav`
+   *  `unknown_length.rs`).
    */
   | { type: 'lengthRequired'; data: string }
   // Operation was cancelled by the user (progress callback returned Break).

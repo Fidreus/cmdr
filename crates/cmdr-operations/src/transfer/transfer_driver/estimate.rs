@@ -117,8 +117,9 @@ impl Estimates {
     /// the sums. Its first report registers its work, which grows the bar's
     /// total by exactly that much; a later report of MORE work grows it by the
     /// rest (a destination that turned out to need the length, so the file runs
-    /// again with a measuring pass in front, behind the one it refused). ❌ Never shrinks: the leaf's
-    /// high-water mark may already stand past the smaller total.
+    /// again with a measuring pass in front, behind the one it refused). ❌ Never
+    /// shrinks: the leaf's high-water mark may already stand past the smaller
+    /// total.
     pub(super) fn report(&mut self, leaf: &LeafEstimate, estimate: FileEstimate, source: Option<&AppPath>) {
         if !leaf.is_registered() {
             leaf.work.store(estimate.total.max(1), Ordering::Relaxed);
