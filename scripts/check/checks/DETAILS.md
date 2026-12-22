@@ -1103,10 +1103,14 @@ verdict.
   mtime; a restored mutant is written afresh, so its mtime beats any build of the mutant and cargo never reuses a mutant
   binary. A file the last sync listed (`target/property-mutants/tree-files.txt`) and the tree lost is deleted; build
   output is never listed, so it stays.
-- **The fuzz kind builds in the mirror's own `fuzz/target/`**, ❌ never the fuzz lane's: two lanes uplifting the same
-  bin names into one directory could each run the other's binary. It builds and runs through the lane's
-  `cargoFuzzTargetCmd`, so a target in `fuzzTargetRustflags` gets the same `RUSTFLAGS` and its own target dir inside the
-  mirror (`fuzz/DETAILS.md` § "Running and reproducing").
+- **The fuzz kind builds lean, ❌ never as the fuzz lane does** (`fuzzMutantBuildCmd`): cargo's dev profile,
+  incremental, no sanitizer or coverage flags, straight through cargo. Why: a mutant replays one input, so nothing the
+  lane's build adds pays off, and the lane's `-O -a` ASan build with one codegen unit recompiled whole crates per mutant
+  (78–262 s against 1–14 s for the same six mutants, all caught either way; four jobs, M1 Max, 2026-12-22). Debug
+  assertions and overflow checks stay on, as in the lane. Every flagged target's `fuzzTargetRustflags` go to every
+  target, so all of them share one dependency build in the mirror's `fuzz/target/mutants`. ❗ So a record's `expect` is
+  an assertion's own message, ❌ never a sanitizer report: a memory-safety mutant would need the lane's build back for
+  its kind.
 - **One job can run some properties.** `CMDR_MUTANT_PROPERTIES` keeps only the records of the listed properties,
   `CMDR_MUTANT_SKIP_PROPERTIES` drops them (comma-separated, named as records do: `fuzz:write_sequences`); with neither
   set, every record runs. A name no record carries fails the lane, so a typo can't empty a job (`filterMutantRecords`).
@@ -1119,13 +1123,12 @@ verdict.
 - **A mutant builds under its crate's own lints**, and some crates deny `unused` (`cmdr-nfs`), so a mutant that strands
   a binding doesn't build. Keep every binding used (`2 * asked` above, not `usize::MAX`).
 
-**Cost and lane** (measured on the M1 Max with nine records, `pnpm check`, 2026-11-03): the fast half takes
-milliseconds; the slow half took 10m56s with a cold mirror and 4m15s warm, about 25 s per mutant, nearly all of it
-rebuilding the mutated crate under the sanitizer. So the fast half runs in `--fast`, and the slow half runs where the
-fuzz run does: CI-only and slow, its own job in `slow-checks.yml` nightly. That job builds cold, deliberately uncached:
-the Rust caches already press GitHub's 10 GB ceiling. Each record adds roughly a rebuild of its crate. A Kani record
-runs its proof twice (clean, then mutated) after a ~16 s build of its crate under Kani: rollback's six took 17 s
-together, the sanitizer's four about 6.5 min (M1 Max, warm mirror, 2026-11-03).
+**Cost and lane**: the fast half takes milliseconds, so it runs in `--fast`. The slow half is CI-only and slow, one job
+in `slow-checks.yml` nightly, built cold and deliberately uncached: the Rust caches already press GitHub's 10 GB
+ceiling. The 58 fuzz records took 7m41s with a cold mirror (M1 Max, 2026-12-22): a 65 s first build, then 6 s per mutant
+on average, 16 s at most. In `--ci` it prints a line per run with its time, so a job that times out says how far it got.
+A Kani record runs its proof twice (clean, then mutated) after a ~16 s build of its crate under Kani: rollback's six
+took 17 s together, the sanitizer's four about 6.5 min (M1 Max, warm mirror, 2026-11-03).
 
 ## Interleaving tests (Shuttle)
 

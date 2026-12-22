@@ -56,10 +56,10 @@ var fuzzTargetMaxLen = map[string]int{
 }
 
 // fuzzTargetRustflags adds to `RUSTFLAGS` for one target, on every cargo-fuzz
-// command that builds it (build, run, cmin) here and in the property-mutants
-// runner. cargo-fuzz 0.13.2 appends an inherited `RUSTFLAGS` after its own
-// (`Project::cargo`), so these ride on top of the
-// sanitizer and coverage flags. A flagged target builds alone, into its own
+// command that builds it (build, run, cmin); the property-mutants runner gives
+// every target all of them (`fuzzMutantBuildCmd`). cargo-fuzz 0.13.2 appends an
+// inherited `RUSTFLAGS` after its own (`Project::cargo`), so these ride on top
+// of the sanitizer and coverage flags. A flagged target builds alone, into its own
 // `--target-dir` (`fuzzTargetDir`): `RUSTFLAGS` reach every crate in the graph,
 // so sharing `fuzz/target/` would rebuild the whole graph each time the lane
 // switched between flagged and unflagged targets.

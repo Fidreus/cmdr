@@ -370,6 +370,40 @@ func TestFuzzMutantRecord_InputLivesInTheTargetsCorpus(t *testing.T) {
 	}
 }
 
+// A mutant's build must stay cheap (no sanitizer, incremental) and still check
+// what the fuzz lane's build checks: `cfg(fuzzing)` and each flagged target's cfg.
+func TestFuzzMutantBuildCmd_IsLeanAndKeepsTheTargetsFlags(t *testing.T) {
+	t.Setenv("RUSTFLAGS", "")
+	t.Setenv("CARGO_INCREMENTAL", "0")
+	cmd := fuzzMutantBuildCmd("/f", "archive_index")
+	if args := strings.Join(cmd.Args, " "); strings.Contains(args, "--release") || !strings.Contains(args, "--bin archive_index") {
+		t.Errorf("want a dev-profile build of the one target, got %q", args)
+	}
+	flags := lastEnv(cmd.Env, "RUSTFLAGS")
+	for _, want := range []string{"--cfg fuzzing", "--cfg tokio_unstable"} {
+		if !strings.Contains(flags, want) {
+			t.Errorf("RUSTFLAGS %q lack %q", flags, want)
+		}
+	}
+	if strings.Contains(flags, "sanitizer") {
+		t.Errorf("a mutant build needs no sanitizer, got %q", flags)
+	}
+	if got := lastEnv(cmd.Env, "CARGO_INCREMENTAL"); got != "1" {
+		t.Errorf("CARGO_INCREMENTAL = %q, want 1 whatever the environment says", got)
+	}
+}
+
+func TestKillMutants_ReportsEveryRun(t *testing.T) {
+	root := newMutantRepo(t, []mutantRecord{capRecord()})
+	var lines []string
+	if failures := killMutants(root, toyKinds, []mutantRecord{capRecord()}, func(line string) { lines = append(lines, line) }); len(failures) > 0 {
+		t.Fatalf("expected the mutant to be caught, got %v", failures)
+	}
+	if len(lines) != 2 || !strings.Contains(lines[0], "clean 1/1 toy:cap_holds") || !strings.Contains(lines[1], "mutant 1/1 toy:cap_holds") {
+		t.Errorf("want a line for the clean run and one for the mutant, got %q", lines)
+	}
+}
+
 // twoPropertyRepo holds a caught record and a vacuous one, so a filter's effect
 // shows in the verdict: run both and the vacuous one fails the check.
 func twoPropertyRepo(t *testing.T) string {

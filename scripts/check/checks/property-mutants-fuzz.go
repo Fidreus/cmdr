@@ -19,13 +19,8 @@ var fuzzPropertyKind = propertyKind{
 	name:        "fuzz",
 	properties:  fuzzTargetNames,
 	checkRecord: checkFuzzMutantRecord,
-	prepare: func() error {
-		if err := ensureNightlyToolchain(); err != nil {
-			return err
-		}
-		return ensureCargoFuzz()
-	},
-	run: runFuzzMutantCatcher,
+	prepare:     ensureNightlyToolchain,
+	run:         runFuzzMutantCatcher,
 }
 
 // fuzzBinNamePattern reads a `[[bin]]` table's `name = "…"` line.
@@ -85,14 +80,11 @@ func checkFuzzMutantRecord(rootDir string, r mutantRecord) []string {
 
 // runFuzzMutantCatcher builds the record's target in tree's `fuzz/` and runs
 // its input through it once. A non-zero exit after a good build is the target
-// going red: a panic, a sanitizer report, or `-timeout` for a hang.
+// going red: a panic, or `-timeout` for a hang.
 func runFuzzMutantCatcher(tree string, r mutantRecord) (mutantRun, error) {
 	_, target := r.kindAndName()
 	fuzzDir := filepath.Join(tree, "fuzz")
-	// Built as the fuzz lane builds it: `-O -a`, so a debug assertion counts here
-	// too, and a target's own `RUSTFLAGS` and target dir (fuzzTargetRustflags),
-	// inside the mirror's `fuzz/target/`.
-	if output, err := RunCommand(cargoFuzzTargetCmd(fuzzDir, "build", target), true); err != nil {
+	if output, err := RunCommand(fuzzMutantBuildCmd(fuzzDir, target), true); err != nil {
 		return mutantRun{}, fmt.Errorf("the target doesn't build\n%s", indentOutput(trimBuildNoise(output)))
 	}
 
@@ -101,9 +93,16 @@ func runFuzzMutantCatcher(tree string, r mutantRecord) (mutantRun, error) {
 		return mutantRun{}, err
 	}
 	defer cleanup()
-	output, err := RunCommand(cargoFuzzTargetCmd(fuzzDir, "run", target, input, "--", "-timeout=20"), true)
-	// A red run saves its input under `artifacts/`; the record already has it.
-	_ = os.RemoveAll(filepath.Join(fuzzDir, "artifacts", target))
+	// A red run saves its input here; the record already has it.
+	artifacts, err := os.MkdirTemp("", "cmdr-mutant-artifacts-*")
+	if err != nil {
+		return mutantRun{}, err
+	}
+	defer func() { _ = os.RemoveAll(artifacts) }()
+	runCmd := exec.Command(filepath.Join(fuzzMutantTargetDir(fuzzDir), "debug", target),
+		input, "-timeout=20", "-artifact_prefix="+artifacts+string(filepath.Separator))
+	runCmd.Dir = fuzzDir
+	output, err := RunCommand(runCmd, true)
 	var exitErr *exec.ExitError
 	switch {
 	case err == nil:
@@ -113,6 +112,31 @@ func runFuzzMutantCatcher(tree string, r mutantRecord) (mutantRun, error) {
 	default:
 		return mutantRun{}, fmt.Errorf("couldn't run the target: %w", err)
 	}
+}
+
+// fuzzMutantBuildCmd builds one target to replay one input, which is all a
+// mutant needs: cargo's dev profile (debug assertions and overflow checks on, as
+// the lane's `-O -a` has them), incremental, with none of cargo-fuzz's sanitizer
+// and coverage flags. The lane's build recompiles whole crates optimized per
+// mutant and takes over ten times as long, and every record's `expect` is an
+// assertion's own message, which needs no sanitizer (`DETAILS.md` § "Property
+// mutants"). `--cfg fuzzing` is what cargo-fuzz sets. Every target gets every
+// flagged target's flags, so they all share one build of the dependencies.
+func fuzzMutantBuildCmd(fuzzDir, target string) *exec.Cmd {
+	cmd := exec.Command("cargo", "+"+nightlyToolchain, "build", "--bin", target, "--target-dir", fuzzMutantTargetDir(fuzzDir))
+	cmd.Dir = fuzzDir
+	flags := []string{"--cfg fuzzing"}
+	for _, name := range sortedKeys(fuzzTargetRustflags) {
+		flags = append(flags, fuzzTargetRustflags[name])
+	}
+	cmd.Env = append(withRustflags(os.Environ(), strings.Join(flags, " ")),
+		"CARGO_INCREMENTAL=1", "CARGO_PROFILE_DEV_DEBUG=0")
+	return cmd
+}
+
+// fuzzMutantTargetDir is the mutant builds' cargo target dir, in the mirror.
+func fuzzMutantTargetDir(fuzzDir string) string {
+	return filepath.Join(fuzzDir, "target", "mutants")
 }
 
 // materializeFuzzInput returns a path libFuzzer can read: the input itself, or

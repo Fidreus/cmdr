@@ -584,26 +584,22 @@ crash, then a Kani proof that a new `OpKind` arm made stale). Two things keep it
 - **The quick Linux slow-tier checks run before landing**, with the Rust lane: `desktop-rust-kani` (~4 min) and
   `desktop-rust-shuttle` (~10 min) as parallel jobs in `rust-lane.yml`. Each is shorter than the lane's main job, so
   they add no wall-clock time, and the lane's `marker` job waits on every job. They carry no build cache (the 10 GB
-  ceiling below). What stays nightly takes too long for the landing path (the long fuzz, ~4.5 h; property mutants, ~85
-  min in one job, so three shards, a build per mutant; cargo-udeps; the real-API smokes; the macOS pre-release gates) or
-  would cost a second macOS job per land run, which queues (§ macOS lane): Miri, ~4 min, whose pure-Rust `unsafe`
-  modules rarely change.
-- **The `write_sequences` fuzz target has its own two jobs**, so the full ones keep their budgets: `fuzz` skips it
-  (`CMDR_FUZZ_SKIP_TARGETS`; 264 of its 300 minutes on 2026-12-04, run 47262890154) and `property-mutants` skips its
-  records (`CMDR_MUTANT_SKIP_PROPERTIES`). The rest still outgrew one 90-minute job (59 records, 83–87 min, timed out on
-  most nightlies from 2026-12-08 to 12-16), so `property-mutants` is a matrix of three shards (`CMDR_MUTANT_SHARD`,
-  `scripts/check/checks/DETAILS.md` § "Property mutants"); add a shard when one nears 60 min. The long fuzz is the next
-  to watch: 13 targets at 20 min each took 272 of its 300 minutes on 2026-12-18, so one more target times it out.
+  ceiling below). What stays nightly takes too long for the landing path (the long fuzz, ~4.5 h; property mutants, a
+  build per mutant; cargo-udeps; the real-API smokes; the macOS pre-release gates) or would cost a second macOS job per
+  land run, which queues (§ macOS lane): Miri, ~4 min, whose pure-Rust `unsafe` modules rarely change.
+- **The `write_sequences` fuzz target has its own job**, so the full one keeps its budget: `fuzz` skips it
+  (`CMDR_FUZZ_SKIP_TARGETS`; 264 of its 300 minutes on 2026-12-04, run 47262890154). The long fuzz is the one to watch:
+  13 targets at 20 min each took 272 of its 300 minutes on 2026-12-18, so one more target times it out.
   `fuzz-write-sequences` fuzzes it for 30 minutes a night and five hours when the scheduled run falls on a Sunday (UTC;
   a `workflow_dispatch` takes `write_sequences_seconds`), under one 350-minute timeout (GitHub's hosted cap is 360),
   after checking every seed runs twice with equal trace digests; it uploads the grown corpus and libFuzzer's log as
   `fuzz-seq-corpus` for 14 days, since an Actions cache can't be downloaded. Its corpus cache prefix is
   `fuzz-seq-corpus-`: anything starting `fuzz-corpus-` would be restored into the `fuzz` job and replace every other
-  target's corpus. `property-mutants-write-sequences` runs its 11 records (at most 12, one per oracle message) under a
-  120-minute timeout. Neither carries a build cache (the 10 GB ceiling below): a cold cmdr-operations ASan build took 3
-  min 47 s on an Apple-silicon laptop, and each record's rebuild of the crate about 2 min, all 11 records 27 min
-  (2026-12-04, `cargo fuzz build`, `pnpm check property-mutants`). Why: `crates/cmdr-operations/src/fuzzing/DETAILS.md`
-  § "The fuzz target and its jobs".
+  target's corpus. It carries no build cache (the 10 GB ceiling below). Why:
+  `crates/cmdr-operations/src/fuzzing/DETAILS.md` § "The fuzz target and its jobs".
+- **Property mutants are one job**, every record in it. Lean builds keep it short (`scripts/check/checks/DETAILS.md` §
+  "Property mutants"); if it ever nears its 90-minute timeout, its per-run lines say which records cost the time, and
+  `CMDR_MUTANT_SHARD` splits it.
 - **A red run files an issue.** The `report` job opens one `slow-checks` issue (labels `bug`, `claude-created`) on a red
   run on `main` (a `failure` or a `cancelled` job: GitHub reports a timeout and a job it never gave a runner as
   `cancelled`), comments on it while it stays open, and closes it on the next fully green run, with the green run's link
