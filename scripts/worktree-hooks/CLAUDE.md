@@ -5,7 +5,8 @@ a project can warm or hand back its own caches without the scripts knowing anyth
 
 ## Module map
 
-- `pre-create`: refuses a new worktree while the disk has under 70 GiB free (`--force` warns and allows).
+- `pre-create`: prunes the main clone's `target/` (`scripts/check/targetprune/`), then refuses a new worktree while the
+  disk has under 70 GiB free (`--force` warns and allows).
 - `post-create`: copies the translator screenshots in from the main clone (`apps/desktop/scripts/screenshot-store.ts`).
   ❌ No Linux volume seed here: a worktree's first Linux lane run seeds its own, so idle worktrees cost no volume.
 - `pre-remove`: promotes a merged worktree's Linux target volume to the main clone's, sweeping the copy on the way

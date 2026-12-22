@@ -1,31 +1,27 @@
-package main
+package targetprune
 
 import (
 	"errors"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
-
-	"cmdr/scripts/check/checks"
 )
 
-// The stale-debug-object prune.
+// The superseded-debug-object half.
 //
 // On macOS the dev profile's debuginfo stays unpacked: a linked test binary
 // carries no DWARF, only a debug map pointing at the `.rcgu.o` files beside it
-// in `target/debug/deps`. Each recompile of a unit writes a full new GENERATION
+// in its unit's `out/`. Each recompile of a unit writes a full new GENERATION
 // of those objects under a new session suffix, and neither cargo nor rustc ever
-// removes the old one. A worktree reached 457k entries there in a few days
+// removes the old one. A worktree reached 457k of them in a few days
 // (getcmdr/cmdr#357), and that alone stalled the Rust lanes: the first NSURL call
 // in a test process (`CFBundleGetMainBundle`) `readdir`s the binary's own
 // directory, and 16 test processes doing that at once missed their 5 s waits.
 //
-// So before any lane that builds in `target/`, the runner deletes every
-// generation of a unit that a newer generation superseded at least
-// `rcguSupersededGrace` ago. The live generation always survives, whatever its
+// So every generation of a unit that a newer generation superseded at least
+// `rcguSupersededGrace` ago goes. The live generation always survives, whatever its
 // age, because only a newer one can make it stale.
 //
 // Why generations and not "older than N hours": a CGU that incremental
@@ -40,10 +36,6 @@ import (
 // backtrace.
 const rcguSupersededGrace = 15 * time.Minute
 
-// rcguProfileDeps are the dirs under the target dir the compiling lanes link
-// test binaries in. Clippy's own dir holds no objects (it never codegens).
-var rcguProfileDeps = []string{filepath.Join("debug", "deps")}
-
 type rcguFile struct {
 	name  string
 	mtime time.Time
@@ -53,6 +45,8 @@ type rcguFile struct {
 type rcguPruneResult struct {
 	files int
 	bytes int64
+	// settled says the dir now holds at most one generation per unit.
+	settled bool
 }
 
 // rcguGeneration splits a `.rcgu.o` name into its unit (`<crate>-<hash>`, the
@@ -118,13 +112,13 @@ func staleRcguObjects(files []rcguFile, now time.Time) []rcguFile {
 	return stale
 }
 
-// pruneStaleRcguObjects deletes the stale objects in one deps dir. It stats only
+// pruneStaleRcguObjects deletes the stale objects in one `out/` dir. It stats only
 // the units holding more than one generation, so a clean dir costs one readdir.
 // A missing dir is a no-op; a file that vanishes mid-prune is skipped.
-func pruneStaleRcguObjects(depsDir string, now time.Time) (rcguPruneResult, error) {
-	entries, err := os.ReadDir(depsDir)
+func pruneStaleRcguObjects(outDir string, now time.Time, dryRun bool) (rcguPruneResult, error) {
+	entries, err := os.ReadDir(outDir)
 	if errors.Is(err, fs.ErrNotExist) {
-		return rcguPruneResult{}, nil
+		return rcguPruneResult{settled: true}, nil
 	}
 	if err != nil {
 		return rcguPruneResult{}, err
@@ -158,50 +152,15 @@ func pruneStaleRcguObjects(depsDir string, now time.Time) (rcguPruneResult, erro
 		}
 	}
 
-	var res rcguPruneResult
+	res := rcguPruneResult{settled: len(candidates) == 0}
 	for _, f := range staleRcguObjects(candidates, now) {
-		if err := os.Remove(filepath.Join(depsDir, f.name)); err != nil {
-			continue
+		if !dryRun {
+			if err := os.Remove(filepath.Join(outDir, f.name)); err != nil {
+				continue
+			}
 		}
 		res.files++
 		res.bytes += f.size
 	}
 	return res, nil
-}
-
-// pruneStaleRcguIfNeeded runs the prune when a lane about to run compiles in the
-// shared build dir, and says so in one line when it freed anything. Running it
-// before the lanes start is what makes it safe: they hold the build dir from
-// here on. A failure only costs the cleanup, so it's reported, never fatal.
-func pruneStaleRcguIfNeeded(rootDir string, toRun []checks.CheckDefinition) {
-	compiles := false
-	for _, c := range toRun {
-		if c.Exclusive == checks.ResourceCargoBuildDir {
-			compiles = true
-			break
-		}
-	}
-	if !compiles {
-		return
-	}
-
-	targetDir := os.Getenv("CARGO_TARGET_DIR")
-	if targetDir == "" {
-		targetDir = filepath.Join(rootDir, "target")
-	}
-	var total rcguPruneResult
-	for _, rel := range rcguProfileDeps {
-		res, err := pruneStaleRcguObjects(filepath.Join(targetDir, rel), time.Now())
-		if err != nil {
-			printNotice("Couldn't prune stale debug objects in %s: %v", rel, err)
-			continue
-		}
-		total.files += res.files
-		total.bytes += res.bytes
-	}
-	if total.files > 0 {
-		fmt.Printf("%s🧹 Pruned %s stale debug %s (%.1f GB) from target/%s\n",
-			colorDim, checks.FormatThousands(total.files), checks.Pluralize(total.files, "object", "objects"),
-			float64(total.bytes)/1e9, colorReset)
-	}
 }

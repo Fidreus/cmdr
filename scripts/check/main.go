@@ -176,8 +176,8 @@ func main() {
 	checksToRun = plan.toRun
 
 	// After planning, so a run whose Rust lanes are all cache hits never scans
-	// `target/` (`rcgu_prune.go`).
-	pruneStaleRcguIfNeeded(rootDir, checksToRun)
+	// `target/` (`target_prune.go`).
+	pruneTargetIfNeeded(rootDir, checksToRun)
 
 	ensurePnpmIfNeeded(ctx, checksToRun, flags.quiet)
 

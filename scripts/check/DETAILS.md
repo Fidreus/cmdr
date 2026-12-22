@@ -187,7 +187,7 @@ pnpm check [flags]
           LoadRunnerSources()        #   parse the checks package: which runner files each check reaches
         per check: FingerprintFor()  #   hash its Inputs ∪ GlobalInputs ∪ its own runner sources
         split selected -> toRun / cached  # cache hit = entry fingerprint matches
-    -> pruneStaleRcguIfNeeded()      # drop superseded debug objects in target/debug/deps (a cargo lane must run)
+    -> pruneTargetIfNeeded()         # drop superseded units and debug objects in target/ (a cargo lane must run)
     -> ensurePnpmDependencies()      # pnpm install once at root (skipped if all node checks cached)
     -> setupStackOrchestratorIfNeeded() # fixture Docker up only if a NON-cached check NeedsContainers
     -> Runner.Run():
@@ -236,8 +236,9 @@ pnpm check [flags]
   auto-fixer rewrote (§ "The auto-fix notice")
 - **`torn_target_notice.go`**: Scans failed lanes for an inconsistent `target/` and, when it finds one, says so last so
   the reader doesn't revert a good change (§ "The inconsistent-`target/` notice")
-- **`rcgu_prune.go`**: Deletes superseded `.rcgu.o` generations from `target/debug/deps` before the cargo lanes (§ "The
-  stale-debug-object prune")
+- **`target_prune.go`**: Runs `targetprune/` on `target/` before the cargo lanes (§ "The `target/` prune")
+- **`targetprune/`**: Library: what's superseded in a host `target/`, and its removal. `target-prune/` is the thin
+  `package main` CLI onto it (`<target-dir> [--dry-run]`) that the `pre-create` worktree hook runs on the main clone
 - **`ensure_e2e_binary.go`**: `--ensure-e2e-binary`, the E2E binary the i18n screenshots run against
 - **`colors.go`**: ANSI color constants
 - **`utils.go`**: `findRootDir()` (walks up until `apps/desktop/src-tauri/Cargo.toml` is found)
@@ -862,28 +863,58 @@ rules).
 `target/` out from under lanes still building, and a post-run one silently spends a cold rebuild (12 minutes, measured
 2026-09-09) on a run the reader thinks is finishing.
 
-### The stale-debug-object prune
+### The `target/` prune
 
-On macOS the dev profile keeps debuginfo unpacked: a test binary carries only a debug map pointing at the `.rcgu.o`
-files beside it in `target/debug/deps`. Every recompile of a unit writes a full new generation of them under a new
-session suffix, and nothing ever deletes the old one. A worktree reached 457k entries there, and the Rust lanes stalled
-on it: the first NSURL call in each test process (`CFBundleGetMainBundle`) `readdir`s the binary's own directory, and
-~16 processes doing that at once blew 5 s test waits (getcmdr/cmdr#357).
+Cargo has no garbage collection for a target dir (rust-lang/cargo#5026), so `targetprune/` is ours. It runs after the
+cache plan, before any lane starts, when a cache-miss lane holds `ResourceCargoBuildDir` (`target_prune.go`), and on the
+main clone's `target/` from the `pre-create` worktree hook (`target-prune/`): the check runner refuses to run there, yet
+every new worktree clones that tree. It covers every profile dir (`debug`, `rustdoc/debug`, `<triple>/e2e`, …), prints
+one line when it freed anything, and removes three things:
 
-`pruneStaleRcguIfNeeded` (`rcgu_prune.go`) runs after the cache plan, before any lane starts, and only when a cache-miss
-lane holds `ResourceCargoBuildDir`. It groups the objects by unit (`<crate>-<hash>`) and generation (the session suffix,
-or `<crate>.<hash>-cgu` for non-incremental units), and deletes every generation older than the newest one that has
-settled for 15 minutes. It stats only units holding two or more generations, so a clean dir costs one `readdir` (~8 ms
-on 43k entries), and prints one dim line when it freed anything.
+- **Superseded build units.** Cargo 1.100 keeps each unit in `<profile>/build/<package>/<16 hex>/`, and a dependency,
+  toolchain, or feature change mints a new hash and leaves the old dir forever. On 2026-12-22 the main clone's
+  `debug/build` held 126 GB in 7,538 units, 19 of them generations of `cmdr_lib` at 2.4–9.2 GB each.
+- **Superseded debug objects.** On macOS the dev profile keeps debuginfo unpacked: a test binary carries only a debug
+  map pointing at the `.rcgu.o` files beside it in the unit's `out/`. Every recompile writes a full new generation under
+  a new session suffix. A worktree reached 457k of them, and the Rust lanes stalled: the first NSURL call in each test
+  process (`CFBundleGetMainBundle`) `readdir`s the binary's own directory, and ~16 processes doing that at once blew 5 s
+  test waits (getcmdr/cmdr#357).
+- **Leftovers of cargo's older layout**: `deps/` and the hashed names in `examples/` and `build/`, only where
+  `.fingerprint/` is empty, which makes them unusable to any cargo.
 
-**Decision**: superseded generations, never an age cutoff. **Why**: a CGU that incremental compilation reused is a HARD
-LINK to its work product, so it keeps the mtime of the session that first wrote it; "older than N hours" deletes objects
-the live binary still points at and loses file:line in its backtraces. A generation's freshest member is its real write
-time. Verified 2026-10-14 against a 43k-entry worktree: 5,360 objects (4.9 GB) flagged stale, none among the 20,149 the
-dir's binaries reference (`nm -ap` `OSO` entries).
+A unit goes only when BOTH hold: nothing used it for four days (`UnusedWindow`), and another unit with the same role
+(package, target, profile, features, platform) was used after that. So the last-used unit of a role always stays,
+however old, and a checkout nobody builds in keeps its whole cache. A unit with no fingerprint (an interrupted build)
+goes after four days on its own: cargo can't reuse it. A wrong guess costs that unit's rebuild, never a wrong build: the
+fingerprint goes first, and cargo rebuilds a unit without one.
 
-**Decision**: a 15-minute grace after supersession. **Why**: a binary built from the old generation may still be running
-(a lane started before the rebuild, another run in the same worktree) and reads these objects to symbolize a backtrace.
+**How it knows a unit was used**: cargo reads `fingerprint/<target>` of every unit in a build's graph, fresh or not.
+Each pass sets that file's access time a second before its write time ("arms" it), and the next read moves it. The pass
+records what it saw in `<profile>/.cmdr-unit-use.json`. A unit no pass has recorded counts as used now, so the first
+pass over a tree removes no finished unit. ❌ Don't arm to the write time itself: APFS moves only a strictly older
+access time (macOS 27.2, 2026-12-22). A volume that doesn't record reads fails a probe, and then no unit is judged.
+`TestCargoReadsTheFingerprintOfEveryLiveUnit` and `TestAPrunedTargetIsStillFreshToCargo` pin this against the real
+pinned cargo.
+
+- **Decision: last use, not `targetsweep`'s recorded streams.** Why: on the host anything builds into `target/`
+  (`tauri dev`, an editor, a hand-run cargo), and an unrecorded build's units would read as dead.
+- **Decision: superseded, never idle.** Why: the main clone can go weeks between builds of one lane, and an age cutoff
+  would empty the cache every worktree starts from.
+- **Decision: features are part of the role.** Why: `tauri dev` (no features) and the test lanes (`virtual-mtp`) would
+  otherwise take turns deleting each other. It kept ~2 GB of the main clone's 78 GB of superseded units.
+- **Decision: object generations, never an age cutoff.** Why: a CGU that incremental compilation reused is a HARD LINK
+  to its work product, so it keeps the mtime of the session that first wrote it; "older than N hours" deletes objects
+  the live binary still points at and loses file:line in its backtraces. A generation's freshest member is its real
+  write time. Verified 2026-10-14 against a 43k-entry worktree: 5,360 objects (4.9 GB) flagged stale, none among the
+  20,149 the dir's binaries reference (`nm -ap` `OSO` entries).
+- **Decision: a 15-minute grace for objects.** Why: a binary built from the old generation may still be running (a lane
+  started before the rebuild, another run in the same worktree) and reads them to symbolize a backtrace.
+- **It takes cargo's own locks without waiting** (`.cargo-build-lock`, `.cargo-lock`) and skips a profile dir a cargo
+  holds.
+- **At most one pass an hour per profile dir**, and a pass stats one file for each unit nothing rebuilt: 4.4 s for the
+  first over 20k units, 0.2 s after (load ~25). Reading every unit in full each time took two minutes on a busy disk.
+- `incremental/` isn't touched: its names carry rustc's own hash, and David's daily `cargo-sweep` job drops the dirs
+  untouched for four days. That job's other passes find nothing in the current layout (cargo-sweep 0.8.0).
 
 ## Troubleshooting
 

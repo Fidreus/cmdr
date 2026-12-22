@@ -1,4 +1,4 @@
-package main
+package targetprune
 
 import (
 	"os"
@@ -121,7 +121,7 @@ func TestPruneStaleRcguObjectsDeletesOnlyStaleObjects(t *testing.T) {
 	write("app-1.d", now.Add(-48*time.Hour))
 	write("lib-2.x.only.rcgu.o", now.Add(-48*time.Hour))
 
-	res, err := pruneStaleRcguObjects(dir, now)
+	res, err := pruneStaleRcguObjects(dir, now, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +147,7 @@ func TestPruneStaleRcguObjectsDeletesOnlyStaleObjects(t *testing.T) {
 
 // A target dir that was never built (CI's first run, a fresh clone) is a no-op.
 func TestPruneStaleRcguObjectsToleratesAMissingDir(t *testing.T) {
-	res, err := pruneStaleRcguObjects(filepath.Join(t.TempDir(), "nope"), time.Now())
+	res, err := pruneStaleRcguObjects(filepath.Join(t.TempDir(), "nope"), time.Now(), false)
 	if err != nil || res.files != 0 {
 		t.Fatalf("got (%+v, %v), want a silent no-op", res, err)
 	}

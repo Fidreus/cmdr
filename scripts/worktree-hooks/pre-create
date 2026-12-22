@@ -4,6 +4,9 @@
 # build in a worktree writes new blocks, and a few of those in parallel have run the
 # disk down by ~20 GiB in minutes (2026-12-07). Contract: ./CLAUDE.md § The contract.
 #
+# First it prunes the main clone's `target/` (`scripts/check/targetprune/`), which this
+# worktree is about to clone and which no check run ever prunes.
+#
 #   $1  the new worktree's path (not created yet)   $2  the main clone
 #   NEW_WORKTREE_FORCE=yes  (new-worktree.sh --force): warn, then allow
 set -euo pipefail
@@ -11,6 +14,14 @@ set -euo pipefail
 MIN_FREE_GIB=70
 
 main_clone=${2:?usage: pre-create <worktree> <main clone>}
+main_clone="$(cd "$main_clone" && pwd)"
+check_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../check" && pwd)"
+
+# A cleanup that can't run never refuses a worktree.
+if command -v go >/dev/null 2>&1; then
+  (cd "$check_dir" && go run ./target-prune "$main_clone/target") || true
+fi
+
 # POSIX df: 1024-byte blocks, available in column 4, portable across macOS and Linux.
 free_kib=$(df -Pk "$main_clone" | awk 'NR == 2 { print $4 }')
 free_gib=$((free_kib / 1048576))
