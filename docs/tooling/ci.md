@@ -597,9 +597,8 @@ crash, then a Kani proof that a new `OpKind` arm made stale). Two things keep it
   `fuzz-seq-corpus-`: anything starting `fuzz-corpus-` would be restored into the `fuzz` job and replace every other
   target's corpus. It carries no build cache (the 10 GB ceiling below). Why:
   `crates/cmdr-operations/src/fuzzing/DETAILS.md` § "The fuzz target and its jobs".
-- **Property mutants are one job**, every record in it. Lean builds keep it short (`scripts/check/checks/DETAILS.md` §
-  "Property mutants"); if it ever nears its 90-minute timeout, its per-run lines say which records cost the time, and
-  `CMDR_MUTANT_SHARD` splits it.
+- **Property mutants are one job**, every record in it: 27 min on 2026-12-22 under a 90-minute timeout. Lean builds keep
+  it short (`scripts/check/checks/DETAILS.md` § "Property mutants"), and its per-run lines say where the time goes.
 - **A red run files an issue.** The `report` job opens one `slow-checks` issue (labels `bug`, `claude-created`) on a red
   run on `main` (a `failure` or a `cancelled` job: GitHub reports a timeout and a job it never gave a runner as
   `cancelled`), comments on it while it stays open, and closes it on the next fully green run, with the green run's link

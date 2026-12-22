@@ -29,9 +29,7 @@ var kaniPropertyKind = propertyKind{
 		return nil
 	},
 	prepare: ensureKani,
-	// Kani's install and its build of each crate serve every proof.
-	oneShard: true,
-	run:      runKaniMutantCatcher,
+	run:     runKaniMutantCatcher,
 }
 
 // runKaniMutantCatcher runs the record's one proof in tree. A failed check is

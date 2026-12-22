@@ -1114,21 +1114,16 @@ verdict.
 - **One job can run some properties.** `CMDR_MUTANT_PROPERTIES` keeps only the records of the listed properties,
   `CMDR_MUTANT_SKIP_PROPERTIES` drops them (comma-separated, named as records do: `fuzz:write_sequences`); with neither
   set, every record runs. A name no record carries fails the lane, so a typo can't empty a job (`filterMutantRecords`).
-- **CI splits the lane into shards.** `CMDR_MUTANT_SHARD=<k>/<n>` keeps shard k of n, after the filters
-  (`shardMutantRecords`). The unit is a property, or a whole kind marked `oneShard` (Kani, Shuttle: their properties
-  share one install or build); units go largest first to the shard with the fewest records, so every job computes the
-  same split and a new record needs no workflow edit. A shard left empty fails, since it would pass on nothing. Why: one
-  job of 59 records took 83–87 min against its 90-min timeout and timed out on most nightlies from 2026-12-08 to 12-16
-  (`docs/tooling/ci.md` § Slow checks cadence).
 - **A mutant builds under its crate's own lints**, and some crates deny `unused` (`cmdr-nfs`), so a mutant that strands
   a binding doesn't build. Keep every binding used (`2 * asked` above, not `usize::MAX`).
 
 **Cost and lane**: the fast half takes milliseconds, so it runs in `--fast`. The slow half is CI-only and slow, one job
 in `slow-checks.yml` nightly, built cold and deliberately uncached: the Rust caches already press GitHub's 10 GB
-ceiling. The 58 fuzz records took 7m41s with a cold mirror (M1 Max, 2026-12-22): a 65 s first build, then 6 s per mutant
-on average, 16 s at most. In `--ci` it prints a line per run with its time, so a job that times out says how far it got.
-A Kani record runs its proof twice (clean, then mutated) after a ~16 s build of its crate under Kani: rollback's six
-took 17 s together, the sanitizer's four about 6.5 min (M1 Max, warm mirror, 2026-11-03).
+ceiling. All 77 records took 27 min on a hosted Linux runner (run 50942035902, 2026-12-22): 19 for the 13 Kani and 6
+Shuttle records, 5 for the 58 fuzz ones, their first build included (about 3.5 s per mutant after it). In `--ci` it
+prints a line per run with its time, so a job that times out says how far it got. A Kani record runs its proof twice
+(clean, then mutated) after a ~16 s build of its crate under Kani: rollback's six took 17 s together, the sanitizer's
+four about 6.5 min (M1 Max, warm mirror, 2026-11-03).
 
 ## Interleaving tests (Shuttle)
 

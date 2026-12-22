@@ -23,9 +23,7 @@ var shuttlePropertyKind = propertyKind{
 		return nil
 	},
 	prepare: EnsureCargoNextest,
-	// Every test shares the crate's one build under the `shuttle` feature.
-	oneShard: true,
-	run:      runShuttleMutantCatcher,
+	run:     runShuttleMutantCatcher,
 }
 
 // shuttlePropertyNames lists every interleaving test, sorted.
