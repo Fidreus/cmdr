@@ -174,10 +174,15 @@ Cmdr off, so it carries its own "contents stay home" line.
   read as not allowed.
 - **Versioned.** The record stores the accepted `CLOUD_AI_CONSENT_VERSION`. Bump it whenever the `ai.cloudConsent.*`
   disclosure copy changes materially (widening what any feature sends is exactly that), so everyone re-consents. A
-  stale record reads exactly like no record (`a_consent_from_before_tell_me_about_this_is_stale`): the switch shows
+  stale record reads exactly like no record (`a_consent_from_before_spreadsheets_is_stale_until_accepted_again`): the switch shows
   off, the Ask Cmdr rail shows its cloud-off gate, search and select by description answer the "Cloud AI is off"
   toast, and folder suggestions and Cmdr's own conversations stop quietly. Nothing says the copy changed: the status
   carries `accepted_version`, which no surface reads yet.
+- **Covered, not built.** The copy says what Cmdr MAY send, and version 4 names one kind no code reads yet: the text of
+  office documents (Word files, presentations, and similar), for both Ask Cmdr and "Tell me about this". Named early so
+  building it needs no second round of asking. ❌ Don't describe it as a feature anywhere until it exists. Building it
+  needs no bump while it stays inside "some of the text in an office document": comments, tracked changes, and author
+  names aren't named, so they'd need one. Spreadsheets are covered as sheet names and some rows.
 - **Stored in `main.db`'s `meta` table** (`cloud_ai_consent_version`, `cloud_ai_consent_at`; `../agent/store/consent.rs`),
   because that store is durable, migrated, transactional, and inspectable, and the held-"no" machinery already lived
   around it. Ask Cmdr's old opt-in keys stay there, read-only by construction, read only by the one-time mapping onto

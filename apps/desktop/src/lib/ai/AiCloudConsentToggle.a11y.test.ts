@@ -90,6 +90,26 @@ describe('what the disclosure promises', () => {
     target.remove()
   })
 
+  /**
+   * Both features that look inside a file name spreadsheets and office documents, as what Cmdr
+   * MAY send: `CLOUD_AI_CONSENT_VERSION` 4 covers both, and reading an office document isn't built.
+   */
+  it('names spreadsheets and office documents for both features that look inside a file', async () => {
+    const target = await mountToggle()
+    for (const key of [
+      'ai.cloudConsent.askCmdr.item.contents',
+      'ai.cloudConsent.askCmdr.contentsRule',
+      'ai.cloudConsent.aboutThis.lookInside',
+    ] as const) {
+      const line = getMessage(key)
+      expect(line).toMatch(/sheet names and some rows of a spreadsheet/)
+      expect(line).toMatch(/some of the text in an office document/)
+      expect(line).toMatch(/\bmay\b/)
+      expect(target.textContent).toContain(line)
+    }
+    target.remove()
+  })
+
   /** ❌ The old promise must not come back: the agent starts things, and tags with no question. */
   it('never claims the agent changes nothing, and says what it can do', async () => {
     const target = await mountToggle()

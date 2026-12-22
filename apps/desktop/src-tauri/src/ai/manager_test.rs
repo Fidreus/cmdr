@@ -307,6 +307,27 @@ fn cloud_with_consent_is_ready() {
     assert!(matches!(cloud_ready_inputs(true), BackendResolution::Ready(_)));
 }
 
+/// A consent to the copy before spreadsheets and office documents builds no cloud backend, so
+/// no Ask Cmdr turn and no card take runs, and neither reads a file (the refusals themselves:
+/// `admit_send`'s tests and `about`'s `each_refusal_reads_nothing_and_calls_nothing`).
+#[test]
+fn a_consent_from_before_spreadsheets_gets_no_cloud_backend() {
+    use crate::agent::store;
+    use crate::ai::cloud_consent::{CLOUD_AI_CONSENT_VERSION, RevokePending, has_current_cloud_consent};
+    let conn = crate::sqlite_util::open_in_memory().expect("in-memory db");
+    store::run_migrations(&conn, store::MIGRATIONS).expect("migrate");
+    let consented = || has_current_cloud_consent(&conn, RevokePending::No, &ManagedPolicy::default());
+
+    store::set_cloud_ai_consent(&conn, 3, 1_780_000_000).expect("the old consent");
+    assert!(matches!(
+        cloud_ready_inputs(consented()),
+        BackendResolution::NoCloudConsent
+    ));
+
+    store::set_cloud_ai_consent(&conn, CLOUD_AI_CONSENT_VERSION, 1_790_000_000).expect("the new one");
+    assert!(matches!(cloud_ready_inputs(consented()), BackendResolution::Ready(_)));
+}
+
 /// Consent precedes setup: an unconfigured cloud provider without consent names the consent
 /// gap, not the missing key.
 #[test]

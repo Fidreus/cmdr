@@ -274,7 +274,7 @@ export const appAnswers = {
   // the AI mode stays off as on a Mac with AI off.
   cloudAiConsentStatus: () => ({
     accepted: false,
-    currentVersion: 3,
+    currentVersion: 4,
     acceptedVersion: null,
     acceptedAt: null,
     managed: null,

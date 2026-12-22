@@ -31,7 +31,11 @@ const LOG_TARGET: &str = "ai::cloud_consent";
 /// 3: "Tell me about this" (the card's AI take, and Ask Cmdr's lookup of the same facts), whose
 /// projection (`cmdr_about::model`) carries download sites, signers, owning apps, git status, and
 /// Cmdr's own copy history, which version 2 never named.
-pub const CLOUD_AI_CONSENT_VERSION: u32 = 3;
+///
+/// 4: spreadsheets (sheet names and some rows) and office documents (some of the text of Word
+/// files, presentations, and the like), for Ask Cmdr and "Tell me about this". Which of these
+/// is built: `ai/DETAILS.md` § Cloud AI consent.
+pub const CLOUD_AI_CONSENT_VERSION: u32 = 4;
 
 /// Whether a "no" to cloud AI is still waiting to reach `main.db`.
 ///
@@ -417,7 +421,26 @@ mod tests {
         let status = status_from(&conn, RevokePending::No, &no_policy()).expect("status");
         assert!(!status.accepted);
         assert_eq!(status.accepted_version, Some(2), "the old record stays for the audit");
-        assert_eq!(status.current_version, 3);
+    }
+
+    /// Version 3 never named a spreadsheet's sheet names and rows, nor an office document's
+    /// text, so everyone who accepted it is asked again through the same switch, and one
+    /// click on it settles it.
+    #[test]
+    fn a_consent_from_before_spreadsheets_is_stale_until_accepted_again() {
+        let conn = migrated_conn();
+        store::set_cloud_ai_consent(&conn, 3, 1_780_000_000).expect("set");
+        assert!(!has_current_cloud_consent(&conn, RevokePending::No, &no_policy()));
+        let asked = status_from(&conn, RevokePending::No, &no_policy()).expect("status");
+        assert!(!asked.accepted, "the switch shows off, so it asks");
+        assert_eq!(asked.accepted_version, Some(3));
+        assert_eq!(asked.current_version, 4);
+
+        accept_on(&conn, 1_790_000_000).expect("accept");
+        assert!(has_current_cloud_consent(&conn, RevokePending::No, &no_policy()));
+        let settled = status_from(&conn, RevokePending::No, &no_policy()).expect("status");
+        assert!(settled.accepted);
+        assert_eq!(settled.accepted_version, Some(4));
     }
 
     #[test]
