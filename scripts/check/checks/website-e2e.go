@@ -43,6 +43,17 @@ func runWebsitePlaywright(ctx *CheckContext, projects []string, needsDemo bool) 
 		}
 	}
 
+	// Every Playwright bump wants its own browser build, and without it each test dies in 1 ms with
+	// a wall of output that hides the cause. CI's lane installs its browsers itself, with their
+	// system libraries. A no-op takes under a second.
+	if !ctx.CI {
+		install := exec.Command("pnpm", "exec", "playwright", "install", "chromium-headless-shell")
+		install.Dir = websiteDir
+		if output, err := RunCommand(install, true); err != nil {
+			return CheckResult{}, fmt.Errorf("couldn't install Playwright's browser\n%s", indentOutput(output))
+		}
+	}
+
 	port, err := pickWebsiteE2EPort()
 	if err != nil {
 		return CheckResult{}, err
