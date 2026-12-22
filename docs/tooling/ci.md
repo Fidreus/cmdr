@@ -1139,9 +1139,9 @@ Where the score stands (public API, 2026-10-13: 7.6, with Vulnerabilities at 5 a
   registering as "in progress" would score 2), Contributors.
 - **Vulnerabilities is 10 minus a raw OSV count** over every lockfile, not cargo-deny's macOS-scoped view. The
   `osv-scanner` lane runs the same sweep: a new advisory warns while its fix is under six days old, then fails, and its
-  pass is trusted for a day only, so a daily `pnpm check` surfaces a new one. Per-lockfile `osv-scanner.toml` files
-  (root, `convert-clip-model/`, `fuzz/`, `benchmarks/smb/`, `scripts/release-finish/`) ignore what can't put the shipped
-  app at risk, each with its reason: the frozen CLIP-conversion pins, Linux-only GTK/Wayland crates, build- and
+  pass is trusted for a day only, so the daily `advisories.yml` run surfaces a new one. Per-lockfile `osv-scanner.toml`
+  files (root, `convert-clip-model/`, `fuzz/`, `benchmarks/smb/`, `scripts/release-finish/`) ignore what can't put the
+  shipped app at risk, each with its reason: the frozen CLIP-conversion pins, Linux-only GTK/Wayland crates, build- and
   test-only crates, dev-only npm tooling with no fix, "unmaintained" notices with no known vulnerability (`ttf-parser`,
   five `unic-*` crates, each naming the upgrade that drops it), and `block-buffer` 0.10's corrupt-cursor panic, which no
   input in the app can trigger. ❌ Never ignore a vulnerability that applies to the shipped app. Preview with
