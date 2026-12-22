@@ -419,6 +419,23 @@ Pinned by `cost_budget::tests` (four run the SHIPPED thresholds against the meas
 scanner's 32-consecutive-failure guard is untouched (it's a parallel rayon walk with no BFS ancestor chain to charge, so
 it needs its own design).
 
+**⚠️ The absolute allowances are load-sensitive** (issue #1894). On a loaded Mac, healthy local subtrees trip: under 48
+busy loops a `Utility` walk read the same 47k directories 17× slower than a `UserInitiated` one (reader on-CPU only ~4%
+of its read time: scheduling, not work), and a disk-write flood slowed both classes, `Utility` about 2× more (verified
+on macOS 27.2.1, M3 Max with 12P+4E cores, `CMDR_RECONCILE_QOS` A/B, 2026-12-22;
+`docs/notes/reconcile-load-test-2026-12-21.md`).
+
+**Measurement switches** (all off by default):
+
+- `CMDR_RECONCILE_LATENCY_SPIKE=1`: per-read latency rollups on target `indexing::reconcile_latency`, including a
+  `real_pct` line (p50/p90/p99/p99.9/max of non-synthetic reads). How to collect:
+  `docs/notes/reconcile-latency-spike.md`.
+- `CMDR_RECONCILE_LATENCY_SPIKE_DUMP=<file>`: with the spike on, one tab-separated line per read (ms since the walk
+  started, µs, entries, timed out, path). The walk is BFS in a stable order, so two runs' dumps join by path to compare
+  the SAME directories, even when one run was stopped early.
+- `CMDR_RECONCILE_QOS=user-initiated`: dev builds only (`debug_assertions`), read once per process. Runs the walk and
+  reader threads at `QosClass::UserInitiated` to A/B the class under the same load. Release builds ignore it.
+
 ## Bounding verification cost (the two teeth)
 
 Post-replay verification (`verify_affected_dirs`, in `../watch/event_loop/verification.rs`) is a bidirectional readdir

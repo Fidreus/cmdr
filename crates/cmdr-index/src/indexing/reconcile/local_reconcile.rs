@@ -82,6 +82,29 @@ type ReadFn = Arc<dyn Fn(&Path) -> FsChildrenResult + Send + Sync>;
 /// `lstat` can descend deep XPC override chains that overflow a smaller stack.
 const READER_STACK_SIZE: usize = 8 * 1024 * 1024;
 
+/// The QoS class the walk and its reader threads run at: `Utility`, unless a dev build
+/// sets `CMDR_RECONCILE_QOS=user-initiated`.
+///
+/// A measurement switch for `docs/notes/reconcile-load-test-2026-12-21.md`: it A/Bs the
+/// class on the same subtrees under the same load, to tell the kernel's throttling and
+/// scheduling of `Utility` work apart from a slow filesystem. Read once per process. Release
+/// builds ignore it, so a shipped walk always yields to the UI.
+fn reconcile_qos() -> cmdr_fs::thread_qos::QosClass {
+    use cmdr_fs::thread_qos::QosClass;
+    static CLASS: std::sync::LazyLock<QosClass> = std::sync::LazyLock::new(|| {
+        if !cfg!(debug_assertions) {
+            return QosClass::Utility;
+        }
+        let class = match std::env::var("CMDR_RECONCILE_QOS").as_deref().map(str::trim) {
+            Ok("user-initiated") => QosClass::UserInitiated,
+            _ => QosClass::Utility,
+        };
+        log::info!("local reconcile: walk and reader threads run at {class:?} QoS");
+        class
+    });
+    *CLASS
+}
+
 /// A serial directory reader with a per-read wall-clock cap.
 ///
 /// The reconcile walk is serial, but a single `read_dir` on a disconnected File
@@ -148,7 +171,7 @@ impl GuardedReader {
                 // Held until this thread exits, which is after its last read returns.
                 let _share = share;
                 // Yield CPU to the UI: this thread reads directories in the background.
-                cmdr_fs::thread_qos::set_current_thread_qos(cmdr_fs::thread_qos::QosClass::Utility);
+                cmdr_fs::thread_qos::set_current_thread_qos(reconcile_qos());
                 while let Ok(path) = req_rx.recv() {
                     let result = read_fn(&path);
                     // If the caller abandoned us (timed out and dropped the receiver),
@@ -181,7 +204,8 @@ impl GuardedReader {
         let now = Instant::now();
         let cost = now.duration_since(started);
         if let Some(probe) = self.latency.as_mut() {
-            probe.record(path, cost, timed_out, now);
+            let entries = result.as_ref().map_or(0, |listing| listing.children.len());
+            probe.record(path, cost, entries, timed_out, now);
         }
         (result, cost)
     }
@@ -219,7 +243,7 @@ impl GuardedReader {
 
 impl Drop for GuardedReader {
     fn drop(&mut self) {
-        if let Some(probe) = self.latency.as_ref() {
+        if let Some(probe) = self.latency.as_mut() {
             probe.finish(Instant::now());
         }
     }
@@ -276,7 +300,7 @@ fn start_local_reconcile_with(
         .name("index-local-reconcile".into())
         .spawn(move || {
             // Yield CPU to the UI: reconcile walks the tree in the background.
-            cmdr_fs::thread_qos::set_current_thread_qos(cmdr_fs::thread_qos::QosClass::Utility);
+            cmdr_fs::thread_qos::set_current_thread_qos(reconcile_qos());
             // Catch a panic INSIDE the walk and convert it to a typed
             // `ScanError::Panicked` so the `JoinHandle` resolves to
             // `Ok(Err(_))` (clean logged message + `ScanFailed` ⇒ Stale) rather

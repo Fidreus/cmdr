@@ -21,10 +21,11 @@
 //!
 //! ## Why `Utility` and not `Background`
 //!
-//! We expose only `Utility`. macOS also has a `Background` tier, but it's aggressively
-//! I/O-throttled: it would make scans crawl and interact badly with disk throughput. Since
-//! every background indexing thread bears user-visible progress, `Utility` (below the UI,
-//! but a fair CPU share and normal I/O) is the right tier for all of them. `Background`
+//! Production threads use only `Utility` (`UserInitiated` exists for one dev-only A/B switch).
+//! macOS also has a `Background` tier, but it's aggressively I/O-throttled: it would make
+//! scans crawl and interact badly with disk throughput. Since every background indexing
+//! thread bears user-visible progress, `Utility` (below the UI, but a fair CPU share and only
+//! lightly throttled I/O) is the right tier for all of them. `Background`
 //! would only fit a genuinely idle maintenance tick with nobody waiting; we have none
 //! today, so it isn't wired up (add the variant when a real use appears).
 //!
@@ -87,8 +88,14 @@ mod platform;
 pub enum QosClass {
     /// User-initiated, progress-bearing work the user is (loosely) waiting on, but that
     /// must yield to the UI. Indexing shows a progress indicator, so this is its tier:
-    /// below user-interactive, yet still a fair CPU share and normal (unthrottled) I/O.
+    /// below user-interactive, yet still a fair CPU share. Its disk I/O is throttleable:
+    /// macOS delays it while higher-priority I/O is active (`setiopolicy_np(3)`).
     Utility,
+    /// One tier above [`QosClass::Utility`]: `QOS_CLASS_USER_INITIATED` on macOS, normal
+    /// priority without EcoQoS on Windows. Only the reconcile's dev-only `CMDR_RECONCILE_QOS`
+    /// A/B switch picks it, to tell scheduling and I/O throttling apart from slow disks;
+    /// ❌ no production thread runs at it.
+    UserInitiated,
 }
 
 /// Lowers the calling thread's scheduling priority to `class`.
