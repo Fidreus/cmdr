@@ -53,6 +53,11 @@ export interface SearchLifecycleDeps {
    * names, and a `null` here kills the walk the instant the pane appears.
    */
   getHandedOffRunId: () => string | null
+  /**
+   * Whether a live run THIS dialog started is still going. ❌ Not the session's
+   * `isSearching`: that outlives a dialog whose walk went to a pane.
+   */
+  hasRunInFlight: () => boolean
 }
 
 export interface SearchLifecycle {
@@ -118,9 +123,13 @@ export function createSearchLifecycle(deps: SearchLifecycleDeps): SearchLifecycl
    * `volumeId`'s gate opened: run what the person already typed, when that's the volume
    * they're searching (filename/regex only; AI mode always waits for an explicit Enter /
    * ⌘Enter). Goes through the `runOnMount` flag; QueryDialog's effect dispatches it.
+   *
+   * A search already running stays as it is: it started before the gate shut, and the backend
+   * waits for the load inside it. ❌ Never restart it: a second run reads as the person
+   * changing the question, which cancels quick find's move into the pane.
    */
   function runGatedSearch(volumeId: string): void {
-    if (volumeId !== targetVolumeId || getMode() === 'ai') return
+    if (volumeId !== targetVolumeId || getMode() === 'ai' || deps.hasRunInFlight()) return
     if (getQuery().trim() || getSizeFilter() !== 'any' || getDateFilter() !== 'any') {
       searchQueryState.setRunOnMount(true)
     }

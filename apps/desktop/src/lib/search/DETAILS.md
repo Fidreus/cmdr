@@ -665,7 +665,8 @@ Five things about that are load-bearing:
   within milliseconds, often before the index has loaded, so nobody hears `search-index-ready` and the volume stays on
   record as pending. The next dialog mounts gated and drops its run; `prepareSearchIndex` then answers `ready`, so
   `warmVolume` re-arms the run itself (`search-lifecycle.svelte.ts`). **Gotcha/Why**: without that, the second quick
-  find after every launch sat in the dialog with its pattern typed in.
+  find after every launch sat in the dialog with its pattern typed in. The opposite order counts too: a run that started
+  before the gate shut is left alone when the ready event lands, since a restart would drop its claim.
 - **Zero results promote nothing.** `promoteResultsToPane` returns `null` on an empty result set, so the first rows are
   the earliest correct moment, and a run that finds nothing stays in the dialog with its empty state.
 

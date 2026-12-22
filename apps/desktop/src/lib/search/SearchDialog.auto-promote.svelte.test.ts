@@ -18,6 +18,7 @@ import type { SearchResultEntry } from '#lib/ipc/bindings.js'
 import {
   applySearchPrefill,
   clearSearchState,
+  searchQueryState,
   setPendingIndexVolumeId,
   setQuery,
   setResults,
@@ -31,6 +32,7 @@ const {
   searchFilesStreamingMock,
   releaseSearchIndexMock,
   cancelSearchMock,
+  prepareSearchIndexMock,
   liveListeners,
   testSettings,
 } = vi.hoisted(() => ({
@@ -40,9 +42,11 @@ const {
   searchFilesStreamingMock: vi.fn(() => Promise.resolve({ runId: 'ignored', targetVolumeId: 'root' })),
   releaseSearchIndexMock: vi.fn(() => Promise.resolve()),
   cancelSearchMock: vi.fn(() => Promise.resolve(true)),
+  prepareSearchIndexMock: vi.fn(() => Promise.resolve({ ready: true, entryCount: 10, loading: false })),
   liveListeners: {
     progress: new Set<(event: unknown) => void>(),
     complete: new Set<(event: unknown) => void>(),
+    indexReady: new Set<(volumeId: string, entryCount: number) => void>(),
   },
   testSettings: { autoApply: false },
 }))
@@ -50,7 +54,7 @@ const {
 vi.mock('#lib/tauri-commands/index.js', () => ({
   notifyDialogOpened: vi.fn(() => Promise.resolve()),
   notifyDialogClosed: vi.fn(() => Promise.resolve()),
-  prepareSearchIndex: vi.fn(() => Promise.resolve({ ready: true, entryCount: 10, loading: false })),
+  prepareSearchIndex: prepareSearchIndexMock,
   searchFiles: searchFilesMock,
   searchFilesStreaming: searchFilesStreamingMock,
   cancelSearch: cancelSearchMock,
@@ -69,7 +73,10 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
   translateSearchQuery: vi.fn(() => Promise.resolve({ display: {}, query: {} })),
   parseSearchScope: vi.fn(() => Promise.resolve({ includePaths: [], excludePatterns: [] })),
   getSystemDirExcludes: vi.fn(() => Promise.resolve([])),
-  onSearchIndexReady: vi.fn(() => Promise.resolve(() => {})),
+  onSearchIndexReady: vi.fn((handler: (volumeId: string, entryCount: number) => void) => {
+    liveListeners.indexReady.add(handler)
+    return Promise.resolve(() => liveListeners.indexReady.delete(handler))
+  }),
   getRecentSearches: vi.fn(() => Promise.resolve([])),
   addRecentSearch: vi.fn(() => Promise.resolve()),
   removeRecentSearch: vi.fn(() => Promise.resolve()),
@@ -148,6 +155,7 @@ beforeEach(() => {
   cancelSearchMock.mockClear()
   liveListeners.progress.clear()
   liveListeners.complete.clear()
+  liveListeners.indexReady.clear()
   testSettings.autoApply = false
   takeAutoPromote()
 })
@@ -296,12 +304,45 @@ describe('quick find auto-promotion', () => {
     answerWholeRunAtStart()
     // A volume of its own: readiness outlives a dialog, and earlier tests made `root` ready.
     setPendingIndexVolumeId('late-index')
+    // The first quick find's walk went to the pane still running, so the session it left
+    // behind says a search is on. That's not this dialog's.
+    searchQueryState.setIsSearching(true)
     const promoted: string[] = []
     applySearchPrefill({ query: 'report', mode: 'filename', scope: '', isDirectory: null, autoRun: true })
     armAutoPromote()
     await mountDialog({ onShowAllInMainWindow: (id: string) => promoted.push(id), volumeId: 'late-index' })
 
     expect(searchFilesStreamingMock).toHaveBeenCalledTimes(1)
+    expect(promoted).toHaveLength(1)
+  })
+
+  it('keeps its claim when the index finishes loading under a run that already started', async () => {
+    // The regression: the ready event started the same search again, and a second run reads as
+    // the person changing the question, so the results stayed in the dialog.
+    prepareSearchIndexMock.mockResolvedValueOnce({ ready: false, entryCount: 0, loading: true })
+    const promoted: string[] = []
+    applySearchPrefill({ query: 'report', mode: 'filename', scope: '', isDirectory: null, autoRun: true })
+    armAutoPromote()
+    await mountDialog({ onShowAllInMainWindow: (id: string) => promoted.push(id), volumeId: 'loading-index' })
+    expect(searchFilesStreamingMock).toHaveBeenCalledTimes(1)
+
+    for (const listener of liveListeners.indexReady) listener('loading-index', 10)
+    await settle()
+    expect(searchFilesStreamingMock).toHaveBeenCalledTimes(1)
+
+    const runId = startedRunId()
+    for (const listener of liveListeners.progress) {
+      listener({
+        runId,
+        phase: 'readingIndex',
+        entries: [entry('report.pdf')],
+        matchCount: 1,
+        dirsFound: 0,
+        currentPath: null,
+        capped: false,
+      })
+    }
+    await settle()
     expect(promoted).toHaveLength(1)
   })
 

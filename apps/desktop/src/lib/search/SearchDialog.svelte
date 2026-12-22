@@ -174,6 +174,7 @@
     const lifecycle = createSearchLifecycle({
         getSearchVolumeId: () => searchVolume.volumeId,
         getHandedOffRunId: () => handedOffRun,
+        hasRunInFlight: () => liveRun?.view.running ?? false,
     })
 
     /**
