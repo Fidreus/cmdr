@@ -15,6 +15,7 @@ use tokio_util::sync::CancellationToken;
 use url::Url;
 
 use super::auth_gate::{AuthGate, Offers, Seen};
+use super::fake_uploads::LengthlessPuts;
 use super::testing::{FIXTURE_PASSWORD, FIXTURE_USER, at};
 use super::{WebdavVolume, connect_webdav_volume};
 use crate::digest::NONCE_TRUST;
@@ -63,18 +64,29 @@ fn outline(seen: &[Seen]) -> Vec<(&str, Option<u16>)> {
 struct Pieces {
     left: usize,
     read: u64,
+    /// Whether it says how much it holds.
+    length_known: bool,
+    /// Never ends after its last piece, where a cell has to be answered first.
+    hangs: bool,
 }
 
 impl VolumeReadStream for Pieces {
     fn next_chunk(&mut self) -> Pin<Box<dyn Future<Output = Option<Result<Vec<u8>, VolumeError>>> + Send + '_>> {
         Box::pin(async move {
+            if self.left == 0 && self.hangs {
+                std::future::pending::<()>().await;
+            }
             self.left = self.left.checked_sub(1)?;
             self.read += 1000;
             Some(Ok(vec![b'x'; 1000]))
         })
     }
     fn total_size(&self) -> StreamLength {
-        StreamLength::Known(self.read + 1000 * self.left as u64)
+        if self.length_known {
+            StreamLength::Known(self.read + 1000 * self.left as u64)
+        } else {
+            StreamLength::Unknown
+        }
     }
     fn bytes_read(&self) -> u64 {
         self.read
@@ -86,12 +98,27 @@ impl VolumeReadStream for Pieces {
 
 /// A streamed upload of 5,000 bytes.
 async fn upload(volume: &WebdavVolume, rel: &str) -> Result<u64, VolumeError> {
+    stream(volume, rel, StreamLength::Known(5000), false).await
+}
+
+/// The same, from a source that doesn't know its length.
+async fn upload_lengthless(volume: &WebdavVolume, rel: &str) -> Result<u64, VolumeError> {
+    stream(volume, rel, StreamLength::Unknown, false).await
+}
+
+async fn stream(volume: &WebdavVolume, rel: &str, length: StreamLength, hangs: bool) -> Result<u64, VolumeError> {
+    let source = Pieces {
+        left: 5,
+        read: 0,
+        length_known: length != StreamLength::Unknown,
+        hangs,
+    };
     volume
         .write_from_stream(
             &at(volume, rel),
             WriteMode::CreateOrReplace,
-            StreamLength::Known(5000),
-            Box::new(Pieces { left: 5, read: 0 }),
+            length,
+            Box::new(source),
             &|_| ControlFlow::Continue(()),
         )
         .await
@@ -828,6 +855,168 @@ async fn an_upload_refused_for_the_account_is_final() {
     assert!(
         matches!(refused, Err(VolumeError::PermissionDenied { .. })),
         "got {refused:?}"
+    );
+}
+
+// ── An upload of unknown length (`unknown_length.rs`) ────────────────
+
+/// ❗ It can't go twice either, and its refusal goes through a table of its own
+/// (`refused_upload`): a nonce that ran out as it arrived is the same fault worth
+/// another try, ❌ neither "no permission" nor a server short of a length. Whether
+/// the refusal comes after the body or before the source has ended.
+#[tokio::test]
+async fn an_upload_of_unknown_length_refused_as_stale_is_worth_another_try() {
+    for (says_stale, off_the_head) in [(true, false), (false, false), (true, true), (false, true)] {
+        let what = format!("says_stale={says_stale}, off_the_head={off_the_head}");
+        let gate = AuthGate::start(Offers::Digest).await;
+        {
+            let mut rules = gate.rules();
+            rules.says_stale = says_stale;
+            rules.refuses_off_the_head = off_the_head;
+        }
+        let volume = connected(&gate).await;
+        gate.rules().expires_at = Some("PUT");
+
+        let cut = stream(&volume, "tree/big.bin", StreamLength::Unknown, off_the_head).await;
+
+        assert_eq!(
+            cut.as_ref().err().and_then(VolumeError::transport_fault),
+            Some(TransportFault::Timeout),
+            "{what}: got {cut:?}"
+        );
+        assert_eq!(volume.connection_state(), Some(ConnectionState::Direct), "{what}");
+        assert!(
+            volume.supports_unknown_length_writes(),
+            "{what}: a nonce says nothing about lengths"
+        );
+        assert_eq!(gate.dav.nodes(), Vec::<String>::new(), "{what}: nothing is left behind");
+        gate.take_seen();
+
+        let landed = upload_lengthless(&volume, "tree/big.bin").await;
+        assert_eq!(landed.expect("the engine's next try"), 5000, "{what}");
+        assert_eq!(
+            outline(&gate.take_seen()),
+            [("PUT", None), ("PROPFIND", None)],
+            "{what}"
+        );
+        assert_eq!(gate.dav.stored("/dav/tree/big.bin"), Some(vec![b'x'; 5000]), "{what}");
+    }
+}
+
+/// The nonce is renewed before the first byte here too, and one that runs out
+/// while the bytes go up is renewed for the question about the stored length.
+#[tokio::test]
+async fn an_upload_of_unknown_length_outlives_the_nonce() {
+    for says_stale in [true, false] {
+        let gate = AuthGate::start(Offers::Digest).await;
+        gate.rules().says_stale = says_stale;
+        let volume = connected(&gate).await;
+        gate.rules().expire();
+        let_the_nonce_sit(&volume).await;
+
+        assert_eq!(upload_lengthless(&volume, "tree/a.bin").await.expect("it lands"), 5000);
+        assert_eq!(
+            outline(&gate.take_seen()),
+            [
+                ("PROPFIND", Some(401)),
+                ("PROPFIND", None),
+                ("PUT", None),
+                ("PROPFIND", None)
+            ],
+            "says_stale={says_stale}"
+        );
+
+        gate.rules().expires_at = Some("PROPFIND");
+        assert_eq!(upload_lengthless(&volume, "tree/b.bin").await.expect("it lands"), 5000);
+        assert_eq!(
+            outline(&gate.take_seen()),
+            [("PUT", None), ("PROPFIND", Some(401)), ("PROPFIND", None)],
+            "says_stale={says_stale}"
+        );
+        assert!(volume.supports_unknown_length_writes(), "says_stale={says_stale}");
+    }
+}
+
+/// A folder this account may not write to stays "no permission", ❌ never the ask
+/// for a length, which would have the whole file measured and sent for the same
+/// answer.
+#[tokio::test]
+async fn an_upload_of_unknown_length_into_a_closed_folder_is_final() {
+    let gate = AuthGate::start(Offers::Digest).await;
+    gate.dav.put_node("closed", true);
+    gate.rules().closed = Some("/dav/tree/closed/");
+    let volume = connected(&gate).await;
+
+    let refused = upload_lengthless(&volume, "tree/closed/big.bin").await;
+
+    assert!(
+        matches!(refused, Err(VolumeError::PermissionDenied { .. })),
+        "got {refused:?}"
+    );
+    assert_eq!(
+        outline(&gate.take_seen()),
+        [("PUT", Some(401)), ("MKCOL", Some(401)), ("DELETE", Some(401))]
+    );
+    assert!(volume.supports_unknown_length_writes());
+}
+
+/// ❗ The measured resend comes after a whole extra decode, which the nonce may
+/// not outlive, so it's renewed before the file streams a second time.
+#[tokio::test]
+async fn a_measured_resend_renews_the_nonce_the_measuring_outlasted() {
+    for says_stale in [true, false] {
+        let gate = AuthGate::start(Offers::Digest).await;
+        gate.rules().says_stale = says_stale;
+        gate.rules().wants_lengths = true;
+        let volume = connected(&gate).await;
+
+        let unmeasured = upload_lengthless(&volume, "tree/big.bin").await;
+        assert!(
+            matches!(unmeasured, Err(VolumeError::LengthRequired(_))),
+            "got {unmeasured:?}"
+        );
+        assert!(!volume.supports_unknown_length_writes(), "a 411 settles it");
+        assert_eq!(outline(&gate.take_seen()), [("PUT", Some(411)), ("DELETE", None)]);
+
+        gate.rules().expire();
+        let_the_nonce_sit(&volume).await;
+        assert_eq!(
+            upload(&volume, "tree/big.bin").await.expect("the measured resend"),
+            5000
+        );
+        assert_eq!(
+            outline(&gate.take_seen()),
+            [("PROPFIND", Some(401)), ("PROPFIND", None), ("PUT", None)],
+            "says_stale={says_stale}"
+        );
+        assert_eq!(gate.dav.stored("/dav/tree/big.bin"), Some(vec![b'x'; 5000]));
+    }
+}
+
+/// A server that drops an upload without a length is asked whether it's still
+/// there, unsigned. Its 401 to that is a yes, so the file goes again with its
+/// length, ❌ not the wait for a server that's gone.
+#[tokio::test]
+async fn a_dropped_upload_of_unknown_length_is_sent_measured_over_digest_too() {
+    let gate = AuthGate::start(Offers::Digest).await;
+    gate.dav.lengthless_puts(LengthlessPuts::Drops);
+    let volume = connected(&gate).await;
+
+    let dropped = upload_lengthless(&volume, "tree/big.bin").await;
+    assert!(
+        matches!(dropped, Err(VolumeError::LengthRequired(_))),
+        "got {dropped:?}"
+    );
+    let seen = gate.take_seen();
+    assert_eq!(
+        outline(&seen),
+        [("PUT", None), ("OPTIONS", Some(401)), ("DELETE", None)]
+    );
+    assert_eq!(seen[1].authorization, None);
+
+    assert_eq!(
+        upload(&volume, "tree/big.bin").await.expect("the measured resend"),
+        5000
     );
 }
 

@@ -20,6 +20,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
 use super::fake_dav::FakeDav;
+use super::fake_uploads::linger;
 use crate::digest::parse_challenges;
 
 /// What the gate's 401 offers.
@@ -58,12 +59,21 @@ pub(super) struct Rules {
     pub stale_answers: usize,
     /// The next request with this method gets a 503, its sign-in unread. Once.
     pub breaks_at: Option<&'static str>,
+    /// A `PUT` that names no length gets a 411, its sign-in unread: a proxy in
+    /// front, which judges the request before anyone asks who sent it.
+    pub wants_lengths: bool,
+    /// A refusal goes out off the request's head, its body unread, as a real
+    /// server's does. Otherwise the gate reads the body first.
+    pub refuses_off_the_head: bool,
     /// Whether an expired nonce is refused with `stale=true`.
     pub says_stale: bool,
     /// Every accepted answer hands out the next nonce, and retires this one.
     pub hands_out_next: bool,
     /// The nonce runs out as the next request with this method arrives. Once.
     pub expires_at: Option<&'static str>,
+    /// The realm this folder (as a request target) signs in to, where it's not the
+    /// rest's: Apache's `AuthName` inside a nested `<Directory>`.
+    pub realm_of: Option<(&'static str, &'static str)>,
     /// A PROPFIND of a path with no trailing slash is a redirect to one with it.
     pub redirects_slashless: bool,
     /// The generation of nonces that's good now; every earlier one has expired.
@@ -99,6 +109,8 @@ pub(super) struct Seen {
     pub cookie: Option<String>,
     /// The `If` header (RFC 4918 § 10.4).
     pub condition: Option<String>,
+    /// Whether its body came without a length.
+    pub lengthless: bool,
     /// The status the gate itself answered, or `None` when it let it in.
     pub refused: Option<u16>,
 }
@@ -139,9 +151,12 @@ impl AuthGate {
             open: None,
             stale_answers: 0,
             breaks_at: None,
+            wants_lengths: false,
+            refuses_off_the_head: false,
             says_stale: true,
             hands_out_next: false,
             expires_at: None,
+            realm_of: None,
             redirects_slashless: false,
             generation: 1,
             issued: 0,
@@ -170,10 +185,15 @@ impl AuthGate {
 
 /// One connection, one request.
 async fn answer(mut socket: TcpStream, upstream: u16, rules: Arc<Mutex<Rules>>) {
-    let Some(request) = read_whole_request(&mut socket).await else {
+    let mut request = Vec::new();
+    let Some(head_end) = read_until(&mut socket, &mut request, head_end).await else {
         return;
     };
-    let head = String::from_utf8_lossy(&request).into_owned();
+    let head = String::from_utf8_lossy(&request[..head_end]).into_owned();
+    let off_the_head = rules.lock_ignore_poison().refuses_off_the_head;
+    if !off_the_head && read_until(&mut socket, &mut request, request_end).await.is_none() {
+        return;
+    }
     let mut words = head.split_whitespace();
     let method = words.next().unwrap_or_default().to_string();
     let target = words.next().unwrap_or_default().to_string();
@@ -193,6 +213,7 @@ async fn answer(mut socket: TcpStream, upstream: u16, rules: Arc<Mutex<Rules>>) 
         authorization: authorizations.first().cloned(),
         cookie: headers("cookie").pop(),
         condition: headers("if").pop(),
+        lengthless: !headers("transfer-encoding").is_empty(),
         refused: None,
     });
     assert!(
@@ -202,8 +223,12 @@ async fn answer(mut socket: TcpStream, upstream: u16, rules: Arc<Mutex<Rules>>) 
     match judged {
         Err(reply) => {
             let _ = socket.write_all(reply.as_bytes()).await;
+            linger(&mut socket).await;
         }
         Ok(extra) => {
+            if read_until(&mut socket, &mut request, request_end).await.is_none() {
+                return;
+            }
             let mut dav = TcpStream::connect(("127.0.0.1", upstream))
                 .await
                 .expect("the fake behind the gate");
@@ -220,24 +245,54 @@ async fn answer(mut socket: TcpStream, upstream: u16, rules: Arc<Mutex<Rules>>) 
     let _ = socket.shutdown().await;
 }
 
-/// One request's bytes, its body included.
-async fn read_whole_request(socket: &mut TcpStream) -> Option<Vec<u8>> {
-    let mut bytes = Vec::new();
+/// Reads on into `bytes` until `end` finds where the wanted part of the request
+/// stops. `None` when the client goes first.
+async fn read_until(
+    socket: &mut TcpStream,
+    bytes: &mut Vec<u8>,
+    end: impl Fn(&[u8]) -> Option<usize>,
+) -> Option<usize> {
     let mut chunk = [0u8; 16 * 1024];
     loop {
-        if let Some(end) = bytes.windows(4).position(|w| w == b"\r\n\r\n") {
-            let head = String::from_utf8_lossy(&bytes[..end]).to_ascii_lowercase();
-            let length: usize = head
-                .lines()
-                .find_map(|line| line.strip_prefix("content-length:")?.trim().parse().ok())
-                .unwrap_or(0);
-            if bytes.len() >= end + 4 + length {
-                return Some(bytes);
-            }
+        if let Some(at) = end(bytes) {
+            return Some(at);
         }
         let read = socket.read(&mut chunk).await.ok().filter(|&read| read > 0)?;
         bytes.extend_from_slice(&chunk[..read]);
     }
+}
+
+/// Where a request's headers end, their blank line included.
+fn head_end(bytes: &[u8]) -> Option<usize> {
+    bytes.windows(4).position(|w| w == b"\r\n\r\n").map(|at| at + 4)
+}
+
+/// Where the whole request ends: past the length it names, or the last chunk of
+/// a body that names none.
+fn request_end(bytes: &[u8]) -> Option<usize> {
+    let body = head_end(bytes)?;
+    let head = String::from_utf8_lossy(&bytes[..body]).to_ascii_lowercase();
+    let header = |name: &str| {
+        head.lines()
+            .find_map(|line| Some(line.strip_prefix(name)?.trim().to_string()))
+    };
+    let end = if header("transfer-encoding:").is_some() {
+        let mut at = body;
+        loop {
+            let line = at + bytes.get(at..)?.windows(2).position(|w| w == b"\r\n")?;
+            let size = std::str::from_utf8(&bytes[at..line]).ok()?;
+            let size = usize::from_str_radix(size, 16).expect("the client frames its chunks");
+            at = line + 2 + size + 2;
+            if size == 0 {
+                break at;
+            }
+        }
+    } else {
+        body + header("content-length:")
+            .and_then(|length| length.parse().ok())
+            .unwrap_or(0)
+    };
+    (bytes.len() >= end).then_some(end)
 }
 
 fn status(code: u16, reason: &str, headers: &str) -> String {
@@ -256,6 +311,8 @@ impl Rules {
         let judged = if self.breaks_at == Some(method) {
             self.breaks_at = None;
             Err((503, status(503, "Service Unavailable", "")))
+        } else if self.wants_lengths && request.lengthless {
+            Err((411, status(411, "Length Required", "")))
         } else {
             self.sign_in(method, target, request.authorization.as_deref())
         };
@@ -275,13 +332,17 @@ impl Rules {
         if self.guests_may_look && matches!(method, "PROPFIND" | "GET" | "HEAD" | "OPTIONS") {
             return Ok(String::new());
         }
+        let realm = match self.realm_of {
+            Some((folder, realm)) if target.starts_with(folder) => realm,
+            _ => REALM,
+        };
         let Some(authorization) = authorization else {
             // A session opened for nobody, which must not ride a signed request.
             let cookie = "Set-Cookie: session=nobody; Path=/\r\n";
             if self.offers == Offers::DigestOnceRefused {
                 return Err((401, status(401, "Unauthorized", cookie)));
             }
-            let (code, reply) = self.challenge(false);
+            let (code, reply) = self.challenge(realm, false);
             return Err((code, reply.replacen("\r\n", &format!("\r\n{cookie}"), 1)));
         };
         if authorization.starts_with("Basic ") {
@@ -299,14 +360,14 @@ impl Rules {
             return if takes_basic && expected.headers()["authorization"] == authorization {
                 Ok(String::new())
             } else {
-                Err(self.challenge(false))
+                Err(self.challenge(realm, false))
             };
         }
         if !matches!(
             self.offers,
             Offers::Digest | Offers::DigestAndBasic | Offers::DigestOnceRefused
         ) {
-            return Err(self.challenge(false));
+            return Err(self.challenge(realm, false));
         }
         let answer = parse_challenges([authorization.as_bytes()]).remove(0);
         let field = |name: &str| {
@@ -326,7 +387,7 @@ impl Rules {
         }
         if self.stale_answers > 0 {
             self.stale_answers -= 1;
-            return Err(self.challenge(true));
+            return Err(self.challenge(realm, true));
         }
         let hash = |text: String| {
             md5::Md5::digest(text.as_bytes())
@@ -334,7 +395,7 @@ impl Rules {
                 .map(|b| format!("{b:02x}"))
                 .collect::<String>()
         };
-        let account = hash(format!("{}:{REALM}:{}", super::testing::FIXTURE_USER, self.password));
+        let account = hash(format!("{}:{realm}:{}", super::testing::FIXTURE_USER, self.password));
         let request = hash(format!("{method}:{target}"));
         let expected = hash(format!(
             "{account}:{}:{}:{}:auth:{request}",
@@ -342,17 +403,17 @@ impl Rules {
             field("nc"),
             field("cnonce")
         ));
-        if field("username") != super::testing::FIXTURE_USER || field("realm") != REALM || field("response") != expected
+        if field("username") != super::testing::FIXTURE_USER || field("realm") != realm || field("response") != expected
         {
-            return Err(self.challenge(false));
+            return Err(self.challenge(realm, false));
         }
         let within = |folder: Option<&str>| folder.is_some_and(|folder| target.starts_with(folder));
         if within(self.closed) && !within(self.open) {
-            return Err(self.challenge(false));
+            return Err(self.challenge(realm, false));
         }
         if !self.is_good(&field("nonce")) {
             let says_stale = self.says_stale;
-            return Err(self.challenge(says_stale));
+            return Err(self.challenge(realm, says_stale));
         }
         if !self.hands_out_next {
             return Ok(String::new());
@@ -364,10 +425,10 @@ impl Rules {
         ))
     }
 
-    fn challenge(&mut self, stale: bool) -> (u16, String) {
+    fn challenge(&mut self, realm: &str, stale: bool) -> (u16, String) {
         let digest = format!(
             "Digest realm=\"{}\", nonce=\"{}\", algorithm=MD5, qop=\"auth\"{}",
-            REALM.replace('"', "\\\""),
+            realm.replace('"', "\\\""),
             self.issue(),
             if stale { ", stale=true" } else { "" }
         );

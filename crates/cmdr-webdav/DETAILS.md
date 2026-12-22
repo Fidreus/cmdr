@@ -113,11 +113,17 @@ and its count, behind a lock every request takes for the moment of signing:
   a big file three times over and report a timeout for what is "no permission". A server that allows the `MKCOL` and
   refuses the `PUT` with a 401 still gets that: up to three uploads, and a timeout.
 
+- **An upload of unknown length follows the same rules** (§ "An upload of unknown length"), and so does its measured
+  resend, which a whole extra decode may have put past `NONCE_TRUST`. Its refusals go through `refused_upload`, ❗ which
+  takes the whole answer: on the status alone, a nonce that ran out reads as "no permission".
+
 (Verified on httpd 2.4.72, `webdav-fixture`'s image. `nextnonce`'s 30 s, `stale=true`, the renewal, the refused `PUT`
 and its next try, and Digest over a pinned self-signed certificate: `AuthDigestNonceLifetime` at 33 s and 3 s and
 `TLS=self-signed`, 2026-12-21. A GET answered 200 on a nonce past its 3 s lifetime under
 `Require method GET POST OPTIONS`, where a PROPFIND on it got `stale=true`: `curl`, 2026-12-22. The `LimitExcept`
-server, a closed folder's 401, and `AuthDigestNonceLifetime 0`: a scratch cell and the access log, 2026-12-22.)
+server, a closed folder's 401, and `AuthDigestNonceLifetime 0`: a scratch cell and the access log, 2026-12-22. Uploads
+with and without a length, some longer than the nonce lived, on httpd at `AuthDigestNonceLifetime` 3 and 0, lighttpd
+1.4.85 `mod_auth`, and WsgiDAV 4.4.1: a scratch cell, 2026-12-22.)
 
 **What the `MKCOL` answers on a root that exists** (curl, 2026-12-22): 405 on Apache 2.4.72, `If` or not; on Nextcloud
 35.0.3 405 bare and 412 with it; on rclone 1.76.1 201 bare (changing nothing) and 412 with it. On a name nothing holds,

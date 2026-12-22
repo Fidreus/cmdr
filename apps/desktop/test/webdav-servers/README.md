@@ -189,10 +189,10 @@ watch them go by. They need something only the seeded fixture has:
 - `a_reconnect_against_a_live_server_succeeds_and_keeps_listing` — `hello.txt` and `docs/`.
 - `a_read_stream_reports_the_listed_date` and `apache_stores_no_date_so_a_copy_onto_it_carries_its_own` — the seeded
   `dated.txt`, and (the second) a server that stores no date.
-- `a_digest_only_server_signs_in_and_takes_every_verb`, `a_big_upload_streams_to_a_digest_only_server`, and
-  `the_write_promises_hold_on_a_digest_only_server` — a server that offers no Basic scheme, which is
-  `webdav-fixture-digest`. To run everything else over Digest, point `CMDR_WEBDAV_TEST_URL` at
-  `http://127.0.0.1:13481/dav/`; only the cells about Nextcloud's own answers fail there.
+- `a_digest_only_server_signs_in_and_takes_every_verb`, `a_big_upload_streams_to_a_digest_only_server`,
+  `an_upload_of_unknown_length_lands_on_a_digest_only_server`, and `the_write_promises_hold_on_a_digest_only_server` — a
+  server that offers no Basic scheme, which is `webdav-fixture-digest`. To run everything else over Digest, point
+  `CMDR_WEBDAV_TEST_URL` at `http://127.0.0.1:13481/dav/`; only the cells about Nextcloud's own answers fail there.
 - The three cells in `connection_drop_test.rs` — a plain-HTTP fixture to put a proxy in front of; a TLS server's
   certificate wouldn't match `127.0.0.1`.
 - `quota_reports_the_accounts_own_numbers_not_the_servers_disk` and

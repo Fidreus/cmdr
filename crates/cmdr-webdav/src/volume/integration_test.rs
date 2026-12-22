@@ -910,6 +910,47 @@ async fn a_big_upload_streams_to_a_digest_only_server() {
     clean(&volume, &dir).await;
 }
 
+/// Neither a length nor a second chance: the request a Digest server judges by
+/// its head alone, and the question about the stored length after it. A source
+/// that fails partway still lands nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
+async fn an_upload_of_unknown_length_lands_on_a_digest_only_server() {
+    if not_for_your_own_server("`webdav-fixture-digest`, a server that offers no Basic scheme") {
+        return;
+    }
+    let volume = connect_fixture("DIGEST", 13481).await;
+    let dir = scratch_dir_at(&volume).await;
+    let bytes = fixture_large_bytes(3 * 1024 * 1024 + 11);
+    let upload = async |name: &str, stream: Box<dyn VolumeReadStream>| {
+        volume
+            .write_from_stream(
+                &child(&dir, name),
+                WriteMode::CreateOrReplace,
+                StreamLength::Unknown,
+                stream,
+                &|_| ControlFlow::Continue(()),
+            )
+            .await
+    };
+
+    let written = upload("whole.bin", source(bytes.clone())).await.expect(FIXTURE);
+    assert_eq!(written.bytes, bytes.len() as u64);
+    assert_same_bytes(
+        &read_whole(&volume, &child(&dir, "whole.bin")).await,
+        &bytes,
+        "over Digest",
+    );
+
+    let slow = unhurried_source(bytes, 1024 * 1024, Duration::from_millis(40));
+    let failed = upload("damaged.bin", Box::new(FailsAtItsEnd(slow))).await;
+    assert!(matches!(failed, Err(VolumeError::ArchiveDamaged(_))), "{failed:?}");
+    assert!(!volume.exists(&child(&dir, "damaged.bin")).await);
+    assert!(volume.supports_unknown_length_writes(), "the server did nothing wrong");
+
+    clean(&volume, &dir).await;
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "needs the WebDAV fixture stack: apps/desktop/test/webdav-servers/start.sh (webdav-fixture)"]
 async fn a_wrong_password_is_authentication_rejected() {

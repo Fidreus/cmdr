@@ -759,12 +759,14 @@ async fn a_nextcloud_gets_an_unknown_length_in_chunks_to_the_sources_end() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_nextcloud_gets_an_empty_source_as_an_empty_put() {
     let (server, volume, path) = on_a_nextcloud().await;
+    // The connect sends one of its own: it's how it asks about signing in.
+    let asked_before = server.requests("MKCOL");
 
     let written = write(&volume, &path, StreamLength::Unknown, scripted([])).await;
 
     assert_eq!(written.expect("lands").bytes, 0);
     assert_eq!(server.stored(NEXTCLOUD_TARGET), Some(Vec::new()));
-    assert_eq!(server.requests("MKCOL"), 0);
+    assert_eq!(server.requests("MKCOL"), asked_before);
     assert_eq!(server.uploads()[0].declared, Some(0));
 }
 
