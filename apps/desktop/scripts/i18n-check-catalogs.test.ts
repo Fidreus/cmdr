@@ -12,6 +12,7 @@ import { sourceHash } from './i18n-catalog-lib.ts'
 import {
   CATALOG_CHECK_CLEAN,
   CATALOG_CHECK_ERROR,
+  CATALOG_CHECK_NEEDS_TRANSLATOR,
   CATALOG_CHECK_WARN,
   parseCatalogCheckArgs,
   runCatalogChecks,
@@ -150,7 +151,7 @@ describe('runCatalogChecks', () => {
     })
 
     const localOutcome = runCatalogChecks({ ...fx, ci: false, write: () => {} })
-    expect(localOutcome.exitCode).toBe(CATALOG_CHECK_WARN)
+    expect(localOutcome.exitCode).toBe(CATALOG_CHECK_NEEDS_TRANSLATOR)
 
     const ciOutcome = runCatalogChecks({ ...fx, ci: true, write: () => {} })
     expect(ciOutcome.exitCode).toBe(CATALOG_CHECK_ERROR)

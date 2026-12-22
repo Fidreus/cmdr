@@ -20,11 +20,18 @@ import (
 //     (`parity`, `icu`, `platform-select`, `plural`, `aria-label`, `coverage`
 //     gaps under `--ci`, `stale` under `CMDR_I18N_STALE_STRICT=1`, or a schema
 //     error in `termbase`, `mechanics`, or `@key.agreesWith`).
+//   - `22` (`catalogCheckExitNeedsTranslator`): `20`, and the warnings include
+//     `coverage` gaps, which are an error under `--ci`. Never returned there.
 //   - Any other non-zero exit code: abnormal script or runtime crash.
 const (
-	catalogCheckExitWarn  = 20
-	catalogCheckExitError = 21
+	catalogCheckExitWarn            = 20
+	catalogCheckExitError           = 21
+	catalogCheckExitNeedsTranslator = 22
 )
+
+// needsTranslator is what a run says about catalog gaps CI goes red on. The reader
+// is usually the agent that wrote the English, who mustn't translate it.
+const needsTranslator = "some locales lack a translation. Have a translator agent fill them in before landing (docs/guides/i18n-translation.md); don't translate them yourself"
 
 // RunDesktopI18nCatalogs runs the unified single-pass Node validator
 // (`apps/desktop/scripts/i18n-check-catalogs.ts`) across all locale catalogs
@@ -62,14 +69,18 @@ func mapCatalogCheckOutcome(exitCode int, exitedWithErr bool, output, rootDir st
 	}
 
 	switch exitCode {
-	case catalogCheckExitWarn:
+	case catalogCheckExitWarn, catalogCheckExitNeedsTranslator:
 		issues := countCatalogFindingBullets(output)
 		summary := lastNonEmptyLine(output)
 		if summary == "" {
 			summary = fmt.Sprintf("%d i18n catalog %s (warn-only)", issues, Pluralize(issues, "warning", "warnings"))
 		}
 		msg := fmt.Sprintf("%s:\n%s", summary, indentOutput(output))
-		return CheckResult{Code: ResultWarning, Message: msg, Total: -1, Issues: issues, Changes: -1}, nil
+		result := CheckResult{Code: ResultWarning, Message: msg, Total: -1, Issues: issues, Changes: -1}
+		if exitCode == catalogCheckExitNeedsTranslator {
+			result.BlocksLanding = needsTranslator
+		}
+		return result, nil
 
 	case catalogCheckExitError:
 		summary := lastNonEmptyLine(output)

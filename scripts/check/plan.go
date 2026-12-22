@@ -58,10 +58,10 @@ func cacheBypassed(flags *cliFlags) bool {
 // "run everything fresh" (active=false on the read side, but we still try to
 // write fresh passes unless writing is disabled).
 func planCache(ctx *checks.CheckContext, flags *cliFlags, selected []checks.CheckDefinition) *cachePlan {
-	// CI never writes the cache. Neither does a run under a narrowed Rust test
-	// scope: its Rust test passes covered fewer crates than the fingerprint says,
-	// so recording them would let a later full run cache-hit on a partial green.
-	writeDisabled := flags.ciMode || checks.RustTestScopeNarrowed()
+	// CI never writes the cache. A run under a narrowed Rust test scope does: the
+	// scope is part of the Rust test lanes' fingerprints (`TakesRustTestScope`), so
+	// a partial green can't serve a fuller run.
+	writeDisabled := flags.ciMode
 	cacheReads := !cacheBypassed(flags)
 
 	plan := &cachePlan{
@@ -106,9 +106,7 @@ func planCache(ctx *checks.CheckContext, flags *cliFlags, selected []checks.Chec
 			toRun = append(toRun, def)
 			continue
 		}
-		entry, ok := plan.cache.Entries[def.ID]
-		expired := def.CacheTTL > 0 && time.Since(entry.PassedAt) >= def.CacheTTL
-		if ok && entry.Fingerprint == plan.fingerprints[def.ID] && !expired {
+		if entry, ok := plan.cache.Entries[def.ID]; ok && plan.passHolds(entry, &def, data) {
 			plan.cached = append(plan.cached, cachedHit{def: def, message: entry.Message})
 			continue
 		}
@@ -116,6 +114,17 @@ func planCache(ctx *checks.CheckContext, flags *cliFlags, selected []checks.Chec
 	}
 	plan.toRun = toRun
 	return plan
+}
+
+// passHolds reports whether a recorded pass answers this run: same inputs, not past
+// the check's CacheTTL. For a lane that takes the Rust test scope, a pass over every
+// crate also answers a narrowed run on the same inputs.
+func (plan *cachePlan) passHolds(entry checks.CacheEntry, def *checks.CheckDefinition, data *checks.RepoFingerprintData) bool {
+	if def.CacheTTL > 0 && time.Since(entry.PassedAt) >= def.CacheTTL {
+		return false
+	}
+	return entry.Fingerprint == plan.fingerprints[def.ID] ||
+		(def.TakesRustTestScope && entry.Fingerprint == data.FullFingerprintFor(def))
 }
 
 // namedCheckIDs resolves named selectors (positional or --check) to canonical

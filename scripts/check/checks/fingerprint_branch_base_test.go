@@ -69,3 +69,12 @@ func TestBranchBaseIsTheMergeBaseWithOriginMain(t *testing.T) {
 		t.Errorf("a branch commit must leave the base at %s, got %s", base, again)
 	}
 }
+
+// Branch scoping must never take HEAD for the base: a clean branch would look
+// untouched, and every scoped lane would drop.
+func TestBranchChangedPathsFailWithoutOriginMain(t *testing.T) {
+	dir := initFpGitRepo(t, map[string]string{"a.txt": "v1"})
+	if _, paths, err := BranchChangedPaths(dir); err == nil {
+		t.Errorf("got %v with no origin/main, want an error", paths)
+	}
+}

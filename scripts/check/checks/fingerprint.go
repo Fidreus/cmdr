@@ -1,9 +1,11 @@
 package checks
 
 import (
+	"bytes"
 	"crypto/sha1"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -56,13 +58,28 @@ type RepoFingerprintData struct {
 	branchBase     string
 }
 
+// StrictBranchBase is the merge base of HEAD and `origin/main`, or an error when
+// there's none to find. Branch scoping reads this one: a guessed base would make
+// a branch look untouched and drop lanes it can break.
+func StrictBranchBase(rootDir string) (string, error) {
+	out, err := gitStdout(rootDir, "merge-base", "HEAD", "origin/main")
+	if err != nil {
+		return "", fmt.Errorf("no merge base with origin/main: %w", err)
+	}
+	base := strings.TrimSpace(out)
+	if base == "" {
+		return "", errors.New("no merge base with origin/main")
+	}
+	return base, nil
+}
+
 // BranchBase is the commit a branch-diffing lane compares against: the merge
 // base of HEAD and `origin/main`, or HEAD itself when there's no `origin/main`
 // (a fresh clone with no fetch). It lives in this core file because both the
 // lane (`branchChangedFiles`) and its fingerprint read it, and they must agree.
 func BranchBase(rootDir string) (string, error) {
-	if out, err := runGit(rootDir, "merge-base", "HEAD", "origin/main"); err == nil {
-		return strings.TrimSpace(out), nil
+	if base, err := StrictBranchBase(rootDir); err == nil {
+		return base, nil
 	}
 	out, err := runGit(rootDir, "rev-parse", "HEAD")
 	if err != nil {
@@ -120,6 +137,41 @@ func runGit(rootDir string, args ...string) (string, error) {
 	cmd := exec.Command("git", args...)
 	cmd.Dir = rootDir
 	return RunCommand(cmd, true)
+}
+
+// changedPathsSince lists every path that differs between base and the working
+// tree, plus untracked files. `--no-renames` reports a move as both its old and
+// its new path, so the crate a file left is affected too.
+func changedPathsSince(rootDir, base string) ([]string, error) {
+	diff, err := gitStdout(rootDir, "diff", "--name-only", "--no-renames", "-z", base, "--")
+	if err != nil {
+		return nil, fmt.Errorf("git diff against %s: %w", base, err)
+	}
+	untracked, err := gitStdout(rootDir, "ls-files", "--others", "--exclude-standard", "-z")
+	if err != nil {
+		return nil, err
+	}
+	var paths []string
+	for _, chunk := range []string{diff, untracked} {
+		for p := range strings.SplitSeq(chunk, "\x00") {
+			if p != "" {
+				paths = append(paths, p)
+			}
+		}
+	}
+	return paths, nil
+}
+
+// gitStdout runs git and returns its stdout alone: `runGit` folds stderr in, and
+// a warning line there would read as a changed path.
+func gitStdout(rootDir string, args ...string) (string, error) {
+	cmd := exec.Command("git", args...)
+	cmd.Dir = rootDir
+	var stdout, stderr bytes.Buffer
+	if err := RunCommandTo(cmd, &stdout, &stderr); err != nil {
+		return "", fmt.Errorf("git %s: %w\n%s", strings.Join(args, " "), err, indentOutput(stderr.String()))
+	}
+	return stdout.String(), nil
 }
 
 // parseLsFiles fills paths from `git ls-files -s` output. Each line is
@@ -215,8 +267,8 @@ func (data *RepoFingerprintData) PatternsFor(def *CheckDefinition) []string {
 }
 
 // Touches reports whether any of paths (repo-relative) is in the check's full
-// input set (`PatternsFor`). `pnpm check pre-land` uses it to drop the lanes a
-// branch can't affect.
+// input set (`PatternsFor`). Branch scoping uses it to drop the lanes a branch
+// can't affect.
 func (data *RepoFingerprintData) Touches(def *CheckDefinition, paths []string) bool {
 	patterns := data.PatternsFor(def)
 	for _, p := range paths {
@@ -227,22 +279,34 @@ func (data *RepoFingerprintData) Touches(def *CheckDefinition, paths []string) b
 	return false
 }
 
-// BranchChangedPaths is every path the branch changed since `BranchBase`:
-// committed, staged, dirty, and untracked, a move counting as both paths. The
-// Rust test scope reads the same list (`changedPathsSince`).
-func BranchChangedPaths(rootDir string) ([]string, error) {
-	base, err := BranchBase(rootDir)
+// BranchChangedPaths is `StrictBranchBase` and every path the branch changed
+// since: committed, staged, dirty, and untracked, a move counting as both paths.
+// The Rust test scope reads the same list (`changedPathsSince`).
+func BranchChangedPaths(rootDir string) (base string, paths []string, err error) {
+	base, err = StrictBranchBase(rootDir)
 	if err != nil {
-		return nil, err
+		return "", nil, err
 	}
-	return changedPathsSince(rootDir, base)
+	paths, err = changedPathsSince(rootDir, base)
+	return base, paths, err
 }
 
 // FingerprintFor computes the fingerprint of a single check's input set against
 // the shared repo data. The input set is the check's Inputs plus GlobalInputs.
 // The fingerprint is stable for an identical tree and changes on any content,
-// add, or remove within the input set.
+// add, or remove within the input set. For a lane that takes the Rust test scope,
+// a narrowed scope is part of it, so its pass only ever answers the same scope.
 func (data *RepoFingerprintData) FingerprintFor(def *CheckDefinition) string {
+	return data.fingerprint(def, rustTestScopeKey())
+}
+
+// FullFingerprintFor is the fingerprint of a pass that covered everything the
+// check covers, whatever Rust test scope this process runs under.
+func (data *RepoFingerprintData) FullFingerprintFor(def *CheckDefinition) string {
+	return data.fingerprint(def, "")
+}
+
+func (data *RepoFingerprintData) fingerprint(def *CheckDefinition, rustTestScope string) string {
 	patterns := data.PatternsFor(def)
 
 	// Gather path→hash for every input file: clean tracked files use the index
@@ -278,6 +342,9 @@ func (data *RepoFingerprintData) FingerprintFor(def *CheckDefinition) string {
 	if def.KeyedOnBranchBase {
 		// A NUL can't occur in a path, so this can't collide with a file entry.
 		fmt.Fprintf(hasher, "\x00branch-base\x00%s\x00", data.branchBaseKey())
+	}
+	if def.TakesRustTestScope && rustTestScope != "" {
+		fmt.Fprintf(hasher, "\x00rust-test-scope\x00%s\x00", rustTestScope)
 	}
 	return hex.EncodeToString(hasher.Sum(nil))
 }

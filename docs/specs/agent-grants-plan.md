@@ -79,8 +79,8 @@ From the card and David's comments on it (2026-12-15 and 2026-12-19). A builder 
   copy is used verbatim; new copy is lead-approved per `docs/style-guide.md` and David reviews it later.
 - **Foreground commands only.** Before each commit: `pnpm check --fast && pnpm check svelte-tests-related`, plus
   `pnpm check clippy` (and `clippy-windows` for `cfg(windows)` code) and the Rust tests you touched.
-  `pnpm check index-crate-isolation module-cycles` on any milestone that touches a crate's dependencies.
-  `pnpm check pre-land` before `pnpm land`.
+  `pnpm check index-crate-isolation module-cycles` on any milestone that touches a crate's dependencies. plain
+  `pnpm check` before `pnpm land`.
 
 ## What's there today (read 2026-12-20 at `a02b0a6098`)
 

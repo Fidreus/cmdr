@@ -7,8 +7,11 @@ helpers, the allowlist), see `checks/CLAUDE.md`.
 ## Quick start
 
 ```bash
-# Run all checks (excludes slow checks by default)
+# Run what this branch can affect (per milestone and before landing)
 pnpm check
+
+# Run every default lane, whatever the branch touches
+pnpm check --all
 
 # Run a specific check (accepts ID or nickname)
 pnpm check clippy
@@ -52,8 +55,8 @@ log").
 - **`--only-slow`**: Run only slow checks
 - **`--fast`**: Run only the curated fast pre-commit check set. Errors out with `--include-slow` / `--only-slow`; named
   checks bypass both
-- **`pre-land`** (positional): `--fast` plus what CI catches beyond it, scoped to the branch (§ "The pre-land preset").
-  **`--with-fixtures`** adds the Docker fixture lane to it
+- **`--all`**: Run the whole suite, not only what the branch can affect (§ "Branch scoping")
+- **`--with-fixtures`**: Add the Docker fixture lane to a branch-scoped run
 - **`--fresh`**: Bypass the input-fingerprint cache: run everything selected, then refresh it. The way to re-run a named
   `CachedWhenNamed` lane on unchanged inputs
 - **`--exact`**: Run only the selected checks, without the whole-repo doc lanes a scoped run adds (§ "Scoped runs")
@@ -207,8 +210,11 @@ pnpm check [flags]
 
 - **`main.go`**: Entry point: flag parsing, root dir discovery, pnpm gating, runner delegation
 - **`select.go`**: Check selection: named checks, app and tech selectors, and the doc lanes a scoped run adds
-- **`preland.go`**: the `pre-land` preset and its branch scoping (§ "The pre-land preset"); `lane_flags.go` rejects lane
-  flags that don't combine
+- **`branch_scope.go`**: what a plain `pnpm check` adds, drops, and narrows for the branch (§ "Branch scoping");
+  `lane_flags.go` rejects lane flags that don't combine
+- **`landing_notice.go`**: the closing lines naming what warns here and goes red in CI (`CheckResult.BlocksLanding`)
+- **`pass-cache/`**: `package main` CLI (`promote`) the `pre-remove` worktree hook runs to hand cached passes back to
+  the main clone (§ "Handing passes back to the main clone")
 - **`runner.go`**: Parallel executor: CPU-weighted admission gate, dependency graph, fail-fast, live TTY status line
 - **`graph.go`**: `--graph` renderer: dependency forest with CPU weights, size lanes, and median wall-time from the
   stats CSV (tree / mermaid / dot)
@@ -397,10 +403,10 @@ and loads per window, so the total mostly tracks translation volume, not what a 
 ever asked for a baseline refresh (David's call, 2026-12-10). It still runs in a default `pnpm check` and by name, and
 warns past the 10% band.
 
-**CI-only checks:** `CIOnly: true` marks checks that run only in `--ci` mode (currently `cargo-udeps`, `jscpd-rust`, and
-the four real-API `<provider>-smoke` lanes). They're silently dropped from local runs (no SKIPPED line) and are not
-pulled in by `--include-slow` or `--only-slow`. Escape hatch: an explicit `pnpm check cargo-udeps` always runs, so you
-can verify locally before pushing.
+**CI-only checks:** `CIOnly: true` marks checks that run only in `--ci` mode (currently `cargo-udeps` and the five
+real-API `<provider>-smoke` lanes). They're silently dropped from local runs (no SKIPPED line) and are not pulled in by
+`--include-slow` or `--only-slow`. Escape hatch: an explicit `pnpm check cargo-udeps` always runs, so you can verify
+locally before pushing.
 
 **Self-contained E2E checks:** `desktop-e2e-playwright` manages the full lifecycle (build the binary, create per-shard
 fixtures, start N Tauri instances, run N Playwright processes in parallel, cleanup). The build is fingerprinted and
@@ -637,13 +643,29 @@ form that would). The doc-scanning lanes take `wholeRepoInputs` and still see ev
 `svelte-tests` is not the next step. `ci-coverage` rule 4 validates an exclusion's static prefix the same as an
 include's, so a stale one still fails.
 
-**What's cached:** only `StatusOK` (not warn) results. Failures, warns, and skips always re-run AND drop any stale cache
-entry. Warns aren't cached because warn-only checks are cheap and their messages are the product, not a verdict.
+### Handing passes back to the main clone
+
+A new worktree starts from the main clone's cache file, and checks don't run in the main clone, so its copy only gets
+newer through the `pre-remove` worktree hook (`pass-cache/`). For each check, the hook copies the worktree's pass when
+its fingerprint equals the one the main clone's tree has at that moment, and it's newer than what's there.
+
+**Decision: the fingerprint decides, not whether the branch landed.** Why: a batch land cherry-picks branches, so git
+ancestry says "not merged" about content that's on `main`; and a pass on exactly the main clone's inputs is true whoever
+recorded it. An unlanded branch hands over only what it shares with `main`. Two kinds of pass need care, and the key
+covers both: a narrowed Rust pass has its scope in the key and is compared with the FULL fingerprint, so it never
+matches; a `KeyedOnBranchBase` pass has the base commit in it, so it matches only at that same base.
+
+### What's cached
+
+Only `StatusOK` (not warn) results. Failures, warns, and skips always re-run AND drop any stale cache entry. Warns
+aren't cached because warn-only checks are cheap and their messages are the product, not a verdict.
 
 **Flags / escape hatches:**
 
-- `pnpm check` is cache-aware by default (all lanes: `--fast`, `--include-slow`, `--only-slow`). `--include-slow` thus
-  means "affected slow checks too".
+- `pnpm check` is cache-aware by default (all lanes: `--fast`, `--all`, `--include-slow`, `--only-slow`). Branch scoping
+  runs first, so a lane is skipped when the branch can't affect it OR its inputs equal the last local pass.
+- A narrowed Rust test scope is part of the fingerprint of the lanes that take it (`TakesRustTestScope`): a scoped pass
+  answers the same scope on the same inputs, never a fuller one. A full pass answers any scope.
 - `--fresh` (or `CMDR_CHECK_NO_CACHE=1`) bypasses the cache: runs everything selected, then refreshes the entries.
 - `--ci` always runs fresh and never writes the cache. **CI is the authoritative backstop against a wrong `Inputs`
   list** — a too-narrow `Inputs` can only mask a regression locally until the next CI run, never ship one.
@@ -926,36 +948,40 @@ A check shows "BLOCKED" when its dependency failed. Fix the dependency first.
 
 Use `CommandExists()` to check if a tool is installed, and auto-install if possible via `EnsureGoTool`.
 
-## The pre-land preset
+## Branch scoping
 
-`pnpm check pre-land` (`preland.go`) is the run before `pnpm land` / a push: the `--fast` set plus `preLandChecks`, each
-a lane that went red in CI after a green `--fast` (one night, up to 2026-12-09): both `eslint-typecheck-*`,
-`svelte-check`, `svelte-check-ts6`, `svelte-tests-related`, clippy on macOS, Linux, and Windows, `clippy-e2e-features`,
-`module-cycles`, `fuzz-compile`, `mutant-records`, both `app-path-*` scanners, `index-isolation`, `demo-wasm`,
-`go-tests`, `bindings-fresh`, `shipped-locales-fresh`, and `native-strings-fresh`.
+A plain `pnpm check` (`branch_scope.go`) answers "will CI go red on this branch?" at the lowest cost that's still
+honest. It's the run per milestone and before landing. **Why it exists**: of 48 non-network red CI runs from 2026-12-09
+to 12-21, 38 had no failing lane that the earlier hand-picked `pre-land` preset ran.
 
-- **Why `svelte-check-ts6`** (added 2026-12-19): CI's gate is the TS 6 run, and the `--tsgo` lane locally drops errors
-  the TS 6 one reports (sveltejs/language-tools#3142, #3187); a new test file got past pre-land with type errors. It's
-  `CIOnly`, which the preset's lane filter lets through like a named check.
-- **Why the two `*-fresh` generators** (added 2026-12-19): they aren't in `--fast` (they run node generators), and a
-  translation wave that touches `messages/**` left `native_strings.gen.rs` stale in CI. They scope by catalog inputs, so
-  a branch without catalog edits skips them.
-
-- **A lane selection, never a named run.** Its lanes pass the named-only, slow, and CI-only filters the way named checks
-  do (`laneFilterNames`), but `checkNames` stays empty, so every lane reads the cache: a second pre-land on the same
-  tree is all `OK (cached)`.
-- **Scoped to the branch.** `scopePreLand` drops each preset lane whose full input set (`PatternsFor`, the same set the
-  fingerprint reads) holds none of `BranchChangedPaths` (since `BranchBase`, dirty and untracked included). Such a lane
-  can only repeat `main`'s green, so a docs-only branch builds no Rust; a Go-only one runs `go-tests` and the fast set.
-  The `--fast` set and anything named stay. If git can't say what changed, nothing is dropped. Gotcha: a branch that
-  edits the runner core (`GlobalInputs`, like `scripts/check/*.go`) touches every lane, so its pre-land runs them all
-  (13 min on the branch that added the preset, 2026-12-09); that's the fail-closed side, matching CI.
+- **The lanes**: the default suite, plus the slow and CI-only lanes carrying `JoinsMilestoneRuns` (`clippy-linux`,
+  `clippy-windows`, `module-cycles`, and both apps' `svelte-check-ts6`). `clippy-e2e-features` doesn't join: 0 failures
+  in 123 runs, and CI's E2E build covers it.
+- **Dropped**: each lane whose full input set (`PatternsFor`, the set the fingerprint reads) holds none of the paths
+  changed since the merge base with `origin/main`, dirty, untracked, and deleted files included. It can only repeat the
+  green `main` got from CI. The `--fast` lanes always stay, and so does what a kept lane `DependsOn`: a producer that
+  never ran in this worktree left no output for its consumer.
+- **Narrowed**: the Rust test lanes run under `CMDR_RUST_TEST_SCOPE` for the branch's crates and their dependents
+  (`checks/DETAILS.md` § "The Rust test scope"). A value already in the environment wins.
+- **❗ It fails closed.** On `main`, with nothing changed, with no `origin/main` to diff against (`StrictBranchBase`;
+  `BranchBase`'s fallback to HEAD would make a clean branch look untouched), or when git misbehaves, the whole suite
+  runs and the first line says why.
+- **Never scoped**: `--all`, `--include-slow`, `--only-slow`, `--pre-release`, `--ci`, and any selector (a check, an
+  app, a tech group). They ask for something specific and get it. `--all` is a superset of every scoped run, so it takes
+  the `JoinsMilestoneRuns` lanes and the fixture lane too; `--ci` with nothing named doesn't add them.
+- **Gotcha: a runner-core edit** (`GlobalInputs`, like `scripts/check/*.go`) touches every lane, and `scripts/check/**`
+  is a Rust test scope valve, so that branch runs everything.
 - **Decision: the fixture lane is opt-in (`--with-fixtures`).** Why: `desktop-rust-integration-tests` starts five Docker
-  stacks (machine-wide leases other agents share) and a full nextest build, and its inputs are the whole Rust tree, so
-  "run it when a backend changed" isn't expressible per lane; it would start every stack on any Rust edit. Instead,
-  without the flag, pre-land prints a nudge when the branch's Rust test scope reaches a backend the stacks serve
-  (`fixtureBackendCrates`); with it, the lane runs under `CMDR_RUST_TEST_SCOPE` for the branch's crates (a narrowed run
-  writes no cache entry, `checks/DETAILS.md` § "The Rust test scope").
+  stacks (machine-wide leases other agents share), and its inputs are the whole Rust tree, so any Rust edit would start
+  them all. When the branch touches its inputs, the run says it left the lane out, and names the backends the branch
+  reaches (`fixtureBackendCrates`). `--all` and a selector still run it.
+- **CI's scheduled runs own the outside world.** `cargo-deny`, `osv-scanner`, and `govulncheck` can change their answer
+  with no code change; a scoped run drops them when the lockfiles and Go sources didn't move. `advisories.yml` runs the
+  first two daily, and `slow-checks.yml` all three nightly.
+- **Decision: what only CI fails on is said last.** `i18n-catalogs` warns locally on missing translations and fails
+  under `--ci`, and the agent who wrote the English mustn't translate it. So the result carries `BlocksLanding`, and the
+  run closes with it, below the green summary. To ask only that question, exit code and all (21 means gaps):
+  `node apps/desktop/scripts/i18n-check-catalogs.ts --ci --only coverage`, a few seconds, no `pnpm install`.
 - **Decision: `pnpm land` doesn't run it.** Why: land rebases onto a moved `main` first, which changes every Rust lane's
   fingerprint, so it would rebuild clippy three times on most lands, on the shared Mac, right before CI runs the full
   suite anyway. The run belongs to whoever pushes, before `pnpm land -no-wait` (`docs/guides/multi-agent-refactors.md`).

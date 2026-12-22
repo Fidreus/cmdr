@@ -595,41 +595,6 @@ func renderRustScopeNotes(scope RustTestScope, decisions []rustScopeDecision, ch
 	return notes
 }
 
-// changedPathsSince lists every path that differs between base and the working
-// tree, plus untracked files. `--no-renames` reports a move as both its old and
-// its new path, so the crate a file left is affected too.
-func changedPathsSince(rootDir, base string) ([]string, error) {
-	diff, err := gitStdout(rootDir, "diff", "--name-only", "--no-renames", "-z", base, "--")
-	if err != nil {
-		return nil, fmt.Errorf("git diff against %s: %w", base, err)
-	}
-	untracked, err := gitStdout(rootDir, "ls-files", "--others", "--exclude-standard", "-z")
-	if err != nil {
-		return nil, err
-	}
-	var paths []string
-	for _, chunk := range []string{diff, untracked} {
-		for p := range strings.SplitSeq(chunk, "\x00") {
-			if p != "" {
-				paths = append(paths, p)
-			}
-		}
-	}
-	return paths, nil
-}
-
-// gitStdout runs git and returns its stdout alone: `runGit` folds stderr in, and
-// a warning line there would read as a changed path.
-func gitStdout(rootDir string, args ...string) (string, error) {
-	cmd := exec.Command("git", args...)
-	cmd.Dir = rootDir
-	var stdout, stderr bytes.Buffer
-	if err := RunCommandTo(cmd, &stdout, &stderr); err != nil {
-		return "", fmt.Errorf("git %s: %w\n%s", strings.Join(args, " "), err, indentOutput(stderr.String()))
-	}
-	return stdout.String(), nil
-}
-
 // readPathList reads one path per line, skipping blanks.
 func readPathList(r io.Reader) ([]string, error) {
 	var paths []string

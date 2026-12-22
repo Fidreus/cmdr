@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -169,8 +170,8 @@ func TestRunnerCoreCoversWhatTheExecutorReaches(t *testing.T) {
 		"CargoFuzzVersion": "printed by `--print-cargo-fuzz-version` for the write-sequences job's cargo-fuzz install; no check run touches it",
 		// The lanes read the value it prints through `rustTestScopeFromEnv`, in the same file, so
 		// every lane that honors the scope already fingerprints it.
-		"ComputeRustTestScope": "printed by `--print-rust-test-scope` for CI to hand the Rust test lanes, and set the same way by `pre-land --with-fixtures`; no check run calls it, and a narrowed run records no cache entry",
-		"RustTestScope":        "the type `ComputeRustTestScope` returns; `pre-land` reads its packages for a hint, so same path, same reasoning",
+		"ComputeRustTestScope": "printed by `--print-rust-test-scope` for CI and set by a branch-scoped run; only the Rust test lanes read the value, and they fingerprint both the value and this file",
+		"RustTestScope":        "the type `ComputeRustTestScope` returns; branch scoping reads its packages for a hint, so same path, same reasoning",
 		"HostCargoLaneArgs":    "printed by `--print-host-cargo-args` for the Windows test job's own cargo calls; every lane that calls it fingerprints `cargo-workspace.go` through its own `Run`",
 		"BuildDocGraph":        "the `--docs-graph` renderer, which draws a diagram instead of running checks",
 		"DocGraph":             "the type that renderer hands around; same path, same reasoning",
@@ -490,4 +491,21 @@ func contains(files []string, want string) bool {
 		}
 	}
 	return false
+}
+
+// A lane that reads `CMDR_RUST_TEST_SCOPE` without saying so would record a
+// narrowed pass under the full key, and a later full run would trust it.
+func TestRustTestScopeLanesDeclareIt(t *testing.T) {
+	_, idx := runnerSourcesForTest(t)
+	const nextestLane = "scripts/check/checks/rust-test-build.go"
+	// These read the registry as data, and it names every check's `Run`.
+	registryReaders := map[string]bool{"ci-coverage": true, "workspace-member-coverage": true}
+	for _, def := range AllChecks {
+		if registryReaders[def.ID] {
+			continue
+		}
+		if reads := slices.Contains(idx.For(def.ID), nextestLane); reads != def.TakesRustTestScope {
+			t.Errorf("%s: reaches runNextestLane = %v, TakesRustTestScope = %v", def.ID, reads, def.TakesRustTestScope)
+		}
+	}
 }

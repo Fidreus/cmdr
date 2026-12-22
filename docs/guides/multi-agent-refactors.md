@@ -13,11 +13,11 @@ about 40 agents, zero regressions).
 - **A branch with a green land run lands as it is**, one after another and outside any batch: `pnpm land` merges it with
   no new CI run, so batching throws that green away (`scripts/land/DETAILS.md` § Decision: land a pushed head as it is).
 - **Heavy checks run once, on the batch.** Agents run only `--fast`, `svelte-tests-related`, and their touched Rust
-  tests, then commit and push: no `pre-land`, no land. The lead (or an integrator agent) reconciles the branches, runs
-  `pre-land`, `clippy`, `clippy-windows`, and crate tests once, and hands each failure to its owner (`SendMessage`) or a
-  fixer. **Why**: on 2026-12-15, ten batches each ran their own `pre-land` and land: load hit ~90 on the laptop and ~79
-  on the M1, macOS tests timed out, and 85 Linux jobs queued. Reconciled once, the same ten went green on the first land
-  run.
+  tests, then commit and push: no plain `pnpm check`, no land. The lead (or an integrator agent) reconciles the
+  branches, runs plain `pnpm check` once (it scopes itself to the batch), and hands each failure to its owner
+  (`SendMessage`) or a fixer. **Why**: on 2026-12-15, ten batches each ran their own heavy checks and land: load hit ~90
+  on the laptop and ~79 on the M1, macOS tests timed out, and 85 Linux jobs queued. Reconciled once, the same ten went
+  green on the first land run.
 - **The lead decides when a branch lands; an agent with an open PR lands it itself** when told. The lead never relands
   an agent's commits from its own branch: that ran CI twice four times by 2026-12-09 (`scripts/land/DETAILS.md` §
   Decision: adopt the open PR that carries the same commits). Once a batch is on `main`, close its PRs and remove their

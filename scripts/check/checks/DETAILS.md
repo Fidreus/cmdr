@@ -84,7 +84,9 @@ CheckDefinition{
   dependent starts without it.
 - **`CIOnly: true`** runs the check only under `--ci` (or when named explicitly). Two uses: the slow-but-authoritative
   variant of a check whose fast local variant lives elsewhere (`cargo-udeps` paired with `cargo-machete`), and a check
-  whose cost per catch doesn't justify a place in the local loop (`jscpd-rust`, the five `<provider>-smoke` lanes).
+  whose cost per catch doesn't justify a place in the local loop (the five `<provider>-smoke` lanes).
+- **`JoinsMilestoneRuns: true`** puts a slow or CI-only lane in the plain `pnpm check` too, for one that catches what CI
+  goes red on and no default lane sees (`../DETAILS.md` § "Branch scoping").
 - **`NoNodeModules: true`** says the check reads nothing a `pnpm install` provides. A run that selects only such checks
   skips the install its `App` would otherwise trigger (every desktop check asks for one). `desktop-rust-clippy` and
   `desktop-rust-windows-breaks` carry it, because the Windows lane runs them with Go and Rust only.
@@ -535,9 +537,10 @@ edit, so those need one. A duplicated-line count only moves when duplication is 
 a buffer to absorb, and a buffer would let a clone grow for free.
 
 Shrink-wrap on local runs drops a pair with no duplication left and ratchets every entry down to what's actually there;
-CI only reports what a local run would change. A pair missing from the allowlist warns rather than being auto-added,
-under the same consent contract as the length allowlists (§ "Allowlist consent"). The allowlist also doubles as the
-complete inventory: every duplicated file pair in the repo is a line in it.
+CI only warns about what a local run would change, so less duplication never turns a run red (`jscpdVerdict`). A pair
+that grew, or that's missing from the allowlist, fails rather than being auto-added, under the same consent contract as
+the length allowlists (§ "Allowlist consent"). The allowlist also doubles as the complete inventory: every duplicated
+file pair in the repo is a line in it.
 
 ### A `pairs` entry can carry its reason
 
@@ -1749,8 +1752,10 @@ them, transitively. A `cmdr-webdav` change then runs `cmdr-webdav`, the app, and
 - **The build never narrows**, only the run: `buildNextestLane` still asks `HostCargoLaneArgs`'s workspace-wide question
   (§ "One feature set across the cargo lanes"), so the shared `target/` doesn't thrash. The saving is test execution,
   not compile.
-- **A narrowed run writes no cache entry** (`planCache`, through `RustTestScopeNarrowed` in `common.go`): its passes
-  covered fewer crates than the fingerprint says, and a later full run would cache-hit on a partial green.
+- **A narrowed pass is cached under its scope** (`rustTestScopeKey` in `common.go`): a lane that takes the scope
+  declares `TakesRustTestScope`, which puts the crates in its fingerprint, so a later full run can't cache-hit on a
+  partial green. `TestRustTestScopeLanesDeclareIt` holds every `runNextestLane` caller to the flag.
+- **Locally**, a branch-scoped `pnpm check` sets it from the merge base (`../DETAILS.md` § "Branch scoping").
 - **In CI**: the three Rust lanes set it on pull requests only, through `.github/actions/rust-test-scope` (base: the
   merge commit's first parent; `docs/tooling/ci.md` § "Rust test scope in the Rust lanes").
 - **Its trust gaps, and the backstop**: the scope assumes the base tree's untouched crates pass, but a landed GitHub
@@ -2570,32 +2575,32 @@ Checks by app and tech:
   `build.sh compile`, in the macOS lane), clippy-mimalloc (pre-release lane, macOS only, CI nightly; clippy with
   `cmdr/mimalloc` in a private target dir, so the global-allocator path macOS doesn't ship can't rot),
   clippy-e2e-features (slow, local: `-p cmdr` with `virtual-mtp`, `smb-e2e`, and `playwright-e2e` in a private target
-  dir, the E2E builds' feature set, run by `pnpm check pre-land`), rustdoc
-  (`cargo doc --all-features --document-private-items` over every first-party member, with every doc lint in
-  `rustdocDeniedLints` denied and any leftover warning failing the check too; the vendored fork is skipped because
-  `--all-features` turns on two mutually exclusive arms there), cargo-deny, cargo-machete, cargo-udeps (CI-only), fuzz
-  (CI-only and slow: every target in `fuzz/` for `CMDR_FUZZ_SECONDS`, default 60, `fuzz/DETAILS.md`; a target loosens
-  its sanitizer limits only through `fuzzTargetOverrides`, each entry naming its upstream finding, takes inputs past its
-  seeds' size only through `fuzzTargetMaxLen`, and its own `RUSTFLAGS` and target dir only through
-  `fuzzTargetRustflags`; `CMDR_FUZZ_TARGETS` / `CMDR_FUZZ_SKIP_TARGETS` narrow both the build and the runs, and an
-  unknown name fails, and `CMDR_FUZZ_LOG_DIR` keeps each run's libFuzzer log as `<target>.log` for a job to upload,
-  `fuzz/DETAILS.md` § "Running and reproducing"), kani (CI-only and slow: every `#[kani::proof]`, one `cargo kani` per
-  crate on the pinned Kani; `docs/tooling/testing.md` § "Kani proofs"), miri (slow, macOS only, CI nightly: the modules
-  whose `unsafe` is pure Rust, under Miri; § "Miri"), mutant-records and property-mutants (every property has a recorded
-  one-line change that makes it fail: the fast half checks the records still apply, the slow CI-only half applies each
-  in a mirror and runs its catcher; § "Property mutants"), shuttle (slow: the `shuttle_*` thread-interleaving tests,
-  each crate with its `shuttle` feature in a private target dir; § "Interleaving tests (Shuttle)"), jscpd (the clone
-  list, on a per-file-pair ratchet), log-error-macro, macos-availability (no call to a selector newer than the bundle's
-  `minimumSystemVersion`; § "macOS availability"), macos-framework-floor (no framework in the BUILT binary's load
-  commands newer than that same floor, which is the half no runtime gate can save; § "macOS framework floor"),
-  sqlite-open-direct (every SQLite connection opens through `crate::sqlite_util`, so the process-wide shared page cache
-  is always installed before SQLite initializes), error-string-match, lock-poison (two lanes: an error-level one for an
-  acquisition that records no poison-handling choice, and a warn-only one for a failure that's silently discarded, on a
-  per-file ratchet), app-path-text-exit-ban (every `clippy.toml` repeats the root's ban on the app path types' text
-  exits, `as_str` and `into_string`: clippy reads one file per crate and never merges, so a crate copy would opt out of
-  the gate), app-path-std-bridge (the permanent ban on app text becoming a `std::path` value, zero tolerance with no
-  allowlist: `Path::new`, `PathBuf::from`, `OsStr::new`, or `OsString::from` given a `FileEntry.path` or `.name`, an app
-  path's `.as_str()`, a `wire()` or `to_text()` (with `&`, `&*`, `.into_owned()`, `.as_ref()`, `?`, `.expect(..)`, or
+  dir, the E2E builds' feature set, run by name), rustdoc (`cargo doc --all-features --document-private-items` over
+  every first-party member, with every doc lint in `rustdocDeniedLints` denied and any leftover warning failing the
+  check too; the vendored fork is skipped because `--all-features` turns on two mutually exclusive arms there),
+  cargo-deny, cargo-machete, cargo-udeps (CI-only), fuzz (CI-only and slow: every target in `fuzz/` for
+  `CMDR_FUZZ_SECONDS`, default 60, `fuzz/DETAILS.md`; a target loosens its sanitizer limits only through
+  `fuzzTargetOverrides`, each entry naming its upstream finding, takes inputs past its seeds' size only through
+  `fuzzTargetMaxLen`, and its own `RUSTFLAGS` and target dir only through `fuzzTargetRustflags`; `CMDR_FUZZ_TARGETS` /
+  `CMDR_FUZZ_SKIP_TARGETS` narrow both the build and the runs, and an unknown name fails, and `CMDR_FUZZ_LOG_DIR` keeps
+  each run's libFuzzer log as `<target>.log` for a job to upload, `fuzz/DETAILS.md` § "Running and reproducing"), kani
+  (CI-only and slow: every `#[kani::proof]`, one `cargo kani` per crate on the pinned Kani; `docs/tooling/testing.md` §
+  "Kani proofs"), miri (slow, macOS only, CI nightly: the modules whose `unsafe` is pure Rust, under Miri; § "Miri"),
+  mutant-records and property-mutants (every property has a recorded one-line change that makes it fail: the fast half
+  checks the records still apply, the slow CI-only half applies each in a mirror and runs its catcher; § "Property
+  mutants"), shuttle (slow: the `shuttle_*` thread-interleaving tests, each crate with its `shuttle` feature in a
+  private target dir; § "Interleaving tests (Shuttle)"), jscpd (the clone list, on a per-file-pair ratchet),
+  log-error-macro, macos-availability (no call to a selector newer than the bundle's `minimumSystemVersion`; § "macOS
+  availability"), macos-framework-floor (no framework in the BUILT binary's load commands newer than that same floor,
+  which is the half no runtime gate can save; § "macOS framework floor"), sqlite-open-direct (every SQLite connection
+  opens through `crate::sqlite_util`, so the process-wide shared page cache is always installed before SQLite
+  initializes), error-string-match, lock-poison (two lanes: an error-level one for an acquisition that records no
+  poison-handling choice, and a warn-only one for a failure that's silently discarded, on a per-file ratchet),
+  app-path-text-exit-ban (every `clippy.toml` repeats the root's ban on the app path types' text exits, `as_str` and
+  `into_string`: clippy reads one file per crate and never merges, so a crate copy would opt out of the gate),
+  app-path-std-bridge (the permanent ban on app text becoming a `std::path` value, zero tolerance with no allowlist:
+  `Path::new`, `PathBuf::from`, `OsStr::new`, or `OsString::from` given a `FileEntry.path` or `.name`, an app path's
+  `.as_str()`, a `wire()` or `to_text()` (with `&`, `&*`, `.into_owned()`, `.as_ref()`, `?`, `.expect(..)`, or
   `.unwrap()` around it), a bare path- or name-shaped identifier, or a collection mapped through one, plus
   `ChildName::new` of a listed `.name`; a line whose text is native or no path at all, an xattr key, an upstream API's
   `OsStr` node name, or a local-only trash record, opts out with `// allowed-native-text: <reason>` on it or the line
@@ -3410,14 +3415,12 @@ lists serde but only a transitive dep actually uses it). machete's blind spot is
 or build.rs codegen; opt those out via `[package.metadata.cargo-machete] ignored = ["foo"]` in the relevant Cargo.toml.
 Local dev gets instant feedback from machete; CI runs udeps for the long-tail check.
 
-**Decision**: `jscpd-rust` and the `<provider>-smoke` lanes are CI-only. **Why**: Cost per catch. Measured over 24 days
-of `~/.local/share/check-runner/cmdr/check-log.csv`, jscpd burned 20 122 CPU-seconds across 837 local runs for one real
-finding, by a wide margin the worst ratio in the suite; copy-paste detection is a periodic sweep, and a duplicate that
-lands on Monday is just as findable on Friday. groq-smoke burned 9 211 CPU-seconds across 106 runs (70 s median) for
+**Decision**: the `<provider>-smoke` lanes are CI-only. **Why**: Cost per catch. Measured over 24 days of
+`~/.local/share/check-runner/cmdr/check-log.csv`, groq-smoke burned 9 211 CPU-seconds across 106 runs (70 s median) for
 four, and what a smoke validates is a third-party provider's live contract rather than our code, so it can only ever go
-red on that provider's schedule. All keep their CI steps, so none stops being enforced. The smokes keep `IsSlow`
-alongside `CIOnly`: that's what holds them out of CI's default lane, leaving their dedicated steps in the nightly
-slow-checks workflow as the only place they run.
+red on that provider's schedule. They keep their CI steps, so none stops being enforced. They keep `IsSlow` alongside
+`CIOnly`: that's what holds them out of CI's default lane, leaving their dedicated steps in the nightly slow-checks
+workflow as the only place they run.
 
 **Decision**: one smoke lane per provider whose key we hold, not one for the cheapest. **Why**: a single-provider lane
 only ever notices that provider's schedule. Groq retired `llama-3.1-8b-instant` on 2026-08-16 and `groq-smoke` caught

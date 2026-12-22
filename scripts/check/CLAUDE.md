@@ -5,16 +5,17 @@ Authoring a check: `checks/CLAUDE.md`.
 
 ## Module map
 
-- `main.go` (entry), `select.go` (selectors), `runner.go` (parallel executor), `plan.go` + `checks/fingerprint.go` (the
-  input-fingerprint cache), `stack_orchestrator.go` + `stacklease/` (Docker fixture stacks). The rest: `DETAILS.md` §
-  Key files.
+- `main.go` (entry), `select.go` (selectors), `branch_scope.go` (branch scoping), `runner.go` (parallel executor),
+  `plan.go` + `checks/fingerprint.go` (the input-fingerprint cache), `stack_orchestrator.go` + `stacklease/` (Docker
+  fixture stacks). The rest: `DETAILS.md` § Key files.
 
 ## Must-knows
 
 - **Run from repo root via `pnpm check`.** A named check runs even if slow, CI-only, or disabled; an app or group
   selector keeps the default lanes.
-- **`pnpm check pre-land` runs before a push**: `--fast` plus the lanes CI caught beyond it, cache-aware, minus those
-  the branch can't touch; `--with-fixtures` adds Docker (`DETAILS.md` § "The pre-land preset").
+- **Plain `pnpm check` scopes itself to the branch**: every default lane plus the `JoinsMilestoneRuns` ones, minus those
+  whose inputs the branch didn't touch, with Rust tests narrowed to its crates. `--with-fixtures` adds Docker, `--all`
+  drops the scoping. ❌ Any doubt about what changed must run everything (`DETAILS.md` § "Branch scoping").
 - **Named runs skip the cache, except `CachedWhenNamed` lanes** (`svelte-tests-related`, both `eslint-typecheck-*`):
   those print `OK (cached)` on identical inputs. `--fresh` forces a real run.
 - **Checks refuse to run in the main clone** (the auto-fixers rewrite tracked files): `--ci` is exempt, `--allow-main`

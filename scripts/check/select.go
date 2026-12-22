@@ -48,16 +48,15 @@ func selectChecks(flags *cliFlags) ([]checks.CheckDefinition, error) {
 	if flags.goOnly {
 		addUnique(checks.GetChecksByTech(checks.AppScripts, "🐹 Go"))
 	}
-	addUnique(preLandSelection(flags))
 	addUnique(scopedRunLanes(flags))
 
 	return result, nil
 }
 
-// hasSelector reports whether the run names anything (a check, an app, a tech
-// group, or the pre-land preset); a bare run selects every check.
+// hasSelector reports whether the run names anything (a check, an app, or a tech
+// group); a bare run selects every check.
 func (flags *cliFlags) hasSelector() bool {
-	return len(flags.checkNames) > 0 || len(flags.appNames) > 0 || flags.rustOnly || flags.svelteOnly || flags.goOnly || flags.preLand
+	return len(flags.checkNames) > 0 || len(flags.appNames) > 0 || flags.rustOnly || flags.svelteOnly || flags.goOnly
 }
 
 // scopedRunLanes is the cheap whole-repo doc and size lanes a scoped local run

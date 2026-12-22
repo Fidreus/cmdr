@@ -20,6 +20,9 @@
  *  - `0` (`CATALOG_CHECK_CLEAN`): every check passed.
  *  - `20` (`CATALOG_CHECK_WARN`): only warn-class findings occurred.
  *  - `21` (`CATALOG_CHECK_ERROR`): at least one error-class check failed.
+ *  - `22` (`CATALOG_CHECK_NEEDS_TRANSLATOR`): `20`, and the warnings include `coverage` gaps,
+ *    which fail in `--ci`. So a local run can say a translator is due before the land.
+ *    To ask only that: `node scripts/i18n-check-catalogs.ts --ci --only coverage` exits `21` on gaps.
  *  - `2` (`EXIT_ERROR`): invalid CLI arguments or an unexpected runtime exception.
  */
 
@@ -43,6 +46,13 @@ import { loadConceptsFor } from './i18n-termbase-lib.ts'
 export const CATALOG_CHECK_CLEAN = 0
 export const CATALOG_CHECK_WARN = 20
 export const CATALOG_CHECK_ERROR = 21
+export const CATALOG_CHECK_NEEDS_TRANSLATOR = 22
+
+export type CatalogCheckExitCode =
+  | typeof CATALOG_CHECK_CLEAN
+  | typeof CATALOG_CHECK_WARN
+  | typeof CATALOG_CHECK_ERROR
+  | typeof CATALOG_CHECK_NEEDS_TRANSLATOR
 
 export const ALL_CATALOG_SECTIONS = [
   'parity',
@@ -69,6 +79,8 @@ export interface SectionResult {
   severity: SectionSeverity
   lines: string[]
   ratcheted: string[]
+  /** A `warn` that is an `error` under `--ci`: the land goes red on it. */
+  failsInCi?: boolean
 }
 
 export interface RunCatalogChecksOptions {
@@ -87,7 +99,7 @@ export interface RunCatalogChecksOptions {
 }
 
 export interface CatalogChecksOutcome {
-  exitCode: typeof CATALOG_CHECK_CLEAN | typeof CATALOG_CHECK_WARN | typeof CATALOG_CHECK_ERROR
+  exitCode: CatalogCheckExitCode
   sections: SectionResult[]
   localeCount: number
 }
@@ -167,17 +179,19 @@ function buildSectionRunners(opts: {
     },
 
     coverage: () => {
+      let failsInCi = false
       const { severity, lines } = runBuffered((write) => {
         const code = runCoverageCheck({ messagesRoot, write })
         if (code === EXIT_CLEAN) return 'clean'
         if (code === COVERAGE_EXIT_WARN) return 'warn'
         if (!ci) {
+          failsInCi = true
           write('(warn locally so in-flight English edits do not block commits; fails in --ci)')
           return 'warn'
         }
         return 'error'
       })
-      return { id: 'coverage', title: 'Translation coverage', severity, lines, ratcheted: [] }
+      return { id: 'coverage', title: 'Translation coverage', severity, lines, ratcheted: [], failsInCi }
     },
 
     stale: () => {
@@ -280,7 +294,7 @@ function formatOutcomeReport(
   localeCount: number,
   listAll: boolean,
   out: (line: string) => void,
-): typeof CATALOG_CHECK_CLEAN | typeof CATALOG_CHECK_WARN | typeof CATALOG_CHECK_ERROR {
+): CatalogCheckExitCode {
   const errors = sections.filter((s) => s.severity === 'error')
   const warns = sections.filter((s) => s.severity === 'warn')
   const cleans = sections.filter((s) => s.severity === 'clean')
@@ -319,7 +333,7 @@ function formatOutcomeReport(
     out(
       `i18n catalogs: warnings in [${warnIds}] across ${localesLabel} (${String(cleans.length)}/${String(sections.length)} checks clean)`,
     )
-    return CATALOG_CHECK_WARN
+    return warns.some((s) => s.failsInCi) ? CATALOG_CHECK_NEEDS_TRANSLATOR : CATALOG_CHECK_WARN
   }
   out(`All ${String(sections.length)} i18n catalog checks clean across ${localesLabel}`)
   return CATALOG_CHECK_CLEAN

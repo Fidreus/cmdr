@@ -1,6 +1,7 @@
 package checks
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -308,5 +309,32 @@ func TestScopedRunLanesAreCheapWholeRepoScanners(t *testing.T) {
 	}
 	if count == 0 {
 		t.Error("no lane joins scoped runs")
+	}
+}
+
+// `JoinsMilestoneRuns` only means something on a lane the plain run would leave
+// out, and it can't bring back one that's off for a reason, or one that starts
+// Docker stacks other worktrees share.
+func TestMilestoneLanesAreOnesTheirLaneFlagLeavesOut(t *testing.T) {
+	var got []string
+	for _, c := range AllChecks {
+		if !c.JoinsMilestoneRuns {
+			continue
+		}
+		got = append(got, c.ID)
+		if !c.IsSlow && !c.CIOnly {
+			t.Errorf("%s is a default lane already, so JoinsMilestoneRuns does nothing", c.ID)
+		}
+		if c.Disabled != "" || c.NamedOnly != "" || c.IsPreRelease || len(c.NeedsContainers) > 0 {
+			t.Errorf("%s can't join milestone runs: it's disabled, named-only, pre-release, or needs fixture stacks", c.ID)
+		}
+	}
+	for _, id := range []string{
+		"desktop-rust-clippy-linux", "desktop-rust-clippy-windows", "desktop-rust-module-cycles",
+		"desktop-svelte-check-ts6", "dashboard-svelte-check-ts6",
+	} {
+		if !slices.Contains(got, id) {
+			t.Errorf("%s left milestone runs, and nothing else local catches what it does", id)
+		}
 	}
 }

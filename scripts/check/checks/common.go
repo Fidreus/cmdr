@@ -8,9 +8,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 )
 
 // App represents the application a check belongs to.
@@ -74,6 +76,10 @@ type CheckResult struct {
 	// check leaves its lane green and the lane then saves a marker vouching for checks that
 	// never ran (the CI gate review of 2026-11-05, F5). Locally it stays a skip.
 	MissingEnvironment bool
+	// BlocksLanding, when non-empty, says what CI will go red on although this local
+	// pass doesn't: work left for later on purpose (a translation), so it mustn't
+	// stop anyone mid-branch. The run's closing lines repeat it.
+	BlocksLanding string
 }
 
 // SkippedNoEnvironment is a skip because this machine can't run the check (see
@@ -144,6 +150,16 @@ type CheckDefinition struct {
 	IsFast          bool // true = included in --fast (pre-commit lane). Curated, not derived.
 	CIOnly          bool // true = run only when --ci is set (or when explicitly named via --check)
 	JoinsScopedRuns bool // true = added to every scoped local run (app/tech selector, named checks); cheap doc/size scanners only
+	// JoinsMilestoneRuns puts a slow or CI-only lane in the plain `pnpm check` (the
+	// run per milestone and before landing), where its lane flag would leave it out.
+	// For a lane that catches what CI goes red on and the default lanes miss, like
+	// another target's clippy. Branch scoping still drops it when nothing it reads
+	// changed.
+	JoinsMilestoneRuns bool
+	// TakesRustTestScope says the check runs only the crates `CMDR_RUST_TEST_SCOPE`
+	// names (`runNextestLane`), so a narrowed scope is part of its fingerprint.
+	// `TestRustTestScopeLanesDeclareIt` holds it to the lanes that read the scope.
+	TakesRustTestScope bool
 	// IsPreRelease puts the check in the pre-release lane and nowhere else: `pnpm check
 	// --pre-release` runs exactly these (before every release tag, and nightly in
 	// `slow-checks.yml`), every other run leaves them out, and naming one still runs it. For
@@ -267,15 +283,20 @@ const ResourceAstroGeneratedDir = "astro-generated-dir"
 // RustTestScopeEnv narrows the host Rust test lanes to the workspace members a
 // change can affect: "all" (or unset/empty, the default), "none", or a list of
 // package names, as `--print-rust-test-scope` prints it (`rust-test-scope.go`).
-// It lives in this core file because the executor reads it too: a scoped pass
-// covers less than the cache key says, so a run with it set records nothing.
+// It lives in this core file because the fingerprint reads it too.
 const RustTestScopeEnv = "CMDR_RUST_TEST_SCOPE"
 
-// RustTestScopeNarrowed reports whether this process runs under a narrowed Rust
-// test scope, which is anything but unset, empty, or "all".
-func RustTestScopeNarrowed() bool {
-	raw := strings.TrimSpace(os.Getenv(RustTestScopeEnv))
-	return raw != "" && raw != "all"
+// rustTestScopeKey is this process's narrowed Rust test scope as a fingerprint
+// component: its crates sorted and deduplicated, or "" when every test runs (unset,
+// empty, or "all").
+func rustTestScopeKey() string {
+	crates := strings.FieldsFunc(os.Getenv(RustTestScopeEnv), func(r rune) bool { return r == ',' || unicode.IsSpace(r) })
+	slices.Sort(crates)
+	key := strings.Join(slices.Compact(crates), " ")
+	if key == "all" {
+		return ""
+	}
+	return key
 }
 
 // EffectiveCpuWeight returns the scheduling weight clamped to [1, capacity], so

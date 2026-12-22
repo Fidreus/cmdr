@@ -47,8 +47,8 @@ type cliFlags struct {
 	onlySlow          bool
 	fast              bool
 	preRelease        bool // run only the IsPreRelease checks (before a release tag, and nightly in CI)
-	preLand           bool // the `pre-land` preset: `--fast` plus what CI catches beyond it, scoped to the branch (`preland.go`)
-	withFixtures      bool // with `pre-land`: add the Docker fixture lane, scoped to the branch's crates
+	all               bool // the whole suite, whatever the branch touches (`branch_scope.go`)
+	withFixtures      bool // on a branch-scoped run: add the Docker fixture lane, scoped to the branch's crates
 	failFast          bool
 	noLog             bool
 	quiet             bool   // the default: collapse passing checks into a one-line count; stream only warns, failures, skips, and changes. `-v` turns it off
@@ -167,7 +167,7 @@ func main() {
 	}
 
 	checksToRun = applyLaneFilters(checksToRun, flags)
-	checksToRun = scopePreLand(rootDir, flags, checksToRun)
+	checksToRun = scopeToBranch(rootDir, flags, checksToRun)
 
 	// Plan the input-fingerprint cache BEFORE pnpm install and fixture bring-up, so
 	// a run whose container/node checks are all cache hits never starts containers
@@ -233,12 +233,16 @@ func ensurePnpmIfNeeded(ctx *checks.CheckContext, checksToRun []checks.CheckDefi
 // lane rules, in the established order. Extracted from main() to keep it under
 // the gocyclo threshold.
 func applyLaneFilters(checksToRun []checks.CheckDefinition, flags *cliFlags) []checks.CheckDefinition {
-	checksToRun = checks.FilterDisabledChecks(checksToRun, laneFilterNames(flags))
+	checksToRun = checks.FilterDisabledChecks(checksToRun, flags.checkNames)
 	checksToRun = checks.FilterPreReleaseChecks(checksToRun, flags.preRelease, flags.checkNames)
 	checksToRun = checks.FilterSlowChecks(checksToRun, flags.includeSlow)
-	checksToRun = checks.FilterCIOnlyChecks(checksToRun, flags.ciMode, laneFilterNames(flags))
+	checksToRun = checks.FilterCIOnlyChecks(checksToRun, flags.ciMode, flags.checkNames)
 	checksToRun = checks.FilterFastChecks(checksToRun, flags.fast, flags.checkNames)
-	return filterOnlySlow(checksToRun, flags.onlySlow)
+	checksToRun = filterOnlySlow(checksToRun, flags.onlySlow)
+	if isMilestoneRun(flags) {
+		checksToRun = addMilestoneLanes(checksToRun)
+	}
+	return checksToRun
 }
 
 // handleGraphFlag renders the dependency graph and reports whether it handled
@@ -294,7 +298,7 @@ func setupStackOrchestratorIfNeeded(rootDir string, checksToRun []checks.CheckDe
 // positional selectors (and by --app / the group flags). ValidateCheckNames
 // rejects any check ID/nickname that would shadow one, because positional
 // resolution tries check names first.
-var reservedSelectorNames = []string{"desktop", "website", "api-server", "dashboard", "scripts", "crates", "rust", "svelte", "go", preLandSelector}
+var reservedSelectorNames = []string{"desktop", "website", "api-server", "dashboard", "scripts", "crates", "rust", "svelte", "go"}
 
 // parseFlags parses command-line flags and positional selectors (check
 // names, app names, and tech groups, in any order and mix; commas work too).
@@ -317,7 +321,8 @@ func parseFlags(args []string) (*cliFlags, error) {
 		onlySlow          = fs.Bool("only-slow", false, "Run only slow checks")
 		fast              = fs.Bool("fast", false, "Run only the curated fast pre-commit check set")
 		preRelease        = fs.Bool("pre-release", false, "Run only the pre-release gates (release.sh runs them before tagging)")
-		withFixtures      = fs.Bool("with-fixtures", false, "With pre-land: add the Docker fixture lane, scoped to the crates the branch touches")
+		all               = fs.Bool("all", false, "Run every default lane, not only those the branch can affect")
+		withFixtures      = fs.Bool("with-fixtures", false, "Add the Docker fixture lane to a branch-scoped run, for the crates the branch touches")
 		failFast          = fs.Bool("fail-fast", false, "Stop on first failure")
 		noLog             = fs.Bool("no-log", false, "Disable CSV stats logging")
 		allowMain         = fs.Bool("allow-main", false, "Allow running in the main clone instead of a worktree")
@@ -371,6 +376,7 @@ func parseFlags(args []string) (*cliFlags, error) {
 		onlySlow:     *onlySlow,
 		fast:         *fast,
 		preRelease:   *preRelease,
+		all:          *all,
 		withFixtures: *withFixtures,
 		failFast:     *failFast,
 		noLog:        *noLog || *ciMode,
@@ -400,10 +406,10 @@ func parseFlags(args []string) (*cliFlags, error) {
 		return nil, err
 	}
 
-	// Named checks (positional or --check) run even when slow, and so do the
-	// pre-land preset's hand-picked lanes; group/app selectors keep the default lanes.
-	flags.includeSlow = slowIncluded(flags, *includeSlow || *onlySlow)
-	if err := validatePreLandFlags(flags); err != nil {
+	// Named checks (positional or --check) run even when slow; group/app selectors
+	// keep the default lanes.
+	flags.includeSlow = *includeSlow || *onlySlow || len(flags.checkNames) > 0
+	if err := validateScopeFlags(flags); err != nil {
 		return nil, err
 	}
 	return flags, nil
@@ -481,8 +487,6 @@ func applySelector(flags *cliFlags, name string) bool {
 		flags.svelteOnly = true
 	case "go":
 		flags.goOnly = true
-	case preLandSelector:
-		flags.preLand = true
 	default:
 		return false
 	}
@@ -529,6 +533,7 @@ func runChecks(ctx *checks.CheckContext, checksToRun []checks.CheckDefinition, p
 			fmt.Printf("%s⏱️  Total runtime: %s%s\n", colorYellow, formatDuration(totalDuration), colorReset)
 			printFailure(failedChecks)
 		}
+		printLandingNotice(runner.RunStates())
 		printAutoFixNotice(dirtyBefore, gitDirtyFiles(ctx.RootDir))
 		// After the auto-fix notice, so it's the very last thing read: when it
 		// fires, every failure above it is noise from a stale build cache and the
@@ -537,6 +542,7 @@ func runChecks(ctx *checks.CheckContext, checksToRun []checks.CheckDefinition, p
 		os.Exit(1)
 	}
 	printSuccess(quiet, runner, totalDuration, named)
+	printLandingNotice(runner.RunStates())
 	// Last line of the run, on purpose: the summary is where a reader stops, and a
 	// rewrite of a committed file is the one thing a green summary hides.
 	printAutoFixNotice(dirtyBefore, gitDirtyFiles(ctx.RootDir))
@@ -698,7 +704,8 @@ func showUsage() {
 	fmt.Println("    --only-slow              Run only slow checks")
 	fmt.Println("    --fast                   Run only the curated fast pre-commit check set")
 	fmt.Println("    --pre-release            Run only the pre-release gates (release.sh runs them before tagging)")
-	fmt.Println("    --with-fixtures          With pre-land: add the Docker fixture lane, scoped to the branch's crates")
+	fmt.Println("    --all                    Run every default lane, not only those the branch can affect")
+	fmt.Println("    --with-fixtures          Add the Docker fixture lane to a branch-scoped run, for the branch's crates")
 	fmt.Println("    --fresh                  Bypass the input-fingerprint cache: run everything selected, then refresh it")
 	fmt.Println("                             (named checks run fresh anyway, except svelte-tests-related and eslint-typecheck-*)")
 	fmt.Println("    --exact                  Run only the selected checks, without the doc lanes a scoped run adds")
@@ -717,19 +724,19 @@ func showUsage() {
 	fmt.Println("    --ensure-e2e-binary     Build the E2E binary unless the one on disk matches this tree, print its path, and exit")
 	fmt.Println("    -h, --help               Show this help message")
 	fmt.Println()
-	fmt.Println("If nothing is named, runs all non-slow checks for all apps.")
+	fmt.Println("If nothing is named, runs the checks this branch can affect (all of them on main, or with --all).")
 	fmt.Println("Passing checks collapse into one summary line; warns, failures, skips, and changes always print.")
 	fmt.Println("An output over 40 lines prints as an excerpt plus the path to its full text (-v prints it whole).")
 	fmt.Println()
 	fmt.Println("EXAMPLES:")
-	fmt.Println("    pnpm check                       # Run all checks")
+	fmt.Println("    pnpm check                       # Per milestone and before landing: what the branch can affect")
+	fmt.Println("    pnpm check --all                 # Every default lane, whatever the branch touches")
 	fmt.Println("    pnpm check oxfmt                 # Run one check")
 	fmt.Println("    pnpm check clippy rustfmt        # Run several checks")
 	fmt.Println("    pnpm check rust                  # Run the Rust group")
 	fmt.Println("    pnpm check website -v            # Run website checks, one line per check")
 	fmt.Println("    pnpm check --include-slow        # Include slow checks")
 	fmt.Println("    pnpm check --fast                # Pre-commit lane (fastest)")
-	fmt.Println("    pnpm check pre-land              # Before pnpm land: --fast plus what CI catches beyond it, scoped to the branch")
 	fmt.Println("    pnpm check --ci --fail-fast      # CI mode, stop on first failure")
 	fmt.Println()
 	fmt.Println("Available checks:")

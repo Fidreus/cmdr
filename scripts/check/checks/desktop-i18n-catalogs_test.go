@@ -62,3 +62,16 @@ func TestMapCatalogCheckOutcomeMapsCleanWarnErrorAndCrash(t *testing.T) {
 		t.Fatalf("expected unexpected exit code 2 to fail as script error, got %v", err)
 	}
 }
+
+// Gaps CI fails on only warn locally, so the result has to say they block a land.
+func TestMapCatalogCheckOutcomeSaysWhenATranslatorIsNeeded(t *testing.T) {
+	out := "=== Translation coverage [coverage] (warn) ===\n  - a.b\n\ni18n catalogs: warnings in [coverage]\n"
+	gaps, err := mapCatalogCheckOutcome(catalogCheckExitNeedsTranslator, true, out, t.TempDir())
+	if err != nil || gaps.Code != ResultWarning || gaps.BlocksLanding == "" {
+		t.Errorf("gaps: got %+v, %v; want a warning that blocks landing", gaps, err)
+	}
+	plain, err := mapCatalogCheckOutcome(catalogCheckExitWarn, true, out, t.TempDir())
+	if err != nil || plain.BlocksLanding != "" {
+		t.Errorf("a warning CI shares: got %+v, %v; want nothing blocking", plain, err)
+	}
+}

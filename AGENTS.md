@@ -148,15 +148,16 @@ Writing them:
 
 ## Checker script
 
-Always use **`pnpm check`** at the repo root (never raw `cargo` or `vitest`); it's cache-aware. **Before each commit:
-`pnpm check --fast && pnpm check svelte-tests-related`**, plus, if you touched Rust, `pnpm check clippy` (plus
-`clippy-windows` for `cfg(windows)`) and the Rust tests you touched (`cargo nextest run <name>`,
-`docs/tooling/testing.md`). `--fast` (~9 s) is scanners plus knip, no compilers or tests; `svelte-tests-related` runs
-the vitest files your branch reaches. **Before `pnpm land` (any push): `pnpm check pre-land`**, `--fast` plus CI's usual
-catches, scoped to the branch. Scope by name, tech (`rust`), or app (`desktop`). Docs: `scripts/check/CLAUDE.md`. Run
-only the checks your change touches, ❌ never a local full `pnpm check`: it takes 8–10 min, slows every session on the
-Mac, and CI runs it anyway. Add `pnpm check --only-slow`, also backgrounded, only after the last milestone of a large
-effort (5+ non-translator subagents). ❌ Never `--include-slow`.
+Always use **`pnpm check`** at the repo root (never raw `cargo` or `vitest`); it's cache-aware.
+
+- **Per commit: `pnpm check --fast && pnpm check svelte-tests-related`**, plus the Rust tests you touched
+  (`cargo nextest run <name>`, `docs/tooling/testing.md`). `--fast` (~9 s) is scanners plus knip, no compilers.
+- **Per milestone and before landing: plain `pnpm check`**. It runs what your branch can break, Rust tests included, so
+  green predicts CI. In a multi-agent effort the lead runs it once per batch: it loads the whole Mac. Its last lines say
+  when a translator is due.
+- ❌ Not routinely: `--all` (every lane) or `--include-slow`; CI owns E2E.
+
+Scope by name, tech (`rust`), or app (`desktop`). Docs: `scripts/check/CLAUDE.md`.
 
 ## Testing
 

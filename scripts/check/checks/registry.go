@@ -82,10 +82,10 @@ var AllChecks = []CheckDefinition{
 		DisplayName: "clippy with the E2E features",
 		App:         AppDesktop,
 		Tech:        "🦀 Rust",
-		// Slow: a build directory of its own, cold on a fresh machine, so only
-		// `pnpm check pre-land` (and naming it) pays for it.
+		// Slow, and out of milestone runs: a build directory of its own, and CI's E2E
+		// build already covers it (0 failures in 123 runs up to 2026-12-22).
 		IsSlow:    true,
-		NotInCI:   "CI's E2E lanes build the app with these same features, so a break there is already red in CI; this lane catches it before the push, through `pnpm check pre-land`",
+		NotInCI:   "CI's E2E lanes build the app with these same features, so a break there is red in CI already; this lane is for checking it from a Mac, by name",
 		DependsOn: []string{"desktop-rust-clippy"},
 		Inputs:    inputs(rustCompileInputs, []string{"clippy.toml"}),
 		Run:       RunClippyE2EFeatures,
@@ -237,8 +237,10 @@ var AllChecks = []CheckDefinition{
 		Run:         RunShuttle,
 	},
 	{
-		ID:        "desktop-rust-module-cycles",
-		CpuWeight: 4,
+		ID: "desktop-rust-module-cycles",
+		// CI goes red on what this catches, and the default lanes miss it.
+		JoinsMilestoneRuns: true,
+		CpuWeight:          4,
 		// cargo-modules loads the workspace the way rust-analyzer does, which runs
 		// build scripts through cargo. Metadata-only commands skip the build-dir
 		// lock; this one can take it, so it declares the resource rather than
@@ -846,38 +848,41 @@ var AllChecks = []CheckDefinition{
 		Run: RunDesktopI18nDocCitations,
 	},
 	{
-		ID:          "desktop-rust-tests",
-		CpuWeight:   6,
-		Exclusive:   ResourceCargoBuildDir,
-		Nickname:    "rust-tests",
-		DisplayName: "tests",
-		App:         AppDesktop,
-		Tech:        "🦀 Rust",
-		DependsOn:   []string{"desktop-rust-clippy"},
-		Inputs:      rustCompileInputs,
-		Run:         RunRustTests,
+		ID:                 "desktop-rust-tests",
+		TakesRustTestScope: true,
+		CpuWeight:          6,
+		Exclusive:          ResourceCargoBuildDir,
+		Nickname:           "rust-tests",
+		DisplayName:        "tests",
+		App:                AppDesktop,
+		Tech:               "🦀 Rust",
+		DependsOn:          []string{"desktop-rust-clippy"},
+		Inputs:             rustCompileInputs,
+		Run:                RunRustTests,
 	},
 	{
-		ID:              "desktop-rust-integration-tests",
-		CpuWeight:       8,
-		Exclusive:       ResourceCargoBuildDir,
-		Nickname:        "rust-integration-tests",
-		DisplayName:     "integration tests (network fixtures)",
-		App:             AppDesktop,
-		Tech:            "🦀 Rust",
-		NeedsContainers: []StackMode{SmbCore, SftpCore, WebdavCore, S3Core, NfsCore},
-		DependsOn:       []string{"desktop-rust-clippy"},
-		Inputs:          inputs(rustCompileInputs, rustFixtureServerInputs),
-		Run:             RunRustIntegrationTests,
+		ID:                 "desktop-rust-integration-tests",
+		TakesRustTestScope: true,
+		CpuWeight:          8,
+		Exclusive:          ResourceCargoBuildDir,
+		Nickname:           "rust-integration-tests",
+		DisplayName:        "integration tests (network fixtures)",
+		App:                AppDesktop,
+		Tech:               "🦀 Rust",
+		NeedsContainers:    []StackMode{SmbCore, SftpCore, WebdavCore, S3Core, NfsCore},
+		DependsOn:          []string{"desktop-rust-clippy"},
+		Inputs:             inputs(rustCompileInputs, rustFixtureServerInputs),
+		Run:                RunRustIntegrationTests,
 	},
 	{
-		ID:          "desktop-rust-webdav-nextcloud",
-		CpuWeight:   4,
-		Exclusive:   ResourceCargoBuildDir,
-		Nickname:    "webdav-nextcloud",
-		DisplayName: "WebDAV cells against a real Nextcloud",
-		App:         AppDesktop,
-		Tech:        "🦀 Rust",
+		ID:                 "desktop-rust-webdav-nextcloud",
+		TakesRustTestScope: true,
+		CpuWeight:          4,
+		Exclusive:          ResourceCargoBuildDir,
+		Nickname:           "webdav-nextcloud",
+		DisplayName:        "WebDAV cells against a real Nextcloud",
+		App:                AppDesktop,
+		Tech:               "🦀 Rust",
 		// ❗ Slow-lane, and that IS the design: bringing a Nextcloud up costs
 		// a ~1 GB pull plus a self-install before it listens, which no default
 		// `pnpm check` should pay. `--include-slow` and `pnpm check
@@ -889,7 +894,8 @@ var AllChecks = []CheckDefinition{
 		Run:             RunWebdavNextcloudTests,
 	},
 	{
-		ID: "desktop-rust-disk-images",
+		ID:                 "desktop-rust-disk-images",
+		TakesRustTestScope: true,
 		// Light: the `disk-image` nextest group runs one test at a time, over
 		// the build `desktop-rust-tests` already warmed.
 		CpuWeight:   2,
@@ -923,28 +929,32 @@ var AllChecks = []CheckDefinition{
 		Run: RunFixtureLaneCoverage,
 	},
 	{
-		ID:          "desktop-rust-clippy-linux",
-		CpuWeight:   8,
-		Nickname:    "clippy-linux",
-		DisplayName: "clippy and rustdoc (Linux)",
-		App:         AppDesktop,
-		Tech:        "🦀 Rust",
-		IsSlow:      true,
-		NotInCI:     "CI's desktop-rust job already runs the same clippy and rustdoc natively on a Linux runner; this check exists to lint the Linux target from a Mac",
+		ID: "desktop-rust-clippy-linux",
+		// CI goes red on what this catches, and the default lanes miss it.
+		JoinsMilestoneRuns: true,
+		CpuWeight:          8,
+		Nickname:           "clippy-linux",
+		DisplayName:        "clippy and rustdoc (Linux)",
+		App:                AppDesktop,
+		Tech:               "🦀 Rust",
+		IsSlow:             true,
+		NotInCI:            "CI's desktop-rust job already runs the same clippy and rustdoc natively on a Linux runner; this check exists to lint the Linux target from a Mac",
 		// After the host clippy, whose `--fix` may still be rewriting shared sources.
 		DependsOn: []string{"desktop-rust-clippy"},
 		Inputs:    inputs(rustCompileInputs, []string{"clippy.toml"}),
 		Run:       RunClippyLinux,
 	},
 	{
-		ID:          "desktop-rust-clippy-windows",
-		CpuWeight:   8,
-		Nickname:    "clippy-windows",
-		DisplayName: "clippy (Windows)",
-		App:         AppDesktop,
-		Tech:        "🦀 Rust",
-		IsSlow:      true,
-		NotInCI:     "CI's Windows lane (windows-lane.yml, gating every land that touches Rust) runs desktop-rust-clippy natively on windows-latest; this check exists to lint the Windows target from a Mac before pushing",
+		ID: "desktop-rust-clippy-windows",
+		// CI goes red on what this catches, and the default lanes miss it.
+		JoinsMilestoneRuns: true,
+		CpuWeight:          8,
+		Nickname:           "clippy-windows",
+		DisplayName:        "clippy (Windows)",
+		App:                AppDesktop,
+		Tech:               "🦀 Rust",
+		IsSlow:             true,
+		NotInCI:            "CI's Windows lane (windows-lane.yml, gating every land that touches Rust) runs desktop-rust-clippy natively on windows-latest; this check exists to lint the Windows target from a Mac before pushing",
 		// After the host clippy, whose `--fix` may still be rewriting shared sources, and after
 		// the Linux clippy, whose target volume it shares (cargo's build-directory lock).
 		DependsOn: []string{"desktop-rust-clippy", "desktop-rust-clippy-linux"},
@@ -1272,19 +1282,21 @@ var AllChecks = []CheckDefinition{
 	// The TS 6 backstop for `desktop-svelte-check`'s `--tsgo` run: svelte-check's
 	// experimental write-to-disk mode has open gaps that drop real errors
 	// (sveltejs/language-tools#3142, #3187), so CI keeps the in-memory TS 6 run as
-	// the gate. CIOnly: locally the TS 7 lane is the fast loop; `checks/DETAILS.md`
+	// the gate. CIOnly: locally the TS 7 lane is the fast loop, and this one joins milestone runs; `checks/DETAILS.md`
 	// § "svelte-check runs on TS 7 with a TS 6 backstop".
 	{
-		ID:          "desktop-svelte-check-ts6",
-		CpuWeight:   2,
-		Nickname:    "svelte-check-ts6",
-		DisplayName: "svelte-check (TypeScript 6 backstop)",
-		App:         AppDesktop,
-		Tech:        "🎨 Svelte",
-		CIOnly:      true,
-		DependsOn:   []string{"desktop-svelte-kit-sync"},
-		Inputs:      svelteInputs,
-		Run:         RunSvelteCheckTS6,
+		ID: "desktop-svelte-check-ts6",
+		// CI's gate, so a milestone run answers with it too.
+		JoinsMilestoneRuns: true,
+		CpuWeight:          2,
+		Nickname:           "svelte-check-ts6",
+		DisplayName:        "svelte-check (TypeScript 6 backstop)",
+		App:                AppDesktop,
+		Tech:               "🎨 Svelte",
+		CIOnly:             true,
+		DependsOn:          []string{"desktop-svelte-kit-sync"},
+		Inputs:             svelteInputs,
+		Run:                RunSvelteCheckTS6,
 	},
 	{
 		ID:          "tsconfig-paths-mirror",
@@ -1683,14 +1695,16 @@ var AllChecks = []CheckDefinition{
 	},
 	{
 		// The TS 6 backstop for the `--tsgo` run above, as `desktop-svelte-check-ts6`.
-		ID:          "dashboard-svelte-check-ts6",
-		DisplayName: "svelte-check (TypeScript 6 backstop)",
-		App:         AppDashboard,
-		Tech:        "🎨 Svelte",
-		CIOnly:      true,
-		DependsOn:   []string{"dashboard-svelte-kit-sync"},
-		Inputs:      dashboardInputs,
-		Run:         RunDashboardSvelteCheckTS6,
+		ID: "dashboard-svelte-check-ts6",
+		// CI's gate, so a milestone run answers with it too.
+		JoinsMilestoneRuns: true,
+		DisplayName:        "svelte-check (TypeScript 6 backstop)",
+		App:                AppDashboard,
+		Tech:               "🎨 Svelte",
+		CIOnly:             true,
+		DependsOn:          []string{"dashboard-svelte-kit-sync"},
+		Inputs:             dashboardInputs,
+		Run:                RunDashboardSvelteCheckTS6,
 	},
 	{
 		ID:          "dashboard-import-cycles",

@@ -55,7 +55,7 @@ func typeAwareFixPasses(scopeArgs []string, ci bool) []eslintPass {
 }
 
 // eslintHeapMB is node's heap for ESLint runs. The type-aware desktop pass ran out of memory at node's
-// 4 GB default twice on 2026-12-15 (local `pre-land` on a 10-branch integration) and passed at 8 GB.
+// 4 GB default twice on 2026-12-15 (a local run on a 10-branch integration) and passed at 8 GB.
 const eslintHeapMB = 8192
 
 // eslintNodeOptions keeps any NODE_OPTIONS the caller set and adds the heap size.

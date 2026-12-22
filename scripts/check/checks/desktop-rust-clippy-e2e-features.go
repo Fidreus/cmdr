@@ -11,7 +11,7 @@ import (
 // code behind those features compiles nowhere else: the default clippy lane takes
 // only `cmdr/virtual-mtp` (`SharedTargetFeatureArgs`). A lint or a type error in
 // that code first showed up as a red CI E2E lane, after a push. This lane clippies
-// the app crate with all three so `pnpm check pre-land` catches it locally.
+// the app crate with all three so `pnpm check clippy-e2e-features` can catch it locally.
 //
 // Like `desktop-rust-clippy-mimalloc`, it runs in its OWN build directory, nested
 // in the shared one so `cargo clean` takes it too: the feature flip reaches

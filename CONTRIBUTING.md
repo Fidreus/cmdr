@@ -212,10 +212,12 @@ style guide, and the formality and selection decisions all live in [`docs/i18n/`
 
 ## Tooling
 
-Run all checks before committing with `pnpm check` (in repo root). And here is a more complete list:
+Run the checks your branch can affect before committing with `pnpm check` (in repo root). And here is a more complete
+list:
 
 ```bash
-pnpm check                # to run all checks before committing - USE THIS BY DEFAULT
+pnpm check                # to run what your branch can affect before committing - USE THIS BY DEFAULT
+pnpm check --all          # to run every check, whatever you changed
 pnpm check --rust         # to run Rust checks
 pnpm check --svelte       # to run Svelte checks
 pnpm check clippy         # to run specific checks
