@@ -727,8 +727,8 @@ orchestrator), `registry.go`, `inputs.go`, `fingerprint.go`, `cache.go`, `runner
 `.mise.toml`. Package `main` imports `checks` and never the reverse, so nothing a check reaches can reveal that the
 EXECUTOR uses a symbol; `TestRunnerCoreCoversWhatTheExecutorReaches` walks package `main`'s `checks.X` references and
 fails when one resolves to a non-core file. A few names are exempt with a reason at the declaration site:
-`NightlyToolchain` (`--print-nightly`), `CargoModulesVersion` (`--print-cargo-modules-version`), `NextestVersion`
-(`--print-nextest-version`), `CargoFuzzVersion` (`--print-cargo-fuzz-version`), `ComputeRustTestScope`
+`NightlyToolchain` (`--print-nightly`), `CargoModulesVersion` (`--print-cargo-modules-version`), `EnsureCargoNextest`
+(`--install-nextest`), `CargoFuzzVersion` (`--print-cargo-fuzz-version`), `ComputeRustTestScope`
 (`--print-rust-test-scope`), `DesktopTestBinary` (`--print-desktop-test-binary`), and `BuildDocGraph` / `DocGraph` (the
 `--docs-graph` renderer), none of which runs during a check.
 

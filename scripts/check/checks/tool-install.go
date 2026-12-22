@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -57,24 +58,9 @@ func ResolveDevSecret(name string) string {
 // Installing through a temp file plus rename keeps an interrupted download from
 // leaving a half-written executable where the next run would find and trust it.
 func InstallPinnedBinary(url, sha256Hex, binaryName, destination string) error {
-	client := &http.Client{Timeout: 2 * time.Minute}
-	response, err := client.Get(url)
+	archive, err := downloadWithRetries(url, binaryName)
 	if err != nil {
-		return fmt.Errorf("couldn't download %s: %w", binaryName, err)
-	}
-	if response == nil {
-		// Unreachable: `Get` returns a response whenever it returns no error.
-		// Stated anyway because nilaway can't see that contract through the
-		// stdlib, and a silenced warning would cost more than this line.
-		return fmt.Errorf("couldn't download %s: %s answered nothing", binaryName, url)
-	}
-	defer func() { _ = response.Body.Close() }()
-	if response.StatusCode != http.StatusOK {
-		return fmt.Errorf("couldn't download %s: %s answered %s", binaryName, url, response.Status)
-	}
-	archive, err := io.ReadAll(response.Body)
-	if err != nil {
-		return fmt.Errorf("couldn't read the %s download: %w", binaryName, err)
+		return err
 	}
 
 	sum := sha256.Sum256(archive)
@@ -91,6 +77,46 @@ func InstallPinnedBinary(url, sha256Hex, binaryName, destination string) error {
 		return err
 	}
 	return installExecutable(binary, destination)
+}
+
+// downloadRetryDelays are the waits before each new try, so one blip on GitHub's side doesn't fail a
+// CI job that has nothing else to do with GitHub.
+var downloadRetryDelays = []time.Duration{2 * time.Second, 8 * time.Second}
+
+// downloadWithRetries fetches a release asset, trying again after a failure of any kind.
+func downloadWithRetries(url, name string) ([]byte, error) {
+	body, err := download(url, name)
+	for _, delay := range downloadRetryDelays {
+		if err == nil {
+			break
+		}
+		time.Sleep(delay)
+		body, err = download(url, name)
+	}
+	return body, err
+}
+
+func download(url, name string) ([]byte, error) {
+	client := &http.Client{Timeout: 2 * time.Minute}
+	response, err := client.Get(url)
+	if err != nil {
+		return nil, fmt.Errorf("couldn't download %s: %w", name, err)
+	}
+	if response == nil {
+		// Unreachable: `Get` returns a response whenever it returns no error.
+		// Stated anyway because nilaway can't see that contract through the
+		// stdlib, and a silenced warning would cost more than this line.
+		return nil, fmt.Errorf("couldn't download %s: %s answered nothing", name, url)
+	}
+	defer func() { _ = response.Body.Close() }()
+	if response.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("couldn't download %s: %s answered %s", name, url, response.Status)
+	}
+	body, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, fmt.Errorf("couldn't read the %s download: %w", name, err)
+	}
+	return body, nil
 }
 
 // extractFromTarGz pulls one named executable out of a gzipped tarball,
@@ -161,6 +187,34 @@ func installExecutable(binary []byte, destination string) error {
 // against it.
 const NextestVersion = "0.9.154"
 
+// releaseAsset is one host's prebuilt release tarball: the target triple in its name, and the
+// tarball's sha256.
+type releaseAsset struct {
+	triple string
+	sha256 string
+}
+
+// nextestAssets maps `GOOS/GOARCH` to the upstream prebuilt for it. A download takes ~2 s where
+// `cargo install` compiled for 4–6 min on a Windows runner whose cache missed. The checksums are
+// the pin (`CLAUDE.md` § Pin every tool install); refresh them in the commit that moves
+// NextestVersion, from the `digest`s of
+// `gh api repos/nextest-rs/nextest/releases/tags/cargo-nextest-<version>`, and check they match the
+// `.sha256` files beside them. Upstream's releases are immutable, so an asset can't be swapped later.
+// A host with no entry builds from source.
+var nextestAssets = map[string]releaseAsset{
+	"darwin/amd64":  {"universal-apple-darwin", "0418664e66de28e13d9e2cf8c3e0db947b2f59c6d5133c593538aef4e23f4ca8"},
+	"darwin/arm64":  {"universal-apple-darwin", "0418664e66de28e13d9e2cf8c3e0db947b2f59c6d5133c593538aef4e23f4ca8"},
+	"linux/amd64":   {"x86_64-unknown-linux-gnu", "4168dffaa1d41dd9490c7027e4f59fe654d0a139cebcc96bf418d42c7c4b0e31"},
+	"linux/arm64":   {"aarch64-unknown-linux-gnu", "991bd6d0abb41769429936b95e3ae3f925e61a6098cc205d73aca3b1bffabe80"},
+	"windows/amd64": {"x86_64-pc-windows-msvc", "f87b8ed439cdcee1a9d623a9535babf964ab02854904c8a25380d8bded267b40"},
+}
+
+// nextestAssetURL is where upstream publishes a version's tarball for a triple.
+func nextestAssetURL(triple string) string {
+	return fmt.Sprintf("https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-%s/cargo-nextest-%s-%s.tar.gz",
+		NextestVersion, NextestVersion, triple)
+}
+
 // EnsureCargoNextest installs `cargo-nextest` at NextestVersion unless that exact version
 // is already on PATH. Any other version gets replaced: a `~/.cargo/bin` that outlives a
 // pin bump (a dev machine, the M1's CI slots, a restored Rust cache) otherwise kept the
@@ -173,11 +227,20 @@ const NextestVersion = "0.9.154"
 // `error: no such command: nextest`, which reads as broken tooling rather than a missing
 // install.
 func EnsureCargoNextest() error {
-	if CommandExists("cargo-nextest") {
-		output, _ := exec.Command("cargo", "nextest", "--version").Output()
-		if cargoToolVersionIs(string(output), "cargo-nextest", NextestVersion) {
-			return nil
+	if nextestIsCurrent() {
+		return nil
+	}
+	if asset, ok := nextestAssets[runtime.GOOS+"/"+runtime.GOARCH]; ok {
+		if err := installCargoToolAsset("cargo-nextest", nextestAssetURL(asset.triple), asset); err != nil {
+			return err
 		}
+		// cargo runs the first `cargo-nextest` it finds, so one shadowing cargo's bin dir would
+		// answer in the pinned one's place.
+		if !nextestIsCurrent() {
+			return fmt.Errorf("installed cargo-nextest %s into cargo's bin directory, but `cargo nextest` runs another version: "+
+				"remove the other cargo-nextest from PATH", NextestVersion)
+		}
+		return nil
 	}
 	// `--force`, so a different installed version gets replaced instead of refused.
 	installCmd := exec.Command("cargo", "install", "cargo-nextest", "--version", NextestVersion, "--locked", "--force")
@@ -185,6 +248,30 @@ func EnsureCargoNextest() error {
 		return fmt.Errorf("failed to install cargo-nextest: %w", err)
 	}
 	return nil
+}
+
+// nextestIsCurrent says whether `cargo nextest` runs NextestVersion.
+func nextestIsCurrent() bool {
+	output, err := exec.Command("cargo", "nextest", "--version").Output()
+	return err == nil && cargoToolVersionIs(string(output), "cargo-nextest", NextestVersion)
+}
+
+// installCargoToolAsset puts a cargo subcommand's pinned prebuilt where `cargo install` would.
+func installCargoToolAsset(tool, url string, asset releaseAsset) error {
+	binDir, err := cargoBinDir()
+	if err != nil {
+		return err
+	}
+	name := executableName(tool, runtime.GOOS)
+	return InstallPinnedBinary(url, asset.sha256, name, filepath.Join(binDir, name))
+}
+
+// executableName is what a tool's binary is called on an OS, in a release tarball and on disk.
+func executableName(tool, goos string) string {
+	if goos == "windows" {
+		return tool + ".exe"
+	}
+	return tool
 }
 
 // cargoToolVersionIs says whether a cargo subcommand's `--version` output names exactly tool

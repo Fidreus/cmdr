@@ -25,9 +25,9 @@ to the host like the suite's, so the suite's report keeps every result and the G
 ## CI: build once, test in three slices
 
 `e2e-linux-lane.yml` splits the script's two phases across jobs. `build` runs `--build-app-only` (images plus the
-`e2e`-profile binary, with the Cargo + target cache) and uploads the binary and its `.linux-target` marker as the
+`e2e-light`-profile binary, with the Cargo + target cache) and uploads the binary and its `.linux-target` marker as the
 `e2e-linux-app` artifact. Three `tests` jobs download it into their target dir and run `--test-only --shard i/3`:
-`--test-only` skips the cargo build and refuses to start without an executable `<triple>/e2e/Cmdr` there, and `--shard`
+`--test-only` skips the cargo build and refuses to start without an executable `<triple>/e2e-light/Cmdr` there, and `--shard`
 passes Playwright's `--shard` (by spec file, since the config isn't `fullyParallel`). `--no-bundle` leaves nothing else
 the app needs beside the binary; the frontend is embedded. Each slice pays the base image pull, an in-container
 `pnpm install`, and the fixture stacks (~2 min) for about a third of the ~8.5 min of tests (run 42116859486, 2026-11-05:
@@ -37,7 +37,7 @@ the app needs beside the binary; the frontend is embedded. Each slice pays the b
 
 ```
 e2e-linux.sh
-├─ Build Tauri binary in Docker (--profile e2e --features playwright-e2e,virtual-mtp,smb-e2e)
+├─ Build Tauri binary in Docker (--profile e2e-light --features playwright-e2e,virtual-mtp,smb-e2e)
 ├─ start_fixture_stacks (e2e-linux-fixtures.sh, sourced)
 │   ├─ Lease + probe SMB (smb-consumer-guest, -auth, -50shares, -unicode)
 │   └─ Lease + probe SFTP and WebDAV in `e2e` mode (sftp-fixture-openssh, webdav-fixture-apache)
@@ -158,17 +158,17 @@ cache".
 sets the first two to host bind-mount paths (`/tmp/cmdr-docker-cache/...`) so `actions/cache` can persist them (it can't
 cache Docker named volumes), and a CI runner has one checkout anyway.
 
-### The `e2e` cargo profile
+### The `e2e-light` cargo profile
 
-The binary builds with `--profile e2e` (root `Cargo.toml`): `release` without thin LTO, with `debug-assertions` and
-`overflow-checks` pinned to release's values. It lands at `/target/<triple>/e2e/Cmdr`. Thin LTO costs ~35% of a clean
-release build (`docs/notes/index-extraction-baseline.md` § Build times) on the job that gates every land, and buys
-nothing for a Linux binary we never ship. Measured in CI on a cold cache (GitHub `ubuntu-latest`, 2026-10-19, #557): the
-cargo build went from 20m29s–21m17s (`release`, three runs) to 15m38s (`e2e`, run 39326403796), and the `cmdr` crate's
-tail (last dependency done to `Finished`) from 11m50s to 6m39s. A warm build's tail was 10m07s on `release`, so expect
-roughly 5 min off a warm run too. The macOS Playwright build shares the profile and adds `CARGO_INCREMENTAL=1`; this one
-stays non-incremental, because its `target/` is a CI cache entry that incremental state would bloat toward GitHub's 10
-GB repo cap (`scripts/check/checks/DETAILS.md` § "The Playwright lane's binary is fingerprinted").
+The binary builds with `--profile e2e-light` (root `Cargo.toml`), shared with the Windows smoke: `release` with our own
+crates at `opt-level = 1` and no LTO, dependencies still at `opt-level = 3`, and `debug-assertions` and
+`overflow-checks` pinned to release's values. It lands at `/target/<triple>/e2e-light/Cmdr`. This build gates every land
+and nothing ships it, so build time wins over the app's speed. E2ENUMBERS
+
+❌ Not `opt-level = 0`: unoptimized frames overflow the app's stack on Windows (the profile's comment has the runs). The
+macOS Playwright build stays on `e2e`, its base, and adds `CARGO_INCREMENTAL=1`; this one stays non-incremental, because
+its `target/` is a CI cache entry that incremental state would bloat toward GitHub's 10 GB repo cap
+(`scripts/check/checks/DETAILS.md` § "The Playwright lane's binary is fingerprinted").
 
 ## SMB E2E networking
 

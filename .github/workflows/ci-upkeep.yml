@@ -311,14 +311,10 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         run: ./scripts/check/check --check nextest-filter-coverage --ci
 
-      # The checks own the pins and print them here.
-      - name: Install cargo-nextest and cargo-modules (pinned)
+      # The check owns the pin and prints it here.
+      - name: Install cargo-modules (pinned)
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
-          nextest="$(./scripts/check/check --print-nextest-version)"
-          if [ "$(cargo nextest --version 2>/dev/null | head -1 | cut -d' ' -f2)" != "$nextest" ]; then
-            cargo install cargo-nextest --version "$nextest" --locked --force
-          fi
           modules="$(./scripts/check/check --print-cargo-modules-version)"
           if [ "$(cargo-modules --version 2>/dev/null)" != "cargo-modules $modules" ]; then
             cargo install cargo-modules --version "$modules" --locked
@@ -386,11 +382,7 @@ jobs:
 
       - name: Install cargo-nextest (pinned)
         if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          nextest="$(./scripts/check/check.exe --print-nextest-version)"
-          if [ "$(cargo nextest --version 2>/dev/null | head -1 | cut -d' ' -f2)" != "$nextest" ]; then
-            cargo install cargo-nextest --version "$nextest" --locked --force
-          fi
+        run: ./scripts/check/check.exe --install-nextest
 
       # Both shards of the lane's `tests` job, into the one entry they share: they differ in a few
       # dependencies' features. `app` first, since `crates` edits the app's manifest.
