@@ -42,8 +42,10 @@ pub(super) fn anything(conn: &Connection, op_id: &str) -> Result<bool, Operation
             return Ok(true);
         }
         // The run's own count already says no item came back, and it journals the folders it
-        // sweeps after every file, so a file among these rows means every folder was, too.
-        // A crashed run has no count.
+        // sweeps after every file, so a file among these rows means every folder was, too. (A
+        // chained move sweeps the folder in the way of an item right before it,
+        // `rollback/folder_sweep.rs`: only an operation from before the summary, whose item then
+        // stayed all the same, could hide one here.) A crashed run has no count.
         let all_seen = !tail.is_full || (tail.has_file && !inverse.interrupted);
         if !has_summary && !all_seen {
             return Ok(true);
