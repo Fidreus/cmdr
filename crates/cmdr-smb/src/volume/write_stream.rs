@@ -517,7 +517,15 @@ impl SmbVolume {
                             // was created, and any existing file at that name
                             // is still untouched, so a delete there would be
                             // data loss.
-                            delete_partial().await;
+                            if through_link {
+                                // On the client that wrote it: a link can lead to
+                                // several servers, each client remembers its own
+                                // pick, and another server's file at this name
+                                // isn't ours.
+                                let _ = self.inner.link_delete_file(ran_on, &on, &tree, &smb_path).await;
+                            } else {
+                                delete_partial().await;
+                            }
                         }
                         let written =
                             self.handle_smb_result("write_from_stream(compound)", &smb_path, ran_on, write_result)?;

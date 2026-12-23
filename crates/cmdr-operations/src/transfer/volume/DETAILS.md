@@ -1768,7 +1768,9 @@ leftover, because without a typed error the engine can't tell this case from a r
 **Residual risk, accepted (the cleanup deletes by name)**: smb2 closes the handle before it reports the refused WRITE or
 FLUSH, so another writer who takes the name in the round trips before our delete loses their file. Until that CLOSE
 nobody else can open it (the CREATE shares nothing). Only a delete through the open handle, inside smb2, would close the
-gap.
+gap. Behind a DFS link the delete goes out on the client that wrote (`link_delete_file` on the write's own lease), ❌
+never the main session's: a link can have several target servers, each smb2 client remembers which one it uses, and the
+same name on another server is someone else's file.
 
 **The hard-abort tier IS armed for a single-shot write**, unlike the stall watchdog (which never is — `../DETAILS.md` §
 "The guards, each load-bearing"). The difference is when each fires. An abort only ever fires with the process seconds
