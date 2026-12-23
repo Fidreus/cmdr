@@ -970,7 +970,8 @@ folder too. `hidden_loops::LoopGuard` is `Descent<FileId>` for those walks (#222
   Overwrite set aside, and followed, the link would take what sits beside them. On a mount that may hide links it walks
   the tree once first; a local disk pays one `statfs`. The aside then stays under its scratch name, with its record.
 - **A merge asks at a clash**: `validation::is_real_directory` and `copy/dest_chain.rs` on local paths,
-  `hidden_links::as_met_at_a_clash` on a volume. A loop is a leaf there, as a visible link is.
+  `hidden_links::as_met_at_a_clash` on a volume, which a same-volume move also asks of each folder selected itself
+  (`transfer/volume/move_hints.rs`). A loop is a leaf there, as a visible link is.
 - **A link to a folder that isn't above it can't be seen at all**, and a walk goes through it: right for a size or a
   copy, but a delete or a move then removes what it points at.
 - **A `Volume` over a local path** answers through it too: `leads_back_to` in both local volumes' `entry_kind` (a proven

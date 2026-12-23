@@ -48,8 +48,9 @@ pub(crate) async fn list_marking_hidden_links(
 /// `entry`, listed at `path`, as it is where it meets an entry of its name: a share the OS
 /// mounted is a volume over a local path, whose listing calls a link a folder, and `entry_kind`
 /// proves one that leads back up its own path (#2224). Marked `is_symlink`, it's settled as the
-/// leaf it is, ❌ never merged through. Asked only of a folder at a clash, so a listing costs
-/// nothing more there; none on a backend with no local path, whose listing marked its links.
+/// leaf it is, ❌ never merged through. Asked only of a folder at a clash, and of a folder selected
+/// for a move (`transfer/volume/move_hints.rs`), so a listing costs nothing more there; none on a
+/// backend with no local path, whose listing marked its links.
 pub(crate) async fn as_met_at_a_clash<'e>(
     volume: &dyn Volume,
     path: &AppPath,

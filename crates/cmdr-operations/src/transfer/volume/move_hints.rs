@@ -154,7 +154,13 @@ pub(super) async fn top_level_move_hints(
                 .get(name)
                 .filter(|entry| !crate::hidden_links::listed_folder_may_be_a_link(volume.as_ref(), entry))
             {
-                let is_directory = super::rename_merge::merges_as_a_directory(entry);
+                // A share the OS mounted lists a link as a folder too, and a merge through one that
+                // leads back up its own path would move everything beside it (#2224). One that won't
+                // say gets no hint either.
+                let Ok(met) = crate::hidden_links::as_met_at_a_clash(volume.as_ref(), path, entry).await else {
+                    continue;
+                };
+                let is_directory = super::rename_merge::merges_as_a_directory(&met);
                 let size = if is_directory { None } else { entry.size };
                 source_hints.insert(
                     path.clone(),

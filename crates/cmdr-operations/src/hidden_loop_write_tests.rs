@@ -108,6 +108,50 @@ async fn a_volume_move_never_merges_through_a_hidden_link_back_up() {
     }
 }
 
+/// The link itself selected, where the pane's row calls it a folder and one of its name is there:
+/// a merge would move everything on the share into that folder.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_volume_move_of_a_selected_link_back_up_never_merges_through_it() {
+    for ids in IDS {
+        {
+            let dir = album_and_inbox("hidden-loop-merge-selected");
+            std::fs::create_dir_all(dir.join("share/inbox/up")).unwrap();
+            std::fs::write(dir.join("share/inbox/up/there.txt"), b"there").unwrap();
+            let _hidden = hide_links_under(&dir, ids);
+            let engine = TestOperations::new();
+            let state = Arc::new(engine.new_operation_state(Duration::from_millis(200)));
+
+            move_within_same_volume_with_progress(
+                Arc::new(CollectorEventSink::new()),
+                "op-hidden-loop-merge-selected",
+                &state,
+                mounted_share(&dir),
+                &app_paths_of(&[dir.join("share/album/up")]),
+                &app_path_of(&dir.join("share/inbox")),
+                &VolumeCopyConfig {
+                    conflict_resolution: ConflictResolution::Skip,
+                    ..VolumeCopyConfig::default()
+                },
+            )
+            .await
+            .expect("the move finishes");
+
+            let what = format!("{ids:?}");
+            assert!(dir.join("share/not-selected.txt").exists(), "{what}: not selected");
+            assert!(dir.join("share/album/a.txt").exists(), "{what}: not selected");
+            assert_eq!(
+                std::fs::read_dir(dir.join("share/inbox/up")).unwrap().count(),
+                1,
+                "{what}: nothing lands in the folder the link met"
+            );
+            assert!(
+                std::fs::symlink_metadata(dir.join("share/album/up")).is_ok(),
+                "{what}: a skipped link stays"
+            );
+        }
+    }
+}
+
 /// share/{up.txt, album/up -> ..} and source/album/up/up.txt: copied onto the share, the
 /// source's real `up` meets the link, and through it `up.txt` would replace the share's own.
 fn source_and_share(name: &str) -> TestDir {
