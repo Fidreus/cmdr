@@ -37,7 +37,6 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::Volume;
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OperationId, SkipReason};
-use futures_util::FutureExt as _;
 
 use super::super::event_sinks::OperationEventSink;
 use super::super::manager::ManagedTaskGuard;
@@ -262,15 +261,9 @@ impl Runner {
             }
         }
         // Last, so whatever ends the run before them leaves their old entries untouched.
-        for replacement in &plan.replacements {
-            if self.state.stop_or_park_async().await {
-                return Ending::Cancelled;
-            }
-            if let Some(ending) = self.replace(replacement, &held).boxed().await {
-                return ending;
-            }
-        }
-        Ending::Completed
+        self.replace_each(&plan.replacements, &held)
+            .await
+            .unwrap_or(Ending::Completed)
     }
 
     fn volume(&self, side: SyncSide) -> &Arc<dyn Volume> {

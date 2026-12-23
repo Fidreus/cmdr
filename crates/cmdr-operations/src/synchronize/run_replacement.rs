@@ -2,9 +2,9 @@
 //! after the plain copies. ❗ However one whose old entry goes for good ends, that entry or its full
 //! replacement is there under its name.
 //!
-//! 1. Whether the copies would land anything is asked again, since the run may have worked for hours
-//!    since its start. A link is now followed from its new place too: whatever this run copies for
-//!    it to lead to is there.
+//! 1. Whether the copies would land anything is asked again (`run_removal.rs::replace_each`), since
+//!    the run may have worked for hours since its start. A link is now followed from its new place
+//!    too: whatever this run copies for it to lead to is there.
 //! 2. The folders above it are still real ones (`run_landing_folder.rs`). An old entry bound for the
 //!    trash or the dated folder then goes there, and its copies land (`Runner::replace_by_route`):
 //!    the rest is about one that goes for good. It's looked at again, whole. Anything the review
@@ -35,7 +35,7 @@ use super::super::super::state::WriteOperationState;
 use super::super::super::target_binding::TargetExpectation;
 use super::super::super::transfer::recovered_name::take_kept_originals;
 use super::super::super::transfer::volume::{
-    DisplacedDestination, OtherCopies, PathRole, PathedVolumeError, WriteFailure, displace_destination_as,
+    DisplacedDestination, PathRole, PathedVolumeError, WriteFailure, displace_destination_as,
 };
 use super::super::super::transfer::volume_outage::through_outages;
 use super::super::super::types::{
@@ -86,8 +86,8 @@ enum Landed {
 }
 
 impl Runner {
-    /// Runs `unit`, and answers what ends the run, if anything does. `held` names the replacements
-    /// that would land nothing, each with why.
+    /// Runs `unit`, which was just asked whether it lands anything, and answers what ends the run,
+    /// if anything does. `held` names the replacements that would land nothing, each with why.
     ///
     /// ❗ Each step goes on the heap: inline, this one future took 340 KB of stack per poll in a
     /// debug build, under a whole copy, and a runtime worker has 2 MB.
@@ -96,25 +96,11 @@ impl Runner {
         unit: &Replacement,
         held: &HashMap<AppPathBuf, SkipReason>,
     ) -> Option<Ending> {
-        if let Some(why) = held.get(&unit.place) {
-            return self.leave_old(unit, &Differences::default(), *why).boxed().await;
-        }
-        // Asked again, now that it's this one's turn: the run may have copied for hours since the
-        // start, and a link may lead somewhere else by now, or its target be gone.
-        match self
-            .why_it_lands_nothing(unit.batches.iter(), &unit.place, OtherCopies::Landed)
-            .boxed()
-            .await
-        {
-            Ok(None) => {}
-            Ok(Some(why)) => return self.leave_old(unit, &Differences::default(), why).boxed().await,
-            Err(ending) => return Some(ending),
-        }
         // Behind a folder that became a link stands somebody else's entry, however alike it looks.
         if let Some(folder) = unit.place.parent() {
             let volume = Arc::clone(self.volume(unit.side));
             if let Err(why) = self.lands_in_its_folder(&*volume, unit.side, folder).await {
-                return self.leave_old(unit, &Differences::default(), why).boxed().await;
+                return self.leave_old(unit, why).boxed().await;
             }
         }
         if !unit.for_good {
@@ -128,7 +114,7 @@ impl Runner {
                     true => SkipReason::TargetChanged,
                     false => SkipReason::UnverifiablePrecondition,
                 };
-                return self.leave_old(unit, &differences, why).boxed().await;
+                return self.leave_differing(unit, &differences, why).boxed().await;
             }
             Err(ending) => return Some(ending),
         };
@@ -140,7 +126,7 @@ impl Runner {
                 SetAside::Gone => None,
                 SetAside::HeldBack(why) => {
                     self.kept_aside.extend(take_kept_originals(&state));
-                    return self.leave_old(unit, &Differences::default(), why).boxed().await;
+                    return self.leave_old(unit, why).boxed().await;
                 }
                 SetAside::Ended(ending) => {
                     self.kept_aside.extend(take_kept_originals(&state));
@@ -219,9 +205,19 @@ impl Runner {
         None
     }
 
-    /// Leaves the old entry as it is: every removal is skipped, for its own reason or `why`, and
-    /// so is every copy, held back by the place it would land in.
-    async fn leave_old(&mut self, unit: &Replacement, differences: &Differences, why: SkipReason) -> Option<Ending> {
+    /// Leaves the old entry as it is: every removal is skipped for `why`, and so is every copy,
+    /// held back by the place it would land in.
+    pub(super) async fn leave_old(&mut self, unit: &Replacement, why: SkipReason) -> Option<Ending> {
+        self.leave_differing(unit, &Differences::default(), why).await
+    }
+
+    /// [`Self::leave_old`], for `differences` where an item has one of its own.
+    async fn leave_differing(
+        &mut self,
+        unit: &Replacement,
+        differences: &Differences,
+        why: SkipReason,
+    ) -> Option<Ending> {
         for item in &unit.deletes {
             if differences.unreached.contains(&item.path) {
                 self.leave_unreached(&item.path, item.size, PHASE);
