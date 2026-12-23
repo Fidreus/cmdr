@@ -365,6 +365,67 @@ fn the_boot_volume_keeps_its_literal_id() {
     assert_eq!(local_volume_id(Some("A1B2-C3D4"), "/"), root_volume_id());
 }
 
+/// The exact text of an ID of every kind. Settings, tabs, favorites, grants, and
+/// `index-{id}.db` file names all hold these, so a changed spelling orphans them: a
+/// drive's index starts over and its grants stop matching. ❌ Never update a literal here
+/// to make a change pass; that's a migration.
+#[test]
+fn every_id_keeps_the_spelling_saved_state_holds() {
+    let by_serial = device_id_for(Some("SER/IAL:1"), 0);
+    let by_port = device_id_for(None, 336_592_896);
+    assert_eq!(by_serial, "mtp-ser-ial-1-c1e7cbfbbce52014");
+    assert_eq!(by_port, "mtp-336592896-2f8132dcd419d4e8");
+    let spelled = [
+        (
+            local_volume_id(Some("5C1A2D4E-0000-4000-8000-00000000BEEF"), "/Volumes/Backup"),
+            "vol-5c1a2d4e-0000-4000-8000-0-f4fb0db9c2360b73",
+        ),
+        (
+            path_volume_id("/Volumes/My Disk"),
+            "path-volumes-my-disk-ac674a8c73ea7092",
+        ),
+        (path_volume_id("/…/·"), "path-670a1ebefba9b1b3"),
+        (
+            smb_volume_id("TestNAS.local", 445, "Media"),
+            "smb-testnas-local-445-media-ae784d148a61e28f",
+        ),
+        (
+            smb_folder_volume_id("testnas.local", 445, "media", "photos/2026"),
+            "smb-testnas-local-media-phot-ab093182f867d3ca",
+        ),
+        (
+            sftp_volume_id("testnas.local", 22, "test_user_1"),
+            "sftp-testnas-local-22-test-us-8f02cbbbe1da3b00",
+        ),
+        (
+            webdav_volume_id("testnas.local", 443, "test_user_1"),
+            "webdav-testnas-local-443-test-u-570b3719f2f9df00",
+        ),
+        (
+            s3_volume_id("s3.example.com", 443, "AKIAEXAMPLE", Some("photos")),
+            "s3-photos-s3-example-com-76bf9e8475e6bd16",
+        ),
+        (
+            s3_volume_id("s3.example.com", 443, "AKIAEXAMPLE", None),
+            "s3-s3-example-com-1640a3d5f9a9df74",
+        ),
+        (
+            nfs_volume_id("testnas.local", 2049, "/Public/"),
+            "nfs-public-testnas-local-db01161fb8cea4f1",
+        ),
+        (adb_volume_id("R58M12345"), "adb-r58m12345-d9ed90a3443edbb0"),
+        (mtp_volume_id(&by_serial, 65537), "mtp-ser-ial-1-c1e7cbfbbce52014:65537"),
+        (mtp_volume_id(&by_port, 65537), "mtp-336592896-2f8132dcd419d4e8:65537"),
+        (
+            cloud_account_volume_id(&cloud_provider_volume_id("onedrive-business"), "OneDrive-Test Org AB"),
+            "cloud-onedrive-test-org-ab-d19625d1996fec8a",
+        ),
+    ];
+    for (id, text) in spelled {
+        assert_eq!(id.as_str(), text);
+    }
+}
+
 // ── Shape: these IDs become filenames ─────────────────────────────────
 
 #[test]
