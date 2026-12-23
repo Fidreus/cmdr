@@ -120,7 +120,6 @@
       "outsideSeam": 16
     },
     "apps/desktop/src-tauri/src/file_system/volume/drive_release/mod.rs": {
-      "negated": 1,
       "outsideSeam": 3
     },
     "apps/desktop/src-tauri/src/file_system/volume/drive_release/release.rs": {
@@ -487,9 +486,6 @@
     },
     "crates/cmdr-operations/src/transfer/mod.rs": {
       "outsideSeam": 3
-    },
-    "crates/cmdr-operations/src/transfer/move_op/mod.rs": {
-      "outsideSeam": 1
     },
     "crates/cmdr-update-trust/src/lib.rs": {
       "outsideSeam": 4

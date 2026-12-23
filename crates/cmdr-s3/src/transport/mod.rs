@@ -264,6 +264,7 @@ impl S3Client {
             let operation = operation_of(request);
             // Which request went where, in order, for a cell attributing its
             // counts (`RUST_LOG=s3_sent=trace`).
+            // allowed-log-private: only a test build compiles this, so the query names a fixture.
             log::trace!(target: "s3_sent", "{operation} {} {:?}", LogPrivate::path(&request.path), request.query);
             *self
                 .sent
