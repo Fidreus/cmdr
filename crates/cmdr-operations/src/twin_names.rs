@@ -17,7 +17,7 @@
 
 use std::path::PathBuf;
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, Namer, PathArithmetic};
 use cmdr_fs::volume::Volume;
 
 use super::host::EngineHost;
@@ -132,10 +132,19 @@ pub(crate) async fn refuse_twin_transfer(
             leaves
                 .chosen_name_at(source)
                 .map(str::to_string)
-                .or_else(|| label_of(source))
+                .or_else(|| landing_label(source, volume.namer()))
         })
         .collect();
     refuse_unreachable_look_alikes(host, volume, dir, names, &[]).await
+}
+
+/// [`label_of`] `source` as a volume naming things in `to`'s units lists it: a copy off another
+/// kind of volume lands a rare character in the destination's spelling (`landing.rs`, #1244).
+fn landing_label(source: &AppPath, to: Namer) -> Option<String> {
+    match source.file_name() {
+        Some(name) => Some(String::from_utf8_lossy(&name.respelled_for(to).native_bytes()).into_owned()),
+        None => label_of(source),
+    }
 }
 
 fn on_disk(volume: &dyn Volume) -> bool {

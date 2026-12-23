@@ -7,7 +7,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use cmdr_fs::app_path::AppPathBuf;
+use cmdr_fs::app_path::{AppPathBuf, PathArithmetic};
 use cmdr_fs::testing::{PretendListing, TestDir};
 use cmdr_operation_log::types::Initiator;
 
@@ -314,4 +314,49 @@ async fn a_rename_that_only_respells_its_own_name_is_free() {
     let share = Share::listing("twin-names-respell", &["\u{2126}.txt"], false);
     std::fs::write(share.native("share", "\u{2126}.txt"), b"ohm").expect("a file");
     share.rename("\u{2126}.txt", "\u{3a9}.txt").await.expect("its own name");
+}
+
+/// A server that counts in UTF-16 units spells a rare character its own way, and the copy lands it
+/// the disk's way (#1244), so the look-alike is asked for in the disk's spelling too.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_name_off_another_kind_of_server_meets_its_look_alike_here() {
+    use cmdr_fs::app_path::{AppNameBuf, Namer};
+    use cmdr_fs::volume::{BackendKind, InMemoryVolume, Volume};
+
+    const LISTED: &str = "cafe\u{301}\u{10FEFF}.txt";
+    const INCOMING: &str = "caf\u{e9}\u{10FEFF}.txt";
+
+    let share = Share::listing("twin-names-alphabets", &[LISTED], false);
+    let server = Arc::new(
+        InMemoryVolume::new("server")
+            .with_backend_kind(BackendKind::Smb)
+            .with_own_alphabet_only(),
+    );
+    assert_eq!(server.namer(), Namer::Units, "the server spells names in units");
+    let name = AppNameBuf::from_native_text(INCOMING, Namer::Units).expect("a name");
+    let source = cmdr_fs::app_path!("/").join(&name).expect("joins");
+    server.create_file(&source, b"incoming").await.expect("a file to bring");
+    share.engine.volumes().register("smb-1", server);
+
+    for copies in [true, false] {
+        let to = share.folder("share").wire().into_owned();
+        let (events, from, config) = (events(), vec![source.clone()], VolumeCopyConfig::default());
+        let (one, root) = ("smb-1".to_string(), "root".to_string());
+        let started = if copies {
+            (share.engine)
+                .start_volume_copy(events, one, from, root, to, config, Initiator::User, None)
+                .await
+        } else {
+            (share.engine)
+                .start_volume_move(events, one, from, root, to, config, Initiator::User, None)
+                .await
+        };
+        let refused = started.map(|_| ());
+        assert!(
+            matches!(&refused, Err(WriteOperationError::DestinationExists { .. })),
+            "{refused:?}"
+        );
+    }
+    assert_eq!(share.holds("share"), ["plain.txt"]);
 }

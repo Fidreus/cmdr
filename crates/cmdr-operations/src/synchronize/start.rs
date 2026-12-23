@@ -22,6 +22,7 @@ use super::super::manager::{OperationDescriptor, OperationSummaryText};
 use super::super::routed_writes::{first_routed, routed_transfer_refusal};
 use super::super::target_binding::ExpectedTargets;
 use super::super::transfer::volume::{PathRole, failed_path_text, unregistered_volume_error};
+use super::super::twin_names::refuse_shared_source_names;
 use super::super::types::{HomeFolderAction, ReadOnlySide, RollbackSupport, WriteOperationError, WriteOperationType};
 use super::parts::{PartKind, Parts};
 use super::run::{CopyBatch, CopyItem, DeleteItem, DeleteVia, Plan, drive};
@@ -427,4 +428,3 @@ impl Plan {
         self.deletes.iter().filter(move |d| d.side == side).map(|d| &d.path)
     }
 }
-use crate::twin_names::refuse_shared_source_names;

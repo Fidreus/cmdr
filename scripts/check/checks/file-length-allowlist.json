@@ -302,8 +302,8 @@
       "reason": "TODO: the admission state machine is still buried under code that never touches its lock (the wire types already live in `manager/wire.rs`, and reordering in `manager/reorder.rs`). Move the two RAII guards (`ManagedTaskGuard`, `InstantTaskGuard`, about 85 lines), the retained-failure block (`FAILURE_CAPACITY`, `record_failure`, `dismiss_failure`, `dismiss_all_failures`, about 110 lines, whose out-of-band lifetime is the one piece of manager state that outlives a record), and the thin free-function facade at the bottom (`list_operations` through `dismiss_all_failed_operations`, about 95 lines) into children of the existing `manager/` directory. That leaves roughly 750 lines: `ManagerInner`, `OpRecord`, and the `spawn_managed` / `run_admission_pass` / `on_settled` / `free_and_remove` / `cancel_if_queued` machinery that genuinely has to share one `Mutex`."
     },
     "crates/cmdr-operations/src/routing.rs": {
-      "lines": 812,
-      "reason": "TODO: crossed 800 by the own-archive refusal both transfer routes ask. Move the free landing helpers at the top (`landing_parent`, `validate_leaves_for_route`, `transfer_would_land_on_its_source`, about 80 lines with their docs) into a `routing/landing.rs` child beside `destination.rs`, leaving the source-volume resolution and the three routed starts here."
+      "lines": 894,
+      "reason": "TODO: crossed 800 by the own-archive refusal both transfer routes ask, and grew by the look-alike refusals each start asks (#2229). Move the free landing helpers at the top (`landing_parent`, `validate_leaves_for_route`, `transfer_would_land_on_its_source`, about 80 lines with their docs) into a `routing/landing.rs` child beside `destination.rs`, leaving the source-volume resolution and the three routed starts here."
     },
     "crates/cmdr-operations/src/state.rs": {
       "lines": 859,
@@ -328,6 +328,10 @@
     "crates/cmdr-operations/src/transfer/volume/copy.rs": {
       "lines": 1316,
       "reason": "TODO: the managed entry point and the engine are two jobs. Move `copy_between_volumes` (volume-capability validation, the both-local shortcut that converts a `VolumeCopyConfig` and delegates to the local pipeline, and the `spawn_managed` wiring, about 285 lines) and `scan_for_volume_copy` (the dialog's preview scan, about 95 lines) into a `copy_start.rs` sibling, mirroring `delete/volume_start.rs`, which exists for exactly this reason. What remains is about 930 lines including roughly 80 lines of `#[cfg(test)] #[path]` declarations for 24 suites, and it holds together: `copy_volumes_with_progress` is one phase runner from the dest-inside-source guard through Phase 0.5 create, temp reaping, `DestNameIndex` build, preflight scan, space check, bulk skip, driver call, and the rollback-or-cancel tail, threading about 25 locals end to end. Its two drivers already left for `copy_concurrent.rs` and `copy_serial.rs` behind 25-field and 20-field context structs, so carving out the terminal tail as well would mean a third such struct and read worse than what is there."
+    },
+    "crates/cmdr-operations/src/transfer/volume/copy_concurrent.rs": {
+      "lines": 804,
+      "reason": "TODO: crossed 800 by one argument at each of its three journal calls: the source volume's spelling (#1244) beside the original's date (#2222). `record_volume_transfer_source` takes 13 arguments now, so give it a struct, which cuts lines here, in `copy_serial.rs`, and in `move_cross.rs`."
     },
     "crates/cmdr-operations/src/transfer/volume/merge.rs": {
       "lines": 1080,
