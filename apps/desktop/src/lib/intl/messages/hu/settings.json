@@ -3467,6 +3467,18 @@
   "@settings.control.resetToDefault": {
     "sourceHash": "bc5b45a"
   },
+  "settings.control.copyLink": "Erre a beállításra mutató link másolása",
+  "@settings.control.copyLink": {
+    "sourceHash": "aca225f"
+  },
+  "settings.control.linkCopied": "Erre a beállításra mutató link másolva.",
+  "@settings.control.linkCopied": {
+    "sourceHash": "dc000ef"
+  },
+  "settings.control.linkCopyRefused": "A vágólap nem fogadta el a linket. Megpróbálod újra?",
+  "@settings.control.linkCopyRefused": {
+    "sourceHash": "a6dc26e"
+  },
   "settings.control.restartRequired": "Újraindítás szükséges",
   "@settings.control.restartRequired": {
     "sourceHash": "b468711"

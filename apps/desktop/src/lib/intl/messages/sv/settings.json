@@ -3474,6 +3474,18 @@
   "@settings.control.resetToDefault": {
     "sourceHash": "bc5b45a"
   },
+  "settings.control.copyLink": "Kopiera länk till den här inställningen",
+  "@settings.control.copyLink": {
+    "sourceHash": "aca225f"
+  },
+  "settings.control.linkCopied": "Kopierade länken till den här inställningen.",
+  "@settings.control.linkCopied": {
+    "sourceHash": "dc000ef"
+  },
+  "settings.control.linkCopyRefused": "Det gick inte att kopiera länken till urklipp. Försök igen?",
+  "@settings.control.linkCopyRefused": {
+    "sourceHash": "a6dc26e"
+  },
   "settings.control.restartRequired": "Omstart krävs",
   "@settings.control.restartRequired": {
     "sourceHash": "b468711"

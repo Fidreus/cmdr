@@ -3465,6 +3465,18 @@
   "@settings.control.resetToDefault": {
     "sourceHash": "bc5b45a"
   },
+  "settings.control.copyLink": "Zkopírovat odkaz na toto nastavení",
+  "@settings.control.copyLink": {
+    "sourceHash": "aca225f"
+  },
+  "settings.control.linkCopied": "Odkaz na toto nastavení byl zkopírován.",
+  "@settings.control.linkCopied": {
+    "sourceHash": "dc000ef"
+  },
+  "settings.control.linkCopyRefused": "Schránka odkaz nepřijala. Zkusíte to znovu?",
+  "@settings.control.linkCopyRefused": {
+    "sourceHash": "a6dc26e"
+  },
   "settings.control.restartRequired": "Vyžaduje restart",
   "@settings.control.restartRequired": {
     "sourceHash": "b468711"

@@ -3465,6 +3465,18 @@
   "@settings.control.resetToDefault": {
     "sourceHash": "bc5b45a"
   },
+  "settings.control.copyLink": "Sao chép liên kết tới cài đặt này",
+  "@settings.control.copyLink": {
+    "sourceHash": "aca225f"
+  },
+  "settings.control.linkCopied": "Đã sao chép liên kết tới cài đặt này.",
+  "@settings.control.linkCopied": {
+    "sourceHash": "dc000ef"
+  },
+  "settings.control.linkCopyRefused": "Bảng nhớ tạm không nhận liên kết. Thử lại?",
+  "@settings.control.linkCopyRefused": {
+    "sourceHash": "a6dc26e"
+  },
   "settings.control.restartRequired": "Cần khởi động lại",
   "@settings.control.restartRequired": {
     "sourceHash": "b468711"

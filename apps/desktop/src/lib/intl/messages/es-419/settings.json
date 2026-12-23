@@ -431,6 +431,18 @@
   "@settings.control.resetToDefault": {
     "sourceHash": "82bbff8"
   },
+  "settings.control.copyLink": "Copiar enlace a esta opción",
+  "@settings.control.copyLink": {
+    "sourceHash": "6b8c3ef"
+  },
+  "settings.control.linkCopied": "Se copió el enlace a esta opción.",
+  "@settings.control.linkCopied": {
+    "sourceHash": "f6d87a9"
+  },
+  "settings.control.linkCopyRefused": "El portapapeles no aceptó el enlace. ¿Lo intentas de nuevo?",
+  "@settings.control.linkCopyRefused": {
+    "sourceHash": "2b4ce05"
+  },
   "settings.control.customValuePlaceholder": "Ingresa un valor personalizado",
   "@settings.control.customValuePlaceholder": {
     "sourceHash": "0a5f99e"

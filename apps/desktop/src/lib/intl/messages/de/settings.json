@@ -3474,6 +3474,18 @@
   "@settings.control.resetToDefault": {
     "sourceHash": "bc5b45a"
   },
+  "settings.control.copyLink": "Link zu dieser Einstellung kopieren",
+  "@settings.control.copyLink": {
+    "sourceHash": "aca225f"
+  },
+  "settings.control.linkCopied": "Link zu dieser Einstellung kopiert.",
+  "@settings.control.linkCopied": {
+    "sourceHash": "dc000ef"
+  },
+  "settings.control.linkCopyRefused": "Die Zwischenablage hat den Link nicht angenommen. Erneut versuchen?",
+  "@settings.control.linkCopyRefused": {
+    "sourceHash": "a6dc26e"
+  },
   "settings.control.restartRequired": "Neustart erforderlich",
   "@settings.control.restartRequired": {
     "sourceHash": "b468711"

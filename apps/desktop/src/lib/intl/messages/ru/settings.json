@@ -3463,6 +3463,18 @@
   "@settings.control.resetToDefault": {
     "sourceHash": "bc5b45a"
   },
+  "settings.control.copyLink": "Скопировать ссылку на эту настройку",
+  "@settings.control.copyLink": {
+    "sourceHash": "aca225f"
+  },
+  "settings.control.linkCopied": "Ссылка на эту настройку скопирована.",
+  "@settings.control.linkCopied": {
+    "sourceHash": "dc000ef"
+  },
+  "settings.control.linkCopyRefused": "Буфер обмена не принял ссылку. Попробовать еще раз?",
+  "@settings.control.linkCopyRefused": {
+    "sourceHash": "a6dc26e"
+  },
   "settings.control.restartRequired": "Требуется перезапуск",
   "@settings.control.restartRequired": {
     "sourceHash": "b468711"
