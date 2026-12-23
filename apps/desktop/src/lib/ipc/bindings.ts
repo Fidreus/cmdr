@@ -1533,10 +1533,10 @@ export const commands = {
       | { type: 'destination_not_connected'; path: string }
       /**
        *  The volume holding the sources left the registry, and nothing lists or
-       *  saves it any more: a phone that was unplugged, or a server that went
-       *  away, typically under a search-results pane still showing its files.
-       *  Refused before anything is read. `path` is the first source as the
-       *  caller sent it.
+       *  saves it any more: a USB drive or phone that was unplugged, or a server
+       *  that went away, under a pane still showing its files. With the volume
+       *  gone, nothing here says which it was. Refused before anything is read.
+       *  `path` is the first source as the caller sent it.
        *
        *  ❌ Never `SourceNotConnected`: there's no row to open, so "open it from
        *  the volume switcher" would send the user looking for one. ❌ Never a bare
@@ -1621,6 +1621,20 @@ export const commands = {
        *  on took the other file (#2229).
        */
       | { type: 'shares_its_name'; path: string }
+      /**
+       *  An item picked for a copy, a move, or a compress whose folder lists it while no lookup finds
+       *  it (`out_of_reach.rs`): it's there, and this computer can't open it by its name. ❌ Never
+       *  [`SourceNotFound`](Self::SourceNotFound), which would call it gone. Nothing was touched.
+       */
+      | { type: 'item_out_of_reach'; path: string }
+      /**
+       *  The folder already holds an item under `path`'s name, stored in a form no lookup reaches from
+       *  here (a server's decomposed `café` on a share macOS mounted). ❗ Not
+       *  [`DestinationExists`](Self::DestinationExists): nothing here can overwrite, rename, or delete
+       *  the item in the way. Refused before anything is written (`twin_names.rs`): going on added a
+       *  look-alike beside it (#2229).
+       */
+      | { type: 'name_out_of_reach'; path: string }
       /**
        *  The names a transfer gave its items one by one can't all be honoured,
        *  so it refused before anything was admitted or written. `reason` says
@@ -1709,6 +1723,13 @@ export const commands = {
        *  `entry` the entry that would sit under `file`, both inner paths.
        */
       | { type: 'archive_entry_under_file'; path: string; entry: string; file: string }
+      /**
+       *  The zip doesn't list an item the edit was asked to delete, rename, or
+       *  replace: it changed since the pane listed it. Refused before anything is
+       *  written, even when the edit's other items are there. `path` is the zip,
+       *  `name` the missing item's inner path.
+       */
+      | { type: 'archive_entry_not_found'; path: string; name: string }
       | { type: 'symlink_loop'; path: string }
       /**
        *  A folder on a network share may be a link to another folder, and nobody can tell: removing
@@ -1851,6 +1872,18 @@ export const commands = {
           gaveUpAfterSecs: number | null
         }
       /**
+       *  A person switched Cmdr's direct connection to a share this operation runs on off
+       *  (`VolumeError::DirectConnectionOff`, SMB-only), so the operation stopped, as after a
+       *  lost connection: what it had finished stays. Its own variant so the stopped state says
+       *  whose doing it was: ❌ never retried, and ❌ never carried on over the OS mount by itself.
+       */
+      | {
+          type: 'direct_connection_off'
+          path: string
+          // The share, named as its volume names itself.
+          volumeName: string
+        }
+      /**
        *  A delete waited out a dropped connection, and the item it was about to
        *  delete again no longer matches what its walk listed (another kind, or
        *  another size): someone put a different file there meanwhile. The delete
@@ -1945,11 +1978,11 @@ export const commands = {
        */
       | { type: 'cant_tell_if_same_file'; path: string }
       /**
-       *  The source changed while the copy read it (an S3 server-side copy saw
-       *  it replaced, or its stream delivered more or fewer bytes than its
-       *  declared length), so the copy landed nothing that could mix two
-       *  versions or miss a part. A move left the source in place. A retry
-       *  copies the version that's there now.
+       *  The source changed while the operation read it (an S3 server-side copy
+       *  saw it replaced, its stream delivered more or fewer bytes than its
+       *  declared length, or a compress met another size than it planned), so
+       *  nothing landed that could mix two versions or miss a part. A move left
+       *  the source in place. A retry reads the version that's there now.
        */
       | { type: 'source_changed'; path: string }
       /**
@@ -2087,6 +2120,21 @@ export const commands = {
           cause: WriteOperationError
         }
       /**
+       *  A delete took everything it could, and the folder at `path` is still there: the first one
+       *  that wouldn't go, the deepest where several do. The rest of the delete ran to its end before
+       *  this was reported, which is what the message has to say beside why the folder stayed.
+       */
+      | {
+          type: 'folder_stayed'
+          path: string
+          /**
+           *  The folder isn't empty: something arrived in it after the delete looked. Otherwise
+           *  `cause` says why, and keeps its own advice.
+           */
+          holdsItems: boolean
+          cause: WriteOperationError
+        }
+      /**
        *  The operation failed, and on its way to stopping it kept new files the
        *  person has to know about: complete files waiting for their names until
        *  the destination is back, or ones saved under a ` (recovered)` name
@@ -2128,6 +2176,8 @@ export const commands = {
           codes?: string | null
           // The OS's own words, for the technical-details disclosure ONLY.
           message: string
+          // Every reason with its own count, `reason` first: a mixed batch says each one.
+          byReason?: TrashRefusedReason[]
           /**
            *  At least one refused item is online-only (`SF_DATALESS`): its contents
            *  live on the provider's servers, which is the actual reason the trash
