@@ -104,11 +104,26 @@ async fn seeded(driver: Driver) -> Seeded {
 }
 
 async fn capped_dest() -> Arc<FaultyVolume<InMemoryVolume>> {
+    capped_dest_refusing(Refuses::OnTheWrite).await
+}
+
+/// When the share refuses a name it can't hold.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Refuses {
+    /// At the landing or the folder's create, as eCryptfs does under a server that looks first.
+    OnTheWrite,
+    /// On a lookup already, as Samba and a local disk do.
+    OnTheLookupToo,
+}
+
+async fn capped_dest_refusing(when: Refuses) -> Arc<FaultyVolume<InMemoryVolume>> {
     let dest = Arc::new(InMemoryVolume::new("Share").with_space_info(10_000_000, 10_000_000));
     dest.create_directory(app_path!("/inbox")).await.unwrap();
-    FaultyVolume::wrapping(dest)
-        .refusing_names_longer_than(MAX_SCRATCH_NAME_BYTES)
-        .arc()
+    let dest = FaultyVolume::wrapping(dest).refusing_names_longer_than(MAX_SCRATCH_NAME_BYTES);
+    match when {
+        Refuses::OnTheWrite => dest.arc(),
+        Refuses::OnTheLookupToo => dest.refusing_them_on_lookup().arc(),
+    }
 }
 
 async fn run(
@@ -168,21 +183,29 @@ fn at_dest(source: &AppPath) -> AppPathBuf {
 /// Every long name is asked about, skipped, and kept out of the destination;
 /// every short one lands; a move keeps exactly the skipped sources.
 async fn assert_skips_each_refused_name(driver: Driver) {
+    for when in [Refuses::OnTheWrite, Refuses::OnTheLookupToo] {
+        assert_skips_each_name_refused(driver, when).await;
+    }
+}
+
+async fn assert_skips_each_name_refused(driver: Driver, when: Refuses) {
     let engine = TestOperations::new();
     let state = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
     let events = Arc::new(ConflictResponderSink::new(&state, ConflictResolution::Skip, false));
     let seeded = seeded(driver).await;
-    let dest = capped_dest().await;
+    let dest = capped_dest_refusing(when).await;
 
     let result = run(driver, &state, Arc::clone(&events), &seeded, &dest).await;
 
     result.unwrap_or_else(|e| panic!("{driver:?}: a skipped name must not fail the transfer, got {e:?}"));
     let refused: Vec<_> = seeded.files.iter().filter(|(_, fits)| !fits).collect();
-    assert_eq!(
-        dest.names_refused(),
-        seeded.refusals,
-        "{driver:?}: the share refused each long name once"
-    );
+    if when == Refuses::OnTheWrite {
+        assert_eq!(
+            dest.names_refused(),
+            seeded.refusals,
+            "{driver:?}: the share refused each long name once"
+        );
+    }
     let prompts = events.inner.conflicts.lock_ignore_poison().clone();
     assert_eq!(
         prompts.len(),
@@ -250,39 +273,81 @@ async fn a_cross_volume_move_skips_each_refused_name_and_keeps_its_source() {
 }
 
 /// A server refuses a name it can't hold on a lookup too, and the landing is looked up before
-/// anything is written. Still one question, ❌ never the end of the whole transfer; and a move
-/// keeps its source.
+/// anything is written. Still one question about a selected file or folder, ❌ never the end of
+/// the whole transfer; and a move keeps its source.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_name_refused_on_the_lookup_is_asked_about_too() {
     for driver in [Driver::SerialCopy, Driver::ConcurrentCopy, Driver::CrossVolumeMove] {
-        let engine = TestOperations::new();
-        let state = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
-        let events = Arc::new(ConflictResponderSink::new(&state, ConflictResolution::Skip, false));
-        let mut seeded = seeded(driver).await;
-        let long = child(app_path!("/"), &long_name("alone"));
-        seeded.source.create_file(&long, b"stays").await.unwrap();
-        if driver == Driver::SerialCopy {
-            // One source only, or it's the concurrent driver.
-            seeded.paths.clear();
+        for folder in [false, true] {
+            let engine = TestOperations::new();
+            let state = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
+            let events = Arc::new(ConflictResponderSink::new(&state, ConflictResolution::Skip, false));
+            let mut seeded = seeded(driver).await;
+            let long = child(app_path!("/"), &long_name("alone"));
+            let file = if folder {
+                seeded.source.create_directory(&long).await.unwrap();
+                child(&long, "inside.flac")
+            } else {
+                long.clone()
+            };
+            seeded.source.create_file(&file, b"stays").await.unwrap();
+            if driver == Driver::SerialCopy {
+                // One source only, or it's the concurrent driver.
+                seeded.paths.clear();
+            }
+            seeded.paths.push(long.clone());
+            let dest = capped_dest_refusing(Refuses::OnTheLookupToo).await;
+
+            run(driver, &state, Arc::clone(&events), &seeded, &dest)
+                .await
+                .unwrap_or_else(|e| panic!("{driver:?}: a skipped name must not fail the transfer, got {e:?}"));
+
+            assert_eq!(
+                verdict(&events, &long),
+                Some((SourceItemOutcome::Skipped, Some(SkipReason::NameRefused))),
+                "{driver:?}, folder={folder}"
+            );
+            assert!(
+                seeded.source.exists(&file).await,
+                "{driver:?}, folder={folder}: the source stays"
+            );
         }
-        seeded.paths.push(long.clone());
-        let share = Arc::new(InMemoryVolume::new("Share").with_space_info(10_000_000, 10_000_000));
-        share.create_directory(app_path!("/inbox")).await.unwrap();
-        let dest = FaultyVolume::wrapping(share)
-            .refusing_names_longer_than(MAX_SCRATCH_NAME_BYTES)
-            .refusing_them_on_lookup()
-            .arc();
+    }
+}
 
-        run(driver, &state, Arc::clone(&events), &seeded, &dest)
-            .await
-            .unwrap_or_else(|e| panic!("{driver:?}: a skipped name must not fail the transfer, got {e:?}"));
-
-        assert_eq!(
-            verdict(&events, &long),
-            Some((SourceItemOutcome::Skipped, Some(SkipReason::NameRefused))),
-            "{driver:?}"
+/// An agent's transfer has nobody to ask, so a name refused on the lookup is left out, with no
+/// question, and named in its skip list.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_name_refused_on_the_lookup_is_never_asked_about_with_nobody_there() {
+    for driver in [Driver::SerialCopy, Driver::ConcurrentCopy, Driver::CrossVolumeMove] {
+        let engine = TestOperations::new();
+        let state = Arc::new(
+            engine
+                .new_operation_state(Duration::from_millis(50))
+                .answering(Some(crate::types::StartAnswers::skipping_clashes())),
         );
-        assert!(seeded.source.exists(&long).await, "{driver:?}: the source stays");
+        let events = Arc::new(ConflictResponderSink::new(&state, ConflictResolution::Stop, false));
+        let seeded = seeded(driver).await;
+        let dest = capped_dest_refusing(Refuses::OnTheLookupToo).await;
+
+        run(driver, &state, Arc::clone(&events), &seeded, &dest).await.unwrap();
+
+        assert!(events.inner.conflicts.lock_ignore_poison().is_empty(), "{driver:?}");
+        for (source, fits) in &seeded.files {
+            assert_eq!(
+                dest.exists(&at_dest(source)).await,
+                *fits,
+                "{driver:?}: {}",
+                source.as_str()
+            );
+            if !fits {
+                assert!(
+                    seeded.source.exists(source).await,
+                    "{driver:?}: {} stays",
+                    source.as_str()
+                );
+            }
+        }
     }
 }
 

@@ -134,7 +134,8 @@ impl<V: Volume + 'static> FaultyVolume<V> {
     }
 
     /// Refuses every name longer than `max_bytes` UTF-8 bytes at a `rename`'s
-    /// destination and at a `create_directory`, with `InvalidName`: a share
+    /// destination and at a `create_directory` (any level of a
+    /// `create_directory_all`), with `InvalidName`: a share
     /// with a short name limit, where the staged temp (at most 143 bytes) fits
     /// and the final name doesn't.
     pub fn refusing_names_longer_than(mut self, max_bytes: usize) -> Self {
@@ -403,7 +404,8 @@ impl<V: Volume + 'static> Volume for FaultyVolume<V> {
         &'a self,
         path: &'a AppPath,
     ) -> Pin<Box<dyn Future<Output = Result<DirectoryCreation, VolumeError>> + Send + 'a>> {
-        match self.fault_for(FaultyOp::CreateDirectory, path) {
+        let capped = || std::iter::successors(Some(path), |p| p.parent()).find_map(|p| self.over_name_cap(p));
+        match self.fault_for(FaultyOp::CreateDirectory, path).or_else(capped) {
             Some(e) => Box::pin(async move { Err(e) }),
             None => self.inner.create_directory_all(path),
         }

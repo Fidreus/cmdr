@@ -197,6 +197,7 @@ pub(super) async fn drive(op: Admitted) {
         initiator,
         rebase: Arc::new(Mutex::new(Rebase::planned(plan.items(), plan.bytes()))),
         tally: Tally::default(),
+        left_out_folders: Vec::new(),
     };
     let ending = runner.run(&plan).await;
     let Runner { parts, tally, .. } = runner;
@@ -264,6 +265,9 @@ struct Runner {
     initiator: Initiator,
     rebase: Arc<Mutex<Rebase>>,
     tally: Tally,
+    /// The folders a person left out because the destination can't store their name, each
+    /// with the side it would have landed on (`run_refused_folder.rs`).
+    left_out_folders: Vec<(SyncSide, AppPathBuf)>,
 }
 
 impl Runner {
@@ -583,6 +587,19 @@ impl Runner {
     /// One copy batch: re-check each item, then one call into the copy engine.
     async fn copy(&mut self, batch: &CopyBatch, cleared: &HashSet<AppPathBuf>) -> Option<Ending> {
         let phase = WriteOperationPhase::Copying;
+        if self.lands_in_a_left_out_folder(batch) {
+            for item in &batch.items {
+                self.settle_unrun(
+                    &item.source,
+                    SourceItemOutcome::Skipped,
+                    false,
+                    Some(SkipReason::NameRefused),
+                    item.size,
+                    phase,
+                );
+            }
+            return None;
+        }
         let source_volume = Arc::clone(self.volume(batch.from));
         let dest_volume = Arc::clone(self.volume(batch.from.other()));
         let mut kept: Vec<&CopyItem> = Vec::with_capacity(batch.items.len());
@@ -665,14 +682,22 @@ impl Runner {
             &part,
             source_volume,
             &sources,
-            dest_volume,
+            Arc::clone(&dest_volume),
             &batch.dest_parent,
             &config,
         )
         .await;
         self.rebase.lock_ignore_poison().end();
         self.tally.bytes += sink.bytes_completed();
+        if let Err(failure) = &result
+            && let Some(folder) = refused_folder(&*dest_volume, &batch.dest_parent, &failure.error).await
+        {
+            let ending = self.ask_about_refused_folder(&part, &sink, batch, &kept, folder).await;
+            self.tick(phase);
+            return ending;
+        }
         let reports = sink.take_reports();
+        let skipped_before = self.tally.skipped;
         for item in kept {
             let reason = self.skip_reason_at(&item.landing);
             let report = report_of(&reports, &item.source);
@@ -699,6 +724,10 @@ impl Runner {
                 (None, None) => {}
             }
         }
+        // A folder is one step, whatever stayed behind inside it, and one that landed in part
+        // reads as done: the engine counted the files left out.
+        let steps_skipped = self.tally.skipped - skipped_before;
+        self.tally.skipped += sink.files_skipped().saturating_sub(steps_skipped);
         match result {
             Ok(()) => {
                 self.tick(phase);
@@ -710,8 +739,12 @@ impl Runner {
     }
 }
 
+#[path = "run_refused_folder.rs"]
+mod refused_folder;
 #[path = "run_removal.rs"]
 mod removal;
+
+use refused_folder::refused_folder;
 
 /// The phase a delete reports under.
 fn phase_of(item: &DeleteItem) -> WriteOperationPhase {

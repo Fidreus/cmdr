@@ -113,7 +113,7 @@ pub(super) fn top_level_precheck(
 /// What the destination holds at one TOP-LEVEL name: [`where_it_lands`] with no
 /// listing, for the path the driver would write.
 ///
-/// ❗ **Only `NotFound` means free.** A `ConnectionTimeout`, a
+/// ❗ **Only `NotFound` means free, or a name the destination can't hold.** A `ConnectionTimeout`, a
 /// `DeviceSessionReset`, a `PermissionDenied` (anything else) is the
 /// destination refusing to answer, and reading that as "nothing is there" is
 /// the whole bug: the item skips the resolver, the Skip/Stop policy is never
@@ -211,9 +211,10 @@ pub(super) async fn landing_at(
 ///
 /// `Err(AmbiguousName)` when the folder holds two look-alikes and neither is
 /// spelled as asked: which one the write means is a guess, and a guess that
-/// overwrites is data loss. Any other `Err` (but for a name the volume can't hold,
-/// which is an answer) is a probe or listing that couldn't answer, and fails the item: ❌ never "nothing is there", which hands the
-/// name to a fresh write whose landing clears what the probe was asked about.
+/// overwrites is data loss. A name the volume can't hold is an answer: nothing is
+/// there. Any other `Err` is a probe or listing that couldn't answer, and fails the
+/// item: ❌ never "nothing is there", which hands the name to a fresh write whose
+/// landing clears what the probe was asked about.
 ///
 /// ❗ `name` is a [`ListedName`] because it usually comes off a SOURCE listing,
 /// which a hostile server or device writes: a raw `../x` or `/x` joined here

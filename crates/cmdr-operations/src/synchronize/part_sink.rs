@@ -142,6 +142,15 @@ impl PartSink {
             .as_ref()
             .map_or(0, |c| c.bytes_processed)
     }
+
+    /// The files the driver's completion said it left out, one by one inside a folder too, if
+    /// it completed.
+    pub(super) fn files_skipped(&self) -> usize {
+        self.completed
+            .lock_ignore_poison()
+            .as_ref()
+            .map_or(0, |c| c.files_skipped)
+    }
 }
 
 impl SinkDecorator for PartSink {
