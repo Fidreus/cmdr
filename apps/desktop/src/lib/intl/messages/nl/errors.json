@@ -1245,6 +1245,10 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceNotFound.message.compress": "Het bestand of de map die je wilde comprimeren bestaat niet meer.",
+  "@errors.write.sourceNotFound.message.compress": {
+    "sourceHash": "67d6e31"
+  },
   "errors.write.sourceAlreadyAtDestination.title": "Al verplaatst",
   "@errors.write.sourceAlreadyAtDestination.title": {
     "sourceHash": "4c7fd36"
@@ -1272,6 +1276,10 @@
   "errors.write.destinationNotFound.suggestion": "Hij is misschien van naam veranderd of verwijderd, of de schijf is losgekoppeld. Kies een andere bestemming, of open de map opnieuw en probeer het nog eens.",
   "@errors.write.destinationNotFound.suggestion": {
     "sourceHash": "2e99059"
+  },
+  "errors.write.destinationNotFound.message.compress": "De map waarin je het archief bewaart bestaat niet meer, dus er was nergens om het neer te zetten. De originelen zijn onaangeroerd.",
+  "@errors.write.destinationNotFound.message.compress": {
+    "sourceHash": "debf3e7"
   },
   "errors.write.destinationNotAFolder.title": "Er staat een bestand in de weg",
   "@errors.write.destinationNotAFolder.title": {
@@ -1349,6 +1357,18 @@
   "@errors.write.destinationInsideSource.suggestion.move": {
     "sourceHash": "ab985a6"
   },
+  "errors.write.destinationInsideSource.title.compress": "Kan het archief niet bewaren in een map die er zelf in komt",
+  "@errors.write.destinationInsideSource.title.compress": {
+    "sourceHash": "e8c2cd9"
+  },
+  "errors.write.destinationInsideSource.message.compress": "Je probeert het archief te bewaren in een van de mappen die je comprimeert.",
+  "@errors.write.destinationInsideSource.message.compress": {
+    "sourceHash": "e623b7c"
+  },
+  "errors.write.destinationInsideSource.suggestion.compress": "Kies een bestemming buiten de map die je comprimeert.",
+  "@errors.write.destinationInsideSource.suggestion.compress": {
+    "sourceHash": "f8a0d49"
+  },
   "errors.write.symlinkLoop.title": "Koppelingslus gevonden",
   "@errors.write.symlinkLoop.title": {
     "sourceHash": "0bbdc9c"
@@ -1397,6 +1417,14 @@
   "@errors.write.cancelled.suggestion": {
     "sourceHash": "21cafca"
   },
+  "errors.write.cancelled.title.compress": "Comprimeren geannuleerd",
+  "@errors.write.cancelled.title.compress": {
+    "sourceHash": "a1339cd"
+  },
+  "errors.write.cancelled.message.compress": "Het comprimeren is geannuleerd.",
+  "@errors.write.cancelled.message.compress": {
+    "sourceHash": "cd0e70f"
+  },
   "errors.write.deviceDisconnected.title": "Apparaat losgekoppeld",
   "@errors.write.deviceDisconnected.title": {
     "sourceHash": "f0acd34"
@@ -1420,6 +1448,10 @@
   "errors.write.deviceDisconnected.suggestion": "Zorg dat het apparaat goed is aangesloten en probeer het opnieuw.",
   "@errors.write.deviceDisconnected.suggestion": {
     "sourceHash": "f003d9c"
+  },
+  "errors.write.deviceDisconnected.message.compress": "Het apparaat werd losgekoppeld tijdens het comprimeren.",
+  "@errors.write.deviceDisconnected.message.compress": {
+    "sourceHash": "c6c8b73"
   },
   "errors.write.deviceDisconnected.sided.destination.copy": "{total, plural, one {{volumeName} werd losgekoppeld nadat Cmdr er {done} van # bestand naartoe had gekopieerd. Je origineel is onaangeroerd en staat nog waar het stond, dus er is niets verloren gegaan.} other {{volumeName} werd losgekoppeld nadat Cmdr er {done} van # bestanden naartoe had gekopieerd. Je originelen zijn onaangeroerd en staan nog waar ze stonden, dus er is niets verloren gegaan.}}",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
@@ -1605,6 +1637,10 @@
   "@errors.write.readError.suggestion": {
     "sourceHash": "791f737"
   },
+  "errors.write.readError.title.compress": "Comprimeren lukte niet",
+  "@errors.write.readError.title.compress": {
+    "sourceHash": "357023b"
+  },
   "errors.write.writeError.title.copy": "Kopiëren lukte niet",
   "@errors.write.writeError.title.copy": {
     "sourceHash": "dbb854f"
@@ -1628,6 +1664,10 @@
   "errors.write.writeError.suggestion": "Probeer het opnieuw. Als het probleem aanhoudt, bekijk dan de technische details hieronder.",
   "@errors.write.writeError.suggestion": {
     "sourceHash": "791f737"
+  },
+  "errors.write.writeError.title.compress": "Comprimeren lukte niet",
+  "@errors.write.writeError.title.compress": {
+    "sourceHash": "357023b"
   },
   "errors.write.nameTooLong.title": "Naam te lang",
   "@errors.write.nameTooLong.title": {
@@ -1865,6 +1905,14 @@
   "@errors.write.ioError.suggestion": {
     "sourceHash": "791f737"
   },
+  "errors.write.ioError.title.compress": "Comprimeren lukte niet",
+  "@errors.write.ioError.title.compress": {
+    "sourceHash": "357023b"
+  },
+  "errors.write.ioError.message.compress": "Kon het archief niet aanmaken.",
+  "@errors.write.ioError.message.compress": {
+    "sourceHash": "bbbaa9e"
+  },
   "errors.write.permissionDenied.title": "Kon deze locatie niet benaderen",
   "@errors.write.permissionDenied.title": {
     "sourceHash": "bc7f0ff"
@@ -1920,6 +1968,10 @@
   "errors.write.permissionDenied.suggestion.systemProtected": "{platform, select, macos {macOS beschermt dit onderdeel zelf, dus beheerdersrechten veranderen daar niets aan. Het is misschien beveiligd: selecteer het in Finder, kies ‘Toon info’ en deselecteer ‘Beveiligd’.} windows {Windows beschermt dit onderdeel zelf, dus beheerdersrechten alleen veranderen daar niets aan. Systeembestanden horen meestal bij Windows en laat je het best met rust.} other {Het systeem beschermt dit onderdeel zelf, dus beheerdersrechten veranderen daar niets aan. Er staat misschien een beschermingsvlag op die er eerst af moet.}}",
   "@errors.write.permissionDenied.suggestion.systemProtected": {
     "sourceHash": "b1780bc"
+  },
+  "errors.write.permissionDenied.message.compress": "Je hebt geen bevoegdheid om hier een archief aan te maken.",
+  "@errors.write.permissionDenied.message.compress": {
+    "sourceHash": "172c75a"
   },
   "errors.write.permissionDenied.message.sourceCopy": "Je hebt geen bevoegdheid om dit onderdeel te lezen, dus het kan niet worden gekopieerd.",
   "@errors.write.permissionDenied.message.sourceCopy": {
@@ -2425,6 +2477,14 @@
   "@errors.write.fallback.suggestion": {
     "sourceHash": "23de5a9"
   },
+  "errors.write.fallback.title.compress": "Comprimeren lukte niet",
+  "@errors.write.fallback.title.compress": {
+    "sourceHash": "357023b"
+  },
+  "errors.write.fallback.message.compress": "Er is een onverwacht probleem opgetreden tijdens het comprimeren.",
+  "@errors.write.fallback.message.compress": {
+    "sourceHash": "5957275"
+  },
   "errors.mutation.notFound": "Er staat niets meer op ‘{path}’.",
   "@errors.mutation.notFound": {
     "sourceHash": "9c068a2"
@@ -2900,6 +2960,10 @@
   "errors.write.duplicateSourceNames.suggestion.move": "Verplaats ze een voor een, of wijzig eerst de naam van een ervan.",
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
+  },
+  "errors.write.duplicateSourceNames.suggestion.compress": "Comprimeer ze een voor een, of wijzig eerst de naam van een ervan.",
+  "@errors.write.duplicateSourceNames.suggestion.compress": {
+    "sourceHash": "b17a5c6"
   },
   "errors.write.landsOnItsOwnArchive.title.copy": "Kan een onderdeel niet over zijn eigen archief kopiëren",
   "@errors.write.landsOnItsOwnArchive.title.copy": {

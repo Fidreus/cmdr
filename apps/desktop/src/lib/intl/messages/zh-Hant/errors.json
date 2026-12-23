@@ -1245,6 +1245,10 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceNotFound.message.compress": "你想壓縮的檔案或資料夾已經不在了。",
+  "@errors.write.sourceNotFound.message.compress": {
+    "sourceHash": "67d6e31"
+  },
   "errors.write.sourceAlreadyAtDestination.title": "已經移動過了",
   "@errors.write.sourceAlreadyAtDestination.title": {
     "sourceHash": "4c7fd36"
@@ -1272,6 +1276,10 @@
   "errors.write.destinationNotFound.suggestion": "它可能被重新命名或移除了，也可能是磁碟機斷線了。換一個目標位置，或者重新開啟那個資料夾再試一次。",
   "@errors.write.destinationNotFound.suggestion": {
     "sourceHash": "2e99059"
+  },
+  "errors.write.destinationNotFound.message.compress": "你要用來儲存封存檔的資料夾已經不在了，所以沒有地方放這個封存檔。原本的檔案完全沒有被動過。",
+  "@errors.write.destinationNotFound.message.compress": {
+    "sourceHash": "debf3e7"
   },
   "errors.write.destinationNotAFolder.title": "有個檔案占了位置",
   "@errors.write.destinationNotAFolder.title": {
@@ -1349,6 +1357,18 @@
   "@errors.write.destinationInsideSource.suggestion.move": {
     "sourceHash": "ab985a6"
   },
+  "errors.write.destinationInsideSource.title.compress": "無法把封存檔儲存到它要打包的資料夾裡",
+  "@errors.write.destinationInsideSource.title.compress": {
+    "sourceHash": "e8c2cd9"
+  },
+  "errors.write.destinationInsideSource.message.compress": "你正想把封存檔儲存到你要壓縮的某個資料夾裡。",
+  "@errors.write.destinationInsideSource.message.compress": {
+    "sourceHash": "e623b7c"
+  },
+  "errors.write.destinationInsideSource.suggestion.compress": "選一個在你要壓縮的資料夾之外的目標位置。",
+  "@errors.write.destinationInsideSource.suggestion.compress": {
+    "sourceHash": "f8a0d49"
+  },
   "errors.write.symlinkLoop.title": "偵測到連結繞成了圈",
   "@errors.write.symlinkLoop.title": {
     "sourceHash": "0bbdc9c"
@@ -1397,6 +1417,14 @@
   "@errors.write.cancelled.suggestion": {
     "sourceHash": "21cafca"
   },
+  "errors.write.cancelled.title.compress": "已取消壓縮",
+  "@errors.write.cancelled.title.compress": {
+    "sourceHash": "a1339cd"
+  },
+  "errors.write.cancelled.message.compress": "這次壓縮操作已經取消。",
+  "@errors.write.cancelled.message.compress": {
+    "sourceHash": "cd0e70f"
+  },
   "errors.write.deviceDisconnected.title": "裝置已中斷連線",
   "@errors.write.deviceDisconnected.title": {
     "sourceHash": "f0acd34"
@@ -1420,6 +1448,10 @@
   "errors.write.deviceDisconnected.suggestion": "確認裝置有正確接上，然後再試一次。",
   "@errors.write.deviceDisconnected.suggestion": {
     "sourceHash": "f003d9c"
+  },
+  "errors.write.deviceDisconnected.message.compress": "壓縮到一半時，裝置斷線了。",
+  "@errors.write.deviceDisconnected.message.compress": {
+    "sourceHash": "c6c8b73"
   },
   "errors.write.deviceDisconnected.sided.destination.copy": "{total, plural, =1 {{volumeName} 斷線了，當時 Cmdr 已把 # 個檔案中的 {done} 個複製過去。你原本的檔案還在原處，完全沒有被動過，什麼都沒被丟掉。} other {{volumeName} 斷線了，當時 Cmdr 已把 # 個檔案中的 {done} 個複製過去。你原本的檔案都還在原處，完全沒有被動過，什麼都沒被丟掉。}}",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
@@ -1605,6 +1637,10 @@
   "@errors.write.readError.suggestion": {
     "sourceHash": "791f737"
   },
+  "errors.write.readError.title.compress": "無法壓縮",
+  "@errors.write.readError.title.compress": {
+    "sourceHash": "357023b"
+  },
   "errors.write.writeError.title.copy": "無法複製",
   "@errors.write.writeError.title.copy": {
     "sourceHash": "dbb854f"
@@ -1628,6 +1664,10 @@
   "errors.write.writeError.suggestion": "再試一次。如果一直這樣，看看下方的技術詳細資訊。",
   "@errors.write.writeError.suggestion": {
     "sourceHash": "791f737"
+  },
+  "errors.write.writeError.title.compress": "無法壓縮",
+  "@errors.write.writeError.title.compress": {
+    "sourceHash": "357023b"
   },
   "errors.write.nameTooLong.title": "名稱太長",
   "@errors.write.nameTooLong.title": {
@@ -1865,6 +1905,14 @@
   "@errors.write.ioError.suggestion": {
     "sourceHash": "791f737"
   },
+  "errors.write.ioError.title.compress": "無法壓縮",
+  "@errors.write.ioError.title.compress": {
+    "sourceHash": "357023b"
+  },
+  "errors.write.ioError.message.compress": "無法建立封存檔。",
+  "@errors.write.ioError.message.compress": {
+    "sourceHash": "bbbaa9e"
+  },
   "errors.write.permissionDenied.title": "無法存取這個位置",
   "@errors.write.permissionDenied.title": {
     "sourceHash": "bc7f0ff"
@@ -1920,6 +1968,10 @@
   "errors.write.permissionDenied.suggestion.systemProtected": "{platform, select, macos {這是 macOS 自己保護的，管理者權限也改不了。它可能被鎖定了：在 Finder 裡選取它，選擇「取得資訊」，然後取消勾選「已鎖定」。} windows {這是 Windows 自己保護的，光有管理者權限也改不了。系統檔案通常屬於 Windows，最好別動它們。} other {這是系統自己保護的，管理者權限也改不了。它可能帶著一個必須先清除的保護標記。}}",
   "@errors.write.permissionDenied.suggestion.systemProtected": {
     "sourceHash": "b1780bc"
+  },
+  "errors.write.permissionDenied.message.compress": "你沒有權限在這裡建立封存檔。",
+  "@errors.write.permissionDenied.message.compress": {
+    "sourceHash": "172c75a"
   },
   "errors.write.permissionDenied.message.sourceCopy": "你沒有權限讀取這個項目，所以無法複製它。",
   "@errors.write.permissionDenied.message.sourceCopy": {
@@ -2425,6 +2477,14 @@
   "@errors.write.fallback.suggestion": {
     "sourceHash": "23de5a9"
   },
+  "errors.write.fallback.title.compress": "無法壓縮",
+  "@errors.write.fallback.title.compress": {
+    "sourceHash": "357023b"
+  },
+  "errors.write.fallback.message.compress": "壓縮的時候出了點狀況。",
+  "@errors.write.fallback.message.compress": {
+    "sourceHash": "5957275"
+  },
   "errors.mutation.notFound": "「{path}」已經不在了。",
   "@errors.mutation.notFound": {
     "sourceHash": "9c068a2"
@@ -2900,6 +2960,10 @@
   "errors.write.duplicateSourceNames.suggestion.move": "一個一個地移動，或者先幫其中一個改名。",
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
+  },
+  "errors.write.duplicateSourceNames.suggestion.compress": "一個一個地壓縮，或者先幫其中一個改名。",
+  "@errors.write.duplicateSourceNames.suggestion.compress": {
+    "sourceHash": "b17a5c6"
   },
   "errors.write.landsOnItsOwnArchive.title.copy": "無法把項目複製到它所在的封存檔上",
   "@errors.write.landsOnItsOwnArchive.title.copy": {

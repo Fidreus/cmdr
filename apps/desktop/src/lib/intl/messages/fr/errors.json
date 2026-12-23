@@ -1245,6 +1245,10 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceNotFound.message.compress": "Le fichier ou dossier que vous vouliez compresser n’existe plus.",
+  "@errors.write.sourceNotFound.message.compress": {
+    "sourceHash": "67d6e31"
+  },
   "errors.write.sourceAlreadyAtDestination.title": "Déjà déplacé",
   "@errors.write.sourceAlreadyAtDestination.title": {
     "sourceHash": "4c7fd36"
@@ -1272,6 +1276,10 @@
   "errors.write.destinationNotFound.suggestion": "Il a peut-être été renommé ou supprimé, ou le disque a été déconnecté. Choisissez une autre destination, ou rouvrez le dossier et réessayez.",
   "@errors.write.destinationNotFound.suggestion": {
     "sourceHash": "2e99059"
+  },
+  "errors.write.destinationNotFound.message.compress": "Le dossier dans lequel vous enregistrez l’archive n’existe plus, il n’y avait donc nulle part où la mettre. Les originaux sont intacts.",
+  "@errors.write.destinationNotFound.message.compress": {
+    "sourceHash": "debf3e7"
   },
   "errors.write.destinationNotAFolder.title": "Un fichier occupe la place",
   "@errors.write.destinationNotAFolder.title": {
@@ -1349,6 +1357,18 @@
   "@errors.write.destinationInsideSource.suggestion.move": {
     "sourceHash": "ab985a6"
   },
+  "errors.write.destinationInsideSource.title.compress": "Impossible d’enregistrer l’archive dans un dossier qu’elle contient",
+  "@errors.write.destinationInsideSource.title.compress": {
+    "sourceHash": "e8c2cd9"
+  },
+  "errors.write.destinationInsideSource.message.compress": "Vous essayez d’enregistrer l’archive dans l’un des dossiers que vous compressez.",
+  "@errors.write.destinationInsideSource.message.compress": {
+    "sourceHash": "e623b7c"
+  },
+  "errors.write.destinationInsideSource.suggestion.compress": "Choisissez une destination en dehors du dossier que vous compressez.",
+  "@errors.write.destinationInsideSource.suggestion.compress": {
+    "sourceHash": "f8a0d49"
+  },
   "errors.write.symlinkLoop.title": "Boucle de liens détectée",
   "@errors.write.symlinkLoop.title": {
     "sourceHash": "0bbdc9c"
@@ -1397,6 +1417,14 @@
   "@errors.write.cancelled.suggestion": {
     "sourceHash": "21cafca"
   },
+  "errors.write.cancelled.title.compress": "Compression annulée",
+  "@errors.write.cancelled.title.compress": {
+    "sourceHash": "a1339cd"
+  },
+  "errors.write.cancelled.message.compress": "La compression a été annulée.",
+  "@errors.write.cancelled.message.compress": {
+    "sourceHash": "cd0e70f"
+  },
   "errors.write.deviceDisconnected.title": "Appareil déconnecté",
   "@errors.write.deviceDisconnected.title": {
     "sourceHash": "f0acd34"
@@ -1420,6 +1448,10 @@
   "errors.write.deviceDisconnected.suggestion": "Assurez-vous que l’appareil est correctement connecté et réessayez.",
   "@errors.write.deviceDisconnected.suggestion": {
     "sourceHash": "f003d9c"
+  },
+  "errors.write.deviceDisconnected.message.compress": "L’appareil a été déconnecté pendant la compression.",
+  "@errors.write.deviceDisconnected.message.compress": {
+    "sourceHash": "c6c8b73"
   },
   "errors.write.deviceDisconnected.sided.destination.copy": "{total, plural, one {{volumeName} a été déconnecté après que Cmdr y a copié {done} sur # fichier. Votre original est intact là où il était, rien n’est donc perdu.} many {{volumeName} a été déconnecté après que Cmdr y a copié {done} sur # fichiers. Vos originaux sont intacts là où ils étaient, rien n’est donc perdu.} other {{volumeName} a été déconnecté après que Cmdr y a copié {done} sur # fichiers. Vos originaux sont intacts là où ils étaient, rien n’est donc perdu.}}",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
@@ -1605,6 +1637,10 @@
   "@errors.write.readError.suggestion": {
     "sourceHash": "791f737"
   },
+  "errors.write.readError.title.compress": "Compression impossible",
+  "@errors.write.readError.title.compress": {
+    "sourceHash": "357023b"
+  },
   "errors.write.writeError.title.copy": "Copie impossible",
   "@errors.write.writeError.title.copy": {
     "sourceHash": "dbb854f"
@@ -1628,6 +1664,10 @@
   "errors.write.writeError.suggestion": "Réessayez. Si le problème persiste, consultez les détails techniques ci-dessous.",
   "@errors.write.writeError.suggestion": {
     "sourceHash": "791f737"
+  },
+  "errors.write.writeError.title.compress": "Compression impossible",
+  "@errors.write.writeError.title.compress": {
+    "sourceHash": "357023b"
   },
   "errors.write.nameTooLong.title": "Nom trop long",
   "@errors.write.nameTooLong.title": {
@@ -1865,6 +1905,14 @@
   "@errors.write.ioError.suggestion": {
     "sourceHash": "791f737"
   },
+  "errors.write.ioError.title.compress": "Compression impossible",
+  "@errors.write.ioError.title.compress": {
+    "sourceHash": "357023b"
+  },
+  "errors.write.ioError.message.compress": "Impossible de créer l’archive.",
+  "@errors.write.ioError.message.compress": {
+    "sourceHash": "bbbaa9e"
+  },
   "errors.write.permissionDenied.title": "Accès à cet emplacement impossible",
   "@errors.write.permissionDenied.title": {
     "sourceHash": "bc7f0ff"
@@ -1920,6 +1968,10 @@
   "errors.write.permissionDenied.suggestion.systemProtected": "{platform, select, macos {macOS protège lui-même cet élément, les droits d’administrateur n’y changeront rien. Il est peut-être verrouillé : sélectionnez-le dans le Finder, choisissez Lire les informations et décochez Verrouillé.} windows {Windows protège lui-même cet élément, les droits d’administrateur seuls n’y changeront rien. Les fichiers système appartiennent généralement à Windows, et il vaut mieux ne pas y toucher.} other {Le système protège lui-même cet élément, les droits d’administrateur n’y changeront rien. Il porte peut-être un indicateur de protection qu’il faut d’abord retirer.}}",
   "@errors.write.permissionDenied.suggestion.systemProtected": {
     "sourceHash": "b1780bc"
+  },
+  "errors.write.permissionDenied.message.compress": "Vous n’avez pas l’autorisation de créer une archive ici.",
+  "@errors.write.permissionDenied.message.compress": {
+    "sourceHash": "172c75a"
   },
   "errors.write.permissionDenied.message.sourceCopy": "Vous n’avez pas l’autorisation de lire cet élément, il ne peut donc pas être copié.",
   "@errors.write.permissionDenied.message.sourceCopy": {
@@ -2425,6 +2477,14 @@
   "@errors.write.fallback.suggestion": {
     "sourceHash": "23de5a9"
   },
+  "errors.write.fallback.title.compress": "Compression impossible",
+  "@errors.write.fallback.title.compress": {
+    "sourceHash": "357023b"
+  },
+  "errors.write.fallback.message.compress": "Un problème inattendu s’est produit pendant la compression.",
+  "@errors.write.fallback.message.compress": {
+    "sourceHash": "5957275"
+  },
   "errors.mutation.notFound": "« {path} » n’existe plus.",
   "@errors.mutation.notFound": {
     "sourceHash": "9c068a2"
@@ -2900,6 +2960,10 @@
   "errors.write.duplicateSourceNames.suggestion.move": "Déplacez-les l’un après l’autre, ou renommez-en un d’abord.",
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
+  },
+  "errors.write.duplicateSourceNames.suggestion.compress": "Compressez-les l’un après l’autre, ou renommez-en un d’abord.",
+  "@errors.write.duplicateSourceNames.suggestion.compress": {
+    "sourceHash": "b17a5c6"
   },
   "errors.write.landsOnItsOwnArchive.title.copy": "Copie d’un élément sur sa propre archive impossible",
   "@errors.write.landsOnItsOwnArchive.title.copy": {

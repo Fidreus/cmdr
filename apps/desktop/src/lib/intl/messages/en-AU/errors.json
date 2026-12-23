@@ -43,6 +43,10 @@
   "@errors.write.destinationNotFound.message.move": {
     "sourceHash": "20fb725"
   },
+  "errors.write.destinationNotFound.message.compress": "The folder you’re saving the archive in isn’t there any more, so there was nowhere to put it. The originals are untouched.",
+  "@errors.write.destinationNotFound.message.compress": {
+    "sourceHash": "debf3e7"
+  },
   "errors.write.noLongerConnected.title": "Not connected any more",
   "@errors.write.noLongerConnected.title": {
     "sourceHash": "3974fa0"
@@ -82,6 +86,14 @@
   "errors.write.cancelled.message.trash": "{platform, select, windows {The move to the Recycle Bin was cancelled.} other {The move to the Bin was cancelled.}}",
   "@errors.write.cancelled.message.trash": {
     "sourceHash": "7e76a39"
+  },
+  "errors.write.cancelled.title.compress": "Compress cancelled",
+  "@errors.write.cancelled.title.compress": {
+    "sourceHash": "a1339cd"
+  },
+  "errors.write.cancelled.message.compress": "The compress operation was cancelled.",
+  "@errors.write.cancelled.message.compress": {
+    "sourceHash": "cd0e70f"
   },
   "errors.write.deviceDisconnected.message.trash": "{platform, select, windows {The device was disconnected during the move to the Recycle Bin.} other {The device was disconnected during the move to the Bin.}}",
   "@errors.write.deviceDisconnected.message.trash": {

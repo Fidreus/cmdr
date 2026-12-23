@@ -1245,6 +1245,10 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceNotFound.message.compress": "Filen eller mappen du försökte komprimera finns inte längre.",
+  "@errors.write.sourceNotFound.message.compress": {
+    "sourceHash": "67d6e31"
+  },
   "errors.write.sourceAlreadyAtDestination.title": "Redan flyttat",
   "@errors.write.sourceAlreadyAtDestination.title": {
     "sourceHash": "4c7fd36"
@@ -1272,6 +1276,10 @@
   "errors.write.destinationNotFound.suggestion": "Den kan ha döpts om eller tagits bort, eller så kopplades enheten från. Välj ett annat mål, eller öppna mappen igen och försök igen.",
   "@errors.write.destinationNotFound.suggestion": {
     "sourceHash": "2e99059"
+  },
+  "errors.write.destinationNotFound.message.compress": "Mappen du sparar arkivet i finns inte längre, så det fanns ingenstans att lägga det. Originalen är orörda.",
+  "@errors.write.destinationNotFound.message.compress": {
+    "sourceHash": "debf3e7"
   },
   "errors.write.destinationNotAFolder.title": "En fil står i vägen",
   "@errors.write.destinationNotAFolder.title": {
@@ -1349,6 +1357,18 @@
   "@errors.write.destinationInsideSource.suggestion.move": {
     "sourceHash": "ab985a6"
   },
+  "errors.write.destinationInsideSource.title.compress": "Det går inte att spara arkivet i en mapp som ingår i det",
+  "@errors.write.destinationInsideSource.title.compress": {
+    "sourceHash": "e8c2cd9"
+  },
+  "errors.write.destinationInsideSource.message.compress": "Du försöker spara arkivet i en av mapparna du komprimerar.",
+  "@errors.write.destinationInsideSource.message.compress": {
+    "sourceHash": "e623b7c"
+  },
+  "errors.write.destinationInsideSource.suggestion.compress": "Välj ett mål utanför mappen du komprimerar.",
+  "@errors.write.destinationInsideSource.suggestion.compress": {
+    "sourceHash": "f8a0d49"
+  },
   "errors.write.symlinkLoop.title": "Länkloop upptäckt",
   "@errors.write.symlinkLoop.title": {
     "sourceHash": "0bbdc9c"
@@ -1397,6 +1417,14 @@
   "@errors.write.cancelled.suggestion": {
     "sourceHash": "21cafca"
   },
+  "errors.write.cancelled.title.compress": "Komprimering avbruten",
+  "@errors.write.cancelled.title.compress": {
+    "sourceHash": "a1339cd"
+  },
+  "errors.write.cancelled.message.compress": "Komprimeringen avbröts.",
+  "@errors.write.cancelled.message.compress": {
+    "sourceHash": "cd0e70f"
+  },
   "errors.write.deviceDisconnected.title": "Enheten frånkopplad",
   "@errors.write.deviceDisconnected.title": {
     "sourceHash": "f0acd34"
@@ -1420,6 +1448,10 @@
   "errors.write.deviceDisconnected.suggestion": "Se till att enheten är ordentligt ansluten och försök igen.",
   "@errors.write.deviceDisconnected.suggestion": {
     "sourceHash": "f003d9c"
+  },
+  "errors.write.deviceDisconnected.message.compress": "Enheten kopplades från under komprimeringen.",
+  "@errors.write.deviceDisconnected.message.compress": {
+    "sourceHash": "c6c8b73"
   },
   "errors.write.deviceDisconnected.sided.destination.copy": "{total, plural, one {{volumeName} kopplades från efter att Cmdr hade kopierat {done} av # fil dit. Ditt original är orört där det låg, så ingenting har gått förlorat.} other {{volumeName} kopplades från efter att Cmdr hade kopierat {done} av # filer dit. Dina original är orörda där de låg, så ingenting har gått förlorat.}}",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
@@ -1605,6 +1637,10 @@
   "@errors.write.readError.suggestion": {
     "sourceHash": "791f737"
   },
+  "errors.write.readError.title.compress": "Det gick inte att komprimera",
+  "@errors.write.readError.title.compress": {
+    "sourceHash": "357023b"
+  },
   "errors.write.writeError.title.copy": "Det gick inte att kopiera",
   "@errors.write.writeError.title.copy": {
     "sourceHash": "dbb854f"
@@ -1628,6 +1664,10 @@
   "errors.write.writeError.suggestion": "Försök igen. Om problemet kvarstår, kolla de tekniska detaljerna nedan.",
   "@errors.write.writeError.suggestion": {
     "sourceHash": "791f737"
+  },
+  "errors.write.writeError.title.compress": "Det gick inte att komprimera",
+  "@errors.write.writeError.title.compress": {
+    "sourceHash": "357023b"
   },
   "errors.write.nameTooLong.title": "Namnet är för långt",
   "@errors.write.nameTooLong.title": {
@@ -1865,6 +1905,14 @@
   "@errors.write.ioError.suggestion": {
     "sourceHash": "791f737"
   },
+  "errors.write.ioError.title.compress": "Det gick inte att komprimera",
+  "@errors.write.ioError.title.compress": {
+    "sourceHash": "357023b"
+  },
+  "errors.write.ioError.message.compress": "Det gick inte att skapa arkivet.",
+  "@errors.write.ioError.message.compress": {
+    "sourceHash": "bbbaa9e"
+  },
   "errors.write.permissionDenied.title": "Det gick inte att komma åt den här platsen",
   "@errors.write.permissionDenied.title": {
     "sourceHash": "bc7f0ff"
@@ -1920,6 +1968,10 @@
   "errors.write.permissionDenied.suggestion.systemProtected": "{platform, select, macos {macOS skyddar det här objektet självt, så administratörsbehörighet ändrar ingenting. Det kan vara låst: markera det i Finder, gå till Visa info och avmarkera Låst.} windows {Windows skyddar det här objektet självt, så administratörsbehörighet räcker inte för att ändra det. Systemfiler tillhör oftast Windows och får helst vara i fred.} other {Systemet skyddar det här objektet självt, så administratörsbehörighet ändrar ingenting. Det kan ha en skyddsflagga som måste tas bort först.}}",
   "@errors.write.permissionDenied.suggestion.systemProtected": {
     "sourceHash": "b1780bc"
+  },
+  "errors.write.permissionDenied.message.compress": "Du har inte behörighet att skapa ett arkiv här.",
+  "@errors.write.permissionDenied.message.compress": {
+    "sourceHash": "172c75a"
   },
   "errors.write.permissionDenied.message.sourceCopy": "Du har inte behörighet att läsa det här objektet, så det går inte att kopiera.",
   "@errors.write.permissionDenied.message.sourceCopy": {
@@ -2425,6 +2477,14 @@
   "@errors.write.fallback.suggestion": {
     "sourceHash": "23de5a9"
   },
+  "errors.write.fallback.title.compress": "Det gick inte att komprimera",
+  "@errors.write.fallback.title.compress": {
+    "sourceHash": "357023b"
+  },
+  "errors.write.fallback.message.compress": "Något oväntat gick fel under komprimeringen.",
+  "@errors.write.fallback.message.compress": {
+    "sourceHash": "5957275"
+  },
   "errors.mutation.notFound": "Det finns inte längre något på ”{path}”.",
   "@errors.mutation.notFound": {
     "sourceHash": "9c068a2"
@@ -2900,6 +2960,10 @@
   "errors.write.duplicateSourceNames.suggestion.move": "Flytta dem ett i taget, eller byt namn på ett först.",
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
+  },
+  "errors.write.duplicateSourceNames.suggestion.compress": "Komprimera dem ett i taget, eller byt namn på ett först.",
+  "@errors.write.duplicateSourceNames.suggestion.compress": {
+    "sourceHash": "b17a5c6"
   },
   "errors.write.landsOnItsOwnArchive.title.copy": "Det går inte att kopiera ett objekt över sitt eget arkiv",
   "@errors.write.landsOnItsOwnArchive.title.copy": {

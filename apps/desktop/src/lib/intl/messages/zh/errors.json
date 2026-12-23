@@ -1244,6 +1244,10 @@
   "@errors.write.sourceNotFound.suggestion": {
     "sourceHash": "1a6cd17"
   },
+  "errors.write.sourceNotFound.message.compress": "你想压缩的文件或文件夹已经不存在了。",
+  "@errors.write.sourceNotFound.message.compress": {
+    "sourceHash": "67d6e31"
+  },
   "errors.write.sourceAlreadyAtDestination.title": "已经移动过了",
   "@errors.write.sourceAlreadyAtDestination.title": {
     "sourceHash": "4c7fd36"
@@ -1271,6 +1275,10 @@
   "errors.write.destinationNotFound.suggestion": "它可能被重命名或删除了，也可能是驱动器断开了。换一个目标位置，或者重新打开这个文件夹再试一次。",
   "@errors.write.destinationNotFound.suggestion": {
     "sourceHash": "2e99059"
+  },
+  "errors.write.destinationNotFound.message.compress": "你要用来保存压缩文件的文件夹已经不存在了，所以没有地方放这个压缩文件。原文件没有被动过。",
+  "@errors.write.destinationNotFound.message.compress": {
+    "sourceHash": "debf3e7"
   },
   "errors.write.destinationNotAFolder.title": "有个文件占了位置",
   "@errors.write.destinationNotAFolder.title": {
@@ -1348,6 +1356,18 @@
   "@errors.write.destinationInsideSource.suggestion.move": {
     "sourceHash": "ab985a6"
   },
+  "errors.write.destinationInsideSource.title.compress": "无法把压缩文件保存到它要打包的文件夹里",
+  "@errors.write.destinationInsideSource.title.compress": {
+    "sourceHash": "e8c2cd9"
+  },
+  "errors.write.destinationInsideSource.message.compress": "你正想把压缩文件保存到你要压缩的某个文件夹里。",
+  "@errors.write.destinationInsideSource.message.compress": {
+    "sourceHash": "e623b7c"
+  },
+  "errors.write.destinationInsideSource.suggestion.compress": "选择一个在你要压缩的文件夹之外的目标位置。",
+  "@errors.write.destinationInsideSource.suggestion.compress": {
+    "sourceHash": "f8a0d49"
+  },
   "errors.write.symlinkLoop.title": "检测到链接死循环",
   "@errors.write.symlinkLoop.title": {
     "sourceHash": "0bbdc9c"
@@ -1396,6 +1416,14 @@
   "@errors.write.cancelled.suggestion": {
     "sourceHash": "21cafca"
   },
+  "errors.write.cancelled.title.compress": "已取消压缩",
+  "@errors.write.cancelled.title.compress": {
+    "sourceHash": "a1339cd"
+  },
+  "errors.write.cancelled.message.compress": "压缩操作已取消。",
+  "@errors.write.cancelled.message.compress": {
+    "sourceHash": "cd0e70f"
+  },
   "errors.write.deviceDisconnected.title": "设备已断开",
   "@errors.write.deviceDisconnected.title": {
     "sourceHash": "f0acd34"
@@ -1419,6 +1447,10 @@
   "errors.write.deviceDisconnected.suggestion": "确认设备已正确连接，然后重试。",
   "@errors.write.deviceDisconnected.suggestion": {
     "sourceHash": "f003d9c"
+  },
+  "errors.write.deviceDisconnected.message.compress": "设备在压缩过程中断开了连接。",
+  "@errors.write.deviceDisconnected.message.compress": {
+    "sourceHash": "c6c8b73"
   },
   "errors.write.deviceDisconnected.sided.destination.copy": "{total, plural, =1 {{volumeName} 断开了连接，这时 Cmdr 已往它拷贝了 {done} 个文件（共 # 个）。你的原文件还在原处，没有被动过，所以什么都没丢失。} other {{volumeName} 断开了连接，这时 Cmdr 已往它拷贝了 {done} 个文件（共 # 个）。你的原文件都还在原处，没有被动过，所以什么都没丢失。}}",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
@@ -1604,6 +1636,10 @@
   "@errors.write.readError.suggestion": {
     "sourceHash": "791f737"
   },
+  "errors.write.readError.title.compress": "无法压缩",
+  "@errors.write.readError.title.compress": {
+    "sourceHash": "357023b"
+  },
   "errors.write.writeError.title.copy": "无法拷贝",
   "@errors.write.writeError.title.copy": {
     "sourceHash": "dbb854f"
@@ -1627,6 +1663,10 @@
   "errors.write.writeError.suggestion": "重试。如果问题持续，查看下方的技术详情。",
   "@errors.write.writeError.suggestion": {
     "sourceHash": "791f737"
+  },
+  "errors.write.writeError.title.compress": "无法压缩",
+  "@errors.write.writeError.title.compress": {
+    "sourceHash": "357023b"
   },
   "errors.write.nameTooLong.title": "名称过长",
   "@errors.write.nameTooLong.title": {
@@ -1864,6 +1904,14 @@
   "@errors.write.ioError.suggestion": {
     "sourceHash": "791f737"
   },
+  "errors.write.ioError.title.compress": "无法压缩",
+  "@errors.write.ioError.title.compress": {
+    "sourceHash": "357023b"
+  },
+  "errors.write.ioError.message.compress": "无法创建压缩文件。",
+  "@errors.write.ioError.message.compress": {
+    "sourceHash": "bbbaa9e"
+  },
   "errors.write.permissionDenied.title": "无法访问这个位置",
   "@errors.write.permissionDenied.title": {
     "sourceHash": "bc7f0ff"
@@ -1919,6 +1967,10 @@
   "errors.write.permissionDenied.suggestion.systemProtected": "{platform, select, macos {这是 macOS 自己保护的，管理员权限也改不了。它可能被锁定了：在 Finder 里选中它，选取“显示简介”，然后取消勾选“已锁定”。} windows {这是 Windows 自己保护的，光有管理员权限也改不了。系统文件通常属于 Windows，最好别动它们。} other {这是系统自己保护的，管理员权限也改不了。它可能带着一个需要先清除的保护标记。}}",
   "@errors.write.permissionDenied.suggestion.systemProtected": {
     "sourceHash": "b1780bc"
+  },
+  "errors.write.permissionDenied.message.compress": "你没有权限在这里创建压缩文件。",
+  "@errors.write.permissionDenied.message.compress": {
+    "sourceHash": "172c75a"
   },
   "errors.write.permissionDenied.message.sourceCopy": "你没有权限读取这个项目，所以无法拷贝它。",
   "@errors.write.permissionDenied.message.sourceCopy": {
@@ -2424,6 +2476,14 @@
   "@errors.write.fallback.suggestion": {
     "sourceHash": "23de5a9"
   },
+  "errors.write.fallback.title.compress": "无法压缩",
+  "@errors.write.fallback.title.compress": {
+    "sourceHash": "357023b"
+  },
+  "errors.write.fallback.message.compress": "压缩时发生了意外问题。",
+  "@errors.write.fallback.message.compress": {
+    "sourceHash": "5957275"
+  },
   "errors.mutation.notFound": "“{path}”已经不存在了。",
   "@errors.mutation.notFound": {
     "sourceHash": "9c068a2"
@@ -2899,6 +2959,10 @@
   "errors.write.duplicateSourceNames.suggestion.move": "一个一个地移动，或者先给其中一个改名。",
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "sourceHash": "8af755e"
+  },
+  "errors.write.duplicateSourceNames.suggestion.compress": "一个一个地压缩，或者先给其中一个改名。",
+  "@errors.write.duplicateSourceNames.suggestion.compress": {
+    "sourceHash": "b17a5c6"
   },
   "errors.write.landsOnItsOwnArchive.title.copy": "无法把项目拷贝到它所在的压缩文件上",
   "@errors.write.landsOnItsOwnArchive.title.copy": {

@@ -2541,7 +2541,8 @@
       "errors.write.cancelled.message.trash": "The nominalized verb (Das Kopieren wurde abgebrochen.) is the natural German for the copy operation.",
       "settings.advanced.card.fileOperations": "a Settings card TITLE keeps the Dateioperationen heritage",
       "settings.navigationAndFileOps.card.fileOperations": "a Settings card TITLE keeps the Dateioperationen heritage",
-      "settings.network.smbConcurrency.label": "the protocol-level request on the wire: Operationen pro SMB-Verbindung"
+      "settings.network.smbConcurrency.label": "the protocol-level request on the wire: Operationen pro SMB-Verbindung",
+      "errors.write.cancelled.message.compress": "The nominalized verb (Das Komprimieren wurde abgebrochen.) is the natural German for the compress operation."
     },
     "forms": "masculine: diesen Vorgang, er/ihn; queue-row aria Diesen Vorgang anhalten / fortsetzen / abbrechen / auswählen / ausblenden; compounds Vorgangswarteschlange, Vorgangsprotokoll",
     "note": "Anything a user started is a Vorgang, in a tooltip or a Settings description too.",

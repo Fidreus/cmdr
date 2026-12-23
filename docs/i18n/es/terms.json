@@ -690,7 +690,7 @@
   },
   "compress": {
     "chosen": "Comprimir",
-    "accept": ["compri", "compresión"],
+    "accept": ["compri", "compresión", "comprím"],
     "forms": "progress Comprimiendo; result Se comprimió / Se comprimieron; Nivel de compresión",
     "confidence": "high",
     "sources": "macOS Finder (Comprimir, Comprimir ${sources}); Total Commander",

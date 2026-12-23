@@ -371,6 +371,10 @@
   "@errors.write.sourceNotFound.message.trash": {
     "sourceHash": "b9a26b1"
   },
+  "errors.write.sourceNotFound.message.compress": "El archivo o la carpeta que intentaste comprimir ya no existe.",
+  "@errors.write.sourceNotFound.message.compress": {
+    "sourceHash": "aa456b5"
+  },
   "errors.write.sourceAlreadyAtDestination.suggestion": "Abre el destino para comprobar que lo que hay ahí es lo que esperas. Esta vez Cmdr no cambió nada.",
   "@errors.write.sourceAlreadyAtDestination.suggestion": {
     "sourceHash": "a8ebf3d"
@@ -411,6 +415,10 @@
   "@errors.write.cancelled.message.trash": {
     "sourceHash": "0b9d43d"
   },
+  "errors.write.cancelled.message.compress": "Se canceló la operación de compresión.",
+  "@errors.write.cancelled.message.compress": {
+    "sourceHash": "667e375"
+  },
   "errors.write.deviceDisconnected.message.copy": "Se desconectó el dispositivo durante la copia.",
   "@errors.write.deviceDisconnected.message.copy": {
     "sourceHash": "9becb6e"
@@ -426,6 +434,10 @@
   "errors.write.deviceDisconnected.message.trash": "{platform, select, windows {Se desconectó el dispositivo durante el movimiento a la Papelera de reciclaje.} other {Se desconectó el dispositivo durante el movimiento al basurero.}}",
   "@errors.write.deviceDisconnected.message.trash": {
     "sourceHash": "c37240d"
+  },
+  "errors.write.deviceDisconnected.message.compress": "Se desconectó el dispositivo durante la compresión.",
+  "@errors.write.deviceDisconnected.message.compress": {
+    "sourceHash": "40bee4a"
   },
   "errors.write.deviceDisconnected.sided.destination.copy": "{total, plural, one {{volumeName} se desconectó cuando Cmdr ya había copiado ahí {done} de # archivo. Tu original sigue intacto donde estaba, así que no perdiste nada.} many {{volumeName} se desconectó cuando Cmdr ya había copiado ahí {done} de # archivos. Tus originales siguen intactos donde estaban, así que no perdiste nada.} other {{volumeName} se desconectó cuando Cmdr ya había copiado ahí {done} de # archivos. Tus originales siguen intactos donde estaban, así que no perdiste nada.}}",
   "@errors.write.deviceDisconnected.sided.destination.copy": {
@@ -487,6 +499,10 @@
   "@errors.write.readError.message": {
     "sourceHash": "095c2ef"
   },
+  "errors.write.readError.title.compress": "No se pudo comprimir",
+  "@errors.write.readError.title.compress": {
+    "sourceHash": "016474b"
+  },
   "errors.write.writeError.title.copy": "No se pudo copiar",
   "@errors.write.writeError.title.copy": {
     "sourceHash": "5a77ac4"
@@ -506,6 +522,10 @@
   "errors.write.writeError.message": "No se pudo escribir en el destino.",
   "@errors.write.writeError.message": {
     "sourceHash": "15a7a1e"
+  },
+  "errors.write.writeError.title.compress": "No se pudo comprimir",
+  "@errors.write.writeError.title.compress": {
+    "sourceHash": "016474b"
   },
   "errors.write.trashRefused.title": "{platform, select, windows {No se pudo mover a la Papelera de reciclaje} other {No se pudo mover al basurero}}",
   "@errors.write.trashRefused.title": {
@@ -610,6 +630,14 @@
   "errors.write.ioError.message.trash": "{platform, select, windows {No se pudo mover el archivo a la Papelera de reciclaje.} other {No se pudo mover el archivo al basurero.}}",
   "@errors.write.ioError.message.trash": {
     "sourceHash": "d2b612f"
+  },
+  "errors.write.ioError.title.compress": "No se pudo comprimir",
+  "@errors.write.ioError.title.compress": {
+    "sourceHash": "016474b"
+  },
+  "errors.write.ioError.message.compress": "No se pudo crear el archivo comprimido.",
+  "@errors.write.ioError.message.compress": {
+    "sourceHash": "7aba176"
   },
   "errors.write.permissionDenied.title": "No se pudo acceder a esta ubicación",
   "@errors.write.permissionDenied.title": {
@@ -850,6 +878,14 @@
   "errors.write.fallback.message.trash": "{platform, select, windows {Algo salió mal al mover a la Papelera de reciclaje.} other {Algo salió mal al mover al basurero.}}",
   "@errors.write.fallback.message.trash": {
     "sourceHash": "bd69d8e"
+  },
+  "errors.write.fallback.title.compress": "No se pudo comprimir",
+  "@errors.write.fallback.title.compress": {
+    "sourceHash": "016474b"
+  },
+  "errors.write.fallback.message.compress": "Algo salió mal al comprimir.",
+  "@errors.write.fallback.message.compress": {
+    "sourceHash": "609557d"
   },
   "errors.mutation.parentNotWritable": "{platform, select, macos {Cmdr no puede escribir en “{path}”. Revisa los permisos de la carpeta en el Finder.} windows {Cmdr no puede escribir en “{path}”. Revisa los permisos de la carpeta en el Explorador de archivos.} other {Cmdr no puede escribir en “{path}”. Revisa los permisos de la carpeta en tu administrador de archivos.}}",
   "@errors.mutation.parentNotWritable": {

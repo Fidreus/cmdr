@@ -2407,7 +2407,8 @@
       "errors.write.cancelled.message.copy": "French names the action noun directly (La copie a été annulée); l'opération de copie would only pad it.",
       "errors.write.cancelled.message.delete": "French names the action noun directly (La suppression a été annulée).",
       "errors.write.cancelled.message.move": "French names the action noun directly (Le déplacement a été annulé).",
-      "errors.write.cancelled.message.trash": "French names the action noun directly (Le placement dans la corbeille a été annulé)."
+      "errors.write.cancelled.message.trash": "French names the action noun directly (Le placement dans la corbeille a été annulé).",
+      "errors.write.cancelled.message.compress": "French names the action noun directly (La compression a été annulée)."
     },
     "forms": "feminine (cette opération, Retrouvez-la); per-row aria family: Mettre cette opération en pause / Reprendre / Annuler / Sélectionner / Ignorer cette opération",
     "sources": "macOS Finder NE82 (« … une autre opération, telle que le déplacement ou la copie … »); MS terminology FRA"
