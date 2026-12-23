@@ -199,8 +199,8 @@ loopback PAC server, 2026-11-19). reqwest's closure is synchronous, so `OsPac::e
    passes, then invalidates the source so the callback can't fire into a dead frame; on Windows it waits for the
    resolver's callback at most `TIMEOUT`, then closes the resolver, which cancels it (a PAC server that accepts and
    stalls costs that budget and no more). The asking thread waits on a channel for at most `TIMEOUT` + 1 s.
-4. Caches the answer for 5 minutes, or a failure for 30 seconds (a dead PAC host costs one timeout per host per half
-   minute), capped at 256 entries.
+4. Caches the answer for 5 minutes, or a failure or refusal for 30 seconds (a dead PAC host costs one timeout per host
+   per half minute), capped at 256 entries.
 
 A thread per miss, not a long-lived run-loop thread: misses are rare (one per host per five minutes), and a fresh thread
 needs no cross-thread wakeup source and holds nothing while idle.
