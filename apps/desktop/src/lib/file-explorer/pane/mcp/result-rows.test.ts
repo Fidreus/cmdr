@@ -32,7 +32,7 @@ function setup(selected: number[] = []) {
     trailingRowIndexNamed: () => null,
     getRowState: () => ({ unsettledBy: () => ['noListing'] }),
     getSelectedIndices: () => selected,
-    clearOperationSnapshot: () => null,
+    releaseSelectionFromOperation: () => null,
     syncStateToMcpNow: () => Promise.resolve(true),
     setSelectedIndices,
     setCursorIndex,

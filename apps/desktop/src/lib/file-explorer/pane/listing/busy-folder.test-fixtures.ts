@@ -144,7 +144,7 @@ export function createBusyFolder(options: {
       getEffectiveTotalCount: () => paneRows.length + offset,
       getRowState: () => rowState,
       getSelectedIndices: () => [...selected],
-      clearOperationSnapshot: () => null,
+      releaseSelectionFromOperation: () => null,
       selectAll: () => {
         rowState.invalidateWork()
         selected = paneRows.map((_name, row) => row + offset)

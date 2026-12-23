@@ -584,10 +584,11 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
    *
    * ❗ The tool's selection takes over from an operation still running from this pane: its snapshot
    * goes, or the next diff would select the operation's files again after the tool said OK, and
-   * canceling a ⌘A operation would select everything.
+   * canceling a ⌘A operation would select everything. Its end leaves the selection alone too, or a
+   * `delete` after it would fall back to the cursor's file, which nobody named.
    */
   function selectRows(paneRef: FilePaneAPI, rows: number[], mode: McpSelectMode): void {
-    paneRef.clearOperationSnapshot()
+    paneRef.releaseSelectionFromOperation()
     if (mode === 'replace') {
       paneRef.setSelectedIndices(rows)
       return
@@ -650,7 +651,7 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
       // Select all, awaited so the sync below carries it
       await selectEverything(paneRef, pane, deadline)
       // As `selectRows` does, once there's a new selection to keep.
-      paneRef.clearOperationSnapshot()
+      paneRef.releaseSelectionFromOperation()
     } else {
       const rows = fileRowsInRange(paneRef, start, count)
       if (rows.length === 0) {

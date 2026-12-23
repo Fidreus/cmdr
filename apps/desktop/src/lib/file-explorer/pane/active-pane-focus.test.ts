@@ -107,6 +107,8 @@ describe('who moved the panes', () => {
     const setCursorIndex = vi.fn(() => Promise.resolve())
     const pane = {
       whenLoadSettles: () => Promise.resolve(),
+      getRowState: () => ({ unsettledBy: () => [] }),
+      setPendingCursorName: () => {},
       isInNetworkView: () => false,
       getCursorRowCount: () => 3,
       setCursorIndex,

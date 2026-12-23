@@ -126,7 +126,7 @@ function buildPaneRef(
     toggleSelectionAndMoveDownAtCursor: vi.fn(),
     selectRange: vi.fn(),
     setSelectedIndices: vi.fn(),
-    clearOperationSnapshot: vi.fn(() => null),
+    releaseSelectionFromOperation: vi.fn(() => null),
     applyIndices: vi.fn(),
     setCursorIndex: vi.fn(() => Promise.resolve()),
     trailingRowIndexNamed: vi.fn((): number | null => null),
@@ -286,7 +286,7 @@ describe('a tool selecting in a pane whose operation still runs', () => {
     findFileIndicesSpy.mockResolvedValue({ 'a.txt': 2 })
     const ref = buildPaneRef()
     await select(create(buildAccess({ paneRefs: { left: ref } })))
-    expect(ref.clearOperationSnapshot).toHaveBeenCalledOnce()
+    expect(ref.releaseSelectionFromOperation).toHaveBeenCalledOnce()
   })
 
   it('leaves the operation its selection when the tool selects nothing after all', async () => {
@@ -294,7 +294,7 @@ describe('a tool selecting in a pane whose operation still runs', () => {
     const ref = buildPaneRef()
     const cmds = create(buildAccess({ paneRefs: { left: ref } }))
     await expect(cmds.handleMcpSelectNames('left', ['gone.txt'], 'replace')).rejects.toThrow()
-    expect(ref.clearOperationSnapshot).not.toHaveBeenCalled()
+    expect(ref.releaseSelectionFromOperation).not.toHaveBeenCalled()
   })
 })
 

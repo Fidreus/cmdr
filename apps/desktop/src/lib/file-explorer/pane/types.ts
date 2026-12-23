@@ -1,3 +1,4 @@
+import type { OperationHold } from './file-operations/operation-hold.svelte'
 import type { FileEntry, NetworkHost } from '../types'
 import type { DragAutoScrollFrameResult, DragAutoScrollPointer } from '../drag/drag-auto-scroll'
 import type { Initiator, ListingIndexSizesChanged, Location } from '#lib/tauri-commands/index.js'
@@ -362,7 +363,10 @@ export interface FilePaneAPI {
   /** Cursor index inside the entries-snapshot returned by `getEntriesSnapshot()`. */
   getEntriesCursorIndex(): number
   snapshotSelectionForOperation(): Promise<void>
-  clearOperationSnapshot(): string[] | 'all' | null
+  /** The operation ended; answers what it held of the selection. */
+  clearOperationSnapshot(): OperationHold
+  /** A tool selects here: a running operation no longer restores or clears this selection. */
+  releaseSelectionFromOperation(): void
 
   isRenaming(): boolean
   /** The MCP `dialog_confirm`: commits the open editor, under `name` when given. */

@@ -86,6 +86,7 @@
     import { createPaneMcpSync, paneListingOf } from './mcp/pane-mcp-sync.svelte'
     import { initListingDiffSync } from './listing/listing-diff-sync.svelte'
     import { createPaneRowState } from './listing/pane-row-state'
+    import { createOperationHold, type OperationHold } from './file-operations/operation-hold.svelte'
     import { toBackendSelection, toFrontendSelection } from '../selection/backend-selection'
     import { createRenameState } from '../rename/rename-state.svelte'
     import { type ListingDirectorySortMode } from '#lib/settings/index.js'
@@ -348,14 +349,14 @@
 
     // Operation snapshot: tracks which files were selected when an operation started,
     // so the diff handler can adjust selection as files disappear.
-    let operationSelectedNames = $state<string[] | 'all' | null>(null)
+    const operationHold = createOperationHold({ invalidateWork: () => { rowState.invalidateWork() } })
     const rowState = createPaneRowState({ getListingId: () => listingId, getLoading: () => loading,
-        getOperationActive: () => operationSelectedNames !== null || renameFlow.pendingCursorName !== null,
+        getOperationActive: () => operationHold.names !== null || renameFlow.pendingCursorName !== null,
         getIncludeHidden: () => includeHidden, onReconfigure: () => { renameFlow.pendingCursorName = null } })
     // The outside conditions `rowState.isReady` reads live here as `$state`, so a change to any
     // of them may settle the rows: tell row-state, which answers whoever waits (`whenReady`).
     $effect(() => {
-        dependOn(loading, listingId, operationSelectedNames, renameFlow.pendingCursorName, includeHidden)
+        dependOn(loading, listingId, operationHold.names, renameFlow.pendingCursorName, includeHidden)
         rowState.recheck()
     })
 
@@ -454,7 +455,7 @@
         getListingId: () => listingId,
         setListingId: (id) => {
             rowState.reset()
-            operationSelectedNames = null
+            operationHold.drop()
             listingId = id
             // Set as a listing starts or is adopted, both after the pane's volume moved.
             listingVolumeId = id ? volumeId : ''
@@ -1348,21 +1349,24 @@
 
     /** Snapshots the current selection as filenames for diff-driven adjustment during operations. */
     export async function snapshotSelectionForOperation(): Promise<void> {
+        operationHold.begin()
         const token = rowState.capture()
         const endWork = rowState.beginAsyncWork()
         try {
             const names = await fetchSelectedNames({ listingId, includeHidden, hasParent, expectedSequence: token.sequence,
                 isAllSelected: selection.isAllSelected(hasParent, effectiveTotalCount), selectedIndices: selection.getSelectedIndices() })
-            if (rowState.matches(token)) operationSelectedNames = names
+            if (rowState.matches(token)) operationHold.fill(names)
         } finally { endWork() }
     }
 
-    /** Clears the operation snapshot and invalidates in-flight findFileIndices callbacks. Returns the previous value. */
-    export function clearOperationSnapshot(): string[] | 'all' | null {
-        const prev = operationSelectedNames
-        operationSelectedNames = null
-        rowState.invalidateWork()
-        return prev
+    /** The operation ended: drops its hold on the selection and answers what it was (`operation-hold.svelte.ts`). */
+    export function clearOperationSnapshot(): OperationHold {
+        return operationHold.end()
+    }
+
+    /** A tool selects here: the selection stops being a running operation's to restore or clear. */
+    export function releaseSelectionFromOperation(): void {
+        operationHold.release()
     }
 
     // ==== Rename flow (logic in rename-flow.svelte.ts) ====
@@ -2174,7 +2178,7 @@
         },
         getVolumePath: () => volumePath,
         getVolumeId: () => volumeId,
-        getOperationSelectedNames: () => operationSelectedNames,
+        getOperationSelectedNames: () => operationHold.names,
         setTotalCount: (count: number) => {
             totalCount = count
         },

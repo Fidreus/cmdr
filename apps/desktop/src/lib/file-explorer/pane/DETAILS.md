@@ -2527,8 +2527,10 @@ is worded per mode and promises no more than that.
   selection and cursor it was sent and undoes whatever was written before it. It answers the deadline for the write,
   inside the tool's 5 s round trip: a write after that would change the selection once the agent had already heard it
   didn't work. Out of time is the typed refusal `rowsUnsettled`.
-- **A tool's `select` ends the running operation's hold on that pane's selection** (`clearOperationSnapshot`). Otherwise
-  the next diff selects the operation's files again after the tool said OK.
+- **A tool's `select` ends the running operation's hold on that pane's selection** (`operation-hold.svelte.ts`).
+  Otherwise the next diff selects the operation's files again after the tool said OK. When the operation ends it finds
+  `released` and neither clears nor restores the selection: clearing it left `delete`, `compress`, `change_attributes`,
+  and `multi_rename` with the cursor's file, which nobody named.
 - **A `changed` refusal waits, it doesn't refuse.** In a busy folder (a download running) the watcher fires every few
   hundred ms, and refusing outright turned about a quarter of presses into a toast. `readPressedRows` retries every
   `PRESS_RETRY_MS` (100 ms) within `ROW_SETTLE_BUDGET_MS` (3 s), and only the budget running out shows the
