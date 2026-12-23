@@ -767,6 +767,18 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
+  "errors.listing.archiveTooLarge.title": "Цей архів завеликий для перегляду",
+  "@errors.listing.archiveTooLarge.title": {
+    "sourceHash": "78a6e82"
+  },
+  "errors.listing.archiveTooLarge.explanation": "У ньому так багато елементів або для його читання потрібно так багато памʼяті, що Cmdr зупинився, щоб не сповільнити ваш компʼютер. Із самим архівом, можливо, усе гаразд.",
+  "@errors.listing.archiveTooLarge.explanation": {
+    "sourceHash": "e8fb298"
+  },
+  "errors.listing.archiveTooLarge.suggestion": "Спробуйте відкрити його в іншій програмі або розпакуйте в папку й перегляньте її.",
+  "@errors.listing.archiveTooLarge.suggestion": {
+    "sourceHash": "f99fac9"
+  },
   "errors.listing.nestedArchive.title": "Цей архів вкладено надто глибоко",
   "@errors.listing.nestedArchive.title": {
     "sourceHash": "559e562"
@@ -2532,6 +2544,10 @@
   "errors.volume.archiveDamaged": "Цей архів пошкоджено, тому Cmdr не може прочитати його вміст. Спробуйте нову копію архіву.",
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
+  },
+  "errors.volume.archiveTooLarge": "Цей архів завеликий, тому Cmdr не може його прочитати. Спробуйте розпакувати його іншою програмою.",
+  "@errors.volume.archiveTooLarge": {
+    "sourceHash": "829eac6"
   },
   "errors.volume.nestedArchive": "Архів «{path}» вкладено в забагато архівів, тому Cmdr не може його відкрити.",
   "@errors.volume.nestedArchive": {

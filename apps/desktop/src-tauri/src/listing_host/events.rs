@@ -487,6 +487,10 @@ impl<W: ListingWire, E: ListingEndEffects> TauriListingEvents<W, E> {
             archive_needs_password_listing_error(container, wrong_attempt)
         } else if reads_as_unreadable_archive(&e, || targets_archive_file(path)) {
             archive_unreadable_listing_error()
+        } else if matches!(e, VolumeError::ArchiveTooLarge(_)) {
+            // The archive's own size: no cloud provider's advice (sync, sign in)
+            // helps, so it keeps its own suggestion.
+            listing_error_at(&e, path)
         } else {
             let mut generic = listing_error_at(&e, path);
             enrich_with_provider_at(&mut generic, path);

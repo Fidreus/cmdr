@@ -381,6 +381,14 @@ async fn open_read_stream_decompresses_an_entry_end_to_end() {
     assert_eq!(stream.bytes_read(), content.len() as u64);
 }
 
+/// An archive past one of our limits says so, ❌ never that it's damaged or not
+/// supported: it may be fine, and another app may open it.
+#[test]
+fn an_archive_past_a_limit_is_typed_too_large() {
+    let mapped = to_volume_error(ArchiveError::TooLarge("its paths exceed the limit".into()));
+    assert!(matches!(mapped, VolumeError::ArchiveTooLarge(_)), "got {mapped:?}");
+}
+
 /// An entry whose compressed bytes don't decode reaches a copy as a typed
 /// `ArchiveDamaged`, ❌ never a generic `IoError` that offers a Retry and
 /// auto-sends an error report (cmdr-reports#142).

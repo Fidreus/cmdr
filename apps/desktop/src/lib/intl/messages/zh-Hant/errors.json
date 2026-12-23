@@ -767,6 +767,18 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
+  "errors.listing.archiveTooLarge.title": "這個封存檔太大，無法瀏覽",
+  "@errors.listing.archiveTooLarge.title": {
+    "sourceHash": "78a6e82"
+  },
+  "errors.listing.archiveTooLarge.explanation": "它包含的項目太多，或是讀取時需要的記憶體太多，所以 Cmdr 在拖慢你的電腦之前就停了下來。封存檔本身可能沒有問題。",
+  "@errors.listing.archiveTooLarge.explanation": {
+    "sourceHash": "e8fb298"
+  },
+  "errors.listing.archiveTooLarge.suggestion": "試試用別的 App 開啟它，或把它解壓縮到一個資料夾，再瀏覽那個資料夾。",
+  "@errors.listing.archiveTooLarge.suggestion": {
+    "sourceHash": "f99fac9"
+  },
   "errors.listing.nestedArchive.title": "這個封存檔的巢狀層級太深",
   "@errors.listing.nestedArchive.title": {
     "sourceHash": "559e562"
@@ -2532,6 +2544,10 @@
   "errors.volume.archiveDamaged": "這個封存檔已損壞，所以 Cmdr 讀不到裡面的內容。試試換一份新的。",
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
+  },
+  "errors.volume.archiveTooLarge": "這個封存檔太大，Cmdr 無法讀取。試試用別的 App 解壓縮它。",
+  "@errors.volume.archiveTooLarge": {
+    "sourceHash": "829eac6"
   },
   "errors.volume.nestedArchive": "「{path}」包在太多層封存檔裡，Cmdr 無法開啟。",
   "@errors.volume.nestedArchive": {

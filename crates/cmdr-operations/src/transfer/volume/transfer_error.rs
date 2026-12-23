@@ -517,6 +517,11 @@ pub(crate) fn map_volume_error(context_path: &str, role: PathRole, e: VolumeErro
             path,
             message: "An archive inside an archive is too large to unpack".into(),
         },
+        // The source archive is past what Cmdr spends on reading one.
+        VolumeError::ArchiveTooLarge(message) => WriteOperationError::IoError {
+            path: context_path.to_string(),
+            message,
+        },
         // A multi-part archive's later part isn't there: typed, naming the part,
         // so the dialog says which one to bring back.
         VolumeError::MissingArchivePart(part) => WriteOperationError::ArchiveMissingPart {

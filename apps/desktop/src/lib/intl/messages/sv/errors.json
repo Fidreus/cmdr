@@ -767,6 +767,18 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
+  "errors.listing.archiveTooLarge.title": "Det här arkivet är för stort för att bläddra i",
+  "@errors.listing.archiveTooLarge.title": {
+    "sourceHash": "78a6e82"
+  },
+  "errors.listing.archiveTooLarge.explanation": "Det innehåller så många objekt, eller kräver så mycket minne att läsa, att Cmdr stannade innan din dator hann bli långsammare. Själva arkivet kan vara helt i sin ordning.",
+  "@errors.listing.archiveTooLarge.explanation": {
+    "sourceHash": "e8fb298"
+  },
+  "errors.listing.archiveTooLarge.suggestion": "Försök öppna det i en annan app, eller extrahera det till en mapp och bläddra i den.",
+  "@errors.listing.archiveTooLarge.suggestion": {
+    "sourceHash": "f99fac9"
+  },
   "errors.listing.nestedArchive.title": "Det här arkivet ligger för djupt i andra arkiv",
   "@errors.listing.nestedArchive.title": {
     "sourceHash": "559e562"
@@ -2532,6 +2544,10 @@
   "errors.volume.archiveDamaged": "Det här arkivet är skadat, så Cmdr kan inte läsa innehållet. Prova med en ny kopia.",
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
+  },
+  "errors.volume.archiveTooLarge": "Det här arkivet är för stort, så Cmdr kan inte läsa det. Prova att extrahera det med en annan app.",
+  "@errors.volume.archiveTooLarge": {
+    "sourceHash": "829eac6"
   },
   "errors.volume.nestedArchive": "Arkivet ”{path}” ligger i för många andra arkiv för att Cmdr ska kunna öppna det.",
   "@errors.volume.nestedArchive": {

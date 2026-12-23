@@ -16871,6 +16871,11 @@ export type ListingErrorReason =
    */
   | { reason: 'archiveUnreadable' }
   /**
+   *  `VolumeError::ArchiveTooLarge`: the archive is past what Cmdr spends on one,
+   *  and may be perfectly fine. No retry hint: it meets the same limit again.
+   */
+  | { reason: 'archiveTooLarge' }
+  /**
    *  Listing needs a password: a HEADER-encrypted archive (a `-mhe=on` 7z)
    *  whose metadata is itself encrypted, or a locked restic repo. The FE
    *  renders the password prompt over a fallback pane worded by `container`;
@@ -30863,6 +30868,17 @@ export type VolumeError =
    *  the same bytes again decodes them the same way (cmdr-reports#142).
    */
   | { type: 'archiveDamaged'; data: string }
+  /**
+   *  Reading the archive would take more memory than Cmdr spends on one: too many
+   *  items, paths that add up to too much, or a decoder that needs too large a
+   *  window. Carries which limit it met, for the technical-details panel and the
+   *  log.
+   *
+   *  The archive may be perfectly fine, so ❌ never
+   *  [`ArchiveDamaged`](Self::ArchiveDamaged), which sends someone after a fresh
+   *  copy of it. ❌ Never a transport fault: the same archive meets the same limit.
+   */
+  | { type: 'archiveTooLarge'; data: string }
   /**
    *  The destination can't hold this name, whatever it's asked to do with it.
    *

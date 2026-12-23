@@ -767,6 +767,18 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
+  "errors.listing.archiveTooLarge.title": "Tento archiv je příliš velký na procházení",
+  "@errors.listing.archiveTooLarge.title": {
+    "sourceHash": "78a6e82"
+  },
+  "errors.listing.archiveTooLarge.explanation": "Obsahuje tolik položek nebo jeho čtení zabere tolik paměti, že se Cmdr zastavil dřív, než by mohl zpomalit váš počítač. Samotný archiv může být v pořádku.",
+  "@errors.listing.archiveTooLarge.explanation": {
+    "sourceHash": "e8fb298"
+  },
+  "errors.listing.archiveTooLarge.suggestion": "Zkuste ho otevřít v jiné aplikaci, nebo ho rozbalte do složky a procházejte její obsah.",
+  "@errors.listing.archiveTooLarge.suggestion": {
+    "sourceHash": "f99fac9"
+  },
   "errors.listing.nestedArchive.title": "Tento archiv je vnořený příliš hluboko",
   "@errors.listing.nestedArchive.title": {
     "sourceHash": "559e562"
@@ -2532,6 +2544,10 @@
   "errors.volume.archiveDamaged": "Tento archiv je poškozený, takže Cmdr nedokáže přečíst jeho obsah. Zkuste to s novou kopií.",
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
+  },
+  "errors.volume.archiveTooLarge": "Tento archiv je příliš velký, takže ho Cmdr nedokáže přečíst. Zkuste ho rozbalit v jiné aplikaci.",
+  "@errors.volume.archiveTooLarge": {
+    "sourceHash": "829eac6"
   },
   "errors.volume.nestedArchive": "Archiv „{path}“ je vnořený v příliš mnoha archivech, takže ho Cmdr nemůže otevřít.",
   "@errors.volume.nestedArchive": {

@@ -339,6 +339,15 @@ fn classify(err: &VolumeError, path_display: String, native: &dyn Fn() -> Option
             raw_detail: raw,
             ..archive_unreadable_listing_error()
         },
+        // Past what Cmdr spends on one archive: another app may well open it.
+        VolumeError::ArchiveTooLarge(_) => ListingError {
+            category: ErrorCategory::NeedsAction,
+            reason: ListingErrorReason::ArchiveTooLarge,
+            provider: None,
+            action_kind: None,
+            retry_hint: false,
+            raw_detail: raw,
+        },
         VolumeError::IoError {
             raw_os_error: Some(errno),
             ..

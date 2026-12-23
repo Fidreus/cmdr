@@ -767,6 +767,18 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
+  "errors.listing.archiveTooLarge.title": "这个压缩文件太大，无法浏览",
+  "@errors.listing.archiveTooLarge.title": {
+    "sourceHash": "78a6e82"
+  },
+  "errors.listing.archiveTooLarge.explanation": "它包含的项目太多，或者读取时需要的内存太多，所以 Cmdr 在拖慢你的电脑之前就停止了读取。压缩文件本身可能没有问题。",
+  "@errors.listing.archiveTooLarge.explanation": {
+    "sourceHash": "e8fb298"
+  },
+  "errors.listing.archiveTooLarge.suggestion": "可以试试用其他应用打开它，或者把它解压到一个文件夹，再浏览那个文件夹。",
+  "@errors.listing.archiveTooLarge.suggestion": {
+    "sourceHash": "f99fac9"
+  },
   "errors.listing.nestedArchive.title": "这个压缩文件嵌套得太深",
   "@errors.listing.nestedArchive.title": {
     "sourceHash": "559e562"
@@ -2531,6 +2543,10 @@
   "errors.volume.archiveDamaged": "这个压缩文件已损坏，所以 Cmdr 读不到里面的内容。试试换一份新的副本。",
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
+  },
+  "errors.volume.archiveTooLarge": "这个压缩文件太大，Cmdr 无法读取。可以试试用其他应用解压它。",
+  "@errors.volume.archiveTooLarge": {
+    "sourceHash": "829eac6"
   },
   "errors.volume.nestedArchive": "“{path}”嵌套在太多层压缩文件里，Cmdr 无法打开。",
   "@errors.volume.nestedArchive": {

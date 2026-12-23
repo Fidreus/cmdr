@@ -263,6 +263,10 @@
   "@errors.listing.archiveUnreadable.explanation": {
     "sourceHash": "0be940f"
   },
+  "errors.listing.archiveTooLarge.explanation": "Contiene tantos elementos, o leerlo requiere tanta memoria, que Cmdr se detuvo antes de ralentizar tu computadora. Puede que el archivo comprimido esté en perfecto estado.",
+  "@errors.listing.archiveTooLarge.explanation": {
+    "sourceHash": "186fea9"
+  },
   "errors.listing.archiveNeedsPassword.suggestion": "Ingresa la contraseña para explorarlo.",
   "@errors.listing.archiveNeedsPassword.suggestion": {
     "sourceHash": "22192a3"

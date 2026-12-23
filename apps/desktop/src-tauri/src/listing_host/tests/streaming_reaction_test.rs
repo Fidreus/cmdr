@@ -843,6 +843,32 @@ async fn a_damaged_archive_reads_as_unreadable() {
     assert_eq!(ended.analytics, [Some("serious".to_string())]);
 }
 
+/// An archive past what Cmdr spends on one says so, and its own way out stays, even
+/// in a cloud folder: the provider's advice (sync, sign in) can't make it smaller.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_archive_too_large_to_browse_says_so_and_blames_no_cloud_provider() {
+    let path = cloud_path("backup.7z");
+    let volume = refused_with(
+        "reaction-archive-too-large",
+        VolumeError::ArchiveTooLarge("its paths exceed the limit".into()),
+    );
+
+    let ended = run_listing(&volume, &path, as_is).await;
+
+    assert!(
+        matches!(
+            ended.errors.as_slice(),
+            [Some(ListingError {
+                reason: ListingErrorReason::ArchiveTooLarge,
+                provider: None,
+                ..
+            })]
+        ),
+        "{:?}",
+        ended.errors
+    );
+}
+
 /// getcmdr/cmdr#1934: a zip whose read FAILED (a OneDrive stub's first read) read as
 /// "this archive can't be opened", with no Retry. A read fault on a real archive
 /// file takes the generic path now, where its errno decides.

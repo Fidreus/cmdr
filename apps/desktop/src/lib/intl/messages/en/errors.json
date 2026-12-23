@@ -1163,6 +1163,24 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
+  "errors.listing.archiveTooLarge.title": "This archive is too large to browse",
+  "errors.listing.archiveTooLarge.explanation": "It holds so many items, or takes so much memory to read, that Cmdr stopped before it could slow your computer down. The archive itself may be fine.",
+  "errors.listing.archiveTooLarge.suggestion": "Try opening it with another app, or unpack it to a folder and browse that.",
+  "@errors.listing.archiveTooLarge.title": {
+    "description": "Title of the listing error panel when someone opens an archive (like a .zip, .7z, or .tar.gz) that is past the limits Cmdr sets on one archive: too many items inside, or too much memory needed to read it. “Browse” = open it like a folder and look around inside. Plain text.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "@errors.listing.archiveTooLarge.explanation": {
+    "description": "Body of the listing error panel for an archive past Cmdr’s own limits. Markdown. It has two jobs: say why Cmdr stopped (the item count or the memory it needs), and say that the archive may not be damaged, so nobody goes looking for a fresh copy. The panel shows the file’s path right under the title, so this text doesn’t repeat it. \"Cmdr\" is the app name; do NOT translate.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "@errors.listing.archiveTooLarge.suggestion": {
+    "description": "Recovery suggestion for an archive too large for Cmdr to browse: another app may open it, or the person can unpack (extract) it with one and browse the resulting folder in Cmdr. Markdown.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "errors.listing.nestedArchive.title": "This archive is nested too deeply",
   "errors.listing.nestedArchive.explanation": "This file is packed inside several other archives. Cmdr opens archives up to four levels deep, and this one is further in.",
   "errors.listing.nestedArchive.suggestion": "Copy it out of this archive to a folder, then open the copy.",
@@ -3963,6 +3981,12 @@
   "errors.volume.archiveDamaged": "This archive is damaged, so Cmdr can’t read what’s inside. Try a fresh copy of it.",
   "@errors.volume.archiveDamaged": {
     "description": "Shown when a file operation reads from an archive (like a .zip) whose data is damaged: its contents don’t unpack, often because a download was cut short. Reading it again gives the same result, so the fix is getting a new copy of the archive (downloading it again, or asking whoever sent it). Inline one-line message or a brief toast. Plain text, one or two short sentences, no markdown. \"Cmdr\" is the app name; do NOT translate. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
+    "screenshot": "mkdir-confirmation-too-long.png",
+    "screenshotNote": "This one is NOT the error panel. Your string is the single red line under the name field in the Rename / New folder / New file box, exactly where the validation message sits in this screenshot (which shows a DIFFERENT message). One sentence, plain text, no markdown, and it has to fit a narrow dialog."
+  },
+  "errors.volume.archiveTooLarge": "This archive is too large for Cmdr to read. Try unpacking it with another app.",
+  "@errors.volume.archiveTooLarge": {
+    "description": "Shown when a file operation reads from an archive (like a .zip or .7z) that is past the limits Cmdr sets on one archive: too many items inside, or too much memory needed to read it. The archive may be perfectly fine, so don’t suggest it’s damaged. Inline one-line message or a brief toast. Plain text, one or two short sentences, no markdown. \"Cmdr\" is the app name; do NOT translate. Cmdr never uses the words \"error\" or \"failed\" in messages people read.",
     "screenshot": "mkdir-confirmation-too-long.png",
     "screenshotNote": "This one is NOT the error panel. Your string is the single red line under the name field in the Rename / New folder / New file box, exactly where the validation message sits in this screenshot (which shows a DIFFERENT message). One sentence, plain text, no markdown, and it has to fit a narrow dialog."
   },

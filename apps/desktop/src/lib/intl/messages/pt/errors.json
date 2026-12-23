@@ -767,6 +767,18 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
+  "errors.listing.archiveTooLarge.title": "Este arquivo compactado é muito grande para navegar",
+  "@errors.listing.archiveTooLarge.title": {
+    "sourceHash": "78a6e82"
+  },
+  "errors.listing.archiveTooLarge.explanation": "Ele tem tantos itens, ou precisa de tanta memória para ser lido, que o Cmdr parou antes que isso deixasse seu computador mais lento. O arquivo compactado em si pode estar em perfeito estado.",
+  "@errors.listing.archiveTooLarge.explanation": {
+    "sourceHash": "e8fb298"
+  },
+  "errors.listing.archiveTooLarge.suggestion": "Tente abri-lo com outro aplicativo ou extraia-o para uma pasta e navegue nela.",
+  "@errors.listing.archiveTooLarge.suggestion": {
+    "sourceHash": "f99fac9"
+  },
   "errors.listing.nestedArchive.title": "Este arquivo compactado está aninhado em níveis demais",
   "@errors.listing.nestedArchive.title": {
     "sourceHash": "559e562"
@@ -2532,6 +2544,10 @@
   "errors.volume.archiveDamaged": "Este arquivo compactado está danificado, então o Cmdr não consegue ler o que há dentro dele. Tente com uma cópia nova.",
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
+  },
+  "errors.volume.archiveTooLarge": "Este arquivo compactado é muito grande para o Cmdr ler. Tente extraí-lo com outro aplicativo.",
+  "@errors.volume.archiveTooLarge": {
+    "sourceHash": "829eac6"
   },
   "errors.volume.nestedArchive": "“{path}” está dentro de arquivos compactados demais para o Cmdr abrir.",
   "@errors.volume.nestedArchive": {

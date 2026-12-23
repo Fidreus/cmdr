@@ -82,6 +82,7 @@ impl VolumeError {
             | Self::NestedArchiveTooLarge { .. } // the same bytes need the same room
             | Self::MissingArchivePart(_) // gone until someone puts the part back
             | Self::ArchiveDamaged(_) // the same bytes decode the same way
+            | Self::ArchiveTooLarge(_) // the same archive meets the same limit
             | Self::InvalidName(_) // the destination can't hold this name
             | Self::DeletePending(_)
             | Self::FileInUse(_) // another handle keeps it out until someone closes it

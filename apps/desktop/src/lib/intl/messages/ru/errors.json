@@ -767,6 +767,18 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
+  "errors.listing.archiveTooLarge.title": "Этот архив слишком большой для просмотра",
+  "@errors.listing.archiveTooLarge.title": {
+    "sourceHash": "78a6e82"
+  },
+  "errors.listing.archiveTooLarge.explanation": "В нем так много объектов или для его чтения нужно так много памяти, что Cmdr остановился, чтобы не замедлить ваш компьютер. С самим архивом, возможно, все в порядке.",
+  "@errors.listing.archiveTooLarge.explanation": {
+    "sourceHash": "e8fb298"
+  },
+  "errors.listing.archiveTooLarge.suggestion": "Попробуйте открыть его другим приложением или распакуйте в папку и просматривайте ее.",
+  "@errors.listing.archiveTooLarge.suggestion": {
+    "sourceHash": "f99fac9"
+  },
   "errors.listing.nestedArchive.title": "Этот архив вложен слишком глубоко",
   "@errors.listing.nestedArchive.title": {
     "sourceHash": "559e562"
@@ -2532,6 +2544,10 @@
   "errors.volume.archiveDamaged": "Этот архив поврежден, поэтому Cmdr не может прочитать его содержимое. Попробуйте новую копию архива.",
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
+  },
+  "errors.volume.archiveTooLarge": "Этот архив слишком большой, поэтому Cmdr не может его прочитать. Попробуйте распаковать его другим приложением.",
+  "@errors.volume.archiveTooLarge": {
+    "sourceHash": "829eac6"
   },
   "errors.volume.nestedArchive": "Архив «{path}» вложен в слишком много других архивов, поэтому Cmdr не может его открыть.",
   "@errors.volume.nestedArchive": {

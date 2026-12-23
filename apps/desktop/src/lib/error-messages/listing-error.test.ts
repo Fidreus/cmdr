@@ -163,6 +163,19 @@ describe('renderListingError', () => {
   })
 })
 
+describe('an archive past what Cmdr spends on one', () => {
+  it('says it is too large and may be fine, never that it is damaged', () => {
+    const message = getListingErrorMessage({ reason: 'archiveTooLarge' })
+    expect(message.title).toContain('too large')
+    expect(message.message).toContain('may be fine')
+    expect(`${message.title} ${message.message} ${message.suggestion}`).not.toMatch(/damaged|fresh copy/)
+  })
+
+  it('offers no error report: it is a known limit', () => {
+    expect(offersErrorReport('archiveTooLarge')).toBe(false)
+  })
+})
+
 describe('an archive inside an archive', () => {
   it('says it is nested too deeply, without a second copy of the path the pane already shows', () => {
     const message = getListingErrorMessage({ reason: 'nestedArchive', path: '/data/a.zip/b.zip/c.zip/d.zip/e.tar.gz' })

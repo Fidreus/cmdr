@@ -767,6 +767,18 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
+  "errors.listing.archiveTooLarge.title": "Ez az archívum túl nagy a böngészéshez",
+  "@errors.listing.archiveTooLarge.title": {
+    "sourceHash": "78a6e82"
+  },
+  "errors.listing.archiveTooLarge.explanation": "Annyi elem van benne, vagy annyi memória kell az olvasásához, hogy a Cmdr leállt, mielőtt lelassíthatta volna a számítógépedet. Maga az archívum ettől még rendben lehet.",
+  "@errors.listing.archiveTooLarge.explanation": {
+    "sourceHash": "e8fb298"
+  },
+  "errors.listing.archiveTooLarge.suggestion": "Próbáld megnyitni egy másik appban, vagy csomagold ki egy mappába, és böngészd azt.",
+  "@errors.listing.archiveTooLarge.suggestion": {
+    "sourceHash": "f99fac9"
+  },
   "errors.listing.nestedArchive.title": "Ez az archívum túl mélyen van beágyazva",
   "@errors.listing.nestedArchive.title": {
     "sourceHash": "559e562"
@@ -2532,6 +2544,10 @@
   "errors.volume.archiveDamaged": "Ez az archívum sérült, ezért a Cmdr nem tudja elolvasni a tartalmát. Próbálkozz egy friss másolattal.",
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
+  },
+  "errors.volume.archiveTooLarge": "Ez az archívum túl nagy, ezért a Cmdr nem tudja elolvasni. Próbáld kicsomagolni egy másik appal.",
+  "@errors.volume.archiveTooLarge": {
+    "sourceHash": "829eac6"
   },
   "errors.volume.nestedArchive": "„{path}” túl sok archívumba van csomagolva ahhoz, hogy a Cmdr megnyissa.",
   "@errors.volume.nestedArchive": {

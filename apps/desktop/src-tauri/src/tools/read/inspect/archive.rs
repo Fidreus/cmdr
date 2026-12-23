@@ -321,9 +321,9 @@ impl Drop for TempCleanup {
 }
 
 /// The typed status for an archive that couldn't be read. The archive layer types a
-/// failed parse two ways: `ArchiveDamaged` for a structurally damaged file (`corrupt`), and
-/// `NotSupported` for what it can't or won't serve (an unsupported codec, a non-archive,
-/// a tree past its DoS cap: `unsupported`). An unsupported codec is not a damaged file,
+/// failed parse three ways: `ArchiveDamaged` for a structurally damaged file (`corrupt`), and
+/// `NotSupported` for what it can't serve (an unsupported codec, a non-archive) and
+/// `ArchiveTooLarge` for what it won't (one past its limits), both `unsupported`. An unsupported codec is not a damaged file,
 /// and the model relays the word it gets.
 pub(super) fn status_for_volume(path: String, err: VolumeError) -> FileRow {
     let reason = match err {
@@ -331,7 +331,7 @@ pub(super) fn status_for_volume(path: String, err: VolumeError) -> FileRow {
         VolumeError::PermissionDenied { .. } => UnreadableReason::Permission,
         VolumeError::NeedsPassword { .. } => UnreadableReason::Encrypted,
         VolumeError::ArchiveDamaged(_) => UnreadableReason::Corrupt,
-        VolumeError::NotSupported => UnreadableReason::Unsupported,
+        VolumeError::NotSupported | VolumeError::ArchiveTooLarge(_) => UnreadableReason::Unsupported,
         _ => UnreadableReason::Io,
     };
     FileRow::Unreadable { path, reason }

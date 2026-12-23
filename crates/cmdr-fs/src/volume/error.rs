@@ -210,6 +210,15 @@ pub enum VolumeError {
     /// offers a Retry and counts toward an auto-sent error report, and reading
     /// the same bytes again decodes them the same way (cmdr-reports#142).
     ArchiveDamaged(ErrorDetail),
+    /// Reading the archive would take more memory than Cmdr spends on one: too many
+    /// items, paths that add up to too much, or a decoder that needs too large a
+    /// window. Carries which limit it met, for the technical-details panel and the
+    /// log.
+    ///
+    /// The archive may be perfectly fine, so ❌ never
+    /// [`ArchiveDamaged`](Self::ArchiveDamaged), which sends someone after a fresh
+    /// copy of it. ❌ Never a transport fault: the same archive meets the same limit.
+    ArchiveTooLarge(ErrorDetail),
     /// The destination can't hold this name, whatever it's asked to do with it.
     ///
     /// Distinct from [`NotFound`](Self::NotFound): the backend never got as far as
@@ -466,6 +475,7 @@ impl ErrorLogText for VolumeError {
             Self::Cancelled(msg) => return detail_line(out, "Cancelled: ", msg),
             Self::InvalidName(msg) => return detail_line(out, "Name not usable at the destination: ", msg),
             Self::ArchiveDamaged(msg) => return detail_line(out, "Archive damaged: ", msg),
+            Self::ArchiveTooLarge(msg) => return detail_line(out, "Archive too large to read: ", msg),
             Self::SignatureInvalid(msg) => return detail_line(out, "Reply refused, its signature didn't hold: ", msg),
             Self::NegotiationInvalid(msg) => return detail_line(out, "Negotiation not confirmed: ", msg),
             Self::WriteNotConfirmed(msg) => {

@@ -198,17 +198,20 @@ pinned for this phase. Raise it later if a real workload wants parallel extract.
 cmdr-reports#142), a faulted byte source (`Io → IoError`, with the OS's errno), the encryption pair
 (`Encrypted → NeedsPassword { container: Archive, wrong_attempt: false }`,
 `WrongPassword → NeedsPassword { container: Archive, wrong_attempt: true }` — the typed signal the frontend prompts on,
-see below), and the rejection family (`NotAnArchive` / `Unsupported` / the `TooLarge` DoS cap `→ NotSupported`). This is
-a **mid-browse backstop** (the archive was swapped or corrupted after navigation). The user-facing "damaged archive"
-copy is NOT produced here: the listing seam (`apps/desktop/src-tauri/src/listing_host/events.rs`) turns a failed `.zip`
-browse into `ListingErrorReason::ArchiveUnreadable`: `ArchiveDamaged` by its type, and from the PATH + the error
-(`NotSupported`, or `ENOTDIR` from a mislabeled file the sniff didn't route, on a path that targets a real archive file;
+see below), an archive past one of our limits (`TooLarge → ArchiveTooLarge`), and the rejection family (`NotAnArchive` /
+`Unsupported` `→ NotSupported`). This is a **mid-browse backstop** (the archive was swapped or corrupted after
+navigation). The user-facing "damaged archive" copy is NOT produced here: the listing seam
+(`apps/desktop/src-tauri/src/listing_host/events.rs`) turns a failed `.zip` browse into
+`ListingErrorReason::ArchiveUnreadable`: `ArchiveDamaged` by its type, and from the PATH + the error (`NotSupported`, or
+`ENOTDIR` from a mislabeled file the sniff didn't route, on a path that targets a real archive file;
 `events.rs::reads_as_unreadable_archive`). Any other `IoError` is a read that failed, not the archive's fault, so it
-takes the generic errno path with its Retry and cloud-provider hint (getcmdr/cmdr#1934). A valid archive with a missing
-inner path stays `NotFound` (not an integrity fault). This mapping stays message-string-free and keeps only the coarse
-family the FE needs, because a SINGLE combined message ("damaged, encrypted, or an unsupported format") covers the whole
-family — the same wording the viewer uses (`viewer.error.archiveUnreadable`), so recovering the fine `ArchiveError`
-distinction downstream isn't needed.
+takes the generic errno path with its Retry and cloud-provider hint (getcmdr/cmdr#1934). `ArchiveTooLarge` has its own
+reason and words, because that archive may be fine and nobody should go after a fresh copy of it; a copy, the viewer,
+and the agent's file inspector still word it as an archive they can't read. A valid archive with a missing inner path
+stays `NotFound` (not an integrity fault). This mapping stays message-string-free and keeps only the coarse family the
+FE needs, because a SINGLE combined message ("damaged, encrypted, or an unsupported format") covers the whole family —
+the same wording the viewer uses (`viewer.error.archiveUnreadable`), so recovering the fine `ArchiveError` distinction
+downstream isn't needed.
 
 The match is **exhaustive on purpose — no wildcard**. It's a compile-time tripwire (the repo convention, per
 `apps/desktop/src-tauri/src/analytics/mod.rs`): a new `ArchiveError` variant must fail to compile here and force a

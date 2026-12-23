@@ -767,6 +767,18 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
+  "errors.listing.archiveTooLarge.title": "Dieses Archiv ist zu groß zum Durchsehen",
+  "@errors.listing.archiveTooLarge.title": {
+    "sourceHash": "78a6e82"
+  },
+  "errors.listing.archiveTooLarge.explanation": "Es enthält so viele Objekte oder braucht beim Lesen so viel Arbeitsspeicher, dass Cmdr aufgehört hat, bevor dein Computer langsamer werden konnte. Das Archiv selbst kann völlig in Ordnung sein.",
+  "@errors.listing.archiveTooLarge.explanation": {
+    "sourceHash": "e8fb298"
+  },
+  "errors.listing.archiveTooLarge.suggestion": "Versuche, es mit einer anderen App zu öffnen, oder entpacke es in einen Ordner, den du dann durchsehen kannst.",
+  "@errors.listing.archiveTooLarge.suggestion": {
+    "sourceHash": "f99fac9"
+  },
   "errors.listing.nestedArchive.title": "Dieses Archiv ist zu tief verschachtelt",
   "@errors.listing.nestedArchive.title": {
     "sourceHash": "559e562"
@@ -2532,6 +2544,10 @@
   "errors.volume.archiveDamaged": "Dieses Archiv ist beschädigt, daher kann Cmdr den Inhalt nicht lesen. Versuch es mit einer neuen Kopie.",
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
+  },
+  "errors.volume.archiveTooLarge": "Dieses Archiv ist zu groß, daher kann Cmdr es nicht lesen. Versuch, es mit einer anderen App zu entpacken.",
+  "@errors.volume.archiveTooLarge": {
+    "sourceHash": "829eac6"
   },
   "errors.volume.nestedArchive": "Das Archiv „{path}“ steckt in zu vielen Archiven, als dass Cmdr es öffnen könnte.",
   "@errors.volume.nestedArchive": {

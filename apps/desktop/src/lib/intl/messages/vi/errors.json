@@ -767,6 +767,18 @@
   "@errors.listing.archiveUnreadable.suggestion": {
     "sourceHash": "67b7e70"
   },
+  "errors.listing.archiveTooLarge.title": "Tệp nén này quá lớn để duyệt",
+  "@errors.listing.archiveTooLarge.title": {
+    "sourceHash": "78a6e82"
+  },
+  "errors.listing.archiveTooLarge.explanation": "Tệp nén này chứa quá nhiều mục, hoặc cần quá nhiều bộ nhớ để đọc, nên Cmdr đã dừng lại trước khi làm chậm máy tính của bạn. Bản thân tệp nén có thể vẫn ổn.",
+  "@errors.listing.archiveTooLarge.explanation": {
+    "sourceHash": "e8fb298"
+  },
+  "errors.listing.archiveTooLarge.suggestion": "Hãy thử mở nó bằng ứng dụng khác, hoặc giải nén nó vào một thư mục rồi duyệt thư mục đó.",
+  "@errors.listing.archiveTooLarge.suggestion": {
+    "sourceHash": "f99fac9"
+  },
   "errors.listing.nestedArchive.title": "Tệp nén này bị lồng quá sâu",
   "@errors.listing.nestedArchive.title": {
     "sourceHash": "559e562"
@@ -2532,6 +2544,10 @@
   "errors.volume.archiveDamaged": "Tệp nén này bị hỏng nên Cmdr không đọc được nội dung bên trong. Hãy thử một bản mới của tệp nén.",
   "@errors.volume.archiveDamaged": {
     "sourceHash": "a7de585"
+  },
+  "errors.volume.archiveTooLarge": "Tệp nén này quá lớn nên Cmdr không đọc được. Hãy thử giải nén nó bằng ứng dụng khác.",
+  "@errors.volume.archiveTooLarge": {
+    "sourceHash": "829eac6"
   },
   "errors.volume.nestedArchive": "“{path}” nằm trong quá nhiều tệp nén nên Cmdr không mở được.",
   "@errors.volume.nestedArchive": {

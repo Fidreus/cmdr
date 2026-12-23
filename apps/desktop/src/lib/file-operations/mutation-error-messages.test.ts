@@ -39,6 +39,7 @@ const VOLUME_CASES: VolumeError[] = [
   { type: 'invalidName', data: 'STATUS_OBJECT_NAME_INVALID' },
   { type: 'deletePending', data: '/Volumes/share/doomed.txt' },
   { type: 'fileInUse', data: '/Volumes/share/report.pdf' },
+  { type: 'archiveTooLarge', data: 'its paths exceed the 268435456-byte limit' },
   { type: 'coldStorage', data: '/photos/2019.tar' },
   { type: 'linkTargetUnreachable', data: '/smb/nas/data/holiday.raw' },
   { type: 'linkNeedsConsent', data: { path: '/smb/nas/data/holiday.raw', server: 'nas', target: 'fs01' } },
