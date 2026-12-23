@@ -232,7 +232,8 @@ const cases: Case[] = [
     expected: {
       title: 'Link loop detected',
       message: 'This folder contains symbolic links that create an infinite loop.',
-      suggestion: 'The folder structure contains circular references. You may need to remove some symbolic links.',
+      suggestion:
+        'One of the symbolic links leads to a folder that holds it. Delete that one first. On a network share, you may need to do that on the server itself.',
     },
   },
   {

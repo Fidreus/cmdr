@@ -41,7 +41,7 @@ use std::io;
 use std::path::Path;
 use std::time::SystemTime;
 
-use crate::dir_read::{FileType, lstat_listed, read_dir, walk};
+use crate::dir_read::{FileType, lstat_listed, read_dir};
 use crate::file_identity::{DeviceId, FileId, Follow, NodeStat, SizedNode};
 use crate::log_private::LogPrivate;
 use crate::os_error::OsErrorClass;
@@ -177,7 +177,7 @@ impl LoopGuard {
     }
 }
 
-fn may_hide_links(folder: &Path) -> bool {
+pub(super) fn may_hide_links(folder: &Path) -> bool {
     #[cfg(any(test, feature = "testing"))]
     if played::plays(folder) {
         return true;
@@ -270,34 +270,6 @@ pub fn leads_back_to(folder: &Path) -> Option<&Path> {
 /// be removed like any other.
 pub fn is_hidden_link_back_up(path: &Path) -> bool {
     lstat_listed(path).is_ok_and(|stat| stat.metadata().is_dir()) && leads_back_to(path).is_some()
-}
-
-/// Whether `path` is a hidden link back up, or holds one anywhere below. Walks the tree, and
-/// only on a mount whose listings may hide links.
-///
-/// # Errors
-///
-/// What the walk met: a folder that can't be read, or can't be told from a loop
-/// ([`too_deep_error`]). What vanished meanwhile is fine.
-pub(crate) fn holds_a_hidden_link_back_up(path: &Path) -> io::Result<bool> {
-    if !may_hide_links(path) || !lstat_listed(path)?.metadata().is_dir() {
-        return Ok(false);
-    }
-    if leads_back_to(path).is_some() {
-        return Ok(true);
-    }
-    let mut below = walk(path);
-    while let Some(entry) = below.next() {
-        if let Err(e) = entry
-            && e.io_error().kind() != io::ErrorKind::NotFound
-        {
-            return Err(e.into_io_error());
-        }
-        if below.loops_left_out() > 0 {
-            return Ok(true);
-        }
-    }
-    Ok(below.loops_left_out() > 0)
 }
 
 /// Which node a walk reaches at `path`, links followed (`Volume::reached_node`): the folder's

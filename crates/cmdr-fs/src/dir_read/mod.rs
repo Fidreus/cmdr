@@ -15,6 +15,7 @@
 //! close contract: `crates/cmdr-fs/DETAILS.md` § "Reading a folder whose drive can leave".
 
 pub mod hidden_loops;
+mod hidden_loops_below;
 mod platform;
 mod walk;
 
@@ -132,7 +133,7 @@ pub fn lstat_listed(path: &Path) -> io::Result<NodeStat> {
 /// beside `path`. Only a mount whose listings may hide links is walked first.
 pub fn remove_dir_all<P: AsRef<Path>>(path: P) -> io::Result<()> {
     let path = path.as_ref();
-    if hidden_loops::holds_a_hidden_link_back_up(path)? {
+    if hidden_loops_below::holds_a_hidden_link_back_up(path)? {
         return Err(hidden_loops::too_deep_error());
     }
     platform::remove_dir_all(path)
