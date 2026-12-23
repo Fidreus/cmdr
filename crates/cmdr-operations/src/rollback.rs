@@ -62,6 +62,10 @@ mod in_place_acts;
 pub(crate) use in_place_acts::notify_modified;
 use in_place_acts::{write_attributes, write_xattr};
 
+#[path = "rollback/operation_lookup.rs"]
+mod operation_lookup;
+use operation_lookup::OperationLookup;
+
 #[path = "rollback/undo.rs"]
 mod undo;
 pub use undo::UndoReport;
@@ -589,6 +593,7 @@ impl crate::Operations {
         };
         let writer = writer.clone();
         let state_for_op = Arc::clone(&state);
+        let state_for_lookup = Arc::clone(&state);
         let deferred = move |ops: crate::Operations| -> Pin<Box<dyn Future<Output = ()> + Send>> {
             unrun.starts();
             Box::pin(async move {
@@ -597,9 +602,9 @@ impl crate::Operations {
                 // managed operation, opened `Running`, so any move off `Running` is
                 // somebody stopping the reversal itself.
                 let runner = ReversalRunner::new(inverse_op_id.to_string(), op_type, state_for_op, events);
-                let vm = ops.host().volumes();
+                let volumes = OperationLookup(&state_for_lookup);
                 let outcome = execute_rollback_with_selection(
-                    vm,
+                    &volumes,
                     &writer,
                     &original,
                     &inverse_op_id,
