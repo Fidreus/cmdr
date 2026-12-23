@@ -818,7 +818,7 @@ tool-result JSON the model reads.
   file the way the viewer does, Photo dates), and a
   FILE inside an archive is read as its own kind through the viewer's bounded temp; empty and binary carry metadata
   only. Per-path statuses: `ok` / `folder` / `missing` / `noVolumeAtPath` /
-  `unreadable { permission | io | encrypted | corrupt | unsupported | tooLargeToExtract }` / `unreachable` /
+  `unreadable { permission | io | encrypted | corrupt | unsupported | tooLargeToBrowse | tooLargeToExtract }` / `unreachable` /
   `unsupportedVolume` / `protected { reason, note }` (§ The sensitive-content gate), and every row echoes the
   `volumeId` it's on (§ The location contract). The call reports
   `total` / `returned` / `truncated` and names every path with no row in `unanswered`. One of three disk readers among the handlers (beside `list_dir`'s live source and `about_item`'s metadata reads); how it reads and how it times out: § Reading a
@@ -1185,9 +1185,9 @@ The tool re-derives nothing the viewer already ships. Per behavior, the symbol i
   `read_content` runs the normal per-kind pipeline on `temp_file` (so `find` and the window work inside a zip), and
   `TempCleanup` removes `cleanup_dir` in `Drop`, so an early return or a panic can't leak it. A zip inside a zip is
   `binary`: the boundary is the leftmost archive component, as in the pane. The parse errors map typed:
-  `NeedsPassword` (a header-encrypted 7z) → `encrypted`, `IoError` (a damaged structure) → `corrupt`, `NotSupported`
-  (the archive layer's unsupported-codec / non-archive / over-cap collapse) → `unsupported`: an unsupported codec is
-  not a damaged file. `materialize` preserves that same distinction when the codec refusal appears only at EXTRACT
+  `NeedsPassword` (a header-encrypted 7z) → `encrypted`, `ArchiveDamaged` → `corrupt`, `NotSupported` (the archive
+  layer's unsupported-codec / non-archive collapse) → `unsupported`, `ArchiveTooLarge` (past the archive layer's limits)
+  → `tooLargeToBrowse`, as `list_dir` words it: neither of the last two is a damaged file. `materialize` preserves that same distinction when the codec refusal appears only at EXTRACT
   time. The extract step is injected (`ExtractFn`) so the tests shrink the cap and watch the temp dir.
 - **`find` on an archive matches entry NAMES** (`archive_entries.rs`): files and folders at any depth below the archive or
   the folder asked about, each by its own name (`docs` matches the folder, not `docs/notes.txt`), with the call's one

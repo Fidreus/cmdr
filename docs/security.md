@@ -531,9 +531,9 @@ Ask Cmdr is the widest of these, so the rest of this section is its detail. Ask 
     around the first match), and matching entry names from every archive, so one call can search many files. Every cut
     is reported (`truncated`, `linesCut`, `returnedLines` / `totalMatches`, `unanswered`); a path the tool can't or
     won't read answers a typed status (`folder`, `missing`,
-    `unreadable { permission | io | encrypted | corrupt | unsupported | tooLargeToExtract }`, `unreachable` after the 5
-    s per-path deadline, `unsupportedVolume` for a virtual path no connected volume owns), and an encrypted PDF or
-    archive entry stays closed: the tool has no password path. The PDF parser runs inside
+    `unreadable { permission | io | encrypted | corrupt | unsupported | tooLargeToBrowse | tooLargeToExtract }`,
+    `unreachable` after the 5 s per-path deadline, `unsupportedVolume` for a virtual path no connected volume owns), and
+    an encrypted PDF or archive entry stays closed: the tool has no password path. The PDF parser runs inside
     `crash_reporter::contain_panics`, so a malformed PDF is a message-free `warn` line and an `unparseable` row, never a
     crash report carrying its bytes. Same consent gate, named in its disclosure (the Ask Cmdr contents item and rule
     under `ai.cloudConsent.*`). That disclosure also covers the text of office documents (Word files, presentations),

@@ -181,12 +181,15 @@ pub enum UnreadableReason {
     /// A password-protected archive, or an encrypted entry inside one. The tool has no
     /// password path (the viewer prompts the user; the agent can't).
     Encrypted,
-    /// An archive whose parse found a damaged structure (the archive layer's `IoError`).
+    /// An archive whose parse found a damaged structure (the archive layer's `ArchiveDamaged`).
     Corrupt,
-    /// An archive the archive layer can't or won't serve: an unsupported codec, a file
-    /// that isn't the archive its name claims, or a tree past its DoS cap (its
-    /// `NotSupported`). Not a damaged file, so never reported as one.
+    /// An archive the archive layer can't serve: an unsupported codec, or a file that
+    /// isn't the archive its name claims (its `NotSupported`). Not a damaged file, so
+    /// never reported as one.
     Unsupported,
+    /// An archive past what Cmdr spends on reading one (its `ArchiveTooLarge`): it may be
+    /// perfectly fine, and another app may open it. `list_dir` says the same.
+    TooLargeToBrowse,
     /// A file inside an archive over the viewer's 256 MiB extraction cap
     /// (`materialize::PREVIEW_CAP_BYTES`), refused before any byte was extracted.
     TooLargeToExtract,

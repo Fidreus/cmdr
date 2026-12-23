@@ -406,11 +406,11 @@ fn a_header_encrypted_7z_is_unreadable_encrypted_and_a_content_encrypted_one_lis
 // ── Parse errors, typed ───────────────────────────────────────────────────────
 
 #[test]
-fn an_unsupported_archive_is_unsupported_and_a_broken_one_is_corrupt() {
+fn an_archive_that_cant_be_read_says_whether_its_unsupported_too_large_or_damaged() {
     // The archive layer collapses "can't serve this" (an unsupported codec, a
     // non-archive) to `NotSupported`, one past its limits to `ArchiveTooLarge`, and a
-    // damaged parse to `ArchiveDamaged`. Only the last is a damaged file; the model
-    // relays the word.
+    // damaged parse to `ArchiveDamaged`. Only the last is a damaged file, and one past
+    // our limits may open fine elsewhere; the model relays the word.
     // A faulted byte source (`IoError`) is no verdict on the file.
     let reason = |err| match status_for_volume("/a.7z".into(), err) {
         FileRow::Unreadable { reason, .. } => reason,
@@ -419,7 +419,7 @@ fn an_unsupported_archive_is_unsupported_and_a_broken_one_is_corrupt() {
     assert_eq!(reason(VolumeError::NotSupported), UnreadableReason::Unsupported);
     assert_eq!(
         reason(VolumeError::ArchiveTooLarge("its paths exceed the limit".into())),
-        UnreadableReason::Unsupported
+        UnreadableReason::TooLargeToBrowse
     );
     assert_eq!(
         reason(VolumeError::ArchiveDamaged("bad central directory".into())),
