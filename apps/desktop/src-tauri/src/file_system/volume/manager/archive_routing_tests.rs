@@ -153,6 +153,7 @@ async fn an_archive_reached_through_two_live_volumes_keeps_its_password() {
 /// A share is reachable through its direct connection and, by its mount path, through `root`. The
 /// archive goes over to the direct connection and stays there: the OS mount can hang.
 #[tokio::test]
+#[cfg(unix)] // Windows' canonical path starts with `\\?\`, so there the two routes' ids never meet.
 async fn an_archive_on_a_share_settles_on_the_direct_connection() {
     let (_dir, zip) = dir_with_zip("bundle.zip");
     // The registry id is the file's canonical path for a local parent and the path's text for a
