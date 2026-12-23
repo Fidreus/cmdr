@@ -264,7 +264,7 @@ The full top-level inventory is here:
   another Unicode spelling, and where a new folder, file, or rename target goes; § "Look-alike names"). An agent's write
   (§ "An agent's write: answers at start"): `src/types/start_answers.rs` (`StartAnswers` and the skip list's types),
   `src/state/answers.rs`, `skip_list.rs` (the per-operation collector), and `reversibility.rs` (`plan_reversibility`).
-  `skip_counts.rs` (types in `src/types/left_out.rs`) counts what a person reads: items per typed reason, and the
+  `skip_counts.rs` (types in `src/types/skipped.rs`) counts what a person reads: items per typed reason, and the
   top-level sources that landed nothing. Cancellation and durability: `cancellable.rs`, `rollback.rs`, `durability.rs`.
   `rollback.rs` wears two hats: the history dialog's reversal, and the executor the operation-log engine injects (its
   two in-place acts, a tag undo's xattr write and an attributes undo, in `rollback/in_place_acts.rs`).

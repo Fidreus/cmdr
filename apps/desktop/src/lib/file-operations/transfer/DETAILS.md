@@ -131,7 +131,7 @@ facts that none of those carry live here:
   counts as skipped only when NOTHING under it landed; one refused child leaves it copied, because it partly arrived.
   The `?? filesSkipped` fallback is that old heuristic on purpose, for the engines that report no breakdown (in-archive,
   a same-volume rename), whose skips are all top-level files today. Backend contract:
-  `crates/cmdr-operations/src/types/left_out.rs::TopLevelSkipped`.
+  `crates/cmdr-operations/src/types/skipped.rs::TopLevelSkipped`.
 - **A skip the engine knows a reason for gets that reason's own counted sentence, on a line of its own** under the
   outcome, in the toast and in the done state (`skip-reasons.ts`, off `WriteCompleteEvent.skipReasons`). The outcome's
   "already at the target" and "already existed" then count only the rest (`unexplainedSkips`): a broken link that a
