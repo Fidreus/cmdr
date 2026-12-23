@@ -833,11 +833,17 @@ var surfaceGuardedCrates = []struct {
 		// `find_stream_left_behind` looks through the finished preview's items, which only the
 		// engine holds, and the look has to end when an operation takes them. No existing verb
 		// reads a preview's paths, and `naming_in_folder` answers for a folder alone.
+		//
+		// Raised to 126 root promises and 71 methods on 2026-12-23 for #2276: an agent's move
+		// that copies leaves private data behind, and its question has to say so first.
+		// `a_move_leaves_behind` and its answer `LeftBehind` (what stays, and whether the bounded
+		// look covered everything). `protected_a_move_carries` can't answer it: what that one
+		// finds becomes permission, and what stays must ❌ never turn into a yes that takes it.
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		Ceilings: surfaceCeilings{
-			RootPromises:   125,
-			HandleMethods:  70,
+			RootPromises:   126,
+			HandleMethods:  71,
 			PublicModules:  1,
 			SubsystemItems: 27,
 		},
