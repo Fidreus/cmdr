@@ -2159,15 +2159,11 @@
   },
   "fileOperations.cancelRollback.stayed": "These stayed where they are:",
   "@fileOperations.cancelRollback.stayed": {
-    "description": "The plain version of fileOperations.cancelRollback.leftBehind, shown in its place when Cmdr tried to undo at least one item and was turned down: something else was using it, it’s locked, or its drive is gone or read-only. Cmdr wasn’t unsure about those, so this line gives no reason of its own; the bulleted list under it does, which is why it ends in a colon. “These” are files and folders the cancelled copy or move had already put in place, and one item may be all there is. Sentence case.",
-    "screenshot": "toast-transfer-complete.png",
-    "screenshotNote": "This shows a different toast in the same corner of the window; your string is one of the lines inside a toast like it."
+    "description": "The plain version of fileOperations.cancelRollback.leftBehind, shown in its place when Cmdr tried to undo at least one item and was turned down: something else was using it, it’s locked, or its drive is gone or read-only. Cmdr wasn’t unsure about those, so this line gives no reason of its own; the bulleted list under it does, which is why it ends in a colon. “These” are files and folders the cancelled copy or move had already put in place, and one item may be all there is. Sentence case."
   },
   "fileOperations.cancelRollback.tryAgainLater": "To try again later, roll back this operation from the operation log.",
   "@fileOperations.cancelRollback.tryAgainLater": {
-    "description": "Line under the bulleted reasons in the toast after a cancelled copy or move, when something was in use or its drive didn’t let Cmdr undo it, and rolling the operation back once more can still work. It tells the user where: the operation log dialog (operationLog.dialog.title) lists this operation with a button to roll it back. Use the words your language uses for that dialog and that button (operationLog.dialog.rollBack). Always shown inside running text, so the dialog’s name takes the form it has in a sentence. Sentence case.",
-    "screenshot": "toast-transfer-complete.png",
-    "screenshotNote": "This shows a different toast in the same corner of the window; your string is one of the lines inside a toast like it."
+    "description": "Line under the bulleted reasons in the toast after a cancelled copy or move, when something was in use or its drive didn’t let Cmdr undo it, and rolling the operation back once more can still work. It tells the user where: the operation log dialog (operationLog.dialog.title) lists this operation with a button to roll it back. Use the words your language uses for that dialog and that button (operationLog.dialog.rollBack). Always shown inside running text, so the dialog’s name takes the form it has in a sentence. Sentence case."
   },
   "fileOperations.cancelRollback.recoveredOriginal": "Cmdr kept the original from {path} at {keptAt}.",
   "@fileOperations.cancelRollback.recoveredOriginal": {

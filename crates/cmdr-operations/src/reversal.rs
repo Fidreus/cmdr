@@ -189,6 +189,7 @@ pub(crate) fn recheck_volume_link(recorded: &Path, live_target: Option<&Path>) -
 /// ❗ Two stats of the landed file, never the ledger's word against a stat: that's what makes a
 /// date sound here ([`WrittenIdentity`] says why the ledger holds none). In whole seconds, so
 /// a drive that rounds the date it was given can't pass for an edit.
+// DEFAULT-OK: no try yet, so there is nothing the next one has to match.
 #[derive(Debug, Default)]
 pub(crate) struct LastTry {
     saw: Option<Option<i64>>,
