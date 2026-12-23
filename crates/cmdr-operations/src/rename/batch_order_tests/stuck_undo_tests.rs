@@ -222,7 +222,10 @@ async fn undoes_what_died(batches: &'static [Batch], made: bool) {
     while let Some(cell) = cells.join_next().await {
         deaths += cell.expect("a cell");
     }
-    assert!(deaths > 5, "too few deaths to prove much: {deaths}");
+    // An undo with nothing held makes at least the batch's own number of renames, and dies at each.
+    // On Linux a change of case is one rename, where macOS and Windows take two.
+    let fewest: usize = batches.iter().map(|batch| batch.renames.len()).sum();
+    assert!(deaths >= fewest, "died {deaths} times, at least {fewest} expected");
 }
 
 /// The batches in which names only follow each other, before the ones that rotate.
