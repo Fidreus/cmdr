@@ -1,19 +1,20 @@
-//! Which OS has shell ways in: Windows (`windows/`), over what a launch can ask (`request.rs`), how
-//! it travels (`wire.rs`), and the hand-off (`handoff.rs`). macOS and Linux answer every call with
-//! nothing. A platform seam: `docs/guides/platform-seams.md`.
+//! Which OS has shell ways in: Windows (`windows/`) and Linux (`linux/`), which share what a launch
+//! can ask (`request.rs`), how it travels (`wire.rs`), and the hand-off (`handoff.rs`). macOS
+//! answers every call with nothing. A platform seam: `docs/guides/platform-seams.md`.
 
 use tauri::{AppHandle, Wry};
 
-#[cfg_attr(any(target_os = "macos", target_os = "linux"), path = "none.rs")]
+#[cfg_attr(target_os = "macos", path = "macos.rs")]
+#[cfg_attr(target_os = "linux", path = "linux/mod.rs")]
 #[cfg_attr(target_os = "windows", path = "windows/mod.rs")]
 mod imp;
 
-// Loaded under `test` on every host, so macOS and Linux CI pin them.
-#[cfg(any(test, target_os = "windows"))]
+// Shared by the two arms, and loaded under `test` on macOS too, so its CI pins them.
+#[cfg(any(test, target_os = "linux", target_os = "windows"))]
 mod handoff;
-#[cfg(any(test, target_os = "windows"))]
+#[cfg(any(test, target_os = "linux", target_os = "windows"))]
 mod request;
-#[cfg(any(test, target_os = "windows"))]
+#[cfg(any(test, target_os = "linux", target_os = "windows"))]
 mod wire;
 
 /// Every arm answers with these signatures (`docs/guides/platform-seams.md` § The shape).

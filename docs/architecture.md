@@ -327,10 +327,10 @@ All under `apps/desktop/src-tauri/src/`.
 - `shell_progress/`: the write queue as one progress bar the OS shell draws (the Dock tile, the Windows taskbar button,
   the Linux launcher entry), fed by `operations_host`, throttled, mapped per OS behind a `platform/` seam. See
   `apps/desktop/src-tauri/src/shell_progress/CLAUDE.md`
-- `shell_open/`: Windows-only. "Open in Cmdr" in Explorer (the NSIS installer's verbs, and the Store build's handler in
-  `crates/cmdr-explorer-command/`), the taskbar button's jump list, and a second launch handing its request to the
-  running Cmdr over a per-data-dir named pipe; paths land through `reveal/`'s delivery. See
-  `apps/desktop/src-tauri/src/shell_open/CLAUDE.md`
+- `shell_open/`: Windows and Linux. A second launch, a `cmdr://` link's included, hands its request to the running Cmdr
+  over a per-data-dir named pipe or Unix socket. On Windows also "Open in Cmdr" in Explorer (the NSIS installer's verbs,
+  and the Store build's handler in `crates/cmdr-explorer-command/`) and the taskbar button's jump list; paths land
+  through `reveal/`'s delivery. See `apps/desktop/src-tauri/src/shell_open/CLAUDE.md`
 - `security_log/`: The local security event log (`security-events.jsonl`): typed `SecurityEvent`s from consent, MCP,
   managed-policy, and updater hooks, one emitter that also feeds subscribers, a background writer, and the opt-out. See
   its `apps/desktop/src-tauri/src/security_log/CLAUDE.md`

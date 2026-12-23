@@ -387,6 +387,10 @@ freedesktop-icons = "0.4"
 # no crate; direct because its typed `ContentNotAvailable` tells "no text" from a failure, which
 # the plugin flattens into a string.
 arboard = { version = "3.7", default-features = false, features = ["wayland-data-control"] }
+# `GtkWindowExt::set_startup_id` on the main window, which Tauri hands out as a `gtk` type without
+# re-exporting the crate (`shell_open/platform/linux/activation.rs`). The version Tauri links, so it
+# adds no crate.
+gtk = "0.19"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 # The clipboard's plain text (`clipboard/platform/arboard_text.rs`), as on Linux. Its files

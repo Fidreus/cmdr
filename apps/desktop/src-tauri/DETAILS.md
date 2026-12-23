@@ -197,7 +197,7 @@ tauri-utils 2.10.2's config parser and tauri-cli 2.12.4's config loader, source 
 - **macOS**: the main window's overlay chrome (`titleBarStyle`, `trafficLightPosition`, `hiddenTitle`,
   `acceptFirstMouse`, which tauri-runtime-wry and wry apply only on macOS), `bundle.macOS` (signing identity,
   `minimumSystemVersion`, entitlements, extra bundle files), and `bundle.targets` `app`, `dmg`.
-- **Linux**: `bundle.linux` (the `.desktop` template) and `bundle.targets` `deb`, `rpm`, `appimage`.
+- **Linux**: `bundle.linux` (the `.desktop` template, named for the deb and the rpm; the AppImage takes the deb's) and `bundle.targets` `deb`, `rpm`, `appimage`.
 - **Windows**: `bundle.targets` `nsis`, an NSIS install per user (`currentUser`, no admin), and the WebView2 bootstrapper
   embedded in the installer (`embedBootstrapper`, about 1.8 MB). Why (Decision/Why, 2026-11-04): NSIS cross-builds,
   installs per user without admin, and is what the updater swaps; an MSI builds only on Windows (WiX v3), so it waits

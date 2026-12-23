@@ -1447,6 +1447,7 @@ dependencies = [
  "futures-util",
  "genai",
  "getrandom 0.4.4",
+ "gtk",
  "hmac 0.13.0",
  "icns",
  "image",

@@ -165,8 +165,8 @@ mod settings;
 mod settings_link;
 // The saved-and-live SFTP and WebDAV servers, as volume rows.
 mod server_volumes;
-// Windows' "Open in Cmdr" in Explorer, the jump list, and a second launch handing off to the
-// running Cmdr. A platform seam whose macOS and Linux arms do nothing.
+// A second launch (a settings link's too) handing off to the running Cmdr on Windows and Linux,
+// and Windows' "Open in Cmdr" and jump list. A platform seam whose macOS arm does nothing.
 mod shell_open;
 // The queue's progress on the Dock tile, the taskbar button, or the launcher entry.
 mod shell_progress;
@@ -343,9 +343,9 @@ pub fn run() {
             // running app's `cmdr.log` either (#812). It exits before the (hidden) main window is
             // ever shown. See `instance_lock.rs`.
             //
-            // On Windows a Cmdr already running on this data dir takes this launch's request
-            // ("Open in Cmdr", a jump list click, a plain launch) first, and this process ends
-            // without touching either (`shell_open/`).
+            // On Windows and Linux a Cmdr already running on this data dir takes this launch's request
+            // (a settings link, a plain launch, on Windows also "Open in Cmdr" and a jump list
+            // click) first, and this process ends without touching either (`shell_open/`).
             if shell_open::hand_off(app.handle()) {
                 std::process::exit(0);
             }

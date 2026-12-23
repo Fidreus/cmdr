@@ -2,7 +2,8 @@
 //! Settings at one setting.
 //!
 //! [`open_settings_link`] is the one door on every OS. It takes the link's raw text, and each OS
-//! only has to carry that text here: macOS through `RunEvent::Opened` (`reveal::on_urls_opened`).
+//! only has to carry that text here: macOS through `RunEvent::Opened` (`reveal::on_urls_opened`),
+//! Windows and Linux as an argument of the launch their handler starts (`shell_open`).
 //!
 //! ❗ Any web page can fire one, so a link can only SHOW Settings (`CLAUDE.md`).
 
@@ -94,10 +95,6 @@ pub(crate) fn open_settings_link(app: &AppHandle<Wry>, raw: &str) {
         show(app, link);
     }
 }
-
-/// Keeps the door the same shape, and compiled in, on every OS, whether or not that OS carries
-/// links to it yet (#2420).
-const _: fn(&AppHandle<Wry>, &str) = open_settings_link;
 
 /// The main window listens now: show the link that waited for it, and later ones as they arrive.
 /// Called once per main-window lifetime, after `onOpenSettingsLink` is subscribed.
