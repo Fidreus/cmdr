@@ -9,6 +9,7 @@ use cmdr_fs::rt::Runtime;
 
 use sevenz_rust2::ArchiveReader;
 
+use super::super::left_out::LeftOut;
 use super::*;
 use crate::types::ArchivePassword;
 
@@ -316,7 +317,7 @@ fn plan_of_many(files: usize, with_modes: bool) -> super::super::fresh_plan::Fre
         source_volume: Arc::new(cmdr_fs::volume::InMemoryVolume::new("source")),
         entries,
         source_bytes: 0,
-        skipped: 0,
+        left_out: LeftOut::default(),
         sidecars: true,
     }
 }

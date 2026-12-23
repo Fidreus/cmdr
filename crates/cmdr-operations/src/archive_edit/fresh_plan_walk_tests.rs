@@ -8,6 +8,7 @@ use std::sync::Mutex;
 use super::*;
 use crate::testing::TestOperations;
 use crate::transfer::volume::forward_volume_methods;
+use crate::types::LeftOutReason;
 use cmdr_fs::volume::InMemoryVolume;
 
 /// A source that records every folder the walk lists.
@@ -131,6 +132,11 @@ async fn a_link_back_up_that_lists_as_a_folder_is_left_out_of_the_plan() {
             ],
             "{ids:?}"
         );
-        assert_eq!(plan.skipped, 1, "{ids:?}");
+        let left_out = plan.left_out.for_event().expect("the link is left out");
+        assert_eq!(
+            (left_out.item_count, left_out.reason),
+            (1, LeftOutReason::Links),
+            "{ids:?}"
+        );
     }
 }

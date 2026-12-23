@@ -6,6 +6,7 @@
 use super::fresh_7z;
 use super::fresh_plan::{FreshPlan, PlannedEntry, PlannedSource};
 use super::fresh_validate::check_readable_size;
+use super::left_out::LeftOut;
 use super::test_support::*;
 use crate::types::{ArchiveReadLimit, CompressFormat, CompressSettings, ReadLimits, WriteOperationPhase};
 use cmdr_fs::os_junk_files::OsJunkFiles;
@@ -150,7 +151,7 @@ fn a_7z_whose_list_takes_a_byte_too_much_memory_is_refused_and_a_zip_isnt() {
         source_volume: Arc::new(InMemoryVolume::new("source")),
         entries: vec![entry("docs/", 0), entry("docs/a.txt", 12), entry("docs/b.txt", 0)],
         source_bytes: 12,
-        skipped: 0,
+        left_out: LeftOut::default(),
         sidecars: true,
     };
     let needed = fresh_7z::header_bytes(&plan.entries);
