@@ -29,7 +29,8 @@ vi.mock(import('#lib/shortcuts/shortcuts-store.js'), async (importOriginal) => {
 })
 
 import { composeTrashRefusedToast } from './transfer-complete-toast'
-import { getUserFriendlyMessage, mayBeAPermissionGrantAway, offersRetry } from './transfer-error-messages'
+import { getUserFriendlyMessage, offersRetry } from './transfer-error-messages'
+import { mayBeAPermissionGrantAway } from './trash-refused-messages'
 
 const ALL_REASONS: TrashRefusalKind[] = [
   'notPermitted',

@@ -53,7 +53,7 @@ import type { NonErrorToastLevel } from '#lib/ui/toast/index.js'
 import { askedAboutArchiveSentences } from './asked-about-archive'
 import { leftOutSentences } from './compress-left-out'
 import { composeOutOfReachToast, countsWithinReach } from './out-of-reach-toast'
-import { trashRefusedCountSentence, trashRefusedReasons } from './transfer-error-messages'
+import { trashRefusedCountSentence, trashRefusedReasons } from './trash-refused-messages'
 import { attributeSkipSentences, attributesOutcome } from '../attributes/attributes-outcome'
 import { skipReasonSentences, unexplainedSkips } from './skip-reasons'
 

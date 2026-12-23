@@ -381,8 +381,8 @@ destinations".
      suggestion via `getUserFriendlyMessage` / `FallbackErrorContent`; category + retry classification via
      `getErrorDisplayMeta` (both in `transfer-error-messages.ts`, which hands a refused zip edit to
      `archive-edit-error-messages.ts`; the details block in `transfer-error-details.ts`, the two volume-went-away
-     sentences in `transfer-error-volume-gone.ts`, the shared raw `errors.write.*` lookup in
-     `transfer-error-catalog.ts`). All words live on the FE.
+     sentences in `transfer-error-volume-gone.ts`, a refused trash's in `trash-refused-messages.ts`, the shared raw
+     `errors.write.*` lookup in `transfer-error-catalog.ts`). All words live on the FE.
    - Paths arrive in the app's wire spelling (`C:/x` on Windows, a non-UTF-8 name as its escape). A PATH param goes
      through `pathHtml` (`path-html.ts`: `shownPath`, then HTML-escaped), so Windows reads `C:\x`; a NAME param takes
      `escapeHtml` alone. The finished sentences read through `withoutEscapes` (U+FFFD). Pinned by
