@@ -127,8 +127,8 @@ pub trait OperationVolumes: VolumeLookup {
         Box::pin(async { Err(LinkDoubt::NotReachable) })
     }
 
-    /// [`connect_share`](Self::connect_share) before items go that may be links themselves, which
-    /// nobody is asked about: where `volume_id` is a share on the OS's mount, puts it on its direct
+    /// [`connect_share`](Self::connect_share) before items go, or are replaced, that may be links
+    /// themselves, which nobody is asked about: where `volume_id` is a share on the OS's mount, puts it on its direct
     /// connection if that's allowed and comes up soon, and changes nothing otherwise. Free for any
     /// other volume.
     ///

@@ -97,15 +97,20 @@ impl Operations {
         } else {
             None
         };
+        let by_its_name = renamed.is_some();
         let (asked_on, asked) = renamed.unwrap_or_else(|| (volume_id_str.clone(), keyed.clone()));
         let way = way_into(self.host(), &asked_on, &asked, config.accept_hidden_links).await?;
         let (volume_id_str, keyed, typed_sources) = match way {
             WayIn::AsAsked => {
                 // A compress's originals go over whatever it read them over.
                 if config.packed_by.is_none() && !config.accept_hidden_links {
-                    self.host().volumes().connect_share_soon(&volume_id_str).await;
+                    self.host().volumes().connect_share_soon(&asked_on).await;
                 }
-                (volume_id_str, keyed, typed_sources)
+                let direct = |share: &str| (self.host().volumes().get(share)).is_some_and(|v| v.local_path().is_none());
+                match by_its_name && direct(&asked_on) {
+                    true => (asked_on, asked.clone(), asked),
+                    false => (volume_id_str, keyed, typed_sources),
+                }
             }
             WayIn::Direct { volume_id, .. } => (volume_id, asked.clone(), asked),
         };

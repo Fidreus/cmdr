@@ -192,3 +192,105 @@ async fn a_compresss_originals_never_change_connections_on_their_own() {
     let _ = Rig::outcome(&events, started).await;
     assert_eq!(rig.engine.volumes().times_share_was_connected_soon(SHARE), 0);
 }
+
+/// What an Overwrite replaces can be a link too: through the mount, the file it leads to went, and
+/// on macOS the new one with it (`mounted_links_test.rs`).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn overwriting_a_link_to_a_file_leaves_that_file() {
+    if skip_without_symlinks() {
+        return;
+    }
+    for (is_move, from_the_share) in [(false, false), (true, false), (false, true), (true, true)] {
+        let what = format!("move: {is_move}, from the share: {from_the_share}");
+        let rig = Rig::connectable("picked-over").with_a_link_to_a_file();
+        let (from, source) = match from_the_share {
+            true => (SHARE, rig.at("file.txt")),
+            false => ("root", rig.disk.join("file.txt")),
+        };
+        std::fs::write(&source, b"new").expect("write");
+        rig.transfer(is_move, (from, source), (SHARE, rig.at("picked")), false)
+            .await
+            .expect("the transfer");
+        rig.assert_target_kept(&what);
+        let landed = rig.at("picked/file.txt");
+        assert!(!is_link(&landed), "{what}: the link was replaced");
+        assert_eq!(std::fs::read(landed).expect("landed"), b"new", "{what}");
+        assert!(rig.is_direct(), "{what}");
+    }
+}
+
+/// `~/nas/picked/file.txt`, with `nas` a link to the share: over the connection by the share's name.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn deleting_a_picked_link_through_a_link_to_the_share_leaves_its_file() {
+    if skip_without_symlinks() {
+        return;
+    }
+    for direct in [Ok(Reached::Directly), Err(LinkDoubt::SignInNeeded)] {
+        let rig = Rig::new("picked-shortcut", direct).with_a_link_to_a_file();
+        symlink(&rig.share, rig.disk.join("nas")).expect("symlink");
+        let events = Arc::new(CollectorEventSink::new());
+        let picked = app_path_of(&rig.disk.join("nas").join("picked").join("file.txt"));
+        let started = rig
+            .engine
+            .delete_files_start(
+                Arc::clone(&events) as _,
+                vec![picked],
+                WriteOperationConfig::default(),
+                None,
+                Initiator::User,
+                None,
+            )
+            .await;
+        Rig::outcome(&events, started).await.expect("the delete");
+        rig.assert_target_kept("a picked link through a shortcut");
+        assert!(!is_link(&rig.at("picked/file.txt")), "the link went");
+        assert_eq!(rig.engine.volumes().times_share_was_connected_soon(SHARE), 1);
+        assert_eq!(rig.is_direct(), direct.is_ok());
+    }
+}
+
+/// The other half of a synchronize: a newer file takes the place of a link.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_synchronize_that_replaces_a_link_leaves_what_it_leads_to() {
+    if skip_without_symlinks() {
+        return;
+    }
+    let rig = Rig::connectable("picked-sync-over");
+    symlink(rig.at("elsewhere/keep.txt"), rig.at("extra.txt")).expect("symlink");
+    let newer = rig.disk.join("extra.txt");
+    std::fs::write(&newer, b"newer").expect("write");
+    let volume = Rig::volume(&rig.share, Reached::Mounted, &rig.questions);
+    let target = TargetExpectation::read(&*volume, &app_path_of(&rig.at("extra.txt")))
+        .await
+        .expect("readable");
+    let run = SyncRun {
+        left_volume_id: "root".to_string(),
+        left_root: app_path_of(&rig.disk),
+        right_volume_id: SHARE.to_string(),
+        right_root: app_path_of(&rig.share),
+        steps: vec![SyncStep::Copy {
+            from: SyncSide::Left,
+            rel_path: "extra.txt".to_string(),
+            landing_rel_path: None,
+            overwrite: true,
+            source: crate::SourceFingerprint::capture_local(&newer).expect("a fingerprint"),
+            target,
+            size_hint: None,
+            replacement: None,
+        }],
+        progress_interval_ms: 0,
+        space_shortfall: crate::types::SpaceShortfall::Refuse,
+        accept_hidden_links: false,
+    };
+    let events = Arc::new(CollectorEventSink::new());
+    let started = rig.engine.start_sync(Arc::clone(&events) as _, run, Initiator::User);
+    let started = started.await.map(|started| WriteOperationStartResult {
+        operation_id: started.operation_id,
+        operation_type: crate::types::WriteOperationType::Sync,
+    });
+    Rig::outcome(&events, started).await.expect("the run finishes");
+    rig.assert_target_kept("a synchronize that replaces");
+    assert!(rig.is_direct());
+    assert_eq!(std::fs::read(rig.at("extra.txt")).expect("landed"), b"newer");
+    assert!(!is_link(&rig.at("extra.txt")), "the link was replaced");
+}

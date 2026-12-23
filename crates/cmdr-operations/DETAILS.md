@@ -1495,15 +1495,21 @@ Where each operation asks (files under `src/`):
   that won't say on the way of a synchronize keeps its item.
 - **The person's yes travels in the config** (`accept_hidden_links`), and every place that makes one config out of
   another carries it, ❌ or the engine asks the same again, forever.
-- **What stays as it was**: copies, local disks, and trash (no share has one).
+- **What stays as it was**: what a copy reads, local disks, and trash (no share has one).
 - ❗ **A picked item can be a link itself, a file among them**: through the mount, Samba 4.20 and later delete the file
   it leads to, and a rename or a move on the share takes that file or folder away (`crates/cmdr-smb/DETAILS.md` § "Which
   servers name a link"). So where `way_into` has nothing to ask about, a start still puts the share on its direct
   connection if that's allowed and comes up soon (`OperationVolumes::connect_share_soon`): a delete, a move, a rename
   (one or a batch), a synchronize, and a compress before it packs. ❗ Nobody is asked anything, and where there's no
   connection the item goes through the mount as ever: a question for every file on such a share would be worse. ❌ Never
-  before the delete of a compress's originals, which takes only what was read over the same connection. A path addressed
-  through the disk's own volume isn't covered.
+  before the delete of a compress's originals, which takes only what was read over the same connection. Through a link
+  on this computer (`~/nas/file.txt`) only a delete goes over the connection, by the share's own name; a move or a
+  rename there goes as ever, since its other end would need the new name too.
+- ❗ **A file that gets replaced can be a link as well**, so a copy, a move, a synchronize, and a compress that LAND on
+  a share connect the same way, before either end's volume is taken (both can be that share). Through the mount, setting
+  the link aside moved its target, the new file landed where the target was, and macOS then wrote over it: a move there
+  lost both files and reported done (`crates/cmdr-smb/DETAILS.md` § "Which servers name a link"). Without a connection
+  that's still so.
 - **Change attributes and renaming a tag** still go through a hidden link on a share without a direct connection
   (`src/attributes/DETAILS.md`): nothing is removed, and History takes it back.
 - **A link that leads back up its own path** has a refusal of its own, `LinkLeadsBack`, with the folder it leads to:
@@ -1846,11 +1852,11 @@ Root promises (132), by who needs them:
   field: on the wire it's the single `destinationName`, and the per-source map only Rust builds (the agent's approval
   bridge, and the app's SMB and MTP filing cells) needs its constructor named. `HomeFolderAction` is
   `check_home_folder_guard`'s argument (the home-folder guard below). `LinkDoubt` is what
-  `OperationVolumes::connect_share` refuses with. `CompressEncryption` is `compress_files`' own
-  argument, beside its config rather than in it: the config is `Debug` and rides retry recipes, and this carries a
-  password (its `ArchivePassword` has a redacting `Debug` and no `Serialize`, and is reachable only through the field,
-  so it costs no promise). `ipc.rs` registers them; `bindings.ts` is generated from them, so none can go private without
-  the frontend losing a type.
+  `OperationVolumes::connect_share` refuses with. `CompressEncryption` is `compress_files`' own argument, beside its
+  config rather than in it: the config is `Debug` and rides retry recipes, and this carries a password (its
+  `ArchivePassword` has a redacting `Debug` and no `Serialize`, and is reachable only through the field, so it costs no
+  promise). `ipc.rs` registers them; `bindings.ts` is generated from them, so none can go private without the frontend
+  losing a type.
 - **An agent's write, answered at start** (14): `plan_reversibility`'s vocabulary (`ReversibilityQuery`, `PlannedWrite`,
   `Reversibility`, `ReversibilityUnknown`), the start config that never parks on a person (`StartAnswers`,
   `ClashAnswer`, whose two answers make `Stop` and the Overwrite family unrepresentable, and `AgreedGround`, exactly

@@ -387,6 +387,9 @@ impl crate::Operations {
         // An agent's answers decide every policy that would ask a person, so no
         // engine below reads one (`VolumeCopyConfig::held_to_its_answers`).
         let config = config.held_to_its_answers();
+        // What an Overwrite replaces on a mounted share can be a link, whose target would go
+        // (`share_links.rs`). Before either end is taken: both may be that share.
+        self.host().volumes().connect_share_soon(&dest_volume_id).await;
         // Route a source a route serves to its read-only volume: an archive-inner
         // batch to its `ArchiveVolume` (extract-out), a snapshot path to the repo's
         // `GitPortalVolume` (copy out of `.git/branches/<name>/…`). Both then read
@@ -493,6 +496,8 @@ impl crate::Operations {
         if let Some(refusal) = self.home_folder_guard(&source_volume_id, &typed_sources, HomeFolderAction::Move) {
             return Err(refusal);
         }
+        // As `route_volume_copy` does.
+        self.host().volumes().connect_share_soon(&dest_volume_id).await;
         // Off a share, never through a link the share hides (`move_links.rs`).
         let (source_volume_id, typed_sources) = self
             .move_sources(
@@ -748,6 +753,8 @@ impl crate::Operations {
         let config = config.held_to_its_answers();
         // A path the list names twice is one item (`wire_paths::distinct_sources`).
         let source_paths = distinct_sources(source_paths);
+        // The archive it replaces can be a link too, as in `route_volume_copy`.
+        self.host().volumes().connect_share_soon(&dest_volume_id).await;
         // Route a routed source batch to its read-only volume, so compressing reads
         // through it: from inside a `.zip`, or from a repo's snapshots.
         let (mut source_volume, source_route) = self.one_source_volume(&source_volume_id, &source_paths).await?;

@@ -1736,6 +1736,12 @@ Measured with links to a folder elsewhere, a folder beside, a folder above, and 
   one more round trip each, and refuse a link with `PermissionDenied`. ❗ The OS's mount has no such door: deleting a
   link to a file there takes the file it leads to (seen through `smbclient` and GVFS on 4.20.4, 4.21.4, 4.22.3, and
   4.23.8, which only name a link to a client that asks for it).
+- **macOS's own mount does the same, and worse for a file landing on a link** (macOS 27.2, 4.21.4 and 4.23.8,
+  2026-12-23): a rename onto the link's name lands on its target, and the OS's `com.apple.provenance` attribute, written
+  to `file.txt:com.apple.provenance`, replaces the file's CONTENT, since Samba drops a stream's name behind a link. The
+  same slip gives a link away with no connection: reading an attribute nobody set answers with the target's content for
+  a link to a file, `EINVAL` for one to a folder, and `ENOATTR` for anything that's no link. Not on 4.18.9, nor with
+  `wide links`, where the mount acts on the link itself. Nothing uses it yet.
 - **No version is on the wire**, so the server's age is read off what it does. The requests are
   `FSCTL_SET_REPARSE_POINT` and `FSCTL_DELETE_REPARSE_POINT` with no data, on a handle to the share's own folder that
   may only read attributes: newer Samba checks the handle's access first, older ones the request. Neither can change

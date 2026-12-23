@@ -171,11 +171,16 @@ impl crate::Operations {
 
     /// Makes sure `side`'s deletes can't go through a link its share hides: over the share's
     /// direct connection, or refused (`share_links.rs`). A side that only loses files lying right
-    /// in its root holds no folder to ask about.
+    /// in its root, or gets files replaced, holds no folder to ask about, and goes over the
+    /// connection where there can be one.
     async fn settle_hidden_links(&self, run: &mut SyncRun, side: SyncSide) -> Result<(), WriteOperationError> {
         let root = root_of(run, side).clone();
         let mut folders = Vec::new();
-        let mut deletes = false;
+        // A file a copy replaces can be a link as much as one a delete takes.
+        let replaces = run.steps.iter().any(|step| match step {
+            SyncStep::Copy { from, overwrite, .. } => *overwrite && *from != side,
+            SyncStep::Delete { side: at, .. } => *at == side,
+        });
         for step in &run.steps {
             let SyncStep::Delete { side: at, target, .. } = step else {
                 continue;
@@ -183,7 +188,6 @@ impl crate::Operations {
             if *at != side {
                 continue;
             }
-            deletes = true;
             let path = joined(&root, plain_rel_path(step.rel_path())?)?;
             let folder = match (target, path.parent()) {
                 (super::TargetExpectation::Directory, _) => path,
@@ -201,7 +205,7 @@ impl crate::Operations {
         match (way, side) {
             (WayIn::Direct { volume_id, .. }, SyncSide::Left) => run.left_volume_id = volume_id,
             (WayIn::Direct { volume_id, .. }, SyncSide::Right) => run.right_volume_id = volume_id,
-            (WayIn::AsAsked, _) if deletes && !run.accept_hidden_links => {
+            (WayIn::AsAsked, _) if replaces && !run.accept_hidden_links => {
                 let volumes = self.host().volumes();
                 volumes.connect_share_soon(volume_id_of(run, side)).await;
             }
