@@ -90,7 +90,7 @@ function button(target: HTMLElement, label: string): HTMLButtonElement | undefin
 function pressEnter(target: HTMLElement): void {
   target
     .querySelector('[data-dialog-id="delete-confirmation"]')
-    ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
 }
 
 afterEach(() => {
@@ -111,14 +111,21 @@ describe('DeleteDialog over a share that shows links as folders', () => {
       const refusal = target.querySelector('[data-test="delete-hidden-links-refusal"]')
       expect(refusal?.textContent).toContain('Folders here may be links to other folders')
       expect(button(target, 'Delete')).toBeUndefined()
-      pressEnter(target)
-      for (let i = 0; i < 5; i++) await tick()
-      expect(onConfirm).not.toHaveBeenCalled()
+      expect(onConnectDirectly).not.toHaveBeenCalled()
 
       button(target, 'Turn on direct connection')?.click()
       expect(onConnectDirectly).toHaveBeenCalledWith(doubt(why))
     },
   )
+
+  it('takes Enter as its default button while it refuses, and never as a Delete', async () => {
+    vi.mocked(commands.checkHiddenLinks).mockResolvedValue(doubt('switchedOffForShare'))
+    const { target } = await mountDialog()
+    pressEnter(target)
+    for (let i = 0; i < 5; i++) await tick()
+    expect(onConfirm).not.toHaveBeenCalled()
+    expect(onConnectDirectly).toHaveBeenCalledExactlyOnceWith(doubt('switchedOffForShare'))
+  })
 
   it('warns where nobody can tell, and a Delete then says the person read it', async () => {
     vi.mocked(commands.checkHiddenLinks).mockResolvedValue(doubt('serverTooOld'))

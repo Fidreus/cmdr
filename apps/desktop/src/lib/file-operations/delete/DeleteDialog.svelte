@@ -374,6 +374,8 @@
 
     function handleKeydown(event: KeyboardEvent) {
         if (event.key === 'Enter') {
+            // A refusal has no Delete to confirm: `ModalDialog` presses its default button.
+            if (refusalText) return
             // Claimed, so `ModalDialog` doesn't press the default button too.
             event.preventDefault()
             void handleConfirm()
@@ -645,7 +647,7 @@
 
     {#snippet footer()}
         {#if refusalText}
-            <Button variant={offersConnecting ? 'secondary' : 'primary'} onclick={handleCancel}
+            <Button variant={offersConnecting ? 'secondary' : 'primary'} isDefault={!offersConnecting} onclick={handleCancel}
                 >{tString(offersConnecting ? 'fileOperations.button.cancel' : 'fileOperations.button.close')}</Button
             >
             {#if offersConnecting && hiddenLinks}
