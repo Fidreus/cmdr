@@ -4368,6 +4368,18 @@
     "screenshot": "settings-appearance.png",
     "visibility": "tooltip"
   },
+  "settings.control.copyLink": "Copy link to this setting",
+  "@settings.control.copyLink": {
+    "description": "The one item in the right-click menu of a setting’s row in Settings. It copies a web link that opens Cmdr’s Settings at that very setting, for pasting into a message or a doc. An action, imperative, like “Copy link” in a browser’s menu. Keep it short."
+  },
+  "settings.control.linkCopied": "Copied the link to this setting.",
+  "@settings.control.linkCopied": {
+    "description": "Brief confirmation shown after settings.control.copyLink put the link on the clipboard, ready to paste. Past tense, a full sentence with its period."
+  },
+  "settings.control.linkCopyRefused": "The clipboard didn’t take the link. Try again?",
+  "@settings.control.linkCopyRefused": {
+    "description": "Brief message shown when settings.control.copyLink couldn’t put the link on the clipboard, for example because another app was holding it. Nothing was copied. Calm and friendly; avoid the words “error” and “failed”."
+  },
   "settings.control.restartRequired": "Restart required",
   "@settings.control.restartRequired": {
     "description": "A small badge next to a setting that only takes effect after restarting the app. Tight space; keep it short."

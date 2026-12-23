@@ -477,6 +477,8 @@ rule, and the `SettingPasswordInput` store-driven vs controlled modes.
   (not a direct DOM class) because the rows re-key on `shortcutChangeCounter` — an imperative class would vanish on
   re-render. Both ends must import the module or knip flags the exports as unused.
 - **settings-navigation.ts**: Section DOM ids, the scroll target, and the arrival flash. § "Jumping to a section".
+- **setting-link.ts**: builds the web link to one setting from its ID. The section names in it are decoration, never
+  read back. The menu that copies it: `components/DETAILS.md` § Copy link to this setting.
 - **format-utils.ts**: Shared formatters used in settings UI (e.g., duration, file-size display strings). Date/time is
   covered in detail under § "Date display" above. `formatDateForDisplay` is the canonical entry point. Every token
   format emits a fixed character count (`YYYY`=4, the rest zero-padded to 2), so the file-list date column lines up
