@@ -198,8 +198,9 @@ the reasons; the shape:
   the reaper used to remove those with the rest, content that existed nowhere else. Each pull writes a
   `.cmdr-open-with-pull.json` record (filename, size, mtime, inode) after `make_read_only` (a mode change moves ctime
   only). The inode catches a save that keeps the size and restores the mtime; it's read by path (`FileId::of_lstat`),
-  since no `Metadata` holds one on Windows, where a record-less copy would go to the Recycle Bin at every startup. At startup, a folder holding exactly that
-  file and record, with all three unchanged, is removed; any other
+  since no `Metadata` holds one on Windows, where a record-less copy would go to the Recycle Bin at every startup. At
+  startup, a folder holding exactly that file and record, with all three unchanged, is removed: the copy, its record,
+  then the emptied folder, ❌ never `remove_dir_all`, which would take a file an app saves there after the check. Any other
   folder (an edit, a second file, no record) has every entry but the record moved to the Trash under its own name
   (`cmdr_operations::move_to_trash_sync`, unjournaled: no undo should list Cmdr's leftovers), logged at `warn`. An
   entry the Trash refuses keeps its folder for the next launch. The stand-ins' folder goes outright. Decision/Why: a

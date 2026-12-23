@@ -4,7 +4,7 @@ use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
 use super::materialize::reap_orphan_temps;
-use super::open_with_copies::SweepPolicy;
+use super::open_with_copies::{SweepPolicy, remove_untouched};
 use super::open_with_extract::{
     OpenWithCopyLaunched, OpenWithCopyRefusal, OpenWithCopyRefused, OpenWithCopySource, OpenWithUnlock, RefusedCopy,
     is_open_with_temp_name, launch_paths_in, listing_path_in, reap_open_with_temps_with, sweep_open_with_copies_at,
@@ -548,6 +548,80 @@ fn a_new_file_beside_an_untouched_copy_is_kept_too() {
         trash.path().join("report.pdf").exists(),
         "its folder's copy goes with it"
     );
+}
+
+/// The Trash takes its time (an XPC round trip per item), and an app still showing last
+/// run's copy can save beside it meanwhile. That file came after the listing, so it's in
+/// no Trash, and it stays for the next launch.
+#[test]
+fn a_file_saved_while_the_reaper_trashes_its_folder_stays() {
+    ensure_scratch_root_volume();
+    let src = tempfile::tempdir().expect("src dir");
+    let zip = src.path().join("bundle.zip");
+    build_zip(&zip, &[("notes.txt", b"as pulled")]);
+    let dir = tempfile::tempdir().expect("open-with dir");
+    let edited = pull(&zip, "notes.txt", dir.path());
+    save_over(&edited, b"my edits");
+    let late = edited.with_file_name("notes copy.txt");
+    let trash = tempfile::tempdir().expect("trash");
+    let into_trash = into(trash.path());
+
+    reap_open_with_temps_with(dir.path(), std::time::SystemTime::now(), &|path: &Path| {
+        into_trash(path)?;
+        std::fs::write(&late, b"saved just now").map_err(|e| e.to_string())
+    });
+
+    assert!(trash.path().join("notes.txt").exists());
+    assert_eq!(std::fs::read(&late).expect("still there"), b"saved just now");
+
+    reap_open_with_temps_with(dir.path(), std::time::SystemTime::now(), &into(trash.path()));
+
+    assert!(trash.path().join("notes copy.txt").exists(), "the next launch keeps it");
+    assert!(open_with_temps(dir.path()).is_empty());
+}
+
+/// The same between the check that a copy is untouched and its removal: only the checked
+/// file goes, ❌ never whatever else its folder holds by then.
+#[test]
+fn removing_an_untouched_copy_leaves_a_file_saved_beside_it_since() {
+    ensure_scratch_root_volume();
+    let src = tempfile::tempdir().expect("src dir");
+    let zip = src.path().join("bundle.zip");
+    build_zip(&zip, &[("report.pdf", b"%PDF-1.4")]);
+    let dir = tempfile::tempdir().expect("open-with dir");
+    let copy = pull(&zip, "report.pdf", dir.path());
+    let late = copy.with_file_name("report-signed.pdf");
+    std::fs::write(&late, b"%PDF-1.4 signed").expect("save beside");
+
+    remove_untouched(copy.parent().expect("the launch folder"), "report.pdf").expect_err("the folder isn't empty");
+
+    assert_eq!(std::fs::read(&late).expect("still there"), b"%PDF-1.4 signed");
+}
+
+/// Windows refuses to remove a file an app holds without delete sharing. The copy keeps its
+/// record then, so it still counts as untouched and goes once the app lets go, where losing
+/// the record would send it to the Recycle Bin.
+#[cfg(windows)]
+#[test]
+fn a_copy_an_app_holds_open_stays_untouched_until_it_lets_go() {
+    use std::os::windows::fs::OpenOptionsExt as _;
+    const FILE_SHARE_READ: u32 = 1;
+
+    let dir = tempfile::tempdir().expect("open-with dir");
+    let (_src, copies) = pulls(1, dir.path());
+    let held = std::fs::File::options()
+        .read(true)
+        .share_mode(FILE_SHARE_READ)
+        .open(&copies[0])
+        .expect("the app opens it");
+    let nothing_to_trash = |path: &Path| -> Result<(), String> { panic!("nobody changed {}", path.display()) };
+
+    reap_open_with_temps_with(dir.path(), std::time::SystemTime::now(), &nothing_to_trash);
+    assert!(copies[0].exists(), "held, so it stays");
+
+    drop(held);
+    reap_open_with_temps_with(dir.path(), std::time::SystemTime::now(), &nothing_to_trash);
+    assert!(open_with_temps(dir.path()).is_empty(), "gone once the app let go");
 }
 
 /// A Trash that can't take a kept file (a volume with none, a refusal) leaves it where

@@ -27,6 +27,8 @@
 //!   Unchanged, past the newest few, and old or over budget is what makes a copy safe
 //!   to take. Each copy is checked again right before it goes, so an app saving while
 //!   the sweep sorts can't slip in between the check and the removal.
+//! - **A removal takes the checked file and the emptied folder**, ❌ never the folder
+//!   recursively: a file an app saves beside the copy meanwhile stays.
 
 use std::path::{Path, PathBuf};
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
@@ -151,13 +153,34 @@ pub(super) fn reap_launch_folders(
         if !is_launch_folder(&entry.file_name().to_string_lossy()) || !left_by_an_earlier_run(&folder, started) {
             continue;
         }
-        if untouched_record(&folder).is_none() && !trash_contents(&folder, trash) {
-            continue;
-        }
-        if let Err(e) = cmdr_fs::dir_read::remove_dir_all(&folder) {
+        let removed = match untouched_record(&folder) {
+            Some(record) => remove_untouched(&folder, &record.file_name),
+            None if trash_contents(&folder, trash) => remove_emptied(&folder),
+            None => continue,
+        };
+        if let Err(e) = removed {
             log::debug!(target: "cmdr_lib::file_viewer", "couldn't remove open-with copy {}: {e}", LogPrivate::path(&folder));
         }
     }
+}
+
+/// Removes the launch folder at `folder`, whose copy `file_name` was just found as pulled:
+/// that file, then the folder. The copy goes first, so one that can't (Windows refuses while
+/// an app holds it open) keeps its record and still counts as untouched next time.
+pub(super) fn remove_untouched(folder: &Path, file_name: &str) -> std::io::Result<()> {
+    std::fs::remove_file(folder.join(file_name))?;
+    remove_emptied(folder)
+}
+
+/// Removes `folder` once nothing but its record is left in it. ❌ Never recursively: an app
+/// can save into the folder after the last look at it, and that file exists nowhere else. It
+/// keeps the folder, whose missing record sends it to the Trash at the next launch.
+fn remove_emptied(folder: &Path) -> std::io::Result<()> {
+    match std::fs::remove_file(folder.join(RECORD_NAME)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
+    std::fs::remove_dir(folder)
 }
 
 /// Whether `folder` was last touched before `started`. Its mtime moves when anything is
@@ -246,10 +269,10 @@ pub(super) fn sweep_launch_folders(
             continue;
         }
         // The sort above took a while on a big dir; an app may have saved since.
-        if untouched_record(&folder).is_none() {
+        let Some(record) = untouched_record(&folder) else {
             continue;
-        }
-        if let Err(e) = cmdr_fs::dir_read::remove_dir_all(&folder) {
+        };
+        if let Err(e) = remove_untouched(&folder, &record.file_name) {
             log::debug!(target: "cmdr_lib::file_viewer", "couldn't sweep open-with copy {}: {e}", LogPrivate::path(&folder));
         }
     }
