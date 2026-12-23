@@ -42,7 +42,7 @@ use super::pipeline::{OverlayRows, Prepared, ReadBy};
 use super::read_generation::ReadGeneration;
 use super::settle::Settled;
 use super::sorting::sort_entries;
-use crate::rt::{now, since, time};
+use crate::rt::time;
 
 /// How long a re-read for a look-alike waits after each failure before the next try.
 const LOOK_ALIKE_RETRIES: [Duration; 3] = [Duration::from_secs(2), Duration::from_secs(5), Duration::ZERO];
@@ -390,7 +390,7 @@ impl Inner {
             let mut cache = self.write_cache();
             cache
                 .get_mut(listing_id)
-                .and_then(|(listing, _)| listing.look_alike_pace.claim(now()))
+                .and_then(|(listing, _)| listing.look_alike_pace.claim(time::now()))
         };
         let Some(wait) = claimed else {
             return;
@@ -402,7 +402,7 @@ impl Inner {
             while let Some(rest) = wait {
                 time::sleep(rest).await;
                 engine.pace_look_alikes(&id, |pace| pace.start());
-                let started = now();
+                let started = time::now();
                 for retry_in in LOOK_ALIKE_RETRIES {
                     if engine.refresh(&id).await != RefreshOutcome::Skipped {
                         break;
@@ -410,8 +410,9 @@ impl Inner {
                     time::sleep(retry_in).await;
                 }
                 // `None` too once the listing is closed, which ends this.
+                let ended = time::now();
                 wait = engine
-                    .pace_look_alikes(&id, |pace| pace.finish(now(), since(started)))
+                    .pace_look_alikes(&id, |pace| pace.finish(ended, ended - started))
                     .flatten();
             }
         });

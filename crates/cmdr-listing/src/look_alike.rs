@@ -19,7 +19,7 @@ use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 use cmdr_fs::name_fold::{composed, differ_only_in_form, has_other_forms};
 use cmdr_fs::volume::UnicodeForms;
 
-use crate::rt::Instant;
+use crate::rt::time::Instant;
 
 /// The row a change is about, once no row has its exact spelling.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -147,7 +147,7 @@ const LONGEST_REST: Duration = Duration::from_secs(30);
 /// Paces the re-reads that [`LookAlike::Unsure`] calls for: one at a time, waiting or reading, and
 /// after each a rest four times as long as it took. Copying thousands of accented files over a slow
 /// share can ask for one per file, and a folder read back to back, or twice at once, would take the
-/// share from the copy.
+/// share from the copy. On the timers' clock, so a `start_paused` test sees the real rests.
 #[derive(Debug, Default)]
 pub(crate) struct RereadPace {
     stage: Stage,
@@ -208,7 +208,7 @@ mod tests {
     #[test]
     fn rereads_take_at_most_a_fifth_of_the_time_and_one_runs() {
         let mut pace = RereadPace::default();
-        let start = crate::rt::now();
+        let start = crate::rt::time::now();
         assert_eq!(pace.claim(start), Some(GATHER));
         assert_eq!(pace.claim(start), None, "the waiting one covers it");
         pace.start();

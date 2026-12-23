@@ -527,8 +527,9 @@ files, and there a merge hides one of them.
   (M-series laptop, `e2e` profile, fastest of five interleaved runs, 2026-12-23).
 - **Known limit**: a rename outside Cmdr that only respells a name on APFS keeps the row's old spelling until the next
   read. Either spelling opens the file there.
-- **Tests**: `look_alike_rows_test.rs` (each volume answer, both orders, both directions) and, hand-run over a real
-  `smbfs` mount, `apps/desktop/src-tauri/src/listing_host/tests/mounted_share_look_alike_test.rs`.
+- **Tests**: `look_alike_rows_test.rs` (each volume answer, both orders, both directions); a test whose change calls for
+  a re-read runs on `paused_engine`, so no real time passes between a change and its assertion. Hand-run over a real
+  `smbfs` mount: `apps/desktop/src-tauri/src/listing_host/tests/mounted_share_look_alike_test.rs`.
 
 ## Sorting
 

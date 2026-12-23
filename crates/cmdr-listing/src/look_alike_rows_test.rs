@@ -13,7 +13,6 @@ use std::time::Duration;
 
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::entry::{FileEntry, ListedNode, TagRef};
-use cmdr_fs::testing::wait_until;
 use cmdr_fs::volume::{DirectoryChange, InMemoryVolume, UnicodeForms, Volume};
 
 use crate::diff::DiffChangeType;
@@ -42,12 +41,13 @@ fn row(name: &str, node: u64, size: u64) -> FileEntry {
 }
 
 /// The disk a re-read sees: exactly `on_disk`, on a volume that says `forms`.
+fn disk(forms: UnicodeForms, on_disk: &[&str]) -> Arc<dyn Volume> {
+    let rows = on_disk.iter().map(|name| row(name, 1, 1)).collect();
+    Arc::new(InMemoryVolume::with_entries("share", rows).with_unicode_forms(forms))
+}
+
 fn engine(forms: UnicodeForms, on_disk: &[&str]) -> TestEngine {
-    let volume = InMemoryVolume::with_entries("share", on_disk.iter().map(|name| row(name, 1, 1)).collect())
-        .with_unicode_forms(forms);
-    TestEngine::builder()
-        .volume(VOLUME, Arc::new(volume) as Arc<dyn Volume>)
-        .build()
+    TestEngine::builder().volume(VOLUME, disk(forms, on_disk)).build()
 }
 
 fn shows(engine: &TestEngine, forms: UnicodeForms, entries: Vec<FileEntry>) -> TestListingGuard {
@@ -72,13 +72,30 @@ fn names(listing: &TestListingGuard) -> Vec<String> {
     names
 }
 
-/// Waits for the re-read a change called for to land `expected`.
-fn settles_on(listing: &TestListingGuard, expected: &[&str]) {
-    let mut expected: Vec<&str> = expected.to_vec();
-    expected.sort_unstable();
-    wait_until(Duration::from_secs(5), "the re-read to land", || {
-        names(listing) == expected
-    });
+/// [`engine`] on the calling `start_paused` test's clock. For a test whose change calls for a
+/// re-read: the re-read starts only once the test awaits, however slow the machine is.
+fn paused_engine(forms: UnicodeForms, on_disk: &[&str]) -> TestEngine {
+    paused_engine_on(disk(forms, on_disk))
+}
+
+fn paused_engine_on(volume: Arc<dyn Volume>) -> TestEngine {
+    TestEngine::builder()
+        .volume(VOLUME, volume)
+        .runtime(tokio::runtime::Handle::current())
+        .build()
+}
+
+/// Lets every re-read called for so far end, rests between them included: a minute on the paused
+/// clock, past the longest rest.
+async fn rereads_end() {
+    // allowed-test-sleep: the paused clock jumps over it
+    tokio::time::sleep(Duration::from_secs(60)).await;
+}
+
+/// Lets the re-read a change called for land, and expects the rows `expected`.
+async fn settles_on(listing: &TestListingGuard, expected: &[&str]) {
+    rereads_end().await;
+    assert_eq!(names(listing), names_of(expected), "once the re-read landed");
 }
 
 const EVERY_ANSWER: [UnicodeForms; 4] = [
@@ -180,21 +197,21 @@ fn a_removal_under_the_other_form_takes_the_row_with_it() {
     assert_eq!(names(&listing), ["z.txt"]);
 }
 
-#[test]
-fn a_removal_nobody_can_place_reads_the_folder_and_takes_no_row_on_a_guess() {
+#[tokio::test(start_paused = true)]
+async fn a_removal_nobody_can_place_reads_the_folder_and_takes_no_row_on_a_guess() {
     for forms in [UnicodeForms::FoundByEither, UnicodeForms::CantTell] {
         // The other file is what went: the decomposed one is still there.
-        let engine = engine(forms, &[NFD, "z.txt"]);
+        let engine = paused_engine(forms, &[NFD, "z.txt"]);
         let listing = shows(&engine, forms, vec![row(NFD, 7, 10), row("old.txt", 8, 1)]);
         change(&engine, DirectoryChange::Removed(NFC.to_string()));
         assert!(names(&listing).contains(&NFD.to_string()), "{forms:?}");
-        settles_on(&listing, &[NFD, "z.txt"]);
+        settles_on(&listing, &[NFD, "z.txt"]).await;
 
         // And here it was the row's own file, so the read takes the row away.
-        let engine = self::engine(forms, &["z.txt"]);
+        let engine = paused_engine(forms, &["z.txt"]);
         let listing = shows(&engine, forms, vec![row(NFD, 7, 10), row("z.txt", 1, 1)]);
         change(&engine, DirectoryChange::Removed(NFC.to_string()));
-        settles_on(&listing, &["z.txt"]);
+        settles_on(&listing, &["z.txt"]).await;
     }
 }
 
@@ -213,10 +230,10 @@ fn a_rename_reported_under_the_other_form_moves_the_one_row() {
     assert_eq!(names(&listing), ["new.txt"]);
 }
 
-#[test]
-fn a_rename_that_only_respells_a_name_shows_the_new_spelling_once() {
+#[tokio::test(start_paused = true)]
+async fn a_rename_that_only_respells_a_name_shows_the_new_spelling_once() {
     for forms in EVERY_ANSWER {
-        let engine = engine(forms, &[NFC]);
+        let engine = paused_engine(forms, &[NFC]);
         let listing = shows(&engine, forms, vec![row(NFD, 7, 10)]);
         let renamed = DirectoryChange::Renamed {
             old_name: NFD.to_string(),
@@ -225,7 +242,7 @@ fn a_rename_that_only_respells_a_name_shows_the_new_spelling_once() {
         change(&engine, renamed.clone());
         assert_eq!(names(&listing), [NFC], "{forms:?}");
         change(&engine, renamed);
-        settles_on(&listing, &[NFC]);
+        settles_on(&listing, &[NFC]).await;
     }
 }
 
@@ -279,11 +296,11 @@ fn a_byte_exact_volume_keeps_both_rows() {
     }
 }
 
-#[test]
-fn a_volume_that_cant_tell_shows_what_the_folder_holds() {
+#[tokio::test(start_paused = true)]
+async fn a_volume_that_cant_tell_shows_what_the_folder_holds() {
     for forms in [UnicodeForms::FoundByEither, UnicodeForms::CantTell] {
         // Two files: the second came from a copy, with an inode of its own.
-        let engine = engine(forms, &[NFD, NFC]);
+        let engine = paused_engine(forms, &[NFD, NFC]);
         let listing = shows(&engine, forms, vec![row(NFD, 7, 10)]);
         change(&engine, DirectoryChange::Added(row(NFC, 9, 20)));
         assert_eq!(
@@ -296,36 +313,35 @@ fn a_volume_that_cant_tell_shows_what_the_folder_holds() {
             Some(10),
             "{forms:?}: the held row keeps its own facts"
         );
-        settles_on(&listing, &[NFD, NFC]);
+        settles_on(&listing, &[NFD, NFC]).await;
 
         // One file, replaced, so its inode moved.
-        let engine = self::engine(forms, &[NFD]);
+        let engine = paused_engine(forms, &[NFD]);
         let listing = shows(&engine, forms, vec![row(NFD, 7, 10)]);
         change(&engine, DirectoryChange::Modified(row(NFC, 9, 20)));
-        wait_until(Duration::from_secs(5), "the re-read to land", || {
-            listing.entries()[0].size != Some(10)
-        });
+        rereads_end().await;
+        assert_ne!(listing.entries()[0].size, Some(10), "{forms:?}: the re-read landed");
         assert_eq!(names(&listing), [NFD]);
     }
 }
 
-#[test]
-fn a_change_that_two_rows_could_be_reads_the_folder_and_patches_neither() {
+#[tokio::test(start_paused = true)]
+async fn a_change_that_two_rows_could_be_reads_the_folder_and_patches_neither() {
     // macOS answers every `stat` of a server's two look-alikes for the composed file, so both rows
     // carry its node, and so does a report about it.
     let forms = UnicodeForms::FoundByEither;
-    let engine = engine(forms, &[NFD]);
+    let engine = paused_engine(forms, &[NFD]);
     let listing = shows(&engine, forms, vec![row(NFD, 7, 10), row(NFD, 7, 10)]);
     change(&engine, DirectoryChange::Modified(row(NFC, 7, 30)));
     assert!(listing.entries().iter().all(|entry| entry.size == Some(10)));
-    settles_on(&listing, &[NFD]);
+    settles_on(&listing, &[NFD]).await;
 }
 
-#[test]
-fn a_hard_links_inode_is_no_proof() {
+#[tokio::test(start_paused = true)]
+async fn a_hard_links_inode_is_no_proof() {
     // The listing marks hard links by `inode`, and two of them are two names.
     let forms = UnicodeForms::FoundByEither;
-    let engine = engine(forms, &["\u{3a9}.txt", "\u{2126}.txt"]);
+    let engine = paused_engine(forms, &["\u{3a9}.txt", "\u{2126}.txt"]);
     let link = |name| FileEntry {
         inode: Some(7),
         node_id: None,
@@ -333,16 +349,16 @@ fn a_hard_links_inode_is_no_proof() {
     };
     let listing = shows(&engine, forms, vec![link("\u{3a9}.txt")]);
     change(&engine, DirectoryChange::Added(link("\u{2126}.txt")));
-    settles_on(&listing, &["\u{3a9}.txt", "\u{2126}.txt"]);
+    settles_on(&listing, &["\u{3a9}.txt", "\u{2126}.txt"]).await;
 }
 
-#[test]
-fn one_inode_proves_nothing_where_lookups_were_never_tried() {
+#[tokio::test(start_paused = true)]
+async fn one_inode_proves_nothing_where_lookups_were_never_tried() {
     // An NFS server's ext4: two hard links, two names, one inode.
-    let engine = engine(UnicodeForms::CantTell, &[NFD, NFC]);
+    let engine = paused_engine(UnicodeForms::CantTell, &[NFD, NFC]);
     let listing = shows(&engine, UnicodeForms::CantTell, vec![row(NFD, 7, 10)]);
     change(&engine, DirectoryChange::Added(row(NFC, 7, 10)));
-    settles_on(&listing, &[NFD, NFC]);
+    settles_on(&listing, &[NFD, NFC]).await;
 }
 
 #[test]
@@ -486,50 +502,58 @@ fn a_file_removed_under_one_form_while_a_read_saw_the_other_stays_gone() {
     assert_eq!(names(&listing), ["a.txt"]);
 }
 
-#[test]
-fn a_burst_of_look_alikes_reads_the_folder_once() {
-    // Copying many accented files over a share can ask per file. `ScriptedListVolume` hands out
-    // one answer per read, so what's left in the script counts the reads.
+#[tokio::test(start_paused = true)]
+async fn a_burst_of_look_alikes_reads_the_folder_once() {
+    // Copying many accented files over a share can ask per file.
     let on_disk = vec![row(NFD, 9, 5)];
     let script = (0..10).map(|_| (Duration::ZERO, on_disk.clone())).collect();
     let volume = Arc::new(ScriptedListVolume::new("share", script));
-    let engine = TestEngine::builder()
-        .volume(VOLUME, Arc::clone(&volume) as Arc<dyn Volume>)
-        .build();
+    let engine = paused_engine_on(Arc::clone(&volume) as Arc<dyn Volume>);
     let listing = shows(&engine, UnicodeForms::CantTell, vec![row(NFD, 7, 10)]);
     for size in 0..50 {
         change(&engine, DirectoryChange::Added(row(NFC, 9, size)));
     }
-    wait_until(Duration::from_secs(5), "the re-read to land", || {
-        listing.entries()[0].size == Some(5)
-    });
-    assert_eq!(volume.unread(), 9, "50 changes, one read");
+    rereads_end().await;
+    assert_eq!(listing.entries()[0].size, Some(5), "the re-read landed");
+    assert_eq!(volume.reads().len(), 1, "50 changes, one read");
 }
 
-#[test]
-fn a_slow_folder_is_never_read_twice_at_once_however_many_changes_arrive() {
+#[tokio::test(start_paused = true)]
+async fn a_slow_folder_is_never_read_twice_at_once_however_many_changes_arrive() {
     // A big folder on a slow share, while a copy reports an accented file every few milliseconds.
     // A read takes longer than the reports are apart, so reads that didn't wait for each other
     // would pile up and take the share from the copy.
     let on_disk = vec![row(NFD, 9, 5)];
-    let read = Duration::from_millis(250);
-    let script = (0..40).map(|_| (read, on_disk.clone())).collect();
+    let read_takes = Duration::from_millis(250);
+    let script = (0..200).map(|_| (read_takes, on_disk.clone())).collect();
     let volume = Arc::new(ScriptedListVolume::new("share", script));
-    let engine = TestEngine::builder()
-        .volume(VOLUME, Arc::clone(&volume) as Arc<dyn Volume>)
-        .build();
+    let engine = paused_engine_on(Arc::clone(&volume) as Arc<dyn Volume>);
     let listing = shows(&engine, UnicodeForms::CantTell, vec![row(NFD, 7, 10)]);
-    for size in 0..40 {
+    // Four reads' worth of reports, the last of them while the fourth one reads.
+    let reading = || volume.reads().last().is_some_and(|read| read.ended.is_none());
+    let mut size = 0;
+    while volume.reads().len() < 4 || !reading() {
+        assert!(size < 1_000, "25 s of reports got {} reads", volume.reads().len());
         change(&engine, DirectoryChange::Added(row(NFC, 9, size)));
-        // allowed-test-sleep: the reports' own pace is the subject, so there's nothing to wait on
-        std::thread::sleep(Duration::from_millis(25));
+        size += 1;
+        // allowed-test-sleep: the reports' own pace, on the paused clock
+        tokio::time::sleep(Duration::from_millis(25)).await;
     }
-    let reads = 40 - volume.unread();
-    assert!((1..=2).contains(&reads), "{reads} reads in a second of changes");
+    change(&engine, DirectoryChange::Added(row(NFC, 9, size)));
+    let last_change = tokio::time::Instant::now();
+    rereads_end().await;
 
-    // And the changes that came during a read get one of their own, once the share has rested.
-    wait_until(Duration::from_secs(5), "the read for the later changes", || {
-        volume.unread() <= 38
-    });
+    let reads = volume.reads();
+    for pair in reads.windows(2) {
+        let ended = pair[0].ended.expect("every read ended");
+        assert!(pair[1].started >= ended, "two reads at once: {pair:?}");
+        let rest = pair[1].started - ended;
+        assert!(
+            rest >= read_takes * 4,
+            "the share rests four times as long as the read took, got {rest:?}"
+        );
+    }
+    let later = reads.iter().filter(|read| read.started > last_change).count();
+    assert_eq!(later, 1, "the changes that came during a read share one of their own");
     assert_eq!(names(&listing), [NFD]);
 }
