@@ -136,7 +136,7 @@ impl Share {
             expected_fingerprint: self.fingerprint(from),
         };
         match (self.engine)
-            .start_renames(events(), "root".into(), vec![row], Initiator::User)
+            .start_renames(events(), "root".into(), vec![row], Initiator::User, None)
             .await
         {
             Ok(_) => Ok(()),
