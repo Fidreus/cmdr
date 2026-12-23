@@ -474,7 +474,8 @@ fn name_matches_kind(kind: &ItemKind, name: Option<String>) -> bool {
             name.contains(cmdr_fs::staging::STAGING_ASIDE_MARKER)
         }
         ItemKind::VolumeAside { .. } => {
-            name.contains(cmdr_fs::staging::STAGING_ASIDE_MARKER) || name.starts_with(records::ROTATION_TEMP_PREFIX)
+            name.contains(cmdr_fs::staging::STAGING_ASIDE_MARKER)
+                || name.starts_with(cmdr_fs::staging::BULK_RENAME_TEMP_PREFIX)
         }
         ItemKind::StagingDir => cmdr_fs::staging::is_staging_dir_name(&name),
     }
