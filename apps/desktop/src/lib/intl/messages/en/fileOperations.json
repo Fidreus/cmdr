@@ -525,7 +525,7 @@
   },
   "fileOperations.transferDialog.compressMove.captionDelete": "Once the archive is written and checked, Cmdr asks before deleting the originals for good.",
   "@fileOperations.transferDialog.compressMove.captionDelete": {
-    "description": "Caption under the \"Move into the archive\" checkbox in the Compress mode of the transfer dialog, shown when the selected files sit where there is no trash (a USB stick, a network share), or when the person turned the trash off in Settings. After the new archive is fully written and read back, Cmdr opens its usual delete confirmation, because deleting there is permanent. \"for good\" means permanently, with no trash to restore from."
+    "description": "Caption under the \"Move into the archive\" checkbox in the Compress mode of the transfer dialog, shown when the selected files sit where there is no trash (a network share, a phone), or when the person turned the trash off in Settings. After the new archive is fully written and read back, Cmdr opens its usual delete confirmation, because deleting there is permanent. \"for good\" means permanently, with no trash to restore from."
   },
   "fileOperations.transferDialog.compressPassword.toggle": "Protect with a password",
   "@fileOperations.transferDialog.compressPassword.toggle": {
