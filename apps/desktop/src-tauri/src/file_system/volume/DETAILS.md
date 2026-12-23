@@ -635,9 +635,13 @@ answer rides on `EjectError::UnmountRefused`, and the MCP `eject` tool repeats i
   `libproc` asks every process for its folders, files, and threads, then about each open file. It then asks every process
   about its mapped memory: one call each for a drive, but one call per memory region for a file (`check_process_text`
   without `PATH_IS_VOLUME`), and a process can have thousands (read in full in `xnu`'s
-  `libsyscall/wrappers/libproc/proc_listpidspath.c`, `main`, 2026-12-23; not timed). That fits #2273: two tests asking
-  about one idle file ran past 8 s beside a full suite on a busy Mac. So ❌ never read a file scan's time as what an
-  eject's scan costs. The default-lane tests ask about one process group (`scan::Among`); the walk over everyone is
+  `libsyscall/wrappers/libproc/proc_listpidspath.c`, `main`, 2026-12-23). So ❌ never read a file scan's time as what an
+  eject's scan costs.
+- **A busy CPU isn't what makes it slow.** With 941 processes of one person and no file open on a network share, a drive
+  takes 0.16 to 0.18 s and one file 0.23 to 0.26 s, and 32 busy loops at most double that (0.17 to 0.38 s, and 0.28 to
+  0.49 s). The scans of many seconds were on a Mac where apps held files on a mounted share (#2226). (Measured on macOS
+  27.2.1, an M3 Max with two SMB shares mounted, through `proc_listpidspath` alone, 2026-12-23.)
+- **How tests ask**: the default-lane tests ask about one process group (`scan::Among`); the walk over everyone is
   pinned in the disk-image lane.
 - **Bounded and abandonable.** `proc_listpidspath` `stat`s its path before it walks the process list (142 ms to 9.4 s
   under load together, and forever on a wedged mount), so the walk runs on ONE plain std thread nobody joins, under
