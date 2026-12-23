@@ -151,6 +151,21 @@ describe('buildMcpFileList', () => {
     expect(getFileRange).toHaveBeenCalledWith('listing-1', 0, 9, true)
   })
 
+  it('lists the parent row before the home folder is known, or every row would sit one off its number', async () => {
+    const sync = createPaneMcpSync(
+      deps({
+        getHasParent: () => true,
+        getCanonicalPath: () => null,
+        getCurrentPath: () => '~/big',
+        getVisibleRangeStart: () => 0,
+        getVisibleRangeEnd: () => 10,
+      }),
+    )
+    const files = await sync.buildMcpFileList()
+    expect(files[0]).toMatchObject({ name: '..', path: '~/big/..' })
+    expect(files[1]?.name).toBe('file-0.bin')
+  })
+
   it('names where `..` leads out of a server’s top folder: a share list’s Servers list', async () => {
     const sync = createPaneMcpSync(
       deps({
@@ -719,6 +734,31 @@ describe('a push while the folder changes', () => {
     await vi.advanceTimersByTimeAsync(3000)
     await pushed
     expect(updateLeftPaneState).toHaveBeenCalledOnce()
+  })
+
+  it('never lets a background push nobody checked land over the one a tool waited on', async () => {
+    const { folder, sync } = busy('atOnce')
+    folder.changeDuring('endless')
+    const background = sync.syncPaneStateToMcp()
+    // Up to its last read, the unchecked one, which answers late.
+    await vi.advanceTimersByTimeAsync(250)
+    const answerNow = getFileRange.getMockImplementation() as (...args: unknown[]) => Promise<unknown>
+    getFileRange.mockImplementation(async (...args: unknown[]) => {
+      const rows = await answerNow(...args)
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      return rows
+    })
+    await vi.advanceTimersByTimeAsync(100)
+    getFileRange.mockImplementation(answerNow)
+    folder.changeDuring([])
+    const flushed = sync.flushPaneStateToMcp()
+    await vi.advanceTimersByTimeAsync(100)
+    await expect(flushed).resolves.toBe(true)
+    const pushes = updateLeftPaneState.mock.calls.length
+    await vi.advanceTimersByTimeAsync(3000)
+    await background
+    expect(updateLeftPaneState).toHaveBeenCalledTimes(pushes)
+    expect(mirroredSelection()).toEqual(['list.txt'])
   })
 
   it('numbers the rows from the window it read, when the pane scrolls meanwhile', async () => {

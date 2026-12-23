@@ -810,7 +810,8 @@ There's no Search-specific capabilities shim — `lib/search/capabilities.ts` ke
 - **MCP sync** (`pane-mcp-sync.svelte.ts`): its rows, selection, and cursor are one revision's, since `tag`,
   `multi_rename`, and `rename` turn the mirror's row numbers back into files. A folder that never holds still gets an
   unchecked push after `BACKGROUND_SETTLE_MS`, so `cmdr://state` never freezes, while the push a tool waits on
-  (`flushPaneStateToMcp`) answers `false`, which `mcp/pane-flush.ts` turns into the tool's error. It's gated on
+  (`flushPaneStateToMcp`) answers `false`, which `mcp/pane-flush.ts` turns into the tool's error. An unchecked push that
+  a tool's flush overtook is dropped, or it could land between the flush and the tool's read. It's gated on
   `syncsToMcp`. The deps interface carries a single `getSyncsToMcp()` accessor (FilePane supplies it from its derived
   caps); every kind mirrors today. A search-results pane DOES mirror even with no backend listing: its rows come off the
   frontend snapshot through `snapshot-mcp-rows.ts` (basename in `name`, absolute path in `path`, no recursive fields),

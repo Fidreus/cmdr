@@ -300,8 +300,12 @@ export function createPaneMcpSync(deps: PaneMcpSyncDeps) {
     const backendEnd = hasParent ? Math.max(0, visibleRangeEnd - 1) : visibleRangeEnd
 
     // Include ".." entry if it's in the visible range
-    if (hasParent && visibleRangeStart === 0 && canonicalPath) {
-      const parentPath = parentRowPath(deps.getParentLeadsTo(), canonicalPath)
+    if (hasParent && visibleRangeStart === 0) {
+      // ❗ Listed even while the home folder is unknown (no canonical path): a missing first row
+      // puts every other row one off its number, and a tool then acts on the neighbors.
+      const parentPath = canonicalPath
+        ? parentRowPath(deps.getParentLeadsTo(), canonicalPath)
+        : (deps.getParentLeadsTo() ?? `${deps.getCurrentPath()}/..`)
       files.push({
         name: '..',
         path: parentPath,
@@ -413,11 +417,14 @@ export function createPaneMcpSync(deps: PaneMcpSyncDeps) {
     return mirror
   }
 
+  /** Tools' flushes: how many started, and how many of those still run. */
+  const flushes = { started: 0, running: 0 }
+
   /**
    * Pushes the pane's state, reading again for up to `settleMs` while the folder changes under it.
    * Answers whether the mirror now holds rows that match its selection and cursor.
    */
-  async function push(settleMs: number): Promise<boolean> {
+  async function push(settleMs: number, forTool: boolean): Promise<boolean> {
     // Gated on the `syncsToMcp` capability, supplied by FilePane's derived caps.
     // A search-results pane DOES sync: it is a real pane
     // an agent can move the cursor in and delete from, and while it pushed nothing
@@ -425,6 +432,7 @@ export function createPaneMcpSync(deps: PaneMcpSyncDeps) {
     if (!deps.getSyncsToMcp()) return true
     const update = deps.paneId === 'left' ? updateLeftPaneState : updateRightPaneState
     const deadline = Date.now() + settleMs
+    const flushesBefore = flushes.started
     try {
       let mirror = await readMirror()
       while (!mirror && Date.now() + PRESS_RETRY_MS <= deadline) {
@@ -437,7 +445,11 @@ export function createPaneMcpSync(deps: PaneMcpSyncDeps) {
       }
       // A folder that never holds still: rows a change off beat a mirror stuck on an old folder.
       const range = visibleRange()
-      await update(mirrorOf(await buildMcpFileList(range), range))
+      const files = await buildMcpFileList(range)
+      // ❗ Unless a tool's flush ran meanwhile: the tool reads the mirror right after it, and these
+      // rows may not be the ones its selection and cursor belong to.
+      const overtaken = flushes.running > 0 || flushes.started !== flushesBefore
+      if (forTool || !overtaken) await update(mirrorOf(files, range))
       return false
     } catch {
       // The listing went away mid-read, or the store refused. The next push has another go.
@@ -450,12 +462,18 @@ export function createPaneMcpSync(deps: PaneMcpSyncDeps) {
    * Called when files load, cursor position changes, or view mode changes.
    */
   async function syncPaneStateToMcp(): Promise<void> {
-    await push(BACKGROUND_SETTLE_MS)
+    await push(BACKGROUND_SETTLE_MS, false)
   }
 
   /** The push a tool waits on. `false`: it mustn't act on the mirror's selection or cursor. */
-  function flushPaneStateToMcp(): Promise<boolean> {
-    return push(FLUSH_SETTLE_MS)
+  async function flushPaneStateToMcp(): Promise<boolean> {
+    flushes.started++
+    flushes.running++
+    try {
+      return await push(FLUSH_SETTLE_MS, true)
+    } finally {
+      flushes.running--
+    }
   }
 
   return {
