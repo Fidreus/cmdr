@@ -5,10 +5,11 @@ use std::os::unix::net::UnixStream;
 use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, Stdio};
 
-/// A `sleep` set up by `prepare`, killed when dropped.
+/// A process that waits, killed when dropped.
 struct Sleeper(Child);
 
 impl Sleeper {
+    /// A `sleep` set up by `prepare`.
     fn start(prepare: impl FnOnce(&mut Command)) -> Self {
         let mut command = Command::new("sleep");
         command.arg("60");
@@ -160,17 +161,18 @@ fn gvfs_file() -> (UnixStream, UnixStream, u32) {
     (gvfs_end, handed_out, inode)
 }
 
-/// A `sleep` under the name of the program `name`, holding `socket`.
+/// A process whose program is called `name`, holding `socket` until it's dropped: a shell that
+/// waits to read from it. ❌ Not a renamed `sleep`: where that's one program with many names, as in
+/// Ubuntu's Rust coreutils, it refuses to run under a name it doesn't know, whatever `argv[0]` says.
 fn running_as(name: &str, dir: &Path, socket: UnixStream) -> Sleeper {
     let program = dir.join(name);
-    fs::copy("/bin/sleep", &program).unwrap();
+    fs::copy("/bin/sh", &program).unwrap();
     let mut command = Command::new(program);
-    // The name it's called by stays: some systems' `sleep` is one program with many names.
     command
-        .arg0("sleep")
-        .arg("60")
+        .arg0("sh")
+        .args(["-c", "read -r _"])
         .stdin(Stdio::from(OwnedFd::from(socket)));
-    Sleeper(command.spawn().expect("a copy of `sleep` runs"))
+    Sleeper(command.spawn().expect("a copy of the shell runs"))
 }
 
 /// Leaves `socket` in a message nobody has read yet, and so in no process's descriptors. The
