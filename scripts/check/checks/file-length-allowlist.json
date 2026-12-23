@@ -354,8 +354,8 @@
       "reason": "TODO: `WriteOperationError` is one wire enum (every variant reaches `bindings.ts`), crossing 800 by the `LandsOnItsOwnArchive` variant. Move its accessors (`item_path_of!`, `item_path`, `on_item_instead`, `with_new_files_kept`, and the other `impl WriteOperationError` helpers below the enum, about 150 lines) into `types/errors/accessors.rs` beside `payloads.rs`, leaving the enum and its docs here."
     },
     "crates/cmdr-operations/src/types/events.rs": {
-      "lines": 1057,
-      "reason": "Every payload the backend broadcasts about a write operation, plus the enums only those payloads carry, by the rule in its own header: one place to read the whole wire vocabulary the frontend listens to. Splitting by event would scatter that vocabulary without making any one payload easier to find."
+      "lines": 1163,
+      "reason": "Every payload the backend broadcasts about a write operation, plus the enums only those payloads carry, by the rule in its own header: one place to read the whole wire vocabulary the frontend listens to. Splitting by event would scatter that vocabulary without making any one payload easier to find. Grown by what a finished operation now says: each skip reason counted (#2287), what no path reaches (#2283), and which originals a cancelled move left (#2276)."
     },
     "crates/cmdr-s3/src/volume/server_copy.rs": {
       "lines": 800,

@@ -62,7 +62,8 @@ impl Share {
         let volume_id = cmdr_fs::testing::test_volume_id(&id);
         let session = connect_smb_volume(
             DOCS,
-            MountAnchor::at_share_root(mount.to_string_lossy().into_owned()),
+            // As the app spells a mount, with `/` on Windows too.
+            MountAnchor::at_share_root(app_path_of(&mount).wire().into_owned()),
             &volume_id,
             SmbConnectionParams::new(HOST, DOCS, server.port(), None, None),
             crate::volume_host::host(),
@@ -339,6 +340,7 @@ async fn bring(
 async fn stopped_at(hold: &Hold, events: &Arc<CollectorEventSink>) {
     let ended = async {
         while events.settled.lock_ignore_poison().is_empty() {
+            // allowed-test-sleep: a poll beside the hold it races, which `wait_until_async` can't lose to
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
     };
@@ -346,6 +348,7 @@ async fn stopped_at(hold: &Hold, events: &Arc<CollectorEventSink>) {
         biased;
         () = hold.reached() => return,
         () = ended => "it ended before the server was asked",
+        // allowed-test-sleep: the cap that turns a hang into the operation's own words
         () = tokio::time::sleep(Duration::from_secs(5)) => "it neither ended nor asked the server",
     };
     panic!(
