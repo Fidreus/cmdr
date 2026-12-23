@@ -260,7 +260,7 @@
   "@operationLog.skipReason.locked": {
     "sourceHash": "39e4c78"
   },
-  "operationLog.skipReason.inUse": "Цей елемент використовувався, можливо, іншою програмою, тож Cmdr його залишив.",
+  "operationLog.skipReason.inUse": "Цей елемент щось використовувало, можливо, інша програма, тож Cmdr його залишив.",
   "@operationLog.skipReason.inUse": {
     "sourceHash": "1840a6f"
   },

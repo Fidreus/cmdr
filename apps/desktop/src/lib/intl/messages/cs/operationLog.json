@@ -260,7 +260,7 @@
   "@operationLog.skipReason.locked": {
     "sourceHash": "39e4c78"
   },
-  "operationLog.skipReason.inUse": "Položka se používala, možná jinou aplikací, proto ji Cmdr nechal na místě.",
+  "operationLog.skipReason.inUse": "Položku něco používalo, možná jiná aplikace, proto ji Cmdr nechal na místě.",
   "@operationLog.skipReason.inUse": {
     "sourceHash": "1840a6f"
   },
