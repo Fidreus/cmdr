@@ -35,6 +35,7 @@ import { volumeGoneMessage } from './transfer-error-volume-gone'
 import { keptAsideSentences } from './kept-aside-sentences'
 import { formatInteger } from '#lib/intl/number-format.js'
 import { joinSentences } from '#lib/intl/sentence-join.js'
+import { lastName } from '#lib/path/grammar.js'
 import { hasCapability } from '#lib/platform/index.js'
 import { shortcutAsText } from '#lib/shortcuts/reactive-shortcuts.svelte.js'
 import { colorizeSize } from '#lib/file-explorer/selection/selection-info-utils.js'
@@ -253,6 +254,9 @@ const errorDisplayMetaMap: Record<WriteOperationError['type'], ErrorDisplayMeta>
   holds_protected: { category: 'needs_action', retryHint: false },
   // No Retry, for the same reason: the same move lands in the same place.
   lands_protected: { category: 'needs_action', retryHint: false },
+  // No Retry: the same name reaches the same file. The way out is a direct connection, or a
+  // rename on the server.
+  shares_its_name: { category: 'needs_action', retryHint: false },
   source_not_found: { category: 'needs_action', retryHint: false },
   // No Retry: there's nothing left to move, and the identical request meets the same.
   source_already_at_destination: { category: 'needs_action', retryHint: false },
@@ -885,6 +889,14 @@ function operationWordedMessage(
         title: w('namedLeavesRefused.title'),
         message: w(`namedLeavesRefused.message.${error.reason}`, { path: pathHtml(error.path) }),
         suggestion: w(`namedLeavesRefused.suggestion.${error.reason}`),
+      }
+    // Two files on a server that macOS lists under one name: every path reaches the same one,
+    // so Cmdr touched neither (#2229). One sentence for every operation, since nothing started.
+    case 'shares_its_name':
+      return {
+        title: w('sharesItsName.title'),
+        message: w('sharesItsName.message', { name: escapeHtml(lastName(error.path)) }),
+        suggestion: w('sharesItsName.suggestion'),
       }
     case 'duplicate_source_names':
       // Two selected items carry one name, so they'd both want

@@ -169,6 +169,13 @@ pub enum WriteOperationError {
         first: String,
         second: String,
     },
+    /// The folder holding `path` lists two items under that one name (a server's `café` composed
+    /// and decomposed, which macOS lists alike), and a lookup reaches one of them, whichever row
+    /// was picked. Refused before anything is read, moved, or removed (`twin_names.rs`): going
+    /// on took the other file (#2229).
+    SharesItsName {
+        path: String,
+    },
     /// The names a transfer gave its items one by one can't all be honoured,
     /// so it refused before anything was admitted or written. `reason` says
     /// which rule, and `path` is the item, landing path, or destination that
@@ -708,6 +715,7 @@ macro_rules! item_path_of {
             | WriteOperationError::LinksNeedDeveloperMode { path }
             | WriteOperationError::HoldsProtected { path }
             | WriteOperationError::LandsProtected { path }
+            | WriteOperationError::SharesItsName { path }
             | WriteOperationError::SymlinkLoop { path } => Some(path),
             _ => None,
         }

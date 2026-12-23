@@ -20,6 +20,7 @@ const pathOnlyTypes = new Set<WriteOperationError['type']>([
   'links_need_developer_mode',
   'holds_protected',
   'lands_protected',
+  'shares_its_name',
   'file_locked',
   'trash_not_supported',
   'connection_interrupted',

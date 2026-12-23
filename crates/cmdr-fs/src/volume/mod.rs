@@ -1941,12 +1941,14 @@ pub trait Volume: Send + Sync {
     }
 
     /// Whether this volume's own lookups find a name whatever Unicode form it's
-    /// asked in, so one folder can never hold two spellings of it.
+    /// asked in, so one folder can't be made to hold two spellings of it here.
     ///
     /// A write guard reads it to skip the listing it would otherwise take to find
     /// a look-alike after a lookup missed (`crates/cmdr-operations/src/look_alike.rs`): here
     /// the miss already means there's none. `LocalPosixVolume` answers `true` on
-    /// macOS (APFS and HFS+ match names normalization-insensitively). Default
+    /// macOS (APFS and HFS+ match names normalization-insensitively), though a
+    /// share it mounted can hold both, written by another machine: the starts
+    /// refuse those (`crates/cmdr-operations/src/twin_names.rs`). Default
     /// `false`, the byte-exact answer (SMB, SFTP, MTP, ADB, an in-memory store),
     /// which costs a listing only for a non-ASCII name nothing matched.
     fn matches_names_in_any_unicode_form(&self) -> bool {

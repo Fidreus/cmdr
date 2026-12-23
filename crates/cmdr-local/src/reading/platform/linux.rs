@@ -67,6 +67,11 @@ pub(crate) fn unicode_forms_of(_dir: &Path) -> UnicodeForms {
     UnicodeForms::CantTell
 }
 
+/// A listing gives a name as the disk or the server holds it.
+pub(crate) fn lists_names_respelled(_dir: &Path) -> bool {
+    false
+}
+
 #[cfg(any(test, feature = "testing"))]
 pub(crate) fn added_at_by_path(_path: &Path) -> Option<u64> {
     None

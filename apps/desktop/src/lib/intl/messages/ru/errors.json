@@ -2365,6 +2365,18 @@
   "@errors.write.landsProtected.suggestion": {
     "sourceHash": "1ee1a81"
   },
+  "errors.write.sharesItsName.title": "У двух объектов здесь одинаковое имя",
+  "@errors.write.sharesItsName.title": {
+    "sourceHash": "73a8e34"
+  },
+  "errors.write.sharesItsName.message": "В этой папке два объекта с именем «{name}». Имена выглядят одинаково, но хранятся по-разному, и отсюда открывается только один из двух. Cmdr не может определить, какой из них вы выбрали, поэтому ничего не изменилось.",
+  "@errors.write.sharesItsName.message": {
+    "sourceHash": "e474f2d"
+  },
+  "errors.write.sharesItsName.suggestion": "Если это общая папка в сети, подключитесь к ней в Cmdr напрямую, чтобы работать с обоими объектами, или переименуйте один из них на сервере.",
+  "@errors.write.sharesItsName.suggestion": {
+    "sourceHash": "38bbad5"
+  },
   "errors.write.newDataKeptAt.title": "Новый файл сохранен под другим именем",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"

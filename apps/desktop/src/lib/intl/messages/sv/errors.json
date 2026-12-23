@@ -2365,6 +2365,18 @@
   "@errors.write.landsProtected.suggestion": {
     "sourceHash": "1ee1a81"
   },
+  "errors.write.sharesItsName.title": "Två objekt här har samma namn",
+  "@errors.write.sharesItsName.title": {
+    "sourceHash": "73a8e34"
+  },
+  "errors.write.sharesItsName.message": "Den här mappen har två objekt som heter ”{name}”. Namnen ser likadana ut men är lagrade på olika sätt, och bara ett av dem går att öppna härifrån. Cmdr kan inte avgöra vilket du valde, så inget ändrades.",
+  "@errors.write.sharesItsName.message": {
+    "sourceHash": "e474f2d"
+  },
+  "errors.write.sharesItsName.suggestion": "Om det här är en delad mapp i nätverket kan du ansluta direkt till den i Cmdr för att nå båda objekten, eller byta namn på ett av dem på servern.",
+  "@errors.write.sharesItsName.suggestion": {
+    "sourceHash": "38bbad5"
+  },
   "errors.write.newDataKeptAt.title": "Din nya fil ligger under ett annat namn",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"

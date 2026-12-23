@@ -2365,6 +2365,18 @@
   "@errors.write.landsProtected.suggestion": {
     "sourceHash": "1ee1a81"
   },
+  "errors.write.sharesItsName.title": "Два елементи тут мають однакову назву",
+  "@errors.write.sharesItsName.title": {
+    "sourceHash": "73a8e34"
+  },
+  "errors.write.sharesItsName.message": "У цій папці є два елементи з назвою «{name}». Назви виглядають однаково, але збережені по-різному, і звідси відкривається лише один із двох. Cmdr не може визначити, який із них ви вибрали, тож нічого не змінилося.",
+  "@errors.write.sharesItsName.message": {
+    "sourceHash": "e474f2d"
+  },
+  "errors.write.sharesItsName.suggestion": "Якщо це спільна папка в мережі, підʼєднайтеся до неї в Cmdr напряму, щоб мати доступ до обох елементів, або перейменуйте один із них на сервері.",
+  "@errors.write.sharesItsName.suggestion": {
+    "sourceHash": "38bbad5"
+  },
   "errors.write.newDataKeptAt.title": "Ваш новий файл має іншу назву",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"

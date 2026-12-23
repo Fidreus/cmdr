@@ -500,6 +500,10 @@ pub(crate) fn supported_dates_of(dir: &Path) -> SupportedDates {
 /// `spawn_blocking`.
 pub(crate) use platform::unicode_forms_of;
 
+/// Whether the folder `dir` may list names in another spelling than the disk holds, so two files
+/// can share one listed name (`crate::twin_names`). Blocking (a `statfs`).
+pub(crate) use platform::lists_names_respelled;
+
 /// `entry` without the dates its folder's listing doesn't claim (`dates`, from
 /// `supported_dates_of`), so a listing never carries a date its claim denies.
 ///

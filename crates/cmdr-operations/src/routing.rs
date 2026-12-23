@@ -30,6 +30,7 @@ use super::routed_writes::{first_routed, routed_transfer_refusal};
 use super::source_binding::ExpectedSources;
 use super::target_names::{NotAName, TargetNames};
 use super::transfer::volume::{PathRole, failed_path_text, native_roots, on_local_root, unregistered_volume_error};
+use super::twin_names::{refuse_shared_source_names, refuse_twin_transfer, refuse_unreachable_look_alikes};
 use super::types::{
     CompressEncryption, CompressSettings, HomeFolderAction, ReadOnlySide, VolumeCopyConfig, WriteOperationError,
     WriteOperationStartResult,
@@ -415,6 +416,8 @@ impl crate::Operations {
             &dest_app,
             into_zip,
         )?;
+        let lands_in = (!into_zip).then_some((dest_volume.as_ref(), &*dest_app));
+        refuse_twin_transfer(self.host(), &source_volume_id, &typed_sources, lands_in, &config.leaves).await?;
         refuse_landing_on_its_own_archive(
             &source_volume,
             source_route,
@@ -533,8 +536,10 @@ impl crate::Operations {
             into_zip,
         )?;
 
+        let lands_in = (!into_zip).then_some((dest_volume.as_ref(), &*dest_app));
+        refuse_twin_transfer(self.host(), &source_volume_id, &typed_sources, lands_in, &config.leaves).await?;
         #[cfg(not(target_family = "wasm"))]
-        clock.lap("the home-folder guard, the volumes, and the leaves");
+        clock.lap("the home-folder guard, the volumes, the leaves, and the names");
         if out_of_zip || into_zip {
             refuse_zip_edit_when_rollbackable(config.answers.as_ref(), &dest_app)?;
         }
@@ -773,6 +778,8 @@ impl crate::Operations {
         if let Some((routed, _)) = first_routed(self.host(), &volume_id, &targets).await {
             return Err(routed_transfer_refusal(&routed, ReadOnlySide::Destination));
         }
+        refuse_shared_source_names(self.host(), &volume_id, &typed_sources).await?;
+        refuse_unreachable_look_alikes(self.host(), volume.as_ref(), &dest_app, names, &typed_sources).await?;
         self.move_between_volumes(
             events,
             volume_id.clone(),
@@ -819,6 +826,7 @@ impl crate::Operations {
         // Route a routed source batch to its read-only volume, so compressing reads
         // through it: from inside a `.zip`, or from a repo's snapshots.
         let (source_volume, _source_route) = self.one_source_volume(&source_volume_id, &source_paths).await?;
+        refuse_shared_source_names(self.host(), &source_volume_id, &source_paths).await?;
 
         // A new `.zip` resolves to its PARENT drive (nothing routes through an archive
         // that does not exist). `compress_start` owns staging and publication there.

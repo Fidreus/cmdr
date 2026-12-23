@@ -294,12 +294,13 @@ The full top-level inventory is here:
   (paste-as-file's numbered create), `routing.rs` (the one routing every cross-volume transfer takes:
   `start_volume_{copy,move,compress}`, plus `start_rename_by_move`; `routing/retry.rs` is the Retry recipe a copy or
   move leaves with the manager), `routed_writes.rs` (the refusal every drive-only entry point asks first for an in-zip
-  or `.git/<category>/` path, `host/DETAILS.md`). `preflight.rs` is the start's one read of each top-level source (§
-  "One read of each source"), and `start_clock.rs` its stage-by-stage `debug` timing. `source_binding.rs` is the
-  optional set of sources an op may touch (keyed, as `TransferLeaves::per_source` is, by the source's app path through
-  `source_keys.rs`), `target_binding.rs` its twin for the landings (§ "Binding the targets"), and `synchronize.rs` +
-  `synchronize/` the synchronize run (§ "Synchronize"; `src/state/child.rs` is the per-part state it runs each driver
-  on). `queued_sources.rs` is the check an op that waited in the queue runs on its sources when admitted, parking on
+  or `.git/<category>/` path, `host/DETAILS.md`), `twin_names.rs` (the refusal for a name two files share, § "Two files
+  under one listed name"). `preflight.rs` is the start's one read of each top-level source (§ "One read of each
+  source"), and `start_clock.rs` its stage-by-stage `debug` timing. `source_binding.rs` is the optional set of sources
+  an op may touch (keyed, as `TransferLeaves::per_source` is, by the source's app path through `source_keys.rs`),
+  `target_binding.rs` its twin for the landings (§ "Binding the targets"), and `synchronize.rs` + `synchronize/` the
+  synchronize run (§ "Synchronize"; `src/state/child.rs` is the per-part state it runs each driver on).
+  `queued_sources.rs` is the check an op that waited in the queue runs on its sources when admitted, parking on
   `sources_gone_slot.rs` (a leaf the state owns, like `outage_slot.rs`). Layering, so the three stay out of a cycle:
   `source_binding` → `queued_sources` → `state` → `sources_gone_slot`, and the empty batch's terminal shape is
   `WriteCompleteEvent::all_skipped` in `types`. `locked_sources.rs` is a move's question about Locked items and the plan
@@ -1477,6 +1478,28 @@ identical-looking twin beside the user's entry.
 - **Not covered, on purpose**: paste-as-file (`pasted (N).<ext>`, ASCII), rescue names (` (recovered)` off a name the
   landing already spelled; an error path that never overwrites), remote archive-edit temps (`.cmdr-tmp-<uuid>`), and
   undo (it restores an entry's own stored bytes).
+
+### Two files under one listed name (`twin_names.rs`)
+
+A share macOS mounted can list two files under ONE path, and every lookup of it reaches the composed one, whichever row
+was picked (`crates/cmdr-fs/DETAILS.md` § "Two Unicode forms of one name"). A delete, move, rename, or copy of the other
+row took the wrong file and reported done, and a person tidying up a "duplicate" lost a file (#2229).
+
+- **Every start refuses such a source, before anything is touched** (`SharesItsName`): delete, trash, copy, move, both
+  renames, compress, and a sync's deletes and copies. There's no way to the right one: macOS composes every lookup, and
+  the share has no path by inode. A direct SMB connection reaches both, which the message says.
+- **Its mirror at a destination**: a folder holding only the decomposed file answers "free" for the name, so a write
+  added a look-alike without asking, and no Overwrite reaches the first. Taken, so `DestinationExists` (a copy, a move,
+  a bulk rename) or `AlreadyExists` (a create, a rename).
+- **Told by the folder's listing alone** (`crates/cmdr-local/src/twin_names.rs`): one spelling listed twice. ❌ A `stat`
+  can't tell. Costs nothing for an ASCII name or on APFS, else one name-only listing per folder, on the blocking pool. A
+  folder that can't be read refuses, since nothing then says which file goes.
+- **An undo isn't refused**: it finds the item its operation left through the same lookup and verifies it first.
+- **Not covered**: what a folder holds deeper down. A copy of a folder with such a pair inside takes the composed file,
+  skips the other, and counts one skip; a delete leaves the other behind on the server, though it reports the folder
+  done; and a merge into a folder deeper down can still add a look-alike. None of them touches a wrong file.
+- Cells: `twin_names_tests.rs` (each start, over a pretended listing) and, hand-run over a real mount,
+  `mounted_twins_test.rs`.
 
 **Decision**: new names Cmdr creates on SMB, SFTP, and WebDAV go out composed (NFC); MTP, ADB, and local volumes keep
 the name as given. Names that already exist on the server are never rewritten, an operation on an existing entry (read,

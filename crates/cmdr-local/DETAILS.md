@@ -151,6 +151,11 @@ errors are today's) and asks `fstatfs` on that fd: bulk iff `f_fstypename` is `a
 macOS's SMB, HFS+, exFAT, and FAT drivers take some look-alike pairs as two files. The evidence and what the answer
 decides: `crates/cmdr-fs/DETAILS.md` § "Two Unicode forms of one name".
 
+**Two files under one listed name.** `twin_names.rs` answers which of some paths can reach another file than their
+row's, and which new names a folder holds only out of a lookup's reach, from the folder's own names. Why, and who
+refuses on it: `crates/cmdr-operations/DETAILS.md` § "Two files under one listed name".
+`cmdr_fs::testing::PretendListing` stands in for a doubled listing in tests, since no local disk makes one.
+
 **Which dates a listing claims.** `supported_dates_of(dir)` is `LocalPosixVolume::supported_dates`'s answer, run on
 `spawn_blocking` beside the listing: Added iff `bulk_eligible` (the lister's own predicate), Created iff the folder's
 `stat` carries a birth time (macOS always; Linux when `statx` returns `STATX_BTIME`). The cross-backend matrix and the

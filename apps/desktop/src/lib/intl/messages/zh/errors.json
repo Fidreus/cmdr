@@ -2364,6 +2364,18 @@
   "@errors.write.landsProtected.suggestion": {
     "sourceHash": "1ee1a81"
   },
+  "errors.write.sharesItsName.title": "这里有两个项目重名",
+  "@errors.write.sharesItsName.title": {
+    "sourceHash": "73a8e34"
+  },
+  "errors.write.sharesItsName.message": "这个文件夹里有两个名为“{name}”的项目。两个名称看起来一样，但存储方式不同，从这里只能打开其中一个。Cmdr 无法判断你选的是哪一个，所以什么都没有更改。",
+  "@errors.write.sharesItsName.message": {
+    "sourceHash": "e474f2d"
+  },
+  "errors.write.sharesItsName.suggestion": "如果这是网络共享，请在 Cmdr 中直接连接到它，这样两个项目都能访问；或者在服务器上给其中一项改名。",
+  "@errors.write.sharesItsName.suggestion": {
+    "sourceHash": "38bbad5"
+  },
   "errors.write.newDataKeptAt.title": "你的新文件换了个名字",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"

@@ -13,6 +13,7 @@ use cmdr_operation_log::types::Initiator;
 
 use super::routed_writes::{first_routed, routed_transfer_refusal};
 use super::source_binding::ExpectedSources;
+use super::twin_names::refuse_shared_source_names;
 use super::types::{
     HomeFolderAction, ReadOnlySide, WriteOperationConfig, WriteOperationError, WriteOperationStartResult,
 };
@@ -81,6 +82,9 @@ impl Operations {
         if let Some((routed, _)) = first_routed(self.host(), &volume_id_str, &typed_sources).await {
             return Err(routed_transfer_refusal(&routed, ReadOnlySide::Source));
         }
+
+        // Never the other of two files one name shows (`twin_names.rs`).
+        refuse_shared_source_names(self.host(), &volume_id_str, &typed_sources).await?;
 
         // A compress's originals always take the volume route, a local disk's too: the
         // sweep that vouches for each file runs there (`delete/packed_sweep.rs`).
@@ -151,6 +155,9 @@ impl Operations {
         if let Some((routed, _)) = first_routed(self.host(), cmdr_fs::volume::DEFAULT_VOLUME_ID, &typed_sources).await {
             return Err(routed_transfer_refusal(&routed, ReadOnlySide::Source));
         }
+
+        // Never the other of two files one name shows (`twin_names.rs`).
+        refuse_shared_source_names(self.host(), cmdr_fs::volume::DEFAULT_VOLUME_ID, &typed_sources).await?;
 
         #[cfg(not(target_family = "wasm"))]
         if self

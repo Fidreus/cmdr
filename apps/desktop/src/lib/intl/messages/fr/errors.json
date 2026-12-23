@@ -2365,6 +2365,18 @@
   "@errors.write.landsProtected.suggestion": {
     "sourceHash": "1ee1a81"
   },
+  "errors.write.sharesItsName.title": "Deux éléments portent ici le même nom",
+  "@errors.write.sharesItsName.title": {
+    "sourceHash": "73a8e34"
+  },
+  "errors.write.sharesItsName.message": "Ce dossier contient deux éléments nommés « {name} ». Les noms ont l’air identiques, mais ils sont enregistrés différemment, et un seul des deux s’ouvre d’ici. Cmdr ne peut pas savoir lequel vous avez choisi, donc rien n’a été modifié.",
+  "@errors.write.sharesItsName.message": {
+    "sourceHash": "e474f2d"
+  },
+  "errors.write.sharesItsName.suggestion": "S’il s’agit d’un partage réseau, connectez-vous-y directement dans Cmdr pour accéder aux deux éléments, ou renommez l’un d’eux sur le serveur.",
+  "@errors.write.sharesItsName.suggestion": {
+    "sourceHash": "38bbad5"
+  },
   "errors.write.newDataKeptAt.title": "Votre nouveau fichier porte un autre nom",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"

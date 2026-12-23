@@ -61,6 +61,7 @@ const _: ReadEntries = read_entries;
 const _: fn(&Path, FileEntry) -> FileEntry = finish_single_entry;
 const _: fn(&Path) -> bool = added_is_supported;
 const _: fn(&Path) -> cmdr_fs::volume::UnicodeForms = unicode_forms_of;
+const _: fn(&Path) -> bool = lists_names_respelled;
 #[cfg(any(test, feature = "testing"))]
 const _: fn(&Path) -> Option<u64> = added_at_by_path;
 
@@ -111,6 +112,9 @@ pub(crate) use imp::added_is_supported;
 
 /// What two Unicode forms of one name are in the folder `dir`.
 pub(crate) use imp::unicode_forms_of;
+
+/// Whether the folder `dir` may list names in another spelling than the disk holds.
+pub(crate) use imp::lists_names_respelled;
 
 /// The added date of the entry at `path`, where the OS records one.
 #[cfg(any(test, feature = "testing"))]

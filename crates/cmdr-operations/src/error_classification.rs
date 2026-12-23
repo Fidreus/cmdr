@@ -254,6 +254,7 @@ impl WriteOperationError {
             | Self::DestinationInsideSource { .. }
             | Self::LandsOnItsOwnArchive { .. }
             | Self::DuplicateSourceNames { .. }
+            | Self::SharesItsName { .. }
             | Self::NamedLeavesRefused { .. }
             | Self::SourcesSpanVolumes { .. }
             | Self::MountedVolumeInside { .. }

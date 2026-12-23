@@ -14,8 +14,9 @@
 //! - **The sources are bound** to the fingerprints preflight captured, the way
 //!   every other approved operation is (`source_binding.rs`).
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::twin_path;
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use super::plan::{RenamePlanStep, build_execution_plan, spelled_destinations};
@@ -25,6 +26,7 @@ use crate::routed_writes::{first_routed, routed_transfer_refusal};
 use crate::source_binding::ExpectedSources;
 use crate::transfer::volume::label_of;
 use crate::transfer::volume::{PathRole, unregistered_volume_error};
+use crate::twin_names::{refuse_shared_source_names, refuse_unreachable_look_alikes};
 use crate::types::{ConflictResolution, HomeFolderAction, ReadOnlySide, VolumeCopyConfig, WriteOperationStartResult};
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{RenameWork, Volume};
@@ -84,6 +86,18 @@ impl crate::Operations {
                 error: routed_transfer_refusal(&routed, ReadOnlySide::Source),
             });
         }
+        // Never the other of two files one name shows, and never a look-alike beside a file no
+        // replace reaches (`twin_names.rs`).
+        refuse_shared_source_names(self.host(), &volume_id, &sources)
+            .await
+            .map_err(|error| RenameStartError::Engine { error })?;
+        if let Some(volume) = self.host().volumes().get(&volume_id) {
+            for (folder, names) in names_by_folder(&rows) {
+                refuse_unreachable_look_alikes(self.host(), volume.as_ref(), &folder, names, &sources)
+                    .await
+                    .map_err(|error| RenameStartError::Engine { error })?;
+            }
+        }
         if self.host().volumes().local_disk(&volume_id).is_none() {
             // Plain `get`: the route gate above refused an in-zip or `.git` row.
             let Some(volume) = self.host().volumes().get(&volume_id) else {
@@ -109,6 +123,17 @@ impl crate::Operations {
                 swaps_left_out: 0,
             })
     }
+}
+
+/// The new names by the folder they land in.
+fn names_by_folder(rows: &[BulkRenameRow]) -> HashMap<AppPathBuf, Vec<String>> {
+    let mut names: HashMap<AppPathBuf, Vec<String>> = HashMap::new();
+    for row in rows {
+        if let (Some(folder), Some(name)) = (row.destination.parent(), label_of(&row.destination)) {
+            names.entry(folder.to_owned()).or_default().push(name);
+        }
+    }
+    names
 }
 
 /// Whether any row's rename copies on `volume`. A volume that renames

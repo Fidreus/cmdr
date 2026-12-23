@@ -2365,6 +2365,18 @@
   "@errors.write.landsProtected.suggestion": {
     "sourceHash": "1ee1a81"
   },
+  "errors.write.sharesItsName.title": "Dois itens aqui têm o mesmo nome",
+  "@errors.write.sharesItsName.title": {
+    "sourceHash": "73a8e34"
+  },
+  "errors.write.sharesItsName.message": "Esta pasta tem dois itens chamados “{name}”. Os nomes parecem iguais, mas estão armazenados de formas diferentes, e só um dos dois abre daqui. O Cmdr não consegue saber qual você escolheu, então nada foi alterado.",
+  "@errors.write.sharesItsName.message": {
+    "sourceHash": "e474f2d"
+  },
+  "errors.write.sharesItsName.suggestion": "Se este for um compartilhamento de rede, conecte-se diretamente a ele no Cmdr para acessar os dois itens ou renomeie um deles no servidor.",
+  "@errors.write.sharesItsName.suggestion": {
+    "sourceHash": "38bbad5"
+  },
   "errors.write.newDataKeptAt.title": "Seu arquivo novo ficou com outro nome",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"

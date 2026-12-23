@@ -890,6 +890,18 @@ const cases: Case[] = [
     },
   },
   {
+    // Says nothing changed, and the two ways to reach the one they meant.
+    name: 'shares_its_name',
+    error: { type: 'shares_its_name', path: '/Volumes/archive/letters/caf\u00e9.txt' },
+    expected: {
+      title: 'Two items here have the same name',
+      message:
+        'This folder has two items called “caf\u00e9.txt”. The names look the same but are stored differently, and only one of the two opens from here. Cmdr can’t tell which one you picked, so nothing changed.',
+      suggestion:
+        'If this is a network share, connect to it directly in Cmdr to reach both items, or rename one of them on the server.',
+    },
+  },
+  {
     // Says the file at the destination stays: an Overwrite put it at stake.
     name: 'links_not_supported',
     error: { type: 'links_not_supported', path: '/Volumes/USB/notes.txt' },

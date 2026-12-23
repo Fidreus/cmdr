@@ -1593,6 +1593,13 @@ export const commands = {
        */
       | { type: 'duplicate_source_names'; name: string; first: string; second: string }
       /**
+       *  The folder holding `path` lists two items under that one name (a server's `café` composed
+       *  and decomposed, which macOS lists alike), and a lookup reaches one of them, whichever row
+       *  was picked. Refused before anything is read, moved, or removed (`twin_names.rs`): going
+       *  on took the other file (#2229).
+       */
+      | { type: 'shares_its_name'; path: string }
+      /**
        *  The names a transfer gave its items one by one can't all be honoured,
        *  so it refused before anything was admitted or written. `reason` says
        *  which rule, and `path` is the item, landing path, or destination that
@@ -19153,6 +19160,15 @@ export type MutationError =
       name: string
     }
   /**
+   *  The folder lists two items under the source's one name, and a lookup reaches one of them,
+   *  whichever row was picked (`twin_names.rs`). Refused before anything changes.
+   */
+  | {
+      type: 'sharesItsName'
+      // The name both show.
+      name: string
+    }
+  /**
    *  This volume has no Trash to move anything into (a network mount, a FAT
    *  stick). Permanent delete is the only way through.
    */
@@ -32227,6 +32243,13 @@ export type WriteOperationError =
    *  Carries both paths, so the message can show which two clashed.
    */
   | { type: 'duplicate_source_names'; name: string; first: string; second: string }
+  /**
+   *  The folder holding `path` lists two items under that one name (a server's `café` composed
+   *  and decomposed, which macOS lists alike), and a lookup reaches one of them, whichever row
+   *  was picked. Refused before anything is read, moved, or removed (`twin_names.rs`): going
+   *  on took the other file (#2229).
+   */
+  | { type: 'shares_its_name'; path: string }
   /**
    *  The names a transfer gave its items one by one can't all be honoured,
    *  so it refused before anything was admitted or written. `reason` says

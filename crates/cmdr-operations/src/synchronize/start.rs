@@ -166,6 +166,10 @@ impl crate::Operations {
             if let Some((routed, _)) = first_routed(self.host(), volume_id, std::slice::from_ref(root)).await {
                 return Err(routed_transfer_refusal(&routed, ReadOnlySide::Destination));
             }
+            // Never the other of two files one name shows (`twin_names.rs`): the compare pairs one
+            // of the rows, and a delete of the row left over would take the paired file.
+            let touched: Vec<AppPathBuf> = (plan.removed_on(side).chain(plan.copied_from(side))).cloned().collect();
+            refuse_shared_source_names(self.host(), volume_id, &touched).await?;
             if !plan.writes_on(side) {
                 continue;
             }
@@ -413,8 +417,14 @@ impl Plan {
             .any(|d| d.side == side && matches!(d.via, DeleteVia::Trash))
     }
 
+    /// The paths the run copies off `side`.
+    fn copied_from(&self, side: SyncSide) -> impl Iterator<Item = &AppPathBuf> {
+        (self.batches.iter().filter(move |b| b.from == side)).flat_map(|b| b.items.iter().map(|item| &item.source))
+    }
+
     /// The paths the run removes from `side`.
     fn removed_on(&self, side: SyncSide) -> impl Iterator<Item = &AppPathBuf> {
         self.deletes.iter().filter(move |d| d.side == side).map(|d| &d.path)
     }
 }
+use crate::twin_names::refuse_shared_source_names;

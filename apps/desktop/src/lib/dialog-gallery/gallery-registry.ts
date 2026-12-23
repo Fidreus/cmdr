@@ -384,6 +384,7 @@ export const DIALOG_GALLERY_ENTRIES: DialogGalleryEntry[] = [
       { id: 'links_need_developer_mode', label: 'Links need Developer Mode' },
       { id: 'holds_protected', label: 'Agent move would carry private data' },
       { id: 'lands_protected', label: 'Agent move would land where it shouldn’t' },
+      { id: 'shares_its_name', label: 'Two items with the same name' },
       { id: 'cancelled', label: 'Cancelled' },
       { id: 'device_disconnected', label: 'Device disconnected' },
       { id: 'move_not_confirmed', label: 'Move not confirmed, originals kept' },

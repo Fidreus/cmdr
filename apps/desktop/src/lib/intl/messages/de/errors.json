@@ -2365,6 +2365,18 @@
   "@errors.write.landsProtected.suggestion": {
     "sourceHash": "1ee1a81"
   },
+  "errors.write.sharesItsName.title": "Zwei Objekte hier haben denselben Namen",
+  "@errors.write.sharesItsName.title": {
+    "sourceHash": "73a8e34"
+  },
+  "errors.write.sharesItsName.message": "In diesem Ordner gibt es zwei Objekte namens „{name}“. Die Namen sehen gleich aus, sind aber unterschiedlich gespeichert, und von hier aus lässt sich nur eines der beiden öffnen. Cmdr kann nicht erkennen, welches du ausgewählt hast, deshalb wurde nichts geändert.",
+  "@errors.write.sharesItsName.message": {
+    "sourceHash": "e474f2d"
+  },
+  "errors.write.sharesItsName.suggestion": "Wenn das eine Netzwerkfreigabe ist, verbinde dich in Cmdr direkt mit ihr, um beide Objekte zu erreichen, oder benenne eines davon auf dem Server um.",
+  "@errors.write.sharesItsName.suggestion": {
+    "sourceHash": "38bbad5"
+  },
   "errors.write.newDataKeptAt.title": "Deine neue Datei liegt unter einem anderen Namen",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"

@@ -35,6 +35,7 @@ use super::look_alike::{NewEntry, place_new_entry};
 use super::manager::{OperationDescriptor, OperationSummaryText};
 use super::mutation_error::MutationError;
 use super::routed_writes::{route_serving, routed_mutation_refusal};
+use super::twin_names::refuse_unreachable_look_alike;
 use super::types::{ReadOnlySide, WriteOperationType};
 use cmdr_archive::mutator::{AddEntry, AddSource, Changeset};
 use cmdr_fs::log_private::LogPrivate;
@@ -670,6 +671,8 @@ async fn new_entry_path(
     // text reads the decoded character as a live escape, another byte.
     let asked = crate::wire_paths::typed_child(parent, &volume.spell_new_name(name), volume.namer())
         .map_err(|reason| MutationError::NameNotAllowed { reason })?;
+    // A file no lookup reaches holds the name (`twin_names.rs`): the create would find it free.
+    refuse_unreachable_look_alike(host, volume, &asked, &[]).await?;
     match place_new_entry(host.listings(), volume, volume_id, &asked, None).await {
         // The name is spelled already.
         Ok(NewEntry::Free(placed)) => Ok(CreatedEntry { placed, app: asked }),

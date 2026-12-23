@@ -135,6 +135,8 @@ mod manager;
 mod metadata_losses;
 mod metadata_walk;
 mod mount_boundary;
+#[cfg(all(test, target_os = "macos"))] // A share macOS mounted, whose listing is the subject.
+mod mounted_twins_test;
 mod mutation_error;
 mod mutation_reply;
 mod name_rules;
@@ -221,6 +223,7 @@ mod transfer_tree;
 mod tree_view;
 #[cfg(test)]
 mod tree_view_tests;
+mod twin_names;
 mod types;
 mod unblocked_removal;
 mod unique_name;

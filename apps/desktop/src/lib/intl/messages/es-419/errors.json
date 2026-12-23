@@ -943,6 +943,10 @@
   "@errors.write.sourcesSpanVolumes.message": {
     "sourceHash": "9988a05"
   },
+  "errors.write.sharesItsName.message": "En esta carpeta hay dos elementos llamados “{name}”. Los nombres parecen iguales, pero están guardados de forma distinta, y desde aquí solo se abre uno de los dos. Cmdr no puede saber cuál elegiste, así que no se cambió nada.",
+  "@errors.write.sharesItsName.message": {
+    "sourceHash": "0bc7214"
+  },
   "errors.volume.ambiguousName": "Más de un elemento del servidor coincide con “{path}”, así que Cmdr no eligió ninguno. Elígelo desde su carpeta.",
   "@errors.volume.ambiguousName": {
     "sourceHash": "a91758d"

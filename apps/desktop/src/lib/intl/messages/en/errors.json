@@ -3618,6 +3618,29 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
+  "errors.write.sharesItsName.title": "Two items here have the same name",
+  "errors.write.sharesItsName.message": "This folder has two items called “{name}”. The names look the same but are stored differently, and only one of the two opens from here. Cmdr can’t tell which one you picked, so nothing changed.",
+  "errors.write.sharesItsName.suggestion": "If this is a network share, connect to it directly in Cmdr to reach both items, or rename one of them on the server.",
+  "@errors.write.sharesItsName.title": {
+    "description": "Title of the dialog shown when Cmdr stops a delete, trash, move, rename, copy, or compress before it starts, because the folder holds two items (files or folders) whose names look exactly alike. Plain text.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "@errors.write.sharesItsName.message": {
+    "description": "Body of the same dialog, also shown alone as one line under a name field or in a brief toast, so it has to make sense without the title. The two names use the same visible letters, but the computer stores an accented letter (or a Korean or Japanese one) in two ways, so they're two different items. macOS always opens the same one of them, whichever row the person picked, so Cmdr stopped. \"Opens from here\" means: over the connection or drive the person is using now. \"Nothing changed\": no item was deleted, moved, renamed, or copied. Plain text.",
+    "placeholders": {
+      "name": {
+        "description": "The name both items show, like café.txt, inserted verbatim. It can be a file or a folder. Keep it in your language's quotation marks."
+      }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "@errors.write.sharesItsName.suggestion": {
+    "description": "Recovery suggestion for the same dialog. \"Connect to it directly\" is Cmdr's own feature that talks to a network share without macOS in between: use the wording of the “Connect directly to SMB shares” setting (settings.network.directSmbConnection.label). Over that connection both items can be reached. \"On the server\" means with the server's own tools, for example a NAS's web page. Plain text.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "errors.write.newDataKeptAt.title": "Your new file is under a different name",
   "errors.write.newDataKeptAt.message": "The new {path} is written and complete, but the destination wouldn’t let it take that name, and the file it was replacing is already gone. The new one is at {keptAt}.",
   "errors.write.newDataKeptAt.suggestion": "Open {keptAt} to check it, then rename it. If the destination is a network share or a phone, reconnect it first and the rename will go through.",

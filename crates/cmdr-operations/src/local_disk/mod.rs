@@ -183,6 +183,58 @@ pub(crate) fn keeps_node_identity(path: &Path) -> bool {
     })
 }
 
+/// Refuses the first of `sources` whose folder lists two files under its one name
+/// (`cmdr_local::TwinNames::first_ambiguous`, blocking). Nothing to refuse with no local disk.
+pub(crate) fn first_shared_name(sources: &[PathBuf]) -> Result<(), crate::types::WriteOperationError> {
+    #[cfg(not(target_family = "wasm"))]
+    {
+        use crate::types::WriteOperationError;
+        match cmdr_local::TwinNames::first_ambiguous(sources) {
+            Ok(None) => Ok(()),
+            Ok(Some(path)) => Err(WriteOperationError::SharesItsName {
+                path: crate::wire_paths::engine_text(path),
+            }),
+            Err((folder, error)) => Err(crate::error_classification::classify_io_error(
+                &error,
+                crate::wire_paths::engine_text(&folder),
+            )),
+        }
+    }
+    #[cfg(target_family = "wasm")]
+    {
+        let _ = sources;
+        Ok(())
+    }
+}
+
+/// Refuses the first of `names` that `dir` holds only as a look-alike no lookup reaches
+/// (`cmdr_local::TwinNames::first_out_of_reach`, blocking), as the taken name it is.
+pub(crate) fn first_out_of_reach(
+    dir: &Path,
+    names: &[&str],
+    leaving: &[PathBuf],
+) -> Result<(), crate::types::WriteOperationError> {
+    #[cfg(not(target_family = "wasm"))]
+    {
+        use crate::types::WriteOperationError;
+        match cmdr_local::TwinNames::first_out_of_reach(dir, names, leaving) {
+            Ok(None) => Ok(()),
+            Ok(Some(name)) => Err(WriteOperationError::DestinationExists {
+                path: crate::wire_paths::engine_text(&dir.join(name)), // allowed-std-join: the local disk's own folder
+            }),
+            Err(error) => Err(crate::error_classification::classify_io_error(
+                &error,
+                crate::wire_paths::engine_text(dir),
+            )),
+        }
+    }
+    #[cfg(target_family = "wasm")]
+    {
+        let _ = (dir, names, leaving);
+        Ok(())
+    }
+}
+
 /// Tells the panes about a create on the local disk.
 pub(crate) fn patch_listings_after(listings: &dyn ListingHost, volume_id: &str, parent: &Path, event: MutationEvent) {
     #[cfg(not(target_family = "wasm"))]

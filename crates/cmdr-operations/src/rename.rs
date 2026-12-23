@@ -27,6 +27,7 @@ use super::look_alike::{NewEntry, place_new_entry};
 use super::manager::{OperationDescriptor, OperationSummaryText};
 use super::mutation_error::MutationError;
 use super::routed_writes::{route_serving, routed_mutation_refusal};
+use super::twin_names::{refuse_shared_rename_source, refuse_unreachable_look_alike};
 use super::types::{ReadOnlySide, WriteOperationType};
 use cmdr_archive::mutator::Changeset;
 use cmdr_fs::log_error::LogError;
@@ -229,6 +230,18 @@ async fn rename_managed_inner(
     // Split by the app path: Windows' `Path` read a POSIX server's `c\d.txt` as `d.txt`.
     if let (Some(dir), Some(name)) = (typed.to.parent(), crate::transfer::volume::label_of(&typed.to))
         && let Err(refusal) = crate::name_rules::check_new_name(host, &volume_id, dir, &name).await
+    {
+        return (Err(refusal), InstantTarget::Volume);
+    }
+
+    // Never the other of two files one name shows, and never a look-alike beside a file no
+    // replace reaches (`twin_names.rs`).
+    if let Err(refusal) = refuse_shared_rename_source(host, &volume_id, &typed.from).await {
+        return (Err(refusal), InstantTarget::Volume);
+    }
+    if let Some(volume) = manager.get(&volume_id)
+        && let Err(refusal) =
+            refuse_unreachable_look_alike(host, volume.as_ref(), &typed.to, std::slice::from_ref(&typed.from)).await
     {
         return (Err(refusal), InstantTarget::Volume);
     }

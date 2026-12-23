@@ -245,6 +245,11 @@ const perVariant: Record<WriteOperationError['type'], TransferErrorFixture> = {
     operationType: 'move',
     error: { type: 'lands_protected', path: '/Users/test_user_11/code/app/.git/hooks' },
   },
+  // Two files a server holds, which the system's own connection lists under one name.
+  shares_its_name: {
+    operationType: 'delete',
+    error: { type: 'shares_its_name', path: '/Volumes/testshare/letters/caf\u00e9.txt' },
+  },
   cancelled: {
     operationType: 'copy',
     error: { type: 'cancelled', message: 'Cancelled after 1,284 of 12,900 files' },

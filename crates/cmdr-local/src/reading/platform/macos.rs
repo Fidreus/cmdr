@@ -99,6 +99,11 @@ fn forms_on(fs_type: &str) -> UnicodeForms {
     }
 }
 
+/// Everywhere but APFS, which keeps a name's spelling and holds one of two forms.
+pub(crate) fn lists_names_respelled(dir: &Path) -> bool {
+    unicode_forms_of(dir) != UnicodeForms::OneName
+}
+
 #[cfg(any(test, feature = "testing"))]
 pub(crate) fn added_at_by_path(path: &Path) -> Option<u64> {
     bulk::added_at_by_path(path)

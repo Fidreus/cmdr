@@ -116,6 +116,9 @@ const MUTATION_MESSAGE: {
   nameNotAllowed: (e, kind) => validationMessage(e.reason, kind === 'folder'),
   alreadyExists: (e) => tString('fileOperations.validation.conflict', { name: e.name }),
 
+  // The write dialog's own sentence: it names the item and says nothing changed.
+  sharesItsName: (e) => raw('errors.write.sharesItsName.message', { name: e.name }),
+
   trashNotSupported: () => raw('errors.mutation.trashNotSupported'),
   trashRefused: () => raw('errors.mutation.trashRefused'),
 

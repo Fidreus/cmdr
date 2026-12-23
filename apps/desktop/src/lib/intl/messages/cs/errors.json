@@ -2365,6 +2365,18 @@
   "@errors.write.landsProtected.suggestion": {
     "sourceHash": "1ee1a81"
   },
+  "errors.write.sharesItsName.title": "Dvě položky tu mají stejný název",
+  "@errors.write.sharesItsName.title": {
+    "sourceHash": "73a8e34"
+  },
+  "errors.write.sharesItsName.message": "V této složce jsou dvě položky s názvem „{name}“. Názvy vypadají stejně, ale jsou uložené jinak a odsud jde otevřít jen jednu z nich. Cmdr nedokáže poznat, kterou jste vybrali, takže se nic nezměnilo.",
+  "@errors.write.sharesItsName.message": {
+    "sourceHash": "e474f2d"
+  },
+  "errors.write.sharesItsName.suggestion": "Pokud jde o sdílenou složku v síti, připojte se k ní v Cmdr přímo a dostanete se k oběma položkám. Nebo jednu z nich přejmenujte na serveru.",
+  "@errors.write.sharesItsName.suggestion": {
+    "sourceHash": "38bbad5"
+  },
   "errors.write.newDataKeptAt.title": "Váš nový soubor má jiný název",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"

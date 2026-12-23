@@ -2365,6 +2365,18 @@
   "@errors.write.landsProtected.suggestion": {
     "sourceHash": "1ee1a81"
   },
+  "errors.write.sharesItsName.title": "Twee onderdelen hier hebben dezelfde naam",
+  "@errors.write.sharesItsName.title": {
+    "sourceHash": "73a8e34"
+  },
+  "errors.write.sharesItsName.message": "Deze map bevat twee onderdelen met de naam ‘{name}’. De namen zien er hetzelfde uit, maar zijn anders opgeslagen, en vanaf hier is maar een van de twee te openen. Cmdr kan niet zien welk onderdeel je hebt gekozen, dus er is niets gewijzigd.",
+  "@errors.write.sharesItsName.message": {
+    "sourceHash": "e474f2d"
+  },
+  "errors.write.sharesItsName.suggestion": "Is dit een netwerkshare? Maak er dan in Cmdr rechtstreeks verbinding mee om beide onderdelen te bereiken, of wijzig de naam van een van de twee op de server.",
+  "@errors.write.sharesItsName.suggestion": {
+    "sourceHash": "38bbad5"
+  },
   "errors.write.newDataKeptAt.title": "Je nieuwe bestand staat onder een andere naam",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"

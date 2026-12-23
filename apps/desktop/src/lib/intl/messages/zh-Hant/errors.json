@@ -2365,6 +2365,18 @@
   "@errors.write.landsProtected.suggestion": {
     "sourceHash": "1ee1a81"
   },
+  "errors.write.sharesItsName.title": "這裡有兩個項目重名",
+  "@errors.write.sharesItsName.title": {
+    "sourceHash": "73a8e34"
+  },
+  "errors.write.sharesItsName.message": "這個資料夾裡有兩個名為「{name}」的項目。兩個名稱看起來一樣，但儲存方式不同，從這裡只能打開其中一個。Cmdr 無法判斷你選的是哪一個，所以什麼都沒有更改。",
+  "@errors.write.sharesItsName.message": {
+    "sourceHash": "e474f2d"
+  },
+  "errors.write.sharesItsName.suggestion": "如果這是網路上的共享資料夾，請在 Cmdr 中直接連接到它，這樣兩個項目都能存取；或者在伺服器上幫其中一項改名。",
+  "@errors.write.sharesItsName.suggestion": {
+    "sourceHash": "38bbad5"
+  },
   "errors.write.newDataKeptAt.title": "你的新檔案換了個名字",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"

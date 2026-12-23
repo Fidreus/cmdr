@@ -1787,8 +1787,11 @@ volume claims either only for what was tried on it; `CantTell`, the default, cos
   - on HFS+: the ohm, Kelvin, and Ångström signs, `≠`, the ideographs, and those scripts;
   - on exFAT: the swapped marks, the Ångström sign, the ideographs, and those scripts.
 - **A share or a stick can also hold `é` twice**, written by another machine. macOS lists both SMB files under ONE
-  decomposed name with ONE inode, and sends every lookup composed: only the composed file opens, and a file the server
-  holds decomposed alone is listed but answers `ENOENT` (Samba 4.23, `readdir` and `lstat`).
+  decomposed name and sends every lookup composed: `lstat` of either row answers for the composed file, its inode
+  included, and only `readdir`'s own `d_ino` differs. A file the server holds decomposed alone is listed but answers
+  `ENOENT` (Samba 4.23). So a path can reach another file than its row stands for, and every operation refuses one
+  (`crates/cmdr-operations/DETAILS.md` § "Two files under one listed name"). The same goes for Hangul syllables and
+  voiced kana. The ohm, Kelvin, and Ångström signs and the ideographs are listed as themselves, each reaching its own.
 - **On a share, one file is known by the server's number for it** (`FileEntry::node_id`, filled for files on `smbfs`
   alone). ❌ Not `inode`: only a hard-linked file carries one, and `smbfs` reports one link for every file. ❌ Not on
   FAT, which numbers every empty file alike; there, on exFAT, and on HFS+ nothing proves it, so the folder is re-read.
@@ -1804,7 +1807,8 @@ Verified on macOS 27.0 by creating one form with `O_EXCL` beside the other and l
 and a Docker Samba share, 2026-12-23. An older macOS may know fewer scripts.
 
 Not to be read for `Volume::matches_names_in_any_unicode_form`, the write guards' whole-volume answer, which says yes
-for every folder of a Mac's `LocalPosixVolume`, mounted shares included.
+for every folder of a Mac's `LocalPosixVolume`, mounted shares included. What that yes misses on a mounted share,
+`crates/cmdr-operations/src/twin_names.rs` refuses.
 
 ## The one place prose is produced here
 

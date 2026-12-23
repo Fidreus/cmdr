@@ -2365,6 +2365,18 @@
   "@errors.write.landsProtected.suggestion": {
     "sourceHash": "1ee1a81"
   },
+  "errors.write.sharesItsName.title": "Hai mục ở đây trùng tên",
+  "@errors.write.sharesItsName.title": {
+    "sourceHash": "73a8e34"
+  },
+  "errors.write.sharesItsName.message": "Thư mục này có hai mục cùng tên “{name}”. Hai tên trông giống hệt nhau nhưng được lưu theo cách khác nhau, và từ đây chỉ mở được một trong hai mục. Cmdr không biết bạn đã chọn mục nào, nên chưa có gì thay đổi.",
+  "@errors.write.sharesItsName.message": {
+    "sourceHash": "e474f2d"
+  },
+  "errors.write.sharesItsName.suggestion": "Nếu đây là mục chia sẻ mạng, hãy kết nối trực tiếp tới mục đó trong Cmdr để truy cập cả hai mục, hoặc đổi tên một mục trên máy chủ.",
+  "@errors.write.sharesItsName.suggestion": {
+    "sourceHash": "38bbad5"
+  },
   "errors.write.newDataKeptAt.title": "Tệp mới của bạn đang mang tên khác",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"

@@ -2365,6 +2365,18 @@
   "@errors.write.landsProtected.suggestion": {
     "sourceHash": "1ee1a81"
   },
+  "errors.write.sharesItsName.title": "Dos elementos tienen aquí el mismo nombre",
+  "@errors.write.sharesItsName.title": {
+    "sourceHash": "73a8e34"
+  },
+  "errors.write.sharesItsName.message": "En esta carpeta hay dos elementos llamados “{name}”. Los nombres parecen iguales, pero están guardados de forma distinta, y desde aquí solo se abre uno de los dos. Cmdr no puede saber cuál has elegido, así que no se ha cambiado nada.",
+  "@errors.write.sharesItsName.message": {
+    "sourceHash": "e474f2d"
+  },
+  "errors.write.sharesItsName.suggestion": "Si es un recurso compartido de red, conéctate a él directamente en Cmdr para acceder a los dos elementos o renombra uno de ellos en el servidor.",
+  "@errors.write.sharesItsName.suggestion": {
+    "sourceHash": "38bbad5"
+  },
   "errors.write.newDataKeptAt.title": "Tu archivo nuevo ha quedado con otro nombre",
   "@errors.write.newDataKeptAt.title": {
     "sourceHash": "06bc297"

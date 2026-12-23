@@ -46,6 +46,7 @@ pub mod disk_images;
 pub mod metadata_fixture;
 #[cfg(cmdr_host)]
 mod platform;
+mod pretend_listing;
 pub mod scan_recording;
 pub mod tcp_proxy;
 mod wedged_volume;
@@ -56,6 +57,7 @@ pub use app_paths::app_path_of_native;
 pub use app_paths::app_path_of_wire;
 #[cfg(cmdr_host)]
 pub use platform::*;
+pub use pretend_listing::{PretendListing, pretend_names_in};
 pub use wedged_volume::WedgedVolume;
 
 /// A volume id for a test's own volume, from any text. Its own door, so a search for
