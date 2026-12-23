@@ -613,7 +613,7 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
     for (;;) {
       const { listingId } = rowState.capture()
       const generation = rowState.getGeneration()
-      if (!(await paneRef.selectAll())) throw selectionUnsettled(pane)
+      if (!(await paneRef.selectAll(deadline))) throw selectionUnsettled(pane)
       if (rowState.getGeneration() === generation) return
       if (rowState.capture().listingId !== listingId) throw selectionUnsettled(pane)
       if (!(await viewChangeLanded(rowState, deadline))) throw selectionUnsettled(pane)

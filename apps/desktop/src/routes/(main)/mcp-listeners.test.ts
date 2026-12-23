@@ -278,7 +278,7 @@ describe('mcp-refresh listener (round-trip)', () => {
     ['mcp-move-cursor', { pane: 'left', to: 'a.txt' }],
   ])('%s answers a pane that never settled with its token', async (event, payload) => {
     const dispatch = vi.fn(() => Promise.reject(new TypedRefusal('rowsUnsettled', 'It kept changing.')))
-    const handlers = await setupWithHandlers(dispatch as unknown as CommandDispatch, { setFocusedPane: vi.fn() })
+    const handlers = await setupWithHandlers(dispatch, { setFocusedPane: vi.fn() })
 
     getHandler(handlers, event)({ payload: { ...payload, requestId: 'req-11' } })
     await flushAsyncWork()

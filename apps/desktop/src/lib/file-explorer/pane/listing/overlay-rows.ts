@@ -94,6 +94,7 @@ export async function findOverlayRowIndices(lookup: OverlayRowLookup): Promise<S
  * checked against the rows on screen (`settled-rows.ts`): one row off, and it leaves out a real
  * file and picks the view. Answers `false`, with nothing applied and the person told, when a
  * folder holding such a row never held still, and silently when the pane moved to another folder.
+ * With a `deadline` (a tool's), nothing is applied after it.
  *
  * A folder without one needs no check, so ⌘A there stays one lookup. A lookup that throws (the
  * listing went away mid-call) skips nothing: the backend refuses a batch that straddles a view
@@ -103,17 +104,15 @@ export async function applyBesideOverlayRows(
   rowState: Pick<PaneRowState, 'capture' | 'matches' | 'unsettledBy' | 'whenReady'>,
   where: Omit<OverlayRowLookup, 'gitPortalOn'>,
   apply: (skip: Set<number>) => void,
+  deadline?: number,
 ): Promise<boolean> {
   const lookup = { ...where, gitPortalOn: getShowVirtualGitPortal() }
   const stillShown = () => rowState.capture().listingId === where.listingId
   try {
     // By name alone: whether the row is a view's is itself read by row number, so it waits for the check.
     if (Object.keys(await findCandidateRows(lookup)).length > 0) {
-      const outcome = await applyOnceRowsHold(rowState, {
-        read: () => findOverlayRowIndices(lookup),
-        apply,
-        isWanted: stillShown,
-      })
+      const write = { read: () => findOverlayRowIndices(lookup), apply, isWanted: stillShown }
+      const outcome = await applyOnceRowsHold(rowState, write, deadline)
       if (outcome === 'applied') return true
       if (outcome === 'keptChanging') announceRowsStillSettling(undefined, rowState.unsettledBy())
       return false
@@ -121,7 +120,7 @@ export async function applyBesideOverlayRows(
   } catch {
     // Nothing to leave out: see above.
   }
-  if (!stillShown()) return false
+  if (!stillShown() || (deadline !== undefined && Date.now() > deadline)) return false
   apply(new Set())
   return true
 }

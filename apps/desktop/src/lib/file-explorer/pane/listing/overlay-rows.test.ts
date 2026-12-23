@@ -178,6 +178,22 @@ describe('applyBesideOverlayRows', () => {
     expect(announceRowsStillSettling).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['holds a view row', NAMES],
+    ['holds none', ['config', 'data']],
+  ])('selects nothing once the tool it runs for has given up, in a folder that %s', async (_what, names) => {
+    const { folder, lookup } = setup(names)
+    ipc.findFileIndices.mockImplementation(async (...args: Parameters<typeof folder.findFileIndices>) => {
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+      return folder.findFileIndices(...args)
+    })
+    const apply = vi.fn()
+    const done = applyBesideOverlayRows(folder.rowState, lookup, apply, Date.now() + 1000)
+    await vi.advanceTimersByTimeAsync(9000)
+    await expect(done).resolves.toBe(false)
+    expect(apply).not.toHaveBeenCalled()
+  })
+
   it('skips nothing when the lookup throws, rather than failing the select-all', async () => {
     const { folder, lookup } = setup()
     ipc.findFileIndices.mockRejectedValue(new Error('listing gone'))

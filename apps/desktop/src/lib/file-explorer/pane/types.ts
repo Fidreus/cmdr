@@ -323,7 +323,7 @@ export interface FilePaneAPI {
    * Select every row but `..` and the rows an overlay adds beside real files (`overlay-rows.ts`).
    * Answers `false`, with nothing selected, when those rows never held still.
    */
-  selectAll(): Promise<boolean>
+  selectAll(deadline?: number): Promise<boolean>
   /** Flip every selectable row; `..` and overlay rows stay unselected. `false` as for `selectAll`. */
   invertSelection(): Promise<boolean>
   /**

@@ -1196,15 +1196,17 @@
     }
 
     // Both leave out the rows an overlay adds beside real files, like `..` (`overlay-rows.ts`).
-    const besideOverlayRows = (apply: (skip: Set<number>) => void) =>
+    const besideOverlayRows = (apply: (skip: Set<number>) => void, deadline?: number) =>
         applyBesideOverlayRows(
             rowState,
             { listingId, includeHidden, panePath: currentPath, paneKind: caps.kind, hasParent },
             apply,
+            deadline,
         )
 
-    export function selectAll(): Promise<boolean> {
-        return besideOverlayRows((skip) => { selection.selectAll(hasParent, effectiveTotalCount, skip) })
+    /** `deadline`: a tool's, after which nothing is selected any more. */
+    export function selectAll(deadline?: number): Promise<boolean> {
+        return besideOverlayRows((skip) => { selection.selectAll(hasParent, effectiveTotalCount, skip) }, deadline)
     }
 
     export function invertSelection(): Promise<boolean> {
