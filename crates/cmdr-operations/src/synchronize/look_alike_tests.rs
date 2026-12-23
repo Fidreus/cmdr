@@ -8,7 +8,7 @@ use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::testing::PlayedTwin;
 use cmdr_operation_log::types::SkipReason;
 
-use super::test_support::{Rig, verdict_for};
+use super::test_support::{Rig, in_replacement, verdict_for};
 use super::{SyncDeleteHow, SyncSide, SyncStep};
 use crate::event_sinks::CollectorEventSink;
 use crate::target_binding::TargetExpectation;
@@ -210,4 +210,31 @@ async fn no_copy_lands_beside_a_file_no_lookup_finds() {
     assert_eq!(rig.read(Left, "old/more.txt").await.as_deref(), Some(&b"more"[..]));
     assert_eq!(verdict_for(&events, &rig.path(Right, ROW)), left_alone());
     completed(&events, 0, 1);
+}
+
+/// A folder would take a file's place, and all it holds is a file no lookup finds: nothing of it
+/// would arrive, so the file on the other side stays, ❌ never gone for an empty folder.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_file_that_a_folder_with_nothing_in_reach_would_replace_stays() {
+    let rig = Rig::local_mem().await;
+    rig.file(Left, HIDDEN, b"decomposed").await;
+    rig.file(Left, "zz.txt", b"the rest").await;
+    let _twin = PlayedTwin::of(&rig.native(Left, "old"), "the-other-one", ROW_NAME);
+    rig.file(Right, "old", b"the old file").await;
+    let mut copy = rig.copy(Left, "old", false).await;
+    if let SyncStep::Copy { target, .. } = &mut copy {
+        *target = TargetExpectation::Absent;
+    }
+    let steps = vec![
+        in_replacement(rig.delete(Right, "old", SyncDeleteHow::Permanent).await, "old"),
+        in_replacement(copy, "old"),
+        rig.copy(Left, "zz.txt", false).await,
+    ];
+
+    let (events, _) = rig.run(steps).await;
+
+    assert_eq!(rig.read(Right, "old").await.as_deref(), Some(&b"the old file"[..]));
+    assert!(rig.read(Right, "zz.txt").await.is_some(), "the rest goes on");
+    assert_eq!(verdict_for(&events, &rig.path(Right, "old")), left_alone());
+    assert_eq!(verdict_for(&events, &rig.path(Left, "old")), left_alone());
 }

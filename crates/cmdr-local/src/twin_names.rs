@@ -91,7 +91,7 @@ impl TwinNames {
             if !listed.holds_look_alike(name) {
                 continue;
             }
-            match std::fs::symlink_metadata(dir.join(name)) {
+            match cmdr_fs::disk::symlink_metadata(dir.join(name)) {
                 Ok(_) => {}
                 Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Some(name)),
                 Err(error) => return Err(error),

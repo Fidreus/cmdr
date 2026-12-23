@@ -29,6 +29,7 @@ use super::super::staged_write::{StagedWrite, WriteStaging, announce_app_on};
 use super::super::volume_outage::through_outages;
 use super::listed_name::{ListedName, listed_path};
 use super::transfer_error::{AtPath, FailureCause, PathRole, PathedVolumeError};
+use super::unreached_rows::take_out_unreached;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::link_walk::{Descending, RootLinks, descend_into, walk_root};
@@ -216,8 +217,8 @@ pub(super) fn leads_nowhere(link: &AppPath, text: String) -> PathedVolumeError {
 
 /// Why a copy of `source` into `dest_folder` would land nothing at all, or `None` when
 /// something would arrive: `source` is a link whose target is gone (and the destination
-/// can't hold the link itself), or a folder holding at least one link the copy leaves out
-/// and no file. An empty folder is something to land.
+/// can't hold the link itself), or a folder holding at least one item the copy leaves out
+/// (such a link, or one no path reaches) and no file. An empty folder is something to land.
 ///
 /// It goes where the copy's walk goes, by the same rule (`cmdr_fs::volume::link_walk`): into
 /// a folder a link leads to, and ❌ never into a link back up its own path, which the copy
@@ -282,13 +283,18 @@ async fn nothing_to_land(
         if state.stop_or_park_async().await {
             return Ok(None);
         }
-        let entries = through_outages(state, &[source_volume], || async {
+        let mut entries = through_outages(state, &[source_volume], || async {
             source_volume
                 .list_directory_as_source(&folder)
                 .await
                 .at_source(&*folder)
         })
         .await?;
+        // The copy leaves these out too, ❌ so one is never something that lands, nor the end of
+        // the run: nothing opens it (`out_of_reach.rs`).
+        if !take_out_unreached(state, source_volume, &mut entries).await.is_empty() {
+            why = why.or(Some(SkipReason::UnverifiablePrecondition));
+        }
         for entry in &entries {
             let path = listed_path(entry).at_source(&*folder)?;
             let is_folder = if entry.is_symlink {
