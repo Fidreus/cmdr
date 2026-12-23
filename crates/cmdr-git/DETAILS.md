@@ -52,8 +52,10 @@ which:
 - **One item's status** (`apps/desktop/src-tauri/src/about/git.rs`, the "Tell me about this" card): `path_status` and
   `PathStatus` (approved 2026-11-14, #1188, 11 → 13). `list_status` lists changed entries only, so it can't say a file
   is committed and clean, or tell ignored from outside the repo; this reads the index, the ignore stack, and a status
-  walk limited to the one path by a literal pathspec, with no cache. Only `Clean` may become "git can restore it": a
-  folder holding ignored files beside its tracked ones, or a submodule, is `TrackedInPart`.
+  walk limited to the one path by a literal pathspec read from the worktree root (`:(top,literal)`: gix reads a plain
+  one from the process's own folder, so a Cmdr started inside the repo called edited files clean), with no cache. Only
+  `Clean` may become "git can restore it": a folder holding ignored files beside its tracked ones, or a submodule, is
+  `TrackedInPart`.
 - **Reporting a change** (`file_system/git/wiring.rs`): the `GitStateSink` trait the app implements, and
   `no_git_state_sink` for a session with no window.
 - **Filling in commit counts** (`apps/desktop/src-tauri/src/file_system/git/commit_counts.rs`):

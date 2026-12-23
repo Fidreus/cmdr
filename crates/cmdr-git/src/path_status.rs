@@ -157,8 +157,19 @@ struct Seen {
     ignored: bool,
 }
 
-/// One status walk over `relative` alone (everything under it, for a folder), by a LITERAL
-/// pathspec, so a `*` or `?` in a name is a character, ❌ never a glob. With `untracked` as
+/// The pathspec for `relative` alone (everything under it, for a folder; all of it for the
+/// worktree root). ❗ `literal`, so a `*` or `?` in a name is a character, ❌ never a glob. ❗ `top`,
+/// so it's read from the worktree root: gix, like git, otherwise reads it from the process's own
+/// folder, and a Cmdr started inside the repo would find no change where there is one.
+fn only(relative: &str) -> Vec<BString> {
+    if relative.is_empty() {
+        Vec::new()
+    } else {
+        vec![BString::from(format!(":(top,literal){relative}"))]
+    }
+}
+
+/// One status walk over [`only`] `relative`. With `untracked` as
 /// `None` it reads tracked files only, and sees neither untracked nor ignored ones.
 fn walk(
     repo: &gix::Repository,
@@ -177,13 +188,8 @@ fn walk(
     let platform = looking_for_untracked(platform, repo, untracked)
         .map_err(corrupt)?
         .dirwalk_options(|options| options.emit_ignored(Some(gix::dir::walk::EmissionMode::CollapseDirectory)));
-    let spec: Vec<BString> = if relative.is_empty() {
-        Vec::new()
-    } else {
-        vec![BString::from(format!(":(literal){relative}"))]
-    };
     let mut seen = Seen::default();
-    for item in platform.into_iter(spec).map_err(corrupt)? {
+    for item in platform.into_iter(only(relative)).map_err(corrupt)? {
         let item = item.map_err(corrupt)?;
         let entry = match &item {
             gix::status::Item::IndexWorktree(change) => index_worktree_to_entry(change, work_dir),

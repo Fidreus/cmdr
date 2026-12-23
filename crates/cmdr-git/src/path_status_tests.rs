@@ -146,3 +146,35 @@ fn a_single_item_reads_the_same_while_the_repo_hides_untracked_files() {
     assert_eq!(status(&dir, "README.md", false), PathStatus::Changed);
     cleanup(&dir);
 }
+
+// ── Started from inside the repo ────────────────────────────────────────────
+
+const CHILD_REPO: &str = "CMDR_GIT_PATH_STATUS_CHILD_REPO";
+
+/// The child half of the cell below. Does nothing unless a parent set its variable.
+#[test]
+fn the_child_started_in_a_subfolder() {
+    let Some(dir) = cmdr_fs::native_text::env_path(CHILD_REPO) else {
+        return;
+    };
+    assert_eq!(status(&dir, "src/lib.rs", false), PathStatus::Changed);
+    assert_eq!(status(&dir, "src", true), PathStatus::Changed);
+    assert_eq!(status(&dir, "README.md", false), PathStatus::Clean);
+}
+
+/// gix reads a pathspec from the process's own folder, like git does. Cmdr started from a
+/// terminal inside the repo then asked about `src/src/lib.rs`, found no change there, and
+/// called an edited file one git can restore.
+#[test]
+fn a_path_is_read_from_the_worktree_root_wherever_cmdr_was_started() {
+    let dir = repo("started_inside");
+    write(&dir, "src/lib.rs", "fn b() {}\n");
+    let output = std::process::Command::new(std::env::current_exe().expect("the test binary"))
+        .args(["path_status::tests::the_child_started_in_a_subfolder", "--exact"])
+        .current_dir(dir.join("src"))
+        .env(CHILD_REPO, &dir)
+        .output()
+        .expect("the child runs");
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stdout));
+    cleanup(&dir);
+}
