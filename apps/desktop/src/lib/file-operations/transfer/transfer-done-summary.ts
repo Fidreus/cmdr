@@ -14,6 +14,7 @@ import { joinSentences } from '#lib/intl/sentence-join.js'
 import { attributeSkipSentences } from '../attributes/attributes-outcome'
 import { leftOutSentences } from './compress-left-out'
 import { trashedPhrase } from './transfer-complete-toast'
+import { countsWithinReach } from './out-of-reach-toast'
 import { skipReasonSentences, unexplainedSkips } from './skip-reasons'
 
 /** Below this, a duration rounds to nothing worth reading and an average speed
@@ -28,13 +29,14 @@ export function doneTitle(
   event: WriteCompleteEvent,
   { fileCount, folderCount }: { fileCount?: number; folderCount?: number } = {},
 ): string {
+  const { filesProcessed, filesSkipped } = countsWithinReach(event)
   if (operationType === 'trash') {
-    const phrase = trashedPhrase(event.filesProcessed, fileCount, folderCount)
+    const phrase = trashedPhrase(filesProcessed, fileCount, folderCount)
     if (phrase !== null) return tString('transfer.trashSplit', { phrase })
   }
   // A compress counts what it packed; what it left out was never among it.
-  const skipped = operationType === 'compress' ? 0 : event.filesSkipped
-  const count = Math.max(0, event.filesProcessed - skipped)
+  const skipped = operationType === 'compress' ? 0 : filesSkipped
+  const count = Math.max(0, filesProcessed - skipped)
   if (operationType === 'tag') {
     return tString('fileOperations.transferProgress.titleDoneTagRename', { count, countText: formatInteger(count) })
   }
@@ -65,22 +67,25 @@ export function doneSkippedLines(event: WriteCompleteEvent): string[] {
 /** The skips' own count line, or `null` when there are none to count there. */
 function countedSkips(event: WriteCompleteEvent): string | null {
   if (event.filesSkipped <= 0) return null
+  // What couldn't be reached was never there already: the warning toast says it (`out-of-reach-toast.ts`).
+  const { filesSkipped } = countsWithinReach(event)
+  if (filesSkipped <= 0) return null
   if (event.operationType === 'tag') {
     return tString('fileOperations.transferProgress.tagRenameSkipped', {
-      count: event.filesSkipped,
-      countText: formatInteger(event.filesSkipped),
+      count: filesSkipped,
+      countText: formatInteger(filesSkipped),
     })
   }
   // A synchronize run skips for many reasons, and a file that was there already isn't one of them:
   // the total here, then a line per reason.
   if (event.operationType === 'sync') {
     return tString('fileOperations.transferTree.skippedCount', {
-      count: event.filesSkipped,
-      countText: formatInteger(event.filesSkipped),
+      count: filesSkipped,
+      countText: formatInteger(filesSkipped),
     })
   }
   // Only the skips no reason explains: a link with nothing to copy never existed at the target.
-  const alreadyThere = unexplainedSkips(event.filesSkipped, event.skipReasons)
+  const alreadyThere = unexplainedSkips(filesSkipped, event.skipReasons)
   if (alreadyThere <= 0) return null
   return tString('fileOperations.transferProgress.doneSkipped', {
     count: alreadyThere,

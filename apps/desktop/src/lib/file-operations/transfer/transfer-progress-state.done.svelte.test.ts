@@ -50,6 +50,7 @@ const PAYLOAD = {
   attributeSkips: null,
   leftOut: null,
   skipReasons: [],
+  outOfReach: null,
 }
 
 function complete(): void {

@@ -784,6 +784,7 @@ pub async fn move_volumes_with_progress(
                 appeared_during_move: left_in_source.lock_ignore_poison().appeared_during_move(),
                 metadata_left_behind: state.metadata_losses.left_behind(operation_id),
                 locked_kept: locked.kept(),
+                out_of_reach: state.out_of_reach(source_paths.iter().map(|source| failed_path_text(source))),
                 top_level_skipped: Some(state.skip_counts.take_top_level(&known_directory_paths)),
                 skip_reasons: state.skip_counts.take_reasons(),
                 ..WriteCompleteEvent::counted(

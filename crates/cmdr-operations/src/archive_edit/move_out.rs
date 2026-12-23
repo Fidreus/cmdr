@@ -302,6 +302,7 @@ impl crate::Operations {
                                     attribute_skips: None,
                                     left_out: None,
                                     skip_reasons,
+                                    out_of_reach: None,
                                 });
                                 ExecutionStatus::Done
                             }
@@ -375,6 +376,7 @@ impl crate::Operations {
                                     attribute_skips: None,
                                     left_out: None,
                                     skip_reasons,
+                                    out_of_reach: None,
                                 });
                                 ExecutionStatus::Done
                             }

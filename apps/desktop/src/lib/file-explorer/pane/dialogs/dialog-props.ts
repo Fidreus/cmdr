@@ -20,6 +20,7 @@ import type {
   DurabilityUnconfirmed,
   LockedKept,
   SkipReasonCount,
+  OutOfReach,
   TopLevelSkipped,
   TrashRefusedItems,
   OpKind,
@@ -183,6 +184,9 @@ export interface TransferCompletePayload {
   /** Why a copy, move, or synchronize run left items out, counted per typed reason. Empty when no
    *  reason came up; the rest of `filesSkipped` were files that already existed. */
   skipReasons: SkipReasonCount[]
+  /** What stayed behind because no path on this computer reaches it. `null` when everything was in
+   *  reach, which is the ordinary case. */
+  outOfReach: OutOfReach | null
 }
 
 /**

@@ -43,6 +43,7 @@ use super::super::left_in_source::junk_volume_delete_refused;
 use super::super::volume_outage::{OutageFailure, through_outages};
 use super::listed_name::{label_of, listed_path};
 use super::transfer_error::{AtPath, PathRole, PathedVolumeError, failed_path_text};
+use super::unreached_rows::take_out_unreached;
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
@@ -129,6 +130,8 @@ impl SourceLedger {
 pub(crate) struct FolderLeftovers {
     pub(crate) appeared: u32,
     pub(crate) changed: u32,
+    /// Items no path reaches: they stay, and so do the folders holding them.
+    pub(crate) unreached: u32,
     /// Some reading took a `NotFound` as "already gone". A drive that left
     /// answers exactly that way, so a caller that can ask the mount table asks
     /// it before reporting the source removed (`held_sweeps.rs`).
@@ -364,7 +367,7 @@ impl Sweep<'_> {
         let opened = self.locked.unlock_at(&dir_app);
         // As the copy walk listed it: a sidecar it left behind travels with its
         // owner, which the kernel removes with the owner.
-        let entries = match self.volume.list_directory_as_source(&dir_app).await {
+        let mut entries = match self.volume.list_directory_as_source(&dir_app).await {
             Ok(entries) => entries,
             Err(VolumeError::NotFound(_)) => {
                 left.read_gone = true;
@@ -372,12 +375,15 @@ impl Sweep<'_> {
             }
             Err(e) => return Err(e).at_source(&*dir_app),
         };
+        let unreached = take_out_unreached(self.volume, &mut entries).await;
+        unreached.note(self.state);
+        left.unreached += u32::try_from(unreached.len()).unwrap_or(u32::MAX);
         Ok(Some(SweepLevel {
             dir_app,
             opened,
             entries,
             next: 0,
-            remains: false,
+            remains: !unreached.is_empty(),
             first_failure: None,
             doomed_app: Vec::new(),
             husk_app: Vec::new(),

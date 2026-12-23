@@ -19,9 +19,9 @@ use serde::{Deserialize, Serialize};
 use cmdr_operation_log::rollback::SkipBreakdown;
 
 use super::{
-    AttributeSkips, CompareVolumes, ConflictId, KnownSize, LeftOutOfArchive, OperationSnapshot, ProgressAxis,
-    RecoveredOriginal, SkipReasonCount, StagedLeftovers, TopLevelSkipped, TransferActivity, TrashRefusalKind,
-    WriteOperationError, WriteOperationPhase, WriteOperationType,
+    AttributeSkips, CompareVolumes, ConflictId, KnownSize, LeftOutOfArchive, OperationSnapshot, OutOfReach,
+    ProgressAxis, RecoveredOriginal, SkipReasonCount, StagedLeftovers, TopLevelSkipped, TransferActivity,
+    TrashRefusalKind, WriteOperationError, WriteOperationPhase, WriteOperationType,
 };
 
 // ============================================================================
@@ -214,6 +214,10 @@ pub struct WriteCompleteEvent {
     /// case, means no reason came up.
     #[serde(default)]
     pub skip_reasons: Vec<SkipReasonCount>,
+    /// What stayed behind because no path on this computer reaches it. `None`, the ordinary case,
+    /// means everything was in reach. See [`OutOfReach`].
+    #[serde(default)]
+    pub out_of_reach: Option<OutOfReach>,
 }
 
 impl WriteCompleteEvent {
@@ -249,6 +253,7 @@ impl WriteCompleteEvent {
             attribute_skips: None,
             left_out: None,
             skip_reasons: Vec::new(),
+            out_of_reach: None,
         }
     }
 }
