@@ -2081,6 +2081,7 @@
                 break
             case 'sync-path':
                 currentPath = action.path
+                if (isSearchResultsView) untrack(() => { loader.leaveListing() })
                 break
             case 'none':
                 break

@@ -239,6 +239,11 @@ export interface ListingLoader {
   resetLoadingState: (errorMessage?: string, preserveTotalCount?: boolean, listingError?: ListingError | null) => void
   getSwapState: () => SwapState
   adoptListing: (state: SwapState) => void
+  /**
+   * The pane goes to rows that are no listing (search results): ends the listing or the load it had, and
+   * drops the selection, whose row numbers name other files there.
+   */
+  leaveListing: () => void
   /** Full listing teardown for the owning component's `onDestroy`. */
   cleanup: () => void
 }
@@ -1024,6 +1029,23 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
     unlistenCancelled?.()
   }
 
+  function leaveListing(): void {
+    // `NavigationSuperseded` settles whoever waits on a load still in flight; the generation drops its answers.
+    rejectPendingLoad(new NavigationSuperseded())
+    loadGeneration++
+    inFlight = null
+    endListing()
+    deps.selection.clearSelection()
+    deps.setTotalCount(0)
+    deps.setHiddenCount(0)
+    deps.setLoading(false)
+    deps.setOpeningFolder(false)
+    deps.setStalled(null)
+    deps.setLoadingCount(undefined)
+    deps.setLoadingPhase(null)
+    deps.setFinalizingCount(undefined)
+  }
+
   return {
     loadDirectory,
     navigateToParent,
@@ -1034,6 +1056,7 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
     resetLoadingState,
     getSwapState,
     adoptListing,
+    leaveListing,
     cleanup,
   }
 }

@@ -13,6 +13,7 @@ import { routeTypingKey } from './type-to-jump/type-to-jump-keys'
 import { readPressedRows } from './listing/pressed-rows'
 import { applyOnceRowsHold } from './listing/settled-rows'
 import { flushPaneForTool } from './mcp/pane-flush'
+import { findResultRows, sharedNamesMessage, type ResultRows } from './mcp/result-rows'
 import { capabilitiesForPane } from './volume/volume-capabilities'
 import {
   readSelectedPathsForCopy as readSelectedPathsForCopyFrom,
@@ -463,6 +464,13 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
       await paneRef.setCursorIndex(trailingIndex)
       return true
     }
+    const results = findResultRows(paneRef, [name])
+    if (results) {
+      if (results.shared.length > 0) throw new Error(sharedNamesMessage(results.shared))
+      if (results.missing.length > 0) return false
+      await paneRef.setCursorIndex(results.rows[0])
+      return true
+    }
     return moveCursorByNameInFileListing(paneRef, name)
   }
 
@@ -631,6 +639,31 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
     if (!paneRef) throw new Error(`The ${pane} pane is unavailable`)
 
     await paneRef.whenLoadSettles()
+    const results = findResultRows(paneRef, names)
+    if (results) selectResults(paneRef, results, pane, mode)
+    else await selectNamesInListing(paneRef, names, pane, mode)
+    // Push the new selection to the backend's PaneStateStore BEFORE the round-trip
+    // replies ok. Without this, select → copy reads stale (empty) selection in the
+    // backend pre-check and the copy is wrongly rejected.
+    await flushPaneForTool(paneRef, pane)
+  }
+
+  function refuseMissing(pane: 'left' | 'right', missing: string[]): void {
+    if (missing.length > 0) throw new Error(`Not found in the ${pane} pane: ${missing.join(', ')}`)
+  }
+
+  function selectResults(paneRef: FilePaneAPI, results: ResultRows, pane: 'left' | 'right', mode: McpSelectMode): void {
+    refuseMissing(pane, results.missing)
+    if (results.shared.length > 0) throw new Error(sharedNamesMessage(results.shared))
+    selectRows(paneRef, results.rows, mode)
+  }
+
+  async function selectNamesInListing(
+    paneRef: FilePaneAPI,
+    names: string[],
+    pane: 'left' | 'right',
+    mode: McpSelectMode,
+  ): Promise<void> {
     if (!paneRef.getListingId()) throw new Error(`The ${pane} pane has no file listing`)
 
     // ❗ A row number is only good for the rows it was read from: an unchecked one selected the
@@ -656,11 +689,7 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
     if (outcome === 'otherListing') {
       throw new Error(`The ${pane} pane moved to another listing meanwhile, so nothing was selected.`)
     }
-    if (missing.length > 0) throw new Error(`Not found in the ${pane} pane: ${missing.join(', ')}`)
-    // Push the new selection to the backend's PaneStateStore BEFORE the round-trip
-    // replies ok. Without this, select → copy reads stale (empty) selection in the
-    // backend pre-check and the copy is wrongly rejected.
-    await flushPaneForTool(paneRef, pane)
+    refuseMissing(pane, missing)
   }
 
   /** What the focused pane's person typed, for quick find. Empty string when there's no pane or nothing typed. */

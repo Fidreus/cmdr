@@ -23,8 +23,8 @@ wiring; each other concern has a feature folder (`listing/`, `navigate/`, …): 
   un-upgraded SMB share is served by a local one, and the two ROUTED panes (archive, `.git` portal) keep the parent
   DRIVE's `volumeId`. Its archive predicates are ❌ not swappable: `pathCrossesArchiveBoundary` (at-or-inside) asks
   about a PANE path, `pathInsideArchive` (strictly inside) about a site acting ON one.
-- **The snapshot pane (`volumeId === 'search-results'`) couples six points**; skip one and selection, the path, delete,
-  the MCP mirror, sort, or the footer's counts silently break. Its path must ❌ never reach disk, and only the
+- **The snapshot pane (`volumeId === 'search-results'`) couples eight points**; skip one and selection, the path,
+  delete, the MCP mirror, sort, or the footer's counts silently break. Its path must ❌ never reach disk, and only the
   `{ snapshot }` arm may open one.
 - **Every dialog renders inside ONE `DialogBoundary` in `DialogManager.svelte`, whose close dismisses them ALL**:
   `show*` flips first and suppresses pane keys, so a throw would wedge the keyboard behind a blank screen. Each pane

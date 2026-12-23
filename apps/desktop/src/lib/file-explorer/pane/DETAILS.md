@@ -538,7 +538,7 @@ a just-deselected row reads as wrong. The target comes from `firstSelectedIndex`
 land on the same first row it actually selected. Both sides apply the identical skip, so an `idxs` still carrying a
 leading `0` can't park the cursor on the synthetic `..` row.
 
-**Snapshot pane (`volumeId === 'search-results'`).** SEVEN integration points that MUST stay coupled, and skipping one
+**Snapshot pane (`volumeId === 'search-results'`).** EIGHT integration points that MUST stay coupled, and skipping one
 gives an off-by-one selection, a stuck `search-results` path, a delete on rows nobody picked, an MCP delete refused by
 stale pane state, a folder re-sorted from a pane that isn't showing it, or a footer that counts nothing:
 
@@ -558,6 +558,10 @@ stale pane state, a folder re-sorted from a pane that isn't showing it, or a foo
    context item. Both pass the result's absolute `path` to `revealSearchResultInPane`; `parentPath` is display text and
    must never navigate. The context-menu event carries its primary right-clicked path through Rust, so a click outside
    an A/C selection still reveals B rather than rereading cursor or selection state.
+8. Results opened over a folder end that folder's listing and drop its selection (`listing-loader.ts::leaveListing`).
+   While the listing stayed, its selection's row numbers marked results nobody picked, a change in that folder moved
+   them, and an agent's `select` by name found its row in the folder and took it among the results. Tools resolve names
+   on this pane from the snapshot (`mcp/result-rows.ts`), and refuse one that several results share.
 
 `FilePane.handleNavigate` gates the second on the `isSearchResultsView` capability (the `caps.kind === 'search-results'`
 classifier, never a raw id compare), resolves the entry's `Location` (`resolveLocationOrToast`, shared with the other

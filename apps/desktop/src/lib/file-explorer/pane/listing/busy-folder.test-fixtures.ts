@@ -122,6 +122,7 @@ export function createBusyFolder(options: {
     /** The pane's half, for a `FilePaneAPI` stub. */
     pane: {
       getListingId: () => listingId,
+      getCurrentPath: () => '/busy',
       hasParentEntry: () => offset === 1,
       getRowState: () => rowState,
       getSelectedIndices: () => [...selected],
