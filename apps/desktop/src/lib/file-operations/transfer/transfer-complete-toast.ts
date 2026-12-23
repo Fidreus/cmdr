@@ -103,7 +103,7 @@ export interface TransferCompleteToastInput {
  * Composes the copy/move/trash/delete completion toast from catalog keys.
  *
  * The sentences about the outcome run together. Each reason something was skipped takes a line
- * of its own below them (`ToastItem` stacks a string's lines), so five at once still read as a short
+ * of its own below them (`ToastItem` stacks a string's lines), so six at once still read as a short
  * list, ❌ never as one paragraph.
  */
 export function composeTransferCompleteToast(input: TransferCompleteToastInput): string {
@@ -159,11 +159,7 @@ export function planCompletionToasts(
   const saysOnlyCounts = !completionToastCarriesMore(input)
   const quiet =
     (keptOpen && saysOnlyCounts) ||
-    (!doneToasts &&
-      level === 'success' &&
-      saysOnlyCounts &&
-      attributeSkipSentences(input.attributeSkips).length === 0 &&
-      skipReasonSentences(input.skipReasons).length === 0) ||
+    (!doneToasts && level === 'success' && saysOnlyCounts && !saysWhyItSkipped(input)) ||
     nothingWent(input, kept)
   return {
     message: quiet ? null : composeTransferCompleteToast(input),
@@ -179,6 +175,11 @@ export function planCompletionToasts(
 function completionLevel(input: TransferCompleteToastInput, somethingUnsettled: boolean): NonErrorToastLevel {
   if (somethingUnsettled || leftOutSentences(input.leftOut).length > 0) return 'warn'
   return input.filesSkipped > 0 && input.filesSkipped === input.filesProcessed ? 'info' : 'success'
+}
+
+/** Whether the toast has a sentence on why something was skipped. */
+function saysWhyItSkipped(input: Pick<TransferCompleteToastInput, 'attributeSkips' | 'skipReasons'>): boolean {
+  return attributeSkipSentences(input.attributeSkips).length > 0 || skipReasonSentences(input.skipReasons).length > 0
 }
 
 /** A "Move into the archive" delete that kept originals which changed, or may have, since the
