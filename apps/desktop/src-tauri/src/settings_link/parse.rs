@@ -18,7 +18,7 @@ const SETTINGS_HOST: &str = "settings";
 
 /// The longest link accepted, in bytes: room for generous decoration, and a bound on input nobody
 /// legitimate sends.
-const MAX_LINK_BYTES: usize = 2_048;
+pub(crate) const MAX_LINK_BYTES: usize = 2_048;
 
 /// The longest setting ID accepted, in bytes (its alphabet is ASCII, so also in characters).
 /// ❗ The website's `/go/settings/` page (`apps/website`) has the same limit: change both together.

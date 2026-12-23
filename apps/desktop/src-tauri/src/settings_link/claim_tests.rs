@@ -1,4 +1,7 @@
-//! Which macOS builds claim `cmdr://`: a published one, and no other.
+//! Which builds claim `cmdr://`, and what each claim starts. The Store package's claim is held by its
+//! own tool (`scripts/windows-package/`).
+
+use cmdr_cli::launch_mode::LINK_FLAG;
 
 use super::parse::SCHEME;
 
@@ -31,4 +34,15 @@ fn a_release_claims_exactly_the_settings_link_scheme() {
         .collect();
     assert_eq!(schemes, [SCHEME]);
     assert_eq!(release.len(), 1, "it adds the claim and nothing else");
+}
+
+/// ❗ `"%1"` last on the line, after the flag that ends the reading (`shell_open`'s `request.rs`).
+#[test]
+fn the_windows_installer_claims_exactly_the_scheme_and_hands_over_the_link() {
+    let hooks = include_str!("../../windows/installer-hooks.nsh");
+    assert!(hooks.contains(&format!(r#"!define CMDR_LINK_KEY "Software\Classes\{SCHEME}""#)));
+    assert!(hooks.contains(&format!(
+        r#"!define CMDR_LINK_COMMAND "$\"$INSTDIR\${{MAINBINARYNAME}}.exe$\" {LINK_FLAG} $\"%1$\"""#
+    )));
+    assert_eq!(hooks.matches("URL Protocol").count(), 1, "one scheme");
 }

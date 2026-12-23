@@ -1,11 +1,20 @@
-//! Which OS has shell ways in: Windows does (`windows/`); macOS and Linux answer every call
-//! with nothing. A platform seam: `docs/guides/platform-seams.md`.
+//! Which OS has shell ways in: Windows (`windows/`), over what a launch can ask (`request.rs`), how
+//! it travels (`wire.rs`), and the hand-off (`handoff.rs`). macOS and Linux answer every call with
+//! nothing. A platform seam: `docs/guides/platform-seams.md`.
 
 use tauri::{AppHandle, Wry};
 
 #[cfg_attr(any(target_os = "macos", target_os = "linux"), path = "none.rs")]
 #[cfg_attr(target_os = "windows", path = "windows/mod.rs")]
 mod imp;
+
+// Loaded under `test` on every host, so macOS and Linux CI pin them.
+#[cfg(any(test, target_os = "windows"))]
+mod handoff;
+#[cfg(any(test, target_os = "windows"))]
+mod request;
+#[cfg(any(test, target_os = "windows"))]
+mod wire;
 
 /// Every arm answers with these signatures (`docs/guides/platform-seams.md` § The shape).
 fn _signatures() {
@@ -45,8 +54,5 @@ pub(crate) use imp::stop_answering;
 #[path = "windows/jump_list.rs"]
 mod jump_list;
 #[cfg(all(test, any(target_os = "macos", target_os = "linux")))]
-#[path = "windows/request.rs"]
-mod request;
-#[cfg(all(test, any(target_os = "macos", target_os = "linux")))]
-#[path = "windows/wire.rs"]
-mod wire;
+#[path = "windows/native.rs"]
+mod native;
