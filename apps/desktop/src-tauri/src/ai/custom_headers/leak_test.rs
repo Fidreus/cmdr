@@ -219,8 +219,12 @@ fn no_key_or_header_value_reaches_a_log_an_error_or_the_llm_log() {
         let Ok(entries) = cmdr_fs::dir_read::read_dir(&session_dir) else {
             return false;
         };
+        // Only the ones written to their end: a file has its name before it has its text.
         let names: Vec<_> = entries
             .flatten()
+            .filter(|entry| {
+                std::fs::read(entry.path()).is_ok_and(|text| serde_json::from_slice::<serde_json::Value>(&text).is_ok())
+            })
             .filter_map(|entry| entry.file_name().into_string().ok())
             .collect();
         let count = names
