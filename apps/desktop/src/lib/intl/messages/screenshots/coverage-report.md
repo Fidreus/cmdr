@@ -19,7 +19,7 @@ Per catalog area, each renderable key is one of these:
 
 Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
-**Total: 4842 / 7376 keys have a screenshot (66%):** 2410 direct (33%), 2159 representative (29%), and 273 not shown
+**Total: 4862 / 7396 keys have a screenshot (66%):** 2417 direct (33%), 2171 representative (29%), and 274 not shown
 (4%). 2295 remain uncoupled, and 239 are native surfaces a webview capture cannot reach.
 
 | Area            | Direct | Representative | Not shown | Uncoupled | Native | Total | Any % |
@@ -31,15 +31,15 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | askCmdr         |    176 |            363 |         7 |        53 |      0 |   599 |   91% |
 | commandPalette  |      3 |              2 |         0 |         2 |      0 |     7 |   71% |
 | commands        |    269 |              5 |        32 |       104 |      0 |   410 |   75% |
-| common          |      7 |              1 |         1 |        10 |      0 |    19 |   47% |
+| common          |      8 |              1 |         1 |         9 |      0 |    19 |   53% |
 | compare         |      0 |              0 |         0 |        63 |      0 |    63 |    0% |
 | crashReporter   |     12 |             12 |         0 |         0 |      0 |    24 |  100% |
 | downloads       |      7 |              6 |         2 |        21 |      0 |    36 |   42% |
 | errorReporter   |     12 |              0 |         4 |        43 |      0 |    59 |   27% |
-| errors          |    233 |            574 |         0 |         0 |      0 |   807 |  100% |
+| errors          |    237 |            573 |         0 |         0 |      0 |   810 |  100% |
 | feedback        |      8 |              6 |         0 |         2 |      0 |    16 |   88% |
-| fileExplorer    |    188 |             71 |        11 |       435 |      0 |   705 |   38% |
-| fileOperations  |    182 |            135 |        10 |       182 |      0 |   509 |   64% |
+| fileExplorer    |    189 |             70 |        12 |       434 |      0 |   705 |   38% |
+| fileOperations  |    182 |            135 |        10 |       183 |      0 |   510 |   64% |
 | goToPath        |      5 |              7 |         0 |         2 |      0 |    14 |   86% |
 | indexing        |     39 |             13 |         0 |        17 |      0 |    69 |   75% |
 | licensing       |     53 |             36 |         1 |        26 |      0 |   116 |   78% |
@@ -50,7 +50,7 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | multiRename     |     78 |              0 |        12 |       147 |      0 |   237 |   38% |
 | notifications   |      0 |              0 |         0 |         1 |      0 |     1 |    0% |
 | onboarding      |     81 |             66 |        12 |        25 |      0 |   184 |   86% |
-| operationLog    |     30 |             95 |         0 |         0 |      0 |   125 |  100% |
+| operationLog    |     31 |             95 |         0 |         0 |      0 |   126 |  100% |
 | queryUi         |     36 |            130 |         0 |         0 |      0 |   166 |  100% |
 | queue           |     22 |             23 |         1 |         5 |      0 |    51 |   90% |
 | search          |      8 |             56 |         0 |         0 |      0 |    64 |  100% |
@@ -62,7 +62,7 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | stateRecovery   |      0 |              0 |         0 |        55 |      0 |    55 |    0% |
 | suggestedOps    |     72 |              0 |        17 |        36 |      0 |   125 |   71% |
 | sync            |      0 |              0 |         0 |       166 |      0 |   166 |    0% |
-| transfer        |      2 |             28 |         0 |         0 |      0 |    30 |  100% |
+| transfer        |      2 |             35 |         0 |         0 |      0 |    37 |  100% |
 | ui              |     62 |              0 |         4 |        60 |      0 |   126 |   52% |
 | updates         |      6 |             30 |         0 |         0 |      0 |    36 |  100% |
 | viewer          |     25 |            123 |         0 |         0 |      0 |   148 |  100% |
@@ -70,7 +70,7 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
 ## Surfaces to review
 
-The run captured 431 surfaces. This section is regenerated every run, so it stays true as the UI changes.
+The run captured 432 surfaces. This section is regenerated every run, so it stays true as the UI changes.
 
 ### No key's screenshot (16)
 
@@ -79,10 +79,10 @@ dropping one costs no coverage. Worth considering, NOT an automatic delete. To d
 to `DROPPED_GALLERY_STATES` for a gallery state) in `test/e2e-playwright/`.
 
 - `settings-keyboard-shortcuts-page-30` (364 keys, each coupled elsewhere)
-- `onboarding-fda-denied` (95 keys, each coupled elsewhere)
+- `onboarding-fda-denied` (96 keys, each coupled elsewhere)
 - `settings-appearance-tint-page-2` (93 keys, each coupled elsewhere)
 - `settings-appearance-tint-page-3` (93 keys, each coupled elsewhere)
-- `expiration` (90 keys, each coupled elsewhere)
+- `expiration` (91 keys, each coupled elsewhere)
 - `settings-appearance-date-format` (88 keys, each coupled elsewhere)
 - `settings-appearance-date-format-page-3` (88 keys, each coupled elsewhere)
 - `settings-appearance-page-3` (79 keys, each coupled elsewhere)
@@ -95,7 +95,7 @@ to `DROPPED_GALLERY_STATES` for a gallery state) in `test/e2e-playwright/`.
 - `viewer-encoding` (20 keys, each coupled elsewhere)
 - `toast-compare-needs-two-folders` (9 keys, each coupled elsewhere)
 
-### Captured at a reduced UI zoom (14)
+### Captured at a reduced UI zoom (13)
 
 ❗ These surfaces are taller than the display allows even with the window grown to full height, so the driver reduced
 the UI zoom to fit the whole surface in frame. **The text in these images is smaller than what a user sees.** Judge
@@ -104,7 +104,6 @@ length against the other screenshots, not these.
 - `ask-cmdr-every-tool-running`: captured at 80% zoom
 - `bulk-rename-review-some-blocked`: captured at 80% zoom
 - `bulk-rename-review-why-this-name`: captured at 75% zoom
-- `change-attributes-left-out`: captured at 90% zoom
 - `selection-add-snapshot-pane`: captured at 90% zoom
 - `settings-behavior-notifications`: captured at 80% zoom
 - `suggested-ops-servers`: captured at 90% zoom

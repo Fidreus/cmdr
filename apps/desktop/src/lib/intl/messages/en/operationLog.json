@@ -663,8 +663,7 @@
   "operationLog.rollback.nothingRolledBack": "Nothing rolled back",
   "@operationLog.rollback.nothingRolledBack": {
     "description": "Rollback status, beside “Partly rolled back” and “Rolled back” in the same place: someone asked to roll this operation back, and Cmdr skipped every item, so nothing changed. They can try again. Different from “Can’t roll back”, which is for good, so the two mustn’t read alike. Short: it’s a badge.",
-    "screenshot": "operation-log-more-pages.png",
-    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string belongs to one of its other states (loading, empty, or a load error), which render in this same dialog in place of the list."
+    "screenshot": "operation-log-more-pages.png"
   },
   "operationLog.rollback.nothingRolledBackNotice": "Cmdr skipped everything it wasn’t sure about, so nothing was rolled back. Rolling back again takes another pass and skips anything Cmdr still isn’t sure about.",
   "@operationLog.rollback.nothingRolledBackNotice": {
