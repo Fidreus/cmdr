@@ -1960,8 +1960,8 @@ error. The WRITE side's condition is also a DATA-SAFETY contract: `write_is_sing
 `fits_one_compound_write` on that limit, the fast path takes the frame for every size such a promise could cover
 (`one_frame_write_limit`: a staging temp takes today's limit, the real name keeps `max_write`, because the limit moves
 with every upload and expires after 30 s), and the transfer layer skips its `.cmdr-tmp-*` staging on the strength of
-that answer. What the backend owes in return (short sources stay on the compound path, a post-CREATE failure cleans up
-after itself): `crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "The single-shot exemption".
+that answer. What the backend owes in return (a source that breaks its length opens nothing, a post-CREATE failure
+cleans up after itself): `crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "The single-shot exemption".
 
 **Decision**: `one_frame_small_writes` stays off (smb2 0.45.0's option, off by default, on `ClientConfig` and
 `Connection`) **Why**: it puts the CLOSE in the small write's frame too, one round trip instead of two, which leaves the

@@ -1737,9 +1737,8 @@ and per backend by `cmdr_fs::volume::conformance::assert_write_from_stream_creat
 
 - `WriteMode::CreateNew` goes out as the exclusive compound write (and the exclusive `FileWriter` on the rare streaming
   fallback), so the refusal is the server's, atomic, and a CREATE failure the cleanup below never touches.
-- The drained buffer, not the promised size, decides the final branch. A source that yields SHORT still goes out as one
-  compound frame rather than dropping into the multi-round-trip streaming writer, which would be a broken promise at an
-  unstaged final name.
+- A source that yields fewer or more bytes than it promised opens nothing (`source_broke_its_length`), so neither a
+  short frame nor the multi-round-trip streaming writer ever reaches an unstaged final name.
 - A compound that fails AFTER the server's CREATE (out of space, over quota) leaves a 0-byte file at that name, so the
   backend deletes it (`create_succeeded_but_write_failed`, which reads smb2's typed per-command status). A CREATE
   failure is NOT cleaned up: nothing was created, and any pre-existing file there is untouched, so deleting would be
@@ -1768,11 +1767,6 @@ meets the leftover as a clash.
 from exiting, so dropping the compound frame mid-send produces exactly what the process dying produces, which is the
 transport residual risk above and nothing new. A stall abort fires on a live app, where it WOULD be a new,
 client-initiated instance of it. `../DETAILS.md` § "Two tiers of cancel".
-
-**Residual risk, accepted**: a source stream that reports a `total_size` smaller than the bytes it then yields, past the
-compound limit, falls back to the streaming writer at an unstaged final name. That needs a source lying about its own
-length (a file being appended to under us) AND a force-quit inside a 2–3 round-trip window, and what would be left at
-that name is what the source actually gave us. The alternative (failing such a copy outright) is worse.
 
 Pinned by `strategy_single_shot_tests.rs` (both directions: single-shot writes at the final name with no rename; too
 big, or a backend that makes no promise, still stages; a caller temp is never converted),
