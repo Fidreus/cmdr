@@ -83,9 +83,9 @@
   "@transfer.unprovenDuringMove": {
     "sourceHash": "8ba6127"
   },
-  "transfer.notHeldByArchive": "{count, plural, one {{countText} elemento se queda donde está} many {{countText} elementos se quedan donde están} other {{countText} elementos se quedan donde están}}, en {scope, select, manyFolders {“{folderName}” y en otras carpetas de origen} other {“{folderName}”}}: el archivo comprimido no guarda sus etiquetas ni otros atributos.",
+  "transfer.notHeldByArchive": "{platform, select, windows {{count, plural, one {{countText} elemento se queda} many {{countText} elementos se quedan} other {{countText} elementos se quedan}} en {scope, select, manyFolders {{folderName} y en otras carpetas de origen} other {{folderName}}}: el archivo comprimido no guarda sus datos adicionales de otras apps (flujos de datos alternativos) ni otros atributos.} other {{count, plural, one {{countText} elemento se queda} many {{countText} elementos se quedan} other {{countText} elementos se quedan}} en {scope, select, manyFolders {{folderName} y en otras carpetas de origen} other {{folderName}}}: el archivo comprimido no guarda sus etiquetas ni otros atributos.}}",
   "@transfer.notHeldByArchive": {
-    "sourceHash": "18d8692"
+    "sourceHash": "3aaca35"
   },
   "transfer.durabilityUnconfirmed": "Cmdr no ha podido confirmar que las copias se escribieran por completo en {volumeName}. Si la unidad se ha desconectado o está dando problemas, compruébalas antes de fiarte de ellas.",
   "@transfer.durabilityUnconfirmed": {
