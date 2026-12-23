@@ -741,8 +741,9 @@ a rename over both (#2168; main-thread frames read in gdb on a Linux build with 
   by value through about eight frames between Tauri's wrapper and tokio's task cell, so its size counts many times over:
   `rename_file`'s 20 KB came to about 490 KB. Over the cap, box the part that makes it big: the `cmdr_fs::deadline`
   helpers and `reply_within` box the work they're handed (`crates/cmdr-fs/src/deadline/DETAILS.md` § "The work is
-  boxed"), and anything else takes a `Box::pin` where the command awaits it. The cap is well over what today's commands
-  need on Linux, since a future's size differs per OS.
+  boxed"), and anything else takes a `Box::pin` where the command awaits it. Ordinary commands don't come near it: the
+  largest is 5.8 KB on macOS and Linux, and 8 of macOS's 661 pass 4 KB (2026-12-23). A future's size differs per OS, and
+  a macOS-only command is measured only by a Mac's `pnpm check` or the macOS CI lane.
 
 The deepest the main thread's stack went over the smoke's flows (list, navigate, copy, rename, delete, menu bar, quit),
 on Linux, before and after both (`[stack]` in `/proc/<pid>/maps`, `e2e-light` at each level, 2026-12-22):

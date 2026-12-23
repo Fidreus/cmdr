@@ -528,7 +528,11 @@ pub async fn system_has_saved_smb_password(volume_id: String) -> Result<bool, St
 #[tauri::command]
 #[specta::specta]
 pub async fn upgrade_to_smb_volume_using_saved_password(volume_id: String) -> UpgradeResult {
-    smb_connect_directly::connect_directly_with_system_saved_password(&volume_id).await
+    // Boxed to keep the dispatched future small (`commands/DETAILS.md` § "What a dispatch costs the main thread").
+    Box::pin(smb_connect_directly::connect_directly_with_system_saved_password(
+        &volume_id,
+    ))
+    .await
 }
 
 /// Proof that a person's action sent the call that reads the password macOS saved (the

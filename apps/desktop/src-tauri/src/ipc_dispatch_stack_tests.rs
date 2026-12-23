@@ -98,7 +98,11 @@ fn every_commands_future_is_small_enough_to_dispatch() {
     too_big.sort_by_key(|(_, bytes)| std::cmp::Reverse(*bytes));
     assert!(
         too_big.is_empty(),
-        "these commands hand the main thread a future over the {COMMAND_FUTURE_MAX}-byte cap; box their work: {too_big:#?}"
+        "these commands return a future over the {COMMAND_FUTURE_MAX}-byte cap (name, bytes): {too_big:#?}\n\
+         What to do: in each command, box the big call it awaits, so `work(a, b).await` becomes \
+         `Box::pin(work(a, b)).await`. Don't raise the cap: a dispatch copies the whole future about eight times \
+         on the main thread's stack, which is 1 MB on Windows. More: \
+         `apps/desktop/src-tauri/src/commands/DETAILS.md` § \"What a dispatch costs the main thread\"."
     );
 }
 
