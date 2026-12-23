@@ -48,7 +48,7 @@ use super::super::types::{
     WriteSourceItemDoneEvent,
 };
 use super::super::wire_paths::{start_key, start_native};
-use super::part_sink::{PartSink, Rebase};
+use super::part_sink::{PartSink, Rebase, report_of, verdict_of};
 use super::parts::{PartKind, PartVolumes, Parts, policy};
 use super::tally::Tally;
 use super::{SyncRun, SyncSide};
@@ -790,18 +790,4 @@ fn phase_of(item: &DeleteItem) -> WriteOperationPhase {
         DeleteVia::Trash => WriteOperationPhase::Trashing,
         DeleteVia::Permanent | DeleteVia::Aside { .. } => WriteOperationPhase::Deleting,
     }
-}
-
-/// The LAST verdict a driver gave `path` (a move speaks twice; the last wins).
-fn report_of<'a>(reports: &'a [WriteSourceItemDoneEvent], path: &AppPath) -> Option<&'a WriteSourceItemDoneEvent> {
-    let native = failed_path_text(path);
-    reports
-        .iter()
-        .rev()
-        .find(|r| r.source_path == native || r.source_path == path.wire())
-}
-
-/// [`report_of`]'s outcome.
-fn verdict_of(reports: &[WriteSourceItemDoneEvent], path: &AppPath) -> Option<SourceItemOutcome> {
-    report_of(reports, path).map(|r| r.outcome)
 }

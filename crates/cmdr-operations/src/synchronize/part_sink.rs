@@ -11,14 +11,16 @@
 
 use std::sync::{Arc, Mutex};
 
+use cmdr_fs::app_path::AppPath;
 use cmdr_fs::ignore_poison::IgnorePoison;
 
 use super::super::event_sinks::{OperationEventSink, SinkDecorator};
 use super::super::skip_counts::ReasonCounts;
 use super::super::state::WriteOperationState;
+use super::super::transfer::volume::failed_path_text;
 use super::super::types::{
-    WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent, WriteOperationPhase, WriteOperationType,
-    WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
+    SourceItemOutcome, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent, WriteOperationPhase,
+    WriteOperationType, WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
 };
 
 /// The run's progress counters: what finished parts and skipped steps counted,
@@ -182,4 +184,21 @@ impl SinkDecorator for PartSink {
     fn emit_source_item_done(&self, event: WriteSourceItemDoneEvent) {
         self.reports.lock_ignore_poison().push(event);
     }
+}
+
+/// The LAST verdict a driver gave `path` (a move speaks twice; the last wins).
+pub(super) fn report_of<'a>(
+    reports: &'a [WriteSourceItemDoneEvent],
+    path: &AppPath,
+) -> Option<&'a WriteSourceItemDoneEvent> {
+    let native = failed_path_text(path);
+    reports
+        .iter()
+        .rev()
+        .find(|r| r.source_path == native || r.source_path == path.wire())
+}
+
+/// [`report_of`]'s outcome.
+pub(super) fn verdict_of(reports: &[WriteSourceItemDoneEvent], path: &AppPath) -> Option<SourceItemOutcome> {
+    report_of(reports, path).map(|r| r.outcome)
 }
