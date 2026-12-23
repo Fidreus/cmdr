@@ -31,6 +31,7 @@ use super::listed_name::{ListedName, listed_path};
 use super::transfer_error::{AtPath, FailureCause, PathRole, PathedVolumeError};
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
+use cmdr_fs::volume::link_walk::{Descending, RootLinks, descend_into, walk_root};
 use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
 use cmdr_operation_log::types::SkipReason;
 
@@ -161,26 +162,25 @@ impl LinkCarry {
                 .any(|link| link.as_deref().is_none_or(|link| !counted_as_links.contains(link)))
     }
 
-    /// Why `link` would land nothing, or `None` when it lands as itself or as what it
-    /// leads to. `Err` when neither can be told: the copy would stop on it.
-    async fn lands_nothing(
+    /// What `link` would come to. `Err` when that can't be told: the copy would stop on it.
+    async fn lands_as(
         &self,
         state: &Arc<WriteOperationState>,
         source_volume: &Arc<dyn Volume>,
         dest_volume: &Arc<dyn Volume>,
         link: &AppPath,
-    ) -> Result<Option<SkipReason>, PathedVolumeError> {
+    ) -> Result<LandsAs, PathedVolumeError> {
         let Err(failure) = opens(state, source_volume, link).await else {
-            return Ok(None);
+            return Ok(LandsAs::Something);
         };
         if let Ok(Some(_)) = self.target_of_listed(state, source_volume, dest_volume, link).await {
-            return Ok(None);
+            return Ok(LandsAs::Something);
         }
         match failure.error {
-            VolumeError::NotFound(_) => Ok(Some(SkipReason::BrokenLink)),
-            VolumeError::NoContent(_) => Ok(Some(SkipReason::NoContent)),
+            VolumeError::NotFound(_) => Ok(LandsAs::Nothing(SkipReason::BrokenLink)),
+            VolumeError::NoContent(_) => Ok(LandsAs::Nothing(SkipReason::NoContent)),
             // A link to a folder opens as no file on any backend: it lands as the folder.
-            _ if source_volume.list_directory(link, None).await.is_ok() => Ok(None),
+            _ if source_volume.list_directory(link, None).await.is_ok() => Ok(LandsAs::Folder),
             _ => Err(failure),
         }
     }
@@ -196,6 +196,16 @@ impl LinkCarry {
     }
 }
 
+/// What a link comes to in a copy ([`LinkCarry::lands_as`]).
+enum LandsAs {
+    /// The link itself, or the file it leads to.
+    Something,
+    /// The folder it leads to, with whatever of that lands.
+    Folder,
+    /// Nothing: the copy leaves it out for this reason.
+    Nothing(SkipReason),
+}
+
 /// The skip for a source `link` whose target is gone, which `refused_item.rs::no_content_reason`
 /// reads as `BrokenLink`; `text` names it.
 pub(super) fn leads_nowhere(link: &AppPath, text: String) -> PathedVolumeError {
@@ -206,8 +216,13 @@ pub(super) fn leads_nowhere(link: &AppPath, text: String) -> PathedVolumeError {
 
 /// Why a copy of `source` into `dest_folder` would land nothing at all, or `None` when
 /// something would arrive: `source` is a link whose target is gone (and the destination
-/// can't hold the link itself), or a folder holding at least one of those and no file.
-/// An empty folder is something to land.
+/// can't hold the link itself), or a folder holding at least one link the copy leaves out
+/// and no file. An empty folder is something to land.
+///
+/// It goes where the copy's walk goes, by the same rule (`cmdr_fs::volume::link_walk`): into
+/// a folder a link leads to, and ❌ never into a link back up its own path, which the copy
+/// leaves out. A walk that went there would find a file the copy won't land, and the old entry
+/// would go for nothing.
 ///
 /// For a caller about to clear the destination FOR that copy (a synchronize run's
 /// type replacement), before anything goes. So a file, link, or folder that can't be
@@ -254,11 +269,16 @@ async fn nothing_to_land(
     .await?;
     let mut pending = match kind {
         EntryKind::File => return opens(state, source_volume, source).await.map(|()| None),
-        EntryKind::Symlink => return links.lands_nothing(state, source_volume, dest_volume, source).await,
-        EntryKind::Directory => vec![source.to_owned()],
+        EntryKind::Symlink => match links.lands_as(state, source_volume, dest_volume, source).await? {
+            LandsAs::Something => return Ok(None),
+            LandsAs::Nothing(reason) => return Ok(Some(reason)),
+            LandsAs::Folder => vec![(source.to_owned(), walk_root(&**source_volume, source).await)],
+        },
+        EntryKind::Directory => vec![(source.to_owned(), walk_root(&**source_volume, source).await)],
     };
+    let mut root_links = RootLinks::default();
     let mut why = None;
-    while let Some(folder) = pending.pop() {
+    while let Some((folder, here)) = pending.pop() {
         if state.stop_or_park_async().await {
             return Ok(None);
         }
@@ -271,13 +291,35 @@ async fn nothing_to_land(
         .await?;
         for entry in &entries {
             let path = listed_path(entry).at_source(&*folder)?;
-            if entry.is_symlink {
-                match links.lands_nothing(state, source_volume, dest_volume, &path).await? {
-                    Some(reason) => why = why.or(Some(reason)),
-                    None => return Ok(None),
+            let is_folder = if entry.is_symlink {
+                match links.lands_as(state, source_volume, dest_volume, &path).await? {
+                    LandsAs::Something => return Ok(None),
+                    LandsAs::Nothing(reason) => {
+                        why = why.or(Some(reason));
+                        continue;
+                    }
+                    LandsAs::Folder => true,
                 }
-            } else if entry.is_directory {
-                pending.push(path.into_owned());
+            } else {
+                entry.is_directory
+            };
+            if is_folder {
+                let volume = &**source_volume;
+                match descend_into(
+                    volume,
+                    &path,
+                    entry.is_symlink,
+                    entry.node_id,
+                    &here,
+                    source,
+                    &mut root_links,
+                )
+                .await
+                .at_source(&*path)?
+                {
+                    Descending::Into(at) => pending.push((path.into_owned(), at)),
+                    Descending::LoopsBack => why = why.or(Some(SkipReason::NoContent)),
+                }
             } else if !state.os_junk.leaves_out_str(&entry.name.wire(), false) {
                 return opens(state, source_volume, &path).await.map(|()| None);
             }

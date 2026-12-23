@@ -402,3 +402,43 @@ async fn a_folder_kept_for_a_servers_broken_link_says_so() {
     left_out(&events, &rig.path(Left, "photos"));
     left_out(&events, &rig.path(Right, "photos"));
 }
+
+/// A link that leads back up its own path lands nothing either, and neither does a link to a
+/// folder of broken links, so a folder holding only those never takes the file's place. A share
+/// the OS mounted calls the first one a folder.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_file_stays_when_the_folder_replacing_it_holds_only_links_that_land_nothing() {
+    use cmdr_fs::testing::{FolderIds, hide_links_under};
+    for hidden in [None, Some(FolderIds::Kept), Some(FolderIds::MadeUpPerPath)] {
+        for real_file in [false, true] {
+            let rig = Rig::local_mem().await;
+            rig.mkdir(Left, "d").await;
+            symlink("..", rig.native(Left, "d/up")).expect("a link back up");
+            if hidden.is_none() {
+                broken_link(&rig, "elsewhere/gone").await;
+                symlink("../elsewhere", rig.native(Left, "d/linked")).expect("a working link");
+            }
+            // Beside the folder, so only a walk that goes back up finds it.
+            rig.file(Left, "beside.txt", b"beside").await;
+            if real_file {
+                rig.file(Left, "d/real.txt", b"real").await;
+            }
+            rig.file(Right, "d", b"the only copy").await;
+            let _hidden = hidden.map(|ids| hide_links_under(&rig.native(Left, ""), ids));
+            let steps = vec![
+                in_replacement(rig.delete(Right, "d", SyncDeleteHow::Permanent).await, "d"),
+                copy_into_replacement(&rig, "d", "d").await,
+            ];
+
+            let (events, _) = rig.run(steps).await;
+
+            completed(&events);
+            let what = format!("{hidden:?}, with a real file: {real_file}");
+            let kept = rig.read(Right, "d").await;
+            assert_eq!(kept.is_some(), !real_file, "{what}");
+            let landed = rig.read(Right, "d/real.txt").await;
+            assert_eq!(landed.is_some(), real_file, "{what}");
+            assert_eq!(rig.read(Right, "d/up/beside.txt").await, None, "{what}");
+        }
+    }
+}
