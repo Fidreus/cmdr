@@ -173,12 +173,16 @@ export function createOperationSession(operationId: string, fanout: OperationEve
   const etaSmoother = createEtaSmoother()
   const scanThroughput = new ScanThroughput()
 
-  /** Anything the fan-out has handed us since the seed was asked for. Gates the
-   *  seed, which is older by the time it resolves. */
-  let receivedDelivery = false
-  /** Read through a call: straight-line type narrowing can't see a callback set it across an `await`. */
-  function heardSince(): boolean {
-    return receivedDelivery
+  /** Whether the operation itself said anything since the seed last looked: a sign of life. */
+  let spoke = false
+  /** Whether a registry snapshot came without the operation since the seed was asked for. */
+  let absent = false
+  /** Both read through a call: straight-line type narrowing can't see a callback set them across an `await`. */
+  function spokeSince(): boolean {
+    return spoke
+  }
+  function absentSince(): boolean {
+    return absent
   }
   let disposed = false
   /** Pending `gone` after a seed miss. See {@link SEED_MISS_GRACE_MS}. */
@@ -293,7 +297,8 @@ export function createOperationSession(operationId: string, fanout: OperationEve
 
   function apply(delivery: OperationDelivery): void {
     if (disposed) return
-    receivedDelivery = true
+    if (delivery.kind === 'absent') absent = true
+    else spoke = true
     switch (delivery.kind) {
       case 'snapshot':
         applySnapshot(delivery.snapshot)
@@ -350,19 +355,28 @@ export function createOperationSession(operationId: string, fanout: OperationEve
    * mid-transfer, or a view adopts an operation started elsewhere.
    *
    * Deliberately fire-and-forget, and deliberately guarded. `list_operations()`
-   * is an `await` away, so anything the fan-out delivers in the meantime is
-   * FRESHER than the seed, and applying the seed on top would overwrite a
+   * is an `await` away, so a row or an ending the fan-out delivers in the meantime
+   * is FRESHER than the seed, and applying the seed on top would overwrite a
    * terminal event with a stale "still running". Same shape (and same guard) as
    * `createOperationsStore.init`.
+   *
+   * ❗ Anything else heard meanwhile settles nothing, and may be the last word this
+   * session ever gets (a rollback has no terminal event), so it asks AGAIN rather
+   * than stop asking: `DETAILS.md` § "Seeding, and its miss case".
    */
   async function seed(): Promise<void> {
-    receivedDelivery = false
+    absent = false
     try {
       const operations = await listOperations()
-      if (disposed || heardSince()) return
+      if (disposed || knowsWhereItStands()) return
       const row = operations.find((op) => op.operationId === operationId)
       if (row) {
-        snapshot = row
+        // The registry let it go after this answer was written, or hadn't heard of it yet before.
+        if (absentSince()) {
+          await seed()
+          return
+        }
+        applySnapshot(row)
         return
       }
       // Nothing knows this operation: it ended before this window looked, or it
@@ -373,10 +387,14 @@ export function createOperationSession(operationId: string, fanout: OperationEve
       log.debug('Seeding found no record for op={operationId}; resolving it as already over unless it speaks up', {
         operationId,
       })
+      spoke = false
       seedMissTimer = setTimeout(() => {
         seedMissTimer = null
-        if (disposed || heardSince()) return
-        settle({ kind: 'gone' })
+        if (disposed || knowsWhereItStands()) return
+        // A sign of life: either a tick that was still on its way, or an operation that runs.
+        // Only the registry can say which, so an operation that keeps ticking is never called over.
+        if (spokeSince()) void seed()
+        else settle({ kind: 'gone' })
       }, SEED_MISS_GRACE_MS)
     } catch (error) {
       // A failed seed leaves the session live and event-driven, which is the

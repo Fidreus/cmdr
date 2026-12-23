@@ -232,6 +232,12 @@ channel, so a miss can overtake the `write-cancelled` the backend sent before it
 write-once. A Cancel pressed the moment an operation started is exactly that race. Settle detection otherwise comes from
 the terminal events only, for the same reason absence carries no information.
 
+❗ **What a session hears while it asks can put the answer off, never take the question back.** A tick that trails the
+miss, or a snapshot without the operation, may be the last word a rollback ever gets, and a session that stopped asking
+there read "Rolling back" for good. So only the registry row or an ending stops the seed: a row that crossed with an
+absence is asked for again (it was written before the operation left, or the absence before it arrived), and a tick
+within the second after a miss asks again too. A rollback that is still running has its row, so it's never called over.
+
 A seed that throws leaves the session live and event-driven, which is the safe direction: a running operation still
 reports itself.
 
