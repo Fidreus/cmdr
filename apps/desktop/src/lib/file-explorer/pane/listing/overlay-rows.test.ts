@@ -157,6 +157,27 @@ describe('applyBesideOverlayRows', () => {
     expect(ipc.getSelectionSnapshot).not.toHaveBeenCalled()
   })
 
+  it('selects nothing in another folder the pane walked to meanwhile, and says nothing about it', async () => {
+    const apply = vi.fn()
+    // Whichever way the lookup for the folder left behind ends: found, not found, or gone.
+    for (const answer of [
+      () => Promise.resolve({ 'Browse snapshots': 0 }),
+      () => Promise.resolve({}),
+      () => Promise.reject(new Error('listing gone')),
+    ]) {
+      const { folder, lookup } = setup()
+      ipc.findFileIndices.mockImplementation(() => {
+        folder.leave()
+        return answer()
+      })
+      const done = applyBesideOverlayRows(folder.rowState, lookup, apply)
+      await vi.advanceTimersByTimeAsync(5000)
+      await expect(done).resolves.toBe(false)
+    }
+    expect(apply).not.toHaveBeenCalled()
+    expect(announceRowsStillSettling).not.toHaveBeenCalled()
+  })
+
   it('skips nothing when the lookup throws, rather than failing the select-all', async () => {
     const { folder, lookup } = setup()
     ipc.findFileIndices.mockRejectedValue(new Error('listing gone'))

@@ -93,7 +93,7 @@ export async function findOverlayRowIndices(lookup: OverlayRowLookup): Promise<S
  * Runs a select-all or an invert with the PANE indices it leaves out, in the turn those were
  * checked against the rows on screen (`settled-rows.ts`): one row off, and it leaves out a real
  * file and picks the view. Answers `false`, with nothing applied and the person told, when a
- * folder holding such a row never held still.
+ * folder holding such a row never held still, and silently when the pane moved to another folder.
  *
  * A folder without one needs no check, so ⌘A there stays one lookup. A lookup that throws (the
  * listing went away mid-call) skips nothing: the backend refuses a batch that straddles a view
@@ -105,17 +105,23 @@ export async function applyBesideOverlayRows(
   apply: (skip: Set<number>) => void,
 ): Promise<boolean> {
   const lookup = { ...where, gitPortalOn: getShowVirtualGitPortal() }
+  const stillShown = () => rowState.capture().listingId === where.listingId
   try {
     // By name alone: whether the row is a view's is itself read by row number, so it waits for the check.
     if (Object.keys(await findCandidateRows(lookup)).length > 0) {
-      const outcome = await applyOnceRowsHold(rowState, { read: () => findOverlayRowIndices(lookup), apply })
+      const outcome = await applyOnceRowsHold(rowState, {
+        read: () => findOverlayRowIndices(lookup),
+        apply,
+        isWanted: stillShown,
+      })
       if (outcome === 'applied') return true
-      announceRowsStillSettling(undefined, rowState.unsettledBy())
+      if (outcome === 'keptChanging') announceRowsStillSettling(undefined, rowState.unsettledBy())
       return false
     }
   } catch {
     // Nothing to leave out: see above.
   }
+  if (!stillShown()) return false
   apply(new Set())
   return true
 }
