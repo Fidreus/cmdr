@@ -207,6 +207,13 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.aes]
 opt-level = 3
+# The gzip and zip codec under `flate2`, plus its checksum. Unoptimized, the archive tests that write and
+# read tens of megabytes to prove a memory limit took 3 s here, and ran past the 8 s cap on a busy Windows
+# CI runner (2026-12-23). Leaf crates too.
+[profile.dev.package.zlib-rs]
+opt-level = 3
+[profile.dev.package.crc32fast]
+opt-level = 3
 
 # The scrypt key derivation under restic repo unlocks, likewise: deliberately expensive, and unoptimized
 # about 8 s per unlock, so every test that opens a repo crawled (the `cmdr-restic` suite went 24 s -> 0.6 s;
