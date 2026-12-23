@@ -587,17 +587,7 @@ impl Runner {
     /// One copy batch: re-check each item, then one call into the copy engine.
     async fn copy(&mut self, batch: &CopyBatch, cleared: &HashSet<AppPathBuf>) -> Option<Ending> {
         let phase = WriteOperationPhase::Copying;
-        if self.lands_in_a_left_out_folder(batch) {
-            for item in &batch.items {
-                self.settle_unrun(
-                    &item.source,
-                    SourceItemOutcome::Skipped,
-                    false,
-                    Some(SkipReason::NameRefused),
-                    item.size,
-                    phase,
-                );
-            }
+        if self.left_out_with_its_folder(batch) {
             return None;
         }
         let source_volume = Arc::clone(self.volume(batch.from));

@@ -15,7 +15,7 @@ use cmdr_operation_log::types::SkipReason;
 use super::super::super::refused_name::{RefusedItem, RefusedNameAnswer, ask_async, refusal_reason};
 use super::super::super::state::WriteOperationState;
 use super::super::super::transfer::volume::{PathRole, failed_path_text, map_volume_error};
-use super::super::super::types::{RefusedNameReason, SourceItemOutcome, WriteOperationError};
+use super::super::super::types::{RefusedNameReason, SourceItemOutcome, WriteOperationError, WriteOperationPhase};
 use super::super::part_sink::PartSink;
 use super::{CopyBatch, CopyItem, Ending, Runner};
 
@@ -67,11 +67,26 @@ pub(super) async fn refused_folder(
 }
 
 impl Runner {
-    /// Whether the person already left out a folder `batch` lands in or under.
-    pub(super) fn lands_in_a_left_out_folder(&self, batch: &CopyBatch) -> bool {
-        self.left_out_folders
+    /// Skips `batch` when the person already left out a folder it lands in or under, and says
+    /// whether it did.
+    pub(super) fn left_out_with_its_folder(&mut self, batch: &CopyBatch) -> bool {
+        let left_out = self
+            .left_out_folders
             .iter()
-            .any(|(to, folder)| *to == batch.from.other() && batch.dest_parent.starts_with(folder))
+            .any(|(to, folder)| *to == batch.from.other() && batch.dest_parent.starts_with(folder));
+        if left_out {
+            for item in &batch.items {
+                self.settle_unrun(
+                    &item.source,
+                    SourceItemOutcome::Skipped,
+                    false,
+                    Some(SkipReason::NameRefused),
+                    item.size,
+                    WriteOperationPhase::Copying,
+                );
+            }
+        }
+        left_out
     }
 
     /// Asks about `folder`, whose refusal ended `batch` before any of `kept` was reached. A Skip

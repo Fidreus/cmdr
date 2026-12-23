@@ -1937,7 +1937,7 @@
   "@errors.write.permissionDenied.title": {
     "sourceHash": "bc7f0ff"
   },
-  "errors.write.permissionDenied.message.other": "K tomu tady nemáte oprávnění.",
+  "errors.write.permissionDenied.message.other": "K tomu tady nemáte oprávnění.",
   "@errors.write.permissionDenied.message.other": {
     "sourceHash": "20cb7f0"
   },

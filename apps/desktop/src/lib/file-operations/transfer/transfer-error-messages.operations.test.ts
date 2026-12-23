@@ -44,6 +44,7 @@ describe('the words for each operation', () => {
       type: 'permission_denied',
       path: '/test_user_1/a.txt',
       message: '',
+      errno: null,
       refusal: 'unclassified',
       refusedFolder: null,
       side: 'source',
