@@ -19,8 +19,8 @@ Per catalog area, each renderable key is one of these:
 
 Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
-**Total: 4889 / 7429 keys have a screenshot (66%):** 2416 direct (33%), 2198 representative (30%), and 275 not shown
-(4%). 2301 remain uncoupled, and 239 are native surfaces a webview capture cannot reach.
+**Total: 4894 / 7436 keys have a screenshot (66%):** 2416 direct (32%), 2203 representative (30%), and 275 not shown
+(4%). 2303 remain uncoupled, and 239 are native surfaces a webview capture cannot reach.
 
 | Area            | Direct | Representative | Not shown | Uncoupled | Native | Total | Any % |
 | --------------- | -----: | -------------: | --------: | --------: | -----: | ----: | ----: |
@@ -36,15 +36,15 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | crashReporter   |     12 |             12 |         0 |         0 |      0 |    24 |  100% |
 | downloads       |      7 |              6 |         2 |        21 |      0 |    36 |   42% |
 | errorReporter   |     12 |              0 |         4 |        43 |      0 |    59 |   27% |
-| errors          |    237 |            589 |         0 |         0 |      0 |   826 |  100% |
+| errors          |    237 |            592 |         0 |         0 |      0 |   829 |  100% |
 | feedback        |      8 |              6 |         0 |         2 |      0 |    16 |   88% |
-| fileExplorer    |    189 |             70 |        12 |       437 |      0 |   708 |   38% |
+| fileExplorer    |    189 |             71 |        12 |       437 |      0 |   709 |   38% |
 | fileOperations  |    182 |            135 |        10 |       183 |      0 |   510 |   64% |
 | goToPath        |      5 |              7 |         0 |         2 |      0 |    14 |   86% |
 | indexing        |     39 |             13 |         0 |        17 |      0 |    69 |   75% |
 | licensing       |     53 |             36 |         1 |        26 |      0 |   116 |   78% |
 | lowDiskSpace    |      0 |              0 |         0 |         5 |      0 |     5 |    0% |
-| main            |     11 |              0 |         0 |        63 |      2 |    76 |   14% |
+| main            |     11 |              0 |         0 |        65 |      2 |    78 |   14% |
 | menu            |      4 |              0 |         2 |         0 |    237 |   243 |    2% |
 | mtp             |     18 |              3 |         0 |         0 |      0 |    21 |  100% |
 | multiRename     |     78 |              0 |        12 |       147 |      0 |   237 |   38% |
@@ -62,7 +62,7 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | stateRecovery   |      0 |              0 |         0 |        55 |      0 |    55 |    0% |
 | suggestedOps    |     72 |              0 |        17 |        36 |      0 |   125 |   71% |
 | sync            |      0 |              0 |         0 |       166 |      0 |   166 |    0% |
-| transfer        |      2 |             41 |         0 |         0 |      0 |    43 |  100% |
+| transfer        |      2 |             42 |         0 |         0 |      0 |    44 |  100% |
 | ui              |     62 |              0 |         4 |        63 |      0 |   129 |   51% |
 | updates         |      6 |             30 |         0 |         0 |      0 |    36 |  100% |
 | viewer          |     25 |            124 |         0 |         0 |      0 |   149 |  100% |
