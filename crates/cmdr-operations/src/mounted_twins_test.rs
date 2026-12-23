@@ -450,7 +450,7 @@ async fn a_deep_copy_and_a_compress_say_what_they_left_out() {
     );
     let refused = refused.await;
     assert!(
-        matches!(refused, Err(WriteOperationError::DestinationExists { .. })),
+        matches!(refused, Err(WriteOperationError::NameOutOfReach { .. })),
         "{refused:?}"
     );
     assert_eq!(files_in("deep/zips"), zips, "no second archive that looks the same");

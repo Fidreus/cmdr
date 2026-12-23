@@ -755,7 +755,7 @@ async fn no_compress_adds_a_second_archive_that_looks_the_same() {
             .start_compress(&share.out().join(asked), Arc::new(CollectorEventSink::new()))
             .await;
         assert!(
-            matches!(&started, Err(WriteOperationError::DestinationExists { path }) if path.ends_with(asked)),
+            matches!(&started, Err(WriteOperationError::NameOutOfReach { path }) if path.ends_with(asked)),
             "{started:?}"
         );
     }
