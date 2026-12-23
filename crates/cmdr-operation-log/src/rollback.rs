@@ -734,6 +734,7 @@ mod copy_links;
 mod gate;
 mod in_use;
 mod inverse;
+mod last_try;
 mod live_roots;
 mod order;
 mod originals;
@@ -754,8 +755,9 @@ pub use gate::{
     InversePlan, InverseSummary, check_rollbackable, rollback_operation, rollback_operation_with_selection,
 };
 pub use in_use::InUseWaits;
-use in_use::{HeldBack, LastTry, reverse_with_retries};
+use in_use::{HeldBack, reverse_with_retries};
 use inverse::reverse_item;
+use last_try::LastTry;
 use live_roots::LiveRoots;
 pub use order::undo_order;
 use originals::{OriginalChecks, PackedOriginals};

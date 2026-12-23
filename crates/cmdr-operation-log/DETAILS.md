@@ -757,7 +757,7 @@ things a rerun alone doesn't catch, so every retry handles them:
 - **Nothing seen before the wait counts after it.** `OriginalChecks` carries the ways `LinksSinceCopy` found clear (§ "A
   link made since the copy"), and each retry forgets them first. Five seconds of memory outlives any wait here: a copy
   whose folder was swapped for a link to its original between two tries was deleted, and the original with it.
-- **The file has to look the way the last try saw it** (`LastTry`: size, date, and node). A row with no landed date
+- **The file has to look the way the last try saw it** (`last_try.rs`: size, date, and node). A row with no landed date
   verifies on size alone, and a save during the wait can keep the size.
 
 A pause parks before each try, and a stop ends the waiting within 25 ms.

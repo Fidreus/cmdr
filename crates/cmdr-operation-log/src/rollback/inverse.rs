@@ -14,7 +14,7 @@ use cmdr_fs::volume::{Volume, VolumeError};
 use super::super::store::RollbackUnit;
 use super::super::types::{EntryType, OpKind, SkipReason};
 use super::copy_links::LinksSinceCopy;
-use super::in_use::LastTry;
+use super::last_try::LastTry;
 use super::originals::{OriginalChecks, PackedOriginals, original_stays};
 use super::target::{missing_item, removal_target, vanished_item};
 use super::{
