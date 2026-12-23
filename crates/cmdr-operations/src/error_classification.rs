@@ -296,6 +296,8 @@ impl WriteOperationError {
             | Self::ArchiveNeedsPassword { .. }
             | Self::ArchiveMissingPart { .. }
             | Self::ArchiveEntryDamaged { .. }
+            | Self::ArchiveTooLarge { .. }
+            | Self::NestedArchiveTooLarge { .. }
             | Self::NewDataKeptAt { .. }
             | Self::LandingNotRecorded { .. }
             | Self::LinksNotSupported { .. }
