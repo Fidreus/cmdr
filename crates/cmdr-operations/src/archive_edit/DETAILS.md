@@ -257,9 +257,9 @@ Pinned by `compress_too_big_tests.rs`, with small `ReadLimits`.
 
 ### Hidden entries count too
 
-(`fresh_sidecars.rs`, #2309) A `__MACOSX/…/._name` entry is no item, but the reader adds its name to the others', so on
-a Mac they can take a zip past the 256 MiB its plan fits. ❌ Never counted as if every file had one: most have none, and
-the warning would come for archives Cmdr opens.
+(`fresh_sidecar_room.rs`, `fresh_sidecars.rs`, #2309) A `__MACOSX/…/._name` entry is no item, but the reader adds its
+name to the others', so on a Mac they can take a zip past the 256 MiB its plan fits. ❌ Never counted as if every file
+had one: most have none, and the warning would come for archives Cmdr opens.
 
 - **Up front, only where they could matter** (`push_over`): the names alone say whether a sidecar for every file would
   still fit, which is every ordinary selection, and then no file is looked at. Otherwise each file is asked for its

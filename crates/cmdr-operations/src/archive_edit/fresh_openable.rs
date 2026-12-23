@@ -7,7 +7,7 @@
 //! ([`Openable::reads_back_as`]), and its originals stay whatever the compress was to do with them.
 //!
 //! A zip on a Mac can still outgrow its plan, by the names of what it carries beside each file's
-//! bytes: `fresh_sidecars.rs` counts those, up front as far as they can be known and again while
+//! bytes: `fresh_sidecar_room.rs` looks for those up front, `fresh_sidecars.rs` counts them while
 //! packing, and the same question or refusal comes then.
 //!
 //! Near the limits the checks take seconds and a gigabyte, so they run off the shared threads,
@@ -34,7 +34,8 @@ use super::edit_error::EditError;
 use super::fresh_7z;
 use super::fresh_plan::FreshPlan;
 use super::fresh_publish::Target;
-use super::fresh_sidecars::{SidecarNames, push_over, room_beside};
+use super::fresh_sidecar_room::{push_over, room_beside};
+use super::fresh_sidecars::SidecarNames;
 use super::fresh_validate::{ExpectedIndex, ReadsBackAs, check_entry_names, check_readable_size};
 use super::fresh_zip::FreshZipError;
 use super::off_thread::off_thread;

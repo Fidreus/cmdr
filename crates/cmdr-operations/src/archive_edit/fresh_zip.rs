@@ -8,14 +8,12 @@
 //! have passed downstream (verified against installed `zip-8.6.0/src/write.rs`
 //! and `types.rs::write_data_descriptor`, 2026-09-29).
 
-use std::collections::HashMap;
 use std::future::Future;
 use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::pin::Pin;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
-use cmdr_archive::mutator::AttributesPrint;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::rt::Runtime as Handle;
 use tokio::sync::{mpsc, oneshot};
@@ -25,6 +23,7 @@ use zip::{AesMode, CompressionMethod, System, ZipWriter};
 
 use super::super::types::{ArchivePassword, CompressSettings};
 use super::fresh_sidecars::SidecarWork;
+pub(super) use super::fresh_zip_error::FreshZipError;
 
 use cmdr_fs::volume::{StreamLength, VolumeError, VolumeReadStream};
 
@@ -143,10 +142,6 @@ pub(super) struct FreshZipProgress {
     pub source_bytes_done: u64,
 }
 
-/// What each entry's sidecar holds of its original's xattrs, by the entry's index, as the last
-/// run wrote it. An entry that isn't here has none in the archive.
-pub(super) type HeldXattrs = Arc<Mutex<HashMap<usize, AttributesPrint>>>;
-
 /// Returns `true` when the producer must stop after reporting this boundary.
 pub(super) type FreshZipProgressObserver = Arc<dyn Fn(FreshZipProgress) -> bool + Send + Sync>;
 
@@ -197,29 +192,6 @@ impl FreshZipCancellation {
     pub(super) async fn cancelled(&self) {
         self.token.cancelled().await;
     }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) enum FreshZipError {
-    Cancelled,
-    Source {
-        entry: String,
-        message: String,
-    },
-    CountMismatch {
-        entry: String,
-        expected: u64,
-        actual: u64,
-    },
-    Zip(String),
-    /// The sidecars' names put the archive past the limit Cmdr's reader has on names.
-    TooBigToOpen {
-        max: u64,
-    },
-    OutputClosed,
-    SourceChannelClosed,
-    WorkerStart(String),
-    ProducerPanicked,
 }
 
 pub(super) struct FreshZipOutput {

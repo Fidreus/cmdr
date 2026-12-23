@@ -36,10 +36,9 @@ use super::fresh_pipeline::{ProducerRuns, continue_unless, operation_cancelled, 
 use super::fresh_plan::{FreshPlan, PlannedEntry, plan_sources, validate_aliases};
 use super::fresh_publish::{Published, Target, publish_stage};
 use super::fresh_rows::CompressRows;
-use super::fresh_sidecars::SidecarWork;
+use super::fresh_sidecars::{HeldXattrs, SidecarWork};
 use super::fresh_spool::PausableSpoolStream;
 use super::fresh_validate::{refuse_unholdable_folder_of, validate_stage};
-use super::fresh_zip::HeldXattrs;
 use super::left_out::LeftOut;
 use super::off_thread::off_thread;
 use super::outage_wait::{Next, StepError, wait_out};
