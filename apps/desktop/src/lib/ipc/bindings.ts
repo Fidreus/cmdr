@@ -4334,8 +4334,9 @@ export const commands = {
   updateMenuAccelerator: (commandId: string, shortcut: string) =>
     typedError<null, string>(__TAURI_INVOKE('update_menu_accelerator', { commandId, shortcut })),
   /**
-   *  Enable or disable automatic upgrade of SMB mounts to direct smb2 connections.
-   *  Pushed live from the frontend whenever `network.directSmbConnection` changes.
+   *  Let Cmdr open direct smb2 connections to SMB shares, or not. Off also hands the shares on
+   *  one back to the system mount. Pushed live from the frontend whenever
+   *  `network.directSmbConnection` changes.
    */
   setDirectSmbConnection: (enabled: boolean) => __TAURI_INVOKE<void>('set_direct_smb_connection', { enabled }),
   /**
@@ -12866,6 +12867,11 @@ export type DriveIndexRefusal =
    *  sign in (the FE reconnect/credentials flow) before indexing can start.
    */
   | 'credentials_needed'
+  /**
+   *  Indexing a share takes Cmdr's own direct connection, and a person switched
+   *  that off, for this share or for all of them. Nothing was dialed.
+   */
+  | 'direct_connection_off'
   /**
    *  The share is registered but its smb2 session is `Disconnected`.
    *  Reconnect first.
