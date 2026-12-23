@@ -510,8 +510,8 @@ files, and there a merge hides one of them.
   it lands the pane shows what it showed, one step behind, ❌ never a merged or a doubled row. The re-read goes through
   `Inner::refresh`, so the patch is noted and checked again like any other (§ "Read generations").
 - **Re-reads are paced** (`RereadPace`): 100 ms to gather a burst, then one read at a time, then a rest four times as
-  long as it took (30 s at most). ❗ A change that comes DURING a read waits for its end and that rest, ❌ never starts a
-  second read beside it. Why: overwriting thousands of accented files on a slow share gives each a new node, so each
+  long as it took (30 s at most). ❗ A change that comes DURING a read waits for its end and that rest, ❌ never starts
+  a second read beside it. Why: overwriting thousands of accented files on a slow share gives each a new node, so each
   asks, and reads of a 100,000-file folder would pile up and take the share from the copy.
 - **A folder read that respells a row reports a modify** (`diff.rs`'s `pair_look_alikes`), so the cursor and the
   selection stay on the file: after every copy to a mounted share, the read turns the copy's NFC row into the NFD one.
@@ -1357,10 +1357,12 @@ identifies what a refresh re-reads — before doing anything. Holding it across 
 against other refreshes of that directory, which is the whole guarantee: a refresh that starts later reads later, so it
 cannot answer with a staler directory.
 
-**At most one runs and one waits.** A third arrival returns immediately rather than queueing: the refresh already queued
-starts its read after the running one finishes, so it will observe everything the third arrival would have. That turns a
-storm of N events into two reads instead of N, which matters most on the big directories where a refresh is expensive.
-Both properties are pinned by `a_slow_refresh_cannot_overwrite_the_listing_a_newer_one_already_wrote` and
+**At most one runs and one waits.** A third arrival adds its listings to the one waiting and returns rather than
+queueing: the refresh already queued starts its read after the running one finishes, so it will observe everything the
+third arrival would have. ❗ The listings go along because two panes on one folder can each ask for their own; dropped,
+one pane kept its old rows (`a_refresh_that_joins_the_waiting_one_brings_its_own_listing_along`). That turns a storm of
+N events into two reads instead of N, which matters most on the big directories where a refresh is expensive. Both
+properties are pinned by `a_slow_refresh_cannot_overwrite_the_listing_a_newer_one_already_wrote` and
 `a_storm_of_refreshes_costs_two_reads_of_the_directory_not_one_per_event`, which script a fake volume so the slow read
 is the one that started first (otherwise the interleaving is timing-dependent and the test is itself a flake).
 
