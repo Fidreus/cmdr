@@ -53,6 +53,7 @@ mod piped_file;
 mod preflight;
 mod refused_item;
 mod remembered_source;
+mod rename_carries;
 mod rename_merge;
 mod scan_wait;
 mod sequential_batch;
