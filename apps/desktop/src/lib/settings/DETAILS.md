@@ -563,6 +563,11 @@ The E2E `openSettingsWindowViaProd` helper emits the same `open-settings` event 
 - **Landing spot**: `contentScrollTopFor` parks the target `CONTENT_FADE_BAND_PX` below the scroller's top, the same
   constant that sizes the top fade. A higher target sits under the fade, nearly invisible. It reads live rects because
   `offsetTop` counts from the nearest positioned ancestor (`.settings-window` here, past the wrapper's padding).
+- **The page can still grow after a jump**: a card that waits on an answer from the OS (`RevealHandlerCard`,
+  `FinderExtensionCard`) shows up milliseconds later. A scroll stops at the end the page had when it started, so the
+  last row of "Navigation & file ops" once flashed 284 px below the fold. `scrollToAndHold` watches the content's size
+  and scrolls again when the target's landing spot moved, for two seconds or until the reader's first wheel, press, or
+  key. ❌ Never go back to one bare `scrollTo`.
 - **The flash**: `flashElements` sets `.settings-flash` (`app-utilities.css`): one soft accent glow (a blurred
   `box-shadow`, no hard ring) on a `::after` overlay, on then off in 1.1 s (or appearing at once and fading under
   `prefers-reduced-motion`). A glow, not a fill, so the content reads as it was (David's call, 2026-11-03: a double
