@@ -11,7 +11,7 @@ use std::ops::ControlFlow;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use cmdr_archive::{ArchiveIndex, ArchiveNode};
-use cmdr_fs::name_fold::composed;
+use cmdr_fs::name_fold::every_form;
 use serde::Serialize;
 
 use super::spoken_modified;
@@ -22,6 +22,12 @@ use crate::tools::fit_to_result_budget;
 /// The most entries one archive row carries, listed or matched by name. Past it the row says
 /// `truncated`, and the model resumes with `offset` + `returned`.
 pub(crate) const MAX_ARCHIVE_ENTRIES: usize = 200;
+
+/// The longest name or path an entry carries, in characters. Longer than a path macOS or
+/// Linux opens (1,024 and 4,096 bytes), so a real entry comes whole, while an archive may record a
+/// name of any length: a page always holds at least one entry, and this is what keeps that one
+/// inside a tool result.
+const MAX_ENTRY_TEXT_CHARS: usize = 4_096;
 
 // ── Result DTOs ─────────────────────────────────────────────────────────────
 
@@ -54,20 +60,31 @@ pub struct EntryFacts {
     /// path answers `unreadable { encrypted }`.
     #[serde(skip_serializing_if = "super::super::is_false")]
     pub encrypted: bool,
+    /// `true` when the name or path beside this was cut at [`MAX_ENTRY_TEXT_CHARS`] (`…` marks
+    /// it), so it no longer names the entry.
+    #[serde(skip_serializing_if = "super::super::is_false")]
+    pub name_cut: bool,
 }
 
 impl EntryFacts {
-    pub(super) fn of(node: &ArchiveNode) -> Self {
+    /// `text`, the node's name or path, as the row carries it, and the facts beside it.
+    fn beside(text: &str, node: &ArchiveNode) -> (String, Self) {
+        let (text, name_cut) = match text.char_indices().nth(MAX_ENTRY_TEXT_CHARS) {
+            Some((cut, _)) => (format!("{}…", &text[..cut]), true),
+            None => (text.to_string(), false),
+        };
         let size = if node.is_dir { None } else { node.size };
         let (modified, modified_human) = spoken_modified(unix_secs(node.modified));
-        Self {
+        let facts = Self {
             is_dir: node.is_dir,
             size,
             size_human: size.map(format_size),
             modified,
             modified_human,
             encrypted: node.encrypted,
-        }
+            name_cut,
+        };
+        (text, facts)
     }
 }
 
@@ -149,9 +166,9 @@ pub(super) fn listing(children: &[ArchiveNode], offset: usize) -> EntryPage<Arch
         .iter()
         .skip(offset)
         .take(MAX_ARCHIVE_ENTRIES)
-        .map(|node| ArchiveEntry {
-            name: node.name.clone(),
-            facts: EntryFacts::of(node),
+        .map(|node| {
+            let (name, facts) = EntryFacts::beside(&node.name, node);
+            ArchiveEntry { name, facts }
         })
         .collect();
     EntryPage::fitted(window, children.len(), offset)
@@ -205,10 +222,8 @@ pub(super) fn name_matches(
         }
         if name_hits(matcher, &node.name) {
             if total >= offset && window.len() < MAX_ARCHIVE_ENTRIES {
-                window.push(NameMatch {
-                    path: node.path.clone(),
-                    facts: EntryFacts::of(node),
-                });
+                let (path, facts) = EntryFacts::beside(&node.path, node);
+                window.push(NameMatch { path, facts });
             }
             total += 1;
         }
@@ -220,17 +235,16 @@ pub(super) fn name_matches(
     }
 }
 
-/// Whether `matcher` matches `name` as the archive stores it or composed: a Mac's archive may
-/// spell `é` as two characters, and a query that arrives with one would report a wrong zero.
+/// Whether `matcher` matches `name` as the archive stores it, composed, or decomposed: a Mac's
+/// archive may spell `é` as two characters where a typed query has one, and a name copied off a share
+/// is the other way around. Either would report a wrong zero.
 fn name_hits(matcher: &Matcher, name: &str) -> bool {
-    let hits = |text: &str| {
+    every_form(name).iter().any(|form| {
         let mut hit = false;
-        matcher.find_matches(text, |_, _| {
+        matcher.find_matches(form, |_, _| {
             hit = true;
             ControlFlow::Break(())
         });
         hit
-    };
-    let composed = composed(name);
-    hits(name) || (*composed != *name && hits(&composed))
+    })
 }

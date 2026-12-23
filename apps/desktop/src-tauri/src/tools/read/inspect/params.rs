@@ -128,7 +128,8 @@ pub(crate) struct Ask {
 }
 
 impl From<TextAsk> for Ask {
-    /// A text ask with no media ask: every EXIF key, no photo dates, whichever sheet is first, from the start.
+    /// A text ask with no media ask: every EXIF key, no photo dates, whichever sheet is first,
+    /// an archive's entries from the start.
     fn from(text: TextAsk) -> Self {
         Self {
             text,

@@ -29,7 +29,7 @@ use cmdr_local::LocalPosixVolume;
 
 /// Registers a real local-FS "root" volume so `resolve("root", …)` finds a parent for the
 /// on-demand `ArchiveVolume`. Idempotent; the shape `materialize_test.rs` uses.
-pub(super) fn ensure_root_volume() {
+fn ensure_root_volume() {
     get_volume_manager().register_if_absent(
         "root",
         Arc::new(LocalPosixVolume::local_folder(
@@ -40,7 +40,7 @@ pub(super) fn ensure_root_volume() {
     );
 }
 
-pub(super) fn write_bytes(dir: &TestDir, name: &str, bytes: &[u8]) -> PathBuf {
+fn write_bytes(dir: &TestDir, name: &str, bytes: &[u8]) -> PathBuf {
     let path = dir.join(name);
     std::fs::write(&path, bytes).unwrap();
     path

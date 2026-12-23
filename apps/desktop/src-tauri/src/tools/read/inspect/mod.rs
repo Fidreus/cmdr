@@ -19,8 +19,9 @@
 //!   one, listed through the same volume routing the pane browses with; a FILE inside an
 //!   archive is extracted to the viewer's bounded temp and read as its own kind
 //!   (`archive.rs`). With `find`, the entries at any depth whose names match take the
-//!   listing's place (`archive_entries.rs`). With `photoDates`, when every photo and video under it was taken, from
-//!   names and from a bounded prefix of each photo's bytes (`photo_dates.rs`).
+//!   listing's place (`archive_entries.rs`). With `photoDates`, when every photo and video
+//!   under it was taken, from names and from a bounded prefix of each photo's bytes
+//!   (`photo_dates.rs`).
 //! - **pdf**: the header version, the exact page count, title and author, and the text of
 //!   a page range (`pageStart` + `maxPages`, default three), or with `find` the matching
 //!   lines with their page (`pdf.rs`). A scan says `hasTextLayer: false`; an encrypted or

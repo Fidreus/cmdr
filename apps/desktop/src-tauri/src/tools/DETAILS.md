@@ -1092,7 +1092,7 @@ The tool re-derives nothing the viewer already ships. Per behavior, the symbol i
   twice as far along a line of emoji. `matchesCapped` is `totalMatches ≥ 10,000`; `scanIncomplete` is a flag-stopped
   scan that didn't reach the cap or the end (`bytesScanned` / `totalBytes` say where, spoken twins beside them). A
   `find` row never sets `lineNumbersApproximate` (nothing in it is estimated) and has `totalLines` only for a FullLoad
-  file. Non-text rows are untouched by `find`.
+  file. PDFs, spreadsheets, and archives answer `find` their own way (below); an image row ignores it.
 - **PDF** (`pdf.rs`): the one kind the viewer doesn't decode for us, so it rides `pdf-extract` 0.12.0 (which
   re-exports `lopdf` 0.42, so page tree, header, and Info dict come through the same crate) with every parser call
   inside `crash_reporter::contain_panics` (`crash_reporter/DETAILS.md` § The one exemption): the closures wrap the
@@ -1194,12 +1194,17 @@ The tool re-derives nothing the viewer already ships. Per behavior, the symbol i
   `Matcher`. It walks the cached index (`walk_below`, shared with photo dates), so nothing is opened or extracted, an
   encrypted entry's name still matches, and an archive inside the archive counts by its own name. The page sits in
   `nameMatches`, ❌ never `find`: a model that took a name match for a content match would claim a file mentions what only
-  its name says. A name is tried as stored and composed (NFC), since a Mac's archive may hold `é` decomposed and the query
-  won't. `total` counts every match past the page. The walk checks the path's cancel flag per entry, and a stopped one
+  its name says. A name is tried as stored, composed, and decomposed (`every_form`): a Mac's archive may hold `é`
+  decomposed where a typed query doesn't, and a name copied off a share is the other way around. `total` counts every match past the page. The walk checks the path's cancel flag per entry, and a stopped one
   says `scanIncomplete`, with `total` a floor. A workbook's root still answers its rows (Spreadsheets above).
   - **Paging** (`EntryPage`): the listing and the matches share `offset`, and both orders are the index's own, so pages
     neither skip nor repeat. A page is up to 200 entries, cut further by `fit_to_result_budget` when long paths would
     outgrow one tool result. An `offset` past the end returns no entries and the true `total`.
+  - **A name of any length**: an archive can record one no disk could hold, and a page always carries at least one entry,
+    so a name or path past `MAX_ENTRY_TEXT_CHARS` (4,096, past what macOS or Linux opens) is cut, with `nameCut`.
+  - **A matched path leads only into the archive**: the sanitizer drops a `..` name and clamps an absolute one before the
+    tree exists, and the next call on it meets `path_gate`, so `.ssh/id_rsa` in a backup's zip matches by name and still
+    answers `protected`. Pinned by `a_matched_path_leads_nowhere_but_into_the_archive`.
 - **Photo dates** (`photo_dates.rs`, `photoDates: true` on an archive or a folder inside one): every photo and video
   under the folder at any depth (`cmdr_media_meta::media_kind`, music skipped), a folder's own files first, then each
   subfolder's. A name with a time (`IMG_20261128_143012`) dates its entry with no I/O (`cmdr_media_meta::date_in_name`):

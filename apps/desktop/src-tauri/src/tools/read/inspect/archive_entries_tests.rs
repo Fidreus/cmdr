@@ -1,8 +1,6 @@
 //! `find` over an archive's entry NAMES, and `offset` paging of both the matches and the
 //! listing, over real archives on disk. Asserted on the wire JSON, the shape the model reads.
 
-#![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, as `archive_tests.rs` (windows-port plan, task 35).
-
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
@@ -12,14 +10,19 @@ use cmdr_archive::test_fixtures::{
 use serde_json::{Value, json};
 
 use super::archive_entries::MAX_ARCHIVE_ENTRIES;
-use super::archive_tests::{ensure_root_volume, write_bytes};
 use super::tests::assert_text_only;
 use super::*;
 use crate::agent::chat::budget::{MAX_TOOL_RESULT_TOKENS, estimate_serialized_tokens};
-use crate::test_support::TestDir;
+use crate::test_support::{TestDir, ensure_scratch_root_volume};
 
 fn text(name: impl Into<String>) -> FixtureFile {
     stored(name, b"x".to_vec())
+}
+
+fn write_bytes(dir: &TestDir, name: &str, bytes: &[u8]) -> PathBuf {
+    let path = dir.join(name);
+    std::fs::write(&path, bytes).unwrap();
+    path
 }
 
 fn write_zip(dir: &TestDir, name: &str, entries: &[FixtureFile]) -> PathBuf {
@@ -28,7 +31,7 @@ fn write_zip(dir: &TestDir, name: &str, entries: &[FixtureFile]) -> PathBuf {
 
 /// The call's answer for `params` over `paths`, as the model reads it.
 async fn ask(paths: &[&Path], params: Value) -> Value {
-    ensure_root_volume();
+    ensure_scratch_root_volume();
     let mut call = params;
     call["paths"] = paths
         .iter()
@@ -191,13 +194,16 @@ async fn an_archive_with_no_matching_name_says_zero_rather_than_listing() {
     assert!(content.get("entries").is_none());
 }
 
-/// A Mac's archive often holds decomposed names, while a query arrives composed.
+/// A Mac's archive often holds decomposed names while a person types composed ones, and a name the
+/// model copied off a share arrives decomposed while the archive holds it composed.
 #[tokio::test]
-async fn a_composed_query_finds_a_decomposed_name() {
+async fn a_name_matches_in_whichever_unicode_form_the_query_arrives() {
     let dir = TestDir::new("inspect_names_unicode");
-    let zip = write_zip(&dir, "bundle.zip", &[text("re\u{301}sume\u{301}.txt")]);
-
-    assert_eq!(matches(&zip, "r\u{e9}sum\u{e9}").await["total"], 1);
+    let (composed, decomposed) = ("r\u{e9}sum\u{e9}", "re\u{301}sume\u{301}");
+    for (stored, query) in [(decomposed, composed), (composed, decomposed)] {
+        let zip = write_zip(&dir, "bundle.zip", &[text(format!("{stored}.txt"))]);
+        assert_eq!(matches(&zip, query).await["total"], 1, "{stored:?} for {query:?}");
+    }
 }
 
 #[tokio::test]
@@ -266,7 +272,7 @@ async fn one_call_searches_a_zips_names_and_a_text_files_lines() {
 /// The runner's deadline flips the flag: what the walk saw is a floor, and it says so.
 #[test]
 fn a_walk_the_deadline_stopped_says_so() {
-    ensure_root_volume();
+    ensure_scratch_root_volume();
     let dir = TestDir::new("inspect_names_cancel");
     let zip = write_zip(&dir, "bundle.zip", &[text("readme.txt")]);
     let params = parse_params(&json!({ "paths": ["/x"], "find": { "query": "readme" } })).unwrap();
@@ -353,6 +359,67 @@ async fn a_page_of_long_paths_fits_one_tool_result_and_resumes() {
     let (seen, pages) = every_page(&zip, find, |content| &content["nameMatches"], "path").await;
     assert!(pages > 1);
     assert_eq!(seen, expected);
+}
+
+/// An archive can record a name no disk could hold. Whole, one alone would outgrow a tool result, and
+/// a page always carries at least one entry.
+#[tokio::test]
+async fn a_hostile_long_name_is_cut_and_says_so() {
+    let dir = TestDir::new("inspect_names_hostile_long");
+    let zip = write_zip(
+        &dir,
+        "bundle.zip",
+        &[text(format!("hit-{}", "x".repeat(60_000))), text("hit.txt")],
+    );
+
+    let found = matches(&zip, "hit").await;
+    let listed = content(&zip, json!({})).await;
+    for (page, key) in [(&found, "path"), (&listed, "name")] {
+        assert_eq!((&page["total"], &page["returned"]), (&json!(2), &json!(2)));
+        assert!(
+            estimate_serialized_tokens(&page["entries"]) <= MAX_TOOL_RESULT_TOKENS,
+            "one name outgrew a tool result"
+        );
+        let entries = page["entries"].as_array().unwrap();
+        let long = entries
+            .iter()
+            .find(|entry| entry["nameCut"] == true)
+            .expect("a cut name");
+        assert!(long[key].as_str().unwrap().ends_with('…'));
+        let whole = entries
+            .iter()
+            .find(|entry| entry[key] == "hit.txt")
+            .expect("the real name");
+        assert!(whole.get("nameCut").is_none(), "{whole}");
+    }
+}
+
+// ── Names as paths ────────────────────────────────────────────────────────────
+
+/// What a matched path can reach when the model asks for it next: only what the archive holds, and
+/// never a protected place's contents, whose name may flow.
+#[tokio::test]
+async fn a_matched_path_leads_nowhere_but_into_the_archive() {
+    let dir = TestDir::new("inspect_names_as_paths");
+    write_bytes(&dir, "hit-outside.txt", b"outside");
+    let zip = write_zip(
+        &dir,
+        "bundle.zip",
+        &[
+            text("../hit-outside.txt"),
+            stored("/etc/hit-absolute", b"inside".to_vec()),
+            text(".ssh/hit_rsa"),
+        ],
+    );
+
+    let mut found = paths_in(&matches(&zip, "hit").await);
+    found.sort();
+    assert_eq!(found, [".ssh/hit_rsa", "etc/hit-absolute"], "a `..` name never lists");
+
+    let next: Vec<PathBuf> = found.iter().map(|path| zip.join(path)).collect();
+    let answer = ask(&[&next[0], &next[1]], json!({})).await;
+    assert_eq!(answer["files"][0]["status"], "protected");
+    assert_eq!(answer["files"][1]["content"]["window"]["content"], "inside");
 }
 
 #[test]
