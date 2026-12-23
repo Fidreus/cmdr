@@ -226,7 +226,8 @@
   },
   "aboutThis.label.permissions": "Permissions",
   "@aboutThis.label.permissions": {
-    "description": "Row label on the \"Tell me about this\" card, left of the item's permission bits as the Unix `ls -l` command spells them (for example \"rw-r--r-- 644\"): who may read, change, and run it. Where Cmdr can change them, the answer is a button that opens the Change attributes dialog. Short label."
+    "description": "Row label on the \"Tell me about this\" card, left of the item's permission bits as the Unix `ls -l` command spells them (for example \"rw-r--r-- 644\"): who may read, change, and run it. Where Cmdr can change them, the answer is a button that opens the Change attributes dialog. Short label.",
+    "screenshot": "tell-me-about-this-downloaded.png"
   },
   "aboutThis.label.pointsTo": "Points to",
   "@aboutThis.label.pointsTo": {
@@ -560,7 +561,8 @@
   "aboutThis.identity.changeAttributes": "Change attributes…",
   "@aboutThis.identity.changeAttributes": {
     "description": "Hover hint of the Permissions row's answer on the \"Tell me about this\" card, which is a button: it closes the card and opens the Change attributes dialog on this item. The ellipsis says a dialog follows. Use the same words as commands.fileChangeAttributes.label.",
-    "visibility": "tooltip"
+    "visibility": "tooltip",
+    "screenshot": "tell-me-about-this-downloaded.png"
   },
   "aboutThis.identity.changeAttributesNamed": "{mode}, change attributes…",
   "@aboutThis.identity.changeAttributesNamed": {
@@ -570,7 +572,8 @@
         "description": "The permission bits as the Unix `ls -l` command spells them, for example \"rw-r--r--\". Never translated."
       }
     },
-    "visibility": "screenReader"
+    "visibility": "screenReader",
+    "screenshot": "tell-me-about-this-downloaded.png"
   },
   "aboutThis.identity.copyLinkTarget": "Copy where it points",
   "@aboutThis.identity.copyLinkTarget": {

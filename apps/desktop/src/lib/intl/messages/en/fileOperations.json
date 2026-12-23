@@ -6,7 +6,8 @@
   },
   "fileOperations.button.close": "Close",
   "@fileOperations.button.close": {
-    "description": "Replaces Cancel in the new-folder and new-file dialogs while a slow create is still running: it closes the dialog but does NOT stop the create, which is why it isn't 'Cancel'. Short control label."
+    "description": "Replaces Cancel in the new-folder and new-file dialogs while a slow create is still running: it closes the dialog but does NOT stop the create, which is why it isn't 'Cancel'. Short control label.",
+    "screenshot": "change-attributes-exfat.png"
   },
   "fileOperations.button.ok": "OK",
   "@fileOperations.button.ok": {
@@ -33,11 +34,13 @@
   },
   "fileOperations.delete.trashTurnedOffWarningStrong": "{platform, select, windows {The Recycle Bin is turned off in Settings.} linuxGnome {The trash is turned off in Preferences.} linuxKde {The trash is turned off in Configure Cmdr.} other {The trash is turned off in Settings.}}",
   "@fileOperations.delete.trashTurnedOffWarningStrong": {
-    "description": "Bold first half of the warning banner at the top of the delete dialog, followed by fileOperations.delete.trashTurnedOffWarningRest. Shown when the person turned off “Use the trash” in Settings (settings.fileOperations.useTrash.label), so Delete removes the items for good instead of moving them to the trash. The windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “the trash” (use that OS’s localized name). “Settings” is Cmdr’s own Settings window, called Preferences on GNOME (linuxGnome) and Configure Cmdr on KDE (linuxKde)."
+    "description": "Bold first half of the warning banner at the top of the delete dialog, followed by fileOperations.delete.trashTurnedOffWarningRest. Shown when the person turned off “Use the trash” in Settings (settings.fileOperations.useTrash.label), so Delete removes the items for good instead of moving them to the trash. The windows branch names the Recycle Bin (use your language’s Windows name for it); the other branch (macOS and Linux) says “the trash” (use that OS’s localized name). “Settings” is Cmdr’s own Settings window, called Preferences on GNOME (linuxGnome) and Configure Cmdr on KDE (linuxKde).",
+    "screenshot": "delete-confirmation-trash-turned-off.png"
   },
   "fileOperations.delete.trashTurnedOffWarningRest": "This delete is permanent: you can’t undo it or get the files back.",
   "@fileOperations.delete.trashTurnedOffWarningRest": {
-    "description": "Second half of the warning banner in the delete dialog, following fileOperations.delete.trashTurnedOffWarningStrong. A strong warning before the person confirms: once deleted, nothing restores the files, neither the trash nor Cmdr’s Undo. “undo” is the same word as Cmdr’s Undo button."
+    "description": "Second half of the warning banner in the delete dialog, following fileOperations.delete.trashTurnedOffWarningStrong. A strong warning before the person confirms: once deleted, nothing restores the files, neither the trash nor Cmdr’s Undo. “undo” is the same word as Cmdr’s Undo button.",
+    "screenshot": "delete-confirmation-trash-turned-off.png"
   },
   "fileOperations.delete.s3VersionsKeptEnabled": "This bucket keeps versions, so the deleted files stay stored (and billed) as older versions until you remove them in your provider’s console.",
   "@fileOperations.delete.s3VersionsKeptEnabled": {
@@ -517,7 +520,8 @@
   },
   "fileOperations.transferDialog.compressMove.toggle": "Move into the archive",
   "@fileOperations.transferDialog.compressMove.toggle": {
-    "description": "Label of a checkbox in the Compress mode of the transfer dialog, in the \"To\" card under the \"skip system clutter files\" checkbox. Unticked (the default), compressing COPIES the selected files into the new archive and leaves them where they are. Ticked, it MOVES them: the originals are removed once the archive is written and checked. \"Move\" here matches the app's Move operation (F6), as opposed to Copy."
+    "description": "Label of a checkbox in the Compress mode of the transfer dialog, in the \"To\" card under the \"skip system clutter files\" checkbox. Unticked (the default), compressing COPIES the selected files into the new archive and leaves them where they are. Ticked, it MOVES them: the originals are removed once the archive is written and checked. \"Move\" here matches the app's Move operation (F6), as opposed to Copy.",
+    "screenshot": "transfer-confirmation-compress.png"
   },
   "fileOperations.transferDialog.compressMove.captionTrash": "{platform, select, windows {Once the archive is written and checked, the originals go to the Recycle Bin.} other {Once the archive is written and checked, the originals go to the trash.}}",
   "@fileOperations.transferDialog.compressMove.captionTrash": {
@@ -557,7 +561,8 @@
   },
   "fileOperations.transferDialog.compressOptions.toggle": "Options",
   "@fileOperations.transferDialog.compressOptions.toggle": {
-    "description": "Link-styled disclosure toggle in the Compress mode of the transfer dialog. It folds out the archive options (format, compression level, and password protection), which are folded away by default to keep the dialog short. Short, a noun."
+    "description": "Link-styled disclosure toggle in the Compress mode of the transfer dialog. It folds out the archive options (format, compression level, and password protection), which are folded away by default to keep the dialog short. Short, a noun.",
+    "screenshot": "transfer-confirmation-compress.png"
   },
   "fileOperations.transferDialog.compressOptions.summary": "{format} · level {level}{protected, select, yes { · password protected} other {}}",
   "@fileOperations.transferDialog.compressOptions.summary": {
@@ -566,7 +571,8 @@
       "format": "the archive format, “zip” or “7z” (a file format, not translated)",
       "level": "the compression level, a number from 1 to 9",
       "protected": "“yes” when a password will protect the archive, otherwise “no”"
-    }
+    },
+    "screenshot": "transfer-confirmation-compress.png"
   },
   "fileOperations.transferDialog.compressOptions.heldOpen": "Finish the password first, or untick “Protect with a password”.",
   "@fileOperations.transferDialog.compressOptions.heldOpen": {
@@ -583,7 +589,8 @@
   },
   "fileOperations.transferDialog.estimatedSize": "Estimated size",
   "@fileOperations.transferDialog.estimatedSize": {
-    "description": "Label next to an approximate compressed-size figure shown in the Compress mode of the transfer dialog, e.g. \"Estimated size ~ 42 MB\". Keep it short. \"zip\" is a file format; do not translate it."
+    "description": "Label next to an approximate compressed-size figure shown in the Compress mode of the transfer dialog, e.g. \"Estimated size ~ 42 MB\". Keep it short. \"zip\" is a file format; do not translate it.",
+    "screenshot": "transfer-confirmation-compress.png"
   },
   "fileOperations.transferDialog.estimatedSizeUpTo": "Estimated size, up to",
   "@fileOperations.transferDialog.estimatedSizeUpTo": {
@@ -597,7 +604,8 @@
   "fileOperations.transferDialog.estimatedSizeTooltip": "A rough guess at the packed zip. The real size may differ.",
   "@fileOperations.transferDialog.estimatedSizeTooltip": {
     "description": "Tooltip on the \"Estimated size\" label in the Compress dialog, clarifying the number is a quick approximation and the real packed size may differ. \"zip\" is a file format; do not translate it.",
-    "visibility": "tooltip"
+    "visibility": "tooltip",
+    "screenshot": "transfer-confirmation-compress.png"
   },
   "fileOperations.s3Cost.line": "About {amount} at {provider} list prices",
   "@fileOperations.s3Cost.line": {
@@ -848,7 +856,8 @@
   },
   "fileOperations.transferDialog.confirmCompress": "Compress",
   "@fileOperations.transferDialog.confirmCompress": {
-    "description": "Primary confirm button in the transfer dialog when the operation is compress (create a new zip from the selected files). Control label."
+    "description": "Primary confirm button in the transfer dialog when the operation is compress (create a new zip from the selected files). Control label.",
+    "screenshot": "transfer-confirmation-compress.png"
   },
   "fileOperations.scanPhase.fromLabel": "From:",
   "@fileOperations.scanPhase.fromLabel": {
@@ -943,7 +952,9 @@
   },
   "fileOperations.transferProgress.scanTitleArchiveEdit": "Verifying before editing the archive…",
   "@fileOperations.transferProgress.scanTitleArchiveEdit": {
-    "description": "Progress-dialog title while looking over the files before changing a zip (copying or moving files into it, for example), seen when the dialog is opened from the queue. The operation's row in the queue calls it \"Editing archive\"; \"archive\" means a zip file. Keep the trailing ellipsis."
+    "description": "Progress-dialog title while looking over the files before changing a zip (copying or moving files into it, for example), seen when the dialog is opened from the queue. The operation's row in the queue calls it \"Editing archive\"; \"archive\" means a zip file. Keep the trailing ellipsis.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
   "fileOperations.transferProgress.scanTitleDelete": "Counting items to delete…",
   "@fileOperations.transferProgress.scanTitleDelete": {
@@ -1507,38 +1518,53 @@
   },
   "fileOperations.transferProgress.compareRunning": "Comparing contents…",
   "@fileOperations.transferProgress.compareRunning": {
-    "description": "Status under the size and date rows of the “File already exists” step in the copy/move dialog, next to a small progress bar, while Cmdr reads the existing and the incoming file to see whether they hold exactly the same data. It starts on its own; nobody asked for it. Also what a screen reader says for the bar. Its result replaces it: fileOperations.transferProgress.compareSame, compareDiffers, or compareUnreadable. Keep the ellipsis."
+    "description": "Status under the size and date rows of the “File already exists” step in the copy/move dialog, next to a small progress bar, while Cmdr reads the existing and the incoming file to see whether they hold exactly the same data. It starts on its own; nobody asked for it. Also what a screen reader says for the bar. Its result replaces it: fileOperations.transferProgress.compareSame, compareDiffers, or compareUnreadable. Keep the ellipsis.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
   "fileOperations.transferProgress.compareSame": "Same contents",
   "@fileOperations.transferProgress.compareSame": {
-    "description": "Result under the size and date rows of the “File already exists” step in the copy/move dialog, after a check mark: the existing and the incoming file hold exactly the same data, and Cmdr found no difference in their tags or other metadata. When it did, fileOperations.transferProgress.compareSameExceptTags or compareSameExceptMetadata shows instead. A calm statement about the two files, not a command. Short; no punctuation at the end."
+    "description": "Result under the size and date rows of the “File already exists” step in the copy/move dialog, after a check mark: the existing and the incoming file hold exactly the same data, and Cmdr found no difference in their tags or other metadata. When it did, fileOperations.transferProgress.compareSameExceptTags or compareSameExceptMetadata shows instead. A calm statement about the two files, not a command. Short; no punctuation at the end.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
   "fileOperations.transferProgress.compareSameExceptTags": "Same contents, different tags",
   "@fileOperations.transferProgress.compareSameExceptTags": {
-    "description": "Result under the size and date rows of the “File already exists” step in the copy/move dialog, after an info icon: the existing and the incoming file hold exactly the same data, but not the same Finder tags (the colored, named tags a person puts on a file), so skipping leaves the incoming file’s tags behind. Starts with the words of fileOperations.transferProgress.compareSame, and is about the same length. A calm statement about the two files, not a warning. Short; no punctuation at the end."
+    "description": "Result under the size and date rows of the “File already exists” step in the copy/move dialog, after an info icon: the existing and the incoming file hold exactly the same data, but not the same Finder tags (the colored, named tags a person puts on a file), so skipping leaves the incoming file’s tags behind. Starts with the words of fileOperations.transferProgress.compareSame, and is about the same length. A calm statement about the two files, not a warning. Short; no punctuation at the end.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
   "fileOperations.transferProgress.compareSameExceptMetadata": "Same contents, different metadata",
   "@fileOperations.transferProgress.compareSameExceptMetadata": {
-    "description": "Result under the size and date rows of the “File already exists” step in the copy/move dialog, after an info icon: the existing and the incoming file hold exactly the same data, but something kept beside the data differs: a Finder comment, a custom icon, or information an app attached to the file. The tags may differ too. When only the tags differ, fileOperations.transferProgress.compareSameExceptTags shows instead; keep the two phrased alike. Starts with the words of fileOperations.transferProgress.compareSame. A calm statement about the two files, not a warning. Short; no punctuation at the end."
+    "description": "Result under the size and date rows of the “File already exists” step in the copy/move dialog, after an info icon: the existing and the incoming file hold exactly the same data, but something kept beside the data differs: a Finder comment, a custom icon, or information an app attached to the file. The tags may differ too. When only the tags differ, fileOperations.transferProgress.compareSameExceptTags shows instead; keep the two phrased alike. Starts with the words of fileOperations.transferProgress.compareSame. A calm statement about the two files, not a warning. Short; no punctuation at the end.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
   "fileOperations.transferProgress.compareDiffers": "Different contents",
   "@fileOperations.transferProgress.compareDiffers": {
-    "description": "Result under the size and date rows of the “File already exists” step in the copy/move dialog, after a “not equal” sign: the existing and the incoming file hold different data, although they’re the same size. A calm statement about the two files, not a warning. Short; no punctuation at the end."
+    "description": "Result under the size and date rows of the “File already exists” step in the copy/move dialog, after a “not equal” sign: the existing and the incoming file hold different data, although they’re the same size. A calm statement about the two files, not a warning. Short; no punctuation at the end.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
   "fileOperations.transferProgress.compareUnreadable": "{side, select, source {Couldn’t read the incoming file.} other {Couldn’t read the existing file.}}",
   "@fileOperations.transferProgress.compareUnreadable": {
     "description": "Result under the size and date rows of the “File already exists” step in the copy/move dialog, when Cmdr couldn’t read one of the two files, so it can’t say whether they hold the same data. A “Try again” link (fileOperations.transferProgress.compareRetry) follows it, and every button still works. Call the two files what the rows above call them (fileOperations.transferProgress.newLabel, fileOperations.transferProgress.existingLabel).",
     "placeholders": {
       "side": "which file couldn’t be read: “source” for the incoming one (being copied or moved in), anything else for the existing one (already at the destination)"
-    }
+    },
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
   "fileOperations.transferProgress.compareRetry": "Try again",
   "@fileOperations.transferProgress.compareRetry": {
-    "description": "Link after “Couldn’t read the incoming file.” or “Couldn’t read the existing file.” (fileOperations.transferProgress.compareUnreadable) in the “File already exists” step of the copy/move dialog: compares the two files again."
+    "description": "Link after “Couldn’t read the incoming file.” or “Couldn’t read the existing file.” (fileOperations.transferProgress.compareUnreadable) in the “File already exists” step of the copy/move dialog: compares the two files again.",
+    "screenshot": "transfer-dialog.png",
+    "screenshotNote": "The copy/move progress dialog, pictured here. Your string belongs to one of its phases (scanning, paused, queued, or finishing up) or to one of its two progress bars."
   },
   "fileOperations.transferProgress.showDifferences": "Show differences…",
   "@fileOperations.transferProgress.showDifferences": {
-    "description": "Button above the answers in the “File already exists” step of the copy/move dialog. Opens the existing and the incoming file side by side in the Compare by content window (commands.fileCompareByContent.label). It doesn’t answer the question; this step stays open. Short control label, a verb plus what it shows; keep the ellipsis."
+    "description": "Button above the answers in the “File already exists” step of the copy/move dialog. Opens the existing and the incoming file side by side in the Compare by content window (commands.fileCompareByContent.label). It doesn’t answer the question; this step stays open. Short control label, a verb plus what it shows; keep the ellipsis.",
+    "screenshot": "conflict-dialog.png"
   },
   "fileOperations.transferProgress.conflictSkip": "Skip",
   "@fileOperations.transferProgress.conflictSkip": {
@@ -2046,7 +2072,8 @@
   },
   "fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": "This gives the items the attributes they had before. Cmdr skips any item whose attributes changed since, so a few may keep the ones they have now.",
   "@fileOperations.rollbackConfirm.bodyUndoByRestoringAttributes": {
-    "description": "Body of the Rollback confirmation when the user undoes a FINISHED change of attributes (permissions like read, write, and execute, plus macOS Locked and Hidden, or Windows Read-only, Hidden, System, and Archive) on files and folders. Nothing moves and nothing is deleted; only the attributes change back, so keep the tone calm. Second sentence: Cmdr leaves alone every item whose attributes someone changed after the operation, so the reversal can come out partial. Keep it parallel with the sibling copy, move, rename, and tag wordings."
+    "description": "Body of the Rollback confirmation when the user undoes a FINISHED change of attributes (permissions like read, write, and execute, plus macOS Locked and Hidden, or Windows Read-only, Hidden, System, and Archive) on files and folders. Nothing moves and nothing is deleted; only the attributes change back, so keep the tone calm. Second sentence: Cmdr leaves alone every item whose attributes someone changed after the operation, so the reversal can come out partial. Keep it parallel with the sibling copy, move, rename, and tag wordings.",
+    "screenshot": "rollback-confirmation-undoByRestoringAttributes.png"
   },
   "fileOperations.rollbackConfirm.leaveAsIs": "Leave it as is",
   "@fileOperations.rollbackConfirm.leaveAsIs": {
@@ -2873,7 +2900,8 @@
   },
   "fileOperations.attributes.title": "Change attributes",
   "@fileOperations.attributes.title": {
-    "description": "Title of the Change attributes dialog, where the user changes permissions (read, write, execute for owner, group, and others), macOS Locked and Hidden, or Windows Read-only, Hidden, System, and Archive on the selected files and folders. Same name as the menu command that opens it. 'Attributes' is the umbrella word for all of these, as in Total Commander's 'Change attributes'."
+    "description": "Title of the Change attributes dialog, where the user changes permissions (read, write, execute for owner, group, and others), macOS Locked and Hidden, or Windows Read-only, Hidden, System, and Archive on the selected files and folders. Same name as the menu command that opens it. 'Attributes' is the umbrella word for all of these, as in Total Commander's 'Change attributes'.",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.subtitleFiles": "{countText} {count, plural, one {file} other {files}}",
   "@fileOperations.attributes.subtitleFiles": {
@@ -2881,7 +2909,8 @@
     "placeholders": {
       "countText": "number of files, ready to drop into the sentence (e.g. 1,234)",
       "count": "the same number (decides singular or plural)"
-    }
+    },
+    "screenshot": "change-attributes-linux-mode-only.png"
   },
   "fileOperations.attributes.subtitleFolders": "{countText} {count, plural, one {folder} other {folders}}",
   "@fileOperations.attributes.subtitleFolders": {
@@ -2889,7 +2918,8 @@
     "placeholders": {
       "countText": "number of folders, ready to drop into the sentence (e.g. 1,234)",
       "count": "the same number (decides singular or plural)"
-    }
+    },
+    "screenshot": "change-attributes-smb-folders-only.png"
   },
   "fileOperations.attributes.subtitleBoth": "{filesText} {files, plural, one {file} other {files}} and {foldersText} {folders, plural, one {folder} other {folders}}",
   "@fileOperations.attributes.subtitleBoth": {
@@ -2899,7 +2929,8 @@
       "files": "the same number of files (decides singular or plural)",
       "foldersText": "number of folders, ready to drop into the sentence",
       "folders": "the same number of folders (decides singular or plural)"
-    }
+    },
+    "screenshot": "change-attributes-mixed.png"
   },
   "fileOperations.attributes.ownerAndGroup": "Owner: {owner} · Group: {group}",
   "@fileOperations.attributes.ownerAndGroup": {
@@ -2907,7 +2938,8 @@
     "placeholders": {
       "owner": "the owner's user name, or the word for mixed or unknown",
       "group": "the group's name, or the word for mixed or unknown"
-    }
+    },
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.nameMixed": "mixed",
   "@fileOperations.attributes.nameMixed": {
@@ -2919,31 +2951,38 @@
   },
   "fileOperations.attributes.permissions": "Permissions",
   "@fileOperations.attributes.permissions": {
-    "description": "Section label above the permissions grid in the Change attributes dialog: who (owner, group, others) can read, write, and execute the items."
+    "description": "Section label above the permissions grid in the Change attributes dialog: who (owner, group, others) can read, write, and execute the items.",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.read": "Read",
   "@fileOperations.attributes.read": {
-    "description": "Column heading in the permissions grid: permission to read a file (or list a folder). Short, one word if possible."
+    "description": "Column heading in the permissions grid: permission to read a file (or list a folder). Short, one word if possible.",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.write": "Write",
   "@fileOperations.attributes.write": {
-    "description": "Column heading in the permissions grid: permission to change a file (or add and remove items in a folder). Short, one word if possible."
+    "description": "Column heading in the permissions grid: permission to change a file (or add and remove items in a folder). Short, one word if possible.",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.execute": "Execute",
   "@fileOperations.attributes.execute": {
-    "description": "Column heading in the permissions grid: permission to run a file as a program (or open a folder). Short, one word if possible."
+    "description": "Column heading in the permissions grid: permission to run a file as a program (or open a folder). Short, one word if possible.",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.owner": "Owner",
   "@fileOperations.attributes.owner": {
-    "description": "Row heading in the permissions grid: the user who owns the item (POSIX 'user')."
+    "description": "Row heading in the permissions grid: the user who owns the item (POSIX 'user').",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.group": "Group",
   "@fileOperations.attributes.group": {
-    "description": "Row heading in the permissions grid: the members of the item's group (POSIX 'group')."
+    "description": "Row heading in the permissions grid: the members of the item's group (POSIX 'group').",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.others": "Others",
   "@fileOperations.attributes.others": {
-    "description": "Row heading in the permissions grid: everyone else on the computer (POSIX 'others')."
+    "description": "Row heading in the permissions grid: everyone else on the computer (POSIX 'others').",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.boxLabel": "{who}: {permission}",
   "@fileOperations.attributes.boxLabel": {
@@ -2951,87 +2990,110 @@
     "placeholders": {
       "who": "the row heading (Owner, Group, Others)",
       "permission": "the column heading (Read, Write, Execute)"
-    }
+    },
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.octal": "Octal",
   "@fileOperations.attributes.octal": {
-    "description": "Label of the text field holding the permissions as an octal number (like 755), the way the chmod command takes them. Technical term: keep it short."
+    "description": "Label of the text field holding the permissions as an octal number (like 755), the way the chmod command takes them. Technical term: keep it short.",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.special": "Special bits",
   "@fileOperations.attributes.special": {
-    "description": "Button that shows or hides three rarely used permission bits (setuid, setgid, sticky) under the permissions grid."
+    "description": "Button that shows or hides three rarely used permission bits (setuid, setgid, sticky) under the permissions grid.",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.setuid": "Setuid",
   "@fileOperations.attributes.setuid": {
-    "description": "Checkbox for the POSIX setuid bit (a program runs as its owner). Technical term from chmod: usually kept as is."
+    "description": "Checkbox for the POSIX setuid bit (a program runs as its owner). Technical term from chmod: usually kept as is.",
+    "screenshot": "change-attributes-specials.png"
   },
   "fileOperations.attributes.setgid": "Setgid",
   "@fileOperations.attributes.setgid": {
-    "description": "Checkbox for the POSIX setgid bit (a program runs as its group; new items in a folder take its group). Technical term from chmod: usually kept as is."
+    "description": "Checkbox for the POSIX setgid bit (a program runs as its group; new items in a folder take its group). Technical term from chmod: usually kept as is.",
+    "screenshot": "change-attributes-specials.png"
   },
   "fileOperations.attributes.sticky": "Sticky",
   "@fileOperations.attributes.sticky": {
-    "description": "Checkbox for the POSIX sticky bit (in a shared folder, only an item's owner can delete it). Technical term from chmod."
+    "description": "Checkbox for the POSIX sticky bit (in a shared folder, only an item's owner can delete it). Technical term from chmod.",
+    "screenshot": "change-attributes-specials.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "fileOperations.attributes.flags": "Flags",
   "@fileOperations.attributes.flags": {
-    "description": "Section label above the macOS Locked and Hidden checkboxes in the Change attributes dialog (the same Locked as Finder's Get Info, and Hidden as in hidden from Finder)."
+    "description": "Section label above the macOS Locked and Hidden checkboxes in the Change attributes dialog (the same Locked as Finder's Get Info, and Hidden as in hidden from Finder).",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.locked": "Locked",
   "@fileOperations.attributes.locked": {
-    "description": "Checkbox: the macOS Locked flag, the same as Finder's Get Info 'Locked' (the item can't be changed, renamed, or trashed while it's on). Use the word your language's Finder uses."
+    "description": "Checkbox: the macOS Locked flag, the same as Finder's Get Info 'Locked' (the item can't be changed, renamed, or trashed while it's on). Use the word your language's Finder uses.",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.hidden": "Hidden",
   "@fileOperations.attributes.hidden": {
-    "description": "Checkbox: the item is hidden from Finder and from Cmdr's listing while hidden files are off (macOS's hidden flag, or the Windows Hidden attribute)."
+    "description": "Checkbox: the item is hidden from Finder and from Cmdr's listing while hidden files are off (macOS's hidden flag, or the Windows Hidden attribute).",
+    "screenshot": "change-attributes-one-file.png"
   },
   "fileOperations.attributes.dosAttributes": "Attributes",
   "@fileOperations.attributes.dosAttributes": {
-    "description": "Section label above the Windows-style attributes (Read-only, Hidden, System, Archive) in the Change attributes dialog, shown on Windows drives and on network shares."
+    "description": "Section label above the Windows-style attributes (Read-only, Hidden, System, Archive) in the Change attributes dialog, shown on Windows drives and on network shares.",
+    "screenshot": "change-attributes-smb-share.png"
   },
   "fileOperations.attributes.readOnly": "Read-only",
   "@fileOperations.attributes.readOnly": {
-    "description": "Checkbox: the Windows Read-only attribute on files, as in File Explorer's Properties. Use the word your language's Windows uses."
+    "description": "Checkbox: the Windows Read-only attribute on files, as in File Explorer's Properties. Use the word your language's Windows uses.",
+    "screenshot": "change-attributes-smb-share.png"
   },
   "fileOperations.attributes.system": "System",
   "@fileOperations.attributes.system": {
-    "description": "Checkbox: the Windows System attribute (marks a file the system uses). Use the word your language's Windows uses."
+    "description": "Checkbox: the Windows System attribute (marks a file the system uses). Use the word your language's Windows uses.",
+    "screenshot": "change-attributes-smb-share.png"
   },
   "fileOperations.attributes.archive": "Archive",
   "@fileOperations.attributes.archive": {
-    "description": "Checkbox: the Windows Archive attribute (marks a file changed since the last backup). Use the word your language's Windows uses."
+    "description": "Checkbox: the Windows Archive attribute (marks a file changed since the last backup). Use the word your language's Windows uses.",
+    "screenshot": "change-attributes-smb-share.png"
   },
   "fileOperations.attributes.readOnlyNoFiles": "Read-only applies to files, and only folders are selected.",
   "@fileOperations.attributes.readOnlyNoFiles": {
-    "description": "Explains why the Read-only checkbox is switched off: on a folder, Windows uses that attribute for something else, so Cmdr sets it on files only, and the selection holds only folders."
+    "description": "Explains why the Read-only checkbox is switched off: on a folder, Windows uses that attribute for something else, so Cmdr sets it on files only, and the selection holds only folders.",
+    "screenshot": "change-attributes-smb-folders-only.png"
   },
   "fileOperations.attributes.readOnlyFilesOnly": "Read-only changes on files only. Folders keep theirs.",
   "@fileOperations.attributes.readOnlyFilesOnly": {
-    "description": "Note under the Read-only checkbox when the selection holds both files and folders: the change reaches the files, and each folder keeps its own Read-only setting (on a folder, Windows uses it for something else)."
+    "description": "Note under the Read-only checkbox when the selection holds both files and folders: the change reaches the files, and each folder keeps its own Read-only setting (on a folder, Windows uses it for something else).",
+    "screenshot": "change-attributes-smb-share.png"
   },
   "fileOperations.attributes.inside": "Also change what’s inside",
   "@fileOperations.attributes.inside": {
-    "description": "Checkbox: apply the same change to everything inside the selected folders, all the way down (recursively). The segmented control next to it picks files, folders, or both."
+    "description": "Checkbox: apply the same change to everything inside the selected folders, all the way down (recursively). The segmented control next to it picks files, folders, or both.",
+    "screenshot": "change-attributes-mixed.png"
   },
   "fileOperations.attributes.insideWhich": "Which items inside",
   "@fileOperations.attributes.insideWhich": {
-    "description": "Screen-reader name of the segmented control next to 'Also change what's inside': which items inside the folders take the change."
+    "description": "Screen-reader name of the segmented control next to 'Also change what's inside': which items inside the folders take the change.",
+    "screenshot": "change-attributes-mixed.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "fileOperations.attributes.insideFiles": "Files",
   "@fileOperations.attributes.insideFiles": {
-    "description": "Segment: inside the selected folders, change only the files. Short."
+    "description": "Segment: inside the selected folders, change only the files. Short.",
+    "screenshot": "change-attributes-mixed.png"
   },
   "fileOperations.attributes.insideFolders": "Folders",
   "@fileOperations.attributes.insideFolders": {
-    "description": "Segment: inside the selected folders, change only the folders. Short."
+    "description": "Segment: inside the selected folders, change only the folders. Short.",
+    "screenshot": "change-attributes-mixed.png"
   },
   "fileOperations.attributes.insideBoth": "Both",
   "@fileOperations.attributes.insideBoth": {
-    "description": "Segment: inside the selected folders, change both files and folders. Short."
+    "description": "Segment: inside the selected folders, change both files and folders. Short.",
+    "screenshot": "change-attributes-mixed.png"
   },
   "fileOperations.attributes.smartExecute": "Set Execute only on folders and on files that already have it",
   "@fileOperations.attributes.smartExecute": {
-    "description": "Checkbox (chmod's capital X): when the change turns Execute on, it lands on every folder (so it can be opened) but only on files that are already executable, so documents don't become programs. Turning Execute off still applies everywhere."
+    "description": "Checkbox (chmod's capital X): when the change turns Execute on, it lands on every folder (so it can be opened) but only on files that are already executable, so documents don't become programs. Turning Execute off still applies everywhere.",
+    "screenshot": "change-attributes-mixed.png"
   },
   "fileOperations.attributes.lockOutCaution": "A folder without Read and Execute for its owner locks you out of what’s inside. You can undo the change from the operation history.",
   "@fileOperations.attributes.lockOutCaution": {
@@ -3051,7 +3113,8 @@
     "placeholders": {
       "countText": "number of links, ready to drop into the sentence",
       "count": "the same number (decides singular or plural)"
-    }
+    },
+    "screenshot": "change-attributes-mixed.png"
   },
   "fileOperations.attributes.leftOut": "{count, plural, one {{countText} item is on a drive where Cmdr can’t change attributes, so it stays as it is.} other {{countText} items are on a drive where Cmdr can’t change attributes, so they stay as they are.}}",
   "@fileOperations.attributes.leftOut": {
@@ -3059,7 +3122,8 @@
     "placeholders": {
       "countText": "number of such items, ready to drop into the sentence",
       "count": "the same number (decides singular or plural)"
-    }
+    },
+    "screenshot": "change-attributes-left-out.png"
   },
   "fileOperations.attributes.unreadable": "{count, plural, one {Cmdr couldn’t read {countText} item, so it stays as it is.} other {Cmdr couldn’t read {countText} items, so they stay as they are.}}",
   "@fileOperations.attributes.unreadable": {
@@ -3071,23 +3135,29 @@
   },
   "fileOperations.attributes.accessList": "Some of these have an access list, which Cmdr leaves as it is.",
   "@fileOperations.attributes.accessList": {
-    "description": "Note in the Change attributes dialog when some selected items carry an access control list (macOS ACL: extra per-user permissions, as in Finder's Get Info 'Sharing & Permissions'). Cmdr shows and changes the basic permissions only."
+    "description": "Note in the Change attributes dialog when some selected items carry an access control list (macOS ACL: extra per-user permissions, as in Finder's Get Info 'Sharing & Permissions'). Cmdr shows and changes the basic permissions only.",
+    "screenshot": "change-attributes-mixed.png"
   },
   "fileOperations.attributes.systemLocked": "Some of these are locked by the system, and only an administrator can unlock them.",
   "@fileOperations.attributes.systemLocked": {
-    "description": "Note in the Change attributes dialog when some selected items wear a system-level lock (macOS 'schg' / 'sappnd' flags) that only an administrator can clear, so the change may skip them."
+    "description": "Note in the Change attributes dialog when some selected items wear a system-level lock (macOS 'schg' / 'sappnd' flags) that only an administrator can clear, so the change may skip them.",
+    "screenshot": "change-attributes-left-out.png"
   },
   "fileOperations.attributes.reading": "Reading the attributes…",
   "@fileOperations.attributes.reading": {
-    "description": "Shown with a spinner in the Change attributes dialog while Cmdr reads the selected items' current permissions and attributes. Keep the ellipsis."
+    "description": "Shown with a spinner in the Change attributes dialog while Cmdr reads the selected items' current permissions and attributes. Keep the ellipsis.",
+    "screenshot": "change-attributes-one-file.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": "This drive’s format doesn’t keep permissions, so there’s nothing to change here.",
   "@fileOperations.attributes.unavailable.noPermissionsOnThisFilesystem": {
-    "description": "Shown in the Change attributes dialog instead of the controls when the items sit on a drive formatted with a file system that keeps no permissions (FAT or exFAT, common on USB sticks and SD cards)."
+    "description": "Shown in the Change attributes dialog instead of the controls when the items sit on a drive formatted with a file system that keeps no permissions (FAT or exFAT, common on USB sticks and SD cards).",
+    "screenshot": "change-attributes-exfat.png"
   },
   "fileOperations.attributes.unavailable.throughOsMount": "{platform, select, macos {This share is connected through macOS. Connect to the server in Cmdr to change attributes here.} windows {This share is connected through Windows. Connect to the server in Cmdr to change attributes here.} other {This share is connected through the system. Connect to the server in Cmdr to change attributes here.}}",
   "@fileOperations.attributes.unavailable.throughOsMount": {
-    "description": "Shown in the Change attributes dialog instead of the controls when the items are on a network share the operating system mounted (not one Cmdr connected to itself). Connecting to the server from inside Cmdr makes the attributes changeable. The macos branch names macOS, the windows branch Windows, the other branch the system in general."
+    "description": "Shown in the Change attributes dialog instead of the controls when the items are on a network share the operating system mounted (not one Cmdr connected to itself). Connecting to the server from inside Cmdr makes the attributes changeable. The macos branch names macOS, the windows branch Windows, the other branch the system in general.",
+    "screenshot": "change-attributes-os-mount.png"
   },
   "fileOperations.attributes.unavailable.readOnlyVolume": "This drive is read-only, so nothing here can change.",
   "@fileOperations.attributes.unavailable.readOnlyVolume": {
@@ -3103,11 +3173,13 @@
   },
   "fileOperations.attributes.onlyLinks": "These are all links, and Cmdr never changes a link or what it points to.",
   "@fileOperations.attributes.onlyLinks": {
-    "description": "Shown in the Change attributes dialog instead of the controls when every selected item is a symbolic link, so there's nothing to change."
+    "description": "Shown in the Change attributes dialog instead of the controls when every selected item is a symbolic link, so there's nothing to change.",
+    "screenshot": "change-attributes-only-links.png"
   },
   "fileOperations.attributes.failed.timedOut": "Reading these items took too long. Try again with fewer items, or check the connection.",
   "@fileOperations.attributes.failed.timedOut": {
-    "description": "Shown in the Change attributes dialog when reading the selected items' current attributes didn't finish in time (a slow network drive, or a very large selection)."
+    "description": "Shown in the Change attributes dialog when reading the selected items' current attributes didn't finish in time (a slow network drive, or a very large selection).",
+    "screenshot": "change-attributes-timed-out.png"
   },
   "fileOperations.attributes.failed.volumeGone": "This drive isn’t available anymore.",
   "@fileOperations.attributes.failed.volumeGone": {
@@ -3127,6 +3199,7 @@
   },
   "fileOperations.attributes.change": "Change",
   "@fileOperations.attributes.change": {
-    "description": "The Change attributes dialog's confirm button: applies the changed permissions and attributes. A verb."
+    "description": "The Change attributes dialog's confirm button: applies the changed permissions and attributes. A verb.",
+    "screenshot": "change-attributes-one-file.png"
   }
 }

@@ -98,8 +98,7 @@
       "countText": "how many items are selected, already formatted for display (e.g. 1,204)",
       "count": "the same number (drives the wording, including the nothing-selected case)"
     },
-    "visibility": "screenReader",
-    "screenshot": "multi-rename-presets.png"
+    "visibility": "screenReader"
   },
   "fileExplorer.pane.filterMatches": "{count, plural, =0 {No names contain “{pattern}”} one {{countText} name contains “{pattern}”} other {{countText} names contain “{pattern}”}}",
   "@fileExplorer.pane.filterMatches": {
@@ -109,8 +108,7 @@
       "count": "the same number (drives the singular/plural form and the no-match wording)",
       "pattern": "the characters the user typed to filter the list"
     },
-    "visibility": "screenReader",
-    "screenshot": "quick-filter-mode.png"
+    "visibility": "screenReader"
   },
   "fileExplorer.pane.filterCleared": "{count, plural, =0 {Filter cleared} one {Filter cleared, {countText} name} other {Filter cleared, {countText} names}}",
   "@fileExplorer.pane.filterCleared": {
@@ -198,9 +196,7 @@
   },
   "fileExplorer.diskSpace.somewhatLowNote": "This bar is yellow to indicate that the volume is somewhat low on space.",
   "@fileExplorer.diskSpace.somewhatLowNote": {
-    "description": "The milder twin of fileExplorer.diskSpace.lowNote, shown when the drive is between 80% and 95% full and the bar has turned yellow rather than red. Keep the two sentences parallel in wording, and keep this one's tone the calmer of the pair. A full sentence with its own final punctuation.",
-    "screenshot": "main-window.png",
-    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
+    "description": "The milder twin of fileExplorer.diskSpace.lowNote, shown when the drive is between 80% and 95% full and the bar has turned yellow rather than red. Keep the two sentences parallel in wording, and keep this one's tone the calmer of the pair. A full sentence with its own final punctuation."
   },
   "fileExplorer.diskSpace.barTooltip": "{hasNotes, select, yes {{sizes}. {notes}} other {{sizes}}}",
   "@fileExplorer.diskSpace.barTooltip": {
@@ -659,7 +655,8 @@
     "description": "Hint in the small badge at the bottom-right of a file pane, shown while the user has typed letters to filter or jump. Pressing the key carries what they typed into a search of the current folder and every folder inside it, with the results shown in the pane. The empty <key></key> tag is where the app inserts a keyboard-key pill showing the shortcut (a styled chip); keep the tag, it has no text of its own.",
     "placeholders": {
       "key": "position of the inline keyboard-shortcut pill (a styled chip the app fills in); keep the empty wrapper tag"
-    }
+    },
+    "screenshot": "quick-filter-badge.png"
   },
   "fileExplorer.searchResults.unavailableTitle": "Search results no longer available",
   "@fileExplorer.searchResults.unavailableTitle": {
@@ -1921,11 +1918,13 @@
   },
   "fileExplorer.columns.tags": "Tags",
   "@fileExplorer.columns.tags": {
-    "description": "File-list column header in Full view over each item's Finder tags (user-chosen labels such as Red or Work, each with an optional color dot). The column is optional: the user turns it on from View > Columns or the header's right-click menu. Its rendered text is also measured to size the column; keep it short. Same word as the menu item menu.view.column.tags."
+    "description": "File-list column header in Full view over each item's Finder tags (user-chosen labels such as Red or Work, each with an optional color dot). The column is optional: the user turns it on from View > Columns or the header's right-click menu. Its rendered text is also measured to size the column; keep it short. Same word as the menu item menu.view.column.tags.",
+    "screenshot": "tell-me-about-this-picture-nothing-found.png"
   },
   "fileExplorer.columns.attributes": "Attributes",
   "@fileExplorer.columns.attributes": {
-    "description": "File-list column header in Full view over each item's permissions and flags, shown as a code like rw-r--r-- plus short letters for flags such as locked or hidden. The column is optional: the user turns it on from View > Columns or the header's right-click menu. Its rendered text is also measured to size the column; keep it short. Same word as the menu item menu.view.column.attributes."
+    "description": "File-list column header in Full view over each item's permissions and flags, shown as a code like rw-r--r-- plus short letters for flags such as locked or hidden. The column is optional: the user turns it on from View > Columns or the header's right-click menu. Its rendered text is also measured to size the column; keep it short. Same word as the menu item menu.view.column.attributes.",
+    "screenshot": "whats-new.png"
   },
   "fileExplorer.columns.dateSortMenu": "Choose a date to sort by",
   "@fileExplorer.columns.dateSortMenu": {
@@ -1967,7 +1966,8 @@
     "placeholders": {
       "column": "the column's header text as shown, for example “Name”, “Size”, or “Modified”"
     },
-    "visibility": "screenReader"
+    "visibility": "screenReader",
+    "screenshot": "main-window.png"
   },
   "fileExplorer.columns.movedAnnouncement": "Moved the {column} column to position {position} of {count}",
   "@fileExplorer.columns.movedAnnouncement": {
@@ -2178,7 +2178,7 @@
   "fileExplorer.dirSize.noFiles": "No files",
   "@fileExplorer.dirSize.noFiles": {
     "description": "Phrase in a folder’s size tooltip for the file count when the folder contains zero files. Leads the count line, e.g. \"No files, no folders\". Capitalized as the start of the line.",
-    "screenshot": "bulk-rename-review-expired.png"
+    "screenshot": "mtp-browse.png"
   },
   "fileExplorer.dirSize.noFolders": "no folders",
   "@fileExplorer.dirSize.noFolders": {
@@ -2227,7 +2227,8 @@
   "fileExplorer.dirSize.unknownTooltip": "Size unknown: this folder hasn’t been scanned yet.",
   "@fileExplorer.dirSize.unknownTooltip": {
     "description": "Hover tooltip on a folder whose recursive size is unknown (shown as an em dash —) because nothing in its subtree has been scanned. Distinct from a genuinely-empty folder, which shows 0 bytes.",
-    "visibility": "tooltip"
+    "visibility": "tooltip",
+    "screenshot": "operation-chip.png"
   },
   "fileExplorer.dirSize.staleLine": "These sizes are from an earlier scan and may be out of date.",
   "@fileExplorer.dirSize.staleLine": {
@@ -3059,7 +3060,7 @@
   "fileExplorer.navigation.groupNetwork": "Network",
   "@fileExplorer.navigation.groupNetwork": {
     "description": "Section heading in the volume switcher dropdown for network locations (shared servers and mounted shares).",
-    "screenshot": "pane-volume-chooser.png"
+    "screenshot": "onboarding-optional.png"
   },
   "fileExplorer.navigation.networkVolume": "Servers",
   "@fileExplorer.navigation.networkVolume": {
@@ -3765,7 +3766,7 @@
     "placeholders": {
       "seconds": "whole seconds, already formatted (e.g. 14)"
     },
-    "screenshot": "conflict-dialog.png"
+    "screenshot": "operation-log-more-pages.png"
   },
   "fileExplorer.navigation.driveIndex.refusedUpgradeFailed": "Cmdr couldn’t connect to {name} directly, which it needs to index this share. Check the share is reachable and try again.",
   "@fileExplorer.navigation.driveIndex.refusedUpgradeFailed": {
@@ -4248,52 +4249,63 @@
   },
   "fileExplorer.tagRename.title": "Rename tag",
   "@fileExplorer.tagRename.title": {
-    "description": "Title of the dialog that renames a Finder tag (a named label on files) on every file that carries it, within a scope the person picks. Opened with ⌘R on a tag in the tag editor."
+    "description": "Title of the dialog that renames a Finder tag (a named label on files) on every file that carries it, within a scope the person picks. Opened with ⌘R on a tag in the tag editor.",
+    "screenshot": "tag-rename-short.png"
   },
   "fileExplorer.tagRename.newNameFor": "New name for “{name}”",
   "@fileExplorer.tagRename.newNameFor": {
     "description": "Label above the text field holding the tag’s new name. The quotes are U+201C and U+201D.",
     "placeholders": {
       "name": "the tag’s current name"
-    }
+    },
+    "screenshot": "tag-rename-short.png"
   },
   "fileExplorer.tagRename.where": "Where",
   "@fileExplorer.tagRename.where": {
-    "description": "Label above the three scope choices in the Rename tag dialog: which files the rename looks at."
+    "description": "Label above the three scope choices in the Rename tag dialog: which files the rename looks at.",
+    "screenshot": "tag-rename-short.png"
   },
   "fileExplorer.tagRename.scopeFolder": "This folder",
   "@fileExplorer.tagRename.scopeFolder": {
-    "description": "Scope choice in the Rename tag dialog: only the items directly in the pane’s folder."
+    "description": "Scope choice in the Rename tag dialog: only the items directly in the pane’s folder.",
+    "screenshot": "tag-rename-short.png"
   },
   "fileExplorer.tagRename.scopeFolderNote": "The items directly in {folder}",
   "@fileExplorer.tagRename.scopeFolderNote": {
     "description": "Quiet line under the “This folder” scope choice.",
     "placeholders": {
       "folder": "the pane folder’s name"
-    }
+    },
+    "screenshot": "tag-rename-short.png"
   },
   "fileExplorer.tagRename.scopeInside": "This folder and everything inside",
   "@fileExplorer.tagRename.scopeInside": {
-    "description": "Scope choice in the Rename tag dialog: the pane’s folder and every folder inside it, all the way down."
+    "description": "Scope choice in the Rename tag dialog: the pane’s folder and every folder inside it, all the way down.",
+    "screenshot": "tag-rename-short.png"
   },
   "fileExplorer.tagRename.scopeInsideNote": "{folder} and every folder in it",
   "@fileExplorer.tagRename.scopeInsideNote": {
     "description": "Quiet line under the “This folder and everything inside” scope choice.",
     "placeholders": {
       "folder": "the pane folder’s name"
-    }
+    },
+    "screenshot": "tag-rename-short.png"
   },
   "fileExplorer.tagRename.scopeSpotlight": "Everywhere on this disk",
   "@fileExplorer.tagRename.scopeSpotlight": {
-    "description": "Scope choice in the Rename tag dialog: every file on the pane’s disk that Spotlight (the macOS search index) finds with the tag."
+    "description": "Scope choice in the Rename tag dialog: every file on the pane’s disk that Spotlight (the macOS search index) finds with the tag.",
+    "screenshot": "tag-rename-short.png"
   },
   "fileExplorer.tagRename.scopeSpotlightNote": "Spotlight finds them. Shares, other disks, and folders Spotlight doesn’t index aren’t included.",
   "@fileExplorer.tagRename.scopeSpotlightNote": {
-    "description": "Quiet line under the “Everywhere on this disk” scope choice, saying honestly what it can’t reach. “Spotlight” is the macOS search index’s name; keep it. The apostrophes are U+2019."
+    "description": "Quiet line under the “Everywhere on this disk” scope choice, saying honestly what it can’t reach. “Spotlight” is the macOS search index’s name; keep it. The apostrophes are U+2019.",
+    "screenshot": "tag-rename-short.png"
   },
   "fileExplorer.tagRename.counting": "Counting…",
   "@fileExplorer.tagRename.counting": {
-    "description": "Shown in the Rename tag dialog while it counts the files the rename would reach, before anything changes."
+    "description": "Shown in the Rename tag dialog while it counts the files the rename would reach, before anything changes.",
+    "screenshot": "tag-rename-short.png",
+    "screenshotNote": "Your string isn’t visible in this screenshot. It shows up in another state of this screen, like an open menu or tooltip, a running step, or further down a list. Use the description for the meaning and this image for the context."
   },
   "fileExplorer.tagRename.cantCount": "This scope can’t be searched here. Pick another one.",
   "@fileExplorer.tagRename.cantCount": {
@@ -4318,7 +4330,8 @@
       "name": "the tag’s current name",
       "countText": "how many items carry it, formatted for display",
       "count": "the same number (drives the plural form)"
-    }
+    },
+    "screenshot": "tag-rename-short.png"
   },
   "fileExplorer.tagRename.mergeWarning": "{count, plural, =0 {“{name}” already exists, so renaming merges the two into one tag, in the color of “{name}” ({colorName}).} one {“{name}” already exists, on one item here too. Renaming merges the two into one tag, in the color of “{name}” ({colorName}).} other {“{name}” already exists, on {countText} items here too. Renaming merges the two into one tag, in the color of “{name}” ({colorName}).}}",
   "@fileExplorer.tagRename.mergeWarning": {
@@ -4335,11 +4348,13 @@
     "description": "Quiet note in the Rename tag dialog saying what the rename doesn’t touch: files outside the chosen scope, and the list of tags Finder shows in its sidebar. “Finder” is the macOS file manager’s name; keep it. The apostrophe is U+2019.",
     "placeholders": {
       "name": "the tag’s current name"
-    }
+    },
+    "screenshot": "tag-rename-short.png"
   },
   "fileExplorer.tagRename.cancel": "Cancel",
   "@fileExplorer.tagRename.cancel": {
-    "description": "Button that closes the Rename tag dialog without changing anything."
+    "description": "Button that closes the Rename tag dialog without changing anything.",
+    "screenshot": "tag-rename-short.png"
   },
   "fileExplorer.tagRename.confirm": "{count, plural, one {Rename on one item} other {Rename on {countText} items}}",
   "@fileExplorer.tagRename.confirm": {
@@ -4347,11 +4362,13 @@
     "placeholders": {
       "countText": "how many items the rename will change, formatted for display",
       "count": "the same number (drives the plural form)"
-    }
+    },
+    "screenshot": "tag-rename-short.png"
   },
   "fileExplorer.tagRename.confirmUncounted": "Rename",
   "@fileExplorer.tagRename.confirmUncounted": {
-    "description": "The Rename tag dialog’s default button while it’s still counting (disabled until the count answers)."
+    "description": "The Rename tag dialog’s default button while it’s still counting (disabled until the count answers).",
+    "screenshot": "tag-rename-short.png"
   },
   "fileExplorer.errorPane.reviewLinkSignIn": "Review sign-in",
   "@fileExplorer.errorPane.reviewLinkSignIn": {
