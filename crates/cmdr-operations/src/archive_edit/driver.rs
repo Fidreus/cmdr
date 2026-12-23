@@ -10,7 +10,7 @@ use std::future::Future;
 use std::path::Path;
 use std::pin::Pin;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use super::super::OperationEventSink;
@@ -63,8 +63,17 @@ struct OriginalsInArchive {
     parent_volume_id: String,
     archive: AppPathBuf,
     packed_by: String,
-    /// Set when the archive wasn't, so its entries stayed.
-    kept: Arc<AtomicBool>,
+    /// Why its entries stayed, set when they did.
+    kept: Arc<OnceLock<Kept>>,
+}
+
+/// Why the entries a compress read from inside an archive stayed there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Kept {
+    /// The archive holding them isn't provably the one the compress read.
+    SourceChanged,
+    /// The archive made from them isn't there as it was made.
+    MadeArchiveUnconfirmed,
 }
 
 impl OriginalsInArchive {
@@ -79,50 +88,70 @@ impl OriginalsInArchive {
             parent_volume_id: parent_volume_id.to_string(),
             archive: archive.clone(),
             packed_by: packed_by?,
-            kept: Arc::new(AtomicBool::new(false)),
+            kept: Arc::default(),
         })
     }
 
     /// Asked on the edit's blocking thread, which waits for the answer. An answer
     /// that can't come keeps the entries.
-    fn still_as_packed(&self) -> bool {
+    fn may_go(&self) -> bool {
         // The browser build has no thread to wait on.
-        let still = !cfg!(target_family = "wasm") && {
+        let verdict = if cfg!(target_family = "wasm") {
+            Err(Kept::SourceChanged)
+        } else {
             let (answer, asked) = tokio::sync::oneshot::channel();
             let this = self.clone();
             self.state.scope().host().runtime().spawn(async move {
                 // Nobody waiting means the edit is gone, and nothing gets deleted.
                 let _ = answer.send(this.judge().await);
             });
-            asked.blocking_recv().is_ok_and(|verdict| verdict == Verdict::Unchanged)
+            asked.blocking_recv().unwrap_or(Err(Kept::SourceChanged))
         };
-        self.kept.store(!still, Ordering::Relaxed);
-        still
+        match verdict {
+            Ok(()) => true,
+            Err(why) => {
+                self.kept.get_or_init(|| why);
+                false
+            }
+        }
     }
 
-    async fn judge(&self) -> Verdict {
+    async fn judge(&self) -> Result<(), Kept> {
         let scope = self.state.scope();
         // Plain `get`: the `.zip` file itself is a plain file on its parent drive.
         let parent = scope.host().volumes().get(&self.parent_volume_id);
         let packed = scope.stores().packed_originals().of(&self.packed_by);
-        match (parent, packed) {
-            (Some(parent), Some(packed)) => judge_source_archive(&self.state, &*parent, &packed, &self.archive).await,
-            _ => Verdict::Unproven,
+        let (Some(parent), Some(packed)) = (parent, packed) else {
+            return Err(Kept::SourceChanged);
+        };
+        let made_in_place = match packed.made_on(&self.state) {
+            Some((made, volume)) => made.is_in_place_on(&*volume).await.unwrap_or(false),
+            None => false,
+        };
+        if !made_in_place {
+            return Err(Kept::MadeArchiveUnconfirmed);
+        }
+        match judge_source_archive(&self.state, &*parent, &packed, &self.archive).await {
+            Verdict::Unchanged => Ok(()),
+            _ => Err(Kept::SourceChanged),
         }
     }
 
-    fn kept(&self) -> bool {
-        self.kept.load(Ordering::Relaxed)
+    fn kept(&self) -> Option<Kept> {
+        self.kept.get().copied()
     }
 
     /// What the completion says stayed: all `count` of them, unproven, since a
     /// changed archive doesn't say which entries changed.
-    fn left(&self, count: usize) -> Option<AppearedDuringMove> {
+    fn left(&self, count: usize, why: Kept) -> Option<AppearedDuringMove> {
         self.release();
         let mut left = LeftInSource::default();
         // Past 4 billion entries the sentence's number is off, and nothing else.
         let count = u32::try_from(count).unwrap_or(u32::MAX);
         left.note_packed(leftover_folder_name(&self.archive, true), 0, 0, count);
+        if why == Kept::MadeArchiveUnconfirmed {
+            left.note_archive_unconfirmed();
+        }
         left.appeared_during_move()
     }
 
@@ -295,7 +324,7 @@ impl crate::Operations {
                         // Here, ❌ not before the edit starts: a remote archive's pull can
                         // take minutes, and this is the last moment before the entries go.
                         if let Some(originals) = &originals_for_blocking
-                            && !originals.still_as_packed()
+                            && !originals.may_go()
                         {
                             return Err(EditError::Cancelled);
                         }
@@ -309,14 +338,16 @@ impl crate::Operations {
 
                 let final_progress = hooks.latest_progress();
                 let (result, left) = match originals {
-                    // Not a cancel: the archive changed, so its entries stay and the op says so.
-                    Some(originals) if originals.kept() => (Ok(()), originals.left(entries_to_delete)),
-                    Some(originals) => {
-                        if result.is_ok() {
-                            originals.release();
+                    Some(originals) => match originals.kept() {
+                        // Not a cancel: the entries stay, and the op says so.
+                        Some(why) => (Ok(()), originals.left(entries_to_delete, why)),
+                        None => {
+                            if result.is_ok() {
+                                originals.release();
+                            }
+                            (result, None)
                         }
-                        (result, None)
-                    }
+                    },
                     None => (result, None),
                 };
                 emit_archive_terminal(

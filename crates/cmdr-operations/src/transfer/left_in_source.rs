@@ -28,6 +28,8 @@ pub(crate) struct LeftInSource {
     changed: u32,
     /// Originals nothing could vouch for, each counted once.
     unproven: u32,
+    /// The archive the originals went into wasn't found as it was made.
+    archive_unconfirmed: bool,
     /// The names of the folders holding either kind, one per top-level source
     /// that kept something, in sweep order.
     folders: Vec<String>,
@@ -70,6 +72,11 @@ impl LeftInSource {
         }
     }
 
+    /// The archive the originals went into wasn't found as it was made, which is why they stayed.
+    pub(crate) fn note_archive_unconfirmed(&mut self) {
+        self.archive_unconfirmed = true;
+    }
+
     /// The completion event's typed field, or `None` when the move took
     /// everything it was asked to take (the ordinary case).
     pub(crate) fn appeared_during_move(&self) -> Option<AppearedDuringMove> {
@@ -78,6 +85,7 @@ impl LeftInSource {
             item_count: self.appeared,
             changed_count: self.changed,
             unproven_count: self.unproven,
+            archive_unconfirmed: self.archive_unconfirmed,
             folder_name,
             folder_count: self.folders.len() as u32,
         })

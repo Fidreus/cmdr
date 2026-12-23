@@ -231,11 +231,20 @@ run hours after the bytes were read (it waits for a person's yes). So `WriteOper
 compress, and the delete takes only what that compress packed and only while it's still that. ❌ Never the ordinary
 walkers, which delete what their own fresh scan finds.
 
-**What's compared.** The compress's planning walk stamps every file BEFORE its bytes are read (`../packed_originals.rs`,
-filled from `archive_edit/fresh_plan.rs` when `VolumeCopyConfig::remember_originals` is set). So a save between the
-stamp and the read keeps a file whose new version is in the archive too: a duplicate, never a loss. The record waits on
-the engine under the compress's id, in memory, until the delete completes; a failed or cancelled one can run again. With
-no record (a restart, or past 200,000 waiting files the oldest go), everything stays.
+**One capture, two readers.** The compress's plan captures each original once, BEFORE its bytes are read
+(`PlannedEntry::packed_original`, `archive_edit/fresh_plan.rs`). The journal keeps its place, size, and date for the
+undo; with `VolumeCopyConfig::remember_originals`, `../packed_originals.rs` keeps each file's exact look too, for this
+delete. Each stays as strict as its own act needs. A save between the look and the read keeps a file whose new version
+is in the archive too: a duplicate, never a loss. The record waits on the engine under the compress's id, in memory,
+until the delete completes; a failed or cancelled one can run again. With no record (a restart, or past 200,000 waiting
+files the oldest go), everything stays.
+
+**The archive must still be there.** While Cmdr waits for the yes, the originals are all in place, so undoing the
+compress from the history is allowed and removes the archive; a yes after that would delete the only copy left. So the
+delete first looks for the archive at its size and date (`MadeArchive`), once it holds the source's lane, which the undo
+needs too: neither runs inside the other. A dropped server is waited for. Gone, changed, or unreachable, everything
+stays and `archiveUnconfirmed` says why. The undo's half is `crates/cmdr-operation-log/DETAILS.md` § "A compress's
+originals must still be there". Pinned by `packed_archive_tests.rs`. The TRASH doesn't ask: its Undo brings them back.
 
 - **Local disk**: an `lstat`'s size, nanosecond mtime, node, and ctime, asked again right before each file's own delete.
   The ctime catches a rewrite that puts the old date back (`rsync -t`, `cp -p`); it's left out for a hard-linked file
@@ -257,7 +266,11 @@ whatever it holds. OS junk the compress left out goes with its folder, as in a m
 **What it can still miss**: a save between the last look and the delete (microseconds locally, up to the 5 seconds or a
 batch elsewhere, twice that on a phone that reports no changes, whose listings `cmdr-mtp` keeps 5 seconds itself), a
 same-size save on a server that also kept the date, a server whose clock runs more than about 10 seconds behind while
-the file was saved right before the compress, and an app still writing through an open file.
+the file was saved right before the compress, an app still writing through an open file, and a save another computer
+made on a mounted share, which macOS can hide for as long as it caches the file's attributes.
+
+**The history counts what went** (`finalize_op_counting`), ❌ never the plan: a finished operation is summed up by its
+item count, and "Deleted 3 items" over a file that stayed is a lie.
 
 What stayed goes out on the completion's `appearedDuringMove` (`unprovenCount` is this delete's alone). Pinned by
 `packed_sweep_tests.rs` and `../packed_originals_tests.rs`.

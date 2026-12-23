@@ -163,7 +163,10 @@ export function planCompletionToasts(
 function composeKeptOriginalsToast(
   input: Pick<TransferCompleteToastInput, 'operationType' | 'appearedDuringMove'>,
 ): string | null {
-  const sentences = input.operationType === 'delete' ? leftBehindSentences(input.appearedDuringMove) : []
+  if (input.operationType !== 'delete') return null
+  // Every original stayed, whatever became of each, so the archive is the whole story.
+  if (input.appearedDuringMove?.archiveUnconfirmed) return tString('fileOperations.compressMove.keptNotConfirmed')
+  const sentences = leftBehindSentences(input.appearedDuringMove)
   return sentences.length > 0 ? joinSentences(sentences) : null
 }
 

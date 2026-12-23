@@ -96,12 +96,17 @@ fn a_save_that_puts_the_old_date_back_is_a_change() {
 
 fn record_of(files: usize) -> PackedOriginals {
     let volume = cmdr_fs::volume::InMemoryVolume::new("Test");
-    let mut record = PackedOriginals::starting_on(&volume, OsJunkFiles::Include);
-    for file in 0..files {
-        let path = AppPathBuf::parse(&format!("/{file}"), cmdr_fs::app_path::PathFlavor::Posix).expect("a plain path");
-        record.note_file(path, None, 0);
-    }
-    record
+    let paths: Vec<AppPathBuf> = (0..files)
+        .map(|file| AppPathBuf::parse(&format!("/{file}"), cmdr_fs::app_path::PathFlavor::Posix).expect("a plain path"))
+        .collect();
+    let originals = paths.iter().map(|path| PackedOriginal {
+        path,
+        is_directory: false,
+        size: 0,
+        modified: None,
+        look: None,
+    });
+    PackedOriginals::of(&volume, OsJunkFiles::Include, at(READ_AT), None, originals)
 }
 
 #[test]

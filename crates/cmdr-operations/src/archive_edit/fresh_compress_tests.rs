@@ -113,6 +113,7 @@ async fn backend_refusal_unblocks_a_producer_parked_by_pause() {
         entries: vec![PlannedEntry {
             name: "one.txt".to_string(),
             original: crate::testing::app_path_buf("/one.txt"),
+            look: None,
             source: PlannedSource::Bytes(b"one".to_vec()),
             size: 3,
             is_directory: false,
@@ -787,6 +788,7 @@ fn plan_of(names: &[&str]) -> FreshPlan {
             .map(|name| PlannedEntry {
                 name: (*name).to_string(),
                 original: crate::testing::app_path_buf("/source"),
+                look: None,
                 source: PlannedSource::Bytes(Vec::new()),
                 size: 0,
                 is_directory: name.ends_with('/'),

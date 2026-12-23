@@ -749,10 +749,12 @@ sources (a search result's) then both go in, so no original it removes is missin
 (`rememberOriginals`), and the follow-up names that compress (`packedBy`) on both ways out, ❗ even when its id is
 unknown: a delete naming no compress takes whatever is there. The backend then deletes only what's still as it was
 packed (`crates/cmdr-operations/src/delete/DETAILS.md` § "Originals a compress packed"), and what stayed gets a warning
-toast of its own (`planCompletionToasts`' `kept`), in the words an ordinary move uses for the same thing. The TRASH
-takes everything, newcomers included, because Undo brings it back. Pinned by `compress-move-sources.test.ts`,
-`dialog-state.compress-move.svelte.test.ts`, `TransferDialog.compress-move.test.ts`, `compress-basic.spec.ts` (the
-trash), and `mtp-move-into-archive.spec.ts` (no trash).
+toast of its own (`planCompletionToasts`' `kept`), in the words an ordinary move uses for the same thing. When the
+archive itself is gone or changed by then (someone undid the compress while Cmdr asked), everything stays and the toast
+says that instead (`archiveUnconfirmed`). The TRASH takes everything, newcomers included, because Undo brings it back.
+Pinned by `compress-move-sources.test.ts`, `dialog-state.compress-move.svelte.test.ts`,
+`TransferDialog.compress-move.test.ts`, `compress-basic.spec.ts` (the trash), and `mtp-move-into-archive.spec.ts` (no
+trash).
 
 ### Rename mode (F2 on a big S3 folder)
 

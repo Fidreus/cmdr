@@ -214,6 +214,11 @@ impl FakeVolumes {
         self.announce(volume_id);
     }
 
+    /// The volume registered under `volume_id` left, as an ejected drive does.
+    pub fn unregister(&self, volume_id: &str) {
+        self.volumes.lock_ignore_poison().remove(volume_id);
+    }
+
     /// The volume registered under `volume_id` reconnected in place: tells
     /// every arrival listener, as the app's registry does on a `Connected`
     /// transition. Silent for an id it doesn't hold.

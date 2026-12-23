@@ -9,6 +9,11 @@
 //! remote one by a listing at most [`LISTING_STAYS_FRESH`] old), and it reports
 //! progress, pauses, and cancels between files as any delete does.
 //!
+//! ❗ Nothing goes unless the archive is still where that compress put it, asked once
+//! this delete has its lanes: undoing the compress from the history removes the
+//! archive, and it finds every original in place while this delete still waits for
+//! a person's yes.
+//!
 //! ❌ Never hand these sources to the ordinary walkers: those delete what their
 //! own fresh scan finds. `DETAILS.md` § "Originals a compress packed".
 
@@ -24,6 +29,7 @@ use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
 
 use super::super::event_sinks::OperationEventSink;
+use super::super::journal::OriginalsGone;
 use super::super::packed_originals::{PackedOriginals, Verdict, judge_file, local_file};
 use super::super::state::WriteOperationState;
 use super::super::transfer::left_in_source::LeftInSource;
@@ -127,7 +133,7 @@ struct Sweep<'s> {
 }
 
 /// Deletes `sources` as far as compress `packed_by` vouches for them, and
-/// reports what stayed on the completion event. With no record of that compress
+/// reports what stayed on the completion event. Answers what went. With no record of that compress
 /// (the app restarted since), everything stays.
 #[allow(
     clippy::too_many_arguments,
@@ -141,7 +147,7 @@ pub(super) async fn delete_packed_originals(
     state: &Arc<WriteOperationState>,
     sources: &[AppPathBuf],
     packed_by: &str,
-) -> Result<(), WriteOperationError> {
+) -> Result<OriginalsGone, WriteOperationError> {
     super::super::mount_boundary::refuse_deleting_a_volume_mount(&**volume, sources, state).await?;
     let packed = state
         .scope()
@@ -151,7 +157,13 @@ pub(super) async fn delete_packed_originals(
         .filter(|packed| packed.was_read_from(&**volume));
     let mut left = LeftInSource::default();
     let mut tally = (0, 0);
-    if let Some(packed) = &packed {
+    let archive_in_place = match &packed {
+        Some(packed) => archive_in_place(state, packed)
+            .await
+            .map_err(|stop| ended_early(events, operation_id, 0, stop))?,
+        None => false,
+    };
+    if let Some(packed) = packed.as_ref().filter(|_| archive_in_place) {
         let (files_total, bytes_total) = packed.totals();
         let sweep = Sweep {
             volume,
@@ -186,11 +198,16 @@ pub(super) async fn delete_packed_originals(
     } else {
         log::warn!(
             target: "delete",
-            "op={operation_id}: no record of what compress {packed_by} packed, so all {} originals stay",
-            sources.len()
+            "op={operation_id}: all {} originals of compress {packed_by} stay: {}",
+            sources.len(),
+            if packed.is_some() { "its archive isn't there as it was made" } else { "no record of what it packed" }
         );
         for source in sources {
-            left.note_packed(leftover_folder_name(source, false), 0, 0, 1);
+            let was_folder = packed.as_ref().is_some_and(|packed| packed.walked(source));
+            left.note_packed(leftover_folder_name(source, was_folder), 0, 0, 1);
+        }
+        if packed.is_some() {
+            left.note_archive_unconfirmed();
         }
     }
     state.scope().stores().packed_originals().release(packed_by);
@@ -209,7 +226,52 @@ pub(super) async fn delete_packed_originals(
         already_gone: None,
         attribute_skips: None,
     });
-    Ok(())
+    Ok(OriginalsGone {
+        files: tally.0,
+        bytes: tally.1,
+    })
+}
+
+/// Whether the archive `packed` went into is still there as it was made. A share that
+/// dropped is waited for, like the originals' own; anything else that leaves doubt is a no.
+async fn archive_in_place(state: &Arc<WriteOperationState>, packed: &PackedOriginals) -> Result<bool, SweepStop> {
+    let Some((made, volume)) = packed.made_on(state) else {
+        return Ok(false);
+    };
+    through_outages(state, &[&volume], || async {
+        match made.is_in_place_on(&*volume).await {
+            Ok(in_place) => Ok(in_place),
+            Err(error) if error.transport_fault().is_some() || matches!(error, VolumeError::Cancelled(_)) => {
+                Err(SweepStop::at(&made.path, error))
+            }
+            Err(error) => {
+                log::warn!(target: "delete", "the archive didn't answer: {}", LogError(&error));
+                Ok(false)
+            }
+        }
+    })
+    .await
+}
+
+/// The typed error a stopped delete ends with, a cancel announced.
+fn ended_early(
+    events: &dyn OperationEventSink,
+    operation_id: &str,
+    files_processed: usize,
+    stop: SweepStop,
+) -> WriteOperationError {
+    if !stop.locked && matches!(stop.error, VolumeError::Cancelled(_)) {
+        events.emit_cancelled(WriteCancelledEvent {
+            operation_id: operation_id.to_string(),
+            operation_type: WriteOperationType::Delete,
+            files_processed,
+            rollback: CancelRollback::none(),
+        });
+        return WriteOperationError::Cancelled {
+            message: "Operation cancelled by user".into(),
+        };
+    }
+    stop.into_error()
 }
 
 /// One folder the sweep is inside.
@@ -587,17 +649,6 @@ impl Sweep<'_> {
     /// record first (the `write-error` reads it) and a cancel announced.
     fn end_on(&self, stop: SweepStop) -> WriteOperationError {
         self.report(None);
-        if !stop.locked && matches!(stop.error, VolumeError::Cancelled(_)) {
-            self.events.emit_cancelled(WriteCancelledEvent {
-                operation_id: self.operation_id.to_string(),
-                operation_type: WriteOperationType::Delete,
-                files_processed: self.done_so_far().0,
-                rollback: CancelRollback::none(),
-            });
-            return WriteOperationError::Cancelled {
-                message: "Operation cancelled by user".into(),
-            };
-        }
-        stop.into_error()
+        ended_early(self.events, self.operation_id, self.done_so_far().0, stop)
     }
 }

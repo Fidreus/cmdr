@@ -791,7 +791,9 @@ Undoing a compress deletes the archive permanently, so it's a copy's rule times 
 folder, delete the folder, undo the compress, and the only copy was gone (#2185). The archive's inverse is
 `RemoveArchiveIfOriginalsStay`: after the archive verifies against its snapshot, `PackedOriginals::stay`
 (`src/rollback/originals.rs`) stats every original the operation packed, and the archive goes only when each one is
-there, unchanged. "Move into the archive" (#2075) relies on this.
+there, unchanged. After "Move into the archive" the originals are gone on purpose, so the undo keeps the archive and the
+history names one that's gone; undoing their trash first makes it possible again. The delete of those originals looks
+for the archive in turn (`crates/cmdr-operations/src/delete/DETAILS.md` § "Originals a compress packed").
 
 - **What was packed is recorded at compress time**: one `operation_originals` row per plan entry (schema v8), folders
   included, plus `operations.originals_total`. `cmdr-operations`' `record_packed_originals` writes them once the plan is

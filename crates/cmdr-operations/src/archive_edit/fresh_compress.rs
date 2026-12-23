@@ -14,7 +14,7 @@ use cmdr_archive::mutator::{MutationHooks, MutationProgress};
 use super::super::OperationEventSink;
 use super::super::Operations;
 use super::super::manager::{ManagedTaskGuard, OperationDescriptor, OperationSummaryText};
-use super::super::packed_originals::{PackedOriginals, stamp_source_archive};
+use super::super::packed_originals::{Look, MadeArchive, PackedOriginals, look_at_source_archive};
 use super::super::scratch_dir::ScratchDir;
 use super::super::state::{WriteOperationState, WriteSettledGuard};
 use super::super::summary::volume_items_at;
@@ -147,12 +147,7 @@ pub(super) async fn start(
             .leaving_out(os_junk)
             .answering(answers)
             .leaving_out_protected()
-            .recording_originals(
-                settings
-                    .remember_originals_on
-                    .is_some()
-                    .then(|| PackedOriginals::starting_on(&*source_volume, os_junk)),
-            ),
+            .remembering_originals(settings.remember_originals_on.is_some()),
     );
     let mut lanes = vec![source_volume.lane_key(), dest_lane];
     lanes.dedup();
@@ -260,10 +255,10 @@ pub(super) async fn start(
                 Err(EditError::Cancelled) => ExecutionStatus::Canceled,
                 Err(EditError::Op(_)) => ExecutionStatus::Failed,
             };
-            if outcome.is_ok() {
-                super::super::packed_originals::keep_record(&state, op_id.as_str());
-            }
-            let skipped = outcome.as_ref().map_or(0, |count| *count);
+            let (skipped, packed, outcome) = match outcome {
+                Ok(Ran { skipped, packed }) => (skipped, packed, Ok(())),
+                Err(ended) => (0, None, Err(ended)),
+            };
             let final_progress = hooks.latest_progress();
             if execution_status == ExecutionStatus::Done {
                 // Split by the app path: Windows' `Path` read a POSIX server's `a\\b.zip` as
@@ -284,6 +279,11 @@ pub(super) async fn start(
                         .await;
                 }
                 let meta = dest_volume.get_metadata(archive_app).await.ok();
+                // Before the terminal event, which starts the delete that asks for it.
+                if let Some(mut packed) = packed {
+                    packed.went_into(MadeArchive::new(&parent_volume_id, archive_app, meta.as_ref()));
+                    state.scope().stores().packed_originals().keep(op_id.as_str(), packed);
+                }
                 super::super::journal::record_compress_archive(
                     state.scope(),
                     &parent_volume_id,
@@ -312,7 +312,7 @@ pub(super) async fn start(
                 events.as_ref(),
                 op_id.as_str(),
                 WriteOperationType::Compress,
-                outcome.map(|_| ()),
+                outcome,
                 skipped,
                 EditLeftovers::of(&state, &parent_volume_id, None),
                 &final_progress,
@@ -344,9 +344,11 @@ async fn run(
     settings: CompressSettings,
     events: &dyn OperationEventSink,
     operation_id: &str,
-) -> Result<usize, EditError> {
+) -> Result<Ran, EditError> {
     let report_walk = |tick: PlanProgress<'_>| hooks.emit_scan_progress(tick, Some(tick.current_dir), false);
-    stamp_archive_holding_the_sources(&state, settings.remember_originals_on.as_deref(), &source_paths).await;
+    let read_from = crate::rt::wall_now();
+    let source_archive =
+        look_at_archive_holding_the_sources(&state, settings.remember_originals_on.as_deref(), &source_paths).await;
     let plan = plan_sources(
         &source_volume,
         &source_paths,
@@ -438,27 +440,46 @@ async fn run(
     } else {
         produce_via_spool(&plan, &target, &state, &hooks, &runs).await?;
     }
-    Ok(plan.skipped)
+    let packed = state.remembers_originals.then(|| {
+        PackedOriginals::of(
+            &*source_volume,
+            state.os_junk,
+            read_from,
+            source_archive,
+            plan.entries.iter().map(PlannedEntry::packed_original),
+        )
+    });
+    Ok(Ran {
+        skipped: plan.skipped,
+        packed,
+    })
+}
+
+/// How a compress that published its archive went.
+struct Ran {
+    /// Items the plan left out.
+    skipped: usize,
+    /// What it packed, when it will move its sources.
+    packed: Option<PackedOriginals>,
 }
 
 /// Sources INSIDE a zip change only when that zip does, so a compress that
-/// remembers its originals stamps the zip too, before its walk reads anything.
-async fn stamp_archive_holding_the_sources(
+/// remembers its originals looks at the zip too, before its walk reads anything.
+async fn look_at_archive_holding_the_sources(
     state: &WriteOperationState,
     source_volume_id: Option<&str>,
     source_paths: &[AppPathBuf],
-) {
-    let (Some(volume_id), Some(first)) = (source_volume_id, source_paths.first()) else {
-        return;
-    };
+) -> Option<(AppPathBuf, Option<Look>)> {
+    let (volume_id, first) = (source_volume_id?, source_paths.first()?);
     let volumes = state.scope().host().volumes();
-    if volumes.path_is_inside_archive(volume_id, first).await
-        && let Some((archive, _)) = archive_and_inner(first)
-        // Plain `get`: the `.zip` file itself is a plain file on its parent drive.
-        && let Some(parent) = volumes.get(volume_id)
-    {
-        stamp_source_archive(state, &*parent, archive).await;
+    if !volumes.path_is_inside_archive(volume_id, first).await {
+        return None;
     }
+    let (archive, _) = archive_and_inner(first)?;
+    // Plain `get`: the `.zip` file itself is a plain file on its parent drive.
+    let parent = volumes.get(volume_id)?;
+    let look = look_at_source_archive(state, &*parent, &archive).await;
+    Some((archive, look))
 }
 
 /// Generates the archive straight into a tracked stage on the destination,

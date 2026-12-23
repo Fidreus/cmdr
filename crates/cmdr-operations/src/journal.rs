@@ -106,10 +106,10 @@ pub(super) fn mtime_secs(meta: &Metadata) -> Option<i64> {
 mod split;
 use split::{journal_split, journal_split_app};
 
-/// What a compress packed, for its undo.
+/// What a compress packed, for its undo, and what the delete of it took.
 #[path = "journal_originals.rs"]
 mod originals;
-pub(super) use originals::{PackedOriginal, record_packed_originals};
+pub(super) use originals::{OriginalsGone, finalize_op_counting, record_packed_originals};
 
 /// Open a local-FS managed op in the journal (header only; the schema opens it
 /// `not_rollbackable` until finalize computes eligibility). `item_count` is the

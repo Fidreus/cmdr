@@ -374,6 +374,10 @@ pub struct AppearedDuringMove {
     /// changed (a phone that reports no dates). Only the delete of a compress's
     /// originals counts these; a move leaves it 0.
     pub unproven_count: u32,
+    /// Only the delete of a compress's originals sets it: the archive they went into wasn't
+    /// found as that compress made it (deleted, replaced, or its drive gone), so every one of
+    /// them stayed.
+    pub archive_unconfirmed: bool,
     /// The name (not the path) of the source folder holding them, for the
     /// sentence: a folder source's own name, a file source's parent's. When
     /// several sources kept something, the first one's.

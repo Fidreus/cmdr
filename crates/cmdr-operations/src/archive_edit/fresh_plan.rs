@@ -7,7 +7,6 @@ use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
 
 use super::super::OperationEventSink;
-use super::super::journal::PackedOriginal;
 use super::super::state::WriteOperationState;
 use super::super::transfer::volume_outage::OutageAnnounce;
 use super::super::transfer_tree::TreeOrder;
@@ -19,7 +18,7 @@ use super::edit_error::EditError;
 use super::fresh_zip::{FreshZipEntry, FreshZipSource, RemoteZipFeeder, remote_source_bridge};
 use super::outage_wait::read_through_outages;
 use super::routing::app_entry_name_text;
-use crate::packed_originals::{note_walked_folder, stamp_planned_file};
+use crate::packed_originals::{Look, PackedOriginal, look_at_planned_file};
 use crate::transfer::volume::failed_path_text;
 use crate::wire_paths::os_key_under;
 use cmdr_fs::entry::FileEntry;
@@ -56,8 +55,11 @@ pub(super) struct FreshPlan {
 pub(super) struct PlannedEntry {
     pub(super) name: String,
     /// What it packs, on the plan's source volume: the original an undo looks for before
-    /// it deletes the archive.
+    /// it deletes the archive, and the one a moving compress removes.
     pub(super) original: AppPathBuf,
+    /// How that original looked before its bytes were read; `None` for a folder, and for
+    /// every entry of a compress that leaves its sources alone.
+    pub(super) look: Option<Box<Look>>,
     pub(super) source: PlannedSource,
     pub(super) size: u64,
     pub(super) is_directory: bool,
@@ -66,15 +68,16 @@ pub(super) struct PlannedEntry {
 }
 
 impl PlannedEntry {
-    /// The entry as the journal keeps it for the undo: the original's place, size, and
-    /// date, all as the plan read them. So an original that changes while it's being
-    /// packed differs from its record, and the undo keeps the archive.
+    /// The entry's original, all as the plan read it: what the undo's journal and the
+    /// delete of a moving compress's sources are both made from. So an original that
+    /// changes while it's being packed differs from either record, and stays.
     pub(super) fn packed_original(&self) -> PackedOriginal<'_> {
         PackedOriginal {
             path: &self.original,
             is_directory: self.is_directory,
             size: self.size,
             modified: self.modified,
+            look: self.look.as_deref(),
         }
     }
 }
@@ -248,6 +251,7 @@ async fn plan_sources_with_context(
                 entries.push(PlannedEntry {
                     name: format!("{}/", inner.trim_end_matches('/')),
                     original: path.clone(),
+                    look: None,
                     // A local folder is its entry's source only for its xattrs,
                     // which the producer writes as a sidecar; no bytes.
                     source: local_file.map_or_else(|| PlannedSource::Bytes(Vec::new()), PlannedSource::Local),
@@ -263,7 +267,6 @@ async fn plan_sources_with_context(
                         source.list_directory(&path, None)
                     })
                     .await?;
-                note_walked_folder(state, &path);
                 dirs += 1;
                 report(on_progress, files, dirs, source_bytes, &path);
                 // An OS junk file the person asked to leave out never enters
@@ -311,7 +314,7 @@ async fn plan_sources_with_context(
                     })
                 })?;
                 source_bytes = source_bytes.saturating_add(size);
-                stamp_planned_file(state, &**source, &path, &meta).await;
+                let look = look_at_planned_file(state, &**source, &path, &meta).await;
                 let entry_source = match local_file {
                     Some(file) => PlannedSource::Local(file),
                     None => PlannedSource::Remote(path.clone()),
@@ -319,6 +322,7 @@ async fn plan_sources_with_context(
                 entries.push(PlannedEntry {
                     name: inner,
                     original: path.clone(),
+                    look,
                     source: entry_source,
                     size,
                     is_directory: false,

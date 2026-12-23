@@ -1947,7 +1947,7 @@
   },
   "fileOperations.compressMove.keptNotConfirmed": "The originals stayed where they were: Cmdr couldn’t confirm the archive is safely on the disk.",
   "@fileOperations.compressMove.keptNotConfirmed": {
-    "description": "Warning toast after a compress the user asked to \"Move into the archive\". The archive was written, but the disk didn't confirm it is durably saved (it might not survive a power loss or an unplugged drive), so Cmdr removed none of the originals."
+    "description": "Warning toast after a compress the user asked to \"Move into the archive\". Cmdr removed none of the originals, because it couldn't be sure the archive holding their copies is there: it was deleted, moved, or changed while Cmdr was asking about the originals (for example, the user undid the compress), its drive is gone, or the disk didn't confirm it is durably saved."
   },
   "fileOperations.backgroundStart.background": "Background",
   "@fileOperations.backgroundStart.background": {

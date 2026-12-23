@@ -25,19 +25,19 @@ use crate::types::{
     WriteProgressEvent, WriteSettledEvent, WriteSourceItemDoneEvent,
 };
 
-const WAIT: Duration = Duration::from_secs(5);
-const LOCAL: &str = "root";
-const REMOTE: &str = "test-server";
+pub(super) const WAIT: Duration = Duration::from_secs(5);
+pub(super) const LOCAL: &str = "root";
+pub(super) const REMOTE: &str = "test-server";
 
 /// Collects every event, and runs `act` once, on the first progress of `phase`.
-struct ActOn {
-    inner: CollectorEventSink,
+pub(super) struct ActOn {
+    pub(super) inner: CollectorEventSink,
     phase: WriteOperationPhase,
     act: Mutex<Option<Box<dyn FnOnce() + Send>>>,
 }
 
 impl ActOn {
-    fn new(phase: WriteOperationPhase, act: impl FnOnce() + Send + 'static) -> Arc<Self> {
+    pub(super) fn new(phase: WriteOperationPhase, act: impl FnOnce() + Send + 'static) -> Arc<Self> {
         Arc::new(Self {
             inner: CollectorEventSink::new(),
             phase,
@@ -45,11 +45,11 @@ impl ActOn {
         })
     }
 
-    fn quiet() -> Arc<Self> {
+    pub(super) fn quiet() -> Arc<Self> {
         Self::new(WriteOperationPhase::Compressing, || {})
     }
 
-    async fn ended(&self) {
+    pub(super) async fn ended(&self) {
         wait_until_async(WAIT, "a terminal event", || {
             !self.inner.complete.lock_ignore_poison().is_empty()
                 || !self.inner.errors.lock_ignore_poison().is_empty()
@@ -58,7 +58,7 @@ impl ActOn {
         .await;
     }
 
-    async fn completed(&self) -> WriteCompleteEvent {
+    pub(super) async fn completed(&self) -> WriteCompleteEvent {
         self.ended().await;
         let complete = self.inner.complete.lock_ignore_poison();
         complete
@@ -111,14 +111,17 @@ impl OperationEventSink for ActOn {
 
 /// One engine with the local disk as `root`, and a scratch folder for the
 /// archive and the local sources.
-struct Cell {
-    engine: TestOperations,
+pub(super) struct Cell {
+    pub(super) engine: TestOperations,
     tmp: tempfile::TempDir,
 }
 
 impl Cell {
-    fn new() -> Self {
-        let engine = TestOperations::new();
+    pub(super) fn new() -> Self {
+        Self::on(TestOperations::new())
+    }
+
+    pub(super) fn on(engine: TestOperations) -> Self {
         engine.register_local_root();
         Self {
             engine,
@@ -126,13 +129,13 @@ impl Cell {
         }
     }
 
-    fn local(&self, rel: &str) -> PathBuf {
+    pub(super) fn local(&self, rel: &str) -> PathBuf {
         rel.split('/')
             .fold(self.tmp.path().to_path_buf(), |path, name| path.join(name))
     }
 
     /// Writes `rel` with `bytes`, last saved an hour ago.
-    fn write(&self, rel: &str, bytes: &[u8]) -> PathBuf {
+    pub(super) fn write(&self, rel: &str, bytes: &[u8]) -> PathBuf {
         let path = self.local(rel);
         std::fs::create_dir_all(path.parent().expect("a parent")).expect("mkdir");
         std::fs::write(&path, bytes).expect("write");
@@ -141,7 +144,7 @@ impl Cell {
     }
 
     /// Registers an in-memory server holding `files`, each last saved an hour ago.
-    async fn server(&self, files: &[(&str, &[u8])]) -> Arc<InMemoryVolume> {
+    pub(super) async fn server(&self, files: &[(&str, &[u8])]) -> Arc<InMemoryVolume> {
         let server = Arc::new(InMemoryVolume::new("Testnas").with_lane_key("test-server-lane"));
         server.create_directory(app_path!("/docs")).await.expect("mkdir");
         server.create_directory(app_path!("/docs/sub")).await.expect("mkdir");
@@ -155,7 +158,7 @@ impl Cell {
         server
     }
 
-    async fn compress(&self, volume: &str, sources: &[AppPathBuf], events: &Arc<ActOn>) -> String {
+    pub(super) async fn compress(&self, volume: &str, sources: &[AppPathBuf], events: &Arc<ActOn>) -> String {
         let started = self
             .engine
             .start_volume_compress(
@@ -179,7 +182,13 @@ impl Cell {
         started.operation_id
     }
 
-    async fn start_delete(&self, volume: &str, sources: &[AppPathBuf], packed_by: &str, events: &Arc<ActOn>) -> String {
+    pub(super) async fn start_delete(
+        &self,
+        volume: &str,
+        sources: &[AppPathBuf],
+        packed_by: &str,
+        events: &Arc<ActOn>,
+    ) -> String {
         self.engine
             .delete_files_start(
                 Arc::clone(events) as Arc<dyn OperationEventSink>,
@@ -198,18 +207,18 @@ impl Cell {
             .operation_id
     }
 
-    async fn delete(&self, volume: &str, sources: &[AppPathBuf], packed_by: &str) -> WriteCompleteEvent {
+    pub(super) async fn delete(&self, volume: &str, sources: &[AppPathBuf], packed_by: &str) -> WriteCompleteEvent {
         let events = ActOn::quiet();
         self.start_delete(volume, sources, packed_by, &events).await;
         events.completed().await
     }
 }
 
-fn posix(path: &str) -> AppPathBuf {
+pub(super) fn posix(path: &str) -> AppPathBuf {
     AppPathBuf::parse(path, app_path::PathFlavor::Posix).expect("a plain path")
 }
 
-fn an_hour_ago() -> SystemTime {
+pub(super) fn an_hour_ago() -> SystemTime {
     SystemTime::now() - Duration::from_secs(3600)
 }
 
@@ -217,7 +226,7 @@ fn unix(at: SystemTime) -> u64 {
     at.duration_since(UNIX_EPOCH).expect("after 1970").as_secs()
 }
 
-fn set_modified(path: &Path, at: SystemTime) {
+pub(super) fn set_modified(path: &Path, at: SystemTime) {
     std::fs::OpenOptions::new()
         .write(true)
         .open(path)
@@ -227,7 +236,7 @@ fn set_modified(path: &Path, at: SystemTime) {
 }
 
 /// (appeared, changed, unproven)
-fn counts(left: Option<AppearedDuringMove>) -> (u32, u32, u32) {
+pub(super) fn counts(left: Option<AppearedDuringMove>) -> (u32, u32, u32) {
     left.map_or((0, 0, 0), |left| {
         (left.item_count, left.changed_count, left.unproven_count)
     })

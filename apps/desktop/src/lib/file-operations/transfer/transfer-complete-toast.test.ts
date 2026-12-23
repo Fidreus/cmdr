@@ -421,7 +421,14 @@ describe('composeTransferCompleteToast', () => {
           filesSkipped: 0,
           fileCount: 0,
           folderCount: 1,
-          appearedDuringMove: { itemCount: 2, changedCount: 0, unprovenCount: 0, folderName: 'Work', folderCount: 1 },
+          appearedDuringMove: {
+            itemCount: 2,
+            changedCount: 0,
+            unprovenCount: 0,
+            archiveUnconfirmed: false,
+            folderName: 'Work',
+            folderCount: 1,
+          },
         }),
       ).toBe('Moved 1 folder. 2 items appeared in Work during the move and stay there.')
     })
@@ -434,7 +441,14 @@ describe('composeTransferCompleteToast', () => {
           filesSkipped: 0,
           fileCount: 0,
           folderCount: 1,
-          appearedDuringMove: { itemCount: 1, changedCount: 0, unprovenCount: 0, folderName: 'Work', folderCount: 1 },
+          appearedDuringMove: {
+            itemCount: 1,
+            changedCount: 0,
+            unprovenCount: 0,
+            archiveUnconfirmed: false,
+            folderName: 'Work',
+            folderCount: 1,
+          },
         }),
       ).toBe('Moved 1 folder. 1 item appeared in Work during the move and stays there.')
     })
@@ -447,7 +461,14 @@ describe('composeTransferCompleteToast', () => {
           filesSkipped: 0,
           fileCount: 0,
           folderCount: 3,
-          appearedDuringMove: { itemCount: 5, changedCount: 0, unprovenCount: 0, folderName: 'Work', folderCount: 2 },
+          appearedDuringMove: {
+            itemCount: 5,
+            changedCount: 0,
+            unprovenCount: 0,
+            archiveUnconfirmed: false,
+            folderName: 'Work',
+            folderCount: 2,
+          },
         }),
       ).toBe('Moved 3 folders. 5 items appeared in Work and other source folders during the move and stay there.')
     })
@@ -462,7 +483,14 @@ describe('composeTransferCompleteToast', () => {
           filesSkipped: 0,
           fileCount: 0,
           folderCount: 1,
-          appearedDuringMove: { itemCount: 0, changedCount: 2, unprovenCount: 0, folderName: 'Work', folderCount: 1 },
+          appearedDuringMove: {
+            itemCount: 0,
+            changedCount: 2,
+            unprovenCount: 0,
+            archiveUnconfirmed: false,
+            folderName: 'Work',
+            folderCount: 1,
+          },
         }),
       ).toBe('Moved 1 folder. 2 items changed during the move and stay in Work.')
     })
@@ -475,7 +503,14 @@ describe('composeTransferCompleteToast', () => {
           filesSkipped: 0,
           fileCount: 0,
           folderCount: 3,
-          appearedDuringMove: { itemCount: 1, changedCount: 1, unprovenCount: 0, folderName: 'Work', folderCount: 2 },
+          appearedDuringMove: {
+            itemCount: 1,
+            changedCount: 1,
+            unprovenCount: 0,
+            archiveUnconfirmed: false,
+            folderName: 'Work',
+            folderCount: 2,
+          },
         }),
       ).toBe(
         'Moved 3 folders. 1 item appeared in Work and other source folders during the move and stays there. ' +
@@ -558,7 +593,14 @@ describe('the note about metadata the destination couldn’t keep', () => {
         filesSkipped: 0,
         fileCount: 0,
         folderCount: 1,
-        appearedDuringMove: { itemCount: 1, changedCount: 0, unprovenCount: 0, folderName: 'Work', folderCount: 1 },
+        appearedDuringMove: {
+          itemCount: 1,
+          changedCount: 0,
+          unprovenCount: 0,
+          archiveUnconfirmed: false,
+          folderName: 'Work',
+          folderCount: 1,
+        },
         metadataLeftBehind: { classes: [{ class: 'folderDates', itemCount: 1 }] },
       }),
     ).toBe(
@@ -788,7 +830,14 @@ describe('a Change attributes run', () => {
 })
 
 describe('a "Move into the archive" delete that kept originals', () => {
-  const kept = { itemCount: 0, changedCount: 0, unprovenCount: 0, folderName: 'Work', folderCount: 1 }
+  const kept = {
+    itemCount: 0,
+    changedCount: 0,
+    unprovenCount: 0,
+    archiveUnconfirmed: false,
+    folderName: 'Work',
+    folderCount: 1,
+  }
   const quiet = { keptOpen: false, doneToasts: true }
 
   it('says what stayed and why in a toast of its own, beside the count', () => {
@@ -819,6 +868,22 @@ describe('a "Move into the archive" delete that kept originals', () => {
     )
     expect(plan.message).toBeNull()
     expect(plan.kept).toBe('1 item stays in Work: Cmdr couldn’t tell whether it changed during the move.')
+  })
+
+  it('says the archive is why when it wasn’t found as it was made', () => {
+    const plan = planCompletionToasts(
+      {
+        operationType: 'delete',
+        filesProcessed: 0,
+        filesSkipped: 0,
+        appearedDuringMove: { ...kept, unprovenCount: 2, archiveUnconfirmed: true },
+      },
+      quiet,
+    )
+    expect(plan.message).toBeNull()
+    expect(plan.kept).toBe(
+      'The originals stayed where they were: Cmdr couldn’t confirm the archive is safely on the disk.',
+    )
   })
 
   it('still says it over a kept-open done state and with done toasts off', () => {

@@ -2,10 +2,16 @@
 //! follows it ("Move into the archive") takes only originals that are still what
 //! went into the archive.
 //!
-//! The compress's planning walk stamps every file it plans BEFORE its bytes are
-//! read ([`PackedOriginals`]), and the stamps wait on the engine under the
-//! compress's operation id ([`PackedOriginalsStore`]) until the delete names it
+//! The compress's planning walk captures each original once, BEFORE its bytes are
+//! read ([`PackedOriginal`]). The journal keeps its place, size, and date for the
+//! undo (`journal_originals.rs`), and a moving compress keeps how each file looked
+//! too ([`PackedOriginals`]), on the engine under the compress's operation id
+//! ([`PackedOriginalsStore`]), until the delete names it
 //! (`WriteOperationConfig::packed_by`, `delete/packed_sweep.rs`).
+//!
+//! ❗ The undo removes the archive and the delete removes the originals, in either
+//! order: the undo looks for the originals first, the delete for the archive
+//! ([`MadeArchive`]). ❌ Neither may go without looking.
 //!
 //! ❗ Stricter than a move's `SourceStamp` (`transfer/volume/source_sweep.rs`),
 //! where a field no backend reports drops out of the comparison: here a file
@@ -22,7 +28,7 @@ use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::{FileEntry, ListedNode};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::os_junk_files::OsJunkFiles;
-use cmdr_fs::volume::{LaneKey, Volume};
+use cmdr_fs::volume::{LaneKey, Volume, VolumeError};
 
 use super::ledger::{NodeId, WrittenIdentity};
 use super::state::WriteOperationState;
@@ -39,7 +45,7 @@ const FINE_SETTLE: Duration = Duration::from_millis(100);
 
 /// What a local file's `lstat` says, everything a save moves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct LocalStamp {
+pub(crate) struct LocalStamp {
     size: u64,
     modified: Option<SystemTime>,
     node: Option<NodeId>,
@@ -54,7 +60,7 @@ struct LocalStamp {
 /// How a file looked, by the most exact answer its volume has: an `lstat` on a
 /// local disk, else its listing row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Look {
+pub(crate) enum Look {
     Local(LocalStamp),
     Listed {
         size: Option<u64>,
@@ -126,6 +132,51 @@ impl Look {
     }
 }
 
+/// One thing a compress packs, as its planning walk saw it. The one capture both the
+/// undo's journal and the delete's [`PackedOriginals`] are made from.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct PackedOriginal<'a> {
+    pub path: &'a AppPath,
+    pub is_directory: bool,
+    pub size: u64,
+    /// Whole seconds, off the listing.
+    pub modified: Option<SystemTime>,
+    /// A file's exact look, when the compress will move its sources and it could be read.
+    pub look: Option<&'a Look>,
+}
+
+/// The archive a compress made, as it was once published.
+#[derive(Debug, Clone)]
+pub(crate) struct MadeArchive {
+    volume_id: String,
+    pub(crate) path: AppPathBuf,
+    /// Its size and date (whole seconds); `None` when it couldn't be read back, so
+    /// nothing can say it's still there.
+    snapshot: Option<(u64, Option<u64>)>,
+}
+
+impl MadeArchive {
+    pub(crate) fn new(volume_id: &str, path: &AppPath, entry: Option<&FileEntry>) -> Self {
+        Self {
+            volume_id: volume_id.to_string(),
+            path: path.to_owned(),
+            snapshot: entry.and_then(|entry| Some((entry.size?, entry.modified_at))),
+        }
+    }
+
+    /// Whether it's there now, as it was made. An `Err` is a volume that couldn't say.
+    pub(crate) async fn is_in_place_on(&self, volume: &dyn Volume) -> Result<bool, VolumeError> {
+        match volume.get_metadata(&self.path).await {
+            Ok(now) => Ok(!now.is_directory
+                && self
+                    .snapshot
+                    .is_some_and(|(size, modified_at)| now.size == Some(size) && now.modified_at == modified_at)),
+            Err(VolumeError::NotFound(_)) => Ok(false),
+            Err(error) => Err(error),
+        }
+    }
+}
+
 /// How one file looked when the compress planned it.
 #[derive(Debug, Clone, Copy)]
 struct Stamp {
@@ -166,7 +217,8 @@ pub(crate) enum Verdict {
     Gone,
 }
 
-/// Everything one compress packed, as it looked before its bytes were read.
+/// Everything one compress packed, as it looked before its bytes were read, and the
+/// archive it went into.
 pub(crate) struct PackedOriginals {
     /// The device it read from: a delete on another one that happens to use the
     /// same paths (two phones) is vouched for by nothing here.
@@ -176,36 +228,59 @@ pub(crate) struct PackedOriginals {
     folders: HashSet<AppPathBuf>,
     /// For sources INSIDE a zip: that zip, as it was before the walk. Its entries
     /// change only when the zip does, so it answers for all of them.
-    archive: Option<(AppPathBuf, Option<Stamp>)>,
+    source_archive: Option<(AppPathBuf, Option<Stamp>)>,
     /// What the compress left out: a folder holding nothing else goes with it.
     os_junk: OsJunkFiles,
-    /// When the walk began, by this computer's clock: before every stamp.
-    read_from: SystemTime,
+    /// Where the packed copies are: the originals go only while it's still there. `None`
+    /// until it's published.
+    made: Option<MadeArchive>,
 }
 
 impl PackedOriginals {
-    /// An empty record for a compress about to walk `source`.
-    pub(crate) fn starting_on(source: &dyn Volume, os_junk: OsJunkFiles) -> Self {
+    /// `originals` as the plan captured them from `source`. `read_from`: this computer's
+    /// clock when the walk began, before every look.
+    pub(crate) fn of<'a>(
+        source: &dyn Volume,
+        os_junk: OsJunkFiles,
+        read_from: SystemTime,
+        source_archive: Option<(AppPathBuf, Option<Look>)>,
+        originals: impl Iterator<Item = PackedOriginal<'a>>,
+    ) -> Self {
+        let stamp = |look: Look| Stamp::new(look, read_from);
+        let mut files = HashMap::new();
+        let mut folders = HashSet::new();
+        for original in originals {
+            if original.is_directory {
+                folders.insert(original.path.to_owned());
+            } else {
+                files.insert(
+                    original.path.to_owned(),
+                    (original.look.copied().map(stamp), original.size),
+                );
+            }
+        }
         Self {
             lane: source.lane_key(),
-            files: HashMap::new(),
-            folders: HashSet::new(),
-            archive: None,
+            files,
+            folders,
+            source_archive: source_archive.map(|(archive, look)| (archive, look.map(stamp))),
             os_junk,
-            read_from: crate::rt::wall_now(),
+            made: None,
         }
     }
 
-    /// Records a file the plan packs, from what [`look_at`] saw of it.
-    fn note_file(&mut self, file: AppPathBuf, look: Option<Look>, size: u64) {
-        let stamp = look.map(|look| Stamp::new(look, self.read_from));
-        self.files.insert(file, (stamp, size));
+    /// Records the archive all of it went into, once published.
+    pub(crate) fn went_into(&mut self, made: MadeArchive) {
+        self.made = Some(made);
     }
 
-    /// Records the zip the sources are inside, `None` for one that couldn't be read.
-    fn note_archive(&mut self, archive: AppPathBuf, look: Option<Look>) {
-        let stamp = look.map(|look| Stamp::new(look, self.read_from));
-        self.archive = Some((archive, stamp));
+    /// The archive it all went into, and the volume that's on: `None` when nothing can say
+    /// it's still there, so nothing may go.
+    pub(crate) fn made_on(&self, state: &WriteOperationState) -> Option<(&MadeArchive, Arc<dyn Volume>)> {
+        let made = self.made.as_ref()?;
+        // Plain `get`: an archive is a plain file on its drive.
+        let volume = state.scope().host().volumes().get(&made.volume_id)?;
+        Some((made, volume))
     }
 
     pub(crate) fn was_read_from(&self, volume: &dyn Volume) -> bool {
@@ -238,7 +313,7 @@ impl PackedOriginals {
     /// Whether the zip at `archive` is still the one the sources were read from.
     /// Blocking when `volume` is local.
     fn judge_archive(&self, archive: &AppPath, now: &Look) -> Verdict {
-        match &self.archive {
+        match &self.source_archive {
             Some((packed, Some(stamp))) if &**packed == archive => stamp.judge(now),
             _ => Verdict::Unproven,
         }
@@ -269,32 +344,28 @@ pub(crate) fn local_file(volume: &dyn Volume, path: &AppPath) -> Option<PathBuf>
     os_key_under(&volume.local_path()?, path)
 }
 
-/// Stamps `file`, which the plan is about to pack, when this compress keeps a record.
-pub(crate) async fn stamp_planned_file(
+/// How `file` looks as the plan is about to pack it, `None` when this compress won't move
+/// its sources (or nothing could be read).
+pub(crate) async fn look_at_planned_file(
     state: &WriteOperationState,
     volume: &dyn Volume,
     file: &AppPath,
     listed: &FileEntry,
-) {
-    if !keeps_a_record(state) {
-        return;
+) -> Option<Box<Look>> {
+    if !state.remembers_originals {
+        return None;
     }
-    let look = look_at(state, volume, file, listed).await;
-    // The plan refuses a file of unknown size, and this only feeds a progress total.
-    let size = listed.size.unwrap_or(0);
-    note(state, |record| record.note_file(file.to_owned(), look, size));
+    look_at(state, volume, file, listed).await.map(Box::new)
 }
 
-/// Stamps the zip at `archive` on `parent`, for sources inside it, before the walk.
-pub(crate) async fn stamp_source_archive(state: &WriteOperationState, parent: &dyn Volume, archive: AppPathBuf) {
-    if !keeps_a_record(state) {
-        return;
-    }
-    let look = match parent.get_metadata(&archive).await {
-        Ok(entry) => look_at(state, parent, &archive, &entry).await,
-        Err(_) => None,
-    };
-    note(state, |record| record.note_archive(archive, look));
+/// How the zip at `archive` on `parent` looks, for sources inside it, before the walk.
+pub(crate) async fn look_at_source_archive(
+    state: &WriteOperationState,
+    parent: &dyn Volume,
+    archive: &AppPath,
+) -> Option<Look> {
+    let entry = parent.get_metadata(archive).await.ok()?;
+    look_at(state, parent, archive, &entry).await
 }
 
 /// Judges the file at `path`, which `listed` describes: on a local disk by its
@@ -343,31 +414,6 @@ pub(crate) async fn judge_source_archive(
     match look_at(state, parent, archive, &entry).await {
         Some(now) => packed.judge_archive(archive, &now),
         None => Verdict::Unproven,
-    }
-}
-
-/// Runs `note` on this operation's record, if it keeps one.
-fn note(state: &WriteOperationState, note: impl FnOnce(&mut PackedOriginals)) {
-    if let Some(record) = state.packed_originals.lock_ignore_poison().as_mut() {
-        note(record);
-    }
-}
-
-fn keeps_a_record(state: &WriteOperationState) -> bool {
-    state.packed_originals.lock_ignore_poison().is_some()
-}
-
-/// Records a folder the plan's walk listed, when this compress keeps a record.
-pub(crate) fn note_walked_folder(state: &WriteOperationState, folder: &AppPath) {
-    note(state, |record| {
-        record.folders.insert(folder.to_owned());
-    });
-}
-
-/// Hands a finished compress's record to the engine's store, for the delete to come.
-pub(crate) fn keep_record(state: &WriteOperationState, operation_id: &str) {
-    if let Some(record) = state.packed_originals.lock_ignore_poison().take() {
-        state.scope().stores().packed_originals().keep(operation_id, record);
     }
 }
 

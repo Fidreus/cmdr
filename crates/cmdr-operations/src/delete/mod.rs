@@ -77,6 +77,9 @@ mod refused_progress_tests;
 /// The volume delete's scan refuses a climbing row and deletes a `foo\..` file as one name.
 #[cfg(test)]
 mod listed_row_tests;
+/// The same delete beside the undo of its compress: the archive or the originals always stay.
+#[cfg(test)]
+mod packed_archive_tests;
 /// The delete of a compress's originals keeps what changed since it read them.
 #[cfg(test)]
 mod packed_sweep_tests;
