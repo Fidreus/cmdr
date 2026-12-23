@@ -643,9 +643,12 @@ shown and 0.9 ms hidden (p50, release build, Linux VM, 2026-12-23).
   owner asked not to hear about untracked files. A folder it can't read counts as a find.
 - **One file, or an item git doesn't track, answers as ever**: the index and the ignore rules settle those with no
   search.
-- **Gap: the config a git installation ships or keeps under its own prefix** (Homebrew's `/opt/homebrew/etc/gitconfig`,
-  which its `git config --system` writes) isn't read. gix finds it by running `git`, which on a Mac without Apple's
-  command line tools pops up their installer.
+- **A git in its own prefix keeps its system-wide settings there**: Homebrew's `git config --system` writes
+  `/opt/homebrew/etc/gitconfig`, and that git never reads `/etc/gitconfig`. `repo::system_config` finds the file by
+  looking in the known prefixes and hands it to gix in place of `/etc/gitconfig`, so every setting in it counts, not
+  only this one. ❌ Never turn on gix's `git_binary` permission for it: gix 0.91 knows Homebrew's layout, but takes the
+  first `git` on `PATH`, which for an app started from Finder is Apple's `/usr/bin/git`. It runs that one to ask, and on
+  a Mac without Apple's command line tools that pops up their installer (read in gix-path 0.14.2, 2026-12-23).
 
 **Decision**: Typed `VolumeError::FriendlyGit(FriendlyGitError)` variant **Why**: The portal volume's methods return
 `Result<_, VolumeError>` and the streaming pipeline calls `listing_error_from_volume_error` to compute the `ErrorPane`

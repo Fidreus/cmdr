@@ -130,7 +130,7 @@ impl Machine {
     /// `command` on this machine: its home folder and system settings, nobody else's.
     fn on_it(&self, mut command: Command) -> Command {
         command
-            .env("HOME", self.home(""))
+            .env("HOME", self.base.join("home"))
             .env("GIT_CONFIG_SYSTEM", self.base.join("system-config"))
             .env_remove("GIT_CONFIG_NOSYSTEM")
             .env_remove("GIT_CONFIG_GLOBAL")
@@ -255,4 +255,28 @@ fn the_systems_and_included_settings_count() {
     );
     machine.assert_hides(&[], "the worktree's own config");
     machine.clean_up();
+}
+
+/// Homebrew's git keeps the system-wide settings in its own prefix (`git config --system` writes
+/// them there) and never reads `/etc/gitconfig`.
+#[test]
+fn the_system_settings_of_a_git_in_its_own_prefix_count() {
+    let base = temp_dir("untracked_prefix", "homebrew");
+    let empty = base.join("no-git-here");
+    let prefix = base.join("prefix");
+    write(&empty.join("etc").join("gitconfig"), HIDE);
+    let find = || crate::repo::system_config_in_a_prefix(&[&empty, &prefix]);
+    assert_eq!(find(), None, "settings no git reads don't count");
+    write(&prefix.join("bin").join("git"), "");
+    assert_eq!(find(), None, "a git without system-wide settings");
+    write(&prefix.join("etc").join("gitconfig"), HIDE);
+    let config = find().expect("the prefix's settings");
+    assert_eq!(config, prefix.join("etc").join("gitconfig"));
+
+    let dir = repo("prefix");
+    let options = |options, trust| crate::repo::open_options(options, trust, Some(config.clone()));
+    let handle = gix::ThreadSafeRepository::discover_opts(&dir, Default::default(), options).expect("repo");
+    assert!(crate::untracked::hides_untracked_files(&handle.to_thread_local()));
+    cleanup(&dir);
+    cleanup(&base);
 }
