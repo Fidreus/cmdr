@@ -520,6 +520,21 @@ Two properties worth keeping:
   duplicate of `surface`: the parameter is a bare `string[]`, the names are UI-derived (English structural keys, but
   rename-able), and the `ipc` path's section arrives from an MCP caller as free-form text.
 
+### Links from outside Cmdr
+
+A `cmdr://settings/…/<settingId>` link reaches `settings-link.ts` as a bare ID (`onOpenSettingsLink`); what happens
+before that is `apps/desktop/src-tauri/src/settings_link/DETAILS.md`.
+
+- `settingsLinkTarget` asks the registry for the setting's `section` and row anchor. An unknown ID, a `hidden` setting,
+  and one this OS has no row for (`settingRendersHere`) have no target, so Settings opens as from the menu. **❌ Never
+  pass such a setting's `section` on its own.** `openSettingsWindow` trusts what it's given: a missing anchor falls back
+  to flashing the whole page, and a page this OS doesn't have (Image indexing on Windows) renders blank.
+- A setting this OS does have, whose row is out of sight right now (a card its feature hides while off), takes that same
+  fallback: its page, flashed whole.
+- **Decision: onboarding holds a link, no other dialog does.** The first launch can be the link's own, and Settings over
+  the wizard would offer switches before the terms are accepted. The newest link opens when the wizard closes. Other
+  dialogs live in the main window and don't hold `app.settings` either.
+
 The E2E `openSettingsWindowViaProd` helper emits the same `open-settings` event the MCP path uses, so it lands on the
 `ipc` surface through the one listener and can't double-count. E2E runs are suppressed backend-side anyway
 (`analytics::suppression_reason`).

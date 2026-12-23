@@ -80,6 +80,8 @@ export type SettingsSurface =
   | 'command'
   /** The `open-settings` event: the MCP `dialog open settings` tool, and the read-only Keyboard shortcuts window. */
   | 'ipc'
+  /** A `cmdr://settings/…` link from outside Cmdr: a support reply, the docs, the website (`settings-link.ts`). */
+  | 'external-link'
   /** "A previous run crashed" toast. */
   | 'crash-toast'
   /** The auto-send-error-reports toast. */

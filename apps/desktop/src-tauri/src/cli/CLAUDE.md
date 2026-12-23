@@ -19,7 +19,8 @@ module is the app's half. macOS-only, gated in `lib.rs`.
 
 - **The `cmdr-cli` scheme is deliberately NOT registered** (no `CFBundleURLTypes`). The script names our bundle with
   `open -a`, which delivers an unclaimed scheme; a bare link from a web page or another app gets "no application knows
-  how to open URL". ❌ Don't register it. Even so, treat the URL as hostile: it may only ever navigate.
+  how to open URL". ❌ Don't register it, and ❌ never teach the registered `cmdr://` (`../settings_link/`) to open a
+  path. Even so, treat the URL as hostile: it may only ever navigate.
 - **A terminal open must never emit `RevealDelivered`** (it would spend the once-ever Finder notice). The origin rides
   `RevealRequest.origin`.
 - **The install state reads through to the filesystem, ❌ never a stored setting**: `rm`, `brew install`, or a moved

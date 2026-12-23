@@ -242,7 +242,9 @@ var rustEmbeddedInputs = []string{
 	"apps/desktop/src-tauri/tauri*.conf.json",
 	"apps/desktop/src-tauri/updater-backup.pub",
 	// `reveal/delivery_test.rs` embeds it to pin the `CFBundleDocumentTypes` claim sandboxed reveals need.
+	// So does `settings_link/claim_tests.rs`, with the release-only claims beside it.
 	"apps/desktop/src-tauri/Info.plist",
+	"apps/desktop/src-tauri/Info.release.plist",
 	"apps/website/public/mdm/**",
 	"apps/website/src/lib/trust-mdm.ts",
 	// `cmdr-update-manifest`'s tests and `updater/manifest.rs` read the release writer's own output

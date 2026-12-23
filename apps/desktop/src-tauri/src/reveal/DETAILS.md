@@ -99,6 +99,8 @@ All of this is `delivery.rs`, which is macOS-only like the rest of the mechanism
 `app_lifecycle.rs`'s `RunEvent::Opened` arm hands the URLs to `on_urls_opened`, and a service call arrives at
 `service.rs` (§ "Open in Cmdr"). Both end in `take_requests`. From there:
 
+0. `on_urls_opened` first hands every `cmdr://` URL to `settings_link::open_settings_link`: a settings link opens a
+   window and never moves a pane, so it isn't a `RevealRequest` (`../settings_link/DETAILS.md`).
 1. `requests_from_urls` sorts them into `RevealRequest`s: every `file://` URL into one Finder request (focused pane,
    current tab), every `cmdr-cli://open` URL into a terminal request of its own, parsed and validated by
    `crate::cli::open_url` (its target pane and new-tab flag ride along). Anything else, and any invalid terminal URL,

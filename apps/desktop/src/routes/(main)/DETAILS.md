@@ -70,6 +70,8 @@ here:
   `mcp-nav-to-path`, so the drain has to sit after `setupMcpListeners`. ❌ And the notice has to be subscribed BEFORE
   the drain, or a cold-launch reveal announces itself with nobody listening. See
   `apps/desktop/src-tauri/src/reveal/CLAUDE.md` and `apps/desktop/src/lib/reveal/CLAUDE.md`.
+  `drainPendingSettingsLink()` follows for the `cmdr://settings/…` link that launched Cmdr, after `setupDialogListeners`
+  for the same reason.
 - **The page can unmount while `onMount` is still starting it**, parked on one of its awaits (a route change
   mid-startup). Whatever it started after that point used to stay subscribed for good, and the remount stacked a second
   copy: two `execute-command` listeners, so one menu command ran twice. So `onMount` checks `mountScope.isDisposed()`

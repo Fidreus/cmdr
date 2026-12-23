@@ -5439,6 +5439,11 @@ export const commands = {
    */
   backgroundMainReady: () => __TAURI_INVOKE<void>('background_main_ready'),
   /**
+   *  The main window listens now: show the link that waited for it, and later ones as they arrive.
+   *  Called once per main-window lifetime, after `onOpenSettingsLink` is subscribed.
+   */
+  drainPendingSettingsLink: () => __TAURI_INVOKE<void>('drain_pending_settings_link'),
+  /**
    *  Whether Cmdr starts at login, read from the OS every time (someone can change it in System
    *  Settings without Cmdr hearing).
    */
@@ -7934,6 +7939,7 @@ export const events = {
   openRuleSetByMenu: makeEvent<OpenRuleSetByMenu>('open-rule-set-by-menu'),
   openRulesChanged: makeEvent<OpenRulesChanged>('open-rules-changed'),
   openSettings: makeEvent<OpenSettings>('open-settings'),
+  openSettingsLink: makeEvent<OpenSettingsLink>('open-settings-link'),
   openWithCopyLaunched: makeEvent<OpenWithCopyLaunched>('open-with-copy-launched'),
   openWithCopyRefused: makeEvent<OpenWithCopyRefused>('open-with-copy-refused'),
   openWithNoPlainPath: makeEvent<OpenWithNoPlainPath>('open-with-no-plain-path'),
@@ -20345,6 +20351,19 @@ export type OpenRulesChanged = {
  */
 export type OpenSettings = {
   section: string
+}
+
+/**
+ *  `open-settings-link`: show Settings for a link from outside Cmdr. Emitted to the main window,
+ *  which owns the settings registry and so resolves the ID
+ *  (`apps/desktop/src/lib/settings/settings-link.ts`).
+ */
+export type OpenSettingsLink = {
+  /**
+   *  The setting the link names, checked for shape only: it can be one this build doesn't
+   *  know. `None` for a link to Settings itself.
+   */
+  settingId: string | null
 }
 
 /**

@@ -433,6 +433,9 @@ All under `apps/desktop/src-tauri/src/`.
   cold-start buffer, and the `RevealDelivered` announcement. The `cmdr` terminal command and "Open in Cmdr" (a macOS
   service, plus an optional Finder extension in `apps/desktop/finder-extension/CLAUDE.md`) arrive through the same door,
   as do Windows' Explorer verb and jump list (`shell_open/`). See `apps/desktop/src-tauri/src/reveal/CLAUDE.md`
+- `settings_link/`: `cmdr://settings/…/<settingId>` links from outside Cmdr (support replies, docs) open Settings at one
+  setting. The strict parser, the one OS-neutral entry point, and the park for a link that arrives before the main
+  window listens. See `apps/desktop/src-tauri/src/settings_link/CLAUDE.md`
 - `cli/`: macOS-only. The `cmdr <path>` terminal command: the bundled script's `cmdr-cli://open` URL (parsed here,
   delivered by `reveal/`), and the app menu's install link at `/usr/local/bin/cmdr` (to the `cmdr` binary,
   `crates/cmdr-cli/`, which hands `cmdr <path>` to the script). The script is

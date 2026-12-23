@@ -28,7 +28,7 @@ pub(crate) mod tray;
 mod window;
 
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::Duration;
 
 use tauri::{AppHandle, Manager, Runtime, Wry};
@@ -62,6 +62,8 @@ static CLOSE_SHEET_SHOWN: AtomicBool = AtomicBool::new(false);
 /// True from the moment a background close starts until a rebuilt main window's frontend says
 /// it's ready: no main window, or one that can't act yet. Tools and pending clicks read it.
 static WINDOWLESS: AtomicBool = AtomicBool::new(false);
+/// How many main windows a background close has sent away.
+static SENT_AWAY: AtomicU32 = AtomicU32::new(0);
 /// The first-close sheet is being asked about (the event went out, no answer yet).
 static CLOSE_SHEET_ASKING: AtomicBool = AtomicBool::new(false);
 /// The frontend said the first-close sheet is up, so the ack timer stands down.
@@ -149,6 +151,12 @@ pub(crate) fn is_enabled() -> bool {
 /// (`launch.rs`).
 pub(crate) fn is_windowless() -> bool {
     WINDOWLESS.load(Ordering::Acquire)
+}
+
+/// How many main windows a background close has sent away so far, counted as each close starts. A
+/// caller that remembers it can tell the window it knew from the one rebuilt after.
+pub(crate) fn windows_sent_away() -> u32 {
+    SENT_AWAY.load(Ordering::Acquire)
 }
 
 /// Background mode as the agent sees it (`cmdr://state`).
@@ -280,6 +288,7 @@ fn close_sheet_answered(app: &AppHandle<Wry>, quit: bool) {
 /// inside its own `CloseRequested` is the reentrancy `child_window_lifecycle` avoids).
 fn go_windowless(app: &AppHandle<Wry>) {
     WINDOWLESS.store(true, Ordering::Release);
+    SENT_AWAY.fetch_add(1, Ordering::AcqRel);
     for label in app.webview_windows().into_keys() {
         if crate::child_window_lifecycle::is_child_window(&label) {
             crate::child_window_lifecycle::close(app, &label);

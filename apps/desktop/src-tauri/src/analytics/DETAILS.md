@@ -381,7 +381,10 @@ Backend events fire at success chokepoints; frontend events ride `track_event`.
   that arm doesn't split further.
 - `settings_opened` (frontend, `#lib/settings/settings-window.ts` `openSettingsWindow`): `surface` enum (the
   `SettingsSurface` union in that file, one member per entry point); never the section. It sits in the
-  window helper every entry point funnels through, so it counts all dozen of them and covers a new one for free. Why
+  window helper every entry point funnels through, so it counts all dozen of them and covers a new one for free.
+  `external-link` is a `cmdr://settings/…` link from outside Cmdr (a support reply, the docs, the website): the count
+  says whether the links get used, ❌ never which setting one named, since a web page picks that text. A link held under
+  onboarding counts when it opens. Why
   `surface` is a required first param and why `section` stays out: `apps/desktop/src/lib/settings/DETAILS.md` § "Every
   open funnels through `openSettingsWindow`".
 - `tell_me_about_used` (frontend, `#lib/about-this/about-analytics.ts`, once per card at its close, from

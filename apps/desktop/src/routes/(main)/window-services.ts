@@ -75,7 +75,7 @@ import { startSortMenuSync } from '#lib/file-explorer/pane/sorting/sort-menu-syn
 import { startFullColumnsMenuSync } from '#lib/file-explorer/pane/full-columns-menu-sync.svelte.js'
 import { initSnapshotPurge, destroySnapshotPurge } from '#lib/search/snapshot-purge.js'
 import { getSetting } from '#lib/settings/index.js'
-import { backgroundMainReady, drainPendingReveals } from '#lib/tauri-commands/index.js'
+import { backgroundMainReady, drainPendingReveals, drainPendingSettingsLink } from '#lib/tauri-commands/index.js'
 import { startRevealActivationNotice } from '#lib/reveal/reveal-activation-notice.js'
 import { startRevealTabsDroppedNotice } from '#lib/reveal/reveal-tabs-dropped-notice.js'
 import { startRevealNotShownNotice } from '#lib/reveal/reveal-not-shown-notice.js'
@@ -391,6 +391,11 @@ export async function startWindowServices(scope: MountScope, ctx: WindowServices
     // straight away and does the pane move on its own runtime. See `src-tauri/src/reveal/CLAUDE.md`.
     () => {
       void drainPendingReveals()
+    },
+    // Same ordering rule for the `cmdr://settings/…` link that launched Cmdr: after
+    // `setupDialogListeners`, which hears it. After the reveal, so Settings ends up in front.
+    () => {
+      void drainPendingSettingsLink()
     },
     // A window background mode rebuilt is ready: tools may act again, and what the menu bar item
     // asked for while there was no window (open the queue, search, quit) runs now. Same ordering

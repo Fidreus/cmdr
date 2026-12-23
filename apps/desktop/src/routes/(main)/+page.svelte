@@ -97,6 +97,7 @@
     import { SOFT_DIALOG_REGISTRY } from '#lib/ui/dialog-registry.js'
     import { isAnySoftDialogOpen, isAnySoftDialogOpenBesides } from '#lib/ui/open-dialogs.svelte.js'
     import { setOnboardingShowing } from '#lib/updates/updater.svelte.js'
+    import { setWizardShowingForSettingsLink } from '#lib/settings/settings-link.js'
     import { setWizardShowingForDownloadNotice } from '#lib/onboarding/local-download-notice.js'
     import { initSystemStrings } from '#lib/system-strings.svelte.js'
     import {
@@ -373,14 +374,15 @@
     }
 
     /**
-     * Flips the wizard's visibility. The updater and the local-AI download notice each
-     * read their own mirror of the flag (to hold their toast back while onboarding is up),
-     * so all three always move together; every wizard open and close goes through here.
+     * Flips the wizard's visibility. The updater, the local-AI download notice, and settings
+     * links each read their own mirror of the flag (to hold back while onboarding is up),
+     * so all of them always move together; every wizard open and close goes through here.
      */
     function setOnboardingVisible(visible: boolean): void {
         showOnboarding = visible
         setOnboardingShowing(visible)
         setWizardShowingForDownloadNotice(visible)
+        setWizardShowingForSettingsLink(visible)
     }
 
     /**

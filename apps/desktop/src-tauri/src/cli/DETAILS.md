@@ -43,6 +43,10 @@ the pane move. A plain open-documents event can't carry the pane or the tab; a U
 `kLSApplicationNotFoundErr`. So only a local process that names our bundle can send it, and a local process could drive
 Cmdr in other ways anyway. A registered scheme would let any web page fire it (browsers ask first, but still).
 
+Cmdr does register one scheme, `cmdr://`, and that changes nothing here: it's a separate scheme with a separate parser,
+and all it can do is show Settings, which is why a web page may fire it (`../settings_link/DETAILS.md` § "Two schemes").
+`settings_link/claim_tests.rs` fails if a release ever claims `cmdr-cli` too.
+
 **The URL is still treated as untrusted** (`open_url.rs`): only host `open` with no path, port, user, or fragment;
 `path` repeats (1–10,000, each absolute, no NUL, at most 4 KiB); `pane` is `left` or `right`; `tab` is `new`;
 `pane` / `tab` at most once. Unknown parameters are ignored, so an app a version behind a freshly updated script still

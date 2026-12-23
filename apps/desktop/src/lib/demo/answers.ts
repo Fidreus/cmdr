@@ -75,6 +75,7 @@ export const silentCommands = [
   'updateFocusedPane',
   'unwatchVolumeSpace',
   'drainPendingReveals',
+  'drainPendingSettingsLink',
   // Background mode: a page is never sent away, so there's no window to rebuild or close.
   'backgroundMainReady',
   'backgroundCloseSheetShown',

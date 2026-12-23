@@ -829,6 +829,9 @@ export { getCliCommandStatus, installCliCommand, uninstallCliCommand } from './c
 // Restricted-paths event
 export { onRestrictedPathsChanged } from './restricted-paths'
 
+// `cmdr://settings/…` links
+export { drainPendingSettingsLink, onOpenSettingsLink } from './settings-link'
+
 // Window-management events (MCP dialog lifecycle, execute-command relay, settings
 // self-close, viewer word-wrap, restricted-settings forward)
 export {

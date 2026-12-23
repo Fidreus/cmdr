@@ -82,6 +82,7 @@ use crate::proxy::RefusedProxyQueued;
 use crate::reveal::{RevealDelivered, RevealNotShown, RevealTabsDropped};
 use crate::search::live::events::{SearchCancelledEvent, SearchCompleteEvent, SearchErrorEvent, SearchProgressEvent};
 use crate::security_notices::SecurityNoticeRaised;
+use crate::settings_link::OpenSettingsLink;
 use crate::space_poller::{LowDiskSpacePayload, VolumeSpaceChanged};
 use crate::state_recovery::StateRecoveryQueued;
 use crate::state_recovery::unsaved::UnsavedListQueued;
@@ -572,6 +573,8 @@ macro_rules! ipc_command_manifest {
                     crate::background::commands::background_close_sheet_shown,
                     crate::background::commands::background_close_sheet_answered,
                     crate::background::commands::background_main_ready,
+                    // A settings link that arrived before the main window listened (settings_link/).
+                    crate::settings_link::drain_pending_settings_link,
                     crate::background::commands::get_open_at_login,
                     crate::background::commands::set_open_at_login,
                     // Whether a picker that answered nothing was refused by macOS (native_picker.rs).
@@ -1482,6 +1485,8 @@ pub fn builder() -> Builder<tauri::Wry> {
             QueueSelectAll,
             ShowSearchResultInFolder,
             OpenSettings,
+            // A `cmdr://settings/…` link from outside Cmdr (settings_link/).
+            OpenSettingsLink,
             OpenFileViewer,
             FocusFileViewer,
             FocusAbout,

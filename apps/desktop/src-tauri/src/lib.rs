@@ -161,6 +161,8 @@ mod saved_servers;
 #[cfg(target_os = "macos")]
 pub mod services_menu;
 mod settings;
+// `cmdr://settings/…` links, on every OS.
+mod settings_link;
 // The saved-and-live SFTP and WebDAV servers, as volume rows.
 mod server_volumes;
 // Windows' "Open in Cmdr" in Explorer, the jump list, and a second launch handing off to the

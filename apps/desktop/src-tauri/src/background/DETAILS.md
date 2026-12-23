@@ -28,7 +28,7 @@ recommendation comment on #1991 (David, 2026-12-19). Measured basis: `docs/notes
   responder, Linux's native title bar), puts Cmdr back in the Dock, and shows and focuses the window at once.
 - Entry points: the menu bar item's rows, a Dock tile click (`RunEvent::Reopen` with no visible window), the Dock menu's
   Open Cmdr, and an arriving reveal (`reveal::delivery::take_requests`, which parks the reveal until the rebuilt
-  frontend drains it).
+  frontend drains it), and a settings link (`settings_link`, parked the same way).
 - `when_frontend_ready` runs a row's action at once when a ready window exists, else parks it in `PENDING` and opens the
   window; `background_main_ready` (called from `window-services.ts` after the `execute-command` listener and the reveal
   drain) clears `WINDOWLESS` and runs what was parked. Actions: show, a registry command (`queue.show`, `search.open`,

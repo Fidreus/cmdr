@@ -216,6 +216,7 @@ commands, and notable non-obvious placements.
   actually moved a pane, which is what the first-landing notice listens for). Every command wrapper swallows the
   missing-command rejection other platforms give; the two handler wrappers answer `null` then, while a dev or E2E build
   gets a real answer carrying `blockedBy: 'notProductionBuild'`.
+- **`settings-link.ts`**: `cmdr://settings/…` links, on every OS: `onOpenSettingsLink` and `drainPendingSettingsLink`.
 - **`cli-command.ts`**: the `cmdr` terminal command's install link (macOS). `getCliCommandStatus`, `installCliCommand` /
   `uninstallCliCommand` (each takes the admin prompt's sentence and answers with the outcome plus the state it left).
   Each swallows the missing-command rejection other platforms give and answers `null`.

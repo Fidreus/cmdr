@@ -343,6 +343,16 @@ fn at_tab_limit(index: usize) -> AtTabLimit {
 /// round-trip both happen on the async runtime.
 #[cfg(target_os = "macos")]
 pub fn on_urls_opened(app: &AppHandle<Wry>, urls: Vec<tauri::Url>) {
+    // `cmdr://` links open Settings and never a pane, so they leave here for a door of their own.
+    let (links, urls): (Vec<_>, Vec<_>) = urls
+        .into_iter()
+        .partition(|url| url.scheme() == crate::settings_link::parse::SCHEME);
+    for link in &links {
+        crate::settings_link::open_settings_link(app, link.as_str());
+    }
+    if urls.is_empty() {
+        return;
+    }
     let requests = requests_from_urls(&urls);
     if requests.is_empty() {
         log::debug!(target: "reveal", "An open event carried nothing to show; ignoring");
