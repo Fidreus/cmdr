@@ -695,12 +695,16 @@ of the shipped build until then:
 
 ### Focus ring and App colors (2026-12-23, on a branch from `main`)
 
-The page describes these ahead of the shipped build until the next release (#454, #1865):
+The website deploys from `main`, so the page can't claim these before a release ships them
+(`docs/guides/trust-page-review.md`). Its remarks give the old gaps a version bound, "In Cmdr 0.65.0 and earlier", which
+holds before and after the release (#454, #1865). If a release goes out before this work lands, raise that number. Once
+the fix is out, the next re-evaluation drops the bounded sentences and states the new numbers from the rows above.
 
-- **1.4.3**: the App palettes' exception is gone. Still "Partially supports" for the Rainbow and Wilting palettes, which
-  no row counted before: the checker now measures them on the file list's rows, and Wilting everywhere.
+- **1.4.3**: the App palettes read with every accent. Still "Partially supports" for the Rainbow and Wilting palettes,
+  which no row counted before: the checker now measures them on the file list's rows, and Wilting everywhere.
 - **1.4.11, 2.4.7, 302.2, 4.2.2**: the focus ring clears 3:1. Still "Partially supports" for the pane outlines and tab
-  bands, now worded as a design choice that stays, with no issue behind it.
+  bands, now worded as a design choice, with no issue behind it. Increase contrast alone lifts the outlines; only
+  Differentiate without color lifts the focused tab band.
 
 ## How to re-evaluate
 

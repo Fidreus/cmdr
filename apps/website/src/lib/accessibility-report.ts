@@ -362,7 +362,7 @@ const wcagAA: CriterionRow[] = [
     level: 'AA',
     conformance: 'partially-supports',
     remark:
-      'An automated check on every change measures every text color against its background in light and dark mode, with all macOS accent colors and pane tints, at 4.5:1 (3:1 for large text). Marked filenames measure at least 4.52:1. The check also covers the stronger colors the macOS Increase contrast setting turns on. The optional "App" size and date colors meet 4.5:1 with every accent color too. One exception: two other optional palettes, "Rainbow" for sizes and "Wilting" for dates, have hues that fall under 4.5:1 in places, for example on a color-tinted pane (3.3:1 at worst). Both are off by default.',
+      'An automated check on every change measures every text color against its background in light and dark mode, with all macOS accent colors and pane tints, at 4.5:1 (3:1 for large text). Marked filenames measure at least 4.52:1. The check also covers the stronger colors the macOS Increase contrast setting turns on. The exceptions are optional color palettes, all off by default. "Rainbow" sizes and "Wilting" dates have hues that fall under 4.5:1 in places, for example on a color-tinted pane (3.3:1 at worst). In Cmdr 0.65.0 and earlier, the "App" size and date colors also fall under it, since they put the accent color itself on text (about 1.2:1 at worst, with the yellow accent in light mode).',
   },
   {
     id: '1.4.4',
@@ -393,7 +393,7 @@ const wcagAA: CriterionRow[] = [
     level: 'AA',
     conformance: 'partially-supports',
     remark:
-      'Checkbox, switch, and text field borders reach at least 3:1 (about 3.7:1 on white), and the bar on marked files at least 4.5:1. With the macOS Increase contrast or Differentiate without color setting on, the cursor outlines that tell the two panes apart reach at least 3:1, and with Increase contrast every focus ring gains an inner, near-black or near-white ring. The keyboard focus ring reaches at least 3:1 with every accent color, without any setting. One thing stays under 3:1 by design: unless one of those two settings is on, the pane outlines (about 1.1:1 for the accent one with the yellow accent and 1.4:1 for the gray one, in light mode) and the accent line on each active tab (about 1.4:1 and 1.2:1) are deliberately subtle.',
+      "Checkbox, switch, and text field borders reach at least 3:1 (about 3.7:1 on white), and the bar on marked files at least 4.5:1. With the macOS Increase contrast or Differentiate without color setting on, the cursor outlines that tell the two panes apart reach at least 3:1, and with Increase contrast every focus ring gains an inner ring that clears 3:1 with any accent color. Without those settings, the cursor outlines are deliberately subtle (about 1.1:1 for the accent one with the yellow accent and 1.4:1 for the gray one, in light mode). The accent line on each active tab is too (about 1.4:1 in the focused pane and 1.2:1 in the other, with the yellow accent in light mode); Differentiate without color takes the focused pane's line past 3:1. In Cmdr 0.65.0 and earlier, the focus ring also falls under 3:1 in places with most accent colors (about 1.6:1 on white with the yellow one).",
   },
   {
     id: '1.4.12',
@@ -432,7 +432,7 @@ const wcagAA: CriterionRow[] = [
     level: 'AA',
     conformance: 'partially-supports',
     remark:
-      "Buttons, links, fields, and menus show a focus ring of at least 3:1 contrast with every accent color, and the file cursor has a colored background and outline. The focused pane's cursor outline is in the accent color and the other pane's gray, and the focused pane's active tab carries a stronger accent line than the other pane's. By default these cues rely on color and the line's strength and stay under 3:1 contrast. That's a deliberate design choice, and it stays; the macOS Increase contrast and Differentiate without color settings dash the other pane's outline and take the outlines past 3:1.",
+      "Buttons, links, fields, and menus show a focus ring, and the file cursor has a colored background and outline. The focused pane's cursor outline is in the accent color and the other pane's gray, and the focused pane's active tab carries a stronger accent line than the other pane's. By default these cues rely on color and the line's strength and stay under 3:1 contrast. That's a deliberate design choice; the macOS Increase contrast and Differentiate without color settings dash the other pane's outline and take the outlines past 3:1. In Cmdr 0.65.0 and earlier, the focus ring is faint with pale accent colors in light mode, and a few small buttons show only a soft glow.",
   },
   {
     id: '2.4.11',
@@ -527,7 +527,7 @@ const section508Ch3: CriterionRow[] = [
     name: 'With limited vision',
     conformance: 'partially-supports',
     remark:
-      'App zoom alone takes text to 200%, and the macOS text size setting takes it further. Dark mode is supported, and text contrast is checked automatically. The keyboard focus ring reaches 3:1 with every accent color. The outlines and tab lines that tell the focused pane apart are deliberately subtle, unless the macOS Increase contrast or Differentiate without color setting is on.',
+      "App zoom alone takes text to 200%, and the macOS text size setting takes it further. Dark mode is supported, and text contrast is checked automatically. The outlines and tab lines that tell the focused pane apart are deliberately subtle; the macOS Increase contrast and Differentiate without color settings strengthen the outlines, and Differentiate without color the focused pane's tab line. In Cmdr 0.65.0 and earlier, the keyboard focus ring also has weak contrast with some accent colors.",
   },
   {
     id: '302.3',

@@ -545,11 +545,11 @@
   /* === App tiers: how far each steps toward the muted text ===
      The App palette's tiers mix the accent into the muted text, and a pale accent makes
      unreadable text. So each tier's muted share is at least the floor for where it's drawn:
-     the smallest share that clears 4.5:1 (and the contrast check's Lc 45) on every surface there. `accent-color.ts` writes the
-     four floors per accent, scheme, and theme (`tierFloor`), and the contrast check gates every
-     tier; these values are Cmdr gold's, for the first paint. `--tier-floor` and
-     `--color-tier-muted` name the pair in effect: the window's here, the file list's in
-     § App tiers in the file list. */
+     the smallest share that clears 4.5:1 (and the contrast check's Lc 45) on every surface
+     there. `accent-color.ts` writes the four floors per accent, scheme, and theme
+     (`tierFloor`), and the contrast check gates every tier; these values are Cmdr gold's, for
+     the first paint. `--tier-floor` and `--color-tier-muted` name the pair in effect: the
+     window's here, the file list's in § App tiers in the file list. */
   --tier-floor-window: 97%;
   --tier-floor-pane: 70%;
   --tier-floor-pane-tinted: 84%;
