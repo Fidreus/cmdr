@@ -180,13 +180,13 @@ fn not_on_the_disk(dest: &Path, levels: Vec<usize>) -> Vec<usize> {
 /// it strips it to: it opens something, and its name without the trailing periods opens nothing
 /// or something else.
 fn is_its_own_folder(folder: &Path) -> bool {
-    let Ok(found) = std::fs::symlink_metadata(folder) else {
+    let Ok(found) = cmdr_fs::disk::symlink_metadata(folder) else {
         return false;
     };
     let Some(stripped) = without_trailing_periods(folder) else {
         return true;
     };
-    std::fs::symlink_metadata(stripped).map_or(true, |other| same_node(&found, &other) != Sameness::Same)
+    cmdr_fs::disk::symlink_metadata(stripped).map_or(true, |other| same_node(&found, &other) != Sameness::Same)
 }
 
 /// `folder` under the name Linux's FAT drivers read, or `None` when that's the name it has.

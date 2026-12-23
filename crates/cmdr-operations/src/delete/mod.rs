@@ -83,6 +83,9 @@ mod packed_archive_tests;
 /// The same delete keeps an item whose tags or other attributes the archive doesn't hold.
 #[cfg(test)]
 mod packed_attributes_tests;
+/// The same delete of a file whose name Win32 rewrites, beside the neighbor it would reach.
+#[cfg(all(test, target_os = "windows"))] // Only Win32 rewrites the names these cells use.
+mod packed_literal_name_tests;
 /// The same delete beside the `._name` files that go along with their items.
 #[cfg(test)]
 mod packed_sidecar_tests;
