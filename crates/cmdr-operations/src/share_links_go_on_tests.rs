@@ -161,6 +161,8 @@ async fn a_delete_through_a_link_to_the_share_runs_over_its_connection() {
     Rig::outcome(&events, started).await.expect("the delete finishes");
     rig.assert_target_kept("a delete through a link to the share");
     assert!(!rig.at("picked").exists());
+    // This disk removes a link as one, whoever asks; only the question shows it was seen as a share.
+    assert!(rig.engine.volumes().times_share_was_asked(SHARE) > 0);
 }
 
 /// The share is mounted, and no volume serves it here yet.

@@ -202,7 +202,9 @@ crate::forward_volume_methods!(impl Volume for PlayedShare, inner => every_other
 /// mounted, beside a local disk with a folder of its own.
 struct Rig {
     engine: TestOperations,
-    share: TestDir,
+    /// Where the mount table has it, links on the way followed: a Mac's temp folder is behind one.
+    share: PathBuf,
+    _share_dir: TestDir,
     disk: TestDir,
     questions: Arc<AtomicUsize>,
     _hidden: HiddenLinks,
@@ -233,7 +235,12 @@ impl Rig {
 
     /// `direct` is what asking for the share's direct connection comes to.
     fn new(name: &str, direct: Result<Reached, LinkDoubt>) -> Self {
-        let share = TestDir::new(&format!("share-links-{name}"));
+        let share_dir = TestDir::new(&format!("share-links-{name}"));
+        // Windows' answer is a `\\?\` path, and its temp folder is behind no link.
+        let share = match cfg!(windows) {
+            true => share_dir.to_path_buf(),
+            false => std::fs::canonicalize(&share_dir).expect("it's there"),
+        };
         std::fs::create_dir_all(share.join("elsewhere").join("deep")).expect("mkdir");
         std::fs::write(share.join("elsewhere").join("keep.txt"), b"keep").expect("write");
         std::fs::write(share.join("elsewhere").join("deep").join("below.txt"), b"below").expect("write");
@@ -253,6 +260,7 @@ impl Rig {
         Self {
             engine,
             share,
+            _share_dir: share_dir,
             disk: TestDir::new(&format!("share-links-{name}-disk")),
             questions,
             _hidden: hidden,
@@ -265,8 +273,7 @@ impl Rig {
     }
 
     fn at(&self, rel: &str) -> PathBuf {
-        rel.split('/')
-            .fold(self.share.to_path_buf(), |path, name| path.join(name))
+        rel.split('/').fold(self.share.clone(), |path, name| path.join(name))
     }
 
     fn assert_target_kept(&self, what: &str) {
