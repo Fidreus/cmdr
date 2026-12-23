@@ -62,10 +62,13 @@ impl ReadMeter {
         }
     }
 
-    /// The count as the pane shows it. The total follows a re-read past the file's size, so
-    /// it stays movement and never reads as "12 of 10".
-    fn phase(&self) -> ListingPhase {
-        let done_bytes = self.read.load(Ordering::Relaxed);
+    fn done_bytes(&self) -> u64 {
+        self.read.load(Ordering::Relaxed)
+    }
+
+    /// `done_bytes` of the count as the pane shows it. The total follows a re-read past the
+    /// file's size, so it stays movement and never reads as "12 of 10".
+    fn phase(&self, done_bytes: u64) -> ListingPhase {
         ListingPhase::ReadingArchive {
             done_bytes,
             total_bytes: self
@@ -146,10 +149,12 @@ pub(super) async fn reporting<T>(meter: &ReadMeter, on_progress: OnProgress<'_>,
             biased;
             parsed = &mut parse => return parsed,
             () = time::sleep(REPORT_EVERY) => {
-                let read = meter.read.load(Ordering::Relaxed);
+                // Looked at once: the parse goes on meanwhile, so a second look could report
+                // bytes this tick didn't note, and the next one would report them again.
+                let read = meter.done_bytes();
                 if read != reported {
                     reported = read;
-                    report(ListingProgress::in_phase(meter.phase()));
+                    report(ListingProgress::in_phase(meter.phase(read)));
                 }
             }
         }
@@ -169,7 +174,7 @@ mod tests {
             let meter = Arc::new(ReadMeter::of(format));
             let source = MeteredSource::new(Arc::new(BytesSource::new(vec![0; 4])), Arc::clone(&meter));
             source.read_at(0, &mut [0; 2]).expect("reads");
-            meter.phase()
+            meter.phase(meter.done_bytes())
         };
         let read = |total_bytes| ListingPhase::ReadingArchive {
             done_bytes: 2,
