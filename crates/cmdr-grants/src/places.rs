@@ -361,15 +361,20 @@ mod tests {
     /// stops loading takes the whole set with it.
     #[test]
     fn a_stored_volume_is_its_plain_id() {
+        let path = PhysicalPath::new("/a").unwrap();
+        // Windows stores the path with its own separator, so the path's own text goes in here.
+        let path_json = serde_json::to_string(&path).unwrap();
         let picked = GrantPlaces::Picked {
             folders: vec![PickedFolder {
                 volume: volume_id("vol-5c1a2d4e-0123456789abcdef"),
-                path: PhysicalPath::new("/a").unwrap(),
+                path,
             }],
         };
-        let json = r#"{"kind":"picked","folders":[{"volume":"vol-5c1a2d4e-0123456789abcdef","path":"/a"}]}"#;
+        let json = format!(
+            r#"{{"kind":"picked","folders":[{{"volume":"vol-5c1a2d4e-0123456789abcdef","path":{path_json}}}]}}"#
+        );
         assert_eq!(serde_json::to_string(&picked).unwrap(), json);
-        assert_eq!(serde_json::from_str::<GrantPlaces>(json).unwrap(), picked);
+        assert_eq!(serde_json::from_str::<GrantPlaces>(&json).unwrap(), picked);
 
         let lent = LentPlace::Volume {
             id: volume_id("smb-testnas-0123456789abcdef"),
