@@ -214,3 +214,56 @@ func TestModulePairs_AnUnresolvedModuleIsAnError(t *testing.T) {
 		})
 	}
 }
+
+// A name `lib.rs` takes out of a module and hands to the whole crate is still that module's: left
+// alone, one re-export would make an edge vanish, and a local run would drop its pair.
+func TestModulePairs_ANameLibRsReexportsBelongsToItsModule(t *testing.T) {
+	wantEdges(t, appModuleGraphOf(t, withFourModules(map[string]string{
+		"lib.rs": fourModules + `
+pub(crate) use b::Thing;
+use crate::c::{deep::Inner as Renamed, other::{self, Last}};
+use {d::OfD, tauri::Manager};
+#[cfg(test)]
+use d::OnlyInTests;
+pub use outside::Foreign;`,
+		"a.rs": "use crate::{Thing, Foreign};",
+		"b.rs": "fn f() { crate::Renamed::new(); super::Last::new() }",
+		"c.rs": "use crate::OfD;",
+		"d.rs": "use crate::{Inner, OnlyInTests, Manager};",
+	})), "a>b", "b>c", "c>d")
+}
+
+// These name the whole crate root, so the module names that follow are out of the scan's sight.
+func TestModulePairs_HidingTheCrateRootIsAnError(t *testing.T) {
+	for name, tc := range map[string]struct {
+		files map[string]string
+		fails bool
+	}{
+		"a glob":                      {map[string]string{"a.rs": "use crate::*;"}, true},
+		"a glob by climbing":          {map[string]string{"a.rs": "\nuse super::*;"}, true},
+		"a glob in a group":           {map[string]string{"a.rs": "use crate::{b::X, *};"}, true},
+		"an alias":                    {map[string]string{"a.rs": "use crate as app;"}, true},
+		"an alias in a group":         {map[string]string{"a.rs": "use crate::{self as app};"}, true},
+		"a module's glob in lib.rs":   {map[string]string{"lib.rs": fourModules + "pub use b::*;"}, true},
+		"a glob of one's own module":  {map[string]string{"a.rs": "mod inner { use super::*; }"}, false},
+		"a glob of another module":    {map[string]string{"a.rs": "use crate::b::*;"}, false},
+		"a glob in a test":            {map[string]string{"a.rs": "#[cfg(test)]\nuse super::*;"}, false},
+		"another crate's in lib.rs":   {map[string]string{"lib.rs": fourModules + "use tauri::*;"}, false},
+		"a restricted visibility":     {map[string]string{"a.rs": "pub(crate) fn f() {}\npub(super) fn g() {}"}, false},
+		"a module's own self, nested": {map[string]string{"a.rs": "use crate::b::{self, X};"}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			for rel, body := range withFourModules(tc.files) {
+				mustWrite(t, filepath.Join(root, modulePairsFixtureSrc, rel), body)
+			}
+			_, err := buildAppModuleGraph(root, filepath.Join(root, modulePairsFixtureSrc))
+			if (err != nil) != tc.fails {
+				t.Fatalf("err = %v, want one: %v", err, tc.fails)
+			}
+			if name == "a glob by climbing" && !strings.Contains(err.Error(), modulePairsFixtureSrc+"/a.rs:2") {
+				t.Errorf("the error doesn't say where: %v", err)
+			}
+		})
+	}
+}

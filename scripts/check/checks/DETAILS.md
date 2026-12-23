@@ -1250,8 +1250,9 @@ Who may change an allowlist, and when. The short form is in `AGENTS.md` § Hard 
   when that's a genuine architectural win, bump otherwise. Every entry carries a `reason` for that call, or
   `TODO: <why it should be split, and how>` when the bump shouldn't stay; the commit says which.
 - **Every other allowlist needs David's explicit consent to loosen**: a new entry, a raised number, a new `exempt`. That
-  covers `module-cycles`, `module-pairs`, the coverage allowlist, the E2E duration allowlist, and the error-level
-  `docs-reachable` / `desktop-i18n-doc-citations` (connect the orphan, or repoint the citation).
+  covers `module-cycles`, `module-pairs` (following a module's rename there isn't loosening), the coverage allowlist,
+  the E2E duration allowlist, and the error-level `docs-reachable` / `desktop-i18n-doc-citations` (connect the orphan,
+  or repoint the citation).
 - **Three carve-outs**: an i18n `decisionsBytes` budget rises when new rulings need room (distill first);
   `invariant-density` is mothballed (no lane runs it, its allowlist is hand-bumpable); an `index-crate-isolation`
   ceiling rises when the lead agent (the session that spawned the work, or a solo session) judges the wider surface
@@ -2297,12 +2298,18 @@ the pairs, then the circles. It's the raw material for choosing the app crate's 
 **Decision: a source scan, not `module-cycles`' graph.** Why: `module-cycles` works on the finest modules, where `a::x`
 using `b::y` and `b::z` using `a::w` is no circle, so it reports no tangle in the app crate while dozens of pairs exist.
 Its tool also needs an install and about a minute, sees one platform at a time, and draws no edge for an inline
-`crate::a::f()` (§ "The six traps", 6). The scan takes about 0.4 s cold (four-core Linux VM, 1,373 files, 2026-12-23).
+`crate::a::f()` (§ "The six traps", 6). The scan takes about 0.4 s cold on a four-core Linux VM and 0.2 s on an M1 Max
+(1,373 files, 2026-12-23).
 
 **What counts as a use** (`desktop-rust-module-pairs-graph.go`): any path that starts at the crate root, whether spelled
 `crate::`, `$crate::`, or enough `super::`s, in a `use`, inline, in a `{…}` group, or in an attribute string
-(`#[serde(with = "crate::a::wire")]`), plus each use of a `#[macro_export]` macro (`log_error!`), which counts for the
-module that defines it. `lib.rs` isn't a module, so what it wires up is no edge.
+(`#[serde(with = "crate::a::wire")]`). Two kinds of name live at the root while a module defines them, and count for
+that module: a `#[macro_export]` macro (`log_error!`) and whatever `lib.rs` re-exports (`pub use b::Thing;`). `lib.rs`
+isn't a module, so what it wires up is no edge.
+
+So a first `log_error!` in a module that `error_reporter` uses (`settings`, `short_id`, …) is a new pair, while
+`log-error-macro` refuses `log::error!` there. Return the failure to a caller above and log it there, the way the
+extracted crates do.
 
 **Test-only code is out.** Tests reach across modules on purpose. The scan follows the `mod` tree from `lib.rs`, so a
 `#[cfg(test)] mod` takes its whole subtree out; inside a file, whatever a test-only gate decorates is skipped, down to a
@@ -2310,19 +2317,33 @@ single `use` or field. The gate decides, never the file name, and `any(test, …
 
 **Platform-only and feature-gated code is in**, for every platform on every host. Why: evaluating an OS cfg would give
 macOS and Linux different lists, and a pair that only macOS compiles ties the two modules just the same. The price is
-that a pair can have one direction on macOS and the other on Linux.
+that a pair can have one direction on macOS and the other on Linux. The E2E features count for the same reason, and cost
+nothing: leaving `playwright-e2e`, `virtual-mtp`, and `smb-e2e` code out gives the same list (2026-12-23).
 
 **Decision: the list holds names, not counts, and no `reason` per entry.** Why: names, so a new pair can't take a cut
 one's place; no counts, since they move with ordinary work; no reasons, since nothing may be added, so the `$comment`
-says it once for all. Local runs drop a pair that's gone, CI warns, and adding one needs David's OK (§ "Allowlist
-consent"). Renaming a module that's in a pair makes the pair look new: rename it in the list, which must not grow.
+says it once for all. Adding one needs David's OK (§ "Allowlist consent").
 
-**A `mod` line whose file can't be found fails the run.** A hole in the map would read as pairs gone, and a local run
-would drop them from the list.
+**A pair that's gone**: a green local run drops it, and CI warns, as with every self-shrinking list here (§ "Allowlist
+shrink-wrap"). A failing run leaves the list alone, because of renames.
 
-**Blind spots**, all absent from the app crate on 2026-12-23: a glob over the crate root (`use crate::*`, or
-`use super::*` in a top-level module's file) followed by a bare module name, the crate root renamed
-(`use crate as app`), and a path a macro assembles from pieces.
+**Renaming a module that's in a pair** makes the pair look new. The failure names the module that's gone; rename it in
+the list by hand, which needs no OK, since the list doesn't grow.
+
+**Refreshing the list** after a merge: run `pnpm check module-pairs`. ❌ Don't rebuild the list from the map, which
+would accept whatever your branch added. A pair it reports as new is your branch's to cut, unless `main` has it too
+(`pnpm check --module-map` there): then it slipped past a `main` that didn't run this check yet, so add it, and say in
+the commit where it came from.
+
+**What the scan can't follow fails the run**: a `mod` line whose file can't be found, a glob or an alias of the crate
+root (`use crate::*`, `use crate as app`, `use super::*` in a top-level module's own file), and a glob over a module in
+`lib.rs`. **Why**: a hole in the map would read as pairs gone, and a local run would drop them from the list.
+
+**Blind spots**, all absent from the app crate on 2026-12-23: a path a macro assembles from pieces, a plain
+`macro_rules!` that a `#[macro_use] mod` in `lib.rs` hands to later modules, code pulled in with `include!`, and, inside
+a test-gated field's value, a bare `<` comparison (it reads as an opening generic, so the gate runs on to the block's
+end). The whole map was compared that day with one from `syn`, a real Rust parser: the same 3,805 lines, no more and no
+fewer.
 
 ## Fixture lane coverage
 

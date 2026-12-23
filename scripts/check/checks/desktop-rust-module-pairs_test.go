@@ -109,15 +109,57 @@ func TestModulePairs_ARemovedPairIsReportedInCI(t *testing.T) {
 	}
 }
 
-// Swapping one pair for another keeps the count and still fails: the list names pairs, so a
-// new one can't hide behind a removed one.
+// Swapping one pair for another keeps the count and still fails: the list names pairs, so a new
+// one can't hide behind a removed one. The failing run says what's gone and leaves the list alone,
+// since its reader may still have to rename an entry in it.
 func TestModulePairs_ANewPairCannotReplaceARemovedOne(t *testing.T) {
 	root, _, err := runModulePairsOn(t, pairAB, []string{"a <-> c"}, false)
-	if err == nil || !strings.Contains(err.Error(), "a <-> b") {
+	if err == nil || !strings.Contains(err.Error(), "a <-> b") || !strings.Contains(err.Error(), "a <-> c") {
 		t.Fatalf("err = %v", err)
 	}
-	if got := acceptedPairsOnDisk(t, root).Pairs; len(got) != 0 {
-		t.Errorf("the gone pair is still listed: %v", got)
+	if strings.Contains(err.Error(), "renamed") {
+		t.Errorf("both modules are still there, so nothing was renamed:\n%v", err)
+	}
+	if got := acceptedPairsOnDisk(t, root).Pairs; !slices.Equal(got, []string{"a <-> c"}) {
+		t.Errorf("a failing run rewrote the list: %v", got)
+	}
+}
+
+// A rename makes an accepted pair look new. The failure has to say so and leave the old entry in
+// place, or its reader can only add one, which needs David's OK.
+func TestModulePairs_ARenamedModuleIsNamedAndItsEntryStays(t *testing.T) {
+	for _, ci := range []bool{false, true} {
+		root, _, err := runModulePairsOn(t, pairAB, []string{"a <-> old_b"}, ci)
+		if err == nil || !strings.Contains(err.Error(), "`old_b`") || !strings.Contains(err.Error(), "renamed") {
+			t.Fatalf("ci=%v: the message doesn't name the module that's gone: %v", ci, err)
+		}
+		if got := acceptedPairsOnDisk(t, root).Pairs; !slices.Equal(got, []string{"a <-> old_b"}) {
+			t.Errorf("ci=%v: list on disk = %v", ci, got)
+		}
+	}
+}
+
+// With as many references each way there's no thinner side, so it shows both and points at neither.
+func TestModulePairs_AnEvenPairListsBothSides(t *testing.T) {
+	_, _, err := runModulePairsOn(t, map[string]string{"a.rs": "use crate::b::X;", "b.rs": "\nuse crate::a::X;"}, []string{}, true)
+	if err == nil || strings.Contains(err.Error(), "thinner") ||
+		!strings.Contains(err.Error(), "\n      "+modulePairsFixtureSrc+"/a.rs:1") ||
+		!strings.Contains(err.Error(), "\n      "+modulePairsFixtureSrc+"/b.rs:2") {
+		t.Errorf("err = %v", err)
+	}
+}
+
+// `log_error!` is what another check asks for, and its line doesn't show the module it uses.
+func TestModulePairs_AReferenceThroughTheRootSaysWhatItUses(t *testing.T) {
+	_, _, err := runModulePairsOn(t, map[string]string{
+		"a.rs": "#[macro_export]\nmacro_rules! shout { () => {} }\nuse crate::b::{X};\nfn f() { crate::b::go() }",
+		"b.rs": "fn f() { shout!() }",
+	}, []string{}, true)
+	if err == nil || !strings.Contains(err.Error(), "/b.rs:1 (`shout!`)") || !strings.Contains(err.Error(), "log it there") {
+		t.Errorf("err = %v", err)
+	}
+	if _, _, err := runModulePairsOn(t, pairAB, []string{}, true); strings.Contains(err.Error(), "log it there") {
+		t.Errorf("the macro advice shows with no macro around: %v", err)
 	}
 }
 

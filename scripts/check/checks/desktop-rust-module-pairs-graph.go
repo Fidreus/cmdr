@@ -23,6 +23,26 @@ type appModuleRef struct {
 	from, to string
 	relPath  string
 	line     int
+	// via is what the line says instead of the module's name: an exported macro (`log_error!`) or a
+	// name `lib.rs` re-exports. Empty for a plain path.
+	via string
+}
+
+// at is where the reference sits, with what to look for there when the module isn't named.
+func (r appModuleRef) at() string {
+	if r.via == "" {
+		return fmt.Sprintf("%s:%d", r.relPath, r.line)
+	}
+	return fmt.Sprintf("%s:%d (`%s`)", r.relPath, r.line, r.via)
+}
+
+// crateRootNames is what a path can take from the crate root and still mean a module: the modules
+// themselves, and the names that live at the root while a module defines them.
+type crateRootNames struct {
+	modules map[string]bool
+	// macros are the `#[macro_export]` ones, reexports what `lib.rs` pulls up with a `use`. Both map
+	// a name to its module.
+	macros, reexports map[string]string
 }
 
 // appModuleGraph is the app crate's top-level modules and the references between them. The crate
@@ -56,9 +76,9 @@ type inlineRustMod struct {
 	start, end int
 }
 
-// buildAppModuleGraph reads the crate under srcDir. A `mod` whose file can't be found is an
-// error: a gap would read as references that went away, and a local run would then drop their
-// pairs from the list.
+// buildAppModuleGraph reads the crate under srcDir. Whatever it can't follow is an error (a `mod`
+// whose file can't be found, a `use crate::*`): a gap would read as references that went away, and
+// a local run would then drop their pairs from the list.
 func buildAppModuleGraph(rootDir, srcDir string) (*appModuleGraph, error) {
 	files, err := walkRustModuleTree(srcDir)
 	if err != nil {
@@ -66,25 +86,31 @@ func buildAppModuleGraph(rootDir, srcDir string) (*appModuleGraph, error) {
 	}
 
 	graph := &appModuleGraph{files: map[string]int{}, refs: map[string]map[string][]appModuleRef{}}
-	known := map[string]bool{}
-	macros := map[string]string{}
+	names := crateRootNames{modules: map[string]bool{}, macros: map[string]string{}}
 	for _, file := range files {
 		if len(file.modPath) > 0 {
-			known[file.modPath[0]] = true
+			names.modules[file.modPath[0]] = true
 			graph.files[file.modPath[0]]++
 			for _, name := range file.exportedMacros() {
-				macros[name] = file.modPath[0]
+				names.macros[name] = file.modPath[0]
 			}
 		}
 	}
-	if len(known) == 0 {
+	if len(names.modules) == 0 {
 		return nil, fmt.Errorf("found no modules in %s; update this check if the app crate moved", filepath.Join(srcDir, "lib.rs"))
 	}
-	graph.modules = sortedKeys(known)
+	graph.modules = sortedKeys(names.modules)
+	if names.reexports, err = files[0].reexports(rootDir, names.modules); err != nil {
+		return nil, err
+	}
 
 	found := make([][]appModuleRef, len(files))
-	inParallel(len(files), func(i int) { found[i] = files[i].references(rootDir, known, macros) })
-	for _, refs := range found {
+	errs := make([]error, len(files))
+	inParallel(len(files), func(i int) { found[i], errs[i] = files[i].references(rootDir, names) })
+	for i, refs := range found {
+		if errs[i] != nil {
+			return nil, errs[i]
+		}
 		for _, ref := range refs {
 			if graph.refs[ref.from] == nil {
 				graph.refs[ref.from] = map[string][]appModuleRef{}
@@ -114,7 +140,7 @@ func inParallel(n int, work func(i int)) {
 // level in source order.
 func walkRustModuleTree(srcDir string) ([]*rustModuleFile, error) {
 	level := []*rustModuleFile{{absPath: filepath.Join(srcDir, "lib.rs"), childDir: srcDir}}
-	var files []*rustModuleFile
+	files := []*rustModuleFile{}
 	for len(level) > 0 {
 		children := make([][]*rustModuleFile, len(level))
 		testOnly := make([]bool, len(level))
@@ -303,42 +329,114 @@ func (f *rustModuleFile) exportedMacros() []string {
 	return names
 }
 
-// rootNameHit is a name taken from the crate root, and where.
-type rootNameHit struct {
-	offset int
-	name   string
+// reexports maps each name this file, the crate root, takes out of one of its modules to that
+// module: after `pub use b::Thing;`, `crate::Thing` is a use of `b`. A private `use` counts too,
+// since the whole crate can see what its root sees.
+func (f *rustModuleFile) reexports(rootDir string, modules map[string]bool) (map[string]string, error) {
+	names := map[string]string{}
+	for at := range rustWords(f.masked, "use") {
+		if inRegions(f.testSpans, at) {
+			continue
+		}
+		text := f.masked[at+len("use"):]
+		if !collectReexports(text[:skipPast(text, 0, ';')], modules, names) {
+			return nil, fmt.Errorf("%s: this glob hides which names come from which module, so the module map would have a hole; name them instead",
+				f.locate(rootDir, at))
+		}
+	}
+	return names, nil
 }
 
-// references lists the other top-level modules this file's production code names, in line order.
-func (f *rustModuleFile) references(rootDir string, known map[string]bool, macros map[string]string) []appModuleRef {
-	hits := slices.DeleteFunc(append(f.pathHits(), f.macroHits(macros)...), func(h rootNameHit) bool {
-		return !known[h.name] || inRegions(f.testSpans, h.offset)
-	})
-	slices.SortStableFunc(hits, func(a, b rootNameHit) int { return a.offset - b.offset })
+// reexportedName is a name a `use` ends on, its alias when it has one.
+var reexportedName = regexp.MustCompile(`([A-Za-z_][A-Za-z0-9_]*)\s*[,;}]`)
 
+// collectReexports adds what one `use` tree takes from the crate's modules. It returns false on a
+// glob over one of them.
+func collectReexports(tree string, modules map[string]bool, names map[string]string) bool {
+	head, end := rustIdentAfter(tree, 0)
+	switch open := skipRustSpace(tree, 0); {
+	case head == "" && open < len(tree) && tree[open] == '{':
+		for _, member := range rustGroupMembers(tree, open) {
+			if !collectReexports(member+",", modules, names) {
+				return false
+			}
+		}
+	case head == "crate" || head == "self":
+		if rest := skipRustPathSep(tree, end); rest >= 0 {
+			return collectReexports(tree[rest:], modules, names)
+		}
+	case modules[head]:
+		if strings.Contains(tree, "*") {
+			return false
+		}
+		for _, m := range reexportedName.FindAllStringSubmatch(tree[end:], -1) {
+			names[m[1]] = head
+		}
+	}
+	return true
+}
+
+// locate renders an offset as `path:line` for a message.
+func (f *rustModuleFile) locate(rootDir string, offset int) string {
+	return fmt.Sprintf("%s:%d", f.relPath(rootDir), lineForOffset(lineStartOffsets(f.source), offset))
+}
+
+func (f *rustModuleFile) relPath(rootDir string) string {
 	relPath, err := filepath.Rel(rootDir, f.absPath)
 	if err != nil {
 		relPath = f.absPath
 	}
+	return filepath.ToSlash(relPath)
+}
+
+// rootNameHit is a name taken from the crate root, and where.
+type rootNameHit struct {
+	offset int
+	name   string
+	via    string
+}
+
+// wholeRoot stands in for the name when a path takes the crate root itself: a glob over it, or an
+// alias of it. What the code then names can't be followed.
+const wholeRoot = "*"
+
+// references lists the other top-level modules this file's production code names, in line order.
+func (f *rustModuleFile) references(rootDir string, names crateRootNames) ([]appModuleRef, error) {
+	hits := slices.DeleteFunc(append(f.pathHits(names), f.macroHits(names.macros)...), func(h rootNameHit) bool {
+		return h.name != wholeRoot && !names.modules[h.name] || inRegions(f.testSpans, h.offset)
+	})
+	slices.SortStableFunc(hits, func(a, b rootNameHit) int { return a.offset - b.offset })
+
+	relPath := f.relPath(rootDir)
 	var refs []appModuleRef
 	lineStarts := lineStartOffsets(f.source)
 	for _, h := range hits {
-		if modPath := f.modPathAt(h.offset); len(modPath) > 0 && h.name != modPath[0] {
-			refs = append(refs, appModuleRef{
-				from: modPath[0], to: h.name,
-				relPath: filepath.ToSlash(relPath), line: lineForOffset(lineStarts, h.offset),
-			})
+		modPath := f.modPathAt(h.offset)
+		if len(modPath) == 0 || h.name == modPath[0] {
+			continue
 		}
+		if h.name == wholeRoot {
+			return nil, fmt.Errorf("%s: this takes the whole crate root, which hides the modules used after it, so the module map would have a hole; "+
+				"import what you need by name instead (`use crate::settings;`)", f.locate(rootDir, h.offset))
+		}
+		refs = append(refs, appModuleRef{
+			from: modPath[0], to: h.name,
+			relPath: relPath, line: lineForOffset(lineStarts, h.offset), via: h.via,
+		})
 	}
-	return refs
+	return refs, nil
 }
 
 // pathHits finds every path out of the crate root, in code and in attribute strings.
-func (f *rustModuleFile) pathHits() []rootNameHit {
+func (f *rustModuleFile) pathHits(names crateRootNames) []rootNameHit {
 	var hits []rootNameHit
 	add := func(text string, at, offset int) {
 		for _, name := range rootTargets(text, at, len(f.modPathAt(offset))) {
-			hits = append(hits, rootNameHit{offset, name})
+			hit := rootNameHit{offset: offset, name: name}
+			if module := names.reexports[name]; module != "" && !names.modules[name] {
+				hit.name, hit.via = module, name
+			}
+			hits = append(hits, hit)
 		}
 	}
 	for _, word := range []string{"crate", "super"} {
@@ -361,7 +459,7 @@ func (f *rustModuleFile) macroHits(macros map[string]string) []rootNameHit {
 	for _, macro := range sortedKeys(macros) {
 		for at := range rustWords(f.masked, macro) {
 			if strings.HasPrefix(f.masked[at+len(macro):], "!") {
-				hits = append(hits, rootNameHit{at, macros[macro]})
+				hits = append(hits, rootNameHit{at, macros[macro], macro + "!"})
 			}
 		}
 	}
@@ -380,21 +478,38 @@ func (f *rustModuleFile) isAttributeValue(literal int) bool {
 
 // rootTargets reads the path starting at `at` (its `crate` or first `super`), in code `depth`
 // modules below the crate root, and returns the names it takes from the root: one for a plain
-// path, one per member for a group (`crate::{a, b::C}`), none when it doesn't reach the root.
+// path, one per member for a group (`crate::{a, b::C}`), wholeRoot for a glob or an alias, none
+// when it doesn't reach the root.
 func rootTargets(text string, at, depth int) []string {
 	if strings.HasPrefix(text[at:], "super") {
 		at = climbToRoot(text, at, depth)
 	} else {
-		at = skipRustPathSep(text, at+len("crate"))
+		after := at + len("crate")
+		if next, _ := rustIdentAfter(text, after); next == "as" {
+			return []string{wholeRoot}
+		}
+		at = skipRustPathSep(text, after)
 	}
 	if at < 0 {
 		return nil
 	}
 	if at < len(text) && text[at] == '{' {
-		return groupHeads(text, at)
+		var names []string
+		for _, member := range rustGroupMembers(text, at) {
+			names = append(names, firstRootName(member))
+		}
+		return names
 	}
-	name, _ := rustIdentAfter(text, at)
-	return []string{name}
+	return []string{firstRootName(text[at:])}
+}
+
+// firstRootName is the name a path continuing from the crate root starts with.
+func firstRootName(path string) string {
+	name, _ := rustIdentAfter(path, 0)
+	if name == "self" || name == "" && strings.HasPrefix(strings.TrimLeft(path, " \t\r\n"), "*") {
+		return wholeRoot
+	}
+	return name
 }
 
 // climbToRoot follows a chain of `super::`s from `depth` modules below the crate root, and returns
@@ -415,25 +530,24 @@ func climbToRoot(text string, at, depth int) int {
 	return at
 }
 
-// groupHeads returns the first name of each member of the `{…}` group opening at `open`.
-func groupHeads(text string, open int) []string {
+// rustGroupMembers splits the `{…}` group opening at `open` at its own commas.
+func rustGroupMembers(text string, open int) []string {
 	closeAt := matchBrace(text, open)
-	var names []string
-	nested, expectName := 0, true
-	for i := open + 1; i < closeAt; i++ {
+	if closeAt < 0 {
+		return nil
+	}
+	var members []string
+	nested, start := 0, open+1
+	for i := start; i <= closeAt; i++ {
 		switch c := text[i]; {
 		case c == '{':
 			nested++
-		case c == '}':
+		case c == '}' && i < closeAt:
 			nested--
-		case c == ',' && nested == 0:
-			expectName = true
-		case expectName && isRustIdentByte(c):
-			name, end := rustIdentAfter(text, i)
-			names = append(names, name)
-			expectName = false
-			i = end - 1
+		case i == closeAt || c == ',' && nested == 0:
+			members = append(members, text[start:i])
+			start = i + 1
 		}
 	}
-	return names
+	return members
 }

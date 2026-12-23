@@ -75,7 +75,7 @@ func appModuleGraphFor(rootDir string) (*appModuleGraph, error) {
 }
 
 // RunRustModulePairs fails when two top-level modules of the app crate use each other and the
-// list doesn't have them. Local runs drop the pairs that are gone.
+// list doesn't have them. A green local run drops the pairs that are gone.
 func RunRustModulePairs(ctx *CheckContext) (CheckResult, error) {
 	graph, err := appModuleGraphFor(ctx.RootDir)
 	if err != nil {
@@ -106,6 +106,11 @@ func RunRustModulePairs(ctx *CheckContext) (CheckResult, error) {
 		}
 		return !current[pair]
 	})
+	if len(added) > 0 {
+		// The list stays as it is: after a rename, the entry to edit is one of the gone ones.
+		return CheckResult{}, fmt.Errorf("%s", strings.Join(
+			appendNonEmpty([]string{formatNewModulePairs(graph, added)}, formatGoneBesideNew(graph, gone)), "\n"))
+	}
 	if len(gone) > 0 && !ctx.CI {
 		if err := writeJSONAllowlist(filepath.Join(ctx.RootDir, modulePairsAllowlistRelPath), allowlist); err != nil {
 			return CheckResult{}, err
@@ -114,10 +119,6 @@ func RunRustModulePairs(ctx *CheckContext) (CheckResult, error) {
 	}
 	goneMsg := formatGoneModulePairs(gone, ctx.CI)
 
-	if len(added) > 0 {
-		return CheckResult{}, fmt.Errorf("%s", strings.Join(
-			appendNonEmpty([]string{formatNewModulePairs(graph, added)}, goneMsg), "\n"))
-	}
 	okMsg := graph.summary() + ", none new"
 	switch {
 	case goneMsg == "":
@@ -153,29 +154,67 @@ func formatGoneModulePairs(gone []string, ci bool) string {
 	return fmt.Sprintf("%s:\n  - %s", verb, strings.Join(gone, "\n  - "))
 }
 
+// formatGoneBesideNew says which accepted pairs are gone while others are new. That's a swap, or a
+// renamed module, whose accepted pairs all look new under its new name.
+func formatGoneBesideNew(graph *appModuleGraph, gone []string) string {
+	if len(gone) == 0 {
+		return ""
+	}
+	var missing []string
+	for _, pair := range gone {
+		for _, module := range strings.Split(pair, " <-> ") {
+			if quoted := "`" + module + "`"; !slices.Contains(graph.modules, module) && !slices.Contains(missing, quoted) {
+				missing = append(missing, quoted)
+			}
+		}
+	}
+	msg := fmt.Sprintf("Accepted pairs that are gone (they leave the list on the next green local run, and don't make room for new ones):\n  - %s",
+		strings.Join(gone, "\n  - "))
+	if len(missing) == 0 {
+		return msg
+	}
+	return fmt.Sprintf("%s\nThe app crate has no top-level module %s. If you renamed it, rename it in %s too: "+
+		"the list doesn't grow, so that needs no OK.", msg, strings.Join(missing, " or "), modulePairsAllowlistRelPath)
+}
+
 // formatNewModulePairs names each new pair, both directions, and every reference of the thinner
-// one: that's the side that is cheaper to cut, and usually the one just added.
+// one, which is usually the cheaper side to cut. When they're even, it lists both.
 func formatNewModulePairs(graph *appModuleGraph, added []modulePair) string {
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "%d new two-way %s between top-level modules of the app crate:",
 		len(added), Pluralize(len(added), "dependency", "dependencies"))
+	viaMacro := false
 	for _, pair := range added {
 		thin, thick := graph.refs[pair.a][pair.b], graph.refs[pair.b][pair.a]
 		if len(thin) > len(thick) {
 			thin, thick = thick, thin
 		}
 		fmt.Fprintf(&sb, "\n  %s%s%s", ansiYellow, pair, ansiReset)
-		fmt.Fprintf(&sb, "\n    %s, for example %s:%d", describeModuleLink(thick), thick[0].relPath, thick[0].line)
-		fmt.Fprintf(&sb, "\n    %s, the thinner side, so cut here:", describeModuleLink(thin))
-		for _, ref := range thin {
-			fmt.Fprintf(&sb, "\n      %s:%d", ref.relPath, ref.line)
+		listed := [][]appModuleRef{thin}
+		if len(thin) == len(thick) {
+			listed = append(listed, thick)
+		} else {
+			fmt.Fprintf(&sb, "\n    %s, for example %s", describeModuleLink(thick), thick[0].at())
+		}
+		for _, refs := range listed {
+			fmt.Fprintf(&sb, "\n    %s:", describeModuleLink(refs))
+			if len(listed) == 1 {
+				sb.WriteString(" (the thinner side, so usually the one to cut)")
+			}
+			for _, ref := range refs {
+				fmt.Fprintf(&sb, "\n      %s", ref.at())
+				viaMacro = viaMacro || strings.HasSuffix(ref.via, "!")
+			}
 		}
 	}
 	sb.WriteString("\nMake one direction go away: move the shared type or helper into the module that's used, or into " +
 		"a lower one both can use, or have the lower module take the value or a callback as a parameter. " +
-		"`pnpm check --module-map` prints who uses whom.\n" +
-		"The accepted pairs in " + modulePairsAllowlistRelPath + " may only shrink, so adding one needs David's OK. " +
-		"Renamed a module that's already in a pair? Rename it in the list too " +
+		"`pnpm check --module-map` prints who uses whom.")
+	if viaMacro {
+		sb.WriteString("\nA macro like `log_error!` uses the module that defines it. To cut one, return the failure to a caller " +
+			"that may use that module, and log it there.")
+	}
+	sb.WriteString("\nThe accepted pairs in " + modulePairsAllowlistRelPath + " may only shrink, so adding one needs David's OK " +
 		"(scripts/check/checks/DETAILS.md § \"Two-way module pairs\").")
 	return sb.String()
 }
