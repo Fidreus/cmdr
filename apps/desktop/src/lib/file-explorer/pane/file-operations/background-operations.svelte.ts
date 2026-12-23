@@ -107,6 +107,7 @@ export function createBackgroundOperations(deps: BackgroundOperationsDeps) {
             alreadyGone: event.alreadyGone ?? null,
             attributeSkips: event.attributeSkips ?? null,
             leftOut: event.leftOut ?? null,
+            skipReasons: event.skipReasons ?? [],
           },
           operationId,
         )

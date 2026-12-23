@@ -1188,8 +1188,8 @@ pub async fn copy_volumes_with_progress(
             bytes_done,
             format_skipped_suffix(files_skipped, bytes_skipped),
         );
-        // Every replacement is in, so what they replaced goes.
-        displaced.discard_all(&dest_volume).await;
+        // What a landed replacement replaced goes; the rest comes back.
+        displaced.discard_replaced(&dest_volume).await;
 
         // "Complete" means safe to eject: the destination's closing barrier
         // (one per device on the local disk, nothing on a remote backend). A
@@ -1211,20 +1211,17 @@ pub async fn copy_volumes_with_progress(
         };
 
         events.emit_complete(WriteCompleteEvent {
-            operation_id: operation_id.to_string(),
-            operation_type: WriteOperationType::Copy,
-            files_processed: processed.0,
-            files_skipped,
-            bytes_processed: processed.1,
-            appeared_during_move: None,
-            top_level_skipped: None,
-            refused: None,
             metadata_left_behind: state.metadata_losses.left_behind(operation_id),
             durability_unconfirmed,
-            locked_kept: None,
-            already_gone: None,
-            attribute_skips: None,
-            left_out: None,
+            top_level_skipped: Some(state.skip_counts.take_top_level(&known_directory_paths)),
+            skip_reasons: state.skip_counts.take_reasons(),
+            ..WriteCompleteEvent::counted(
+                operation_id,
+                WriteOperationType::Copy,
+                processed.0,
+                files_skipped,
+                processed.1,
+            )
         });
 
         return Ok(());

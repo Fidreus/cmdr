@@ -943,6 +943,7 @@ pub async fn move_within_same_volume_with_progress(
                 already_gone: None,
                 attribute_skips: None,
                 left_out: None,
+                skip_reasons: state.skip_counts.take_reasons(),
             });
             Ok(())
         }

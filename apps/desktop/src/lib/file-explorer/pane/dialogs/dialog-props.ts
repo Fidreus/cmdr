@@ -19,6 +19,7 @@ import type {
   MetadataLeftBehind,
   DurabilityUnconfirmed,
   LockedKept,
+  SkipReasonCount,
   TopLevelSkipped,
   TrashRefusedItems,
   OpKind,
@@ -179,6 +180,9 @@ export interface TransferCompletePayload {
   /** What a compress left out of its new archive. `null` on every other ending, and when all of
    *  it went in. */
   leftOut: LeftOutOfArchive | null
+  /** Why a copy, move, or synchronize run left items out, counted per typed reason. Empty when no
+   *  reason came up; the rest of `filesSkipped` were files that already existed. */
+  skipReasons: SkipReasonCount[]
 }
 
 /**

@@ -7065,6 +7065,8 @@ export type MessageKey =
   | 'transfer.metadataLeftBehind'
   | 'transfer.movedPhrase'
   | 'transfer.notHeldByArchive'
+  | 'transfer.skipReason.nameRefused'
+  | 'transfer.skipReason.noContent'
   | 'transfer.split.clean'
   | 'transfer.split.skipped'
   | 'transfer.systemLockedKept'

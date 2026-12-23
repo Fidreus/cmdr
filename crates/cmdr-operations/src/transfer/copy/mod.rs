@@ -739,6 +739,7 @@ pub(crate) fn copy_files_with_progress_inner(
                 already_gone: None,
                 attribute_skips: None,
                 left_out: None,
+                skip_reasons: Vec::new(),
             });
             Ok(())
         }

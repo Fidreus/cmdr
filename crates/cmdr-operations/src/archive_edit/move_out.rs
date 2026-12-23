@@ -214,6 +214,8 @@ impl crate::Operations {
                     let files_extracted = captured.as_ref().map(|c| c.files_processed).unwrap_or(0);
                     let bytes_extracted = captured.as_ref().map(|c| c.bytes_processed).unwrap_or(0);
                     let files_skipped = captured.as_ref().map(|c| c.files_skipped).unwrap_or(0);
+                    let top_level_skipped = captured.as_ref().and_then(|c| c.top_level_skipped);
+                    let skip_reasons = captured.as_ref().map(|c| c.skip_reasons.clone()).unwrap_or_default();
                     moved = PackedTotals {
                         entries: files_extracted as u64,
                         entries_done: files_extracted.saturating_sub(files_skipped) as u64,
@@ -291,7 +293,7 @@ impl crate::Operations {
                                     files_skipped,
                                     bytes_processed: bytes_extracted,
                                     appeared_during_move: None,
-                                    top_level_skipped: None,
+                                    top_level_skipped,
                                     refused: None,
                                     metadata_left_behind: state.metadata_losses.left_behind(op_id.as_str()),
                                     durability_unconfirmed: unconfirmed,
@@ -299,6 +301,7 @@ impl crate::Operations {
                                     already_gone: None,
                                     attribute_skips: None,
                                     left_out: None,
+                                    skip_reasons,
                                 });
                                 ExecutionStatus::Done
                             }
@@ -363,7 +366,7 @@ impl crate::Operations {
                                     files_skipped,
                                     bytes_processed: bytes_extracted,
                                     appeared_during_move: None,
-                                    top_level_skipped: None,
+                                    top_level_skipped,
                                     refused: None,
                                     metadata_left_behind: state.metadata_losses.left_behind(op_id.as_str()),
                                     durability_unconfirmed: None,
@@ -371,6 +374,7 @@ impl crate::Operations {
                                     already_gone: None,
                                     attribute_skips: None,
                                     left_out: None,
+                                    skip_reasons,
                                 });
                                 ExecutionStatus::Done
                             }

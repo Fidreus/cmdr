@@ -494,6 +494,7 @@ pub(super) fn move_with_rename(
         already_gone: None,
         attribute_skips: None,
         left_out: None,
+        skip_reasons: Vec::new(),
     });
 
     Ok(())

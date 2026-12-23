@@ -26,6 +26,7 @@
             "operationId": "<volatile>",
             "operationType": "delete",
             "refused": null,
+            "skipReasons": [],
             "topLevelSkipped": null
           }
         },

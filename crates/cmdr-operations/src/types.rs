@@ -32,6 +32,7 @@ mod left_out;
 mod leftovers;
 mod queue_row;
 mod scan_preview;
+mod skipped;
 mod source_items;
 mod start_answers;
 mod transfer_leaves;
@@ -47,6 +48,7 @@ pub(crate) use left_out::{LeftOutOfArchive, LeftOutReason};
 pub(crate) use leftovers::*;
 pub use queue_row::*;
 pub use scan_preview::*;
+pub(crate) use skipped::*;
 pub use source_items::{SourceItemOutcome, WriteSourceItemDoneEvent, WriteSourceItemsDoneEvent};
 pub use start_answers::{
     AgreedGround, ClashAnswer, DestinationEntry, SkipCause, SkippedItem, SkippedItems, StartAnswers,
