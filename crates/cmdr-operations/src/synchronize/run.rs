@@ -233,6 +233,7 @@ pub(super) async fn drive(op: Admitted) {
             left_out: None,
             skip_reasons: tally.take_reasons(),
             out_of_reach: state.out_of_reach([]),
+            asked_about_archive: None,
         }),
         Ending::Cancelled => events.emit_cancelled(WriteCancelledEvent {
             operation_id: id,

@@ -304,6 +304,7 @@ impl crate::Operations {
                                     skip_reasons,
                                     out_of_reach: state
                                         .out_of_reach(inner_by_source.iter().map(|(src, _)| failed_path_text(src))),
+                                    asked_about_archive: None,
                                 });
                                 ExecutionStatus::Done
                             }
@@ -379,6 +380,7 @@ impl crate::Operations {
                                     skip_reasons,
                                     out_of_reach: state
                                         .out_of_reach(inner_by_source.iter().map(|(src, _)| failed_path_text(src))),
+                                    asked_about_archive: None,
                                 });
                                 ExecutionStatus::Done
                             }

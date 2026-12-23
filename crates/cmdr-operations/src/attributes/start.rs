@@ -204,6 +204,7 @@ async fn drive(op: Admitted) {
             left_out: None,
             skip_reasons: Vec::new(),
             out_of_reach: None,
+            asked_about_archive: None,
             ..WriteCompleteEvent::all_skipped(operation_id.as_str(), OP_TYPE, 0)
         }
     });

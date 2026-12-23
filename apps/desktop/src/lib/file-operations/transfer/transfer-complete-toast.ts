@@ -36,6 +36,7 @@ import { tString } from '#lib/intl/messages.svelte.js'
 import type {
   AlreadyGone,
   AppearedDuringMove,
+  AskedAboutArchive,
   AttributeSkips,
   DurabilityUnconfirmed,
   LockedKept,
@@ -49,6 +50,7 @@ import type {
 } from '#lib/ipc/bindings.js'
 import type { TransferOperationType } from '#lib/file-explorer/types.js'
 import type { NonErrorToastLevel } from '#lib/ui/toast/index.js'
+import { askedAboutArchiveSentences } from './asked-about-archive'
 import { leftOutSentences } from './compress-left-out'
 import { composeOutOfReachToast, countsWithinReach } from './out-of-reach-toast'
 import { trashRefusedCountSentence } from './transfer-error-messages'
@@ -103,6 +105,8 @@ export interface TransferCompleteToastInput {
    *  here ("already at the target" would be untrue), and a folder it kept never counts as moved:
    *  a warning of its own names it (`out-of-reach-toast.ts`). */
   outOfReach?: OutOfReach | null
+  /** How a compress went on after asking about an archive Cmdr couldn't open. Adds a sentence. */
+  askedAboutArchive?: AskedAboutArchive | null
 }
 
 /**
@@ -185,6 +189,8 @@ export function planCompletionToasts(
 /** `warn` for an ending that mustn't read as a clean success, `info` when every item was skipped. */
 function completionLevel(input: TransferCompleteToastInput, somethingUnsettled: boolean): NonErrorToastLevel {
   if (somethingUnsettled || leftOutSentences(input.leftOut).length > 0) return 'warn'
+  // Theirs to know, and no news of a problem: they said yes to it.
+  if (input.askedAboutArchive) return 'info'
   const { filesProcessed, filesSkipped } = countsWithinReach(input)
   return filesSkipped > 0 && filesSkipped === filesProcessed ? 'info' : 'success'
 }
@@ -373,27 +379,30 @@ function leftBehindSentences(left: AppearedDuringMove | null | undefined): strin
 }
 
 /** Compress's sentences: the items packed, split by kind when both counts are known, then what the
- *  archive is missing. */
+ *  archive is missing, then how it went on after a question about the archive. */
 function composeCompressOutcome({
   fileCount,
   folderCount,
   filesProcessed,
   topLevelSkipped,
   leftOut,
+  askedAboutArchive,
 }: TransferCompleteToastInput): string {
   const missing = leftOutSentences(leftOut)
+  const asked = askedAboutArchiveSentences(askedAboutArchive)
   if (fileCount !== undefined && folderCount !== undefined) {
     const phrase = describeCounts(
       fileCount - (topLevelSkipped?.files ?? 0),
       folderCount - (topLevelSkipped?.folders ?? 0),
     )
-    if (phrase !== null) return joinSentences([tString('transfer.compress.split', { phrase }), ...missing])
+    if (phrase !== null) return joinSentences([tString('transfer.compress.split', { phrase }), ...missing, ...asked])
     // Everything picked was left out: that's the whole story.
-    if (missing.length > 0) return joinSentences(missing)
+    if (missing.length > 0) return joinSentences([...missing, ...asked])
   }
   return joinSentences([
     tString('transfer.compress.fileOnly', { countText: formatNumber(filesProcessed), count: filesProcessed }),
     ...missing,
+    ...asked,
   ])
 }
 

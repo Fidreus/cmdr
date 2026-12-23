@@ -155,6 +155,7 @@ describe('a completed duplicate the trigger asked to name', () => {
       leftOut: null,
       skipReasons: [],
       outOfReach: null,
+      askedAboutArchive: null,
     })
     await drain()
 
@@ -195,6 +196,7 @@ describe('a completed duplicate the trigger asked to name', () => {
       leftOut: null,
       skipReasons: [],
       outOfReach: null,
+      askedAboutArchive: null,
     })
     await drain()
 
@@ -224,6 +226,7 @@ describe('a completed duplicate the trigger asked to name', () => {
       leftOut: null,
       skipReasons: [],
       outOfReach: null,
+      askedAboutArchive: null,
     })
     emitSettled({ operationId: 'op-1', operationType: 'copy' })
     await drain()

@@ -19,8 +19,8 @@ use serde::{Deserialize, Serialize};
 use cmdr_operation_log::rollback::SkipBreakdown;
 
 use super::{
-    AttributeSkips, CompareVolumes, ConflictId, KnownSize, LeftOutOfArchive, OperationSnapshot, OutOfReach,
-    ProgressAxis, RecoveredOriginal, SkipReasonCount, StagedLeftovers, TopLevelSkipped, TransferActivity,
+    AskedAboutArchive, AttributeSkips, CompareVolumes, ConflictId, KnownSize, LeftOutOfArchive, OperationSnapshot,
+    OutOfReach, ProgressAxis, RecoveredOriginal, SkipReasonCount, StagedLeftovers, TopLevelSkipped, TransferActivity,
     TrashRefusalKind, WriteOperationError, WriteOperationPhase, WriteOperationType,
 };
 
@@ -218,6 +218,10 @@ pub struct WriteCompleteEvent {
     /// means everything was in reach. See [`OutOfReach`].
     #[serde(default)]
     pub out_of_reach: Option<OutOfReach>,
+    /// What came of a compress that asked about an archive Cmdr couldn't open. `None`, the
+    /// ordinary case and every other operation's, means it never asked. See [`AskedAboutArchive`].
+    #[serde(default)]
+    pub asked_about_archive: Option<AskedAboutArchive>,
 }
 
 impl WriteCompleteEvent {
@@ -260,6 +264,7 @@ impl WriteCompleteEvent {
             left_out: None,
             skip_reasons: Vec::new(),
             out_of_reach: None,
+            asked_about_archive: None,
         }
     }
 }

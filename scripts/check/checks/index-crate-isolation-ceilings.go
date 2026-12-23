@@ -840,11 +840,19 @@ var surfaceGuardedCrates = []struct {
 		// `a_move_leaves_behind` and its answer `LeftBehind` (what stays, and whether the bounded
 		// look covered everything). `protected_a_move_carries` can't answer it: what that one
 		// finds becomes permission, and what stays must ❌ never turn into a yes that takes it.
+		//
+		// Raised to 130 root promises and 73 methods on 2026-12-23 for asking about an
+		// archive Cmdr couldn't open (#2306): `answer_unopenable_archive` and
+		// `pending_unopenable_archive`, the answer and the late-arriving read every parked
+		// question has, and the four types that cross the wire (`WriteUnopenableArchiveEvent`,
+		// `UnopenableArchiveAnswer`, `UnopenableArchiveAnswerOutcome`, and `AskedAboutArchive`
+		// on the completion). Folding it into the Locked question's verbs would let one
+		// question take the other's answer.
 		Name:       "cmdr-operations",
 		HandleType: "Operations",
 		Ceilings: surfaceCeilings{
-			RootPromises:   126,
-			HandleMethods:  71,
+			RootPromises:   130,
+			HandleMethods:  73,
 			PublicModules:  1,
 			SubsystemItems: 27,
 		},

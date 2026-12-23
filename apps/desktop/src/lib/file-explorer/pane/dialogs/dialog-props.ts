@@ -14,6 +14,7 @@ import type {
   AlreadyGone,
   AttributeChangeRequest,
   AttributeSkips,
+  AskedAboutArchive,
   LeftOutOfArchive,
   AppearedDuringMove,
   MetadataLeftBehind,
@@ -187,6 +188,9 @@ export interface TransferCompletePayload {
   /** What stayed behind because no path on this computer reaches it. `null` when everything was in
    *  reach, which is the ordinary case. */
   outOfReach: OutOfReach | null
+  /** How a compress went on after asking about an archive Cmdr couldn't open. `null` on every
+   *  other ending, and when it never asked. */
+  askedAboutArchive: AskedAboutArchive | null
 }
 
 /**
