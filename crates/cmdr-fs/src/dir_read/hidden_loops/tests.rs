@@ -81,9 +81,12 @@ fn two_links_that_lead_to_each_other_stop_on_the_way_back() {
     for ids in [FolderIds::Kept, FolderIds::MadeUpPerPath] {
         let dir = TestDir::new("hidden_loops_pair");
         let top = dir.join("top");
-        for (name, other) in [("one", "two"), ("two", "one")] {
+        for name in ["one", "two"] {
             fs::create_dir_all(top.join(name)).expect("mkdir");
             fs::write(top.join(name).join(format!("{name}.txt")), name).expect("write");
+        }
+        // Both folders first: a Windows link to a folder that isn't there yet is a file link.
+        for (name, other) in [("one", "two"), ("two", "one")] {
             symlink(Path::new("..").join(other), top.join(name).join("to")).expect("symlink");
         }
         let _hidden = hide_links_under(&dir, ids);

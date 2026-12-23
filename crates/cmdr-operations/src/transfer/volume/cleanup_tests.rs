@@ -486,9 +486,10 @@ async fn a_folder_full_of_held_files_waits_a_few_seconds_in_all() {
     let mut volume = HeldVolume::over(&inner);
     let mut ledger = Vec::new();
     for i in 0..2_000 {
-        let path = AppPathBuf::from_wire(&format!("/f{i}.jpg")).unwrap();
+        let name = format!("/f{i}.jpg");
+        let path = crate::testing::app_path_of(Path::new(&name));
         inner.create_file(&path, b"photo").await.unwrap();
-        volume = volume.holding_for_good(&path.wire());
+        volume = volume.holding_for_good(&name);
         ledger.push(five_bytes_at(&path));
     }
     let volume: Arc<dyn Volume> = Arc::new(volume);
