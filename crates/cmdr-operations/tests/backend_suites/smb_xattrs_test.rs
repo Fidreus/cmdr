@@ -60,9 +60,10 @@ fn decorate(path: &Path) {
 /// [`finder_xattrs`].
 fn decorated_tree(label: &str) -> TestDir {
     let dir = TestDir::new(label);
-    std::fs::write(dir.join("small.txt"), b"small").unwrap();
-    std::fs::write(dir.join("big.bin"), self_describing_bytes(STREAMED_BYTES, "big.bin")).unwrap();
-    std::fs::create_dir(dir.join("album")).unwrap();
+    std::fs::write(dir.join("small.txt"), b"small").expect("the fixture tree takes a write");
+    std::fs::write(dir.join("big.bin"), self_describing_bytes(STREAMED_BYTES, "big.bin"))
+        .expect("the fixture tree takes a write");
+    std::fs::create_dir(dir.join("album")).expect("the fixture tree takes a write");
     for name in ["small.txt", "big.bin", "album"] {
         decorate(&dir.join(name));
     }
@@ -98,7 +99,7 @@ async fn fruit_fixture() -> (Arc<dyn Volume>, PathBuf) {
     volume
         .create_directory(&cmdr_operations::testing::app_path_of(Path::new(&base)))
         .await
-        .unwrap();
+        .expect("the share takes a folder");
     (Arc::new(volume), PathBuf::from(base))
 }
 

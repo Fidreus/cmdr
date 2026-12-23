@@ -70,15 +70,15 @@ async fn unlock_and_clean(remote: &dyn Volume, dir: &Path) {
 /// folder with a plain file inside.
 fn flagged_local_tree(label: &str) -> MetadataFixture {
     let fixture = MetadataFixture::new(label);
-    std::fs::write(fixture.join("hidden.txt"), b"hidden").unwrap();
-    std::fs::write(fixture.join("locked.txt"), b"locked").unwrap();
+    std::fs::write(fixture.join("hidden.txt"), b"hidden").expect("the fixture tree takes a write");
+    std::fs::write(fixture.join("locked.txt"), b"locked").expect("the fixture tree takes a write");
     std::fs::write(
         fixture.join("big.bin"),
         self_describing_bytes(STREAMED_BYTES, "big.bin"),
     )
-    .unwrap();
-    std::fs::create_dir(fixture.join("album")).unwrap();
-    std::fs::write(fixture.join("album/inside.txt"), b"inside").unwrap();
+    .expect("the fixture tree takes a write");
+    std::fs::create_dir(fixture.join("album")).expect("the fixture tree takes a write");
+    std::fs::write(fixture.join("album/inside.txt"), b"inside").expect("the fixture tree takes a write");
     set_flags(&fixture.join("hidden.txt"), HIDDEN_FLAG);
     set_flags(&fixture.join("locked.txt"), HIDDEN_FLAG | LOCKED_FLAG);
     set_flags(&fixture.join("big.bin"), LOCKED_FLAG);
