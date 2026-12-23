@@ -461,16 +461,18 @@ function readOnlyMessage(error: Extract<WriteOperationError, { type: 'read_only_
  * `side` is the third fact, also the backend's: a copy or move whose SOURCE refused
  * gets its own sentence, since "you don't have permission to copy files here"
  * points at the destination, the half that was fine. A move's source refusal is a
- * delete in all but name, so it takes the delete advice.
+ * delete in all but name, so it takes the delete advice. Any other operation (a
+ * compress that can't read a file) takes the neutral sentence, since its own is about
+ * where it writes, with the source's advice.
  */
 function permissionDeniedMessage(
   error: Extract<WriteOperationError, { type: 'permission_denied' }>,
   op: TransferOperationType,
   progress: ProgressAtStop | null,
 ): FriendlyErrorMessage {
-  const sourceSide = error.side === 'source' && (op === 'copy' || op === 'move')
+  const sourceSide = error.side === 'source' && op !== 'delete' && op !== 'trash'
   const unnamed = sourceSide
-    ? w(`permissionDenied.message.${op === 'move' ? 'sourceMove' : 'sourceCopy'}`)
+    ? w(`permissionDenied.message.${op === 'move' ? 'sourceMove' : op === 'copy' ? 'sourceCopy' : 'other'}`)
     : forOperation('permissionDenied.message', op)
   const refused = error.refusedFolder
     ? w('permissionDenied.message.named', { folder: pathHtml(error.refusedFolder) })

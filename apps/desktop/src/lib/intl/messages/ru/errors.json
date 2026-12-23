@@ -1937,9 +1937,9 @@
   "@errors.write.permissionDenied.title": {
     "sourceHash": "bc7f0ff"
   },
-  "errors.write.permissionDenied.message.other": "У вас нет разрешения вносить здесь изменения.",
+  "errors.write.permissionDenied.message.other": "У вас нет разрешения делать это здесь.",
   "@errors.write.permissionDenied.message.other": {
-    "sourceHash": "716e09e"
+    "sourceHash": "20cb7f0"
   },
   "errors.write.permissionDenied.message.copy": "У вас нет разрешения копировать сюда файлы.",
   "@errors.write.permissionDenied.message.copy": {

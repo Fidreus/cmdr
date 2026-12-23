@@ -1937,9 +1937,9 @@
   "@errors.write.permissionDenied.title": {
     "sourceHash": "bc7f0ff"
   },
-  "errors.write.permissionDenied.message.other": "Du hast keine Berechtigung, hier Änderungen vorzunehmen.",
+  "errors.write.permissionDenied.message.other": "Dafür hast du hier keine Berechtigung.",
   "@errors.write.permissionDenied.message.other": {
-    "sourceHash": "716e09e"
+    "sourceHash": "20cb7f0"
   },
   "errors.write.permissionDenied.message.copy": "Du hast keine Berechtigung, hier Dateien zu kopieren.",
   "@errors.write.permissionDenied.message.copy": {
@@ -2505,7 +2505,7 @@
   "@errors.write.fallback.title.trash": {
     "sourceHash": "f9058f1"
   },
-  "errors.write.fallback.message.other": "Unterwegs ist etwas Unerwartetes passiert.",
+  "errors.write.fallback.message.other": "Dabei ist etwas Unerwartetes passiert.",
   "@errors.write.fallback.message.other": {
     "sourceHash": "40f1cb7"
   },

@@ -37,6 +37,24 @@ describe('the words for each operation', () => {
     },
   )
 
+  /** A compress or a synchronize run that can't READ a file never changed anything there, and its
+   *  destination is fine. */
+  it('never sends someone to the destination over a file that couldn’t be read', () => {
+    const error: WriteOperationError = {
+      type: 'permission_denied',
+      path: '/test_user_1/a.txt',
+      message: '',
+      refusal: 'unclassified',
+      refusedFolder: null,
+      side: 'source',
+    }
+    for (const operationType of ['compress', 'sync'] as const) {
+      const { message, suggestion } = getUserFriendlyMessage(error, operationType)
+      expect(message).toBe('You don’t have permission to do this here.')
+      expect(suggestion).toBe('Check that you have access to this item and to the folder it’s in.')
+    }
+  })
+
   it('titles an error by the operation it stopped', () => {
     const error: WriteOperationError = { type: 'io_error', path: '/p', message: '' }
     expect(getUserFriendlyMessage(error, 'sync').title).toBe('Couldn’t finish synchronizing')

@@ -1937,9 +1937,9 @@
   "@errors.write.permissionDenied.title": {
     "sourceHash": "bc7f0ff"
   },
-  "errors.write.permissionDenied.message.other": "你沒有權限在這裡進行更動。",
+  "errors.write.permissionDenied.message.other": "你沒有權限在這裡進行這項操作。",
   "@errors.write.permissionDenied.message.other": {
-    "sourceHash": "716e09e"
+    "sourceHash": "20cb7f0"
   },
   "errors.write.permissionDenied.message.copy": "你沒有權限在這裡複製檔案。",
   "@errors.write.permissionDenied.message.copy": {

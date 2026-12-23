@@ -2901,9 +2901,9 @@
     "screenshot": "transfer-error-io_error.png"
   },
   "errors.write.permissionDenied.title": "Couldn’t access this location",
-  "errors.write.permissionDenied.message.other": "You don’t have permission to make changes here.",
+  "errors.write.permissionDenied.message.other": "You don’t have permission to do this here.",
   "@errors.write.permissionDenied.message.other": {
-    "description": "Body of the error dialog when the system refused a change. Used for the operations with no wording of their own (synchronizing folders, editing a zip, changing attributes or tags), so name none of them. Plain text."
+    "description": "Body of the error dialog when the system refused to let Cmdr read or change an item, so name neither. Used for the operations with no wording of their own (synchronizing folders, editing a zip, changing attributes or tags) and for a compress that couldn't read an item, so name no operation. Plain text."
   },
   "errors.write.permissionDenied.message.copy": "You don’t have permission to copy files here.",
   "errors.write.permissionDenied.message.move": "You don’t have permission to move files here.",

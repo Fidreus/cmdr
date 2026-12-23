@@ -1937,9 +1937,9 @@
   "@errors.write.permissionDenied.title": {
     "sourceHash": "bc7f0ff"
   },
-  "errors.write.permissionDenied.message.other": "Je hebt geen bevoegdheid om hier wijzigingen aan te brengen.",
+  "errors.write.permissionDenied.message.other": "Je hebt geen bevoegdheid om dit hier te doen.",
   "@errors.write.permissionDenied.message.other": {
-    "sourceHash": "716e09e"
+    "sourceHash": "20cb7f0"
   },
   "errors.write.permissionDenied.message.copy": "Je hebt geen bevoegdheid om hier bestanden te kopiëren.",
   "@errors.write.permissionDenied.message.copy": {

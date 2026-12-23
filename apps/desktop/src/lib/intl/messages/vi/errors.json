@@ -1937,9 +1937,9 @@
   "@errors.write.permissionDenied.title": {
     "sourceHash": "bc7f0ff"
   },
-  "errors.write.permissionDenied.message.other": "Bạn không có quyền thay đổi gì ở đây.",
+  "errors.write.permissionDenied.message.other": "Bạn không có quyền làm việc này ở đây.",
   "@errors.write.permissionDenied.message.other": {
-    "sourceHash": "716e09e"
+    "sourceHash": "20cb7f0"
   },
   "errors.write.permissionDenied.message.copy": "Bạn không có quyền sao chép tệp vào đây.",
   "@errors.write.permissionDenied.message.copy": {
