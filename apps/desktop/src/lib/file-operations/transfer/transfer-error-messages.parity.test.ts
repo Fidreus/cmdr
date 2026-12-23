@@ -4,7 +4,7 @@
  * `getUserFriendlyMessage` pulls its title/message/suggestion from the
  * `errors.write.*` catalog (via `getMessage`, raw lookup, no ICU) instead of
  * inline literals. Verb-dependent fields select a per-operation key variant
- * (`<field>.copy` / `.move` / `.delete` / `.trash`), so each language phrases
+ * (`<field>.copy` / `.move` / `.compress` / `.delete` / `.trash`), so each language phrases
  * each operation naturally. This test pins the FULL rendered output — every
  * variant, with each verb-dependent field exercised across its operations, plus
  * the platform/op branches — to the exact English. `TransferErrorDialog` /

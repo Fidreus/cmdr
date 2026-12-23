@@ -61,9 +61,8 @@ const simpleMessageFactories: Partial<
   // The destination folder is gone, so nothing was written. Deliberately worded
   // nothing like `source_not_found`: the two used to share that variant, and
   // telling someone their source file vanished when it's sitting untouched is
-  // the one wrong answer that starts a data-loss panic. Only copy and move
-  // reach it (delete/trash have no destination), so `${op}` never resolves past
-  // `.copy` / `.move`.
+  // the one wrong answer that starts a data-loss panic. Copy, move, and compress
+  // reach it (delete/trash have no destination).
   destination_not_found: (op) => ({
     title: w('destinationNotFound.title'),
     message: w(`destinationNotFound.message.${op}`),
@@ -92,8 +91,7 @@ const simpleMessageFactories: Partial<
     message: w('noLongerConnected.message'),
     suggestion: w('noLongerConnected.suggestion'),
   }),
-  // destinationInsideSource can only happen on copy/move (delete/trash have no
-  // destination), so `${op}` only ever resolves to `.copy` or `.move` here.
+  // Copy, move, and compress reach it (delete/trash have no destination).
   destination_inside_source: (op) => ({
     title: w(`destinationInsideSource.title.${op}`),
     message: w(`destinationInsideSource.message.${op}`),
