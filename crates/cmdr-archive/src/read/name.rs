@@ -48,10 +48,10 @@ pub const MAX_COMPONENT_DEPTH: usize = 256;
 /// so length multiplies by depth. A longer entry is quarantined, leaving the rest
 /// of the archive browsable.
 ///
-/// 64 KiB takes every path a zip can hold, and is 16 times Linux's `PATH_MAX`
-/// (4,096) and 64 times macOS's (1,024), so what it leaves out couldn't be
-/// extracted at its own path anyway.
-pub(super) const MAX_ENTRY_PATH_BYTES: usize = 64 * 1024;
+/// 65,535 bytes is every path a zip can hold, so Compress refuses exactly what a
+/// zip would, and is 16 times Linux's `PATH_MAX` (4,096) and 64 times macOS's
+/// (1,024), so what it leaves out couldn't be extracted at its own path anyway.
+pub(super) const MAX_ENTRY_PATH_BYTES: usize = u16::MAX as usize;
 
 /// The result of sanitizing one raw entry name.
 #[derive(Debug, Clone, PartialEq, Eq)]

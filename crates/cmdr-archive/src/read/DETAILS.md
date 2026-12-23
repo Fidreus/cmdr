@@ -145,11 +145,12 @@ parser holds before there is a tree, and the rest bound decoders:
   whose path strings sum to O(N²) bytes; a `u16` name field allows N ≈ 32k (≈1 GB from one entry). Over-deep entries are
   **quarantined** at sanitize time (`QuarantineReason::TooDeep`), before any tree building, so the archive stays
   browsable. 256 is an order of magnitude past any real archive's nesting.
-- **Per-entry path length** (`name::MAX_ENTRY_PATH_BYTES`, 64 KiB): each folder on the way stores its own path, so
-  length multiplies by depth. Only zip (`u16`), LZH (its header cap), cab (256 bytes), and gzip's FNAME bound a name
-  themselves; a tar's long-name records and a 7z header don't, and a RAR 5 header allows 2 MiB. A longer entry is
-  **quarantined** (`QuarantineReason::TooLong`), and only its first 64 KiB are held (`raw::held_name`). 64 KiB takes
-  every path a zip can hold and is 16 times Linux's `PATH_MAX`, so nothing it hides could be extracted at its own path.
+- **Per-entry path length** (`name::MAX_ENTRY_PATH_BYTES`, 65,535, a zip's own limit): each folder on the way stores its
+  own path, so length multiplies by depth. Only zip (`u16`), LZH (its header cap), cab (256 bytes), and gzip's FNAME
+  bound a name themselves; a tar's long-name records and a 7z header don't, and a RAR 5 header allows 2 MiB. A longer
+  entry is **quarantined** (`QuarantineReason::TooLong`), and only its first 64 KiB are held (`raw::held_name`). 64 KiB
+  takes every path a zip can hold and is 16 times Linux's `PATH_MAX`, so nothing it hides could be extracted at its own
+  path.
 - **Total node count** (`raw::MAX_TREE_NODES`, 2,000,000): the many-entries backstop. Exceeding it fails the whole parse
   with `ArchiveError::TooLarge` rather than risking an OOM. Checked once per seed in `build_tree` (a seed adds at most
   `MAX_COMPONENT_DEPTH` nodes, so the overshoot is bounded). Well beyond real archives (Linux kernel ~90k files,

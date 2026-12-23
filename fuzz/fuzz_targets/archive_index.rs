@@ -18,7 +18,7 @@ const FILES_READ: usize = 3;
 const BYTES_PER_FILE: u64 = 256 * 1024;
 
 /// The longest path the index accepts (`read/name.rs::MAX_ENTRY_PATH_BYTES`).
-const MAX_PATH_BYTES: usize = 64 * 1024;
+const MAX_PATH_BYTES: usize = u16::MAX as usize;
 
 /// ❗ Append only: a seed's first byte picks its format by index here (and past
 /// the end, a [`COMPRESSED_NAMES`] entry), so an insertion re-routes every
