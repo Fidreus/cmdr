@@ -294,15 +294,15 @@ The full top-level inventory is here:
   landed"). The scratch dir archive edits stage local bytes in: `scratch_dir.rs` (the remote edit itself is
   `archive_edit/remote.rs`). Entry points: `create/` + `create.rs`, `rename/` + `rename.rs`, `create_numbered.rs`
   (paste-as-file's numbered create), `routing.rs` (the one routing every cross-volume transfer takes:
-  `start_volume_{copy,move,compress}`, plus `start_rename_by_move`; `routing/retry.rs` is the Retry recipe a copy or
-  move leaves with the manager), `routed_writes.rs` (the refusal every drive-only entry point asks first for an in-zip
-  or `.git/<category>/` path, `host/DETAILS.md`), `twin_names.rs` (the refusal for a name two files share, § "Two files
-  under one listed name"). `preflight.rs` is the start's one read of each top-level source (§ "One read of each
-  source"), and `start_clock.rs` its stage-by-stage `debug` timing. `source_binding.rs` is the optional set of sources
-  an op may touch (keyed, as `TransferLeaves::per_source` is, by the source's app path through `source_keys.rs`),
-  `target_binding.rs` its twin for the landings (§ "Binding the targets"), and `synchronize.rs` + `synchronize/` the
-  synchronize run (§ "Synchronize"; `src/state/child.rs` is the per-part state it runs each driver on).
-  `queued_sources.rs` is the check an op that waited in the queue runs on its sources when admitted, parking on
+  `start_volume_{copy,move,compress}`, plus `start_rename_by_move` (`src/routing/renames.rs`); `routing/retry.rs` is the
+  Retry recipe a copy or move leaves with the manager), `routed_writes.rs` (the refusal every drive-only entry point
+  asks first for an in-zip or `.git/<category>/` path, `host/DETAILS.md`), `twin_names.rs` (the refusal for a name two
+  files share, § "Two files under one listed name"). `preflight.rs` is the start's one read of each top-level source (§
+  "One read of each source"), and `start_clock.rs` its stage-by-stage `debug` timing. `source_binding.rs` is the
+  optional set of sources an op may touch (keyed, as `TransferLeaves::per_source` is, by the source's app path through
+  `source_keys.rs`), `target_binding.rs` its twin for the landings (§ "Binding the targets"), and `synchronize.rs` +
+  `synchronize/` the synchronize run (§ "Synchronize"; `src/state/child.rs` is the per-part state it runs each driver
+  on). `queued_sources.rs` is the check an op that waited in the queue runs on its sources when admitted, parking on
   `sources_gone_slot.rs` (a leaf the state owns, like `outage_slot.rs`). Layering, so the three stay out of a cycle:
   `source_binding` → `queued_sources` → `state` → `sources_gone_slot`, and the empty batch's terminal shape is
   `WriteCompleteEvent::all_skipped` in `types`. `locked_sources.rs` is a move's question about Locked items and the plan
