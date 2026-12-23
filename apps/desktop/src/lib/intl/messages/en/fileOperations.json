@@ -234,7 +234,8 @@
       "countText": "how many files (plain number, not grouped)",
       "count": "the same number of files (drives the singular/plural noun)"
     },
-    "screenshot": "delete-confirmation-trash-many.png"
+    "screenshot": "delete-confirm.png",
+    "screenshotNote": "The delete confirmation dialog, pictured here. Your string is one of its variants: a different item count, an archive or symlink warning, or the progress line it shows while scanning."
   },
   "fileOperations.delete.foldersPart": "{countText} {count, plural, one {folder} other {folders}}",
   "@fileOperations.delete.foldersPart": {
@@ -253,7 +254,7 @@
       "count": "how many files and folders the title counts, together (decides singular or plural)"
     },
     "screenshot": "delete-confirm.png",
-    "screenshotNote": "The delete confirmation dialog, pictured here. Your string is an extra line at the top of its body."
+    "screenshotNote": "The delete confirmation dialog, pictured here. Your string is one of its variants: a different item count, an archive or symlink warning, or the progress line it shows while scanning."
   },
   "fileOperations.delete.symlinkNoticeSingle": "{platform, select, windows {This item is a link. Only the link will be deleted, not what it points to.} other {This item is a symlink. Only the link will be deleted, not its target.}}",
   "@fileOperations.delete.symlinkNoticeSingle": {

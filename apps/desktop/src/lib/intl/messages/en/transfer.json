@@ -7,7 +7,7 @@
       "count": "the same number of items (decides whether the noun is singular or plural)"
     },
     "screenshot": "toast-transfer-complete.png",
-    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast: a move to trash."
+    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast: a move to trash or a delete, a compress, some files skipped, or files that appeared during a move."
   },
   "transfer.trashSplit": "{platform, select, windows {Moved {phrase} to the Recycle Bin} other {Moved {phrase} to trash}}",
   "@transfer.trashSplit": {
@@ -16,7 +16,7 @@
       "phrase": "the already-built \"2 files and 1 folder\" fragment (from transfer.movedPhrase); insert it as-is"
     },
     "screenshot": "toast-transfer-complete.png",
-    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast: a move to trash."
+    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast: a move to trash or a delete, a compress, some files skipped, or files that appeared during a move."
   },
   "transfer.delete": "Delete complete: {countText} {count, plural, one {file} other {files}}",
   "@transfer.delete": {
@@ -56,7 +56,7 @@
       "names": "the names of the first few, as a list, e.g. \"latest, build, and 4 more\" (filenames, not paths; the last part is transfer.compress.leftOutMore)"
     },
     "screenshot": "toast-transfer-complete.png",
-    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is an extra sentence in the same toast, after a compress."
+    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast: a move to trash or a delete, a compress, some files skipped, or files that appeared during a move."
   },
   "transfer.compress.leftOutMore": "{count, plural, one {{countText} more} other {{countText} more}}",
   "@transfer.compress.leftOutMore": {
@@ -66,7 +66,7 @@
       "count": "the same number (decides singular or plural)"
     },
     "screenshot": "toast-transfer-complete.png",
-    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is part of an extra sentence in the same toast, after a compress."
+    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast: a move to trash or a delete, a compress, some files skipped, or files that appeared during a move."
   },
   "transfer.compress.leftOutWhy": "{reason, select, link {Cmdr doesn’t put links into archives.} special {Cmdr doesn’t put special files into archives.} other {Cmdr doesn’t put links or special files into archives.}}",
   "@transfer.compress.leftOutWhy": {
@@ -75,7 +75,7 @@
       "reason": "\"link\" when everything left out is a link, \"special\" when it's all special files, anything else for some of both"
     },
     "screenshot": "toast-transfer-complete.png",
-    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is an extra sentence in the same toast, after a compress."
+    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast: a move to trash or a delete, a compress, some files skipped, or files that appeared during a move."
   },
   "transfer.movedPhrase": "{kind, select, both {{filesText} {files, plural, one {file} other {files}} and {foldersText} {folders, plural, one {folder} other {folders}}} foldersOnly {{foldersText} {folders, plural, one {folder} other {folders}}} other {{filesText} {files, plural, one {file} other {files}}}}",
   "@transfer.movedPhrase": {
@@ -209,7 +209,8 @@
       "scope": "\"manyFolders\" when several source folders held items like this, anything else for one",
       "folderName": "the name of the source folder holding the items, the first one when there are several"
     },
-    "screenshot": "toast-transfer-complete.png"
+    "screenshot": "toast-transfer-complete.png",
+    "screenshotNote": "The toast Cmdr shows when an operation finishes, pictured here. Your string is another outcome of the same toast: a move to trash or a delete, a compress, some files skipped, or files that appeared during a move."
   },
   "transfer.durabilityUnconfirmed": "Cmdr couldn’t confirm the copies are fully written to {volumeName}. If the drive was unplugged or is failing, check them before you rely on them.",
   "@transfer.durabilityUnconfirmed": {
