@@ -21,8 +21,8 @@ entries. Every format shares ONE tree + query surface.
 - `reader.rs`: `ArchiveEntryReader`. `extract.rs`: `SubtreeExtractReader`, the decode-once bulk extract.
 - `sidecars.rs`: each format's AppleDouble sidecars and their xattrs.
 - `rar/CLAUDE.md`: RAR.
-- `name.rs`: `sanitize_entry_name`, the Zip Slip defense, Kani-proven (`name/proofs.rs`). `cache.rs`:
-  `ArchiveIndexCache`. `error.rs`: `ArchiveError` (+ `damage.rs`).
+- `name.rs`: `sanitize_entry_name`, Kani-proven (`name/proofs.rs`). `cache.rs`: `ArchiveIndexCache`. `error.rs`:
+  `ArchiveError` (+ `damage.rs`).
 
 ## Must-knows
 

@@ -1,10 +1,10 @@
 # Zip mutation (write side)
 
-`ArchiveMutator::apply(archive_path, changeset, hooks)` — the zip-only write side, safe-overwrite by temp+rename.
-`Volume`-free and manager-free like the [read core](../read/CLAUDE.md): the write-ops `ArchiveEditOperation` driver
-wraps it with the real event sink, pause gate, and cancel intent. `mutator.rs` writes; `changeset.rs`: the request and
-its errors; `pick.rs` finds the entries an edit names; `plan.rs` decides which original entries it keeps, and under what
-name; `tail.rs` is the lean append; `local_sidecar.rs` reads a source's xattrs.
+`ArchiveMutator::apply(archive_path, changeset, hooks)` — the zip-only write side, by temp+rename. `Volume`- and
+manager-free like the [read core](../read/CLAUDE.md): the write-ops `ArchiveEditOperation` driver wraps it with the real
+event sink, pause gate, and cancel intent. `mutator.rs` writes; `changeset.rs`: the request and its errors; `pick.rs`
+finds the entries an edit names; `plan.rs` decides which original entries it keeps, and under what name; `tail.rs` is
+the lean append; `local_sidecar.rs` reads a source's xattrs.
 
 ## Must-knows
 
@@ -37,9 +37,9 @@ name; `tail.rs` is the lean append; `local_sidecar.rs` reads a source's xattrs.
 - **`Changeset::compression_level` applies to ADDED entries only, clamped 1..=9 in `add_entry_options`**: keep the
   clamp, since the `zip` crate fails the whole edit on a level out of range. ❌ No raw level on `FileOptions` elsewhere.
   `None` = level 6.
-- **A new entry's options go through `with_entry_mtime`** (local DOS time + the exact UTC second in the `UT` extra
-  field), the host's fresh-ZIP producer included. ❌ Never bare `SimpleFileOptions::default()`: it dates the entry
-  1980-01-01.
+- **A new entry's options go through `with_entry_mtime`** (`entry_times.rs`: local DOS time + the exact UTC second in
+  the `UT` extra field), the host's fresh-ZIP producer included. ❌ Never bare `SimpleFileOptions::default()`: it dates
+  the entry 1980-01-01.
 - **An item's `__MACOSX` sidecar moves with it**: a delete or rename takes it, and an add replaces any at its name (two
   entries at one name fail the edit). Compress writes one only for xattrs worth keeping. DETAILS § "Entries' xattrs".
 

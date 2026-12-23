@@ -1,5 +1,6 @@
 //! How a staged move ends when it stops before its originals go: which event says so, and what
-//! its history keeps. A child of `cross_fs.rs`, which calls it from Phases 2 and 3.
+//! its history keeps, also of one source it leaves out ([`leave_staged_source`]). A child of
+//! `cross_fs.rs`, which calls it from Phases 2 and 3.
 //!
 //! Everything is journaled and counted while it sits in the staging folder, so a stop before the
 //! rename into place leaves rows and counts for items that never arrived. ❌ Never end one of
@@ -10,6 +11,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use cmdr_fs::disk as fs;
 use cmdr_operation_log::types::NotRollbackableReason;
 
 use super::super::super::named_destination::Landings;
@@ -36,6 +38,45 @@ use crate::validation::path_exists_or_is_symlink;
 pub(super) fn discard_staging_tree(transaction: CopyTransaction, staging_dir: PathBuf) {
     transaction.commit();
     remove_staging_tree_in_background(staging_dir);
+}
+
+/// Phase 3 leaves `source` where it is: its staged copy goes (Phase 4 then keeps the original,
+/// which the caller arranges), and the rows phase 2 wrote for it come back out of the journal.
+///
+/// They name a destination that now holds a file this move chose to keep, and reversing them
+/// would carry THAT file to the source. An op that must stay rollbackable
+/// (`requires_rollbackable`) takes them back and stays eligible; any other voids the undo
+/// (`StagedConflictResolved`), as does one whose log can't confirm the rows are gone.
+pub(super) fn leave_staged_source(state: &WriteOperationState, source: &Path, staged_path: &Path, final_path: &Path) {
+    // Whether phase 2 wrote a file for it: only then must the journal hold rows to take back.
+    let staged_rows = holds_a_staged_file(staged_path);
+    let removed = if fs::is_dir(staged_path) {
+        cmdr_fs::dir_read::remove_dir_all(staged_path)
+    } else {
+        fs::remove_file(staged_path)
+    };
+    if let Err(e) = removed {
+        // The staging sweep takes what stays behind.
+        log::debug!(target: "copy", "move_with_staging: couldn't remove a skipped staged item: {e}");
+    }
+    let unlanded = [journal::Unlanded { source, staged_rows }];
+    if state.requires_rollbackable() && journal::retract_sources(state.scope(), &unlanded, final_path) {
+        return;
+    }
+    journal::note_not_rollbackable(state.scope(), NotRollbackableReason::StagedConflictResolved);
+}
+
+/// Whether `path` is a staged file or link, or a folder with one somewhere below it.
+fn holds_a_staged_file(path: &Path) -> bool {
+    let Ok(meta) = fs::symlink_metadata(path) else {
+        return false;
+    };
+    if !meta.is_dir() {
+        return true;
+    }
+    cmdr_fs::dir_read::read_dir(path)
+        .map(|entries| entries.flatten().any(|entry| holds_a_staged_file(&entry.path())))
+        .unwrap_or(true)
 }
 
 /// How far a staged move got when it stopped.

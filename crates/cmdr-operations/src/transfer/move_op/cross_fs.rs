@@ -55,49 +55,7 @@ use cmdr_fs::staging::StagingTemp;
 
 #[path = "cross_fs_stop.rs"]
 mod stop;
-use stop::{Reached, StagedMove, StoppedLanding, discard_staging_tree};
-
-/// Phase 3 leaves `source` where it is: its staged copy goes (Phase 4 then keeps the original,
-/// which the caller arranges), and the rows phase 2 wrote for it come back out of the journal.
-///
-/// They name a destination that now holds a file this move chose to keep, and reversing them
-/// would carry THAT file to the source. An op that must stay rollbackable
-/// (`requires_rollbackable`) takes them back and stays eligible; any other voids the undo
-/// (`StagedConflictResolved`), as does one whose log can't confirm the rows are gone.
-fn leave_staged_source(state: &WriteOperationState, source: &Path, staged_path: &Path, final_path: &Path) {
-    // Whether phase 2 wrote a file for it: only then must the journal hold rows to take back.
-    let staged_rows = holds_a_staged_file(staged_path);
-    let removed = if fs::is_dir(staged_path) {
-        cmdr_fs::dir_read::remove_dir_all(staged_path)
-    } else {
-        fs::remove_file(staged_path)
-    };
-    if let Err(e) = removed {
-        // The staging sweep takes what stays behind.
-        log::debug!(target: "copy", "move_with_staging: couldn't remove a skipped staged item: {e}");
-    }
-    let unlanded = [journal::Unlanded { source, staged_rows }];
-    if state.requires_rollbackable() && journal::retract_sources(state.scope(), &unlanded, final_path) {
-        return;
-    }
-    journal::note_not_rollbackable(
-        state.scope(),
-        cmdr_operation_log::types::NotRollbackableReason::StagedConflictResolved,
-    );
-}
-
-/// Whether `path` is a staged file or link, or a folder with one somewhere below it.
-fn holds_a_staged_file(path: &Path) -> bool {
-    let Ok(meta) = fs::symlink_metadata(path) else {
-        return false;
-    };
-    if !meta.is_dir() {
-        return true;
-    }
-    cmdr_fs::dir_read::read_dir(path)
-        .map(|entries| entries.flatten().any(|entry| holds_a_staged_file(&entry.path())))
-        .unwrap_or(true)
-}
+use stop::{Reached, StagedMove, StoppedLanding, discard_staging_tree, leave_staged_source};
 
 /// Performs cross-filesystem move using atomic staging pattern.
 /// This ensures source files remain intact if the operation fails.

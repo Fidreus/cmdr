@@ -165,16 +165,17 @@ The full top-level inventory is here:
   and reaching its parts), `scope.rs` (`OpScope`, what one operation reaches its engine through), `host/` (what the
   engine needs from the app: the runtime, the volumes, the engine-wide events, and the optional seams, § "The engine's
   host"), `manager.rs` (registry + lane admission; what the queue window asks in `manager/queue_api.rs`, its request
-  answers in `manager/wire.rs`, reordering the line in `manager/reorder.rs`, and a retained failure's way to start again
-  in `manager/retry.rs`, § "Retained failures"), `state.rs` (`WriteOperationState`, plus `state/settled_guard.rs`: the
-  settle guard, `state/registry.rs`: `WriteOperationRegistry` and its walks, and `state/controls.rs`: the by-id cancel /
-  abort / pause / resume / conflict-answer entry points, re-exported through `state`, and `state/activity.rs`: the one
-  wait classifier, § "Naming a wait"), `outage_slot.rs` (which volume the operation waits on to come back, and how
-  patiently: `src/transfer/DETAILS.md` § "Waiting out a volume that went away"), `status_cache.rs` (the status cache,
-  the busy-volumes set it derives, the external drag-out seam, and `get_operation_status`), `summary.rs` (what the queue
-  row says an operation acts on, § "What a row says it acts on"), `operation_intent.rs` (`OperationIntent`,
-  `PauseGate`), `sync_primitives.rs` (std's sync primitives, or Shuttle's under `--features shuttle`, § "Thread
-  interleavings (Shuttle)"), `human_wait.rs` (how long a person, or a volume that left, has kept the operation waiting),
+  answers in `manager/wire.rs`, reordering the line in `manager/reorder.rs`, a task's safety nets in
+  `manager/guards.rs`, and a retained failure's way to start again in `manager/retry.rs`, § "Retained failures"),
+  `state.rs` (`WriteOperationState`, plus `state/settled_guard.rs`: the settle guard, `state/registry.rs`:
+  `WriteOperationRegistry` and its walks, and `state/controls.rs`: the by-id cancel / abort / pause / resume /
+  conflict-answer entry points, re-exported through `state`, and `state/activity.rs`: the one wait classifier, § "Naming
+  a wait"), `outage_slot.rs` (which volume the operation waits on to come back, and how patiently:
+  `src/transfer/DETAILS.md` § "Waiting out a volume that went away"), `status_cache.rs` (the status cache, the
+  busy-volumes set it derives, the external drag-out seam, and `get_operation_status`), `summary.rs` (what the queue row
+  says an operation acts on, § "What a row says it acts on"), `operation_intent.rs` (`OperationIntent`, `PauseGate`),
+  `sync_primitives.rs` (std's sync primitives, or Shuttle's under `--features shuttle`, § "Thread interleavings
+  (Shuttle)"), `human_wait.rs` (how long a person, or a volume that left, has kept the operation waiting),
   `stream_losses.rs` (the extra data streams a FAT or exFAT destination drops, § "Extra data streams" in
   `src/transfer/DETAILS.md`), `metadata_losses.rs` (per-class counts of the metadata a destination couldn't keep, for
   the completion's note: `src/transfer/volume/DETAILS.md` § "Copies keep the source's metadata"), `metadata_walk.rs`
