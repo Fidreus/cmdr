@@ -138,6 +138,13 @@ async fn archive_untouched_since(
     }
 }
 
+/// What a run checks the originals by before a removal: a compress's record of what it packed,
+/// and the links seen on the way to a copy's two ends.
+pub(super) struct OriginalChecks<'a> {
+    pub(super) packed: PackedOriginals<'a>,
+    pub(super) links: LinksSinceCopy,
+}
+
 /// Where one operation's originals are recorded.
 #[derive(Clone, Copy)]
 pub(super) struct PackedOriginals<'a> {

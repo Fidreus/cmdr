@@ -217,10 +217,22 @@ and when it goes on".
 within a second, so all three reversals try such a file again on the spot, then once more after every other file and
 before the folders; a folder is tried again on the spot. Waits, bounds, and the why are the history engine's
 (`cmdr_operation_log::rollback::InUseWaits`; `crates/cmdr-operation-log/DETAILS.md` § "An item something else holds").
-❗ Each try is the whole item, recheck first (`reversal.rs`: `LocalRetries::run`, `with_retries` for a volume, and
+❗ Each try is the whole item, recheck first (`reversal.rs`: `LocalRetries::run`, `waited_to_retry` for a volume, and
 `try_held_once_more`): a file replaced while it was held stays. A stop ends the waiting at once, and a file already
 found held is reported as `InUse`. The local removals and the move's rename are seams (`Removals`, `RenameBack`),
 because no portable test can make the OS call a file busy.
+
+**A retry also needs what the last try saw to hold still.** The ledger knows a file by its size (and its node, on a
+disk), so a save during the wait that keeps the size passes the recheck, and the one holding the file is who would save
+it. So a removal remembers its last look:
+
+- **On a disk**, the date (`reversal.rs::LastTry`): two stats of the landed file, so the reasons the ledger holds no
+  mtime don't apply. A move back needs none of this, since its rename loses nothing.
+- **On a volume**, the whole stamp (`volume/held_file.rs::HeldFile`), plus the folders above it (`LinksOnTheWay`). A
+  server's stat follows links, so once the copy's folder has become a link to the originals, "the copy" is an original.
+  By what changed, ❌ never by a link's date: a server's clock is off by more than these waits last.
+
+A file nothing holds pays for none of it: folders are looked at only from the first refusal on.
 
 **The move path carries a SECOND guard**, the one the history engine pins alongside the recheck: the restore is
 non-destructive. `fs::rename` replaces its target silently and there is no backup to put back, so an original source

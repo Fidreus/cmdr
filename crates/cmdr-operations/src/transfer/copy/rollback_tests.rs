@@ -309,6 +309,31 @@ fn a_file_replaced_between_tries_stays() {
     }
 }
 
+/// Edited in place, at the same size: the same node, so only its date tells.
+#[test]
+fn a_file_edited_in_place_between_tries_stays() {
+    for edited_at in [1, 4] {
+        let album = HeldAlbum::new();
+        let held = fs::File::options()
+            .write(true)
+            .open(album.dir().join("held.txt"))
+            .unwrap();
+        held.set_modified(std::time::UNIX_EPOCH + Duration::from_secs(1_500_000_000))
+            .unwrap();
+        let edit = |path: &Path, refused: usize| {
+            if refused == edited_at {
+                fs::write(path, b"theirs").unwrap();
+            }
+        };
+
+        let report = album.reverse(&HeldBriefly::new("held.txt", edited_at, &edit));
+
+        let drifted = report.skips.iter().any(|s| s.reason == SkipReason::Drift);
+        assert!(drifted, "{edited_at}: {:?}", report.skips);
+        assert_eq!(fs::read(album.dir().join("held.txt")).unwrap(), b"theirs");
+    }
+}
+
 /// The person stops the reversal while it waits: nothing more is tried, and the file is
 /// still reported as in use.
 #[test]

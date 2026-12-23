@@ -5,10 +5,13 @@ use std::sync::Arc;
 
 use super::test_support::*;
 use crate::transfer::volume::held_volume::{HeldVolume, busy_error};
+use crate::transfer::volume::stats_through_links::StatsThroughLinks;
 use cmdr_fs::app_path;
+use cmdr_fs::app_path::AppPath;
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::rollback::RollbackReport;
 use cmdr_operation_log::types::{ItemOutcome, OpKind, RollbackState, SkipReason};
+use cmdr_operation_log::writer::JournalItem;
 
 /// A finished copy of `/a.jpg`, `/b.jpg`, and `/c.jpg` into the new folder `/photos` on the
 /// disk, which answers through `hold`. `/photos/c.jpg` is newest, so it's undone first.
@@ -132,6 +135,90 @@ async fn a_copy_replaced_between_tries_stays() {
         assert_eq!(count_of(&report, SkipReason::Drift), 1, "{report:?}");
         assert_eq!(read(&disk, "/photos/c.jpg").await, b"mine!");
         assert_eq!(held.tries_at("/photos/c.jpg"), replaced_at, "never tried on theirs");
+    }
+}
+
+/// A copy on a server that stats through links and dates no landed file, held for
+/// `refusals` tries, with `meanwhile` done right after the last of them.
+async fn undo_on_a_server(
+    refusals: usize,
+    landed_modified: Option<i64>,
+    meanwhile: impl Fn(&InMemoryVolume) + Send + Sync + 'static,
+) -> (RollbackReport, Arc<InMemoryVolume>, usize) {
+    let rig = Rig::new();
+    let server = Arc::new(InMemoryVolume::new("NAS"));
+    for folder in ["/old", "/new"] {
+        mkdir(&server, folder).await;
+        put(&server, &format!("{folder}/a.jpg"), b"photo").await;
+    }
+    let held = Arc::new(
+        HeldVolume::over(&server)
+            .holding("/new/a.jpg", refusals, busy_error())
+            .on_refusal(move |server, refused| {
+                if refused == refusals {
+                    meanwhile(server);
+                }
+            }),
+    );
+    let deletes = Arc::clone(&held) as Arc<dyn Volume>;
+    rig.vm
+        .register("nas", StatsThroughLinks::deleting_through(&server, deletes));
+    let row = JournalItem {
+        source_mtime: Some(MT as i64),
+        mtime: landed_modified,
+        ..file_unit(0, "nas", "/old/a.jpg", "nas", "/new/a.jpg", 5)
+    };
+    rig.seed(
+        "op",
+        OpKind::Copy,
+        "nas",
+        Some("nas"),
+        RollbackState::Rollbackable,
+        vec![row],
+    );
+    let report = rig.rollback("op").await;
+    let tries = held.tried().len();
+    (report, server, tries)
+}
+
+/// While the copy was held, the original's folder was deleted and linked to the copy's, or
+/// the other way around. Either way one file is left, so nothing may go. The first try had
+/// found both ways free of links a moment before, which says nothing about now.
+#[tokio::test(start_paused = true)]
+async fn a_copy_linked_with_its_original_between_tries_stays() {
+    for refusals in [1, 4] {
+        for (link, target, reason, left) in [
+            ("/old", "/new", SkipReason::OriginalGone, "/new/a.jpg"),
+            ("/new", "/old", SkipReason::Drift, "/old/a.jpg"),
+        ] {
+            let (report, server, tries) = undo_on_a_server(refusals, Some(MT as i64), move |server| {
+                server.plant_symlink(std::path::Path::new(link), std::path::Path::new(target));
+                let link = AppPath::from_normalized(link).expect("a canonical path");
+                server.set_modified_at(link, Some(SEEDED_AT + 60));
+            })
+            .await;
+
+            let what = format!("{link} -> {target} after {refusals}: {report:?}");
+            assert_eq!(count_of(&report, reason), 1, "{what}");
+            assert_eq!(read(&server, left).await, b"photo", "{what}");
+            assert_eq!(tries, refusals, "{what}");
+        }
+    }
+}
+
+/// A row with no landed date goes by its size, so a save at the same size between two tries
+/// shows only against what the earlier try saw.
+#[tokio::test(start_paused = true)]
+async fn an_undated_copy_saved_over_at_the_same_size_between_tries_stays() {
+    for refusals in [1, 4] {
+        let (report, server, tries) = undo_on_a_server(refusals, None, |server| {
+            server.replace_file_from_outside(app_path!("/new/a.jpg"), b"mine!".to_vec(), MT + 60);
+        })
+        .await;
+
+        assert_eq!(count_of(&report, SkipReason::Drift), 1, "{refusals}: {report:?}");
+        assert_eq!(read(&server, "/new/a.jpg").await, b"mine!");
+        assert_eq!(tries, refusals);
     }
 }
 

@@ -8,6 +8,7 @@ use cmdr_fs::app_path::AppPath;
 use std::sync::Arc;
 
 use super::test_support::*;
+use crate::transfer::volume::stats_through_links::StatsThroughLinks;
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::{ItemOutcome, OpKind, RollbackState, SkipReason};
 use cmdr_operation_log::writer::JournalItem;

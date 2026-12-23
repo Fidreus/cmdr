@@ -27,6 +27,7 @@ mod extract_quarantine;
 // concatenates it with the child's header and resolves the merged doc in THIS
 // scope, so the child's links to its own items break.
 mod folder_metadata;
+mod held_file;
 mod held_sweeps;
 mod item_identity;
 mod landed_flags;
@@ -179,6 +180,10 @@ mod faulty_volume;
 #[cfg(test)]
 #[path = "held_volume_test_support.rs"]
 pub(crate) mod held_volume;
+/// A server whose stat follows links (`StatsThroughLinks`).
+#[cfg(test)]
+#[path = "stats_through_links_test_support.rs"]
+pub(crate) mod stats_through_links;
 
 /// A destination's flush report parks its task on the destination (ERR-Z3MBR).
 #[cfg(test)]

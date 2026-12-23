@@ -50,6 +50,13 @@ impl LinksSinceCopy {
         self.copied_at
     }
 
+    /// Drops what's known, so the next item's ways are checked whole again. ❗ Before every
+    /// retry: a way seen clear before a wait says nothing about what was linked during it.
+    pub(super) fn forget(&mut self) {
+        self.to_originals = None;
+        self.to_copies = None;
+    }
+
     /// `Ok` when `unit`'s two ends are the two files the copy left: no link made since it sits on
     /// the way to either, or at the original's place. A newer link is
     /// [`SkipReason::OriginalGone`] on the original's side and [`SkipReason::Drift`] on the

@@ -9,6 +9,7 @@
 //! in this directory follows).
 
 use super::super::held_volume::{HeldVolume, busy_error};
+use super::super::stats_through_links::StatsThroughLinks;
 use super::*;
 use crate::event_sinks::CollectorEventSink;
 use crate::in_flight_temps::{self, Ledger, VolumeHome};
@@ -17,6 +18,7 @@ use crate::testing::TestOperations;
 use crate::transfer::outage_volume_test_support::OutageVolume;
 use crate::types::{CancelRollback, CancelRollbackOutcome, StagedLeftoverFate, StagedLeftovers};
 use cmdr_fs::app_path;
+use cmdr_fs::app_path::{AppName, PathArithmetic};
 use cmdr_fs::testing::wait_until_async;
 use cmdr_fs::volume::InMemoryVolume;
 use std::path::Path;
@@ -416,6 +418,63 @@ async fn a_volume_file_replaced_between_tries_stays() {
             report.skips
         );
         assert!(inner.exists(app_path!("/album/held.jpg")).await);
+    }
+}
+
+/// Saved over at the SAME size before it was let go. The ledger knows a volume file by its
+/// size alone, so only what the earlier try saw can tell.
+#[tokio::test(start_paused = true)]
+async fn a_volume_file_saved_over_at_the_same_size_between_tries_stays() {
+    let engine = TestOperations::new();
+    for replaced_at in [1, 4] {
+        let inner = held_album().await;
+        let volume = HeldVolume::over(&inner)
+            .holding("/album/held.jpg", replaced_at, busy_error())
+            .on_refusal(move |inner, refused| {
+                if refused == replaced_at {
+                    inner.replace_file_from_outside(app_path!("/album/held.jpg"), b"mine!".to_vec(), 1);
+                }
+            });
+
+        let report = reverse_held_album(&engine, Arc::new(volume)).await;
+
+        let drifted = report.skips.iter().any(|s| s.reason == SkipReason::Drift);
+        assert!(drifted, "{replaced_at}: {:?}", report.skips);
+        assert!(inner.exists(app_path!("/album/held.jpg")).await);
+    }
+}
+
+/// The copy's folder was deleted while one file was held, and linked to the originals: what
+/// answers at the copy's path is now an original, at the same size and date.
+#[tokio::test(start_paused = true)]
+async fn a_volume_folder_linked_to_the_originals_between_tries_spares_them() {
+    let engine = TestOperations::new();
+    let album = [app_path!("/album").to_owned()];
+    // The copy made the folder, or it was there before.
+    for (linked_at, made_here) in [(1, &album[..]), (4, &album), (4, &[])] {
+        let inner = Arc::new(InMemoryVolume::new("NAS"));
+        for folder in ["/originals", "/album"] {
+            let folder = AppPath::from_normalized(folder).unwrap();
+            inner.create_directory(folder).await.unwrap();
+            let file = folder.join(AppName::from_app_spelling("held.jpg").unwrap()).unwrap();
+            inner.create_file(&file, b"photo").await.unwrap();
+            inner.set_modified_at(&file, Some(1));
+        }
+        let held = HeldVolume::over(&inner)
+            .holding("/album/held.jpg", linked_at, busy_error())
+            .on_refusal(move |inner, refused| {
+                if refused == linked_at {
+                    inner.plant_symlink(Path::new("/album"), Path::new("/originals"));
+                }
+            });
+        let volume = StatsThroughLinks::deleting_through(&inner, Arc::new(held));
+        let ledger = vec![five_bytes_at(app_path!("/album/held.jpg"))];
+
+        let report = roll_back_ledger(&engine, &volume, ledger, made_here).await;
+
+        let drifted = report.skips.iter().any(|s| s.reason == SkipReason::Drift);
+        assert!(drifted, "{linked_at}, {made_here:?}: {:?}", report.skips);
+        assert!(inner.exists(app_path!("/originals/held.jpg")).await);
     }
 }
 

@@ -2588,7 +2588,7 @@ nested, whatever it points at. `link_carry.rs` decides; `stream_pipe.rs::land_li
   reserve room for, a tree this copy never writes) and counted as one file; a nested one credits what the scan counted.
   `LocalPosixVolume`'s scan now counts a nested link as one entry, as the shared `scan_walk` and the preview always did.
 - **Its ledger identity is its target** (`WrittenIdentity::VolumeLink`), because a size proves nothing about a link
-  (`LocalPosixVolume` lists none). A rollback removes it only while it still holds that target; `reverse_written_file`
+  (`LocalPosixVolume` lists none). A rollback removes it only while it still holds that target; `HeldFile::recheck`
   reads it back. A selected link joins the per-leaf ledger for the same reason, which is the `by_leaves` both drivers
   branch on. The journal row carries no size, so an undo from history rests on the landed modified time. A backend whose
   `get_metadata` follows a link (SFTP) answers with the target's date or nothing, so that undo leaves the link behind

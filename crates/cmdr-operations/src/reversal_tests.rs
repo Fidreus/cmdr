@@ -14,7 +14,7 @@ fn a_file_still_as_the_copy_wrote_it_is_removed() {
     fs::write(&file, b"0123456789").unwrap();
     let recorded = WrittenFile::local(file.clone());
 
-    let result = remove_local_file(&recorded, &OnDisk);
+    let result = remove_local_file(&recorded, &mut LastTry::default(), &OnDisk);
 
     assert!(matches!(result, ItemResult::Reversed));
     assert!(!file.exists());
@@ -34,7 +34,7 @@ fn a_same_size_replacement_is_left_alone() {
     fs::write(&incoming, b"after!").unwrap();
     fs::rename(&incoming, &file).unwrap();
 
-    let result = remove_local_file(&recorded, &OnDisk);
+    let result = remove_local_file(&recorded, &mut LastTry::default(), &OnDisk);
 
     assert!(matches!(result, ItemResult::Skipped(SkipReason::Drift)));
     assert!(file.exists(), "somebody else's file must survive");
@@ -51,7 +51,7 @@ fn a_file_edited_in_place_is_left_alone() {
     fs::write(&file, b"one line\nand another\n").unwrap();
 
     assert!(matches!(
-        remove_local_file(&recorded, &OnDisk),
+        remove_local_file(&recorded, &mut LastTry::default(), &OnDisk),
         ItemResult::Skipped(SkipReason::Drift)
     ));
     assert!(file.exists());
@@ -68,7 +68,7 @@ fn a_file_already_gone_counts_as_done_rather_than_a_skip() {
     fs::remove_file(&file).unwrap();
 
     let mut tally = ReversalTally::default();
-    tally.record(remove_local_file(&recorded, &OnDisk), &file);
+    tally.record(remove_local_file(&recorded, &mut LastTry::default(), &OnDisk), &file);
     let report = tally.into_cancel_rollback();
 
     assert_eq!(report.reversed, 1, "the desired end state already held");
@@ -86,7 +86,7 @@ fn an_entry_with_no_identity_is_left_alone() {
     fs::write(&file, b"whose is this?").unwrap();
     let recorded = WrittenFile::local_stat(file.clone(), None);
 
-    let result = remove_local_file(&recorded, &OnDisk);
+    let result = remove_local_file(&recorded, &mut LastTry::default(), &OnDisk);
 
     assert!(matches!(
         result,
@@ -107,7 +107,10 @@ fn a_copied_symlink_that_dangles_is_still_recognized() {
     let recorded = WrittenFile::local(link.clone());
 
     assert_eq!(recheck_local(&recorded), Recheck::Act);
-    assert!(matches!(remove_local_file(&recorded, &OnDisk), ItemResult::Reversed));
+    assert!(matches!(
+        remove_local_file(&recorded, &mut LastTry::default(), &OnDisk),
+        ItemResult::Reversed
+    ));
 }
 
 /// A directory this copy created that somebody has since put a file into stays,
@@ -214,7 +217,10 @@ fn a_locked_or_deny_delete_copy_is_cleared_and_removed() {
     for file in [&locked, &acl] {
         let recorded = WrittenFile::local(file.clone());
         assert!(
-            matches!(remove_local_file(&recorded, &OnDisk), ItemResult::Reversed),
+            matches!(
+                remove_local_file(&recorded, &mut LastTry::default(), &OnDisk),
+                ItemResult::Reversed
+            ),
             "{}",
             file.display()
         );
@@ -246,13 +252,16 @@ fn a_file_another_app_has_open_is_in_use_until_it_closes() {
 
     let holder = fs::OpenOptions::new().read(true).share_mode(1).open(&path).unwrap();
     assert!(matches!(
-        remove_local_file(&recorded, &OnDisk),
+        remove_local_file(&recorded, &mut LastTry::default(), &OnDisk),
         ItemResult::Skipped(SkipReason::InUse)
     ));
     assert!(path.exists());
 
     drop(holder);
-    assert!(matches!(remove_local_file(&recorded, &OnDisk), ItemResult::Reversed));
+    assert!(matches!(
+        remove_local_file(&recorded, &mut LastTry::default(), &OnDisk),
+        ItemResult::Reversed
+    ));
 }
 
 #[test]

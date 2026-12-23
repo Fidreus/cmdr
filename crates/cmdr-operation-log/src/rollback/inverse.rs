@@ -14,7 +14,8 @@ use cmdr_fs::volume::{Volume, VolumeError};
 use super::super::store::RollbackUnit;
 use super::super::types::{EntryType, OpKind, SkipReason};
 use super::copy_links::LinksSinceCopy;
-use super::originals::{PackedOriginals, original_stays};
+use super::in_use::LastTry;
+use super::originals::{OriginalChecks, PackedOriginals, original_stays};
 use super::target::{missing_item, removal_target, vanished_item};
 use super::{
     ActRefusal, InverseAct, InverseAction, ItemResult, RollbackRunner, SnapshotVerdict, VolumeLookup,
@@ -24,28 +25,30 @@ use super::{
 /// Reverse one item: derive the inverse action, recheck against the snapshot, and
 /// (only if it verifies AND the target is clear) hand the decided act to the
 /// runner. Every read here goes through the `Volume` trait, so local and remote
-/// verify uniformly. `packed` is where the operation's originals are recorded, which only
-/// a compress has; `links` is what the run knows of the links on the way to a copy's two ends.
+/// verify uniformly. `last_try` is what an earlier try saw of the item, when one met
+/// something that held it.
 pub(super) async fn reverse_item(
     volumes: &dyn VolumeLookup,
     runner: &dyn RollbackRunner,
     kind: OpKind,
     unit: &RollbackUnit,
-    packed: PackedOriginals<'_>,
-    links: &mut LinksSinceCopy,
+    originals: &mut OriginalChecks<'_>,
+    last_try: &mut LastTry,
 ) -> ItemResult {
     let Some(action) = item_action(kind, unit.entry_type, is_created_in_place(unit)) else {
         return ItemResult::Skipped(SkipReason::Failed);
     };
     match action {
         InverseAction::RemoveFileIfUnchanged => {
-            remove_file_if_unchanged(volumes, runner, unit, Redundant::Always).await
+            remove_file_if_unchanged(volumes, runner, unit, Redundant::Always, last_try).await
         }
         InverseAction::RemoveCopyIfOriginalStays => {
-            remove_file_if_unchanged(volumes, runner, unit, Redundant::WhileItsOriginalStays(links)).await
+            let redundant = Redundant::WhileItsOriginalStays(&mut originals.links);
+            remove_file_if_unchanged(volumes, runner, unit, redundant, last_try).await
         }
         InverseAction::RemoveArchiveIfOriginalsStay => {
-            remove_file_if_unchanged(volumes, runner, unit, Redundant::WhileEveryOriginalStays(packed)).await
+            let redundant = Redundant::WhileEveryOriginalStays(originals.packed);
+            remove_file_if_unchanged(volumes, runner, unit, redundant, last_try).await
         }
         InverseAction::RemoveDirIfEmpty => remove_dir_if_empty(volumes, runner, unit).await,
         InverseAction::RestoreMove => restore_move(volumes, runner, unit).await,
@@ -72,6 +75,7 @@ async fn remove_file_if_unchanged(
     runner: &dyn RollbackRunner,
     unit: &RollbackUnit,
     redundant: Redundant<'_>,
+    last_try: &mut LastTry,
 ) -> ItemResult {
     let (vol_id, app) = removal_target(unit);
     let Some(volume) = volumes.get(vol_id) else {
@@ -81,6 +85,9 @@ async fn remove_file_if_unchanged(
         Ok(entry) => entry,
         Err(left) => return left,
     };
+    if !last_try.saw_the_same(&live) {
+        return ItemResult::Skipped(SkipReason::Drift);
+    }
     // Checking a big compress's originals can take minutes, long enough for someone to
     // add to the archive, so its own check runs again right before the act.
     let recheck = matches!(redundant, Redundant::WhileEveryOriginalStays(_));

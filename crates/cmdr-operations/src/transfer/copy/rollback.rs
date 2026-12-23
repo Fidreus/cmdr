@@ -3,13 +3,14 @@
 use crate::event_sinks::OperationEventSink;
 use crate::ledger::{CopyTransaction, WrittenFile};
 use crate::reversal::{
-    LocalRetries, OnDisk, Removals, ReversalTally, drained, remove_local_dir_if_empty, remove_local_file,
+    LastTry, LocalRetries, OnDisk, Removals, ReversalTally, drained, remove_local_dir_if_empty, remove_local_file,
     try_held_once_more,
 };
 use crate::state::WindDown;
 use crate::types::{WriteOperationPhase, WriteOperationType, WriteProgressEvent};
 use cmdr_operation_log::rollback::ItemResult;
 use cmdr_operation_log::types::SkipReason;
+use std::path::Path;
 
 /// Rolls back created files with progress events, checking for cancellation between deletions.
 ///
@@ -96,7 +97,18 @@ fn rollback_through(
     emit(None, files_at_cancel, bytes_at_cancel);
 
     let mut retries = LocalRetries::new(wind_down);
-    let mut held: Vec<WrittenFile> = Vec::new();
+    let mut held: Vec<(WrittenFile, LastTry)> = Vec::new();
+    // Throttled progress events with decreasing values. The counters advance
+    // for every entry the reversal decided, removed or not.
+    let mut show_progress = |tally: &ReversalTally, path: &Path| {
+        if crate::rt::since(last_progress_time) < wind_down.progress_interval() {
+            return;
+        }
+        let (files_left, bytes_left) = drained(files_at_cancel, bytes_at_cancel, tally.processed(), files_to_process);
+        let name = path.file_name().map(|n| n.to_string_lossy().to_string());
+        emit(Some(name.unwrap_or_default()), files_left, bytes_left);
+        last_progress_time = crate::rt::now();
+    };
 
     // Reverse newest first, draining the ledger as it goes and checking for
     // cancellation before each. The intent is read BEFORE the pop: an entry taken
@@ -111,7 +123,7 @@ fn rollback_through(
                 files_to_process,
             );
             // These were found in use, whatever the stop left unlooked at.
-            for file in &held {
+            for (file, _) in &held {
                 tally.record(ItemResult::Skipped(SkipReason::InUse), &file.path);
             }
             tally.mark_canceled();
@@ -123,27 +135,16 @@ fn rollback_through(
         };
         // Rechecked here, one item before the act — ❌ never in a batch, where a
         // verification would age while other items were processed.
-        let result = retries.run(|| remove_local_file(&entry, removals));
+        let mut last_try = LastTry::default();
+        let result = retries.run(|| remove_local_file(&entry, &mut last_try, removals));
         if matches!(result, ItemResult::Skipped(SkipReason::InUse)) {
             // Its last try comes once the others are done, so it isn't decided yet.
-            held.push(entry);
+            held.push((entry, last_try));
             continue;
         }
         tally.record(result, &entry.path);
 
-        // Throttled progress events with decreasing values. The counters advance
-        // for every entry the reversal walked past, removed or not.
-        if crate::rt::since(last_progress_time) >= wind_down.progress_interval() {
-            let (files_left, bytes_left) =
-                drained(files_at_cancel, bytes_at_cancel, tally.processed(), files_to_process);
-            let current_file_name = entry
-                .path
-                .file_name()
-                .map(|n| n.to_string_lossy().to_string())
-                .unwrap_or_default();
-            emit(Some(current_file_name), files_left, bytes_left);
-            last_progress_time = crate::rt::now();
-        }
+        show_progress(&tally, &entry.path);
 
         // E2E-only, like the copy loop's throttle: the host's rollback pace.
         if let Some(pause) = wind_down.pace() {
@@ -154,8 +155,11 @@ fn rollback_through(
     let finished = try_held_once_more(
         held,
         wind_down,
-        |file| remove_local_file(file, removals),
-        |result, file| tally.record(result, &file.path),
+        |(file, last_try)| remove_local_file(file, last_try, removals),
+        |result, (file, _)| {
+            tally.record(result, &file.path);
+            show_progress(&tally, &file.path);
+        },
     );
     if !finished {
         tally.mark_canceled();

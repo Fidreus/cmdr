@@ -44,11 +44,9 @@
 //! running reversal), computing its own eligibility like any op; the gate refuses to
 //! roll it back whatever that says (`DETAILS.md` § "No rollback of a rollback").
 
-use rusqlite::Connection;
-
 use super::store::{
-    OperationItemRow, OperationLogStoreError, OperationRow, RollbackUnit, UnitReader, UnitReading,
-    open_read_connection, read_rollback_progress_totals, read_rollback_rows_page,
+    OperationRow, RollbackUnit, UnitReader, UnitReading, open_read_connection, read_rollback_progress_totals,
+    read_rollback_rows_page,
 };
 pub use super::tree::rollback_filter::SelectionRefusal;
 use super::tree::rollback_filter::{Narrowed, RollbackFilter, narrow};
@@ -433,11 +431,13 @@ pub async fn execute_rollback_with_selection(
     // progress line, the skip report, the inverse op's journal rows, and the act all name the
     // same place (`rollback/live_roots.rs`).
     let mut live_roots = LiveRoots::new(volumes);
-    let packed = PackedOriginals {
-        writer,
-        op_id: &original.op_id,
+    let mut originals = OriginalChecks {
+        packed: PackedOriginals {
+            writer,
+            op_id: &original.op_id,
+        },
+        links: LinksSinceCopy::new(original.started_at),
     };
-    let mut links = LinksSinceCopy::new(original.started_at);
     let mut waits = InUseWaits::default();
     let mut held_back = HeldBack::default();
     let mut before = i64::MAX;
@@ -524,8 +524,17 @@ pub async fn execute_rollback_with_selection(
             if credits {
                 stand.announce(runner, Some(&unit));
             }
-            let result =
-                reverse_with_retries(volumes, runner, original.kind, &unit, packed, &mut links, &mut waits).await;
+            let mut last_try = LastTry::default();
+            let result = reverse_with_retries(
+                volumes,
+                runner,
+                original.kind,
+                &unit,
+                &mut originals,
+                &mut last_try,
+                &mut waits,
+            )
+            .await;
             // A stop observed INSIDE an item (a cancel during a cross-volume stream)
             // ends the run instead of recording a skip: nothing was left behind for a
             // reason the skip column exists to explain, and an unrecorded item is one
@@ -536,7 +545,7 @@ pub async fn execute_rollback_with_selection(
             }
             // Something else still holds it: it goes to the end of the line, undecided, so
             // the bar doesn't count it yet.
-            let Some(unit) = held_back.keep(original.kind, unit, &result) else {
+            let Some(unit) = held_back.keep(original.kind, unit, last_try, &result) else {
                 continue;
             };
             if credits {
@@ -555,7 +564,10 @@ pub async fn execute_rollback_with_selection(
     // each was found in use, so each is recorded as that.
     if !held_back.is_empty() {
         let mut trying = !read_failed && !canceled && InUseWaits::settle(&|| runner.should_stop()).await;
-        for (tried, unit) in held_back.into_units().iter().enumerate() {
+        // Whatever the earlier tries saw of the links on the way, they saw before that wait.
+        originals.links.forget();
+        for (tried, (unit, mut last_try)) in held_back.into_units().into_iter().enumerate() {
+            let unit = &unit;
             if tried > 0 && tried % ROLLBACK_PAGE as usize == 0 {
                 acc.flush(writer, inverse_op_id, &original.operation_id());
             }
@@ -569,7 +581,7 @@ pub async fn execute_rollback_with_selection(
                 if credits {
                     stand.announce(runner, Some(unit));
                 }
-                result = reverse_item(volumes, runner, original.kind, unit, packed, &mut links).await;
+                result = reverse_item(volumes, runner, original.kind, unit, &mut originals, &mut last_try).await;
                 if matches!(result, ItemResult::Skipped(_)) && runner.should_stop() {
                     // The stop answered, not the item.
                     trying = false;
@@ -613,8 +625,17 @@ pub async fn execute_rollback_with_selection(
             if credits {
                 stand.announce(runner, Some(unit));
             }
-            let result =
-                reverse_with_retries(volumes, runner, original.kind, unit, packed, &mut links, &mut waits).await;
+            let last_try = &mut LastTry::default();
+            let result = reverse_with_retries(
+                volumes,
+                runner,
+                original.kind,
+                unit,
+                &mut originals,
+                last_try,
+                &mut waits,
+            )
+            .await;
             // As in the file loop: a skip that coincides with a stop IS the stop, so it
             // records nothing (no held-back folder with a stored reason).
             if matches!(result, ItemResult::Skipped(_)) && runner.should_stop() {
@@ -689,37 +710,6 @@ fn abandon_run(
     }
 }
 
-/// One page's rows as the run takes them: the units it will act on, each path
-/// resolved, and how many the selection left out. Resolves the whole page before any
-/// item runs, so a page with a row it can't read fails as a unit, as it always has.
-struct AdmittedPage {
-    units: Vec<UnitReading>,
-    left_out: u64,
-}
-
-fn admit_page(
-    conn: &Connection,
-    reader: &UnitReader<'_>,
-    filter: Option<&mut RollbackFilter>,
-    rows: &[OperationItemRow],
-) -> Result<AdmittedPage, OperationLogStoreError> {
-    let mut admitted = AdmittedPage {
-        units: Vec::with_capacity(rows.len()),
-        left_out: 0,
-    };
-    let mut filter = filter.map(|filter| filter.on(conn));
-    for row in rows {
-        if let Some(filter) = filter.as_mut()
-            && !filter.admits(row)?
-        {
-            admitted.left_out += 1;
-            continue;
-        }
-        admitted.units.push(reader.unit_of(conn, row)?);
-    }
-    Ok(admitted)
-}
-
 /// Whether reversing `unit` moves the bar: every [`UnitRole::Selectable`] row, file
 /// or folder unit. A folder a copy or move made around its files is a leftover the
 /// sweep removes, not something a person is waiting on. The totals count the same
@@ -747,6 +737,7 @@ mod inverse;
 mod live_roots;
 mod order;
 mod originals;
+mod page;
 mod reconcile;
 mod runner;
 mod self_collision;
@@ -763,11 +754,12 @@ pub use gate::{
     InversePlan, InverseSummary, check_rollbackable, rollback_operation, rollback_operation_with_selection,
 };
 pub use in_use::InUseWaits;
-use in_use::{HeldBack, reverse_with_retries};
+use in_use::{HeldBack, LastTry, reverse_with_retries};
 use inverse::reverse_item;
 use live_roots::LiveRoots;
 pub use order::undo_order;
-use originals::PackedOriginals;
+use originals::{OriginalChecks, PackedOriginals};
+use page::admit_page;
 pub use reconcile::reconcile_rolling_back_on_open;
 use runner::ProgressStand;
 pub use runner::{ActRefusal, InverseAct, RollbackProgress, RollbackRunner, VolumeLookup};

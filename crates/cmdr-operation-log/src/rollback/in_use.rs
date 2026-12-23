@@ -9,19 +9,24 @@
 //!
 //! ❗ **A retry is the whole item again**, recheck first, ❌ never the bare act: someone who
 //! held the file a moment ago is exactly who may have saved over it. So [`SkipReason::InUse`]
-//! is an answer of the whole item, and only the whole item is ever run again.
+//! is an answer of the whole item, and only the whole item is ever run again. Two things an
+//! item's own checks can't see over a wait: a link made during it, so the links on the way
+//! are looked up again (`LinksSinceCopy::forget`), and a save at the same size where the
+//! journal recorded no date, so a retry also needs the file as the last try saw it
+//! ([`LastTry`]).
 //!
 //! **Bounded over the RUN, not only per item**: a folder of 10,000 held files costs the same
 //! few seconds of waiting as one of ten, then each is tried without a wait.
 
 use std::time::Duration;
 
+use cmdr_fs::entry::FileEntry;
+
 use super::super::store::RollbackUnit;
 use super::super::types::{EntryType, OpKind, SkipReason};
 use super::action_table::InverseAction;
-use super::copy_links::LinksSinceCopy;
 use super::inverse::reverse_item;
-use super::originals::PackedOriginals;
+use super::originals::OriginalChecks;
 use super::{ItemResult, RollbackRunner, VolumeLookup, is_created_in_place, item_action};
 
 /// The waits before an item's second, third, and fourth try.
@@ -70,31 +75,37 @@ impl InUseWaits {
     }
 
     /// Wait `wait` out, or until `stop` answers `true`. Whether it was waited out.
+    ///
+    /// ❗ By the clock, ❌ never by adding up the naps: the OS stretches a short sleep in a
+    /// low-priority or background process (25 ms took 160 ms on macOS 27, 2026-12-23), and
+    /// forty of those make one second six.
     pub async fn wait(wait: Duration, stop: &(dyn Fn() -> bool + Sync)) -> bool {
-        let mut left = wait;
-        while !left.is_zero() {
+        let until = crate::rt::time::now() + wait;
+        loop {
             if stop() {
                 return false;
             }
-            let slice = left.min(STOP_CHECK);
-            crate::rt::time::sleep(slice).await;
-            left -= slice;
+            let left = until.saturating_duration_since(crate::rt::time::now());
+            if left.is_zero() {
+                return true;
+            }
+            crate::rt::time::sleep(left.min(STOP_CHECK)).await;
         }
-        !stop()
     }
 
     /// [`Self::wait`] on a blocking thread, where the local engine's reversals run.
     pub fn block(wait: Duration, stop: &dyn Fn() -> bool) -> bool {
-        let mut left = wait;
-        while !left.is_zero() {
+        let until = crate::rt::now() + wait;
+        loop {
             if stop() {
                 return false;
             }
-            let slice = left.min(STOP_CHECK);
-            std::thread::sleep(slice);
-            left -= slice;
+            let left = until.saturating_duration_since(crate::rt::now());
+            if left.is_zero() {
+                return true;
+            }
+            std::thread::sleep(left.min(STOP_CHECK));
         }
-        !stop()
     }
 
     /// The one wait before the last try of what was held back.
@@ -150,6 +161,37 @@ impl Retries {
     }
 }
 
+/// What the last try saw of a file whose removal it was refused, which the next one has to
+/// find unchanged. A snapshot can be blind to a save at the same size (a row records no date
+/// when nothing read it back), and whoever held the file is who would save over it.
+#[derive(Debug, Default)]
+pub(super) struct LastTry {
+    saw: Option<Look>,
+}
+
+/// One live file. Whole seconds, so a server that rounds the date it was given can't pass for
+/// an edit.
+#[derive(Debug, PartialEq, Eq)]
+struct Look {
+    size: Option<u64>,
+    modified_at: Option<u64>,
+    inode: Option<u64>,
+}
+
+impl LastTry {
+    /// Whether `live` is the file the last try saw, or there was none. Notes it for the next.
+    pub(super) fn saw_the_same(&mut self, live: &FileEntry) -> bool {
+        let now = Look {
+            size: live.size,
+            modified_at: live.modified_at,
+            inode: live.inode,
+        };
+        let same = self.saw.as_ref().is_none_or(|before| *before == now);
+        self.saw = Some(now);
+        same
+    }
+}
+
 /// [`reverse_item`], tried again on the spot while something else holds the item.
 ///
 /// A pause parks between the tries, BEFORE the item is checked again, and a stop ends them
@@ -159,14 +201,14 @@ pub(super) async fn reverse_with_retries(
     runner: &dyn RollbackRunner,
     kind: OpKind,
     unit: &RollbackUnit,
-    packed: PackedOriginals<'_>,
-    links: &mut LinksSinceCopy,
+    originals: &mut OriginalChecks<'_>,
+    last_try: &mut LastTry,
     waits: &mut InUseWaits,
 ) -> ItemResult {
     let on_the_spot = matches!(Retries::of(kind, unit), Retries::NowAndLast | Retries::Now);
     let mut retries = 0;
     loop {
-        let result = reverse_item(volumes, runner, kind, unit, packed, links).await;
+        let result = reverse_item(volumes, runner, kind, unit, originals, last_try).await;
         if !on_the_spot {
             return result;
         }
@@ -181,26 +223,33 @@ pub(super) async fn reverse_with_retries(
         if runner.should_stop() {
             return result;
         }
+        originals.links.forget();
     }
 }
 
 /// The items still in use after their tries on the spot, waiting for the last one.
 #[derive(Default)]
 pub(super) struct HeldBack {
-    units: Vec<RollbackUnit>,
+    units: Vec<(RollbackUnit, LastTry)>,
 }
 
 impl HeldBack {
     /// Keep `unit` for a last try when `result` says something holds it; hand it back when
     /// it's decided already.
-    pub(super) fn keep(&mut self, kind: OpKind, unit: RollbackUnit, result: &ItemResult) -> Option<RollbackUnit> {
+    pub(super) fn keep(
+        &mut self,
+        kind: OpKind,
+        unit: RollbackUnit,
+        last_try: LastTry,
+        result: &ItemResult,
+    ) -> Option<RollbackUnit> {
         let waits = is_in_use(result)
             && self.units.len() < HELD_BACK_CAP
             && matches!(Retries::of(kind, &unit), Retries::NowAndLast | Retries::Last);
         if !waits {
             return Some(unit);
         }
-        self.units.push(unit);
+        self.units.push((unit, last_try));
         None
     }
 
@@ -208,7 +257,7 @@ impl HeldBack {
         self.units.is_empty()
     }
 
-    pub(super) fn into_units(self) -> Vec<RollbackUnit> {
+    pub(super) fn into_units(self) -> Vec<(RollbackUnit, LastTry)> {
         self.units
     }
 }

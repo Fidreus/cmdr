@@ -26,13 +26,12 @@
 //! **What something else holds is tried again**: a few times on the spot
 //! ([`LocalRetries`]), and a file once more when every other one is done. Each try is the
 //! whole item, recheck first, ❌ never the bare removal: whoever held it may have saved over
-//! it. Still held ⇒ [`SkipReason::InUse`]. The waits are the history engine's
+//! it, so a retry also needs the file as the last try saw it ([`LastTry`]). Still held ⇒ [`SkipReason::InUse`]. The waits are the history engine's
 //! (`cmdr_operation_log::rollback::InUseWaits`).
 
 use std::fs;
 use std::io;
 use std::path::Path;
-use std::pin::Pin;
 
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::{RemovalRefusal, remove_dir_clearing_blockers, remove_file_clearing_blockers};
@@ -100,14 +99,25 @@ impl PresentRecheck {
 /// symlink that dangles has to be FOUND here, and `metadata` would follow it to
 /// its missing target and call the link absent.
 pub(crate) fn recheck_local(file: &WrittenFile) -> Recheck {
-    let live = match fs::symlink_metadata(&file.path) {
-        Ok(live) => live,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Recheck::AlreadyGone,
-        Err(e) if is_in_use(&e) => return Recheck::Skip(SkipReason::InUse),
+    match stat_landed(&file.path) {
+        Ok(live) => recheck_stat(file, &live),
+        Err(decided) => decided,
+    }
+}
+
+/// What's at `path` now, or what a recheck says when that can't be read.
+fn stat_landed(path: &Path) -> Result<fs::Metadata, Recheck> {
+    fs::symlink_metadata(path).map_err(|e| match e.kind() {
+        io::ErrorKind::NotFound => Recheck::AlreadyGone,
+        _ if is_in_use(&e) => Recheck::Skip(SkipReason::InUse),
         // The stat itself refused (a permission change, a dead mount). Nothing
         // is provable, so fail safe.
-        Err(_) => return Recheck::Skip(SkipReason::UnverifiablePrecondition),
-    };
+        _ => Recheck::Skip(SkipReason::UnverifiablePrecondition),
+    })
+}
+
+/// [`recheck_local`] over the stat the caller holds.
+fn recheck_stat(file: &WrittenFile, live: &fs::Metadata) -> Recheck {
     match &file.identity {
         WrittenIdentity::Unverifiable => Recheck::Skip(SkipReason::UnverifiablePrecondition),
         WrittenIdentity::VolumeFile { .. } | WrittenIdentity::VolumeLink { .. } => {
@@ -119,14 +129,14 @@ pub(crate) fn recheck_local(file: &WrittenFile) -> Recheck {
             );
             Recheck::Skip(SkipReason::UnverifiablePrecondition)
         }
-        WrittenIdentity::LocalDir { node } => match WrittenIdentity::node_of_stat(&file.path, &live) {
+        WrittenIdentity::LocalDir { node } => match WrittenIdentity::node_of_stat(&file.path, live) {
             // A directory's own size shifts as children come and go, so the node
             // id is the whole check.
             Some(live_node) if live_node == *node => Recheck::Act,
             Some(_) => Recheck::Skip(SkipReason::Drift),
             None => Recheck::Skip(SkipReason::UnverifiablePrecondition),
         },
-        WrittenIdentity::LocalFile { size, node } => match WrittenIdentity::node_of_stat(&file.path, &live) {
+        WrittenIdentity::LocalFile { size, node } => match WrittenIdentity::node_of_stat(&file.path, live) {
             Some(live_node) if live_node != *node => Recheck::Skip(SkipReason::Drift),
             Some(_) => Recheck::of(verify_snapshot(Some(*size as i64), None, Some(live.len()), None)),
             None => Recheck::Skip(SkipReason::UnverifiablePrecondition),
@@ -170,6 +180,25 @@ pub(crate) fn recheck_volume_link(recorded: &Path, live_target: Option<&Path>) -
         PresentRecheck::Act
     } else {
         PresentRecheck::Skip(SkipReason::Drift)
+    }
+}
+
+/// When the last try saw a local file saved, which the next one has to find unchanged: an
+/// edit in place keeps the node, and can keep the size.
+///
+/// ❗ Two stats of the landed file, never the ledger's word against a stat: that's what makes a
+/// date sound here ([`WrittenIdentity`] says why the ledger holds none). In whole seconds, so
+/// a drive that rounds the date it was given can't pass for an edit.
+#[derive(Debug, Default)]
+pub(crate) struct LastTry {
+    saw: Option<Option<i64>>,
+}
+
+impl LastTry {
+    /// Whether `live` is dated as the last try saw it, or there was none. Notes it for the next.
+    fn saw_the_same(&mut self, live: &fs::Metadata) -> bool {
+        let now = super::journal::mtime_secs(live);
+        self.saw.replace(now).is_none_or(|before| before == now)
     }
 }
 
@@ -241,25 +270,20 @@ impl<'a> LocalRetries<'a> {
     }
 }
 
-/// Run `try_item` (the WHOLE item, its recheck included) until it's decided, its tries are
-/// used up, or the person stops the reversal: [`LocalRetries::run`] for the volume reversal,
-/// which awaits.
-pub(crate) async fn with_retries<'a>(
+/// Whether a volume item that came to `result` gets another try on the spot, answered once
+/// the wait before it is over: [`LocalRetries::run`] for the reversal that awaits. ❗ The
+/// caller's next try is the WHOLE item, its recheck included. `retries` counts them.
+pub(crate) async fn waited_to_retry(
     waits: &mut InUseWaits,
     wind_down: &WindDown,
-    try_item: impl Fn() -> Pin<Box<dyn Future<Output = ItemResult> + Send + 'a>>,
-) -> ItemResult {
-    let mut retries = 0;
-    loop {
-        let result = try_item().await;
-        let Some(wait) = waits.before_retry(&result, retries) else {
-            return result;
-        };
-        retries += 1;
-        if !InUseWaits::wait(wait, &|| wind_down.stop_requested()).await {
-            return result;
-        }
-    }
+    result: &ItemResult,
+    retries: &mut usize,
+) -> bool {
+    let Some(wait) = waits.before_retry(result, *retries) else {
+        return false;
+    };
+    *retries += 1;
+    InUseWaits::wait(wait, &|| wind_down.stop_requested()).await
 }
 
 /// Give everything `held` its last try through `try_item`, after one short wait, and hand
@@ -268,28 +292,36 @@ pub(crate) async fn with_retries<'a>(
 pub(crate) fn try_held_once_more<T>(
     held: Vec<T>,
     wind_down: &WindDown,
-    mut try_item: impl FnMut(&T) -> ItemResult,
+    mut try_item: impl FnMut(&mut T) -> ItemResult,
     mut decided: impl FnMut(ItemResult, &T),
 ) -> bool {
     if held.is_empty() {
         return true;
     }
     let mut trying = InUseWaits::block_to_settle(&|| wind_down.stop_requested());
-    for item in &held {
+    for mut item in held {
         trying = trying && !wind_down.stop_requested();
         let result = if trying {
-            try_item(item)
+            try_item(&mut item)
         } else {
             ItemResult::Skipped(SkipReason::InUse)
         };
-        decided(result, item);
+        decided(result, &item);
     }
     trying
 }
 
-/// Remove one local file this operation wrote, if it's still that file.
-pub(crate) fn remove_local_file(file: &WrittenFile, removals: &dyn Removals) -> ItemResult {
-    match recheck_local(file) {
+/// Remove one local file this operation wrote, if it's still that file, and still as an
+/// earlier try saw it.
+pub(crate) fn remove_local_file(file: &WrittenFile, last_try: &mut LastTry, removals: &dyn Removals) -> ItemResult {
+    let recheck = match stat_landed(&file.path) {
+        Ok(live) => match recheck_stat(file, &live) {
+            Recheck::Act if !last_try.saw_the_same(&live) => Recheck::Skip(SkipReason::Drift),
+            decided => decided,
+        },
+        Err(decided) => decided,
+    };
+    match recheck {
         Recheck::AlreadyGone => ItemResult::Skipped(SkipReason::AlreadyGone),
         Recheck::Skip(reason) => ItemResult::Skipped(reason),
         Recheck::Act => removal_result(removals.file(&file.path), &file.path),
@@ -333,7 +365,7 @@ fn removal_result(removed: Result<(), RemovalRefusal>, path: &Path) -> ItemResul
 pub(crate) fn reverse_copy_transaction(transaction: &mut CopyTransaction) -> ReversalTally {
     let mut tally = ReversalTally::default();
     while let Some(file) = transaction.pop_file() {
-        tally.record(remove_local_file(&file, &OnDisk), &file.path);
+        tally.record(remove_local_file(&file, &mut LastTry::default(), &OnDisk), &file.path);
     }
     for dir in transaction.created_dirs.iter().rev() {
         tally.record(remove_local_dir_if_empty(dir, &OnDisk), dir);

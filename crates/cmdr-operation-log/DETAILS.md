@@ -751,11 +751,21 @@ sharing and lock violations). Most holders let go within a second, so the undo t
   right away.
 
 ❗ **A retry is the whole item again, through `reverse_item`**: identity, snapshot, original, restore target, and only
-then the act. Whoever held the file may have saved over it, and ❌ a loop around the bare act would delete that. A pause
-parks before each try, a stop ends the waiting within 25 ms.
+then the act. Whoever held the file may have saved over it, and ❌ a loop around the bare act would delete that. Two
+things a rerun alone doesn't catch, so every retry handles them:
+
+- **Nothing seen before the wait counts after it.** `OriginalChecks` carries the ways `LinksSinceCopy` found clear (§ "A
+  link made since the copy"), and each retry forgets them first. Five seconds of memory outlives any wait here: a copy
+  whose folder was swapped for a link to its original between two tries was deleted, and the original with it.
+- **The file has to look the way the last try saw it** (`LastTry`: size, date, and node). A row with no landed date
+  verifies on size alone, and a save during the wait can keep the size.
+
+A pause parks before each try, and a stop ends the waiting within 25 ms.
 
 **The waiting is bounded over the run**: the tries on the spot share three seconds per phase (files, then folders), so
-thousands of held files cost one extra call each, never half a second each.
+thousands of held files cost one extra call each, never half a second each. A wait ends by the clock, ❌ never by adding
+up naps: macOS stretches a background process's 25 ms nap to about 160 ms (measured 2026-12-23, macOS 27.0, `agents`
+account), which made every wait six times as long.
 
 Not every item gets every try (`Retries::of`):
 
