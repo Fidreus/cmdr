@@ -49,7 +49,9 @@
         row-gap: var(--spacing-xs);
     }
 
+    /* Under the label, past the box, so it reads as this choice's own note. */
     .compress-move-caption {
         margin: 0;
+        margin-left: calc(var(--spacing-checkbox-size) + var(--spacing-sm));
     }
 </style>
