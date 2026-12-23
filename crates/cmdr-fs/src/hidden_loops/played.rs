@@ -19,6 +19,9 @@ pub enum FolderIds {
     Kept,
     /// A new one per path, as GVFS and other FUSE mounts answer.
     MadeUpPerPath,
+    /// One for every folder, as an NFS share answers for nested btrfs subvolumes, each of
+    /// whose roots is 256.
+    Repeated,
 }
 
 static PLAYED: Mutex<Vec<(PathBuf, FolderIds)>> = Mutex::new(Vec::new());
@@ -81,10 +84,15 @@ pub(crate) fn follow(path: &Path, asked: Follow) -> Follow {
 /// `id`, as the played share answers it for `path`.
 pub(crate) fn id_at(path: &Path, id: Option<FileId>) -> Option<FileId> {
     let id = id?;
-    if ids_under(path) != Some(FolderIds::MadeUpPerPath) {
-        return Some(id);
-    }
-    let mut hasher = DefaultHasher::new();
-    path.hash(&mut hasher);
-    Some(FileId::from_parts(id.device(), u128::from(hasher.finish() | 1)))
+    let node = match ids_under(path) {
+        None | Some(FolderIds::Kept) => return Some(id),
+        Some(FolderIds::MadeUpPerPath) => {
+            let mut hasher = DefaultHasher::new();
+            path.hash(&mut hasher);
+            hasher.finish() | 1
+        }
+        Some(FolderIds::Repeated) if path.is_dir() => 256,
+        Some(FolderIds::Repeated) => return Some(id),
+    };
+    Some(FileId::from_parts(id.device(), u128::from(node)))
 }

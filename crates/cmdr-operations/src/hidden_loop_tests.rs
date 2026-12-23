@@ -125,6 +125,36 @@ fn a_copy_takes_each_folder_once_and_counts_the_link_back_up_as_skipped() {
     }
 }
 
+/// Nested filesystems of one name can all give their root one id (btrfs subvolumes over NFS). They
+/// read as a loop by id, and a copy without them is missing files.
+#[test]
+fn a_copy_takes_real_folders_of_one_name_and_one_id_whole() {
+    let dir = TestDir::new("nested-ids-copy");
+    let deepest = Path::new("data").join("data").join("data");
+    std::fs::create_dir_all(dir.join(&deepest)).expect("mkdir");
+    std::fs::write(dir.join(&deepest).join("deep.txt"), b"deep").expect("write");
+    let _hidden = hide_links_under(&dir, FolderIds::Repeated);
+    let dest = TestDir::new("nested-ids-copy-dest");
+    let events = CollectorEventSink::new();
+    let state = Arc::new(TestOperations::new().new_operation_state(Duration::from_millis(0)));
+
+    copy_files_with_progress_inner(
+        &events,
+        "op-nested-ids",
+        &state,
+        &[dir.join("data")],
+        &dest,
+        &WriteOperationConfig::default(),
+    )
+    .expect("the copy finishes");
+
+    assert_eq!(
+        std::fs::read(dest.join(&deepest).join("deep.txt")).expect("copied"),
+        b"deep"
+    );
+    assert_eq!(events.complete.lock_ignore_poison()[0].files_skipped, 0);
+}
+
 #[test]
 fn a_dry_run_counts_what_the_copy_takes() {
     if skip_without_symlinks() {

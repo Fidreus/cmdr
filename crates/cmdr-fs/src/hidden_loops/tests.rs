@@ -7,6 +7,9 @@ use crate::metadata::{CarriedMetadata, StagedItem, StagedTimes, apply_staged};
 use crate::testing::{FolderIds, TestDir, hide_links_under, skip_without_symlinks, symlink};
 use crate::volume::descent::MAX_WALK_DEPTH;
 
+/// `laps_without_an_id` for a way of one folder.
+const ONE_FOLDER_LAPS: usize = 16;
+
 /// share/
 ///   beside/other.txt
 ///   album/
@@ -53,7 +56,7 @@ fn a_walk_takes_each_folder_once_and_still_follows_a_link_that_is_no_loop() {
     if skip_without_symlinks() {
         return;
     }
-    for ids in [FolderIds::Kept, FolderIds::MadeUpPerPath] {
+    for ids in [FolderIds::Kept, FolderIds::MadeUpPerPath, FolderIds::Repeated] {
         let dir = share();
         let _hidden = hide_links_under(&dir, ids);
         let album = dir.join("album");
@@ -121,13 +124,42 @@ fn a_real_folder_with_the_id_and_date_of_one_above_it_goes_in() {
     assert!(matches!(snapshots.enter(&snapshot, &facts), Entering::Into(Some(_))));
 }
 
+/// Filesystems nested under one name, each with the id of the one above it: one more lap reaches
+/// that id too, so the id alone called the first real folder a loop, and a copy went without it.
+#[test]
+fn real_folders_of_one_name_and_one_id_are_all_walked() {
+    let dir = TestDir::new("hidden_loops_nested_ids");
+    let mut folder = dir.join("data");
+    for level in 0..4 {
+        fs::create_dir_all(&folder).expect("mkdir");
+        fs::write(folder.join(format!("{level}.txt")), b"x").expect("write");
+        folder.push("data");
+    }
+    let _hidden = hide_links_under(&dir, FolderIds::Repeated);
+    let top = dir.join("data");
+    let mut walk = walk(&top);
+    assert_eq!(
+        names(&top, &mut walk),
+        [
+            "0.txt",
+            "data",
+            "data/1.txt",
+            "data/data",
+            "data/data/2.txt",
+            "data/data/data",
+            "data/data/data/3.txt"
+        ]
+    );
+    assert_eq!(walk.loops_left_out(), 0);
+}
+
 /// Folders of one name and one date, nested as deep as a person might, on a mount with no ids
 /// to tell them apart.
 #[test]
 fn nested_folders_of_one_name_and_one_date_are_all_walked() {
     let dir = TestDir::new("hidden_loops_same");
     let mut deepest = dir.to_path_buf();
-    for _ in 0..LAPS_WITHOUT_AN_ID {
+    for _ in 0..ONE_FOLDER_LAPS {
         deepest.push("backup");
     }
     fs::create_dir_all(&deepest).expect("mkdir");
@@ -137,7 +169,7 @@ fn nested_folders_of_one_name_and_one_date_are_all_walked() {
         modified: Some(date),
         accessed: None,
     };
-    for folder in deepest.ancestors().take(LAPS_WITHOUT_AN_ID) {
+    for folder in deepest.ancestors().take(ONE_FOLDER_LAPS) {
         apply_staged(StagedItem::Path(folder), &CarriedMetadata::default(), times);
     }
     let mut place = Place::at_the_top(&dir);
@@ -148,7 +180,7 @@ fn nested_folders_of_one_name_and_one_date_are_all_walked() {
     };
     for folder in deepest
         .ancestors()
-        .take(LAPS_WITHOUT_AN_ID)
+        .take(ONE_FOLDER_LAPS)
         .collect::<Vec<_>>()
         .iter()
         .rev()
@@ -158,7 +190,7 @@ fn nested_folders_of_one_name_and_one_date_are_all_walked() {
         };
         place = next;
     }
-    assert_eq!(place.ids.depth(), LAPS_WITHOUT_AN_ID);
+    assert_eq!(place.ids.depth(), ONE_FOLDER_LAPS);
 }
 
 /// The laps are held against each other, and the folder itself may show more than they do: Samba
@@ -170,7 +202,7 @@ fn a_loop_whose_laps_show_less_than_the_folder_is_still_one() {
     let mut deepest = dir.join("album");
     // As many laps as the proof asks for past the first: a real chain, since a link can't be
     // made to list differently along the way.
-    deepest.extend(std::iter::repeat_n("loop", LAPS_WITHOUT_AN_ID + 2));
+    deepest.extend(std::iter::repeat_n("loop", ONE_FOLDER_LAPS + 2));
     fs::create_dir_all(&deepest).expect("mkdir");
     fs::create_dir(dir.join("album").join("link")).expect("mkdir");
     let date = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000);
@@ -178,7 +210,7 @@ fn a_loop_whose_laps_show_less_than_the_folder_is_still_one() {
         modified: Some(date),
         accessed: None,
     };
-    for folder in deepest.ancestors().take(LAPS_WITHOUT_AN_ID + 3) {
+    for folder in deepest.ancestors().take(ONE_FOLDER_LAPS + 3) {
         apply_staged(StagedItem::Path(folder), &CarriedMetadata::default(), times);
     }
     let album = Place::at_the_top(&dir.join("album"));

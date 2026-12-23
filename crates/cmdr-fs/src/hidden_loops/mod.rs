@@ -11,13 +11,15 @@
 //! **A folder is left out only on proof**, ❌ never on a repeated id alone: a share that spans
 //! filesystems repeats ids (every btrfs subvolume's root is 256), and a snapshot nested in its
 //! own volume has its parent's id and dates. The proof is another lap: with `album/loop` said
-//! to be `album`, `album/loop/loop` has to be there and be the same folder again.
+//! to be `album`, `album/loop/loop` has to be there, be the same folder again, and hold the
+//! same entries.
 //!
 //! - **By id**: the folder has the id of one the walk is inside, and one more lap reaches that
-//!   id again.
+//!   id and those entries again. The entries are for real folders nested under one name on
+//!   filesystems that all give their root one id, where the lap is there and has the id too.
 //! - **By dates**, for a mount that makes up an id per path (GVFS and other FUSE mounts, Linux
 //!   `cifs` once it meets a repeat, measured in `DETAILS.md` § "Hidden loops on an OS mount"):
-//!   it has the date of one the walk is inside, and [`LAPS_WITHOUT_AN_ID`] laps on there's
+//!   it has the date of one the walk is inside, and [`laps_without_an_id`] laps on there's
 //!   still a folder with that date and the same entries.
 //!
 //! A repeat it can't prove is walked on as a folder with no id, so the depth backstop
@@ -45,10 +47,17 @@ use crate::os_error::OsErrorClass;
 use crate::volume::descent::{Descent, Refusal};
 
 /// How many laps on a folder with no telling id must still be there, unchanged, to count as a
-/// loop. High enough that no real tree nests the same folder in itself this often with one
-/// date, low enough to fit under the server's limit on links per path (40 on Linux, 32 on
-/// macOS) for a loop of two links.
-const LAPS_WITHOUT_AN_ID: usize = 16;
+/// loop, where `way` leads from the folder above back to it. High enough that no real tree
+/// nests the same folder in itself this often with one date. A loop of two links spends two a
+/// lap of what the server allows per path (40 on Linux, 32 on macOS), so it gets fewer: 28 for
+/// the laps leaves four for the way to the first one, a link listed at the end, and one above
+/// the share.
+fn laps_without_an_id(way: &Path) -> usize {
+    match way.components().nth(1) {
+        None => 16,
+        Some(_) => 14,
+    }
+}
 
 /// What a walk knows of a folder before it goes in.
 #[derive(Debug, Clone, Copy)]
@@ -241,9 +250,12 @@ fn lap(folder: &Path, up: usize) -> Option<(&Path, &Path)> {
     Some((above, folder.strip_prefix(above).ok()?))
 }
 
-/// Whether going the same way on from `folder` reaches `id` once more.
+/// Whether going the same way on from `folder` reaches `id` once more, with the same entries.
 fn comes_round_by_id(folder: &Path, up: usize, id: FileId) -> bool {
-    lap(folder, up).is_some_and(|(_, way)| FileId::at(&as_listed(&folder.join(way)), Follow::Links) == Some(id))
+    lap(folder, up).is_some_and(|(above, way)| {
+        let lap_on = folder.join(way);
+        FileId::at(&as_listed(&lap_on), Follow::Links) == Some(id) && holds_the_same(above, folder, &lap_on)
+    })
 }
 
 /// Whether going the same way on from `folder`, again and again, still finds a folder of the
@@ -253,19 +265,25 @@ fn comes_round_by_date(folder: &Path, up: usize, modified: SystemTime) -> bool {
         return false;
     };
     let mut laps_on = folder.to_path_buf();
-    laps_on.extend(std::iter::repeat_n(way, LAPS_WITHOUT_AN_ID));
+    laps_on.extend(std::iter::repeat_n(way, laps_without_an_id(way)));
     let still_there =
         std::fs::metadata(as_listed(&laps_on)).is_ok_and(|m| m.is_dir() && m.modified().ok() == Some(modified));
-    if !still_there {
-        return false;
-    }
-    // The laps against each other, and only then against the folder itself, which may show more:
-    // Samba reads a relative link along the path as given, so `album/link -> ../beside` dangles
-    // as `album/loop/link`, and it leaves the link out there.
-    let (Some(above), Some(first)) = (entries(above), entries(folder)) else {
+    still_there && holds_the_same(above, folder, &laps_on)
+}
+
+/// Whether `first`, the first lap from `above`, holds what the lap at `later` does, and nothing
+/// `above` lacks.
+///
+/// The laps against each other, and only then against the folder itself, which may show more:
+/// Samba reads a relative link along the path as given, so `album/link -> ../beside` dangles
+/// as `album/loop/link`, and it leaves the link out there.
+fn holds_the_same(above: &Path, first: &Path, later: &Path) -> bool {
+    let (Some(above), Some(first)) = (entries(above), entries(first)) else {
         return false;
     };
-    first.iter().all(|entry| above.contains(entry)) && entries(&laps_on) == Some(first)
+    // Both sorted by name, so one pass over a big folder finds each entry.
+    let mut above = above.iter();
+    first.iter().all(|entry| above.any(|other| other == entry)) && entries(later) == Some(first)
 }
 
 /// What `folder` holds, sorted, or `None` when it won't all say.
