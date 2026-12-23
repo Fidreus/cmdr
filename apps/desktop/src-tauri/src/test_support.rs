@@ -140,12 +140,15 @@ pub(crate) fn process_scratch_dir() -> &'static Path {
     extern "C" fn remove_process_scratch_dir() {
         use std::time::{Duration, Instant};
 
-        // Other threads run until the process is really gone, and one that's saving a store (the
-        // seeded favorites) can refuse the removal or make the folder again. So it's done once the
-        // folder has STAYED gone for longer than such a save takes to start. Bounded, because
-        // there's nobody left to tell about a refusal that lasts.
+        // Other threads run until the process is really gone, and one that's saving a store can
+        // refuse the removal or make the folder again. The favorites are the slow one, so their
+        // store is stopped first (without that, 9 of 1,440 busy processes left the folder, macOS,
+        // 2026-12-23). For any other, it's done once the folder has STAYED gone for longer than a
+        // save takes to start. Bounded, because there's nobody left to tell about a refusal that
+        // lasts.
         const STAYS_GONE_FOR: Duration = Duration::from_millis(5);
         const GIVE_UP_AFTER: Duration = Duration::from_millis(500);
+        crate::favorites::store::stop_disk_access_for_exit(GIVE_UP_AFTER);
         let started = Instant::now();
         let mut gone_since = started;
         while gone_since.elapsed() < STAYS_GONE_FOR && started.elapsed() < GIVE_UP_AFTER {

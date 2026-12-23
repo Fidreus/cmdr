@@ -617,13 +617,11 @@ mod refusing_folder_tests {
         !cmdr_fs::testing::is_root()
     }
 
-    /// A folder nobody can write into, until this drops: a `TempDir` can't remove one either, and
-    /// says nothing about it.
+    /// A folder nobody can write into until this drops, because `TempDir` can't remove one either.
     struct LockedFolder(PathBuf);
 
     impl std::ops::Deref for LockedFolder {
         type Target = Path;
-
         fn deref(&self) -> &Path {
             &self.0
         }
@@ -635,7 +633,7 @@ mod refusing_folder_tests {
         }
     }
 
-    /// A folder nobody can write into, and the file sitting in it.
+    /// A locked folder, and the file sitting in it.
     fn locked_folder_with_file(temp: &TempDir) -> (LockedFolder, PathBuf) {
         let folder = temp.path().join("locked");
         fs::create_dir(&folder).expect("create the folder");
