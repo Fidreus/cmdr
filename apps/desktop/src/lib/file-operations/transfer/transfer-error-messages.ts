@@ -269,6 +269,8 @@ const errorDisplayMetaMap: Record<WriteOperationError['type'], ErrorDisplayMeta>
   shares_its_name: { category: 'needs_action', retryHint: false },
   // No Retry, for the same reason: no lookup finds it the next time either.
   item_out_of_reach: { category: 'needs_action', retryHint: false },
+  // No Retry: the item in the way stays out of reach until the person connects directly.
+  name_out_of_reach: { category: 'needs_action', retryHint: false },
   source_not_found: { category: 'needs_action', retryHint: false },
   // No Retry: there's nothing left to move, and the identical request meets the same.
   source_already_at_destination: { category: 'needs_action', retryHint: false },
@@ -985,12 +987,17 @@ function operationWordedMessage(
       }
     // Two files on a server that macOS lists under one name: every path reaches the same one,
     // so Cmdr touched neither (#2229). One sentence for every operation, since nothing started.
+    // Its mirror at the destination: the name is taken by a file no path reaches. ❌ Never
+    // `destinationExists`, which says to delete a file that can't be deleted from here (#2318).
     case 'shares_its_name':
+    case 'name_out_of_reach': {
+      const family = error.type === 'shares_its_name' ? 'sharesItsName' : 'nameOutOfReach'
       return {
-        title: w('sharesItsName.title'),
-        message: w('sharesItsName.message', { name: escapeHtml(lastName(error.path)) }),
-        suggestion: w('sharesItsName.suggestion'),
+        title: w(`${family}.title`),
+        message: w(`${family}.message`, { name: escapeHtml(lastName(error.path)) }),
+        suggestion: w(`${family}.suggestion`),
       }
+    }
     case 'duplicate_source_names':
       // Two selected items carry one name, so they'd both want
       // `<destination>/<name>`. Refused before anything is written, and the

@@ -182,6 +182,14 @@ pub enum WriteOperationError {
     ItemOutOfReach {
         path: String,
     },
+    /// The folder already holds an item under `path`'s name, stored in a form no lookup reaches from
+    /// here (a server's decomposed `café` on a share macOS mounted). ❗ Not
+    /// [`DestinationExists`](Self::DestinationExists): nothing here can overwrite, rename, or delete
+    /// the item in the way. Refused before anything is written (`twin_names.rs`): going on added a
+    /// look-alike beside it (#2229).
+    NameOutOfReach {
+        path: String,
+    },
     /// The names a transfer gave its items one by one can't all be honoured,
     /// so it refused before anything was admitted or written. `reason` says
     /// which rule, and `path` is the item, landing path, or destination that
@@ -775,6 +783,7 @@ macro_rules! item_path_of {
             | WriteOperationError::SharesItsName { path }
             | WriteOperationError::ItemOutOfReach { path }
             | WriteOperationError::FolderStayed { path, .. }
+            | WriteOperationError::NameOutOfReach { path }
             | WriteOperationError::SymlinkLoop { path } => Some(path),
             _ => None,
         }

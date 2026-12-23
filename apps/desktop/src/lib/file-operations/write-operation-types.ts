@@ -266,6 +266,10 @@ export type WriteOperationError =
   // The folder lists the picked item, and no lookup finds it: it's there, and this
   // computer can't open it by its name. Nothing was touched.
   | { type: 'item_out_of_reach'; path: string }
+  // The folder already holds an item under this name, stored in a form no lookup
+  // reaches from here, so nothing can overwrite or delete it. Refused before
+  // anything is written.
+  | { type: 'name_out_of_reach'; path: string }
   // A transfer that named each item (an approved suggestion) can't honour those
   // names: `reason` says which rule, `path` the item, landing path, or destination
   // it's about. Refused before anything is admitted or written.

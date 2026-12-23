@@ -259,6 +259,7 @@ impl WriteOperationError {
             | Self::DuplicateSourceNames { .. }
             | Self::SharesItsName { .. }
             | Self::ItemOutOfReach { .. }
+            | Self::NameOutOfReach { .. }
             | Self::NamedLeavesRefused { .. }
             | Self::SourcesSpanVolumes { .. }
             | Self::MountedVolumeInside { .. }
