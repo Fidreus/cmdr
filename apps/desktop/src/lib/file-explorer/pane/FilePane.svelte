@@ -844,7 +844,7 @@
     // A server's share list: Enter mounts, a door's arrival lands, a sign-in refusal asks (`share-list-pane.svelte.ts`).
     const shareList = createShareListPane({
         getPaneId: () => paneId, getVolumeId: () => volumeId, getCurrentPath: () => currentPath,
-        getListingId: () => listingId, getIncludeHidden: () => includeHidden, getFriendlyError: () => friendlyError,
+        getRowState: () => rowState, getFriendlyError: () => friendlyError,
         getListingFailed: () => Boolean(friendlyError || error),
         moveCursorTo: (index) => { moveCursorTo(index) }, relist: () => void navigateToPath(currentPath),
         focusSignIn: () => void (shareMountViewRef ?? errorPaneRef)?.focusSignIn(), onVolumeChange: (change) => onVolumeChange?.(change),

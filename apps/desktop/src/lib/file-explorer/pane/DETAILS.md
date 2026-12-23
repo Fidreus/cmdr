@@ -2519,7 +2519,9 @@ is worded per mode and promises no more than that.
   was sent). MCP `select`, `move_cursor` by name (so `rename` too), and the tab-switch cursor restore use it, and
   select-all in a folder with a view row (`overlay-rows.ts`). Rows that never hold still write nothing: a tool answers
   with an error, ❌ never OK, and a person's ⌘A gets the rows-still-settling toast. The gradual deselect batcher shares
-  the single try. The cursor restore gives up once the cursor has moved: by then a person moved it.
+  the single try. A server's share list finds the share a door asked to mount this way too, or a share appearing between
+  the lookup and the read got mounted in its place. The cursor restore gives up once the cursor has moved: by then a
+  person moved it.
 - **Every tool that writes a pane's selection or cursor starts with `settleForTool`** (`mcp/pane-flush.ts`), row
   numbers, `all`, and `count: 0` included: it waits out the load and any view change, since that lands with the
   selection and cursor it was sent and undoes whatever was written before it. It answers the deadline for the write,
