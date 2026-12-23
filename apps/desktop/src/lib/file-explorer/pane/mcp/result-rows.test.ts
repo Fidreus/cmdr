@@ -64,10 +64,10 @@ describe('a tool naming files among search results', () => {
 
   it('refuses a name several results share, and touches nothing', async () => {
     const { ref, commands, setSelectedIndices, setCursorIndex } = setup()
-    await expect(commands.handleMcpSelectNames('left', ['list.txt', 'notes.txt'], 'replace')).rejects.toThrow(
-      'share a name: notes.txt',
-    )
-    await expect(commands.moveCursorByName(ref, 'notes.txt')).rejects.toThrow('share a name: notes.txt')
+    await expect(commands.handleMcpSelectNames('left', ['list.txt', 'notes.txt'], 'replace')).rejects.toMatchObject({
+      refusal: 'ambiguousName',
+    })
+    await expect(commands.moveCursorByName(ref, 'notes.txt')).rejects.toMatchObject({ refusal: 'ambiguousName' })
     expect(setSelectedIndices).not.toHaveBeenCalled()
     expect(setCursorIndex).not.toHaveBeenCalled()
   })

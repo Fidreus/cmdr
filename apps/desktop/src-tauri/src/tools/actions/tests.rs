@@ -109,6 +109,38 @@ fn a_select_all_range_resolves_through_the_window_or_refuses_honestly() {
     assert!(file_ops::empty_operation_error(&state, "left", "delete").is_none());
 }
 
+/// Search results come from many folders, so a name can fit several rows. Taking the first one
+/// tagged or renamed a file the agent may not have meant.
+#[test]
+fn a_name_several_rows_share_is_refused_and_so_is_the_parent_row() {
+    let mut state = pane_state_with(
+        vec![
+            ("..", true),
+            ("notes.txt", false),
+            ("list.txt", false),
+            ("notes.txt", false),
+        ],
+        0,
+        vec![],
+    );
+    state.files[1].path = "/a/notes.txt".to_string();
+    state.files[3].path = "/b/notes.txt".to_string();
+    let named = |name: &str| resolve_pane_target_paths(&state, Some(&[name.to_string()]));
+
+    assert_eq!(named("list.txt").expect("one row"), vec!["/test/list.txt"]);
+    assert!(named("..").is_err());
+    let refusals = [
+        named("notes.txt").expect_err("two files"),
+        file_ops::resolve_rename_target(&state, Some("notes.txt")).expect_err("two files"),
+    ];
+    for refusal in refusals {
+        assert_eq!(
+            refusal.data,
+            Some(json!({ "refusal": "ambiguousName", "paths": ["/a/notes.txt", "/b/notes.txt"] }))
+        );
+    }
+}
+
 #[test]
 fn test_empty_operation_error_cursor_on_parent() {
     // Pre-fix this surfaced as a misleading 1500 ms "frontend may be stalled" timeout.

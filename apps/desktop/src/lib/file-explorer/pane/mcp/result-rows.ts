@@ -3,6 +3,7 @@
  * store and no listing stands behind them, so there's no index to look up and nothing to wait for.
  */
 import { getSnapshot, snapshotIdFromPanePath } from '#lib/search/snapshot-store.svelte.js'
+import { TypedRefusal } from '../file-operations/typed-refusal'
 import type { FilePaneAPI } from '../types'
 
 export interface ResultRows {
@@ -29,6 +30,10 @@ export function findResultRows(paneRef: Pick<FilePaneAPI, 'getCurrentPath'>, nam
 }
 
 /** What a tool answers for names several results share. */
-export function sharedNamesMessage(names: string[]): string {
-  return `Several search results share a name: ${names.join(', ')}. Read cmdr://state for their paths, and pick a row by its index.`
+export function refuseSharedNames(names: string[]): void {
+  if (names.length === 0) return
+  throw new TypedRefusal(
+    'ambiguousName',
+    `Several search results share a name: ${names.join(', ')}. Read cmdr://state for their paths, and pick a row by its index.`,
+  )
 }

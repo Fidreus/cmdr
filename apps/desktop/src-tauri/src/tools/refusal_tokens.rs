@@ -135,7 +135,7 @@ pub(crate) const ALREADY_ROLLED_BACK: RefusalToken = RefusalToken("alreadyRolled
 /// `alreadyRollingBack`: The operation is being rolled back right now.
 pub(crate) const ALREADY_ROLLING_BACK: RefusalToken = RefusalToken("alreadyRollingBack");
 
-/// `ambiguousName`: A name shown with U+FFFD placeholders matches more than one real name, so the text can't say which is meant.
+/// `ambiguousName`: A name fits more than one item (several search results share it, or it's shown with U+FFFD placeholders), so it can't say which is meant.
 pub(crate) const AMBIGUOUS_NAME: RefusalToken = RefusalToken("ambiguousName");
 
 /// `busy`: An eject was refused because the volume is in use.

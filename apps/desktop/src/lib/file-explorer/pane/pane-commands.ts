@@ -13,7 +13,7 @@ import { routeTypingKey } from './type-to-jump/type-to-jump-keys'
 import { readPressedRows } from './listing/pressed-rows'
 import { applyOnceRowsHold, viewChangeLanded } from './listing/settled-rows'
 import { flushPaneForTool, rowsUnsettled, settleForTool } from './mcp/pane-flush'
-import { findResultRows, sharedNamesMessage, type ResultRows } from './mcp/result-rows'
+import { findResultRows, refuseSharedNames, type ResultRows } from './mcp/result-rows'
 import { capabilitiesForPane } from './volume/volume-capabilities'
 import {
   readSelectedPathsForCopy as readSelectedPathsForCopyFrom,
@@ -467,7 +467,7 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
     }
     const results = findResultRows(paneRef, [name])
     if (results) {
-      if (results.shared.length > 0) throw new Error(sharedNamesMessage(results.shared))
+      refuseSharedNames(results.shared)
       if (results.missing.length > 0) return false
       await paneRef.setCursorIndex(results.rows[0])
       return true
@@ -691,7 +691,7 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
 
   function selectResults(paneRef: FilePaneAPI, results: ResultRows, pane: 'left' | 'right', mode: McpSelectMode): void {
     refuseMissing(pane, results.missing)
-    if (results.shared.length > 0) throw new Error(sharedNamesMessage(results.shared))
+    refuseSharedNames(results.shared)
     selectRows(paneRef, results.rows, mode)
   }
 
