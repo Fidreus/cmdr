@@ -306,7 +306,7 @@ async fn a_merging_move_stops_at_an_item_it_could_not_ask_about() {
     let mut share = Share::new("deep-twins-move-refused");
     std::fs::create_dir_all(share.out().join("letters/old")).expect("a folder to merge into");
     // A name past what the file system takes, so its lookup is refused rather than answered.
-    let refused = "\u{e9}".repeat(200);
+    let refused = "\u{e9}".repeat(300);
     share.hide(&share.old(), &refused);
     let events = share
         .move_picked("root", "root", &share.out(), ConflictResolution::Overwrite)
