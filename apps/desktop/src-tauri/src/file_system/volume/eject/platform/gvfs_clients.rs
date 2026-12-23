@@ -42,15 +42,30 @@ pub(super) fn open_file_sockets(share_root: &Path, bus_limit: Duration) -> Optio
         .ok()
 }
 
-/// How many of `far_ends` still stand for an open file. One that can't be asked about doesn't.
-pub(super) fn still_open(far_ends: impl IntoIterator<Item = u32>) -> usize {
+/// Which of `far_ends` still stand for an open file. One that can't be asked about doesn't.
+pub(super) fn still_open(far_ends: impl IntoIterator<Item = u32>) -> HashSet<u32> {
     let Ok(kernel) = SocketDiagnostics::open() else {
-        return 0;
+        return HashSet::new();
     };
     far_ends
         .into_iter()
         .filter(|&far_end| matches!(kernel.other_end_of_pair(far_end), Ok(Some(_))))
-        .count()
+        .collect()
+}
+
+/// Whether the FUSE mount on `device` still has to answer the kernel, as `gvfsd-fuse` does for each
+/// closed file while the share's server is silent. An app that merely has a file open there asks
+/// nothing. `false` when the kernel doesn't say.
+pub(super) fn fuse_mount_awaits_an_answer(device: u64) -> bool {
+    // The kernel names a connection by its mount's device, whose major number is 0. Only the account
+    // that mounted it may read this, and it's text the kernel makes up, so nothing can hold it up.
+    let waiting = format!("/sys/fs/fuse/connections/{}/waiting", libc::minor(device));
+    fs::read_to_string(waiting).is_ok_and(|requests| counts_any(&requests))
+}
+
+/// Whether the text of a `waiting` file counts at least one request.
+fn counts_any(requests: &str) -> bool {
+    requests.trim().parse::<u64>().is_ok_and(|requests| requests > 0)
 }
 
 /// Whether `pid` is one of GVFS's own processes.

@@ -1052,6 +1052,10 @@ unmounting, by path, since a share mounted as a guest and with an account is two
       reading in a loop from four threads looked like somebody else in up to 4% of the looks, which the retries outlast.
     - On a server that stopped answering it keeps the pair for another 40 to 60 s after the file is closed. That refuses
       no more than before: `gio` calls the share busy for exactly as long (`smbd` stopped with `SIGSTOP`, same setup).
+      Nobody has the file by then, so that's `Unseen::LettingGo`, and the refusal says to wait a minute, ❌ not to close
+      an app. The kernel tells the two apart: `/sys/fs/fuse/connections/<minor>/waiting` counts what `gvfsd-fuse` hasn't
+      answered yet. It read 2 for the 40 s the pair stayed after a close, and 0 with a file open for writing or
+      memory-mapped alone, the server paused or not (Ubuntu 26.04's gvfs, kernel 7.2, Samba paused, 2026-12-23).
   - A sandboxed app is seen as any other: bubblewrap with a PID, user, network, and mount namespace of its own was named,
     and so was a child that inherited the socket after its parent ended (same setup).
   - GVFS's other processes don't count: `gvfsd-archive` reads its file for as long as the archive is mounted.

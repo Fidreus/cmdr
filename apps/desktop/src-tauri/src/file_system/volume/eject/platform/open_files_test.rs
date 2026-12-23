@@ -206,6 +206,11 @@ fn send_away(socket: UnixStream) -> (UnixStream, UnixStream) {
     (from, to)
 }
 
+/// [`use_through`] a share whose server answers.
+fn used_through(root: &Path, sockets: Option<HashSet<u32>>) -> Option<ShareUse> {
+    use_through(root, sockets, |_| false)
+}
+
 fn nobody() -> Option<ShareUse> {
     Some(ShareUse {
         pids: Vec::new(),
@@ -230,10 +235,10 @@ fn a_process_with_a_file_open_through_gvfs_itself_uses_the_share() {
         command.stdin(Stdio::from(OwnedFd::from(handed_out)));
     });
 
-    let used = use_through(&root, Some(HashSet::from([inode]))).unwrap();
+    let used = used_through(&root, Some(HashSet::from([inode]))).unwrap();
     assert_eq!(used.pids, [saving.0.id()]);
     assert_eq!(used.unseen, Unseen::Nobody);
-    assert_eq!(use_through(&root, Some(HashSet::new())), nobody());
+    assert_eq!(used_through(&root, Some(HashSet::new())), nobody());
 }
 
 /// ❗ An app that hides from `/proc`, or that hasn't picked its socket up yet: the kernel still says
@@ -243,11 +248,11 @@ fn a_file_gvfs_has_open_for_nobody_in_sight_is_in_use() {
     let (_dir, root) = share("open-files-unseen");
     let (gvfs_end, handed_out, inode) = gvfs_file();
     let _unread = send_away(handed_out);
-    assert_eq!(use_through(&root, Some(HashSet::from([inode]))), somebody_unseen());
+    assert_eq!(used_through(&root, Some(HashSet::from([inode]))), somebody_unseen());
 
     drop(gvfs_end);
     assert_eq!(
-        use_through(&root, Some(HashSet::from([inode]))),
+        used_through(&root, Some(HashSet::from([inode]))),
         nobody(),
         "it's closed"
     );
@@ -260,7 +265,25 @@ fn a_file_the_fuse_mount_has_open_for_nobody_in_sight_is_in_use() {
     let (dir, root) = share("open-files-fuse-unseen");
     let (_gvfs_end, handed_out, inode) = gvfs_file();
     let _fuse_mount = running_as("gvfsd-fuse", &dir, handed_out);
-    assert_eq!(use_through(&root, Some(HashSet::from([inode]))), somebody_unseen());
+    assert_eq!(used_through(&root, Some(HashSet::from([inode]))), somebody_unseen());
+}
+
+/// A server that stopped answering: the app closed its file, and GVFS holds on to it until it gives
+/// up. Closing an app helps nobody there, so the refusal has to say to wait. A file open through GVFS
+/// itself still has an app behind it, whatever the FUSE mount waits for.
+#[test]
+fn a_closed_file_the_fuse_mount_cant_let_go_of_is_waited_for() {
+    let (dir, root) = share("open-files-letting-go");
+    let (_gvfs_end, handed_out, closed) = gvfs_file();
+    let _fuse_mount = running_as("gvfsd-fuse", &dir, handed_out);
+    let used = use_through(&root, Some(HashSet::from([closed])), |_| true).unwrap();
+    assert_eq!(used.unseen, Unseen::LettingGo);
+    assert!(used.is_in_use(), "`gio` would refuse too");
+
+    let (_gvfs_end, handed_out, unread) = gvfs_file();
+    let _unread = send_away(handed_out);
+    let both = HashSet::from([closed, unread]);
+    assert_eq!(use_through(&root, Some(both), |_| true), somebody_unseen());
 }
 
 /// ❗ A viewer window of ours has the FUSE mount open a file too, for as long as it's up.
@@ -273,12 +296,12 @@ fn a_file_we_read_explains_one_the_fuse_mount_has_open() {
     let _listing = cmdr_fs::dir_read::read_dir(&root).unwrap();
     let (_gvfs_end, handed_out, for_us) = gvfs_file();
     let _fuse_mount = running_as("gvfsd-fuse", &dir, handed_out);
-    assert_eq!(use_through(&root, Some(HashSet::from([for_us]))), nobody());
+    assert_eq!(used_through(&root, Some(HashSet::from([for_us]))), nobody());
 
     let (_gvfs_end, handed_out, for_another) = gvfs_file();
     let _more_of_it = running_as("gvfsd-fuse-2", &dir, handed_out);
     let both = HashSet::from([for_us, for_another]);
-    assert_eq!(use_through(&root, Some(both)), somebody_unseen());
+    assert_eq!(used_through(&root, Some(both)), somebody_unseen());
 }
 
 /// A mounted archive (`gvfsd-archive`) reads its file for as long as it's mounted, and our own GTK
@@ -288,10 +311,10 @@ fn a_file_gvfs_or_we_have_open_through_gvfs_itself_doesnt_count() {
     let (dir, root) = share("open-files-gvfs-parts");
     let (_gvfs_end, handed_out, inode) = gvfs_file();
     let _archive = running_as("gvfsd-archive", &dir, handed_out);
-    assert_eq!(use_through(&root, Some(HashSet::from([inode]))), nobody());
+    assert_eq!(used_through(&root, Some(HashSet::from([inode]))), nobody());
 
     let (_gvfs_end, _ours, inode) = gvfs_file();
-    assert_eq!(use_through(&root, Some(HashSet::from([inode]))), nobody());
+    assert_eq!(used_through(&root, Some(HashSet::from([inode]))), nobody());
 }
 
 /// ❗ "Nobody" is said to a person as "this computer is using it, wait a minute", so a look that
@@ -303,13 +326,14 @@ fn nobody_is_only_named_when_nobody_is_there() {
         ShareUse { pids, unseen }.nameable()
     };
     assert_eq!(nameable(&[], Unseen::Nobody), Some(Vec::new()));
+    assert_eq!(nameable(&[], Unseen::LettingGo), Some(Vec::new()));
     assert_eq!(nameable(&[], Unseen::Somebody), None);
     assert_eq!(nameable(&[], Unseen::CouldntTell), None);
     assert_eq!(nameable(&[4242], Unseen::CouldntTell), Some(vec![4242]));
 
     let (_dir, root) = share("open-files-not-asked");
     assert_eq!(
-        use_through(&root, None).map(|used| used.unseen),
+        used_through(&root, None).map(|used| used.unseen),
         Some(Unseen::CouldntTell)
     );
 }

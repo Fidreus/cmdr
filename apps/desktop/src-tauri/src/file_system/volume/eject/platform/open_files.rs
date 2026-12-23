@@ -52,6 +52,10 @@ pub(super) struct ShareUse {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Unseen {
     Nobody,
+    /// Nobody anymore: GVFS keeps a file open for a while after it's closed when the share's server
+    /// stopped answering. `gio` won't unmount the share either until it lets go, so what helps is to
+    /// wait, ❌ not to close an app.
+    LettingGo,
     Somebody,
     /// GVFS or the kernel didn't say.
     CouldntTell,
@@ -61,12 +65,12 @@ impl ShareUse {
     /// Whether an unmount has to wait. ❌ Never over a "couldn't tell", which would keep the share
     /// mounted for good.
     pub(super) fn is_in_use(&self) -> bool {
-        !self.pids.is_empty() || self.unseen == Unseen::Somebody
+        !self.pids.is_empty() || matches!(self.unseen, Unseen::Somebody | Unseen::LettingGo)
     }
 
     /// The processes to name, or `None` when naming nobody wouldn't mean that nobody is there.
     fn nameable(self) -> Option<Vec<u32>> {
-        (!self.pids.is_empty() || self.unseen == Unseen::Nobody).then_some(self.pids)
+        (!self.pids.is_empty() || matches!(self.unseen, Unseen::Nobody | Unseen::LettingGo)).then_some(self.pids)
     }
 }
 
@@ -78,12 +82,20 @@ pub(super) fn pids_using_share(share_root: &Path) -> Option<Vec<u32>> {
 /// Who uses the GVFS share at `share_root`. `None` when `/proc` can't be listed. The session bus
 /// gets `bus_limit` to say which process serves the share.
 pub(super) fn share_use(share_root: &Path, bus_limit: Duration) -> Option<ShareUse> {
-    use_through(share_root, gvfs_clients::open_file_sockets(share_root, bus_limit))
+    use_through(
+        share_root,
+        gvfs_clients::open_file_sockets(share_root, bus_limit),
+        |mount| mount.is_some_and(gvfs_clients::fuse_mount_awaits_an_answer),
+    )
 }
 
 /// [`share_use`], given the `sockets` that each stand for a file open on the share, or `None` when
-/// they couldn't be asked for.
-fn use_through(share_root: &Path, sockets: Option<HashSet<u32>>) -> Option<ShareUse> {
+/// they couldn't be asked for, and whether GVFS's one mount, by its device, `awaits_an_answer`.
+fn use_through(
+    share_root: &Path,
+    sockets: Option<HashSet<u32>>,
+    awaits_an_answer: impl Fn(Option<u64>) -> bool,
+) -> Option<ShareUse> {
     let ours = std::process::id();
     let our_mounts = fs::read_link("/proc/self/ns/mnt").ok();
     let gvfs = share_root
@@ -98,6 +110,7 @@ fn use_through(share_root: &Path, sockets: Option<HashSet<u32>>) -> Option<Share
     };
     // The sockets whose file is somebody's we've seen, or of no concern here.
     let mut accounted = HashSet::new();
+    let mut for_the_fuse_mount = HashSet::new();
     let pids = pids_where(|pid| {
         if pid == ours {
             accounted.extend(targets_of(pid).filter_map(|target| is_open_through_gvfs(&target)));
@@ -117,7 +130,9 @@ fn use_through(share_root: &Path, sockets: Option<HashSet<u32>>) -> Option<Share
             if let Some(inode) = is_open_through_gvfs(&target) {
                 is_there |= !gvfs_clients::is_gvfs_itself(pid);
                 // The one part of GVFS that has files open for others.
-                if !gvfs_clients::is_the_fuse_mount(pid) {
+                if gvfs_clients::is_the_fuse_mount(pid) {
+                    for_the_fuse_mount.insert(inode);
+                } else {
                     accounted.insert(inode);
                 }
             }
@@ -128,10 +143,12 @@ fn use_through(share_root: &Path, sockets: Option<HashSet<u32>>) -> Option<Share
         // With nobody seen, only our own files explain what `gvfsd-fuse` has open. Asked again, since
         // what closed its file during the walk isn't there to be found.
         let unexplained = gvfs_clients::still_open(sockets.difference(&accounted).copied());
-        if pids.is_empty() && unexplained > files_we_read {
-            Unseen::Somebody
-        } else {
+        if !pids.is_empty() || unexplained.len() <= files_we_read {
             Unseen::Nobody
+        } else if unexplained.is_subset(&for_the_fuse_mount) && awaits_an_answer(gvfs) {
+            Unseen::LettingGo
+        } else {
+            Unseen::Somebody
         }
     });
     Some(ShareUse { pids, unseen })

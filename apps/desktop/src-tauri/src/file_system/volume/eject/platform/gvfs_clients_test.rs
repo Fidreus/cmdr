@@ -51,9 +51,9 @@ fn a_socket_that_isnt_a_unix_one_is_no_open_file() {
 fn a_pair_is_open_until_either_end_closes() {
     let (kept, handed_out) = UnixStream::pair().unwrap();
     let far_end = inode_of(&handed_out);
-    assert_eq!(still_open([far_end]), 1);
+    assert_eq!(still_open([far_end]), HashSet::from([far_end]));
     drop(kept);
-    assert_eq!(still_open([far_end]), 0);
+    assert!(still_open([far_end]).is_empty());
 }
 
 /// ❗ In another PID namespace the bus's number for the share's process can be anyone's.
@@ -137,6 +137,15 @@ proptest::proptest! {
         reply[4..6].copy_from_slice(&SOCK_DIAG_BY_FAMILY.to_ne_bytes());
         proptest::prop_assert_ne!(unnamed_peer_in(&reply), Some(0));
     }
+}
+
+/// As the kernel writes it, in `/sys/fs/fuse/connections/<device>/waiting`.
+#[test]
+fn a_fuse_mount_awaits_an_answer_while_it_has_a_request_open() {
+    assert!(counts_any("2\n"));
+    assert!(!counts_any("0\n"));
+    assert!(!counts_any(""));
+    assert!(!fuse_mount_awaits_an_answer(u64::MAX), "no such mount");
 }
 
 /// `gio save`, given the start of a file and then nothing more: an app between two writes that
