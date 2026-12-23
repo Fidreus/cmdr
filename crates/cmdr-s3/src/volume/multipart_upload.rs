@@ -274,7 +274,7 @@ impl S3Volume {
         if let PartSizes::Open { part_size } = sizes {
             let volume_id = self.volume_id().to_string();
             let mut between = || match progress.at(0) {
-                std::ops::ControlFlow::Break(()) => Err(VolumeError::Cancelled(volume_id.to_string().into())),
+                std::ops::ControlFlow::Break(()) => Err(VolumeError::Cancelled(volume_id.clone().into())),
                 std::ops::ControlFlow::Continue(()) => Ok(()),
             };
             let head = reader
