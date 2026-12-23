@@ -7,7 +7,6 @@
 mod platform;
 
 use tauri::{AppHandle, Runtime};
-use tauri_plugin_clipboard_manager::ClipboardExt;
 use tokio::time::Duration;
 
 use crate::file_system::default_app::OpenPathError;
@@ -278,7 +277,7 @@ pub async fn default_app_name(path: String, ignore_rules: bool) -> Option<String
 #[tauri::command]
 #[specta::specta]
 pub fn copy_to_clipboard<R: Runtime>(app: AppHandle<R>, text: String) -> Result<(), String> {
-    app.clipboard().write_text(text).map_err(|e| e.to_string())
+    crate::clipboard::platform::write_text(&app, text)
 }
 
 /// The Google Drive web URLs for an item, or `None` when the path isn't one we can

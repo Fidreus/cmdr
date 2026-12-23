@@ -1092,6 +1092,8 @@ macro_rules! ipc_command_manifest {
                     crate::commands::e2e::e2e_propose_suggestions,
                     // Stages a server card through the real `propose_server` handler.
                     crate::commands::e2e::e2e_propose_server,
+                    // Hands a `cmdr://settings/…` link to its door (`settings-links.spec.ts`).
+                    crate::commands::e2e::e2e_open_settings_link,
                     // Releases or re-arms the AI take's held fake (`about-this-verdict.spec.ts`).
                     crate::commands::e2e::hold_about_verdict,
                     // Holds or releases Ask Cmdr's tool calls (the i18n capture's running lines).

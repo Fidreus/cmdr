@@ -38,6 +38,7 @@ mod shell_formats;
 fn _signatures() {
     let _: fn(AppHandle, Vec<PathBuf>, ClipboardIntent) -> Result<(), ClipboardFilesError> = write_file_urls;
     let _: fn(AppHandle) -> Result<ClipboardFiles, ClipboardFilesError> = read_file_urls;
+    let _: fn(&AppHandle, String) -> Result<(), String> = write_text;
     let _: fn(AppHandle) -> Result<Option<String>, String> = read_text;
     let _: fn(Vec<PathBuf>) = after_cut_paste;
     let _: fn(&std::path::Path) -> Option<String> = app_text;
@@ -57,6 +58,10 @@ pub(crate) use imp::write_file_urls;
 
 /// The files on the clipboard, and whether it marks them cut. Blocks as [`write_file_urls`] does.
 pub(crate) use imp::read_file_urls;
+
+/// Puts plain `text` on the clipboard, replacing what it held. On macOS, a `playwright-e2e` build
+/// writes the in-process mock [`read_text`] reads there, ❌ never the developer's own clipboard.
+pub(crate) use imp::write_text;
 
 /// The plain text on the clipboard, or `None` when there's none. Blocks until the OS answers.
 pub(crate) use imp::read_text;

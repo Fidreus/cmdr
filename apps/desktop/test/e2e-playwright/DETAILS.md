@@ -412,6 +412,9 @@ Only the layout facts that none of those carry live here:
   metadata…" with `set_test_tag_read_delay` (`docs/testing.md` § "E2E env-var hooks"), never a sleep.
   `column-attributes-smb` is the Linux Docker lane's: it reaches the guest share the way a person adding a server by its
   IP does and reads DOS letters off a read-only, hidden file the spec puts there with `smbclient`.
+- **`settings-links.spec.ts` starts at the backend's door for a `cmdr://settings/…` link** (`e2e_open_settings_link`),
+  and remembers which rows flashed with a `MutationObserver`: a flash lasts about a second, so polling for the class
+  alone can look too late.
 - **`helpers/` submodules may depend on `core.ts`, never on each other.** The single exception is `app-lifecycle` →
   `navigation`. `helpers.ts` is the flat re-export specs import from (`from './helpers.js'`), so a spec never reaches
   into `helpers/` directly.
@@ -1602,6 +1605,11 @@ needs to go through the existing clipboard IPC commands (paste-side IPCs read fr
 fns under the E2E feature, NOT as Tauri commands; if a future spec needs to read the mock state from TS, add a thin
 `#[tauri::command]` wrapper gated on the same `playwright-e2e` feature so the prod surface stays unchanged. See
 `apps/desktop/src-tauri/src/clipboard/CLAUDE.md`.
+
+Text Cmdr copies through `copy_to_clipboard` lands in the same mock on macOS, and `read_clipboard_text` reads it back;
+on Linux both use the container's own X clipboard, so a spec can assert a copied text on either
+(`settings-links.spec.ts`). ❗ The viewer copies with `navigator.clipboard.writeText`, which no mock covers, so on macOS
+its copy specs replace what the developer had copied.
 
 **Gotcha**: External opens are recorded, not launched. **Why**: same `playwright-e2e` feature swap. The two commands
 that hand a path to an external launcher, `open_path` (default-app open: Enter / double-click / `open_under_cursor`) and

@@ -280,6 +280,21 @@ pub async fn e2e_propose_server(app: tauri::AppHandle, params: serde_json::Value
     .map_err(|e| format!("{e:?}"))
 }
 
+/// Opens a `cmdr://settings/…` link as if the OS had handed it over: raw text into the one door
+/// every OS uses (`settings_link::open_settings_link`), parser and delivery included.
+///
+/// The door raises the main window, so this sends it back behind the developer's work
+/// (`order_window_to_back`, macOS under `CMDR_E2E_MODE` only).
+///
+/// Feature-gated to `playwright-e2e`, like every other hook here. Sync, so it runs on the main
+/// thread, where macOS delivers a link.
+#[cfg(feature = "playwright-e2e")]
+#[tauri::command]
+pub fn e2e_open_settings_link(app: tauri::AppHandle, raw: String) -> Result<(), String> {
+    crate::settings_link::open_settings_link(&app, &raw);
+    crate::commands::window_ordering::order_window_to_back(app, "main".to_string())
+}
+
 /// Hand one folder's activity to the wake loop the way the indexer's tap does: through
 /// `send_rollup`, so the writer thread does the importance lookup and the admit.
 #[cfg(feature = "playwright-e2e")]

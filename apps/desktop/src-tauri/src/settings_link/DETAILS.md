@@ -38,6 +38,10 @@ settings link must be unable to become one.
 
 **Refusals on a macOS cold launch leave no log line**: the logger starts in `setup`, after the link arrived.
 
+**The whole trip is pinned** by `apps/desktop/test/e2e-playwright/settings-links.spec.ts`, on macOS and Linux: raw link
+text into the door (the `playwright-e2e`-only `e2e_open_settings_link`), then the row in view and its flash. The OS
+carrying the link to the door isn't covered there.
+
 ## Two schemes
 
 - `cmdr://` is registered, so any page or app can fire it, and it can only show Settings.

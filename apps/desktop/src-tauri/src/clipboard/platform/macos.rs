@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use cmdr_operations::MutationError;
 use objc2::MainThreadMarker;
-use tauri::AppHandle;
+use tauri::{AppHandle, Runtime};
 
 use super::super::{ClipboardFiles, ClipboardFilesError, ClipboardIntent, PasteClipboardReply};
 
@@ -79,6 +79,21 @@ pub(crate) fn read_text(app: AppHandle) -> Result<Option<String>, String> {
 
     rx.recv()
         .map_err(|e| format!("Couldn't receive pasteboard result: {e}"))
+}
+
+/// Puts plain `text` on the pasteboard, through the clipboard plugin.
+#[cfg(not(feature = "playwright-e2e"))]
+pub(crate) fn write_text<R: Runtime>(app: &AppHandle<R>, text: String) -> Result<(), String> {
+    use tauri_plugin_clipboard_manager::ClipboardExt;
+    app.clipboard().write_text(text).map_err(|e| e.to_string())
+}
+
+/// The E2E build's arm: the in-process mock, where the plugin would replace what the developer had
+/// copied.
+#[cfg(feature = "playwright-e2e")]
+pub(crate) fn write_text<R: Runtime>(_app: &AppHandle<R>, text: String) -> Result<(), String> {
+    super::super::write_text_to_clipboard(text);
+    Ok(())
 }
 
 /// Reads the RAW flavors on the main thread, picks the highest-intent one and converts
