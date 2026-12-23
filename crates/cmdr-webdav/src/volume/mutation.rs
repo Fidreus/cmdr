@@ -18,7 +18,7 @@ use cmdr_fs::volume::host::listings::ListingHost;
 use cmdr_fs::volume::mkdir_all::{self, LeadsTo, MakesDirectories};
 use cmdr_fs::volume::patching::{PatchSource, patch_created, patch_deleted, patch_modified, patch_renamed};
 use cmdr_fs::volume::scan_walk::Walking;
-use cmdr_fs::volume::{DirectoryCreation, VolumeError};
+use cmdr_fs::volume::{DirectoryCreation, VolumeError, VolumeId};
 use log::debug;
 use reqwest::Method;
 
@@ -264,7 +264,7 @@ impl MakesDirectories for WebdavVolume {
 /// watcher here, so a patch is the ONLY thing that keeps a pane honest after a
 /// write. The rules: `cmdr_fs::volume::patching`.
 impl PatchSource for WebdavVolume {
-    fn patch_volume_id(&self) -> &str {
+    fn patch_volume_id(&self) -> &VolumeId {
         self.volume_id()
     }
 
