@@ -30,7 +30,8 @@ use crate::network::keychain;
 use crate::network::smb_connect_failure::{CredentialsNeededReason, UpgradeError, UpgradeFailure};
 use crate::network::smb_direct_off::AskedBy;
 use crate::network::smb_server_address::{
-    CredentialLookup, DiscoveredServer, discover_server, friendly_server_name, get_keychain_password,
+    AutoSignIn, CredentialLookup, DiscoveredServer, auto_sign_in, discover_server, friendly_server_name,
+    get_keychain_password,
 };
 use crate::network::smb_upgrade::{MOUNT_READ_LIMIT, try_smb_upgrade};
 use crate::volumes::{SmbMountInfo, get_smb_mount_info};
@@ -221,7 +222,8 @@ fn credentials_needed(
 }
 
 /// Upgrades `volume_id` with the credentials Cmdr stored for its share, or answers
-/// `CredentialsNeeded` when there are none or the server turns them down.
+/// `CredentialsNeeded` when there are none or the server turns them down. A guest's mount connects
+/// as a guest.
 ///
 /// ❗ Only for a person's click: it connects a switched-off share too, and switches it on.
 pub(crate) async fn connect_directly(volume_id: &str) -> UpgradeResult {
@@ -339,27 +341,39 @@ async fn connect_with_stored(share: MountedShare, sign_in: StoredSignIn) -> Upgr
         display_name,
         _discovered,
     } = sign_in;
-    let Some((username, password)) = credentials else {
-        log::info!("No stored credentials found, requesting credentials from user");
-        let hint = info.username.clone();
-        return credentials_needed(info, display_name, hint, CredentialsNeededReason::NoCredential);
+    // A guest's mount has no password to save or to ask for, so it goes as the guest it is, as
+    // every upgrade nobody clicked for does.
+    let (username, password) = match auto_sign_in(info.username.as_deref(), credentials) {
+        AutoSignIn::Saved { username, password } => {
+            log::info!("Found Keychain credentials for user={:?}", LogPrivate::user(&username));
+            (Some(username), Some(password))
+        }
+        AutoSignIn::Guest => (None, None),
+        AutoSignIn::StayOnMount { account } => {
+            log::info!("No stored credentials found, requesting credentials from user");
+            return credentials_needed(info, display_name, Some(account), CredentialsNeededReason::NoCredential);
+        }
     };
-    log::info!("Found Keychain credentials for user={:?}", LogPrivate::user(&username));
 
     let upgraded = try_smb_upgrade(
         &info,
         asked_by,
         &mount_path,
-        Some(&username),
-        Some(&password),
+        username.as_deref(),
+        password.as_deref(),
         &volume_id,
     )
     .await;
     match upgraded {
         Ok(()) => UpgradeResult::Success,
+        Err(UpgradeError::Refused(refusal)) if username.is_none() => {
+            log::info!("The server turned a guest down ({refusal:?}), requesting credentials from user");
+            let hint = info.username.clone();
+            credentials_needed(info, display_name, hint, CredentialsNeededReason::NoCredential)
+        }
         Err(UpgradeError::Refused(refusal)) => {
             log::info!("Stored credentials didn't work ({refusal:?}), requesting new credentials");
-            credentials_needed(info, display_name, Some(username), refusal.into())
+            credentials_needed(info, display_name, username, refusal.into())
         }
         Err(UpgradeError::Network { reason, display_name }) => UpgradeResult::NetworkError { reason, display_name },
         Err(UpgradeError::SwitchedOff) => UpgradeResult::SwitchedOff,
