@@ -12,6 +12,8 @@
  * paths with the column half-empty. See the `.path-pills` rule in `PathPills.svelte`.
  */
 
+import { hostPathFlavor, parsePath, type PathFlavor } from '#lib/path/grammar.js'
+
 export interface Segment {
   label: string
   fullPath: string
@@ -66,13 +68,22 @@ export const PILL_MIN_WIDTH_PX = 24
 export const PILL_SEPARATOR_GAP_PX = 4
 
 /**
- * Splits a POSIX-style path into `{ label, fullPath }` segments. Returns one segment
- * per directory component, each `fullPath` carrying the absolute path up to and
- * including that segment. Empty input returns no segments; a bare `/` returns one "/" pill.
- * macOS and Linux only: splits strictly on `/`, no `\` handling.
+ * Splits a path into `{ label, fullPath }` segments. Returns one segment per directory
+ * component, each `fullPath` carrying the absolute path up to and including that segment.
+ * Empty input returns no segments; a bare `/` returns one "/" pill. On Windows the root is
+ * one pill (`C:`, `//server/share`) whose `fullPath` keeps its slash (`C:/`): `C:` names no
+ * folder.
  */
-export function splitPath(input: string): Segment[] {
+export function splitPath(input: string, flavor: PathFlavor = hostPathFlavor()): Segment[] {
   if (!input) return []
+  const parsed = parsePath(input, flavor)
+  if ((parsed?.kind === 'drive' || parsed?.kind === 'unc') && parsed.root !== null && parsed.names !== null) {
+    const { root, names } = parsed
+    return [
+      { label: root.slice(0, -1), fullPath: root },
+      ...names.map((label, i) => ({ label, fullPath: root + names.slice(0, i + 1).join('/') })),
+    ]
+  }
   const isAbsolute = input.startsWith('/')
   const parts = input.split('/').filter((p) => p.length > 0)
   if (parts.length === 0) {
