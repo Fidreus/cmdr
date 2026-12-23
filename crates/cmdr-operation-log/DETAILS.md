@@ -836,7 +836,7 @@ Pinned by `crates/cmdr-operations/src/archive_edit/compress_undo_tests.rs` (real
 `crates/cmdr-operations/src/rollback/planner_tests/compress_originals_tests.rs` (the journal's and the volumes' edges, a
 view that answers from memory, a phone's listing, a stop, a pause, an archive changed mid-check), `root_move_tests.rs`
 beside it, `writer/retention_tests.rs::a_compress_keeps_its_originals_until_its_pruned`, and `store/tests.rs` (the v7→v8
-step).
+step, a crash halfway through it, and an older app opening the newer file).
 
 ### A landed item must still be the node that landed
 

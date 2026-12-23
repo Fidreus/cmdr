@@ -437,6 +437,57 @@ fn v8_migration_leaves_an_older_compress_with_no_claim_about_its_originals() {
     );
 }
 
+/// A crash halfway through the v8 step leaves a v7 journal with its history whole, which the
+/// next launch migrates; and an app from before v8 refuses the newer file and leaves it as it
+/// is, so what a compress packed survives a downgrade and back.
+#[test]
+fn v8_migration_survives_a_crash_halfway_and_an_older_app() {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let live = operation_log_db_path(dir.path());
+    let conn = cmdr_fs::sqlite_util::open(&live).expect("open");
+    conn.execute_batch("PRAGMA journal_mode = WAL;").expect("wal");
+    run_migrations(&conn, &MIGRATIONS[..7]).expect("migrate to v7");
+    conn.execute_batch(
+        "INSERT INTO operations (op_id, kind, archive_subkind, initiator, execution_status, rollback_state, started_at,
+                                 item_count)
+             VALUES ('op', 'archive_edit', 'compress', 'user', 'done', 'rollbackable', 1, 3);",
+    )
+    .expect("seed a v7 compress");
+
+    // The disk as a crash finds it: the step ran, its commit never came.
+    let crashed_dir = tempfile::tempdir().expect("temp dir");
+    let crashed = operation_log_db_path(crashed_dir.path());
+    let tx = conn.unchecked_transaction().expect("begin");
+    (MIGRATIONS[7].up)(&tx).expect("run the step");
+    for suffix in ["", "-wal"] {
+        let beside = |path: &Path| PathBuf::from(format!("{}{suffix}", path.display()));
+        std::fs::copy(beside(&live), beside(&crashed)).expect("copy the crash's files");
+    }
+    drop(tx);
+
+    let conn = cmdr_fs::sqlite_util::open(&crashed).expect("the next launch opens it");
+    assert_eq!(read_schema_version(&conn).expect("version"), 7);
+    assert!(
+        conn.prepare("SELECT originals_total FROM operations").is_err(),
+        "half a step leaves nothing behind"
+    );
+    run_migrations(&conn, MIGRATIONS).expect("migrate to current");
+    assert!(
+        read_operation(&conn, "op").expect("read").is_some(),
+        "the history is whole"
+    );
+
+    conn.execute_batch("UPDATE operations SET originals_total = 5 WHERE op_id = 'op';")
+        .expect("a newer app records what it packed");
+    let refused = run_migrations(&conn, &MIGRATIONS[..7]).expect_err("an older app refuses the newer file");
+    assert!(
+        matches!(refused, OperationLogStoreError::SchemaDowngrade { expected: 7, .. }),
+        "{refused:?}"
+    );
+    run_migrations(&conn, MIGRATIONS).expect("the newer app opens it again");
+    assert_eq!(originals::read_originals_total(&conn, "op").expect("read"), Some(5));
+}
+
 /// The startup reconcile's two reads never scan a table: the original's rows come off
 /// `operation_items_op_seq` (by `op_id`), and its inverses off `operations_rolls_back`
 /// then each inverse's rows off the same item index. A bare `SCAN operation_items`
