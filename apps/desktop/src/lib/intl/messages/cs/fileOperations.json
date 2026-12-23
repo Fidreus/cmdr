@@ -1386,6 +1386,14 @@
   "@fileOperations.cancelRollback.leftBehind": {
     "sourceHash": "bab6eb4"
   },
+  "fileOperations.cancelRollback.stayed": "Tyto položky zůstaly tam, kde jsou:",
+  "@fileOperations.cancelRollback.stayed": {
+    "sourceHash": "f59f5f5"
+  },
+  "fileOperations.cancelRollback.tryAgainLater": "Zkusit to znovu můžete později vrácením změn této operace v historii operací.",
+  "@fileOperations.cancelRollback.tryAgainLater": {
+    "sourceHash": "19d5b7a"
+  },
   "fileOperations.cancelRollback.recoveredOriginal": "Původní položku z cesty {path} Cmdr uchoval v umístění {keptAt}.",
   "@fileOperations.cancelRollback.recoveredOriginal": {
     "sourceHash": "f0df327"

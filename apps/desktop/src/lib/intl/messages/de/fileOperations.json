@@ -1390,6 +1390,14 @@
   "@fileOperations.cancelRollback.leftBehind": {
     "sourceHash": "bab6eb4"
   },
+  "fileOperations.cancelRollback.stayed": "Das hier ist geblieben, wo es ist:",
+  "@fileOperations.cancelRollback.stayed": {
+    "sourceHash": "f59f5f5"
+  },
+  "fileOperations.cancelRollback.tryAgainLater": "Um es später noch einmal zu versuchen, mach diesen Vorgang im Vorgangsprotokoll rückgängig.",
+  "@fileOperations.cancelRollback.tryAgainLater": {
+    "sourceHash": "19d5b7a"
+  },
   "fileOperations.cancelRollback.recoveredOriginal": "Cmdr hat das Original von „{path}“ unter „{keptAt}“ behalten.",
   "@fileOperations.cancelRollback.recoveredOriginal": {
     "sourceHash": "f0df327"

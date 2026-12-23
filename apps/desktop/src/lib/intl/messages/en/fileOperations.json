@@ -2153,7 +2153,19 @@
   },
   "fileOperations.cancelRollback.leftBehind": "Cmdr skips anything it isn’t sure about, so these stayed where they are:",
   "@fileOperations.cancelRollback.leftBehind": {
-    "description": "Middle line of the toast after a cancelled copy or move whose undo left things behind. It sets the expectation BEFORE the reasons, so the user reads the leftovers as care rather than as something going wrong: Cmdr refuses to remove or move anything it can’t match against what it wrote. The lines under it (fileOperations.cancelRollback.reason.*) each name one reason and are shown as a bulleted list, which is why this line ends in a colon. It opens with the same verb as the Rollback confirmations (fileOperations.rollbackConfirm.body and its bodyUndo* siblings), which say Cmdr skips anything it isn’t sure about; keep the two matched in your language too. Sentence case.",
+    "description": "Middle line of the toast after a cancelled copy or move whose undo left things behind. It sets the expectation BEFORE the reasons, so the user reads the leftovers as care rather than as something going wrong: Cmdr refuses to remove or move anything it can’t match against what it wrote. The lines under it (fileOperations.cancelRollback.reason.*) each name one reason and are shown as a bulleted list, which is why this line ends in a colon. It opens with the same verb as the Rollback confirmations (fileOperations.rollbackConfirm.body and its bodyUndo* siblings), which say Cmdr skips anything it isn’t sure about; keep the two matched in your language too. When Cmdr was turned down on any of them instead (in use, locked, no drive), fileOperations.cancelRollback.stayed takes this line’s place. Sentence case.",
+    "screenshot": "toast-transfer-complete.png",
+    "screenshotNote": "This shows a different toast in the same corner of the window; your string is one of the lines inside a toast like it."
+  },
+  "fileOperations.cancelRollback.stayed": "These stayed where they are:",
+  "@fileOperations.cancelRollback.stayed": {
+    "description": "The plain version of fileOperations.cancelRollback.leftBehind, shown in its place when Cmdr tried to undo at least one item and was turned down: something else was using it, it’s locked, or its drive is gone or read-only. Cmdr wasn’t unsure about those, so this line gives no reason of its own; the bulleted list under it does, which is why it ends in a colon. “These” are files and folders the cancelled copy or move had already put in place, and one item may be all there is. Sentence case.",
+    "screenshot": "toast-transfer-complete.png",
+    "screenshotNote": "This shows a different toast in the same corner of the window; your string is one of the lines inside a toast like it."
+  },
+  "fileOperations.cancelRollback.tryAgainLater": "To try again later, roll back this operation from the operation log.",
+  "@fileOperations.cancelRollback.tryAgainLater": {
+    "description": "Line under the bulleted reasons in the toast after a cancelled copy or move, when something was in use or its drive didn’t let Cmdr undo it, and rolling the operation back once more can still work. It tells the user where: the operation log dialog (operationLog.dialog.title) lists this operation with a button to roll it back. Use the words your language uses for that dialog and that button (operationLog.dialog.rollBack). Always shown inside running text, so the dialog’s name takes the form it has in a sentence. Sentence case.",
     "screenshot": "toast-transfer-complete.png",
     "screenshotNote": "This shows a different toast in the same corner of the window; your string is one of the lines inside a toast like it."
   },

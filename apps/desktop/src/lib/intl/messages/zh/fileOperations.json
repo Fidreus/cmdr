@@ -1383,6 +1383,14 @@
   "@fileOperations.cancelRollback.leftBehind": {
     "sourceHash": "bab6eb4"
   },
+  "fileOperations.cancelRollback.stayed": "这些都保持了原样：",
+  "@fileOperations.cancelRollback.stayed": {
+    "sourceHash": "f59f5f5"
+  },
+  "fileOperations.cancelRollback.tryAgainLater": "想稍后重试，可以在操作日志里回滚这次操作。",
+  "@fileOperations.cancelRollback.tryAgainLater": {
+    "sourceHash": "19d5b7a"
+  },
   "fileOperations.cancelRollback.recoveredOriginal": "Cmdr 已将 {path} 的原文件保存在 {keptAt}。",
   "@fileOperations.cancelRollback.recoveredOriginal": {
     "sourceHash": "f0df327"

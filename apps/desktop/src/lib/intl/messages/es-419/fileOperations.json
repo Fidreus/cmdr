@@ -215,6 +215,10 @@
   "@fileOperations.cancelRollback.leftBehind": {
     "sourceHash": "ee8a6b1"
   },
+  "fileOperations.cancelRollback.stayed": "Estos elementos se quedaron donde están:",
+  "@fileOperations.cancelRollback.stayed": {
+    "sourceHash": "faeaf03"
+  },
   "fileOperations.cancelRollback.reason.drift.named": "{name} se quedó como está: cambió después de que Cmdr terminara de escribir ahí.",
   "@fileOperations.cancelRollback.reason.drift.named": {
     "sourceHash": "62ce66c"

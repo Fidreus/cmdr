@@ -17,9 +17,11 @@
         /** The composed lines. `headline` is absent when the reversal undid
          *  nothing, so the toast opens on the explanation. */
         readout: CancelRollbackReadout
+        /** How to undo the rest later, once the operation log has said whether it can. */
+        tryAgain: Promise<string | null>
     }
 
-    const { readout }: Props = $props()
+    const { readout, tryAgain }: Props = $props()
 </script>
 
 <div>
@@ -36,6 +38,11 @@
             {/each}
         </ul>
     {/if}
+    {#await tryAgain then line}
+        {#if line !== null}
+            <span class="try-again">{line}</span>
+        {/if}
+    {/await}
     {#if readout.recovered.length > 0}
         <ul class="recovered">
             {#each readout.recovered as recovery (recovery)}
@@ -63,6 +70,7 @@
        not the news, so they sit a step back from the headline. */
     .left-behind,
     .reasons,
+    .try-again,
     .recovered,
     .staged {
         color: var(--color-text-secondary);

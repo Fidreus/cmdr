@@ -1378,9 +1378,17 @@ operation was handed no birth context, so its config's operation type is inert t
 reversal as a delete on exactly the path where nobody could see it coming.
 
 **Level is decided by whether Cmdr CHOSE the leftover.** Drift, an unverifiable snapshot, an occupied spot, and a
-non-empty folder are all Cmdr protecting something, which is `info`. `failed` is the drive turning the undo down, which
-is `warn` and may be worth retrying. ❌ Never colour a deliberate skip as a warning: the whole point of the copy is that
-the user finishes reading it feeling Cmdr did the careful thing.
+non-empty folder are all Cmdr protecting something, which is `info`. `failed`, `locked`, and `inUse` are the undo being
+turned down, which is `warn`. The line over the reasons follows the same split: `leftBehind` ("Cmdr skips anything it
+isn't sure about") only while every reason is Cmdr's own choice, the neutral `stayed` as soon as one isn't. ❌ Never
+colour a deliberate skip as a warning: the whole point of the copy is that the user finishes reading it feeling Cmdr did
+the careful thing.
+
+**The way to try again shows only when it works.** For `inUse` and `failed`, which may pass, a line under the reasons
+sends the user to the operation log, where a canceled operation stays rollbackable and what's already undone counts as
+reversed. `tryAgainLine` asks the log itself (`getOperationLogDetail`, once the operation settled): an operation that
+replaced something can't be rolled back from there, and with recording off there's no row. The toast is up before that
+answer lands, so the line joins it a moment later (`tryAgain`, a promise). ❌ Never state it without asking.
 
 **The reason lines are two keys per reason, named and counted**, for the reason `#lib/ask-cmdr/`'s rename-undo rail
 already found: "name the one file" vs "count them" is a display decision, not a plural category, and a locale with only
