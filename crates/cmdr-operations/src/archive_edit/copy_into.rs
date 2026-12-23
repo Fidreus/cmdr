@@ -619,7 +619,7 @@ impl crate::Operations {
                                 plan.changeset.document = document;
                                 // What no path reaches stays out, and the completion names it.
                                 note_unreached_paths(&state_for_blocking, &plan.unreached);
-                                state_for_blocking.note_out_of_reach_skips(plan.unreached.len());
+                                state_for_blocking.note_unreached_skips(plan.unreached.len());
                                 // What the pull left out is a skip: a move deletes no original.
                                 plan.skipped_count += left_out;
                                 let should_delete = is_move && plan.skipped_count == 0;

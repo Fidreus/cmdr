@@ -205,6 +205,8 @@ mod broken_link_tests;
 #[cfg(test)]
 mod control_tests;
 #[cfg(test)]
+mod look_alike_tests;
+#[cfg(test)]
 mod real_fat_tests;
 #[cfg(test)]
 mod refused_by_rules_tests;

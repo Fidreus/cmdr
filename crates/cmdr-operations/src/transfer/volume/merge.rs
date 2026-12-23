@@ -501,7 +501,7 @@ impl<'a> Walk<'a, '_> {
         if !unreached.is_empty() {
             unreached.note(state);
             created.record_unreached(unreached.len());
-            state.note_out_of_reach_skips(unreached.len());
+            state.note_unreached_skips(unreached.len());
             // No typed reason: the completion's own field says why (`out_of_reach.rs`).
             progress.skip_leaves(unreached.len(), 0, None, None);
         }
