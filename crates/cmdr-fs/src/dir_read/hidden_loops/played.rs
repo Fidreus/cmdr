@@ -80,8 +80,20 @@ fn mount_of(path: &Path) -> Option<Mount> {
     if COUNT.load(Ordering::Relaxed) == 0 {
         return None;
     }
+    let path = plain(path);
     let played = PLAYED.lock_ignore_poison();
-    played.iter().find(|mount| path.starts_with(&mount.root)).cloned()
+    played
+        .iter()
+        .find(|mount| path.starts_with(plain(&mount.root)))
+        .cloned()
+}
+
+/// `path` without Windows' verbatim prefix: a test names its share plainly, and a volume over it
+/// opens the same folder as `\\?\C:\…`.
+fn plain(path: &Path) -> &Path {
+    path.to_str()
+        .and_then(|text| text.strip_prefix(r"\\?\"))
+        .map_or(path, Path::new)
 }
 
 pub(crate) fn plays(path: &Path) -> bool {
@@ -115,7 +127,7 @@ pub(crate) fn id_at(path: &Path, id: Option<FileId>) -> Option<FileId> {
         None | Some(FolderIds::Kept) => return Some(id),
         Some(FolderIds::MadeUpPerPath) => {
             let mut hasher = DefaultHasher::new();
-            path.hash(&mut hasher);
+            plain(path).hash(&mut hasher);
             hasher.finish() | 1
         }
         Some(FolderIds::Repeated) if path.is_dir() => 256,
