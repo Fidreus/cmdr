@@ -18,7 +18,7 @@ use crate::testing::TestOperations;
 use crate::transfer::outage_volume_test_support::OutageVolume;
 use crate::types::{CancelRollback, CancelRollbackOutcome, StagedLeftoverFate, StagedLeftovers};
 use cmdr_fs::app_path;
-use cmdr_fs::app_path::{AppName, PathArithmetic};
+use cmdr_fs::app_path::{AppName, PathArithmetic, PathFlavor};
 use cmdr_fs::testing::wait_until_async;
 use cmdr_fs::volume::InMemoryVolume;
 use std::path::Path;
@@ -487,7 +487,7 @@ async fn a_folder_full_of_held_files_waits_a_few_seconds_in_all() {
     let mut ledger = Vec::new();
     for i in 0..2_000 {
         let name = format!("/f{i}.jpg");
-        let path = crate::testing::app_path_of(Path::new(&name));
+        let path = AppPathBuf::parse(&name, PathFlavor::Posix).unwrap();
         inner.create_file(&path, b"photo").await.unwrap();
         volume = volume.holding_for_good(&name);
         ledger.push(five_bytes_at(&path));
