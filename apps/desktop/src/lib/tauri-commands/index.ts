@@ -372,6 +372,7 @@ export {
   listSharesWithSystemSavedPassword,
   getSmbDirectConnectionEnabled,
   setSmbDirectConnectionEnabled,
+  allowSmbDirectConnection,
   type DirectConnectionSwitch,
   getSmbShareParent,
   shareParentFromWire,
