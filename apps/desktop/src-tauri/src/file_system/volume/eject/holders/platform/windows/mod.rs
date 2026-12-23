@@ -49,10 +49,9 @@ pub(in crate::file_system::volume::eject::holders) fn scan_path(path: &Path) -> 
             let walk = open_files::holders_of(&volume_device(&root)?, &pids, WALK_LIMIT)?;
             log::debug!(
                 target: "eject",
-                "Asked {} file handles who holds the drive in {:?} ({} left behind, finished: {})",
+                "Asked {} file handles who holds the drive in {:?} (finished: {})",
                 walk.asked,
                 started.elapsed(),
-                walk.stalls,
                 walk.finished
             );
             Some(walk.pids)

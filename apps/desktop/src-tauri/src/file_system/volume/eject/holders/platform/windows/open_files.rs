@@ -9,37 +9,30 @@
 //! - **No elevation, and what that costs**: Cmdr may look into the handles of a person's own
 //!   programs only. One run as administrator, a service, or another account's is skipped, so it's
 //!   named only when it RUNS from the drive.
-//! - ❗ **Asking about a handle can hang**: a pipe another program is waiting on answers nobody
-//!   until that wait ends. So a worker thread asks, and one that sits on a handle for [`STALL`] is
-//!   left behind and a fresh one goes on from the next. It ends, and closes its copy, when the
-//!   other program's wait does.
+//! - ❗ **Only the person's own session is looked into**, even when Cmdr runs as administrator and
+//!   could see more: `lsass.exe` lives in the services' session, and asking to open that one is what
+//!   antivirus rules against password theft watch for (learn.microsoft.com, "Block credential
+//!   stealing from the Windows local security authority subsystem", read 2026-12-23).
+//! - ❗ **One question per handle, the one that never waits** ([`volume_of`]). Anything a file
+//!   system answers (`GetVolumeInformationByHandleW`, a path) waits for as long as another program's
+//!   own wait on that handle lasts, and a folder watcher's can last for days.
 //! - **A handle that's only a copy**: duplicating reads and changes nothing in the other program,
-//!   and each copy closes at once, so Cmdr is off the drive again by the time the walk returns.
+//!   and each copy closes before the next is made, so Cmdr is off the drive again by the time the
+//!   walk returns.
 
-use std::collections::HashSet;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
+use windows_sys::Wdk::Storage::FileSystem::{FileVolumeNameInformation, NtQueryInformationFile};
 use windows_sys::Wdk::System::SystemInformation::{NtQuerySystemInformation, SYSTEM_INFORMATION_CLASS};
 use windows_sys::Win32::Foundation::{DUPLICATE_SAME_ACCESS, DuplicateHandle, HANDLE, STATUS_INFO_LENGTH_MISMATCH};
-use windows_sys::Win32::Storage::FileSystem::{
-    FILE_NAME_OPENED, FILE_TYPE_DISK, GetFileType, GetFinalPathNameByHandleW, GetVolumeInformationByHandleW,
-    GetVolumeInformationW, QueryDosDeviceW, VOLUME_NAME_GUID,
-};
+use windows_sys::Win32::Storage::FileSystem::QueryDosDeviceW;
+use windows_sys::Win32::System::IO::IO_STATUS_BLOCK;
+use windows_sys::Win32::System::RemoteDesktop::ProcessIdToSessionId;
 use windows_sys::Win32::System::Threading::{
     GetCurrentProcess, OpenProcess, PROCESS_DUP_HANDLE, PROCESS_NAME_NATIVE, PROCESS_QUERY_LIMITED_INFORMATION,
     QueryFullProcessImageNameW,
 };
-
-use crate::ignore_poison::IgnorePoison;
-
-/// How long one handle may keep the worker before it's left behind.
-const STALL: Duration = Duration::from_millis(25);
-
-/// How many workers may be left behind before the walk settles for what it has.
-const MOST_STALLS: usize = 16;
 
 /// `SystemExtendedHandleInformation` (`phnt/include/ntexapi.h`), which `windows-sys` doesn't name.
 const EXTENDED_HANDLES: SYSTEM_INFORMATION_CLASS = 64;
@@ -51,6 +44,9 @@ const LARGEST_TABLE: usize = 256 * 1024 * 1024 / size_of::<usize>();
 
 /// Room for the longest path Windows has.
 const LONGEST_PATH: usize = 32_768;
+
+/// Room for a device's name; `\Device\HarddiskVolume7` takes 23.
+const LONGEST_DEVICE: usize = 512;
 
 /// One row of the handle table (`SYSTEM_HANDLE_TABLE_ENTRY_INFO_EX`).
 #[repr(C)]
@@ -66,163 +62,122 @@ struct HandleRow {
     reserved: u32,
 }
 
-/// The volume being asked about, by every name a holder can be matched on.
-struct Target {
-    /// `\\?\Volume{…}`, with no NUL.
-    guid_path: Vec<u16>,
-    /// `\Device\HarddiskVolume7`, which a process's image path starts with.
-    device: Option<Vec<u16>>,
-    serial: u32,
-}
-
 /// What a walk found.
 #[derive(Debug)]
 pub(super) struct Walk {
-    /// Each holder once, in the table's order.
+    /// Each holder once: the ones running from the volume, then the ones with something open there.
     pub(super) pids: Vec<u32>,
-    /// How many file handles were asked about.
+    /// How many file handles the walk got to.
     pub(super) asked: usize,
-    /// How many handles were left behind.
-    pub(super) stalls: usize,
-    /// Whether every handle was reached before `limit`.
+    /// Whether it got to every one before `limit`.
     pub(super) finished: bool,
 }
 
 /// Every process Cmdr can see with something open on the volume `device` names (`\\?\Volume{…}`,
 /// NUL-terminated), or running from it, among `running`. `None` when Windows won't say at all.
 ///
-/// Blocking, for about `limit` at most past the volume's own answer: only for the scan's thread.
+/// Blocking, for about `limit` at most: only for the scan's thread.
 pub(super) fn holders_of(device: &[u16], running: &[u32], limit: Duration) -> Option<Walk> {
     let until = Instant::now() + limit;
-    let target = Arc::new(Target::read(device)?);
-    let mut walk = Walk {
-        pids: running
-            .iter()
-            .copied()
-            .filter(|&pid| target.runs_from_it(pid))
-            .collect(),
-        asked: 0,
-        stalls: 0,
-        finished: false,
-    };
-    let rows: Arc<[HandleRow]> = file_handles()?.into();
-    let found = Arc::new(Mutex::new(Vec::new()));
-    let mut from = 0;
-    while from < rows.len() {
-        let worker = Worker::start(&rows, &target, &found, from)?;
-        match worker.wait(until) {
-            Waited::Finished => {
-                from = rows.len();
-                walk.finished = true;
-            }
-            Waited::OutOfTime(at) => {
-                from = at;
-                break;
-            }
-            Waited::Stalled(at) => {
-                walk.stalls += 1;
-                from = at + 1;
-                if walk.stalls >= MOST_STALLS {
+    let guid_path: Vec<u16> = device.iter().copied().take_while(|&unit| unit != 0).collect();
+    let volume = device_name(&guid_path)?;
+    let mut pids: Vec<u32> = running.iter().copied().filter(|&pid| runs_from(pid, &volume)).collect();
+    let rows = file_handles()?;
+    let session = session_of(std::process::id());
+    let (mut asked, mut finished) = (0, true);
+    for of_one in rows.chunk_by(|a, b| a.pid == b.pid) {
+        if Instant::now() >= until {
+            finished = false;
+            break;
+        }
+        if let Ok(pid) = u32::try_from(of_one[0].pid)
+            && !pids.contains(&pid)
+            && session.is_some()
+            && session_of(pid) == session
+            && let Some(owner) = open_process(pid, PROCESS_DUP_HANDLE)
+        {
+            // One open file is enough to name a process.
+            for row in of_one {
+                if Instant::now() >= until {
+                    finished = false;
+                    break;
+                }
+                asked += 1;
+                if copy_of(&owner, row.handle).is_some_and(|copy| is_on(&copy, &volume)) {
+                    pids.push(pid);
                     break;
                 }
             }
         }
     }
-    walk.finished |= from >= rows.len();
-    walk.asked = from;
-    for &pid in found.lock_ignore_poison().iter() {
-        if !walk.pids.contains(&pid) {
-            walk.pids.push(pid);
-        }
-    }
-    Some(walk)
+    Some(Walk { pids, asked, finished })
 }
 
-impl Target {
-    fn read(device: &[u16]) -> Option<Self> {
-        let guid_path: Vec<u16> = device.iter().copied().take_while(|&unit| unit != 0).collect();
-        let root: Vec<u16> = guid_path.iter().copied().chain([u16::from(b'\\'), 0]).collect();
-        let mut serial = 0;
-        // SAFETY: `root` is NUL-terminated and `serial` a valid out pointer; every other output is
-        // optional and null, with a zero length.
-        let read = unsafe {
-            GetVolumeInformationW(
-                root.as_ptr(),
-                std::ptr::null_mut(),
-                0,
-                &mut serial,
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-                0,
-            )
-        };
-        (read != 0).then(|| Self {
-            device: device_name(&guid_path),
-            guid_path,
-            serial,
-        })
-    }
+/// Whether `pid`'s program is stored on `volume`: running it keeps its file open, with no handle in
+/// the table. Needs so little access that it answers for an administrator's too.
+fn runs_from(pid: u32, volume: &[u16]) -> bool {
+    let Some(process) = open_process(pid, PROCESS_QUERY_LIMITED_INFORMATION) else {
+        return false;
+    };
+    let mut image = vec![0u16; LONGEST_PATH];
+    let mut length = LONGEST_PATH as u32;
+    // SAFETY: a live process handle; `image` is writable for `length` units.
+    let named = unsafe {
+        QueryFullProcessImageNameW(
+            process.as_raw_handle() as HANDLE,
+            PROCESS_NAME_NATIVE,
+            image.as_mut_ptr(),
+            &mut length,
+        )
+    };
+    named != 0 && is_under(&image[..length as usize], volume)
+}
 
-    /// Whether `pid`'s program is stored on the volume: running it keeps its file open, with no
-    /// handle in the table. Needs so little access that it answers for an administrator's too.
-    fn runs_from_it(&self, pid: u32) -> bool {
-        let Some(device) = &self.device else {
-            return false;
-        };
-        let Some(process) = open_process(pid, PROCESS_QUERY_LIMITED_INFORMATION) else {
-            return false;
-        };
-        let mut image = vec![0u16; LONGEST_PATH];
-        let mut length = LONGEST_PATH as u32;
-        // SAFETY: a live process handle; `image` is writable for `length` units.
-        let named = unsafe {
-            QueryFullProcessImageNameW(
-                process.as_raw_handle() as HANDLE,
-                PROCESS_NAME_NATIVE,
-                image.as_mut_ptr(),
-                &mut length,
-            )
-        };
-        named != 0 && is_under(&image[..length as usize], device)
-    }
+/// The sign-in session `pid` belongs to: the services' own, or a person's.
+fn session_of(pid: u32) -> Option<u32> {
+    let mut session = 0;
+    // SAFETY: plain call with a valid out pointer.
+    let answered = unsafe { ProcessIdToSessionId(pid, &mut session) };
+    (answered != 0).then_some(session)
+}
 
-    /// Whether the file behind `handle` is on the volume. The serial number settles nearly every
-    /// handle cheaply; the GUID path then tells two sticks with one serial (a cloned one) apart.
-    fn holds(&self, handle: &OwnedHandle, path: &mut [u16]) -> bool {
-        let raw = handle.as_raw_handle() as HANDLE;
-        // SAFETY: a live handle. ❗ This, and each call below, can block (module docs).
-        if unsafe { GetFileType(raw) } != FILE_TYPE_DISK {
-            return false;
-        }
-        let mut serial = 0;
-        // SAFETY: a live handle and a valid out pointer; the optional outputs are null.
-        let read = unsafe {
-            GetVolumeInformationByHandleW(
-                raw,
-                std::ptr::null_mut(),
-                0,
-                &mut serial,
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-                std::ptr::null_mut(),
-                0,
-            )
-        };
-        if read == 0 || serial != self.serial {
-            return false;
-        }
-        // SAFETY: `path` is writable for the length given.
-        let length = unsafe {
-            GetFinalPathNameByHandleW(
-                raw,
-                path.as_mut_ptr(),
-                path.len() as u32,
-                FILE_NAME_OPENED | VOLUME_NAME_GUID,
-            )
-        } as usize;
-        length > 0 && length < path.len() && is_under(&path[..length], &self.guid_path)
-    }
+/// Whether what's behind `handle` is on `volume`, the volume itself opened raw included.
+fn is_on(handle: &OwnedHandle, volume: &[u16]) -> bool {
+    let mut answer = VolumeName {
+        length: 0,
+        name: [0; LONGEST_DEVICE],
+    };
+    volume_of(handle, &mut answer).is_some_and(|name| is_under(name, volume))
+}
+
+/// `FILE_VOLUME_NAME_INFORMATION`, with room for the name after its length in bytes.
+#[repr(C)]
+struct VolumeName {
+    length: u32,
+    name: [u16; LONGEST_DEVICE],
+}
+
+/// The kernel's name of the device behind `handle`: `\Device\HarddiskVolume7` for a file,
+/// `\Device\NamedPipe` for a pipe.
+///
+/// ❗ The I/O manager answers this one itself, so it never waits: not for a program sitting in a
+/// synchronous `ReadDirectoryChangesW` on the handle, not for a pipe's other end, and not for a
+/// dead server (11 µs at worst over 2,700 handles of a Windows 10 22H2 laptop, blocked watchers
+/// included, where `GetVolumeInformationByHandleW` and `NtQueryObject`'s name hung on them,
+/// 2026-12-23).
+fn volume_of<'a>(handle: &OwnedHandle, answer: &'a mut VolumeName) -> Option<&'a [u16]> {
+    let mut status = IO_STATUS_BLOCK::default();
+    // SAFETY: a live handle, a valid status block, and `answer` writable for the size given.
+    let asked = unsafe {
+        NtQueryInformationFile(
+            handle.as_raw_handle() as HANDLE,
+            &mut status,
+            std::ptr::from_mut(answer).cast(),
+            size_of::<VolumeName>() as u32,
+            FileVolumeNameInformation,
+        )
+    };
+    (asked >= 0).then(|| answer.name.get(..answer.length as usize / size_of::<u16>()))?
 }
 
 /// Whether `path` is `root` or inside it, compared as Windows' own names are: any ASCII case.
@@ -257,19 +212,23 @@ fn file_handles() -> Option<Vec<HandleRow>> {
     // A file handle of our own, in the table by the time it's read, says which type number means
     // "file" on this Windows.
     let probe = std::fs::File::open("NUL").ok()?;
-    let probe_handle = probe.as_raw_handle() as usize;
-    let table = handle_table()?;
-    let ours = std::process::id() as usize;
-    let file_type = table
-        .iter()
-        .find(|row| row.pid == ours && row.handle == probe_handle)?
-        .object_type;
-    let mut files: Vec<HandleRow> = table
-        .into_iter()
-        .filter(|row| row.object_type == file_type && row.handle != probe_handle)
-        .collect();
-    files.sort_by_key(|row| row.pid);
-    Some(files)
+    files_among(
+        handle_table()?,
+        std::process::id() as usize,
+        probe.as_raw_handle() as usize,
+    )
+}
+
+/// The rows of `table` with the type of `ours`' own handle `probe`, each process's together.
+///
+/// ❗ Every process counts its handles from the same low numbers, so a row is the probe only with
+/// its pid: another program's file often has the same one.
+fn files_among(mut table: Vec<HandleRow>, ours: usize, probe: usize) -> Option<Vec<HandleRow>> {
+    let is_probe = |row: &HandleRow| row.pid == ours && row.handle == probe;
+    let file_type = table.iter().find(|row| is_probe(row))?.object_type;
+    table.retain(|row| row.object_type == file_type && !is_probe(row));
+    table.sort_by_key(|row| row.pid);
+    Some(table)
 }
 
 fn handle_table() -> Option<Vec<HandleRow>> {
@@ -300,98 +259,6 @@ fn handle_table() -> Option<Vec<HandleRow>> {
     }
 }
 
-/// How a worker's run ended, with the row it was on.
-enum Waited {
-    Finished,
-    OutOfTime(usize),
-    Stalled(usize),
-}
-
-/// One thread asking the rows in order.
-struct Worker {
-    at: Arc<AtomicUsize>,
-    left_behind: Arc<AtomicBool>,
-    done: mpsc::Receiver<()>,
-}
-
-impl Worker {
-    fn start(rows: &Arc<[HandleRow]>, target: &Arc<Target>, found: &Arc<Mutex<Vec<u32>>>, from: usize) -> Option<Self> {
-        let at = Arc::new(AtomicUsize::new(from));
-        let left_behind = Arc::new(AtomicBool::new(false));
-        let (finished, done) = mpsc::sync_channel(1);
-        let (rows, target, found) = (Arc::clone(rows), Arc::clone(target), Arc::clone(found));
-        let (now_at, stop) = (Arc::clone(&at), Arc::clone(&left_behind));
-        std::thread::Builder::new()
-            .name("drive-holders".to_owned())
-            .spawn(move || {
-                ask_each(&rows, &target, &found, from, &now_at, &stop);
-                // A closed receiver is a walk that went on without this worker.
-                let _ = finished.send(());
-            })
-            .ok()?;
-        Some(Self { at, left_behind, done })
-    }
-
-    /// Waits until the worker finished, sat on one row for [`STALL`], or `until` passed.
-    fn wait(&self, until: Instant) -> Waited {
-        let mut last = usize::MAX;
-        loop {
-            match self.done.recv_timeout(STALL) {
-                Ok(()) | Err(mpsc::RecvTimeoutError::Disconnected) => return Waited::Finished,
-                Err(mpsc::RecvTimeoutError::Timeout) => {}
-            }
-            let now = self.at.load(Ordering::Relaxed);
-            if Instant::now() >= until {
-                self.left_behind.store(true, Ordering::Relaxed);
-                return Waited::OutOfTime(now);
-            }
-            if now == last {
-                self.left_behind.store(true, Ordering::Relaxed);
-                return Waited::Stalled(now);
-            }
-            last = now;
-        }
-    }
-}
-
-fn ask_each(
-    rows: &[HandleRow],
-    target: &Target,
-    found: &Mutex<Vec<u32>>,
-    from: usize,
-    at: &AtomicUsize,
-    left_behind: &AtomicBool,
-) {
-    let mut path = vec![0u16; LONGEST_PATH];
-    let mut holding: HashSet<usize> = HashSet::new();
-    let mut process: Option<(usize, Option<OwnedHandle>)> = None;
-    for (index, row) in rows.iter().enumerate().skip(from) {
-        at.store(index, Ordering::Relaxed);
-        if left_behind.load(Ordering::Relaxed) {
-            return;
-        }
-        // One open file is enough to name a process.
-        if holding.contains(&row.pid) {
-            continue;
-        }
-        if process.as_ref().is_none_or(|(pid, _)| *pid != row.pid) {
-            let opened = u32::try_from(row.pid)
-                .ok()
-                .and_then(|pid| open_process(pid, PROCESS_DUP_HANDLE));
-            process = Some((row.pid, opened));
-        }
-        let Some((_, Some(owner))) = &process else {
-            continue;
-        };
-        if copy_of(owner, row.handle).is_some_and(|handle| target.holds(&handle, &mut path))
-            && let Ok(pid) = u32::try_from(row.pid)
-        {
-            holding.insert(row.pid);
-            found.lock_ignore_poison().push(pid);
-        }
-    }
-}
-
 /// Cmdr's own copy of `owner`'s handle, `None` once it's closed over there.
 fn copy_of(owner: &OwnedHandle, handle: usize) -> Option<OwnedHandle> {
     let mut copy: HANDLE = std::ptr::null_mut();
@@ -414,7 +281,15 @@ fn copy_of(owner: &OwnedHandle, handle: usize) -> Option<OwnedHandle> {
 
 #[cfg(test)]
 mod tests {
+    use std::os::windows::fs::OpenOptionsExt;
+    use std::sync::mpsc;
+
+    use windows_sys::Win32::Storage::FileSystem::{
+        FILE_FLAG_BACKUP_SEMANTICS, FILE_LIST_DIRECTORY, FILE_NOTIFY_CHANGE_DIR_NAME, ReadDirectoryChangesW,
+    };
+
     use super::*;
+    use crate::test_support::AppTestDir;
 
     fn wide(text: &str) -> Vec<u16> {
         text.encode_utf16().collect()
@@ -432,17 +307,85 @@ mod tests {
         assert!(!is_under(&wide(r"\Device"), &seventh));
     }
 
-    /// A handle that never answers, the way a pipe with a read waiting on it doesn't.
+    /// Handle numbers start low in every process, so another program's file often shares the
+    /// probe's: a holder whose only file did was never named.
     #[test]
-    fn a_worker_stuck_on_one_handle_is_left_behind_at_that_handle() {
-        let (_held, done) = mpsc::sync_channel(1);
-        let worker = Worker {
-            at: Arc::new(AtomicUsize::new(41)),
-            left_behind: Arc::new(AtomicBool::new(false)),
-            done,
+    fn a_file_numbered_like_cmdrs_own_probe_is_still_asked_about() {
+        const FILE: u16 = 37;
+        const EVENT: u16 = 16;
+        let row = |pid, handle, object_type| HandleRow {
+            object: 0,
+            pid,
+            handle,
+            granted_access: 0,
+            creator_back_trace_index: 0,
+            object_type,
+            attributes: 0,
+            reserved: 0,
         };
-        let waited = worker.wait(Instant::now() + Duration::from_secs(5));
-        assert!(matches!(waited, Waited::Stalled(41)));
-        assert!(worker.left_behind.load(Ordering::Relaxed), "and stops once it wakes");
+        let table = vec![
+            row(900, 0x198, FILE),
+            row(500, 0x198, FILE),
+            row(500, 0x19c, EVENT),
+            row(700, 0x40, FILE),
+            row(500, 0x1a0, FILE),
+        ];
+
+        let files = files_among(table.clone(), 500, 0x198).expect("the probe is in the table");
+
+        let asked: Vec<(usize, usize)> = files.iter().map(|row| (row.pid, row.handle)).collect();
+        assert_eq!(asked, [(500, 0x1a0), (700, 0x40), (900, 0x198)]);
+        assert!(files_among(table, 500, 0x44).is_none(), "no probe, no type to go by");
+    }
+    /// Regression anchor: a program watching a folder with a plain blocking call keeps its handle
+    /// busy for as long as nothing changes there. Asking the file system about that handle hung, so
+    /// the program was never named, and each refused eject left threads of Cmdr's behind.
+    #[test]
+    fn a_handle_another_thread_is_waiting_on_still_says_which_volume_its_on() {
+        let dir = AppTestDir::new("windows-holder-watcher");
+        let watched = std::fs::OpenOptions::new()
+            .access_mode(FILE_LIST_DIRECTORY)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+            .open(dir.native())
+            .expect("open the folder");
+        let ours = watched.try_clone().expect("copy the handle, as the walk does");
+        let watcher = std::thread::spawn(move || {
+            let (mut changes, mut written) = ([0u32; 256], 0);
+            // SAFETY: a live folder handle, a DWORD-aligned buffer of the size given, a valid out
+            // pointer, and no overlapped call, so it blocks until a folder appears.
+            unsafe {
+                ReadDirectoryChangesW(
+                    watched.as_raw_handle() as HANDLE,
+                    changes.as_mut_ptr().cast(),
+                    size_of_val(&changes) as u32,
+                    0,
+                    FILE_NOTIFY_CHANGE_DIR_NAME,
+                    &mut written,
+                    std::ptr::null_mut(),
+                    None,
+                )
+            }
+        });
+        // allowed-test-sleep: nothing says when the watcher is inside its call. Too short only passes.
+        std::thread::sleep(Duration::from_millis(200));
+
+        let (answered, answer) = mpsc::channel();
+        std::thread::spawn(move || {
+            let mut name = VolumeName {
+                length: 0,
+                name: [0; LONGEST_DEVICE],
+            };
+            let volume = volume_of(&OwnedHandle::from(ours), &mut name).map(String::from_utf16_lossy);
+            let _ = answered.send(volume);
+        });
+        let volume = answer.recv_timeout(Duration::from_secs(2));
+
+        // Wakes the watcher, whatever the answer was.
+        std::fs::create_dir(dir.native().join("wake")).expect("make a folder");
+        watcher.join().expect("the watcher ends");
+        let volume = volume
+            .expect("the question doesn't wait for the watcher")
+            .expect("it has a volume");
+        assert!(volume.starts_with(r"\Device\"), "got {volume}");
     }
 }

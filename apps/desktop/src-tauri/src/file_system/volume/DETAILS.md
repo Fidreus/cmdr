@@ -713,15 +713,26 @@ goes through never asks. Nothing needs elevation.
   Restart Manager takes file names, so it would need a walk of the whole drive, and the kernel's per-file list
   (`FileProcessIdsUsingFileInformation`) asked on a volume answers only who opened the raw volume: it named the
   link-tracking service and missed the holder (verified on GitHub's `windows-latest`, CI run 51234232370, 2026-12-23).
-- ❗ **Asking about a handle can hang** (a pipe another program waits on), so a worker thread asks, and one stuck for
-  25 ms is left behind while a fresh one goes on. The walk stops at 900 ms, under the budget, and hands over who it found.
+- ❗ **Each handle gets one question, `FileVolumeNameInformation`**, which the I/O manager answers itself. ❌ Never one a
+  file system answers (`GetVolumeInformationByHandleW`, a path): it waits for as long as another program's own blocking
+  call on that handle does, and a folder watcher's may never end. That missed the watcher itself, cost 60 ms a handle,
+  and needed threads that stayed behind after each refused eject.
+- **What it costs**: 25 ms for 67,000 open handles, 165 ms for 241,000, 43,000 of them files (Windows 10 22H2, an
+  i3-6100U, 2026-12-23). The walk still stops at 900 ms, under the budget, and hands over who it found.
 - **What no elevation costs**: Cmdr can't look into a service's handles, or an administrator's or another account's
-  program's, so one of those is named only when it runs from the drive. ❌ Never ask for elevation to name one.
+  program's, so one of those is named only when it runs from the drive (verified with an elevated PowerShell on the same
+  laptop). ❌ Never ask for elevation to name one.
+- ❗ **The walk stays in the person's own session, elevated or not**: opening `lsass.exe`, in the services' session, for
+  its handles is what antivirus rules against password theft watch for. Otherwise it does what PowerToys' File Locksmith
+  does, only after a refused eject, and never reads another program's memory. Defender reported nothing (same laptop).
 - **The names**: one Toolhelp snapshot, which opens no process.
 - **The kinds**: the Restart Manager, asked by process, so it opens nothing on the drive. A program with a window is an
-  `App` and a console program a `Tool`, both under the name Windows shows for them ("Windows PowerShell"); a critical
-  process is `System`; a service or a background process is `Unclassified`. ❗ So is File Explorer: it lets go of a folder
-  it shows when Windows asks and watches it again once the eject is refused, so it must never outrank the real holder.
+  `App` and a console program a `Tool`, both under the name Windows shows for them ("Windows PowerShell"); a process
+  `IsProcessCritical` vouches for is `System`; a service or a background process is `Unclassified`, under its
+  executable's name. ❗ So is File Explorer: a window showing the drive lets go when Windows asks, so it's rarely what
+  refused, and must never outrank the real holder.
+- ❗ **`RmCritical` alone never reads as Windows.** It also covers a program the person's account may not shut down, like
+  an editor run as administrator from the drive, and "Wait a minute" never frees that one.
 - **Cmdr's own pid is `Cmdr`**: the flight let go before asking, so a handle still open is a bug worth a report. ❌ No
   rule for what Cmdr started, since a terminal opened from Cmdr is its child process here.
 - ❗ **Nobody named is `Incomplete`**, ❌ never an empty `Complete`: Windows refused, so the scan missed the holder. The
@@ -909,8 +920,7 @@ tool", which is `WNetCancelConnection2W` on its drive letter (forced only for `F
    `volume-unmounted`), nothing announced here. A veto (`request_verdict`: the veto type is read before the return code)
    or a refused lock (retried over `REFUSAL_RETRY_BACKOFF` first) → `UnmountRefused` with who holds the drive
    (`DriveSide::holders`, § "Windows: who holds the drive"): the veto itself names a device or a module, never a program.
-   A denied
-   open, lock, or detach (a VHD's volume opens for writing, an administrator's right) and `CR_ACCESS_DENIED` /
+   A denied open, lock, or detach (a VHD's volume opens for writing, an administrator's right) and `CR_ACCESS_DENIED` /
    `PNP_VetoInsufficientRights` → `NeedsAdministrator` (`errors.eject.needsAdministrator`), ❌ never a veto's "close
    your files". Anything else Windows turns down or Cmdr can't ask (no removable ancestor, a dismount refused, no image
    file named) → `OsDeclined` (`errors.eject.osDeclined`: try again, or eject it from File Explorer), ❌ never the

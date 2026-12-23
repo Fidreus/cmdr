@@ -443,6 +443,8 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_Pipes",
     "Win32_System_ProcessStatus",
     "Win32_System_Registry",
+    # Which session a process is in, for the same (`open_files.rs`).
+    "Win32_System_RemoteDesktop",
     # Who holds a drive that won't eject (`eject/holders/platform/windows/restart_manager.rs`).
     "Win32_System_RestartManager",
     "Win32_System_SystemInformation",
