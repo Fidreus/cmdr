@@ -237,8 +237,8 @@ func postOnce(url string, headers map[string]string, payload []byte) ([]byte, in
 		req.Header.Set(k, v)
 	}
 	res, err := client.Do(req)
-	if err != nil {
-		return nil, 0, err
+	if err != nil || res == nil {
+		return nil, 0, fmt.Errorf("no answer: %w", err)
 	}
 	defer func() { _ = res.Body.Close() }()
 	raw, err := io.ReadAll(res.Body)
