@@ -93,11 +93,6 @@ pub(crate) fn mount_provider(mount_root: &str, fs_type: &str) -> Option<cmdr_fs:
     cmdr_fs::volume::friendly_error::provider_for_mount(crate::volumes::os_mount_path(mount_root), fs_type)
 }
 
-/// Volume ID for the iCloud Drive cloud drive entry. Hardcoded here so callers
-/// outside this module (e.g. `friendly_error::listing_error_for_restricted_empty_root`)
-/// can match against it without a stringly-typed coupling. Renames break the build.
-pub const ICLOUD_VOLUME_ID: &str = "cloud-icloud";
-
 /// Build a `VolumeInfo` for the volume containing `path` using only
 /// `statfs()` and per-path NSURL resource queries. Does NOT call
 /// `list_locations()`. Avoids the blocking NSFileManager volume enumeration.

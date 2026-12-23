@@ -346,7 +346,7 @@ pub(crate) async fn snapshot_volumes_from(locations: &[crate::volume_listing::Lo
     // filesystem, ejectability, or index.
     out.push(VolumeSummary {
         name: crate::volume_listing::SERVERS_VOLUME_NAME.to_string(),
-        id: "network".to_string(),
+        id: cmdr_fs::volume::network_volume_id().into_unswept(),
         kind: VolumeKind::Virtual,
         filesystem: None,
         read_only: None,

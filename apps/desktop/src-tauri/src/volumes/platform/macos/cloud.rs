@@ -2,10 +2,7 @@
 //! providers into switcher entries, and resolving an arbitrary path to the
 //! cloud drive that contains it.
 
-use super::{
-    ICLOUD_VOLUME_ID, LocationCategory, LocationInfo, VolumeInfo, get_fs_type, get_icon_for_path,
-    supports_trash_for_mount,
-};
+use super::{LocationCategory, LocationInfo, VolumeInfo, get_fs_type, get_icon_for_path, supports_trash_for_mount};
 use cmdr_fs::cloud_provider::{CloudDrive, ICLOUD_DRIVE_SUBPATH};
 use std::path::{Path, PathBuf};
 
@@ -25,7 +22,7 @@ pub fn get_cloud_drives() -> Vec<LocationInfo> {
     let icloud_path = home.join(ICLOUD_DRIVE_SUBPATH);
     if icloud_path.exists() {
         drives.push(cloud_volume_info(
-            ICLOUD_VOLUME_ID.to_string(),
+            CloudDrive::icloud().volume_id().into_unswept(),
             "iCloud Drive".to_string(),
             &icloud_path,
         ));
@@ -114,13 +111,6 @@ fn match_cloud_drive_root(home: &Path, path: &str) -> Option<(String, String, Pa
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// `volumes` and `cloud_provider` each name iCloud's volume ID. They have to
-    /// agree, or the switcher's checkmark lands nowhere.
-    #[test]
-    fn icloud_volume_id_agrees_with_the_provider_enum() {
-        assert_eq!(CloudDrive::icloud().volume_id().as_str(), ICLOUD_VOLUME_ID);
-    }
 
     /// The list and the per-path resolver must name one drive alike, or the checkmark
     /// lands on no row; two accounts of one provider are two rows.

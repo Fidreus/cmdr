@@ -216,7 +216,7 @@ async fn resolve_path_to_volume(path: String, fs_timeout: Duration) -> (Option<V
     if path.starts_with("smb://") {
         return (
             Some(VolumeInfo {
-                id: "network".to_string(),
+                id: cmdr_fs::volume::network_volume_id().into_unswept(),
                 name: volume_listing::SERVERS_VOLUME_NAME.to_string(),
                 path: "smb://".to_string(),
                 category: LocationCategory::Network,

@@ -147,8 +147,8 @@ fn mtp_volume_id_for_path(path: &str) -> Option<VolumeId> {
     let without_scheme = path.strip_prefix("mtp://")?;
     let mut parts = without_scheme.splitn(3, '/');
     let device_id = parts.next().filter(|s| !s.is_empty())?;
-    let storage = parts.next().filter(|s| s.parse::<u32>().is_ok())?;
-    Some(format!("{device_id}:{storage}"))
+    let storage_id = parts.next()?.parse::<u32>().ok()?;
+    Some(cmdr_fs::volume::mtp_ids::mtp_volume_id(device_id, storage_id).into_unswept())
 }
 
 /// Map an `adb://<serial>[/…]` path to that phone's volume id, or `None` for any
@@ -630,6 +630,11 @@ mod tests {
         // Non-MTP and malformed paths don't resolve.
         assert_eq!(mtp_volume_id_for_path("/Users/me"), None);
         assert_eq!(mtp_volume_id_for_path("mtp://mtp-PIXEL7/not-numeric/x"), None);
+        // One storage has one id, the one it registers under, however the number is written.
+        assert_eq!(
+            mtp_volume_id_for_path("mtp://mtp-PIXEL7/065537/x"),
+            Some("mtp-PIXEL7:65537".to_string())
+        );
         assert_eq!(mtp_volume_id_for_path("mtp://"), None);
     }
 }

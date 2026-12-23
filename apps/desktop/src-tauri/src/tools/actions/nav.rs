@@ -110,7 +110,7 @@ pub(super) fn resolve_volume_selector(
     volume_name: Option<&str>,
 ) -> Result<SelectableVolume, ToolError> {
     let servers = SelectableVolume {
-        id: "network".to_string(),
+        id: cmdr_fs::volume::network_volume_id().into_unswept(),
         name: crate::volume_listing::SERVERS_VOLUME_NAME.to_string(),
         is_favorite: false,
     };

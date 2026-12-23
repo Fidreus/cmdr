@@ -406,13 +406,12 @@ mounts".
 
 ## Location IDs (two cross-file sync points)
 
-`DEFAULT_VOLUME_ID = "root"`; `ICLOUD_VOLUME_ID = "cloud-icloud"` is the only hardcoded cloud-drive ID (the others
-derive from the `~/Library/CloudStorage/<provider>[-<account>]` dir name: the provider's literal ID for an
-account-less folder and personal OneDrive, which saved state names, else `cmdr_fs::volume::cloud_account_volume_id`). Both the ID and the provider mapping are mirrored in
-`friendly_error.rs`, which `crate::volumes` can't reach, being macOS-only: it matches the `ICLOUD_VOLUME_ID` literal
-under a sync-point comment, and `CloudProvider`'s provider list must stay in sync with
-`friendly_error::enrich_with_provider`'s separate one. A test pins `CloudProvider::ICloudDrive.volume_id()` against
-`ICLOUD_VOLUME_ID` so at least that half can't drift silently.
+The boot volume is `root` (`DEFAULT_VOLUME_ID`). A cloud drive's ID is `CloudDrive::volume_id`: the provider's literal ID
+for iCloud Drive, an account-less folder, and personal OneDrive, which saved state names, else
+`cmdr_fs::volume::cloud_account_volume_id` over the `~/Library/CloudStorage/<provider>-<account>` folder name. Two things
+in `cmdr-fs`'s `volume/friendly_error/`, which builds on every OS, mirror the macOS-only `cloud_provider.rs`:
+`empty_root.rs` matches the `cloud-icloud` literal (a test in each file pins the text), and `enrich_with_provider`'s
+provider list must stay in sync with `CloudProvider`'s.
 
 Every ID is minted by `cmdr_fs::volume::ids` (below).
 

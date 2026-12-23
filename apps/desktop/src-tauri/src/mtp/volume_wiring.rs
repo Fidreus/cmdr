@@ -128,7 +128,7 @@ impl DeviceVolumeProvider for MtpDeviceProvider {
                         device_name.to_string()
                     };
                     entries.push(DeviceVolumeEntry {
-                        id: format!("{}:{}", device.device.id, storage.id),
+                        id: cmdr_fs::volume::mtp_ids::mtp_volume_id(&device.device.id, storage.id).into_unswept(),
                         name,
                         path: format!("mtp://{}/{}", device.device.id, storage.id),
                         fs_type: "mtp",

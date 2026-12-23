@@ -103,7 +103,7 @@ impl MtpVolume {
     /// * `storage_id` - The storage ID within the device
     /// * `name` - Display name for the storage (for example, "Internal shared storage")
     pub fn new(manager: Arc<MtpConnectionManager>, device_id: &str, storage_id: u32, name: &str) -> Self {
-        let volume_id = format!("{}:{}", device_id, storage_id);
+        let volume_id = cmdr_fs::volume::mtp_ids::mtp_volume_id(device_id, storage_id).into_unswept();
         Self {
             name: name.to_string(),
             manager,
