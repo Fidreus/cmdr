@@ -32,8 +32,8 @@ paths (`crate::file_system::volume::VolumeError`); other crates use `cmdr_fs::�
   default.
 - **An app path is an `AppPath`, ❌ never `std::path` arithmetic on one**, and ❌ no `From`/`AsRef`/`Deref` between
   them: cross at `to_native` / `from_native`, ❌ never app text into a `Path` constructor. DETAILS § App paths.
-- **A volume ID is a `VolumeId`, which only `volume::ids` can mint**: two disks on one ID send deletes to the wrong one.
-  ❌ Never `from_wire` on text that isn't already an ID. DETAILS § `VolumeId`.
+- **A volume ID is a `VolumeId`, which only `volume::ids` mints**: two disks on one ID send deletes to the wrong one. ❌
+  Never `from_wire` on text that isn't already an ID. DETAILS § `VolumeId`.
 - **❌ Never open SQLite outside `sqlite_util`'s factories.** They install the process-wide page-cache slab, which only
   the first connection can (`desktop-rust-sqlite-open-direct`). ❌ Nor unlink a database by hand: `delete_database`
   closes the cached connections first.
@@ -51,4 +51,4 @@ paths (`crate::file_system::volume::VolumeError`); other crates use `cmdr_fs::�
 - **A stat-and-listing backend implements `ScanSource`, `MakesDirectories`, `PatchSource`, ❌ never its own walk**
   (DETAILS § Bodies a backend gets for free). `secret_store.rs` is its only door to the credential store.
 
-Rationale, boundary decisions, and what stayed in the app: `DETAILS.md`. Read it before any non-trivial work here.
+Rationale, boundary decisions, and what stayed in the app: `DETAILS.md`. Read it before any non-trivial work.
