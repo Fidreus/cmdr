@@ -14,6 +14,7 @@ use std::time::Duration;
 
 use super::super::OperationEventSink;
 use super::super::manager::{ManagedTaskGuard, OperationDescriptor, OperationSummaryText};
+use super::super::out_of_reach::note_unreached_paths;
 use super::super::scratch_dir::ScratchDir;
 use super::super::state::{WriteOperationState, WriteSettledGuard};
 use super::super::transfer::left_in_source::LeftInSource;
@@ -268,7 +269,7 @@ impl MaterializedSources {
                     u32::try_from(still_in_place).unwrap_or(u32::MAX),
                 ));
             };
-            spared += usize::from(kept.appeared + kept.changed > 0);
+            spared += usize::from(kept.appeared + kept.changed + kept.unreached > 0);
             left.note_named(
                 leftover_folder_name(path, matches!(carried, CarriedSource::Folder(_))),
                 kept.appeared,
@@ -616,6 +617,9 @@ impl crate::Operations {
                                 plan.changeset.compression_level = compression_level;
                                 // A document or app package takes no `__MACOSX` sidecar.
                                 plan.changeset.document = document;
+                                // What no path reaches stays out, and the completion names it.
+                                note_unreached_paths(&state_for_blocking, &plan.unreached);
+                                state_for_blocking.note_out_of_reach_skips(plan.unreached.len());
                                 // What the pull left out is a skip: a move deletes no original.
                                 plan.skipped_count += left_out;
                                 let should_delete = is_move && plan.skipped_count == 0;
@@ -674,7 +678,16 @@ impl crate::Operations {
                     operation_type,
                     outcome.map(|_| ()),
                     skipped_count,
-                    EditLeftovers::of(&state, &parent_volume_id, appeared_during_move).with_originals(still_in_place),
+                    EditLeftovers::of(&state, &parent_volume_id, appeared_during_move)
+                        .with_originals(still_in_place)
+                        .without_reaching(
+                            &state,
+                            // A move that leaves anything out deletes no original.
+                            source_paths
+                                .iter()
+                                .filter(|_| is_move)
+                                .map(|source| failed_path_text(source)),
+                        ),
                     &final_progress,
                 );
 

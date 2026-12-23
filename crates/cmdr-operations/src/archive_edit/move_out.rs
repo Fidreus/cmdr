@@ -302,7 +302,8 @@ impl crate::Operations {
                                     attribute_skips: None,
                                     left_out: None,
                                     skip_reasons,
-                                    out_of_reach: None,
+                                    out_of_reach: state
+                                        .out_of_reach(inner_by_source.iter().map(|(src, _)| failed_path_text(src))),
                                 });
                                 ExecutionStatus::Done
                             }
@@ -376,7 +377,8 @@ impl crate::Operations {
                                     attribute_skips: None,
                                     left_out: None,
                                     skip_reasons,
-                                    out_of_reach: None,
+                                    out_of_reach: state
+                                        .out_of_reach(inner_by_source.iter().map(|(src, _)| failed_path_text(src))),
                                 });
                                 ExecutionStatus::Done
                             }
