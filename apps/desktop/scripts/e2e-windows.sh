@@ -160,8 +160,8 @@ fi
 # release-shaped build may use: a person's machine adds what the smoke doesn't reach (shell
 # extensions, input methods), and overflowing it ends the app. No line at all is red too, or the
 # guard could go quiet unnoticed.
-# The app writes them at debug (`src-tauri/src/ipc_dispatch.rs`), so only its log file has them: the
-# terminal stays at info whatever `RUST_LOG` asks of one module.
+# The app writes them at debug (`src-tauri/src/ipc_dispatch.rs`), which its log file always has and its
+# terminal doesn't.
 STACK_LIMIT_KB=512
 stack_status=0
 stack_peaks="$(grep -oE 'main_stack_peak_kb=[0-9]+ of [0-9]+, seen after [A-Za-z0-9_:|-]+' "$CMDR_DATA_DIR/logs/cmdr.log" || true)"
