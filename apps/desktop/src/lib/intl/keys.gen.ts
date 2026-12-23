@@ -3693,6 +3693,7 @@ export type MessageKey =
   | 'fileOperations.transferProgress.rollbackUnavailableSynchronizeTooltip'
   | 'fileOperations.transferProgress.rowsNeverReadyToast'
   | 'fileOperations.transferProgress.rowsStillSettlingToast'
+  | 'fileOperations.transferProgress.scanTitleArchiveEdit'
   | 'fileOperations.transferProgress.scanTitleAttributes'
   | 'fileOperations.transferProgress.scanTitleCompress'
   | 'fileOperations.transferProgress.scanTitleCopy'
