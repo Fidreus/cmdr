@@ -24,9 +24,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic};
+use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use cmdr_fs::entry::{FileEntry, ListedNode};
 use cmdr_fs::ignore_poison::IgnorePoison;
+use cmdr_fs::os_error::OsErrorClass;
 use cmdr_fs::os_junk_files::OsJunkFiles;
 use cmdr_fs::volume::{LaneKey, Volume, VolumeError};
 
@@ -71,28 +72,35 @@ struct SidecarStamp {
 impl SidecarStamp {
     /// Asked on every disk, ❌ never behind a probe of what the disk keeps: a wrong
     /// "no" would lose tags, and an ordinary `._name` elsewhere only keeps its file.
-    fn beside(path: &Path) -> Option<Self> {
-        let name = path.file_name()?;
+    ///
+    /// # Errors
+    ///
+    /// When the disk couldn't say, ❌ never read as "none there".
+    fn beside(path: &Path) -> std::io::Result<Option<Self>> {
+        let Some(name) = path.file_name() else { return Ok(None) };
         if name.as_encoded_bytes().starts_with(b"._") {
-            return None;
+            return Ok(None);
         }
         let mut sidecar = std::ffi::OsString::from("._");
         sidecar.push(name);
         // allowed-std-join: the local disk's own path, beside a file it just named
-        let metadata = std::fs::symlink_metadata(path.with_file_name(sidecar)).ok()?;
-        Some(Self {
-            size: metadata.len(),
-            modified: metadata.modified().ok(),
-        })
+        match std::fs::symlink_metadata(path.with_file_name(sidecar)) {
+            Ok(metadata) => Ok(Some(Self {
+                size: metadata.len(),
+                modified: metadata.modified().ok(),
+            })),
+            // The second two: a name so long that the disk has no room for the `._`.
+            Err(error)
+                if matches!(
+                    OsErrorClass::of_io(&error),
+                    Some(OsErrorClass::NotFound | OsErrorClass::NameTooLong | OsErrorClass::InvalidArgument)
+                ) =>
+            {
+                Ok(None)
+            }
+            Err(error) => Err(error),
+        }
     }
-}
-
-/// The item whose tags the `._name` at `path` would hold: `name` in the same folder,
-/// there or not. `None` for any other name.
-pub(crate) fn item_of_sidecar(path: &AppPath) -> Option<AppPathBuf> {
-    let listed = path.file_name()?.wire();
-    let name = AppName::from_listed_text(listed.strip_prefix("._")?).ok()?;
-    ListedFolder::new(path.parent()?).join(&name).ok()
 }
 
 /// How a file looked, by the most exact answer its volume has: an `lstat` on a
@@ -128,7 +136,7 @@ impl Look {
             modified: metadata.modified().ok(),
             node: WrittenIdentity::node_of_stat(path, &metadata),
             changed,
-            sidecar: SidecarStamp::beside(path),
+            sidecar: SidecarStamp::beside(path)?,
         }))
     }
 
@@ -265,6 +273,8 @@ pub(crate) struct PackedOriginals {
     /// The device it read from: a delete on another one that happens to use the
     /// same paths (two phones) is vouched for by nothing here.
     lane: LaneKey,
+    /// This computer's clock when the compress began to read.
+    read_from: SystemTime,
     /// Keyed by app path, as the plan's walk named each file.
     files: HashMap<AppPathBuf, (Option<Stamp>, u64)>,
     folders: HashSet<AppPathBuf>,
@@ -303,6 +313,7 @@ impl PackedOriginals {
         }
         Self {
             lane: source.lane_key(),
+            read_from,
             files,
             folders,
             source_archive: source_archive.map(|(archive, look)| (archive, look.map(stamp))),
@@ -345,6 +356,21 @@ impl PackedOriginals {
     /// Whether the compress was asked to leave this listed file out.
     pub(crate) fn left_out_as_junk(&self, entry: &FileEntry) -> bool {
         self.os_junk.leaves_out_str(&entry.name.wire(), false)
+    }
+
+    /// Whether deleting an item may take along the `._name` beside it, which `listed` describes
+    /// and this compress didn't pack. In a folder it walked, that one is new, whatever its date.
+    /// One it wasn't asked for (left out as junk, or beside a source picked by itself) has to be
+    /// older than the read.
+    pub(crate) fn judge_unpacked_sidecar(&self, sidecar: &AppPath, listed: &FileEntry) -> Verdict {
+        let walked = sidecar.parent().is_some_and(|folder| self.walked(folder));
+        if walked && !self.left_out_as_junk(listed) {
+            Verdict::Changed
+        } else if Look::of_listed(listed).shows_a_save_after(self.read_from) {
+            Verdict::Unchanged
+        } else {
+            Verdict::Unproven
+        }
     }
 
     /// The files and bytes the delete's progress counts up to.

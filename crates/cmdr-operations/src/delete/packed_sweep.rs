@@ -17,7 +17,7 @@
 //! ❌ Never hand these sources to the ordinary walkers: those delete what their
 //! own fresh scan finds. `DETAILS.md` § "Originals a compress packed".
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -30,7 +30,8 @@ use cmdr_fs::volume::{EntryKind, Volume, VolumeError};
 
 use super::super::event_sinks::OperationEventSink;
 use super::super::journal::OriginalsGone;
-use super::super::packed_originals::{PackedOriginals, Verdict, item_of_sidecar, judge_file, local_file};
+use super::super::packed_originals::{PackedOriginals, Verdict, judge_file, local_file};
+use super::super::sidecar_pairs::{Rows, items_first, sidecar_of};
 use super::super::state::WriteOperationState;
 use super::super::transfer::left_in_source::LeftInSource;
 use super::super::transfer::volume::{
@@ -181,13 +182,8 @@ pub(super) async fn delete_packed_originals(
             }),
         };
         sweep.report(None);
-        let selected: HashSet<&AppPathBuf> = sources.iter().collect();
-        let (items, sidecars): (Vec<_>, Vec<_>) = sources
-            .iter()
-            .map(|source| (source, item_of_sidecar(source).filter(|item| selected.contains(item))))
-            .partition(|(_, item)| item.is_none());
-        for (source, item) in items.into_iter().chain(sidecars) {
-            let stayed = match sweep.sweep_source(source, item.as_deref()).await {
+        for (source, item) in items_first(sources) {
+            let stayed = match sweep.sweep_source(source, item.map(|item| &**item)).await {
                 Ok(stayed) => stayed,
                 Err(stop) => return Err(sweep.end_on(stop)),
             };
@@ -290,7 +286,7 @@ struct Level {
     /// tags, so each waits until the item has gone, and stays with one that stays.
     sidecars: Vec<AppPathBuf>,
     /// The rows the files are judged by, re-read when they get old.
-    rows: HashMap<AppPathBuf, FileEntry>,
+    rows: Rows,
     listed_at: crate::rt::Instant,
     listing_took: Duration,
     stays: bool,
@@ -339,7 +335,12 @@ impl Sweep<'_> {
             Ok(EntryKind::Directory) if self.packed.walked(source) => self.sweep_folder(source, &mut stayed).await?,
             Ok(EntryKind::File) if self.packed.packed(source) => match self.volume.get_metadata(source).await {
                 Ok(entry) => {
-                    let rows = HashMap::from([(source.to_owned(), entry)]);
+                    let mut rows = HashMap::from([(source.to_owned(), entry)]);
+                    // A local file's own look has it
+                    if local_file(&**self.volume, source).is_none() {
+                        rows.extend(self.sidecar_beside(source).await?);
+                    }
+                    let rows = Rows::new(rows);
                     self.delete_files(&[source.to_owned()], &rows, &mut stayed).await?;
                 }
                 Err(VolumeError::NotFound(_)) => {}
@@ -382,8 +383,10 @@ impl Sweep<'_> {
             if !level.sidecars.is_empty() {
                 self.read_rows(level).await?;
                 for sidecar in std::mem::take(&mut level.sidecars) {
-                    if item_of_sidecar(&sidecar).is_some_and(|item| level.rows.contains_key(&item)) {
+                    if level.rows.hold_item_of(&sidecar) {
                         level.stays = true;
+                        // Its item was counted, unless it went and came back.
+                        stayed.refused = true;
                     } else {
                         level.files.push(sidecar);
                     }
@@ -410,7 +413,7 @@ impl Sweep<'_> {
             files: Vec::new(),
             folders: Vec::new(),
             sidecars: Vec::new(),
-            rows: HashMap::new(),
+            rows: Rows::default(),
             listed_at: crate::rt::now(),
             listing_took: Duration::ZERO,
             stays: false,
@@ -418,8 +421,8 @@ impl Sweep<'_> {
         if !self.read_rows(&mut level).await? {
             return Ok(None);
         }
-        for (path, entry) in &level.rows {
-            let holds_tags = item_of_sidecar(path).is_some_and(|item| level.rows.contains_key(&item));
+        for (path, entry) in &level.rows.by_path {
+            let holds_tags = level.rows.hold_item_of(path);
             match self.kind_of(path, entry).await? {
                 Some(EntryKind::Directory) if self.packed.walked(path) => level.folders.push(path.clone()),
                 Some(EntryKind::File) if holds_tags && self.packed.packed(path) => level.sidecars.push(path.clone()),
@@ -457,12 +460,12 @@ impl Sweep<'_> {
         // Dated from before the read: that's how old its rows can be.
         let asked_at = crate::rt::now();
         let Some(entries) = self.list(&level.dir).await? else {
-            level.rows.clear();
+            level.rows = Rows::default();
             return Ok(false);
         };
         level.listed_at = asked_at;
         level.listing_took = crate::rt::since(asked_at);
-        level.rows = entries;
+        level.rows = Rows::new(entries);
         Ok(true)
     }
 
@@ -485,16 +488,16 @@ impl Sweep<'_> {
 
     /// Judges each of `files` right now and deletes the ones that are still what
     /// went into the archive. One missing from `rows` has gone already.
-    async fn delete_files(
-        &self,
-        files: &[AppPathBuf],
-        rows: &HashMap<AppPathBuf, FileEntry>,
-        stayed: &mut Stayed,
-    ) -> Result<(), SweepStop> {
+    async fn delete_files(&self, files: &[AppPathBuf], rows: &Rows, stayed: &mut Stayed) -> Result<(), SweepStop> {
         let mut doomed = Vec::with_capacity(files.len());
         for file in files {
-            let Some(row) = rows.get(file) else { continue };
-            match judge_file(self.state, &**self.volume, self.packed, file, row).await {
+            let Some(row) = rows.by_path.get(file) else { continue };
+            let mut verdict = judge_file(self.state, &**self.volume, self.packed, file, row).await;
+            // Deleting it may take its `._name` along. A local file's own look has that one.
+            if verdict == Verdict::Unchanged && local_file(&**self.volume, file).is_none() {
+                verdict = self.judge_sidecars(rows.sidecars_of(file)).await;
+            }
+            match verdict {
                 Verdict::Unchanged => doomed.push(file.clone()),
                 Verdict::Changed => stayed.changed += 1,
                 Verdict::Unproven => stayed.unproven += 1,
@@ -534,6 +537,35 @@ impl Sweep<'_> {
         failure.map_or(Ok(()), Err)
     }
 
+    /// The `._name` beside the item at `path`, if there's one.
+    async fn sidecar_beside(&self, path: &AppPath) -> Result<Option<(AppPathBuf, FileEntry)>, SweepStop> {
+        let Some(sidecar) = sidecar_of(path) else {
+            return Ok(None);
+        };
+        match self.volume.get_metadata(&sidecar).await {
+            Ok(entry) if entry.is_directory => Ok(None),
+            Ok(entry) => Ok(Some((sidecar, entry))),
+            // The second: a name with no room for the `._`.
+            Err(VolumeError::NotFound(_) | VolumeError::InvalidName(_)) => Ok(None),
+            Err(error) => Err(SweepStop::at(&sidecar, error)),
+        }
+    }
+
+    /// Whether an item may go as far as its `._name` files say: `Unchanged`, or why it stays.
+    async fn judge_sidecars(&self, sidecars: impl Iterator<Item = (&AppPathBuf, &FileEntry)>) -> Verdict {
+        for (sidecar, row) in sidecars {
+            let verdict = if self.packed.packed(sidecar) {
+                judge_file(self.state, &**self.volume, self.packed, sidecar, row).await
+            } else {
+                self.packed.judge_unpacked_sidecar(sidecar, row)
+            };
+            if matches!(verdict, Verdict::Changed | Verdict::Unproven) {
+                return verdict;
+            }
+        }
+        Verdict::Unchanged
+    }
+
     /// Whether `file` wears a lock the OS would delete through (Windows' read-only file).
     async fn wears_a_lock(&self, file: &AppPath) -> bool {
         if !crate::local_disk::ASKS_ABOUT_LOCKS {
@@ -554,7 +586,20 @@ impl Sweep<'_> {
     ///
     /// ❗ Lists it once more first: a file that landed since the sweep opened it
     /// is seen here, and a WebDAV server deletes a folder with whatever it holds.
+    /// ❗ Its `._name` goes along with it, so that one is judged too.
     async fn remove_folder(&self, dir: &AppPath, stayed: &mut Stayed) -> Result<bool, SweepStop> {
+        let sidecar = self.sidecar_beside(dir).await?;
+        match self.judge_sidecars(sidecar.iter().map(|(path, row)| (path, row))).await {
+            Verdict::Changed => {
+                stayed.changed += 1;
+                return Ok(false);
+            }
+            Verdict::Unproven => {
+                stayed.unproven += 1;
+                return Ok(false);
+            }
+            Verdict::Unchanged | Verdict::Gone => {}
+        }
         let Some(rows) = self.list(dir).await? else {
             return Ok(true);
         };

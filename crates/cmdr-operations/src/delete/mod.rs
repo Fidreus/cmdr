@@ -80,6 +80,9 @@ mod listed_row_tests;
 /// The same delete beside the undo of its compress: the archive or the originals always stay.
 #[cfg(test)]
 mod packed_archive_tests;
+/// The same delete beside the `._name` files that go along with their items.
+#[cfg(test)]
+mod packed_sidecar_tests;
 /// The delete of a compress's originals keeps what changed since it read them.
 #[cfg(test)]
 mod packed_sweep_tests;

@@ -29,15 +29,26 @@ pub(super) const WAIT: Duration = Duration::from_secs(5);
 pub(super) const LOCAL: &str = "root";
 pub(super) const REMOTE: &str = "test-server";
 
-/// Collects every event, and runs `act` once, on the first progress of `phase`.
+/// Collects every event, and runs `act` on each progress of `phase` until it answers `true`.
 pub(super) struct ActOn {
     pub(super) inner: CollectorEventSink,
     phase: WriteOperationPhase,
-    act: Mutex<Option<Box<dyn FnOnce() + Send>>>,
+    act: Mutex<Option<Box<dyn FnMut() -> bool + Send>>>,
 }
 
 impl ActOn {
+    /// Acts once, on the first progress of `phase`.
     pub(super) fn new(phase: WriteOperationPhase, act: impl FnOnce() + Send + 'static) -> Arc<Self> {
+        let mut act = Some(act);
+        Self::until(phase, move || {
+            if let Some(act) = act.take() {
+                act();
+            }
+            true
+        })
+    }
+
+    pub(super) fn until(phase: WriteOperationPhase, act: impl FnMut() -> bool + Send + 'static) -> Arc<Self> {
         Arc::new(Self {
             inner: CollectorEventSink::new(),
             phase,
@@ -70,10 +81,11 @@ impl ActOn {
 
 impl OperationEventSink for ActOn {
     fn emit_progress(&self, event: WriteProgressEvent) {
-        if event.phase == self.phase
-            && let Some(act) = self.act.lock_ignore_poison().take()
-        {
-            act();
+        if event.phase == self.phase {
+            let mut act = self.act.lock_ignore_poison();
+            if act.as_mut().is_some_and(|act| act()) {
+                *act = None;
+            }
         }
         self.inner.emit_progress(event);
     }
@@ -230,7 +242,7 @@ pub(super) fn an_hour_ago() -> SystemTime {
     SystemTime::now() - Duration::from_secs(3600)
 }
 
-fn unix(at: SystemTime) -> u64 {
+pub(super) fn unix(at: SystemTime) -> u64 {
     at.duration_since(UNIX_EPOCH).expect("after 1970").as_secs()
 }
 

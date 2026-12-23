@@ -193,6 +193,7 @@ mod scope;
 mod scratch_dir;
 #[cfg(all(test, feature = "shuttle"))]
 mod shuttle_support;
+mod sidecar_pairs;
 mod skip_list;
 mod source_binding;
 mod source_keys;

@@ -250,12 +250,18 @@ originals must still be there". Pinned by `packed_archive_tests.rs`. The TRASH d
   The ctime catches a rewrite that puts the old date back (`rsync -t`, `cp -p`); it's left out for a hard-linked file
   (deleting its other link moves it) and an online-only one (the compress's own read downloads it). The price: a file
   whose tags or permissions changed stays too.
-- **Tags on FAT and exFAT** live in a `._name` file beside the item, which macOS deletes along with it
-  (`cmdr_fs::apple_double`). So a local file's look includes its `._name` (`SidecarStamp`): new tags are a change of the
-  file, ❌ never one of a file nobody asked about. In a folder, a packed `._name` waits until its item has gone and
-  stays with one that stays; two selected sources follow the same order. Neither is counted: the item is what the person
-  hears about. A FOLDER's own new tags aren't looked at, on any disk. (Verified on macOS 27.2, exFAT disk image, by
-  hand, 2026-12-23: a file tagged while Cmdr asked went with its new tags.)
+- **A `._name` goes along with its item** (`../sidecar_pairs.rs`): macOS deletes it on FAT and exFAT, where it holds the
+  tags (`cmdr_fs::apple_double`), and `cmdr-smb` on a share that keeps resource forks there (a QNAP). So its change is a
+  change of the item, and the item stays. A local file's look includes it (`SidecarStamp`); a remote file is judged with
+  its `._name` row, and a folder with the one beside it, right before each goes. One the compress didn't pack is new in
+  a folder it walked, whatever its date; left out as junk or beside a source picked by itself, it must be older than the
+  read. A packed `._name` waits until its item has gone and stays with one that stays, selected sources included. Pairs
+  match ignoring case (Windows renames `photo.JPG` and leaves `._photo.JPG`). None is counted beside its item: the item
+  is what the person hears about. Pinned by `packed_sidecar_tests.rs`. (Verified on macOS 27.2, exFAT disk image, by
+  hand, 2026-12-23: a file tagged while Cmdr asked went with its new tags. All of `packed_sidecar_tests.rs` and
+  `packed_sweep_tests.rs` passed that day with `TMPDIR` on an exFAT and a FAT32 image, the `._` files macOS makes for a
+  test's own files dated back, since one just made can't be vouched for. The share half is from reading
+  `cmdr-smb/src/volume/apple_double.rs`.)
 - **Everything else**: the listing row's size, whole-second mtime, and node id where the backend has one. A folder is
   listed again when its rows are over 5 seconds old (ten listing times, for a slow one). Rows are compared with rows and
   a top-level file's stat with its stat, because S3 dates the two differently.
@@ -273,7 +279,9 @@ whatever it holds. OS junk the compress left out goes with its folder, as in a m
 batch elsewhere, twice that on a phone that reports no changes, whose listings `cmdr-mtp` keeps 5 seconds itself), a
 same-size save on a server that also kept the date, a server whose clock runs more than about 10 seconds behind while
 the file was saved right before the compress, an app still writing through an open file, and a save another computer
-made on a mounted share, which macOS can hide for as long as it caches the file's attributes.
+made on a mounted share, which macOS can hide for as long as it caches the file's attributes. New tags show only where
+the look has a ctime or a `._name`: ❌ not a folder's on APFS, nor any on a share that keeps them in named streams. The
+contents are safe there, the new tags go.
 
 **The history counts what went** (`finalize_op_counting`), ❌ never the plan: a finished operation is summed up by its
 item count, and "Deleted 3 items" over a file that stayed is a lie.
