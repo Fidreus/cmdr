@@ -21,12 +21,11 @@ use std::path::{Path, PathBuf};
 
 use cmdr_fs::file_identity::{FileId, Follow};
 
+use super::check_ended::CheckEnded;
 use super::event_sinks::OperationEventSink;
 use super::queued_sources::{announce_cancelled, kept_after_queue_local, kept_after_queue_on, local_source_is_gone};
 use super::state::WriteOperationState;
-use super::types::{
-    SourceItemOutcome, WriteCompleteEvent, WriteOperationError, WriteOperationType, WriteSourceItemDoneEvent,
-};
+use super::types::{SourceItemOutcome, WriteCompleteEvent, WriteOperationType, WriteSourceItemDoneEvent};
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::Volume;
 
@@ -461,30 +460,6 @@ impl ExpectedSources {
             }
         }
         kept
-    }
-}
-
-/// Why the check ended an operation before it did anything. ❗ Its terminal event is already
-/// out (`write-complete` or `write-cancelled`), so the caller sends none; it only finalizes
-/// the journal by [`Self::outcome`], ❌ never as done on sight: the history would then call a
-/// cancelled operation done.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CheckEnded {
-    /// Every source changed or left, so there's nothing to do.
-    NothingLeft,
-    /// It was cancelled.
-    Cancelled,
-}
-
-impl CheckEnded {
-    /// How the operation ended, in the shape every body returns: nothing left to do is done.
-    pub(crate) fn outcome(self) -> Result<(), WriteOperationError> {
-        match self {
-            Self::NothingLeft => Ok(()),
-            Self::Cancelled => Err(WriteOperationError::Cancelled {
-                message: "Operation cancelled by user".into(),
-            }),
-        }
     }
 }
 

@@ -9,9 +9,9 @@ use std::time::Duration;
 
 use tokio::sync::oneshot;
 
+use super::super::check_ended::CheckEnded;
 use super::super::event_sinks::{CollectorEventSink, OperationEventSink};
 use super::super::manager::{OperationDescriptor, OperationSummaryText};
-use super::super::source_binding::CheckEnded;
 use super::super::testing::{TestOperationLog, TestOperations};
 use super::super::types::{
     LifecycleStatus, SourceItemOutcome, SourcesGoneAnswerOutcome, SourcesGoneNext, WriteOperationConfig,

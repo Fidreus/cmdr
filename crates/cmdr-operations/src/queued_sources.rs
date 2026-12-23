@@ -36,8 +36,8 @@ use std::path::{Path, PathBuf};
 use tokio::sync::oneshot;
 
 use super::Operations;
+use super::check_ended::CheckEnded;
 use super::event_sinks::OperationEventSink;
-use super::source_binding::CheckEnded;
 use super::state::WriteOperationState;
 use super::types::{
     CancelRollback, SkipCause, SourceItemOutcome, SourcesGoneAnswerOutcome, SourcesGoneNext, WriteCancelledEvent,

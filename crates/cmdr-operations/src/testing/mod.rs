@@ -167,9 +167,10 @@ pub fn new_operation_state(engine: &Operations, progress_interval: Duration) -> 
 
 // What a suite asserts on: the settle a mutation reports, the binding a
 // reviewed batch applies, the live tree's ancestry, and the index's leaf cap.
+pub use super::check_ended::CheckEnded;
 pub use super::journal_search::SEARCH_LEAF_CAP;
 pub use super::mutation_reply::MutationSettledOutcome;
-pub use super::source_binding::{CheckEnded, retain_bound_sources};
+pub use super::source_binding::retain_bound_sources;
 pub use super::transfer_tree::TransferTreeAncestor;
 
 // Wire vocabulary only a payload a test builds by hand, or an assertion
