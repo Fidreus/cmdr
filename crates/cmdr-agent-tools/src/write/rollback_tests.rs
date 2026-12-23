@@ -70,13 +70,18 @@ async fn copied(rig: &Rig, log: &TestOperationLog, initiator: Initiator, paths: 
     let answer = copy_items(&rig.host, &call_by(initiator), &rig.params(paths, "out"))
         .await
         .expect("it starts");
-    finished(log, &answer).await
+    finished(rig, log, &answer).await
 }
 
-/// Waits for the operation `answer` names to be journaled as done, and answers its id.
-async fn finished(log: &TestOperationLog, answer: &Value) -> String {
+/// Waits for the operation `answer` names to be over, and answers its id. The journal row reads
+/// done a moment before the engine lets the operation go, and a rollback asks the engine first.
+async fn finished(rig: &Rig, log: &TestOperationLog, answer: &Value) -> String {
     let id = answer["operationId"].as_str().expect("an id").to_string();
     done_row(log, &id).await;
+    wait_until_async(WAIT, "the operation to leave the queue", || {
+        !rig._engine.list_operations().iter().any(|op| op.operation_id == id)
+    })
+    .await;
     log.writer().flush_blocking().expect("the journal drains");
     id
 }
@@ -125,7 +130,7 @@ async fn an_agents_move_goes_back_where_it_came_from() {
     let answer = move_items(&rig.host, &agent_call(), &rig.params(&["docs/m.txt"], "out"))
         .await
         .expect("it starts");
-    let id = finished(&log, &answer).await;
+    let id = finished(&rig, &log, &answer).await;
     assert_eq!(names_in(&rig.root.join("out")), ["m.txt"]);
 
     let answer = rollback(&rig, &agent_call(), &id).await.expect("it rolls back");
@@ -167,7 +172,7 @@ async fn an_extracts_landed_copies_come_off_and_the_archive_stays_whole() {
     )
     .await
     .expect("it starts");
-    let id = finished(&log, &answer).await;
+    let id = finished(&rig, &log, &answer).await;
     assert_eq!(names_in(&rig.root.join("out")), ["docs", "top.txt"]);
     let archive_before = std::fs::read(rig.root.join("photos.zip")).expect("the archive");
 
@@ -256,7 +261,7 @@ async fn a_new_file_on_a_moves_old_place_is_never_overwritten_by_the_way_back() 
     let answer = move_items(&rig.host, &agent_call(), &rig.params(&["docs/x.txt"], "out"))
         .await
         .expect("it starts");
-    let id = finished(&log, &answer).await;
+    let id = finished(&rig, &log, &answer).await;
     // A new write lands where the file used to be, before the rollback.
     rig.make("docs/x.txt", "a new file, written meanwhile");
 
@@ -542,7 +547,7 @@ async fn disabled_launch_agent(rig: &Rig, log: &TestOperationLog) -> String {
     )
     .await
     .expect("it starts");
-    finished(log, &answer).await
+    finished(rig, log, &answer).await
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -599,7 +604,7 @@ async fn a_restore_into_cmdrs_own_data_or_an_unprovable_place_refuses_even_with_
         let answer = move_items(&rig.host, &agent_call(), &rig.params(&["docs/m.txt"], "out"))
             .await
             .expect("it starts");
-        let id = finished(&log, &answer).await;
+        let id = finished(&rig, &log, &answer).await;
         rig.gate.deny.lock().expect("the log").push((rig.path("docs"), kind));
 
         let (_, got, _) = refused(rollback(&rig, &agreed_rollback(&id), &id).await);

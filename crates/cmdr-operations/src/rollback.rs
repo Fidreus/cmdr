@@ -530,14 +530,15 @@ impl crate::Operations {
                 ops.host()
                     .events()
                     .rollback_settled(initiator, selection.is_some(), &outcome);
-                // Hand the tally to a caller awaiting it (a multi-operation undo). A
-                // dropped receiver (the caller went away) is not a problem: the reversal
-                // already happened and is journaled.
+                guard.disarm();
+                ops.manager().on_settled(&inverse_op_id);
+                // Hand the tally to a caller awaiting it (a multi-operation undo), ❗ only
+                // once the reversal has left the queue: a caller that asks the queue next
+                // would find it still running. A dropped receiver (the caller went away)
+                // is not a problem: the reversal already happened and is journaled.
                 if let Some(report) = report {
                     let _ = report.send(outcome);
                 }
-                guard.disarm();
-                ops.manager().on_settled(&inverse_op_id);
             })
         };
 
