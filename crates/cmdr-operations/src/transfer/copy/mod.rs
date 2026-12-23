@@ -22,7 +22,7 @@ use super::super::ledger::CopyTransaction;
 use super::super::scan::scan_sources;
 use super::super::scan_dry_run::handle_dry_run;
 use super::super::scan_source_tracker::{FileVerdict, SourceItemTracker, top_level_source_path};
-use super::super::state::{OperationIntent, WindDown, WriteOperationState};
+use super::super::state::{OperationIntent, WriteOperationState};
 use super::super::transfer_sides::transfer_stop_event;
 use super::super::transfer_tree::{TreeLanding, TreeOrder};
 use super::super::types::{
@@ -45,7 +45,7 @@ mod unreached_landing;
 
 use cmdr_fs::log_private::LogPrivate;
 pub(super) use folder_metadata::apply_created_dirs_metadata;
-use rollback::rollback_with_progress;
+use rollback::roll_back_and_report;
 pub(super) use scanned_dirs::create_scanned_dirs_at_destination;
 pub(super) use settle::JournalDestUnder;
 use settle::{commit_journaling_created_dirs, fail_keeping_displaced_aside, stop_keeping_displaced_aside};
@@ -557,25 +557,16 @@ pub(crate) fn copy_files_with_progress_inner(
                     operation_id,
                     transaction.created_files().len()
                 );
-                let reversal = rollback_with_progress(
-                    &mut transaction,
+                roll_back_and_report(
+                    transaction,
                     events,
                     operation_id,
-                    &WindDown::of(state),
-                    WriteOperationType::Copy,
+                    state,
                     files_done,
                     bytes_done,
                     file_count,
                     total_bytes,
                 );
-                let recovered = stop_keeping_displaced_aside(transaction, state, operation_id);
-
-                events.emit_cancelled(WriteCancelledEvent {
-                    operation_id: operation_id.to_string(),
-                    operation_type: WriteOperationType::Copy,
-                    files_processed: files_done,
-                    rollback: reversal.into_cancel_rollback().with_recovered(recovered),
-                });
                 return Ok(());
             }
 
@@ -694,24 +685,16 @@ pub(crate) fn copy_files_with_progress_inner(
                         operation_id,
                         transaction.created_files().len()
                     );
-                    let reversal = rollback_with_progress(
-                        &mut transaction,
+                    roll_back_and_report(
+                        transaction,
                         events,
                         operation_id,
-                        &WindDown::of(state),
-                        WriteOperationType::Copy,
+                        state,
                         files_done,
                         bytes_done,
                         file_count,
                         total_bytes,
                     );
-                    let recovered = stop_keeping_displaced_aside(transaction, state, operation_id);
-                    events.emit_cancelled(WriteCancelledEvent {
-                        operation_id: operation_id.to_string(),
-                        operation_type: WriteOperationType::Copy,
-                        files_processed: files_done,
-                        rollback: reversal.into_cancel_rollback().with_recovered(recovered),
-                    });
                 }
                 _ => {
                     // Stopped (or unknown): keep partial files, and every original a

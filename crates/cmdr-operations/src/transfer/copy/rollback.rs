@@ -6,11 +6,14 @@ use crate::reversal::{
     LastTry, LocalRetries, OnDisk, Removals, ReversalTally, drained, remove_local_dir_if_empty, remove_local_file,
     try_held_once_more,
 };
-use crate::state::WindDown;
-use crate::types::{WriteOperationPhase, WriteOperationType, WriteProgressEvent};
+use crate::state::{WindDown, WriteOperationState};
+use crate::types::{WriteCancelledEvent, WriteOperationPhase, WriteOperationType, WriteProgressEvent};
 use cmdr_operation_log::rollback::ItemResult;
 use cmdr_operation_log::types::SkipReason;
 use std::path::Path;
+use std::sync::Arc;
+
+use super::settle::stop_keeping_displaced_aside;
 
 /// Rolls back created files with progress events, checking for cancellation between deletions.
 ///
@@ -55,6 +58,42 @@ pub(super) fn rollback_with_progress(
         files_total,
         bytes_total,
     )
+}
+
+/// Undoes a stopped copy, then tells the person what went and what stayed. Takes the
+/// transaction, because nothing may touch its files after this.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "rollback_with_progress's arguments, with the state its wind-down comes from"
+)]
+pub(super) fn roll_back_and_report(
+    mut transaction: CopyTransaction,
+    events: &dyn OperationEventSink,
+    operation_id: &str,
+    state: &Arc<WriteOperationState>,
+    files_done: usize,
+    bytes_done: u64,
+    files_total: usize,
+    bytes_total: u64,
+) {
+    let reversal = rollback_with_progress(
+        &mut transaction,
+        events,
+        operation_id,
+        &WindDown::of(state),
+        WriteOperationType::Copy,
+        files_done,
+        bytes_done,
+        files_total,
+        bytes_total,
+    );
+    let recovered = stop_keeping_displaced_aside(transaction, state, operation_id);
+    events.emit_cancelled(WriteCancelledEvent {
+        operation_id: operation_id.to_string(),
+        operation_type: WriteOperationType::Copy,
+        files_processed: files_done,
+        rollback: reversal.into_cancel_rollback().with_recovered(recovered),
+    });
 }
 
 /// [`rollback_with_progress`] with its removals as a seam ([`Removals`]).

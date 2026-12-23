@@ -297,10 +297,6 @@
       "lines": 859,
       "reason": "Just over: `WriteOperationState` is one struct of per-operation state (each field documented where it's declared) plus the one constructor that lists them all, and the device-barrier tracker (#1145) and an agent's start answers (#1993) tipped it past 800. Its behavior already lives in `state/` children (`activity.rs`, `answers.rs`); what's left is the field list and its initializer, which read worse split."
     },
-    "crates/cmdr-operations/src/transfer/copy/mod.rs": {
-      "lines": 802,
-      "reason": "The local copy driver: one long function from the scan through the per-file loop to one arm per way it can end, which share its counters. What a single file or an ending settles is in `copy/settle.rs` already."
-    },
     "crates/cmdr-operations/src/transfer/move_op/cross_fs.rs": {
       "lines": 800,
       "reason": "TODO: at the limit after the typed app path crossings and 36d's same-file refusal met in one merge; move the post-move source sweep (the carried-link removal and its helpers) into a `cross_fs/sweep.rs` child next time this file grows"

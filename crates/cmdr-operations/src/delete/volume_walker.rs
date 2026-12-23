@@ -11,9 +11,10 @@ use super::super::state::WriteOperationState;
 use super::super::transfer::volume::{failed_path_text, label_of};
 use super::super::transfer::volume_outage::StartedOn;
 use super::super::types::{
-    CancelRollback, DryRunResult, SourceItemOutcome, WriteCancelledEvent, WriteCompleteEvent, WriteOperationConfig,
-    WriteOperationError, WriteOperationPhase, WriteOperationType, WriteProgressEvent, WriteSourceItemDoneEvent,
+    CancelRollback, DryRunResult, SourceItemOutcome, WriteCancelledEvent, WriteOperationConfig, WriteOperationError,
+    WriteOperationPhase, WriteOperationType, WriteProgressEvent, WriteSourceItemDoneEvent,
 };
+use super::completed::emit_deleted;
 use super::folder_stayed::{folder_stayed, still_holds_items};
 use super::outage::{EntryStop, Listed, Removed, delete_entry};
 use super::volume_loops;
@@ -724,27 +725,7 @@ pub(super) async fn delete_volume_files_with_progress_probed(
         return Err(error);
     }
 
-    // Emit completion
-    events.emit_complete(WriteCompleteEvent {
-        operation_id: operation_id.to_string(),
-        operation_type: WriteOperationType::Delete,
-        files_processed: files_done,
-        files_skipped: 0,
-        bytes_processed: bytes_done,
-        appeared_during_move: None,
-        top_level_skipped: None,
-        refused: None,
-        may_be_deleted: None,
-        metadata_left_behind: None,
-        durability_unconfirmed: None,
-        locked_kept: None,
-        already_gone: None,
-        attribute_skips: None,
-        left_out: None,
-        skip_reasons: Vec::new(),
-        out_of_reach: state.out_of_reach([]),
-        asked_about_archive: None,
-    });
+    emit_deleted(events, operation_id, state, files_done, bytes_done);
 
     Ok(())
 }

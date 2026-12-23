@@ -6,10 +6,12 @@
 //! `InMemoryVolume`.
 #![cfg(unix)] // POSIX-only cells: `LocalPosixVolume`, POSIX modes, or errnos (windows-port plan, tasks 35 and 36).
 
+use super::rollback::rollback_with_progress;
 use super::*;
 use crate::Operations;
 use crate::event_sinks::CollectorEventSink;
 use crate::ledger::{WrittenFile, WrittenIdentity};
+use crate::state::WindDown;
 use crate::testing::TestOperations;
 use crate::transfer_tree::TreeLeaf;
 use cmdr_operation_log::types::OperationId;
