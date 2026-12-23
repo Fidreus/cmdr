@@ -136,15 +136,23 @@ fn usable(entry: &Entry) -> Option<Route> {
     }
 }
 
-/// The route through one proxy. ❗ One whose address makes no URL is refused, ❌ never handed on:
-/// reqwest reads a proxy URL it can't parse as "no proxy", and would go direct around it.
+/// The route through one proxy. ❗ One whose address reqwest can't use is refused, ❌ never handed
+/// on: reqwest reads a proxy URL it can't parse as "no proxy", and would go direct around it.
 fn proxied(scheme: &str, host: &str, port: u16, credentials: Option<&(String, String)>) -> Route {
     let proxy = proxy_url(scheme, host, port, credentials);
-    if Url::parse(&proxy).is_ok() {
+    if Url::parse(&proxy).is_ok_and(|url| url.host_str().is_some_and(is_plain_host)) {
         return Route::Proxy(proxy);
     }
     log::warn!(target: "cmdr_http", "refusing this connection rather than going direct: the proxy's address makes no URL");
     Route::Refused(Refusal::UnreadableProxy)
+}
+
+/// Whether a parsed URL's host is one reqwest's second, stricter parse (hyper-util's, as an
+/// `http::Uri`) takes too: that one refuses the `%` a SOCKS URL spells `prøxy.test` with, and
+/// `"`, `{`, or `` ` ``, which a URL allows. No real host name holds anything but these.
+fn is_plain_host(host: &str) -> bool {
+    host.bytes()
+        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_' | b':' | b'[' | b']'))
 }
 
 fn proxy_url(scheme: &str, host: &str, port: u16, credentials: Option<&(String, String)>) -> String {
@@ -259,7 +267,9 @@ pub(crate) mod cf {
                 .and_then(|value| u16::try_from(value).ok())
                 .unwrap_or(if socks { 1080 } else { 80 });
             let credentials = string(names.user).zip(string(names.password));
-            match (string(names.host), socks) {
+            // Switched on with its address left blank: no proxy, as on Windows (`ie_settings.rs`).
+            let host = string(names.host).filter(|host| !host.trim().is_empty());
+            match (host, socks) {
                 (Some(host), false) => Entry::Http {
                     host,
                     port,

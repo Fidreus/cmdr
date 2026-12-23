@@ -350,6 +350,97 @@ async fn a_refused_route_fails_the_request_at_once() {
     assert!(error.is_connect(), "{error:?}");
 }
 
+/// A system layer that walks one configured entry, the way every OS's does.
+struct EntrySystem(entries::Entry);
+
+impl SystemProxies for EntrySystem {
+    fn route(&self, url: &Url) -> Route {
+        entries::first_route(std::slice::from_ref(&self.0), url, &NoPac)
+    }
+}
+
+struct NoPac;
+
+impl entries::Pac for NoPac {
+    fn evaluate(&self, _source: &entries::PacSource, _url: &Url) -> Option<Vec<entries::Entry>> {
+        None
+    }
+}
+
+/// Knows `origin.test` and no other name, so a proxy's name that's fine after all (`prøxy.test` over
+/// HTTP, as punycode) fails at once, ❌ never on how long this network's DNS takes to say no.
+struct OnlyTheOrigin(std::net::SocketAddr);
+
+impl reqwest::dns::Resolve for OnlyTheOrigin {
+    fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+        let known = (name.as_str() == "origin.test").then_some(self.0);
+        Box::pin(async move {
+            let address = known.ok_or("no such host")?;
+            Ok(Box::new(std::iter::once(address)) as reqwest::dns::Addrs)
+        })
+    }
+}
+
+/// ❗ Through reqwest itself, which parses a proxy URL twice, the second time more strictly
+/// (hyper-util, as an `http::Uri`), and goes direct where either parse fails.
+#[tokio::test]
+async fn a_proxy_address_reqwest_cant_use_never_goes_direct() {
+    let (origin, seen) = server("origin").await;
+    let address: std::net::SocketAddr = origin
+        .strip_prefix("http://")
+        .and_then(|a| a.parse().ok())
+        .expect("an address");
+    let url = format!("http://origin.test:{}/x", address.port());
+    let client_through = |entry| {
+        builder_with(env(&[]), Arc::new(EntrySystem(entry)))
+            .dns_resolver(Arc::new(OnlyTheOrigin(address)))
+            .timeout(std::time::Duration::from_secs(5))
+            .build()
+            .expect("a client")
+    };
+    // The control: a request that does go direct reaches the origin.
+    let direct = body(&client_through(entries::Entry::Direct), &url).await;
+    assert_eq!(direct.expect("a direct answer"), "origin");
+    seen.lock().expect("an unpoisoned test log").clear();
+    for host in [
+        "999.1.1.1",
+        "two words",
+        "",
+        "prøxy.test",
+        "pro%78y.test",
+        "pro\"xy.test",
+        "{proxy}",
+        "a`b",
+    ] {
+        let (host, port) = (host.to_string(), 9);
+        for entry in [
+            entries::Entry::Http {
+                host: host.clone(),
+                port,
+                credentials: None,
+            },
+            entries::Entry::Https {
+                host: host.clone(),
+                port,
+            },
+            entries::Entry::Socks {
+                host: host.clone(),
+                port,
+                credentials: None,
+            },
+            entries::Entry::Socks4 {
+                host: host.clone(),
+                port,
+            },
+        ] {
+            let named = format!("{entry:?}");
+            let answer = body(&client_through(entry), &url).await;
+            assert!(answer.is_err(), "went direct: {named}");
+        }
+    }
+    assert!(seen.lock().expect("an unpoisoned test log").is_empty());
+}
+
 /// A system layer that records each URL reqwest asks about and answers direct.
 #[derive(Default)]
 struct RecordingSystem(Mutex<Vec<Url>>);
