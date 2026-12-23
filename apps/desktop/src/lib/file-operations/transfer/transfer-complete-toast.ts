@@ -53,7 +53,7 @@ import type { NonErrorToastLevel } from '#lib/ui/toast/index.js'
 import { askedAboutArchiveSentences } from './asked-about-archive'
 import { leftOutSentences } from './compress-left-out'
 import { composeOutOfReachToast, countsWithinReach } from './out-of-reach-toast'
-import { trashRefusedCountSentence } from './transfer-error-messages'
+import { trashRefusedCountSentence, trashRefusedReasons } from './transfer-error-messages'
 import { attributeSkipSentences, attributesOutcome } from '../attributes/attributes-outcome'
 import { skipReasonSentences, unexplainedSkips } from './skip-reasons'
 
@@ -302,12 +302,16 @@ function withMetadataLeftBehind(
  * warning), and the completion sentences carry no terminal punctuation to
  * append to, which no locale would agree on anyway.
  *
+ * A batch refused for several reasons says each one's sentence.
+ *
  * A batch where EVERY item was refused never reaches here — that one fails
  * outright and the error dialog says so.
  */
 export function composeTrashRefusedToast(refused: TrashRefusedItems | null | undefined): string | null {
   if (!refused || refused.itemCount <= 0) return null
-  return trashRefusedCountSentence(refused.reason, refused.itemCount)
+  return joinSentences(
+    trashRefusedReasons(refused).map(({ reason, itemCount }) => trashRefusedCountSentence(reason, itemCount)),
+  )
 }
 
 /**
