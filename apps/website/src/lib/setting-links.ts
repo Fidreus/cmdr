@@ -9,7 +9,7 @@
  *
  * Pure, so `e2e/setting-links.spec.ts` tests it without a page.
  */
-import type { Os } from './download-platforms'
+import { detectVisitorOs, type Os, type VisitorNavigator } from './download-platforms'
 
 /** A setting's English label, or the label plus the wording of the OSes that name it differently. */
 export type SettingLabel = string | { label: string; windows?: string; linux?: string }
@@ -33,6 +33,16 @@ const validId = /^[A-Za-z0-9._-]{1,128}$/
 function labelOn(label: SettingLabel, os: Os | null): string {
   if (typeof label === 'string') return label
   return (os === 'windows' || os === 'linux' ? label[os] : undefined) ?? label.label
+}
+
+/**
+ * Whether the page may try the app link by itself. Not on a phone or tablet, where Cmdr doesn't run, and not in
+ * Safari, which answers a scheme no app claims with an "address is invalid" alert: there, the button does it.
+ */
+export function triesAppByItself(nav: VisitorNavigator): boolean {
+  const ua = nav.userAgent ?? ''
+  const safari = /Version\/[\d.]+.* Safari\//.test(ua) && !/Chrom(e|ium)\//.test(ua)
+  return detectVisitorOs(nav) !== null && !safari
 }
 
 export function readSettingLink(pathname: string, links: SettingLinks, os: Os | null): SettingLink {

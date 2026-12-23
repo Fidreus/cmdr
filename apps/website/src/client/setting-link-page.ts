@@ -3,7 +3,7 @@
 // so nothing here says it did or didn't.
 
 import { detectVisitorOs } from '../lib/download-platforms'
-import { readSettingLink, type SettingLink } from '../lib/setting-links'
+import { readSettingLink, triesAppByItself, type SettingLink } from '../lib/setting-links'
 import settingLinks from '../lib/setting-links.generated.json'
 
 /** Back and Forward show the page again, but the visitor didn't ask for the app a second time. */
@@ -32,8 +32,7 @@ function fillPage(): void {
 function tryApp(): void {
   const page = document.querySelector<HTMLElement>('[data-setting-link-page]')
   if (!page) return
-  // Cmdr runs on no phone or tablet, and iOS Safari answers a scheme it doesn't know with an alert.
-  if (!arrivedByHistory && detectVisitorOs(navigator) !== null) window.location.href = currentLink().appLink
+  if (!arrivedByHistory && triesAppByItself(navigator)) window.location.href = currentLink().appLink
   // For the E2E: past this point, the page has made its one try or decided against it.
   page.dataset.appLinkHandled = ''
 }

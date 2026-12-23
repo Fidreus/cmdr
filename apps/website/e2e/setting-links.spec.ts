@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { test, expect, type Page } from '@playwright/test'
-import { readSettingLink, type SettingLinks } from '../src/lib/setting-links'
+import { readSettingLink, triesAppByItself, type SettingLinks } from '../src/lib/setting-links'
 import { emulateVisitor, visitors } from './visitor'
 
 // The `/go/settings/` page: first the pure rules in `src/lib/setting-links.ts` (no page), then the built page.
@@ -63,6 +63,17 @@ test.describe('setting links: reading the address', () => {
     expect(label('linux')).toBe('Use the trash')
     expect(label(null)).toBe('Use the trash')
   })
+})
+
+test('setting links: Safari waits for a click, since it alerts when no app claims the link', () => {
+  const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'
+  const safari = `${mac} AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15`
+  const chrome = `${mac} AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36`
+  const firefox = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:140.0) Gecko/20100101 Firefox/140.0'
+  expect(triesAppByItself({ userAgent: safari })).toBe(false)
+  expect(triesAppByItself({ userAgent: chrome })).toBe(true)
+  expect(triesAppByItself({ userAgent: firefox })).toBe(true)
+  expect(triesAppByItself({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X)' })).toBe(false)
 })
 
 /** The `cmdr://` addresses the page itself navigates to, from now on. */

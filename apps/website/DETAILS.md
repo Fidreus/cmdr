@@ -276,10 +276,11 @@ segment is the setting's ID and alone decides; everything before it is free text
   `apps/desktop/` (`apps/desktop/scripts/DETAILS.md` § Setting link names) and held fresh by `setting-links-fresh`. Only
   this page's script bundles it (about 12 KB before compression). The site deploys from `main`, so it can name a setting
   before a release ships it.
-- **One try** (`src/client/setting-link-page.ts`), after the page has loaded: not on Back or Forward, and not where
-  `detectVisitorOs` finds no desktop OS, since iOS Safari answers an unknown scheme with an alert. ❌ The page never
-  says Cmdr opened or didn't, since a browser can't tell. The try is a top-level navigation, which no CSP directive of
-  ours governs. ❌ Not a hidden iframe: `frame-src` blocks it, and each block alerts through the CSP reports.
+- **One try** (`src/client/setting-link-page.ts`), after the page has loaded: not on Back or Forward, and only where
+  `triesAppByItself` allows it: not on a phone or tablet, and not in Safari, which is known to answer a scheme no app
+  claims with an alert (not re-tested here). There, the button opens the app. ❌ The page never says Cmdr opened or
+  didn't, since a browser can't tell. The try is a top-level navigation, which no CSP directive of ours governs. ❌ Not
+  a hidden iframe: `frame-src` blocks it, and each block alerts through the CSP reports.
 - **JavaScript off**: the built page is the one for Settings itself, plus a `<noscript>` line on where the ID is.
 - **Analytics**: Umami and PostHog record the path like any page's. Setting IDs name parts of the app and say nothing
   about a person, so they're fine there, and they show which settings people get linked to. Nothing else is recorded or
