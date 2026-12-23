@@ -173,6 +173,10 @@ pub(crate) struct StagedWrite {
     /// tell a clash nobody answered from a name the caller itself claimed, and
     /// an original to replace from both.
     landing: LandingName,
+    /// The write saves an EDIT of the original ([`begin_over_original`](Self::begin_over_original)),
+    /// so where the name is a link, the file it leads to is the one to replace, as the local edit
+    /// does it (`cmdr-archive`'s `link_target`). Any other write replaces the link itself.
+    is_an_edit: bool,
     /// See [`write_mode`](Self::write_mode).
     write_mode: WriteMode,
     /// The volume whose path space the temp is recorded in: the operation's
@@ -233,12 +237,13 @@ impl StagedWrite {
         final_path: AnnouncedOnVolume<'_>,
         dest_volume_id: &str,
     ) -> Self {
-        let staged = Self::begin_recorded_in(
+        let mut staged = Self::begin_recorded_in(
             state,
             final_path.path(),
             WriteStaging::StageOverOriginal,
             Some(dest_volume_id.to_owned()),
         );
+        staged.is_an_edit = true;
         state.scope().host().announce_app_on(dest_volume, staged.target_app());
         staged
     }
@@ -281,6 +286,7 @@ impl StagedWrite {
                 WriteStaging::StageOverOriginal => LandingName::ReplacesOriginal,
                 WriteStaging::SingleShot(landing) => landing,
             },
+            is_an_edit: false,
             write_mode: match staging {
                 WriteStaging::SingleShot(LandingName::ExpectedFree) => WriteMode::CreateNew,
                 WriteStaging::SingleShot(LandingName::FreeInFreshFolder) => WriteMode::CreateNewInFreshFolder,
@@ -378,7 +384,8 @@ impl StagedWrite {
                 self.landing,
                 size,
                 self.home_volume.clone(),
-            ),
+            )
+            .saving_an_edit(self.is_an_edit),
         )
         .await
     }

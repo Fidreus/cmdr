@@ -64,6 +64,8 @@ pub(super) struct Landing {
     temp: Temp,
     final_path: AppPathBuf,
     name: LandingName,
+    /// See `StagedWrite::is_an_edit`.
+    is_an_edit: bool,
     /// The byte count the write confirmed: what a whole temp holds.
     size: u64,
     /// The volume whose path space the temp is recorded in (the staged
@@ -111,6 +113,7 @@ impl Landing {
             temp,
             final_path,
             name,
+            is_an_edit: false,
             size,
             home_volume,
             recorded: Recorded::Temp,
@@ -118,6 +121,12 @@ impl Landing {
             discard_asked: false,
             in_the_way: None,
         }
+    }
+
+    /// See `StagedWrite::is_an_edit`.
+    pub(super) fn saving_an_edit(mut self, is_an_edit: bool) -> Self {
+        self.is_an_edit = is_an_edit;
+        self
     }
 
     fn temp(&self) -> &AppPath {
@@ -429,7 +438,11 @@ pub(super) async fn land(dest_volume: &Arc<dyn Volume>, mut landing: Landing) ->
                 VolumeError::AlreadyExists(landing.final_path.wire().into_owned()).into(),
             ));
         }
-        if dest_volume.supports_atomic_replace_rename() {
+        let in_one_step = match landing.is_an_edit {
+            true => dest_volume.supports_atomic_replace_rename(),
+            false => crate::hidden_links::replaces_in_one_step(dest_volume.as_ref(), &landing.final_path).await,
+        };
+        if in_one_step {
             return replace_in_one_step(dest_volume, landing).await;
         }
         return swap_through_an_aside(dest_volume, landing).await;

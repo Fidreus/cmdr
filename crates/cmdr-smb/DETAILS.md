@@ -1736,6 +1736,10 @@ Measured with links to a folder elsewhere, a folder beside, a folder above, and 
   one more round trip each, and refuse a link with `PermissionDenied`. ❗ The OS's mount has no such door: deleting a
   link to a file there takes the file it leads to (seen through `smbclient` and GVFS on 4.20.4, 4.21.4, 4.22.3, and
   4.23.8, which only name a link to a client that asks for it).
+- ❗ **A forced rename (`ReplaceIfExists`) onto a link goes through it on 4.22 and later**, though a plain rename and a
+  delete of the link act on the link (4.23.8, 2026-12-24, Cmdr over a mounted share). 4.18.9 replaces the link, and 4.21
+  is refused by `refuse_acting_through`. The write engine asks first (`crates/cmdr-operations/DETAILS.md` § "Links a
+  share hides").
 - **macOS's own mount does the same, and worse for a file landing on a link** (macOS 27.2, 4.21.4 and 4.23.8,
   2026-12-23): a rename onto the link's name lands on its target, and the OS's `com.apple.provenance` attribute, written
   to `file.txt:com.apple.provenance`, replaces the file's CONTENT, since Samba drops a stream's name behind a link. The

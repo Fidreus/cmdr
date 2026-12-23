@@ -1506,10 +1506,12 @@ Where each operation asks (files under `src/`):
   on this computer (`~/nas/file.txt`) only a delete goes over the connection, by the share's own name; a move or a
   rename there goes as ever, since its other end would need the new name too.
 - ❗ **A file that gets replaced can be a link as well**, so a copy, a move, a synchronize, and a compress that LAND on
-  a share connect the same way, before either end's volume is taken (both can be that share). Through the mount, setting
-  the link aside moved its target, the new file landed where the target was, and macOS then wrote over it: a move there
-  lost both files and reported done (`crates/cmdr-smb/DETAILS.md` § "Which servers name a link"). Without a connection
-  that's still so.
+  a share connect the same way, before either end's volume is taken (both can be that share). Over the connection, Samba
+  4.22 and later still swap a file in where the link LEADS, so its target's bytes went there too: a landing asks what
+  sits at the name first (`hidden_links::replaces_in_one_step`) and sets a link aside. ❗ Not for a zip edit, which
+  saves into the archive the link leads to, as the local one does. Through the mount, setting the link aside moved its
+  target, the new file landed where the target was, and macOS then wrote over it: a move there lost both files and
+  reported done (`crates/cmdr-smb/DETAILS.md` § "Which servers name a link"). Without a connection that's still so.
 - **Change attributes and renaming a tag** still go through a hidden link on a share without a direct connection
   (`src/attributes/DETAILS.md`): nothing is removed, and History takes it back.
 - **A link that leads back up its own path** has a refusal of its own, `LinkLeadsBack`, with the folder it leads to:

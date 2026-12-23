@@ -166,6 +166,12 @@ crate::forward_volume_methods!(impl Volume for PlayedShare, inner => every_other
         force: bool,
     ) -> Answer<'a, Result<(), VolumeError>> {
         Box::pin(async move {
+            // Samba 4.22 and later rename a link as itself, but swap a file in where one leads.
+            if force && self.names_a_link(to) {
+                let target = std::fs::canonicalize(to.to_native().expect("a path")).expect("it leads somewhere");
+                std::fs::rename(from.to_native().expect("a path"), target).expect("the swap");
+                return Ok(());
+            }
             match self.acts_through(from) {
                 Some(target) => {
                     std::fs::rename(target, to.to_native().expect("a path")).expect("the mount moves a link's target");

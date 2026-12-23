@@ -294,3 +294,69 @@ async fn a_synchronize_that_replaces_a_link_leaves_what_it_leads_to() {
     assert_eq!(std::fs::read(rig.at("extra.txt")).expect("landed"), b"newer");
     assert!(!is_link(&rig.at("extra.txt")), "the link was replaced");
 }
+
+/// A new archive that takes the place of one that's a link.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_compress_over_a_link_leaves_the_archive_it_leads_to() {
+    if skip_without_symlinks() {
+        return;
+    }
+    let rig = Rig::connectable("picked-zip");
+    symlink(rig.at("elsewhere/keep.txt"), rig.at("old.zip")).expect("symlink");
+    let events = Arc::new(CollectorEventSink::new());
+    let config = VolumeCopyConfig {
+        conflict_resolution: ConflictResolution::Overwrite,
+        ..VolumeCopyConfig::default()
+    };
+    let started = rig
+        .engine
+        .start_volume_compress(
+            Arc::clone(&events) as _,
+            SHARE.to_string(),
+            vec![app_path_of(&rig.at("picked/own.txt"))],
+            SHARE.to_string(),
+            app_path_of(&rig.at("old.zip")).wire().into_owned(),
+            config,
+            None,
+            Initiator::User,
+        )
+        .await;
+    Rig::outcome(&events, started).await.expect("the compress");
+    rig.assert_target_kept("a compress over a link");
+    assert!(!is_link(&rig.at("old.zip")), "the link was replaced");
+    let scratch = |name: &str| name.contains(".cmdr-");
+    let left: Vec<_> = cmdr_fs::dir_read::read_dir(&rig.share)
+        .expect("list")
+        .filter_map(|entry| entry.expect("an entry").file_name().into_string().ok())
+        .filter(|name| scratch(name))
+        .collect();
+    assert!(left.is_empty(), "nothing of ours stays: {left:?}");
+}
+
+/// Editing a zip through a link saves into the zip it leads to, as on a local disk.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_edit_of_a_linked_zip_lands_in_the_zip_it_leads_to() {
+    if skip_without_symlinks() {
+        return;
+    }
+    let rig = Rig::connectable("picked-zip-edit");
+    let real = rig.at("elsewhere/deep/real.zip");
+    let mut zip = zip::ZipWriter::new(std::fs::File::create(&real).expect("create"));
+    for name in ["a.txt", "b.txt"] {
+        zip.start_file(name, zip::write::SimpleFileOptions::default())
+            .expect("start");
+    }
+    zip.finish().expect("finish");
+    let linked = rig.at("box.zip");
+    symlink(&real, &linked).expect("symlink");
+    // The connection is up, as it is for a pane that listed the zip.
+    crate::host::OperationVolumes::connect_share_soon(&**rig.engine.volumes(), SHARE).await;
+    let volumes = Arc::clone(rig.engine.volumes());
+    let inside = cmdr_operation_log::rollback::VolumeLookup::get(&*volumes, SHARE).expect("registered");
+    volumes.route(&app_path_of(&linked), cmdr_fs::volume::RoutedKind::Archive, inside);
+    let before = std::fs::read(&real).expect("read");
+    let outcome = rig.delete(SHARE, "box.zip/a.txt", false).await;
+    outcome.expect("the edit");
+    assert!(is_link(&linked), "the link stays");
+    assert_ne!(std::fs::read(&real).expect("read"), before, "the zip was edited");
+}

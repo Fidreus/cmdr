@@ -90,3 +90,18 @@ pub(crate) async fn mark_every_hidden_link(volume: &dyn Volume, entries: &mut [F
     }
     Ok(())
 }
+
+/// Whether a forced rename onto `path` replaces what's AT that name, in one step. Not where a link
+/// may sit there that `volume` doesn't list as one: Samba 4.22 and later rename and delete a link as
+/// itself, but swap a file in where the link LEADS, so its target's bytes went (#2298). There the
+/// caller sets the old entry aside, lands, and then removes it: the link goes, its target stays.
+/// One `entry_kind` per replaced file on such a backend, none anywhere else.
+pub(crate) async fn replaces_in_one_step(volume: &dyn Volume, path: &AppPath) -> bool {
+    volume.supports_atomic_replace_rename()
+        && (volume.backend_kind().listings_mark_links()
+            || matches!(
+                volume.entry_kind(path).await,
+                // Gone by now: nothing to go through. "Couldn't ask" is ❌ never "no link".
+                Ok(EntryKind::File | EntryKind::Directory) | Err(VolumeError::NotFound(_))
+            ))
+}
