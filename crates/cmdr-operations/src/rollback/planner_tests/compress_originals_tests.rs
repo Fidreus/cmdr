@@ -225,6 +225,49 @@ async fn an_original_in_a_view_that_answers_from_memory_keeps_the_archive() {
     }
 }
 
+/// A phone has no stat of its own: asking about one file lists its whole folder. So the
+/// check lists each folder once, ❌ never once per file, and still sees one that's gone.
+#[tokio::test]
+async fn a_volume_whose_stat_lists_the_folder_is_listed_once() {
+    const COUNT: usize = 40;
+    let path = |i: usize| format!("/DCIM/{i}.jpg");
+    for last_is_gone in [false, true] {
+        let (rig, disk) = compressed().await;
+        let phone = Arc::new(InMemoryVolume::new("Phone"));
+        for i in 0..COUNT - usize::from(last_is_gone) {
+            put(&phone, &path(i), b"photo").await;
+        }
+        let asked = Arc::new(AtomicUsize::new(0));
+        let (listed, statted) = (Arc::clone(&asked), Arc::clone(&asked));
+        rig.vm.register(
+            "card",
+            Arc::new(OnStat {
+                on_list: Box::new(move || {
+                    listed.fetch_add(1, Ordering::SeqCst);
+                }),
+                stat_lists_the_parent: true,
+                ..OnStat::over(phone, move || {
+                    statted.fetch_add(1, Ordering::SeqCst);
+                })
+            }),
+        );
+        rig.record_packed("op", (0..COUNT).map(|i| original(i as i64, &path(i))).collect());
+
+        let report = rig.rollback("op").await;
+
+        if last_is_gone {
+            assert_kept(&disk, &report, SkipReason::OriginalGone).await;
+        } else {
+            assert_eq!(report.final_state, RollbackState::RolledBack, "{report:?}");
+            assert!(!exists(&disk, ARCHIVE).await);
+        }
+        assert!(
+            asked.load(Ordering::SeqCst) <= 2,
+            "one listing, plus a stat to confirm a miss"
+        );
+    }
+}
+
 /// The check pages through a long list, and the last original counts like the first.
 #[tokio::test]
 async fn every_original_of_a_long_list_is_checked() {
@@ -281,10 +324,24 @@ async fn an_archive_already_gone_is_undone_whatever_happened_to_its_originals() 
     assert_eq!(report.skipped, 0);
 }
 
-/// A volume that runs `on_stat` before each stat, for what happens DURING the check.
+/// A volume that runs `on_stat` before each stat (and `on_list` before each listing), for
+/// what happens DURING the check.
 struct OnStat {
     inner: Arc<InMemoryVolume>,
     on_stat: Box<dyn Fn() + Send + Sync>,
+    on_list: Box<dyn Fn() + Send + Sync>,
+    stat_lists_the_parent: bool,
+}
+
+impl OnStat {
+    fn over(inner: Arc<InMemoryVolume>, on_stat: impl Fn() + Send + Sync + 'static) -> Self {
+        OnStat {
+            inner,
+            on_stat: Box::new(on_stat),
+            on_list: Box::new(|| ()),
+            stat_lists_the_parent: false,
+        }
+    }
 }
 
 impl Volume for OnStat {
@@ -305,7 +362,12 @@ impl Volume for OnStat {
         path: &'a AppPath,
         on_progress: Option<&'a (dyn Fn(ListingProgress) + Sync)>,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<FileEntry>, VolumeError>> + Send + 'a>> {
+        (self.on_list)();
         self.inner.list_directory(path, on_progress)
+    }
+
+    fn stat_lists_the_parent(&self) -> bool {
+        self.stat_lists_the_parent
     }
 
     fn get_metadata<'a>(
@@ -325,12 +387,9 @@ async fn an_archive_changed_while_its_originals_were_checked_stays() {
     let archive_disk = Arc::clone(&disk);
     rig.vm.register(
         "card",
-        Arc::new(OnStat {
-            inner: card().await,
-            on_stat: Box::new(move || {
-                archive_disk.replace_file_from_outside(app(ARCHIVE), b"ZIPBYTES and one more".to_vec(), MT + 60);
-            }),
-        }),
+        Arc::new(OnStat::over(card().await, move || {
+            archive_disk.replace_file_from_outside(app(ARCHIVE), b"ZIPBYTES and one more".to_vec(), MT + 60);
+        })),
     );
     rig.record_packed("op", both());
 
@@ -352,13 +411,10 @@ async fn a_stop_during_the_check_keeps_the_archive_and_records_nothing() {
     let counted = Arc::clone(&stats);
     rig.vm.register(
         "card",
-        Arc::new(OnStat {
-            inner: card().await,
-            on_stat: Box::new(move || {
-                counted.fetch_add(1, Ordering::SeqCst);
-                stopped.stop();
-            }),
-        }),
+        Arc::new(OnStat::over(card().await, move || {
+            counted.fetch_add(1, Ordering::SeqCst);
+            stopped.stop();
+        })),
     );
     rig.record_packed("op", both());
 

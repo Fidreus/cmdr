@@ -189,10 +189,16 @@ async fn original_unchanged(
     path: &AppPath,
     row: &OriginalRow,
 ) -> Result<(), SkipReason> {
-    let (volume, live) = stat_original(volumes, volume_id, path).await?;
+    let Some(volume) = volumes.serving(volume_id, path).await else {
+        return Err(SkipReason::UnverifiablePrecondition);
+    };
     if answers_from_memory(&*volume) {
         return Err(SkipReason::UnverifiablePrecondition);
     }
+    let live = match listed.stat(&*volume, path).await? {
+        Some(seen) => seen,
+        None => Seen::from(&stat_on(&*volume, path).await?),
+    };
     // A link is never packed, so one here now took the original's name.
     if live.is_symlink || live.is_directory != (row.entry_type == EntryType::Dir) {
         return Err(SkipReason::OriginalGone);
@@ -207,8 +213,8 @@ async fn original_unchanged(
     match verify_snapshot(row.size, row.mtime, live.size, live.modified_at) {
         SnapshotVerdict::Match => Ok(()),
         SnapshotVerdict::Drift if lists_upload_times(&*volume) => {
-            let entry = listed.entry(&*volume, path).await?;
-            match verify_snapshot(row.size, row.mtime, entry.0, entry.1) {
+            let entry = listed.entry(&*volume, path).await?.ok_or(SkipReason::OriginalGone)?;
+            match verify_snapshot(row.size, row.mtime, entry.size, entry.modified_at) {
                 SnapshotVerdict::Match => Ok(()),
                 SnapshotVerdict::Drift => Err(SkipReason::OriginalGone),
                 SnapshotVerdict::Unverifiable => Err(SkipReason::UnverifiablePrecondition),
@@ -238,37 +244,69 @@ fn answers_from_memory(volume: &dyn Volume) -> bool {
     matches!(volume.backend_kind(), BackendKind::GitPortal | BackendKind::Restic)
 }
 
+/// What the check reads of one live entry.
+#[derive(Clone, Copy)]
+struct Seen {
+    is_symlink: bool,
+    is_directory: bool,
+    size: Option<u64>,
+    modified_at: Option<u64>,
+}
+
+impl From<&FileEntry> for Seen {
+    fn from(entry: &FileEntry) -> Self {
+        Seen {
+            is_symlink: entry.is_symlink,
+            is_directory: entry.is_directory,
+            size: entry.size,
+            modified_at: entry.modified_at,
+        }
+    }
+}
+
 /// The last folder listed for [`original_unchanged`]: a compress lists a folder's files
 /// together, so one folder at a time answers for all of them.
 #[derive(Default)]
 struct ListedFolder {
     folder: Option<AppPathBuf>,
-    entries: HashMap<AppPathBuf, (Option<u64>, Option<u64>)>,
+    entries: HashMap<AppPathBuf, Seen>,
 }
 
 impl ListedFolder {
-    /// The size and date `path`'s folder lists it at.
-    async fn entry(&mut self, volume: &dyn Volume, path: &AppPath) -> Result<(Option<u64>, Option<u64>), SkipReason> {
+    /// `path`'s entry off its folder's listing, where a stat would list that folder anyway (a
+    /// phone, `Volume::stat_lists_the_parent`): a stat per file would list a folder of 10,000
+    /// photos 10,000 times. `None` asks for a stat: everywhere else, and for a miss, so the
+    /// volume itself says what a missing name means.
+    async fn stat(&mut self, volume: &dyn Volume, path: &AppPath) -> Result<Option<Seen>, SkipReason> {
+        if !volume.stat_lists_the_parent() || path.parent().is_none() {
+            return Ok(None);
+        }
+        self.entry(volume, path).await
+    }
+
+    /// What `path`'s folder lists it as, `None` when it doesn't list it.
+    async fn entry(&mut self, volume: &dyn Volume, path: &AppPath) -> Result<Option<Seen>, SkipReason> {
         let folder = path.parent().ok_or(SkipReason::UnverifiablePrecondition)?;
         if self.folder.as_deref() != Some(folder) {
             let entries = volume
                 .list_directory(folder, None)
                 .await
-                .map_err(|_| SkipReason::UnverifiablePrecondition)?;
+                .map_err(|e| missing_original(volume, path, &e))?;
             self.entries = entries
                 .into_iter()
-                .map(|entry| (entry.path, (entry.size, entry.modified_at)))
+                .map(|entry| {
+                    let seen = Seen::from(&entry);
+                    (entry.path, seen)
+                })
                 .collect();
             self.folder = Some(folder.to_owned());
         }
-        self.entries.get(path).copied().ok_or(SkipReason::OriginalGone)
+        Ok(self.entries.get(path).copied())
     }
 }
 
-/// The live entry at an original's place, and the volume that serves it. A `NotFound` the
-/// volume still reaches is [`SkipReason::OriginalGone`]; a volume that isn't connected, a
-/// stat that errors for another reason, or a path outside the volume's root proves nothing,
-/// so it's [`SkipReason::UnverifiablePrecondition`].
+/// The live entry at an original's place, and the volume that serves it, or why it can't be
+/// told ([`missing_original`]); a volume that isn't connected proves nothing.
 async fn stat_original(
     volumes: &dyn VolumeLookup,
     volume_id: &str,
@@ -278,9 +316,23 @@ async fn stat_original(
     let Some(volume) = volumes.serving(volume_id, path).await else {
         return Err(SkipReason::UnverifiablePrecondition);
     };
-    match volume.get_metadata(path).await {
-        Ok(entry) => Ok((volume, entry)),
-        Err(VolumeError::NotFound(_)) if path.starts_with(volume.root()) => Err(SkipReason::OriginalGone),
-        Err(_) => Err(SkipReason::UnverifiablePrecondition),
+    let entry = stat_on(&*volume, path).await?;
+    Ok((volume, entry))
+}
+
+async fn stat_on(volume: &dyn Volume, path: &AppPath) -> Result<FileEntry, SkipReason> {
+    volume
+        .get_metadata(path)
+        .await
+        .map_err(|e| missing_original(volume, path, &e))
+}
+
+/// What a read of an original that answered `error` says: a `NotFound` the volume still
+/// reaches is [`SkipReason::OriginalGone`]; any other error, or a path outside the volume's
+/// root, proves nothing, so it's [`SkipReason::UnverifiablePrecondition`].
+fn missing_original(volume: &dyn Volume, path: &AppPath, error: &VolumeError) -> SkipReason {
+    match error {
+        VolumeError::NotFound(_) if path.starts_with(volume.root()) => SkipReason::OriginalGone,
+        _ => SkipReason::UnverifiablePrecondition,
     }
 }

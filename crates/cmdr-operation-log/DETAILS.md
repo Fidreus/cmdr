@@ -816,9 +816,14 @@ there, unchanged. "Move into the archive" (#2075) relies on this.
 - **Order.** The archive is verified first (one already gone stays an idempotent `AlreadyGone`), and AGAIN right before
   the delete, since checking a big list can take minutes and someone may add to the archive meanwhile.
 - **Cost and control**: one stat per original, one after another, stopping at the first that fails, as undoing a copy of
-  the same files costs. A stop lands between two originals and records nothing. A pause parks there too, and the resumed
-  check starts over, since what it saw before a long pause authorizes no delete. The bar counts the archive as its one
-  item.
+  the same files costs. Where a stat lists the whole parent folder (a phone, `Volume::stat_lists_the_parent`), the check
+  lists each folder once and reads its files off that; only a miss asks for a stat. A stop lands between two originals
+  and records nothing. A pause parks there too, and the resumed check starts over, since what it saw before a long pause
+  authorizes no delete. The bar counts the archive as its one item, so a long check shows 0 of 1. ❌ Don't raise
+  `files_total` by the originals: the progress dialog's title reads that number as the files the undo is deleting.
+- **Known limit**: an original another app deletes after its own stat and before the archive's delete isn't noticed. A
+  second pass would only move that window. Cmdr's own operations can't do it: the undo holds the lanes of both the
+  originals' and the archive's volumes.
 - **Known limit, shared with every snapshot here**: dates are whole seconds, so an original saved again at the same size
   within the second it was last saved in reads as unchanged.
 - The refusal shows where a copy's does: `skips` in the report, and `rollback_skip_reason` on the archive's row. The log
