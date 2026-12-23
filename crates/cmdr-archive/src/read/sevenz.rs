@@ -28,19 +28,30 @@ use sevenz_rust2::{ArchiveReader, EncoderMethod, EntryDecision, Password};
 
 use super::error::ArchiveError;
 use super::extract::{Delivery, SubtreeMember, SubtreeTx};
-use super::raw::{MAX_TREE_NODES, RawEntry};
+use super::raw::{MAX_PATH_BYTES, MAX_TREE_NODES, PathBudget, RawEntry, held_name};
 use super::reader::{ArchiveEntryReader, discard, pump_chunks, pump_read};
 use super::source::{ArchiveByteSource, SourceReader};
+
+/// The memory reading a 7z's header may take, in KiB, everything parsed from it
+/// included: `sevenz-rust2` checks it before it allocates, and refuses past it
+/// (`TooLarge`). A header is usually compressed itself, so its names have no
+/// bound in the file's size.
+///
+/// 512 MiB lists about a million files with 125-byte paths (a path counts three
+/// times: UTF-16 in the header, then decoded). ❌ Not on a read's re-open: there
+/// the same number would also cap the dictionary the content decodes with, and
+/// real archives name big ones.
+const HEADER_MEMORY_LIMIT_KIB: usize = 512 * 1024;
 
 /// The 7z entry store: each readable path's index in the 7z's own entry list,
 /// the entry the tree kept for it (the later of two duplicates). A read re-opens
 /// the archive over a fresh byte source and decodes to that entry.
 pub(super) struct SevenZStore {
-    members: HashMap<String, usize>,
+    members: HashMap<Arc<str>, usize>,
 }
 
 impl SevenZStore {
-    pub(super) fn new(_meta: (), members: HashMap<String, usize>) -> Self {
+    pub(super) fn new(_meta: (), members: HashMap<Arc<str>, usize>) -> Self {
         Self { members }
     }
 
@@ -63,7 +74,7 @@ impl SevenZStore {
     ) {
         let members: Result<Vec<(usize, SubtreeMember)>, ArchiveError> = wanted
             .into_iter()
-            .map(|(path, member)| match self.members.get(&path) {
+            .map(|(path, member)| match self.members.get(path.as_str()) {
                 Some(index) => Ok((*index, member)),
                 None => Err(ArchiveError::NotFound(path)),
             })
@@ -115,13 +126,14 @@ pub(super) fn parse(
     password: Option<&str>,
 ) -> Result<(Vec<(RawEntry, usize)>, ()), ArchiveError> {
     let reader = SourceReader::new(source);
-    let archive =
-        ArchiveReader::new(reader, to_password(password)).map_err(|e| map_sevenz_err_pw(e, password.is_some()))?;
+    let archive = ArchiveReader::new_with_memory_limit(reader, to_password(password), HEADER_MEMORY_LIMIT_KIB)
+        .map_err(|e| map_sevenz_err_pw(e, password.is_some()))?;
     let archive = archive.archive();
 
     // Each entry's handle is its index in the 7z's entry list, so a read finds
     // exactly the entry the tree kept, even under a duplicated name.
     let mut out: Vec<(RawEntry, usize)> = Vec::with_capacity(archive.files.len());
+    let mut paths = PathBudget::new(MAX_PATH_BYTES);
     for (file_index, entry) in archive.files.iter().enumerate() {
         let is_dir = entry.is_directory();
         // Encryption in 7z is a property of the entry's compression block (an
@@ -140,9 +152,11 @@ pub(super) fn parse(
                     .iter()
                     .any(|coder| coder.encoder_method_id() == EncoderMethod::ID_AES256_SHA256)
             });
+        let name = held_name(entry.name());
+        paths.take(name.len())?;
         out.push((
             RawEntry {
-                name: entry.name().to_string(),
+                name: name.to_string(),
                 is_dir,
                 // 7z symlinks are rare and not distinguished by this API surface;
                 // treat every non-dir as a regular file.

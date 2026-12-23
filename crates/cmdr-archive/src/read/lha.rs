@@ -46,11 +46,11 @@ pub(super) struct LhaMember {
 
 /// The LHA entry store: each file's read handle by its sanitized inner path.
 pub(super) struct LhaStore {
-    members: HashMap<String, LhaMember>,
+    members: HashMap<Arc<str>, LhaMember>,
 }
 
 impl LhaStore {
-    pub(super) fn new(members: HashMap<String, LhaMember>) -> Self {
+    pub(super) fn new(members: HashMap<Arc<str>, LhaMember>) -> Self {
         Self { members }
     }
 

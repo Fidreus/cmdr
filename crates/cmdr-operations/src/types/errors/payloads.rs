@@ -142,6 +142,8 @@ pub enum ArchiveNameRefusal {
     ParentTraversal,
     /// Deeper than the reader's component limit.
     TooDeep,
+    /// A longer path than the reader takes, which is also more than a zip can hold.
+    TooLong,
     /// Nothing left once separators and `.` components go.
     Empty,
 }

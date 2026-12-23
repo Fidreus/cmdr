@@ -405,6 +405,16 @@ const cases: Case[] = [
     },
   },
   {
+    name: 'archive_entry_name_refused (tooLong)',
+    error: { type: 'archive_entry_name_refused', entry: 'a/b.txt', reason: 'tooLong' },
+    op: 'compress',
+    expected: {
+      title: 'This name can’t go in a zip',
+      message: 'a/b.txt has a longer path than a zip can hold.',
+      suggestion: 'Rename it, or leave it out of the selection, then compress again.',
+    },
+  },
+  {
     name: 'archive_entry_names_collide',
     error: {
       type: 'archive_entry_names_collide',

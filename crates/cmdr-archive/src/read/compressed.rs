@@ -47,7 +47,7 @@ pub(super) struct CompressedStore {
     compression: Compression,
     /// The one entry's path. `None` only if the tree dropped it, which a single
     /// accepted name never is.
-    member: Option<String>,
+    member: Option<Arc<str>>,
     size_is_exact: bool,
 }
 
@@ -59,7 +59,7 @@ pub(super) struct Parsed {
 }
 
 impl CompressedStore {
-    pub(super) fn new(compression: Compression, members: HashMap<String, ()>, size_is_exact: bool) -> Self {
+    pub(super) fn new(compression: Compression, members: HashMap<Arc<str>, ()>, size_is_exact: bool) -> Self {
         Self {
             compression,
             member: members.into_keys().next(),

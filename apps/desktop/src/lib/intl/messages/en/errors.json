@@ -2397,6 +2397,17 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
+  "errors.write.archiveEntryNameRefused.message.tooLong": "{entry} has a longer path than a zip can hold.",
+  "@errors.write.archiveEntryNameRefused.message.tooLong": {
+    "description": "Body of that dialog when the file's path inside the zip (its folders plus its name) is over the zip format's own limit of about 65,000 characters. Plain text, raw errors.* string (no ICU): keep {entry} spelled exactly.",
+    "placeholders": {
+      "entry": {
+        "description": "The file's path inside the zip as Cmdr would have written it, for example folder/..\\notes.txt. Inserted verbatim. Do not translate or reformat it."
+      }
+    },
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "errors.write.archiveEntryNameRefused.message.empty": "{entry} has a name that turns into nothing inside a zip, so opening the zip would hide it.",
   "@errors.write.archiveEntryNameRefused.message.empty": {
     "description": "Body of that dialog when the name is made only of separators and dots once backslashes read as separators. Plain text, raw errors.* string (no ICU): keep {entry} spelled exactly.",

@@ -4,6 +4,7 @@
 //! `DETAILS.md` § "AppleDouble sidecars".
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::metadata::Xattr;
@@ -37,7 +38,7 @@ pub(super) enum SidecarLayout {
 #[derive(Debug, Clone)]
 pub(super) struct LazySidecar {
     /// The sidecar entry's own inner path, its read handle's key in the store.
-    pub(super) key: String,
+    pub(super) key: Arc<str>,
     /// The size the archive claims for it, checked against the cap before a read.
     pub(super) size: u64,
 }
@@ -95,7 +96,7 @@ impl LazySidecar {
                 target: "archive",
                 "Skipped the {}-byte sidecar {}: past the {cap}-byte cap, so its item lands without its xattrs",
                 self.size,
-                LogPrivate::file_path(&self.key)
+                LogPrivate::file_path(&*self.key)
             );
             return false;
         }
@@ -113,11 +114,11 @@ impl LazySidecar {
                 // what's bounded.
                 Ok(chunk) if (bytes.len() + chunk.len()) as u64 <= cap => bytes.extend_from_slice(&chunk),
                 Ok(_) => {
-                    log::warn!(target: "archive", "Skipped the sidecar {}: it inflates past the {cap}-byte cap", LogPrivate::file_path(&self.key));
+                    log::warn!(target: "archive", "Skipped the sidecar {}: it inflates past the {cap}-byte cap", LogPrivate::file_path(&*self.key));
                     return None;
                 }
                 Err(e) => {
-                    log::debug!(target: "archive", "Couldn't read the sidecar {}: {e:?}", LogPrivate::file_path(&self.key));
+                    log::debug!(target: "archive", "Couldn't read the sidecar {}: {e:?}", LogPrivate::file_path(&*self.key));
                     return None;
                 }
             }

@@ -1641,6 +1641,10 @@
   "@errors.write.archiveEntryNameRefused.message.tooDeep": {
     "sourceHash": "1bf6d16"
   },
+  "errors.write.archiveEntryNameRefused.message.tooLong": "{entry} 的路徑太長，超過了 zip 能容納的長度。",
+  "@errors.write.archiveEntryNameRefused.message.tooLong": {
+    "sourceHash": "597db27"
+  },
   "errors.write.archiveEntryNameRefused.message.empty": "{entry} 的名稱在 zip 裡會變成空的，所以開啟這個 zip 時，這個項目會被隱藏。",
   "@errors.write.archiveEntryNameRefused.message.empty": {
     "sourceHash": "01e89c2"

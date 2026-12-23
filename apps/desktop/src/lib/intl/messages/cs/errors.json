@@ -1641,6 +1641,10 @@
   "@errors.write.archiveEntryNameRefused.message.tooDeep": {
     "sourceHash": "1bf6d16"
   },
+  "errors.write.archiveEntryNameRefused.message.tooLong": "Položka {entry} má delší cestu, než jakou zip dokáže pojmout.",
+  "@errors.write.archiveEntryNameRefused.message.tooLong": {
+    "sourceHash": "597db27"
+  },
   "errors.write.archiveEntryNameRefused.message.empty": "Položka {entry} má název, ze kterého uvnitř zipu nic nezbude, takže by se při otevření zipu skryla.",
   "@errors.write.archiveEntryNameRefused.message.empty": {
     "sourceHash": "01e89c2"

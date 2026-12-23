@@ -804,9 +804,12 @@ fn plan_of(names: &[&str]) -> FreshPlan {
 fn every_reader_quarantine_reason_is_refused_from_the_plan() {
     // Past the reader's 256-component limit (`MAX_COMPONENT_DEPTH`).
     let deep = vec!["d"; 300].join("/");
+    // Past its 64 KiB path limit, and past what a zip's name field holds.
+    let long = vec!["n".repeat(255); 300].join("/");
     for (name, reason) in [
         ("x/..\\y.txt", ArchiveNameRefusal::ParentTraversal),
         (deep.as_str(), ArchiveNameRefusal::TooDeep),
+        (long.as_str(), ArchiveNameRefusal::TooLong),
         ("\\.\\", ArchiveNameRefusal::Empty),
     ] {
         assert!(

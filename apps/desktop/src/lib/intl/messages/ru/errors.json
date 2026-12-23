@@ -1641,6 +1641,10 @@
   "@errors.write.archiveEntryNameRefused.message.tooDeep": {
     "sourceHash": "1bf6d16"
   },
+  "errors.write.archiveEntryNameRefused.message.tooLong": "Путь к объекту {entry} длиннее, чем может хранить zip.",
+  "@errors.write.archiveEntryNameRefused.message.tooLong": {
+    "sourceHash": "597db27"
+  },
   "errors.write.archiveEntryNameRefused.message.empty": "Имя объекта {entry} превращается в пустое имя внутри zip, поэтому при открытии zip объект будет скрыт.",
   "@errors.write.archiveEntryNameRefused.message.empty": {
     "sourceHash": "01e89c2"

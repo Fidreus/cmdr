@@ -1641,6 +1641,10 @@
   "@errors.write.archiveEntryNameRefused.message.tooDeep": {
     "sourceHash": "1bf6d16"
   },
+  "errors.write.archiveEntryNameRefused.message.tooLong": "{entry} có đường dẫn dài hơn mức một tệp zip chứa được.",
+  "@errors.write.archiveEntryNameRefused.message.tooLong": {
+    "sourceHash": "597db27"
+  },
   "errors.write.archiveEntryNameRefused.message.empty": "{entry} có tên trở thành rỗng bên trong tệp zip, nên khi mở tệp zip, mục này sẽ bị ẩn.",
   "@errors.write.archiveEntryNameRefused.message.empty": {
     "sourceHash": "01e89c2"

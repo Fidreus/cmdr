@@ -128,6 +128,7 @@ pub(super) fn check_entry_names(plan: &FreshPlan) -> Result<(), WriteOperationEr
                     reason: match reason {
                         QuarantineReason::ParentTraversal => ArchiveNameRefusal::ParentTraversal,
                         QuarantineReason::TooDeep => ArchiveNameRefusal::TooDeep,
+                        QuarantineReason::TooLong => ArchiveNameRefusal::TooLong,
                         QuarantineReason::Empty => ArchiveNameRefusal::Empty,
                     },
                 });

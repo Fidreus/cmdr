@@ -421,8 +421,8 @@ ignored, delete-failure doesn't fail the edit, a recorded year-old temp spared).
   planned tree (`ExpectedIndex`): each planned name run through the reader's own `sanitize_entry_name`, plus the
   ancestor directories the reader synthesizes, with nothing quarantined. A raw count comparison misfired because the
   reader treats `\` as a separator, so a macOS file named `a\b.txt` reads back as `a/` + `b.txt`. A name the reader
-  would quarantine (a macOS `..\notes.txt` reads as `../notes.txt`, past 256 components, or nothing at all) is refused
-  from the PLAN instead, by `fresh_validate::check_entry_names` before the producer spawns, as a typed
+  would quarantine (a macOS `..\notes.txt` reads as `../notes.txt`, past 256 components, past 64 KiB, or nothing at all)
+  is refused from the PLAN instead, by `fresh_validate::check_entry_names` before the producer spawns, as a typed
   `ArchiveEntryNameRefused` naming the entry: otherwise the whole compress and upload ran only for the stage check to
   reject it without saying which file. The same pass refuses two entries that read back as ONE path, a file `a\b.txt`
   beside a real `a/b.txt` or a file `a` beside `a\b.txt` (which needs `a` as a folder), as `ArchiveEntryNamesCollide`:

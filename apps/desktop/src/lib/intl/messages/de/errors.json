@@ -1641,6 +1641,10 @@
   "@errors.write.archiveEntryNameRefused.message.tooDeep": {
     "sourceHash": "1bf6d16"
   },
+  "errors.write.archiveEntryNameRefused.message.tooLong": "{entry} hat einen längeren Pfad, als ein Zip fassen kann.",
+  "@errors.write.archiveEntryNameRefused.message.tooLong": {
+    "sourceHash": "597db27"
+  },
   "errors.write.archiveEntryNameRefused.message.empty": "{entry} hat einen Namen, von dem in einem Zip nichts übrig bleibt. Beim Öffnen des Zips wäre das Objekt deshalb ausgeblendet.",
   "@errors.write.archiveEntryNameRefused.message.empty": {
     "sourceHash": "01e89c2"

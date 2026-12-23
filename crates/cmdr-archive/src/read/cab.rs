@@ -96,11 +96,11 @@ impl CabLayout {
 /// The cabinet entry store: each file's read handle by its sanitized inner path.
 pub(super) struct CabStore {
     layout: CabLayout,
-    members: HashMap<String, CabMember>,
+    members: HashMap<Arc<str>, CabMember>,
 }
 
 impl CabStore {
-    pub(super) fn new(layout: CabLayout, members: HashMap<String, CabMember>) -> Self {
+    pub(super) fn new(layout: CabLayout, members: HashMap<Arc<str>, CabMember>) -> Self {
         Self { layout, members }
     }
 
@@ -151,7 +151,7 @@ impl CabStore {
     pub(super) fn subtree_job(&self, wanted: HashMap<String, SubtreeMember>) -> SubtreeJob {
         let members = wanted
             .into_iter()
-            .filter_map(|(path, member)| Some((member, *self.members.get(&path)?)))
+            .filter_map(|(path, member)| Some((member, *self.members.get(path.as_str())?)))
             .collect();
         SubtreeJob {
             layout: self.layout.clone(),

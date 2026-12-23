@@ -19,9 +19,10 @@
 
 use std::collections::HashMap;
 use std::ffi::OsString;
-use std::io::Read;
+use std::io::{self, Read};
 use std::ops::ControlFlow;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use cmdr_fs::metadata::Xattr;
 use cmdr_fs::rt::Runtime;
@@ -30,8 +31,9 @@ use super::damage::{InputFaults, Tapped};
 use super::error::ArchiveError;
 use super::extract::{Delivery, SubtreeMember, SubtreeTx};
 use super::format::{TarCodec, open_tar_decoder};
+use super::name::MAX_ENTRY_PATH_BYTES;
 use super::name_encoding::ByteEncoding;
-use super::raw::{MAX_TREE_NODES, RawEntry};
+use super::raw::{MAX_PATH_BYTES, MAX_TREE_NODES, PathBudget, RawEntry};
 use super::reader::{ArchiveEntryReader, ChunkTx, discard, pump_chunks, pump_read};
 use super::source::{ArchiveByteSource, SourceRangeReader, SourceReader};
 use crate::apple_double;
@@ -49,11 +51,11 @@ pub(super) struct TarMember {
 /// The tar entry store: the outer codec plus each file's read handle.
 pub(super) struct TarStore {
     codec: TarCodec,
-    members: HashMap<String, TarMember>,
+    members: HashMap<Arc<str>, TarMember>,
 }
 
 impl TarStore {
-    pub(super) fn new(codec: TarCodec, members: HashMap<String, TarMember>) -> Self {
+    pub(super) fn new(codec: TarCodec, members: HashMap<Arc<str>, TarMember>) -> Self {
         Self { codec, members }
     }
 
@@ -76,7 +78,7 @@ impl TarStore {
         let codec = self.codec;
         let by_offset: Result<HashMap<u64, SubtreeMember>, ArchiveError> = wanted
             .into_iter()
-            .map(|(path, member)| match self.members.get(&path) {
+            .map(|(path, member)| match self.members.get(path.as_str()) {
                 Some(handle) => Ok((handle.data_offset, member)),
                 None => Err(ArchiveError::NotFound(path)),
             })
@@ -123,24 +125,26 @@ impl TarStore {
 
 /// Parses a tar (decompressing the outer codec on the fly) into the
 /// format-neutral entry list. ONE forward scan: read each header, record the
-/// member, skip its data. Bounded memory — data is never buffered, only headers.
+/// member, skip its data. Bounded memory — data is never buffered, only headers
+/// and metadata records, each through a limit ([`MAX_MEMBER_METADATA_BYTES`]).
 pub(super) fn parse(
     source: Arc<dyn ArchiveByteSource>,
     codec: TarCodec,
 ) -> Result<Vec<(RawEntry, TarMember)>, ArchiveError> {
-    let (mut archive, faults) = open_archive(source, codec)?;
+    let (mut archive, input) = open_archive(source, codec)?;
     let mut out: Vec<(RawEntry, TarMember)> = Vec::new();
+    let mut paths = PathBudget::new(MAX_PATH_BYTES);
     let mut undecoded: Vec<UndecodedName> = Vec::new();
 
-    for entry in archive.entries().map_err(|err| faults.classify(err))? {
-        let mut entry = entry.map_err(|err| faults.classify(err))?;
-        let xattrs = pax_xattrs(&mut entry);
-        let header = entry.header();
-        let entry_type = header.entry_type();
+    let mut entries = archive.entries().map_err(|err| input.faults.classify(err))?;
+    while let Some(entry) = input.next_member(&mut entries) {
+        let mut entry = entry?;
+        let entry_type = entry.header().entry_type();
 
         // pax/GNU extension headers are metadata the `tar` crate folds into the
         // real entry; if one leaks through as its own entry type, skip it (it has
-        // no browsable content).
+        // no browsable content). ❗ Before `pax_xattrs`, which would read such an
+        // entry whole, whatever size it claims.
         if entry_type.is_pax_global_extensions()
             || entry_type.is_pax_local_extensions()
             || entry_type.is_gnu_longname()
@@ -149,17 +153,28 @@ pub(super) fn parse(
             continue;
         }
 
+        let xattrs = pax_xattrs(&mut entry);
+        let header = entry.header();
+
         // The stand-in for a name that isn't UTF-8 keeps every ASCII byte in
         // place, which is all the trailing `/` and `._` checks below look at;
         // `decode_names` replaces it once the scan has seen every name.
-        let name = String::from_utf8(entry.path_bytes().into_owned()).unwrap_or_else(|err| {
-            let stand_in = String::from_utf8_lossy(err.as_bytes()).into_owned();
-            undecoded.push(UndecodedName {
-                entry: out.len(),
-                bytes: err.into_bytes(),
-            });
-            stand_in
-        });
+        let path = entry.path_bytes();
+        let name = if path.len() > MAX_ENTRY_PATH_BYTES {
+            // The sanitizer quarantines it by its length: hold enough to be too
+            // long, not the whole name, and leave it out of the encoding's vote.
+            String::from_utf8_lossy(&path[..=MAX_ENTRY_PATH_BYTES]).into_owned()
+        } else {
+            String::from_utf8(path.into_owned()).unwrap_or_else(|err| {
+                let stand_in = String::from_utf8_lossy(err.as_bytes()).into_owned();
+                undecoded.push(UndecodedName {
+                    entry: out.len(),
+                    bytes: err.into_bytes(),
+                });
+                stand_in
+            })
+        };
+        paths.take(name.len())?;
         let is_symlink = entry_type.is_symlink();
         // A directory is signalled by the type flag or a trailing slash. A
         // symlink is never a dir. Everything else (regular, hardlink, device,
@@ -302,30 +317,125 @@ fn for_each_member(
     codec: TarCodec,
     mut visit: impl FnMut(&mut tar::Entry<'_, TarInput>) -> ControlFlow<()>,
 ) -> Result<ControlFlow<()>, ArchiveError> {
-    let (mut archive, faults) = open_archive(source, codec)?;
-    for entry in archive.entries().map_err(|err| faults.classify(err))? {
-        if visit(&mut entry.map_err(|err| faults.classify(err))?).is_break() {
+    let (mut archive, input) = open_archive(source, codec)?;
+    let mut entries = archive.entries().map_err(|err| input.faults.classify(err))?;
+    while let Some(entry) = input.next_member(&mut entries) {
+        if visit(&mut entry?).is_break() {
             return Ok(ControlFlow::Break(()));
         }
     }
     Ok(ControlFlow::Continue(()))
 }
 
-/// The `tar` parser's input: the decoded stream, tapped.
-type TarInput = Tapped<Box<dyn Read + Send>>;
+/// The most a tar may put between one member's data and the next's: the headers,
+/// long-name, long-link, and pax records of one member, which the `tar` crate
+/// reads whole before it hands the member over. Past it the read stops there and
+/// the archive is `TooLarge`.
+///
+/// 48 MiB fits the largest xattr we carry (`apple_double::MAX_SIDECAR_BYTES`, 16
+/// MiB) as bsdtar writes it, raw and again in base64 (38 MiB). Names need a
+/// thousandth of that.
+const MAX_MEMBER_METADATA_BYTES: u64 = 48 * 1024 * 1024;
 
-/// The `tar` parser over `source`'s decoded stream, and its input's faults: a
+/// What the `tar` parser may still read of its input. Each member handed over
+/// grants its data plus [`MAX_MEMBER_METADATA_BYTES`] for whatever describes the
+/// next one, so metadata is what the limit catches, however long the data is.
+#[derive(Clone)]
+struct Allowance(Arc<AtomicU64>);
+
+impl Allowance {
+    fn grant(&self, data: u64) {
+        self.0
+            .store(data.saturating_add(MAX_MEMBER_METADATA_BYTES), Ordering::Relaxed);
+    }
+}
+
+/// The `tar` parser's input: the decoded stream, tapped, read within its
+/// [`Allowance`].
+struct TarInput {
+    decoded: Tapped<Box<dyn Read + Send>>,
+    allowance: Allowance,
+}
+
+impl Read for TarInput {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let left = self.allowance.0.load(Ordering::Relaxed);
+        if left == 0 && !buf.is_empty() {
+            // `OutOfMemory` is what `ArchiveError` types as `TooLarge`.
+            return Err(io::Error::new(
+                io::ErrorKind::OutOfMemory,
+                format!("a tar member's metadata exceeds the {MAX_MEMBER_METADATA_BYTES}-byte limit"),
+            ));
+        }
+        let within = buf.len().min(usize::try_from(left).unwrap_or(usize::MAX));
+        let read = self.decoded.read(&mut buf[..within])?;
+        self.allowance.0.store(left - read as u64, Ordering::Relaxed);
+        Ok(read)
+    }
+}
+
+/// The parser's side of its input: the faults it met, and its allowance.
+struct InputState {
+    faults: InputFaults,
+    allowance: Allowance,
+}
+
+impl InputState {
+    /// The next member, its error classified and its data granted. ❗ Every walk
+    /// goes through here: a member taken straight off `entries` grants nothing,
+    /// so the walk would stop inside its data.
+    fn next_member<'a>(
+        &self,
+        entries: &mut tar::Entries<'a, TarInput>,
+    ) -> Option<Result<tar::Entry<'a, TarInput>, ArchiveError>> {
+        let mut entry = match entries.next()? {
+            Ok(entry) => entry,
+            Err(err) => return Some(Err(self.faults.classify(err).into())),
+        };
+        self.allowance.grant(stored_len(&mut entry));
+        Some(Ok(entry))
+    }
+}
+
+/// The bytes `entry`'s data takes in the stream, padding included. A GNU sparse
+/// member's `size` is its unpacked one, holes and all, so its stored size comes
+/// from where the `tar` crate takes it: the pax `size` record, else the header.
+fn stored_len(entry: &mut tar::Entry<'_, TarInput>) -> u64 {
+    let size = if entry.header().entry_type().is_gnu_sparse() {
+        pax_size(entry).unwrap_or_else(|| entry.header().entry_size().unwrap_or(0))
+    } else {
+        entry.size()
+    };
+    size.checked_next_multiple_of(512).unwrap_or(u64::MAX)
+}
+
+/// The first pax `size` record's value, when it has a valid one.
+fn pax_size(entry: &mut tar::Entry<'_, TarInput>) -> Option<u64> {
+    let records = entry.pax_extensions().ok()??;
+    let record = records
+        .map_while(Result::ok)
+        .find(|record| record.key() == Ok("size"))?;
+    record.value().ok()?.parse().ok()
+}
+
+/// The `tar` parser over `source`'s decoded stream, and its input's state: a
 /// header or skip failure (`tar` says "unexpected EOF during skip" as `Other`)
 /// on bytes that arrived fine is damage, so the parser's errors pass
-/// [`InputFaults::classify`] (`super::damage`). Entry reads need no classifying:
-/// they only pass the input's own errors up.
+/// [`InputFaults::classify`] (`super::damage`), and [`InputState::next_member`]
+/// keeps each member's metadata within the [`Allowance`]. Entry reads need no
+/// classifying: they only pass the input's own errors up.
 fn open_archive(
     source: Arc<dyn ArchiveByteSource>,
     codec: TarCodec,
-) -> Result<(tar::Archive<TarInput>, InputFaults), ArchiveError> {
+) -> Result<(tar::Archive<TarInput>, InputState), ArchiveError> {
     let decoded = open_tar_decoder(codec, Box::new(SourceReader::new(source)))?;
     let faults = InputFaults::default();
-    Ok((tar::Archive::new(faults.tap(decoded)), faults))
+    let allowance = Allowance(Arc::new(AtomicU64::new(MAX_MEMBER_METADATA_BYTES)));
+    let input = TarInput {
+        decoded: faults.tap(decoded),
+        allowance: allowance.clone(),
+    };
+    Ok((tar::Archive::new(input), InputState { faults, allowance }))
 }
 
 /// Reads a member nobody wants through the decoder ourselves, so the consumer

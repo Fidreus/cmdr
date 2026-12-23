@@ -2254,6 +2254,7 @@ export type MessageKey =
   | 'errors.write.archiveEntryNameRefused.message.empty'
   | 'errors.write.archiveEntryNameRefused.message.parentTraversal'
   | 'errors.write.archiveEntryNameRefused.message.tooDeep'
+  | 'errors.write.archiveEntryNameRefused.message.tooLong'
   | 'errors.write.archiveEntryNameRefused.suggestion'
   | 'errors.write.archiveEntryNameRefused.title'
   | 'errors.write.archiveEntryNamesCollide.message'

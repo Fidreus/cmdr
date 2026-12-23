@@ -9134,6 +9134,8 @@ export type ArchiveNameRefusal =
   | 'parentTraversal'
   // Deeper than the reader's component limit.
   | 'tooDeep'
+  // A longer path than the reader takes, which is also more than a zip can hold.
+  | 'tooLong'
   // Nothing left once separators and `.` components go.
   | 'empty'
 

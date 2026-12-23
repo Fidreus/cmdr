@@ -137,20 +137,51 @@ index uses it.
 
 ## Resource caps (memory-amplification defense)
 
-The synthetic tree materializes one node (with a path string) per ancestor prefix of every entry, so a small central
-directory can expand into a huge tree — a browse-time DoS. Two caps bound the tree on both axes, and a third bounds a
-decoder:
+The synthetic tree materializes one node (with a path string) per ancestor prefix of every entry, so a small archive can
+expand into a huge tree — a browse-time DoS. Four caps bound the tree, per entry and in total, others bound what a
+parser holds before there is a tree, and the rest bound decoders:
 
 - **Per-entry depth** (`name::MAX_COMPONENT_DEPTH`, 256): an entry named `a/a/…` with N components costs O(N) nodes
   whose path strings sum to O(N²) bytes; a `u16` name field allows N ≈ 32k (≈1 GB from one entry). Over-deep entries are
   **quarantined** at sanitize time (`QuarantineReason::TooDeep`), before any tree building, so the archive stays
   browsable. 256 is an order of magnitude past any real archive's nesting.
+- **Per-entry path length** (`name::MAX_ENTRY_PATH_BYTES`, 64 KiB): each folder on the way stores its own path, so
+  length multiplies by depth. Only zip (`u16`), LZH (its header cap), cab (256 bytes), and gzip's FNAME bound a name
+  themselves; a tar's long-name records and a 7z header don't, and a RAR 5 header allows 2 MiB. A longer entry is
+  **quarantined** (`QuarantineReason::TooLong`), and only its first 64 KiB are held (`raw::held_name`). 64 KiB takes
+  every path a zip can hold and is 16 times Linux's `PATH_MAX`, so nothing it hides could be extracted at its own path.
 - **Total node count** (`raw::MAX_TREE_NODES`, 2,000,000): the many-entries backstop. Exceeding it fails the whole parse
   with `ArchiveError::TooLarge` rather than risking an OOM. Checked once per seed in `build_tree` (a seed adds at most
   `MAX_COMPONENT_DEPTH` nodes, so the overshoot is bounded). Well beyond real archives (Linux kernel ~90k files,
-  Chromium ~400k); per-node path length is separately bounded by the 64 KB name field, so worst-case memory is bounded
-  too. Tested via `build_tree`'s injectable cap (`tree_building_fails_when_node_count_exceeds_the_cap`) rather than a
-  multi-million-node fixture.
+  Chromium ~400k). Tested via `build_tree`'s injectable cap (`tree_building_fails_when_node_count_exceeds_the_cap`)
+  rather than a multi-million-node fixture.
+- **Total path bytes** (`raw::MAX_PATH_BYTES`, 256 MiB): fails the parse `TooLarge`, like the node count. It counts
+  twice over, each time against the whole budget (`raw::PathBudget`): the names a parser collects (tar, 7z, and RAR as
+  they go, every format in `build_index`), and the tree's paths, folders included. The per-entry caps don't replace it:
+  entries that each fit still add up. At the node cap it leaves 134 bytes a path, so an ordinary archive meets the node
+  cap first.
+
+**A path is one shared string.** `Tree` keys its nodes, its child lists, and the format's handle map with one
+`Arc<str>`, and `ArchiveNode` (which owns its `name` and `path`) is built when a caller asks, so a node's path costs one
+copy. Each folder still stores its full path; sharing the parts between a folder and its children would take parent
+links in place of path keys.
+
+**What a parser holds before the tree exists** has caps of its own, checked before the memory is spent:
+
+- **A tar member's metadata** (`tar::MAX_MEMBER_METADATA_BYTES`, 48 MiB): the `tar` crate reads long-name, long-link,
+  and pax records whole before it hands over the member they describe, with no limit (0.4.47, read 2026-12-23). So its
+  input is read through an `Allowance`: each member handed over (`InputState::next_member`, ❌ the only way to walk one)
+  grants its stored data plus the 48 MiB, and a read past that fails `TooLarge`. The number is what xattrs need: the
+  largest we carry (16 MiB) raw plus bsdtar's base64 copy is 38 MiB. A record that comes back as an entry of its own (a
+  global pax header) is skipped before `pax_xattrs`, which would read it whole.
+- **A 7z's header** (`sevenz::HEADER_MEMORY_LIMIT_KIB`, 512 MiB, about a million files with 125-byte paths): the header
+  is usually compressed, so its names have no bound in the file's size. `sevenz-rust2` charges the header and everything
+  parsed from it before allocating. Only `parse` passes it: the crate applies the same number to content dictionaries.
+- Every other format's names sit uncompressed in the file, so they can't outgrow it.
+
+`name_memory_test.rs` measures all of this with a counting allocator (`cmdr_fs::testing::alloc_count::heap_during`): one
+over-long path held 49 MB before these caps and under 0.3 MB with them, and a long one under the cap 29 MB before paths
+were shared and 7.4 MB since (2026-12-23).
 
 Two more bound AppleDouble metadata (§ "AppleDouble sidecars"): **one sidecar** (`apple_double::MAX_SIDECAR_BYTES`, 16
 MiB, room for a resource fork) is checked against the claimed size AND the decoder's actual output, since a zip entry
@@ -166,8 +197,9 @@ same cap through the vendored `rc-zip` (`rc_zip::fsm::XZ_MEMORY_LIMIT_KIB`, asse
 constant's doc carries why 256 MiB (4× the largest preset). **A zip's PPMd model** (method 98) needs no cap of ours: its
 8-bit header field tops out at 256 MiB, the xz dictionary's cap, and `7z -mmem=256m` writes exactly that, so a lower cap
 would refuse real archives. `ppmd-rust` allocates and zeroes the model up front, so a tiny entry can cost that much
-while it's read; a refused allocation is `OutOfMemory` and so `TooLarge` too. 7z has no equivalent knob: `sevenz-rust2`
-hardcodes an unlimited decoder memory limit (verified on 0.23.0, 2026-10-05).
+while it's read; a refused allocation is `OutOfMemory` and so `TooLarge` too. A 7z's content decoders run without a
+limit: `sevenz-rust2` takes one (`new_with_memory_limit`, 0.28.0), and nobody has picked a number that spares the big
+dictionaries real archives name.
 
 Every other stream codec's working memory is bounded by its format or its decoder, whatever the header claims (verified
 by reading each decoder's source, 2026-11-28): zstd's window caps at `ruzstd`'s default 128 MiB (`zstd -d`'s own default
@@ -394,14 +426,15 @@ exhaustive `ArchiveFormat` and `EntryStore` matches, but not the LISTS a new var
 target's `FORMATS` (append only, `fuzz/DETAILS.md`), `every_label_round_trips_through_format_for_name`, and the FE
 suffix arrays in `archive-paths.ts` (a parity test catches those).
 
-**Layering: nothing points back at `index`.** `raw.rs` is the leaf parser contract (`RawEntry`, `MAX_TREE_NODES`) that
-the parsers and the index share. `EntryStore` (in `index.rs`) is the ONLY per-format dispatcher: it opens an entry
-reader and, in `spawn_subtree_extract`, picks the one-pass producer, so `extract.rs` stays a format-free channel plus
-consumer. `sidecars.rs` never sees the store: `ArchiveIndex::read_sidecar` checks the claimed size
-(`LazySidecar::claimed_size_fits`), opens the entry, and hands the reader to `LazySidecar::read_capped`, which bounds
-the decoder's actual output. So `index → {raw, sidecars, extract, zip, tar, sevenz, compressed, lha, cab, rar}`, each
-parser → `{raw, extract}`, and `sidecars → raw`. Why: `index.rs` used to be the vocabulary floor AND the dispatcher, so
-these five modules sat in one `module-cycles` tangle (#421). A parser or `sidecars` importing from `index` re-welds it.
+**Layering: nothing points back at `index`.** `raw.rs` is the parser contract (`RawEntry`, the tree's caps) that the
+parsers and the index share; it builds only on `name.rs` and `error.rs`. `EntryStore` (in `index.rs`) is the ONLY
+per-format dispatcher: it opens an entry reader and, in `spawn_subtree_extract`, picks the one-pass producer, so
+`extract.rs` stays a format-free channel plus consumer. `sidecars.rs` never sees the store: `ArchiveIndex::read_sidecar`
+checks the claimed size (`LazySidecar::claimed_size_fits`), opens the entry, and hands the reader to
+`LazySidecar::read_capped`, which bounds the decoder's actual output. So
+`index → {raw, sidecars, extract, zip, tar, sevenz, compressed, lha, cab, rar}`, each parser → `{raw, extract}`, and
+`sidecars → raw`. Why: `index.rs` used to be the vocabulary floor AND the dispatcher, so these five modules sat in one
+`module-cycles` tangle (#421). A parser or `sidecars` importing from `index` re-welds it.
 
 **Format detection (`format.rs`).** `format_for_name` is the single source of truth (both
 `has_supported_archive_extension` and the FE mirror defer to it), except for a suffix the person ADDED in Settings,

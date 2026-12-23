@@ -1,10 +1,13 @@
 //! The parser contract: what every format's `parse` (in [`super::zip`] /
 //! [`super::tar`] / [`super::sevenz`]) hands the shared tree builder in
-//! [`super::index`], and the entry-count cap a forward-scanning parser enforces
-//! before the tree ever sees its output. A leaf: the parsers and the index both
-//! build on it, and it builds on neither.
+//! [`super::index`], and the entry-count and path-byte caps a forward-scanning
+//! parser enforces before the tree ever sees its output. The parsers and the
+//! index both build on it, and it builds on neither.
 
 use cmdr_fs::metadata::Xattr;
+
+use super::error::ArchiveError;
+use super::name::MAX_ENTRY_PATH_BYTES;
 
 /// Maximum number of nodes (files plus synthesized directories) in one archive's
 /// tree. The backstop against the many-entries axis of memory amplification: the
@@ -15,10 +18,58 @@ use cmdr_fs::metadata::Xattr;
 ///
 /// 2,000,000 is well beyond real archives (the Linux kernel source is ~90k
 /// files, a Chromium checkout ~400k), so a legitimate archive never trips it; it
-/// only fires on a hostile blow-up. It bounds node *count*; per-node path length
-/// is separately bounded by the zip name field (`u16`, 64 KB), so worst-case
-/// tree memory is bounded too.
+/// only fires on a hostile blow-up. It bounds node *count*; what the nodes' paths
+/// take is [`MAX_PATH_BYTES`]'s to bound.
 pub(super) const MAX_TREE_NODES: usize = 2_000_000;
+
+/// The most bytes of paths one archive may hold: its entries' names as a parser
+/// collects them, and separately its tree's paths, where every folder on the way
+/// to an entry has one of its own. Past it the parse fails `TooLarge`, like
+/// [`MAX_TREE_NODES`]. No format bounds this itself: a tar's or 7z's names are
+/// compressed, and even a zip's 64 KB names multiply by the folders in them.
+///
+/// 256 MiB is 134 bytes for each of the 2,000,000 nodes that cap allows, so an
+/// archive of ordinary paths meets that one first (a Chromium checkout's paths
+/// sum to some 30 MB).
+pub(super) const MAX_PATH_BYTES: usize = 256 * 1024 * 1024;
+
+/// Counts path bytes against [`MAX_PATH_BYTES`].
+pub(super) struct PathBudget {
+    max: usize,
+    used: usize,
+}
+
+impl PathBudget {
+    /// A budget of `max` bytes: [`MAX_PATH_BYTES`], or a test's smaller one.
+    pub(super) fn new(max: usize) -> Self {
+        Self { max, used: 0 }
+    }
+
+    /// Takes `bytes`, or `TooLarge` once more than the budget is taken.
+    pub(super) fn take(&mut self, bytes: usize) -> Result<(), ArchiveError> {
+        self.used = self.used.saturating_add(bytes);
+        if self.used > self.max {
+            return Err(ArchiveError::TooLarge(format!(
+                "its paths exceed the {}-byte limit",
+                self.max
+            )));
+        }
+        Ok(())
+    }
+}
+
+/// `name`, cut right after [`MAX_ENTRY_PATH_BYTES`] when it's longer: still too
+/// long, so the sanitizer quarantines it all the same, and the rest isn't held.
+pub(super) fn held_name(name: &str) -> &str {
+    if name.len() <= MAX_ENTRY_PATH_BYTES {
+        return name;
+    }
+    let mut end = MAX_ENTRY_PATH_BYTES + 1;
+    while !name.is_char_boundary(end) {
+        end += 1;
+    }
+    &name[..end]
+}
 
 /// A format-neutral parsed entry: the fields every format's parser produces for
 /// the shared tree builder. The per-format read handle (`H` in
