@@ -15,6 +15,7 @@ use cmdr_fs::disk as fs;
 use cmdr_operation_log::types::NotRollbackableReason;
 
 use super::super::super::named_destination::Landings;
+use super::super::super::recovered_name::take_kept_originals;
 use super::super::source_sweep::LandedOriginal;
 use crate::cancellable::remove_staging_tree_in_background;
 use crate::event_sinks::OperationEventSink;
@@ -190,6 +191,13 @@ impl StagedMove<'_> {
             }
         };
 
+        // A cancel says where an original it set aside had to stay. ❗ Taken before the event is made:
+        // that wraps what's left around the error, and the cancel would end as a failure.
+        let kept = if matches!(error, WriteOperationError::Cancelled { .. }) {
+            take_kept_originals(self.state)
+        } else {
+            Vec::new()
+        };
         let event = transfer_stop_event(self.operation_id, WriteOperationType::Move, self.state, error, None);
         let error = event.error.clone();
         if matches!(error, WriteOperationError::Cancelled { .. }) {
@@ -197,7 +205,7 @@ impl StagedMove<'_> {
                 operation_id: self.operation_id.to_string(),
                 operation_type: WriteOperationType::Move,
                 files_processed: landed_files,
-                rollback: self.account(reached),
+                rollback: self.account(reached).with_recovered(kept),
             });
         } else {
             self.events.emit_error(event);

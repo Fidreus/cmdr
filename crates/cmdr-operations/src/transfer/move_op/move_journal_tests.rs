@@ -26,8 +26,8 @@ use crate::rollback::Reversal;
 use crate::state::WriteOperationState;
 use crate::testing::{TestOperationLog, TestOperations};
 use crate::types::{
-    ConflictResolution, StartAnswers, WriteOperationConfig, WriteOperationError, WriteOperationType,
-    WriteSourceItemDoneEvent,
+    ConflictResolution, KeptAsideReason, RecoveredOriginal, StartAnswers, WriteOperationConfig, WriteOperationError,
+    WriteOperationType, WriteSourceItemDoneEvent,
 };
 use crate::{journal, journal_search};
 use cmdr_fs::ignore_poison::IgnorePoison;
@@ -926,6 +926,40 @@ fn a_cross_fs_move_stopped_while_it_lands_keeps_only_the_rows_of_what_landed() {
     let landed: Vec<Option<String>> = fixture.items().into_iter().map(|item| item.dest_path).collect();
     assert_eq!(landed, [Some(app_text(&fixture.path("dst/a.txt")))]);
     assert_eq!(fixture.op_row().items_done, 1);
+}
+
+/// A cancel stays a cancel when an original the move set aside couldn't take its name back: the
+/// cancel says where it is, since a pane hides an aside.
+#[test]
+fn a_cancelled_cross_fs_move_names_an_original_it_had_to_keep_aside() {
+    let fixture = MoveLoop::new("op-stop-kept-aside");
+    let sources = [fixture.write("src/a.txt", b"a"), fixture.write("src/b.txt", b"b")];
+    let theirs = fixture.write("dst/b.txt", b"the user's own");
+    let state = fixture.state();
+    let _registered = fixture.engine.register_state(&fixture.op_id, Arc::clone(&state));
+    let kept = RecoveredOriginal::new(
+        &theirs,
+        &fixture.path("dst/b (recovered).txt"),
+        KeptAsideReason::FolderTookName,
+    );
+    state.kept_originals.lock_ignore_poison().push(kept.clone());
+    let events = CancelsAtTheClash {
+        inner: CollectorEventSink::new(),
+        engine: &fixture.engine,
+    };
+
+    let result = fixture.move_cross_fs_on(&state, &events, &sources, &fixture.path("dst"));
+
+    assert!(
+        matches!(result, Err(WriteOperationError::Cancelled { .. })),
+        "{result:?}"
+    );
+    assert!(
+        events.inner.errors.lock_ignore_poison().is_empty(),
+        "a cancel is no error"
+    );
+    let cancelled = events.inner.cancelled.lock_ignore_poison();
+    assert_eq!(cancelled[0].rollback.recovered, [kept]);
 }
 
 /// Presses Cancel at the clash prompt.
