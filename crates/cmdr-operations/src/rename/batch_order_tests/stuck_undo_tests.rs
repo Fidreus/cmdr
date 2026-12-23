@@ -106,7 +106,7 @@ async fn an_undo_stopped_inside_a_cycle_leaves_every_item_findable() {
             }
         }));
         let ran = run(Arc::clone(&drive) as Arc<dyn Volume>, batch.renames).await;
-        *stop.lock_ignore_poison() = Some((*ran.engine).clone());
+        *stop.lock_ignore_poison() = Some((**ran.engine).clone());
         drive.hold_for_good(refused);
 
         ran.undo_what_goes().await;
@@ -214,7 +214,7 @@ crate::forward_volume_methods!(impl Volume for DyingDrive, inner => every_other_
 async fn undoes_what_died(batches: &'static [Batch], made: bool) {
     let mut cells = tokio::task::JoinSet::new();
     for batch in batches {
-        for held in std::iter::once(None).chain((0..batch.after.len()).map(Some)) {
+        for held in std::iter::once(None).chain(files_after(batch).map(Some)) {
             cells.spawn(die_at_every_rename(batch, held, made));
         }
     }
@@ -229,6 +229,12 @@ async fn undoes_what_died(batches: &'static [Batch], made: bool) {
         deaths >= fewest,
         "too few deaths to prove much: {deaths}, expected {fewest} or more"
     );
+}
+
+/// Which of the names in `batch.after` are files: an edit holds only those.
+fn files_after(batch: &'static Batch) -> impl Iterator<Item = usize> {
+    let is_file = |entry: &str| batch.before.contains(&entry.split_once('=').expect("name=was").1);
+    (0..batch.after.len()).filter(move |index| is_file(batch.after[*index]))
 }
 
 /// The batches in which names only follow each other, before the ones that rotate.
@@ -289,8 +295,10 @@ async fn an_undo_of_a_cycle_that_died_after_a_rename_is_finished_by_the_next_one
 }
 
 /// Runs `batch`, then undoes it on a drive that dies at its first rename, on a fresh one that
-/// dies at its second, and so on, until an undo outlives its drive. How often it died.
+/// dies at its second, and so on, until an undo outlives its drive. How often it died. `held`:
+/// which of `batch.after`, a file, is edited in between.
 async fn die_at_every_rename(batch: &'static Batch, held: Option<usize>, made: bool) -> usize {
+    let desk = Desk::new();
     for at_rename in 1.. {
         let volume = seeded(Renames::InOneCall, batch.before).await;
         let before = holds(&volume).await;
@@ -299,15 +307,11 @@ async fn die_at_every_rename(batch: &'static Batch, held: Option<usize>, made: b
             left: std::sync::Mutex::default(),
             died: tokio::sync::Notify::new(),
         });
-        let ran = run(Arc::clone(&drive) as Arc<dyn Volume>, batch.renames).await;
+        let ran = desk.run(Arc::clone(&drive) as Arc<dyn Volume>, batch.renames).await;
         let landed = holds(&volume).await;
+        assert_eq!(landed, batch.after, "{}", batch.label);
         // Held by an edit: like a holder, it never goes back, but it costs no wait.
         let edited = held.map(|index| landed[index].split_once('=').expect("name=was").0);
-        let edited = match edited {
-            Some(name) if !volume.is_directory(&at(&format!("/d/{name}"))).await.expect("a kind") => Some(name),
-            Some(_) => return at_rename - 1,
-            None => None,
-        };
         let path = edited.map(|name| at(&format!("/d/{name}")));
         let was = match &path {
             Some(path) => volume.get_metadata(path).await.expect("a stat").modified_at,
@@ -375,6 +379,7 @@ async fn die_at_every_rename(batch: &'static Batch, held: Option<usize>, made: b
 /// or size to tell them apart by.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_deleted_item_keeps_none_of_the_others_from_going_home() {
+    let desk = Desk::new();
     for (before, renames) in [
         (&["a/", "b/"][..], &[("a", "b"), ("b", "a")][..]),
         (&["a/", "b/", "c/"], &[("a", "b"), ("b", "c"), ("c", "a")]),
@@ -384,7 +389,7 @@ async fn a_deleted_item_keeps_none_of_the_others_from_going_home() {
         for (own, now) in renames {
             let what = format!("{renames:?}, {own} deleted");
             let volume = seeded(Renames::InOneCall, before).await;
-            let ran = run(Arc::clone(&volume) as Arc<dyn Volume>, renames).await;
+            let ran = desk.run(Arc::clone(&volume) as Arc<dyn Volume>, renames).await;
             let gone = at(&format!("/d/{now}"));
             if volume.is_directory(&gone).await.expect("a kind") {
                 let inner = at(&format!("/d/{now}/was {own}"));
@@ -464,7 +469,7 @@ async fn a_stop_still_waits_out_whoever_briefly_holds_the_hidden_item() {
     }));
     let ran = run(Arc::clone(&drive) as Arc<dyn Volume>, &[("a", "b"), ("b", "a")]).await;
     let landed = holds(&volume).await;
-    *stop.lock_ignore_poison() = Some((*ran.engine).clone());
+    *stop.lock_ignore_poison() = Some((**ran.engine).clone());
     let (_, private) = hops_of(&ran).remove(0);
     drive.hold_for_good("/d/a");
     drive.hold_times(&private.wire(), 2);
@@ -492,7 +497,7 @@ async fn a_pause_never_keeps_an_item_hidden() {
         }
     }));
     let ran = run(Arc::clone(&drive) as Arc<dyn Volume>, &[("a", "b"), ("b", "a")]).await;
-    *undo.lock_ignore_poison() = Some((*ran.engine).clone());
+    *undo.lock_ignore_poison() = Some((**ran.engine).clone());
     drive.hold_times("/d/a", 1);
 
     // Nobody lets it go on: with the swap undone there's nothing left to park before.
@@ -536,12 +541,13 @@ async fn any_part_of_a_cycle_with_its_first_row_rolled_back_strands_no_item() {
 /// stays findable, no row is called done that isn't, and "Roll back the rest" brings all home.
 /// Every `parts`th choice, from `part`: all at once outlast the time limit on Windows.
 async fn roll_back_every_choice(batch: &'static Batch, part: u32, parts: usize) {
+    let desk = Desk::new();
     let hops = batch.renames.len() + 1;
     for chosen in (part..1u32 << hops).step_by(parts) {
         let what = format!("{}, rows {chosen:0hops$b}", batch.label);
         let volume = seeded(Renames::InOneCall, batch.before).await;
         let before = holds(&volume).await;
-        let ran = run(Arc::clone(&volume) as Arc<dyn Volume>, batch.renames).await;
+        let ran = desk.run(Arc::clone(&volume) as Arc<dyn Volume>, batch.renames).await;
         assert_eq!(hops_of(&ran).len(), hops);
         let writer = ran.log.writer();
         let conn = open_read_connection(ran.log.db()).expect("a read connection");
@@ -645,8 +651,8 @@ async fn a_swap_that_changes_case_too_is_undone_on_the_disk() {
     settled(&events).await;
     assert_eq!(held_on_disk(&dir), ["A=b", "B=a"]);
     let ran = Ran {
-        engine,
-        log,
+        engine: Arc::new(engine),
+        log: Arc::new(log),
         events,
         operation: started.operation.operation_id,
         swaps_left_out: 0,

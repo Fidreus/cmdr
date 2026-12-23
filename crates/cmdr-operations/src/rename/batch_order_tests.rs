@@ -105,34 +105,64 @@ async fn rows(volume: &dyn Volume, renames: &[(&str, &str)]) -> Vec<BulkRenameRo
     rows
 }
 
+/// An engine and the journal it writes, as the app has them for as long as it's open. A test that
+/// runs many rounds one after another runs them all on one: each journal is a few files to make,
+/// open, and delete, and dozens per test, in tests side by side, took minutes on a slow Windows
+/// disk. Rounds that run at the same time need one each, since a relaunch
+/// (`reconcile_rolling_back_on_open`) settles every undo in its journal.
+#[derive(Clone)]
+struct Desk {
+    engine: Arc<TestOperations>,
+    log: Arc<TestOperationLog>,
+}
+
+impl Desk {
+    fn new() -> Self {
+        let log = TestOperationLog::opened("batch-order");
+        Self {
+            engine: Arc::new(TestOperations::journaling_into(&log)),
+            log: Arc::new(log),
+        }
+    }
+
+    /// Runs `renames` (names in `/d`) over `drive`, rows read before it's registered.
+    async fn run(&self, drive: Arc<dyn Volume>, renames: &[(&str, &str)]) -> Ran {
+        let rows = rows(drive.as_ref(), renames).await;
+        self.engine.volumes().register(DRIVE, drive);
+        self.run_rows(DRIVE, rows).await
+    }
+
+    /// Runs `rows` over the drive registered as `volume_id`.
+    async fn run_rows(&self, volume_id: &str, rows: Vec<BulkRenameRow>) -> Ran {
+        let events = Arc::new(CollectorEventSink::new());
+        let started = self
+            .engine
+            .start_renames(events.clone(), volume_id.to_string(), rows, Initiator::User, None)
+            .await
+            .expect("the batch starts");
+        settled(&events).await;
+        Ran {
+            engine: Arc::clone(&self.engine),
+            log: Arc::clone(&self.log),
+            events,
+            operation: started.operation.operation_id,
+            swaps_left_out: started.swaps_left_out,
+        }
+    }
+}
+
 /// A batch that ran to its end, and the engine and journal to undo it with.
 struct Ran {
-    engine: TestOperations,
-    log: TestOperationLog,
+    engine: Arc<TestOperations>,
+    log: Arc<TestOperationLog>,
     events: Arc<CollectorEventSink>,
     operation: String,
     swaps_left_out: usize,
 }
 
-/// Runs `renames` (names in `/d`) over `drive`, rows read before it's registered.
+/// [`Desk::run`] on a desk of its own.
 async fn run(drive: Arc<dyn Volume>, renames: &[(&str, &str)]) -> Ran {
-    let rows = rows(drive.as_ref(), renames).await;
-    let log = TestOperationLog::opened("batch-order");
-    let engine = TestOperations::journaling_into(&log);
-    engine.volumes().register(DRIVE, drive);
-    let events = Arc::new(CollectorEventSink::new());
-    let started = engine
-        .start_renames(events.clone(), DRIVE.to_string(), rows, Initiator::User, None)
-        .await
-        .expect("the batch starts");
-    settled(&events).await;
-    Ran {
-        engine,
-        log,
-        events,
-        operation: started.operation.operation_id,
-        swaps_left_out: started.swaps_left_out,
-    }
+    Desk::new().run(drive, renames).await
 }
 
 async fn settled(events: &Arc<CollectorEventSink>) {
@@ -232,13 +262,14 @@ const BATCHES: &[Batch] = &[
 /// undo puts every name back.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn names_that_depend_on_each_other_land_and_undo_puts_each_one_back() {
+    let desk = Desk::new();
     for renames in [Renames::InOneCall, Renames::ByCopying] {
         for batch in BATCHES {
             let what = format!("{renames:?}: {}", batch.label);
             let volume = seeded(renames, batch.before).await;
             let before = holds(&volume).await;
 
-            let ran = run(Arc::clone(&volume) as Arc<dyn Volume>, batch.renames).await;
+            let ran = desk.run(Arc::clone(&volume) as Arc<dyn Volume>, batch.renames).await;
 
             assert!(ran.events.errors.lock_ignore_poison().is_empty(), "{what}");
             if renames == Renames::ByCopying && batch.swapped > 0 {
@@ -361,8 +392,8 @@ async fn a_chain_cancelled_partway_keeps_every_item_apart_and_undoes() {
         );
 
         let ran = Ran {
-            engine,
-            log,
+            engine: Arc::new(engine),
+            log: Arc::new(log),
             events,
             operation: started.operation.operation_id,
             swaps_left_out: 0,
@@ -391,6 +422,7 @@ async fn a_chain_cancelled_partway_keeps_every_item_apart_and_undoes() {
 /// engine once re-read those another way, took every item for changed, and renamed nothing.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn on_the_disk_names_that_depend_on_each_other_land_and_undo_puts_each_one_back() {
+    let desk = Desk::new();
     for (volume_id, batch) in ["root", "mounted-drive"]
         .into_iter()
         .flat_map(|id| BATCHES.iter().map(move |b| (id, b)))
@@ -418,26 +450,12 @@ async fn on_the_disk_names_that_depend_on_each_other_land_and_undo_puts_each_one
                 destination: app_path_of(&dir.join(to)),
             })
             .collect();
-        let log = TestOperationLog::opened("batch-order-disk");
-        let engine = TestOperations::journaling_into(&log);
-        engine
+        desk.engine
             .volumes()
             .register(volume_id, crate::host::testing::scratch_disk_root());
-        let events = Arc::new(CollectorEventSink::new());
-        let started = engine
-            .start_renames(events.clone(), volume_id.to_string(), rows, Initiator::User, None)
-            .await
-            .expect("the batch starts");
-        settled(&events).await;
+        let ran = desk.run_rows(volume_id, rows).await;
         assert_eq!(held_on_disk(&dir), batch.after, "{what}");
 
-        let ran = Ran {
-            engine,
-            log,
-            events,
-            operation: started.operation.operation_id,
-            swaps_left_out: started.swaps_left_out,
-        };
         assert_eq!(ran.undo().await, 0, "{what}: undo left something");
         assert_eq!(held_on_disk(&dir), before, "{what}: after undo");
     }
