@@ -883,6 +883,13 @@ looks the same for both. ❌ Don't infer it from `next` against the newest entry
 after any no-change release. `scripts/release.sh` runs `--promote <version>` as part of the version bump, so the normal
 path can't drift.
 
+## Setting link names
+
+`website-setting-links-fresh` (`IsFast`, an **error**) keeps `apps/website/src/lib/setting-links.generated.json`, the
+names the website's `/go/settings/` page shows, equal to the desktop settings registry. It shares `regenerateFile` with
+`analytics-settings-defaults`: outside `--ci` the rewrite stays in the tree, in `--ci` drift fails. It runs in the light
+lane because the edit that makes it stale is in `apps/desktop/`, which the website lane's filter doesn't watch.
+
 ## Resident doc budget
 
 `resident-doc-budget` (warn-only, `IsFast`) caps the unconditionally-resident agent-doc bundle: the repo-root
@@ -2914,6 +2921,7 @@ doubles as production code.
   generates Astro's gitignored `types.d.ts` and `website-eslint` depends on it: the type-aware rules read
   `astro:content` through it, and on an unsynced tree every blog-post field is `any`, so the `no-unsafe-*` rules bury
   the run in ~90 false positives. `website-eslint` refuses to run when the file is missing rather than report those.
+- **Website / settings**: setting-links-fresh (§ "Setting link names").
 - **Website / Docker**: docker-build (Slow checks only), docker-install-context (`--fast`, in the website lane: every
   file the image's `pnpm install` reads, the root manifests plus each `patchedDependencies` file, passes `.dockerignore`
   and is copied before `RUN pnpm install`, since pnpm refuses an install with a named patch missing even under a

@@ -1634,6 +1634,24 @@ var AllChecks = []CheckDefinition{
 		Inputs:      wholeRepoInputs, // the map's patterns name files anywhere in the repo
 		Run:         RunWebsiteTrustSources,
 	},
+	{
+		ID:          "website-setting-links-fresh",
+		Nickname:    "setting-links-fresh",
+		DisplayName: "setting link names match the registry",
+		App:         AppWebsite,
+		Tech:        "🚀 Astro",
+		IsFast:      true, // one short node script
+		Inputs: inputs([]string{
+			"apps/desktop/src/lib/settings/definitions/**",
+			"apps/desktop/src/lib/settings/settings-registry.ts",
+			"apps/desktop/src/lib/intl/messages/en/settings.json",
+			"apps/desktop/scripts/gen-setting-links*.ts",
+			"apps/desktop/scripts/gen-analytics-defaults-lib.ts",
+			"apps/desktop/package.json",
+			settingLinksFile,
+		}),
+		Run: RunWebsiteSettingLinksFresh,
+	},
 
 	// API server checks
 	{

@@ -191,6 +191,20 @@ Four things about it are load-bearing:
 
 The two locale generators emit `#[rustfmt::skip]`, so they own their layout and need no Rust toolchain.
 
+## Setting link names
+
+`gen-setting-links.ts` writes `apps/website/src/lib/setting-links.generated.json`: every setting with a row in the
+Settings window, by section, with its English label. The website's page for setting links shows them
+(`apps/website/DETAILS.md` § Links to a setting).
+
+- It parses the registry through the defaults manifest's helpers, for the same reason, and throws on an entry it can't
+  read, so a setting never drops off the page unnoticed.
+- "Has a row" means not `hidden`, and not behind a capability only debug builds have (`DEV_BUILD_CAPABILITIES`). A
+  setting that only some OSes show is in.
+- A label with a `{platform, select}` block keeps an OS's own wording only where it differs.
+- A section name that matches no `settings.section.*` title is an error: the registry holds the name as an id, and the
+  page shows it as the title.
+
 ## The frontend SBOM plugin
 
 `vite-frontend-sbom.ts` is a Vite plugin `vite.config.js` loads only under `CMDR_FRONTEND_SBOM=1`, in the client build

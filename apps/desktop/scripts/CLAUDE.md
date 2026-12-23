@@ -31,6 +31,8 @@ launch boundary and the llama-server fetch.
   per-OS blocks (`src/lib/intl/DETAILS.md`)
 - **`gen-analytics-defaults.ts`** (+ `-lib.ts`): per-version settings-defaults manifest (`pnpm analytics:defaults`,
   `settings-defaults`); DETAILS § "The defaults manifest"
+- **`gen-setting-links.ts`** (+ `-lib.ts`): setting names for the website's `/go/settings/` page (`pnpm settings:links`,
+  `setting-links-fresh`); DETAILS § "Setting link names"
 - **`marketing-shots.ts`** / **`marketing-clips.ts`**: brand stills and website clips via `marketing-launch.ts`;
   `docs/guides/screenshots.md`, `docs/guides/product-clips.md`
 - **`capture-runtime.ts`**: capture launch primitives + `createTrackedArtifactGuard` (DETAILS § "The capture guard").
