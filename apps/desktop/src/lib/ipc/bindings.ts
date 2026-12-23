@@ -20257,6 +20257,12 @@ export type OperationTreeRow = {
    *  row's relative path would put it (a conflict rename). Never for a trash.
    */
   otherEnd: string | null
+  /**
+   *  The original that kept a compress's archive from being removed, as the path it was
+   *  packed from: only on a row skipped with `originalGone`, and `null` when the log
+   *  doesn't say which.
+   */
+  heldByOriginal: string | null
   unexpandable: UnexpandableReason | null
 }
 
@@ -26122,7 +26128,9 @@ export type SkipReason =
   /**
    *  Undoing a copy would delete the only copy left: its original is gone from
    *  where it was copied from, or is no longer the file that was copied (its
-   *  size changed). Removing a copy is permanent, so the copy stays.
+   *  size changed). Undoing a compress says it too, when any original the archive
+   *  packed is gone or changed (its size or date). Removing either is permanent, so
+   *  it stays.
    */
   | 'originalGone'
   // A backend error prevented reversing this item.

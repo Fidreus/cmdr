@@ -85,7 +85,7 @@ pub const MIGRATIONS: &[Migration] = &[
     },
     Migration {
         version: 8,
-        description: "operation_originals + operations.originals_total: what a compress packed, for its undo to check",
+        description: "operation_originals + operations.originals_total/original_held_by: what a compress packed, for its undo to check",
         up: migrate_v8_packed_originals,
     },
 ];
@@ -381,6 +381,8 @@ fn migrate_v7_attributes_change(tx: &Transaction<'_>) -> rusqlite::Result<()> {
 ///   with the size and date it was packed at.
 /// - `operations.originals_total`: how many there are, given by the driver. The undo needs
 ///   exactly that many rows, so a dropped one keeps the archive.
+/// - `operations.original_held_by`: the `seq` of the original that kept the archive when the
+///   compress was last undone, for the history to name.
 ///
 /// Nullable, no default, and **no backfill**: nothing says what an older compress packed,
 /// so its total reads NULL and its undo keeps the archive. No index on the names: only the
@@ -390,6 +392,7 @@ fn migrate_v7_attributes_change(tx: &Transaction<'_>) -> rusqlite::Result<()> {
 fn migrate_v8_packed_originals(tx: &Transaction<'_>) -> rusqlite::Result<()> {
     tx.execute_batch(
         "ALTER TABLE operations ADD COLUMN originals_total INTEGER;
+         ALTER TABLE operations ADD COLUMN original_held_by INTEGER;
 
          CREATE TABLE operation_originals (
              op_id      TEXT    NOT NULL REFERENCES operations(op_id),

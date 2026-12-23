@@ -239,6 +239,14 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "014fcaa"
   },
+  "operationLog.skipReason.archiveOriginalGone": "Seit dem Packen ist {path} verschwunden oder hat sich geändert. Dieses Archiv enthält vielleicht die einzige Kopie, deshalb hat Cmdr es behalten.",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "sourceHash": "545145f"
+  },
+  "operationLog.skipReason.archiveUnverifiable": "Cmdr konnte nicht bestätigen, dass alles, was in dieses Archiv gepackt wurde, noch unverändert an seinem Platz ist, deshalb hat Cmdr das Archiv behalten.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "519f6db"
+  },
   "operationLog.skipReason.failed": "Cmdr konnte das für dieses Objekt nicht rückgängig machen. Details stehen in der Protokolldatei.",
   "@operationLog.skipReason.failed": {
     "sourceHash": "76c2b80"

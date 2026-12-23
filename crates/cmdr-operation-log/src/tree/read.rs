@@ -14,7 +14,7 @@ use rusqlite::{Connection, OptionalExtension};
 
 use super::TreeAxis;
 use super::summary::{FACT_COLUMNS, OpTreeContext, RowFacts, TreeDirRow, map_facts, map_tree_dir};
-use crate::store::OperationLogStoreError;
+use crate::store::{OperationLogStoreError, originals::read_original_held_by};
 
 // Every `operation_tree_dirs` read selects the same 15 columns, in `map_tree_dir`'s order.
 
@@ -235,6 +235,11 @@ impl<'c> OpReader<'c> {
             self.items.insert(seq, row);
         }
         Ok(self.items.get(&seq).and_then(Option::as_ref))
+    }
+
+    /// The original that kept this op's archive ([`read_original_held_by`]).
+    pub(crate) fn original_held_by(&self) -> Result<Option<String>, OperationLogStoreError> {
+        read_original_held_by(self.conn, &self.op_id)
     }
 
     /// The op's volume roots.

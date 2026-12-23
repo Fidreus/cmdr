@@ -236,6 +236,14 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "014fcaa"
   },
+  "operationLog.skipReason.archiveOriginalGone": "{path} không còn nữa hoặc đã thay đổi kể từ khi Cmdr tạo tệp nén này. Tệp nén này có thể chứa bản sao duy nhất, nên Cmdr giữ lại nó.",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "sourceHash": "545145f"
+  },
+  "operationLog.skipReason.archiveUnverifiable": "Cmdr chưa xác nhận được rằng mọi thứ đã nén vào tệp nén này vẫn ở chỗ cũ và không thay đổi, nên giữ lại tệp nén.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "519f6db"
+  },
   "operationLog.skipReason.failed": "Cmdr không hoàn tác được mục này. Chi tiết có trong nhật ký.",
   "@operationLog.skipReason.failed": {
     "sourceHash": "76c2b80"

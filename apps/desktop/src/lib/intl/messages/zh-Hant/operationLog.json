@@ -235,6 +235,14 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "014fcaa"
   },
+  "operationLog.skipReason.archiveOriginalGone": "Cmdr 打包之後，{path} 已經不在了，或是有了變動。這個封存檔裡可能有僅存的副本，所以 Cmdr 保留了它。",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "sourceHash": "545145f"
+  },
+  "operationLog.skipReason.archiveUnverifiable": "Cmdr 無法確認放進這個封存檔的所有內容是否都還在原處、沒有變動，所以保留了這個封存檔。",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "519f6db"
+  },
   "operationLog.skipReason.failed": "Cmdr 無法復原這個項目。記錄檔裡有詳細資訊。",
   "@operationLog.skipReason.failed": {
     "sourceHash": "76c2b80"

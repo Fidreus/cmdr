@@ -236,6 +236,14 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "014fcaa"
   },
+  "operationLog.skipReason.archiveOriginalGone": "Tato položka zmizela nebo se změnila od chvíle, kdy ji Cmdr zabalil: {path}. V tomto archivu může být její jediná kopie, takže ho Cmdr ponechal.",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "sourceHash": "545145f"
+  },
+  "operationLog.skipReason.archiveUnverifiable": "Cmdr nemohl potvrdit, že je všechno, co zabalil do tohoto archivu, pořád na místě a beze změny, takže archiv ponechal.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "519f6db"
+  },
   "operationLog.skipReason.failed": "Změny u této položky se Cmdr nepodařilo vrátit. Podrobnosti najdete v protokolu.",
   "@operationLog.skipReason.failed": {
     "sourceHash": "76c2b80"

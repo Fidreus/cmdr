@@ -237,6 +237,14 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "014fcaa"
   },
+  "operationLog.skipReason.archiveOriginalGone": "{path} não existe mais ou mudou depois que o Cmdr criou este arquivo compactado. Talvez a única cópia esteja aqui, então o Cmdr manteve o arquivo compactado.",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "sourceHash": "545145f"
+  },
+  "operationLog.skipReason.archiveUnverifiable": "O Cmdr não conseguiu confirmar se tudo o que colocou neste arquivo compactado continua no lugar e sem alterações, então manteve o arquivo compactado.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "519f6db"
+  },
   "operationLog.skipReason.failed": "O Cmdr não conseguiu reverter este item. O arquivo de registro tem os detalhes.",
   "@operationLog.skipReason.failed": {
     "sourceHash": "76c2b80"

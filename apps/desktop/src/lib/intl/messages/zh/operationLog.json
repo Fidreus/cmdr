@@ -235,6 +235,14 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "014fcaa"
   },
+  "operationLog.skipReason.archiveOriginalGone": "Cmdr 打包之后，{path} 已经不在了，或者有了改动。这个压缩文件里可能有唯一的副本，所以 Cmdr 保留了它。",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "sourceHash": "545145f"
+  },
+  "operationLog.skipReason.archiveUnverifiable": "Cmdr 无法确认放进这个压缩文件的所有内容是否都还在原处、没有改动，所以保留了这个压缩文件。",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "519f6db"
+  },
   "operationLog.skipReason.failed": "Cmdr 没能回滚这一项。日志里有详细信息。",
   "@operationLog.skipReason.failed": {
     "sourceHash": "76c2b80"

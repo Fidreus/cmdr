@@ -405,6 +405,21 @@
     "screenshot": "operation-log-more-pages.png",
     "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
   },
+  "operationLog.skipReason.archiveOriginalGone": "{path} is gone or has changed since Cmdr packed it. This archive may hold the only copy, so Cmdr kept it.",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "description": "Why undoing a compress kept the archive (a .zip or .7z) it had made: undoing would delete the archive, and at least one of the files or folders packed into it is no longer where it was, or was edited or replaced since. path is that first one's full path, never translated; there may be more. Shown under the item tree for the archive's row, and read by screen readers.",
+    "placeholders": {
+      "path": {}
+    },
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
+  },
+  "operationLog.skipReason.archiveUnverifiable": "Cmdr couldn’t confirm that everything it packed into this archive is still in place and unchanged, so it kept the archive.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "description": "Why undoing a compress kept the archive (a .zip or .7z) it had made: undoing would delete the archive, and Cmdr couldn't tell whether the files and folders packed into it are all still there. Either the compress ran before Cmdr recorded what it packs, or a drive or server didn't answer. Shown under the item tree for the archive's row, and read by screen readers. Avoid the words error and failed. The apostrophe is a curly typographic apostrophe (U+2019).",
+    "screenshot": "operation-log-more-pages.png",
+    "screenshotNote": "The operation log dialog, pictured here with entries in it. Your string is the line under the item tree that explains why a rollback skipped the row under the cursor, so this screenshot may not show it."
+  },
   "operationLog.skipReason.failed": "Cmdr couldn’t roll this one back. Its log has the details.",
   "@operationLog.skipReason.failed": {
     "description": "Why a rollback skipped one item: something unexpected stopped it (a permission, a disk that went away). \"Its log\" is Cmdr’s app log. Shown under the item tree for the row under the cursor, and read by screen readers. Avoid the words error and failed. The apostrophe is a curly typographic apostrophe (U+2019).",

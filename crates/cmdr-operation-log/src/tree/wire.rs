@@ -192,6 +192,10 @@ pub struct OperationTreeRow {
     /// The row's other end, only when it isn't where the other side's root plus this
     /// row's relative path would put it (a conflict rename). Never for a trash.
     pub other_end: Option<String>,
+    /// The original that kept a compress's archive from being removed, as the path it was
+    /// packed from: only on a row skipped with `originalGone`, and `null` when the log
+    /// doesn't say which.
+    pub held_by_original: Option<String>,
     pub unexpandable: Option<UnexpandableReason>,
 }
 

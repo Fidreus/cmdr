@@ -30,6 +30,30 @@ impl OperationLogWriter {
             originals,
         }))
     }
+
+    /// Note which original (by its `seq`) kept the archive when `op_id` was last undone, or
+    /// `None` when no single one did. Doesn't wait: the skip's own outcome is written after it.
+    pub(crate) fn note_original_held_by(&self, op_id: &str, seq: Option<i64>) -> Result<(), OperationLogStoreError> {
+        self.send(WriteMessage::NoteOriginalHeldBy(OriginalHeldBy {
+            op_id: op_id.to_string(),
+            seq,
+        }))
+    }
+}
+
+/// Which original kept an operation's archive.
+pub(super) struct OriginalHeldBy {
+    op_id: String,
+    seq: Option<i64>,
+}
+
+pub(super) fn apply_note_original_held_by(conn: &Connection, note: &OriginalHeldBy) {
+    if let Err(e) = conn.execute(
+        "UPDATE operations SET original_held_by = ?2 WHERE op_id = ?1",
+        rusqlite::params![note.op_id, note.seq],
+    ) {
+        log::warn!(target: "operation_log", "note_original_held_by({}) failed: {e}", note.op_id);
+    }
 }
 
 /// Write one batch of originals and the operation's whole count, in one transaction.

@@ -238,6 +238,14 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "014fcaa"
   },
+  "operationLog.skipReason.archiveOriginalGone": "{path} is weg of is gewijzigd sinds Cmdr dit archief heeft gemaakt. Misschien bevat dit archief de enige kopie, dus Cmdr heeft het behouden.",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "sourceHash": "545145f"
+  },
+  "operationLog.skipReason.archiveUnverifiable": "Cmdr kon niet bevestigen dat alles wat in dit archief is gezet nog ongewijzigd op zijn plek staat, dus Cmdr heeft het archief behouden.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "519f6db"
+  },
   "operationLog.skipReason.failed": "Cmdr kon dit onderdeel niet terugdraaien. Het logbestand heeft de details.",
   "@operationLog.skipReason.failed": {
     "sourceHash": "76c2b80"

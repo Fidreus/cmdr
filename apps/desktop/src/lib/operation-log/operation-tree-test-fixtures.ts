@@ -40,6 +40,7 @@ export function fileRow(seq: number, over: Partial<OperationTreeRow> = {}): Oper
     tally: null,
     fullPath: `/dest/file-${String(seq)}.txt`,
     otherEnd: null,
+    heldByOriginal: null,
     unexpandable: null,
     ...over,
   }
@@ -65,6 +66,7 @@ export function folderRow(dirId: number, over: Partial<OperationTreeRow> = {}): 
     tally: tally({ files: 2, selected: 2, selectable: 2 }),
     fullPath: `/dest/folder-${String(dirId)}`,
     otherEnd: null,
+    heldByOriginal: null,
     unexpandable: null,
     ...over,
   }

@@ -226,6 +226,7 @@ enum WriteMessage {
         items: Vec<JournalItem>,
     },
     RecordOriginals(OriginalsBatch),
+    NoteOriginalHeldBy(OriginalHeldBy),
     FinalizeOperation {
         finalize: Box<FinalizeOperation>,
         reply: mpsc::Sender<FinalizeOutcome>,
@@ -510,6 +511,7 @@ fn apply_message(conn: &mut Connection, msg: WriteMessage) -> std::ops::ControlF
         }
         WriteMessage::RecordItems { op_id, items } => apply_record_items(conn, &op_id, &items),
         WriteMessage::RecordOriginals(batch) => apply_record_originals(conn, &batch),
+        WriteMessage::NoteOriginalHeldBy(note) => apply_note_original_held_by(conn, &note),
         WriteMessage::FinalizeOperation { finalize, reply } => {
             let outcome = apply_finalize(conn, &finalize).unwrap_or_else(|e| {
                 log::warn!(target: "operation_log", "finalize_operation({}) failed: {e}", finalize.op_id);
@@ -749,7 +751,7 @@ use prune::handle_prune;
 
 /// What a compress packed, for its undo to check.
 mod originals;
-use originals::{OriginalsBatch, apply_record_originals};
+use originals::{OriginalHeldBy, OriginalsBatch, apply_note_original_held_by, apply_record_originals};
 
 /// Taking a staged write's rows back: the rows and the tree summary, one transaction.
 mod retract;

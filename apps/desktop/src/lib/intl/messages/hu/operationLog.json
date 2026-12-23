@@ -236,6 +236,14 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "014fcaa"
   },
+  "operationLog.skipReason.archiveOriginalGone": "Ez az elem már nincs meg, vagy megváltozott, mióta a Cmdr ebbe az archívumba tömörítette: {path}. Lehet, hogy ebben az archívumban van az egyetlen másolat, ezért a Cmdr megtartotta.",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "sourceHash": "545145f"
+  },
+  "operationLog.skipReason.archiveUnverifiable": "A Cmdr nem tudta ellenőrizni, hogy minden, amit ebbe az archívumba tömörített, változatlanul a helyén van-e még, ezért megtartotta az archívumot.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "519f6db"
+  },
   "operationLog.skipReason.failed": "A Cmdr nem tudta ezt visszagörgetni. A részleteket megtalálod a naplóban.",
   "@operationLog.skipReason.failed": {
     "sourceHash": "76c2b80"

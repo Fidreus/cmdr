@@ -7,7 +7,6 @@
 //! in place; any doubt keeps what the undo would have deleted.
 
 use std::collections::HashMap;
-use std::path::Path;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
@@ -18,6 +17,7 @@ use cmdr_fs::volume::{BackendKind, Volume, VolumeError};
 use super::super::store::originals::{OriginalRow, read_originals_page, read_originals_total};
 use super::super::store::{OperationLogStoreError, RollbackUnit, UnitReader, open_read_connection};
 use super::super::types::{EntryType, SkipReason};
+use super::super::writer::OperationLogWriter;
 use super::live_roots::LiveRoots;
 use super::{ROLLBACK_PAGE, RollbackRunner, SnapshotVerdict, VolumeLookup, verify_snapshot};
 
@@ -84,8 +84,21 @@ async fn archive_untouched_since(
 /// Where one operation's originals are recorded.
 #[derive(Clone, Copy)]
 pub(super) struct PackedOriginals<'a> {
-    pub(super) db_path: &'a Path,
+    pub(super) writer: &'a OperationLogWriter,
     pub(super) op_id: &'a str,
+}
+
+/// Why a pass refused: the reason, and the `seq` of the original it stopped at, when it was
+/// one original rather than the record as a whole.
+struct Refused {
+    reason: SkipReason,
+    held_by: Option<i64>,
+}
+
+impl From<SkipReason> for Refused {
+    fn from(reason: SkipReason) -> Self {
+        Refused { reason, held_by: None }
+    }
 }
 
 /// How one pass over the originals ended, when it didn't refuse.
@@ -100,31 +113,42 @@ impl PackedOriginals<'_> {
     /// `Ok` when every original the operation packed is in place and unchanged; else why
     /// the archive stays: [`SkipReason::OriginalGone`] for one that's gone or changed,
     /// [`SkipReason::UnverifiablePrecondition`] when it can't be told, which includes a
-    /// journal that never listed the originals or lost some of the rows.
+    /// journal that never listed the originals or lost some of the rows. The original a
+    /// refusal stopped at is journaled, so the history can name it.
     ///
     /// One stat per original, stopping at the first that fails. A pause parks between two
     /// of them and checks them all again on resume: what was seen before a long pause
     /// authorizes no delete. A stop answers a refusal at once: the caller reads the stop,
     /// not the reason.
     pub(super) async fn stay(&self, volumes: &dyn VolumeLookup, runner: &dyn RollbackRunner) -> Result<(), SkipReason> {
-        while let Pass::Paused = self.check_each(volumes, runner).await? {
-            runner.wait_while_paused().await;
+        loop {
+            match self.check_each(volumes, runner).await {
+                Ok(Pass::AllThere) => return Ok(()),
+                Ok(Pass::Paused) => runner.wait_while_paused().await,
+                Err(refused) => {
+                    if !runner.should_stop()
+                        && let Err(e) = self.writer.note_original_held_by(self.op_id, refused.held_by)
+                    {
+                        log::warn!(target: "operation_log", "rollback: which original held it back didn't record: {e}");
+                    }
+                    return Err(refused.reason);
+                }
+            }
         }
-        Ok(())
     }
 
-    async fn check_each(&self, volumes: &dyn VolumeLookup, runner: &dyn RollbackRunner) -> Result<Pass, SkipReason> {
+    async fn check_each(&self, volumes: &dyn VolumeLookup, runner: &dyn RollbackRunner) -> Result<Pass, Refused> {
         let unread = |e: OperationLogStoreError| {
             log::warn!(target: "operation_log", "rollback: the packed originals didn't read: {e}");
             SkipReason::UnverifiablePrecondition
         };
-        let conn = open_read_connection(self.db_path).map_err(unread)?;
+        let conn = open_read_connection(self.writer.db_path()).map_err(unread)?;
         let Some(total) = read_originals_total(&conn, self.op_id).map_err(unread)? else {
             log::info!(
                 target: "operation_log",
                 "rollback: {} never recorded what it packed, so its archive stays", self.op_id
             );
-            return Err(SkipReason::UnverifiablePrecondition);
+            return Err(SkipReason::UnverifiablePrecondition.into());
         };
         let namer_of = |volume_id: &str| volumes.namer(volume_id);
         let reader = UnitReader::for_op(&conn, self.op_id, &namer_of).map_err(unread)?;
@@ -153,11 +177,15 @@ impl PackedOriginals<'_> {
                             "rollback: the archive stays, {reason:?} for {}",
                             LogPrivate::path(path.wire().as_ref())
                         );
+                    })
+                    .map_err(|reason| Refused {
+                        reason,
+                        held_by: Some(row.seq),
                     })?;
                 seen += 1;
                 // Asked after each stat, so the last one's answer still counts.
                 if runner.should_stop() {
-                    return Err(SkipReason::UnverifiablePrecondition);
+                    return Err(SkipReason::UnverifiablePrecondition.into());
                 }
                 if runner.is_paused() {
                     return Ok(Pass::Paused);
@@ -171,7 +199,7 @@ impl PackedOriginals<'_> {
                 target: "operation_log",
                 "rollback: {} packed {total}, but its journal lists {seen}, so its archive stays", self.op_id
             );
-            Err(SkipReason::UnverifiablePrecondition)
+            Err(SkipReason::UnverifiablePrecondition.into())
         }
     }
 }

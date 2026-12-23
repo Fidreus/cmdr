@@ -236,6 +236,14 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "014fcaa"
   },
+  "operationLog.skipReason.archiveOriginalGone": "Этот объект исчез или изменился после упаковки: {path}. Возможно, единственная копия осталась в этом архиве, поэтому Cmdr его сохранил.",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "sourceHash": "545145f"
+  },
+  "operationLog.skipReason.archiveUnverifiable": "Cmdr не удалось подтвердить, что все упакованное в этот архив по-прежнему на месте и без изменений, поэтому Cmdr сохранил архив.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "519f6db"
+  },
   "operationLog.skipReason.failed": "Cmdr не удалось откатить этот объект. Подробности в журнале.",
   "@operationLog.skipReason.failed": {
     "sourceHash": "76c2b80"

@@ -236,6 +236,14 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "014fcaa"
   },
+  "operationLog.skipReason.archiveOriginalGone": "{path} n’existe plus ou a changé depuis que Cmdr a créé cette archive. Elle contient peut-être la seule copie, Cmdr l’a donc conservée.",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "sourceHash": "545145f"
+  },
+  "operationLog.skipReason.archiveUnverifiable": "Cmdr n’a pas pu confirmer que tout ce qu’il a mis dans cette archive est toujours en place et inchangé, il a donc conservé l’archive.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "519f6db"
+  },
   "operationLog.skipReason.failed": "Cmdr n’a pas pu revenir en arrière sur cet élément. Le fichier journal donne les détails.",
   "@operationLog.skipReason.failed": {
     "sourceHash": "76c2b80"

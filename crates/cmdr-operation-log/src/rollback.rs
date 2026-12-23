@@ -434,7 +434,7 @@ pub async fn execute_rollback_with_selection(
     // same place (`rollback/live_roots.rs`).
     let mut live_roots = LiveRoots::new(volumes);
     let packed = PackedOriginals {
-        db_path: writer.db_path(),
+        writer,
         op_id: &original.op_id,
     };
     let mut before = i64::MAX;

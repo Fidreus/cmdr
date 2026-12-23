@@ -236,6 +236,14 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "014fcaa"
   },
+  "operationLog.skipReason.archiveOriginalGone": "Цей елемент зник або змінився, відколи Cmdr його запакував: {path}. Можливо, єдина копія лишилася в цьому архіві, тож Cmdr залишив архів.",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "sourceHash": "545145f"
+  },
+  "operationLog.skipReason.archiveUnverifiable": "Cmdr не вдалося підтвердити, що все запаковане в цей архів досі на місці й без змін, тож Cmdr залишив архів.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "519f6db"
+  },
   "operationLog.skipReason.failed": "Cmdr не вдалося відкотити цей елемент. Деталі є в журналі програми.",
   "@operationLog.skipReason.failed": {
     "sourceHash": "76c2b80"

@@ -236,6 +236,14 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "014fcaa"
   },
+  "operationLog.skipReason.archiveOriginalGone": "{path} ya no está o cambió después de que Cmdr creara este archivo comprimido. Quizá la única copia esté dentro, así que Cmdr lo conservó.",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "sourceHash": "545145f"
+  },
+  "operationLog.skipReason.archiveUnverifiable": "Cmdr no pudo confirmar que todo lo que metió en este archivo comprimido siga en su sitio y sin cambios, así que lo conservó.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "519f6db"
+  },
   "operationLog.skipReason.failed": "Cmdr no pudo revertir este elemento. El registro tiene los detalles.",
   "@operationLog.skipReason.failed": {
     "sourceHash": "76c2b80"

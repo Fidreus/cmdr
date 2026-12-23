@@ -7,6 +7,10 @@
   "@operationLog.dialog.loadError": {
     "sourceHash": "e8f023d"
   },
+  "operationLog.skipReason.archiveUnverifiable": "Cmdr no pudo confirmar que todo lo que metió en este archivo comprimido siga en su lugar y sin cambios, así que lo conservó.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "dbdfbcc"
+  },
   "operationLog.summary.trash": "{platform, select, windows {{count, plural, one {Se movió {countText} elemento a la Papelera de reciclaje} many {Se movieron {countText} elementos a la Papelera de reciclaje} other {Se movieron {countText} elementos a la Papelera de reciclaje}}} other {{count, plural, one {Se movió {countText} elemento al basurero} many {Se movieron {countText} elementos al basurero} other {Se movieron {countText} elementos al basurero}}}}",
   "@operationLog.summary.trash": {
     "sourceHash": "4da0100"

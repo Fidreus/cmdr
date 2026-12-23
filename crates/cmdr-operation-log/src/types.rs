@@ -279,9 +279,9 @@ token_enum! {
         Vanished => "vanished",
         /// Undoing a copy would delete the only copy left: its original is gone from
         /// where it was copied from, or is no longer the file that was copied (its
-        /// size changed). Removing a copy is permanent, so the copy stays.
-        // A compress's archive answers it too, for any original it packed that's gone or
-        // changed (`rollback/originals.rs`).
+        /// size changed). Undoing a compress says it too, when any original the archive
+        /// packed is gone or changed (its size or date). Removing either is permanent, so
+        /// it stays.
         OriginalGone => "original_gone",
         /// A backend error prevented reversing this item.
         Failed => "failed",

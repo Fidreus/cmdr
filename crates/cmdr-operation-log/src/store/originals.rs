@@ -9,7 +9,7 @@
 
 use rusqlite::{Connection, OptionalExtension};
 
-use super::{OperationLogStoreError, decode};
+use super::{OperationLogStoreError, decode, join_leaf_text, resolve_dir};
 use crate::types::EntryType;
 
 /// One original as its row stores it, its folder still interned.
@@ -32,6 +32,21 @@ pub(crate) fn read_originals_total(conn: &Connection, op_id: &str) -> Result<Opt
         .query_row(rusqlite::params![op_id], |row| row.get(0))
         .optional()?;
     Ok(total.flatten().and_then(|total| u64::try_from(total).ok()))
+}
+
+/// The original that kept `op_id`'s archive when it was last undone, as the path it was packed
+/// from. `None` when no single one did.
+pub(crate) fn read_original_held_by(conn: &Connection, op_id: &str) -> Result<Option<String>, OperationLogStoreError> {
+    let held: Option<(i64, String)> = conn
+        .prepare_cached(
+            "SELECT o.dir_id, o.name FROM operations op
+             JOIN operation_originals o ON o.op_id = op.op_id AND o.seq = op.original_held_by
+             WHERE op.op_id = ?1",
+        )?
+        .query_row(rusqlite::params![op_id], |row| Ok((row.get(0)?, row.get(1)?)))
+        .optional()?;
+    held.map(|(dir_id, name)| Ok(join_leaf_text(&resolve_dir(conn, dir_id)?.1, &name)))
+        .transpose()
 }
 
 /// A page of `op_id`'s originals in `seq` order, those after `after_seq` (`-1` for the

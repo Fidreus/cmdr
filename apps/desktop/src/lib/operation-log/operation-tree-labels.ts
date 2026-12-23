@@ -124,7 +124,7 @@ function folderRollup(tally: TreeTally): TreeRowStatus | null {
 export function treeRowTips(row: OperationTreeRow, kind: OpKind): string[] {
   const tips: string[] = []
   if (row.role === 'contents') tips.push(tString('operationLog.tree.comesBackWithFolder'))
-  if (row.skipReason !== null) tips.push(tString(skipReasonNotice(row.skipReason)))
+  if (row.skipReason !== null) tips.push(skipReasonText(row, row.skipReason, kind))
   else if (row.outcome === 'skipped') tips.push(tString('operationLog.tree.operationSkipped'))
   if (row.outcome === 'failed') tips.push(tString('operationLog.tree.operationUnfinished'))
   if (row.unexpandable !== null) tips.push(tString(unexpandableNotice(row.unexpandable)))
@@ -137,6 +137,26 @@ export function treeRowTips(row: OperationTreeRow, kind: OpKind): string[] {
     )
   }
   return tips
+}
+
+/**
+ * Why a rollback held this row back. A compress's archive has sentences of its own: it was
+ * kept for what it packed, so "the original is gone" would leave the reader looking for one
+ * file among thousands, and "couldn't check this" would seem to be about the archive.
+ */
+function skipReasonText(row: OperationTreeRow, reason: SkipReason, kind: OpKind): string {
+  if (kind === 'archiveEdit') {
+    if (reason === 'originalGone' && row.heldByOriginal !== null) {
+      return tString('operationLog.skipReason.archiveOriginalGone', {
+        path: pathParam(displayPath(row.heldByOriginal)),
+      })
+    }
+    // `originalGone` with no name: the log couldn't say which, and this holds either way.
+    if (reason === 'originalGone' || reason === 'unverifiablePrecondition') {
+      return tString('operationLog.skipReason.archiveUnverifiable')
+    }
+  }
+  return tString(skipReasonNotice(reason))
 }
 
 /**

@@ -10,7 +10,7 @@ use super::super::wire::{self, OperationTreeRow, TreeCheckbox, TreeRowKey, TreeT
 use super::super::{TreeAxis, UnitRole};
 use super::{Governor, Layout, Top, count, only_child_compacts, size_of};
 use crate::store::OperationLogStoreError;
-use crate::types::{EntryType, SearchCoverage, SearchCoverageReason};
+use crate::types::{EntryType, OpKind, SearchCoverage, SearchCoverageReason, SkipReason};
 
 impl Layout {
     #[allow(
@@ -137,6 +137,7 @@ impl Layout {
             tally: Some(tally),
             full_path,
             other_end,
+            held_by_original: None,
             unexpandable,
         };
         Ok((row, child_governor))
@@ -175,6 +176,11 @@ impl Layout {
             outcome = g.outcome;
             skip_reason = g.skip_reason;
         }
+        // A copy's one original is the row's own other end; an archive packed many.
+        let held_by_original = match (self.kind, skip_reason) {
+            (OpKind::ArchiveEdit, Some(SkipReason::OriginalGone)) => reader.original_held_by()?,
+            _ => None,
+        };
         Ok(OperationTreeRow {
             index: wire::clamp_u32(index),
             key: TreeRowKey::Item { seq: facts.seq },
@@ -193,6 +199,7 @@ impl Layout {
             tally: None,
             other_end: self.other_end(reader, facts, &full_path)?,
             full_path,
+            held_by_original,
             unexpandable: None,
         })
     }

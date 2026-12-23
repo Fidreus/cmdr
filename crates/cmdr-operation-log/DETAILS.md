@@ -826,13 +826,17 @@ there, unchanged. "Move into the archive" (#2075) relies on this.
   originals' and the archive's volumes.
 - **Known limit, shared with every snapshot here**: dates are whole seconds, so an original saved again at the same size
   within the second it was last saved in reads as unchanged.
-- The refusal shows where a copy's does: `skips` in the report, and `rollback_skip_reason` on the archive's row. The log
-  names the original that held it back.
+- **The refusal shows where a copy's does**: `skips` in the report, and `rollback_skip_reason` on the archive's row. The
+  pass also notes the original it stopped at in `operations.original_held_by` (its `seq`), so the history's tree hands
+  it over as `OperationTreeRow.held_by_original` and the row can name the file: "the original is gone" is no help for
+  one of thousands. Both reasons have a sentence of their own for an archive (`skipReasonText`,
+  `apps/desktop/src/lib/operation-log/operation-tree-labels.ts`).
 
 Pinned by `crates/cmdr-operations/src/archive_edit/compress_undo_tests.rs` (real compresses on a real disk),
 `crates/cmdr-operations/src/rollback/planner_tests/compress_originals_tests.rs` (the journal's and the volumes' edges, a
-stop, a pause, an archive changed mid-check), `root_move_tests.rs` beside it,
-`writer/retention_tests.rs::a_compress_keeps_its_originals_until_its_pruned`, and `store/tests.rs` (the v7→v8 step).
+view that answers from memory, a phone's listing, a stop, a pause, an archive changed mid-check), `root_move_tests.rs`
+beside it, `writer/retention_tests.rs::a_compress_keeps_its_originals_until_its_pruned`, and `store/tests.rs` (the v7→v8
+step).
 
 ### A landed item must still be the node that landed
 

@@ -4815,6 +4815,8 @@ export type MessageKey =
   | 'operationLog.route.in'
   | 'operationLog.route.to'
   | 'operationLog.skipReason.alreadyGone'
+  | 'operationLog.skipReason.archiveOriginalGone'
+  | 'operationLog.skipReason.archiveUnverifiable'
   | 'operationLog.skipReason.dirNotEmpty'
   | 'operationLog.skipReason.drift'
   | 'operationLog.skipReason.failed'

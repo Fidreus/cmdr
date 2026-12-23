@@ -237,6 +237,14 @@
   "@operationLog.skipReason.originalGone": {
     "sourceHash": "014fcaa"
   },
+  "operationLog.skipReason.archiveOriginalGone": "{path} är borta eller har ändrats sedan Cmdr skapade arkivet. Det här arkivet kan innehålla den enda kopian, så Cmdr behöll det.",
+  "@operationLog.skipReason.archiveOriginalGone": {
+    "sourceHash": "545145f"
+  },
+  "operationLog.skipReason.archiveUnverifiable": "Cmdr kunde inte bekräfta att allt som packades i det här arkivet finns kvar på sin plats och är oförändrat, så Cmdr behöll arkivet.",
+  "@operationLog.skipReason.archiveUnverifiable": {
+    "sourceHash": "519f6db"
+  },
   "operationLog.skipReason.failed": "Cmdr kunde inte ångra det här objektet. Detaljerna finns i loggfilen.",
   "@operationLog.skipReason.failed": {
     "sourceHash": "76c2b80"

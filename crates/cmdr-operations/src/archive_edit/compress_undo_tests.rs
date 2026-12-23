@@ -11,6 +11,7 @@ use super::test_support::*;
 use crate::host::testing::FakeVolumes;
 use crate::rollback::Reversal;
 use cmdr_local::LocalVolume;
+use cmdr_operation_log::query::{BackfillRegistry, OperationTreeRequest, operation_tree};
 use cmdr_operation_log::rollback::{RollbackRefusal, RollbackReport, execute_rollback, rollback_operation};
 use cmdr_operation_log::store::{OperationItemRow, open_read_connection, read_operation, read_operation_items};
 use cmdr_operation_log::types::{ExecutionStatus, Initiator, OperationId, RollbackState, SkipReason};
@@ -70,7 +71,7 @@ impl CompressedRig {
         write_old(&source.join("album").join("raw").join("three.txt"), b"third");
         prepare(&source);
 
-        let log = TestOperationLog::new("compress-undo");
+        let log = TestOperationLog::opened("compress-undo");
         let engine = TestOperations::journaling_into(&log);
         let volumes = FakeVolumes::default();
         for registry in [engine.volumes().as_ref(), &volumes] {
@@ -136,6 +137,22 @@ impl CompressedRig {
     fn items(&self) -> Vec<OperationItemRow> {
         let conn = open_read_connection(self.log.db()).expect("read conn");
         read_operation_items(&conn, self.op_id.as_str(), 100).expect("items")
+    }
+
+    /// The original the history names on the archive's row.
+    fn held_by(&self) -> Option<String> {
+        let conn = open_read_connection(self.log.db()).expect("read conn");
+        let request: OperationTreeRequest = serde_json::from_value(serde_json::json!({
+            "expanded": [], "selection": null, "cursor": null, "offset": 0, "limit": 10,
+        }))
+        .expect("a request as the dialog sends it");
+        let view = operation_tree(&conn, self.op_id.as_str(), &request, &BackfillRegistry::default())
+            .expect("the tree reads")
+            .expect("the operation is there");
+        let [row] = view.rows.as_slice() else {
+            panic!("the archive is the one row: {view:?}")
+        };
+        row.held_by_original.clone()
     }
 
     /// The undo left the archive byte for byte, and said why wherever a refused copy
@@ -262,6 +279,30 @@ async fn a_file_added_beside_the_originals_doesnt_hold_the_archive_back() {
 
     assert_eq!(report.final_state, RollbackState::RolledBack, "{report:?}");
     assert!(!rig.archive.exists());
+}
+
+/// One file of thousands can hold the archive back, so the history names it, and each undo
+/// names what IT found.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_history_names_the_original_that_kept_the_archive() {
+    let rig = CompressedRig::new().await;
+    let named = |path: &Path| Some(crate::testing::app_path_of(path).wire().to_string());
+    let deep = rig.source.join("album").join("raw").join("three.txt");
+    let aside = rig.source.join("aside.txt");
+    std::fs::rename(&deep, &aside).expect("mv");
+    rig.undo().await;
+    assert_eq!(rig.held_by(), named(&deep));
+
+    std::fs::rename(&aside, &deep).expect("mv back");
+    let selected = rig.source.join("one.txt");
+    std::fs::remove_file(&selected).expect("rm");
+    rig.undo().await;
+    assert_eq!(rig.held_by(), named(&selected));
+
+    // The archive's own change is another reason, and no original is to blame for it.
+    write_old(&rig.archive, b"added to since");
+    rig.undo().await;
+    assert_eq!(rig.held_by(), None);
 }
 
 /// "Roll back the rest" checks again: once the original is back, the archive goes.
