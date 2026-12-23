@@ -388,15 +388,14 @@
         color: var(--color-text-secondary);
     }
 
-    /* One line, always: the cursor moving onto a row with a story doesn't push the bar down. */
+    /* A line's room even when empty, so short stories come and go without moving the list. A
+       longer one wraps: its end is often the point ("Cmdr kept it"), and nothing else shows it. */
     .tree-tip {
         margin: 0;
         padding: var(--spacing-xs) var(--spacing-md);
         min-height: calc(var(--font-size-sm) * var(--font-line-height-normal));
         border-top: 1px solid var(--color-border-subtle);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        overflow-wrap: anywhere;
     }
 
     .tree-blank {
