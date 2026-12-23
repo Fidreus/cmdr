@@ -21,7 +21,7 @@ pub enum UnicodeForms {
     /// A lookup finds an entry by either form for MOST pairs, yet the directory can hold two
     /// entries: written by another machine (an SMB server and an exFAT stick store bytes), or a
     /// pair the driver doesn't fold (`ậ` with its marks swapped, `Ω` the ohm sign). Two spellings
-    /// that reach the same inode are one file; nothing else is proven.
+    /// that reach the same node (`FileEntry::node_id`) are one file; nothing else is proven.
     FoundByEither,
     /// Two names, always: the volume matches a name's exact bytes.
     TwoNames,

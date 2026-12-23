@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use cmdr_fs::app_path::AppPathBuf;
-use cmdr_fs::entry::{FileEntry, TagRef};
+use cmdr_fs::entry::{FileEntry, ListedNode, TagRef};
 use cmdr_fs::testing::wait_until;
 use cmdr_fs::volume::{DirectoryChange, InMemoryVolume, UnicodeForms, Volume};
 
@@ -34,9 +34,9 @@ fn dir() -> AppPathBuf {
     app_text(DIR)
 }
 
-fn row(name: &str, inode: u64, size: u64) -> FileEntry {
+fn row(name: &str, node: u64, size: u64) -> FileEntry {
     let mut entry = FileEntry::test_row(name, format!("{DIR}/{name}"), false, false);
-    entry.inode = Some(inode);
+    entry.node_id = Some(ListedNode::InFolder(node));
     entry.size = Some(size);
     entry
 }
@@ -310,6 +310,33 @@ fn a_volume_that_cant_tell_shows_what_the_folder_holds() {
 }
 
 #[test]
+fn a_change_that_two_rows_could_be_reads_the_folder_and_patches_neither() {
+    // macOS answers every `stat` of a server's two look-alikes for the composed file, so both rows
+    // carry its node, and so does a report about it.
+    let forms = UnicodeForms::FoundByEither;
+    let engine = engine(forms, &[NFD]);
+    let listing = shows(&engine, forms, vec![row(NFD, 7, 10), row(NFD, 7, 10)]);
+    change(&engine, DirectoryChange::Modified(row(NFC, 7, 30)));
+    assert!(listing.entries().iter().all(|entry| entry.size == Some(10)));
+    settles_on(&listing, &[NFD]);
+}
+
+#[test]
+fn a_hard_links_inode_is_no_proof() {
+    // The listing marks hard links by `inode`, and two of them are two names.
+    let forms = UnicodeForms::FoundByEither;
+    let engine = engine(forms, &["\u{3a9}.txt", "\u{2126}.txt"]);
+    let link = |name| FileEntry {
+        inode: Some(7),
+        node_id: None,
+        ..row(name, 0, 10)
+    };
+    let listing = shows(&engine, forms, vec![link("\u{3a9}.txt")]);
+    change(&engine, DirectoryChange::Added(link("\u{2126}.txt")));
+    settles_on(&listing, &["\u{3a9}.txt", "\u{2126}.txt"]);
+}
+
+#[test]
 fn one_inode_proves_nothing_where_lookups_were_never_tried() {
     // An NFS server's ext4: two hard links, two names, one inode.
     let engine = engine(UnicodeForms::CantTell, &[NFD, NFC]);
@@ -383,9 +410,9 @@ fn two_files_the_mount_lists_under_one_spelling_are_two_rows_in_the_diff_too() {
     assert_eq!(changes.len(), 1, "{changes:?}");
     assert_eq!(changes[0].change_type, DiffChangeType::Add);
     assert_eq!(
-        changes[0].entry.inode,
-        Some(9),
-        "the one that came, told apart by its inode"
+        changes[0].entry.node_id,
+        Some(ListedNode::InFolder(9)),
+        "the one that came, told apart by its node"
     );
 
     let read = Prepared::for_test(twins, OverlayRows::Recounted(0)).claiming_forms(forms);
@@ -402,7 +429,7 @@ fn two_files_the_mount_lists_under_one_spelling_are_two_rows_in_the_diff_too() {
     let changes = pending_changes(&engine, listing.id()).split_off(1);
     assert_eq!(changes.len(), 1, "{changes:?}");
     assert_eq!(changes[0].change_type, DiffChangeType::Remove);
-    assert_eq!(changes[0].entry.inode, Some(7));
+    assert_eq!(changes[0].entry.node_id, Some(ListedNode::InFolder(7)));
 }
 
 #[test]
@@ -477,4 +504,32 @@ fn a_burst_of_look_alikes_reads_the_folder_once() {
         listing.entries()[0].size == Some(5)
     });
     assert_eq!(volume.unread(), 9, "50 changes, one read");
+}
+
+#[test]
+fn a_slow_folder_is_never_read_twice_at_once_however_many_changes_arrive() {
+    // A big folder on a slow share, while a copy reports an accented file every few milliseconds.
+    // A read takes longer than the reports are apart, so reads that didn't wait for each other
+    // would pile up and take the share from the copy.
+    let on_disk = vec![row(NFD, 9, 5)];
+    let read = Duration::from_millis(250);
+    let script = (0..40).map(|_| (read, on_disk.clone())).collect();
+    let volume = Arc::new(ScriptedListVolume::new("share", script));
+    let engine = TestEngine::builder()
+        .volume(VOLUME, Arc::clone(&volume) as Arc<dyn Volume>)
+        .build();
+    let listing = shows(&engine, UnicodeForms::CantTell, vec![row(NFD, 7, 10)]);
+    for size in 0..40 {
+        change(&engine, DirectoryChange::Added(row(NFC, 9, size)));
+        // allowed-test-sleep: the reports' own pace is the subject, so there's nothing to wait on
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    let reads = 40 - volume.unread();
+    assert!((1..=2).contains(&reads), "{reads} reads in a second of changes");
+
+    // And the changes that came during a read get one of their own, once the share has rested.
+    wait_until(Duration::from_secs(5), "the read for the later changes", || {
+        volume.unread() <= 38
+    });
+    assert_eq!(names(&listing), [NFD]);
 }

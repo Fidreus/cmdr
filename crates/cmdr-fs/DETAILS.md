@@ -1789,6 +1789,9 @@ volume claims either only for what was tried on it; `CantTell`, the default, cos
 - **A share or a stick can also hold `é` twice**, written by another machine. macOS lists both SMB files under ONE
   decomposed name with ONE inode, and sends every lookup composed: only the composed file opens, and a file the server
   holds decomposed alone is listed but answers `ENOENT` (Samba 4.23, `readdir` and `lstat`).
+- **On a share, one file is known by the server's number for it** (`FileEntry::node_id`, filled for files on `smbfs`
+  alone). ❌ Not `inode`: only a hard-linked file carries one, and `smbfs` reports one link for every file. ❌ Not on
+  FAT, which numbers every empty file alike; there, on exFAT, and on HFS+ nothing proves it, so the folder is re-read.
 - **NFS, WebDAV, AFP, and FUSE mounts, and every folder on Linux and Windows: `CantTell`.** The server or driver
   decides; on Linux an ext4 folder with the casefold flag folds forms too, and a drive letter can be a Mac's share.
 - **Direct SMB, SFTP, WebDAV, NFS, MTP, and ADB: `CantTell`** (the default). Their servers match bytes as a rule, but

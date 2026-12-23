@@ -118,6 +118,20 @@ async fn a_file_copied_onto_a_mounted_share_is_one_row_in_every_order() {
     assert_eq!(pane.settled_rows().await.len(), 1, "after the folder read");
     assert_eq!(pane.rows(), [NFD], "in the spelling macOS lists");
 
+    // The server's number for the file is the proof that a composed report is about this row, so
+    // it lands at once, with no folder read to wait for.
+    assert!(pane.listing.entries().iter().all(|row| row.node_id.is_some()));
+    std::fs::write(&file, b"in place").expect("the same file, written again");
+    pane.report(MutationEvent::Modified(NFC.to_string())).await;
+    let sizes: Vec<_> = pane
+        .listing
+        .entries()
+        .iter()
+        .filter(|row| row.name == NFD)
+        .map(|row| row.size)
+        .collect();
+    assert_eq!(sizes, [Some(8)], "patched in place");
+
     // The folder read first, then the copy's report: what put two rows in the pane.
     pane.report(MutationEvent::Created(NFC.to_string())).await;
     assert_eq!(pane.settled_rows().await.len(), 1, "a report after the read");

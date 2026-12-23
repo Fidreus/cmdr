@@ -14,7 +14,7 @@ use std::hash::{BuildHasher, RandomState};
 use std::sync::RwLock;
 use std::time::Duration;
 
-use cmdr_fs::entry::FileEntry;
+use cmdr_fs::entry::{FileEntry, ListedNode};
 use cmdr_fs::ignore_poison::RwLockIgnorePoison;
 use cmdr_fs::name_fold::{composed, differ_only_in_form, has_other_forms};
 use cmdr_fs::volume::UnicodeForms;
@@ -35,21 +35,24 @@ pub(crate) enum LookAlike {
 /// What a change knows about its file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Incoming {
-    /// It's there, with this inode when the volume has them.
-    Present { inode: Option<u64> },
-    /// It's gone, so there's no inode to compare.
+    /// It's there, and this node when its volume names them.
+    Present { node: Option<ListedNode> },
+    /// It's gone, so there's no node to compare.
     Gone,
 }
 
 /// Whether a row and an entry whose names differ only in form are one file, given what the
 /// volume says about the two forms. `false` means "not proven", ❌ never "two files".
 ///
-/// An inode counts only where a lookup finds a file by either form: elsewhere two hard links
-/// share one and are still two names.
-pub(crate) fn proves_one_file(forms: UnicodeForms, row: Option<u64>, incoming: Option<u64>) -> bool {
+/// `FileEntry::node_id` is the server's own number for the file, so only a mounted share's rows
+/// name one; ❌ never `inode`, which only a hard-linked file carries, and a share hides those.
+/// It counts only where a lookup finds a file by either form: elsewhere two hard links share one
+/// and are still two names.
+pub(crate) fn proves_one_file(forms: UnicodeForms, row: Option<ListedNode>, incoming: Option<ListedNode>) -> bool {
     match forms {
         UnicodeForms::OneName => true,
-        UnicodeForms::FoundByEither => row.is_some_and(|inode| inode != 0) && row == incoming,
+        // 0 is what a server with no file numbers answers for every file.
+        UnicodeForms::FoundByEither => row.is_some_and(|node| node != ListedNode::InFolder(0)) && row == incoming,
         UnicodeForms::TwoNames | UnicodeForms::CantTell => false,
     }
 }
@@ -111,20 +114,27 @@ impl FormIndex {
             return LookAlike::None;
         }
         let mut found = false;
+        let mut proven = None;
         for (index, entry) in entries.iter().enumerate() {
             if !differ_only_in_form(&entry.listed_name(), name) {
                 continue;
             }
             found = true;
-            let inode = match incoming {
-                Incoming::Present { inode } => inode,
+            let node = match incoming {
+                Incoming::Present { node } => node,
                 Incoming::Gone => None,
             };
-            if proves_one_file(forms, entry.inode, inode) {
-                return LookAlike::SameFile(index);
+            // Two rows of a server's look-alikes name one node, the one a lookup reaches: which
+            // of them the change is about, only the folder says.
+            if proves_one_file(forms, entry.node_id, node) && proven.replace(index).is_some() {
+                return LookAlike::Unsure;
             }
         }
-        if found { LookAlike::Unsure } else { LookAlike::None }
+        match (proven, found) {
+            (Some(index), _) => LookAlike::SameFile(index),
+            (None, true) => LookAlike::Unsure,
+            (None, false) => LookAlike::None,
+        }
     }
 }
 
@@ -134,35 +144,60 @@ const GATHER: Duration = Duration::from_millis(100);
 /// The longest rest between two re-reads.
 const LONGEST_REST: Duration = Duration::from_secs(30);
 
-/// Paces the re-reads that [`LookAlike::Unsure`] calls for: one waiting at a time, and after
-/// each a rest four times as long as it took. Copying thousands of accented files over a slow
-/// share can ask for one per file, and a folder read back to back would take the share from
-/// the copy.
+/// Paces the re-reads that [`LookAlike::Unsure`] calls for: one at a time, waiting or reading, and
+/// after each a rest four times as long as it took. Copying thousands of accented files over a slow
+/// share can ask for one per file, and a folder read back to back, or twice at once, would take the
+/// share from the copy.
 #[derive(Debug, Default)]
 pub(crate) struct RereadPace {
-    waiting: bool,
+    stage: Stage,
     not_before: Option<Instant>,
 }
 
+#[derive(Debug, Default, PartialEq, Eq)]
+enum Stage {
+    #[default]
+    Idle,
+    /// One is on its way, and will read after every change until it starts.
+    Waiting,
+    /// One is reading. `again`: a change came meanwhile, which it may have missed.
+    Reading { again: bool },
+}
+
 impl RereadPace {
-    /// How long the re-read a change just called for waits, or `None` when one is already
-    /// waiting, which will read after this change too.
+    /// How long the re-read a change just called for waits, or `None` when the one under way
+    /// answers for this change too: it hasn't started, or it runs again once it's done.
     pub(crate) fn claim(&mut self, now: Instant) -> Option<Duration> {
-        if std::mem::replace(&mut self.waiting, true) {
-            return None;
+        match &mut self.stage {
+            Stage::Idle => {
+                self.stage = Stage::Waiting;
+                Some(self.wait(now))
+            }
+            Stage::Waiting => None,
+            Stage::Reading { again } => {
+                *again = true;
+                None
+            }
         }
-        let rest = (self.not_before).map_or(Duration::ZERO, |at| at.saturating_duration_since(now));
-        Some(rest.max(GATHER))
     }
 
     /// The waiting re-read is about to start: a change from here on needs another.
     pub(crate) fn start(&mut self) {
-        self.waiting = false;
+        self.stage = Stage::Reading { again: false };
     }
 
-    /// A re-read that took `took` just ended.
-    pub(crate) fn rest(&mut self, now: Instant, took: Duration) {
+    /// The re-read that took `took` just ended. How long the next one waits, when a change came
+    /// meanwhile.
+    pub(crate) fn finish(&mut self, now: Instant, took: Duration) -> Option<Duration> {
         self.not_before = Some(now + (took * 4).min(LONGEST_REST));
+        let again = self.stage == Stage::Reading { again: true };
+        self.stage = if again { Stage::Waiting } else { Stage::Idle };
+        again.then(|| self.wait(now))
+    }
+
+    fn wait(&self, now: Instant) -> Duration {
+        let rest = (self.not_before).map_or(Duration::ZERO, |at| at.saturating_duration_since(now));
+        rest.max(GATHER)
     }
 }
 
@@ -171,34 +206,47 @@ mod tests {
     use super::*;
 
     #[test]
-    fn rereads_take_at_most_a_fifth_of_the_time_and_one_waits() {
+    fn rereads_take_at_most_a_fifth_of_the_time_and_one_runs() {
         let mut pace = RereadPace::default();
         let start = crate::rt::now();
         assert_eq!(pace.claim(start), Some(GATHER));
         assert_eq!(pace.claim(start), None, "the waiting one covers it");
         pace.start();
+        assert_eq!(pace.claim(start), None, "a change during the read waits for its end");
         assert_eq!(
-            pace.claim(start),
-            Some(GATHER),
-            "a change during the read needs its own"
+            pace.finish(start, Duration::from_secs(2)),
+            Some(Duration::from_secs(8)),
+            "and gets a read of its own after the rest"
         );
+        assert_eq!(pace.claim(start), None, "which later changes share");
         pace.start();
-        pace.rest(start, Duration::from_secs(2));
-        assert_eq!(pace.claim(start + Duration::from_secs(1)), Some(Duration::from_secs(7)));
-        pace.start();
-        pace.rest(start, Duration::from_secs(600));
+        assert_eq!(
+            pace.finish(start, Duration::from_secs(600)),
+            None,
+            "nothing came meanwhile"
+        );
         assert_eq!(pace.claim(start), Some(LONGEST_REST));
+        pace.start();
+        assert_eq!(pace.finish(start, Duration::from_secs(2)), None);
+        assert_eq!(
+            pace.claim(start + Duration::from_secs(1)),
+            Some(Duration::from_secs(7)),
+            "the rest counts from the read's end"
+        );
     }
 
     #[test]
-    fn an_inode_proves_one_file_only_where_lookups_find_either_form() {
+    fn a_node_proves_one_file_only_where_lookups_find_either_form() {
         use UnicodeForms::{CantTell, FoundByEither, OneName, TwoNames};
-        assert!(proves_one_file(OneName, Some(1), Some(2)), "APFS can't hold both");
-        assert!(proves_one_file(FoundByEither, Some(1), Some(1)));
+        let proves = |forms, row: Option<u64>, incoming: Option<u64>| {
+            proves_one_file(forms, row.map(ListedNode::InFolder), incoming.map(ListedNode::InFolder))
+        };
+        assert!(proves(OneName, Some(1), Some(2)), "APFS can't hold both");
+        assert!(proves(FoundByEither, Some(1), Some(1)));
         for (row, incoming) in [(Some(1), Some(2)), (None, None), (None, Some(1)), (Some(0), Some(0))] {
-            assert!(!proves_one_file(FoundByEither, row, incoming), "{row:?} {incoming:?}");
+            assert!(!proves(FoundByEither, row, incoming), "{row:?} {incoming:?}");
         }
-        assert!(!proves_one_file(TwoNames, Some(1), Some(1)));
-        assert!(!proves_one_file(CantTell, Some(1), Some(1)));
+        assert!(!proves(TwoNames, Some(1), Some(1)));
+        assert!(!proves(CantTell, Some(1), Some(1)));
     }
 }

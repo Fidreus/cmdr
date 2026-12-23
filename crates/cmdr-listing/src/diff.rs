@@ -265,8 +265,8 @@ fn pair_rows(old: &[&FileEntry], new: &[&FileEntry], same_file: impl Fn(&FileEnt
     Pairing { old_of, respelled }
 }
 
-/// Pairs the rows of each path in `shared` by inode, since the path can't tell them apart. As many
-/// on both sides with no inode to go by pair in order; a row left over came or went.
+/// Pairs the rows of each path in `shared` by node, since the path can't tell them apart. As many
+/// on both sides with no node to go by pair in order; a row left over came or went.
 fn pair_shared_paths(
     old: &[&FileEntry],
     new: &[&FileEntry],
@@ -284,8 +284,8 @@ fn pair_shared_paths(
     }
     for (mut before, mut after) in rows.into_values() {
         after.retain(|&new_index| {
-            let inode = new[new_index].inode;
-            let same = before.iter().position(|&i| inode.is_some() && old[i].inode == inode);
+            let node = new[new_index].node_id;
+            let same = before.iter().position(|&i| node.is_some() && old[i].node_id == node);
             if let Some(position) = same {
                 old_of[new_index] = Some(before.remove(position));
             }

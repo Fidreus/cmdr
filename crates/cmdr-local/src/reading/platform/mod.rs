@@ -40,6 +40,8 @@ pub(crate) struct OsFields {
     /// The flags the listing reports on the row (`None` where the OS lists none, or the entry wears none):
     /// BSD user flags off macOS's `st_flags`.
     pub(crate) listed_flags: Option<cmdr_fs::metadata::ListedFlags>,
+    /// The number a mounted share's server gives the file (`FileEntry::node_id`), macOS only.
+    pub(crate) node: Option<u64>,
 }
 
 const _: fn(&Path) -> io::Result<Metadata> = lstat;

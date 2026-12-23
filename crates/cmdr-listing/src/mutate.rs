@@ -174,7 +174,7 @@ impl Inner {
         let look_alike = if is_held {
             LookAlike::None
         } else {
-            listing.look_alike(&entry.listed_name(), Incoming::Present { inode: entry.inode })
+            listing.look_alike(&entry.listed_name(), Incoming::Present { node: entry.node_id })
         };
         if let LookAlike::SameFile(index) = look_alike {
             let entry = as_spelled_by(&listing.entries()[index], entry);
@@ -448,7 +448,9 @@ impl Inner {
         }
         listing.reconcile_scratch(listing_id, visibility, &publish);
         listing.touch();
-        let incoming = Incoming::Present { inode: new_entry.inode };
+        let incoming = Incoming::Present {
+            node: new_entry.node_id,
+        };
         let exact = listing.index_of_path(&new_entry.path.wire());
         let (index, new_entry) = match exact {
             Some(index) => (index, new_entry),

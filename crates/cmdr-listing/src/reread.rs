@@ -398,24 +398,29 @@ impl Inner {
         // A strong handle: the re-read ends.
         let (engine, id) = (Arc::clone(self), ListingId::new(listing_id));
         self.runtime.spawn(async move {
-            time::sleep(wait).await;
-            for retry_in in LOOK_ALIKE_RETRIES {
-                let started = now();
+            let mut wait = Some(wait);
+            while let Some(rest) = wait {
+                time::sleep(rest).await;
                 engine.pace_look_alikes(&id, |pace| pace.start());
-                let outcome = engine.refresh(&id).await;
-                engine.pace_look_alikes(&id, |pace| pace.rest(now(), since(started)));
-                if outcome != RefreshOutcome::Skipped {
-                    return;
+                let started = now();
+                for retry_in in LOOK_ALIKE_RETRIES {
+                    if engine.refresh(&id).await != RefreshOutcome::Skipped {
+                        break;
+                    }
+                    time::sleep(retry_in).await;
                 }
-                time::sleep(retry_in).await;
+                // `None` too once the listing is closed, which ends this.
+                wait = engine
+                    .pace_look_alikes(&id, |pace| pace.finish(now(), since(started)))
+                    .flatten();
             }
         });
     }
 
-    fn pace_look_alikes(&self, id: &ListingId, change: impl FnOnce(&mut RereadPace)) {
-        if let Some((listing, _)) = self.write_cache().get_mut(id.as_str()) {
-            change(&mut listing.look_alike_pace);
-        }
+    fn pace_look_alikes<T>(&self, id: &ListingId, change: impl FnOnce(&mut RereadPace) -> T) -> Option<T> {
+        let mut cache = self.write_cache();
+        let (listing, _) = cache.get_mut(id.as_str())?;
+        Some(change(&mut listing.look_alike_pace))
     }
 
     /// Whether a read of `listing_id` is in flight, so its patches get noted.

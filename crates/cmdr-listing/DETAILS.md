@@ -500,22 +500,25 @@ files, and there a merge hides one of them.
   that `cmdr_fs::name_fold::differ_only_in_form` calls the same name.
 - **A look-alike is the same file only on proof** (`proves_one_file`), from what the volume said about THIS directory
   (`Volume::unicode_forms`, read with every listing and kept on the `CachedListing`): on `OneName` always, on
-  `FoundByEither` when both have one inode, on `TwoNames` never, on `CantTell` never. What each filesystem answers, and
-  the evidence: `crates/cmdr-fs/DETAILS.md` § "Two Unicode forms of one name".
+  `FoundByEither` when both name one node (`FileEntry::node_id`: files on a mounted share, ❌ never `inode`, which only
+  hard-linked files carry), on `TwoNames` never, on `CantTell` never. Two rows that both match prove nothing: a server's
+  two look-alikes answer for one node. What each filesystem answers, and the evidence: `crates/cmdr-fs/DETAILS.md` §
+  "Two Unicode forms of one name".
 - **Proven**: an add or an update writes the row in place, keeping the row's own name and path (the folder read's, which
   is what the volume lists) and its deferred facts; a removal takes the row.
 - **Not proven** (`Patched::Unsure`): the patch changes no row, and `reread_for_look_alike` re-reads the folder. Until
   it lands the pane shows what it showed, one step behind, ❌ never a merged or a doubled row. The re-read goes through
   `Inner::refresh`, so the patch is noted and checked again like any other (§ "Read generations").
-- **Re-reads are paced** (`RereadPace`): 100 ms to gather a burst, one waiting at a time, then a rest four times as long
-  as the read took (30 s at most). Why: overwriting thousands of accented files on a slow share gives each a new inode,
-  so each asks, and reading a 100,000-file folder back to back would take the share from the copy.
+- **Re-reads are paced** (`RereadPace`): 100 ms to gather a burst, then one read at a time, then a rest four times as
+  long as it took (30 s at most). ❗ A change that comes DURING a read waits for its end and that rest, ❌ never starts a
+  second read beside it. Why: overwriting thousands of accented files on a slow share gives each a new node, so each
+  asks, and reads of a 100,000-file folder would pile up and take the share from the copy.
 - **A folder read that respells a row reports a modify** (`diff.rs`'s `pair_look_alikes`), so the cursor and the
   selection stay on the file: after every copy to a mounted share, the read turns the copy's NFC row into the NFD one.
   Only on the same proof. Without it the change is a remove plus an add, so the file leaves the selection: a selection
   that carried over to a look-alike would put another file under F8.
 - **Two rows can share one PATH.** macOS spells a server's two files the same, so `diff_rows` tells such rows apart by
-  inode (`pair_shared_paths`) and reports the second as an add. Keyed by path alone it reported nothing while the row
+  node (`pair_shared_paths`) and reports the second as an add. Keyed by path alone it reported nothing while the row
   count grew, and every selected row below named its neighbor.
 - **It costs a big folder nothing.** An ASCII name never asks (but for `K`, `;`, and `` ` ``, which characters outside
   ASCII compose to). Any other first asks `FormIndex`, the hashes of the listing's composed names, built once per read

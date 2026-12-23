@@ -598,7 +598,7 @@ impl CachedListing {
                 })
                 .collect();
             super::diff::diff_rows(&old, &new, |old, new| {
-                proves_one_file(self.unicode_forms, old.inode, new.inode)
+                proves_one_file(self.unicode_forms, old.node_id, new.node_id)
             })
         };
         self.scratch_projection = next;

@@ -7,6 +7,7 @@ use std::io;
 use std::path::Path;
 
 use cmdr_fs::entry::FileEntry;
+use cmdr_fs::file_identity::FileId;
 use cmdr_fs::metadata::{ListedFlags, UserFlags};
 use cmdr_fs::volume::UnicodeForms;
 
@@ -24,11 +25,29 @@ fn user_flags_of(metadata: &Metadata) -> UserFlags {
 
 pub(crate) fn os_fields(metadata: &Metadata) -> OsFields {
     let flags = user_flags_of(metadata);
-    super::unix::posix_fields(
-        metadata,
-        flags.contains(UserFlags::HIDDEN),
-        ListedFlags::from_user(flags),
-    )
+    OsFields {
+        // A file's alone: a folder can be where another volume is mounted, whose number says
+        // nothing about this folder's (`withhold_unlisted_nodes`).
+        node: metadata
+            .is_file()
+            .then(|| FileId::of(metadata))
+            .flatten()
+            .and_then(FileId::node_u64),
+        ..super::unix::posix_fields(
+            metadata,
+            flags.contains(UserFlags::HIDDEN),
+            ListedFlags::from_user(flags),
+        )
+    }
+}
+
+/// `entries` of a folder on `fs_type`, without the node numbers only a share's listing may name:
+/// they're the server's own there, which is what tells a file listed under one Unicode form and
+/// reported under the other from a look-alike. ❌ Not FAT, which numbers every empty file alike.
+fn withhold_unlisted_nodes<'e>(fs_type: Option<&str>, entries: impl IntoIterator<Item = &'e mut FileEntry>) {
+    if fs_type != Some("smbfs") {
+        entries.into_iter().for_each(|entry| entry.node_id = None);
+    }
 }
 
 /// macOS picks the lister (`bulk::read_entries`).
@@ -38,16 +57,24 @@ pub(crate) fn read_entries(
     tally: Option<&ListingTally>,
     pick: Pick,
 ) -> io::Result<Vec<FileEntry>> {
-    bulk::read_entries(dir, dot_hidden, tally, pick)
+    let mut entries = bulk::read_entries(dir, dot_hidden, tally, pick)?;
+    withhold_unlisted_nodes(crate::statfs::fs_type_of(dir.os()).as_deref(), &mut entries);
+    Ok(entries)
 }
 
-pub(crate) fn finish_single_entry(path: &Path, entry: FileEntry) -> FileEntry {
-    FileEntry {
-        added_at: bulk::parent_is_bulk_eligible(path)
-            .then(|| bulk::added_at_by_path(path))
-            .flatten(),
-        ..entry
+pub(crate) fn finish_single_entry(path: &Path, mut entry: FileEntry) -> FileEntry {
+    if bulk::parent_is_bulk_eligible(path) {
+        return FileEntry {
+            added_at: bulk::added_at_by_path(path),
+            node_id: None,
+            ..entry
+        };
     }
+    entry.added_at = None;
+    if entry.node_id.is_some() {
+        withhold_unlisted_nodes(crate::statfs::fs_type_of(path).as_deref(), [&mut entry]);
+    }
+    entry
 }
 
 pub(crate) fn added_is_supported(dir: &Path) -> bool {
@@ -89,6 +116,27 @@ mod tests {
         }
         for unknown in ["nfs", "webdav", "macfuse", "osxfuse", "afpfs", "ntfs", "APFS", ""] {
             assert_eq!(forms_on(unknown), UnicodeForms::CantTell, "{unknown}");
+        }
+    }
+
+    #[test]
+    fn only_a_shares_rows_name_their_nodes() {
+        let named = |fs_type| {
+            let mut row = FileEntry::test_row("a.txt", "/a.txt", false, false);
+            row.node_id = Some(cmdr_fs::entry::ListedNode::InFolder(7));
+            withhold_unlisted_nodes(fs_type, [&mut row]);
+            row.node_id.is_some()
+        };
+        assert!(named(Some("smbfs")));
+        for other in [
+            Some("apfs"),
+            Some("msdos"),
+            Some("exfat"),
+            Some("hfs"),
+            Some("nfs"),
+            None,
+        ] {
+            assert!(!named(other), "{other:?}");
         }
     }
 

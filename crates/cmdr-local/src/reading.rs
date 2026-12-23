@@ -24,7 +24,7 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use cmdr_fs::benchmark;
-use cmdr_fs::entry::{FileEntry, is_hidden_by_name};
+use cmdr_fs::entry::{FileEntry, ListedNode, is_hidden_by_name};
 use cmdr_fs::file_identity::{FileId, link_count};
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::volume::host::VolumeHost;
@@ -398,6 +398,8 @@ pub(crate) fn entry_from_lstat(
         #[cfg(target_os = "macos")]
         AddedAt::Fetch => Ok(FileEntry {
             added_at: bulk::added_at_by_path(path),
+            // APFS or HFS+, whose bulk records name no node either (`platform/macos.rs`).
+            node_id: None,
             ..entry
         }),
         AddedAt::Skip => Ok(entry),
@@ -565,6 +567,7 @@ pub(crate) fn entry_from_metadata(
         size: if metadata.is_file() { Some(metadata.len()) } else { None },
         physical_size: os.physical_size,
         inode,
+        node_id: os.node.map(ListedNode::InFolder),
         modified_at: modified,
         created_at: created,
         permissions: os.permissions,
