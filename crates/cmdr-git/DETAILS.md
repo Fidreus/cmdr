@@ -633,9 +633,15 @@ shown and 0.9 ms hidden (p50, release build, Linux VM, 2026-12-23).
 - **❌ Never trust gix's `Platform::untracked_files` alone**: `Repository::status` applies the setting the handle was
   opened with, and after `no` there's no folder walk left for a later call to set (gix 0.91).
   `untracked::looking_for_untracked` puts one in place first.
-- **`path_status` never calls a folder `Clean` then**, but `TrackedInPart`: nobody looked for untracked files, and
-  `Clean` is what lets the host say git can restore the folder. One file, or an item git doesn't track, answers as ever:
-  the index and the ignore rules settle those with no search.
+- **`path_status` walks tracked files only then, and looks for the rest before it says `Clean`**
+  (`holds_more_than_git`), since `Clean` lets the host say git can restore the folder. **Why look at all**: people set
+  `no` in `~/.gitconfig` too, and without the look no folder in any of their repos ever reads as committed. **Why it's
+  affordable**: it's one folder a person asked about, and it stops at the first untracked or ignored file, so a home
+  folder answers at once and only a folder of tracked files is read to the end (20,000 tracked files: 59 ms, against 44
+  ms with the setting off; p50, release build, M3 Max, 2026-12-23). A find is `TrackedInPart`, ❌ never `Changed`: its
+  owner asked not to hear about untracked files. A folder it can't read counts as a find.
+- **One file, or an item git doesn't track, answers as ever**: the index and the ignore rules settle those with no
+  search.
 - **Gap: the config a git installation ships or keeps under its own prefix** (Homebrew's `/opt/homebrew/etc/gitconfig`,
   which its `git config --system` writes) isn't read. gix finds it by running `git`, which on a Mac without Apple's
   command line tools pops up their installer.

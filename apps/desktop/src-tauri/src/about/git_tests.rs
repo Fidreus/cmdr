@@ -99,16 +99,21 @@ fn a_folder_is_clean_only_while_git_holds_all_of_it() {
     );
 }
 
-/// With `status.showUntrackedFiles=no` git doesn't look for the only copy sitting beside the
-/// committed files, so the card can't promise git restores the folder.
+/// `status.showUntrackedFiles=no` in `~/.gitconfig` covers every repo a person has, and most of
+/// their folders hold committed files alone: those still read as clean, and only those.
 #[test]
-fn a_folder_in_a_repo_that_hides_untracked_files_is_never_clean() {
+fn hiding_untracked_files_changes_no_clean_folder_and_promises_nothing_about_the_rest() {
     let dir = repo();
     git_cli(&dir, &["config", "status.showUntrackedFiles", "no"]);
+    assert_eq!(
+        status(&fact_for(&dir.join("src"), true)),
+        &Fact::Known(GitStatus::Tracked(TrackedState::Clean))
+    );
     std::fs::write(dir.join("src/only-copy.rs"), "x").expect("write a file");
     assert_eq!(
         status(&fact_for(&dir.join("src"), true)),
-        &Fact::unknown(UnknownWhy::NotInStatus)
+        &Fact::unknown(UnknownWhy::NotInStatus),
+        "git never saw the only copy in it"
     );
 }
 

@@ -37,8 +37,8 @@ pub enum PathStatus {
     Ignored,
     /// Tracked, but git doesn't hold all of it: a folder whose tracked files match the last
     /// commit and that also holds ignored files, or a submodule, whose own worktree is another
-    /// repo's. Also a folder whose tracked files match in a repo that hides untracked files
-    /// (`status.showUntrackedFiles=no`): nobody looked for any, so nobody can rule them out.
+    /// repo's. In a repo that hides untracked files (`status.showUntrackedFiles=no`), also a
+    /// folder holding some: its owner asked not to hear of them, and git still can't restore them.
     TrackedInPart,
 }
 
@@ -74,13 +74,11 @@ fn classify(
         let dirty = crate::repo::dirty_submodule_paths(repo, stop)
             .iter()
             .any(|p| p == relative);
-        return Ok(
-            if dirty || walk(repo, relative, UntrackedFiles::Collapsed, stop)?.changed {
-                PathStatus::Changed
-            } else {
-                PathStatus::TrackedInPart
-            },
-        );
+        return Ok(if dirty || walk(repo, relative, UntrackedFiles::None, stop)?.changed {
+            PathStatus::Changed
+        } else {
+            PathStatus::TrackedInPart
+        });
     }
     let tracked = if is_folder {
         relative.is_empty() && !index.entries().is_empty()
@@ -97,22 +95,65 @@ fn classify(
             PathStatus::Untracked
         });
     }
-    // Only a folder can hold untracked files. ❗ Unlooked-for ones rule out `Clean`, which
-    // promises git holds all of it.
+    // Only a folder can hold untracked files, so a file's walk never looks for them.
     let hides_untracked = is_folder && hides_untracked_files(repo);
-    let untracked = if hides_untracked {
-        UntrackedFiles::None
-    } else {
+    let untracked = if is_folder && !hides_untracked {
         UntrackedFiles::Collapsed
+    } else {
+        UntrackedFiles::None
     };
     let seen = walk(repo, relative, untracked, stop)?;
-    Ok(if seen.changed || (is_folder && seen.untracked) {
+    Ok(if seen.changed || seen.untracked {
         PathStatus::Changed
-    } else if is_folder && (seen.ignored || hides_untracked) {
+    } else if seen.ignored || (hides_untracked && holds_more_than_git(repo, &index, relative, stop)?) {
         PathStatus::TrackedInPart
     } else {
         PathStatus::Clean
     })
+}
+
+/// Whether the folder `relative` holds anything git doesn't, untracked or ignored, for a repo
+/// whose walks don't look. `Clean` promises it holds nothing of the kind, so somebody has to.
+///
+/// ❗ It stops at the first find, which is what makes looking affordable where the setting is on:
+/// a home folder full of untracked files answers at once, and only a folder with nothing but
+/// tracked files is read to the end. That's why it's gix's plain folder walk: ❌ a status
+/// iterator dropped early leaves its walk running (gix 0.91).
+fn holds_more_than_git(
+    repo: &gix::Repository,
+    index: &gix::index::State,
+    relative: &str,
+    stop: &Arc<AtomicBool>,
+) -> Result<bool, FriendlyGitError> {
+    use gix::dir::{EntryRef, entry::Status, walk};
+
+    struct FirstFind<'a> {
+        relative: &'a str,
+        found: bool,
+    }
+    impl walk::Delegate for FirstFind<'_> {
+        fn emit(&mut self, entry: EntryRef<'_>, _collapsed_into: Option<Status>) -> walk::Action {
+            let not_in_git = matches!(entry.status, Status::Untracked | Status::Ignored(_));
+            if not_in_git && concerns(self.relative, &entry.rela_path.to_str_lossy()) {
+                self.found = true;
+                return walk::Action::Break(());
+            }
+            walk::Action::Continue(())
+        }
+    }
+
+    // Each item as it's met: collapsing a folder into one entry reads all of it first.
+    let options = repo
+        .dirwalk_options()
+        .map_err(corrupt)?
+        .emit_untracked(walk::EmissionMode::Matching)
+        .emit_ignored(Some(walk::EmissionMode::Matching));
+    let mut first = FirstFind { relative, found: false };
+    let walked = repo
+        .dirwalk(index, only(relative), stop, options, &mut first)
+        .map_err(corrupt)?;
+    // gix skips a folder it can't read and counts it. Nobody can vouch for what's in there.
+    Ok(first.found || walked.dirwalk.read_dir_errors > 0)
 }
 
 /// Whether an ignore rule covers `relative` or any folder above it. Once git ignores a

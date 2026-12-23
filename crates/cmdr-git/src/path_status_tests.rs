@@ -113,19 +113,52 @@ fn glob_characters_in_a_name_are_literal() {
     cleanup(&dir);
 }
 
-/// `status.showUntrackedFiles=no` means nothing looked for untracked files, so a folder's
-/// tracked files matching the last commit says nothing about what sits beside them. A card
-/// tells a person git can bring a `Clean` folder back, which would be false here.
+/// `status.showUntrackedFiles=no` keeps untracked files out of lists, but a card tells a person
+/// git can bring a `Clean` folder back, so for that one word the folder is looked through anyway.
 #[test]
-fn a_folder_is_never_clean_while_the_repo_hides_untracked_files() {
+fn a_folder_in_a_repo_that_hides_untracked_files_is_clean_only_when_git_holds_all_of_it() {
     let dir = repo("hides_untracked_folder");
     git_cli(&dir, &["config", "status.showUntrackedFiles", "no"]);
-    write(&dir, "src/only-copy.rs", "x\n");
+    assert_eq!(status(&dir, "src", true), PathStatus::Clean);
+    assert_eq!(status(&dir, "", true), PathStatus::Clean);
+
+    // The only copy of something, two folders down. Not `Changed`: its owner asked not to hear
+    // about untracked files.
+    write(&dir, "src/deep/er/only-copy.rs", "x\n");
     assert_eq!(status(&dir, "src", true), PathStatus::TrackedInPart);
     assert_eq!(status(&dir, "", true), PathStatus::TrackedInPart);
+    cmdr_fs::dir_read::remove_dir_all(dir.join("src/deep")).expect("remove");
+
+    // An ignored file is no more in git than an untracked one.
+    write(&dir, "src/trace.log", "x\n");
+    assert_eq!(status(&dir, "src", true), PathStatus::TrackedInPart);
+    std::fs::remove_file(dir.join("src/trace.log")).expect("remove");
+
+    // A neighbour's files say nothing about this folder.
+    write(&dir, "src-old/a.rs", "x\n");
+    write(&dir, "notes.txt", "x\n");
+    assert_eq!(status(&dir, "src", true), PathStatus::Clean);
+
     // What git does track still shows its changes.
     write(&dir, "src/lib.rs", "fn b() {}\n");
     assert_eq!(status(&dir, "src", true), PathStatus::Changed);
+    cleanup(&dir);
+}
+
+/// A folder nobody may open could hold anything, so it rules `Clean` out as well.
+#[cfg(unix)]
+#[test]
+fn an_unreadable_folder_keeps_a_repo_that_hides_untracked_files_from_vouching() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let dir = repo("hides_unreadable");
+    git_cli(&dir, &["config", "status.showUntrackedFiles", "no"]);
+    write(&dir, "src/locked/only-copy.rs", "x\n");
+    let locked = dir.join("src/locked");
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).expect("lock");
+    let answer = status(&dir, "src", true);
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755)).expect("unlock");
+    // Root reads it anyway, and finds the file: the same answer.
+    assert_eq!(answer, PathStatus::TrackedInPart);
     cleanup(&dir);
 }
 
