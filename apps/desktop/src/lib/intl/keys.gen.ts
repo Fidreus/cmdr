@@ -7114,6 +7114,7 @@ export type MessageKey =
   | 'transfer.metadataLeftBehindAfterMove'
   | 'transfer.movedPhrase'
   | 'transfer.notHeldByArchive'
+  | 'transfer.notHeldByDrive'
   | 'transfer.outOfReach.item'
   | 'transfer.outOfReach.leftOut'
   | 'transfer.outOfReach.more'
