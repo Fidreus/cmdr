@@ -3,7 +3,7 @@ import type { OutOfReach, OutOfReachItems, WriteCompleteEvent } from '#lib/ipc/b
 import { _setLocaleForTests } from '#lib/intl/locale.js'
 import { composeOutOfReachToast } from './out-of-reach-toast'
 import { composeTransferCompleteToast, planCompletionToasts } from './transfer-complete-toast'
-import { doneSkippedLine, doneTitle } from './transfer-done-summary'
+import { doneSkippedLines, doneTitle } from './transfer-done-summary'
 
 beforeAll(() => {
   _setLocaleForTests('en-US')
@@ -81,8 +81,23 @@ describe('the completion beside it', () => {
       outOfReach: left({ unreached: items(1), skippedFiles: 1 }),
     } as WriteCompleteEvent
     expect(doneTitle('copy', event)).toBe('Copied 2 files')
-    expect(doneSkippedLine(event)).toBeNull()
-    expect(doneSkippedLine({ ...event, filesProcessed: 4, filesSkipped: 2 })).toContain('1 file')
+    expect(doneSkippedLines(event)).toEqual([])
+    expect(doneSkippedLines({ ...event, filesProcessed: 4, filesSkipped: 2 }).join('\n')).toContain('1 file')
+  })
+
+  it('counts a broken link, a file that was there, and one out of reach each once', () => {
+    const event = {
+      operationType: 'copy',
+      filesProcessed: 6,
+      filesSkipped: 3,
+      skipReasons: [{ reason: 'brokenLink', count: 1 }],
+      outOfReach: left({ unreached: items(1), skippedFiles: 1 }),
+    } as WriteCompleteEvent
+    expect(doneTitle('copy', event)).toBe('Copied 3 files')
+    expect(doneSkippedLines(event)).toEqual([
+      'Skipped 1 file that already existed',
+      'Skipped 1 item because of a broken symbolic link.',
+    ])
   })
 
   it('counts what a compress packed, beside a link it left out for another reason', () => {
@@ -94,8 +109,8 @@ describe('the completion beside it', () => {
       outOfReach: left({ unreached: items(1), skippedFiles: 1 }),
     } as WriteCompleteEvent
     expect(doneTitle('compress', event)).toContain('2 files')
-    expect(doneSkippedLine(event)).toContain('shortcut')
-    expect(doneSkippedLine(event)).not.toContain('café.txt')
+    expect(doneSkippedLines(event).join('\n')).toContain('shortcut')
+    expect(doneSkippedLines(event).join('\n')).not.toContain('café.txt')
   })
 
   it('leaves the word to the warning when nothing else went', () => {
