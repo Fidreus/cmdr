@@ -137,8 +137,14 @@ impl PackedOriginals<'_> {
             let Some(last) = page.last() else { break };
             after = last.seq;
             for row in &page {
-                let (volume_id, path) = reader.place_of(&conn, row.dir_id, &row.name).map_err(unread)??;
-                let path = live_roots.place(&volume_id, path)?;
+                // A place the undo can't name says nothing about the archive's own path, which
+                // is what `UnreadablePath` would claim.
+                let unplaced = |_: SkipReason| SkipReason::UnverifiablePrecondition;
+                let (volume_id, path) = reader
+                    .place_of(&conn, row.dir_id, &row.name)
+                    .map_err(unread)?
+                    .map_err(unplaced)?;
+                let path = live_roots.place(&volume_id, path).map_err(unplaced)?;
                 original_unchanged(volumes, &mut listed, &volume_id, &path, row)
                     .await
                     .inspect_err(|reason| {
@@ -184,6 +190,9 @@ async fn original_unchanged(
     row: &OriginalRow,
 ) -> Result<(), SkipReason> {
     let (volume, live) = stat_original(volumes, volume_id, path).await?;
+    if answers_from_memory(&*volume) {
+        return Err(SkipReason::UnverifiablePrecondition);
+    }
     // A link is never packed, so one here now took the original's name.
     if live.is_symlink || live.is_directory != (row.entry_type == EntryType::Dir) {
         return Err(SkipReason::OriginalGone);
@@ -219,6 +228,14 @@ async fn original_unchanged(
 /// can list a changed file at its old date, and trusting that would delete the only copy.
 fn lists_upload_times(volume: &dyn Volume) -> bool {
     volume.backend_kind() == BackendKind::S3
+}
+
+/// Whether `volume` is a view over a repo it holds open, whose stat can still answer for a
+/// file after the repo is gone from the disk: git's object store and restic's loaded index.
+/// So nothing it says proves an original is there. An archive's volume isn't one of them: it
+/// asks for the archive file's own size and date each time.
+fn answers_from_memory(volume: &dyn Volume) -> bool {
+    matches!(volume.backend_kind(), BackendKind::GitPortal | BackendKind::Restic)
 }
 
 /// The last folder listed for [`original_unchanged`]: a compress lists a folder's files

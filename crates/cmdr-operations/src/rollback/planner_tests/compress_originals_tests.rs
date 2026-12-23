@@ -207,6 +207,24 @@ async fn a_stale_listing_never_proves_an_original_unchanged() {
     assert_kept(&disk, &report, SkipReason::OriginalGone).await;
 }
 
+/// A git or restic view answers a stat from the repo it holds open, so it can still list a
+/// file whose repo is gone from the disk. Its answer proves nothing.
+#[tokio::test]
+async fn an_original_in_a_view_that_answers_from_memory_keeps_the_archive() {
+    for kind in [BackendKind::GitPortal, BackendKind::Restic] {
+        let (rig, disk) = compressed().await;
+        let view = Arc::new(InMemoryVolume::new("View").with_backend_kind(kind));
+        put(&view, "/DCIM/a.jpg", b"photo").await;
+        put(&view, "/DCIM/b.jpg", b"photo").await;
+        rig.register("card", view);
+        rig.record_packed("op", both());
+
+        let report = rig.rollback("op").await;
+
+        assert_kept(&disk, &report, SkipReason::UnverifiablePrecondition).await;
+    }
+}
+
 /// The check pages through a long list, and the last original counts like the first.
 #[tokio::test]
 async fn every_original_of_a_long_list_is_checked() {

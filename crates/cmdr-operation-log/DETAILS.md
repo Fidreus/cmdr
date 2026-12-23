@@ -804,8 +804,11 @@ there, unchanged. "Move into the archive" (#2075) relies on this.
   which reads the size alone: a compress records the original's own date, so a same-size save counts as changed.
 - **Can't tell** ⇒ `UnverifiablePrecondition`: the drive left after the gate (which refuses a disconnected one with
   `VolumeUnavailable` before anything runs), a stat that errors, a path outside the volume's root, no date recorded or
-  reported, and a journal with no `originals_total` or with fewer rows than it says. ❗ That covers **every compress
-  journaled before v8**: nothing says what it packed, so its undo always keeps the archive.
+  reported, a place the undo can't name, and a journal with no `originals_total` or with fewer rows than it says. ❗
+  That covers **every compress journaled before v8**: nothing says what it packed, so its undo always keeps the archive.
+- **❌ A git or restic view is never proof** (`answers_from_memory`): both hold their repo open and can still answer a
+  stat after the repo is gone from the disk, so an original packed from one is `UnverifiablePrecondition`. Every other
+  backend's stat reaches the drive or server, and an archive's volume re-reads the archive file's own size and date.
 - **S3 is checked against either of its dates** (`lists_upload_times`): the plan reads a file inside a selected folder
   off its folder's listing (the upload time) and a selected file off a stat (the stored date), so where the stat's date
   differs, the folder's listing decides. ❌ Nowhere else: an SMB server or an NTFS folder can list a changed file at its
