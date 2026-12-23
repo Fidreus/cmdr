@@ -53,6 +53,7 @@ mod piped_file;
 mod preflight;
 mod refused_item;
 mod remembered_source;
+mod removals;
 mod rename_carries;
 mod rename_merge;
 mod scan_wait;
@@ -84,11 +85,11 @@ pub(crate) use listed_name::{ListedName, TopLevel, label_of, listed_path, own_na
 /// Move ONE file across two volumes, staged and mid-file cancelable, with no
 /// driver above it (the operation-log rollback's cross-volume restore).
 pub(crate) use move_file::move_file_across_volumes;
+/// Which originals a sweep took, which every caller of one hands in.
+pub(crate) use removals::Removals;
 /// A move's source sweep, for an into-zip move: stamp what it carries before
 /// reading it, then remove exactly that once the archive commits.
-pub(crate) use source_sweep::{
-    CarriedSource, Removals, Swept, leftover_folder_name, stamp_source, sweep_carried_source,
-};
+pub(crate) use source_sweep::{CarriedSource, Swept, leftover_folder_name, stamp_source, sweep_carried_source};
 /// Pull a remote path down to a local scratch copy (remote zip edits).
 pub(crate) use strategy::pull_path_to_local;
 /// The refusal for a volume id the registry had nothing for, shared by the

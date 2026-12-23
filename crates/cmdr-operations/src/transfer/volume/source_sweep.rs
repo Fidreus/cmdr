@@ -35,17 +35,17 @@
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf, PathArithmetic};
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use super::super::super::locked_sources::{LockedPlan, Unlocked};
 use super::super::super::state::WriteOperationState;
 use super::super::left_in_source::junk_volume_delete_refused;
 use super::super::volume_outage::{OutageFailure, through_outages};
 use super::listed_name::{label_of, listed_path};
+use super::removals::Removals;
 use super::transfer_error::{AtPath, PathRole, PathedVolumeError, failed_path_text};
 use super::unreached_rows::take_out_unreached;
 use cmdr_fs::entry::FileEntry;
-use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
 use cmdr_fs::os_junk_files::OsJunkFiles;
@@ -146,51 +146,6 @@ pub(crate) enum Swept {
     /// A Cancel (or a Rollback) stopped it: the item is still in place, or part
     /// of it is ([`Removals`] says which files went).
     Stopped,
-}
-
-/// The originals a sweep asked its volume to remove, for the history of a move
-/// that stopped partway: they're the ones an undo has to bring home.
-///
-/// ❗ Noted BEFORE each request and taken back only on a plain refusal or a
-/// listing that still shows the file. A delete whose answer was lost with the
-/// share, or was a server's own fault, may have happened, and a file someone else removed first has its only
-/// copy at the destination. Missing either would leave the undo without that
-/// file, while one listed here that never went is skipped by the undo's own check
-/// (its old place is taken).
-// DEFAULT-OK: no removals is a sweep that hasn't asked for any.
-#[derive(Debug, Default)]
-pub(crate) struct Removals(Mutex<HashSet<AppPathBuf>>);
-
-impl Removals {
-    fn asked_for(&self, files: &[AppPathBuf]) {
-        self.0.lock_ignore_poison().extend(files.iter().cloned());
-    }
-
-    fn still_there(&self, file: &AppPath) {
-        self.0.lock_ignore_poison().remove(file);
-    }
-
-    /// Whether `file` is gone from the source, as far as anyone can tell.
-    pub(super) fn took(&self, file: &AppPath) -> bool {
-        self.0.lock_ignore_poison().contains(file)
-    }
-
-    /// Reads the answer to a request for `file`.
-    fn answered(&self, file: &AppPath, answer: &Result<(), VolumeError>) {
-        // Gone, or nobody knows: a server's own fault (S3's 500) names no errno.
-        let may_be_gone = |e: &VolumeError| {
-            e.transport_fault().is_some()
-                || matches!(
-                    e,
-                    VolumeError::NotFound(_)
-                        | VolumeError::DeletePending(_)
-                        | VolumeError::IoError { raw_os_error: None, .. }
-                )
-        };
-        if answer.as_ref().is_err_and(|e| !may_be_gone(e)) {
-            self.still_there(file);
-        }
-    }
 }
 
 /// How one run over a source ended.
