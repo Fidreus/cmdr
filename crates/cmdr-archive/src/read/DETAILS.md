@@ -174,9 +174,11 @@ links in place of path keys.
   grants its stored data plus the 48 MiB, and a read past that fails `TooLarge`. The number is what xattrs need: the
   largest we carry (16 MiB) raw plus bsdtar's base64 copy is 38 MiB. A record that comes back as an entry of its own (a
   global pax header) is skipped before `pax_xattrs`, which would read it whole.
-- **A 7z's header** (`sevenz::HEADER_MEMORY_LIMIT_KIB`, 512 MiB, about a million files with 125-byte paths): the header
-  is usually compressed, so its names have no bound in the file's size. `sevenz-rust2` charges the header and everything
-  parsed from it before allocating. Only `parse` passes it: the crate applies the same number to content dictionaries.
+- **A 7z's header** (`sevenz::HEADER_MEMORY_LIMIT_KIB`, 1 GiB): the header is usually compressed, so its names have no
+  bound in the file's size. `sevenz-rust2` charges the header and everything parsed from it before allocating. The
+  number is what the 2,000,000 files the tree takes need, so an ordinary 7z meets that cap first (the constant's doc has
+  the bytes per file); 512 MiB refused honest archives from about a million files, or 650,000 in one that isn't solid.
+  Only `parse` passes it: the crate applies the same number to content dictionaries.
 - Every other format's names sit uncompressed in the file, so they can't outgrow it.
 
 `name_memory_test.rs` measures all of this, the xattrs below included, with a counting allocator

@@ -10,7 +10,8 @@ use std::sync::Arc;
 use cmdr_fs::testing::alloc_count::{CountingAllocator, HeapUse, heap_during};
 use tar::EntryType;
 
-use super::{ArchiveError, ArchiveFormat, ArchiveIndex, BytesSource, TarCodec};
+use super::raw::MAX_TREE_NODES;
+use super::{ArchiveError, ArchiveFormat, ArchiveIndex, BytesSource, TarCodec, sevenz};
 use crate::test_fixtures::{build_solid_7z, build_stored_rar, build_zip, stored};
 
 #[global_allocator]
@@ -325,4 +326,36 @@ fn one_item_with_a_great_many_xattrs_lists_promptly() {
     let records = pax_xattrs(names, 0);
     let (index, _) = measure(tar_gz(vec![record(EntryType::XHeader, records), file()]), TAR_GZ);
     assert!(index.expect("opens").has_carried_xattrs("safe.txt"));
+}
+
+/// A 7z of `count` files, each with a 120-byte path.
+fn seven_z_of_files(count: usize) -> Arc<BytesSource> {
+    let folder = "some-folder/nested-package/";
+    let paths: Vec<String> = (0..count)
+        .map(|index| format!("{}{index:012}", folder.repeat(4)))
+        .collect();
+    assert_eq!(paths[0].len(), 120);
+    let files: Vec<(&str, &[u8])> = paths.iter().map(|path| (path.as_str(), &b"x"[..])).collect();
+    Arc::new(BytesSource::new(build_solid_7z(&files)))
+}
+
+/// The header's limit leaves room for as many files as an archive may have, so
+/// an ordinary 7z is never refused for its header first. At a two-hundredth of
+/// both, since the real thing would take a gigabyte.
+#[test]
+fn a_7z_header_with_as_many_files_as_the_tree_takes_is_within_its_limit() {
+    let source = seven_z_of_files(MAX_TREE_NODES / 200);
+    let parsed = sevenz::parse_within(source, None, sevenz::HEADER_MEMORY_LIMIT_KIB / 200);
+    assert!(parsed.is_ok(), "{:?}", parsed.err());
+}
+
+/// Past the limit the archive is refused before its files are laid out. The
+/// header and the dictionary it decodes with each stay within the limit.
+#[test]
+fn a_7z_header_past_its_limit_is_refused_before_the_memory_is_spent() {
+    const LIMIT_KIB: usize = 3 * 1024;
+    let source = seven_z_of_files(10_000);
+    let (parsed, used) = heap_during(|| sevenz::parse_within(Arc::clone(&source) as _, None, LIMIT_KIB));
+    assert!(matches!(parsed, Err(ArchiveError::TooLarge(_))), "{:?}", parsed.err());
+    assert!(used.peak < 2 * LIMIT_KIB as i64 * 1024, "{used:?}");
 }

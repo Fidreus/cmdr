@@ -37,11 +37,18 @@ use super::source::{ArchiveByteSource, SourceReader};
 /// (`TooLarge`). A header is usually compressed itself, so its names have no
 /// bound in the file's size.
 ///
-/// 512 MiB lists about a million files with 125-byte paths (a path counts three
-/// times: UTF-16 in the header, then decoded). ❌ Not on a read's re-open: there
-/// the same number would also cap the dictionary the content decodes with, and
-/// real archives name big ones.
-const HEADER_MEMORY_LIMIT_KIB: usize = 512 * 1024;
+/// 1 GiB is what [`MAX_TREE_NODES`] files need, so an ordinary archive meets that
+/// limit first: a file with a 125-byte path takes some 545 bytes in a solid
+/// archive (its path counts three times: UTF-16 in the header, then decoded) and
+/// some 820 in one that isn't, which reaches this limit at 1.3 million files
+/// (7-Zip 7z archives of 20,000 files, sevenz-rust2 0.28.0, 2026-12-23).
+///
+/// While a compressed header decodes, its dictionary is checked against the same
+/// number apart, so a crafted one can take up to twice this before it's refused.
+///
+/// ❌ Not on a read's re-open: there the same number would also cap the dictionary
+/// the content decodes with, and real archives name big ones.
+pub(super) const HEADER_MEMORY_LIMIT_KIB: usize = 1024 * 1024;
 
 /// The 7z entry store: each readable path's index in the 7z's own entry list,
 /// the entry the tree kept for it (the later of two duplicates). A read re-opens
@@ -125,8 +132,17 @@ pub(super) fn parse(
     source: Arc<dyn ArchiveByteSource>,
     password: Option<&str>,
 ) -> Result<(Vec<(RawEntry, usize)>, ()), ArchiveError> {
+    parse_within(source, password, HEADER_MEMORY_LIMIT_KIB)
+}
+
+/// [`parse`] with the header's memory limit spelled out, so a test can scale it.
+pub(super) fn parse_within(
+    source: Arc<dyn ArchiveByteSource>,
+    password: Option<&str>,
+    header_limit_kib: usize,
+) -> Result<(Vec<(RawEntry, usize)>, ()), ArchiveError> {
     let reader = SourceReader::new(source);
-    let archive = ArchiveReader::new_with_memory_limit(reader, to_password(password), HEADER_MEMORY_LIMIT_KIB)
+    let archive = ArchiveReader::new_with_memory_limit(reader, to_password(password), header_limit_kib)
         .map_err(|e| map_sevenz_err_pw(e, password.is_some()))?;
     let archive = archive.archive();
 
