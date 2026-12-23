@@ -12,8 +12,10 @@ import (
 // after a passing run, and warns about what the tests left there. Nothing is deleted here;
 // `tmp-sweep.go` collects old leftovers by name.
 //
-// CI only. There the job has the machine to itself, so whatever appeared is this run's. On
-// a laptop, a second worktree's live fixtures look exactly like a leak.
+// Only where the job has the machine to itself: there, whatever appeared is this run's. On a
+// laptop, a second worktree's live fixtures look exactly like a leak, and so do another job's
+// on the M1, whose CI slots run as one user with one temp folder. So the macOS-only tests are
+// judged on GitHub's own Macs: the nightly, the release gate, and any land run sent there.
 //
 // A warning, not a failure: a test's background thread can lose a race with its folder's
 // removal and put it back, and that's no reason to hold up a landing.
@@ -29,9 +31,10 @@ var keptOnPurpose = regexp.MustCompile(`^cmdr-(?:vitest-|nextest-binaries-|svelt
 // tempFolderListing is the names in the temp folder at one moment; nil when nobody's watching.
 type tempFolderListing map[string]bool
 
-// listTempFolder takes the "before" listing for a lane, in CI only.
+// listTempFolder takes the "before" listing for a lane, on a CI machine of its own only.
 func listTempFolder(ctx *CheckContext) tempFolderListing {
-	if !ctx.CI {
+	// GitHub sets `RUNNER_ENVIRONMENT` to `github-hosted` or `self-hosted` in every job.
+	if !ctx.CI || os.Getenv("RUNNER_ENVIRONMENT") == "self-hosted" {
 		return nil
 	}
 	return listTempFolderAt(os.TempDir())

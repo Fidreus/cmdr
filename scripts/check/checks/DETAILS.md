@@ -1338,12 +1338,14 @@ run-scoped leftovers older than a week. The patterns are narrow on purpose — `
 `cmdr-e2e-fixtures-cache` or a hand-made `cmdr-e2e-data-<name>`, and `TestE2EArtifactIsSweepable` pins both directions.
 It covers the Vitest lanes' saved transcripts (`cmdr-vitest-<pid>-<random>.log`) too, which is why the name says "check"
 rather than "E2E", and, as a backstop for killed runs, the scratch that tests normally remove themselves. ❌ No pattern
-over every `TestDir`: `cmdr_<label>_<random>` is also the shape of a person's `cmdr_photos_backup`.
+over every `TestDir`: `cmdr_<label>_<random>` is also the shape of a person's `cmdr_photos_backup`. For the same reason
+a named label whose last six characters read as a word or a date stays, and so does anything another account owns.
 
 New leaks are `temp-leftovers.go`'s: in CI, `rust-tests` and `svelte-tests` list the temp folder before and after a
-passing run and warn about test scratch that appeared. CI only, because on a laptop another worktree's live fixtures
-look the same. ❌ Don't give a run a private `TMPDIR` instead: the longer path pushes Unix socket fixtures past the OS's
-limit (108 bytes on Linux, 104 on macOS; `app-death.test.ts` fails with `EINVAL`, 2026-12-23).
+passing run and warn about test scratch that appeared. Only on a CI machine the job has to itself: on a laptop another
+worktree's live fixtures look the same, and so do another job's on the M1, whose four slots run as one user. ❌ Don't
+give a run a private `TMPDIR` instead: the longer path pushes Unix socket fixtures past the OS's limit (108 bytes on
+Linux, 104 on macOS; `app-death.test.ts` fails with `EINVAL`, 2026-12-23).
 
 `TestPlanShardsSharesNothingBetweenConcurrentRuns` pins the whole rule against two plans from different pids that share
 a timestamp.

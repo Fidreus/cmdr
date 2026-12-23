@@ -617,14 +617,32 @@ mod refusing_folder_tests {
         !cmdr_fs::testing::is_root()
     }
 
+    /// A folder nobody can write into, until this drops: a `TempDir` can't remove one either, and
+    /// says nothing about it.
+    struct LockedFolder(PathBuf);
+
+    impl std::ops::Deref for LockedFolder {
+        type Target = Path;
+
+        fn deref(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for LockedFolder {
+        fn drop(&mut self) {
+            let _ = fs::set_permissions(&self.0, fs::Permissions::from_mode(0o755));
+        }
+    }
+
     /// A folder nobody can write into, and the file sitting in it.
-    fn locked_folder_with_file(temp: &TempDir) -> (PathBuf, PathBuf) {
+    fn locked_folder_with_file(temp: &TempDir) -> (LockedFolder, PathBuf) {
         let folder = temp.path().join("locked");
         fs::create_dir(&folder).expect("create the folder");
         let file = folder.join("script.js");
         fs::write(&file, b"contents").expect("write the file");
         fs::set_permissions(&folder, fs::Permissions::from_mode(0o555)).expect("lock the folder");
-        (folder, file)
+        (LockedFolder(folder), file)
     }
 
     /// The report's own shape: the refusal happened on the FILE, and the folder it

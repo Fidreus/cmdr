@@ -25,20 +25,30 @@ func TestLeftoversInNamesOnlyNewTestScratch(t *testing.T) {
 	}
 }
 
-// Outside CI nobody took a "before" listing: another worktree's live fixtures would read as leaks.
-func TestLeftoversAreOnlyJudgedInCI(t *testing.T) {
-	t.Parallel()
-	before := listTempFolder(&CheckContext{CI: false})
-	if left := before.leftoversIn(tempFolderListing{"cmdr_listing_sort_a1B2c3": true}); left != nil {
-		t.Errorf("a local run judged %v", left)
-	}
-	if got := before.warnAboutLeftovers(Success("12 tests passed")); got.Code != ResultSuccess {
-		t.Errorf("a local run's verdict changed to %v", got.Code)
+// On a machine other runs share, nobody takes a "before" listing: their live fixtures would
+// read as leaks.
+func TestLeftoversAreOnlyJudgedOnAMachineOfTheirOwn(t *testing.T) {
+	for _, c := range []struct {
+		where, runner string
+		ci            bool
+	}{
+		{"a laptop", "", false},
+		{"one of the M1's CI slots", "self-hosted", true},
+	} {
+		t.Setenv("RUNNER_ENVIRONMENT", c.runner)
+		before := listTempFolder(&CheckContext{CI: c.ci})
+		if left := before.leftoversIn(tempFolderListing{"cmdr_listing_sort_a1B2c3": true}); left != nil {
+			t.Errorf("a run on %s judged %v", c.where, left)
+		}
+		if got := before.warnAboutLeftovers(Success("12 tests passed")); got.Code != ResultSuccess {
+			t.Errorf("the verdict on %s changed to %v", c.where, got.Code)
+		}
 	}
 }
 
 func TestLeftoversTurnOnlyACleanPassIntoAWarning(t *testing.T) {
 	dir := t.TempDir()
+	t.Setenv("RUNNER_ENVIRONMENT", "github-hosted")
 	t.Setenv("TMPDIR", dir)
 	t.Setenv("TMP", dir) // Windows
 	before := listTempFolder(&CheckContext{CI: true})
