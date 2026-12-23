@@ -12593,7 +12593,10 @@ export type DirectConnectionSwitch =
    *  switch. Nothing was saved.
    */
   | 'notAnSmbShare'
-  // The mount didn't answer a status read in time. Nothing was saved.
+  /**
+   *  The mount didn't answer a status read in time, and no direct session says which share it
+   *  is. Nothing was saved.
+   */
   | 'mountNotResponding'
 
 // Which switch keeps the direct connection off a share.
@@ -30339,6 +30342,11 @@ export type UpgradeResult =
    *  Nothing was dialed, and a later press may work.
    */
   | { status: 'mountNotResponding' }
+  /**
+   *  The person switched direct connections off while this press was still on its way, so
+   *  there's none: the newer choice wins.
+   */
+  | { status: 'switchedOff' }
 
 // What Spotlight recorded about the item's use.
 export type Usage = {
