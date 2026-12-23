@@ -12,7 +12,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use cmdr_fs::app_path;
 use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::ignore_poison::IgnorePoison;
-use cmdr_fs::testing::wait_until_async;
+use cmdr_fs::testing::{TestDir, wait_until_async};
 use cmdr_fs::volume::{InMemoryVolume, Volume};
 use cmdr_operation_log::types::Initiator;
 
@@ -109,11 +109,14 @@ impl OperationEventSink for ActOn {
     }
 }
 
-/// One engine with the local disk as `root`, and a scratch folder for the
+/// One engine with the boot volume as `root`, and a scratch folder on it for the
 /// archive and the local sources.
+///
+/// `root` starts where the app mounts it, `C:/` on Windows. Over a bare `/` an undo can't say
+/// there that an original went: `C:/…` lies outside that root, so a missing file proves nothing.
 pub(super) struct Cell {
     pub(super) engine: TestOperations,
-    tmp: tempfile::TempDir,
+    tmp: TestDir,
 }
 
 impl Cell {
@@ -122,16 +125,21 @@ impl Cell {
     }
 
     pub(super) fn on(engine: TestOperations) -> Self {
-        engine.register_local_root();
+        let boot_volume = crate::local_disk::folder_volume(
+            "Test root",
+            cmdr_fs::mount_layout::boot_volume_root(),
+            crate::host::testing::pane_order_host(),
+        );
+        engine.volumes().register(LOCAL, boot_volume);
         Self {
             engine,
-            tmp: tempfile::tempdir().expect("tempdir"),
+            tmp: TestDir::on_system_drive("packed"),
         }
     }
 
     pub(super) fn local(&self, rel: &str) -> PathBuf {
         rel.split('/')
-            .fold(self.tmp.path().to_path_buf(), |path, name| path.join(name))
+            .fold(self.tmp.to_path_buf(), |path, name| path.join(name))
     }
 
     /// Writes `rel` with `bytes`, last saved an hour ago.
