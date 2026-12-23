@@ -21,13 +21,14 @@
 //! arithmetic, a malformed part is skipped (never a panic, never an error), and a
 //! name reaches a file only if the kernel would read it as the same name
 //! ([`admissible_name`]). The caller bounds the input itself
-//! ([`MAX_SIDECAR_BYTES`]).
+//! ([`MAX_SIDECAR_BYTES`]), and what comes out is bounded by it ([`Found`]).
 
 #![allow(
     dead_code,
     reason = "the compress side, `build` and `worth_keeping`, is wired by the next commit"
 )]
 
+use std::collections::HashSet;
 use std::ffi::{OsStr, OsString};
 
 use cmdr_fs::metadata::Xattr;
@@ -86,16 +87,18 @@ const ATTR_ENTRY_FIXED_LEN: usize = 4 + 4 + 2 + 1;
 
 /// Reads the xattrs a sidecar carries: the Finder Info (unless all zero), the
 /// resource fork (unless empty), and every admissible name in the `ATTR` block,
-/// first occurrence winning. Provenance and the protected namespace never come
-/// back. Total over any input: a malformed part is skipped.
+/// first occurrence winning, table entries of one kind included. Provenance and
+/// the protected namespace never come back. Total over any input: a malformed
+/// part is skipped, and what's copied out never outgrows `bytes` ([`Found`]).
 pub(crate) fn parse(bytes: &[u8]) -> Vec<Xattr> {
-    let mut out: Vec<Xattr> = Vec::new();
+    let mut found = Found::new(bytes.len());
     if read_u32(bytes, 0) != Some(MAGIC) {
-        return out;
+        return found.xattrs;
     }
     let Some(entry_count) = read_u16(bytes, 24) else {
-        return out;
+        return found.xattrs;
     };
+    let (mut finder_info_seen, mut resource_fork_seen) = (false, false);
     // An entry is 12 bytes; a count past what the input holds stops at its end.
     for index in 0..usize::from(entry_count) {
         let Some(at) = index.checked_mul(12).and_then(|offset| offset.checked_add(26)) else {
@@ -110,25 +113,66 @@ pub(crate) fn parse(bytes: &[u8]) -> Vec<Xattr> {
             continue;
         };
         match id {
-            ENTRY_FINDER_INFO => {
+            ENTRY_FINDER_INFO if !finder_info_seen => {
+                finder_info_seen = true;
                 if let Some(finder_info) = body.get(..FINDER_INFO_LEN)
                     && finder_info.iter().any(|byte| *byte != 0)
                 {
-                    push_unique(&mut out, FINDER_INFO_XATTR, finder_info);
+                    found.add(FINDER_INFO_XATTR, finder_info);
                 }
-                parse_attr_block(bytes, offset as usize, body, &mut out);
+                parse_attr_block(bytes, offset as usize, body, &mut found);
             }
-            ENTRY_RESOURCE_FORK if !body.is_empty() => push_unique(&mut out, RESOURCE_FORK_XATTR, body),
+            ENTRY_RESOURCE_FORK if !resource_fork_seen => {
+                resource_fork_seen = true;
+                if !body.is_empty() {
+                    found.add(RESOURCE_FORK_XATTR, body);
+                }
+            }
             _ => {}
         }
     }
-    out
+    found.xattrs
+}
+
+/// The xattrs [`parse`] has read so far. Nothing in the layout keeps two
+/// attributes from pointing at the same bytes, so a small sidecar could ask for
+/// thousands of copies of itself. In a real one every value has bytes of its own,
+/// so the values together may take as many bytes as the sidecar has, and one past
+/// that is skipped.
+struct Found<'a> {
+    xattrs: Vec<Xattr>,
+    names: HashSet<&'a str>,
+    room: usize,
+}
+
+impl<'a> Found<'a> {
+    fn new(room: usize) -> Self {
+        Self {
+            xattrs: Vec::new(),
+            names: HashSet::new(),
+            room,
+        }
+    }
+
+    /// Copies `value` out under `name`, unless the name is there already or the
+    /// value outgrows the room left.
+    fn add(&mut self, name: &'a str, value: &[u8]) {
+        if value.len() > self.room || !self.names.insert(name) {
+            return;
+        }
+        self.room -= value.len();
+        self.xattrs.push(Xattr {
+            // allowed-native-text: an xattr key, not a path
+            name: OsString::from(name),
+            value: value.to_vec(),
+        });
+    }
 }
 
 /// The `ATTR` block inside the Finder Info entry `finder_info_entry`, which
 /// starts at `entry_offset` in the sidecar: every xattr but the Finder Info and
 /// the resource fork.
-fn parse_attr_block(bytes: &[u8], entry_offset: usize, finder_info_entry: &[u8], out: &mut Vec<Xattr>) {
+fn parse_attr_block<'a>(bytes: &[u8], entry_offset: usize, finder_info_entry: &'a [u8], found: &mut Found<'a>) {
     let header_at = FINDER_INFO_LEN + 2;
     if read_u32(finder_info_entry, header_at) != Some(ATTR_MAGIC) {
         return;
@@ -168,7 +212,7 @@ fn parse_attr_block(bytes: &[u8], entry_offset: usize, finder_info_entry: &[u8],
             continue;
         }
         if let Some(value) = slice(bytes, offset as usize, length as usize) {
-            push_unique(out, name, value);
+            found.add(name, value);
         }
     }
 }
@@ -196,17 +240,6 @@ pub(crate) fn admissible_xattr_name(name: &str) -> bool {
         && !name.contains('\0')
         && name != PROVENANCE_XATTR
         && !name.starts_with(SYSTEM_NAMESPACE)
-}
-
-fn push_unique(out: &mut Vec<Xattr>, name: &str, value: &[u8]) {
-    if out.iter().any(|xattr| xattr.name == name) {
-        return;
-    }
-    out.push(Xattr {
-        // allowed-native-text: an xattr key, not a path
-        name: OsString::from(name),
-        value: value.to_vec(),
-    });
 }
 
 /// Writes the sidecar `copyfile(3)` would for `xattrs`: the Finder Info entry

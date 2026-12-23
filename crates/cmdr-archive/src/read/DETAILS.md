@@ -185,9 +185,10 @@ were shared and 7.4 MB since (2026-12-23).
 
 Two more bound AppleDouble metadata (§ "AppleDouble sidecars"): **one sidecar** (`apple_double::MAX_SIDECAR_BYTES`, 16
 MiB, room for a resource fork) is checked against the claimed size AND the decoder's actual output, since a zip entry
-can claim anything and inflate to more; and **the xattrs one index holds** from a tar's parse
-(`sidecars::MAX_HELD_XATTR_BYTES`, 32 MiB), since a cached index lives as long as its volume. Past either, the xattrs
-are dropped and logged, never an error.
+can claim anything and inflate to more, and its values together may take no more bytes than it has
+(`apple_double::Found`: nothing in the layout keeps two of them from naming the same bytes); and **the xattrs one index
+holds** from a tar's parse (`sidecars::MAX_HELD_XATTR_BYTES`, 32 MiB), since a cached index lives as long as its volume.
+Past either, the xattrs are dropped and logged, never an error.
 
 A further cap sits in a decoder, not the tree: **an xz block's LZMA2 dictionary** (`format::XZ_MEMORY_LIMIT_KIB`, 256
 MiB plus 1 MiB). The block header names the dictionary (up to 4 GiB) and the decoder's window grows with the output up
