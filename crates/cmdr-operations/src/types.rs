@@ -37,6 +37,7 @@ mod skipped;
 mod source_items;
 mod start_answers;
 mod transfer_leaves;
+mod trashed_items;
 mod unopenable_archive;
 pub use archive_password::{ArchivePassword, CompressEncryption};
 pub(crate) use archive_password::{CompressFormat, CompressSettings, ReadLimits, SidecarReaders};
@@ -58,6 +59,8 @@ pub use start_answers::{
 };
 pub(crate) use start_answers::{ByteBudget, SKIP_LIST_CAP};
 pub use transfer_leaves::TransferLeaves;
+pub use trashed_items::MayBeDeletedItems;
+pub(crate) use trashed_items::TrashRefusedItems;
 pub use unopenable_archive::*;
 
 // ============================================================================
