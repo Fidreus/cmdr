@@ -1760,7 +1760,15 @@ success. smb2 fails that write (0.45.0 and later; it used to report the smaller 
 failed and a move keeps its source, but the SHORT file stays at the real name: the error, `Error::InvalidData`, also
 stands for replies that prove nothing about whose file is there (`crates/cmdr-smb/DETAILS.md` § Decisions). ❌ Never
 delete on it. Nobody knows of a server that does this (smb2 0.45.0's changelog, 2026-12-23). Copying that file again
-meets the leftover as a clash.
+meets the leftover as a clash, so a rerun under Skip keeps the short file. The person gets the ordinary "Couldn't copy"
+dialog, with smb2's "the server wrote 2048 of the 4096 bytes" under the technical details. It doesn't warn about a
+leftover, because without a typed error the engine can't tell this case from a refusal that left nothing. ❌ Don't reuse
+`WriteNotConfirmed` for it: that one says every byte arrived.
+
+**Residual risk, accepted (the cleanup deletes by name)**: smb2 closes the handle before it reports the refused WRITE or
+FLUSH, so another writer who takes the name in the round trips before our delete loses their file. Until that CLOSE
+nobody else can open it (the CREATE shares nothing). Only a delete through the open handle, inside smb2, would close the
+gap.
 
 **The hard-abort tier IS armed for a single-shot write**, unlike the stall watchdog (which never is — `../DETAILS.md` §
 "The guards, each load-bearing"). The difference is when each fires. An abort only ever fires with the process seconds

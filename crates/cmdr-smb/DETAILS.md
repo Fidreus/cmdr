@@ -1975,9 +1975,10 @@ the server only partly took as `Error::InvalidData` (it was a success with a sma
 stands for any reply smb2 couldn't read, a refused CREATE's included. Only the message tells them apart, and matching
 wording to decide on a delete is a delete on a guess, at what may be the user's real filename. So
 `create_succeeded_but_write_failed` leaves both alone; what that costs:
-`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "The single-shot exemption". A typed smb2 error is what would
-change this. The STREAMED write needs none of it: an open `FileWriter` is the proof that the file is ours, so its
-failures clean up whatever the error. Pinned both ways by `cut_short_write_integration_test.rs`.
+`crates/cmdr-operations/src/transfer/volume/DETAILS.md` § "The single-shot exemption". Once smb2 has a typed error for
+it, it joins the refused WRITE and FLUSH there, because it proves the same thing. The STREAMED write needs none of it:
+an open `FileWriter` is the proof that the file is ours, so its failures clean up whatever the error. Pinned both ways
+by `cut_short_write_integration_test.rs`.
 
 **Decision**: a streamed read (`open_smb_download_stream`) ends the consumer's stream at its last byte, before the
 CLOSE's answer **Why**: smb2's `FileDownload::next_chunk` puts the CLOSE on the wire before it hands out the last chunk,
