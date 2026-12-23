@@ -464,7 +464,7 @@
         font-family: var(--font-mono);
         font-size: var(--font-size-sm); /* allowed-typography: monospace dump under the 14px panel text */
         white-space: pre-wrap;
-        word-break: break-all;
+        overflow-wrap: anywhere;
     }
 
     .retry-info {
