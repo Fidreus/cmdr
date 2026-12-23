@@ -194,6 +194,8 @@ export function skipReasonNotice(reason: SkipReason): MessageKey {
       return 'operationLog.skipReason.nameRefused'
     case 'noContent':
       return 'operationLog.skipReason.noContent'
+    case 'brokenLink':
+      return 'operationLog.skipReason.brokenLink'
   }
 }
 
