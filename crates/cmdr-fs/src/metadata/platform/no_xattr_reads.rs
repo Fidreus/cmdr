@@ -1,7 +1,7 @@
 //! The xattr reads' answers on an OS whose files report no xattrs yet (Windows, until alternate
 //! data streams back them (#1375), and the browser). A copy hears "none", since there's nothing
-//! it could carry; comparing two files (never asked in the browser) hears an error, ❌ never an empty list, which would claim
-//! the file wears nothing.
+//! it could carry; comparing two files (never asked in the browser) hears an error, ❌ never an
+//! empty list, which would claim the file wears nothing.
 
 #[cfg(cmdr_host)]
 use std::ffi::{OsStr, OsString};

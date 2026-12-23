@@ -6,8 +6,8 @@
 //!
 //! - **What the system keeps for itself never counts** ([`is_system_kept`]): quarantine,
 //!   provenance, when the file was last opened, where it was downloaded from, a sync app's own
-//!   bookkeeping. Nobody put those there, and between two ordinary copies they nearly always
-//!   differ, so counting them would make every pair "differ".
+//!   bookkeeping. Nobody put those there, and they differ between ordinary copies, so counting
+//!   them would raise a false alarm, which here is worse than missing a real difference.
 //! - **Values are compared by what they say** ([`Meaning`]), so an attribute that says nothing
 //!   (tags cleared to an empty list, an all-zero FinderInfo) equals one that isn't there.
 //! - **A side that can't be read is [`MetadataComparison::Unknown`]**, ❌ never "the same": the
@@ -89,47 +89,71 @@ impl AttributeReader for LocalAttributes {
     }
 }
 
-/// Attributes the system or a sync app keeps for itself, by name.
-const SYSTEM_KEPT: [&str; 13] = [
-    // Which process wrote the file, and which apps may open it.
+/// Attributes the system or an app keeps for itself, by name.
+const SYSTEM_KEPT: [&str; 11] = [
+    // Which process wrote the file, which apps may open it, and that it's macOS's own.
     "com.apple.provenance",
     "com.apple.macl",
-    // When it was last opened.
-    "com.apple.lastuseddate#PS",
+    "com.apple.rootless",
+    // The encoding a text was saved in, which every Cocoa app notes and nothing else does.
+    "com.apple.TextEncoding",
     // Where and when it was downloaded, like the quarantine: two downloads of one file.
     "com.apple.metadata:kMDItemWhereFroms",
     "com.apple.metadata:kMDItemDownloadedDate",
     "user.xdg.origin.url",
     "user.xdg.referrer.url",
+    // That it's a screenshot (its kind and place: the prefixes below).
+    "com.apple.metadata:kMDItemIsScreenCapture",
     // That a disk image was already verified.
     "com.apple.diskimages.recentcksum",
     "com.apple.diskimages.fsck",
-    // Which sync app holds it, and where it stands.
-    "com.apple.file-provider-domain-id",
-    "com.dropbox.attributes",
-    "com.dropbox.attrs",
-    "user.com.dropbox.attrs",
 ];
 
-/// [`SYSTEM_KEPT`], for the names that go on with an ID or a version.
-const SYSTEM_KEPT_PREFIXES: [&str; 5] = [
+/// [`SYSTEM_KEPT`], for the names that go on with an ID, a detail, or a flag.
+const SYSTEM_KEPT_PREFIXES: [&str; 15] = [
     // The protected namespace (`com.apple.system.Security` is the ACL).
     "com.apple.system.",
+    // When it was last opened, in both spellings macOS 27 writes.
+    "com.apple.lastuseddate",
+    "com.apple.last-used.",
+    // Where "Put Back" takes it from the Trash.
+    "com.apple.trash.put-back.",
     // Finder's own notes while it copies.
-    "com.apple.finder.copy.",
+    "com.apple.finder.copy",
     // A label encrypted per machine.
     "com.apple.metadata:kMDLabel_",
+    "com.apple.metadata:kMDItemScreenCapture",
+    // What the Photos library notes on its originals.
+    "com.apple.assetsd.",
+    // Which sync app holds it, and where it stands.
+    "com.apple.file-provider",
     "com.apple.fileprovider.",
+    "com.apple.clouddocs.",
+    "com.apple.icloud.",
+    "com.dropbox.",
+    "user.com.dropbox.",
     "com.google.drivefs.",
 ];
 
-/// Whether `name` is the system's own bookkeeping, which nearly always differs between two
-/// ordinary copies and which nobody would miss.
+/// Whether `name` is the system's own bookkeeping, which often differs between two ordinary
+/// copies and which nobody would miss.
 fn is_system_kept(name: &OsStr) -> bool {
     is_download_mark(name)
         || name.to_str().is_some_and(|name| {
-            SYSTEM_KEPT.contains(&name) || SYSTEM_KEPT_PREFIXES.iter().any(|prefix| name.starts_with(prefix))
+            SYSTEM_KEPT.contains(&name)
+                || SYSTEM_KEPT_PREFIXES.iter().any(|prefix| name.starts_with(prefix))
+                || never_follows_a_copy(name)
         })
+}
+
+/// Whether `name` ends in flags asking a copy to leave the attribute behind, so an ordinary copy
+/// lacks it by design. Flags are the letters after a `#` (`<xattr_flags.h>`): `N` is never
+/// copied, `B` only by a backup, `X` only by a save.
+fn never_follows_a_copy(name: &str) -> bool {
+    const EVERY_FLAG: &str = "CPNSBX";
+    const LEAVE_BEHIND: [char; 3] = ['N', 'B', 'X'];
+    name.rsplit_once('#')
+        .is_some_and(|(_, flags)| flags.chars().all(|flag| EVERY_FLAG.contains(flag)) && flags.contains(LEAVE_BEHIND))
 }
 
 /// THE rule for what two files' metadata comparing says, over whatever reads it.
@@ -276,11 +300,13 @@ impl<'a> Meaning<'a> {
     }
 
     /// The type, the creator, and the flags a person or an app set. The rest is Finder's and the
-    /// kernel's own: the tag color it mirrors, whether it has seen the file, where the icon sat,
-    /// and the dates, IDs, and counters that share the block.
+    /// kernel's own: the tag color it mirrors, whether it has seen the file, whether it shows the
+    /// extension (a save panel decides that by itself), where the icon sat, and the dates, IDs,
+    /// and counters that share the block.
     fn of_finder_info(value: &[u8]) -> Option<Self> {
-        /// On the desktop (0x0001), the label color (0x000E), and "Finder has seen it" (0x0100).
-        const FINDERS_OWN_FLAGS: u16 = 0x0001 | 0x000E | 0x0100;
+        /// On the desktop (0x0001), the label color (0x000E), "Hide extension" (0x0010), and
+        /// "Finder has seen it" (0x0100).
+        const FINDERS_OWN_FLAGS: u16 = 0x0001 | 0x000E | 0x0010 | 0x0100;
         let info: &[u8; 32] = value.try_into().ok()?;
         let flags = u16::from_be_bytes([info[8], info[9]]) & !FINDERS_OWN_FLAGS;
         let mut kept = info[..8].to_vec();

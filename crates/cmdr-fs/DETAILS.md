@@ -2833,18 +2833,31 @@ lists names, reads values, and reads the resource fork in slices.
 
 - **Only xattrs count, the resource fork among them** (#2209). Dates are on the prompt already; the mode, the ACL, and
   Locked and Hidden aren't compared.
-- **What the system keeps for itself never counts** (`is_system_kept`): `com.apple.quarantine` and provenance, `macl`,
-  the last-opened date, the download record (`kMDItemWhereFroms`, `kMDItemDownloadedDate`, Linux's `user.xdg.*` URLs), a
-  verified disk image's checksum, and the bookkeeping of File Provider, Dropbox, and Google Drive. Two downloads of one
-  file differ in most of those, and nobody put them there, so counting them would make "Same contents" rare and the
-  difference meaningless. Everything not listed counts: a new macOS attribute that nearly always differs shows up as
-  "different metadata" on ordinary pairs, and its name belongs in the list. The list comes from the names' documented
-  uses, unmeasured on a Mac.
+- **What the system keeps for itself never counts** (`is_system_kept`): nobody put those attributes there, and they
+  differ between ordinary copies. ❗ A false alarm is worse than a missed difference here: it teaches people that the
+  line means nothing. So a name that ordinary use makes differ goes on the list, even when it says something. Everything
+  not listed counts. When an ordinary pair reads "different metadata", `xattr -l` on both files names the missing entry.
+- **A name ending in `#` and an `N`, `B`, or `X` flag never counts** (`never_follows_a_copy`): `<xattr_flags.h>` has a
+  copy leave those behind, so an ordinary copy lacks them by design (iCloud Drive's
+  `com.apple.file-provider-domain-id#PN`).
+- **What the list rests on** (macOS 27.0.1, 2026-12-23):
+  - Compared on real files: a file and its copy by `cp`, `cp -p`, `ditto`, `NSFileManager`, and Cmdr's clone and chunked
+    arms; downloads by Chrome and Firefox, which differ in quarantine and `kMDItemWhereFroms`; and one text saved by a
+    Cocoa app, which adds `com.apple.TextEncoding`, and by a command-line tool, which doesn't.
+  - Names found in the system's own binaries, their values unseen: `com.apple.last-used.time#PS`,
+    `com.apple.trash.put-back.*`, `com.apple.assetsd.*`, `com.apple.clouddocs.*`, `com.apple.icloud.*`, the screenshot
+    marks, and the File Provider names.
+  - From the names' known uses alone: Safari's `kMDItemDownloadedDate`, a disk image's checksum, and the Dropbox and
+    Google Drive names.
+- **Counted on purpose**: `com.apple.cs.*` (a script's code signature, which its app needs), and
+  `com.apple.metadata:com_apple_backup_excludeItem` (someone or an app kept the file out of Time Machine).
 - **Values are compared by what they say** (`Meaning`): tags as a set under Finder's own rule (§ "Finder tag names",
   color included), a comment as its text, and an empty one of either as none. FinderInfo keeps the type, the creator,
-  and the flags someone set; its label color (Finder's mirror of a tag), its "Finder has seen it" bit, the icon
-  position, and the fields the kernel fills in are dropped (Apple's `Finder.h` layout, not re-measured). Without that,
-  tagging a file in Finder could read as "different metadata" rather than "different tags".
+  and the flags someone set; its label color (Finder's mirror of a tag), its "Finder has seen it" and "Hide extension"
+  bits (a save panel sets the second by itself), the icon position, and the fields the kernel fills in are dropped.
+  Without that, tagging a file in Finder could read as "different metadata" rather than "different tags". The color,
+  "Hide extension", and custom icon bits are where Apple's `Finder.h` says (macOS 27.0.1, set through `NSURL` and
+  `NSWorkspace`, 2026-12-23).
 - **`TagsDiffer` is only said when it's the whole difference**; tags plus anything else is `OthersDiffer`.
 - **`Unknown` for a refused read, a filesystem without xattrs, and all of Windows** (alternate data streams are #1375).
   ❌ Never through the readers a copy uses (`local_xattrs`): they answer an empty list for "none" and "refused" alike,

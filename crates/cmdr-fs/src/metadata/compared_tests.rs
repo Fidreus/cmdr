@@ -239,7 +239,8 @@ fn what_finder_notes_for_itself_in_finder_info_never_counts() {
         compare_values(&[(FINDER_TAGS_XATTR, &red), (FINDER_INFO_XATTR, &mirrored)], &[]),
         MetadataComparison::TagsDiffer
     );
-    let mut seen = finder_info(0x0100 | 0x0001);
+    // 0x0010 is "Hide extension", which a save panel sets by itself.
+    let mut seen = finder_info(0x0100 | 0x0010 | 0x0001);
     // The window position, and the fields the kernel fills in (dates, counters, IDs).
     seen[10..24].fill(7);
     seen[26..32].fill(7);
@@ -269,9 +270,21 @@ fn what_the_system_keeps_for_itself_never_counts() {
         ("com.apple.metadata:kMDLabel_abcdefgh", b"\x06"),
         ("com.apple.diskimages.recentcksum", b"i:1 on"),
         ("com.apple.file-provider-domain-id", b"com.example"),
+        // iCloud Drive's own spelling of it, and what else the file providers write.
+        ("com.apple.file-provider-domain-id#PN", b"com.example"),
+        ("com.apple.clouddocs.private.share-bookmark#X", b"\x0A"),
+        ("com.apple.icloud.itemName", b"a.txt"),
         ("com.apple.fileprovider.fpfs#P", b"\x07"),
         ("com.apple.system.Security", b"\x08"),
+        ("com.apple.last-used.time#PS", b"\x05"),
+        ("com.apple.trash.put-back.path#PS", b"folder"),
+        ("com.apple.TextEncoding", b"utf-8;134217984"),
+        ("com.apple.rootless", b""),
+        ("com.apple.metadata:kMDItemIsScreenCapture", b"bplist00"),
+        ("com.apple.metadata:kMDItemScreenCaptureType", b"bplist00"),
+        ("com.apple.assetsd.UUID", b"12345678"),
         ("com.dropbox.attrs", b"\x09"),
+        ("com.dropbox.internal", b"\x09"),
         ("com.google.drivefs.item-id#S", b"12345678"),
         ("user.xdg.origin.url", b"https://example.com/a"),
         ("user.xdg.referrer.url", b"https://example.com/"),
@@ -299,6 +312,25 @@ fn what_the_system_keeps_for_itself_never_counts() {
         MetadataComparison::TagsDiffer,
         "and they never hide what does count"
     );
+}
+
+/// An attribute whose name asks not to follow a copy (`xattr_flags.h`) is missing from an
+/// ordinary copy by design. The other flags say nothing of the kind.
+#[test]
+fn an_attribute_that_never_follows_a_copy_never_counts() {
+    for (name, found) in [
+        ("com.example.app#N", MetadataComparison::Same),
+        ("com.example.app#PN", MetadataComparison::Same),
+        ("com.example.app#CB", MetadataComparison::Same),
+        ("com.example.app#X", MetadataComparison::Same),
+        ("com.example.app#PS", MetadataComparison::OthersDiffer),
+        ("com.example.app#C", MetadataComparison::OthersDiffer),
+        ("com.example.app#", MetadataComparison::OthersDiffer),
+        ("com.example.app#Notes", MetadataComparison::OthersDiffer),
+        ("com.example.app#NEW", MetadataComparison::OthersDiffer),
+    ] {
+        assert_eq!(compare_values(&[(name, b"value")], &[]), found, "{name}");
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -496,6 +528,16 @@ mod on_disk {
 
             set_xattr(&right, RESOURCE_FORK_XATTR, b"another fork bytes!");
             assert_eq!(compare(&left, &right), MetadataComparison::OthersDiffer, "the fork");
+        }
+
+        /// `cp` stands in for every copy that goes through macOS's own copier.
+        #[test]
+        fn a_file_and_its_copy_wear_the_same() {
+            let fixture = MetadataFixture::new("metadata_compared_cp");
+            let (left, right) = (fixture.rich_file("left.txt"), fixture.join("right.txt"));
+            let copied = std::process::Command::new("/bin/cp").arg(&left).arg(&right).status();
+            assert!(copied.expect("cp runs").success());
+            assert_eq!(compare(&left, &right), MetadataComparison::Same);
         }
 
         /// Past one slice, the difference in the last byte.

@@ -1,7 +1,8 @@
 <script lang="ts">
     /**
      * Whether a clash's two files hold the same bytes, and when they do, whether their
-     * tags or other metadata differ, under the clash prompt's size and date rows. The engine compares by itself, only where that's free
+     * tags or other metadata differ, under the clash prompt's size and date rows. The
+     * engine compares by itself, only where that's free
      * (`crates/cmdr-operations/DETAILS.md`), and the clash says so up front
      * (`comparing`), so the line has its room before there's a word to put in it.
      */
