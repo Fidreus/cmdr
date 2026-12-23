@@ -49,6 +49,8 @@ enum Answer {
     /// `ETIMEDOUT`: a transient refusal.
     TimedOut,
     NotFound,
+    /// The archive was read, and what's in it is the refusal.
+    Archive(fn() -> VolumeError),
 }
 
 struct Step {
@@ -161,6 +163,7 @@ impl Volume for SilentServerVolume {
                     raw_os_error: OsErrorClass::TimedOut.host_code(),
                 }),
                 Answer::NotFound => Err(VolumeError::NotFound("/".to_string())),
+                Answer::Archive(refusal) => Err(refusal()),
             }
         })
     }
@@ -218,8 +221,12 @@ impl Rig {
     }
 
     fn with_policy(script: Vec<Step>, policy: StallPolicy) -> Self {
+        Self::around(script, policy, |volume| volume)
+    }
+
+    fn around(script: Vec<Step>, policy: StallPolicy, play: fn(SilentServerVolume) -> SilentServerVolume) -> Self {
         let (server, server_back) = watch::channel(false);
-        let volume = Arc::new(SilentServerVolume::new(server_back, script));
+        let volume = Arc::new(play(SilentServerVolume::new(server_back, script)));
         let volume_id = format!("test-stall-{}", uuid::Uuid::new_v4());
         let engine = engine_on_a_local_disk();
         engine
@@ -387,6 +394,37 @@ async fn a_prompt_lasting_refusal_after_a_stall_ends_the_listing() {
     let result = task.await.expect("listing task must not panic");
     assert!(matches!(result, Err(VolumeError::NotFound(_))), "got {result:?}");
     assert!(rig.completed(listing.id()).is_none());
+}
+
+/// An archive that takes longer than the stall window to read, and turns out too large or
+/// damaged, says so. Its refusal came from reading it, so it isn't a leftover of an outage:
+/// asking again read the whole archive once more, forever, and the pane blamed the drive.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_slow_archives_refusal_is_the_answer_and_never_reads_it_again() {
+    let refusals: [fn() -> VolumeError; 2] = [
+        || VolumeError::ArchiveTooLarge("too many items".into()),
+        || VolumeError::ArchiveDamaged("bad header".into()),
+    ];
+    for refusal in refusals {
+        // Were the refusal asked again, the second read would list and the pane would never hear it.
+        let rig = Rig::around(
+            vec![hang_then(Answer::Archive(refusal)), prompt(Answer::Entries(1))],
+            TEST_POLICY,
+            SilentServerVolume::playing_an_archive,
+        );
+        let listing = TestListingGuard::adopt(&rig.engine, unique_test_id("stall-archive"));
+
+        let (_state, task) = rig.start(listing.id());
+        rig.wait_for_stall(listing.id()).await;
+        rig.bring_server_back();
+
+        let error = task
+            .await
+            .expect("listing task must not panic")
+            .expect_err("the archive's refusal ends the listing");
+        assert_eq!(std::mem::discriminant(&error), std::mem::discriminant(&refusal()));
+        assert_eq!(rig.volume.calls.load(Ordering::SeqCst), 1, "read it once");
+    }
 }
 
 /// Leaving the folder stops the background retries: no read starts after the cancel.

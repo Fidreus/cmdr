@@ -329,7 +329,8 @@ pub(crate) fn gate_key_for(volume_id: &str, routed: Option<RoutedKind>, volume: 
 ///
 /// Until the first stall this is one read, raced against `cancel`, exactly as
 /// before. After it, the listing waits on: a stuck read's refusal is stale (it
-/// spent the outage in the kernel), so it asks again at once; a prompt transient
+/// spent the outage in the kernel), so it asks again at once, unless it's a verdict
+/// on an archive's contents ([`is_archive_verdict`]); a prompt transient
 /// refusal is retried with backoff; a prompt lasting refusal is the answer. On a
 /// volume whose reads block in the kernel, one fresh probe runs beside the stuck
 /// read, since the stuck one can stay stuck after the server is back.
@@ -397,7 +398,13 @@ pub(crate) async fn read_until_answered(read: ListingRead<'_>, watch: &StallWatc
                 };
                 // A cloud download's refusal is its provider's answer (offline, signed out),
                 // ❌ never a stale one to ask again: asking would block on the file anew.
-                if !ever_stalled || downloading || !(was_hung || is_transient(&error, read.path)) {
+                // Neither is a verdict on what an archive holds: only a read that got
+                // through the archive can give one, so asking again just reads it all once more.
+                if !ever_stalled
+                    || downloading
+                    || is_archive_verdict(&error)
+                    || !(was_hung || is_transient(&error, read.path))
+                {
                     return ReadOutcome::Refused(error);
                 }
                 log::debug!(
@@ -475,6 +482,21 @@ async fn sleep_until_opt(at: Option<Instant>) {
 /// from (`ErrorCategory::Transient`).
 fn is_transient(error: &VolumeError, path: &AppPath) -> bool {
     listing_error_at(error, path).category == ErrorCategory::Transient
+}
+
+/// Whether the refusal says what an archive holds (too large, damaged, locked, a part
+/// missing), which stays true however long the read took. A large archive can take longer
+/// than the stall window to read with nothing stuck at all.
+fn is_archive_verdict(error: &VolumeError) -> bool {
+    matches!(
+        error,
+        VolumeError::ArchiveTooLarge(_)
+            | VolumeError::ArchiveDamaged(_)
+            | VolumeError::NestedArchive(_)
+            | VolumeError::NestedArchiveTooLarge { .. }
+            | VolumeError::MissingArchivePart(_)
+            | VolumeError::NeedsPassword { .. }
+    )
 }
 
 /// One read, in its own task so a cancel or a sibling's answer detaches it.
