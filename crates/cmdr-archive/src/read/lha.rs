@@ -210,7 +210,7 @@ fn entry(header: Header, data_offset: u64, names: &NameDecoder, zone: &TimeZone)
         // sticky never travel out of an untrusted archive.
         mode: header.unix_mode.map(|mode| mode & 0o777).filter(|mode| *mode != 0),
         xattrs: Vec::new(),
-        sidecar_bytes: None,
+        sidecar_xattrs: None,
     };
     let member = LhaMember {
         data_offset,

@@ -167,7 +167,7 @@ pub(super) fn parse(
                 encrypted,
                 mode: recorded_permission_bits(entry),
                 xattrs: Vec::new(),
-                sidecar_bytes: None,
+                sidecar_xattrs: None,
             },
             file_index,
         ));

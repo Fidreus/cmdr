@@ -218,7 +218,7 @@ fn raw_entry(entry: &Entry) -> RawEntry {
         encrypted: entry.encryption.is_some(),
         mode: entry.mode,
         xattrs: Vec::new(),
-        sidecar_bytes: None,
+        sidecar_xattrs: None,
     }
 }
 

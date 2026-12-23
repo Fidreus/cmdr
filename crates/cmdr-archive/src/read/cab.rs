@@ -382,7 +382,7 @@ fn entry(
         // Only DOS attributes (read-only, hidden, …), which aren't a mode.
         mode: None,
         xattrs: Vec::new(),
-        sidecar_bytes: None,
+        sidecar_xattrs: None,
     };
     let member = CabMember {
         folder,

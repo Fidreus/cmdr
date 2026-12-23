@@ -245,3 +245,84 @@ fn a_member_bigger_than_the_metadata_limit_lists_with_its_neighbors() {
         assert!(used.peak < 2 * MIB, "{used:?}");
     }
 }
+
+/// One pax record for each name, its value `len` bytes.
+fn pax_xattrs(names: impl Iterator<Item = String>, len: usize) -> Vec<u8> {
+    let mut records = Vec::new();
+    for name in names {
+        let body = [
+            format!(" SCHILY.xattr.{name}=").as_bytes(),
+            &vec![b'v'; len][..],
+            b"\n".as_slice(),
+        ]
+        .concat();
+        let mut whole = body.len() + 1;
+        while whole.to_string().len() + body.len() != whole {
+            whole += 1;
+        }
+        records.extend_from_slice(whole.to_string().as_bytes());
+        records.extend_from_slice(&body);
+    }
+    records
+}
+
+/// `count` files `f000`, `f001`, …, each after the member `before` makes for it.
+fn tar_gz_of_files(count: usize, before: impl Fn(&str) -> (EntryType, String, Vec<u8>)) -> Vec<u8> {
+    let gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+    let mut builder = ::tar::Builder::new(gz);
+    let mut append = |kind: EntryType, name: &str, data: &[u8]| {
+        let mut header = header(kind, data.len() as u64);
+        header.set_path(name).expect("a short name");
+        header.set_cksum();
+        builder.append(&header, data).expect("append");
+    };
+    for index in 0..count {
+        let name = format!("f{index:03}");
+        let (kind, member, data) = before(&name);
+        append(kind, &member, &data);
+        append(EntryType::Regular, &name, b"ok");
+    }
+    builder
+        .into_inner()
+        .expect("finish the tar")
+        .finish()
+        .expect("finish the gzip")
+}
+
+/// Xattrs come off each member as the scan passes it, so what they add up to is
+/// limited there and then: past the limit the files still list, without theirs.
+/// Both carriers, a pax record and a `._` sidecar.
+#[test]
+fn xattrs_past_the_total_are_dropped_while_the_tar_is_read() {
+    const FILES: usize = 26;
+    const EACH: usize = 2 * 1024 * 1024;
+    let by_pax = tar_gz_of_files(FILES, |_| {
+        let record = pax_xattrs(std::iter::once("user.big".to_string()), EACH);
+        (EntryType::XHeader, "record".to_string(), record)
+    });
+    let by_sidecar = tar_gz_of_files(FILES, |name| {
+        let sidecar = crate::apple_double::build(&[cmdr_fs::metadata::Xattr {
+            name: "user.big".into(),
+            value: vec![b'v'; EACH],
+        }]);
+        (EntryType::Regular, format!("._{name}"), sidecar)
+    });
+    for bytes in [by_pax, by_sidecar] {
+        let (index, used) = measure(bytes, TAR_GZ);
+        let index = index.expect("opens");
+        assert_eq!(root_names(&index).len(), FILES, "every file lists, no sidecar does");
+        assert!(index.has_carried_xattrs("f000"), "the first xattrs are kept");
+        assert!(!index.has_carried_xattrs("f025"), "the last ones are past the limit");
+        // The 32 MiB held, plus one member's worth on its way through.
+        assert!(used.peak < 45 * MIB, "{used:?}");
+    }
+}
+
+/// Merging an item's xattrs never compares every name with every other.
+#[test]
+fn one_item_with_a_great_many_xattrs_lists_promptly() {
+    let names = (0..100_000).map(|index| format!("{index:06}"));
+    let records = pax_xattrs(names, 0);
+    let (index, _) = measure(tar_gz(vec![record(EntryType::XHeader, records), file()]), TAR_GZ);
+    assert!(index.expect("opens").has_carried_xattrs("safe.txt"));
+}

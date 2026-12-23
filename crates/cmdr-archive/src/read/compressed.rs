@@ -132,7 +132,7 @@ pub(super) fn parse(
         // which this layer can't see. The copy engine lands it as a new file.
         mode: None,
         xattrs: Vec::new(),
-        sidecar_bytes: None,
+        sidecar_xattrs: None,
     };
     Ok(Parsed {
         entries: vec![(entry, ())],

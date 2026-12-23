@@ -119,11 +119,11 @@ index uses it.
     (`ArchiveIndex::item_xattrs`), one entry read per item that HAS one. A `._name` sibling outside `__MACOSX` is an
     ordinary file in a zip.
   - **tar** (`Siblings`): `._<name>` right BEFORE `<name>`, plus the same xattrs again as `SCHILY.xattr.*` pax records
-    on the item. A forward scan can't come back, so the parse reads every possible sidecar's bytes as it passes
-    (`RawEntry::sidecar_bytes`) and the pax xattrs off each entry, and the index HOLDS both (`held_xattrs`). That's what
-    lets the one-pass sequential extract hand each member its xattrs (`SubtreeMember::xattrs`) without reading anything
-    mid-decode. A `._name` whose `name` isn't in the archive (as an entry or an implied folder) is an ordinary file:
-    nothing reads it as xattrs, so it's the only copy of what it holds.
+    on the item. A forward scan can't come back, so the parse reads every possible sidecar's xattrs as it passes
+    (`RawEntry::sidecar_xattrs`) and the pax xattrs off each entry, and the index HOLDS both (`held_xattrs`). That's
+    what lets the one-pass sequential extract hand each member its xattrs (`SubtreeMember::xattrs`) without reading
+    anything mid-decode. A `._name` whose `name` isn't in the archive (as an entry or an implied folder) is an ordinary
+    file: nothing reads it as xattrs, so it's the only copy of what it holds.
   - **7z** (`None`): no convention, so nothing pairs.
 - **Pairing runs after the sanitizer**, on accepted paths only, so a sidecar can only ever name a path the tree could
   hold. `._`, `._.`, and `._..` name nothing and never pair. A sidecar never becomes a node, so listing, the copy scan's
@@ -179,16 +179,18 @@ links in place of path keys.
   parsed from it before allocating. Only `parse` passes it: the crate applies the same number to content dictionaries.
 - Every other format's names sit uncompressed in the file, so they can't outgrow it.
 
-`name_memory_test.rs` measures all of this with a counting allocator (`cmdr_fs::testing::alloc_count::heap_during`): one
-over-long path held 49 MB before these caps and under 0.3 MB with them, and a long one under the cap 29 MB before paths
-were shared and 7.4 MB since (2026-12-23).
+`name_memory_test.rs` measures all of this, the xattrs below included, with a counting allocator
+(`cmdr_fs::testing::alloc_count::heap_during`): one over-long path held 49 MB before these caps and under 0.3 MB with
+them, and a long one under the cap 29 MB before paths were shared and 7.4 MB since (2026-12-23).
 
 Two more bound AppleDouble metadata (§ "AppleDouble sidecars"): **one sidecar** (`apple_double::MAX_SIDECAR_BYTES`, 16
 MiB, room for a resource fork) is checked against the claimed size AND the decoder's actual output, since a zip entry
 can claim anything and inflate to more, and its values together may take no more bytes than it has
-(`apple_double::Found`: nothing in the layout keeps two of them from naming the same bytes); and **the xattrs one index
-holds** from a tar's parse (`sidecars::MAX_HELD_XATTR_BYTES`, 32 MiB), since a cached index lives as long as its volume.
-Past either, the xattrs are dropped and logged, never an error.
+(`apple_double::Found`: nothing in the layout keeps two of them from naming the same bytes); and **the xattrs one tar
+holds**, since a cached index lives as long as its volume (`raw::XattrBudget`: 32 MiB of names and values, and 1,000,000
+xattrs, since each takes some 80 bytes besides). The scan takes from it before it copies a value out, pax record and
+sidecar alike, so nothing piles up on the way; a sidecar counts before anyone knows whether it pairs. Past either, the
+xattrs are dropped and logged, never an error, and a later one that still fits is kept.
 
 A further cap sits in a decoder, not the tree: **an xz block's LZMA2 dictionary** (`format::XZ_MEMORY_LIMIT_KIB`, 256
 MiB plus 1 MiB). The block header names the dictionary (up to 4 GiB) and the decoder's window grows with the output up

@@ -33,7 +33,7 @@ use super::extract::{Delivery, SubtreeMember, SubtreeTx};
 use super::format::{TarCodec, open_tar_decoder};
 use super::name::MAX_ENTRY_PATH_BYTES;
 use super::name_encoding::ByteEncoding;
-use super::raw::{MAX_PATH_BYTES, MAX_TREE_NODES, PathBudget, RawEntry};
+use super::raw::{MAX_PATH_BYTES, MAX_TREE_NODES, PathBudget, RawEntry, XattrBudget};
 use super::reader::{ArchiveEntryReader, ChunkTx, discard, pump_chunks, pump_read};
 use super::source::{ArchiveByteSource, SourceRangeReader, SourceReader};
 use crate::apple_double;
@@ -134,6 +134,7 @@ pub(super) fn parse(
     let (mut archive, input) = open_archive(source, codec)?;
     let mut out: Vec<(RawEntry, TarMember)> = Vec::new();
     let mut paths = PathBudget::new(MAX_PATH_BYTES);
+    let mut xattr_budget = XattrBudget::for_archive();
     let mut undecoded: Vec<UndecodedName> = Vec::new();
 
     let mut entries = archive.entries().map_err(|err| input.faults.classify(err))?;
@@ -153,7 +154,7 @@ pub(super) fn parse(
             continue;
         }
 
-        let xattrs = pax_xattrs(&mut entry);
+        let xattrs = pax_xattrs(&mut entry, &mut xattr_budget);
         let header = entry.header();
 
         // The stand-in for a name that isn't UTF-8 keeps every ASCII byte in
@@ -190,8 +191,8 @@ pub(super) fn parse(
         let data_offset = entry.raw_file_position();
         // A forward scan can't come back for a `._name`'s bytes, so a possible
         // sidecar is read as it passes; the index decides whether it pairs.
-        let sidecar_bytes = (!is_dir && !is_symlink && apple_double::sibling_sidecar_target(&name).is_some())
-            .then(|| read_sidecar(&mut entry, size))
+        let sidecar_xattrs = (!is_dir && !is_symlink && apple_double::sibling_sidecar_target(&name).is_some())
+            .then(|| sidecar_xattrs(&mut entry, size, &mut xattr_budget))
             .flatten();
 
         out.push((
@@ -207,7 +208,7 @@ pub(super) fn parse(
                 encrypted: false,
                 mode,
                 xattrs,
-                sidecar_bytes,
+                sidecar_xattrs,
             },
             TarMember { data_offset },
         ));
@@ -222,6 +223,7 @@ pub(super) fn parse(
         }
     }
 
+    xattr_budget.log_dropped();
     decode_names(&mut out, &undecoded);
     Ok(out)
 }
@@ -251,8 +253,9 @@ fn decode_names(entries: &mut [(RawEntry, TarMember)], undecoded: &[UndecodedNam
 const PAX_XATTR_PREFIX: &str = "SCHILY.xattr.";
 
 /// The xattrs `entry`'s pax records carry, filtered to names a file may take,
-/// each value capped like a sidecar. A record that won't parse adds nothing.
-fn pax_xattrs<R: Read>(entry: &mut tar::Entry<'_, R>) -> Vec<Xattr> {
+/// each value capped like a sidecar and all of them by `budget`. A record that
+/// won't parse adds nothing.
+fn pax_xattrs<R: Read>(entry: &mut tar::Entry<'_, R>, budget: &mut XattrBudget) -> Vec<Xattr> {
     let Ok(Some(records)) = entry.pax_extensions() else {
         return Vec::new();
     };
@@ -261,26 +264,28 @@ fn pax_xattrs<R: Read>(entry: &mut tar::Entry<'_, R>) -> Vec<Xattr> {
         .filter_map(|record| {
             let name = record.key().ok()?.strip_prefix(PAX_XATTR_PREFIX)?;
             let value = record.value_bytes();
-            (apple_double::admissible_xattr_name(name) && value.len() as u64 <= apple_double::MAX_SIDECAR_BYTES).then(
-                || Xattr {
-                    // allowed-native-text: a PAX record's xattr key, not a path
-                    name: OsString::from(name),
-                    value: value.to_vec(),
-                },
-            )
+            let kept = apple_double::admissible_xattr_name(name)
+                && value.len() as u64 <= apple_double::MAX_SIDECAR_BYTES
+                && budget.take(name.len(), value.len());
+            kept.then(|| Xattr {
+                // allowed-native-text: a PAX record's xattr key, not a path
+                name: OsString::from(name),
+                value: value.to_vec(),
+            })
         })
         .collect()
 }
 
-/// A possible sidecar's bytes, or `None` past the cap or on a read failure (the
-/// scan then moves on; the entry stays an ordinary file if it doesn't pair).
-fn read_sidecar(entry: &mut impl Read, size: u64) -> Option<Vec<u8>> {
+/// The xattrs a possible sidecar spells, as many as `budget` takes, or `None`
+/// past the size cap or on a read failure (the scan then moves on; the entry stays
+/// an ordinary file if it doesn't pair).
+fn sidecar_xattrs(entry: &mut impl Read, size: u64, budget: &mut XattrBudget) -> Option<Vec<Xattr>> {
     if size > apple_double::MAX_SIDECAR_BYTES {
         return None;
     }
     let mut bytes = Vec::with_capacity(usize::try_from(size).ok()?);
     entry.take(size).read_to_end(&mut bytes).ok()?;
-    Some(bytes)
+    Some(budget.keep(apple_double::parse(&bytes)))
 }
 
 /// Prefix-decodes a compressed tar to the member `target` whose data starts at

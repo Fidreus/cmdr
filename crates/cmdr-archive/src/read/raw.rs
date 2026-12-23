@@ -58,6 +58,75 @@ impl PathBudget {
     }
 }
 
+/// The most xattr bytes (names plus values) one archive may hold: a tar's
+/// `SCHILY.xattr.*` pax records and its `._name` sidecars, which a forward scan
+/// can only read as it passes them, and which then live as long as the cached
+/// index. Past it the rest is dropped and logged, and those items land without
+/// their xattrs. Real archives hold kilobytes (a Finder tag is ~50 bytes).
+const MAX_HELD_XATTR_BYTES: usize = 32 * 1024 * 1024;
+
+/// The most xattrs one archive may hold, dropped past it like
+/// [`MAX_HELD_XATTR_BYTES`]. An xattr takes some 80 bytes besides its name and
+/// value, so a great many tiny ones would cost far more than those bytes say. A
+/// Linux backup carries one or two for each file (`security.selinux`), so an
+/// ordinary one meets the byte limit first.
+const MAX_HELD_XATTRS: usize = 1_000_000;
+
+/// Counts a scan's xattrs against the two limits, before they're copied out.
+pub(super) struct XattrBudget {
+    bytes_left: usize,
+    count_left: usize,
+    dropped: usize,
+}
+
+impl XattrBudget {
+    /// The budget for one archive.
+    pub(super) fn for_archive() -> Self {
+        Self::new(MAX_HELD_XATTR_BYTES, MAX_HELD_XATTRS)
+    }
+
+    fn new(bytes_left: usize, count_left: usize) -> Self {
+        Self {
+            bytes_left,
+            count_left,
+            dropped: 0,
+        }
+    }
+
+    /// Takes the room for one xattr with a name and a value this long, or
+    /// answers `false`: it's to be dropped. A smaller one after it may still fit.
+    pub(super) fn take(&mut self, name_len: usize, value_len: usize) -> bool {
+        let size = name_len.saturating_add(value_len);
+        if self.count_left == 0 || size > self.bytes_left {
+            self.dropped += 1;
+            return false;
+        }
+        self.count_left -= 1;
+        self.bytes_left -= size;
+        true
+    }
+
+    /// The ones of `xattrs` that fit. The room the dropped ones took goes too, or
+    /// a list emptied here would still hold its slots.
+    pub(super) fn keep(&mut self, mut xattrs: Vec<Xattr>) -> Vec<Xattr> {
+        xattrs.retain(|xattr| self.take(xattr.name.len(), xattr.value.len()));
+        xattrs.shrink_to_fit();
+        xattrs
+    }
+
+    /// Logs how many were dropped, if any.
+    pub(super) fn log_dropped(&self) {
+        if self.dropped > 0 {
+            log::warn!(
+                target: "archive",
+                "Dropped xattrs past the archive's limits ({MAX_HELD_XATTR_BYTES} B, {MAX_HELD_XATTRS} in all): {}. \
+                 Their items land without them",
+                self.dropped
+            );
+        }
+    }
+}
+
 /// `name`, cut right after [`MAX_ENTRY_PATH_BYTES`] when it's longer: still too
 /// long, so the sanitizer quarantines it all the same, and the rest isn't held.
 pub(super) fn held_name(name: &str) -> &str {
@@ -94,11 +163,45 @@ pub(super) struct RawEntry {
     /// answers `None` rather than a plausible default.
     pub mode: Option<u32>,
     /// The xattrs the archive recorded on the entry itself (a tar's
-    /// `SCHILY.xattr.*` pax records), already filtered to names a file may take.
+    /// `SCHILY.xattr.*` pax records), already filtered to names a file may take
+    /// and within the archive's [`XattrBudget`].
     pub xattrs: Vec<Xattr>,
-    /// A tar `._name` entry's bytes, read during the one forward scan because
-    /// the scan can't come back for them: if it pairs with a sibling, they're
-    /// that sibling's AppleDouble sidecar. `None` for every other entry, and
-    /// for one past [`crate::apple_double::MAX_SIDECAR_BYTES`].
-    pub sidecar_bytes: Option<Vec<u8>>,
+    /// The xattrs a tar's `._name` entry spells, read during the one forward scan
+    /// because the scan can't come back for them, within the [`XattrBudget`] too:
+    /// if it pairs with a sibling, they're that sibling's. `None` for every other
+    /// entry, and for one past [`crate::apple_double::MAX_SIDECAR_BYTES`].
+    pub sidecar_xattrs: Option<Vec<Xattr>>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_xattr_past_either_limit_is_dropped_and_a_smaller_one_still_fits() {
+        let mut by_bytes = XattrBudget::new(10, usize::MAX);
+        assert!(by_bytes.take(2, 5));
+        assert!(!by_bytes.take(2, 2));
+        assert!(by_bytes.take(2, 1));
+        assert_eq!(by_bytes.dropped, 1);
+
+        let mut by_count = XattrBudget::new(usize::MAX, 2);
+        assert!(by_count.take(1, 0));
+        assert!(by_count.take(1, 0));
+        assert!(!by_count.take(1, 0));
+        assert_eq!(by_count.dropped, 1);
+    }
+
+    #[test]
+    fn a_list_whose_xattrs_are_all_dropped_holds_no_memory() {
+        let xattrs = vec![
+            Xattr {
+                name: "user.x".into(),
+                value: Vec::new(),
+            };
+            100
+        ];
+        let kept = XattrBudget::new(0, 0).keep(xattrs);
+        assert_eq!((kept.len(), kept.capacity()), (0, 0));
+    }
 }

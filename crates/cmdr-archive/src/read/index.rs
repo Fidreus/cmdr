@@ -33,7 +33,7 @@ use super::format::ArchiveFormat;
 use super::name::{QuarantineReason, SanitizedName, sanitize_entry_name};
 use super::raw::{MAX_PATH_BYTES, MAX_TREE_NODES, PathBudget, RawEntry, held_name};
 use super::reader::ArchiveEntryReader;
-use super::sidecars::{self, EntryRole, HeldXattrs, LazySidecar, MAX_HELD_XATTR_BYTES, SidecarLayout};
+use super::sidecars::{self, EntryRole, HeldXattrs, LazySidecar, SidecarLayout};
 use super::source::ArchiveByteSource;
 use crate::apple_double;
 
@@ -797,8 +797,8 @@ pub(super) fn build_index<H>(
                 sidecar_handles.insert(path, handle);
             }
             EntryRole::MacosxOther => {}
-            EntryRole::SiblingCandidate(target) if present.contains(&target) => match raw.sidecar_bytes {
-                Some(bytes) => held.add(&target, apple_double::parse(&bytes)),
+            EntryRole::SiblingCandidate(target) if present.contains(&target) => match raw.sidecar_xattrs {
+                Some(xattrs) => held.add(&target, xattrs),
                 None => log::warn!(
                     target: "archive",
                     "Skipped the {}-byte sidecar {}: past the cap, so its item lands without its xattrs",
@@ -827,13 +827,6 @@ pub(super) fn build_index<H>(
             }
         }
     }
-    if held.dropped > 0 {
-        log::warn!(
-            target: "archive",
-            "Dropped {} xattrs past the {MAX_HELD_XATTR_BYTES}-byte cap; their items land without them",
-            held.dropped
-        );
-    }
 
     let (nodes, children) = build_tree(seeds, MAX_TREE_NODES, PathBudget::new(MAX_PATH_BYTES))?;
     // A file the tree dropped (shadowed by a directory, or blocked by a file
@@ -847,8 +840,8 @@ pub(super) fn build_index<H>(
             files.insert(sidecar.key.clone(), handle);
         }
     }
-    let mut held_xattrs = held.by_path;
-    held_xattrs.retain(|path, xattrs| !xattrs.is_empty() && nodes.contains_key(path.as_str()));
+    let mut held_xattrs = held.into_by_path();
+    held_xattrs.retain(|path, _| nodes.contains_key(path.as_str()));
     Ok(BuiltIndex {
         nodes,
         children,
