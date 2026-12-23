@@ -59,7 +59,7 @@ fn pane_state_with(files: Vec<(&str, bool)>, cursor_index: usize, selected: Vec<
         path: "/test".to_string(),
         files: files
             .into_iter()
-            .map(|(name, is_directory)| crate::ui_state::pane_state::PaneFileEntry {
+            .map(|(name, is_directory)| PaneFileEntry {
                 name: name.to_string(),
                 path: format!("/test/{name}"),
                 is_directory,
