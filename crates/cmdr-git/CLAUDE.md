@@ -10,10 +10,10 @@ chip, and the read-only `Volume` that turns `.git/branches/`, `tags/`, `commits/
 - `portal.rs` (`GitPortal`, which owns the repo cache, the watcher registry, and the sink, and is what every portal
   volume is built over), `volume.rs` (`GitPortalVolume`), `path.rs` (the `VirtualGitPath` parser, the lexical
   `portal_route`), `row_path.rs` (row paths).
-- `repo.rs` (discovery, `RepoInfo`, `RepoCache`), `status.rs` (the cached status walk), `path_status.rs` (one item's),
-  `untracked.rs` (git's hide-untracked setting), `watcher.rs` (the refcounted per-repo registry, plus the backend that
-  arms it: `notify` in production, scripted under `testing`), `state_sink.rs` (where it reports), `fault_guard.rs` +
-  `releasing.rs` (a disk going away or about to).
+- `repo.rs` (discovery, `RepoInfo`, `RepoCache`), `repo_handle.rs`, `status.rs` (the cached status walk),
+  `path_status.rs` (one item's), `untracked.rs` (git's hide-untracked setting), `watcher.rs` (the refcounted per-repo
+  registry, plus the backend that arms it: `notify` in production, scripted under `testing`), `state_sink.rs` (where it
+  reports), `fault_guard.rs` + `releasing.rs` (a disk going away or about to).
 - `virtual_listing.rs`, `log.rs`, `stash.rs`, `worktrees.rs`, `submodules.rs`, `tree.rs`, `snapshot_dates.rs`: one
   category each, plus the tree walks. `column_meta.rs` and `read_blob.rs`: the Size/Modified numbers and the blob
   stream. `test_fixtures.rs`: repos to assert against, behind `testing`.

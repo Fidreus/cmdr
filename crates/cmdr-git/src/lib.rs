@@ -78,6 +78,7 @@ mod portal;
 mod read_blob;
 mod releasing;
 mod repo;
+mod repo_handle;
 mod row_path;
 mod snapshot_dates;
 mod stash;

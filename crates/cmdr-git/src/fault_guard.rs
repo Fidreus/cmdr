@@ -24,7 +24,7 @@ use cmdr_fs::mapped_file_faults;
 use cmdr_fs::volume::git_error::{FriendlyGitError, FriendlyGitErrorKind};
 
 use crate::releasing::ReadLease;
-use crate::repo::RepoHandle;
+use crate::repo_handle::RepoHandle;
 
 /// The recovery generation an operation's sources were sound at.
 #[derive(Debug, Clone, Copy)]

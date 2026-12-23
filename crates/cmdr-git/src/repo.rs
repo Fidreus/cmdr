@@ -22,6 +22,7 @@ use serde::{Deserialize, Serialize};
 use cmdr_fs::volume::git_error::{FriendlyGitError, FriendlyGitErrorKind};
 
 use crate::fault_guard::{GuardedRead, volume_gone};
+pub use crate::repo_handle::RepoHandle;
 
 /// Snapshot of mutable repo state for the breadcrumb chip.
 ///
@@ -48,47 +49,6 @@ pub struct RepoInfo {
     /// Untracked files do NOT flip this (matches `git status`'s definition
     /// in `is_dirty`).
     pub is_dirty: bool,
-}
-
-/// Thread-safe repo handle suitable for short-lived calls.
-///
-/// A clone shares the one open `gix::ThreadSafeRepository`; per call site we
-/// turn it into a `gix::Repository` via `.to_thread_local()`. This matches
-/// gix's recommended pattern for repos shared across tasks.
-///
-/// It knows which mapped-file recovery generation it was opened under, since the
-/// zeros a recovery leaves in its mappings stay as long as it does: anything read
-/// through it after one is refused (`FaultWatch::over`).
-#[derive(Debug, Clone)]
-pub struct RepoHandle {
-    repo: Arc<gix::ThreadSafeRepository>,
-    opened_at_fault_generation: u64,
-}
-
-impl RepoHandle {
-    /// The recovery generation from before the first of this repo's files was mapped.
-    pub(crate) fn opened_at_fault_generation(&self) -> u64 {
-        self.opened_at_fault_generation
-    }
-
-    /// Whether a recovery since the open may have put zeros in this repo's mappings.
-    fn may_hold_zeros(&self) -> bool {
-        self.opened_at_fault_generation != mapped_file_faults::generation()
-    }
-
-    /// Whether both share one open repository, mappings included.
-    #[cfg(test)]
-    pub(crate) fn is_same_open_as(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.repo, &other.repo)
-    }
-}
-
-impl std::ops::Deref for RepoHandle {
-    type Target = gix::ThreadSafeRepository;
-
-    fn deref(&self) -> &Self::Target {
-        &self.repo
-    }
 }
 
 /// Computes branch / detached / dirty / ahead-behind for a discovered repo.
@@ -466,10 +426,7 @@ impl RepoCache {
             .ok_or_else(|| FriendlyGitError::new(FriendlyGitErrorKind::BareRepo, path.display().to_string()))?
             .to_path_buf();
         let canonical_root = root.canonicalize().unwrap_or(root.clone());
-        let handle = RepoHandle {
-            repo: Arc::new(repo),
-            opened_at_fault_generation,
-        };
+        let handle = RepoHandle::new(repo, opened_at_fault_generation);
         self.insert(canonical_root.clone(), handle.clone());
         Ok((handle, canonical_root))
     }
