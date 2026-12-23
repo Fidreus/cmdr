@@ -1838,6 +1838,12 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
+  "errors.write.sourceNotFound.message.compress": "The file or folder you tried to compress no longer exists.",
+  "@errors.write.sourceNotFound.message.compress": {
+    "description": "Body of the error dialog when an item to compress is gone. Plain text, a raw errors.* string (no ICU).",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "@errors.write.sourceNotFound.suggestion": {
     "description": "Recovery suggestion when the source item is gone, shown in the copy/move/delete error dialog. Plain text.",
     "screenshot": "transfer-error-source_not_found.png"
@@ -1879,6 +1885,12 @@
   },
   "@errors.write.destinationNotFound.message.move": {
     "description": "Body of the move error dialog when the destination folder is missing (move variant). Plain text, a raw errors.* string (no ICU), so phrase the move action naturally for this language. The last sentence is load-bearing reassurance: nothing was moved and the originals are all still there, so keep that promise explicit.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.destinationNotFound.message.compress": "The folder you’re saving the archive in isn’t there anymore, so there was nowhere to put it. The originals are untouched.",
+  "@errors.write.destinationNotFound.message.compress": {
+    "description": "Body of the compress error dialog when the folder the new archive (zip or 7z) goes into is missing. The last sentence is load-bearing reassurance: the user's own files were never at risk, so keep that promise explicit. Plain text, a raw errors.* string (no ICU).",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
@@ -1971,6 +1983,12 @@
     "description": "Title of the copy/move error dialog when the destination is inside the folder being copied/moved (move variant). Plain text. Uses a contraction (\"Can't\"). This is a raw errors.* string (no ICU). Only copy and move reach this error (delete and trash have no destination).",
     "screenshot": "transfer-error-destination_inside_source.png"
   },
+  "errors.write.destinationInsideSource.title.compress": "Can’t save the archive inside a folder it packs",
+  "@errors.write.destinationInsideSource.title.compress": {
+    "description": "Title of the compress error dialog when the new archive (zip or 7z) would land inside one of the folders being compressed, so it would have to contain itself. Plain text, a raw errors.* string (no ICU).",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "@errors.write.destinationInsideSource.message.copy": {
     "description": "Body of the copy/move error dialog when the destination is inside the source folder (copy variant). Plain text. Uses a contraction (\"You're\"). This is a raw errors.* string (no ICU). Only copy and move reach this error (delete and trash have no destination).",
     "screenshot": "error-message-example.png",
@@ -1980,6 +1998,12 @@
     "description": "Body of the copy/move error dialog when the destination is inside the source folder (move variant). Plain text. Uses a contraction (\"You're\"). This is a raw errors.* string (no ICU). Only copy and move reach this error (delete and trash have no destination).",
     "screenshot": "transfer-error-destination_inside_source.png"
   },
+  "errors.write.destinationInsideSource.message.compress": "You’re trying to save the archive in one of the folders you’re compressing.",
+  "@errors.write.destinationInsideSource.message.compress": {
+    "description": "Body of the compress error dialog when the new archive (zip or 7z) would land inside one of the folders being compressed. Plain text, a raw errors.* string (no ICU).",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "@errors.write.destinationInsideSource.suggestion.copy": {
     "description": "Recovery suggestion when the destination is inside the source folder (copy variant). Plain text. This is a raw errors.* string (no ICU). Only copy and move reach this error (delete and trash have no destination).",
     "screenshot": "error-message-example.png",
@@ -1988,6 +2012,12 @@
   "@errors.write.destinationInsideSource.suggestion.move": {
     "description": "Recovery suggestion when the destination is inside the source folder (move variant). Plain text. This is a raw errors.* string (no ICU). Only copy and move reach this error (delete and trash have no destination).",
     "screenshot": "transfer-error-destination_inside_source.png"
+  },
+  "errors.write.destinationInsideSource.suggestion.compress": "Choose a destination outside of the folder you are compressing.",
+  "@errors.write.destinationInsideSource.suggestion.compress": {
+    "description": "Suggestion in the compress error dialog when the new archive would land inside one of the folders being compressed. Plain text, a raw errors.* string (no ICU).",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.symlinkLoop.title": "Link loop detected",
   "errors.write.symlinkLoop.message": "This folder contains symbolic links that create an infinite loop.",
@@ -2037,6 +2067,12 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
+  "errors.write.cancelled.title.compress": "Compress canceled",
+  "@errors.write.cancelled.title.compress": {
+    "description": "Title of the error dialog when the user canceled a compress (making a zip or 7z archive). Plain text, a raw errors.* string (no ICU).",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "@errors.write.cancelled.message.copy": {
     "description": "Body of the copy/move/delete error dialog when the operation was canceled (copy variant). Plain text. This is a raw errors.* string (no ICU), so phrase the copy action naturally for this language.",
     "screenshot": "transfer-error-cancelled.png"
@@ -2048,6 +2084,12 @@
   },
   "@errors.write.cancelled.message.delete": {
     "description": "Body of the copy/move/delete error dialog when the operation was canceled (delete variant). Plain text. This is a raw errors.* string (no ICU), so phrase the delete action naturally for this language.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.cancelled.message.compress": "The compress operation was canceled.",
+  "@errors.write.cancelled.message.compress": {
+    "description": "Body of the error dialog when the user canceled a compress (making a zip or 7z archive). Plain text, a raw errors.* string (no ICU).",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
@@ -2082,6 +2124,12 @@
   },
   "@errors.write.deviceDisconnected.message.delete": {
     "description": "Body of the copy/move/delete error dialog when the device disconnected mid-operation (delete variant). Plain text. This is a raw errors.* string (no ICU). The action name reads as a noun here (\"during the delete\"), so phrase it naturally for this language.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.deviceDisconnected.message.compress": "The device was disconnected during the compress.",
+  "@errors.write.deviceDisconnected.message.compress": {
+    "description": "Body of the error dialog when the device disconnected while Cmdr was making a zip or 7z archive. The action name reads as a noun here (\"during the compress\"), so phrase it naturally for this language. Plain text, a raw errors.* string (no ICU).",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
@@ -2333,6 +2381,12 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
+  "errors.write.readError.title.compress": "Couldn’t compress",
+  "@errors.write.readError.title.compress": {
+    "description": "Title of the compress error dialog when reading an item to compress didn't work. Plain text, a raw errors.* string (no ICU).",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "@errors.write.readError.message": {
     "description": "Body of the copy/move/delete error dialog when reading the source failed. Plain text. Uses a contraction (\"Couldn't\").",
     "screenshot": "transfer-error-read_error.png"
@@ -2363,6 +2417,12 @@
   },
   "@errors.write.writeError.title.delete": {
     "description": "Title of the copy/move/delete error dialog when writing to the destination failed (delete variant). Plain text. This is a raw errors.* string (no ICU), so phrase the delete action naturally for this language.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.writeError.title.compress": "Couldn’t compress",
+  "@errors.write.writeError.title.compress": {
+    "description": "Title of the compress error dialog when writing the new archive (zip or 7z) didn't work. Plain text, a raw errors.* string (no ICU).",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
@@ -2790,6 +2850,12 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
+  "errors.write.ioError.title.compress": "Couldn’t compress",
+  "@errors.write.ioError.title.compress": {
+    "description": "Title of the compress error dialog for a generic read or write problem. Plain text, a raw errors.* string (no ICU).",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "@errors.write.ioError.message.copy": {
     "description": "Body of the copy/move/delete error dialog for a generic I/O failure with a recognized variant (copy variant). Plain text. Uses a contraction (\"Couldn't\"). This is a raw errors.* string (no ICU), so phrase the copy action naturally for this language.",
     "screenshot": "transfer-error-io_error.png"
@@ -2801,6 +2867,12 @@
   },
   "@errors.write.ioError.message.delete": {
     "description": "Body of the copy/move/delete error dialog for a generic I/O failure with a recognized variant (delete variant). Plain text. Uses a contraction (\"Couldn't\"). This is a raw errors.* string (no ICU), so phrase the delete action naturally for this language.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.ioError.message.compress": "Couldn’t create the archive.",
+  "@errors.write.ioError.message.compress": {
+    "description": "Body of the compress error dialog for a generic read or write problem. The archive is the new zip or 7z. Plain text, a raw errors.* string (no ICU).",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
@@ -2886,6 +2958,12 @@
   "@errors.write.permissionDenied.message.delete": {
     "description": "Body of the copy/move/delete error dialog when the user lacks permission (delete variant). Plain text. Uses a contraction (\"don't\"). This is a raw errors.* string (no ICU), so phrase the delete action naturally for this language.",
     "screenshot": "transfer-error-permission_denied.png"
+  },
+  "errors.write.permissionDenied.message.compress": "You don’t have permission to create an archive here.",
+  "@errors.write.permissionDenied.message.compress": {
+    "description": "Body of the compress error dialog when the system refused access. The archive is the new zip or 7z. Plain text, a raw errors.* string (no ICU).",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "@errors.write.permissionDenied.suggestion.default": {
     "description": "Recovery suggestion for a permission failure during copy/move (the non-delete case). Plain text.",
@@ -3765,6 +3843,12 @@
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
+  "errors.write.fallback.title.compress": "Couldn’t compress",
+  "@errors.write.fallback.title.compress": {
+    "description": "Title of the compress error dialog for an unrecognized problem, the catch-all. Plain text, a raw errors.* string (no ICU).",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
   "@errors.write.fallback.message.copy": {
     "description": "Body of the copy/move/delete error dialog for an unrecognized failure (copy variant). Plain text. This is a raw errors.* string (no ICU), so phrase the copy action naturally for this language.",
     "screenshot": "transfer-error-archive_needs_password.png"
@@ -3776,6 +3860,12 @@
   },
   "@errors.write.fallback.message.delete": {
     "description": "Body of the copy/move/delete error dialog for an unrecognized failure (delete variant). Plain text. This is a raw errors.* string (no ICU), so phrase the delete action naturally for this language.",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
+  },
+  "errors.write.fallback.message.compress": "Something went wrong while compressing.",
+  "@errors.write.fallback.message.compress": {
+    "description": "Body of the compress error dialog for an unrecognized problem, the catch-all. Plain text, a raw errors.* string (no ICU).",
     "screenshot": "error-message-example.png",
     "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
@@ -4646,6 +4736,12 @@
   "@errors.write.duplicateSourceNames.suggestion.move": {
     "description": "Recovery suggestion for the same-name refusal, move variant. Plain text. This is a raw errors.* string (no ICU).",
     "screenshot": "transfer-error-duplicate_source_names.png"
+  },
+  "errors.write.duplicateSourceNames.suggestion.compress": "Compress them one at a time, or rename one first.",
+  "@errors.write.duplicateSourceNames.suggestion.compress": {
+    "description": "Suggestion in the compress error dialog when two of the selected items have the same name, so they can't both go into one archive. Plain text, a raw errors.* string (no ICU).",
+    "screenshot": "error-message-example.png",
+    "screenshotNote": "Cmdr renders every friendly error with one shared layout: a bold title, an explanation paragraph, and a suggestion below it (plus an optional action button and a collapsed \"Technical details\"). This screenshot shows a DIFFERENT error, but your string appears as the title, explanation, or suggestion text in this same panel, in the same position. errors.provider.* names (Dropbox, Google Drive, OneDrive, and so on) are brand names, so keep them as-is."
   },
   "errors.write.landsOnItsOwnArchive.title.copy": "Can’t copy an item over its own archive",
   "@errors.write.landsOnItsOwnArchive.title.copy": {

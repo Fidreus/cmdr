@@ -1572,3 +1572,16 @@ describe('write-error copy parity (getUserFriendlyMessage renders the English ca
     })
   }
 })
+
+/**
+ * A per-operation key nobody wrote falls through `getMessage()` as the key itself, so the
+ * person reads `errors.write.writeError.title.compress`. Every failure but
+ * `lands_on_its_own_archive`, which only a copy or move out of an archive can meet.
+ */
+describe('a failed compress reads as sentences', () => {
+  const reachable = cases.filter(({ error }) => error.type !== 'lands_on_its_own_archive')
+  it.each(reachable.map(({ name, error }) => ({ name, error })))('$name', ({ error }) => {
+    const { title, message, suggestion } = getUserFriendlyMessage(error, 'compress')
+    expect([title, message, suggestion].filter((text) => text.includes('errors.write.'))).toEqual([])
+  })
+})
