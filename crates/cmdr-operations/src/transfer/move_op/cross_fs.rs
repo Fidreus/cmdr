@@ -163,7 +163,7 @@ pub(super) fn move_with_staging(
         TreeLanding::under_native(destination, &config.leaves).and_first_under_native(staging_dir.clone()),
     );
     let tree = state.transfer_tree.reporter();
-    let loops_left_out = scan_result.note_loops_left_out(state);
+    let loops_left_out = scan_result.note_loops_left_out(&state.skips);
 
     // Pre-flight filesystem-limit check: a cross-FS move stages a full copy, so
     // the destination's per-file cap (FAT32's 4 GiB) applies. Block before

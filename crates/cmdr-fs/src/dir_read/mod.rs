@@ -14,6 +14,7 @@
 //! anywhere in Cmdr: `clippy.toml`'s `disallowed-methods` refuses them. Rationale and the
 //! close contract: `crates/cmdr-fs/DETAILS.md` § "Reading a folder whose drive can leave".
 
+pub mod hidden_loops;
 mod platform;
 mod walk;
 
@@ -237,7 +238,7 @@ impl DirEntry {
     /// What it is. Free where the listing said; an `lstat` where it didn't.
     pub fn file_type(&self) -> io::Result<FileType> {
         #[cfg(any(test, feature = "testing"))]
-        if let Some(kind) = crate::hidden_loops::played::listed_kind(&self.path()) {
+        if let Some(kind) = hidden_loops::played::listed_kind(&self.path()) {
             return Ok(kind);
         }
         match self.raw.kind {

@@ -8,7 +8,7 @@
 //! below it never is.
 //!
 //! On a mount whose listings call a link the folder it points to, a folder the walk is already
-//! inside is left out, neither yielded nor walked ([`crate::hidden_loops`]);
+//! inside is left out, neither yielded nor walked ([`crate::dir_read::hidden_loops`]);
 //! [`Walk::loops_left_out`] says how many.
 
 use std::ffi::OsStr;
@@ -18,8 +18,8 @@ use std::path::{Path, PathBuf};
 
 use super::platform::{SizedListing, list_with_sizes};
 use super::{FileType, ReadDir, as_listed, lstat_listed};
+use crate::dir_read::hidden_loops::{Entering, FolderFacts, LoopGuard, Place, too_deep_error};
 use crate::file_identity::{NodeStat, SeenNodes, SizedNode};
-use crate::hidden_loops::{Entering, FolderFacts, LoopGuard, Place, too_deep_error};
 use crate::log_error::{ErrorLogText, ErrorText, write_plain};
 use crate::log_private::LogPrivate;
 
@@ -219,7 +219,7 @@ impl Walk {
     /// listing then reads it from scratch and words any refusal.
     fn level_with_sizes(&mut self, dir: &Path, depth: usize) -> Option<Entries> {
         #[cfg(any(test, feature = "testing"))]
-        if crate::hidden_loops::played::plays(dir) {
+        if crate::dir_read::hidden_loops::played::plays(dir) {
             return None;
         }
         let entries = match (self.with_sizes?)(dir) {

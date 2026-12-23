@@ -23,9 +23,9 @@ use cmdr_fs::os_junk_files::OsJunkFiles;
 
 use super::state::FileInfo;
 use super::validation::is_symlink_loop;
+use cmdr_fs::dir_read::hidden_loops::{Entering, FolderFacts, LoopGuard, Place};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::file_identity::{DeviceId, NodeStat, device_of, first_sighting};
-use cmdr_fs::hidden_loops::{Entering, FolderFacts, LoopGuard, Place};
 use cmdr_fs::volume::CopyScanResult;
 use cmdr_fs::volume::host::listings::ListingHost;
 /// Per-regular-file hook fired by the walk, receiving the file path and size (the `WalkContext::on_file` field).
@@ -82,7 +82,7 @@ pub(super) struct WalkContext<'a, E> {
     pub(super) on_symlink_loop: &'a dyn Fn(&Path) -> E,
     /// Told of each folder the walk leaves out because it leads back to one the
     /// walk is already inside, on a mount that lists a link as a folder
-    /// (`cmdr_fs::hidden_loops`). The caller owes it an answer: a transfer counts
+    /// (`cmdr_fs::dir_read::hidden_loops`). The caller owes it an answer: a transfer counts
     /// it as skipped, and a delete refuses, since the link would stay behind.
     pub(super) on_hidden_loop: &'a dyn Fn(&Path),
     /// `Some` stops the walk at a directory another filesystem is mounted on

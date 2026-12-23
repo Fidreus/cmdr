@@ -20,8 +20,8 @@ use super::event_sinks::OperationEventSink;
 use super::state::WriteOperationState;
 use super::types::{ConflictInfo, ScanProgressEvent, WriteOperationError, WriteOperationType};
 use super::validation::is_symlink_loop;
+use cmdr_fs::dir_read::hidden_loops::{Entering, FolderFacts, LoopGuard, Place};
 use cmdr_fs::file_identity::{NodeStat, device_of};
-use cmdr_fs::hidden_loops::{Entering, FolderFacts, LoopGuard, Place};
 use cmdr_fs::log_private::LogPrivate;
 // ============================================================================
 // Dry-run scanning (with conflict detection)

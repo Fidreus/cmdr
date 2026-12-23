@@ -199,7 +199,7 @@ impl Place {
     fn enter(&self, folder: &Path, facts: &FolderFacts) -> Entering {
         if self.proven_above(folder, facts).is_some() {
             log::info!(
-                target: "cmdr_fs::hidden_loops",
+                target: "cmdr_fs::dir_read::hidden_loops",
                 "leaving out {}, a link back to a folder the walk is already inside",
                 LogPrivate::dir_path(folder.as_os_str())
             );
@@ -215,7 +215,7 @@ impl Place {
             })),
             (Err(Refusal::TooDeep | Refusal::LinkLoop), _) | (_, Err(_)) => {
                 log::info!(
-                    target: "cmdr_fs::hidden_loops",
+                    target: "cmdr_fs::dir_read::hidden_loops",
                     "stopping at {}, too deep to go on with no node to check",
                     LogPrivate::dir_path(folder.as_os_str())
                 );

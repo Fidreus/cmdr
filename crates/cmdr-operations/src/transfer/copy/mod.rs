@@ -259,7 +259,7 @@ pub(crate) fn copy_files_with_progress_inner(
         TreeLanding::under_native(destination, &config.leaves),
     );
     let tree = state.transfer_tree.reporter();
-    let loops_left_out = scan_result.note_loops_left_out(state);
+    let loops_left_out = scan_result.note_loops_left_out(&state.skips);
 
     // Pre-flight free-space check, before anything is written.
     log::debug!(

@@ -311,19 +311,18 @@ pub(super) struct ScanResult<K = PathBuf> {
     /// came from anywhere else.
     pub tree: Option<TreeModel>,
     /// Links on an OS mount that lead back to a folder above them, which the
-    /// walk left out (`cmdr_fs::hidden_loops`). A transfer counts each as
+    /// walk left out (`cmdr_fs::dir_read::hidden_loops`). A transfer counts each as
     /// skipped; a delete refuses.
     pub loops_left_out: Vec<PathBuf>,
 }
 
 impl ScanResult {
     /// Names each link the walk left out in the operation's skip list, and says
-    /// how many there are: a transfer adds them to what it counts.
-    pub(super) fn note_loops_left_out(&self, state: &super::state::WriteOperationState) -> usize {
+    /// how many there are: a transfer adds them to what it counts. ❌ Not the whole
+    /// operation state, which is built on this module.
+    pub(super) fn note_loops_left_out(&self, skips: &super::skip_list::SkipList) -> usize {
         for link in &self.loops_left_out {
-            state
-                .skips
-                .record(crate::wire_paths::engine_text(link), super::types::SkipCause::Link);
+            skips.record(crate::wire_paths::engine_text(link), super::types::SkipCause::Link);
         }
         self.loops_left_out.len()
     }

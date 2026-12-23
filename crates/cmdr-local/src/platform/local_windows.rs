@@ -349,7 +349,7 @@ impl Volume for LocalWindowsVolume {
             } else if file_type.is_dir() {
                 // As `LocalPosixVolume::entry_kind`: a mapped drive or UNC path calls a link a
                 // folder, and one that leads back up its own path can be proven to be one.
-                if cmdr_fs::hidden_loops::leads_back_to(&at.os).is_some() {
+                if cmdr_fs::dir_read::hidden_loops::leads_back_to(&at.os).is_some() {
                     EntryKind::Symlink
                 } else {
                     EntryKind::Directory
@@ -385,7 +385,7 @@ impl Volume for LocalWindowsVolume {
     fn reached_node<'a>(&'a self, path: &'a AppPath) -> Pin<Box<dyn Future<Output = Option<FileId>> + Send + 'a>> {
         let at = self.locate(path).ok();
         Box::pin(blocking("reached_node", move || {
-            cmdr_fs::hidden_loops::reached_node(&at?.os)
+            cmdr_fs::dir_read::hidden_loops::reached_node(&at?.os)
         }))
     }
 

@@ -43,7 +43,7 @@ paths (`crate::file_system::volume::VolumeError`); other crates use `cmdr_fs::�
 - **A removable-volume test uses `testing::disk_images` (macOS)**, ❌ never its own `hdiutil` / `diskutil`.
 - **List, walk, and delete folders through `dir_read`**: `std`'s and `walkdir`'s panic when a drive leaves, so clippy
   refuses them. DETAILS § "Reading a folder whose drive can leave". Size totals: `walk_sizes`; own walks ask
-  `hidden_loops::LoopGuard`.
+  `dir_read::hidden_loops::LoopGuard`.
 - **A secret-holding file comes from `private_file`**, ❌ never `OpenOptions` + a mode (Windows ignores modes).
 - **Log a user value as `LogPrivate`, a path-carrying error as `LogError(&e)`.** ❌ Never a `String` of either, ❌ no
   marking `Display`.

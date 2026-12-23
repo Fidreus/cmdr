@@ -110,7 +110,7 @@ the next section.
 - `deadline/`: the timeouts and budgets every blocking wait goes through (`Deadline`, `BlockingBudget`, the detaching
   `timeout_detached_*` / `race_detached` helpers, `TimedOut`, `DeadlineError`), shared by the app's IPC commands and the
   subsystems under them. Must-knows in `src/deadline/CLAUDE.md`.
-- `hidden_loops/`: which folder of an OS-mounted share is a link back up the walk's own path (`LoopGuard`,
+- `dir_read/hidden_loops/`: which folder of an OS-mounted share is a link back up the walk's own path (`LoopGuard`,
   `leads_back_to`). § "Hidden loops on an OS mount".
 - `dir_read/`: THE folder reader, walker, and remover (`read_dir`, `walk`, `walk_sizes`, `remove_dir_all`), shaped like
   `std`'s and `walkdir`'s but with `closedir`'s refusal a logged, typed non-event. `platform/` holds the libc stream
@@ -877,10 +877,10 @@ Users: `cmdr-smb`'s `scan_recursive` (ids, depth where none), the network index'
 depth from the volume's root where a row names none), and through `link_walk.rs` the cross-volume copy walk
 (`cmdr-operations` `transfer/volume/link_cycle.rs`, every folder it descends, `transfer/volume/DETAILS.md` § "A followed
 link never leads back up its own path"), the compress plan's walk (`archive_edit/fresh_plan.rs`) and drag-out's folder
-fulfillment (`apps/desktop/src-tauri/src/native_drag/fulfillment.rs`). A walk over OS paths asks `hidden_loops`, below:
-`dir_read::walk` and `walk_sizes` (Calculate size, the local volumes' copy scan, a copy into a zip, the Downloads
-watcher), and `cmdr-operations`' `scan_walker.rs` (the local copy, move, and delete scans and every local preview) and
-`scan_dry_run.rs`.
+fulfillment (`apps/desktop/src-tauri/src/native_drag/fulfillment.rs`). A walk over OS paths asks
+`dir_read::hidden_loops`, below: `dir_read::walk` and `walk_sizes` (Calculate size, the local volumes' copy scan, a copy
+into a zip, the Downloads watcher), and `cmdr-operations`' `scan_walker.rs` (the local copy, move, and delete scans and
+every local preview) and `scan_dry_run.rs`.
 
 ### Hidden loops on an OS mount
 
