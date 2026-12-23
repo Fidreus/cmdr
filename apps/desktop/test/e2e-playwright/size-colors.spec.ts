@@ -43,9 +43,13 @@ function sizeColorsOnDisk(): unknown {
   }
 }
 
-/** How the window paints a size of some megabytes: in the plain secondary text color, or in color. */
-async function sizePaint(page: TauriPage): Promise<'plain' | 'colored'> {
-  return page.evaluate<'plain' | 'colored'>(`(function () {
+/**
+ * How the window paints a size of some megabytes: in the plain secondary text color, or in color. A window that just
+ * opened can answer before its page has a body, so that's a state of its own for the caller's poll.
+ */
+async function sizePaint(page: TauriPage): Promise<'plain' | 'colored' | 'no page yet'> {
+  return page.evaluate<'plain' | 'colored' | 'no page yet'>(`(function () {
+    if (!document.body) return 'no page yet'
     var size = document.createElement('span')
     size.className = 'size-mb'
     var plain = document.createElement('span')
