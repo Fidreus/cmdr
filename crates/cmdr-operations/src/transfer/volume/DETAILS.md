@@ -2603,8 +2603,9 @@ follows links: a destination that can't hold them, any cross-volume move, a copy
   nothing replaced (`DisplacedLedger::discard_replaced`, ❌ never discards on "the operation completed" alone; the same
   held for a `NoContent` link of any source). Where the broken link LANDED as itself, a stat that follows links (SFTP's)
   finds nothing at the name, so "absent" is asked again of `Volume::entry_kind` before anything is put back.
-- **A moved link to a folder stays when something behind it was left out** (`source_sweep.rs::left_out_under`), selected
-  or nested: the destination hasn't got that item, and the link is the person's way to it.
+- **A moved link to a folder stays when something behind it was left out** (`source_sweep.rs::left_out_behind`),
+  selected or nested: the destination hasn't got that item, and the link is the person's way to it. An item no path
+  reaches (`../../../DETAILS.md` § "Two files under one listed name") counts, though it's on no list of skipped paths.
 - **Someone about to clear the place FOR the copy asks first**: `link_carry.rs::copy_would_land_nothing`, which a
   synchronize run's replacement does (`../../../DETAILS.md` § "Synchronize").
 - **Not covered**: an ADB phone, whose open answers for the link itself, so the gone target shows only mid-read, with no

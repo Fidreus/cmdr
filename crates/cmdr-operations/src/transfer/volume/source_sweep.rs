@@ -352,6 +352,16 @@ impl Sweep<'_> {
         answer
     }
 
+    /// Whether the walk left out anything it reached THROUGH `link`, a link to a folder: the
+    /// destination hasn't got it, and the link is the person's way to it. An item no path reaches
+    /// is on no list of skipped paths (its path names another file), so the operation is asked,
+    /// and `left` counts it: the source stays.
+    fn left_out_behind(&self, link: &AppPath, left: &mut FolderLeftovers) -> bool {
+        let unreached = self.state.stays_unreached_under(&failed_path_text(link));
+        left.unreached += u32::from(unreached);
+        unreached || self.skipped.iter().any(|path| path.starts_with(link))
+    }
+
     /// How many files go in one request: a Cancel waits for one request at most.
     fn batch(&self) -> usize {
         self.volume.delete_batch_size().map_or(1, std::num::NonZeroUsize::get)
@@ -437,10 +447,11 @@ impl Sweep<'_> {
                     // on a backend whose listing follows links the walk copied what
                     // it points at, and that target is not the user's selection.
                     // It stays while something it leads to was left out.
-                    Ok(EntryKind::Symlink) if ledger.carried(&path_app) && left_out_under(self.skipped, &path_app) => {
-                        Ok(true)
-                    }
                     Ok(EntryKind::Symlink) if ledger.carried(&path_app) => {
+                        if self.left_out_behind(&path_app, left) {
+                            note_outcome(Ok(true), remains, first_failure);
+                            continue;
+                        }
                         if self.halts() {
                             return Advanced::Halted;
                         }
@@ -712,10 +723,13 @@ async fn sweep_once(
         CarriedSource::Folder(ledger) => match volume.entry_kind(source).await {
             // A selected link the walk followed: the link goes, its target stays. The
             // link stays too while something it leads to was left out.
-            Ok(EntryKind::Symlink) if left_out_under(sweep.skipped, source) => {
-                Ok(SweepRun::Through(FolderLeftovers::default()))
+            Ok(EntryKind::Symlink) => {
+                let mut left = FolderLeftovers::default();
+                if sweep.left_out_behind(source, &mut left) {
+                    return Ok(SweepRun::Through(left));
+                }
+                delete_top_level().await
             }
-            Ok(EntryKind::Symlink) => delete_top_level().await,
             Ok(_) | Err(VolumeError::NotFound(_)) => sweep_moved_folder(sweep, source, ledger).await,
             Err(e) => Err(e).at_source(source),
         },
@@ -736,12 +750,6 @@ async fn sweep_once(
             }
         }
     }
-}
-
-/// Whether the walk left out anything it reached THROUGH `link`, a link to a folder:
-/// the destination hasn't got it, and the link is the person's way to it.
-fn left_out_under(skipped: &HashSet<AppPathBuf>, link: &AppPath) -> bool {
-    skipped.iter().any(|path| path.starts_with(link))
 }
 
 /// The stamp of one top-level source FILE, read right before its copy so a save
