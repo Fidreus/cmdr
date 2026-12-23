@@ -1213,6 +1213,7 @@ pub async fn copy_volumes_with_progress(
         events.emit_complete(WriteCompleteEvent {
             metadata_left_behind: state.metadata_losses.left_behind(operation_id),
             durability_unconfirmed,
+            out_of_reach: state.out_of_reach([]),
             top_level_skipped: Some(state.skip_counts.take_top_level(&known_directory_paths)),
             skip_reasons: state.skip_counts.take_reasons(),
             ..WriteCompleteEvent::counted(
