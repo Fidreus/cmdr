@@ -537,6 +537,8 @@ listener that `preventDefault()`s it; its decision, `resolveGlobalContextMenuAct
   gets it and a new window route can't forget. `routes/window-route-coverage.test.ts` fails if the root layout stops
   installing it, or if a route installs a second copy. Regression anchor: the queue window once had none, so a
   right-click on a row showed WebKit's menu (2026-10-14 QA).
+- **Only inputs that hold text keep the native menu.** On a radio, a checkbox, or a slider input the engine would show
+  its page menu, so those are suppressed and the row around them can open its own.
 - **Release builds need it too.** wry turns on `developerExtrasEnabled` (the "Inspect Element" entry) only under
   `debug_assertions` or its `devtools` feature, which our release `tauri` build doesn't enable; it doesn't override
   WKWebView's `willOpenMenu`, so WebKit's own page menu ("Reload") stays in a release build. (Verified on wry 0.57.0 by
