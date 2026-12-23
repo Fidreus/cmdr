@@ -24,7 +24,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::app_path::{AppName, AppPath, AppPathBuf, ListedFolder, PathArithmetic};
 use cmdr_fs::entry::{FileEntry, ListedNode};
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::os_junk_files::OsJunkFiles;
@@ -55,6 +55,44 @@ pub(crate) struct LocalStamp {
     /// link moves it), and an online-only one (the compress's own read downloads
     /// it).
     changed: Option<(i64, i64)>,
+    /// The `._name` file beside it, which holds its tags on a disk that can't
+    /// (FAT, exFAT, `cmdr_fs::apple_double`): macOS deletes it along with the file,
+    /// so new tags are a change of the file, one no date of its own shows.
+    sidecar: Option<SidecarStamp>,
+}
+
+/// What an `lstat` of a file's `._name` says.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct SidecarStamp {
+    size: u64,
+    modified: Option<SystemTime>,
+}
+
+impl SidecarStamp {
+    /// Asked on every disk, ❌ never behind a probe of what the disk keeps: a wrong
+    /// "no" would lose tags, and an ordinary `._name` elsewhere only keeps its file.
+    fn beside(path: &Path) -> Option<Self> {
+        let name = path.file_name()?;
+        if name.as_encoded_bytes().starts_with(b"._") {
+            return None;
+        }
+        let mut sidecar = std::ffi::OsString::from("._");
+        sidecar.push(name);
+        // allowed-std-join: the local disk's own path, beside a file it just named
+        let metadata = std::fs::symlink_metadata(path.with_file_name(sidecar)).ok()?;
+        Some(Self {
+            size: metadata.len(),
+            modified: metadata.modified().ok(),
+        })
+    }
+}
+
+/// The item whose tags the `._name` at `path` would hold: `name` in the same folder,
+/// there or not. `None` for any other name.
+pub(crate) fn item_of_sidecar(path: &AppPath) -> Option<AppPathBuf> {
+    let listed = path.file_name()?.wire();
+    let name = AppName::from_listed_text(listed.strip_prefix("._")?).ok()?;
+    ListedFolder::new(path.parent()?).join(&name).ok()
 }
 
 /// How a file looked, by the most exact answer its volume has: an `lstat` on a
@@ -90,6 +128,7 @@ impl Look {
             modified: metadata.modified().ok(),
             node: WrittenIdentity::node_of_stat(path, &metadata),
             changed,
+            sidecar: SidecarStamp::beside(path),
         }))
     }
 
@@ -101,6 +140,7 @@ impl Look {
                     && before.modified == now.modified
                     && before.node == now.node
                     && (before.changed.is_none() || before.changed == now.changed)
+                    && before.sidecar == now.sidecar
             }
             _ => self == now,
         }
@@ -109,27 +149,29 @@ impl Look {
     /// Whether a save made after `read_from` would show: the file needs a date,
     /// and one far enough back that the save can't land on the same clock tick.
     fn shows_a_save_after(&self, read_from: SystemTime) -> bool {
-        let (modified, settle) = match self {
-            Self::Local(LocalStamp { modified: None, .. }) | Self::Listed { modified_at: None, .. } => return false,
-            Self::Local(LocalStamp {
-                modified: Some(modified),
-                ..
-            }) => {
-                // A date before 1970 has no sub-second part to read, so it counts as coarse
-                let nanos = modified.duration_since(UNIX_EPOCH).unwrap_or_default().subsec_nanos();
-                let coarse = nanos.is_multiple_of(1_000_000);
-                (*modified, if coarse { COARSE_SETTLE } else { FINE_SETTLE })
+        match self {
+            Self::Local(LocalStamp { modified, sidecar, .. }) => {
+                local_date_settled(*modified, read_from)
+                    && sidecar.is_none_or(|sidecar| local_date_settled(sidecar.modified, read_from))
             }
-            Self::Listed {
-                modified_at: Some(seconds),
-                ..
-            } => match UNIX_EPOCH.checked_add(Duration::from_secs(*seconds)) {
-                Some(modified) => (modified, LISTED_SETTLE),
-                None => return false,
-            },
-        };
-        modified.checked_add(settle).is_some_and(|settled| settled <= read_from)
+            Self::Listed { modified_at, .. } => modified_at
+                .and_then(|seconds| UNIX_EPOCH.checked_add(Duration::from_secs(seconds)))
+                .is_some_and(|modified| settled(modified, LISTED_SETTLE, read_from)),
+        }
     }
+}
+
+fn settled(modified: SystemTime, settle: Duration, read_from: SystemTime) -> bool {
+    modified.checked_add(settle).is_some_and(|settled| settled <= read_from)
+}
+
+fn local_date_settled(modified: Option<SystemTime>, read_from: SystemTime) -> bool {
+    modified.is_some_and(|modified| {
+        // A date before 1970 has no sub-second part to read, so it counts as coarse
+        let nanos = modified.duration_since(UNIX_EPOCH).unwrap_or_default().subsec_nanos();
+        let coarse = nanos.is_multiple_of(1_000_000);
+        settled(modified, if coarse { COARSE_SETTLE } else { FINE_SETTLE }, read_from)
+    })
 }
 
 /// One thing a compress packs, as its planning walk saw it. The one capture both the

@@ -21,6 +21,7 @@ fn local(modified: SystemTime, changed: Option<(i64, i64)>) -> Look {
         modified: Some(modified),
         node: None,
         changed,
+        sidecar: None,
     })
 }
 
@@ -92,6 +93,31 @@ fn a_save_that_puts_the_old_date_back_is_a_change() {
         Verdict::Unchanged,
         "a change time that can move without a save proves nothing"
     );
+}
+
+/// A tag on a FAT stick, where every `._name` is 4 kB: the file's own size and dates stay,
+/// so only the sidecar's date can show it, and only once that date has settled.
+#[test]
+fn new_tags_beside_a_file_are_a_change_of_that_file() {
+    let tagged = |tagged_at: Option<u64>| {
+        let Look::Local(stamp) = local(at(READ_AT - 3600), None) else {
+            unreachable!("a local look")
+        };
+        Look::Local(LocalStamp {
+            sidecar: tagged_at.map(|seconds| SidecarStamp {
+                size: 4096,
+                modified: Some(at(seconds)),
+            }),
+            ..stamp
+        })
+    };
+    let stamp = |look| Stamp::new(look, at(READ_AT));
+    let old = tagged(Some(READ_AT - 3600));
+    assert_eq!(stamp(old).judge(&old), Verdict::Unchanged);
+    assert_eq!(stamp(old).judge(&tagged(Some(READ_AT + 5))), Verdict::Changed);
+    assert_eq!(stamp(tagged(None)).judge(&old), Verdict::Changed, "a first tag");
+    let fresh = tagged(Some(READ_AT - 1));
+    assert_eq!(stamp(fresh).judge(&fresh), Verdict::Unproven);
 }
 
 fn record_of(files: usize) -> PackedOriginals {

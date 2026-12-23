@@ -342,6 +342,83 @@ async fn a_local_file_saved_while_the_delete_runs_stays() {
     assert_eq!(counts(done.appeared_during_move), (0, 1, 0));
 }
 
+/// On a FAT or exFAT stick macOS keeps a file's tags in a `._name` file beside it, and
+/// takes that along when the file is deleted. So new tags are a change of the file: the
+/// archive has only the old ones.
+#[tokio::test]
+async fn a_file_tagged_while_cmdr_asks_stays_with_its_new_tags() {
+    let cell = Cell::new();
+    let tagged = cell.write("docs/tagged.txt", b"same");
+    let companion = cell.write("docs/._tagged.txt", b"old tags");
+    let first_tag = cell.write("docs/first-tag.txt", b"same");
+    cell.write("docs/plain.txt", b"same");
+    let sources = [app_path_of(&cell.local("docs"))];
+    let packed_by = cell.compress(LOCAL, &sources, &ActOn::quiet()).await;
+    std::fs::write(&companion, b"new tags").expect("tag");
+    std::fs::write(cell.local("docs/._first-tag.txt"), b"new tags").expect("tag");
+
+    let done = cell.delete(LOCAL, &sources, &packed_by).await;
+
+    assert!(tagged.exists() && first_tag.exists());
+    assert_eq!(std::fs::read(&companion).expect("kept"), b"new tags");
+    assert!(cell.local("docs/._first-tag.txt").exists());
+    assert!(!cell.local("docs/plain.txt").exists(), "an untouched file goes");
+    assert_eq!(
+        counts(done.appeared_during_move),
+        (0, 2, 0),
+        "a file and its tags are one item"
+    );
+}
+
+/// The other way round: a file that stays keeps the tags it had, a file added since
+/// counts once, and an untouched pair goes whole, whichever of the two is listed first.
+#[tokio::test]
+async fn a_file_that_stays_keeps_its_tags_and_an_untouched_pair_goes_whole() {
+    let cell = Cell::new();
+    for n in 0..8 {
+        cell.write(&format!("docs/pair/{n}.txt"), b"same");
+        cell.write(&format!("docs/pair/._{n}.txt"), b"tags");
+    }
+    cell.write("docs/._pair", b"folder tags");
+    let saved = cell.write("docs/sub/saved.txt", b"first");
+    cell.write("docs/sub/._saved.txt", b"tags");
+    cell.write("docs/._sub", b"folder tags");
+    let sources = [app_path_of(&cell.local("docs"))];
+    let packed_by = cell.compress(LOCAL, &sources, &ActOn::quiet()).await;
+    std::fs::write(&saved, b"final").expect("save over");
+    std::fs::write(cell.local("docs/sub/new.txt"), b"new").expect("add");
+    std::fs::write(cell.local("docs/sub/._new.txt"), b"tags").expect("add");
+
+    let done = cell.delete(LOCAL, &sources, &packed_by).await;
+
+    assert_eq!(std::fs::read(&saved).expect("kept"), b"final");
+    assert_eq!(
+        std::fs::read(cell.local("docs/sub/._saved.txt")).expect("kept"),
+        b"tags"
+    );
+    assert!(cell.local("docs/._sub").exists(), "a folder that stays keeps its tags");
+    assert!(cell.local("docs/sub/._new.txt").exists());
+    assert!(!cell.local("docs/pair").exists(), "an untouched folder goes");
+    assert!(!cell.local("docs/._pair").exists(), "with its tags");
+    assert_eq!(counts(done.appeared_during_move), (1, 1, 0));
+}
+
+/// Hidden files shown and everything selected: `._name` sorts before its file, and
+/// deleting it first would read as a change of that file.
+#[tokio::test]
+async fn a_selected_file_and_its_selected_tags_both_go() {
+    let cell = Cell::new();
+    let companion = cell.write("._a.txt", b"tags");
+    let file = cell.write("a.txt", b"aaaa");
+    let sources = [app_path_of(&companion), app_path_of(&file)];
+    let packed_by = cell.compress(LOCAL, &sources, &ActOn::quiet()).await;
+
+    let done = cell.delete(LOCAL, &sources, &packed_by).await;
+
+    assert!(!file.exists() && !companion.exists());
+    assert_eq!(counts(done.appeared_during_move), (0, 0, 0));
+}
+
 #[tokio::test]
 async fn a_file_that_became_a_folder_stays_with_everything_in_it() {
     let cell = Cell::new();

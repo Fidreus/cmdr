@@ -250,6 +250,12 @@ originals must still be there". Pinned by `packed_archive_tests.rs`. The TRASH d
   The ctime catches a rewrite that puts the old date back (`rsync -t`, `cp -p`); it's left out for a hard-linked file
   (deleting its other link moves it) and an online-only one (the compress's own read downloads it). The price: a file
   whose tags or permissions changed stays too.
+- **Tags on FAT and exFAT** live in a `._name` file beside the item, which macOS deletes along with it
+  (`cmdr_fs::apple_double`). So a local file's look includes its `._name` (`SidecarStamp`): new tags are a change of the
+  file, ❌ never one of a file nobody asked about. In a folder, a packed `._name` waits until its item has gone and
+  stays with one that stays; two selected sources follow the same order. Neither is counted: the item is what the person
+  hears about. A FOLDER's own new tags aren't looked at, on any disk. (Verified on macOS 27.2, exFAT disk image, by
+  hand, 2026-12-23: a file tagged while Cmdr asked went with its new tags.)
 - **Everything else**: the listing row's size, whole-second mtime, and node id where the backend has one. A folder is
   listed again when its rows are over 5 seconds old (ten listing times, for a slow one). Rows are compared with rows and
   a top-level file's stat with its stat, because S3 dates the two differently.
