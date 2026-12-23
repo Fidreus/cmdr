@@ -184,6 +184,8 @@ its reply is allowed to mean (`parse_mcp_response`, `parse_operation_start_respo
 - `select` (5 s, all modes): the FE applies the selection (names mode maps names → indices via the `findFileIndices`
   batch IPC first), then flushes the state push before replying, so a follow-up `copy` reads fresh selection state.
   Missing names come back as the round-trip error.
+  A row range takes only rows that hold a file: never `..`, whose selection aimed `tag` at the folder above, and never
+  past the end. A range with none is an error.
 - **Rows that never hold still are an error, ❌ never OK** (`select`, `move_cursor` by name, and every `flush_pane_state`
   before a tool resolves a selection or cursor to files). The window looks the names up again within its budget, then
   refuses with `data.refusal: "rowsUnsettled"`. Its budget ends inside the 5 s round trip, so a call that timed out

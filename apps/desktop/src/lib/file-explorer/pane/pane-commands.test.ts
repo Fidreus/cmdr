@@ -112,7 +112,7 @@ function buildPaneRef(
     getSelectedIndices: () => overrides.selectedIndices ?? [],
     isAllSelected: () => overrides.allSelected ?? false,
     getCursorIndex: () => overrides.cursorIndex ?? 0,
-    getEffectiveTotalCount: () => overrides.effectiveTotalCount ?? 0,
+    getEffectiveTotalCount: () => overrides.effectiveTotalCount ?? 10,
     isRowStateReady: () => overrides.rowStateReady ?? true,
     getLastSequence: () => overrides.lastSequence ?? 0,
     getRowState: () => stillRows(() => overrides.listingId ?? 'listing-1'),
@@ -354,6 +354,27 @@ describe('handleMcpSelect modes', () => {
     const cmds = create(buildAccess({ paneRefs: { left: ref } }))
     await cmds.handleMcpSelect('left', 1, 2, 'subtract')
     expect(ref.setSelectedIndices).toHaveBeenCalledWith([0, 3])
+  })
+
+  it.each([
+    ['the `..` row, which is no file of the folder', 0, 2, [1]],
+    ['rows past the end', 8, 5, [8, 9]],
+    ['a count no folder has', 9, Number.MAX_SAFE_INTEGER, [9]],
+  ])('leaves out %s', async (_what, start, count, rows) => {
+    const ref = buildPaneRef({ hasParent: true })
+    const cmds = create(buildAccess({ paneRefs: { left: ref } }))
+    await cmds.handleMcpSelect('left', start, count, 'replace')
+    expect(ref.setSelectedIndices).toHaveBeenCalledExactlyOnceWith(rows)
+  })
+
+  it.each([
+    ['only `..`', 0, 1],
+    ['only rows past the end', 10, 3],
+  ])('refuses a range of %s, with the selection untouched', async (_what, start, count) => {
+    const ref = buildPaneRef({ hasParent: true, selectedIndices: [2] })
+    const cmds = create(buildAccess({ paneRefs: { left: ref } }))
+    await expect(cmds.handleMcpSelect('left', start, count, 'replace')).rejects.toThrow('No files at rows')
+    expect(ref.setSelectedIndices).not.toHaveBeenCalled()
   })
 
   it('targets the requested pane, not the focused one', async () => {

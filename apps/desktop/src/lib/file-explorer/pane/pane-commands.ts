@@ -619,6 +619,13 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
     }
   }
 
+  /** The range's rows that hold a file: `..` would aim the next tool at the folder above, and a count can pass the end. */
+  function fileRowsInRange(paneRef: FilePaneAPI, start: number, count: number): number[] {
+    const first = Math.max(start, paneRef.hasParentEntry() ? 1 : 0)
+    const end = Math.min(start + count, paneRef.getEffectiveTotalCount())
+    return Array.from({ length: Math.max(0, end - first) }, (_, offset) => first + offset)
+  }
+
   /**
    * Handle unified select command from MCP.
    * @param pane - Which pane to select in
@@ -645,14 +652,11 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
       // As `selectRows` does, once there's a new selection to keep.
       paneRef.clearOperationSnapshot()
     } else {
-      // Calculate the indices to select
-      const endIndex = start + count - 1
-      const targetIndices: number[] = []
-      for (let i = start; i <= endIndex; i++) {
-        targetIndices.push(i)
+      const rows = fileRowsInRange(paneRef, start, count)
+      if (rows.length === 0) {
+        throw new Error(`No files at rows ${String(start)}–${String(start + count - 1)} in the ${pane} pane`)
       }
-
-      selectRows(paneRef, targetIndices, mode)
+      selectRows(paneRef, rows, mode)
     }
     // Push the new selection to the backend's PaneStateStore BEFORE the round-trip
     // replies ok, so a follow-up tool call (select → copy) reads fresh state.

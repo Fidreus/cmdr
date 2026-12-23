@@ -141,6 +141,7 @@ export function createBusyFolder(options: {
       getListingId: () => listingId,
       getCurrentPath: () => '/busy',
       hasParentEntry: () => offset === 1,
+      getEffectiveTotalCount: () => paneRows.length + offset,
       getRowState: () => rowState,
       getSelectedIndices: () => [...selected],
       clearOperationSnapshot: () => null,
