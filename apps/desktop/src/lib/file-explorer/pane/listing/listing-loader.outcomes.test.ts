@@ -153,6 +153,25 @@ describe('createListingLoader — error / MTP / cancel handling', () => {
     expect(spies.onPathChange).toHaveBeenCalledWith('adb://R58M/sdcard')
   })
 
+  it('shows a too-large archive at once, without asking whether it exists', async () => {
+    // The probe resolves inside the archive, so it reads the whole archive a second time
+    // before the pane may say why it stopped.
+    const { loader, state, spies } = makeHarness()
+    h.pathExistsChecked.mockReturnValue(new Promise(() => {}))
+    await loader.loadDirectory({ path: '/a/huge.tar.gz' })
+    h.listeners.error[0]({
+      listingId: state.listingId,
+      message: 'too large',
+      error: { reason: { reason: 'archiveTooLarge' } },
+    })
+    await vi.waitFor(() => {
+      expect(state.error).toBe('too large')
+    })
+
+    expect(h.pathExistsChecked).not.toHaveBeenCalled()
+    expect(spies.onPathChange).toHaveBeenCalledWith('/a/huge.tar.gz')
+  })
+
   it.each([
     { reason: 'permissionDenied', path: '/Volumes/testshare/private' },
     { reason: 'remotePermissionDenied', path: '/Volumes/testshare/private' },

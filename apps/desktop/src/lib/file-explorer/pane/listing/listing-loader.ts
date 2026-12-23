@@ -668,7 +668,9 @@ export function createListingLoader(deps: ListingLoaderDeps): ListingLoader {
             // existence probe below can only answer "couldn't tell" there, so it would
             // cost a round trip and end in this same refusal. Definitive, like the
             // password case above.
-            if (reason?.reason === 'notConnected') {
+            // An archive past Cmdr's limits is there, and the probe resolves inside it, so it
+            // would read the whole archive a second time before this screen could say so.
+            if (reason?.reason === 'notConnected' || reason?.reason === 'archiveTooLarge') {
               showListingError()
               return
             }
