@@ -120,6 +120,7 @@ impl Runner {
                     );
                 }
                 self.left_out_folders.push((batch.from.other(), folder.path));
+                self.tick(WriteOperationPhase::Copying);
                 None
             }
             RefusedNameAnswer::Stop => Some(Ending::Failed(folder.error)),

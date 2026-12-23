@@ -1,7 +1,7 @@
 //! The run's half of "a sync never deletes recursively": a folder delete that
 //! removes the folder only once it's empty, and a type replacement as one unit
 //! (its removal waits on its copies' sources, its copies on its place being
-//! empty). `crates/cmdr-operations/DETAILS.md` § "Synchronize".
+//! empty), and one item to the OS trash. `crates/cmdr-operations/DETAILS.md` § "Synchronize".
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -10,8 +10,10 @@ use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::volume::{Volume, VolumeError};
 use cmdr_operation_log::types::SkipReason;
 
+use super::super::super::state::WriteOperationState;
 use super::super::super::target_binding::TargetExpectation;
-use super::super::super::types::{SourceItemOutcome, WriteOperationPhase};
+use super::super::super::types::{SourceItemOutcome, WriteOperationError, WriteOperationPhase};
+use super::super::part_sink::PartSink;
 use super::{DeleteItem, Plan, Runner};
 
 impl Runner {
@@ -122,4 +124,49 @@ impl Runner {
             }
         }
     }
+}
+
+/// One item to the OS trash, on the blocking pool (`trashItemAtURL` blocks).
+#[cfg(not(target_family = "wasm"))]
+pub(super) async fn trash_one(
+    part: &Arc<WriteOperationState>,
+    sink: Arc<PartSink>,
+    operation_id: &str,
+    path: std::path::PathBuf,
+) -> Result<(), WriteOperationError> {
+    let runtime = part.scope().host().runtime();
+    let state = Arc::clone(part);
+    let operation_id = operation_id.to_string();
+    let shown = crate::wire_paths::engine_text(&path);
+    runtime
+        .spawn_blocking(move || {
+            crate::delete::trash::trash_files_with_progress(
+                &*sink,
+                &operation_id,
+                &state,
+                &[path],
+                None,
+                crate::delete::trash::FinderFallback::Off,
+            )
+        })
+        .await
+        .unwrap_or_else(|_| {
+            Err(WriteOperationError::IoError {
+                path: shown,
+                message: "the trash stopped before it answered".into(),
+            })
+        })
+}
+
+/// The browser build has no OS trash; the start refused any trash step.
+#[cfg(target_family = "wasm")]
+pub(super) async fn trash_one(
+    _part: &Arc<WriteOperationState>,
+    _sink: Arc<PartSink>,
+    _operation_id: &str,
+    path: std::path::PathBuf,
+) -> Result<(), WriteOperationError> {
+    Err(WriteOperationError::TrashNotSupported {
+        path: crate::wire_paths::engine_text(&path),
+    })
 }
