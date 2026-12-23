@@ -23,6 +23,8 @@ vi.mock('#lib/logging/logger.js', () => ({
 
 import { createPaneCommands } from './pane-commands'
 
+type Commands = ReturnType<typeof createPaneCommands>
+
 const NAMES = ['draft.txt', 'kept.txt', 'list.txt', 'plan.txt', 'zebra.txt']
 
 function setup(options: Partial<Parameters<typeof createBusyFolder>[0]> = {}) {
@@ -130,29 +132,98 @@ describe('select by name in a changing folder', () => {
     expect(folder.selectedNames()).toEqual([])
   })
 
-  it('waits out a re-sort, which lands with the selection it was sent', async () => {
-    const { folder, commands } = setup({ selected: ['kept.txt'] })
-    const held = folder.pane.getSelectedIndices()
-    void folder.rowState.changeView({
-      request: () =>
-        new Promise<{ sequence: number }>((resolve) =>
-          setTimeout(() => {
-            resolve({ sequence: 0 })
-          }, 250),
-        ),
-      install: () => {
-        folder.pane.setSelectedIndices(held)
-      },
-    })
-    await finishing(commands.handleMcpSelectNames('left', ['list.txt'], 'replace'))
-    expect(folder.selectedNames()).toEqual(['list.txt'])
-  })
-
   it('says a name every object answers to is missing, never selects a row for it', async () => {
     const { commands } = setup()
     await expect(finishing(commands.handleMcpSelectNames('left', ['toString'], 'replace'))).rejects.toThrow(
       'Not found in the left pane: toString',
     )
+  })
+})
+
+describe('select while the pane re-sorts', () => {
+  const EVERYTHING = ['draft.txt', 'kept.txt', 'list.txt', 'plan.txt', 'zebra.txt']
+  it.each([
+    ['by name', (c: Commands) => c.handleMcpSelectNames('left', ['list.txt'], 'replace'), ['list.txt']],
+    ['by index', (c: Commands) => c.handleMcpSelect('left', 3, 1, 'replace'), ['list.txt']],
+    ['everything', (c: Commands) => c.handleMcpSelect('left', 0, 'all', 'replace'), EVERYTHING],
+    ['nothing', (c: Commands) => c.handleMcpSelect('left', 0, 0, 'replace'), []],
+  ])('keeps what it selected (%s): the re-sort lands with the selection it was sent', async (_what, select, left) => {
+    const { folder, commands } = setup({ selected: ['kept.txt'] })
+    folder.resortFor(250)
+    await finishing(select(commands))
+    expect(folder.selectedNames()).toEqual(left)
+  })
+
+  it('selects everything again when a re-sort started under the first try', async () => {
+    const { folder, ref, commands } = setup({ selected: ['kept.txt'] })
+    const selectAll = folder.pane.selectAll
+    ref.selectAll = vi.fn(selectAll).mockImplementationOnce(() => {
+      folder.resortFor(50)
+      return selectAll()
+    })
+    await finishing(commands.handleMcpSelect('left', 0, 'all', 'replace'))
+    expect(folder.selectedNames()).toEqual(EVERYTHING)
+  })
+
+  it.each([
+    ['by index', (c: Commands) => c.handleMcpSelect('left', 3, 1, 'replace')],
+    ['nothing', (c: Commands) => c.handleMcpSelect('left', 0, 0, 'replace')],
+  ])('refuses with a token when the re-sort outlasts the tool (%s)', async (_what, select) => {
+    const { folder, commands } = setup({ selected: ['kept.txt'] })
+    folder.resortFor(8000)
+    await expect(finishing(select(commands))).rejects.toMatchObject({ refusal: 'rowsUnsettled' })
+    expect(folder.selectedNames()).toEqual(['kept.txt'])
+  })
+})
+
+describe('a tool whose caller stopped waiting', () => {
+  // The round trip gives up after 5 s and says so. A selection written later would sit there unannounced.
+  const later = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+  it('selects nothing once a slow load lands', async () => {
+    const { folder, ref, commands } = setup({ selected: ['kept.txt'] })
+    ref.whenLoadSettles = () => later(6000)
+    for (const select of [
+      () => commands.handleMcpSelectNames('left', ['list.txt'], 'replace'),
+      () => commands.handleMcpSelect('left', 3, 1, 'replace'),
+    ]) {
+      await expect(finishing(select())).rejects.toMatchObject({ refusal: 'rowsUnsettled' })
+    }
+    expect(folder.selectedNames()).toEqual(['kept.txt'])
+  })
+
+  it('selects nothing once a slow lookup answers', async () => {
+    const { folder, commands } = setup({ selected: ['kept.txt'] })
+    ipc.findFileIndices.mockImplementation(async (...args: Parameters<typeof folder.findFileIndices>) => {
+      await later(6000)
+      return folder.findFileIndices(...args)
+    })
+    await expect(finishing(commands.handleMcpSelectNames('left', ['list.txt'], 'replace'))).rejects.toMatchObject({
+      refusal: 'rowsUnsettled',
+    })
+    expect(folder.selectedNames()).toEqual(['kept.txt'])
+  })
+})
+
+describe('the cursor a tab switch puts back', () => {
+  it('leaves the cursor where the person moved it meanwhile', async () => {
+    const { folder, ref, commands } = setup({ hasParent: false })
+    ipc.findFileIndex.mockImplementationOnce((...args: Parameters<typeof folder.findFileIndex>) => {
+      const answer = folder.findFileIndex(...args)
+      void folder.pane.setCursorIndex(1)
+      return answer
+    })
+    await finishing(commands.restoreCursorByName(ref, 'list.txt'))
+    expect(folder.cursorName()).toBe('kept.txt')
+  })
+
+  it('lands as soon as the view change under it does, with no retry wait', async () => {
+    const { folder, ref, commands } = setup()
+    folder.resortFor(5)
+    const restored = commands.restoreCursorByName(ref, 'list.txt')
+    await vi.advanceTimersByTimeAsync(10)
+    expect(folder.cursorName()).toBe('list.txt')
+    await restored
   })
 })
 

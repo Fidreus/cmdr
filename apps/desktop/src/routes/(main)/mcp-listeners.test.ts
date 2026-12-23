@@ -268,8 +268,27 @@ describe('mcp-refresh listener (round-trip)', () => {
 
     expect(emit).toHaveBeenCalledExactlyOnceWith(
       'mcp-response',
-      expect.objectContaining({ requestId: 'req-10', ok: false }),
+      expect.objectContaining({ requestId: 'req-10', ok: false, refusal: 'rowsUnsettled' }),
     )
+  })
+
+  it.each([
+    ['mcp-select', { pane: 'left', start: 0, count: 1, mode: 'replace' }],
+    ['mcp-select-names', { pane: 'left', names: ['a.txt'], mode: 'replace' }],
+    ['mcp-move-cursor', { pane: 'left', to: 'a.txt' }],
+  ])('%s answers a pane that never settled with its token', async (event, payload) => {
+    const dispatch = vi.fn(() => Promise.reject(new TypedRefusal('rowsUnsettled', 'It kept changing.')))
+    const handlers = await setupWithHandlers(dispatch as unknown as CommandDispatch, { setFocusedPane: vi.fn() })
+
+    getHandler(handlers, event)({ payload: { ...payload, requestId: 'req-11' } })
+    await flushAsyncWork()
+
+    expect(emit).toHaveBeenCalledExactlyOnceWith('mcp-response', {
+      requestId: 'req-11',
+      ok: false,
+      error: 'It kept changing.',
+      refusal: 'rowsUnsettled',
+    })
   })
 
   it('forwards a dispatch failure as the mcp-response error', async () => {

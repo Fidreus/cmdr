@@ -108,6 +108,23 @@ export function createBusyFolder(options: {
       let nth = 0
       nextChange = () => (queue ? (queue.shift() ?? null) : { insert: `aa-${String(nth++).padStart(5, '0')}.txt` })
     },
+    /** A re-sort that lands after `ms`, bringing back the selection and cursor it was sent. */
+    resortFor(ms: number): void {
+      const sent = { selected: [...selected], cursor }
+      void rowState.changeView({
+        request: () =>
+          new Promise<{ sequence: number }>((resolve) =>
+            setTimeout(() => {
+              resolve({ sequence: backend.sequence })
+            }, ms),
+          ),
+        install: () => {
+          selected = sent.selected
+          cursor = sent.cursor
+          return undefined
+        },
+      })
+    },
     /** The pane walks to another folder. */
     leave(): void {
       listingId = 'listing-elsewhere'
@@ -127,10 +144,16 @@ export function createBusyFolder(options: {
       getRowState: () => rowState,
       getSelectedIndices: () => [...selected],
       clearOperationSnapshot: () => null,
+      selectAll: () => {
+        rowState.invalidateWork()
+        selected = paneRows.map((_name, row) => row + offset)
+        return Promise.resolve(true)
+      },
       setSelectedIndices: (rows: number[]) => {
         rowState.invalidateWork()
         selected = [...rows]
       },
+      getCursorIndex: () => cursor,
       setCursorIndex: (row: number) => {
         cursor = row
         return Promise.resolve()

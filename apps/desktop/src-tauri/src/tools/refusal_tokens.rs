@@ -306,6 +306,9 @@ pub(crate) const REFUSED_IN_BACKGROUND: RefusalToken = RefusalToken("refusedInBa
 /// `remoteNotConnected`: An eject: the remote isn't connected.
 pub(crate) const REMOTE_NOT_CONNECTED: RefusalToken = RefusalToken("remoteNotConnected");
 
+/// `rowsUnsettled`: The pane's rows wouldn't hold still (a folder that keeps changing, a re-sort, or a load that outlasted the call), so nobody can say which files its row numbers mean. Read `cmdr://state` and ask again.
+pub(crate) const ROWS_UNSETTLED: RefusalToken = RefusalToken("rowsUnsettled");
+
 /// `scopeSpansVolumes`: A `search` scope names paths on more than one volume (`volumeIds`); a search covers one drive at a time.
 pub(crate) const SCOPE_SPANS_VOLUMES: RefusalToken = RefusalToken("scopeSpansVolumes");
 
@@ -563,6 +566,7 @@ pub(crate) const ALL: &[RefusalToken] = &[
     REFUSED_IN_BACKGROUND,
     REMOTE_NOT_CONNECTED,
     RESTORE_UNCHECKED,
+    ROWS_UNSETTLED,
     SCOPE_SPANS_VOLUMES,
     SELECTION,
     SET_BY_THEME,

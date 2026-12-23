@@ -11,8 +11,8 @@ import type { McpSelectMode, ConfirmDialogType } from '#lib/commands/index.js'
 import type { CursorItemDescription, ToolOpenAnswer, ToolOpenGate } from './opening/entry-activation'
 import { routeTypingKey } from './type-to-jump/type-to-jump-keys'
 import { readPressedRows } from './listing/pressed-rows'
-import { applyOnceRowsHold } from './listing/settled-rows'
-import { flushPaneForTool } from './mcp/pane-flush'
+import { applyOnceRowsHold, viewChangeLanded } from './listing/settled-rows'
+import { flushPaneForTool, rowsUnsettled, settleForTool } from './mcp/pane-flush'
 import { findResultRows, sharedNamesMessage, type ResultRows } from './mcp/result-rows'
 import { capabilitiesForPane } from './volume/volume-capabilities'
 import {
@@ -26,6 +26,7 @@ import {
 import type { SelectionActionArgs } from '../../../routes/(main)/explorer-api'
 import type { QuickLookKeyEventPayload } from '../quick-look/quick-look-state.svelte'
 import type { FilePaneAPI } from './types'
+import type { RowStateToken } from './listing/pane-row-state'
 import type { FileEntry } from '../types'
 import type { ListingError } from '#lib/ipc/bindings.js'
 import type { createDialogState } from './dialogs/dialog-state.svelte'
@@ -456,8 +457,8 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
     return { listingId, selectedIndices: rows, expectedSequence }
   }
 
-  /** Returns true when the cursor landed on the named item, false when it wasn't found. */
-  async function moveCursorByName(paneRef: FilePaneAPI, name: string): Promise<boolean> {
+  /** Returns true when the cursor landed on the named item by `deadline`, false when it wasn't found. */
+  async function moveCursorByName(paneRef: FilePaneAPI, name: string, deadline?: number): Promise<boolean> {
     // A kind's trailing action row ("Add server…") is no listing entry: the pane knows its index.
     const trailingIndex = paneRef.trailingRowIndexNamed(name)
     if (trailingIndex !== null) {
@@ -471,7 +472,7 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
       await paneRef.setCursorIndex(results.rows[0])
       return true
     }
-    return moveCursorByNameInFileListing(paneRef, name)
+    return moveCursorByNameInFileListing(paneRef, name, { deadline })
   }
 
   /**
@@ -484,22 +485,36 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
    * found": its index can't place a cursor on the rows on screen, and its refusal isn't a
    * failure. Told apart by listing identity, ❌ never by the refusal's message.
    */
-  async function moveCursorByNameInFileListing(paneRef: FilePaneAPI, name: string): Promise<boolean> {
+  async function moveCursorByNameInFileListing(
+    paneRef: FilePaneAPI,
+    name: string,
+    { deadline, isWanted }: { deadline?: number; isWanted?: () => boolean } = {},
+  ): Promise<boolean> {
     if (!paneRef.getListingId()) return false
     const landing: Promise<void>[] = []
-    const outcome = await applyOnceRowsHold(paneRef.getRowState(), {
-      read: (token) => findFileIndex(token.listingId, name, token.includeHidden),
-      apply: (backendIndex) => {
+    const write = {
+      read: (token: RowStateToken) => findFileIndex(token.listingId, name, token.includeHidden),
+      apply: (backendIndex: number | null) => {
         // Backend index doesn't include ".." entry, but frontend does
         if (backendIndex === null) return
         landing.push(paneRef.setCursorIndex(backendIndex + (paneRef.hasParentEntry() ? 1 : 0)))
       },
-    })
+      isWanted,
+    }
+    const outcome = await applyOnceRowsHold(paneRef.getRowState(), write, deadline)
     if (outcome === 'keptChanging') {
-      throw new Error(`The pane's rows kept changing, so the cursor didn't move to "${name}". Try again in a moment.`)
+      throw rowsUnsettled(
+        `The pane's rows kept changing, so the cursor didn't move to "${name}". Try again in a moment.`,
+      )
     }
     await Promise.all(landing)
     return landing.length > 0
+  }
+
+  /** Puts a tab's cursor back on its file, unless the cursor has moved since: then it's the person's. */
+  function restoreCursorByName(paneRef: FilePaneAPI, name: string): Promise<boolean> {
+    const from = paneRef.getCursorIndex()
+    return moveCursorByNameInFileListing(paneRef, name, { isWanted: () => paneRef.getCursorIndex() === from })
   }
 
   /**
@@ -585,6 +600,25 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
     paneRef.setSelectedIndices([...selection])
   }
 
+  function selectionUnsettled(pane: 'left' | 'right') {
+    return rowsUnsettled(
+      `The ${pane} pane's rows kept changing, so the selection didn't change. Try again in a moment.`,
+    )
+  }
+
+  /** Select-all for a tool: again when a re-sort started under it, which lands with the selection from before. */
+  async function selectEverything(paneRef: FilePaneAPI, pane: 'left' | 'right', deadline: number): Promise<void> {
+    const rowState = paneRef.getRowState()
+    for (;;) {
+      const { listingId } = rowState.capture()
+      const generation = rowState.getGeneration()
+      if (!(await paneRef.selectAll())) throw selectionUnsettled(pane)
+      if (rowState.getGeneration() === generation) return
+      if (rowState.capture().listingId !== listingId) throw selectionUnsettled(pane)
+      if (!(await viewChangeLanded(rowState, deadline))) throw selectionUnsettled(pane)
+    }
+  }
+
   /**
    * Handle unified select command from MCP.
    * @param pane - Which pane to select in
@@ -600,15 +634,14 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
   ): Promise<void> {
     const paneRef = access.getPaneRef(pane)
     if (!paneRef) throw new Error(`The ${pane} pane is unavailable`)
+    const deadline = await settleForTool(paneRef, pane)
 
     if (count === 0) {
       // Clear selection
       selectRows(paneRef, [], 'replace')
     } else if (count === 'all') {
       // Select all, awaited so the sync below carries it
-      if (!(await paneRef.selectAll())) {
-        throw new Error(`The ${pane} pane's rows kept changing, so the selection didn't change. Try again in a moment.`)
-      }
+      await selectEverything(paneRef, pane, deadline)
       // As `selectRows` does, once there's a new selection to keep.
       paneRef.clearOperationSnapshot()
     } else {
@@ -638,10 +671,10 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
     const paneRef = access.getPaneRef(pane)
     if (!paneRef) throw new Error(`The ${pane} pane is unavailable`)
 
-    await paneRef.whenLoadSettles()
+    const deadline = await settleForTool(paneRef, pane)
     const results = findResultRows(paneRef, names)
     if (results) selectResults(paneRef, results, pane, mode)
-    else await selectNamesInListing(paneRef, names, pane, mode)
+    else await selectNamesInListing(paneRef, names, { pane, mode, deadline })
     // Push the new selection to the backend's PaneStateStore BEFORE the round-trip
     // replies ok. Without this, select → copy reads stale (empty) selection in the
     // backend pre-check and the copy is wrongly rejected.
@@ -661,31 +694,29 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
   async function selectNamesInListing(
     paneRef: FilePaneAPI,
     names: string[],
-    pane: 'left' | 'right',
-    mode: McpSelectMode,
+    { pane, mode, deadline }: { pane: 'left' | 'right'; mode: McpSelectMode; deadline: number },
   ): Promise<void> {
     if (!paneRef.getListingId()) throw new Error(`The ${pane} pane has no file listing`)
 
     // ❗ A row number is only good for the rows it was read from: an unchecked one selected the
     // neighbor in a changing folder (#2260).
     let missing: string[] = []
-    const outcome = await applyOnceRowsHold(paneRef.getRowState(), {
-      read: (token) => findFileIndices(token.listingId, names, token.includeHidden),
-      apply: (found) => {
+    const write = {
+      read: (token: RowStateToken) => findFileIndices(token.listingId, names, token.includeHidden),
+      apply: (found: Partial<Record<string, number>>) => {
         missing = names.filter((name) => !Object.hasOwn(found, name))
         if (missing.length > 0) return
         // Backend indices don't include the ".." row; frontend indices do
         const offset = paneRef.hasParentEntry() ? 1 : 0
         selectRows(
           paneRef,
-          names.map((name) => found[name] + offset),
+          names.flatMap((name) => (found[name] === undefined ? [] : [found[name] + offset])),
           mode,
         )
       },
-    })
-    if (outcome === 'keptChanging') {
-      throw new Error(`The ${pane} pane's rows kept changing, so the selection didn't change. Try again in a moment.`)
     }
+    const outcome = await applyOnceRowsHold(paneRef.getRowState(), write, deadline)
+    if (outcome === 'keptChanging') throw selectionUnsettled(pane)
     if (outcome === 'otherListing') {
       throw new Error(`The ${pane} pane moved to another listing meanwhile, so nothing was selected.`)
     }
@@ -727,6 +758,7 @@ export function createPaneCommands(access: PaneAccess, dialogs: DialogState) {
     resolveMultiRenameTarget,
     moveCursorByName,
     moveCursorByNameInFileListing,
+    restoreCursorByName,
     scrollTo,
     refreshPane,
     injectError,

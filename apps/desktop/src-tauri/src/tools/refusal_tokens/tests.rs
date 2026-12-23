@@ -152,6 +152,7 @@ fn every_refusal_the_window_relays_is_listed() {
         "managedByOrganization",
         "setByTheme",
         "changedWhileAsking",
+        "rowsUnsettled",
     ] {
         assert_ne!(
             RefusalToken::from_wire(wire),

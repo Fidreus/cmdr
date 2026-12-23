@@ -100,7 +100,7 @@ export async function findOverlayRowIndices(lookup: OverlayRowLookup): Promise<S
  * anyway, so this only loses the convenience, never safety.
  */
 export async function applyBesideOverlayRows(
-  rowState: Pick<PaneRowState, 'capture' | 'matches' | 'unsettledBy'>,
+  rowState: Pick<PaneRowState, 'capture' | 'matches' | 'unsettledBy' | 'whenReady'>,
   where: Omit<OverlayRowLookup, 'gitPortalOn'>,
   apply: (skip: Set<number>) => void,
 ): Promise<boolean> {

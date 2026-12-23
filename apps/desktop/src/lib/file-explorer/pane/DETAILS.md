@@ -2518,7 +2518,12 @@ is worded per mode and promises no more than that.
   was sent). MCP `select`, `move_cursor` by name (so `rename` too), and the tab-switch cursor restore use it, and
   select-all in a folder with a view row (`overlay-rows.ts`). Rows that never hold still write nothing: a tool answers
   with an error, ❌ never OK, and a person's ⌘A gets the rows-still-settling toast. The gradual deselect batcher shares
-  the single try.
+  the single try. The cursor restore gives up once the cursor has moved: by then a person moved it.
+- **Every tool that writes a pane's selection or cursor starts with `settleForTool`** (`mcp/pane-flush.ts`), row
+  numbers, `all`, and `count: 0` included: it waits out the load and any view change, since that lands with the
+  selection and cursor it was sent and undoes whatever was written before it. It answers the deadline for the write,
+  inside the tool's 5 s round trip: a write after that would change the selection once the agent had already heard it
+  didn't work. Out of time is the typed refusal `rowsUnsettled`.
 - **A tool's `select` ends the running operation's hold on that pane's selection** (`clearOperationSnapshot`). Otherwise
   the next diff selects the operation's files again after the tool said OK.
 - **A `changed` refusal waits, it doesn't refuse.** In a busy folder (a download running) the watcher fires every few

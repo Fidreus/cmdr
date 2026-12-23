@@ -52,7 +52,7 @@ import {
   type PaneRest,
 } from './mcp-nav-landing'
 import { listenForOpenUnderCursor } from './mcp-open-under-cursor'
-import { rowsKeptChangingMessage } from '#lib/file-explorer/pane/mcp/pane-flush.js'
+import { mirrorUnchecked } from '#lib/file-explorer/pane/mcp/pane-flush.js'
 
 const log = getAppLogger('mcpListeners')
 
@@ -229,11 +229,14 @@ async function createDirectlyThenReply(
     await pending
     await emit('mcp-response', { requestId, ok: true })
   } catch (e) {
-    const error = e instanceof Error ? e.message : String(e)
-    // A typed refusal (`paneMoved`) rides beside its words, so the backend answers a token.
-    const refusal = e instanceof TypedRefusal ? e.refusal : undefined
-    await emit('mcp-response', { requestId, ok: false, error, ...(refusal === undefined ? {} : { refusal }) })
+    await emit('mcp-response', { requestId, ...declined(e) })
   }
+}
+
+/** The reply for a call that threw. A typed refusal rides beside its words, so the backend answers a token. */
+function declined(e: unknown): { ok: false; error: string; refusal?: string } {
+  const error = e instanceof Error ? e.message : String(e)
+  return { ok: false, error, ...(e instanceof TypedRefusal ? { refusal: e.refusal } : {}) }
 }
 
 /** Register all MCP event listeners. Call from onMount after listenTauri is ready. */
@@ -347,8 +350,7 @@ export async function setupMcpListeners(ctx: McpListenerContext): Promise<void> 
         await dispatch(selectionMcpSelectCommand, { pane, start, count, mode })
         await emit('mcp-response', { requestId, ok: true })
       } catch (e) {
-        const error = e instanceof Error ? e.message : String(e)
-        await emit('mcp-response', { requestId, ok: false, error })
+        await emit('mcp-response', { requestId, ...declined(e) })
       }
     })()
   })
@@ -376,8 +378,7 @@ export async function setupMcpListeners(ctx: McpListenerContext): Promise<void> 
         await dispatch(selectionMcpSelectByNamesCommand, { pane, names, mode })
         await emit('mcp-response', { requestId, ok: true })
       } catch (e) {
-        const error = e instanceof Error ? e.message : String(e)
-        await emit('mcp-response', { requestId, ok: false, error })
+        await emit('mcp-response', { requestId, ...declined(e) })
       }
     })()
   })
@@ -551,8 +552,7 @@ export async function setupMcpListeners(ctx: McpListenerContext): Promise<void> 
         await dispatch(cursorMoveToCommand, { pane, to })
         await emit('mcp-response', { requestId, ok: true })
       } catch (e) {
-        const error = e instanceof Error ? e.message : String(e)
-        await emit('mcp-response', { requestId, ok: false, error })
+        await emit('mcp-response', { requestId, ...declined(e) })
       }
     })()
   })
@@ -574,11 +574,10 @@ export async function setupMcpListeners(ctx: McpListenerContext): Promise<void> 
       try {
         // `false`: the push couldn't pair the pane's row numbers with their rows, and the tool
         // reads files off them next.
-        if ((await getExplorer()?.syncPaneStateToMcp(pane)) === false) throw new Error(rowsKeptChangingMessage(pane))
+        if ((await getExplorer()?.syncPaneStateToMcp(pane)) === false) throw mirrorUnchecked(pane)
         await emit('mcp-response', { requestId, ok: true })
       } catch (e) {
-        const error = e instanceof Error ? e.message : String(e)
-        await emit('mcp-response', { requestId, ok: false, error })
+        await emit('mcp-response', { requestId, ...declined(e) })
       }
     })()
   })

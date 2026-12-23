@@ -537,7 +537,7 @@
         const paneRef = getPaneRef(pane)
         if (!paneRef) return
         // Nobody asked for this move, so a folder that never holds still keeps its cursor quietly.
-        await paneCommands.moveCursorByNameInFileListing(paneRef, filename).catch(() => {})
+        await paneCommands.restoreCursorByName(paneRef, filename).catch(() => {})
     }
 
     // Re-sort both panes when directorySortMode setting changes
@@ -1277,7 +1277,7 @@
             setFocusedPane: (p) => {
                 explorerState.setFocusedPane(p)
             },
-            moveCursorByName: (paneRef, name) => paneCommands.moveCursorByName(paneRef, name),
+            moveCursorByName: paneCommands.moveCursorByName,
             settleFocus,
         })
     }

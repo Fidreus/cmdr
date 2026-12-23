@@ -30,6 +30,7 @@ function setup(selected: number[] = []) {
     getCurrentPath: () => 'search-results://sr-1',
     whenLoadSettles: () => Promise.resolve(),
     trailingRowIndexNamed: () => null,
+    getRowState: () => ({ unsettledBy: () => ['noListing'] }),
     getSelectedIndices: () => selected,
     clearOperationSnapshot: () => null,
     syncStateToMcpNow: () => Promise.resolve(true),

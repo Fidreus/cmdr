@@ -186,7 +186,8 @@ its reply is allowed to mean (`parse_mcp_response`, `parse_operation_start_respo
   Missing names come back as the round-trip error.
 - **Rows that never hold still are an error, ❌ never OK** (`select`, `move_cursor` by name, and every `flush_pane_state`
   before a tool resolves a selection or cursor to files). The window looks the names up again within its budget, then
-  says so with nothing changed. Mechanism: `src/lib/file-explorer/pane/DETAILS.md` § Compare directories.
+  refuses with `data.refusal: "rowsUnsettled"`. Its budget ends inside the 5 s round trip, so a call that timed out
+  never changes the selection later. Mechanism: `src/lib/file-explorer/pane/DETAILS.md` § Compare directories.
 - **A stalled folder answers early, wherever a tool waits on a LISTING.** `nav_to_path` and `select_volume` (above), and
   `await`'s row conditions (`has_item`, `not_has_item`, `item_count_*`), which answer `folderStalled` the moment the
   pane pushes `listing: stalled`: a stalled pane holds no rows, so "not there" would be a lie and "there" would wait out
