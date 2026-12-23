@@ -692,7 +692,7 @@ export const onListingComplete = listenEvent(() => events.listingComplete)
  */
 export const onListingRespelled = listenEvent(() => events.listingRespelled)
 
-/** Emitted when the listing fails (carries an optional `FriendlyError`). */
+/** Emitted when the listing fails (carries an optional typed `ListingError`). */
 export const onListingError = listenEvent(() => events.listingError)
 
 /** Emitted when the listing is cancelled (ESC, navigation away). */

@@ -805,7 +805,7 @@
     // A listing that failed lists again the moment its volume is live, by any route (`live-retry.svelte.ts`).
     createLiveRetry({
         getVolumeInfo: () => currentVolumeInfo,
-        getListingErrorVolumeId: () => (friendlyError !== null ? listingErrorVolumeId : null),
+        getListingErrorVolumeId: () => (listingError !== null ? listingErrorVolumeId : null),
         retry: () => void navigateToPath(currentPath),
     })
 
