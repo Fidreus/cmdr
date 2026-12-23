@@ -459,9 +459,9 @@
   "@settings.appearance.tintGroupDescription": {
     "sourceHash": "25e3480"
   },
-  "settings.ai.tooltipLocal": "Ejecuta un modelo de lenguaje pequeño completamente en tu dispositivo. Privacidad máxima: nada sale de tu computadora. Funciona sin conexión. Usa ~2 GB de espacio en disco y ~400 MB de memoria (varía según el tamaño del contexto). Requiere Apple silicon (M1 o posterior) y macOS 14 o posterior.",
+  "settings.ai.tooltipLocal": "Ejecuta un modelo de lenguaje pequeño completamente en tu dispositivo. Privacidad máxima: nada sale de tu computadora. Funciona sin conexión. Usa ~2 GB de espacio en disco y ~7 GB de memoria (varía según el tamaño del contexto). Requiere Apple silicon (M1 o posterior) y macOS 14 o posterior.",
   "@settings.ai.tooltipLocal": {
-    "sourceHash": "92a710f"
+    "sourceHash": "a8cc5e6"
   },
   "settings.appearance.card.namesAndIcons": "Nombres e íconos",
   "@settings.appearance.card.namesAndIcons": {

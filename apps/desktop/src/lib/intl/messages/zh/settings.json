@@ -3690,9 +3690,9 @@
   "@settings.ai.tooltipCloud": {
     "sourceHash": "9cfff88"
   },
-  "settings.ai.tooltipLocal": "在你的设备上完整运行一个小型语言模型。隐私最大化：没有任何内容离开你的电脑。可离线工作。占用约 2 GB 磁盘空间和约 400 MB 内存（随上下文大小而变）。需要 Apple 芯片（M1+）和 macOS 14 或更高版本。",
+  "settings.ai.tooltipLocal": "在你的设备上完整运行一个小型语言模型。隐私最大化：没有任何内容离开你的电脑。可离线工作。占用约 2 GB 磁盘空间和约 7 GB 内存（随上下文大小而变）。需要 Apple 芯片（M1+）和 macOS 14 或更高版本。",
   "@settings.ai.tooltipLocal": {
-    "sourceHash": "826d931"
+    "sourceHash": "9080b94"
   },
   "settings.ai.tooltipLocalDisabled": "本地 AI 需要 Apple 芯片（M1 或更新）。请改用云端 AI。",
   "@settings.ai.tooltipLocalDisabled": {
