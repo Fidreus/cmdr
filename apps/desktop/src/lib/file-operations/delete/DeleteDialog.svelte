@@ -701,6 +701,8 @@
 
     .warning-banner p {
         margin: 0;
+        /* The caption grey stays under 4.5:1 on this background in light mode. */
+        color: var(--color-text-primary);
     }
 
     /* The home-folder refusal, in place of the confirm UI. */
