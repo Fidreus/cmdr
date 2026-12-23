@@ -7068,6 +7068,7 @@ export type MessageKey =
   | 'sync.undecided.folderNotRead'
   | 'sync.undecided.insideKindsDiffer'
   | 'sync.undecided.kindsDiffer'
+  | 'sync.undecided.nameOutOfReach'
   | 'sync.undecided.noClearWinner'
   | 'sync.undecided.notComparedYet'
   | 'sync.undecided.rightIsNewer'
