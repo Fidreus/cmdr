@@ -53,9 +53,8 @@ pub(super) fn move_with_rename(
     let mut files_done = 0;
     let mut files_skipped = 0usize;
     // The TOP-LEVEL half of that count, for the summary's phrase. A merge's
-    // nested skips land in `files_skipped` only: the folder itself still took
-    // children, so it isn't a skipped selection item. Only the whole-source
-    // refusal below is.
+    // nested skips land in `files_skipped` only, unless every child stayed: a
+    // folder that took one along isn't a skipped selection item.
     let mut top_level_skipped = TopLevelSkipped { files: 0, folders: 0 };
     let mut apply_to_all_resolution = ApplyToAll::default();
     let mut move_tx = MoveTransaction::new();
@@ -256,7 +255,8 @@ pub(super) fn move_with_rename(
                 // Same-FS merge operates on the original tree directly, so a
                 // skipped child just leaves the source non-empty; no skip-set
                 // bookkeeping is needed (there's no later source-delete phase).
-                let (steps_before, out_of_reach_before) = (move_tx.steps.len(), state.out_of_reach_count());
+                let (steps_before, skipped_before) = (move_tx.steps.len(), files_skipped);
+                let out_of_reach_before = state.out_of_reach_count();
                 merge_move_directory(
                     source,
                     &dest_path,
@@ -271,7 +271,22 @@ pub(super) fn move_with_rename(
                     None,
                     &locked,
                 )?;
-                if state.out_of_reach_count() > out_of_reach_before {
+                let out_of_reach = state.out_of_reach_count() > out_of_reach_before;
+                // Every child stayed, so the folder moved nothing: it's skipped, like one refused whole.
+                if move_tx.steps.len() == steps_before && (files_skipped > skipped_before || out_of_reach) {
+                    tree.skip_whole(tree.native_source(source));
+                    // One kept over an item out of reach is `OutOfReach::folders_kept`'s to count.
+                    top_level_skipped.folders += usize::from(!out_of_reach);
+                    events.emit_source_item_done(WriteSourceItemDoneEvent {
+                        operation_id: operation_id.to_string(),
+                        source_path: crate::wire_paths::engine_text(source),
+                        source_removed: false,
+                        outcome: SourceItemOutcome::Skipped,
+                        skip_reason: None,
+                    });
+                    continue;
+                }
+                if out_of_reach {
                     kept_folders += 1;
                     from_kept_folders += move_tx.renamed_since(steps_before);
                 }

@@ -193,6 +193,29 @@ impl super::state::WriteOperationState {
         }
     }
 
+    /// Counts what a move between drives left over a taken name, in the unit its completion counts
+    /// skips by (`scan_source_tracker.rs::count_left_behind`): each of the scanned `files` in it,
+    /// and one for a folder holding none.
+    pub(crate) fn count_files_left_out<'f>(&self, files: impl Iterator<Item = &'f Path>) {
+        let names_taken = self.out_of_reach.names_taken.lock_ignore_poison();
+        if names_taken.per_path.is_empty() {
+            return;
+        }
+        let mut holding_files = std::collections::HashSet::new();
+        let mut left_out = 0;
+        for file in files {
+            let taken = (file.ancestors())
+                .map(super::wire_paths::engine_text)
+                .find(|above| names_taken.per_path.contains_key(above));
+            if let Some(taken) = taken {
+                holding_files.insert(taken);
+                left_out += 1;
+            }
+        }
+        let empty = names_taken.per_path.len() - holding_files.len();
+        self.note_out_of_reach_skips(left_out + empty);
+    }
+
     /// [`Self::note_out_of_reach_skips`] for `items` met as unreached.
     pub(crate) fn note_unreached_skips(&self, items: usize) {
         self.out_of_reach.unreached_skipped.fetch_add(items, Ordering::Relaxed);

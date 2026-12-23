@@ -272,6 +272,54 @@ fn a_move_from_another_disk_adds_no_look_alike() {
     assert_says(&events, ROW, 0, 1, 1);
 }
 
+/// A folder left out whole stays with every file it holds, and each is one of the skips the
+/// warning answers for, ❌ never one that was "already there".
+#[test]
+fn a_folder_left_out_of_a_move_from_another_disk_counts_each_file_in_it() {
+    let mut share = Share::new("deep-twins-move-staged-folder");
+    let folder = share.old().join(FOLDER_ROW);
+    std::fs::create_dir(&folder).expect("a folder to bring");
+    for name in ["one.txt", "two.txt"] {
+        std::fs::write(folder.join(name), name).expect("a file in it");
+    }
+    let into = share.out().join("letters/old");
+    std::fs::create_dir_all(&into).expect("a folder to merge into");
+    share.hide(&into, FOLDER_ROW);
+    let events = run_cross_fs_move(
+        &share.engine,
+        &[share.picked()],
+        &share.out(),
+        ConflictResolution::Overwrite,
+        "move-staged-folder",
+    )
+    .expect("the move completes");
+    assert_eq!(really_in(&into), ["plain.txt", HIDDEN], "no second one beside it");
+    assert_eq!(really_in(&folder), ["one.txt", "two.txt"], "it stayed whole");
+    assert_says(&events, FOLDER_ROW, 0, 1, 1);
+    let complete = completed(&events);
+    assert_eq!((complete.files_processed, complete.files_skipped), (3, 2), "one moved");
+}
+
+/// A merge on one drive that could take nothing: the folder is skipped, and "moved" comes to none.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_merging_move_that_takes_nothing_counts_nothing_as_moved() {
+    let mut share = Share::unreachable("deep-twins-move-nothing");
+    let into = share.out().join("letters/old");
+    std::fs::create_dir_all(&into).expect("a folder to merge into");
+    std::fs::write(into.join("plain.txt"), b"theirs").expect("a clash");
+    let moved = share.out();
+    let events = share
+        .move_picked("root", "root", &moved, ConflictResolution::Skip)
+        .await;
+    let complete = completed(&events);
+    assert_eq!((complete.files_processed, complete.files_skipped), (2, 2));
+    let said = complete.out_of_reach.expect("it says what stayed");
+    assert_eq!((said.skipped_files, said.folders_kept), (1, 1));
+    assert_eq!(complete.top_level_skipped.expect("counted").folders, 0, "counted once");
+    share.assert_the_other_one_stayed();
+    share.twins.clear();
+}
+
 /// The staged tree is this move's own, so a row of it that no lookup finds is no look-alike: its
 /// copy can't land, and an original whose copy didn't land is ❌ never removed.
 #[test]
