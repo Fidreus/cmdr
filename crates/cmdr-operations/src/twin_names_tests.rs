@@ -18,8 +18,9 @@ use crate::rename::{BulkRenameRow, RenameStartError};
 use crate::source_binding::SourceFingerprint;
 use crate::synchronize::{SyncDeleteHow, SyncRun, SyncSide, SyncStep};
 use crate::target_binding::TargetExpectation;
+use crate::target_names::FolderClash;
 use crate::testing::{TestOperations, app_path_of, rename_target};
-use crate::types::{SpaceShortfall, VolumeCopyConfig, WriteOperationConfig, WriteOperationError};
+use crate::types::{SpaceShortfall, StartAnswers, VolumeCopyConfig, WriteOperationConfig, WriteOperationError};
 
 /// What the mount lists for a server's `café.txt`, in either form.
 const ROW: &str = "cafe\u{301}.txt";
@@ -145,9 +146,52 @@ impl Share {
         }
     }
 
+    /// A rename that runs as a move, started the way `start` starts one.
+    async fn rename_by_move(&self, start: MoveStart, from: &str, to: &str) -> Result<(), WriteOperationError> {
+        let (folder_clash, initiator, answers) = match start {
+            MoveStart::Single => (FolderClash::Merge, Initiator::User, None),
+            MoveStart::Batch => (FolderClash::Skip, Initiator::User, None),
+            MoveStart::Agents => (
+                FolderClash::Skip,
+                Initiator::Agent,
+                Some(StartAnswers::skipping_clashes()),
+            ),
+        };
+        let config = VolumeCopyConfig {
+            answers,
+            ..VolumeCopyConfig::default()
+        }
+        .held_to_its_answers();
+        (self.engine)
+            .start_renames_by_move(
+                events(),
+                "root".into(),
+                vec![(self.app("share", from), to.to_string())],
+                self.folder("share").wire().into_owned(),
+                config,
+                folder_clash,
+                initiator,
+                None,
+            )
+            .await
+            .map(|_| ())
+    }
+
     fn fingerprint(&self, name: &str) -> SourceFingerprint {
         SourceFingerprint::capture_local(&self.native("share", name)).expect("the item is there")
     }
+}
+
+/// Who starts a rename that runs as a move.
+#[derive(Debug, Clone, Copy)]
+enum MoveStart {
+    Single,
+    Batch,
+    Agents,
+}
+
+impl MoveStart {
+    const ALL: [Self; 3] = [Self::Single, Self::Batch, Self::Agents];
 }
 
 fn events() -> Arc<dyn OperationEventSink> {
@@ -232,6 +276,29 @@ async fn no_rename_starts_on_a_name_two_files_share() {
     assert!(is_shared(&share.bulk_rename(ROW, "new.txt").await));
     assert_eq!(share.holds("share").len(), 2);
     assert!(!share.native("share", "new.txt").exists());
+}
+
+/// The route has its own start, and a caller can reach it without the checks of `rename_managed`
+/// and `start_renames` in front, so it asks for itself.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn no_rename_that_runs_as_a_move_starts_on_a_name_two_files_share() {
+    let share = Share::twins("twin-names-rename-by-move");
+    for start in MoveStart::ALL {
+        let renamed = share.rename_by_move(start, ROW, "new.txt").await;
+        assert!(is_shared(&renamed), "{start:?}: {renamed:?}");
+    }
+    assert_eq!(share.holds("share").len(), 2);
+    assert!(!share.native("share", "new.txt").exists());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn no_rename_that_runs_as_a_move_takes_a_name_nothing_can_reach() {
+    let share = Share::unreachable("twin-names-land-by-move");
+    for start in MoveStart::ALL {
+        let renamed = share.rename_by_move(start, "plain.txt", TYPED).await;
+        assert!(is_taken(&renamed), "{start:?}: {renamed:?}");
+    }
+    assert_eq!(share.holds("share"), ["plain.txt"]);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
