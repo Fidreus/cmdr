@@ -150,7 +150,7 @@ impl EntryStore {
     /// itself wherever the archive records it exactly, which is every format but
     /// a single compressed file whose header records none or only a first frame's,
     /// and a RAR entry whose header says its size is unknown (`None`: read to the
-    /// stream's end), or a tar's member without contents to give (its read fails, `tar::Unreadable`).
+    /// stream's end), or a tar's member without contents to give (its read fails, `tar_member::Unreadable`).
     fn declared_length(&self, size: Option<u64>) -> Option<u64> {
         match self {
             EntryStore::Compressed(store) => store.declared_length(size),

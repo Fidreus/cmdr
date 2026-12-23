@@ -12,8 +12,7 @@ use std::io::{self, Read};
 use std::sync::Arc;
 
 use super::error::ArchiveError;
-use super::tar_input::field_number;
-use super::tar_pax::{Malformed, PaxRecords, number};
+use super::tar_pax::{Malformed, PaxRecords, field_number, number};
 
 /// The most stored pieces the sparse files of one archive may have in all, 16
 /// bytes each, since the index holds them as long as it lives. Past it the archive

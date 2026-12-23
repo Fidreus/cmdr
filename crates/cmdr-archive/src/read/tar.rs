@@ -38,59 +38,15 @@ use super::reader::{ArchiveEntryReader, CHUNK_SIZE, ChunkTx, discard, pump_chunk
 use super::source::{ArchiveByteSource, SourceRangeReader};
 use super::tar_input::{Member, TarInput, open_archive};
 use super::tar_links::{self, HardLink, Pass, WantedFile, passes};
+use super::tar_member::{Stored, TarMember, Unreadable};
 use super::tar_pax::PaxRecords;
 use super::tar_sparse::{SegmentBudget, SparseMap, unpacked};
 use crate::apple_double;
-
-/// One tar member's read handle. A hard link has its target's.
-pub(super) struct TarMember {
-    pub(super) data: Result<Stored, Unreadable>,
-}
-
-/// Where a member's data lives.
-#[derive(Clone)]
-pub(super) struct Stored {
-    /// Byte offset of the member's DATA. For a plain `.tar` this is a real file
-    /// offset (used for the random-access read). For a compressed tar it's the
-    /// offset in the DECOMPRESSED stream, which the prefix decode matches the
-    /// member by: unique per member, so the later of two same-named members (the
-    /// one the tree keeps) is the one served, where a name match finds the first.
-    pub(super) offset: u64,
-    /// Where a sparse file's stored bytes go. Without one the data is the file.
-    sparse: Option<Arc<SparseMap>>,
-}
-
-/// Why a member that's listed has no contents to give: it lists with no size, and
-/// its read fails, ❌ never as an empty file or a guess.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Unreadable {
-    /// A hard link whose target isn't in the archive before it.
-    LeadsNowhere,
-    /// Its pax header has a record that can't be read, which may have said
-    /// anything about it.
-    DamagedRecords,
-    /// A sparse file whose map can't be read, or doesn't add up.
-    DamagedMap,
-    /// The rest of a file that starts in another volume of a multi-volume tar.
-    Continued,
-}
 
 /// The kind of an entry that holds the archive's label (`tar -V`).
 const GNU_VOLUME_LABEL: u8 = b'V';
 /// The kind of a file's rest in a later volume (`tar -M`).
 const GNU_CONTINUED: u8 = b'M';
-
-impl From<Unreadable> for ArchiveError {
-    fn from(why: Unreadable) -> Self {
-        let what = match why {
-            Unreadable::LeadsNowhere => "a hard link whose target isn't an earlier file of the archive",
-            Unreadable::DamagedMap => "a sparse file whose map of what goes where doesn't add up",
-            Unreadable::Continued => "a file that starts in another volume of the archive",
-            Unreadable::DamagedRecords => "a pax header holds a record that can't be read",
-        };
-        ArchiveError::Corrupt(what.to_string())
-    }
-}
 
 /// The maps of a one-pass extract's sparse files, by data offset.
 type SparseMaps = HashMap<u64, Arc<SparseMap>>;
@@ -137,7 +93,7 @@ impl TarStore {
             .members
             .get(inner)
             .ok_or_else(|| ArchiveError::NotFound(inner.to_string()))?;
-        member.data.as_ref().map_err(|why| ArchiveError::from(*why))
+        member.data.as_ref().map_err(|why| why.error())
     }
 
     /// The one-pass producer for `wanted` (sanitized path → member), each matched

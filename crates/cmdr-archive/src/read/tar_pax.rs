@@ -1,4 +1,5 @@
-//! The records of a pax header, read by the length each one gives.
+//! The records of a pax header, read by the length each one gives, and the numbers a tar's
+//! headers spell.
 //!
 //! A record is `<length> <key>=<value>\n`, where the length counts the whole
 //! record. ❗ Only that length says where it ends: a value is any bytes, so a
@@ -72,6 +73,14 @@ pub(super) fn number(digits: &[u8]) -> Option<u64> {
     }
     let number: u64 = std::str::from_utf8(digits).ok()?.parse().ok()?;
     i64::try_from(number).is_ok().then_some(number)
+}
+
+/// `number`, which the `tar` crate read from `field`, when it's what the field says
+/// and a file can have it. GNU tar's binary form holds more than that, and the
+/// crate reads only its low eight bytes, so more is damage, as `tar -x` has it.
+pub(super) fn field_number(field: &[u8; 12], number: u64) -> Option<u64> {
+    let is_whole = field[0] & 0x80 == 0 || field[..4] == [0x80, 0, 0, 0];
+    (is_whole && i64::try_from(number).is_ok()).then_some(number)
 }
 
 /// The first record of `bytes` as its key and value, and what comes after it.

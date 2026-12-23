@@ -62,6 +62,7 @@ mod source;
 mod tar;
 mod tar_input;
 mod tar_links;
+mod tar_member;
 mod tar_pax;
 mod tar_sparse;
 mod zip;

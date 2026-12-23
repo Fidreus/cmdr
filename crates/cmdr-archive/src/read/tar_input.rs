@@ -14,7 +14,7 @@ use super::damage::{InputFaults, Tapped};
 use super::error::ArchiveError;
 use super::format::{TarCodec, open_tar_decoder};
 use super::source::{ArchiveByteSource, SourceReader};
-use super::tar_pax::{Malformed, PaxRecords};
+use super::tar_pax::{Malformed, PaxRecords, field_number};
 use super::tar_sparse::{GnuMap, SparseHeaders};
 
 /// The most a tar may put between one member's data and the next's: the headers,
@@ -343,14 +343,6 @@ fn data_size(header: &tar::Header) -> io::Result<u64> {
     }
     let size = header.entry_size()?;
     field_number(&header.as_old().size, size).ok_or_else(|| damaged(Malformed))
-}
-
-/// `number`, which the `tar` crate read from `field`, when it's what the field says
-/// and a file can have it. GNU tar's binary form holds more than that, and the
-/// crate reads only its low eight bytes, so more is damage, as `tar -x` has it.
-pub(super) fn field_number(field: &[u8; 12], number: u64) -> Option<u64> {
-    let is_whole = field[0] & 0x80 == 0 || field[..4] == [0x80, 0, 0, 0];
-    (is_whole && i64::try_from(number).is_ok()).then_some(number)
 }
 
 /// `size` with the padding that fills its last block.
