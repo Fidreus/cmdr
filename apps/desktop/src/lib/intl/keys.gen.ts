@@ -4828,6 +4828,7 @@ export type MessageKey =
   | 'operationLog.skipReason.drift'
   | 'operationLog.skipReason.failed'
   | 'operationLog.skipReason.locked'
+  | 'operationLog.skipReason.nameRefused'
   | 'operationLog.skipReason.originalGone'
   | 'operationLog.skipReason.restoreTargetOccupied'
   | 'operationLog.skipReason.targetChanged'
