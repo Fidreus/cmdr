@@ -6,7 +6,7 @@ line to the running Cmdr (a named pipe, a Unix socket) and exits. The macOS arm 
 
 ## Module map
 
-- `mod.rs` + `platform/mod.rs`: the seam (six calls).
+- `mod.rs` + `platform/mod.rs`: the seam (six calls). `restart_args.rs`: which arguments a restart keeps, on every OS.
 - Shared by both arms, tested on every host: `request.rs` (`--open`, `--task`, `--link`, `--background` →
   `ShellRequest`), `wire.rs` (the framed JSON message), `handoff.rs` (both ends of the exchange, the stop at exit).
 - `platform/windows/`: `mod.rs` (glue), `jump_list.rs` + `native.rs` (pure, every host tests them), `pipe.rs`,
@@ -25,6 +25,7 @@ line to the running Cmdr (a named pipe, a Unix socket) and exits. The macOS arm 
   it must not hand off to the one leaving. ❌ Don't ack before checking.
 - **A message is untrusted** (any process of this user can connect): capped, versioned, and it can only do what a
   launch can.
+- **A new flag needs an answer in `restart_args.rs`**: a restart must not repeat a one-time request.
 - **❌ Don't raise the wire version for a new kind.** An older Cmdr refuses the kind unacked, and the sender falls back
   (`ShellRequest::for_an_older_cmdr`).
 - **Windows paths go to `reveal::delivery` native**, with `RevealOrigin::OpenInCmdr`. A cold launch PARKS

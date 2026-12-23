@@ -14,12 +14,7 @@ use cmdr_cli::launch_mode::{BACKGROUND_ARG, LINK_FLAG};
 use serde::{Deserialize, Serialize};
 
 use crate::settings_link::parse::MAX_LINK_BYTES;
-
-/// Show the path that follows. Repeatable.
-pub(crate) const OPEN_FLAG: &str = "--open";
-
-/// Run the jump-list task named next (`JumpTask::arg`).
-pub(crate) const TASK_FLAG: &str = "--task";
+pub(crate) use crate::shell_open::restart_args::{OPEN_FLAG, TASK_FLAG};
 
 /// The most paths one launch carries. Explorer starts one process per selected folder, so a
 /// real launch has one; the cap only bounds a hand-made command line.
@@ -87,6 +82,8 @@ impl JumpTask {
 /// argument. Windows pastes a link into `"%1"` as is, so a `"` in it ends the argument early and
 /// the rest of the link lands on the line as arguments of its own. Read as flags, they'd let a web
 /// page open a path or run a task.
+///
+/// ❗ A new flag also needs its answer in `crate::shell_open::restart_args`: does a restart repeat it?
 ///
 /// A link wins over everything before it, paths over a task, a task over a windowless launch, that
 /// over a plain one. A flag with no value, an unknown task, and a value that isn't Unicode are

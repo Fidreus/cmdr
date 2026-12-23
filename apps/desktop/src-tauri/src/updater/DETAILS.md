@@ -335,9 +335,11 @@ policy are the macOS code, unchanged. What differs lives in `handoff.rs`, `insta
   `updater_builder().target(<the manifest key>).pubkey(<the verifying key>)`, then
   `restore_update` on a one-platform manifest of exactly the verified offer, then `Update::install(bytes)`. The plugin
   re-verifies the bytes under that key and re-checks the signed version (`restore_update` always requires it). Windows:
-  it starts the NSIS installer in passive mode with `/UPDATE` and the restart args, then `process::exit(0)`; the
+  it starts the NSIS installer in passive mode with `/UPDATE` and, after `/ARGS`, the args to restart with, then `process::exit(0)`; the
   installer reopens Cmdr. Linux: it replaces the AppImage file, and Cmdr restarts itself. A hand-off that fails logs at
-  error and still restarts Cmdr on the old version.
+  error and still restarts Cmdr on the old version. Those args are `app.env()`'s, which never hold a settings link: a
+  web page wrote it, so it must not reach an installer's command line (`../shell_open/DETAILS.md` § "What a restart
+  keeps").
 - **The plugin does nothing else.** It's registered off macOS in every build (it makes no request of its own), and the
   webview holds no `updater:` permission, so nothing can call its check or `downloadAndInstall`. Its `endpoints` in
   `tauri.conf.json` are unused but must stay non-empty: `UpdaterBuilder::build` refuses an empty list.

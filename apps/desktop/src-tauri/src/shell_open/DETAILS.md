@@ -40,6 +40,23 @@ A page can put anything in a `cmdr://` link, and the OS hands it over as text:
 - **The flag is spelled in five places**, which tests hold together: `launch_mode::LINK_FLAG`, the NSIS hooks, the
   desktop entry (both `settings_link/claim_tests.rs`), the MSIX manifest, and its tool (`scripts/windows-package/`).
 
+## What a restart keeps
+
+Tauri restarts an app with the arguments it was started with, so a Cmdr that a link opened would open Settings again
+after every Restart and update. `restart_args.rs` drops the launch's one-time request and keeps the rest.
+
+- **Dropped**: `--link` and everything after it, `--open` and `--task` with their values, and `--background`.
+- **Decision: `--background` goes too.** Why: Restart is a click in a window (the update toast, onboarding), so the
+  person expects the window back. Kept, a Cmdr that started at login with no window would come back with none.
+- **Decision: through Tauri's managed `Env`, ❌ not at each restart.** Why: every road reads its arguments there:
+  `request_restart`, `process::restart` (also after the Linux updater), the macOS waiter, and the updater plugin, whose
+  Windows arm appends them to the NSIS installer's command line after `/ARGS` (tauri 2.13.1, tauri-plugin-updater
+  2.14.1, source read 2026-12-24). The plugin escapes them, but text a web page wrote has no business there at all.
+- Tauri keeps an `Env` that's managed before it builds the app. That isn't documented, so a test builds a mock app and
+  fails if it changes.
+- Checked in the Linux E2E container: started by a link and restarted, Cmdr opened the link twice before, once now
+  (2026-12-24).
+
 ## A running Cmdr older than the launch
 
 The wire stays at version 1 as kinds are added. A Cmdr that doesn't know a kind can't decode the message, so it drops it
@@ -83,9 +100,6 @@ lock. One more dependency avoided, too.
 Run for real in the Linux E2E container (2026-12-24): a cold launch with a link, a plain second launch, one with a link,
 a hostile argument line, `--background`, another user's connect (refused), a launch after `kill -9`, a second Cmdr on
 another data dir, `gio open cmdr://…` through the installed desktop entry, and a quit.
-
-**Known: a restart repeats the launch's own request.** Tauri's restart starts the next Cmdr with the same arguments, so a
-Cmdr that a link (or "Open in Cmdr") started cold opens Settings (or the folder) once more after Restart.
 
 ## Raising the window on Linux
 

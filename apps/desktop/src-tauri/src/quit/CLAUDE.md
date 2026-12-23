@@ -35,7 +35,8 @@ stops everything and exits inside a hard budget.
   `ExitRequested`; without the phase the gate would prompt again over the operations it just aborted, forever.
 - **Restart is `relaunch.rs`'s `relaunch_app`, through the gate like ⌘Q.** ❌ Never Tauri's `relaunch()` /
   `restart()` on macOS: its `open -n` doubles the Dock icon (#1037). A Tauri restart (`RESTART_EXIT_CODE`, the dev and
-  non-macOS fallback) skips the gate, since Tauri ignores `prevent_exit` there. `DETAILS.md` § Relaunch.
+  non-macOS fallback) skips the gate, since Tauri ignores `prevent_exit` there.
+  ❌ Never pass `std::env::args_os()` on: `app.env()` holds what a restart may repeat (`../shell_open/restart_args.rs`). `DETAILS.md` § Relaunch.
 - **Classify by TYPED variant, never a string**. Both matches in `blocks_quit`
   are exhaustive so a new operation type or lifecycle status has to declare its side.
 - **"Don't quit" deletes the countdown, it doesn't defer it.** A snooze would still kill the transfer seconds later,

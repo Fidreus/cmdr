@@ -10,6 +10,7 @@
 //! `RunEvent::Opened` and its service. The must-knows: `CLAUDE.md` beside this file.
 
 mod platform;
+pub(crate) mod restart_args;
 
 // A glob, so a call only some OSes make (`drain_pending_task`: the drain command doesn't exist
 // on Linux) doesn't leave an unused import on the others. The six calls: `platform/mod.rs`.

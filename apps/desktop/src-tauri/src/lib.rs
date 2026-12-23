@@ -288,7 +288,10 @@ pub fn run() {
 
     // The `cmdr-media://` scheme and every plugin. Order-free by construction, so
     // it lives in one place off the spine; see `tauri_builder.rs`.
-    tauri_builder::configure(tauri::Builder::default())
+    //
+    // First, a restart must not repeat what this launch was asked to open (`shell_open/restart_args.rs`).
+    let builder = shell_open::restart_args::drop_one_time_args(tauri::Builder::default(), std::env::args_os());
+    tauri_builder::configure(builder)
         .setup(move |app| {
             // Everything the listing engine needs from this app, first: nothing may
             // open a listing before its events and runtime are wired. Mirror of
