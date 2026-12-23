@@ -39,8 +39,8 @@ included, § "One-pass sequential extract"). Only the layout facts that none of 
   invariant swept over both engines × every resolution), and `move_op/move_journal_tests.rs` (the journal + reversal
   full loop), over the rig in `move_op/test_support.rs`.
 - **`volume/` holds the whole cross-volume engine and is a facade** (`volume/mod.rs`): copy phases (`copy.rs` + the two
-  drivers, serial in `copy_serial.rs` and concurrent across `copy_concurrent{,_source,_task}.rs`), move (`move.rs`,
-  declared `mod r#move;` because `move` is a keyword, and only the strategy dispatcher; the cross-volume
+  drivers, serial in `copy_serial.rs` and concurrent across `copy_concurrent{,_context,_source,_task,_settle}.rs`), move
+  (`move.rs`, declared `mod r#move;` because `move` is a keyword, and only the strategy dispatcher; the cross-volume
   copy-then-delete engine it routes to is `move_cross.rs`, plus `move_same.rs` and `rename_merge.rs` for the same-volume
   rename path), the merge/staging engine (`strategy.rs`, `stream_pipe.rs`, `sequential_extract.rs`), and the supporting
   `conflict.rs`, `cleanup.rs`, `preflight.rs` (with `scan_wait.rs`, its outage wait), `transfer_error.rs`. Every one of
@@ -3028,7 +3028,7 @@ the stop arms `drain_deadline`; from then on the same await is a `timeout_at`, s
 (their results keep flowing through the normal handler, which is what keeps the rollback ledger complete), while the
 drain deadline caps the wait.
 
-**Drain, don't drop, on a failure** (`copy_concurrent.rs::ConcurrentDriver::keep_the_first_failure`). The first failed
+**Drain, don't drop, on a failure** (`copy_concurrent_settle.rs::Settlements::keep_the_first_failure`). The first failed
 task (or a conflict resolution that refused) calls `WriteOperationState::stop_work_after_failure`: it fires `stop_work`
 and nothing a person's stop would also say, drops a sibling's pending Stop-mode prompt (its waiter reads a stop), and
 wakes a paused, parked task so it can stop rather than sit on the pause until the deadline. From there it's the cancel's

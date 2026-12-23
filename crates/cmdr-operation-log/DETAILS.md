@@ -531,7 +531,7 @@ path's job, local included — see § "Why a directory merge isn't reversible"):
 **Per-source at completion, AND at interruption.** The volume drivers journal one top-level source's leaves when that
 source finishes. A directory source stopped mid-stream used to journal nothing, leaving every child it had already
 copied on disk and nowhere in the ledger — so a reversal from history couldn't touch them. Both drivers now journal from
-their failure arms too (`copy_serial.rs`'s `Err` arm, `copy_concurrent.rs`'s `record_failure`), off the same
+their failure arms too (`copy_serial.rs`'s `Err` arm, `copy_concurrent_settle.rs`'s `record_failure`), off the same
 `CreatedPaths` they already thread out for the in-flight rollback. The invariant to hold: **every destination file that
 survives the operation has a row.** The partial the driver was mid-write on is not one of them — both terminal paths
 remove it, so journaling it would name a file that isn't there.

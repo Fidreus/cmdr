@@ -20,7 +20,7 @@ use std::sync::atomic::Ordering;
 use super::super::transfer_driver::{SourceVerdict, emit_source_outcome};
 use super::super::volume_outage::through_outages;
 use super::conflict::{ResolvedConflict, resolve_volume_conflict};
-use super::copy_concurrent::ConcurrentCopy;
+use super::copy_concurrent_context::ConcurrentCopy;
 use super::copy_concurrent_task::CopyTask;
 use super::landing::{DestFolder, Landing, NewName, landing_at};
 use super::listed_name::{TopLevel, label_of, top_level};

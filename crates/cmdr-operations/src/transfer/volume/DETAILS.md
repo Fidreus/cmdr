@@ -21,9 +21,11 @@ name, then `landing.rs::top_level_precheck`), and the concurrent copy driver (`l
 Where a symbol lives and who calls it: `codegraph_search` / `codegraph_explore`. The area's shape and its invariants:
 `CLAUDE.md`. Only the layout facts neither of those carries live here:
 
-- **The concurrent copy driver is three files, one per stage of a source's life.** `copy_concurrent.rs` turns the window
-  (`ConcurrentDriver`: fill, wait, record, plus the drain-deadline tiers); `copy_concurrent_source.rs` decides what a
-  source needs before it can join it (`ConcurrentCopy::prepare_source`: the directory question, the destination
+- **The concurrent copy driver is four files, one per stage of a source's life**, over one borrowed context
+  (`copy_concurrent_context.rs`, apart so no stage imports the driver). `copy_concurrent.rs` turns the window
+  (`ConcurrentDriver`: fill, wait, plus the drain-deadline tiers); `copy_concurrent_settle.rs` records what came back
+  (`Settlements`: tallies, journal rows, rollback ledgers, the first failure); `copy_concurrent_source.rs` decides what
+  a source needs before it can join it (`ConcurrentCopy::prepare_source`: the directory question, the destination
   pre-check, the SYNCHRONOUS conflict resolve, skip accounting); `copy_concurrent_task.rs` streams one source end to end
   (`run_copy_task` over an owned `CopyTask`, plus the two result payloads). The task's inputs are OWNED, which is what
   keeps its future `'static` so it SPAWNS (a `JoinSet` on the engine's runtime) — ❌ don't reintroduce a borrow there:
