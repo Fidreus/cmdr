@@ -8,12 +8,20 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use crate::dir_read::hidden_loops::played::plain;
 use crate::ignore_poison::IgnorePoison;
 
 struct Played {
     dir: PathBuf,
     stored: OsString,
     listed: OsString,
+}
+
+impl Played {
+    /// Whether it's played in `dir`, whichever of Windows' two forms `dir` comes in.
+    fn is_in(&self, dir: &Path) -> bool {
+        plain(&self.dir) == plain(dir)
+    }
 }
 
 static PLAYED: Mutex<Vec<Played>> = Mutex::new(Vec::new());
@@ -56,7 +64,7 @@ impl Drop for PlayedTwin {
 
 /// Whether `dir` lists an entry under another name for a living [`PlayedTwin`].
 pub fn plays_twins_in(dir: &Path) -> bool {
-    COUNT.load(Ordering::Relaxed) > 0 && PLAYED.lock_ignore_poison().iter().any(|twin| twin.dir == dir)
+    COUNT.load(Ordering::Relaxed) > 0 && PLAYED.lock_ignore_poison().iter().any(|twin| twin.is_in(dir))
 }
 
 /// What a living [`PlayedTwin`] makes `dir` list its entry `name` as.
@@ -66,6 +74,6 @@ pub(crate) fn listed_as(dir: &Path, name: &OsStr) -> Option<OsString> {
     }
     let played = PLAYED.lock_ignore_poison();
     (played.iter())
-        .find(|twin| twin.dir == dir && twin.stored == name)
+        .find(|twin| twin.is_in(dir) && twin.stored == name)
         .map(|twin| twin.listed.clone())
 }

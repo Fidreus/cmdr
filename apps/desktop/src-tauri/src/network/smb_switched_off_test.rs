@@ -11,11 +11,11 @@
 use super::*;
 use std::sync::Arc;
 
-use cmdr_fs::app_path::{AppPathBuf, PathFlavor};
+use cmdr_fs::app_path::AppPathBuf;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{BackendKind, Volume, VolumeError};
 use cmdr_operation_log::types::{Initiator, OperationId};
-use cmdr_operations::testing::{CollectorEventSink, TestOperationLog, app_path_of, copy_between_volumes};
+use cmdr_operations::testing::{CollectorEventSink, TestOperationLog, app_path_of, copy_between_volumes, under_root};
 use cmdr_operations::{OperationEventSink, Operations, VolumeCopyConfig, WriteOperationConfig, WriteOperationError};
 use cmdr_smb::volume::testing::memory_server::{HeldRequest, Hold, HoldAt, MemorySmbServer};
 use cmdr_smb::volume::{MountAnchor, SmbConnectionParams, connect_smb_volume};
@@ -121,8 +121,7 @@ impl Share {
     }
 
     fn at(&self, path: &str) -> AppPathBuf {
-        let root = self.direct.root().wire();
-        AppPathBuf::parse(&format!("{root}/{path}"), PathFlavor::Posix).expect("a test path")
+        under_root(&*self.direct, path)
     }
 
     /// Flips `switch` off the way its own control does.
@@ -335,6 +334,28 @@ async fn bring(
     }
 }
 
+/// Waits for the server to stop at the request `hold` picked. An operation that ends without
+/// ever making that request, or gets stuck on its way, says so, ❌ never a bare timeout.
+async fn stopped_at(hold: &Hold, events: &Arc<CollectorEventSink>) {
+    let ended = async {
+        while events.settled.lock_ignore_poison().is_empty() {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    };
+    let why = tokio::select! {
+        biased;
+        () = hold.reached() => return,
+        () = ended => "it ended before the server was asked",
+        () = tokio::time::sleep(Duration::from_secs(5)) => "it neither ended nor asked the server",
+    };
+    panic!(
+        "{why}: errors {:?}, conflicts {:?}, last progress {:?}",
+        events.errors.lock_ignore_poison(),
+        events.conflicts.lock_ignore_poison(),
+        events.progress.lock_ignore_poison().last(),
+    );
+}
+
 async fn settled(events: &Arc<CollectorEventSink>) {
     wait_until_async(WAIT, "the operation to end", || {
         !events.settled.lock_ignore_poison().is_empty()
@@ -384,7 +405,7 @@ async fn a_copy_onto_the_share_keeps_what_it_copied_and_leaves_no_half_file() {
             .hold(HeldRequest::Write, "second.bin", 2, HoldAt::BeforeItHappens);
         let engine = crate::operations_host::test_engine();
         copy_onto(&share, &local, &["first.txt", "second.bin"], &events, &engine).await;
-        hold.reached().await;
+        stopped_at(&hold, &events).await;
         landed(&share, "first.txt", SMALL).await;
 
         let opened = share.server.connections_opened();
@@ -417,7 +438,7 @@ async fn a_copy_off_the_share_keeps_what_it_copied_and_leaves_no_half_file() {
             .hold(HeldRequest::Read, "second.bin", 2, HoldAt::BeforeItHappens);
         let engine = crate::operations_host::test_engine();
         bring(&share, &local, &["first.txt", "second.bin"], false, &events, &engine).await;
-        hold.reached().await;
+        stopped_at(&hold, &events).await;
         wait_until_async(WAIT, "the first file to land", || {
             local.read("first.txt").as_deref() == Some(SMALL)
         })
@@ -488,7 +509,7 @@ async fn a_move_off_the_share_never_loses_an_original_whose_copy_did_not_arrive(
             let hold = share.server.hold(request, part, skip, at);
             let engine = crate::operations_host::test_engine();
             bring(&share, &local, &["a.txt", "b.bin", "c.txt"], true, &events, &engine).await;
-            hold.reached().await;
+            stopped_at(&hold, &events).await;
 
             let opened = share.server.connections_opened();
             share.switch_off(switch).await;
@@ -538,7 +559,7 @@ async fn a_file_just_being_finished_is_whole_or_absent() {
                 let hold = share.server.hold(request, name, 0, at);
                 let engine = crate::operations_host::test_engine();
                 copy_onto(&share, &local, &[name], &events, &engine).await;
-                hold.reached().await;
+                stopped_at(&hold, &events).await;
 
                 let opened = share.server.connections_opened();
                 share.switch_off(Switch::EveryShare).await;
@@ -571,7 +592,7 @@ async fn a_waiting_operation_ends_the_same_way_when_its_turn_comes() {
         let engine = crate::operations_host::test_engine();
         let (running, deletes, copies) = (collector(), collector(), collector());
         copy_onto(&share, &local, &["big.bin"], &running, &engine).await;
-        hold.reached().await;
+        stopped_at(&hold, &running).await;
         engine
             .delete_files_start(
                 Arc::clone(&deletes) as Arc<dyn OperationEventSink>,
@@ -617,7 +638,7 @@ async fn an_interrupted_copy_can_be_undone_afterwards() {
         .server
         .hold(HeldRequest::Write, "second.bin", 2, HoldAt::BeforeItHappens);
     let id = copy_onto(&share, &local, &["first.txt", "second.bin"], &events, &engine).await;
-    hold.reached().await;
+    stopped_at(&hold, &events).await;
     landed(&share, "first.txt", SMALL).await;
     share.switch_off(Switch::EveryShare).await;
     settled(&events).await;
@@ -663,7 +684,7 @@ async fn a_share_kept_in_app_is_disconnected_and_says_why_it_will_not_open() {
             .hold(HeldRequest::Write, "second.bin", 2, HoldAt::BeforeItHappens);
         let engine = crate::operations_host::test_engine();
         copy_onto(&share, &local, &["first.txt", "second.bin"], &events, &engine).await;
-        hold.reached().await;
+        stopped_at(&hold, &events).await;
         landed(&share, "first.txt", SMALL).await;
 
         let opened = share.server.connections_opened();

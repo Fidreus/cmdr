@@ -90,7 +90,7 @@ fn mount_of(path: &Path) -> Option<Mount> {
 
 /// `path` without Windows' verbatim prefix: a test names its share plainly, and a volume over it
 /// opens the same folder as `\\?\C:\…`.
-fn plain(path: &Path) -> &Path {
+pub(crate) fn plain(path: &Path) -> &Path {
     path.to_str()
         .and_then(|text| text.strip_prefix(r"\\?\"))
         .map_or(path, Path::new)

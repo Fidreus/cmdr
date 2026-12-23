@@ -210,22 +210,76 @@ crate::forward_volume_methods!(impl Volume for DyingDrive, inner => every_other_
 /// ❗ The app dies at any rename of an undo, right before it or right after: the next undo
 /// brings every item home, and ❌ never swaps two folders that were home already, which their
 /// rows couldn't tell. With one item held, so the undo was on its way back: the same, once
-/// it's let go.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn an_undo_that_died_at_any_rename_is_finished_by_the_next_one() {
+/// it's let go. In parts, since the whole of it outlasts the time limit on Windows.
+async fn undoes_what_died(batches: &'static [Batch], made: bool) {
     let mut cells = tokio::task::JoinSet::new();
-    for batch in BATCHES {
+    for batch in batches {
         for held in std::iter::once(None).chain((0..batch.after.len()).map(Some)) {
-            for made in [false, true] {
-                cells.spawn(die_at_every_rename(batch, held, made));
-            }
+            cells.spawn(die_at_every_rename(batch, held, made));
         }
     }
     let mut deaths = 0;
     while let Some(cell) = cells.join_next().await {
         deaths += cell.expect("a cell");
     }
-    assert!(deaths > 50, "too few deaths to prove much: {deaths}");
+    assert!(deaths > 5, "too few deaths to prove much: {deaths}");
+}
+
+/// The batches in which names only follow each other, before the ones that rotate.
+fn chains() -> &'static [Batch] {
+    &BATCHES[..2]
+}
+
+fn case_changes() -> &'static [Batch] {
+    &BATCHES[2..4]
+}
+
+fn swaps() -> &'static [Batch] {
+    &BATCHES[4..6]
+}
+
+fn cycles() -> &'static [Batch] {
+    &BATCHES[6..]
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_undo_of_a_chain_that_died_before_a_rename_is_finished_by_the_next_one() {
+    undoes_what_died(chains(), false).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_undo_of_a_chain_that_died_after_a_rename_is_finished_by_the_next_one() {
+    undoes_what_died(chains(), true).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_undo_of_a_case_change_that_died_before_a_rename_is_finished_by_the_next_one() {
+    undoes_what_died(case_changes(), false).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_undo_of_a_case_change_that_died_after_a_rename_is_finished_by_the_next_one() {
+    undoes_what_died(case_changes(), true).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_undo_of_a_swap_that_died_before_a_rename_is_finished_by_the_next_one() {
+    undoes_what_died(swaps(), false).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_undo_of_a_swap_that_died_after_a_rename_is_finished_by_the_next_one() {
+    undoes_what_died(swaps(), true).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_undo_of_a_cycle_that_died_before_a_rename_is_finished_by_the_next_one() {
+    undoes_what_died(cycles(), false).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_undo_of_a_cycle_that_died_after_a_rename_is_finished_by_the_next_one() {
+    undoes_what_died(cycles(), true).await;
 }
 
 /// Runs `batch`, then undoes it on a drive that dies at its first rename, on a fresh one that
@@ -442,77 +496,91 @@ async fn a_pause_never_keeps_an_item_hidden() {
     assert_eq!(holds(&volume).await, before, "{report:?}");
 }
 
+const SWAP: Batch = Batch {
+    label: "a swap",
+    before: &["a", "b"],
+    renames: &[("a", "b"), ("b", "a")],
+    after: &["a=b", "b=a"],
+    swapped: 2,
+};
+const CYCLE: Batch = Batch {
+    label: "a cycle",
+    before: &["a", "b", "c"],
+    renames: &[("a", "b"), ("b", "c"), ("c", "a")],
+    after: &["a=c", "b=a", "c=b"],
+    swapped: 3,
+};
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn any_part_of_a_swap_rolled_back_strands_no_item() {
+    roll_back_every_choice(&SWAP, 0, 1).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn any_part_of_a_cycle_rolled_back_strands_no_item() {
+    roll_back_every_choice(&CYCLE, 0, 2).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn any_part_of_a_cycle_with_its_first_row_rolled_back_strands_no_item() {
+    roll_back_every_choice(&CYCLE, 1, 2).await;
+}
+
 /// ❗ Any choice of a swap's or a cycle's rows, which the log lists one per hop: every item
 /// stays findable, no row is called done that isn't, and "Roll back the rest" brings all home.
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn any_part_of_a_rotation_rolled_back_strands_no_item() {
-    const SWAP: Batch = Batch {
-        label: "a swap",
-        before: &["a", "b"],
-        renames: &[("a", "b"), ("b", "a")],
-        after: &["a=b", "b=a"],
-        swapped: 2,
-    };
-    const CYCLE: Batch = Batch {
-        label: "a cycle",
-        before: &["a", "b", "c"],
-        renames: &[("a", "b"), ("b", "c"), ("c", "a")],
-        after: &["a=c", "b=a", "c=b"],
-        swapped: 3,
-    };
-    for batch in [&SWAP, &CYCLE] {
-        let hops = batch.renames.len() + 1;
-        for chosen in 0..1u32 << hops {
-            let what = format!("{}, rows {chosen:0hops$b}", batch.label);
-            let volume = seeded(Renames::InOneCall, batch.before).await;
-            let before = holds(&volume).await;
-            let ran = run(Arc::clone(&volume) as Arc<dyn Volume>, batch.renames).await;
-            assert_eq!(hops_of(&ran).len(), hops);
-            let writer = ran.log.writer();
-            let conn = open_read_connection(ran.log.db()).expect("a read connection");
-            let row = read_operation(&conn, &ran.operation).expect("read").expect("a row");
-            writer
-                .set_rollback_state(
-                    &OperationId::from_wire(&ran.operation),
-                    RollbackState::RollingBack,
-                    None,
-                )
-                .expect("rolling back");
-            let selection = RollbackSelection {
-                base: SelectionBase::Nothing,
-                toggles: (0..hops)
-                    .filter(|hop| chosen & (1 << hop) != 0)
-                    .map(|hop| SelectionToggle::Item {
-                        seq: hop as i64,
-                        on: true,
-                    })
-                    .collect(),
-            };
-            let runner = crate::rollback::Reversal::on(&ran.engine, "part");
-
-            let report = execute_rollback_with_selection(
-                &**ran.engine.volumes(),
-                writer,
-                &row,
-                &cmdr_operation_log::new_operation_id(),
-                Initiator::User,
-                Some(&selection),
-                runner.runner(),
+/// Every `parts`th choice, from `part`: all at once outlast the time limit on Windows.
+async fn roll_back_every_choice(batch: &'static Batch, part: u32, parts: usize) {
+    let hops = batch.renames.len() + 1;
+    for chosen in (part..1u32 << hops).step_by(parts) {
+        let what = format!("{}, rows {chosen:0hops$b}", batch.label);
+        let volume = seeded(Renames::InOneCall, batch.before).await;
+        let before = holds(&volume).await;
+        let ran = run(Arc::clone(&volume) as Arc<dyn Volume>, batch.renames).await;
+        assert_eq!(hops_of(&ran).len(), hops);
+        let writer = ran.log.writer();
+        let conn = open_read_connection(ran.log.db()).expect("a read connection");
+        let row = read_operation(&conn, &ran.operation).expect("read").expect("a row");
+        writer
+            .set_rollback_state(
+                &OperationId::from_wire(&ran.operation),
+                RollbackState::RollingBack,
+                None,
             )
-            .await;
+            .expect("rolling back");
+        let selection = RollbackSelection {
+            base: SelectionBase::Nothing,
+            toggles: (0..hops)
+                .filter(|hop| chosen & (1 << hop) != 0)
+                .map(|hop| SelectionToggle::Item {
+                    seq: hop as i64,
+                    on: true,
+                })
+                .collect(),
+        };
+        let runner = crate::rollback::Reversal::on(&ran.engine, "part");
 
-            let left = holds(&volume).await;
-            assert_each_is_findable(batch, &left, &format!("{what}: {report:?}"));
-            assert_eq!(
-                report.final_state == RollbackState::RolledBack,
-                left == before,
-                "{what}: {left:?}, {report:?}"
-            );
-            if left != before {
-                ran.undo_what_goes().await;
-            }
-            assert_eq!(holds(&volume).await, before, "{what}, then the rest");
+        let report = execute_rollback_with_selection(
+            &**ran.engine.volumes(),
+            writer,
+            &row,
+            &cmdr_operation_log::new_operation_id(),
+            Initiator::User,
+            Some(&selection),
+            runner.runner(),
+        )
+        .await;
+
+        let left = holds(&volume).await;
+        assert_each_is_findable(batch, &left, &format!("{what}: {report:?}"));
+        assert_eq!(
+            report.final_state == RollbackState::RolledBack,
+            left == before,
+            "{what}: {left:?}, {report:?}"
+        );
+        if left != before {
+            ran.undo_what_goes().await;
         }
+        assert_eq!(holds(&volume).await, before, "{what}, then the rest");
     }
 }
 
