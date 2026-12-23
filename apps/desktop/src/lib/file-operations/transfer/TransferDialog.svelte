@@ -87,6 +87,7 @@
     import { paneOffersTrash } from '#lib/file-explorer/pane/file-operations/trash-availability.js'
     import { paneLetsItemsGo } from '#lib/file-explorer/pane/file-operations/items-can-leave.js'
     import { DestinationBox } from './destination-box.svelte'
+    import { SuggestedArchiveName } from './suggested-archive-name.svelte'
 
     const log = getAppLogger('transferDialog')
 
@@ -197,6 +198,9 @@
         sourcePaths,
     )
     const editedPath = $derived(box.path)
+    // Compress suggests a name nothing has yet; a typed one stays (`suggested-archive-name.svelte.ts`).
+    const suggestedName = new SuggestedArchiveName(box, () => pathInputRef)
+    if (initialOperationType === 'compress') suggestedName.suggest(initialFolderOrTarget, currentVolumeId)
     /** Rename mode's path box, split back into the folder it lands in and the new name. */
     const renameTarget = $derived(splitPathLeaf(editedPath))
     log.debug(
@@ -318,6 +322,16 @@
                 : !capabilitiesFor(sourceVolumeId).renamesCanCopy),
     )
 
+    /** Fills the box with a path of Cmdr's own for the current operation: a compress's names a free archive. */
+    function fillBox(path: string, volumeId: string) {
+        if (activeOperationType === 'compress') {
+            suggestedName.suggest(path, volumeId)
+            return
+        }
+        suggestedName.forget()
+        box.set(path)
+    }
+
     function changeOperation(next: string) {
         const nextOperationType = next as TransferOperationType
         const volumeId = targetVolumeId
@@ -328,7 +342,7 @@
         })
         selectedVolumeId = volumeId
         activeOperationType = nextOperationType
-        box.set(nextPath)
+        fillBox(nextPath, volumeId)
         // Leaving Compress drops the move choice and the password section with its secret:
         // neither lingers behind a Copy or Move it doesn't apply to.
         if (nextOperationType !== 'compress') compress.leaveCompress()
@@ -340,7 +354,9 @@
         // A confirm on its way already owns the destination: its suffix can't change under it.
         if (!format || format === compress.format || confirmPending) return
         compress.rememberFormat(format)
-        box.set(withArchiveExtension(editedPath, format))
+        // Cmdr's own name starts over without its number: `w.7z` may be free where `w.zip` isn't.
+        if (suggestedName.plain !== null) fillBox(withArchiveExtension(suggestedName.plain, format), targetVolumeId)
+        else box.set(withArchiveExtension(editedPath, format))
     }
     // A typed `.7z` / `.zip` ending flips the toggle, so the box and the control never disagree.
     $effect(() => {
@@ -608,7 +624,9 @@
     const rootEcho = $derived(pathError || targetRefusal ? null : destExists.rootEcho)
 
     function useStrippedPath() {
-        if (rootEcho) box.set(namedTarget ? joinPathLeaf(rootEcho.stripped, namedTarget.name) : rootEcho.stripped)
+        if (rootEcho && suggestedName.plain !== null)
+            fillBox(joinPathLeaf(splitPathLeaf(rootEcho.stripped).folder, splitPathLeaf(suggestedName.plain).leaf), targetVolumeId)
+        else if (rootEcho) box.set(namedTarget ? joinPathLeaf(rootEcho.stripped, namedTarget.name) : rootEcho.stripped)
         pathInputRef?.focus()
     }
 
@@ -778,6 +796,13 @@
         // start a compress the person asked to protect with nothing (or a typo) as the password.
         // The box's text read back to its address by the backend first (`destination-box.svelte.ts`):
         // an Enter right after a keystroke must send what the person meant, ❌ never the shown text.
+        // Cmdr's own archive name comes first: a free one may still be on its way.
+        // On a slow server that takes seconds, so the button says it's on it.
+        if (suggestedName.asking) {
+            confirmPending = true
+            await suggestedName.whenSettled()
+            if (!confirmed) confirmPending = false
+        }
         if (!(await box.whenSettled())) return false
         // Asked afresh for the destination being confirmed: a debounced answer may still
         // be for the path before the last edit. A no-op (no round trip) off the local disk.
@@ -977,7 +1002,7 @@
                             onChange={(id: string) => {
                                 selectedVolumeId = id
                                 const root = volumes.find((v) => v.id === id)?.path ?? '/'
-                                box.set(initialEditedPath(activeOperationType, root, root, sourcePaths, sourceFolderPath, compress.format))
+                                fillBox(initialEditedPath(activeOperationType, root, root, sourcePaths, sourceFolderPath, compress.format), id)
                             }}
                         />
                     </div>

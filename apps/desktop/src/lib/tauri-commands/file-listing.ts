@@ -519,6 +519,14 @@ export async function destinationExists(path: string, volumeId?: string): Promis
 }
 
 /**
+ * The archive at `path`, or a numbered name beside it (`w (1).zip`) when that one is taken, as
+ * the Compress dialog suggests it. `null` when the volume couldn't say.
+ */
+export async function freeArchivePath(path: string, volumeId: string): Promise<string | null> {
+  return commands.freeArchivePath(volumeId, path)
+}
+
+/**
  * Batched top-level "is this a directory?" probe for a list of absolute paths.
  * Returns a per-path array index-aligned with `paths`: `true` = directory,
  * `false` = file, `null` = unknown (the path doesn't resolve to the local

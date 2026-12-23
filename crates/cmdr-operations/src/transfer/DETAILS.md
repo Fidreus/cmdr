@@ -730,7 +730,7 @@ engines' landing, clashes, refusals, queued-then-pruned run, and undo, on every 
 **Decision.** A top-level source that would land on ITSELF is a request to duplicate, never a conflict. Copy redirects
 it to a free ` (N)` name and proceeds; move writes nothing and counts the item done. Neither consults the user's
 conflict policy, and neither prompts. Why the suffix is ` (N)` rather than Finder's localized `copy` word:
-`../../DETAILS.md`, the `unique_name.rs::numbered_name` bullets.
+`../../DETAILS.md`, the `cmdr_fs::numbered_names` bullets.
 
 **A duplicate is same-volume by definition**, so on APFS it takes `LocalCopyStrategy::AppleClone` (§ "Copy strategy
 selection") and a 10 GB video duplicates instantly, at no extra space. Worth not losing: anything that routes a

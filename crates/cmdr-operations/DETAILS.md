@@ -393,9 +393,10 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   read one list. Keyed by `wire_paths::start_key` (the canonical twin), so `x/` and `x` are one source; ❌ never a `..`
   or case fold, which can name different items. Different same-named sources still refuse as above. Pinned by
   `repeated_sources_tests.rs` and `wire_paths.rs`'s cells.
-- **`unique_name.rs::numbered_name(stem, ext, counter)` is the ONE ` (N)` formatter** (`counter 0` = bare, `1..` =
-  ` (N)`). `find_unique_name`, `next_available_name`, `create_numbered.rs`, and the volume namer
-  (`transfer/volume/naming.rs::find_unique_volume_name`) all go through it, so the numbering paths can't drift.
+- **`cmdr_fs::numbered_names::numbered_name(stem, ext, counter)` is the ONE ` (N)` formatter** (`counter 0` = bare,
+  `1..` = ` (N)`). `find_unique_name`, `next_available_name`, `create_numbered.rs`, the volume namer
+  (`transfer/volume/naming.rs::find_unique_volume_name`), and `numbered_file_names` (the archive name the Compress
+  dialog suggests, through the app's `free_archive_path`) all go through it, so the numbering paths can't drift.
   `archive_edit/conflicts.rs::find_unique_inner` is deliberately outside this: it numbers slash-joined inner-path
   strings against an `ArchiveIndex`, and its doc comment says so.
 - **Decision: the suffix is ` (N)`, everywhere, including a duplicate.** macOS Finder would name a duplicate
@@ -407,8 +408,8 @@ decisions"; the estimator in § "ETA + throughput"; `WriteSettledGuard` in § "S
   `split_sequence` every one of those words before it could continue a series. Changing the scheme later is a one-place
   edit here plus its tests, which is the hedge that makes the decision cheap to revisit rather than a reason to revisit
   it.
-- **`unique_name.rs::split_sequence(stem) -> (base, next_counter)` is the ONE sequence rule.** It reads a trailing
-  ` (N)` off a stem so a search continues the series instead of nesting: duplicating `photo (1).jpg` gives
+- **`cmdr_fs::numbered_names::split_sequence(stem) -> (base, next_counter)` is the ONE sequence rule.** It reads a
+  trailing ` (N)` off a stem so a search continues the series instead of nesting: duplicating `photo (1).jpg` gives
   `photo (2).jpg`, never `photo (1) (1).jpg`. What counts as a sequence is narrow on purpose, because everything else is
   somebody's filename: the separating space is required and the digits must be ASCII (`Report (final).pdf`,
   `photo(1).jpg`, and `photo (+1).jpg` are plain text); zero padding isn't preserved (`photo (007)` continues at `(8)`);

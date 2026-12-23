@@ -51,6 +51,11 @@ export const destinationExistsMock = vi.fn<
   (payload: { path: string; volumeId?: string }) => Promise<{ data: boolean; timedOut: boolean }>
 >(() => Promise.resolve({ data: true, timedOut: false }))
 
+// The free archive name (`free_archive_path`). Defaults to "it's free".
+export const freeArchivePathMock = vi.fn<(payload: { path: string; volumeId: string }) => Promise<string | null>>(
+  (payload) => Promise.resolve(payload.path),
+)
+
 // Whether the destination folder takes writes, behind the red "nothing can go
 // here" notice. Defaults to "can't tell" so most tests see no notice.
 type WriteAccessAnswer =
@@ -124,6 +129,7 @@ vi.mock('#lib/tauri-commands/index.js', () => ({
     sourcePaths?: string[],
   ) => scanVolumeForConflictsMock({ volumeId, sourceItems, destPath, sourceVolumeId, sourcePaths }),
   destinationExists: (path: string, volumeId?: string) => destinationExistsMock({ path, volumeId }),
+  freeArchivePath: (path: string, volumeId: string) => freeArchivePathMock({ path, volumeId }),
   destinationWriteAccess: (volumeId: string, path: string) => destinationWriteAccessMock({ volumeId, path }),
   destinationRootEcho: (volumeId: string, path: string) => destinationRootEchoMock({ volumeId, path }),
   editedDestination: (prefill: string, edited: string, sourcePaths: string[]) =>
@@ -323,6 +329,8 @@ beforeEach(() => {
   scanVolumeForConflictsMock.mockResolvedValue([])
   destinationExistsMock.mockReset()
   destinationExistsMock.mockResolvedValue({ data: true, timedOut: false })
+  freeArchivePathMock.mockReset()
+  freeArchivePathMock.mockImplementation((payload) => Promise.resolve(payload.path))
   destinationWriteAccessMock.mockReset()
   destinationWriteAccessMock.mockResolvedValue({ kind: 'unknown' })
   destinationRootEchoMock.mockReset()

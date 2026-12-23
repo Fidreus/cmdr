@@ -15,6 +15,8 @@
  *    mutator-level proof (added-entries-only, clamping, default) is the Rust
  *    `compress_tests.rs` suite; this asserts the setting reaches the write.
  *
+ *  - A taken name: the dialog suggests `file-a.txt (1).zip`, and the archive that was
+ *    there stays as it was. With a phone as the destination: `mtp-move-into-archive.spec.ts`.
  *  - "Move into the archive": the original leaves for the trash once the zip is
  *    there, and the toast's Undo brings it back beside the zip. Where there's no trash:
  *    `mtp-move-into-archive.spec.ts`.
@@ -166,6 +168,28 @@ test.describe('Compress (⌥F5)', () => {
     await expect
       .poll(async () => fileExistsInFocusedPane(tauriPage, 'file-a.txt'), { timeout: waitBudget(10000) })
       .toBeTruthy()
+  })
+
+  test('a taken name gets a number, so the archive that was there stays', async ({ tauriPage }) => {
+    await ensureAppReady(tauriPage)
+    const right = path.join(getFixtureRoot(), 'right')
+    const first = path.join(right, 'file-a.txt.zip')
+    fs.writeFileSync(first, 'the only copy')
+
+    expect(await moveCursorToFile(tauriPage, 'file-a.txt')).toBe(true)
+    await dispatchMenuCommand(tauriPage, 'file.compress')
+    await tauriPage.waitForSelector(TRANSFER_DIALOG, waitBudget(5000))
+    // Confirmed at once: the confirm itself has to wait for the free name.
+    await tauriPage.click(`${TRANSFER_DIALOG} .btn-primary`)
+
+    const second = path.join(right, 'file-a.txt (1).zip')
+    await expect.poll(() => fs.existsSync(second), { timeout: waitBudget(15000) }).toBe(true)
+    expect(fs.readFileSync(second).subarray(0, 2).toString('latin1')).toBe('PK')
+    expect(fs.readFileSync(first, 'utf8')).toBe('the only copy')
+    await expectAndDismissToast(tauriPage, 'Compressed')
+
+    await waitForTransferUiToSettle(tauriPage)
+    await dismissAllToasts(tauriPage)
   })
 
   test('moving into the archive trashes the original once the zip is there, and Undo brings it back', async ({

@@ -40,6 +40,7 @@ export {
   pathExists,
   pathExistsChecked,
   destinationExists,
+  freeArchivePath,
   statPathsKinds,
   linkTargetIsDir,
   storedSpellings,

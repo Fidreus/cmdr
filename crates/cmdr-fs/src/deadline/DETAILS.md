@@ -28,7 +28,7 @@ must-knows.
   other volume on its tier. The session's transport tells slow from dead on its own (smb2 declares a silent server dead
   and the volume goes `Disconnected`), so a short timer there only turns a busy NAS's 0.3–6 s stall into a wrong answer.
   ❌ Not for `OsMount` or MTP: nothing under them can tell, and a wedged kernel mount blocks for minutes. Callers:
-  `rename.rs`'s validity check and rename, `path_exists` / `destination_exists`.
+  `rename.rs`'s validity check and rename, `path_exists` / `destination_exists` / `free_archive_path`.
 - **`BlockingBudget`**: a semaphore capping one command family's share of the blocking pool. Callers past the cap wait
   as futures, not threads. `try_hold` is the non-waiting door, for work whose thread a volume spawns deeper down: the
   caller moves the `BudgetHold` into its detached work and answers "couldn't check" when none is left (the Suggested ops

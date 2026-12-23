@@ -2,7 +2,7 @@
 //! a directory, as one managed instant op: the engine half of "paste clipboard
 //! content as a file" (the clipboard half is `clipboard/paste_file.rs`).
 //!
-//! Naming/dedup reuses the ONE ` (N)` convention via `unique_name::numbered_name`
+//! Naming/dedup reuses the ONE ` (N)` convention via `cmdr_fs::numbered_names`
 //! (the same helper `find_unique_name` uses), and writes atomically through
 //! `Volume::create_file` (`O_CREAT|O_EXCL`): the loop tries `<stem>.<ext>`,
 //! `<stem> (1).<ext>`, … retrying on the TYPED `VolumeError::AlreadyExists`, so
@@ -10,6 +10,7 @@
 //! volume (local or network).
 
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
+use cmdr_fs::numbered_names::numbered_name;
 
 use cmdr_fs::volume::VolumeError;
 use cmdr_operation_log::types::{EntryType, Initiator, OpKind};
@@ -17,7 +18,6 @@ use cmdr_operation_log::types::{EntryType, Initiator, OpKind};
 use super::mutation_error::MutationError;
 use super::routed_writes::{route_serving, routed_mutation_refusal};
 use super::types::WriteOperationType;
-use super::unique_name::numbered_name;
 
 impl super::Operations {
     /// Writes `bytes` into `dir` as `<stem>.<ext>` (numbered on collision) and
@@ -26,7 +26,7 @@ impl super::Operations {
     /// `Path::join` put a `\` between a POSIX volume's folder and the name (`/share\pasted.png`,
     /// one name in `/`).
     ///
-    /// The write loops candidate names from `unique_name::numbered_name`, calling
+    /// The write loops candidate names from `cmdr_fs::numbered_names`, calling
     /// `Volume::create_file` (atomic O_EXCL create+write) and retrying on the typed
     /// `AlreadyExists`. Emits the create synthetic listing diff on success so the
     /// new file lands in the pane and the cursor-land plumbing works like mkfile.

@@ -81,6 +81,7 @@ pub mod metadata;
 pub mod mount_layout;
 pub mod name_fold;
 pub mod native_text;
+pub mod numbered_names;
 // Host-only: the browser has no process limits.
 #[cfg(cmdr_host)]
 pub mod open_file_limit;

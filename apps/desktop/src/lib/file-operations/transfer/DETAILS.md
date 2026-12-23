@@ -614,6 +614,15 @@ copy/move:
   `<basename>.zip`; multiple → `<source-directory-basename>.zip`, falling back to the first selection's basename at a
   volume root. The extension is never stripped, so a `.zip` source becomes `data.zip.zip` (a NEW archive) and a dotted
   folder name is never mangled. `transfer-compress-name.ts` is a pure, unit-tested helper.
+- **A suggested name is a free one** (`suggested-archive-name.svelte.ts`): with `w.zip` taken the box says `w (1).zip`,
+  so replacing an archive takes a typed name. **Why**: a second "Move into the archive" from one folder suggested the
+  same name, and Enter replaced the archive holding the only copy. The backend finds it (`free_archive_path`), over the
+  engine's own ` (N)` numbering and the same probe as the warning below, so it reaches as far as that probe does: this
+  computer, a connected server, a phone. It asks on open, on a switch to Compress, and on another volume or format, each
+  time from the name without its number (`w.7z` may be free where `w.zip` isn't). ❌ Never for a typed name, typed back
+  included: any edit of the box, its folder too, makes the name the person's. A confirm waits for the answer (up to 10
+  seconds, the button spins, Cancel stays live). When the volume can't say, or the first 100 numbers are taken, the
+  plain name stays, with the warning. It claims nothing: an archive another compress is still making isn't there yet.
 - **The archive format is the target's NAME SUFFIX, `.zip` or `.7z`**, exactly as Cmdr's reader decides it, so there is
   no format argument across IPC: `compressFiles` writes a 7z when the destination ends in `.7z` (case-insensitive) and a
   zip for `.zip`. The dialog's zip / 7z `ToggleGroup` (first child of `.compress-extras`, above the level slider;

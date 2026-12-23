@@ -1198,6 +1198,18 @@ export const commands = {
   destinationExists: (volumeId: string | null, path: string) =>
     __TAURI_INVOKE<TimedOut<boolean>>('destination_exists', { volumeId, path }),
   /**
+   *  `path`, the archive the Compress dialog suggests, or the same name numbered (`w (1).zip`)
+   *  when it's taken, in the write engine's own numbering ([`numbered_file_names`]). `None` when nothing
+   *  can be said, so the dialog keeps its suggestion and warns as it does for a typed name: a
+   *  probe that couldn't tell (a hung mount, a server nobody connected), or no free name in the
+   *  first [`FREE_NAME_ATTEMPTS`].
+   *
+   *  Only a suggestion: it claims nothing, and an archive still being made isn't there yet.
+   *  Each candidate costs what [`destination_exists`] costs, all of them within one deadline.
+   */
+  freeArchivePath: (volumeId: string | null, path: string) =>
+    __TAURI_INVOKE<string | null>('free_archive_path', { volumeId, path }),
+  /**
    *  Batched per-path directory probe for the drag-and-drop transfer path.
    *
    *  Returns a `Vec<Option<bool>>` index-aligned with `paths` (see

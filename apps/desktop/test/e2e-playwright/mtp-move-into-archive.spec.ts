@@ -7,6 +7,8 @@
  * The trash side is `compress-basic.spec.ts`; which changes count is the Rust
  * `packed_sweep_tests.rs`.
  *
+ * The last test packs the other way, ONTO the phone: the suggested name is a free one there too.
+ *
  * Requires the app to be built with `--features playwright-e2e,virtual-mtp`.
  */
 
@@ -22,6 +24,7 @@ import {
   dispatchMenuCommand,
   ensureAppReady,
   expectAndDismissToast,
+  focusPane,
   getFixtureRoot,
   moveCursorToFile,
   pointerClick,
@@ -107,6 +110,38 @@ test.describe('Move into the archive from a phone', () => {
       'The originals stayed where they were: Cmdr couldn’t confirm the archive is safely on the disk.',
     )
     expect(fs.readdirSync(DOCUMENTS).sort()).toEqual(before)
+
+    await waitForTransferUiToSettle(tauriPage)
+    await dismissAllToasts(tauriPage)
+  })
+
+  test('a compress onto the phone suggests a name nothing has there', async ({ tauriPage }) => {
+    const taken = path.join(MTP_FIXTURE_ROOT, 'internal', 'file-a.txt.zip')
+    fs.writeFileSync(taken, 'the only copy')
+    await syncPhone(tauriPage)
+    await ensureAppReady(tauriPage)
+    await mcpOpenMtpStorageRoot('right', INTERNAL_STORAGE)
+    await mcpAwaitItem('right', 'Documents')
+    await focusPane(tauriPage, 0)
+    expect(await moveCursorToFile(tauriPage, 'file-a.txt')).toBe(true)
+
+    await dispatchMenuCommand(tauriPage, 'file.compress')
+    await tauriPage.waitForSelector(TRANSFER_DIALOG, waitBudget(5000))
+    await expect
+      .poll(
+        () =>
+          tauriPage.evaluate<string>(
+            `(document.querySelector('${TRANSFER_DIALOG} input.text-field-control')?.value || '')`,
+          ),
+        { timeout: waitBudget(5000) },
+      )
+      .toBe('/file-a.txt (1).zip')
+    await tauriPage.click(`${TRANSFER_DIALOG} .btn-primary`)
+
+    await expectAndDismissToast(tauriPage, 'Compressed')
+    const made = path.join(MTP_FIXTURE_ROOT, 'internal', 'file-a.txt (1).zip')
+    expect(fs.readFileSync(made).subarray(0, 2).toString('latin1')).toBe('PK')
+    expect(fs.readFileSync(taken, 'utf8')).toBe('the only copy')
 
     await waitForTransferUiToSettle(tauriPage)
     await dismissAllToasts(tauriPage)

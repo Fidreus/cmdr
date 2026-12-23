@@ -186,6 +186,7 @@ macro_rules! ipc_command_manifest {
                     crate::commands::file_system::start_tag_rename,
                     crate::commands::file_system::path_exists,
                     crate::commands::file_system::destination_exists,
+                    crate::commands::file_system::free_archive_path,
                     crate::commands::file_system::stat_paths_kinds,
                     crate::commands::file_system::link_target_is_dir,
                     crate::commands::file_system::stored_spellings,

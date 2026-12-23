@@ -7,7 +7,8 @@ use std::path::PathBuf;
 use tokio::time::Duration;
 
 use crate::file_system::volume::manager::get_volume_manager;
-use cmdr_fs::deadline::{TimedOut, blocking_with_timeout, timeout_detached_typed};
+use cmdr_fs::deadline::{Deadline, SESSION_IO_TIMEOUT, TimedOut, blocking_with_timeout, timeout_detached_typed};
+use cmdr_fs::numbered_names::numbered_file_names;
 use cmdr_fs::validation::{HOST_NAME_LIMIT, HOST_PATH_LIMIT, LengthLimit, NameRules};
 use cmdr_fs::volume::Presence;
 use cmdr_operations::held_in_another_spelling;
@@ -92,7 +93,7 @@ const NAME_RULES_TIMEOUT: Duration = Duration::from_secs(2);
 #[tauri::command]
 #[specta::specta]
 pub async fn path_exists(volume_id: Option<String>, path: String) -> TimedOut<bool> {
-    exists_on_volume(volume_id, path, Spelling::Exact).await
+    exists_on_volume(volume_id, path, Spelling::Exact, None).await
 }
 
 /// [`path_exists`] for a write's DESTINATION, asked by the transfer and compress
@@ -107,7 +108,37 @@ pub async fn path_exists(volume_id: Option<String>, path: String) -> TimedOut<bo
 #[tauri::command]
 #[specta::specta]
 pub async fn destination_exists(volume_id: Option<String>, path: String) -> TimedOut<bool> {
-    exists_on_volume(volume_id, path, Spelling::AnyForm).await
+    exists_on_volume(volume_id, path, Spelling::AnyForm, None).await
+}
+
+/// How many numbered names [`free_archive_path`] asks about before it gives up.
+const FREE_NAME_ATTEMPTS: usize = 100;
+
+/// `path`, the archive the Compress dialog suggests, or the same name numbered (`w (1).zip`)
+/// when it's taken, in the write engine's own numbering ([`numbered_file_names`]). `None` when nothing
+/// can be said, so the dialog keeps its suggestion and warns as it does for a typed name: a
+/// probe that couldn't tell (a hung mount, a server nobody connected), or no free name in the
+/// first [`FREE_NAME_ATTEMPTS`].
+///
+/// Only a suggestion: it claims nothing, and an archive still being made isn't there yet.
+/// Each candidate costs what [`destination_exists`] costs, all of them within one deadline.
+#[tauri::command]
+#[specta::specta]
+pub async fn free_archive_path(volume_id: Option<String>, path: String) -> Option<String> {
+    let deadline = Deadline::new(SESSION_IO_TIMEOUT);
+    let (folder, leaf) = path.rsplit_once('/')?;
+    let numbered = numbered_file_names(leaf).take(FREE_NAME_ATTEMPTS);
+    for name in std::iter::once(leaf.to_string()).chain(numbered) {
+        let candidate = format!("{folder}/{name}");
+        let taken = exists_on_volume(volume_id.clone(), candidate.clone(), Spelling::AnyForm, Some(&deadline)).await;
+        if taken.timed_out {
+            return None;
+        }
+        if !taken.data {
+            return Some(candidate);
+        }
+    }
+    None
 }
 
 /// Whether a local `stat` error means "not there": only `ENOENT` and `ENOTDIR` do.
@@ -158,7 +189,14 @@ pub(crate) async fn box_volume(volume_id: &str, text: &str) -> Option<std::sync:
     }
 }
 
-async fn exists_on_volume(volume_id: Option<String>, path: String, spelling: Spelling) -> TimedOut<bool> {
+/// `within`: the deadline this probe shares with others, on top of its own budget.
+async fn exists_on_volume(
+    volume_id: Option<String>,
+    path: String,
+    spelling: Spelling,
+    within: Option<&Deadline>,
+) -> TimedOut<bool> {
+    let at_most = |budget: Duration| within.map_or(budget, |deadline| budget.min(deadline.remaining()));
     let volume_id = volume_id.unwrap_or_else(|| crate::volumes::local_volume_id_for_path(&path));
 
     // For local volumes, expand tilde
@@ -174,7 +212,10 @@ async fn exists_on_volume(volume_id: Option<String>, path: String, spelling: Spe
         // A live session waits out a busy server's stall (`deadline::io_budget`):
         // a "couldn't tell" here lands a volume switch on the share root and walks
         // a pane past a parent that's still there.
-        let budget = cmdr_fs::deadline::io_budget(volume.connection_state(), PATH_EXISTS_TIMEOUT);
+        let budget = at_most(cmdr_fs::deadline::io_budget(
+            volume.connection_state(),
+            PATH_EXISTS_TIMEOUT,
+        ));
 
         // The transfer dialog asks about its VOLUME-RELATIVE destination box
         // (`/photos`), the panes about absolute paths. Anchoring folds both into
@@ -258,7 +299,7 @@ async fn exists_on_volume(volume_id: Option<String>, path: String, spelling: Spe
             };
         };
         let result = tokio::time::timeout(
-            PATH_EXISTS_TIMEOUT,
+            at_most(PATH_EXISTS_TIMEOUT),
             tokio::task::spawn_blocking(move || path_buf.exists()),
         )
         .await;
@@ -278,6 +319,10 @@ async fn exists_on_volume(volume_id: Option<String>, path: String, spelling: Spe
 #[cfg(test)]
 #[path = "destination_exists_test.rs"]
 mod destination_exists_test;
+
+#[cfg(test)]
+#[path = "free_archive_path_test.rs"]
+mod free_archive_path_test;
 
 #[cfg(test)]
 #[path = "path_exists_budget_test.rs"]
