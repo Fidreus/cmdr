@@ -90,6 +90,30 @@ const tierTarget = 4.55
 // canvas, where WCAG's ratio overrates what's readable.
 const tierLcTarget = apcaFloor + 0.4
 
+// readsAsText is whether c clears both tier targets on every surface.
+func readsAsText(c RGBA, surfaces []RGBA, under []float64) bool {
+	return lowestContrast(c, under) >= tierTarget && !slices.ContainsFunc(surfaces, func(s RGBA) bool {
+		return math.Abs(APCALc(c, s)) < tierLcTarget
+	})
+}
+
+// tierAccentHex is the accent the App tiers mix from: darkened on a light
+// canvas (surfaces[0]) by the fewest whole percent that make it read on every
+// surface, as is on a dark one, where tierFloor does the stepping.
+func tierAccentHex(accentHex string, surfaces []RGBA) string {
+	accent, ok := ParseColor(accentHex)
+	if !ok || readableFgOn(surfaces[0].Hex()) == "#ffffff" {
+		return accentHex
+	}
+	under := luminances(surfaces)
+	for percent := range 100 {
+		if shade := rounded(MixSRGB(accent, RGBA{A: 1}, float64(percent)/100)); readsAsText(shade, surfaces, under) {
+			return shade.Hex()
+		}
+	}
+	return "#000000"
+}
+
 // tierFloor is the smallest whole percentage of muted in a mix with the accent
 // from which every greyer mix reads (4.5:1 and Lc 45) on every surface: where
 // the App tiers stop stepping. 100 when only the plain muted text reads there.
@@ -97,9 +121,7 @@ func tierFloor(accent, muted RGBA, surfaces []RGBA) int {
 	under := luminances(surfaces)
 	reads := func(percent int) bool {
 		c := rounded(MixSRGB(accent, muted, float64(percent)/100))
-		return lowestContrast(c, under) >= tierTarget && !slices.ContainsFunc(surfaces, func(s RGBA) bool {
-			return math.Abs(APCALc(c, s)) < tierLcTarget
-		})
+		return readsAsText(c, surfaces, under)
 	}
 	floor := 100
 	for floor > 0 && reads(floor-1) {
@@ -130,8 +152,9 @@ func rowTierScope(tint paneTintHue, variant string) tierScope {
 	return scopePane
 }
 
-// withTierFloors writes, per mode, the floors `accent-color.ts` writes for the
-// table's accent and look (`--tier-floor-*`). A mode whose tokens don't
+// withTierFloors writes, per mode, the tier accents and floors
+// `accent-color.ts` writes for the table's accent and look
+// (`--color-tier-accent-*`, `--tier-floor-*`). A mode whose tokens don't
 // resolve keeps app.css's first-paint values.
 func withTierFloors(v *VarTable) *VarTable {
 	out := v.withValues()
@@ -151,7 +174,10 @@ func withTierFloors(v *VarTable) *VarTable {
 				mutedVar = "color-text-secondary"
 			}
 			if muted, ok := resolveVar(v, mode, mutedVar); ok {
-				bucket["tier-floor-"+string(scope)] = strconv.Itoa(tierFloor(accent, muted, on)) + "%"
+				shadeHex := tierAccentHex(accent.Hex(), on)
+				shade, _ := ParseColor(shadeHex)
+				bucket["color-tier-accent-"+string(scope)] = shadeHex
+				bucket["tier-floor-"+string(scope)] = strconv.Itoa(tierFloor(shade, muted, on)) + "%"
 			}
 		}
 	}
@@ -191,8 +217,9 @@ func tierSurfaces(v *VarTable, mode Mode) (map[tierScope][]RGBA, bool) {
 func withTierScope(v *VarTable, scope tierScope) *VarTable {
 	out := v.withValues()
 	for name, value := range map[string]string{
-		"tier-floor":       "var(--tier-floor-" + string(scope) + ")",
-		"color-tier-muted": "var(--color-pane-text-muted)",
+		"color-tier-accent": "var(--color-tier-accent-" + string(scope) + ")",
+		"tier-floor":        "var(--tier-floor-" + string(scope) + ")",
+		"color-tier-muted":  "var(--color-pane-text-muted)",
 	} {
 		out.Light[name], out.Dark[name] = value, value
 	}

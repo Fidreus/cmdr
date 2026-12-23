@@ -153,19 +153,27 @@ describe('accent color', () => {
     state.accent = { hex: '#ffc601', fill: null }
     await initAccentColor()
     const percent = (scope: string) => parseInt(token(`--tier-floor-${scope}`), 10)
-    expect(percent('window')).toBeGreaterThan(90)
-    expect(percent('pane')).toBeGreaterThan(50)
+    // Light: the accent darkens until it reads, so nothing is left to step.
+    expect(contrastRatio(token('--color-tier-accent-window'), '#e8e8e8')).toBeGreaterThanOrEqual(4.5)
+    expect(contrastRatio(token('--color-tier-accent-pane'), '#ffffff')).toBeGreaterThanOrEqual(4.5)
+    expect(percent('window')).toBe(0)
     switchScheme(true)
-    expect(token('--tier-floor-window')).toBe('0%')
-    expect(token('--tier-floor-pane')).toBe('0%')
+    expect(token('--color-tier-accent-window')).toBe('#ffc601')
+    expect(percent('window')).toBe(0)
+    // Dark: a saturated accent stays, and its tiers step toward the muted text.
+    state.osListener?.({ accent: { hex: '#a54fa7', fill: null } })
+    expect(token('--color-tier-accent-window')).toBe('#a54fa7')
+    expect(percent('window')).toBeGreaterThan(50)
   })
 
   it('refits the ring and the tiers when a display option (Increase contrast) moves the colors', async () => {
     await initAccentColor()
     root.style.removeProperty('--color-accent-ring')
+    root.style.removeProperty('--color-tier-accent-window')
     root.style.removeProperty('--tier-floor-window')
     state.displayOptionsApplied?.()
     expect(token('--color-accent-ring')).not.toBe('')
+    expect(token('--color-tier-accent-window')).not.toBe('')
     expect(token('--tier-floor-window')).not.toBe('')
     cleanupAccentColor()
     expect(state.displayOptionsApplied).toBeUndefined()

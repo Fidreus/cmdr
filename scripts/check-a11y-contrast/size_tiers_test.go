@@ -134,9 +134,9 @@ func TestColorTiersMissingVarWarns(t *testing.T) {
 func TestTierScopesMatchAppCSS(t *testing.T) {
 	css := readAppCSS(t)
 	for selector, want := range map[string]string{
-		"\n.full-list-container {":                                        "--tier-floor: var(--tier-floor-pane);\n  --color-tier-muted: var(--color-pane-text-muted);\n}",
-		"\n.file-pane[data-pane-tint] .full-list-container {":             "--tier-floor: var(--tier-floor-pane-tinted);\n}",
-		"\n.full-list-container.is-focused .file-entry.is-under-cursor {": "--tier-floor: var(--tier-floor-cursor);\n}",
+		"\n.full-list-container {":                                        "--color-tier-accent: var(--color-tier-accent-pane);\n  --tier-floor: var(--tier-floor-pane);\n  --color-tier-muted: var(--color-pane-text-muted);\n}",
+		"\n.file-pane[data-pane-tint] .full-list-container {":             "--color-tier-accent: var(--color-tier-accent-pane-tinted);\n  --tier-floor: var(--tier-floor-pane-tinted);\n}",
+		"\n.full-list-container.is-focused .file-entry.is-under-cursor {": "--color-tier-accent: var(--color-tier-accent-cursor);\n  --tier-floor: var(--tier-floor-cursor);\n}",
 	} {
 		_, body, found := strings.Cut(css, selector)
 		if !found || !strings.HasPrefix(strings.TrimSpace(body), want) {

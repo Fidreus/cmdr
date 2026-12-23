@@ -57,20 +57,43 @@ export function apcaContrast(text: Rgb, background: Rgb): number {
   return contrast < 0.1 ? 0 : (contrast - 0.027) * 100
 }
 
+/** Whether `color` clears the tiers' two floors, 4.5:1 and Lc 45, on every surface. */
+function readsAsText(color: Rgb, surfaces: readonly Rgb[]): boolean {
+  return (
+    lowestContrast(color, surfaces) >= TIER_TARGET &&
+    surfaces.every((surface) => apcaContrast(color, surface) >= TIER_LC_TARGET)
+  )
+}
+
+/**
+ * The accent the App palette's tiers mix from: on a light canvas, darkened by the fewest whole
+ * percent that make it read (4.5:1 and Lc 45) on every surface, which keeps its hue, where a mix
+ * with the muted text would gray it. On a dark canvas it stays as is, and `tierFloor` does the
+ * stepping. `surfaces[0]` is the canvas.
+ */
+export function tierAccent(accentHex: string, surfaces: readonly Rgb[]): string {
+  const { r, g, b } = surfaces[0]
+  if (readableFgOn(toHex(r, g, b)) === '#ffffff') return accentHex
+  for (let percent = 0; percent < 100; percent++) {
+    const shade = mixSrgb(accentHex, '#000000', percent / 100)
+    if (readsAsText(parseHex(shade), surfaces)) return shade
+  }
+  return '#000000'
+}
+
 /**
  * How far the App palette's tiers must step from the accent toward the muted text on `surfaces`:
  * the smallest whole percentage of muted from which every greyer mix clears 4.5:1 and Lc 45 on all of them.
- * 100 when only the plain muted text reads there. `app.css` caps each tier's mix with it.
+ * 100 when only the plain muted text reads there. `app.css` caps each tier's mix with it. Give it
+ * `tierAccent`'s shade: on a light canvas that leaves nothing to step, unless a theme's muted text
+ * falls short itself.
  */
 export function tierFloor(accentHex: string, muted: Rgb, surfaces: readonly Rgb[]): number {
   const accent = parseHex(accentHex)
   const reads = (percent: number) => {
     const mix = (from: number, to: number) => Math.round(from + ((to - from) * percent) / 100)
     const color = { r: mix(accent.r, muted.r), g: mix(accent.g, muted.g), b: mix(accent.b, muted.b) }
-    return (
-      lowestContrast(color, surfaces) >= TIER_TARGET &&
-      surfaces.every((surface) => apcaContrast(color, surface) >= TIER_LC_TARGET)
-    )
+    return readsAsText(color, surfaces)
   }
   let floor = 100
   while (floor > 0 && reads(floor - 1)) floor--

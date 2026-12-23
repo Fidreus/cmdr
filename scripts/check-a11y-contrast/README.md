@@ -353,9 +353,10 @@ drawn on, in both modes, under every palette of `appearance.sizeColors` and `app
 A non-default look tags the line (`[size-colors=none, look=windows]`); an untagged `.size-*` line is Rainbow and an
 untagged `.age-*` line App, the base declarations.
 
-**App** mixes the accent in, so it sweeps the accent matrix. The app steps its tiers toward the muted text at runtime
-until they read, one floor per place (`--tier-floor-*`); `withTierFloors` computes the same floors
-(`accent_contrast.go`, twin of `accent-contrast.ts`), and `TestTierFloorsMatchTheAppsValues` pins them to the app's.
+**App** mixes the accent in, so it sweeps the accent matrix. The app keeps its tiers readable at runtime, with one pair
+of values per place: the accent they mix from, darkened on a light canvas (`--color-tier-accent-*`), and how far they
+step toward the muted text (`--tier-floor-*`). `withTierFloors` computes the same pairs (`accent_contrast.go`, twin of
+`accent-contrast.ts`), and `TestTierValuesMatchTheAppsValues` pins them to the app's.
 
 **Measured, not gated** (every run prints the count, `-verbose` lists the pairs; verified 2026-12-23): Rainbow on the
 file list's rows (`rowMeasured`). Its hues are fixed and tuned for the window's surfaces, where it's gated; on a tinted
@@ -448,7 +449,7 @@ reporter.go          Pretty prints WCAG violations and optional warnings.
 apca.go              APCA 0.1.9 (W3) Lc math, the font-size/weight target
                      ladder, the enforced Lc-45 floor, and the advisory report.
 accent_contrast.go   What the app steps per accent to a contrast target (the
-                     focus ring, the App tiers' floors), mirrored from
+                     focus ring, the App tiers' accents and floors), mirrored from
                      `accent-contrast.ts`.
 accent_matrix.go     Runtime accent variants (the 8 macOS system accents +
                      Cmdr gold) and the per-variant VarTable override.
@@ -497,7 +498,8 @@ Tests:
   (`ParseCascade`, `ParseAppCSS`, `LoadVarTable`) and the bless writer.
 - `house_snapshot_test.go`: the golden diff, the themeable set, and the variant looks reaching it.
 - `size_tiers_test.go`: the finding count, every palette and look swept, the raw accent caught (#1865), and the scope
-  model held to `app.css`. `accent_contrast_test.go`: the ring and the floors, the same values as the Vitest twin.
+  model held to `app.css`. `accent_contrast_test.go`: the ring, the tier accents, and the floors, the same values as the
+  Vitest twin.
 - `parser_test.go`: app.css + Svelte parsing, selector extraction.
 - `analyzer_test.go`: cascade inheritance, known false-positive cases.
 - `accent_matrix_test.go`: variant sweep + per-variant resolution.

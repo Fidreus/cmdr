@@ -542,18 +542,27 @@
   --color-size-gb: #c01e1e;
   --color-size-tb: #7a30b0;
 
-  /* === App tiers: how far each steps toward the muted text ===
+  /* === App tiers: the accent they mix from, and how far each steps toward the muted text ===
      The App palette's tiers mix the accent into the muted text, and a pale accent makes
-     unreadable text. So each tier's muted share is at least the floor for where it's drawn:
-     the smallest share that clears 4.5:1 (and the contrast check's Lc 45) on every surface
-     there. `accent-color.ts` writes the four floors per accent, scheme, and theme
-     (`tierFloor`), and the contrast check gates every tier; these values are Cmdr gold's, for
-     the first paint. `--tier-floor` and `--color-tier-muted` name the pair in effect: the
-     window's here, the file list's in § App tiers in the file list. */
-  --tier-floor-window: 97%;
-  --tier-floor-pane: 70%;
-  --tier-floor-pane-tinted: 84%;
-  --tier-floor-cursor: 89%;
+     unreadable text. So where they're drawn, two values keep them at 4.5:1 (and the contrast
+     check's Lc 45) on every surface there:
+     - The tier accent: on a light canvas, the accent darkened just until it reads, which keeps
+       its hue. On a dark canvas, the accent itself.
+     - The floor: the smallest muted share that reads. A dark canvas needs it; on a light one
+       the darkened accent already reads, so it's 0% unless a theme's muted text falls short.
+     `accent-color.ts` writes both per place, accent, scheme, and theme (`tierAccent`,
+     `tierFloor`), and the contrast check gates every tier; these values are Cmdr gold's, for
+     the first paint. `--color-tier-accent`, `--tier-floor`, and `--color-tier-muted` name the
+     ones in effect: the window's here, the file list's in § App tiers in the file list. */
+  --color-tier-accent-window: #836304;
+  --color-tier-accent-pane: #8c6a04;
+  --color-tier-accent-pane-tinted: #7f6004;
+  --color-tier-accent-cursor: #7b5d03;
+  --color-tier-accent: var(--color-tier-accent-window);
+  --tier-floor-window: 0%;
+  --tier-floor-pane: 0%;
+  --tier-floor-pane-tinted: 0%;
+  --tier-floor-cursor: 0%;
   --tier-floor: var(--tier-floor-window);
   --color-tier-muted: var(--color-text-secondary);
 
@@ -807,19 +816,18 @@
 
 /* === Size tier palette: App ===
    Depth progression based on the active app color, so the gradient tracks
-   whatever the user's system / Cmdr-gold app color resolves to. Each tier stops at the
-   readable floor of where it's drawn, so with a pale accent in light mode the top tiers
-   meet there. The file list and its focused cursor row re-declare the tiers, because a
-   custom property resolves where it's declared: that's what makes them read their own
-   floor. */
+   whatever the user's system / Cmdr-gold app color resolves to. Each tier mixes from the
+   tier accent and stops at the readable floor of where it's drawn. The file list and its
+   focused cursor row re-declare the tiers, because a custom property resolves where it's
+   declared: that's what makes them read their own pair. */
 :root[data-size-colors='app'],
 :root[data-size-colors='app'] .full-list-container,
 :root[data-size-colors='app'] .full-list-container.is-focused .file-entry.is-under-cursor {
-  --color-size-bytes: color-mix(in srgb, var(--color-tier-muted) max(85%, var(--tier-floor)), var(--color-accent));
-  --color-size-kb: color-mix(in srgb, var(--color-tier-muted) max(70%, var(--tier-floor)), var(--color-accent));
-  --color-size-mb: color-mix(in srgb, var(--color-tier-muted) max(55%, var(--tier-floor)), var(--color-accent));
-  --color-size-gb: color-mix(in srgb, var(--color-tier-muted) max(40%, var(--tier-floor)), var(--color-accent));
-  --color-size-tb: color-mix(in srgb, var(--color-tier-muted) var(--tier-floor), var(--color-accent));
+  --color-size-bytes: color-mix(in srgb, var(--color-tier-muted) max(85%, var(--tier-floor)), var(--color-tier-accent));
+  --color-size-kb: color-mix(in srgb, var(--color-tier-muted) max(70%, var(--tier-floor)), var(--color-tier-accent));
+  --color-size-mb: color-mix(in srgb, var(--color-tier-muted) max(55%, var(--tier-floor)), var(--color-tier-accent));
+  --color-size-gb: color-mix(in srgb, var(--color-tier-muted) max(40%, var(--tier-floor)), var(--color-tier-accent));
+  --color-size-tb: color-mix(in srgb, var(--color-tier-muted) var(--tier-floor), var(--color-tier-accent));
 }
 
 /* === Date age palette: App ===
@@ -828,10 +836,10 @@
    Wilting and None override it. No cursor row: a date takes the row's own text there. */
 :root,
 :root[data-date-colors='app'] .full-list-container {
-  --color-age-fresh: color-mix(in srgb, var(--color-tier-muted) var(--tier-floor), var(--color-accent));
-  --color-age-recent: color-mix(in srgb, var(--color-tier-muted) max(45%, var(--tier-floor)), var(--color-accent));
-  --color-age-aging: color-mix(in srgb, var(--color-tier-muted) max(70%, var(--tier-floor)), var(--color-accent));
-  --color-age-old: color-mix(in srgb, var(--color-tier-muted) max(90%, var(--tier-floor)), var(--color-accent));
+  --color-age-fresh: color-mix(in srgb, var(--color-tier-muted) var(--tier-floor), var(--color-tier-accent));
+  --color-age-recent: color-mix(in srgb, var(--color-tier-muted) max(45%, var(--tier-floor)), var(--color-tier-accent));
+  --color-age-aging: color-mix(in srgb, var(--color-tier-muted) max(70%, var(--tier-floor)), var(--color-tier-accent));
+  --color-age-old: color-mix(in srgb, var(--color-tier-muted) max(90%, var(--tier-floor)), var(--color-tier-accent));
 }
 
 /* === App tiers in the file list ===
@@ -839,15 +847,18 @@
    theme), on its own rows: a plain pane, a volume-tinted one, and the focused cursor row,
    whose accent fill leaves the least room. */
 .full-list-container {
+  --color-tier-accent: var(--color-tier-accent-pane);
   --tier-floor: var(--tier-floor-pane);
   --color-tier-muted: var(--color-pane-text-muted);
 }
 
 .file-pane[data-pane-tint] .full-list-container {
+  --color-tier-accent: var(--color-tier-accent-pane-tinted);
   --tier-floor: var(--tier-floor-pane-tinted);
 }
 
 .full-list-container.is-focused .file-entry.is-under-cursor {
+  --color-tier-accent: var(--color-tier-accent-cursor);
   --tier-floor: var(--tier-floor-cursor);
 }
 
@@ -961,10 +972,10 @@
     --color-size-kb-selected: #b09337;
     --color-size-mb-selected: #ba9930;
     --color-size-gb-selected: #c49f2a;
-    --color-age-fresh: #696863;
-    --color-age-recent: #696863;
-    --color-age-aging: #696863;
-    --color-age-old: #696863;
+    --color-age-fresh: #836304;
+    --color-age-recent: #766430;
+    --color-age-aging: #6f6549;
+    --color-age-old: #69665c;
   }
 }
 
@@ -995,10 +1006,10 @@
   --color-size-kb-selected: #b09337;
   --color-size-mb-selected: #ba9930;
   --color-size-gb-selected: #c49f2a;
-  --color-age-fresh: #696863;
-  --color-age-recent: #696863;
-  --color-age-aging: #696863;
-  --color-age-old: #696863;
+  --color-age-fresh: #836304;
+  --color-age-recent: #766430;
+  --color-age-aging: #6f6549;
+  --color-age-old: #69665c;
 }
 
 /* Dark Mode - automatically applied when user's system prefers dark mode */
@@ -1085,10 +1096,10 @@
     --color-accent: #ffc206;
     --color-accent-text: var(--color-accent); /* Bright accent is already readable on dark backgrounds */
     /* Cmdr gold reads on every dark surface, so its App tiers never step */
-    --tier-floor-window: 0%;
-    --tier-floor-pane: 0%;
-    --tier-floor-pane-tinted: 0%;
-    --tier-floor-cursor: 0%;
+    --color-tier-accent-window: var(--color-accent);
+    --color-tier-accent-pane: var(--color-accent);
+    --color-tier-accent-pane-tinted: var(--color-accent);
+    --color-tier-accent-cursor: var(--color-accent);
     --color-accent-ring: var(--color-accent); /* Cmdr gold clears 3:1 on every dark surface */
     --color-accent-hover: color-mix(in oklch, var(--color-accent), white 10%);
     --color-accent-subtle: color-mix(in oklch, var(--color-accent), transparent 85%);

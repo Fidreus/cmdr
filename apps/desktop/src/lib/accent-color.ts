@@ -32,7 +32,7 @@ import { getAppLogger } from '#lib/logging/logger.js'
 import { clearDirectoryIconCache } from '#lib/icon-cache.js'
 import { getSetting, onSpecificSettingChange } from '#lib/settings/index.js'
 import { mixSrgb, readableFgOn, textSelectionFill, withAlpha } from '#lib/utils/srgb-mix.js'
-import { focusRingShade, tierFloor } from '#lib/utils/accent-contrast.js'
+import { focusRingShade, tierAccent, tierFloor } from '#lib/utils/accent-contrast.js'
 import { measureAccentSurfaces, TIER_SCOPES } from '#lib/accent-surfaces.js'
 import { onDisplayAccessibilityApplied } from '#lib/display-accessibility.js'
 import type { AccentFill, SystemAccent } from '#lib/ipc/bindings.js'
@@ -102,7 +102,7 @@ function applyAccentFill(): void {
 
 /**
  * Writes the accent-derived tokens (`--color-accent-hover`, `-subtle`, `-text`,
- * `-selection`, `-ring`) and the App tiers' floors (`--tier-floor-*`) as concrete sRGB hex/rgba on `:root`.
+ * `-selection`, `-ring`) and the App tiers' accents and floors (`--color-tier-accent-*`, `--tier-floor-*`) as concrete sRGB hex/rgba on `:root`.
  *
  * Why: those tokens are defined in `app.css` as `color-mix(...)` expressions.
  * macOS 12 Monterey still ships with Safari 15.x in the wild, and Tauri's
@@ -163,14 +163,18 @@ function applyDerivedAccentTokens(): void {
   // Measured after `--color-accent-subtle` is written, since a tinted row is one of them.
   const on = measureAccentSurfaces(dark)
   root.setProperty('--color-accent-ring', focusRingShade(accent, on.ring))
-  // The App palette's size tiers: how far each steps from the accent toward the muted text to be
-  // readable where it's drawn. `app.css` does the mixing, so a scope with nothing to measure
-  // (old WebKit, which reads no `color-mix()`) keeps the sheet's own floor.
+  // The App palette's tiers: the accent they mix from, darkened to read on a light canvas, and how
+  // far each steps toward the muted text to be readable where it's drawn. `app.css` does the
+  // mixing, so a scope with nothing to measure (old WebKit, which reads no `color-mix()`) keeps
+  // the sheet's own pair.
   for (const scope of TIER_SCOPES) {
     const { muted, surfaces } = on.tiers[scope]
     if (surfaces.length > 0) {
-      root.setProperty(`--tier-floor-${scope}`, `${String(tierFloor(accent, muted, surfaces))}%`)
+      const shade = tierAccent(accent, surfaces)
+      root.setProperty(`--color-tier-accent-${scope}`, shade)
+      root.setProperty(`--tier-floor-${scope}`, `${String(tierFloor(shade, muted, surfaces))}%`)
     } else {
+      root.removeProperty(`--color-tier-accent-${scope}`)
       root.removeProperty(`--tier-floor-${scope}`)
     }
   }
