@@ -3035,8 +3035,19 @@ lists names, reads values, and reads the resource fork in slices.
   - Names found in the system's own binaries, their values unseen: `com.apple.last-used.time#PS`,
     `com.apple.trash.put-back.*`, `com.apple.assetsd.*`, `com.apple.clouddocs.*`, `com.apple.icloud.*`, the screenshot
     marks, and the File Provider names.
-  - From the names' known uses alone: Safari's `kMDItemDownloadedDate`, a disk image's checksum, and the Dropbox and
-    Google Drive names.
+  - From the names' known uses alone: Safari's `kMDItemDownloadedDate`, and a disk image's checksum.
+- **A sync app's own notes** are a shorter list of whole names (`is_sync_note`), since deleting an original for good
+  goes by it too (`crates/cmdr-operations/src/delete/DETAILS.md`). What each rests on (2026-12-23):
+  - Seen on this Mac (macOS 27.2): `com.dropbox.attrs` and `com.dropbox.internal` on 11,311 of 11,318 files in a Dropbox
+    folder and on every folder, `com.google.drivefs.item-id#S` on 17,956 of 17,976 files in a Google Drive one, and
+    `com.apple.fileprovider.dir#N`, one byte, on 19 folders.
+  - From Dropbox's own help page (<https://help.dropbox.com/sync/extended-attributes>): `com.dropbox.attributes` and
+    `com.dropbox.internal` on macOS and as streams on Windows, both with `user.` in front on Linux. That Windows gets
+    `com.dropbox.attrs` too is from a user's report of a 26-byte stream by that name.
+  - ❗ Left out, so they count: `com.dropbox.ignored` and `com.apple.fileprovider.ignore#P` (a person sets those), and
+    `com.dropbox.apple.*` (where Dropbox keeps a Mac's tags, comments, and forks on Windows).
+  - No name found for OneDrive, on a file here or in Microsoft's documentation, nor for Google Drive on Windows. If
+    either writes one, such files stay put, which is the safe side.
 - **Counted on purpose**: `com.apple.cs.*` (a script's code signature, which its app needs), and
   `com.apple.metadata:com_apple_backup_excludeItem` (someone or an app kept the file out of Time Machine).
 - **Values are compared by what they say** (`Meaning`): tags as a set under Finder's own rule (§ "Finder tag names",

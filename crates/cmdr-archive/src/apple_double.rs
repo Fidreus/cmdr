@@ -26,7 +26,7 @@
 use std::collections::HashSet;
 use std::ffi::{OsStr, OsString};
 
-use cmdr_fs::metadata::{Xattr, is_download_mark, is_download_record};
+use cmdr_fs::metadata::{Xattr, is_download_mark, is_download_record, is_sync_note};
 
 /// The folder a Finder-made zip keeps its sidecars in, at the archive root.
 pub(crate) const MACOSX_FOLDER: &str = "__MACOSX";
@@ -388,16 +388,17 @@ fn is_blank_fork(fork: &[u8]) -> bool {
 }
 
 /// Whether a person would miss the xattr `name` with `value` once the item is deleted for good:
-/// [`worth_keeping`], minus where a file was downloaded, macOS 27's second last-used date, and what
-/// Windows writes by itself.
+/// [`worth_keeping`], minus where a file was downloaded, macOS 27's second last-used date, a sync
+/// app's own notes, and what Windows writes by itself.
 /// Narrower than what a sidecar is written for, because every browser download on a Mac says
-/// where it came from, and an ordinary download has to go. ❌ Never the list comparing two files
+/// where it came from, and Dropbox notes something on every file it holds: both have to go. ❌ Never the list comparing two files
 /// ignores (`cmdr_fs::metadata`'s `SYSTEM_KEPT`): that one takes names that do say something.
 pub fn would_be_missed(name: &str, value: &[u8]) -> bool {
     // allowed-native-text: an xattr key, not a path
-    let download_record = is_download_record(OsStr::new(name));
+    let key = OsStr::new(name);
     worth_keeping(name, value)
-        && !download_record
+        && !is_download_record(key)
+        && !is_sync_note(key)
         && !name.starts_with(LAST_USED_PREFIX)
         && !cmdr_fs::extra_streams::is_windows_own(name)
 }

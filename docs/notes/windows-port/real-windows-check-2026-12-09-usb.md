@@ -123,8 +123,9 @@ CI's Windows lane covers both on NTFS. It has no FAT32 or exFAT drive, no deskto
   plain files still go.
 - Which streams ordinary files hold: `Get-ChildItem -Recurse | Get-Item -Stream *` over Downloads, a OneDrive folder, a
   Dropbox folder, a folder of photos, and a few plain folders. Any name on most files that isn't in
-  `cmdr_fs::extra_streams::is_windows_own` leaves most originals behind on a move into a zip or onto a stick. Dropbox's
-  `com.dropbox.attributes` is one to look for.
+  `cmdr_fs::extra_streams::is_windows_own` or `cmdr_fs::metadata::is_sync_note` leaves most originals behind on a move
+  into a zip or onto a stick. Dropbox's names there come from its help page and a user's report; what Google Drive and
+  OneDrive write, if anything, is open.
 - The line on screen for less than a second when Enter comes: the original stays. After a second it goes.
 - `notes.` beside `notes`, `spaced ` (trailing space), and `aux.txt`, made through `\\?\`: copy, move, rename, delete,
   and undo in the running app, on `C:` and on an SMB share. To a stick, Cmdr asks (Skip, Skip all, or Stop).

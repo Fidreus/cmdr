@@ -709,7 +709,8 @@ there; Cmdr says it, twice:
 - **Decision: what Windows writes by itself never counts** (`cmdr_fs::extra_streams::is_windows_own`): the download mark
   `Zone.Identifier`, SmartScreen's beside it, and Explorer's on a `Thumbs.db`. None is a person's data. On every
   downloaded file they'd turn the note into noise and keep the original on every move, and File Explorer drops them on a
-  stick too. Any other name counts, an empty stream included, since Cmdr can't know what it means to its app.
+  stick too. Nor does a sync app's own note (`cmdr_fs::metadata::is_sync_note`), which Dropbox puts on every file. Any
+  other name counts, an empty stream included, since Cmdr can't know what it means to its app.
 - **A copy onto NTFS pays one question per operation, ❌ nothing per file.** `DestinationStreams` asks the volume for
   its `FILE_NAMED_STREAMS` flag at the first item (one open, one call), and every later file reads that answer from
   memory. Only a drive that drops streams makes the engine list them, with one call on the handle the copy already

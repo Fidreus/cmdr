@@ -3,8 +3,9 @@
 //! Windows' own copy drops them there without a word (#1841).
 //!
 //! What Windows writes by itself doesn't count ([`is_windows_own`]): its marks on a downloaded file,
-//! not a person's or an app's data, which File Explorer drops on a stick too. Every other named
-//! stream does, an empty one included: Cmdr can't know what another app keeps there.
+//! not a person's or an app's data, which File Explorer drops on a stick too. Nor does a sync app's
+//! own note on a file it holds (`crate::metadata::is_sync_note`). Every other named stream does, an
+//! empty one included: Cmdr can't know what another app keeps there.
 //!
 //! macOS and Linux have no such streams, so there nothing is ever carried or dropped.
 

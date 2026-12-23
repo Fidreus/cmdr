@@ -375,6 +375,10 @@ async fn a_file_with_an_attribute_of_its_own_stays_on_linux() {
     xattr::set(&picked, "user.xdg.tags", b"red").expect("set the attribute");
     let download = rig.write("docs/download.txt", b"same");
     xattr::set(&download, "user.xdg.origin.url", b"https://example.com").expect("set the attribute");
+    let synced = rig.write("docs/synced.txt", b"same");
+    for name in ["user.com.dropbox.attributes", "user.com.dropbox.internal"] {
+        xattr::set(&synced, name, b"1").expect("set the attribute");
+    }
     // The zip has a `kept` already, so the two merge.
     rig.write("kept/plain.txt", b"same");
     xattr::set(rig.src("kept"), "user.xdg.tags", b"blue").expect("set the attribute");
@@ -492,6 +496,34 @@ mod on_this_mac {
             assert!(!server.inner.exists(&on_server(gone)).await, "must go: {gone}");
         }
         assert_eq!(stayed(&done), (0, 0, 0));
+    }
+
+    /// A document gets no sidecar, so whatever counts would stay.
+    #[tokio::test]
+    async fn what_a_sync_app_notes_keeps_nothing_and_a_persons_own_mark_does() {
+        let rig = Rig::new("report.docx");
+        for (rel, name) in [
+            ("docs/dropbox.txt", "com.dropbox.attrs"),
+            ("docs/drive.txt", "com.google.drivefs.item-id#S"),
+            ("docs/ignored.txt", "com.dropbox.ignored"),
+        ] {
+            let path = rig.write(rel, b"same");
+            set(&path, name, b"1");
+            set(&path, "com.dropbox.internal", b"1");
+        }
+        rig.write("synced/plain.txt", b"same");
+        set(&rig.src("synced"), "com.dropbox.attrs", b"1");
+        set(&rig.src("synced"), "com.apple.fileprovider.dir#N", b"1");
+
+        let done = rig.move_in(rig.local(), &["docs", "synced"]).await;
+
+        assert!(!rig.src("docs/dropbox.txt").exists() && !rig.src("docs/drive.txt").exists());
+        assert!(!rig.src("synced").exists(), "a synced folder goes whole");
+        assert!(
+            rig.src("docs/ignored.txt").exists(),
+            "somebody told Dropbox to ignore it"
+        );
+        assert_eq!(stayed(&done), (0, 0, 1));
     }
 
     #[tokio::test]

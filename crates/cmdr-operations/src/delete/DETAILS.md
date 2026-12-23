@@ -294,8 +294,13 @@ sidecar's 16 MiB. A kept folder's other files still go. Pinned by `packed_attrib
 - **Decision/Why: an ordinary download goes (#2257).** `would_be_missed` is what a sidecar is written for
   (`worth_keeping`) minus where a file was downloaded (`cmdr_fs::metadata::is_download_record`) and a second last-used
   date. Every Mac browser writes `kMDItemWhereFroms`, so counting it would keep nearly everything in Downloads. A zip's
-  sidecar still carries it. Anything else stays the original: a text's encoding, a screenshot's marks, a sync app's
-  notes. ❌ Not the longer list comparing two files ignores, which takes names that do say something.
+  sidecar still carries it. Anything else stays the original: a text's encoding, a screenshot's marks. ❌ Not the longer
+  list comparing two files ignores, which takes names that do say something.
+- **Decision/Why: a sync app's own notes keep nothing** (`cmdr_fs::metadata::is_sync_note`): Dropbox puts two on every
+  file and folder it syncs, so counting them left everything behind on a move out of its folder. They say where a file
+  stands with the app, and mean nothing elsewhere. ❗ Whole names, ❌ no prefix: what a person set in the same namespace
+  (`com.dropbox.ignored`) still counts. Which names, and what each rests on: `crates/cmdr-fs/DETAILS.md` § "Comparing
+  two files' metadata".
 - **Hidden, Locked, and the other user flags** keep an item too: no archive has a place for them, and
   `CarriedMetadata::worth_keeping` counts them as missed. Off the `lstat` the look already takes, or off the listed row
   (`missed_listed_flags`; SMB's DOS attributes), so neither costs a round trip, except one per picked server folder. ❌
