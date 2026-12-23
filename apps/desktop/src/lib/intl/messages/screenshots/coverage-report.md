@@ -19,8 +19,8 @@ Per catalog area, each renderable key is one of these:
 
 Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 
-**Total: 4912 / 7456 keys have a screenshot (66%):** 2416 direct (32%), 2221 representative (30%), and 275 not shown
-(4%). 2305 remain uncoupled, and 239 are native surfaces a webview capture cannot reach.
+**Total: 4929 / 7489 keys have a screenshot (66%):** 2416 direct (32%), 2238 representative (30%), and 275 not shown
+(4%). 2321 remain uncoupled, and 239 are native surfaces a webview capture cannot reach.
 
 | Area            | Direct | Representative | Not shown | Uncoupled | Native | Total | Any % |
 | --------------- | -----: | -------------: | --------: | --------: | -----: | ----: | ----: |
@@ -36,10 +36,10 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | crashReporter   |     12 |             12 |         0 |         0 |      0 |    24 |  100% |
 | downloads       |      7 |              6 |         2 |        21 |      0 |    36 |   42% |
 | errorReporter   |     12 |              0 |         4 |        43 |      0 |    59 |   27% |
-| errors          |    237 |            603 |         0 |         0 |      0 |   840 |  100% |
+| errors          |    237 |            617 |         0 |         0 |      0 |   854 |  100% |
 | feedback        |      8 |              6 |         0 |         2 |      0 |    16 |   88% |
 | fileExplorer    |    189 |             71 |        12 |       437 |      0 |   709 |   38% |
-| fileOperations  |    182 |            135 |        10 |       185 |      0 |   512 |   64% |
+| fileOperations  |    182 |            135 |        10 |       200 |      0 |   527 |   62% |
 | goToPath        |      5 |              7 |         0 |         2 |      0 |    14 |   86% |
 | indexing        |     39 |             13 |         0 |        17 |      0 |    69 |   75% |
 | licensing       |     53 |             36 |         1 |        26 |      0 |   116 |   78% |
@@ -61,8 +61,8 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | shortcuts       |     38 |             46 |         0 |         0 |      0 |    84 |  100% |
 | stateRecovery   |      0 |              0 |         0 |        55 |      0 |    55 |    0% |
 | suggestedOps    |     72 |              0 |        17 |        36 |      0 |   125 |   71% |
-| sync            |      0 |              0 |         0 |       166 |      0 |   166 |    0% |
-| transfer        |      2 |             42 |         0 |         0 |      0 |    44 |  100% |
+| sync            |      0 |              0 |         0 |       167 |      0 |   167 |    0% |
+| transfer        |      2 |             45 |         0 |         0 |      0 |    47 |  100% |
 | ui              |     62 |              0 |         4 |        63 |      0 |   129 |   51% |
 | updates         |      6 |             30 |         0 |         0 |      0 |    36 |  100% |
 | viewer          |     25 |            124 |         0 |         0 |      0 |   149 |  100% |

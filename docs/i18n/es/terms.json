@@ -2728,7 +2728,13 @@
       "compare.text.notice.coarse": "Same diff sense as compare.text.row.removed: a block of deleted lines, un bloque eliminado.",
       "askCmdr.tool.trashItems.done": "Removing FILES to the trash, not a list edit: eliminación, as the delete verb (forms: removing files is eliminar).",
       "askCmdr.tool.trashItems.tried": "Removing FILES to the trash, not a list edit: eliminar (forms: removing files is eliminar).",
-      "operationLog.skipReason.movedCopyStays": "Cmdr couldn't delete a file, so the delete verb, not taking an entry off a list."
+      "operationLog.skipReason.movedCopyStays": "Cmdr couldn't delete a file, so the delete verb, not taking an entry off a list.",
+      "errors.write.foldersMayBeLinks.message.notReachable": "Removing means deleting files here, not taking an entry off a list, so the delete word (eliminar)",
+      "errors.write.foldersMayBeLinks.message.serverTooOld": "Removing means deleting files here, not taking an entry off a list, so the delete word (eliminar)",
+      "errors.write.foldersMayBeLinks.message.signInNeeded": "Removing means deleting files here, not taking an entry off a list, so the delete word (eliminar)",
+      "errors.write.foldersMayBeLinks.message.switchedOff": "Removing means deleting files here, not taking an entry off a list, so the delete word (eliminar)",
+      "errors.write.linkLeadsBack.message": "Removing means deleting files here, not taking an entry off a list, so the delete word (eliminar)",
+      "errors.write.linkLeadsBack.suggestion": "Removing means deleting files here, not taking an entry off a list, so the delete word (eliminar)"
     },
     "avoid": [
       {
