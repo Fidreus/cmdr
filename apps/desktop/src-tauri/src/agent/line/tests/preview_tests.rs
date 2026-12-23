@@ -127,6 +127,29 @@ fn inspect_shows_a_row_per_find_hit_and_each_paths_status() {
     assert_eq!((shown.rows_given_to_model, shown.total), (Some(5), Some(6)));
 }
 
+/// The archive's own name leads each row, as a file's does for a matching line, so "which of these
+/// zips?" reads off the preview. The matched path is untrusted text, ❌ never a link.
+#[test]
+fn inspect_shows_a_row_per_name_match_in_an_archive() {
+    let shown = preview(ToolId::InspectFile, fixtures::inspect_with_name_matches());
+    let rows: Vec<_> = shown
+        .rows
+        .iter()
+        .map(|row| (row.name.as_str(), row.snippet.as_deref()))
+        .collect();
+    assert_eq!(
+        rows,
+        vec![
+            ("a.zip", Some("README")),
+            ("a.zip", Some("docs/README.md")),
+            ("b.zip", None),
+        ]
+    );
+    assert_eq!(shown.rows[1].path.as_deref(), Some(u("/a.zip").as_str()));
+    assert_eq!(shown.rows[1].line, None);
+    assert_eq!((shown.rows_given_to_model, shown.total), (Some(2), Some(2)));
+}
+
 #[test]
 fn photo_tools_show_their_recognized_text_and_not_indexed_paths() {
     let hits = preview(ToolId::SearchPhotos, fixtures::search_photos(40, false));

@@ -127,7 +127,8 @@ the model saw rows it didn't.
   `mountPath`, absent for a phone), suggestion groups' display names, a group's ops (`snippet` = the new name), a
   `multi_rename` dry run's rows (`name` = the old name, `snippet` = the new one).
 - `inspect_file`: one row per file, or one per `find` hit (`line` + `snippet`; a PDF hit's `line` counts within its
-  page, so it's dropped). A path that didn't read carries `status` (`missing`, `noVolumeAtPath`, `unreadable`,
+  page, so it's dropped). An archive's name match is a hit too: the archive's name and link, with the entry's path as the
+  `snippet`, so "which of these zips?" reads off the rows, and a path the archive's maker wrote is never a link. A path that didn't read carries `status` (`missing`, `noVolumeAtPath`, `unreadable`,
   `unreachable`, `unsupportedVolume`, `protected`); a folder is `kind: folder`. A location miss has no list, so no rows.
 - No rows for tools with no list (`app_state`, `folder_importance`, `operations_*`, memory, propose, quiet,
   `connect_volume`). An

@@ -185,7 +185,9 @@ pub(super) fn hand_rows(tool: &ToolId, content: &Value) -> Arm<Vec<ToolPreviewRo
     })
 }
 
-/// `inspect_file`: one row per file, or one per `find` hit, carrying the per-path status.
+/// `inspect_file`: one row per file, or one per `find` hit (a matching line, or an entry's name
+/// in an archive), carrying the per-path status. A matched entry's path is only ever the snippet:
+/// whoever made the archive wrote it, so it's text to read, ❌ never a place to go.
 fn inspect_rows(content: &Value) -> Vec<ToolPreviewRow> {
     let mut rows = Vec::new();
     for file in items(content, "files") {
@@ -220,28 +222,36 @@ fn inspect_rows(content: &Value) -> Vec<ToolPreviewRow> {
             status,
             ..row(name)
         };
-        let hits = file
-            .get("content")
-            .and_then(|content| content.get("find"))
-            .and_then(|find| find.get("lines"))
-            .and_then(Value::as_array);
-        match hits {
-            Some(hits) if !hits.is_empty() => {
-                for hit in hits.iter().take(PREVIEW_ROWS - rows.len()) {
-                    rows.push(ToolPreviewRow {
-                        // A PDF hit's `line` counts within its page, and a spreadsheet's is a row,
-                        // so neither is a line number.
-                        line: if hit.get("page").is_some() || hit.get("sheet").is_some() {
-                            None
-                        } else {
-                            count_u32(hit.get("line"))
-                        },
-                        snippet: hit.get("text").and_then(Value::as_str).map(bounded),
-                        ..base.clone()
-                    });
-                }
-            }
-            _ => rows.push(base),
+        let hits = |section: &str, list: &str| {
+            file.get("content")
+                .and_then(|content| content.get(section))
+                .and_then(|section| section.get(list))
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .take(PREVIEW_ROWS - rows.len())
+        };
+        let lines = hits("find", "lines").map(|hit| ToolPreviewRow {
+            // A PDF hit's `line` counts within its page, and a spreadsheet's is a row,
+            // so neither is a line number.
+            line: if hit.get("page").is_some() || hit.get("sheet").is_some() {
+                None
+            } else {
+                count_u32(hit.get("line"))
+            },
+            snippet: hit.get("text").and_then(Value::as_str).map(bounded),
+            ..base.clone()
+        });
+        let names = hits("nameMatches", "entries").map(|hit| ToolPreviewRow {
+            snippet: hit.get("path").and_then(Value::as_str).map(bounded),
+            ..base.clone()
+        });
+        // A row has one of the two at most.
+        let found: Vec<ToolPreviewRow> = lines.chain(names).collect();
+        if found.is_empty() {
+            rows.push(base);
+        } else {
+            rows.extend(found);
         }
     }
     rows

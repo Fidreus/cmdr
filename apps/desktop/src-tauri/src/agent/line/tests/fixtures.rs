@@ -10,7 +10,8 @@ use crate::location::Location;
 use crate::tools::connect::{ConnectAnswer, ConnectOutcome};
 use crate::tools::read::importance::{ImportantFoldersResult, RankedFolderOut};
 use crate::tools::read::inspect::{
-    Content, FileRow, FindHits, FindLine, InspectResult, InspectRow, InspectedFile, TextContent,
+    ArchiveContent, ArchiveEntries, Content, EntryFacts, EntryPage, FileRow, FindHits, FindLine, InspectResult,
+    InspectRow, InspectedFile, NameMatch, NameMatches, TextContent,
 };
 use crate::tools::read::pane_listing::{PaneListingEntry, PaneListingResult, PaneListingScope};
 
@@ -125,6 +126,55 @@ pub(super) fn inspect_with_find() -> Value {
         truncated: true,
         unanswered: vec![u("/slow.txt")],
         nearby: Some(Vec::new()),
+    })
+}
+
+/// Two archives searched by entry name: the first holds two matches, the second none.
+pub(super) fn inspect_with_name_matches() -> Value {
+    let archive = |paths: &[&str]| {
+        Content::Archive(ArchiveContent {
+            format: "zip".into(),
+            inner: String::new(),
+            entries: ArchiveEntries::Matching {
+                name_matches: NameMatches {
+                    page: EntryPage {
+                        entries: paths
+                            .iter()
+                            .map(|path| NameMatch {
+                                path: (*path).into(),
+                                facts: EntryFacts {
+                                    is_dir: false,
+                                    size: Some(5),
+                                    size_human: Some("5 B".into()),
+                                    modified: None,
+                                    modified_human: None,
+                                    encrypted: false,
+                                    name_cut: false,
+                                },
+                            })
+                            .collect(),
+                        total: paths.len(),
+                        returned: paths.len(),
+                        offset: 0,
+                        truncated: false,
+                    },
+                    scan_incomplete: false,
+                },
+            },
+            has_encrypted_entries: false,
+            photo_dates: None,
+        })
+    };
+    to_json(&InspectResult::Ok {
+        files: vec![
+            inspected(&u("/a.zip"), archive(&["README", "docs/README.md"])),
+            inspected(&u("/b.zip"), archive(&[])),
+        ],
+        total: 2,
+        returned: 2,
+        truncated: false,
+        unanswered: Vec::new(),
+        nearby: None,
     })
 }
 
