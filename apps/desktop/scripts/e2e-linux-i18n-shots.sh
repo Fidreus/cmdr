@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # The translator screenshots of the Linux app: `scripts/i18n-capture.ts`, the Mac capture's own
 # orchestrator, in a container on the binary `e2e-linux.sh` built. Sourced by `e2e-linux.sh`, never
-# run on its own; it expects the caller's IMAGE_NAME, DOCKER_DIR, REPO_ROOT, the volume names,
+# run on its own; it expects the caller's BASE_IMAGE, DOCKER_DIR, REPO_ROOT, the volume names,
 # DOCKER_TAURI_BINARY, and log_info. No fixture stacks: no surface dials a server.
 #
 # The container IS the clean machine, so each flag keeps something of the host, or of chance, out of
@@ -14,8 +14,8 @@
 
 photograph_for_translators() {
     local SHOTS_IMAGE_NAME="cmdr-e2e-i18n-shots"
-    docker build -t "$SHOTS_IMAGE_NAME" --build-arg BASE_IMAGE="$IMAGE_NAME" \
-        -f "$DOCKER_DIR/Dockerfile.i18n-shots" "$DOCKER_DIR"
+    docker build -t "$SHOTS_IMAGE_NAME" --target i18n-shots --build-arg BASE_IMAGE="$BASE_IMAGE" \
+        -f "$DOCKER_DIR/Dockerfile" "$DOCKER_DIR"
     log_info "Photographing the app for translators..."
     docker run --rm \
         --hostname cmdr \

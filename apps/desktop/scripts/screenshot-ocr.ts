@@ -130,7 +130,7 @@ export function tesseractLines(stdout: string): string[] {
 }
 
 /**
- * Tesseract, in the Linux capture's container (`test/e2e-linux/docker/Dockerfile.i18n-shots`).
+ * Tesseract, in the Linux capture's container (`test/e2e-linux/docker/Dockerfile`, target `i18n-shots`).
  * `--psm 11` (sparse text) because a UI is scattered labels, not a page: the default layout
  * analysis drops lone buttons and joins neighboring panes into one line. `--dpi 192` is what the
  * container's 2x scale renders at.

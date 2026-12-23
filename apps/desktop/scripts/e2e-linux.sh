@@ -406,7 +406,7 @@ if $BASE_ONLY; then
     exit 0
 fi
 
-docker build -t "$IMAGE_NAME" --build-arg BASE_IMAGE="$BASE_IMAGE" \
+docker build -t "$IMAGE_NAME" --target test --build-arg BASE_IMAGE="$BASE_IMAGE" \
     -f "$DOCKER_DIR/Dockerfile" "$DOCKER_DIR"
 
 if $BUILD_ONLY; then

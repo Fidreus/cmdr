@@ -30,8 +30,9 @@ instead of the suite: the Mac capture's own orchestrator, which finds its Linux 
 the pictures into the store and write the couplings. What the pictures are for, and which ones stay:
 `src/lib/intl/messages/DETAILS.md` § "Another system's pictures".
 
-- **An image of its own**, `docker/Dockerfile.i18n-shots`, over the test image: GNOME's interface font, color emoji, and
-  Tesseract. ❌ Not in `Dockerfile.base`: another default font would move every layout the specs measure.
+- **An image of its own**, the `i18n-shots` target in `docker/Dockerfile`, over the test image: GNOME's interface font,
+  color emoji, and Tesseract. ❌ Not in `Dockerfile.base`: another default font would move every layout the specs
+  measure.
 - **The container is the clean machine**, and `scripts/e2e-linux-i18n-shots.sh` says what each flag keeps out: a fixed
   host name, no USB devices of the host's, UTC, GNOME, a 2x display, and `CMDR_E2E_STEADY_FIXTURES=1` (the file tree at
   one path, with one date).
@@ -80,8 +81,8 @@ Files:
 - `../../scripts/e2e-linux-fixtures.sh`: the fixture stacks, sourced by `e2e-linux.sh`: one lease model for SMB, SFTP,
   and WebDAV, the published-port probes, and the `--network` and env args the E2E container gets.
 - `docker/Dockerfile.base`: Ubuntu 26.04 system layer (Tauri prereqs, Xvfb, Rust, Node, patchelf).
-- `docker/Dockerfile`: thin final layer (`FROM cmdr-e2e-base:<hash>` + entrypoint).
-- `docker/Dockerfile.i18n-shots`: the translator capture's layer over that (fonts, OCR).
+- `docker/Dockerfile`: thin final layers over `cmdr-e2e-base:<hash>`: `test` (the entrypoint) and, over that,
+  `i18n-shots` (the translator capture's fonts and OCR).
 - `docker/entrypoint.sh`: Xvfb/dbus/GVFS/VNC setup for headless GUI.
 
 ## Build caching
