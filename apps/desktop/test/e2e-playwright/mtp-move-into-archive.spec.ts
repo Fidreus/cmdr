@@ -35,6 +35,26 @@ const DOCUMENTS = path.join(MTP_FIXTURE_ROOT, 'internal', 'Documents')
 
 installMtpSpecSetup()
 
+/** Compresses the phone's `Documents` with "Move into the archive" ticked, up to the question
+ *  about the originals. Answers the zip it made. */
+async function packDocumentsAndGetAsked(tauriPage: PageLike): Promise<string> {
+  await ensureAppReady(tauriPage)
+  await mcpOpenMtpStorageRoot('left', INTERNAL_STORAGE)
+  await mcpAwaitItem('left', 'Documents')
+  expect(await moveCursorToFile(tauriPage, 'Documents')).toBe(true)
+  await dispatchMenuCommand(tauriPage, 'file.compress')
+  await tauriPage.waitForSelector(`${TRANSFER_DIALOG} .compress-move`, waitBudget(5000))
+  expect(
+    await pointerClick(tauriPage, `document.querySelector('${TRANSFER_DIALOG} .compress-move input[type="checkbox"]')`),
+  ).toBe('clicked')
+  await tauriPage.click(`${TRANSFER_DIALOG} .btn-primary`)
+  await tauriPage.waitForSelector(DELETE_DIALOG, waitBudget(20000))
+  const right = path.join(getFixtureRoot(), 'right')
+  const zips = fs.readdirSync(right).filter((name) => name.endsWith('.zip'))
+  expect(zips).toEqual(['Documents.zip'])
+  return path.join(right, 'Documents.zip')
+}
+
 /** Tells the virtual phone its files changed under it (its watcher is paused in these specs). */
 async function syncPhone(tauriPage: PageLike): Promise<void> {
   await tauriPage.evaluate(`window.__TAURI_INTERNALS__.invoke('rescan_virtual_mtp')`)
@@ -50,25 +70,9 @@ test.describe('Move into the archive from a phone', () => {
     for (const file of [report, notes]) fs.utimesSync(file, anHourAgo, anHourAgo)
     await syncPhone(tauriPage)
 
-    await ensureAppReady(tauriPage)
-    await mcpOpenMtpStorageRoot('left', INTERNAL_STORAGE)
-    await mcpAwaitItem('left', 'Documents')
-    expect(await moveCursorToFile(tauriPage, 'Documents')).toBe(true)
-    await dispatchMenuCommand(tauriPage, 'file.compress')
-    await tauriPage.waitForSelector(`${TRANSFER_DIALOG} .compress-move`, waitBudget(5000))
-    expect(
-      await pointerClick(
-        tauriPage,
-        `document.querySelector('${TRANSFER_DIALOG} .compress-move input[type="checkbox"]')`,
-      ),
-    ).toBe('clicked')
-    await tauriPage.click(`${TRANSFER_DIALOG} .btn-primary`)
-
+    await packDocumentsAndGetAsked(tauriPage)
     // The archive is done, and Cmdr asks. Meanwhile an app on the phone saves over one file
     // (at the same length) and adds another.
-    await tauriPage.waitForSelector(DELETE_DIALOG, waitBudget(20000))
-    const zips = fs.readdirSync(path.join(getFixtureRoot(), 'right')).filter((name) => name.endsWith('.zip'))
-    expect(zips).toEqual(['Documents.zip'])
     const saved = fs.readFileSync(report, 'utf8').toUpperCase()
     fs.writeFileSync(report, saved)
     fs.writeFileSync(added, 'new')
@@ -82,6 +86,27 @@ test.describe('Move into the archive from a phone', () => {
     )
     expect(fs.readFileSync(report, 'utf8')).toBe(saved)
     expect(fs.readFileSync(added, 'utf8')).toBe('new')
+
+    await waitForTransferUiToSettle(tauriPage)
+    await dismissAllToasts(tauriPage)
+  })
+
+  test('a yes keeps every original when the archive went while Cmdr asked', async ({ tauriPage }) => {
+    const report = path.join(DOCUMENTS, 'report.txt')
+    const anHourAgo = new Date(Date.now() - 3_600_000)
+    fs.utimesSync(report, anHourAgo, anHourAgo)
+    await syncPhone(tauriPage)
+    const before = fs.readdirSync(DOCUMENTS).sort()
+
+    const archive = await packDocumentsAndGetAsked(tauriPage)
+    fs.rmSync(archive)
+    await clickButtonByText(tauriPage, `${DELETE_DIALOG} button`, 'Delete', waitBudget(10000))
+
+    await expectAndDismissToast(
+      tauriPage,
+      'The originals stayed where they were: Cmdr couldn’t confirm the archive is safely on the disk.',
+    )
+    expect(fs.readdirSync(DOCUMENTS).sort()).toEqual(before)
 
     await waitForTransferUiToSettle(tauriPage)
     await dismissAllToasts(tauriPage)

@@ -70,7 +70,7 @@ pub(crate) struct OriginalsGone {
     pub bytes: u64,
 }
 
-/// [`finalize_op`] for a delete that may keep what it was asked to take (a compress's
+/// [`super::finalize_op`] for a delete that may keep what it was asked to take (a compress's
 /// originals that changed since): the history sums a finished operation up by its item
 /// count, so that's what went, ❌ never the plan, or it'd say files still there were deleted.
 pub(crate) fn finalize_op_counting(
