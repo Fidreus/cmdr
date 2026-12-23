@@ -248,13 +248,13 @@ first commit (CI, 2026-09-06). A directory's inode is what the rename modifies, 
 
 **What the recursive watch costs, and what pays it back.** It also delivers `objects/`, `hooks/`, `COMMIT_EDITMSG`,
 `MERGE_MSG`, `*.lock`, and the per-ref reflogs, none of which moves a pane. `watcher::is_repo_state_path` is the
-allowlist that drops them before anything opens the repository: a path counts when it is one of the seven state files
-(`HEAD`, `ORIG_HEAD`, `MERGE_HEAD`, `FETCH_HEAD`, `packed-refs`, `index`, and `config`, which names each branch's
-upstream) or `logs/HEAD`, or sits under `refs/` or `worktrees/`, and never when it ends in `.lock`. Dropping the lock
-half of git's write dance costs no report, because the rename's TARGET (`HEAD`) rides in the same event and answers
-`true`. `watcher_tests::only_the_paths_a_snapshot_reads_are_worth_a_recompute` pins the whole table. On Linux the
-recursive watch is one inotify watch per gitdir DIRECTORY (`objects/` fans out to at most 256, plus any `modules/` or
-`lfs/` trees), the price of one code path for both platforms.
+allowlist that drops them before anything opens the repository: a path counts when it is one of the eight state files
+(`HEAD`, `ORIG_HEAD`, `MERGE_HEAD`, `FETCH_HEAD`, `packed-refs`, `index`, `config`, which names each branch's upstream,
+and `config.worktree`, a worktree's own settings) or `logs/HEAD`, or sits under `refs/` or `worktrees/`, and never when
+it ends in `.lock`. Dropping the lock half of git's write dance costs no report, because the rename's TARGET (`HEAD`)
+rides in the same event and answers `true`. `watcher_tests::only_the_paths_a_snapshot_reads_are_worth_a_recompute` pins
+the whole table. On Linux the recursive watch is one inotify watch per gitdir DIRECTORY (`objects/` fans out to at most
+256, plus any `modules/` or `lfs/` trees), the price of one code path for both platforms.
 
 ❗ **A READ is dropped by KIND, and that is what keeps the watcher off its own tail.** Linux inotify asks for `IN_OPEN`
 (`notify` 8.2 sets it in `add_single_watch`), so every file a recompute OPENS — `HEAD`, `index`, `packed-refs`, a
@@ -628,8 +628,9 @@ shown and 0.9 ms hidden (p50, release build, Linux VM, 2026-12-23).
   form would take the mark off every file inside an untracked folder.
 - **Read from disk beside each walk**, wherever git keeps settings: system, user, repo, and worktree config, with their
   includes (`untracked_tests.rs` holds each place against `git status` itself). The cached handle's config is of when
-  the repo was opened, and a person turns this on while the slow pane is open. ~0.15 ms. A repo's `config` change drops
-  the cached status through the watcher; a change in `~/.gitconfig`, which nobody watches, shows at the next walk.
+  the repo was opened, and a person turns this on while the slow pane is open. ~0.15 ms. A repo's `config` or
+  `config.worktree` change drops the cached status through the watcher; a change in `~/.gitconfig`, which nobody
+  watches, shows at the next walk.
 - **❌ Never trust gix's `Platform::untracked_files` alone**: `Repository::status` applies the setting the handle was
   opened with, and after `no` there's no folder walk left for a later call to set (gix 0.91).
   `untracked::looking_for_untracked` puts one in place first.
