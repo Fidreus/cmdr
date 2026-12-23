@@ -627,6 +627,7 @@ export {
   takeStateRecoveries,
   takeUnsavedLists,
 } from './state-recovery'
+export { onRefusedProxyQueued, takeRefusedProxy } from './refused-proxy'
 export type {
   BulkRenameCheckProgress,
   BulkRenameError,

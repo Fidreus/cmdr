@@ -4160,6 +4160,8 @@ export type MessageKey =
   | 'main.quit.operationsHeading'
   | 'main.quit.quitNow'
   | 'main.quit.title'
+  | 'main.refusedProxy.systemSettings'
+  | 'main.refusedProxy.variable'
   | 'main.revealActivation.body'
   | 'main.revealActivation.openSettings'
   | 'main.revealActivation.title'
