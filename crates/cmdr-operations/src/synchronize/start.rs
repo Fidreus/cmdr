@@ -26,7 +26,8 @@ use super::super::transfer::volume::{PathRole, failed_path_text, share_one_names
 use super::super::twin_names::shared_names;
 use super::super::types::{HomeFolderAction, ReadOnlySide, RollbackSupport, WriteOperationError, WriteOperationType};
 use super::parts::{PartKind, Parts};
-use super::run::{CopyBatch, CopyItem, DeleteItem, DeleteVia, Plan, drive};
+use super::plan::{CopyBatch, CopyItem, DeleteItem, DeleteVia, Plan};
+use super::run::drive;
 use super::{SyncDeleteHow, SyncRun, SyncSide, SyncStarted, SyncStep, root_of, volume_id_of};
 
 impl crate::Operations {

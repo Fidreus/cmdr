@@ -2978,10 +2978,10 @@ reached it; a caller that binds the native engines adds the gate there first.
 
 ## Synchronize
 
-`synchronize.rs` + `synchronize/` (`start.rs`, `run.rs`, `parts.rs`, `part_sink.rs`, `retry.rs`). One managed operation
-(`WriteOperationType::Sync`) that carries out a reviewed plan of copies and deletes between a left and a right root on
-any two volumes. The plan is the app's (`cmdr-sync`, mapped onto `SyncStep`s); the engine's half adds order, a per-item
-re-check, and one queue row, progress stream, pause, and cancel. It writes nothing itself.
+`synchronize.rs` + `synchronize/` (`start.rs`, `plan.rs`, `run.rs`, `parts.rs`, `part_sink.rs`, `retry.rs`). One managed
+operation (`WriteOperationType::Sync`) that carries out a reviewed plan of copies and deletes between a left and a right
+root on any two volumes. The plan is the app's (`cmdr-sync`, mapped onto `SyncStep`s); the engine's half adds order, a
+per-item re-check, and one queue row, progress stream, pause, and cancel. It writes nothing itself.
 
 **Decision: every item goes through the driver its kind already has.** **Why**: each driver already holds the hard parts
 (per-file streaming, cancel and pause inside a file, conflict handling, the temp+rename overwrite, the volume delete's

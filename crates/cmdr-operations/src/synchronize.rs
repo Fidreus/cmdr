@@ -31,6 +31,7 @@ use super::types::SpaceShortfall;
 
 mod part_sink;
 mod parts;
+mod plan;
 mod retry;
 mod run;
 mod start;
