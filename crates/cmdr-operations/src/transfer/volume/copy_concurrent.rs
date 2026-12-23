@@ -535,6 +535,7 @@ impl UnsettledSource {
             journal::record_volume_transfer_source(
                 ctx.state.scope(),
                 src_vol,
+                ctx.source_volume.namer(),
                 &self.source_path,
                 dst_vol,
                 &self.dest_path,
@@ -642,6 +643,7 @@ impl Settlements {
             journal::record_volume_transfer_source(
                 ctx.state.scope(),
                 src_vol,
+                ctx.source_volume.namer(),
                 &done_source,
                 dst_vol,
                 &recorded_path,
@@ -718,6 +720,7 @@ impl Settlements {
                 journal::record_volume_transfer_source(
                     ctx.state.scope(),
                     src_vol,
+                    ctx.source_volume.namer(),
                     &done_source,
                     dst_vol,
                     &failed_dest,
