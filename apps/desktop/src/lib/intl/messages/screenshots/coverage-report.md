@@ -36,7 +36,7 @@ Coverage is PARTIAL by design. Uncoupled keys are expected, not bugs.
 | crashReporter   |     12 |             12 |         0 |         0 |      0 |    24 |  100% |
 | downloads       |      7 |              6 |         2 |        21 |      0 |    36 |   42% |
 | errorReporter   |     12 |              0 |         4 |        43 |      0 |    59 |   27% |
-| errors          |    234 |            570 |         0 |         0 |      0 |   804 |  100% |
+| errors          |    233 |            571 |         0 |         0 |      0 |   804 |  100% |
 | feedback        |      8 |              6 |         0 |         2 |      0 |    16 |   88% |
 | fileExplorer    |    188 |             71 |        11 |       435 |      0 |   705 |   38% |
 | fileOperations  |    182 |            135 |        10 |       182 |      0 |   509 |   64% |
