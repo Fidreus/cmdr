@@ -216,6 +216,8 @@ catalog keys.
   (`progress-readout.ts::shownFraction`): one big file landing early leaves 99.8% of the bytes done with most of the
   files to come, and rounding that to a full bar reads as finished or stuck. The corner chip measures through the same
   function. The dialog's done view passes `finished`, which lifts the cap: a skipped file can stay uncounted for good.
+  Work that outgrew the scan's count (`outgrewTotals`) holds at 99% too: its totals are raised to what's done, so they
+  match while more may come, and a full bar would contradict the "Found more than first counted" beside it.
 - **A size estimate shows the bytes WRITTEN, and says it's an estimate.** A transfer holding a file whose length shows
   only at its end (a single `.gz`) carries `sizeEstimate` on its progress: the bar and the time left then run on the
   compressed bytes read (`bytesDone` / `bytesTotal`), and the size cell shows `sizeEstimate.bytesWritten` against its

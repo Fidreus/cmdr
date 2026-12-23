@@ -86,6 +86,10 @@ describe('pickChipOperation', () => {
     // No bytes to move: the file count, one short of a thousand.
     expect(measured({ bytesDone: 0, bytesTotal: 0, filesDone: 999, filesTotal: 1000 })).toEqual([0.99, 99])
     expect(measured({ bytesDone: 1000, bytesTotal: 1000, filesDone: 13, filesTotal: 13 })).toEqual([1, 100])
+    // The work outgrew the scan's count, so its totals were raised to what's done: how much is left is unknown.
+    expect(measured({ bytesDone: 1000, bytesTotal: 1000, filesDone: 13, filesTotal: 13, outgrewTotals: true })).toEqual(
+      [0.99, 99],
+    )
   })
 
   it('falls back to the file count when the operation moves no bytes', () => {

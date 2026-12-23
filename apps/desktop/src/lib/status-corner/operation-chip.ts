@@ -50,7 +50,8 @@ export interface ChipOperation {
  * same-volume move renames server-side, so `bytesTotal` is 0 and a bytes bar
  * would sit at zero for the whole operation. The file count is what's actually
  * progressing there. With neither, the bar sits empty rather than dividing by
- * zero. Like the readout's bars, it stops at 99% while bytes or files are left.
+ * zero. Like the readout's bars, it stops at 99% while bytes or files are left,
+ * or once the work outgrew the scan's count.
  */
 function barFraction(progress: OperationRow['progress']): number {
   if (!progress) return 0

@@ -263,11 +263,13 @@ describe('TransferProgressReadout', () => {
   })
 
   // ERR-BGEKC: the work outgrew the scan's count. The backend raised the totals to
-  // what's done, so the bars sit full; the line says why, where "0s left" was.
-  it('says it found more than first counted once the work outgrows the count', () => {
+  // what's done, so nothing measures what's left: the bars hold at 99% (#2237), and the
+  // line says why, where "0s left" was.
+  it('says it found more than first counted once the work outgrows the count, short of 100%', () => {
     render({ bytesDone: 200, bytesTotal: 200, filesDone: 4, filesTotal: 4, outgrewTotals: true })
     expect(texts('.time')).toEqual(['Found more than first counted'])
     expect(texts('.left')).toEqual([''])
+    expect(texts('.percent')).toEqual(['(99%)', '(99%)'])
   })
 
   it('a stall still outranks outgrowing the count', () => {

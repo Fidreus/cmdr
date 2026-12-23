@@ -131,14 +131,19 @@ export function progressCountKind(kind: OpKind, phase: WriteOperationPhase | nul
 /** What a bar tops out at while work is left. The Dock and taskbar bar holds the same line (`shell_progress/aggregate.rs`). */
 const UNFINISHED_FRACTION_CAP = 0.99
 
-/** Whether every byte and every file counted is done. An axis with no total has nothing to wait for. */
+/**
+ * Whether every byte and every file counted is done. An axis with no total has nothing to wait for.
+ * Never once the work outgrew the scan's count: the backend then raises the totals to what's done,
+ * so they match while nobody knows how much is left.
+ */
 export function isAllWorkDone(work: {
   bytesDone: number
   bytesTotal: number
   filesDone: number
   filesTotal: number
+  outgrewTotals?: boolean
 }): boolean {
-  return work.bytesDone >= work.bytesTotal && work.filesDone >= work.filesTotal
+  return !work.outgrewTotals && work.bytesDone >= work.bytesTotal && work.filesDone >= work.filesTotal
 }
 
 /**

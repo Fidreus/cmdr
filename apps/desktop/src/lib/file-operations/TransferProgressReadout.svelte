@@ -64,7 +64,8 @@
         waitLine?: TransferWaitLine | null
         /** The backend's `outgrewTotals`: the work outgrew the scan's count, so
          *  the totals were raised to what's done and there's no countdown. The
-         *  line says so in the countdown's place; a stall and a wait outrank it. */
+         *  bars hold at 99%, and the line says so in the countdown's place; a stall
+         *  and a wait outrank it. */
         outgrewTotals?: boolean
         /** The backend's `sizeEstimate`: set when a file's length is unknown,
          *  so the size shown is the bytes written while the bar runs on
@@ -100,8 +101,8 @@
 
     const hasBytesRow = $derived(bytesTotal > 0)
     /** Each bar's fill, which its percentage rounds from, so the two can't disagree. Both
-     *  stop at 99% while bytes OR files are left (`shownFraction`). */
-    const allDone = $derived(finished || isAllWorkDone({ bytesDone, bytesTotal, filesDone, filesTotal }))
+     *  stop at 99% while bytes OR files are left, or the count was outgrown (`shownFraction`). */
+    const allDone = $derived(finished || isAllWorkDone({ bytesDone, bytesTotal, filesDone, filesTotal, outgrewTotals }))
     const byteFraction = $derived(shownFraction({ done: bytesDone, total: bytesTotal, allDone }))
     const fileFraction = $derived(shownFraction({ done: filesDone, total: filesTotal, allDone }))
 
