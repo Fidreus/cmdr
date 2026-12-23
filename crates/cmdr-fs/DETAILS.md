@@ -73,7 +73,8 @@ the next section.
   `lenient.rs` (typed arithmetic on a row spelling), `listed_folder.rs` (`ListedFolder`), `shape.rs` (root shapes and
   the compared components), `platform/` (the `OsStr` and `PathBuf` crossing per OS), `app_text.rs` (the two readings of
   app text every layer shares: `parse`, and `of_native`, an OS answer as app text; the app re-exports both, and the
-  Tauri-free agent tools read through them). § "App paths".
+  Tauri-free agent tools read through them), `mount_text.rs` (the crossing for a mount point the OS reports as text:
+  `os_mount_path` and its way back, `mount_text_of`; host-only). § "App paths".
 - `disk.rs`: `std::fs`'s calls for a native path the app holds, opening exactly the item it spells. § "Names Win32
   rewrites". ❗ On Windows a link to a folder (a folder symlink, a junction) is a folder to `DeleteFileW`, so `std`'s
   `remove_file` refuses it as access denied, and `disk`'s takes it through `RemoveDirectoryW`, as the link
