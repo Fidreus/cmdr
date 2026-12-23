@@ -47,7 +47,7 @@ fn volume_root_of(dir: &AppTestDir) -> String {
 }
 
 /// The real USB stick check of 2026-12-09: a file open in another program refused the eject, and
-/// nobody was named. The whole scan, through the kernel and the Restart Manager, inside the budget
+/// nobody was named. The whole scan, through the handle table and the Restart Manager, inside the budget
 /// a person waits.
 #[tokio::test]
 #[expect(
@@ -142,7 +142,7 @@ fn a_program_running_from_the_drive_holds_it() {
 #[test]
 fn the_type_of_a_program_picks_whether_someone_can_close_it() {
     let words = |app_type, name| {
-        let what = restart_manager::classify(app_type, name);
+        let what = restart_manager::classify(app_type, name, false);
         (what.kind, what.name)
     };
     let named = |name: &str| Some(name.to_owned());
@@ -150,7 +150,7 @@ fn the_type_of_a_program_picks_whether_someone_can_close_it() {
     assert_eq!(
         words(RmExplorer, "Windows Explorer"),
         (HolderKind::Unclassified, None),
-        "Explorer watches again after a refusal, so ❌ never above the real holder"
+        "Explorer lets go when Windows asks, so ❌ never above the real holder"
     );
     assert_eq!(
         words(RmConsole, "Windows PowerShell"),
@@ -163,12 +163,23 @@ fn the_type_of_a_program_picks_whether_someone_can_close_it() {
     );
     assert_eq!(
         words(RmService, "Windows Search"),
-        (HolderKind::Unclassified, named("Windows Search"))
+        (HolderKind::Unclassified, None),
+        "one process can host several services, and nothing says which has the file open"
     );
-    assert_eq!(words(RmCritical, "csrss.exe"), (HolderKind::System, None));
     assert_eq!(
         words(RmUnknownApp, "Some helper"),
         (HolderKind::Unclassified, None),
         "the sentence says 'a process called', so it's the process's own name"
     );
+}
+
+/// `RmCritical` also covers a program the person's account may not shut down, like an editor run as
+/// administrator. Waiting never frees that one, so it's ❌ never worded as Windows.
+#[test]
+fn only_a_process_windows_calls_critical_reads_as_windows() {
+    let critical = restart_manager::classify(RmCritical, "csrss.exe", true);
+    assert_eq!((critical.kind, critical.name), (HolderKind::System, None));
+
+    let elevated = restart_manager::classify(RmCritical, "Windows PowerShell", false);
+    assert_eq!((elevated.kind, elevated.name), (HolderKind::Unclassified, None));
 }

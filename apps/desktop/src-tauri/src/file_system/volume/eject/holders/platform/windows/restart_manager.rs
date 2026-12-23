@@ -7,9 +7,11 @@ use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use windows_sys::Win32::Foundation::{ERROR_MORE_DATA, ERROR_SUCCESS, FILETIME, HANDLE};
 use windows_sys::Win32::System::RestartManager::{
     CCH_RM_SESSION_KEY, RM_APP_TYPE, RM_PROCESS_INFO, RM_UNIQUE_PROCESS, RmConsole, RmCritical, RmEndSession,
-    RmGetList, RmMainWindow, RmOtherWindow, RmRegisterResources, RmService, RmStartSession,
+    RmGetList, RmMainWindow, RmOtherWindow, RmRegisterResources, RmStartSession,
 };
-use windows_sys::Win32::System::Threading::{GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+use windows_sys::Win32::System::Threading::{
+    GetProcessTimes, IsProcessCritical, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+};
 
 use super::super::super::HolderKind;
 use super::super::super::facts::Classified;
@@ -48,10 +50,11 @@ impl Drop for Session {
 /// What the Restart Manager says about each of `pids` it knows. One it can't describe (it ended, or
 /// Cmdr may not open it) is left out.
 pub(super) fn describe(pids: &[u32]) -> Result<Vec<(u32, Classified)>, u32> {
-    let processes: Vec<RM_UNIQUE_PROCESS> = pids.iter().filter_map(|&pid| unique_process(pid)).collect();
-    if processes.is_empty() {
+    let asked: Vec<Asked> = pids.iter().filter_map(|&pid| ask_about(pid)).collect();
+    if asked.is_empty() {
         return Ok(Vec::new());
     }
+    let processes: Vec<RM_UNIQUE_PROCESS> = asked.iter().map(|asked| asked.process).collect();
     let session = Session::start()?;
     let count = u32::try_from(processes.len()).unwrap_or(u32::MAX);
     // SAFETY: `processes` is a live array of `count` entries; no files and no services, so both
@@ -71,15 +74,17 @@ pub(super) fn describe(pids: &[u32]) -> Result<Vec<(u32, Classified)>, u32> {
         return Err(registered);
     }
     let rows = affected(&session, processes.len())?;
-    let mut described: Vec<(u32, Classified)> = Vec::new();
-    for row in &rows {
-        let pid = row.Process.dwProcessId;
-        // One `svchost.exe` answers a row per service it hosts: the first one names it.
-        if pids.contains(&pid) && !described.iter().any(|(seen, _)| *seen == pid) {
-            described.push((pid, classify(row.ApplicationType, &from_wide(&row.strAppName))));
-        }
-    }
-    Ok(described)
+    Ok(asked
+        .iter()
+        .filter_map(|asked| {
+            // One `svchost.exe` answers a row per service it hosts, all of one type.
+            let row = rows
+                .iter()
+                .find(|row| row.Process.dwProcessId == asked.process.dwProcessId)?;
+            let what = classify(row.ApplicationType, &from_wide(&row.strAppName), asked.is_critical);
+            Some((asked.process.dwProcessId, what))
+        })
+        .collect())
 }
 
 /// The session's list, given more room for as long as Windows asks for it.
@@ -104,9 +109,17 @@ fn affected(session: &Session, expected: usize) -> Result<Vec<RM_PROCESS_INFO>, 
     Err(ERROR_MORE_DATA)
 }
 
-/// `pid` with its start time, which is how the Restart Manager tells it from a later process that
-/// took the same pid.
-fn unique_process(pid: u32) -> Option<RM_UNIQUE_PROCESS> {
+/// A process the Restart Manager is asked about.
+struct Asked {
+    /// The pid with its start time, which is how the Restart Manager tells it from a later process
+    /// that took the same pid.
+    process: RM_UNIQUE_PROCESS,
+    /// Whether Windows stops without it. `false` when Windows wouldn't say.
+    is_critical: bool,
+}
+
+/// What asking about `pid` takes, `None` when it ended or Cmdr may not open it.
+fn ask_about(pid: u32) -> Option<Asked> {
     // SAFETY: plain call; a null handle (failure) is checked.
     let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
     if process.is_null() {
@@ -126,30 +139,42 @@ fn unique_process(pid: u32) -> Option<RM_UNIQUE_PROCESS> {
             &mut user,
         )
     };
-    (read != 0).then_some(RM_UNIQUE_PROCESS {
-        dwProcessId: pid,
-        ProcessStartTime: started,
+    if read == 0 {
+        return None;
+    }
+    let mut critical = 0;
+    // SAFETY: a live handle with the access the call asks for, and a valid out pointer.
+    let answered = unsafe { IsProcessCritical(process.as_raw_handle() as HANDLE, &mut critical) };
+    Some(Asked {
+        process: RM_UNIQUE_PROCESS {
+            dwProcessId: pid,
+            ProcessStartTime: started,
+        },
+        is_critical: answered != 0 && critical != 0,
     })
 }
 
 /// What a row means to the refusal's sentence.
 ///
 /// - A program with a window is an app to close; a console program a tool.
-/// - ❗ File Explorer is `Unclassified` under `explorer.exe`: showing a folder of the drive, it lets
-///   go when Windows asks and watches again the moment the eject is refused, so it's on the list of
-///   a refusal it didn't cause and must ❌ never outrank the program that did.
-/// - A critical process is Windows itself.
-/// - ❗ A service is `Unclassified` under its own name ("Windows Search"): nobody can close it like
-///   an app, and calling it Windows would be a guess, since any vendor can install one.
-/// - A background process with no window (`RmUnknownApp`) is `Unclassified` under its executable's
-///   name, which is what the "a process called …" sentence promises.
-pub(super) fn classify(app_type: RM_APP_TYPE, app_name: &str) -> Classified {
+/// - ❗ File Explorer is `Unclassified` under `explorer.exe`: a window showing the drive lets go when
+///   Windows asks (with only that open, `FSCTL_LOCK_VOLUME` succeeds at once: Windows 10 22H2, an
+///   exFAT VHD, 2026-12-23), so it's rarely what refused, and must ❌ never outrank the program that did.
+/// - A process Windows itself calls critical is Windows. ❗ `RmCritical` alone ❌ isn't that: it also
+///   covers "the current user may not have permission to shut down the process" (learn.microsoft.com
+///   `RM_APP_TYPE`, read 2026-12-23), so an editor run as administrator would read "Windows is still
+///   using something there. Wait a minute", which never helps. Without `is_critical` it's
+///   `Unclassified` under its executable's name.
+/// - ❗ A service and a background process with no window (`RmUnknownApp`) are `Unclassified` under
+///   their executable's name, which is what the "a process called …" sentence promises. ❌ Not a
+///   service's own name: one `svchost.exe` can host several, and nothing says which has the file
+///   open. ❌ Nor Windows: any vendor can install a service.
+pub(super) fn classify(app_type: RM_APP_TYPE, app_name: &str, is_critical: bool) -> Classified {
     #[expect(non_upper_case_globals, reason = "the Restart Manager's own constant names")]
     let (kind, takes_name) = match app_type {
         RmMainWindow | RmOtherWindow => (HolderKind::App, true),
         RmConsole => (HolderKind::Tool, true),
-        RmCritical => (HolderKind::System, false),
-        RmService => (HolderKind::Unclassified, true),
+        RmCritical if is_critical => (HolderKind::System, false),
         _ => (HolderKind::Unclassified, false),
     };
     Classified {
