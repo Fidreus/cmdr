@@ -19,6 +19,7 @@ fn encrypted(level: Option<i64>) -> CompressSettings {
             encrypt_filenames: false,
         }),
         remember_originals_on: None,
+        ..CompressSettings::default()
     }
 }
 

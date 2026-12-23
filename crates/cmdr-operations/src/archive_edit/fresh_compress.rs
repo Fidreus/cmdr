@@ -33,7 +33,7 @@ use super::fresh_pipeline::{ProducerRuns, continue_unless, operation_cancelled, 
 use super::fresh_plan::{FreshPlan, PlanProgress, PlannedEntry, plan_sources, validate_aliases};
 use super::fresh_publish::{Published, Target, publish_stage};
 use super::fresh_rows::CompressRows;
-use super::fresh_validate::{ExpectedIndex, check_entry_names, validate_stage};
+use super::fresh_validate::{ExpectedIndex, check_entry_names, check_readable_size, validate_stage};
 use super::outage_wait::{Next, StepError, wait_out};
 use super::routing::archive_and_inner;
 use cmdr_fs::volume::{
@@ -360,6 +360,8 @@ async fn run(
         &report_walk,
     )
     .await?;
+    // The size first: names would be checked again on the smaller selection anyway.
+    check_readable_size(&plan, settings.format, settings.read_limits).map_err(EditError::Op)?;
     check_entry_names(&plan).map_err(EditError::Op)?;
     // Before the packing, so a big list drains to the journal while the bytes stream. A
     // compress that replaces an archive is never undone, so its originals serve nobody.
