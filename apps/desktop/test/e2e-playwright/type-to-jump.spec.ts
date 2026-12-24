@@ -41,6 +41,26 @@ test.beforeEach(() => {
 })
 
 /**
+ * Waits out a quick find that carried on after its results landed, then closes the toast saying how it went.
+ *
+ * The `beforeEach` has rebuilt the folder a moment ago, so a quick machine searches it before the index has caught up.
+ * The search then reads the folder itself, and its toast stays: rightly, but the leak guard fails a test over it. Usually
+ * the index answers the whole search and there's no toast at all.
+ */
+async function settleQuickFind(tauriPage: PageLike): Promise<void> {
+  await expect
+    .poll(
+      async () =>
+        tauriPage.evaluate<string>(`[...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' ')`),
+      {
+        timeout: waitBudget(10000),
+      },
+    )
+    .not.toContain('Still searching')
+  await dismissAllToasts(tauriPage)
+}
+
+/**
  * Types a sequence of characters into the focused pane. Dispatches DOM
  * `KeyboardEvent`s on `document.activeElement` (matching the production
  * keyboard handler's listening site). Each char goes through the same code
@@ -194,6 +214,7 @@ test.describe('Type-to-jump', () => {
     )
     expect(landed).toBe(true)
     expect(await tauriPage.isVisible(INDICATOR)).toBe(false)
+    await settleQuickFind(tauriPage)
   })
 
   test('quick find carries the quick filter pattern too, since Filter is the default typing mode', async ({
@@ -217,8 +238,8 @@ test.describe('Type-to-jump', () => {
     expect(landed).toBe(true)
     // The results pane isn't the folder the pattern filtered, so its badge must not follow.
     expect(await tauriPage.isVisible(INDICATOR)).toBe(false)
-    // The first typed filter of a profile shows a one-time hint that stays until closed.
-    await dismissAllToasts(tauriPage)
+    // The first typed filter of a profile also shows a one-time hint that stays until closed.
+    await settleQuickFind(tauriPage)
   })
 
   test('switching pane clears the previous pane indicator', async ({ tauriPage }) => {
