@@ -9,9 +9,10 @@ this shares: `../DETAILS.md`.
   local disk, so the native engines run; files, folders, and links; every clash policy and every answer to a Stop, one
   by one or for all; a copy beside itself; a cancel, with or without rollback, at a chosen moment; another program
   saving over a file; and an undo of any earlier transfer through `undo_operations`, History's path.
-- **The staged move** (`move_op/cross_fs.rs`) runs too, though there's one disk: a selection that holds a link leading
-  nowhere takes it (`validation.rs::shares_filesystem` follows the link and finds no device). A move between two real
-  disks isn't covered.
+- **The staged move** (`move_op/cross_fs.rs`) runs too, though there's one disk: the harness puts a picked link that
+  leads nowhere on another one (`OperationsBuilder::items_on_another_disk`, set in `run.rs`), so a selection that holds
+  one takes that route. ❗ By itself no move on one disk does (`validation.rs::shares_filesystem`). A move between two
+  real disks isn't covered.
 - **Not covered yet**: batch renames, trash, delete, compress, a crash, a fault at a syscall, pause, a scan preview
   handed to the start, an agent's answers, an interrupted undo, and names that differ by case or Unicode form alone.
 

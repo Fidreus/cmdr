@@ -7,7 +7,10 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use super::super::snapshot::{Node, Snapshot};
 use super::plan::rename_pick::may_be_a_rename_pick;
 use super::*;
-use crate::types::{RecoveredOriginal, StagedLeftovers, WriteOperationError, WriteOperationType};
+use crate::types::{
+    RecoveredOriginal, SkipReasonCount, StagedLeftovers, TopLevelSkipped, WriteOperationError, WriteOperationType,
+};
+use cmdr_operation_log::types::SkipReason;
 
 const A: &str = "test_side_a";
 const B: &str = "test_side_b";
@@ -403,6 +406,124 @@ fn clause_4_lets_a_picked_item_a_clash_kept_move_on_by_itself() {
     });
 }
 
+/// Two items picked together on A, sent up a level: the folder `sel`, whose `x.txt` merges onto the
+/// other one, and that `x.txt`.
+fn picked_beside(is_move: bool, policy: ConflictResolution, answer: ConflictResolution) -> (Snapshot, StepAct) {
+    let before = snapshot(&[
+        (A, "/sel", Node::Dir),
+        (A, "/sel/sel", Node::Dir),
+        (A, "/sel/sel/x.txt", file(b"inner")),
+        (A, "/sel/x.txt", file(b"outer")),
+    ]);
+    let StepAct::Transfer(asked) = transfer(is_move, policy) else {
+        unreachable!("a transfer")
+    };
+    let act = StepAct::Transfer(Transfer {
+        sources: vec!["/sel/sel".to_owned(), "/sel/x.txt".to_owned()],
+        dest_volume: A.to_owned(),
+        dest_folder: "/".to_owned(),
+        answer,
+        ..asked
+    });
+    (before, act)
+}
+
+/// A finished transfer that left `spared` out because another picked item stood there.
+fn left_out_for_a_pick(operation_type: WriteOperationType, skipped: usize, spared: usize) -> WriteCompleteEvent {
+    WriteCompleteEvent {
+        files_skipped: skipped,
+        top_level_skipped: Some(TopLevelSkipped { files: 0, folders: 1 }),
+        skip_reasons: vec![SkipReasonCount {
+            reason: SkipReason::AlsoPicked,
+            count: spared,
+        }],
+        ..complete(operation_type)
+    }
+}
+
+/// #2454: an item that would replace another picked one is left out, whatever the policy, and
+/// that's no missing delivery as long as the event says so.
+#[test]
+fn clause_4_takes_an_item_left_out_for_another_picked_one_when_the_event_says_so() {
+    use ConflictResolution::{Overwrite, Rename, Skip, Stop};
+    let copied = [
+        (A, "/sel", Node::Dir),
+        (A, "/sel/sel", Node::Dir),
+        (A, "/sel/sel/x.txt", file(b"inner")),
+        (A, "/sel/x.txt", file(b"outer")),
+        (A, "/x.txt", file(b"outer")),
+    ];
+    // The picked file moved on after it held its place, and the other one stayed where it was.
+    let moved: Vec<_> = copied
+        .iter()
+        .filter(|(_, path, _)| *path != "/sel/x.txt")
+        .cloned()
+        .collect();
+    // A Stop answered Rename may not have been asked, too.
+    for (policy, answer) in [(Overwrite, Skip), (Stop, Overwrite), (Stop, Rename)] {
+        for (is_move, kind, after) in [
+            (false, WriteOperationType::Copy, snapshot(&copied)),
+            (true, WriteOperationType::Move, snapshot(&moved)),
+        ] {
+            let (before, act) = picked_beside(is_move, policy, answer);
+            let told = left_out_for_a_pick(kind, 1, 1);
+            judge(&before, &after, &act, Outcome::Complete(&told));
+            for untold in [left_out_for_a_pick(kind, 1, 0), left_out_for_a_pick(kind, 0, 1)] {
+                trips(DELIVERY_MISSING, || {
+                    judge(&before, &after, &act, Outcome::Complete(&untold));
+                });
+            }
+        }
+    }
+}
+
+/// The rule covers picked items alone: a file nobody picked is replaced as the person said, whatever
+/// the event says about it.
+#[test]
+fn clause_4_wants_an_overwrite_of_a_file_nobody_picked() {
+    let before = with(start(), &[(B, "/dest/one.txt", file(b"b001|old"))]);
+    let told = left_out_for_a_pick(WriteOperationType::Copy, 1, 1);
+    trips(DELIVERY_MISSING, || {
+        judge(
+            &before,
+            &before,
+            &transfer(false, ConflictResolution::Overwrite),
+            Outcome::Complete(&told),
+        );
+    });
+}
+
+/// #2454: an Overwrite is no leave to replace an item picked for the same transfer.
+#[test]
+fn a_picked_item_another_one_replaced_is_a_loss() {
+    let replaced = snapshot(&[
+        (A, "/sel", Node::Dir),
+        (A, "/sel/sel", Node::Dir),
+        (A, "/sel/sel/x.txt", file(b"inner")),
+        (A, "/sel/x.txt", file(b"inner")),
+        (A, "/x.txt", file(b"inner")),
+    ]);
+    let (before, act) = picked_beside(false, ConflictResolution::Overwrite, ConflictResolution::Skip);
+    trips(COPY_CHANGED_SOURCE, || {
+        judge(
+            &before,
+            &replaced,
+            &act,
+            Outcome::Complete(&complete(WriteOperationType::Copy)),
+        );
+    });
+    let taken = snapshot(&[(A, "/sel", Node::Dir), (A, "/x.txt", file(b"inner"))]);
+    let (before, act) = picked_beside(true, ConflictResolution::Overwrite, ConflictResolution::Skip);
+    trips(MOVE_REMOVED_UNLANDED, || {
+        judge(
+            &before,
+            &taken,
+            &act,
+            Outcome::Complete(&complete(WriteOperationType::Move)),
+        );
+    });
+}
+
 #[test]
 fn clause_4_leaves_a_name_a_rename_pick_may_take_unjudged_and_judges_the_rest() {
     // `one.txt` clashes and renames; `one (1).txt` maps onto the first name
@@ -580,7 +701,7 @@ fn cancelled(outcome: CancelRollbackOutcome, skipped: u64) -> WriteCancelledEven
     rollback.outcome = outcome;
     if skipped > 0 {
         rollback.skips = vec![cmdr_operation_log::rollback::SkipBreakdown {
-            reason: cmdr_operation_log::types::SkipReason::Drift,
+            reason: SkipReason::Drift,
             count: skipped,
             example_name: "one.txt".to_owned(),
         }];

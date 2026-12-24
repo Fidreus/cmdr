@@ -15,6 +15,7 @@ use super::snapshot::{NameClass, Node, Snapshot, head, is_at_or_under, name_clas
 use crate::types::{
     CancelRollbackOutcome, ConflictResolution, WriteCancelledEvent, WriteCompleteEvent, WriteErrorEvent,
 };
+use cmdr_operation_log::types::SkipReason;
 use landing::same;
 use plan::{Fate, Plan, plan};
 
@@ -490,6 +491,8 @@ fn assert_deliveries(
     let out_of_archive = transfer.rewrites.is_some() && !into_archive;
     let mut left_on_source: Vec<&str> = Vec::new();
     let mut skipped: Vec<&str> = Vec::new();
+    // Left out because another picked item stood there, which the event has to say.
+    let mut spared: Vec<&str> = Vec::new();
     // An archive route's skips are the folder's it keeps whole. And a move inside
     // one server doesn't count what a merged folder keeps
     // (`move_same.rs`, which breaks no skip down either).
@@ -519,8 +522,18 @@ fn assert_deliveries(
                 })
             }
         };
+        // The engine never lets it replace a picked item (#2454). A Stop asks nobody there, so its
+        // answer may not have been given; a blanket Rename or Skip has nothing to spare.
+        let left_out = !delivered
+            && kept
+            && !matches!(transfer.policy, ConflictResolution::Rename | ConflictResolution::Skip)
+            && matches!(planned.fate, Fate::Overwrite | Fate::Rename)
+            && plan::meets_a_picked_item(transfer, planned.source, &planned.mapped);
+        if left_out {
+            spared.push(planned.source);
+        }
         assert!(
-            delivered,
+            delivered || left_out,
             "{DELIVERY_MISSING}: {} ({}) should be {:?} at {volume}:{}, which holds {}\n  after:{}",
             planned.source,
             head(planned.bytes),
@@ -542,7 +555,11 @@ fn assert_deliveries(
         let stays = after.get(&transfer.source_volume, planned.source).and_then(Node::bytes) == Some(planned.bytes)
             && !taken_again();
         // Skipped, and the person has to hear of it: the destination's own bytes stand there.
-        if tells_every_skip && planned.fate == Fate::Skip && stays && at != Some(planned.bytes) {
+        if tells_every_skip
+            && (planned.fate == Fate::Skip || (left_out && !transfer.is_move))
+            && stays
+            && at != Some(planned.bytes)
+        {
             skipped.push(planned.source);
         }
         if transfer.is_move && planned.fate != Fate::Skip && stays {
@@ -559,6 +576,17 @@ fn assert_deliveries(
             }
         }
     }
+    let told_spared: usize = event
+        .skip_reasons
+        .iter()
+        .filter(|told| told.reason == SkipReason::AlsoPicked)
+        .map(|told| told.count)
+        .sum();
+    assert!(
+        spared.len() <= told_spared,
+        "{DELIVERY_MISSING}: {spared:?} gave way to other picked items, and the event says so of {told_spared}\n  after:{}",
+        scene(after, ctx)
+    );
     // Two archive routes keep every source and say why on the event
     // (`archive_edit/DETAILS.md`): a move out whose destination couldn't
     // confirm its writes durable ("a refusal deletes nothing, and a clean

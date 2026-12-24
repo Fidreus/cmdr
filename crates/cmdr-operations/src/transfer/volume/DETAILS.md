@@ -274,8 +274,9 @@ file→file clash the policy overwrites (`Stop` reads the answer; `OverwriteSmal
 an unknown date skipping, as `conflict.rs::reduce_volume_conditional_resolution` does); a delete's targets and
 everything under them; a touch's old bytes. A cross-type clash is authorized only when a person answered a Stop prompt
 with a plain Overwrite: a blanket policy never crosses types (it skips), nor do "all smaller" and "all older", answered
-at that very prompt or not (`conflict.rs::resolution_for_clash`), and an answered Overwrite sets the dest aside and
-drops it when the operation ends (`displaced_destination.rs`), which is the consent the root rule asks for.
+at that very prompt or not (`conflict.rs::resolution_for_clash`). What was picked for the same transfer is never
+authorized, by either (#2454). An answered Overwrite sets the dest aside and drops it when the operation ends
+(`displaced_destination.rs`), which is the consent the root rule asks for.
 
 **A landing is a place, ❌ never "the bytes are somewhere"** (`landing.rs::may_land`): a program copies a file and then
 loses it, and the copy would answer for it. A picked entry may land at its own place under the destination folder, each
@@ -321,15 +322,16 @@ The clauses, narrowest first so a fault trips the clause that names it before th
 5. **"approved delivery missing"** (4), on `write-complete` only: each predicted source file is where its policy puts it
    (no clash: its bytes at the mapped name; Overwrite: the same; Skip: the dest's bytes kept; Rename: the dest's kept
    and the source's at a new ` (N)` of its name). A kept dest that a move inside one volume picked too may move on by
-   itself, if it landed where it was headed and its old place is free or holds the item that clashed. Every picked
-   folder is there, an empty one too; an item copied beside itself is there whole under one new name; and a clash
-   between a file and a folder ended as the person chose, whole on both sides (`landing.rs::assert_whole_items_landed`).
-   What stayed (a completed move's files, and each file the policy skipped) is no more than `files_skipped`,
-   `locked_kept`, and `appeared_during_move` report. A move inside one server is let off the skips: it doesn't count
-   what a merged folder keeps. Two archive routes keep sources and say so: a move into an archive that skipped anything
-   keeps every source, and a move out whose destination couldn't confirm its writes durable keeps them all
-   (`durability_unconfirmed`); out of an archive, a source with a skip under it stays whole, so it counts once
-   (`archive_edit/DETAILS.md`, move out).
+   itself, if it landed where it was headed and its old place is free or holds the item that clashed. An item that would
+   replace another picked one may be left out instead, whatever the policy (#2454, `plan.rs::meets_a_picked_item`), as
+   long as the event counts it under `SkipReason::AlsoPicked`. Every picked folder is there, an empty one too; an item
+   copied beside itself is there whole under one new name; and a clash between a file and a folder ended as the person
+   chose, whole on both sides (`landing.rs::assert_whole_items_landed`). What stayed (a completed move's files, and each
+   file the policy skipped) is no more than `files_skipped`, `locked_kept`, and `appeared_during_move` report. A move
+   inside one server is let off the skips: it doesn't count what a merged folder keeps. Two archive routes keep sources
+   and say so: a move into an archive that skipped anything keeps every source, and a move out whose destination
+   couldn't confirm its writes durable keeps them all (`durability_unconfirmed`); out of an archive, a source with a
+   skip under it stays whole, so it counts once (`archive_edit/DETAILS.md`, move out).
 6. **"a move changed a folder it was to leave"** (10), however the move ended: a picked folder that meets a same-named
    folder on a move that skips folder merges (`Transfer::skips_folder_merges`, an agent's move inside one volume) keeps
    every entry it held. Its files get no delivery to judge, and its twin at the destination is dest-only, so clause 2

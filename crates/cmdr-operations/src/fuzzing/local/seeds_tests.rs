@@ -43,8 +43,8 @@ fn linked(steps: Vec<Step>) -> Program {
     on(Layout::Mirrored, 2, true, steps)
 }
 
-/// `/right/x.txt` is a link that leads nowhere, which a move takes for another drive's
-/// (`validation.rs::shares_filesystem`): it stages a copy, then removes the sources.
+/// `/right/x.txt` is a link that leads nowhere, which the harness puts on another disk
+/// (`run.rs`): a move of it stages a copy, then removes the sources.
 fn led_nowhere(steps: Vec<Step>) -> Program {
     on(Layout::Deep, 4, true, steps)
 }
@@ -236,6 +236,20 @@ seeds! {
             transfer(Copy, (B, ALBUM, 0), (A, 2), Skip),
             transfer(Move, (A, 3, 0b10), (A, ROOT), Skip),
         ]) => ["completed", "completed"];
+    // #2454: `/left/album` holds another `album`, whose files would land on the picked ones.
+    a_copy_leaves_out_what_would_replace_another_picked_file:
+        twins(vec![
+            transfer(Copy, (B, ALBUM, 0), (A, 2), Skip),
+            transfer(Copy, (A, 3, 0b10), (A, ROOT), Overwrite),
+        ]) => ["completed", "completed"];
+    a_move_leaves_out_what_would_replace_another_picked_file:
+        twins(vec![
+            transfer(Copy, (B, ALBUM, 0), (A, 2), Skip),
+            transfer(Move, (A, 3, 0b10), (A, ROOT), Overwrite),
+        ]) => ["completed", "completed"];
+    // As the hunt shrunk it: "Overwrite all smaller", answered at a question nobody gets asked.
+    a_copy_asks_nothing_where_another_picked_file_waits:
+        Program::from_hex("032dbe10601f020019021532001818000b00") => ["completed", "completed", "completed"];
     an_overwrite_cannot_be_undone:
         twins(vec![transfer(Copy, (A, NOTES, 0), (B, ROOT), Overwrite), undo(0)]) => ["completed", "undo refused"];
 }

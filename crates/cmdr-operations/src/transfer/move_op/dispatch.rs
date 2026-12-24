@@ -123,6 +123,11 @@ pub(crate) fn move_gathered(
             .iter()
             .all(|source| shares_filesystem(&source.entry, destination_meta, destination))
     });
+    #[cfg(test)]
+    let same_fs = same_fs
+        && !sources
+            .iter()
+            .any(|source| state.scope().host().is_on_another_disk(&source.entry.path));
     clock.lap("folders that might merge into themselves, and the same-filesystem check");
 
     if same_fs {

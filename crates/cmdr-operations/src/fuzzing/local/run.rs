@@ -228,6 +228,8 @@ async fn run(program: &Program, patience: Duration) -> Ran {
     let engine = Operations::builder(volumes, Arc::new(RecordingEngineEvents::default()))
         .own_writes(Arc::clone(&fence) as Arc<dyn crate::host::OwnWrites>)
         .volume_host(host)
+        // What sends a program's move through staging: a picked link that leads nowhere.
+        .items_on_another_disk(|path| cmdr_fs::disk::metadata(path).is_err())
         .operation_log(journal.log().clone())
         .build();
     let rig = Rig {

@@ -4,8 +4,8 @@
       "property": "replay:local_sequences",
       "why": "keep both lands on the name that was taken instead of a fresh one, so it replaces the person's file",
       "file": "crates/cmdr-operations/src/conflict.rs",
-      "find": "let unique_path = find_unique_name(dest_path, host);",
-      "replace": "let unique_path = dest_path.to_path_buf(); let _ = (host, find_unique_name);",
+      "find": "let unique_path = find_unique_name(dest_path, state.scope().host());",
+      "replace": "let unique_path = dest_path.to_path_buf(); let _ = find_unique_name;",
       "input": "a_move_cancelled_while_keeping_both_loses_neither",
       "expect": "user bytes lost"
     },
@@ -121,8 +121,8 @@
       "property": "replay:local_sequences",
       "why": "keep both reserves a name twice and fills only one, so an empty `(1)` file nobody asked for stays",
       "file": "crates/cmdr-operations/src/conflict.rs",
-      "find": "let unique_path = find_unique_name(dest_path, host);",
-      "replace": "let _ = find_unique_name(dest_path, host); let unique_path = find_unique_name(dest_path, host);",
+      "find": "let unique_path = find_unique_name(dest_path, state.scope().host());",
+      "replace": "let _ = find_unique_name(dest_path, state.scope().host()); let unique_path = find_unique_name(dest_path, state.scope().host());",
       "input": "a_copy_keeps_both_past_a_number_that_is_taken",
       "expect": "something landed that nobody asked for"
     },
@@ -169,6 +169,33 @@
       "find": "ConflictResolution::Overwrite if answered_here => ConflictResolution::Overwrite,",
       "replace": "ConflictResolution::Overwrite | ConflictResolution::OverwriteSmaller if answered_here => ConflictResolution::Overwrite,",
       "input": "a_file_never_replaces_a_folder_by_its_size",
+      "expect": "approved delivery missing"
+    },
+    {
+      "property": "replay:local_sequences",
+      "why": "an Overwrite replaces a file the person picked for the same copy, which was still waiting for its turn",
+      "file": "crates/cmdr-operations/src/conflict.rs",
+      "find": "} else if may_replace(resolution) && state.picked.holds(dest_path, source) {",
+      "replace": "} else if may_replace(resolution) && state.picked.holds(dest_path, source) && false {",
+      "input": "a_copy_leaves_out_what_would_replace_another_picked_file",
+      "expect": "a copy changed its source"
+    },
+    {
+      "property": "replay:local_sequences",
+      "why": "an Overwrite replaces a file the person picked for the same move, so nothing of it is left to carry",
+      "file": "crates/cmdr-operations/src/conflict.rs",
+      "find": "} else if may_replace(resolution) && state.picked.holds(dest_path, source) {",
+      "replace": "} else if may_replace(resolution) && state.picked.holds(dest_path, source) && false {",
+      "input": "a_move_leaves_out_what_would_replace_another_picked_file",
+      "expect": "a move removed a source that didn't land"
+    },
+    {
+      "property": "replay:local_sequences",
+      "why": "an item left out for another picked one is counted without its reason, so the notice says it was already there",
+      "file": "crates/cmdr-operations/src/conflict.rs",
+      "find": "state.skip_counts.note(Some(SkipReason::AlsoPicked), 1);",
+      "replace": "state.skip_counts.note(Some(SkipReason::AlsoPicked), 0);",
+      "input": "a_copy_leaves_out_what_would_replace_another_picked_file",
       "expect": "approved delivery missing"
     }
   ]

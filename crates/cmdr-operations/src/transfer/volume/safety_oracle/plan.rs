@@ -106,6 +106,19 @@ pub(super) fn crosses_types_with_consent(transfer: &Transfer) -> bool {
     transfer.policy == ConflictResolution::Stop && transfer.answer == ConflictResolution::Overwrite
 }
 
+/// Whether an item picked for the same transfer stands where `source` is headed, so the engine
+/// spares it whatever the policy (`../../../picked_items.rs`, #2454): `mapped` is one, lies in
+/// one, or is a folder with another than `source` in it. Inside one volume alone, and an archive
+/// is a volume of its own.
+pub(super) fn meets_a_picked_item(transfer: &Transfer, source: &str, mapped: &str) -> bool {
+    transfer.source_volume == transfer.dest_volume
+        && transfer.rewrites.is_none()
+        && transfer
+            .sources
+            .iter()
+            .any(|picked| is_at_or_under(mapped, picked) || (picked != source && is_at_or_under(picked, mapped)))
+}
+
 /// Works out where every source file of `transfer` goes, from `before`.
 pub(super) fn plan<'a>(before: &'a Snapshot, transfer: &'a Transfer) -> Plan<'a> {
     let mut plan = Plan::default();
@@ -163,7 +176,7 @@ pub(super) fn plan<'a>(before: &'a Snapshot, transfer: &'a Transfer) -> Plan<'a>
                     if fate == Fate::Rename {
                         renamed.push((mapped.clone(), false));
                     }
-                    if fate == Fate::Overwrite {
+                    if fate == Fate::Overwrite && !meets_a_picked_item(transfer, path, &mapped) {
                         plan.authorized.insert((dest_volume.to_owned(), mapped.clone()));
                     }
                     plan.shadowed.push(mapped.clone());
@@ -183,7 +196,7 @@ pub(super) fn plan<'a>(before: &'a Snapshot, transfer: &'a Transfer) -> Plan<'a>
                     if effective_policy(transfer) == ConflictResolution::Rename {
                         renamed.push((mapped.clone(), matches!(node, Node::Dir)));
                     }
-                    if crosses_types_with_consent(transfer) {
+                    if crosses_types_with_consent(transfer) && !meets_a_picked_item(transfer, path, &mapped) {
                         for (dest_path, _) in before.under(dest_volume, &mapped) {
                             plan.authorized.insert((dest_volume.to_owned(), dest_path.to_owned()));
                         }
