@@ -24,6 +24,7 @@ import type { VolumeInfo } from '../../types'
 import type { VolumeChangePayload } from '../types'
 import { isLiveSession } from '../../navigation/connection-state'
 import { placeMoveCount } from '../navigate/place-moves.svelte'
+import { listedOsVolumeHolding } from '../volume/volume-holding'
 
 const log = getAppLogger('servers')
 
@@ -113,7 +114,9 @@ export function createPlaceConnect(deps: PlaceConnectDeps): PlaceConnect {
         deps.enter({
           volumeId,
           volumePath: info.path,
-          targetPath: rebaseOnRoot(entered, root, info.path),
+          // A folder below another root of this same share (a Windows share's UNC root, a second macOS
+          // mount) is the same folder on the row's root, whatever root the pane held.
+          targetPath: listedOsVolumeHolding(entered, [info])?.path ?? rebaseOnRoot(entered, root, info.path),
         })
       }
     }

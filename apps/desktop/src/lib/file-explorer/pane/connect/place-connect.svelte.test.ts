@@ -525,6 +525,26 @@ describe('createPlaceConnect: a saved SMB share', () => {
   })
 
   /**
+   * A pane opened at `\\server\share\docs` before the share had a drive letter holds that path as its
+   * root (no row named one yet). It keeps its folder once the letter's row arrives, where it used to
+   * land at the top of the share (#1905, seen on Windows 10).
+   */
+  it('keeps the folder of a pane on the share’s UNC root when a drive letter starts serving it', () => {
+    shareInfo = {
+      ...savedShare,
+      path: 'Z:/',
+      aliasRoots: ['//testnas.local/testshare/'],
+      category: 'network',
+      connectionState: 'direct',
+    }
+    volumePath = '//testnas.local/testshare/docs'
+    currentPath = volumePath
+    enteredPath = volumePath
+    const enter = create()
+    expect(enter).toHaveBeenCalledWith({ volumeId: savedShare.id, volumePath: 'Z:/', targetPath: 'Z:/docs' })
+  })
+
+  /**
    * ❗ A dial that answers "already live" lands where the share IS live, ❌ never the
    * saved row's remembered path: a mount that finished after a Cancel never updated
    * that row, and Try again landed on it and read "Not connected yet" (final QA).

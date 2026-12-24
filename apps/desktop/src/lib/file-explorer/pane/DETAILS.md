@@ -949,9 +949,10 @@ no session behind it, so every listing on it would refuse until something dials.
 - **A live share is followed to its mount path.** Whenever a live SMB row's `path` isn't the root the pane holds, the
   pane enters it again there, keeping the folder inside (`rebaseOnRoot`). The live row's path is `statfs`'s; a pane
   whose volume and root disagree listed 11480's share under the path 11482's held, where a write would reach the wrong
-  server. A `followed` guard stops a refresh that lands before the pane's root catches up from entering twice.
-  `cancelled` clears the view and says nothing. `reconnecting` KEEPS the spinner: the backoff loop owns it, and
-  `smb-view-state`'s own `RemoteConnectState` takes over once the row reaches `disconnected`.
+  server. A `followed` guard stops a refresh that lands before the pane's root catches up from entering twice. The pane
+  keeps its folder, a folder spelled at another root of the share (`aliasRoots`: a pane on `//server/share/docs` when
+  `Z:` arrives) included. `cancelled` clears the view and says nothing. `reconnecting` KEEPS the spinner: the backoff
+  loop owns it, and `smb-view-state`'s own `RemoteConnectState` takes over once the row reaches `disconnected`.
 - The listing still runs underneath and fails, setting `listingError`. That branch sits BEHIND this one in the chain, so
   it never shows, and the reload on connect clears it.
 
