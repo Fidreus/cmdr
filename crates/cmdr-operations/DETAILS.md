@@ -3216,7 +3216,9 @@ What counts as leading nowhere, and the reason the end of the run gives:
   copies, and answered by the drive: a link holding that text is made beside the entry on a tracked temp, followed, and
   removed (`leads_nowhere_from`). That temp is recorded on a state of the question's own that names the volume, ❌ never
   on the run's, which writes to two: nothing would clear a link the drive kept, or a crash left. "Somewhere" is all it
-  checks: a full path that names another file on the server replaces.
+  checks: a full path that names another file on the server replaces. ❗ For a link in an archive or a snapshot this is
+  the only question that counts: it leads nowhere from in there, and opening it only shows that it's an entry
+  (`src/synchronize/archive_mirror_tests.rs`).
 - **Nobody can say**: `UnverifiablePrecondition`, for a target that won't open and whose place the volume can't name. A
   target nobody may read is there, so its link replaces.
 
