@@ -2,6 +2,7 @@
 //! mounted: `crate::mounted_walk`, with what a loop costs a delete. The local walker
 //! asks the same in `../scan_walker.rs`.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use cmdr_fs::app_path::AppPath;
@@ -11,9 +12,17 @@ use cmdr_fs::volume::{Volume, VolumeError};
 
 use super::super::state::WriteOperationState;
 use super::super::types::WriteOperationError;
-use super::walker::link_leads_back;
 use crate::mounted_walk;
 use crate::transfer::volume::{PathRole, failed_path_text, map_volume_error};
+
+/// The refusal for `link`, which leads back up its own path on a mount that calls it a folder.
+pub(super) fn link_leads_back(link: &Path) -> WriteOperationError {
+    let leads_to = cmdr_fs::dir_read::hidden_loops::leads_back_to(link);
+    WriteOperationError::LinkLeadsBack {
+        path: crate::wire_paths::engine_text(link),
+        leads_to: crate::wire_paths::engine_text(leads_to.or(link.parent()).unwrap_or(link)),
+    }
+}
 
 /// Where the walk stands in the selected folder at `path`. `None` where listings show their
 /// links (a local disk, a backend with no local path): nothing below needs asking.

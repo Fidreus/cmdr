@@ -495,6 +495,28 @@ impl FolderRemoval {
     }
 }
 
+/// Takes down the folder at `aside`, set aside by an operation that's done with it, and leaves
+/// what a link below it leads to.
+///
+/// # Errors
+///
+/// What the disk or the server answered, or why Cmdr can't tell: the folder stays then.
+#[cfg(not(target_family = "wasm"))]
+pub(crate) fn remove_folder_set_aside(state: &Arc<WriteOperationState>, aside: &Path) -> std::io::Result<()> {
+    FolderRemoval::of(state, aside)
+        .map_err(|refusal| std::io::Error::other(format!("{refusal:?}")))
+        .and_then(|removal| removal.remove(aside))
+}
+
+/// The browser's build has no mounted shares.
+#[cfg(target_family = "wasm")]
+pub(crate) fn remove_folder_set_aside(
+    _state: &Arc<WriteOperationState>,
+    aside: &std::path::Path,
+) -> std::io::Result<()> {
+    cmdr_fs::dir_read::remove_dir_all(aside)
+}
+
 impl crate::Operations {
     /// Whether the folders among `paths` may be links to other folders nobody can see, for a
     /// dialog to say before it asks its question. Connects to the share directly where that's

@@ -17,6 +17,7 @@ use super::super::types::{
 
 use super::completed::emit_deleted;
 use super::folder_stayed::{folder_stayed, is_not_empty};
+use super::volume_loops::link_leads_back;
 
 // ============================================================================
 // Delete implementation
@@ -71,15 +72,6 @@ fn remove_one_leaf(
         Err(error) => Err::<(), _>(error).with_path(path)?,
     }
     Ok(())
-}
-
-/// The refusal for `link`, which leads back up its own path on a mount that calls it a folder.
-pub(super) fn link_leads_back(link: &Path) -> WriteOperationError {
-    let leads_to = cmdr_fs::dir_read::hidden_loops::leads_back_to(link);
-    WriteOperationError::LinkLeadsBack {
-        path: crate::wire_paths::engine_text(link),
-        leads_to: crate::wire_paths::engine_text(leads_to.or(link.parent()).unwrap_or(link)),
-    }
 }
 
 pub(crate) fn delete_files_with_progress_inner(

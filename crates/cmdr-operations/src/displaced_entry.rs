@@ -207,9 +207,7 @@ impl DisplacedEntry {
         let aside = self.aside.path();
         let removed = if fs::is_dir(aside) {
             // A file set aside can be a folder by now, and on a share a link to one.
-            crate::share_links::FolderRemoval::of(&self.state, aside)
-                .map_err(|refusal| std::io::Error::other(format!("{refusal:?}")))
-                .and_then(|removal| removal.remove(aside))
+            crate::share_links::remove_folder_set_aside(&self.state, aside)
         } else {
             fs::remove_file(aside)
         };

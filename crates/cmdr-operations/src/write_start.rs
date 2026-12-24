@@ -115,6 +115,9 @@ impl Operations {
             WayIn::Direct { volume_id, .. } => (volume_id, asked.clone(), asked),
         };
 
+        // Only the native engine's crossing below reads these, and the browser has none.
+        #[cfg(target_family = "wasm")]
+        let _ = typed_sources;
         // A compress's originals always take the volume route, a local disk's too: the
         // sweep that vouches for each file runs there (`delete/packed_sweep.rs`).
         #[cfg(not(target_family = "wasm"))]
