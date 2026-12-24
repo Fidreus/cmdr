@@ -9,6 +9,7 @@
 import { waitBudget } from './wait-budget.js'
 import { test, expect } from './fixtures.js'
 import {
+  dismissAllToasts,
   dismissOverlay,
   dispatchMenuCommand,
   ensureAppReady,
@@ -103,5 +104,7 @@ describeMac('Filter by tag', () => {
 
     await tauriPage.keyboard.press('Escape')
     await expectEveryFile(tauriPage)
+    // The first typed filter of a profile shows a one-time hint that stays until closed.
+    await dismissAllToasts(tauriPage)
   })
 })
