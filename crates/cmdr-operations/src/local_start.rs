@@ -20,6 +20,7 @@ use cmdr_operation_log::types::Initiator;
 use super::delete::already_gone::{self, AlreadyGoneSink};
 use super::delete::delete_files_with_progress_inner;
 use super::delete::trash::trash_files_with_progress;
+use super::ending_said::EndingSaid;
 use super::host::{OperationVolumes, SinkDecorator};
 use super::manager::{self, OperationDescriptor, OperationSummaryText};
 use super::preflight::{Preflight, read_sources, refuse_missing};
@@ -190,8 +191,9 @@ impl Operations {
                 let op_id_for_blocking = op_id.to_string();
                 let completed = Arc::new(AtomicUsize::new(0));
                 let errored = Arc::new(AtomicBool::new(false));
+                let (events_heard, ending) = EndingSaid::over(Arc::clone(&events));
                 let events_for_handler: Arc<dyn OperationEventSink> = Arc::new(CompletionTally {
-                    inner: Arc::clone(&events),
+                    inner: events_heard,
                     done: Arc::clone(&completed),
                     errored: Arc::clone(&errored),
                 });
@@ -227,7 +229,8 @@ impl Operations {
                 match result {
                     Ok(Ok(())) => {} // Handler already emitted write-complete or write-cancelled
                     Ok(Err(ref e)) if matches!(e, WriteOperationError::Cancelled { .. }) => {
-                        // Handler already emitted write-cancelled
+                        // The handler emitted write-cancelled, or stopped while it still prepared.
+                        ending.say_cancelled(op_id.as_str(), operation_type);
                     }
                     Ok(Err(_)) if errored.load(Ordering::Relaxed) => {
                         // Handler already emitted write-error (trash, copy): one per failure.

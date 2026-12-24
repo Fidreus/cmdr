@@ -11,6 +11,7 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::time::Duration;
 
+use super::super::ending_said::EndingSaid;
 use super::super::event_sinks::OperationEventSink;
 use super::super::manager::{self, OperationDescriptor};
 use super::super::share_links::WayIn;
@@ -172,6 +173,7 @@ async fn drive_volume_delete(op: DeferredDelete) {
         sources.len() as u64,
     );
 
+    let (events, ending) = EndingSaid::over(events);
     let mut originals_gone = None;
     let execution_status = run_volume_delete(
         &*events,
@@ -187,6 +189,9 @@ async fn drive_volume_delete(op: DeferredDelete) {
     match originals_gone {
         Some(gone) => journal::finalize_op_counting(state.scope(), OpKind::Delete, execution_status, gone),
         None => journal::finalize_op(state.scope(), OpKind::Delete, execution_status),
+    }
+    if matches!(execution_status, ExecutionStatus::Canceled) {
+        ending.say_cancelled(operation_id.as_str(), WriteOperationType::Delete);
     }
 
     task_guard.disarm();

@@ -355,10 +355,16 @@ it in the operation's scope (`OpScope`, `crates/cmdr-operations/src/scope.rs`) f
 - **A driver's note beats the rule, `note_not_rollbackable`** — some reasons aren't derivable from the item rows at all,
   so the DRIVER states them and `finalize` takes the note over `compute_eligibility`. Two are move-shaped:
   `directory_merge` and `staged_conflict_resolved` (see §§ "Why a directory merge isn't reversible" and "A staged write
-  records where the file will LIVE"). The third, `trash_location_unknown`, is a trash row with no in-trash location to
-  restore from (`cmdr-operations` `journal::record_trashed`; Linux's XDG trash when the layout doesn't show it). First
-  note wins, and it's op-wide, like every other eligibility input: one merged item makes the whole operation
-  unreversible.
+  records where the file will LIVE"). `trash_location_unknown` is a trash row with no in-trash location to restore from
+  (`cmdr-operations` `journal::record_trashed`; Linux's XDG trash when the layout doesn't show it). `overwrote` is noted
+  too where a FOLDER took a file's place: its rows each name a file in the folder, and none replaced anything. Only once
+  the file set aside is dropped for good (`transfer/copy/settle.rs::commit_journaling_created_dirs`,
+  `transfer/volume/displaced_destination.rs::replaced_for_good`): one put back, or kept beside the folder after a stop,
+  isn't lost. First note wins, and it's op-wide, like every other eligibility input: one merged item makes the whole
+  operation unreversible.
+- **Its own rollback, `record_own_rollback`** — a Cancel that rolls back is no operation of its own, so the driver hands
+  over what that did, and `finalize` writes it on the rows and picks the state (§ "A rollback that was part of a
+  cancel"). A note or an overwrite still wins over it, and completeness is checked after it.
 - **Completeness, `apply_completeness`** — the per-`row_role` issued-vs-written check. The `WriterJournal` accumulates
   the count of `record_item` calls it ISSUED per role; `finalize` compares them to the writer's durable counts and, on a
   shortfall, downgrades: a missing `rollback_unit` row ⇒ `not_rollbackable(journal_incomplete)` (a lossy journal must
@@ -493,6 +499,33 @@ drop and emit `write-settled`. So a frontend reading `get_operation_log_detail` 
 misses its last rows, and an EMPTY one for a quick op. The frontend side of this contract lives in
 `apps/desktop/src/lib/file-operations/settled-operations.ts`.
 
+### A rollback that was part of a cancel
+
+A cancelled copy or move that rolls back reverses its own in-memory ledger
+(`crates/cmdr-operations/src/transfer/DETAILS.md` § "What a reversal does with that identity"), and starts no inverse
+operation. It hands the journal an `OwnRollback` right before `write-cancelled` tells the person the same
+(`cmdr-operations`' `journal_own_rollback.rs`): how it ended, and each item it decided by where that had LANDED. So the
+history ends up as after a Roll back of its own: `rolled_back` and `partially_rolled_back` in the same sense, each row's
+outcome with its skip reason, "Roll back the rest" for what stayed. ❗ Without it the operation still reads as undoable
+with every row `done`, and an undo pressed days later takes back whatever a later operation put at those paths.
+
+- **It waits until `finalize`** (`capture/own_rollback.rs`). The rows of the folders the operation made are only
+  recorded after its rollback, and rows can still sit in the journal's buffer.
+- **The writer finds the rows by destination** (`writer/own_rollback.rs`), one pass over the operation's rows by
+  interned folder, and changes them through `apply_set_item_outcomes`, so the tree summary moves in the same
+  transaction. An item with no row (a merge's child) changes nothing.
+- **`rolled_back` takes two words for it**: the rollback's own, and no row still waiting for an undo. A rollback stopped
+  before it did anything leaves the operation `rollbackable`.
+- **A reason against undoing it stands** (`overwrote`, a merge): what was replaced isn't back. The rows still say what
+  became of each item.
+- **Outcomes that couldn't be written end as `journal_incomplete`**: rows that say `done` about items that are home are
+  the very thing this is for.
+- A staged move that stopped with nothing at the destination took its rows back already, so it hands over the outcome
+  alone (`transfer/move_op/cross_fs_stop.rs`).
+
+Pinned by `crates/cmdr-operations/src/own_rollback_tests.rs` (a copy and a move on the disk, a copy between volumes) and
+`src/capture/own_rollback_tests.rs`.
+
 ### Per-kind record points and granularity
 
 Each point is where the op already stats the item, so journaling is near-zero marginal cost (no new syscalls, but for
@@ -528,15 +561,20 @@ The per-kind record points:
 - **same-FS move + trash** — the **top-level** `rollback_unit` row (one rename-back / one restore reverses the whole
   subtree) at `transfer/move_op/` / `delete/trash.rs`. A move records where the item LANDED (a conflict can send it
   aside to a fresh `name (N)`), for the unit row and the search-leaf rebase alike; recording the name that was taken
-  aims the reversal at a file the operation never touched. A merge is not reversible at all — see § "Why a directory
-  merge isn't reversible". Trash also captures the OS `resultingItemURL` (the in-trash location) as the row's dest, so
-  the rollback restore knows where to move it back from. The subtree's `search_only` leaves come from the **drive
-  index**, not a filesystem walk — see § Search-leaf enumeration.
+  aims the reversal at a file the operation never touched. A moved or copied LINK's row has no size, since a volume
+  lists none for a link and the undo's recheck would read one as a change; its date and node still prove it. A merge is
+  not reversible at all — see § "Why a directory merge isn't reversible". Trash also captures the OS `resultingItemURL`
+  (the in-trash location) as the row's dest, so the rollback restore knows where to move it back from. The subtree's
+  `search_only` leaves come from the **drive index**, not a filesystem walk — see § Search-leaf enumeration.
 - **cross-FS move** — per-leaf via `copy_single_item` (it stages a copy), same as copy; the op's `kind` is `move`. The
   rows name the FINAL destination, never the staging path, and a phase-3 conflict makes the op not-rollbackable — see §
   "A staged write records where the file will LIVE". It records **created-directory rows** too, rebased through the same
   `staging_dir → destination` arithmetic phase 4's flush already uses; without them a reversal restores every file and
-  leaves the moved folder's empty skeleton at the destination.
+  leaves the moved folder's empty skeleton at the destination. **An EMPTY folder it moved is no such row**: nothing in
+  it would bring it home, so its row names where it came from, like a file's, with its landed node and no size or date
+  (`transfer/move_op/cross_fs_folders.rs`; between volumes `transfer/volume/held_sweeps.rs::record_folders`). Empty
+  means the scan found no file and no folder in it (on a volume: the copy put nothing in it), and it landed as itself:
+  one merged into a folder that stood there gets no row at all, as before.
 - **batch rename** (Ask Cmdr's reviewed plans, `rename/bulk.rs::record_bulk_rename_outcomes`) — one `rollback_unit` row
   per APPLIED row, source → destination, with the size + mtime the review preflight already fingerprinted (no new stat).
   **The mtime crosses a unit boundary here and `journal_snapshot` owns the conversion**: a local fingerprint holds
@@ -676,7 +714,9 @@ A move whose source folder collides with a folder at the destination MERGES, chi
 touched, so reversing the row (a rename-back of the whole folder) would carry them to the source and leave nothing at
 the destination. Both merging paths therefore call `journal::note_not_rollbackable(DirectoryMerge)` at the merge branch:
 `transfer/move_op/` (same-FS and the cross-FS phase-3 merge) and `transfer/volume/move_same.rs` (same-volume
-rename-merge).
+rename-merge). **A merge that stops partway notes it too**, on its way out: its one row is only written at the end, so
+the children that moved have none, and without the note an undo does nothing and says it went well. One that stops
+before it moved anything notes nothing.
 
 **The disqualifying condition is "merged", NOT "overwrote something".** A merge that overwrites nothing has the same
 single row and the same failure: pre-existing `B/A` holding a dest-only `x`, source `A/` holding only `y`, the merge
@@ -863,9 +903,9 @@ it), feeding a `partially_rolled_back` result.
 (`crates/cmdr-operations/src/reversal.rs`, and `transfer/DETAILS.md` § "What a reversal does with that identity").
 `verify_snapshot`, `SnapshotVerdict`, `SkipReason`, and `SkipTally` have one definition each: a user shouldn't meet two
 answers to "did this file change". The in-flight side reports its verdicts on the `write-cancelled` event rather than
-storing them, and adds a local-only node-id check of its own (`dev+ino`, good for the minutes a transfer runs). This
-path's node check is the row's recorded `NodeIdentity` (§ "A landed item must still be the node that landed"). ❌ Don't
-fork any of them.
+storing them (it hands them to the journal beside that, § "A rollback that was part of a cancel"), and adds a local-only
+node-id check of its own (`dev+ino`, good for the minutes a transfer runs). This path's node check is the row's recorded
+`NodeIdentity` (§ "A landed item must still be the node that landed"). ❌ Don't fork any of them.
 
 1. **Snapshot recheck** (`verify_snapshot`). The item must still match the size/mtime the journal recorded. Every
    recorded field must have a present, equal live value; a recorded field whose live counterpart is absent (an MTP/SMB
@@ -1465,7 +1505,15 @@ created-in-place override below and is the ONE per-item decision: the reversal a
   in-trash location; a same-volume undo is a `rename`, a cross-volume one goes through
   `transfer::volume::move_file_across_volumes` — the bytes land whole at the target (staged on a `.cmdr-tmp-*` and
   renamed into place) before the source side goes, so a stop mid-file leaves the source untouched and no partial behind.
-  A cross-volume restore of a DIRECTORY row is refused: those are recorded per leaf, so one is a journal-shape bug.
+  A link that no rename carries home is made there again as itself, then removed here, ❌ never followed: its bytes are
+  those of what it leads to. **A DIRECTORY row crosses volumes only for an empty folder** (`inverse.rs`,
+  `cmdr-operations`' `rollback/empty_folder.rs`; also on one volume where no rename carries it,
+  `RollbackRunner::one_rename_carries`: an object store, or two disks under `root`): made at home, then removed here,
+  each only while it's empty, ❌ never recursively. One with something in it by now stays (`DirNotEmpty`): its files
+  were somebody else's doing. Where a MOVE's folder finds a real folder at home (a file's undo just made it, or the
+  person did) and is empty itself, it goes and counts as done; anything else at home is `RestoreTargetOccupied`. A
+  rename's and a trash's folder never give way like that, nor does one a MOVE renamed on its own disk: that folder is
+  the item itself, tags and dates included, and stays (`RestoreTargetOccupied`).
 - **tag** → `RestoreTags` (write the file's prior Finder-tags value back, only while it still holds the value the write
   left, § "A tag write restores the exact prior value"). Its inverse is a `tag` op too, rows swapped.
 - **attributes** → `RestoreAttributes` (write the item's prior mode, flags, and DOS attributes back, only while it still
@@ -1517,9 +1565,12 @@ op's folder rows stay in the `seq DESC` stream instead (`sweeps_folders_last`, �
 exact prior state"), and so do a `rename`'s: each row is one hop of a whole item, and names that depend on each other
 (`a → b, b → c`, a swap's hops) are free again only in the exact reverse of the order they ran.
 
+**Deepest means where a folder stands NOW**, not where its home is: an empty folder goes home from inside the ones
+around it, and a parent tried before that would stay.
+
 ❗ **A move sweeps a folder early when it stands on a name an item goes back to** (`folder_sweep.rs`,
 `HeldFolders::in_the_way_of`). A batch of renames on a volume that copies is ONE move whose names can chain, so `b`
-going home from `c` finds the folder `a` landed as still on `b`. The topmost folder the op made at or above the item's
+going home from `c` finds the folder `a` landed as still on `b`. The topmost folder the op landed at or above the item's
 original place goes first, with everything held under it: the rows stream newest first, so its contents are through
 already. Held to the end instead, a file's old name stayed taken by an empty folder, and the undo left the rest of the
 chain under its new names. Pinned by `crates/cmdr-operations/src/rename/batch_order_tests.rs`. The sweep waits for the

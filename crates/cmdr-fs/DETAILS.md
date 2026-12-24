@@ -2959,18 +2959,18 @@ test.
   tests take turns, and one can't unmount under another. A second `acquire` on a thread that already holds one panics
   rather than waiting on itself forever.
 - **The runner (`runner.rs`).** The closed `Call` enum IS the verb list: `hdiutil create`, `attach -plist -nobrowse`,
-  and `info -plist`; `diskutil image create blank --fs APFS` (every APFS image; HFS+ and the legacy FAT shapes stay on
-  `hdiutil create`, see "Off the deprecated `hdiutil` verbs" below), `eject <whole>` and `eject force <whole>` (the
-  image's detach, `Call::Detach`), `info -plist`, `apfs addVolume … -nomount`, `partitionDisk … JHFS+ … R`,
-  `mount -mountOptions nobrowse` (optionally `-mountPoint <dir>`, a mount inside a test's own folder),
-  `image attach --mountOptions nobrowse` (the DiskImages2 path Finder takes, for `attach_stored_here`: an image on
-  another image's volume, served by a `diskimagesiod` under its own uid), `unmount`, `unmountDisk`, `renameVolume`, and
-  `eject`; plus `/sbin/umount`. `unmount` and `unmountDisk` are what a DiskArbitration approval test drives, since both
-  go through DA. `/sbin/umount` is the opposite case and the one verb that isn't a disk tool: it goes straight to the
-  kernel, so DA asks nobody and a session hears about it only afterwards, which is how a vanished drive is driven
-  without pulling a real cable. It's ownership-checked like every other change. A verb gets added with its first caller.
-  Every call is SIGKILLed past 30 s and reaped. Output goes to anonymous temp files rather than pipes, so a large plist
-  can't stall the tool and a helper holding a pipe can't block a read past the kill.
+  and `info -plist`; `diskutil image create blank --fs APFS` (every plain APFS image; case-sensitive APFS, HFS+, and the
+  legacy FAT shapes stay on `hdiutil create`, see "Off the deprecated `hdiutil` verbs" below), `eject <whole>` and
+  `eject force <whole>` (the image's detach, `Call::Detach`), `info -plist`, `apfs addVolume … -nomount`,
+  `partitionDisk … JHFS+ … R`, `mount -mountOptions nobrowse` (optionally `-mountPoint <dir>`, a mount inside a test's
+  own folder), `image attach --mountOptions nobrowse` (the DiskImages2 path Finder takes, for `attach_stored_here`: an
+  image on another image's volume, served by a `diskimagesiod` under its own uid), `unmount`, `unmountDisk`,
+  `renameVolume`, and `eject`; plus `/sbin/umount`. `unmount` and `unmountDisk` are what a DiskArbitration approval test
+  drives, since both go through DA. `/sbin/umount` is the opposite case and the one verb that isn't a disk tool: it goes
+  straight to the kernel, so DA asks nobody and a session hears about it only afterwards, which is how a vanished drive
+  is driven without pulling a real cable. It's ownership-checked like every other change. A verb gets added with its
+  first caller. Every call is SIGKILLed past 30 s and reaped. Output goes to anonymous temp files rather than pipes, so
+  a large plist can't stall the tool and a helper holding a pipe can't block a read past the kill.
 - **Ownership before every change (`facts.rs`).** A call that changes a disk runs only after `diskutil info -plist`
   walks its target to the physical whole disk (a partition's `ParentWholeDisk`; for an APFS volume or container, through
   `APFSPhysicalStores` to the store's parent) and `hdiutil info -plist` lists BOTH the node and that whole disk under
@@ -2984,13 +2984,15 @@ test.
   harness compares against the path it attached with. Canonicalizing another image's path would stat a file that can sit
   behind TCC or on a hung share.
 - **Specs** (verified on macOS 26.6.2, a hand probe plus the `real_images` tests, 2026-09-14). `Apfs` (64 MB) and `Hfs`
-  (256 MB) are one GPT volume. `ApfsTwoVolumes` is a 1.1 GB image plus `addVolume -nomount` and a nobrowse mount:
-  `addVolume` answers -69493 on a small container. Every image is a plain `image.dmg`: `diskutil` makes RAW, which the
-  APFS host stores sparse anyway (a 1.1 GB image takes about 2 MB), and its `m` counts 10^6 bytes where `hdiutil`'s
-  counts MiB (verified on macOS 27.0.1, `ls -l` and `du` of a probe image, 2026-11-03). `HfsTwoPartitions` is
-  `partitionDisk` into 60 MB plus the rest, which mounts both browsable, so each is unmounted and remounted nobrowse. A
-  volume `addVolume` or `partitionDisk` made is found by its unique name among the nodes `hdiutil info` lists under the
-  image (it lists them at once), ❌ never parsed from the tool's text. Names are `CMDR<pid><n>`.
+  (256 MB) are one GPT volume, and so is `ApfsCaseSensitive` (64 MB, verified on macOS 27.0, 2026-12-24), which holds
+  `Notes.txt` beside `notes.txt` and still takes both accent forms of a name for one. `ApfsTwoVolumes` is a 1.1 GB image
+  plus `addVolume -nomount` and a nobrowse mount: `addVolume` answers -69493 on a small container. Every image is a
+  plain `image.dmg`: `diskutil` makes RAW, which the APFS host stores sparse anyway (a 1.1 GB image takes about 2 MB),
+  and its `m` counts 10^6 bytes where `hdiutil`'s counts MiB (verified on macOS 27.0.1, `ls -l` and `du` of a probe
+  image, 2026-11-03). `HfsTwoPartitions` is `partitionDisk` into 60 MB plus the rest, which mounts both browsable, so
+  each is unmounted and remounted nobrowse. A volume `addVolume` or `partitionDisk` made is found by its unique name
+  among the nodes `hdiutil info` lists under the image (it lists them at once), ❌ never parsed from the tool's text.
+  Names are `CMDR<pid><n>`.
 - **A busy create (`create.rs`).** `hdiutil create` attaches the image it's building, runs `newfs_hfs` on it, and
   detaches it, all inside about a second. Any process with the transient `/dev/rdiskN` open at that detach makes the
   tool answer `hdiutil: create failed - Resource busy`, exit 1, and ❗ the image STAYS attached and unmounted under the

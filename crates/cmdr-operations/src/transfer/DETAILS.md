@@ -33,12 +33,13 @@ included, § "One-pass sequential extract"). Only the layout facts that none of 
   one device, the destination read once; on Windows read by path, `cmdr_fs::file_identity::same_device_at`, since
   `Metadata` carries no device there); `mod.rs` owns what both need (`MoveTransaction`, `move_resolved_into_place`,
   `merge_move_directory` — the last is written for two callers at once), `same_fs.rs` holds the `rename(2)` engine,
-  `cross_fs.rs` the five-phase staging engine, `cross_fs_stop.rs` how it ends when it stops before Phase 4 (what never
-  arrived leaves the history and its count, and a cancel is a `write-cancelled`), and `source_sweep.rs` its Phase 4 (the
-  ledger-driven source delete). Both engine tests all attach to `mod.rs`, so each can reach both engines:
-  `move_op/move_op_tests.rs` (engine behavior), `move_op/move_source_sweep_tests.rs` (what Phase 4 may remove),
-  `move_op/safety_matrix_tests.rs` (one data-safety invariant swept over both engines × every resolution), and
-  `move_op/move_journal_tests.rs` (the journal + reversal full loop), over the rig in `move_op/test_support.rs`.
+  `cross_fs.rs` the five-phase staging engine, `cross_fs_folders.rs` the history rows of the folders it made,
+  `cross_fs_stop.rs` how it ends when it stops before Phase 4 (what never arrived leaves the history and its count, and
+  a cancel is a `write-cancelled`), and `source_sweep.rs` its Phase 4 (the ledger-driven source delete). Both engine
+  tests all attach to `mod.rs`, so each can reach both engines: `move_op/move_op_tests.rs` (engine behavior),
+  `move_op/move_source_sweep_tests.rs` (what Phase 4 may remove), `move_op/safety_matrix_tests.rs` (one data-safety
+  invariant swept over both engines × every resolution), and `move_op/move_journal_tests.rs` (the journal + reversal
+  full loop), over the rig in `move_op/test_support.rs`.
 - **`volume/` holds the whole cross-volume engine and is a facade** (`volume/mod.rs`): copy phases (`copy.rs` + the two
   drivers, serial in `copy_serial.rs` and concurrent across `copy_concurrent{,_context,_source,_task,_settle}.rs`), move
   (`move.rs`, declared `mod r#move;` because `move` is a keyword, and only the strategy dispatcher; the cross-volume
@@ -280,14 +281,18 @@ reports `DirNotEmpty` rather than a bare failure.
 
 **What comes back** is a `ReversalTally`, folded into the `CancelRollback` the `write-cancelled` event carries: a
 three-state outcome plus the reversed count and the per-reason `SkipBreakdown` groups (complete counts, one example name
-each) the history dialog's report already uses.
+each) the history dialog's report already uses. **The history hears it too**, item by item, right before that event
+(`journal::record_own_rollback`, `crates/cmdr-operation-log/DETAILS.md` § "A rollback that was part of a cancel"). ❗ A
+new place that sends `write-cancelled` after a rollback owes that call, or the history goes on offering an undo of what
+is home already.
 
 **Considered and rejected: routing the in-flight reversal through the journal.** The in-flight ledgers and the history
-engine share a vocabulary (`reversal.rs`), never a mechanism. ❌ Don't reach for the operation log from the cancel path:
-it would make a data-safety net depend on the log database having opened and on no row having been dropped under
-backpressure, where today it works from memory regardless. For a directory merge the in-memory ledger is also strictly
-MORE capable, since the journal marks a merge `not_rollbackable` while `MoveTransaction` holds every step. Pre-finalize
-rollback eligibility in the journal only serves that unification, so it stays out too.
+engine share a vocabulary (`reversal.rs`), never a mechanism. ❌ Don't read the operation log on the cancel path (it's
+only told, afterwards, what happened): it would make a data-safety net depend on the log database having opened and on
+no row having been dropped under backpressure, where today it works from memory regardless. For a directory merge the
+in-memory ledger is also strictly MORE capable, since the journal marks a merge `not_rollbackable` while
+`MoveTransaction` holds every step. Pre-finalize rollback eligibility in the journal only serves that unification, so it
+stays out too.
 
 **Considered and deferred: flipping an in-flight transfer between copying and rolling back at will.** It would need
 `OperationIntent` to lose its one-way `Running → RollingBack/Stopped` shape, and forward and reverse to become two
@@ -882,8 +887,8 @@ space, and settles duplicates before the first file. `copy/before_first_file.rs`
 `write-cancelled` with nothing processed, `Cancelled` to the wrapper, and nothing left at the destination.
 
 - **Every `Cancelled` out of that stretch goes through it** (`carry_on` between steps, `ended` around a step that sees
-  the cancel itself, `stop` once the transaction is open). ❌ Never a bare `?` on one: the wrapper takes a `Cancelled`
-  as already announced, so the dialog would wait for an event nobody sends.
+  the cancel itself, `stop` once the transaction is open). ❌ Never a bare `?` on one: the start's safety net would say
+  the cancel (`../ending_said.rs`), but a claimed folder would stay.
 - **What it takes back**: the folders claimed for duplicates (a Cancel too: nothing was copied into them), and, in
   `local_start.rs`, each level of the destination this start made (`ensure_destination_dir` answers them, so one another
   program made a moment earlier is never among them). Empty ones only, so anything another program put there stays.
@@ -1256,6 +1261,11 @@ on the effective resolution (policy plus latch) in both resolvers, the local `..
 folder is fine: its children then clash one by one) and before the Stop arm. What counts as ours is
 `WriteOperationState::placed` (`../placed_entries.rs`).
 
+❗ **Ours in other capitals or another Unicode form is still ours**, where the drive says it's one entry: by id locally,
+by the folder's listing on a volume, as for a picked item. The clash can arrive in the incoming item's spelling, so an
+exact match missed `X.TXT` when `x.txt` followed it out of another folder, and an Overwrite took a file whose source was
+already gone.
+
 **Why.** An Overwrite consents to replacing what was at the destination BEFORE the operation, ❌ never an item the same
 batch just put there. Two items of one batch meet at one name when their names differ only in Unicode form (a byte-exact
 share, SFTP server, or phone holds `café` composed and decomposed side by side, and the second takes the first's landing
@@ -1286,8 +1296,9 @@ user's entry the user's):
 ❗ A new landing route that doesn't note `state.placed` reopens the loss for that route. Pinned by
 `volume/batch_landing_tests.rs` (cross-volume move and copy, same-volume move: form twins under every policy, one name
 from two folders, twin folders merging, twins onto a share that composes new names, and a user's file in the same batch
-still overwritten), `move_op/batch_landing_tests.rs` (both local move engines and the local copy), and the harness's
-minimal program (`../fuzzing/judge_tests.rs::a_move_of_two_form_twins_under_overwrite_loses_neither`).
+still overwritten), `volume/merge_case_fold_tests.rs` (other capitals), `move_op/batch_landing_tests.rs` (both local
+move engines and the local copy), and the harness's minimal program
+(`../fuzzing/judge_tests.rs::a_move_of_two_form_twins_under_overwrite_loses_neither`).
 
 **An item the person picked is held the same way** (`WriteOperationState::picked`, `../picked_items.rs`): no other item
 of the run replaces it, whether it had its turn already or not. Pick the folder `sel` inside another `sel` and the file

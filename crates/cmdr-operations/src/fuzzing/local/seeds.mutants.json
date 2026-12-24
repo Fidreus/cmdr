@@ -83,11 +83,11 @@
     },
     {
       "property": "replay:local_sequences",
-      "why": "a cancelled move says so only once every item moved, so one stopped earlier ends without a word",
-      "file": "crates/cmdr-operations/src/transfer/move_op/same_fs.rs",
-      "find": "if let Err(WriteOperationError::Cancelled { .. }) = &result {",
-      "replace": "if let (Err(WriteOperationError::Cancelled { .. }), true) = (&result, files_done == moving.len()) {",
-      "input": "a_move_cancelled_at_its_question_stops_there",
+      "why": "the start says a cancel only when the engine already did, so one that ends a count ends without a word",
+      "file": "crates/cmdr-operations/src/ending_said.rs",
+      "find": "if !self.said.load(Ordering::Acquire) {",
+      "replace": "if self.said.load(Ordering::Acquire) {",
+      "input": "a_staged_move_cancelled_while_it_counts_says_so",
       "expect": "the operation ended with no outcome"
     },
     {

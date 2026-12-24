@@ -111,6 +111,9 @@ pub enum InverseAct<'a> {
         /// folded onto one name by a case-insensitive volume. Only ever set for a
         /// same-volume restore (a cross-volume target can never be self).
         force: bool,
+        /// It's a folder. Where no rename can carry it, only an empty one goes home: made
+        /// there, then removed here if it's still empty.
+        is_directory: bool,
     },
     /// Delete the moved copy at `path`, whose file an earlier try brought home: verified
     /// unchanged, and the file at home verified as the one that came back. ❌ Never clears a
@@ -244,6 +247,19 @@ pub trait RollbackRunner: Sync {
         _size: u64,
     ) -> HoldsTheSame<'a> {
         Box::pin(std::future::ready(Ok(false)))
+    }
+
+    /// Whether one rename carries a folder between `a` and `b`, both on `volume`. A volume can
+    /// hold several disks (`root` has every drive under it), and an object store renames by
+    /// copying: there, a move made the folder it landed, and brings only an empty one home by
+    /// making it again. Defaults to `true`, for a runner that knows of one disk.
+    fn one_rename_carries<'a>(
+        &'a self,
+        _volume: &'a Arc<dyn Volume>,
+        _a: &'a AppPath,
+        _b: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+        Box::pin(std::future::ready(true))
     }
 
     /// `item` is about to go onto its private name: write down where it belongs, so an app that
