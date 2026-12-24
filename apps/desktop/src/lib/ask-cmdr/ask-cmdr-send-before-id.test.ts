@@ -114,6 +114,38 @@ describe('Stop before the thread id is known', () => {
     expect(bubbleText()).toBe('')
   })
 
+  /** ⚠️ The chat's id is on its way, so a send now would name no thread and start a second one. */
+  it('holds the next send until the id is back, so one chat never becomes two threads', async () => {
+    const answer = holdNextSend()
+    sendMessage('first message')
+    stopStreaming()
+    sendMessage('too early')
+    expect(sendMock).toHaveBeenCalledTimes(1)
+    expect(askCmdrState.messages.map((m) => (m.kind === 'user' ? m.text : m.kind))).toEqual(['first message'])
+
+    await answer(accepted(NEW_THREAD))
+    sendMessage('second message')
+    expect(sendMock).toHaveBeenLastCalledWith(NEW_THREAD, 'second message', [], [])
+  })
+
+  it.each(['refused', 'broken'] as const)('frees the next send after a %s one', async (how) => {
+    let settle: () => void = () => {}
+    sendMock.mockReturnValueOnce(
+      new Promise((resolve, reject) => {
+        settle = () => {
+          if (how === 'refused') resolve({ accepted: false, kind: 'provider', detail: null, managed: null })
+          else reject(new Error('no such command'))
+        }
+      }),
+    )
+    sendMessage('first message')
+    stopStreaming()
+    settle()
+    await flushMicrotasks()
+    sendMessage('second message')
+    expect(sendMock).toHaveBeenLastCalledWith(null, 'second message', [], [])
+  })
+
   it('sends no cancel for a send the backend refused, which ran no turn', async () => {
     const answer = holdNextSend()
     sendMessage('refused')
@@ -157,6 +189,25 @@ describe('leaving the chat while its send is in flight', () => {
     expect(askCmdrState.conversationId).toBeNull()
     expect(askCmdrState.messages).toEqual([])
     expect(cancelMock).toHaveBeenCalledWith(NEW_THREAD)
+  })
+
+  it('lets the new chat send at once, and holds its own next send on its own answer alone', async () => {
+    const answerLeft = holdNextSend()
+    sendMessage('first message')
+    newChat()
+    const answerNew = holdNextSend()
+    sendMessage('in the new chat')
+    expect(sendMock).toHaveBeenLastCalledWith(null, 'in the new chat', [], [])
+    stopStreaming()
+
+    // The left chat's answer says nothing about the new chat's thread.
+    await answerLeft(accepted(NEW_THREAD))
+    sendMessage('too early')
+    expect(sendMock).toHaveBeenCalledTimes(2)
+
+    await answerNew(accepted(12))
+    sendMessage('next')
+    expect(sendMock).toHaveBeenLastCalledWith(12, 'next', [], [])
   })
 
   it('keeps a New chat opened during a send to an existing thread', async () => {

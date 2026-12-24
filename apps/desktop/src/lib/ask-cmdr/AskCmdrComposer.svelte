@@ -86,9 +86,8 @@
     const providerBlocked = $derived(providerGap(slotStatusState.status) !== null)
 
     const streaming = $derived(askCmdrState.streaming)
-    // A stopped send may still hold the chat's card; its answer, moments away, frees Send again.
-    const cardInFlight = $derived(askCmdrState.aboutHandoff?.sending === true)
-    const canSend = $derived(text.trim().length > 0 && !providerBlocked && !cardInFlight)
+    // `awaitingThread` outlasts a Stop by moments: the answer that names the chat's thread frees Send.
+    const canSend = $derived(text.trim().length > 0 && !providerBlocked && !askCmdrState.awaitingThread)
     /** Under a card nobody asked about yet, the prompt box says what it's for. */
     const placeholder = $derived(
         unstoredCard() ? tString('askCmdr.composer.placeholderAboutCard') : tString('askCmdr.composer.placeholder'),

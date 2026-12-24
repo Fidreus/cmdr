@@ -265,7 +265,10 @@
                     <p class="empty-hint type-caption">{tString('askCmdr.empty.hint')}</p>
                 </div>
             {:else}
-                {#each askCmdrState.messages as message, index (index)}
+                <!-- By the item itself: each thread load makes new ones, so nothing opened here leaks into the next
+                     thread, and a running turn's ids are written onto the item, so its row never remounts. ❌ Never
+                     by an id (it lands mid-turn) or by position. -->
+                {#each askCmdrState.messages as message (message)}
                     <AskCmdrMessage {message} {revealPath} />
                 {/each}
                 {#if askCmdrState.streaming && askCmdrState.spendQuestion !== null}

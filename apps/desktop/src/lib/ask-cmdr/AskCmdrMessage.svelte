@@ -121,8 +121,7 @@
         </div>
     </div>
 {:else if message.kind === 'aboutCard'}
-    <!-- The card this chat continued from: its question on the person's side, its answer below. Keyed by the card, so
-         another chat's card never inherits what was open here. -->
+    <!-- The card this chat continued from: its question on the person's side, its answer below. -->
     <div class="msg user">
         <div class="user-stack">
             <div class="bubble-wrap">
@@ -133,7 +132,7 @@
         </div>
     </div>
     <div class="msg">
-        {#key message.card}<AskCmdrAboutCard card={message.card} {revealPath} />{/key}
+        <AskCmdrAboutCard card={message.card} {revealPath} />
     </div>
 {:else if message.kind === 'wakeDigest'}
     <!-- The opener of a thread the agent started for itself. Full width rather than a

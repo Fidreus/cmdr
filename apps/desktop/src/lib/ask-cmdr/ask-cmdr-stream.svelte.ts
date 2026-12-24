@@ -150,6 +150,7 @@ let unclaimedEvents: AskCmdrTurn[] = []
 /** Forget every stopped turn and typed opener. Test isolation only; production clears per
  * thread. */
 export function resetTurnBookkeeping(): void {
+  askCmdrState.awaitingThread = false
   pendingStops = []
   typedOpener = null
   activeSend = null
@@ -167,6 +168,7 @@ export function resetTurnBookkeeping(): void {
  */
 export function leaveChat(): void {
   activeSend = null
+  askCmdrState.awaitingThread = false
   typedOpener = null
   liveRun = null
 }
@@ -248,11 +250,11 @@ export function followJoinedBubble(from: AssistantItem, to: AssistantItem): void
 // ── Sending + streaming ──────────────────────────────────────────────────────────
 
 /** Send the user's message and stream the answer. No-ops on empty text, while streaming
- * (single-flight per thread; the composer is disabled mid-turn), or while a stopped send still holds
- * this chat's card (`aboutHandoff.sending`; the composer's Send waits too). */
+ * (single-flight per thread; the composer is disabled mid-turn), or while a stopped first send still
+ * waits for this chat's thread (`awaitingThread`; the composer's Send waits too). */
 export function sendMessage(text: string): void {
   const trimmed = text.trim()
-  if (!trimmed || askCmdrState.streaming || askCmdrState.aboutHandoff?.sending) return
+  if (!trimmed || askCmdrState.streaming || askCmdrState.awaitingThread) return
   const attachments = askCmdrState.attachments
   askCmdrState.messages.push({ kind: 'user', id: null, text: trimmed, attachments })
   // Through the state proxy, so `userPersisted` can find it in the list and patch it reactively.
@@ -268,19 +270,23 @@ export function sendMessage(text: string): void {
   const deniedNames = askCmdrState.deniedNames
   askCmdrState.deniedNames = []
   const fresh = askCmdrState.conversationId === null
-  if (fresh) sendsAwaitingId++
-  const handoff = fresh ? askCmdrState.aboutHandoff : null
-  if (handoff) handoff.sending = true
-  void sendAskCmdrMessage(askCmdrState.conversationId, trimmed, attachments, deniedNames, handoff?.id ?? null).then(
+  if (fresh) {
+    sendsAwaitingId++
+    askCmdrState.awaitingThread = true
+  }
+  void sendAskCmdrMessage(
+    askCmdrState.conversationId,
+    trimmed,
+    attachments,
+    deniedNames,
+    fresh ? askCmdrState.aboutHandoffId : null,
+  ).then(
     (outcome) => {
-      if (fresh) sendsAwaitingId--
+      if (fresh) stopAwaitingThread(send)
       if (outcome.accepted) {
-        if (handoff) handoff.sending = false
         claimThread(send, outcome, fresh)
       } else {
         withdrawStop(send)
-        // The backend kept the card (or never had it), so the next send names it again.
-        if (handoff) handoff.sending = false
         // Only the chat that sent it hears the refusal; one the user left shows nothing.
         const gone = outcome.kind === 'aboutCardGone'
         if (activeSend === send && gone) returnMessage()
@@ -298,13 +304,19 @@ export function sendMessage(text: string): void {
       // invoke itself broke (a missing command, an argument shape that drifted): a Cmdr bug, not
       // the provider. The turn ends as unfinished, with no raw IPC text in front of the person.
       log.error('The send command itself broke, before any provider was involved: {error}', { error: e })
-      if (fresh) sendsAwaitingId--
+      if (fresh) stopAwaitingThread(send)
       withdrawStop(send)
-      if (handoff) handoff.sending = false
       if (activeSend === send && askCmdrState.streaming) applyFailed('unfinishedReply', null)
       if (sendsAwaitingId === 0) unclaimedEvents = []
     },
   )
+}
+
+/** A fresh chat's `send` was answered, whatever the answer. The chat on screen may send again only if
+ * it's the one that sent it: a new chat opened since waits for its own. */
+function stopAwaitingThread(send: symbol): void {
+  sendsAwaitingId--
+  if (activeSend === send) askCmdrState.awaitingThread = false
 }
 
 /**
@@ -338,7 +350,7 @@ function claimThread(
     askCmdrState.conversationId = conversationId
     rememberLongChatDismissal()
     // Spent: the backend holds the card for the thread from here, and no later send may name it.
-    askCmdrState.aboutHandoff = null
+    askCmdrState.aboutHandoffId = null
     rememberUnstoredCard(conversationId)
     if (askCmdrState.streaming) liveRun = run
   }

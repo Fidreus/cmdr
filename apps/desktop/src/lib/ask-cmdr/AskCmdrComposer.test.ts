@@ -13,7 +13,7 @@ const { state, spies } = vi.hoisted(() => ({
     streaming: false,
     attachments: [] as unknown[],
     composerFocusRequest: 0,
-    aboutHandoff: null as { id: string; sending: boolean } | null,
+    awaitingThread: false,
     returnedText: null as string | null,
     card: null as object | null,
   },
@@ -87,7 +87,7 @@ async function typeInto(ta: HTMLTextAreaElement, value: string): Promise<void> {
 
 beforeEach(() => {
   state.streaming = false
-  state.aboutHandoff = null
+  state.awaitingThread = false
   state.returnedText = null
   state.card = null
   slotStatusState.status = statusWith('ready')
@@ -123,8 +123,8 @@ describe('AskCmdrComposer', () => {
     expect(textareaOf(target).value).toBe('')
   })
 
-  it('holds Send, and the text, while a stopped send still has the card', async () => {
-    state.aboutHandoff = { id: 'h', sending: true }
+  it('holds Send, and the text, while a stopped first send waits for its thread', async () => {
+    state.awaitingThread = true
     const target = mountComposer()
     await tick()
     const ta = textareaOf(target)

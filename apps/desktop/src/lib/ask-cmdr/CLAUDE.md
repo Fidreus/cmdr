@@ -27,8 +27,8 @@ Ask Cmdr's frontend: a right-side chat panel over a BYO-key LLM. Backend: `src-t
 - **No reasoning blob or provider state reaches the frontend**: `MessageView` carries display blocks only.
 - **Turn events are subscribed by CONVERSATION, never per send**, so a reload mid-answer keeps rendering. Any live event
   means a turn runs, except `proposalDecided` and a stopped turn's (its terminal settles it).
-- **A fresh chat's id comes from its send's answer, ❌ never an event** (`DETAILS.md` § A send waiting for its thread
-  id).
+- **A fresh chat's id comes from its send's answer, ❌ never an event**, and no second send precedes it (`DETAILS.md` §
+  A send waiting for its thread id).
 - **A turn is ONE bubble of rounds; live must equal reload** (`ask-cmdr-turn-parity.test.ts`). A line is
   `(messageId, callId)`; turn edges come from the backend (`turnId`).
 - **Tool lines: our words per typed variant** (`ask-cmdr-labels.ts`); paths reach the panes ONLY via `revealPath`. ❌
@@ -43,11 +43,11 @@ Ask Cmdr's frontend: a right-side chat panel over a BYO-key LLM. Backend: `src-t
   locally or disable it.
 - **One review holds a job's BATCHES; the grouping is presentational.** `proposalReady` stages, the turn's end shows. ❌
   Never widen a per-proposal thing (preflight, revise, apply, cancel) to the review: every guardrail stays per row.
-- **A rename check never times out.**
+- A rename check never times out.
 - **A finished batch leaves an UNDO in the thread.** ❌ Never reverse the ids: `undoOperations` takes them in APPLY
   order and the backend reverses newest-batch-first. ❌ Never report success on dispatch.
-- **A card's handoff id (`aboutHandoff`) goes with ONE accepted send**, ❌ and no send drops the card in silence
+- **A card's handoff id (`aboutHandoffId`) goes with ONE accepted send**, ❌ and no send drops the card in silence
   (`DETAILS.md` § A chat continued from a card).
-- **Attachments cross as path + kind ONLY.** A pane drag is NATIVE: a DOM `ondrop` never fires.
+- **Attachments cross as path + kind ONLY.** Pane drags are NATIVE: no DOM `ondrop`.
 
 Architecture, flows, and decisions: `DETAILS.md`. Read it before any non-trivial work here.

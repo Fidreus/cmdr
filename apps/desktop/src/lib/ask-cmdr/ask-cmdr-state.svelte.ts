@@ -141,10 +141,13 @@ interface AskCmdrState {
    * counter so the same request twice still lands; the composer also focuses on mount. */
   composerFocusRequest: number
   /** The handoff of the "Tell me about this" card this fresh chat opens with, until a send spends
-   * it: the id its first message must carry. `sending` while such a send waits for its answer,
-   * when nobody can tell yet whether the id is still good, so no other send may start. `null` for
-   * every other chat, and once the thread exists (the backend then holds the card). */
-  aboutHandoff: { id: string; sending: boolean } | null
+   * it: the id its first message must carry. `null` for every other chat, and once the thread exists
+   * (the backend then holds the card). */
+  aboutHandoffId: string | null
+  /** This chat has no thread yet and its first send hasn't been answered, so nobody can tell which
+   * thread the next message belongs to: no other send may start, or one chat would become two
+   * threads. It outlasts a Stop, which ends the turn on screen but not the wait. */
+  awaitingThread: boolean
   /** The person's own words coming back to the prompt box after a send that can't be tried again
    * as it was; the composer takes them and clears this. ❌ Never text from a file, a tool, or a
    * model: what the person sends is the most trusted text the agent reads. */
@@ -174,7 +177,8 @@ export const askCmdrState = $state<AskCmdrState>({
   spendQuestion: null,
   deniedNames: [],
   composerFocusRequest: 0,
-  aboutHandoff: null,
+  aboutHandoffId: null,
+  awaitingThread: false,
   returnedText: null,
 })
 

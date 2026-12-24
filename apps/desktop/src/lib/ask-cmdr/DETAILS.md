@@ -62,6 +62,11 @@ window (120 s, which counts the provider's keep-alives the rail never sees), so 
 backend's typed terminal first and the watchdog only catches a backend that went away. A turn paused on spend has no
 watchdog (§ Spend pause).
 
+**A row is its item object** (`AskCmdrRail.svelte`'s `each` key, `rail-thread-rows.svelte.test.ts`). A thread load makes
+new items, so what somebody opened in one thread can't stay open in the next, and the reducer writes a turn's ids onto
+the item it already has, so a live row never remounts. ❌ Not an id (it lands mid-turn), ❌ not the position (a line
+going in above a live bubble moved it onto another element).
+
 **One bubble per turn, made of rounds.** An assistant item (`AssistantItem`, `ask-cmdr-messages.ts`) is one turn:
 `rounds` (one per model call: `{ messageId, text, calls }`), `turnId` (the opener row's id), and `stats`. A round's text
 renders BEFORE its calls whatever order the wire interleaved them in, because that is the order the stored row holds
@@ -210,6 +215,10 @@ meanwhile was taken over by the old thread.
   stop and calls `cancelAskCmdr` at once. The backend registers the token before it answers, so that cancel always finds
   the turn (or `live: 0` if it already ended). A refusal withdraws it like any other stop. The watchdog's timeout takes
   the same path.
+- **No second send starts before the id** (`askCmdrState.awaitingThread`): after a Stop the prompt box is free again,
+  but a send with no id would open a second thread for the same chat. `sendMessage` refuses it and Send is disabled,
+  text kept, until the answer (accepted, refused, or broken). It's the chat on screen's own wait: leaving the chat
+  clears it, so a new chat sends at once.
 - **Leaving the chat** (`leaveChat`, from New chat, a thread switch, and `discarded`) clears `activeSend`: a send still
   in flight keeps its turn and its Stop, but its answer no longer puts its thread on screen, and its refusal paints into
   nothing (it used to fail whatever turn the new chat had started).
@@ -301,10 +310,10 @@ alone, with no group chrome.
   drives, the operation log, suggestions), plans, notes, and "other" (an unknown tool, and a line with no subject yet,
   so an unresolved call never breaks the header). Categories join with `formatUnitList`. "Working through" while any
   line runs.
-- **Open state lives outside the message list** (`ask-cmdr-tool-groups.svelte.ts`): `AskCmdrRail.svelte` keys messages
-  by index, so component state would jump on a prepend. A group is keyed by its first line's key once that round has a
-  row (`groupKey`; calls only append, so it holds for the turn), a line by its display key. A group with no key yet
-  can't be toggled. Nothing is persisted.
+- **Open state lives outside the message list** (`ask-cmdr-tool-groups.svelte.ts`): a "load earlier" page joins a turn's
+  halves into a new bubble, which would drop a component's own state. A group is keyed by its first line's key once that
+  round has a row (`groupKey`; calls only append, so it holds for the turn), a line by its display key. A group with no
+  key yet can't be toggled. Nothing is persisted.
 - **Lifecycle.** Live, an undecided group is open, and a toggle the person makes sticks. The turn's terminal (any kind,
   a pending stop's included) applies `askCmdr.toolGroupsOnAnswer` (Settings > Advanced > Ask Cmdr): `'collapse'` closes
   the turn's groups, `'keep'` freezes each as it stands (an untouched one stays open). A local Stop holds each untouched
@@ -349,10 +358,9 @@ answer card: the AI take, then Cmdr's facts behind one line. What the backend ke
   (`openNewChatFromCard`, `id: null`) or from the stored row's `aboutCard` block (`openerItems`, which gives that row
   TWO items: the card, then what the person typed). `userPersisted` stamps the card on screen with the row's id
   (`storeCard`), so live equals reload.
-- **The id travels once.** `askCmdrState.aboutHandoff` holds it until a send is accepted; from there the backend has the
-  card for the thread and the next message carries it without an id. `sending` holds Send (and `sendMessage`) while a
-  send the person stopped still waits for its answer: until then nobody knows whether the id is spent, and a second send
-  would start a second thread without the card.
+- **The id travels once.** `askCmdrState.aboutHandoffId` holds it until a send is accepted; from there the backend has
+  the card for the thread and the next message carries it without an id. A send the person stopped holds the next one
+  until its answer, as in every fresh chat (§ A send waiting for its thread id).
 - **A refused send keeps the card, the id, and the text**, like any refusal.
 - **`aboutCardGone`** is the one refusal nobody can fix by sending again. The bubble comes out of the thread and its
   text and chips go back to the composer (`returnMessage`, `askCmdrState.returnedText`), where they outlive a fresh
@@ -366,12 +374,11 @@ answer card: the AI take, then Cmdr's facts behind one line. What the backend ke
 - **`AskCmdrAboutCard.svelte`** reuses the card's own parts from `../about-this/` (`AboutSections`, `AboutRemoval`,
   `AboutTakeTrust`), with labels above their answers under 360 px. Facts start folded, or open when there's no take. The
   take and every item string are text nodes, ❌ never `renderAssistantMarkdown`. A fact's place opens through
-  `revealPath`. Keyed by the card in `AskCmdrMessage`, since the thread's `each` is keyed by position and another chat's
-  card would inherit what was open.
+  `revealPath`.
 - **Find** sees the question, the take, and the facts while they're open. **Copy** is the take's text.
 
 Tests: `ask-cmdr-about-card.test.ts` (the state, over every refusal), `AskCmdrAboutCard.svelte.test.ts` (drawing, find,
-copy, a11y), `apps/desktop/test/e2e-playwright/about-this-verdict.spec.ts` (send and reload).
+copy) and its a11y twin, `apps/desktop/test/e2e-playwright/about-this-verdict.spec.ts` (send and reload).
 
 ## What a wake's thread opens with
 
