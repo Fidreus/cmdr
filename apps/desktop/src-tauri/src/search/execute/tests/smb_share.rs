@@ -181,7 +181,7 @@ async fn smb_integration_a_live_search_scoped_to_an_accented_folder_finds_its_fi
         "a share's scope never goes through realpath"
     );
     let answer = search(scope.clone(), "faktura").await;
-    let walked = index.volume_ids().contains(&share.volume_id);
+    let indexed = index.volume_ids().contains(&share.volume_id);
     share.clean_up().await;
 
     assert_eq!(
@@ -202,7 +202,7 @@ async fn smb_integration_a_live_search_scoped_to_an_accented_folder_finds_its_fi
         "{:?}",
         coverage.unresolved_scopes
     );
-    assert!(walked, "the walk stood the share's index up");
+    assert!(!indexed, "a search reads the share and leaves the drive index alone");
 
     volumes::forget_volume_for_test(&share.volume_id);
     let _ = index.forget_volume(&share.volume_id);
