@@ -15,7 +15,8 @@
 //! 4. Its copies run, every batch of them.
 //! 5. A complete replacement lets the reviewed files go, each checked once more with the folders
 //!    above it, and the folders once they're empty: ❌ never the whole tree, ❌ never through a
-//!    link a share calls a folder. What's left is kept beside it. Anything less than complete brings the old entry back to its name, and what had landed is kept beside it.
+//!    link a share calls a folder. What's left is kept beside it. Anything less than complete
+//!    brings the old entry back to its name, and what had landed is kept beside it.
 //!
 //! `crates/cmdr-operations/DETAILS.md` § "Synchronize" has the decisions.
 
@@ -96,12 +97,9 @@ impl Runner {
         unit: &Replacement,
         held: &HashMap<AppPathBuf, SkipReason>,
     ) -> Option<Ending> {
-        // Behind a folder that became a link stands somebody else's entry, however alike it looks.
-        if let Some(folder) = unit.place.parent() {
-            let volume = Arc::clone(self.volume(unit.side));
-            if let Err(why) = self.lands_in_its_folder(&*volume, unit.side, folder).await {
-                return self.leave_old(unit, why).boxed().await;
-            }
+        // Looked at before the question about its copies too, which can have taken a while.
+        if let Err(why) = self.stands_in_its_folder(unit.side, &unit.place).await {
+            return self.leave_old(unit, why).boxed().await;
         }
         if !unit.for_good {
             return self.replace_by_route(unit, held).boxed().await;
@@ -189,7 +187,7 @@ impl Runner {
             if self.state.stop_or_park_async().await {
                 return Some(Ending::Cancelled);
             }
-            if let Some(ending) = self.delete(item).await {
+            if let Some(ending) = self.delete(item).boxed().await {
                 return Some(ending);
             }
         }
@@ -198,7 +196,7 @@ impl Runner {
             if self.state.stop_or_park_async().await {
                 return Some(Ending::Cancelled);
             }
-            if let Some(ending) = self.copy(batch, &cleared, held).await {
+            if let Some(ending) = self.copy(batch, &cleared, held).boxed().await {
                 return Some(ending);
             }
         }
