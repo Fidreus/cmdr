@@ -24,7 +24,7 @@ export function handedCard(id = 'verdict-done', overrides: Partial<AboutCardView
           }
         : null,
     plan: card.plan,
-    facts: Object.values(card.facts) as AboutFact[],
+    facts: Object.values<AboutFact>(card.facts),
     removal: card.derived.removal,
     ...overrides,
   }

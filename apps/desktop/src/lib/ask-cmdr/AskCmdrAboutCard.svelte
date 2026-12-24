@@ -22,6 +22,7 @@
     import AboutTakeTrust from '#lib/about-this/AboutTakeTrust.svelte'
     import { factsByKind, sectionsOf } from '#lib/about-this/about-card-view.js'
     import { SECTION_TITLE, VERDICT_GIVEN, VOLUME_NOTE } from '#lib/about-this/about-words.js'
+    import type { AboutGoTarget } from '#lib/about-this/about-card.js'
     import type { RevealPath } from './ask-cmdr-tool-line'
 
     interface Props {
@@ -46,6 +47,10 @@
     const stacked = $derived(width > 0 && width < STACKED_BELOW_PX)
 
     const uid = $props.id()
+
+    function goTo({ path, isFolder }: AboutGoTarget): void {
+        void revealPath({ path, kind: isFolder ? 'folder' : 'file' })
+    }
 </script>
 
 <div class="about-card type-small" data-about-card use:useInlineSize={{ onResize: (px) => (width = px) }}>
@@ -91,7 +96,7 @@
                     settled
                     {stacked}
                     subjectPath={card.item.path}
-                    onGoTo={({ path, isFolder }) => void revealPath({ path, kind: isFolder ? 'folder' : 'file' })}
+                    onGoTo={goTo}
                 />
                 <section class="removal" aria-labelledby="about-removal-title-{uid}" data-removal>
                     <h3 id="about-removal-title-{uid}" class="type-small-heading">{tString(SECTION_TITLE.removal)}</h3>
