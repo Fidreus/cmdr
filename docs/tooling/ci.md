@@ -229,9 +229,9 @@ itself still reruns all.
   recognizes as packaging, which `ci.yml` is (its `docker push`); in `e2e-linux-lane.yml` it was a new Token-Permissions
   finding (scorecard v5.5.0, `pnpm check scorecard`, 2026-11-05).
 - **A lane file splits a long job across runners by handing artifacts between its own jobs** (artifacts are per run):
-  the Svelte lane's four Vitest slices pass blob reports to `coverage`, the E2E lane's `build` passes the binary to
-  three Playwright slices, and the website lane's `demo` passes the released demo bundle to `site`. § Critical path says
-  what each split buys.
+  the Svelte lane's four Vitest slices pass blob reports to `coverage`, the E2E lane's `build` passes the binary to four
+  Playwright slices, and the website lane's `demo` passes the released demo bundle to `site`. § Critical path says what
+  each split buys.
 - **The website's Lighthouse run serves on a fixed port, 4322** (`apps/website/lighthouserc.cjs`), against the house
   rule of a random high port per dev service. Accepted: it runs alone inside the lane's container, where nothing else
   binds that port; a local `lhci` run collides only with another preview on 4322.
@@ -513,9 +513,9 @@ runners, aiming at ~12 min:
 
 - **Svelte**: Vitest in four slices plus a coverage merge (`scripts/check/checks/DETAILS.md` § "Sharded Vitest in CI"),
   expected ~6 min a slice plus ~2.5 for the merge.
-- **Linux E2E**: one build job (~7–8 min warm, the Cargo + target cache) hands the binary to three Playwright slices (~5
-  min each: ~2 of setup, ~3 of tests), expected ~12–13 min, now the floor (`apps/desktop/test/e2e-linux/DETAILS.md` §
-  CI: build once, test in three slices).
+- **Linux E2E**: one build job (~7–8 min warm, the Cargo + target cache) hands the binary to four Playwright slices (~2
+  min of setup each, plus ~4 of tests), now the floor (`apps/desktop/test/e2e-linux/DETAILS.md` § CI: build once, test
+  in four slices).
 - **Rust**: the suite itself (`tests`) runs beside the scanners, clippy, and rustdoc (`lane`), and the wasm builds (~3.8
   min) moved to a sibling job that builds only when the change reaches an engine (§ Browser engines for wasm). `tests`
   took 10.6 min and `lane` 8.8 on a warm entry with every crate in scope (run 51027457750, 2026-12-22), where the one
@@ -533,7 +533,7 @@ job over the cap queues. The splits made a land run wider: at its peak (the firs
 jobs (the light lane and `go-tools`; Rust `lane`, `tests`, `module-cycles`, `kani`, `shuttle`; fixtures `lane` and
 `nextcloud`; Svelte `checks`, `eslint-typecheck`, and four Vitest slices; the E2E build; the website's `demo`; plus
 `changes` and the gate), four Windows jobs (which count toward the 20: clippy, two test shards, and the smoke), and one
-macOS job, and the three E2E slices start as the Vitest slices finish. Two land runs at once, or a land run beside a
+macOS job, and the four E2E slices start as the Vitest slices finish. Two land runs at once, or a land run beside a
 light run, queue some jobs; a Rust-touching light run is nearly as wide (no macOS or E2E), so several agents pushing
 Rust milestones at once queue too. If queueing eats the gain, shard Vitest three ways before anything else, since its
 slices are the shortest.

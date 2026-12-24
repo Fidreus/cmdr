@@ -9,7 +9,7 @@
 #   ./scripts/e2e-linux.sh --build       # Force rebuild Docker images (base with --no-cache)
 #   ./scripts/e2e-linux.sh --build-only  # Build Docker images, then exit (no tests)
 #   ./scripts/e2e-linux.sh --build-app-only  # Build images + the Tauri binary, then exit (CI's build job)
-#   ./scripts/e2e-linux.sh --test-only --shard 2/3  # Test the binary already in the target volume (CI)
+#   ./scripts/e2e-linux.sh --test-only --shard 2/4  # Test the binary already in the target volume (CI)
 #   ./scripts/e2e-linux.sh --base-only  # Make sure the registry has the base image, then exit (CI)
 #   ./scripts/e2e-linux.sh --shell       # Start interactive shell in container
 #   ./scripts/e2e-linux.sh --vnc         # Interactive VNC mode with hot reload
@@ -257,7 +257,7 @@ while [[ $# -gt 0 ]]; do
             echo "                    running tests (CI's build job and main-branch cache warm)"
             echo "  --test-only       Skip the app build and test the binary already in the target"
             echo "                    volume (CI's test jobs, after the build job's artifact)"
-            echo "  --shard <i/n>     Run one slice of the suite (Playwright --shard)"
+            echo "  --shard <i/n>     Run one slice of the suite (Playwright --shard); red when it holds no test"
             echo "  --base-only       Make sure E2E_BASE_REGISTRY holds the base image: build and push"
             echo "                    it when missing, then exit (CI's base-image job uses this)"
             echo "  --shell           Start interactive shell in container"
@@ -679,6 +679,7 @@ else
         -e CI=true \
         -e "E2E_REPEAT_EACH=${REPEAT_EACH:-}" \
         -e "E2E_SHARD=${SHARD:-}" \
+        -e PWTEST_SHARD_WEIGHTS \
         -e "E2E_GREP=${GREP_FILTER:-}" \
         -e "CMDR_E2E_JSON_REPORT=$CONTAINER_E2E_JSON_REPORT" \
         -e "RUST_LOG=${RUST_LOG:-info,cmdr_lib::mtp=debug,stall_probe::reconciler=debug}" \
@@ -840,6 +841,15 @@ else
             playwright_status=${PIPESTATUS[0]}
             set -e
             kill $DUMP_TIMER_PID 2>/dev/null || true
+            # Playwright calls a slice that holds no test a pass, so a split gone wrong
+            # would leave specs unrun and the lane green. Its report has the count.
+            if [ "$playwright_status" -eq 0 ] && [ -n "${E2E_SHARD:-}" ] && [ -z "${E2E_GREP:-}" ]; then
+                slice_tests=$(node -p "const { stats } = JSON.parse(require(\"node:fs\").readFileSync(process.env.CMDR_E2E_JSON_REPORT, \"utf8\")); stats.expected + stats.unexpected + stats.flaky + stats.skipped" || echo 0)
+                if [ "$slice_tests" -eq 0 ]; then
+                    echo "Slice $E2E_SHARD holds no test, so it proves nothing."
+                    playwright_status=1
+                fi
+            fi
             # The app is still running here, so a hang that failed tests is still
             # in place to be read.
             if [ "$playwright_status" -ne 0 ]; then
