@@ -459,11 +459,13 @@ this" (its card's facts, below), and Ask Cmdr (detailed below). Local AI sends n
   is never logged (not in `cmdr.log` or `llm-logs/`); on its own, only its cost is stored. Canonical:
   `apps/desktop/src-tauri/src/about/DETAILS.md` § The verdict.
 - **"Continue in Ask Cmdr" sends and stores the card with the user's message.** Pressing it sends and stores nothing;
-  the message they send after it does both. The sensitive gate runs again at that moment. The model gets Ask Cmdr's
-  projection and the take, in one fence, as data and as another model's unverified words. `main.db` keeps the item's
-  path, the take, that projection, and the card's facts as the card showed them, a download's full address included, for
-  as long as the chat; those display facts never go to a provider, and none of it holds a visit count. The frontend
-  names the card by an opaque id and can't put a fact into the prompt. Canonical:
+  the message they send after it does both. The sensitive gate runs again at that moment, and when it holds the item
+  back, the take stays out of the prompt too, unless it was itself written from the name-level facts alone. The model
+  gets Ask Cmdr's projection and the take, in one fence, as data and as another model's unverified words. `main.db`
+  keeps the item's path, the take, that projection, and the card's facts as the card showed them, a download's full
+  address included, for as long as the chat; with the user's own `advanced.logLlmCalls` on, `llm-logs/` gets the block
+  too, take included, with the rest of the chat's prompt. Those display facts never go to a provider, and none of it
+  holds a visit count. The frontend names the card by an opaque id and can't put a fact into the prompt. Canonical:
   `apps/desktop/src-tauri/src/about/DETAILS.md` § Continue in Ask Cmdr.
 
 Ask Cmdr is the widest of these, so the rest of this section is its detail. Ask Cmdr also has its own on/off switch

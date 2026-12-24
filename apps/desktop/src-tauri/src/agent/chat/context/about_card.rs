@@ -46,7 +46,9 @@ impl AboutCardPart {
             quoted(&card.item.volume_id),
             self.facts_for_model
         );
-        if let Some(take) = &card.take {
+        if self.take_left_out {
+            body.push_str("\nAI take: left out. The person saw one, but Cmdr keeps what's in this item private.");
+        } else if let Some(take) = &card.take {
             let state = if take.finished { "finished" } else { "cut off" };
             body.push_str(&format!(
                 "\nAI take ({state}; another model's unverified words): {}",

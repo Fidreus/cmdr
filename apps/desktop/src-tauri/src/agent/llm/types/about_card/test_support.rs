@@ -11,6 +11,7 @@ use super::{AboutCardPart, HandedCard, HandedItem, HandedTake, ModelTrust, Verdi
 pub(crate) fn handed_file(name: &str) -> AboutCardPart {
     let path = format!("/Volumes/CAM/AVF_INFO/{name}");
     AboutCardPart {
+        take_left_out: false,
         facts_for_model: serde_json::json!({ "path": path, "identity": { "value": { "name": name } } }).to_string(),
         card: HandedCard {
             gathered_at: 1_780_000_000,

@@ -23,7 +23,7 @@ use super::model::{GateReach, for_agent, gate_within, leave_visits_out};
 use super::session::PROBE_BUDGET;
 use super::verdict::{CardPlace, Watched};
 use crate::agent::chat::message_view::about_card::AboutCardView;
-use crate::agent::llm::types::about_card::{AboutCardPart, HandedCard, HandedItem, HandedTake};
+use crate::agent::llm::types::about_card::{AboutCardPart, HandedCard, HandedItem, HandedTake, VerdictContents};
 use crate::ignore_poison::IgnorePoison;
 
 /// The most open cards remembered. The frontend shows one at a time; the rest are closes that
@@ -199,7 +199,9 @@ pub(crate) struct Claimed<'a> {
 impl Claimed<'_> {
     /// The message part this card becomes. The send is the moment its facts leave, so the
     /// sensitive gate runs here, right before the projection: a protected item sends name-level
-    /// facts, as `about_item` does.
+    /// facts, as `about_item` does, and its take stays out of the prompt: it was written from the
+    /// facts and contents the gate now holds back. Only a take the gate already limited to
+    /// name-level facts still goes.
     pub(crate) async fn part(&self) -> Option<AboutCardPart> {
         let (_, handoff) = self.held.as_ref()?;
         let path = &handoff.card.item.path;
@@ -207,7 +209,10 @@ impl Claimed<'_> {
         if let Some(refusal) = gated.refusal() {
             crate::tools::sensitive::note_refusal(crate::security_log::ContentTool::AboutItem, refusal);
         }
+        let take_left_out = gated.protected().is_some()
+            && matches!(&handoff.card.take, Some(take) if take.contents != Some(VerdictContents::Protected));
         Some(AboutCardPart {
+            take_left_out,
             facts_for_model: projection_text(&for_agent(&handoff.rows, path, gated)),
             card: handoff.card.clone(),
         })
@@ -271,4 +276,4 @@ pub(crate) static STASH: LazyLock<Stash> = LazyLock::new(Stash::default);
 
 #[cfg(test)]
 #[path = "handoff_tests.rs"]
-mod tests;
+pub(crate) mod tests;

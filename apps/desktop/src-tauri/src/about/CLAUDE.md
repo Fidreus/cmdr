@@ -38,14 +38,14 @@ raw inputs.
 - ❌ **No call follows a link into a share** (no `statfs`, `canonicalize`): local-ness is `place`'s walk.
 - ❌ **`Started::ByCmdr` asks no volume but a local disk** (`RefusedInBackground`); a path linking into a share counts
   as the share (`place::reaches_a_share`).
-- ❌ **Only `cmdr_git::PathStatus::Clean` reads as clean** (git can restore it); git holding part is `NotInStatus`.
+- ❌ **Only `cmdr_git::PathStatus::Clean` reads as clean** (git can restore it); part of it is `NotInStatus`.
 - ❌ **What's inside, an app's data, and What it shows read databases only** (the index, an ALREADY loaded search
-  arena, `media.db`). Not there is `NotIndexed`.
-- ❌ **Nothing looks inside an app's container** (`probe::sealed`), and no other volume's app counts as installed.
+  arena, `media.db`). Absent is `NotIndexed`.
+- ❌ **Nothing looks inside an app's container** (`probe::sealed`); no other volume's app counts as installed.
 - ❗ **A signer comes from code requirements, never a certificate name**; a missed check is `NotChecked`.
 - ❗ **The verdict's order is the consent guarantee**: gate (provider, setting, slot) → reuse and ceiling → facts →
-  sensitive gate and peek → prompt → call. A refusal reads nothing for a model. ❌ Its text is never logged, and
-  stored only by a send from a handoff.
-- ❗ **Rerun the real-model eval** after changing a verdict prompt, `for_model`, the fence, or a default model (`docs/notes/about-verdict-eval.md`).
+  sensitive gate and peek → prompt → call. A refusal reads nothing for a model. ❌ Its text is never logged or
+  stored, but by a handoff's send: `main.db`, and `llm-logs/` with `logLlmCalls` on.
+- ❗ **Rerun the eval** after changing a verdict prompt, `for_model`, the fence, or a default model (`docs/notes/about-verdict-eval.md`).
 
 Flows and tests: `DETAILS.md`.

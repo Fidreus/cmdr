@@ -576,11 +576,14 @@ prompt.
    its job is about to be cancelled, so "pending" would never end. The visits go here, so neither the rail's card nor the
    stored one has them. A take is cut at 4,000 characters (a custom endpoint can ignore the token cap). No AI call.
 2. **`ask_cmdr_send_message(…, aboutHandoffId)`** claims it after its own gates (`Stash::claim`). `Claimed` puts the card
-   back when dropped, so every refusal keeps it, and only `spend`, once the thread exists, uses it up. A handoff that's
+   back when dropped, so every refusal keeps it, and only `spend`, once the thread exists and holds the card (`open_thread`), uses it up. A handoff that's
    gone, or one sent into an existing thread, refuses with `aboutCardGone`, ❌ never a send without the card.
 3. **The sensitive gate and the projection run at the claim** (`Claimed::part`), because the send is when facts leave.
    It's `model::for_agent`, as `about_item`: no visits, and name-level facts for a protected item (logged as
-   `ContentTool::AboutItem`). Past 16,000 bytes whole rows go, biggest first, and `rowsLeftOut` names them.
+   `ContentTool::AboutItem`). When that gate says protected, or can't finish, the take stays out of the prompt too
+   (`take_left_out`, and the block says one was left out): it was written from what the gate now holds back. Only a take
+   whose `contents` is `Protected` still goes, since the same gate had already cut it to name-level facts. The rail and
+   the row keep it either way. Past 16,000 bytes whole rows go, biggest first, and `rowsLeftOut` names them.
 4. **The part** (`AgentPart::AboutCard`, `apps/desktop/src-tauri/src/agent/llm/types/about_card.rs`) opens the person's first message. From there
    it's the chat's: `agent/chat/DETAILS.md` § The handed-over card.
 
@@ -588,7 +591,8 @@ prompt.
 
 **This is how a take gets stored**: only when the person continues AND sends, as part of their message. It may say in
 words what `for_agent` leaves out of the facts (how often they opened the folder), since the take was written from the
-card's own projection: `docs/security.md` § Folder-importance visit signal.
+card's own projection: `docs/security.md` § Folder-importance visit signal. With `advanced.logLlmCalls` on, it also lands
+in `llm-logs/` with the rest of that chat's prompt; the card's own call never does (`into_unlogged_llm`).
 
 **Decision: `ModelTrust` and `VerdictContents` live with the part**, and `event.rs` re-exports them. The stored part
 needs both, and `agent` may not depend on `about` (`about` depends on `agent`).

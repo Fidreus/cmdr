@@ -62,6 +62,10 @@ pub struct AboutCardPart {
     /// once at send. A string, so every replay sends the same bytes whatever the projection's
     /// types become.
     pub facts_for_model: String,
+    /// The sensitive gate held the item back at send, so the model isn't given the take: it was
+    /// written from more than the name-level facts that went. The rail still shows it.
+    #[serde(default)]
+    pub take_left_out: bool,
 }
 
 /// A card as it stood when the person pressed "Continue in Ask Cmdr".

@@ -122,6 +122,14 @@ impl Desk {
     }
 }
 
+/// A stash with one card waiting, and its id, for a test of whoever claims it.
+pub(crate) fn a_waiting_card() -> (Stash, String) {
+    let desk = Desk::planned_at(FOLDER);
+    desk.settles();
+    let id = desk.hands_off().expect("a card").handoff_id;
+    (desk.stash, id)
+}
+
 fn derived(card: &AboutCard) -> Derived {
     Derived {
         headline: cmdr_about::headline::headline(card),
@@ -338,6 +346,31 @@ async fn a_protected_item_sends_name_level_facts() {
     assert_eq!(sent["contentsStayHome"], "credentials");
     assert_eq!(sent["identity"]["value"]["name"], "AVF_INFO");
     assert_eq!(sent["importance"], json!({ "state": "unknown", "value": "protected" }));
+}
+
+/// ❗ The take was written from what the gate holds back at send, so it stays home with it, and
+/// the block says so. The rail and the row keep it.
+#[tokio::test]
+async fn a_protected_item_keeps_its_take_out_of_the_prompt() {
+    let gives = |path: &'static str, contents| async move {
+        let desk = Desk::planned_at(path);
+        desk.starts_a_take();
+        desk.writes(AboutUpdate::VerdictGiven { contents });
+        let handed = desk.hands_off().expect("a card");
+        let part = desk.sends(&handed.handoff_id).await;
+        assert_eq!(part.card.take.as_ref().expect("the row keeps it").text, "A camera's ");
+        assert!(handed.card.take.is_some(), "the rail keeps it");
+        part.render()
+    };
+    for contents in [VerdictContents::FirstLines, VerdictContents::None] {
+        let prompt = gives("/Users/test_user_1/.ssh", contents).await;
+        assert!(!prompt.contains("A camera's"), "{contents:?}: {prompt}");
+        assert!(prompt.contains("AI take: left out"), "{prompt}");
+    }
+    // Written under the same gate, from the same name-level facts.
+    let already_limited = gives("/Users/test_user_1/.ssh", VerdictContents::Protected).await;
+    assert!(already_limited.contains("A camera's") && !already_limited.contains("left out"));
+    assert!(gives(FOLDER, VerdictContents::FirstLines).await.contains("A camera's"));
 }
 
 /// Whole rows go, biggest first, and are named; what the item is stays.
