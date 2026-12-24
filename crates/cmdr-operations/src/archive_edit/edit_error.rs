@@ -53,6 +53,7 @@ pub(super) fn of_mutation(archive_path: &Path, err: MutationError) -> EditError 
         MutationError::EntryUnderFile { entry, file } => {
             WriteOperationError::ArchiveEntryUnderFile { path, entry, file }
         }
+        MutationError::EntryNameRefused { name, reason } => WriteOperationError::refused_entry_name(name, reason),
         MutationError::EntryNotFound { name } => WriteOperationError::ArchiveEntryNotFound { path, name },
         MutationError::ReadSource { inner_path, source } => WriteOperationError::ReadError {
             path: inner_path,

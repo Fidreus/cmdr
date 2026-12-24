@@ -382,7 +382,7 @@ fn rewrite_whole(
         .iter()
         .filter_map(|add| Some((plan.replacements.get(add.inner_path.trim_matches('/'))?, add)))
         .collect();
-    replacing.sort_by_key(|(replacement, _)| replacement.before);
+    replacing.sort_by_key(|(replacement, _)| (replacement.before, replacement.dropped));
     let mut replacing = replacing.into_iter().peekable();
     for at in 0..=plan.entries.len() {
         while let Some((replacement, add)) = replacing.next_if(|(replacement, _)| replacement.before == at) {
@@ -768,3 +768,7 @@ mod mutator_random_zips_test;
 #[cfg(test)]
 #[path = "mutator_changed_meanwhile_test.rs"]
 mod mutator_changed_meanwhile_test;
+
+#[cfg(test)]
+#[path = "mutator_out_of_sight_test.rs"]
+mod mutator_out_of_sight_test;
