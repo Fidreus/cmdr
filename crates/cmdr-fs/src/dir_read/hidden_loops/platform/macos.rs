@@ -21,8 +21,11 @@ const NOBODY_SETS_THIS: &CStr = c"com.getcmdr.link-probe";
 
 /// ❗ Asked with room for a few bytes, ❌ never for the length alone: that reads the list of streams,
 /// which gives nothing away. `smbfs` reads no more than there's room for.
+///
+/// ❗ The mount is asked of `path`'s folder, ❌ never of `path`: `statfs` follows a link, so taking away
+/// one on this disk that leads to a share would wait for that share, for minutes once it's gone.
 pub(crate) fn asks_for_a_link(path: &Path) -> io::Result<bool> {
-    let Some(stat) = statfs(path).filter(is_smbfs) else {
+    let Some(stat) = path.parent().and_then(statfs).filter(is_smbfs) else {
         return Ok(false);
     };
     let answer = probe(path);

@@ -187,6 +187,56 @@ async fn a_mirror_the_person_went_on_with_leaves_a_link_the_mount_gives_away() {
     assert!(is_link(&rig.at("picked/note.txt")) && rig.at("picked/own.txt").exists());
 }
 
+/// The same where a folder above the replaced entry is the link: the entry is in the folder it leads
+/// to, whose files nobody reviewed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_mirror_never_replaces_an_entry_behind_a_folder_the_mount_gives_away() {
+    if skip_without_symlinks() {
+        return;
+    }
+    let aside = SyncDeleteHow::MoveAside {
+        folder_rel_path: ".cmdr-sync/deleted/2026-12-24 120000".into(),
+    };
+    for how in [SyncDeleteHow::Permanent, aside] {
+        let what = format!("a mirror behind a link, {how:?}");
+        let rig = Rig::new("door-mirror-behind", Err(LinkDoubt::SignInNeeded));
+        rig.give_links_away();
+        let newer = rig.disk.join("picked").join("link").join("deep");
+        std::fs::create_dir_all(newer.parent().expect("a folder")).expect("mkdir");
+        std::fs::write(&newer, b"a file now").expect("write");
+        let volume = Rig::volume(&rig.share, Reached::Mounted, &rig.questions);
+        let place = "picked/link/deep";
+        let mut steps = Vec::new();
+        for rel in ["picked/link/deep/below.txt", place] {
+            let target = TargetExpectation::read(&*volume, &app_path_of(&rig.at(rel))).await;
+            steps.push(SyncStep::Delete {
+                side: SyncSide::Right,
+                rel_path: rel.to_string(),
+                how: how.clone(),
+                target: target.expect("readable"),
+                size_hint: None,
+                replacement: Some(place.to_string()),
+            });
+        }
+        steps.push(SyncStep::Copy {
+            from: SyncSide::Left,
+            rel_path: place.to_string(),
+            landing_rel_path: None,
+            overwrite: false,
+            source: crate::SourceFingerprint::capture_local(&newer).expect("a fingerprint"),
+            target: TargetExpectation::Absent,
+            size_hint: None,
+            replacement: Some(place.to_string()),
+        });
+
+        let events = rig.mirror(steps, true).await;
+
+        rig.assert_nothing_moved(&what);
+        let done: Vec<_> = events.source_items_done.lock_ignore_poison().clone();
+        assert!(done.iter().all(|item| item.skip_reason.is_some()), "{what}: {done:?}");
+    }
+}
+
 /// A synchronize deletes by path, so a folder on the way that's a link leads to somebody else's file.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_synchronize_never_goes_through_a_folder_the_mount_gives_away() {

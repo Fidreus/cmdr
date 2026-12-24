@@ -7,6 +7,7 @@ use cmdr_fs::volume::{EntryKind, Volume};
 use cmdr_operation_log::types::SkipReason;
 
 use super::{CopyBatch, Runner};
+use crate::share_links::is_given_away;
 use crate::synchronize::SyncSide;
 use crate::types::{SourceItemOutcome, WriteOperationPhase};
 
@@ -35,11 +36,28 @@ impl Runner {
 
     /// Whether the replaced entry at `place` still stands where the review saw it. Behind a folder
     /// that became a link stands somebody else's, however alike it looks.
+    ///
+    /// ❗ A share's mount calls a link a folder, so each folder is asked about as a delete's are
+    /// (`run_real_folders.rs`): the old entry goes by its own path here, which no delete step checks.
     pub(super) async fn stands_in_its_folder(&self, side: SyncSide, place: &AppPath) -> Result<(), SkipReason> {
-        match place.parent() {
-            Some(folder) => self.lands_in_its_folder(&**self.volume(side), side, folder).await,
-            None => Ok(()),
+        let Some(folder) = place.parent() else {
+            return Ok(());
+        };
+        let volume = self.volume(side);
+        self.lands_in_its_folder(&**volume, side, folder).await?;
+        let runtime = self.state.scope().host().runtime();
+        for folder in self.up_to_the_root(side, folder) {
+            if is_given_away(&runtime, &**volume, folder).await {
+                return Err(SkipReason::UnverifiablePrecondition);
+            }
         }
+        Ok(())
+    }
+
+    /// `folder` on `side` and each one above it, the side's own root left out.
+    fn up_to_the_root<'p>(&self, side: SyncSide, folder: &'p AppPath) -> impl Iterator<Item = &'p AppPath> + use<'p> {
+        let below = folder.names().count().saturating_sub(self.root(side).names().count());
+        std::iter::successors(Some(folder), |folder| folder.parent()).take(below)
     }
 
     /// Whether `folder` on `side`, which something is about to land in or be replaced in, and each
@@ -50,9 +68,7 @@ impl Runner {
         side: SyncSide,
         folder: &AppPath,
     ) -> Result<(), SkipReason> {
-        let below = folder.names().count().saturating_sub(self.root(side).names().count());
-        let folders = std::iter::successors(Some(folder), |folder| folder.parent());
-        for folder in folders.take(below) {
+        for folder in self.up_to_the_root(side, folder) {
             match volume.entry_kind(folder).await {
                 Ok(EntryKind::Symlink) => return Err(SkipReason::TargetChanged),
                 Err(e) if e.transport_fault().is_some() => return Err(SkipReason::UnverifiablePrecondition),
