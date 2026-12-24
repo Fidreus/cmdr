@@ -32,10 +32,8 @@ impl Fence {
         safe
     }
 
-    /// One pass over `text`, turning each marker into a plain rule. The AI take's prompt uses it
-    /// alone, because its bytes are what the take's eval measured; anything else calls
-    /// [`Self::defang`] or [`Self::wrap`].
-    pub(crate) fn defang_once(&self, text: &str) -> String {
+    /// One pass over `text`, turning each marker into a plain rule.
+    fn defang_once(&self, text: &str) -> String {
         text.replace(self.end, DEFANGED).replace(self.begin, DEFANGED)
     }
 }

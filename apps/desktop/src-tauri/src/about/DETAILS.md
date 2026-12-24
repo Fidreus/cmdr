@@ -506,10 +506,10 @@ A reopen on the same item gets `verdictPlanned` then `verdictFromEarlier { conte
    `for_provider`. The user message
    is the language line, a header saying everything below is data written by whoever made the item, and ONE fence
    holding the projection (`model::for_model`), the rows still out, and the peek; every marker inside is defanged, so
-   the content can't close the fence. The fence is `apps/desktop/src-tauri/src/agent/fence.rs`, shared with Ask Cmdr's blocks, but the take defangs
-   with ONE pass (`Fence::defang_once`): two markers sharing their dashes come out of it as a whole one. The chat's
-   `Fence::defang` repeats until none is left; moving the take onto it changes a hostile item's prompt bytes, so it
-   goes with an eval rerun.
+   the content can't close the fence. The fence is `apps/desktop/src-tauri/src/agent/fence.rs`, shared with Ask Cmdr's
+   blocks; it repeats until no marker is left, since two markers sharing their dashes come out of one pass as a whole one.
+   No eval card needs a second pass (`every_card_builds_through_the_shipped_projection` counts the markers), so the
+   eval's results hold for it.
 6. **The call**: `AgentLlm::respond` with no tools, built with no LLM log context (`into_unlogged_llm`: the prompt holds
    a path and facts, the answer is untrusted). `resolve_verdict_call_settings`: a 120-token reply, thinking off where
    the model can stop, else its lowest level with 2,000 tokens of room (evidence on `VERDICT_THINKING_ROOM`). Each
