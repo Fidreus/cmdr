@@ -360,3 +360,39 @@ async fn an_edit_of_a_linked_zip_lands_in_the_zip_it_leads_to() {
     assert!(is_link(&linked), "the link stays");
     assert_ne!(std::fs::read(&real).expect("read"), before, "the zip was edited");
 }
+
+/// Undoing a rename renames the link back, over the connection too: the share may be on its mount
+/// again by then.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn undoing_a_links_rename_leaves_what_it_leads_to() {
+    if skip_without_symlinks() {
+        return;
+    }
+    let log = crate::testing::TestOperationLog::opened("picked-undo");
+    let journal = log.log().clone();
+    let engine = TestOperations::with(move |builder| builder.operation_log(journal));
+    let rig = Rig::on(engine, "picked-undo", Ok(Reached::Directly));
+    rig.rename_picked("picked/link", "new").await.expect("the rename");
+    assert!(is_link(&rig.at("picked/new")));
+
+    let mounted = Rig::volume(&rig.share, Reached::Mounted, &rig.questions);
+    rig.engine.volumes().register(SHARE, mounted);
+    let mut op_id = None;
+    wait_until_async(WAIT, "the rename to be journaled", || {
+        let conn = cmdr_operation_log::store::open_read_connection(log.db()).expect("read");
+        let ops = cmdr_operation_log::store::recent_operations(&conn, 5).expect("ops");
+        op_id = ops.into_iter().find(|op| op.ended_at.is_some()).map(|op| op.op_id);
+        op_id.is_some()
+    })
+    .await;
+    let events = Arc::new(CollectorEventSink::new());
+    let undone = OperationId::from_wire(op_id.expect("just found"));
+    rig.engine
+        .dispatch_rollback(&undone, Initiator::User, None, Arc::clone(&events) as _)
+        .expect("the undo starts");
+    let back = rig.at("picked/link");
+    wait_until_async(WAIT, "something to be back", || back.symlink_metadata().is_ok()).await;
+    rig.assert_target_kept("an undo");
+    assert!(is_link(&back), "it's the link that came back");
+    assert!(rig.is_direct());
+}

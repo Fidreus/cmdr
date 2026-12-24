@@ -241,6 +241,11 @@ impl Rig {
 
     /// `direct` is what asking for the share's direct connection comes to.
     fn new(name: &str, direct: Result<Reached, LinkDoubt>) -> Self {
+        Self::on(TestOperations::new(), name, direct)
+    }
+
+    /// [`new`](Self::new) on an engine of the test's own.
+    fn on(engine: TestOperations, name: &str, direct: Result<Reached, LinkDoubt>) -> Self {
         let share_dir = TestDir::new(&format!("share-links-{name}"));
         // Windows' answer is a `\\?\` path, and its temp folder is behind no link.
         let share = match cfg!(windows) {
@@ -256,7 +261,6 @@ impl Rig {
         symlink(share.join("elsewhere"), share.join("picked").join("link")).expect("symlink");
         let hidden = hide_links_under(&share, FolderIds::Kept);
 
-        let engine = TestOperations::new();
         engine.register_local_root();
         let questions = Arc::new(AtomicUsize::new(0));
         let volumes = engine.volumes();

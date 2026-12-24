@@ -595,6 +595,7 @@ impl crate::Operations {
             lanes.push(cmdr_fs::volume::LaneKey::new(DEFAULT_VOLUME_ID));
         }
 
+        let shares = volume_ids.clone();
         let op_type = write_op_type(inverse_kind(original.kind));
         let descriptor = OperationDescriptor {
             operation_id: inverse_op_id.clone(),
@@ -640,6 +641,11 @@ impl crate::Operations {
                 // managed operation, opened `Running`, so any move off `Running` is
                 // somebody stopping the reversal itself.
                 let runner = ReversalRunner::new(inverse_op_id.to_string(), op_type, state_for_op, events);
+                // What goes back may be a link, whose target a mounted share would move or delete
+                // instead (`share_links.rs`). Before the reversal takes either volume.
+                for id in &shares {
+                    ops.host().volumes().connect_share_soon(id).await;
+                }
                 let volumes = OperationLookup(&state_for_lookup);
                 let outcome = execute_rollback_with_selection(
                     &volumes,

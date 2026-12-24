@@ -1500,11 +1500,11 @@ Where each operation asks (files under `src/`):
   it leads to, and a rename or a move on the share takes that file or folder away (`crates/cmdr-smb/DETAILS.md` § "Which
   servers name a link"). So where `way_into` has nothing to ask about, a start still puts the share on its direct
   connection if that's allowed and comes up soon (`OperationVolumes::connect_share_soon`): a delete, a move, a rename
-  (one or a batch), a synchronize, and a compress before it packs. ❗ Nobody is asked anything, and where there's no
-  connection the item goes through the mount as ever: a question for every file on such a share would be worse. ❌ Never
-  before the delete of a compress's originals, which takes only what was read over the same connection. Through a link
-  on this computer (`~/nas/file.txt`) only a delete goes over the connection, by the share's own name; a move or a
-  rename there goes as ever, since its other end would need the new name too.
+  (one or a batch), a synchronize, and a compress before it packs; an undo, before it puts anything back. ❗ Nobody is
+  asked anything, and where there's no connection the item goes through the mount as ever: a question for every file on
+  such a share would be worse. ❌ Never before the delete of a compress's originals, which takes only what was read over
+  the same connection. Through a link on this computer (`~/nas/file.txt`) only a delete goes over the connection, by the
+  share's own name; a move or a rename there goes as ever, since its other end would need the new name too.
 - ❗ **A file that gets replaced can be a link as well**, so a copy, a move, a synchronize, and a compress that LAND on
   a share connect the same way, before either end's volume is taken (both can be that share). Over the connection, Samba
   4.22 and later still swap a file in where the link LEADS, so its target's bytes went there too: a landing asks what
