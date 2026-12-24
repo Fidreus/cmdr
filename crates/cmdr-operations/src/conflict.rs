@@ -635,7 +635,7 @@ fn decide_conflict(
                     let answered =
                         answered_resolution_for_clash(response.resolution, kind, LogPrivate::path(dest_path));
                     let effective = reduce_with_stats(answered, (source, &source_stat), (dest_path, &dest_stat))?;
-                    apply_resolution(effective, dest_path, state.scope().host())
+                    apply_resolution(effective, dest_path, state)
                 }
                 Err(_) => {
                     // Sender dropped = operation cancelled
@@ -644,13 +644,11 @@ fn decide_conflict(
             }
         }
         ConflictResolution::Skip => Ok(None),
-        ConflictResolution::Overwrite => {
-            apply_resolution(ConflictResolution::Overwrite, dest_path, state.scope().host())
-        }
-        ConflictResolution::Rename => apply_resolution(ConflictResolution::Rename, dest_path, state.scope().host()),
+        ConflictResolution::Overwrite => apply_resolution(ConflictResolution::Overwrite, dest_path, state),
+        ConflictResolution::Rename => apply_resolution(ConflictResolution::Rename, dest_path, state),
         ConflictResolution::OverwriteSmaller | ConflictResolution::OverwriteOlder => {
             let effective = reduce_with_stats(resolution, (source, &source_stat), (dest_path, &dest_stat))?;
-            apply_resolution(effective, dest_path, state.scope().host())
+            apply_resolution(effective, dest_path, state)
         }
     }
 }
@@ -768,7 +766,7 @@ fn reduce_conditional_resolution(
 fn apply_resolution(
     resolution: ConflictResolution,
     dest_path: &Path,
-    host: &EngineHost,
+    state: &Arc<WriteOperationState>,
 ) -> Result<Option<ResolvedDestination>, WriteOperationError> {
     match resolution {
         ConflictResolution::Stop => {
@@ -779,6 +777,9 @@ fn apply_resolution(
         }
         ConflictResolution::Skip => Ok(None),
         ConflictResolution::Overwrite => {
+            // Through the mount of a share, replacing a link writes over what it leads to.
+            #[cfg(not(target_family = "wasm"))]
+            crate::share_links::refuse_links_given_away_on_disk(state, [dest_path])?;
             // Don't delete here - the copy function will use safe overwrite pattern
             Ok(Some(ResolvedDestination {
                 path: dest_path.to_path_buf(),
@@ -795,7 +796,7 @@ fn apply_resolution(
             // existing placeholder and fails with `DestinationExists`, losing the
             // incoming bytes. The overwrite path consumes the placeholder cleanly
             // and the reservation still closes the race window.
-            let unique_path = find_unique_name(dest_path, host);
+            let unique_path = find_unique_name(dest_path, state.scope().host());
             Ok(Some(ResolvedDestination {
                 path: unique_path,
                 needs_safe_overwrite: true,
