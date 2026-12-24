@@ -2,9 +2,9 @@
 
 `ArchiveMutator::apply(archive_path, changeset, hooks)` — the zip-only write side, by temp+rename. `Volume`- and
 manager-free like the [read core](../read/CLAUDE.md): the write-ops `ArchiveEditOperation` driver wraps it with the real
-event sink, pause gate, and cancel intent. `mutator.rs` writes; `changeset.rs`: the request and its errors; `pick.rs`
-finds the entries an edit names; `plan.rs` decides which original entries it keeps, and under what name; `tail.rs` is
-the lean append; `original.rs` holds the zip open; `local_sidecar.rs` reads a source's xattrs.
+sink, pause gate, and cancel. `mutator.rs` writes; `changeset.rs`: the request and its errors; `pick.rs` finds the
+entries an edit names; `plan.rs` decides which original entries it keeps, and under what name; `tail.rs` is the lean
+append; `original.rs` holds the zip open; `local_sidecar.rs` reads a source's xattrs.
 
 ## Must-knows
 
@@ -40,7 +40,7 @@ the lean append; `original.rs` holds the zip open; `local_sidecar.rs` reads a so
 - **A new entry's options go through `with_entry_mtime`** (`entry_times.rs`: local DOS time + the exact UTC second in
   the `UT` extra field), the host's fresh-ZIP producer included. ❌ Never bare `SimpleFileOptions::default()` (dated
   1980-01-01).
-- **An item's `__MACOSX` sidecar moves with it**: a delete or rename takes it, and an add replaces any at its name (two
-  entries at one name fail the edit). Compress writes one only for xattrs worth keeping. DETAILS § "Entries' xattrs".
+- **An item's `__MACOSX` sidecar moves with it**: a delete or rename takes it, and an add replaces any at its name
+  (twins fail the edit). Compress writes one only for xattrs worth keeping. DETAILS § "Entries' xattrs".
 
-Depth and the data-safety test list: `DETAILS.md`. Read it before any non-trivial work here.
+Depth and the data-safety tests: `DETAILS.md`, before any non-trivial work.

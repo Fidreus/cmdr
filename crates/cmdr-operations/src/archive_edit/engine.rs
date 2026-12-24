@@ -1,9 +1,9 @@
 //! The shared apply engine: the single chokepoint that runs a plan+apply closure
 //! against an archive (LOCAL in place, or REMOTE pull-apply-upload-swap), the
 //! mutator control-seam [`MutatorHooks`] (cancel/pause/progress/downloads-ignore,
-//! plus E2E pacing), the mutator-error mapping, and the post-commit source
-//! deletion for an into-archive move. The cancel-vs-fault split every stage
-//! returns is [`EditError`], in its own leaf so `remote` can name it too.
+//! plus E2E pacing), and the post-commit source deletion for an into-archive move.
+//! The cancel-vs-fault split every stage returns is [`EditError`], in a leaf of its own
+//! so `remote` can name it too.
 
 use crate::rt::Instant;
 use cmdr_fs::app_path::{AppPath, AppPathBuf};
@@ -37,14 +37,12 @@ use cmdr_fs::volume::{ConnectionState, Volume, VolumeId};
 
 /// Runs a plan+apply closure against an archive, transparently LOCAL or REMOTE.
 ///
-/// The closure is exactly the blocking plan+apply the local path always ran (it
-/// plans against, and mutates, the path it's handed). For a LOCAL parent this is
-/// byte-identical to before — the closure runs on the real archive file via
-/// `spawn_blocking`, and the mutator's own temp+rename commits the edit. For a
-/// REMOTE parent (direct SMB / MTP) it routes through [`pull_apply_upload_swap`]:
-/// pull the `.zip` to a local temp, run the closure there, upload the result
-/// under a remote temp name, and swap. The remote original is untouched until that final swap; a
-/// cancel or fault anywhere before it leaves the original intact.
+/// The closure plans against, and mutates, the path it's handed. For a LOCAL parent
+/// that's the archive itself, on the blocking pool, and the mutator's temp+rename
+/// commits the edit. For a REMOTE parent (direct SMB / MTP) it's a local copy
+/// ([`pull_apply_upload_swap`]): pull the `.zip`, run the closure there, upload the
+/// result under a remote temp name, and swap. The remote original is untouched until
+/// that swap; a cancel or fault anywhere before it leaves it intact.
 ///
 /// `parent_volume_id` is the drive holding the `.zip` (`"root"` for a local disk);
 /// an unregistered id falls back to the local path (a plain-file edit that will
