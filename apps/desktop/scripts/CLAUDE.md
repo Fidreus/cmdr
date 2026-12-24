@@ -37,7 +37,7 @@ launch boundary and the llama-server fetch.
   `docs/guides/screenshots.md`, `docs/guides/product-clips.md`
 - **`capture-runtime.ts`**: capture launch primitives + `createTrackedArtifactGuard` (DETAILS § "The capture guard").
   `capture-countdown.ts`: pre-capture countdown (DETAILS § "The pre-capture countdown"). `screenshot-store.ts`,
-  `-ocr.ts`, `-text-match.ts`, `-placement.ts`: translator PNG store + OCR check. `capture-platforms.ts`,
+  `-ocr.ts`, `-privacy.ts`, `-text-match.ts`, `-placement.ts`: translator PNG store + OCR check. `capture-platforms.ts`,
   `capture-host.ts`, `supplement-coupling.ts`: Linux's own pictures (`src/lib/intl/messages/DETAILS.md`)
 - **`e2e-linux.sh`** + `e2e-linux-fixtures.sh`, `e2e-linux-i18n-shots.sh`: Linux Docker E2E; **`check-e2e-slices.ts`**:
   its CI slices miss no test (`test/e2e-linux/DETAILS.md`); **`e2e-windows.sh`**: the Windows smoke
