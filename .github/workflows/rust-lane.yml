@@ -286,6 +286,10 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: ./.github/actions/rust-test-scope
 
+      # Last before the build, ❗ after the cache restore and the scope (the script says why).
+      - name: Leave out the app's second copy
+        run: ./scripts/check/leave-out-app-targets.sh Cmdr examples
+
       - name: Run Rust tests
         run: ./scripts/check/check --check desktop-rust-tests --ci
 
@@ -335,6 +339,10 @@ jobs:
       - name: Build check tool
         run: go build -o check .
         working-directory: ./scripts/check
+
+      # Last before the build, ❗ after the cache restore and the scope (the script says why).
+      - name: Leave out the app's second copy
+        run: ./scripts/check/leave-out-app-targets.sh Cmdr examples
 
       - name: Check nextest filter coverage
         run: ./scripts/check/check --check nextest-filter-coverage --ci

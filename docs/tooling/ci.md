@@ -123,6 +123,22 @@ push, a dispatch, and `run_all` never set it and test everything. Every uncertai
 computed and why it's safe: `scripts/check/checks/DETAILS.md` § "The Rust test scope". Its tests keep the Rust lane
 filters and the scope's rule table in step (every path the scope says a test reads starts a Rust lane).
 
+### The app's second copy
+
+The Linux jobs that build the workspace's tests run `scripts/check/leave-out-app-targets.sh Cmdr examples` right before
+the build. In the job's throwaway checkout it marks the app's executable `test = false` and turns the app's examples
+off, so cargo compiles the app crate once, as its test build, and not a second time as a plain library.
+
+- **Both halves are needed**: the executable's test build and an example each depend on the plain library, so leaving
+  out one alone saves its link and keeps the second compile (cargo's unit graph, 2026-12-24).
+- **What's lost**: no test. The executable holds none, and clippy (`--all-targets`) still checks both targets.
+- **The committed `Cargo.toml` keeps the executable's test build**: the macOS lane reads it for the framework floor
+  (`DesktopTestBinary` in `scripts/check/checks/rust-test-build.go`), and so does that flag on a Mac.
+- **The Windows shards call the same script** (§ Windows lane), with other targets.
+- ❗ **The step comes after the cache restore and the Rust test scope**: rust-cache hashes the app's manifest into its
+  key, so an earlier edit would miss the exact entry, and the scope would read it as a manifest change and run every
+  crate. `ci-upkeep.yml`'s warm job needs no such step, since an entry holds dependencies only.
+
 ### Browser engines for wasm
 
 `rust-lane.yml`'s `wasm` job builds the browser demo's engines for `wasm32` (`desktop-rust-demo-wasm`, with its Node
@@ -896,14 +912,13 @@ later PR happened to fix it.
   shard the scope leaves empty skips its build. Each shard records the scope in its artifact (`scope.txt` beside
   `junit.xml`), so the ratchet never reads an out-of-scope entry as "didn't run", in CI or later through `-run`. Pushes,
   dispatches, and the nightly test everything.
-- **What each shard builds**: `scripts/windows-test-baseline/shard-cargo-args.sh` prints its cargo arguments. Both mark
-  the app's executable `test = false` in the throwaway checkout: it holds no test, and only the macOS lane needs its
-  test build (the framework floor reads it, so the real `Cargo.toml` keeps it). `crates` keeps the whole workspace
-  selected and marks the app's library `test = false` in the throwaway checkout, because `--exclude cmdr` would resolve
-  other features for 200 dependencies; `app` is `--package cmdr`, which differs from the whole workspace in 24
-  dependency units, so the warm cache holds both. The build goes through `nextest list --list-type binaries-only` and
-  the run through `--binaries-metadata`, like the other lanes, so cargo is asked once: a second cargo call recompiled
-  the app crate, ~4 min a run.
+- **What each shard builds**: `scripts/windows-test-baseline/shard-cargo-args.sh` prints its cargo arguments. Both leave
+  the app's executable out through `leave-out-app-targets.sh` (§ The app's second copy). `crates` keeps the whole
+  workspace selected and marks the app's library `test = false` in the throwaway checkout, because `--exclude cmdr`
+  would resolve other features for 200 dependencies; `app` is `--package cmdr`, which differs from the whole workspace
+  in 24 dependency units, so the warm cache holds both. The build goes through `nextest list --list-type binaries-only`
+  and the run through `--binaries-metadata`, like the other lanes, so cargo is asked once: a second cargo call
+  recompiled the app crate, ~4 min a run.
 - **Why two shards by crate, and not one build with a partitioned run**: the app's test binary took ~5 min on its own
   after everything below it, while the run was ~5 min on four cores, so handing binaries to run-only shards would have
   saved about what the hand-off costs. Split by crate, neither runner compiles the other's tests.
