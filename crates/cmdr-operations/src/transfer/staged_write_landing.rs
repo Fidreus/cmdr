@@ -440,7 +440,11 @@ pub(super) async fn land(dest_volume: &Arc<dyn Volume>, mut landing: Landing) ->
         }
         let in_one_step = match landing.is_an_edit {
             true => dest_volume.supports_atomic_replace_rename(),
-            false => crate::hidden_links::replaces_in_one_step(dest_volume.as_ref(), &landing.final_path).await,
+            false => match crate::hidden_links::replaces_in_one_step(dest_volume.as_ref(), &landing.final_path).await {
+                Ok(in_one_step) => in_one_step,
+                // Nothing was touched yet, so the landing starts over from here.
+                Err(fault) => return Err(cut_off(landing, CutOffAt::FirstRename, fault)),
+            },
         };
         if in_one_step {
             return replace_in_one_step(dest_volume, landing).await;

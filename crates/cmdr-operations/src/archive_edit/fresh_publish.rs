@@ -57,7 +57,11 @@ pub(super) async fn publish_stage(
     let mut started_on = StartedOn::now(&volumes);
     let first = if !target.replace_existing {
         Settled::of_landing(stage.commit(dest_volume, size).await, archive_path)
-    } else if crate::hidden_links::replaces_in_one_step(dest_volume.as_ref(), archive_path).await {
+    } else if crate::hidden_links::replaces_in_one_step(dest_volume.as_ref(), archive_path)
+        .await
+        // The set-aside path waits for a share that dropped by itself.
+        .unwrap_or(false)
+    {
         Settled::of_publish(stage.commit_atomic_replace(dest_volume, size).await, archive_path)
     } else {
         Settled::of_publish(

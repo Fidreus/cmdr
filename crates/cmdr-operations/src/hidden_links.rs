@@ -96,12 +96,23 @@ pub(crate) async fn mark_every_hidden_link(volume: &dyn Volume, entries: &mut [F
 /// itself, but swap a file in where the link LEADS, so its target's bytes went (#2298). There the
 /// caller sets the old entry aside, lands, and then removes it: the link goes, its target stays.
 /// One `entry_kind` per replaced file on such a backend, none anywhere else.
-pub(crate) async fn replaces_in_one_step(volume: &dyn Volume, path: &AppPath) -> bool {
-    volume.supports_atomic_replace_rename()
-        && (volume.backend_kind().listings_mark_links()
-            || matches!(
-                volume.entry_kind(path).await,
-                // Gone by now: nothing to go through. "Couldn't ask" is ❌ never "no link".
-                Ok(EntryKind::File | EntryKind::Directory) | Err(VolumeError::NotFound(_))
-            ))
+///
+/// # Errors
+///
+/// The transport failed under the question (`VolumeError::transport_fault`): nothing was replaced,
+/// and it's to be asked again once the volume is back.
+pub(crate) async fn replaces_in_one_step(volume: &dyn Volume, path: &AppPath) -> Result<bool, VolumeError> {
+    if !volume.supports_atomic_replace_rename() {
+        return Ok(false);
+    }
+    if volume.backend_kind().listings_mark_links() {
+        return Ok(true);
+    }
+    match volume.entry_kind(path).await {
+        // Gone by now: nothing to go through.
+        Ok(EntryKind::File | EntryKind::Directory) | Err(VolumeError::NotFound(_)) => Ok(true),
+        Err(fault) if fault.transport_fault().is_some() => Err(fault),
+        // "Won't say" is ❌ never "no link".
+        Ok(EntryKind::Symlink) | Err(_) => Ok(false),
+    }
 }

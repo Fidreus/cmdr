@@ -184,3 +184,62 @@ async fn a_cancel_during_a_cut_off_landings_byte_compare_stops_it_and_keeps_the_
     );
     drop(engine);
 }
+
+/// A share whose connection drops as the landing asks what sits at the name.
+struct DropsAtTheQuestion {
+    inner: Arc<InMemoryVolume>,
+}
+
+impl Volume for DropsAtTheQuestion {
+    forward_volume_methods!(inner => name, root, get_metadata, exists, delete, list_directory, open_read_stream, rename);
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn backend_kind(&self) -> cmdr_fs::volume::BackendKind {
+        cmdr_fs::volume::BackendKind::Smb
+    }
+
+    fn supports_atomic_replace_rename(&self) -> bool {
+        true
+    }
+
+    fn entry_kind<'a>(
+        &'a self,
+        _path: &'a AppPath,
+    ) -> std::pin::Pin<Box<dyn Future<Output = Result<cmdr_fs::volume::EntryKind, VolumeError>> + Send + 'a>> {
+        Box::pin(async { Err(VolumeError::ConnectionTimeout("no answer".into())) })
+    }
+}
+
+/// Whether a link sits at the name wasn't answered, so nothing is moved: the landing waits like
+/// any other the transport cut off, and here, with no wait, it ends with the original in place.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_drop_while_asking_about_a_link_touches_nothing() {
+    let inner = Arc::new(InMemoryVolume::new("dest"));
+    let dest: Arc<dyn Volume> = Arc::new(DropsAtTheQuestion {
+        inner: Arc::clone(&inner),
+    });
+    inner
+        .create_file(app_path!("/notes.txt"), b"the original")
+        .await
+        .unwrap();
+    inner
+        .create_file(app_path!("/notes.txt.cmdr-tmp-abc"), b"THE NEW BYTES")
+        .await
+        .unwrap();
+
+    land_unrecorded(
+        &dest,
+        cmdr_fs::app_path!("/notes.txt.cmdr-tmp-abc"),
+        cmdr_fs::app_path!("/notes.txt"),
+        LandingName::ReplacesOriginal,
+    )
+    .await
+    .expect_err("nobody could say what the name holds");
+
+    assert_eq!(size_of(&inner, "/notes.txt").await, Some(12), "the original stays");
+    let listed = inner.list_directory(app_path!("/"), None).await.unwrap();
+    assert_eq!(listed.len(), 2, "nothing was set aside: {listed:?}");
+}
