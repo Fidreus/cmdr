@@ -2,7 +2,7 @@
 //! a Roll back from the history, so nothing that's home already is offered for an undo again. For a
 //! copy and a move on the disk, and a copy between two volumes.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -34,9 +34,7 @@ impl Outside {
             Self::Disk(folder) => {
                 let path = folder.join(name);
                 std::fs::write(&path, bytes).expect("the file saves");
-                let file = std::fs::File::options().write(true).open(&path).expect("opens");
-                file.set_modified(UNIX_EPOCH + Duration::from_secs(modified))
-                    .expect("dates");
+                date(&path, modified);
             }
             Self::Memory(volume) => {
                 let path = AppPath::from_normalized(&format!("/{name}"))
@@ -46,6 +44,12 @@ impl Outside {
             }
         }
     }
+}
+
+fn date(path: &Path, modified: u64) {
+    let file = std::fs::File::options().write(true).open(path).expect("opens");
+    file.set_modified(UNIX_EPOCH + Duration::from_secs(modified))
+        .expect("dates");
 }
 
 /// Three files to copy or move, and where to.
@@ -67,6 +71,7 @@ impl World {
             std::fs::create_dir(disk.join(side)).expect("mkdir");
         }
         let root = crate::host::testing::scratch_disk_root();
+        let picked = NAMES.map(|name| disk.join("from").join(name));
         let world = Self {
             label: if is_move {
                 "a move on the disk"
@@ -81,6 +86,11 @@ impl World {
             _disk: Some(disk),
         };
         world.seed().await;
+        // Older than every later save: APFS moves a file's birth back to a modification date before
+        // it, and the undo would rightly take a file born at another moment for another file.
+        for path in picked {
+            date(&path, 1_600_000_000);
+        }
         world
     }
 
