@@ -6,7 +6,7 @@
 use std::future::Future;
 use std::sync::Arc;
 
-use super::{Fault, FileRun, LandingToResume, PipedFile, Stop};
+use super::{Fault, FileRun, LandingToResume, PipedFile, Stop, UnansweredCreate};
 use crate::transfer::interrupted_landing::{CompareEnded, settle_unanswered_create};
 use crate::transfer::staged_write::{LandingSource, Resumed};
 use crate::transfer::transfer_probe::{TaskPhase, set_task_phase};
@@ -14,16 +14,17 @@ use crate::transfer::volume::transfer_error::{AtPath, PathedVolumeError};
 use crate::transfer::volume_outage::{self, StartedOn};
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
-use cmdr_fs::volume::Volume;
+use cmdr_fs::volume::{Volume, VolumeError};
 
 impl FileRun<'_> {
     /// Checkpoint zero: a single-shot create whose reply the transport lost
     /// settles BEFORE the next open. `Some` when the server had completed it;
     /// a stop during its byte compare ends the file as the stop it is.
     pub(super) async fn settle_unanswered_create(&mut self) -> Result<Option<u64>, Stop> {
-        let Some((size, lost)) = self.unanswered_create.take() else {
+        let Some(create) = self.unanswered_create.take() else {
             return Ok(None);
         };
+        let UnansweredCreate { size, lost, .. } = create;
         let started_on = StartedOn::now(&[self.source_volume, self.dest_volume]);
         let settled = Box::pin(settle_unanswered_create(
             self.source_volume,
@@ -43,11 +44,12 @@ impl FileRun<'_> {
             }
             // Still no answer to what the create did, so it's still open.
             Err(CompareEnded::CutOff(error)) => {
-                self.unanswered_create = Some((size, lost));
+                self.unanswered_create = Some(create);
                 return Err(Stop::Faulted(Box::new(Fault::Settle { error, started_on })));
             }
         };
         let Some(stamp) = settled else {
+            self.late_create = Some(create).filter(|create| !create.asked_before);
             return Ok(None);
         };
         log::info!(target: "copy", "stream_pipe_file: {} was written whole before the reply was lost", LogPrivate::file_path(self.dest_app));
@@ -64,6 +66,24 @@ impl FileRun<'_> {
             .metadata_losses
             .note_file(lost.union(report.refused_classes()));
         Ok(Some(size))
+    }
+
+    /// Whether a create refused with `error` may have met this file's own earlier one, which the
+    /// server got to after the settle looked (a NAS that catches up on what it was sent before it
+    /// fell silent). The next pass settles that one again, by the same proof; ❗ once, so a file
+    /// that isn't ours meets the clash it is.
+    pub(super) fn meets_its_own_late_create(&mut self, error: &VolumeError) -> bool {
+        if !matches!(error, VolumeError::AlreadyExists(_)) {
+            return false;
+        }
+        let Some(late) = self.late_create.take() else {
+            return false;
+        };
+        self.unanswered_create = Some(UnansweredCreate {
+            asked_before: true,
+            ..late
+        });
+        true
     }
 
     /// The checkpoint after an outage that cut a landing off: settles what the

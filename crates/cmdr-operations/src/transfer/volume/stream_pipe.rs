@@ -260,6 +260,7 @@ pub(super) async fn stream_pipe_source(
         staging,
         budget,
         unanswered_create: None,
+        late_create: None,
         landing_to_resume: None,
         write_to_continue: None,
         measured: None,
@@ -310,6 +311,7 @@ pub(super) async fn land_link(
         staging,
         budget: retry::WaitBudget::for_a_file(state),
         unanswered_create: None,
+        late_create: None,
         landing_to_resume: None,
         write_to_continue: None,
         measured: None,
@@ -381,7 +383,10 @@ struct FileRun<'a> {
     /// failed on the transport: the server may have completed it, so the next
     /// pass settles that before opening the source again
     /// (`interrupted_landing.rs`).
-    unanswered_create: Option<(u64, MetadataClasses)>,
+    unanswered_create: Option<UnansweredCreate>,
+    /// A create the settle found nothing of, which the server may still get to: the
+    /// one sent after it then meets our own file (`Self::meets_its_own_late_create`).
+    late_create: Option<UnansweredCreate>,
     /// Set when a landing the transport cut off waited out its outage: the next
     /// pass settles and finishes it before anything streams again
     /// (`staged_write::CutOffLanding::resume`).
@@ -404,6 +409,15 @@ struct FileRun<'a> {
     /// When the source was last modified, by the latest open's stream
     /// ([`PipedFile::source_modified`]). A write carried on reads that same version.
     source_modified: Option<u64>,
+}
+
+/// A single-shot create whose reply never came.
+#[derive(Clone, Copy)]
+struct UnansweredCreate {
+    size: u64,
+    lost: MetadataClasses,
+    /// The settle found nothing once, and a create sent after it was refused.
+    asked_before: bool,
 }
 
 /// A cut-off landing, with what its file's landed tail still needs.
@@ -720,6 +734,10 @@ impl FileRun<'_> {
         lost: Option<LostConnection>,
     ) -> ControlFlow<Result<PipedFile, PathedVolumeError>> {
         let (dest_volume, dest_path) = (self.dest_volume, self.dest_app);
+        if self.meets_its_own_late_create(&error) {
+            staged.abandon_attempt(dest_volume).await;
+            return ControlFlow::Continue(());
+        }
         if retry::resends_for_free(&error, self.state) {
             // The server dropped the upload during the person's pause, and the
             // volume has waited for the resume: run the file again, its budget

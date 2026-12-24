@@ -320,6 +320,49 @@ async fn a_small_file_whose_answer_was_lost_counts_once_and_never_clashes_with_i
     }
 }
 
+/// The server gets to a small file's write only as Cmdr sends it again, so the look in between
+/// found nothing, and the second write meets the first one's file. It's ours, byte for byte. ❌
+/// Never "already exists", which ended the whole copy on it.
+#[tokio::test(start_paused = true)]
+async fn a_small_file_the_server_gets_to_late_never_clashes_with_itself() {
+    for silence in [MINUTE, 10 * MINUTE] {
+        let nas = nas(BackendKind::Smb);
+        nas.write_in_one_shot();
+        nas.finish_a_write_late(1, silence);
+        let t = Transfer::new();
+
+        t.copy(holding(3).await, nas.clone(), 3)
+            .await
+            .unwrap_or_else(|e| panic!("silent for {silence:?}: {:?}", e.error));
+
+        assert_landed(&nas.inner, 3).await;
+    }
+}
+
+/// Somebody else's file turns up there instead, as long as ours: it stays, and the copy says so,
+/// after one more look and no more.
+#[tokio::test(start_paused = true)]
+async fn a_file_somebody_saved_where_a_small_one_was_late_stays() {
+    let nas = nas(BackendKind::Smb);
+    nas.write_in_one_shot();
+    nas.finish_a_write_late(1, MINUTE);
+    let t = Transfer::new();
+    let theirs = vec![7; FILE_BYTES];
+    let saves = async {
+        t.waits().await;
+        nas.save_before_the_late_write(&theirs);
+    };
+
+    let (copied, ()) = tokio::join!(t.copy(holding(3).await, nas.clone(), 3), saves);
+
+    let error = copied.expect_err("it's somebody else's").error;
+    assert!(
+        matches!(error, WriteOperationError::DestinationExists { .. }),
+        "{error:?}"
+    );
+    assert!(content(&nas.inner, "/f1.bin").await == Some(theirs), "theirs survives");
+}
+
 /// The silence falls between the temporary file and its final name, with the
 /// rename done or not. The whole temp lands as it is, once.
 #[tokio::test(start_paused = true)]

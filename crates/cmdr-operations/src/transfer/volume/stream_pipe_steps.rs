@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::measure::Basis;
-use super::{Fault, FileRun, PipedFile, Stop, auto_yield_tuning};
+use super::{Fault, FileRun, PipedFile, Stop, UnansweredCreate, auto_yield_tuning};
 use crate::metadata_losses;
 use crate::transfer::checkpoint_stream::CheckpointStream;
 use crate::transfer::interrupted_landing::create_went_unanswered;
@@ -554,7 +554,11 @@ impl FileRun<'_> {
         if let Some(size) = length.known()
             && create_went_unanswered(staged.write_mode(), &write_result)
         {
-            self.unanswered_create = Some((size, lost));
+            self.unanswered_create = Some(UnansweredCreate {
+                size,
+                lost,
+                asked_before: false,
+            });
         }
         match write_result {
             Ok(written) => {

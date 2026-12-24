@@ -20,7 +20,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use cmdr_fs::app_path::AppPath;
+use cmdr_fs::app_path::{AppPath, AppPathBuf};
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::ignore_poison::IgnorePoison;
 use cmdr_fs::volume::{
@@ -98,6 +98,10 @@ pub(crate) struct SilentServer {
     break_after: Mutex<Option<(String, u64)>>,
     refuse_writes: Mutex<Option<VolumeError>>,
     single_shot: AtomicBool,
+    /// The write the server gets to late: which one, and how long it's silent first.
+    late_write: Mutex<Option<(usize, Duration)>>,
+    /// What turns up at a name right as the next write arrives.
+    turns_up: Mutex<Option<(AppPathBuf, Vec<u8>)>>,
     mid_read: Mutex<Option<(u64, Duration)>>,
     writes: AtomicUsize,
     /// Writes that got through to where [`Self::creep_forward`] stops them.
@@ -122,6 +126,8 @@ impl SilentServer {
             break_after: Mutex::new(None),
             refuse_writes: Mutex::new(None),
             single_shot: AtomicBool::new(false),
+            late_write: Mutex::new(None),
+            turns_up: Mutex::new(None),
             mid_read: Mutex::new(None),
             writes: AtomicUsize::new(0),
             crept: AtomicU64::new(0),
@@ -139,6 +145,19 @@ impl SilentServer {
 
     pub(crate) fn fall_silent_at_rename(&self, nth: usize, silence: Duration, falls: Falls) {
         *self.at_rename.lock_ignore_poison() = Some(Armed { nth, silence, falls });
+    }
+
+    /// The nth write goes unanswered through `silence`, and the server performs it as the next write
+    /// arrives, so every look in between finds nothing.
+    pub(crate) fn finish_a_write_late(&self, nth: usize, silence: Duration) {
+        *self.late_write.lock_ignore_poison() = Some((nth, silence));
+    }
+
+    /// Whoever saves at the name of the write that's late does so before the server gets to it.
+    pub(crate) fn save_before_the_late_write(&self, content: &[u8]) {
+        if let Some((_, bytes)) = self.turns_up.lock_ignore_poison().as_mut() {
+            *bytes = content.to_vec();
+        }
     }
 
     /// The next file read here stops `bytes` in.
@@ -423,6 +442,21 @@ crate::forward_volume_methods!(impl Volume for SilentServer, inner => every_othe
     ) -> Fut<'a, Result<StreamWritten, VolumeError>> {
         Box::pin(async move {
             let nth = self.writes.fetch_add(1, Ordering::SeqCst);
+            let turned_up = self.turns_up.lock_ignore_poison().take();
+            if let Some((path, bytes)) = turned_up {
+                self.inner.create_file(&path, &bytes).await?;
+            }
+            let late = self.late_write.lock_ignore_poison().take_if(|(late, _)| *late == nth);
+            if let Some((_, silence)) = late {
+                let (mut stream, mut bytes) = (stream, Vec::new());
+                while let Some(chunk) = stream.next_chunk().await {
+                    bytes.extend_from_slice(&chunk?);
+                }
+                *self.turns_up.lock_ignore_poison() = Some((dest.to_owned(), bytes));
+                self.fall_silent_for(silence);
+                self.shared.ask().await?;
+                return Err(VolumeError::ConnectionTimeout("no answer".into()));
+            }
             let armed = Self::armed(&self.at_write, nth);
             if !matches!(armed, Some((_, Falls::AfterTheCall))) {
                 if let Some((silence, _)) = armed {
