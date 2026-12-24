@@ -177,7 +177,7 @@ async fn a_delete_stopped_while_it_counts_says_so() {
         .engine
         .delete_files_start(
             rig.stopping_the_count(false),
-            app_paths_of(&[album.clone()]),
+            app_paths_of(std::slice::from_ref(&album)),
             config,
             None,
             Initiator::User,
@@ -196,7 +196,7 @@ async fn an_agents_rename_and_trash_stopped_in_their_walk_say_so() {
         rules.0.set((*rig.engine).clone()).ok().expect("set once");
         let (_dir, album, to) = tree();
         #[cfg(target_os = "macos")]
-        let _cleanup = crate::testing::TrashCleanup::of(&[album.clone()]);
+        let _cleanup = crate::testing::TrashCleanup::of(std::slice::from_ref(&album));
         let sink = Arc::clone(&rig.heard) as Arc<dyn OperationEventSink>;
         let answers = Some(StartAnswers::skipping_clashes());
         let started = if trash {
@@ -204,7 +204,7 @@ async fn an_agents_rename_and_trash_stopped_in_their_walk_say_so() {
                 answers,
                 ..WriteOperationConfig::default()
             };
-            let picked = app_paths_of(&[album.clone()]);
+            let picked = app_paths_of(std::slice::from_ref(&album));
             rig.engine
                 .trash_files_start(sink, picked, None, config, Initiator::Agent, None)
                 .await

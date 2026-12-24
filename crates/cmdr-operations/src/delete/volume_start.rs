@@ -173,10 +173,10 @@ async fn drive_volume_delete(op: DeferredDelete) {
         sources.len() as u64,
     );
 
-    let ending = EndingSaid::over(events);
+    let (events, ending) = EndingSaid::over(events);
     let mut originals_gone = None;
     let execution_status = run_volume_delete(
-        &*ending,
+        &*events,
         operation_id.as_str(),
         &state,
         &volume_id,

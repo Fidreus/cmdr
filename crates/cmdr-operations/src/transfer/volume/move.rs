@@ -312,8 +312,7 @@ impl crate::Operations {
         let state_for_op = Arc::clone(&state);
         let deferred = move |ops: crate::Operations| -> Pin<Box<dyn Future<Output = ()> + Send>> {
             Box::pin(async move {
-                let ending = EndingSaid::over(events_for_op);
-                let events = Arc::clone(&ending) as Arc<dyn OperationEventSink>;
+                let (events, ending) = EndingSaid::over(events_for_op);
                 let op_id = op_id_outer;
                 let state = state_for_op;
                 let task_guard = manager::ManagedTaskGuard::new(ops.manager(), op_id.clone());

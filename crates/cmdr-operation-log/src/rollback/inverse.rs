@@ -339,10 +339,8 @@ async fn restore_move(
     // Only an EMPTY folder is remade on a row of its own; one with files comes home with them,
     // each on its own row. So one with something in it now holds something this operation didn't
     // put there, and it stays. Asked before the act, which makes the folders above its home.
-    if remade {
-        if let Err(reason) = still_the_empty_folder(&*from_volume, from_app, unit, links).await {
-            return ItemResult::Skipped(reason);
-        }
+    if remade && let Err(reason) = still_the_empty_folder(&*from_volume, from_app, unit, links).await {
+        return ItemResult::Skipped(reason);
     }
     match runner
         .perform(InverseAct::Restore {

@@ -16,11 +16,11 @@ pub(crate) struct EndingSaid {
 }
 
 impl EndingSaid {
-    pub(crate) fn over(inner: Arc<dyn OperationEventSink>) -> Arc<Self> {
-        Arc::new(Self {
-            inner,
-            said: AtomicBool::new(false),
-        })
+    /// The sink to run an engine over, and the same one to ask once it's done.
+    pub(crate) fn over(inner: Arc<dyn OperationEventSink>) -> (Arc<dyn OperationEventSink>, Arc<Self>) {
+        let said = AtomicBool::new(false);
+        let ending = Arc::new(Self { inner, said });
+        (Arc::clone(&ending) as Arc<dyn OperationEventSink>, ending)
     }
 
     /// For an engine that answered `Cancelled`: says it, unless the engine did. Nothing had

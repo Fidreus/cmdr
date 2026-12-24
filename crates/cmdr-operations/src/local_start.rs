@@ -191,9 +191,9 @@ impl Operations {
                 let op_id_for_blocking = op_id.to_string();
                 let completed = Arc::new(AtomicUsize::new(0));
                 let errored = Arc::new(AtomicBool::new(false));
-                let ending = EndingSaid::over(Arc::clone(&events));
+                let (events_heard, ending) = EndingSaid::over(Arc::clone(&events));
                 let events_for_handler: Arc<dyn OperationEventSink> = Arc::new(CompletionTally {
-                    inner: Arc::clone(&ending) as _,
+                    inner: events_heard,
                     done: Arc::clone(&completed),
                     errored: Arc::clone(&errored),
                 });
