@@ -516,11 +516,10 @@ runners, aiming at ~12 min:
 - **Linux E2E**: one build job (~7–8 min warm, the Cargo + target cache) hands the binary to three Playwright slices (~5
   min each: ~2 of setup, ~3 of tests), expected ~12–13 min, now the floor (`apps/desktop/test/e2e-linux/DETAILS.md` §
   CI: build once, test in three slices).
-- **Rust**: the nextest filter coverage (2.7 min, compiling every test binary even when the PR's test scope is narrow)
-  moved to a sibling job, the suite itself (`tests`) runs beside the scanners, clippy, and rustdoc (`lane`), and the
-  wasm builds (~3.8 min) moved to a sibling job that builds only when the change reaches an engine (§ Browser engines
-  for wasm). `tests` took 10.6 min and `lane` 8.8 on a warm entry with every crate in scope (run 51027457750,
-  2026-12-22), where the one job they were took 17.5–22 (runs 50942835958, 50942037134, and 50950696152, the same day).
+- **Rust**: the suite itself (`tests`) runs beside the scanners, clippy, and rustdoc (`lane`), and the wasm builds (~3.8
+  min) moved to a sibling job that builds only when the change reaches an engine (§ Browser engines for wasm). `tests`
+  took 10.6 min and `lane` 8.8 on a warm entry with every crate in scope (run 51027457750, 2026-12-22), where the one
+  job they were took 17.5–22 (runs 50942835958, 50942037134, and 50950696152, the same day).
 - **Fixtures**: the Nextcloud cells (3.2 min) became a sibling job, which compiles its own test build on the shared
   entry; expected ~11 min for the Docker fixtures job.
 - **macOS**: ~7 min on a warm M1 slot, 32–46 min hosted (as of 2026-11-05, § The M1 runner). It stays one job on
@@ -530,14 +529,14 @@ runners, aiming at ~12 min:
 Numbers marked "expected" are estimates from the old jobs' step times.
 
 **The concurrent-job budget.** GitHub's free plan runs at most 20 jobs at once per account (five of them macOS), and a
-job over the cap queues. The splits made a land run wider: at its peak (the first few minutes) one runs about 19 Linux
-jobs (the light lane and `go-tools`; Rust `lane`, `tests`, `nextest-filters`, `module-cycles`, `kani`, `shuttle`;
-fixtures `lane` and `nextcloud`; Svelte `checks`, `eslint-typecheck`, and four Vitest slices; the E2E build; the
-website's `demo`; plus `changes` and the gate), four Windows jobs (which count toward the 20: clippy, two test shards,
-and the smoke), and one macOS job, and the three E2E slices start as the Vitest slices finish. Two land runs at once, or
-a land run beside a light run, queue some jobs; a Rust-touching light run is nearly as wide (no macOS or E2E), so
-several agents pushing Rust milestones at once queue too. If queueing eats the gain, shard Vitest three ways before
-anything else, since its slices are the shortest.
+job over the cap queues. The splits made a land run wider: at its peak (the first few minutes) one runs about 18 Linux
+jobs (the light lane and `go-tools`; Rust `lane`, `tests`, `module-cycles`, `kani`, `shuttle`; fixtures `lane` and
+`nextcloud`; Svelte `checks`, `eslint-typecheck`, and four Vitest slices; the E2E build; the website's `demo`; plus
+`changes` and the gate), four Windows jobs (which count toward the 20: clippy, two test shards, and the smoke), and one
+macOS job, and the three E2E slices start as the Vitest slices finish. Two land runs at once, or a land run beside a
+light run, queue some jobs; a Rust-touching light run is nearly as wide (no macOS or E2E), so several agents pushing
+Rust milestones at once queue too. If queueing eats the gain, shard Vitest three ways before anything else, since its
+slices are the shortest.
 
 What bounds that queue: a PR's runs share the `ci-pr-<n>` group with `cancel-in-progress`, so a newer push, and the
 `land` label's run, cancel that PR's older run (seen on PR #1328, 2026-11-21: each push cancelled the run before it). A
