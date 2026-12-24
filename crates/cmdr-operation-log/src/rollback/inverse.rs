@@ -316,10 +316,14 @@ async fn restore_move(
     // lets the same-entry rename land where the volume reports the target "exists".
     let same_volume = from_vol_id == to_vol_id;
     let mut force = false;
+    // Where one rename carries a folder, the one that landed is the item itself. Elsewhere the
+    // move made it, empty, and it comes home by being made there again.
+    let is_directory = unit.entry_type == EntryType::Dir;
+    let remade = is_directory && !(same_volume && runner.one_rename_carries(&from_volume, from_app, to_app).await);
     if let Ok(occupant) = to_volume.get_metadata(to_app).await {
         if is_self_collision(&*to_volume, same_volume, from_app, to_app, &from_entry, &occupant).await {
             force = true;
-        } else if kind == OpKind::Move && unit.entry_type == EntryType::Dir {
+        } else if kind == OpKind::Move && remade {
             let [moved, home] =
                 [(&from_volume, from_app), (&to_volume, to_app)].map(|(volume, path)| End { volume, path });
             return give_way_to_home(runner, unit, moved, home, links).await;
@@ -328,15 +332,14 @@ async fn restore_move(
         }
     }
 
-    // Only an EMPTY folder crosses volumes on a row of its own; one with files comes home
-    // with them, each on its own row. So one with something in it now holds something this
-    // operation didn't put there, and it stays. A folder where a FILE landed is somebody
-    // else's.
-    let is_directory = unit.entry_type == EntryType::Dir;
-    if !same_volume && from_entry.is_directory {
-        if !is_directory {
-            return ItemResult::Skipped(SkipReason::Failed);
-        }
+    // A folder where a FILE landed is somebody else's.
+    if !same_volume && from_entry.is_directory && !is_directory {
+        return ItemResult::Skipped(SkipReason::Failed);
+    }
+    // Only an EMPTY folder is remade on a row of its own; one with files comes home with them,
+    // each on its own row. So one with something in it now holds something this operation didn't
+    // put there, and it stays. Asked before the act, which makes the folders above its home.
+    if remade {
         if let Err(reason) = still_the_empty_folder(&*from_volume, from_app, unit, links).await {
             return ItemResult::Skipped(reason);
         }
@@ -391,7 +394,7 @@ async fn still_the_empty_folder(
     }
 }
 
-/// A moved folder whose home is taken. By a folder, which a file's undo made on its way in, or the
+/// A folder a move made, whose home is taken. By a folder, which a file's undo made on its way in, or the
 /// person did: then an empty one here has nothing left to bring, and goes. Anything else at home,
 /// or a folder here with something in it, leaves both as they are.
 async fn give_way_to_home(

@@ -166,3 +166,19 @@ async fn an_undo_of_a_move_already_rolled_back_leaves_a_later_move_alone() {
         "the undo took the second move back: {report:?}"
     );
 }
+
+/// ❗ A rename carried the folder itself, so the undo made nothing here that it could take away: it
+/// stays, though it's empty and somebody made a folder at its old place since.
+#[tokio::test]
+async fn undoing_a_rename_of_an_empty_folder_leaves_it_when_its_old_place_is_taken() {
+    let rig = Rig::new();
+    std::fs::create_dir(rig.at("from/album")).unwrap();
+    let id = rig.run(true, "album").await;
+    rig.write("from/album/new.txt", "somebody's");
+
+    let report = rig.engine.undo(&id).await;
+
+    assert_eq!((report.restored, report.skipped), (0, 1), "{report:?}");
+    assert!(rig.at("to/album").is_dir(), "the person's own folder is gone");
+    assert!(rig.at("from/album/new.txt").is_file());
+}

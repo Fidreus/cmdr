@@ -400,6 +400,16 @@ impl RollbackRunner for ReversalRunner {
         })
     }
 
+    fn one_rename_carries<'a>(
+        &'a self,
+        volume: &'a Arc<dyn Volume>,
+        a: &'a AppPath,
+        b: &'a AppPath,
+    ) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+        let runtime = self.state.scope().host().runtime();
+        Box::pin(empty_folder::one_rename_carries(runtime, volume, a, b))
+    }
+
     fn about_to_hide<'a>(&'a self, item: HiddenItem<'a>) -> Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
         Box::pin(self.hidden.about_to_hide(item))
     }
