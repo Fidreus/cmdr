@@ -6,9 +6,9 @@ use std::sync::Arc;
 use cmdr_fs::app_path::AppPath;
 use cmdr_fs::file_identity::{Sameness, device_at, same_device_at};
 use cmdr_fs::os_error::OsErrorClass;
+use cmdr_fs::rt::Runtime as Handle;
 use cmdr_fs::volume::{Volume, VolumeError};
 use cmdr_operation_log::rollback::ActRefusal;
-use tokio::runtime::Handle;
 
 use super::delete_clearing_blockers;
 use crate::unblocked_removal::NodeKind;
