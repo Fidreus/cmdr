@@ -1377,10 +1377,6 @@
   "@aboutThis.action.continueInAskCmdrTooltip": {
     "sourceHash": "223ad10"
   },
-  "aboutThis.continueInAskCmdr.draft": "Cho tôi biết thêm về mục này.",
-  "@aboutThis.continueInAskCmdr.draft": {
-    "sourceHash": "93b9cd7"
-  },
   "aboutThis.label.name": "Tên",
   "@aboutThis.label.name": {
     "sourceHash": "dcd1d52"

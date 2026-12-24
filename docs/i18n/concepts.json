@@ -2220,13 +2220,7 @@
   "learn-more": {
     "en": "learn more",
     "match": ["more about", "learn more"],
-    "sense": "An info link or button that explains a setting further.",
-    "notMatch": [
-      {
-        "key": "aboutThis.continueInAskCmdr.draft",
-        "why": "the user's own question to the assistant (Tell me more about this), not an info link"
-      }
-    ]
+    "sense": "An info link or button that explains a setting further."
   },
   "leave-alone": {
     "distinct": ["skip", "keep"],

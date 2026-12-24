@@ -7,11 +7,11 @@ Pull-tier docs for `lib/ask-cmdr/`. Must-knows live in `CLAUDE.md`. Backend:
 
 Wrappers in `../tauri-commands/ask-cmdr.ts`:
 
-- `sendAskCmdrMessage(conversationId, text, attachments, deniedNames)` — a plain specta command. `conversationId` is
-  `null` for a new thread; the resolved id comes back as the promise value, and the answer arrives on the subscription
-  below. It answers an `AskCmdrSendOutcome`: `accepted` with the id, or a typed refusal decided before the turn existed
-  (no consent, no slot, a local window too small). Those can't be streamed — half of them happen before there is a
-  thread to key an event on.
+- `sendAskCmdrMessage(conversationId, text, attachments, deniedNames, aboutHandoffId)` — a plain specta command.
+  `conversationId` is `null` for a new thread; the resolved id comes back as the promise value, and the answer arrives
+  on the subscription below. It answers an `AskCmdrSendOutcome`: `accepted` with the id, or a typed refusal decided
+  before the turn existed (no consent, no slot, a local window too small). Those can't be streamed — half of them happen
+  before there is a thread to key an event on.
 - `onAskCmdrTurn(cb)` — the subscription every turn's progress arrives on, rail sends and wakes alike.
 - `agentWakeStatus()` + `onAgentWakeStatus(cb)` — the wake indicator's seed and its subscription. See § The wake
   indicator.
@@ -86,7 +86,7 @@ stays simple:
 - `userPersisted` → the user item `sendMessage` typed for this turn (held by reference, never "the last user item") gets
   its id, and the streaming bubble its `turnId` (it arrives after round 1 streamed, on the first `End`). A turn nobody
   typed here (a wake, a rejected sweep's follow-up, a send from before a reload) has no such item, so the event's
-  `opener` view goes in above the streaming bubble as the item the fold would make of it (`openerItem`), unless the
+  `opener` view goes in above the streaming bubble as the item the fold would make of it (`openerItems`), unless the
   thread already shows that row. Patching the last user item instead gave an EARLIER turn's bubble this turn's id.
 - `toolCallStarted` → add a running line to the current round, idempotent by `callId` within the round (ERR-FRMAR).
 - `toolCallsResolved` → the round's stored truth, once per tool round: stamp its `messageId` (sealing it), set each
@@ -338,6 +338,40 @@ on screen.
   facts-only tool. `notFound` (a thread deleted underneath) and `unavailable` each get one calm line.
 - **Copy** (`Button variant="secondary" size="mini"`, `copyToClipboard`) copies the raw JSON, which renders nowhere.
   "Copied" for two seconds; a clipboard that refuses says so.
+
+## A chat continued from a card
+
+"Continue in Ask Cmdr" on the "Tell me about this" card (#2471) opens a chat on the question "What is {name}?" and an
+answer card: the AI take, then Cmdr's facts behind one line. What the backend keeps, sends, and stores:
+`apps/desktop/src-tauri/src/about/DETAILS.md` § Continue in Ask Cmdr.
+
+- **One item, one view, two sources.** `{ kind: 'aboutCard', id, card }` comes from the handoff's answer
+  (`openNewChatFromCard`, `id: null`) or from the stored row's `aboutCard` block (`openerItems`, which gives that row
+  TWO items: the card, then what the person typed). `userPersisted` stamps the card on screen with the row's id
+  (`storeCard`), so live equals reload.
+- **The id travels once.** `askCmdrState.aboutHandoff` holds it until a send is accepted; from there the backend has the
+  card for the thread and the next message carries it without an id. `sending` holds Send (and `sendMessage`) while a
+  send the person stopped still waits for its answer: until then nobody knows whether the id is spent, and a second send
+  would start a second thread without the card.
+- **A refused send keeps the card, the id, and the text**, like any refusal.
+- **`aboutCardGone`** is the one refusal nobody can fix by sending again. The bubble comes out of the thread and its
+  text and chips go back to the composer (`returnMessage`, `askCmdrState.returnedText`), where they outlive a fresh
+  "Continue in Ask Cmdr". The line under the card says so, with "Continue without the card" (`continueWithoutCard`: the
+  item attached instead, nothing sent). ❌ Never a silent send without the card.
+- **A first turn that stored nothing** (the provider refused, or an early Stop) leaves the card on screen with no id. A
+  thread like that loads empty, so its card is remembered per thread (`unstoredCardOf`, eight, as the backend's
+  `unsent_cards.rs`). After a window reload that memory is gone, and the card shows once `userPersisted` names it.
+- **The rail opens such a chat at the top**: with only a card in it, the auto-scroll would land at the end of its facts.
+  The person's own send always scrolls to the bottom, wherever they were reading.
+- **`AskCmdrAboutCard.svelte`** reuses the card's own parts from `../about-this/` (`AboutSections`, `AboutRemoval`,
+  `AboutTakeTrust`), with labels above their answers under 360 px. Facts start folded, or open when there's no take. The
+  take and every item string are text nodes, ❌ never `renderAssistantMarkdown`. A fact's place opens through
+  `revealPath`. Keyed by the card in `AskCmdrMessage`, since the thread's `each` is keyed by position and another chat's
+  card would inherit what was open.
+- **Find** sees the question, the take, and the facts while they're open. **Copy** is the take's text.
+
+Tests: `ask-cmdr-about-card.test.ts` (the state, over every refusal), `AskCmdrAboutCard.svelte.test.ts` (drawing, find,
+copy, a11y), `apps/desktop/test/e2e-playwright/about-this-verdict.spec.ts` (send and reload).
 
 ## What a wake's thread opens with
 
@@ -632,12 +666,8 @@ on purpose, since its text is the private raw result.
   supported (virtual-volume paths mis-resolve). A Finder drop uses the payload paths (genuine local absolute). Kinds are
   resolved backend-side (`ask_cmdr_resolve_attachments`) from known pane state, defaulting to file. The Tauri APIs load
   lazily and swallow failures, so the composer still mounts outside a Tauri webview (unit tests).
-- **A new chat handed an item from elsewhere** (`openNewChatWith(refs, draft)`, the "Tell me about this" card's
-  "Continue in Ask Cmdr"): `openNewChat`'s fresh chat, the refs staged, and `draft` in `askCmdrState.composerDraft`,
-  which the composer takes once into its text (unsent) and clears. ❌ Nothing is sent: the person's send is the egress
-  moment. ❌ The draft is a FIXED catalog string, never text from a file, a tool, or a model: a user turn is the most
-  trusted text the agent reads, so a card's facts or its AI take must never arrive there as the person's words. The
-  agent reads the item's facts itself, through `about_item`, as a tool result.
+- **A new chat handed an item from elsewhere** (`openNewChatWith(refs)`): `openNewChat` with the refs staged, an empty
+  prompt box, nothing sent. "Continue in Ask Cmdr" lands here only when its card had nothing to hand over yet.
 - Chips render the escaped basename (`attachmentBasename`) as plain `{text}` — filesystem names are
   attacker-controllable on a network share, so never `{@html}` (see the shared XSS-boundary rule).
 

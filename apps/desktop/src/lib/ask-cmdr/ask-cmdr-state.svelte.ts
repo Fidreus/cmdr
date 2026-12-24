@@ -24,7 +24,7 @@ import type {
   RenameEvidenceCoverage,
   RenameStartError,
 } from '#lib/tauri-commands/index.js'
-import type { BulkRenameWarning, SpendQuestion } from '#lib/ipc/bindings.js'
+import type { AboutCardView, BulkRenameWarning, SpendQuestion } from '#lib/ipc/bindings.js'
 
 /** How many messages a thread page holds. Most threads are small, so the first page is
  * usually the whole thread; paging is the insurance for a long one. Loading is
@@ -140,11 +140,15 @@ interface AskCmdrState {
   /** Bumped to ask the composer to take focus (a new chat, the sessions panel closing). A
    * counter so the same request twice still lands; the composer also focuses on mount. */
   composerFocusRequest: number
-  /** Text for the composer to take as its draft, unsent, the next time it's mounted (then
-   * cleared). Set only by {@link openNewChatWith}, with a fixed string: ❌ never text from a
-   * file, a tool, or a model, since what the person sends is the most trusted text the agent
-   * reads. */
-  composerDraft: string | null
+  /** The handoff of the "Tell me about this" card this fresh chat opens with, until a send spends
+   * it: the id its first message must carry. `sending` while such a send waits for its answer,
+   * when nobody can tell yet whether the id is still good, so no other send may start. `null` for
+   * every other chat, and once the thread exists (the backend then holds the card). */
+  aboutHandoff: { id: string; sending: boolean } | null
+  /** The person's own words coming back to the prompt box after a send that can't be tried again
+   * as it was; the composer takes them and clears this. ❌ Never text from a file, a tool, or a
+   * model: what the person sends is the most trusted text the agent reads. */
+  returnedText: string | null
 }
 
 export const RAIL_MIN_WIDTH = 280
@@ -170,7 +174,8 @@ export const askCmdrState = $state<AskCmdrState>({
   spendQuestion: null,
   deniedNames: [],
   composerFocusRequest: 0,
-  composerDraft: null,
+  aboutHandoff: null,
+  returnedText: null,
 })
 
 /**
@@ -211,6 +216,41 @@ export function rememberLongChatDismissal(): void {
 export function restoreLongChatDismissal(conversationId: number | null): void {
   askCmdrState.longChatDismissedAt =
     conversationId === null ? null : (dismissedLongChatByThread.get(conversationId) ?? null)
+}
+
+/**
+ * Cards whose thread exists but stored nothing yet (its first turn was refused by the provider, or
+ * stopped early), by thread. The backend holds those cards too and sends each with its thread's next
+ * message, so leaving the thread and coming back must still show it. Bounded as the backend's
+ * (`unsent_cards.rs`, `MAX_WAITING`), oldest out.
+ */
+const unstoredCards = new Map<number, AboutCardView>()
+const UNSTORED_CARDS_KEPT = 8
+
+/** The card on screen that no stored message carries yet, or `null`. */
+export function unstoredCard(): Extract<RailMessage, { kind: 'aboutCard' }> | null {
+  const first = askCmdrState.messages.find((item) => item.kind === 'aboutCard')
+  return first?.kind === 'aboutCard' && first.id === null ? first : null
+}
+
+/** Thread `conversationId` exists now and its first message carries the card on screen, if any. */
+export function rememberUnstoredCard(conversationId: number): void {
+  const item = unstoredCard()
+  if (!item) return
+  unstoredCards.delete(conversationId)
+  const oldest = unstoredCards.keys().next()
+  if (unstoredCards.size >= UNSTORED_CARDS_KEPT && !oldest.done) unstoredCards.delete(oldest.value)
+  unstoredCards.set(conversationId, item.card)
+}
+
+/** A message of the thread is stored, and the first one carried its card. */
+export function forgetUnstoredCard(conversationId: number): void {
+  unstoredCards.delete(conversationId)
+}
+
+/** The card a thread with no stored message still opens with, or `null`. */
+export function unstoredCardOf(conversationId: number): AboutCardView | null {
+  return unstoredCards.get(conversationId) ?? null
 }
 
 /** True when older history pages exist beyond what's loaded (drives "load earlier"). */

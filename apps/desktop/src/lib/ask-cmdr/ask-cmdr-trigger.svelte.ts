@@ -31,6 +31,8 @@ import {
   RAIL_MAX_WIDTH,
   RAIL_MIN_WIDTH,
   restoreLongChatDismissal,
+  unstoredCard,
+  unstoredCardOf,
 } from './ask-cmdr-state.svelte'
 import { followJoinedBubble, leaveChat, resumeThread, stopStreaming } from './ask-cmdr-stream.svelte'
 import { settleDecisionsHeardWhileLoading } from './ask-cmdr-decisions'
@@ -41,6 +43,7 @@ import {
   recordAskCmdrSlotChange,
   type AttachmentRef,
 } from '#lib/tauri-commands/index.js'
+import type { AboutHandOff } from '#lib/ipc/bindings.js'
 
 const log = getAppLogger('askCmdr')
 
@@ -59,6 +62,7 @@ export {
   MESSAGE_PAGE,
   RAIL_MAX_WIDTH,
   RAIL_MIN_WIDTH,
+  unstoredCard,
 } from './ask-cmdr-state.svelte'
 export { keepGoingPastSpend, sendMessage, stopStreaming } from './ask-cmdr-stream.svelte'
 export {
@@ -120,19 +124,37 @@ export function openNewChat(): void {
   requestComposerFocus()
 }
 
-/**
- * A new chat about `refs`, with `draft` in the prompt box, unsent ("Continue in Ask Cmdr" on the
- * Tell me about this card): like {@link openNewChat}, then the items staged and the draft set.
- * ❌ Nothing is sent: the person's send is the egress moment, and the rail's gates stay the
- * only door. ❗ `draft` is a fixed string, ❌ never one built from a file's facts or an AI's
- * words (see `composerDraft`).
- */
-export function openNewChatWith(refs: AttachmentRef[], draft: string): void {
-  newChat()
-  askCmdrState.freshChat = true
+/** A new chat about `refs`: like {@link openNewChat}, with the items staged. ❌ Nothing is sent: the
+ * person's send is the egress moment, and the rail's gates stay the only door. */
+export function openNewChatWith(refs: AttachmentRef[]): void {
+  openNewChat()
   addAttachments(refs)
-  askCmdrState.composerDraft = draft
-  if (!askCmdrState.open) void openRail()
+}
+
+/**
+ * A new chat that opens on a "Tell me about this" card ("Continue in Ask Cmdr"): the card on
+ * screen, an empty prompt box, nothing sent and nothing stored. The first message carries the card
+ * by its id (`aboutHandoff`); ❌ the view here never travels back.
+ */
+export function openNewChatFromCard({ handoffId, card }: AboutHandOff): void {
+  openNewChat()
+  askCmdrState.messages = [{ kind: 'aboutCard', id: null, card }]
+  askCmdrState.aboutHandoff = { id: handoffId, sending: false }
+}
+
+/**
+ * Go on without the card, once Cmdr no longer has it (`aboutCardGone`): the card and the line about
+ * it leave, and the item takes its place as an attachment, so the question still says what it's
+ * about. The person's text is back in the prompt box by now, theirs to send.
+ */
+export function continueWithoutCard(): void {
+  const item = unstoredCard()
+  if (!item || askCmdrState.aboutHandoff?.sending) return
+  askCmdrState.aboutHandoff = null
+  askCmdrState.messages = askCmdrState.messages.filter(
+    (other) => other !== item && !(other.kind === 'error' && other.errorKind === 'aboutCardGone'),
+  )
+  addAttachments([{ path: item.card.item.path, kind: item.card.item.isFolder ? 'folder' : 'file' }])
   requestComposerFocus()
 }
 
@@ -222,6 +244,7 @@ export function newChat(): void {
   askCmdrState.messageTotal = 0
   askCmdrState.historyCount = 0
   askCmdrState.attachments = []
+  askCmdrState.aboutHandoff = null
   forgetToolDetails()
   // A fresh chat has measured nothing, so the gauge must not carry the previous thread's fill.
   askCmdrState.contextUsage = null
@@ -313,6 +336,9 @@ async function loadConversation(id: number): Promise<boolean> {
     askCmdrState.messageTotal = detail.totalMessages
     askCmdrState.historyCount = detail.messages.length
     askCmdrState.messages = buildRailMessages(detail)
+    askCmdrState.aboutHandoff = null
+    const card = detail.totalMessages === 0 ? unstoredCardOf(id) : null
+    if (card) askCmdrState.messages = [{ kind: 'aboutCard', id: null, card }]
     resumeThread(id, detail.turnInFlightRun, detail.spendQuestion)
     // The gauge shows the thread's last measured turn, so reopening a chat reports what it
     // really cost instead of an empty bar. `elidedResults` is 0 here on purpose: whether THAT
