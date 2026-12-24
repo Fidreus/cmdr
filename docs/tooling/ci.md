@@ -131,6 +131,8 @@ off, so cargo compiles the app crate once, as its test build, and not a second t
 
 - **Both halves are needed**: the executable's test build and an example each depend on the plain library, so leaving
   out one alone saves its link and keeps the second compile (cargo's unit graph, 2026-12-24).
+- **What it saves**: 9.7 CPU minutes against 12.1 to rebuild after an edit in the app crate, 5.2 minutes against 6.6
+  (four cores, two compilers at a time, no incremental files, one try each, 2026-12-24).
 - **What's lost**: no test. The executable holds none, and clippy (`--all-targets`) still checks both targets.
 - **The committed `Cargo.toml` keeps the executable's test build**: the macOS lane reads it for the framework floor
   (`DesktopTestBinary` in `scripts/check/checks/rust-test-build.go`), and so does that flag on a Mac.
@@ -519,7 +521,13 @@ runners, aiming at ~12 min:
 - **Rust**: the suite itself (`tests`) runs beside the scanners, clippy, and rustdoc (`lane`), and the wasm builds (~3.8
   min) moved to a sibling job that builds only when the change reaches an engine (§ Browser engines for wasm). `tests`
   took 10.6 min and `lane` 8.8 on a warm entry with every crate in scope (run 51027457750, 2026-12-22), where the one
-  job they were took 17.5–22 (runs 50942835958, 50942037134, and 50950696152, the same day).
+  job they were took 17.5–22 (runs 50942835958, 50942037134, and 50950696152, the same day). `tests` also checks the
+  nextest filters, ~3 s off the build it already has; as a job of its own that took 7.2 min.
+- **`Rust tests` stays one job, tried in two slices from one build** (2026-12-24, on one tree, both green). One job took
+  11.3 min (4.6 of building, 4.7 of running, run 51473509302). A build job with two slices behind it took 16.2 from the
+  build's start to the last slice's end (same run). Part of that was a slow CPU, but with the one job's build speed it
+  still comes to 12 to 13.5: a slice pays ~2 min of setup and ~0.7 for fetching and unpacking the 1 GB archive to save 1
+  to 1.7 of running, and it queues for a runner of its own. The Linux E2E lane ends later anyway.
 - **Fixtures**: the Nextcloud cells (3.2 min) became a sibling job, which compiles its own test build on the shared
   entry; expected ~11 min for the Docker fixtures job.
 - **macOS**: ~7 min on a warm M1 slot, 32–46 min hosted (as of 2026-11-05, § The M1 runner). It stays one job on
