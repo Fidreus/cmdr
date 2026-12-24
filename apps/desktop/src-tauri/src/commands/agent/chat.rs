@@ -229,6 +229,10 @@ pub async fn ask_cmdr_send_message(
     let Some(db_path) = app.try_state::<AgentDb>().map(|db| db.db_path().to_path_buf()) else {
         return Err(AskCmdrSendRefusal::of(AgentErrorKindView::NotConfigured));
     };
+    // `agent::start` registers it right after the store.
+    let Some(runtime) = app.try_state::<ChatRuntime>() else {
+        return Err(AskCmdrSendRefusal::of(AgentErrorKindView::NotConfigured));
+    };
 
     // The send gate, enforced structurally and BEFORE a thread or an LLM exists: Ask Cmdr's
     // switch (read fresh, absent reads as off), then the slot, whose resolution enforces cloud
@@ -271,7 +275,7 @@ pub async fn ask_cmdr_send_message(
     // Resolve/create the conversation id up front so cancel + the frontend can key on it.
     let conversation_id = match conversation_id {
         Some(id) => id,
-        None => match create_conversation_now(&db_path, about.as_ref().map(|(_, card)| card), &text) {
+        None => match open_thread(&runtime, &db_path, about, &text) {
             Ok(id) => id,
             Err(e) => {
                 log::warn!(target: LOG_TARGET, "creating a conversation failed: {e}");
@@ -282,10 +286,6 @@ pub async fn ask_cmdr_send_message(
             }
         },
     };
-    let about = about.map(|(claimed, card)| {
-        claimed.spend();
-        card
-    });
     // Register the cancel token before spawning so a stop that arrives immediately hits it, and
     // before `Started` so every event of the turn carries its run. The registration moves onto the
     // turn's thread and unregisters when it drops there, on every exit.
@@ -339,7 +339,6 @@ pub async fn ask_cmdr_send_message(
             conversation_id,
             run,
             text,
-            about,
             attachments,
             denied_names,
             registration.token(),
@@ -422,8 +421,6 @@ async fn drive_turn(
     conversation_id: i64,
     run: TurnRun,
     text: String,
-    // The "Tell me about this" card this fresh thread opens with.
-    about: Option<AboutCardPart>,
     attachments: Vec<AttachmentRef>,
     denied_names: Vec<String>,
     cancel: CancellationToken,
@@ -466,9 +463,8 @@ async fn drive_turn(
         chat_memory_tokens,
         call,
         spend_pause,
-        Some(conversation_id),
+        conversation_id,
         text,
-        about,
         envelope,
         offset,
         tx,
@@ -489,6 +485,24 @@ async fn drive_turn(
             },
         );
     }
+}
+
+/// Create the thread a fresh send runs in, and hand it the card it opens with. The card changes
+/// hands here, not on the turn's thread: from this call on, whatever becomes of the first turn,
+/// the thread's next message carries it. A thread that couldn't be created leaves the handoff
+/// waiting (`Claimed` puts it back).
+fn open_thread(
+    runtime: &ChatRuntime,
+    db_path: &Path,
+    about: Option<(Claimed<'_>, AboutCardPart)>,
+    text: &str,
+) -> Result<i64, store::AgentStoreError> {
+    let id = create_conversation_now(db_path, about.as_ref().map(|(_, card)| card), text)?;
+    if let Some((claimed, card)) = about {
+        runtime.hold_card(id, card);
+        claimed.spend();
+    }
+    Ok(id)
 }
 
 /// Create a new conversation off the shared write connection, deriving its title like the
@@ -542,5 +556,28 @@ mod tests {
         assert!(matches!(claim_card(&stash, None, None).await, Ok(None)));
         assert!(claim_card(&stash, None, Some("gone")).await.is_err());
         assert!(claim_card(&stash, Some(7), Some("gone")).await.is_err());
+    }
+
+    /// The thread holds the card before any turn starts, and a thread that couldn't be created
+    /// leaves the handoff for the next try.
+    #[tokio::test]
+    async fn the_card_changes_hands_with_the_thread() {
+        let (stash, handoff_id) = handoff::tests::a_waiting_card();
+        let dir = crate::test_support::TestDir::new("ask-cmdr-open-thread");
+        let db_path = dir.as_ref().join("main.db");
+        let runtime = ChatRuntime::new(db_path.clone());
+
+        let claimed = claim_card(&stash, None, Some(&handoff_id)).await.expect("waiting");
+        // A folder is no database, so this thread can't be created.
+        assert!(open_thread(&runtime, dir.as_ref(), claimed, "What is it?").is_err());
+
+        let claimed = claim_card(&stash, None, Some(&handoff_id))
+            .await
+            .expect("still waiting");
+        let id = open_thread(&runtime, &db_path, claimed, "What is it?").expect("a thread");
+        assert!(stash.claim(&handoff_id).is_none(), "spent");
+        let conn = store::open_read_connection(&db_path).expect("the store");
+        let (_, unsent) = runtime.read_with_unsent_card(&conn, id, |_| Ok(())).expect("it reads");
+        assert_eq!(unsent.expect("the thread holds it").item.path, "/Volumes/CAM/AVF_INFO");
     }
 }

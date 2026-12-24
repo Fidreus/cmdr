@@ -4,7 +4,9 @@
 use super::test_support::*;
 use super::unsent_cards::UnsentCards;
 use super::*;
+use crate::agent::chat::spend_pause::{SpendPause, current_limit, wall_clock};
 use crate::agent::llm::types::about_card::test_support::handed_file;
+use crate::test_support::TestDir;
 
 fn answer() -> Program {
     Program::Answer {
@@ -79,6 +81,143 @@ fn waiting_cards_stay_bounded() {
     }
     assert!(cards.for_turn(&conn, 0).is_none());
     assert!(cards.for_turn(&conn, 19).is_some());
+}
+
+/// A runtime over a real `main.db`, with one thread that was handed a card.
+struct Rail {
+    app: tauri::App<tauri::test::MockRuntime>,
+    runtime: ChatRuntime,
+    db: PathBuf,
+    id: i64,
+    _dir: TestDir,
+}
+
+impl Rail {
+    fn with_a_card() -> Self {
+        let dir = TestDir::new("ask-cmdr-unsent-card");
+        let db = dir.as_ref().join("main.db");
+        let id = conversation(&store::open_write_connection(&db).expect("the store"));
+        let runtime = ChatRuntime::new(db.clone());
+        runtime.hold_card(id, handed_file("AVF_INFO"));
+        Self {
+            app: tauri::test::mock_app(),
+            runtime,
+            db,
+            id,
+            _dir: dir,
+        }
+    }
+
+    async fn sends(&self, text: &str) -> Result<Vec<AgentMessage>, AgentStoreError> {
+        let llm = ProgrammableLlm::new(vec![answer()]);
+        let (tx, _rx) = unbounded_channel();
+        let registration = cancel::register_cancel(self.id);
+        let pause = SpendPause {
+            limit: current_limit(),
+            slot: registration.pause_slot(),
+            clock: wall_clock(),
+        };
+        self.runtime
+            .send_message(
+                self.app.handle(),
+                &llm,
+                ProviderTag::Local,
+                "fake-model".to_string(),
+                TEST_PROMPT_BUDGET,
+                TEST_PROMPT_BUDGET,
+                crate::agent::llm::CallSettings::default(),
+                pause,
+                self.id,
+                text.to_string(),
+                envelope(),
+                offset(),
+                tx,
+                registration.token(),
+                registration.run(),
+            )
+            .await?;
+        Ok(llm.calls_seen().remove(0))
+    }
+
+    /// The rail's load: how many cards the page shows, and whether one is unsent. `meanwhile`
+    /// runs on either side of the page's own read.
+    fn loads(&self, before: impl FnOnce(), after: impl FnOnce()) -> (usize, bool) {
+        let conn = store::open_read_connection(&self.db).expect("the store");
+        let read = |conn: &Connection| {
+            before();
+            let page = store::list_messages(conn, self.id, 50, 0)?;
+            after();
+            Ok(page)
+        };
+        let (page, unsent) = self
+            .runtime
+            .read_with_unsent_card(&conn, self.id, read)
+            .expect("it reads");
+        let stored = page.iter().filter(|row| match &row.content {
+            store::StoredContent::Message { parts, .. } => parts.iter().any(|p| matches!(p, AgentPart::AboutCard(_))),
+            store::StoredContent::Event(_) => false,
+        });
+        (stored.count(), unsent.is_some())
+    }
+
+    /// What the first turn does on its first `End`, from its own connection.
+    fn stores_the_row(&self) {
+        let conn = store::open_write_connection(&self.db).expect("the store");
+        let parts = [AgentPart::AboutCard(Box::new(handed_file("AVF_INFO")))];
+        store::append_message(&conn, self.id, AgentRole::User, &parts, "", None, None, 1).expect("it stores");
+    }
+}
+
+/// ❗ The first turn is held up before it takes the thread's lock, and a second message gets there
+/// first: the card goes with whichever is first, once.
+#[tokio::test]
+async fn a_second_send_that_overtakes_the_first_carries_the_card() {
+    let rail = Rail::with_a_card();
+    let overtaking = rail.sends("Never mind, is it safe?").await.expect("sent");
+    assert_eq!(cards_in(&overtaking), 1);
+    let delayed = rail.sends("What is it for?").await.expect("sent");
+    assert_eq!(cards_in(&delayed), 1, "replayed from the first message, not sent twice");
+    assert_eq!(delayed[0], overtaking[0]);
+}
+
+/// A turn whose store wouldn't open leaves the card with the thread.
+#[tokio::test]
+async fn a_turn_that_couldnt_open_the_store_leaves_the_card() {
+    let mut rail = Rail::with_a_card();
+    let db = std::mem::replace(&mut rail.runtime.db_path, rail._dir.as_ref().to_path_buf());
+    assert!(rail.sends("What is it for?").await.is_err());
+    rail.runtime.db_path = db;
+    assert_eq!(cards_in(&rail.sends("And now?").await.expect("sent")), 1);
+}
+
+/// ❗ A load shows the card exactly once, wherever the first turn's write falls in it: unsent with
+/// no row on the page, or on the page and not unsent.
+#[test]
+fn a_load_shows_the_card_once_while_the_first_turn_stores_it() {
+    let nothing = || {};
+    let rail = Rail::with_a_card();
+    assert_eq!(
+        rail.loads(nothing, nothing),
+        (0, true),
+        "a thread that stored nothing still shows it"
+    );
+    assert_eq!(
+        rail.loads(nothing, || rail.stores_the_row()),
+        (0, true),
+        "stored after the page was read"
+    );
+    assert_eq!(
+        rail.loads(nothing, nothing),
+        (1, false),
+        "stored, though the turn hasn't let go of it"
+    );
+
+    let rail = Rail::with_a_card();
+    assert_eq!(
+        rail.loads(|| rail.stores_the_row(), nothing),
+        (1, false),
+        "stored before the page was read"
+    );
 }
 
 /// Searching for the item or for what the take said finds the thread.

@@ -171,9 +171,14 @@ ahead of everything else in the person's FIRST user row (`UserTurn::TextAbout`).
 - **It reads back piece by piece.** A fact, row, trust tier, or note another build wrote is dropped alone; a row whose
   fact went is left out of the view's plan. `AgentPart` itself still has no tolerant parse: a build from before this
   part can't load a thread that has one (`../store/DETAILS.md`).
-- **It isn't lost with a first turn that stored nothing.** The handoff is spent once the thread exists, but the user row
-  waits for the first `End` (crash case b). `runtime/unsent_cards.rs` keeps the card for the thread, in memory, and the
-  next send into it carries it.
+- **It isn't lost with a first turn that stored nothing.** The user row waits for the first `End` (crash case b), so
+  `runtime/unsent_cards.rs` keeps the card for the thread, in memory, and every send into it carries it until one stores
+  it. The send command hands it over (`ChatRuntime::hold_card`) as it creates the thread, ❌ not on the turn's thread:
+  there, a store that wouldn't open lost it, and a second send could overtake the first and go out without it.
+- **It's never sent unseen.** `ConversationDetailView::unsent_card` is the card the thread's next message will carry, so
+  a thread opened again draws it. `read_with_unsent_card` keeps it exact while a first turn is storing its row: the held
+  card is taken first (it's let go only after its row is stored), then the page and "does a message exist?" are read in
+  one SQLite snapshot. So a load shows the card as unsent or on the page, ❌ never both or neither.
 - **Title and search**: `<item name>: <first question>` (`thread_title`), cut like any title, and the item's path plus
   the take's text in the index.
 
@@ -738,7 +743,7 @@ own rules).
 `run_turn` is the driver and holds all the testable logic (no Tauri app needed): it takes
 the `AgentLlm`, a `ToolDispatcher`, a write `Connection`, the tools, the `TurnParams`, an
 event sink, and a cancel token. `ChatRuntime::send_message` is the thin Tauri-bound wrapper
-that `ask_cmdr_send_message` calls: it opens a write connection, lazily creates the conversation, acquires the
+that `ask_cmdr_send_message` calls: it opens a write connection, acquires the
 per-thread single-flight lock (emitting `Queued` if contended), reads `CMDR.md`, builds the
 `AppHandleDispatcher`, and calls `run_turn`. It is registered in managed state by
 `agent::start`, so the IPC command is a pass-through.

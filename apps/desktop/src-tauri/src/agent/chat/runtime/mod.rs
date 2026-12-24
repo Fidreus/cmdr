@@ -45,6 +45,7 @@ use tauri::{AppHandle, Manager, Runtime};
 use tokio_util::sync::CancellationToken;
 
 use crate::agent::llm::AgentLlm;
+use crate::agent::llm::types::about_card::HandedCard;
 use crate::agent::llm::types::{AboutCardPart, ProviderTag};
 use crate::agent::store::{self, AgentStoreError};
 use crate::agent::types::TurnOrigin;
@@ -142,9 +143,28 @@ impl ChatRuntime {
         }
     }
 
+    /// Keeps the "Tell me about this" card a fresh thread opens with until a message stores it:
+    /// every send into the thread carries it till then. Call it as soon as the thread exists,
+    /// before its turn starts, so neither a turn that never gets going nor a second send that
+    /// overtakes it can lose the card.
+    pub fn hold_card(&self, conversation_id: i64, card: AboutCardPart) {
+        self.unsent_cards.hold(conversation_id, card);
+    }
+
+    /// Runs `read` on `conn` as one snapshot, and answers beside it the card the thread's next
+    /// message will still carry: `None` once a message is stored, which `read` then sees. So a
+    /// card is in exactly one of the two, even while the first turn is storing it.
+    pub fn read_with_unsent_card<T>(
+        &self,
+        conn: &rusqlite::Connection,
+        conversation_id: i64,
+        read: impl FnOnce(&rusqlite::Connection) -> Result<T, AgentStoreError>,
+    ) -> Result<(T, Option<HandedCard>), AgentStoreError> {
+        self.unsent_cards.read_beside(conn, conversation_id, read)
+    }
+
     /// Send one user message to a thread and drive it to an answer, single-flight per
-    /// thread. `conversation_id` is `None` to lazily create a thread (its id is
-    /// returned). The provider/model name the resolved interactive slot for cost
+    /// thread. It carries the thread's unsent card, if one is held. The provider/model name the resolved interactive slot for cost
     /// metering. Long work runs on the caller's tokio task; nothing here blocks the main
     /// thread.
     #[allow(
@@ -162,29 +182,17 @@ impl ChatRuntime {
         call: crate::agent::llm::CallSettings,
         // Where this turn pauses on spend. It follows the setting while the turn runs.
         spend_pause: crate::agent::chat::spend_pause::SpendPause,
-        conversation_id: Option<i64>,
+        conversation_id: i64,
         text: String,
-        // The "Tell me about this" card a fresh thread opens with.
-        about: Option<AboutCardPart>,
         envelope: ContextEnvelope,
         offset: Offset,
         sink: ChatEventSink,
         cancel: CancellationToken,
         // The turn's cancel registration, which the in-flight mark names for a reloaded rail.
         run: cancel::TurnRun,
-    ) -> Result<i64, AgentStoreError> {
+    ) -> Result<(), AgentStoreError> {
         let conn = store::open_write_connection(&self.db_path)?;
         let now = now_secs();
-        let conversation_id = match conversation_id {
-            Some(id) => id,
-            None => {
-                let title = thread_title(about.as_ref(), &text);
-                store::create_conversation(&conn, &title, now, None)?
-            }
-        };
-        if let Some(card) = about {
-            self.unsent_cards.hold(conversation_id, card);
-        }
 
         // Single-flight: a concurrent send for this thread queues behind this guard.
         let _guard = self.locks.acquire(conversation_id, &sink).await;
@@ -217,7 +225,7 @@ impl ChatRuntime {
         };
         run_turn(llm, &dispatcher, &conn, &tools, &params, &sink, &cancel).await;
         self.unsent_cards.settle(&conn, conversation_id);
-        Ok(conversation_id)
+        Ok(())
     }
 
     /// Run a WAKE's turn: the agent noticed something and is speaking in a thread it opened
