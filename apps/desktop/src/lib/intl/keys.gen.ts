@@ -5068,6 +5068,8 @@ export type MessageKey =
   | 'operationLog.status.queued'
   | 'operationLog.status.running'
   | 'operationLog.summary.archiveEdit'
+  | 'operationLog.summary.archiveEditCanceled'
+  | 'operationLog.summary.archiveEditStopped'
   | 'operationLog.summary.archiveExtract'
   | 'operationLog.summary.attributes'
   | 'operationLog.summary.canceled'
