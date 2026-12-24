@@ -24,6 +24,7 @@
 //! a link by the link's own name acts on the link.
 
 use std::collections::{HashMap, HashSet};
+use std::pin::Pin;
 use std::sync::Mutex;
 
 use cmdr_fs::app_path::AppPathBuf;
@@ -109,6 +110,9 @@ impl LinkSense {
         self.asks_the_name()
     }
 }
+
+/// A future on the heap, for what a deep caller holds ([`SmbVolume::refuse_acting_through`]).
+type Boxed<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 /// What the volume learned about its server, for the session it learned it on: a server can come
 /// back as another Samba, and then the old answer would call its links folders.
@@ -328,7 +332,15 @@ impl SmbVolume {
 
     /// Refuses a delete or rename of a link this server would run on the link's target. Free where
     /// no such link was met, on a server that acts on links as links.
-    pub(super) async fn refuse_acting_through(&self, smb_path: &str) -> Result<(), VolumeError> {
+    ///
+    /// ❗ Boxed here, ❌ never in the caller: every rename and delete holds it, and inline it took a
+    /// staged write's landing, resumed after a dropped connection, past a runtime worker's stack
+    /// (2 MB, a debug build, 5 of 25 runs of `smb_outage_test.rs`' Overwrite).
+    pub(super) fn refuse_acting_through<'a>(&'a self, smb_path: &'a str) -> Boxed<'a, Result<(), VolumeError>> {
+        Box::pin(self.refuse_acting_through_now(smb_path))
+    }
+
+    async fn refuse_acting_through_now(&self, smb_path: &str) -> Result<(), VolumeError> {
         let mut lease = self.clone_session().await?;
         let may_act_through = self.link_sense_on(&mut lease).await?.may_act_through();
         drop(lease);
