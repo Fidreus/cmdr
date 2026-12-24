@@ -20,7 +20,6 @@ use super::super::super::types::SkipCause;
 use super::super::retry;
 use super::super::staged_write::{CutOffLanding, StagedWrite, WriteStaging, announce_app_on};
 use super::super::transfer_driver::FileProgress;
-use super::super::transfer_probe::{TaskPhase, set_task_phase};
 use super::super::volume_outage::{
     self, LostConnection, OutageEnd, OutageFailure, StartedOn, lost_connection, wait_after_failure_of,
     wait_to_run_again,
@@ -42,6 +41,7 @@ mod steps;
 
 #[path = "stream_pipe_cut_off.rs"]
 mod cut_off;
+use cut_off::UnansweredCreate;
 
 #[path = "stream_pipe_measure.rs"]
 mod measure;
@@ -411,15 +411,6 @@ struct FileRun<'a> {
     source_modified: Option<u64>,
 }
 
-/// A single-shot create whose reply never came.
-#[derive(Clone, Copy)]
-struct UnansweredCreate {
-    size: u64,
-    lost: MetadataClasses,
-    /// The settle found nothing once, and a create sent after it was refused.
-    asked_before: bool,
-}
-
 /// A cut-off landing, with what its file's landed tail still needs.
 struct LandingToResume {
     cut_off: Box<CutOffLanding>,
@@ -674,51 +665,6 @@ impl FileRun<'_> {
             self.source_volume.entry_kind(self.source_app).await,
             Ok(EntryKind::Symlink)
         )
-    }
-
-    /// A cut-off landing whose wait ended without the destination: settled by
-    /// the refusal rules (`CutOffLanding::give_up`), and reported as the stop
-    /// when the work `stopped`, else as the failure, carrying the server
-    /// connection that ended it (`lost`) when that's what did.
-    async fn give_up_landing(
-        &self,
-        landing: LandingToResume,
-        stopped: bool,
-        lost: Option<LostConnection>,
-    ) -> ControlFlow<Result<PipedFile, PathedVolumeError>> {
-        let LandingToResume {
-            cut_off,
-            bytes,
-            lost: lost_metadata,
-            after_landing,
-        } = landing;
-        set_task_phase(TaskPhase::Finalizing);
-        // One last look, which a server that still doesn't answer must not turn
-        // into a wait. Dropped at the limit, the landing stays recorded for the
-        // volume's next arrival. A phone's or a disk's look runs to its end.
-        let unanswered = cut_off.error().clone();
-        let last_look = cut_off.give_up(self.dest_volume);
-        let given_up = if self.budget.is_waiting() {
-            let limit = self.state.cleanup_policy.inline_budget;
-            crate::rt::time::timeout(limit, last_look)
-                .await
-                .unwrap_or_else(|_| Err(unanswered.into()))
-        } else {
-            last_look.await
-        };
-        match given_up {
-            Ok(()) => ControlFlow::Break(Ok(self
-                .landed(
-                    PipedFile::unreported(bytes, self.source_modified),
-                    lost_metadata,
-                    &after_landing,
-                )
-                .await)),
-            Err(_) if stopped => ControlFlow::Break(Err(volume_outage::cancelled()).at_destination(self.dest_app)),
-            Err(failure) => ControlFlow::Break(Err(
-                PathedVolumeError::from_landing(failure, self.dest_app).with_lost_connection(lost)
-            )),
-        }
     }
 
     /// A write that failed and doesn't run again after a wait: a resend for free,

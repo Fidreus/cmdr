@@ -79,6 +79,7 @@
 
 use cmdr_fs::app_path::AppPath;
 use std::sync::Arc;
+use std::time::Duration;
 
 use cmdr_fs::entry::FileEntry;
 use cmdr_fs::metadata::CarriedMetadata;
@@ -265,8 +266,35 @@ async fn same_size_streams(
         return Ok(None);
     }
     let ours = unless_cut_off(source_volume.open_read_stream_with_hint(source_path, Some(size)).await)?;
-    let at_the_name = unless_cut_off(dest_volume.open_read_stream(final_path).await)?;
+    let at_the_name = unless_cut_off(open_once_let_go(dest_volume, final_path).await)?;
     Ok(ours.zip(at_the_name))
+}
+
+/// The waits between two tries at a file somebody still holds, eight seconds in all.
+const HELD_WAITS: [Duration; 6] = [
+    Duration::from_millis(100),
+    Duration::from_millis(250),
+    Duration::from_millis(500),
+    Duration::from_secs(1),
+    Duration::from_secs(2),
+    Duration::from_secs(4),
+];
+
+/// Opens the file at `final_path`, asking again while it's in use. ❗ That's no answer yet: a server
+/// that fell silent keeps the session that wrote the file for a moment after Cmdr has a new one, with
+/// the file still open (Samba, 2026-12-24, `smb_silent_server_test.rs`). Read as "can't prove it", the
+/// file ran again and met its own bytes as somebody else's.
+async fn open_once_let_go(
+    dest_volume: &Arc<dyn Volume>,
+    final_path: &AppPath,
+) -> Result<Box<dyn VolumeReadStream>, VolumeError> {
+    for wait in HELD_WAITS {
+        match dest_volume.open_read_stream(final_path).await {
+            Err(held) if held.is_in_use() => crate::rt::time::sleep(wait).await,
+            opened => return opened,
+        }
+    }
+    dest_volume.open_read_stream(final_path).await
 }
 
 /// Whether two streams yield the same bytes, whatever their chunking. A read

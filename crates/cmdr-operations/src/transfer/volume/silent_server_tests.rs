@@ -339,6 +339,52 @@ async fn a_small_file_the_server_gets_to_late_never_clashes_with_itself() {
     }
 }
 
+/// The file landed whole, and the session Cmdr gave up on still has it open as Cmdr looks: "in use"
+/// is no answer yet, ❌ never "not ours".
+#[tokio::test(start_paused = true)]
+async fn a_small_file_its_old_session_still_holds_is_asked_about_again() {
+    let nas = nas(BackendKind::Smb);
+    nas.write_in_one_shot();
+    nas.fall_silent_at_write(1, MINUTE, Falls::AfterTheCall);
+    nas.hold_open_for(4);
+    let t = Transfer::new();
+
+    t.copy(holding(3).await, nas.clone(), 3)
+        .await
+        .unwrap_or_else(|e| panic!("{:?}", e.error));
+
+    assert_landed(&nas.inner, 3).await;
+    assert_eq!(nas.writes(), 3, "no file was sent twice");
+}
+
+/// Held for good, it can't be proven ours, so it stays and the copy ends on it, within a minute of
+/// the server being back.
+#[tokio::test(start_paused = true)]
+async fn a_small_file_held_for_good_ends_as_the_clash_it_may_be() {
+    let nas = nas(BackendKind::Smb);
+    nas.write_in_one_shot();
+    nas.fall_silent_at_write(1, MINUTE, Falls::AfterTheCall);
+    nas.hold_open_for(usize::MAX);
+    let t = Transfer::new();
+    let began = Instant::now();
+
+    let failed = t
+        .copy(holding(3).await, nas.clone(), 3)
+        .await
+        .expect_err("nobody can say");
+
+    assert!(
+        matches!(failed.error, WriteOperationError::DestinationExists { .. }),
+        "{:?}",
+        failed.error
+    );
+    assert!(began.elapsed() < 3 * MINUTE, "took {:?}", began.elapsed());
+    assert!(
+        content(&nas.inner, "/f1.bin").await == Some(bytes_of(1)),
+        "it stays whole"
+    );
+}
+
 /// Somebody else's file turns up there instead, as long as ours: it stays, and the copy says so,
 /// after one more look and no more.
 #[tokio::test(start_paused = true)]

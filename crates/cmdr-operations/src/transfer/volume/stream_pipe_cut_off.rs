@@ -4,17 +4,28 @@
 //! them, what the runner asks around a server that let the file down.
 
 use std::future::Future;
+use std::ops::ControlFlow;
 use std::sync::Arc;
 
-use super::{Fault, FileRun, LandingToResume, PipedFile, Stop, UnansweredCreate};
+use super::{Fault, FileRun, LandingToResume, PipedFile, Stop};
 use crate::transfer::interrupted_landing::{CompareEnded, settle_unanswered_create};
 use crate::transfer::staged_write::{LandingSource, Resumed};
 use crate::transfer::transfer_probe::{TaskPhase, set_task_phase};
 use crate::transfer::volume::transfer_error::{AtPath, PathedVolumeError};
-use crate::transfer::volume_outage::{self, StartedOn};
+use crate::transfer::volume_outage::{self, LostConnection, OutageFailure, StartedOn};
 use cmdr_fs::log_error::LogError;
 use cmdr_fs::log_private::LogPrivate;
+use cmdr_fs::metadata::MetadataClasses;
 use cmdr_fs::volume::{Volume, VolumeError};
+
+/// A single-shot create whose reply never came.
+#[derive(Clone, Copy)]
+pub(super) struct UnansweredCreate {
+    pub(super) size: u64,
+    pub(super) lost: MetadataClasses,
+    /// The settle found nothing once, and a create sent after it was refused.
+    pub(super) asked_before: bool,
+}
 
 impl FileRun<'_> {
     /// Checkpoint zero: a single-shot create whose reply the transport lost
@@ -136,6 +147,51 @@ impl FileRun<'_> {
                 lost,
                 after_landing,
             }))),
+        }
+    }
+
+    /// A cut-off landing whose wait ended without the destination: settled by
+    /// the refusal rules (`CutOffLanding::give_up`), and reported as the stop
+    /// when the work `stopped`, else as the failure, carrying the server
+    /// connection that ended it (`lost`) when that's what did.
+    pub(super) async fn give_up_landing(
+        &self,
+        landing: LandingToResume,
+        stopped: bool,
+        lost: Option<LostConnection>,
+    ) -> ControlFlow<Result<PipedFile, PathedVolumeError>> {
+        let LandingToResume {
+            cut_off,
+            bytes,
+            lost: lost_metadata,
+            after_landing,
+        } = landing;
+        set_task_phase(TaskPhase::Finalizing);
+        // One last look, which a server that still doesn't answer must not turn
+        // into a wait. Dropped at the limit, the landing stays recorded for the
+        // volume's next arrival. A phone's or a disk's look runs to its end.
+        let unanswered = cut_off.error().clone();
+        let last_look = cut_off.give_up(self.dest_volume);
+        let given_up = if self.budget.is_waiting() {
+            let limit = self.state.cleanup_policy.inline_budget;
+            crate::rt::time::timeout(limit, last_look)
+                .await
+                .unwrap_or_else(|_| Err(unanswered.into()))
+        } else {
+            last_look.await
+        };
+        match given_up {
+            Ok(()) => ControlFlow::Break(Ok(self
+                .landed(
+                    PipedFile::unreported(bytes, self.source_modified),
+                    lost_metadata,
+                    &after_landing,
+                )
+                .await)),
+            Err(_) if stopped => ControlFlow::Break(Err(volume_outage::cancelled()).at_destination(self.dest_app)),
+            Err(failure) => ControlFlow::Break(Err(
+                PathedVolumeError::from_landing(failure, self.dest_app).with_lost_connection(lost)
+            )),
         }
     }
 

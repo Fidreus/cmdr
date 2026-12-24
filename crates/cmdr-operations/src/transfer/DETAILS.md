@@ -3012,13 +3012,15 @@ theirs, pinned), and never on mtime: the compound write stamps the source's date
 which an unanswered write never reached. A look the transport cuts off proves nothing and is asked again after a wait
 (`Fault::Settle`). ❗ The create can also land AFTER that look (a NAS that catches up on what it was sent before it fell
 silent), and the one sent again then meets our own file: so a clash right after a look that found nothing earns one more
-look, by the same proof (`FileRun::meets_its_own_late_create`). Anything less runs the file again and meets the ordinary
-clash, which also covers a 0-byte file our CREATE made without its WRITE: it can't be told from someone else's empty
-file, so it's reported, never claimed. A settled create gets its stamp again: the source's date and what the destination
-keeps on a write (staged flags only) go on by path through `Volume::apply_metadata` (idempotent), read off the settle's
-own source stream, and what's refused joins the loss note, ❌ never dropped silently. The SMB write fails its compound
-path with `DeviceDisconnected` when the stamp itself met the drop (`crates/cmdr-smb/DETAILS.md` § "Dates on copies"), so
-this is the path that puts its dates on. Pinned by
+look, by the same proof (`FileRun::meets_its_own_late_create`). And a file that's still "in use" is no answer yet: a
+server that fell silent keeps the session Cmdr gave up on for a moment, with the finished file open, so the look asks
+again for up to eight seconds (`interrupted_landing.rs::open_once_let_go`). Anything less runs the file again and meets
+the ordinary clash, which also covers a 0-byte file our CREATE made without its WRITE: it can't be told from someone
+else's empty file, so it's reported, never claimed. A settled create gets its stamp again: the source's date and what
+the destination keeps on a write (staged flags only) go on by path through `Volume::apply_metadata` (idempotent), read
+off the settle's own source stream, and what's refused joins the loss note, ❌ never dropped silently. The SMB write
+fails its compound path with `DeviceDisconnected` when the stamp itself met the drop (`crates/cmdr-smb/DETAILS.md` §
+"Dates on copies"), so this is the path that puts its dates on. Pinned by
 `copy_outage_tests.rs::a_settled_single_shot_write_gets_the_date_its_stamp_lost`.
 
 **Residual risk, accepted.** A byte-identical file someone else saved at the name during the outage is claimed as ours,

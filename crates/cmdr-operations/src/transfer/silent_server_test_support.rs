@@ -100,6 +100,8 @@ pub(crate) struct SilentServer {
     single_shot: AtomicBool,
     /// The write the server gets to late: which one, and how long it's silent first.
     late_write: Mutex<Option<(usize, Duration)>>,
+    /// How many more opens for reading meet a file somebody still holds.
+    held_open: AtomicUsize,
     /// What turns up at a name right as the next write arrives.
     turns_up: Mutex<Option<(AppPathBuf, Vec<u8>)>>,
     mid_read: Mutex<Option<(u64, Duration)>>,
@@ -127,6 +129,7 @@ impl SilentServer {
             refuse_writes: Mutex::new(None),
             single_shot: AtomicBool::new(false),
             late_write: Mutex::new(None),
+            held_open: AtomicUsize::new(0),
             turns_up: Mutex::new(None),
             mid_read: Mutex::new(None),
             writes: AtomicUsize::new(0),
@@ -151,6 +154,11 @@ impl SilentServer {
     /// arrives, so every look in between finds nothing.
     pub(crate) fn finish_a_write_late(&self, nth: usize, silence: Duration) {
         *self.late_write.lock_ignore_poison() = Some((nth, silence));
+    }
+
+    /// The next `opens` for reading answer "in use": a session Cmdr gave up on still has the file.
+    pub(crate) fn hold_open_for(&self, opens: usize) {
+        self.held_open.store(opens, Ordering::SeqCst);
     }
 
     /// Whoever saves at the name of the write that's late does so before the server gets to it.
@@ -377,6 +385,10 @@ crate::forward_volume_methods!(impl Volume for SilentServer, inner => every_othe
     ) -> Fut<'a, Result<Box<dyn VolumeReadStream>, VolumeError>> {
         Box::pin(async move {
             self.shared.ask().await?;
+            let held = |left: usize| left.checked_sub(1);
+            if self.held_open.try_update(Ordering::SeqCst, Ordering::SeqCst, held).is_ok() {
+                return Err(VolumeError::FileInUse(path.wire().into_owned()));
+            }
             Ok(self.read_here(self.inner.open_read_stream(path).await?))
         })
     }
