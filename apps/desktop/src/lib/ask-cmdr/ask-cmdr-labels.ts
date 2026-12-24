@@ -456,6 +456,8 @@ const ERROR_KEYS: Record<AskCmdrErrorKind, MessageKey> = {
   noCloudConsent: 'askCmdr.error.noCloudConsent',
   managedByOrganization: 'askCmdr.error.managedByOrganization',
   localWindowTooSmall: 'askCmdr.error.localWindowTooSmall',
+  // No send names a card yet (#2471 adds the rail's half and this kind's own words).
+  aboutCardGone: 'askCmdr.error.unfinishedReply',
   unavailable: 'askCmdr.error.unavailable',
   timeout: 'askCmdr.error.timeout',
   authFailed: 'askCmdr.error.authFailed',

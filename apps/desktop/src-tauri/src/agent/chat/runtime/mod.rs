@@ -45,7 +45,7 @@ use tauri::{AppHandle, Manager, Runtime};
 use tokio_util::sync::CancellationToken;
 
 use crate::agent::llm::AgentLlm;
-use crate::agent::llm::types::ProviderTag;
+use crate::agent::llm::types::{AboutCardPart, ProviderTag};
 use crate::agent::store::{self, AgentStoreError};
 use crate::agent::types::TurnOrigin;
 use crate::ignore_poison::IgnorePoison;
@@ -68,6 +68,7 @@ mod retry;
 mod slot_change;
 mod turn;
 mod types;
+mod unsent_cards;
 
 pub(crate) use analytics::send_refused;
 pub(crate) use cost::day_for;
@@ -129,6 +130,7 @@ impl ConversationLocks {
 pub struct ChatRuntime {
     db_path: PathBuf,
     locks: ConversationLocks,
+    unsent_cards: unsent_cards::UnsentCards,
 }
 
 impl ChatRuntime {
@@ -136,6 +138,7 @@ impl ChatRuntime {
         Self {
             db_path,
             locks: ConversationLocks::new(),
+            unsent_cards: unsent_cards::UnsentCards::default(),
         }
     }
 
@@ -161,6 +164,8 @@ impl ChatRuntime {
         spend_pause: crate::agent::chat::spend_pause::SpendPause,
         conversation_id: Option<i64>,
         text: String,
+        // The "Tell me about this" card a fresh thread opens with.
+        about: Option<AboutCardPart>,
         envelope: ContextEnvelope,
         offset: Offset,
         sink: ChatEventSink,
@@ -172,19 +177,32 @@ impl ChatRuntime {
         let now = now_secs();
         let conversation_id = match conversation_id {
             Some(id) => id,
-            None => store::create_conversation(&conn, &derive_title(&text), now, None)?,
+            None => {
+                let title = thread_title(about.as_ref(), &text);
+                store::create_conversation(&conn, &title, now, None)?
+            }
         };
+        if let Some(card) = about {
+            self.unsent_cards.hold(conversation_id, card);
+        }
 
         // Single-flight: a concurrent send for this thread queues behind this guard.
         let _guard = self.locks.acquire(conversation_id, &sink).await;
         let _in_flight = mark_in_flight(&conn, conversation_id, run);
+
+        // Under the guard, so the turn before this one has persisted its opener or never will.
+        let about = self.unsent_cards.for_turn(&conn, conversation_id);
+        let user = match &about {
+            Some(card) => UserTurn::TextAbout { text: &text, card },
+            None => UserTurn::Text(&text),
+        };
 
         let PrefixParts { cmdr_md, memory, tools } = PrefixParts::read(app, prompt_budget);
         let dispatcher = AppHandleDispatcher::new(app.clone(), conversation_id);
         let params = TurnParams {
             conversation_id,
             origin: TurnOrigin::Text,
-            user: Some(UserTurn::Text(&text)),
+            user: Some(user),
             cmdr_md: cmdr_md.as_deref(),
             memory: &memory,
             envelope: &envelope,
@@ -198,6 +216,7 @@ impl ChatRuntime {
             spend_pause: Some(spend_pause),
         };
         run_turn(llm, &dispatcher, &conn, &tools, &params, &sink, &cancel).await;
+        self.unsent_cards.settle(&conn, conversation_id);
         Ok(conversation_id)
     }
 
@@ -411,6 +430,16 @@ pub(crate) fn derive_title(text: &str) -> String {
     }
 }
 
+/// The title a fresh thread gets: what its first message says, after the item's name when it
+/// continues from a card. Data, ❌ never a sentence of ours: it's stored, where no locale pass
+/// reaches it.
+pub(crate) fn thread_title(about: Option<&AboutCardPart>, text: &str) -> String {
+    match about {
+        Some(part) => derive_title(&format!("{}: {}", part.card.item.name.as_str(), text.trim_start())),
+        None => derive_title(text),
+    }
+}
+
 pub(crate) fn now_secs() -> i64 {
     use std::time::{SystemTime, UNIX_EPOCH};
     SystemTime::now()
@@ -422,6 +451,8 @@ pub(crate) fn now_secs() -> i64 {
 #[cfg(test)]
 mod test_support;
 
+#[cfg(test)]
+mod about_card_tests;
 #[cfg(test)]
 mod busy_tests;
 #[cfg(test)]

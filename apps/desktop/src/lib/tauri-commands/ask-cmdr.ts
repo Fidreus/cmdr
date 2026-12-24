@@ -125,7 +125,7 @@ export async function sendAskCmdrMessage(
   attachments: AttachmentRef[],
   deniedNames: string[],
 ): Promise<AskCmdrSendOutcome> {
-  const res = await commands.askCmdrSendMessage(conversationId, text, attachments, deniedNames)
+  const res = await commands.askCmdrSendMessage(conversationId, text, attachments, deniedNames, null)
   if (res.status === 'error') {
     return { accepted: false, kind: res.error.kind, detail: res.error.detail, managed: res.error.managed }
   }

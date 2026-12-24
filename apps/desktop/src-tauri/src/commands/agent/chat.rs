@@ -38,6 +38,7 @@ use super::{
     AskCmdrSendRefusal, AttachmentRef, CancelOutcomeView, LOG_TARGET, MessageBlock, MessageRoleView, MessageView,
     ModelWindowView, now_secs,
 };
+use crate::about::handoff::{self, Claimed, Stash};
 use crate::agent::AgentDb;
 use crate::agent::chat::budget;
 use crate::agent::chat::cancel::{self, TurnRun};
@@ -51,7 +52,7 @@ use crate::agent::chat::slot_status::{SlotStatus, slot_status};
 use crate::agent::chat::spend_pause::{SpendPause, current_limit, refresh_limit, wall_clock};
 use crate::agent::chat::stream::{AgentErrorKindView, AskCmdrStreamEvent, emit_turn_event, forward_to_windows};
 use crate::agent::llm::AgentLlm;
-use crate::agent::llm::types::ProviderTag;
+use crate::agent::llm::types::{AboutCardPart, ProviderTag};
 use crate::agent::store;
 
 // ── What a thread's slot would be right now ────────────────────────────────────
@@ -202,6 +203,12 @@ pub struct AskCmdrSendAccepted {
 /// allowed, no slot, a local window too small, a store that wouldn't take a thread). Those can't be streamed:
 /// half of them happen before there IS a conversation to key an event on.
 ///
+/// `about_handoff_id` is `about_hand_off`'s, only on the message that starts a fresh thread: the
+/// card it stands for opens the thread. The handoff is spent once the thread exists, so a refusal
+/// leaves it for the next try. An id the backend no longer holds is `aboutCardGone`, ❌ never a
+/// send without the card. Once spent, the card is the thread's: if its first turn stores nothing
+/// (the provider refused, or a Stop), the next message sent into the thread carries it.
+///
 /// The turn runs on a dedicated thread with its own current-thread runtime: the chat
 /// runtime holds a rusqlite `Connection` (not `Send`) across awaits, so its future can't
 /// live on the Tauri command future or a multi-thread tokio task. The command answers the
@@ -217,6 +224,7 @@ pub async fn ask_cmdr_send_message(
     // first. Names only: a reason would be model-authored, and the next batch would inherit
     // the rationalization instead of the fact.
     denied_names: Vec<String>,
+    about_handoff_id: Option<String>,
 ) -> Result<AskCmdrSendAccepted, AskCmdrSendRefusal> {
     let Some(db_path) = app.try_state::<AgentDb>().map(|db| db.db_path().to_path_buf()) else {
         return Err(AskCmdrSendRefusal::of(AgentErrorKindView::NotConfigured));
@@ -253,10 +261,17 @@ pub async fn ask_cmdr_send_message(
         }
     };
 
+    // The gates passed, so the card may be read for the model now. Held until the thread exists:
+    // every way out before that puts it back.
+    let about = match claim_card(&handoff::STASH, conversation_id, about_handoff_id.as_deref()).await {
+        Ok(about) => about,
+        Err(CardGone) => return Err(AskCmdrSendRefusal::of(AgentErrorKindView::AboutCardGone)),
+    };
+
     // Resolve/create the conversation id up front so cancel + the frontend can key on it.
     let conversation_id = match conversation_id {
         Some(id) => id,
-        None => match create_conversation_now(&db_path, &text) {
+        None => match create_conversation_now(&db_path, about.as_ref().map(|(_, card)| card), &text) {
             Ok(id) => id,
             Err(e) => {
                 log::warn!(target: LOG_TARGET, "creating a conversation failed: {e}");
@@ -267,6 +282,10 @@ pub async fn ask_cmdr_send_message(
             }
         },
     };
+    let about = about.map(|(claimed, card)| {
+        claimed.spend();
+        card
+    });
     // Register the cancel token before spawning so a stop that arrives immediately hits it, and
     // before `Started` so every event of the turn carries its run. The registration moves onto the
     // turn's thread and unregisters when it drops there, on every exit.
@@ -320,6 +339,7 @@ pub async fn ask_cmdr_send_message(
             conversation_id,
             run,
             text,
+            about,
             attachments,
             denied_names,
             registration.token(),
@@ -327,6 +347,29 @@ pub async fn ask_cmdr_send_message(
     });
 
     Ok(AskCmdrSendAccepted { conversation_id, run })
+}
+
+/// The handoff a send named can't open its thread.
+#[derive(Debug)]
+struct CardGone;
+
+/// The card a send opens its thread with, held until the caller spends it. `Ok(None)` when it
+/// named none. A handoff that's gone, or one named for a thread that already exists, refuses.
+async fn claim_card<'a>(
+    stash: &'a Stash,
+    conversation_id: Option<i64>,
+    handoff_id: Option<&str>,
+) -> Result<Option<(Claimed<'a>, AboutCardPart)>, CardGone> {
+    let Some(handoff_id) = handoff_id else {
+        return Ok(None);
+    };
+    if conversation_id.is_some() {
+        log::warn!(target: LOG_TARGET, "refusing the send: a card can only open a fresh chat");
+        return Err(CardGone);
+    }
+    let claimed = stash.claim(handoff_id).ok_or(CardGone)?;
+    let card = claimed.part().await.ok_or(CardGone)?;
+    Ok(Some((claimed, card)))
 }
 
 /// Every turn ends with exactly one terminal event, a panicking one included: `run_turn` emits
@@ -379,6 +422,8 @@ async fn drive_turn(
     conversation_id: i64,
     run: TurnRun,
     text: String,
+    // The "Tell me about this" card this fresh thread opens with.
+    about: Option<AboutCardPart>,
     attachments: Vec<AttachmentRef>,
     denied_names: Vec<String>,
     cancel: CancellationToken,
@@ -423,6 +468,7 @@ async fn drive_turn(
         spend_pause,
         Some(conversation_id),
         text,
+        about,
         envelope,
         offset,
         tx,
@@ -447,11 +493,15 @@ async fn drive_turn(
 
 /// Create a new conversation off the shared write connection, deriving its title like the
 /// runtime would. Scoped so the connection drops before the runtime opens its own.
-fn create_conversation_now(db_path: &Path, text: &str) -> Result<i64, store::AgentStoreError> {
+fn create_conversation_now(
+    db_path: &Path,
+    about: Option<&AboutCardPart>,
+    text: &str,
+) -> Result<i64, store::AgentStoreError> {
     let conn = store::open_write_connection(db_path)?;
     store::create_conversation(
         &conn,
-        &crate::agent::chat::runtime::derive_title(text),
+        &crate::agent::chat::runtime::thread_title(about, text),
         now_secs(),
         None,
     )
@@ -479,4 +529,18 @@ pub fn ask_cmdr_cancel(conversation_id: i64) -> CancelOutcomeView {
 #[specta::specta]
 pub fn ask_cmdr_keep_going(conversation_id: i64) -> bool {
     cancel::keep_going(conversation_id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// ❗ A send that names a card the backend doesn't hold is refused, ❌ never sent without it.
+    #[tokio::test]
+    async fn a_send_naming_no_waiting_card_is_refused() {
+        let stash = Stash::default();
+        assert!(matches!(claim_card(&stash, None, None).await, Ok(None)));
+        assert!(claim_card(&stash, None, Some("gone")).await.is_err());
+        assert!(claim_card(&stash, Some(7), Some("gone")).await.is_err());
+    }
 }
