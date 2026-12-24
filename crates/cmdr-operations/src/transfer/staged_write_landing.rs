@@ -540,6 +540,13 @@ pub(super) async fn land(dest_volume: &Arc<dyn Volume>, mut landing: Landing) ->
 async fn replace_in_one_step(dest_volume: &Arc<dyn Volume>, mut landing: Landing) -> Result<(), LandingError> {
     match landing.original(dest_volume).await {
         Original::MayGo => {}
+        // ❗ The replace that was cut off can go through after the settle looked, and what's at
+        // the name is then ours: the temp says so, as for a refusal below.
+        Original::Changed if landing.resumed && temp_is_gone(dest_volume, &landing).await => {
+            landing.original_replaced();
+            landing.settled();
+            return Ok(());
+        }
         Original::Changed => return Err(original_changed(dest_volume, landing).await),
         Original::CutOff(error) => return Err(cut_off(landing, CutOffAt::ReplacingRename, error)),
     }
@@ -660,7 +667,12 @@ async fn original_changed(dest_volume: &Arc<dyn Volume>, mut landing: Landing) -
         LogPrivate::file_path(landing.final_path()),
     );
     if let Some(aside) = landing.aside.take() {
-        aside.forget();
+        // A move aside that was cut off can still go through, so its record waits for a sweep,
+        // which drops one with nothing at its aside.
+        match landing.resumed {
+            true => aside.keep_record_for_arrival(),
+            false => aside.forget(),
+        }
     }
     landing.discard(dest_volume).await;
     LandingError::Failed(FinalizeFailure {

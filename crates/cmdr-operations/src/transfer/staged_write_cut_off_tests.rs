@@ -117,6 +117,92 @@ async fn a_rename_that_goes_through_late_is_not_mistaken_for_someone_elses_file(
     assert_eq!(size_of(&inner, "/notes.txt").await, Some(13));
 }
 
+/// A server whose first rename times out and goes through as the original's name is looked at
+/// again, with a stat of the new state: between two questions of one settle.
+struct RenamesAsYouLook {
+    inner: Arc<InMemoryVolume>,
+    in_one_step: bool,
+    asked_once: std::sync::atomic::AtomicBool,
+    under_way: Mutex<Option<(AppPathBuf, AppPathBuf, bool)>>,
+}
+
+impl Volume for RenamesAsYouLook {
+    forward_volume_methods!(inner => name, root, exists, delete, list_directory, open_read_stream);
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+
+    fn supports_atomic_replace_rename(&self) -> bool {
+        self.in_one_step
+    }
+
+    fn get_metadata<'a>(
+        &'a self,
+        path: &'a AppPath,
+    ) -> std::pin::Pin<Box<dyn Future<Output = Result<cmdr_fs::entry::FileEntry, VolumeError>> + Send + 'a>> {
+        Box::pin(async move {
+            if *path == *app_path!("/album.zip") {
+                let under_way = self.under_way.lock_ignore_poison().take();
+                if let Some((from, to, force)) = under_way {
+                    self.inner.rename(&from, &to, force).await?;
+                }
+            }
+            self.inner.get_metadata(path).await
+        })
+    }
+
+    fn rename<'a>(
+        &'a self,
+        from: &'a AppPath,
+        to: &'a AppPath,
+        force: bool,
+    ) -> std::pin::Pin<Box<dyn Future<Output = Result<(), VolumeError>> + Send + 'a>> {
+        Box::pin(async move {
+            if self.asked_once.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                return self.inner.rename(from, to, force).await;
+            }
+            *self.under_way.lock_ignore_poison() = Some((from.to_owned(), to.to_owned(), force));
+            Err(VolumeError::ConnectionTimeout("the server is still at it".into()))
+        })
+    }
+}
+
+/// A zip edit asks whether the zip at the name is still the one it read, on every try (#2437). A
+/// swap's own rename that goes through late changes what's there too: ❌ never read as another
+/// app's save, which left the edit unreported, or the original under a scratch name nothing knew.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_swaps_own_late_rename_is_not_mistaken_for_another_apps_save() {
+    for in_one_step in [true, false] {
+        let what = format!("in one step: {in_one_step}");
+        let engine = TestOperations::new();
+        let state = Arc::new(engine.new_operation_state(Duration::from_millis(50)));
+        let inner = Arc::new(InMemoryVolume::new("dest"));
+        let zip = app_path!("/album.zip");
+        inner.create_file(zip, b"THE ZIP THAT WAS READ").await.unwrap();
+        let read = OriginalLook::of(&inner.get_metadata(zip).await.unwrap());
+        let dest: Arc<dyn Volume> = Arc::new(RenamesAsYouLook {
+            inner: Arc::clone(&inner),
+            in_one_step,
+            asked_once: false.into(),
+            under_way: Mutex::new(None),
+        });
+        let target = announce_app_on(state.scope().host(), dest.as_ref(), zip);
+        let staged = StagedWrite::begin_over_original(&state, dest.as_ref(), target, "nas").only_over(read);
+        inner.create_file(staged.target_app(), b"THE EDITED ZIP").await.unwrap();
+        let Err(LandingError::CutOff(cut_off)) = staged.commit(&dest, 14).await else {
+            panic!("{what}: the first rename timed out, so the landing is cut off");
+        };
+
+        let resumed = cut_off.resume(&dest, None).await;
+
+        assert!(matches!(resumed, Resumed::Landed), "{what}");
+        assert_eq!(size_of(&inner, "/album.zip").await, Some(14), "{what}");
+        let left = inner.list_directory(app_path!("/"), None).await.unwrap();
+        assert_eq!(left.len(), 1, "{what}: nothing else is there: {left:?}");
+    }
+}
+
 /// A source whose file opens and then never answers a read: what comparing a
 /// multi-GB file looks like from the Cancel button. `reading` says the compare
 /// got to it.

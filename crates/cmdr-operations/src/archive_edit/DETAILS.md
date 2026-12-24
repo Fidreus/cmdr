@@ -162,7 +162,10 @@ that changes AFTER the edit landed, while the originals go, is #2427.
   after its last (a copy half old and half new is never edited), and one right before the swap touches the name. The
   last sits in the landing itself (`StagedWrite::only_over`), so every try asks again, one after an outage included:
   waiting for a share is when somebody else has the most time to save. An unanswered stat waits for the share like any
-  step; a refused one, or nothing at the name, counts as a change.
+  step; a refused one, or nothing at the name, counts as a change. ❗ A swap's own rename that timed out can go through
+  between two of those looks. So once a swap was cut off, the temp gone means the edit landed, the original at its aside
+  means the swap carries on, and only then is it another app's zip. The aside's record stays for a sweep even then
+  (`staged_write_landing.rs::original_changed`).
 - **An edit that changes nothing** still lets a move's empty folder go, because the zip has one. So it looks once more
   too (`engine::still_the_same`, `LandedNote::lets_originals_go`).
 - **The panes read the zip again** after a refusal (`run_managed_edit`), since the person is told to look at it.
@@ -182,8 +185,9 @@ before the swap is fresh.
 **What's left**: a save between the last look and the rename behind it, one round trip.
 
 Pinned by `remote_changed_meanwhile_tests.rs` (a save at each step, both kinds of swap, a server without dates or
-sizes), `remote_outage_tests::a_zip_saved_while_the_share_was_out_stays`, and `zip_changed_meanwhile_tests.rs` (each
-operation end to end, local and remote).
+sizes), `staged_write_cut_off_tests::a_swaps_own_late_rename_is_not_mistaken_for_another_apps_save`,
+`remote_outage_tests::a_zip_saved_while_the_share_was_out_stays`, and `zip_changed_meanwhile_tests.rs` (each operation
+end to end, local and remote).
 
 ## An edit that changes nothing
 

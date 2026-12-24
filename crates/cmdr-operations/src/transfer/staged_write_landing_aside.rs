@@ -85,6 +85,18 @@ async fn set_aside(
     };
     match landing.original(dest_volume).await {
         Original::MayGo => {}
+        // ❗ The move aside that was cut off can go through after the settle looked. Then the
+        // original is whole at its aside, and the new bytes land where it was.
+        Original::Changed if landing.resumed => match dest_volume.get_metadata(&aside).await {
+            Ok(_) => return rename_onto_aside(dest_volume, landing, patience).await,
+            Err(VolumeError::NotFound(_)) => return Err(original_changed(dest_volume, landing).await),
+            Err(stat) if patience == Patience::Waits && stat.transport_fault().is_some() => {
+                return Err(cut_off(landing, CutOffAt::SettingAside, stat));
+            }
+            // Nothing says where the original is: dropped, the landing leaves its record to the
+            // volume's next sweep, and the temp to the operation's cleanup.
+            Err(stat) => return Err(LandingError::Failed(stat.into())),
+        },
         Original::Changed => return Err(original_changed(dest_volume, landing).await),
         Original::CutOff(error) => return Err(cut_off(landing, CutOffAt::SettingAside, error)),
     }
