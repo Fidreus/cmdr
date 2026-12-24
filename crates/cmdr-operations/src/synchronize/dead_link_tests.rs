@@ -192,9 +192,9 @@ async fn a_link_that_leads_nowhere_from_its_new_place_keeps_the_real_entry() {
         ("x/a", "x", "../../outside", SkipReason::BrokenLink),
         ("x/a", "x/a", "../../outside", SkipReason::BrokenLink),
         // `backup` is what the right folder is called, so this is the entry itself there.
-        ("x", "x", "../backup/x", SkipReason::NoContent),
-        ("x/a", "x", "../../backup/x", SkipReason::NoContent),
-        ("x/a", "x/a", "../../backup/x", SkipReason::NoContent),
+        ("x", "x", "../backup/x", SkipReason::LinkToDestination),
+        ("x/a", "x", "../../backup/x", SkipReason::LinkToDestination),
+        ("x/a", "x/a", "../../backup/x", SkipReason::LinkToDestination),
     ] {
         for replaces_folder in [true, false] {
             for how in routes() {
@@ -218,6 +218,54 @@ async fn a_link_that_leads_nowhere_from_its_new_place_keeps_the_real_entry() {
 
                 assert_stayed(&rig, &events, ("x", &only_copy), (count, why), &what).await;
             }
+        }
+    }
+}
+
+/// A link whose way leads through the very entry it would replace: it ends somewhere else that's
+/// real, and once the entry is gone it leads to itself. By a full path, by a relative one that only
+/// says so from its new place, through a second link, and in the folder that replaces. Windows reads
+/// `..` by the text, so its way never goes through the entry.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_link_that_leads_through_what_it_would_replace_keeps_it() {
+    for (at, copied, target) in [
+        ("x", "x", "FULL/x/../other"),
+        ("x", "x", "FULL/x/in/../../other"),
+        ("x", "x", "../backup/x/../other"),
+        ("x", "x", "FULL/way"),
+        ("x/a", "x", "FULL/x/../other"),
+        ("x/a", "x/a", "../../backup/x/../other"),
+    ] {
+        for how in routes() {
+            let what = format!("{at} -> {target}, copied as {copied}, {how:?}");
+            let rig = at_two_depths().await;
+            // What the relative ones lead to from the left, so each works where it is.
+            let beside = rig.native(Left, "").parent().expect("a scratch folder").to_owned();
+            std::fs::create_dir_all(beside.join("backup/x")).expect("a folder beside the left one");
+            std::fs::create_dir_all(beside.join("backup/other")).expect("a folder beside the left one");
+            if at != "x" {
+                rig.mkdir(Left, "x").await;
+            }
+            let full = rig.native(Right, "");
+            let full = full.to_str().expect("text").trim_end_matches('/');
+            link(&rig, target.replace("FULL", full), at);
+            let only_copy = old_entry(&rig, "x", true).await;
+            rig.file(Right, "other/real.txt", b"real").await;
+            symlink("x/../other", rig.native(Right, "way")).expect("a second link");
+            let steps = replacing(&rig, "x", &only_copy, &how, &[copied]).await;
+            let count = steps.len();
+
+            let (events, _) = rig.run(steps).await;
+
+            completed(&events, &what);
+            assert_eq!(
+                rig.read(Right, &only_copy).await.as_deref(),
+                Some(&b"the only copy"[..]),
+                "{what}: {:?}",
+                verdicts(&events)
+            );
+            assert_eq!(reasons(&events), [(SkipReason::LinkToDestination, count)], "{what}");
         }
     }
 }

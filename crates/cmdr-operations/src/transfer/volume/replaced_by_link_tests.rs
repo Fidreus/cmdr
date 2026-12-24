@@ -8,7 +8,7 @@ use super::super::super::conflict_responder_test_support::ConflictResponderSink;
 use super::super::copy::copy_volumes_with_progress;
 use super::super::move_cross::move_volumes_with_progress;
 use super::super::move_same::move_within_same_volume_with_progress;
-use super::super::rename_merge_test_support::{local_volume, make_state, mkdir, read, write_file};
+use super::super::rename_merge_test_support::{local_volume, local_volume_at, make_state, mkdir, read, write_file};
 use super::*;
 use crate::testing::TestOperations;
 use crate::types::{ConflictResolution, SkipReasonCount, VolumeCopyConfig, WriteCompleteEvent};
@@ -231,8 +231,11 @@ async fn each_server_is_asked_what_it_can_say() {
         ("photo.jpg", "gone.jpg", Says::Where, None),
     ] {
         let what = format!("{name} to {target}, a server that says {says:?}");
-        let (inner, dir) = local_volume();
-        let root = dir.path();
+        // At its real path, as a server's root is: macOS reaches its temp folder through a link.
+        let (reached, _dir) = local_volume();
+        let real = reached.resolved_path(reached.root()).await.expect("it's there");
+        let root = &real.to_native().expect("a local path");
+        let inner = local_volume_at(root);
         write_file(root, "backup/Album/photo.jpg", THE_ONLY_COPY);
         write_file(root, "backup/Album/trip/day.jpg", THE_ONLY_COPY);
         write_file(root, "elsewhere.jpg", b"elsewhere");

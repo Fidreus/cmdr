@@ -87,7 +87,7 @@ pub(crate) use displaced_destination::{DisplacedDestination, displace_destinatio
 /// move (`archive_edit`).
 pub(crate) use item_identity::{is_the_same_volume_path, same_item_key};
 /// Whether a synchronize run's replacement would clear a place for nothing.
-pub(crate) use link_carry::{OtherCopies, copy_would_land_nothing, share_one_namespace};
+pub(crate) use link_carry::{OtherCopies, copy_would_land_nothing};
 /// The one way a listed name joins under a folder (the remote zip edit's temp reap).
 pub(crate) use listed_name::{ListedName, TopLevel, label_of, listed_path, own_name, top_level};
 /// Move ONE file across two volumes, staged and mid-file cancelable, with no
@@ -97,6 +97,7 @@ pub(crate) use move_file::{MoveFileRefusal, move_file_across_volumes};
 pub(crate) use removals::Removals;
 /// A move's source sweep, for an into-zip move: stamp what it carries before
 /// reading it, then remove exactly that once the archive commits.
+pub(crate) use replaced_by_link::share_one_namespace;
 pub(crate) use source_ledger::{CarriedSource, stamp_source};
 pub(crate) use source_sweep::{Sparing, Swept, leftover_folder_name, sweep_carried_source};
 /// Pull a remote path down to a local scratch copy (remote zip edits).

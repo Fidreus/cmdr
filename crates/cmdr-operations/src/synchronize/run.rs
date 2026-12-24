@@ -603,6 +603,7 @@ impl Runner {
                         why @ (SkipReason::NoContent
                         | SkipReason::BrokenLink
                         | SkipReason::LinkNotHeld
+                        | SkipReason::LinkToDestination
                         | SkipReason::UnverifiablePrecondition),
                     ) => *why,
                     _ => SkipReason::TargetChanged,

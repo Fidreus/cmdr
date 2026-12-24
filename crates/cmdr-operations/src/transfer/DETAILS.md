@@ -1029,6 +1029,8 @@ say Overwrite (one answer, "…all", a policy, "older" and "smaller" once reduce
   Not where a link stands: a file that comes home over the link to it replaces it, in a copy too (`single_item.rs`).
 - `volume/conflict.rs::enact`, through `volume/replaced_by_link.rs`: every volume engine, a synchronize run's copies
   included. Two volumes of this machine are asked by the paths the OS opens.
+- `volume/link_carry.rs::copy_would_land_nothing`, for a synchronize run's type replacement, which clears the place
+  before its copies land, so no resolver sees a clash (`../../DETAILS.md` § "Synchronize").
 
 **A link from somewhere else is read where it lands.** Out of an archive, a backup, or another server, its target says
 nothing about this side until it stands here, so a link that lands AS the link (`resolve_volume_conflict`'s

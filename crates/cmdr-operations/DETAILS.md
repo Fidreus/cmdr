@@ -3159,19 +3159,22 @@ What counts as leading nowhere, and the reason the end of the run gives:
 - **Its target is gone, or it leads to itself**: `BrokenLink`. So is one that has a target only beside its new place.
 - **It leads back up its own path**, from where it is or from its new place: `NoContent`. Followed, it would land
   everything around it once more.
-- **It leads to what the removal takes**: `NoContent`: the entry itself, something in it, or, for a link the copy
-  follows, a folder holding it (`photos` moved to a backup drive with a link left behind, then mirrored there: the only
-  copy went, and a link to nothing took its place). Both ends are compared where they really are
-  (`Volume::resolved_path`, folded names), where the two sides' paths share a namespace
-  (`link_carry.rs::share_one_namespace`). **Not covered**: two sides on one server whose backend answers no
-  `resolved_path` (an NFS export, a direct SMB connection with no mount on this machine).
+- **It leads to what the removal takes**: `LinkToDestination`: the entry itself, something in it, a place whose way goes
+  through it, or, for a link the copy follows, a folder holding it (`photos` moved to a backup drive with a link left
+  behind, then mirrored there: the only copy went, and a link to nothing took its place). Asked twice over, where the
+  two sides' paths share a namespace (`replaced_by_link.rs::share_one_namespace`): by where both ends really are
+  (`Volume::resolved_path`, folded names), and with the question every Overwrite asks (`replaced_by_link.rs`, #2436),
+  which tells the entry by its node and walks each name on the way. ❗ A replacement needs that one itself: it clears
+  the place first, so the resolvers never meet a clash. **Not covered**: a direct SMB connection with no mount on this
+  machine, and a link INTO the entry on an NFS export. Neither can store a link, so the copy opens it while the old
+  entry is aside, finds nothing, and the entry comes back; one sent to the dated folder stays there.
 - **It works where it is, and stored as it is it wouldn't from its new place** (`../shared` with no `shared` beside the
-  other folder, a full path of this Mac's on a server): `BrokenLink`, or `NoContent` when it would lead to the entry
-  itself. Asked only at the replacement's own turn, since what it leads to may be something this run copies, and
-  answered by the drive: a link holding that text is made beside the entry on a tracked temp, followed, and removed
-  (`leads_nowhere_from`). That temp is recorded on a state of the question's own that names the volume, ❌ never on the
-  run's, which writes to two: nothing would clear a link the drive kept, or a crash left. "Somewhere" is all it checks:
-  a full path that names another file on the server replaces.
+  other folder, a full path of this Mac's on a server): `BrokenLink`, or `LinkToDestination` when it would lead to the
+  entry itself or through it. Asked only at the replacement's own turn, since what it leads to may be something this run
+  copies, and answered by the drive: a link holding that text is made beside the entry on a tracked temp, followed, and
+  removed (`leads_nowhere_from`). That temp is recorded on a state of the question's own that names the volume, ❌ never
+  on the run's, which writes to two: nothing would clear a link the drive kept, or a crash left. "Somewhere" is all it
+  checks: a full path that names another file on the server replaces.
 - **Nobody can say**: `UnverifiablePrecondition`, for a target that won't open and whose place the volume can't name. A
   target nobody may read is there, so its link replaces.
 

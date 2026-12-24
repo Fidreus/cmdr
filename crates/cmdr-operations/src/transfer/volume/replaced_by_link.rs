@@ -15,8 +15,14 @@ use super::super::super::removal::{
 use super::super::super::state::WriteOperationState;
 use super::super::super::types::SkipCause;
 use super::super::volume_outage::through_outages;
-use super::link_carry::share_one_namespace;
 use super::transfer_error::{AtPath, PathedVolumeError};
+
+/// Whether a path on `a` and one on `b` can be compared: one volume, or two whose paths are both
+/// this machine's own (a disk, and a share mounted here even while Cmdr talks to it directly).
+pub(crate) fn share_one_namespace(a: &Arc<dyn Volume>, b: &Arc<dyn Volume>) -> bool {
+    let on_this_machine = |volume: &dyn Volume| volume.local_path().is_some() || volume.paths_are_os_visible();
+    Arc::ptr_eq(a, b) || (on_this_machine(&**a) && on_this_machine(&**b))
+}
 
 /// Why an Overwrite of `place` by `source` leaves both sides, or `None` when it goes ahead. Counts
 /// the skip's reason for the completion; the caller names the item.
@@ -47,6 +53,22 @@ pub(super) async fn overwrite_keeps_both(
     );
     state.skip_counts.note_kept_both(source, reason);
     Ok(Some(cause))
+}
+
+/// What clearing `place` for the link at `link` comes to, for a caller that does so before the link
+/// lands (`link_carry.rs::copy_would_land_nothing`, for a mirror's type replacement): the resolvers
+/// never see a clash there, so nothing else asks. `Unrelated` where a path on one volume says
+/// nothing about the other; [`where_it_lands`] answers that once the link's target can be read there.
+pub(super) async fn clearing_for(
+    state: &Arc<WriteOperationState>,
+    link: (&Arc<dyn Volume>, &AppPath),
+    dest: (&Arc<dyn Volume>, &AppPath),
+) -> Result<Replacing, PathedVolumeError> {
+    if share_one_namespace(link.0, dest.0) {
+        where_it_is(state, link, dest).await
+    } else {
+        Ok(Replacing::Unrelated)
+    }
 }
 
 /// Where the item leads from where it is now: `place`'s volume, or this machine, holds both.
@@ -82,7 +104,7 @@ async fn where_it_is(
 
 /// Where a link to `target` leads once it stands at `place`: one out of an archive, a backup, or
 /// another server says nothing about this side until then.
-async fn where_it_lands(
+pub(super) async fn where_it_lands(
     state: &Arc<WriteOperationState>,
     target: &Path,
     (dest_volume, place): (&Arc<dyn Volume>, &AppPath),

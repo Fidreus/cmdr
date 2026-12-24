@@ -27,12 +27,14 @@ use futures_util::StreamExt;
 use futures_util::stream;
 use tokio::sync::OnceCell;
 
+use super::super::super::removal::Replacing;
 use super::super::super::state::{ScanResult, WriteOperationState};
 use super::super::super::types::WriteOperationError;
 use super::super::staged_write::{StagedWrite, WriteStaging, announce_app_on};
 use super::super::volume_outage::through_outages;
 use super::cleanup::clean_abandoned_staged_writes;
 use super::listed_name::{ListedName, listed_path};
+use super::replaced_by_link::{clearing_for, share_one_namespace, where_it_lands};
 use super::transfer_error::{AtPath, FailureCause, PathRole, PathedVolumeError, failed_path_text};
 use super::unreached_rows::take_out_unreached;
 use cmdr_fs::log_error::LogError;
@@ -355,9 +357,10 @@ pub(super) fn not_held(link: &AppPath) -> PathedVolumeError {
 ///
 /// **What leads nowhere** (#2388), whether the destination could store the link or not: a target
 /// that's gone; a link back up its own path (it would land everything around it once more, or
-/// nothing new); one into `place` itself ([`goes_with`]), since clearing the place takes what the
-/// link leads to, often the only copy (`photos` moved to a backup drive, with a link left where
-/// it was); and, once `others` have landed, a link that works where it is and wouldn't from the
+/// nothing new); one into `place` itself ([`goes_with`]), or through it to somewhere else
+/// ([`clearing_for`], which asks what every Overwrite asks and tells the place by its node too), since
+/// clearing the place takes what the link leads to, often the only copy (`photos` moved to a backup
+/// drive, with a link left where it was); and, once `others` have landed, a link that works where it is and wouldn't from the
 /// place it'd be stored at ([`leads_nowhere_from`]).
 ///
 /// It goes where the copy's walk goes, by the same rule (`cmdr_fs::volume::link_walk`): into
@@ -412,13 +415,6 @@ async fn leads_back_up(volume: &dyn Volume, link: &AppPath) -> bool {
     )
 }
 
-/// Whether a path on `a` and one on `b` can be compared: one volume, or two whose paths are both
-/// this machine's own (a disk, and a share mounted here even while Cmdr talks to it directly).
-pub(crate) fn share_one_namespace(a: &Arc<dyn Volume>, b: &Arc<dyn Volume>) -> bool {
-    let on_this_machine = |volume: &dyn Volume| volume.local_path().is_some() || volume.paths_are_os_visible();
-    Arc::ptr_eq(a, b) || (on_this_machine(&**a) && on_this_machine(&**b))
-}
-
 /// Where the entry at `place` really is, for a link on `source_volume` to be held to: `None` where
 /// a path on one volume says nothing about the other. The entry itself isn't followed, since a
 /// link there is all that goes.
@@ -457,7 +453,7 @@ async fn goes_with(source_volume: &dyn Volume, link: &AppPath, followed: bool, p
 /// that target is made beside `place` for the length of the question, so a relative target, a full
 /// path on a server, and the drive's own rules about names all read as they will.
 ///
-/// One that leads into `place` leads to what's about to go. In a folder that takes the place, the
+/// One that leads into `place`, or through it, leads to what's about to go. In a folder that takes the place, the
 /// item it leads to has its own say about whether anything lands, so the link has none.
 async fn leads_nowhere_from(
     state: &Arc<WriteOperationState>,
@@ -480,7 +476,13 @@ async fn leads_nowhere_from(
             let link = staged.target_app();
             let entry = real_place(dest_volume, dest_volume, place).await;
             match entry {
-                Some(entry) if goes_with(&**dest_volume, link, false, &entry).await => Ok(Some(SkipReason::NoContent)),
+                Some(entry) if goes_with(&**dest_volume, link, false, &entry).await => {
+                    Ok(Some(SkipReason::LinkToDestination))
+                }
+                // The scratch link works, since what it goes through still stands.
+                _ if where_it_lands(state, &target, (dest_volume, place)).await? == Replacing::WouldLoseIt => {
+                    Ok(Some(SkipReason::LinkToDestination))
+                }
                 _ => {
                     let leads = where_it_leads(state, dest_volume, link, PathRole::Destination).await;
                     leads.nowhere(dest_volume, link).await
@@ -556,7 +558,20 @@ async fn nothing_to_land(
         if let Some(place) = &cleared
             && goes_with(&**source_volume, link, followed, place).await
         {
-            return Ok(LandsAs::Nothing(SkipReason::NoContent));
+            return Ok(LandsAs::Nothing(SkipReason::LinkToDestination));
+        }
+        if !matches!(lands, LandsAs::Nothing(_)) {
+            match clearing_for(state, (source_volume, link), (dest_volume, place)).await? {
+                Replacing::WouldLoseIt => return Ok(LandsAs::Nothing(SkipReason::LinkToDestination)),
+                // One that's followed is opened with the old entry out of the way, not gone, and a
+                // volume that says where the link ends has answered above.
+                Replacing::CantTell
+                    if matches!(lands, LandsAs::Link(_)) && source_volume.resolved_path(link).await.is_none() =>
+                {
+                    return Ok(LandsAs::Nothing(SkipReason::UnverifiablePrecondition));
+                }
+                Replacing::CantTell | Replacing::Unrelated => {}
+            }
         }
         if let (LandsAs::Link(target), OtherCopies::Landed) = (&lands, others) {
             let levels = below_place + link.names().count().saturating_sub(source.names().count());

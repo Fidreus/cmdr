@@ -595,7 +595,7 @@ async fn what_a_link_leads_to_never_goes_to_make_room_for_the_link() {
             );
             assert_eq!(
                 verdict_for(&events, &rig.path(Left, "x")),
-                Some((SourceItemOutcome::Skipped, Some(SkipReason::NoContent))),
+                Some((SourceItemOutcome::Skipped, Some(SkipReason::LinkToDestination))),
                 "{what}"
             );
         }

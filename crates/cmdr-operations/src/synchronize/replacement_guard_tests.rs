@@ -335,7 +335,7 @@ async fn a_link_that_leads_to_the_old_folder_by_the_time_its_turn_comes_keeps_it
         assert_eq!(names(&rig, Right).await, ["first.txt", PLACE], "{what}");
         assert_eq!(
             verdict_for(&events, &rig.path(Left, PLACE)),
-            Some((SourceItemOutcome::Skipped, Some(SkipReason::NoContent))),
+            Some((SourceItemOutcome::Skipped, Some(SkipReason::LinkToDestination))),
             "{what}"
         );
     }
