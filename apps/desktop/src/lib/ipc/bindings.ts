@@ -1743,9 +1743,17 @@ export const commands = {
        *  it would take the other folder's files. Refused before anything is removed. `path` is the
        *  first folder of the selection, `share` the name its volume shows, and `why` says whether the
        *  person may go on (`LinkDoubt::is_switched_off`: they switch the direct connection on
-       *  instead).
+       *  instead). For `LinkDoubt::SameFolder`, `path` is one of the two, and `same_as` the name of
+       *  the other, right beside it.
        */
-      | { type: 'folders_may_be_links'; path: string; volumeId: string; share: string; why: LinkDoubt }
+      | {
+          type: 'folders_may_be_links'
+          path: string
+          volumeId: string
+          share: string
+          why: LinkDoubt
+          sameAs?: string | null
+        }
       /**
        *  A folder on a mounted share holds a link that leads back up its own path. The mount calls
        *  it a folder that isn't empty, so nothing can remove it from here, and the whole delete is
@@ -2495,9 +2503,17 @@ export const commands = {
        *  it would take the other folder's files. Refused before anything is removed. `path` is the
        *  first folder of the selection, `share` the name its volume shows, and `why` says whether the
        *  person may go on (`LinkDoubt::is_switched_off`: they switch the direct connection on
-       *  instead).
+       *  instead). For `LinkDoubt::SameFolder`, `path` is one of the two, and `same_as` the name of
+       *  the other, right beside it.
        */
-      | { type: 'folders_may_be_links'; path: string; volumeId: string; share: string; why: LinkDoubt }
+      | {
+          type: 'folders_may_be_links'
+          path: string
+          volumeId: string
+          share: string
+          why: LinkDoubt
+          sameAs?: string | null
+        }
       /**
        *  A folder on a mounted share holds a link that leads back up its own path. The mount calls
        *  it a folder that isn't empty, so nothing can remove it from here, and the whole delete is
@@ -17640,6 +17656,11 @@ export type LinkDoubt =
   | 'switchedOffForAll'
   // The server answered, and it's too old to say which folders are links.
   | 'serverTooOld'
+  /**
+   *  The server lists two folders as the same one, so one is a link to the other, and it doesn't
+   *  say which.
+   */
+  | 'sameFolder'
   // The server turned the sign-in down, or nothing is saved to sign in with.
   | 'signInNeeded'
   // The direct connection couldn't be made, or it dropped before the server answered.
@@ -34223,9 +34244,17 @@ export type WriteOperationError =
    *  it would take the other folder's files. Refused before anything is removed. `path` is the
    *  first folder of the selection, `share` the name its volume shows, and `why` says whether the
    *  person may go on (`LinkDoubt::is_switched_off`: they switch the direct connection on
-   *  instead).
+   *  instead). For `LinkDoubt::SameFolder`, `path` is one of the two, and `same_as` the name of
+   *  the other, right beside it.
    */
-  | { type: 'folders_may_be_links'; path: string; volumeId: string; share: string; why: LinkDoubt }
+  | {
+      type: 'folders_may_be_links'
+      path: string
+      volumeId: string
+      share: string
+      why: LinkDoubt
+      sameAs?: string | null
+    }
   /**
    *  A folder on a mounted share holds a link that leads back up its own path. The mount calls
    *  it a folder that isn't empty, so nothing can remove it from here, and the whole delete is

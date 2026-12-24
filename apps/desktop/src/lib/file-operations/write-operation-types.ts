@@ -314,8 +314,16 @@ export type WriteOperationError =
   | { type: 'archive_changed_meanwhile'; path: string }
   | { type: 'symlink_loop'; path: string }
   // A folder on a network share may be a link to another folder, and nobody can tell. Refused
-  // before anything is removed; `why` says whether the person may go on.
-  | { type: 'folders_may_be_links'; path: string; volumeId: string; share: string; why: LinkDoubt }
+  // before anything is removed; `why` says whether the person may go on. For `sameFolder`, `sameAs` is
+  // the name of the folder beside `path` that's the same one.
+  | {
+      type: 'folders_may_be_links'
+      path: string
+      volumeId: string
+      share: string
+      why: LinkDoubt
+      sameAs?: string | null
+    }
   // A link on a mounted share leads back up its own path, and the mount can't remove it.
   | { type: 'link_leads_back'; path: string; leadsTo: string }
   // A picked or replaced link on a mounted share: through the mount, whatever is done to it lands on
