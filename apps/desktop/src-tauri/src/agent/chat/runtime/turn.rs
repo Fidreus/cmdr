@@ -571,9 +571,9 @@ fn resolve_calls(
         .collect()
 }
 
-/// A new user turn as it is sent AND persisted: the card it continues from (if any), the envelope it was sent with, rendered once,
-/// then the memory files that changed since the thread last carried them (if any), then the
-/// opener. Storing both is what lets every later call replay this turn byte for byte
+/// A new user turn as it is sent AND persisted: the card it continues from (if any), the envelope
+/// it was sent with, rendered once, then the memory files that changed since the thread last
+/// carried them (if any), then the opener. Storing them is what lets every later call replay this turn byte for byte
 /// (`context::build_messages`), so the provider's prompt cache holds across turns; re-rendering
 /// the envelope would also move with the clock offset and the envelope's own format.
 ///
