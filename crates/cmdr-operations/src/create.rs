@@ -211,7 +211,7 @@ async fn create_directory_managed_inner(
     // (direct SMB / MTP) routes too.
     if parent_crosses_archive_boundary(engine.host(), volume_id.as_deref(), &parent).await {
         return (
-            route_archive_create(engine, &parent, &name, ArchiveEntryKind::Dir, volume_id)
+            route_archive_create(engine, &parent, &name, ArchiveEntryKind::Dir, volume_id, initiator)
                 .await
                 .map(CreateOutcome::ArchiveEditStarted),
             InstantTarget::Archive,
@@ -316,7 +316,7 @@ async fn create_file_managed_inner(
     // a REMOTE zip routes too).
     if parent_crosses_archive_boundary(engine.host(), volume_id.as_deref(), &parent).await {
         return (
-            route_archive_create(engine, &parent, &name, ArchiveEntryKind::File, volume_id)
+            route_archive_create(engine, &parent, &name, ArchiveEntryKind::File, volume_id, initiator)
                 .await
                 .map(CreateOutcome::ArchiveEditStarted),
             InstantTarget::Archive,
@@ -414,6 +414,7 @@ async fn route_archive_create(
     name: &str,
     kind: ArchiveEntryKind,
     volume_id: Option<String>,
+    initiator: cmdr_operation_log::types::Initiator,
 ) -> Result<String, MutationError> {
     // Confirmation happened at the routing site (parent-aware
     // `path_crosses_archive_boundary`), so a pure string split suffices — and it
@@ -474,6 +475,7 @@ async fn route_archive_create(
         // No scan preview: nothing walked a tree to plan this edit.
         preview_id: None,
         packed_by: None,
+        initiator,
     };
     let started =
         engine
