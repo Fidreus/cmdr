@@ -9,7 +9,7 @@ use super::move_links;
 use super::{resolve_dest_path, source_volume_missing};
 use crate::event_sinks::OperationEventSink;
 use crate::routed_writes::{first_routed, routed_transfer_refusal};
-use crate::share_links::{WayIn, way_into};
+use crate::share_links::{WayIn, may_hide_links, way_into};
 use crate::source_binding::ExpectedSources;
 use crate::target_names::{FolderClash, NotAName, TargetNames};
 use crate::twin_names::{refuse_shared_source_names, refuse_unreachable_look_alikes};
@@ -125,12 +125,18 @@ impl crate::Operations {
         refuse_shared_source_names(self.host(), &volume_id, &typed_sources).await?;
         let names_given = names.clone();
         refuse_unreachable_look_alikes(self.host(), volume.as_ref(), &dest_app, names, &typed_sources).await?;
-        // A rename onto a folder already there merges, file by file, so it's asked like a move.
+        // A rename onto a folder already there merges, file by file, so it's asked like a move. Only
+        // where a link could hide: on S3 each look is a paid request the estimate doesn't count.
         let new_names: std::collections::HashMap<_, _> = typed_sources.iter().zip(&names_given).collect();
-        let merging = move_links::merging(&volume, &dest_app, typed_sources.clone(), |source| {
-            new_names.get(&source.to_owned()).map(|name| (*name).clone())
-        })
-        .await;
+        let merging = match may_hide_links(volume.as_ref()) {
+            true => {
+                move_links::merging(&volume, &dest_app, typed_sources.clone(), |source| {
+                    new_names.get(&source.to_owned()).map(|name| (*name).clone())
+                })
+                .await
+            }
+            false => Vec::new(),
+        };
         let volume = match way_into(self.host(), &volume_id, &merging, config.accept_hidden_links).await? {
             WayIn::AsAsked => volume,
             WayIn::Direct { volume, .. } => volume,
