@@ -14,6 +14,7 @@
 set -euo pipefail
 
 manifest=apps/desktop/src-tauri/Cargo.toml
+executable=apps/desktop/src-tauri/src/main.rs
 
 if [ -z "${CI:-}" ]; then
   echo "This edits $manifest, so it only runs in CI." >&2
@@ -35,9 +36,22 @@ set_below_name() {
   fi
 }
 
+# A test in the executable would stop running wherever this script leaves it out, with every lane green.
+refuse_tests_in_executable() {
+  local found status=0
+  found="$(grep -nE '#!?\[.*\btest\b|^[[:space:]]*(pub(\([^)]*\))?[[:space:]]+)?mod[[:space:]]|include!' "$executable")" || status=$?
+  if [ "$status" -eq 1 ]; then return; fi
+  echo "::error::$executable has to stay without tests and modules, since CI leaves the executable's test build out. Move this into the library: ${found:-unreadable file}" >&2
+  exit 1
+}
+
 for target in "$@"; do
   case "$target" in
-    Cmdr | cmdr_lib) set_below_name "$target" "test = false" ;;
+    Cmdr)
+      refuse_tests_in_executable
+      set_below_name "$target" "test = false"
+      ;;
+    cmdr_lib) set_below_name "$target" "test = false" ;;
     examples) set_below_name cmdr "autoexamples = false" ;;
     *)
       echo "::error::leave-out-app-targets.sh knows no target \"$target\"." >&2

@@ -133,7 +133,10 @@ off, so cargo compiles the app crate once, as its test build, and not a second t
   out one alone saves its link and keeps the second compile (cargo's unit graph, 2026-12-24).
 - **What it saves**: 9.7 CPU minutes against 12.1 to rebuild after an edit in the app crate, 5.2 minutes against 6.6
   (four cores, two compilers at a time, no incremental files, one try each, 2026-12-24).
-- **What's lost**: no test. The executable holds none, and clippy (`--all-targets`) still checks both targets.
+- **What's lost**: no test. The executable holds none, and the script fails once its `main.rs` has a test or a module of
+  its own. Cargo never runs an example's tests unless the manifest asks, and such an `[[example]]` stays in. clippy
+  (`--all-targets`) still checks both targets.
+- **A renamed target is red**: the script fails when it can't find the name (`leave_out_app_targets_test.go` beside it).
 - **The committed `Cargo.toml` keeps the executable's test build**: the macOS lane reads it for the framework floor
   (`DesktopTestBinary` in `scripts/check/checks/rust-test-build.go`), and so does that flag on a Mac.
 - **The Windows shards call the same script** (§ Windows lane), with other targets.
